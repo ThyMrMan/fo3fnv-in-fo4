@@ -38,7 +38,7 @@ from pathlib import Path
 
 from fo4_import.spike.type_tests import ARMO_KEYWORDS_AFTER, with_keywords
 from fo4_import.spike.ammo_mods import AmmoMods
-from fo4_import.spike.condition import Condition
+from fo4_import.spike.condition import FLAGS1_AT, NON_PLAYABLE_ARMOR, NON_PLAYABLE_WEAPON, Condition
 from fo4_import.base import strings
 from fo4_import.base.install import source_walk
 from fo4_import.base.source_fault import SourceFault, count
@@ -47,7 +47,8 @@ from fo4_import.nif import headgear, outfit, weapon
 from fo4_import.nif.hair_mesh import fallout4_hat_field, sits_on_hair
 from fo4_import.pipeline.elric_cache import mesh_bytes, write_new
 from fo4_import.pipeline.work_cache import cached, versioned
-from fo4_import.spike.gun_choice import DNAM_FLAGS, FO4_AUTOMATIC, FO4_NOT_PLAYABLE, fnv_wants, paced
+from fo4_import.spike.gun_choice import (DNAM_FLAGS, FO4_AUTOMATIC, FO4_NOT_PLAYABLE, NON_PLAYABLE_RECORD, fnv_wants,
+                                         paced)
 from fo4_import.spike.weapon_checks import WeaponChecks
 from fo4_import.spike.weapon_routes import WeaponRoutes, anim_type, attack_gear, own_gun
 from fo4_import.spike.aim_models import AimModels
@@ -113,6 +114,8 @@ SWAP_OF = {b'MOD2': b'MO2S', b'MOD3': b'MO3S', b'MOD4': b'MO4S', b'MOD5': b'MO5S
 LOCALIZED = (b'FULL', b'DESC')
 #: FNV ARMO DNAM: DR (int16, times DR_SCALE) at 0, DT (float) at DT_AT when it is that long.
 DR_SCALE, DT_AT = 100, 4
+#: FNV ARMO BMDT offset of its General Flags (after the uint32 biped flags; the export reads TES4's offset 2).
+BMDT_GENERAL_AT = 4
 
 
 def _edid(subs: list) -> str:
@@ -201,6 +204,7 @@ def _fnv_fields() -> dict:
         if rec.sig == b'WEAP':
             fid = struct.unpack('<I', ammo)[0] if ammo else None
             fields = {'ammo': struct.unpack('<I', lists[fid])[0] if lists.get(fid) else fid} if ammo else {}
+            fields.update(non_playable(rec))
             if dnam and len(dnam) >= FNV_DNAM_RANGES + 8:
                 fields['ranges'] = struct.unpack_from('<2f', dnam, FNV_DNAM_RANGES)
             out.update({rec.form_id: fields} if fields else {})
@@ -211,10 +215,35 @@ def _fnv_fields() -> dict:
             eitm = first_sub(rec.body, b'EITM')
             out[rec.form_id] = {'value': value, 'weight': weight, 'dt': dt, 'rating': dt if fnv else dr,
                                 'health': health, 'resist': dr, 'ench': struct.unpack('<I', eitm)[0] if eitm else 0,
+                                **non_playable(rec),
                                 'alternates': {sig: _alternates(first_sub(rec.body, sig), sets)
                                                for sig in (FNV_MALE_SWAP, FNV_WORLD_SWAP, FNV_FEMALE_SWAP)
                                                if first_sub(rec.body, sig)}}
     return out
+
+
+def non_playable(rec) -> dict:
+    """{'non_playable': True} when FNV WEAP or ARMO source record `rec` is flagged Non-Playable; else {}."""
+    tag, at, bit = ((b'DNAM', FLAGS1_AT, NON_PLAYABLE_WEAPON) if rec.sig == b'WEAP'
+                    else (b'BMDT', BMDT_GENERAL_AT, NON_PLAYABLE_ARMOR))
+    body = first_sub(rec.body, tag) or b''
+    return {'non_playable': True} if len(body) > at and body[at] & bit else {}
+
+
+def playability(sig: str, subs: list, fields: dict) -> tuple:
+    """(record flags, `subs`) of a `sig` copy of an FNV item with `fields` (_fnv_fields): a WEAP or ARMO is Non-Playable
+    when the FNV item is (hidden from loot and barter), a weapon in its DNAM too, as Fallout4.esm pairs them.
+    See: docs/fork/fo4_pipeline.md#non-playable-items
+    """
+    if sig not in ('WEAP', 'ARMO') or not fields.get('non_playable'):
+        return 0, subs
+    return NON_PLAYABLE_RECORD, [(s, _not_playable(b) if sig == 'WEAP' and s == b'DNAM' else b) for s, b in subs]
+
+
+def _not_playable(dnam: bytes) -> bytes:
+    """FO4 WEAP `dnam` with its Not Playable flag set."""
+    flags = struct.unpack_from('<I', dnam, DNAM_FLAGS)[0] | FO4_NOT_PLAYABLE
+    return dnam[:DNAM_FLAGS] + struct.pack('<I', flags) + dnam[DNAM_FLAGS + 4:]
 
 
 class Equipment:
@@ -746,16 +775,17 @@ class Equipment:
         return out + self.weapon_mods.test_items()
 
     def _write(self, sig: str, fnv: int, subs: list) -> int:
-        """Add a `sig` record of `subs` on its hashed FormID; the FormID."""
-        fid = self.builder.writer.derive_formid(SITES[sig], fnv)
+        """Add a `sig` record of `subs` on its hashed FormID, Non-Playable as its FNV item (playability); the FormID."""
+        fid, fields = self.builder.writer.derive_formid(SITES[sig], fnv), self.fnv.get(fnv, {})
         if sig == 'WEAP':
             subs = self.condition.wire(fnv, fid, self.ammo_mods.wire(fnv, subs))
             fnam = dict(subs).get(b'FNAM', b'')
             self.fired.update({fid: struct.unpack_from('<I', fnam, FNAM_OVERRIDE)[0]}
                               if len(fnam) >= FNAM_OVERRIDE + 4 else {})
         elif sig == 'ARMO':
-            subs = self.condition.wire_armor(fnv, fid, subs, self.fnv.get(fnv, {}))
+            subs = self.condition.wire_armor(fnv, fid, subs, fields)
+        flags, subs = playability(sig, subs, fields)
         body = b''.join(pack_subrecord(s.decode(), b) for s, b in subs)
-        self.builder.writer.add_record(sig, pack_fo4_record(sig, fid, 0, body))
+        self.builder.writer.add_record(sig, pack_fo4_record(sig, fid, flags, body))
         self.builder.counts[sig] += 1
         return fid

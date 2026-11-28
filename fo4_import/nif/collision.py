@@ -102,9 +102,10 @@ def is_mesh(shape) -> bool:
 
 
 def material(fnv: int) -> int:
-    """An FO4 Havok material CRC for an FNV material index (platform bits ignored)."""
-    base = fnv & 31
-    return STAIRS.get(base, MATERIALS[base]) if fnv & 64 else MATERIALS[base]
+    """FO4 material CRC of FNV material `fnv`; its stairs bit (64) kept.
+    See: docs/fork/fo4_pipeline.md#authored-stairs
+    """
+    return stairs_material(MATERIALS[fnv & 31]) if fnv & 64 else MATERIALS[fnv & 31]
 
 
 def stairs_material(crc: int) -> int:

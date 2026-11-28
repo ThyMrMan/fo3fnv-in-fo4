@@ -19,6 +19,8 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.base.install import source_walk
 from fo4_import.spike.addiction import COUNTERPARTS, SHAPES, Addictions
 from fo4_import.spike.consumable_effects import WANTED, Effects, value_key
+from fo4_import.spike.creatures import FNV_AMMO_NON_PLAYABLE
+from fo4_import.spike.gun_choice import NON_PLAYABLE_RECORD
 from fo4_import.spike.records import pack_keywords
 from fo4_import.spike.weapon_poisons import WeaponPoisons
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
@@ -33,8 +35,8 @@ ETYP_CHEM, ETYP_STIMPAK, ETYP_ALCOHOL = 10, 11, 13
 #: Template subrecords a consumable takes, in vanilla's order around its own.
 PREVIEW, SOUNDS = (b'PTRN',), (b'YNAM', b'ZNAM', b'CUSD')
 AMMO_TEMPLATE = 'Ammo556'
-#: FO4 AMMO DNAM: its projectile's FormID comes first.
-PROJECTILE_SIZE = 4
+#: FO4 AMMO DNAM: its projectile's FormID comes first, then its flags (Not Playable 0x2).
+PROJECTILE_SIZE, FO4_AMMO_NOT_PLAYABLE = 4, 0x2
 #: FNV ALCH ENIT flags -> FO4's: no auto-calc and food keep their bit, medicine moves.
 FNV_MEDICINE, FO4_MEDICINE = 0x4, 0x10000
 #: derive_formid sites (key: FNV FormID).
@@ -107,7 +109,8 @@ class Consumables:
         body += pack_subrecord('DATA', struct.pack('<If', int(rec.get('DATA.Value', 0)),
                                                    float(rec.get('DATA.Weight', 0.0))))
         short = (rec.get('ONAM') or rec.get('FULL', '')) + '\0'
-        self.pending[fnv] = (body, pack_subrecord('ONAM', short.encode()))
+        hidden = bool(int(rec.get('DATA.Flags', 0) or 0) & FNV_AMMO_NON_PLAYABLE)
+        self.pending[fnv] = (body, pack_subrecord('ONAM', short.encode()), hidden)
         return self.builder.writer.derive_formid(SITES['AMMO'], fnv)
 
     def fired_from(self, ammo: int, weapon: int, fo4_ammo: int) -> None:
@@ -116,21 +119,26 @@ class Consumables:
 
     def write_ammo(self) -> None:
         """Write every ammunition ammo() made, its DNAM the 5.56 round's firing its creature gun's projectile
-        (fired_from), else its own (spike.projectiles), else the 5.56 round's.
+        (fired_from), else its own (spike.projectiles), else the 5.56 round's; Non-Playable (record and DNAM flags,
+        as Fallout4.esm pairs them) when FNV's is.
         See: docs/fork/fo4_pipeline.md#nv-ammo
+        See: docs/fork/fo4_pipeline.md#non-playable-items
         """
         template = self.vanilla[AMMO_TEMPLATE][1][b'DNAM']
         default = template[:PROJECTILE_SIZE]
-        for fnv, (head, tail) in sorted(self.pending.items()):
+        for fnv, (head, tail, hidden) in sorted(self.pending.items()):
             guns, own = self.fired_by.get(fnv, {}), self.builder.projectiles.ammo(fnv)
             projectile = (self.projectiles.get(guns[min(guns)], default) if guns
                           else struct.pack('<I', own) if own is not None else default)
-            self._write('AMMO', fnv, head + pack_subrecord('DNAM', projectile + template[PROJECTILE_SIZE:]) + tail)
+            rest = template[PROJECTILE_SIZE:]
+            rest = bytes([rest[0] | FO4_AMMO_NOT_PLAYABLE]) + rest[1:] if hidden else rest
+            dnam = pack_subrecord('DNAM', projectile + rest)
+            self._write('AMMO', fnv, head + dnam + tail, NON_PLAYABLE_RECORD if hidden else 0)
 
-    def _write(self, sig: str, fnv: int, body: bytes) -> int:
-        """Add a `sig` record with `body` on its hashed FormID; the FormID."""
+    def _write(self, sig: str, fnv: int, body: bytes, flags: int = 0) -> int:
+        """Add a `sig` record with `body` and record `flags` on its hashed FormID; the FormID."""
         fid = self.builder.writer.derive_formid(SITES[sig], fnv)
-        self.builder.writer.add_record(sig, pack_fo4_record(sig, fid, 0, body))
+        self.builder.writer.add_record(sig, pack_fo4_record(sig, fid, flags, body))
         self.builder.counts[sig] += 1
         return fid
 

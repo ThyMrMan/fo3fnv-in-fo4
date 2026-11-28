@@ -20,6 +20,7 @@ from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.face import bake as B
 from fo4_import.nif import file as F
 from fo4_import.nif import blocks as K
+from fo4_import.nif import collision as CL
 from fo4_import.nif import gun as G
 from fo4_import.nif import headgear as H
 from fo4_import.nif import outfit as O
@@ -503,17 +504,17 @@ def test_a_flight_gets_one_stair_helper_ramp_through_its_nosings_and_two_low_ste
     assert S.stairs(_flight(2, rise=12.0), [0] * 6, 1.0, lambda m: m + 1)[2] == []
 
 
-def test_a_flight_whose_first_steps_are_elsewhere_ramps_down_to_the_floor_but_one_off_a_landing_does_not():
-    """UtlCatStairsHalfTop: four steps standing 48 above the body's lowest point (a stringer down to 0) get a slab
-    reaching down to 0; with a deep landing at the foot's level the slab starts on the landing."""
-    raised = [tuple((x, y, z + 48) for x, y, z in face) for face in _flight(4)]
-    stringer = [((-10, 0, 0), (-10, 108, 144), (-10, 0, 144))]
-    landing = [((0, -100, 48), (100, 0, 48), (100, -100, 48)), ((0, -100, 48), (0, 0, 48), (100, 0, 48))]
-    feet = []
-    for tris in (raised + stringer, raised + stringer + landing):
+def test_a_flights_slab_reaches_one_step_down_to_its_floor_and_no_further():
+    """Four steps whose lowest tread hangs 20 above the body's lowest point (a stringer down to 0) get a slab down
+    to 0; hung 48 above (Lucas Simms' porch, 613 up), or off a deep landing, it starts at that tread."""
+    def foot(lift: float, extra: list = ()) -> int:
+        """The slab's lowest top corner for the flight raised by `lift` on a stringer, plus `extra` faces."""
+        tris = [tuple((x, y, z + lift) for x, y, z in face) for face in _flight(4)]
+        tris += [((-10, 0, 0), (-10, 108, 96 + lift), (-10, 0, 96 + lift)), *extra]
         (corners, _), = S.stairs(tris, [0] * len(tris), 1.0, lambda m: m + 1)[2]
-        feet.append(round(float(corners[::2, 2].min())))
-    assert feet == [0, 48]
+        return round(float(corners[::2, 2].min()))
+    landing = [((0, -100, 48), (100, 0, 48), (100, -100, 48)), ((0, -100, 48), (0, 0, 48), (100, 0, 48))]
+    assert [foot(20.0), foot(48.0), foot(48.0, landing)] == [0, 48, 48]
 
 
 def test_a_sloped_slabs_own_faces_are_no_step():
@@ -553,6 +554,12 @@ def test_a_collision_ramps_lip_onto_its_landing_is_stairs():
     assert marked(_ramp_to_landing(20.0)) == 6
     assert marked(_ramp_to_landing(12.0)) == 0
     assert marked(_ramp_to_landing(20.0, tilt=9.0)) == 0
+
+
+def test_an_fnv_stairs_material_stays_stairs_on_any_base():
+    """Sheet-metal stairs (81, Megaton's plates) are metal stairs."""
+    assert [CL.material(m) for m in (81, 69, 64, 17)] == [CL.STAIRS[5], CL.STAIRS[5], CL.STAIRS[0], CL.MATERIALS[17]]
+    assert CL.material(64 + 16) in CL.STAIRS_OF.values()
 
 
 def test_skin_uv_extends_one_body_triangles_mapping_and_stretch_compares_uv_to_size():

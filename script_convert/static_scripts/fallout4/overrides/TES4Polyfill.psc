@@ -167,6 +167,9 @@ Function WatchFight(Actor akActor) Global
   Int second = 0
   While second < 60 && akActor && !akActor.IsDead()
     TraceWrite("fight", TraceName(akActor) + "|" + second + " s|" + akActor.GetCurrentPackage() + "|state " + akActor.GetCombatState() + "|target " + akActor.GetCombatTarget() + "|child " + akActor.IsChild() + "|" + akActor.GetParentCell() + "|" + (akActor.GetPositionX() as Int) + "," + (akActor.GetPositionY() as Int) + "," + (akActor.GetPositionZ() as Int))
+    If second % 5 == 0
+      TraceNearby(akActor, "fight " + second + " s")
+    EndIf
     Utility.Wait(1.0)
     second += 1
   EndWhile
@@ -174,10 +177,11 @@ EndFunction
 
 ; fallout4: new
 Function RallyAllies(Actor akAttacker, Actor akPlayer) Global
-  {FNV's combat group on a scripted StartCombat player: every loaded actor near akAttacker that _Assists it joins the fight, hating the player as akAttacker does. Fallout 4 brings none in. See docs/fork/fo4_pipeline.md#allies-join}
+  {FNV's combat group on a scripted StartCombat player: every loaded actor near akAttacker that _Assists it joins the fight, hating the player as akAttacker does and marked _RalliedFaction, so EndCombat stands it down with akAttacker. Fallout 4 brings none in. See docs/fork/fo4_pipeline.md#allies-join}
   Int[] types = _ActorTypes()
   ActorValue assistance = TES4Polyfill.AV("Assistance")
   Faction hatesPlayer = _PlayerEnemyFaction()
+  Faction rallied = _RalliedFaction()
   Int joined = 0
   Int t = 0
   While t < types.Length
@@ -187,6 +191,9 @@ Function RallyAllies(Actor akAttacker, Actor akPlayer) Global
       Actor a = found[i] as Actor
       If _Assists(a, akAttacker, akPlayer, assistance)
         a.AddToFaction(hatesPlayer)
+        If rallied
+          a.AddToFaction(rallied)
+        EndIf
         a.StartCombat(akPlayer)
         joined += 1
       EndIf
@@ -214,21 +221,65 @@ EndFunction
 
 ; fallout4: replaces EndCombat d99861d03328f154627388185c6ee598b4e39cea
 Function EndCombat(Actor akActor, Faction akAttackers) Global
-  {The shared EndCombat; the player-hating membership it clears is _PlayerEnemyFaction, and a child's fight mark (F3NV_Combat) is cleared.}
+  {The shared EndCombat; the player-hating membership it clears is _PlayerEnemyFaction, and a child's fight mark (F3NV_Combat) is cleared. The actor's alarms stop with its combat; when it was fighting the player, the allies RallyAllies brought in stand down and the player's alarms stop, as vanilla's GenericBrawlScript ends a fight. See docs/fork/fo4_pipeline.md#fight-ends}
   If akActor == None
     Return
   EndIf
+  Actor player = Game.GetPlayer()
+  Faction hatesPlayer = _PlayerEnemyFaction()
+  Bool onPlayer = akActor.GetCombatTarget() == player || (hatesPlayer && akActor.IsInFaction(hatesPlayer))
   If akActor.IsChild() && F4SE.GetPluginVersion("F3NV") >= 4
     F3NV_Combat.KeepFighting(akActor, False)
   EndIf
   If akAttackers != None
     akActor.RemoveFromFaction(akAttackers)
   EndIf
-  Faction hatesPlayer = _PlayerEnemyFaction()
   If hatesPlayer != None
     akActor.RemoveFromFaction(hatesPlayer)
   EndIf
   akActor.StopCombat()
+  akActor.StopCombatAlarm()
+  If onPlayer
+    StandDownRallied(akActor, hatesPlayer)
+    player.StopCombatAlarm()
+  EndIf
+EndFunction
+
+; fallout4: new
+Faction Function _RalliedFaction() Global
+  {FalloutHelpers.esl's F3NV_Rallied (0xC03): the actors RallyAllies brought into a fight on the player.}
+  Return Game.GetFormFromFile(0x00000C03, "FalloutHelpers.esl") as Faction
+EndFunction
+
+; fallout4: new
+Function StandDownRallied(Actor akActor, Faction akHatesPlayer) Global
+  {The actors RallyAllies brought into akActor's fight on the player leave it with akActor: loaded within 8192 units, in _RalliedFaction, akActor's Ally or Friend. See docs/fork/fo4_pipeline.md#fight-ends}
+  Faction rallied = _RalliedFaction()
+  If !rallied
+    Return
+  EndIf
+  Int[] types = _ActorTypes()
+  Int left = 0
+  Int t = 0
+  While t < types.Length
+    ObjectReference[] found = akActor.FindAllReferencesWithKeyword(Game.GetFormFromFile(types[t], "Fallout4.esm"), 8192.0)
+    Int i = 0
+    While i < found.Length
+      Actor a = found[i] as Actor
+      If a && a.IsInFaction(rallied) && a.GetFactionReaction(akActor) >= 2
+        a.RemoveFromFaction(rallied)
+        a.RemoveFromFaction(akHatesPlayer)
+        a.StopCombat()
+        a.StopCombatAlarm()
+        left += 1
+      EndIf
+      i += 1
+    EndWhile
+    t += 1
+  EndWhile
+  If Tracing()
+    TraceWrite("standdown", TraceName(akActor) + "|" + left + " rallied left")
+  EndIf
 EndFunction
 
 ; fallout4: replaces _GameDays f993f580406339b2a1b35677df01e62577eef652
@@ -252,7 +303,7 @@ EndFunction
 
 ; fallout4: new
 Function SayWhenFree(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTarget) Global
-  {FO3/FNV Say/SayTo: says once the speaker's current line is over, waiting at most 3 s. FO4 drops a line said while one plays (a SayTo in a line's end result), FNV queued it.
+  {FO3/FNV Say/SayTo: says once the speaker's current line is over, waiting at most 20 s. FO4 drops a line said while one plays (a SayTo in a line's end result), FNV queued it.
   FO4's Say leaves a line's Target tests unanswered, so the converted lines test the speaker's F3NV_SayTarget linked reference (FalloutHelpers.esl 0xC02), set here to akTarget (docs/fork/fo4_pipeline.md#say-target).
   FNV's Say began its line, begin result included, before returning; FO4's returns at once and queues every Say asked for until the line begins. So the speaker is claimed (SayLine's Variable07/08) until LineBegan marks the line begun (Variable09, 2 s at most) and its begin result has had a moment to run: a second ask meanwhile (a trigger's OnTrigger loop polling what that result settles) is the same ask and is dropped, where it would play the topic's next line.
   The call is counted while it runs (F3NV_State.SayAsked) for SaysSettled, when the speaker can play a line (CanSayNow).}
@@ -334,7 +385,7 @@ Function _AskSay(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTar
   Else
     a = None
   EndIf
-  Float stop = Utility.GetCurrentRealTime() + 3.0
+  Float stop = Utility.GetCurrentRealTime() + 20.0
   While a && a.IsTalking() && Utility.GetCurrentRealTime() < stop
     Utility.Wait(0.05)
   EndWhile
@@ -621,16 +672,48 @@ EndFunction
 
 ; fallout4: new
 Function TraceLine(ObjectReference akSpeaker, String asInfo, String asWhen) Global
-  {A converted line beginning or ending (asWhen: begin, end, or end goodbye for an FNV Goodbye line): the speaker, the FNV INFO's FormID, the speaker's current scene and whether it is in dialogue with the player.
+  {A converted line beginning or ending (asWhen: begin, end, or end goodbye for an FNV Goodbye line), traced by TraceLineNow on its own thread: its many native calls took 2 s, and the line's own result script ran only after them.
   See: docs/fork/fo4_pipeline.md#dialogue-trace}
   If Tracing()
+    Var[] args = new Var[3]
+    args[0] = akSpeaker
+    args[1] = asInfo
+    args[2] = asWhen
+    Utility.CallGlobalFunctionNoWait("TES4Polyfill", "TraceLineNow", args)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function TraceLineNow(ObjectReference akSpeaker, String asInfo, String asWhen) Global
+  {TraceLine's trace: the speaker, the FNV INFO's FormID, the speaker's scene, whether it talks with the player, its package, furniture and heading to the player, then the actors nearby (TraceNearby).}
+  If akSpeaker
     Actor a = akSpeaker as Actor
     String talk = ""
     If a
-      talk = "|scene " + a.GetCurrentScene() + "|talking " + a.IsInDialogueWithPlayer()
+      talk = "|scene " + a.GetCurrentScene() + "|talking " + a.IsInDialogueWithPlayer() + "|package " + a.GetCurrentPackage() + "|furniture " + a.GetFurnitureReference() + "|heading to player " + (a.GetHeadingAngle(Game.GetPlayer()) as Int)
     EndIf
     TraceWrite("line", TraceName(akSpeaker) + "|" + asInfo + "|" + asWhen + talk)
+    TraceNearby(akSpeaker, asInfo)
   EndIf
+EndFunction
+
+; fallout4: new
+Function TraceNearby(ObjectReference akCenter, String asWhy) Global
+  {Tracing only: each loaded actor within 4096 units of akCenter as a "nearby" line: why, package, combat state (0 none, 1 combat, 2 searching) and target, so a trace shows what bystanders do during a talk or a fight. See docs/fork/fo4_pipeline.md#fight-ends}
+  Int[] types = _ActorTypes()
+  Int t = 0
+  While t < types.Length
+    ObjectReference[] found = akCenter.FindAllReferencesWithKeyword(Game.GetFormFromFile(types[t], "Fallout4.esm"), 4096.0)
+    Int i = 0
+    While i < found.Length
+      Actor a = found[i] as Actor
+      If a && !a.IsDead() && a != akCenter
+        TraceWrite("nearby", asWhy + "|" + TraceName(a) + "|" + a.GetCurrentPackage() + "|state " + a.GetCombatState() + "|target " + TraceName(a.GetCombatTarget()))
+      EndIf
+      i += 1
+    EndWhile
+    t += 1
+  EndWhile
 EndFunction
 
 ; fallout4: new
@@ -683,16 +766,18 @@ EndFunction
 
 ; fallout4: new
 Bool Function PackageEndRepeats(Package akPackage, Actor akActor, Actor[] akEnded, Float[] afEndedAt) Global
-  {A package end fragment run again for akActor within 1 s while it stays on akPackage. FO4 ends a finished package again on every AI update while it stays current (Continue if PC near), where FNV ended it once. Stamps akActor's time in the arrays either way.}
+  {A package end fragment run again for akActor while it stays on akPackage: within 1 s, or after it already ended once while a scene now holds akActor. FO4 ends a finished package again on every AI update while it stays current (Continue if PC near), and again when a scene (a talk) takes the actor; FNV ended it once. Stamps akActor's time in the arrays either way. See docs/fork/fo4_pipeline.md#package-end-in-scene}
   Float now = Utility.GetCurrentRealTime()
-  PackageState().Ended(akActor, akPackage)
+  F3NV_PackageState packages = PackageState()
+  Bool done = packages.Done(akActor)
+  packages.Ended(akActor, akPackage)
   Int i = akEnded.Find(akActor)
   If i < 0
     akEnded.Add(akActor)
     afEndedAt.Add(now)
     Return False
   EndIf
-  Bool again = now - afEndedAt[i] < 1.0 && akActor.GetCurrentPackage() == akPackage
+  Bool again = akActor.GetCurrentPackage() == akPackage && (now - afEndedAt[i] < 1.0 || (done && akActor.IsInScene()))
   afEndedAt[i] = now
   Return again
 EndFunction

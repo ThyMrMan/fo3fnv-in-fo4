@@ -28,9 +28,10 @@ import multiprocessing
 import os
 import shutil
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from core.build_resources import pool_workers
+from core.build_resources import pool_workers, profile_cores
 from fo4_import.base import touched
 from fo4_import.base.ba2 import Archive
 from fo4_import.base.ba2_textures import write_textures
@@ -569,6 +570,34 @@ def restore_packed(data_dir: Path, plugin: str) -> int:
             os.utime(path, (when, when))
             restored += 1
     return restored
+
+
+def restore_sounds(data_dir: Path, plugin: str) -> int:
+    """Into a sound_root() with no Sound folder (a new staging folder: the Data folder was renamed or moved),
+    write each Sound file `plugin`'s Main and voices archives hold at the size and time their pack records give
+    (archived()), so the build neither converts nor packs them again; how many.
+    See: docs/fork/fo4_build_speed.md#staging-moved
+    """
+    root = sound_root(data_dir)
+    if (root / SOUND).is_dir():
+        return 0
+    jobs = []
+    for archive in (Path(data_dir) / f'{Path(plugin).stem} - Main.ba2', voices_archive(data_dir, plugin)):
+        held = {name: value for name, value in (archived(archive) or {}).items()
+                if name.lower().startswith(SOUND.lower() + '/')}
+        reader = Archive(archive) if held else None
+        jobs += [(reader, name, root / name, mtime) for name, (_, mtime) in held.items()]
+    with ThreadPoolExecutor(profile_cores()) as pool:
+        return sum(pool.map(_restore_one, jobs))
+
+
+def _restore_one(job: tuple) -> int:
+    """Write job (archive, name, path, mtime) from the archive at that time; 1."""
+    reader, name, path, mtime = job
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(reader.read(name.lower().replace('/', chr(92))))
+    os.utime(path, ns=(mtime, mtime))
+    return 1
 
 
 def archived_names(data_dir: Path) -> set:

@@ -1340,6 +1340,26 @@ run's 14.5 s more is recording the code that ran and writing the entry.
 A warm build saves about 87 s of the worlds stage, and the step's memory
 peak (about 2 GB, [land-memory](#land-memory)) with it.
 
+#### <a id="staging-moved"></a>A renamed output folder keeps its sounds (built 2026-11-27, not built)
+
+Staged sounds (voices and the rest) live outside the Data folder, in a
+staging folder named after the Data folder's path (`staging_root`). Renaming
+or moving the output folder therefore starts an empty staging folder, and
+`prune_staging` deletes the old one once its Data folder is gone. Measured on
+Fallout 3 after `F3NV - Fallout 3 Test` became `F3NV - Fallout 3`: all
+520,719 voice files written again (voice 576 s against 65 s), the Main and
+voices archives repacked (228 s against 52 s), ledger and cleanup 102 s
+against 0.5 s: about 13 minutes more.
+
+The pack records sit in the build records inside the Data folder, so they
+move with it. At the build's start, `ba2_pack.restore_sounds` writes every
+`Sound/` file the Main and voices archives hold back into a staging folder
+that has no `Sound` folder, at the size and time their records give. The
+voice stage then finds each `.fuz` present (as `voice.convert_new` trusts a
+staged one), and `_pack` and `_held` see the same sizes and times, so
+neither archive is repacked. A staging folder that has its `Sound` folder is
+left alone.
+
 #### <a id="voices-archive"></a>Voices in their own archive (built 2026-11-12)
 
 **What changed.** `ba2_pack.pack_main` now packs two archives:

@@ -15,7 +15,7 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import idle_markers as IM
 from fo4_import.spike.cell import CellBuilder
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_group, pack_record, pack_string_subrecord
+from tes5_import.base.writer import pack_group, pack_record, pack_string_subrecord, pack_subrecord
 
 #: The FalloutNV.esm export (a junction in the main checkout).
 FNV_EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'
@@ -144,6 +144,32 @@ def test_a_marker_fo4_plays_nothing_like_is_written_on_its_converted_idles(tmp_p
     assert sig == 'IDLM' and struct.unpack('<6h', subs[b'OBND']) == (-54, 0, 0, 0, 89, 0)
     assert (subs[b'IDLF'], subs[b'IDLC'], subs[b'IDLT'], subs[b'IDLA']) == (
         b'\x09', b'\x01', struct.pack('<f', 12.0), struct.pack('<I', 0x800))
+
+
+def test_a_furniture_stand_in_is_copied_for_its_actor_to_leave_to_talk(tmp_path):
+    """A stand-in FURN without Must Exit to Talk (the push broom) is copied on the FNV marker's FormID, once,
+    with MNAM and record flag Must Exit to Talk, its localized name left out and vanilla's form version (it sets the
+    SNAM entry size); one with the flag stays vanilla's.
+    See: docs/fork/fo4_pipeline.md#talk-facing
+    """
+    def furn(fid, edid, mnam):
+        """A Fallout4.esm FURN record: name, localized FULL, MNAM."""
+        return ('FURN', fid, pack_string_subrecord('EDID', edid) + pack_subrecord('FULL', b'\x01\0\0\0')
+                + pack_subrecord('MNAM', struct.pack('<I', mnam)))
+    fo4 = _plugin(furn(0x366B6, 'NPCPushBroomSweep', 0x40000001),
+                  furn(0xD96C7, 'NPCStandHammerHorizontal', 0x48000001))
+    _export(tmp_path, 'IDLE', [_idle(0x10, 'Characters\\_Male\\IdleAnims\\Sweeping.kf'),
+                               _idle(0x11, 'Characters\\_Male\\IdleAnims\\3rdP_SpecialIdle_WorkBench.kf')])
+    sweep, bench = {'FormID': '00000020', 'EditorID': 'GobSweep'}, {'FormID': '00000021', 'EditorID': 'Bench'}
+    _export(tmp_path, 'IDLM', [_marker(sweep, (0x10,)), _marker(bench, (0x11,))])
+    builder = _builder(IM.IdleMarkers(fo4, tmp_path), {})
+    assert CellBuilder.idle(builder, 0x20, 'IDLM', sweep) == CellBuilder.idle(builder, 0x20, 'IDLM', sweep) == 0x920
+    assert CellBuilder.idle(builder, 0x21, 'IDLM', bench) == 0xD96C7
+    (sig, record), = builder.records
+    subs = dict(subrecords(record[24:]))
+    assert sig == 'FURN' and struct.unpack_from('<I', record, 8)[0] == IM.BED_RECORD_FLAGS
+    assert struct.unpack_from('<H', record, 20)[0] == next(rec.form_version for rec, _ in walk(fo4, b'FURN'))
+    assert subs == {b'EDID': b'GobSweep\0', b'MNAM': struct.pack('<I', 0x48000001)}
 
 
 @pytest.mark.skipif(not (FALLOUT4_ESM.exists() and (FNV_EXPORT / 'IDLM.txt').exists()),

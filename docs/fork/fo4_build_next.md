@@ -515,6 +515,11 @@ menus are custom Scaleform menus was wrong.
 
 ## <a id="human-clothing"></a>15. Human clothing on FO4's body (planned 2026-11-02)
 
+**Superseded in detail by the [outfit rework plan](fo4_outfit_rework_plan.md)
+(2026-11-28):** it measures this item's step 1 against vanilla, adds the
+head's collar weights first, and finds FNV's own coat weights may split the
+tails as FNV did.
+
 **Where it stands.**
 - **Clothes:** every FNV item covering the upper body shows FNV's mesh (the
   replacement table's `_rules.armor`, `"as": "fnv"`). Each mesh is

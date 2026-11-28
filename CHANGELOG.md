@@ -5,6 +5,47 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.16 (2026-11-28)
+
+**After upgrading:** rebuild your converted games and DLC ("Rebuild what
+changed"), because outfits, collision, idle markers, items and scripts
+changed. Rebuild the Fallout 3 DLC too: their archives carried older copies
+of Fallout 3 meshes that hid mesh fixes (Megaton's stairs among them).
+Saves keep working: no existing record moved.
+
+### Fixed
+- **Outfits fit Fallout 4's body around the neck.** Vault suits and other
+  outfits no longer fold through themselves at the shoulders, and Fallout
+  4's neck no longer shows through the collar's V. Each outfit point now
+  moves with the Fallout 3/New Vegas body under it, and cloth is kept just
+  outside Fallout 4's head.
+- **Gloves follow Fallout 4's hands.** The Pip-Boy glove no longer draws a
+  second bare left hand, nor floats beside the hand, and outfit gloves bend
+  with the hand instead of staying with the forearm.
+- **Non-Playable items stay out of loot and barter.** The Pip-Boy and
+  Pip-Boy Glove, companions' outfits and weapons, slave collars and robot
+  ammo were lootable; the source game's Non-Playable flag is now carried.
+- **A scripted fight on the player ends.** When a script stops a fight
+  (Fallout 3's Tunnel Snakes), the fighters and the actors who joined them
+  stand down and the alarm stops, instead of fighting on and drawing in
+  bystanders.
+- **A line said when a package ends is no longer cut off** when you talk to
+  the speaker (Amata's greeting at the vault door). A scripted line now
+  waits up to 20 seconds for the speaker's current line, not 3.
+- **NPCs at idle markers turn to face you to talk.** A shopkeeper sweeping,
+  a bartender, or anyone drinking coffee or warming their hands talked with
+  their back to you; they now leave the idle, as in the source game.
+- **Stairs.** No more invisible stairs in mid-air (Megaton, by Lucas Simms'
+  house). Stairs the source game marks as stairs can be climbed: Megaton's
+  scrap-plate stairs, catwalk stairs, the Enclave's hall stairs.
+- **Renaming or moving an output folder no longer redoes its sounds.** Every
+  voice file was written again and the sound archives repacked, about 13
+  minutes on Fallout 3.
+
+### Known issues
+- At the vault suit's V, a sliver of neck can still show when the head
+  turns: the collar follows the chest's bones, not the neck's. Planned.
+
 ## f3nv-0.15 (2026-11-26)
 
 **After upgrading:** a DLC whose faces failed in 0.14 gets them on its next

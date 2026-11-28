@@ -109,7 +109,8 @@ def head_frame(path: Path, head_path: Path) -> 'np.ndarray | None':
 class HeadFit:
     """FO4 head coordinates x map onto FNV's head frame as s * R x + t; FO4's HEAD node, translation and
     rotation; FNV's head vertices in FO4's frame (`anchors`) and how far FO4's head surface is from each;
-    points over each head's surface (FNV's in its own frame), for clearances."""
+    points over each head's surface (FNV's in its own frame), for clearances; FO4's head and rear head
+    (positions, triangles, surface samples), which body gear is kept out of (outfit.BodyFit.off_skin)."""
     s: float
     r: np.ndarray
     t: np.ndarray
@@ -119,6 +120,7 @@ class HeadFit:
     offsets: np.ndarray
     fnv_surface: np.ndarray
     fo4_surface: np.ndarray
+    fo4_mesh: tuple = None
 
     def placed(self, points: np.ndarray) -> np.ndarray:
         """FNV head-frame `points` in FO4's frame: the fit's inverse, then the nearest anchors' offsets."""
@@ -152,13 +154,15 @@ def head_fit(export_dir: Path, sex: str, archives: Archives = None) -> HeadFit:
     s, r, t = align(positions(face), fnv.mean, fnv_surface)
     anchors = (fnv.mean - t) @ r / s
     whole = np.vstack([positions(face), positions(rear)])
-    samples = surface(whole, np.vstack([triangles(face), triangles(rear) + len(positions(face))]))[0]
+    tris = np.vstack([triangles(face), triangles(rear) + len(positions(face))])
+    mesh = (whole, tris, surface(whole, tris))
+    samples = mesh[2][0]
     offsets = samples[cKDTree(samples).query(anchors)[1]] - anchors
     _, near = cKDTree(anchors).query(anchors, k=NEIGHBOURS)
     for _ in range(SMOOTH_PASSES):
         offsets = offsets[near].mean(1)
     node = next(b for kind, b in nif.blocks if kind == 'NiNode' and nif.strings[b['name']] == BONE)
-    return HeadFit(s, r, t, node['translation'], node['rotation'], anchors, offsets, fnv_surface[0], samples)
+    return HeadFit(s, r, t, node['translation'], node['rotation'], anchors, offsets, fnv_surface[0], samples, mesh)
 
 
 def _brim(points: np.ndarray, toward: float) -> float:

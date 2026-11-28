@@ -30,7 +30,8 @@ from scipy.spatial import cKDTree
 from asset_convert.collision.collision import repaired_mesh_soup
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
 from fo4_import.nif import stairs as S
-from fo4_import.nif.collision import GAME_PER_HAVOK, repair_oracle, stairs_material, triangle_materials
+from fo4_import.nif.collision import (GAME_PER_HAVOK, SCALE, STAIRS_OF, repair_oracle, stairs_material,
+                                      triangle_materials)
 from fo4_import.pipeline.export_index import export_records
 from pyffi.formats.nif import NifFormat
 
@@ -54,7 +55,7 @@ def body_counts(tris: list, materials: list) -> dict:
     ramp foot above the mesh's lowest point."""
     _, marks, ramps = S.stairs(tris, materials, GAME_PER_HAVOK, stairs_material)
     corners, nz = S.faces(tris, GAME_PER_HAVOK)
-    plain = np.array([a == b for a, b in zip(materials, marks[:len(materials)])])
+    plain = np.array([m not in STAIRS_OF.values() for m in marks[:len(materials)]])
     base = corners[:, :, 2].min()
     heights = _step_heights(corners, nz, plain, base)
     feet = [float(r[0][0][2] * GAME_PER_HAVOK - base) for r in ramps]
@@ -103,6 +104,9 @@ def mesh_counts(path: str) -> 'tuple | None':
     root = data.roots[0]
     for node in root.tree():
         body = getattr(getattr(node, 'collision_object', None), 'body', None)
+        if type(body).__name__ == 'bhkRigidBodyT':
+            t = body.translation
+            t.x, t.y, t.z = t.x * SCALE, t.y * SCALE, t.z * SCALE
         soup = repaired_mesh_soup(body, node, triangle_materials, repair_oracle(root, node)) if body else None
         if soup and soup != 'drop' and soup[0]:
             counts = body_counts(soup[0], soup[1])

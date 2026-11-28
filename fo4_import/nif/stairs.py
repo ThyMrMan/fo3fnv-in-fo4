@@ -111,10 +111,16 @@ def _beyond(walk: tuple, top: float, mid: np.ndarray, out: np.ndarray) -> tuple:
     return np.zeros(len(planes), dtype=bool), 0.0
 
 
-def _edge_steps(corners: np.ndarray, nz: np.ndarray, treads: np.ndarray) -> tuple:
-    """(treads in a step, risers): each riser is (upper tread, edge start, edge end, lower level, outward)."""
-    tops, ground = corners[treads, :, 2].mean(axis=1), np.nonzero(nz >= WALKABLE)[0]
-    walk = (cover_frame(corners[ground]), _planes(corners[ground]), nz[ground] >= FLAT)
+def _walk(corners: np.ndarray, nz: np.ndarray) -> tuple:
+    """(walkable faces, _beyond's `walk` of them)."""
+    walkable = np.nonzero(nz >= WALKABLE)[0]
+    return walkable, (cover_frame(corners[walkable]), _planes(corners[walkable]), nz[walkable] >= FLAT)
+
+
+def _edge_steps(corners: np.ndarray, treads: np.ndarray, walkable: np.ndarray, walk: tuple) -> tuple:
+    """(treads in a step, risers): each riser is (upper tread, edge start, edge end, lower level, outward);
+    `walkable` and `walk` as _walk gives them."""
+    tops = corners[treads, :, 2].mean(axis=1)
     marked, risers, seen = set(), [], set()
     for k, i in enumerate(treads):
         tri = corners[i]
@@ -126,7 +132,7 @@ def _edge_steps(corners: np.ndarray, nz: np.ndarray, treads: np.ndarray) -> tupl
             below, level = _beyond(walk, (p[2] + q[2]) / 2, mid, out)
             if not below.any():
                 continue
-            marked.update([int(i), *(int(j) for j in ground[below])])
+            marked.update([int(i), *(int(j) for j in walkable[below])])
             key = (round(tops[k]), *sorted((tuple(np.round(p[:2])), tuple(np.round(q[:2])))))
             if key not in seen:
                 seen.add(key)
@@ -139,14 +145,14 @@ def _ordered(p: np.ndarray, q: np.ndarray) -> tuple:
     return (p, q) if tuple(p) <= tuple(q) else (q, p)
 
 
-def _ground_steps(corners: np.ndarray, nz: np.ndarray, treads: np.ndarray) -> set:
-    """Upright faces rising from the mesh's lowest point to a tread more than RISER_MIN and at most RISER_MAX
-    above it (a step up from the ground the mesh stands on), with that tread."""
-    base, tops = corners[:, :, 2].min(), corners[treads, :, 2].mean(axis=1)
+def _ground_steps(corners: np.ndarray, nz: np.ndarray, treads: np.ndarray, ground: float) -> set:
+    """Upright faces rising from `ground` (the mesh's lowest point) to a tread more than RISER_MIN and at most
+    RISER_MAX above it (a step up from the ground the mesh stands on), with that tread."""
+    tops = corners[treads, :, 2].mean(axis=1)
     marked = set()
     for i in np.nonzero(nz <= VERTICAL)[0]:
         high, low = corners[i, :, 2].max(), corners[i, :, 2].min()
-        if low > base + 2 * TOUCH or not RISER_MIN < high - low <= RISER_MAX + TOUCH:
+        if low > ground + 2 * TOUCH or not RISER_MIN < high - low <= RISER_MAX + TOUCH:
             continue
         edge = corners[i][corners[i, :, 2] >= high - TOUCH].mean(axis=0)
         on = _covers(corners[treads], edge[:2]) & (np.abs(tops - high) <= TOUCH)
@@ -155,29 +161,29 @@ def _ground_steps(corners: np.ndarray, nz: np.ndarray, treads: np.ndarray) -> se
     return marked
 
 
-def _ramp_steps(corners: np.ndarray, nz: np.ndarray) -> set:
-    """Faces too steep to walk, SHORT_RISE to RISER_MAX tall, between a ramp face and a LEVEL one (or the mesh's
-    lowest point, below), both at least REACH square and the ramp rising more than RISER_MIN, with the faces their
-    corners meet: an FNV collision ramp's lip onto its landing or its riser up from the floor.
+def _ramp_steps(corners: np.ndarray, nz: np.ndarray, ground: float) -> set:
+    """Faces too steep to walk, SHORT_RISE to RISER_MAX tall, between a ramp face and a LEVEL one (or `ground`,
+    below), both at least REACH square and the ramp rising more than RISER_MIN, with the faces their corners meet:
+    an FNV collision ramp's lip onto its landing or its riser up from the floor.
     See: docs/fork/fo4_pipeline.md#ramp-lips
     """
     walk = np.nonzero(nz >= WALKABLE)[0]
     if not len(walk):
         return set()
-    tree, base, marked = cKDTree(corners[walk].reshape(-1, 3)), corners[:, :, 2].min(), set()
+    tree, marked = cKDTree(corners[walk].reshape(-1, 3)), set()
     sides = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
     big = np.linalg.norm(sides, axis=1) >= 2 * REACH ** 2
-    level, ramp_face = big & (nz >= LEVEL), big & (nz < FLAT) & (np.ptp(corners[:, :, 2], axis=1) > RISER_MIN)
+    tread, ramp_face = big & (nz >= LEVEL), big & (nz < FLAT) & (np.ptp(corners[:, :, 2], axis=1) > RISER_MIN)
     for i in np.nonzero(nz < WALKABLE)[0]:
         z = corners[i, :, 2]
         if not SHORT_RISE - TOUCH <= z.max() - z.min() <= RISER_MAX + TOUCH:
             continue
         top = _met(tree, walk, corners[i][z >= z.max() - TOUCH])
-        grounded = z.min() <= base + TOUCH
+        grounded = z.min() <= ground + TOUCH
         bottom = set() if grounded else _met(tree, walk, corners[i][z <= z.min() + TOUCH])
-        tread = [level[list(top)].any(), grounded or level[list(bottom)].any()]
+        on = [tread[list(top)].any(), grounded or tread[list(bottom)].any()]
         ramp = [ramp_face[list(side)].any() for side in (top, bottom)]
-        if top and (grounded or bottom) and (ramp[0] and tread[1] or tread[0] and ramp[1]):
+        if top and (grounded or bottom) and (ramp[0] and on[1] or on[0] and ramp[1]):
             marked.update([int(i), *top, *bottom])
     return marked
 
@@ -227,17 +233,24 @@ def _flights(risers: list) -> list:
             all(r[1][2] - r[3] >= SHORT_RISE - TOUCH for r in f)]
 
 
-def _foot(flight: list, corners: np.ndarray, treads: np.ndarray) -> float:
-    """The level `flight`'s helper slab starts from: its first step's lower level when that tread is a landing
-    (a tread at that level still beyond its edge by twice REACH), else the body's lowest point, so the slab
-    runs down into the floor the flight rises from (the first steps are another reference's).
-    See: docs/fork/fo4_pipeline.md#open-foot
+def _foot(flight: list, walk: tuple, ground: float) -> float:
+    """The level `flight`'s helper slab starts from: the floor its first step's lower tread stands over, one step
+    down, where that tread ends short of a probe beyond it (a walkable face's plane in `walk`, _edge_steps' tuple,
+    or `ground`, more than RISER_MIN and at most RISER_MAX below); else that tread's level, so the slab never
+    runs past the floor the flight rises from.
+    See: docs/fork/fo4_pipeline.md#flight-foot
     """
     _, p, q, low, out = flight[0]
-    base = float(corners[:, :, 2].min())
-    flat, tops = corners[treads], corners[treads, :, 2].mean(axis=1)
-    beyond = _covers(flat, (p[:2] + q[:2]) / 2 + out * 2 * REACH) & (np.abs(tops - low) <= TOUCH)
-    return low if beyond.any() or low - base <= RISER_MIN else base
+    frame, planes, _ = walk
+    points = np.array([(p[:2] + q[:2]) / 2 + out * reach for reach in (1.5 * REACH, 2 * REACH)])
+    heights = (planes[:, :2] @ points.T + planes[:, 2:]).T
+    for hit, z in zip(covers_at(frame, points), heights):
+        if (hit & (np.abs(z - low) <= TOUCH)).any():
+            continue
+        floors = [h for h in (*z[hit], ground) if low - RISER_MAX - TOUCH <= h < low - RISER_MIN]
+        if floors:
+            return float(max(floors))
+    return low
 
 
 def _ramp(flight: list, floor: float) -> 'np.ndarray | None':
@@ -275,12 +288,14 @@ def stairs(tris: list, materials: list, unit: float, stairs_of) -> tuple:
     if not tris:
         return tris, materials, []
     corners, nz = faces(tris, unit)
+    ground = float(corners[:, :, 2].min())
     treads = np.nonzero(nz >= FLAT)[0]
-    marked, risers = _edge_steps(corners, nz, treads)
-    marked |= _ground_steps(corners, nz, treads) | _ramp_steps(corners, nz)
+    walkable, walk = _walk(corners, nz)
+    marked, risers = _edge_steps(corners, treads, walkable, walk)
+    marked |= _ground_steps(corners, nz, treads, ground) | _ramp_steps(corners, nz, ground)
     out_mats = [stairs_of(m) if i in marked else m for i, m in enumerate(materials)]
     added = [(tuple(tuple(c / unit) for c in face), stairs_of(materials[i]))
              for i, p, q, low, out in risers for face in _riser_faces(p, q, low, out)]
     ramps = [(ramp / unit, stairs_of(materials[flight[0][0]])) for flight in _flights(risers)
-             if (ramp := _ramp(flight, _foot(flight, corners, treads))) is not None]
+             if (ramp := _ramp(flight, _foot(flight, walk, ground))) is not None]
     return list(tris) + [t for t, _ in added], out_mats + [m for _, m in added], ramps

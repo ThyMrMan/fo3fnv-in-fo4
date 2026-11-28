@@ -10,11 +10,12 @@ outfit is carried across in three steps:
   a limb or spine part (ENDS) is turned so its direction matches FO4's and
   stretched along itself to FO4's length; the rest move with the bone they
   follow (FOLLOW: twist bones, hands, feet, the head) or, unmapped, their
-  nearest mapped ancestor. Each vertex moves by its FNV weights.
-- **Conform.** FNV's body, retargeted the same way, is compared with FO4's;
-  each outfit vertex takes the smoothed offset of the FNV body vertices
-  nearest it, so the outfit meets FO4's head, hands and feet where FNV's
-  met FNV's. An outfit edge lying on FNV's body edge (where hands and head
+  nearest mapped ancestor. FNV's body moves by its FNV weights.
+- **Conform.** FNV's retargeted body is compared with FO4's; each FNV body
+  vertex's move is its retarget plus its smoothed offset onto FO4's body.
+  Each outfit vertex takes the moves of the FNV body vertices nearest it,
+  so stacked layers move alike and the outfit meets FO4's head, hands and
+  feet where FNV's met FNV's. An outfit edge lying on FNV's body edge (where hands and head
   join: within SEAM_REACH) is moved onto FO4's matching body edge, the move
   fading out over SEAM_BLEND, so bare skin meets FO4's hands; a skin
   shape's open loop wholly within LOOP_REACH of it moves whole (female
@@ -57,6 +58,7 @@ from scipy.spatial import cKDTree
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.face.bake import surface
+from fo4_import.face.hair import SHAPES
 from fo4_import.nif import file as nif_file
 from fo4_import.nif import fnv_file
 from fo4_import.nif.blocks import DESC_SKINNED, NONE, SHADER_SKINNED, Reader, pack_tri_shape, read_tri_shape
@@ -67,11 +69,21 @@ from fo4_import.nif.retarget import Rig, bone_moves, retargeted
 from fo4_import.pipeline.export_index import asset_root, export_file
 
 #: The work cache site of worn outfits and its hand-bumped version: raise it whenever worn() makes other bytes.
-WORN_SITE, OUTFIT_VERSION = 'versioned_outfit_worn', 3
+WORN_SITE, OUTFIT_VERSION = 'versioned_outfit_worn', 8
+#: FNV's hand and finger bone name prefixes; an outfit's bare skin on them is left to FO4's own hands.
+FNV_HAND_BONES = ('Bip01 L Hand', 'Bip01 R Hand', 'Bip01 L Finger', 'Bip01 R Finger')
+#: How far (game units) gear is kept outside FO4 skin drawn beneath it, and the passes that settle it.
+PUSH_MARGIN, PUSH_PASSES = 0.5, 3
 #: Per sex: FO4's body (in Fallout 4 - Meshes.ba2) and FNV's body (under the export's meshes).
 FO4_BODIES = {'male': 'meshes\\actors\\character\\characterassets\\malebody.nif',
               'female': 'meshes\\actors\\character\\characterassets\\femalebody.nif'}
 FNV_BODIES = {'male': 'characters\\_male\\upperbody.nif', 'female': 'characters\\_male\\femaleupperbody.nif'}
+#: Per sex: FNV's bare hands (under the export's meshes), fitted onto FO4_HANDS as the body onto FO4's body.
+FNV_HANDS = {'male': ('characters\\_male\\lefthand.nif', 'characters\\_male\\righthand.nif'),
+             'female': ('characters\\_male\\femalelefthand.nif', 'characters\\_male\\femalerighthand.nif')}
+#: Per sex: FO4's bare hands, drawn apart from the body (slots 34, 35), in the body's frame.
+FO4_HANDS = {'male': 'meshes\\actors\\character\\characterassets\\malehands.nif',
+             'female': 'meshes\\actors\\character\\characterassets\\femalehands.nif'}
 FO4_SKELETON = 'meshes\\actors\\character\\characterassets\\skeleton.nif'
 FNV_SKELETON = 'characters\\_male\\skeleton.nif'
 SIDES = (('L', 'L'), ('R', 'R'))
@@ -236,7 +248,9 @@ class BodyFit:
     body; FO4's body (its NIF, bones, bind data, per-vertex weights, positions and UVs, surface samples, most
     UV stretch of a triangle, its edges where hands and head join with FNV's), its skin shader block index, and
     for a creature weighted by FNV's own skin, {FNV bone: FO4 body bone index} (`targets`) and, worn over FO4's
-    head, that head's [min, max] corners (`head_box`, nif.creature); FO4's NECK_BONE (rotation, position)."""
+    head, that head's [min, max] corners (`head_box`, nif.creature); FO4's NECK_BONE (rotation, position); the
+    surface an outfit is skinned from when not the body alone (`skin_surface`: samples, weights, triangles of
+    body and hands, with_hands)."""
     moves: dict
     anchors: np.ndarray
     offsets: np.ndarray
@@ -256,17 +270,39 @@ class BodyFit:
     targets: dict = None
     head_box: np.ndarray = None
     neck: tuple = None
+    skin_surface: tuple = None
+    hands: tuple = None
+    rest: np.ndarray = None
+
+    def off_skin(self, points: np.ndarray, weights: list, share: np.ndarray) -> np.ndarray:
+        """`points` with those mostly on FNV's hand bones (`weights`, hand_held) pushed out of FO4's hands, and
+        the rest off FNV's head (`share` 0) out of FO4's head (pushed, open at the neck).
+        See: docs/fork/fo4_spikes.md#outfit-neck-push
+        """
+        held = hand_held(weights)
+        points = points.copy()
+        if self.hands is not None and held.any():
+            points[held] = pushed(points[held], self.hands)
+        mesh = self.head.fit.fo4_mesh if self.head else None
+        body = (share == 0) & ~held
+        if mesh is not None and body.any():
+            points[body] = pushed(points[body], mesh, open_rim=True)
+        return points
 
     def retargeted(self, points: np.ndarray, normals: np.ndarray, weights: list) -> tuple:
         """retarget.retargeted() of FNV root-space points by the fit's moves."""
         return retargeted(self.moves, ROOT_BONE, points, normals, weights)
 
     def placed(self, points: np.ndarray, normals: np.ndarray, weights: list) -> tuple:
-        """retargeted(), then each point shifted by its nearest FNV body vertices' offsets (inverse distance)."""
-        points, normals = self.retargeted(points, normals, weights)
-        dist, near = cKDTree(self.anchors).query(points, k=NEIGHBOURS)
-        share = 1.0 / np.maximum(dist, 1e-6)
-        return points + (self.offsets[near] * share[:, :, None]).sum(1) / share.sum(1)[:, None], normals
+        """FNV `points` moved as FNV's body under them moves (retarget and conform: the inverse-square mean of their
+        NEIGHBOURS nearest body vertices' moves), normals turned by retargeted().
+        See: docs/fork/fo4_spikes.md#outfit-body-field
+        """
+        _, normals = self.retargeted(points, normals, weights)
+        dist, near = cKDTree(self.rest).query(points, k=NEIGHBOURS)
+        share = 1.0 / np.maximum(dist, 1e-6) ** 2
+        moves = self.anchors + self.offsets - self.rest
+        return points + (moves[near] * share[:, :, None]).sum(1) / share.sum(1)[:, None], normals
 
     def seamed(self, points: np.ndarray, fnv_points: np.ndarray, tris: np.ndarray, skin: bool = False) -> np.ndarray:
         """Placed `points` (FNV originals `fnv_points`) with their open edges that lie on one of FNV's body edges
@@ -305,10 +341,10 @@ class BodyFit:
         return np.array(source), new_tris, np.vstack([uv] + extra) if extra else uv
 
     def dense(self, points: np.ndarray) -> np.ndarray:
-        """FO4's body weights at each point's nearest surface point, per bone."""
-        points_s, owner, bary = self.samples
+        """Per bone, the skin surface's weights at each point's nearest point."""
+        (points_s, owner, bary), weights, tris = self.skin_surface or (self.samples, self.weights, self.tris)
         idx = cKDTree(points_s).query(points)[1]
-        return (bary[idx][:, :, None] * self.weights[self.tris[owner[idx]]]).sum(1)
+        return (bary[idx][:, :, None] * weights[tris[owner[idx]]]).sum(1)
 
     def skin(self, points: np.ndarray, on_head: np.ndarray = None) -> tuple:
         """(weights, body bone indices), WEIGHTS_PER_VERTEX each, of FO4's body at its nearest surface points;
@@ -346,20 +382,75 @@ def body_fit(export_dir: Path, sex: str, archives: Archives = None, body_nif: by
     head = HeadPart(head_fit(export_dir, sex, archives), skeleton[HEAD_BONE] + shift, len(bones),
                     export_file(export_dir, 'meshes', FNV_HEADS[sex]))
     _add_head(head, body, (bones, nodes, bind))
+    hands = _add_hands(body, (bones, nodes, bind), nif_file.read(archives.read(FO4_HANDS[sex])))
     points = np.array([v['position'] for v in shape['vertices']], float)
     tris = np.array(shape['triangles'])
-    weights = np.zeros((len(points), len(bones)))
-    for i, v in enumerate(shape['vertices']):
-        for w, b in zip(v['weights'], v['bones']):
-            weights[i, b] += w
+    weights = weight_rows([(v['bones'], v['weights']) for v in shape['vertices']], len(bones))
     samples = surface(points, tris)
     fit = BodyFit(moves, np.zeros((0, 3)), np.zeros((0, 3)), body, bones, nodes, bind, weights, samples, tris,
                   shape['shader'], np.array([v['uv'] for v in shape['vertices']], float), points)
     fit.stretch = float(uv_stretch(points, fit.uv, tris).max())
-    fit.anchors, fit.offsets, fnv_body = _anchors(fit, export_file(export_dir, 'meshes', FNV_BODIES[sex]))
+    fit.skin_surface = with_hands(points, tris, weights, hands)
+    fit.hands = (hands[0], hands[1], surface(hands[0], hands[1]))
+    fit.anchors, fit.offsets, fit.rest, fnv_body = _anchors(
+        fit, [export_file(export_dir, 'meshes', m) for m in (FNV_BODIES[sex], *FNV_HANDS[sex])], fit.skin_surface[0][0])
     fit.seams = _seams(points, tris, fnv_body, fit.anchors)
     fit.head, fit.neck = head, (frames[NECK_BONE][0], frames[NECK_BONE][1] + shift)
     return fit
+
+
+def weight_rows(skin: list, bones: int) -> np.ndarray:
+    """Per vertex of `skin` [(bone indices, weights)], its weight on each of `bones` bones."""
+    rows = np.zeros((len(skin), bones))
+    for i, (indices, weights) in enumerate(skin):
+        for b, w in zip(indices, weights):
+            rows[i, b] += w
+    return rows
+
+
+def _add_hands(body, rig: tuple, hands) -> tuple:
+    """Add the bones of FO4 hands NIF `hands` that body NIF `body` lacks to its nodes and to `rig` (bones, nodes,
+    bind data, as _add_head); (positions, triangles, [(bone indices into the rig, weights)] per vertex) of the
+    hands' skinned shapes.
+    See: docs/fork/fo4_spikes.md#outfit-hands
+    """
+    points, tris, skin = [], [], []
+    for kind, raw in hands.blocks:
+        shape = read_tri_shape(Reader(raw)) if kind in SHAPES and isinstance(raw, bytes) else None
+        if shape is None or shape['skin'] < 0:
+            continue
+        refs, data = shape_bones(hands, shape)
+        index = [_rig_bone(body, rig, (hands.strings[hands.blocks[ref][1]['name']], hands.blocks[ref][1]), bound)
+                 for ref, bound in zip(refs, bone_data(hands.blocks[data][1]))]
+        tris.append(np.array(shape['triangles']) + sum(map(len, points)))
+        points.append(np.array([v['position'] for v in shape['vertices']], float))
+        skin += [([index[b] for b in v['bones']], v['weights']) for v in shape['vertices']]
+    return np.vstack(points), np.vstack(tris), skin
+
+
+def _rig_bone(body, rig: tuple, bone: tuple, bound: tuple) -> int:
+    """Index of `bone` (name, its NiNode in skeleton space) in `rig` (bones, nodes, bind data), added with a copy
+    of its node under body NIF `body`'s root and its bind data `bound`, when missing."""
+    bones, nodes, bind = rig
+    name, node = bone
+    if name in bones:
+        return bones.index(name)
+    body.blocks.append(('NiNode', dict(node, name=body.string(name), extra=[], controller=NONE, collision=NONE,
+                                       children=[])))
+    body.blocks[0][1]['children'].append(len(body.blocks) - 1)
+    nodes.append(len(body.blocks) - 1)
+    bind.append(bound)
+    bones.append(name)
+    return len(bones) - 1
+
+
+def with_hands(points: np.ndarray, tris: np.ndarray, weights: np.ndarray, hands: tuple) -> tuple:
+    """(surface samples, weights per vertex, triangles) of the body (`points`, `tris`, `weights`) and `hands`
+    (_add_hands) as one skin surface."""
+    hand_points, hand_tris, hand_skin = hands
+    every = np.vstack([points, hand_points])
+    joined = np.vstack([tris, hand_tris + len(points)])
+    return surface(every, joined), np.vstack([weights, weight_rows(hand_skin, weights.shape[1])]), joined
 
 
 def body_reads(export_dir: Path, sex: str) -> tuple:
@@ -368,7 +459,8 @@ def body_reads(export_dir: Path, sex: str) -> tuple:
     See: docs/fork/fo4_build_speed.md#keys
     """
     head = Path(os.fspath(asset_root(export_dir, 'meshes') / FNV_HEADS[sex].replace('\\', '/').lower()))
-    found = {model: export_file(export_dir, 'meshes', model) for model in (FNV_SKELETON, FNV_BODIES[sex])}
+    found = {model: export_file(export_dir, 'meshes', model) for model in (FNV_SKELETON, FNV_BODIES[sex],
+                                                                            *FNV_HANDS[sex])}
     found.update({FNV_HEADS[sex]: head, FNV_HEADS[sex][:-len('.nif')] + '.egm': head.with_suffix('.egm')})
     return tuple((model, hashlib.sha1(path.read_bytes()).hexdigest() if path.is_file() else None)
                  for model, path in found.items())
@@ -495,23 +587,32 @@ def fnv_skeleton(path: Path) -> tuple:
     return joints, parents
 
 
-def _anchors(fit: BodyFit, fnv_body_path: Path) -> tuple:
-    """(FNV's body vertices retargeted by `fit`, their smoothed offsets onto FO4's body surface, FNV's body as
-    (positions, triangles) in its own frame)."""
-    fnv_body = fnv_nif(fnv_body_path)
-    geoms = [g for g in fnv_body.tree() if isinstance(g, NifFormat.NiTriBasedGeom) and g.skin_instance and not is_cap(g)]
-    parts = [fnv_skin(g, fnv_body) for g in geoms]
-    anchors, _ = fit.retargeted(np.vstack([p[0] for p in parts]), np.vstack([p[1] for p in parts]),
-                                [w for p in parts for w in p[2]])
-    samples = fit.samples[0]
+def _anchors(fit: BodyFit, paths: list, samples: np.ndarray) -> tuple:
+    """(the vertices of FNV's body and hands (NIFs at `paths`, body first) retargeted by `fit`, their smoothed
+    offsets onto FO4's body-and-hands surface `samples`, those vertices unmoved, FNV's body as (positions,
+    triangles) in its own frame).
+    See: docs/fork/fo4_spikes.md#outfit-hands
+    """
+    meshes = [fnv_mesh(path) for path in paths]
+    rest = np.vstack([m[0] for m in meshes])
+    anchors, _ = fit.retargeted(rest, np.vstack([m[1] for m in meshes]), [w for m in meshes for w in m[2]])
     offsets = samples[cKDTree(samples).query(anchors)[1]] - anchors
     _, near = cKDTree(anchors).query(anchors, k=NEIGHBOURS)
     for _ in range(SMOOTH_PASSES):
         offsets = offsets[near].mean(1)
+    return anchors, offsets, rest, (meshes[0][0], meshes[0][4])
+
+
+def fnv_mesh(path: Path) -> tuple:
+    """(positions, normals, weights, UVs, triangles) of the skinned, uncapped shapes of the FNV NIF at `path`."""
+    root = fnv_nif(path)
+    geoms = [g for g in root.tree() if isinstance(g, NifFormat.NiTriBasedGeom) and g.skin_instance and not is_cap(g)]
+    parts = [fnv_skin(g, root) for g in geoms]
     starts = np.cumsum([0] + [len(p[0]) for p in parts])
     tris = np.vstack([np.array([t for t in g.data.get_triangles() if len(set(t)) == 3]) + start
                       for g, start in zip(geoms, starts)])
-    return anchors, offsets, (np.vstack([p[0] for p in parts]), tris)
+    return (np.vstack([p[0] for p in parts]), np.vstack([p[1] for p in parts]), [w for p in parts for w in p[2]],
+            np.vstack([p[3] for p in parts]), tris)
 
 
 def shape_materials(static_bytes: bytes, fnv_path: Path) -> dict:
@@ -588,6 +689,46 @@ def on_neck(weights: list) -> bool:
     return bool(weights) and all(w and set(w) <= FNV_NECK for w in weights)
 
 
+def hand_held(weights: list) -> np.ndarray:
+    """Per FNV per-vertex `weights`: whether it lies mostly on hand or finger bones."""
+    return np.array([sum(v for b, v in w.items() if b.startswith(FNV_HAND_BONES)) > 0.5 * (sum(w.values()) or 1)
+                     for w in weights], bool)
+
+
+def on_hands(weights: list) -> bool:
+    """Whether most of FNV per-vertex `weights` lie mostly on hand or finger bones."""
+    return hand_held(weights).sum() > len(weights) / 2
+
+
+def pushed(points: np.ndarray, mesh: tuple, open_rim: bool = False) -> np.ndarray:
+    """`points` moved out of `mesh` (positions, triangles wound outward, surface samples) to PUSH_MARGIN along
+    the nearest triangle's normal, each move first smoothed over the nearest points; with `open_rim`, only
+    points no lower than the mesh whose nearest surface point lies along that normal (within PUSH_MARGIN)."""
+    corners = mesh[0][mesh[1]]
+    normal = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12)
+    samples, owner, _ = mesh[2]
+    tree, low = cKDTree(samples), mesh[0][:, 2].min()
+
+    def push(at):
+        """Each point's move out to PUSH_MARGIN, zero for one already there."""
+        dist, i = tree.query(at)
+        n = normal[owner[i]]
+        depth = PUSH_MARGIN - np.einsum('ij,ij->i', at - samples[i], n)
+        if open_rim:
+            depth = np.where((dist <= depth) & (at[:, 2] >= low), depth, 0.0)
+        return np.maximum(depth, 0.0)[:, None] * n
+    move = push(points)
+    if len(points) > NEIGHBOURS:
+        _, near = cKDTree(points).query(points, k=NEIGHBOURS)
+        for _ in range(SMOOTH_PASSES):
+            move = move[near].mean(1)
+    points = points + move
+    for _ in range(PUSH_PASSES):
+        points = points + push(points)
+    return points
+
+
 def neck_skin(nif, fit: BodyFit, made: 'WornShape') -> int:
     """Weight `made` fully to FO4's NECK_BONE (`fit.neck`), its node found in `nif` or added under the root;
     its skin instance (bone_skin).
@@ -655,7 +796,8 @@ def _fitted(shape: dict, fit: BodyFit, fnv: tuple, frame: 'np.ndarray | None', s
         points = points + share[:, None] * (head - points)
         normals = normals + share[:, None] * (head_normals - normals)
         normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)
-    return fit.seamed(points, fnv_pos[near], tris, skin), normals, uv, tris, share
+    points = fit.seamed(points, fnv_pos[near], tris, skin)
+    return points if skin else fit.off_skin(points, weights, share), normals, uv, tris, share
 
 
 def worn_shape(shape: dict, fit: BodyFit, fnv: tuple, first_person: bool, skin: bool = False,
@@ -753,6 +895,8 @@ def worn(static_bytes: bytes, fnv_path: Path, fit: BodyFit, first_person: bool =
         if not _wanted(geom, first_person):
             continue
         skin, source = is_skin(geom), fnv_skin(geom, fnv_root)
+        if skin and on_hands(source[2]):
+            continue
         made = worn_shape(shape, fit, source, first_person, skin, frame)
         if made is None:
             continue

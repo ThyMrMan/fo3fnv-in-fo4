@@ -1453,7 +1453,10 @@ topics (step 2b), the outro and two epilogue lines.
   how Doc's intro steps). Vanilla FO4 never Says from a fragment (0 of its
   fragments); it chains lines in scenes. On Fallout 4 the converter now
   emits Say/SayTo as `TES4Polyfill.SayWhenFree(speaker, topic, target)`,
-  which waits while the speaker `IsTalking()` (at most 3 s), then Says.
+  which waits while the speaker `IsTalking()` (at most 20 s; 3 s cut
+  longer lines, see
+  [package ends in a scene](fo4_pipeline.md#package-end-in-scene)), then
+  Says.
   Played: every line in order through to the couch.
 - **The Reflectron.** `ShowRaceMenu` became a bare `Game.ShowRaceMenu()`:
   the menu opened with the camera in first person and no body to edit.
@@ -3199,6 +3202,48 @@ per sex. Pre-War Casualwear was played first (2026-10-08), then the rest
   average of its 8 nearest. Outfit vertices then lie on average 0.6 to 1.5
   from FO4's body (90% within 4; the dress hem 13); the cuffs meet FO4's
   hands and the shoes its feet.
+  - <a id="outfit-body-field"></a>*Moved as the body under it (2026-11-28,
+    not played: FO3 vault suits clipping around the neck).* Outfit vertices
+    were retargeted by their own weights, then shifted by the body's
+    offsets. FO4's neck sits 6 units higher and leans forward, so the
+    chest section stretches 1.30 and the neck 1.47 (turned 7.4°), and the
+    clavicles turn 12°. A shoulder blended between `Spine2` and a clavicle
+    took a blend of two far-apart moves and folded through itself: the
+    vault suit's `UpperBody` gained 37 crossings deeper than 0.3 units near
+    the neck (up to 1.96), 124 over the shape. Each outfit vertex now takes
+    the whole move (retarget plus offset) of its 8 nearest FNV body
+    vertices, weighted by inverse distance squared, so nearby layers move
+    alike. Measured on FO3's meshes (deep new crossings near the neck,
+    whole shape; FO4 body distance p90 and max):
+
+    | Outfit | Own weights | Body field |
+    |---|---|---|
+    | Vault suit `UpperBody` | 37, 124; 3.34, 5.51 | 18, 30; 2.86, 4.25 |
+    | Antagonizer (cape) | 95, 117; 5.83, 9.69 | 35, 64; 5.66, 9.67 |
+    | Enclave scientist (lab coat) | 4, 154; 13.78, 30.82 | 4, 98; 10.01, 21.34 |
+
+    The lab coat hung 10.02 (p90) and 20.54 (max) off FO3's own body; the
+    field keeps that, while the bone blend flared the tails out. Using the
+    body's weights in the bone retarget instead only went from 676 to 575
+    crossings of any depth. 8, 24 or 64 neighbours give 18, 19 and 15.
+    Normals still turn with the bone retarget.
+  - <a id="outfit-neck-push"></a>*Kept out of FO4's neck (2026-11-28, not
+    played: the field alone still showed neck skin as flaps at the foot of
+    the vault suit's V).* The field follows FNV's body, but FO4's head
+    (`BaseMaleHead.nif` plus `MaleHeadRear.nif`, in the body's frame) has
+    its own neck, whose open foot reaches z -12.1. Of its 15 front edge
+    vertices, 9 stood in front of the converted vault suit (up to 0.44) and
+    0 in front of vanilla's Vault 111 suit; 114 suit vertices lay inside the
+    neck (up to 0.99; vanilla: 36, up to 0.50). Cloth off FNV's head bone is
+    now pushed out of FO4's head as gloves are out of FO4's hands
+    (`pushed`, PUSH_MARGIN). The head is open, so a point counts as inside
+    only when it is no lower than the head and its nearest head point lies
+    along that triangle's normal: without the first, three chest vertices
+    20 units under an upward-facing triangle at the neck's foot were pushed
+    22; without the second, the shoulders under the rear head's rim (which
+    ends at z -5.7) were pushed 4. After: edge vertices in front 1 (0.03),
+    suit vertices inside 25 (Dad's utility suit: 1 and 5), largest move
+    1.03, at most 0.04 below z -14, and the arms unmoved.
 - **Seams** (played: a step between the female's bare forearm and FO4's
   hand). FO4's body has open edges only at the wrists and neck, where the
   hands and head join (the hand's edge lies on the body's exactly); FNV's
@@ -3297,6 +3342,52 @@ per sex. Pre-War Casualwear was played first (2026-10-08), then the rest
   male and female third- and first-person models. The ARMO keeps the
   template's slots (33 and armor slots 41 to 45, so no armor goes over it)
   and shows FNV's ground model.
+
+#### <a id="outfit-hands"></a>Gloves follow FO4's hands, bare outfit hands dropped (2026-11-27, not played)
+
+FO4 draws bare hands apart from the body (`NakedHands`, slots 34 and 35,
+`MaleHands.nif` / `FemaleHands.nif`, in the body's frame), and vanilla
+outfits take slot 33 alone, so the hands always draw. FO3/FNV outfits
+carry their own glove and wrist pieces (the Vault jumpsuit's `PipBoyOff`,
+`PipBoyOn` and `Arms` shapes, skinned to `Bip01 L/R Hand`), drawn over the
+source game's hands too. Skinned from FO4's body alone, which ends at the
+wrist, those pieces took the forearm's weights: measured on the converted
+Vault 101 jumpsuit, 91 vertices of each glove lay on FO4's hand (median
+0.43 units) with at most 7% weight on a hand bone. When the hand bent, the
+glove stayed with the forearm beside FO4's hand.
+
+`body_fit` now adds the hands' shapes to the surface an outfit is skinned
+from (`BodyFit.skin_surface`, `with_hands`), with the hand and finger bones
+the body lacks added as nodes from the hands' own bind data (`_add_hands`).
+Fitting, seams and the skin texture still use the body alone.
+
+That alone did not fix the reported double hand (2026-11-27, Fallout 3, the
+Pip-Boy arm; still there in game with version 4). The cause: FO3's
+`PipBoyGlove` (biped left hand, worn in slot 51) uses
+`LeftHandPipBoyGlove.NIF`, a whole bare left hand (shape `:0`, FaceGen skin
+shader, 404 of 408 hand vertices on finger bones) with the glove (`:1`)
+over it. FO4's `NakedHands` still draws, so two left hands showed. `worn`
+now drops a skin-shader shape whose vertices lie mostly on hand or finger
+bones (`on_hands`), since FO4 draws the wearer's hands; the glove stays.
+Of FO3's upper-body outfits, only that glove carries bare hand skin; the
+Merc03 outfits' hand-weighted vertices are sleeve cuffs (no skin shader, no
+finger bones). A stale copy of the glove in a DLC's archive (Zeta, built
+against another copy of Fallout 3) hid this fix until that DLC was rebuilt.
+
+Played (version 5): the glove then floated beside the hand. The rig moves
+the hand with the forearm and the fit's offsets came from the upper body
+alone, so FO3's own bare hand, placed so, lay 3.3 units off FO4's hand
+across its thickness (median gap 1.7). `_anchors` now takes FNV's bare
+hands (`FNV_HANDS`) after the body, their offsets onto FO4's body-and-hands
+surface: the placed hand's median gap is 0.3, at most 1.4. FO3 authors the
+glove flush on its hand (signed median 0.00) and cuts the hand away under
+it; FO4 draws its whole hand, so non-skin vertices mostly on FNV's hand
+bones are pushed `PUSH_MARGIN` out of FO4's hands (`BodyFit.off_hands`,
+the push creature armor already used over FO4's body): the glove lies 92%
+outside the skin, signed median 0.49, within 1.8 of it. The hand and finger
+nodes `_add_hands` adds are copies of FO4's hands NIF nodes (skeleton
+space), not inverted bind data (skin space, 122 units lower).
+`OUTFIT_VERSION` 6 remakes every worn outfit. Not yet played.
 
 ### <a id="spike-4-guns"></a>Guns on FNV's own meshes (played twice 2026-10-08, parked; superseded by [FNV's own gun clips](#spike-4-gun-clips))
 

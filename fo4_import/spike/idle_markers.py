@@ -9,18 +9,22 @@ two earlier choices. A marker none of whose idles FO4 plays is written as
 FO4's own IDLM (the same idle fields, xEdit wbIdleAnimation) listing those of
 its idles the build converts (spike.idles), as vanilla's markers list loose
 dynamic idles; with none converted, it is the empty one (spike.cell.idle).
-A patrol point's pause time stays on the reference (placement.KEPT).
+A patrol point's pause time stays on the reference (placement.KEPT). A
+furniture stand-in its actor stays in through a talk is copied with Must Exit
+to Talk, as an FNV idle never holds its actor (released).
 
 See: docs/fork/fo4_pipeline.md#audit-fixes
 See: docs/fork/fo4_idles.md#own-markers
+See: docs/fork/fo4_pipeline.md#talk-facing
 """
 
 import struct
 
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.base.tes5_reader import first_sub, walk, zstr
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from fo4_import.spike.furniture import BED_RECORD_FLAGS, MUST_EXIT_TO_TALK
+from tes5_import.base.tes5_reader import first_sub, subrecords, walk, zstr
+from tes5_import.base.writer import pack_record, pack_string_subrecord, pack_subrecord
 
 #: Fallout4.esm marker -> the FNV idles it plays the like of, by file name start (humans) or skeleton folder.
 PLAYS = {
@@ -82,6 +86,27 @@ def pack_marker(fid: int, rec: dict, idles: list) -> bytes:
     return pack_fo4_record('IDLM', fid, 0, subs)
 
 
+def holds_talker(rec) -> bool:
+    """True for a FURN record without MNAM Must Exit to Talk."""
+    mnam = int.from_bytes(first_sub(rec.body, b'MNAM') or bytes(4), 'little')
+    return rec.sig == b'FURN' and not mnam & MUST_EXIT_TO_TALK
+
+
+def pack_released(fid: int, edid: str, template) -> bytes:
+    """Vanilla furniture record `template` as FURN `fid` named `edid` with Must Exit to Talk (MNAM and record
+    flag, as all 84 vanilla FURN with one carry both), its localized FULL left out, at the template's form version
+    (it sets the SNAM entry size).
+    See: docs/fork/fo4_pipeline.md#talk-facing
+    """
+    subs = b''
+    for tag, data in subrecords(template.body):
+        if tag == b'MNAM':
+            data = struct.pack('<I', struct.unpack('<I', data)[0] | MUST_EXIT_TO_TALK)
+        subs += b'' if tag == b'FULL' else pack_string_subrecord('EDID', edid) if tag == b'EDID' \
+            else pack_subrecord(tag.decode(), data)
+    return pack_record('FURN', fid, template.flags | BED_RECORD_FLAGS, subs, template.form_version)
+
+
 def idle_lists(markers, idles) -> dict:
     """{IDLM FormID: [plays() of each listed idle]} of export IDLM and IDLE records."""
     anims = {int(rec['FormID'], 16): plays(rec.get('Model.MODL', '')) for rec in idles}
@@ -94,11 +119,12 @@ class IdleMarkers:
     def __init__(self, fo4: bytes, export_dir):
         """Stand-ins found in Fallout4.esm bytes `fo4` for the idle markers of FNV export `export_dir`."""
         wanted = {*PLAYS, *MARKERS.values(), EMPTY}
-        self.vanilla = {}
+        self.vanilla, self.holding = {}, {}
         for rec, _ in walk(fo4, b'IDLM', b'FURN'):
             edid = zstr(first_sub(rec.body, b'EDID') or b'')
             if edid in wanted:
                 self.vanilla[edid] = rec.form_id
+                self.holding.update({edid: rec} if holds_talker(rec) else {})
         self.idles = idle_lists(export_records(export_dir, 'IDLM'), export_records(export_dir, 'IDLE'))
         self.made = {}
 
@@ -119,3 +145,15 @@ class IdleMarkers:
                 builder.writer.add_record('IDLM', pack_marker(self.made[fnv], rec, idles))
                 builder.counts['IDLM (own idles)'] += 1
         return self.made[fnv]
+
+    def released(self, rec: dict, stand_in: str, builder) -> 'int | None':
+        """FNV IDLM `rec`'s copy of its furniture stand-in `stand_in` with Must Exit to Talk (pack_released), on its
+        FNV FormID, written once; None when the stand-in lets its actor go (an IDLM, or a FURN with the flag).
+        See: docs/fork/fo4_pipeline.md#talk-facing
+        """
+        fnv = int(rec['FormID'], 16)
+        if stand_in in self.holding and fnv not in self.made:
+            self.made[fnv] = builder.fnv_id(fnv)
+            builder.writer.add_record('FURN', pack_released(self.made[fnv], rec['EditorID'], self.holding[stand_in]))
+            builder.counts['FURN (idle marker left to talk)'] += 1
+        return self.made.get(fnv)

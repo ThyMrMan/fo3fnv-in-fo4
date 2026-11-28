@@ -385,12 +385,13 @@ class CellBuilder:
         return self.items.item(fnv_fid)
 
     def idle(self, fnv_fid: int, _sig, rec: dict) -> 'int | None':
-        """Converter: idle marker `rec`'s vanilla stand-in, else itself on its own idles, else the empty marker."""
+        """Converter: idle marker `rec`'s vanilla stand-in (its copy its actor leaves to talk, when furniture), else
+        itself on its own idles, else the empty marker."""
         made, plays = self.idle_markers.of(rec)
-        own = None if made else self.idle_markers.own(rec, self)
+        own = self.idle_markers.released(rec, plays, self) if made else self.idle_markers.own(rec, self)
         self.counts['idle marker placed' if made else 'idle marker placed on its own idles' if own
                     else f'idle marker placed empty: {plays}'] += 1
-        return made or own or self.idle_markers.vanilla[EMPTY]
+        return own or made or self.idle_markers.vanilla[EMPTY]
 
     def sound(self, fnv_fid: int, _sig, _rec) -> int:
         """Converter: an FNV sound marker (spike.sounds)."""

@@ -1,0 +1,244 @@
+# Outfit rework: weights first
+
+Plan, written 2026-11-28. Nothing here is built. It expands item 15 of
+[build next](fo4_build_next.md#human-clothing) (human clothing on FO4's
+body) with measurements, and puts the head's collar weights first.
+
+## <a id="goal"></a>Goal
+
+Converted FO3/FNV outfits move with FO4's body the way vanilla clothes do:
+- collars turn with the neck;
+- gloves bend with the hands;
+- coat tails and skirts don't split between the legs;
+- sleeves meet FO4's hand at the wrist;
+- a severed limb takes its sleeve or trouser leg.
+
+The shape fit (where each vertex sits at rest) is in good shape. Most of
+what is left is **which bones each vertex follows**, which a rest-pose
+check never shows.
+
+## <a id="today"></a>How an outfit is converted today
+
+`fo4_import/nif/outfit.py`, in this order
+([outfits](fo4_spikes.md#spike-4-outfits)):
+
+1. **Retarget:** FNV's bones are mapped onto FO4's skeleton.
+2. **Body field:** each vertex takes the move of the FNV body vertices under
+   it ([body field](fo4_spikes.md#outfit-body-field)).
+3. **Seams:** open edges on FNV's wrists and neck snap to FO4's.
+4. **Pushes:** gloves are pushed out of FO4's hands, and cloth out of FO4's
+   head ([neck push](fo4_spikes.md#outfit-neck-push)).
+5. **Weights:** each vertex copies the weights of the nearest point on FO4's
+   body plus hands (`BodyFit.skin`, `with_hands`).
+6. **Segments:** each triangle goes to its strongest bone's body part. There
+   is no cut data.
+
+## <a id="measured"></a>Measured (2026-11-28)
+
+All from the built archives and vanilla `Fallout4 - Meshes.ba2`, male
+meshes. The scripts were one-offs.
+
+### <a id="collars"></a>Collars
+
+"Difference" is the L1 distance between two vertices' bone weights: 0 means
+identical, 2 means no bone in common. Each outfit is measured on its cloth
+within 1.5 units of FO4's head below the jaw.
+
+| Outfit | Neck-bone weight: head / cloth | Difference |
+|---|---|---|
+| Vanilla Vault 111 suit | 0.46 / 0.56 | 0.34 |
+| Vanilla Institute uniform | 0.45 / 0.47 | 0.24 |
+| Vanilla lab coat | 0.52 / 0.52 | 0.32 |
+| Vanilla Father | 0.43 / 0.43 | 0.33 |
+| Vanilla Vault-Tec scientist, longshoreman | 0.48 / 0.62, 0.23 / 0.37 | 0.83, 1.01 |
+| Ours, 12 FO3 outfits | 0.32–0.50 / **0.13–0.29** | 0.69–1.28 |
+
+Vanilla collars that sit tight carry the head's own neck weights. Ours copy
+the chest under them, so the head's neck slides past the collar when the
+head turns. That is the skin still showing at the vault suit's V after the
+neck push: at rest only 1 of the head's 15 neck-edge vertices is in front
+of the cloth, by 0.03.
+
+Hands already avoid this: since `with_hands` (OUTFIT_VERSION 5), gloves copy
+FO4's hand weights. **The head is the one FO4 part, drawn apart from the
+body, that is not in that skin surface.** Nothing else FO4 draws meets cloth
+this way: the Pip-Boy, hair and beards don't.
+
+### <a id="by-distance"></a>Near the skin and far from it
+
+Each vertex's weights against those of the nearest FO4 body, hand or head
+vertex, by distance from it (count: median difference):
+
+| Outfit | < 1 | 1–2 | 2–4 | 4–8 | 8+ |
+|---|---|---|---|---|---|
+| Vanilla Vault 111 suit | 1666: 0.10 | 1202: 0.18 | 232: 0.45 | 6: 0.10 | - |
+| Vanilla lab coat | 479: 0.16 | 1038: 0.20 | 600: 0.33 | 140: 2.00 | 15: 2.00 |
+| Vanilla Father | 533: 0.10 | 1197: 0.18 | 700: 0.36 | 180: 2.00 | 8: 2.00 |
+| Vanilla longshoreman | 284: 0.60 | 1713: 0.74 | 1897: 0.98 | 731: 2.00 | 714: 2.00 |
+| Vanilla Courser | 1174: 0.09 | 1165: 0.15 | 1408: 0.24 | 170: 2.00 | 35: 2.00 |
+| Ours: vault suit | 1148: 0.10 | 1774: 0.15 | 726: 0.16 | - | - |
+| Ours: metal armor | 786: 0.10 | 1767: 0.14 | 1016: 0.16 | 97: 0.14 | 27: 0.05 |
+
+Vanilla copies the body within about 2 units, as we do everywhere. Farther
+out it departs from the body. On the Courser outfit (and the bathrobe) the
+far vertices are on hand and finger bones, so cuffs and gloves, not tails.
+Long coats do it in one of two ways:
+
+- **Havok cloth.** The lab coat and bathrobe carry `BSClothExtraData` and
+  their own `Cloth_*` bones (`Cloth_L_B_02`, ...). FO4's skeleton has no
+  such bones; the outfit brings them, and the engine simulates them.
+- **Torso weights, no cloth.** The longshoreman's long coat has no cloth
+  data. Its tails, 4+ units off the body, follow `Pelvis_skin`,
+  `Spine1_skin`, `Spine2_skin` and `Chest_skin`, with some
+  `LLeg_Thigh_skin`. The tails swing stiffly with the hips and don't split
+  between the legs.
+
+### <a id="loose"></a>Loose cloth in our outfits
+
+All 22 male outfits in the FNV build have cloth 4+ units off FO4's body.
+For most it is armor plates and pockets (combat armor, vault suits). The
+long ones, with the number of those vertices that copy thigh or calf
+weights:
+
+| Outfit | 4+ off | 8+ off | Max | On leg bones |
+|---|---|---|---|---|
+| Lucas Simms (duster) | 486 | 71 | 12.6 | 418 |
+| Metal armor Mk II | 471 | 123 | 13.6 | 8 |
+| Ranger armor | 394 | 0 | 6.1 | 46 |
+| Leather armor Mk II | 236 | 0 | 6.0 | 124 |
+| Metal armor | 200 | 27 | 12.0 | 0 |
+| 1950s suit | 149 | 0 | 6.5 | 62 |
+
+FO3's own Lucas Simms duster leans on the legs too: over its 2,071
+vertices below z 60, the weights sum to 976 on the thighs, 743 on the
+calves and 36 on the pelvis. That count mixes the trousers with the tails,
+so it does not settle it, but **FNV's own weights may split the tails as
+FNV did**. Item 15's plan to keep FNV's own weights far from the body needs
+this measured before it is built ([step 2](#step-weights)).
+
+## <a id="steps"></a>Steps
+
+Every step changes every outfit's mesh: each one raises `OUTFIT_VERSION`
+and rebuilds all outfits. No records change and no FormIDs move.
+
+### <a id="step-tool"></a>0. A pose check tool
+
+There is no tool today that bends an outfit and measures it. The super
+mutant stretch figures ([weights](fo4_spikes.md#spike-4-creatures)) came
+from a one-off. Build `tools/nif/outfit_pose_check.py` first, since every
+later step is judged by it:
+
+- **Input:** an outfit NIF (vanilla's or ours, loose or from an archive) and
+  the sex.
+- **Poses:** set by joint rotations on FO4's `skeleton.nif`. A fixed list:
+  - left arm raised 90°;
+  - right leg forward 45°, as in a run;
+  - head turned 40°, and bent forward 25°;
+  - both shoulders shrugged.
+- **Skinning:** each shape is skinned on its own bind data
+  (`BSSkin::BoneData`) with linear blend skinning. FO4's body, hands and
+  head are posed the same way.
+- **Report, per pose and shape:**
+  - edge stretch (p99 and max);
+  - skin in front of the cloth: body, hand and head vertices on the outside
+    of the nearest cloth triangle, near it;
+  - cloth that splits: triangles whose corners land on both legs.
+- **Baseline:** run it on vanilla's Vault 111 suit, lab coat, longshoreman
+  and Father outfits. Their numbers are the target, not zero.
+
+Add it to [python_tools.md](../reference/python_tools.md) in the same
+change.
+
+### <a id="step-head"></a>1. The head in the skin surface
+
+Add FO4's head and rear head (`HeadFit.fo4_mesh`, with their skin weights)
+to the surface weights are copied from, beside the hands. `with_hands`
+becomes one function for every FO4 part drawn apart from the body. The
+head's bones (`Neck`, `Neck_skin`, `Chest_skin`, the collarbone `_skin`
+bones, `HEAD`) are body bones, except `HEAD`, which `_add_head` already
+adds.
+
+- **Target:** collar neck weight close to the head's, as vanilla's, and
+  difference 0.24–0.34 on the vault suit, Dad's suit and the 1950s suit.
+- **Check:** head-turn and head-bend poses: no head skin in front of the
+  collar beyond vanilla's.
+- **Risk:** a high collar that reaches the jaw picks up `HEAD` weight and
+  turns with the head. Measure on FO3's Enclave officer uniform and FNV's
+  Legion armor before deciding it is wrong.
+- **Play test:** on its own. It is small, and the vault suit's V shows it.
+
+### <a id="step-weights"></a>2. Weights far from the body
+
+Within about 2 units, keep copying FO4's surface (vanilla does the same,
+median difference ≤ 0.20). Farther out, pick one of two candidates by the
+pose check, measured on Lucas Simms' duster, Metal armor Mk II, leather
+armor Mk II, the 1950s suit and a female dress:
+
+- **A. FNV's own weights,** each FNV bone on its FO4 bone or its `_skin`
+  helper. This is the super mutant rule (`creature._targets`,
+  `_own_dense`); move those two into one shared module rather than copy
+  them. The FO3 duster above suggests this alone may keep the leg split.
+- **B. Vanilla's torso rule,** as the longshoreman coat: far vertices on
+  the pelvis and spine `_skin` bones the body carries above them. It needs
+  an authored rule for which bones. The body's own weights at the hips
+  give them, so this is still read from data, not tuned.
+
+Blend between near and far over a band taken from the vanilla table above
+(1 to 4 units), not a tuned constant. If neither candidate reaches the
+longshoreman's numbers on the duster, stop and report before building.
+
+- **Play test:** on its own, since every outfit moves differently.
+
+### <a id="step-fold"></a>3. Fold the fixes
+
+Once weights follow the right bones, re-measure what the pushes and seams
+still do. The hand and head pushes become one `off_skin` push against every
+FO4 part. Any step that no longer moves anything (measured) is deleted.
+`outfit.py` is 916 lines: put the weights (steps 1 and 2) in their own
+module, and keep `outfit.py` the call site.
+
+### <a id="step-wrists"></a>4. Wrists
+
+As item 15 plans: taper the last few units of forearm toward FO4's larger
+wrist, so the step to FO4's hand shrinks. Measured by the seam gap and the
+arm-raised pose.
+
+### <a id="step-cuts"></a>5. Dismemberment
+
+Write the cut data FO4's body carries (sub-segments and the `.ssf` file),
+so a severed limb takes its sleeve. Read vanilla's from `MaleBody.nif` and
+a vanilla outfit's; no new rules.
+
+### <a id="step-cloth"></a>Not planned: Havok cloth
+
+Vanilla's lab coat and bathrobe simulate their tails with
+`BSClothExtraData`. Writing that for FNV's coats would be a project of its
+own (a Havok cloth setup per outfit). It is listed here only so the choice
+in step 2 is made knowing it exists.
+
+## <a id="order"></a>Order and play tests
+
+| Step | Size | Play test |
+|---|---|---|
+| 0. Pose check tool | S | None, a tool |
+| 1. Head in the skin surface | S | Alone: the vault suit's V, Dad, a collared NPC turning to talk |
+| 2. Weights far from the body | M | Alone: a duster walking and running, leather armor |
+| 3. Fold the fixes | S | With 4 and 5 |
+| 4. Wrists | S | With 3 and 5 |
+| 5. Dismemberment | S–M | With 3 and 4 |
+
+Steps 1 and 2 each change how every outfit moves, so each gets its own
+play test. Step 1 doesn't depend on step 2.
+
+## <a id="open"></a>Open questions
+
+- Which candidate wins step 2 (A, B, or neither). Measured, not guessed.
+- Whether male necks still need a seam. FNV's male body has no neck edge,
+  so bare-skin rims sit 0.82 off FO4's
+  ([whole skin loops](fo4_spikes.md#spike-4-outfits)). Re-measure after
+  step 1.
+- Female outfits: every number above is male. Run the step 1 and 2
+  measurements on the female meshes too.
+- Whether the same head-in-surface rule helps super mutant armor. Not
+  measured; their armor keeps FNV's own weights already.
+- CBBE (item 15's option C) inherits all of this unchanged.

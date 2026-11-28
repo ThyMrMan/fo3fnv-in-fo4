@@ -27,7 +27,7 @@ SEXES = ('male', 'female')
 def test_body_reads_follow_the_files_body_fit_reads(tmp_path, monkeypatch):
     """A body or head .egm replaced in the export changes body_reads; a file it does not read leaves it."""
     meshes = tmp_path / 'meshes'
-    for model in (outfit.FNV_SKELETON, outfit.FNV_BODIES['male'], outfit.FNV_HEADS['male'],
+    for model in (outfit.FNV_SKELETON, outfit.FNV_BODIES['male'], *outfit.FNV_HANDS['male'], outfit.FNV_HEADS['male'],
                   outfit.FNV_HEADS['male'][:-4] + '.egm', 'characters\\_male\\other.nif'):
         path = meshes / model.replace('\\', '/').lower()
         path.parent.mkdir(parents=True, exist_ok=True)

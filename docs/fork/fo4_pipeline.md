@@ -3298,6 +3298,31 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   Friend with 2, not the player's Ally or Friend, detecting either side) on the
   player, in `PlayerEnemyFaction` as the attacker is. 738 converted FNV call
   sites start an NPC on the player.
+- <a id="fight-ends"></a>**A scripted fight ends (built 2026-11-27, not
+  played).** FO3's Tunnel Snakes fight (`CG03Script`) starts Butch, Wally and
+  Paul on the player and, once anyone falls to half health, `StopCombat`s all
+  three. Played: they fought on to the ground (Butch is essential, so he
+  bled out and got up) and drew other Vault 101 residents in. `EndCombat`
+  only left factions and called `StopCombat`, which in Fallout 4 does not
+  clear the alarm the player's first punch on a friendly actor raised, so
+  each re-engaged and the alarm spread. Vanilla ends such fights with
+  `StopCombatAlarm` on the opponents and on the player
+  (`GenericBrawlScript.StopBrawlCombat`, `QF_MS10b` stages 450 and 490,
+  `CompanionVertibirdQuestScript`). `EndCombat` now calls it on the actor
+  and, when the actor was fighting the player (its combat target, or in
+  `PlayerEnemyFaction`), on the player too, after `StandDownRallied` takes
+  the actors `RallyAllies` brought in back out: `RallyAllies` marks them with
+  `FalloutHelpers.esl`'s hidden `F3NV_Rallied` faction (0xC03), and those
+  within 8192 units that are the actor's Ally or Friend leave
+  `PlayerEnemyFaction` and stop.
+  - **Played 2026-11-27, trace off:** the fight ended, but Andy (CG03Andy:
+    `PlayerFaction` only, Aggression 0, Assistance 0) shot at the snakes.
+    Nothing scripted sends him in. One suspect: `PlayerEnemyFaction` is an
+    Enemy of `PlayerFaction`, so every FO3 actor in `PlayerFaction` sees a
+    scripted attacker as an enemy, which FO3 never did. Not proven. For the
+    replay, the trace writes a `nearby` line (`TraceNearby`) for each loaded
+    actor within 4096 units, with its package, combat state and target: at
+    every converted line's begin and end, and every 5 s of a `WatchFight`.
 - **Patrol start (played 2026-10-17: Victor runs his circuit).** An FNV Patrol starts at its location reference (FNV
   PLDT near reference, e.g. Victor's circuit marker). The FO4 copy's
   Patrol Start is that reference; before, it was the actor's linked
@@ -5246,6 +5271,27 @@ the weapon hits (EITM: 30 vanilla weapons, the Cryolator's
 Not converted: the boxing gloves' `GetIsCreatureType 6` (robots take Health
 damage in FNV) is still dropped, so a robot takes the Fatigue damage.
 
+### <a id="package-end-in-scene"></a>A talk ends a finished package again (2026-11-27, not played)
+
+Amata's door greeting (00067772, voice 6.92 s) ended after 3.1 s in every
+traced run. Her `CG04AmataWatchVaultDoor` (00033B6D) ends at the vault door,
+and its end says `CG04AmataSpeech` ("Oh my God... you actually opened
+it..."), traced at the arrival. When the player talked to her, the greeting
+scene took her and Fallout 4 ran the package's end fragment again (traced
+33 ms after the scene began, 5.5 s after the first end, the package still
+current). Its `SayWhenFree` waited 3 s for her to stop talking, gave up, and
+said the topic, which ended the greeting line. FO3/FNV conversations never
+end a package.
+
+`PackageEndRepeats` now also treats an end as a repeat when the actor is
+still on the package, it ended once already (`F3NV_PackageState.Done`), and
+a scene holds the actor (`IsInScene`). The 1 s window stays for Fallout 4's
+re-ends on AI updates. Without the scene test, a package that ends every day
+(day package, then night, then day again) would lose its later ends.
+
+`SayWhenFree` waits up to 20 s for the speaker's line, not 3 s: FNV queued a
+Say until the line ended, and the 3 s cap cut any longer line.
+
 ### <a id="ai-procedure"></a>Native reads in script guards (built 2026-11-06, not played)
 
 Three FNV reads dropped out of `&&` guards, so the guard passed early
@@ -7134,6 +7180,30 @@ The data:
   condition lowered its DR; ours lowers only the FO4 rating, now 0. The
   officers' health was already FO3's (Kendall 40, Hannon 35:
   [NPC health](#npc-health)).
+- <a id="non-playable-items"></a>**Non-Playable items stay Non-Playable
+  (2026-11-27, after play: the Pip-Boy 3000 and Pip-Boy Glove showed in
+  NPC loot; not yet built).** FO3/FNV mark an item Non-Playable in its own
+  data: ARMO BMDT General Flags (offset 4, after the uint32 biped flags)
+  0x40, WEAP DNAM Flags 1 (offset 12) 0x80, AMMO DATA Flags 0x2 (xEdit
+  `wbDefinitionsFO3`/`FNV`). Fallout3.esm's `PipBoy`, `PipBoyNPC` and
+  `PipBoyGlove` all carry it; the Vault 101 NPCs hold `PipBoyNPC` and
+  `PipBoyGlove`. FO4 hides an item from loot and barter by record flag 0x4
+  (Fallout4.esm's `Pipboy` 0x21B3B has it, as 237 of its 688 ARMO do); its
+  WEAP and AMMO pair it with a DNAM flag (WEAP 0x100000 at 48, all 158;
+  AMMO 0x2 after the projectile, all 33). We wrote every copy with record
+  flags 0, and the export cannot tell: `tes4_export` reads BMDT in TES4's
+  layout (uint16 biped flags, General Flags at offset 2), so FO3/FNV's
+  `BMDT.GeneralFlags` is biped bits 16-23 and the Non-Playable bit is lost.
+  `equipment.non_playable` reads the bit from the source plugin
+  (`_fnv_fields`, beside the other fields the export drops) and
+  `equipment.playability` sets record flag 0x4 (a weapon's DNAM flag too)
+  on the WEAP and ARMO copies; `Consumables.write_ammo` does the same for
+  ammo from the export's `DATA.Flags`. Measured on the sources: Fallout3.esm
+  19 ARMO, 50 WEAP, 12 AMMO are Non-Playable, of which the last build wrote
+  14, 24 and 7 as playable (follower outfits and guns, the slave collars,
+  robot ammo among them); FalloutNV.esm 55, 74, 16, written 48, 40 and 10
+  (companions' outfits and weapons, `AmmoCompanion`, the Dam war armors). Fallout3.esm's `PipBoy` itself is a stand-in for
+  Fallout4.esm's (`replacements.json`), already Non-Playable.
 - <a id="npc-fists"></a>**NPC fists hit as FO3/FNV's (2026-11-24, after
   play: the Vault 101 officers put their batons away and fought with
   fists; not yet built).** FO4 rates an NPC's weapons by damage, and a
@@ -8949,6 +9019,91 @@ decks); `ShackStairsRegLeft01` gains its real 24-unit top step and drops a
 7.5 one; Lucky 38's plaza swaps risers 37 to 72 tall (sloped wedges read by
 mean) for its 13–20 ribs and 15-unit curb.
 
+<a id="flight-foot"></a>**A helper slab starts one step below its flight at most (fixed 2026-11-27, not yet played).**
+FO3 Megaton had invisible stairs in mid-air at X −4548, Y −24547, Z 13121:
+Lucas Simms' house (REFR 0000442E, `MegatonLucasSimmsHouse.nif`, 1,892
+tall) has a porch flight of 5 steps from 613 to 668 and a 12-step flight
+from 616 to 851. Neither lower tread reached `2 * REACH` past the first
+edge, so the [open-foot](#open-foot) rule ran each slab down to the body's
+lowest point at the flight's pitch: 1,246 and 851 units of slab through
+the air over the deck. `stairs._foot` now starts the slab where the first
+step's lower tread ends short of a probe (1.5 and 2 REACH past the edge)
+over a floor more than RISER_MIN and at most RISER_MAX below it (a walkable
+face, or the ground); otherwise at that tread. The house's slabs now start
+at 588 and 603, a floor one step below each lower tread (148 and 248 long).
+FNV's `UtlCatStairsFull01` `Stairs01` body (two-step runs) had 14 slabs,
+each run to the body's foot at its own pitch, the last from x −268 under
+the whole flight; each now starts one step below its run. The half-top
+(`UtlCatStairsHalfTop`) slab now starts at its lowest tread (−112), not the
+body's foot (−160): the open-foot change it reverts did not fix that
+staircase when played.
+
+Played 2026-11-27: an NPC still walked up thin air at the same spot. The
+fix was right but never reached the game. `BrokenSteel - Main.ba2` (built
+2026-11-26 against the old `F3NV - Fallout 3 Test` master copy) re-ships
+`megatonlucassimmshouse.nif` with the old slab, and Broken Steel loads
+after Fallout 3, so its archive wins. That slab runs from (−5127, −24795,
+12788) to (−4021, −24220, 13455), 82 wide. At the reported spot (−4548,
+−24547) its top is at 13124, 6.5 past its edge, against the reported Z of
+13121. `Fallout3 - Main.ba2` holds the fixed slabs (13372–13455 and
+13386–13638, within 19 of the house's own collision). Each FO3 DLC archive
+built then also overrides master meshes: Anchorage 1,697, Broken Steel
+3,169 (135 of them Megaton), Point Lookout 1,760, The Pitt 404 and Zeta 321.
+Any master mesh fix stays hidden until those DLCs are rebuilt against the
+current master folder: `master_copies.theirs` then leaves the meshes the
+master finished the same way to the master's archive. A FO3-only build does
+not rebuild them; Rebuild what changed (`stages.rebuilt`) does.
+
+<a id="authored-stairs"></a>**FNV stairs materials keep their stairs bit (fixed 2026-11-27, not yet played).**
+FO3 Megaton's scrap-plate stairs (`ScrapGroundPlatesReg02`, REFR
+0001E0A9, wooden planks on scrap between two pipes) could not be climbed.
+The collision is a sawtooth: plates tilted 15–30° (world, under the
+reference's −5.7° tilt), each about 50 long, with a near-vertical riser at
+each plate's upper end. The risers along local Y are 13 (−160), 16–21
+(−112), 15 (−58), 13–15 (−16), 16–26 (31) and 18–21 (85). Every triangle
+carries FO3 material 81: sheet metal (17) with the stairs bit (64,
+nif.xml `Fallout3HavokMaterial`). FO3 says these are stairs. `collision.material`
+mapped the stairs bit only for bases listed in `STAIRS`, and 17 is not
+listed, so the faces went out as plain metal. FO4 climbs about 17 units on
+plain collision and takes vanilla's 21–22 risers only on stairs material
+([steps](fo4_spikes.md#spike-4-exterior)), so the 16–26 risers stopped the
+player. `material` now gives any stairs-bit material `stairs_material` of
+its FO4 base: the pair in `STAIRS_OF`, else stone stairs. Bases already in
+`STAIRS` map as before. The plates now go out wholly on metal stairs
+(`STAIRS[5]`, as vanilla's `hitextintstairs128`). One riser is 24.5–25.8
+tall, past vanilla's 22, and gets no helper slab, because the plates hold no
+`FLAT` tread. This build never reached the game: Broken Steel's archive
+overrides this mesh too (see [flight-foot](#flight-foot)).
+
+The table compares the old and new code over every mesh collision, with the
+[sloped-steps](#sloped-steps) revert below included. Placements are counted
+from each export's REFRs.
+
+| Export | Meshes | Gain stairs faces | Lose some | Slab moved (count same) |
+|---|---|---|---|---|
+| Fallout3.esm | 4,903 | 42 (515) | 233 (30,299) | 2 (135) |
+| FalloutNV.esm | 6,248 | 69 (227) | 288 (10,846) | 6 (38) |
+
+The gains are authored staircases whose stairs bit sat on a base `STAIRS`
+lacked: the catwalk stairs kit (materials 16 hollow metal and 80, its
+stairs variant; `UtlCatStairsFull01` 187 → 393 faces), `BasHallSmStairs01`,
+the Enclave hall stairs, boat decks and both `ScrapGroundPlates`. The
+losses are the revert: canyon rocks, rubble, roads, logs and cliffs.
+Slabs moved: `UtlCatStairsEndGround01`'s first slab now starts about 7 lower,
+at the collision's lowest point, and `ClassicBldCor01Doorway` moved by a
+rounding amount.
+
+<a id="sloped-steps"></a>**Steps between sloped plates and from a buried skirt (2026-11-27, reverted).**
+The first diagnosis of the plates: no rule saw their steps, because no
+plate is `FLAT` and the front wall's collision runs below the render mesh
+(−182 against −122.8). `stairs()` then took the render mesh's lowest point
+as the ground (`collision.render_floor`), and `_ramp_steps` took any `FLAT`
+tread opposite a ramp, not only a `LEVEL` one. That marked only the front
+step and one 23.4 step, plus 242 FO3 and 298 FNV meshes (canyon rocks,
+rubble, logs). FO3's own stairs bit marks every face, so both rules are
+gone. `_ramp_steps` again needs a `LEVEL` face, and the ground is the
+collision's lowest point.
+
 <a id="glass-texture"></a>**Textured glass at full strength (built 2026-10-25; Madrid played).** FNV glass
 converts to vanilla's beaker BGEM, whose base colour is a dark grey (0.18,
 0.19, 0.20) at scale 0.2: it multiplies FNV's glass texture (the Madrid
@@ -9042,6 +9197,45 @@ actor leans at the marker, facing its heading. Wall-lean furniture now
 moves and turns its markers by that enter motion, as stools and floor
 seats already did (`furniture.entered`): `FNV_WallMarker`'s marker
 becomes (0, 31.2, 0, 180°). Only the FURN record changes.
+
+<a id="talk-facing"></a>**An idle marker's actor leaves it to talk (built 2026-11-27, not yet played).**
+Lucas Simms said his greeting with his back to the player. What turns a
+talking NPC in Fallout 4 is the scene action's Face Target flag (FNAM bit
+15), which our greeting scene sets exactly as 2,439 vanilla player-scene
+Dialogue actions do (Face Target and Headtrack Player, no HTID). The engine
+drops it while the speaker is in furniture (Fallout4.exe 1.11.240, RVAs):
+- `BGSSceneActionDialogue` vtable slot 7 (0x63E000) returns Face Target only
+  when the speaker's process has no current furniture: the handle at
+  middle-high process +0x3A4, read by 0xD36F60, the same read
+  `IsCurrentFurnitureRef`'s condition function (0x59C470) makes.
+- The Dialogue action's update (0x63EC20) first checks that furniture's base
+  for FURN MNAM 0x08000000, Must Exit to Talk (0x44C550 reads +0x17C). With
+  it, the speaker gets up (actor vfunc +0x7C8) and the line waits; then the
+  facing goes on (slot 7, then 0xCA79F0).
+- `BGSSceneActionPlayerDialogue` slot 7 (0x412A50) keeps Face Target in
+  furniture only when it has Must Exit to Talk.
+
+FO3/FNV idle markers are not furniture: the actor drops the idle and turns.
+Several of the Fallout4.esm stand-ins they are placed as
+([audit fixes](#audit-fixes)) are FURN without Must Exit to Talk, so the
+actor kept sweeping with its back turned: NPCPushBroomSweep (every
+`DefaultShopkeeperIdleMarker`), NPCStandDrinkCoffee, NPCBartender,
+NPCHandWarmingStanding, NPCInspectWounded, NPCKneelWrenchHorizontal,
+NPCWeldingLow. Each FO3/FNV idle marker placed as one of them is now that
+record copied on the marker's own FormID with Must Exit to Talk, in MNAM and
+the record flags (all 84 vanilla FURN with it carry both); its localized
+name is left out. Real FO3/FNV furniture (chairs, beds, wall leans) is
+unchanged: their actors stay put to talk in FO3/FNV too.
+
+- **The copy keeps vanilla's form version (crash, 2026-11-27).** The first
+  build wrote every copy at version 131, and Fallout 4 aborted at load
+  (0xC0000409 `memcpy_s` in ucrtbase, no crash log). The FURN field reader
+  (`TESFurniture`, 0x44B7C0) sizes SNAM entries by the record's form
+  version: all 69 Fallout4.esm FURN at version 124 or below have 20-byte
+  entries, all 529 at 125 or above 24-byte ones. NPCHandWarmingStanding is
+  an old one, so its 20-byte SNAM read as 0 entries of 24, nothing was
+  allocated, and `TESFile::ReadData` (0x2F89F0) copied the field into a
+  null buffer (from 0x44BE35).
 
 <a id="rest-alpha"></a>**Effects hidden at rest (built 2026-10-24, not yet played).** The
 Freeside North Gate showed a permanent electric web: its load door's mesh

@@ -19,7 +19,7 @@ from core import build_resources
 from core.heavy_lock import hold_heavy_lock
 from core.process_job import create_pool_job
 from core.subprocess_flags import configure_multiprocessing
-from fo4_import.base.ba2_pack import drop_packed, restore_packed, stashed
+from fo4_import.base.ba2_pack import drop_packed, restore_packed, restore_sounds, stashed
 from fo4_import.base.source_fault import report as fault_report, stamp as fault_stamp
 from fo4_import.pipeline import build_inputs, eta, eta_inputs
 from fo4_import.pipeline.build_steps import convert_scripts, source_state, stamp_path, write_stamp
@@ -199,6 +199,8 @@ def main():
     way = 'moved back from the stash' if stashed(args.data, args.out.name) else 'written from the archive'
     restored, took = clocked(restore_packed, args.data, args.out.name)
     print(f'loose files restored from the Main archive: {restored} in {took:.1f}s ({way})')
+    sounds, took = clocked(restore_sounds, args.data, args.out.name)
+    print(f'staged sounds restored from the archives (new staging folder): {sounds} in {took:.1f}s')
     LISTENERS.append(estimate(args))
     started = time.time()
     extra = {'command': ' '.join(['fo4_import.pipeline.run'] + sys.argv[1:]), 'argv': sys.argv[1:], **source_state(),

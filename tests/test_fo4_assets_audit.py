@@ -274,6 +274,26 @@ def test_loose_sounds_are_staged_and_packed_into_the_voices_archive(tmp_path, mo
     assert not (data / 'P - Main.ba2').exists()
 
 
+def test_a_renamed_data_folder_gets_its_sounds_back_without_a_repack(tmp_path, monkeypatch):
+    """After the Data folder is renamed (a new, empty staging folder), restore_sounds writes the archived sounds
+    back at their packed sizes and times, so pack_main writes neither archive; with a Sound folder it does
+    nothing."""
+    monkeypatch.setattr(BP, 'STAGING_CACHE', tmp_path / 'cache')
+    monkeypatch.setattr(BP, 'game_language', lambda: 'en')
+    data, root = tmp_path / 'data', BP.sound_root(tmp_path / 'data')
+    data.mkdir()
+    for path, payload in {root / 'Sound/FX/b.xwm': b'fx', root / 'Sound/Voice/P.esp/V/c.fuz': b'v'}.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+    BP.pack_main(data, 'P.esp')
+    renamed = data.rename(tmp_path / 'renamed')
+    assert not (BP.sound_root(renamed) / 'Sound').exists() and BP.restore_sounds(renamed, 'P.esp') == 2
+    assert (BP.sound_root(renamed) / 'Sound/Voice/P.esp/V/c.fuz').read_bytes() == b'v'
+    packs = []
+    monkeypatch.setattr(BP, 'write_general', lambda *a: packs.append(a[1]) or write_general(*a))
+    assert BP.pack_main(renamed, 'P.esp') == 2 and packs == [] and BP.restore_sounds(renamed, 'P.esp') == 0
+
+
 def test_voices_pack_apart_and_stay_untouched_while_unchanged(tmp_path, monkeypatch):
     """Voices go to the voices archive, other sounds and meshes to Main; a changed mesh repacks Main only; a new
     game language replaces the voices archive and drops the old one with its record; drop_packed removes a loose

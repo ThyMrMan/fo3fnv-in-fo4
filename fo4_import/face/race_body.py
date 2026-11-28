@@ -17,8 +17,7 @@ from scipy.spatial import cKDTree
 from fo4_import.face.bake import surface
 from fo4_import.face.skin_tint import tinted, untinted
 from fo4_import.face.texture import bilinear, surface_uv, texel_points
-from fo4_import.nif.convert_static import NifFormat
-from fo4_import.nif.outfit import FNV_BODIES, BodyFit, fnv_nif, fnv_skin, is_cap
+from fo4_import.nif.outfit import FNV_BODIES, BodyFit, fnv_mesh
 from fo4_import.pipeline.export_index import export_file
 
 #: The texture size the dirt and its fade are carried at, before they are resized to FO4's.
@@ -32,14 +31,9 @@ FADE_STEP = 1.0
 
 
 def fnv_body(export_dir, sex: str, fit: BodyFit) -> tuple:
-    """(placed points, triangles, UVs) of FNV's body of `sex`, in `fit.anchors` order moved onto FO4's body."""
-    root = fnv_nif(export_file(export_dir, 'meshes', FNV_BODIES[sex]))
-    geoms = [g for g in root.tree() if isinstance(g, NifFormat.NiTriBasedGeom) and g.skin_instance and not is_cap(g)]
-    uvs = [fnv_skin(g, root)[3] for g in geoms]
-    starts = np.cumsum([0] + [len(u) for u in uvs])
-    tris = np.vstack([np.array([t for t in g.data.get_triangles() if len(set(t)) == 3]) + s
-                      for g, s in zip(geoms, starts)])
-    return fit.anchors + fit.offsets, tris, np.vstack(uvs)
+    """(placed points, triangles, UVs) of FNV's body of `sex`, moved onto FO4's body."""
+    *_, uv, tris = fnv_mesh(export_file(export_dir, 'meshes', FNV_BODIES[sex]))
+    return (fit.anchors + fit.offsets)[:len(uv)], tris, uv
 
 
 def resized(image: np.ndarray, shape: tuple) -> np.ndarray:

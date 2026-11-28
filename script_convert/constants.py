@@ -819,6 +819,8 @@ FALLOUT4_HELPER_MESSAGES = {'TES4SpecialPointMessage': (0xB01, 'Intense Training
 FALLOUT4_HELPER_CREATURE_KEYWORD, FALLOUT4_HELPER_ROBOT_FRENZY = 0xC00, 0xC01
 #: The keyword a scripted Say links its speaker to its target with (TES4Polyfill.SayWhenFree) -> its object id.
 FALLOUT4_HELPER_SAY_TARGET_KEYWORD = 0xC02
+#: The hidden faction marking an actor TES4Polyfill.RallyAllies brought into a fight on the player -> its object id.
+FALLOUT4_HELPER_RALLIED_FACTION = 0xC03
 #: The player's child race (FO3 AgeRace, TES4Polyfill.AgeRace) and the Pip-Boy addon drawing on it -> object ids.
 FALLOUT4_HELPER_CHILD_RACE, FALLOUT4_HELPER_CHILD_PIPBOY = 0xD00, 0xD01
 #: Helper quest script -> {property: helper message} it is given.

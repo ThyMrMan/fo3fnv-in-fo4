@@ -29,7 +29,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
-from scipy.spatial import cKDTree
 
 from fo4_import.base.ba2 import Archives
 from fo4_import.face.bake import surface
@@ -37,8 +36,8 @@ from fo4_import.nif import file as nif_file
 from fo4_import.nif.blocks import NONE, SHADER_SKINNED, Reader, pack_tri_shape, read_tri_shape
 from fo4_import.nif.convert_static import Converted, NifFormat
 from fo4_import.nif.headgear import shape_arrays
-from fo4_import.nif.outfit import (FO4_BODIES, FO4_SKELETON, HUMAN, NEIGHBOURS, SMOOTH_PASSES, BodyFit, bone_data, copy_material,
-                                   copy_skeleton, fnv_nif, fnv_skeleton, fnv_skin, fo4_frames, is_cap, originals, segments, shape_bones, skin_blocks, skin_shift, skinned_shape, strongest)
+from fo4_import.nif.outfit import (FO4_BODIES, FO4_SKELETON, HUMAN, BodyFit, bone_data, copy_material,
+                                   copy_skeleton, fnv_nif, fnv_skeleton, fnv_skin, fo4_frames, is_cap, originals, pushed, segments, shape_bones, skin_blocks, skin_shift, skinned_shape, strongest)
 from fo4_import.nif.retarget import Rig, bone_moves, retargeted
 from fo4_import.pipeline.export_index import export_file
 
@@ -102,8 +101,6 @@ PAIRS = {'creatures\\dog': Pair(DOG, 'meshes\\actors\\dogmeat\\characterassets\\
             for folder in ('nvdlc01\\creatures\\ghosts', 'nvdlc01\\creatures\\hologram', 'nvdlc03\\creatures\\hologram')}}
 #: FO4 body bone name prefix (lower case) of the head's bones.
 HEAD_BONE = 'head'
-#: How far (game units) a part's surface is kept outside FO4's body, and the passes that settle it.
-PUSH_MARGIN, PUSH_PASSES = 0.5, 3
 
 
 def creature_fit(export_dir: Path, folder: str, archives: Archives, pair: 'Pair | None' = None) -> BodyFit:
@@ -281,37 +278,6 @@ class _Shape:
     dense: np.ndarray
 
 
-def _normals(fit: BodyFit) -> np.ndarray:
-    """Unit outward normal of each of FO4's body triangles (fit.points, fit.tris)."""
-    corners = fit.points[fit.tris]
-    normal = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
-    return normal / np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12)
-
-
-def pushed(points: np.ndarray, fit: BodyFit) -> np.ndarray:
-    """`points` moved out of FO4's body (fit.points, fit.tris, wound outward) to PUSH_MARGIN along the nearest
-    triangle's normal, each move first smoothed over the nearest points."""
-    normal = _normals(fit)
-    samples, owner, _ = fit.samples
-    tree = cKDTree(samples)
-
-    def push(at):
-        """Each point's move out to PUSH_MARGIN, zero for one already there."""
-        _, i = tree.query(at)
-        n = normal[owner[i]]
-        depth = PUSH_MARGIN - np.einsum('ij,ij->i', at - samples[i], n)
-        return np.maximum(depth, 0.0)[:, None] * n
-    move = push(points)
-    if len(points) > NEIGHBOURS:
-        _, near = cKDTree(points).query(points, k=NEIGHBOURS)
-        for _ in range(SMOOTH_PASSES):
-            move = move[near].mean(1)
-    points = points + move
-    for _ in range(PUSH_PASSES):
-        points = points + push(points)
-    return points
-
-
 def head_share(dense: np.ndarray, bones: list) -> np.ndarray:
     """Each row of `dense` (a column per bone of `bones`): its share on head bones."""
     head = [i for i, b in enumerate(bones) if b.lower().startswith(HEAD_BONE)]
@@ -379,7 +345,8 @@ def _over_body(found: list, fit: BodyFit, skin: str) -> list:
             continue
         moved = (s.points - fnv_box[0]) * scale + fit.head_box[0]
         share = head_share(s.dense, fit.bones)[:, None]
-        out.append(replace(s, points=pushed(s.points + share * (moved - s.points), fit), tris=tris))
+        out.append(replace(s, points=pushed(s.points + share * (moved - s.points), (fit.points, fit.tris, fit.samples)),
+                           tris=tris))
     return out
 
 

@@ -66,7 +66,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Hair and eyes | Works | Long-hair stretch fix not checked | [hair](fo4_spikes.md#hair-styles) |
 | Our own FaceGen | Built, not played | Mods' own hairstyles; an NPC it fails on has no FaceGen (no Creation Kit fallback since 2026-11-24) | [own stage](fo4_facegen_plan.md#own-stage) |
 | DLC and mod faces | Built, not played | | [DLC and mods](fo4_facegen_plan.md#addon-faces) |
-| Outfits | Partial | 15 of 323 armors keep Fallout 4's worn models, 24 more its ground model; wrist seam; loose cloth | [clothing](fo4_build_next.md#human-clothing) |
+| Outfits | Partial | 15 of 323 armors keep Fallout 4's worn models, 24 more its ground model; wrist seam; loose cloth; collars off the neck's weights | [clothing](fo4_build_next.md#human-clothing), [rework plan](fo4_outfit_rework_plan.md#steps) |
 | Headgear | Works | | [headgear](fo4_spikes.md#spike-4-headgear) |
 | Race looks (raider grime, tribal paint, burns) | Partial | FNV's raiders work; the other look races not played | [plan](fo4_look_races_plan.md#body) |
 | Body choice (CBBE, BodySlide) | Partial | Researched; only the vanilla body is built | [body plan](fo4_bodies_cbbe.md) |
@@ -341,6 +341,7 @@ project. Their last status is in the [development log](dev_log.md#character).
 | [fo4_regions.md](fo4_regions.md) | Region tests |
 | [fo4_scene_driving_plan.md](fo4_scene_driving_plan.md) | Scenes on Fallout 4's engine |
 | [fo4_facegen_plan.md](fo4_facegen_plan.md) | Our own FaceGen |
+| [fo4_outfit_rework_plan.md](fo4_outfit_rework_plan.md) | Outfit weights: collars, loose cloth, wrists, dismemberment |
 | [fo4_own_rig.md](fo4_own_rig.md) | Creatures on their own skeletons |
 | [fo4_creature_audit.md](fo4_creature_audit.md) | Every creature field and where it goes |
 | [fo4_perks.md](fo4_perks.md) | Perks and traits |
