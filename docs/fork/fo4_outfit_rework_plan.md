@@ -149,6 +149,46 @@ later step is judged by it:
 Add it to [python_tools.md](../reference/python_tools.md) in the same
 change.
 
+**Built 2026-11-28** (`tools/nif/outfit_pose_check.py`,
+`tests/test_fo4_outfit_pose_check.py`). What differs from the design above:
+
+- **Poses:** "head turn" turns `Neck` and `HEAD` 20° each, not `HEAD` 40°
+  alone, since the collar's neighbors follow `Neck`. Shoulders shrugged was
+  left out.
+- **Skin through the cloth:** counts head and hand vertices that lay behind
+  a cloth triangle at rest (within 2 units, over its face) and stand more
+  than 0.05 in front of that same triangle in the pose. Counting every skin
+  vertex in front of any cloth triangle read 44–56 at rest even on vanilla
+  outfits: neck skin above a collar's top edge counts as "in front" of it.
+- **The body isn't checked:** an outfit in slot 33 replaces FO4's body, so
+  only the head and hands are drawn beside it.
+- **Helper bones only follow their parents.** In the game, animations also
+  move FO4's helper bones (`L_RibHelper`, the `_skin` bones) with the arm.
+  FO4's own bare body tears 23 edges in the armpit with the arm up (max
+  7.9x), so arm-up numbers are compared against the body and vanilla, never
+  against zero.
+
+**First measurements** (male; torn = edges past 2x):
+
+| Mesh | Sit: p99, torn | Leg forward: torn | Head turn and down: head through |
+|---|---|---|---|
+| FO4 body | 1.66, 16 | 1 | 0, 0 |
+| Vanilla Vault 111 suit | 1.43, 8 | 0 | 0, 0 |
+| Vanilla longshoreman coat | 1.33, 2 | 0 | 0, 2 |
+| Vanilla Father | 1.83, 62 | 8 | 0, 0 |
+| Ours: vault suit | 1.37, 18 | 9 | 1, 2 |
+| Ours: Dad's suit | 1.50, 20 | 9 | 0, 1 |
+| Ours: Lucas Simms duster | 2.02, 86 | 20 | 0, 0 |
+| Ours: 1950s suit | 2.38 (worst) | | 0, 2 |
+
+Across the 18 male FO3 outfits with skinned shapes (`--all`), sitting is
+the worst pose for every one; the 1950s suit, Lucas Simms and Settler 03
+tear the most (119, 117 and 114 edges over all poses). The collar signal
+is small (0 to 4 head vertices through, against vanilla's 0 to 2): the
+neck helper bones the game moves don't
+move here, so step 1 is judged on the [collar weights](#collars) and in
+game as well.
+
 ### <a id="step-head"></a>1. The head in the skin surface
 
 Add FO4's head and rear head (`HeadFit.fo4_mesh`, with their skin weights)
