@@ -158,6 +158,18 @@ command line.
     thousands of files a build does not rewrite (the Creation Kit's
     animation data is regenerated only when its key changes).
     `tools.release.fo4_deploy --plugin` deploys a DLC from its list.
+  - <a id="game-plugin-copies"></a>*The game's plugins in a DLC folder
+    (built 2026-11-29, not played).* Only the game's build writes
+    `FalloutHelpers.esl` and `CleanroomUI.esl` (the helpers stage). All 14
+    DLC mod folders (9 FNV, 5 FO3) held Nov 28 copies, and the FNV profile
+    ranks each DLC above its game, so Classic Pack's stale helper hid 0.18's 0xC04 to 0xC06 from
+    every plugin. Lonesome Road's reference check read its own copy first
+    and failed on its three UseWeapon packages (6 references to 0xC06).
+    A DLC or mod build (`builder.built`) now deletes either file from its
+    own folder when a built master's folder holds one
+    (`build_finish.drop_game_copies`, counted as "game plugins an older
+    build left here, removed"). A folder shared with the game, or one
+    holding the only copy, is left alone.
 - **Scripts compiled only when changed.** `script.compile_into` stages the
   needed scripts in a folder that stays put
   (`output/fo4_cache/script_stage`) and compiles through the corpus gate's

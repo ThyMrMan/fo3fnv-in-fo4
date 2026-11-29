@@ -5,6 +5,21 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.19 (2026-11-29)
+
+**After upgrading:** rebuild every converted DLC ("Rebuild what changed").
+The base games don't need a rebuild for this release. Saves keep working:
+no existing record moved.
+
+### Fixed
+- **DLC builds no longer hide the game's newest helper plugin.** Older
+  builds left a copy of `FalloutHelpers.esl` and `CleanroomUI.esl` in
+  each DLC's mod folder. Mod Organizer loaded that old copy over the
+  game's, so 0.18's additions were missing in game: the factions that
+  keep friends out of a scripted attack on you, and scripted shots. It
+  also made Lonesome Road's build fail its final check. A DLC build now
+  removes these leftover copies from its own folder.
+
 ## f3nv-0.18 (2026-11-29)
 
 **After upgrading:** rebuild your converted games and DLC ("Rebuild what

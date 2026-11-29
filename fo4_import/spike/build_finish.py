@@ -38,6 +38,7 @@ from fo4_import.spike.reputation import write_page
 from fo4_import.spike.script import compile_into
 from fo4_import.spike.script_packages import write_script_packages
 from fo4_import.spike.sounds import FOLDER as SOUND_FOLDER
+from script_convert.constants import FALLOUT4_HELPER_PLUGIN
 
 #: Voice recordings no built line uses, kept under the sound staging folder outside what is packed (voice-cache).
 VOICE_CACHE = 'VoiceCache'
@@ -48,6 +49,8 @@ VOICE_FAILED = 'VoiceFailed'
 VOICE_LIPS = 'VoiceLips'
 #: The kinds an entry playing clips of its own copies from its template: its offsets are written (entry_files).
 TEMPLATE_KINDS = ('AnimationSpeedInfo', 'AnimationStanceData', 'DynamicIdleData')
+#: The plugins only the game's own build writes: the helper plugin and Cleanroom UI's.
+GAME_PLUGINS = (FALLOUT4_HELPER_PLUGIN, *cleanroom.PLUGIN_FILES)
 #: The file list and input key the Creation Kit stage kept beside the plugin (older builds), now removed.
 ANIM_INFO_LISTS = ('.animinfo.txt', '.animinfo.key')
 
@@ -277,6 +280,8 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
     menu_links.write(builder, data_dir, out.name)
     if builder.built:
         builder.scripts.used += [list_adds.SCRIPT]
+        builder.counts['game plugins an older build left here, removed'] = len(drop_game_copies(data_dir,
+                                                                                                 builder.built))
     else:
         builder.counts['Pip-Boy movies installed'] = pipboy_overlay.install(data_dir)
         builder.counts['level-up menu files installed (Cleanroom UI)'] = level_up_menu.install(data_dir)
@@ -296,6 +301,20 @@ def _lists(builder, data_dir: Path) -> None:
     builder.furniture_poses.write(data_dir)
     builder.combat.write()
     write_settings(builder, builder.combat.settings)
+
+
+def drop_game_copies(data_dir: Path, built: list) -> list:
+    """Delete the game's plugins (GAME_PLUGINS) from a DLC or mod build's `data_dir` where a built master's own
+    folder holds them too: copies an older deploy left, which can shadow the game's newer ones. The paths removed.
+    See: docs/fork/fo4_pipeline.md#game-plugin-copies
+    """
+    here = Path(data_dir).resolve()
+    theirs = {Path(p).parent.resolve() for p in built} - {here}
+    gone = [here / name for name in GAME_PLUGINS
+            if (here / name).is_file() and any((folder / name).is_file() for folder in theirs)]
+    for path in gone:
+        path.unlink()
+    return gone
 
 
 def _scripts_manifest(builder, export_dir: Path, data_dir: Path, scripts_dir) -> 'dict | None':
