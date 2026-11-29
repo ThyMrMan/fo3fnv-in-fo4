@@ -1,6 +1,8 @@
 # Research: Fallout 4 terrain and object LOD, before we build our own (2026-11-12)
 
-Status: research only, nothing built. Status lives in [ROADMAP.md](../ROADMAP.md).
+Status: research. Since f3nv-0.13 the build can make terrain LOD from LAND
+itself (off by default, `F3NV_TERRAIN_FROM_LAND=1`,
+`fo4_import/spike/terrain_lod.py`). Status lives in [ROADMAP.md](../ROADMAP.md).
 Feeds [terrain LOD](../fo4_pipeline.md#terrain-lod) and [object LOD](../fo4_pipeline.md#object-lod).
 
 **Why.** Distant land shows gaps between tiles, and FNV's LOD is coarse next

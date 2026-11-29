@@ -1,5 +1,7 @@
 # the whole pipeline - performance and parallelism
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the parallelism rules, FormID determinism (`fo4_import/base/ledger.py` subclasses `derive_formid`), one heavy job at a time and process containment. Skyrim only: the measurements and navmesh generation.
+
 **Code:** `asset_convert/nif/pyffi_monkey_patch.py`, `tes5_import/base/writer.py`, `asset_convert/ui/book_inam.py`, `asset_convert/nif/nif_geom_array.py`
 
 ## Contents

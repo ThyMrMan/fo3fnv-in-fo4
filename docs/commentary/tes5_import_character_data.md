@@ -1,5 +1,7 @@
 # The character data file
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): `character_data_falloutnv.py`, which `fo4_import/` imports. Skyrim only: the rest.
+
 **Code:** `tes5_import/character_data.py`, `tes5_import/character_data_falloutnv.py`,
 `tes4_export/record_types/actors.py` (`export_SKIL`),
 `tes4_export/record_types/character_falloutnv.py`,

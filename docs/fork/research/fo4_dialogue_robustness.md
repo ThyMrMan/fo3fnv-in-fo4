@@ -129,5 +129,7 @@ resort). A one-option-per-answer-scene design (each option's silent router
 line starts its own answer scene) would remove position pairing entirely,
 at the cost of a scene per option and a full FormID break.
 
-Our own menu in F3NV.dll, replacing XDI, is planned in
-[fo4_dialogue_menu_plan.md](../fo4_dialogue_menu_plan.md).
+Our own menu, replacing XDI, was built on 2026-11-11 and moved to Cleanroom
+UI's `CleanroomDialogue.dll` on 2026-11-13
+([fo4_dialogue_menu_plan.md](../fo4_dialogue_menu_plan.md#converter-built)).
+Options now link to answer topics, so position pairing is gone.

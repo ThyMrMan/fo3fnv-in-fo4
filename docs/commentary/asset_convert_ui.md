@@ -1,5 +1,7 @@
 # asset_convert/ui/ui_menus.py - Oblivion UI in Skyrim
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion menus in Skyrim; `fo4_import/base/mxmlc.py` reuses only the `Swf` reader), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `asset_convert/ui/swf.py`, `asset_convert/ui/ui_cursor.py`, `asset_convert/ui/ui_menus.py`, `tests/test_ui_convert.py`
 
 ## Contents

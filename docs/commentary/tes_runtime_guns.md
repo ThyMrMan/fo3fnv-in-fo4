@@ -1,5 +1,7 @@
 # FalloutRuntime: the gun shot
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (FalloutRuntime, the runtime for FNV guns in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes_runtime/fallout/fire.cpp`, `tes_runtime/fallout/guns.cpp`,
 `asset_convert/havok/gun_graph_falloutnv.py` (`fire_triggers`,
 `fire_machine`), `asset_convert/havok/gun_patch_falloutnv.py` (`patch_1hm`),

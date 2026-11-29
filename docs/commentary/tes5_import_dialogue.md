@@ -1,5 +1,7 @@
 # tes5_import/dialogue/converter.py - dialogue and voice
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim dialogue; Fallout 4 reuses only `dialogue/unlocks.py`, `talking_lists_falloutnv.py` and `speech_chance_falloutnv.py`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/dialogue/converter.py`, `script_convert/converter.py`, `tes5_import/dialogue/conversations.py`, `tes5_import/base/object_scripts.py`
 
 ## Contents

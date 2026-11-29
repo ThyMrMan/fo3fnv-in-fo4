@@ -1,5 +1,7 @@
 # Dialogue contracts read out of SkyrimSE.exe
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (SkyrimSE.exe's dialogue code), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Everything here was recovered by disassembling the engine, not inferred from
 xEdit's definitions or from what vanilla data happens to contain. Where the two
 disagree, this document is the authority, and each claim below names the routine

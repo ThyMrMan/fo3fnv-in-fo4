@@ -36,6 +36,12 @@ what was left of 1,686 unanswered Choice topics after shared infos answered
 
 ## <a id="exists"></a>What exists
 
+As of 2026-11-08. On 2026-11-11 (`9c8f374a`) the build dropped XDI menus
+for the [links-file model](fo4_dialogue_menu_plan.md#converter-built):
+`_sayable`, `menu_speakers`, `_can_say`, `_earlier`, `_either` and
+`preflight/xdi_menus.py` are gone, and `preflight/menus.py` is the links
+audit. The `menu-rule` cause below names XDI-era functions.
+
 **Where gaps are made** (`fo4_import/spike/`):
 
 - `conversation.py` `Conversations._option`: one option per (prompt, FNV
@@ -85,14 +91,15 @@ what was left of 1,686 unanswered Choice topics after shared infos answered
   phases 1 and 2 ([built](fo4_timing_audit.md#built)). `timing.py` already
   reads hub options from the ledger (`_HUB_OPTION`, keys
   `INFO prompt <topic> ... menu hub ...`).
-- `preflight/__main__.py`: `AUDITS` and `RUNNERS`, where a `menus` audit
-  would register. No `menus.py` exists yet.
+- `preflight/__main__.py`: `AUDITS` and `RUNNERS`, where the `menus` audit
+  registers (`preflight/menus.py`, built 2026-11-08).
 - `fo4_trace.py`: the play-session log reader the replay phases build on.
 
 **Elsewhere:** the casino session converts `GetCasinoWinningStage` to its
 level global ([casino phase 1](fo4_casino_plan.md#phase-1)), and
-`F3NV.dll` already gives Papyrus `F3NV_Condition.GetHealth`, `SetHealth`
-and `GetEquippedWeaponHealth`, with wear on the player only
+the DLL already gives Papyrus `GetHealth`, `SetHealth` and
+`GetEquippedWeaponHealth` (`F3NV_Condition` then; Cleanroom UI's
+`CleanroomUI.dll` condition API since 2026-11-13), with wear on the player only
 ([condition](fo4_condition.md#built)).
 
 ## <a id="framework"></a>The framework

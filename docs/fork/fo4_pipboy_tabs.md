@@ -1,8 +1,11 @@
 # FNV's Pip-Boy tabs on Fallout 4 (SKILLS, REPUTATION, KARMA, CHALLENGES)
 
 **Code:**
-- `tes_runtime/fo4_condition/pages.cpp` (in the F3NV F4SE plugin)
-- `script_convert/static_scripts/fallout4/F3NV_Pipboy.psc`, `F3NV_PipboyTab.psc`, `F3NV_KarmaPage.psc`
+- Cleanroom UI's `dll/framework/pages.cpp` (in `CleanroomUI.dll`; it was
+  `tes_runtime/fo4_condition/pages.cpp` in F3NV.dll until 2026-11-13,
+  [move](spin_offs.md#move))
+- Cleanroom UI's `papyrus/CRUI_Pipboy.psc` (was `F3NV_Pipboy.psc`), and our
+  `script_convert/static_scripts/fallout4/F3NV_PipboyTab.psc`, `F3NV_KarmaPage.psc`
 - `fo4_import/spike/pipboy_tabs.py`, `karma_page.py`, `reputation.py`, `character.py`
 
 **Status:** SKILLS, REPUTATION and KARMA built and played 2026-10-23: they show, switch, and stay after leaving STAT and coming back. CHALLENGES built 2026-10-23, not played. It replaces the Pip-Boy Tabs
@@ -60,7 +63,7 @@ From `pipboy_statspage.swf` and `pipboymenu.swf`, read with FFDec:
 
 ## <a id="data"></a>Where the rows come from
 
-- **Papyrus.** `F3NV_Pipboy.SetTab(name, order, rows, values, shown)` hands
+- **Papyrus.** `CRUI_Pipboy.SetTab(name, order, rows, values, shown)` hands
   the plugin a tab:
   - `rows`: a FormList of actor values on the player (or globals);
   - `values`: the strings a row's value picks (none: the number shows);

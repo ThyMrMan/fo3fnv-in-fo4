@@ -1,5 +1,7 @@
 # Quest completability audit — FalloutNV.esm
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (FNV quests in the Skyrim build), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Date:** 2026-09-27 · **Branch:** `standalone` working copy (after the
 Travel-to-furniture and Fallout begin-script fixes) · **Scope:** all 436 QUST
 records in FalloutNV.esm

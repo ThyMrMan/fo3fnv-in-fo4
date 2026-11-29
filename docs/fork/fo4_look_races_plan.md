@@ -1,6 +1,8 @@
 # Race looks: FNV and FO3 skin, faces and tattoos on Fallout 4's own system (plan, rewritten 2026-11-21)
 
-Designed, not built. It replaces the first version of this plan, which gave
+Status: steps 1 to 3 of the [order](#order) built 2026-11-22 (commit
+`88b83624`); FNV's raiders confirmed in game, the other look races not
+played. Step 4 (LooksMenu) not started. It replaces the first version of this plan, which gave
 each FNV race with its own body a Fallout 4 race ("look race") and an addon
 in every outfit. That version was dropped after four in-game rounds of neck
 seams ([what the test showed](#test-plugin)), in favor of Fallout 4's own
@@ -67,13 +69,13 @@ every outfit, and Fallout 4 mods' armor still fits converted NPCs.
 
 ## <a id="face"></a>Face
 
-Today the faces stage writes FNV's whole color into the face texture (T1:
+Before 2026-11-22 the faces stage wrote FNV's whole color into the face texture (T1:
 Fallout 4's face plus the FaceGen offset plus the race skin minus stock) and
-fades it at the neck to the color it predicts the body is drawn with
-(`skin_seams.body_drawn`: body texture × `QNAM` × `SKIN_TINT_DRAW`). That
-prediction is what failed in game.
+faded it at the neck to the color it predicted the body is drawn with
+(`skin_seams.body_drawn`: body texture × `QNAM` × `SKIN_TINT_DRAW`, both
+since removed). That prediction is what failed in game.
 
-The change:
+The change (built: `face_tint.neck_mask`):
 
 - The overall shift keeps going into the skin tone, as now.
 - Everything FNV adds on top of Fallout 4's face (the FaceGen offset's local

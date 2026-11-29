@@ -1,7 +1,10 @@
 # Plan: build time, first builds and rebuilds (2026-11-10)
 
 Status: steps 1, 2, 3 and 5 of the [order](#order) are built, each section saying
-what is measured; publishing face fits (4) and the journal (6, 7) are not. Numbers come from the
+what is measured; publishing face fits (4) and the journal (6, 7) are not, but
+for the journal's opt-in groundwork (`F3NV_JOURNAL`, `428cee65`,
+[units](fo4_plugin_layout.md#journal-units)). The clip codec's steps 1 to 3
+are built ([clip codec](#clip-codec)). Numbers come from the
 [overnight run](../audits/fo4_overnight_build_2026-11-10.md) and from two code
 reads done for this plan. A line marked *(read)* was read in the code but not
 rerun; *(timed)* was timed once in a single process on one male face
@@ -169,10 +172,11 @@ should match that.
 Size: S. Test: a build with a missing model and an undefined motion system
 finishes and lists both.
 
-**Status: built, not yet run in a game build.** `fo4_import/base/source_fault.py`
+**Status: built 2026-11-10 (`0a3979cf`), in every game build since.** `fo4_import/base/source_fault.py`
 holds `SourceFault` and the run's list. Raised by `mesh_cache` (missing
-model), `collision._motion` (undefined motion system) and `elric.graft`
-(unmatched node; `elric.finish` names the mesh). Caught at twelve places:
+model), `collision._motion` (undefined motion system) and, until Elric was
+dropped on 2026-11-24 (`b98daa56`), `elric.graft` (unmatched node; `elric.finish`
+named the mesh; both are gone). Caught at twelve places:
 `CellBuilder._asset` (every `mesh`/`weapon_mesh`/`prop_mesh` caller),
 `CellBuilder.record` (left out as "in no archive" is, counted as "a source
 fault"), `Guns.choose`, `Equipment._own_models`, `overlay.meshes`,
@@ -191,7 +195,7 @@ Tests: `tests/test_fo4_source_faults.py`.
 ## <a id="faces"></a>2. Face fits
 
 **Status: a, b, c and the keying half of d are built and measured
-(2026-11-10); not yet run in a game build.** Publishing the file and the
+(2026-11-10, `0a3979cf`), in every game build since.** Publishing the file and the
 app install are not built. One change beyond the plan is in: sculpt controls
 with no effect stay 0 ([below](#sculpt-dead)).
 
@@ -847,8 +851,9 @@ planned, plus M for changes 2–4.
 
 ## <a id="clip-codec"></a>6. The clip reader and writer
 
-**Status: plan (2026-11-13), not started.** Measured with scratch probes in
-one process, on the 1.6 build tree of 2026-11-13; nothing here is in a build.
+**Status: steps 1 to 3 built 2026-11-14 (`8e5e92fe`, [steps](#codec-steps));
+4 and 5 not built.** The plan was measured with scratch probes in one
+process, on the 1.6 build tree of 2026-11-13.
 
 **Goal.** Make reading and writing FO4 `.hkx` clips
 (`external/pynifly_hkx/anim_fo4.py`, from PyNifly, GPL-3.0 like our code)
@@ -1317,8 +1322,8 @@ does not change, and makes the same output every build.
 `F3NV_PROFILE_STAGES=worlds` ([stage-profile](fo4_plugin_layout.md#stage-profile))
 writes `temp/stage_profiles/worlds.txt` with the whole stage.
 
-<a id="land-cache"></a>**The land texture step is cached (2026-11-12, not yet
-built).** `land_layers.land_textures` runs `quadrant_mix`, `blend_borders`
+<a id="land-cache"></a>**The land texture step is cached (2026-11-12, in
+every build since).** `land_layers.land_textures` runs `quadrant_mix`, `blend_borders`
 and `limit_textures` for a worldspace's land through `work_cache.cached`
 (site `land textures`), and `Exterior.group` calls it. The key is a SHA-1
 over the grassy texture set and, per cell in grid order, every LAND field
@@ -1340,7 +1345,7 @@ run's 14.5 s more is recording the code that ran and writing the entry.
 A warm build saves about 87 s of the worlds stage, and the step's memory
 peak (about 2 GB, [land-memory](#land-memory)) with it.
 
-#### <a id="staging-moved"></a>A renamed output folder keeps its sounds (built 2026-11-27, not built)
+#### <a id="staging-moved"></a>A renamed output folder keeps its sounds (built 2026-11-27, shipped in f3nv-0.16)
 
 Staged sounds (voices and the rest) live outside the Data folder, in a
 staging folder named after the Data folder's path (`staging_root`). Renaming

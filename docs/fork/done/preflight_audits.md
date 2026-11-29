@@ -1,5 +1,7 @@
 # Preflight audits: find stuck quests and broken content before play
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Skyrim build's preflight; Fallout 4's is [fo4_preflight.md](../fo4_preflight.md)), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Built** (kept as the design record; open gaps are in the [roadmap](../ROADMAP.md#stability)). All nine audits are built as `python -m tools.validate.preflight`
 (audit 9 as `--audit logs`),
 with a review ledger for findings the audit cannot judge

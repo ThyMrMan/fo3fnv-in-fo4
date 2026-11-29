@@ -1,5 +1,7 @@
 # tes5_import/packages/converter.py - AI packages
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim AI packages; Fallout 4 reuses only `aliases.build_script_assigned_packages` and `scripts_falloutnv.has_code`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/packages/converter.py`, `tes5_import/packages/actor_wiring.py`, `tes5_import/dialogue/converter.py`, `tes5_import/base/conditions.py`
 
 ## Contents

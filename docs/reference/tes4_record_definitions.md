@@ -1,5 +1,7 @@
 # TES4 (Oblivion) Complete Binary Record Definitions
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion's record layouts; the FO3/FNV export is in [tes4_export_falloutnv.md](../commentary/tes4_export_falloutnv.md)), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Extracted from xEdit source: `wbDefinitionsTES4.pas` and `wbDefinitionsCommon.pas`.
 
 **Type abbreviations used below:**

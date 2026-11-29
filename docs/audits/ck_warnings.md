@@ -1,5 +1,7 @@
 # CK Warnings Audit — Oblivion.esm
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim build audit), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Bucketed inventory of every warning the Creation Kit emits when loading our
 converted `Oblivion.esm`, ordered **easiest to hardest to fix**.
 

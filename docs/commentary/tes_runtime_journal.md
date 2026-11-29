@@ -1,5 +1,7 @@
 # TESRuntime: journal stage text
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (TESRuntime, the Skyrim runtime DLL), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes_runtime/tes/journal_objectives.cpp`, `tes_runtime/tes/journal_log.cpp`,
 `asset_convert/ui/journal_patch.py`, `asset_convert/ui/avm1.py`,
 `core/gui/journal.py` (Build > Quest Journal Stage Text).

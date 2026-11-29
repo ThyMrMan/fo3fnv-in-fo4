@@ -1,5 +1,7 @@
 # Morrowind scripts
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Morrowind scripts for Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** NONE — `script_convert/blocks_morrowind.py` was DELETED.
 
 🛑 **TES3 scripts no longer go down the Papyrus path at all.** They run on the

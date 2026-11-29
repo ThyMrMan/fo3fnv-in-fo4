@@ -1,7 +1,9 @@
 # Casino games and Caravan on Fallout 4 (plan)
 
-**Status:** planned 2026-11-04; phases 0-2 built 2026-11-08, phase 3 (roulette) 2026-11-11 (see each
-phase's "Built" note). Status lines live only in
+**Status:** planned 2026-11-04; phases 0-2 built 2026-11-08, phase 3 (roulette) 2026-11-11, phases 4-5
+(blackjack, Caravan) 2026-11-12, Lucky Horseshoes 2026-11-22 (see each phase's "Built" note). Slots,
+roulette and blackjack played and work; Caravan and Lucky Horseshoes not played. Phase 6 and the 3D
+phase are not built. Status lines live only in
 [ROADMAP.md](ROADMAP.md#fo4-next). This plan replaces the design sketch in
 [fo4_build_next.md item 13](fo4_build_next.md#casino); its findings are
 folded in here and checked against the data.
@@ -240,6 +242,9 @@ From `Fallout - Misc.bsa\menus\`: `black_jack_menu.xml`, `roulette_menu.xml`,
 
 ## <a id="today"></a>2. What the Fallout 4 build does today
 
+*This section is the state on 2026-11-04, before phase 0. The games are now
+built ([phases](#phases)).*
+
 **Nothing is playable.** Activating a table, roulette wheel or slot
 machine does nothing (unless the floor manager is on his way, when his
 message shows). Asking a Caravan player to play gives the dialogue line
@@ -296,8 +301,8 @@ and nothing more.
   caps as FO4's own `Caps001` (0x0000000F), the challenge system
   ([challenges](fo4_pipeline.md#challenges), 61 of 105 built), FNV
   skills as actor values ([Pip-Boy tabs](fo4_pipboy_tabs.md)), and
-  F3NV.dll's Scaleform work on vanilla menus (`tes_runtime/fo4_condition/pages.cpp`,
-  `pipboy.cpp`). The project has **never shipped a custom menu or an AS3
+  F3NV.dll's Scaleform work on vanilla menus (`pages.cpp`, `pipboy.cpp`;
+  since 2026-11-13 in Cleanroom UI's `dll/framework/`, [move](spin_offs.md#move)). The project has **never shipped a custom menu or an AS3
   movie**; the Python SWF writer (`tools/generators/gen_morrowind_menu_swf.py`)
   writes AS2 only.
 
@@ -924,8 +929,8 @@ is **FFDec** (open question 1 taken as recommended; no Flex SDK needed).
   count right; win past 2,250 and the floor manager comes; reload a save
   and get refused for a minute.
 
-<a id="slots-built"></a>**Built 2026-11-08, not played** (`as3/f3nv/casino/Slots.as`,
-`SlotsScreen.as`, `Rng.as`, `Ui.as`; `tests/casino/model.py`):
+<a id="slots-built"></a>**Built 2026-11-08; played 2026-11-11: works** (`as3/f3nv/casino/Slots.as`,
+`SlotsScreen.as`, `Rng.as`, and `Ui.as` until it became the shared `f3ui` library; `tests/casino/model.py`):
 - **Rules, read again in the decompile** (`slotmachinemenu.cpp`), sharper
   than [3.4](#rules-slots):
   - A reel value is 2 × symbol, odd for the blank after it; 12 is the wild
@@ -986,7 +991,7 @@ is **FFDec** (open question 1 taken as recommended; no Flex SDK needed).
 - **In game:** bets on each kind, the 200 total limit (100 at the Sierra
   Madre).
 
-<a id="roulette-built"></a>**Built 2026-11-11, not played** (`as3/f3nv/casino/Roulette.as`,
+<a id="roulette-built"></a>**Built 2026-11-11; played: works** (`as3/f3nv/casino/Roulette.as`,
 `RouletteScreen.as`; `tests/casino/roulette.py`):
 - **Rules, read in the decompile** (`roulettemenu.cpp`), sharper than
   [3.3](#rules-roulette):
@@ -1073,7 +1078,7 @@ is **FFDec** (open question 1 taken as recommended; no Flex SDK needed).
 - **In game:** each action at the Tops; a hit-soft-17 table at Gomorrah;
   double and split with too few chips refused.
 
-<a id="blackjack-built"></a>**Built 2026-11-12, not played** (`as3/f3nv/casino/Blackjack.as`,
+<a id="blackjack-built"></a>**Built 2026-11-12; played 2026-11-13: works** (`as3/f3nv/casino/Blackjack.as`,
 `BlackjackScreen.as`; `tests/casino/blackjack.py`):
 - **Rules, read in the decompile** (`blackjackmenu.cpp`), sharper than
   [3.2](#rules-bj):
@@ -1428,7 +1433,8 @@ To record in [fo4_drift.md](fo4_drift.md) as each piece is built:
    engine's games; leave it out of this plan?
 
 <a id="answers-taken"></a>**Taken for now (2026-11-08), until the user says otherwise:**
-1. FFDec; it works ([toolchain](#toolchain-found)), no Flex SDK.
+1. FFDec; it works ([toolchain](#toolchain-found)), no Flex SDK. Since
+   2026-11-11 the movie builds with Flex's `mxmlc` instead (same link).
 2. Rules in the menu's AS3, Papyrus the bank, no new F3NV.dll code.
 3. Authored scripts kept as they are (Vikki & Vance's slots still check
    Gomorrah's floor manager); the engine bugs our menu re-implements get
@@ -1460,7 +1466,7 @@ To record in [fo4_drift.md](fo4_drift.md) as each piece is built:
 - Order: spike and records, then slots, roulette, blackjack, Caravan, Dead
   Money.
 
-**Risks:**
+**Risks** (as of 2026-11-04; 1 and 2 are settled by [phase 0](#phase-0)):
 1. **No AS3 compiler yet**, and the project has never shipped a custom FO4
    menu. Everything waits on phase 0.
 2. **F4SE custom-menu input** (gamepad, keyboard, input after close) is

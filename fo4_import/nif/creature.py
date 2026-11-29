@@ -37,8 +37,8 @@ from fo4_import.nif.blocks import NONE, SHADER_SKINNED, Reader, pack_tri_shape, 
 from fo4_import.nif.convert_static import Converted, NifFormat
 from fo4_import.nif.headgear import shape_arrays
 from fo4_import.nif.outfit import (FO4_BODIES, FO4_SKELETON, HUMAN, BodyFit, bone_data, copy_material,
-                                   copy_skeleton, fnv_nif, fnv_skeleton, fnv_skin, fo4_frames, is_cap, originals, pushed, segments, shape_bones, skin_blocks, skin_shift, skinned_shape, strongest)
-from fo4_import.nif.retarget import Rig, bone_moves, retargeted
+                                   bind_shape, copy_skeleton, fnv_nif, fnv_skeleton, fnv_skin, fo4_frames, is_cap, originals, pushed, segments, shape_bones, skin_blocks, skin_shift, skinned_shape, strongest)
+from fo4_import.nif.retarget import Rig, bone_moves, bone_targets, own_dense, retargeted
 from fo4_import.pipeline.export_index import export_file
 
 _DOG_BONES = {'Bip01 Pelvis': 'Dogmeat_Pelvis', 'Bip01 Spine2': 'Dogmeat_Spine3', 'Bip01 Neck': 'Dogmeat_Neck1',
@@ -130,7 +130,7 @@ def creature_fit(export_dir: Path, folder: str, archives: Archives, pair: 'Pair 
     moves = bone_moves(pair.rig, joints, parents, {name: pos + shift for name, pos in skeleton.items()})
     return BodyFit(moves, np.zeros((0, 3)), np.zeros((0, 3)), body, bones, nodes, bind, weights,
                    surface(points, tris), tris, NONE, points=points,
-                   targets=_targets(pair.rig, parents, bones) if pair.own_weights else None,
+                   targets=bone_targets(pair.rig, parents, bones) if pair.own_weights else None,
                    head_box=_fo4_head_box(archives, pair.head, points[head_share(weights, bones) > 0.5]))
 
 
@@ -162,28 +162,6 @@ def _fo4_head_box(archives: Archives, head: str, led: np.ndarray) -> 'np.ndarray
     return np.array([points.min(0), points.max(0)])
 
 
-def _targets(rig: Rig, parents: dict, bones: list) -> dict:
-    """{FNV bone: index in FO4 body `bones`} of its rig bone or its nearest ancestor's, by name or as that bone's
-    `_skin` helper."""
-    index = {b.lower(): i for i, b in enumerate(bones)}
-    out = {}
-    for bone in [rig.root, *parents]:
-        up = bone
-        while up not in rig.bones and up in parents:
-            up = parents[up]
-        name = rig.bones.get(up, rig.bones[rig.root]).lower()
-        out[bone] = index.get(name, index.get(name + '_skin'))
-    return out
-
-
-def _own_dense(targets: dict, root: str, weights: list, n_bones: int) -> np.ndarray:
-    """FNV per-vertex weights {bone: share} on their `targets` (`root`'s else), one column per FO4 body bone."""
-    dense = np.zeros((len(weights), n_bones))
-    for i, w in enumerate(weights):
-        for bone, share in (w or {root: 1.0}).items():
-            dense[i, targets.get(bone, targets[root])] += share
-    return dense
-
 
 def _merged(parts: list, n_bones: int) -> tuple:
     """(positions, triangles, weights on the merged bone list) of FO4 body shapes [(shape, merged bone index per
@@ -206,7 +184,7 @@ def _fnv_part(geom, root, skeleton: dict) -> tuple:
     ancestor the skeleton names, which FNV puts in place of the skeleton's node: its own local transform under
     that node's parent (`skeleton`: {name: parent's world matrix})."""
     if geom.skin_instance:
-        return fnv_skin(geom, root)
+        return (*bind_shape(geom, root), *fnv_skin(geom, root)[2:])
     anchor = _anchor(geom, root, skeleton)
     name = anchor.name.decode('cp1252')
     pos, nrm, weights, uv = fnv_skin(geom, anchor, name)
@@ -320,7 +298,7 @@ def _part_shapes(static, fnv_root, fitting: tuple):
         near = originals((pos, uv, nrm), (own[0], own[3], own[1]))
         weights = [fnv_weights[i] for i in near]
         points, normals = retargeted(fit.moves, root_bone, fnv_pos[near], fnv_nrm[near], weights)
-        dense = _own_dense(fit.targets, root_bone, weights, len(fit.bones)) if fit.targets else fit.dense(points)
+        dense = own_dense(fit.targets, root_bone, weights, len(fit.bones)) if fit.targets else fit.dense(points)
         yield _Shape(static, shape, geom, points, normals, uv, tris, weights, dense)
 
 

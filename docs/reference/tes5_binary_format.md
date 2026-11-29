@@ -1,5 +1,7 @@
 # Skyrim SE (TES5/SSE) Binary File Format — Exact Layout
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the container (record and group headers, compression), which Fallout 4 plugins share and `tes5_import/base/writer.py` writes for both games. Skyrim only: record field layouts and version numbers.
+
 All information sourced from xEdit source code (`external/xEdit/Core/`).
 
 ---

@@ -1,5 +1,7 @@
 # Pre-existing test failures at `f6bbdf6`
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Skyrim converter's test suite), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **50 tests fail on a clean checkout of `master`**, before any `asset_convert/`
 reorganization work. Measured by creating a detached worktree at HEAD and
 running the full suite there:

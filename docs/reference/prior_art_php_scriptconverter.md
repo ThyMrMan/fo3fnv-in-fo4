@@ -1,5 +1,7 @@
 # PHP ScriptConverter (Skyblivion) — Comprehensive Analysis
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion script conversion for Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 ## Overview
 
 The PHP ScriptConverter is an AST-based TES4 (Oblivion) → TES5 (Skyrim) script converter by "Ormin", used in the Skyblivion project. Unlike our line-by-line regex approach (`script_convert/converter.py`), it implements a full compiler pipeline: **Lexer → Parser → AST → Transform → Emit**.

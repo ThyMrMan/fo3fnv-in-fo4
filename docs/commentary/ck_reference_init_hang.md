@@ -1,5 +1,7 @@
 # tes5_import/base/writer.py - the CK reference-init hang
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim Creation Kit hang), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/import_main.py`, `tes5_import/record_types/world.py`, `tes5_import/base/convert_worker.py`, `tes5_import/navmesh/navi.py`
 
 ## Contents

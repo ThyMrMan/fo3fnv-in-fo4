@@ -1,7 +1,9 @@
 # NifSkope Wild Wasteland Edition against Elric (2026-11-11)
 
 Status: tested offline as a reference for replacing Elric
-([item 5](../fo4_ck_replacements.md#options)); not used by the build. Repo:
+([item 5](../fo4_ck_replacements.md#options)); not used by the build.
+Elric itself was replaced on 2026-11-24 by our own writer
+([hknp writer](../fo4_hknp_writer.md), `b98daa56`). Repo:
 [BungoV/NifSkope-WildWastelandEdition](https://github.com/BungoV/NifSkope-WildWastelandEdition)
 (BSD-3), commit `d11a545` (2026-11-05). Where it sits among other tools:
 [open landscape](fo4_open_landscape.md#hknp-writer).

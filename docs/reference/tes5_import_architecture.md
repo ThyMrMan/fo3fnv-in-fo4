@@ -1,5 +1,7 @@
 # `tes5_import/` architecture — read this BEFORE writing any code here
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): `tes5_import/base/` (`tes5_reader`, `writer`, `text_reader`) and the `*_falloutnv` helpers that `fo4_import/` imports. Skyrim only: the phase orchestrator and the record converters.
+
 > **The decision procedure is §3.** If you are about to add or change
 > something, start there — it routes any change to exactly one file.
 

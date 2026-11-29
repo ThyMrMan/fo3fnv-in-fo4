@@ -1,5 +1,7 @@
 # SKSE / OBSE Convertibility Audit — Grounded in the Original Nehrim Scripts
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (SKSE and OBSE for the Skyrim build), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Date:** 2026-07-24
 **Question:** Nehrim relies on OBSE. For a *faithful* conversion of its scripts, which OBSE (and Skyrim-removed vanilla-Oblivion) functions are **actually used**, and for each, is a faithful Skyrim conversion possible with **vanilla Papyrus**, only with **SKSE**, or **not at all**?
 

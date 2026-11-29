@@ -1,5 +1,7 @@
 # Aggression / Ally / Enemy Conversion Audit
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim build audit), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Date:** 2026-08-16
 **Scope:** The full TES4→TES5 conversion path for actor aggression (AIDT),
 faction relations (XNAM / Group Combat Reaction), crime factions, and the

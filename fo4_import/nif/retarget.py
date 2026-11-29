@@ -60,6 +60,29 @@ def bone_moves(rig: Rig, fnv_joints: dict, fnv_parents: dict, fo4_joints: dict) 
     return moves
 
 
+def bone_targets(rig: Rig, parents: dict, bones: list) -> dict:
+    """{FNV bone: index in FO4 body `bones`} of its rig bone or its nearest ancestor's, by name or as that bone's
+    `_skin` helper."""
+    index = {b.lower(): i for i, b in enumerate(bones)}
+    out = {}
+    for bone in [rig.root, *parents]:
+        up = bone
+        while up not in rig.bones and up in parents:
+            up = parents[up]
+        name = rig.bones.get(up, rig.bones[rig.root]).lower()
+        out[bone] = index.get(name, index.get(name + '_skin'))
+    return out
+
+
+def own_dense(targets: dict, root: str, weights: list, n_bones: int) -> np.ndarray:
+    """FNV per-vertex weights {bone: share} on their `targets` (`root`'s else), one column per FO4 body bone."""
+    dense = np.zeros((len(weights), n_bones))
+    for i, w in enumerate(weights):
+        for bone, share in (w or {root: 1.0}).items():
+            dense[i, targets.get(bone, targets[root])] += share
+    return dense
+
+
 def retargeted(moves: dict, root: str, points: np.ndarray, normals: np.ndarray, weights: list) -> tuple:
     """(positions, unit normals) of FNV root-space points moved by their FNV bones' `moves` (`root`'s for none)."""
     out, nrm = np.zeros_like(points), np.zeros_like(points)

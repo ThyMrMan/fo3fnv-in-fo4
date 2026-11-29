@@ -125,7 +125,9 @@ so F3NV.dll gets nothing:
   conditions into a row in parallel arrays (`Requirement*`), because the
   build can't write struct properties. A row is an actor value, sex,
   another perk or the level, with the comparison, the value and the OR
-  flag. `RequirementRows`, `PlayerValue` and `RequirementMet` read them.
+  flag. The Papyrus readers (`RequirementRows`, `PlayerValue`,
+  `RequirementMet`) were removed in 0b638286; the rows now sit in each
+  plugin's table and the menu reads them ([menu](#menu), [tables](#tables)).
   Census: FNV 105 rows (97 skill or SPECIAL, 6 sex, 1 perk, 1 level), FO3
   66, nothing left out (`level-up requirement not shown`). A row shows
   the base value; whether the perk can be taken is still `IsEligible`'s
@@ -192,7 +194,7 @@ casino's menu flags. Three pages (Prev/Next):
 
 Points not spent stay for later (banking). Since 2026-11-13 the game's own perk points,
 which the Pip-Boy's LEVEL UP notice shows, follow ours (`CleanroomUI.dll`,
-Cleanroom UI's `docs/level_up_plan.md#game-points`): it no longer counts
+Cleanroom UI's level-up plan, its `game-points` section): it no longer counts
 the levels already spent. The HUD color, hints with key
 names or button glyphs, and translated words (`$CRUI_LU_*`) come from the
 library.

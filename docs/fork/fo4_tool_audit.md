@@ -5,6 +5,13 @@ the converter runs over all of FalloutNV.esm. It looks for what will be
 slow, wrong or silently missing at whole-game scale. Status of any fix
 goes in [ROADMAP.md](ROADMAP.md), not here.
 
+Line numbers and names below are the 2026-10-15 code's. Since then the
+build no longer runs Elric or the Creation Kit's FaceGen (`b98daa56`,
+f3nv-0.7), so `elric.finish` (M2) and `facegen.run_ck` /
+`facegen.collect` are gone, and the menu rows written for XDI (`_earlier`)
+gave way to the [links-file model](fo4_dialogue_menu_plan.md#converter-built)
+on 2026-11-11.
+
 **How it was checked.**
 - The region build (`--region -21 -16 -10 4 GSDocMitchellHouse`) was run
   under cProfile into a scratch copy of the mod folder. Its plugin is

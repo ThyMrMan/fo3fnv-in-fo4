@@ -5,6 +5,15 @@ A plan for the medium and large NPC behavior rows of the
 combat, navmesh cover and islands, the deathclaw's charge, stairs and idle
 markers. It is design only. Status lives in [ROADMAP](ROADMAP.md) only.
 
+**Since this plan (2026-11-28):** phases 1 and 2 and the Escort part of
+phase 3 are built (their notes below). Find packages convert since f3nv-0.10
+and 0.11 (`FindAcquire`, `FindFollow`, `FindEscort`, `SitFoundRef` in
+`packages.py`, [find furniture](fo4_pipeline.md#find-furniture)). An idle
+marker FO4 plays none of is written as its own IDLM since 0.13
+(`IdleMarkers.own`, [own markers](fo4_idles.md#own-markers)). Stairs the
+source marks as stairs climb since 0.16. Section 2 is the state before
+those.
+
 ## Contents
 
 - [1. Goal and rows](#goal)
@@ -171,7 +180,7 @@ left with no package at all on top.
   left out only through a script property (`write_pending`), so the audit
   lists them as "no cause recorded". Closing it needs `Packages.package`
   to add a readiness entry for every package it leaves out.
-- *Gap closed (2026-11-09, not built):* `Packages.package` adds one
+- *Gap closed (2026-11-09; in every build since):* `Packages.package` adds one
   entry per left-out package (owner the FNV package, detail
   `<EditorID> (<why>)`); the audit reads both detail forms.
 - *Not yet run on a full build:* the 2026-11-08 build was still writing

@@ -136,9 +136,9 @@ Checks the census must answer:
 - **Leveled lists.** These are already a normal conflict in FNV, so leave
   them to the user's patch tools unless a converted plugin overrides a list
   it only adds to.
-- **Start-game quests** the build merges row by row
-  (`base.quest_merge`): which still merge statically instead of being
-  sources like condition?
+- **Start-game quests** the build merged row by row
+  (`base.quest_merge`, removed in `b72611d4`): which still merge statically
+  instead of being sources like condition?
 
 Each "adds only" kind gets a run-time mechanism like the form-list adds, or
 the plugin's own record (perks, condition sources). Each "replaces" kind is
@@ -179,13 +179,15 @@ mod's folder, not rely on the files matching.
 At run time nothing needs MO2: the output is plugins, archives and loose
 files ([the app](fo4_gui.md)). At build time, MO2 does two jobs:
 
-- **Runs the Creation Kit** for FaceGen export (`spike/facegen.py`); animation
-  data was its job too until 2026-11-11
-  ([ours now](research/anim_text_data.md#ours)). The Creation Kit sees only the game's
+- **Ran the Creation Kit** for FaceGen export until 2026-11-24 (`b98daa56`:
+  faces now use only our FaceGen, and no build runs the Creation Kit);
+  animation data was its job too until 2026-11-11
+  ([ours now](research/anim_text_data.md#ours)). The faces stage still reads
+  the MO2 profile's load order (`creation_kit.profile_dir`). The Creation Kit sees only the game's
   Data folder; MO2's virtual folder shows it our output without copying it
   there, and catches what it writes in overwrite.
-- **A fixed path**, `MO2 = C:\Modlists\fo3fnv-in-fo4`, which should be the
-  app's chosen location.
+- **A fixed path**, `MO2 = C:\Modlists\fo3fnv-in-fo4` (`creation_kit.MO2`,
+  overridden by `F3NV_MO2`), which should be the app's chosen location.
 
 Without MO2, one of:
 1. **Stage into Data for the run:** link the needed files into Data, run the
@@ -193,8 +195,8 @@ Without MO2, one of:
    (by a list written before the run). This touches the game folder, which
    needs the user's consent and a cleanup that survives a crash.
 2. **Skip the step**, using the fallbacks in the app's tool table: faces
-   fall back to the face-fit pass. Animation data has no fallback yet; it
-   would need one, or need to be written by us.
+   fall back to the face-fit pass. Animation data is now written by us, so
+   it needs no fallback.
 
 MO2 stays the default when it is present.
 

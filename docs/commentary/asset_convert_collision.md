@@ -1,5 +1,7 @@
 # asset_convert/collision/collision.py — Havok collision
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the triangle readers in `collision.py` (`mesh_soup`, `repaired_mesh_soup`, `visual_tri_soup_in`) that `fo4_import/nif/collision.py` uses. Skyrim only: Skyrim bhk collision, MOPP and constraints; Fallout 4 physics is [fo4_hknp_writer.md](../fork/fo4_hknp_writer.md).
+
 **Code:** `asset_convert/collision/collision.py`, `asset_convert/collision/collision_constraints.py`, `asset_convert/collision/collision_winding.py`, `asset_convert/collision/collision_hulls.py`, `asset_convert/collision/collision_material.py`, `asset_convert/collision/collision_stairs.py`, `asset_convert/collision/collision_extract.py`, `asset_convert/collision/mopp.py`
 
 ## Contents

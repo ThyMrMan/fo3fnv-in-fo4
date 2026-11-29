@@ -1,5 +1,7 @@
 # asset_convert/havok/creature_pipeline.py - creature conversion
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim creature skeletons and behaviors; Fallout 4 creatures are [fo4_own_rig.md](../fork/fo4_own_rig.md)), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `asset_convert/collision/collision.py`, `asset_convert/havok/hkx_ragdoll.py`, `asset_convert/havok/animation_data.py`, `tes5_import/actors/creature_races.py`
 
 ## Contents

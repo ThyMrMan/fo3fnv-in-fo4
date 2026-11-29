@@ -42,8 +42,8 @@ POSES = {'arm up': (('LArm_UpperArm', Y_AXIS, 90.0),),
          'head turn': (('Neck', Z_AXIS, 20.0), ('HEAD', Z_AXIS, 20.0)),
          'head down': (('Neck', X_AXIS, -25.0),)}
 SEP = chr(92)
-#: Folder of the converted outfits --all checks, and name parts that mark a mesh as no worn outfit.
-OUTFITS, NOT_WORN = f'meshes{SEP}fnv{SEP}armor{SEP}', ('headgear', '1stperson', '_worn_')
+#: Folder of the converted outfits --all checks, and the suffix of a worn outfit's first-person twin.
+OUTFITS, FIRST_PERSON = f'meshes{SEP}fnv{SEP}armor{SEP}', '_1stperson.nif'
 
 
 def rotation(axis: np.ndarray, degrees: float) -> np.ndarray:
@@ -239,10 +239,9 @@ def read_mesh(name: str, game: Archives, mod: 'Archives | None') -> bytes:
 
 
 def worn_outfits(mod: Archives, sex: str) -> list:
-    """The worn outfit meshes of `sex` under OUTFITS in `mod`."""
-    folder = f'{SEP}{sex[0]}{SEP}'
-    return sorted(n for n in mod.names(OUTFITS) if n.lower().endswith('.nif') and folder in n.lower()
-                  and not n.lower().endswith('go.nif') and not any(p in n.lower() for p in NOT_WORN))
+    """`sex`'s worn outfits under OUTFITS in `mod`: meshes with a FIRST_PERSON twin."""
+    worn = [n[:-len(FIRST_PERSON)] + '.nif' for n in mod.names(OUTFITS) if n.lower().endswith(FIRST_PERSON)]
+    return sorted(n for n in worn if n.lower().endswith('_female.nif') == (sex == 'female'))
 
 
 def table(name: str, covered: dict, rows: list) -> str:

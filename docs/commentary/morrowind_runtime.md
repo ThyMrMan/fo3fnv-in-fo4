@@ -1,5 +1,7 @@
 # Morrowind runtime
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind runtime in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes_runtime/morrowind/`, `external/openmw/`, `tools/generators/vendor_openmw.py`
 
 MorrowindRuntime: its own source folder and its own DLL, beside the other

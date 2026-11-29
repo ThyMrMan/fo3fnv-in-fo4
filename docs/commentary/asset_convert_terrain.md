@@ -1,5 +1,7 @@
 # asset_convert/lod/terrain_lod.py — terrain and LOD
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): LODGen (`lod_gen.run_lodgen`), far LOD meshes (`lod_far_gen`) and DDS encoding (`dds_codec`), which Fallout 4's LOD reuses. Skyrim only: Skyrim terrain LOD, grass and land conversion.
+
 **Code:** `asset_convert/lod/terrain_lod.py`, `asset_convert/texture/dds_codec.py`, `asset_convert/lod/lod_gen.py`, `asset_convert/lod/lod_far_gen.py`, `asset_convert/lava_surface.py`
 
 ## Contents

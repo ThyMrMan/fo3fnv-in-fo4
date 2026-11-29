@@ -36,7 +36,8 @@ event fires, and anything that needs more lives in C++. Either way it:
 
 ## <a id="papyrus"></a>Papyrus runtime cost: polls and dialogue helpers that run all game
 
-Item 1 (quest poll interval) is built for Fallout 4 (below); the rest are unbuilt. This comes from a review on 2026-09-28 of the
+Item 1 (quest poll interval) is built for Fallout 4 (below); item 4 went
+another way (below); items 2 and 3 are unbuilt. This comes from a review on 2026-09-28 of the
 fixes made while play-testing Fallout 3 and New Vegas. The counts were measured
 from the generated scripts in `output/<game>/scripts/source`. None of it has
 been profiled in game.
@@ -77,13 +78,13 @@ every 5 s by default, or at the quest's authored delay (FO3/FNV QUST
 `DATA.Delay`; `fQuestDelayTime` in a script). 146 of Fallout 3's 162 quests
 keep the default.
 
-**The converter now.**
+**The converter before this (still the Skyrim target, and every non-quest poll).**
 - `poll_interval.update_interval` treats "no authored delay" as 0.5 s. It
   uses 0.1 s for a script reading `GetSecondsPassed`, 0.15 s for a Say timer
   and 0.25 s for other timers.
 - `assemble.poll` keeps a quest's poll ticking while the quest isn't running.
   The body returns after `If (!IsRunning())`, but the loop keeps re-arming.
-- `converter._quest_delay` turns `set Q.fQuestDelayTime to N` into a single
+- `poll_interval.quest_delay_arm` turns `set Q.fQuestDelayTime to N` into a single
   `RegisterForSingleUpdate(N)`. The next bottom re-arm returns to the fixed
   interval, so the delay lasts one tick instead of until it's changed.
 
@@ -133,8 +134,8 @@ Polling reference scripts: about 530 in Fallout 3, 790 in New Vegas and
 
 **Better design:**
 - Replace the native gate with a flag set in `OnCellAttach`/`OnLoad` and
-  cleared in `OnCellDetach`/`OnUnload`, as the patrol watcher already does
-  (`patrol_scripts._WATCH`, `TES4Watching`). A carried object still needs the
+  cleared in `OnCellDetach`/`OnUnload`, as the patrol watcher did
+  (`TES4Watching`, removed in `b6da2726`). A carried object still needs the
   native holder check (`assemble._carried`). Keep both arms; with the flag
   they cost nothing.
 - Poll a `GetSecondsPassed` script at 0.25 s. It already measures real
@@ -166,8 +167,12 @@ rebuilding the scripts of every game
 
 ### 4. Patrol points check for arrivals every 0.5 s
 
-`patrol_scripts._WATCH` runs `Game.FindClosestActorFromRef` twice a second
-on each loaded patrol marker; New Vegas generates 101 of these scripts.
+**Superseded:** patrol-point scripts now run as the fragment of the marker's
+arrival line, with no poll (`b6da2726`, `script_convert/patrol_scripts.py`).
+What follows is the old watch.
+
+`patrol_scripts._WATCH` ran `Game.FindClosestActorFromRef` twice a second
+on each loaded patrol marker; New Vegas generated 101 of these scripts.
 
 **Better design:** a trigger volume around each marker makes arrival an
 `OnTriggerEnter` event. A cheaper middle step is to watch only while an

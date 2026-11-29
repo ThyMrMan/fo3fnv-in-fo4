@@ -1,5 +1,7 @@
 # TESGameSelect: the new-game menu and the travel scroll
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Skyrim new-game menu), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tools/release/make_game_select_esp.py`,
 `TESGameSelect/scripts/source/*.psc`, `tests/test_game_select_esp.py`.
 User-facing description: [TESGameSelect/README.md](../../TESGameSelect/README.md).

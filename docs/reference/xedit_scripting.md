@@ -1,5 +1,7 @@
 # xEdit Scripting Reference (historical)
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (xEdit scripts for the Skyrim build), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Linked from [CLAUDE.md](../../CLAUDE.md).
 
 > **Status: the pipeline no longer uses xEdit scripts.** Export and import are

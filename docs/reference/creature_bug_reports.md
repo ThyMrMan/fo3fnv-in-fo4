@@ -1,3 +1,5 @@
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion creatures converted to Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Issue Title: Creature Behavior Graph (converter issue/potential solution)
 
 Converter Version:  0.629

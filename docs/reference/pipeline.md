@@ -1,5 +1,7 @@
 # Pipeline Reference — orchestration, caching, layout, export format
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): `convert.py`'s export, archive extraction and `--import-mod`, which the Fallout 4 app runs; the text export format; caching. Skyrim only: the import, script, asset and BSA stages and the `output/` layout. The Fallout 4 build is [fo4_pipeline.md](../fork/fo4_pipeline.md).
+
 Linked from [CLAUDE.md](../../CLAUDE.md). Everything about *running* the
 conversion and the shape of the data that moves between stages. For per-tool
 command lines see [python_tools.md](python_tools.md).

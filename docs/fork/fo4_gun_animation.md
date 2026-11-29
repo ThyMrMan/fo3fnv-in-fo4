@@ -295,7 +295,7 @@ no longer match them. Write those entries' offsets the way
 ([ours](research/anim_text_data.md#ours)); the Creation Kit export is gone
 (2026-11-11).
 
-Done when the gun entries' AnimTextData comes from the CK, and NPCs aim the
+Done when the gun entries' AnimTextData comes from our own writer, and NPCs aim the
 converted guns at the player (played).
 
 **Covered by step 1, not played.** `gun_anim_text.copied_entries` copies
@@ -328,7 +328,9 @@ percent of screen height, with nothing clipped.
   cone. No published mapping exists, so choose a formula, document it here,
   and tune it in play.
 - **Speeds:** where a clip is held to vanilla's length, set WEAP reload and
-  attack speeds so the motion runs at FNV's pace.
+  attack speeds so the motion runs at FNV's pace. Fire rate built for
+  semi-automatic guns only (`gun_choice.paced`, f3nv-0.13,
+  [fire rate](fo4_weapon_routes_plan.md#fire-rate)); not played.
 
 Done when the five played guns sight, kick and reload at FNV's pace (played
 side by side with FNV).

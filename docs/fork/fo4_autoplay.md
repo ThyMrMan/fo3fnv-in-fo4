@@ -1,6 +1,10 @@
 # Plan: unattended play-test runs on the Fallout 4 build (2026-11-14)
 
-Status: planned, nothing built. Status lives in [ROADMAP.md](ROADMAP.md).
+Status: the cell sweep and the kit are not built. The quest check was
+built another way, as the stage sweep of the
+[layers plan](fo4_test_layers_plan.md#l1-built) (`quest_plan.json` from
+`tools/live/fo4_quest_plan.py`), on the [story test](fo4_story_tests.md)
+instance. Status lives in [ROADMAP.md](ROADMAP.md).
 Builds on the [build chain](fo4_chain.md), the [session trace](fo4_pipeline.md#trace)
 and the [preflight audits](fo4_preflight.md).
 
@@ -34,7 +38,7 @@ don't advance.
 | Trace reader | Turns the log into a timeline and flags: a SetStage that did not set, a stage going back, a Say or scene that never started, a line said twice, a counter skipping, an actor falling 100+ units in 5 s after load, the VM's suspended-stacks warning | `tools/validate/fo4_trace.py` |
 | Preflight findings and ledger | `Finding(audit, key, severity, summary)`, a committed review ledger (`ok`, `skip`, `bug`, key patterns), "new since last run" marks | `tools/validate/preflight/findings.py`, `review_ledger.json` |
 | Offline audits | Quest-stage reachability (setter graph per SetStage site), quest start, dialogue, menus (one option per FNV topic), packages, behavior, assets, world links | `tools/validate/preflight/*.py` |
-| Skyrim game bridge | A named-pipe control channel into the running game: console commands with their output, batches in one main-thread trip, Papyrus VM log capture, memory probes. Lessons kept in its README (the console dispatcher, the TLS print gate, the allocator) | `game_bridge/` (SKSE; not ported) |
+| Skyrim game bridge | A named-pipe control channel into the running game: console commands with their output, batches in one main-thread trip, Papyrus VM log capture, memory probes. Lessons kept in its README (the console dispatcher, the TLS print gate, the allocator) | `game_bridge/` (SKSE). Ported 2026-11-17 as `F3NVTest.dll` (`tes_runtime/fo4_test/`, [story tests](fo4_story_tests.md#instance)) |
 | F3NV.dll | FNV rules on F4SE 0.7.9 (`tes_runtime/fo4_condition/`); no test hooks | [fo4_condition.md](fo4_condition.md) |
 | Cleanroom UI | Our own menus on CommonLibF4 (`CleanroomUI.dll`, `CleanroomDialogue.dll`, level-up menu, Pip-Boy, dialogue menu movie), built from source we own | `cleanroom_ui/`, [spin_offs.md](spin_offs.md#move) |
 | Papyrus helpers | 66 `F3NV_*` scripts: radio stations and playlists, level-up, new game, talk, packages, Say Once, trace scenes | `script_convert/static_scripts/fallout4/` |

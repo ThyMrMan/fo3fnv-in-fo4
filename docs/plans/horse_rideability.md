@@ -1,5 +1,7 @@
 # Rideable Horse Conversion: Oblivion CREA → Skyrim Mountable Actor
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim plan), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Status: PLAN, unimplemented.** Nothing reads mount data; `grep -rn "mount_data"`
 returns zero hits. What a mountable actor IS lives in
 [reference/skyrim_mountable_actor.md](../reference/skyrim_mountable_actor.md).

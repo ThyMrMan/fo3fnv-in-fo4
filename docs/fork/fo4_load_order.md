@@ -91,7 +91,9 @@ per-user rules file, `userlist.yaml` (in LOOT's `Fallout 4` folder), with `after
 
 FO4 allows 254 full plugins but 4,096 light (ESL) ones, each with up to 4,095 new records. A Tale of Two
 Wastelands–sized conversion with a large FNV mod list would hit the full-plugin limit. Decided (2026-11-11), with
-the design and the engine evidence in [research/fo4_light_plugins.md](research/fo4_light_plugins.md#policy):
+the design and the engine evidence in [research/fo4_light_plugins.md](research/fo4_light_plugins.md#policy).
+Built 2026-11-12 (`fabeec51`: `--light`, `fo4_import/app/light_plugins.py`; [app opt-in](fo4_gui.md#light),
+[build](fo4_pipeline.md#light-builds)). Steps 1-4 below are not built.
 
 - **Full plugins by default** for every converted plugin.
 - **A per-mod "build as light" opt-in in the app**, before that mod's first build. The app shows whether the mod fits

@@ -1,5 +1,7 @@
 # Address Library database formats
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's Address Library, read by the Skyrim runtimes and `game_bridge/`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes_runtime/morrowind/plugin/addresses.cpp`,
 `tes_runtime/common/addresses.cpp`, `game_bridge/plugin/addresses.cpp`,
 `tools/disasm/address_lib.py`.

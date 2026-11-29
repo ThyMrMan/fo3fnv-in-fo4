@@ -1,5 +1,9 @@
 # Plan: testing in layers, against the source games (PLAN 2026-11-17)
 
+**Status:** steps 1 to 7 of the [order](#order) are built (S1 to S5, S7,
+layers 1 and 2) and layer 0's trigger census is built; the recorders
+(steps 8 and 9) and layer 0's ledger pass are open.
+
 **Why.** Step 1 of the [progression plan](fo4_opening_progression_plan.md#order)
 passed on 2026-11-17, for both games and both sexes. FO3 ran from birth
 through CG01, into CG02. FNV ran from the cemetery through the Vit-o-matic.
@@ -1094,7 +1098,7 @@ then the reference.
 | 5 | `quest_plan.json` from the preflight's quest data; layer 1 stage sweep cases | done 2026-11-18; run on Fallout 3 ([unmet waits](#unmet-waits)) | steps 3 to 4 |
 | 6 | `talk`, `choose`, `bye` through the dialogue menu's test entry point | done 2026-11-18 | |
 | 7 | Layer 2 route generator; the first sweep, FNV's Goodsprings quests | built 2026-11-18, first runs ([l2](#l2-built)); next: quests in story order from one game | steps 5 to 6 |
-| 8a | [nv-rs spike](#nv-rs): build it, add the timeline, record FNV's opening, compare with the real game | M, 3 to 4 days | |
+| 8a | [nv-rs spike](#nv-rs): build it, add the timeline, record FNV's opening, compare with the real game | M, 3 to 4 days; build and timeline done 2026-11-18, the comparison open | |
 | 8b | [TTW on the port](#ttw): load it, play CG00 to CG01, compare with the FOSE recorder's timeline | M, 2 to 3 days | step 8a, TTW installed on the test machine |
 | 8 | FNV recorder: nv-rs if 8a holds up, else the xNVSE plugin; one timeline format and the diff | S with nv-rs, L (1 to 2 weeks) without | step 8a |
 | 9 | Route steps run in FO3/FNV through the recorders; layer 2 checked against them | M, 3 days | steps 7 to 8 |

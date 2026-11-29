@@ -1,5 +1,7 @@
 # asset_convert/sources/mod_ingest.py - mod archive ingest
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): archive ingest (`convert.py --import-mod`, `mod_ingest.py`, `source_registry.py`), which the Fallout 4 app runs for mods. Skyrim only: the `gui.py` section and the `tes5_import/overrides` merge.
+
 **Code:** `asset_convert/sources/bsa_extract.py`, `asset_convert/sources/mod_ingest.py`, `asset_convert/sources/source_registry.py`, `tes5_import/overrides/nested.py`
 
 ## Contents

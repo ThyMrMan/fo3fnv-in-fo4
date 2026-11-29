@@ -1,5 +1,7 @@
 # Upgrade planning: which steps a new release owes
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Skyrim converter's release steps; `version.py` itself is shared), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `version.py` — `GLOBAL_STEPS`, `GROUP_STEPS`, `upgrade_plan()`
 
 The upgrade planner answers one question per step: *did this step run, at this

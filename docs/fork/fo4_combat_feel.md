@@ -4,8 +4,9 @@ FO4's combat is faster and more about the player's own aim. FNV's is slower
 and decided more by the character's stats. This file lists what already
 carries FNV's rules, what is still FO4's, and a first pass that changes
 data only (settings, records, perks), with no DLL work. The first pass
-(plan steps 1–6) is built 2026-10-29, not played ([as built](#built));
-steps 7–8 wait on the play test. Status lives in [ROADMAP.md](ROADMAP.md).
+(plan steps 1–6) is built 2026-10-29 ([as built](#built)); the ROADMAP
+now rates V.A.T.S. and combat feel Works. Step 8 was built 2026-10-30
+([creature skill](fo4_build_next.md#creature-skill)); step 7 is not built. Status lives in [ROADMAP.md](ROADMAP.md).
 
 ## <a id="done"></a>Already converted
 

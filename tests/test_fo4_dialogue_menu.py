@@ -82,11 +82,11 @@ def test_test_mod_ships_cleanroom_uis_dialogue_release(tmp_path, built):
     assert T.DLL == cleanroom.DIST / 'CleanroomDialogue.dll'
 
 
-def test_the_build_turns_on_the_pause_while_choosing(tmp_path):
-    """The build's CleanroomDialogue.ini turns on the [Leave] row and the pause."""
+def test_the_build_turns_on_the_bystander_freeze(tmp_path):
+    """The build's CleanroomDialogue.ini turns on the [Leave] row and the freeze."""
     path = D.write_settings(tmp_path)
     assert path == tmp_path / 'F4SE' / 'Plugins' / 'CleanroomDialogue.ini'
-    assert path.read_text(encoding='utf-8').splitlines() == ['[Dialogue]', 'bLeaveRow=1', 'bPauseWhileChoosing=1']
+    assert path.read_text(encoding='utf-8').splitlines() == ['[Dialogue]', 'bLeaveRow=1', 'bFreezeBystanders=1']
 
 
 def test_links_move_to_cleanroom_uis_folder(tmp_path):

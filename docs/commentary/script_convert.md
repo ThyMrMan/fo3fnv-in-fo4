@@ -1,5 +1,7 @@
 # script_convert/ - TES4 script to Papyrus
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the converter core and the FO3/FNV sections (blocks, package scripts, terminals, two-state activators), which run for Fallout 4 with `--target fallout4`. Skyrim only: Skyrim-target mappings, the Oblivion and Nehrim examples, and Skyrim compiler notes.
+
 **Code:** `script_convert/converter.py`, `tes5_import/base/constants.py`, `script_convert/tes5/blocks.py`, `tes5_import/record_types/actors.py`
 
 ## Contents

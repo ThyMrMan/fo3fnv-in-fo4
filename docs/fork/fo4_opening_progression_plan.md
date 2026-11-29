@@ -1,5 +1,12 @@
 # The SPECIAL menu, and driving quests and conversations (PLAN 2026-11-17)
 
+**Status (2026-11-28):** the verbs `walk`, `activate`, `heard`, `look`,
+`talk`, `choose`, `bye`, `shoot` and `invoke` are built
+(`tools/live/fo4_story_cases.py` `run_step`); `pick`, `kill`, `terminal` and
+`sit` are not verbs yet (the cases use `invoke`, `run` and `press`). The
+whole FO3 tutorial passes as both sexes ([2026-11-18 run](#tutorial-run-2026-11-18));
+`tests/story/fnv_opening` has one case file.
+
 Two pieces of the FO3 and FNV openings on Fallout 4:
 
 1. [The SPECIAL menu](#special): when it opens, what it sets, and the
@@ -132,7 +139,7 @@ run and turns a source reference into the FO4 FormID.
 | `look <ref>` | built: turns the player (heading, then pitch) from its eye to the middle of the ref's bounds, as `shoot` aims. FO4 lists a talk's choices only while the player faces the speaker; a seated player faces the seat's way ([psych test](fo4_pipeline.md#psych-test-no-choices)) | VCG01's psych test (Doc beside the couch) |
 | `talk <npc>` | built: `activate` on the NPC once no menu is open, again every 6 s until the dialogue menu opens ([verbs](fo4_story_tests.md#cases)) | CG02's party guests |
 | `choose <words>` | built: reads the rows our dialogue movie draws through `invoke`, presses the row's number key, and presses again if the list stays up (a lost key) | CG02 guests (7–50), CG03's G.O.A.T. (40/42/45), FNV's psych test (85) |
-| `bye` | the dialogue menu's own exit | CG02 |
+| `bye` | built: the dialogue menu's own exit | CG02 |
 | `pick <menu> <choice>` | test DLL `invoke`: calls a function in our own Flash movie (Cleanroom UI tags and traits), the one its button calls | CG03's tags; FNV's tags (90) and traits (102) |
 | `kill <ref>` | `<ref>.Kill player`: OnDeath with the player as killer | CG02's radroach (70), CG04 |
 | `shoot <ref>` | built 2026-11-18; kills CG02's radroach (70), but the BB targets take no hit ([open](fo4_pipeline.md#cg02-targets-unhit)): draws the weapon, faces the target and pitches to its bounds' middle (`SetAngle` z and x), then a left click per shot. OnHitWith needs a real hit | CG02's BB gun targets (55) |

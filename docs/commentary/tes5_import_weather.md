@@ -1,5 +1,7 @@
 # tes5_import/record_types/world.py - weather and climate
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim weather), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `script_convert/converter.py`, `tes4_export/record_types/world.py`, `tes5_import/record_types/world.py`, `tests/test_import.py`
 
 ## Contents

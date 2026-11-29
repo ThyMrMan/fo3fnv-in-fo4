@@ -1,5 +1,7 @@
 # asset_convert/nif/nif_converter.py - shader values
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim shaders; Fallout 4 reuses only `texture/spec_mask.py`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `asset_convert/nif/shaders.py`, `asset_convert/nif/geometry_shader.py`, `asset_convert/nif/nif_converter.py`, `asset_convert/texture/spec_mask.py`, `asset_convert/texture/luminance_textures.py`
 
 ## Sky geometry takes the sky shader, not a world one

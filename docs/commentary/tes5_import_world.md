@@ -1,5 +1,7 @@
 # tes5_import/record_types/world.py — CELL, WRLD and placed references
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim cells, worldspaces and references), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/record_types/world.py`
 
 CELL, WRLD, REFR and ACHR are the placement records: where a thing stands, what

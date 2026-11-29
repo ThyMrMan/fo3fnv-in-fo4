@@ -177,6 +177,8 @@ and Boulder City; the watch script's cost in a Papyrus profile.
 
 ## <a id="open"></a>Open questions
 
+All three were settled when it was built ([as built](#built)).
+
 - Do any regions span worldspaces, or name worldspaces the build places
   differently (FO4 coordinates are FNV's, so polygons carry over unchanged)?
 - Re-test interval: on cell change only (the support area is coarse), or a

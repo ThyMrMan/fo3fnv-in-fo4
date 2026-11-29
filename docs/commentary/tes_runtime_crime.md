@@ -1,5 +1,7 @@
 # TESRuntime: jails and bounty realms
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (TESRuntime, the Skyrim runtime DLL), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes_runtime/tes/crime.cpp`, `tes5_import/record_types/crime.py`,
 `tes5_import/dialogue/arrest.py`, `script_convert/static_scripts/TES4Polyfill.psc`
 (`CrimeFaction`, `CrimeRealm`, `SetCrimeRealm`).

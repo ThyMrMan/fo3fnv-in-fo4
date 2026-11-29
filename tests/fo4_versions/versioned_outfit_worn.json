@@ -2,36 +2,36 @@
  "references": {
   "ArmorLeatherReinforced female": {
    "inputs": "c50933cf650c6ba151b7443396fe3f30b7c52682",
-   "result": "235e4fc54e9b98a1d673772096c5353b09aa39aa"
+   "result": "6cbe0cc08f7222e368fc19f402415bf490289d71"
   },
   "ArmorLeatherReinforced female 1st person": {
    "inputs": "8dcbc691a0335440f4b2c6b2df2c09badc4d2327",
-   "result": "a968fa1bd051ed2830bd6422ba313e0e0aea4890"
+   "result": "e0467777d5cec2d5f37fc1173d1e139546de743c"
   },
   "ArmorLeatherReinforced male": {
    "inputs": "7cfa97bc443d60aa54ce6450d62c300383622ff1",
-   "result": "fe3a472b942f766b0c216b3599898cd3793ec41e"
+   "result": "cacbee85636590085144dd7fe66fe1021f25b6d4"
   },
   "ArmorLeatherReinforced male 1st person": {
    "inputs": "15a2b35b03051a9ccf0ba01681c0b973703b0ea0",
-   "result": "30d86a647beb59fef23ee3bf2f31e0a5fcd13544"
+   "result": "b8d15d6e1f754d20dfd355a7e48eaa7072ca5dcf"
   },
   "VaultSuit21 female": {
    "inputs": "4d9ce812dc1114387590c29fcc92ea10b534e1b9",
-   "result": "c82fd6b7b2920e3c5fa93b71835040f2e5163645"
+   "result": "5a0ef3bc67a5955e3a0d381a7f45a0411107b34e"
   },
   "VaultSuit21 female 1st person": {
    "inputs": "096841dea32b87a8bf81af9f0608c8084a915b4c",
-   "result": "83556289647933cc6ae1411a880162611858aaaf"
+   "result": "8769416a417549817264aca4b4d699a75a8fe826"
   },
   "VaultSuit21 male": {
    "inputs": "7417b332308b2888448e068f93737c6f394e838b",
-   "result": "42578e6a4ea577afbc7f13849be8f47794dd1d6a"
+   "result": "734bda1aa6326df85ead21074850c9a25a5b6e59"
   },
   "VaultSuit21 male 1st person": {
    "inputs": "6c15b8ec7cca78a1e374e1db484edf0f0e06f924",
-   "result": "7311b47f794c4dde03113c5df69c8bd901729264"
+   "result": "b67071ec4c746dfe99974eaa5510ac1ff5338760"
   }
  },
- "version": 8
+ "version": 15
 }

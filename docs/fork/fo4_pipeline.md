@@ -63,7 +63,7 @@ knowledge moved into per-record-type converters.
 | **xEdit scripting** (the [fnv-to-fo4](research/fo4_target.md#fnv-to-fo4) approach) | Pascal scripts run inside xEdit: slow at 300k references, hard to test, and that project stopped before actors, quests and navmesh. No |
 | **nifly / PyNifly** (C++ NIF library, FO4 read and write) | Our NIF writer rebuilds 32,397 vanilla meshes byte for byte and handles what nifly does not (FO4 collision). Keep ours. nifly is the fallback if a measured mesh-speed problem can't be fixed in numpy |
 | **Hand-made ports** (Fallout 4: New Vegas, Project Mojave) | Not converters. They are the modlist's job: replacements laid over the converted world ([direction](fo4_replacements.md#direction)) |
-| **The engine's own tools** for engine-made data | Yes, as pipeline stages: the CK for FaceGen (`-ExportFaceGenData`, already used), precombines and previs (`-GeneratePreCombined`, `-GeneratePreVisData`, automated by PJM's scripts, which need CK Platform Extended); xLODGen for terrain LOD (it supports FO4) |
+| **The engine's own tools** for engine-made data | Yes, as pipeline stages: the CK for FaceGen (`-ExportFaceGenData`, used until our own FaceGen replaced it on 2026-11-24), precombines and previs (`-GeneratePreCombined`, `-GeneratePreVisData`, automated by PJM's scripts, which need CK Platform Extended); xLODGen for terrain LOD (it supports FO4) |
 
 ## <a id="pipeline"></a>The pipeline
 
@@ -1185,7 +1185,9 @@ fourth (2026-10-31):
   `VMSTopsTalentPool` stage 10) showed as soon as the quest ran (whole
   map, 2026-10-24). It now gets one OR-group of one group per line, the
   one most lines share (`conversation.one_each`): looser than the full
-  spread, but false whenever no line could pass.
+  spread, but false whenever no line could pass. (`one_each` and the pad
+  lines went with the XDI menus on 2026-11-11: `9c8f374a`,
+  [menu as built](fo4_dialogue_menu_plan.md#converter-built).)
 
 <a id="blank-choices"></a>**Blank choices (2026-10-24; diagnosis corrected 2026-11-01, below).** On the whole
 map, Cliff Briscoe offered one choice reading "dialogueentry" (FO4's
@@ -3550,7 +3552,7 @@ NPC uses as an FO4 VTYP on FNV's FormID: EditorID and DNAM flags (Allow
 Default Dialog 0x1, Female 0x2, the same in both games), read from
 FalloutNV.esm because the export doesn't decode VTYP. The NPC's VTCK
 (from its traits template) replaces its body's, so a line's recording is
-found under its own voice type; `cell._voice` converts the built lines for
+found under its own voice type; `build_finish._voice` (was `cell._voice`) converts the built lines for
 every such type (region: 21 types, 610 files; Doc's 197 moved from
 `NPCMDocWeathers`). Every other folder in the plugin's voice directory is
 swept as stale. FO4's generic barks are tied to vanilla voice types, so
@@ -4924,8 +4926,10 @@ and in six test-quest lines. FO4 Papyrus has no sex setter, so
 `TES4Polyfill.SetSex` ran the console's `sexchange` through Garden of
 Eden's `ExecuteConsoleCommandSilent`, the build's only use of that mod.
 
-The F3NV F4SE plugin now does it (`tes_runtime/fo4_condition/sex.cpp`):
-`F3NV_Sex.ChangeSex(actor)` queues the game's own `SexChange` script command
+The F3NV F4SE plugin did it (`tes_runtime/fo4_condition/sex.cpp`); since
+2026-11-13 Cleanroom UI's `CleanroomUI.dll` does, called as
+`CRUI_Sex.ChangeSex` (`6de7be12`). It
+queues the game's own `SexChange` script command
 on the main thread. In Fallout4.exe 1.11.240 the command is opcode 0x11E6 in
 F4SE's script command table (`g_firstObScriptCommand`), with two optional
 parameters (Sex, Integer) and its handler at 0x5C5B00. The handler reads its
@@ -4944,7 +4948,7 @@ asking twice, are gone: Fallout 4's character creation picks the sex before
 the source game starts, and the source game's sex boxes answer with it
 ([character creation](#character-creation)).
 
-## <a id="record-compression"></a>Land and navmesh stored compressed (2026-11-04, not yet built)
+## <a id="record-compression"></a>Land and navmesh stored compressed (2026-11-04, in every build since)
 
 Load times grew with the plugin: FalloutNV.esm reached 480 MB (Fallout4.esm:
 331 MB), and nothing in it was compressed. Fallout4.esm stores every LAND
@@ -5090,7 +5094,11 @@ navmesh cache tag, so changing it means republishing). The collision cache
 (`collision_extract._serialize`) is local, and its content hash already
 ignores the compressed bytes.
 
-## <a id="menu-speakers"></a>A menu offers only what its speakers can say (2026-11-04, not yet built)
+## <a id="menu-speakers"></a>A menu offers only what its speakers can say (2026-11-04, superseded)
+
+**Superseded 2026-11-11:** `menu_speakers` went with the XDI menus; our own
+menu model builds each answer topic once, with no copies per menu
+(`9c8f374a`, [menu as built](fo4_dialogue_menu_plan.md#converter-built)).
 
 The dialogue lines were 146 MB of the 480 MB plugin: 241,104 INFO (FNV has
 23,247; Fallout4.esm 78,087), 580 bytes each against vanilla's 161, and 92 MB of
@@ -5114,7 +5122,7 @@ that was 2.43 million conditions (vanilla: under one per line).
   could never pass in that menu, so no option a player could see goes.
   Counted as `menu lines no speaker of the menu can say`.
 
-## <a id="intense-training"></a>Intense Training (2026-11-04, after play; not yet built)
+## <a id="intense-training"></a>Intense Training (2026-11-04, after play; built, not played)
 
 Taking the perk gave nothing. FNV's perk sets stage 100 + rank on `Generic`
 (000038B2) through a Quest Stage effect. The export reads that one-byte stage
@@ -5133,7 +5141,7 @@ point:
   conditions, and LevelUpMenuEx adds perk and skill points but not SPECIAL
   ones.
 
-**Still no box (2026-11-07, after play; not yet built).** The 11-07 build
+**Still no box (2026-11-07, after play; built, not played).** The 11-07 build
 had every link: rank 1's PRKE quest-stage effect (`FNV_Generic`, stage
 101), the stage's fragment sending `addspecial`, the rules' handler and
 the 7-button box. The Papyrus log showed no error from any of them, so the
@@ -5776,7 +5784,8 @@ In order. **Built** marks what is done.
    into FO4's NVNM, and NAVI entries for every navmesh. The parsing is
    in `navm_falloutnv.py`, and FO4's edge-link and NAVI layout is written
    from xEdit's definitions.
-4. **Persistent references and the worldspace layout.** FO4's persistent
+4. **Persistent references and the worldspace layout.** **Built** with the
+   whole map ([worldspaces](#worldspaces), [whole map](#whole-map)). FO4's persistent
    cell, cell blocks and sub-blocks at full size, and which references
    must stay persistent (quest aliases, doors, map markers, enable
    parents).
@@ -5906,7 +5915,8 @@ is chosen: none of the 54 FNV GREETING lines testing `GetTalkedToPC == 0`
 appeared in four sessions' logs. Now:
 - `GetTalkedToPC` converts to `GetValue` of the helper actor value
   `TalkedToPC` (`FalloutHelpers.esl` 0x822) on the same actor
-  (`say_topics.TALKED`).
+  (`say_topics.HELPER_AV_TESTS`, which since f3nv-0.10 also holds the crime
+  and disposition tests).
 - Every FNV GREETING line's begin fragment calls `TES4Polyfill.Greeted`,
   which sets it on the speaker (`script_convert/talked_to_pc.py`), after the
   engine chose the line, as FNV counts talks, not barks.
@@ -6024,6 +6034,19 @@ hand.
 
   Check it before building on a plugin, preflighting it or deploying it: only
   `finished` is a whole build.
+
+### <a id="outfit-test-mod"></a>The outfit test mod (2026-11-29)
+
+A change to the worn-outfit code (`fo4_import/nif/outfit.py`) changes meshes
+only, so it is tried without rebuilding any plugin. `tools.nif.outfit_test_mod`
+reads each built `F3NV - *` mod's export folder from its build stamp, makes
+that mod's third-person worn outfits again with the current code, and writes
+them as loose files into one MO2 mod, `F3NV - Outfit Test`. Loose files win
+over every BA2, so the test mod overrides all the built mods at once.
+`--profiles` ticks it at the top of those MO2 profiles (close MO2 first;
+it rewrites `modlist.txt` on exit). `--only <text>` limits it to meshes whose
+path holds that text. Untick the test mod once a real build carries the
+change, or its stale meshes keep winning.
 
 ## <a id="formid-ledger"></a>FormID ledger (built 2026-10-17)
 
@@ -7405,8 +7428,9 @@ building and dialogue are above ([ledger](#formid-ledger),
   the one before, so only the last mesh counted. It now matches one FO4 beard
   against all of them drawn together. Mustache plus goatee gives BigBeard03
   and mustache plus chin strip gives BigBeard05, in either order.
-- *The CK FaceGen timeout* is 2 s per NPC_ record, at least 900 s (the
-  region measured 0.43 s per record).
+- *The CK FaceGen timeout* was 2 s per NPC_ record, at least 900 s (the
+  region measured 0.43 s per record). No build runs the CK's FaceGen since
+  2026-11-24 (`b98daa56`).
 - *Stale FaceGen.* Each build deletes the plugin's FaceGen files it no
   longer uses (`facegen.prune`): a FaceGeom NIF of an NPC_ the plugin no
   longer has, and a face texture, loose or staged for the BA2, whose
@@ -7415,7 +7439,8 @@ building and dialogue are above ([ledger](#formid-ledger),
   staging held 186 faces against the last export's 165 (21 from exports of
   Oct 7–12, one of them for no NPC_).
 - *FaceGen textures at vanilla's sizes.* After the CK export,
-  `facegen.vanilla_textures` re-encodes the plugin's face textures as
+  `facegen.vanilla_textures` (gone with the CK export, `b98daa56`; our own
+  FaceGen writes these sizes itself, `face/texture.VANILLA_FACE`) re-encoded the plugin's face textures as
   vanilla does: `_d` and `_msn` BC1 1024 with full mips, `_s` BC5 512 with
   mips. 12.6 MB per NPC became 1.75 MB (about 3.9 GB for 2,247 faces).
 - *Voice converted once per recording and transcript*, then copied to every
@@ -7487,7 +7512,8 @@ building and dialogue are above ([ledger](#formid-ledger),
   audit's 61 s was mostly texture copies and decodes, fixed earlier.
 - *A weapon's posed mesh* is its own `<name>_weapon.nif`, so a static
   placing the same model no longer gets the dressed weapon mesh.
-- *Elric one file at a time.* `elric.finish` keeps only file bytes and parses
+- *Elric one file at a time* (Elric, `elric.finish` and the graft are gone
+  since 2026-11-24, [seam](fo4_hknp_writer.md#seam)). `elric.finish` kept only file bytes and parsed
   each file again to graft it: over 600 meshes, 823 MB held became 136 MB,
   output unchanged. `without_havok` refuses a block after the Havok input it
   cannot renumber. `elric_cache.finish` keys a NIF by the SHA-1 of the bytes
@@ -7720,7 +7746,7 @@ case-sensitive, not yet confirmed in game.
   builds: every one of the base game's 16,044 scripts and every DLC's
   record a compile (`compile_state.json`), and none carries that name.
 
-### <a id="caprica-temp-alias"></a>Caprica's temp aliasing (found 2026-11-11, not built in game)
+### <a id="caprica-temp-alias"></a>Caprica's temp aliasing (found 2026-11-11, in every build since)
 
 After an `&&` or `||`, Caprica v0.3.0 can give one temp to two live values.
 `If a && b` then `If Foo() == 1` compiles to `CALLSTATIC Foo ::temp0`,
@@ -7741,7 +7767,7 @@ skill checks (`VCG01TestSCRIPT`) and Doc's chair trigger.
 - **Fixed in our Caprica build** ([below](#caprica-ours)). The `aliased`
   check stays as a guard and flags nothing with it.
 
-### <a id="caprica-ours"></a>Our Caprica build (2026-11-11, not built in game)
+### <a id="caprica-ours"></a>Our Caprica build (2026-11-11, in every build since)
 
 `external/caprica/Caprica.exe` is Caprica v0.3.0 (commit `2042c90`) with
 `external/caprica/f3nv.patch` applied, built by its CI's recipe (Release,
@@ -7776,7 +7802,7 @@ same 16 own errors, none aliased, and leaves the folder's old
 `compile_state.json` records the exe's SHA-1 (`caprica.build_tag`), so a
 state another Caprica made keeps no results and every script compiles once.
 
-### <a id="caprica-errors"></a>Whose failure it is, and the runs it costs (built 2026-11-10, not built in game)
+### <a id="caprica-errors"></a>Whose failure it is, and the runs it costs (built 2026-11-10, in every build since)
 
 **Before.** Every script Caprica failed went to FO4's compiler, and each
 failure cost one more Caprica run over the whole batch: YUP took 99 runs,
@@ -7815,7 +7841,7 @@ crashes on; and a script with any error outside the seven, such as
 that ends that way without exit code 0 has its .pex deleted, as one may be
 half written.
 
-### <a id="caprica-other-folder"></a>A run stopped by another folder's script, or by a crash (built 2026-11-24, not built in game)
+### <a id="caprica-other-folder"></a>A run stopped by another folder's script, or by a crash (built 2026-11-24, shipped in f3nv-0.7)
 
 **Before.** A run that named no script of its own folder ended that
 folder, and every script still in it went to FO4's compiler. Zeta.esm left
@@ -7874,7 +7900,9 @@ parameter's default (`cannot initialize a var to 0`, also `False`, `""`,
 `F3NV_Array` (`List`'s 20 `Var a = None`) stays FO4's compiler's, once per
 change of that script. Its callers compile in Caprica. Compiling it in
 Caprica needs `List` without defaults and `nvse_falloutnv._array_call`
-passing all 20 (`aiCount` already equals the arguments given).
+passing all 20 (`aiCount` already equals the arguments given). Done
+2026-11-11 ([CK replacements](fo4_ck_replacements.md#caprica)); since
+2026-11-12 the helper is Cleanroom UI's `CRUI_Array` (`25fe7c4e`).
 
 **Runs.** The scripts are dealt into as many folders as the workers and
 free memory allow (a Caprica reads every import file: 270–313 MB with
@@ -7888,7 +7916,7 @@ nearly all of it reading the imports.
 | TLD | 63 | 11 | 0 | 8.5 s | 2 |
 | YUP (every script) | 3,665 | 112 | 0 | 64 s (58 s in Caprica; 68 s with 4 folders) | 103 |
 
-### <a id="own-source-first"></a>A script's own source before a master's (built 2026-11-10, not built in game)
+### <a id="own-source-first"></a>A script's own source before a master's (built 2026-11-10, in every build since)
 
 The import list was F4SE, Base, LevelUpMenuEx, the masters' source
 folders, then the plugin's own. FO4's compiler finds a script by name
@@ -8047,6 +8075,10 @@ add-ons, land texture blending and weathers (sections above).
 6. **Engine passes:** terrain and object LOD (Project Mojave's terrain
    LOD as the FO4 format reference), then precombines and previs if
    step 1's frame rate says they are needed.
+
+Where it stands now: steps 1 to 5 and step 6's terrain and object LOD are
+built ([whole map](#whole-map), [terrain](#terrain-lod), [objects](#object-lod));
+precombines and previs are not started.
 
 Steps 2–4 come before the whole map (the reverse of the first order).
 This tests the remaining unknown where the world already works.

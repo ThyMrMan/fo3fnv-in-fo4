@@ -1,7 +1,10 @@
 # Our own FaceGen heads, and FNV's hair
 
-Plan, written 2026-11-10. Nothing here is built. To be read and decided
-before work starts. [Willow's diagnosis](#willow) fixed two bugs in the
+Plan, written 2026-11-10; much of it is now built. Our own FaceGen heads
+are the only faces route since 2026-11-24 (commit `b98daa56`: no Creation
+Kit). A mod's own hair, eyes and face skin convert ([own heads](#own-heads));
+FNV's stock hair still takes FO4's nearest style ([today](#today)). The
+dated sections below are the record. [Willow's diagnosis](#willow) fixed two bugs in the
 slider route and led to the [revisit](#direct) framing the plan around
 mods' own characters.
 
@@ -254,7 +257,9 @@ Unverified in game: that an outfit's bare skin takes the wearer's skin
 texture through them.
 
 <a id="race-skins"></a>**Built: raider races on FO4's dirty skin (2026-11-21,
-not yet played).** Census of each exported race's body (the second
+not yet played).** Replaced 2026-11-22 by a look skin per race
+(`spike/race_skins.py`; [race looks](fo4_look_races_plan.md#body));
+`npcs.RACE_SKINS` is gone. Census of each exported race's body (the second
 `{sex}Part[0]` entry; the export lists head parts, then body parts, under
 the same keys):
 
@@ -706,6 +711,9 @@ CK's face over rear diffuse × tint is (1.75, 2.01, 2.32) per channel
 at the same vertex × QNAM, (1.77, 1.95, 2.16). `skin_seams.SKIN_TINT_DRAW`
 is their mean, (1.76, 1.98, 2.24). The body mesh is in the FaceGeom's own
 frame (its vertices meet the face's neck ring at distance 0).
+Replaced 2026-11-22: the game blends the tint by soft light
+(`face/skin_tint.py`, [skin tint](fo4_look_races_plan.md#skin-tint)), and
+`SKIN_TINT_DRAW` is gone.
 
 So T1 was wrong for the test: it divided the tone out of the face texture
 (`face_colours`), expecting the game to multiply it back on the face; it
@@ -1062,8 +1070,9 @@ f3nv-0.14 it didn't (an FNV DLC faced with a Fallout 3 profile selected):
 every face worker died at its start (`master falloutnv.esm not in …`), all
 113 Dead Money heads failed, and the overrides step stopped looking for
 `FalloutNV.esm` in Fallout 4's Data.
-Test mods 4–6 still load in the CK through MO2, so disable them before the
-faces stage.
+Since 2026-11-24 (commit `b98daa56`) the CK export rows above are our own
+FaceGen ([own stage](#own-stage)), and the refine fits to that; the CK no
+longer runs.
 
 ### The rear head lives only in the FaceGeom
 
@@ -1454,7 +1463,8 @@ real Dead Money build wrote all 64 faces.
 - **Failures:** each NPC's error is caught in its worker and listed;
   texconv has a 120 s timeout, and a broken pool fails every NPC instead
   of hanging. A failed NPC is listed with its error and left without
-  FaceGen; the stage still finishes.
+  FaceGen; the stage still finishes. (texconv is gone since 2026-11-23:
+  [own encoder](#own-dds-encoder).)
 
 **Proof (2026-11-12):** `facegen_own.write_face` over all 3,602
 FalloutNV.esm NPCs on a scratch copy against tonight's CK reference, 8
@@ -1471,8 +1481,8 @@ workers (`facegen_skin.workers`):
   alone). One CK export ran 0.43 s per NPC serially (293 in 127 s). The CK
   route exports every NPC twice; ours redoes only the refitted ones.
 
-Not yet run: the stage itself (`facegen.py --own-facegen`) through MO2,
-and a game build with it.
+Since run: the stage is the only faces route in every release build from
+2026-11-24 on.
 
 #### <a id="second-pass"></a>The second head pass draws meshes only (2026-11-12)
 
@@ -1640,13 +1650,15 @@ files are byte-identical to the previous code's.
 #### <a id="own-dds-encoder"></a>Our own DDS encoder replaces texconv (2026-11-23)
 
 **Code:** `fo4_import/base/dds_encode.py`, called by `face/texture.py`
-(`vanilla_dds`, `write_dds`, `dds_like`, `dds_as`, `vanilla_face_texture`) and
+(`vanilla_dds`, `write_dds`, `dds_like`, `dds_as`; `vanilla_face_texture`
+was removed with the CK route on 2026-11-24) and
 `spike/terrain_lod.lod_texture`.
 
 The face and terrain LOD textures went through the Creation Kit's
 `Tools/Elric/texconv.exe`, which ties the stage to Windows and to the CK.
 Now they go through our encoder. The Faces stage no longer needs the CK,
-except the fallback for NPCs our FaceGen fails on.
+except the fallback for NPCs our FaceGen fails on (that fallback went on
+2026-11-24).
 
 - **Formats.** BC1, BC3 and BC5 only, with legacy four-CCs (`DXT1`, `DXT5`,
   and `BC5U` as texconv wrote it). A census of every texture BA2 in
@@ -1722,7 +1734,8 @@ and its archives without the FaceGen
 pack the faces again, so the gain has to come from each step reusing its
 own work.
 
-Planned once the step times and miss reasons are in (not built):
+Planned once the step times and miss reasons are in. Item 2's skin half is
+built ([skin cache](#skin-cache)); items 1 and 3 are not:
 
 1. **FaceGen in its own plugin's archives.** An empty `F3NV - Faces.esl`
    with its own `- Main.ba2` and `- Textures.ba2`: the game finds a face
@@ -2272,6 +2285,9 @@ Steps:
 - The CK export stays available behind an option for comparison until the
   heads are played.
 - The app drops the CK requirement for faces.
+
+Built: our heads became the only route on 2026-11-24 (commit `b98daa56`),
+with no CK option kept.
 
 ## <a id="risks"></a>Unknowns to settle first
 

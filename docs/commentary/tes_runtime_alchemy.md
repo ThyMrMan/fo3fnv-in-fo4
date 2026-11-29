@@ -1,5 +1,7 @@
 # TESRuntime: alchemy apparatus and the crafting bench
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (TESRuntime, the Skyrim runtime DLL), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes_runtime/tes/alchemy.cpp`, `tes_runtime/tes/alchemy_hooks.cpp`,
 `tes_runtime/tes/crafting.cpp`, `tes_runtime/common/crafting.h`,
 `tes_runtime/common/crafting_client.cpp`,

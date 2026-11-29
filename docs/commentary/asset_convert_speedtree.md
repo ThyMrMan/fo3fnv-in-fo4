@@ -1,5 +1,7 @@
 # asset_convert/speedtree/spt_generator.py - SpeedTree conversion
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): SpeedTree parsing and `spt_generator.build_tree`, which `fo4_import/nif/tree.py` calls. Skyrim only: the Skyrim tree output.
+
 **Code:** `asset_convert/speedtree/spt_generator.py`, `asset_convert/speedtree/spt_engine_geom.py`, `asset_convert/speedtree/spt_parser.py`, `tools/disasm/oblivion_disasm.py`
 
 ## Contents

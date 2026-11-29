@@ -1,8 +1,8 @@
 # FO3/FNV and Fallout 4 lip files: one format, convertible (research, 2026-11-06)
 
 Status: format decoded and checked on real files; converter built into the
-voice stage 2026-11-06 ([built](#built)), **not yet in a game build, not
-played**. Status lives in [ROADMAP.md](../ROADMAP.md).
+voice stage 2026-11-06 ([built](#built)); in every game build since (the
+f3nv releases), **not confirmed in play**. Status lives in [ROADMAP.md](../ROADMAP.md).
 
 **Why.** The FO4 build runs the Creation Kit's `LipGenerator.exe` once per
 voice line (about an hour per full voice run,

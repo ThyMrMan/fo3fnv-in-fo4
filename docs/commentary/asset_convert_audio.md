@@ -1,5 +1,7 @@
 # asset_convert/audio/audio_converter.py - sound and music
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the xWMA helpers in `audio_converter.py` (`convert_file_to_xwm`, `encode_xwm`) that Fallout 4's voice stage calls. Skyrim only: music, door sounds and Morrowind voice.
+
 **Code:** `asset_convert/audio/audio_converter.py`, `asset_convert/audio/music_convert.py`, `asset_convert/audio/door_sounds.py`, `asset_convert/audio/morrowind_voice.py`
 
 ## Morrowind barks

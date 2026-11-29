@@ -1,5 +1,7 @@
 # asset_convert/havok/hkx_anim.py — animation and behaviour graphs
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): `kf_decode.py` and the `hkx_anim`, `hkx_skeleton` and `clip_retarget` helpers that the Fallout 4 animation code imports. Skyrim only: Skyrim behavior graphs, creature animation and morph emulation.
+
 **Code:** `asset_convert/havok/hkx_anim.py`, `asset_convert/havok/hkx_animobject.py`, `asset_convert/havok/hkx_behavior.py`, `asset_convert/havok/kf_decode.py`, `asset_convert/havok/kf_writer.py`
 
 ## Contents

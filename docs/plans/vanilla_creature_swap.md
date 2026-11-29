@@ -1,5 +1,7 @@
 # Plan — "Vanilla Creature Swap" ESP generator + GUI
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim plan), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Status: PLAN, partly built.** The match table and resolver of section 2
 ship as `tes5_import/actors/vanilla_creature_swap.py` (233 lines), read only by
 `tools/creature/creature_swap_report.py` -- the pipeline imports neither.

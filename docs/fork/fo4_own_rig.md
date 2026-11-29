@@ -65,7 +65,7 @@ name was the bone's (`Bip01 Head`): the template's is a Fallout4.esm string
 ID. Now each part takes the name of FNV's part covering its bone: FNV's
 BPTD on the rig's skeleton folder (its MODL) names each part (BPTN) and the
 node it starts at (BPNN), and a part covers that node's subtree, so the
-bone and its ancestors are searched nearest first (`part_name`; the gecko's
+bone and its ancestors are searched nearest first (`records.covering`; the gecko's
 Head sits on `Bip01 Neck1`). A bone no FNV part covers (Root, a pelvis
 above FNV's parts, all of the raven's and spore carrier's) takes the
 template's own name through Fallout4.esm's strings.
@@ -99,8 +99,10 @@ plugin (`build_finish._anim_text`, `havok/anim_text.py`,
 [ours](research/anim_text_data.md#ours)); the CK stage and its lists beside
 the plugin (`<plugin>.animinfo.txt`, `.animinfo.key`) are gone.
 
-What running the CK through MO2 taught, kept for FaceGen, which still does
-(`fo4_import/pipeline/creation_kit.py`):
+What running the CK through MO2 taught. FaceGen ran it too until
+2026-11-24; no build step runs the CK now, and
+`fo4_import/pipeline/creation_kit.py` keeps only the profile lookup and
+where MO2 sends the CK's files:
 - MO2 sends the files the CK creates to the selected profile's custom
   overwrite for the Creation Kit, else to `overwrite`
   (`creation_kit.output_dir`).
@@ -171,7 +173,8 @@ through `hkbBehaviorReferenceGenerator`. It exits 1 on an error.
   leftover from an older build (dated 2026-11-12, kept because `prune`
   doesn't own that folder). No current code writes an own-rig entry's file
   data: `rig.build` writes only the project's, and `gun_clips` only gun
-  entries'. Fixed 2026-11-13, not built:
+  entries'. Fixed 2026-11-13 (`anim_text.entry_file_data`, commit
+  `188c76d0`), in every build since:
   [entry file data](research/anim_text_data.md#entry-file-data).
 - **The gecko's graph broken again in memory** the spike's ways: every
   break is reported, the clean graph nothing.

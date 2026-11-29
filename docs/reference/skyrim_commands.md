@@ -1,3 +1,5 @@
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion's script command table, IDs and arguments, despite the name), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 ID		Name	Arguments
 0	 	GameMode	 
 1	 	MenuMode	Integer

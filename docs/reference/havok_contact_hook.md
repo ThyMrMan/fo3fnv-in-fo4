@@ -1,5 +1,7 @@
 # Havok contact callback: the "fixed until touched" hook site
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's Havok contact callback), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Papyrus cannot see a non-actor being bumped -- `OnHit` fires only for
 weapon/spell/explosion hits -- and SKSE adds no physics event. Its whole
 registerable set is `OnActorAction`, `OnControlDown/Up`, `OnCrosshairRefChange`,

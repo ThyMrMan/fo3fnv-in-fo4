@@ -142,7 +142,9 @@ Only play can check:
 - **SetInCharGen** is converted to a remembered flag (CG00-CG03 on, CG04's
   end off) with Fallout 4's own chargen state off. FO3's hold on leveling
   is not: a level gained in the vault arrives at once.
-- Fallout 4's own intro movie plays first; Fallout 3's is not built.
+- Fallout 4's own intro movie plays first; Fallout 3's plays after
+  character creation since 2026-11-24 (f3nv-0.7;
+  [new-game movie](bink_movies.md#new-game-movie)).
 - The race and SPECIAL menus open through the polyfill.
 - **Profile:** FalloutNV.esm and Fallout3.esm both carry a new-game quest
   (`FNV_NewGame`), so the FO3 test runs in its own Mod Organizer profile
@@ -185,6 +187,10 @@ Vault 101's own creatures are radroaches (the escape) and Mister Handy
 (`mistergutsy`), both covered.
 
 ## <a id="dialogue"></a>Dialogue changes FO3 needs
+
+Done 2026-11-11 (commit `0bfea215`): `say_topics` names line scripts
+through `script.prefix()`, and the two constants below are gone. The
+design, kept for the record:
 
 `say_topics.py`, `conversation.py` and `say_once.py` are being rewritten (XDI
 dropped), so they are not edited here. FO3 needs one change there:
@@ -248,7 +254,9 @@ scoped build of Vault 101 from it, as here.
    ([triage](fo4_test_layers_plan.md#unmet-waits)).
 2. The whole Capital Wasteland: `--world Wasteland --whole` and the
    reached worldspaces, as FNV's [whole map](fo4_pipeline.md#whole-map).
+   Built, not played (ROADMAP: Fallout 3 world and DLC).
 3. Fallout 3's five DLC, as FNV's ([plugin layout](fo4_plugin_layout.md#dlc)).
+   Built, not played; their creatures route since f3nv-0.13.
 4. Mart's Mutant Mod, an FO3 mod build on the built Fallout3.esm
    ([mod builds](fo4_mod_builds.md)).
 5. Tale of Two Wastelands once it is installed ([above](#ttw)).

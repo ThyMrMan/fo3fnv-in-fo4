@@ -1,5 +1,7 @@
 # Oblivion scripts on a native runtime: commands needed beyond MorrowindRuntime
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim runtime study), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Date:** 2026-09-30 · **Corpus:** `export/Oblivion.esm`, `export/Nehrim.esm` ·
 **Question:** if TES4 scripts ran in an SKSE runtime like MorrowindRuntime
 instead of being converted to Papyrus, how many commands would be new, and how

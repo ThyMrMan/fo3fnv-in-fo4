@@ -1,5 +1,7 @@
 # tes5_import/ - objects in the CK, missing in game
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's Creation Kit and game), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `asset_convert/lod/lod_gen.py`, `tools/audit/lod_coverage_check.py`, `tools/audit/missing_mesh_refs.py`, `tools/validate/refr_render_audit.py`
 
 ## Contents

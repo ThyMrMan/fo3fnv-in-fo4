@@ -1,5 +1,7 @@
 # In-app update: download only what changed — design plan
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a plan for the Skyrim converter's app), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Status: PLAN, unimplemented.** No code has been written.
 
 Goal: **Check for Updates** should *apply* the update in place, transferring

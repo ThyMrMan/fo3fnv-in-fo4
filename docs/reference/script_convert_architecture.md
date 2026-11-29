@@ -1,5 +1,7 @@
 # `script_convert/` architecture — read this BEFORE writing any code here
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the layers and the decision procedure; `script_convert/` also converts FO3/FNV scripts for Fallout 4 (`--target fallout4`, `script_convert/target.py`). Skyrim only: the Oblivion examples and Skyrim-only output.
+
 > **The decision procedure is §3. If you are about to add or change something,
 > start there — it routes any change to exactly one file.**
 >

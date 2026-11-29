@@ -5,6 +5,15 @@ Fallout 4 record they are copied from, and how to measure and fix it field by
 field. Design only: building any phase needs the go-ahead. Status lives in
 [ROADMAP](ROADMAP.md) only.
 
+**Since written (checked 2026-11-28):** phases 1 and 3 were built another
+way on 2026-11-10 (commit `a73fd8ec`): `Equipment._enchant` drops every
+template's EITM on an armor copy (counted `ARMO template enchantment
+dropped`) and writes FNV's own DR and armor effects as one enchantment;
+`_resist` is gone. The per-signature leftover check (phase 2) is not built;
+`stand_in_fields` still covers NPC_ only. Phase 6 is superseded by the
+[outfit rework plan](fo4_outfit_rework_plan.md). Section 2 describes the
+code of 2026-11-08.
+
 ## Contents
 
 - [Goal and rows](#goal)

@@ -309,6 +309,9 @@ difficulty level and a few hard-coded rules.
 
 ## <a id="today"></a>3. What the converter does today
 
+*The state on 2026-11-07, before this plan was built. The Survival feed
+below is gone; see [As built](#built).*
+
 - **Routing.** `fo4_import/record_routes.py` routes "hardcore needs" as a
   system, with the note "rebuilt from quests, globals and scripts". Nothing
   rebuilds it as a system yet.
@@ -408,7 +411,7 @@ See [open questions](#open) item 1.
 | Companions die | engine: teammates are essential unless Hardcore | FO4's `Followers.Companion` alias is Essential (alias flags 0x142). In Hardcore, our quest catches `OnEnterBleedout` on FNV companions and calls `Actor.KillEssential()`, a FO4 native. `HVBunkerExplosionScript`'s and `VNPCFollowersQuestSCRIPT`'s checks read the global | Papyrus |
 | Ammo weight | engine weighs AMMO only in Hardcore | FO4 weighs ammo only at difficulty 6. First planned as a Papyrus carry-weight debit; built as an F3NV.dll hook that lets the engine weigh it while Hardcore is on ([DLL](#dll)) | F3NV.dll |
 | HUD meters | H2O/FOD/SLP numbers, colored at 200/400/600/800 | First: notifications on each stage change, in FNV's own words (`sDehydrationIncrease` …); the stage ability shows in the Pip-Boy's status effects; FNV's `HelpHardcoreNeeds` as a help message. Built: the numbers on the HUD from F3NV.dll ([DLL](#dll)) | F3NV.dll |
-| Pip-Boy needs page | Status sub-tabs | three lines on our STAT tabs ([Pip-Boy tabs](fo4_pipboy_tabs.md)), which F3NV.dll already draws: a small addition to an existing DLL page, not a new DLL need | F3NV.dll (existing) |
+| Pip-Boy needs page | Status sub-tabs | three lines on our STAT tabs ([Pip-Boy tabs](fo4_pipboy_tabs.md)), which F3NV.dll already draws (Cleanroom UI's `CleanroomUI.dll` since 2026-11-13): a small addition to an existing DLL page, not a new DLL need | F3NV.dll (existing) |
 | Achievement | Steam achievement 30 | FO4's achievements are FO4's own. The four ending checks read `F3NV_HardcoreAlways`, and `AddAchievement 30` becomes a Vault Boy notification plus a CHALLENGES-tab entry ([challenges](fo4_pipeline.md#challenges-left-out)) | Papyrus |
 
 ### <a id="dll"></a>What uses F3NV.dll
@@ -621,7 +624,9 @@ site key for the helper forms. No existing FormID moves. The retargeted
 
 ## <a id="built"></a>9. As built
 
-Built 2026-11-07. It has not been built into the game or played. Code:
+Built 2026-11-07 (merged in b9e497a2) and shipped in every release since;
+not played. f3nv-0.13 restored the 1000 stages' `DamageHealth`, which the
+build had dropped (CHANGELOG, "Hardcore's last stage"). Code:
 - `fo4_import/spike/hardcore.py`;
 - the static scripts `F3NV_Hardcore`, `F3NV_HardcoreNeed`, `F3NV_HardcoreItem`
   and `F3NV_HardcoreNative`;

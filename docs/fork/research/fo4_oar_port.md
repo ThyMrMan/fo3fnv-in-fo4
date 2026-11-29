@@ -78,7 +78,7 @@ does not replace building or cloning that graph, ragdoll or skeleton.
    - Clips API v3: any actor's graphs, bones, animation names, event names,
      clip annotations and active replacements. Useful for debugging creature
      graphs even if we ship no replacement.
-3. **Research to read.** `docs/HavokReference.md` and `HavokReference2.md`
+3. **Research to read.** its `HavokReference.md` and `HavokReference2.md` (in its `docs` folder)
    (about 3,300 lines) are field notes on FO4 behavior graphs, clips and
    annotations at runtime. Read-only, like the code.
 4. **No hook overlap today.** `tes_runtime/` hooks neither

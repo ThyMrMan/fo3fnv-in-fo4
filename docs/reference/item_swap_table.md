@@ -1,5 +1,7 @@
 # Oblivion → Skyrim Item Swap Table (MISC + Ingredients/Food)
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion items swapped for Skyrim's), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Companion to [vanilla_item_swap_plan.md](../plans/vanilla_item_swap.md). Scope for
 now: **Oblivion.esm `MISC` and `INGR`** (Oblivion files food as INGR; Skyrim
 files it as ALCH, so many rows cross record types).

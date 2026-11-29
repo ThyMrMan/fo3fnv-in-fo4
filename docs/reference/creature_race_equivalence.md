@@ -1,5 +1,7 @@
 # Skyrim ↔ Oblivion Creature Equivalence Map
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion creatures mapped to Skyrim races), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Close-to-exact matches only.** A row exists here only when the Skyrim race is
 the *same creature* — same body plan, same locomotion class, same combat idiom —
 so it could stand in for the Oblivion one without a player noticing a substitute.

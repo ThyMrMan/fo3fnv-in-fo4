@@ -1,5 +1,7 @@
 # tes5_import/record_types/sound.py — SOUN, SNDR and SOPM
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim sound records), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/record_types/sound.py`, `tes5_import/record_types/actors.py`
 
 Oblivion stores a sound's falloff distances on the SOUN itself (SNDX). Skyrim

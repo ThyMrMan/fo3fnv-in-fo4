@@ -3,7 +3,8 @@
 Status: investigated on the whole-map build's CK output (`temp/profile_data`,
 21,452 files) and every vanilla AnimTextData file in the game's BA2s. Since
 2026-11-11 the build writes every file itself and the CK stage is gone
-([ours](#ours)); **not yet in a game build, not played**. Status lives in
+([ours](#ours)); in every game build since (the f3nv releases), **not
+confirmed in play**. Status lives in
 [ROADMAP.md](../ROADMAP.md).
 
 **Why.** The build runs `CreationKit.exe -GenerateAnimInfo` after the plugin

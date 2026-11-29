@@ -1,11 +1,11 @@
 # Plan: our own FO4 physics writer in place of Elric (2026-11-11)
 
-Status: step 1 (convex bodies) built and wired in, awaiting its play test; step 2 (triangle meshes
-on fixed and massless keyframed bodies) built and wired in, awaiting its play test; step 3's spheres and
-capsules built and wired in, awaiting their play test; step 3's compounds (lists) built and wired
-in, awaiting their play test; step 4 (constraints and ragdolls) built and
-wired in, awaiting its play test; the [last gaps](#gaps) (flat and thin shapes, phantom
-triggers, motion 6) built, awaiting their play test. Status lives
+Status: steps 1 to 3 (convex bodies; triangle meshes on fixed and massless keyframed bodies;
+spheres, capsules and lists) built, wired in and first played 2026-11-13 and 14 (ROADMAP, `5dfaea5e`):
+a quad fault and a crash were found and fixed ([mesh writer](#mesh-writer)); step 4 (constraints and
+ragdolls) built and wired in, awaiting its play test; the [last gaps](#gaps) (flat and thin shapes,
+phantom triggers, motion 6) built, awaiting their play test. Elric no longer runs
+since 2026-11-24 ([seam](#seam)). Status lives
 in [ROADMAP.md](ROADMAP.md). Item 5 of the
 [CK replacements](fo4_ck_replacements.md#options).
 

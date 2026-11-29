@@ -1,5 +1,7 @@
 # Which sources actually solved bugs — 2026-09-26
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim-converter bugs; CLAUDE.md still cites it for its source order), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Corpus:** the Claude Code session transcripts from 2026-09-23 to 2026-09-26.
 35 diagnostic sessions were read, and 46 solved problems were traced back to the
 fact that cracked each one. About 15 sessions were skipped because they were

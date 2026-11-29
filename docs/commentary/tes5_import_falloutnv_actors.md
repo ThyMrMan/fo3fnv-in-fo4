@@ -1,5 +1,7 @@
 # FO3/FNV actor templates
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): `aggro_radius`, `aidt_tiers` and `assistance` from `actors_falloutnv.py`, which the Fallout 4 actor data reuses. Skyrim only: the Skyrim actor templates.
+
 **Code:** `tes5_import/record_types/actors_falloutnv.py`
 
 ## The stub owns nothing

@@ -23,7 +23,7 @@ the dev PC (not the test machine).
 |---|---|---|
 | Viewer | `cargo build --profile play -p nv-viewer` | 3 min 7 s cold (rustup installed the pinned toolchain 1.99.1 itself); 3 to 4 s incremental, 67 s after a change in `engine-core` |
 | 32-bit target for the capture tools | `rustup target add --toolchain 1.99.1 i686-pc-windows-msvc` | seconds |
-| Adapter table | `scripts/d3d9-capture`, `scripts/nvapi-capture` (i686) and the device queries, per `docs/PLAYTESTING.md` | under a minute |
+| Adapter table | `scripts/d3d9-capture`, `scripts/nvapi-capture` (i686) and the device queries, per nv-rs's `PLAYTESTING.md` (in its `docs` folder) | under a minute |
 | Sound table | `cargo run --release --target i686-pc-windows-msvc --manifest-path scripts/dsound-capture/Cargo.toml > dsound.tsv` | 15.5 s to run |
 
 The result is `target/play/nv-viewer.exe` (122 MB). It needs both machine

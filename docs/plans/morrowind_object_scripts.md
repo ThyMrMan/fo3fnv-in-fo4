@@ -1,5 +1,7 @@
 # Object scripts on the Morrowind interpreter
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind runtime in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Status: **BUILT and CONFIRMED IN GAME** (2026-09-18). Object scripts run on the
 interpreter; the TES3 Papyrus path is deleted. Remaining gaps are individual
 COMMANDS, listed under [what is left](#what-is-left).

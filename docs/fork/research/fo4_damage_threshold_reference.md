@@ -139,7 +139,8 @@ return clamp(max(floor, after)/d, 0, 1)
 
 ## 3. Reuse in F3NV.dll (F4SE 0.7.9, 1.11.240, hard-coded offsets)
 
-**Feasible.** Same F4SE, same runtime.
+**Feasible.** Same F4SE, same runtime. **Built:** `tes_runtime/fo4_condition/damage.cpp`
+(both call sites; [damage threshold](../fo4_pipeline.md#damage-threshold)).
 - Hard-code:
   - `kResistCurve = 0x6CB2E0`
   - `kPhysResistCall = 0xE38C3D` (call rel32 in fn 0xE38A00, HitData in r13)

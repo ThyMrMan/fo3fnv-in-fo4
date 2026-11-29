@@ -269,8 +269,9 @@ on FNV's own FormID (a new record; nothing already built moves).
   it when another idle plays or the actor's package moves it on. In play
   Dad's `LooseCrouchTalkToBaby` (`CG01` playpen lines `0001F3E0`/`F3DF`,
   then two lines without an idle) stayed on while his next package walked
-  him out, so he stayed kneeling. A line whose speaker idle loops forever
-  (`Idles.loops_forever`) now also carries `F3NV_LoopIdle`: as it begins,
+  him out, so he stayed kneeling. A line whose speaker idle is held (a
+  forever or counted loop, `Idles.holds`; `loops_forever` before
+  2026-11-19) now also carries `F3NV_LoopIdle`: as it begins,
   `TES4Polyfill.ReleaseLoopIdle` notes the speaker's package and, once that
   changes, plays Fallout4.esm's `ActionIdleStop` (not while sitting).
 - <a id="idle-switch"></a>**Switching from a held idle (2026-11-16, not yet
@@ -448,6 +449,13 @@ ground, Anchorage's power armor and freezing idles, Dunwich's preacher.
 Markers with a `PLAYS`/`MARKERS` stand-in are unchanged.
 
 ## <a id="furniture"></a>3. Seated idles (Doc's chair)
+
+**Since 2026-11-23 (commit `66191142`, built, not watched in game):** every
+seated idle, a line's included, converts as a flavor idle on the chair's
+furniture graph (`dyn_Flavor`, or `dyn_FlavorLooping` for a forever loop;
+`idles.FLAVOR_EVENTS`), as vanilla's seated flavor idles do. The
+October history below led there; where it says seated clips are left out of
+lines, that was true until then.
 
 - Doc sits through FO4's own furniture: the chair keeps FNV's markers and
   FO4's sit animations play ([furniture](fo4_spikes.md#spike-2-furniture)).

@@ -1,9 +1,11 @@
-# Replacements: the user-editable table and the modlist (plan, steps 1 and 3a built)
+# Replacements: the user-editable table and the modlist (plan, steps 1, 2 and 3a built)
 
 Status: step 1 built 2026-10-08 (the table and its modes for items, in the
 cell spike); creature entries (3a) built and played 2026-10-10, with the
-`rig` mode since ([fo4_own_rig.md](fo4_own_rig.md)). Profiles, the GUI and
-the modlist below are designed, not built. Status lives in [ROADMAP.md](ROADMAP.md).
+`rig` mode since ([fo4_own_rig.md](fo4_own_rig.md)). The GUI is built
+(the app's [Replacements screen](fo4_gui.md#replacements-screen), 2026-10-24).
+Profiles (no `fo4_import/data/profiles/` yet) and the modlist below are
+designed, not built. Status lives in [ROADMAP.md](ROADMAP.md).
 
 ## <a id="direction"></a>Direction: the modlist is a soft requirement (2026-10-10)
 
@@ -155,12 +157,13 @@ itself: the converted plugin's leveled lists, containers and placed
 references name the converted record. The table entry is what points them
 at the mod's record.
 
-## <a id="later-steps-designed"></a>Later steps (designed; 3a built)
+## <a id="later-steps-designed"></a>Later steps (designed; 2 and 3a built)
 
 1. **Profiles.** Named tables (`vanilla-fo4`, `fnv-look`, a modlist's)
    that ship beside the defaults, picked at conversion time; the user's
    file still lies over the chosen one.
-2. **GUI** ([above](#gui)).
+2. **GUI** ([above](#gui)): built 2026-10-24 as the app's
+   [Replacements screen](fo4_gui.md#replacements-screen).
 3. **Wabbajack modlist** ([direction](#direction)): installs weapon,
    armor, body and creature mods (permission permitting) plus a profile
    naming their records. The converter only reads the profile; it never

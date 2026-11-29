@@ -30,7 +30,7 @@ from fo4_import.nif.collision import character_controller
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.headgear import shape_arrays
 from fo4_import.rig.table import WEAPON, weapon_node
-from fo4_import.nif.outfit import copy_material, fnv_nif, fnv_skin, is_cap, originals, prn_bone, segments, skin_blocks, skinned_shape
+from fo4_import.nif.outfit import bind_shape, copy_material, fnv_nif, fnv_skin, is_cap, originals, prn_bone, segments, skin_blocks, skinned_shape
 from fo4_import.nif.clip_shaders import clip_channels
 from fo4_import.nif.shader_anim import add_running, emit_multi, free_controllers, free_running, shape_entry
 
@@ -285,15 +285,6 @@ def skeleton_frames(bones: list) -> dict:
     return world
 
 
-def rest_shape(geom, root) -> tuple:
-    """(root-space rest positions, unit normals) of FNV skinned `geom` (pyffi's skin deformation, then its node)."""
-    verts, normals = geom.get_skin_deformation()
-    m = np.array(geom.get_transform(root).as_list())
-    pos = (np.array([(v.x, v.y, v.z, 1.0) for v in verts]) @ m)[:, :3]
-    nrm = np.array([(n.x, n.y, n.z) for n in normals]) @ m[:3, :3]
-    return pos, nrm / np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
-
-
 def skin_arrays(weights: list, index: dict) -> tuple:
     """(weights, bone indices) per vertex: its WEIGHTS strongest FNV bones (renamed), normalized."""
     w, b = np.zeros((len(weights), WEIGHTS)), np.zeros((len(weights), WEIGHTS), int)
@@ -414,7 +405,7 @@ def add_skinned(nif, static, shape: dict, fnv: tuple, rig: tuple) -> tuple:
     pos, uv, nrm, tris = shape_arrays(shape)
     own = fnv_skin(geom, fnv_root, '' if geom.skin_instance else rigid)
     near = originals((pos, uv, nrm), (own[0], own[3], own[1]))
-    rest, rest_nrm = rest_shape(geom, fnv_root) if geom.skin_instance else \
+    rest, rest_nrm = bind_shape(geom, fnv_root) if geom.skin_instance else \
         attached(own[0], own[1], fit.frames[fo4_name(rigid)])
     weights, bone_index = skin_arrays([own[2][i] for i in near], index)
     made = skinned_shape((rest[near], rest_nrm[near], uv), tris, (weights, bone_index), [0, len(tris)])

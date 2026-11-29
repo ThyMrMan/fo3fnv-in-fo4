@@ -1,5 +1,12 @@
 # Plan: the dialogue menu audit
 
+**Replaced 2026-11-11** (`9c8f374a`): the build no longer writes XDI menus
+(pads, answers by position, option gates), so checks 1 to 3 below were
+removed. `--audit menus` now checks the links file instead
+([tools_preflight.md](../commentary/tools_preflight.md#xdi-menus),
+[converter switch](fo4_dialogue_menu_plan.md#converter)). The rest of this
+page is the XDI-era record.
+
 **Status:** planned 2026-10-25. Phase 2 (checks 1 and 2) built 2026-11-08 as
 `--audit menus` ([built](#built)); check 3 built 2026-11-09 ([check 3](#built-gates)); check 4 is partly built
 (2026-10-29) as the [timing audit's writers](fo4_timing_audit.md#built), which do not

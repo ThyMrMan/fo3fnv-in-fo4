@@ -29,8 +29,8 @@ movie, **P** = played, **S** = from the wiki or other text only.
   it for a Use-All leveled list as it arrives.
 - **Where the player stands.** FO4 walks the player to the furniture's
   marker. Three play rounds (2026-11-07 to 11-09) moved it, and each open
-  side is now its own record (`FNV_<EditorID>_<Side>`); fixed, not built
-  ([station entry](fo4_pipeline.md#station-entry)). FNV never had this:
+  side is now its own record (`FNV_<EditorID>_<Side>`); fixed in a73fd8ec
+  (2026-11-10), not played ([station entry](fo4_pipeline.md#station-entry)). FNV never had this:
   `ShowRecipeMenu` opens the menu where the player stands.
 - **Weapon mods** are FO4 object mods at FO4's weapons workbench, built
   2026-10-22 and merged (`fo4-weapon-mods` is in `fo4-2026-10-31`)
@@ -219,7 +219,7 @@ FNV fits a mod from the Pip-Boy; ours fit at FO4's weapons workbench
 |---|---|---|
 | Keep the workbench (built) | FO4 object mods, `ma_` keywords per gun, locked recipes, a carried mod item fits it | Drift: needs a bench; a fitted mod comes back off as its item (FNV's never come off) |
 | A usable mod item | The loose mod as an aid item whose effect script calls vanilla `AttachModToInventoryItem` on the equipped gun | No DLL; but an aid item isn't FNV's either, and choosing which gun needs a menu |
-| A Pip-Boy "Mod" button | Our Pip-Boy injection ([framework](swf_framework.md#pipboy)) | Needs F3NV.dll; the injection isn't played yet |
+| A Pip-Boy "Mod" button | Our Pip-Boy injection ([framework](swf_framework.md#pipboy)) | Needs native code (the Pip-Boy injection, in Cleanroom UI's `CleanroomUI.dll` since 2026-11-13); the injection played as a spike, its item-card lines not yet |
 
 Keep the workbench. It is FO4's native mechanism, already built on the same
 object mods the other options would attach, and the drift is recorded in

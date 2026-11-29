@@ -1,5 +1,7 @@
 # What makes a Skyrim actor mountable
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's mountable actors), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Verified against vanilla Skyrim records. True independent of our converter.
 
 **Verified against**: `references/Skyrim.esm/RACE.txt` (HorseRace 000131FD),

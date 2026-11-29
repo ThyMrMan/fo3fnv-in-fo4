@@ -1,5 +1,12 @@
 # Our own Flash menu framework
 
+**Superseded 2026-11-13 by Cleanroom UI:** the library, the dialogue menu,
+the level-up menu and the Pip-Boy framework DLL moved to Cleanroom UI
+(`ThyMrMan/cleanroom-ui`), whose own copy of this doc (its `docs` folder)
+carries this plan on; the converter installs its releases ([move](spin_offs.md#move)).
+This copy is the history up to the split. The casino still builds here, on
+the `f3ui` copy in `fo4_import/base/as3/f3ui/`.
+
 A plan for one shared Scaleform (Flash) toolkit, containing nothing of
 Bethesda's, used by three things: the
 [dialogue menu](dialogue_menu_mod.md), the [casino](fo4_casino_plan.md)
@@ -1129,7 +1136,8 @@ Each spike is one change, played in game.
        (`root.Menu_mc`) and loads `F3NV_Pipboy.swf` (a path under
        `Data\Interface`, as HUDFramework's widgets load), the same calls as
        F4SE's `UI.Load`. Logs `Pip-Boy: F3NV_Pipboy.swf loading`.
-     - **The movie** (`fo4_import/pipboy_overlay/as3/F3NV_Pipboy.as`,
+     - **The movie** (`fo4_import/pipboy_overlay/as3/F3NV_Pipboy.as`, deleted
+       2026-11-13 for Cleanroom UI's `CRUI_Pipboy`,
        `mxmlc` with `f3ui`, 2,325 bytes): it finds the menu as its Loader's
        parent and F4SE's object on the Pip-Boy movie's root. Each frame it
        puts a line `F3UI  SPIKE 4` back on the shown page's
@@ -1245,9 +1253,10 @@ Then:
 **Decided 2026-11-12:** the library, the menus and the framework DLL live in
 one repo, **Cleanroom UI** (`ThyMrMan/cleanroom-ui`, private until the
 first release), with the prefix `CRUI_`. It was split out of this repo with
-history; its README lists what moved and the steps left before the
-converter can use it as a submodule. Until then the copies here stay the
-ones the build uses.
+history; its README lists what moved. Since 2026-11-13 the converter
+builds Cleanroom UI's pinned commit with `python -m crui` and installs that
+(`fo4_import/cleanroom.py`); our copies of the dialogue menu, level-up and
+Pip-Boy movies and the framework's C++ are deleted ([move](spin_offs.md#move)).
 
 ## <a id="decisions"></a>Open decisions
 

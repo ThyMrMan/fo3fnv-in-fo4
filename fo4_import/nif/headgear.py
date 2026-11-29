@@ -110,7 +110,7 @@ class HeadFit:
     """FO4 head coordinates x map onto FNV's head frame as s * R x + t; FO4's HEAD node, translation and
     rotation; FNV's head vertices in FO4's frame (`anchors`) and how far FO4's head surface is from each;
     points over each head's surface (FNV's in its own frame), for clearances; FO4's head and rear head
-    (positions, triangles, surface samples), which body gear is kept out of (outfit.BodyFit.off_skin)."""
+    (positions, triangles, surface samples), which body gear is kept out of (outfit._anchors)."""
     s: float
     r: np.ndarray
     t: np.ndarray

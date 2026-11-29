@@ -1,5 +1,7 @@
 # asset_convert/character/body_wrap.py — worn armor, skin and fitting
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim body fitting; Fallout 4 outfits are `fo4_import/nif/outfit.py`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `asset_convert/character/body_wrap.py`, `asset_convert/character/skin_retarget.py`, `asset_convert/character/skin_replacement.py`, `asset_convert/nif/inv_marker.py`, `asset_convert/character/bow_rig.py`
 
 ## One offset per NIF, and which slot picks it

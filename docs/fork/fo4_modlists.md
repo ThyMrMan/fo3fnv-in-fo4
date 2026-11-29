@@ -41,6 +41,8 @@ their authors' assets.
   says whether each plugin finished. The developer chain's `others` step
   already rebuilds the 30 or so FNV mods in the developer's MO2 setup this
   way (`tools/release/fo4_chain.py`).
+- **A queue of targets** (f3nv-0.12): the app converts several queued
+  targets one after another ([queue](fo4_gui.md#queue)).
 - **Light plugins** are a per-mod opt-in ([light](fo4_gui.md#light)).
 - **Not built yet** ([mod builds order](fo4_mod_builds.md#order)): the census
   of overrides that only add, the master kit, the shared-file guard,

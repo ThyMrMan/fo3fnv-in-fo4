@@ -1,5 +1,7 @@
 # FO3/FNV export deltas
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the export: what the FO3/FNV exporter reads, which the Fallout 4 build consumes. Skyrim only: notes on what the Skyrim importer makes of it (guns as crossbows, races onto Skyrim's, Skyrim voice files).
+
 **Code:** `tes4_export/record_types/falloutnv.py`, `tes4_export/tes4_reader.py`
 
 Why a Fallout plugin needs its own delta module, and why the field list is

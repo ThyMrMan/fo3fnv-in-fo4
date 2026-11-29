@@ -1,6 +1,9 @@
 # Perk, challenge and effect gaps on Fallout 4 (plan)
 
-**Status:** planned, not built. Status lines live only in
+**Status:** planned, not built (no `combat_hits.py`, no `F3NV_CombatHit`),
+except explosive kills for challenges: built in f3nv-0.8 through the
+explosion's object effect ([explosives](#framework),
+[challenges](fo4_pipeline.md#challenges-explosives)). Status lines live only in
 [ROADMAP.md](ROADMAP.md#fo4-next). This plan is design only; each phase
 starts after the next play test, and each DLL item waits for the user's
 decision.
@@ -79,7 +82,8 @@ says explosions do not set it), `GetLastHitCritical` (508),
 - `F3NV_ChallengesPlayer` hears kills, potions and the player's own
   cripples (`OnCripple`).
 
-**The Pip-Boy tab** (`tes_runtime/fo4_condition/pages.cpp`, in F3NV.dll):
+**The Pip-Boy tab** (Cleanroom UI's `dll/framework/pages.cpp`, in
+`CleanroomUI.dll` since 2026-11-13; [move](spin_offs.md#move)):
 `SetTab` takes rows, one string list shared by the whole tab, and shown
 globals. A row shows a number or one of those strings, so "3/10" cannot be
 drawn per row today; the goal is in the row's description.
@@ -162,6 +166,9 @@ applied to actors in the blast). Vanilla uses it on 24 of 238 EXPLs
 writes FNV's enchantment there. It needs its own probe after phase 1: who
 the caster is, and whether it fires on a kill. Never use the killer
 conditions for it ([challenges](fo4_pipeline.md#challenges-left-out)).
+Built 2026-11-25 for kill challenges without a probe
+(`fo4_import/spike/explosive_kills.py`, [explosive
+kills](fo4_pipeline.md#challenges-explosives)).
 
 **Why it covers the rows:**
 - Challenges: the 18 damage and 11 hit challenges become a `HIT` event

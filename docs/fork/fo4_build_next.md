@@ -315,7 +315,8 @@ normals; `lod_far_gen.py` decimates `_far` meshes), and LODGenx64 knows FO4
 The cheap fallback, FNV's 289 level-4 blocks straight to BTO as terrain LOD
 reuses FNV's tiles, gives level 4 only: the skyline ends there.
 
-**As built (2026-10-31, not yet in a build or played):** steps 1 to 3, plus
+**As built (2026-10-31; played on that night's build, per
+[object LOD](fo4_pipeline.md#object-lod)):** steps 1 to 3, plus
 the atlas, as [fo4_pipeline.md](fo4_pipeline.md#object-lod) describes. The
 build writes LODGen's input list itself from the references it places (no
 plugin rescan), and `pipeline/object_lod.py` runs `LODGenx64.exe` headless
@@ -364,7 +365,7 @@ is, so it zooms as FO4 shipped that part, not as FNV did:
 
 No FO4 gun's combinations offer a scope under 4x, so no choice of template
 fixes it. FNV's weapon-mod scopes already zoom right: `WeaponMods._scope`
-writes ZoomData as the vanilla preset nearest FNV's magnification
+(now the shared `weapon_mods.scope_properties`) writes ZoomData as the vanilla preset nearest FNV's magnification
 (`ZOOMS`, night-vision presets under Scope has NightVision), a FOV
 multiplier of exactly 70 / FNV's FOV, HasScope and the scope keywords.
 
@@ -477,7 +478,8 @@ menus are custom Scaleform menus was wrong.
   installed. The inherited Python SWF writer handles only AS2 or movies with
   no script.
 
-**Design (proposed, not built):**
+**Design (proposed 2026-10-31).** Built since, with changes: see the
+[casino plan](fo4_casino_plan.md) for what shipped and what was played.
 
 1. **One movie, `F3NV_Casino.swf`, holding the game screens:**
    - one screen each for blackjack, roulette and slots;

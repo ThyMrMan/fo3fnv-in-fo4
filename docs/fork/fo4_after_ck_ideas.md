@@ -1,6 +1,9 @@
 # Ideas: what owning the CK's steps makes possible (2026-11-12)
 
-Status: ideas only, nothing built. Status lives in [ROADMAP.md](ROADMAP.md).
+Status: ideas, written 2026-11-12. Built since: [incremental faces](#incremental),
+our own face-texture encoder ([anywhere](#anywhere)), the
+[graph checker](#graph-check) and the open voice encoder
+([later steps](#later-steps)). Status lives in [ROADMAP.md](ROADMAP.md).
 
 **Why now.** The build has taken over most of what the Creation Kit, Elric
 and Bethesda's other tools did ([CK replacements](fo4_ck_replacements.md#today)):
@@ -45,6 +48,9 @@ open library) would let both run on Linux and the Steam Deck, which the
   texconv.
 - **Size:** medium. Its own spike first: an open encoder's quality and
   speed against texconv on the face set.
+- **Built since (f3nv-0.7):** face textures are compressed by our own
+  BC1/BC3/BC5 encoder (`fo4_import/base/dds_encode.py`,
+  [own encoder](fo4_facegen_plan.md#own-dds-encoder)).
 
 ### <a id="regression"></a>Standing byte checks
 
@@ -328,8 +334,9 @@ the audio ([lips](fo4_ck_replacements.md#lips)).
 
 - **Voice audio (6).** If the game plays a codec other than xWMA inside
   `.fuz`, voice mods could be built on any OS, and a tool could re-encode
-  oversized voice packs. That depends on the spike
-  ([table](fo4_ck_replacements.md#today)).
+  oversized voice packs. That depended on the spike; since 2026-11-24 the
+  build encodes with an open xWMA encoder (`native/dist/xwma_enc.exe`;
+  a Linux build is left, [table](fo4_ck_replacements.md#today)).
 - **Precombines and previs (8).** Today a mod that edits a precombined
   cell breaks its precombines, and the fix is a CK rebuild. Our own baker
   would make "rebuild the precombines this load order broke" possible

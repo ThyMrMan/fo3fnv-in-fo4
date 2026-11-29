@@ -1,5 +1,7 @@
 # tes5_import/ - what the CK complains about
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim Creation Kit warnings), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tools/creature/patch_body_slots.py`, `tes5_import/base/constants.py`, `tes5_import/dialogue/converter.py`, `tes5_import/dialogue/speak_as.py`
 
 ## Contents

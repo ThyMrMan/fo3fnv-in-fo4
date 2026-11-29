@@ -1,11 +1,13 @@
 # The plugin layout, DLC, mod patches and incremental builds (2026-10-30)
 
 Built: phases 1–4 (the game plugin as `FalloutNV.esm`, master-aware
-FormIDs, layered export, Gun Runners' Arsenal and the courier packs) and
-phase 5a ([part E](#which-builds)); the game and DLC plugins are not
-played as built (only the renamed faces were, 2026-10-30). Not built: mod
-patches, incremental records, the story DLC and the rules plugin
-([phases](#phases)).
+FormIDs, layered export, Gun Runners' Arsenal and the courier packs),
+phase 5a ([part E](#which-builds)), the story DLC's builds (phase 8, built
+but not played: ROADMAP), the opt-in groundwork of phase 6 ([journal
+units](#journal-units)) and [build parts](#build-parts). The game plugin
+is played (the 2026-11-14 play test with every mod, ROADMAP `5dfaea5e`);
+the DLC plugins are not. Not built: mod patches, record-level incremental
+builds and the rules plugin ([phases](#phases)).
 
 How the converted game is split into plugins so FNV's DLC and other mods'
 content convert on top of it, and how a build remakes only the records a
@@ -190,6 +192,10 @@ built. The cell argument is the DLC's own interior.
   same eleven tiers (`condition.merge`), challenges with their stat groups
   renumbered (`challenges.merge`). Papyrus cannot grow these arrays at run
   time (128 entries; the game's are larger), so the merge is static.
+  **Replaced:** the static merge broke when several DLC loaded (overrides do
+  not stack); each plugin now holds its own rows in a source quest gathered
+  at run time ([sources](fo4_condition.md#sources)), and `base.quest_merge`
+  was deleted (`b72611d4`).
 - **Its own subgraph race.** The engine adds every race carrying SADD on
   HumanRaceSubGraphData, as DLC06 does, so a DLC writes its own
   (`FNV_HumanRaceSubGraphDataAdditive_<plugin>`) holding only entries for its
@@ -281,7 +287,9 @@ built. The cell argument is the DLC's own interior.
   force greet on a game NPC still opens nothing. The game build's keys are
   unchanged.
 - <a id="dlc-prompts"></a>**A reworded option in a game menu keeps the
-  game's place.** A menu's options and answers pair by position: the
+  game's place.** (XDI-era: pads, `_slot` and `prompt_places` went with our
+  own menu model on 2026-11-11, `9c8f374a`,
+  [menu as built](fo4_dialogue_menu_plan.md#converter-built).) A menu's options and answers pair by position: the
   player's topic holds each option and its pads, the speaker's topic its
   answers in the same order, and the engine tries the answers from the
   picked option's place on. An option's FormID was keyed by its prompt text,
@@ -1651,15 +1659,15 @@ written from the next build on; until then every plan says
 
 | # | Work | Done when | Size |
 |---|---|---|---|
-| 1 | The game plugin as `FalloutNV.esm`, flagged master (built 2026-10-30, not played): voice and FaceGen folders filed under the old name move once, and the FaceGen meshes' face texture paths (the CK writes the plugin name into them; purple faces when stale, played 2026-10-30) follow (`spike/plugin_rename.py`) | The game plays as before | S |
+| 1 | The game plugin as `FalloutNV.esm`, flagged master (built 2026-10-30, played in the 2026-11-14 play test): voice and FaceGen folders filed under the old name move once, and the FaceGen meshes' face texture paths (the CK writes the plugin name into them; purple faces when stale, played 2026-10-30) follow (`spike/plugin_rename.py`) | The game plays as before | S |
 | 2 | Master-aware FormIDs and ledgers read from masters (built 2026-10-30: `base/source_ids.py`; `LedgerWriter` reuses a master's generated id and leaves its record to the master; each FO4 plugin takes its source plugin's name) | The game rebuilt with 0 FormIDs moved; a unit test of a two-plugin build | M |
 | 3 | Layered export and binary source (built 2026-10-30; [part A](#dlc)) | A DLC export resolves every FalloutNV.esm reference | M |
 | 4 | Gun Runners' Arsenal (built 2026-10-30, FO4Edit clean, not played; [as built](#dlc-build)), then the courier packs (built 2026-10-31, no play recorded; [as built](#courier-packs)) | Built, FO4Edit clean, played | M |
 | 5 | Proxy records and mod patch plugins; the app builds patches | The with-mods table as patches; the game plugin byte-identical with and without them | M-L |
 | 5a | [Part E](#which-builds) (built 2026-11-03; `--verify` not yet passed on every plugin): each build's inputs record, code keys by functions that ran, the build plan | After a base-only fix the plan calls every DLC current, and rebuilding one clean matches byte for byte; an edit to an unrelated part of `blocks.py` refits no face | M |
-| 6 | Incremental records: the recorder and journal, one unit kind (bases) | Rig Test incremental = clean, byte for byte | L |
+| 6 | Incremental records: the recorder and journal, one unit kind (bases) (groundwork built 2026-11-15, opt-in `F3NV_JOURNAL`, `428cee65`: [units](#journal-units)) | Rig Test incremental = clean, byte for byte | L |
 | 7 | Incremental for every unit kind | Whole map incremental = clean; a one-maker fix rebuilds in minutes | M |
-| 8 | Honest Hearts, Dead Money, Old World Blues, Lonesome Road | Each built and played, with its own mechanics | L each |
+| 8 | Honest Hearts, Dead Money, Old World Blues, Lonesome Road (built, not played: ROADMAP "Story DLC") | Each built and played, with its own mechanics | L each |
 | 9 | Rules plugin, if 7 leaves rules changes slow | Built; game records name its forms | S-M |
 
 Phases 2 and 3 come before any DLC; 5 and 6 don't depend on the DLC

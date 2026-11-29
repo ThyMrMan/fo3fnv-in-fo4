@@ -1,5 +1,7 @@
 # asset_convert/sources/bsa_pack.py — BSA packing
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim BSA packing; Fallout 4 archives are BA2 (`fo4_import/base/ba2_pack.py`)), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `asset_convert/sources/bsa_pack.py`
 
 ## Contents

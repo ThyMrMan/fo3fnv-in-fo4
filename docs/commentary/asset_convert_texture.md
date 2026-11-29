@@ -1,5 +1,7 @@
 # asset_convert/texture/parallax.py — textures, shaders and parallax
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): `spec_mask.py` and `landscape_normals.py`, which the Fallout 4 build imports. Skyrim only: parallax, luminance textures and texture pruning.
+
 **Code:** `asset_convert/texture/parallax.py`, `asset_convert/texture/luminance_textures.py`, `asset_convert/texture/spec_mask.py`, `asset_convert/texture/texture_prune.py`, `asset_convert/texture/landscape_normals.py`
 
 ## Contents

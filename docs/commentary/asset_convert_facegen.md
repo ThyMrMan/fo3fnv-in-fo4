@@ -1,5 +1,7 @@
 # asset_convert/character/facegen_tri.py - faces, skin tone and tints
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim FaceGen; Fallout 4 faces reuse only `facegen_tri.TriFile` ([fo4_facegen_plan.md](../fork/fo4_facegen_plan.md))), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `asset_convert/character/facegen_egt.py`, `tes5_import/actors/npc_face_mapper.py`, `tests/test_import.py`
 
 ## Contents

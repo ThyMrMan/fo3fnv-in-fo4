@@ -1,5 +1,7 @@
 # TES4 → TES5 Record Mapping Reference
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (TES4 to TES5 record mapping), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Linked from [CLAUDE.md](../../CLAUDE.md). Reference tables for record type mapping,
 structural requirements, and known problem records. For narrative conversion
 notes (NIF/mesh/collision/particle/creature), see

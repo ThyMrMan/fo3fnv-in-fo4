@@ -2,7 +2,8 @@
 
 **Question:** can converted FO3/FNV plugins be built as Fallout 4 light plugins (ESL-flagged), so a large or
 Tale of Two Wastelands–sized load order fits under FO4's 254 full plugins? Asked from
-[the load order plan](../fo4_load_order.md#light). Research and design only: no build, no FormID changes.
+[the load order plan](../fo4_load_order.md#light). Research and design; the opt-in was built 2026-11-12
+(`fabeec51`, `fo4_import/pipeline/light_choice.py`; [light builds](../fo4_pipeline.md#light-builds)).
 
 **Answer:** yes, as an opt-in. A converted plugin keeps its name and extension (`.esm` or `.esp`) and gains the ESL
 flag. Its own records get object ids 0x001–0xFFF (4,095 of them) from the same hashed scheme, kept in its ledger.

@@ -1,5 +1,7 @@
 # tools/navmesh/ - how the CK generates navmesh
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's Creation Kit navmesh generator), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/navmesh/params.py`, `tes5_import/navmesh/edge_links.py`, `tools/navmesh/audit.py`, `tools/navmesh/check.py`
 
 ## Contents

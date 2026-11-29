@@ -1,5 +1,7 @@
 # asset_convert/nif/nif_converter.py — NIF conversion
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the pyffi patches in `pyffi_monkey_patch.py`, which the Fallout 4 mesh code loads. Skyrim only: everything `nif_converter.py` does; Fallout 4 meshes are `fo4_import/nif/`.
+
 **Code:** `asset_convert/nif/nif_converter.py`, `asset_convert/nif/sse_nif.py`, `asset_convert/nif/pyffi_monkey_patch.py`, `asset_convert/sources/skyrim_assets.py`
 
 ## Contents

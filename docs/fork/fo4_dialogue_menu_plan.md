@@ -221,7 +221,8 @@ each call):**
     ([retries](#answer-retries)).
   - Options below 5 go to the vanilla functions unchanged.
 
-**Menu movie** (until 2026-11-11; now [our own movie](#own-movie)).
+**Menu movie** (until 2026-11-11; then [our own movie](#own-movie); since
+2026-11-13 Cleanroom UI's. `movie.py` and `ffdec.py` are deleted).
 `fo4_import/dialogue_menu/movie.py` read
 `Interface/DialogueMenu.swf` from the user's `Fallout4 - Interface.ba2`.
 FFDec compiles our own `as3/DialogueMenu.as` over the game's class
@@ -424,6 +425,10 @@ the holder (`draw`).
 **Played 2026-11-12: works.** It plays fine and looks the same as the
 patched-movie version did (user). **Moved onto `mxmlc` and `f3ui`
 2026-11-12, not played** ([swf_framework](swf_framework.md#mxmlc-setup)).
+**Since 2026-11-13 (`6de7be12`)** the movie and DLL are Cleanroom UI's
+(`DialogueMenu.swf`, `CleanroomDialogue.dll`), installed by
+`fo4_import/cleanroom.py`; our `movie.py` and `as3/` are deleted. What
+follows describes the movie as it moved there.
 
 The menu no longer starts from the game's `DialogueMenu.swf`. Spike 3
 ([swf_framework](swf_framework.md#spikes)) showed the engine runs a movie
@@ -508,7 +513,8 @@ made only of our code and tints the holders it registers.
 - **Not yet built:**
   - The engine's `IsPlayerTalking` fix;
   - speech challenges (the text and odds are not added to the prompt);
-  - text replacement in prompts.
+  - text replacement in prompts beyond `&PCName;` and `&PCRace;`
+    ([prompt macros](#prompt-macros)).
 
 ### <a id="setup"></a>Trying it in game
 
@@ -570,8 +576,8 @@ should be 2–3× faster, plus less to write, voice and pack.
   every cell quest.
 - **The links file** lists each option → answer topic and each tagged answer
   line's check ([links-file](#links-file)); the masterless build also
-  installs the menu movie when FFDec and the game's Interface archive are
-  there.
+  installs Cleanroom UI's menu movie, words and `CleanroomDialogue.ini`
+  (`fo4_import/dialogue_menu/__init__.py` `write`).
 - **`CleanroomDialogue.ini`** (since Cleanroom UI `94d2c36`, 2026-11-16):
   the DLL's own `[Leave]` row, shown on a menu with no options of ours, is
   off unless `[Dialogue] bLeaveRow=1`. The masterless build writes that INI

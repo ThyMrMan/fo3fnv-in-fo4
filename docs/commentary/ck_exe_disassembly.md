@@ -1,5 +1,7 @@
 # tools/disasm/ - CreationKit.exe as a source
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's CreationKit.exe), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tools/disasm/ck_srcpaths.py`, `tools/disasm/ck_strref.py`, `tools/disasm/skyrim_disasm.py`
 
 ## Contents

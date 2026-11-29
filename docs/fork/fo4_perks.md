@@ -3,7 +3,7 @@
 **Status:** census done 2026-10-20; PERK records (step 2), the level-up list (step 3) and real `HasPerk` (step 4) built 2026-10-20/21, not played; skill gates built 2026-10-21, teammate perks 2026-10-22, stat abilities 2026-10-29, not played (played so far: Companion Suite out of the perk list 2026-10-22, the nightstalkers' script ability 2026-10-27). Next: the play-test (step 5).
 
 Before step 2 no FNV perk converted. The level-up menu's perk list (`FNV_Perks` in
-LevelUpMenuEx's ini) was empty, FO4's perk chart is off, the 10 traits were
+LevelUpMenuEx's ini, replaced by [our own menu](fo4_level_up_plan.md) since 2026-11-12) was empty, FO4's perk chart is off, the 10 traits were
 perks with a name and description only, and every `HasPerk` condition counted
 as false, so perk-gated dialogue never showed and consumable effects that need
 a perk were left out ([character menus](fo4_spikes.md#spike-2-vcg01)).
@@ -107,7 +107,9 @@ point), Damage Threshold (1) and the script effects (5).
 
 ## <a id="hasperk"></a>The level-up list and HasPerk (steps 3 and 4)
 
-- **Level-up list.** LevelUpMenuEx reads `FNV_Perks` (the PRKF INI's
+- **Level-up list.** Since 2026-11-12 our own level-up menu lists the perks
+  and LevelUpMenuEx is dropped; a build deletes the INI below
+  ([level-up](fo4_level_up_plan.md#dropped)). Before that: LevelUpMenuEx read `FNV_Perks` (the PRKF INI's
   `PerksList`) and, per perk, its rank count, required level and next rank
   (its strings: `numranks`, `reqlevel`, `ranksInfo`; ownership through
   `GetPerkRank`), so FO4's rank chains fit it as they are. The list holds

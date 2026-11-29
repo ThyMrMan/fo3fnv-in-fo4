@@ -1,5 +1,7 @@
 # tes5_import/record_types/region.py — REGN, LSCR and WATR
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim regions, load screens and water), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/record_types/region.py`, `tes5_import/record_types/common.py`
 
 Regions, water types and load screens are worldspace-scoped decoration rather

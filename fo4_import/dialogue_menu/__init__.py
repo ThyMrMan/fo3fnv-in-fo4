@@ -27,8 +27,8 @@ HEADER = ('# option plugin, option INFO, answer plugin, answer DIAL | answer plu
           'skill AVIF, needed (CleanroomDialogue.dll dialogue.cpp)')
 #: CleanroomDialogue.dll's settings in a mod, written by the masterless build.
 SETTINGS = Path('F4SE') / 'Plugins' / 'CleanroomDialogue.ini'
-#: FO3/FNV's menus: the [Leave] row (off by default), and the world paused while a talk's choices wait.
-SETTINGS_TEXT = '[Dialogue]\nbLeaveRow=1\nbPauseWhileChoosing=1\n'
+#: FO3/FNV's menus: the [Leave] row (off by default), and everyone outside a talk standing still while it runs.
+SETTINGS_TEXT = '[Dialogue]\nbLeaveRow=1\nbFreezeBystanders=1\n'
 
 
 def write_settings(data_dir: Path) -> Path:

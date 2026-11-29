@@ -341,8 +341,8 @@ radio is on, the player is in range, and the player is tuned to the
 transmitter's frequency, which comes from the `F3NV_RadioStation` script
 on the transmitter base.
 
-<a id="line-stations"></a>**A station its lines name (2026-11-07, not yet
-built).** A program went only to a quest whose own condition names its
+<a id="line-stations"></a>**A station its lines name (2026-11-07; built,
+not played).** A program went only to a quest whose own condition names its
 station (`GetIsID <TACT>`). Three FNV quests have no conditions and name the
 station on each radio line instead: `VCampGolfHanlon` (Hanlon's suicide
 broadcast, 8 lines), `vDialogueLily` (her grandkids' recording, 7) and
@@ -351,7 +351,7 @@ falls back to the one station a quest's radio lines name, which covers the
 first two; the Tops quest names three, and one quest holds one program, so
 its 4 lines stay out.
 
-<a id="stage-acts"></a>**The Tops stage acts (2026-11-07, not yet built).**
+<a id="stage-acts"></a>**The Tops stage acts (2026-11-07; built in a73fd8ec, not played).**
 `VMSTopsPerformances` holds the radio lines of three talking activators:
 the Lonesome Drifter (`TopsLonesomeDrifterRadio`, 3 songs and a closing
 line), Bruce Isaac and the Rad Pack (a song and a closing line each). Its
@@ -371,7 +371,8 @@ no one will ever see") ends it. Two changes reach them:
   in a Radio topic (`radio_lines`). FNV has no other such lines; Fallout 3's
   `RadioEnclavePA` has 6.
 
-<a id="start-radio-conversation"></a>**Programs a script starts (2026-11-07, not yet built).**
+<a id="start-radio-conversation"></a>**Programs a script starts (2026-11-07; built in a73fd8ec; its receivers
+fixed after the 2026-11-14 play test, below).**
 In FNV an act plays only when `TopsPerformerActivatorSCRIPT` calls
 `StartRadioConversation RadioHello` as the performer walks on stage (its
 `SetBroadcastState 1` calls are commented out), and its Goodbye line ends
@@ -380,7 +381,7 @@ audio marker (`TopsDrifterRadioSpeaker` and the like, `marker_audio.nif`, no
 script) that FNV never switches on. FNV scripts start eight stations this
 way: the three acts, Hanlon's suicide broadcast, Lily's grandkids'
 recording, Repcon, the NCR emergency radio, the FFEU07 beacon, and Black
-Mountain at `RadioBMDontTakeMyRaul`. The converter left every call a `TODO`.
+Mountain at `RadioBMDontTakeMyRaul`. The converter used to leave every call a `TODO`.
 - **The call.** On Fallout 4, `StartRadioConversation <topic>` becomes
   `TES4Polyfill.StartRadioConversation(station, "<topic>")` (RadioHello with
   no topic). The station's transmitter carries `F3NV_RadioStation`, which

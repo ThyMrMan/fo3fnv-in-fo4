@@ -1,5 +1,7 @@
 # Standalone play: setup, MO2 integration and per-world launching
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (standalone play of the Skyrim build), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Design only; status is in the [roadmap](ROADMAP.md#standalone-play). Each piece
 lands as its own branch, useful on its own. Written first as upstream PR #65
 (`docs/gui-overhaul-plan`); this copy is the fork's and no longer tracks it.

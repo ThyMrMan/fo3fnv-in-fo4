@@ -293,14 +293,16 @@ F3NV plugin (`pipboy.cpp`) works inside FO4's own Pip-Boy movie.
     The game may give an inventory handle that would replace matching by name.
 - On keyboard and mouse (`uiPlatform` 0), it adds a REPAIR hint (G) to the
   inventory page's `buttonHintDataV`, once per page, and rebuilds the hint bar. Clicking the
-  hint sends the F4SE external event `FNVConditionRepair`.
+  hint sends the F4SE external event `FNVConditionRepair` (now
+  `CRUI_ConditionRepair`).
 - Natives: `PipboySelection` and `PipboyStack` (the highlighted item),
   `PipboyRefresh` (show the new value after a repair), and
   `GetStackHealth` and `SetStackHealth`.
 
 **Our own movie in the Pip-Boy** (2026-11-12, spike 4 of the
 [menu framework](swf_framework.md#spikes), played under the vanilla Pip-Boy: works): the same
-once-per-menu hook loads `Interface\F3NV_Pipboy.swf` into the menu instance
+once-per-menu hook loads `Interface\F3NV_Pipboy.swf` (since 2026-11-13
+Cleanroom UI's `CRUI_Pipboy.swf`) into the menu instance
 with a `Loader` (`LoadOverlay`). Since 2026-11-12 (built, not played) it
 draws the CND line: each frame it calls the native `PipboyCardLines`, which
 gives `[{text: "CND", value, showAsPercent}]` for an item that wears, and
@@ -433,7 +435,7 @@ each FNV round is one ammo mod.
   by leaving the Pip-Boy left the zoom on (P, 2026-11-12; B since then, not
   played). Like G, it is heard by the native `keyUp` listener, since
   Papyrus `OnKeyDown` never fires in the Pip-Boy.
-- **The list** (`tes_runtime/fo4_condition/ammo.cpp`), under the page's
+- **The list** (`ammo.cpp`, now in Cleanroom UI's `dll/framework/`), under the page's
   modal; since 2026-11-12 (built, not played) our Pip-Boy movie draws it
   from `AmmoView` as the repair list is drawn. It reuses the repair list's
   helpers in `pipboy.cpp` (`CurrentPage`, `SetModal`, `SayOnCard`,
@@ -457,9 +459,10 @@ each FNV round is one ammo mod.
 - **The gun's list:** the gun's record carries the list keyword
   (`TESObjectWEAP` keywords at +0x150), as `Cycle()` finds it.
 - **Papyrus:** `F3NV_AmmoSwitch` hands its `Lists`, `Starts`, `Rounds` and
-  `Mods` arrays to the plugin (`F3NV_PipboyAmmo.SetLists`) at quest start and
+  `Mods` arrays to the plugin (`CRUI_PipboyAmmo.SetLists`, `F3NV_PipboyAmmo`
+  before the move) at quest start and
   on each game load (a remote `OnPlayerLoadGame` on the player), and registers
-  for the external event `FNVAmmoSwitch`. Confirming sends it; `OnPipboyAmmo`
+  for the external event `CRUI_AmmoSwitch` (`FNVAmmoSwitch` before the move). Confirming sends it; `OnPipboyAmmo`
   reads `ChosenGun` and `TakeChoice` (the round's index in `Rounds`) and calls
   `Load`, the code `Cycle()` now uses too. `Load` equips the rounds only when
   the gun is the one in hand.

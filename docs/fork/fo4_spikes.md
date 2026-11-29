@@ -3,6 +3,11 @@
 Design only; status is in [ROADMAP.md](ROADMAP.md). The findings behind this
 plan are in [research/fo4_target.md](research/fo4_target.md).
 
+Since 2026-11-24 (commit `b98daa56`) no build step runs Elric or the
+Creation Kit: our own hknp writer finishes the physics and our own FaceGen
+draws the faces. Sections that say Elric or the CK does a step are the
+record of their time.
+
 ## Contents
 
 - [Step 0: groundwork](#step-0)
@@ -22,7 +27,7 @@ plan are in [research/fo4_target.md](research/fo4_target.md).
 | FO4 plugin writer | `fo4_import/base/writer.py`: `FO4PluginWriter` (form version 131, FO4 header with HEDR 1.0, INTV and INCC, FO4 top-level group order), plus `pack_quest()` / `pack_topic()` for FO4's nesting. Dialogue has no top-level group: each QUST is followed by a quest-children group (type 10) holding DLBR, then DIAL with its INFO group (type 7), then SCEN, in vanilla's order. Tests: `tests/test_fo4_writer.py` |
 | Vanilla dump | `references/Fallout4.esm/`: all 138 record types, 558 MB, from `tools/esm/tes5_esm_reader.py --generic`. The `--generic` switch skips the tool's Skyrim field layouts and condition names, so FO4 fields show as raw FormID/uint/float/hex rather than mislabelled Skyrim fields. FO4-specific decoders get added as spikes need them |
 | Script sources | `output/fo4_cache/fo4_headers/Base` (Base, the six DLC and Creation Club zips the Creation Kit installs under `Data\Scripts\Source`, 10,258 files, with `Institute_Papyrus_Flags.flg`) and `.../F4SE` (F4SE's 29 loose `.psc` in `Data\Scripts\Source`), unpacked once from the install by `papyrus.unpack_headers`: neither may be redistributed. Import order: F4SE first, then Base. The install check flags either missing. `references/fo4_scripts` holds the same files for reading |
-| Compiler | Fallout 4's own `Papyrus Compiler\PapyrusCompiler.exe`. A smoke script with a struct, a timer and F4SE's `Form.GetEditorID` compiles. The vendored `external/papyrus-compiler/papyrus.exe` is Skyrim-only: it stops at the first `Struct` |
+| Compiler | Fallout 4's own `Papyrus Compiler\PapyrusCompiler.exe` (today the fallback after Caprica, `fo4_import/base/caprica.py`: [caprica](fo4_pipeline.md#caprica)). A smoke script with a struct, a timer and F4SE's `Form.GetEditorID` compiles. The vendored `external/papyrus-compiler/papyrus.exe` is Skyrim-only: it stops at the first `Struct` |
 
 Known gap: `tes5_import.base.tes5_reader.walk(raw, b'DIAL')` (a *filtered*
 walk) prunes group type 10 as Skyrim cell children, so it misses every FO4
@@ -946,6 +951,10 @@ have:
   BGSMs with their blend. A `NiStencilProperty` also makes a BGSM two-sided.
 
 ### <a id="spike-2-collision"></a>Collision through Elric (played 2026-10-06)
+
+Since 2026-11-24 (commit `b98daa56`) Elric no longer runs: our own hknp
+writer finishes every mesh ([hknp writer](fo4_hknp_writer.md)). This
+section is the October record.
 
 Vanilla FO4 meshes hold only Elric's output: `bhkNPCollisionObject` (14
 bytes: target, flags, system, body id) and a `bhkPhysicsSystem`, a Havok
@@ -2916,7 +2925,9 @@ take the super mutants' way on FO4's human: a copy of `EncRaider01Template`
 - FO4's human animations and combat; FNV's play-dead and special idles are
   not carried.
 
-<a id="old-world-blues-creatures"></a>**Old World Blues' creatures (rules added 2026-11-03, not built).**
+<a id="old-world-blues-creatures"></a>**Old World Blues' creatures (rules added 2026-11-03; in the DLC builds since, not played).**
+The Think Tank (`brainbot`) has since moved to an own rig
+(`creature_rigs.json` `FNVBrainBot`; [rig idles](fo4_own_rig.md#idles)).
 OWB placed 9 actors on folders with no rule, and their records are still used:
 98 Mobius dialogue conditions and the X-42 turret package point at them.
 
@@ -3244,6 +3255,34 @@ per sex. Pre-War Casualwear was played first (2026-10-08), then the rest
     ends at z -5.7) were pushed 4. After: edge vertices in front 1 (0.03),
     suit vertices inside 25 (Dad's utility suit: 1 and 5), largest move
     1.03, at most 0.04 below z -14, and the arms unmoved.
+    *Replaced 2026-11-29 by the conform below; the head push and the
+    triangle split that followed it are gone.*
+  - <a id="outfit-conform"></a>*Conformed as Outfit Studio does (2026-11-29,
+    not played; after play: the female Merc Charmer's neck showed a seam and
+    black wedges).* Outfit Studio's conform (`Automorph::GenerateResultDiff`)
+    moves each outfit vertex by the inverse-distance mean of the reference
+    body's own per-vertex moves (radius 10, up to 10 neighbours, no
+    smoothing by default; clipping fixes are an option, off by default):
+    it fixes the reference, not the outfit.
+    Our reference (FNV's body and hands, each vertex snapped onto FO4's
+    body and the snaps smoothed) lies under FO4's head band (z -12.1 to
+    -5.7, standing off the body's neck), so collars following it sat inside
+    the neck, and the cloth push that fixed that exposed the Charmer's dark
+    collar inside wherever FO4's neck had swallowed it; five rules for
+    which cloth to push (hidden in FNV, facing the head, both, spread to
+    covering layers, only shallow) each left it black. The reference itself
+    is now pushed out of FO4's head after smoothing, and every layer
+    follows it, so lining and coat keep their order; the cloth push and the
+    split are gone. Tried and dropped: snapping onto FO4's visible skin
+    (the head's band and neck) with FNV's head in the reference stretched
+    collars up to the jaw (played: the Tunnel Snake jacket), as FNV's upper
+    neck then stayed on FO4's taller neck instead of landing on the body's
+    neck top; without the smoothing, torn edges in the arm-up pose went
+    1672 to 2365 and seam splits 631 to 1639 (FNV female). Rendered at
+    rest, level and tilted 45° (head-through pixels are not comparable:
+    FO4's own band edge counts, on vanilla too): the Charmer shows no black,
+    the Tunnel Snake collar stands as FO3's, the Merc Adventurer and the
+    Vault suit show nothing through.
 - **Seams** (played: a step between the female's bare forearm and FO4's
   hand). FO4's body has open edges only at the wrists and neck, where the
   hands and head join (the hand's edge lies on the body's exactly); FNV's
@@ -3489,7 +3528,7 @@ so every point of FNV's model lands where FNV put it
 mesh`. Melee and thrown weapons are not turned: FNV and FO4 build them
 along the same axis.
 
-### <a id="gun-mesh-per-gun"></a>One built mesh per gun (fixed 2026-11-19, not built or played)
+### <a id="gun-mesh-per-gun"></a>One built mesh per gun (fixed 2026-11-19 in commit 8db330c9; in the builds since, not played)
 
 A built gun mesh is FNV's mesh on one FO4 receiver's skeleton, but its file
 was named after the FNV mesh alone (`<mesh>_gun.nif`). Guns sharing an FNV
@@ -3519,7 +3558,7 @@ first-person clips already sit in a folder of its EditorID. Measured on the
 - Every other gun's file is renamed only (same bytes); guns sharing a file
   on one receiver now write identical copies.
 
-### <a id="gun-sounds"></a>A converted gun's own sounds (built 2026-11-24, not built or played)
+### <a id="gun-sounds"></a>A converted gun's own sounds (built 2026-11-24 in commit 52d2121a; in the builds since, not played)
 
 The FO3 birthday BB gun fired, cocked and reloaded with the Hunting Rifle's
 sounds (played 2026-11-23). Two sources, both the template's:
@@ -3555,7 +3594,7 @@ foley; a DLC gun naming a master's SOUN gets no descriptor (counted as `gun
 clip sound with no FNV SOUN`). `GUN_CLIPS_VERSION` 5: every gun's clips
 rebuild.
 
-### <a id="centered-sights"></a>Sighted clips on the camera's axis (built 2026-11-24, not built or played)
+### <a id="centered-sights"></a>Sighted clips on the camera's axis (built 2026-11-24 in commit 52d2121a; in the builds since, not played)
 
 No FO3 gun mesh has a `##SightingNode` (0 of Fallout3.esm's 68 guns with a model;
 FNV added them), so a FO3 gun took no camera lift, and FO3's own sighted
@@ -3576,7 +3615,7 @@ near the side, and you can't properly aim down the sights".
   at the first frame (a `Gun.anchor`: the left hand follows). FNV's own
   sighted clips move by their 0.1-unit miss.
 
-### <a id="spare-part-bones"></a>Gun parts no bone name takes (built 2026-11-24, not built or played)
+### <a id="spare-part-bones"></a>Gun parts no bone name takes (built 2026-11-24 in commit 52d2121a; in the builds since, not played)
 
 A `##` part whose name ends in no PART_BONES word stayed fixed on the gun:
 FO3's BB carton (`##BBCarton`) never left the stock in the reload. FO3's
@@ -3588,7 +3627,7 @@ WeaponExtra1), and the clip's visibility curve becomes the bone's scale
 (`gun_clips.shown`), so it hides as FNV hides it. A part beyond the spare
 bones stays fixed.
 
-### <a id="lever-cut"></a>Lever guns cycle their own lever (written 2026-11-24, not built or played)
+### <a id="lever-cut"></a>Lever guns cycle their own lever (written 2026-11-24 in commit 52d2121a; in the builds since, not played)
 
 The bolt clip starts where the gun's bolt part first moves after the shot
 (`gun_clips.bolt_start`). It counted only translation, so a lever that only
@@ -3945,6 +3984,12 @@ fCharControllerWarpDistSqr exist): the 141–145 comes from the executable.
 
 ### <a id="spike-2-facegen"></a>FaceGen and FNV faces (played 2026-10-06)
 
+Since 2026-11-24 the faces stage writes every head itself and never runs
+the CK ([own stage](fo4_facegen_plan.md#own-stage)); the sculpt-region route
+called "not built" below was built 2026-11-12
+([sculpt regions](fo4_facegen_plan.md#sculpt-regions)). This section is the
+October record.
+
 The CK exports FaceGen from the command line: `CreationKit.exe
 -ExportFaceGenData:<plugin> X64`, never `W32` (see
 [stretched hair](#spike-2-hair-cloth)). It writes
@@ -4118,7 +4163,7 @@ colour index).
 
 **What the CK accepts.** Two calibration attempts crashed it (CKPE writes the
 zipped log to `Fallout 4\Logs\CKPE\Crashes`, which `spike.facegen.run_ck`
-now checks):
+checked until the CK route was removed on 2026-11-24):
 
 - A colour layer with template index -1, in
   `BGSCharacterTint::Template::TextureSet`. A colour layer must name one of
@@ -4238,7 +4283,8 @@ The CK knows four export targets, `XB1 X64 PS4 W32` (a string table in
 `CreationKit.exe`). We passed `W32`, so it re-serialized every cloth packfile
 for 32-bit pointers, which the 64-bit game misreads. `spike.facegen` now
 passes `X64` (`CK_TARGET`), and `export` stops if any collected FaceGeom
-NIF's cloth packfile is not 8-byte (`cloth_pointer_sizes`). The bake is not
+NIF's cloth packfile is not 8-byte (`cloth_pointer_sizes`; both went with
+the CK route on 2026-11-24). The bake is not
 involved: it moves vertex positions only, and these NPCs are STH faces (not
 baked). Re-exported with X64, the region's 167 FaceGeom NIFs hold 7 cloth
 hairs (HairFemale04 ×4, HairFemale01 ×3, all women), all 8-byte. Each one's

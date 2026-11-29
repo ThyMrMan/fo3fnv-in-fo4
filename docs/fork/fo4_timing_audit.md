@@ -33,7 +33,7 @@ The game plays the same on both sides when four things match:
 
 | Part | Question | Covered by |
 |---|---|---|
-| Guards | Do the same facts let each line, option and stage setter run? | [Condition differential](fo4_preflight.md#condition-diff) (built, 0 findings); [menu audit](fo4_menu_audit.md) (planned) |
+| Guards | Do the same facts let each line, option and stage setter run? | [Condition differential](fo4_preflight.md#condition-diff) (built, 0 findings); [menu audit](fo4_menu_audit.md) (now a links-file check) |
 | Starting state | Does each fact start at the same value in a new game? | This plan, [part A](#start) |
 | Writers | Does each fact change at the same event, under the same test, and nowhere else? | This plan, [part B](#writers) |
 | Rules | Does the engine turn facts into play the same way? | Menu audit [rules](fo4_menu_audit.md#rules); this plan, [part D](#rules) |

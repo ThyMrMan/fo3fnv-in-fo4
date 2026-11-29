@@ -4,6 +4,9 @@ A plan to turn the converter's dialogue menu
 ([test-build plan](fo4_dialogue_menu_plan.md)) into a Nexus mod that can
 take XDI's place in any Fallout 4 load order. Part of the
 [spin-off plan](spin_offs.md). Status lives in the [roadmap](ROADMAP.md).
+Since 2026-11-13 the menu lives in Cleanroom UI (`CleanroomDialogue.dll`
+and its movie, a separate repo), and the converter installs that release
+([move](spin_offs.md#move), `6de7be12`).
 **V** = read in source or code, **S** = from search results only.
 
 ## <a id="goal"></a>Goal
@@ -66,11 +69,14 @@ skill-check tags were checked in game on 2026-11-10/11
   button texts drawn as a list, plus `[Leave]`.
 - **Steps aside** when `XDI.dll` is loaded. It reads nothing of XDI's, so a
   mod built for XDI shows only vanilla's four options.
-- **The movie** is our own (since 2026-11-11): only our AS3, built like the
-  casino's ([own movie](fo4_dialogue_menu_plan.md#own-movie)). It can be
-  shipped.
-- **No settings:** 5 rows, 640 wide, font 18, keys fixed in the AS3.
-- Raw 1.11.240 addresses, inside F3NV.dll.
+- **The movie** is our own (since 2026-11-11): only our AS3
+  ([own movie](fo4_dialogue_menu_plan.md#own-movie)), now built in
+  Cleanroom UI. It can be shipped.
+- **Settings:** `CleanroomDialogue.ini` has `bLeaveRow` and
+  `bPauseWhileChoosing`; rows, width, font and keys are fixed in the AS3.
+- Cleanroom UI's `CleanroomDialogue.dll`, on CommonLibF4 with Address
+  Library IDs for both game generations (it was F3NV.dll with raw
+  1.11.240 addresses until 2026-11-13).
 
 Not built yet: speech challenges (text and odds), text replacement in
 prompts, the engine's `IsPlayerTalking` fix
@@ -304,7 +310,7 @@ losing their mods. It is not the reason to install it.
 | Scene links | No | Yes |
 | Text replacement | No | Yes |
 | MCM settings | No | Yes |
-| Old-gen and next-gen | 1.11.240 only | Both |
+| Old-gen and next-gen | Both (Address Library IDs; played only on 1.11.240) | Both |
 | Ships no Bethesda file | No | Yes |
 
 ## <a id="phases"></a>Phases
@@ -321,6 +327,8 @@ losing their mods. It is not the reason to install it.
    speech animation.
 3. **Shared base and its own DLL:** CommonLibF4 (Dear-Modding), Address Library, xmake;
    `dialogue.cpp` moves out of F3NV.dll ([spin-off plan](spin_offs.md#runtime)).
+   **Done:** Cleanroom UI's `dll/dialogue/dialogue.cpp`, both generations
+   by Address Library ID.
 4. **Modes:** XDI mode, vanilla expanded, per-option flags, Leave rules.
    Test against one XDI-requiring mod and Sim Settlements 2.
 5. **Settings, icons, theme, translations, the Papyrus API and events.**

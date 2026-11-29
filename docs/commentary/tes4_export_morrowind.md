@@ -1,5 +1,7 @@
 # Morrowind (TES3) export
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind export), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes4_export/tes3_reader.py`, `tes4_export/export_morrowind.py`,
 `tes4_export/morrowind_ids.py`, `tes4_export/morrowind_world.py`,
 `tes4_export/morrowind_cell.py`, `tes4_export/morrowind_land.py`,

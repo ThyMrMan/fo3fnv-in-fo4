@@ -1,5 +1,7 @@
 # tes5_import/overrides/manifest.py - merging a mod stack
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (merging a mod stack into a Skyrim plugin), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/overrides/manifest.py`, `tes5_import/overrides/nested.py`, `asset_convert/sources/base_plugins.py`
 
 ## Contents

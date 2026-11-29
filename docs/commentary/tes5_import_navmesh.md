@@ -1,5 +1,7 @@
 # tes5_import/navmesh/ - PGRD to NAVM, LAND and worldspace
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (generated Skyrim navmesh; Fallout 4 converts FO3/FNV's authored navmesh and reuses only a few helpers (`lookup_grid`, `navi`, `world.decode_vhgt`)), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/import_main.py`, `asset_convert/collision/collision_extract.py`, `asset_convert/lod/worldmap_clouds.py`, `tes4_export/record_types/world.py`
 
 ## Contents

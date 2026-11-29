@@ -20,7 +20,10 @@ feature is one file. All features share `condition.h`, and `plugin.cpp`
 installs all of them at load. Since 2026-11-13 ([move](#move), steps 1 and
 3) only `plugin.cpp` (starting condition, combat sprint), `damage.cpp`,
 `hardcore.cpp` (with its own menu listener), `talk.cpp` and `gfx.cpp` (the
-casino's natives) are left; the rest is Cleanroom UI's.
+casino's natives) are left, plus the newer `child_combat.cpp` (a child a
+script sent into a fight keeps fighting, `F3NV_Combat`) and `runlog.cpp`
+(the [run archive](fo4_condition.md#run-archive)); the rest is Cleanroom
+UI's. The table below is the state before the move.
 
 | File | Feature | Papyrus | Installs |
 |---|---|---|---|
@@ -46,7 +49,7 @@ raw F4SE 0.7.9 with no Address Library.
 | **Framework DLL** (name to pick) | Item condition API, Pip-Boy and menu CND lines, Pip-Boy tabs API, item-card lines for other mods (`card.cpp`), `ChangeSex`, the Papyrus array library (`CRUI_Array.psc`) | Mod authors. Does nothing on its own |
 | **f3ui menu library** | Our own AS3 menu toolkit: input, modal pop-ups, scroll lists, hint bar, images, translations, controller support; compiled with the open Flex SDK ([release](swf_framework.md#release)) | Mod authors who want a menu without decompiling Bethesda's files. No DLL |
 | **Level-up menu** | Our level-up menu on f3ui ([plan](fo4_level_up_plan.md)): skill, perk, tag and trait pages, PRKF.dll's work in Papyrus, opened in place of `LevelUpMenu` without replacing its movie, an API for other mods ([API](fo4_level_up_plan.md#api)) | Players and perk-overhaul authors replacing LevelUpMenuEx ([below](#level-up)) |
-| **Casino games and Caravan** (content mod) | The casino menus on f3ui ([plan](fo4_casino_plan.md)): slots and roulette built, blackjack and Caravan planned | Players who want the games anywhere in FO4, such as a settlement bar ([below](#casino)) |
+| **Casino games and Caravan** (content mod) | The casino menus on f3ui ([plan](fo4_casino_plan.md)): slots, roulette, blackjack, Caravan and Lucky Horseshoes built | Players who want the games anywhere in FO4, such as a settlement bar ([below](#casino)) |
 | **Modder tools** | Stand-alone tools from the replaced CK steps ([below](#tools)) | Mod authors. No DLL |
 | **Dialogue menu** | `dialogue.cpp` and its menu file, separate DLL | Players replacing XDI. No framework needed. See [its plan](dialogue_menu_mod.md) |
 | **NV Weapon Condition & Repair** (content mod) | ESP + scripts that track weapons and armor, repair lists, vendors | Players. Requires the framework |
@@ -222,8 +225,8 @@ Everything else needs F4SE and stays PC (and later VR).
 Cleanroom UI now holds the framework, the dialogue menu, the level-up host
 and the HUD, and builds all of them on its own (`python -m crui`:
 `CleanroomUI.esl`, the movies, the `CRUI_` scripts, the translations,
-`CleanroomUI.dll` and `CleanroomDialogue.dll`). The converter still builds
-its own copies: F3NV.dll with every feature in the [table above](#today),
+`CleanroomUI.dll` and `CleanroomDialogue.dll`). Before steps 1-3 below
+(built 2026-11-13, 6de7be12), the converter built its own copies: F3NV.dll with every feature in the [table above](#today),
 the `F3NV_` native scripts, `F3NV_Pipboy.swf` and `DialogueMenu.swf` on
 `f3ui`, the level-up movie on `f3ui`, and copies of `CRUI_LevelUp`,
 `CRUI_LevelUpHolder`, `CRUI_LevelUpTable`, `CRUI_Array` and
@@ -281,12 +284,14 @@ names the pin.
    Hardcore, the spawn condition, combat sprint, `F3NV_Talk`), with its own
    menu-open listener for the Hardcore HUD; `F3NV_Pipboy.swf` is deleted
    when the build installs.
-4. **The casino on Cleanroom UI's library.** Its movie imports `crui.*`
+4. **The casino on Cleanroom UI's library** (not built: the casino still
+   builds on `fo4_import/base/as3/f3ui`). Its movie imports `crui.*`
    and builds with Cleanroom UI's `mxmlc` module; `fo4_import/base/as3/f3ui`
    and our `mxmlc.py` and `swf.py` copies go.
 5. **Hardcore's needs on the HUD** as a `CRUI_Hud.AddStats` widget, in
-   place of F3NV.dll drawing into `HUDMenu`.
-6. **The submodule**, when Cleanroom UI is public.
+   place of F3NV.dll drawing into `HUDMenu` (not built: `hardcore.cpp`
+   still draws them).
+6. **The submodule**, when Cleanroom UI is public (not built).
 
 Each step deletes the old copy in the same change (no two copies), and
 each moved runtime file keeps the [end-user rule](../../CLAUDE.md#end-user-state).
@@ -350,8 +355,9 @@ Animation Replacer in Skyrim:
 
 ### <a id="level-up"></a>The level-up menu
 
-LevelUpMenuEx is a hard dependency of the conversion today, unlicensed and
-in the same state as XDI and DEF_UI. Our replacement is built
+LevelUpMenuEx was a hard dependency of the conversion until 2026-11-12
+([dropped](fo4_level_up_plan.md#dropped)), unlicensed and in the same state
+as XDI and DEF_UI. Our replacement is built
 ([plan](fo4_level_up_plan.md), not played): skill, perk and taken pages,
 and the tag and trait menus, listing every plugin's perks and traits, with
 PRKF.dll's points, tags and perk list rebuilt in Papyrus. It opens in
@@ -375,8 +381,8 @@ place of the vanilla `LevelUpMenu` without shipping a `LevelUpMenu.swf`.
 
 The casino screens run on f3ui and Papyrus, with no DLL
 ([design](fo4_casino_plan.md#design-logic)). As a content mod, the games
-could sit in any bar or settlement: slots and roulette now, blackjack and
-Caravan when they're built.
+could sit in any bar or settlement: slots, roulette, blackjack, Caravan and
+Lucky Horseshoes are built.
 
 - **Needs:** the rules split from FNV's records (casino, chips, comps and
   bans are per casino today), plain FO4 items for chips and cards, and a

@@ -4,11 +4,13 @@
 `weather_imagespace.py`; `fo4_import/nif/glow_scale.py`, `shader_anim.py`.
 
 **Status:** partly built. Played 2026-10-23/24: night brightness, windows,
-animated signs and lanterns. Built, not played: grass density (step 1) and
-where grass grows (step 2). Not done: grass flecks, colour and sway; FNV's
-cloud layers; the overall tone. The weather modifier carries only its tint
-([night](#night)). Neon is parked until the
-Strip converts. Status also lives in [ROADMAP.md](ROADMAP.md). The design
+animated signs and lanterns. Built, not played: grass density, where grass
+grows, the grass flecks and grass vertex colour ([grass](#grass)), and
+every step of the [FO4 route plan](#fo4-route-plan) (tone, neon, horizon
+glow and its gate, modern lighting with the Classic switch), built
+2026-11-09; the neon and the horizon glow were played once on 2026-11-09
+and their fixes since are not. FNV's own cloud layers are not carried:
+clouds stay FO4's, recolored ([FO4 route](#fo4-route)). Status also lives in [ROADMAP.md](ROADMAP.md). The design
 below was written as a plan on 2026-10-23.
 
 **Direction changed 2026-11-09:** FO4's rendering, FNV's colours and art
@@ -620,8 +622,8 @@ The steps run from the widest effect to the narrowest.
 ## <a id="order"></a>Order
 
 Superseded 2026-11-09 for lighting by the [FO4 route plan](#fo4-route-plan);
-grass 1 to 3 below stand. The original order, kept for the record. Grass 1 and 2 are built, not played; grass 3 is not
-done. Lighting 3 and 4 are played (neon parked); lighting 1 carries only
+grass 1 to 3 below stand. The original order, kept for the record. Grass 1 to 3 are built, not played
+(grass 3 on 2026-11-09). Lighting 3 and 4 are played (neon parked); lighting 1 carries only
 the tint; lighting 2 and 6 are not done.
 
 1. Grass 1 (density) and 3 (flecks): small; one play-test each.

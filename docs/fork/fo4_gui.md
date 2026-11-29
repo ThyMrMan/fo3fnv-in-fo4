@@ -1,7 +1,8 @@
 # The FO4 conversion app: setup choices, mod sources, two-column replacements
 
-Phases 1–6 built 2026-10-24, not played ([where things stand](#where-it-stands));
-phase 7 is later. The design text stays as the design record; overall status is
+Phases 1–6 built 2026-10-24 ([where things stand](#where-it-stands)); phase 7
+built 2026-11-10 (`7dbb7d73`) but for Wabbajack ([phases](#phases)). The app
+ships in every release ([CHANGELOG.md](../../CHANGELOG.md)). The design text stays as the design record; overall status is
 in the [roadmap](ROADMAP.md#fo4-app). Each phase lands as its own branch, useful
 on its own.
 
@@ -102,8 +103,8 @@ what exists. Not played in game yet.
   it closed.
 - **Imports without a display:** Qt is imported inside functions, checked by a
   startup test like `tests/test_gui_startup.py`.
-- **Source game: FNV or FO3.** FO3's stages show "not available yet" until its
-  build path exists. Each source has its own settings block, export, output
+- **Source game: FNV or FO3.** Both build now (`stages.GAMES`; Fallout 3
+  marked experimental). Each source has its own settings block, export, output
   folder and replacement file.
 - **Screens:** Setup, Convert, Replacements, Finished. On first run a wizard
   steps through Setup's choices once.
@@ -153,7 +154,7 @@ what exists. Not played in game yet.
 - **Not yet chosen by the user:** the export folder (convert.py fixes it to
   the repo's `export/`) and a Wine prefix.
 - **Since phase 7** ([extra stages](#extra-stages)): the F4SE plugin and the
-  Creation Kit's FaceGen are stages. The source movies were never missing:
+  faces (our own FaceGen since 2026-11-15) are stages. The source movies were never missing:
   every build writes them (`build_finish`, `base.bink.write_movies`;
   `spike.bink` is only the play test). Not built: installing published face
   fits.
@@ -200,10 +201,12 @@ stage that cannot run shows its reason in the gray column, where a stage
 that can run shows what an earlier run left. The Classic Look stage is New
 Vegas only (`GAMES[...]['classic']`).
 
-- **Stages:** each is an existing command line tool, ticked on or off: Export,
-  Helper plugin, Build (which converts the scripts), Check (`fo4_ref_check`), and FO4Edit's full
-  check (`fo4_check`, unticked by default). FaceGen, LOD and BA2
-  packing are added when they exist.
+- **Stages:** each is an existing command line tool, ticked on or off
+  (`stages.ORDER`): Import (a mod), Export, Helper plugin, Build (which
+  converts the scripts, packs the BA2s and writes LOD), Rebuild what
+  changed, Faces, the F4SE plugin, the Classic Look, Check
+  (`fo4_ref_check`), and FO4Edit's full check (`fo4_check`). The Classic
+  Look and FO4Edit start unticked (`stages.OPTIONAL`).
 - **Scope:** test cell, worlds, region or whole. Also a worker count and a
   replacement profile.
 - **Running:** stages run on a worker thread. The log streams into the window,
@@ -249,7 +252,7 @@ Vegas only (`GAMES[...]['classic']`).
     `FalloutHelpers.esl` and `FalloutNV.esp` were found with the MO2 mod
     folder as output.
 
-### <a id="addons"></a>DLC and mods (built 2026-11-10, not run from the app yet)
+### <a id="addons"></a>DLC and mods (built 2026-11-10, run from the app since; fixes in f3nv-0.8 to 0.15)
 
 The Convert screen's **What to convert** box picks the game, a DLC or pack
 found in its Data folder (a plugin whose header lists the game's master), or
@@ -403,15 +406,15 @@ sets them and Setup edits them later.
 |---|---|
 | Game installs | FNV, FO3, FO4: detected, can be changed |
 | Mod sources | An ordered list of folders, any mix of kinds ([below](#mod-sources)). Empty means vanilla only |
-| Output | A folder of loose files plus plugins (default), or a zip. Setting up an MO2 mod or profile comes later and is optional |
+| Output | A folder of loose files plus plugins (default), or a zip. Setting it up as an MO2 mod in a profile is optional ([Set up in MO2](#mo2-setup)) |
 | Replacement file | In the work folder (`replacements/<source>.json`), inside the output folder, or any path |
 | Work folder: export, caches, run logs, scripts | `F3NV Work` beside the app folder (default) or a folder the user picks; about 100 GB for New Vegas ([below](#work-folder)) |
 | Replacement profile | `vanilla-fo4`, `fnv-look`, or a modlist's ([profiles](#replacement-data)) |
 | External tools | Wine or Proton prefix (macOS, Linux); NifSkope path (optional) |
 | How much of the PC a build uses | Low, Balanced (default) or Full ([resources](fo4_build_resources.md#profiles)) |
 
-`run.py` reads these settings instead of its constants, and the CK and
-FaceGen steps find MO2 through `F3NV_MO2` ([where things stand](#where-it-stands)).
+`run.py` reads these settings instead of its constants, and the faces stage
+finds MO2's profile through `F3NV_MO2` ([where things stand](#where-it-stands)).
 Nothing reads the Wine setting yet: bundled exes run under the `wine` on
 `PATH` (`core.subprocess_flags.windows_cmd`).
 
@@ -493,13 +496,11 @@ A new, game-agnostic module, `core/mod_sources.py`:
   `appmanifest_<id>.acf`: 377160, 22380, and for Fallout 3, 22370 (GOTY)
   before 22300. `fo4_import/base/install.py` detects the same way and keeps
   Steam's default Windows folder as the fallback.
-- **Later, opt-in MO2 extras:**
-  - fill the source list from `ModOrganizer.ini` and its profiles;
-  - write the output as an MO2 mod and enable it in a profile, refusing while
-    `ModOrganizer.exe` runs, because MO2 rewrites its lists on exit.
-
-  MO2's file formats are checked against MO2's own source before this is
-  built.
+- **Opt-in MO2 extras:**
+  - later: fill the source list from `ModOrganizer.ini` and its profiles;
+  - built 2026-11-10: enable the output as an MO2 mod in a profile, refusing
+    while `ModOrganizer.exe` runs, because MO2 rewrites its lists on exit
+    ([Set up in MO2](#mo2-setup)).
 
 ## <a id="replacement-data"></a>Replacement data
 
@@ -807,7 +808,7 @@ the screen said so.
 - **No second rule set:** "installed" is `replacements.presence`, the same
   check the loader uses. It is true when the plugin and every master it names
   (recursively) are found in the game's Data folder or the mod sources'
-  `data_dirs`. Masters come from `replacements.file_masters`, and the layers
+  `data_dirs`. Masters come from `install.file_masters`, and the layers
   from `replacements.layers`. The only new lookup is the disabled-mod index:
   each `mo2_profile` source's `mods` folder, minus the folders its profile
   enables (`mo2_folders`), scanned one level deep for plugins.
@@ -1036,7 +1037,7 @@ stdout and stderr over explicitly, so the child writes into the same log.
 | # | Phase | Main files |
 |---|---|---|
 | 1 | Settings and choices, game detection, mod sources (MO2 profile read-only); `run.py --mod-sources` | `core/mod_sources.py`, `fo4_import/app/settings.py`, `run.py`, `base/install.py` |
-| 2 | Replacement data: categories, profile layer and origin, creature, body and defaults to JSON, DLC targets, `--profile` | `spike/replacements.py`, `spike/creatures.py`, `spike/npcs.py`, `spike/equipment.py`, `data/profiles/` |
+| 2 | Replacement data: categories, profile layer and origin, creature, body and defaults to JSON, DLC targets, `--profile` | `spike/replacements.py`, `spike/creatures.py`, `spike/npcs.py`, `spike/equipment.py` (`data/profiles/` not created: no profile ships) |
 | 3 | Record catalog and the case-insensitive file resolver | `fo4_import/app/catalog.py`, `fo4_import/app/files.py` |
 | 4 | Preview renderer as a standalone viewer window | `fo4_import/app/preview/` |
 | 5 | **Alpha app:** first-run wizard, Setup, Convert, Finished (loose-folder output) | `fo4_app.py`, `fo4_import/app/` |

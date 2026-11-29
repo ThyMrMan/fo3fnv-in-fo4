@@ -1,5 +1,7 @@
 # Lattice navmesh generator (prototype)
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim navmesh generation), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Status: EXPERIMENTAL, opt-in; not ready to be the default after in-game
 testing.** The generator lives in `tes5_import/navmesh/lattice/`.
 `build_navmesh` runs it only when `--navmesh-generator lattice` (GUI:

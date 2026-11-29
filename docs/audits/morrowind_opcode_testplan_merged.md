@@ -1,5 +1,7 @@
 # MorrowindRuntime opcode test plan — Morrowind.esm + TR_Mainland.esm
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind runtime in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Tool:** `python -m tools.dialog.morrowind_opcode_testplan --plugin Morrowind.esm TR_Mainland.esm --stubs --markdown <this file>`
 
 Measured over 1951 journal quest(s) with stages. Ranked by new commands per STAGE the tester must play, so short quests come first. **A prerequisite is its own row**, marked in *Why*, and its stages and commands both count -- the table is the whole play order, top to bottom.

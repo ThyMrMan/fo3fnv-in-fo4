@@ -106,7 +106,7 @@ vertibird scripts); [fo4_idles](fo4_idles.md#census) counts 69 in 34.
 **Companion barks.** `fo4_import/spike/companion_barks.py` builds the
 watch quest; `F3NV_CompanionBarks.psc` checks followers each second for
 `HealthHalf`, `HealthQuarter`, `Wake` and `NoAmmo`. The item-condition
-plugin already gives `F3NV_Condition.GetEquippedWeaponHealth`
+plugin already gives `CRUI_Condition.GetEquippedWeaponHealth` (`F3NV_Condition` before 2026-11-13)
 ([condition](fo4_condition.md#built)), but NPC weapons do not wear in FNV
 ([NPC wear](fo4_condition.md#npc-wear)).
 
@@ -243,7 +243,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | SetScreenSplatterFade, ClearScreenSplatter | 2, 1 | 4 | Screen blood fades on its own |
 | DetonatePlacedExplosives, GetHitLocation, GetOwnerLastTarget | 1 each | 4 | No Papyrus counterpart |
 | PreloadMagicEffect, PurgeCellBuffers, ResetPipBoyManager, ResetXP, TrapUpdate | 1 each | 4 | Engine housekeeping |
-| SetDisposition, SetPCCanUsePowerArmor | 1 each | 4 | Fallout 4 has no disposition or power armor training |
+| SetDisposition, SetPCCanUsePowerArmor | 1 each | 4 | Fallout 4 has no disposition or power armor training (since f3nv-0.10 a kept Disposition helper value backs `GetDisposition` and `ModDisposition`; `SetDisposition` has no row yet) |
 
 Prose notes, not functions: the source compiler 18, unreachable after
 Return 13, undeclared var 6.
@@ -284,6 +284,12 @@ Each needs the user's approval; none is in the phases unless approved.
 
 Phase 2 is still unbuilt on 2026-11-23: its route-1 rows hold 177 of the
 659 markers left ([audit](../audits/fo4_redo_audit_2026-11-23.md#natives)).
+It was built the next day (the phase 2 row; f3nv-0.7).
+
+Since f3nv-0.10, crimes are counted per crime-tracking faction for
+`GetMajorCrimeCount` and `GetMinorCrimeCount`
+([crime counts](fo4_pipeline.md#crime-counts)); phase 7's infamy route is
+still open.
 
 ### <a id="ignore-crime"></a>Built: IgnoreCrime and SetInCharGen
 

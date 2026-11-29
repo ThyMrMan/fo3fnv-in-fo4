@@ -5,6 +5,37 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.17 (2026-11-29)
+
+**After upgrading:** rebuild your converted games and DLC ("Rebuild what
+changed"), because outfits, creatures and the dialogue menu's DLL changed.
+Saves keep working: no existing record moved.
+
+### Changed
+- **The world waits while you talk.** As in Fallout 3 and New Vegas,
+  everyone outside the conversation stands still while the dialogue menu
+  is open: guards stop closing in, and doors and other scenes wait. The
+  conversation itself plays on normally. This replaces pausing the whole
+  game while the choices were up, which could stall a character's lines
+  or cut their voice off. Everyone moves again when
+  the talk ends; a fight a line starts begins then, as in Fallout 3.
+
+### Fixed
+- **Collars sit around the neck again.** Jacket and coat collars (the
+  Tunnel Snakes jacket) were stretched up to the jaw; they now stand
+  around the base of the neck as in Fallout 3, and Fallout 4's neck no
+  longer shows through them.
+- **Collar linings stay inside.** Dark wedges of a collar's lining showed
+  through the outside on some outfits (the Merc Charmer outfit).
+- **Fewer torn seams in outfits** when the head turns or bends down.
+- **Outfit and creature parts whose mesh carries a stray position** (the
+  female combat armor's collar) sit where their skin puts them, not by an
+  arm.
+
+### Known issues
+- With the head turned or bent down, a little of the neck can still show
+  at some collars (the Wasteland Merchant outfit).
+
 ## f3nv-0.16 (2026-11-28)
 
 **After upgrading:** rebuild your converted games and DLC ("Rebuild what

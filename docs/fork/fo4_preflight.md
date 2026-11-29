@@ -40,7 +40,7 @@ converted sources `temp/fo4_scripts/<source>` (`--fo4-scripts`), the compiled
 scripts `<mod folder>/Scripts`. Audits: quest, start, dialogue, conditions, targets, timing ([timing audit](fo4_timing_audit.md#built)),
 packages, world, assets, build, dlc, properties ([script properties](#script-properties)),
 behavior (left-out AI packages by cause, actors with no package; [NPC behavior](fo4_plan_npc_behavior.md#phase-1)),
-menus (menu structure and one option per FNV topic; [menu audit](fo4_menu_audit.md#built)) (68 s for all but the four added on 2026-11-02; assets now 41 s,
+menus (the menu links file and the movies' translation keys; [tools_preflight](../commentary/tools_preflight.md#xdi-menus)) (68 s for all but the four added on 2026-11-02; assets now 41 s,
 targets 26 s with build on the whole map; targets and dlc on a DLC build 10 to 18 s). A DLC build's
 built masters come from its stamp's `--plugin-dirs` unless `--plugin-dirs` names them. Script
 health and log triage stay Skyrim-only: FO4 script properties are the
@@ -77,7 +77,7 @@ custom topic (the engine plays greetings and hellos itself), when a reachable
 scene's action names it (Dialogue, Player Dialogue, NPC Response, Start Scene
 or Radio), when a script property names it (Say), or when the menu links
 file links a speakable option of a reachable topic to it: an answer topic,
-which F3NV.dll plays when the player picks the option
+which `CleanroomDialogue.dll` (F3NV.dll before 2026-11-13) plays when the player picks the option
 ([links-file](fo4_dialogue_menu_plan.md#links-file)). Before 2026-11-13 the
 model did not read the links file, so after the switch to our own menu
 model (no XDI) every answer topic, and every shared step an answer line
@@ -240,7 +240,9 @@ flags what is its master's (each a finding with samples):
   pair by position, so every option after the extra ones answers wrong
   ([dlc-prompts](fo4_plugin_layout.md#dlc-prompts)). On the YUP build of
   2026-11-10 it flagged 124 menus (284 extra options), among them Vulpes's
-  hub (54 options, 31 answers); Goodies 2, ExtraGoodies 0.
+  hub (54 options, 31 answers); Goodies 2, ExtraGoodies 0. **Removed
+  2026-11-11** (`9c8f374a`): options no longer pair by position, and the
+  `menus` audit checks the links file instead.
 
 ## <a id="script-properties"></a>Script properties
 

@@ -189,9 +189,9 @@ own actor values, and F4SE adds about 248 Papyrus functions (58 of them on
 |---|---|
 | 13 skills | Plugin AVIFs. WEAP DNAM has an actor-value "skill" field for damage scaling. Checks become conditions on the AVIFs. The menu can come from LevelUpMenuEx ([mods](#mods)) |
 | Karma, fame/infamy, reputation | Globals or AVIFs plus Papyrus and a UI. FO4 has no REPU or CHAL records. Both built as our own (2026-10-14; [standings](../fo4_pipeline.md#standings)), shown on our Pip-Boy tabs ([fo4_pipboy_tabs.md](../fo4_pipboy_tabs.md)) |
-| Weapon and armor condition | No item health in FO4. Needs F4SE `InstanceData` plus extra data, or a native plugin. This is character piece H, which isn't started anyway. Ours to build ([mods](#mods)) |
+| Weapon and armor condition | No item health in FO4. Needs F4SE `InstanceData` plus extra data, or a native plugin. Built as our own ([fo4_condition.md](../fo4_condition.md)) |
 | Ammo effects (AMEF) | No ammo effects; approximate with OMODs or legendary effects |
-| Topic-list dialogue | XDI ([mods](#mods)) gives any number of options and a silent player. What remains is mapping FO3/FNV topics onto scenes (spike 1) |
+| Topic-list dialogue | XDI ([mods](#mods)) gives any number of options and a silent player. What remains is mapping FO3/FNV topics onto scenes (spike 1). Since 2026-11-11 our own menu replaces XDI ([menu plan](../fo4_dialogue_menu_plan.md#converter)) |
 | FNV extras | Caravan, casino and challenges, the same as on Skyrim today |
 
 ## <a id="mods"></a>Existing FO4 mods for the gaps
@@ -323,7 +323,7 @@ Library are for Skyrim. The question is how many more to add.
 
 | Mod | Proposed | Why |
 |---|---|---|
-| XDI | Required, bundled | Engine-level; bundling allowed; nothing replaces it |
+| XDI | Replaced 2026-11-11 by our own menu, now Cleanroom UI's ([converter switch](../fo4_dialogue_menu_plan.md#converter)); the install check flags XDI as a conflict | Was: engine-level; bundling allowed |
 | LevelUpMenuEx | Replaced by our own menu ([dropped](../fo4_level_up_plan.md#dropped)) | Engine + UI work, but a single maintainer. Pacing can differ per character; the skill and perk lists can't ([read](#levelupmenuex)) |
 | KARMA | Our own, borrowing its design | Papyrus-only, cheap to reproduce; its API would add a manual install for little gain |
 | REPUTATION | Our own | Closed to new factions |
@@ -578,6 +578,10 @@ the same.
   - game time and script timers running during a talk: checked per script
     in spike 3, fixed with conditions or an "in dialogue" test where content
     counts time across a conversation.
+
+  Since 2026-11-29 every actor outside a talk stands still while its menu
+  is open (`bFreezeBystanders`, played); the talk itself runs on
+  ([freeze](../fo4_talk_in_combat_plan.md#freeze)).
 - The phase A record work keeps its design, because the engine rules it
   works around are the same:
   - package order;
@@ -697,6 +701,11 @@ Stages run `tes4_export` → `tes5_import` → `asset_convert` → `script_conve
 | Precombines, previs | CK `-GeneratePreCombined`, `-GeneratePreVisData`, `-CompressPSG`, `-BuildCDX`. The first build can skip them and take the performance hit |
 | LOD | New BTR/BTO output; FNV's prebuilt LOD can be renamed (see fnv-to-fo4) |
 | Voice, lip | `.fuz` again, built with FO4's LipGen + LIPFuzer |
+
+As built since, several rows took our own code instead of FO4's tools:
+collision by our hknp writer, not Elric, and FaceGen by our own, not the
+CK (both `b98daa56`); the source's `.lip` files converted
+([lip format](lip_format.md)); BA2s by our own writer (`d9ad4c97`).
 
 ## <a id="formats"></a>Target formats
 

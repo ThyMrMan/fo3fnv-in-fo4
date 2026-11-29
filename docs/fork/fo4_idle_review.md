@@ -12,8 +12,18 @@ in general (the Overseer kept his interrogation idle after Amata left;
 students sit oddly). Those two bugs have their own sessions; this is the
 wider review. Every count below was measured this session from
 `export/Fallout3.esm`, `export/FalloutNV.esm`, the source plugins,
-`references/Fallout4.esm` and `Fallout4 - Animations.ba2`. Nothing here has
-been built or played.
+`references/Fallout4.esm` and `Fallout4 - Animations.ba2`. Nothing here had
+been built or played then.
+
+**Status (2026-11-28):** steps 1 and 2 are committed (`ae530675`,
+`ab4d77ec`, 2026-11-19); step 3 built 2026-11-22 (`31223645`); step 5 built
+in part 2026-11-26 (a marker with no `PLAYS` stand-in gets its own IDLM:
+[own markers](fo4_idles.md#own-markers); `PLAYS` stays). Seated idles took
+another route than step 7: since 2026-11-23 (`66191142`) every seated idle
+plays on the chair's furniture graph as a flavor idle. Steps 4 and 6 are not
+built (`F3NV_SwitchIdle` and the `PickIdle` row are unchanged). None of it is
+played. Rows below that say "uncommitted" or "left out" for seated clips
+describe 2026-11-19.
 
 ## <a id="summary"></a>In short
 
@@ -178,8 +188,7 @@ copied field for field.
 
 Each step is its own change and play test. Step 1 unblocks 3 and 5.
 
-1. **Export the idle lists (built 2026-11-19, in worktree
-   `exciting-murdock-88f8f1`).**
+1. **Export the idle lists (built 2026-11-19, committed in `ae530675`).**
    - `package_falloutnv.emit_idle_list` writes `IDLF.Flags`, `IDLC.Count`,
      `IDLT.Timer` and `IDLA.Idle[i]` for PACK and IDLM
      ([export](../commentary/tes4_export_falloutnv.md#idle-lists)).
@@ -195,8 +204,8 @@ Each step is its own change and play test. Step 1 unblocks 3 and 5.
      `py -3.14 -m tes4_export.export <plugin> --outdir export/<plugin>
      --types IDLM PACK`.
 2. **Package event idles into `POBA`/`POEA`/`POCA` `INAM` (already built,
-   2026-11-16, uncommitted in the main checkout; in the 2026-11-19 Vault 101
-   build).**
+   2026-11-16, committed 2026-11-19 in `ab4d77ec`; in the 2026-11-19 Vault
+   101 build).**
    - `pack_package` fills each `INAM` from `Idles.idle()`, with the same
      left-out rules.
    - Not documented or tested yet. Its note belongs in

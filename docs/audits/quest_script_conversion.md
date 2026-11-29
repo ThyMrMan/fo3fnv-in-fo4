@@ -1,5 +1,7 @@
 # Quest Script Conversion Audit
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim build audit), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Record of converted **quest scripts** (`SCPT` with `SCHR.Type=1`) that have been
 read line-by-line against their TES4 originals. The point of this file is so a
 later session does not re-audit the same scripts — check here first, then pick

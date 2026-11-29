@@ -1,6 +1,7 @@
 # Talking next to a fight: a stand-in for FO3/FNV's dialogue pause (PLAN 2026-11-19)
 
-**Status:** A chosen (user, 2026-11-19); built, not played ([built](#built)).
+**Status:** A chosen (user, 2026-11-19) and built ([built](#built)); replaced before
+shipping by freezing the bystanders, played 2026-11-29 ([freeze](#freeze)).
 
 FO3's and FNV's dialogue menu is a menu mode: while it is open the world
 stops, so nobody can hurt the player mid-conversation. Fallout 4's dialogue
@@ -272,7 +273,8 @@ paused leaves no pause behind.
   when the pin moves to main. It did on the merge (2026-11-19): the
   converter pins `297253d` and ships its `CleanroomDialogue.dll`, and the
   masterless build's one `CleanroomDialogue.ini` holds both `bLeaveRow=1`
-  and `bPauseWhileChoosing=1`.
+  and `bPauseWhileChoosing=1`. Since 2026-11-24 the pin is `b5d4016`,
+  which keeps the pause and moves the list above the subtitles.
 
 In both:
 - `dll/dialogue/dialogue.cpp`: native `PauseWhileChoosing(on)`, which calls
@@ -307,5 +309,27 @@ and release):
 43 came after a pick, so the pause does not reach it; its
 [lead](#ours) is still unproven, and no dialogue log was kept for that run.
 
-Once played, replace [no-pause](research/fo4_target.md#no-pause) with a
-link here.
+## <a id="freeze"></a>As shipped: the bystanders freeze (2026-11-29, played)
+
+The pause was replaced before it shipped. A pause for each NPC line,
+measured on Amata's talk in Vault 101, stopped the line's own timer too:
+each line was still talking at a 6 s cap and needed 4.6 s and 8.3 s more
+after the release, its Begin script ran only at the release, and the voice
+drifted from the line and was cut off. Pausing the whole talk would need
+the line timer and the scene driven by hand ([B](#b)).
+
+Instead `CleanroomDialogue.dll` (Cleanroom UI, `[Dialogue]
+bFreezeBystanders=1`) turns AI off with `Actor.EnableAI(false, true)` for
+every loaded, living actor outside the talk while the dialogue menu is
+open, and back on when it closes. The talk is the player, the speaker and
+last speaker, the running line's actor and every scene one of them is in;
+counting only the player's scene froze Amata herself when her next line
+started in another scene. The world outside the talk waits as in FO3, and
+the talk runs on its own timer. The converter's `CleanroomDialogue.ini`
+turns it on and leaves `bPauseWhileChoosing` off
+(`fo4_import/dialogue_menu`, `write_settings`). Design and limits:
+[Cleanroom UI's freeze notes](https://github.com/ThyMrMan/cleanroom-ui/blob/main/docs/swf_framework.md#freeze-bystanders).
+
+Played 2026-11-29 in several Vault 101 talks: the talks run through and
+the actors around them stand still. A fight a line's script starts begins
+once the menu closes, as after the talk in FO3.

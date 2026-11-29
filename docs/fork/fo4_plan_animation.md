@@ -1,6 +1,15 @@
 # Animation and clip conversion on Fallout 4 (plan)
 
-**Status:** planned, not built. Status lines live only in
+**Status:** partly built, none of it played. Phase 1 built (2026-11-09).
+Phase 3's gun steps 1, 3 and 5 built 2026-11-11/13
+([gun animation](fo4_gun_animation.md#order)); step 2 not. Phase 4 built in
+part: hit reactions and walking backward on own rigs, 2026-11-21
+([hit reactions](fo4_own_rig.md#hit-reactions)). Phase 7's seated half took
+another route: every seated idle plays as a furniture-graph flavor idle
+since 2026-11-23 ([seated](fo4_idles.md#furniture)). Phases 2, 5 and 6 and
+the weapon-out idles are not built. Section 2 describes the code of
+2026-11-08 (`GunClips._with_assembly` and `SEATED_PLAYED` are gone since).
+Status lines live only in
 [ROADMAP.md](ROADMAP.md). The detailed gun steps stay in
 [fo4_gun_animation.md](fo4_gun_animation.md#order); this plan orders them
 beside the melee, creature, idle and super mutant items and does not repeat

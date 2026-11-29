@@ -1,5 +1,7 @@
 # tools/live/session_report — a play-test session against the source game
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim play-test sessions), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tools/live/session_report.py`, `tools/live/debug_mark.py`, `tools/live/debug_mark/TES4_DebugMark.psc`, `game_bridge/plugin/recorder.cpp` (`RecorderPapyrus`)
 
 ## Contents

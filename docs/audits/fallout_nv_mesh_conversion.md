@@ -1,5 +1,7 @@
 # Fallout NV / FO3 Mesh Conversion Audit — 2026-08-31
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (FNV meshes for the Skyrim target), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Exploratory test: how much of the existing Oblivion→Skyrim asset pipeline already
 works on Fallout 3 / New Vegas assets. **No FO3-specific conversion support was
 built** — this measures where an FNV path would start. Two changes shipped: the

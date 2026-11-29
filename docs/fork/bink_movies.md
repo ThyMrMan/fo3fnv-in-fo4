@@ -90,8 +90,8 @@ So the FO4 target has to play 36 movies: the 35 Fallout 3 files plus
 
 Built 2026-10-12; status in the [roadmap](ROADMAP.md#parked).
 
-1. **Movies** (`fo4_import/base/bink.py`, `write_movies`, called from the
-   build's `_finish`): every `.bik` in the source plugin's Data folder's
+1. **Movies** (`fo4_import/base/bink.py`, `write_movies`, called from
+   `build_finish._assets`): every `.bik` in the source plugin's Data folder's
    `Video` (found through `source_registry`) is written to the build's
    `Data\Video` under its own name. A movie with audio goes through `retrack`
    with its one track repeated as IDs 1 to 5 (no re-encode; the video is

@@ -1,5 +1,7 @@
 # TES4 → TES5 actor conversion
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim actors; Fallout 4 reuses only `actor_common.morality`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/record_types/actor_common.py`, `npc.py`, `creature.py`
 
 Why the actor converters are shaped the way they are. `actor_common.py` holds

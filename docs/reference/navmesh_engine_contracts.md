@@ -1,5 +1,7 @@
 # Navmesh contracts read out of the pathfinder
 
+> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): `build_navmesh_grid` (the lookup grid), which the Fallout 4 build reuses. Skyrim only: everything read from Skyrim's pathfinder; Fallout 4's was not checked against these rules.
+
 What Skyrim's pathfinder actually does with a written NVNM, read from the
 `bspathfinding` library. The addresses are **CreationKit.exe** (Steam, not
 DRM-packed), which compiles the same library as the game and keeps its assert

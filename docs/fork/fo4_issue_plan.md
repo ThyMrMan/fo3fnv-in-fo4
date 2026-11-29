@@ -1,5 +1,9 @@
 # Plan: working through the open issues by size
 
+*A snapshot of 2026-11-08/09; the [status page](ROADMAP.md) is current.
+Every "fixed, not built" row below has shipped in each build since, and
+releases f3nv-0.7 to 0.16 closed several rows (marked "Since").*
+
 Every open issue on the [status page](ROADMAP.md), sized from its doc and
 the code it would change (2026-11-08). Work goes from the top down: the
 play-test batch first, since it costs no code and often closes several rows
@@ -67,11 +71,11 @@ One play session can cover most of these. Each row names where to look.
 | Item | Impact | First step | Doc |
 |---|---|---|---|
 | Lucky 38 penthouse door | High | Done 2026-11-08, not a bug: `Lucky38Penthouse` is FNV's unused test cell; the real penthouse is in the Lucky38World worldspace, reached by the elevator script | [whole map](fo4_pipeline.md#whole-map) |
-| Black triangles on bare land | Medium | Done 2026-11-08: Black Landscape Fix is a required mod in the README and the app's install notes | [exterior](fo4_spikes.md#spike-4-exterior) |
+| Black triangles on bare land | Medium | Done 2026-11-08: Black Landscape Fix is a required mod in the README and the app's install notes. Since f3nv-0.6 it is no longer needed (CHANGELOG) | [exterior](fo4_spikes.md#spike-4-exterior) |
 | Pip-Boy map markers in their places | Medium | Played 1109a: the markers sat below their places (Primm under the hooked road). Fixed 2026-11-09, not built: the image is resampled from FNV's marker mapping to FO4's. Check Primm on its crossroads, and Novac and Nipton on their roads | [world map](fo4_pipeline.md#world-map) |
 | Pip-Boy maps for Freeside, the Strip and the rest | Medium | Built 2026-11-08, not played: child worlds write their parent, FNV's use-parent flags and map offsets (10 worlds) | [world map](fo4_pipeline.md#world-map) |
 | Super mutants unarmed with pistols and the Multiplas | Medium | Built 2026-11-08, not played: pistols, plasma rifles and the Multiplas map to FO4 super mutant sets (guns covered 66 → 104 of 119, the Fat Man was covered). Fixed 2026-11-09, not built: shotguns and the grenade launcher hold like the hunting rifle, the gatling laser like the minigun (104 → 111; the 8 left are creature weapons). A super mutant with a shotgun at Black Mountain fires it | [super mutants](fo4_build_next.md#super-mutants) |
-| Explosives-kill challenges | Medium | Open: the `IsKillerObject` kill check crashed the game on a dynamite kill (an engine null read) and was removed; moves to the hit framework in [effects](fo4_plan_effects.md) | [challenges](fo4_pipeline.md#challenges-left-out) |
+| Explosives-kill challenges | Medium | Open then: the `IsKillerObject` kill check crashed the game on a dynamite kill (an engine null read) and was removed. Since f3nv-0.8: built through the explosion's object effect ([explosive kills](fo4_pipeline.md#challenges-explosives)) | [challenges](fo4_pipeline.md#challenges-left-out) |
 | Comprehension's extra book point | Low | Built 2026-11-08, not played: skill books add each book-points perk's own bonus (Comprehension +1) | [books](fo4_pipeline.md#skill-books) |
 | Unbuilt quest starts | Low | Done 2026-11-08: all three are leftovers (FO3's CG02, a rumble helper, the GECK tutorial's Vault 74), marked ok | [preflight](fo4_preflight.md#results-2026-11-07) |
 | Poindexter's scene | Medium | Done 2026-11-08: the audit no longer lists it | [preflight](fo4_preflight.md#results-2026-11-07) |
@@ -88,8 +92,8 @@ One play session can cover most of these. Each row names where to look.
 | Answers repeated, borrowed prompts | Medium | Fixed 2026-11-09, not built: a topic sharing its own line takes no second copy (all 146 `answer repeated` menus are that case; 109 copies gone from the Hub). The borrowed prompts were the audit's: it left a talking-as list free for a named NPC; settled, `duplicate prompt` 104 → 34 menus, the rest FNV's own same-text pairs (Old Ben, Caesar, Benny) | [menu audit](fo4_menu_audit.md#built) |
 | Follower talk options missing | High | Checked 2026-11-09 on the 11-08 build: every companion's "Let's go", "Wait here", trade, tactics and "Stay close to me" is in the menus. The 15 follower entries are FNV-dead ("Stick close to me." has no line; firing in RL3Follower's menu). "Let's go" shows only while the companion waits (FNV's `Waiting == 1`), so say "Wait here" first | [conditions](fo4_pipeline.md#dialogue-conditions) |
 | Choices with no line (185 on 11-08) | Medium | Fixed 2026-11-09, not built: about 135 to 145 are choices FNV never answers either (72 no line; the rest none the menu's speakers can say), now counted, not entries; the ~40 left say `condition` or `not built`, mostly lines left out (GetIsClass, casino, V22Bohr) | [shared infos](fo4_pipeline.md#shared-infos) |
-| Scripts waiting on object animations | Medium | Census the 69 `IsAnimPlaying` checks (now always 0); a Papyrus flag set by `PlayGamebryoAnimation` and timed from the clip length | [census](fo4_idles.md#census) |
-| Daily routines | Medium | Fixed 2026-11-09, not built: package conditions see the dialogue forms (items made on demand, actor values, region globals, built worldspaces), GetActorFactionPlayerEnemy is `IsHostileToActor` of the player, Escort copies FO4's `EscortPlayer`; every left-out package has a readiness cause. Predicted 85 left out to about 49: 36 convert, Find (30) stays drift, target not built (8) and 7 truly-absent forms stay. Verify with `--audit behavior`; watch Boone and Manny's 9:00/21:00 nest swap in Novac | [packages](fo4_pipeline.md#package-conditions) |
+| Scripts waiting on object animations | Medium | Census the 69 `IsAnimPlaying` checks (then always 0); a Papyrus flag set by `PlayGamebryoAnimation` and timed from the clip length. Since f3nv-0.8: built, not played ([phase 5](fo4_plan_script_functions.md#phases)) | [census](fo4_idles.md#census) |
+| Daily routines | Medium | Fixed 2026-11-09, not built: package conditions see the dialogue forms (items made on demand, actor values, region globals, built worldspaces), GetActorFactionPlayerEnemy is `IsHostileToActor` of the player, Escort copies FO4's `EscortPlayer`; every left-out package has a readiness cause. Predicted 85 left out to about 49: 36 convert, Find (30) stays drift (since f3nv-0.10 most Find packages convert, [NPC behavior](fo4_plan_npc_behavior.md)), target not built (8) and 7 truly-absent forms stay. Verify with `--audit behavior`; watch Boone and Manny's 9:00/21:00 nest swap in Novac | [packages](fo4_pipeline.md#package-conditions) |
 | Outfits on FO4's body | Medium | Planned in [the rework plan](fo4_outfit_rework_plan.md#steps): a pose check tool, the head in the weight surface (collars), weights far from the body (FNV's own or vanilla's torso rule, measured first), then the wrist taper and dismemberment. Jacklyn's neck seam (1108d) fixed 2026-11-09, not built: skin rims near a body edge snap whole ([whole skin loops](fo4_spikes.md#spike-4-outfits)) | [clothing](fo4_build_next.md#human-clothing) |
 | Child NPCs on adult bodies (37) | Medium | Fixed 2026-11-08, not built: child race → `child_male`/`child_female` bodies (`DiamondCitySchoolChildM03`/`F01` on `HumanChildRace`; Billy is a child ghoul), no face fit, FNV/FO3 `KID*` outfits copied from FO4's child clothes, pieces not drawn on the child race carried (the body's own outfit stays when nothing clothes it) | [children](fo4_pipeline.md#child-bodies) |
 | Land strips in the sky | Medium | Played 1108c in Freeside, North Vegas Square, Aerotech (WastelandNVmini, whose mountains reach 13,000–31,000). Not the parent-world flags (PNAM is map-only). In game: `tll` under the strips splits terrain LOD from object LOD | [terrain LOD](fo4_pipeline.md#terrain-lod) |
@@ -105,7 +109,7 @@ One play session can cover most of these. Each row names where to look.
 | Stand-in clothing bonuses | Medium | Fixed 2026-11-09, not built: no armor keeps its FO4 template's enchantment (308 of 408 did); 160 carry FNV's own effects instead (Lucky Shades, the Vault 11 suit's DR). Wear a plain outfit (no CHR/END bonus), then Lucky Shades (Luck +1) | [armor effects](fo4_pipeline.md#armor-enchantments) |
 | NPCs firing a gun's first ammo | Low | Census how vanilla NPCs get modded ammo; `NPCAmmoList` isn't written | [ammo](fo4_pipeline.md#ammo-switch) |
 | Weapon mods that do nothing (9) | Low | Recheck now that item condition works; ammo regen in Papyrus | [mods](fo4_pipeline.md#weapon-mods) |
-| Crime infamy | Medium | Check whether converted crime factions raise the crime-gold event | [standings](fo4_pipeline.md#standings) |
+| Crime infamy | Medium | Check whether converted crime factions raise the crime-gold event. Since f3nv-0.10 crimes are counted per faction ([crime counts](fo4_pipeline.md#crime-counts)) | [standings](fo4_pipeline.md#standings) |
 | Companion status barks (91) | Low | UsedDoctorBag, Poisoned and OnFire in `F3NV_CompanionBarks`; WeaponBroke from the stored condition | [barks](fo4_pipeline.md#companion-barks) |
 | Papyrus cost 2 to 4 | Medium | GameMode loops: an attach/detach flag in place of `SafeGameModeGate` | [performance](performance.md#papyrus) |
 | Room culling in 29 interiors | Low | Measure frame rate in the worst cell first | [rooms](fo4_pipeline.md#rooms) |
@@ -118,7 +122,7 @@ One play session can cover most of these. Each row names where to look.
 
 | Item | Impact | First step | Doc |
 |---|---|---|---|
-| Casino: blackjack, roulette, Caravan | Medium | In progress in its own session: roulette and blackjack on the slots menu, then Caravan (about three weeks) | [plan](fo4_casino_plan.md) |
+| Casino: blackjack, roulette, Caravan | Medium | In progress in its own session then. Since: roulette and blackjack built and played (work), Caravan built 2026-11-12, not played | [plan](fo4_casino_plan.md) |
 | Gun animation | Medium | Step 0: list which clips each converted gun falls through to | [plan](fo4_gun_animation.md#order) |
 | Own-rig creature reactions and sounds | Medium | List the clips FNV ships per rig; add a stagger and hit-reaction state to the gecko graph | [idles](fo4_own_rig.md#idles) |
 | Body choice: CBBE and BodySlide | Medium | Step 1: a body resolver and a CBBE mismatch warning (after the outfit weights) | [plan](fo4_bodies_cbbe.md#plan) |
@@ -127,7 +131,7 @@ One play session can cover most of these. Each row names where to look.
 | Precombines and previs | Unknown | Wait for the frame-rate run; then a Creation Kit precombine run on one Strip cell | [before](fo4_pipeline.md#before) |
 | Tree LOD | Low | Fixed 2026-11-09, not built: Joshua tree A (1,304 placed) uses FNV's own `_lod.nif`; dead trees 02–04, evergreens and the hardwood get cards from Fallout 3's tree LOD atlas; the 3 SpeedTree TREEs get billboard cards. That adds about 19,500 LODGen rows to WastelandNV's 15,664, 18,000 of them shrubs. Not covered: TreeDead01/05 and FNV's own sassafras, aspen and juniper (about 600 placed), which have no billboard to use. Look from Black Mountain toward the Strip | [tree LOD](fo4_pipeline.md#tree-lod) |
 | Challenges left out (44) | Medium | Damage and body-part challenges through a combat-hit perk entry; "3/10" needs a goal in the Pip-Boy tab (DLL) | [challenges](fo4_pipeline.md#challenges-left-out) |
-| Unconverted script functions | Medium | Rerun the marker census (several were converted since the count); then one function at a time | [markers](script_markers.md#not-built) |
+| Unconverted script functions | Medium | Rerun the marker census (several were converted since the count); then one function at a time. Since f3nv-0.7 the native rows are built (659 → 510 markers) | [markers](script_markers.md#not-built) |
 | Projectile looks and sounds | Low | FNV's projectile models, lights and sounds on the copies | [projectiles](fo4_pipeline.md#projectile-copies) |
 
 ## <a id="xlarge"></a>5. Extra large (XL)
@@ -137,7 +141,7 @@ One play session can cover most of these. Each row names where to look.
 | Perk effects with no FO4 match | Medium | Split up: Papyrus first (Long Haul, Miss Fortune, Run 'n Gun); attack and equip speed need a DLL | [census](fo4_perks.md#census) |
 | Melee and unarmed animations, unarmed specials | Medium | Reuse the gun clip retarget for FNV's melee clips (after gun animation) | [melee](fo4_spikes.md#spike-4-melee) |
 | Wabbajack modlist | Low | After the clean-machine install | [replacements](fo4_replacements.md#direction) |
-| Fallout 3 | — | Export Fallout3.esm and run the pipeline on one region, as the FNV spikes did | [FO4 target](research/fo4_target.md) |
+| Fallout 3 | — | Export Fallout3.esm and run the pipeline on one region, as the FNV spikes did. Since: Fallout 3 and its DLC convert (experimental past Vault 101, f3nv-0.7) | [FO4 target](research/fo4_target.md) |
 
 ## Accepted differences, not on this plan
 

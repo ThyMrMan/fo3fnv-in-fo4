@@ -1,5 +1,7 @@
 # tools/dialog/ - in-game test methodology
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (in-game tests in Skyrim; Fallout 4 testing is [fo4_story_tests.md](../fork/fo4_story_tests.md)), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes5_import/base/conditions.py`, `tools/live/quest_labtest.py`, `tools/live/dialog_live.py`, `tools/live/game_input.py`
 
 ## Contents

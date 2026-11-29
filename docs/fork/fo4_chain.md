@@ -30,7 +30,8 @@ py -3.14 -m tools.release.fo4_chain --fresh --kit <file.esl> --kit-mod "<MO2 mod
 In order, as the scratch chain ran them:
 
 0. **base replay**: `fo4_import.pipeline.part_replay` on FalloutNV.esm.
-   When only code its meshes or archives parts ran changed, it runs those
+   When only code its meshes, archives or scripts parts ran changed
+   (`build_plan.REPLAYABLE`), it runs those
    parts again and the base is then current, so **base** is skipped;
    otherwise it does nothing
    ([build-parts](fo4_plugin_layout.md#build-parts)).
@@ -63,7 +64,7 @@ Before any step, in seconds, each failure a line and exit 2
   homes, `%APPDATA%\F3NV\fo4_app.json` with its game installs and enabled
   mod sources, the FalloutNV.esm export and mod folder, the Fallout 4
   install, MO2 (`creation_kit.MO2`), and the tools (the CK, the Papyrus
-  compiler, texconv, `ModOrganizer.exe`, the committed F3NV.dll);
+  compiler, `ModOrganizer.exe`, the committed F3NV.dll);
 - Fallout 4 (or its F4SE loader), MO2 or the CK is running;
 - the mod folder's or the checkout's drive has under 40 GB free
   (`--min-free-gb`);
@@ -76,15 +77,13 @@ Each step's process is watched every 5 s:
 
 - **No output** for 45 min (`--no-output-minutes`): `STALL_NO_OUTPUT`.
 - **No new file** for 45 min (`--no-file-minutes`) in the folders the step
-  writes to, looked at every minute: `STALL_NO_NEW_FILE`. The build steps
-  and the faces watch the mod folder and MO2's folder for the CK's new files
-  (`creation_kit.output_dir`, overwrite by default), the build steps also
-  `temp/fo4_scripts`. The plan and the preflight write nothing and are not
-  watched for files.
+  writes to, looked at every minute: `STALL_NO_NEW_FILE`. Every step
+  watches the mod folder (`others` its parent, holding every mod folder),
+  the build steps also `temp/fo4_scripts`. The base replay, the plan and the
+  preflight are not watched for files.
 
-A stalled step is ended with its children, a CK it left is closed, and the
-chain exits 124. Both limits sit above the CK's own (`CK_FIRST` 30 min,
-`CK_QUIET` 15 min), so the CK's handling runs first.
+A stalled step is ended with its children (`kill_tree`), and the chain
+exits 124. No step runs the CK since 2026-11-24 (`b98daa56`).
 
 **Slow steps.** A step past twice its estimate prints a `SLOW:` line once
 (and a notification with `--notify`). The base build's estimate is

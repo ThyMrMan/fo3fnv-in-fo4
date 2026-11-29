@@ -1,5 +1,7 @@
 # Worldspace extent vs the Havok ±64-cell band — 2026-09-14
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's Havok world), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Measured with `python tools/validate/cell_grid_check.py <esm> --extents` over
 the built plugins in `output/`, plus a static sweep of the GOG/AE
 `SkyrimSE.exe`.

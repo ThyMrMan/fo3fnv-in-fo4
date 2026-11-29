@@ -1,7 +1,8 @@
 # FNV thrown weapons, mines and placed explosives (2026-11-05)
 
-**Status.** All parts are built 2026-11-06, not deployed or played
-([as built](#built)). The parts below are the design record; where they
+**Status.** All parts are built 2026-11-06 ([as built](#built)) and were
+played once that day; the fixes from that play were rebuilt
+([first play](#first-play)), and the ROADMAP rates the feature Works. The parts below are the design record; where they
 differ from what was built, [as built](#built) wins.
 
 **Goal.** FNV's grenades, mines, placed explosives and thrown melee weapons
@@ -324,6 +325,6 @@ checks and play test are not reported yet.
   the ghost gas bomb (`fxgastrapblast.nif`), stun (`explosionfireextiquisher01.nif`)
   and flashbang (`fxflashbangexplosion.nif`). FO3's `MQ08FlashBangExplosion`
   (same art, 0 damage) is placed only by a script, so it reaches the copy
-  through `destruction.MODEL_STAND_INS`, which maps that art to
+  through `MODEL_STAND_INS` (in `explosion_routes` since f3nv-0.13), which maps that art to
   `fragGrenadeExplosion` too. To check in game: the cloud's
   size and how long it lasts, which come from FNV's mesh.

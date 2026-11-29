@@ -229,6 +229,88 @@ longshoreman's numbers on the duster, stop and report before building.
 
 - **Play test:** on its own, since every outfit moves differently.
 
+#### <a id="step-weights-measured"></a>Prototyped and measured (2026-11-28)
+
+A scratch run of `outfit.worn` with `BodyFit.skin` swapped for each
+candidate (male, pose check torn edges; "today" is the step 1 build):
+
+| Outfit | Pose | Today | A, band 1–4 | A, band smoothed | B |
+|---|---|---|---|---|---|
+| Lucas Simms duster | sit | 87 | 31 | 37 | 391 |
+| Lucas Simms duster | leg forward | 20 | 8 | 11 | 165 |
+| 1950s suit | sit | 87 | 32 | | 194 |
+| Settler 03 | sit | 59 | 45 | | 449 |
+| Raider 01 | sit | 61 | 45 | 37 | |
+| Raider 01 | leg forward | 30 | 16 | 25 | |
+| Vault suit | sit | 18 | 16 | 18 | |
+| NCR ranger coat (FNV) | sit | 21 | 41 | 21 | |
+| NCR ranger coat (FNV) | arm up | 18 | 30 | 14 | |
+| Metal Armor Mk II (FNV) | arm up | 9 | 52 | 6 | |
+| Metal Armor Mk II (FNV) | sit | 28 | 33 | 25 | |
+
+- **B is out.** Loose cloth on the torso alone tears against the
+  trousers and sleeves beside it, which stay on the legs and arms (up to
+  449 torn). Copying the longshoreman coat would need further rules for
+  which cloth counts as tails: a heuristic.
+- **A with a per-vertex band split rigid pieces.** Metal Armor Mk II's
+  shoulder plate lies 1.6 to 3.5 units off the body, across the band: its
+  outer vertices took FNV's `LArm_Collarbone`, its inner ones FO4's
+  upper-arm weights, and the plate tore with the arm up. The ranger coat's
+  tails split the same way between FNV's pelvis weights and one thigh's.
+- **Smoothing the blend fixes that.** Each vertex's blend amount is
+  averaged over its NEIGHBOURS (8) nearest vertices for SMOOTH_PASSES (3),
+  the body field's own smoothing, so a piece crosses the band gradually.
+  Every outfit then tears no more than today, and most much less. Ten
+  passes gave the same within a few edges.
+- **Other bands:** A from 0 units (0 to 0.5) made leather armor worse
+  (sit 48 to 66). 2 to 6 lost most of the duster's gain (sit 42).
+- **Not reached:** the longshoreman's 2 torn edges sitting. The duster
+  keeps 37 because FO3 weights its tails to the thighs too, so they part
+  between the legs as in FO3. Closing that gap would need Havok cloth or a
+  tails rule; neither is planned.
+
+**To build:**
+1. Move `creature._targets` and `_own_dense` into a module both
+   `creature.py` and `outfit.py` import (one rule, no copy).
+2. `_fitted` already finds each converted vertex's FNV weights; pass them
+   to `BodyFit.skin` beside `on_head`.
+3. In `BodyFit.skin`, blend FO4's surface weights (`dense`) into FNV's own
+   weights on their FO4 bones by distance off FO4's body: none within 1
+   unit, all past 4, the amount smoothed as above. FNV's head share keeps
+   going to `HEAD` (`on_head`), as now.
+4. A bone `_targets` can't place (None) must fall to its nearest mapped
+   ancestor, never to bone 0 (the prototype did that; check the count).
+5. Raise `OUTFIT_VERSION`; re-run the pose check over every male and female
+   outfit (old against new, as step 1's blast radius) and read every
+   outfit that gets worse.
+
+The prototype is `loose_proto.py` in the main session's scratchpad (a
+one-off; the numbers above are its output).
+
+#### <a id="skinned-shape-placement"></a>Where a skinned FNV shape sits
+
+Step 2 tore the female combat armor (`combatarmor\f\outfitf.nif`) 0 → 41
+edges in the head turn. Cause: its collar `Upperbody02` (66 vertices,
+weighted Spine2, Neck1 and both clavicles) carries a stray node translation
+of (−42, 13.8, 0) that its skin data doesn't share. Placing it by the node
+transform (`fnv_skin`) parked the collar by the left arm. Before step 2 it
+rode the forearm's weights there, unseen. With step 2 it took its own neck
+weights 40 units from the neck.
+
+Skinning by the bones alone (each vertex × bone bind offset × bone, by
+weight) matches the node placement exactly on every other shape of this
+outfit and of `vaultsuit\m\outfit.nif`. On those, the skin's overall transform
+is the node transform's inverse, so the two cancel. That rule also puts
+this collar at (0, −0.4, 107.3), where the male combat armor's collar sits
+(0, −0.5, 108). pyffi's `get_skin_deformation` applies the overall transform
+last, and `rig/assets.rest_shape` then added the node on top, so the rigged
+gun path shared the flaw.
+
+`outfit.bind_shape` is now the one rule for placement. Outfits, creatures
+(`creature._fnv_part`) and rigged guns (`rig/assets.add_skinned`) still match
+converted vertices to FNV ones by the node placement (`fnv_skin`). That is
+where `convert_static` put them.
+
 ### <a id="step-fold"></a>3. Fold the fixes
 
 Once weights follow the right bones, re-measure what the pushes and seams

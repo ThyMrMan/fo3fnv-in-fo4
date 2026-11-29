@@ -1,6 +1,11 @@
 # World look and speed on Fallout 4 (plan)
 
-**Status:** phase 0 built (2026-11-08); the rest planned. Status lines live only in
+**Status:** phase 0 built (2026-11-08). Since built, not played: phase 2's
+vanilla-depth skirts and tiles from the land
+([terrain LOD plan](fo4_terrain_lod_plan.md)), phase 3's distant water,
+phase 4's tree LOD cards (`spike/object_lod.py`), and the look pass steps
+of [fo4_look.md](fo4_look.md#fo4-route-plan). Phases 1, 5, 6 and 7 not
+started. Section 2 below describes the code of 2026-11-08. Status lines live only in
 [ROADMAP.md](ROADMAP.md#fo4-next). The detailed look plan stays in
 [fo4_look.md](fo4_look.md); this plan orders it beside the LOD, land and
 speed items and does not repeat its steps.
@@ -233,7 +238,8 @@ export; the rail line and the seam are not.
   water stays, as FNV's does.
 - **Checked by:** a test that a converted Lake Mead tile (4.28.12) carries
   both shapes with vanilla's block layout; the Fort spot at noon.
-- **Status:** code 2026-11-09, not built ([distant water](fo4_pipeline.md#distant-water)).
+- **Status:** code 2026-11-09; in the builds since, not played
+  ([distant water](fo4_pipeline.md#distant-water); `terrain_lod.WATER_DESC`).
 - **Depends on:** phase 2 (the same tiles and the skirt question).
 
 ### <a id="p4"></a>Phase 4 (M): tree LOD
@@ -246,7 +252,8 @@ export; the rail line and the seam are not.
   takes them with no new path.
 - **Checked by:** the census counts; the LODGen tile count with trees
   against without; the Black Mountain spot.
-- **Status:** code 2026-11-09, not built. The census found the trees are
+- **Status:** code 2026-11-09; in the builds since, not played (ROADMAP:
+  distant trees not played). The census found the trees are
   Has Tree LOD statics (Joshua A, dead trees) plus 3 SpeedTree TREEs, not
   the 10 billboards ([tree LOD](fo4_pipeline.md#tree-lod)).
 - **Depends on:** phase 2, so tree cards are not judged over holes.

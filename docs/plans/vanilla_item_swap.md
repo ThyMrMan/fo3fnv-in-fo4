@@ -1,5 +1,7 @@
 # Plan — "Vanilla Item Swap" (ingredients, food, clutter) + preview renderer
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim plan), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Status: PLAN ONLY. Nothing here is implemented.**
 
 Sibling of [vanilla_creature_swap_plan.md](vanilla_creature_swap.md). Same

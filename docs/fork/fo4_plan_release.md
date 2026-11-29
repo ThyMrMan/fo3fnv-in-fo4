@@ -1,7 +1,12 @@
 # Plan: one release path for testers
 
-Status: phase 1 built ([install check](#install-check)); the rest designed,
-not built. Overall status is in the
+Status: phase 1 built ([install check](#install-check)); phase 4 built but
+for the deploy and hotfix refusal ([release identity](#release-identity));
+phase 5 mostly built in the app (DLC targets, the faces stage, Play,
+"Rebuild what changed": [app](fo4_gui.md#addons)); phase 6's records half
+built as "Rebuild what changed" ([rebuild](fo4_gui.md#rebuild)), its hotfix
+half not; releases ship since f3nv-0.1 ([CHANGELOG.md](../../CHANGELOG.md)).
+Phases 2, 3 and 7 to 9 are not built. Overall status is in the
 [roadmap](ROADMAP.md#fo4-app); sizes come from the
 [issue plan](fo4_issue_plan.md#medium).
 
@@ -24,13 +29,13 @@ that is enough. Every distribution row below is a piece of that one path.
 
 ## <a id="exists"></a>What exists
 
-**The app** (`fo4_app.py`, `fo4_import/app/`):
-- `stages.GAMES` knows one plugin per source game (`FalloutNV.esm`). There
-  is no DLC or pack stage; the README gives the DLC command lines by hand.
+**The app** (`fo4_app.py`, `fo4_import/app/`). This list was written before
+2026-11-10; since then the app builds DLC, packs and mod folders as add-ons
+([DLC and mods](fo4_gui.md#addons)), installs `F3NV.dll` as a stage, and has
+Set up in MO2 and Play ([Finished](fo4_gui.md#finished)). Still true:
 - `stages.command` and `stages.build_arguments` build the export, helper
   plugin, build and check command lines. `stages.package` zips the output.
-- `finished_view.INSTALL_NOTES` tells the user to install `F3NV.dll`
-  separately. There is no Play button and no update check.
+- There is no update check.
 - `core/mod_sources.py` reads an MO2 instance (`mo2_layout`,
   `mo2_folders`, `enabled_mods`) for mod sources, read-only.
 - The [required mods](fo4_gui.md#required-mods) dialog
@@ -41,8 +46,7 @@ that is enough. Every distribution row below is a piece of that one path.
 machine):
 - **The DLL.** `spike/condition.py` copies `tes_runtime/dist/F3NV.dll` into
   `<data>/F4SE/Plugins/` on the base build (not on a DLC build, where
-  `builder.built` is set). The README's step 2 and the Finished notes
-  predate this.
+  `builder.built` is set), through `app/runtime_dll.install`.
 - **The movie.** `spike/build_finish.py` calls `base/bink.write_movies`,
   which writes FNV's `Video` folder into the build's Data
   ([as built](bink_movies.md#plan)).
@@ -64,12 +68,12 @@ machine):
 - `tools/release/fo4_deploy.py`: `refusal` (missing folders, a running or
   failed stamp, the game running), `plan` (copy by size and time, list
   stale files), `listed_only` for a DLC's own file list, and
-  `clear_built_hotfixes`. `MOD` and `HOTFIX_MOD` are fixed paths under
-  `C:\Modlists\fo3fnv-in-fo4`.
+  `clear_built_hotfixes`. `MOD` is a fixed path under the MO2 instance
+  (`creation_kit.MO2`); `HOTFIX_MODS` names one hotfix mod per source game.
 - `tools/release/fo4_hotfix.py`: `build_options` reads the stamp's
   command, `changed_sources` compares with the last build's script stage,
-  `compile_changed` compiles, `install_hotfix` ships into
-  `F3NV - Hotfix` ([how it works](fo4_hotfix.md#how-it-works),
+  `compile_changed` compiles, and `fo4_deploy.install_hotfix` ships into
+  the game's hotfix mod ([how it works](fo4_hotfix.md#how-it-works),
   [clearing](fo4_hotfix.md#clearing)).
 - `fo4_import/pipeline/build_plan.py`: `plan` orders plugins by masters and
   calls `check` on each (`current`, `build`, `after`); `run` builds until
@@ -148,9 +152,10 @@ existing Python tools. Nothing here needs new runtime code.
 | 9 | Wabbajack modlist | L | An MO2 instance with the required mods and a profile, compiled for Wabbajack; the app converts into it | A second clean-machine run, from the modlist to Doc Mitchell's house | 2, 5, 7 |
 
 **First to choose in phase 5: build into the MO2 mod, or into a staging
-folder and deploy.** The CK's FaceGen step reads the deployed mod, so on a
-clean machine a staging build runs the CK before the plugin is in MO2
-(the animation data step no longer does, since 2026-11-11). Building
+folder and deploy.** The CK's FaceGen step read the deployed mod, so on a
+clean machine a staging build ran the CK before the plugin was in MO2; no
+step runs the CK since 2026-11-24 (`b98daa56`), and the app builds each
+target straight into its output folder. Building
 straight into the mod folder avoids that. Deploying keeps `fo4_deploy.refusal`'s guard against a half-written
 mod. Phase 2 shows which one fails; the plan leans toward building straight
 into the mod folder for testers, with deploy left as the developer's tool.
@@ -321,9 +326,9 @@ file.
 ## <a id="open"></a>Open questions
 
 - Is `tes_runtime/dist/F3NV.dll` in the repo, so a ZIP download has it?
-  `.gitignore` does not exclude it; not checked against git.
-- Does the CK step need CK Platform Extended? `creation_kit.CK_CRASHES`
-  reads its crash folder; not checked whether the CK runs without it.
+  Answered: git tracks it, and the slim zip carries it.
+- Does the CK step need CK Platform Extended? Moot: no step runs the CK
+  since 2026-11-24, and `creation_kit.CK_CRASHES` is gone (`b98daa56`).
 - The MO2 executable name for Play (an F4SE entry) is not fixed anywhere
   yet; MO2 names it at install. Phase 1 reads it from the instance (the
   executable whose binary is `f4se_loader.exe`); `F4SE` on the dev machine.

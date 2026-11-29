@@ -1,5 +1,7 @@
 # TESRuntime: Skyrim's skill rates and leveling under a converted game's rules
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (TESRuntime, the Skyrim runtime DLL), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Code:** `tes_runtime/tes/character_rules.cpp`, `tes_runtime/tes/character_rates.cpp`,
 `tes_runtime/tes/character_rates_test.cpp`, `tes_runtime/tes/ids.h` (Character rules).
 

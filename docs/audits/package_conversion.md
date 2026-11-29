@@ -1,5 +1,7 @@
 # PACK Conversion Audit — 2026-08-17
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim build audit), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Full audit of the TES4→TES5 AI-package conversion: gaps, incorrect mappings, and
 same-name/different-meaning traps. Scope: `tes5_import/packages/converter.py`,
 `pack_templates.py`, `pack_aliases.py`, `packages.py`,

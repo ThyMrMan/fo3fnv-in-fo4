@@ -48,8 +48,10 @@ reliability on Windows too.
 
 ## <a id="gains"></a>What the whole set buys
 
-- **The app on Linux and the Steam Deck.** Today four app stages are
-  Windows-only. Items 1–7 make every stage but precombines portable.
+- **The app on Linux and the Steam Deck.** Four app stages were
+  Windows-only; today only FO4Edit's optional check is (`WINDOWS_TOOLS`),
+  with LipGenerator and FO4's compiler as fallbacks inside stages. Items 1–7
+  make every stage but precombines portable.
 - **No Creation Kit install for users.** Users would need only the game and
   their mod manager, not the CK, CKPE and Tools.
 - **Mod-manager neutral for real.** The CK steps ran through MO2 so the CK
@@ -121,7 +123,7 @@ any other setup rather than guess a size XAudio2 may reject.
   gives each thread its own name and keeps the other writer's copy
   (`tests/test_fo4_work_cache.py`).
 
-## <a id="ba2"></a>1. The texture BA2 is ours (built 2026-11-11, not built in game)
+## <a id="ba2"></a>1. The texture BA2 is ours (built 2026-11-11, in every build since)
 
 `base/ba2_textures.write_textures` replaced Archive2 in
 `ba2_pack.pack_textures`, beside our general writer (`ba2_write`). Layout
@@ -156,7 +158,7 @@ staged and then dropped by Archive2. Both folders now stay loose like
 vanilla's LUTs, and `ba2_pack._unstage` moves LUTs an older build staged
 back into the Data folder.
 
-## <a id="caprica"></a>2. Caprica only: every script, with our Caprica build (2026-11-11, not built in game)
+## <a id="caprica"></a>2. Caprica only: every script, with our Caprica build (2026-11-11, in every build since)
 
 **Done.** We now bundle our own Caprica build ([what changed](fo4_pipeline.md#caprica-ours)):
 relational operators on strings, and a fix for Caprica's temp reuse, which
@@ -168,6 +170,7 @@ last is `F3NV_Array`, which the probe met in its old form (the defaults);
 the new one compiles, so 17,491 do and none is left for FO4's compiler. FO4's compiler stays the fallback for
 mods' scripts; `caprica.SAME_ERRORS` needs no change, since Caprica now
 gives its operator message only where FO4's compiler fails too.
+`F3NV_Array` became Cleanroom UI's `CRUI_Array` on 2026-11-12 (`25fe7c4e`).
 
 What follows is the measurement that led here.
 
@@ -208,7 +211,7 @@ not for strings, so a converted script ordering strings would be recorded as
 failing instead of falling back. None of the 32 built `compile_state.json`
 files records that message today.
 
-## <a id="anim-text"></a>3. AnimTextData is ours (built 2026-11-11, not built in game)
+## <a id="anim-text"></a>3. AnimTextData is ours (built 2026-11-11, in every build since 2026-11-12)
 
 The `-GenerateAnimInfo` stage is gone; `build_finish._anim_text` writes every
 AnimTextData file the plugin needs (`havok/anim_text.py`,
@@ -218,10 +221,10 @@ the CK's; speed samples, stance torsos and fire transforms are close, not
 exact, and the game reads little of them
 ([game use](research/anim_text_data.md#game-use)). Clip records are kept in
 the work cache: about 5 minutes on the first build (19,149 clips in a
-process pool), seconds after, against the CK's 1,231 s every build. Not yet
-in a game build.
+process pool), seconds after, against the CK's 1,231 s every build. In every
+game build since 2026-11-12.
 
-## <a id="lips"></a>7. Lips from loudness when LipGenerator can't (built 2026-11-11, not built in game)
+## <a id="lips"></a>7. Lips from loudness when LipGenerator can't (built 2026-11-11, in every build since)
 
 A line with no `.lip` of its own still goes to LipGenerator when it is
 installed. When it is missing or fails, `voice._convert_one` used to leave

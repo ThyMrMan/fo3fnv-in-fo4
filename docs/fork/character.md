@@ -1,5 +1,7 @@
 # Character systems: attributes, skills, leveling, perks and the menu
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim character systems), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 Design only. What is built, played and next lives in
 [ROADMAP.md](ROADMAP.md#character); measurements and in-game checks live in
 [research/character_findings.md](research/character_findings.md).

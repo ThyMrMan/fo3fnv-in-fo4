@@ -134,7 +134,7 @@ has nothing to change on Fallout 4.
 | 2 | MoveToMarkerWithFade, MoveToFade | Scripted moves never happen: Pit and Thorn fighters, Strip escorts, Hoover Dam pre-battle Rangers, companions sent to wait. 263 sites | Built |
 | 3 | KillActor | Scripted deaths never happen: executions, quest outcomes, gib scenes. 143 sites | Built |
 | 4 | EnterTrigger | Code-box scripts never run: the Pit fighter prep (81 sites), Sarah's cash count, the hit-squad boxes. 99 sites | Built for 94 |
-| 5 | GetCasinoWinningsLevel | The comp guard lost its winnings term, so comps ran every poll (the Ringo stall) | Reads 0 until the [casino work](fo4_build_next.md#casino) |
+| 5 | GetCasinoWinningsLevel | The comp guard lost its winnings term, so comps ran every poll (the Ringo stall) | Built on Fallout 4: the casino's `GetLevel()` (`command_rows_fallout4.py`, [casino](fo4_casino_plan.md#records-built)); other targets read 0 |
 | 6 | RemoveAllTypedItems | Weapons are not taken at the Tops, Ultra-Luxe, Gomorrah, Silver Rush and the Fort, and companions' "give back my gear" does nothing. 273 sites | [Built](#removealltypeditems) (Fallout 4) |
 | 7 | GetPermanentActorValue | Bobbleheads never raise their S.P.E.C.I.A.L. (the `< 10` guard read `false`) | Built |
 | 8 | AddFormToFormList | Nellis boomer-kid gift and grudge lists never fill. 35 sites | Built |
@@ -147,7 +147,7 @@ has nothing to change on Fallout 4.
 | 15 | IgnoreCrime | Fallout 4's own IgnoreCrime is a stub ([R8](research/fo4_target.md)); 185 sites | [Built](fo4_plan_script_functions.md#ignore-crime) through the crime faction |
 | 16 | SetObjectiveDisplayed/Completed | The source names objectives its quest never authors (47 sites); correct as inert | Nothing to build |
 | 17 | ShowCaravanMenu, Show*MenuParams | Caravan and casino games (41 sites) | Built (`command_rows_fallout4.py`, [casino](fo4_casino_plan.md)) |
-| 18 | SetCombatStyle, SetPackDuration, GetCurrentAIProcedure, SetActorFullName, ResetInventory | 117 sites. GetCurrentAIProcedure is built ([reads](#native-read-follow-ups)); SetCombatStyle has a Fallout 4 native (`Actor.SetCombatStyle`) and SetActorFullName an F4SE one (`Form.SetName`); the others need remembered state or build data | Not built ([routes](fo4_plan_script_functions.md#decision-table)) |
+| 18 | SetCombatStyle, SetPackDuration, GetCurrentAIProcedure, SetActorFullName, ResetInventory | 117 sites. GetCurrentAIProcedure is built ([reads](#native-read-follow-ups)); SetCombatStyle (`Actor.SetCombatStyle`) and SetActorFullName (F4SE `Form.SetName`) are built on Fallout 4 since f3nv-0.7 (`command_rows_fallout4.py`); the others need remembered state or build data | SetPackDuration, ResetInventory not built ([routes](fo4_plan_script_functions.md#decision-table)) |
 | 19 | SetBroadcastState, StartRadioConversation, PlayMusic | Radio and music cues (42 sites) | Radio calls built ([radio](fo4_radio.md)); PlayMusic not built |
 | 20 | AddAchievement, SetSecuritronExpression, setRumble, PCB, ForceTerminalBack | Achievements, face screens, controller rumble, cell buffers, terminal menus (204 sites) | Tier 3 |
 
@@ -167,7 +167,7 @@ scripts) to 45 (37).
 | <a id="moves"></a>MoveToMarkerWithFade, MoveToFade | `MoveTo(marker)` | The MoveTo handler. FNV fades only the player's screen; the move itself is the same |
 | IsImagespaceActive | `0` | Only waited on the fade above, which no longer plays |
 | <a id="entertrigger"></a>*trigger*.EnterTrigger *actor* | `(trigger as <its script>).OnTriggerEnter(actor)` | Only when the trigger's script authors `OnTriggerEnter` and no `OnTrigger`. On Fallout 4 an `OnTrigger` body becomes a loop that runs until a leave event, which a forced entry never sends. The other 5 sites stay markers |
-| <a id="casino"></a>GetCasinoWinningsLevel | `0` | No casino game runs in the converted build, so no comp is owed. The guard now reads `If 0 == 1 && SmallFry == 0`. A stopgap: the real read waits on the [casino work](fo4_build_next.md#casino), which tracks winnings per casino against the CSNO Max Winnings |
+| <a id="casino"></a>GetCasinoWinningsLevel | `0` | No casino game ran in the converted build then, so no comp was owed. The guard read `If 0 == 1 && SmallFry == 0`. That stopgap stays for other targets; on Fallout 4 the casino work replaced it with the casino's `GetLevel()` ([records](fo4_casino_plan.md#records-built)) |
 | <a id="permanent-av"></a>GetPermanentActorValue, GetPermAV | the AV handler's base read | S.P.E.C.I.A.L. reads through `TES4Polyfill.GetTES4ActorValue`, which on Fallout 4 is the actor value itself |
 | AddFormToFormList *list* *form* | `list.AddForm(form)` | |
 | OpenTeammateContainer | `Actor.OpenInventory(True)` | On the speaker in a topic info |
@@ -499,6 +499,8 @@ five are built 2026-11-06, not played:
   [decision table](fo4_plan_script_functions.md#decision-table). On
   2026-11-23, 659 markers were left, 177 of them on functions with a
   Fallout 4 native ([audit](../audits/fo4_redo_audit_2026-11-23.md#natives)).
+  Those native rows were built 2026-11-24 (f3nv-0.7): 659 → 510 markers
+  ([phase 2](fo4_plan_script_functions.md#phases)).
 
 ## <a id="measuring"></a>Measuring again
 

@@ -1,5 +1,7 @@
 # Quest Completability Audit — Oblivion.esm conversion
 
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim build audit), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+
 **Date:** 2026-07-17 · **Branch:** `quest-audit` (worktree off `papyrus-extension-and-speedup` @ 666faeb)
 **Scope:** all 390 QUST records in Oblivion.esm (GOTY, incl. Shivering Isles)
 

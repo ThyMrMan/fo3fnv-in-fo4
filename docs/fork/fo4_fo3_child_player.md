@@ -1,12 +1,15 @@
 # Fallout 3's child player on Fallout 4
 
 **Code:** `script_convert/command_rows.py` (`setscale`), `script_convert/command_rows_fallout4.py`
-(no rows yet for `AgeRace`, `SetPCToddler`, `SetPCYoung`, `MatchRace`),
+(`AgeRace`; no rows yet for `SetPCToddler`, `SetPCYoung`, `MatchRace`),
+`fo4_import/helpers_child.py` (the child race),
 `fo4_import/spike/npcs.py` and `equipment.py` (child NPCs on `HumanChildRace`).
 
 How the Vault 101 childhood (and Tranquility Lane) should play in the FO4
-conversion. A plan: the age-1 scale already converts; the age-10 child
-race is designed here and needs an in-game spike before it is built.
+conversion. The age-1 scale converts; the age-10 child race was built on
+2026-11-16 without the in-game spike ([as built](#built)). Play that day
+showed the race height missing; the `SetScale` fix for it is not played
+([child height](#child-height)).
 Status is in [ROADMAP.md](ROADMAP.md#fo4-app); the spike itself is
 [fo4_fo3_plan.md](fo4_fo3_plan.md).
 
@@ -54,7 +57,8 @@ Measured in `temp/fo4_scripts/Fallout3.esm` (the 2026-11-12 spike build):
 - `player.setscale .4` / `1` → `Game.GetPlayer().SetScale(0.4)` / `(1)`
   (the shared `setscale` row, `actor_only objref_shared`).
 - `SetPCToddler`, `SetPCYoung`, `AgeRace` and `MatchRace` → `;NE: TODO:`
-  comments, so they do nothing.
+  comments, so they do nothing. (`AgeRace` converts since 2026-11-16:
+  [as built](#built).)
 
 Consequence at age 10: the player stays on `HumanRace` and is given the
 converted child jumpsuit (`KIDVaultSuitChild101` → a copy of

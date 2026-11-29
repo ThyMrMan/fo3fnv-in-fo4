@@ -6,8 +6,8 @@ what is next. Dates, counts and history are in the
 
 ## <a id="fo4-state"></a><a id="alpha"></a>Where it stands
 
-**Release:** [f3nv-0.7](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.7),
-an alpha (prerelease, 2026-11-25). A fresh download converts either game,
+**Release:** [f3nv-0.17](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.17),
+an alpha (prerelease, 2026-11-29). A fresh download converts either game,
 faces included, and a new release unzips beside the old one and reuses its
 work folder ([work folder](fo4_gui.md#work-folder)). The build no longer
 runs any Creation Kit tool; it still needs the CK's script sources
@@ -20,9 +20,10 @@ in the [changelog](../../CHANGELOG.md).
 - **Fallout 3** is experimental. Its opening in Vault 101 is built and played
   by our automated story runs. The whole Capital Wasteland and its five DLC
   build, but are unplayed past the vault door.
-- **The app** converts either game, its DLC and mods. Its first real-world
-  run, a fresh 0.2 download to a New Vegas build in about 80 minutes, built
-  everything but the faces; 0.3 fixes those.
+- **The app** converts either game, its DLC and mods, and queues several
+  conversions (0.12). Its first real-world run, a fresh 0.2 download to a
+  New Vegas build in about 80 minutes, built everything but the faces; 0.3
+  fixed those, and 0.8 to 0.15 fixed DLC rebuilds that testers hit.
 
 Most of what is left is play-testing and fixing what testers find.
 
@@ -143,6 +144,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Companion perks, skill books, Intense Training | Built, not played | Comprehension's extra point | [books](fo4_pipeline.md#skill-books) |
 | Skill magazines | Works | | [consumables](fo4_pipeline.md#consumable-effects) |
 | Karma | Partial | Theft karma untested | [standings](fo4_pipeline.md#standings) |
+| Disposition and crime counts | Built, not played | | [disposition](fo4_pipeline.md#disposition), [crimes](fo4_pipeline.md#crime-counts) |
 | Reputation | Built, not played | The title-change box has no text | [reputation](fo4_pipeline.md#reputation-messages) |
 | Challenges | Partial | 67 of 105 counted | [left out](fo4_pipeline.md#challenges-left-out) |
 | Hardcore mode | Built, not played | No settings-menu switch (an aid item turns it on) | [Hardcore](fo4_hardcore.md#built) |
@@ -195,16 +197,17 @@ Most of what is left is play-testing and fixing what testers find.
 | New Vegas mods (about 20) | Partial | Played only in Doc Mitchell's house | [mod builds](fo4_mod_builds.md) |
 | Fallout 3 opening | Partial | The walk to the vault door sticks in the story runs | [FO3](fo4_fo3_plan.md) |
 | Fallout 3 world and DLC | Built, not played | | [FO3](fo4_fo3_plan.md#next) |
-| Fallout 3's child player | Partial | Scale converted; the child race is planned | [child player](fo4_fo3_child_player.md) |
+| Fallout 3's child player | Built, not played | The child race (built 2026-11-16) played without its height; the height fix not played | [child player](fo4_fo3_child_player.md#child-race) |
 
 ### <a id="fo4-app"></a>The app and installing
 
 | Feature | State | What's left | Doc |
 |---|---|---|---|
-| Conversion app | Built, not played | First end-to-end run from a fresh download | [app](fo4_gui.md#convert-screen) |
+| Conversion app | Partial | Used end to end since 0.2; the queue (0.12) and DLC rebuilds (fixed through 0.15) not yet confirmed by testers | [app](fo4_gui.md#convert-screen), [queue](fo4_gui.md#queue) |
 | Installing | Built, not played | README steps not yet followed on a clean setup | [install](../../README.md#install) |
 | Replacements | Partial | Named profiles and a Wabbajack list | [replacements](fo4_replacements.md#direction) |
 | Building without the Creation Kit | Partial | Faces and collision are ours alone (Elric and the CK FaceGen fallback dropped 2026-11-24); scripts Caprica cannot compile still go to Fallout 4's compiler, and its script sources must be installed | [CK replacements](fo4_ck_replacements.md) |
+| Light plugins (opt-in, for converted mods) | Built, not played | | [design](research/fo4_light_plugins.md#design) |
 | Linux and macOS | Partial | Never tried; the pinned zlib and the script compile are Windows-only ([blockers](../audits/fo4_redo_audit_2026-11-23.md#off-windows)) | [Windows tools](fo4_gui.md#windows-tools) |
 
 ## <a id="known-bugs"></a>Known bugs a player will see
@@ -229,6 +232,10 @@ Most of what is left is play-testing and fixing what testers find.
   ([IsAnimPlaying](fo4_plan_script_functions.md#phases)).
 - Explosives-kill challenges counting only while an explosive is equipped
   ([explosive kills](fo4_pipeline.md#challenges-explosives)).
+- A scripted fight that never ends and draws in bystanders (Fallout 3's
+  Tunnel Snakes) ([fight ends](fo4_pipeline.md#fight-ends)).
+- The Pip-Boy, companions' gear and slave collars showing up as loot
+  ([Non-Playable items](fo4_pipeline.md#non-playable-items)).
 
 Please report what you find in
 [the issues](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues).
@@ -243,8 +250,7 @@ designed.
 ### Finishing the conversion
 
 - **Fallout 3 past Vault 101:** the Capital Wasteland and its DLC played
-  through, and the player as a child in the opening
-  ([next](fo4_fo3_plan.md#next), [child player](fo4_fo3_child_player.md#child-race)).
+  through ([next](fo4_fo3_plan.md#next)).
 - **Tale of Two Wastelands, or our own version:** both games in one load
   order, with travel between them and one opening that asks which game to
   start ([TTW](fo4_fo3_plan.md#ttw)).
@@ -279,7 +285,9 @@ designed.
 - **Side-by-side screenshots** of the old game and the conversion, to
   catch where the look drifts ([plan](appearance_compare_tool.md)).
 - **Faster builds and scripts:** the build's hot spots in native code, and
-  lighter converted scripts ([build speed](fo4_build_speed.md),
+  lighter converted scripts; the clip codec's array reader and writer are
+  built, and a journal that replays only changed units is groundwork behind
+  `F3NV_JOURNAL=1` ([build speed](fo4_build_speed.md),
   [script speed](performance.md#papyrus)).
 
 ### Fallout 4 features, as options
@@ -300,8 +308,6 @@ designed.
 
 - **A Wabbajack modlist** with the required mods, set up and ready
   ([release plan](fo4_plan_release.md)).
-- **Light plugins** as an option, to save load-order slots
-  ([design](research/fo4_light_plugins.md#design)).
 - **Linux and macOS** builds
   ([blockers](../audits/fo4_redo_audit_2026-11-23.md#off-windows)).
 - **Other languages,** movies included ([Bink](bink_movies.md)).
@@ -400,4 +406,7 @@ Research: [Fallout 4 as the target](research/fo4_target.md),
 [new-creature mods](research/fo4_creature_rig_prior_art/fo4_new_creature_mods.md)),
 [FO4 animation replacer port](research/fo4_oar_port.md),
 [open frameworks and tools survey](research/fo4_open_landscape.md),
-[CommonLibF4 forks](research/commonlibf4_forks.md).
+[CommonLibF4 forks](research/commonlibf4_forks.md),
+[terrain and object LOD](research/fo4_lod_research.md),
+[NifSkope Wild Wasteland Edition against Elric](research/nifskope_wwe_test.md),
+[nv-rs as the FNV timeline recorder](research/nv_rs.md).
