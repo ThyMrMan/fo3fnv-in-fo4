@@ -1462,7 +1462,7 @@ def test_a_left_out_package_is_in_the_readiness_report_and_a_tested_item_is_made
     packages, forms = _packages_for(packs, {0x500: 0x900500}), {}
     assert packages.package('00000101', forms) == 0
     assert packages.builder.readiness.entries == [
-        {'kind': RD.PACKAGE_LEFT_OUT, 'owner': '00000101', 'detail': 'NellisFindJanet (find target not furniture, an item or an actor)'}]
+        {'kind': RD.PACKAGE_LEFT_OUT, 'owner': '00000101', 'detail': 'NellisFindJanet (find target not furniture, an item, a container, flora or an actor)'}]
     assert packages.package('00000102', forms) == 0x77 and forms == {0x500: 0x900500}
 
 
@@ -1511,7 +1511,7 @@ def test_a_find_aimed_at_furniture_sits_in_a_chair_near_its_location():
     assert packages._find(rec, {0x1EFFF: 0x0201EFFF}) == ('SitFoundRef', struct.pack('<iIi', 0, 0x0201EFFF, 350))
     npcs = {**rec, 'PTDT.Target': '14'}
     assert packages._find(npcs, {0x1EFFF: 0x0201EFFF}) == (PK.FIND_FOLLOW, struct.pack('<iIi', 0, 0x0201EFFF, 350))
-    assert packages._find({**rec, 'PTDT.Target': '1'}, {}) == 'find target not furniture, an item or an actor'
+    assert packages._find({**rec, 'PTDT.Target': '1'}, {}) == 'find target not furniture, an item, a container, flora or an actor'
 
 
 def test_a_find_opens_its_door_and_one_without_a_target_wanders_at_its_location():
@@ -1554,7 +1554,7 @@ def test_a_find_aimed_at_a_placed_seat_sits_in_it():
     forms = {0x960C1: 0x020960C1, 0xB372A: 0x020B372A, 0x1234: 0x02001234}
     assert packages._find(rec, forms) == ('Sit', struct.pack('<iI', 0, 0x020960C1))
     assert packages._find({**rec, 'PTDT.Target': '000B372A'}, forms) == ('Acquire', struct.pack('<iIi', 0, 0x020B372A, 0))
-    assert packages._find({**rec, 'PTDT.Target': '00001234'}, forms) == 'find target not furniture, an item or an actor'
+    assert packages._find({**rec, 'PTDT.Target': '00001234'}, forms) == 'find target not furniture, an item, a container, flora or an actor'
 
 
 def test_a_find_of_an_item_by_form_or_type_finds_it_near_its_place_and_picks_it_up():
@@ -1575,7 +1575,7 @@ def test_a_find_of_an_item_by_form_or_type_finds_it_near_its_place_and_picks_it_
     assert AQ.acquire_values(meat) == {AQ.COUNT_SLOT: struct.pack('<i', 1), AQ.STEAL_SLOT: b'\1',
                                        AQ.PICKPOCKET_SLOT: b'\1', AQ.KILL_SLOT: b'\1'}
     assert AQ.acquire_values(chems)[AQ.COUNT_SLOT] == struct.pack('<i', 1)
-    assert packages._find({**meat, 'PTDT.Target': '00006000'}, {}) == 'find target not furniture, an item or an actor'
+    assert packages._find({**meat, 'PTDT.Target': '00006000'}, {}) == 'find target not furniture, an item, a container, flora or an actor'
 
 
 def test_a_follow_of_an_actor_not_placed_follows_one_found_and_a_seat_by_base_sits_in_one_found():

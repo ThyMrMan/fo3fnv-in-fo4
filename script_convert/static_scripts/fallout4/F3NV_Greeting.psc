@@ -20,7 +20,7 @@ Event OnBegin(ObjectReference akSpeakerRef, bool abHasBeenSaid)
       waited += 0.1
     EndWhile
   EndIf
-  TES4Polyfill.StartConversation(Greeting, akSpeakerRef)
+  TES4Polyfill.OpenConversation(Greeting, akSpeakerRef)
   Actor speaker = akSpeakerRef as Actor
   If !speaker || ScriptPackages && ScriptPackages.Talked(speaker)
     Return

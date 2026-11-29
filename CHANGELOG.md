@@ -5,6 +5,46 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.18 (2026-11-29)
+
+**After upgrading:** rebuild your converted games and DLC ("Rebuild what
+changed"). Records, scripts and the helper plugin (FalloutHelpers.esl)
+changed. Saves keep working: no existing record moved.
+
+### Fixed
+- **Sunny's well geckos die when Sunny or Cheyenne kills them.** Once you
+  joined the fight at the third well, only your own shots could finish a
+  gecko. Anyone else's killing blow left it down for a moment, and then
+  it got back up at full health. The settler there is again kept alive
+  only until someone hits a gecko, as in New Vegas. The same fix lets the
+  Chauncey assassin die once Chauncey is dead.
+- **Doc Mitchell starts the psych test soon after you sit on the couch.**
+  It could take a long time to start. Talking to him while waiting no
+  longer plays his "leaving the house" lines on top of the test.
+- **A character who is already talking isn't pulled into a second
+  conversation.** A script asking them to talk waits instead of starting
+  one over the first.
+- **Your friends no longer side with a scripted attacker.** When a
+  script turned someone against you, characters in the player's faction
+  treated the attacker as an ally of yours (in Fallout 3, Andy and the
+  Vault 101 family). The two sides now have factions of their own.
+- **Hoover Dam's seven placed C4 charges are back.** They were left out
+  of the conversion.
+- **Creatures whose level follows yours fight as well as in New Vegas.**
+  Their combat skill now includes the level bonus.
+
+### Changed
+- **Characters follow more of their New Vegas routines:**
+  - Prospectors and bighorners search containers and plants.
+  - Cachino sits down across from Big Sal.
+  - Stacey runs off the way her quest sends her.
+  - Fisto's routines recognize him.
+  - Scripted shots fire: Nero, Sal and Cachino, Duke's men, and
+    Archimedes.
+- **Routine settings carry over:** a routine's own fighting style, and its
+  "no idle animations", "pretend in combat" and "don't warn or attack"
+  settings.
+
 ## f3nv-0.17 (2026-11-29)
 
 **After upgrading:** rebuild your converted games and DLC ("Rebuild what

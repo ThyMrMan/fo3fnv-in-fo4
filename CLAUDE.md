@@ -49,7 +49,8 @@ caching, skipped record types, the export text format, and the directory layout.
   the user thinking out loud about an approach is not permission to build. Build
   only on "do it" / "implement" / "fix". Bugs you notice along the way get
   reported, not fixed.
-- **A task gets finished: fixed, built, verified — without ending the turn.**
+- **A task gets finished: fixed, tested, verified — without ending the turn**
+  (builds are the user's call: [no builds](#no-builds)).
   Don't end the turn to give a status update, offer options ("which do you
   want?" — pick one), ask "want me to X?" (do X), or hand back a diagnosis
   without the fix. If something asked for is still unsolved, you are not done.
@@ -310,22 +311,19 @@ comes from what actually solved 46 recent bugs
   down, say so. Test scripts print as they go and write each result as computed;
   on timeout, use what was written — never re-run the same sweep smaller. This
   limit does not apply to real pipeline runs.
-- 🛑 **Only the main session starts a Fallout 4 game build.** A sub-session or
-  agent edits, runs its targeted tests, then reports "ready" to the main
-  session (with any extra step the build needs) and waits; it never writes
-  `temp/profile_data` or deploys. Before using a built plugin, check its
-  `<plugin>.build.json` says `finished`
-  ([build stamp](docs/fork/fo4_pipeline.md#build-stamp)).
-- **Builds queue themselves; launch them without checking the load.** `convert.py`,
-  `create_lod.py` and `fo4_import.pipeline.run` take a machine-wide lock
+- 🛑 <a id="no-builds"></a>**Never start a build yourself** — no game build, no
+  `--*-only` stage, no LOD, no pack, no laptop build, main session or not. The
+  user decides case by case when to build and how big. Finish with edits and
+  targeted tests, then report which builds the change needs (the table below)
+  and stop. Run one only when the user asks for that build in this turn.
+  Before using a built plugin, check its `<plugin>.build.json` says
+  `finished` ([build stamp](docs/fork/fo4_pipeline.md#build-stamp)).
+- **Builds queue themselves.** `convert.py`, `create_lod.py` and
+  `fo4_import.pipeline.run` take a machine-wide lock
   ([heavy_lock](docs/commentary/performance.md#one-heavy-job-at-a-time)), so a
   build that prints "Waiting for the running heavy job" is queued, not hung.
-  Targeted tests first, then builds. While yours runs, wait for its completion
-  notification and don't fill the wait with busywork.
-- **Don't start a build until you're sure the fix is correct:** edits finished,
-  targeted tests passed, your own diff re-read.
-- <a id="build-every-file"></a>**Build every stage your changes touch before
-  reporting back**, into `output/`, so the user can launch the game immediately:
+- <a id="build-every-file"></a>**Which builds a change needs** — name every
+  stage your changes touch in the report:
 
   | Changed | Run |
   |---|---|
@@ -347,10 +345,10 @@ comes from what actually solved 46 recent bugs
   copy overrides the other's, so a stale copy breaks every game's newer calls.
 
   Several areas means several stages. Other flags:
-  `--extract-only`, `--prune-textures-only`, `--pack-zip-only`. Report what you
-  built and any failures verbatim; if a stage can't be run, say which and why.
-- <a id="blast-radius"></a>**After the build, measure the change's blast radius
-  and read it for regressions before reporting.** Count every site the change
+  `--extract-only`, `--prune-textures-only`, `--pack-zip-only`.
+- <a id="blast-radius"></a>**Measure the change's blast radius and read it for
+  regressions before reporting** — from the export, the existing build or a
+  scoped census, never by starting a build. Count every site the change
   touches in at least the file you are working on (or its master if examples are few) and read each one that now behaves differently. A fix that is right for the bug's script is often wrong elsewhere. Report the counts and any regression, and fix it.
 - 🛑 **`-f` takes the plugin's filename, never the mod or folder name:**
   `-f TR_Mainland.esm`, not `-f "Tamriel Rebuilt 25.08.12"`. A wrong name

@@ -564,10 +564,11 @@ class Npcs:
             elif rec is not None and (_traits_templated(rec) or _model_templated(rec) and not self.creatures.converts(fnv)):
                 self.made[fnv] = self._templated(fnv)
             else:
-                self.made[fnv] = None
+                converts = self.creatures.converts(fnv)
+                self.made[fnv] = self.creatures.reserved(fnv) if converts else None
                 packages = (self.builder.packages.for_npc(self.creatures.source(rec, USE_PACKAGES), self.form_map)
-                            if self.creatures.converts(fnv) else [])
-                self.made[fnv] = self.creatures.base(fnv, packages) if self.creatures.converts(fnv) else None
+                            if converts else [])
+                self.made[fnv] = self.creatures.base(fnv, packages) if converts else None
         return self.made[fnv]
 
     def actor_form(self, fnv_hex: str) -> 'int | None':

@@ -95,8 +95,34 @@ EndFunction
 
 ; fallout4: new
 Faction Function _PlayerEnemyFaction() Global
-  {Fallout4.esm's PlayerEnemyFaction (0x106C2F): its sole relation is Enemy of PlayerFaction, which returns it. Skyrim's WIPlayerEnemyFaction in the shared helpers.}
-  Return Game.GetFormFromFile(0x00106C2F, "Fallout4.esm") as Faction
+  {FalloutHelpers.esl's F3NV_PlayerFoe (0xC04): its sole relation is Enemy of F3NV_PlayerSide (_PlayerSideFaction), which only the player joins. Not Fallout4.esm's PlayerEnemyFaction, an Enemy of all PlayerFaction, which FO3/FNV NPCs share with the player (Andy, the Vault 101 family). Skyrim's WIPlayerEnemyFaction in the shared helpers. See docs/fork/fo4_pipeline.md#fight-ends}
+  Return Game.GetFormFromFile(0x00000C04, "FalloutHelpers.esl") as Faction
+EndFunction
+
+; fallout4: new
+Faction Function _PlayerSideFaction() Global
+  {FalloutHelpers.esl's F3NV_PlayerSide (0xC05): the player's side of a scripted fight, the Enemy of _PlayerEnemyFaction.}
+  Return Game.GetFormFromFile(0x00000C05, "FalloutHelpers.esl") as Faction
+EndFunction
+
+; fallout4: new
+Function UseWeapon(Actor akActor, ObjectReference akTarget, Package akPackage, F3NV_ScriptPackages akPackages) Global
+  {FNV UseWeapon: akActor runs akPackage, the Use Weapon package the build made from the call, as a script package until its shots are fired (F3NV_UseWeaponPackage takes it back out); the package shoots akActor's linked ref on FalloutHelpers.esl's F3NV_UseWeaponTarget (0xC06), set to akTarget here. See docs/fork/fo4_pipeline.md#script-use-weapon}
+  If akActor == None || akPackage == None || akPackages == None
+    Return
+  EndIf
+  akActor.SetLinkedRef(akTarget, Game.GetFormFromFile(0x00000C06, "FalloutHelpers.esl") as Keyword)
+  akPackages.Add(akActor, akPackage)
+EndFunction
+
+; fallout4: new
+Function _LeavePlayerFight(Actor akActor) Global
+  {akActor leaves the scripted fight on the player: _PlayerEnemyFaction, and Fallout4.esm's PlayerEnemyFaction (0x106C2F), which builds before f3nv-0.18 put attackers in and saves keep.}
+  Faction foe = _PlayerEnemyFaction()
+  If foe
+    akActor.RemoveFromFaction(foe)
+  EndIf
+  akActor.RemoveFromFaction(Game.GetFormFromFile(0x00106C2F, "Fallout4.esm") as Faction)
 EndFunction
 
 ; fallout4: new
@@ -128,6 +154,7 @@ Bool Function ForceCombatNow(Actor akAttacker, Actor akTarget, Faction akAttacke
     player.RemoveFromFaction(akVictims)
   EndIf
   If akTarget == player || akAttacker == player
+    player.AddToFaction(_PlayerSideFaction())
     If akTarget == player
       akAttacker.AddToFaction(_PlayerEnemyFaction())
     Else
@@ -234,13 +261,11 @@ Function EndCombat(Actor akActor, Faction akAttackers) Global
   If akAttackers != None
     akActor.RemoveFromFaction(akAttackers)
   EndIf
-  If hatesPlayer != None
-    akActor.RemoveFromFaction(hatesPlayer)
-  EndIf
+  _LeavePlayerFight(akActor)
   akActor.StopCombat()
   akActor.StopCombatAlarm()
   If onPlayer
-    StandDownRallied(akActor, hatesPlayer)
+    StandDownRallied(akActor)
     player.StopCombatAlarm()
   EndIf
 EndFunction
@@ -252,7 +277,7 @@ Faction Function _RalliedFaction() Global
 EndFunction
 
 ; fallout4: new
-Function StandDownRallied(Actor akActor, Faction akHatesPlayer) Global
+Function StandDownRallied(Actor akActor) Global
   {The actors RallyAllies brought into akActor's fight on the player leave it with akActor: loaded within 8192 units, in _RalliedFaction, akActor's Ally or Friend. See docs/fork/fo4_pipeline.md#fight-ends}
   Faction rallied = _RalliedFaction()
   If !rallied
@@ -268,7 +293,7 @@ Function StandDownRallied(Actor akActor, Faction akHatesPlayer) Global
       Actor a = found[i] as Actor
       If a && a.IsInFaction(rallied) && a.GetFactionReaction(akActor) >= 2
         a.RemoveFromFaction(rallied)
-        a.RemoveFromFaction(akHatesPlayer)
+        _LeavePlayerFight(a)
         a.StopCombat()
         a.StopCombatAlarm()
         left += 1
@@ -1017,6 +1042,18 @@ Function TraceHit(ObjectReference akTarget, ObjectReference akAggressor, Form ak
 EndFunction
 
 ; fallout4: new
+Function DieUnlessKept(Actor akActor, ObjectReference akAggressor) Global
+  {The end of an OnHit that can reset its actor's health. The actor is Protected so a lethal hit can't land first. A hit that leaves it at no health was not reset, so it dies to the aggressor. See docs/fork/fo4_pipeline.md#hit-proof}
+  If akActor && !akActor.IsDead() && akActor.GetValue(AV("Health")) <= 0.0
+    If Tracing()
+      TraceWrite("hit", TraceName(akActor) + "|" + TraceName(akAggressor) + "|not kept alive")
+    EndIf
+    akActor.SetProtected(False)
+    akActor.Kill(akAggressor as Actor)
+  EndIf
+EndFunction
+
+; fallout4: new
 Function TraceDeath(ObjectReference akDead, Actor akKiller) Global
   {A scripted actor's OnDeath: who died and who killed them.}
   If Tracing()
@@ -1311,10 +1348,39 @@ EndFunction
 
 ; fallout4: new
 Function StartConversation(Scene akScene, ObjectReference akSpeaker, ObjectReference akListener = None) Global
-  {FO3/FNV StartConversation: the speaker fills alias 0 (Speaker) of the scene's quest, an NPC listener other than the speaker alias 1000 (Listener), and the scene starts; with the player its line starts the menu scene. Nothing while it plays.}
+  {FO3/FNV StartConversation from a script: OpenConversation, but nothing while akSpeaker is already in a conversation (InConversation), as FO3/FNV start none for an actor already talking. Doc's couch timer had queued his exit greeting behind the psych test the player's activation opened. See docs/fork/fo4_pipeline.md#talking-already}
+  If akScene && akSpeaker && InConversation(akSpeaker, akScene.GetOwningQuest())
+    If Tracing()
+      TraceWrite("scene", akScene + "|" + akSpeaker + "|" + akListener + "|already talking")
+    EndIf
+    Return
+  EndIf
+  OpenConversation(akScene, akSpeaker, akListener)
+EndFunction
+
+; fallout4: new
+Bool Function InConversation(ObjectReference akSpeaker, Quest akOwner) Global
+  {Whether akSpeaker is in a conversation: the scene the last OpenConversation opened for it still plays, it is in a playing scene of akOwner, or it is the dialogue gate's speaker and the talk goes on (PlayerIsInDialogue).}
+  F3NV_State kept = SourceState()
+  If kept.Opener == akSpeaker && kept.Opened && kept.Opened.IsPlaying()
+    Return True
+  EndIf
+  Scene current = akSpeaker.GetCurrentScene()
+  If current && current.IsPlaying() && current.GetOwningQuest() == akOwner
+    Return True
+  EndIf
+  Return kept.Talker == akSpeaker && PlayerIsInDialogue()
+EndFunction
+
+; fallout4: new
+Function OpenConversation(Scene akScene, ObjectReference akSpeaker, ObjectReference akListener = None) Global
+  {A conversation opening: the speaker fills alias 0 (Speaker) of the scene's quest, an NPC listener other than the speaker alias 1000 (Listener), and the scene starts; with the player its line starts the menu scene. Nothing while it plays.}
   If !akScene || !akSpeaker || akScene.IsPlaying()
     Return
   EndIf
+  F3NV_State kept = SourceState()
+  kept.Opened = akScene
+  kept.Opener = akSpeaker
   Quest owner = akScene.GetOwningQuest()
   (owner.GetAlias(0) as ReferenceAlias).ForceRefTo(akSpeaker)
   If akListener && akListener != akSpeaker
@@ -1512,7 +1578,7 @@ EndFunction
 Function TalkerActivate(Scene akGreeting, ObjectReference akTalker, ObjectReference akActionRef) Global
   {FO3/FNV default activation of a talking activator (an intercom): by the player it opens the talker's GREETING, as StartConversation does, said as whoever SetTalkingActivatorActor named; by anyone else, the game's own activation. Fallout 4's own activation of a talking activator opens no greeting.}
   If akActionRef == Game.GetPlayer()
-    StartConversation(akGreeting, akTalker)
+    OpenConversation(akGreeting, akTalker)
   Else
     akTalker.Activate(akActionRef, true)
   EndIf

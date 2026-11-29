@@ -1,0 +1,154 @@
+"""The package pass (closing-drift G2): looting Finds, flee by way of a location, a seat at the location, a
+creature's own packages naming it, package flags and combat styles, and script UseWeapon calls.
+
+See: docs/fork/fo4_plan_closing_drift.md#g2
+"""
+
+import itertools
+import struct
+from collections import Counter
+from types import SimpleNamespace
+
+from fo4_import.spike import acquire as AQ
+from fo4_import.spike import npcs as NP
+from fo4_import.spike import packages as PK
+from fo4_import.spike import script_use_weapon as UW
+from tes5_import.base.tes5_reader import subrecords
+from tes5_import.base.writer import pack_subrecord
+
+
+def _procedures(body: bytes) -> list:
+    """[(procedure name, Success Completes, PKC2 input indexes)] of an authored package body, in tree order."""
+    subs = list(subrecords(body))
+    return [(subs[i + 2][1].rstrip(b'\0').decode(), struct.unpack('<I', subs[i + 3][1])[0],
+             [d[0] for _, d in itertools.takewhile(lambda s: s[0] == b'PKC2', subs[i + 4:])])
+            for i, (t, d) in enumerate(subs) if t == b'ANAM' and d == b'Procedure\0']
+
+
+def _bare_packages(**kw) -> PK.Packages:
+    """A Packages with no index but `kw`'s attributes, and none of the find targets placed."""
+    packages = PK.Packages.__new__(PK.Packages)
+    packages.furniture, packages.activated, packages.carried = set(), set(), set()
+    packages.builder = SimpleNamespace(items=SimpleNamespace(records={}, item=lambda fid: None), bases={})
+    packages.__dict__.update(kw)
+    return packages
+
+
+def test_a_find_of_containers_or_flora_activates_what_it_finds():
+    """A prospector's Find of containers (FNV 5) and a bighorner's of flora (10) are a FindActivate near their
+    place selecting FO4's Containers (4) and Flora (9), their count how many to activate; its Activate takes the
+    Find's list and completes the package.
+    See: docs/fork/fo4_pipeline.md#find-activate
+    """
+    loot = {'PKDT.Type': PK.FNV_FIND, 'PTDT.Type': '2', 'PTDT.Target': '5', 'PTDT.Count': '5', 'PLDT.Type': '2',
+            'PLDT.Radius': '4000'}
+    assert _bare_packages()._find(loot, {}) == (PK.FIND_ACTIVATE, struct.pack('<iIi', 2, 0, 4000))
+    assert AQ.activated_selector(loot) == struct.pack('<iIi', 2, 4, 0)
+    assert AQ.activated_selector({**loot, 'PTDT.Target': '10'}) == struct.pack('<iIi', 2, 9, 0)
+    assert AQ.activate_values(loot) == {AQ.COUNT_SLOT: struct.pack('<i', 5)}
+    procs = _procedures(AQ.find_activate())
+    assert procs[0] == ('Find', 0, [0, 1, 2, 5, 5]) and procs[-1] == ('Activate', 1, [2, 3])
+
+
+def test_a_flee_from_a_target_by_way_of_a_location_flees_to_it_first():
+    """VMS49ChaseePackage flees Stacey's chaser by way of her editor location: a FleeVia there, the chaser its
+    second input and the PTDT count its Distance to Flee; one Flee procedure gets both, as vanilla's two flees do.
+    See: docs/fork/fo4_pipeline.md#flee-via
+    """
+    rec = {'PKDT.Type': PK.FNV_FLEE, 'PLDT.Type': '3', 'PLDT.Radius': '2048', 'PTDT.Type': '0',
+           'PTDT.Target': '0014EB3A', 'PTDT.Count': '256'}
+    forms = {0x14EB3A: 0x0214EB3A}
+    assert _bare_packages()._flee(rec, forms) == (PK.FLEE_VIA, struct.pack('<iIi', 3, 0, 2048),
+                                                  struct.pack('<f', 256.0))
+    assert PK._fled(rec, forms) == struct.pack('<iIi', 0, 0x0214EB3A, 0)
+    assert _bare_packages()._flee(rec, {}) == 'target not built'
+    assert _procedures(AQ.flee_via()) == [('Flee', 0, [1, 0, 5, 3, 3, 2, 5, 4, 4, 4, 255])]
+
+
+def test_a_use_item_at_aimed_at_an_actor_sits_in_its_seat_location():
+    """VMS21CachinoSalSit uses Big Sal at a chair: Cachino sits in the chair, as a Travel to a seat does; a target
+    that is no seat with a location that is none stays left out.
+    See: docs/fork/fo4_pipeline.md#seat-location
+    """
+    packages = _bare_packages(furniture={0x117D9B})
+    rec = {'PKDT.Type': '8', 'PTDT.Type': '0', 'PTDT.Target': '000E686E', 'PLDT.Type': '0',
+           'PLDT.Location': '00117D9B'}
+    forms = {0xE686E: 0x020E686E, 0x117D9B: 0x02117D9B}
+    assert packages._aimed(rec, 'Sit', forms) == ('Sit', struct.pack('<iIi', 0, 0x02117D9B, 0))
+    assert packages._aimed({**rec, 'PLDT.Location': '000E686E'}, 'Sit', forms) == 'target not a seat'
+
+
+def test_a_creatures_own_packages_can_name_it():
+    """Fisto's packages test GetIsID VFSFisto: the creature's FormID is reserved before its packages convert, so
+    the test sees it built; its base is then written on that id."""
+    seen = []
+    creatures = SimpleNamespace(records={0x11E4C2: {}}, converts=lambda fnv: True, reserved=lambda fnv: 0x2BC827,
+                                source=lambda rec, flag: rec, base=lambda fnv, packages: 0x2BC827)
+    npcs = NP.Npcs.__new__(NP.Npcs)
+    npcs.made, npcs.lists, npcs.creatures, npcs.form_map = {}, {}, creatures, {}
+    npcs.builder = SimpleNamespace(packages=SimpleNamespace(for_npc=lambda rec, fm: seen.append(dict(npcs.made)) or []))
+    assert npcs._creature(0x11E4C2) == 0x2BC827 and seen == [{0x11E4C2: 0x2BC827}]
+
+
+def test_fnv_flags_fo4_names_otherwise_are_renamed():
+    """No Idle Anims is Request Block Idles, Pretend In Combat Weapon Drawn; No Warn/Attack Behavior clears the
+    Aggro Radius interrupt, from FNV's own behavior flags or the vanilla instance's.
+    See: docs/fork/fo4_pipeline.md#package-flags
+    """
+    vanilla = struct.pack('<I4BHH', 0, 18, 0, 0, 0, 0xFFFF, 0)
+    flags = PK._pkdt({'PKDT.Flags': str(0x1000000 | 0x2000000 | PK.NO_WARN_ATTACK)}, vanilla, 0)
+    assert struct.unpack_from('<I', flags)[0] == 0x100 | 0x800000
+    assert struct.unpack_from('<H', flags, PK.INTERRUPT_FLAGS)[0] == 0xFFFF & ~PK.AGGRO_RADIUS
+    own = PK._pkdt({'PKDT.Flags': str(PK.OWN_BEHAVIOR | PK.NO_WARN_ATTACK), 'PKDT.BehaviorFlags': '255'}, vanilla, 0)
+    assert struct.unpack_from('<H', own, PK.INTERRUPT_FLAGS)[0] & PK.AGGRO_RADIUS == 0
+
+
+def test_a_package_keeps_its_own_combat_style_before_pkcu():
+    """FNV PACK CNAM (exported CNAM.CombatStyle) becomes the copy's CNAM ahead of PKCU, as Fallout4.esm orders it;
+    none without one.
+    See: docs/fork/fo4_pipeline.md#package-styles
+    """
+    vanilla = (pack_subrecord('EDID', b'V\0') + pack_subrecord('PKDT', bytes(12)) + pack_subrecord('PSDT', bytes(12))
+               + pack_subrecord('PKCU', bytes(12)) + pack_subrecord('CNAM', b'\1'))
+    rec = {'EditorID': 'Ambush'}
+    tags = [(t, d) for t, d in subrecords(PK.pack_package(0x10, rec, vanilla, b'', b'', style=0x0200ABCD)[24:])]
+    at = [t for t, _ in tags].index(b'PKCU')
+    assert tags[at - 1] == (b'CNAM', struct.pack('<I', 0x0200ABCD)) and tags[at + 1] == (b'CNAM', b'\1')
+    assert b'CNAM' not in [t for t, _ in subrecords(PK.pack_package(0x10, rec, vanilla, b'', b'')[24:])][:3]
+    styles = SimpleNamespace(records={0x3A371: {}}, of=lambda fnv: 0x0203A371)
+    packages = _bare_packages(builder=SimpleNamespace(combat_styles=styles))
+    assert packages._style({'CNAM.CombatStyle': '0003A371'}) == 0x0203A371 and packages._style({}) == 0
+
+
+def test_a_script_use_weapon_call_is_one_package_shooting_the_linked_target():
+    """Duke's `useWeapon weapNVServiceRifle DukeShootStairsREF <trap> 4 1 1 0 0` is one Use Weapon package at the
+    stairs, the converted rifle, 4 single shots, crouch and hold, not always hit, the target the helper keyword's
+    linked ref; made once, its OnEnd F3NV_UseWeaponPackage, and listed among the script packages.
+    See: docs/fork/fo4_pipeline.md#script-use-weapon
+    """
+    added = []
+    slots = {name: i for i, name in enumerate(('Always Hit?', 'Volley Fire?', 'Crouch Reload?', 'Do No Damage?',
+                                                'Hold When Blocked?', 'Volleys To Fire', 'Volley Shots Min',
+                                                'Volley Shots Max'))}
+    body = (pack_subrecord('EDID', b'V\0') + pack_subrecord('PKDT', bytes(12)) + pack_subrecord('PSDT', bytes(12))
+            + pack_subrecord('PKCU', bytes(12)) + pack_subrecord('PLDT', bytes(16))
+            + b''.join(pack_subrecord('PTDA', bytes(12)) for _ in range(2))
+            + b''.join(pack_subrecord('CNAM', bytes(4)) for _ in slots))
+    builder = SimpleNamespace(writer=SimpleNamespace(derive_formid=lambda site, key: 0x0A00F00D, own_index=0x0A,
+                                                     add_record=lambda sig, data: added.append(data)),
+                              scripts=SimpleNamespace(helper_index=1, used=[]), counts=Counter(),
+                              items=SimpleNamespace(by_name={'weapNVServiceRifle': 0x0200BEEF}.get))
+    packages = _bare_packages(builder=builder, calls={}, vanilla={'UseWeapon': body}, slots={'UseWeapon': slots},
+                              packs={}, scripted=set(), made={})
+    prop = 'TES4UseWeapon_weapNVServiceRifle__DukeShootStairsREF__4__1__1__0__0'
+    named = {'DukeShootStairsREF': 0x0201AAAA}.get
+    assert UW.use_weapon_package(packages, prop, named) == UW.use_weapon_package(packages, prop, named) == 0x0A00F00D
+    assert len(added) == 1 and builder.scripts.used == [UW.SCRIPT]
+    subs = list(subrecords(added[0][24:]))
+    assert [d for t, d in subs if t == b'PLDT'][0][:12] == struct.pack('<iIi', PK.NEAR_REFERENCE, 0x0201AAAA, 0)
+    assert [d for t, d in subs if t == b'PTDA'] == [struct.pack('<iIi', PK.TARGET_OBJECT, 0x0200BEEF, 0),
+                                                    struct.pack('<iIi', PK.TARGET_LINKED, 0x01000C06, 0)]
+    values = [d for t, d in subs if t == b'CNAM']
+    assert values[slots['Volleys To Fire']] == struct.pack('<i', 4) and values[slots['Volley Fire?']] == b'\0'
+    assert [values[slots[n]] for n in ('Crouch Reload?', 'Hold When Blocked?', 'Always Hit?')] == [b'\1', b'\1', b'\0']
+    assert packages.scripted_made() == [(prop, 0x0A00F00D)]

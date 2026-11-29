@@ -12,9 +12,12 @@ import struct
 from functools import lru_cache
 
 from fo4_import.base.install import source_walk
+from fo4_import.base.vmad import object_scripts
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike.conditions import FNV_AV_NAMES, fnv_av_name
+from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.readables import FIRST_SKILL
+from fo4_import.spike.script_effects import CONSTANT, DELIVERY
 from tes5_import.base.tes5_reader import first_sub, subrecords
 from tes5_import.base.writer import pack_subrecord
 
@@ -98,3 +101,19 @@ def with_creature_skills(fnv: int, helper_index: int):
     pairs = {actor_value_form(name, helper_index): float(combat) for name in COMBAT_SKILLS} if combat else {}
     pairs.pop(None, None)
     return (lambda subs: merged_prps(subs, pairs)) if pairs else None
+
+
+#: The script adding FNV's level term to a level-scaled creature's COMBAT_SKILLS (fCreatureCalcCombat x level).
+LEVEL_SCRIPT = 'F3NV_CreatureLevelCombat'
+
+
+def level_combat_ability(scripts) -> int:
+    """The ability running LEVEL_SCRIPT on COMBAT_SKILLS, written once through `scripts` (spike.script) effects."""
+    made, effects = scripts.effects.made, scripts.effects
+    if LEVEL_SCRIPT not in made:
+        skills = [av for av in (actor_value_form(n, scripts.helper_index) for n in COMBAT_SKILLS) if av]
+        vmad = object_scripts([(LEVEL_SCRIPT, {}, {'Skills': ('objects', skills)})])
+        effect = effects.vmad_effect(LEVEL_SCRIPT, vmad, DELIVERY['Self'], CONSTANT)
+        made[LEVEL_SCRIPT] = effects.ability(LEVEL_SCRIPT, effect_pair(effect, 0.0, 0, 0))
+        scripts.used.append(LEVEL_SCRIPT)
+    return made[LEVEL_SCRIPT]

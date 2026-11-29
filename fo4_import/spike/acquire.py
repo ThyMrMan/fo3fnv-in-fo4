@@ -38,6 +38,23 @@ TREE = ('Sequence', 2), ('Simultaneous', 2), ('Find', 0, (0, 1, 2, 8, 8)), ('Seq
     ('Acquire', 1, (2, 3, 4, 5, 6))
 
 
+#: FNV object types a Find activates, not picks up (Containers 5, Flora 10), as FO4's (xEdit wbObjectTypeEnum).
+ACTIVATED_TYPES = {'5': 4, '10': 9}
+#: The Find-then-Activate package's inputs: where to look, what, the found list, how many, and the Bools.
+ACTIVATE_INPUTS = (*INPUTS[:3], ('Int', 'CNAM', struct.pack('<i', 1), 'NumToActivate'),
+                   ('Bool', 'CNAM', b'\1', 'bTrue'), ('Bool', 'CNAM', b'\0', 'bFalse'))
+#: Its tree: FIND_ACQUIRE's, Activate (Target, NumToActivate) of the found list in Acquire's place.
+ACTIVATE_TREE = ('Sequence', 2), ('Simultaneous', 2), ('Find', 0, (0, 1, 2, 5, 5)), ('Sequence', 2), \
+    ('Travel', 0, (0, 255, 255, 255, 255)), ('Sandbox', 0, (0, 4, 4, 4, 4, 4, 4, *[255] * 7)), \
+    ('Activate', 1, (2, 3))
+#: Flee-from-by-way-of inputs: where to flee first, whom from, FleeFrom's distance and avoid-node radius, the Bools.
+FLEE_VIA_INPUTS = (('Location', 'PLDT', struct.pack('<iIiI', 12, 0, 500, 0), 'Flee To Location'),
+                   ('SingleRef', 'PTDA', struct.pack('<iIi', 0, 0x14, 0), 'Flee From Ref'),
+                   ('Float', 'CNAM', struct.pack('<f', 1000.0), 'Distance to Flee'),
+                   ('Float', 'CNAM', struct.pack('<f', 200.0), 'Avoid-node Radius'),
+                   ('Bool', 'CNAM', b'\1', 'bTrue'), ('Bool', 'CNAM', b'\0', 'bFalse'))
+#: Its tree: one Flee from the ref to the location (vanilla FleeFrom's slots, FleeTo's second and fourth); never done.
+FLEE_VIA_TREE = ('Sequence', 1), ('Flee', 0, (1, 0, 5, 3, 3, 2, 5, 4, 4, 4, 255))
 #: FNV object types of actors (NPCs, creatures, actors: xEdit wbObjectTypeEnum) as FO4's Actors: Any.
 ACTOR_TYPES = {'14': 25, '15': 25, '29': 25}
 #: The Find-then-Follow package's inputs: where to look, whom, the found list, Follow's radii and Bools.
@@ -73,6 +90,20 @@ def find_acquire() -> bytes:
     See: docs/fork/fo4_pipeline.md#find-items
     """
     return _authored('FindAcquire', INPUTS, TREE)
+
+
+def find_activate() -> bytes:
+    """The authored Find-then-Activate template's subrecords.
+    See: docs/fork/fo4_pipeline.md#find-activate
+    """
+    return _authored('FindActivate', ACTIVATE_INPUTS, ACTIVATE_TREE)
+
+
+def flee_via() -> bytes:
+    """The authored flee-from-a-target-by-way-of-a-location template's subrecords.
+    See: docs/fork/fo4_pipeline.md#flee-via
+    """
+    return _authored('FleeVia', FLEE_VIA_INPUTS, FLEE_VIA_TREE)
 
 
 def find_follow() -> bytes:
@@ -127,6 +158,18 @@ def selector(rec: dict, item) -> 'bytes | None':
         fo4 = item(int(rec['PTDT.Target'], 16))
         return struct.pack('<iIi', 1, fo4, 0) if fo4 else None
     return struct.pack('<iIi', 2, OBJECT_TYPES[target], 0) if kind == '2' and target in OBJECT_TYPES else None
+
+
+def activated_selector(rec: dict) -> 'bytes | None':
+    """PTDA of FNV Find `rec`'s ACTIVATED_TYPES target type; else None."""
+    target = (rec.get('PTDT.Target') or '').lstrip('0')
+    return struct.pack('<iIi', 2, ACTIVATED_TYPES[target], 0) if rec.get('PTDT.Type') == '2' \
+        and target in ACTIVATED_TYPES else None
+
+
+def activate_values(rec: dict) -> dict:
+    """{value slot: CNAM} of FNV Find `rec`'s FindActivate copy: its count, at least 1."""
+    return {COUNT_SLOT: struct.pack('<i', max(int(rec.get('PTDT.Count', 0) or 0), 1))}
 
 
 def follow_values(rec: dict) -> dict:

@@ -7,7 +7,9 @@ DNAM) converts through the replacement table (items.item), and the FO4
 weapon names its projectile in FNAM; a reference keeps FNV's position.
 The weapon is Fallout4.esm's own (an `item` entry) or the build's copy of
 one (`stats`, `fnv`: Equipment.fired, its FNAM as written). A projectile no
-weapon throws, or one whose weapon is not converted, is left out and counted.
+weapon throws falls back to its own Default Weapon (PROJ DATA: Hoover Dam's
+C4 charges); one with neither, or whose weapon is not converted, is left
+out and counted.
 
 See: docs/fork/fo4_pipeline.md#placed-mines
 """
@@ -24,10 +26,13 @@ class Mines:
     """FO4 mine projectiles for FNV mine projectiles, through a cell builder's items."""
 
     def __init__(self, builder, export_dir: Path):
-        """Index the FNV weapons by projectile and Fallout4.esm's weapons' projectiles."""
+        """Index the FNV weapons by projectile (a weapon's DNAM, else the projectile's own Default Weapon) and
+        Fallout4.esm's weapons' projectiles."""
         self.builder = builder
-        self.weapons = {int(r['DNAM.Projectile'], 16): int(r['FormID'], 16)
-                        for r in export_records(export_dir, 'WEAP') if r.get('DNAM.Projectile')}
+        defaults = {int(r['FormID'], 16): int(r['DATA.DefaultWeapon'], 16)
+                    for r in export_records(export_dir, 'PROJ') if int(r.get('DATA.DefaultWeapon') or '0', 16)}
+        self.weapons = defaults | {int(r['DNAM.Projectile'], 16): int(r['FormID'], 16)
+                                   for r in export_records(export_dir, 'WEAP') if r.get('DNAM.Projectile')}
         self.fired = {r.form_id: struct.unpack_from('<I', fnam, FNAM_OVERRIDE)[0]
                       for r, _ in walk(builder.fo4, b'WEAP')
                       if (fnam := first_sub(r.body, b'FNAM')) and len(fnam) >= FNAM_OVERRIDE + 4}

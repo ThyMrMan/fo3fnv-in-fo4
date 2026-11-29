@@ -104,8 +104,8 @@ def emit_patrol_data(lines: list, rec: Record) -> None:
 
 def emit_package_deltas(lines: list, rec: Record) -> None:
     """FO3/FNV PACK: the section scripts, the idle list, PKDT's Fallout behavior and type-specific flags (Ambush's
-    Hide While Ambushing), the patrol, weapon, second-location and second-target data, then PKDD's topic and
-    dialogue type."""
+    Hide While Ambushing), the patrol, weapon, second-location and second-target data, the combat style (CNAM),
+    then PKDD's topic and dialogue type."""
     lines += _section_lines(rec)
     emit_idle_list(lines, rec)
     pkdt = get_subrecord(rec, 'PKDT')
@@ -124,6 +124,9 @@ def emit_package_deltas(lines: list, rec: Record) -> None:
     ptd2 = get_subrecord(rec, 'PTD2')
     if ptd2 and len(ptd2.data) >= 12:
         lines += _second_target_lines(ptd2.data)
+    cnam = get_subrecord(rec, 'CNAM')
+    if cnam and len(cnam.data) >= 4:
+        lines.append(f'CNAM.CombatStyle={_formid(cnam.data[:4])}')
     pkdd = get_subrecord(rec, 'PKDD')
     if pkdd and len(pkdd.data) >= 8:
         lines.append(f'PKDD.FOV={struct.unpack_from("<f", pkdd.data, 0)[0]}')

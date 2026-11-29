@@ -194,8 +194,8 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | IsInList | 4 | 1 | **Built:** `FormList.HasForm` of the reference's base object (both targets) |
 | AttachAshPile | 3 | 1 | **Built:** `Actor.AttachAshPile()`; FNV's plasma goo pile (type 2) is FO4's default ash pile |
 | GetContainerInventoryCount | 3 | 1 | **Built:** `GetItemCount(None)` counts every item |
-| GetCurrentAIPackage | 3 | 4 | FNV returns the package TYPE (4 sleep, 1 follow, 6 dialogue) and every use compares one; `Actor.GetCurrentPackage` returns the package form, so it cannot answer |
-| PlayBink | 3 | 1 | `Game.PlayBink` ([Bink](bink_movies.md)) |
+| GetCurrentAIPackage | 3 | 4 | FNV returns the package TYPE (4 sleep, 1 follow, 6 dialogue) and every use compares one; `Actor.GetCurrentPackage` returns the package form; compared against per-type form lists the build writes it answers ([closing plan G17](fo4_plan_closing_drift.md#g17)). The expansion already covers 10 of 13 sites (`emit/expr.py`) |
+| PlayBink | 3 | 1 | Built: `Game.PlayBink` for a movie the build ships ([Bink](bink_movies.md)); the 3 markers left name movies it doesn't ship (VB01, the FNV logos) |
 | ClearDestruction | 2 | 1 | **Built:** `ObjectReference.ClearDestruction` |
 | SetItemValue | 2 | 1 | **Built:** `Form.SetGoldValue` (F4SE) on the reference's base, as FNV changes the base |
 | ShowBarberMenu | 2 | 1 | **Built:** `F3NV_PlayerControls.ShowBarberMenu`: the looks menu in mode 2, as FO4's barbers open it |

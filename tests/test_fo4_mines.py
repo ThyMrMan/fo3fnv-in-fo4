@@ -29,6 +29,17 @@ def test_a_mine_on_a_stats_copy_flies_the_copys_projectile():
     assert not mines.builder.counts
 
 
+def test_a_projectile_no_weapon_throws_falls_back_to_its_default_weapon(monkeypatch):
+    """A projectile no WEAP DNAM names (Hoover Dam's C4) takes its PROJ DATA Default Weapon; a weapon's DNAM wins."""
+    exported = {'PROJ': [{'FormID': '0014C65C', 'DATA.DefaultWeapon': '001221C1'},
+                         {'FormID': '000043FA', 'DATA.DefaultWeapon': '00000001'}, {'FormID': '00000002'}],
+                'WEAP': [{'FormID': '000043F9', 'DNAM.Projectile': '000043FA'}]}
+    monkeypatch.setattr('fo4_import.spike.mines.export_records', lambda _, sig: exported[sig])
+    monkeypatch.setattr('fo4_import.spike.mines.walk', lambda *_: [])
+    mines = Mines(SimpleNamespace(fo4=b''), None)
+    assert mines.weapons == {0x14C65C: 0x1221C1, FNV_PROJECTILE: FNV_WEAPON}
+
+
 def test_a_mine_whose_weapon_does_not_convert_is_left_out_and_counted():
     """No converted weapon: the mine is left out, counted with the reason."""
     mines = _mines({})

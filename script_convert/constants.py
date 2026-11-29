@@ -821,6 +821,10 @@ FALLOUT4_HELPER_CREATURE_KEYWORD, FALLOUT4_HELPER_ROBOT_FRENZY = 0xC00, 0xC01
 FALLOUT4_HELPER_SAY_TARGET_KEYWORD = 0xC02
 #: The hidden faction marking an actor TES4Polyfill.RallyAllies brought into a fight on the player -> its object id.
 FALLOUT4_HELPER_RALLIED_FACTION = 0xC03
+#: The factions a scripted fight on the player puts its attacker and the player in, each the other's Enemy -> ids.
+FALLOUT4_HELPER_PLAYER_FOE_FACTION, FALLOUT4_HELPER_PLAYER_SIDE_FACTION = 0xC04, 0xC05
+#: The keyword a script UseWeapon links its shooter to its target by (the package shoots its linked ref) -> id.
+FALLOUT4_HELPER_USE_WEAPON_TARGET = 0xC06
 #: The player's child race (FO3 AgeRace, TES4Polyfill.AgeRace) and the Pip-Boy addon drawing on it -> object ids.
 FALLOUT4_HELPER_CHILD_RACE, FALLOUT4_HELPER_CHILD_PIPBOY = 0xD00, 0xD01
 #: Helper quest script -> {property: helper message} it is given.
@@ -835,6 +839,8 @@ TALKING_ACTIVATOR = 'TACT'
 FALLOUT4_CHAT_PREFIX = 'TES4Chat_'
 #: Prefix (then the FO3/FNV package FormID) of the Scene a SayTo Dialogue package to the player starts on Fallout 4.
 FALLOUT4_WALK_PREFIX = 'TES4Walk_'
+#: Package property of a script UseWeapon: this prefix, then the call's arguments but the target, joined by '__'.
+FALLOUT4_USE_WEAPON_PREFIX = 'TES4UseWeapon_'
 #: Prefix of the MatSwap property a Fallout 4 `SwapTexture` applies (fallout4_swap_property).
 FALLOUT4_SWAP_PREFIX = 'TES4Swap_'
 #: Prefix of the seat (ObjectReference) the player's Fallout 4 `AddScriptPackage <package>` seats them in.

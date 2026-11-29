@@ -444,9 +444,22 @@ TES4's `OnTrigger` ran every frame something was inside the volume. Skyrim
 sends a repeating `OnTrigger`; Fallout 4 sends only `OnTriggerEnter` and
 `OnTriggerLeave`. So the per-frame body becomes the function
 `TES4_OnTrigger` (still one at a time), `OnTriggerEnter` records the
-reference and calls it every 0.1 s (`MIN_INTERVAL`) while the reference is
-inside and the trigger loaded, and `OnTriggerLeave` removes it. The lines
-join any authored enter and leave blocks (`assemble._trigger_repeat`).
+reference, and `OnTriggerLeave` removes it. One loop per trigger
+(`TES4_TriggerLooping`, started by the first enter) calls it for every
+reference inside each 0.1 s (`MIN_INTERVAL`) while any is inside and the
+trigger is loaded. The lines join any authored enter and leave blocks
+(`assemble._trigger_repeat`).
+
+*One loop, not one per enter (2026-11-29, after play: FNV's psych test
+started 40 s after the player sat).* Each enter used to start its own loop
+on that reference. A reference that left and came back within one 0.1 s
+tick kept its old loop and gained another, and every loop's call was
+skipped while another held `TES4_TriggerBusy`. Doc entered the couch
+trigger three times on his way to his chair. The suspected cause, not yet
+confirmed in play: his loops crowded out the seated player's, so the couch
+script saw the player sit late, by a different time each run (13.8 s, 40 s
+and 85 s in the traces). The trace cannot show it directly, as leaves are
+not traced.
 
 ### <a id="spike-3-singles"></a>The remaining failures (2026-10-05)
 

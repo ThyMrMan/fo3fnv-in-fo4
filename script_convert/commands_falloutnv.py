@@ -15,8 +15,9 @@ import re
 
 from fo4_import.base.bink import movie_key
 from fo4_import.spike.type_tests import BIPED_SLOT_PREFIX, CREATURE_TYPES, WEAPON_SLOT, creature_keyword, equipped_slot
-from script_convert.constants import (FALLOUT4_POSE_PREFIX, is_player,fallout4_screen_property, fallout4_swap_property,
-                                      papyrus_script_name, safe_property_name, typed_already)
+from script_convert.constants import (FALLOUT4_POSE_PREFIX, FALLOUT4_USE_WEAPON_PREFIX, is_player,
+                                      fallout4_screen_property, fallout4_swap_property, papyrus_script_name,
+                                      safe_property_name, typed_already)
 from script_convert.anim_action_falloutnv import anim_action
 from script_convert.anim_playing_falloutnv import anim_playing
 from script_convert.script_helpers import PC_MOVED_CELL
@@ -24,8 +25,9 @@ from script_convert.command_rows import ACTOR, COMMAND_ROWS, OBJREF, Cmd
 from script_convert.constants_falloutnv import ITEM_TYPE_LISTS
 from script_convert.emit.commands import emit_row
 from script_convert.message_menus import authored_site
-from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT, arm_update,
-                                   av_property, fallout4_av_name, is_fallout4)
+from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT,
+                                   SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, arm_update, av_property,
+                                   fallout4_av_name, is_fallout4)
 from tes5_import.record_types.equipment_falloutnv import WEAPON_ANIM_LISTS
 
 #: The source a rendered PlaySound3D plays at: `Sound.Play(<source>)`.
@@ -462,6 +464,33 @@ def player_package(ctx, call):
     return f'{CONTROLS_PROPERTY}.HoldPlayer({prop})'
 
 
+def use_weapon(ctx, call):
+    """FNV `<actor>.UseWeapon <weapon> <stand at> <target> <shots> [crouch] [hold] [always hit] [no damage]` on
+    Fallout 4: TES4Polyfill.UseWeapon gives the actor the package the importer builds from the call
+    (FALLOUT4_USE_WEAPON_PREFIX: the arguments but the target, which the package reads as a linked ref). Declines
+    elsewhere or short of four arguments.
+    See: docs/fork/fo4_pipeline.md#script-use-weapon
+    """
+    if not is_fallout4() or len(call) < 4:
+        return None
+    actor = ctx._convert_ref(call.ref, call.extends, as_receiver=True) if call.ref else \
+        ctx._self_reference(call.extends)
+    kept = [call.source(i).strip('"') for i in range(len(call)) if i != 2][:7]
+    prop = FALLOUT4_USE_WEAPON_PREFIX + '__'.join(_number_or_name(a) for a in kept)
+    ctx.sc.property_refs[prop] = 'Package'
+    ctx.sc.property_refs[SCRIPT_PACKAGES_PROPERTY] = SCRIPT_PACKAGES_SCRIPT
+    return (f'TES4Polyfill.UseWeapon({actor} as Actor, {call.arg(2)} as ObjectReference, {prop}, '
+            f'{SCRIPT_PACKAGES_PROPERTY})')
+
+
+def _number_or_name(arg: str) -> str:
+    """A UseWeapon argument in its property name: a number as a whole, at least 0; a name as a property's."""
+    try:
+        return str(max(int(float(arg)), 0))
+    except ValueError:
+        return safe_property_name(arg)
+
+
 def tag_skill(ctx, call):
     """FNV `IsPlayerTagSkill <skill>` and `SetPlayerTagSkill <skill> <slot>` on Fallout 4, on the skill's ActorValue:
     F3NV_CharacterEvents' IsTagged, and its SuggestTag (tagged ahead of the tag menu, which the player may still
@@ -587,6 +616,7 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'playbink': play_bink,
                     'isplayertagskill': tag_skill,
                     'setplayertagskill': tag_skill,
+                    'useweapon': use_weapon,
                     'addscriptpackage': player_package,
                     'removescriptpackage': player_package,
                     'getopenstate': get_open_state,

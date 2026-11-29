@@ -1,0 +1,376 @@
+# Closing the drift: what the conversion still lacks, in groups (PLAN 2026-11-29)
+
+Every gap left between Fallout 3 / New Vegas and their Fallout 4 build, in
+one list, and how to close them in groups that share one change. Design
+only: building any group needs the go-ahead. Status lives in
+[ROADMAP.md](ROADMAP.md) only; the per-system detail of each accepted
+difference stays in [fo4_drift.md](fo4_drift.md).
+
+The list comes from the roadmap, the drift table and five investigations
+run on 2026-11-29 (packages and enemy AI; animation and models; perks,
+character and companions; sound and world; scripts and dialogue). Each
+investigation checked its gaps against the code and the exports; the
+counts below were measured then. "Not played" means built but never seen
+in game.
+
+## Contents
+
+- [1. Stale entries found](#stale)
+- [2. The gaps](#gaps)
+- [3. Groups that close them](#groups)
+- [4. Order](#order)
+- [5. Asks before building](#asks)
+- [6. Left as drift](#kept)
+
+## <a id="stale"></a>1. Stale entries found
+
+These docs said a gap was open that the code had already closed, or
+counted it wrong. Each was corrected where it lives.
+
+| Said | In fact | Evidence |
+|---|---|---|
+| 85 daily routines left out | 17 in FalloutNV.esm, 3 in Fallout3.esm, 1 to 5 per DLC | `temp/fo4_readiness/*.json`, 2026-11-28 builds |
+| Super mutants with shotguns, gatling lasers, grenade launchers fight unarmed | Mapped to the hunting rifle and minigun classes (not played) | `spike/mutant_subgraphs.py` `NEAREST` |
+| Placed corpses' poses dropped | FNV's pose is written, else a vanilla corpse's; only robots (19, no ragdoll in FO4's robot skeleton) and others whose bones don't match are left out | `spike/ragdoll_pose.py` `subrecords` |
+| Mantis egg-sac debris missing | Written as FNV's own debris (not played) | `spike/destruction.py` `debris_of` |
+| Comprehension's extra point missing | Built: `F3NV_SkillBook` adds `Bonuses` per perk (not played) | `spike/readables.py`, `F3NV_SkillBook.psc` |
+| Ammo DR effects not converted | No FNV ammo effect is a DR effect (AMEF types 0, 2, 3, 4, 5 only) | `export/*/AMEF.txt` |
+| `PlayBink` unconverted | Converted to `Game.PlayBink` for movies the build ships | `script_convert/commands_falloutnv.py` |
+| 29 perk effects with no FO4 counterpart | About 21: item condition, Jury Rigging and casings are built | [perks census](fo4_perks.md#census) |
+| 6 idle markers with no gesture | 7 creature markers (70 placed: protectron 55, Mr. Gutsy 15), empty because those creatures have no rig of their own | [own markers](fo4_idles.md#own-markers) |
+| 30 armors with no world model | 24 | [audit](../audits/fo4_redo_audit_2026-11-23.md#armors) |
+| No walla sound | No FalloutNV.esm acoustic space sets one (Fallout 3 not measured) | `export/FalloutNV.esm/ASPC.txt` |
+
+## <a id="gaps"></a>2. The gaps
+
+Kind: **not converted** (the original's content or rule is missing),
+**FO4's** (Fallout 4's own version stands in), **not played** (built,
+unconfirmed). The last column is the [group](#groups) that closes it.
+
+### Enemy AI and NPC behavior
+
+| Gap | Kind | Group |
+|---|---|---|
+| Andy and the Vault 101 family attack whoever a script makes hostile: FNV's PlayerFaction is FO4's, which is an enemy of `PlayerEnemyFaction` | not converted | [G1](#g1) |
+| 17 routines left out in FNV: 9 looting Finds (prospectors, Horner's foraging), 2 seat targets, 2 flee-by-location, 4 conditions "never true in this build" | not converted | [G2](#g2) |
+| Looting packages don't loot | not converted | [G2](#g2) |
+| Package flags dropped: No Idle Anims (29), Pretend In Combat (53), No Warn/Attack (250), Avoid Radiation (659) | not converted | [G2](#g2) (Avoid Radiation stays drift) |
+| Script `UseWeapon` (8 sites) fires without aiming; package timers (`SetPackDuration`, 12) | not converted | [G2](#g2) |
+| Package-level combat styles (14 packages) | not converted | [G2](#g2) |
+| Combat styles all start from FO4's default style, so creatures lose their stand-in's (deathclaws' charge) | FO4's | [G3](#g3) |
+| Continue During Combat kept only for Guard packages (399 packages set it) | FO4's | [G4](#g4) |
+| No navmesh cover; FNV's cover triangles never exported (1,659 of 4,771 navmeshes have them) | not converted | [G5](#g5) |
+| Own-rig creatures have no staggers, and no hit, aware or idle sounds | not converted | [G6](#g6) |
+
+### Animation and models
+
+| Gap | Kind | Group |
+|---|---|---|
+| 14 guns with no third-person animation | not converted | [G7](#g7) |
+| Melee and unarmed play FO4's moves; no unarmed special moves | FO4's | [G7](#g7) |
+| Weapon-out ambient idles | not converted | [G7](#g7) |
+| Super mutants wear FNV's armor over FO4's body | FO4's | [G7](#g7), last |
+| 7 creature idle markers empty (protectrons, Mr. Gutsy) | not converted | [G6](#g6) with robot rigs |
+| Robots' corpse poses (19) | not converted | left as drift |
+| 13 armors on other slots and 2 with no FNV worn model keep FO4's worn model; 24 keep FO4's ground model | FO4's | [G8](#g8) |
+| 10 aid items are Fallout4.esm's own (Stimpak, Med-X, Rad-X, blood pack, Cram, Pork n' Beans, Sugar Bombs, bobby pin, Vault 21 suit, one more) | FO4's | [G8](#g8) |
+| Projectiles, explosions and destruction show FO4's models, lights and impacts | FO4's | [G8](#g8) |
+
+### Character, perks and companions
+
+| Gap | Kind | Group |
+|---|---|---|
+| About 21 perk effects: attack speed, aiming speed, Run 'n Gun, Long Haul, unarmed specials, Miss Fortune, equip speed | not converted | [G9](#g9), attack speed [G12](#g12) |
+| Defender DT perks (Stonewall, Hit the Deck) on another tab | FO4's | [G10](#g10) |
+| 38 of 105 challenges: damage dealt, hits by body part, criticals, cripples, knockdowns, barter and healing totals | not converted | [G9](#g9) (totals), [G11](#g11) (hits) |
+| Companion wheel (wait, follow distance, aggression, ranged or melee, inventory, stimpak) | FO4's | [G13](#g13) |
+| Companion barks on events FO4 doesn't report (poisoned, on fire, weapon broke, used a doctor's bag, weapon or armor ineffective, knocked back) | not converted | [G9](#g9), [G11](#g11) |
+| Creature combat skill lacks FNV's level term | not converted | [G9](#g9) |
+| Hardcore: aid item instead of a settings switch; ending reward; companions essential outside Hardcore | not converted | [G9](#g9) |
+| V.A.T.S. slows time instead of pausing; no skill on hip or iron-sight sway | FO4's | left as drift (the user's choice, 2026-10-29) |
+
+### Sound and world
+
+| Gap | Kind | Group |
+|---|---|---|
+| Explosion sounds are the FO4 stand-in's (119 of 154 FNV explosions have their own) | FO4's | [G14](#g14) |
+| Terminal hum silent (267 terminal bases loop it) | not converted | [G14](#g14) |
+| Interior ambience: one loop, not four by time of day (17 of 113 acoustic spaces have four); reverb from the nearest vanilla preset | FO4's | [G14](#g14) |
+| Music: no faction-standing, incidental, battle or region music; one stem of three; `PlayMusic` (9 sites) | not converted | [G14](#g14) |
+| Imagespace intro sounds (10 of 215) | not converted | [G14](#g14) |
+| Radiation zones snapped to 3 grades (FNV has 59 rate-and-radius pairs); water radiation 2 grades of 5 | FO4's | [G15](#g15) |
+| Hoover Dam's 7 C4 charges left out | not converted | [G1](#g1) |
+| FNV HDR imagespace values (target luminance, bloom and sunlight scale) | not converted | a look decision beside [fo4_look.md](fo4_look.md) |
+| Room culling off in 29 interiors (944 references) | FO4's | measure frame rate first ([issue plan](fo4_issue_plan.md)) |
+| `TriggerScreenSplatter` (8 sites, VCG00 burial stages the game never reaches) | not converted | left as drift |
+
+### Scripts and dialogue
+
+The 510 script calls that do nothing (293 scripts, 66 functions; census of
+2026-11-29) are mostly inert or notes, not losses: AddAchievement 111,
+objective writes 47, ForceTerminalBack 30, Pip-Boy text 21, prose notes 37,
+and 46 enable-parent notes the census miscounts as a function `ne`. About
+113 are real gaps:
+
+| Gap | Kind | Group |
+|---|---|---|
+| A script waiting for an animation another script started sees it finished: the play record lives in each script's own variables (`anim_playing_falloutnv.py` `played`) | not converted | [G16](#g16) |
+| Package timers (`SetPackDuration`, 12), `HasBeenEaten`, `IsPlayerGrabbedRef` | not converted | [G16](#g16) |
+| `GetCurrentAIPackage` (3 sites left; one comes out as `If false`), `PlayMusic` (9), the Stealth Boy spell for `IsSpellTarget` (1), `ResetInventory` (17) | not converted | [G17](#g17) |
+| `PlayBink` of movies the build doesn't ship (VB01, the FNV logos: 3) | not converted | asset stage |
+| `UseWeapon` (8), `EnterTrigger` on a trigger held in a variable (5), `GetFurnitureMarkerID` (8, 7 in conditions) | not converted | research first |
+| xNVSE lambdas (about 10 mod scripts) and `SetEventHandler` (1); Label/Goto appears in none | not converted | [G18](#g18) |
+| JIP UI and MCM calls (about 22 mod scripts) | not converted | left as drift |
+| The reputation title-change box shows no description: 15 of its 16 strings are FalloutNV.exe defaults the export lacks (`TES4_Reputation.psc` line 60) | not converted | [G17](#g17) |
+| 14 GenericKids lines on `GetDisposition` | not converted | [G17](#g17) |
+| Mick's 2 choices: the Pimp-Boy item isn't made | not converted | [G17](#g17) |
+| 61 dialogue lines on `GetIsID` and 11 choices | **dead in FNV too**: all 26 actors tested are never placed or named by a script; the 11 choices name unplaced actors or objectives never authored | left out on purpose |
+| Companion barks: 27 lines on poisoned, on fire, used a doctor's bag | not converted | [G9](#g9) |
+| Companion barks: 16 on regenerating, knocked back, frenzy | not converted | [G11](#g11) (mechanism unverified) |
+| Companion barks: 31 on weapon or armor ineffective, 17 on weapon broke | needs a damage guess; NPC weapons don't wear in FNV | left as drift |
+
+### Crafting and Tale of Two Wastelands
+
+| Gap | Kind | Group |
+|---|---|---|
+| FNV's recipe menu and FO3's workbench schematics play in FO4's cooking menu: skill needs unseen, no quantity, the player walked to a marker, station scripts dropped, recipes with other conditions skipped | FO4's | [crafting plan route c](fo4_crafting_plan.md#recommendation) |
+| Tale of Two Wastelands | not converted | [TTW](fo4_fo3_plan.md#ttw) |
+
+### Built, not played
+
+Most of the rest. Story DLC, courier packs and Fallout 3 past Vault 101;
+grass, lights and tone; our own FaceGen; level-ups, tags, Hardcore,
+disguises and locks; Caravan and Lucky Horseshoes; Damage Threshold,
+weapon poisons, combat styles and projectiles; force greets past two NPCs,
+looping and branching scenes, ambient chats; super mutant gun classes.
+Play testing is its only closer; the laptop's DLC sweeps start on the DLC
+([story tests](fo4_story_tests.md#laptop)).
+
+## <a id="groups"></a>3. Groups that close them
+
+Size is agent-days, estimated. None moves an existing FormID unless marked:
+new records hash from authored keys (EditorID, source FormID).
+
+### <a id="g1"></a>G1. Quick fixes (built 2026-11-29, not played; no DLL)
+
+- **Player faction:** built as our own pair of factions instead of a
+  copy of PlayerFaction: the attacker joins `F3NV_PlayerFoe`, the player
+  `F3NV_PlayerSide`, each the other's Enemy, so no NPC sides with either
+  ([fight ends](fo4_pipeline.md#fight-ends)). Fallout 3 puts 16 NPCs in
+  PlayerFaction, FNV 2.
+- **Hoover Dam's C4:** `spike/mines.py` falls back to the projectile's own
+  Default Weapon (`WeapNVC4PlasticExplosive`)
+  ([placed mines](fo4_pipeline.md#placed-mines)).
+- **Creature combat skill:** the level term applies only with PC Level
+  Mult set (45 FNV, 10 FO3 creature bases), so it is set at runtime by an
+  ability ([creature skill](fo4_build_next.md#creature-skill)).
+
+### <a id="g2"></a>G2. Package pass (built 2026-11-29, not played; no DLL)
+
+Built: looting Finds ([find-activate](fo4_pipeline.md#find-activate)),
+Fisto's two conditions, Cachino's seat
+([seat-location](fo4_pipeline.md#seat-location)), Stacey's flee
+([flee-via](fo4_pipeline.md#flee-via)), the three flags
+([package-flags](fo4_pipeline.md#package-flags)), script `UseWeapon`
+([script-use-weapon](fo4_pipeline.md#script-use-weapon)) and package
+combat styles ([package-styles](fo4_pipeline.md#package-styles)). Left:
+`SetPackDuration` (12 sites) needs a per-actor timer, so it moves to
+[G16](#g16)'s keyed store; RL3's two `GetScriptVariable` with no reference
+and the Khan messenger's `GetQuestVariable` on quest 0 are authoring
+errors, false in FNV too, so they stay left out. Whether FO4's Activate
+procedure opens a container or harvests flora for an NPC is unplayed.
+
+The plan was one pass over `spike/packages.py` and `spike/acquire.py`:
+- looting Finds as a find-and-take package on containers and flora up to
+  FNV's count (whether FO4's Activate procedure loots for an NPC is the
+  first check);
+- the 4 "never true in this build" conditions, seat targets, flee by way of
+  a location;
+- package flags on FO4's bits: No Idle Anims as Request Block Idles,
+  Pretend In Combat as Weapon Drawn (approximate), No Warn/Attack as
+  clearing the aggro-radius interrupt; meanings checked in the CK first;
+- script `UseWeapon` as a generated UseWeapon package aimed at the call's
+  target; `SetPackDuration` as an end time the package conditions read;
+- package combat styles: export PACK `CNAM` and write FO4's.
+
+### <a id="g3"></a>G3. Combat style pass (about 1 day, no DLL)
+
+`spike/combat_styles.py` `pack_style` starts each creature's style from its
+stand-in race's vanilla style body (deathclaws keep Charging), keyed by
+(FNV style, stand-in style). NPC styles keep their ids. FNV has no ranged
+accuracy field, so FO4's stays: setting one would be a heuristic.
+
+### <a id="g4"></a>G4. Combat overrides (about 1 day, needs a gunfight play test)
+
+Widen Continue During Combat from Guard to UseWeapon and Patrol, add
+creature override lists, and check whether converted NPCs still get
+`DefaultCombatMasterPackage` (vanilla's override lists keep it). Travel and
+Follow while fighting stay drift: an FO4 override Travel stops the actor
+fighting.
+
+### <a id="g5"></a>G5. Navmesh cover (3 to 5 days, no DLL)
+
+Export FNV's NVCA cover triangles (`tes4_export/record_types/falloutnv.py`),
+census FO4's NVNM cover array, write it in `spike/navmesh.py` `pack_nvnm`.
+Navmesh ids don't move; `tes5_import/navmesh` is not touched, so the shared
+navmesh cache is safe.
+
+### <a id="g6"></a>G6. Own-rig reactions and robots (2 to 3 days; robot rigs L)
+
+Stagger states in `rig/behavior.Builder` reusing the hit clips (FNV ships
+no stagger clips), and FNV's hit, aware and idle sounds as graph sound
+events. Robot rigs, later, fill the 7 empty creature markers.
+
+### <a id="g7"></a>G7. Human animation clips (about 15 days, no DLL but one question)
+
+The [animation plan](fo4_plan_animation.md) phases, one clip pipeline:
+1. the 14 guns: a replacement keyword per view, so third person gets its
+   own entry (`gun_clips.py` `template_entries`), about 1 day;
+2. the clip-map tool (phase 2), about 2 days;
+3. melee (phase 5, 4 to 5 days) and unarmed specials (phase 6, 2 to 3
+   days): a DLL only if FO4 has no directional power attack (open);
+4. weapon-out idles (phase 7, about 2 days, after the ambient idle trees
+   are played);
+5. super mutants on their own rig with FNV's body, if wanted (6+ days).
+
+### <a id="g8"></a>G8. FNV's own looks in place of stand-ins (5 to 7 days, no DLL)
+
+One pass through the static NIF and particle converters over the record
+copiers:
+- projectiles, explosions and destruction take FNV's model, light and
+  impact (`spike/projectile_copies.py`, `spike/destruction.py`); FO4's
+  bullets and lasers are hitscan beams, so beam models need a check;
+- armors with no world model get one made from FNV's worn mesh; the 13
+  other-slot armors get a path;
+- the 10 aid items in `fo4_import/data/replacements.json` drop their
+  `"as": "item"` rows (**FormID drift**: ask first; the bobby pin likely
+  stays, FO4's lockpicking may need it).
+
+### <a id="g9"></a>G9. Papyrus and records for the character (4 to 5 days, no DLL)
+
+- Run 'n Gun as an ability gated on iron sights; Long Haul as carry weight
+  raised while the Pip-Boy is open; unarmed specials and Miss Fortune
+  through Apply Combat Hit Spell (approximate);
+- the challenges FO4 can count from Papyrus: barter, doctor's bag and
+  stimpak healing, speech failures, items repaired;
+- companion barks on poisoned, on fire, weapon broke, used a doctor's bag;
+- Hardcore: an MCM switch, the ending message, companions essential
+  outside Hardcore;
+- creature combat skill's level term at build time ([G1](#g1)).
+
+### <a id="g10"></a>G10. Damage Threshold hook, extended (about 1 day, existing DLL)
+
+Stonewall and Hit the Deck need the attacker's weapon, which only the hit
+has: wrap every resistance call the way the shot one already is
+(`tes_runtime` `damage.cpp`), keep the hit's weapon and explosion, add the
+bonus DT. Extends F3NV.dll's existing hook; no new DLL dependency.
+
+### <a id="g11"></a>G11. One hit-event sink (2 to 3 days, NEW DLL code: ask first)
+
+A `TESHitEvent` sink (damage, limb, flags, aggressor) and a limb-cripple
+sink close the damage, body-part, critical, cripple and knockdown
+challenges, three companion barks (weapon or armor ineffective, knocked
+back) and Miss Fortune's trigger. Shares the hit plumbing with
+[G10](#g10). F4SE declares the event but has no dispatcher address for
+1.11.240, so it needs an Address Library lookup (unverified).
+
+### <a id="g12"></a>G12. Attack speed (test first)
+
+An ability on `WeaponSpeedMult` closes the attack-speed perks if the
+engine reads it for guns; one in-game test decides. A DLL hook only if it
+fails.
+
+### <a id="g13"></a>G13. Companion wheel (3 to 4 days, no DLL)
+
+A Cleanroom UI menu built on its example menu that sets each companion's
+own script variables as FNV's wheel does (`Waiting`, `IsFollowingDefault`,
+`IsFollowingLong`, `IsFollowingShort`, `CombatStyleRanged`,
+`CombatStyleMelee`, `FollowerSwitchAggressive`), plus inventory and
+stimpak. Hiring and gear return need only a play test.
+
+### <a id="g14"></a>G14. Audio pass (about 7 days, no DLL, one play test)
+
+Shares `spike/sounds.py`'s descriptor, layer and marker code:
+- explosion sounds: FNV's Sound 1 and 2 on each explosion copy
+  (`projectile_copies.py` `blast`); one change for destruction,
+  projectiles and thrown weapons (0.5 day);
+- terminal hum: a sound marker placed with each terminal, enable-parented
+  to it (the SNAM field crashed the game) (0.5 to 1 day);
+- interior ambience: the four loops as a compound sound under time-of-day
+  conditions (whether a running loop re-checks them is the open question);
+  reverb as our own REVB per EAX preset (2 days);
+- music: incidental sets as region sounds, region music, standing sets as
+  tracks conditioned on reputation, battle sets in the zone, mid and high
+  stems as smaller zones, `PlayMusic` as `MusicType.Add` (4 days);
+- imagespace intro sounds where the modifier is applied.
+
+### <a id="g15"></a>G15. Hazard pass (about 1.5 days, no DLL)
+
+Our own hazard per FNV (rate, radius) pair, 59 of them, with an effect at
+FNV's rate (`spike/radiation.py`); water drinking and swimming effects
+copied per FNV spell at FNV's magnitude (`spike/placeable_water.py`).
+
+### <a id="g16"></a>G16. One keyed store in `F3NV_State` (3 to 4 days, no DLL)
+
+A per-reference record in the existing `F3NV_State` quest (0x903), written
+by every `PlayGroup` on a reference any script reads and by the package and
+item helpers: closes `IsAnimPlaying` across scripts (the known bug),
+`SetPackDuration`, `HasBeenEaten`, `IsPlayerGrabbedRef`, and feeds
+[G9](#g9)'s barks.
+
+### <a id="g17"></a>G17. Lists and values from build data (about 3 days, no DLL)
+
+- `GetCurrentAIPackage` as `GetCurrentPackage()` against per-type form
+  lists the build writes; fix the `If false` expansion
+  (`VMS38RedLucyBedTriggerScript`);
+- `PlayMusic` as `MusicType.Add` on the converted music type;
+- the Stealth Boy spell, so `IsSpellTarget` has a target;
+- `ResetInventory` from each actor's base inventory list;
+- the reputation box's descriptions read from FalloutNV.exe's game-setting
+  defaults into a property;
+- `GetDisposition` for the 14 GenericKids lines on Fallout 3's disposition
+  helper value ([disposition](fo4_pipeline.md#disposition));
+- the Pimp-Boy item for Mick's 2 choices.
+
+### <a id="g18"></a>G18. xNVSE lambdas and event handlers (about 1.5 days, no DLL)
+
+Hoist each lambda into a generated function on its script, and turn
+`SetEventHandler` into `RegisterForRemoteEvent` with a handler. Reaches
+about 11 mod scripts today; Tale of Two Wastelands' use is unmeasured
+([not converted](nvse_script_language.md#not-converted)).
+
+## <a id="order"></a>4. Order
+
+1. [G1](#g1) quick fixes, then the play test of what is built.
+2. [G2](#g2) packages and [G3](#g3) combat styles, then a firefight and a
+   deathclaw fight, then [G4](#g4).
+3. [G14](#g14) audio and [G15](#g15) hazards.
+4. [G16](#g16) keyed store and [G17](#g17) build-data lists (the
+   `IsAnimPlaying` bug first).
+5. [G9](#g9) and [G10](#g10); ask about [G11](#g11); [G12](#g12)'s test.
+6. [G7](#g7) step 1 (the 14 guns), [G8](#g8) projectiles and armors.
+7. [G13](#g13) companion wheel and the [crafting menu](fo4_crafting_plan.md#recommendation).
+8. [G5](#g5) cover, [G6](#g6) reactions, [G18](#g18) lambdas, the rest of
+   [G7](#g7).
+9. [TTW](fo4_fo3_plan.md#ttw), once it is installed somewhere.
+
+## <a id="asks"></a>5. Asks before building
+
+- [G8](#g8)'s aid items move FNV forms off Fallout4.esm records: FormID
+  drift for saves.
+- [G3](#g3) leaves creature-only style records unused: count them.
+- [G11](#g11) is new DLL code.
+- A V.A.T.S. pause would reverse the user's 2026-10-29 choice.
+
+## <a id="kept"></a>6. Left as drift
+
+- Robots' corpse poses: FO4's robot skeleton has no ragdoll.
+- Avoid Radiation on packages: FO4 has no such flag.
+- Travel and Follow kept during combat.
+- Combat radius, fire and wait timers, rushing and flee flags: no FO4
+  field ([combat styles](fo4_pipeline.md#combat-styles)).
+- Equip speed and detection perks.
+- Hip and iron-sight sway by skill: no engine hook short of new per-frame
+  aim code.
+- `TriggerScreenSplatter`: only in stages the game never reaches.
+- Cinematic contrast average: no FO4 field.

@@ -6,7 +6,7 @@ what is next. Dates, counts and history are in the
 
 ## <a id="fo4-state"></a><a id="alpha"></a>Where it stands
 
-**Release:** [f3nv-0.17](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.17),
+**Release:** [f3nv-0.18](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.18),
 an alpha (prerelease, 2026-11-29). A fresh download converts either game,
 faces included, and a new release unzips beside the old one and reuses its
 work folder ([work folder](fo4_gui.md#work-folder)). The build no longer
@@ -74,12 +74,12 @@ Most of what is left is play-testing and fixing what testers find.
 | Super mutants and nightkin | Partial | Fallout 4's mutant body under New Vegas's armor | [super mutants](fo4_build_next.md#super-mutants) |
 | Ghouls and glowing ones | Works | | [ghouls](fo4_creature_audit.md#ghouls) |
 | Ghost People and holograms | Built, not played | | [Dead Money](fo4_spikes.md#dead-money-humans) |
-| Daily routines | Partial | 85 routines missing; most NPCs drop theirs in combat | [packages](fo4_pipeline.md#packages) |
+| Daily routines | Partial | 17 routines missing in New Vegas, 3 in Fallout 3 ([closing plan](fo4_plan_closing_drift.md#stale)); most NPCs drop theirs in combat | [packages](fo4_pipeline.md#packages) |
 | Scripted routines | Partial | Patrol-point actions not played | [patrol points](fo4_pipeline.md#patrol-points) |
 | Standing idles | Works | | [standing](fo4_idles.md#standing) |
 | Ambient idles | Built, not played | Weapon-out idles not built | [trees](fo4_idles.md#trees) |
 | Seated idles | Partial | Not watched in game | [furniture](fo4_idles.md#furniture) |
-| Idle props and markers | Built, not played | 6 markers have no Fallout 4 gesture | [markers](fo4_pipeline.md#audit-fixes) |
+| Idle props and markers | Built, not played | 7 creature markers (protectrons, Mr. Gutsy) wait for those creatures' own rigs | [markers](fo4_pipeline.md#audit-fixes) |
 | Animated objects | Built, not played | Animations a script didn't start read as stopped | [plan](fo4_plan_script_functions.md#phases) |
 
 ### Creatures
@@ -91,7 +91,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Own-rig reactions | Partial | Crippled reactions and backward walks not played; no staggers or sounds | [hit reactions](fo4_own_rig.md#hit-reactions) |
 | Stand-in creatures (deathclaws, dogs, robots...) | Partial | Fallout 4-only moves switched off, not played | [race abilities](fo4_creature_audit.md#race-abilities) |
 | Spawns | Built, not played | | [void](fo4_creature_audit.md#void) |
-| Corpse poses | Partial | Robots and about 31 others ragdoll | [poses](fo4_spikes.md#creature-poses) |
+| Corpse poses | Partial | Robots (no ragdoll in FO4's robot skeleton) and corpses whose bones don't map ragdoll | [poses](fo4_spikes.md#creature-poses) |
 | Talking machines (Mr. House, Yes Man, Festus) | Partial | Idles, Yes Man and Festus not played | [machines](fo4_creature_audit.md#talking-machines) |
 | Securitrons | Partial | Face screen not played | [screens](fo4_build_next.md#screens) |
 | Think Tanks | Built, not played | | [think tank](fo4_own_rig.md#think-tank) |
@@ -139,9 +139,9 @@ Most of what is left is play-testing and fixing what testers find.
 | S.P.E.C.I.A.L., skills, sex change | Works | | [vcg01](fo4_spikes.md#spike-2-vcg01) |
 | Tag skills | Built, not played | | [special](fo4_opening_progression_plan.md#special-built) |
 | Level-ups (our own menu, options in MCM) | Built, not played | | [our menu](fo4_level_up_plan.md#menu) |
-| Perks | Partial | 29 effects have no Fallout 4 equivalent | [census](fo4_perks.md#census) |
+| Perks | Partial | About 21 effects have no Fallout 4 equivalent; item condition, Jury Rigging and casings, counted among the 29, are built ([closing plan](fo4_plan_closing_drift.md#stale)) | [census](fo4_perks.md#census) |
 | Traits | Partial | Effects not played | [drift](fo4_drift.md#recorded) |
-| Companion perks, skill books, Intense Training | Built, not played | Comprehension's extra point | [books](fo4_pipeline.md#skill-books) |
+| Companion perks, skill books, Intense Training | Built, not played | | [books](fo4_pipeline.md#skill-books) |
 | Skill magazines | Works | | [consumables](fo4_pipeline.md#consumable-effects) |
 | Karma | Partial | Theft karma untested | [standings](fo4_pipeline.md#standings) |
 | Disposition and crime counts | Built, not played | | [disposition](fo4_pipeline.md#disposition), [crimes](fo4_pipeline.md#crime-counts) |
@@ -160,7 +160,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Ammo types, scopes, jams, criticals, sneak attacks | Works | | [ammo](fo4_pipeline.md#ammo-switch) |
 | Weapon mods | Partial | Not played; 9 do nothing | [mods](fo4_pipeline.md#weapon-mods) |
 | Condition and repair | Works | Vendor repair not played | [condition](fo4_condition.md#built) |
-| Damage Threshold | Built, not played | Defender DT perks, ammo DR | [DT](fo4_pipeline.md#damage-threshold) |
+| Damage Threshold | Built, not played | Defender DT perks | [DT](fo4_pipeline.md#damage-threshold) |
 | Weapon poisons | Built, not played | | [poisons](fo4_pipeline.md#weapon-poisons) |
 | V.A.T.S. and combat feel | Works | V.A.T.S. slows time instead of pausing | [feel](fo4_combat_feel.md#built) |
 | Thrown weapons and explosives | Works | | [thrown](fo4_thrown_weapons.md#built) |
@@ -379,6 +379,7 @@ Group plans from the [issue plan](fo4_issue_plan.md):
 [our own dialogue menu](fo4_dialogue_menu_plan.md),
 [effects](fo4_plan_effects.md),
 [NPC behavior](fo4_plan_npc_behavior.md),
+[closing the drift](fo4_plan_closing_drift.md) (every gap left, in groups),
 [release](fo4_plan_release.md),
 [stand-in leftovers](fo4_plan_standin_leftovers.md),
 [world look](fo4_plan_world_look.md).

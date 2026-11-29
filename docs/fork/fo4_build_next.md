@@ -154,6 +154,18 @@ creature without a weapon is unaffected, as in FNV.
 **Verify:** a robot's and a super mutant's PRPS; a turret's hit rate against
 FNV's feel in play.
 
+**The level term (built 2026-11-29, not played).** The FNV decompile
+(`tescreature.cpp`, 0x5F8D70) confirms 0x461560 is the PC Level Mult flag
+(ACBS 0x80): with it set, Combat Skill + max(1, level) x
+`fCreatureCalcCombat`; without it, no term. So the term is never a build
+constant: such a creature's level follows the player's. 45 FNV and 10 FO3
+creature bases set the flag (8 FNV ones carry a weapon: ED-E and its
+upgrades, Lily, a nightkin sniper, a super mutant ranger, two turrets). Each
+gets the ability `F3NV_CreatureLevelCombat`, one per plugin, whose effect
+adds level x 2 to the five skills when it starts (`ModValue`) and takes it
+back when it ends. The term is fixed at the level the effect started with;
+FNV recomputes it whenever it is read.
+
 ## <a id="sway"></a>4. Gun sway from FNV's skill
 
 **Built 2026-10-30, not played.**

@@ -11,6 +11,7 @@ import pytest
 from fo4_import import cleanroom
 from fo4_import import helpers_plugin as H
 from fo4_import import helpers_races as HR
+from fo4_import.spike.factions import ENEMY
 from script_convert import target
 from script_convert.constants import (CLEANROOM_HOLDER, CLEANROOM_PLUGIN, FALLOUT4_HELPER_AVS, FALLOUT4_HELPER_CHILD_PIPBOY,
                                       FALLOUT4_HELPER_CHILD_RACE, FALLOUT4_HELPER_GLOBALS, FALLOUT4_HELPER_MESSAGES,
@@ -47,8 +48,19 @@ def test_plugin_is_a_light_master_with_every_record(tmp_path):
     assert {(b'RACE', FALLOUT4_HELPER_CHILD_RACE), (b'ARMA', FALLOUT4_HELPER_CHILD_PIPBOY), (b'ARMO', 0x21B3B)} <= got
     own = {(sig, fid) for sig, fid in got if fid >= 0x800 and sig != b'SPEL'}
     assert len(own) == (len(FALLOUT4_HELPER_AVS) + len(FALLOUT4_HELPER_QUESTS) + len(FALLOUT4_HELPER_GLOBALS)
-                        + len(FALLOUT4_HELPER_MESSAGES) + 7 + CHILD_ADDONS)
+                        + len(FALLOUT4_HELPER_MESSAGES) + 10 + CHILD_ADDONS)
     assert sum(sig == b'SPEL' for sig, _ in got) == len(HR.GATED_ABILITIES)
+
+
+def test_a_scripted_fights_two_factions_are_each_others_enemy():
+    """F3NV_PlayerFoe's sole relation is Enemy of F3NV_PlayerSide, and the reverse.
+    See: docs/fork/fo4_pipeline.md#fight-ends
+    """
+    made = {struct.unpack_from('<I', rec, 12)[0]: rec for sig, rec in H.records() if sig == 'FACT'}
+    (foe, _), (side, _) = H.PLAYER_FIGHT
+    for one, other in ((foe, side), (side, foe)):
+        xnam = [d for t, d in subrecords(made[H.own_id(one)][24:]) if t == b'XNAM']
+        assert xnam == [struct.pack('<IiI', H.own_id(other), 0, ENEMY)]
 
 
 def test_race_abilities_gate_fo4_only_effects_by_keyword():

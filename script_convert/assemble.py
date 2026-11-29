@@ -29,7 +29,8 @@ from script_convert import anim_action_falloutnv as _anim, anim_playing_falloutn
 from script_convert.poll_motion import relative_sets
 from script_convert.poll_interval import MIN_INTERVAL, QUEST_DEFAULT, QUEST_DELAY_VAR, float_literal
 from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGISTRATION, REMOTE_DEATH, arm_update,
-                                   death_registration, event_opener, is_fallout4, is_hit_event, menu_close_guard,
+                                   death_registration, event_opener, is_fallout4, is_hit_event, keep_alive_check,
+                                   menu_close_guard,
                                    menu_registrations, on_talking_activator, race_menu_skipped, remote_death,
                                    run_update_now, sleep_registration,
                                    target_menu_name, variable_type)
@@ -613,7 +614,8 @@ def events(conv, tree, extends: str, skip_poll: bool = False) -> list:
         if opener == BLOCK_MAP['ontrigger'][0]:
             out += _one_trigger_at_a_time(*(_TRIGGER_FUNCTION if is_fallout4() else header), merged[header])
         else:
-            out += [_opener(opener, extends)] + _rearm_hit(opener) + merged[header] + [closer, '']
+            out += ([_opener(opener, extends)] + _rearm_hit(opener) + merged[header]
+                    + keep_alive_check(opener, merged[header]) + [closer, ''])
         # TES4's `begin OnTrigger` runs EVERY FRAME an object is inside the
         # volume.  Skyrim splits that: OnTriggerEnter is the entry frame and
         # OnTrigger the repeat, so a converted OnTrigger body alone never runs
@@ -635,12 +637,13 @@ def events(conv, tree, extends: str, skip_poll: bool = False) -> list:
 
 #: Fallout 4 has no repeating OnTrigger: the per-frame body becomes this function.
 _TRIGGER_FUNCTION = ('Function TES4_OnTrigger(ObjectReference akActionRef)', 'EndFunction')
-#: The references inside the trigger, for Fallout 4's repeat loop.
-_TRIGGER_INSIDE = 'TES4_TriggerInside'
+#: The references inside the trigger, and whether the repeat loop runs, for Fallout 4's repeat loop.
+_TRIGGER_INSIDE, _TRIGGER_LOOPING = 'TES4_TriggerInside', 'TES4_TriggerLooping'
 
 
 def _trigger_repeat(merged: dict, order: list) -> list:
-    """Fallout 4: OnTriggerEnter repeats TES4_OnTrigger while the reference stays inside; OnTriggerLeave ends it.
+    """Fallout 4: one loop per trigger runs TES4_OnTrigger for every reference inside each pass; OnTriggerLeave
+    takes a reference out, and the loop ends once none is left.
 
     TES4's OnTrigger ran every frame something was inside; Fallout 4 only
     sends enter and leave. The lines join any authored enter and leave blocks.
@@ -652,15 +655,19 @@ def _trigger_repeat(merged: dict, order: list) -> list:
         if BLOCK_MAP[block] not in merged:
             merged[BLOCK_MAP[block]] = []
             order.append(BLOCK_MAP[block])
+    inside = _TRIGGER_INSIDE
     merged[BLOCK_MAP['ontriggerenter']] += [
-        f'  If !{_TRIGGER_INSIDE}', f'    {_TRIGGER_INSIDE} = new ObjectReference[0]', '  EndIf',
-        f'  If {_TRIGGER_INSIDE}.Find(akActionRef) < 0', f'    {_TRIGGER_INSIDE}.Add(akActionRef)', '  EndIf',
-        f'  While {_TRIGGER_INSIDE}.Find(akActionRef) >= 0 && Is3DLoaded()',
-        '    TES4_OnTrigger(akActionRef)', f'    Utility.Wait({MIN_INTERVAL})', '  EndWhile']
+        f'  If !{inside}', f'    {inside} = new ObjectReference[0]', '  EndIf',
+        f'  If {inside}.Find(akActionRef) < 0', f'    {inside}.Add(akActionRef)', '  EndIf',
+        f'  If {_TRIGGER_LOOPING}', '    Return', '  EndIf', f'  {_TRIGGER_LOOPING} = True',
+        f'  While {inside}.Length > 0 && Is3DLoaded()', f'    Int TES4_At = {inside}.Length', '    While TES4_At > 0',
+        '      TES4_At -= 1', f'      If TES4_At < {inside}.Length', f'        TES4_OnTrigger({inside}[TES4_At])',
+        '      EndIf',
+        '    EndWhile', f'    Utility.Wait({MIN_INTERVAL})', '  EndWhile', f'  {_TRIGGER_LOOPING} = False']
     merged[BLOCK_MAP['ontriggerleave']] += [
-        f'  If {_TRIGGER_INSIDE} && {_TRIGGER_INSIDE}.Find(akActionRef) >= 0',
-        f'    {_TRIGGER_INSIDE}.Remove({_TRIGGER_INSIDE}.Find(akActionRef))', '  EndIf']
-    return [f'ObjectReference[] {_TRIGGER_INSIDE}', '']
+        f'  If {inside} && {inside}.Find(akActionRef) >= 0',
+        f'    {inside}.Remove({inside}.Find(akActionRef))', '  EndIf']
+    return [f'ObjectReference[] {inside}', f'Bool {_TRIGGER_LOOPING} = False', '']
 
 
 def _opener(opener: str, extends: str) -> str:

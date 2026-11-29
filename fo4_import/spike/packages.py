@@ -13,8 +13,9 @@ import math
 import struct
 
 from fo4_import.base.vmad import package_fragments
-from fo4_import.spike.acquire import (ACTOR_TYPES, OBJECT_TYPES, acquire_values, find_acquire, find_escort,
-                                      find_follow, follow_values, selector)
+from fo4_import.spike.acquire import (ACTOR_TYPES, OBJECT_TYPES, acquire_values, activate_values, activated_selector,
+                                      find_acquire, find_activate, find_escort, find_follow, flee_via, follow_values,
+                                      selector)
 from fo4_import.spike.items import ITEM_TYPES
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.condition_forms import condition_effects, condition_items
@@ -44,8 +45,10 @@ INSTANCES = {'Travel': 0x248982, 'Sit': 0x2471DB, 'Sandbox': 0x24674E, 'ForceGre
              'Eat': 0x1AE26C, 'HoldPosition': 0x2491F8, 'Patrol': 0x248492, 'FollowNPC': 0x232257,
              'FleeTo': 0x204C1D, 'FleeFrom': 0x1D4388, 'UseWeapon': 0x19632E, 'EscortPlayer': 0x112EED,
              'SitFoundRef': 0x08CA6A, 'Activate': 0x0BB011, 'Acquire': 0x0E9876}
-#: The authored templates (acquire.py): Find of an item type, Follow or Find and Escort of an actor not by reference.
-FIND_ACQUIRE, FIND_FOLLOW, FIND_ESCORT = 'FindAcquire', 'FindFollow', 'FindEscort'
+#: Authored templates (acquire.py): Find of an item type, of containers or flora; Follow or Escort of a found actor.
+FIND_ACQUIRE, FIND_ACTIVATE, FIND_FOLLOW, FIND_ESCORT = 'FindAcquire', 'FindActivate', 'FindFollow', 'FindEscort'
+#: The authored flee from a target by way of a location (acquire.flee_via).
+FLEE_VIA = 'FleeVia'
 #: FNV PKDT types whose copy goes to an actor found by base, list, faction or type: Find, Follow, Accompany.
 FOLLOW_TYPES = ('0', '1', '7')
 #: SitFoundRef's Target Selector: its second location or target input.
@@ -129,6 +132,10 @@ OWN_BEHAVIOR = 0x1000
 INTERRUPT_FLAGS, SHARED_BEHAVIOR = 8, 0xFF
 #: FNV general flag Continue During Combat.
 CONTINUE_DURING_COMBAT = 0x4000000
+#: FNV general flags as FO4's: No Idle Anims as Request Block Idles, Pretend In Combat as Weapon Drawn (approximate).
+RENAMED_FLAGS = {0x1000000: 0x100, 0x2000000: 0x800000}
+#: FNV general flag No Warn/Attack Behavior, and the interrupt flag it clears (Aggro Radius Behavior, both games).
+NO_WARN_ATTACK, AGGRO_RADIUS = 0x10000000, 0x40
 #: derive_formid sites: a package's combat override copy (key: FNV package), an NPC's override list (key: FNV NPC).
 COMBAT_SITE, COMBAT_LIST_SITE = 'FNV PACK combat', 'FNV ECOR'
 #: derive_formid site of a SayTo-to-the-player package's walk-up Travel (key: FNV package).
@@ -171,6 +178,7 @@ class Packages:
         for rec in export_records(export_dir, 'NAVM'):
             self.navmeshes.setdefault(rec.get('DATA.Cell'), []).append(rec)
         self.why, self.pending, self.scripted, self.making, self.runners = {}, set(), set(), set(), None
+        self.calls = {}
         self.packs = {r['FormID']: r for r in talking_packs(export_dir)}
         self.activated = {int(r['FormID'], 16) for r in refs
                           if builder.bases.get(int(r['NAME'], 16), ('',))[0] in ACTIVATED}
@@ -181,7 +189,8 @@ class Packages:
         self.links = linked_by_package(export_dir)
         packs ={r.form_id: r.body for r, _ in walk(builder.fo4, b'PACK')}
         self.vanilla = {name: packs[fid] for name, fid in INSTANCES.items()} | {
-            FIND_ACQUIRE: find_acquire(), FIND_FOLLOW: find_follow(), FIND_ESCORT: find_escort()}
+            FIND_ACQUIRE: find_acquire(), FIND_ACTIVATE: find_activate(), FIND_FOLLOW: find_follow(),
+            FIND_ESCORT: find_escort(), FLEE_VIA: flee_via()}
         self.slots = {name: value_slots(self.vanilla[name], packs)
                       for name in ('Sandbox', 'FollowNPC', 'UseWeapon', 'EscortPlayer')}
         self.vanilla['ForceGreet'] = greet_template.write(builder, self.vanilla['ForceGreet'], packs)
@@ -211,9 +220,9 @@ class Packages:
                 self.named(prop)
 
     def scripted_made(self) -> list:
-        """[(FNV EditorID, FO4 package)] scripts named that were written."""
+        """[(name, FO4 package)] scripts named and written, then script UseWeapon calls."""
         made = [(self.packs[fnv].get('EditorID', fnv), self.made.get(fnv)) for fnv in self.scripted]
-        return sorted((name, fid) for name, fid in made if fid)
+        return sorted((name, fid) for name, fid in made if fid) + sorted(self.calls.items())
 
     def write_pending(self, form_map: dict) -> None:
         """Write the packages named() reserved; count those left out."""
@@ -319,15 +328,17 @@ class Packages:
         number = self.once.walk_number(fid) if says_to_player(rec) else self.once.number(fid) if template == 'ForceGreet' else 0
         values = {0: plan[2]} if len(plan) > 2 else self._values(rec, template)
         inputs = {'ForceGreet': self._trigger, 'UseWeapon': self._weapon, 'EscortPlayer': self._escorted,
-                  FIND_ACQUIRE: self._sought, 'SitFoundRef': self._seat_sought, FIND_FOLLOW: self._follow_found,
+                  FIND_ACQUIRE: self._sought, FIND_ACTIVATE: lambda r, _: {1: activated_selector(r)},
+                  FLEE_VIA: lambda r, fm: {1: _fled(r, fm)},
+                  'SitFoundRef': self._seat_sought, FIND_FOLLOW: self._follow_found,
                   FIND_ESCORT: self._follow_found}.get(
             template, lambda *_: {})(rec, form_map)
         own = self.once.unspoken(number) if number else b''
         own += self.once.undone(rec) if day_marked(rec) or self._chat(rec) and daily(rec) else b''
-        args, idle_list = (self.vanilla[template], plan[1], conditions + own), self._idle_list(rec)
+        args, idle_list, style = (self.vanilla[template], plan[1], conditions + own), self._idle_list(rec), self._style(rec)
         self.builder.writer.add_record('PACK', pack_package(fid, rec, *args, self._fragments(rec, form_map, number),
                                                             values, inputs, idles=self._event_idles(rec),
-                                                            idle_list=idle_list))
+                                                            idle_list=idle_list, style=style))
         if says_to_player(rec):
             self._walk(fnv, rec, form_map)
         self.builder.counts[f'PACK {template}'] += 1
@@ -335,13 +346,22 @@ class Packages:
             self.combat[fnv] = held = self.builder.writer.derive_formid(COMBAT_SITE, int(fnv, 16))
             self.builder.writer.add_record('PACK', pack_package(held, {**rec, 'EditorID': rec['EditorID'] + 'Combat'},
                                                                 self.vanilla['HoldPosition'], *args[1:], b'',
-                                                                override=COMBAT_OVERRIDE, idle_list=idle_list))
+                                                                override=COMBAT_OVERRIDE, idle_list=idle_list,
+                                                                style=style))
             self.builder.counts['PACK HoldPosition (combat override)'] += 1
         if number:
             self._park(fnv, rec, number, conditions)
         topic = int(rec.get('PKDD.Topic', '0'), 16)
         self.topics.update({f'{topic:08X}': fid} if template == 'ForceGreet' and topic != GREETING else {})
         return fid
+
+    def _style(self, rec: dict) -> int:
+        """FO4 combat style of FNV package `rec`'s exported CNAM; else 0.
+        See: docs/fork/fo4_pipeline.md#package-styles
+        """
+        fnv = int(rec.get('CNAM.CombatStyle', '0') or '0', 16)
+        styles = self.builder.combat_styles if fnv else None
+        return styles.of(fnv) if styles and fnv in styles.records else 0
 
     def _walk(self, fnv: str, rec: dict, form_map: dict) -> None:
         """Write the Travel to the player that SayTo `rec`'s walk-up scene runs (walk_package, _toward), with no
@@ -365,7 +385,7 @@ class Packages:
     def _values(self, rec: dict, template: str) -> dict:
         """{value slot: CNAM} of `rec`'s `template` copy (Allows, radii, firing)."""
         return {'Sandbox': self._allows, 'FollowNPC': self._radii, 'UseWeapon': self._firing,
-                'EscortPlayer': self._escort_wait, FIND_ACQUIRE: acquire_values,
+                'EscortPlayer': self._escort_wait, FIND_ACQUIRE: acquire_values, FIND_ACTIVATE: activate_values,
                 FIND_FOLLOW: follow_values}.get(template, lambda _: {})(rec)
 
     def _sought(self, rec: dict, _form_map: dict) -> dict:
@@ -608,7 +628,9 @@ class Packages:
             return seat
         if selector(rec, self._carried_item):
             return self._at(rec, FNV_FIND, FIND_ACQUIRE, form_map)
-        return self._found_actor(rec, form_map) or 'find target not furniture, an item or an actor'
+        if activated_selector(rec):
+            return self._at(rec, FNV_FIND, FIND_ACTIVATE, form_map)
+        return self._found_actor(rec, form_map) or 'find target not furniture, an item, a container, flora or an actor'
 
     def _talk_to(self, rec: dict, form_map: dict) -> 'tuple | str':
         """(template, PLDT payload) of FNV Dialogue `rec`: to an NPC, a Travel to its Wait Location (_at), else to
@@ -678,20 +700,21 @@ class Packages:
 
     def _flee(self, rec: dict, form_map: dict) -> 'tuple | str':
         """FNV Flee Not Combat `rec` as FleeTo its location, FleeFrom its target reference with its PTDT distance
-        as FO4's Distance to Flee, or with neither (cowering) a HoldPosition where it starts, made Cowardly by
-        COWER_SCRIPT (_vmad); why not when it has both (FleeFrom has no first location)."""
+        as FO4's Distance to Flee, with both FLEE_VIA (to the location first, as FNV), or with neither (cowering) a
+        HoldPosition where it starts, made Cowardly by COWER_SCRIPT (_vmad); why not, otherwise."""
         place, target = 'PLDT.Type' in rec, 'PTDT.Type' in rec
-        if place and target:
-            return 'flee from a target by way of a location'
         if not place and not target:
             return 'HoldPosition', struct.pack('<iIi', NEAR_START, 0, 0)
-        if place:
+        if not target:
             return self._at(rec, FNV_FLEE, 'FleeTo', form_map)
-        ref = int(rec.get('PTDT.Target', '0') or '0', 16)
-        if rec.get('PTDT.Type') != str(TARGET_REFERENCE) or ref not in form_map:
+        fled = _fled(rec, form_map)
+        if fled is None:
             return 'target not built'
-        return ('FleeFrom', struct.pack('<iIi', TARGET_REFERENCE, form_map[ref], 0),
-                struct.pack('<f', float(rec.get('PTDT.Count', 0) or 0)))
+        distance = struct.pack('<f', float(rec.get('PTDT.Count', 0) or 0))
+        if not place:
+            return 'FleeFrom', fled, distance
+        at = self._at(rec, FNV_FLEE, FLEE_VIA, form_map)
+        return at if isinstance(at, str) else (*at, distance)
 
     def _bed(self, rec: dict, npc: int) -> 'int | None':
         """In-cell Sleep `rec`'s bed for `npc`: one it owns, else an unowned one."""
@@ -713,8 +736,17 @@ class Packages:
         if rec.get('PTDT.Type') != str(TARGET_REFERENCE) or ref not in form_map:
             return 'target not built'
         if template == 'Sit' and ref not in self.furniture:
-            return 'target not a seat'
+            return self._seat_at(rec, form_map) or 'target not a seat'
         return template, struct.pack('<iIi', TARGET_REFERENCE, form_map[ref], int(rec.get('PTDT.Count', 0) or 0))
+
+    def _seat_at(self, rec: dict, form_map: dict) -> 'tuple | None':
+        """(Sit, PTDA) in the built seat FNV package `rec`'s location names, as a Travel to a seat sits; else None.
+        See: docs/fork/fo4_pipeline.md#seat-location
+        """
+        ref = int(rec.get('PLDT.Location', '0') or '0', 16)
+        if rec.get('PLDT.Type') != NEAR_LOCATION or ref not in self.furniture or ref not in form_map:
+            return None
+        return 'Sit', struct.pack('<iIi', TARGET_REFERENCE, form_map[ref], 0)
 
 
     def _found_seat(self, rec: dict, form_map: dict) -> 'tuple | str | None':
@@ -849,10 +881,10 @@ def schedule(rec: dict) -> bytes:
 
 
 def _pkdt(rec: dict, vanilla: bytes, override: int) -> bytes:
-    """The vanilla PKDT with FNV package `rec`'s general flags the games share, interrupt override `override`, FNV's
-    Always Run (or a flee: FNV's flee always runs) as FO4's preferred speed Run, its own behavior flags
-    (OWN_BEHAVIOR) as FO4's interrupt flags; Once Per Day dropped when a quest test gates it (day_marked marks such
-    a package done instead).
+    """The vanilla PKDT with FNV package `rec`'s general flags the games share or RENAMED_FLAGS renames, interrupt
+    `override`, FNV's Always Run (or a flee: FNV's flee always runs) as preferred speed Run, its own behavior flags
+    (OWN_BEHAVIOR) as FO4's interrupt flags less Aggro Radius under NO_WARN_ATTACK; Once Per Day dropped when a
+    quest test gates it (day_marked marks such a package done instead).
     See: docs/fork/fo4_pipeline.md#package-flags
     """
     flags = fnv_flags(rec) & ~(ONCE_PER_DAY if quest_gated(rec) else 0)
@@ -861,8 +893,17 @@ def _pkdt(rec: dict, vanilla: bytes, override: int) -> bytes:
     interrupt = struct.unpack_from('<H', vanilla, INTERRUPT_FLAGS)[0]
     if flags & OWN_BEHAVIOR:
         interrupt = interrupt & ~SHARED_BEHAVIOR | int(rec.get('PKDT.BehaviorFlags', 0) or 0) & SHARED_BEHAVIOR
-    return (struct.pack('<I', flags & SHARED_FLAGS | run) + vanilla[4:INTERRUPT_OVERRIDE] + bytes([override]) + speed
-            + vanilla[SPEED + 1:INTERRUPT_FLAGS] + struct.pack('<H', interrupt) + vanilla[INTERRUPT_FLAGS + 2:])
+    interrupt &= ~AGGRO_RADIUS if flags & NO_WARN_ATTACK else 0xFFFF
+    renamed = sum(fo4 for fnv, fo4 in RENAMED_FLAGS.items() if flags & fnv)
+    return (struct.pack('<I', flags & SHARED_FLAGS | run | renamed) + vanilla[4:INTERRUPT_OVERRIDE] + bytes([override])
+            + speed + vanilla[SPEED + 1:INTERRUPT_FLAGS] + struct.pack('<H', interrupt) + vanilla[INTERRUPT_FLAGS + 2:])
+
+
+def _fled(rec: dict, form_map: dict) -> 'bytes | None':
+    """PTDA of FNV Flee `rec`'s built target reference; else None."""
+    ref = int(rec.get('PTDT.Target', '0') or '0', 16)
+    ok = rec.get('PTDT.Type') == str(TARGET_REFERENCE) and ref in form_map
+    return struct.pack('<iIi', TARGET_REFERENCE, form_map[ref], 0) if ok else None
 
 
 def value_slots(instance: bytes, packs: dict) -> dict:
@@ -900,12 +941,11 @@ def pack_idle_list(flags: int, timer: float, idles: list) -> bytes:
 
 def pack_package(fid: int, rec: dict, vanilla: bytes, first_input: bytes, conditions: bytes,
                  vmad: bytes = b'', values: 'dict | None' = None, inputs: 'dict | None' = None,
-                 override: int = NO_OVERRIDE, idles: tuple = (0, 0, 0), idle_list: bytes = b'') -> bytes:
-    """A copy of vanilla instance `vanilla` for FNV package `rec`: its EditorID, `vmad` (fragments), schedule,
-    conditions and `idle_list` (for the vanilla one) after PSDT, the first PLDT/PTDA from `first_input`, later
-    ones from `inputs` (by ordinal; vanilla bytes past each kept), CNAMs (by slot) from `values`, PKDT flags the
-    games share (_pkdt), interrupt override `override` (none in an NPC's package list: a combat one hangs the
-    load) and event idles `idles` (with_event_idles).
+                 override: int = NO_OVERRIDE, idles: tuple = (0, 0, 0), idle_list: bytes = b'', style: int = 0) -> bytes:
+    """A copy of vanilla instance `vanilla` for FNV package `rec`: its EditorID, `vmad`, schedule, conditions and
+    `idle_list` (for vanilla's) after PSDT, the first PLDT/PTDA from `first_input`, later ones from `inputs` (by
+    ordinal; vanilla bytes past each kept), CNAMs (by slot) from `values`, shared PKDT flags (_pkdt), interrupt
+    `override` (none in an NPC's list: a combat one hangs the load), event `idles` and combat `style` (0 none).
     See: docs/fork/fo4_pipeline.md#packages
     """
     fields, out = {b'EDID': f'FNV_{rec["EditorID"]}'.encode() + b'\0', b'PSDT': schedule(rec)}, b''
@@ -918,6 +958,8 @@ def pack_package(fid: int, rec: dict, vanilla: bytes, first_input: bytes, condit
             data = payload + data[len(payload):]
         elif tag == b'CNAM':
             data, slot = values.get(slot, data), slot + 1
+        if tag == b'PKCU' and style:
+            out += pack_subrecord('CNAM', struct.pack('<I', style))
         if tag not in DROPPED and not (idle_list and tag in IDLE_LIST):
             after = {b'PSDT': conditions + idle_list, b'EDID': vmad}.get(tag, b'')
             out += pack_subrecord(tag.decode(), fields.get(tag, data)) + after

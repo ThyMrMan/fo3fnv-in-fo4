@@ -357,13 +357,16 @@ def start_conversation(ctx, call) -> str:
 
     On Fallout 4 the speaker stays an ObjectReference, as the polyfill and Say
     take one: a talking object (Hoover Dam's control panel) is no actor. A bare
-    call in a line's or package's fragment (TopicInfo) speaks as akSpeakerRef.
+    call in a line's or package's fragment (TopicInfo) speaks as akSpeakerRef, and there opens its talk even while
+    the speaker still talks (a line chaining the next); elsewhere none while it talks (StartConversation).
     See: docs/commentary/tes5_import_dialogue.md#script-started-conversation-chains
     """
     ref = ctx._resolve_self_ref(call.ref, call.extends, actor_func=not is_fallout4())
-    ref = 'akSpeakerRef' if ref == 'Self' and call.extends == 'TopicInfo' else ref
+    in_line = call.extends == 'TopicInfo'
+    ref = 'akSpeakerRef' if ref == 'Self' and in_line else ref
     parts = ctx.arg_srcs()
-    greet = _force_greet(ctx, ref, parts) or _npc_chat(ctx, ref, call, parts)
+    opener = 'OpenConversation' if in_line else 'StartConversation'
+    greet = _force_greet(ctx, ref, parts, opener) or _npc_chat(ctx, ref, call, parts, opener)
     if greet:
         return greet
     if len(parts) >= 2 and parts[1].strip():
@@ -377,13 +380,14 @@ def start_conversation(ctx, call) -> str:
     return f'{ref}.Say(GREETING)'
 
 
-def _force_greet(ctx, ref: str, parts: list) -> str:
+def _force_greet(ctx, ref: str, parts: list, opener: str) -> str:
     """`StartConversation Player [<topic>]`: fill an alias of the topic's force-greet pool.
 
     Papyrus cannot open dialogue, so the actor joins a ForceGreet package that
     walks over and opens the topic; '' when the target is not the player or
     the importer planned no pool for this topic. On Fallout 4 the speaker
-    starts the topic's scene (`TES4Talk_<topic>`), whose line opens the menu.
+    starts the topic's scene (`TES4Talk_<topic>`) through TES4Polyfill's
+    `opener`, whose line opens the menu.
     See: docs/fork/fo4_spikes.md#spike-2-vcg01
     """
     if not parts or parts[0].strip().lower() not in PLAYER_TOKENS:
@@ -392,7 +396,7 @@ def _force_greet(ctx, ref: str, parts: list) -> str:
     if is_fallout4():
         scene = FALLOUT4_TALK_PREFIX + parts[1].strip().split()[0] if named else FALLOUT4_GREETING_TALK
         ctx.sc.property_refs[scene] = 'Scene'
-        return f'TES4Polyfill.StartConversation({scene}, {ref})'
+        return f'TES4Polyfill.{opener}({scene}, {ref})'
     topic = parts[1].strip().split()[0].lower() if named else ''
     slot = ctx.force_greet_slots.get(topic)
     if not slot:
@@ -402,8 +406,9 @@ def _force_greet(ctx, ref: str, parts: list) -> str:
             f'{slot[1]}, {ref})')
 
 
-def _npc_chat(ctx, ref: str, call, parts: list) -> str:
-    """`StartConversation <actor> <topic>` on Fallout 4: the two play the topic's scene (`TES4Chat_<topic>`).
+def _npc_chat(ctx, ref: str, call, parts: list, opener: str) -> str:
+    """`StartConversation <actor> <topic>` on Fallout 4: the two play the topic's scene (`TES4Chat_<topic>`) through
+    TES4Polyfill's `opener`.
 
     '' for another game or no topic. The speaker and listener fill the
     scene quest's Speaker and Listener aliases; FNV's location, headtrack
@@ -414,7 +419,7 @@ def _npc_chat(ctx, ref: str, call, parts: list) -> str:
         return ''
     scene = FALLOUT4_CHAT_PREFIX + parts[1].strip().split()[0]
     ctx.sc.property_refs[scene] = 'Scene'
-    return f'TES4Polyfill.StartConversation({scene}, {ref}, {ctx.arg_expr(0, call.extends)})'
+    return f'TES4Polyfill.{opener}({scene}, {ref}, {ctx.arg_expr(0, call.extends)})'
 
 
 def _actor_arg(ctx, call) -> str:

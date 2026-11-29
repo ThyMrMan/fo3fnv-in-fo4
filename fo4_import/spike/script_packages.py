@@ -25,10 +25,11 @@ from pathlib import Path
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
+from script_convert.target import SCRIPT_PACKAGES_SCRIPT
 from tes5_import.packages.aliases import build_script_assigned_packages
 
-#: The quest's EditorID (its FormID is hashed from it), script and the property converted scripts name it by.
-EDID, SCRIPT, PROPERTY = 'FNV_TES4ScriptPackages', 'F3NV_ScriptPackages', 'TES4ScriptPackages'
+#: The quest's EditorID (its FormID is hashed from it); its script and property are script_convert.target's.
+EDID = 'FNV_TES4ScriptPackages'
 #: derive_formid site, and the key of a plugin's own quest when its master holds EDID's.
 SITE, PLUGIN_KEY = 'FNV script packages', 'plugin quest'
 #: The keyword every package alias puts on its actors, so Remove skips the alias search for one in none (its key).
@@ -80,12 +81,12 @@ def write_script_packages(builder) -> int:
     own = KEYWORD if quest == hub else f'{KEYWORD}_{Path(builder.export_dir).stem}'
     keyword = builder.writer.derive_formid(SITE, own)
     builder.writer.add_record('KYWD', R.pack_kywd(keyword, own, 0))
-    vmad = quest_fragments('', [], scripts=[(SCRIPT, {**links, 'InPackage': keyword},
+    vmad = quest_fragments('', [], scripts=[(SCRIPT_PACKAGES_SCRIPT, {**links, 'InPackage': keyword},
                                              {'Packages': ('objects', packages), 'Talks': ('objects', talks),
                                               'Holds': ('int', len(held))})])
     aliases = [(i, f'Package{i}', None, (fid,), 0, 0, (keyword,)) for i, fid in enumerate(packages)]
     aliases += [(len(packages) + i, f'Hold{i}', ref, (STAY_AT_EDITOR,), 0, 0, (), True) for i, ref in enumerate(held)]
     builder.writer.add_record('QUST', R.pack_fnv_quest(quest, edid, '', 0, vmad, [], [], aliases, True))
-    builder.scripts.used.append(SCRIPT)
+    builder.scripts.used.append(SCRIPT_PACKAGES_SCRIPT)
     builder.counts['actors held at their placed spot'] = len(held)
     return len(packages)

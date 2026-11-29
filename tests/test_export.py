@@ -872,6 +872,12 @@ class TestFalloutPackageScripts(unittest.TestCase):
                                  'OnBegin.SCRO[0]=0010A21C',
                                  'OnEnd.Idle=00000042', 'OnEnd.Topic=00118A5C'])
 
+    def test_a_package_names_its_combat_style(self):
+        """PACK CNAM is exported as CNAM.CombatStyle.
+        See: docs/fork/fo4_pipeline.md#package-styles
+        """
+        self.assertEqual(self._lines(('CNAM', struct.pack('<I', 0x3A371))), ['CNAM.CombatStyle=0003A371'])
+
     def test_dialogue_data_names_its_topic_and_kind(self):
         """A Dialogue package's PKDD: its topic and Conversation/SayTo type."""
         pkdd = struct.pack('<fIIIII', 30.0, 0x15B6CF, 0, 0, 1, 0)

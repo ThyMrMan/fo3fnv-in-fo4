@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 from fo4_import.base.vmad import read_quest
 from fo4_import.spike import script_packages as SP
+from script_convert.target import SCRIPT_PACKAGES_SCRIPT
 from tes5_import.base.tes5_reader import subrecords, walk
 
 #: FNV forms: Ringo's reference, another actor's, Ringo's greet package and a sandbox package.
@@ -87,7 +88,7 @@ def test_the_game_build_writes_the_hub_with_no_hub_of_its_own(monkeypatch):
     assert SP.quest_id(builder) == 0x0A00F000
     SP.write_script_packages(builder)
     fid, edid, (script, objects, _) = _quest(builder)
-    assert (fid, edid, script) == (0x0A00F000, SP.EDID, SP.SCRIPT) and 'Hub' not in objects
+    assert (fid, edid, script) == (0x0A00F000, SP.EDID, SCRIPT_PACKAGES_SCRIPT) and 'Hub' not in objects
 
 
 def test_package_aliases_put_the_quests_keyword_on_their_actors(monkeypatch):

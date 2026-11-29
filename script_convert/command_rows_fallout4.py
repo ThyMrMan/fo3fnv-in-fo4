@@ -17,7 +17,11 @@ See: docs/fork/fo4_spikes.md#spike-3-target
 """
 
 from script_convert.command_rows import ACTOR, AV, COMMAND_ROWS, MAP, OBJREF, RAW, Cmd
-from script_convert.target import CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT, av_property
+from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT,
+                                   HEALTH_RESET, SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, av_property)
+
+#: The script-package quest a converted script reaches (Cmd self_type).
+SCRIPT_PACKAGES = (SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT)
 
 
 def _av(name: str) -> tuple:
@@ -78,7 +82,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
                           self_type=_av('DamageThreshold'), flags='actor_only'),
     'setcurrenthealth': Cmd(f'{{ref}}.SetValue({av_property("Health")}, {{a0}})', RAW,
                             self_type=_av('Health'), defaults={0: '0'}),
-    'resethealth': Cmd(f'{{ref}}.RestoreValue({av_property("Health")}, 9999)', AV,
+    'resethealth': Cmd(f'{{ref}}.{HEALTH_RESET}', AV,
                        self_type=_av('Health'), flags='actor_only branch_only'),
     'advancepclevel': Cmd(f'Game.GetPlayer().ModValue({av_property("Level")}, 1)', self_type=_av('Level')),
     'setforcerun': Cmd(f'{{ref}}.SetValue({av_property("SpeedMult")}, {{?01}})', ACTOR, self_type=_av('SpeedMult'),
@@ -116,10 +120,10 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'gethasnote': Cmd('Game.GetPlayer().GetItemCount({p0})', types={0: 'Form'}),
     'showbartermenu': Cmd('TES4Polyfill.ShowBarterMenu({ref})', ACTOR, flags='actor_only', max_args=0),
     'showrepairmenu': Cmd('F3NV_ConditionCalls.ShowRepairMenu({ref})', ACTOR, flags='actor_only', max_args=0),
-    'addscriptpackage': Cmd('TES4ScriptPackages.Add({ref}, {p0})', ACTOR, types={0: 'Package'},
-                            self_type=('TES4ScriptPackages', 'F3NV_ScriptPackages'), flags='actor_only'),
-    'removescriptpackage': Cmd('TES4ScriptPackages.Remove({ref})', ACTOR, max_args=0,
-                               self_type=('TES4ScriptPackages', 'F3NV_ScriptPackages'), flags='actor_only'),
+    'addscriptpackage': Cmd(f'{SCRIPT_PACKAGES_PROPERTY}.Add({{ref}}, {{p0}})', ACTOR, types={0: 'Package'},
+                            self_type=SCRIPT_PACKAGES, flags='actor_only'),
+    'removescriptpackage': Cmd(f'{SCRIPT_PACKAGES_PROPERTY}.Remove({{ref}})', ACTOR, max_args=0,
+                               self_type=SCRIPT_PACKAGES, flags='actor_only'),
     'getweaponhealthperc': Cmd('F3NV_ConditionCalls.WeaponPercent({ref})', ACTOR, flags='actor_only zero_arg'),
     'setweaponhealthperc': Cmd('F3NV_ConditionCalls.SetWeaponPercent({ref}, {f0})', ACTOR, flags='actor_only'),
     'modweaponhealthperc': Cmd('F3NV_ConditionCalls.ModWeaponPercent({ref}, {f0})', ACTOR, flags='actor_only'),

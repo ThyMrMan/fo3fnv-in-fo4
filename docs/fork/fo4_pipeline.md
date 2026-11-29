@@ -2724,6 +2724,21 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   actors are now Protected (ACBS 0x800, `actor_data.hit_proof`): only the
   player kills them; anyone else's hits leave them in bleedout. The script
   still runs.
+  - *Protected for good was wrong (played 2026-11-29).* Once the player
+    hit a gecko, Sunny's and Cheyenne's killing hits only sent the geckos
+    into bleedout. Bleedout ends at full health, so the gecko's health
+    "refilled" 3-4 times (it read -9.1, -11.1 and -9.7 in the hit trace
+    and lived). Now the converted OnHit ends with
+    `TES4Polyfill.DieUnlessKept` (`target.keep_alive_check`, added
+    wherever the body holds `target.HEALTH_RESET`). A hit that leaves the
+    actor at no health was not reset by the script, so the actor drops
+    Protected and dies to the attacker, as in FNV. For the six scripts:
+    - Max and the generic child reset every hit, so they never die this way.
+    - The VMS18 assassin can die once Chauncey is dead.
+    - The settler and the geckos can die once anyone hits a gecko.
+    - Doc can die to anyone but the player (his block filters on Player).
+    The settler fighting the geckos with his cleaver is FNV's own setup. Not
+    yet played.
 - <a id="package-flags"></a>**Package flags (built 2026-10-19, not yet
   played).** Bit meanings from xEdit's `wbPackageFlags` (one table, per
   game), xNVSE/JIP `kPackageFlag_*`, the GECK wiki and the Skyrim CK
@@ -2796,12 +2811,65 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     get combat copies, listed on Trudy and three settlers for the
     Goodsprings gunfight. No existing FormID moved; no other NPC field
     changed.
+  - *Renamed (2026-11-29, not played).* Three FNV flags sit on bits FO4
+    leaves unnamed but have an FO4 flag of their own (`RENAMED_FLAGS`,
+    `_pkdt`). No Idle Anims (0x1000000, 29) is Request Block Idles (0x100).
+    Pretend In Combat (0x2000000, 53) is Weapon Drawn (0x800000); FO4 has
+    no "act as in combat" flag, so this keeps only the drawn weapon. No
+    Warn/Attack Behavior (0x10000000, 250) clears the Aggro Radius
+    interrupt (0x40), the same bit FNV's own behavior flags use.
   - *Dropped, no FO4 meaning.* Defensive Combat (0x400000, 158) is
-    "Unused" (GECK). No Warn/Attack Behavior (0x10000000, 250), Pretend In
-    Combat (0x2000000, 53) and No Idle Anims (0x1000000, 29) sit on bits
-    FO4 leaves unnamed; Head-Tracking Off (0x100000, 114) is FO4's Ignore
+    "Unused" (GECK). Head-Tracking Off (0x100000, 114) is FO4's Ignore
     Combat bit, so it must stay dropped. Recorded in the
     [drift table](fo4_drift.md#recorded).
+- <a id="package-styles"></a>**A package's own combat style (built
+  2026-11-29, not played).** FNV PACK CNAM is a combat style used while
+  the package runs (14 FNV packages). The export writes it as
+  `CNAM.CombatStyle`; `Packages._style` maps it through the converted
+  styles, and `pack_package` writes FO4's CNAM just before PKCU, where
+  Fallout4.esm puts it. A style that does not convert writes none.
+- <a id="find-activate"></a>**A Find of containers or flora loots them
+  (built 2026-11-29, not played).** FNV's Find on an object type of
+  containers (5) or flora (10) activates what it finds: in the decompile
+  a container is opened and nothing taken, flora is harvested. 9 FNV
+  packages (prospectors, bighorners) were left out as "find target not
+  furniture". `acquire.find_activate` is FindAcquire's tree with
+  Activate in place of Acquire: Find selects FO4's Containers (4) or
+  Flora (9), and Activate takes its list with NumToActivate = PTDT's
+  count (at least 1) and Success Completes Package.
+- <a id="flee-via"></a>**Flee from a target by way of a place (built
+  2026-11-29, not played).** A flee with both a target and a location
+  (`VMS49ChaseePackage`, Stacey) was left out. The GECK says such a flee
+  goes to the location first. FO4's Flee procedure takes both: input 1
+  is the flee-from target, input 2 the flee-to location, as vanilla
+  FleeTo (00045837) and FleeFrom (00039A34) fill them. `acquire.flee_via`
+  is one Flee procedure with both; PTDT's count is its Distance to Flee.
+- <a id="seat-location"></a>**Use Item At a person in a chair (built
+  2026-11-29, not played).** `VMS21CachinoSalSit` aims at Big Sal with
+  Sit Down (0x2) set and its location on the chair. When the target is no
+  seat but the location reference is built furniture, `_seat_at` makes
+  it a Sit at that chair.
+- **A creature's own packages can name it (2026-11-29, not played).**
+  Fisto's packages test `GetIsID VFSFisto`, but the creature's id was
+  only set after its packages converted, so the test was left out.
+  `Creatures.reserved` derives the same id first (same `derive_formid`
+  key, no FormID moves).
+- <a id="script-use-weapon"></a>**Script `UseWeapon` (built 2026-11-29,
+  not played).** FNV's `<actor>.UseWeapon <weapon> <stand at> <target>
+  <volleys> [crouch] [hold] [always hit] [no damage]` has no Papyrus
+  equivalent. 8 sites call it: VMS21's Nero, Sal and Cachino, Duke's 4,
+  and Archimedes. The script conversion names a Package property after
+  the call's arguments minus the target (`TES4UseWeapon_`, numbers kept
+  as digits), and `TES4Polyfill.UseWeapon` links the target on the helper
+  keyword `F3NV_UseWeaponTarget` (0xC06), then adds the package through
+  the [script-package quest](#script-packages). The importer
+  (`spike/script_use_weapon.py`) builds one package per distinct call: a
+  copy of vanilla's UseWeapon at the stand-at reference, the weapon by
+  FNV EditorID, the target as that linked ref, single shots for the
+  call's volley count, and the call's Bools. Its OnEnd
+  (`F3NV_UseWeaponPackage`) removes the package and clears the link.
+  Archimedes' receiver is a marker, not an actor, so the Polyfill does
+  nothing there, which matches FNV.
 - <a id="follow-distance"></a>**Follow distance (built 2026-10-19, not yet
   played).** FNV's Follow and Accompany keep their distance in PTDT's
   count (125 of 132 Follows and all 14 Accompanies set one, 50 to 768).
@@ -3325,6 +3393,18 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     replay, the trace writes a `nearby` line (`TraceNearby`) for each loaded
     actor within 4096 units, with its package, combat state and target: at
     every converted line's begin and end, and every 5 s of a `WatchFight`.
+  - **The two sides are our own factions (built 2026-11-29, not played).**
+    The suspect holds in the data: FNV's `PlayerFaction` (0x1B2A4) is
+    FO4's (`ENGINE_FACTIONS`), and Fallout4.esm's `PlayerEnemyFaction`
+    (0x106C2F) is an Enemy of `PlayerFaction`, so the FO3/FNV actors in
+    `PlayerFaction` (16 in FO3, Andy and the Vault 101 family among them;
+    2 in FNV) took the attacker's side as the player's. `ForceCombatNow`
+    now puts the attacker in `FalloutHelpers.esl`'s `F3NV_PlayerFoe`
+    (0xC04) and the player in `F3NV_PlayerSide` (0xC05), each the other's
+    only relation (Enemy). No NPC is in `F3NV_PlayerSide`. Leaving a fight
+    (`_LeavePlayerFight`, from `EndCombat` and `StandDownRallied`) also
+    clears `PlayerEnemyFaction`, which actors in saves from earlier builds
+    still hold.
 - **Patrol start (played 2026-10-17: Victor runs his circuit).** An FNV Patrol starts at its location reference (FNV
   PLDT near reference, e.g. Victor's circuit marker). The FO4 copy's
   Patrol Start is that reference; before, it was the actor's linked
@@ -5577,6 +5657,40 @@ it activates the NPC: an activation sent through the console while Amata's
 greeting played made the engine talk with Stanley, and Amata's Choices menu
 never filled. A player's E goes to the open menu instead.
 
+### <a id="talking-already"></a>A script starts no talk for an actor already talking (2026-11-29, after play; not yet played)
+
+FNV play, 2026-11-29: the player activated Doc while the psych test had
+not yet started, and his leave-house speech (001057E8, the note,
+stimpaks and caps) played alongside the test. The trace:
+- 283.5 s: the activation; the greeting opens `FNV_Greetings_Scene1` at
+  284.21 s. Its line 0010558F begins at 284.61 s, and only then does its
+  begin script set `VCG01.bBeganTest`.
+- 284.38 s: the couch script's 2 s timer, still seeing `bBeganTest` 0,
+  sets `bGiveTest` and calls `StartConversation`, which queues
+  `FNV_Greetings_Scene0` with Doc.
+- 293.89 s: `Scene0` plays once the test's first scenes end. Its first
+  passing greeting is now the leave speech, as the opener is Say Once and
+  said.
+
+FO3/FNV start no conversation for an actor already talking. The Polyfill
+splits the old call in two:
+- `OpenConversation` always opens the talk. The activation greeting
+  (`F3NV_Greeting`) and a talking activator use it, and so does a line's
+  result script (`TopicInfo`), where a line starts its speaker's next talk
+  as it ends (Simon's 001598B4 and Pacer's 001598AF goodbyes, the same
+  speaker).
+- `StartConversation`, from any other script, does nothing while
+  `InConversation`: the scene the last opening started for that speaker
+  still plays, the speaker is in a playing scene of that quest, or it is the
+  dialogue gate's speaker and the talk goes on. Trace:
+  `scene|<scene>|<speaker>|<listener>|already talking`.
+
+FNV and FO3 have 114 and 7 such calls outside lines (11 FNV calls are in
+lines). They change only when made while the speaker talks.
+
+The 40 s wait before Doc started the test is most likely the
+[trigger loop](fo4_spikes.md#spike-3-trigger) (suspected, not yet played).
+
 ### <a id="psych-test-no-choices"></a>Fixed in the harness: Doc's psych test showed no choices (story runs 2026-11-18)
 
 **Cause: the case, not the game.** FO4 lists a talk's choices only while
@@ -6868,6 +6982,12 @@ Region: 11 frag mines at the Powder Ganger camps. Whole game: 174 placed
 were left out, because no converted weapon threw their projectile; C4
 converts since the thrown weapons (built 2026-11-06, not deployed;
 [thrown weapons](fo4_thrown_weapons.md#built)).
+
+**C4 at Hoover Dam (built 2026-11-29, not played).** C4 converting was not
+enough: no weapon's DNAM names the charges' projectile (0014C65C), so they
+were still left out. `Mines` now falls back to the projectile's own Default
+Weapon (PROJ DATA), here `WeapNVC4PlasticExplosive` (001221C1); a weapon's
+DNAM still wins where one names the projectile.
 
 ## <a id="weapon-mods"></a>Weapon mods (built 2026-10-22, not yet played)
 

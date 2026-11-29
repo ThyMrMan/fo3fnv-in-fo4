@@ -9,6 +9,9 @@ Int Asking
 Float LastAsked
 ObjectReference Property Talker Auto Hidden
 {The speaker of the last line in the player's dialogue (TES4Polyfill.PlayerIsInDialogue, the dialogue gate).}
+Scene Property Opened Auto Hidden
+{The scene the last conversation start opened (TES4Polyfill.OpenConversation), and its speaker (Opener).}
+ObjectReference Property Opener Auto Hidden
 
 Function Talked(ObjectReference akSpeaker)
   {A line in the player's dialogue began, said by akSpeaker.}

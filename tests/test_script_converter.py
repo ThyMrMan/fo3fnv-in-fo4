@@ -4550,6 +4550,19 @@ end
         out = converter.convert_standalone('T', self.SRC, 'ObjectReference', 'T')
         assert 'as Actor' not in out.split('Function TES4_OnTriggerBody(')[1]
 
+    def test_fallout4_runs_one_loop_ticking_everyone_inside(self, converter, monkeypatch):
+        """Fallout 4: a second enter joins the running loop instead of starting its own, and each pass ticks every
+        reference inside, so Doc's re-entries cannot crowd out the seated player's tick.
+        See: docs/fork/fo4_spikes.md#spike-3-trigger
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        out = converter.convert_standalone('T', self.SRC, 'ObjectReference', 'T')
+        entry = out.split('Event OnTriggerEnter(')[1].split('EndEvent')[0]
+        assert entry.index('If TES4_TriggerLooping\n    Return') < entry.index('While TES4_TriggerInside.Length > 0')
+        assert 'TES4_OnTrigger(TES4_TriggerInside[TES4_At])' in entry and 'Find(akActionRef) >= 0' not in entry
+        assert entry.rstrip().endswith('TES4_TriggerLooping = False')
+        assert 'Bool TES4_TriggerLooping = False' in out
+
 
 class TestPhysicalTrapDamage:
     """A physical trap's damage lives in TES4's ENGINE, not in its script.
@@ -6505,6 +6518,44 @@ class TestFallout4PlayerPackage:
         added = conv_lines(converter, 'DocREF.addscriptpackage DocSitPackage', 'Quest')
         assert 'TES4ScriptPackages.Add(DocREF, DocSitPackage)' in added
         assert 'TES4ScriptPackages.Remove(DocREF)' in conv_lines(converter, 'DocREF.removescriptpackage', 'Quest')
+
+    def test_a_line_chains_its_talk_and_other_scripts_wait_for_none(self, converter, monkeypatch):
+        """A line's StartConversation opens its talk though the speaker still talks (Simon's goodbye starts his next);
+        any other script's does nothing while the speaker talks (Doc's couch timer).
+        See: docs/fork/fo4_pipeline.md#talking-already
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        call = 'VFSSimonREF.StartConversation player VFSSimonCallsItADay'
+        assert 'TES4Polyfill.OpenConversation(TES4Talk_VFSSimonCallsItADay' in conv_lines(converter, call, 'TopicInfo')
+        assert 'TES4Polyfill.StartConversation(TES4Talk_GREETING, DocREF)' in conv_lines(
+            converter, 'DocREF.StartConversation Player', 'ObjectReference')
+
+    def test_use_weapon_runs_the_package_built_from_its_arguments(self, converter, monkeypatch):
+        """Duke's UseWeapon names the package the importer builds from every argument but the target, which the
+        Polyfill links; fewer than four arguments decline.
+        See: docs/fork/fo4_pipeline.md#script-use-weapon
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        out = conv_lines(converter, 'DukeRef.useWeapon weapNVServiceRifle DukeShootStairsREF TrapREF 4 1 1 0 0',
+                         'Quest')
+        assert ('TES4Polyfill.UseWeapon(DukeRef as Actor, TrapREF as ObjectReference, '
+                'TES4UseWeapon_weapNVServiceRifle__DukeShootStairsREF__4__1__1__0__0, TES4ScriptPackages)') in out
+        assert 'TES4Polyfill.UseWeapon' not in conv_lines(converter, 'DukeRef.useWeapon weapNVServiceRifle', 'Quest')
+
+    def test_an_onhit_that_resets_health_kills_on_a_hit_it_did_not_reset(self, converter, monkeypatch):
+        """The Well 3 gecko's OnHit ends by letting a hit it did not reset kill it (it is Protected); an OnHit
+        without a reset does not.
+        See: docs/fork/fo4_pipeline.md#hit-proof
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        gecko = ('ScriptName G\nshort bVulnerable\nBegin OnHit SettlerREF\n  if bVulnerable == 0\n'
+                 '    ResetHealth\n  endif\nEnd\n')
+        out = converter.convert_standalone('G', gecko, 'Actor', 'G')
+        body = out[out.index('Event OnHit('):out.index('EndEvent', out.index('Event OnHit('))].splitlines()
+        assert 'RestoreValue(TES4AV_Health, 9999)' in out
+        assert body[-1].strip() == 'TES4Polyfill.DieUnlessKept(((Self as ObjectReference) as Actor), akAggressor)'
+        plain = converter.convert_standalone('H', 'ScriptName H\nBegin OnHit\n  Kill\nEnd\n', 'Actor', 'H')
+        assert 'DieUnlessKept' not in plain
 
     def test_tag_skill_reads_the_character_helpers_tags(self, converter, monkeypatch):
         """VCG01's handouts branch on the player's tag skills, which our tag menu set on the character helper."""

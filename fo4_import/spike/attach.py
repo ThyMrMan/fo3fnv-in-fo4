@@ -37,9 +37,11 @@ from fo4_import.pipeline.export_index import export_records
 from tes5_import.base.writer import pack_string_subrecord
 from tes5_import.dialogue.speech_chance_falloutnv import NEED_GLOBALS, chance_settings, first_needs
 from tes5_import.record_types.crime_falloutnv import ENEMY_LIST_EDID
+from fo4_import.spike.script_use_weapon import use_weapon_package
 from script_convert.constants import (FALLOUT4_CHAT_PREFIX, FALLOUT4_POSE_PREFIX, FALLOUT4_SCREEN_PREFIX,
-                                      FALLOUT4_SWAP_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_WALK_PREFIX,
-                                      TALKING_LISTS_PROPERTY, papyrus_script_name, source_name)
+                                      FALLOUT4_SWAP_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_USE_WEAPON_PREFIX,
+                                      FALLOUT4_WALK_PREFIX, TALKING_LISTS_PROPERTY, papyrus_script_name,
+                                      source_name)
 
 #: The player reference, which converted scripts name `Player`.
 PLAYER = ('Player', 0x14)
@@ -75,7 +77,8 @@ NAMED_MAKERS = {'ImageSpaceModifier': ('imods', 'modifier'), 'Package': ('packag
 #: (Papyrus type, name prefix) -> the ObjectScripts method making such a property's form.
 PREFIXED_MAKERS = {('MatSwap', FALLOUT4_SWAP_PREFIX): '_swap', ('Armor', FALLOUT4_SCREEN_PREFIX): '_screen',
                    ('ObjectReference', FALLOUT4_POSE_PREFIX): '_pose', ('Keyword', FAMILY_PREFIX): '_family',
-                   ('Keyword', CREATURE_TYPE_PREFIX): '_type_keyword', ('Keyword', BIPED_SLOT_PREFIX): '_type_keyword'}
+                   ('Keyword', CREATURE_TYPE_PREFIX): '_type_keyword', ('Keyword', BIPED_SLOT_PREFIX): '_type_keyword',
+                   ('Package', FALLOUT4_USE_WEAPON_PREFIX): '_use_weapon'}
 #: Papyrus type -> the ObjectScripts method making a property of that type by its name.
 TYPED_MAKERS = {'GlobalVariable': '_global_form', 'FormList': '_list_form', 'Spell': '_spell_form',
                 'ActorBase': 'actor_base'}
@@ -214,6 +217,10 @@ class ObjectScripts:
     def _screen(self, prop: str) -> 'int | None':
         """A `TES4Screen_<race>_<name>` screen armor (creatures.screen_armor)."""
         return self.builder.creatures.screen_armor(*prop[len(FALLOUT4_SCREEN_PREFIX):].rsplit('_', 1))
+
+    def _use_weapon(self, prop: str) -> int:
+        """A `TES4UseWeapon_` script UseWeapon package (script_use_weapon)."""
+        return use_weapon_package(self.builder.packages, prop, lambda name: self.named_lower().get(name.lower()))
 
     def _pose(self, prop: str) -> 'int | None':
         """A `TES4Pose_` player seat (poses.Poses)."""

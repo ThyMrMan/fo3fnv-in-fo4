@@ -32,6 +32,18 @@ def test_a_helper_joins_hating_the_player_as_the_attacker_does():
     assert 'TES4Polyfill.AV("Assistance")' in body and 'akAttacker.FindAllReferencesWithKeyword(' in body
 
 
+def test_a_scripted_fight_sides_are_the_helper_pair_not_fo4s_player_faction():
+    """The attacker's faction is the helper F3NV_PlayerFoe and the player joins F3NV_PlayerSide, so FO3/FNV NPCs in
+    PlayerFaction stay out; leaving also clears Fallout4.esm's PlayerEnemyFaction that older builds used."""
+    assert 'GetFormFromFile(0x00000C04, "FalloutHelpers.esl")' in _function('_PlayerEnemyFaction')
+    assert 'GetFormFromFile(0x00000C05, "FalloutHelpers.esl")' in _function('_PlayerSideFaction')
+    assert 'player.AddToFaction(_PlayerSideFaction())' in _function('ForceCombatNow')
+    leave = _function('_LeavePlayerFight')
+    assert 'RemoveFromFaction(foe)' in leave and 'GetFormFromFile(0x00106C2F, "Fallout4.esm")' in leave
+    assert '_LeavePlayerFight(akActor)' in _function('EndCombat')
+    assert '_LeavePlayerFight(a)' in _function('StandDownRallied')
+
+
 def test_assists_follows_fnv_assistance_tiers():
     """Ally (2) needs Assistance 1, Friend (3) needs 2; a friend of the player, a teammate or a fighter stays out."""
     body = _function('_Assists')

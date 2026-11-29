@@ -41,11 +41,12 @@ from fo4_import.base.source_fault import without_fault
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.creature import creature_fit, creature_mesh, skeleton_parents, skin_texture
 from fo4_import.spike import records as R
-from fo4_import.spike.actor_data import (ACBS_ALLOW_PC_DIALOGUE, BASE_DATA_FLAGS, CREATURE_FLAGS, HEALTH, UNARMED_DAMAGE,
-                                        UNIQUE, StatTables, added_health, hit_proof, race_unarmed, with_actor_data)
+from fo4_import.spike.actor_data import (ACBS_ALLOW_PC_DIALOGUE, BASE_DATA_FLAGS, CREATURE_FLAGS, HEALTH, PC_LEVEL_MULT,
+                                        UNARMED_DAMAGE, UNIQUE, StatTables, added_health, hit_proof, race_unarmed,
+                                        with_actor_data)
 from fo4_import.spike.creature_sounds import USE_MODEL, CreatureSounds
 from fo4_import.spike.creature_tint import tinted, tinted_materials
-from fo4_import.spike.npc_skills import merged_prps, with_creature_skills
+from fo4_import.spike.npc_skills import level_combat_ability, merged_prps, with_creature_skills
 from fo4_import.spike.attack_spells import AttackSpells
 from fo4_import.spike.creature_attacks import attack_list, fnv_groups, race_attacks, with_attacks
 from fo4_import.rig.build import Rigs
@@ -259,6 +260,11 @@ class Creatures:
             return False
         return entry.edid.lower() in self.npcs
 
+    def reserved(self, fnv: int) -> int:
+        """base(fnv)'s FormID for converting creature `fnv`, before it is written."""
+        entry, key = self._entry(self.records[fnv])
+        return self.as_is[key] if entry.mode == 'item' else self.builder.writer.derive_formid(SITE, _base_key(fnv))
+
     def base(self, fnv: int, packages: list = (), stats: dict = None) -> int:
         """The FO4 NPC of FNV creature `fnv` (the module notes) running `packages` (else SANDBOX), made once;
         with `stats` (stats and rig modes), a copy sized and sped as that FNV record's Stats give (traits_variant),
@@ -272,7 +278,7 @@ class Creatures:
                 self.builder.counts['creatures (target as is)'] += 1
                 made[made_key] = self.as_is[key]
                 return made[made_key]
-            fid = self.builder.writer.derive_formid(SITE, f'{fnv:08X} NPC_' + (f' size {made_key}' if stats else ''))
+            fid = self.builder.writer.derive_formid(SITE, _base_key(fnv) + (f' size {made_key}' if stats else ''))
             rec = {**rec, 'EditorID': f'{stats["EditorID"]}Traits'} if stats else rec
             write = {'stats': self._stand_in, 'fnv': self._worn, 'rig': self._own_rig,
                      'speaker': self._speaker}[entry.mode]
@@ -475,8 +481,13 @@ class Creatures:
                 with_script(self.builder.scripts, script_of(self.source(rec, USE_SCRIPT))))
 
     def _combat_skill(self, rec: dict):
-        """FNV creature `rec`'s Combat Skill edit (npc_skills); None without."""
-        return with_creature_skills(int(rec['FormID'], 16), self.builder.scripts.helper_index)
+        """FNV creature `rec`'s Combat Skill edit (npc_skills), with the level-term ability when its level follows
+        the player's; None without a Combat Skill."""
+        skills = with_creature_skills(int(rec['FormID'], 16), self.builder.scripts.helper_index)
+        if skills is None or not int(rec.get('ACBS.Flags', 0)) & PC_LEVEL_MULT:
+            return skills
+        level = with_spells([level_combat_ability(self.builder.scripts)])
+        return lambda subs: level(skills(subs))
 
     def _spells(self, rec: dict):
         """An edit adding `rec`'s abilities (Perks.ability); None without any."""
@@ -667,6 +678,11 @@ def with_stats(rec: dict, tables: StatTables):
         added = {HEALTH: added_health(subs, tables), UNARMED_DAMAGE: race_unarmed(subs, tables)}
         return merged_prps(subs, {av: value - added.get(av, 0.0) for av, value in values.items()})
     return edit
+
+
+def _base_key(fnv: int) -> str:
+    """The derive_formid key (at SITE) of FNV creature `fnv`'s base."""
+    return f'{fnv:08X} NPC_'
 
 
 def with_spells(spells: list):

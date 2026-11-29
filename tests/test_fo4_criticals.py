@@ -329,3 +329,17 @@ def test_a_creatures_combat_skill_is_every_combat_skill(monkeypatch):
     assert [struct.unpack_from('<If', prps, i) for i in range(0, len(prps), 8)] == [
         (0x01000800 + i, 55.0) for i in range(5)]
     assert NS.with_creature_skills(0x999, 1) is None
+
+
+def test_the_level_term_ability_is_written_once_over_the_combat_skills(monkeypatch):
+    """One ability of LEVEL_SCRIPT, its Skills the five COMBAT_SKILLS actor values, written on first use only.
+    See: docs/fork/fo4_build_next.md#creature-skill
+    """
+    monkeypatch.setattr(NS, 'actor_value_form', lambda name, index: 0x01000800 + NS.COMBAT_SKILLS.index(name))
+    written = []
+    effects = SimpleNamespace(made={}, vmad_effect=lambda edid, vmad, *_: written.append(vmad) or 0x0300AAAA,
+                              ability=lambda edid, pairs: 0x0300BBBB)
+    scripts = SimpleNamespace(effects=effects, helper_index=1, used=[])
+    assert NS.level_combat_ability(scripts) == NS.level_combat_ability(scripts) == 0x0300BBBB
+    assert len(written) == 1 and scripts.used == [NS.LEVEL_SCRIPT]
+    assert all(struct.pack('<I', 0x01000800 + i) in written[0] for i in range(5))

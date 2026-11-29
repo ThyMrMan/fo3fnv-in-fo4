@@ -15,6 +15,7 @@ See: docs/fork/fo4_spikes.md#spike-3-helper-plugin
 
 import argparse
 import re
+import struct
 from pathlib import Path
 
 from fo4_import import cleanroom
@@ -27,11 +28,13 @@ from fo4_import.helpers_child import child_records
 from script_convert.constants import (FALLOUT4_HELPER_AV_DEFAULTS, FALLOUT4_HELPER_AVS, FALLOUT4_HELPER_CHILD_PIPBOY,
                                       FALLOUT4_HELPER_CHILD_RACE, FALLOUT4_HELPER_GLOBALS,
                                       FALLOUT4_HELPER_MESSAGES, FALLOUT4_HELPER_PLUGIN,
+                                      FALLOUT4_HELPER_PLAYER_FOE_FACTION, FALLOUT4_HELPER_PLAYER_SIDE_FACTION,
                                       FALLOUT4_HELPER_QUEST_MESSAGES, FALLOUT4_HELPER_QUESTS,
                                       FALLOUT4_HELPER_RALLIED_FACTION, FALLOUT4_HELPER_ROBOT_FRENZY,
-                                      FALLOUT4_HELPER_SAY_TARGET_KEYWORD, FALLOUT4_TRACE_PLUGIN)
+                                      FALLOUT4_HELPER_SAY_TARGET_KEYWORD, FALLOUT4_HELPER_USE_WEAPON_TARGET,
+                                      FALLOUT4_TRACE_PLUGIN)
 from script_convert.target import fallout4_actor_values
-from fo4_import.spike.factions import hidden_faction
+from fo4_import.spike.factions import ENEMY, hidden_faction
 from fo4_import.spike.records import pack_kywd
 
 MASTERS = ['Fallout4.esm']
@@ -41,8 +44,13 @@ MESSAGE_BOX = 0x1
 EDID_PREFIX = 'TES4'
 #: EditorID of the say-target keyword. See: docs/fork/fo4_pipeline.md#say-target
 SAY_TARGET_EDID = 'F3NV_SayTarget'
+#: EditorID of the keyword a script UseWeapon links its shooter to its target by (fo4_pipeline.md#script-use-weapon).
+USE_WEAPON_EDID = 'F3NV_UseWeaponTarget'
 #: EditorID of the faction marking actors a scripted fight on the player rallied. See: docs/fork/fo4_pipeline.md#fight-ends
 RALLIED_EDID = 'F3NV_Rallied'
+#: (object id, EditorID) of a scripted fight's attacker faction and the player's, each the other's Enemy (fight-ends).
+PLAYER_FIGHT = ((FALLOUT4_HELPER_PLAYER_FOE_FACTION, 'F3NV_PlayerFoe'),
+                (FALLOUT4_HELPER_PLAYER_SIDE_FACTION, 'F3NV_PlayerSide'))
 
 
 def form_id(object_id: int, index: int) -> int:
@@ -83,8 +91,11 @@ def records(fo4: bytes = None) -> list:
     out += [('MESG', pack_mesg(own_id(oid), edid, text, text, MESSAGE_BOX, list(buttons)))
             for edid, (oid, text, buttons) in FALLOUT4_HELPER_MESSAGES.items()]
     out.append(('KYWD', pack_kywd(own_id(FALLOUT4_HELPER_SAY_TARGET_KEYWORD), SAY_TARGET_EDID, 0)))
+    out.append(('KYWD', pack_kywd(own_id(FALLOUT4_HELPER_USE_WEAPON_TARGET), USE_WEAPON_EDID, 0)))
     out.append(('FACT', hidden_faction(own_id(FALLOUT4_HELPER_RALLIED_FACTION), RALLIED_EDID)))
-    fo4 = fo4 or (FALLOUT4_DIR / 'Data' / 'Fallout4.esm').read_bytes()
+    out += [('FACT', hidden_faction(own_id(oid), edid, struct.pack('<IiI', own_id(other), 0, ENEMY)))
+            for (oid, edid), (other, _) in zip(PLAYER_FIGHT, reversed(PLAYER_FIGHT))]
+    fo4 =fo4 or (FALLOUT4_DIR / 'Data' / 'Fallout4.esm').read_bytes()
     return out + race_records(fo4, own_id) + child_records(fo4, own_id)
 
 
@@ -102,7 +113,8 @@ def build(out: Path) -> int:
         w.add_record(sig, record)
     ids = [*FALLOUT4_HELPER_AVS.values(), *FALLOUT4_HELPER_QUESTS.values(), *FALLOUT4_HELPER_GLOBALS.values(),
            *(oid for oid, _, _ in FALLOUT4_HELPER_MESSAGES.values()), FALLOUT4_HELPER_ROBOT_FRENZY,
-           FALLOUT4_HELPER_SAY_TARGET_KEYWORD, FALLOUT4_HELPER_RALLIED_FACTION, FALLOUT4_HELPER_CHILD_RACE,
+           FALLOUT4_HELPER_SAY_TARGET_KEYWORD, FALLOUT4_HELPER_RALLIED_FACTION, FALLOUT4_HELPER_PLAYER_FOE_FACTION,
+           FALLOUT4_HELPER_PLAYER_SIDE_FACTION, FALLOUT4_HELPER_USE_WEAPON_TARGET, FALLOUT4_HELPER_CHILD_RACE,
            FALLOUT4_HELPER_CHILD_PIPBOY]
     w.next_object_id = own_id(max(ids) + 1)
     out.parent.mkdir(parents=True, exist_ok=True)
