@@ -5,6 +5,30 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.23 (2026-11-30)
+
+**Not played yet.**
+
+**After upgrading:** rebuild your converted games, then every DLC and mod
+("Rebuild what changed"). Rebuild them all: the new DLC scripts call a
+function that an older New Vegas or Fallout 3 build does not have. If you
+skipped the re-export 0.22 asked for, do it first. Saves keep working: no
+existing record moved. Saves made before this release get no delay.
+
+- **DLCs and mods wait for the opening to end.** Their boxes, items, quests
+  and radio started as the game did, up to 12 boxes during character
+  creation. They now wait until Radio New Vegas switches on as you leave Doc
+  Mitchell's, or Enclave Radio as you leave the Vault: the same signal
+  Dead Money and most of the Fallout 3 DLCs already waited for. A mod script
+  that takes part in the opening (an alternate start) is not held, nor is a
+  `coc` from the main menu.
+- **Small add-ons are read with their masters.** A plugin with no terminals,
+  navmesh or other Fallout-only records (JSawyer Ultimate, Better
+  Brotherhood, Agua Fria) was not taken for a Fallout plugin. Its copies of
+  New Vegas scripts left quest flags and objectives that dialogue reads
+  unchanged, ran dialogue results as a line ended instead of as it began,
+  and polled some quests every 5 seconds instead of their own time.
+
 ## f3nv-0.22 (2026-11-30)
 
 The largest change since 0.13: 16 groups of gaps between the originals and
