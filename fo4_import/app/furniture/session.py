@@ -1,0 +1,175 @@
+"""One spot's two bodies: FO4's in the clip the game would play at our marker, FNV's in its own at FNV's marker, among what
+stands around.
+
+Frames are row vectors (4x4) in the furniture's frame.
+
+See: docs/fork/fo4_furniture_viewer.md#sides
+"""
+
+import math
+from dataclasses import replace
+
+import numpy as np
+
+from asset_convert.havok.clip_retarget import compose, quat_wxyz_to_mat
+from asset_convert.havok.kf_decode import ACCUM_ROOT_BONES
+from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
+from fo4_import.app.creature.figure import FnvClip, Theirs, hkx_motion
+from fo4_import.app.creature.session import DARK, SIDES, ground
+from fo4_import.app.furniture.around import Scenery, at_marker
+from fo4_import.app.hold.figure import Figure, Rig
+from fo4_import.app.preview.materials import Surface, Texture
+from fo4_import.havok.human_clip import piece_ends
+from fo4_import.havok.kf_cache import decoded
+
+#: FNV's naked bodies: skeleton folder files per sex (its hands and head are parts of their own).
+FNV_BODIES = {'Male': ('upperbody.nif', 'lefthand.nif', 'righthand.nif'),
+              'Female': ('femaleupperbody.nif', 'femalelefthand.nif', 'femalerighthand.nif')}
+FNV_MALE, FNV_HEAD = 'characters\\_male\\', 'characters\\head\\headhuman.nif'
+#: How far apart the two are drawn side by side, in units, and the ground's half side.
+APART, HALF = 90.0, 160.0
+#: The looks of FNV's body and of what stands around.
+FNV_SKIN = Surface(Texture(1, 1, bytes((205, 150, 110, 255))), None, None, -1, False, False)
+WOOD = Surface(Texture(1, 1, bytes((120, 112, 100, 255))), None, None, -1, False, False)
+
+
+class Played:
+    """One of our clips: parsed, its root motion, its frame count."""
+
+    def __init__(self, raw: bytes):
+        """Parse hkx bytes `raw`."""
+        self.anim, self.motion = parse_fo4_animation(raw), hkx_motion(raw)
+        self.count, self.duration = max(self.anim.num_frames, 1), self.anim.duration
+
+
+class Session:
+    """Spots posed with one sex's bodies; scenery, clips and bodies are read once."""
+
+    def __init__(self, shop, files, sex: str = 'Female'):
+        """Spots of `shop` (spots.Shop), FO4's files and own clips through `files` (hold.figure.Trials)."""
+        self.shop, self.files, self.scenery = shop, files, Scenery(shop)
+        self.ground, self.spot, self.around, self.kept = ground(HALF), None, None, {}
+        self.rig = Rig(files)
+        self.dress(sex)
+
+    def dress(self, sex: str) -> None:
+        """Use `sex`'s bodies."""
+        meshes = self.shop.meshes
+        parts = [str(meshes / FNV_MALE / name) for name in FNV_BODIES[sex]] + [str(meshes / FNV_HEAD)]
+        self.sex, self.ours = sex, Figure(self.files, self.rig, sex)
+        self.theirs = Theirs(str(meshes / FNV_MALE / 'skeleton.nif'), parts)
+
+    def pick(self, spot, place: 'tuple | None' = None) -> None:
+        """Show `spot` (its own clips converted first) at `place` (Places.of; None: the furniture alone)."""
+        self.spot, self.kept = self.shop.made(spot), {}
+        self.around = self.scenery.around(spot, place)
+        self.ground = ground(HALF)
+        self.ground.positions[:, :2] += np.array(spot.theirs[:2], np.float32)
+
+    def clip(self, name: str) -> tuple:
+        """(our Played clip or None, FNV's FnvClip or None) of clip `name` of the spot."""
+        if name not in self.kept:
+            raw = self.files.read(self.spot.clips[name]) if name in self.spot.clips else None
+            source = self.spot.fnv_clip(name)
+            self.kept[name] = (Played(raw) if raw else None, fnv_clip(self.shop.meshes, source) if source else None)
+        return self.kept[name]
+
+    def count(self, name: str) -> int:
+        """How many frames clip `name` is shown for."""
+        return max((c.count for c in self.clip(name) if c), default=1)
+
+    def frames(self, name: str, frame: int) -> tuple:
+        """(our bones' frames, FNV nodes') at `frame` of clip `name`; None: no clip."""
+        mine, own = self.clip(name)
+        return (self._mine(mine, name, frame) if mine else None), (self._own(own, name, frame) if own else None)
+
+    def _mine(self, clip: Played, name: str, frame: int) -> dict:
+        """Our bones at our marker: an entering clip ends at it, any other starts there."""
+        moved = clip.motion[min(frame, len(clip.motion) - 1)] - (clip.motion[-1] if 'enter' in name.lower() else 0.0)
+        root = at_travel(moved) @ at_marker(self.spot.ours)
+        world = [w @ root for w in self.rig.frames(clip.anim, min(frame, clip.count - 1))]
+        return self.rig.named(world)
+
+    def _own(self, clip: FnvClip, name: str, frame: int) -> dict:
+        """FNV's nodes at FNV's marker: its pose clip's frame, else held_frame()."""
+        at = min(frame, clip.count - 1) if name in self.spot.fnv else held_frame(clip)
+        root = at_travel(clip.motion[min(at, len(clip.motion) - 1)]) @ at_marker(self.spot.theirs)
+        return {n: f @ root for n, f in self.theirs.frames(clip, at).items()}
+
+    def show(self, name: str, frame: int, sides: str = SIDES[0]) -> list:
+        """Pose both at `frame` of clip `name` and place them `sides`; the Parts to draw."""
+        gap = np.array([APART if sides == SIDES[0] else 0.0, 0.0, 0.0])
+        mine, own = self.frames(name, frame)
+        out = [self.ground]
+        if mine is not None and sides != SIDES[3]:
+            placed = shifted(mine, gap)
+            for skin in self.ours.skins:
+                skin.pose(placed)
+            out += self.ours.parts()
+        if own is not None and sides != SIDES[2]:
+            self.theirs.pose(shifted(own, -gap), np.zeros(3))
+            out += self.theirs.parts()
+        shifts = (gap, -gap) if sides == SIDES[0] else (gap,)
+        return out + [moved_part(p, s) for s in shifts for p in self.around.parts]
+
+    def surfaces(self, parts: list, materials) -> list:
+        """Each Part's surface: ours its own, the rest one color each."""
+        mine, own = ({id(p) for p in body.parts()} for body in (self.ours, self.theirs))
+        return [DARK if p is self.ground else materials.surface(p) if id(p) in mine else FNV_SKIN if id(p) in own
+                else WOOD for p in parts]
+
+
+class MarkerClip(FnvClip):
+    """An FNV clip played from a marker: Bip01's travel since its first frame moves the actor, the rest is the body's.
+    See: docs/fork/fo4_furniture_viewer.md#sides
+    """
+
+    def __init__(self, path: str):
+        """Decode `path`."""
+        clip = decoded(path)[0]
+        self.count, self.duration, self.keys = len(clip.times), clip.duration, clip.text_keys
+        self.tracks, self.motion = {t.bone: t for t in clip.tracks}, np.zeros((self.count, 4))
+        accum = self.tracks.pop(ACCUM_ROOT_BONES[0], None)
+        if accum is not None and accum.translations is not None:
+            self.motion[:, :3] = accum.translations - accum.translations[0]
+
+
+def fnv_clip(meshes, source) -> MarkerClip:
+    """FNV PoseClip `source`, cut to its piece (human_clip.piece_ends)."""
+    clip = MarkerClip(str(meshes / source.kf))
+    if source.piece:
+        ends = piece_ends(clip.keys, clip.duration, source.piece)
+        first, last = (round(t / clip.duration * (clip.count - 1)) for t in ends)
+        cut = {}
+        for bone, track in clip.tracks.items():
+            channels = {k: getattr(track, k) for k in ('translations', 'rotations', 'scales')}
+            cut[bone] = replace(track, **{k: v[first:last + 1] for k, v in channels.items() if v is not None})
+        clip.tracks, clip.motion = cut, clip.motion[first:last + 1]
+        clip.count, clip.duration = last - first + 1, ends[1] - ends[0]
+        clip.keys = [(t - ends[0], text) for t, text in clip.keys if ends[0] <= t < ends[1]]
+    return clip
+
+
+def held_frame(clip: FnvClip) -> int:
+    """The frame an enter clip's actor ends in; the middle of a looped idle."""
+    looped = any(text.strip().lower() == 'startloop' for _, text in clip.keys)
+    return clip.count // 2 if looped else clip.count - 1
+
+
+def at_travel(motion) -> np.ndarray:
+    """The frame of root motion (x, y, z, yaw)."""
+    half = float(motion[3]) / 2
+    return compose(np.array(motion[:3], float), quat_wxyz_to_mat((math.cos(half), 0.0, 0.0, math.sin(half))))
+
+
+def shifted(frames: dict, shift: np.ndarray) -> dict:
+    """`frames` moved by `shift`."""
+    out = {n: f.copy() for n, f in frames.items()}
+    for f in out.values():
+        f[3, :3] += shift
+    return out
+
+
+def moved_part(part, shift: np.ndarray):
+    """Part `part` drawn `shift` away."""
+    return type(part)(part.name, (part.positions + shift).astype(np.float32), part.normals, part.uvs, part.triangles)

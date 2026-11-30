@@ -1,6 +1,7 @@
-"""FNV's crucifix as an own FO4 furniture pose: FNV's marker, the subgraph race, the converted clips.
+"""FNV's crucifix and bars as own FO4 furniture poses: FNV's marker, the subgraph race, the converted clips.
 
 See: docs/fork/fo4_pipeline.md#crucifix
+See: docs/fork/fo4_pipeline.md#bar-lean
 """
 
 import collections
@@ -13,11 +14,18 @@ import numpy as np
 import pytest
 
 from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
+from fo4_import.app.furniture.session import Session
+from fo4_import.app.furniture.spots import HELD as HELD_CLIP
+from fo4_import.app.furniture.spots import Shop
+from fo4_import.app.hold.figure import Trials
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.gun_clips import HUMAN_SUBGRAPHS, subgraph_entries
-from fo4_import.havok.human_clip import COM, HumanClips
+from fo4_import.havok.anim_text import dynamic_idles
+from fo4_import.havok.human_clip import COM, ENTER, EXIT, HELD, HumanClips, piece_ends
 from fo4_import.spike import furniture as F
 from fo4_import.spike import furniture_poses as P
+from fo4_import.spike.idle_markers import pack_released
+from fo4_import.spike.idles import Idles
 from tes5_import.base.tes5_reader import subrecords, walk
 
 EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'
@@ -93,6 +101,10 @@ def test_the_crucifix_race_entry_is_laid_out_as_vanillas_prisoner_sit(tmp_path):
     assert (entry['graph'], entry['flags'], entry['actor']) == (prisoner['graph'], prisoner['flags'], [])
     assert (entry['paths'], entry['target']) == ([folder], [keyword])
     assert all((tmp_path / 'Meshes' / folder / clip).is_file() for clip in LENGTHS)
+    (listed,) = (tmp_path / P.ANIM_TEXT / 'AnimationFileData').iterdir()
+    lines = listed.read_text().splitlines()
+    assert lines[:2] == ['3', '1'] and lines[2:4] == [listed.stem, '4'] and lines[4] == P.DIALOGUE_GRAPH
+    assert set(lines[5:]) == {folder + chr(92) + clip for clip in LENGTHS}
 
 
 @needs_data
@@ -104,8 +116,8 @@ def test_the_crucified_hang_on_the_cross_ahead_of_fnvs_marker(tmp_path):
     com, (w, x, y, z) = clips.fo4.names.index(COM), clips.pose[COM][1]
     back = np.array((-z, -y, x, w))
     read = {}
-    for clip, kf in P.POSES[F.CRUCIFIED][1].items():
-        clips.write_pose(kf, tmp_path / clip, lambda edid: f'SoundPlay.FNV_{edid}')
+    for clip, source in P.POSES[F.CRUCIFIED][1].items():
+        clips.write_pose(source.kf, tmp_path / clip, lambda edid: f'SoundPlay.FNV_{edid}')
         read[clip] = parse_fo4_animation((tmp_path / clip).read_bytes())
         assert read[clip].num_tracks == 95 and math.isclose(read[clip].duration, LENGTHS[clip], abs_tol=1e-3)
     for clip in ('EnterFromStand.hkx', 'PoseA_Idle1.hkx'):
@@ -117,3 +129,67 @@ def test_the_crucified_hang_on_the_cross_ahead_of_fnvs_marker(tmp_path):
     assert [(round(a.time, 2), a.text) for a in read['PoseA_Idle1.hkx'].annotations] == \
         [(0.33, 'SoundPlay.FNV_NPCIdleCrucifiedVox')]
     assert 60 < read['ExitToStand.hkx'].tracks[com].translations[-1][2] < 72
+
+
+#: FNV's bar furniture, and how close our hand bones come to FNV's at the lean, in units.
+BAR_KEEP, COUNTER_LEAN, CLOSE = 0x000B24DB, 0x00064E85, 1.0
+
+
+def _bar() -> tuple:
+    """(the builder stub with FNV's idles, its poses)."""
+    builder = _builder(FO4_ESM.read_bytes())
+    builder.idles = Idles(builder, EXPORT)
+    return builder, P.FurniturePoses(builder, EXPORT)
+
+
+def test_standing_furniture_trades_only_its_animation_keyword():
+    """An own pose takes the AnimFurn keyword's place; without one the vanilla words stay."""
+    marks = [(0.0, 0.0, 0.0, 0.0, F.SPECIAL)]
+    words = F.standing(marks, ('BarKeeping',), 'FNV_AnimFurnBarKeeping')
+    assert words == tuple('FNV_AnimFurnBarKeeping' if w == 'AnimFurnBartender' else w
+                          for w in F.IDLE_KEYWORDS['BarKeeping'])
+    assert F.standing(marks, ('BarKeeping',)) == F.IDLE_KEYWORDS['BarKeeping']
+    assert F.standing(marks, ('Unknown',), None) == ()
+
+
+def test_a_released_marker_trades_its_keyword():
+    """pack_released swaps one KWDA keyword and keeps the rest."""
+    body = b'KWDA' + struct.pack('<H3I', 12, 1, 2, 3) + b'MNAM' + struct.pack('<HI', 4, 0)
+    template = SimpleNamespace(body=body, form_version=131, flags=0)
+    subs = dict(subrecords(pack_released(0x900, 'Bar', template, (2, 9))[24:]))
+    assert subs[b'KWDA'] == struct.pack('<3I', 1, 9, 3)
+
+
+def test_only_clips_idle_records_name_are_dynamic():
+    """Flavors and talking are dynamic idles; enter, hold and exit are not."""
+    names = {n: 'Furniture' + chr(92) + n for n in ('EnterFromStand', 'PoseA_Idle1', 'PoseA_IdleFlavor1', 'PoseA_Talk_L1')}
+    assert dynamic_idles(names).decode().splitlines()[1:] == [names['PoseA_IdleFlavor1'], names['PoseA_Talk_L1']]
+
+
+def test_a_clips_pieces_split_at_its_loop():
+    """Enter to StartLoop, held to EndLoop, exit to the end."""
+    keys = [(0.0, 'start'), (2.0, 'StartLoop'), (5.0, 'EndLoop'), (6.0, 'end')]
+    assert [piece_ends(keys, 6.0, p) for p in (ENTER, HELD, EXIT)] == [(0.0, 2.0), (2.0, 5.0), (5.0, 6.0)]
+
+
+@needs_data
+def test_bars_play_fnvs_lean_with_the_flavors_fnv_allows():
+    """The bar's enter, hold and exit are pieces of one FNV idle; the counter takes fewer flavors than the bar."""
+    _, poses = _bar()
+    bar, counter = (poses.used[poses.special('BarKeeping', fid)][1] for fid in (BAR_KEEP, COUNTER_LEAN))
+    assert {bar[c].piece for c in P.PIECES} == {ENTER, HELD, EXIT} and len({bar[c].kf for c in P.PIECES}) == 1
+    flavors = [{c.kf for name, c in clips.items() if 'Flavor' in name} for clips in (bar, counter)]
+    assert len(flavors[0]) == 3 and len(flavors[1]) == 1 and flavors[1] < flavors[0]
+    assert poses.special(None, BAR_KEEP) is None and poses.special('PushUps', BAR_KEEP) is None
+
+
+@needs_data
+def test_bar_keeping_hands_are_where_fnvs_are(tmp_path):
+    """Every frame of the held lean has both hand bones within CLOSE of FNV's (they rested 3 to 5 units higher)."""
+    session = Session(Shop(EXPORT, tmp_path), Trials(tmp_path, ()))
+    spot = next(s for k, s in session.shop.spots.items() if 'BarKeep#' in k)
+    session.pick(spot)
+    for frame in range(0, session.count(HELD_CLIP), 15):
+        mine, own = session.frames(HELD_CLIP, frame)
+        for ours, theirs in (('LArm_Hand', 'Bip01 L Hand'), ('RArm_Hand', 'Bip01 R Hand')):
+            assert np.linalg.norm(mine[ours][3, :3] - own[theirs][3, :3]) < CLOSE

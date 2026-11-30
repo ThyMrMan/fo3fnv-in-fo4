@@ -17,7 +17,9 @@
 > diagnosing one, and before and after a gun clip change. **Creatures on their
 > own rig:** the [creature viewer](docs/fork/fo4_creature_viewer.md#when)
 > (`py -3.14 -m fo4_import.app.creature`, `--report`) shows ours beside FNV's the
-> same way.
+> same way. **NPCs on furniture and in idles:** the
+> [furniture viewer](docs/fork/fo4_furniture_viewer.md#when)
+> (`py -3.14 -m fo4_import.app.furniture`, `--report`).
 >
 > 🛑 **`references\` holds junctions.** Ten entries are junctions into
 > `C:\Coding\tes4skyrim\tes4skyrim_main\references`, shared with the Skyrim

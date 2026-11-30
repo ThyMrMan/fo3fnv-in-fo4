@@ -885,7 +885,8 @@ the repo already reads every format involved. Only a renderer is new.
   both pinned in `requirements.txt`.
 
 [The gun hold viewer](fo4_gun_hold_viewer.md) and
-[the creature viewer](fo4_creature_viewer.md) draw with the same package.
+[the creature viewer](fo4_creature_viewer.md) and
+[the furniture viewer](fo4_furniture_viewer.md) draw with the same package.
 
 ### How it works: `fo4_import/app/preview/`
 
