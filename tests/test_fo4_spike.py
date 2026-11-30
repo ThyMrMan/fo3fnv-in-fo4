@@ -1243,6 +1243,7 @@ def test_a_guard_held_through_combat_gets_a_combat_override_list():
     packages._fragments = lambda rec, form_map, number=0: b''
     rec = {'EditorID': 'Guard', 'PKDT.Type': '14', 'PKDT.Flags': str(PK.CONTINUE_DURING_COMBAT), 'PSDT.Month': '-1',
            'PSDT.DayOfWeek': '-1', 'PSDT.Date': '0', 'PSDT.Time': '-1', 'PSDT.Duration': '0'}
+    packages.packs = {'00000010': rec}
     assert packages._write('00000010', rec, ('Travel', b''), b'', {}) == 0x10
     assert packages._write('00000011', {**rec, 'PKDT.Flags': '0'}, ('Travel', b''), b'', {}) == 0x11
     assert packages._write('00000012', {**rec, 'PKDT.Type': '10'}, ('HoldPosition', b''), b'', {}) == 0x12
@@ -1253,7 +1254,8 @@ def test_a_guard_held_through_combat_gets_a_combat_override_list():
     assert guard[b'PKCU'] == b'Travel' and combat[b'PKCU'] == b'HoldPosition'
     assert combat[b'PKDT'][5] == PK.COMBAT_OVERRIDE and combat[b'EDID'] == b'FNV_GuardCombat\0'
     assert [s for s, _ in writer.added] == ['PACK', 'PACK', 'PACK', 'PACK', 'FLST']
-    assert dict(subrecords(writer.added[4][1][24:]))[b'LNAM'] == struct.pack('<I', 0x900)
+    assert [d for t, d in subrecords(writer.added[4][1][24:]) if t == b'LNAM'] == [
+        struct.pack('<I', 0x900), struct.pack('<I', PK.COMBAT_MASTER)]
 
 
 def test_a_greet_is_numbered_by_its_object_id_whatever_the_order():

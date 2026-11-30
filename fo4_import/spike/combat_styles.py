@@ -1,4 +1,4 @@
-"""FNV combat styles as Fallout 4 CSTY records, one per FNV style.
+"""FNV combat styles as Fallout 4 CSTY records, one per FNV style (on a creature, per stand-in style too).
 
 FNV rolls each melee decision from its style's percentages: an attack, block
 and hold score shared out by one roll, a dodge roll while the target swings,
@@ -6,7 +6,8 @@ then a direction (FalloutNV.exe 0x9cc510, 0x644680, 0x644580, 0x644990,
 0x644a70). Fallout 4 reads per-style multipliers that interpolate between a
 Min and a Max game setting (Fallout4.exe 0x101b540: min + (max - min) * mult).
 Each FNV chance is inverted onto the multiplier giving the same FO4 chance;
-fields FNV has no source for keep Fallout4.esm DefaultCombatStyle's values.
+fields FNV has no source for keep Fallout4.esm DefaultCombatStyle's values, or
+the style's of a creature's stand-in (creature_styles).
 An actor without a style fights with FNV's form 0x3D, converted like the rest.
 
 See: docs/fork/fo4_pipeline.md#combat-styles
@@ -159,7 +160,7 @@ def _ranged(rec: dict) -> dict:
 
 
 def pack_style(fid: int, edid: str, default: bytes, values: dict) -> bytes:
-    """FO4 CSTY `fid` named `edid`: FO4 default style body `default` with `values` (converted_values) set."""
+    """FO4 CSTY `fid` named `edid`: FO4 style body `default` with `values` (converted_values) set."""
     blocks = {}
     for tag, data in subrecords(default):
         floats = list(struct.unpack(f'<{len(data) // 4}f', data)) if tag in (b'CSGD', b'CSME', b'CSCR', b'CSLR') else None
@@ -178,41 +179,53 @@ def pack_style(fid: int, edid: str, default: bytes, values: dict) -> bytes:
     return pack_fo4_record('CSTY', fid, 0, subs)
 
 
-def fo4_default(fo4: bytes) -> bytes:
-    """Fallout4.esm's FO4_DEFAULT style body."""
-    for rec, _ in walk(fo4, b'CSTY'):
-        if dict(subrecords(rec.body)).get(b'EDID', b'').rstrip(b'\0').decode('cp1252') == FO4_DEFAULT:
-            return rec.body
-    raise ValueError(f'{FO4_DEFAULT} not in Fallout4.esm')
+def fo4_styles(fo4: bytes) -> dict:
+    """{FormID: (EditorID, body)} of Fallout4.esm's styles."""
+    return {rec.form_id: (dict(subrecords(rec.body))[b'EDID'].rstrip(b'\0').decode('cp1252'), rec.body)
+            for rec, _ in walk(fo4, b'CSTY')}
+
+
+def style_key(fnv: int, stand: str = '') -> str:
+    """The SITE key of FNV style `fnv` on FO4 style `stand` (EditorID)'s body."""
+    return f'{fnv:08X} {stand}' if stand else f'{fnv:08X}'
 
 
 class CombatStyles:
-    """FO4 styles for FNV styles, each written once when an actor first names it."""
+    """FO4 styles for FNV styles, on the default body and on each stand-in body a creature has, each written once
+    when an actor first names it."""
 
     def __init__(self, builder, export_dir: Path):
-        """Index FNV's styles and settings and Fallout4.esm's default style."""
+        """Index FNV's styles and settings and Fallout4.esm's styles."""
         self.builder = builder
         self.records = {int(r['FormID'], 16): r for r in export_records(export_dir, 'CSTY')}
-        self.settings, self.default, self.made = fnv_settings(export_dir), fo4_default(builder.fo4), {}
+        self.settings, self.bodies, self.made = fnv_settings(export_dir), fo4_styles(builder.fo4), {}
+        self.default = next(fid for fid, (edid, _) in self.bodies.items() if edid == FO4_DEFAULT)
+
+    def fnv(self, traits: dict) -> int:
+        """The FNV style of an actor whose traits are `traits`."""
+        fnv = int(traits.get('ZNAM.CombatStyle', '0') or '0', 16)
+        return fnv if fnv in self.records else FNV_DEFAULT
 
     def record(self, traits: dict) -> dict:
         """The FNV style record of an actor whose traits are `traits`."""
-        fnv = int(traits.get('ZNAM.CombatStyle', '0') or '0', 16)
-        return self.records.get(fnv) or self.records[FNV_DEFAULT]
+        return self.records[self.fnv(traits)]
 
-    def of(self, fnv: int) -> int:
-        """The FO4 style of FNV style `fnv` (FNV_DEFAULT when 0 or not exported), written once."""
+    def of(self, fnv: int, stand: int = 0, heir: bool = False) -> int:
+        """The FO4 style of FNV style `fnv` (FNV_DEFAULT when 0 or not exported) on FO4 style `stand`'s body (0: the
+        default's), written once; an `heir` takes over the id `fnv` had on the default body.
+        See: docs/fork/fo4_pipeline.md#creature-styles
+        """
         fnv = fnv if fnv in self.records else FNV_DEFAULT
-        if fnv not in self.made:
-            rec = self.records[fnv]
-            fid = self.builder.writer.derive_formid(SITE, f'{fnv:08X}')
-            values = converted_values(rec, self.settings)
-            self.builder.writer.add_record('CSTY', pack_style(fid, f'FNV_{rec["EditorID"]}', self.default, values))
-            self.builder.counts['CSTY'] += 1
-            self.made[fnv] = fid
-        return self.made[fnv]
+        if (fnv, stand) not in self.made:
+            rec, name = self.records[fnv], self.bodies[stand][0] if stand else ''
+            fid = self.builder.writer.derive_formid(SITE, style_key(fnv, name), legacy=style_key(fnv) if heir else None)
+            edid = f'FNV_{rec["EditorID"]}_{name}' if name else f'FNV_{rec["EditorID"]}'
+            self.builder.writer.add_record('CSTY', pack_style(fid, edid, self.bodies[stand or self.default][1],
+                                                              converted_values(rec, self.settings)))
+            self.builder.counts['CSTY on a stand-in style' if stand else 'CSTY'] += 1
+            self.made[fnv, stand] = fid
+        return self.made[fnv, stand]
 
-    def edit(self, traits: dict):
-        """The ZNAM edit for an actor whose traits are FNV record `traits`."""
-        fid = self.of(int(traits.get('ZNAM.CombatStyle', '0') or '0', 16))
-        return R.with_sub(b'ZNAM', struct.pack('<I', fid), ZNAM_BEFORE)
+    def edit(self, traits: dict, stand: int = 0, heir: bool = False):
+        """The ZNAM edit for an actor whose traits are FNV record `traits` (of)."""
+        return R.with_sub(b'ZNAM', struct.pack('<I', self.of(self.fnv(traits), stand, heir)), ZNAM_BEFORE)

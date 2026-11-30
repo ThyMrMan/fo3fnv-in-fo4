@@ -2783,8 +2783,9 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     without fragments, and its NPC gets an ECOR list of them
     (`Packages.combat_list`; ids hashed from the FNV package and NPC). The
     other types (Travel 153, UseWeapon 43, Follow 57, Patrol 32 ...) stay
-    drift: they drop the flag and fall to FO4's combat AI. Creatures don't
-    get the list yet. Only FNV Guards qualify, not every HoldPosition copy:
+    drift: they drop the flag and fall to FO4's combat AI (Patrol and
+    creatures since 2026-11-30: [below](#combat-patrol)).
+    Only FNV Guards qualify, not every HoldPosition copy:
     the Goodsprings settlers' cowering flee (`GoodspringsFleePackage`, a
     HoldPosition with the Cowardly script) carries the flag too, and a
     combat copy without that script would have them fight. That script
@@ -2793,6 +2794,43 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     FO4 refuses on Confidence ("cannot be modified in scripts", found by the
     stage sweep in `VMS16b`), so nobody cowered. Vanilla only ever calls
     `SetValue` on Confidence.
+  - <a id="combat-patrol"></a>*Use Weapon, Patrol and creatures (built
+    2026-11-30, not played).*
+    - **Which types FNV honors.** `LowProcess::ShouldUseCombatControllerForPackage`
+      (FalloutNV.exe 0x9078d0, decompiled) reads the flag only on types 0, 1,
+      6, 7, 13, 14 and 17: Find, Follow, Travel, Accompany, Patrol, Guard
+      and 17. Use Weapon (16) always answers false, and the GECK's Use
+      Weapon page says "Continue During Combat: Invalid". So the flag on
+      FNV's 43 Use Weapon packages does nothing, and they get no override:
+      an FO4 one would have the actor ignore whoever attacks it.
+    - **What an FO4 override does.** Of Fallout4.exe 1.11.240's 37 package
+      procedures only `BGSProcedureHoldPosition` returns true from vtable
+      slot 25 (0x72f400; the procedure tree reads it at 0x74a070). What
+      reads the tree's answer was not traced; it agrees with the Skyrim CK
+      wiki: "with a handful of exceptions (such as the Hold Position
+      Package), most combat override packages completely preempt combat".
+      Vanilla's 2 Patrol overrides of 172 both move an actor instead of
+      fighting (a hiding deathclaw, Concord's boss drawing the player out).
+    - **Patrol.** A fighter on an FO4 override Patrol would walk and not
+      shoot (47 of Broken Steel's 51 patrol runners are such fighters), so
+      only an actor whose AI data says Cowardly (Confidence 0), which never
+      fights, gets its Patrol as an override copy. A coward whose AI data
+      comes from a leveled list gets none: the record's own value is not
+      the one used. Fighters' patrols stay drift, like Travel and Follow.
+    - **Creatures.** A plain creature's list is written like an NPC's; a
+      template creature already had one (`Npcs._packages`). FO4's
+      HoldPosition is ignored by actors with no ranged attack (Skyrim CK
+      wiki), so a melee creature's Guard still chases.
+    - **`DefaultCombatMasterPackage`** (0x042240). 1,238 of vanilla's 1,339
+      override lists are `DefaultCombatMasterPackageList`, which holds only
+      it. It acts only on an actor linked by a `DMP_Combat_*` keyword
+      (`HasLinkedRef`), and FNV links have no keyword, so no converted
+      actor can use it. The human bodies carry no override list, so NPCs
+      never had it; stand-ins that carry it keep it (137 actors in the
+      2026-11-29 FalloutNV.esm, 148 in Fallout3.esm), and dogs keep
+      Dogmeat's (60 and 24), which tests `CurrentCompanionFaction`. Our own
+      lists end with it, as 4 vanilla lists of several packages do
+      (Bloodbug, Min02, DN017, DN079); the others leave it out.
   - <a id="once-per-day"></a>*Once Per Day (0x400) on a quest-gated
     package (2026-11-16, after play: FO3's Andy never cut the cake).* FO4
     takes such a package for a moment and drops it: `CG02AndyCutCake`
@@ -2942,6 +2980,23 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   CSCoyote now converts to Offensive 0.49, Defensive 0.37, Avoid Threat 0
   (FNV's Ignore Threats). Re-exported with `--types CSTY` for FalloutNV.esm
   and the four DLCs that have styles; Fallout3.esm's export is unchanged.
+- <a id="creature-styles"></a>**A creature's combat style starts from its
+  stand-in's (built 2026-11-30, not played).** `spike/creature_styles.py`:
+  the fields FNV has no source for come from the stand-in's vanilla style
+  instead of `DefaultCombatStyle`, so a deathclaw keeps Charging, its
+  throws and its bash multipliers. The key is (FNV style, stand-in style):
+  `FNV_<EditorID>_<stand-in style>`, site `FNV CSTY`, key the FNV FormID
+  and the stand-in style's EditorID. NPC and package styles keep their ids.
+  - *Which creatures.* Modes `stats` and `fnv`, whose body, animations and
+    attacks are the stand-in's. `rig` and `speaker` copy
+    `EncMolerat01Template` or the protectron only as a vehicle, so they
+    keep the default body. A stand-in with no style of its own, or with the
+    default, changes nothing.
+  - *Ids.* An FNV style that no NPC, package or other creature needs on
+    the default body hands its FormID to one pair (the one most creatures
+    have), through the ledger's `legacy`. The choice reads the export only,
+    so the order actors are made in does not matter.
+  - Counts: [G3](fo4_plan_closing_drift.md#g3).
 - <a id="combat-styles"></a>**Combat styles (built 2026-10-25, not yet
   played; replaced the 2026-10-19 vanilla-style-by-weapon-restriction
   mapping).** `spike/combat_styles.py`: each FNV CSTY becomes its own FO4

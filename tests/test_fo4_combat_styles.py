@@ -9,7 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from fo4_import.base.ledger import Ledger, LedgerWriter
 from fo4_import.spike import combat_styles as CS
+from fo4_import.spike import creature_styles as CR
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
@@ -126,9 +128,12 @@ def test_a_template_actor_takes_the_style_its_traits_chain_reaches_and_none_thro
     base = {'FormID': '00000B01', 'ZNAM.CombatStyle': '0003BC67'}
     npcs.records = {0xB01: base, 0xB02: {'FormID': '00000B02', 'ACBS.TemplateFlags': '1', 'TPLT.Template': '00000B01'},
                     0xB03: {'FormID': '00000B03', 'ACBS.TemplateFlags': '1', 'TPLT.Template': '00000C00'}}
-    npcs.creatures = SimpleNamespace(records={})
+    npcs.creatures = SimpleNamespace(records={}, combat_style=lambda traits: ('stand-in', traits))
     assert npcs._template_style(npcs.records[0xB02]) == 'edit' and named == [base]
     assert npcs._template_style(npcs.records[0xB03]) is None
+    crea = {'FormID': '00000C01', 'ACBS.TemplateFlags': '1', 'TPLT.Template': '00000C02'}
+    npcs.creatures.records.update({0xC01: crea, 0xC02: {'FormID': '00000C02'}})
+    assert npcs._template_style(crea) == ('stand-in', {'FormID': '00000C02'})
 
 
 def test_an_actor_without_a_style_gets_fnvs_default_and_each_style_is_written_once():
@@ -136,11 +141,83 @@ def test_an_actor_without_a_style_gets_fnvs_default_and_each_style_is_written_on
     written = []
     styles = CS.CombatStyles.__new__(CS.CombatStyles)
     styles.builder = SimpleNamespace(counts=Counter(), writer=SimpleNamespace(
-        derive_formid=lambda site, key: 0x03000000 | int(key, 16), add_record=lambda sig, rec: written.append(rec)))
+        derive_formid=lambda site, key, legacy=None: 0x03000000 | int(key, 16),
+        add_record=lambda sig, rec: written.append(rec)))
     styles.records = {CS.FNV_DEFAULT: {**STYLE, 'EditorID': 'DefaultCombatstyle'}, 0xBC67: STYLE}
-    styles.settings, styles.default, styles.made = SETTINGS, _default_body(), {}
+    styles.settings, styles.bodies, styles.default, styles.made = SETTINGS, {1: (CS.FO4_DEFAULT, _default_body())}, 1, {}
     out = styles.edit({})(pack_subrecord('ACBS', b'\0' * 4) + pack_subrecord('NAM5', b'\0\0'))
     assert [t for t, _ in subrecords(out)] == [b'ACBS', b'ZNAM', b'NAM5']
     assert dict(subrecords(out))[b'ZNAM'] == struct.pack('<I', 0x0300003D)
     assert styles.of(0x12345) == styles.of(0) == 0x0300003D and styles.of(0xBC67) == 0x0300BC67
     assert len(written) == 2 and styles.builder.counts['CSTY'] == 2
+
+
+#: Fallout4.esm style ids of the creature tests: the default, a charging deathclaw's.
+DEFAULT_ID, DEATHCLAW_ID = 0x3D, 0x9990E
+
+
+def _charging_body() -> bytes:
+    """The default body renamed csDeathclaw, its DATA flags Charging (0x8)."""
+    return b''.join(pack_string_subrecord('EDID', 'csDeathclaw') if t == b'EDID' else pack_subrecord(
+        t.decode(), struct.pack('<I', 8) if t == b'DATA' else d) for t, d in subrecords(_default_body()))
+
+
+def _creatures(monkeypatch, writer, creatures: dict, npcs: list, entries: dict) -> tuple:
+    """(CreatureStyles, CSTY records written) over FNV `creatures` and `npcs`, `entries` {folder EditorID: entry}."""
+    monkeypatch.setattr(CR, 'export_records', lambda _dir, sig: npcs if sig == 'NPC_' else [])
+    styles, written = CS.CombatStyles.__new__(CS.CombatStyles), []
+    monkeypatch.setattr(writer, 'add_record', lambda sig, rec: written.append(rec))
+    styles.builder = SimpleNamespace(counts=Counter(), writer=writer)
+    styles.records = {CS.FNV_DEFAULT: {**STYLE, 'EditorID': 'DefaultCombatstyle'}, 0xA1: STYLE, 0xA2: STYLE}
+    styles.settings, styles.made, styles.default = SETTINGS, {}, DEFAULT_ID
+    styles.bodies = {DEFAULT_ID: (CS.FO4_DEFAULT, _default_body()), DEATHCLAW_ID: ('csDeathclaw', _charging_body())}
+    stand = SimpleNamespace(body=pack_subrecord('ZNAM', struct.pack('<I', DEATHCLAW_ID)))
+    return CR.CreatureStyles(SimpleNamespace(builder=SimpleNamespace(combat_styles=styles), records=creatures,
+                                             npcs={'claw': stand}, table_entry=lambda r: (entries[r['EditorID']], '')),
+                             None), written
+
+
+def _crea(fid: int, edid: str, style: int) -> dict:
+    """An FNV creature naming combat style `style`."""
+    return {'FormID': f'{fid:08X}', 'EditorID': edid, 'ZNAM.CombatStyle': f'{style:08X}'}
+
+
+def test_a_stand_in_creature_starts_from_its_stand_ins_style_and_takes_over_the_id(monkeypatch):
+    """A `stats` deathclaw's style keeps csDeathclaw's Charging under FNV's chances, on the FormID its FNV style had;
+    the style an NPC shares (A2) keeps its id and the creature's pair gets its own; a `rig` copy of the same stand-in
+    keeps the default body."""
+    writer = LedgerWriter.__new__(LedgerWriter)
+    entry = SimpleNamespace(mode='stats', edid='Claw')
+    creatures = {1: _crea(1, 'Claw', 0xA1), 2: _crea(2, 'Shared', 0xA2), 3: _crea(3, 'Rig', 0xA2)}
+    entries = {'Claw': entry, 'Shared': entry, 'Rig': SimpleNamespace(mode='rig', edid='Claw')}
+    calls = []
+    monkeypatch.setattr(writer, 'derive_formid', lambda site, key, legacy=None: calls.append((key, legacy)) or
+                        0x03000000 + len(calls), raising=False)
+    styles, written = _creatures(monkeypatch, writer, creatures, [_crea(9, 'Npc', 0xA2)], entries)
+    for rec in creatures.values():
+        styles.edit(rec, entries[rec['EditorID']])
+    assert styles.heirs() == {0xA1: DEATHCLAW_ID}
+    assert calls == [('000000A1 csDeathclaw', '000000A1'), ('000000A2 csDeathclaw', None), ('000000A2', None)]
+    subs = [dict(subrecords(r[24:])) for r in written]
+    assert [s[b'DATA'][0] for s in subs] == [8, 8, 1]
+    assert subs[0][b'EDID'] == b'FNV_CSTest_csDeathclaw\0' and subs[0][b'CSGD'] == subs[2][b'CSGD']
+
+
+def test_a_style_a_default_body_creature_needs_is_not_handed_over(monkeypatch):
+    """An FNV style a `rig` creature has too stays where it is, so nothing inherits its id."""
+    writer = LedgerWriter.__new__(LedgerWriter)
+    entries = {'Claw': SimpleNamespace(mode='fnv', edid='Claw'), 'Rig': SimpleNamespace(mode='rig', edid='Claw')}
+    styles, _ = _creatures(monkeypatch, writer, {1: _crea(1, 'Claw', 0xA1), 3: _crea(3, 'Rig', 0xA1)}, [], entries)
+    assert styles.heirs() == {}
+
+
+def test_the_ledger_moves_a_handed_over_style_id_to_its_pair():
+    """The pair's key takes the id the ledger kept for the FNV style's own key, whose entry goes."""
+    ledger = Ledger()
+    ledger.put('id', CS.SITE, CS.style_key(0xA1), 0x123456)
+    writer = LedgerWriter.__new__(LedgerWriter)
+    writer.ledger, writer._derived, writer.own_index = ledger, {}, 3
+    writer.masters_ledgers, writer.masters_hold, writer.light = {}, None, False
+    pair = CS.style_key(0xA1, 'csDeathclaw')
+    assert writer.derive_formid(CS.SITE, pair, legacy=CS.style_key(0xA1)) == 0x03123456
+    assert ledger.get('id', CS.SITE, CS.style_key(0xA1)) is None and ledger.get('id', CS.SITE, pair) == 0x123456
