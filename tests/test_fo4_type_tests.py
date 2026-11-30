@@ -37,24 +37,31 @@ def test_weapon_skill_on_a_weapon_tab_is_has_keyword():
 
 
 def test_animation_range_on_an_actor_is_or_of_worn_keywords():
-    """GetWeaponAnimType <= 3 on an actor: WornHasKeyword of the four types it covers, OR'd, the last closing."""
+    """GetWeaponAnimType <= 3 (its groups: hand to hand, 1hm, 2hm) on an actor: WornHasKeyword of those types, OR'd."""
     kw = _Keywords()
     out = T.translated([_cond(T.ANIM, 0xA0, 3.0)], kw, item=False)
-    assert [c['func'] for c in out] == [T.WORN] * 4
-    assert [c['p1'] for c in out] == [kw.ids[T.anim_keyword(t)] for t in range(4)]
-    assert [c['op_flags'] & C.OR_NEXT for c in out] == [C.OR_NEXT] * 3 + [0]
+    assert [c['func'] for c in out] == [T.WORN] * 3
+    assert [c['p1'] for c in out] == [kw.ids[T.anim_keyword(t)] for t in range(3)]
+    assert [c['op_flags'] & C.OR_NEXT for c in out] == [C.OR_NEXT] * 2 + [0]
 
 
 def test_animation_not_equal_is_one_keyword_absent():
-    """GetWeaponAnimType != 8: the Handle keyword absent (== 0)."""
+    """GetWeaponAnimType != 7 (the 2hh group): the Handle keyword absent (== 0)."""
     kw = _Keywords()
-    (out,) = T.translated([_cond(T.ANIM, 0x20, 8.0)], kw, item=False)
+    (out,) = T.translated([_cond(T.ANIM, 0x20, 7.0)], kw, item=False)
     assert (out['p1'], out['value']) == (kw.ids['FNV_WeaponAnimHandle'], 0.0)
+
+
+def test_a_pistol_group_is_both_pistol_types():
+    """GetWeaponAnimType == 4 (the 1hp group): ballistic and energy pistols."""
+    kw = _Keywords()
+    out = T.translated([_cond(T.ANIM, 0x00, 4.0)], kw, item=False)
+    assert [c['p1'] for c in out] == [kw.ids['FNV_WeaponAnimPistolBallistic'], kw.ids['FNV_WeaponAnimPistolEnergy']]
 
 
 def test_several_absent_keywords_in_an_or_group_cannot_convert():
     """Absent keywords AND together, which an OR group cannot hold: None."""
-    conds = [_cond(T.ANIM, 0x40, 1.0, or_next=True), _cond(T.SKILL, 0x00, 1.0, 41)]
+    conds = [_cond(T.ANIM, 0x40, 2.0, or_next=True), _cond(T.SKILL, 0x00, 1.0, 41)]
     assert T.translated(conds, _Keywords(), item=False) is None
 
 

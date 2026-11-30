@@ -777,7 +777,7 @@ FALLOUT4_ACTOR_VALUE_IDS = {
     'Health': 0x2D4, 'SpeedMult': 0x2DA, 'CarryWeight': 0x2DC, 'DamageResist': 0x2E3, 'Rads': 0x2E1,
     'Strength': 0x2C2, 'Perception': 0x2C3, 'Endurance': 0x2C4, 'Charisma': 0x2C5, 'Intelligence': 0x2C6,
     'Agility': 0x2C7, 'Luck': 0x2C8, 'Experience': 0x2C9, 'ActionPoints': 0x2D5, 'HealRate': 0x2D7,
-    'UnarmedDamage': 0x2DF, 'PoisonResist': 0x2E4, 'FireResist': 0x2E5, 'FrostResist': 0x2E7, 'EnergyResist': 0x2EB,
+    'UnarmedDamage': 0x2DF, 'WeaponSpeedMult': 0x312, 'FastTravelOverEncumbered': 0x101CB8, 'PoisonResist': 0x2E4, 'FireResist': 0x2E5, 'FrostResist': 0x2E7, 'EnergyResist': 0x2EB,
     'RadResistExposure': 0x2EA,
     'Invisibility': 0x2F3, 'WaterBreathing': 0x2F6, 'PerceptionCondition': 0x36C, 'EnduranceCondition': 0x36D,
     'LeftAttackCondition': 0x36E, 'RightAttackCondition': 0x36F, 'LeftMobilityCondition': 0x370,
@@ -798,6 +798,7 @@ FALLOUT4_HELPER_AVS = {
     'CritChance': 0x81F, 'FalloutDamageResist': 0x820, 'Fatigue': 0x821, 'TalkedToPC': 0x822,
     'Dehydration': 0x823, 'Hunger': 0x824, 'SleepDeprivation': 0x825, 'DialogueDone': 0x826,
     'MajorCrimes': 0x827, 'MinorCrimes': 0x828, 'Disposition': 0x829, 'DispositionMod': 0x82A,
+    'DTExplosives': 0x840, 'DTMeleeWeapons': 0x841, 'DTUnarmed': 0x842, 'DTGuns': 0x843, 'DTEnergyWeapons': 0x844,
 }
 #: Helper actor values whose default is not 0: Fatigue, an average FNV NPC's (docs/fork/fo4_pipeline.md#fatigue).
 FALLOUT4_HELPER_AV_DEFAULTS = {'Fatigue': 200.0}

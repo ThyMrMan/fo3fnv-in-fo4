@@ -32,8 +32,14 @@ Float Property MinDamage Auto Const
 {fMinDamMultiplier: the smallest share of a hit that gets through.}
 Float Property MaxResist Auto Const
 {fMaxArmorRating / 100: the damage resistance cap.}
+Keyword[] Property BonusWeapons Auto Const
+{The weapon keyword of each source-game skill a perk gives bonus Damage Threshold against.}
+ActorValue[] Property BonusThresholds Auto Const
+{The helper actor value of that bonus, at the same index.}
 Spell Property PlayerRules Auto Const
 {The source game's base health and run speed against Fallout 4's, as an ability.}
+Spell Property AttackSpeed Auto Const
+{WeaponSpeedMult 1, the base the perks' attack speed adds to: the engine takes the value as the whole multiplier, and 0 as 1.}
 ActorValue Property CarryWeight Auto Const
 {Nudged when the ability is added, so the engine takes up the new SpeedMult.}
 ; MQ101QuestScript's timer re-disabling directional light, SSR and god rays each second until var_MirrorSequenceDone.
@@ -173,12 +179,18 @@ Function GivePerks(Actor akPlayer)
   {The player's always-on perks (SkillGates, CombatRules) and ability (PlayerRules), given when this quest starts and on every load, so a save from before a perk existed gets it; and the source game's damage rules handed to the F3NV plugin, which forgets them each session.}
   If DamageThreshold
     F3NV_Damage.SetRules(MinDamage, MaxResist, DamageResist, DamageThreshold, EnergyResist)
+    If BonusWeapons
+      F3NV_Damage.SetBonuses(BonusWeapons, BonusThresholds)
+    EndIf
   EndIf
   If SkillGates && !akPlayer.HasPerk(SkillGates)
     akPlayer.AddPerk(SkillGates)
   EndIf
   If CombatRules && !akPlayer.HasPerk(CombatRules)
     akPlayer.AddPerk(CombatRules)
+  EndIf
+  If AttackSpeed && !akPlayer.HasSpell(AttackSpeed)
+    akPlayer.AddSpell(AttackSpeed, False)
   EndIf
   If PlayerRules && !akPlayer.HasSpell(PlayerRules)
     akPlayer.AddSpell(PlayerRules, False)

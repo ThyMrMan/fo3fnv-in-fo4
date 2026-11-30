@@ -16,6 +16,7 @@ import struct
 
 from fo4_import.base.support_records import pack_gmst
 from fo4_import.pipeline.export_index import export_records
+from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.creature_speed import forward_run
 from fo4_import.face.tint import HUMAN_RACE
 from fo4_import.spike.perks import SPELL_TEMPLATE, pack_spell
@@ -34,6 +35,8 @@ HEALTH, SPEED_MULT, PLAYER, PLAYER_MOVEMENT = 0x2D4, 0x2DA, 0x7, 'Player_Default
 #: derive_formid sites (key: the setting's EditorID; the ability's EditorID).
 SITES = {'GMST': 'FNV combat setting', 'SPEL': 'FNV player rules'}
 ABILITY = 'FNV_PlayerRules'
+#: The player's base attack speed ability: FO4 reads WeaponSpeedMult as the whole multiplier (fo4_perks.md#attack-speed).
+SPEED_ABILITY, SPEED_AV = 'FNV_AttackSpeed', 'WeaponSpeedMult'
 
 
 def fo4_settings(fnv: dict) -> dict:
@@ -61,6 +64,14 @@ def write_settings(builder, fnv: dict) -> None:
         fid = found.get(edid) or builder.writer.derive_formid(SITES['GMST'], edid)
         builder.writer.add_record('GMST', pack_gmst(fid, edid, value))
         builder.counts['GMST (combat feel)'] += 1
+
+
+def attack_speed_base(builder) -> int:
+    """Write the ability giving the player WeaponSpeedMult 1, which the perks' attack speed adds to; its FormID."""
+    fid = builder.writer.derive_formid(SITES['SPEL'], SPEED_ABILITY)
+    pair = effect_pair(builder.perks.raising(SPEED_AV), 1.0, 0, 0)
+    builder.writer.add_record('SPEL', pack_spell(fid, SPEED_ABILITY, '', builder.perks.vanilla[SPELL_TEMPLATE][1], pair))
+    return fid
 
 
 class PlayerRules:

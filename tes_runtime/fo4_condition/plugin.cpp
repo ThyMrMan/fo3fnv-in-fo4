@@ -65,17 +65,19 @@ void NoCombatSprint() {
     _MESSAGE("combat approach sprint %s", found ? "off" : "left on (setting not found)");
 }
 
-// F4SE messages: once the game has loaded (the INI files are read and the UI exists), no combat sprint again and
-// listen for menus for the Hardcore HUD.
+// F4SE messages: once the game has loaded (the INI files are read and the UI exists), no combat sprint again, and
+// listen for menus for the Hardcore HUD and for hits.
 void OnMessage(F4SEMessagingInterface::Message *msg) {
     if (msg->type != F4SEMessagingInterface::kMessage_GameLoaded) return;
     NoCombatSprint();
     InstallHud(g_tasks);
+    ListenForHits();
 }
 
 bool Register(VirtualMachine *vm) {
     RegisterTalk(vm, g_tasks);
     RegisterDamage(vm);
+    RegisterHits(vm);
     RegisterHardcore(vm);
     RegisterChildCombat(vm);
     _MESSAGE("registered F3NV's natives");

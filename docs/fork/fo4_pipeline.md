@@ -7319,10 +7319,10 @@ the floor.
 FO4 instead scales a hit by its resistance curve, `Fallout4.exe+0x6CB2E0`
 (actor value, damage, resistance; returns the share that gets through),
 called for physical damage at `+0xE38C3D` (the resistance after the
-attacker's Mod Target Damage Resistance perks, entry 37; the target in rsi)
-and per damage type at `+0xE3AF4A` (the target's object at [[rbx]]). The
+attacker's Mod Target Damage Resistance perks, entry 37; the HitData in r13)
+and per damage type at `+0xE3AF4A` (the HitData at [rbx+0x10]). The
 F3NV plugin (`tes_runtime/fo4_condition/damage.cpp`) points both calls at
-stubs that add the target and jump to `FalloutDamage`, which for physical
+stubs that add the HitData and jump to `FalloutDamage`, which for physical
 damage and EnergyResist returns FNV's share: max(damage x (1 - DR) - DT,
 floor x damage) / damage, DT the physical resistance (energy: the target's
 DamageResist), DR the target's FalloutDamageResist. Radiation, fire, cryo
@@ -7330,6 +7330,23 @@ and poison keep FO4's curve. It patches a call only while it still calls
 the curve, and stays off until `F3NV_NewGame` calls
 `F3NV_Damage.SetRules` (FNV's floor and cap, the three actor values) at a
 new game and each load.
+
+<a id="dt-bonuses"></a>**DT against one weapon skill (built 2026-11-30, not yet played).** Stonewall
+(+5 DT against melee and unarmed) and Hit the Deck (+25 against explosives)
+are entry 56 with a weapon tab, which an ability has none of. Both stubs now
+pass the HitData in r9 (physical `mov r9, r13`; typed `mov r9, [rbx+0x10]`),
+so every resistance call sees its hit, whoever made it: the nine callers
+need no wrapper of their own. The target comes from the hit's handle
+(+0x44), the weapon from +0x58; an explosion's hit has its weapon there too
+(`+0xE375B0` copies the explosion's, +0x5B0). Each such perk becomes an
+ability raising one helper actor value per skill (`DTExplosives`,
+`DTMeleeWeapons`, `DTUnarmed`, `DTGuns`, `DTEnergyWeapons`, 0x840-0x844),
+and `FalloutDamage` adds to the threshold the target's value for each skill
+keyword (`FNV_WeaponSkill...`) the hit's weapon carries.
+`F3NV_Damage.SetBonuses` gives it the keywords beside the actor values each
+session. A hit with no weapon (a fall, a trap) gets no bonus, as in FNV. Dead Money's two
+In Shining Armor effects test IsWeaponSkillType of an actor value that is no
+skill (2) and stay left out.
 
 <a id="per-pellet-dt"></a>**Per-pellet DT (built 2026-11-08, not yet played).** FO4 resists a
 projectile hit's whole shot, then splits it: its projectile hit

@@ -22,7 +22,7 @@ from fo4_import.base.vmad import quest_fragments
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
 from fo4_import.spike.character import SPECIAL
-from fo4_import.spike.combat_feel import PlayerRules
+from fo4_import.spike.combat_feel import PlayerRules, attack_speed_base
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
 
 #: Source plugin -> (the quest whose stage opens its game, that stage): FO3's CG00 0 places the parents and the birth.
@@ -57,6 +57,7 @@ def build(builder, export_dir: Path, quests: dict) -> None:
              'CarryWeight': FALLOUT4_ACTOR_VALUE_IDS['CarryWeight']}
     rules = PlayerRules(builder, export_dir, builder.combat.settings).write()
     props.update({'PlayerRules': rules} if rules else {})
+    props['AttackSpeed'] = attack_speed_base(builder)
     movie = intro_movie(export_dir)
     values = {'OpeningQuests': ('objects', list(OPENING_QUESTS)), 'StartStage': ('int', stage),
               **({'IntroMovie': ('string', movie)} if movie else {}),

@@ -24,6 +24,8 @@ TESTS = frozenset({SKILL, ANIM, CREATURE})
 #: FNV weapon animation types and creature types, in enum order (xEdit wbWeaponAnimTypeEnum, wbCreatureTypeEnum).
 ANIM_TYPES = ('HandToHand', 'Melee1Hand', 'Melee2Hand', 'PistolBallistic', 'PistolEnergy', 'RifleBallistic',
               'RifleAutomatic', 'RifleEnergy', 'Handle', 'Launcher', 'GrenadeThrow', 'LandMine', 'MineDrop', 'Thrown')
+#: GetWeaponAnimType's value per animation type: its group (1 hand to hand, 2 and 3 melee, 4 1hp, 5 2hr, 6 2ha, ...).
+ANIM_VALUES = (1, 2, 3, 4, 4, 5, 6, 5, 7, 8, 9, 10, 11, 9)
 CREATURE_TYPES = ('Animal', 'MutatedAnimal', 'MutatedInsect', 'Abomination', 'SuperMutant', 'FeralGhoul', 'Robot',
                   'Giant')
 #: EditorID prefix of the creature type keywords (also the converted scripts' property names).
@@ -208,7 +210,7 @@ def _keywords_held(cond: dict) -> 'tuple | None':
     """(keyword EditorIDs, whether the test holds when one is present) of one FNV type test; None when it settles
     to a constant."""
     if cond['func'] == ANIM:
-        holds = [t for t in range(len(ANIM_TYPES)) if C.compare(cond, float(t))]
+        holds = [t for t in range(len(ANIM_TYPES)) if C.compare(cond, float(ANIM_VALUES[t]))]
         if not holds or len(holds) == len(ANIM_TYPES):
             return None
         if len(holds) <= len(ANIM_TYPES) // 2:
