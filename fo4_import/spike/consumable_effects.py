@@ -256,13 +256,15 @@ class Effects:
         archetype = self._fnv_value(edid)[0]
         return DROP_REASONS.get(archetype, f'archetype {archetype}')
 
-    def copy(self, template: str, av: str, site: str, key: str, edid: str) -> int:
-        """FormID of a copy of vanilla effect `template` changing FO4 actor value `av`; written on first use."""
+    def copy(self, template: str, av: str, site: str, key: str, edid: str, flags: int = 0) -> int:
+        """FormID of a copy of vanilla effect `template` changing FO4 actor value `av`, MGEF `flags` added; written
+        on first use."""
         if key in self.copies:
             return self.copies[key]
         fid = self.copies[key] = self.builder.writer.derive_formid(SITES[site], key)
         subs = self.vanilla[template][1]
         data = bytearray(subs[b'DATA'])
+        data[:4] = struct.pack('<I', struct.unpack_from('<I', data)[0] | flags)
         data[AV_AT:AV_AT + 4] = struct.pack('<I', actor_value_form(av, self.helper_index))
         name = re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', av)
         body = pack_subrecord('EDID', f'{edid}\0'.encode()) + pack_subrecord('FULL', f'{name}\0'.encode())

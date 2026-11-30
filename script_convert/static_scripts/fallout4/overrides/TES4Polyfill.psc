@@ -1144,6 +1144,23 @@ Function SetDestroyed(ObjectReference akRef, FormList akDestroyed, Bool abDestro
 EndFunction
 
 ; fallout4: new
+Function Alert(ObjectReference akActor, Bool abAlerted) Global
+  {FO3/FNV SetAlert: the alerted state with the weapon out. FO4's SetAlert keeps a drawn weapon out but draws none, so alerting also draws it; clearing only clears, and the AI holsters it.
+  See: docs/fork/fo4_pipeline.md#set-alert}
+  Actor a = akActor as Actor
+  If !a
+    Return
+  EndIf
+  a.SetAlert(abAlerted)
+  If abAlerted
+    a.DrawWeapon()
+  EndIf
+  If Tracing()
+    TraceWrite("alert", TraceName(a) + "|" + abAlerted + "|drawn " + a.IsWeaponDrawn())
+  EndIf
+EndFunction
+
+; fallout4: new
 Function Restrain(ObjectReference akActor, Bool abRestrained) Global
   {FO3/FNV SetRestrained: FO4's, then, when the state changed, the actor re-evaluates its packages, which FO4 does not do by itself (vanilla frees a captive with SetRestrained(false), then EvaluatePackage); a GameMode block repeating it changes nothing. Traced with whether the state changed, the package chosen and the sit state.
   See: docs/fork/fo4_pipeline.md#restrained}

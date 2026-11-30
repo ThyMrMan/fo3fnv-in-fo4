@@ -57,6 +57,15 @@ def test_a_fragment_hoists_a_declaration_nested_in_an_if():
     assert out.count('Int bRand') == 1 and out.index('Int bRand') < out.index('bRand = ')
 
 
+def test_set_alert_goes_through_the_polyfill_that_draws_the_weapon(fallout4):
+    """Ringo's trigger alerts him through TES4Polyfill.Alert, which also draws his weapon; clearing goes there too.
+    See: docs/fork/fo4_pipeline.md#set-alert
+    """
+    src = 'scn T\nbegin OnLoad\n  setalert 1\n  setalert 0\nend\n'
+    out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Actor', 'T')
+    assert 'TES4Polyfill.Alert(Self, true)' in out and 'TES4Polyfill.Alert(Self, false)' in out
+
+
 def test_set_restrained_goes_through_the_polyfill(fallout4):
     """Deputy Beagle's freeing line (re-evaluating, then unrestraining) frees him through TES4Polyfill.Restrain,
     which re-evaluates his packages once he is free, as vanilla's captives are.

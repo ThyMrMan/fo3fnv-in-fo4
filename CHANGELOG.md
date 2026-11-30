@@ -5,6 +5,32 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.21 (2026-11-29)
+
+**After upgrading:** rebuild New Vegas and Fallout 3 ("Rebuild what
+changed" on each). Both carry the same helper script, and New Vegas's
+creatures, records and menus changed. Saves keep working: no existing
+record moved.
+
+### Fixed
+- **V.A.T.S. can target a creature's limbs.** On geckos, mantises and every
+  other creature on our own rigs, only the head showed a hit chance; every
+  other part showed 0. Each body part now has its own piece of the body
+  mesh, which V.A.T.S. needs to see it.
+- **CND shows in the buy and sell menus again.** The movie that draws it
+  there was never installed.
+- **Recycling recipes no longer say they need Vigilant Recycler.** New
+  Vegas hides "Recycling, Energy Cell" and three others once you take the
+  perk. Fallout 4's workbench read that "doesn't have the perk" test as
+  "Requires Vigilant Recycler", while crafting it without the perk worked.
+- **NPCs who draw on you do.** A New Vegas script that puts an actor on
+  alert (Ringo at the gas station, 34 places across both games) now also
+  draws their weapon; Fallout 4's alert alone left it holstered.
+
+### Changed
+- **No Fallout 4 critical meter.** Criticals are New Vegas's random roll
+  on every hit, so V.A.T.S. no longer fills or shows the CRIT bar.
+
 ## f3nv-0.20 (2026-11-29)
 
 **After upgrading:** rebuild the scripts of both games ("Rebuild what

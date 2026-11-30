@@ -35,6 +35,28 @@ def subs(*tags: str) -> bytes:
     return b''.join(pack_subrecord(t, struct.pack('<I', 1)) for t in tags)
 
 
+def test_each_triangle_goes_to_the_segment_its_weights_favor():
+    """Triangles sort into the segment their corners' weights favor, empty segments counted; none given: 0, all."""
+    tris = np.array([[0, 1, 2], [3, 4, 5], [0, 3, 4]])
+    weights, bones = np.ones((6, 1)), np.array([[1], [1], [1], [2], [2], [2]])
+    out, counts = assets.by_segment(tris, (weights, bones), [0, 3, 1])
+    assert out.tolist() == [[3, 4, 5], [0, 3, 4], [0, 1, 2]] and counts == [0, 2, 0, 1]
+    assert assets.by_segment(tris, (weights, bones), None)[1] == [0, 3]
+
+
+def test_a_bones_segment_is_the_template_part_covering_it(monkeypatch):
+    """A bone takes the nearest covering template part's segment (segment 0 parts cover nothing), else the default
+    part's."""
+    bones = []
+    for name, parent in (('Root', -1), ('Pelvis', 0), ('Head', 1), ('Hand', 1)):
+        b = type('Bone', (), {})()
+        b.name, b.parent = name, parent
+        bones.append(b)
+    monkeypatch.setattr(records, 'template_parts', lambda rig, t: [(0, 'Pelvis', 2), (1, 'Head', 1), (23, 'Hand', 0)])
+    rig = type('Rig', (), {'default_part': 'Pelvis'})()
+    assert records.bone_segments(rig, None, bones) == [2, 2, 1, 2]
+
+
 def test_a_parts_vats_name_is_fnvs_part_covering_its_bone():
     """A bone takes the name of FNV's part on it or its nearest ancestor; above every part, none; a template's
     localized name reads through the strings, a plain one as itself."""
@@ -224,7 +246,7 @@ def test_each_template_part_plays_the_hit_clip_of_the_fnv_part_on_its_bone(monke
         bones.append(b)
     monkeypatch.setattr(records, 'fnv_parts', lambda folder: [('spine', 'Torso', 0), ('legl', 'Left Leg', 7),
                                                               ('head', 'Head', 1)])
-    monkeypatch.setattr(records, 'template_parts', lambda rig, t: [(0, 'Root'), (1, 'Head'), (10, 'LegL')])
+    monkeypatch.setattr(records, 'template_parts', lambda rig, t: [(0, 'Root', 0), (1, 'Head', 1), (10, 'LegL', 3)])
     out = reactions.with_hits(rig, None, idles, bones, tmp_path)
     assert out.hits == ((0, 'Hit_Torso'), (1, ''), (10, 'Hit_Leg'))
     assert out.clips == {'Idle': 'mtidle.kf', 'Hit_Torso': 'IdleAnims\\Torso.kf', 'Hit_Leg': 'IdleAnims\\Leg.kf'}

@@ -295,6 +295,24 @@ Deck) cannot be an ability and stay drift. The attacker's DT (58, Piercing
 Strike) becomes Mod Target Damage Resistance (37) Add −value, which the DT
 hook reads ([damage threshold](fo4_pipeline.md#damage-threshold)).
 
+## <a id="held-marker"></a>"Perk not held" on recipes (built 2026-11-29, not yet played)
+
+FNV hides 4 recycling recipes once Vigilant Recycler is taken
+(`HasPerk VigilantRecycler != 1`), because the perk's own recipes replace
+them. FO4's crafting menu shows every HasPerk in a recipe's conditions as
+"Requires <perk> 1", whatever the comparison. Played 2026-11-29: "Recycling,
+Energy Cell" showed Vigilant Recycler as a requirement and crafted without
+it. The test passed; the label was wrong. Vanilla never negates HasPerk on a
+recipe: Fallout4.esm has 1,180 `== 1` and 24 `>= 1`, DLCCoast.esm has 149 and
+3, and neither has a `!=`.
+
+So a recipe's "not held" test (true at 0, false at 1) becomes
+`HasMagicEffect <marker> == 0`. `Perks.held_marker` gives that perk's first
+rank, which is held at every rank, an ability with one hidden effect: a copy
+of `AbFortifyStrength` with the Hide in UI flag (0x8000) and magnitude 0.
+`FNV_<perk>_Held` is the spell; its effect FormID is keyed by the perk's
+EditorID. A held test keeps HasPerk.
+
 ## <a id="census"></a>Census (2026-10-20)
 
 Sources: the FalloutNV.esm export (`export/FalloutNV.esm/PERK.txt`), FNV's

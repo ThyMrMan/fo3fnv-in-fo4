@@ -40,6 +40,18 @@ def test_a_mods_category_is_a_chemistry_bench_with_its_own_keyword():
     assert [sig for sig, _ in crafting.builder.writer.records] == ['KYWD']
 
 
+def test_a_perk_not_held_is_its_marker_absent_and_a_perk_held_stays_hasperk():
+    """FNV's HasPerk != 1 becomes HasMagicEffect <marker> == 0; HasPerk == 1 stays HasPerk.
+    See: docs/fork/fo4_perks.md#held-marker
+    """
+    crafting = _crafting()
+    crafting.builder.perks = SimpleNamespace(form_map=lambda: {0x165816: 0x2165816}, held_marker=lambda fnv: 0x77)
+    held, not_held = (CR.parse(f'{op}000000000080 3fc101000016581600'.replace(' ', '') + '00' * 12) for op in ('00', '20'))
+    unpack = lambda ctda: (ctda[6], *struct.unpack_from('<fHxxI', ctda, 10))
+    assert unpack(crafting._condition(held)) == (0x00, 1.0, CR.HAS_PERK, 0x2165816)
+    assert unpack(crafting._condition(not_held)) == (0x00, 0.0, CR.HAS_EFFECT, 0x77)
+
+
 def test_every_recipe_in_a_category_is_built_and_the_rest_counted():
     """Both categories' recipes are built; one in a category no station opens is counted; one without is skipped."""
     crafting = _crafting()

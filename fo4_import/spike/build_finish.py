@@ -8,7 +8,7 @@ import collections
 import struct
 from pathlib import Path
 
-from fo4_import import cleanroom
+from fo4_import import cleanroom, crit_meter
 from fo4_import import dialogue_menu as menu_links
 from fo4_import import level_up as level_up_menu, pipboy_overlay
 from fo4_import.base import translations
@@ -284,6 +284,7 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
                                                                                                  builder.built))
     else:
         builder.counts['Pip-Boy movies installed'] = pipboy_overlay.install(data_dir)
+        builder.counts['critical meter files installed (hidden)'] = crit_meter.install(data_dir)
         builder.counts['level-up menu files installed (Cleanroom UI)'] = level_up_menu.install(data_dir)
         builder.counts['menu translation files installed'] = translations.install(data_dir)
         builder.counts['HUD host files installed (Cleanroom UI)'] = len(cleanroom.install(data_dir,

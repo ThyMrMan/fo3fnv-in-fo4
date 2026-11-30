@@ -27,6 +27,8 @@ HEALTH_SETTINGS = {'fAVDHealthStartEndMult': 'fAVDHealthEnduranceMult', 'fHealth
                    'fHealthEnduranceOffset': 'fAVDHealthLevelMult'}
 #: FO4's V.A.T.S. target-select time (Fallout4.esm 0.04; the user chose slower, not a pause) and its damage setting.
 VATS_SLOW, VATS_TIME, VATS_DAMAGE = 0.02, 'fVATSTimeMultTargetSelect', 'fVATSPlayerDamageMult'
+#: FO4's V.A.T.S. critical meter charge, 0: criticals are FNV's roll (docs/fork/fo4_pipeline.md#crit-meter).
+CRIT_CHARGE = {'fVATSCriticalChargeBase': 0.0, 'fVATSCriticalChargeMult': 0.0}
 #: FO4 actor values Health and SpeedMult; Fallout4.esm's player base record and default movement type.
 HEALTH, SPEED_MULT, PLAYER, PLAYER_MOVEMENT = 0x2D4, 0x2DA, 0x7, 'Player_Default_MT'
 #: derive_formid sites (key: the setting's EditorID; the ability's EditorID).
@@ -37,7 +39,7 @@ ABILITY = 'FNV_PlayerRules'
 def fo4_settings(fnv: dict) -> dict:
     """{FO4 GMST EditorID: value} carrying FNV's `fnv` settings (fnv_settings)."""
     out = {fo4: float(fnv.get(name, 0.0)) if name else 0.0 for fo4, name in HEALTH_SETTINGS.items()}
-    return {**out, VATS_TIME: VATS_SLOW, VATS_DAMAGE: float(fnv.get(VATS_DAMAGE, 0.1))}
+    return {**out, VATS_TIME: VATS_SLOW, VATS_DAMAGE: float(fnv.get(VATS_DAMAGE, 0.1)), **CRIT_CHARGE}
 
 
 def prps_value(subs: dict, av: int) -> float:

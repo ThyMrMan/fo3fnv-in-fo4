@@ -95,6 +95,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'playidle': Cmd('{ref}.PlayIdle({p0})', ACTOR, types={0: 'Idle'}),
     'rewardxp': Cmd('Game.RewardPlayerXP({i0})'),
     'setrestrained': Cmd('TES4Polyfill.Restrain({ref}, {b0})', ACTOR, defaults={0: '0'}),
+    'setalert': Cmd('TES4Polyfill.Alert({ref}, {b0})', ACTOR, defaults={0: '0'}),
     'getlos': Cmd('HasDetectionLOS', MAP, flags='actor_only'),
     'removeallitems': Cmd('RemoveAllItems', MAP, flags='actor_only objref_shared', max_args=2),
     'enablefasttravel': Cmd(f'{CONTROLS_PROPERTY}.FastTravel({{b0}})', self_type=_CONTROLS, defaults={0: '1'}),

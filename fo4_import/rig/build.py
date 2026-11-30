@@ -160,7 +160,7 @@ class Rigs:
         fnv_dir, target = asset_root(self.export_dir, 'meshes', rig.folder), self.out(rig, 'CharacterAssets', file)
         inputs = (*(Path(str(p)).read_bytes() for p in parts + idle_clip(rig, fnv_dir)),
                   Path(str(fnv_dir / 'skeleton.nif')).read_bytes(), pickle.dumps(self.rig_bones(rig), protocol=5),
-                  target.name, repr(sorted((textures or {}).items())))
+                  target.name, repr(sorted((textures or {}).items())), repr(self.segments(rig)))
         nif, files = cached(BODY_SITE, assets.__name__, inputs,
                             lambda: self._body(parts, fnv_dir, rig, (target, textures)))
         write_new(target, nif)
@@ -225,8 +225,12 @@ class Rigs:
         """(write_body's bytes at `written`'s target, its statics' mesh_files); `written` is (target, textures)."""
         target, textures = written
         statics, _ = assets.write_body(parts, fnv_dir / 'skeleton.nif', self.rig_bones(rig), target, self.export_dir,
-                                       (next(iter(idle_clip(rig, fnv_dir)), None), textures))
+                                       (next(iter(idle_clip(rig, fnv_dir)), None), textures), self.segments(rig))
         return target.read_bytes(), [mesh_files(static) for static in statics]
+
+    def segments(self, rig) -> list:
+        """records.bone_segments of `rig`'s bones, by bone index."""
+        return records.bone_segments(rig, self.templates, self.rig_bones(rig))
 
     def skin(self, rig, rec: dict) -> int:
         """The skin showing FNV creature `rec`'s body (and face screen) on its race, written once per body; its addon

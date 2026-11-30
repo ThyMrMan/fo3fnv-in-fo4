@@ -6,7 +6,7 @@ what is next. Dates, counts and history are in the
 
 ## <a id="fo4-state"></a><a id="alpha"></a>Where it stands
 
-**Release:** [f3nv-0.20](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.20),
+**Release:** [f3nv-0.21](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.21),
 an alpha (prerelease, 2026-11-29). A fresh download converts either game,
 faces included, and a new release unzips beside the old one and reuses its
 work folder ([work folder](fo4_gui.md#work-folder)). The build no longer

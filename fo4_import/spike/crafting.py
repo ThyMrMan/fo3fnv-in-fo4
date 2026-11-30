@@ -33,7 +33,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
-from fo4_import.spike.conditions import FO4, fnv_av_name, parse
+from fo4_import.spike.conditions import FO4, compare, fnv_av_name, parse
 from fo4_import.spike.station_spot import CLEARANCE, cell_of, spots, triangles_by_cell
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_subrecord
@@ -49,8 +49,8 @@ PLAIN, RECIPE_FILTER = 0, 9
 #: Condition comparison >= and the function a skill requirement and a note test become.
 AT_LEAST = 0x60
 GET_VALUE, GET_ITEM_COUNT = FO4.index('GetValue'), FO4.index('GetItemCount')
-#: FO4 HasPerk, and a CTDA's comparison bits.
-HAS_PERK, COMPARE = FO4.index('HasPerk'), 0xE0
+#: FO4 HasPerk and HasMagicEffect, and a CTDA's comparison bits.
+HAS_PERK, HAS_EFFECT, COMPARE = FO4.index('HasPerk'), FO4.index('HasMagicEffect'), 0xE0
 #: Template subrecords a station replaces with FNV's or drops (MODT names the vanilla model's textures).
 REPLACED = frozenset({b'EDID', b'OBND', b'FULL', b'MODL', b'MODT', b'KWDA'})
 _MENU = re.compile(r'showrecipemenu\s+(\w+)', re.IGNORECASE)
@@ -246,9 +246,14 @@ class Crafting:
         return out
 
     def _condition(self, cond: dict) -> 'bytes | None':
-        """One recipe condition: a note held (as its book counted) or a perk held; None for any other."""
+        """One recipe condition: a note held (as its book counted), a perk held, or a perk not held (its held_marker
+        absent: the crafting menu shows any HasPerk as a requirement); None for any other.
+        See: docs/fork/fo4_perks.md#held-marker
+        """
         if cond['func'] == 'HasPerk':
             perk = self.builder.perks.form_map().get(cond['p1'])
+            if perk is not None and compare(cond, 0.0) and not compare(cond, 1.0):
+                return R.pack_ctda(0, 0.0, HAS_EFFECT, self.builder.perks.held_marker(cond['p1']))
             return None if perk is None else R.pack_ctda(cond['op_flags'] & COMPARE, cond['value'], HAS_PERK, perk)
         has = cond['func'] == 'GetHasNote' and cond['op_flags'] & COMPARE == 0 and cond['value'] == 1.0
         book = self.builder.items.item(cond['p1']) if has else None

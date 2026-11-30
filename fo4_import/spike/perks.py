@@ -22,7 +22,7 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, RECOVER, Effects
+from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair
 from fo4_import.spike.say_topics import conditions_of
 from fo4_import.spike.script import QUEST, prefix
 from fo4_import.spike.teammates import Teammates, companion_gate
@@ -75,6 +75,8 @@ SET_VALUE, FLOAT_PARAM, AT_LEAST = 1, 1, 0x60
 CRIT_CHANCE, MULTIPLY = 1, 3
 #: The skill gates perk: its EditorID and FormID key, and DATA (no trait or level, one rank, unplayable, hidden).
 GATES_EDID, GATES_KEY, GATES_DATA = 'FNV_SkillGates', 'PERK skill gates', struct.pack(PERK_DATA, 0, 0, 1, 0, 1)
+#: The actor value a held marker's effect names, at magnitude 0 (it changes nothing).
+MARKER_AV = 'Strength'
 
 
 class Perks:
@@ -92,6 +94,8 @@ class Perks:
         self.ids = {int(r['FormID'], 16): self._rank_ids(r) for r in self.records}
         self.first = {fnv: ids[0] for fnv, ids in self.ids.items()}
         self.constants, self.tabs, self.vanilla, self.written, self.pending = {}, {}, {}, set(), set()
+        #: {FNV perk FormID: (marker spell, its effect, the perk's EditorID)} of held_marker.
+        self.markers = {}
         #: [(FO4 perk rank, quest, stage, fragment script)] of every converted quest stage effect, for the rules.
         self.stage_effects = []
         self.quest_names = {int(r['FormID'], 16): r.get('EditorID', '') for r in export_records(export_dir, 'QUST')}
@@ -146,6 +150,28 @@ class Perks:
         """{FNV perk FormID: first-rank FO4 perk}, held at any rank."""
         return self.first
 
+    def held_marker(self, fnv: int) -> 'int | None':
+        """The hidden effect FNV perk `fnv`'s holder carries, for a "not held" test without HasPerk; None for no
+        such perk.
+        See: docs/fork/fo4_perks.md#held-marker
+        """
+        if fnv not in self.first:
+            return None
+        if fnv not in self.markers:
+            edid = next(r['EditorID'] for r in self.records if int(r['FormID'], 16) == fnv)
+            effect = self.effects.copy(RAISE, MARKER_AV, 'copy', f'held marker {edid}', f'FNV_{edid}_Held', HIDDEN)
+            self.markers[fnv] = (self.builder.new_id(f'SPEL held {edid}', key=f'SPEL held {edid}'), effect, edid)
+        return self.markers[fnv][1]
+
+    def _marker(self, fnv: int) -> bytes:
+        """The ability effect putting held_marker on FNV perk `fnv`'s holder, its spell written; b'' when unasked."""
+        if fnv not in self.markers:
+            return b''
+        spell, effect, edid = self.markers[fnv]
+        self.builder.writer.add_record('SPEL', pack_spell(spell, f'FNV_{edid}_Held', '', self.vanilla[SPELL_TEMPLATE][1],
+                                                          effect_pair(effect, 0.0, 0, 0)))
+        return pack_effect(ABILITY, struct.pack('<I', spell), {}, [])
+
     def named(self) -> dict:
         """{FNV perk EditorID: first-rank FO4 perk}, for scripts' Perk properties."""
         return {r['EditorID']: self.ids[int(r['FormID'], 16)][0] for r in self.records if r.get('EditorID')}
@@ -163,6 +189,7 @@ class Perks:
                 after = ids[rank + 1] if rank + 1 < len(ids) else 0
                 edid = f'FNV_{rec["EditorID"]}' + (f'_Rank{rank + 1}' if rank else '')
                 effects = b'' if teammates else self._effects(rec, rank, after, edid)
+                effects += b'' if rank else self._marker(int(rec['FormID'], 16))
                 if not teammates:
                     self._stages(rec, rank, fid)
                 text = (edid, rec.get('FULL', ''), rec.get('DESC', ''), fo4_icon(rec))

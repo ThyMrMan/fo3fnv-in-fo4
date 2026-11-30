@@ -74,7 +74,7 @@ def with_hits(rig, t, idles: tuple, bones: list, fnv_dir):
     for bone, _, kind in records.fnv_parts(rig.folder):
         types.setdefault(bone, kind)
     hits = {}
-    for part, bone in records.template_parts(rig, t):
+    for part, bone, _ in records.template_parts(rig, t):
         at = records.covering(bone, types, parents)
         clip = clips.get(SAME_NAMED.get(part) if at is None else at)
         hits.setdefault(part, role(clip) if clip else '')

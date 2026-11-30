@@ -4602,6 +4602,22 @@ nothing, so they are not disturbed. While tracing, each change logs
 shows its cause. The mechanism is not confirmed; if he still
 sits, the `restrained` line names the package he is running.
 
+<a id="set-alert"></a>**SetAlert draws the weapon (built 2026-11-29, not yet played).**
+FO3/FNV's `SetAlert 1` puts the actor on alert with the weapon out (GECK:
+"weapon drawn", an animation state only). On the 2026-11-29 play, Ringo's
+trigger called FO4's `SetAlert(true)` with his 9mm equipped, and he met the
+player with it holstered. FO4's alert does not draw a weapon. Vanilla
+FO4 never calls SetAlert (two commented-out calls in `QF_Inst302Combat`) and
+draws with `DrawWeapon()` in 6 scripts. `setalert` now converts to
+`TES4Polyfill.Alert`. It sets FO4's alert state, and when alerting it also
+calls `DrawWeapon()`. Clearing only clears, because FO4 Papyrus has no
+sheathe; the AI holsters the weapon out of combat. This is not the Oblivion
+mistake ([paired commands](../commentary/script_convert.md#paired-onoff-commands-asymmetric-map)):
+the alert state still turns on and off. Sites: 34 calls turn it on and 17
+turn it off. The on calls are FalloutNV.esm's 17 scripts and 3 result
+scripts, Fallout3.esm's 3 and 8, and BrokenSteel.esm's 3. The `alert` trace
+line logs each call.
+
 <a id="readables"></a>**Books, notes and terminals (built 2026-10-14, played 2026-10-21).**
 They were statics of their meshes. `spike/readables.py` now makes each
 one FNV's FormID keeps, whether a reference places it or a script gives it
@@ -7177,10 +7193,29 @@ skills](#weapon-skills)):
   and every NPC and creature record the build writes (PRKR added before the
   plugin is written; a templated actor's comes from its template).
 
-Left as FO4's: the V.A.T.S. meter (with FNV's charge rate per weapon,
-above). In V.A.T.S. the perk adds `fVATSCriticalChanceBonus` (5), as FNV
+FO4's V.A.T.S. meter is gone since 2026-11-29 ([crit meter](#crit-meter)).
+In V.A.T.S. the perk adds `fVATSCriticalChanceBonus` (5), as FNV
 does after the perks and whatever the weapon's factor; the owner tab tests
 `GetVATSMode` not 0, which no vanilla perk uses (not yet played).
+
+<a id="crit-meter"></a>**No FO4 critical meter (built 2026-11-29, not yet played).**
+FO3 and FNV have no critical meter: every hit rolls (above). FO4's meter
+added banked criticals on top of that roll, and its "CRIT" bar showed in
+V.A.T.S. (the user asked for it gone, 2026-11-29). Two pieces:
+- **Charge 0.** `combat_feel.CRIT_CHARGE` writes `fVATSCriticalChargeBase`
+  and `fVATSCriticalChargeMult` as 0, so the meter never fills. Not yet
+  checked: whether a weapon's Critical Charge Bonus still adds charge with
+  both at 0.
+- **Hidden.** The bar is `BottomCenterGroup_mc.CritMeter_mc` in
+  `HUDMenu.swf`, not part of the V.A.T.S. menu (`VATSMenu.swf` has only the
+  execute button). `fo4_import/crit_meter` builds `F3NV_NoCritMeter.swf`
+  with mxmlc and writes `F4SE/Plugins/CleanroomUI/Menus/F3NV.ini`. From
+  that list, CleanroomUI.dll loads the movie into the HUD (Cleanroom UI's
+  inject list). The engine sets the meter's visible and alpha itself, so
+  the movie hides it as Cleanroom UI's `Look` hides a HUD part: a 0.1-pixel
+  mask inside it, put back each frame if it is gone. The masterless build
+  installs both files; the release zip carries the built movie
+  (`fo4_slim_zip.OUR_MOVIES`).
 
 <a id="requirement-spread"></a>**Requirement spread (built 2026-10-29, not yet played).**
 `spike/requirement_spread.py`. FalloutNV.exe's gun spread (0x646910) is a

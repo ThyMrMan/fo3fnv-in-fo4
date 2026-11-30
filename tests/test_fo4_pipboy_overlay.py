@@ -50,6 +50,15 @@ def test_every_crui_call_is_a_native_its_script_declares():
 
 
 @NEEDS_CHECKOUT
+def test_every_movie_cleanroom_ui_builds_is_installed():
+    """Each movie in Cleanroom UI's MENUS is in a list a build installs."""
+    menus = (cleanroom.source() / 'crui' / 'menus.py').read_text('utf-8').split('\nMENUS = ')[1].split('\nBY_NAME')[0]
+    built = set(re.findall(r"'(Interface/\w+\.swf)'", menus))
+    installed = set(P.FILES + cleanroom.LEVEL_UP_FILES + cleanroom.HUD_FILES + cleanroom.DIALOGUE_FILES)
+    assert built and built - installed == set()
+
+
+@NEEDS_CHECKOUT
 def test_our_scripts_listen_for_the_events_cleanroom_ui_sends():
     """F3NV_ConditionPlayer and F3NV_AmmoSwitch register for the external events CleanroomUI.dll sends."""
     dll = '\n'.join(p.read_text(encoding='utf-8') for p in (cleanroom.checkout() / 'dll' / 'framework').glob('*.cpp'))

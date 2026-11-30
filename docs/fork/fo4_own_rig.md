@@ -70,6 +70,23 @@ Head sits on `Bip01 Neck1`). A bone no FNV part covers (Root, a pelvis
 above FNV's parts, all of the raven's and spore carrier's) takes the
 template's own name through Fallout4.esm's strings.
 
+### <a id="segments"></a>Body mesh segments (V.A.T.S. hit chances; built 2026-11-29, not yet played)
+
+V.A.T.S. sees each body part through its body mesh segment, which is the
+part's Geometry Segment Index in BPND (byte 78). Until now, every own-rig
+body shape had two segments, as vanilla `Dogmeat.nif` does: an empty one,
+then one with every triangle. The parts keep the template's indices: the mole
+rat's head is 1, torso 2, legs 3 to 6, and its ankles and root are 0. Played
+2026-11-29: on the gecko and the mantis, only the head showed a chance (43%).
+Every other part showed 0, because its segment did not exist.
+
+Each triangle now goes to the segment of the template part covering the bone
+its corners are weighted to. `records.bone_segments` finds that part, nearest
+ancestor first (`covering`); `assets.by_segment` sums the three corners'
+weights per segment. A part on segment 0 covers nothing, as vanilla leaves it
+empty. A bone no part covers (Root, WEAPON) takes the segment covering the
+rig's `default_part`. The segment map is part of the body's cache key.
+
 ### <a id="model-names"></a>Body model file names
 
 A body is named after its FNV parts joined by `+` (`build.body_name`), and

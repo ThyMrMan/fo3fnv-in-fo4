@@ -20,6 +20,7 @@ from pathlib import Path
 
 from fo4_import import cleanroom
 from fo4_import.base import mxmlc, release
+from fo4_import import crit_meter
 from fo4_import.casino import movie
 from fo4_import.pipeline.code_tag import ROOT, imported, module_file
 
@@ -41,6 +42,8 @@ SKIPPED = ('external/hkxcmd/', 'external/hkxconv/', 'external/mopp_bridge/', 'ex
            'tes5_import/generated/objective_short_text.json', 'tes5_import/generated/morrowind_quest_names')
 #: A line naming references/ as a path part.
 REFS = re.compile(r"""['"/\\]references['"/\\]""")
+#: Our own movies (modules with SOURCES, DOCUMENT, CACHE, MOVIE): the casino and the critical meter's.
+OUR_MOVIES = (movie, crit_meter)
 #: Every entry's timestamp, so the same files give the same zip.
 STAMP = (2026, 1, 1, 0, 0, 0)
 
@@ -86,13 +89,13 @@ def slim_files(files: list, modules: set) -> list:
 
 def generated() -> list:
     """Built files a download cannot make without a Cleanroom UI checkout or the Flex SDK, at the paths the code reads
-    them: the pinned Cleanroom UI tree, its built plugin, movies and words, our casino movie. Built here if needed;
-    SystemExit when one cannot be."""
+    them: the pinned Cleanroom UI tree, its built plugin, movies and words, our own movies (OUR_MOVIES). Built here
+    if needed; SystemExit when one cannot be."""
     tree, built = cleanroom.source(), cleanroom.build()
-    casino = mxmlc.built_movie(movie.SOURCES, movie.DOCUMENT, movie.CACHE, movie.MOVIE)
-    if tree is None or built is None or casino is None or not (built / cleanroom.BUILT_PIN).is_file():
+    ours = [mxmlc.built_movie(m.SOURCES, m.DOCUMENT, m.CACHE, m.MOVIE) for m in OUR_MOVIES]
+    if tree is None or built is None or None in ours or not (built / cleanroom.BUILT_PIN).is_file():
         raise SystemExit('the release needs the Cleanroom UI checkout and the Flex SDK to build its movies')
-    files = [p for folder in (tree, built) for p in folder.rglob('*') if p.is_file()] + [casino]
+    files = [p for folder in (tree, built) for p in folder.rglob('*') if p.is_file()] + ours
     return sorted(p.relative_to(ROOT).as_posix() for p in files)
 
 

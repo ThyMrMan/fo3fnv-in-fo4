@@ -53,6 +53,8 @@ STRIKE_ANGLE = 35.0
 #: Body part data flags kept: hit reactions only (no severing, exploding or cripple geometry).
 PART_FLAGS_KEPT = 0x06
 BPND_FLAGS = 64
+#: BPND's Geometry Segment Index: the body mesh segment V.A.T.S. sees the part through.
+BPND_SEGMENT = 78
 #: FNV's BPND part type offset (signed: wbBodyLocationEnum, GetHitLocation's values).
 FNV_PART_TYPE = 5
 #: The crippled-limb actions a rig with hit reactions answers, as Create-a-Bot's: both send its hit reaction event.
@@ -248,14 +250,29 @@ def part_bone(rig, node: bytes) -> str:
 
 
 def template_parts(rig, t: Templates) -> list:
-    """(FO4 part type, the rig's bone: part_bone) of each part of the template's body part data, in order."""
+    """(FO4 part type, the rig's bone: part_bone, body mesh segment) of each part of the template's body part data,
+    in order."""
     out, bone = [], ''
     for tag, data in t.get(b'BPTD', rig.template['parts'])[1]:
         if tag == b'BPNN':
             bone = part_bone(rig, data)
         elif tag == b'BPND' and bone:
-            out.append((data[BPND_FLAGS + 1], bone))
+            out.append((data[BPND_FLAGS + 1], bone, data[BPND_SEGMENT]))
     return out
+
+
+def bone_segments(rig, t: Templates, bones: list) -> list:
+    """The body mesh segment of each of `bones` (skeleton_bones'): the template part's covering it, else the one
+    covering the rig's default part; a part on segment 0 (empty, as vanilla's) covers nothing.
+    See: docs/fork/fo4_own_rig.md#segments
+    """
+    table = {}
+    for _, bone, segment in template_parts(rig, t):
+        if segment:
+            table.setdefault(bone.lower(), segment)
+    parents = {b.name: bones[b.parent].name for b in bones if b.parent >= 0}
+    rest = covering(rig.default_part, table, parents) or 0
+    return [covering(b.name, table, parents) or rest for b in bones]
 
 
 def body_parts(fid: int, rig, t: Templates, made: dict) -> bytes:

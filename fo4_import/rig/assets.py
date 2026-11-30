@@ -326,11 +326,12 @@ def retextured(static, name: str, texture: str) -> None:
     static.textures = set(static.textures) | {texture}
 
 
-def write_body(fnv_parts: list, fnv_skeleton: Path, bones: list, path: Path, export_dir: Path, looks: tuple = ()):
-    """The FNV body parts `fnv_parts` as one body on their own bones (add_part), caps left out. `looks` is (idle
-    clip, {shape name: FNV texture}): its shapes loop the idle's shader channels, and the named ones show those
-    textures (retextured). The static conversions (convert_static: their materials and textures, for the caller to
-    stage) and a per-shape summary."""
+def write_body(fnv_parts: list, fnv_skeleton: Path, bones: list, path: Path, export_dir: Path, looks: tuple = (),
+               segments_of: list = None):
+    """The FNV body parts `fnv_parts` as one body on their own bones (add_part), caps left out, its triangles in
+    segments by bone (`segments_of`, by_segment). `looks` is (idle clip, {shape name: FNV texture}): its shapes loop
+    the idle's shader channels, and the named ones show those textures (retextured). The static conversions
+    (convert_static: their materials and textures, for the caller to stage) and a per-shape summary."""
     idle, textures = (tuple(looks) + (None, None))[:2]
     looped = clip_channels(idle) if idle else None
     nif = F.NifFile()
@@ -338,7 +339,7 @@ def write_body(fnv_parts: list, fnv_skeleton: Path, bones: list, path: Path, exp
                                   'flags': CS.NODE_FLAGS, 'translation': (0.0, 0.0, 0.0), 'rotation': CS.IDENTITY,
                                   'scale': 1.0, 'collision': NONE, 'children': []}))
     fit, nodes = body_skeleton(nif, fnv_skeleton, bones)
-    rig = (fit, nodes, {b.name: i for i, b in enumerate(bones)})
+    rig = (fit, nodes, {b.name: i for i, b in enumerate(bones)}, segments_of)
     statics, summary = [], {}
     for part in fnv_parts:
         static = CS.convert(str(part), export_dir)
@@ -401,14 +402,15 @@ def add_skinned(nif, static, shape: dict, fnv: tuple, rig: tuple) -> tuple:
     root, the bone a rigid geometry is weighted to) gives rest positions and weights, `rig` is (skin fit, bone
     nodes, bone index). (A summary, its shape_entry)."""
     geom, fnv_root, rigid = fnv
-    fit, nodes, index = rig
+    fit, nodes, index, segments_of = rig
     pos, uv, nrm, tris = shape_arrays(shape)
     own = fnv_skin(geom, fnv_root, '' if geom.skin_instance else rigid)
     near = originals((pos, uv, nrm), (own[0], own[3], own[1]))
     rest, rest_nrm = bind_shape(geom, fnv_root) if geom.skin_instance else \
         attached(own[0], own[1], fit.frames[fo4_name(rigid)])
-    weights, bone_index = skin_arrays([own[2][i] for i in near], index)
-    made = skinned_shape((rest[near], rest_nrm[near], uv), tris, (weights, bone_index), [0, len(tris)])
+    skin = skin_arrays([own[2][i] for i in near], index)
+    tris, counts = by_segment(np.asarray(tris), skin, segments_of)
+    made = skinned_shape((rest[near], rest_nrm[near], uv), tris, skin, counts)
     at = len(nif.blocks)
     nif.blocks.append(None)
     shader, alpha = copy_material(nif, static.nif, shape)
@@ -420,6 +422,23 @@ def add_skinned(nif, static, shape: dict, fnv: tuple, rig: tuple) -> tuple:
     nif.blocks[0][1]['children'].append(at)
     return ({'vertices': len(made.points), 'triangles': len(tris), 'bones': len(made.used)},
             shape_entry(nif, at, shader, alpha))
+
+
+def by_segment(tris: np.ndarray, skin: tuple, segments_of) -> tuple:
+    """(`tris` grouped by body mesh segment, triangles per segment): each triangle in the segment its corners'
+    weights (`skin`) favor, by bone index (`segments_of`); one segment after an empty one without `segments_of`.
+    See: docs/fork/fo4_own_rig.md#segments
+    """
+    if segments_of is None:
+        return tris, [0, len(tris)]
+    weights, bones = skin
+    per_vertex, count = np.asarray(segments_of)[bones], max(segments_of) + 1
+    totals = np.zeros((len(tris), count))
+    rows = np.arange(len(tris))[:, None]
+    for corner in tris.T:
+        np.add.at(totals, (rows, per_vertex[corner]), weights[corner])
+    chosen = totals.argmax(1)
+    return tris[np.argsort(chosen, kind='stable')], np.bincount(chosen, minlength=count).tolist()
 
 
 def attached(pos: np.ndarray, nrm: np.ndarray, frame: tuple) -> tuple:
