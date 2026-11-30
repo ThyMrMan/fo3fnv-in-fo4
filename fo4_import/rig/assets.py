@@ -30,7 +30,7 @@ from fo4_import.nif.collision import character_controller
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.headgear import shape_arrays
 from fo4_import.rig.table import WEAPON, weapon_node
-from fo4_import.nif.outfit import bind_shape, copy_material, fnv_nif, fnv_skin, is_cap, originals, prn_bone, segments, skin_blocks, skinned_shape
+from fo4_import.nif.outfit import bone_skin, copy_material, fnv_nif, fnv_skin, is_cap, originals, paired, prn_bone, segments, skinned_shape
 from fo4_import.nif.clip_shaders import clip_channels
 from fo4_import.nif.shader_anim import add_running, emit_multi, free_controllers, free_running, shape_entry
 
@@ -307,8 +307,8 @@ def body_skeleton(nif, fnv_skeleton: Path, bones: list) -> tuple:
     made = add_nodes(nif, order, skel_root, CS.NODE_FLAGS)
     by_name = {n.name.decode('cp1252'): made[id(n)] for n in order}
     frames = skeleton_frames(bones)
-    bind = [(None, frames[b.name][0].T, -frames[b.name][0].T @ frames[b.name][1]) for b in bones]
-    fit = SimpleNamespace(bind=bind, nodes=list(range(len(bones))), frames=frames)
+    fit = SimpleNamespace(bind={b.name: (frames[b.name][0].T, -frames[b.name][0].T @ frames[b.name][1]) for b in bones},
+                          names=[b.name for b in bones], frames=frames)
     return fit, {i: by_name[b.name] for i, b in enumerate(bones) if b.name in by_name}
 
 
@@ -362,12 +362,9 @@ def add_part(nif, static, fnv_root, rig: tuple, looks: tuple) -> dict:
     """
     prn = prn_bone(fnv_root)
     rigid = prn if prn and fo4_name(prn) in rig[2] else ''
-    fnv = {g.name.decode('cp1252'): g for g in fnv_root.tree() if isinstance(g, NifFormat.NiTriBasedGeom)}
     summary, made = {}, {}
-    for shape in [static.nif.blocks[i][1] for i in static.nif.blocks[0][1]['children']
-                  if static.nif.blocks[i][0] == 'BSTriShape']:
+    for shape, geom in paired(static.nif, fnv_root):
         name = static.nif.strings[shape['name']]
-        geom = fnv.get(name)
         if geom is not None and not is_cap(geom) and (geom.skin_instance or rigid):
             summary[name], made[name] = add_skinned(nif, static, shape, (geom, fnv_root, rigid), rig)
     animate(nif, fnv_root, made, looks)
@@ -406,8 +403,8 @@ def add_skinned(nif, static, shape: dict, fnv: tuple, rig: tuple) -> tuple:
     pos, uv, nrm, tris = shape_arrays(shape)
     own = fnv_skin(geom, fnv_root, '' if geom.skin_instance else rigid)
     near = originals((pos, uv, nrm), (own[0], own[3], own[1]))
-    rest, rest_nrm = bind_shape(geom, fnv_root) if geom.skin_instance else \
-        attached(own[0], own[1], fit.frames[fo4_name(rigid)])
+    rest, rest_nrm, bind = own_bind(geom, fit.frames) if geom.skin_instance else \
+        (*attached(own[0], own[1], fit.frames[fo4_name(rigid)]), fit.bind)
     skin = skin_arrays([own[2][i] for i in near], index)
     tris, counts = by_segment(np.asarray(tris), skin, segments_of)
     made = skinned_shape((rest[near], rest_nrm[near], uv), tris, skin, counts)
@@ -415,7 +412,7 @@ def add_skinned(nif, static, shape: dict, fnv: tuple, rig: tuple) -> tuple:
     nif.blocks.append(None)
     shader, alpha = copy_material(nif, static.nif, shape)
     nif.blocks[shader][1]['flags1'] |= SHADER_SKINNED
-    skin = skin_blocks(nif, fit, nodes, made.used, made.points, made.local, made.weights)
+    skin = bone_skin(nif, [(nodes[b], *bind[fit.names[b]]) for b in made.used], made.points, made.local, made.weights)
     fields = dict(shape, **made.fields, name=nif.string(static.nif.strings[shape['name']]), shader=shader,
                   alpha_property=alpha, skin=skin)
     nif.blocks[at] = ('BSSubIndexTriShape', pack_tri_shape(fields) + segments(made.counts))
@@ -439,6 +436,28 @@ def by_segment(tris: np.ndarray, skin: tuple, segments_of) -> tuple:
         np.add.at(totals, (rows, per_vertex[corner]), weights[corner])
     chosen = totals.argmax(1)
     return tris[np.argsort(chosen, kind='stable')], np.bincount(chosen, minlength=count).tolist()
+
+
+def own_bind(geom, frames: dict) -> tuple:
+    """(positions, unit normals, {bone: (rotation, translation) into its space}) of skinned FNV `geom` by its own
+    skin's binds, set where its heaviest bone holds it at skeleton `frames`: the file's bones may be posed otherwise.
+    See: docs/fork/fo4_own_rig.md#own-binds
+    """
+    binds, share = {}, {}
+    for bone, held in zip(geom.skin_instance.bones, geom.skin_instance.data.bone_list):
+        name = fo4_name(bone.name.decode('cp1252'))
+        binds.setdefault(name, np.array(held.get_transform().as_list()))
+        share[name] = share.get(name, 0.0) + sum(w.weight for w in held.vertex_weights)
+    lead = max((n for n in share if n in frames), key=share.get)
+    rest = np.eye(4)
+    rest[:3, :3], rest[3, :3] = frames[lead][0].T, frames[lead][1]
+    place = binds[lead] @ rest
+    points = np.array([(p.x, p.y, p.z, 1.0) for p in geom.data.vertices]) @ place
+    normals = (np.array([(n.x, n.y, n.z) for n in geom.data.normals]) if geom.data.has_normals
+               else np.zeros((len(points), 3))) @ place[:3, :3]
+    into = {name: np.linalg.inv(place) @ bind for name, bind in binds.items()}
+    return (points[:, :3], normals / np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9),
+            {name: (m[:3, :3].T, m[3, :3]) for name, m in into.items()})
 
 
 def attached(pos: np.ndarray, nrm: np.ndarray, frame: tuple) -> tuple:

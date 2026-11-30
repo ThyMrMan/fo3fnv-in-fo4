@@ -10,6 +10,9 @@ the played gecko needed, and why, is in
 [fo4_spikes.md#own-rig-ragdoll](fo4_spikes.md#own-rig-ragdoll) and the
 notes before it.
 
+See one beside FNV's original without a build:
+[the creature viewer](fo4_creature_viewer.md).
+
 ## <a id="stages"></a>Stages
 
 1. **Havok 2014 files** (done): `fo4_import/havok/packfile.py`,
@@ -504,6 +507,31 @@ rig's entry, its equip slot nodes (`ZNAM`) and movement type (`WKMV`) are
 left out, its `Anims*` keywords go with its `ActorType*` ones, and an
 own-rig NPC's height is taken against the template race (the protectron is
 0.93 tall, the mole rat 1.0).
+
+## <a id="own-binds"></a>A skinned part keeps its own binds (built 2026-11-30, not played)
+
+`assets.own_bind` writes each skinned shape's BoneData from its own
+`NiSkinData` binds. The vertices are set by one transform for the whole shape
+(where its heaviest bone holds it at the skeleton's rest), so every posed vertex
+is FNV's exactly.
+
+Until then the vertices were posed by the part file's bones (`bind_shape`) and
+bound by the skeleton's rest, which agree only where the two poses do:
+
+- The spore carrier's and Tunneler's files pose their bones up to 10.5 units off
+  the skeleton's rest: vertices 16.2 to 24 units off, a stretched neck, broken
+  feet, the lowest point 8.9 units under the ground (FNV 1.9).
+- The Raven's binds (file and skeleton agree) do not match its own bones:
+  2.1 to 2.7 units in its clips. Same kind, under the viewer's 1.5: centaur, ants, queen
+  ant, Zeta's combat droid, Point Lookout's hillfolk.
+
+The viewer's whole list (NV, FO3, the add-ons) then shows no body off FNV's;
+no creature's other checks got worse, and Zeta's abomination no longer slides.
+
+`outfit.paired` gives each converted shape its own FNV geometry where a file
+repeats a name; the Tunneler's two `Body:0` shared one's weights. Own-rig and
+stand-in parts repeating a drawn name: the Tunneler, its queen and Dead Money's
+hologram (`PipBoyOff:0`); the others repeat only caps.
 
 ## <a id="rigid-parts"></a>Rigid parts (built 2026-11-02, not yet played)
 

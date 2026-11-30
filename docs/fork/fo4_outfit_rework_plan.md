@@ -306,8 +306,9 @@ this collar at (0, −0.4, 107.3), where the male combat armor's collar sits
 last, and `rig/assets.rest_shape` then added the node on top, so the rigged
 gun path shared the flaw.
 
-`outfit.bind_shape` is now the one rule for placement. Outfits, creatures
-(`creature._fnv_part`) and rigged guns (`rig/assets.add_skinned`) still match
+`outfit.bind_shape` is the rule for placement, except a creature on its own rig, which keeps
+FNV's binds ([own binds](fo4_own_rig.md#own-binds)). Outfits, creatures
+(`creature._fnv_part`) and rigged guns and creatures (`rig/assets.add_skinned`) still match
 converted vertices to FNV ones by the node placement (`fnv_skin`). That is
 where `convert_static` put them.
 

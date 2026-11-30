@@ -37,7 +37,7 @@ from fo4_import.nif.blocks import NONE, SHADER_SKINNED, Reader, pack_tri_shape, 
 from fo4_import.nif.convert_static import Converted, NifFormat
 from fo4_import.nif.headgear import shape_arrays
 from fo4_import.nif.outfit import (FO4_BODIES, FO4_SKELETON, HUMAN, BodyFit, bone_data, copy_material,
-                                   bind_shape, copy_skeleton, fnv_nif, fnv_skeleton, fnv_skin, fo4_frames, is_cap, originals, pushed, segments, shape_bones, skin_blocks, skin_shift, skinned_shape, strongest)
+                                   bind_shape, copy_skeleton, fnv_nif, fnv_skeleton, fnv_skin, fo4_frames, is_cap, originals, paired, pushed, segments, shape_bones, skin_blocks, skin_shift, skinned_shape, strongest)
 from fo4_import.nif.retarget import Rig, bone_moves, bone_targets, own_dense, retargeted
 from fo4_import.pipeline.export_index import export_file
 
@@ -287,9 +287,7 @@ def _part_shapes(static, fnv_root, fitting: tuple):
     """The _Shapes of static mesh `static` (of FNV part `fnv_root`) placed by `fitting` (fit, FNV root bone, FNV
     skeleton nodes)."""
     fit, root_bone, skeleton = fitting
-    fnv = {g.name.decode('cp1252'): g for g in fnv_root.tree() if isinstance(g, NifFormat.NiTriBasedGeom)}
-    for shape in [static.blocks[i][1] for i in static.blocks[0][1]['children'] if static.blocks[i][0] == 'BSTriShape']:
-        geom = fnv.get(static.strings[shape['name']])
+    for shape, geom in paired(static, fnv_root):
         if geom is None or is_cap(geom) or not _placed(geom, fnv_root, skeleton):
             continue
         pos, uv, nrm, tris = shape_arrays(shape)

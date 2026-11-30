@@ -13,7 +13,9 @@ from fo4_import.rig import assets, behavior, build, reactions, records
 from fo4_import.rig import derive, gun_mods
 from fo4_import.base.install import FALLOUTNV_ESM
 from fo4_import.rig.table import Rig, rigs, weapon_node
+from fo4_import.nif import outfit
 from fo4_import.nif.blocks import Reader, read_tri_shape
+from fo4_import.nif.convert_static import NifFormat
 from fo4_import.spike.talking_machines import bone_worlds, part_pose
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
@@ -443,6 +445,53 @@ def test_a_weapon_nodes_children_stay_in_place_when_it_moves_onto_one():
     assert assets.lift_nif_children(nif, 0) == [1] and nif.blocks[0][1]['children'] == []
     assert nif.blocks[1][1]['translation'] == pytest.approx((0.0, 1.0, 7.0))
     assert nif.blocks[1][1]['rotation'] == pytest.approx((0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0))
+
+
+def _vec(*at):
+    """A vertex or normal."""
+    return type('Vec', (), dict(zip('xyz', at)))()
+
+
+def _matrix(move: tuple):
+    """(a PyFFI-like transform moving by `move`, its row-vector matrix)."""
+    m = np.eye(4)
+    m[3, :3] = move
+    return type('T', (), {'as_list': lambda self: m.tolist()})(), m
+
+
+def test_a_skinned_part_keeps_its_own_binds():
+    """Skinned on the skeleton, a vertex lands where FNV's binds put it, at rest and posed, though the file was
+    bound with bone `Arm` 5 units off the skeleton's."""
+    weight = lambda i, w: type('W', (), {'index': i, 'weight': w})()
+    binds = {'Bip01': _matrix((0.0, 0.0, 0.0)), 'Arm': _matrix((-15.0, 0.0, 0.0))}
+    held = {'Bip01': [weight(0, 1.0), weight(1, 0.5), weight(2, 1.0)], 'Arm': [weight(1, 0.5)]}
+    bones = [type('B', (), {'name': n.encode()})() for n in binds]
+    datas = [type('D', (), {'vertex_weights': held[n], 'get_transform': lambda self, t=binds[n][0]: t})() for n in binds]
+    geom = type('G', (), {})()
+    geom.skin_instance = type('S', (), {'bones': bones, 'data': type('SD', (), {'bone_list': datas})()})()
+    geom.data = type('GD', (), {'vertices': [_vec(1.0, 2.0, 3.0), _vec(16.0, 0.0, 0.0), _vec(0.0, 1.0, 0.0)],
+                                'has_normals': True, 'normals': [_vec(0.0, 0.0, 2.0)] * 3})()
+    frames = {'Root': (np.eye(3), np.zeros(3)), 'Arm': (np.eye(3), np.array([10.0, 0.0, 0.0]))}
+    points, normals, into = assets.own_bind(geom, frames)
+    assert normals[0] == pytest.approx((0.0, 0.0, 1.0)) and points[0] == pytest.approx((1.0, 2.0, 3.0))
+    turn = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
+    for rotation in (np.eye(3), turn):
+        posed = {'Root': frames['Root'], 'Arm': (rotation, frames['Arm'][1])}
+        ours = sum(0.5 * (posed[n][0] @ (into[n][0] @ points[1] + into[n][1]) + posed[n][1]) for n in into)
+        fnv = 0.5 * np.array([16.0, 0.0, 0.0]) + 0.5 * (rotation @ np.array([1.0, 0.0, 0.0]) + posed['Arm'][1])
+        assert ours == pytest.approx(fnv)
+
+
+def test_shapes_of_one_name_pair_in_order():
+    """Two `Body:0` (the Tunneler's) each take their own FNV geometry; one FNV lacks takes none."""
+    shape = lambda name: ('BSTriShape', {'name': name})
+    static = type('N', (), {'strings': ['Body:0', 'Hat'], 'blocks': [('NiNode', {'children': [1, 2, 3]}), shape(0),
+                                                                     shape(0), shape(1)]})()
+    geoms = [NifFormat.NiTriShape(), NifFormat.NiTriShape()]
+    for geom in geoms:
+        geom.name = b'Body:0'
+    found = outfit.paired(static, type('R', (), {'tree': lambda self: geoms})())
+    assert [geom for _, geom in found] == [geoms[0], geoms[1], None]
 
 
 SECURITRON = EXPORT_MESHES / 'creatures' / 'nvsecuritron'

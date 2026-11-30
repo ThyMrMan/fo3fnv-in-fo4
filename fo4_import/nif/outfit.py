@@ -722,6 +722,15 @@ def in_order(geoms) -> dict:
     return out
 
 
+def paired(static, fnv_root) -> list:
+    """[(BSTriShape, the FNV geometry of `fnv_root` it was converted from or None)] of converted mesh `static`."""
+    fnv, out = in_order(enumerate(g for g in fnv_root.tree() if isinstance(g, NifFormat.NiTriBasedGeom))), []
+    for shape in [static.blocks[i][1] for i in static.blocks[0][1]['children'] if static.blocks[i][0] == 'BSTriShape']:
+        found = fnv[static.strings[shape['name']]]
+        out.append((shape, found.popleft()[1] if found else None))
+    return out
+
+
 def segments(counts: list) -> bytes:
     """A BSSubIndexTriShape trailer of segments holding `counts` triangles each, in order, no sub-segments."""
     out, start = struct.pack('<3I', sum(counts), len(counts), len(counts)), 0
@@ -971,16 +980,13 @@ def worn(static_bytes: bytes, fnv_path: Path, fit: BodyFit, first_person: bool =
     body; arms only when `first_person`."""
     static = without_havok(nif_file.read(static_bytes))
     fnv_root = fnv_nif(fnv_path)
-    fnv = in_order(enumerate(g for g in fnv_root.tree() if isinstance(g, NifFormat.NiTriBasedGeom)))
     root = static.blocks[0][1]
     nif = nif_file.NifFile()
     nif.blocks.append(('NiNode', dict(root, name=nif.string(static.strings[root['name']]), extra=[], children=[])))
     nodes = copy_skeleton(nif, fit)
     frame = head_frame(fnv_path, fit.head.fnv_head) if fit.head else None
     parts = []
-    for shape in [static.blocks[i][1] for i in root['children'] if static.blocks[i][0] == 'BSTriShape']:
-        found = fnv[static.strings[shape['name']]]
-        geom = found.popleft()[1] if found else None
+    for shape, geom in paired(static, fnv_root):
         if not _wanted(geom, first_person):
             continue
         skin, source = is_skin(geom), fnv_skin(geom, fnv_root)
