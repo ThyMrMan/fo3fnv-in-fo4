@@ -57,7 +57,7 @@ Function Announce(FormList rep, Int kind, Bool gained, Int titleBefore) global
   If cue
     cue.Play(Game.GetPlayer())
   EndIf
-  Debug.MessageBox(name + "\n" + texts.Values[title])
+  Debug.MessageBox(name + "\n" + texts.TitleText(title))
 EndFunction
 
 ; fallout4: replaces Refresh 00fee2dc87bfd8aec21ab73d6595885ecba30b86

@@ -32,7 +32,7 @@ from script_convert.message_menus import sex_buttons
 from script_convert.implicit_subject import stage_subject as implicit_stage_subject
 from script_convert.poll_interval import quest_delay_arm, update_interval
 from script_convert.target import av_call, is_fallout4, script_as_actor, self_as_actor, variable_type
-from script_convert import nvse_falloutnv as nvse
+from script_convert import nvse_falloutnv as nvse, package_types_falloutnv as _package_types
 from script_convert.emit import dispatch as _dispatch
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.tes4.parser import (
@@ -986,6 +986,9 @@ class ScriptConverter:
         # needs the actor, which is why an unresolvable one falls through to
         # the caller's ordinary emission rather than inventing a constant.
         if cand.isdigit():
+            test = _package_types.type_test(self, actor, op, int(cand))
+            if test is not None:
+                return test
             packs = self._packages_of_type(recv, int(cand))
             if not packs:
                 return None

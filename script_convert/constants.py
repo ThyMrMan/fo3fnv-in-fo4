@@ -841,6 +841,8 @@ FALLOUT4_CHAT_PREFIX = 'TES4Chat_'
 FALLOUT4_WALK_PREFIX = 'TES4Walk_'
 #: Package property of a script UseWeapon: this prefix, then the call's arguments but the target, joined by '__'.
 FALLOUT4_USE_WEAPON_PREFIX = 'TES4UseWeapon_'
+#: A MagicEffect property of the FO4 effect that FNV's consumables' effect of this EditorID becomes.
+FALLOUT4_EFFECT_PREFIX = 'TES4Effect_'
 #: Prefix of the MatSwap property a Fallout 4 `SwapTexture` applies (fallout4_swap_property).
 FALLOUT4_SWAP_PREFIX = 'TES4Swap_'
 #: Prefix of the seat (ObjectReference) the player's Fallout 4 `AddScriptPackage <package>` seats them in.

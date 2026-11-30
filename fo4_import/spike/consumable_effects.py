@@ -205,6 +205,11 @@ class Effects:
             return b''.join(self.hardcore.test(c) for c in conds)
         return None if any(not C.compare(c, 0.0) for c in conds) else b''
 
+    def named(self, edid: str) -> 'int | None':
+        """The first FO4 effect FNV effect `edid` (any case) is mapped to (EFFECTS)."""
+        found = next((fo4 for fnv, fo4 in EFFECTS.items() if fnv.lower() == edid.lower()), None)
+        return self.vanilla[found[0]][0] if found else None
+
     def targets(self, edid: str, av: int, magnitude: float) -> list:
         """[(FO4 effect FormID, magnitude)] for FNV effect `edid`; [] when none."""
         if edid in NEEDS:

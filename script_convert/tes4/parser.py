@@ -80,8 +80,8 @@ UNARY_OPS = ('-', '+', '$', '!', '#', '*', '&')
 #: Assignment operators of `let`, and of xNVSE's bare `x = y` (which it compiles as a `let`).
 ASSIGN_OPS = frozenset({'=', ':=', '+=', '-=', '*=', '/=', '^='})
 
-#: The Raw text an unconverted xNVSE lambda leaves, named in the line's note.
-LAMBDA_TEXT = 'xNVSE lambda'
+#: The Raw text of an xNVSE lambda: this, then its number; it names the LAMBDA_BLOCK holding the lambda's body.
+LAMBDA_PREFIX, LAMBDA_BLOCK = 'TES4Lambda', 'lambda'
 
 
 
@@ -129,6 +129,7 @@ class Parser:
         self.saw_leading_comma = False
         self.else_takes_condition = else_takes_condition
         self.declared = set()
+        self.lambdas: list[Block] = []
 
     # -- token helpers -----------------------------------------------------
 
@@ -292,27 +293,43 @@ class Parser:
             return Literal(tok.text, is_string=True, line=tok.line)
         if tok.kind is T.IDENT:
             return Ident(tok.text, line=tok.line)
-        if tok.is_op('(') and self.cur.is_ident('begin'):
-            return self._skip_lambda(tok.line)
+        if tok.is_op('(') and (self.cur.is_ident('begin') or self.cur.text == '{'):
+            return self._parse_lambda(tok.line)
         if tok.is_op('('):
             inner = self.parse_expression()
             self.accept_op(')')
             return dataclasses.replace(inner, parenthesised=True)
         return Raw(tok.text, line=tok.line)
 
-    def _skip_lambda(self, line: int) -> Expr:
-        """An xNVSE lambda `(begin function {...} ... end)`, consumed whole: lambdas are not converted yet.
+    def _parse_lambda(self, line: int) -> Expr:
+        """An xNVSE lambda `(begin function {...} ... end)` or `({...} => expr)`: its block joins `lambdas`, and the
+        expression is its name.
 
-        See: docs/fork/nvse_script_language.md#not-converted
+        See: docs/fork/fo4_plan_closing_drift.md#g18
         """
-        depth = 0
-        while not self.at_end():
-            tok = self.advance()
-            depth += tok.is_ident('begin') - tok.is_ident('end')
-            if depth <= 0:
-                break
+        arrow = not self.accept_ident('begin')
+        parts = []
+        while self.cur.kind not in (T.NEWLINE, T.EOF, T.COMMENT) and not (parts and parts[-1] == '}'):
+            parts.append(self.advance().text)
+        block = Block(btype=LAMBDA_BLOCK, filter=' '.join(p for p in parts if p.lower() != 'function'), line=line)
+        if arrow:
+            while self.accept_op('=', '>'):
+                pass
+            block.body = [ExprStmt(expr=self.parse_expression(), line=line)]
+        else:
+            block.body = self._parse_body(_BLOCK_TERMINATORS)
+            self.accept_ident('end')
         self.accept_op(')')
-        return Raw(LAMBDA_TEXT, line=line)
+        self.lambdas.append(block)
+        block.name = f'{LAMBDA_PREFIX}{len(self.lambdas)}'
+        return Raw(block.name, line=line)
+
+    def _pair(self, start: int, line: int) -> Expr:
+        """The rest of an xNVSE pair argument `key::value` whose key began at token `start`, as one Raw."""
+        self.advance()
+        self.advance()
+        self._parse_operand()
+        return Raw(''.join(t.text for t in self.toks[start:self.i]), line=line)
 
     def _parse_call_args(self, name: str = '', *,
                          arithmetic: bool = False) -> tuple[Expr, ...]:
@@ -390,6 +407,8 @@ class Parser:
                     break
             before = self.i
             args.append(self._parse_operand(arithmetic=arithmetic))
+            if self.cur.is_op(':') and self.toks[self.i + 1].is_op(':'):
+                args[-1] = self._pair(before, tok.line)
             after_comma = False
             if self.i == before:  # no progress: bail rather than spin
                 break
@@ -873,9 +892,7 @@ def parse(source: str, mode: Mode = Mode.SCRIPT, else_takes_condition: bool = Tr
 
         if tok.kind is T.IDENT and tok.text.lower() in ('scriptname', 'scn'):
             p.advance()
-            if p.cur.kind is T.IDENT:
-                script.name = p.advance().text
-            p.take_line_end()
+            script.name = _rest_of_header(p) or script.name
             continue
 
         if tok.kind is T.IDENT and tok.text.lower() == 'begin' \
@@ -884,15 +901,9 @@ def parse(source: str, mode: Mode = Mode.SCRIPT, else_takes_condition: bool = Tr
             in_body = True
             continue
 
-        # A FRAGMENT is a bare statement list, but a result script may still
-        # be pasted in wrapped -- `Begin GameMode` ... `End`.  The wrapper is
-        # not a statement: `End` parsed as one becomes the call `End()`, which
-        # does not compile.  Skip the line, keeping the body between.
         if tok.kind is T.IDENT and mode is Mode.FRAGMENT \
                 and tok.text.lower() in ('begin', 'end'):
-            while not p.at_end() and p.cur.kind not in (T.NEWLINE, T.EOF):
-                p.advance()
-            p.take_line_end()
+            _skip_wrapper(p)
             continue
 
         stmt = p.parse_statement(_TOP_TERMINATORS)
@@ -911,6 +922,26 @@ def parse(source: str, mode: Mode = Mode.SCRIPT, else_takes_condition: bool = Tr
         else:
             script.body.append(stmt)
 
+    return _hoisted(script, p.lambdas, seen_vars)
+
+
+def _rest_of_header(p: Parser) -> str:
+    """The name on a `scn` line, the rest consumed; '' without one."""
+    name = p.advance().text if p.cur.kind is T.IDENT else ''
+    p.take_line_end()
+    return name
+
+
+def _skip_wrapper(p: Parser) -> None:
+    """Skip a fragment's wrapping `Begin GameMode` or `End` line."""
+    while not p.at_end() and p.cur.kind not in (T.NEWLINE, T.EOF):
+        p.advance()
+    p.take_line_end()
+
+
+def _hoisted(script: Script, lambdas: list, seen_vars: set) -> Script:
+    """`script` with its `lambdas` as blocks and every declaration of its blocks on it."""
+    script.blocks += lambdas
     _typed_params(script, seen_vars)
     _hoist_block_vars(script, seen_vars)
     return script
@@ -919,7 +950,7 @@ def parse(source: str, mode: Mode = Mode.SCRIPT, else_takes_condition: bool = Tr
 def _typed_params(script: Script, seen_vars: set) -> None:
     """Declare xNVSE's typed function parameters (`begin Function {ref a, int b}`), leaving the filter names only."""
     for block in script.blocks:
-        if block.btype != 'function':
+        if block.btype not in ('function', LAMBDA_BLOCK):
             continue
         names = []
         for piece in block.filter.strip().strip('{}').split(','):

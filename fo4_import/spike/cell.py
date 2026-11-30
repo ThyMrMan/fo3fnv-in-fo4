@@ -36,6 +36,7 @@ from fo4_import.spike.combat_perk import combat_rules
 from fo4_import.spike.equipment import Equipment
 from fo4_import.spike.projectiles import Projectiles
 from fo4_import.spike.destruction import Destruction
+from fo4_import.spike.package_types import PackageTypes
 from fo4_import.spike.region_watch import RegionWatch
 from fo4_import.spike.effect_shaders import EffectShaders
 from fo4_import.spike.guns import turned
@@ -267,7 +268,7 @@ class CellBuilder:
         self.world_imagespace, self.weather_imagespaces, self.built_worlds = 0, {}, frozenset()
         self.hazards, self.music, self.decals, self.perks, self.forms = None, None, None, None, {}
         self.radio, self.land_textures, self.region_watch, self.master_held = None, {}, None, None
-        self.type_keywords = TypeKeywords(self.writer)
+        self.type_keywords, self.package_types = TypeKeywords(self.writer), PackageTypes(self)
         self.started = time.time()
         self.fo4 = fallout4_esm()
         self.idle_markers = IdleMarkers(self.fo4, export_dir)

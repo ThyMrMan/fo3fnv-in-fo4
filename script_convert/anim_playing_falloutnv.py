@@ -7,7 +7,8 @@ mesh, endless for a looping one. TES4_AnimPlaying(<ref>, <group>) reads that
 record: 1 from the play until the end while the 3D stays loaded, for the
 same reference and group ("" any). A target held in a variable the script set from its own GetLinkedRef is
 timed from the linked references of its placed references (XLKR); another variable records no length. A door
-the script did not play reads Fallout 4's own GetOpenState: playing while opening or closing.
+the script did not play reads Fallout 4's own GetOpenState: playing while opening or closing. An animation one
+script plays and another reads goes through TES4Polyfill's shared record instead (anim_store_falloutnv).
 See: docs/fork/fo4_plan_script_functions.md#phases
 """
 
@@ -15,12 +16,15 @@ import functools
 
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.outfit import fnv_nif
-from fo4_import.pipeline.export_index import export_file, export_records
+from fo4_import.pipeline.export_index import export_file
+from script_convert import anim_store_falloutnv as anim_store
 from script_convert.target import is_fallout4
 from script_convert.tes4 import nodes as N
 
 #: The read the call converts to.
 READ = 'TES4_AnimPlaying'
+#: The read of an animation another script plays.
+SHARED_READ = 'TES4Polyfill.AnimPlaying'
 #: NiControllerSequence cycle type CYCLE_CLAMP; the others (loop, reverse) repeat until another group plays.
 CLAMP = 2
 #: Seconds recorded for a repeating sequence: it runs until replaced.
@@ -43,17 +47,6 @@ def sequence_seconds(export_dir: str, model: str) -> dict:
     return out
 
 
-@functools.cache
-def _placements(export_dir: str) -> tuple:
-    """({base FormID: its placed references}, {placed reference: its linked reference}) of the export's REFRs."""
-    placed, linked = {}, {}
-    for rec in export_records(export_dir, 'REFR'):
-        placed.setdefault(rec.get('NAME', ''), []).append(rec['FormID'])
-        if rec.get('XLKR.LinkedRef'):
-            linked[rec['FormID']] = rec['XLKR.LinkedRef']
-    return placed, linked
-
-
 def linked_vars(bodies: list) -> frozenset:
     """The variables (lower case) `bodies` set from the script's own GetLinkedRef."""
     return frozenset(st.target.called for body in bodies for st in N.walk_stmts(body)
@@ -66,22 +59,11 @@ def _own_linked_ref(value) -> bool:
         and getattr(value, 'receiver', None) is None
 
 
-def _script_fid(xref, script_edid: str) -> str:
-    """The FormID of script `script_edid`; '' when unknown."""
-    return next((f for f, e in xref.script_formid_to_edid.items() if e.lower() == script_edid.lower()), '')
-
-
 def linked_bases(ctx, ref: str) -> list:
-    """Base FormIDs of the references `ref` can hold when the script set it from its own GetLinkedRef: those
-    linked from each placed reference of the records the script sits on; [] for another name."""
-    xref = ctx.xref
-    export_dir = getattr(xref, 'export_dir', '') if xref else ''
-    fid = _script_fid(xref, ctx.sc.edid) if export_dir and ref.lower() in ctx.sc.linked_vars else ''
-    if not fid:
+    """Bases of the linked refs variable `ref` can hold; [] for another name."""
+    if not ctx.xref or ref.lower() not in ctx.sc.linked_vars:
         return []
-    placed, linked = _placements(str(export_dir))
-    refs = [r for owner in xref.attached_records(fid) for r in placed.get(owner, [owner])]
-    return [xref.record_base.get(linked[r], '') or linked[r] for r in refs if r in linked]
+    return [ctx.xref.record_base.get(fid, '') or fid for fid in anim_store.linked_refs(ctx.xref, ctx.sc.edid)]
 
 
 def _models(ctx, ref: str) -> list:
@@ -93,7 +75,7 @@ def _models(ctx, ref: str) -> list:
     if ref:
         fid = xref.edid_to_formid.get(ref.lower(), '')
         return [xref.record_model.get(xref.record_base.get(fid, '') or fid, '')] if fid else []
-    fid = _script_fid(xref, ctx.sc.edid)
+    fid = anim_store.script_fid(xref, ctx.sc.edid)
     return [xref.record_model.get(owner, '') for owner in xref.attached_records(fid)] if fid else []
 
 
@@ -107,8 +89,12 @@ def seconds(ctx, ref: str, group: str) -> float:
 
 
 def played(ctx, call, obj: str, group: str) -> list:
-    """The lines recording that `obj` started `group`, in a Fallout 4 script reading IsAnimPlaying; else []."""
-    if not (is_fallout4() and ctx.sc.uses_anim_playing):
+    """The lines recording that `obj` started `group` for a script reading it on Fallout 4; [] when none does."""
+    if not is_fallout4():
+        return []
+    if anim_store.shared(ctx, call.ref):
+        return [f'TES4Polyfill.AnimPlayed({obj}, "{group}", {seconds(ctx, call.ref, group):.4f})']
+    if not ctx.sc.uses_anim_playing:
         return []
     return [f'TES4_AnimRef = {obj}', f'TES4_AnimGroup = "{group}"',
             'TES4_AnimStart = Utility.GetCurrentRealTime()',
@@ -116,11 +102,13 @@ def played(ctx, call, obj: str, group: str) -> list:
 
 
 def anim_playing(ctx, call):
-    """`[ref.]IsAnimPlaying [group]` on Fallout 4: TES4_AnimPlaying(<ref>, "<group>"); declines elsewhere."""
+    """`[ref.]IsAnimPlaying [group]` on Fallout 4: TES4_AnimPlaying(<ref>, "<group>"), the shared record's for an
+    animation another script plays; declines elsewhere."""
     if not is_fallout4():
         return None
     group = call.source(0, '').strip().strip('"').strip("'")
-    return f'{READ}({ctx._resolve_objref_ref(call.ref, call.extends)}, "{group}")'
+    read = SHARED_READ if anim_store.shared(ctx, call.ref) else READ
+    return f'{read}({ctx._resolve_objref_ref(call.ref, call.extends)}, "{group}")'
 
 
 #: The variables and TES4_AnimPlaying a script reading IsAnimPlaying carries (script_helpers adds them).

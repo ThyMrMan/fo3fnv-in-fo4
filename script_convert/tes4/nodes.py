@@ -255,6 +255,8 @@ class Block(Stmt):
     btype: str = ''
     filter: str = ''
     body: list = field(default_factory=list)
+    #: An xNVSE lambda's name (tes4.parser); '' for a written block.
+    name: str = ''
 
 
 @dataclass

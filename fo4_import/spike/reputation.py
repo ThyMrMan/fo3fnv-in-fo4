@@ -18,6 +18,7 @@ See: docs/fork/fo4_pipeline.md#reputation
 import struct
 from pathlib import Path
 
+from fo4_import.base.exe_settings import default_text
 from fo4_import.base.support_records import pack_global
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records
@@ -46,6 +47,9 @@ TAB_SCRIPT = 'F3NV_ReputationTab'
 TITLES = ('Neutral', 'Accepted', 'Liked', 'Idolized', 'Shunned', 'Mixed', 'Smiling Troublemaker', 'Good-Natured Rascal',
           'Hated', 'Sneering Punk', 'Unpredictable', 'Dark Hero', 'Vilified', 'Merciful Thug', 'Soft-Hearted Devil',
           'Wild Child')
+#: The game settings holding the titles' descriptions, in TITLES' order.
+DESCRIPTIONS = tuple(f'sRepTitlePos{fame}Neg{infamy}Desc' for infamy in ('None', 'One', 'Two', 'Three')
+                     for fame in ('None', 'One', 'Two', 'Three'))
 
 
 def write_reputations(builder, export_dir: Path) -> tuple:
@@ -106,11 +110,13 @@ def _form_list(fid: int, edid: str, forms: list) -> bytes:
 
 def change_messages(builder, export_dir: Path) -> tuple:
     """({TAB_SCRIPT sound property: FO4 SNDR}, {text property: ('string', FalloutNV.esm's text)}) of what a
-    reputation change shows; a sound or text FNV lacks is left out.
+    reputation change shows; a sound or text FNV lacks is left out. A title's
+    description is FalloutNV.esm's, else FalloutNV.exe's default.
     See: docs/fork/fo4_pipeline.md#reputation-messages
     """
     settings = {r.get('EditorID'): r.get('DATA.Value', '') for r in export_records(export_dir, 'GMST')}
     texts = {prop: ('string', settings[edid]) for prop, edid in CHANGE_TEXTS.items() if settings.get(edid)}
+    texts['Descriptions'] = ('strings', [settings.get(edid) or default_text(edid) for edid in DESCRIPTIONS])
     sounds = {prop: builder.sounds.named(edid) for prop, edid in TITLE_SOUNDS.items()}
     return {prop: fid for prop, fid in sounds.items() if fid}, texts
 

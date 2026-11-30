@@ -281,6 +281,11 @@ FALLOUT_COMMAND_ROWS = {
     'isinlist': dict(emit='({p0}.HasForm({ref}.GetBaseObject()) as Int)', subj='OBJREF', types={0: 'FormList'}),
     #: Fallout 4 natives only (command_rows_fallout4). See: docs/fork/fo4_plan_script_functions.md#decision-table
     'setcs': dict(note='SetCombatStyle'),
+    'isplayergrabbedref': dict(emit='0', note='{f} {a} - Skyrim Papyrus has no grabbed-reference read (read as 0)',
+                               flags='bare_bool cmp_bool'),
+    'startcannibal': dict(note='{f} {a}'),
+    'playmusic': dict(note='{f} {a}'),
+    'resetinventory': dict(note='{f} {a}'),
     'setrumble': dict(note='{f} {a}'),
     'setcriticalstage': dict(note='{f} {a}', subj='ACTOR'),
     'fireweapon': dict(note='{f} {a}'),

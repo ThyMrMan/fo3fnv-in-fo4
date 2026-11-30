@@ -23,6 +23,7 @@ from fo4_import.base.vmad import object_scripts
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.condition_forms import condition_forms
 from fo4_import.spike.controls import fo4_controls
+from fo4_import.spike.music import music_of
 from fo4_import.spike.quest import QVAR_SITE, objective_key
 from fo4_import.spike.readables import Readables
 from fo4_import.spike import conditions as C
@@ -38,8 +39,8 @@ from tes5_import.base.writer import pack_string_subrecord
 from tes5_import.dialogue.speech_chance_falloutnv import NEED_GLOBALS, chance_settings, first_needs
 from tes5_import.record_types.crime_falloutnv import ENEMY_LIST_EDID
 from fo4_import.spike.script_use_weapon import use_weapon_package
-from script_convert.constants import (FALLOUT4_CHAT_PREFIX, FALLOUT4_POSE_PREFIX, FALLOUT4_SCREEN_PREFIX,
-                                      FALLOUT4_SWAP_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_USE_WEAPON_PREFIX,
+from script_convert.constants import (FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_POSE_PREFIX,
+                                      FALLOUT4_SCREEN_PREFIX, FALLOUT4_SWAP_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_USE_WEAPON_PREFIX,
                                       FALLOUT4_WALK_PREFIX, TALKING_LISTS_PROPERTY, papyrus_script_name,
                                       source_name)
 
@@ -78,10 +79,11 @@ NAMED_MAKERS = {'ImageSpaceModifier': ('imods', 'modifier'), 'Package': ('packag
 PREFIXED_MAKERS = {('MatSwap', FALLOUT4_SWAP_PREFIX): '_swap', ('Armor', FALLOUT4_SCREEN_PREFIX): '_screen',
                    ('ObjectReference', FALLOUT4_POSE_PREFIX): '_pose', ('Keyword', FAMILY_PREFIX): '_family',
                    ('Keyword', CREATURE_TYPE_PREFIX): '_type_keyword', ('Keyword', BIPED_SLOT_PREFIX): '_type_keyword',
-                   ('Package', FALLOUT4_USE_WEAPON_PREFIX): '_use_weapon'}
+                   ('Package', FALLOUT4_USE_WEAPON_PREFIX): '_use_weapon',
+                   ('MagicEffect', FALLOUT4_EFFECT_PREFIX): '_consumed_effect'}
 #: Papyrus type -> the ObjectScripts method making a property of that type by its name.
 TYPED_MAKERS = {'GlobalVariable': '_global_form', 'FormList': '_list_form', 'Spell': '_spell_form',
-                'ActorBase': 'actor_base'}
+                'ActorBase': 'actor_base', 'MusicType': '_music_type'}
 
 
 class NameMap(dict):
@@ -218,9 +220,18 @@ class ObjectScripts:
         """A `TES4Screen_<race>_<name>` screen armor (creatures.screen_armor)."""
         return self.builder.creatures.screen_armor(*prop[len(FALLOUT4_SCREEN_PREFIX):].rsplit('_', 1))
 
+    def _music_type(self, prop: str) -> 'int | None':
+        """The music type a script's PlayMusic plays (music.Music.played)."""
+        return music_of(self.builder).played(source_name(prop, fallout4=True))
+
     def _use_weapon(self, prop: str) -> int:
         """A `TES4UseWeapon_` script UseWeapon package (script_use_weapon)."""
         return use_weapon_package(self.builder.packages, prop, lambda name: self.named_lower().get(name.lower()))
+
+    def _consumed_effect(self, prop: str) -> 'int | None':
+        """A `TES4Effect_` FO4 effect of a consumable (Effects.named)."""
+        consumables = getattr(self.builder, 'consumables', None)
+        return consumables and consumables.effects.named(prop[len(FALLOUT4_EFFECT_PREFIX):])
 
     def _pose(self, prop: str) -> 'int | None':
         """A `TES4Pose_` player seat (poses.Poses)."""
@@ -246,8 +257,9 @@ class ObjectScripts:
         return mirror or self.builder.globals.get(self.global_names.get(prop)) or (watch and watch.global_of(prop))
 
     def _list_form(self, prop: str) -> 'int | None':
-        """A FormList property: an animation, item type or runtime list; an item."""
+        """A FormList property: an animation, type or runtime list; an item."""
         return (self.builder.equipment.anim_list(prop) or self.builder.items.type_list(prop)
+                or self.builder.package_types.list_form(prop)
                 or self.form_list(prop) or self.builder.items.by_name(prop))
 
     def _spell_form(self, prop: str) -> 'int | None':

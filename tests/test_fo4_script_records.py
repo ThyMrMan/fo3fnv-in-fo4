@@ -1,0 +1,160 @@
+"""Fallout 4 conversions on state and lists the build keeps: shared animations, package types, music, kept corpses.
+
+See: docs/fork/fo4_plan_closing_drift.md#g16
+"""
+
+import struct
+from collections import Counter
+from types import SimpleNamespace
+
+import pytest
+
+from fo4_import.spike import music as M, package_types as P
+from script_convert import anim_store_falloutnv as S
+from script_convert.converter import ScriptConverter
+from script_convert.cross_ref import CrossRefGraph
+from script_convert.target import FALLOUT4, TARGET_ENV
+from tes5_import.base.tes5_reader import subrecords
+
+#: (FormID, EditorID, signature) of the graph's records; the note makes it a Fallout export.
+RECORDS = (('00000001', 'SomeRef', 'ACHR'), ('00000002', 'MyTopic', 'DIAL'), ('00000003', 'Note', 'NOTE'),
+           ('00000004', 'Stinger', 'MUSC'), ('00000005', 'StealthBoy', 'ALCH'), ('00000006', 'Invis', 'MGEF'),
+           ('00000007', 'BoxRef', 'REFR'), ('00000008', 'SleepNow', 'PACK'))
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def graph(monkeypatch):
+    """A Fallout cross-reference graph, emitting Fallout 4 Papyrus."""
+    monkeypatch.setenv(TARGET_ENV, FALLOUT4)
+    xref = CrossRefGraph()
+    for fid, edid, sig in RECORDS:
+        xref.edid_to_formid[edid.lower()], xref.formid_to_edid[fid], xref.record_type[fid] = fid, edid, sig
+    xref._is_fallout = True
+    xref.spell_effects['stealthboy'] = [('Invis', 49)]
+    return xref
+
+
+def _converted(graph, statements: str, extends: str = 'Quest', decls: str = '') -> str:
+    """The script `statements` convert to in a GameMode block, after `decls`."""
+    return ScriptConverter(graph).convert_standalone('T', f'scn T\n{decls}begin GameMode\n{statements}\nend\n', extends,
+                                                     'T')
+
+
+class _Writer:
+    """Records by FormID; FormIDs hashed from the site and key."""
+
+    def __init__(self):
+        """No records yet."""
+        self.records = {}
+
+    def derive_formid(self, site: str, key) -> int:
+        """A stable fake FormID."""
+        return 0x01000000 | (hash((site, key)) & 0xFFFFFF)
+
+    def add_record(self, sig: str, data: bytes) -> None:
+        """Keep `data` by its FormID."""
+        self.records[struct.unpack_from('<I', data, 12)[0]] = (sig, list(subrecords(data[24:])))
+
+
+# ---------------------------------------------------------------------------
+# The shared animation record
+# ---------------------------------------------------------------------------
+
+def test_an_animation_another_script_reads_is_shared():
+    """DoorSCRIPT plays its own animation and Lever asks about the placed door: one key, both scripts; a script
+    asking only about itself stays out."""
+    scripts = [{'EditorID': 'DoorSCRIPT', 'SCTX': 'begin OnActivate\\r\\nPlayGroup Forward 1\\r\\nend'},
+               {'EditorID': 'Lever', 'SCTX': 'if DoorRef.IsAnimPlaying == 0\\r\\nendif'},
+               {'EditorID': 'Alone', 'SCTX': 'PlayGroup Left 1\\r\\nif IsAnimPlaying\\r\\nendif'}]
+    xref = SimpleNamespace(edid_to_formid={'doorref': '20'}, record_scri={'10': '1'}, record_base={'20': '10'},
+                           script_formid_to_edid={'1': 'DoorSCRIPT'}, attached_records=lambda fid: [])
+    got = S.find_shared({'SCPT': scripts}, xref)
+    assert got['keys'] == {'script:doorscript'} and got['scripts'] == {'doorscript', 'lever'}
+
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize('source, papyrus', [
+    ('SomeRef.SetPackDuration 30', 'TES4Polyfill.SetPackDuration(SomeRef as Actor, 30 as Float)'),
+    ('if SomeRef.HasBeenEaten\nendif', 'If TES4Polyfill.HasBeenEaten(SomeRef)'),
+    ('if IsPlayerGrabbedRef BoxRef\nendif', 'If (Game.GetPlayerGrabbedRef() == BoxRef)'),
+    ('if SomeRef.GetCurrentAIPackage != 4\nendif', 'If !TES4PackageType4.HasForm(SomeRef.GetCurrentPackage())'),
+    ('if SomeRef.GetCurrentAIPackage == 36\nendif', 'If TES4PackageType36.HasForm(SomeRef.GetCurrentPackage())'),
+    ('if SomeRef.GetCurrentAIPackage != 6\nendif', 'If !TES4Polyfill.InTalk(SomeRef)'),
+    ('if SomeRef.GetCurrentAIPackage == 5\nendif', 'If SomeRef.IsInCombat()'),
+    ('if SomeRef.GetCurrentAIPackage == SleepNow\nendif', 'If SomeRef.GetCurrentPackage() == SleepNow'),
+    ('PlayMusic Stinger', 'TES4Polyfill.PlayMusic(Stinger)'),
+    ('BoxRef.ResetInventory', 'TES4Polyfill.ResetInventory(BoxRef)'),
+    ('if Player.IsSpellTarget StealthBoy\nendif',
+     'If (TES4Effect_Invis && Game.GetPlayer().HasMagicEffect(TES4Effect_Invis))'),
+])
+def test_rows(graph, source, papyrus):
+    """Each command converts with no `;NE:` note."""
+    out = _converted(graph, source)
+    assert papyrus in out and ';NE:' not in out
+
+
+def test_list_properties_are_declared(graph):
+    """A type test's list and a music type are properties the build fills."""
+    out = _converted(graph, 'PlayMusic Stinger\nif SomeRef.GetCurrentAIPackage == 4\nendif')
+    assert 'FormList Property TES4PackageType4 Auto Const' in out and 'MusicType Property Stinger Auto Const' in out
+
+
+def test_a_package_type_the_engine_alone_runs_stays_unconverted(graph):
+    """Code 21 (get up) has no list: no type test."""
+    assert 'TES4PackageType21' not in _converted(graph, 'if SomeRef.GetCurrentAIPackage == 21\nendif')
+
+
+# ---------------------------------------------------------------------------
+# What the build fills
+# ---------------------------------------------------------------------------
+
+def _package_builder():
+    """A DLC-like builder: packages 1 and 2 made of types 4 and 12, 3 (type 4) the master's, 4 (type 4) left out."""
+    packs = {f'{n:08X}': {'PKDT.Type': kind} for n, kind in ((1, '4'), (2, '12'), (3, '4'), (4, '4'))}
+    ids = SimpleNamespace(is_own=lambda fid: fid < 3, held=lambda fid: 0x0200 + fid)
+    return SimpleNamespace(writer=_Writer(), counts=Counter(), ids=ids, in_masters={0x0203},
+                           packages=SimpleNamespace(packs=packs, made={'00000001': 0x0101, '00000002': 0x0102,
+                                                                       '00000004': 0}))
+
+
+def test_a_type_list_holds_the_made_and_held_packages_of_its_type():
+    """Code 4's list: this build's package and the master's, not one left out or of another type."""
+    builder = _package_builder()
+    lists = P.PackageTypes(builder)
+    fid = lists.list_form('TES4PackageType4')
+    assert lists.list_form('Other') is None
+    lists.write()
+    sig, subs = builder.writer.records[fid]
+    assert sig == 'FLST' and [struct.unpack('<I', v)[0] for k, v in subs if k == b'LNAM'] == [0x0101, 0x0203]
+
+
+def _music(tmp_path, monkeypatch, names: dict):
+    """A Music over MUSC records `names` {EditorID: file name} and the files in `tmp_path`."""
+    monkeypatch.setattr(M, 'export_file', lambda folder, *parts: tmp_path.joinpath(*parts))
+    music = M.Music.__new__(M.Music)
+    music.builder = SimpleNamespace(writer=_Writer(), counts=Counter(), export_dir=tmp_path, data_dir=tmp_path,
+                                    sounds=SimpleNamespace(jobs=[]))
+    music.made, music.tracks = {}, {}
+    music.musc = {i: {'EditorID': edid, 'FNAM.FileName': file} for i, (edid, file) in enumerate(names.items())}
+    return music
+
+
+def test_played_music_plays_one_of_its_files_once(tmp_path, monkeypatch):
+    """A file plays alone and a folder's shipped files are its choices; no file or no such file gives no music."""
+    (tmp_path / 'music' / 'battle').mkdir(parents=True)
+    for name in ('battle/a.mp3', 'battle/b.mp3', 'sting.mp3'):
+        (tmp_path / 'music' / name).write_bytes(b'')
+    music = _music(tmp_path, monkeypatch, {'Stinger': 'sting.mp3', 'DefaultBattle': 'battle' + chr(92), '1NoMusic': '',
+                                           'Endgame01': 'endgame' + chr(92) + 'one.mp3'})
+    assert music.played('1NoMusic') is None and music.played('Endgame01') is None and music.played('Absent') is None
+    for name, tracks in (('stinger', 1), ('defaultBattle', 2)):
+        _, subs = music.builder.writer.records[music.played(name)]
+        subs = dict(subs)
+        assert len(subs[b'TNAM']) == 4 * tracks and struct.unpack('<I', subs[b'FNAM'])[0] == M.PLAYED_FLAGS

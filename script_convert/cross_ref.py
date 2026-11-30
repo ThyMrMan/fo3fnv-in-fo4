@@ -192,7 +192,7 @@ def index_record_details(tables: dict, sig: str, formid: str, edid: str,
             rekey(rec.get('DATA.EffectShader') or ''),
             rekey(rec.get('DATA.EnchantEffect') or ''),
             _int_or(rec.get('DATA.School'), -1))
-    elif sig == 'SPEL' and low:
+    elif sig in ('SPEL', 'ALCH') and low:
         effects = _spell_effect_list(rec)
         if effects:
             tables['spell_effects'][low] = effects

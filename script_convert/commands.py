@@ -21,7 +21,8 @@ import re
 from script_convert import resolve_name as _resolve_name
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES, CASTABLE,
-    FALLOUT4_CHAT_PREFIX, FALLOUT4_TALK_PREFIX, FORCE_FLEE_QUEST, FORCE_GREET_QUEST, PLACED_REF_SIGS, PRIMARY_STATS,
+    FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_TALK_PREFIX, FORCE_FLEE_QUEST, FORCE_GREET_QUEST,
+    PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
     TES4_STEAL_BOUNTY, UDF_CALLER_PARAM, is_generated_script_type, mgef_family_keyword_name,
     record_type_to_papyrus, safe_property_name, papyrus_script_name
@@ -835,6 +836,13 @@ def _effect_family_test(ctx, call, effect_edid: str) -> str:
     return emit_row(ctx, row, call.ref, call.raw_name, call.src, call.extends)
 
 
+def _consumed_effect_test(ctx, call, effect_edid: str) -> str:
+    """Whether the FO4 effect a consumable's `effect_edid` becomes is on the actor."""
+    prop = FALLOUT4_EFFECT_PREFIX + effect_edid
+    row = Cmd(f'({prop} && {{ref}}.HasMagicEffect({prop}))', ACTOR, self_type=(prop, 'MagicEffect'))
+    return emit_row(ctx, row, call.ref, call.raw_name, call.src, call.extends)
+
+
 @command('isspelltarget')
 def is_spell_target(ctx, call) -> str:
     """IsSpellTarget X -- the family test of X's first effect that is an MGEF.
@@ -848,6 +856,9 @@ def is_spell_target(ctx, call) -> str:
     if not code:
         return ctx.note(f'{call.written()} (spell has no convertible effect)',
                         value='False')
+    fid = ctx.xref.edid_to_formid.get(call.source(0, '').strip('"').lower())
+    if is_fallout4() and ctx.xref.record_type.get(fid) == 'ALCH':
+        return _consumed_effect_test(ctx, call, code)
     return _effect_family_test(ctx, call, code)
 
 
