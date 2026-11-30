@@ -633,7 +633,7 @@ def test_a_line_testing_a_package_names_the_package_written():
     reads 0."""
     builder = SimpleNamespace(globals={}, factions={}, actor_refs={}, objectives={}, quest_vars={}, master_held=None,
                               reputation_slots={}, hardcore=SimpleNamespace(form_map=dict),
-                              casino=SimpleNamespace(form_map=dict),
+                              casino=SimpleNamespace(form_map=dict), music=SimpleNamespace(cues=dict),
                               packages=SimpleNamespace(made={'000F631E': 0x0F631E, '000F631D': 0}))
     form_map = CB._form_map(builder, {}, [], {})
     assert form_map[0x0F631E] == 0x0F631E and 0x0F631D not in form_map
@@ -1858,15 +1858,6 @@ def test_a_weather_region_keeps_its_areas_in_order_and_only_its_weather_entries(
     assert [t for t, _ in subs] == [b'EDID', b'RCLR', b'WNAM', b'RPLI', b'RPLD', b'RPLI', b'RPLD', b'RDAT', b'RDWT']
     assert dict(subs)[b'WNAM'] == struct.pack('<I', 0x030DA726)
     assert dict(subs)[b'RDWT'] == struct.pack('<IiI', 0x031237D7, 100, 0)
-
-
-def test_a_radioactive_reference_takes_the_nearest_vanilla_hazard():
-    """FNV's rate picks the grade (1, 3, 6 a tick), its radius the size; no radius reads as the smallest."""
-    from fo4_import.spike import radiation as RA
-    table = {(g, r): i for i, (g, r) in enumerate((g, r) for g in RA.GRADES for r in (256, 512, 768, 2048))}
-    assert RA.nearest(table, 1.0, None) == table[('Light', 256)]
-    assert RA.nearest(table, 4.0, 700.0) == table[('Strong', 768)]
-    assert RA.nearest(table, 720.0, 10.0) == table[('Deadly', 256)]
 
 
 def test_a_music_zone_reaches_the_cells_its_radius_touches():

@@ -2,25 +2,27 @@
 
 FNV plays music from audio markers (MMRK references): each names a media
 location controller (CNAM, an ALOC) over a radius (XRDS). The controller
-picks media sets (MSET) by the player's standing; a location set layers
-low, mid and high stems by distance from the marker (outer, middle, inner),
-day and night; a dungeon set has explore, suspense and battle loops. A cell's
+picks media sets (MSET) by its faction's reaction to the player; a location
+set plays one of its low, mid and high stems by distance from the marker
+(outer, middle, inner), day and night; a dungeon set has explore, suspense
+and battle loops. A cell's
 own music type (XCMO, a MUSC) names a file, or one of the default folders
 FNV ships no files for. FO4 plays a music type (MUSC) made of tracks (MUST):
 single files, palettes, silence, picked by conditions.
 
-- A controller takes its first location set, else its first neutral set;
-  standing variants, battle and incidental sets are left out (FO4's own
-  combat music plays). One with neither is silent.
-- A location set becomes a music type of its outer layer, the stem heard
-  across the whole radius: a day track and a night track (GetCurrentTime
-  6 to 20, as Fallout4.esm's explore tracks). A dungeon set plays its
-  explore loop. A MUSC naming a file plays it; one naming a folder, or none,
-  is silence.
-- An interior's music is its audio marker's, else its XCMO's. Outdoors each
-  marker becomes a music region (a 16-sided polygon of its radius, priority
-  rising as radii shrink, so a town's zone wins over the desert around it),
-  listed by the cells it reaches; the worldspace's own music is silence.
+- A controller plays the sets FNV plays with none of its faction near
+  (chosen), all of them; a set list its faction's reaction picks plays under
+  GetFactionCombatReaction (standing). Battle sets are left out (FO4's own
+  combat music plays). One with no set is silent.
+- A location set's stems play inside their own boundaries (a share of the
+  radius squared): a zone per boundary, each with a day track and a night
+  track (GetCurrentTime 6 to 20, as Fallout4.esm's explore tracks). A
+  dungeon set plays its explore loop. A MUSC naming a file plays it; one
+  naming a folder, or none, is silence.
+- An interior's music is its audio marker's outer stem, else its XCMO's.
+  Outdoors each zone becomes a music region (a 16-sided polygon, over every
+  wider one it overlaps), listed by the cells it reaches; the worldspace's
+  own music is silence.
 
 Music files convert to Data\\Music\\FNV with the sound jobs. Media sets,
 controllers and markers are read from FalloutNV.esm (the export decodes none).
@@ -36,23 +38,30 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from tes5_import.base.tes5_reader import subrecords, walk
+from fo4_import.spike.factions import ENGINE_FACTIONS
+from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 
 #: FO4 MUST track types (CNAM).
 SINGLE, SILENT = 0x6ED7E048, 0xA1A9C4D5
 #: FNV media set types (NAM1): location, dungeon.
 LOCATION, DUNGEON = 1, 2
-#: A location set's outer layers (day, night) and their enable flags (PNAM); a dungeon set's explore loop.
-OUTER = ((b'NAM2', 0x01), (b'NAM5', 0x08))
-EXPLORE = b'NAM3'
-#: A controller's location sets, then its neutral sets.
-SET_TAGS = (b'LNAM', b'HNAM')
+#: A location set's layers by day, then by night: (file, boundary, enable flag in PNAM) outer to inner.
+LAYERS = (((b'NAM2', b'JNAM', 0x01), (b'NAM3', b'KNAM', 0x02), (b'NAM4', b'LNAM', 0x04)),
+          ((b'NAM5', b'MNAM', 0x08), (b'NAM6', b'NNAM', 0x10), (b'NAM7', b'ONAM', 0x20)))
+#: The boundary of a whole zone, a share of its radius squared in percent; a dungeon set's explore loop.
+WHOLE, EXPLORE = 100.0, b'NAM3'
+#: A controller's set lists by its faction's reaction (neutral, enemy, ally, friend) and its location sets (4).
+SET_TAGS = (b'HNAM', b'YNAM', b'ZNAM', b'XNAM', b'LNAM')
+#: The reactions with their own lists, NAM1's mask of the list played with none of them near, FNV's PlayerFaction.
+REACTIONS, NONE_NEAR, PLAYER_FACTION = (1, 2, 3), 0xF, 0x1B2A4
+#: Condition operators (equal, not equal), FO4's faction reaction test, and a packed CTDA's size.
+EQUAL, NOT_EQUAL, REACTION_TEST, CTDA_SIZE = 0x00, 0x20, 'GetFactionCombatReaction', len(R.pack_ctda(0, 0.0, 0))
 #: Day and night as Fallout4.esm's explore tracks test them: (operator and OR flags, hour) pairs.
 DAY = ((0x60, 6.0), (0xA0, 20.0))
 NIGHT = ((0x81, 6.0), (0x41, 20.0))
-#: FO4 MUSC defaults (Fallout4.esm's MUSDungeonA): cycle tracks, priority 80, fade 4 s.
-MUSC_FLAGS, PRIORITY, FADE = 0x04, 80, 4.0
+#: FO4 MUSC settings (flags, priority, ducking, fade): Fallout4.esm's MUSDungeonA's, and its MUSSpecial*'s for a cue.
+ZONE_MUSIC, CUE = (0x04, 80, 0, 4.0), (0x23, 3, 10000, 3.0)
 #: A music region's sides, its RDAT type (sound) and the priority of the widest zone.
 SIDES, SOUND, BASE_PRIORITY = 16, 7, 10
 #: FNV's audio marker (an engine form) and an exterior cell's size.
@@ -79,6 +88,20 @@ def polygon(x: float, y: float, radius: float) -> bytes:
                                 y + radius * math.sin(2 * math.pi * i / SIDES)) for i in range(SIDES))
 
 
+def _name(subs: dict, tag: bytes) -> str:
+    """The file name in subrecord `tag` of `subs` ('' without it)."""
+    return subs.get(tag, b'').rstrip(b'\0').decode('cp1252')
+
+
+def ranks(circles: list) -> list:
+    """The priority of each circle (x, y, radius), widest first: BASE_PRIORITY, over every wider one it overlaps."""
+    out = []
+    for i, (x, y, radius) in enumerate(circles):
+        under = [out[j] for j, (ox, oy, other) in enumerate(circles[:i]) if math.hypot(x - ox, y - oy) < radius + other]
+        out.append(max(under, default=BASE_PRIORITY - 1) + 1)
+    return out
+
+
 def reaches(grid: tuple, x: float, y: float, radius: float) -> bool:
     """Whether exterior cell `grid` comes within `radius` of (x, y)."""
     nx = min(max(x, grid[0] * CELL_UNITS), (grid[0] + 1) * CELL_UNITS)
@@ -91,7 +114,7 @@ class Music:
 
     def __init__(self, builder):
         """Read FalloutNV.esm's media sets, controllers and audio markers, and the export's music types."""
-        self.builder, self.made, self.tracks = builder, {}, {}
+        self.builder, self.made, self.tracks, self.scored = builder, {}, {}, set()
         self.fnv = {r.form_id: list(subrecords(r.body)) for r, _ in source_walk(b'MSET', b'ALOC')}
         self.musc = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'MUSC')}
         self.markers = {}
@@ -106,7 +129,7 @@ class Music:
     def silence(self) -> int:
         """The silent music type, written once."""
         if 'silence' not in self.made:
-            track = self._track('silence', SILENT, '', ())
+            track = self._track('silence', SILENT, '', b'')
             self.made['silence'] = self._musc(self.builder.writer.derive_formid(MUSIC_SITE, 'silence'),
                                               'FNV_MusicSilence', [track])
         return self.made['silence']
@@ -128,59 +151,126 @@ class Music:
             self.made[fnv] = self._musc(self.builder.fnv_id(fnv), f'FNV_{rec["EditorID"]}', [track])
         return self.made[fnv]
 
-    def controller(self, fnv: int) -> int:
-        """FNV ALOC `fnv`'s music: its first location or neutral set, else silence."""
-        subs = self.fnv.get(fnv, [])
-        sets = [struct.unpack('<I', v)[0] for tag in SET_TAGS for t, v in subs if t == tag]
-        return self.media_set(sets[0]) if sets else self.silence()
+    def _sets(self, fnv: int, tag: bytes) -> tuple:
+        """FNV ALOC `fnv`'s media sets listed under `tag`."""
+        return tuple(struct.unpack('<I', v)[0] for t, v in self.fnv.get(fnv, ()) if t == tag)
+
+    def chosen(self, fnv: int) -> tuple:
+        """The media sets FNV ALOC `fnv` plays with none of its faction near (NAM1's low bits: a SET_TAGS index, 5
+        none), else its location sets, else its neutral ones.
+        """
+        flags = dict(self.fnv.get(fnv, ())).get(b'NAM1', b'\xff' * 4)
+        tags = SET_TAGS[flags[0] & NONE_NEAR:][:1]
+        return next((s for s in (self._sets(fnv, t) for t in (*tags, SET_TAGS[4], SET_TAGS[0])) if s), ())
+
+    def standing(self, fnv: int) -> list:
+        """[(media sets, ((operator, reaction) tests), faction)] of FNV ALOC `fnv`: each reaction's list that differs
+        from the chosen one under its reaction, the chosen one under none of those.
+        See: docs/fork/fo4_pipeline.md#music-standing
+        """
+        base, faction = self.chosen(fnv), dict(self.fnv.get(fnv, ())).get(b'RNAM')
+        faction = self.builder.factions.get(struct.unpack('<I', faction)[0], 0) if faction else 0
+        lists = {n: self._sets(fnv, SET_TAGS[n]) for n in REACTIONS} if faction else {}
+        own = {n: sets for n, sets in lists.items() if sets and sets != base}
+        rows = [(base, tuple((NOT_EQUAL, n) for n in own), faction)] if base else []
+        return rows + [(sets, ((EQUAL, n),), faction) for n, sets in own.items()]
+
+    def boundaries(self, fnv: int) -> list:
+        """The boundaries of FNV ALOC `fnv`'s zones, widest first: the whole zone and its sets' enabled layers'."""
+        found = {WHOLE}
+        for sets, _, _ in self.standing(fnv):
+            for subs in (dict(self.fnv.get(s, ())) for s in sets):
+                found.update(b for day in LAYERS for _, b in self._enabled(subs, day))
+        return sorted((b for b in found if 0 < b <= WHOLE), reverse=True)
+
+    def controller(self, fnv: int, inside: float = WHOLE) -> int:
+        """FNV ALOC `fnv`'s music within boundary `inside`, written once; silence when it has no track."""
+        rows = self.standing(fnv)
+        if inside == WHOLE and len(rows) == 1 and len(rows[0][0]) == 1:
+            return self.media_set(rows[0][0][0])
+        key = (tuple(rows), inside)
+        if key not in self.made:
+            tracks = [t for sets, tests, faction in rows for s in sets for t in self._set_tracks(s, inside, tests, faction)]
+            tracks = list(dict.fromkeys(tracks))
+            self.made[key] = self._musc(self.builder.writer.derive_formid(MUSIC_SITE, f'{fnv:08X} {inside:g}'),
+                                        f'FNV_Music{fnv & 0xFFFFFF:06X}_{inside:g}', tracks) if tracks else self.silence()
+        return self.made[key]
 
     def media_set(self, fnv: int) -> int:
         """FNV MSET `fnv`'s FO4 music type, written once (module docstring); silence when it has no track."""
         if fnv not in self.made:
-            subs = dict(self.fnv.get(fnv, []))
-            kind = struct.unpack('<i', subs[b'NAM1'])[0] if b'NAM1' in subs else -1
-            tracks = self._layers(subs) if kind == LOCATION else self._explore(subs) if kind == DUNGEON else []
-            edid = 'FNV_' + subs.get(b'EDID', b'').rstrip(b'\0').decode('cp1252')
+            tracks = self._set_tracks(fnv, WHOLE, (), 0)
+            edid = 'FNV_' + dict(self.fnv.get(fnv, ())).get(b'EDID', b'').rstrip(b'\0').decode('cp1252')
             self.made[fnv] = self._musc(self.builder.fnv_id(fnv), edid, tracks) if tracks else self.silence()
         return self.made[fnv]
 
-    def _layers(self, subs: dict) -> list:
-        """A location set's outer day and night tracks (when enabled), each under its time of day."""
-        enabled = subs.get(b'PNAM', b'\0')[0]
-        files = [(subs.get(tag, b'').rstrip(b'\0').decode('cp1252'), when)
-                 for (tag, flag), when in zip(OUTER, (DAY, NIGHT)) if enabled & flag]
-        return [self._file_track(name, when) for name, when in files if name]
+    def _set_tracks(self, fnv: int, inside: float, tests: tuple, faction: int) -> list:
+        """The tracks of media set `fnv` within boundary `inside`, under reaction `tests` of `faction`: a location
+        set's stem by day and by night, a dungeon set's explore loop."""
+        subs = dict(self.fnv.get(fnv, ()))
+        kind = struct.unpack('<i', subs[b'NAM1'])[0] if b'NAM1' in subs else -1
+        rows = [(_name(subs, EXPLORE), ())] if kind == DUNGEON else [
+            (self._stem(subs, day, inside), when) for day, when in zip(LAYERS, (DAY, NIGHT))] if kind == LOCATION else []
+        return [self._file_track(name, when, tests, faction) for name, when in rows if name]
 
-    def _explore(self, subs: dict) -> list:
-        """A dungeon set's explore loop as its one track (none without it)."""
-        name = subs.get(EXPLORE, b'').rstrip(b'\0').decode('cp1252')
-        return [self._file_track(name, ())] if name else []
+    @staticmethod
+    def _enabled(subs: dict, layers: tuple) -> list:
+        """[(file, boundary)] of a location set's enabled `layers` with a file."""
+        flags = subs.get(b'PNAM', b'\0')[0]
+        rows = [(_name(subs, file), tag) for file, tag, flag in layers if flags & flag]
+        return [(file, round(struct.unpack('<f', subs[tag])[0], 3) if tag in subs else WHOLE) for file, tag in rows if file]
 
-    def _file_track(self, name: str, when: tuple) -> int:
-        """The single track playing FNV music file `name` (under Data\\Music) under conditions `when`."""
+    def _stem(self, subs: dict, layers: tuple, inside: float) -> str:
+        """The file a location set plays just inside boundary `inside`; '': none."""
+        reaching = [(boundary, file) for file, boundary in self._enabled(subs, layers) if boundary >= inside]
+        return min(reaching, key=lambda row: row[0])[1] if reaching else ''
+
+    def _file_track(self, name: str, when: tuple, tests: tuple = (), faction: int = 0) -> int:
+        """The single track playing FNV music file `name` (under Data\\Music) at hours `when`, under reaction `tests` of
+        FO4 `faction` (none when it is 0)."""
+        tests = tests if faction else ()
+        player = ENGINE_FACTIONS[PLAYER_FACTION]
+        conditions = b''.join(R.pack_ctda(op, float(n), C.FO4.index(REACTION_TEST), faction, player) for op, n in tests)
+        conditions += b''.join(R.pack_ctda(op, hour, C.FO4.index('GetCurrentTime')) for op, hour in when)
         stem = name.rsplit('.', 1)[0].replace('/', '\\')
         source = export_file(self.builder.export_dir, 'music', name.replace('\\', '/'))
         self.builder.sounds.jobs.append((source, self.builder.data_dir / 'Music' / 'FNV' / f'{stem}.xwm', None))
-        return self._track(f'{stem}|{when}', SINGLE, f'data\\Music\\FNV\\{stem}.wav', when)
+        key = f'{stem}|{when}' + (f'|{tests}|{faction & 0xFFFFFF:06X}' if tests else '')
+        return self._track(key, SINGLE, f'data\\Music\\FNV\\{stem}.wav', conditions)
 
-    def _track(self, key: str, kind: int, path: str, when: tuple) -> int:
-        """A MUST of type `kind` playing `path` ('' for none) under conditions `when`, written once per `key`."""
+    def _track(self, key: str, kind: int, path: str, conditions: bytes) -> int:
+        """A MUST of type `kind` playing `path` ('' for none) under `conditions` (CTDAs), written once per `key`."""
         if key not in self.tracks:
             fid = self.builder.writer.derive_formid(TRACK_SITE, key)
             edid = f'FNV_Track_{fid & 0xFFFFFF:06X}'
             subs = pack_subrecord('EDID', edid.encode() + b'\0') + R.pack_u32('CNAM', kind)
             subs += pack_subrecord('ANAM', path.encode('cp1252') + b'\0') if path else b''
-            subs += R.pack_u32('CITC', len(when)) if when else b''
-            subs += b''.join(R.pack_ctda(op, hour, C.FO4.index('GetCurrentTime')) for op, hour in when)
+            subs += R.pack_u32('CITC', len(conditions) // CTDA_SIZE) + conditions if conditions else b''
             self.builder.writer.add_record('MUST', pack_fo4_record('MUST', fid, 0, subs))
             self.builder.counts['music tracks'] += 1
             self.tracks[key] = fid
         return self.tracks[key]
 
-    def _musc(self, fid: int, edid: str, tracks: list) -> int:
-        """Write a music type `edid` cycling `tracks` on `fid`; `fid`."""
-        subs = pack_subrecord('EDID', edid.encode('cp1252') + b'\0') + R.pack_u32('FNAM', MUSC_FLAGS)
-        subs += pack_subrecord('PNAM', struct.pack('<HH', PRIORITY, 0)) + pack_subrecord('WNAM', struct.pack('<f', FADE))
+    def cues(self) -> dict:
+        """{FNV MUSC: its FO4 music type} of those scripts can play (PlayMusic): a file that exists, and no cell's
+        music. Each plays once over the zone's music, as vanilla's MUSSpecial types; written once.
+        """
+        cells = {dict(subrecords(rec.body)).get(b'XCMO') for rec, _ in source_walk(b'CELL')}
+        for fnv, rec in self.musc.items():
+            name = rec.get('FNAM.FileName', '')
+            file = export_file(self.builder.export_dir, 'music', name.replace('\\', '/'))
+            if fnv not in self.made and name and file.is_file() and struct.pack('<I', fnv) not in cells:
+                self.made[fnv] = self._musc(self.builder.fnv_id(fnv), f'FNV_{rec["EditorID"]}',
+                                            [self._file_track(name, ())], CUE)
+                self.builder.counts['music cues'] += 1
+        return {fnv: fid for fnv, fid in self.made.items() if fnv in self.musc}
+
+    def _musc(self, fid: int, edid: str, tracks: list, kind: tuple = ZONE_MUSIC) -> int:
+        """Write a music type `edid` cycling `tracks` on `fid`, of settings `kind`; `fid`."""
+        flags, priority, ducking, fade = kind
+        subs = pack_subrecord('EDID', edid.encode('cp1252') + b'\0') + R.pack_u32('FNAM', flags)
+        subs += pack_subrecord('PNAM', struct.pack('<HH', priority, ducking))
+        subs += pack_subrecord('WNAM', struct.pack('<f', fade))
         subs += pack_subrecord('TNAM', struct.pack(f'<{len(tracks)}I', *tracks))
         self.builder.writer.add_record('MUSC', pack_fo4_record('MUSC', fid, 0, subs))
         self.builder.counts['music types'] += 1
@@ -191,18 +281,30 @@ class Music:
         outdoor audio marker written as a music region; persistent ones (in `persistent_cell`) by position."""
         markers = [m for c in (*cells.values(), persistent_cell) for m in self.markers.get(c, [])
                    if any(reaches(g, m[1], m[2], m[3]) for g in cells)]
+        rings = sorted((ring for m in markers for ring in self._rings(*m)), key=lambda ring: -ring[1][2])
         out = {}
-        for rank, (ref, x, y, radius, aloc) in enumerate(sorted(markers, key=lambda m: -m[3])):
-            region = self._zone(world, ref, (x, y, radius), self.controller(aloc), BASE_PRIORITY + rank)
-            for grid, cell in cells.items():
-                if reaches(grid, x, y, radius):
-                    out.setdefault(cell, []).append(region)
+        for (key, circle, music), priority in zip(rings, ranks([ring[1] for ring in rings])):
+            region, reached = self._zone(world, key, circle, music, priority), [c for g, c in cells.items() if reaches(g, *circle)]
+            self.scored.update(reached if music != self.silence() else ())
+            for cell in reached:
+                out.setdefault(cell, []).append(region)
         return out
 
-    def _zone(self, world: int, ref: int, circle: tuple, music: int, priority: int) -> int:
-        """Write the music region of audio marker `ref`: `circle` (x, y, radius) playing `music`; its FormID."""
-        fid = self.builder.writer.derive_formid(ZONE_SITE, f'{ref:08X}')
-        subs = pack_subrecord('EDID', f'FNV_MusicZone{ref:08X}'.encode() + b'\0') + R.pack_u32('RCLR', 0x00C80F0A)
+    def _rings(self, ref: int, x: float, y: float, radius: float, aloc: int) -> list:
+        """[(key, circle, music)] of audio marker `ref`'s zones, widest first: one per boundary of its controller
+        whose music changes there. A boundary is a share of the radius squared."""
+        out = []
+        for inside in self.boundaries(aloc):
+            music = self.controller(aloc, inside)
+            if not out or music != out[-1][2]:
+                key = f'{ref:08X}' if inside == WHOLE else f'{ref:08X} {inside:g}'
+                out.append((key, (x, y, radius * math.sqrt(inside / WHOLE)), music))
+        return out
+
+    def _zone(self, world: int, key: str, circle: tuple, music: int, priority: int) -> int:
+        """Write the music region of audio marker zone `key`: `circle` (x, y, radius) playing `music`; its FormID."""
+        fid = self.builder.writer.derive_formid(ZONE_SITE, key)
+        subs = pack_subrecord('EDID', f'FNV_MusicZone{key.replace(" ", "_")}'.encode() + b'\0') + R.pack_u32('RCLR', 0x00C80F0A)
         subs += R.pack_u32('WNAM', world) + R.pack_u32('RPLI', 0) + pack_subrecord('RPLD', polygon(*circle))
         subs += pack_subrecord('RDAT', struct.pack('<IBB2x', SOUND, 1, min(priority, 255))) + R.pack_u32('RDMO', music)
         self.builder.writer.add_record('REGN', pack_fo4_record('REGN', fid, 0, subs))

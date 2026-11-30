@@ -1,0 +1,231 @@
+"""The audio and hazard passes: FNV's hazards, water spells, hums, ambience, reverbs, music standing and zones."""
+
+import struct
+from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+
+from fo4_import.spike import acoustics as AC
+from fo4_import.spike import conditions as C
+from fo4_import.spike import exterior_spaces as ES
+from fo4_import.spike import music as MU
+from fo4_import.spike import radiation as RA
+from fo4_import.spike import regions as RG
+from fo4_import.spike import reverbs as RV
+from fo4_import.spike import terminal_hum as TH
+from fo4_import.spike import water_spells as WS
+from tes5_import.base.tes5_reader import subrecords
+from tes5_import.base.writer import pack_subrecord
+
+
+class Writer:
+    """Records kept as (signature, [(tag, data)]); ids counted up, one per (site, key)."""
+
+    def __init__(self):
+        """Nothing written."""
+        self.records, self.ids = [], {}
+
+    def derive_formid(self, site, key):
+        """A stable id for (site, key)."""
+        return self.ids.setdefault((site, key), 0x01000800 + len(self.ids))
+
+    def add_record(self, sig, data):
+        """Keep the record."""
+        self.records.append((sig, list(subrecords(data[24:]))))
+
+
+def stub(**fields):
+    """A builder with a Writer, counts, 1:1 FNV ids and `fields`."""
+    return SimpleNamespace(writer=Writer(), counts=Counter(), fnv_id=lambda f: 0x01000000 | f, **fields)
+
+
+def fit(magnitude, seconds=0):
+    """An EFIT."""
+    return struct.pack('<fII', magnitude, 0, seconds)
+
+
+def test_each_rate_and_radius_is_its_own_hazard_at_fnv_rate():
+    """Two pairs of one rate share a spell; the radius is in feet, the taper at the template's share of it."""
+    hazards = object.__new__(RA.Hazards)
+    hazards.builder, hazards.made, hazards.spells = stub(), {}, {}
+    dnam = bytearray(52)
+    struct.pack_into('<f', dnam, RA.RADIUS_AT, 12.0)
+    struct.pack_into('<f', dnam, RA.FULL_AT, 3.0)
+    hazards.hazard = [(b'EDID', b'T\0'), (b'DNAM', bytes(dnam))]
+    hazards.spell = [(b'EDID', b'S\0'), (b'EFIT', fit(10.0)), (b'EFIT', fit(1.0))]
+    hazards.fits = [(10.0, 0), (1.0, 0)]
+    first, second = hazards.of(5.0, 512.0), hazards.of(5.0, None)
+    assert first != second and first == hazards.of(5.0, 512.0)
+    spell, hazard, small = (dict(subs) for _, subs in hazards.builder.writer.records)
+    assert [s for s, _ in hazards.builder.writer.records] == ['SPEL', 'HAZD', 'HAZD']
+    magnitudes = [struct.unpack_from('<f', d)[0] for t, d in hazards.builder.writer.records[0][1] if t == b'EFIT']
+    assert magnitudes == [5.0, 0.5]
+    assert struct.unpack_from('<f', hazard[b'DNAM'], RA.RADIUS_AT)[0] == 24.0
+    assert struct.unpack_from('<f', hazard[b'DNAM'], RA.FULL_AT)[0] == 6.0
+    assert struct.unpack_from('<f', small[b'DNAM'], RA.RADIUS_AT)[0] == 12.0
+
+
+def test_water_spells_take_the_fnv_spells_own_numbers():
+    """Rads irradiate and give a contact spell at the same rads; no rads gives clean water and no contact."""
+    spells = object.__new__(WS.WaterSpells)
+    effects = SimpleNamespace(pairs=lambda rec, only=None: b'')
+    spells.builder = stub(consumables=SimpleNamespace(effects=effects))
+    spells.drinks, spells.contacts = {}, {}
+
+    def spell(edid, *rows):
+        """An export SPEL of (effect, magnitude, seconds) rows."""
+        out = {'EditorID': edid, 'EffectCount': str(len(rows))}
+        for i, (effect, magnitude, seconds) in enumerate(rows):
+            out.update({f'Effect[{i}].EFID': effect, f'Effect[{i}].Magnitude': str(magnitude),
+                        f'Effect[{i}].Duration': str(seconds)})
+        return out
+
+    spells.fnv = {1: spell('Bad', (WS.HEALTH, 5, 1), (WS.RADIATION, 20, 0)), 2: spell('Clean', (WS.HEALTH, 2, 5))}
+    body = [(b'EDID', b'T\0'), (b'EFIT', fit(9)), (b'EFIT', fit(9)), (b'EFIT', fit(9))]
+    spells.templates = {WS.CLEAN: (0x11, body[:2]), WS.IRRADIATED: (0x12, body), WS.CONTACT: (0x13, body[:2])}
+    assert spells.drink(1) and spells.contact(1) and spells.drink(2) and not spells.contact(2)
+    assert spells.drink(99) == 0x11
+    rows = [[struct.unpack('<f4xI', d) for t, d in subs if t == b'EFIT'] for _, subs in spells.builder.writer.records]
+    assert rows == [[(5.0, 1), (20.0, 0), (0.0, 0)], [(20.0, 0)], [(2.0, 5)]]
+
+
+def test_a_terminal_hum_hangs_on_a_persistent_terminal_only(monkeypatch):
+    """A persistent terminal is its marker's enable parent; a temporary one passes on its own parent, if any."""
+    own = {0x10: [(b'XESP', struct.pack('<II', 0x99, 1))]}
+    monkeypatch.setattr(TH, 'fields', lambda: own)
+    builder = stub(ref_ids={'00000099': 0x01000099}, bases={0x5: ('TERM', {'SNAM': '00000007'}), 0x6: ('TERM', {})},
+                   sounds=SimpleNamespace(marker=lambda fnv: 0x01000700))
+    assert TH.enable_parent(builder, {'FormID': '00000010'}, 0x01000010, True) == \
+        pack_subrecord('XESP', struct.pack('<II', 0x01000010, 0))
+    assert TH.enable_parent(builder, {'FormID': '00000010'}, 0x01000010, False) == \
+        pack_subrecord('XESP', struct.pack('<II', 0x01000099, 1))
+    assert TH.enable_parent(builder, {'FormID': '00000011'}, 0x01000011, False) == b''
+    monkeypatch.setattr(TH, 'starts_disabled', lambda reference, ids: False)
+    hum = TH.hum_ref(builder, {'FormID': '00000011', 'NAME': '00000005'}, 1, (1.0, 2.0, 3.0), True)
+    assert dict(subrecords(hum[24:]))[b'NAME'] == struct.pack('<I', 0x01000700)
+    assert struct.unpack_from('<I', hum, 8)[0] & 0x400
+    assert TH.hum_ref(builder, {'FormID': '00000011', 'NAME': '00000006'}, 1, (0, 0, 0), False) == b''
+
+
+def test_loops_become_spans_of_the_day():
+    """Neighboring periods alike join across midnight; a period without a loop plays the default."""
+    assert AC.spans([]) == [] and AC.spans([0, 0, 0, 0]) == []
+    assert AC.spans([7]) == [(7, 0.0, 0.0)] and AC.spans([7, 7, 0, 7]) == [(7, 0.0, 0.0)]
+    assert AC.spans([1, 2, 1, 3]) == [(1, 6.0, 8.0), (2, 8.0, 18.0), (1, 18.0, 20.0), (3, 20.0, 6.0)]
+    assert AC.spans([1, 2, 2, 1]) == [(2, 8.0, 20.0), (1, 20.0, 8.0)]
+
+
+def test_hours_across_midnight_are_either_or():
+    """A span within a day tests both ends; one across midnight either; all day tests nothing."""
+    def ops(first, last):
+        return [(d[0], struct.unpack_from('<f', d, 4)[0]) for _, d in subrecords(AC.within(first, last))]
+    assert ops(8.0, 18.0) == [(0x60, 8.0), (0x80, 18.0)]
+    assert ops(20.0, 6.0) == [(0x61, 20.0), (0x81, 6.0)]
+    assert AC.within(0.0, 0.0) == b''
+
+
+def test_the_bathroom_preset_is_vanillas_nautical_reverb():
+    """IntNauticalRoomsSmallReverb's DATA is the EAX bathroom in FO4's units."""
+    values = struct.unpack(RV.DATA, RV.data(RV.PRESETS[5]))
+    assert values == (1490, 5000, -10, -12, -3, 10, 54, 5, 11, 100, 60, 0)
+
+
+def music(fnv, factions=None):
+    """A Music over FNV records `fnv` {FormID: [(tag, data)]}, its file tracks named rather than written."""
+    out = object.__new__(MU.Music)
+    out.builder = stub(factions=factions or {})
+    out.made, out.tracks, out.scored, out.fnv, out.markers = {}, {}, set(), fnv, {}
+    out._file_track = lambda name, when, tests=(), faction=0: out.tracks.setdefault((name, when, tests), len(out.tracks) + 1)
+    return out
+
+
+def location(edid, *layers):
+    """A location MSET whose day stems are `layers` (file, boundary)."""
+    subs = [(b'EDID', edid + b'\0'), (b'NAM1', struct.pack('<i', MU.LOCATION)), (b'PNAM', bytes([2 ** len(layers) - 1]))]
+    for (file_tag, bound_tag, _), (name, boundary) in zip(MU.LAYERS[0], layers):
+        subs += [(file_tag, name + b'\0'), (bound_tag, struct.pack('<f', boundary))]
+    return subs
+
+
+def ref(value):
+    """A FormID subrecord's data."""
+    return struct.pack('<I', value)
+
+
+def test_a_layered_set_is_a_zone_per_stem():
+    """Each boundary is a circle of R * sqrt(share) playing the stem of the least boundary reaching it."""
+    made = music({1: location(b'Set', (b'low', 100.0), (b'mid', 50.0), (b'high', 20.0)),
+                  2: [(b'NAM1', bytes([4, 0, 0, 0])), (b'LNAM', ref(1))]})
+    rings = made._rings(0xAB, 0.0, 0.0, 1000.0, 2)
+    assert [round(r[1][2], 1) for r in rings] == [1000.0, 707.1, 447.2]
+    assert [k for k, _, _ in rings] == ['000000AB', '000000AB 50', '000000AB 20']
+    assert rings[0][2] == 0x01000001 and len({r[2] for r in rings}) == 3
+    assert [name for name, _, _ in made.tracks] == ['low', 'mid', 'high']
+
+
+def test_a_reaction_list_plays_only_under_its_reaction():
+    """The enemy list differs: its tracks test it, the base list's test its absence; an equal list adds nothing."""
+    made = music({1: location(b'A', (b'a', 100.0)), 3: location(b'B', (b'b', 100.0)),
+                  2: [(b'NAM1', bytes(4)), (b'RNAM', ref(0x50)), (b'HNAM', ref(1)), (b'YNAM', ref(3)), (b'ZNAM', ref(1))]},
+                 {0x50: 0x01000050})
+    assert made.standing(2) == [((1,), ((MU.NOT_EQUAL, 1),), 0x01000050), ((3,), ((MU.EQUAL, 1),), 0x01000050)]
+    made.controller(2)
+    assert [(name, tests) for name, _, tests in made.tracks] == [('a', ((MU.NOT_EQUAL, 1),)), ('b', ((MU.EQUAL, 1),))]
+    plain = music({1: location(b'A', (b'a', 100.0)), 2: [(b'NAM1', bytes([5, 0, 0, 0])), (b'HNAM', ref(1))]})
+    assert plain.standing(2) == [((1,), (), 0)] and plain.controller(2) == 0x01000001
+
+
+def test_a_reaction_test_names_the_player_faction():
+    """A track's condition is GetFactionCombatReaction(faction, FO4's PlayerFaction), before its hours."""
+    made = object.__new__(MU.Music)
+    made.builder = stub(export_dir=Path('x'), data_dir=Path('d'), sounds=SimpleNamespace(jobs=[]))
+    made.tracks = {}
+    made._file_track('a.mp3', MU.NIGHT, ((MU.EQUAL, 1),), 0x01000050)
+    subs = made.builder.writer.records[0][1]
+    ctdas = [d for t, d in subs if t == b'CTDA']
+    assert dict(subs)[b'CITC'] == struct.pack('<I', 3) and len(ctdas) == 3
+    assert struct.unpack_from('<BxxxfHxxII', ctdas[0]) == (0, 1.0, C.FO4.index(MU.REACTION_TEST), 0x01000050, 0x1C21C)
+    assert [d[0] for d in ctdas[1:]] == [op for op, _ in MU.NIGHT]
+
+
+def test_a_script_cue_is_a_one_shot_of_a_file_no_cell_plays(monkeypatch, tmp_path):
+    """A MUSC naming a shipped file is written as a special cue; a cell's music and a missing file are not."""
+    (tmp_path / 'music').mkdir()
+    (tmp_path / 'music' / 'a.mp3').write_bytes(b'x')
+    cell = SimpleNamespace(body=pack_subrecord('XCMO', ref(2)))
+    monkeypatch.setattr(MU, 'source_walk', lambda *sigs: [(cell, None)])
+    made = music({})
+    made.builder.export_dir = tmp_path
+    names = {1: 'a.mp3', 2: 'a.mp3', 3: 'gone.mp3', 4: 'base\\'}
+    made.musc = {fnv: {'EditorID': f'M{fnv}', 'FNAM.FileName': name} for fnv, name in names.items()}
+    assert made.cues() == {1: 0x01000001} == made.cues()
+    cue = dict(made.builder.writer.records[0][1])
+    assert cue[b'FNAM'] == ref(0x23) and cue[b'PNAM'] == struct.pack('<HH', 3, 10000)
+
+
+def test_a_zone_ranks_over_the_wider_zones_it_overlaps():
+    """Apart zones share a priority; a nested one is one over the highest beneath it."""
+    assert MU.ranks([(0, 0, 100), (500, 0, 50), (10, 0, 40), (10, 0, 20)]) == [10, 10, 11, 12]
+
+
+def test_squares_merge_a_row_of_cells():
+    """Two neighbors in a row share a rectangle; a cell apart has its own."""
+    points = [list(struct.iter_unpack('<2f', d)) for t, d in subrecords(ES.squares([(1, 0), (0, 0), (5, 2)])) if t == b'RPLD']
+    assert points == [[(0.0, 0.0), (8192.0, 0.0), (8192.0, 4096.0), (0.0, 4096.0)],
+                      [(20480.0, 8192.0), (24576.0, 8192.0), (24576.0, 12288.0), (20480.0, 12288.0)]]
+
+
+def test_incidental_music_plays_by_day_and_night_where_no_zone_does():
+    """The quiet cell lists a region of the set's two sounds at one over their mean interval; the scored one none."""
+    spaces = object.__new__(ES.ExteriorSpaces)
+    sounds = SimpleNamespace(layer=lambda fnv, key, edid, conditions: 0x01000000 | fnv)
+    spaces.builder, spaces.world, spaces.cells = stub(sounds=sounds), 0x010DA726, {(0, 0): 0xA, (1, 0): 0xB}
+    spaces.spaces = SimpleNamespace(outside={}, fnv={})
+    spaces.regions = SimpleNamespace(lists={0xA: [0x70], 0xB: [0x70]}, fnv={})
+    spaces.incidental = {0x70: 0x80}
+    spaces.sets = {0x80: {b'HNAM': ref(1), b'INAM': ref(2), b'DNAM': struct.pack('<f', 10), b'FNAM': struct.pack('<f', 30),
+                          b'ENAM': struct.pack('<f', 40), b'GNAM': struct.pack('<f', 40)}}
+    out = spaces.by_cell({0xB})
+    assert list(out) == [0xA] and len(out[0xA]) == 1
+    entries = dict(spaces.builder.writer.records[0][1])[b'RDSA']
+    assert entries == RG.sound_entry(0x01000001, 1 / 20) + RG.sound_entry(0x01000002, 1 / 40)

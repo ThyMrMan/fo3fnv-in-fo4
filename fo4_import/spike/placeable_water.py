@@ -8,9 +8,9 @@ activator, and its reference becomes tiles (scol parts) covering its mesh:
 squares of the shorter side in a row along the longer one; a mesh filling
 under 90% of its extent is round and takes the circle. Its water type is a
 copy of the Fallout4.esm placeable water type nearest in shallow and deep
-color, drinking (XNAM) and contact (YNAM) spells as FNV's water: clean, or
-irradiated when its drinking effect damages radiation (activators). FNV's
-WATR colors (DNAM) and drinking spell (XNAM) are read from FalloutNV.esm.
+color, its drinking (XNAM) and contact (YNAM) spells FNV's own
+(water_spells). FNV's WATR colors (DNAM) and drinking spell (XNAM) are read
+from FalloutNV.esm.
 
 See: docs/fork/fo4_pipeline.md#placeable-water
 """
@@ -25,8 +25,8 @@ from pyffi.formats.nif import NifFormat
 from fo4_import.base.install import source_walk
 from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.pipeline.export_index import asset_root, export_records
-from fo4_import.spike.activators import irradiating
+from fo4_import.pipeline.export_index import asset_root
+from fo4_import.spike.water_spells import water_spells_of
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
@@ -36,16 +36,8 @@ SQUARE, ROUND, TILE = 'Water\\Water1024.nif', 'Water\\WaterCircle1024.nif', 1024
 ROUND_FILL = 0.9
 #: Byte offsets of the shallow and deep colors in a WATR's DNAM: FNV's, FO4's.
 FNV_COLORS, FO4_COLORS = 40, 4
-#: FO4 spells (drinking, contact) of clean and irradiated water.
-CLEAN = ('WaterFountainCleanDrinking', None)
-IRRADIATED = ('WaterRadiationDrinking', 'WaterRadiationHazard')
 #: ledger site of a water type copy (key: the FNV WATR).
 WATER_SITE = 'FNV placeable water type'
-
-
-def _edid(body: bytes) -> str:
-    """A record body's EditorID ('' without one)."""
-    return (first_sub(body, b'EDID') or b'').rstrip(b'\0').decode('cp1252')
 
 
 def _colors(dnam: bytes, at: int) -> np.ndarray:
@@ -93,14 +85,12 @@ class PlaceableWater:
     def __init__(self, builder, export_dir: Path):
         """Index FNV's waters and Fallout4.esm's placeable water types, tile activators and spells."""
         self.builder, self.meshes = builder, asset_root(export_dir, 'meshes')
-        self.spells = {int(r['FormID'], 16): r for r in export_records(export_dir, 'SPEL')}
         self.fnv = {r.form_id: dict(subrecords(r.body)) for r, _ in source_walk(b'WATR')}
         actis = [r for r, _ in walk(builder.fo4, b'ACTI') if first_sub(r.body, b'WNAM')]
         placed = {struct.unpack('<I', first_sub(r.body, b'WNAM'))[0] for r in actis}
         self.fo4 = {r.form_id: r.body for r, _ in walk(builder.fo4, b'WATR')
                     if r.form_id in placed and first_sub(r.body, b'XNAM')}
         self.templates = {(first_sub(r.body, b'MODL') or b'').rstrip(b'\0').decode(): r.body for r in actis}
-        self.fo4_spells = {_edid(r.body): r.form_id for r, _ in walk(builder.fo4, b'SPEL')}
         self.types, self.shapes = {}, {}
 
     def shape(self, rec: dict) -> tuple:
@@ -138,8 +128,8 @@ class PlaceableWater:
         nearest = min(self.fo4, key=lambda w: np.abs(_colors(first_sub(self.fo4[w], b'DNAM'), FO4_COLORS)
                                                     - colors).sum())
         spell = struct.unpack('<I', fnv[b'XNAM'])[0] if b'XNAM' in fnv else 0
-        drink, contact = IRRADIATED if irradiating(self.spells.get(spell, {})) else CLEAN
-        spells = (self.fo4_spells[drink], self.fo4_spells[contact] if contact else 0)
+        made = water_spells_of(self.builder)
+        spells = (made.drink(spell), made.contact(spell))
         fid = self.builder.writer.derive_formid(WATER_SITE, f'{fnv_water:08X}')
         edid = 'FNV_' + fnv[b'EDID'].rstrip(b'\0').decode('cp1252')
         self.builder.writer.add_record('WATR', pack_fo4_record('WATR', fid, 0, retyped(self.fo4[nearest], edid, spells)))

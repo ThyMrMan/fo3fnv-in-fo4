@@ -3,9 +3,8 @@
 An activator keeps its name, model and converted script (attach.py). One
 without a model is a trigger volume: its references keep FNV's primitive. An
 activator FNV drinks water from (sink, toilet) takes vanilla's
-drinkFromFountainScript, irradiated when FNV's water spell damages
-radiation. The export lacks ACTI WNAM and WATR XNAM; they are read from
-FalloutNV.esm.
+drinkFromFountainScript, casting FNV's own drinking spell (water_spells).
+The export lacks ACTI WNAM and WATR XNAM; they are read from FalloutNV.esm.
 
 See: docs/fork/fo4_spikes.md#spike-2-activators
 """
@@ -18,14 +17,12 @@ from fo4_import.base.source_fault import without_fault
 from fo4_import.base.vmad import object_scripts, read_entry
 from fo4_import.pipeline.mesh_cache import cached_convert
 from fo4_import.spike import records as R
-from fo4_import.pipeline.export_index import export_file, export_records
+from fo4_import.pipeline.export_index import export_file
+from fo4_import.spike.water_spells import water_spells_of
 from tes5_import.base.tes5_reader import first_sub, walk
 
 #: Vanilla sink whose drinkFromFountainScript (sounds, drinking idle) drinkable FNV activators take.
 DRINK_TEMPLATE, DRINK_SCRIPT = 'PlayerHouse_Ruin_KitchenSink01Activator', 'drinkfromfountainscript'
-#: FO4 drink spells for clean and irradiated water, and the FNV effect that makes water irradiated.
-CLEAN_WATER, IRRADIATED_WATER, RADIATION_EFFECT = 'WaterFountainCleanDrinking', 'WaterRadiationDrinking', \
-    'DamageRadiationLevel'
 #: The activation prompt of a drinkable activator.
 DRINK_PROMPT = 'Drink'
 #: Sequences FNV loops on an object by itself; FO4 does so on a static (vanilla windmill, fans), not an ACTI.
@@ -41,11 +38,6 @@ def auto_loops(nif) -> bool:
     """Whether converted FO4 NifFile `nif` holds a sequence FNV plays on its own (AUTO_LOOPS)."""
     return any(kind == 'NiControllerSequence' and isinstance(block, dict) and nif.strings[block['name']] in AUTO_LOOPS
                for kind, block in nif.blocks)
-
-
-def irradiating(spell: dict) -> bool:
-    """Whether FNV SPEL export record `spell` damages radiation."""
-    return RADIATION_EFFECT in [v for k, v in spell.items() if k.endswith('.EFID')]
 
 
 def drink_template(fo4: bytes) -> tuple:
@@ -68,9 +60,6 @@ class Activators:
         """Activators made through `builder`."""
         self.builder, self.drink, self.export_dir = builder, drink_template(builder.fo4), export_dir
         self.water, self.water_spell = fnv_links(None, b'ACTI', b'WNAM'), fnv_links(None, b'WATR', b'XNAM')
-        self.spells = {int(r['FormID'], 16): r for r in export_records(export_dir, 'SPEL')}
-        self.fo4_spells = {(first_sub(r.body, b'EDID') or b'').rstrip(b'\0').decode(): r.form_id
-                           for r, _ in walk(builder.fo4, b'SPEL')}
 
     def record(self, fid: int, rec: dict, model: str, bounds: tuple, dest: bytes = b'') -> bytes:
         """The FO4 ACTI of FNV activator `rec` with converted `model` ('' for a trigger), `bounds` and destruction
@@ -101,7 +90,6 @@ class Activators:
 
     def _drink(self, water: int) -> bytes:
         """The drinking script VMAD for FNV water type `water`."""
-        irradiated = irradiating(self.spells.get(self.water_spell.get(water), {}))
         script, objects, values = self.drink
-        objects = {**objects, 'spellOnDrink': self.fo4_spells[IRRADIATED_WATER if irradiated else CLEAN_WATER]}
+        objects = {**objects, 'spellOnDrink': water_spells_of(self.builder).drink(self.water_spell.get(water, 0))}
         return object_scripts([(script, objects, values)])

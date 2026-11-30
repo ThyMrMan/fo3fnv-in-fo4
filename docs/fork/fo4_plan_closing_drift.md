@@ -94,11 +94,11 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 | Gap | Kind | Group |
 |---|---|---|
 | Explosion sounds are the FO4 stand-in's (119 of 154 FNV explosions have their own) | FO4's | [G14](#g14) |
-| Terminal hum silent (267 terminal bases loop it) | not converted | [G14](#g14) |
-| Interior ambience: one loop, not four by time of day (17 of 113 acoustic spaces have four); reverb from the nearest vanilla preset | FO4's | [G14](#g14) |
-| Music: no faction-standing, incidental, battle or region music; one stem of three; `PlayMusic` (9 sites) | not converted | [G14](#g14) |
-| Imagespace intro sounds (10 of 215) | not converted | [G14](#g14) |
-| Radiation zones snapped to 3 grades (FNV has 59 rate-and-radius pairs); water radiation 2 grades of 5 | FO4's | [G15](#g15) |
+| Terminal hum silent (267 terminal bases loop it) (built 2026-11-30, not played) | not converted | [G14](#g14) |
+| Interior ambience: one loop, not four by time of day (17 of 113 acoustic spaces have four); reverb from the nearest vanilla preset (built 2026-11-30, not played) | FO4's | [G14](#g14) |
+| Music: no faction-standing, incidental, battle or region music; one stem of three; `PlayMusic` (9 sites) (built 2026-11-30 but battle music, not played; region music does not exist; `PlayMusic`'s row is [G17](#g17)'s) | not converted | [G14](#g14) |
+| Imagespace intro sounds (10 of 215; not built) | not converted | [G14](#g14) |
+| Radiation zones snapped to 3 grades (FNV has 59 rate-and-radius pairs); water radiation 2 grades of 5 (both built 2026-11-30, not played) | FO4's | [G15](#g15) |
 | Hoover Dam's 7 C4 charges left out | not converted | [G1](#g1) |
 | FNV HDR imagespace values (target luminance, bloom and sunlight scale) | not converted | a look decision beside [fo4_look.md](fo4_look.md) |
 | Room culling off in 29 interiors (944 references) | FO4's | measure frame rate first ([issue plan](fo4_issue_plan.md)) |
@@ -307,7 +307,27 @@ own script variables as FNV's wheel does (`Waiting`, `IsFollowingDefault`,
 `CombatStyleMelee`, `FollowerSwitchAggressive`), plus inventory and
 stimpak. Hiring and gear return need only a play test.
 
-### <a id="g14"></a>G14. Audio pass (about 7 days, no DLL, one play test)
+### <a id="g14"></a>G14. Audio pass (built 2026-11-30 but battle music, imagespace intro sounds and the explosion sounds; not played; no DLL)
+
+Counts are FalloutNV.esm's, from the real records, no build.
+
+| Item | Built | Open |
+|---|---|---|
+| Explosion sounds | another session's | |
+| Terminal hum | 184 sound markers ([terminal hum](fo4_pipeline.md#terminal-hum)); 44 follow their terminal, 4 its parent | its volume |
+| Ambience | 3 interior spaces (of 67) name a compound of their loops ([acoustic spaces](fo4_pipeline.md#acoustic-spaces)); 30 regions give the outdoor spaces their loops and sounds ([exterior spaces](fo4_pipeline.md#exterior-spaces)) | does a running loop re-check its hour, indoors and out |
+| Reverb | 10 of our own REVBs for the 10 presets interiors use ([reverb](fo4_pipeline.md#acoustic-reverb)) | by ear |
+| Incidental music | 13 regions, day and night, in the cells no zone reaches | is a region sound's chance rolled once a second |
+| Region music | nothing to convert: no FNV, FO3 or DLC region has any | |
+| Standing music | 6 of the 87 controllers have a list of their own for some reaction, under `GetFactionCombatReaction` ([music](fo4_pipeline.md#music-standing)); 29 play more than one set and now cycle them all | does the reaction follow FNV reputation |
+| Stems | 30 controllers' mid and high stems as smaller zones: 292 music regions, priorities 10 to 14 | the cut between stems |
+| Battle sets | not built: FO4's combat music outranks a zone's, and vanilla has a place's own only by script | |
+| `PlayMusic` | 7 stinger and cue MUSCs with files written as one-shots; the script row is [G17](#g17)'s | |
+| Imagespace intro sounds | not built: IMAD has no sound field. 4 of the 10 are applied by 8 scripts (the `imod` rows), 6 are weather imagespaces | |
+
+FormIDs: none moved. New ids only; 12 media sets' MUSCs are no longer
+written (their controllers cycle several sets under a music type of their
+own).
 
 Shares `spike/sounds.py`'s descriptor, layer and marker code:
 - explosion sounds: FNV's Sound 1 and 2 on each explosion copy
@@ -323,7 +343,15 @@ Shares `spike/sounds.py`'s descriptor, layer and marker code:
   stems as smaller zones, `PlayMusic` as `MusicType.Add` (4 days);
 - imagespace intro sounds where the modifier is applied.
 
-### <a id="g15"></a>G15. Hazard pass (about 1.5 days, no DLL)
+### <a id="g15"></a>G15. Hazard pass (built 2026-11-30, not played; no DLL)
+
+Built: 59 hazards and 14 spells for FalloutNV.esm's 119 radioactive
+references ([radiation](fo4_pipeline.md#radiation)); FNV's six water spells
+as drinking and contact spells at their own rads, health and thirst
+([water spells](fo4_pipeline.md#water-spells)). Found: vanilla's light
+hazard is 10 rads a second, so FNV's commonest source (1) played at ten
+times its rate. Left: cells' own water types (XCWT) are not converted, so
+Lake Mead, clean in FNV, still takes the Commonwealth's 10 rads a second.
 
 Our own hazard per FNV (rate, radius) pair, 59 of them, with an effect at
 FNV's rate (`spike/radiation.py`); water drinking and swimming effects

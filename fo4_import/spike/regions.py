@@ -8,8 +8,8 @@ weather flags, chance x 10,000 as a percentage) and FO4's RDSA (sound
 descriptor, the same flags, chance as a fraction). A region keeps FNV's
 areas, flags and priority; its worldspace, weathers and sounds become the
 converted ones (weathers, sounds), and a global the build lacks reads 0
-(none); its music and other entries are left out. A cell lists (XCLR) the
-regions FNV's cell lists that carry either. The region is hashed apart from
+(none); its incidental music is exterior_spaces' and its other entries are
+left out. A cell lists (XCLR) the regions FNV's cell lists that carry either. The region is hashed apart from
 the emittance's daylight copy of the same FNV region. Regions and cell lists
 are read from FalloutNV.esm (the export has neither).
 
@@ -29,6 +29,8 @@ from tes5_import.base.writer import pack_subrecord
 WEATHER, SOUND, IMPOSTER = 3, 7, 8
 #: FNV region sound chance: a percentage x 10,000; FO4's is a fraction.
 CHANCE_SCALE = 1_000_000
+#: A region sound's weather flags: pleasant, cloudy, rainy, snowy.
+ALL_WEATHERS = 0xF
 #: ledger site of a converted region (key: the FNV REGN); named before regions carried sounds.
 REGION_SITE = 'FNV weather region'
 #: A region area's subrecords, kept in FNV's order (RPLI then RPLD per area).
@@ -56,6 +58,11 @@ def regions_of(builder) -> 'Regions':
     return builder.weather_regions
 
 
+def sound_entry(descriptor: int, chance: float, flags: int = ALL_WEATHERS) -> bytes:
+    """One RDSA entry: `descriptor` at `chance` (0 to 1) in weathers `flags`."""
+    return struct.pack('<IIf', descriptor, flags, chance)
+
+
 class Regions:
     """FO4 regions for FNV's weather and sound regions, written once each, and the region lists of FNV cells."""
 
@@ -71,11 +78,11 @@ class Regions:
         for rec, _ in source_walk(b'CELL'):
             xclr = dict(subrecords(rec.body)).get(b'XCLR')
             if xclr:
-                self.lists[rec.form_id] = [r for (r,) in struct.iter_unpack('<I', xclr) if r in self.fnv]
+                self.lists[rec.form_id] = [r for (r,) in struct.iter_unpack('<I', xclr)]
 
     def xclr(self, fnv_cell: int, extra: tuple = ()) -> bytes:
         """FNV cell `fnv_cell`'s XCLR: its regions, then `extra` FO4 ones (b'': none)."""
-        regions = [r for r in (self.region(f) for f in self.lists.get(fnv_cell, ())) if r] + list(extra)
+        regions = [r for r in (self.region(f) for f in self.lists.get(fnv_cell, ()) if f in self.fnv) if r] + list(extra)
         return pack_subrecord('XCLR', struct.pack(f'<{len(regions)}I', *regions)) if regions else b''
 
     def region(self, fnv: int) -> int:
@@ -118,12 +125,13 @@ class Regions:
                 entries.append(struct.pack('<IiI', made, chance, self.builder.globals.get(glob, 0) if glob else 0))
         return pack_subrecord('RDAT', rdat) + pack_subrecord('RDWT', b''.join(entries)) if entries else b''
 
+    def entries(self, rdsd: bytes) -> list:
+        """FNV sound list `rdsd` as RDSA entries, sounds without a file left out."""
+        rows = ((self.builder.sounds.descriptor(s), flags, chance) for s, flags, chance in struct.iter_unpack('<III', rdsd))
+        return [sound_entry(made, chance / CHANCE_SCALE, flags) for made, flags, chance in rows if made]
+
     def _sounds(self, rdat: bytes, rdsd: bytes) -> bytes:
-        """RDAT `rdat` and FNV sound list `rdsd` as FO4's RDSA, its sounds as descriptors; b'' if none converts."""
-        entries = []
-        for sound, flags, chance in struct.iter_unpack('<III', rdsd):
-            made = self.builder.sounds.descriptor(sound)
-            if made:
-                entries.append(struct.pack('<IIf', made, flags, chance / CHANCE_SCALE))
+        """RDAT `rdat` and FNV sound list `rdsd` as FO4's RDSA; b'' if none converts."""
+        entries = self.entries(rdsd)
         self.builder.counts['region sounds'] += len(entries)
         return pack_subrecord('RDAT', rdat) + pack_subrecord('RDSA', b''.join(entries)) if entries else b''

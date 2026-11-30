@@ -155,11 +155,13 @@ class Effects:
             out = effect_pair(self.vanilla[NO_EFFECT][0], 0.0, 0, 0)
         return out
 
-    def pairs(self, rec: dict) -> bytes:
+    def pairs(self, rec: dict, only=None) -> bytes:
         """EFID/EFIT pairs (with Hardcore and perk tests) of the effects of FNV `rec` (a consumable, a spell) FO4
-        carries; b'' when none does."""
+        carries; b'' when none does. `only`: the FNV effects to read, of EditorIDs."""
         out = b''
         for edid, magnitude, area, duration, av, perks, hardcore, values in fnv_effects(rec):
+            if only and edid not in only:
+                continue
             fo4 = self.targets(edid, av, magnitude)
             if not fo4:
                 self.builder.counts[f'effect dropped ({edid}: {self.drop_reason(edid)})'] += 1
