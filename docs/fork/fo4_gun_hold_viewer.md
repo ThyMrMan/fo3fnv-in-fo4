@@ -102,41 +102,73 @@ off everywhere; it can't turn it on where the game has it off.
 78 New Vegas guns converted by the default chart, as an NPC, male, about five
 minutes to convert and measure with 6 processes (77 s to measure alone with
 12). f3nv-0.23's clips against the
-[assembly pose fix](fo4_gun_animation.md#assembly), not played. Flagged clips
+[assembly pose](fo4_gun_animation.md#assembly) and
+[heavy gun](fo4_gun_animation.md#no-weapon-track) fixes, not played. Flagged clips
 per kind, the average of the template's guns:
 
 | Template | Guns | Flagged | Left | Right | Out of reach | Torso | Jump |
 |---|---|---|---|---|---|---|---|
-| 10mm | 8 | 76 → 44 | 0 → 0 | 0 → 0 | 2 → 2 | 2 → 1 | 70 → 40 |
-| 44 | 5 | 74 → 45 | 0 → 0 | 0 → 0 | 0 → 1 | 1 → 1 | 72 → 44 |
+| 10mm | 8 | 76 → 46 | 0 → 0 | 0 → 0 | 2 → 2 | 2 → 1 | 70 → 42 |
+| 44 | 5 | 74 → 49 | 0 → 0 | 0 → 0 | 0 → 1 | 1 → 1 | 72 → 47 |
 | AssaultRifle | 8 | 142 → 101 | 108 → 3 | 0 → 0 | 2 → 0 | 3 → 1 | 79 → 40 |
-| DoubleBarrelShotgun | 2 | 106 → 53 | 2 → 1 | 0 → 0 | 2 → 0 | 0 → 0 | 72 → 38 |
-| Flamer | 6 | 82 → 42 | 58 → 38 | 0 → 0 | 1 → 1 | 17 → 3 | 43 → 0 |
+| DoubleBarrelShotgun | 2 | 106 → 54 | 2 → 1 | 0 → 0 | 2 → 0 | 0 → 0 | 72 → 39 |
+| Flamer | 6 | 82 → 38 | 58 → 6 | 0 → 0 | 1 → 1 | 17 → 10 | 43 → 23 |
 | HuntingRifle | 15 | 109 → 41 | 34 → 0 | 0 → 0 | 1 → 0 | 8 → 5 | 72 → 25 |
-| LaserGun | 11 | 121 → 74 | 34 → 13 | 1 → 1 | 2 → 2 | 48 → 20 | 81 → 38 |
-| Minigun | 1 | 96 → 75 | 95 → 51 | 96 → 0 | 95 → 75 | 3 → 0 | 42 → 0 |
+| LaserGun | 11 | 121 → 74 | 34 → 13 | 1 → 1 | 2 → 2 | 48 → 20 | 81 → 39 |
+| Minigun | 1 | 96 → 35 | 95 → 5 | 96 → 0 | 95 → 4 | 3 → 6 | 42 → 23 |
 | MissileLauncher | 2 | 164 → 98 | 6 → 2 | 0 → 0 | 47 → 8 | 66 → 48 | 70 → 22 |
 | PipeBoltAction | 3 | 150 → 66 | 85 → 1 | 1 → 1 | 21 → 0 | 13 → 10 | 85 → 39 |
-| PipeGun | 7 | 102 → 48 | 42 → 1 | 0 → 0 | 7 → 0 | 0 → 0 | 74 → 42 |
-| PipeRevolver | 3 | 65 → 39 | 0 → 0 | 0 → 0 | 0 → 1 | 0 → 0 | 65 → 39 |
-| PlasmaGun | 3 | 140 → 80 | 116 → 3 | 1 → 1 | 4 → 0 | 0 → 0 | 78 → 44 |
+| PipeGun | 7 | 102 → 51 | 42 → 1 | 0 → 0 | 7 → 0 | 0 → 0 | 74 → 44 |
+| PipeRevolver | 3 | 65 → 43 | 0 → 0 | 0 → 0 | 0 → 1 | 0 → 0 | 65 → 42 |
+| PlasmaGun | 3 | 140 → 81 | 116 → 3 | 1 → 1 | 4 → 0 | 0 → 0 | 78 → 45 |
 | RailwayRifle | 1 | 171 → 42 | 170 → 1 | 1 → 1 | 0 → 0 | 0 → 0 | 71 → 24 |
-| SubmachineGun | 3 | 82 → 55 | 0 → 1 | 0 → 0 | 0 → 0 | 4 → 0 | 76 → 38 |
+| SubmachineGun | 3 | 82 → 57 | 0 → 1 | 0 → 0 | 0 → 0 | 4 → 0 | 76 → 40 |
 
-- All guns: the left hand off the gun in 3,278 clips, now 478; the right hand in
-  115, now 19; jumps 5,597, now 2,569. Guns with a loose left hand in over 20
-  clips: 22, now 5 (Flamer, both Incinerators, Minigun Unique, Recharger
-  Pistol).
-- The jumps left are FO4's cover, kneeling and blind-fire clips, which FNV has no
-  motion for, and clips the gun never plays (a single shot's automatic fire).
-- The Flamer, Incinerators and Minigun Unique: the left arm stays 5 units short
-  of the gun in relaxed and moving clips, 2 in the ready idle. The Recharger
-  Pistol's left hand is 3.8 off.
+- All guns: the left hand off the gun in 3,278 clips, now 237; the right hand in
+  115, now 19; jumps 5,597, now 2,810; torso 995, now 517. Guns with a loose left
+  hand in over 20 clips: 22, now 1 (Recharger Pistol, 3.8 units).
+- The jumps left: most are FO4's cover, kneeling and blind-fire clips (about
+  1,200), which FNV has no motion for, and our sneaking ones (over 830), which are
+  [FNV's own pose](#fo3). Heavy guns joined those with
+  [FNV's clips](fo4_gun_animation.md#no-weapon-track): 23 each.
+- The heavy guns' left hand is now off in 5 to 7 clips each (51 to 77 before, the
+  Grenade Machinegun and Plasma Caster 0): FO4's sneaking turns, jump landing and
+  the assembly pose's own body. The Grenade Machinegun is 4 to 5.6 units into the
+  torso in 20 to 26 clips, the Plasma Caster in 7.
 - With the [IK off](#ik-off) FO4 clips put the hand where the FO4 gun has it, 2 to 9 units
   off ours, for a moment: jump landings, the sneak to cover and unequip, three or
   four clips a gun.
 - A "pulled" warning only says the IK moves the hand that far from FO4's clip,
   not that it misses the gun.
+
+### <a id="fo3"></a>Fallout 3 (2026-11-30)
+
+25 of 55 playable guns (the default chart gives the other
+30 an FO4 gun: lasers, plasma, 10mm pistol, sawed-off, Minigun, launchers and
+their uniques), as an NPC, male.
+
+| Template | Guns | Flagged | Left | Right | Out of reach | Torso | Jump |
+|---|---|---|---|---|---|---|---|
+| 10mm | 3 | 42 → 42 | 0 → 0 | 0 → 0 | 0 → 0 | 1 → 1 | 41 → 41 |
+| 44 | 2 | 43 → 43 | 0 → 0 | 0 → 0 | 1 → 1 | 0 → 0 | 42 → 42 |
+| AssaultRifle | 7 | 88 → 88 | 3 → 3 | 0 → 0 | 0 → 0 | 1 → 1 | 24 → 24 |
+| CombatShotgun | 2 | 24 → 24 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 22 → 22 |
+| Flamer | 2 | 77 → 29 | 77 → 6 | 0 → 0 | 2 → 1 | 0 → 0 | 0 → 23 |
+| HuntingRifle | 6 | 46 → 46 | 0 → 0 | 0 → 0 | 0 → 0 | 8 → 8 | 23 → 23 |
+| LaserGun | 1 | 44 → 44 | 0 → 0 | 0 → 0 | 0 → 0 | 2 → 2 | 42 → 42 |
+| SubmachineGun | 2 | 36 → 36 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 | 36 → 36 |
+
+- Before and after the [heavy gun fix](fo4_gun_animation.md#no-weapon-track) (both
+  with the assembly pose fix): the left hand off in 172 clips, now 30: the Flamer
+  and Burnmaster 77 each, now 6; the rest is seven assault and sniper rifles' jump
+  landings and sneak transitions. The right hand is never off.
+- Jumps (717; 671 before the heavy guns took FNV's clips): 322 FO4's cover, kneeling and blind-fire clips, 184 ours and 86
+  FO4's sneaking. Ours are FNV's own pose: its ready aim points an assault rifle
+  23 degrees down and 16 aside standing and 29 down sneaking, a hunting rifle 10
+  and 10, a pistol 7 and 0 (`2haaim`, `sneak2haaim` and so on, the same to the
+  degree as our clips), and its shots level. FO4's ready clips are level in both.
+- Torso: the Hunting Rifles and BB guns, up to 5 units in crouched cover and 3 to
+  4 in the sneaking idle and the aimed shot.
 
 ## <a id="limits"></a>Limits
 

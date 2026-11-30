@@ -149,6 +149,10 @@ STEPS = tuple(f'wpnstep{d}ready{v}' for v in ('', '_var1') for d in (
     f'turninplace{d}{n}_loop' for d in ('left', 'right') for n in (60, 180)) + (
     'wpnjumpinplace', 'wpnjumpinplacefall', 'wpnjumpinplaceland', 'wpnjumprun', 'wpnjumprunfall', 'wpnjumprunland')
 SNEAKS = ('sneakwpnidleready',)
+#: The clips a body holds its gun relaxed through: FNV's heavy guns have handles FO4's relaxed left arm can't reach.
+RELAXED = tuple(m.replace('ready', 'relaxed') for m in moves()) + tuple(
+    f'relaxedturninplace{d}{n}_loop' for d in ('left', 'right') for n in (60, 180)) + (
+    'posea_idle1', 'posea_idleflavor2', 'wpnidleready_to_relaxed', 'wpnidlerelaxed_to_ready')
 
 
 def stride(clip, length: float) -> DecodedClip:

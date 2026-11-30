@@ -121,10 +121,41 @@ them, and `_third_anim` refused those. Now:
   ahead, and the waist turns up to 30 degrees more than FO4's.
 - A one-handed gun is brought within the left arm's reach of its grip
   (`Gun.in_reach`): FNV aims a pistol at arm's length in one hand.
-- The `2hh` guns whose FNV hold is off screen (Flamer, Minigun and the like)
-  keep FO4's third-person clips, their pose putting the handle FNV's right hand
-  holds in the right hand and the left on the gun (`heavy_pose`). FNV's shared
-  `2hh` left fist is 14–22 units from every one of those meshes.
+- The `2hh` guns took FO4's clips and hold here; wrong, see
+  [the next section](#no-weapon-track).
+
+## <a id="no-weapon-track"></a>FNV's heavy guns: the aim clip without a Weapon track (2026-11-30)
+
+`2hhaim.kf` (both views) and third person's `1hpaim.kf` and `sneak2hhaim.kf`
+have no track for FNV's `Weapon` bone. In FNV the bone then keeps what the last
+clip gave it: the class's equip clip, whose last frame is the same local as its
+attack, reload and unequip clips (`2hh` (6.4, 2.07, 2.83) in the hand, third
+person `1hp` (8.67, 2.21, 1.07)). We read the skeleton's rest instead (6.17,
+1.99, 0.76), which for `2hh` turns the gun about 35 degrees.
+
+Every earlier finding on these guns came from that: the gun off FO4's screen,
+the left fist "on the minigun's top handle" 14–23 units above every gun. With
+the bone right, the fist is on the side handle of all seven New Vegas heavy guns,
+and no gun is off screen. `gun_clip` (`kf_cache.py`) gives the bone back, and
+`off_screen`, `anchor_for`, `handle_grip` and `heavy_pose` are gone
+(`GUN_CLIPS_VERSION` 9, not built or played). Also:
+- **The right fist (`in_hand`).** A heavy gun's handle is up to 12 units from
+  where its template's is: the gun is held so that the middle of FO4's right
+  fingers is where FNV's is on the gun. The two fists' axes differ by 16 to 19
+  degrees.
+- **Relaxed clips (`RELAXED`)** of heavy guns are FNV's aim on FO4's legs: FNV has
+  no relaxed pose, and FO4's put the side handle 3 to 4 units past the left arm.
+- **Within reach:** `in_reach` holds for every third-person gun. FNV's arm is
+  straight on the Flamer, and FO4's shorter one tore the shoulder at 101%.
+- **Standing automatic fire.** The graph plays `WPNFireAutoReady` in third
+  person, which no row wrote: every automatic gun fired in FO4's own pose. It is
+  FNV's `attackloop` now.
+- First person, the share of the gun on FO4's screen in `WPNIdleReady`: Flamer
+  41%, Grenade Machinegun 31–32%, Incinerators 20–25%, Minigun 17%, Plasma
+  Caster 12% (on the template's hold 28–30%, 17–23%, 11% for the last three
+  groups measured).
+- Left: sneaking turns and jump landings are FO4's, the left hand 2 to 4 units
+  short there.
 
 ## <a id="measure"></a>0. Measure first
 

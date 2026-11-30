@@ -29,9 +29,7 @@ clips under the vanilla names they replace; a state FNV has no clip for
   (`##VRClip`, `##VRBolt`, `##VRTrigger`) move the receiver's bones
   (nif.gun.PART_BONES), and WeaponIKTargetL holds FNV's left hand, which is
   where third person's IK puts it.
-- Off screen: when FNV's aim leaves all of the gun outside FO4's view (the
-  minigun pose FNV's flamer borrows), each clip instead starts where the
-  template's matching vanilla clip holds its gun (off_screen, anchor_for).
+- Heavy guns (2hh): FNV's handle in FO4's hand, not the template's grip (in_hand).
 - Left hand: a pistol's takes vanilla's grip and finger curl; any other
   keeps FNV's, moved onto our mesh where FNV's misses it (left_reach);
   reloads keep FNV's hand. A class without iron-sight clips aims with its
@@ -78,7 +76,7 @@ from asset_convert.havok.gun_vocabulary_falloutnv import (ANIM_TYPE_CLASS, ATTAC
                                                        FIRST_PERSON_ARMS, FNV_AUTOMATIC, RELOAD_LETTERS)
 from asset_convert.havok.hkx_anim import clip_to_animation_data, held_to, loop_clip, slice_clip
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
-from fo4_import.havok.kf_cache import decoded_clip
+from fo4_import.havok.kf_cache import gun_clip
 from fo4_import.nif import fnv_file
 from external.pynifly_hkx.anim_fo4 import (fo4_animation_header, parse_fo4_animation, parse_fo4_skeleton,
                                            write_fo4_animation)
@@ -87,7 +85,7 @@ from fo4_import.base.ba2_pack import staging_root
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.gun_blend import carry_weight, slerp, toward
 from fo4_import.havok.gun_layers import SCOPE_WOBBLE, SWAY_CLIP, neutral_clip, sway_clip
-from fo4_import.havok.gun_third import (ASSEMBLY, IK_LEFT, INJURED, LEFT_HAND, PAIRED, SLAVES, SNEAKS, STEPS,
+from fo4_import.havok.gun_third import (ASSEMBLY, IK_LEFT, INJURED, LEFT_HAND, PAIRED, RELAXED, SLAVES, SNEAKS, STEPS,
                                         THIRD_FOLDER, THIRD_SKELETON, THROWS, WEAPON, GunPose, full_tracks, gun_folder,
                                         moves, stride, vanilla_worlds, walk_legs)
 from fo4_import.havok.human_clip import BONES, COM, matching_pose
@@ -126,7 +124,7 @@ CLIP_FILES = 'gun_clip_files'
 #: The file under a data folder's archive staging keeping its clip files' stamps (write_stored) between builds.
 STAMPS = 'gun_clip_stamps.json'
 #: The gun clips' hand-bumped version: raise it whenever _convert makes other files or values for the same key.
-GUN_CLIPS_VERSION = 8
+GUN_CLIPS_VERSION = 9
 
 
 @dataclass(frozen=True)
@@ -160,7 +158,7 @@ PLAN = {1: (('WPNIdleReady', '{cls}aim', None), *((f'WPNIdleReady{v}', '{cls}aim
 STRIDES = tuple((clip.lower(), stem, 'stride') for clip, stem, piece in PLAN[1] if piece == 'still')
 READY = tuple((name, '{cls}aim', 'stride') for name in (*moves(), *STEPS) if name not in {s[0] for s in STRIDES}) + \
     tuple((name, 'sneak{cls}aim', 'stride') for name in (*moves('sneak'), *SNEAKS))
-PLAN[0] = (*(p for p in PLAN[1] if p[2] != 'still'), *STRIDES, *READY,
+PLAN[0] = (*(p for p in PLAN[1] if p[2] != 'still'), *STRIDES, *READY, ('WPNFireAutoReady', '{cls}attackloop', 'loop'),
            ('sneakWPNFireSingleReady', 'sneak{cls}{attack}', 'shot'), ('sneakWPNFireAutoReady', 'sneak{cls}attackloop', 'loop'),
            ('WPNFireSingleReadySlave', '{cls}{attack}', 'shot'), ('WPNFireAutoReadySlave', '{cls}attackloop', 'loop'))
 #: The third-person clips standing on vanilla's legs whatever their piece.
@@ -169,6 +167,8 @@ ON_LEGS = 'sneak'
 OWN_LEFT = ('WPNReload',)
 #: The FNV class held in one hand: only its left hand takes vanilla's grip (FNV holds the others two-handed).
 ONE_HANDED = '1hp'
+#: The FNV class held by handles of its own, its right hand's nowhere near the template's grip (in_hand).
+HEAVY = '2hh'
 #: Clips FNV's left hand reaches vanilla's grip over (1: by the end, -1: leaving it from the start); FNV is one-handed.
 REACH = {'WPNEquip': 1, 'WPNUnequip': -1}
 LEFT_ARM = ('LArm_UpperArm', 'LArm_ForeArm1', LEFT_HAND)
@@ -176,7 +176,9 @@ LEFT_ARM = ('LArm_UpperArm', 'LArm_ForeArm1', LEFT_HAND)
 LEFT_FINGER = 'LArm_Finger'
 #: The left middle finger's base in each skeleton: where a left grip's distance to the gun is measured.
 GRIP_FINGER, FNV_GRIP_FINGER = 'LArm_Finger21', 'Bip01 L Finger21'
-RIGHT_FINGER, FNV_RIGHT_FINGER = 'RArm_Finger21', 'Bip01 R Finger21'
+RIGHT_FINGER = 'RArm_Finger21'
+#: The right hand's finger bones' name prefixes in FO4's skeleton (the thumb's too) and FNV's (in_hand).
+RIGHT_FIST, RIGHT_THUMB, FNV_RIGHT_FIST = 'RArm_Finger', 'RArm_Finger1', 'Bip01 R Finger'
 #: FO4's first-person field of view (Fallout4.ini fDefault1stPersonFOV, horizontal) and the screen's height over width.
 FO4_VIEW_FOV, VIEW_ASPECT = 80.0, 9 / 16
 #: Havok's blend hint ADDITIVE (a clip of bone deltas) and what a converted gun writes in such a layer's place.
@@ -185,8 +187,6 @@ ADDITIVE, NEUTRAL = 2, '(neutral additive)'
 FNV_NO_SIGHTS = 0x40
 #: The clip whose first frame gives a view's hold: first person's left hand, third person's GunPose.
 HELD_POSE = 'WPNIdleReady'
-#: Two handles are held the same way when their long directions lie within 45 degrees (cosine).
-SAME_WAY = math.cos(math.radians(45))
 #: The suffix of FNV's iron-sight clips (2haaimis, 2haattack3is).
 SIGHTED = 'is'
 #: The vanilla clips per view (lower case, first that reads) whose Weapon bone gives the hand's grip on the gun.
@@ -522,42 +522,6 @@ def grip_gap(anim, rig: Rig, theirs: np.ndarray) -> 'float | None':
     return float(np.linalg.norm(theirs - vanilla_finger(anim, rig), axis=1).min())
 
 
-def handle_frame(points: np.ndarray) -> 'np.ndarray | None':
-    """A handle's frame (row-vector 4x4): its centre, its main directions longest first, each turned toward the
-    gun axis it most follows (+X right, +Y ahead, +Z up), right-handed; None for under three points."""
-    if len(points) < 3:
-        return None
-    centre = points.mean(0)
-    axes = np.linalg.svd(points - centre, full_matrices=False)[2]
-    axes = np.array([a if a[np.argmax(np.abs(a))] > 0 else -a for a in axes[:2]])
-    out = np.eye(4)
-    out[:3, :3] = np.vstack([axes, np.cross(axes[0], axes[1])])
-    out[3, :3] = centre
-    return out
-
-
-def nearest_piece(pieces, point: np.ndarray) -> np.ndarray:
-    """The one of vertex groups `pieces` nearest `point`."""
-    return min(pieces, key=lambda p: float(np.linalg.norm(p - point, axis=1).min()))
-
-
-def handle_grip(rig: Rig, gun: 'Gun', template, grip: np.ndarray, aim: Path) -> 'np.ndarray | None':
-    """Vanilla's left grip `grip` (on the template's gun) carried onto our gun's handle: from the template piece
-    (Gun.surfaces) nearest vanilla's left finger to ours nearest FNV's in aim clip `aim`, kept in each one's
-    handle_frame; None without both or for handles held differently (long directions beyond SAME_WAY). FNV's
-    `2hh` left fist grips the minigun's top handle, above every other heavy gun's (the Incinerator's post).
-    See: docs/fork/fo4_spikes.md#spike-4-gun-clips
-    """
-    ours, theirs = gun.surfaces
-    if not len(ours) or not len(theirs) or not aim.is_file():
-        return None
-    held = handle_frame(nearest_piece(theirs, vanilla_finger(template, rig)))
-    ours_frame = handle_frame(nearest_piece(ours, fnv_finger(rig, gun, decoded_clip(str(aim))[0])))
-    if held is None or ours_frame is None or abs(float(held[0, :3] @ ours_frame[0, :3])) < SAME_WAY:
-        return None
-    return grip @ np.linalg.inv(held) @ ours_frame
-
-
 def left_reach(rig: Rig, gun: 'Gun', clip, gap: 'float | None') -> 'np.ndarray | None':
     """onto() for FNV's left hand in FNV `clip` (first frame) on our gun."""
     return onto(gun.points(0), fnv_finger(rig, gun, clip), gap)
@@ -582,53 +546,18 @@ def moved_by(frame: np.ndarray, move: 'np.ndarray | None') -> np.ndarray:
     return out
 
 
-def heavy_pose(rig: Rig, gun: 'Gun', template, held: np.ndarray, aim: Path) -> GunPose:
-    """The GunPose of a gun whose FNV hold leaves the screen (Gun.moved): FO4's pose `template`, the gun's handle FNV's
-    right hand holds in aim clip `aim` in its right hand, the left hand moved onto the nearest of the gun no farther
-    from its shoulder (onto), the parts at rest.
-    See: docs/fork/fo4_gun_animation.md#assembly
+def in_hand(rig: Rig, gun: 'Gun', template, held: np.ndarray, aim: Path) -> np.ndarray:
+    """Weapon-in-hand local `held` of vanilla clip `template` moved so its right fist (the fingers' middle) closes
+    on our gun where FNV's does in aim clip `aim`: a heavy gun's handle is nowhere near its template's.
+    See: docs/fork/fo4_gun_animation.md#no-weapon-track
     """
-    right = fnv_finger(rig, gun, decoded_clip(str(aim))[0], FNV_RIGHT_FINGER) - vanilla_finger(template, rig, RIGHT_FINGER)
-    held = held.copy()
-    held[3, :3] -= right @ held[:3, :3]
-    hand = moved_by(left_grip(template, rig)[0], right)
-    finger, shoulder = (vanilla_finger(template, rig, bone) + right for bone in (GRIP_FINGER, LEFT_ARM[0]))
-    near = np.linalg.norm(gun.points(0) - shoulder, axis=1) <= np.linalg.norm(finger - shoulder)
-    move = onto(gun.points(0)[near] if near.any() else gun.points(0), finger, grip_gap(template, rig, gun.points(1)))
-    parts = {bone: (rest, None) for bone, (rest, _, _) in gun.parts.items()}
-    return GunPose({WEAPON: (held, None), **parts}, moved_by(hand, move))
-
-
-def on_screen(points: np.ndarray) -> bool:
-    """Whether any camera-space point (FO4's camera: looking down -Z, +Y up) is inside FO4's first-person view."""
-    ahead = -points[:, 2]
-    across = math.tan(math.radians(FO4_VIEW_FOV / 2))
-    return bool(np.any((ahead > 0) & (np.abs(points[:, 0]) < ahead * across)
-                       & (np.abs(points[:, 1]) < ahead * across * VIEW_ASPECT)))
-
-
-def _in_camera(rig: Rig, gun: 'Gun', clip, moved) -> np.ndarray:
-    """Our gun's camera-space frame at FNV `clip`'s start (`moved`: retargeted)."""
-    return gun.inverse @ rig.fnv_gun(clip, 0) @ np.linalg.inv(rig.camera(moved, 0))
-
-
-def off_screen(rig: Rig, gun: 'Gun', aim: Path) -> bool:
-    """Whether FNV's aim clip `aim` holds all of the gun (Gun.surfaces) off FO4's screen (False without either)."""
-    if not aim.is_file() or not len(gun.points(0)):
-        return False
-    clip = decoded_clip(str(aim))[0]
-    held = _in_camera(rig, gun, clip, rig.retarget(clip))
-    return not on_screen(np.hstack([gun.points(0), np.ones((len(gun.points(0)), 1))]) @ held)
-
-
-def anchor_for(rig: Rig, gun: 'Gun', clip, moved, vanilla) -> np.ndarray:
-    """Gun.anchor for FNV `clip` (`moved`: it retargeted): the camera-space move putting the gun where and as
-    vanilla clip `vanilla` holds the template's in its first frame, FNV's motion from there kept.
-    See: docs/fork/fo4_spikes.md#spike-4-gun-clips
-    """
-    world = vanilla_worlds(vanilla, rig.dst, 0)
-    theirs = world[rig.dst.index[WEAPON]] @ np.linalg.inv(world[rig.dst.index[rig.view.camera[1]]])
-    return np.linalg.inv(_in_camera(rig, gun, clip, moved)) @ theirs
+    if template is None or not aim.is_file():
+        return held
+    clip = gun_clip(aim)
+    ours = np.mean([fnv_finger(rig, gun, clip, b) for b in rig.src.names if b.startswith(FNV_RIGHT_FIST)], 0)
+    theirs = np.mean([vanilla_finger(template, rig, b) for b in rig.dst.names
+                      if b.startswith(RIGHT_FIST) and not b.startswith(RIGHT_THUMB)], 0)
+    return moved_by(held, (theirs - ours) @ held[:3, :3])
 
 
 def centered(rig: Rig, gun: 'Gun', clip, moved) -> 'np.ndarray | None':
@@ -668,17 +597,19 @@ def clip_names(rec: dict) -> 'tuple | None':
 
 
 def planned(kf_dir: Path, cls: str, names: dict, perspective: int) -> list:
-    """[(FO4 clip, fnv_stem's FNV stem, piece)] of PLAN[perspective] for `cls`."""
+    """[(FO4 clip, fnv_stem's stem, piece)] of PLAN, and a heavy gun's RELAXED."""
+    relaxed = RELAXED if cls == HEAVY and perspective == 0 else ()
     return [(clip, fnv_stem(kf_dir, action.format(cls=cls, **names), names['sights']), piece)
-            for clip, action, piece in PLAN[perspective]]
+            for clip, action, piece in (*PLAN[perspective], *((name, '{cls}aim', 'stride') for name in relaxed))]
 
 
 def clip_reads(kf_dir: Path, cls: str, names: dict, perspective: int) -> tuple:
-    """((name, SHA-1 or None), ...) of every FNV file one view's clips read: the skeleton, the aim clip and each
+    """((name, SHA-1 or None), ...) of every FNV file one view's clips read: the skeleton, the aim and equip clips and each
     planned stem (a sighted one's presence decides its stem), each found in its own export layer.
     See: docs/fork/fo4_build_speed.md#keys
     """
-    files = {'skeleton.nif': kf_dir / 'skeleton.nif', f'{cls}aim': kf_file(kf_dir, f'{cls}aim')}
+    files = {'skeleton.nif': kf_dir / 'skeleton.nif',
+             **{cls + action: kf_file(kf_dir, cls + action) for action in ('aim', 'equip')}}
     files.update((stem, kf_file(kf_dir, stem)) for _, stem, _ in planned(kf_dir, cls, names, perspective))
     return tuple((name, hashlib.sha1(path.read_bytes()).hexdigest() if path.is_file() else None)
                  for name, path in sorted(files.items()))
@@ -840,14 +771,12 @@ class Gun:
     parts: dict
     frames: dict
     inverse: np.ndarray = field(init=False)
-    #: (our gun's pieces, the template gun's): nif.gun.pieces, Weapon frame (left_reach, handle_grip).
+    #: (our gun's pieces, the template gun's): nif.gun.pieces, Weapon frame (left_reach, onto).
     surfaces: tuple = ((), ())
     #: The Weapon-frame move putting FNV's left hand on the gun (left_reach), else None.
     reach: 'np.ndarray | None' = None
-    #: A camera-space move put after FNV's gun placement (anchor_for), else None: FNV's own placement.
+    #: A camera-space move put after FNV's gun placement (centered), else None: FNV's own placement.
     anchor: 'np.ndarray | None' = None
-    #: Whether its hold is moved off FNV's for being off screen (off_screen).
-    moved: bool = False
     #: The first-person left hand in the Weapon frame in WPNIdleReady: (vanilla's on the template, ours), else None.
     left: 'tuple | None' = None
     #: {third-person clip, lower case: the FNV .kf it stands in as a stride} and {.kf: that posed} (GunClips._stance).
@@ -914,8 +843,11 @@ class Gun:
                 camera = rig.camera(moved, f)
                 on_gun = world_positions(moved, rig.dst, f)[left] @ np.linalg.inv(placed)
                 placed = placed @ np.linalg.inv(camera) @ self.anchor @ camera
-            if rig.view.camera is None and grip is not None and weights is not None:
-                placed = self.in_reach(rig, moved, f, placed, grip, weights[f])
+            if rig.view.camera is None and weights is not None:
+                if grip is None:
+                    on_gun = world_positions(moved, rig.dst, f)[left] @ np.linalg.inv(placed)
+                to = moved_by(on_gun, self.reach) if grip is None else grip
+                placed = self.in_reach(rig, moved, f, placed, to, weights[f])
             world = hold(rig, moved, f, np.linalg.inv(held) @ placed)
             out[WEAPON].append(held)
             world = self.left_hand(rig, moved, f, world, (placed, on_gun, grip, held), 0.0 if weights is None else weights[f])
@@ -929,7 +861,7 @@ class Gun:
     @staticmethod
     def in_reach(rig: Rig, moved, f: int, placed: np.ndarray, grip: np.ndarray, weight: float) -> np.ndarray:
         """Gun frame `placed` moved `weight` of the way toward the left shoulder until the arm reaches left grip
-        `grip` (FNV holds a pistol in one hand, at arm's length)."""
+        `grip` (FNV holds a pistol in one hand, at arm's length, and a heavy gun's side handle near it)."""
         world = world_positions(moved, rig.dst, f)
         shoulder, elbow, hand = (world[rig.dst.index[b]][3, :3] for b in LEFT_ARM)
         length = REACH_SHARE * float(np.linalg.norm(elbow - shoulder) + np.linalg.norm(hand - elbow))
@@ -968,12 +900,10 @@ class Gun:
 @dataclass
 class Converted:
     """What a gun's clip conversion gives its records: {template Anims keyword: the gun's own replacing it} (one
-    per view), the sights' camera lift, the clips written, whether the hold was moved for being off screen, and the
-    SNDR EditorIDs the clips play (heard)."""
+    per view), the sights' camera lift, the clips written and the SNDR EditorIDs the clips play (heard)."""
     replaces: dict
     lift: 'float | None'
     clips: dict
-    moved: bool = False
     sounds: tuple = ()
 
 
@@ -1173,7 +1103,7 @@ class GunClips:
         made = {}
         self.added += [aimed(self._with_targets(gun, rec['EditorID'], e, made, ours), replaces) for e in self.entries
                        if replaces.keys() & set(e['target']) and (perspective(e) == 0 or perspective(e) not in written)]
-        return Converted(replaces, lift, written, gun.moved, tuple(sorted(self.heard)))
+        return Converted(replaces, lift, written, tuple(sorted(self.heard)))
 
     def _third_anim(self, path: str):
         """Vanilla third-person clip `path`, parsed, when it is a whole pose (or WPNAssemblyPose) on the human
@@ -1233,12 +1163,11 @@ class GunClips:
     def _stance(self, gun: Gun, kf: Path):
         """FNV aim clip `kf`'s first pose holding the gun on FO4's skeleton, posed once per gun."""
         if kf not in gun.posed:
-            rig, (held, _, _, _, gap, grip, vanilla_left) = self.rig(VIEWS[1]), gun.rules
-            clip = slice_clip(decoded_clip(str(kf))[0], 0.0, 1 / 30, hold=True)
+            rig, (held, _, _, gap, grip, vanilla_left) = self.rig(VIEWS[1]), gun.rules
+            clip = slice_clip(gun_clip(kf), 0.0, 1 / 30, hold=True)
             moved = rig.retarget(clip)
             gun.anchor, gun.reach = None, left_reach(rig, gun, clip, gap)
-            weights = np.ones(len(clip.times)) if vanilla_left or gun.reach is not None else None
-            finish(rig, gun, clip, moved, held, None, (grip[0] if vanilla_left else None, weights, grip[1]))
+            finish(rig, gun, clip, moved, held, None, (grip[0] if vanilla_left else None, np.ones(len(clip.times)), grip[1]))
             gun.posed[kf] = moved
         return gun.posed[kf]
 
@@ -1261,21 +1190,14 @@ class GunClips:
         return folder
 
     @staticmethod
-    def _hold_rules(rig: Rig, gun: Gun, aim: Path, template, grip: tuple, one_handed: bool) -> tuple:
-        """(off_screen, first person only: clips start at vanilla's hold, kept on `gun`; left_reach's gap; the left
-        grip, carried onto our handle for a moved gun (handle_grip), in third person onto a shorter gun (onto); whether
-        the left hand takes it)."""
+    def _hold_rules(rig: Rig, gun: Gun, template, grip: tuple, one_handed: bool) -> tuple:
+        """(left_reach's gap; the left grip, in third person moved onto a shorter gun (onto); whether the left hand
+        takes it)."""
         vanilla_left = grip[0] is not None and one_handed
-        moving = rig.view.camera is not None and not vanilla_left and template is not None and off_screen(rig, gun, aim)
-        gun.moved |= moving
-        if moving and grip[0] is not None:
-            grip = (handle_grip(rig, gun, template, grip[0], aim), grip[1])
-            vanilla_left = grip[0] is not None
         gap = grip_gap(template, rig, gun.points(1))
         if vanilla_left and rig.view.camera is None:
             grip = (moved_by(grip[0], onto(gun.points(0), vanilla_finger(template, rig), gap)), grip[1])
-        gap = None if vanilla_left else gap
-        return moving, gap, grip, vanilla_left
+        return None if vanilla_left else gap, grip, vanilla_left
 
     def _view(self, view: View, cls: str, names: dict, gun: Gun, folder: str, files: list, events: dict) -> tuple:
         """Write one view's clips into `folder`, each with the events of the vanilla clip `events` resolves its
@@ -1287,11 +1209,10 @@ class GunClips:
         bolt = next((p[2] for b, p in gun.parts.items() if b == 'WeaponBolt'), None)
         template = self._template_anim(resolved, view.perspective)
         out, lift, grip = {}, None, left_grip(template, rig) or (None, {})
-        rules = (self._held(template, rig), template, bolt,
-                 *self._hold_rules(rig, gun, kf_file(kf_dir, f'{cls}aim'), template, grip, cls == ONE_HANDED))
-        if gun.moved and not view.camera and template is not None:
-            gun.pose = heavy_pose(rig, gun, template, rules[0], kf_file(kf_dir, f'{cls}aim'))
-            return {}, None
+        held = self._held(template, rig)
+        if cls == HEAVY:
+            held = in_hand(rig, gun, template, held, kf_file(kf_dir, f'{cls}aim'))
+        rules = (held, template, bolt, *self._hold_rules(rig, gun, template, grip, cls == ONE_HANDED))
         for clip_name, stem, piece in planned(kf_dir, cls, names, view.perspective):
             if clip_name.lower() not in resolved or (piece == 'loop' and not names['auto']):
                 continue
@@ -1322,20 +1243,19 @@ class GunClips:
         resolved clips, the event clips), held by `rules` (held, template, bolt, then _hold_rules'); (the cut FNV
         clip, it retargeted), None when there is nothing to write. One ON_LEGS stands on vanilla's (walk_legs)."""
         (clip_name, piece), (folder, resolved, events) = planned_as, into
-        held, template, bolt, moving, gap, grip, vanilla_left = rules
+        held, template, bolt, gap, grip, vanilla_left = rules
         if not kf.is_file():
             return None
-        clip = decoded_clip(str(kf))[0]
+        clip = gun_clip(kf)
         vanilla, length, anim = self._vanilla(events[clip_name.lower()])
         clip = cut_piece(clip, piece, length, bolt_start(clip, bolt) if BOLT_CLIP.lower() in resolved else None)
         if clip is None:
             return None
         self.heard.update(filter(None, (heard(k) for _, k in clip.text_keys)))
         moved = rig.retarget(clip)
-        gun.anchor = anchor_for(rig, gun, clip, moved, anim or template) if moving else \
-            centered(rig, gun, clip, moved) if kf.stem.lower().endswith(SIGHTED) else None
+        gun.anchor = centered(rig, gun, clip, moved) if kf.stem.lower().endswith(SIGHTED) else None
         gun.reach = left_reach(rig, gun, clip, gap)
-        weights = grip_weights(clip_name, len(clip.times)) if vanilla_left or gun.reach is not None else None
+        weights = grip_weights(clip_name, len(clip.times))
         finish(rig, gun, clip, moved, held, anim or template, (grip[0] if vanilla_left else None, weights, grip[1]))
         if clip_name.startswith(ON_LEGS) and as_decoded(anim, rig.dst.names) is not None:
             walk_legs(moved, anim, rig.dst)

@@ -3754,7 +3754,9 @@ palm instead of the trigger (the two skeletons' middle-finger bases differ
 by about 1.6 units, so the 9mm's hand slid to the bottom of its grip) and
 the wrist (offsets scattered).
 
-**Heavy guns (2026-10-29).** FNV's `2hh` class (the minigun's clips) holds
+**Heavy guns (2026-10-29; superseded: the cause was
+[a missing Weapon track](fo4_gun_animation.md#no-weapon-track), and this and the
+next paragraph's code is gone).** FNV's `2hh` class (the minigun's clips) holds
 every heavy gun off FO4's screen, so each takes its template's hold
 (off_screen); the Flamer, Minigun and Gatling Laser holds put the same share
 of the gun on screen (Grenade Machinegun 28–30%, Plasma Caster 11%,

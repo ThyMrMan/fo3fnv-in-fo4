@@ -7,8 +7,7 @@ Guns the default chart keeps on an FO4 gun of their own (not "as": "fnv") are sk
 Each gun goes on the FO4 gun its default chart entry names (replacements.json, a Fallout4.esm target), else on
 the one the build's own choice picks (gun_choice), and is written under <dir> as the build writes it
 (Meshes/fnv/<model>_<editorid>_gun.nif, the first-person clips under Meshes/Actors/FNV/...), so gun_pose_scene.py can view
-it with --data <dir>. Per gun it prints the template, whether the hold was moved for being off screen, how much
-of the gun is on FO4's screen in WPNIdleReady's first frame and how far the left middle finger's base is from it.
+it with --data <dir>. Per gun it prints the template, how much of the gun is on FO4's screen in WPNIdleReady's first frame and how far the left middle finger's base is from it.
 See: docs/fork/fo4_spikes.md#spike-4-gun-clips
 """
 
@@ -67,14 +66,14 @@ def aim_hand(out: Path, rec: dict, arms: Arms, lift: float) -> 'float | None':
 
 
 def report(guns: Guns, clips: GunClips, rec: dict, only: tuple, out: Path, arms: Arms) -> list:
-    """Convert FNV gun `rec` on `only` and measure it: [EditorID, class, template, moved, on screen, left gap,
+    """Convert FNV gun `rec` on `only` and measure it: [EditorID, class, template, on screen, left gap,
     right hand on screen while aiming]."""
     made = convert(guns, clips, rec, only, out)
     done = made and made[1]
     measured = hold(out, rec, arms.skeleton) if done else None
     aiming = aim_hand(out, rec, arms, made[1].lift or 0.0) if done else None
     return [rec['EditorID'], ANIM_TYPE_CLASS[int(rec['DNAM.FalloutAnimType'])], made[0] if made else '-',
-            'yes' if done and made[1].moved else 'no', f'{measured[0]:.0%}' if measured else '-',
+            f'{measured[0]:.0%}' if measured else '-',
             f'{measured[1]:.1f}' if measured else '-', f'{aiming:.0%}' if aiming is not None else '-']
 
 
@@ -93,7 +92,7 @@ def main() -> None:
     table, base, data = replacements.load(), builder(args.export), Archives(FALLOUT4_DIR / 'Data')
     guns, clips = Guns(base, {}), GunClips(base.fo4, args.export / 'meshes', args.out)
     rig = Arms(data.read)
-    rows = ['\t'.join(('gun', 'class', 'template', 'moved', 'on_screen', 'left_gap', 'aim_hand'))]
+    rows = ['\t'.join(('gun', 'class', 'template', 'on_screen', 'left_gap', 'aim_hand'))]
     for rec in gun_records(args.export, args.guns):
         entry = table.get(rec['EditorID'])
         if entry and entry.mode != 'fnv' and not args.template:

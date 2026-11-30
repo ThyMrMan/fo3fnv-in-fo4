@@ -7,6 +7,7 @@ import collections
 import functools
 import os
 import struct
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -17,9 +18,10 @@ from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.havok.gun_clips import (CLIP_SITE, FNV_GRIP_FINGER, GUN_CLIPS_VERSION, IK_LEFT, ROLE_WEAPON, VIEWS,
                                         Converted, Gun, GunClips, aimed, annotations, bolt_start, centered, crc,
-                                        file_id, fnv_stem, handle_frame, is_kept, keep, left_reach, left_targets,
-                                        neutral_clip, on_screen, owned, placed, placeholder, shown, with_folder)
+                                        file_id, fnv_stem, is_kept, keep, left_reach, left_targets,
+                                        neutral_clip, owned, placed, placeholder, planned, shown, with_folder)
 from fo4_import.nif.gun import part_bone, spare_bones
+from fo4_import.havok import gun_clips as GC
 from fo4_import.havok import kf_cache as KC
 from fo4_import.havok.gun_clip_pool import warm
 from fo4_import.pipeline import mesh_cache as MC
@@ -170,13 +172,6 @@ def test_a_missing_sighted_clip_falls_back_to_the_aim_clip(tmp_path):
     assert fnv_stem(tmp_path, '2haaimis', sights=False) == '2haaim'
 
 
-def test_on_screen_needs_a_point_ahead_inside_fo4s_view():
-    """Ahead in the middle is on screen; behind the eye or far below the view is not."""
-    assert on_screen(np.array([[0.0, -5.0, -30.0]]))
-    assert not on_screen(np.array([[0.0, 0.0, 10.0]]))
-    assert not on_screen(np.array([[10.0, -40.0, -20.0], [0.0, 0.0, 5.0]]))
-
-
 def test_left_reach_moves_fnvs_hand_onto_the_gun_to_vanillas_gap():
     """FNV's finger 10 above the gun's nearest vertex moves down to vanilla's 2-unit gap; one already that close
     stays."""
@@ -235,13 +230,47 @@ def test_a_neutral_layer_holds_every_bone_at_identity_for_the_layers_length():
         assert np.allclose(t.rotations, (1.0, 0.0, 0.0, 0.0)) and np.allclose(t.translations, 0.0)
 
 
-def test_a_handle_frame_follows_its_longest_direction_turned_to_the_gun_axes():
-    """A vertical post's frame has its long axis up and its centre at the post's middle; too few points, none."""
-    post = np.array([[0.0, 30.0, z] for z in np.linspace(-20.0, -4.0, 9)] + [[1.0, 30.0, -12.0], [0.0, 31.0, -12.0]])
-    frame = handle_frame(post)
-    assert np.allclose(frame[0, :3], (0.0, 0.0, 1.0), atol=1e-6)
-    assert np.allclose(frame[3, :3], post.mean(0))
-    assert handle_frame(post[:2]) is None
+def _fists(monkeypatch, fnv: tuple, fo4: tuple) -> SimpleNamespace:
+    """A rig whose right fingers are at `fnv` on FNV's gun and at `fo4` on FO4's, the thumb far off."""
+    monkeypatch.setattr(GC, 'gun_clip', lambda kf: None)
+    monkeypatch.setattr(GC, 'fnv_finger', lambda rig, gun, clip, bone: np.array(fnv, float))
+    monkeypatch.setattr(GC, 'vanilla_finger', lambda anim, rig, bone: np.array((99.0, 0, 0) if bone.endswith('11') else fo4))
+    return SimpleNamespace(src=SimpleNamespace(names=['Bip01 R Finger1', 'Bip01 R Hand']),
+                           dst=SimpleNamespace(names=['RArm_Finger11', 'RArm_Finger21']))
+
+
+def test_a_heavy_guns_handle_is_put_in_the_right_fist(tmp_path, monkeypatch):
+    """The gun moves, in the hand's frame, by FO4's fist less FNV's; without FNV's aim clip it stays."""
+    rig, aim = _fists(monkeypatch, (1.0, 2.0, 3.0), (1.0, 5.0, 3.0)), tmp_path / '2hhaim.kf'
+    held = np.eye(4)
+    held[:3, :3] = [[0, 1, 0], [-1, 0, 0], [0, 0, 1]]
+    assert GC.in_hand(rig, None, 'anim', held, aim) is held
+    aim.write_bytes(b'kf')
+    assert np.allclose(GC.in_hand(rig, None, 'anim', held, aim)[3, :3], (-3.0, 0.0, 0.0))
+
+
+def test_a_heavy_guns_relaxed_clips_are_its_aim_on_fo4s_legs(tmp_path):
+    """Third person only, and only the heavy class."""
+    names = {'attack': 'attackright', 'letter': 'a', 'auto': True, 'sights': True}
+    relaxed = lambda cls, view: ('posea_idle1', cls + 'aim', 'stride') in planned(tmp_path, cls, names, view)
+    assert relaxed('2hh', 0) and not relaxed('2hh', 1) and not relaxed('2ha', 0)
+    assert ('WPNFireAutoReady', '2haattackloop', 'loop') in planned(tmp_path, '2ha', names, 0)
+
+
+def test_a_clip_moving_no_weapon_bone_holds_it_where_its_class_equips_it(tmp_path, monkeypatch):
+    """2hhaim and sneak2hhaim take the equip clip's last Weapon frame for every frame; a clip's own track stays."""
+    equip, own = np.array([[0.0, 0, 0], [6.0, 2, 3]]), np.ones((2, 3))
+    tracks = {'2hhequip': [BoneTrack('Weapon', equip, np.zeros((2, 4)))], '2hhaim': [], 'sneak2hhaim': [],
+              '2hhattackloop': [BoneTrack('Weapon', own, np.zeros((2, 4)))]}
+    monkeypatch.setattr(KC, 'decoded_clip', lambda path: (DecodedClip(
+        'c', 1.0, 0, 1.0, times=np.zeros(2 if 'equip' in path else 3), tracks=list(tracks[Path(path).stem])), None))
+    for stem in tracks:
+        (tmp_path / f'{stem}.kf').write_bytes(b'kf')
+    for stem in ('2hhaim', 'sneak2hhaim'):
+        track, = KC.gun_clip(tmp_path / f'{stem}.kf').tracks
+        assert track.bone == 'Weapon' and np.allclose(track.translations, [(6, 2, 3)] * 3)
+    assert KC.gun_clip(tmp_path / '2hhattackloop.kf').tracks[0].translations is own
+    assert not KC.gun_clip(tmp_path / '2hhaim.kf').tracks[0].rotations.any()
 
 
 def test_a_kf_is_decoded_once_and_each_caller_gets_its_own_copy(tmp_path, monkeypatch):

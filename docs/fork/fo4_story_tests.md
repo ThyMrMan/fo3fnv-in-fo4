@@ -304,7 +304,7 @@ queue scripts. A job names an MO2 profile and either case paths or a `sweep`
 **First full queue (2026-11-30, f3nv-0.23, profile `FNV`):** the male opening,
 the female opening, then a sweep per add-on and of FalloutNV.esm, each from
 the male run's last save, made after the
-[opening hold](fo4_pipeline.md#opening-hold) ended. As of 13:36:
+[opening hold](fo4_pipeline.md#opening-hold) ended. Done at 16:12:
 
 | Job | Result |
 |---|---|
@@ -313,6 +313,10 @@ the male run's last save, made after the
 | Gun Runners' Arsenal | 2 of 2 |
 | Dead Money | 194 of 195 checks: `NVDLC01MQ02` stage 50 makes the gala activator `Say` a None topic |
 | Honest Hearts | 293 of 298 checks: below |
+| Old World Blues | 259 of 264 checks |
+| Lonesome Road | 106 of 111 checks |
+| Classic, Caravan, Mercenary and Tribal Packs | 10 of 10 checks |
+| FalloutNV.esm | 2,024 of 2,066 checks: 38 of the 42 in `VCG00` (36) and `CGTutorial`, the opening quests swept after the opening had ended; not looked into |
 
 - Honest Hearts' `NVDLC02Enc`, `Eve` and `MQ03b` errors (90, 54 and 54 `Disable()` on None) are the
   source's own: the cleanup branch of `NVDLC02EncCodeHolderScript` (read in the export)
