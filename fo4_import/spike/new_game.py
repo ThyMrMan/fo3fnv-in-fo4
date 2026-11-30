@@ -27,6 +27,8 @@ from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
 
 #: Source plugin -> (the quest whose stage opens its game, that stage): FO3's CG00 0 places the parents and the birth.
 START = {'FalloutNV.esm': ('VCG00', 0), 'Fallout3.esm': ('CG00', 0)}
+#: Source plugin -> what ends its opening, as its DLCs test it: a reference then enabled, or a quest stage (opening-hold).
+OPENING_END = {'FalloutNV.esm': ('0014DF03', '', 0), 'Fallout3.esm': ('0002248E', 'MQ09', 60)}
 #: Fallout4.esm forms the script is given: MQ101, MQ102 (MQ03QuestScript's quest), TimeScale, the mirror imods.
 MQ101, MQ102, TIME_SCALE, CAMERA_IMOD, MIRROR_IMOD = 0x1ED86, 0x1CC2A, 0x3A, 0x1A71FC, 0x1E9902
 #: Fallout4.esm's AnimArchetypePlayer keyword, the player's movement archetype MQ101 stage 400 restores.
@@ -55,11 +57,15 @@ def build(builder, export_dir: Path, quests: dict) -> None:
              'AnimArchetypePlayer': ANIM_PLAYER, 'SkillGates': builder.perks.gates,
              'CombatRules': builder.combat.fid, **builder.combat.damage_rules[0],
              'CarryWeight': FALLOUT4_ACTOR_VALUE_IDS['CarryWeight']}
+    end, end_quest, end_stage = OPENING_END[plugin_name(export_dir)]
+    props.update({'OpeningEnd': builder.ref_ids[end]} if end in builder.ref_ids else {})
+    props.update({'OpeningEndQuest': quests[end_quest]} if end_quest in quests else {})
     rules = PlayerRules(builder, export_dir, builder.combat.settings).write()
     props.update({'PlayerRules': rules} if rules else {})
     props['AttackSpeed'] = attack_speed_base(builder)
     movie = intro_movie(export_dir)
     values = {'OpeningQuests': ('objects', list(OPENING_QUESTS)), 'StartStage': ('int', stage),
+              'OpeningEndStage': ('int', end_stage),
               **({'IntroMovie': ('string', movie)} if movie else {}),
               'Special': ('objects', [FALLOUT4_ACTOR_VALUE_IDS[s] for s in SPECIAL]),
               'SpecialStart': ('floats', start_special(export_dir)), **builder.combat.damage_rules[1]}

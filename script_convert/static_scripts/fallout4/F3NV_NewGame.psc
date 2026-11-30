@@ -7,6 +7,11 @@ Quest[] Property OpeningQuests Auto Const
 GlobalVariable Property TimeScale Auto Const
 Quest Property StartQuest Auto Const
 Int Property StartStage = 0 Auto Const
+ObjectReference Property OpeningEnd Auto Const
+{Enabled as the source game's opening ends (Radio New Vegas, Enclave Radio): the reference its own DLCs watch.}
+Quest Property OpeningEndQuest Auto Const
+Int Property OpeningEndStage = 0 Auto Const
+{A quest stage that also counts as past the opening (FO3's MQ09 60), as its DLCs test.}
 String Property IntroMovie = "" Auto Const
 {The movie the source game's engine played on New Game (its sIntroMovie, FO3's intro), played as Begin starts the source game; empty when the build ships none (FNV's first stage plays its own).}
 ActorValue[] Property Special Auto Const
@@ -53,6 +58,7 @@ Event OnQuestInit()
   If StartQuest.IsRunning() || StartQuest.IsCompleted() || MQ101.IsCompleted() || MQ101.GetStageDone(10)
     Return
   EndIf
+  HoldAddOns(true)
   Float waited = 0.0
   While !MQ101.GetStageDone(0) && waited < 5.0
     Utility.Wait(0.5)
@@ -61,9 +67,21 @@ Event OnQuestInit()
   If MQ101.GetStageDone(0)
     CreateCharacter()
   Else
+    HoldAddOns(false)
     Debug.Trace("TES4NewGame|no New Game opening (a coc): the source game waits for setstage FNV_NewGame 5 or 10")
   EndIf
 EndEvent
+
+Function HoldAddOns(Bool abHold)
+  {The add-ons' startup scripts wait for the opening's end, or run when there is no opening.
+  See: docs/fork/fo4_pipeline.md#opening-hold}
+  F3NV_PlayerControls controls = TES4Polyfill.Controls()
+  If controls && abHold
+    controls.HoldOpening(OpeningEnd, OpeningEndQuest, OpeningEndStage)
+  ElseIf controls
+    controls.ReleaseOpening()
+  EndIf
+EndFunction
 
 Function RunOpening()
   {Stage 5, for a game begun by a coc: Fallout 4's New Game opening by hand (MQ101 stage 0), then CreateCharacter.}
@@ -85,6 +103,7 @@ Function CreateCharacter()
     Return
   EndIf
   Creating = True
+  HoldAddOns(true)
   Utility.Wait(1.0)
   While UI.IsMenuOpen("PlayBinkMenu") || UI.IsMenuOpen("LoadingMenu")
     Utility.Wait(0.5)
@@ -105,6 +124,7 @@ Function Begin()
   If StartQuest.IsRunning() || StartQuest.IsCompleted()
     Return
   EndIf
+  HoldAddOns(true)
   SetStartSpecial()
   TES4Polyfill.Controls().RaceMenuDone = true
   If IntroMovie

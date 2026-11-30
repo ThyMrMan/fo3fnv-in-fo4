@@ -6285,6 +6285,20 @@ door trigger had already run `StopQuest VCG02`. The trace showed the goodbye at 
 and a quest's last record wins. That changed 50 scripts in YUP and 1 in JSawyer Ultimate; no other plugin changed.
 `TracePass` writes a pass state only when it changes; tracing is on from game start while the Trace mod is enabled ([trace](#trace)), so a traced run sees every change.
 
+<a id="fallout-detection"></a>**A small add-on counts as FO3/FNV by its masters (2026-11-30, not built).**
+`export_is_fallout` looked only in the plugin's own export for a record type
+only FO3/FNV write (NAVM, TERM, MSTT, IDLM, PWAT, CCRD, REPU). 15 of the 39
+FO3/FNV exports have none, among them the four preorder packs, JSawyer,
+Better Brotherhood and Agua Fria, so they skipped the mirrors, the masters'
+quest delays, the result scripts run as a line begins, and the shared
+animation states. It now looks in the masters' exports too. Converting all 15
+both ways changed 28 scripts, in Better Brotherhood (22), JSawyer (4) and Agua
+Fria (2): their master mirrors are set, result scripts run at `Begin`, and
+JSawyer's `VCGTutorialSCRIPT` polls each 1 s, not 5. The other 12 are
+unchanged. `tools/release` had a copy of the test, now the same function.
+`register_fallout_source` (the Skyrim importer) still reads the plugin's own
+records only.
+
 ## <a id="trace"></a>Session trace (built 2026-10-13)
 
 Quest bugs in the opening chain showed in game only as "she stands there".
@@ -7189,6 +7203,38 @@ played).
     Mitchell's, and the player stayed in the bathroom.
 - A save where the source game's opening or Fallout 4's own game is under
   way is left alone.
+
+## <a id="opening-hold"></a>Add-ons wait for the opening (built 2026-11-30, not played)
+
+**What FO3 and FNV do.** An add-on's startup quest runs from the first frame.
+Players fix the result with a Delay DLC mod.
+- The four preorder packs show their box and give their items at once.
+- Honest Hearts, Old World Blues, Lonesome Road and Gun Runners' Arsenal
+  wait until the player is not in Doc Mitchell's house, then 5 s. Here the
+  character is made in Fallout 4's house, so they ran there.
+- Dead Money waits for Radio New Vegas (`RNVTARef` enabled), with 30 s
+  more. Its comment says why: the player "has completed chargen and has
+  exited Doc Mitchell's house". The FO3 DLCs wait for Enclave Radio
+  (`RadioEnclaveREF` enabled) or MQ09 stage 60, with 30 or 60 s more.
+
+**What is built.** `script_convert/opening_hold.py`: a converted quest
+script's pass only re-arms while `TES4Polyfill.OpeningHeld()` is true
+(traced `held: opening`).
+- **Which scripts:** those on a Start Game Enabled quest the base game does
+  not have, in any plugin with the base game as master. A quest the plugin
+  only overrides (Broken Steel's `RadioGalaxyNewsQuest`) is not held.
+- **Not held:** a script naming one of the opening's own quests (VCG00 to
+  VCG02, CG00 to CG04). It takes part in the opening, as an alternate start
+  mod does.
+- **When it ends:** the same test the DLCs author, for all of them
+  (`new_game.OPENING_END`). It is kept once seen, because FO3 disables
+  Enclave Radio again in MQ04 and MQ09.
+- **When it starts:** as `F3NV_NewGame` starts, at character creation and
+  at `Begin` (stages 5 and 10). A coc with no opening releases it. The
+  state is on `F3NV_PlayerControls` and is off by default, so a save from
+  before this is not held.
+- No record, quest state or FormID changes: the quests run, only their
+  passes wait. Quest scripts' own menu and timer-free events are not held.
 
 ## <a id="character-creation"></a>Character creation is Fallout 4's (built 2026-11-17, FO3 played 2026-11-17)
 

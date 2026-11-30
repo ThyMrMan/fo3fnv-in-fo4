@@ -19,7 +19,7 @@ def _quest(monkeypatch, plugin: str, quests: dict, movie: str = '') -> tuple:
     builder = SimpleNamespace(writer=SimpleNamespace(derive_formid=lambda site, key: 0x01000800,
                                                      add_record=lambda sig, rec: written.append((sig, rec))),
                               perks=SimpleNamespace(gates=0x01000900), combat=SimpleNamespace(fid=0x01000901, damage_rules=({}, {}), settings={}),
-                              counts=Counter(),
+                              counts=Counter(), ref_ids={'0014DF03': 0x01001234, '0002248E': 0x01001235},
                               scripts=SimpleNamespace(used=[]))
     monkeypatch.setattr(new_game, 'start_special', lambda export_dir: [5.0] * 7)
     monkeypatch.setattr(new_game, 'PlayerRules', lambda *args: SimpleNamespace(write=lambda: None))
@@ -42,11 +42,13 @@ def test_the_new_game_quest_has_a_hand_start_stage(monkeypatch):
                                          b'Fragment_Stage_0010_Item_00'))
     assert b'AnimArchetypePlayer' in vmad and struct.pack('<I', new_game.ANIM_PLAYER) in vmad
     assert b'IntroMovie' not in vmad
+    assert b'OpeningEnd' in vmad and struct.pack('<I', 0x01001234) in vmad and b'OpeningEndQuest' not in vmad
 
 
 def test_fallout3_plays_its_new_game_movie(monkeypatch):
     """FO3's intro (shipped sIntroMovie) is F3NV_NewGame's IntroMovie."""
-    _, _, vmad = _quest(monkeypatch, 'Fallout3.esm', {'CG00': 0x0100A000}, 'Fallout INTRO Vsk.bik')
+    _, _, vmad = _quest(monkeypatch, 'Fallout3.esm', {'CG00': 0x0100A000, 'MQ09': 0x0100A001}, 'Fallout INTRO Vsk.bik')
+    assert b'OpeningEndQuest' in vmad and struct.pack('<I', 0x01001235) in vmad and struct.pack('<I', 0x0100A001) in vmad
     assert b'IntroMovie' in vmad and b'Fallout INTRO Vsk.bik' in vmad
 
 

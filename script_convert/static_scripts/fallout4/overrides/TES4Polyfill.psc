@@ -448,6 +448,13 @@ Bool Function InMenuMode() Global
 EndFunction
 
 ; fallout4: new
+Bool Function OpeningHeld() Global
+  {Whether an add-on's startup script still waits for the source game's opening to end (F3NV_PlayerControls.OpeningHeld). See docs/fork/fo4_pipeline.md#opening-hold}
+  F3NV_PlayerControls controls = Controls()
+  Return controls && controls.OpeningHeld()
+EndFunction
+
+; fallout4: new
 Bool Function MenuMode(Int aiMenu = 0) Global
   {FO3/FNV MenuMode <id>: the dialogue menu (1009) while the player talks, else any menu (InMenuMode); Papyrus cannot tell the other menus apart.}
   If aiMenu == 1009

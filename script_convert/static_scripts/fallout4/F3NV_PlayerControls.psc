@@ -14,6 +14,35 @@ Function Disable(bool abMovement = true, bool abFighting = true, bool abCamSwitc
   Layer.DisablePlayerControls(abMovement, abFighting, abCamSwitch, abLooking, abSneaking, abMenu, abActivate, abJournalTabs)
 EndFunction
 
+; The source game's opening while add-on startup scripts wait for it (HoldOpening).
+Bool OpeningRuns
+ObjectReference OpeningEnd
+Quest OpeningEndQuest
+Int OpeningEndStage
+
+Function HoldOpening(ObjectReference akEnd, Quest akQuest, Int aiStage)
+  {F3NV_NewGame starts the source game's opening: it is over once akEnd (the reference its own DLCs watch) is enabled,
+  or akQuest, when given, has reached aiStage.}
+  OpeningEnd = akEnd
+  OpeningEndQuest = akQuest
+  OpeningEndStage = aiStage
+  OpeningRuns = akEnd != None
+EndFunction
+
+Function ReleaseOpening()
+  {No opening runs (a coc, a save already past it).}
+  OpeningRuns = false
+EndFunction
+
+Bool Function OpeningHeld()
+  {Whether the source game's opening still runs. Over for good once seen over: FO3 disables its reference again later.
+  See: docs/fork/fo4_pipeline.md#opening-hold}
+  If OpeningRuns && (!OpeningEnd.IsDisabled() || (OpeningEndQuest && OpeningEndQuest.GetStage() >= OpeningEndStage))
+    OpeningRuns = false
+  EndIf
+  Return OpeningRuns
+EndFunction
+
 Bool CamSwitchLifted
 Bool Property RaceMenuDone Auto
 {Set by F3NV_NewGame as the source game starts: Fallout 4's character creation (the MQ101 mirror) stood in for the

@@ -24,7 +24,7 @@ from script_convert.command_rows import (
     COMMAND_ROWS, ACTOR_ONLY_FUNCTIONS, OBJREF_SHARED_FUNCTIONS
 )
 from script_convert import anim_action_falloutnv as _anim, anim_playing_falloutnv as _anim_playing, \
-    atomic_adds as _adds, quest_var_mirrors as _quest_vars, symbols as _symbols, trace_points as _trace, \
+    atomic_adds as _adds, opening_hold as _opening, quest_var_mirrors as _quest_vars, symbols as _symbols, trace_points as _trace, \
     udf_fallout4 as _udf4
 from script_convert import lambdas_fallout4 as _lambdas
 from script_convert.poll_motion import relative_sets
@@ -979,6 +979,7 @@ def _poll_body(conv, tree, extends: str, interval: str, load_gated: bool) -> lis
         # resumes once the quest is started.
         out += ['  If (!IsRunning())', '    Return', '  EndIf']
 
+    out += _opening.lines(conv, extends)
     out += _menu_hold(conv, tree, extends)
     out += _dialogue_gate(conv, extends, load_gated, _dialogue_bodies(conv, tree, extends))
     out += _trace.pass_line(extends, 'ran', '  ')
@@ -1023,9 +1024,7 @@ def _menu_hold(conv, tree, extends: str) -> list:
     if not is_fallout4() or any(b.btype.lower() == 'menumode' and _menumode_kind(b) == 'poll'
                                 for b in (tree.blocks if tree else ())):
         return []
-    arm = [f'    {line.strip()}' for line in conv.sc.poll_return_prefix.splitlines() if line.strip()]
-    return (['  If TES4Polyfill.InMenuMode()'] + _trace.pass_line(extends, 'held: menu', '    ') + arm
-            + ['    Return', '  EndIf'])
+    return _opening.hold(conv, extends, 'TES4Polyfill.InMenuMode()', 'menu')
 
 
 #: The poll body as a function, for a script whose MenuMode must run in-event; see `_menu_passes`.

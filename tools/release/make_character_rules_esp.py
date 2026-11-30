@@ -28,7 +28,8 @@ from tes5_import.base.writer import (count_records_and_groups, pack_formid_subre
                                      pack_top_group, pack_uint32_subrecord)
 from tes5_import.character_data import SPECIALIZATIONS, character_data
 from tes5_import.overrides.master_index import MasterIndex
-from tools.release.character_rules_falloutnv import build_fallout, is_fallout_export
+from tools.release.character_rules_falloutnv import build_fallout
+from tes5_import.record_types.world_falloutnv import export_is_fallout
 from tools.release.character_rules_records import (ROOT, Forms, Obj, build_event_quest,
                                                    build_flst, build_glob, build_main_quest,
                                                    build_node, global_is, pack_script,
@@ -226,7 +227,7 @@ def load_inputs(plugin: str, export_root: str, output_root: str) -> tuple:
 def build(plugin: str, outdir: str, export_root: str, output_root: str,
           compile_psc: bool = True) -> bool:
     """Build the Data folder into `outdir`; True when it is shippable."""
-    if is_fallout_export(str(record_dir(export_root, plugin))):
+    if export_is_fallout(str(record_dir(export_root, plugin))):
         return build_fallout(plugin, outdir, export_root, output_root, compile_psc)
     doc, masters, class_choice = load_inputs(plugin, export_root, output_root)
     game_id = GAME_IDS.get(plugin.lower())

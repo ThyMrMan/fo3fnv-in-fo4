@@ -32,6 +32,7 @@ from script_convert.conversation_sequence import (
     stepped_gate,
 )
 from core.plugin_masters import masters_from_export_header
+from script_convert.opening_hold import held_scripts
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.converter import ScriptConverter
 from script_convert.context_setup import (
@@ -342,7 +343,9 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
 
 
 def _fallout4_plans(export_dir: str, by_type: dict, chain: dict, xref: CrossRefGraph) -> tuple:
-    """(cross-script increments, shared animations) of an FO3/FNV plugin on Fallout 4; (None, None) elsewhere."""
+    """(cross-script increments, shared animations) of an FO3/FNV plugin on Fallout 4, else (None, None); its held
+    scripts go on `xref`."""
+    xref.opening_held = held_scripts(export_dir, by_type)
     if not (target.is_fallout4() and export_is_fallout(export_dir)):
         return None, None
     terminals = load_records(export_dir, ('TERM',))

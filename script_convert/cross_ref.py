@@ -404,6 +404,8 @@ class CrossRefGraph:
     def __init__(self):
         self.formid_to_edid: dict[str, str] = {}
         self.edid_to_formid: dict[str, str] = {}
+        #: Fallout 4: script EditorIDs (lower) whose passes wait for the opening's end (opening_hold.held_scripts).
+        self.opening_held: frozenset[str] = frozenset()
         #: Source worldspace EDID -> converted EDID; see core/worldspace_names.py.
         self.worldspace_renames: dict[str, str] = renames_for()
         self.script_formid_to_edid: dict[str, str] = {}

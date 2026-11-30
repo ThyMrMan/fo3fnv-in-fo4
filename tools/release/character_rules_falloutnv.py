@@ -20,7 +20,6 @@ from tes5_import.base.writer import (count_records_and_groups, pack_formid_subre
 from tes5_import.character_data_falloutnv import character_data, game_of
 from tes5_import.overrides.master_index import MasterIndex
 from tes5_import.record_types.reputation_falloutnv import KARMA_GLOBAL
-from tes5_import.record_types.world_falloutnv import FALLOUT_ONLY_SIGS
 from tools.release.character_rules_perks import build_perk_menus
 from tools.release.character_rules_standings import build_standings
 from tools.release.character_rules_records import (Forms, Obj, build_event_quest, build_glob,
@@ -89,11 +88,6 @@ NEW_MENUS = ('SpecialMenu', 'SpecialLowerMenu', 'TagMenu', 'TagMenuMore')
 # ---------------------------------------------------------------------------
 # Tables from the character data
 # ---------------------------------------------------------------------------
-
-def is_fallout_export(export_dir: str) -> bool:
-    """Whether an export has a record type only FO3/FNV write."""
-    return any(os.path.isfile(os.path.join(export_dir, f'{sig}.txt')) for sig in FALLOUT_ONLY_SIGS)
-
 
 def special_globals() -> list:
     """Each S.P.E.C.I.A.L. stat's player global id in TESGameSelect.esp."""

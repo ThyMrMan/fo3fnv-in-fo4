@@ -12,6 +12,8 @@ See: docs/commentary/tes4_export_falloutnv.md#child-worldspaces
 import os
 import struct
 
+from core.plugin_masters import master_chain, master_dir
+
 from ..base.constants import TES4_REQUIRES_KEY
 from ..base.writer import pack_subrecord
 from .common import get_float, get_formid, get_int
@@ -98,9 +100,11 @@ def is_fallout_source() -> bool:
 
 
 def export_is_fallout(export_dir: str) -> bool:
-    """Whether an export folder holds a record type only FO3/FNV write."""
-    return any(os.path.isfile(os.path.join(export_dir, f'{sig}.txt'))
-               for sig in FALLOUT_ONLY_SIGS)
+    """Whether an export, or a master's, holds a record type only FO3/FNV write.
+    See: docs/fork/fo4_pipeline.md#fallout-detection
+    """
+    folders = (export_dir, *(master_dir(export_dir, name) for name in master_chain(export_dir)))
+    return any(os.path.isfile(os.path.join(folder, f'{sig}.txt')) for folder in folders for sig in FALLOUT_ONLY_SIGS)
 
 
 def requires_key_level() -> int:
