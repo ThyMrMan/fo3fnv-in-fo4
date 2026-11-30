@@ -39,6 +39,8 @@ AMMO_TEMPLATE = 'Ammo556'
 PROJECTILE_SIZE, FO4_AMMO_NOT_PLAYABLE = 4, 0x2
 #: FNV ALCH ENIT flags -> FO4's: no auto-calc and food keep their bit, medicine moves.
 FNV_MEDICINE, FO4_MEDICINE = 0x4, 0x10000
+#: Fallout4.esm default object -> the FNV item the engine reads in its place.
+DEFAULT_OBJECTS = {'StimpackObject_DO': 'Stimpak', 'RadAwayObject_DO': 'RadAway', 'RadXObject_DO': 'RadX'}
 #: derive_formid sites (key: FNV FormID).
 SITES = {'ALCH': 'FNV ALCH', 'AMMO': 'FNV AMMO'}
 
@@ -53,14 +55,17 @@ class Consumables:
                   *(k for _, k in CATEGORIES.values() if k)}
         self.vanilla, self.fnv = {}, _fnv_consumables()
         self.projectiles, self.pending, self.fired_by, chems, names, shapes = {}, {}, {}, {}, {}, {}
-        values = {}
-        for rec, _ in walk(builder.fo4, b'MGEF', b'ALCH', b'AMMO', b'KYWD', b'BOOK', b'GLOB', b'QUST', b'SPEL', b'AVIF'):
+        values, self.defaults = {}, {}
+        for rec, _ in walk(builder.fo4, b'MGEF', b'ALCH', b'AMMO', b'KYWD', b'BOOK', b'GLOB', b'QUST', b'SPEL', b'AVIF',
+                           b'DFOB'):
             subs = dict(subrecords(rec.body))
             edid = subs.get(b'EDID', b'').rstrip(b'\0').decode()
             if rec.sig == b'AMMO':
                 self.projectiles[rec.form_id] = subs[b'DNAM'][:PROJECTILE_SIZE]
             if rec.sig == b'MGEF' and value_key(subs):
                 values.setdefault(value_key(subs), rec.form_id)
+            if rec.sig == b'DFOB' and edid in DEFAULT_OBJECTS:
+                self.defaults[edid] = rec.form_id
             if edid in wanted:
                 self.vanilla[edid] = (rec.form_id, subs)
             if rec.sig == b'ALCH' and edid in COUNTERPARTS.values():
@@ -134,6 +139,19 @@ class Consumables:
             rest = bytes([rest[0] | FO4_AMMO_NOT_PLAYABLE]) + rest[1:] if hidden else rest
             dnam = pack_subrecord('DNAM', projectile + rest)
             self._write('AMMO', fnv, head + dnam + tail, NON_PLAYABLE_RECORD if hidden else 0)
+
+    def write_default_objects(self) -> None:
+        """Override each DEFAULT_OBJECTS record whose FNV item was made, to name it.
+        See: docs/fork/fo4_replacements.md#engine-items
+        """
+        items = self.builder.items
+        for edid, fid in sorted(self.defaults.items()):
+            item = items.made.get(items.names.get(DEFAULT_OBJECTS[edid].lower()))
+            if item is None:
+                continue
+            body = pack_subrecord('EDID', edid.encode() + b'\0') + pack_subrecord('DATA', struct.pack('<I', item))
+            self.builder.writer.add_record('DFOB', pack_fo4_record('DFOB', fid, 0, body))
+            self.builder.counts['DFOB (aid items)'] += 1
 
     def _write(self, sig: str, fnv: int, body: bytes, flags: int = 0) -> int:
         """Add a `sig` record with `body` and record `flags` on its hashed FormID; the FormID."""

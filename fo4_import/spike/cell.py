@@ -97,7 +97,7 @@ from fo4_import.spike.readiness import Readiness
 from fo4_import.spike.reputation import write_reputations
 from fo4_import.spike.standings import Standings, quest_id as standings_quest
 from fo4_import.spike.challenges import Challenges
-from fo4_import.spike.statics import prop_assets, tree_assets, write_assets
+from fo4_import.spike.statics import ground_assets, prop_assets, tree_assets, write_assets
 from fo4_import.spike.readables import Readables
 from fo4_import.spike.decals import Decals
 from fo4_import.spike.mines import Mines
@@ -356,6 +356,10 @@ class CellBuilder:
                            animated=False, suffix='_weapon')
         self.weapons.update({made[0]} - {''})
         return made
+
+    def ground_mesh(self, model: str) -> tuple:
+        """mesh() of an FNV worn armor `model` made a ground model (statics.ground_assets)."""
+        return self._asset(f'{model}#ground', ground_assets, self.export_dir, model, self.data_dir)
 
     def prop_mesh(self, model: str, pose: dict, bone: str) -> tuple:
         """mesh() of an FNV idle prop in `pose` hung from `bone` (prop_assets)."""

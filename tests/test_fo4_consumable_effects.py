@@ -6,7 +6,9 @@ from types import SimpleNamespace
 
 from fo4_import.spike import conditions as C
 from fo4_import.spike import consumable_effects as CE
+from fo4_import.spike import consumables as CS
 from fo4_import.spike import script_effects as SE
+from tes5_import.base.tes5_reader import subrecords, walk
 
 #: FO4 AVIF FormIDs the tests' actor values resolve to.
 FO4_AVS = {'Health': 0x2D4, 'Guns': 0x0B000900}
@@ -75,3 +77,19 @@ def test_a_listed_effect_keeps_its_table_entry(monkeypatch):
     effects = _effects(monkeypatch, {'RestoreHealth': (CE.VALUE_MODIFIER, HEALTH, CE.DETRIMENTAL)})
     effects.vanilla = {'RestoreHealthFood': (0x99, {})}
     assert effects._fo4('RestoreHealth', HEALTH) == [0x99]
+
+
+def test_a_default_object_names_fnvs_item_once_it_is_made():
+    """The Stimpak's default object names FNV's; RadAway's, not made (or FO4's own by the table), stays FO4's.
+    See: docs/fork/fo4_replacements.md#engine-items
+    """
+    cons, records = CS.Consumables.__new__(CS.Consumables), []
+    cons.defaults = {'StimpackObject_DO': 0x23739, 'RadAwayObject_DO': 0x23741}
+    items = SimpleNamespace(names={'stimpak': 0x15169, 'radaway': 0x1516A}, made={0x15169: 0x01ABCDEF})
+    writer = SimpleNamespace(add_record=lambda sig, blob: records.append((sig, blob)))
+    cons.builder = SimpleNamespace(items=items, writer=writer, counts=Counter())
+    cons.write_default_objects()
+    (sig, blob), = records
+    (rec, _), = walk(blob, b'DFOB', span=(0, len(blob)))
+    assert (sig, rec.form_id) == ('DFOB', 0x23739)
+    assert dict(subrecords(rec.body))[b'DATA'] == struct.pack('<I', 0x01ABCDEF)

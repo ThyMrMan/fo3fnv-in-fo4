@@ -343,7 +343,7 @@ def test_replacement_table_lays_a_user_file_over_the_defaults(tmp_path):
     user.write_text('{"weapon": {"WeapBBGun": {"use": "BBGunMod.esp|BBGun", "as": "item"}}}', encoding='utf-8')
     table = RP.load(user, dirs=(tmp_path,))
     assert table['WeapBBGun'] == RP.Replacement('BBGunMod.esp', 'BBGun', 'item', (), 'weapon', 'user')
-    assert table['WeapBaseballBat'].mode == 'fnv' and table['VaultSuit21'].mode == 'item'
+    assert table['WeapBaseballBat'].mode == 'fnv' and table['PipBoy'].mode == 'item'
     assert RP.extra_masters(table) == ['BBGunMod.esp']
     user.write_text('{"weapon": {"WeapBBGun": {"use": "BBGunMod.esp|BBGun", "as": "stats"}}}', encoding='utf-8')
     with pytest.raises(ValueError):

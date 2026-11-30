@@ -918,7 +918,7 @@ Found and left for their step (counts for Goodsprings to Primm):
 | The Goodsprings store radio (TACT): talking activators built 2026-10-31, not played ([talking activators](#talking-activators)) | 1 | 4 (quests) |
 | Radiation on references (XRAD): built 2026-10-19 as vanilla hazards ([radiation](#radiation)) | 6 | world gaps |
 | Doors open by default (ONAM), item counts (XCNT), occlusion planes (base 0x17), blood decals (TXST): built 2026-10-19 ([reference fields](#reference-fields)) | 3, 1, 3, 2 | world gaps |
-| Billboard nodes (4 glow and dust meshes), the school globe's hinge, heat shimmer controllers | 4, 1, 4 | parked |
+| Billboard nodes (4 glow and dust meshes), the school globe's hinge, heat shimmer controllers | 4, 1, 4 | billboards [written since 2026-11-30](#projectile-looks); the rest parked |
 
 Meshes: of the region's 1,630 FNV meshes, no block type is lost beyond
 the parked ones above and the damage stages and phantom already noted.
@@ -4384,7 +4384,7 @@ into the neck when the head turns.
 <a id="damage-stages"></a>**Damage stages** (burning cars: `car03`'s six
 fires sit under `BSDamageStage` nodes). FNV and FO4 destroy an object the
 same way, on the mesh and on the record.
-- **Mesh** (`nif/convert_static.py:range_nodes`): FNV's `BSDamageStage`,
+- **Mesh** (`nif/scene_nodes.py:placed_nodes`): FNV's `BSDamageStage`,
   `BSBlastNode` and `BSDebrisNode` are all `BSRangeNode`s with the same
   three bytes (min, max, current) in both games. Each is written as FO4's
   of the same type, name and range, under its nearest kept ancestor (the
@@ -6845,7 +6845,45 @@ projectile has one. The copy takes FNV's force, damage and radius as the
 outer radius, the inner radius scaled with it: the 40 mm grenade does 100
 (the Broadsider shell 550), the missile 200. Plasma stand-ins carry
 `ExplosionMissileShell` without the flag, so they still don't explode.
-Models, lights, sounds and impacts stay the stand-in's.
+
+<a id="projectile-looks"></a>**Projectile and explosion looks (built
+2026-11-30, not played).** Until then models, lights, sounds and impacts
+stayed the stand-in's. A copy now takes FNV's:
+
+- **Projectile model** when the stand-in flies (Missile, Lobber, Arrow), or
+  when both are beams and FNV's mesh names its end. Bullets, hitscan beams in
+  FO4 but missiles in FNV, keep FO4's tracer; flamers keep FO4's stream
+  (FNV's is a `BSStripParticleSystem`, which the converter does not write).
+  FNV's light, muzzle flash light and impact force go in too. FO4's muzzle
+  flash model and flight sounds stay.
+- **Beams.** Fallout4.exe (RVA 0xE1FFB0, 1.11.240) finds the node named
+  exactly `BeamEnd` and scales the beam along Y by distance over that node's
+  Y; a beam without one is not stretched. Vanilla's plain mesh beams
+  (`laserbeamfocusred01`, `tracershotgun01`) are a billboard, strips and
+  `BeamEnd` at 512. FNV's are the same with the end at 2048 (Tesla chain
+  700); its exe holds no such name, so DLC03 numbers its ends (`BeamEnd01`)
+  and two meshes have none. `nif/scene_nodes.py` writes every one as
+  `BeamEnd`. The two without (`lasergreenprojectile.nif`,
+  `pulsegunprojectile.nif`) keep FO4's beam.
+- **Explosion model** always (FNV's 1 without one, FO3's `ArtilleryExplosion`,
+  keeps the stand-in's). Both engines scale it by the blast radius over the
+  distance of `BlastRadiusNode` (Fallout4.exe 0xE26278), which the converter
+  used to flatten; both play `SpecialIdle_AreaEffect`. The old `own_models`
+  list is gone. The image space modifier stays the stand-in's.
+- **Explosion light, Sound 1, Sound 2 and impact set.** `spike/impacts.py`
+  writes each FNV IPDS and IPCT as FO4's. FNV names one impact for each of 12
+  surfaces; FO4 lists (material, impact) pairs, a material left out taking its
+  parent's, so each surface writes its FO4 parent material (and Organic and
+  Metal FO4's actor parents too).
+
+Destruction explosions, mines, thrown weapons, scripts and traps reach the
+same `ProjectileCopies.explosion`, so all take these. The FormIDs of the
+copies are hashed from FNV's as before: none moved.
+
+Three converter gaps closed with it: `NiPSysSphereEmitter` (a frag blast drew
+almost nothing without it), `NiBillboardNode` (glow cards and beams now face
+the camera; not on weapons, creatures or worn meshes) and the two engine nodes
+above.
 
 **Build check (2026-10-28).** GSDocMitchellHouse with every FNV gun in the
 test chest (a scratch harness): 134 WEAP, 82 AMMO, 68 ammo mods. 98 of

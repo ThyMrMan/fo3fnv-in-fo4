@@ -72,9 +72,9 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 | Super mutants wear FNV's armor over FO4's body | FO4's | [G7](#g7), last |
 | 7 creature idle markers empty (protectrons, Mr. Gutsy) | not converted | [G6](#g6) with robot rigs |
 | Robots' corpse poses (19) | not converted | left as drift |
-| 13 armors on other slots and 2 with no FNV worn model keep FO4's worn model; 24 keep FO4's ground model | FO4's | [G8](#g8) |
-| 10 aid items are Fallout4.esm's own (Stimpak, Med-X, Rad-X, blood pack, Cram, Pork n' Beans, Sugar Bombs, bobby pin, Vault 21 suit, one more) | FO4's | [G8](#g8) |
-| Projectiles, explosions and destruction show FO4's models, lights and impacts | FO4's | [G8](#g8) |
+| 13 armors on other slots and 2 with no FNV worn model keep FO4's worn model; 24 keep FO4's ground model | FNV's, built 2026-11-30, not played; the 11 pieces with no worn model keep FO4's | [G8](#g8) |
+| 10 aid items are Fallout4.esm's own (Stimpak, Med-X, Rad-X, blood pack, Cram, Pork n' Beans, Sugar Bombs, bobby pin, Vault 21 suit, one more) | 8 FNV's, built 2026-11-30, not played; the bobby pin and Pip-Boy stay FO4's | [G8](#g8) |
+| Projectiles, explosions and destruction show FO4's models, lights and impacts | FNV's, built 2026-11-30, not played; bullets, flamers and 2 beams keep FO4's model | [G8](#g8) |
 
 ### Character, perks and companions
 
@@ -325,10 +325,20 @@ The [animation plan](fo4_plan_animation.md) phases, one clip pipeline:
 - **Step 2**: `tools/audit/clip_map.py`
   ([clip map](fo4_plan_animation.md#clip-map)).
 
-### <a id="g8"></a>G8. FNV's own looks in place of stand-ins (5 to 7 days, no DLL)
+### <a id="g8"></a>G8. FNV's own looks in place of stand-ins (built 2026-11-30, not played; no DLL)
 
-One pass through the static NIF and particle converters over the record
-copiers:
+As built: [projectile looks](fo4_pipeline.md#projectile-looks) (99 of 147
+PROJ copies and 46 of 47 EXPL copies on FNV's model in FNV and FO3, with FNV's
+light, Sound 1 and 2 and impact set), [full helmets](fo4_replacements.md#full-helmets)
+(43 pieces change path), [ground models](fo4_replacements.md#ground-models)
+(52 pieces), [aid items](fo4_replacements.md#engine-items) (8 FormIDs moved,
+3 default objects overridden). FO4's beams are stretched to a node named
+`BeamEnd`, so FNV's beam meshes work once their end is named that. Needs a full
+build: the static converter changed (billboards, sphere emitters, beam and
+blast nodes), so meshes reconvert. Left on FO4's: bullet and flamer models,
+muzzle flashes, flight sounds.
+
+Planned:
 - projectiles, explosions and destruction take FNV's model, light and
   impact (`spike/projectile_copies.py`, `spike/destruction.py`); FO4's
   bullets and lasers are hitscan beams, so beam models need a check;

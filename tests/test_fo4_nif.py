@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
+from fo4_import.nif.scene_nodes import RANGE_FLAGS, RANGE_NODES
 from fo4_import.nif import bgem, bgsm
 from fo4_import.nif import convert_static as C
 from fo4_import.nif import creature as CR
@@ -909,14 +910,14 @@ def test_a_fire_addon_maps_to_fo4s_by_name_and_damage_stages_keep_theirs():
     assert [b['value'] for k, b in barrel.blocks if k == 'BSValueNode'] == [4]
     ranges = {car.strings[b['name']]: (k, b['range'], b['flags'],
                                        sorted(car.blocks[c][1]['value'] for c in b['children']))
-              for k, b in car.blocks if k in C.RANGE_NODES}
+              for k, b in car.blocks if k in RANGE_NODES}
     assert ranges == {
-        'DamageStage3': ('BSDamageStage', (3, 3, 0), C.RANGE_FLAGS, [5]),
-        'DamageStage2-3': ('BSDamageStage', (2, 3, 0), C.RANGE_FLAGS, [5, 5, 5]),
-        'DamageStage1-3': ('BSDamageStage', (1, 3, 0), C.RANGE_FLAGS, [4, 4]),
-        'BlastNode2': ('BSBlastNode', (2, 2, 0), C.RANGE_FLAGS, []),
-        'BlastNode4': ('BSBlastNode', (4, 4, 0), C.RANGE_FLAGS, [])}
-    assert all(i in car.blocks[0][1]['children'] for i, (k, _) in enumerate(car.blocks) if k in C.RANGE_NODES)
+        'DamageStage3': ('BSDamageStage', (3, 3, 0), RANGE_FLAGS, [5]),
+        'DamageStage2-3': ('BSDamageStage', (2, 3, 0), RANGE_FLAGS, [5, 5, 5]),
+        'DamageStage1-3': ('BSDamageStage', (1, 3, 0), RANGE_FLAGS, [4, 4]),
+        'BlastNode2': ('BSBlastNode', (2, 2, 0), RANGE_FLAGS, []),
+        'BlastNode4': ('BSBlastNode', (4, 4, 0), RANGE_FLAGS, [])}
+    assert all(i in car.blocks[0][1]['children'] for i, (k, _) in enumerate(car.blocks) if k in RANGE_NODES)
 
 
 def test_shapes_under_a_damage_stage_go_under_it():

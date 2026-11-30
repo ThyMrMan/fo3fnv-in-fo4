@@ -180,7 +180,7 @@ Build, NVWillow, Better Brotherhood) passes a literal slot; a variable
 slot is a `;NE:` note reading None.
 
 Limit: an armor the replacements table maps to a vanilla FO4 item
-(`"as": "item"`, 2 of 28 armor entries) is FO4's own record and carries
+(`"as": "item"`, the Pip-Boy alone by default) is FO4's own record and carries
 no slot keyword, so a slot test never finds it.
 
 ## <a id="skill-gates"></a>Lock and terminal gates (built 2026-10-21, not yet played)

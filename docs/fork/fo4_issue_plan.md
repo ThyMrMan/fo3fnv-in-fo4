@@ -132,7 +132,7 @@ One play session can cover most of these. Each row names where to look.
 | Tree LOD | Low | Fixed 2026-11-09, not built: Joshua tree A (1,304 placed) uses FNV's own `_lod.nif`; dead trees 02–04, evergreens and the hardwood get cards from Fallout 3's tree LOD atlas; the 3 SpeedTree TREEs get billboard cards. That adds about 19,500 LODGen rows to WastelandNV's 15,664, 18,000 of them shrubs. Not covered: TreeDead01/05 and FNV's own sassafras, aspen and juniper (about 600 placed), which have no billboard to use. Look from Black Mountain toward the Strip | [tree LOD](fo4_pipeline.md#tree-lod) |
 | Challenges left out (44) | Medium | Damage and body-part challenges through a combat-hit perk entry; "3/10" needs a goal in the Pip-Boy tab (DLL) | [challenges](fo4_pipeline.md#challenges-left-out) |
 | Unconverted script functions | Medium | Rerun the marker census (several were converted since the count); then one function at a time. Since f3nv-0.7 the native rows are built (659 → 510 markers) | [markers](script_markers.md#not-built) |
-| Projectile looks and sounds | Low | FNV's projectile models, lights and sounds on the copies | [projectiles](fo4_pipeline.md#projectile-copies) |
+| Projectile looks and sounds | Low | Built 2026-11-30, not played ([looks](fo4_pipeline.md#projectile-looks)): FNV's projectile models, lights and sounds on the copies | [projectiles](fo4_pipeline.md#projectile-copies) |
 
 ## <a id="xlarge"></a>5. Extra large (XL)
 

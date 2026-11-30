@@ -11,6 +11,7 @@ import pytest
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import guns, projectiles as P
+from fo4_import.spike import impacts as I
 from fo4_import.spike import projectile_copies as C
 from fo4_import.spike.attack_spells import ENIT_EXPLOSION, pack_explosion_ench
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
@@ -160,7 +161,7 @@ def test_an_inert_thrown_copy_shows_fnvs_model_and_takes_its_pickup_and_pinning(
     bounds replaced in place, the stand-in's texture hashes dropped."""
     spear = {'DATA.Flags': str(0x144)}
     flags = struct.unpack_from('<H', C.thrown(_stand_in(0x108), spear, {}))[0]
-    assert flags & C.THROWN_FLAGS == 0x140 and C.inert(spear) and not C.inert({'DATA.Flags': '6'})
+    assert flags & C.THROWN_FLAGS == 0x140
     subs = [(b'EDID', b'x\0'), (b'OBND', bytes(12)), (b'FULL', b''), (b'MODL', b'old\0'), (b'MODT', b'h'), (b'DNAM', b'')]
     out = C.with_model(subs, 'Weapons\\spear.nif', (1, 2, 3, 4, 5, 6))
     assert [t for t, _ in out] == [b'EDID', b'OBND', b'FULL', b'MODL', b'DNAM']
@@ -190,44 +191,99 @@ def test_a_copy_takes_fnvs_name_never_the_stand_ins_string_id():
     assert b'FULL' not in dict(subrecords(C._with(subs, {'EditorID': 'X'}, b'DNAM', b'new')))
 
 
-def _copies(made_mesh: list) -> C.ProjectileCopies:
-    """ProjectileCopies over one frag stand-in (PROJ 0x10 exploding as EXPL 0x20) and a recording mesh()."""
+def _copies(made_mesh: list, written: 'dict | None' = None) -> C.ProjectileCopies:
+    """ProjectileCopies over one frag stand-in (PROJ 0x10 exploding as EXPL 0x20) and a recording mesh() and writer."""
     copies = C.ProjectileCopies.__new__(C.ProjectileCopies)
-    writer = SimpleNamespace(derive_formid=lambda site, key: 0x800, add_record=lambda sig, body: made_mesh.append(sig))
-    copies.builder = SimpleNamespace(writer=writer, counts=Counter(),
-                                     mesh=lambda model: made_mesh.append(model) or (f'FNV\\{model}', None))
+    written = {} if written is None else written
+    writer = SimpleNamespace(derive_formid=lambda site, key: 0x800,
+                             add_record=lambda sig, body: written.update({sig: dict(subrecords(body[24:]))}))
+    copies.builder = SimpleNamespace(writer=writer, counts=Counter(), export_dir=P.TABLE.parent,
+                                     mesh=lambda model: made_mesh.append(model) or (f'FNV\\{model}', None),
+                                     bases={0x71: ('LIGH', {})}, base=lambda fid: 0x1000 | fid,
+                                     sounds=SimpleNamespace(descriptor=lambda fid: fid and 0x2000 | fid))
     copies.made, copies.fuses, copies.enchantments, copies.spells = {}, {}, {}, None
     copies.kills = SimpleNamespace(marked=lambda *a: None)
-    copies.own_models = frozenset({'GrenadeGasExplosion'})
-    copies.vanilla = {0x10: [(b'EDID', b'\0'), (b'MODL', b'frag.nif\0'), (b'DNAM', _stand_in(C.EXPLODES, 0x20))],
+    copies.impacts = SimpleNamespace(data_set=lambda fid: fid and 0x3000 | fid)
+    copies.vanilla = {0x10: [(b'EDID', b'\0'), (b'MODL', b'frag.nif\0'),
+                             (b'DNAM', _stand_in(C.EXPLODES, 0x20) + bytes(64))],
                       0x20: [(b'EDID', b'\0'), (b'MODL', b'blast.nif\0'), (b'DATA', bytes(64))]}
-    copies.explosions = {0x30: {'EditorID': 'GrenadeGasExplosion', 'Model.MODL': 'smoke.nif', 'DATA.Radius': '128'},
-                         0x40: {'EditorID': 'GrenadeFragExplosion', 'Model.MODL': 'frag.nif', 'DATA.Radius': '900'}}
+    copies.explosions = {0x40: {'EditorID': 'GrenadeFragExplosion', 'Model.MODL': 'blast_fnv.nif', 'DATA.Radius': '900',
+                                'DATA.Light': '00000071', 'DATA.Sound1': '00000072', 'DATA.Sound2': '00000073',
+                                'DATA.ImpactDataSet': '00000074'}}
     return copies
 
 
-def test_a_thrown_copy_takes_fnvs_model_when_its_weapon_does():
-    """Lit dynamite (an fnv-mode weapon) flies FNV's projectile mesh; a stats-mode frag keeps the stand-in's.
-    See: docs/fork/fo4_thrown_weapons.md#first-play
-    """
-    made = []
-    dynamite = {'FormID': '00000001', 'EditorID': 'D', 'Model.MODL': 'dynamiteThrown.nif', 'DATA.Flags': '6'}
-    _copies(made).copy(0x10, dynamite, True, own_model=True)
-    frag = {'FormID': '00000002', 'EditorID': 'F', 'Model.MODL': 'GrenadeFrag.nif', 'DATA.Flags': '6'}
-    _copies(made).copy(0x10, frag, True)
-    assert 'dynamiteThrown.nif' in made and 'GrenadeFrag.nif' not in made
+def test_a_flying_copy_shows_fnvs_model_lights_and_impact_force():
+    """A stats-mode frag flies FNV's mesh; FNV's light, no muzzle light, its impact force."""
+    made, written = [], {}
+    frag = {'FormID': '00000002', 'EditorID': 'F', 'Model.MODL': 'GrenadeFrag.nif', 'DATA.Flags': '6',
+            'DATA.Light': '00000071', 'DATA.MuzzleFlashLight': '00000000', 'DATA.ImpactForce': '2.0'}
+    _copies(made, written).copy(0x10, frag, True)
+    proj = written['PROJ']
+    assert made[-1] == 'GrenadeFrag.nif' and proj[b'MODL'] == b'FNV\\GrenadeFrag.nif\0'
+    assert struct.unpack_from('<II', proj[b'DNAM'], C.LIGHT_AT) == (0x1071, 0)
+    assert struct.unpack_from('<f', proj[b'DNAM'], C.IMPACT_AT) == (2.0,)
 
 
-def test_a_listed_explosion_shows_fnvs_own_model():
-    """The gas cloud keeps FNV's smoke mesh; an unlisted frag blast keeps the stand-in's.
-    See: docs/fork/fo4_thrown_weapons.md#explosion-models
+def test_a_bullet_and_a_flamer_keep_fo4s_model(monkeypatch):
+    """A beam stand-in shows FNV's mesh only for FNV's own beam, its end named; a flame stand-in never."""
+    copies = _copies([])
+    monkeypatch.setattr(C, 'export_file', lambda *a: SimpleNamespace(is_file=lambda: True))
+    monkeypatch.setattr(C, 'fnv_nif', lambda path: None)
+    ends = {}
+    monkeypatch.setattr(C, 'beam_ends', lambda root: ends['named'])
+    laser, bullet = ({'Model.MODL': 'a.nif', 'DATA.Type': kind} for kind in ('4', '1'))
+    for named in (True, False):
+        ends['named'] = named
+        assert copies.own_model(C.BEAM, laser) == named
+        assert not copies.own_model(C.BEAM, bullet) and not copies.own_model(8, bullet)
+    assert copies.own_model(1, bullet) and not copies.own_model(1, {})
+
+
+def test_an_explosion_copy_shows_fnvs_model_light_sounds_and_impacts():
+    """FNV's model and the four FormIDs at DATA's head; a model that does not convert keeps the stand-in's.
+    See: docs/fork/fo4_pipeline.md#projectile-looks
     """
-    made = []
-    copies = _copies(made)
-    copies._explosion(0x20, {'DATA.Explosion': '00000030'}, _stand_in(C.EXPLODES, 0x20))
-    copies._explosion(0x20, {'DATA.Explosion': '00000040'}, _stand_in(C.EXPLODES, 0x20))
-    assert 'smoke.nif' in made and 'frag.nif' not in made
-    assert P.load_own_models() >= {'GrenadeGasExplosion'}
+    made, written = [], {}
+    _copies(made, written).explosion(0x20, 0x40)
+    expl = written['EXPL']
+    assert made == ['blast_fnv.nif'] and expl[b'MODL'] == b'FNV\\blast_fnv.nif\0'
+    assert struct.unpack_from('<4I', expl[b'DATA']) == (0x1071, 0x2072, 0x2073, 0x3074)
+    copies = _copies([], written)
+    copies.builder.mesh = lambda model: ('', None)
+    copies.explosion(0x20, 0x40)
+    assert written['EXPL'][b'MODL'] == b'blast.nif\0'
+
+
+def _impacts(written: dict) -> I.Impacts:
+    """Impacts over one FNV set (dirt and metal) with a recording writer."""
+    made = I.Impacts.__new__(I.Impacts)
+    made.made, made.materials = {}, {name: i + 1 for i, name in enumerate(n for v in I.MATERIALS.values() for n in v)}
+    ipct = {'EditorID': 'Dirt', 'DATA': '8FC2753D' + '01000000' + '00007041' + '00008041' + '02000000' + '01000000',
+            'DODT': bytes(36).hex(), 'DNAM': '00000071', 'SNAM': '00000072', 'Model.MODL': 'dirt.nif'}
+    made.records = {'IPDS': {1: {'EditorID': 'Set', 'DATA.Dirt': '00000002', 'DATA.Metal': '00000003'}},
+                    'IPCT': {2: ipct, 3: {**ipct, 'EditorID': 'Metal', 'DNAM': '00000000', 'Model.MODL': ''}}}
+    writer = SimpleNamespace(derive_formid=lambda site, key: int(key, 16) + (0x900 if 'IPCT' in site else 0x800),
+                             add_record=lambda sig, body: written.setdefault(sig, []).append(
+                                 list(subrecords(body[24:]))))
+    made.builder = SimpleNamespace(writer=writer, counts=Counter(), mesh=lambda model: ('FNV' + model, None),
+                                   bases={0x71: ('TXST', {})}, base=lambda fid: 0x1000 | fid,
+                                   sounds=SimpleNamespace(descriptor=lambda fid: fid and 0x2000 | fid))
+    return made
+
+
+def test_an_impact_set_lists_its_surfaces_by_material_and_each_impact_once():
+    """Dirt and Metal, Metal's actors too; an impact with no decal set says so and keeps its sound."""
+    written = {}
+    impacts = _impacts(written)
+    assert impacts.data_set(1) == impacts.data_set(1) == 0x801 and impacts.data_set(9) == 0
+    pairs = [struct.unpack('<II', b) for t, b in written['IPDS'][0] if t == b'PNAM']
+    metal = [impacts.materials[n] for n in ('Material_Metal', 'MaterialActorMetal')]
+    assert pairs == sorted([(impacts.materials['Material_Dirt'], 0x902)] + [(m, 0x903) for m in metal])
+    dirt, bare = (dict(subs) for subs in written['IPCT'])
+    assert [t for t, _ in written['IPCT'][0]] == [b'EDID', b'MODL', b'DATA', b'DODT', b'DNAM', b'SNAM']
+    assert dirt[b'DATA'][20:] == bytes(4) and dirt[b'DNAM'] == struct.pack('<I', 0x1071)
+    assert bare[b'DATA'][20:] == b'\1\0\0\0' and b'DODT' not in bare and b'MODL' not in bare and b'SNAM' in bare
 
 
 def test_an_explosion_enchantment_is_laid_out_as_vanillas():

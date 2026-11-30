@@ -298,6 +298,7 @@ def _lists(builder, data_dir: Path) -> None:
     builder.items.write_type_lists()
     builder.package_types.write()
     builder.consumables.write_ammo()
+    builder.consumables.write_default_objects()
     builder.consumables.poisons.write()
     builder.idles.write(data_dir)
     builder.furniture_poses.write(data_dir)

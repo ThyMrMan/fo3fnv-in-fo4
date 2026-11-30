@@ -37,6 +37,7 @@ COLLIDER = (('bounce', 'f'), ('spawn_on_collide', 'B'), ('die_on_collide', 'B'),
 #: Fixed layouts: block type -> its fields in order.
 SPECS = {
     'NiPSysBoxEmitter': EMITTER + (('width', 'f'), ('height', 'f'), ('depth', 'f')),
+    'NiPSysSphereEmitter': EMITTER + (('radius', 'f'),),
     'NiPSysCylinderEmitter': EMITTER + (('radius', 'f'), ('height', 'f')),
     'NiPSysAgeDeathModifier': MODIFIER + (('spawn_on_death', 'B'), ('spawn_modifier', 'i')),
     'NiPSysSpawnModifier': MODIFIER + (('num_spawn_generations', 'H'), ('percentage_spawned', 'f'),

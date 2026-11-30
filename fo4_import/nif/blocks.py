@@ -129,6 +129,18 @@ def pack_range_node(b: dict) -> bytes:
     return pack_node(b) + bytes(b['range'])
 
 
+def read_billboard(r: Reader) -> dict:
+    """NiBillboardNode: a NiNode and its facing mode."""
+    out = read_node(r)
+    out['mode'] = r.take('H')
+    return out
+
+
+def pack_billboard(b: dict) -> bytes:
+    """NiBillboardNode's bytes."""
+    return pack_node(b) + struct.pack('<H', b['mode'])
+
+
 def read_bsx(r: Reader) -> dict:
     """BSXFlags: a name and an integer."""
     return {'name': r.take('i'), 'value': r.take('I')}
@@ -422,7 +434,7 @@ def _vertex_array(verts: list, attrs: int) -> 'bytes | None':
 #: Block type -> (reader, packer). NiNode subclasses that add nothing share NiNode's.
 BLOCKS = {
     'NiNode': (read_node, pack_node), 'BSFadeNode': (read_node, pack_node), 'BSLeafAnimNode': (read_node, pack_node),
-    'BSValueNode': (read_value_node, pack_value_node),
+    'BSValueNode': (read_value_node, pack_value_node), 'NiBillboardNode': (read_billboard, pack_billboard),
     **dict.fromkeys(('BSRangeNode', 'BSBlastNode', 'BSDamageStage', 'BSDebrisNode'), (read_range_node, pack_range_node)),
     'BSXFlags': (read_bsx, pack_bsx), 'NiStringExtraData': (read_string_extra, pack_string_extra),
     'NiAlphaProperty': (read_alpha, pack_alpha),
