@@ -88,9 +88,19 @@ Confirmed in the exported files:
 | `2hmpowerattack.kf` | `AttackRightPower` |
 | brahmin `mtforward.kf` | `FastForward` |
 
-`clip_groups(root)` reads every `.kf` under a folder (hurt variants left out)
-from its string table; the 10 older 20.0.0.4 files in
-`characters\_male\idleanims` have none and are decoded instead.
+FNV plays groups from the skeleton's own folder, `Locomotion` and
+`Locomotion\Hurt` (fnv_decomp `modelloader.cpp`, `0x447330`), `Locomotion\Child`,
+`Female` or `Male` for people only (`actor.cpp`, `0x8b73f0`), and the
+`SpecialAnims` files a record lists. A clip in `IdleAnims` plays only through an
+IDLE record, whatever its sequence is named. `clip_groups(root)` reads the first
+two and SpecialAnims from each file's string table (decoded where it has none).
+
+Until 2026-11-30 it read every subfolder but Hurt: on `characters\_male`
+(LegionCreature, which nothing places or lists) the walk was
+`idleanims\dlc05cryopodcowboyexit.kf` (its sequence is named `Forward`), the run the
+child's, the power attack a VATS clip. Reading both games' and all the add-ons' creature folders
+again, only `characters\_male` changes (walk, run, backward and power attack are the
+`h2h` clips, run speeds without the child's and the sexes' clips).
 
 Switching attacks and run speeds from file names to sequence names changed 6 of
 77 FNV/FO3 folders' attack groups (the mirelurk king and `hillfolk1` gain power

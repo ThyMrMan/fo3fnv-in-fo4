@@ -44,6 +44,8 @@ ATTACKS_BEFORE = (b'SPOR', b'OCOR', b'GWOR', b'ECOR', b'PRKZ', b'PRKR', b'PRPS',
                   b'AIDT')
 #: FNV .kf file name prefixes (hand type, then movement: FalloutNV.exe 0x5f38d0); the group is the sequence's name.
 KF_PREFIX = re.compile(r'^(?:pa)?(?:h2h|1hm|2hm|1hp|2hr|2ha|2hh|2hl|1gt|1md|1lm)?(?:sneak|swim|fly)?')
+#: The folders under a creature's skeleton FNV plays groups from (Hurt left out); IdleAnims' are only IDLE records'.
+GROUP_FOLDERS = ('.', 'locomotion', 'specialanims')
 #: FNV normal-attack groups (0x1A..0x44, Attack9) and power-attack groups by direction (0x5C..0x60).
 NORMAL_GROUPS = frozenset({'attackleft', 'attackright', *(f'attack{n}' for n in range(3, 10))})
 POWER_GROUPS = {'attackpower': 'Normal', 'attackforwardpower': 'Forward', 'attackbackpower': 'Back',
@@ -66,10 +68,12 @@ def weapon_prefix(name: str) -> str:
 
 @functools.cache
 def clip_groups(root: Path) -> dict:
-    """{FNV animation group: [its .kf files under `root`, sorted]}, hurt variants left out; {} without the folder."""
+    """{FNV animation group: [its .kf files in `root` and its GROUP_FOLDERS, sorted]}; {} without the folder.
+    See: docs/fork/fo4_auto_rig_plan.md#groups
+    """
     out = {}
     for kf in sorted(root.rglob('*.kf')) if root.is_dir() else ():
-        if 'hurt' not in (p.lower() for p in kf.relative_to(root).parts):
+        if str(kf.parent.relative_to(root)).lower() in GROUP_FOLDERS:
             for name in _sequences(kf):
                 out.setdefault(group_name(name), []).append(kf)
     return out

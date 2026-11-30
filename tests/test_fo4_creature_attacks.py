@@ -87,3 +87,14 @@ def test_the_attack_race_and_list_replace_the_stand_ins_where_vanilla_puts_them(
     out = list(subrecords(CA.with_attacks(0x1234, new)(body)))
     assert [t for t, _ in out] == [b'RNAM', b'ATKR', b'ATKD', b'ATKE', b'PRKZ']
     assert dict(out)[b'ATKR'] == struct.pack('<I', 0x1234) and dict(out)[b'ATKE'] == b'new\0'
+
+
+def test_groups_come_from_the_folders_fnv_plays_them_from(tmp_path, monkeypatch):
+    """The skeleton's folder, Locomotion and SpecialAnims; not a person's Male, Hurt, or an IDLE record's IdleAnims."""
+    places = ('', 'Locomotion', 'SpecialAnims', 'IdleAnims', 'Locomotion/Male', 'Locomotion/Hurt')
+    for place in places:
+        (tmp_path / place).mkdir(parents=True, exist_ok=True)
+        (tmp_path / place / 'a.kf').write_bytes(b'kf')
+    monkeypatch.setattr(CA, '_sequences', lambda kf: ['Forward'])
+    found = [kf.parent.relative_to(tmp_path).as_posix() for kf in CA.clip_groups(tmp_path)['forward']]
+    assert sorted(found) == ['.', 'Locomotion', 'SpecialAnims']

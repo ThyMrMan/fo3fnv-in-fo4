@@ -113,7 +113,8 @@ plays the clip over the idle by the same code, so a wrong rule there would not s
 Found in the viewer, not checked in game. The spore carrier, Tunneler (16 to 24 units)
 and Raven (2 to 3) bodies it found off FNV's ([binds](fo4_own_rig.md#own-binds)), the fire ant's silent attacks
 ([sound keys](fo4_own_rig.md#sound-keys)), and the Think Tank's and Creeper's untracked bones
-([below](fo4_own_rig.md#untracked)) are fixed; the rest are not.
+([below](fo4_own_rig.md#untracked)) and LegionCreature's wrong walk
+([groups](fo4_auto_rig_plan.md#groups)) are fixed; the rest are not.
 
 Every check passes: gecko, mantis, nightstalker, centaur, giant rat, giant ant,
 queen ant, spore plant, spore carrier, Raven, fire ant; FO3's centaur, ant and queen;
@@ -122,7 +123,6 @@ Steel add no own rig.
 
 | Creature | What is wrong | Whose |
 |---|---|---|
-| `FNVCharacters_male` (derived, LegionCreature) | WalkForward is `dlc05cryopodcowboyexit.kf`; whether it is ever placed is not checked | ours |
 | Securitron, cazador, hillfolk, Zeta's maintenance robot | hit reactions or attacks start 50-142 units from CombatIdle; FNV's own poses, but our hit state is entered without a blend and may pop | check in game |
 | Cazador | Idle (stinger 33.6) and TurnLeft (antennae 58.4) do not close | FNV's clip |
 | Securitron | its wheel does not close | harmless |
