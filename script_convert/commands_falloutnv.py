@@ -20,6 +20,7 @@ from script_convert.constants import (FALLOUT4_POSE_PREFIX, FALLOUT4_USE_WEAPON_
                                       safe_property_name, typed_already)
 from script_convert.anim_action_falloutnv import anim_action
 from script_convert.anim_playing_falloutnv import anim_playing
+from script_convert.lambdas_fallout4 import call_after, call_when, set_event_handler
 from script_convert.script_helpers import PC_MOVED_CELL
 from script_convert.command_rows import ACTOR, COMMAND_ROWS, OBJREF, Cmd
 from script_convert.constants_falloutnv import ITEM_TYPE_LISTS
@@ -612,6 +613,9 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'getanimaction': anim_action,
                     'isanimplaying': anim_playing,
                     'getpcmovedcell': pc_moved_cell,
+                    **dict.fromkeys(('callafterseconds', 'callafterframes'), call_after),
+                    'callwhen': call_when,
+                    **dict.fromkeys(('seteventhandler', 'seteventhandleralt'), set_event_handler),
                     'setforcesneak': force_sneak,
                     'playbink': play_bink,
                     'isplayertagskill': tag_skill,

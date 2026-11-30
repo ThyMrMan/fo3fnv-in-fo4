@@ -17,6 +17,7 @@ single files, palettes, silence, picked by conditions.
   6 to 20, as Fallout4.esm's explore tracks). A dungeon set plays its
   explore loop. A MUSC naming a file plays it; one naming a folder, or none,
   is silence.
+- A script's PlayMusic plays its MUSC's files once over that music (played).
 - An interior's music is its audio marker's, else its XCMO's. Outdoors each
   marker becomes a music region (a 16-sided polygon of its radius, priority
   rising as radii shrink, so a town's zone wins over the desert around it),
@@ -53,12 +54,16 @@ DAY = ((0x60, 6.0), (0xA0, 20.0))
 NIGHT = ((0x81, 6.0), (0x41, 20.0))
 #: FO4 MUSC defaults (Fallout4.esm's MUSDungeonA): cycle tracks, priority 80, fade 4 s.
 MUSC_FLAGS, PRIORITY, FADE = 0x04, 80, 4.0
+#: A script's music (Fallout4.esm's MUSReward, without its ducking): one selection, not queued, over cell music.
+PLAYED_FLAGS, PLAYED_PRIORITY = 0x41, 50
 #: A music region's sides, its RDAT type (sound) and the priority of the widest zone.
 SIDES, SOUND, BASE_PRIORITY = 16, 7, 10
 #: FNV's audio marker (an engine form) and an exterior cell's size.
 AUDIO_MARKER, CELL_UNITS = 0x23, 4096.0
 #: ledger sites: a music type (key: FNV MSET, MUSC or 'silence'), a track (key: its file), a zone (key: the marker).
 MUSIC_SITE, TRACK_SITE, ZONE_SITE = 'FNV music', 'FNV music track', 'FNV music zone'
+#: ledger site of a script's music type (key: its MUSC's EditorID, lower case).
+PLAYED_SITE = 'FNV script music'
 
 
 def music_of(builder) -> 'Music':
@@ -128,6 +133,27 @@ class Music:
             self.made[fnv] = self._musc(self.builder.fnv_id(fnv), f'FNV_{rec["EditorID"]}', [track])
         return self.made[fnv]
 
+    def played(self, name: str) -> 'int | None':
+        """The music type PlayMusic plays for FNV MUSC `name` (any case): one of its files, or its folder's, once
+        over the cell's music; None for another name, or one with no file the game ships (1NoMusic's silence).
+        See: docs/fork/fo4_plan_closing_drift.md#g17
+        """
+        rec = next((r for r in self.musc.values() if r.get('EditorID', '').lower() == name.lower()), {})
+        key = f'played {name.lower()}'
+        files = self._files(rec.get('FNAM.FileName', ''))
+        if files and key not in self.made:
+            fid = self.builder.writer.derive_formid(PLAYED_SITE, name.lower())
+            tracks = [self._file_track(file, ()) for file in files]
+            self.made[key] = self._musc(fid, f'FNV_{rec["EditorID"]}Played', tracks, PLAYED_FLAGS, PLAYED_PRIORITY, 0.0)
+        return self.made.get(key)
+
+    def _files(self, name: str) -> list:
+        """The shipped music files FNV name `name` gives: itself, or a folder's; [] for none."""
+        path = export_file(self.builder.export_dir, 'music', name.replace('\\', '/').rstrip('/'))
+        if not name or not path.exists():
+            return []
+        return sorted(name + p.name.lower() for p in path.iterdir()) if path.is_dir() else [name]
+
     def controller(self, fnv: int) -> int:
         """FNV ALOC `fnv`'s music: its first location or neutral set, else silence."""
         subs = self.fnv.get(fnv, [])
@@ -177,10 +203,11 @@ class Music:
             self.tracks[key] = fid
         return self.tracks[key]
 
-    def _musc(self, fid: int, edid: str, tracks: list) -> int:
-        """Write a music type `edid` cycling `tracks` on `fid`; `fid`."""
-        subs = pack_subrecord('EDID', edid.encode('cp1252') + b'\0') + R.pack_u32('FNAM', MUSC_FLAGS)
-        subs += pack_subrecord('PNAM', struct.pack('<HH', PRIORITY, 0)) + pack_subrecord('WNAM', struct.pack('<f', FADE))
+    def _musc(self, fid: int, edid: str, tracks: list, flags: int = MUSC_FLAGS, priority: int = PRIORITY,
+              fade: float = FADE) -> int:
+        """Write a music type `edid` of `tracks` on `fid`; `fid`."""
+        subs = pack_subrecord('EDID', edid.encode('cp1252') + b'\0') + R.pack_u32('FNAM', flags)
+        subs += pack_subrecord('PNAM', struct.pack('<HH', priority, 0)) + pack_subrecord('WNAM', struct.pack('<f', fade))
         subs += pack_subrecord('TNAM', struct.pack(f'<{len(tracks)}I', *tracks))
         self.builder.writer.add_record('MUSC', pack_fo4_record('MUSC', fid, 0, subs))
         self.builder.counts['music types'] += 1

@@ -59,6 +59,9 @@ _NATIVES = {
     'setrumble': Cmd('Game.ShakeController({f0}, {f1}, {f2})'),
     'setcriticalstage': Cmd('{ref}.SetCriticalStage({ref}.CritStage_{s0})', ACTOR, flags='actor_only'),
     'fireweapon': Cmd('{p0}.Fire({ref})', OBJREF, types={0: 'Weapon'}),
+    'isplayergrabbedref': Cmd('(Game.GetPlayerGrabbedRef() == {p0})', types={0: 'ObjectReference'},
+                              flags='bare_bool cmp_bool'),
+    'playmusic': Cmd('TES4Polyfill.PlayMusic({p0})', types={0: 'MusicType'}),
     'systemsave': Cmd('Game.RequestSave()', max_args=0),
     'forcesave': Cmd('Game.RequestSave()', max_args=0),
     'attachashpile': Cmd('{ref}.AttachAshPile()', ACTOR, flags='actor_only', max_args=0),
@@ -71,6 +74,18 @@ _NATIVES = {
     'getxpfornextlevel': Cmd('Game.GetXPForLevel(Game.GetPlayer().GetLevel() + 1)', flags='zero_arg'),
     'showallmapmarkers': Cmd('Game.ShowAllMapMarkers()', max_args=0),
     'setactorfullname': Cmd('{ref}.GetBaseObject().SetName({p0}.GetName())', OBJREF, types={0: 'Message'}),
+}
+
+#: FO3/FNV commands on state F3NV_State keeps (docs/fork/fo4_plan_closing_drift.md#g16).
+_KEPT_STATE = {
+    'ignorecrime': Cmd('TES4Polyfill.IgnoreCrime({ref}, {b0})', ACTOR, flags='actor_only'),
+    'getignorecrime': Cmd('TES4Polyfill.GetIgnoreCrime({ref})', ACTOR, flags='actor_only zero_arg'),
+    'setinchargen': Cmd('TES4Polyfill.SetInCharGen({b0})'),
+    'getinchargen': Cmd('TES4Polyfill.GetInCharGen()', flags='zero_arg'),
+    'resetinventory': Cmd('TES4Polyfill.ResetInventory({ref})', OBJREF),
+    'setpackduration': Cmd('TES4Polyfill.SetPackDuration({ref} as Actor, {f0})', OBJREF, defaults={0: '0.0'}),
+    'startcannibal': Cmd('TES4Polyfill.StartCannibal({a0} as Actor, {ref})', OBJREF),
+    'hasbeeneaten': Cmd('TES4Polyfill.HasBeenEaten({ref})', OBJREF, flags='bare_bool cmp_bool zero_arg'),
 }
 
 #: TES4 command -> its Fallout 4 row, then keyed by the Skyrim row it replaces.
@@ -136,10 +151,6 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'isplayerinregion': Cmd('TES4Polyfill.InRegion({p0})', types={0: 'GlobalVariable'}, flags='cmp_bool'),
     'getcurrentaiprocedure': Cmd('TES4Polyfill.AIProcedure({ref})', ACTOR, flags='actor_only zero_arg'),
     'islimbgone': Cmd('TES4Polyfill.LimbGone({ref}, {i0})', ACTOR, flags='actor_only cmp_bool'),
-    'ignorecrime': Cmd('TES4Polyfill.IgnoreCrime({ref}, {b0})', ACTOR, flags='actor_only'),
-    'getignorecrime': Cmd('TES4Polyfill.GetIgnoreCrime({ref})', ACTOR, flags='actor_only zero_arg'),
-    'setinchargen': Cmd('TES4Polyfill.SetInCharGen({b0})'),
-    'getinchargen': Cmd('TES4Polyfill.GetInCharGen()', flags='zero_arg'),
     'ishardcore': Cmd(f'{_HARDCORE[0]}.IsOn()', self_type=_HARDCORE, flags='zero_arg cmp_bool'),
     'isalwayshardcore': Cmd(f'{_HARDCORE[0]}.IsAlways()', self_type=_HARDCORE, flags='zero_arg cmp_bool'),
     'behemoth': Cmd(f'{_HARDCORE[0]}.IsAlways()', self_type=_HARDCORE, flags='zero_arg cmp_bool'),
@@ -155,7 +166,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
                          self_type=_av('TalkedToPC'), flags='actor_only zero_arg cmp_bool'),
     'gettalkedtopcp': Cmd(f'({{ref}}.GetValue({av_property("TalkedToPC")}) != 0.0)', ACTOR,
                           self_type=_av('TalkedToPC'), flags='actor_only zero_arg cmp_bool'),
-    **_NATIVES,
+    **_NATIVES, **_KEPT_STATE,
 }.items()}
 
 

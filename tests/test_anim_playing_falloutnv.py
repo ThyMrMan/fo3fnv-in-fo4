@@ -5,7 +5,7 @@ See: docs/fork/fo4_plan_script_functions.md#phases
 
 from types import SimpleNamespace
 
-from script_convert import anim_playing_falloutnv as A
+from script_convert import anim_playing_falloutnv as A, anim_store_falloutnv as S
 from script_convert.tes4 import nodes as N
 
 
@@ -21,7 +21,7 @@ def test_only_a_bare_get_linked_ref_marks_a_variable():
 
 def test_a_linked_variable_takes_its_linked_references_models(monkeypatch):
     """The script sits on base 0x10, placed as 0x20 linked to 0x30 (a vertibird): the vertibird's model."""
-    monkeypatch.setattr(A, '_placements', lambda folder: ({'00000010': ['00000020']}, {'00000020': '00000030'}))
+    monkeypatch.setattr(S, 'placements', lambda folder: ({'00000010': ['00000020']}, {'00000020': '00000030'}))
     xref = SimpleNamespace(export_dir='x', script_formid_to_edid={'00000001': 'VertibirdSCRIPT'},
                            attached_records=lambda fid: ['00000010'], record_base={'00000030': '00000040'},
                            record_model={'00000040': 'vertibird.nif', '00000010': 'handle.nif'}, edid_to_formid={})
@@ -32,7 +32,7 @@ def test_a_linked_variable_takes_its_linked_references_models(monkeypatch):
 
 def test_a_linked_variable_names_its_linked_references_bases(monkeypatch):
     """linked_bases follows the placed reference's XLKR to its base; another name or no export gives none."""
-    monkeypatch.setattr(A, '_placements', lambda folder: ({'00000010': ['00000020']}, {'00000020': '00000030'}))
+    monkeypatch.setattr(S, 'placements', lambda folder: ({'00000010': ['00000020']}, {'00000020': '00000030'}))
     xref = SimpleNamespace(export_dir='x', script_formid_to_edid={'00000001': 'PodSCRIPT'},
                            attached_records=lambda fid: ['00000010'], record_base={'00000030': '00000040'})
     ctx = SimpleNamespace(xref=xref, sc=SimpleNamespace(edid='PodSCRIPT', linked_vars=frozenset({'mylink'})))

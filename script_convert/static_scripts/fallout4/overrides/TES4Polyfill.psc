@@ -882,6 +882,81 @@ F3NV_State Function SourceState() Global
 EndFunction
 
 ; fallout4: new
+Function AnimPlayed(ObjectReference akRef, String asGroup, Float afSeconds) Global
+  {FO3/FNV PlayGroup on a reference another script's IsAnimPlaying reads: remembered for AnimPlaying.
+  See: docs/fork/fo4_plan_closing_drift.md#g16}
+  SourceState().AnimPlayed(akRef, asGroup, Utility.GetCurrentRealTime(), afSeconds)
+EndFunction
+
+; fallout4: new
+Int Function AnimPlaying(ObjectReference akRef, String asGroup) Global
+  {FO3/FNV IsAnimPlaying of an animation any script plays (AnimPlayed): 1 while asGroup ("" any) runs on akRef with its 3D loaded, or while a door nothing played opens or closes.}
+  If !akRef || !akRef.Is3DLoaded()
+    Return 0
+  EndIf
+  Int playing = SourceState().AnimPlaying(akRef, asGroup, Utility.GetCurrentRealTime())
+  If playing >= 0
+    Return playing
+  EndIf
+  Int opening = 0
+  If akRef.GetBaseObject() as Door
+    opening = akRef.GetOpenState()
+  EndIf
+  Return (opening == 2 || opening == 4) as Int
+EndFunction
+
+; fallout4: new
+Function SetPackDuration(Actor akActor, Float afMinutes) Global
+  {FO3/FNV SetPackDuration: akActor's current package ends afMinutes of game time from now, when it chooses a package again (F3NV_State.TimePackage).
+  See: docs/fork/fo4_plan_closing_drift.md#g16}
+  If akActor
+    SourceState().TimePackage(akActor, akActor.GetCurrentPackage(), Utility.GetCurrentGameTime() + afMinutes / 1440.0)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function StartCannibal(Actor akEater, ObjectReference akCorpse) Global
+  {FO3/FNV StartCannibal: akEater feeds on akCorpse, remembered for HasBeenEaten when akEater is the player.}
+  If akEater && akCorpse as Actor
+    akEater.StartCannibal(akCorpse as Actor)
+    If akEater == Game.GetPlayer()
+      SourceState().Ate(akCorpse)
+    EndIf
+  EndIf
+EndFunction
+
+; fallout4: new
+Bool Function HasBeenEaten(ObjectReference akCorpse) Global
+  {FO3/FNV HasBeenEaten: whether the player ate akCorpse (StartCannibal).}
+  Return akCorpse && SourceState().WasEaten(akCorpse)
+EndFunction
+
+; fallout4: new
+Bool Function InTalk(Actor akActor) Global
+  {FO3/FNV GetCurrentAIPackage 6, the package an actor runs while it talks: akActor is in a scene, or is the dialogue gate's speaker and the talk goes on.
+  See: docs/fork/fo4_plan_closing_drift.md#g17}
+  Return akActor && (akActor.IsInScene() || SourceState().Talker == akActor && PlayerIsInDialogue())
+EndFunction
+
+; fallout4: new
+Function PlayMusic(MusicType akMusic) Global
+  {FO3/FNV PlayMusic: akMusic once over the cell's music; nothing for a music type with no file (1NoMusic).
+  See: docs/fork/fo4_plan_closing_drift.md#g17}
+  If akMusic
+    akMusic.Add()
+  EndIf
+EndFunction
+
+; fallout4: new
+Function ResetInventory(ObjectReference akRef) Global
+  {FO3/FNV ResetInventory of a container: the engine's Reset, at most once per game hour as scripts call it every pass. An actor keeps its inventory, as Reset moves and revives it.
+  See: docs/fork/fo4_plan_closing_drift.md#g17}
+  If akRef && akRef.GetBaseObject() as Container && SourceState().ResetDue(akRef, Utility.GetCurrentGameTime())
+    akRef.Reset()
+  EndIf
+EndFunction
+
+; fallout4: new
 Function IgnoreCrime(Actor akActor, Bool abIgnore) Global
   {FO3/FNV IgnoreCrime: akActor stops (abIgnore) or resumes reporting the player's crimes, through its crime faction.
   See: docs/fork/fo4_plan_script_functions.md#ignore-crime}

@@ -98,6 +98,12 @@ class ScriptContext:
     udf_calls: list = field(default_factory=list)
     #: Fallout 4: [(form, type)] a Global TES4Call takes after its parameters (udf_fallout4); None otherwise.
     udf_forms: list = None
+    #: Whether lambda functions and remote events can be added to this script (lambdas_fallout4).
+    hoists: bool = False
+    #: The xNVSE lambdas to hoist: {name: its function's first lines}.
+    lambdas: dict = field(default_factory=dict)
+    #: The remote events the script handles: {opener: [(test, call)]}.
+    remote_events: dict = field(default_factory=dict)
 
     #: Cleared per script: a leaked True would append a RestoreFallDamage to
     #: an unrelated script's teardown event.

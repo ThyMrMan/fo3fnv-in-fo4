@@ -67,7 +67,8 @@ from script_convert.scro_refs import (preload_scro_refs, resolve_scro_aliases,
 from script_convert.symbols import form_property, property_declarations, IMPLICIT_NAMES
 from script_convert.tes5.blocks import Kind, classify
 from tes5_import.base.objectives_falloutnv import objective_script_globals
-from script_convert import atomic_adds as _adds, quest_var_mirrors as _quest_vars, trace_points as _trace
+from script_convert import anim_store_falloutnv as _anim_store, atomic_adds as _adds
+from script_convert import quest_var_mirrors as _quest_vars, trace_points as _trace
 from tes5_import.base.text_reader import info_result_script
 from tes5_import.dialogue.conversations import (build_conversation_plan,
                                                 build_script_chain_map,
@@ -171,7 +172,7 @@ def _script_worker_init(xref, output_dir, info_reveals, service_topics,
                         conversation_chains=None, force_greet_slots=None,
                         info_begin_scripts=False, say_to_done=None,
                         objective_globals=None, force_flee_slots=None, menu_only=None,
-                        quest_var_globals=None, atomic_adds=None):
+                        quest_var_globals=None, atomic_adds=None, anim_shared=None):
     """Seed one worker with the parent state that spawning does not carry.
 
     `namespace` is installed FIRST: the generated-script prefix derives from
@@ -217,6 +218,7 @@ def _script_worker_init(xref, output_dir, info_reveals, service_topics,
     _quest_vars.GLOBALS.clear()
     _quest_vars.GLOBALS.update(quest_var_globals or {})
     _adds.CALLS, _adds.OWNED = atomic_adds or ({}, {})
+    _anim_store.SHARED.update(anim_shared or {'keys': frozenset(), 'scripts': frozenset()})
     ScriptConverter.conversation_chains = conversation_chains or {}
     ScriptConverter.force_greet_slots = force_greet_slots or {}
     ScriptConverter.force_flee_slots = force_flee_slots or {}
@@ -331,12 +333,20 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
                 export_is_fallout(export_dir),
                 say_to_done_hooks(by_type, said_to_topics(by_type)),
                 objectives, build_force_flee_slots(by_type), menu_only_infos(by_type), quest_vars,
-                _adds.find_adds(by_type, xref) if target.is_fallout4() and export_is_fallout(export_dir) else None)
+                *_fallout4_plans(export_dir, by_type, chain, xref))
     stats['written'] = _drain_written()
     return {'initargs': initargs, 'scpt_work': scpt_work,
             'info_work': info_work, 'qust_work': qust_work,
             'pack_work': pack_work, 'patrol_work': patrol_work, 'term_work': term_work,
             'stats': stats, 'owner': owner, 'shared': shared}
+
+
+def _fallout4_plans(export_dir: str, by_type: dict, chain: dict, xref: CrossRefGraph) -> tuple:
+    """(cross-script increments, shared animations) of an FO3/FNV plugin on Fallout 4; (None, None) elsewhere."""
+    if not (target.is_fallout4() and export_is_fallout(export_dir)):
+        return None, None
+    terminals = load_records(export_dir, ('TERM',))
+    return _adds.find_adds(by_type, xref), _anim_store.find_shared({**chain, **terminals}, xref)
 
 
 def _voice_durations(export_dir: str) -> dict:

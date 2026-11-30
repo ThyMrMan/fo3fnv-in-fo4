@@ -293,9 +293,10 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
 
 @timed('closing records')
 def _lists(builder, data_dir: Path) -> None:
-    """Weapon and item type lists and the gun race, ammo, poisons, idles, furniture poses, combat settings."""
+    """Weapon, item and package type lists, the gun race, ammo, poisons, idles, furniture poses, combat settings."""
     builder.equipment.write_anim_lists()
     builder.items.write_type_lists()
+    builder.package_types.write()
     builder.consumables.write_ammo()
     builder.consumables.poisons.write()
     builder.idles.write(data_dir)

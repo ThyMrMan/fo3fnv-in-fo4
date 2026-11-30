@@ -1,5 +1,5 @@
 ScriptName F3NV_State extends Quest
-{Source-game state Fallout 4 does not keep, written by one script and read by others: which actors ignore crime (IgnoreCrime) with the crime faction each had, whether the source game's character generation is on (SetInCharGen), whether a script is still asking for lines (SayAsked, SaysPending), and the speaker of the player's dialogue (Talker, the dialogue gate). The helper plugin's start-game quest; TES4Polyfill.IgnoreCrime, GetIgnoreCrime, SetInCharGen and GetInCharGen use it. The oldest of 128 ignoring actors gives way. See docs/fork/fo4_plan_script_functions.md#ignore-crime}
+{Source-game state Fallout 4 does not keep, written by one script and read by others: which actors ignore crime (IgnoreCrime) with the crime faction each had, whether the source game's character generation is on (SetInCharGen), whether a script is still asking for lines (SayAsked, SaysPending), the speaker of the player's dialogue (Talker, the dialogue gate), the animations one script plays and another asks about (AnimPlayed), the corpses the player ate (Ate), and when a package SetPackDuration timed ends (TimePackage). The helper plugin's start-game quest; TES4Polyfill.IgnoreCrime, GetIgnoreCrime, SetInCharGen and GetInCharGen use it. The oldest of 128 ignoring actors, or recorded references, gives way. See docs/fork/fo4_plan_script_functions.md#ignore-crime}
 
 Bool Property InCharGen Auto
 
@@ -7,6 +7,17 @@ Actor[] Ignoring
 Faction[] CrimeFactions
 Int Asking
 Float LastAsked
+ObjectReference[] AnimRefs
+String[] AnimGroups
+Float[] AnimStarts
+Float[] AnimEnds
+Int AnimSlot
+ObjectReference[] Eaten
+Actor[] TimedActors
+Package[] TimedPackages
+Float[] TimedEnds
+ObjectReference[] ResetRefs
+Float[] ResetTimes
 ObjectReference Property Talker Auto Hidden
 {The speaker of the last line in the player's dialogue (TES4Polyfill.PlayerIsInDialogue, the dialogue gate).}
 Scene Property Opened Auto Hidden
@@ -65,4 +76,149 @@ EndFunction
 Bool Function IgnoresCrime(Actor akActor)
   {Whether akActor ignores crime (IgnoreCrime).}
   Return Ignoring && Ignoring.Find(akActor) >= 0
+EndFunction
+
+Function AnimPlayed(ObjectReference akRef, String asGroup, Float afNow, Float afSeconds)
+  {akRef began animation asGroup at real time afNow, for afSeconds: its one remembered animation. See docs/fork/fo4_plan_closing_drift.md#g16}
+  If !AnimRefs
+    AnimRefs = new ObjectReference[0]
+    AnimGroups = new String[0]
+    AnimStarts = new Float[0]
+    AnimEnds = new Float[0]
+  EndIf
+  Int i = AnimRefs.Find(akRef)
+  If i < 0 && AnimRefs.Length < 128
+    AnimRefs.Add(akRef)
+    AnimGroups.Add(asGroup)
+    AnimStarts.Add(afNow)
+    AnimEnds.Add(afNow + afSeconds)
+    Return
+  EndIf
+  If i < 0
+    i = AnimSlot
+    AnimSlot = (AnimSlot + 1) % 128
+    AnimRefs[i] = akRef
+  EndIf
+  AnimGroups[i] = asGroup
+  AnimStarts[i] = afNow
+  AnimEnds[i] = afNow + afSeconds
+EndFunction
+
+Int Function AnimPlaying(ObjectReference akRef, String asGroup, Float afNow)
+  {Whether akRef's remembered animation (asGroup, "" any) runs at real time afNow: 1 or 0, -1 when none is remembered.}
+  Int i = -1
+  If AnimRefs
+    i = AnimRefs.Find(akRef)
+  EndIf
+  If i < 0
+    Return -1
+  EndIf
+  Return ((asGroup == "" || asGroup == AnimGroups[i]) && afNow >= AnimStarts[i] && afNow < AnimEnds[i]) as Int
+EndFunction
+
+Function Ate(ObjectReference akCorpse)
+  {The player ate akCorpse (StartCannibal).}
+  If !Eaten
+    Eaten = new ObjectReference[0]
+  EndIf
+  If Eaten.Find(akCorpse) < 0
+    If Eaten.Length >= 128
+      Eaten.Remove(0)
+    EndIf
+    Eaten.Add(akCorpse)
+  EndIf
+EndFunction
+
+Bool Function WasEaten(ObjectReference akCorpse)
+  {Whether the player ate akCorpse (Ate).}
+  Return Eaten && Eaten.Find(akCorpse) >= 0
+EndFunction
+
+Function TimePackage(Actor akActor, Package akPackage, Float afEnd)
+  {akActor's package akPackage ends at game time afEnd (days), replacing its earlier time. See docs/fork/fo4_plan_closing_drift.md#g16}
+  If !TimedActors
+    TimedActors = new Actor[0]
+    TimedPackages = new Package[0]
+    TimedEnds = new Float[0]
+  EndIf
+  Int i = TimedActors.Find(akActor)
+  If i >= 0 || TimedActors.Length >= 128
+    If i < 0
+      i = 0
+    EndIf
+    DropTimed(i)
+  EndIf
+  TimedActors.Add(akActor)
+  TimedPackages.Add(akPackage)
+  TimedEnds.Add(afEnd)
+  WaitForPackage(Utility.GetCurrentGameTime())
+EndFunction
+
+Function DropTimed(Int aiIndex)
+  TimedActors.Remove(aiIndex)
+  TimedPackages.Remove(aiIndex)
+  TimedEnds.Remove(aiIndex)
+EndFunction
+
+Function WaitForPackage(Float afNow)
+  {Wakes at the next timed package's end.}
+  Float next = 0.0
+  Int i = 0
+  While i < TimedEnds.Length
+    If next == 0.0 || TimedEnds[i] < next
+      next = TimedEnds[i]
+    EndIf
+    i += 1
+  EndWhile
+  If next > afNow
+    StartTimerGameTime((next - afNow) * 24.0)
+  ElseIf next > 0.0
+    StartTimerGameTime(0.01)
+  EndIf
+EndFunction
+
+Event OnTimerGameTime(Int aiTimerID)
+  {Each actor still on the package whose time is over chooses a package again.}
+  Float now = Utility.GetCurrentGameTime()
+  Actor[] over = new Actor[0]
+  Package[] ran = new Package[0]
+  Int i = TimedActors.Length - 1
+  While i >= 0
+    If TimedEnds[i] <= now
+      over.Add(TimedActors[i])
+      ran.Add(TimedPackages[i])
+      DropTimed(i)
+    EndIf
+    i -= 1
+  EndWhile
+  WaitForPackage(now)
+  i = 0
+  While i < over.Length
+    If over[i] && over[i].GetCurrentPackage() == ran[i]
+      TES4Polyfill.EvaluatePackage(over[i])
+    EndIf
+    i += 1
+  EndWhile
+EndEvent
+
+Bool Function ResetDue(ObjectReference akContainer, Float afNow)
+  {Whether akContainer was not reset in the last game hour before afNow (days); remembers this reset.}
+  If !ResetRefs
+    ResetRefs = new ObjectReference[0]
+    ResetTimes = new Float[0]
+  EndIf
+  Int i = ResetRefs.Find(akContainer)
+  If i >= 0 && afNow >= ResetTimes[i] && afNow - ResetTimes[i] < 0.0417
+    Return False
+  EndIf
+  If i < 0 && ResetRefs.Length >= 128
+    i = 0
+  EndIf
+  If i >= 0
+    ResetRefs.Remove(i)
+    ResetTimes.Remove(i)
+  EndIf
+  ResetRefs.Add(akContainer)
+  ResetTimes.Add(afNow)
+  Return True
 EndFunction

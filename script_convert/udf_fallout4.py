@@ -14,6 +14,7 @@ import os
 import re
 
 from script_convert.target import is_fallout4
+from script_convert.tes4.parser import LAMBDA_BLOCK
 
 #: A local's starting value by Papyrus type; any object type starts as None.
 _INITIAL = {'Float': '0.0', 'Int': '0', 'Bool': 'False', 'String': '""'}
@@ -29,7 +30,7 @@ _PROPERTY = re.compile(r'^[ \t]*([\w\[\]]+)[ \t]+Property[ \t]+(\w+)', re.M | re
 
 def is_global(tree) -> bool:
     """Fallout 4, and the Function block is the script's only block."""
-    return is_fallout4() and bool(tree) and [b.btype.lower() for b in tree.blocks] == ['function']
+    return is_fallout4() and bool(tree) and [b.btype.lower() for b in tree.blocks if b.btype != LAMBDA_BLOCK] == ['function']
 
 
 def function(conv, variables: list, lines: list) -> list:

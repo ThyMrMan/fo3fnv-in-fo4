@@ -26,6 +26,7 @@ from script_convert.command_rows import (
 from script_convert import anim_action_falloutnv as _anim, anim_playing_falloutnv as _anim_playing, \
     atomic_adds as _adds, quest_var_mirrors as _quest_vars, symbols as _symbols, trace_points as _trace, \
     udf_fallout4 as _udf4
+from script_convert import lambdas_fallout4 as _lambdas
 from script_convert.poll_motion import relative_sets
 from script_convert.poll_interval import MIN_INTERVAL, QUEST_DEFAULT, QUEST_DELAY_VAR, float_literal
 from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGISTRATION, REMOTE_DEATH, arm_update,
@@ -44,14 +45,15 @@ from script_convert.tes4 import nodes as N
 # ---------------------------------------------------------------------------
 
 def build(conv, name: str, source: str, extends: str, editor_id: str) -> str:
-    """Convert one standalone SCPT record to a full `.psc` file."""
+    """Convert one standalone SCPT record to a full `.psc` file.
+
+    The body converts first: resolving a name registers its property, so the property table is complete only
+    once every statement has been emitted.
+    """
     tree = _prepare(conv, name, source, extends, editor_id)
     extends = conv._script_extends
 
-    # The BODY converts FIRST: resolving a name is what registers the property
-    # for it, so the property table is only complete once every statement has
-    # been emitted.  Declarations are spliced in afterwards, at the top where
-    # Papyrus wants them.
+    conv.sc.hoists = not _udf4.is_global(tree)
     body = udf(conv, tree, extends)
     body += poll(conv, tree, extends)
     body += events(conv, tree, extends, skip_poll=True)
@@ -63,6 +65,7 @@ def build(conv, name: str, source: str, extends: str, editor_id: str) -> str:
     body = block_activation(conv, tree, extends, body)
     body = held_says(_adds.own_reads(_trace.items(_trace.trigger(_trace.actor(fall_damage(conv, extends, body),
                                                                                  extends), extends))))
+    body += _lambdas.hoisted(conv, extends)
     body += helpers(conv)
     body += chargen_latch(conv)
     body += stage_latches(conv)

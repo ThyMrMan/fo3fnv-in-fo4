@@ -114,16 +114,16 @@ and 46 enable-parent notes the census miscounts as a function `ne`. About
 
 | Gap | Kind | Group |
 |---|---|---|
-| A script waiting for an animation another script started sees it finished: the play record lives in each script's own variables (`anim_playing_falloutnv.py` `played`) | not converted | [G16](#g16) |
-| Package timers (`SetPackDuration`, 12), `HasBeenEaten`, `IsPlayerGrabbedRef` | not converted | [G16](#g16) |
-| `GetCurrentAIPackage` (3 sites left; one comes out as `If false`), `PlayMusic` (9), the Stealth Boy spell for `IsSpellTarget` (1), `ResetInventory` (17) | not converted | [G17](#g17) |
+| A script waiting for an animation another script started sees it finished: the play record lives in each script's own variables (`anim_playing_falloutnv.py` `played`) | built 2026-11-30, not played | [G16](#g16) |
+| Package timers (`SetPackDuration`, 12), `HasBeenEaten`, `IsPlayerGrabbedRef` | built 2026-11-30, not played; nothing marks a corpse eaten yet | [G16](#g16) |
+| `GetCurrentAIPackage` (3 sites left; one comes out as `If false`), `PlayMusic` (9), the Stealth Boy spell for `IsSpellTarget` (1), `ResetInventory` (17) | built 2026-11-30, not played | [G17](#g17) |
 | `PlayBink` of movies the build doesn't ship (VB01, the FNV logos: 3) | not converted | asset stage |
 | `UseWeapon` (8), `EnterTrigger` on a trigger held in a variable (5), `GetFurnitureMarkerID` (8, 7 in conditions) | not converted | research first |
-| xNVSE lambdas (about 10 mod scripts) and `SetEventHandler` (1); Label/Goto appears in none | not converted | [G18](#g18) |
+| xNVSE lambdas (about 10 mod scripts) and `SetEventHandler` (1); Label/Goto appears in none | built 2026-11-30, not played; not in user functions or fragments | [G18](#g18) |
 | JIP UI and MCM calls (about 22 mod scripts) | not converted | left as drift |
-| The reputation title-change box shows no description: 15 of its 16 strings are FalloutNV.exe defaults the export lacks (`TES4_Reputation.psc` line 60) | not converted | [G17](#g17) |
-| 14 GenericKids lines on `GetDisposition` | not converted | [G17](#g17) |
-| Mick's 2 choices: the Pimp-Boy item isn't made | not converted | [G17](#g17) |
+| The reputation title-change box shows no description: 15 of its 16 strings are FalloutNV.exe defaults the export lacks (`TES4_Reputation.psc` line 60) | built 2026-11-30, not played | [G17](#g17) |
+| 14 GenericKids lines on `GetDisposition` | already converting since 2026-11-26, not played | [G17](#g17) |
+| Mick's 2 choices: the Pimp-Boy item isn't made | already made since 2026-11-26, not played | [G17](#g17) |
 | 61 dialogue lines on `GetIsID` and 11 choices | **dead in FNV too**: all 26 actors tested are never placed or named by a script; the 11 choices name unplaced actors or objectives never authored | left out on purpose |
 | Companion barks: 27 lines on poisoned, on fire, used a doctor's bag | not converted | [G9](#g9) |
 | Companion barks: 16 on regenerating, knocked back, frenzy | not converted | [G11](#g11) (mechanism unverified) |
@@ -329,34 +329,63 @@ Our own hazard per FNV (rate, radius) pair, 59 of them, with an effect at
 FNV's rate (`spike/radiation.py`); water drinking and swimming effects
 copied per FNV spell at FNV's magnitude (`spike/placeable_water.py`).
 
-### <a id="g16"></a>G16. One keyed store in `F3NV_State` (3 to 4 days, no DLL)
+### <a id="g16"></a>G16. One keyed store in `F3NV_State` (built 2026-11-30, not played; no DLL)
 
-A per-reference record in the existing `F3NV_State` quest (0x903), written
-by every `PlayGroup` on a reference any script reads and by the package and
-item helpers: closes `IsAnimPlaying` across scripts (the known bug),
-`SetPackDuration`, `HasBeenEaten`, `IsPlayerGrabbedRef`, and feeds
-[G9](#g9)'s barks.
+- **`IsAnimPlaying` across scripts:** an animation one script plays and
+  another asks about is kept in `F3NV_State` per reference (the last 128, one
+  animation each), not in each script's variables
+  (`script_convert/anim_store_falloutnv.py`). FNV shares 1 key over 4
+  scripts, FO3 38 over 42; a script asking only about itself keeps its own
+  variables. Left: a DLC playing a master's local record stays unread by
+  the master's script.
+- **`SetPackDuration`** (12 sites): a timer per actor that re-evaluates its
+  package at the end.
+- **`IsPlayerGrabbedRef`:** `Game.GetPlayerGrabbedRef()`.
+- **`HasBeenEaten`, `StartCannibal`:** the store keeps eaten corpses, but
+  only `StartCannibal` feeds it. FNV's cannibal perk eats through its perk
+  entry "Activate" (entry point 27, 5 perks), which is not converted, so
+  nothing reaches it yet.
+- Not wired to [G9](#g9): its barks read nothing from the store yet.
 
-### <a id="g17"></a>G17. Lists and values from build data (about 3 days, no DLL)
+### <a id="g17"></a>G17. Lists and values from build data (built 2026-11-30, not played; no DLL)
 
-- `GetCurrentAIPackage` as `GetCurrentPackage()` against per-type form
-  lists the build writes; fix the `If false` expansion
-  (`VMS38RedLucyBedTriggerScript`);
-- `PlayMusic` as `MusicType.Add` on the converted music type;
-- the Stealth Boy spell, so `IsSpellTarget` has a target;
-- `ResetInventory` from each actor's base inventory list;
-- the reputation box's descriptions read from FalloutNV.exe's game-setting
-  defaults into a property;
-- `GetDisposition` for the 14 GenericKids lines on Fallout 3's disposition
-  helper value ([disposition](fo4_pipeline.md#disposition));
-- the Pimp-Boy item for Mick's 2 choices.
+- **`GetCurrentAIPackage`:** `TES4PackageType<n>.HasForm(GetCurrentPackage())`
+  on a form list of the build's and its masters' packages of that type
+  (`spike/package_types.py`); dialogue and combat codes are actor
+  states. Codes only the engine runs (get up and the like) stay
+  unconverted, and the `If false` of `VMS38RedLucyBedTriggerScript` is gone.
+- **`PlayMusic`:** `MusicType.Add` on a music type made from the record's
+  own shipped files, played once (`spike/music.py`): FNV 9 sites, FO3 4,
+  the DLCs 33. A record with no file, or one FNV doesn't ship (`1NoMusic`,
+  `Endgame01`), plays nothing. MQ05 and MQ11 call it every frame; adding a
+  type already playing is unplayed.
+- **Stealth Boy:** `IsSpellTarget` of an aid item tests the first effect
+  the item converts to (1 site, `VHDKimballSpeechSCRIPT`).
+- **`ResetInventory`:** a container refills (`Reset`, at most hourly): 17
+  FNV and 3 FO3 sites. An actor keeps its inventory (1 FO3 package): FO4's
+  `Reset` on an actor also moves and revives it.
+- **Reputation box:** all 16 descriptions, 15 read from FalloutNV.exe
+  (`base/exe_settings.py`) and 1 from its game setting.
+- **`GetDisposition`, 14 GenericKids lines:** already converting since
+  2026-11-26; no change.
+- **Pimp-Boy:** already made since 2026-11-26, as armor of the Pip-Boy slot
+  on an eyeglasses template; the Pip-Boy on the arm stays FO4's.
 
-### <a id="g18"></a>G18. xNVSE lambdas and event handlers (about 1.5 days, no DLL)
+### <a id="g18"></a>G18. xNVSE lambdas and event handlers (built 2026-11-30, not played; no DLL)
 
-Hoist each lambda into a generated function on its script, and turn
-`SetEventHandler` into `RegisterForRemoteEvent` with a handler. Reaches
-about 11 mod scripts today; Tale of Two Wastelands' use is unmeasured
-([not converted](nvse_script_language.md#not-converted)).
+`script_convert/lambdas_fallout4.py` writes each lambda as a function on
+its script: `CallAfterSeconds`, `CallAfterFrames` and `CallWhen` start it on
+its own thread. `SetEventHandler` is `RegisterForRemoteEvent` with a
+handler that tests the filters, for OnDeath, OnActivate, OnTriggerEnter and
+OnTriggerLeave, OnLoad, OnStartCombat, OnActorEquip, OnActorUnequip and
+OnAdd. Both games and their DLCs use none of it. In the installed FNV mods'
+scripts, 344 lambdas are in block scripts and 212 in user functions;
+`SetEventHandler` 24 and 34.
+
+Left as notes: hosts with no instance (user functions, dialogue and package
+fragments), events FO4 lacks (cell enter and exit, new game, load game,
+JIP's and MCM's), a handler with no reference to listen to, a lambda kept
+in a variable, and one that returns a value.
 
 ## <a id="order"></a>4. Order
 

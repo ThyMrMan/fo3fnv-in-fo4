@@ -14,7 +14,8 @@ from tes5_import.base.tes5_reader import subrecords
 
 GMST = ('---RECORD_BEGIN---\nSignature=GMST\nFormID=00000001\nEditorID=sRepPositiveGain\nDATA.Value=Fame Gained!\n'
         '---RECORD_END---\n\n---RECORD_BEGIN---\nSignature=GMST\nFormID=00000002\nEditorID=sRepNegativeGain\n'
-        'DATA.Value=Infamy Gained!\n---RECORD_END---\n')
+        'DATA.Value=Infamy Gained!\n---RECORD_END---\n\n---RECORD_BEGIN---\nSignature=GMST\nFormID=00000003\n'
+        'EditorID=sRepTitlePosTwoNegThreeDesc\nDATA.Value=Set by FNV\n---RECORD_END---\n')
 REPU = ('---RECORD_BEGIN---\nSignature=REPU\nFormID=00104C22\nEditorID=RepNVGoodsprings\nFULL=Goodsprings\n'
         'DATA.Value=40.0\n---RECORD_END---\n')
 
@@ -42,9 +43,10 @@ def _builder():
                            scripts=SimpleNamespace(used=[]))
 
 
-def test_each_list_names_the_tab_and_the_tab_holds_fnvs_texts(tmp_path):
+def test_each_list_names_the_tab_and_the_tab_holds_fnvs_texts(tmp_path, monkeypatch):
     """Slot 8 of a reputation's list is the tab's quest; the tab runs F3NV_ReputationTab with the texts FNV has
-    and the sounds that converted."""
+    and the sounds that converted, and each title's description, the game's own over the executable's."""
+    monkeypatch.setattr(reputation, 'default_text', lambda name: f'exe {name}')
     (tmp_path / 'GMST.txt').write_text(GMST)
     (tmp_path / 'REPU.txt').write_text(REPU)
     builder = _builder()
@@ -53,6 +55,10 @@ def test_each_list_names_the_tab_and_the_tab_holds_fnvs_texts(tmp_path):
     forms = [struct.unpack('<I', v)[0] for k, v in subrecords(body[24:]) if k == b'LNAM']
     assert len(forms) == 9 and forms[8] == tab_formid(builder, 'REPUTATION')
     sounds, texts = builder.reputation_page[2]
+    kind, described = texts.pop('Descriptions')
+    assert kind == 'strings' and len(described) == len(reputation.TITLES)
+    assert described[0] == 'exe sRepTitlePosNoneNegNoneDesc'
+    assert described[14] == 'Set by FNV' and described[15] == 'exe sRepTitlePosThreeNegThreeDesc'
     assert sounds == {'TitleUp': 0x0ABC}
     assert texts == {'FameGained': ('string', 'Fame Gained!'), 'InfamyGained': ('string', 'Infamy Gained!')}
     assert reputation.write_page(builder) == forms[8]
