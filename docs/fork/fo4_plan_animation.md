@@ -130,7 +130,32 @@ One census tool and one data table, beside the converters that exist.
   vanilla's motion (gun step 0's fall-through list).
 
 It is a `tools/` script, since new input changes its answer, listed in
-[python_tools.md](../reference/python_tools.md) when built.
+[python_tools.md](../reference/python_tools.md).
+
+**Built 2026-11-30** (`tools/audit/clip_map.py`). The map is not a second
+table: its rows are `gun_clips.PLAN`, the rig table's `clips` and FNV's hit
+clips, read where the converters read them, so it can't drift from what is
+built. Melee, super mutant and weapon-out rows come with their converters;
+until then those reports list every clip as open, beside FNV's. Measured:
+- **Check passed.** For the 9mm Pistol, Assault Carbine, Hunting Rifle,
+  Flamer and Tesla Cannon, the rows filled in each view are exactly the
+  clips `gun_clips` writes (18, 21, 20, 21 and 18 first person; 11, 12, 12,
+  12 and 11 third). `Vanilla.clips` lists every one of the first-person
+  clips where the graph is in it (carbine, Hunting Rifle, Tesla). It lacks the
+  9mm's and Flamer's wrapped graphs, and has only 5 or 6 of the third-person ones,
+  so the tool takes an entry's clips from its AnimTextData file data.
+- **Guns** (78 playable FNV guns). First person: 17 to 23 of 23 rows fill a
+  clip, 8 to 15 whole poses left (the fall-through list). Third person: 10
+  to 13 rows, 119 to 255 whole poses left (cover, kneel, hits, injured:
+  gun step 3 carries the left hand on those).
+- **Super mutants:** 152 clip names over 9 weapon entries, none filled.
+- **Melee:** `Anims2hmWeapon` 278 clips third person (135 whole poses) and
+  55 first (24), FNV's `2hm` 45 and 23; `Anims1hmWeapon` 273 and 53,
+  FNV's `1hm` 41 and 27; `AnimsUnarmed` 287, the fist weapons 288 third
+  and 51 first, FNV's `h2h` 54 and 28.
+- **Rigs:** the molerat's 30 clips: 25 or 26 no role fills on each molerat
+  rig; the Protectron's have no file data. FNV clips no role or hit plays:
+  gecko 19 of 35, giant ant 27 of 43, securitron 65 of 84.
 
 **Why it covers these rows.** Each item is the same work: find which FO4
 clip a state plays, name the FNV clip for it, write it under that name in a

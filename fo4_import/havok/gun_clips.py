@@ -1015,7 +1015,7 @@ class GunClips:
         return out
 
     @staticmethod
-    def _clip_paths(files: list) -> dict:
+    def clip_paths(files: list) -> dict:
         """{clip name, lower case: resolved path} of AnimTextData files."""
         return {line.rsplit('\\', 1)[-1].lower()[:-4]: line for _, lines in files for line in lines[4:]}
 
@@ -1043,7 +1043,7 @@ class GunClips:
             return compose(np.asarray(anim.tracks[i].translations[0], float), quat_wxyz_to_mat((w, x, y, z)))
         return rig.dst.local[i]
 
-    def _header(self, path: str):
+    def header(self, path: str):
         """A vanilla clip's fo4_animation_header (length, events, blend hint)."""
         if path not in self.headers:
             self.headers[path] = fo4_animation_header(self.archives.read('meshes\\' + path.lower()))
@@ -1058,7 +1058,7 @@ class GunClips:
         """
         mine, out = {name.lower() for name in written}, {}
         for name, path in resolved.items():
-            header = None if name in mine else self._header(path)
+            header = None if name in mine else self.header(path)
             if header is None or header.blend_hint != ADDITIVE:
                 continue
             anim = clip_to_animation_data(neutral_clip(rig.dst.names, header.duration), rig.dst.names, rig.pose,
@@ -1134,11 +1134,11 @@ class GunClips:
             entry, heard, _ = entries[view.perspective]
             folder = f'{view.folder}\\{rec["EditorID"]}'
             files = self._resolved(entry)
-            events = {**self._clip_paths(files), **self._clip_paths(self._resolved(heard))}
+            events = {**self.clip_paths(files), **self.clip_paths(self._resolved(heard))}
             written[view.perspective], view_lift = self._view(view, cls, names, gun, folder, files, events)
             lift = view_lift if view_lift is not None else lift
             if view.camera is None:
-                resolved = self._clip_paths(files)
+                resolved = self.clip_paths(files)
                 mine = {n.lower() for n in written[view.perspective] if resolved[n.lower()].lower() not in gun.strides}
                 ours = (folder, mine) if mine else None
                 continue
@@ -1154,7 +1154,7 @@ class GunClips:
         """Vanilla third-person clip `path`, parsed, when it is a whole pose (or WPNAssemblyPose) on the human
         third-person skeleton with a left-hand target track, else None."""
         key = path.lower()
-        header = self._header(path)
+        header = self.header(path)
         anim = parse_fo4_animation(self.archives.read('meshes\\' + key)) \
             if header is not None and (header.blend_hint == NORMAL or key.endswith(ASSEMBLY.lower() + '.hkx')) \
             else None
@@ -1191,7 +1191,7 @@ class GunClips:
         See: docs/fork/fo4_gun_animation.md#third-person-ik
         """
         files = self._resolved(entry)
-        resolved = self._clip_paths(files)
+        resolved = self.clip_paths(files)
         path = resolved.get(ASSEMBLY.lower())
         pose = self._third_target(path) if path and gun.left else None
         mine = {name: ours[0] for name in ours[1] if name in resolved} if ours else {}
@@ -1241,7 +1241,7 @@ class GunClips:
         name to; ({FO4 clip: FNV stem}, the iron sights' camera lift). First person also writes the carried and
         neutral clips; third person leaves vanilla's additive layers (NPCs aim with them)."""
         rig = self.rig(view)
-        resolved = self._clip_paths(files)
+        resolved = self.clip_paths(files)
         kf_dir = self.export_meshes / view.fnv
         bolt = next((p[2] for b, p in gun.parts.items() if b == 'WeaponBolt'), None)
         template = self._template_anim(resolved)
@@ -1320,7 +1320,7 @@ class GunClips:
         for name, path in resolved.items():
             if name in mine or path.lower().rsplit('\\', 2)[-2] == PAIRED:
                 continue
-            header = self._header(path)
+            header = self.header(path)
             if header is None or header.blend_hint != NORMAL:
                 continue
             events, _, anim = self._vanilla(path)

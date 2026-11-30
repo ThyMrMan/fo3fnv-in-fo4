@@ -59,14 +59,14 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 | Package-level combat styles (14 packages) | not converted | [G2](#g2) |
 | Combat styles all start from FO4's default style, so creatures lose their stand-in's (deathclaws' charge) | FO4's | [G3](#g3) |
 | Continue During Combat kept only for Guard packages (399 packages set it) | FO4's | [G4](#g4) |
-| No navmesh cover; FNV's cover triangles never exported (1,659 of 4,771 navmeshes have them) | not converted | [G5](#g5) |
-| Own-rig creatures have no staggers, and no hit, aware or idle sounds | not converted | [G6](#g6) |
+| Navmesh cover: FNV's cover edges are FO4 cover (built 2026-11-30, not played); how far an actor steps out is vanilla's most common distance (FNV stores none) | built | [G5](#g5) |
+| Own-rig staggers (built 2026-11-30, not played): 9 of 13 rigs; the nightstalker, queen ant, raven and spore plant have no clip to play | built | [G6](#g6) |
 
 ### Animation and models
 
 | Gap | Kind | Group |
 |---|---|---|
-| 14 guns with no third-person animation | not converted | [G7](#g7) |
+| 14 guns with no third-person animation (built 2026-11-30, not played; 8 laser guns' first person and 2 launchers' third were dead) | built | [G7](#g7) |
 | Melee and unarmed play FO4's moves; no unarmed special moves | FO4's | [G7](#g7) |
 | Weapon-out ambient idles | not converted | [G7](#g7) |
 | Super mutants wear FNV's armor over FO4's body | FO4's | [G7](#g7), last |
@@ -234,11 +234,36 @@ census FO4's NVNM cover array, write it in `spike/navmesh.py` `pack_nvnm`.
 Navmesh ids don't move; `tes5_import/navmesh` is not touched, so the shared
 navmesh cache is safe.
 
+**Built 2026-11-30, not played** ([navmesh cover](fo4_pipeline.md#navmesh-cover)).
+- **Census:** FO4's cover layout read from 7,349 of Fallout4.esm's 7,894
+  navmeshes (1,145,167 cover edges, 553,744 mappings) and the Creation
+  Kit's own code. FNV's NVCA list is exactly the triangles whose edge flags
+  have cover (4,771 FNV and 7,198 FO3 navmeshes), so the converter reads
+  the flags and no export is needed.
+- **Was wrong, not only missing:** the old build copied FNV's triangle
+  flags into FO4's, where those bits mean something else and no cover
+  array backed them: 1,894 FNV and 4,507 FO3 navmeshes.
+- **Now:** FNV 15,877 cover edges in 1,657 navmeshes (9,836 chains), FO3
+  61,018 in 3,913 (40,380). No navmesh id moves.
+- **Left:** two bits of vanilla's cover edges (20, 21) are unidentified and
+  written 0.
+
 ### <a id="g6"></a>G6. Own-rig reactions and robots (2 to 3 days; robot rigs L)
 
 Stagger states in `rig/behavior.Builder` reusing the hit clips (FNV ships
 no stagger clips), and FNV's hit, aware and idle sounds as graph sound
 events. Robot rigs, later, fill the 7 empty creature markers.
+
+**Built 2026-11-30, not played** ([staggers](fo4_own_rig.md#staggers)).
+- 9 of the 13 rigs stagger with a hit clip: gecko, giant rat, spore
+  carrier, centaur, giant ant, Think Tank, securitron, cazador and mantis.
+  The nightstalker's only hit clip is an 11.67 s loop; the queen ant, raven
+  and spore plant have none. One new IDLE per rig, no FormID moved.
+- The sounds need nothing: FNV plays Hit, Aware and Idle only where a
+  clip's `Enum:` key asks for it, and the graph already raises those
+  ([sounds](fo4_own_rig.md#sounds)). Left: the spore plant's Aware, in a
+  draw clip no rig plays.
+- Robot rigs are not built.
 
 ### <a id="g7"></a>G7. Human animation clips (about 15 days, no DLL but one question)
 
@@ -251,6 +276,16 @@ The [animation plan](fo4_plan_animation.md) phases, one clip pipeline:
 4. weapon-out idles (phase 7, about 2 days, after the ambient idle trees
    are played);
 5. super mutants on their own rig with FNV's body, if wanted (6+ days).
+
+**Steps 1 and 2 built 2026-11-30, not played.**
+- **Step 1** ([view keywords](fo4_gun_animation.md#view-keywords)): the
+  third-person view (2026-11-13) already gave the 14 guns a keyword and an
+  entry of their own. But a gun trading two keywords had one swapped per
+  copied entry: 8 laser guns lost first person and the Tesla Cannon and
+  Missile Launcher Unique third person. All 86 `fnv` guns of FalloutNV.esm
+  now match an entry in both views (76 before); FO3's 29 already did.
+- **Step 2**: `tools/audit/clip_map.py`
+  ([clip map](fo4_plan_animation.md#clip-map)).
 
 ### <a id="g8"></a>G8. FNV's own looks in place of stand-ins (5 to 7 days, no DLL)
 

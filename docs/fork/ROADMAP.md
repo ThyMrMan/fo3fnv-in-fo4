@@ -88,7 +88,7 @@ Most of what is left is play-testing and fixing what testers find.
 |---|---|---|---|
 | Own-rig creatures (geckos, nightstalkers, mantises, cazadors) | Works | | [own rig](fo4_own_rig.md#mantis) |
 | Own-rig creatures, the rest | Built, not played | | [remaining](fo4_own_rig.md#remaining) |
-| Own-rig reactions | Partial | Crippled reactions and backward walks not played; no staggers or sounds | [hit reactions](fo4_own_rig.md#hit-reactions) |
+| Own-rig reactions | Built, not played | Crippled reactions, backward walks and staggers (9 of 13 rigs) | [hit reactions](fo4_own_rig.md#hit-reactions) |
 | Stand-in creatures (deathclaws, dogs, robots...) | Partial | Fallout 4-only moves switched off, not played | [race abilities](fo4_creature_audit.md#race-abilities) |
 | Spawns | Built, not played | | [void](fo4_creature_audit.md#void) |
 | Corpse poses | Partial | Robots (no ragdoll in FO4's robot skeleton) and corpses whose bones don't map ragdoll | [poses](fo4_spikes.md#creature-poses) |
@@ -156,7 +156,7 @@ Most of what is left is play-testing and fixing what testers find.
 
 | Feature | State | What's left | Doc |
 |---|---|---|---|
-| Guns | Partial | New Vegas's third-person clips built, not played; 14 guns have no third-person entry | [guns](fo4_gun_animation.md#order) |
+| Guns | Partial | New Vegas's third-person clips built, not played | [guns](fo4_gun_animation.md#order) |
 | Ammo types, scopes, jams, criticals, sneak attacks | Works | | [ammo](fo4_pipeline.md#ammo-switch) |
 | Weapon mods | Partial | Not played; 9 do nothing | [mods](fo4_pipeline.md#weapon-mods) |
 | Condition and repair | Works | Vendor repair not played | [condition](fo4_condition.md#built) |
@@ -264,8 +264,7 @@ designed.
   ([modlists](fo4_modlists.md#order)).
 - **The last script commands** with no Fallout 4 counterpart yet
   ([decision table](fo4_plan_script_functions.md#decision-table)).
-- **Gun and melee animation:** third person for the 14 guns without it,
-  and New Vegas's own melee and unarmed moves
+- **Melee animation:** New Vegas's own melee and unarmed moves
   ([guns](fo4_gun_animation.md#order), [melee](fo4_spikes.md#spike-4-melee)).
 
 ### Looks and performance
