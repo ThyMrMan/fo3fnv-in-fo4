@@ -15,69 +15,32 @@ See: docs/fork/fo4_spikes.md#spike-4-gun-clips
 import argparse
 import math
 from pathlib import Path
-from types import SimpleNamespace
 
 import numpy as np
 
 from asset_convert.havok.gun_vocabulary_falloutnv import ANIM_TYPE_CLASS
 from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
+from fo4_import.app.hold.trial import builder, gun_records, model_path, prepared
 from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR, FALLOUT4_ESM
+from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.gun_clips import FO4_VIEW_FOV, GRIP_FINGER, VIEW_ASPECT, VIEWS, WEAPON, GunClips, vanilla_worlds
 from fo4_import.havok.gun_view import Arms, shapes
 from fo4_import.nif import file as nif_file
-from fo4_import.nif import gun
 from fo4_import.spike import replacements
 from fo4_import.spike.guns import Guns, gun_mesh
-from tes5_import.base.tes5_reader import first_sub, walk
-from tes5_import.base.text_reader import parse_export_file
 
 B = chr(92)
 EXPORT = Path('export/FalloutNV.esm')
-#: FNV WEAP DNAM.Flags1's Non-Playable bit (creature and turret guns).
-NON_PLAYABLE = 0x80
-
-
-def builder(export: Path) -> SimpleNamespace:
-    """What Guns reads of the build: Fallout4.esm, its keywords, `export`."""
-    fo4 = FALLOUT4_ESM.read_bytes()
-    keywords = {(first_sub(r.body, b'EDID') or b'').rstrip(b'\0').decode(): r.form_id for r, _ in walk(fo4, b'KYWD')}
-    return SimpleNamespace(fo4=fo4, keywords=keywords, export_dir=export)
-
-
-def gun_records(export: Path, names: list) -> list:
-    """`export`'s playable guns of a clip class with a model; those in `names` when it is given."""
-    out = []
-    for rec in parse_export_file(str(export / 'WEAP.txt')):
-        if names and rec.get('EditorID') not in names:
-            continue
-        playable = not int(rec.get('DNAM.Flags1', 0)) & NON_PLAYABLE
-        if rec.get('Model.MODL') and int(rec.get('DNAM.FalloutAnimType', -1)) in ANIM_TYPE_CLASS and playable:
-            out.append(rec)
-    return out
-
-
-def model_path(rec: dict) -> str:
-    """FNV gun `rec`'s model path, forward slashes, lower case."""
-    return rec['Model.MODL'].replace(B + B, '/').replace(B, '/').lower()
 
 
 def convert(guns: Guns, clips: GunClips, rec: dict, only: tuple, out: Path) -> 'tuple | None':
     """FNV gun `rec` on `only` (FO4 gun or None for the build's choice, parts) written under `out`: (the template's EditorID,
     the conversion: gun_clips.Converted, None when its clips do not convert); None without a template."""
-    chosen = guns.choose(rec, *only)
-    if chosen is None:
+    ready = prepared(guns, rec, only, out)
+    if ready is None:
         return None
-    choice, subs, (_, fnv_path, static, nodes, _) = chosen
-    receiver = Archives(FALLOUT4_DIR / 'Data').read('meshes' + B + choice.model.lower())
-    matrix, made = gun.built(static, nodes, receiver)
-    mesh = out / 'Meshes' / 'fnv' / gun_mesh(model_path(rec), rec['EditorID'])
-    mesh.parent.mkdir(parents=True, exist_ok=True)
-    mesh.write_bytes(made)
-    result = clips.convert(rec, guns.choices.clip_keywords(subs, choice.includes), lambda old: old, fnv_path,
-                           gun.receiver_bones(receiver), matrix,
-                           (gun.pieces(made), gun.pieces(receiver)))
-    return choice.weapon, result
+    choice, (rec, keywords, *rest) = ready
+    return choice.weapon, clips.convert(rec, keywords, lambda old: old, *rest)
 
 
 def hold(out: Path, rec: dict, skeleton) -> 'tuple | None':

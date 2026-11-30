@@ -36,9 +36,9 @@ def entry_parts(entry, files, known: dict) -> tuple:
     return [], unread or f'the mesh has no shapes the preview can draw: {mesh_path(models[-1])}'
 
 
-def assemble(files, models: list) -> tuple:
+def assemble(files, models: list, held: bool = False) -> tuple:
     """(the scene Parts of `models` (paths under Meshes) found through `files`, placed on their connect points,
-    why a mesh could not be read or '')."""
+    why a mesh could not be read or ''); `held`: each root's own transform left out (node_worlds)."""
     pending, unread = [], ''
     for model in filter(None, models):
         raw = files.read(mesh_path(model))
@@ -46,6 +46,8 @@ def assemble(files, models: list) -> tuple:
             pending += [nif_file.read(raw)] if raw else []
         except (ValueError, struct.error, IndexError, UnicodeDecodeError) as error:
             unread = f'{mesh_path(model)} could not be read ({error})'
+    for nif in pending if held else ():
+        nif.blocks[0][1].update(rotation=np.eye(3).tolist(), translation=[0.0] * 3, scale=1.0)
     return _placed(pending), unread
 
 

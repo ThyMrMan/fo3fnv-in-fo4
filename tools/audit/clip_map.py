@@ -20,8 +20,9 @@ import collections
 import struct
 from pathlib import Path
 
+from fo4_import.app.hold.trial import builder, gun_records, played
 from fo4_import.base.install import FALLOUT4_DIR
-from fo4_import.havok.gun_anim_text import Vanilla, entry_id, load_vanilla
+from fo4_import.havok.gun_anim_text import Vanilla, load_vanilla
 from fo4_import.havok.gun_clips import (ADDITIVE, NORMAL, PAIRED, PLAN, ROLE_WEAPON, VIEWS, GunClips, clip_names, kf_file,
                                         perspective, planned, subgraph_entries)
 from fo4_import.pipeline.export_index import asset_root, export_records
@@ -30,15 +31,13 @@ from fo4_import.rig.table import rigs
 from fo4_import.spike import replacements
 from fo4_import.spike.guns import Guns
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tools.nif.gun_quick_convert import EXPORT, builder, gun_records
+from tools.nif.gun_quick_convert import EXPORT
 
 #: A view's name by its SRAF perspective.
 VIEW_NAMES = {0: 'third person', 1: 'first person'}
 #: The kinds a clip no row fills is listed under.
 POSE, LAYER, PAIR, UNREAD = 'whole pose', 'additive layer', 'paired', 'unread'
 SEP = '\\'
-#: The folder part of a graph named in file data beside the clips.
-GRAPHS = '\\behaviors\\'
 
 
 # ---------------------------------------------------------------------------
@@ -61,12 +60,8 @@ class Census:
                     if first_sub(r.body, b'EDID').rstrip(b'\0').decode('cp1252') == edid)
 
     def played(self, entry: dict) -> dict:
-        """{clip name, lower case: path} of `entry`'s own file data, the graphs it names left out; {} for none."""
-        name = self.clips.anim_text.get(entry_id(entry['paths'], entry['graph']))
-        if name is None:
-            return {}
-        files = self.clips.clip_paths([(0, self.clips.archives.read(name).decode('cp1252').splitlines())])
-        return {name: path for name, path in files.items() if GRAPHS not in path.lower()}
+        """trial.played of vanilla entry `entry`."""
+        return played(self.clips, entry)
 
     def kind(self, path: str) -> str:
         """What a vanilla clip is: paired, an additive layer, a whole pose, or unread."""

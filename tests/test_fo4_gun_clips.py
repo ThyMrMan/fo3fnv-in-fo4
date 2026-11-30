@@ -14,10 +14,9 @@ import pytest
 
 from asset_convert.havok.clip_retarget import Skeleton, compose, mat_to_quat_wxyz, quat_wxyz_to_mat
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
-from external.pynifly_hkx.anim_fo4 import TrackData
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.havok.gun_clips import (CLIP_SITE, FNV_GRIP_FINGER, GUN_CLIPS_VERSION, IK_LEFT, ROLE_WEAPON, VIEWS,
-                                        Converted, Gun, GunClips, aimed, annotations, bolt_start, carried_target, centered, crc,
+                                        Converted, Gun, GunClips, aimed, annotations, bolt_start, centered, crc,
                                         file_id, fnv_stem, handle_frame, is_kept, keep, left_reach, left_targets,
                                         neutral_clip, on_screen, owned, placed, placeholder, shown, with_folder)
 from fo4_import.nif.gun import part_bone, spare_bones
@@ -48,21 +47,12 @@ LIGHTNING_GUN = ['Actors\\DLC01\\Character\\Animations\\LightningGun',
                  'Actors\\Character\\Animations\\Paired', 'Actors\\Character\\Animations']
 
 
-def test_third_persons_left_target_keeps_vanillas_offset_from_the_first_person_hand():
-    """Each frame's WeaponIKTargetL sits off our first-person left hand as vanilla's sits off vanilla's (hand-local);
-    our hand is read from the posed clip, and a gun whose hand is vanilla's (a pistol on vanilla's grip) gives none."""
+def test_the_first_person_left_hand_is_read_from_the_posed_clip():
+    """Not from the IK target's track; a gun whose hand is vanilla's (a pistol on vanilla's grip) gives none."""
     def frame(at, turn):
         """A row-vector 4x4 at `at` turned `turn` radians about z."""
         return compose(np.array(at, float), quat_wxyz_to_mat((np.cos(turn / 2), 0.0, 0.0, np.sin(turn / 2))))
-    vanilla, ours, targets = frame((0, 10, 0), 0.0), frame((1, 12, -2), 0.6), [frame((-5, 15, -2), 0.1),
-                                                                                frame((-4, 16, -2), 0.2)]
-    track = TrackData(rotations=[list(mat_to_quat_wxyz(t[:3, :3])[1:]) + [mat_to_quat_wxyz(t[:3, :3])[0]] for t in targets],
-                      translations=[list(t[3, :3]) for t in targets])
-    carried_target(SimpleNamespace(tracks=[track]), 0, (vanilla, ours))
-    for f, before in enumerate(targets):
-        x, y, z, w = track.rotations[f]
-        after = compose(np.asarray(track.translations[f]), quat_wxyz_to_mat((w, x, y, z)))
-        assert np.allclose(after @ np.linalg.inv(ours), before @ np.linalg.inv(vanilla), atol=1e-5)
+    vanilla, ours = frame((0, 10, 0), 0.0), frame((1, 12, -2), 0.6)
     names = ['Root', 'Weapon', 'LArm_Hand', IK_LEFT]
     rig = SimpleNamespace(dst=Skeleton(names, [-1, 0, 0, 1], [np.eye(4)] * 4))
     pose = lambda hand: SimpleNamespace(times=np.zeros(1), tracks=[

@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+from fo4_import.havok.gun_anim_text import entry_id
 from fo4_import.havok.gun_clips import ADDITIVE, NORMAL
 from tools.audit import clip_map
 
@@ -42,7 +43,7 @@ def test_an_entrys_clips_leave_out_the_graphs_its_file_data_names():
     entry = {'paths': ['Actors\\A'], 'graph': 'Actors\\A\\Behaviors\\G.hkx'}
     lines = ['3', '1', '5', '2', 'Actors\\A\\Animations\\WPNIdle.hkx', 'Actors\\A\\Behaviors\\G.hkx']
     census = clip_map.Census.__new__(clip_map.Census)
-    text = {clip_map.entry_id(entry['paths'], entry['graph']): 'file'}
+    text = {entry_id(entry['paths'], entry['graph']): 'file'}
     census.clips = SimpleNamespace(
         anim_text=text, clip_paths=clip_map.GunClips.clip_paths,
         archives=SimpleNamespace(read=lambda name: '\r\n'.join(lines).encode()))

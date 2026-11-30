@@ -33,8 +33,8 @@ pages refused automated access, so its Nexus facts come from search snippets.
   `LeftHandTarget` is only a variable, and only the Pip-Boy graph has a
   hand-IK modifier. A first-person clip's hands are final, additive layers
   included. Third person IKs the left hand to `WeaponIKTargetL`, which
-  `WPNAssemblyPose` places. The `AnimationDrivenLeftHandIK` names suggest some
-  states take the hand from the clip instead (inferred).
+  `WPNAssemblyPose` places. Some states take the hand from the clip instead
+  ([which, read from the graph](fo4_gun_hold_viewer.md#ik-off)).
 - **Third-person clips live in grip folders.** `Weapon\GripRifleStraight`
   holds 584 files: cover, kneel, blind fire, hit reactions, and the `Player`,
   `Synth` and `Injured` subfolders. Per-gun folders are small (HuntingRifle 24,
@@ -68,7 +68,69 @@ Carbine, Hunting Rifle, Flamer, Tesla Cannon).
 | 9 | [A keyword per attachment combination](#omod-keywords) | grip | S |
 | 10 | [Timing a clip can't fix](#timing) | feel | last resort |
 
+## <a id="assembly"></a>What `WPNAssemblyPose` decides (2026-11-30)
+
+Read from `weaponbehavior.hkx` and the human character's bone weights
+(`raidercharacter.hkx`'s character properties) with `fo4_import.havok.packfile`.
+The third-person graph is a blend of two generators, per bone:
+
+| Generator | Bones (weight 1) |
+|---|---|
+| `WeaponRootSM`: the playing clip (`WeaponAssemblyNoBlend`) | body, arms, hands, camera, AnimObjects |
+| `WeaponSlave_StateMachine`: `WPNAssemblyPose` (`WeaponAssemblyFullBlend`) | `Weapon`, every other weapon bone, both hands' fingers, `WeaponLeft`, the `WeaponIKTarget*` bones |
+
+- **The grip is the pose's, not the clip's.** Third-person clips in the shared
+  folders carry a generic grip that never plays: the Submachine Gun's idle has
+  the `Weapon` bone at (7, -1.8, -2.6) in the hand, its pose at (-7.1, -3.6,
+  -4.1). The Flamer's (`GripHeavy`) is (17, 2.3, 3.6) against (4.8, -0.9, 2).
+- **The left hand's target is the pose's.** `LeftHandIKOn` starts at 1, and the
+  hand-IK modifier runs on the root of `WeaponRoot`. States that turn it off:
+  stagger, cover transitions, bash and pickups (`ML_LeftHandIK_Off`), some
+  reload states and the archetypes' `nohandik...` wrapping graphs. A
+  `WeaponIKTargetL` in any other clip is never read.
+- **The slave machine's other states** play a clip of its own for these bones:
+  `WPNReload`, `WPNReloadLoop`, `WPNBoltChargeReady`, `WPNGrenadeThrow`,
+  `WPNMineThrow`, `WPNChargeUp`/`Down`, `WPNFireSingleReadySlave` and
+  `WPNFireAutoReadySlave`, on the clips' `...Slave` events.
+- In cover reloads (`weaponAssemblyPartial`, `coverReloadAssembly`) only the gun's
+  parts and the targets are the pose's; `Weapon` and the fingers are the clip's.
+
+So a gun's own `WPNAssemblyPose` sets its grip, fingers and left-hand target
+everywhere, and a copy of a clip with its target moved does nothing.
+
+**What that fixed (2026-11-30, `GUN_CLIPS_VERSION` 8, not played).** The left
+hand of Sunny Smiles's Varmint Rifle followed the Assault Rifle's own target:
+about a fifth of vanilla's third-person clips have no track for the last bone
+(`CamTarget`), the NPC's Assault Rifle, Plasma and Submachine Gun poses among
+them, and `_third_anim` refused those. Now:
+- `full_tracks` takes them, and every third-person entry gets our own
+  `WPNAssemblyPose` (`GunPose`, `_posed`): the grip, our parts where they rest
+  (hidden ones hidden), our left fingers, and the target at our left hand with
+  the offset vanilla's has from its own hand.
+- Third person is held at the pose's grip (`HELD_FROM[0]`), not the shared
+  clip's. The clips the slave machine plays are ours too: `WPNFire*ReadySlave`
+  from FNV's shots, throws holding our gun (`put_on_throw`).
+- The 122–254 copies per gun with a moved target are gone (`carried_target`,
+  `_on_gun`).
+- Every clip holding the gun ready is a stride: eight walk and run directions
+  with their `_back`/`_forward` variants, steps, dodges, jumps, turns in place,
+  and sneaking on FNV's `sneak{cls}aim` (`moves`, `STEPS`, `SNEAKS`). The
+  hold was FNV's at the hip standing and FO4's at the shoulder in those.
+  Sneaking turns stay FO4's: they turn the pelvis by COM, and the held upper
+  body would twist 180 degrees. In the rest the gun points within 8 degrees of
+  ahead, and the waist turns up to 30 degrees more than FO4's.
+- A one-handed gun is brought within the left arm's reach of its grip
+  (`Gun.in_reach`): FNV aims a pistol at arm's length in one hand.
+- The `2hh` guns whose FNV hold is off screen (Flamer, Minigun and the like)
+  keep FO4's third-person clips, their pose putting the handle FNV's right hand
+  holds in the right hand and the left on the gun (`heavy_pose`). FNV's shared
+  `2hh` left fist is 14–22 units from every one of those meshes.
+
 ## <a id="measure"></a>0. Measure first
+
+Third-person holds are measured and seen with
+[the gun hold viewer](fo4_gun_hold_viewer.md#when); first person with
+`tools.nif.gun_quick_convert` and `tools.nif.gun_pose_scene`.
 
 Three measurements, each a one-off script (findings go into this doc).
 - **What a converted gun falls through to.** Behaviour Graph Studio
@@ -272,6 +334,8 @@ folder (`gun_folder`: `Actors\FNV\Character\Animations\<gun>\<folder under
 Actors\Character\Animations>`), searched just before that folder; one copy
 per gun, shared by its entries. A gun whose left hand is vanilla's (a pistol
 on vanilla's grip) carries nothing. The clip-driven arm itself is not moved.
+**Removed 2026-11-30:** the graph never reads those targets
+([why](#assembly)); only `WPNAssemblyPose` and the slave clips are written.
 - Our hand against vanilla's grip, in the Weapon frame: carbine 4.0 units
   and 23°, Hunting Rifle 1.8 and 20°, Flamer 18 and 72°, Tesla 27 and 120°.
 - The Flamer's targets, from our mesh: `WPNAssemblyPose` 11.4 → 5.8 (83

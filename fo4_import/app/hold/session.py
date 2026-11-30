@@ -1,0 +1,98 @@
+"""A trial gun in a body's hands: its clips read and posed, ours or FO4's on FO4's gun, each measured and checked.
+
+See: docs/fork/fo4_gun_hold_viewer.md#measures
+"""
+
+import numpy as np
+
+from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
+from fo4_import.app.hold import ik as left_ik, measure
+from fo4_import.app.hold.figure import Figure, Held, Rig, assembled, gun_models
+from fo4_import.app.hold.trial import Trial
+from fo4_import.havok.gun_clips import ASSEMBLY, WEAPON
+
+#: The ready idle, which a moving clip's gun is compared with.
+READY = 'wpnidleready'
+#: The clips the graph's weapon bones play themselves (WeaponSlave_StateMachine), in WPNAssemblyPose's place.
+SLAVES = ('wpnassemblypose', 'wpnreload', 'wpngrenadethrow', 'wpnminethrow', 'wpnboltchargeready', 'slave')
+
+
+def frame_count(anim) -> int:
+    """How many frames a parsed clip has."""
+    return max((len(t.rotations) for t in anim.tracks if t.rotations), default=1)
+
+
+class Session:
+    """One Trial on one body: ours and FO4's guns, the clips parsed once."""
+
+    def __init__(self, files, rig: Rig, trial: Trial, actor: str, sex: str):
+        """`trial` as `actor` (trial.ACTORS) holds it, on FO4's `sex` body, everything read through `files`."""
+        self.files, self.rig, self.trial, self.clips = files, rig, trial, trial.actors.get(actor, {})
+        self.graphs = trial.graphs.get(actor, ('', ''))
+        self.figure = Figure(files, rig, sex)
+        self.guns = [Held(files, models) for models in gun_models(trial)]
+        self.meshes, self.parsed = [g.mesh() for g in self.guns], {}
+        self.figure.held, self.world = self.guns[0], []
+
+    def anim(self, clip: str, vanilla: bool = False):
+        """`clip` parsed, FO4's own file when `vanilla`; None when it can't be read."""
+        path = self.clips[clip][2 if vanilla else 0]
+        if path not in self.parsed:
+            raw = self.files.read('meshes\\' + path)
+            self.parsed[path] = parse_fo4_animation(raw) if raw else None
+        return self.parsed[path]
+
+    def posed(self, clip: str, vanilla: bool = False):
+        """anim() as the game plays it: the gun's bones, its grip and the fingers from WPNAssemblyPose."""
+        anim, pose = self.anim(clip, vanilla), ASSEMBLY.lower()
+        if anim is None or pose not in self.clips or any(word in clip for word in SLAVES):
+            return anim
+        held = self.anim(pose, vanilla)
+        return anim if held is None else assembled(anim, held, self.rig.skeleton.names)
+
+    def ik_on(self, clip: str, frame: int, vanilla: bool = False) -> bool:
+        """Whether the game's left-hand IK is on at `frame` of `clip`.
+        See: docs/fork/fo4_gun_hold_viewer.md#ik-off
+        """
+        relaxes = not any(word in clip for word in SLAVES)
+        on = left_ik.starts_on(self.rig.places.get(clip, set()), self.graphs[int(vanilla)], relaxes)
+        anim = self.anim(clip, vanilla)
+        return left_ik.after_events(anim, frame * anim.duration / max(1, frame_count(anim) - 1), on)
+
+    def show(self, clip: str, frame: int, ik: bool = True, vanilla: bool = False) -> 'measure.Hold | None':
+        """Pose the figure at `frame` of `clip` (FO4's clip and gun when `vanilla`); its Hold, None when unread. `ik`: the
+        left-hand IK run where the game runs it."""
+        anim = self.posed(clip, vanilla)
+        if anim is None:
+            return None
+        self.figure.held = self.guns[int(vanilla)]
+        frame = min(frame, frame_count(anim) - 1)
+        on = self.ik_on(clip, frame, vanilla)
+        self.world = self.rig.frames(anim, frame, ik and on)
+        self.figure.pose(self.world)
+        torso = [s.part for s in self.figure.torso]
+        before = self.rig.frames(anim, frame)
+        return measure.hold_of(self.world, self.rig.skeleton, self.meshes[int(vanilla)], torso, before, on)
+
+    def gun_at(self) -> 'np.ndarray':
+        """Where the gun is in the last shown pose."""
+        return self.world[self.rig.skeleton.index[WEAPON]][3, :3]
+
+    def both(self, clip: str, frame: int = 0) -> tuple:
+        """(our Hold, FO4's) at `frame` of `clip`, None for one that can't be read."""
+        return self.show(clip, frame), self.show(clip, frame, vanilla=True)
+
+    def idles(self) -> tuple:
+        """both() of the ready idle."""
+        return self.both(READY) if READY in self.clips else (None, None)
+
+    def check(self, clip: str, idles: tuple) -> list:
+        """The warnings of `clip`'s first frame."""
+        ours, theirs = self.both(clip)
+        return measure.warnings(clip, ours, theirs, idles) if ours and theirs else []
+
+    def worst_first(self) -> list:
+        """[(clip, warnings)] of every clip with any, the farthest beyond FO4's first."""
+        idles = self.idles()
+        found = [(clip, self.check(clip, idles)) for clip in self.clips]
+        return sorted((f for f in found if f[1]), key=lambda f: -sum(size for _, size, _ in f[1]))

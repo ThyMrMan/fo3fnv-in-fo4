@@ -649,7 +649,8 @@ guns replayed (`temp/gun_worker_mem.py`): each gun's clips, entries and files
 hash the same as before; the commit stays at 1.13–1.14 GB where it climbed to
 3.30 GB, and the eight take 97 s against 101 s. Both figures include about
 1 GB of the replay's own saved jobs, so a real worker is smaller still, and
-`WORKER_BYTES` stays at 1 GB.
+`WORKER_BYTES` stays at 1 GB. (Since 2026-11-30 nothing is kept: those copies
+[are no longer written](fo4_gun_animation.md#assembly).)
 
 ## <a id="open"></a>Still open
 

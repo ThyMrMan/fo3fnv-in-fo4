@@ -1,0 +1,204 @@
+"""One FNV gun converted as a build converts it, without a build, and the third-person clips the game would play with
+it: per kind of actor, the subgraph entry that wins and each whole-pose clip's file, ours or FO4's.
+
+A trial folder holds the gun's mesh and clips as a build's data folder does, and <EditorID>.hold.json (Trial).
+
+See: docs/fork/fo4_gun_hold_viewer.md#clips
+"""
+
+import json
+import shutil
+import struct
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from types import SimpleNamespace
+
+from asset_convert.havok.gun_vocabulary_falloutnv import ANIM_TYPE_CLASS
+from fo4_import.base.ba2 import Archives
+from fo4_import.base.install import FALLOUT4_DIR, FALLOUT4_ESM
+from fo4_import.havok.gun_anim_text import entry_id
+from fo4_import.havok.gun_clips import (ASSEMBLY, NORMAL, PAIRED, ROLE_WEAPON, THIRD_FOLDER, VIEWS, GunClips, owned,
+                                        perspective)
+from fo4_import.nif import gun
+from fo4_import.spike import replacements
+from fo4_import.spike.guns import Guns, gun_mesh
+from tes5_import.base.tes5_reader import first_sub, walk
+from tes5_import.base.text_reader import parse_export_file
+
+B = chr(92)
+#: FNV WEAP DNAM.Flags1's Non-Playable bit (creature and turret guns).
+NON_PLAYABLE = 0x80
+#: The kinds of actor shown: the keywords each carries (an NPC none).
+ACTORS = {'NPC': (), 'Confident NPC': ('AnimArchetypeConfident',), 'Player': ('AnimArchetypePlayer',),
+          'Synth': ('AnimSynth',)}
+#: Where a clip comes from: FNV's motion, FO4's with the left-hand target moved, FO4's own.
+FNV, CARRIED, VANILLA = 'FNV', 'target moved', 'FO4'
+SUFFIX = '.hold.json'
+
+
+# ---------------------------------------------------------------------------
+# Guns
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Trial:
+    """One converted gun: its EditorID, clip class and FO4 template, its mesh under `Meshes`, the template's own
+    meshes, {actor: {clip name: [path under Meshes, FNV/CARRIED/VANILLA, FO4's own path]}} and {actor: [the graph its
+    entry names, FO4's]}."""
+    gun: str
+    cls: str
+    template: str
+    mesh: str
+    template_models: list
+    actors: dict = field(default_factory=dict)
+    graphs: dict = field(default_factory=dict)
+
+    @classmethod
+    def load(cls, out: Path, edid: str) -> 'Trial | None':
+        """Gun `edid`'s trial in folder `out`, None without one."""
+        path = out / (edid + SUFFIX)
+        return cls(**json.loads(path.read_text(encoding='utf-8'))) if path.is_file() else None
+
+    def save(self, out: Path) -> None:
+        """Write the trial in folder `out`."""
+        (out / (self.gun + SUFFIX)).write_text(json.dumps(asdict(self), indent=1), encoding='utf-8')
+
+
+def builder(export: Path) -> SimpleNamespace:
+    """What Guns reads of the build: Fallout4.esm, its keywords, `export`."""
+    fo4 = FALLOUT4_ESM.read_bytes()
+    keywords = {(first_sub(r.body, b'EDID') or b'').rstrip(b'\0').decode(): r.form_id for r, _ in walk(fo4, b'KYWD')}
+    return SimpleNamespace(fo4=fo4, keywords=keywords, export_dir=export)
+
+
+def gun_records(export: Path, names: list) -> list:
+    """`export`'s playable guns of a clip class with a model; those in `names` when it is given."""
+    out = []
+    for rec in parse_export_file(str(export / 'WEAP.txt')):
+        if names and rec.get('EditorID') not in names:
+            continue
+        playable = not int(rec.get('DNAM.Flags1', 0)) & NON_PLAYABLE
+        if rec.get('Model.MODL') and int(rec.get('DNAM.FalloutAnimType', -1)) in ANIM_TYPE_CLASS and playable:
+            out.append(rec)
+    return out
+
+
+def converted_guns(export: Path, names: list) -> list:
+    """[(gun record, (FO4 gun or None for the build's choice, its parts))] of the guns the default chart converts."""
+    table, out = replacements.load(), []
+    for rec in gun_records(export, names):
+        entry = table.get(rec['EditorID'])
+        if entry is None or entry.mode == 'fnv':
+            out.append((rec, (entry.edid, entry.mods) if entry and entry.base else (None, ())))
+    return out
+
+
+def model_path(rec: dict) -> str:
+    """FNV gun `rec`'s model path, forward slashes, lower case."""
+    return rec['Model.MODL'].replace(B + B, '/').replace(B, '/').lower()
+
+
+def prepared(guns: Guns, rec: dict, only: tuple, out: Path) -> 'tuple | None':
+    """FNV gun `rec` on `only` (converted_guns), its mesh written under `out`: (the Choice, GunClips' conversion
+    arguments); None without a template."""
+    chosen = guns.choose(rec, *only)
+    if chosen is None:
+        return None
+    choice, subs, (_, fnv_path, static, nodes, _) = chosen
+    receiver = Archives(FALLOUT4_DIR / 'Data').read('meshes' + B + choice.model.lower())
+    matrix, made = gun.built(static, nodes, receiver)
+    mesh = out / 'Meshes' / 'fnv' / gun_mesh(model_path(rec), rec['EditorID'])
+    mesh.parent.mkdir(parents=True, exist_ok=True)
+    mesh.write_bytes(made)
+    return choice, (rec, guns.choices.clip_keywords(subs, choice.includes), fnv_path, gun.receiver_bones(receiver),
+                    matrix, (gun.pieces(made), gun.pieces(receiver)))
+
+
+# ---------------------------------------------------------------------------
+# Clips
+# ---------------------------------------------------------------------------
+
+def played(clips: GunClips, entry: dict) -> dict:
+    """{clip name, lower case: path} of vanilla `entry`'s own file data, the graphs it names left out; {} for none."""
+    name = clips.anim_text.get(entry_id(entry['paths'], entry['graph']))
+    if name is None:
+        return {}
+    files = clips.clip_paths([(0, clips.archives.read(name).decode('cp1252').splitlines())])
+    return {name: path for name, path in files.items() if B + 'behaviors' + B not in path.lower()}
+
+
+def winner(entries: list, actor: set, carried: set) -> 'dict | None':
+    """The third-person weapon entry of `entries` an actor with keywords `actor` plays for a gun carrying `carried`:
+    most actor keywords, then most targets, the first on a tie.
+    See: docs/fork/fo4_gun_animation.md#mechanism
+    """
+    fits = [e for e in entries if perspective(e) == 0 and e['target'] and set(e['actor']) <= actor
+            and set(e['target']) <= carried and struct.unpack_from('<H', e['flags'])[0] == ROLE_WEAPON]
+    return max(fits, key=lambda e: (len(e['actor']), len(e['target'])), default=None)
+
+
+def found_in(entry: dict, name: str, out: Path, vanilla: set) -> 'str | None':
+    """Where `entry`'s folders find clip `name` first: its path under Meshes, in `out` or the game's archives."""
+    for folder in entry['paths']:
+        path = f'{folder}{B}{name}.hkx'
+        if (out / 'Meshes' / path.replace(B, '/')).is_file() or f'meshes{B}{path}'.lower() in vanilla:
+            return path
+    return None
+
+
+class Workshop:
+    """What every trial of one export shares: Fallout4.esm, its archives, the gun choices, the clip converter."""
+
+    def __init__(self, export: Path, out: Path):
+        """Read Fallout4.esm; trials go under `out`."""
+        out.mkdir(parents=True, exist_ok=True)
+        self.base, self.out = builder(export), out
+        self.guns, self.clips = Guns(self.base, {}), GunClips(self.base.fo4, export / 'meshes', out)
+        self.vanilla = set(self.clips.archives.names(f'meshes{B}actors{B}character'))
+
+    def trial(self, rec: dict, only: tuple) -> 'Trial | None':
+        """Convert gun `rec` on `only` afresh and save its Trial; None when it does not convert."""
+        ready = prepared(self.guns, rec, only, self.out)
+        if ready is None:
+            return None
+        choice, args = ready
+        for view in VIEWS:
+            shutil.rmtree(self.out / 'Meshes' / view.folder.replace(B, '/') / rec['EditorID'], ignore_errors=True)
+        made, added, _ = self.clips.recorded(args)
+        if made is None:
+            return None
+        ours = [owned(e, {k: k for k in made.replaces}) for e in added]
+        out = Trial(rec['EditorID'], ANIM_TYPE_CLASS[int(rec['DNAM.FalloutAnimType'])], choice.weapon,
+                    f'fnv/{gun_mesh(model_path(rec), rec["EditorID"])}', self.parts(choice))
+        for actor, names in ACTORS.items():
+            keywords = {self.base.keywords[n] for n in names}
+            entries = self.entries(ours, made, keywords, set(args[1][1]) | set(args[1][0]))
+            out.actors[actor] = self.actor_clips(*entries, made)
+            out.graphs[actor] = [e['graph'] if e else '' for e in entries]
+        out.save(self.out)
+        return out
+
+    def parts(self, choice) -> list:
+        """The FO4 gun's own meshes: its receiver and its default parts."""
+        models = [choice.model, *(self.guns.choices.model(fid) for fid in choice.includes)]
+        return [m for m in dict.fromkeys(models) if m]
+
+    def entries(self, ours: list, made, actor: set, carried: set) -> tuple:
+        """(the entry an actor plays with the gun's own `ours`, FO4's)."""
+        kept = [e for e in self.clips.entries if not set(made.replaces) & set(e['target'])]
+        return winner(ours + kept, actor, carried), winner(self.clips.entries, actor, carried)
+
+    def actor_clips(self, entry: 'dict | None', theirs: 'dict | None', made) -> dict:
+        """Trial.actors' clips for an actor playing `entry` (entries()) of conversion `made`."""
+        if theirs is None or entry is None:
+            return {}
+        fnv, out = {name.lower() for name in made.clips.get(0, ())}, {}
+        for name, path in sorted({ASSEMBLY.lower(): '', **played(self.clips, theirs)}.items()):
+            own, at = found_in(theirs, name, self.out, self.vanilla), found_in(entry, name, self.out, self.vanilla)
+            if own is None or at is None or path.lower().rsplit(B, 2)[-2:-1] == [PAIRED]:
+                continue
+            header = self.clips.header(own)
+            if header is not None and (header.blend_hint == NORMAL or name == ASSEMBLY.lower()):
+                mine = at.lower().startswith(THIRD_FOLDER.lower())
+                out[name] = [at, (FNV if name in fnv else CARRIED) if mine else VANILLA, own]
+        return out

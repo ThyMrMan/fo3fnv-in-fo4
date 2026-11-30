@@ -57,6 +57,17 @@ class PreviewWidget(QOpenGLWidget):
             self.doneCurrent()
         self.update()
 
+    def move_model(self, center=None) -> None:
+        """Redraw the shown parts where they are now, the view about `center` when given."""
+        if self.renderer is None or self.pending is None:
+            return
+        self.makeCurrent()
+        self.renderer.move()
+        self.doneCurrent()
+        if center is not None:
+            self.renderer.center = center
+        self.update()
+
     def initializeGL(self) -> None:
         """Make the moderngl context on Qt's and upload a model given before it existed."""
         self.ctx = moderngl.create_context()

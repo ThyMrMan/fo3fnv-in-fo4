@@ -142,7 +142,7 @@ class Renderer:
         for unit, (sampler, _, _) in enumerate(MAPS):
             self.program[sampler].value = unit
         self.blank = ctx.texture((1, 1), 4, b'\xff\xff\xff\xff')
-        self.draws, self.center, self.radius = [], np.zeros(3), 1.0
+        self.draws, self.moving, self.buffers, self.center, self.radius = [], [], [], np.zeros(3), 1.0
 
     def upload(self, parts: list, surfaces: list) -> None:
         """Replace what is drawn with `parts` (scene Parts) and their `surfaces` (materials.Surface)."""
@@ -151,12 +151,20 @@ class Renderer:
         for part, surface in zip(parts, surfaces):
             surface = surface or PLAIN
             data = np.hstack([part.positions, part.normals, part.uvs, tangents(part)]).astype('f4')
+            self.moving.append((part, data))
             vbo, ibo = self.ctx.buffer(data.tobytes()), self.ctx.buffer(part.triangles.astype('u4').tobytes())
             vao = self.ctx.vertex_array(self.program, [(vbo, '3f 3f 2f 4f', 'in_pos', 'in_nrm', 'in_uv', 'in_tan')],
                                         ibo)
             maps = [self._texture(getattr(surface, attr)) for _, attr, _ in MAPS]
             self.draws.append((vao, [vbo, ibo], maps, surface))
+        self.buffers = [d[1][0] for d in self.draws]
         self.draws.sort(key=lambda d: d[3].blend)
+
+    def move(self) -> None:
+        """Draw the uploaded parts where their positions and normals are now."""
+        for (part, data), vbo in zip(self.moving, self.buffers):
+            data[:, :3], data[:, 3:6] = part.positions, part.normals
+            vbo.write(data.tobytes())
 
     def _texture(self, texture):
         """A moderngl texture of a materials.Texture with mipmaps; None for none."""
@@ -201,7 +209,7 @@ class Renderer:
             vao.release()
             for item in [*buffers, *(m for m in maps if m is not None)]:
                 item.release()
-        self.draws = []
+        self.draws, self.moving, self.buffers = [], [], []
 
 
 def render_image(parts: list, surfaces: list, size: tuple = (512, 512), camera: 'Camera | None' = None) -> Image.Image:

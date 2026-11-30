@@ -1,0 +1,206 @@
+"""FO4's body posed by a third-person clip, holding a gun: the skeleton's frames, the left-hand IK as an estimate, the
+skinned body and the gun as preview Parts, the gun's own bones from its WPNAssemblyPose as the game's graph blends them.
+
+Frames are row vectors (4x4), as vanilla_worlds gives them.
+
+See: docs/fork/fo4_gun_hold_viewer.md#limits
+"""
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from asset_convert.havok.clip_retarget import Skeleton, compose, two_bone
+from fo4_import.app.files import Files, mesh_path
+from fo4_import.app.hold.ik import GRAPH, Graph
+from fo4_import.app.preview.assembly import assemble
+from fo4_import.app.preview.scene import SHAPES, face_normals, parts_of
+from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.havok.gun_clips import IK_LEFT, LEFT_ARM, THIRD_SKELETON, WEAPON, fo4_skeleton, vanilla_worlds
+from fo4_import.havok.gun_view import homogeneous, with_helpers
+from fo4_import.nif import file as nif_file
+from fo4_import.nif.blocks import Reader, read_tri_shape
+from fo4_import.nif.outfit import bone_data, shape_bones
+
+ASSETS = 'meshes\\actors\\character\\characterassets\\'
+#: A body's meshes: torso, hands, head.
+BODIES = {'Male': ('malebody.nif', 'malehands.nif', 'basemalehead.nif'),
+          'Female': ('femalebody.nif', 'femalehands.nif', 'basefemalehead.nif')}
+
+
+# ---------------------------------------------------------------------------
+# Frames
+# ---------------------------------------------------------------------------
+
+def under(dst: Skeleton, root: int) -> set:
+    """The indices of `dst`'s bone `root` and every bone under it."""
+    out = {root}
+    for i, p in enumerate(dst.parents):
+        if p in out:
+            out.add(i)
+    return out
+
+
+def from_assembly(bone: str) -> bool:
+    """Whether the graph takes `bone` from WPNAssemblyPose, not the clip."""
+    return bone.startswith(WEAPON) or bone[1:].startswith('Arm_Finger')
+
+
+def assembled(anim, pose, names: list):
+    """Clip `anim` with from_assembly's bones held at clip `pose`'s first frame.
+    See: docs/fork/fo4_gun_animation.md#assembly
+    """
+    count = max((len(t.rotations) for t in anim.tracks if t.rotations), default=1)
+    tracks = list(anim.tracks)
+    for i, bone in enumerate(names[:len(tracks)]):
+        if from_assembly(bone) and i < len(pose.tracks) and pose.tracks[i].rotations:
+            t = pose.tracks[i]
+            tracks[i] = SimpleNamespace(rotations=t.rotations[:1] * count, translations=t.translations[:1] * count)
+    return SimpleNamespace(tracks=tracks, duration=anim.duration)
+
+
+def with_left_ik(world: list, dst: Skeleton) -> list:
+    """`world` (a frame per bone of `dst`) with the left arm bent so the hand takes WeaponIKTargetL's frame."""
+    chain = [dst.index[b] for b in LEFT_ARM]
+    target = world[dst.index[IK_LEFT]]
+    turns = two_bone(world, chain, target[3, :3], world[chain[1]][3, :3] - world[chain[0]][3, :3])
+    arm, fore, hand = (under(dst, i) for i in chain)
+    out = list(world)
+    for i, p in enumerate(dst.parents):
+        if i not in arm:
+            continue
+        posed = world[i] @ np.linalg.inv(world[p]) @ out[p]
+        if i == chain[2]:
+            posed = compose(posed[3, :3], target[:3, :3])
+        elif i not in hand:
+            posed = compose(posed[3, :3], world[i][:3, :3] @ turns[1 if i in fore else 0])
+        out[i] = posed
+    return out
+
+
+class Rig:
+    """FO4's human third-person skeleton, the skeleton NIF its skins also need bones of, and where the weapon graph
+    plays each clip (Graph.places)."""
+
+    def __init__(self, files):
+        """Read both through `files` (Trials)."""
+        self.skeleton = fo4_skeleton(files.read(THIRD_SKELETON))[0]
+        self.nif, self.places = files.read(ASSETS + 'skeleton.nif'), Graph(files.read(GRAPH)).places()
+
+    def frames(self, anim, frame: int, ik: bool = False) -> list:
+        """The bones' frames at `frame` of clip `anim`; `ik`: the left-hand IK run."""
+        world = vanilla_worlds(anim, self.skeleton, frame)
+        return with_left_ik(world, self.skeleton) if ik else world
+
+    def named(self, world: list) -> dict:
+        """{bone: frame} of `world`, the skeleton NIF's other nodes added."""
+        return with_helpers({n: world[i] for i, n in enumerate(self.skeleton.names)}, self.nif)
+
+
+# ---------------------------------------------------------------------------
+# Meshes
+# ---------------------------------------------------------------------------
+
+class Skin:
+    """A skinned shape: its preview Part, moved in place by pose()."""
+
+    def __init__(self, part, nif, shape: dict):
+        """`part` drawn from skinned BSTriShape `shape` of `nif`."""
+        refs, data = shape_bones(nif, shape)
+        self.part, self.names = part, [nif.strings[nif.blocks[r][1]['name']] for r in refs]
+        self.binds = [compose(t, rot.T) for _, rot, t in bone_data(nif.blocks[data][1])]
+        verts = shape['vertices']
+        self.points = homogeneous(np.array([v['position'] for v in verts], float))
+        self.bones = np.array([(list(v['bones']) + [0] * 4)[:4] for v in verts])
+        self.weights = np.array([(list(v['weights']) + [0.0] * 4)[:4] for v in verts], float)
+
+    def pose(self, named: dict) -> None:
+        """Move the part to bone frames `named`; a bone it lacks gives its weight to the vertex's others."""
+        mats = np.array([bind @ named[n] if n in named else np.zeros((4, 4)) for bind, n in zip(self.binds, self.names)])
+        known = np.array([n in named for n in self.names])
+        weights = self.weights * known[self.bones]
+        moved = np.einsum('nk,ni,nkij->nj', weights, self.points, mats[self.bones], optimize=True)[:, :3]
+        self.part.positions = (moved / np.maximum(weights.sum(1, keepdims=True), 1e-6)).astype(np.float32)
+        normals = face_normals(self.part.positions, self.part.triangles)
+        self.part.normals = (normals / np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)).astype(np.float32)
+
+
+def skins(raw: 'bytes | None') -> list:
+    """The Skins of a FO4 NIF; [] for none."""
+    if raw is None:
+        return []
+    nif = nif_file.read(raw)
+    parts, out = {p.name: p for p in parts_of(nif)}, []
+    for kind, block in nif.blocks:
+        if kind not in SHAPES:
+            continue
+        shape = block if isinstance(block, dict) else read_tri_shape(Reader(block))
+        if shape.get('skin', -1) >= 0 and shape['vertices'] and nif.strings[shape['name']] in parts:
+            out.append(Skin(parts[nif.strings[shape['name']]], nif, shape))
+    return out
+
+
+class Held:
+    """A gun's parts, moved to the Weapon bone's frame in place."""
+
+    def __init__(self, files, models: list):
+        """The parts of `models` (paths under Meshes), placed on their connect points."""
+        self.parts, _ = assemble(files, models, held=True)
+        self.rest = [(p.positions.copy(), p.normals.copy()) for p in self.parts]
+
+    def mesh(self) -> tuple:
+        """(vertices, triangles) of the whole gun in the Weapon bone's frame."""
+        tris, count = [], 0
+        for part, (points, _) in zip(self.parts, self.rest):
+            tris.append(part.triangles.astype(np.int64) + count)
+            count += len(points)
+        if not tris:
+            return np.zeros((0, 3)), np.zeros((0, 3), np.int64)
+        return np.vstack([p for p, _ in self.rest]).astype(float), np.vstack(tris)
+
+    def pose(self, weapon: np.ndarray) -> None:
+        """Move the parts to Weapon frame `weapon`."""
+        for part, (points, normals) in zip(self.parts, self.rest):
+            part.positions = (points @ weapon[:3, :3] + weapon[3, :3]).astype(np.float32)
+            part.normals = (normals @ weapon[:3, :3]).astype(np.float32)
+
+
+class Figure:
+    """A posed body holding a gun: every Part to draw."""
+
+    def __init__(self, files, rig: Rig, sex: str):
+        """FO4's `sex` body through `files` on `rig`, holding nothing."""
+        self.rig, self.held = rig, None
+        meshes = [skins(files.read(ASSETS + name)) for name in BODIES[sex]]
+        self.torso, self.skins = meshes[0], sum(meshes, [])
+
+    def parts(self) -> list:
+        """The Parts drawn, the body first."""
+        return [s.part for s in self.skins] + (self.held.parts if self.held else [])
+
+    def pose(self, world: list) -> None:
+        """Move body and gun to `world` (Rig.frames)."""
+        named = self.rig.named(world)
+        for skin in self.skins:
+            skin.pose(named)
+        if self.held:
+            self.held.pose(named[WEAPON])
+
+
+class Trials:
+    """What a hold is drawn from: the trial folder as it is now, then built mods and Fallout 4."""
+
+    def __init__(self, out: Path, dirs: tuple):
+        """Trials under `out`; `dirs`: built mods' folders."""
+        self.out, self.files = out, Files([*dirs, FALLOUT4_DIR / 'Data'])
+
+    def read(self, path: str) -> 'bytes | None':
+        """The bytes of Data path `path`, None when nothing has it."""
+        mine = self.out / path.replace(chr(92), '/')
+        return mine.read_bytes() if mine.is_file() else self.files.read(path)
+
+
+def gun_models(trial) -> tuple:
+    """(our gun's models, FO4's own gun's) of a Trial, as Held takes them."""
+    return [mesh_path(trial.mesh)], list(trial.template_models)

@@ -1,19 +1,31 @@
 """Third person for converted FNV guns: where a gun's third-person copies go, vanilla poses on the human skeleton,
-the left-hand target carried onto our gun, and FNV's held aim walking on vanilla's legs.
+the gun's own WPNAssemblyPose (its grip, fingers, parts and left-hand target), and FNV's held aim on vanilla's legs.
 
 See: docs/fork/fo4_gun_animation.md#third-person-clips
 """
 
+import itertools
+from dataclasses import dataclass
+
 import numpy as np
 
-from asset_convert.havok.clip_retarget import Skeleton, compose, mat_to_quat_wxyz, quat_wxyz_to_mat
+from asset_convert.havok.clip_retarget import Skeleton, compose, mat_to_quat_wxyz, quat_wxyz_to_mat, world_positions
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
+from fo4_import.havok.gun_blend import carry_weight, toward
 
 #: The human third-person skeleton, and the folder a gun's own third-person clips and copies go in.
 THIRD_SKELETON = 'meshes\\actors\\character\\characterassets\\skeleton.hkx'
 THIRD_FOLDER = 'Actors\\FNV\\Character\\Animations'
-#: Units a third-person clip's left-hand target may stray from WPNAssemblyPose's and still be on the gun (_on_gun).
-ON_GUN = 12.0
+#: The per-gun pose the graph takes the Weapon bone, the gun's parts, the fingers and the left-hand target from.
+ASSEMBLY = 'WPNAssemblyPose'
+#: The other clips it takes them from (WeaponSlave_StateMachine), lower case: throws, then those only for the gun.
+THROWS = ('wpngrenadethrow', 'wpnminethrow')
+SLAVES = ('wpnfiresinglereadyslave', 'wpnfireautoreadyslave', 'wpnchargeup', 'wpnchargedown')
+WEAPON, LEFT_HAND, IK_LEFT = 'Weapon', 'LArm_Hand', 'WeaponIKTargetL'
+#: The human skeleton's last bone, which about a fifth of vanilla's third-person clips have no track for.
+CAM_TARGET = 'CamTarget'
+#: A folder of vanilla clips for an injured arm: FNV's two-handed hold does not stand in for them.
+INJURED = '\\injured\\'
 #: The vanilla third-person root its folders lie under, and the folder holding paired clips.
 THIRD_ROOT, PAIRED = 'actors\\character\\animations', 'paired'
 #: The human skeleton's root (root motion), its centre of mass (the upper body's parent) and the legs' parent.
@@ -48,18 +60,95 @@ def vanilla_worlds(anim, dst: Skeleton, f: int) -> list:
     return out
 
 
-def carried_target(anim, index: int, left: tuple) -> None:
-    """Third-person clip `anim`'s WeaponIKTargetL track (bone `index`) moved onto our gun, in place: each frame
-    keeps the hand-local offset vanilla's target has from vanilla's first-person left hand (`left`: left_targets).
-    See: docs/fork/fo4_spikes.md#spike-4-gun-clips
-    """
-    vanilla, ours = left
-    move = np.linalg.inv(vanilla) @ ours
-    track = anim.tracks[index]
-    for f, ((x, y, z, w), at) in enumerate(zip(track.rotations, track.translations)):
-        target = compose(np.asarray(at, float), quat_wxyz_to_mat((w, x, y, z))) @ move
-        qw, qx, qy, qz = mat_to_quat_wxyz(target[:3, :3])
-        track.rotations[f], track.translations[f] = [qx, qy, qz, qw], list(target[3, :3])
+def full_tracks(anim, names: list) -> bool:
+    """Whether `anim` tracks every bone of `names` (CAM_TARGET optional)."""
+    short = len(names) - len(anim.tracks)
+    return short == 0 or (short == 1 and names[-1] == CAM_TARGET)
+
+
+def _local(track, f: int) -> np.ndarray:
+    """Vanilla `track`'s row-vector frame at `f`."""
+    x, y, z, w = track.rotations[f]
+    return compose(np.asarray(track.translations[f], float), quat_wxyz_to_mat((w, x, y, z)))
+
+
+def _hold_at(track, frames: list, scale=None) -> None:
+    """Vanilla `track` given local `frames` (one per frame) and a constant `scale`, in place."""
+    turns = [mat_to_quat_wxyz(m[:3, :3]) for m in frames]
+    track.rotations = [[x, y, z, w] for w, x, y, z in turns]
+    track.translations = [list(map(float, m[3, :3])) for m in frames]
+    if scale is not None:
+        track.scales = [list(map(float, scale))] * len(frames)
+
+
+@dataclass
+class GunPose:
+    """How a body holds our gun in third person: {bone: (local 4x4, scale or None)} of the Weapon bone, the gun's
+    parts and the left fingers, and the left hand in the Weapon frame."""
+    bones: dict
+    hand: np.ndarray
+
+    @classmethod
+    def of(cls, moved, bones: list, dst: Skeleton) -> 'GunPose':
+        """The pose of finished clip `moved`'s first frame, `bones` those of the gun and the left fingers."""
+        tracks, out = {t.bone: t for t in moved.tracks}, {}
+        for bone in bones:
+            t, rest = tracks.get(bone), dst.local[dst.index[bone]]
+            if t is not None:
+                at = rest[3, :3] if t.translations is None else t.translations[0]
+                turn = rest[:3, :3] if t.rotations is None else quat_wxyz_to_mat(t.rotations[0])
+                out[bone] = compose(at, turn), None if t.scales is None else (t.scales[0],) * 3
+        world = world_positions(moved, dst, 0)
+        return cls(out, world[dst.index[LEFT_HAND]] @ np.linalg.inv(world[dst.index[WEAPON]]))
+
+    def target(self, anim, dst: Skeleton) -> np.ndarray:
+        """Our left-hand target: as far from our hand, in it, as vanilla's WPNAssemblyPose `anim` has its own from
+        its hand."""
+        world = vanilla_worlds(anim, dst, 0)
+        left = _local(anim.tracks[dst.index[IK_LEFT]], 0)
+        held = world[dst.index[LEFT_HAND]] @ np.linalg.inv(world[dst.index[WEAPON]])
+        return left @ np.linalg.inv(held) @ self.hand
+
+    def put_on(self, anim, target: np.ndarray, dst: Skeleton) -> None:
+        """Vanilla WPNAssemblyPose or SLAVES clip `anim` holding our gun at left-hand `target`, in place."""
+        count = max(len(t.rotations) for t in anim.tracks if t.rotations)
+        for bone, (local, scale) in self.bones.items():
+            _hold_at(anim.tracks[dst.index[bone]], [local] * count, scale)
+        _hold_at(anim.tracks[dst.index[IK_LEFT]], [target] * count)
+
+    def put_on_throw(self, anim, target: np.ndarray, dst: Skeleton) -> None:
+        """Vanilla throw `anim` holding our gun, in place: the left target where vanilla's is in the right hand, on
+        ours (`target`) as far as vanilla's is on its own (its first frame's)."""
+        weapon, left = anim.tracks[dst.index[WEAPON]], anim.tracks[dst.index[IK_LEFT]]
+        grip, held = _local(left, 0)[3, :3], self.bones[WEAPON][0]
+        ours = []
+        for f in range(len(left.rotations)):
+            was = _local(left, f)
+            w = carry_weight(float(np.linalg.norm(was[3, :3] - grip)))
+            ours.append(toward(was @ _local(weapon, min(f, len(weapon.rotations) - 1)) @ np.linalg.inv(held), target, w))
+        for bone, (local, scale) in self.bones.items():
+            if not bone.startswith('LArm'):
+                track = anim.tracks[dst.index[bone]]
+                _hold_at(track, [local] * max(1, len(track.rotations)), scale)
+        _hold_at(left, ours)
+
+
+def moves(prefix: str = '') -> tuple:
+    """The vanilla third-person clips, lower case, a body holds its gun ready through: walks and runs in eight
+    directions (`prefix` 'sneak': those sneaking)."""
+    ahead = [a + b for a, b in itertools.product(('forward', 'backward'), ('', 'left', 'right'))] + ['left', 'right']
+    walks = [f'wpnwalk{d}ready' for d in ahead]
+    runs = [f'wpnrun{d}ready' for d in ahead + ['backpedal', 'backpedalleft', 'backpedalright']]
+    return tuple(prefix + m + turn for m in walks + runs for turn in ('', '_back', '_forward'))
+
+
+#: The other clips a standing body holds its gun ready through; the sneaking ones.
+STEPS = tuple(f'wpnstep{d}ready{v}' for v in ('', '_var1') for d in (
+    'forward', 'forwardleft', 'forwardright', 'backward', 'backwardleft', 'backwardright', 'left', 'right')) + tuple(
+    f'wpndodge{d}{v}' for v in ('', '_var1') for d in ('left', 'right', 'avoidleft', 'avoidright')) + tuple(
+    f'turninplace{d}{n}_loop' for d in ('left', 'right') for n in (60, 180)) + (
+    'wpnjumpinplace', 'wpnjumpinplacefall', 'wpnjumpinplaceland', 'wpnjumprun', 'wpnjumprunfall', 'wpnjumprunland')
+SNEAKS = ('sneakwpnidleready',)
 
 
 def stride(clip, length: float) -> DecodedClip:

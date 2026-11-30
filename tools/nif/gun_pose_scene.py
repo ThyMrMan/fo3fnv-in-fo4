@@ -141,7 +141,7 @@ def vanilla_anim(archives: Archives, folder: str, clip: str) -> tuple:
     """(the name read, parsed clip) of vanilla first-person clip `clip` in animation folder `folder`, else of the
     first of HELD_FROM that parses (the parser reads spline clips only); (None, None) without one."""
     root = B.join(('meshes', 'actors', 'character', '_1stperson', 'animations', folder, ''))
-    for name in (clip.lower(), *HELD_FROM):
+    for name in (clip.lower(), *HELD_FROM[1]):
         raw = archives.read(root + name + '.hkx')
         anim = parse_fo4_animation(raw) if raw else None
         if anim:

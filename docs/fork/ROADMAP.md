@@ -370,6 +370,7 @@ project. Their last status is in the [development log](dev_log.md#character).
 | [fo4_hknp_writer.md](fo4_hknp_writer.md) | Our own Fallout 4 physics writer, which replaced Elric |
 | [fo4_chain.md](fo4_chain.md) | The whole build chain, run and watched (`tools.release.fo4_chain`) |
 | [fo4_script_compile.md](fo4_script_compile.md) | Converted scripts that failed to compile, and why each now does |
+| [fo4_gun_hold_viewer.md](fo4_gun_hold_viewer.md) | The gun hold viewer: any converted gun held by a posed body, measured and drawn, without a build |
 | [fo4_hotfix.md](fo4_hotfix.md) | Script hotfixes between builds |
 | [nvse_script_language.md](nvse_script_language.md) | NVSE's script language in converted scripts |
 | [kill_cams.md](kill_cams.md) | Kill cams and killmoves |
