@@ -143,6 +143,8 @@ Designed, NOT yet built. Opens with `Status: PLAN`. Becomes commentary when buil
 This fork's own plans, research and finished designs. [fork/ROADMAP.md](fork/ROADMAP.md)
 is the index and the only place their status is kept; a new fork plan goes there, not in `plans/`.
 
+- [fork/fo4_plan_aim_sway.md](fork/fo4_plan_aim_sway.md): FNV gun sway against the shot cone, and how aiming, crouching and skill can tighten it on Fallout 4
+
 ## `audits/`
 
 A dated sweep over a corpus, with counts. Frozen once written; a re-audit is a NEW file.
