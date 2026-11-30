@@ -1344,7 +1344,8 @@ Fallout4.esm's 781 interior navmeshes:
   Skyrim one (`lookup_grid.build_navmesh_grid`, `choose_divisor`).
 - **Triangle flags** are the same bits in FNV and FO4 (xEdit's shared
   `wbNavmeshTriangleFlags`: edge links, Door 0x400, Found 0x800, Water,
-  Preferred), so FNV's flags and cover flags carry over. Edge links to
+  Preferred), so FNV's flags carry over; the cover flags are not the same
+  ([navmesh cover](fo4_pipeline.md#navmesh-cover)). Edge links to
   navmeshes in the build are kept and gain FO4's facing-edge byte; links
   to any other navmesh are dropped and their edges left open
   ([exterior navmesh](fo4_pipeline.md#exterior-navmesh)).

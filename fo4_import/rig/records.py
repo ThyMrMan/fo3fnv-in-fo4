@@ -14,7 +14,7 @@ from dataclasses import replace
 from fo4_import.base.install import source_walk
 from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.rig.behavior import BACK, DIRECTION_EVENTS, HIT_EVENT, fire_start
+from fo4_import.rig.behavior import BACK, DIRECTION_EVENTS, HIT_EVENT, STAGGER_EVENT, fire_start
 from fo4_import.rig.table import weapon_node
 from fo4_import.spike.creature_attacks import ATKD, POWER, weights
 from fo4_import.spike.records import pack_ctda
@@ -59,6 +59,8 @@ BPND_SEGMENT = 78
 FNV_PART_TYPE = 5
 #: The crippled-limb actions a rig with hit reactions answers, as Create-a-Bot's: both send its hit reaction event.
 HIT_ACTIONS = ('ActionLimbCritical', 'ActionLegsCritical')
+#: The action a rig with a stagger answers.
+STAGGER_ACTION = 'ActionStaggerStart'
 #: The walking direction actions a rig with a backward walk answers (behavior.DIRECTION_EVENTS, in order).
 DIRECTION_ACTIONS = ('ActionMoveBackward', 'ActionMoveForward')
 #: The engine's forward sprint factor when it upgrades an old 17-float SPED (Fallout4.exe 0x24D1A00).
@@ -465,11 +467,13 @@ def write_skin(writer, rig, t: Templates, race_fid: int, body: str, footsteps: b
 
 
 def actions(rig) -> dict:
-    """{action: root graph event} the rig's IDLEs answer: ACTIONS, HIT_ACTIONS with hit reactions, the walking
-    direction actions with a backward walk."""
+    """{action: root graph event} the rig's IDLEs answer: ACTIONS, HIT_ACTIONS with hit reactions, STAGGER_ACTION
+    with a stagger, the walking direction actions with a backward walk."""
     out = dict(ACTIONS)
     if rig.hits:
         out.update(dict.fromkeys(HIT_ACTIONS, HIT_EVENT))
+    if rig.stagger:
+        out[STAGGER_ACTION] = STAGGER_EVENT
     if BACK in rig.clips:
         out.update(zip(DIRECTION_ACTIONS, DIRECTION_EVENTS))
     return out

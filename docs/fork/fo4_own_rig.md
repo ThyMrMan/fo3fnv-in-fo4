@@ -671,9 +671,16 @@ actor sounds (`CS2K`), by anim archetype. Every other creature sound is a
   compound as the death step starts. When the rig plays FNV foot sounds,
   its skins' addons drop the template's footstep set (`SNDD`), so feet are
   not heard twice.
-- **Not carried:** Hit, Idle and Aware have no `Enum:` keys in the gecko's
-  clips and FO4 has no hook for them outside a graph state; the movement
-  loop (type 10) has no FO4 actor-sound slot.
+- **Hit, Idle and Aware** play only where a clip's `Enum:` key calls them,
+  in FNV too (GECK "Sounds Tab"; in fnv_decomp the engine itself asks
+  `TESCreature::PickCreatureSound`, 0x5F92D0, only for feet, Death, Jump and
+  the random loop). The graph raises those keys like the others, so they
+  are carried wherever a converted clip has one: Hit in the cazador's three hit
+  clips, Idle in the giant ant's `mtidle`, Aware in the giant ant's and spore
+  carrier's `h2haim`. A set's Hit sound with no key (the gecko's) is silent
+  in FNV. Left: the spore plant's Aware, in `2hrequip.kf`, since a rig plays
+  no draw clip (checked 2026-11-30).
+- **Not carried:** the movement loop (type 10) has no FO4 actor-sound slot.
 
 ## <a id="think-tank"></a>The Think Tank (built 2026-11-06, not yet played)
 
@@ -789,6 +796,44 @@ get-up uses).
   wildcard `hitReactionStart`; the two critical actions' IDLEs send it
   (`records.actions`). A rig without hit idles is unchanged.
 - FO4, not FNV's condition, decides when: both play on a crippled limb.
+
+## <a id="staggers"></a>Staggers (built 2026-11-30, not played)
+
+FO4 staggers an actor through `ActionStaggerStart`. Vanilla's shared core
+(`moleratsharedcorewrappingbehavior.hkx`) enters a stagger state from
+anywhere with no blend. The state plays a clip under `bAnimationDriven` and
+`bEquipOk`, raises `returnToDefault` 0.2 s before its end and `staggerStop`
+on leaving. The creature's IDLEs pick the state by
+`GetActorStaggerMagnitude` and `GetActorStaggerDirection`; the radroach's
+last one has no condition.
+
+FNV ships no stagger clips, so a rig staggers with a hit clip
+(`reactions.stagger_clip`): the one for the lowest hit location, which is the torso
+where the rig has one. Direction and magnitude pick nothing, because FNV's
+hit clips have neither and vanilla's left and right clips don't agree on
+which way they push. A clip with a `StartLoop` key is passed over.
+
+| Rig | Clip | Seconds |
+|---|---|---|
+| gecko, giant rat | `HitReaction_Torso` | 1.0 |
+| spore carrier | `specialidle_hittorso` | 1.0 |
+| centaur | `SpecialIdle_HitTorso` | 1.33 |
+| giant ant | `MTSpecialIdle_Head` (no torso clip) | 1.33 |
+| Think Tank | `MTSpecialIdle_HitTorso` | 0.83 |
+| securitron | `SpecialIdle_HitHead` (its torso's too) | 2.0 |
+| cazador | `H2HHitBody` | 2.6 |
+| mantis | `SpecialIdle_HitTorso` | 2.67 |
+
+Vanilla creatures' stagger clips run 0.5 to 3.67 s (the deathclaw's large one).
+The nightstalker's only hit clip is an 11.67 s loop, and the queen ant,
+raven and spore plant have no hit clips: those four have no stagger.
+
+- **Graph** (`behavior.Builder.staggering`): the state sits inside
+  NonCombat and inside Combat, so a stagger leaves neither (no
+  `weaponSheathe`, no second draw). In Combat it is outside the
+  `IsAttackReady` modifier, so a staggered creature can't start an attack.
+- **Records:** one IDLE per rig on `ActionStaggerStart` sending
+  `StaggerMedium` (new FormIDs, none moved).
 
 ## <a id="walk-back"></a>Walking backward (built 2026-11-21, not yet played)
 
