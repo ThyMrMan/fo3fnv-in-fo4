@@ -18,6 +18,8 @@ alive. FO4 plays a creature's sounds from its behaviour graph
 See: docs/fork/fo4_own_rig.md#sounds
 """
 
+import re
+
 from fo4_import.spike import records as R
 from fo4_import.spike.conditions import FO4
 from fo4_import.spike.npcs import composed, template_source
@@ -28,7 +30,9 @@ from tes5_import.base.writer import pack_subrecord
 #: FNV creature sound types by CSDT value; `Enum: <name>` text keys play them.
 NAMES = ('Left', 'Right', 'BackLeft', 'BackRight', 'Idle', 'Aware', 'Attack', 'Hit', 'Death', 'Weapon',
          'MovementLoop', 'ConsciousLoop', *(f'Auxiliary{i}' for i in range(1, 9)), 'Jump', 'PlayRandomLoop')
-TYPES = {name: i for i, name in enumerate(NAMES)}
+TYPES = {name.lower(): i for i, name in enumerate(NAMES)}
+#: The FNV text keys that play a sound, by the start of the line, and what ends the name after one.
+CUES, NAME_END = ('sound', 'enum'), re.compile('[ ,]')
 FEET, DEATH, CONSCIOUS = frozenset(range(4)), 8, 11
 #: FNV template flag Use Model/Animation, which carries the sound set.
 USE_MODEL = 0x40
@@ -48,12 +52,9 @@ class RigSounds:
         self.types, self.named = types, named
         self.death, self.feet = types.get(DEATH), bool(FEET & set(types))
 
-    def of(self, key: str) -> 'str | None':
-        """The event FNV text key `key` plays a sound with (`Enum: <type>`, `Sound: <EditorID>`); None if none."""
-        kind, _, value = key.partition(':')
-        if kind.strip().lower() == 'sound':
-            return self.named(value.strip())
-        return self.types.get(TYPES.get(value.strip())) if kind.strip().lower() == 'enum' else None
+    def of(self, kind: str, name: str) -> 'str | None':
+        """The event playing cue (`kind`, `name`) (cues()); None if none."""
+        return self.named(name) if kind == 'sound' else self.types.get(TYPES.get(name.lower()))
 
 
 class CreatureSounds:
@@ -119,6 +120,14 @@ class CreatureSounds:
         self.builder.sounds.compound(self.builder.writer.derive_formid(SITE, f'{rig.folder} {kind}'), edid, layers)
         self.builder.counts['creature sound compounds'] += 1
         return edid
+
+
+def cues(text: str) -> list:
+    """[('sound', EditorID) or ('enum', type)] FNV plays at text key `text`.
+    See: docs/fork/fo4_own_rig.md#sound-keys
+    """
+    return [(kind, NAME_END.split(line[len(kind) + 2:])[0]) for line in text.splitlines() for kind in CUES
+            if line.lower().startswith(kind + ':')]
 
 
 def types(source: dict) -> dict:

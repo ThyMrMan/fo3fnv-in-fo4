@@ -101,31 +101,32 @@ as a `loop`.
 
 ### <a id="held"></a>Bones a clip has no track for
 
-FNV keeps the pose the clip before gave such a bone; FO4 shows the skeleton's
-rest. It is the fault the
-[heavy guns](fo4_gun_animation.md#no-weapon-track) had. Flagged when a bone the
-body hangs on is over 5 degrees or 1 unit from the idle the clip blends with
-(CombatIdle for attacks and hit reactions, else Idle).
+FNV shows the clip below it, FO4 the skeleton's rest; the converter gives the clip
+[the idle's tracks](fo4_own_rig.md#untracked), as it did for the
+[heavy guns](fo4_gun_animation.md#no-weapon-track). Flagged when a bone the
+body hangs on, with no track in the KF, starts over 5 degrees or 1 unit from the
+idle in ours (CombatIdle for attacks and hit reactions, else Idle). FNV's side
+plays the clip over the idle by the same code, so a wrong rule there would not show.
 
 ## <a id="first-run"></a>First run (2026-11-30)
 
 Found in the viewer, not checked in game. The spore carrier, Tunneler (16 to 24 units)
-and Raven (2 to 3) bodies it found off FNV's are [fixed](fo4_own_rig.md#own-binds); the rest are not.
+and Raven (2 to 3) bodies it found off FNV's ([binds](fo4_own_rig.md#own-binds)), the fire ant's silent attacks
+([sound keys](fo4_own_rig.md#sound-keys)), and the Think Tank's and Creeper's untracked bones
+([below](fo4_own_rig.md#untracked)) are fixed; the rest are not.
 
 Every check passes: gecko, mantis, nightstalker, centaur, giant rat, giant ant,
-queen ant, spore plant, spore carrier, Raven; FO3's centaur, ant and queen;
-Honest Hearts' green gecko; Anchorage's Chimera; the Tunnelers. The Pitt and Broken
+queen ant, spore plant, spore carrier, Raven, fire ant; FO3's centaur, ant and queen;
+Honest Hearts' green gecko; the Think Tank; Anchorage's Chimera; the Tunnelers. The Pitt and Broken
 Steel add no own rig.
 
 | Creature | What is wrong | Whose |
 |---|---|---|
-| Think Tank (Old World Blues) | `Talk` has no arm tracks (up to 143 degrees off Idle), hit reactions none for `Shell` (180) | [held](#held) |
-| Fire ant (FNV, FO3, Dead Money) | `Enum: attack` in lower case finds no sound (4 clips); `RigSounds.of` looks `TYPES` up by exact case | ours |
 | `FNVCharacters_male` (derived, LegionCreature) | WalkForward is `dlc05cryopodcowboyexit.kf`; whether it is ever placed is not checked | ours |
-| Securitron, cazador, Think Tank, hillfolk, Zeta's maintenance robot | hit reactions or attacks start 50-142 units from CombatIdle; FNV's own poses, but our hit state is entered without a blend and may pop | check in game |
+| Securitron, cazador, hillfolk, Zeta's maintenance robot | hit reactions or attacks start 50-142 units from CombatIdle; FNV's own poses, but our hit state is entered without a blend and may pop | check in game |
 | Cazador | Idle (stinger 33.6) and TurnLeft (antennae 58.4) do not close | FNV's clip |
 | Securitron | its wheel does not close | harmless |
-| Creeper, Anchorage's spider mine | ponytail 6 degrees untracked; run as slow as the walk (77) | small |
+| Anchorage's spider mine | run as slow as the walk (77) | small |
 
 ## <a id="limits"></a>Limits
 

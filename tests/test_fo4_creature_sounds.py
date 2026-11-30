@@ -97,9 +97,9 @@ def test_a_rig_plays_a_compound_per_type_with_a_keyed_layer_per_set():
     builder = _Builder()
     sounds = S.CreatureSounds(builder, creatures())
     rig = sounds.rig(_Rig, creatures().values())
-    assert rig.of('Enum: Attack') == 'SoundPlay.FNV_FNVGecko_Attack' and rig.death == 'SoundPlay.FNV_FNVGecko_Death'
-    assert rig.feet and rig.of('Enum: Idle') is None and rig.of('Hit') is None
-    assert rig.of('Sound: npcgeckoidlelick') == 'SoundPlay.FNV_NPCGeckoIdleLick'
+    assert rig.of('enum', 'attack') == 'SoundPlay.FNV_FNVGecko_Attack' and rig.death == 'SoundPlay.FNV_FNVGecko_Death'
+    assert rig.feet and rig.of('enum', 'Idle') is None
+    assert rig.of('sound', 'npcgeckoidlelick') == 'SoundPlay.FNV_NPCGeckoIdleLick'
     assert not any(key.endswith(' 11') for key in builder.sounds.layers)
     compounds = {dict(subrecords(d[24:]))[b"EDID"]: [v for t, v in subrecords(d[24:]) if t == b'DNAM']
                  for sig, d in builder.writer.records if sig == 'SNDR'}
@@ -108,6 +108,13 @@ def test_a_rig_plays_a_compound_per_type_with_a_keyed_layer_per_set():
     funcs = [struct.unpack_from('<H', d, 8)[0] for _, d in subrecords(conditions)]
     assert edid == 'FNV_AudioFire_Attack' and funcs == [S.HAS_KEYWORD, S.RANDOM_PERCENT]
     assert len(list(subrecords(builder.sounds.layers['00000100 0'][1]))) == 1
+
+
+def test_text_keys_are_read_as_fnv_reads_them():
+    """Any case, one a line, the name up to a space or comma; other keys play nothing."""
+    assert S.cues('Enum: attack') == [('enum', 'attack')] and S.cues('enum: Attack ') == [('enum', 'Attack')]
+    assert S.cues('Enum: Right\r\nEnum: Left') == [('enum', 'Right'), ('enum', 'Left')]
+    assert S.cues('EnumL Left\r\nSound: Roar, 0.5 1') == [('sound', 'Roar')] and S.cues('Hit') == []
 
 
 def test_a_keyword_list_is_made_after_the_packages_when_missing():

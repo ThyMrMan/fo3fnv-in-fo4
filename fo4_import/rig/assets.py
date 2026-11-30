@@ -16,10 +16,9 @@ import numpy as np
 
 from asset_convert.havok.hkx_anim import clip_to_animation_data
 from asset_convert.havok.hkx_skeleton import BONE_RENAMES, Bone, load_skeleton_bones, mat33_to_quat_xyzw
-from asset_convert.havok.kf_decode import split_root_motion
 from external.pynifly_hkx.anim_fo4 import BonePose, Skeleton, write_fo4_animation, write_fo4_skeleton
 from fo4_import.havok import packfile
-from fo4_import.havok.kf_cache import decoded
+from fo4_import.havok.kf_cache import HOLD, REPEAT, RUN, layered
 from fo4_import.nif import convert_static as CS
 from fo4_import.nif import file as F
 from fo4_import.nif import hknp_ragdoll
@@ -43,6 +42,8 @@ FIRE_NODE = 'ProjectileNode'
 SKYRIM_ROOT = 'NPC Root [Root]'
 #: Bones whose translation animates (vanilla unlocks Root and its body root only).
 UNLOCKED = {ROOT, 'Bip01 NonAccum'}
+#: The clip roles the graph plays round and round; every other plays once, in combat.
+LOOPED = ('Idle', 'TurnLeft', 'TurnRight', 'WalkForward', 'RunForward', 'WalkBackward', 'CombatIdle', 'Talk')
 #: Bone weights kept per vertex (FO4's skinned shapes take four).
 WEIGHTS = 4
 #: Vanilla creature skeleton.nif BSXFlags (Havok, Ragdoll, Dynamic, Articulated): 28 of 33 actor skeletons.
@@ -146,15 +147,30 @@ def patch_motion(path: Path, samples: list) -> None:
     path.write_bytes(bytes(data))
 
 
-def write_clip(kf: Path, path: Path, bones: list, held: tuple = ()) -> dict:
+def base_of(role: str, clips) -> str:
+    """The idle among roles `clips` that `role` plays over; '' for Idle."""
+    return '' if role == 'Idle' else 'CombatIdle' if role not in LOOPED and 'CombatIdle' in clips else 'Idle'
+
+
+def below(role: str, clips: dict, folder) -> list:
+    """[(.kf in `folder`, how)] `role` of `clips` plays over (layered()), the nearest first.
+    See: docs/fork/fo4_own_rig.md#untracked
+    """
+    base, out = base_of(role, clips), []
+    while base:
+        out.append((folder / clips[base], REPEAT if role == 'Talk' else HOLD if role in LOOPED else RUN))
+        role, base = base, base_of(base, clips)
+    return out
+
+
+def write_clip(kf: Path, path: Path, bones: list, held: tuple = (), under: tuple = ()) -> dict:
     """FNV clip `kf` as an FO4 animation on `bones`, root motion in its reference frame, the root unmoved where
     the clip has no track for it (FNV plays the accumulation root so, whatever the skeleton's rest); a summary.
-    Bones `held` keep their skeleton pose (FNV's keys for them dropped).
+    Bones `held` keep their skeleton pose (FNV's keys for them dropped). `under`: layered()'s clips.
     See: docs/fork/fo4_own_rig.md#ranged
     See: docs/commentary/asset_convert_falloutnv.md#accum-root-identity
     """
-    clip = decoded(str(kf))[0]
-    motion = split_root_motion(clip)
+    clip, motion = layered(kf, under)
     for track in clip.tracks:
         track.bone = fo4_name(BONE_RENAMES.get(track.bone, track.bone))
     clip.tracks = [t for t in clip.tracks if t.bone not in held]

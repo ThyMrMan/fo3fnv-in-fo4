@@ -112,10 +112,15 @@ class Rigs:
         """`rig`'s skeleton.hkx, clips and skeleton.nif (skeleton_nif); its ragdoll bones."""
         fires = gun_nodes(rig, fnv_dir)
         assets.write_skeleton(self.out(rig, 'CharacterAssets', 'skeleton.hkx'), bones)
-        for role, kf in rig.clips.items():
-            assets.write_clip(fnv_dir / kf, self.out(rig, 'Animations', f'{role}.hkx'), bones,
-                              (assets.WEAPON,) if 0 in fires else ())
+        for role in rig.clips:
+            self.write_clip(rig, role, (fnv_dir, bones), fires)
         return self.skeleton_nif(fnv_dir, rig, fires)
+
+    def write_clip(self, rig, role: str, read: tuple, fires: dict) -> None:
+        """`rig`'s clip of `role`; `read`: its FNV files, its bones."""
+        fnv_dir, bones = read
+        assets.write_clip(fnv_dir / rig.clips[role], self.out(rig, 'Animations', f'{role}.hkx'), bones,
+                          (assets.WEAPON,) if 0 in fires else (), assets.below(role, rig.clips, fnv_dir))
 
     def write_behavior(self, rig, maker, bone_names: list) -> None:
         """The root graph, character, project and the project's AnimationFileData list."""
@@ -182,7 +187,8 @@ class Rigs:
         """
         clip = rig.path('Animations', 'DynamicAnimation', str(Path(name).with_suffix('.hkx')))
         held = (assets.WEAPON,) if 0 in records.with_slots(rig, self.templates).fire_nodes else ()
-        assets.write_clip(kf, self.data_dir / 'Meshes' / clip, self.rig_bones(rig), held)
+        idle = asset_root(self.export_dir, 'meshes', rig.folder) / rig.clips['Idle']
+        assets.write_clip(kf, self.data_dir / 'Meshes' / clip, self.rig_bones(rig), held, ((idle, assets.RUN),))
         return clip
 
     def screen_armor(self, face: str, expression: str) -> int:

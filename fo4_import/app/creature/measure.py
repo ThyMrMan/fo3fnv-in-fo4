@@ -8,8 +8,7 @@ See: docs/fork/fo4_creature_viewer.md#measures
 import numpy as np
 
 from asset_convert.havok.kf_decode import ACCUM_ROOT_BONES
-from fo4_import.app.creature.trial import LOOPED
-from fo4_import.rig.assets import fo4_name
+from fo4_import.rig.assets import LOOPED, base_of, fo4_name
 from fo4_import.rig.behavior import shot_times
 
 #: A clip's warnings, then the rig's.
@@ -19,10 +18,8 @@ RIG_KINDS = ('shape', 'texture', 'rest', 'skeleton', 'ragdoll')
 VERTEX, BONE, TRAVEL, FLOOR = 1.5, 0.25, 0.5, 1.0
 #: Degrees a bone may turn and the root may face apart from FNV's.
 TURN = 2.0
-#: Degrees, and units, an untracked bone's rest may be from the idle's before the clip shows it.
+#: Degrees, and units, an untracked bone may start from the idle's.
 HELD_TURN, HELD_PLACE = 5.0, 1.0
-#: The clips the graph plays out of combat; the rest blend with the combat idle.
-CALM = ('Idle', 'TurnLeft', 'TurnRight', 'WalkForward', 'RunForward', 'WalkBackward', 'Talk')
 #: A loop's seam: units, and how many times the clip's usual step between frames, it may jump.
 SEAM, SEAM_STEPS = 2.0, 3.0
 #: The share of the body's longest side a clip may start or end from the idle it blends with.
@@ -73,33 +70,28 @@ def body(session, role: str) -> list:
         + ([('floor', low[0], f'lowest point {low[1]:.1f}, FNV {low[2]:.1f}')] if low[0] > FLOOR else [])
 
 
-def base_of(session, role: str) -> str:
-    """The idle `role` blends with."""
-    return 'CombatIdle' if role not in CALM and 'CombatIdle' in session.trial.clips else 'Idle'
-
-
 def held(session, role: str) -> list:
-    """A warning of a drawn bone `role` has no track for, shown at the skeleton's rest: FNV keeps the pose the clip
-    before gave it, here the idle's.
+    """A warning of a drawn bone `role`'s KF has no track for that starts off the idle it plays over.
     See: docs/fork/fo4_creature_viewer.md#held
     """
-    base, own = session.clip(base_of(session, role)), session.clip(role)[1]
-    if base is None or base[1] is own:
+    base = base_of(role, session.trial.clips)
+    if not base or session.clip(base) is None:
         return []
-    out = []
-    for name in session.theirs.drawn() - own.tracks.keys() - set(ACCUM_ROOT_BONES):
-        rest = session.theirs.nodes[name][1]
-        idle = base[1].local(name, 0, rest)
-        turn, place = turned(rest, idle), float(np.linalg.norm(rest[3, :3] - idle[3, :3]))
-        if turn > HELD_TURN or place > HELD_PLACE:
-            out.append((turn, f'{name} {turn:.0f} degrees {place:.1f} units'))
-    return [('held', max(out)[0], f'no track for {", ".join(w for _, w in sorted(out, reverse=True)[:6])} off '
-                                  f'{base_of(session, role)}')] if out else []
+    (mine, _), (idle, _), out = session.frames(role, 0), session.frames(base, 0), []
+    for name in session.theirs.drawn() - session.clip(role)[1].own - set(ACCUM_ROOT_BONES):
+        bone, up = fo4_name(name), fo4_name(session.theirs.nodes[name][0])
+        if {bone, up} <= mine.keys():
+            a, b = (f[bone] @ np.linalg.inv(f[up]) for f in (mine, idle))
+            turn, place = turned(a, b), float(np.linalg.norm(a[3, :3] - b[3, :3]))
+            if turn > HELD_TURN or place > HELD_PLACE:
+                out.append((turn, f'{name} {turn:.0f} degrees {place:.1f} units'))
+    return [('held', max(out)[0], f'no track for {", ".join(w for _, w in sorted(out, reverse=True)[:6])} off {base}')] \
+        if out else []
 
 
 def jump(session, role: str) -> list:
     """A warning when a played-once clip starts or ends far from the idle it blends with."""
-    base = base_of(session, role)
+    base = base_of(role, session.trial.clips)
     if role in LOOPED or session.clip(base) is None:
         return []
     idle, _ = session.frames(base, 0)

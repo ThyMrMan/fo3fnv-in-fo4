@@ -12,13 +12,15 @@ from pathlib import Path
 import numpy as np
 
 from asset_convert.havok import kf_decode
-from asset_convert.havok.kf_decode import DEFAULT_FPS, BoneTrack, decode_kf, split_root_motion
+from asset_convert.havok.kf_decode import ACCUM_ROOT_BONES, DEFAULT_FPS, BoneTrack, decode_kf, split_root_motion
 from fo4_import.pipeline.work_cache import cached
 
 #: Decoded .kf files kept in memory (pickled), most recently used first.
 IN_MEMORY = 256
 #: The bone FNV's gun hangs on, the prefix of a sneaking clip's name and the length of a clip class's (2hh).
 WEAPON_BONE, SNEAKING, CLASS = 'Weapon', 'sneak', 3
+#: How over() plays the clip below: its first frame, its frames as they come, or the upper clip repeated over it.
+HOLD, RUN, REPEAT = range(3)
 
 
 @functools.lru_cache(maxsize=IN_MEMORY)
@@ -51,9 +53,47 @@ def gun_clip(kf: Path):
     equip = kf.with_name(kf.stem.lower().removeprefix(SNEAKING)[:CLASS] + 'equip.kf')
     if any(t.bone == WEAPON_BONE for t in clip.tracks) or not equip.is_file():
         return clip
-    for t in decoded_clip(str(equip))[0].tracks:
-        if t.bone == WEAPON_BONE:
-            last = {k: np.repeat(v[-1:], len(clip.times), 0) for k in ('rotations', 'translations')
-                    if (v := getattr(t, k)) is not None}
-            clip.tracks.append(BoneTrack(bone=WEAPON_BONE, **last))
+    last = np.full(len(clip.times), -1)
+    clip.tracks += [at_frames(t, last) for t in decoded_clip(str(equip))[0].tracks if t.bone == WEAPON_BONE]
     return clip
+
+
+def at_frames(track: BoneTrack, frames: np.ndarray) -> BoneTrack:
+    """`track`'s keys at frame indices `frames`."""
+    keys = {k: getattr(track, k) for k in ('translations', 'rotations', 'scales')}
+    return BoneTrack(bone=track.bone, **{k: v[frames] for k, v in keys.items() if v is not None})
+
+
+def layered(kf, under=()) -> tuple:
+    """(FNV clip `kf` played over clips `under` [(.kf, how)], the nearest first (over()), its root motion)."""
+    clip, motion = decoded_clip(str(kf))
+    for base, how in under:
+        over(clip, decoded_clip(str(base))[0], HOLD if how == REPEAT and motion is not None else how)
+    return clip, motion
+
+
+def over(clip, base, how: int) -> None:
+    """Give `clip` the tracks of `base` it lacks, as FNV shows them, `how` (HOLD, RUN, REPEAT); the accumulation roots
+    stay out. A clip that plays sounds holds instead of repeating (its keys would play once).
+    See: docs/fork/fo4_own_rig.md#untracked
+    """
+    own = {t.bone.lower() for t in clip.tracks} | {b.lower() for b in ACCUM_ROOT_BONES}
+    added = [t for t in base.tracks if t.bone.lower() not in own]
+    if not added or not clip.duration or not base.duration:
+        return
+    if how == REPEAT and not any(':' in key for _, key in clip.text_keys):
+        repeat(clip, max(1, round(base.duration / clip.duration)))
+        played = np.linspace(0.0, 1.0, len(clip.times))
+    else:
+        played = np.linspace(0.0, clip.duration if how == RUN else 0.0, len(clip.times)) % base.duration / base.duration
+    frames = np.rint(played * (len(base.times) - 1)).astype(int)
+    clip.tracks += [at_frames(t, frames) for t in added]
+
+
+def repeat(clip, times: int) -> None:
+    """Make `clip` play `times` times, each first frame the last one's end."""
+    last = len(clip.times) - 1
+    frames = np.append(np.arange(last * times) % last, last)
+    clip.tracks = [at_frames(t, frames) for t in clip.tracks]
+    clip.duration *= times
+    clip.times = np.linspace(0.0, clip.duration, len(frames))

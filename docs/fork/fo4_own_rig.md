@@ -533,6 +533,29 @@ repeats a name; the Tunneler's two `Body:0` shared one's weights. Own-rig and
 stand-in parts repeating a drawn name: the Tunneler, its queen and Dead Money's
 hologram (`PipBoyOff:0`); the others repeat only caps.
 
+## <a id="untracked"></a>A clip over the idle below it (built 2026-11-30, not played)
+
+FNV leaves a bone a clip has no track for to the sequence playing below it; FO4
+shows the skeleton's rest. `kf_cache.over` gives the clip the idle's tracks for
+those bones (the accumulation root stays identity). Combat's clips play over
+CombatIdle and what it lacks over Idle, the others over Idle (`assets.below`):
+- played once (attacks, hit reactions, dynamic idles): the idle's frames from its start;
+- walks, turns and CombatIdle, which loop: the idle's first frame held;
+- `Talk`: the clip repeated over one whole idle, so the rest of the body keeps
+  idling. A talk clip with sound keys or root motion holds the idle's first frame
+  instead: its keys would play once.
+
+The Think Tank's `talking.kf` is 0.33 s of eyes, mouth and shell: without this its arms went to
+the rest pose, up to 143 degrees off, each time it spoke. It now is the 13.3 s idle
+with 40 rounds of it. Its hit reactions had no shell (180 degrees off).
+Others: of the trial clips of New Vegas and its add-ons, Fallout 3's included, these change by over
+0.3 degrees or 0.1 units: the Creeper's ponytail (6 degrees, 10 clips), the Chimera's neck in
+RangedAttack (57, the idle's turn), the queen ant's tail in AttackPower
+(it keeps swaying as in CombatIdle, up to 53 units; it stood still),
+the Think Tank's pelvis in its ranged attacks (2.3 units, outside the arm layer), and the undrawn
+WEAPON of the centaur's walks and turns, and of the spore carrier's and LegionCreature's hit
+reactions. The graph changes only for the ants (the sounds).
+
 ## <a id="rigid-parts"></a>Rigid parts (built 2026-11-02, not yet played)
 
 A securitron showed no face: its screen is a rigid body part, and the body
@@ -750,6 +773,15 @@ a rig, the first one whose FNV files exist only in a DLC export
   for skeleton.nif). Then WEAPON moves onto the fire node as the
   securitron's does. A WEAPON without children (every other rig) is
   unchanged.
+
+## <a id="sound-keys"></a>How FNV reads sound keys (2026-11-30)
+
+`creature_sounds.cues`, as FNV's `TESAnimGroup` (fnv_decomp `tesanimgroup.cpp`): each
+line of a key that starts with `Sound:` or `Enum:` in any case, the name six or seven
+characters in, up to a space or comma, types compared without case. We compared
+types with their case, so the fire ant's `Enum: attack` (22 keys in creature
+clips) was silent, `left`, `right` and `backLeft` (41) made no footstep, and a
+two-line key (`Enum: Right` then `Enum: Left`, 6) neither.
 
 ## <a id="idles"></a>Creature idles on a rig (built 2026-11-06, not yet played)
 

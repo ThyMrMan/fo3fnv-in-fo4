@@ -17,7 +17,7 @@ from fo4_import.nif import file as nif_file
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.outfit import fnv_nif, fo4_frames
 from fo4_import.pipeline.export_index import asset_root
-from fo4_import.rig.assets import fo4_name, screen_part
+from fo4_import.rig.assets import below, fo4_name, screen_part
 from fo4_import.rig.build import body_parts
 from fo4_import.rig.records import model_file
 
@@ -59,7 +59,8 @@ class Session:
         """(our clip, FNV's) of `role`; None when ours was not written."""
         if role not in self.clips:
             raw = self.files.read(self.trial.path('Animations', f'{role}.hkx'))
-            self.clips[role] = (OurClip(raw), FnvClip(str(self.fnv_dir / self.trial.clips[role]))) if raw else None
+            under = below(role, self.trial.clips, self.fnv_dir)
+            self.clips[role] = (OurClip(raw), FnvClip(self.fnv_dir / self.trial.clips[role], under)) if raw else None
         return self.clips[role]
 
     def frames(self, role: str, frame: int) -> tuple:

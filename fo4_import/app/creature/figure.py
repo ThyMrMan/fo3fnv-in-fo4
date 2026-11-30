@@ -11,12 +11,12 @@ import struct
 import numpy as np
 
 from asset_convert.havok.clip_retarget import compose, mat_to_quat_wxyz, quat_wxyz_to_mat
-from asset_convert.havok.kf_decode import ACCUM_ROOT_BONES, split_root_motion
+from asset_convert.havok.kf_decode import ACCUM_ROOT_BONES
 from external.pynifly_hkx.anim_fo4 import parse_fo4_animation, parse_fo4_skeleton
 from fo4_import.app.hold.figure import skins
 from fo4_import.app.preview.scene import Part, face_normals
 from fo4_import.havok import packfile
-from fo4_import.havok.kf_cache import decoded
+from fo4_import.havok.kf_cache import decoded, layered
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.outfit import fnv_nif, is_cap, prn_bone
 from fo4_import.rig.assets import fo4_name, motion_samples
@@ -121,12 +121,13 @@ class Ours:
 # ---------------------------------------------------------------------------
 
 class FnvClip:
-    """One of FNV's KF clips: its tracks, the root motion taken out of them, its text keys."""
+    """One of FNV's KF clips over the one below it: its tracks (`own`: the KF's), the root motion taken out, its keys."""
 
-    def __init__(self, path: str):
-        """Decode `path`."""
-        clip = decoded(path)[0]
-        self.motion = np.array(motion_samples(split_root_motion(clip), len(clip.times)))
+    def __init__(self, path, under=()):
+        """Decode `path`, over `under` (layered())."""
+        clip, motion = layered(path, under)
+        self.own = {t.bone for t in decoded(path)[0].tracks}
+        self.motion = np.array(motion_samples(motion, len(clip.times)))
         self.count, self.duration, self.keys = len(clip.times), clip.duration, clip.text_keys
         self.tracks = {t.bone: t for t in clip.tracks}
 

@@ -17,6 +17,7 @@ from asset_convert.havok.kf_decode import split_root_motion
 from fo4_import.havok import graph as G
 from fo4_import.havok import packfile, packfile_write
 from fo4_import.havok.kf_cache import decoded
+from fo4_import.spike.creature_sounds import FEET, TYPES, cues
 
 #: The get-up clip raises ReevaluateGraphState here (the radroach's GetUp_Faceup).
 REEVALUATE_AT = 0.43333330750465393
@@ -107,11 +108,12 @@ class Builder:
             if k.lower() == 'hit' and role not in {gun[0] for gun in self.rig.guns}:
                 out += [(max(0.0, t - 0.2), 'preHitFrame', False), (max(0.0, t - 0.1), 'weaponSwing', False),
                         (t, 'HitFrame', False)]
-            elif k in ('Enum: Left', 'Enum: Right', 'Enum: BackLeft', 'Enum: BackRight'):
-                side = 'Left' if k.endswith('Left') else 'Right'
-                out += [(t, f'Foot{side}', False)] + ([(t, f'Sync{side}', False)] if cyclic else [])
-            sound = self.sounds.of(k)
-            out += [(t, sound, False)] if sound else []
+            for kind, name in cues(key):
+                if kind == 'enum' and TYPES.get(name.lower()) in FEET:
+                    side = 'Left' if name.lower().endswith('left') else 'Right'
+                    out += [(t, f'Foot{side}', False)] + ([(t, f'Sync{side}', False)] if cyclic else [])
+                sound = self.sounds.of(kind, name)
+                out += [(t, sound, False)] if sound else []
         return sorted(out)
 
     def clip(self, role: str, mode: int, extra=()) -> str:

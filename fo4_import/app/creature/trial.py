@@ -19,14 +19,10 @@ from fo4_import.rig.build import Rigs, body_name, body_parts, gun_nodes
 from fo4_import.spike import replacements
 from fo4_import.spike.creature_attacks import clip_groups
 from fo4_import.spike.creature_routes import Routes
-from fo4_import.spike.creature_sounds import TYPES
+from fo4_import.spike.creature_sounds import TYPES, cues
 from fo4_import.spike.creatures import ACBS_ALLOW_PC_DIALOGUE, fnv_ranged, members
 
 SUFFIX = '.creature.json'
-#: How FNV's sound text keys start.
-SOUND_KEYS = ('sound:', 'enum:')
-#: The clip roles the graph plays round and round; every other role plays once.
-LOOPED = ('Idle', 'TurnLeft', 'TurnRight', 'WalkForward', 'RunForward', 'WalkBackward', 'CombatIdle', 'Talk')
 
 
 # ---------------------------------------------------------------------------
@@ -72,16 +68,14 @@ class Sounds:
         """`sounds`: the EditorIDs, lower case, of FNV's SOUN records."""
         self.sounds, self.death, self.feet = sounds, None, False
 
-    def of(self, key: str) -> 'str | None':
-        """The event of FNV text key `key`, None when FNV has no such sound."""
-        kind, _, value = (p.strip() for p in key.partition(':'))
-        known = value.lower() in self.sounds if kind.lower() == 'sound' else value in TYPES
-        return f'SoundPlay.{value}' if known and kind.lower() in ('sound', 'enum') else None
+    def of(self, kind: str, name: str) -> 'str | None':
+        """The event of cue (`kind`, `name`), None when FNV has no such sound."""
+        return f'SoundPlay.{name}' if name.lower() in (self.sounds if kind == 'sound' else TYPES) else None
 
     def unknown(self, kf) -> list:
         """The sound keys of FNV clip `kf` that play nothing."""
-        keys = [key.strip() for _, key in decoded(str(kf))[0].text_keys]
-        return sorted({k for k in keys if k.lower().startswith(SOUND_KEYS) and self.of(k) is None})
+        found = {cue for _, key in decoded(str(kf))[0].text_keys for cue in cues(key)}
+        return sorted(f'{kind}: {name}' for kind, name in found if self.of(kind, name) is None)
 
 
 # ---------------------------------------------------------------------------
@@ -143,8 +137,7 @@ class Workshop:
         assets.write_skeleton(self.rigs.out(rig, 'CharacterAssets', 'skeleton.hkx'), bones)
         for role, kf in rig.clips.items():
             try:
-                assets.write_clip(fnv_dir / kf, self.rigs.out(rig, 'Animations', f'{role}.hkx'), bones,
-                                  (assets.WEAPON,) if 0 in fires else ())
+                self.rigs.write_clip(rig, role, read, fires)
             except (ValueError, IndexError, KeyError, OSError) as error:
                 trial.failed[role] = f'{type(error).__name__}: {error}'
             else:

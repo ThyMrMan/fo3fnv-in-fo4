@@ -7,7 +7,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
 from fo4_import.havok import graph as G
+from fo4_import.havok import kf_cache as KC
 from fo4_import.havok import packfile, packfile_write
 from fo4_import.rig import assets, behavior, build, reactions, records
 from fo4_import.rig import derive, gun_mods
@@ -480,6 +482,40 @@ def test_a_skinned_part_keeps_its_own_binds():
         ours = sum(0.5 * (posed[n][0] @ (into[n][0] @ points[1] + into[n][1]) + posed[n][1]) for n in into)
         fnv = 0.5 * np.array([16.0, 0.0, 0.0]) + 0.5 * (rotation @ np.array([1.0, 0.0, 0.0]) + posed['Arm'][1])
         assert ours == pytest.approx(fnv)
+
+
+def _clip(bones: dict, count: int, duration: float, keys: tuple = ()):
+    """A decoded clip of `count` frames, {bone: its x at each frame}."""
+    tracks = [BoneTrack(b, np.array([(x, 0.0, 0.0) for x in xs]), None) for b, xs in bones.items()]
+    return DecodedClip('c', duration, 0, 1.0, times=np.linspace(0, duration, count), tracks=tracks, text_keys=list(keys))
+
+
+def _xs(clip, bone: str) -> list:
+    """`bone`'s x at each frame of `clip`."""
+    return next(t for t in clip.tracks if t.bone == bone).translations[:, 0].tolist()
+
+
+def test_bones_a_clip_lacks_play_the_idle_below():
+    """Held, run from its start (round and round), or the clip repeated over it; its own bones and the accumulation
+    root are left alone, and a clip with sound keys holds instead of repeating."""
+    idle = lambda: _clip({'Arm': [0, 1, 2, 3, 4], 'Head': [9] * 5, 'Bip01': [7] * 5}, 5, 4.0)
+    made = {}
+    for how, keys in ((KC.HOLD, ()), (KC.RUN, ()), (KC.REPEAT, ()), (KC.REPEAT, ((0.0, 'Sound: X'),))):
+        clip = _clip({'Head': [5, 6, 5]}, 3, 2.0, keys)
+        KC.over(clip, idle(), how)
+        made[how, bool(keys)] = (_xs(clip, 'Arm'), _xs(clip, 'Head'), clip.duration)
+        assert not any(t.bone == 'Bip01' for t in clip.tracks)
+    assert made[KC.HOLD, False] == ([0, 0, 0], [5, 6, 5], 2.0) == made[KC.REPEAT, True]
+    assert made[KC.RUN, False] == ([0, 1, 2], [5, 6, 5], 2.0)
+    assert made[KC.REPEAT, False] == ([0, 1, 2, 3, 4], [5, 6, 5, 6, 5], 4.0)
+
+
+def test_a_combat_clip_plays_over_combat_idle_then_idle():
+    """Walks hold the idle, talk repeats over it, Idle itself plays over nothing."""
+    clips, at = {'Idle': 'i.kf', 'CombatIdle': 'c.kf', 'Talk': 't.kf'}, Path('f')
+    assert assets.below('AttackLeft', clips, at) == [(at / 'c.kf', KC.RUN), (at / 'i.kf', KC.HOLD)]
+    assert assets.below('WalkForward', clips, at) == [(at / 'i.kf', KC.HOLD)]
+    assert assets.below('Talk', clips, at) == [(at / 'i.kf', KC.REPEAT)] and assets.below('Idle', clips, at) == []
 
 
 def test_shapes_of_one_name_pair_in_order():

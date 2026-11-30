@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from asset_convert.havok.kf_decode import BoneTrack
 from fo4_import.app.creature import figure as F
 from fo4_import.app.creature import measure as M
 from fo4_import.app.creature import report as R
@@ -24,10 +23,10 @@ def _at(x: float = 0.0, y: float = 0.0, z: float = 0.0) -> np.ndarray:
     return out
 
 
-def _clip(frames: list, motion=None, keys: tuple = (), tracks: dict = None) -> SimpleNamespace:
+def _clip(frames: list, motion=None, keys: tuple = ()) -> SimpleNamespace:
     """A clip of `frames` ({bone: frame} each) a second long."""
     motion = np.zeros((len(frames), 4)) if motion is None else np.array(motion, float)
-    return SimpleNamespace(frames=frames, count=len(frames), duration=1.0, motion=motion, keys=keys, tracks=tracks or {})
+    return SimpleNamespace(frames=frames, count=len(frames), duration=1.0, motion=motion, keys=keys, own=set())
 
 
 def _session(clips: dict, **trial) -> SimpleNamespace:
@@ -92,14 +91,13 @@ def test_a_hit_clip_is_compared_with_the_combat_idle():
 
 def test_a_bone_without_a_track_off_the_idles_is_told():
     """The idle turns the head; the turn clip has no track for it, the rest pose shows."""
-    half = np.tile((np.sqrt(0.5), 0.0, 0.0, np.sqrt(0.5)), (2, 1))
-    idle = F.FnvClip.__new__(F.FnvClip)
-    idle.count, idle.tracks = 2, {'Head': BoneTrack('Head', np.zeros((2, 3)), half)}
-    bare = _clip(_still(), tracks={})
-    session = _session({'Idle': (_clip(_still()), idle), 'TurnLeft': (bare, bare)})
+    half = _at(z=10.0)
+    half[:3, :3] = [[0, 1, 0], [-1, 0, 0], [0, 0, 1]]
+    idle, bare = _clip([{'Root': _at(), 'Head': half}] * 2), _clip(_still())
+    session = _session({'Idle': (idle, idle), 'TurnLeft': (bare, bare)})
     kind, size, words = M.held(session, 'TurnLeft')[0]
     assert kind == 'held' and size == pytest.approx(90.0) and 'Head' in words
-    bare.tracks['Head'] = idle.tracks['Head']
+    bare.own = {'Head'}
     assert M.held(session, 'TurnLeft') == []
 
 
@@ -135,8 +133,8 @@ def test_a_clip_that_was_not_written_says_why():
 def test_sound_keys_fnv_does_not_know():
     """A creature sound type and a SOUN record play; a misspelled one does not."""
     sounds = Sounds({'npcroar'})
-    assert sounds.of('Enum: Attack') and sounds.of('Sound: NPCRoar')
-    assert sounds.of('Enum: attack') is None and sounds.of('Sound: Gone') is None and sounds.of('Hit') is None
+    assert sounds.of('enum', 'attack') and sounds.of('sound', 'NPCRoar')
+    assert sounds.of('enum', 'Atack') is None and sounds.of('sound', 'Gone') is None
 
 
 def test_unused_clips_by_group(tmp_path, monkeypatch):
