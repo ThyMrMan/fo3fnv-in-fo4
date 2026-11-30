@@ -4,7 +4,7 @@
     check <step> [| note]                  # run any step; a failure is printed and kept, the case goes on
     unmet <step> [| note]                  # check a wait on a setter the sweep cannot satisfy: kept apart, not failed
     load <sandbox save> [seconds]          # load a save mid-run, as the Load menu does
-    report                                 # fail listing every check that failed in this run
+    report                                 # fail listing every check that failed since the last report, or if none ran
 
 The error window reads the run's `Papyrus.0.log` forward from where the
 case runner's trace stood, and groups each error by cause, script and
@@ -174,6 +174,8 @@ def load(game, rest: str, ready) -> None:
     See: docs/fork/fo4_test_layers_plan.md#s3
     """
     save, _, seconds = rest.partition(' ')
+    if getattr(game, 'saves', None):
+        game.saves.check(save)
     try:
         queue_load(game.bridge, save)
         ready(game.bridge, seconds.strip())
@@ -203,13 +205,17 @@ def queue_load(bridge, save: str) -> None:
 
 
 def report(game) -> None:
-    """Lists the `unmet` waits that did not hold, then fails listing every `check` that failed in this run (note,
-    step, why); passes when none did."""
+    """Lists the `unmet` waits that did not hold, then fails listing every `check` that failed since the last report
+    (note, step, why), or when none ran at all; the next report starts over."""
     state = sweep_of(game)
-    if state.unmet:
-        print('    %d waits unmet, each on a need the sweep never meets:\n%s' % (len(state.unmet), '\n'.join(
-            '      %s: `%s`: %s' % entry for entry in state.unmet)), flush=True)
-    if state.failed:
-        raise CaseFailed('%d of %d checks failed:\n%s' % (len(state.failed), state.checked, '\n'.join(
-            '      %s: `%s`: %s' % entry for entry in state.failed)))
-    print('    all %d checks passed' % state.checked, flush=True)
+    failed, unmet, checked = state.failed, state.unmet, state.checked
+    state.failed, state.unmet, state.checked = [], [], 0
+    if unmet:
+        print('    %d waits unmet, each on a need the sweep never meets:\n%s' % (len(unmet), '\n'.join(
+            '      %s: `%s`: %s' % entry for entry in unmet)), flush=True)
+    if failed:
+        raise CaseFailed('%d of %d checks failed:\n%s' % (len(failed), checked, '\n'.join(
+            '      %s: `%s`: %s' % entry for entry in failed)))
+    if not checked:
+        raise CaseFailed('no check ran before this report, so nothing was tested')
+    print('    all %d checks passed' % checked, flush=True)

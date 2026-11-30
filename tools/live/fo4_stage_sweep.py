@@ -166,7 +166,7 @@ def chosen_quests(plan: dict, wanted: list, chain: bool) -> list:
 
 def write_sweep(plan: dict, out: Path, save: str, wanted: list, all_stages: bool, routes: bool = False,
                 chain: bool = False) -> tuple:
-    """Writes one case file per quest worth sweeping, and the report case, into `out`, replacing the case files an
+    """Writes one case file per quest worth sweeping, and the report case (when any), into `out`, replacing the case files an
     earlier run wrote there; (quests, stages, stages waited for, {route kind: blocks} with `routes`). `wanted`
     (lower EditorIDs) narrows the quests. A `chain` runs them in `wanted`'s order in one game: numbered files,
     only the first loads `save`, one shared done set, no stage that fails its quest."""
@@ -188,7 +188,8 @@ def write_sweep(plan: dict, out: Path, save: str, wanted: list, all_stages: bool
         quests, stages = quests + 1, stages + len(chosen)
         waits += sum(': not set by ' in line for line in lines)
         kinds.update(m.group(1) for m in map(route_steps.ROUTE.match, lines) if m)
-    (out / REPORT_FILE).write_text(REPORT_CASE, encoding='utf-8')
+    if quests:
+        (out / REPORT_FILE).write_text(REPORT_CASE, encoding='utf-8')
     return quests, stages, waits, dict(kinds)
 
 
@@ -207,7 +208,7 @@ def parse_args(argv=None):
 
 
 def main(argv=None) -> int:
-    """Writes the sweep's case files and prints their counts; 0."""
+    """Writes the sweep's case files and prints their counts; 1 when the plan has no quest to sweep, else 0."""
     args = parse_args(argv)
     if args.chain and not args.quest:
         raise SystemExit('--chain needs the quests in story order: --quest A B ...')
@@ -220,7 +221,7 @@ def main(argv=None) -> int:
     print('%s: %d quest cases, %d stages (%d waited for first) -> %s' % (plan['game'], quests, stages, waits, out))
     if kinds:
         print('routes: %s' % ', '.join('%s %d' % kv for kv in sorted(kinds.items(), key=lambda kv: -kv[1])))
-    return 0
+    return 0 if quests else 1
 
 
 if __name__ == '__main__':

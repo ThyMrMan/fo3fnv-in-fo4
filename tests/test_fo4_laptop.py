@@ -63,7 +63,7 @@ def test_local_run_builds_then_runs_visible_cases(tmp_path, monkeypatch):
     assert 'fo4_test_instance build --mo2 D:\\MO2 --profile "Fallout 3"' in build
     assert 'fo4_story_cases --visible tests/story/fo3_opening --set SEX=male' in cases
     text = L.task_script(tmp_path, started['commands']).read_text()
-    assert text.count('if not errorlevel 1') == 2 and 'run.done' in text
+    assert text.count('if %errorlevel% equ 0') == 2 and 'run.done' in text
     assert T.Instance(1, visible=True).desktop == 'Default'
 
 

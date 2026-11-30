@@ -4,6 +4,7 @@ On this PC:
     python -m tools.live.fo4_laptop setup --host laptop --repo "C:\\F3NV" --mo2 "D:\\Modlists\\fo3fnv-in-fo4"
     python -m tools.live.fo4_laptop push              # send what changed: this checkout, test DLLs, the mods
     python -m tools.live.fo4_laptop run tests/story/fo3_opening [--set SEX=male] [--from CASE] ...
+    python -m tools.live.fo4_laptop smoke [--profile P]  # about 2 minutes: does the profile start, load and draw
     python -m tools.live.fo4_laptop record --seconds 300 --menu "coc <cell>" ...  # Fallout 3 itself
     python -m tools.live.fo4_laptop fetch [--out DIR] # the run's Papyrus, F4SE and crash logs, the timeline
     python -m tools.live.fo4_laptop query "sqo FNV_VCG01"   # a console line in the game a run kept (status, stop)
@@ -12,7 +13,8 @@ On this PC:
 removes files gone from a pushed mod folder. `push --profile "New Vegas"` and
 `run --profile "New Vegas" ...` use another MO2 profile than the saved one. `run` and `record` start the game
 through a scheduled task, so it opens on the logged-in desktop (a program
-started over SSH cannot), visible and in front, and stream the run's log.
+started over SSH cannot), visible and in front, and stream the run's log. A
+lost connection is followed again; a run whose log stops growing is ended.
 The test machine needs: OpenSSH Server with this PC's key, Python 3.14 with
 requirements.txt, Steam (offline is fine), Fallout 4 with F4SE, the MO2
 folder, and a logged-in session that never sleeps or locks; `record` also
@@ -23,6 +25,7 @@ See: docs/fork/fo4_story_tests.md#laptop
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -30,6 +33,7 @@ from pathlib import Path
 
 from core.mod_sources import enabled_mods, mo2_layout, profile_dir
 from fo4_import.app import settings as S
+from tools.live import fo4_evidence
 from tools.live import fo4_test_instance as T
 from tools.validate.fo4_install_check import machine_from
 
@@ -37,18 +41,27 @@ REPO = T.REPO
 SYSTEM32 = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32'
 #: Windows' own tools: Git's GNU tar reads `C:` in a path as a remote host.
 TAR, SSH = str(SYSTEM32 / 'tar.exe'), str(SYSTEM32 / 'OpenSSH' / 'ssh.exe')
+#: Non-interactive, and a dead connection ends within a minute instead of hanging.
+SSH_OPTIONS = ('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15',
+               '-o', 'ServerAliveCountMax=4')
+#: ssh exit codes from here up: its connection failed, was lost or it died; how often and how far apart to follow again.
+LOST, RECONNECTS, RECONNECT_SECONDS = 255, 6, 20
+#: Seconds without a new log line after which a run is ended as stalled, and the exit code that says so.
+STALL_SECONDS, STALLED = 25 * 60, 4
 #: The test machine's tar, by full path for the same reason.
 REMOTE_TAR = r'"%SystemRoot%\System32\tar.exe"'
 CONFIG = S.config_dir() / 'fo4_laptop.json'
 TASK = 'F3NVStoryCases'
 #: Stops the story-case runner the task started, which `schtasks /end` leaves running.
 RUNNER_KILL = ('powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object '
-               "{ $_.CommandLine -match 'tools.live.fo4_story_cases' -and $_.Name -eq 'python.exe' } | "
+               "{ $_.CommandLine -match 'tools.live.(fo4_story_cases|fo4_test_instance)' -and $_.Name -eq 'python.exe' } | "
                'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"')
 PROFILE_FILES = ('modlist.txt', 'plugins.txt', 'loadorder.txt', 'fallout4.ini', 'fallout4prefs.ini',
                  'fallout4custom.ini')
-#: What `fetch` brings back from the instance profile.
+#: What `fetch` brings back from the instance profile, with the newest run's evidence.
 LOG_PATHS = ('Documents/My Games/Fallout4/Logs/Script', 'Documents/My Games/Fallout4/F4SE', 'run.log')
+#: Where `fetch` copies them first: tar stops at a log the game is still writing.
+SNAPSHOT = 'fetch'
 #: Where a Fallout 3 recording keeps its task files, log and timeline on the test machine.
 RECORD_DIR = REPO / 'temp' / 'fo3_record'
 #: The test DLL folders `push` sends beside the checkout.
@@ -77,7 +90,7 @@ def cmdline(args) -> str:
 def remote(cfg: dict, *args: str) -> list:
     """The ssh command running this module with `args` on the test machine."""
     command = 'cd /d "%s" && py -3.14 -u -m tools.live.fo4_laptop %s' % (cfg['repo'], cmdline(args))
-    return [SSH, '-o', 'BatchMode=yes', cfg['host'], command]
+    return [SSH, *SSH_OPTIONS, cfg['host'], command]
 
 
 def ask(cfg: dict, payload, *args: str):
@@ -107,7 +120,7 @@ def tree(root: Path, folders) -> list:
 def has_checkout(cfg: dict) -> bool:
     """Whether the test machine holds this tool yet, to answer `stat`."""
     probe = 'if exist "%s\\tools\\live\\fo4_laptop.py" echo yes' % cfg['repo']
-    done = subprocess.run([SSH, '-o', 'BatchMode=yes', cfg['host'], probe], capture_output=True)
+    done = subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], probe], capture_output=True)
     return b'yes' in done.stdout
 
 
@@ -125,7 +138,7 @@ def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple
         listing.write_text('\n'.join(changed) + '\n', encoding='utf-8')
         pack = subprocess.Popen([TAR, '-c', '-f', '-', '-C', str(local_root), '-T', str(listing)],
                                 stdout=subprocess.PIPE)
-        unpack = subprocess.run([SSH, '-o', 'BatchMode=yes', cfg['host'], '(if not exist "%s" mkdir "%s") & %s -x -f - -C "%s"'
+        unpack = subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], '(if not exist "%s" mkdir "%s") & %s -x -f - -C "%s"'
                                  % (remote_root, remote_root, REMOTE_TAR, remote_root)], stdin=pack.stdout)
         pack.stdout.close()
         if pack.wait() or unpack.returncode:
@@ -145,26 +158,62 @@ def checkout_files() -> list:
     return [rel for rel in listed if rel] + dlls + cases
 
 
-def push(cfg: dict) -> int:
-    """Stops a game a run kept (it locks the bridge's DLLs), then sends this checkout (removing the generated cases
-    it no longer has), the profile's enabled mods and its profile files to the test machine; 0."""
-    general, folders = mo2_layout(machine_from(S.load()).mo2)
-    profile = profile_dir(general, folders, cfg['profile'])
+def push_checkout(cfg: dict) -> None:
+    """Stops a game a run kept (it locks the bridge's DLLs), then sends this checkout, removing the generated cases
+    it no longer has."""
     fresh = not has_checkout(cfg)
     if not fresh:
         stop(cfg)
     send(cfg, REPO, cfg['repo'], checkout_files(), GENERATED_CASES, fresh=fresh)
+
+
+def push(cfg: dict) -> int:
+    """Sends this checkout (push_checkout), the profile's enabled mods and its profile files to the test machine; 0."""
+    general, folders = mo2_layout(machine_from(S.load()).mo2)
+    profile = profile_dir(general, folders, cfg['profile'])
+    push_checkout(cfg)
     mods = enabled_mods(profile / 'modlist.txt')
     send(cfg, folders['mods'], cfg['mo2'] + '\\mods', tree(folders['mods'], mods), tuple(mods))
     send(cfg, profile, '%s\\profiles\\%s' % (cfg['mo2'], cfg['profile']), list(PROFILE_FILES))
     return 0
 
 
+def passing(cfg: dict, *args: str) -> tuple:
+    """Runs a test-machine command, passing its output through; (its exit code, the bytes passed)."""
+    seen = 0
+    with subprocess.Popen(remote(cfg, *args), stdout=subprocess.PIPE) as ssh:
+        while chunk := ssh.stdout.read1(65536):
+            sys.stdout.buffer.write(chunk)
+            sys.stdout.buffer.flush()
+            seen += len(chunk)
+    return ssh.returncode, seen
+
+
+def followed(cfg: dict, *args: str) -> int:
+    """Runs a test-machine command that follows a task, and after a lost connection follows the same task from where
+    its log broke off, up to RECONNECTS times in a row; its exit code.
+    See: docs/fork/fo4_story_tests.md#relaunch
+    """
+    code, seen = passing(cfg, *args)
+    tries = 0
+    while (code >= LOST or code < 0) and tries < RECONNECTS:
+        tries += 1
+        print('connection lost; following again in %d s' % RECONNECT_SECONDS, flush=True)
+        time.sleep(RECONNECT_SECONDS)
+        code, more = passing(cfg, 'local-follow', '--offset', str(seen))
+        seen, tries = seen + more, 0 if more else tries
+    return code
+
+
 def run(cfg: dict, case_args: list) -> int:
     """The story cases on the test machine (game kept on a failure); exit code."""
     keep = [] if '--keep' in case_args else ['--keep-on-fail']
-    return subprocess.run(remote(cfg, 'local-run', '--mo2', cfg['mo2'], '--profile', cfg['profile'],
-                                 '--', *keep, *case_args)).returncode
+    return followed(cfg, 'local-run', '--mo2', cfg['mo2'], '--profile', cfg['profile'], '--', *keep, *case_args)
+
+
+def smoke(cfg: dict) -> int:
+    """The profile's smoke run on the test machine; 0 when every check passes."""
+    return followed(cfg, 'local-smoke', '--mo2', cfg['mo2'], '--profile', cfg['profile'])
 
 
 def record(cfg: dict, record_args: list) -> int:
@@ -181,8 +230,8 @@ def instance(cfg: dict, args: list) -> int:
 
 def stop(cfg: dict) -> int:
     """Ends the run task, the case runner it leaves (RUNNER_KILL), then the game."""
-    subprocess.run([SSH, '-o', 'BatchMode=yes', cfg['host'], 'schtasks /end /tn %s' % TASK], capture_output=True)
-    subprocess.run([SSH, '-o', 'BatchMode=yes', cfg['host'], RUNNER_KILL], capture_output=True)
+    subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], 'schtasks /end /tn %s' % TASK], capture_output=True)
+    subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], RUNNER_KILL], capture_output=True)
     return instance(cfg, ['stop'])
 
 
@@ -227,19 +276,21 @@ def task_script(folder: Path, commands: list) -> Path:
     """Writes `folder`/run.cmd: `commands` in turn while they succeed, output to run.log, exit code to run.done."""
     log = folder / 'run.log'
     lines = ['@echo off', 'cd /d "%s"' % REPO, 'type nul > "%s"' % log]
-    lines += ['if not errorlevel 1 %s >> "%s" 2>&1' % (command, log) for command in commands]
+    lines += ['if %%errorlevel%% equ 0 %s >> "%s" 2>&1' % (command, log) for command in commands]
     lines.append('echo %%errorlevel%% > "%s"' % (folder / 'run.done'))
     script = folder / 'run.cmd'
     script.write_text('\r\n'.join(lines) + '\r\n', encoding='utf-8')
     return script
 
 
-def follow(log: Path, done: Path) -> int:
-    """Prints `log` as it grows (its bytes as written, so no character is split or unprintable) until `done`
-    appears; the exit code `done` holds."""
-    offset, started = 0, time.time()
+def follow(log: Path, done: Path, offset: int = 0) -> int:
+    """Prints `log` from byte `offset` as it grows (its bytes as written, so no character is split or unprintable)
+    until `done` holds an exit code, which it returns; a log that stops growing for STALL_SECONDS ends the run
+    (end_stalled)."""
+    grew = time.time()
     while True:
-        finished = done.is_file()
+        finished = done.read_text().strip() if done.is_file() else ''
+        chunk = b''
         if log.is_file():
             with open(log, 'rb') as f:
                 f.seek(offset)
@@ -247,11 +298,23 @@ def follow(log: Path, done: Path) -> int:
             offset += len(chunk)
             sys.stdout.buffer.write(chunk)
             sys.stdout.buffer.flush()
-        elif time.time() - started > 60:
+        elif time.time() - grew > 60:
             raise SystemExit('the run never started: is a user logged on to the desktop?')
         if finished:
-            return int(done.read_text().strip() or 1)
+            return int(finished)
+        grew = time.time() if chunk else grew
+        if time.time() - grew > STALL_SECONDS:
+            return end_stalled()
         time.sleep(1)
+
+
+def end_stalled() -> int:
+    """Ends the run task, its runner and the game, whose log stopped growing; STALLED."""
+    print('no new output for %d minutes: ending the run' % (STALL_SECONDS // 60), flush=True)
+    subprocess.run('schtasks /end /tn %s' % TASK, shell=True, capture_output=True)
+    subprocess.run(RUNNER_KILL, shell=True, capture_output=True)
+    T.stop(T.Instance(1, visible=True))
+    return STALLED
 
 
 def start_task(folder: Path, commands: list) -> int:
@@ -273,6 +336,19 @@ def local_run(mo2: str, profile: str, case_args: list) -> int:
     return start_task(T.Instance(1, visible=True).profile, [build, cases])
 
 
+def local_smoke(mo2: str, profile: str) -> int:
+    """Builds the instance and runs its smoke checks visibly; their exit code."""
+    build = module('tools.live.fo4_test_instance', ['build', '--mo2', mo2, '--profile', profile])
+    return start_task(T.Instance(1, visible=True).profile,
+                      [build, module('tools.live.fo4_test_instance', ['--visible', 'smoke'])])
+
+
+def local_follow(offset: int) -> int:
+    """Follows the running task's log again from byte `offset`; its exit code."""
+    folder = T.Instance(1, visible=True).profile
+    return follow(folder / 'run.log', folder / 'run.done', offset)
+
+
 def local_record(fallout3: str, record_args: list) -> int:
     """Records Fallout 3 on the desktop; the recording's exit code."""
     out = RECORD_DIR / 'f3_timeline.log'
@@ -281,13 +357,23 @@ def local_record(fallout3: str, record_args: list) -> int:
 
 
 def pack_logs() -> int:
-    """Writes the instance profile's logs and the Fallout 3 recording to stdout as a tar stream; tar's exit code."""
-    root = T.Instance(1, visible=True).profile
-    present = [rel for rel in LOG_PATHS if (root / rel).exists()]
-    recorded = ['-C', str(RECORD_DIR.parent), RECORD_DIR.name] if RECORD_DIR.is_dir() else []
+    """Writes a copy of the instance profile's logs, the newest run's evidence and the Fallout 3 recording to stdout
+    as a tar stream; tar's exit code."""
+    inst = T.Instance(1, visible=True)
+    copy = inst.path(SNAPSHOT)
+    shutil.rmtree(copy, ignore_errors=True)
+    copy.mkdir(parents=True)
+    sources = [(inst.profile / rel, copy / rel) for rel in LOG_PATHS]
+    sources += [(run, copy / fo4_evidence.FOLDER) for run in fo4_evidence.runs(inst)[-1:]]
+    sources += [(RECORD_DIR, copy / RECORD_DIR.name)]
+    for src, dst in sources:
+        for path in ([src] if src.is_file() else src.rglob('*')):
+            if path.is_file():
+                target = dst if path == src else dst / path.relative_to(src)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                fo4_evidence.keep_end(path, target)
     sys.stdout.flush()
-    return subprocess.run([TAR, '-c', '-f', '-', '-C', str(root), *present, *recorded],
-                          stdout=sys.stdout.buffer).returncode
+    return subprocess.run([TAR, '-c', '-f', '-', '-C', str(copy), '.'], stdout=sys.stdout.buffer).returncode
 
 
 # ---------------------------------------------------------------------------
@@ -303,17 +389,19 @@ def parse_args(argv=None):
         setup.add_argument('--' + name, required=True)
     setup.add_argument('--profile', default='Fallout 3')
     setup.add_argument('--fallout3', default='', help='the Fallout 3 install, for `record`')
-    for name in ('push', 'run'):
+    for name in ('push', 'run', 'smoke'):
         sub.add_parser(name).add_argument('--profile', default='', help='MO2 profile instead of the saved one')
     sub.choices['run'].add_argument('case_args', nargs=argparse.REMAINDER)
     sub.add_parser('record').add_argument('case_args', nargs=argparse.REMAINDER)
     sub.add_parser('fetch').add_argument('--out', type=Path, default=REPO / 'temp' / 'laptop_logs')
     for name in ('stat', 'remove'):
         sub.add_parser(name).add_argument('--root', type=Path, required=True)
-    local = sub.add_parser('local-run')
-    local.add_argument('--mo2', required=True)
-    local.add_argument('--profile', required=True)
-    local.add_argument('case_args', nargs=argparse.REMAINDER)
+    for name in ('local-run', 'local-smoke'):
+        local = sub.add_parser(name)
+        local.add_argument('--mo2', required=True)
+        local.add_argument('--profile', required=True)
+    sub.choices['local-run'].add_argument('case_args', nargs=argparse.REMAINDER)
+    sub.add_parser('local-follow').add_argument('--offset', type=int, required=True)
     local_rec = sub.add_parser('local-record')
     local_rec.add_argument('--fallout3', required=True)
     local_rec.add_argument('case_args', nargs=argparse.REMAINDER)
@@ -352,11 +440,14 @@ def main(argv=None) -> int:
         'setup': lambda: save_setup(args),
         'push': lambda: push(chosen_profile(args)),
         'run': lambda: run(chosen_profile(args), rest),
+        'smoke': lambda: smoke(chosen_profile(args)),
         'record': lambda: record(load_config(), rest),
         'fetch': lambda: fetch(load_config(), args.out),
         'stat': lambda: stat_command(args.root),
         'remove': lambda: remove_command(args.root),
         'local-run': lambda: local_run(args.mo2, args.profile, rest),
+        'local-smoke': lambda: local_smoke(args.mo2, args.profile),
+        'local-follow': lambda: local_follow(args.offset),
         'local-record': lambda: local_record(args.fallout3, rest),
         'pack-logs': pack_logs,
         'query': lambda: instance(load_config(), ['console', args.text]),

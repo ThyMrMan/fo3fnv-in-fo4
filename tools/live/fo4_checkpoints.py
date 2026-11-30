@@ -1,0 +1,105 @@
+"""The story cases' sandbox saves: written and confirmed on disk, stamped with the plugins they were made with, and
+refused when the running instance has others.
+
+See: docs/fork/fo4_story_tests.md#checkpoints
+"""
+import hashlib
+import json
+import time
+from pathlib import Path
+
+from tools.live import fo4_test_instance as T
+from tools.live.fo4_story_moves import CaseFailed
+from tools.live.game_bridge import BridgeError
+
+#: Seconds a save has to appear whole on disk, how often to look, and how many times it is asked for.
+WRITE_SECONDS, POLL_SECONDS, TRIES = 20, 0.5, 2
+#: Plugins a refusal names before it says how many more.
+NAMED = 5
+
+
+def setup(inst: T.Instance) -> dict:
+    """The instance's enabled plugins in load order, and a hash of their sizes and times (`build`)."""
+    listed = inst.local_appdata / 'Fallout4' / 'Plugins.txt'
+    text = listed.read_text(encoding='utf-8', errors='replace') if listed.is_file() else ''
+    plugins = [line[1:].strip() for line in text.splitlines() if line.startswith('*')]
+    files = [(name, (inst.data / name).stat()) for name in plugins if (inst.data / name).is_file()]
+    stamp = ';'.join('%s:%d:%d' % (name.lower(), st.st_size, int(st.st_mtime)) for name, st in files)
+    return {'plugins': plugins, 'build': hashlib.sha1(stamp.encode('utf-8')).hexdigest()[:12]}
+
+
+def difference(made: list, now: list) -> str:
+    """How plugin list `made` differs from `now`, '' when they match (any case)."""
+    old, new = [p.lower() for p in made], [p.lower() for p in now]
+    parts = []
+    for word, names in (('without', [p for p in old if p not in new]), ('with', [p for p in new if p not in old])):
+        more = ' and %d more' % (len(names) - NAMED) if len(names) > NAMED else ''
+        parts += ['%s %s%s' % (word, ', '.join(names[:NAMED]), more)] if names else []
+    return '; '.join(parts) or ('in another load order' if old != new else '')
+
+
+class Saves:
+    """The sandbox saves of one instance, with the setup each was made in."""
+
+    def __init__(self, inst: T.Instance):
+        """Reads the instance's plugins as they are now."""
+        self.folder = inst.my_games / 'Saves'
+        self.stamps = inst.path('checkpoints')
+        self.setup = setup(inst)
+        self.warned = set()
+
+    def file(self, name: str) -> Path:
+        """The save `name` on disk."""
+        return self.folder / (name + '.fos')
+
+    def stamp(self, name: str) -> dict:
+        """The setup save `name` was made in, {} when it was never stamped."""
+        path = self.stamps / (name + '.json')
+        return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
+
+    def check(self, name: str) -> None:
+        """Fails at once when save `name` is missing or was made with other plugins; prints once when its build is
+        another or unknown."""
+        if not self.file(name).is_file():
+            raise CaseFailed('no save %s in the sandbox; run the cases before it with --checkpoints' % name)
+        made = self.stamp(name)
+        other = difference(made['plugins'], self.setup['plugins']) if made else ''
+        if other:
+            raise CaseFailed('save %s was made with other plugins (this run is %s)' % (name, other))
+        if made.get('build') != self.setup['build'] and name not in self.warned:
+            self.warned.add(name)
+            print('    note: save %s was made %s' % (name, 'on another build' if made else 'before saves were stamped'),
+                  flush=True)
+
+    def state(self, name: str) -> tuple:
+        """(size, time) of save `name` on disk, (0, 0) when missing."""
+        path = self.file(name)
+        st = path.stat() if path.is_file() else None
+        return (st.st_size, st.st_mtime_ns) if st else (0, 0)
+
+    def whole(self, name: str, before: tuple) -> bool:
+        """Whether save `name` differs from `before` (state()) and has stopped growing, within WRITE_SECONDS."""
+        deadline, last = time.time() + WRITE_SECONDS, before
+        while time.time() < deadline:
+            time.sleep(POLL_SECONDS)
+            now = self.state(name)
+            if now != before and now == last and now[0]:
+                return True
+            last = now
+        return False
+
+    def write(self, bridge, name: str) -> bool:
+        """Saves the game as `name`, up to TRIES times; whether it is whole on disk, and then stamped."""
+        for _ in range(TRIES):
+            before = self.state(name)
+            try:
+                T.send(bridge, 'save %s' % name)
+            except BridgeError as err:
+                print('    no checkpoint %s: %s' % (name, err), flush=True)
+                return False
+            if self.whole(name, before):
+                self.stamps.mkdir(parents=True, exist_ok=True)
+                (self.stamps / (name + '.json')).write_text(json.dumps(self.setup), encoding='utf-8')
+                return True
+        print('    no checkpoint %s: the game did not write it' % name, flush=True)
+        return False

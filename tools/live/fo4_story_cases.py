@@ -2,7 +2,7 @@
 
     python -m tools.live.fo4_story_cases tests/story/fo4_creation.f4test tests/story/fo3_opening
         [--set SEX=male] [--from CASE] [--to CASE] [--checkpoints] [--keep | --keep-on-fail] [--repeat N]
-        [--speed X] [--slot N]
+        [--speed X] [--minutes M] [--slot N]
 
 A case file holds cases in order; each passing case can be checkpointed
 (a sandbox save), and `--from` starts from the save before that case:
@@ -38,12 +38,14 @@ See: docs/fork/fo4_story_tests.md#cases
 import argparse
 import dataclasses
 import json
+import math
 import operator
 import re
 import sys
 import time
 from pathlib import Path
 
+from tools.live import fo4_checkpoints, fo4_evidence
 from tools.live import fo4_story_talk as talk
 from tools.live import fo4_sweep_steps as sweep
 from tools.live import fo4_test_instance as T
@@ -67,6 +69,14 @@ QUEST = re.compile(r'GetStage(?:Done)?\s+(\w+)', re.IGNORECASE)
 SNAPSHOT_LINES = 12
 #: Steps that run another step, which fills in its own source records: a record missing fails only that step.
 WRAPPERS = ('unless', 'check', 'unmet')
+#: What a failure's text ends with when the game stood at the main menu.
+AT_MENU = ' [at the main menu]'
+#: A one-button message box a step does not wait for is accepted after this many seconds.
+BOX_SECONDS = 10
+#: What the results say of a case no game ran.
+NOT_RUN = 'not run: '
+#: Failures in a row that end a `--keep-going` run: of one kind, or of cases that each go on from the one before.
+STOP_AFTER = 3
 #: `${NAME}`, or `${NAME=a:x,b:y}` choosing x or y by NAME's value.
 FILL = re.compile(r'\$\{(\w+)(?:=([^}]*))?\}')
 
@@ -88,7 +98,12 @@ class Case:
 
 def case_text(paths: list) -> str:
     """Each case file, or each folder's `*.f4test` by name, in turn, joined."""
-    files = [f for path in paths for f in ([path] if path.is_file() else sorted(path.glob('*.f4test')))]
+    files = []
+    for path in paths:
+        found = [path] if path.is_file() else sorted(path.glob('*.f4test'))
+        if not found:
+            raise SystemExit('no case files in %s' % path)
+        files += found
     return '\n'.join(f.read_text(encoding='utf-8') for f in files)
 
 
@@ -243,22 +258,54 @@ def timed(rest: str) -> tuple:
     return (float(first), text) if text and first.replace('.', '', 1).isdigit() else (HEAR_SECONDS, rest)
 
 
-def menu(bridge: Bridge, rest: str) -> None:
-    """Waits `[seconds] <menu>` for that menu to be open, through status alone (no console line)."""
+def menu(game, rest: str, is_open: bool = True) -> None:
+    """Waits `[seconds] <menu>` for that menu to be open (`is_open`) or closed, through status alone (no console
+    line), accepting boxes nobody waits for (Boxes)."""
     seconds, name = timed(rest)
+    boxes = Boxes(game.bridge, game.front, name)
+
+    def there(state: dict) -> bool:
+        """Whether the menu is as awaited in `state`."""
+        boxes.look(state)
+        return (name in state['menus']) == is_open
+
     try:
-        T.wait_status(bridge, lambda s: name in s['menus'], seconds)
+        T.wait_status(game.bridge, there, seconds)
     except BridgeError as err:
         raise CaseFailed(str(err)) from err
 
 
-def closed(bridge: Bridge, rest: str) -> None:
-    """Waits `[seconds] <menu>` for that menu to be closed, through status alone."""
-    seconds, name = timed(rest)
-    try:
-        T.wait_status(bridge, lambda s: name not in s['menus'], seconds)
-    except BridgeError as err:
-        raise CaseFailed(str(err)) from err
+class Boxes:
+    """Message boxes that open during a wait: one with a single button, up for BOX_SECONDS, is named and accepted.
+    One with a choice stays: the case has to answer it. See: docs/fork/fo4_story_tests.md#boxes"""
+
+    MENU = 'MessageBoxMenu'
+
+    def __init__(self, bridge: Bridge, front, awaited: str = ''):
+        """`awaited` is the menu the step waits for: its boxes are the step's own."""
+        self.bridge, self.front, self.awaited, self.since = bridge, front, awaited.lower(), 0.0
+
+    def look(self, state: dict) -> None:
+        """Takes the box up in `state`, when it is this class's to take."""
+        if self.awaited == self.MENU.lower() or self.MENU not in state['menus']:
+            self.since = 0.0
+            return
+        self.since = self.since or time.time()
+        if time.time() - self.since < BOX_SECONDS:
+            return
+        self.since = time.time()
+        box = fo4_evidence.message_box(self.bridge) or {}
+        if len(box.get('buttons', ())) == 1 and 'body' in box:
+            print('    unexpected box accepted: %s' % box['body'], flush=True)
+            answer(self.bridge, '5 %s' % box['buttons'][0], self.front)
+
+    def poll(self) -> None:
+        """look() at the status now; nothing while the game loads."""
+        try:
+            self.look(self.bridge.status())
+        except BridgeError as err:
+            if err.code != 'E_LOADING':
+                raise
 
 
 def on_menu(bridge: Bridge, cmd: str, rest: str) -> dict:
@@ -280,7 +327,7 @@ def on_menu(bridge: Bridge, cmd: str, rest: str) -> dict:
 def answer(bridge: Bridge, rest: str, front) -> None:
     """Selects button `[seconds] <label>` on the next message box and accepts it as a player does: Enter, then E
     (Fallout 4's other Accept key) if the box is still up. The game is brought to the front first (`front`).
-    Holds when the box is gone or shows other buttons.
+    Holds when the box is gone or another one is up.
     """
     shown = on_menu(bridge, 'button', rest)
     if shown['selected'] != shown['wanted']:
@@ -288,20 +335,22 @@ def answer(bridge: Bridge, rest: str, front) -> None:
     for name, scan in ACCEPT_KEYS:
         front()
         hidden_launch.tap_key(scan)
-        if box_gone(bridge, shown['buttons']):
+        if box_gone(bridge, timed(rest)[1], shown):
             print('    the box took %s' % name, flush=True)
             return
     raise CaseFailed('the box %s took none of %s' % (shown['buttons'], ', '.join(n for n, _ in ACCEPT_KEYS)))
 
 
-def box_gone(bridge: Bridge, buttons: list) -> bool:
-    """Whether the message box showing `buttons` closes within PRESS_SECONDS."""
+def box_gone(bridge: Bridge, label: str, shown: dict) -> bool:
+    """Whether the message box `shown`, its button `label` selected, closes within PRESS_SECONDS, also when a box
+    with another text or other buttons follows at once; a box still up keeps `label` selected."""
     deadline = time.time() + PRESS_SECONDS
     while time.time() < deadline:
         try:
-            bridge.request('button', text='')
+            if bridge.request('button', text=label).get('body') != shown.get('body'):
+                return True
         except BridgeError as err:
-            if err.code == 'E_NOMENU' or json.dumps(buttons, separators=(',', ':'), ensure_ascii=False) not in str(err):
+            if err.code in ('E_NOMENU', 'E_NOBUTTON'):
                 return True
         time.sleep(0.25)
     return False
@@ -346,6 +395,8 @@ class Game:
     refs: Refs
     #: The global time multiplier (`sgtm`) an `until` waits at; 1 leaves the game's own.
     speed: float = 1.0
+    #: The sandbox saves (fo4_checkpoints.Saves); None checks no save before loading it.
+    saves: object = None
 
 
 def paced_until(game: Game, rest: str) -> None:
@@ -353,11 +404,12 @@ def paced_until(game: Game, rest: str) -> None:
     fights) runs faster, while talks and picks stay at 1, where a 4x dialogue menu drops number keys.
     See: docs/fork/fo4_test_layers_plan.md#s7
     """
+    boxes = Boxes(game.bridge, game.front)
     if game.speed == 1:
-        return until(game.bridge, rest)
+        return until(game.bridge, rest, boxes.poll)
     T.send(game.bridge, 'sgtm %g' % game.speed)
     try:
-        return until(game.bridge, rest)
+        return until(game.bridge, rest, boxes.poll)
     finally:
         T.send(game.bridge, 'sgtm 1')
 
@@ -390,7 +442,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'ready': lambda: ready(bridge, rest),
              'answer': lambda: answer(bridge, rest, front), 'close': lambda: on_menu(bridge, 'close', rest),
              'call': lambda: on_menu(bridge, 'call', rest), 'invoke': lambda: on_menu(bridge, 'invoke', rest),
-             'menu': lambda: menu(bridge, rest), 'closed': lambda: closed(bridge, rest),
+             'menu': lambda: menu(game, rest), 'closed': lambda: menu(game, rest, False),
              'choose': lambda: talk.choose(bridge, rest, front, timed), 'talk': lambda: talk.talk(bridge, rest, timed, front),
              'bye': lambda: talk.bye(bridge, rest, front),
              'press': lambda: press(rest, front),
@@ -419,17 +471,16 @@ def run_case(game: Game, case: Case) -> str:
     return ''
 
 
-def start(inst: T.Instance, bridge: Bridge, load: str) -> None:
+def start(run: 'Run', bridge: Bridge, load: str) -> None:
     """Waits for the main menu, then loads sandbox save `load` when given: queued as the Load menu does (the
     console's `load` hung the game).
     See: docs/fork/fo4_test_layers_plan.md#s3
     """
     T.wait_status(bridge, T.at_main_menu, 240)
-    T.focus(inst)
+    T.focus(run.inst)
     if not load:
         return
-    if not (inst.my_games / 'Saves' / (load + '.fos')).is_file():
-        raise SystemExit('no checkpoint %s in the sandbox; run earlier cases with --checkpoints' % load)
+    run.saves.check(load)
     print('    load -> %s' % bridge.request('load', text=load), flush=True)
     ready(bridge, '')
 
@@ -457,50 +508,137 @@ def checkpoint(case: str, values: dict) -> str:
     return '_'.join(['f3nvtest', case, *(values[k] for k in sorted(values))])
 
 
-def run_all(inst: T.Instance, cases: list, load: str, checkpoints, keep_going: bool = False,
-            speed: float = 1.0) -> list:
-    """Runs `cases` at game `speed`, saving after each passing case when given the --set values (`checkpoints`);
-    a failure ends the run, or with `keep_going` relaunches the game for the rest from the last passing case's
-    checkpoint, keeping the sweep's failed checks; [(case, failure or '')].
-    See: docs/fork/fo4_test_layers_plan.md#s5
+@dataclasses.dataclass
+class Run:
+    """One run's settings, its saves and evidence, and the checkpoints it has made."""
+
+    inst: T.Instance
+    saves: object
+    evidence: object
+    #: The sandbox save the first game starts from, '' for none.
+    load: str = ''
+    #: The --set values each passing case's checkpoint is named by; None makes none.
+    checkpoints: 'dict | None' = None
+    keep_going: bool = False
+    speed: float = 1.0
+    #: When (time.time()) no further case starts.
+    deadline: float = math.inf
+    saved: list = dataclasses.field(default_factory=list)
+
+    @property
+    def resume(self) -> str:
+        """The save a game starts from now: the last checkpoint, else the start save."""
+        return self.saved[-1] if self.saved else self.load
+
+
+def stands_alone(case: Case) -> bool:
+    """Whether `case` loads its own save, goes to a cell first, or only reports."""
+    _, verb, rest = case.steps[0] if case.steps else (0, 'report', '')
+    return verb in ('load', 'report') or (verb == 'run' and rest.lower().startswith('coc '))
+
+
+def kind(failure: str) -> str:
+    """What like failures share: the main menu, else their text, numbers masked."""
+    if failure.endswith(AT_MENU):
+        return AT_MENU
+    return re.sub(r'\b[0-9A-Fa-f]*[0-9][0-9A-Fa-f.]*\b', '#', failure)
+
+
+def stop_reason(run: Run, results: list, cases: list) -> str:
+    """Why the rest of `cases` is not worth a relaunch after `results`, '' when it is: the time is up, or the last
+    STOP_AFTER failed alike or each depended on the one before.
+    See: docs/fork/fo4_story_tests.md#relaunch
+    """
+    if time.time() > run.deadline:
+        return 'the run is out of time'
+    last = [(cases[i], results[i][1]) for i in range(len(results))][-STOP_AFTER:]
+    if len(last) < STOP_AFTER or not all(failure for _case, failure in last):
+        return ''
+    if len({kind(failure) for _case, failure in last}) == 1:
+        return 'the last %d cases failed alike' % STOP_AFTER
+    if not any(stands_alone(case) for case, _failure in last):
+        return 'the last %d cases failed and each goes on from the one before' % STOP_AFTER
+    return ''
+
+
+def run_all(run: Run, cases: list) -> list:
+    """Runs `cases`; a failure ends the run, or with `keep_going` relaunches the game for the rest from run.resume,
+    keeping the sweep's failed checks. A case with no save to start from that cannot stand alone is not run, nor
+    is the rest once stop_reason() gives one; [(case, failure or '')].
+    See: docs/fork/fo4_story_tests.md#relaunch
     """
     results, carried = [], None
     while True:
-        passed = [name for name, failure in results if not failure]
-        resume = checkpoint(passed[-1], checkpoints) if passed and checkpoints is not None else ''
-        done, carried = run_game(inst, cases[len(results):], resume if results else load, checkpoints, carried,
-                                 speed)
+        done, carried = run_game(run, cases[len(results):], run.resume, carried)
         results += done
-        if not keep_going or len(results) >= len(cases):
+        if not run.keep_going:
+            return results
+        why = stop_reason(run, results, cases)
+        while len(results) < len(cases) and (why or not (run.resume or stands_alone(cases[len(results)]))):
+            results.append((cases[len(results)].name, NOT_RUN + (why or 'no save to start it from')))
+        if len(results) >= len(cases):
             return results
         print('    relaunching the game for the %d case(s) left' % (len(cases) - len(results)), flush=True)
-        T.stop(inst)
-        T.launch(inst)
+        T.stop(run.inst)
+        T.launch(run.inst)
 
 
-def run_game(inst: T.Instance, cases: list, load: str, checkpoints, carried, speed: float = 1.0) -> tuple:
-    """Runs `cases` in one game at `speed` up to the first failure, the sweep state `carried` from an earlier game
-    going on; ([(case, failure or '')], the sweep state)."""
-    trace = Trace(inst.my_games / 'Logs' / 'Script' / 'Papyrus.0.log')
-    results = []
-    with T.connect(inst, 240) as bridge:
-        start(inst, bridge, load)
-        trace.read()
-        game = Game(bridge, trace, lambda: T.focus(inst), Refs(bridge, inst.data), speed)
-        if carried:
-            game.sweep = sweep.resume(carried, trace)
-        for case in cases:
-            began = time.time()
-            failure = run_case(game, case)
-            results.append((case.name, failure))
-            print('%s  %s  (%.0f s)%s' % ('FAIL' if failure else 'ok  ', case.name, time.time() - began,
-                                          '\n      ' + failure if failure else ''), flush=True)
-            if failure:
-                snapshot(game, case)
-                break
-            if checkpoints is not None:
-                T.send(bridge, 'save %s' % checkpoint(case.name, checkpoints))
-    return results, getattr(game, 'sweep', None)
+def run_game(run: Run, cases: list, load: str, carried) -> tuple:
+    """Runs `cases` in the game just launched, from save `load`, up to the first failure or the run's deadline, the
+    sweep state `carried` from an earlier game going on; a game that never answers or stops answering fails its
+    case. ([(case, failure or '')], the sweep state)."""
+    trace = Trace(run.inst.my_games / 'Logs' / 'Script' / 'Papyrus.0.log')
+    results, game = [], None
+    run.evidence.started()
+    try:
+        with T.connect(run.inst, 240) as bridge:
+            game = Game(bridge, trace, lambda: T.focus(run.inst), Refs(bridge, run.inst.data), run.speed, run.saves)
+            if carried:
+                game.sweep = sweep.resume(carried, trace)
+            start(run, bridge, load)
+            trace.read()
+            for case in cases:
+                if time.time() > run.deadline or not play(run, game, case, results):
+                    break
+    except (BridgeError, CaseFailed) as err:
+        if len(results) < len(cases):
+            lost(run, game, cases[len(results)], 'the game: %s' % err, results)
+    finally:
+        run.evidence.ended()
+    return results, getattr(game, 'sweep', None) or carried
+
+
+def lost(run: Run, game, case: Case, why: str, results: list) -> None:
+    """Records `case` as failed because the game did not start, load or answer."""
+    results.append((case.name, why + (AT_MENU if at_menu(game) else '')))
+    print('FAIL  %s\n      %s' % results[-1], flush=True)
+    run.evidence.failure(game.bridge if game else None, case.name, why)
+
+
+def at_menu(game) -> bool:
+    """Whether the game answers and stands at the main menu."""
+    try:
+        return bool(game) and 'MainMenu' in game.bridge.status()['menus']
+    except BridgeError:
+        return False
+
+
+def play(run: Run, game: Game, case: Case, results: list) -> bool:
+    """Runs `case` and records it in `results`: a pass leaves its checkpoint, a failure its snapshot and evidence.
+    Whether it passed."""
+    began = time.time()
+    failure = run_case(game, case)
+    failure += AT_MENU if failure and at_menu(game) else ''
+    results.append((case.name, failure))
+    print('%s  %s  (%.0f s)%s' % ('FAIL' if failure else 'ok  ', case.name, time.time() - began,
+                                  '\n      ' + failure if failure else ''), flush=True)
+    if failure:
+        snapshot(game, case)
+        run.evidence.failure(game.bridge, case.name, failure)
+    elif run.checkpoints is not None:
+        name = checkpoint(case.name, run.checkpoints)
+        run.saved += [name] if run.saves.write(game.bridge, name) else []
+    return not failure
 
 
 def parse_args(argv=None):
@@ -516,22 +654,30 @@ def parse_args(argv=None):
     ap.add_argument('--keep-going', action='store_true', help='after a failing case, relaunch and run the rest')
     ap.add_argument('--repeat', type=int, default=1, help='rounds, each in a fresh game; pass only if all pass')
     ap.add_argument('--speed', type=float, default=1.0, help='game speed (sgtm) while an `until` waits')
+    ap.add_argument('--minutes', type=float, default=0, help='start no further case after this long (0: no limit)')
     ap.add_argument('--slot', type=int, default=1)
     ap.add_argument('--visible', action='store_true', help='run on the desktop, in front (a dedicated machine)')
     return ap.parse_args(argv)
 
 
 def one_round(args, inst: T.Instance, picked: list, load: str, values: dict) -> bool:
-    """One fresh game running `picked`, stopped afterwards unless kept; whether every case passed."""
+    """One fresh game running `picked`, stopped afterwards unless kept, its evidence written; whether every case
+    passed."""
+    run = Run(inst, fo4_checkpoints.Saves(inst), fo4_evidence.Evidence(inst), load,
+              values if args.checkpoints else None, args.keep_going, args.speed,
+              time.time() + args.minutes * 60 if args.minutes else math.inf)
+    if load:
+        run.saves.check(load)
     T.stop(inst)
     T.launch(inst)
     results = []
     try:
-        results = run_all(inst, picked, load, values if args.checkpoints else None, args.keep_going, args.speed)
+        results = run_all(run, picked)
     finally:
         failed = len(results) < len(picked) or any(failure for _, failure in results)
         if not (args.keep or args.keep_on_fail and failed):
             T.stop(inst)
+        run.evidence.results(results, run.saved)
     print('%d of %d case(s) passed' % (sum(not failure for _, failure in results), len(picked)), flush=True)
     return not failed
 
@@ -543,15 +689,21 @@ def main(argv=None) -> int:
     args = parse_args(argv)
     values = dict(item.split('=', 1) for item in args.set)
     cases = parse(case_text(args.cases), values)
+    if not cases:
+        raise SystemExit('no cases in %s' % ', '.join(map(str, args.cases)))
     picked = chosen(cases, args.first, args.last)
     names = [c.name for c in cases]
     load = checkpoint(names[names.index(args.first) - 1], values) if args.first and names.index(args.first) else ''
     inst = T.Instance(args.slot, visible=args.visible)
+    hidden_launch.keep_awake()
     for done in range(args.repeat):
         if args.repeat > 1:
             print('round %d of %d' % (done + 1, args.repeat), flush=True)
-        if not one_round(args, inst, picked, load, values):
-            return 1
+        try:
+            if not one_round(args, inst, picked, load, values):
+                return 1
+        except CaseFailed as err:
+            raise SystemExit(str(err)) from err
     return 0
 
 

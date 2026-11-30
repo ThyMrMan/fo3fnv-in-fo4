@@ -203,6 +203,89 @@ laptop over SSH with `tools/live/fo4_laptop.py`:
   disconnecting an RDP session locks the console, and the game stops
   drawing.
 
+### <a id="relaunch"></a>Runs that stop themselves (built 2026-11-30)
+
+The runs of 2026-11-23 and 2026-11-30 spent hours proving nothing: 140
+relaunches (5.3 hours) on a save that never loaded, 193 on one that did not
+exist, 38 FO3 cases run at the main menu after the first failed, and DLC
+sweeps that passed "10 of 10" with no quest in them (a wrong export path).
+
+- **Nothing tested fails.** `fo4_quest_plan` stops on a missing export
+  folder; `fo4_stage_sweep` exits 1 and writes no report case when no quest
+  is swept; a run with no case file or no case stops; `report` fails when no
+  `check` ran since the last one. Each report covers only its own checks.
+- **A relaunch starts from a save.** The last checkpoint made, else the
+  run's own start save (dropped before). A case with neither that does not
+  load its own save or begin with `coc` is listed as `not run`.
+- **`--keep-going` gives up.** After 3 failures in a row that are alike (the
+  main menu, or the same step and reason with numbers masked), or of cases
+  that each go on from the one before, the rest are listed as `not run`.
+- **A game that never answers, or stops answering between cases,** fails its
+  case instead of ending the run with a traceback.
+- **`--minutes M`** starts no case after M minutes. `fo4_laptop run` also
+  ends a run whose log has not grown for 25 minutes, and follows it again
+  after a lost connection (SSH keepalive, 6 tries).
+- **The runner keeps the machine awake** (`SetThreadExecutionState`): on
+  battery the laptop sleeps after 3 minutes.
+
+### <a id="checkpoints"></a>Checkpoints (built 2026-11-30)
+
+`fo4_checkpoints`: after `save`, the runner waits for the file to be written
+whole (20 s, asked twice) and only then counts it as a checkpoint; three FO3
+runs asked for one an open terminal had kept the game from saving. Each has a stamp in
+`_profile/checkpoints/<save>.json`: the instance's enabled plugins and a
+hash of their sizes and times. Loading one made with other plugins fails at
+once, naming them; one from another build, or unstamped, is noted and used.
+
+### <a id="evidence"></a>What a failure leaves (built 2026-11-30)
+
+`fo4_evidence`: each run has a folder in `_profile/evidence` (the newest 8
+are kept), each game in it a `game_N` with its Papyrus, F4SE, F3NV and
+Cleanroom UI logs and the crash logs written while it ran, copied before a
+relaunch rotates them away (FO4 keeps four Papyrus logs). A failure adds
+`shot.png` (the window) and `failure.json` (why, the status, the open message
+box's text and buttons). `results.json` lists every case. `fo4_laptop fetch`
+brings the newest run's folder.
+
+### <a id="boxes"></a>Boxes nobody waits for (built 2026-11-30)
+
+A message box pauses the game and every quest script, so one box the case
+does not know ("Tribal Pack items added to inventory.") ran `menu 400
+LooksMenu` to its end. While `menu`, `closed` or `until` wait, a box with
+**one** button that has been up 10 s is named in the log (`unexpected box
+accepted: <text>`) and accepted with Enter, then E, as `answer` does. A box
+with a choice is left for the case: it fails with the box's text in its
+[evidence](#evidence). `menu MessageBoxMenu` keeps its own boxes.
+
+### <a id="queue"></a>Queues and the smoke run (built 2026-11-30)
+
+`python -m tools.live.fo4_test_queue jobs.json [--check]` replaces the one-off
+queue scripts. A job names an MO2 profile and either case paths or a `sweep`
+(game, export, plugin):
+
+```json
+{"jobs": [
+  {"name": "nv_opening", "profile": "New Vegas", "set": {"SEX": "male"},
+   "cases": ["tests/story/fo4_creation.f4test", "tests/story/fnv_opening"], "args": ["--checkpoints"], "minutes": 40},
+  {"name": "dead_money", "profile": "New Vegas", "after": "nv_opening", "save": "nv_opening",
+   "sweep": {"game": "DeadMoney.esm", "export": "export", "plugin": "<built DeadMoney.esm>"}}
+]}
+```
+
+- **Everything is checked before the laptop is touched:** unknown keys, names,
+  case paths, export folders and plugins, the sex each case set needs. `--check`
+  stops there.
+- **A smoke run first, once per profile** (`fo4_laptop smoke`, about 2
+  minutes): the game starts, reaches the main menu and a cell with no message
+  box open, draws a picture, advances time and writes its Papyrus log. The
+  profile's jobs are skipped when it fails.
+- **`after`** skips a job whose job failed outright (no checkpoint); **`save`**
+  starts a sweep from the last checkpoint that job made.
+- The checkout is sent before each job; mods only with `"push": true`.
+- Each job's logs go to `temp/test_queue/<time>/<job>/`, and `summary.json`
+  and the printed table list passed, failed and not run. Exit 1 unless every
+  job passed.
+
 ## <a id="cases"></a>2. Story cases
 
 The same grammar as upstream's `.tes4test`, so cases and the runner core

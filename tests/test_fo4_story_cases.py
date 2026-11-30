@@ -87,7 +87,7 @@ def test_an_until_waits_at_the_run_speed_and_restores_it(monkeypatch, speed, sen
     lines = []
     monkeypatch.setattr(C.T, 'send', lambda bridge, line: lines.append(line) or '')
 
-    def fails(bridge, rest):
+    def fails(bridge, rest, each):
         """The wait times out."""
         raise C.CaseFailed('still 0')
 
@@ -195,6 +195,15 @@ def test_a_lost_key_on_a_box_with_non_ascii_buttons_is_pressed_again(monkeypatch
     assert box.pressed == [hidden_launch.SCAN_ENTER, scan]
 
 
+def test_a_box_with_the_same_button_after_it_is_another_box(monkeypatch):
+    """The preorder packs' boxes queue up, each with OK: the second's text shows that the first closed."""
+    texts, pressed = ['Tribal Pack', 'Classic Pack'], []
+    box = SimpleNamespace(request=lambda cmd, text='': {'body': texts[len(pressed)], 'buttons': ['OK'], 'selected': 0, 'wanted': 0})
+    monkeypatch.setattr(hidden_launch, 'tap_key', pressed.append)
+    C.answer(box, 'OK', lambda: None)
+    assert pressed == [hidden_launch.SCAN_ENTER]
+
+
 def test_answer_fails_when_no_accept_key_closes_the_box(monkeypatch):
     """A box that takes neither key fails the step, naming both."""
     box = Box(0)
@@ -247,35 +256,36 @@ def test_a_failure_snapshot_asks_each_quest_the_case_names(monkeypatch, capsys, 
 
 @pytest.mark.parametrize('keep_going, ran', [(False, ['a']), (True, ['a', 'b', 'c'])])
 def test_keep_going_relaunches_after_a_failure_and_carries_the_sweep(monkeypatch, keep_going, ran):
-    """A failing case ends the run, or with keep_going relaunches the game for the rest, passing on the sweep state
-    and the speed."""
-    games, carried = [], []
+    """A failing case ends the run, or with keep_going relaunches the game for the rest, passing on the sweep state."""
+    carried = []
 
-    def run_game(inst, cases, load, checkpoints, state, speed):
+    def run_game(run, cases, load, state):
         """Fails the first game's first case; passes every case of a later game."""
-        games.append((cases, load, speed))
         carried.append(state)
-        return ([(cases[0], 'broke')], 'sweep') if len(games) == 1 else ([(c, '') for c in cases], state)
+        return ([(cases[0].name, 'broke')], 'sweep') if len(carried) == 1 else ([(c.name, '') for c in cases], state)
 
     monkeypatch.setattr(C, 'run_game', run_game)
     monkeypatch.setattr(C.T, 'stop', lambda inst: None)
     monkeypatch.setattr(C.T, 'launch', lambda inst: None)
-    results = C.run_all(None, ['a', 'b', 'c'], 'save', None, keep_going, 4.0)
+    run = C.Run(None, None, None, 'save', keep_going=keep_going)
+    results = C.run_all(run, [C.Case(name, []) for name in 'abc'])
     assert [name for name, _ in results] == ran
-    assert carried == [None, 'sweep'][:len(games)] and all(speed == 4.0 for _c, _l, speed in games)
+    assert carried == [None, 'sweep'][:len(carried)]
 
 
 def test_a_relaunch_resumes_from_the_last_passing_cases_checkpoint(monkeypatch):
     """A passes, B fails: C runs in a new game from A's checkpoint, not at the main menu."""
     loads = []
 
-    def run_game(inst, cases, load, checkpoints, state, speed):
-        """Passes A and fails B in the first game; passes the rest."""
+    def run_game(run, cases, load, state):
+        """Passes A (its checkpoint made) and fails B in the first game; passes the rest."""
         loads.append(load)
-        return ([('a', ''), ('b', 'broke')], None) if len(loads) == 1 else ([(c, '') for c in cases], None)
+        run.saved += ['f3nvtest_a_male'] if len(loads) == 1 else []
+        return ([('a', ''), ('b', 'broke')], None) if len(loads) == 1 else ([(c.name, '') for c in cases], None)
 
     monkeypatch.setattr(C, 'run_game', run_game)
     monkeypatch.setattr(C.T, 'stop', lambda inst: None)
     monkeypatch.setattr(C.T, 'launch', lambda inst: None)
-    C.run_all(None, ['a', 'b', 'c'], 'start', {'SEX': 'male'}, True)
+    run = C.Run(None, None, None, 'start', {'SEX': 'male'}, True)
+    C.run_all(run, [C.Case(name, []) for name in 'abc'])
     assert loads == ['start', 'f3nvtest_a_male']

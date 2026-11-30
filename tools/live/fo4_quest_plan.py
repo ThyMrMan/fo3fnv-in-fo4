@@ -265,8 +265,10 @@ def parse_args(argv=None):
 
 
 def main(argv=None) -> int:
-    """Writes the plan and prints its counts; 0."""
+    """Writes the plan and prints its counts; 0. Stops when the export folder is missing."""
     args = parse_args(argv)
+    if not (args.export / args.game).is_dir():
+        raise SystemExit('no export %s' % (args.export / args.game))
     if args.plugin is None:
         print('no --plugin: built is unknown; every quest is assumed built as %s<EditorID>' % RECORD_PREFIX)
     built = built_stages(args.plugin) if args.plugin else None

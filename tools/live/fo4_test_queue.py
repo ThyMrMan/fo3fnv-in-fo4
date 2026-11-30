@@ -1,0 +1,191 @@
+"""Runs a list of story and sweep jobs on the test machine, one after another, unattended.
+
+    python -m tools.live.fo4_test_queue jobs.json [--check] [--out DIR]
+
+Every job is checked before the machine is touched (`--check` stops there), each profile gets a smoke run first,
+and each job's logs and verdict are kept, with a summary. Exit 1 unless every job passed.
+
+See: docs/fork/fo4_story_tests.md#queue
+"""
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from tools.live import fo4_laptop as L
+from tools.live import fo4_story_cases as C
+
+REPO = L.REPO
+#: A job's keys; those without a default are required (`cases` or `sweep`, not both).
+REQUIRED, OPTIONAL = {'name', 'profile'}, {'cases', 'sweep', 'set', 'args', 'minutes', 'save', 'after', 'push'}
+SWEEP_KEYS = {'game', 'export', 'plugin'}
+PASSED, FAILED, SKIPPED = 'passed', 'failed', 'skipped'
+#: Where the run's log names its evidence folder.
+EVIDENCE = 'evidence: '
+
+
+# ---------------------------------------------------------------------------
+#  Checks before anything runs
+# ---------------------------------------------------------------------------
+
+def job_problems(job: dict, earlier: list) -> list:
+    """What is wrong with `job`, given the names of the jobs before it."""
+    keys, name = set(job), job.get('name', '?')
+    out = ['missing %s' % k for k in sorted(REQUIRED - keys)] + ['unknown key %s' % k for k in sorted(keys - REQUIRED - OPTIONAL)]
+    out += ['the name is used twice'] if name in earlier else []
+    out += ['needs either cases or sweep'] if ('cases' in job) == ('sweep' in job) else []
+    out += ['%s names no earlier job: %s' % (k, job[k]) for k in ('after', 'save') if k in job and job[k] not in earlier]
+    out += ['save is only for a sweep'] if 'save' in job and 'sweep' not in job else []
+    out += case_problems(job) if 'cases' in job else []
+    out += sweep_problems(job['sweep']) if 'sweep' in job else []
+    return ['%s: %s' % (name, problem) for problem in out]
+
+
+def case_problems(job: dict) -> list:
+    """What stops `job`'s case files from being read: a missing path, a value not set, no case."""
+    try:
+        cases = C.parse(C.case_text([REPO / path for path in job['cases']]), job.get('set', {}))
+    except (SystemExit, KeyError) as err:
+        return [str(err)]
+    return [] if cases else ['no cases in %s' % ', '.join(job['cases'])]
+
+
+def sweep_problems(sweep: dict) -> list:
+    """What stops a sweep from being planned: a wrong key, a missing export folder or built plugin."""
+    out = ['sweep needs game, export and plugin, not %s' % sorted(sweep)] if set(sweep) != SWEEP_KEYS else []
+    if not out and not (REPO / sweep['export'] / sweep['game']).is_dir():
+        out.append('no export %s' % (REPO / sweep['export'] / sweep['game']))
+    if not out and not (REPO / sweep['plugin']).is_file():
+        out.append('no plugin %s' % sweep['plugin'])
+    return out
+
+
+def problems(jobs: list) -> list:
+    """Everything wrong with `jobs`, in order."""
+    out = [] if jobs else ['the file lists no jobs']
+    for i, job in enumerate(jobs):
+        out += job_problems(job, [j.get('name') for j in jobs[:i]])
+    return out
+
+
+# ---------------------------------------------------------------------------
+#  One job
+# ---------------------------------------------------------------------------
+
+def call(folder: Path, log: str, module: str, *args) -> int:
+    """Runs this checkout's `module` into `folder`/`log`.log; its exit code."""
+    folder.mkdir(parents=True, exist_ok=True)
+    print(time.strftime('%H:%M:%S'), folder.name, log, flush=True)
+    with open(folder / (log + '.log'), 'wb') as out:
+        return subprocess.call([sys.executable, '-u', '-m', 'tools.live.' + module, *map(str, args)], cwd=REPO,
+                               stdout=out, stderr=subprocess.STDOUT)
+
+
+def sweep_cases(job: dict, folder: Path, save: str) -> str:
+    """Plans and writes the job's sweep; its case folder, relative to the checkout, '' when there is none to run."""
+    sweep = job['sweep']
+    out = REPO / 'temp' / 'stage_sweep' / sweep['game']
+    plan = out / 'quest_plan.json'
+    if call(folder, 'plan', 'fo4_quest_plan', '--game', sweep['game'], '--export', REPO / sweep['export'],
+            '--plugin', REPO / sweep['plugin'], '--out', plan):
+        return ''
+    return '' if call(folder, 'cases', 'fo4_stage_sweep', plan, *(['--save', save] if save else [])) else (
+        out.relative_to(REPO).as_posix())
+
+
+def verdict(folder: Path, code: int) -> dict:
+    """The job's `status`, `passed`, `failed` and `not_run` case names and its checkpoints, from the results its run
+    wrote: those of the evidence folder the run's own log names, so an older run's are never read as this one's."""
+    log = (folder / 'run.log').read_text(encoding='utf-8', errors='replace') if (folder / 'run.log').is_file() else ''
+    named = [line[len(EVIDENCE):].strip() for line in log.splitlines() if line.startswith(EVIDENCE)]
+    path = folder / 'logs' / 'evidence' / 'results.json'
+    kept = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
+    if not named or kept.get('run') != named[-1].replace('\\', '/').rsplit('/', 1)[-1]:
+        return {'status': FAILED, 'why': 'the run left no results (exit %d)' % code, 'saved': []}
+    cases = kept['cases']
+    not_run = [c['case'] for c in cases if c['failure'].startswith(C.NOT_RUN)]
+    failed = [c['case'] for c in cases if c['failure'] and c['case'] not in not_run]
+    good = not code and cases and not failed and not not_run
+    return {'status': PASSED if good else FAILED, 'passed': len(cases) - len(failed) - len(not_run), 'failed': failed,
+            'not_run': len(not_run), 'saved': kept['saved'], 'exit': code}
+
+
+def run_job(cfg: dict, job: dict, folder: Path, save: str) -> dict:
+    """Sends the checkout (and the mods with `push`), runs `job` on the test machine and fetches its logs; its
+    verdict()."""
+    cases = [sweep_cases(job, folder, save)] if 'sweep' in job else job['cases']
+    if not all(cases):
+        return {'status': FAILED, 'why': 'no case to run (plan.log, cases.log)', 'saved': []}
+    profile = {**cfg, 'profile': job['profile']}
+    L.push(profile) if job.get('push') else L.push_checkout(profile)
+    args = [*(['--keep-going'] if 'sweep' in job else []), *job.get('args', [])]
+    args += [word for k, v in job.get('set', {}).items() for word in ('--set', '%s=%s' % (k, v))]
+    args += ['--minutes', job['minutes']] if 'minutes' in job else []
+    code = call(folder, 'run', 'fo4_laptop', 'run', '--profile', job['profile'], *cases, *args)
+    call(folder, 'fetch', 'fo4_laptop', 'fetch', '--out', folder / 'logs')
+    return verdict(folder, code)
+
+
+# ---------------------------------------------------------------------------
+#  The queue
+# ---------------------------------------------------------------------------
+
+def blocked(job: dict, done: dict, smoked: dict) -> str:
+    """Why `job` is skipped ('' when it runs): its profile's smoke failed, or the job it waits on gave nothing."""
+    if not smoked[job['profile']]:
+        return "the profile's smoke run failed"
+    before = done.get(job.get('after'), {'status': PASSED, 'saved': []})
+    if before['status'] != PASSED and not before['saved']:
+        return '%s %s' % (job['after'], before['status'])
+    if 'save' in job and not done[job['save']]['saved']:
+        return '%s made no checkpoint' % job['save']
+    return ''
+
+
+def line(name: str, result: dict) -> str:
+    """One job's summary line."""
+    why = result.get('why') or '%d passed, %d failed, %d not run' % (result['passed'], len(result['failed']), result['not_run'])
+    return '%-8s %s: %s%s' % (result['status'], name, why, ' (%s)' % ', '.join(result['failed'][:5]) if result.get('failed') else '')
+
+
+def run_queue(cfg: dict, jobs: list, out: Path) -> dict:
+    """Runs `jobs` in order, a smoke run before each profile's first; {job: result}, written to summary.json as each
+    ends."""
+    done, smoked = {}, {}
+    for job in jobs:
+        profile = job['profile']
+        if profile not in smoked:
+            L.push_checkout({**cfg, 'profile': profile})
+            smoked[profile] = not call(out / 'smoke' / profile.replace(' ', '_'), 'smoke', 'fo4_laptop', 'smoke',
+                                       '--profile', profile)
+        why = blocked(job, done, smoked)
+        save = done[job['save']]['saved'][-1] if 'save' in job and not why else ''
+        done[job['name']] = ({'status': SKIPPED, 'why': why, 'saved': []} if why
+                             else run_job(cfg, job, out / job['name'], save))
+        print(line(job['name'], done[job['name']]), flush=True)
+        (out / 'summary.json').write_text(json.dumps(done, indent=1), encoding='utf-8')
+    return done
+
+
+def main(argv=None) -> int:
+    """Checks the jobs, then runs them unless --check; 0 when every job passed (or checked clean)."""
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('jobs', type=Path)
+    ap.add_argument('--check', action='store_true', help='only check the jobs')
+    ap.add_argument('--out', type=Path, default=REPO / 'temp' / 'test_queue' / time.strftime('%Y-%m-%d_%H%M%S'))
+    args = ap.parse_args(argv)
+    jobs = json.loads(args.jobs.read_text(encoding='utf-8'))['jobs']
+    found = problems(jobs)
+    if found or args.check:
+        print('\n'.join(found) or '%d job(s) checked' % len(jobs))
+        return 1 if found else 0
+    args.out.mkdir(parents=True, exist_ok=True)
+    done = run_queue(L.load_config(), jobs, args.out)
+    print('summary: %s' % (args.out / 'summary.json'))
+    return 0 if all(r['status'] == PASSED for r in done.values()) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -85,6 +85,8 @@ _U32.CloseDesktop.argtypes = (wintypes.HANDLE,)
 _G32 = ctypes.WinDLL('gdi32')
 DESKTOP_READOBJECTS_ENUMERATE = 0x0041
 PW_RENDERFULLCONTENT = 2
+#: Window sizes in real pixels: without it a scaled display halves them and the image is a corner of the window.
+DPI_PER_MONITOR_V2 = ctypes.c_void_p(-4)
 _ENUM_PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 _U32.OpenDesktopW.restype = wintypes.HANDLE
 _U32.OpenDesktopW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
@@ -92,6 +94,8 @@ _U32.EnumDesktopWindows.argtypes = (wintypes.HANDLE, _ENUM_PROC, wintypes.LPARAM
 _U32.GetDC.restype = wintypes.HANDLE
 _U32.GetDC.argtypes = (wintypes.HWND,)
 _U32.ReleaseDC.argtypes = (wintypes.HWND, wintypes.HANDLE)
+_U32.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+_U32.SetThreadDpiAwarenessContext.argtypes = (ctypes.c_void_p,)
 _U32.PrintWindow.argtypes = (wintypes.HWND, wintypes.HANDLE, wintypes.UINT)
 _G32.CreateCompatibleDC.restype = wintypes.HANDLE
 _G32.CreateCompatibleDC.argtypes = (wintypes.HANDLE,)
@@ -129,10 +133,12 @@ def capture(desktop: str, window_class: str):
     desk = _U32.OpenDesktopW(desktop, 0, False, DESKTOP_READOBJECTS_ENUMERATE)
     if not desk:
         return None
+    before = _U32.SetThreadDpiAwarenessContext(DPI_PER_MONITOR_V2)
     try:
         hwnd = _find_window(desk, window_class)
         return _capture_window(hwnd) if hwnd else None
     finally:
+        _U32.SetThreadDpiAwarenessContext(before)
         _U32.CloseDesktop(desk)
 
 
@@ -189,6 +195,15 @@ def _capture_window(hwnd: int) -> Image.Image:
         _G32.DeleteObject(bitmap)
         _G32.DeleteDC(mem)
         _U32.ReleaseDC(None, screen)
+
+
+#: SetThreadExecutionState: until this thread ends, neither the system nor the display sleeps.
+ES_AWAKE = 0x80000000 | 0x1 | 0x2
+
+
+def keep_awake() -> None:
+    """Keeps the machine and its display from sleeping while this process runs."""
+    _K32.SetThreadExecutionState(ctypes.c_uint(ES_AWAKE))
 
 
 PROCESS_TERMINATE_QUERY = 0x1001

@@ -47,6 +47,8 @@ VANILLA_SUFFIXES = ('.esm', '.ba2', '.cdx', '.csg')
 #: Files the game or its plugins may rewrite: copied, never hard-linked into a mod folder.
 COPIED_SUFFIXES = ('.ini', '.json', '.toml', '.txt', '.yaml')
 INIS = ('Fallout4.ini', 'Fallout4Prefs.ini', 'Fallout4Custom.ini')
+#: Gray shades a drawn game window has at least.
+MIN_SHADES = 16
 #: Tick unfocused, no intro, the Papyrus log on, saves in the sandbox, loose files and plugins.txt honored.
 CUSTOM_INI = (('General', 'bAlwaysActive', '1'), ('General', 'sIntroSequence', ''),
               ('General', 'sLocalSavePath', 'Saves\\'), ('General', 'bUseMyGamesDirectory', '1'),
@@ -368,6 +370,8 @@ def game_hour(bridge: Bridge) -> float:
 
 def smoke(inst: Instance, cell: str) -> int:
     """Launches, runs smoke_checks, and always stops the game; 0 when every check passes."""
+    hidden_launch.keep_awake()
+    stop(inst)
     launch(inst)
     try:
         return smoke_checks(inst, cell)
@@ -375,8 +379,21 @@ def smoke(inst: Instance, cell: str) -> int:
         stop(inst)
 
 
+def drawn_shades(inst: Instance) -> int:
+    """How many gray shades the middle of the game window's screenshot (smoke.png) holds, clear of any overlay on its
+    edges: a blank window has one or two."""
+    image = hidden_launch.capture(inst.desktop, WINDOW_CLASS)
+    if image is None:
+        return 0
+    image.save(inst.path('smoke.png'))
+    w, h = image.size
+    middle = image.crop((w // 4, h // 4, w * 3 // 4, h * 3 // 4))
+    return sum(1 for pixels in middle.convert('L').histogram() if pixels)
+
+
 def smoke_checks(inst: Instance, cell: str) -> int:
-    """Waits for the main menu, coc into `cell`, checks game time runs and screenshots; 0 when all pass."""
+    """Waits for the main menu, coc into `cell`, then checks that game time runs, no message box is open, the window
+    draws a picture (screenshot) and the Papyrus log is written; 0 when all pass."""
     started = time.time()
     with connect(inst, 180) as bridge:
         print('bridge up after %.1fs' % (time.time() - started))
@@ -391,9 +408,12 @@ def smoke_checks(inst: Instance, cell: str) -> int:
         before = game_hour(bridge)
         time.sleep(2)
         advanced = game_hour(bridge) - before
-    shot(inst, inst.path('smoke.png'))
+        menus = bridge.status()['menus']
+    drawn = drawn_shades(inst)
     papyrus = inst.my_games / 'Logs' / 'Script' / 'Papyrus.0.log'
-    checks = {'game time advanced %.3f h in 2 s' % advanced: advanced > 0.1,
+    checks = {'no message box open (menus %s)' % ', '.join(menus): 'MessageBoxMenu' not in menus,
+              'the window draws a picture (%d shades)' % drawn: drawn >= MIN_SHADES,
+              'game time advanced %.3f h in 2 s' % advanced: advanced > 0.1,
               'Papyrus log written in the sandbox': papyrus.is_file()}
     for name, ok in checks.items():
         print('%s  %s' % ('ok  ' if ok else 'FAIL', name))
