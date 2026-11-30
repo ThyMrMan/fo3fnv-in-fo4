@@ -26,6 +26,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.conditions import FO4
 from fo4_import.spike.perks import PERK_DATA, pack_perk
 from fo4_import.spike.gun_choice import OBTS_DEFAULT, includes
+from fo4_import.spike.gun_spread import GunSpread, gun_spread
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_subrecord
 
@@ -41,8 +42,8 @@ HAS_PERK, LOCK_DATA = FO4.index('HasPerk'), struct.pack(PERK_DATA, 0, 0, 1, 0, 1
  SILENCE, SPLIT_BEAM, VATS, ZOOM, _UNKNOWN, SUPPRESSOR) = range(1, 17)
 EFFECT_NAMES = {REGEN_SHOTS: 'regenerate ammo', REGEN_SECONDS: 'regenerate ammo', EQUIP_TIME: 'equip time',
                 PROJECTILE_SPEED: 'projectile speed', CONDITION: 'max condition', VATS: 'VATS bonus'}
-#: FNV WEAP DNAM: Flags1 (Is Automatic 0x2), min spread, Flags2 (Scope has NightVision), effects, values A.
-FNV_FLAGS1, FNV_AUTOMATIC, FNV_SPREAD, FNV_FLAGS2, FNV_NIGHT_VISION = 12, 0x2, 16, 56, 0x1000
+#: FNV WEAP DNAM: Flags1 (Is Automatic 0x2), Flags2 (Scope has NightVision), effects, values A.
+FNV_FLAGS1, FNV_AUTOMATIC, FNV_FLAGS2, FNV_NIGHT_VISION = 12, 0x2, 56, 0x1000
 FNV_EFFECTS, FNV_VALUES = 140, 152
 SLOT_SIGS = (b'WMI1', b'WMI2', b'WMI3')
 #: FNV WEAP's silenced shot (a mod's): the first WMS1 (3D; the second is its distant one) and WMS2 (2D).
@@ -56,8 +57,8 @@ OTHER_POINTS = (RECEIVER, BARREL, GRIP)
 #: OMOD property value types, functions and properties (xEdit's wbObjectModProperties, wbWeaponPropertyEnum).
 INT, FLOAT, BOOL, FORM, ENUM = 0, 1, 2, 4, 5
 SET, MUL_ADD, ADD = 0, 1, 2
-(SPEED, ATTACK_DELAY, AMMO_CAPACITY, ATTACK_DAMAGE, WEIGHT_PROP, KEYWORDS, MIN_CONE, MAX_CONE, HAS_SCOPE,
- FOV_MULT, NUM_PROJECTILES, SOUND_LEVEL, ZOOM_DATA) = 0, 4, 12, 28, 30, 31, 33, 34, 48, 49, 51, 59, 67
+(SPEED, ATTACK_DELAY, AMMO_CAPACITY, ATTACK_DAMAGE, WEIGHT_PROP, KEYWORDS, MIN_CONE, MAX_CONE, SIGHTS_CONE,
+ HAS_SCOPE, FOV_MULT, NUM_PROJECTILES, SOUND_LEVEL, ZOOM_DATA) = 0, 4, 12, 28, 30, 31, 33, 34, 47, 48, 49, 51, 59, 67
 PROPERTY = struct.Struct('<B3xB3xH2xIIf')
 #: Vanilla's second value on a keyword ADD (2,253 of 2,295) and on a ZoomData SET (126 of 126).
 KEYWORD_VALUE2, ZOOM_VALUE2 = 440, 441
@@ -79,11 +80,11 @@ KEPT = (b'MODL', b'MODT', b'FNAM', b'NAM1')
 
 @dataclass(frozen=True)
 class Gun:
-    """An FNV gun's mod data: EditorID, automatic, min spread, night-vision scope, [(slot, IMOD, effect, value)] and
+    """An FNV gun's mod data: EditorID, automatic, spread, night-vision scope, [(slot, IMOD, effect, value)] and
     its silenced shot's (3D, 2D) SOUNs, or ()."""
     edid: str
     automatic: bool
-    spread: float
+    spread: GunSpread
     night_vision: bool
     slots: tuple
     silenced: tuple = ()
@@ -182,7 +183,7 @@ def fnv_guns(raw: bytes) -> tuple:
         effects, values = struct.unpack_from('<3I', dnam, FNV_EFFECTS), struct.unpack_from('<3f', dnam, FNV_VALUES)
         quiet = [next((struct.unpack('<I', b)[0] for s, b in subrecords(rec.body) if s == sig), 0) for sig in SILENCED]
         guns[rec.form_id] = Gun(subs[b'EDID'].rstrip(b'\0').decode('cp1252'), bool(dnam[FNV_FLAGS1] & FNV_AUTOMATIC),
-                                struct.unpack_from('<f', dnam, FNV_SPREAD)[0],
+                                gun_spread(dnam),
                                 bool(struct.unpack_from('<I', dnam, FNV_FLAGS2)[0] & FNV_NIGHT_VISION),
                                 tuple((i, imod, effects[i], values[i]) for i, imod in named),
                                 tuple(quiet) if all(quiet) else ())
@@ -345,8 +346,8 @@ class WeaponMods:
             which = {CAPACITY: AMMO_CAPACITY, DAMAGE: ATTACK_DAMAGE, WEIGHT: WEIGHT_PROP}[effect]
             return [prop(FLOAT, ADD, which, -value if effect == WEIGHT else value)]
         if effect == SPREAD:
-            cut = -min(value / gun.spread, 1.0) if gun.spread else 0.0
-            return [prop(FLOAT, MUL_ADD, MIN_CONE, cut), prop(FLOAT, MUL_ADD, MAX_CONE, cut)]
+            cuts = zip((MIN_CONE, MAX_CONE, SIGHTS_CONE), gun.spread.spread_cuts(value))
+            return [prop(FLOAT, MUL_ADD, which, cut) for which, cut in cuts]
         if effect == RATE:
             return [prop(FLOAT, MUL_ADD, SPEED, value) if gun.automatic
                     else prop(FLOAT, MUL_ADD, ATTACK_DELAY, -value / (1.0 + value))]
@@ -354,7 +355,8 @@ class WeaponMods:
             return [prop(INT, ADD, NUM_PROJECTILES, round(value)),
                     prop(FLOAT, MUL_ADD, ATTACK_DAMAGE, 1.0 / (1.0 + round(value)) - 1.0)]
         if effect == ZOOM:
-            return scope_properties(self.zooms, self.kw, value, gun.night_vision)
+            return (scope_properties(self.zooms, self.kw, value, gun.night_vision)
+                    + [prop(FLOAT, MUL_ADD, SIGHTS_CONE, gun.spread.scope_cut())])
         if effect in (SILENCE, SUPPRESSOR):
             return [prop(ENUM, SET, SOUND_LEVEL, SILENT)] + [prop(FORM, ADD, KEYWORDS, self.kw[k], KEYWORD_VALUE2)
                                                              for k in SILENCER_KEYWORDS]

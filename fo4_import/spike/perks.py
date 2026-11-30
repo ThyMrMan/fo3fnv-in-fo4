@@ -23,15 +23,17 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair
+from fo4_import.spike.gun_spread import HIP, RUNNING, WALKING
 from fo4_import.spike.say_topics import conditions_of
 from fo4_import.spike.script import QUEST, prefix
 from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
+from fo4_import.spike.weapon_skills import SPREAD_TABS, not_fixed
 from fo4_import.spike.weapon_stats import ATTACK_SPEED, in_list, split
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
-#: FNV's move spread divisor (Run 'n Gun) and FO4's cone of fire multiplier, which it becomes while moving.
+#: FNV's move spread divisor (Run 'n Gun) and FO4's cone of fire multiplier, which it becomes (_moving).
 MOVE_SPREAD, CONE_OF_FIRE = 54, 134
 #: FNV entry point -> the FO4 entry point of the same meaning (fo4_perks.md#census).
 ENTRY_POINTS = {0: 35, 1: 1, 2: 2, 4: 3, 6: 4, 8: 123, 9: 22, 11: 5, 12: 6, 23: 11, 25: 13, 31: 15, 32: 16, 34: 134,
@@ -367,10 +369,23 @@ class Perks:
         if ep == IGNORED_DT and function == SUBTRACT_VALUE and value_type == FLOAT_PARAM:
             function, value = ADD_VALUE, struct.pack('<f', -struct.unpack('<f', value)[0])
         if ep == MOVE_SPREAD:
-            value = struct.pack('<f', 1.0 / struct.unpack('<f', value)[0])
-            tabs[0] = R.pack_ctda(0, 1.0, C.FO4.index('IsMoving'), 0) + tabs.get(0, b'')
+            return self._moving(tabs, struct.unpack('<f', value)[0])
         params = [(b'EPFT', bytes([value_type]))] + ([(b'EPFD', value)] if value_type else [])
         return bytes([fo4, function, count]), tabs, params
+
+    def _moving(self, tabs: dict, divisor: float) -> list:
+        """Run 'n Gun's effects: walking and running's share of a hip-fired cone over `divisor` (gun_spread.HIP).
+        See: docs/fork/fo4_perks.md#move-spread
+        """
+        out, hip = [], R.pack_ctda(0, 0.0, C.FO4.index('GetInIronSights'))
+        for running, moving in ((0.0, WALKING), (1.0, RUNNING)):
+            stance = (R.pack_ctda(0, 1.0, C.FO4.index('IsMoving')) + R.pack_ctda(0, running, C.FO4.index('IsRunning'))
+                      + hip + tabs.get(0, b''))
+            value = struct.pack('<f', (HIP + moving / divisor) / (HIP + moving))
+            varying = {1: tabs.get(1, b'') + not_fixed(self.builder)}
+            out.append((bytes([CONE_OF_FIRE, MULTIPLY, SPREAD_TABS]), {**tabs, 0: stance, **varying},
+                        [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', value)]))
+        return out
 
     def _ability(self, fnv: int, off: bytes, owner: str) -> 'int | None':
         """The FO4 ability of FNV spell `fnv`, its effects off when `off` holds (an earlier rank's); None, counted,

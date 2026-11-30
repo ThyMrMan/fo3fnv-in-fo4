@@ -69,8 +69,8 @@ CAMERA_Z = struct.Struct('<B3xB3xH2xfIf')
 FLOAT, ADD, PROP_CAMERA_Z = 1, 2, 72
 #: OMOD property OverrideProjectile (xEdit's wbWeaponPropertyEnum 80); a property's kind is at 8.
 PROP_OVERRIDE_PROJECTILE = 80
-#: Part properties that would rescale FNV's cone (aim_models): min, max, increase, sneak and iron-sights mults.
-CONE_PROPERTIES = frozenset({33, 34, 35, 38, 47})
+#: Part properties rescaling FNV's cone or sway: min, max, increase, sneak and sights mults, base stability.
+CONE_PROPERTIES = frozenset({33, 34, 35, 38, 47, 66})
 #: derive_formid sites of a gun's own Anims keyword (key: its FNV FormID) and of the one additive subgraph race.
 KEYWORD_SITE, RACE_SITE = 'FNV gun anims KYWD', 'FNV gun anims RACE'
 RACE_EDID = 'FNV_HumanRaceSubGraphDataAdditive'

@@ -11,6 +11,7 @@ import pytest
 
 from fo4_import.base.install import FALLOUT4_ESM, FALLOUTNV_ESM
 from fo4_import.spike import weapon_mods as WM
+from fo4_import.spike.gun_spread import GunSpread
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
 
 needs_games = pytest.mark.skipif(not (FALLOUT4_ESM.exists() and FALLOUTNV_ESM.exists()), reason='needs FO4 and FNV')
@@ -124,14 +125,18 @@ def test_effects_follow_fnv_semantics():
     """Damage and capacity add, weight subtracts, spread cuts the cones by FNV's share, fire rate speeds an automatic's
     animation or shortens a semi-automatic's delay, a split beam adds beams sharing the damage."""
     mods = WM.WeaponMods.__new__(WM.WeaponMods)
-    semi, auto = WM.Gun('Semi', False, 0.8, False, ()), WM.Gun('Auto', True, 2.0, False, ())
+    shotgun, rifle = GunSpread(0.8, 4.4, True, False), GunSpread(0.5, 4.4, False, False)
+    semi, auto = WM.Gun('Semi', False, shotgun, False, ()), WM.Gun('Auto', True, rifle, False, ())
 
     def floats(effect, value, gun):
         """(property, function, value 1) of the effect's float properties."""
         return [(p[2], p[1], round(struct.unpack('<f', struct.pack('<I', p[3]))[0], 4))
                 for p in (WM.PROPERTY.unpack(e) for e in mods._effect(effect, value, gun)) if p[0] == WM.FLOAT]
     assert floats(WM.WEIGHT, 1.5, semi) == [(WM.WEIGHT_PROP, WM.ADD, -1.5)]
-    assert floats(WM.SPREAD, 0.4, semi) == [(WM.MIN_CONE, WM.MUL_ADD, -0.5), (WM.MAX_CONE, WM.MUL_ADD, -0.5)]
+    assert floats(WM.SPREAD, 0.4, semi) == [(WM.MIN_CONE, WM.MUL_ADD, -0.5), (WM.MAX_CONE, WM.MUL_ADD, -0.5),
+                                               (WM.SIGHTS_CONE, WM.MUL_ADD, 0.0)]
+    cuts = [c for _, _, c in floats(WM.SPREAD, 0.5, auto)]
+    assert cuts == [round(x, 4) for x in rifle.spread_cuts(0.5)] and cuts[2] < cuts[0] < cuts[1] < 0 and cuts[0] > -0.03
     assert floats(WM.RATE, 0.3, auto) == [(WM.SPEED, WM.MUL_ADD, 0.3)]
     assert floats(WM.RATE, 0.333, semi) == [(WM.ATTACK_DELAY, WM.MUL_ADD, round(-0.333 / 1.333, 4))]
     assert floats(WM.SPLIT_BEAM, 2.0, semi) == [(WM.ATTACK_DAMAGE, WM.MUL_ADD, round(1 / 3 - 1, 4))]

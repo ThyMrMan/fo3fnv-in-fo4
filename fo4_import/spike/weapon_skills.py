@@ -8,8 +8,8 @@ are not read. FO4 perk entry points do the same: Mod Weapon Attack Damage (35) b
 + Actor Value Mult (the skill x mult / (100 x base)); Mod Cone-of-fire Mult (134) by Multiply 1 + Actor Value Mult
 (the skill x -fWobbleToSkillConversion / 100). Each skill's entries test the weapon's FNV_WeaponSkill keyword
 (type_tests) and an attacker holding that skill, so creatures, which FNV gives one combat skill, keep full damage.
-FNV's skill never widens the player's cone, so the cone entries test a non-player owner; it moves the player's
-sway and V.A.T.S. chance, here Mod Actor Scope Stability (102) and Mod VATS Hit Chance (123), owner tab only.
+The player's cone stands for FNV's sway too (gun_spread), so the skill narrows it as well, but not on a fixed cone
+nor aiming a scope, whose sway is the view's: Mod Actor Scope Stability (102), beside Mod VATS Hit Chance (123).
 
 See: docs/fork/fo4_pipeline.md#weapon-skills
 """
@@ -20,6 +20,7 @@ from fo4_import.base.install import plugin_walk
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
+from fo4_import.spike.gun_spread import FIXED_CONE, aimed_sum
 from fo4_import.spike.type_tests import ANIM_TYPES, DNAM_SKILL, anim_keyword, skill_keyword
 from tes5_import.base.tes5_reader import first_sub
 
@@ -29,12 +30,12 @@ DAMAGE, SPREAD, DAMAGE_TABS, SPREAD_TABS, WEAPON_TAB = 35, 134, 3, 2, 1
 MULTIPLY, MULTIPLY_AV, MULTIPLY_ONE_PLUS_AV, FLOAT_PARAM, AV_PARAM = 3, 13, 14, 1, 8
 #: FO4 entry points Mod VATS Hit Chance and Mod Actor Scope Stability, each with one (owner) tab.
 VATS_HIT, VATS_TABS, SWAY = 123, 1, 102
-#: FO4's scoped sway at skill 0 (vanilla's player: 0.5); FNV halves it at 100 (fWobbleToSkillConversion).
-SWAY_AT_ZERO = 0.75
+#: The player's AimStability; what FO4 multiplies it by while sneaking (Fallout4.esm's fAimStabilityCrouchedScopeMult).
+AIM_STABILITY, CROUCHED_STABILITY = 0.5, 1.05
 #: The player's reference, for GetIsReference.
 PLAYER_REF = 0x14
-#: CTDA operators: equal, greater than.
-EQUAL, GREATER = 0x00, 0x40
+#: CTDA operators: equal, greater than; or with the next condition.
+EQUAL, GREATER, OR_NEXT = 0x00, 0x40, 0x01
 
 
 def weapon_skills(plugin: bytes) -> list:
@@ -77,9 +78,9 @@ class WeaponSkills:
                                                                           (b'EPFD', struct.pack('<f', base))]),
                      (bytes([DAMAGE, MULTIPLY_ONE_PLUS_AV, DAMAGE_TABS]), damage, _param(av, mult / (100 * base)))]
                     if base else [(bytes([DAMAGE, MULTIPLY_AV, DAMAGE_TABS]), damage, _param(av, mult / 100))])
-            out.append((bytes([SPREAD, MULTIPLY_ONE_PLUS_AV, SPREAD_TABS]), {0: owner + not_player(),
-                                                                             WEAPON_TAB: weapon},
-                        _param(av, -wobble / 100)))
+            for who, item in ((not_player(), weapon), (player(swaying()), weapon + not_fixed(self.builder))):
+                out.append((bytes([SPREAD, MULTIPLY_ONE_PLUS_AV, SPREAD_TABS]), {0: who + owner, WEAPON_TAB: item},
+                            _param(av, -wobble / 100)))
             held = R.pack_ctda(EQUAL, 1.0, worn, marked)
             out += vats_entries(av, held, wobble) + sway_entries(av, held, wobble)
         return out
@@ -90,16 +91,39 @@ def not_player() -> bytes:
     return R.pack_ctda(EQUAL, 0.0, C.FO4.index('GetIsReference'), PLAYER_REF)
 
 
+def player(more: bytes = b'') -> bytes:
+    """A CTDA true on the player only (GetIsReference Player == 1), then `more`."""
+    return R.pack_ctda(EQUAL, 1.0, C.FO4.index('GetIsReference'), PLAYER_REF) + more
+
+
+def swaying() -> bytes:
+    """CTDAs true on an owner not in the sights, or with no scoped weapon."""
+    return (R.pack_ctda(EQUAL | OR_NEXT, 0.0, C.FO4.index('GetInIronSights'))
+            + R.pack_ctda(EQUAL, 0.0, C.FO4.index('HasScopeWeaponEquipped')))
+
+
+def not_fixed(builder) -> bytes:
+    """A CTDA on a weapon without `builder`'s FIXED_CONE keyword."""
+    return R.pack_ctda(EQUAL, 0.0, C.FO4.index('HasKeyword'), builder.type_keywords.keyword(FIXED_CONE))
+
+
 def sway_entries(av: int, worn: bytes, wobble: float) -> list:
-    """Mod Actor Scope Stability on a `worn` weapon: FO4's scoped sway 1 - 0.5 x stability goes from SWAY_AT_ZERO
-    at skill 0 to SWAY_AT_ZERO x (1 - wobble) at 100: Multiply Value m, then Multiply 1 + skill x k.
+    """Mod Actor Scope Stability on a `worn` weapon: FO4's scoped sway, 1 - stability, is FNV's S (aimed_sum) per
+    stance at skill 0 and at 100 (`wobble` less): Multiply Value m, then Multiply 1 + skill x k.
     See: docs/fork/fo4_build_next.md#sway
     """
-    m = 2.0 * (1.0 - SWAY_AT_ZERO)
-    k = ((1.0 - SWAY_AT_ZERO * (1.0 - wobble)) / (0.5 * m) - 1.0) / 100.0
-    return [(bytes([SWAY, MULTIPLY, VATS_TABS]), {0: worn}, [(b'EPFT', bytes([FLOAT_PARAM])),
-                                                       (b'EPFD', struct.pack('<f', m))]),
-            (bytes([SWAY, MULTIPLY_ONE_PLUS_AV, VATS_TABS]), {0: worn}, _param(av, k))]
+    out = []
+    for standing in (True, False):
+        stability = AIM_STABILITY * (1.0 if standing else CROUCHED_STABILITY)
+        for walking in (False, True):
+            stance = (R.pack_ctda(EQUAL, 0.0 if standing else 1.0, C.FO4.index('IsSneaking'))
+                      + R.pack_ctda(EQUAL, float(walking), C.FO4.index('IsMoving')))
+            novice, master = (1.0 - aimed_sum(standing, walking, s) for s in (1.0, 1.0 - wobble))
+            value = [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', novice / stability))]
+            out += [(bytes([SWAY, MULTIPLY, VATS_TABS]), {0: worn + stance}, value),
+                    (bytes([SWAY, MULTIPLY_ONE_PLUS_AV, VATS_TABS]), {0: worn + stance},
+                     _param(av, (master / novice - 1.0) / 100.0))]
+    return out
 
 
 def vats_entries(av: int, worn: bytes, wobble: float) -> list:

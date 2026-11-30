@@ -87,9 +87,11 @@ def test_a_weapon_skill_scales_damage_and_spread_for_an_attacker_holding_it(monk
     skills.builder = SimpleNamespace(type_keywords=SimpleNamespace(keyword=lambda e: names.setdefault(e, len(names))))
     skills.settings, skills.helper_index, skills.skills = {'fDamageSkillBase': 0.5, 'fDamageSkillMult': 0.5,
                                                            'fWobbleToSkillConversion': 0.5}, 1, ['Guns']
-    damage, scale, spread, vats_base, vats_skill, sway_m, sway_k = skills.entries()
+    damage, scale, spread, own, vats_base, vats_skill, sway_m, sway_k, *rest = skills.entries()
+    assert len(rest) == 6
     assert (sway_m[0], sway_k[0]) == (bytes([102, 3, 1]), bytes([102, 14, 1]))
-    assert len(spread[1][0]) == 2 * 38 and struct.unpack_from('<H', spread[1][0], 38 + 6 + 8)[0] == 136
+    assert len(spread[1][0]) == 2 * 38 and struct.unpack_from('<H', spread[1][0], 6 + 8)[0] == 136
+    assert len(own[1][0]) == 4 * 38 and len(own[1][1]) == 2 * 38 and own[2] == spread[2] and 'FNV_FixedCone' in names
     assert (vats_base[0], vats_skill[0]) == (bytes([123, 3, 1]), bytes([123, 14, 1]))
     assert struct.unpack('<f', dict(vats_base[2])[b'EPFD'])[0] == 0.5 and len(vats_skill[1][0]) == 38
     assert abs(struct.unpack('<If', dict(vats_skill[2])[b'EPFD'])[1] - 0.01) < 1e-9
@@ -289,23 +291,30 @@ def test_a_weapon_carries_its_strength_and_skill_requirement_keywords():
 
 
 def test_a_requirement_shortfall_multiplies_the_cone_per_band(monkeypatch):
-    """Strength 3: 1 and 2 short (x1.25, x1.5); skill 25: 3 started steps of 10 (x1.25 to x1.75)."""
+    """Strength 3: 1 and 2 short (x1.25, x1.5); skill 25: 3 started steps of 10 (x1.25 to x1.75), for an NPC and the
+    player in the sights; a third of the addition for the player at the hip."""
     monkeypatch.setattr(RS, 'actor_value_form', lambda name, index: 0x2C2 if name == 'Strength' else 0x0100081A)
     req = RS.RequirementSpread.__new__(RS.RequirementSpread)
     req.builder = SimpleNamespace(type_keywords=SimpleNamespace(keyword=lambda e: 0x100))
     req.helper_index, req.step, req.strengths, req.skills = 1, 0.25, [3], [(41, 25)]
     entries = req.entries()
     values = [round(struct.unpack('<f', dict(p)[b'EPFD'])[0], 4) for _, _, p in entries]
-    assert values == [1.25, 1.5, 1.25, 1.5, 1.75] and {d for d, _, _ in entries} == {bytes([134, 3, 2])}
-    assert len(entries[2][1][0]) == 3 * 38 and len(entries[2][1][1]) == 2 * 38 and len(entries[0][1][0]) == 2 * 38
+    assert values[::3] == values[1::3] == [1.25, 1.5, 1.25, 1.5, 1.75] and {d for d, _, _ in entries} == {bytes([134, 3, 2])}
+    assert values[2::3] == [1.0833, 1.1667, 1.0833, 1.1667, 1.25]
+    assert len(entries[6][1][0]) == 3 * 38 and len(entries[6][1][1]) == 2 * 38 and len(entries[0][1][0]) == 2 * 38
+    assert [len(e[1][0]) // 38 for e in entries[:3]] == [2, 5, 3] and [len(e[1][1]) // 38 for e in entries[:3]] == [1, 2, 2]
 
 
-def test_scoped_sway_halves_from_skill_0_to_100():
-    """FO4's scoped sway 1 - 0.5 x stability: SWAY_AT_ZERO at skill 0, half of it at 100."""
-    first, second = WS.sway_entries(0x01000819, b'', 0.5)
-    m = struct.unpack('<f', dict(first[2])[b'EPFD'])[0]
-    k = struct.unpack('<If', dict(second[2])[b'EPFD'])[1]
-    assert abs(1 - 0.5 * m - WS.SWAY_AT_ZERO) < 1e-6 and abs(1 - 0.5 * m * (1 + 100 * k) - WS.SWAY_AT_ZERO / 2) < 1e-6
+def test_scoped_sway_is_fnvs_sum_per_stance_at_skill_0_and_100():
+    """FO4's scoped sway 1 - stability (0.5, x1.05 crouched): standing 0.1 and 0.05, walking 0.2 and 0.1, crouched
+    0.01, crouched and walking 0.1 and 0.05."""
+    entries, found = WS.sway_entries(0x01000819, b'', 0.5), []
+    for i, stability in zip(range(0, 8, 2), (0.5, 0.5, 0.525, 0.525)):
+        m = struct.unpack('<f', dict(entries[i][2])[b'EPFD'])[0]
+        k = struct.unpack('<If', dict(entries[i + 1][2])[b'EPFD'])[1]
+        assert entries[i][1] == entries[i + 1][1] and len(entries[i][1][0]) == 2 * 38
+        found.append((round(1 - stability * m, 4), round(1 - stability * m * (1 + 100 * k), 4)))
+    assert found == [(0.1, 0.05), (0.2, 0.1), (0.01, 0.01), (0.1, 0.05)]
 
 
 def test_a_skill_check_tags_its_option_as_fnv_does():

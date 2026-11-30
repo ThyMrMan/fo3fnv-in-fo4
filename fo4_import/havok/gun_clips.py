@@ -85,6 +85,7 @@ from external.pynifly_hkx.anim_fo4 import (fo4_animation_header, parse_fo4_anima
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.ba2_pack import staging_root
 from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.havok.gun_layers import SCOPE_WOBBLE, SWAY_CLIP, neutral_clip, sway_clip
 from fo4_import.havok.gun_third import (ON_GUN, PAIRED, THIRD_FOLDER, THIRD_SKELETON, carried_target, gun_folder,
                                         mirror, stride, vanilla_worlds, walk_legs)
 from fo4_import.havok.human_clip import BONES, COM, matching_pose
@@ -123,7 +124,7 @@ CLIP_FILES = 'gun_clip_files'
 #: The file under a data folder's archive staging keeping its clip files' stamps (write_stored) between builds.
 STAMPS = 'gun_clip_stamps.json'
 #: The gun clips' hand-bumped version: raise it whenever _convert makes other files or values for the same key.
-GUN_CLIPS_VERSION = 6
+GUN_CLIPS_VERSION = 7
 
 
 @dataclass(frozen=True)
@@ -625,14 +626,6 @@ def centered(rig: Rig, gun: 'Gun', clip, moved) -> 'np.ndarray | None':
     return out
 
 
-def neutral_clip(bones: list, length: float) -> DecodedClip:
-    """A two-key clip of `length` seconds holding every one of `bones` at identity (an additive layer's no-op)."""
-    times = np.array([0.0, length])
-    return DecodedClip(name='neutral', duration=length, cycle_type=0, frequency=1.0, times=times,
-                       tracks=[BoneTrack(bone=b, rotations=np.tile((1.0, 0.0, 0.0, 0.0), (2, 1)),
-                                         translations=np.zeros((2, 3))) for b in bones])
-
-
 def kf_file(kf_dir: Path, stem: str) -> Path:
     """FNV clip `stem`'s .kf under `kf_dir` (layered when `kf_dir` is)."""
     return kf_dir / f'{stem.replace(chr(92), "/")}.kf'
@@ -1051,9 +1044,8 @@ class GunClips:
 
     def _neutral_layers(self, rig: Rig, resolved: dict, folder: str, written: dict) -> dict:
         """Write a clip moving nothing (its length and events kept) in `folder` for each additive layer of the
-        template's (`resolved`) not `written`: its pitch, turn, sway and jiggle were authored on its own hold
-        and pull a converted gun's arms about (the Varmint Rifle's into the camera), and FNV's first person has none;
-        {clip name: NEUTRAL}.
+        template's (`resolved`) not `written`, FNV's scope sway for SWAY_CLIP: vanilla's were authored on its own
+        hold and pull a converted gun's arms about (the Varmint Rifle's into the camera); {clip name: NEUTRAL}.
         See: docs/fork/fo4_spikes.md#spike-4-gun-clips
         """
         mine, out = {name.lower() for name in written}, {}
@@ -1061,12 +1053,18 @@ class GunClips:
             header = None if name in mine else self.header(path)
             if header is None or header.blend_hint != ADDITIVE:
                 continue
-            anim = clip_to_animation_data(neutral_clip(rig.dst.names, header.duration), rig.dst.names, rig.pose,
-                                          [(a.time, a.text) for a in header.annotations])
+            sway = self._scope_wobble() if name == SWAY_CLIP else b''
+            clip = sway_clip(sway, rig.dst) if sway else neutral_clip(rig.dst.names, header.duration)
+            anim = clip_to_animation_data(clip, rig.dst.names, rig.pose, [(a.time, a.text) for a in header.annotations])
             anim.bone_names, anim.blend_hint = [''] * len(rig.dst.names), ADDITIVE
             target = self._write_clip(folder, path, anim)
             out[target.stem] = NEUTRAL
         return out
+
+    def _scope_wobble(self) -> bytes:
+        """The export's ScopeWobble NIF; empty without one."""
+        path = self.export_meshes / SCOPE_WOBBLE
+        return path.read_bytes() if path.is_file() else b''
 
     def _vanilla(self, path: str) -> tuple:
         """(annotations, length, clip) of a vanilla clip; ([], 0, None) if not spline."""
@@ -1111,7 +1109,7 @@ class GunClips:
         reads = tuple(clip_reads(self.export_meshes / view.fnv, *names, view.perspective) for view in VIEWS) \
             if names else ()
         return (tuple(rec.get(k) for k in REC_FIELDS), tuple(keywords[0]), tuple(sorted(keywords[1] or ())),
-                gun_path.read_bytes(), pickle.dumps(shape, protocol=5), reads)
+                gun_path.read_bytes(), pickle.dumps(shape, protocol=5), reads, self._scope_wobble())
 
     def _convert(self, rec: dict, keywords: tuple, gun_path: Path, receiver: dict, placement: np.ndarray,
                  surfaces: tuple) -> 'Converted | None':

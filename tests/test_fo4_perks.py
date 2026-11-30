@@ -53,6 +53,16 @@ def _parts(effects: bytes) -> list:
     return subrecords(effects)
 
 
+def test_run_n_gun_cuts_only_movings_share_of_a_hip_fired_cone():
+    """FNV move spread / 2: walking (0.3 + 0.05) / 0.4, running (0.3 + 0.1) / 0.5; moving, at the hip, varying cones."""
+    perks = _perks()
+    perks.builder.type_keywords = SimpleNamespace(keyword=lambda edid: 0x77)
+    made = perks._entry_point(_rec([_effect(54, 0, 2.0)]), 'Effect[0]')
+    assert [round(struct.unpack('<f', dict(p)[b'EPFD'])[0], 4) for _, _, p in made] == [0.875, 0.8]
+    assert {d for d, _, _ in made} == {bytes([134, 3, 2])}
+    assert [(len(t[0]) // 38, len(t[1]) // 38) for _, t, _ in made] == [(3, 1), (3, 1)]
+
+
 def test_damage_effect_keeps_function_value_and_tabs_on_fo4_entry_point():
     """FNV Calculate Weapon Damage x1.25 becomes FO4 Mod Weapon Attack Damage (35), Multiply 1.25, 3 tabs."""
     perks = _perks()

@@ -100,13 +100,6 @@ def test_long_haul_sets_fast_travel_over_encumbered():
     assert perks._stat_ability(_effect(56, 1, 1.0, {}), 'Effect[0]', b'', 'x 0') is None
 
 
-def test_run_n_gun_narrows_the_cone_while_moving():
-    """Entry 54's move spread divisor 2 is FO4's cone x 0.5 while IsMoving."""
-    data, tabs, params = _perks([])._entry_point(_effect(54, 3, 2.0, {}), 'Effect[0]')
-    assert data[0] == PK.CONE_OF_FIRE and struct.unpack('<f', dict(params)[b'EPFD'])[0] == 0.5
-    assert struct.unpack_from('<H', tabs[0], 6 + 8)[0] == C.FO4.index('IsMoving')
-
-
 def test_the_khan_trick_staggers_on_a_sideways_unarmed_power_attack():
     """Entry 66: FO4's stagger spell, an owner power attacking right or left, an unarmed weapon by either keyword."""
     data, tabs, params = _perks([])._entry_point(_effect(66, 1, 1.0, {}), 'Effect[0]')

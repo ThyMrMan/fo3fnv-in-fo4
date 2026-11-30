@@ -105,3 +105,5 @@ def test_weapon_fields_name_animation_and_skill():
     struct.pack_into('<I', dnam, T.DNAM_ANIM, 5)
     struct.pack_into('<i', dnam, T.DNAM_SKILL, C.FNV_AV_NAMES.index('Guns'))
     assert T.weapon_names({b'DNAM': bytes(dnam)}) == ('FNV_WeaponAnimRifleBallistic', 'FNV_WeaponSkillGuns')
+    dnam[42] = 7
+    assert T.weapon_names({b'DNAM': bytes(dnam)})[0] == 'FNV_FixedCone'

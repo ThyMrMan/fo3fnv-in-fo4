@@ -16,6 +16,7 @@ import struct
 from fo4_import.base.install import source_walk
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
+from fo4_import.spike.gun_spread import FIXED_CONE, gun_spread
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 
@@ -87,14 +88,16 @@ class TypeKeywords:
 
 
 def weapon_names(subs: dict) -> tuple:
-    """Keyword EditorIDs of an FNV weapon: its animation type and skill (DNAM), its critical factor (crit_factor)."""
+    """Keyword EditorIDs of an FNV weapon: its animation type and skill (DNAM), its critical factor (crit_factor),
+    its requirements, and FIXED_CONE for a gun of several projectiles."""
     dnam = subs.get(b'DNAM', b'')
     if len(dnam) < DNAM_SKILL + 4:
         return ()
     anim, skill = struct.unpack_from('<I', dnam, DNAM_ANIM)[0], struct.unpack_from('<i', dnam, DNAM_SKILL)[0]
     out = (anim_keyword(anim),) if anim < len(ANIM_TYPES) else ()
-    found = crit_factor(subs)
-    return out + ((skill_keyword(skill),) if 0 <= skill < len(C.FNV_AV_NAMES) else ()) + (
+    found, spread = crit_factor(subs), gun_spread(dnam)
+    fixed = (FIXED_CONE,) if spread and spread.wobble and spread.fixed else ()
+    return fixed + out + ((skill_keyword(skill),) if 0 <= skill < len(C.FNV_AV_NAMES) else ()) + (
         (FACTORED, found[0]) if found else ()) + requirement_names(dnam)
 
 
