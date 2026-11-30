@@ -12,7 +12,8 @@ faces included, and a new release unzips beside the old one and reuses its
 work folder ([work folder](fo4_gui.md#work-folder)). The build no longer
 runs any Creation Kit tool; it still needs the CK's script sources
 ([CK replacements](fo4_ck_replacements.md)). What each release changed is
-in the [changelog](../../CHANGELOG.md).
+in the [changelog](../../CHANGELOG.md). f3nv-0.23 (2026-11-30) is packed and
+built on the test machines, not tagged or published.
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
   story DLC, five add-on packs and about 20 mods. Nearly every system is
@@ -116,7 +117,7 @@ Most of what is left is play-testing and fixing what testers find.
 
 | Feature | State | What's left | Doc |
 |---|---|---|---|
-| New game | Works | Two timing fixes at Doc Mitchell's not played | [seated](fo4_pipeline.md#furniture-seated) |
+| New game | Works | Two timing fixes at Doc Mitchell's not played. DLC and mods wait for the opening to end (0.23): passed on the test laptop, not played by hand ([hold](fo4_pipeline.md#opening-hold)) | [seated](fo4_pipeline.md#furniture-seated) |
 | Quests | Partial | Played from Goodsprings to Primm only | [preflight](fo4_preflight.md#results-2026-11-07) |
 | Script converter | Partial | 510 calls do nothing; most have no Fallout 4 counterpart ([decision table](fo4_plan_script_functions.md#decision-table)) | [scripts](fo4_spikes.md#spike-3-gate) |
 | Unconverted functions | Partial | Package timers, music cues, container resets and aimed UseWeapon shots built, not played; `EnterTrigger` on a variable and `GetFurnitureMarkerID` need research | [decision table](fo4_plan_script_functions.md#decision-table) |
@@ -218,7 +219,13 @@ Most of what is left is play-testing and fixing what testers find.
   you get stuck in Vault 101. Keep each game in its own MO2 profile.
   ([TTW](fo4_fo3_plan.md#ttw))
 
+- The first load into a cell can stand still for over a minute, with the menu
+  still showing (seen on the test laptop, 0.23; cause not known)
+  ([quiet load](fo4_story_tests.md#quiet-load)).
+
 **Fixed in the build, not yet confirmed in game:**
+- Add-on boxes during character creation
+  ([opening hold](fo4_pipeline.md#opening-hold)).
 - Holes and dark blocks in distant land
   ([terrain LOD](fo4_pipeline.md#terrain-lod)).
 - NPCs and the player catching on stairs (the Novac motel, Vikki and

@@ -6285,7 +6285,7 @@ door trigger had already run `StopQuest VCG02`. The trace showed the goodbye at 
 and a quest's last record wins. That changed 50 scripts in YUP and 1 in JSawyer Ultimate; no other plugin changed.
 `TracePass` writes a pass state only when it changes; tracing is on from game start while the Trace mod is enabled ([trace](#trace)), so a traced run sees every change.
 
-<a id="fallout-detection"></a>**A small add-on counts as FO3/FNV by its masters (2026-11-30, not built).**
+<a id="fallout-detection"></a>**A small add-on counts as FO3/FNV by its masters (2026-11-30, f3nv-0.23, not played).**
 `export_is_fallout` looked only in the plugin's own export for a record type
 only FO3/FNV write (NAVM, TERM, MSTT, IDLM, PWAT, CCRD, REPU). 15 of the 39
 FO3/FNV exports have none, among them the four preorder packs, JSawyer,
@@ -7204,7 +7204,7 @@ played).
 - A save where the source game's opening or Fallout 4's own game is under
   way is left alone.
 
-## <a id="opening-hold"></a>Add-ons wait for the opening (built 2026-11-30, not played)
+## <a id="opening-hold"></a>Add-ons wait for the opening (built 2026-11-30, passed on the test laptop)
 
 **What FO3 and FNV do.** An add-on's startup quest runs from the first frame.
 Players fix the result with a Delay DLC mod.
@@ -7235,6 +7235,15 @@ script's pass only re-arms while `TES4Polyfill.OpeningHeld()` is true
   before this is not held.
 - No record, quest state or FormID changes: the quests run, only their
   passes wait. Quest scripts' own menu and timer-free events are not held.
+
+**Run on the test laptop (2026-11-30, f3nv-0.23 with all nine FNV add-ons,
+male).** No add-on box from character creation through tags and traits, where
+0.17 put up 12. Enabling `RNVTARef` then let six through within 90 s: the
+Mercenary, Tribal, Classic and Caravan Packs, Dead Money's broadcast and its
+level cap. The test case is
+`temp/route_sweep/opening_hold/02_release.f4test` (not tracked). Not tested:
+walking out of Doc Mitchell's, the four add-ons that also wait until the
+player is outside his house, Fallout 3.
 
 ## <a id="character-creation"></a>Character creation is Fallout 4's (built 2026-11-17, FO3 played 2026-11-17)
 

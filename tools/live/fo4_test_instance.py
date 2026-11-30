@@ -347,15 +347,19 @@ def at_main_menu(state: dict) -> bool:
 
 
 def wait_status(bridge: Bridge, ready, seconds: float) -> dict:
-    """Polls the bridge's status until `ready(status)` holds; the last status. Raises on timeout."""
-    deadline = time.time() + seconds
+    """Polls the bridge's status until `ready(status)` holds; the last status. A game that stops answering (a load
+    holding its main thread) is asked again. Raises on timeout.
+    See: docs/fork/fo4_story_tests.md#quiet-load
+    """
+    deadline, quiet = time.time() + seconds, False
     while True:
         try:
             state = bridge.status()
         except BridgeError as err:
-            if err.code != 'E_LOADING':
+            quiet = quiet or err.code == 'E_TIMEOUT'
+            if err.code != 'E_LOADING' and not (quiet and err.code in ('E_TIMEOUT', 'E_NO_PIPE', 'E_TRANSPORT')):
                 raise
-            state = {'menus': ['LoadingMenu'], 'cell': ''}
+            state = {'menus': ['LoadingMenu'], 'cell': '', 'error': str(err)}
         if ready(state):
             return state
         if time.time() > deadline:

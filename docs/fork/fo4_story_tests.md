@@ -228,6 +228,21 @@ sweeps that passed "10 of 10" with no quest in them (a wrong export path).
 - **The runner keeps the machine awake** (`SetThreadExecutionState`): on
   battery the laptop sleeps after 3 minutes.
 
+<a id="quiet-load"></a>**A load may go quiet (2026-11-30).** On f3nv-0.23's
+New Vegas the first `coc` held the main thread for about 75 s, reading
+about 4 GB, with the main menu still up and no loading menu. The bridge got no
+reply in 30 s and the run failed as "the game is hung" (smoke, twice). After
+such a silence `wait_status` keeps asking until its own deadline (180 or
+240 s; `tests/test_fo4_quiet_load.py`); the smoke then passed. Launch to test
+cell took 108 s, against 69 s on 0.17 (profile `DLC Test NV`, three more
+mods). In the Papyrus logs the silent step (between the DLC04 bind error and
+the first property warning) took 35 s on 0.17 and 74 s on 0.23. Loading a
+save pays it too, once a game. What it reads is open:
+loose files are 1.3 MB of it (Faster Loose Files' count). The stall is before
+any plugin's game-data-ready handler. The ten New Vegas archives hold 4.3 GB of
+`AnimationFileData`, about what is read; add-ons' copies of the game's are
+[left out since](fo4_plugin_layout.md#master-copies), not timed.
+
 ### <a id="checkpoints"></a>Checkpoints (built 2026-11-30)
 
 `fo4_checkpoints`: after `save`, the runner waits for the file to be written
@@ -285,6 +300,26 @@ queue scripts. A job names an MO2 profile and either case paths or a `sweep`
 - Each job's logs go to `temp/test_queue/<time>/<job>/`, and `summary.json`
   and the printed table list passed, failed and not run. Exit 1 unless every
   job passed.
+
+**First full queue (2026-11-30, f3nv-0.23, profile `FNV`):** the male opening,
+the female opening, then a sweep per add-on and of FalloutNV.esm, each from
+the male run's last save, made after the
+[opening hold](fo4_pipeline.md#opening-hold) ended. As of 13:36:
+
+| Job | Result |
+|---|---|
+| Male opening | 6 of 6 |
+| Female opening | failed in character creation: `answer 30 OK` sent Enter and E to the "Confirm character" box and neither closed it (the mouse cursor was over OK). Not rerun, cause not known |
+| Gun Runners' Arsenal | 2 of 2 |
+| Dead Money | 194 of 195 checks: `NVDLC01MQ02` stage 50 makes the gala activator `Say` a None topic |
+| Honest Hearts | 293 of 298 checks: below |
+
+- Honest Hearts' `NVDLC02Enc`, `Eve` and `MQ03b` errors (90, 54 and 54 `Disable()` on None) are the
+  source's own: the cleanup branch of `NVDLC02EncCodeHolderScript` (read in the export)
+  disables nine references the script may never have filled, and FNV says
+  nothing. Not a conversion bug; the sweep should not fail on it.
+- Left to look at: `NVDLC02MQ00` stage 10 not set by its own timer in 30 s, and
+  a None call in `ZionArrivalCodeH…`'s timer at stage 100.
 
 ## <a id="cases"></a>2. Story cases
 

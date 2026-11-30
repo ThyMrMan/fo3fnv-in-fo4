@@ -7,7 +7,8 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 
 ## f3nv-0.23 (2026-11-30)
 
-**Not played yet.**
+**Not played by hand yet.** An automated New Vegas opening ran to tags and
+traits: no DLC box until the opening's end signal, then the first six came.
 
 **After upgrading:** rebuild your converted games, then every DLC and mod
 ("Rebuild what changed"). Rebuild them all: the new DLC scripts call a

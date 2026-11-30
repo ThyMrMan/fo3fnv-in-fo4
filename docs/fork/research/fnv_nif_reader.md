@@ -127,7 +127,8 @@ pyffi's and fields as plain attributes.
   - `.array` is the numpy array.
 - **Blocks are read by their header size.** An unknown type, or a block that
   fails to read, is kept as `Unread` and listed in `skipped`. A block read to
-  another size is listed in `resized`; pyffi skips the same way. In the whole
+  another size is listed in `resized`; pyffi skips the same way
+  ([a short motor](#short-motor)). In the whole
   sample, `skipped` was always empty. `resized` was set once, on
   `triggers/trigplayerbox01.nif`, where pyffi reads the same short sizes.
 - **Header quirks are handled as before.** Stray bytes before the header line
@@ -282,3 +283,25 @@ Switched, on the evidence above. Left for later:
 - **Move the six spike modules** that read with pyffi directly
   ([compat](#compat)) onto `fnv_file.read`, each with its own side-by-side.
 - ~~Fix the space-station freeze~~: done separately ([station](#station)).
+
+## <a id="short-motor"></a>"Block size check failed" on Point Lookout's hillfolk (2026-11-30)
+
+A Point Lookout build logs `Block size check failed: corrupt NIF file or bad
+nif.xml?` and `Skipping -8 bytes in bhkRagdollConstraint` (or
+`bhkLimitedHingeConstraint`) 30 times, and it is harmless.
+
+- **File:** `meshes/dlc04/creatures/hillfolk1/skeleton.nif`, the only one of
+  Point Lookout's 6 NIFs with joints that triggers it.
+- **Cause:** 10 of its 14 joints hold a motor 8 bytes shorter than pyffi's
+  `MotorDescriptor` (174 against 182 bytes for a hinge, 186 against 194 for a
+  ragdoll). pyffi and our reader both over-read it, then go back to the
+  block's end.
+- **Effect:** none found. Both readers give the same 302 block types, 60 nodes
+  and joint limits; the misread motor is never used (our ragdolls write their
+  motors disabled).
+- **Who prints it:** pyffi; our reader only lists it in `resized`. Likely
+  `asset_convert.havok.hkx_skeleton.load_skeleton_bones`, called by
+  `fo4_import/rig/assets.py` (30 messages fit three reads of 10 joints; not
+  traced).
+- **Our own layout has the same length error**, so a future use of the motor
+  must read its type first.
