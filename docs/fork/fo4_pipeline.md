@@ -7081,12 +7081,6 @@ duration.
 - **Files and sources.** Music files convert to `Data\Music\FNV` with the
   sound jobs. Media sets, controllers and markers are read from
   FalloutNV.esm (the export does not decode MSET or ALOC).
-- **Script cues (2026-11-30, not played).** `PlayMusic` names a MUSC
-  (9 sites). Every MUSC with a file that exists and that no cell plays is
-  written as a one-shot cue with the settings of vanilla's `MUSSpecial*`
-  types (flags 0x23, priority 3, ducking 100 dB, fade 3 s), on the FNV
-  FormID, so a converted script's `MusicType.Add` has a record. The script
-  row is [G17](fo4_plan_closing_drift.md#g17)'s.
 - **Region music.** No FNV, FO3 or DLC region has any (RDMO), so there is
   none to convert.
 

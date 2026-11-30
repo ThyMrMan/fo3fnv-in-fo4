@@ -96,7 +96,7 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 | Explosion sounds are the FO4 stand-in's (119 of 154 FNV explosions have their own) | FO4's | [G14](#g14) |
 | Terminal hum silent (267 terminal bases loop it) (built 2026-11-30, not played) | not converted | [G14](#g14) |
 | Interior ambience: one loop, not four by time of day (17 of 113 acoustic spaces have four); reverb from the nearest vanilla preset (built 2026-11-30, not played) | FO4's | [G14](#g14) |
-| Music: no faction-standing, incidental, battle or region music; one stem of three; `PlayMusic` (9 sites) (built 2026-11-30 but battle music, not played; region music does not exist; `PlayMusic`'s row is [G17](#g17)'s) | not converted | [G14](#g14) |
+| Music: no faction-standing, incidental, battle or region music; one stem of three; `PlayMusic` (9 sites) (built 2026-11-30 but battle music, not played; region music does not exist; `PlayMusic` is [G17](#g17)'s) | not converted | [G14](#g14) |
 | Imagespace intro sounds (10 of 215; not built) | not converted | [G14](#g14) |
 | Radiation zones snapped to 3 grades (FNV has 59 rate-and-radius pairs); water radiation 2 grades of 5 (both built 2026-11-30, not played) | FO4's | [G15](#g15) |
 | Hoover Dam's 7 C4 charges left out | not converted | [G1](#g1) |
@@ -322,7 +322,7 @@ Counts are FalloutNV.esm's, from the real records, no build.
 | Standing music | 6 of the 87 controllers have a list of their own for some reaction, under `GetFactionCombatReaction` ([music](fo4_pipeline.md#music-standing)); 29 play more than one set and now cycle them all | does the reaction follow FNV reputation |
 | Stems | 30 controllers' mid and high stems as smaller zones: 292 music regions, priorities 10 to 14 | the cut between stems |
 | Battle sets | not built: FO4's combat music outranks a zone's, and vanilla has a place's own only by script | |
-| `PlayMusic` | 7 stinger and cue MUSCs with files written as one-shots; the script row is [G17](#g17)'s | |
+| `PlayMusic` | built in [G17](#g17), records included | |
 | Imagespace intro sounds | not built: IMAD has no sound field. 4 of the 10 are applied by 8 scripts (the `imod` rows), 6 are weather imagespaces | |
 
 FormIDs: none moved. New ids only; 12 media sets' MUSCs are no longer

@@ -773,7 +773,7 @@ def _form_map(builder: CellBuilder, ref_ids: dict, recs: list, quests: dict) -> 
             **{int(k, 16): v for k, v in ref_ids.items()},
             **packages, PLAYER: PLAYER,
             **builder.objectives, **builder.quest_vars, **builder.reputation_slots, **builder.hardcore.form_map(),
-            **builder.casino.form_map(), **music_of(builder).cues(),
+            **builder.casino.form_map(),
             **{int(r['FormID'], 16): quests[r['EditorID']] for r in recs}}
 
 

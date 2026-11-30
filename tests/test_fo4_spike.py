@@ -633,7 +633,7 @@ def test_a_line_testing_a_package_names_the_package_written():
     reads 0."""
     builder = SimpleNamespace(globals={}, factions={}, actor_refs={}, objectives={}, quest_vars={}, master_held=None,
                               reputation_slots={}, hardcore=SimpleNamespace(form_map=dict),
-                              casino=SimpleNamespace(form_map=dict), music=SimpleNamespace(cues=dict),
+                              casino=SimpleNamespace(form_map=dict),
                               packages=SimpleNamespace(made={'000F631E': 0x0F631E, '000F631D': 0}))
     form_map = CB._form_map(builder, {}, [], {})
     assert form_map[0x0F631E] == 0x0F631E and 0x0F631D not in form_map

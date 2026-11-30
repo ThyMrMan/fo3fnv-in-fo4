@@ -60,8 +60,8 @@ EQUAL, NOT_EQUAL, REACTION_TEST, CTDA_SIZE = 0x00, 0x20, 'GetFactionCombatReacti
 #: Day and night as Fallout4.esm's explore tracks test them: (operator and OR flags, hour) pairs.
 DAY = ((0x60, 6.0), (0xA0, 20.0))
 NIGHT = ((0x81, 6.0), (0x41, 20.0))
-#: FO4 MUSC settings (flags, priority, ducking, fade): Fallout4.esm's MUSDungeonA's, and its MUSSpecial*'s for a cue.
-ZONE_MUSIC, CUE = (0x04, 80, 0, 4.0), (0x23, 3, 10000, 3.0)
+#: FO4 MUSC defaults (Fallout4.esm's MUSDungeonA): cycle tracks, priority 80, fade 4 s.
+MUSC_FLAGS, PRIORITY, FADE = 0x04, 80, 4.0
 #: A music region's sides, its RDAT type (sound) and the priority of the widest zone.
 SIDES, SOUND, BASE_PRIORITY = 16, 7, 10
 #: FNV's audio marker (an engine form) and an exterior cell's size.
@@ -251,26 +251,10 @@ class Music:
             self.tracks[key] = fid
         return self.tracks[key]
 
-    def cues(self) -> dict:
-        """{FNV MUSC: its FO4 music type} of those scripts can play (PlayMusic): a file that exists, and no cell's
-        music. Each plays once over the zone's music, as vanilla's MUSSpecial types; written once.
-        """
-        cells = {dict(subrecords(rec.body)).get(b'XCMO') for rec, _ in source_walk(b'CELL')}
-        for fnv, rec in self.musc.items():
-            name = rec.get('FNAM.FileName', '')
-            file = export_file(self.builder.export_dir, 'music', name.replace('\\', '/'))
-            if fnv not in self.made and name and file.is_file() and struct.pack('<I', fnv) not in cells:
-                self.made[fnv] = self._musc(self.builder.fnv_id(fnv), f'FNV_{rec["EditorID"]}',
-                                            [self._file_track(name, ())], CUE)
-                self.builder.counts['music cues'] += 1
-        return {fnv: fid for fnv, fid in self.made.items() if fnv in self.musc}
-
-    def _musc(self, fid: int, edid: str, tracks: list, kind: tuple = ZONE_MUSIC) -> int:
-        """Write a music type `edid` cycling `tracks` on `fid`, of settings `kind`; `fid`."""
-        flags, priority, ducking, fade = kind
-        subs = pack_subrecord('EDID', edid.encode('cp1252') + b'\0') + R.pack_u32('FNAM', flags)
-        subs += pack_subrecord('PNAM', struct.pack('<HH', priority, ducking))
-        subs += pack_subrecord('WNAM', struct.pack('<f', fade))
+    def _musc(self, fid: int, edid: str, tracks: list) -> int:
+        """Write a music type `edid` cycling `tracks` on `fid`; `fid`."""
+        subs = pack_subrecord('EDID', edid.encode('cp1252') + b'\0') + R.pack_u32('FNAM', MUSC_FLAGS)
+        subs += pack_subrecord('PNAM', struct.pack('<HH', PRIORITY, 0)) + pack_subrecord('WNAM', struct.pack('<f', FADE))
         subs += pack_subrecord('TNAM', struct.pack(f'<{len(tracks)}I', *tracks))
         self.builder.writer.add_record('MUSC', pack_fo4_record('MUSC', fid, 0, subs))
         self.builder.counts['music types'] += 1

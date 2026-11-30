@@ -188,21 +188,6 @@ def test_a_reaction_test_names_the_player_faction():
     assert [d[0] for d in ctdas[1:]] == [op for op, _ in MU.NIGHT]
 
 
-def test_a_script_cue_is_a_one_shot_of_a_file_no_cell_plays(monkeypatch, tmp_path):
-    """A MUSC naming a shipped file is written as a special cue; a cell's music and a missing file are not."""
-    (tmp_path / 'music').mkdir()
-    (tmp_path / 'music' / 'a.mp3').write_bytes(b'x')
-    cell = SimpleNamespace(body=pack_subrecord('XCMO', ref(2)))
-    monkeypatch.setattr(MU, 'source_walk', lambda *sigs: [(cell, None)])
-    made = music({})
-    made.builder.export_dir = tmp_path
-    names = {1: 'a.mp3', 2: 'a.mp3', 3: 'gone.mp3', 4: 'base\\'}
-    made.musc = {fnv: {'EditorID': f'M{fnv}', 'FNAM.FileName': name} for fnv, name in names.items()}
-    assert made.cues() == {1: 0x01000001} == made.cues()
-    cue = dict(made.builder.writer.records[0][1])
-    assert cue[b'FNAM'] == ref(0x23) and cue[b'PNAM'] == struct.pack('<HH', 3, 10000)
-
-
 def test_a_zone_ranks_over_the_wider_zones_it_overlaps():
     """Apart zones share a priority; a nested one is one over the highest beneath it."""
     assert MU.ranks([(0, 0, 100), (500, 0, 50), (10, 0, 40), (10, 0, 20)]) == [10, 10, 11, 12]
