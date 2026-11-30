@@ -342,14 +342,16 @@ the Melee challenge perk's 2, Old Vaquero, Trigger Discipline and Fast Shot;
 Dead Money's Elijah's Last Words, Old World Blues' Atomic, Lonesome Road's
 Rushing Water and Ain't Like That Now too.
 
-## <a id="move-spread"></a>Run 'n Gun (built 2026-11-30, not yet played; approximate)
+## <a id="move-spread"></a>Run 'n Gun (built 2026-11-30, not yet played)
 
 Entry 54 is not aiming speed: FNV's spread (`ComputeWeaponDamageModifier`,
 0x646910) adds a walk or run term and divides it by entry 54's product, so
-Run 'n Gun's 2 halves the spread of moving. FO4's Mod Cone-of-fire Mult
-(134) scales the whole cone, so the perk multiplies it by 1/2 while its
-holder moves (`IsMoving`) with a one-handed gun out. FO4 has no separate
-move term, so the still part of the cone is halved too while moving.
+Run 'n Gun's 2 halves the spread of moving. Our cone opens by moving
+([aim and sway](fo4_plan_aim_sway.md#built)), so at the hip with a one-handed
+gun the perk multiplies it (134) by FNV's ratio of the sums: walking
+(0.3 + 0.1/2) / (0.3 + 0.1) = 0.875, running (0.3 + 0.2/2) / (0.3 + 0.2) =
+0.8. Not aimed (moving does not open that cone) nor on a fixed cone. The
+ratio is the sway's, so a wide Min Spread is cut a little too.
 
 ## <a id="held-marker"></a>"Perk not held" on recipes (built 2026-11-29, not yet played)
 

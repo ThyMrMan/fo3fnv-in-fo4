@@ -134,11 +134,11 @@ statically; the surveyed mods have none.
 
 ## <a id="not-converted"></a>Not converted
 
-Left as `;NE:` notes, as the brief scoped them out: lambdas
-(`(Begin Function {...} ... End)` as an argument; the lambda reads `None`
-and a `Call` through the variable holding it is a note), `Label`/`Goto`,
-`SetEventHandler` and the other event-handler commands, the new C-like
-syntax, and JIP/MCM/UI commands. An array the converter cannot prove is an
+Left as `;NE:` notes: `Label`/`Goto`, the new C-like syntax, and JIP/MCM/UI
+commands. Lambdas and `SetEventHandler` convert since 2026-11-30 (not
+played) on scripts with an instance and for events FO4 has; the rest (user
+functions, fragments, a lambda kept in a variable or returning a value) stay
+notes ([G18](fo4_plan_closing_drift.md#g18)). An array the converter cannot prove is an
 xNVSE array (a cross-script one when the other script was not exported, or
 an engine list such as `GetActorsByProcessingLevel`) reads as `None` with a
 note.

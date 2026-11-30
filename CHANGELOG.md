@@ -5,6 +5,73 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.22 (2026-11-30)
+
+The largest change since 0.13: 16 groups of gaps between the originals and
+their Fallout 4 build. **None of it has been played yet**, so expect rough
+edges and please report what you find.
+
+**After upgrading:** re-export and rebuild everything, the game first and
+then its DLC and mods: the export, records, scripts, meshes, creatures,
+sounds, music and packing. Replace `F3NV.dll` too (install the F4SE plugin
+again). With the old one, the new scripts log an error every second.
+
+**Saves:** eight items and the combat styles have new FormIDs. In an older
+save, the Stimpaks, Med-X, Rad-X, blood packs, Cram, Pork n' Beans, Sugar
+Bombs and Vault 21 suits you already hold stay Fallout 4's own. Start a new
+game to be safe.
+
+**Commonwealth saves:** the Stimpak, RadAway and Rad-X quick slots now use
+New Vegas's items while the plugin is loaded.
+
+### Shooting
+- **Aiming, crouching and standing still tighten your shots again.** In New
+  Vegas they steady the gun's sway, and the bullet follows it. Fallout 4
+  has no such sway, so its cone of fire now stands for it: wider from the
+  hip and on the move, narrower crouched or aimed, halved at skill 100, with
+  the crosshair showing it. A missing Strength or skill requirement widens
+  it.
+- **Guns are as inaccurate as New Vegas's.** Every converted gun fired in
+  half the cone it should have.
+- **Scopes sway.** The view drifts as New Vegas's does, by stance and skill.
+  On guns with their own first-person animations it never moved.
+- **Attack speed and damage-threshold bonuses** from perks and weapons work,
+  with Run 'n Gun, Long Haul, Miss Fortune, Stonewall, Hit the Deck and
+  three unarmed moves.
+
+### Enemies
+- **Creatures fight as their own kind.** Every combat style started from
+  Fallout 4's default, so a deathclaw never charged.
+- **Cowards and creatures keep their routines in a fight** where New Vegas
+  says so.
+- **Cover:** New Vegas's and Fallout 3's own cover spots are Fallout 4 cover.
+- **Staggers** for 9 of the 13 creature kinds on our own rigs.
+
+### Sound and world
+- **Lakes and rivers use their own water.** Lake Mead is clean; every cell
+  had the Commonwealth's radioactive water. Radiation zones and water use
+  New Vegas's rates.
+- Terminals hum, interiors change their ambience by time of day, rooms echo
+  with New Vegas's reverb, and music follows your standing with a faction.
+
+### Looks
+- Projectiles, explosions and their sounds, full helmets, and weapons and
+  armor lying on the ground are New Vegas's where it has its own.
+- 14 guns that had no third-person animation, and 8 laser guns' dead
+  first-person ones, have them.
+
+### Character and scripts
+- **36 more challenges** count (damage, body parts, criticals, cripples,
+  barter and healing), and companions speak up on more events.
+- **Hardcore** is a settings switch with a notice at the ending, and companions
+  are essential outside it.
+- Package timers, `PlayMusic`, `GetCurrentAIPackage`, `ResetInventory`, the
+  reputation box's descriptions, and xNVSE lambdas in mod scripts work.
+
+### Not done
+- Hip and iron-sight sway you can see; the companion wheel; weapon-out
+  ambient idles; New Vegas's water colors; NPCs' own spread term.
+
 ## f3nv-0.21 (2026-11-29)
 
 **After upgrading:** rebuild New Vegas and Fallout 3 ("Rebuild what

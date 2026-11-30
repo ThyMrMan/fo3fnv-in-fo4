@@ -179,10 +179,10 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | SetCombatStyle, setCS | 54, 4 | 1 | **Built:** `Actor.SetCombatStyle` (setCS is its short name) |
 | SetRumble | 10 | 1 | **Built:** `Game.ShakeController`; FNV's motor strengths are 0–1, as FO4's |
 | SetCellPublicFlag, SetPublic | 10, 2 | 1 | **Built:** `Cell.SetPublic` |
-| PlayMusic | 9 | 1 | `MusicType.Add`, once the MUSC records exist ([open](#open)) |
+| PlayMusic | 9 | 1 | **Built 2026-11-30:** `MusicType.Add` on a music type of the record's shipped files ([G17](fo4_plan_closing_drift.md#g17)) |
 | GetFurnitureMarkerID | 8 | 1 | `Actor.GetFurnitureReference` against the furniture the index stood for; to confirm |
 | TriggerScreenSplatter | 8 | 1 | `Game.TriggerScreenBlood` takes one droplet count; which of FNV's four arguments (`100 12 3.0 2.0`) is a count is documented nowhere offline, so not built |
-| UseWeapon | 8 | 1 | Not built: `Weapon.Fire` shoots along the source's facing, so Duke's and Archimedes's aimed shots at a target would miss it |
+| UseWeapon | 8 | 1 | **Built 2026-11-29:** a UseWeapon package aimed at the target ([script UseWeapon](fo4_pipeline.md#script-use-weapon)) |
 | SetCriticalStage | 6 | 1 | **Built:** `Actor.SetCriticalStage(CritStage_<name>)`; FO4's constants use FNV's names |
 | EnterTrigger | 5 | 1 | The converter calls the trigger script's converted `OnTrigger` body once (the 5 boxes with no `OnTriggerEnter`) |
 | FireWeapon | 5 | 1 | **Built:** `Weapon.Fire(<ref>)` |
@@ -194,7 +194,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | IsInList | 4 | 1 | **Built:** `FormList.HasForm` of the reference's base object (both targets) |
 | AttachAshPile | 3 | 1 | **Built:** `Actor.AttachAshPile()`; FNV's plasma goo pile (type 2) is FO4's default ash pile |
 | GetContainerInventoryCount | 3 | 1 | **Built:** `GetItemCount(None)` counts every item |
-| GetCurrentAIPackage | 3 | 4 | FNV returns the package TYPE (4 sleep, 1 follow, 6 dialogue) and every use compares one; `Actor.GetCurrentPackage` returns the package form; compared against per-type form lists the build writes it answers ([closing plan G17](fo4_plan_closing_drift.md#g17)). The expansion already covers 10 of 13 sites (`emit/expr.py`) |
+| GetCurrentAIPackage | 3 | 4 | FNV returns the package TYPE (4 sleep, 1 follow, 6 dialogue) and every use compares one; `Actor.GetCurrentPackage` returns the package form; compared against per-type form lists the build writes it answers ([closing plan G17](fo4_plan_closing_drift.md#g17)). **Built 2026-11-30** for the sites the expansion (`emit/expr.py`) did not cover |
 | PlayBink | 3 | 1 | Built: `Game.PlayBink` for a movie the build ships ([Bink](bink_movies.md)); the 3 markers left name movies it doesn't ship (VB01, the FNV logos) |
 | ClearDestruction | 2 | 1 | **Built:** `ObjectReference.ClearDestruction` |
 | SetItemValue | 2 | 1 | **Built:** `Form.SetGoldValue` (F4SE) on the reference's base, as FNV changes the base |
@@ -202,15 +202,15 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | CreateDetectionEvent | 1 | 1 | **Built:** `ObjectReference.CreateDetectionEvent` |
 | ExitGame | 1 | 1 | **Built:** `Game.QuitToMainMenu` |
 | GetXPForNextLevel | 1 | 1 | **Built:** `Game.GetXPForLevel(level + 1)` |
-| IsSpellTarget | 1 | 1 | `Actor.HasMagicEffect` of the spell's effect |
+| IsSpellTarget | 1 | 1 | **Built 2026-11-30:** the first effect the aid item converts to |
 | `ne` (GetFactionRelation) | 1 | 1 | `Actor.GetFactionReaction`; to confirm. The census reads `;NE: NE:` as a function named `ne` |
 | SetInChargen, GetInCharGen | 1 | 2 | **Built:** the flag in `F3NV_State`; `Game.SetInChargen` kept off ([below](#ignore-crime)) |
 | ShowAllMapMarkers | 1 | 1 | **Built:** `Game.ShowAllMapMarkers` |
 | IgnoreCrime, GetIgnoreCrime | 185, 3 | 2 | **Built:** the actor's crime faction cleared and remembered in `F3NV_State`, read back by GetIgnoreCrime ([below](#ignore-crime)) |
-| SetPackDuration | 12 | 2 | An end time in `F3NV_State`; the poll calls `EvaluatePackage` once it passes |
-| HasBeenEaten | 5 | 2 | The Cannibal feed writes `F3NV_State` |
+| SetPackDuration | 12 | 2 | **Built 2026-11-30:** a timer per actor in `F3NV_State` that calls `EvaluatePackage` at the end |
+| HasBeenEaten | 5 | 2 | **Built 2026-11-30** on `F3NV_State`; nothing marks a corpse yet ([G16](fo4_plan_closing_drift.md#g16)) |
 | IsPlayerMovingIntoNewSpace | 5 | 2 | A flag set from the player's `OnLocationChange` |
-| IsPlayerGrabbedRef | 3 | 2 | `OnGrab` / `OnRelease` keep the held reference |
+| IsPlayerGrabbedRef | 3 | 2 | **Built 2026-11-30:** `Game.GetPlayerGrabbedRef()` |
 | PipBoyRadio, PipBoyRadioOff | 3, 1 | 2 | A switch on the [F3NV radio](fo4_radio.md) helper |
 | GetFriendHit | 2 | 2 | An `OnHit` counter in the script's own variables |
 | IsIdlePlaying | 1 | 2 | Phase 5's PlayGroup record, as IsAnimPlaying |

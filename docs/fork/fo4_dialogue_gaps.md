@@ -32,7 +32,7 @@ FalloutNV.esm has 23,247 INFOs. The build makes 22,116 of them; 1,131 are not bu
 | Cause | Lines | What it is | After this branch |
 |---|---|---|---|
 | GetIsID of an actor the build lacks | 40 | Actors FNV never places: 0 ACHR/ACRE, list or script mentions for V22Bohr, RL3Follower, VStreetCasinoGuard, SSHQEyebot, the VMS26 troopers, the North Vegas residents, vTopsBartenderRandom; DoctorBarrows only in Fallout 3 leftovers. The Forlorn Hope injured troopers and FortChildAAM are named only as templates or leveled-list entries (whether FNV's GetIsID passes for them there is not checked) | Still out: dead in FNV for the unplaced ones |
-| GetDisposition (vs global GenericFriendlyDisposition) | 14 | GenericKids' hellos and goodbyes | Still out, see [disposition](#disposition) |
+| GetDisposition (vs global GenericFriendlyDisposition) | 14 | GenericKids' hellos and goodbyes | Built since 2026-11-26, not played ([disposition](#disposition)) |
 | GetIsRace | 8 | Lily to a child: the four FNV child races, on the Target | Built, [races](#races) |
 | GetFactionRelation (no actor) | 6 | Gomorrah greetings and the Omerta gun check | Built, [empty params](#empty-params) |
 | GetInCell | 3 | Lucky38Penthouse, HooverDamIntPowerPlant: cells reached by elevator or script, not in the build | Still out (build scope) |

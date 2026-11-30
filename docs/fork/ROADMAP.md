@@ -6,8 +6,8 @@ what is next. Dates, counts and history are in the
 
 ## <a id="fo4-state"></a><a id="alpha"></a>Where it stands
 
-**Release:** [f3nv-0.21](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.21),
-an alpha (prerelease, 2026-11-29). A fresh download converts either game,
+**Release:** [f3nv-0.22](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.22),
+an alpha (prerelease, 2026-11-30). A fresh download converts either game,
 faces included, and a new release unzips beside the old one and reuses its
 work folder ([work folder](fo4_gui.md#work-folder)). The build no longer
 runs any Creation Kit tool; it still needs the CK's script sources
@@ -47,8 +47,8 @@ Most of what is left is play-testing and fixing what testers find.
 | Worldspaces and exteriors | Partial | Traps, smoke and burning-car damage not played | [whole map](fo4_pipeline.md#whole-map) |
 | Interiors | Works | | [interiors](fo4_pipeline.md#interiors) |
 | Room culling | Partial | 29 interiors draw everything at once | [rooms](fo4_pipeline.md#rooms) |
-| Water | Partial | Two radiation grades instead of five | [water](fo4_pipeline.md#placeable-water) |
-| Navmesh | Partial | No cover data; NPCs sometimes catch on steps | [navmesh](fo4_pipeline.md#exterior-navmesh) |
+| Water | Partial | FNV's radiation rates and each lake's own water built, not played; FNV's water colors not converted | [water](fo4_pipeline.md#cell-water) |
+| Navmesh | Partial | Cover data built, not played; NPCs sometimes catch on steps | [navmesh](fo4_pipeline.md#exterior-navmesh) |
 | Weathers | Partial | Clouds are Fallout 4's, recolored; the amber tint not played | [weathers](fo4_pipeline.md#weathers) |
 | Grass | Built, not played | | [grass](fo4_look.md#grass) |
 | Lights, neon and glow | Built, not played | The saloon window is too yellow | [neon](fo4_look.md#route-neon) |
@@ -67,20 +67,20 @@ Most of what is left is play-testing and fixing what testers find.
 | Hair and eyes | Works | Long-hair stretch fix not checked | [hair](fo4_spikes.md#hair-styles) |
 | Our own FaceGen | Built, not played | Mods' own hairstyles; an NPC it fails on has no FaceGen (no Creation Kit fallback since 2026-11-24) | [own stage](fo4_facegen_plan.md#own-stage) |
 | DLC and mod faces | Built, not played | | [DLC and mods](fo4_facegen_plan.md#addon-faces) |
-| Outfits | Partial | 15 of 323 armors keep Fallout 4's worn models, 24 more its ground model; wrist seam; loose cloth; collars off the neck's weights | [clothing](fo4_build_next.md#human-clothing), [rework plan](fo4_outfit_rework_plan.md#steps) |
+| Outfits | Partial | Full helmets and ground models from FNV's meshes built, not played; 11 armors with no worn mesh keep Fallout 4's ground model; wrist seam; loose cloth; collars off the neck's weights | [clothing](fo4_build_next.md#human-clothing), [rework plan](fo4_outfit_rework_plan.md#steps) |
 | Headgear | Works | | [headgear](fo4_spikes.md#spike-4-headgear) |
 | Race looks (raider grime, tribal paint, burns) | Partial | FNV's raiders work; the other look races not played | [plan](fo4_look_races_plan.md#body) |
 | Body choice (CBBE, BodySlide) | Partial | Researched; only the vanilla body is built | [body plan](fo4_bodies_cbbe.md) |
 | Super mutants and nightkin | Partial | Fallout 4's mutant body under New Vegas's armor | [super mutants](fo4_build_next.md#super-mutants) |
 | Ghouls and glowing ones | Works | | [ghouls](fo4_creature_audit.md#ghouls) |
 | Ghost People and holograms | Built, not played | | [Dead Money](fo4_spikes.md#dead-money-humans) |
-| Daily routines | Partial | 17 routines missing in New Vegas, 3 in Fallout 3 ([closing plan](fo4_plan_closing_drift.md#stale)); most NPCs drop theirs in combat | [packages](fo4_pipeline.md#packages) |
+| Daily routines | Partial | Most of the 17 routines missing in New Vegas built 2026-11-29, not played or recounted ([closing plan](fo4_plan_closing_drift.md#g2)); fighters drop theirs in combat | [packages](fo4_pipeline.md#packages) |
 | Scripted routines | Partial | Patrol-point actions not played | [patrol points](fo4_pipeline.md#patrol-points) |
 | Standing idles | Works | | [standing](fo4_idles.md#standing) |
 | Ambient idles | Built, not played | Weapon-out idles not built | [trees](fo4_idles.md#trees) |
 | Seated idles | Partial | Not watched in game | [furniture](fo4_idles.md#furniture) |
 | Idle props and markers | Built, not played | 7 creature markers (protectrons, Mr. Gutsy) wait for those creatures' own rigs | [markers](fo4_pipeline.md#audit-fixes) |
-| Animated objects | Built, not played | Animations a script didn't start read as stopped | [plan](fo4_plan_script_functions.md#phases) |
+| Animated objects | Built, not played | Animations the engine starts read as stopped; ones another script starts are seen since 2026-11-30 | [plan](fo4_plan_script_functions.md#phases) |
 
 ### Creatures
 
@@ -89,7 +89,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Own-rig creatures (geckos, nightstalkers, mantises, cazadors) | Works | | [own rig](fo4_own_rig.md#mantis) |
 | Own-rig creatures, the rest | Built, not played | | [remaining](fo4_own_rig.md#remaining) |
 | Own-rig reactions | Built, not played | Crippled reactions, backward walks and staggers (9 of 13 rigs) | [hit reactions](fo4_own_rig.md#hit-reactions) |
-| Stand-in creatures (deathclaws, dogs, robots...) | Partial | Fallout 4-only moves switched off, not played | [race abilities](fo4_creature_audit.md#race-abilities) |
+| Stand-in creatures (deathclaws, dogs, robots...) | Partial | Fallout 4-only moves switched off and the stand-in's own combat style, not played | [race abilities](fo4_creature_audit.md#race-abilities) |
 | Spawns | Built, not played | | [void](fo4_creature_audit.md#void) |
 | Corpse poses | Partial | Robots (no ragdoll in FO4's robot skeleton) and corpses whose bones don't map ragdoll | [poses](fo4_spikes.md#creature-poses) |
 | Talking machines (Mr. House, Yes Man, Festus) | Partial | Idles, Yes Man and Festus not played | [machines](fo4_creature_audit.md#talking-machines) |
@@ -108,7 +108,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Silent player, lip sync, greetings | Built, not played | | [lips](research/lip_format.md#built) |
 | Force greets | Partial | Only Ringo and the Primm trooper tested | [greet trigger](fo4_pipeline.md#greet-trigger) |
 | The world pauses while you choose | Built, not played | | [built](fo4_talk_in_combat_plan.md#built) |
-| Barks and companion barks | Partial | Not heard; 91 companion lines need what Fallout 4 doesn't track | [barks](fo4_pipeline.md#barks) |
+| Barks and companion barks | Partial | Not heard; doctor's bag, weapon ineffective, knocked back and crippled built 2026-11-30; FNV's engine never says the poisoned, on fire and frenzy ones; weapon broke and regenerating left out | [barks](fo4_pipeline.md#barks) |
 | Ambient chats, talking activators | Built, not played | | [chats](fo4_pipeline.md#actor-dialogue) |
 | Scenes | Partial | Looping and branching scenes untested | [scenes](fo4_pipeline.md#scene-loops) |
 
@@ -119,7 +119,7 @@ Most of what is left is play-testing and fixing what testers find.
 | New game | Works | Two timing fixes at Doc Mitchell's not played | [seated](fo4_pipeline.md#furniture-seated) |
 | Quests | Partial | Played from Goodsprings to Primm only | [preflight](fo4_preflight.md#results-2026-11-07) |
 | Script converter | Partial | 510 calls do nothing; most have no Fallout 4 counterpart ([decision table](fo4_plan_script_functions.md#decision-table)) | [scripts](fo4_spikes.md#spike-3-gate) |
-| Unconverted functions | Partial | Package timers, music cues, inventory resets, aimed UseWeapon shots | [decision table](fo4_plan_script_functions.md#decision-table) |
+| Unconverted functions | Partial | Package timers, music cues, container resets and aimed UseWeapon shots built, not played; `EnterTrigger` on a variable and `GetFurnitureMarkerID` need research | [decision table](fo4_plan_script_functions.md#decision-table) |
 | Condition reads, triggers, region tests | Built, not played | | [reads](script_markers.md#native-read-follow-ups) |
 | Companions | Partial | No companion wheel; hiring and gear return untested | [drift](fo4_drift.md#candidates) |
 | Terminals, message boxes | Works | | [terminals](fo4_pipeline.md#terminals) |
@@ -139,15 +139,15 @@ Most of what is left is play-testing and fixing what testers find.
 | S.P.E.C.I.A.L., skills, sex change | Works | | [vcg01](fo4_spikes.md#spike-2-vcg01) |
 | Tag skills | Built, not played | | [special](fo4_opening_progression_plan.md#special-built) |
 | Level-ups (our own menu, options in MCM) | Built, not played | | [our menu](fo4_level_up_plan.md#menu) |
-| Perks | Partial | About 21 effects have no Fallout 4 equivalent; item condition, Jury Rigging and casings, counted among the 29, are built ([closing plan](fo4_plan_closing_drift.md#stale)) | [census](fo4_perks.md#census) |
+| Perks | Partial | Attack speed, Run 'n Gun, Long Haul, Miss Fortune and three unarmed moves built 2026-11-30, not played; equip speed, aiming speed and Scribe Counter left ([closing plan](fo4_plan_closing_drift.md#g9)) | [census](fo4_perks.md#census) |
 | Traits | Partial | Effects not played | [drift](fo4_drift.md#recorded) |
 | Companion perks, skill books, Intense Training | Built, not played | | [books](fo4_pipeline.md#skill-books) |
 | Skill magazines | Works | | [consumables](fo4_pipeline.md#consumable-effects) |
 | Karma | Partial | Theft karma untested | [standings](fo4_pipeline.md#standings) |
 | Disposition and crime counts | Built, not played | | [disposition](fo4_pipeline.md#disposition), [crimes](fo4_pipeline.md#crime-counts) |
-| Reputation | Built, not played | The title-change box has no text | [reputation](fo4_pipeline.md#reputation-messages) |
-| Challenges | Partial | 67 of 105 counted | [left out](fo4_pipeline.md#challenges-left-out) |
-| Hardcore mode | Built, not played | No settings-menu switch (an aid item turns it on) | [Hardcore](fo4_hardcore.md#built) |
+| Reputation | Built, not played | The title-change box has all 16 descriptions since 2026-11-30 | [reputation](fo4_pipeline.md#reputation-messages) |
+| Challenges | Built, not played | 103 of 105 counted; disintegrations and dismembered limbs left out | [left out](fo4_pipeline.md#challenges-left-out) |
+| Hardcore mode | Built, not played | MCM switch, ending notice and essential companions built 2026-11-30 | [Hardcore](fo4_hardcore.md#built) |
 | Chem addiction | Partial | Withdrawal effects are Fallout 4's | [addiction](fo4_pipeline.md#chem-addiction) |
 | Fatigue, disguises | Built, not played | | [disguises](fo4_pipeline.md#disguises) |
 | Pip-Boy SKILLS, REPUTATION, KARMA, CHALLENGES | Works | | [tabs](fo4_pipboy_tabs.md#how) |
@@ -160,11 +160,11 @@ Most of what is left is play-testing and fixing what testers find.
 | Ammo types, scopes, jams, criticals, sneak attacks | Works | | [ammo](fo4_pipeline.md#ammo-switch) |
 | Weapon mods | Partial | Not played; 9 do nothing | [mods](fo4_pipeline.md#weapon-mods) |
 | Condition and repair | Works | Vendor repair not played | [condition](fo4_condition.md#built) |
-| Damage Threshold | Built, not played | Defender DT perks | [DT](fo4_pipeline.md#damage-threshold) |
+| Damage Threshold | Built, not played | Stonewall and Hit the Deck built 2026-11-30; needs the new F3NV.dll | [DT](fo4_pipeline.md#damage-threshold) |
 | Weapon poisons | Built, not played | | [poisons](fo4_pipeline.md#weapon-poisons) |
-| V.A.T.S. and combat feel | Works | V.A.T.S. slows time instead of pausing | [feel](fo4_combat_feel.md#built) |
+| V.A.T.S. and combat feel | Works | V.A.T.S. slows time instead of pausing; FNV's spread and sway as FO4's cone, and scoped sway, built 2026-11-30, not played ([aim and sway](fo4_plan_aim_sway.md#built)) | [feel](fo4_combat_feel.md#built) |
 | Thrown weapons and explosives | Works | | [thrown](fo4_thrown_weapons.md#built) |
-| Melee and unarmed | Partial | Fallout 4's animations; no unarmed special moves | [melee](fo4_spikes.md#spike-4-melee) |
+| Melee and unarmed | Partial | Fallout 4's animations; three unarmed special moves approximate, not played | [melee](fo4_spikes.md#spike-4-melee) |
 | Projectiles, combat styles | Built, not played | Bullet and flamer looks, muzzle flashes and flight sounds are Fallout 4's | [projectiles](fo4_pipeline.md#projectile-looks) |
 | Weapons with no rule (DLC, mods) | Built, not played | Only creatures' modelless attack gear is left out; checks are muzzle and rifle aim view only; automatic fire rate is the template's | [routes](fo4_weapon_routes_plan.md#order) |
 | No combat sprinting | Works | | [sprint](fo4_pipeline.md#combat-sprint) |
@@ -212,8 +212,6 @@ Most of what is left is play-testing and fixing what testers find.
 
 ## <a id="known-bugs"></a>Known bugs a player will see
 
-- A script waiting for an animation that another script started sees it as
-  already finished ([IsAnimPlaying](fo4_plan_script_functions.md#phases)).
 - With CBBE installed, bare skin in converted outfits looks scrambled.
   ([body plan](fo4_bodies_cbbe.md#bare-skin))
 - With both `Fallout3.esm` and `FalloutNV.esm` on, both openings start and
@@ -230,6 +228,8 @@ Most of what is left is play-testing and fixing what testers find.
 - Scripts waiting for an object's animation to finish: the Lucky 38 lights,
   gear doors, and vertibirds landing or taking off
   ([IsAnimPlaying](fo4_plan_script_functions.md#phases)).
+- Scripts waiting for an animation another script started, which read as
+  already finished ([G16](fo4_plan_closing_drift.md#g16)).
 - Explosives-kill challenges counting only while an explosive is equipped
   ([explosive kills](fo4_pipeline.md#challenges-explosives)).
 - A scripted fight that never ends and draws in bystanders (Fallout 3's
@@ -378,7 +378,8 @@ Group plans from the [issue plan](fo4_issue_plan.md):
 [our own dialogue menu](fo4_dialogue_menu_plan.md),
 [effects](fo4_plan_effects.md),
 [NPC behavior](fo4_plan_npc_behavior.md),
-[closing the drift](fo4_plan_closing_drift.md) (every gap left, in groups),
+[closing the drift](fo4_plan_closing_drift.md) (every gap, in groups, and what is left),
+[aim and sway](fo4_plan_aim_sway.md),
 [release](fo4_plan_release.md),
 [stand-in leftovers](fo4_plan_standin_leftovers.md),
 [world look](fo4_plan_world_look.md).

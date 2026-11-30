@@ -1,8 +1,10 @@
 # Gun sway and the shot cone on Fallout 4 (PLAN 2026-11-30)
 
 Can hip and iron-sight sway by skill come to Fallout 4, and would that give
-back a shot cone that tightens when the player aims or crouches? Research
-only: nothing here is built. Building any option needs the go-ahead.
+back a shot cone that tightens when the player aims or crouches?
+
+**Built 2026-11-30, not played: options 0, 1 and 3** ([what was
+built](#built)). Options 2 and 4 are not.
 
 ## Contents
 
@@ -12,6 +14,7 @@ only: nothing here is built. Building any option needs the go-ahead.
 - [4. FO4: the cone](#fo4-cone)
 - [5. FO4: the sway](#fo4-sway)
 - [6. Options](#options)
+- [What was built](#built)
 - [7. Recommendation](#recommendation)
 - [8. How other mods do it](#mods)
 - [9. Not verified](#unverified)
@@ -143,7 +146,7 @@ Fallout3.esm has the same three):
 crouch, skill and movement terms, derived by its author from watching the
 sway. Fallout3.exe was not read.
 
-## <a id="now"></a>3. What we build now, and four things wrong with it
+## <a id="now"></a>3. What we built before, and four things wrong with it
 
 `spike/aim_models.py` copies the stand-in's aim model per gun with min = max =
 Min Spread, no growth per shot, sneak and sights multipliers 1.
@@ -184,6 +187,10 @@ radius     = min + (max − min) × fireConeSize      (× V.A.T.S. mult when fir
 ```
 
 - `sneak` is the AMDL sneak multiplier while sneaking.
+- `limbs` applies to the player only while `bAimModelCrippledLimbsAffectPlayer`
+  is on (the exe default, 1; Fallout4.esm does not set it).
+- Several projectiles are kept apart from each other (0x140836540: up to ten
+  tries each), so a shotgun's pattern is more even than FNV's.
 - `sights` applies only in the sighted gun states: the AMDL sights multiplier
   for the player (at least 0.2 in third person, unscoped), a flat 0.3
   (`fAimModelAIIronSightsConeMult`) for NPCs.
@@ -217,7 +224,7 @@ One additive clip per weapon, `WPNIdleSightedWobble`, is all of it.
 
 | Graph variable | Where the clip plays | Set each frame by |
 |---|---|---|
-| `AimWobble` (weight), `AimWobbleSpeedMult` | Sighted states | 0x140D61DD0: scoped, clamp(1 − stability × AimStability), then entry 102; **0 when not scoped** |
+| `AimWobble` (weight), `AimWobbleSpeedMult` | Sighted states | 0x140D61DD0: scoped, clamp(1 − base stability × entry 102(AimStability, × `fAimStabilityCrouchedScopeMult` 1.05 sneaking)) (0x1406CCD30); **0 when not scoped** |
 | `fCrippledWobbleWeight` (weight) | The root of the gun graph, so hip, sights and scope | Same function: 0x1406CCEA0, by crippled arms × `fAimCrippleWobbleHipMult` / `IronSightMult` / `ScopeMult` |
 
 The engine facts were read from `gunbehavior.hkx` (bindings of the named
@@ -342,7 +349,7 @@ the neutral clip, and set entry 102 so that `AimWobble` is S: 0.1 standing,
   rifle at Guns 10 and 100, standing and crouched. The reticle's swing must
   roughly halve from 10 to 100, and almost stop crouched.
 
-### <a id="opt-4"></a>4. Hip and sights sway (DLL, M)
+### <a id="opt-4"></a>4. Hip and sights sway (DLL, M; not built)
 
 Hook the single call `1406CCEA0` at 0x140D61DF7 (5-byte call, the function has
 one caller) and return the larger of FO4's own value and S for the player:
@@ -403,6 +410,53 @@ mod).
 | 2 | M | cone | cone | cone | yes, closest fit | no |
 | 3 | S–M | no | no | sway, FNV's | scoped only | no |
 | 4 + 3 | M | sway | sway | sway | yes, FNV's | yes |
+
+## <a id="built"></a>What was built (2026-11-30, not played)
+
+`spike/gun_spread.py` (S, R(S)), `aim_models.py`, `weapon_skills.py`,
+`requirement_spread.py`, `perks.py` (`_moving`), `weapon_mods.py`,
+`guns.py`, `havok/gun_layers.py`. No FormID moves; one new keyword,
+`FNV_FixedCone`. No DLL.
+
+- **Cone:** option 1's fields, on FalloutNV.esm's 154 guns: 126 plain, 15
+  with their own scope, 13 with several projectiles (2 × Min Spread, all
+  stances). Fallout3.esm: 96, 82 and 5 and 9. Medians: min 4.8, max 8.0,
+  sneak 0.68, sights 0.39; none reaches FO4's 20° or 30° caps. A gun with
+  its own scope keeps Min Spread alone aimed, as its sway is the view's
+  (2 guns of Min Spread 0 get no cone there, as FNV).
+- **Skill and requirements on the player's cone**, not on a fixed cone nor
+  aiming a scope. Requirements take FNV's ratio for a standing aimed shooter
+  in the sights and a third of it at the hip (S 0.1 against 0.3). That makes
+  528 requirement entries of 176 bands and 98 skill entries on
+  `FNV_CombatRules`.
+- **Weapon mods:** a spread mod scales min, max and sights by R(S) at the
+  smaller Min Spread (10mm pistol: −4%, −2%, −19%); an added scope drops the
+  sights cone to Min Spread. Copied stand-in parts also lose base stability
+  (66: 126 vanilla parts −0.2).
+- **Run 'n Gun:** [its own note](fo4_perks.md#move-spread).
+- **Scoped sway:** FNV's `ScopeWobble` in every converted gun's
+  `WPNIdleSightedWobble`, not only scoped ones: a mod adds scopes, and the
+  clip is off unscoped but for crippled arms, which FNV sways too. It turns
+  `COM` and `Camera` alike in the world, each in its own frame (vanilla's
+  clip does: the same angles on swapped axes). Written and read back: 151
+  frames over 5 s, 4.22° rms, 6.7° at most. Its keys are read as quadratic,
+  the tangent before a key `forward` and after it `backward`. A gun without
+  the NIF in its export keeps the still clip. GUN_CLIPS_VERSION 7.
+- **Entry 102** gives S per stance and skill: standing 0.1 → 0.05, walking
+  0.2 → 0.1, crouched 0.01, crouched walking 0.1 → 0.05.
+
+Known gaps:
+
+- Guns on a vanilla stand-in's clips play vanilla's sway clip (2.1° rms), so
+  their scoped sway is half FNV's.
+- Walking in the sights does not open the cone: that needs the global
+  `fAimModelPlayerMovementIronSightsConeMult` (exe 0), which would change the
+  Commonwealth's guns too.
+- Ammo spread effects (match, JFP, surplus: × 0.65, 0.8 or 1.2) scale the
+  whole cone, sway share included; slug and bean bag are exact (fixed cones).
+- A requirement shortfall does not move scoped sway.
+- Crippled arms multiply the cone by FO4's 1.5 and 3 and now also sway.
+- NPCs share the wider cone and keep FO4's accuracy offset; judge by play.
 
 ## <a id="recommendation"></a>7. Recommendation
 

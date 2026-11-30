@@ -729,8 +729,8 @@ the matching subtype, in no branch, as HELLO and GOODBYE already did
 Each interior gets:
 - its references;
 - FNV's lighting and imagespace (one FO4 imagespace per FNV one, shared);
-- its water height, when the cell has water (the water type is FO4's
-  default until WATR converts);
+- its water height and type, when the cell has water
+  ([cell water](#cell-water));
 - its navmesh.
 
 Actors and quests were then the named cell's only; [quest scope](#quest-scope)
@@ -6608,9 +6608,33 @@ rads. Placeable water and drinkable activators (sinks, toilets) use both.
 Before, every irradiated water was `WaterRadiationDrinking` (3 rads, 15
 health) and `WaterRadiationHazard` (10 rads a second).
 
-A cell's own water type (XCWT: 387 exterior and 50 flooded interior cells)
-is not converted, so lakes and rivers stay the Commonwealth's 10 rads a
-second where Lake Mead's `NVCleanWater` has none.
+Cells and worldspaces use them too ([cell water](#cell-water)).
+
+### <a id="cell-water"></a>Cell and worldspace water (built 2026-11-30, not played)
+
+Cells named no water and every worldspace the Commonwealth's
+`ExtOceanWater` (10 rads a second). `PlaceableWater` (`of`, `interior`,
+`world`) now writes FNV's own: XCWT on cells (after XLCN, as Fallout4.esm's
+518 such cells), NAM2 and NAM3 on worldspaces (NAM3 from the source esm; a
+worldspace naming none keeps the Commonwealth's).
+
+- **Exterior cells:** FalloutNV 384, of which 360 clean, 19 at 20 rads, 3
+  at 6 and 1 at 4 (1 names no spell); Fallout3 107, all but one 10 rads;
+  Point Lookout 251.
+- **Flooded interiors:** FalloutNV 50 and Fallout3 12 name a type. 34 and
+  39 name none and take `DefaultWater` (0x18, 10 rads), the look of FO4's
+  own 0x18.
+- **Look:** outdoors, the nearest in color of the types vanilla's exterior
+  cells (XCWT) and worldspaces (NAM2) name, on records of their own
+  (`...Open`), so Lake Mead and the Colorado are `ExtLakeWater`. Over every
+  placeable type Lake Mead came out `MassFusionWaterBlue`, a reactor pool.
+  Pools and interiors keep the placeable types, and their ids and look.
+- **Poor matches:** the Potomac and `PotomacNRShallow` (FO3's rivers)
+  are nearest `ExtMarshScumWater`; FO3's `CreekWater01` (4 cells)
+  `ExtGlowingSeaWater01`; interior `NVCleanWater` (9 cells)
+  `MassFusionWaterBlue`.
+- **DLC:** a DLC names its master's water record through the ledger.
+- **Not converted:** FNV's colors, fog, water sounds and flow.
 
 ## <a id="region-weather"></a>Region weather and sounds (built 2026-10-19, played 2026-10-21)
 
@@ -7545,14 +7569,16 @@ FalloutNV.esm's 217 weapons need Strength 1-10 and skill 25, 50, 75 or 100.
 
 FO4's Mod Cone-of-fire Mult (134) only multiplies, so a shortfall
 multiplies the cone by 1 + penalty / `fStandingSpreadPenalty`: FNV's ratio
-for a standing, aimed shooter, 1.25 per point of Strength. Moving or
-hip-firing, FNV's ratio is smaller (drift). Weapons carry
+for a standing, aimed shooter, 1.25 per point of Strength; for the player at
+the hip a third of the addition (S 0.3 against 0.1;
+[aim and sway](fo4_plan_aim_sway.md#built)). Moving, FNV's ratio is smaller
+(drift). Weapons carry
 `FNV_StrengthReq_<n>` and `FNV_SkillReq_<n>` keywords (`type_tests`).
 `FNV_CombatRules` holds one Multiply Value entry per requirement and band:
 Strength exactly n short (owner `GetValue Strength ==`), and skill k steps
 short (two owner conditions, under and at least), whose weapon tab also
-tests the weapon's skill keyword. That is 45 Strength entries and about 160
-skill entries. They commute with the skill's multiply.
+tests the weapon's skill keyword. That is 176 bands on FalloutNV.esm, each with
+an NPC, an aiming player and a hip-firing player entry. They commute with the skill's multiply.
 
 <a id="sneak-attacks"></a>**Sneak attacks (built 2026-10-29, not yet played).**
 FalloutNV.exe flags a hit a sneak attack (0x400) when the attacker sneaks

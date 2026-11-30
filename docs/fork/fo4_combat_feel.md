@@ -115,18 +115,19 @@ After the play test:
   stance, skill and requirement sum (0x646910) reaches the player as sway
   (PlayerCharacter's update 0x962DE0: hip and iron sights scale a wobble
   animation, scoped rotates the view), the V.A.T.S. hit chance (mode 3,
-  × `fNPCMaxGunWobbleAngle` 5, 0x7F14CA), and NPC shots as + 5° × the sum
+  × `fNPCMaxGunWobbleAngle` 15 in both games, 0x7F14CA), and NPC shots as + 15° × the sum
   (mode 2, 0x524014) ([sway](fo4_build_next.md#sway)). Unverified: a live
-  read that the actor's +0x178 stays 0.
-  Each converted gun gets a copy of its stand-in's aim model (AMDL) with
-  min = max = FNV's Min Spread, no increase per shot, sneak and iron-sights
-  mults 1; recoil, sway and stability stay the stand-in's. FO4's angle is
-  taken as a half-angle too (unverified: the CK wiki doesn't say). Copied
-  stand-in parts lose their cone properties (33-35, 38, 47), so a barrel no
-  longer rescales the cone; FNV's own mods and ammo still do. Drift: the
-  weapon-skill and requirement cone entries still scale the player's cone
-  where FNV scales sway, and FO4's AI accuracy offsets decide NPCs' extra
-  spread in place of FNV's 5° term.
+  read that the actor's +0x178 stays 0 (no other store found 2026-11-30,
+  [aim and sway](fo4_plan_aim_sway.md#fnv)).
+  Each converted gun gets a copy of its stand-in's aim model (AMDL) whose
+  cone stands for Min Spread and the player's sway together, narrowed
+  crouched and aimed and opened by moving, with no increase per shot
+  ([what was built](fo4_plan_aim_sway.md#built), 2026-11-30, not played;
+  until then min = max = Min Spread, half FNV's width, since FO4 halves the
+  angle at 0x140836F09). Recoil stays the stand-in's. Copied stand-in parts
+  lose their cone and stability properties (33-35, 38, 47, 66), so a barrel
+  no longer rescales the cone; FNV's own mods and ammo still do. Drift: FO4's
+  AI accuracy offsets decide NPCs' extra spread in place of FNV's 15° term.
 - **Player health.** FNV: base + (Endurance + offset) × 20 + (level − 1) × 5
   (0x6436E0); FO4: base + Endurance × `fAVDHealthStartEndMult` + (level − 1)
   × (Endurance × `fHealthEnduranceMult` + `fHealthEnduranceOffset`)

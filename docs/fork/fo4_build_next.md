@@ -168,21 +168,26 @@ FNV recomputes it whenever it is read.
 
 ## <a id="sway"></a>4. Gun sway from FNV's skill
 
-**Built 2026-10-30, not played.**
+**Built 2026-10-30, reworked 2026-11-30, not played**
+([what was built](fo4_plan_aim_sway.md#built)): entry 102 gives FNV's S per
+stance, and the sway clip, empty on guns with their own first-person clips,
+is FNV's. The player's cone takes the skill and requirement entries again
+(item 2's NPC-only rule is gone).
 
 **Found, correcting [combat feel](fo4_combat_feel.md#base-accuracy):**
 `Actor::GetSpread` mode 3 (0x7F14CA, ×`fNPCMaxGunWobbleAngle`) is the
 V.A.T.S. hit chance (0x646F70), not sway. FNV's player sway is
 PlayerCharacter's per-frame update (0x962DE0): the mode-2 sum (stance,
-skill, requirements) × `fNonAttackGunWobbleMult` 0.25 outside attacks, eased
+skill, requirements) × `fNonAttackGunWobbleMult` 0.5 outside attacks, eased
 at `fGunWobbleChaseDriftTime`, scales an authored wobble animation per
 weapon type on a first-person node (hip and iron sights); scoped, the mode-0
-sum × `fGunWobbleMultScope` 0.2 rotates the scope view. Melee gets none.
+sum × `fGunWobbleMultScope` 1.0 rotates the scope view. Melee gets none.
 
 FO4's sway is scoped only (0x140D61DD0): `AimWobble = clamp(1 − base
 stability × AimStability, 0, 1)`, AimStability 0.5 on the player, then entry
 point **102 Mod Actor Scope Stability** (vanilla: `mod_armor_StabilizedPerk`;
-Sniper's `+0.05`). Hip and iron-sight sway has no data hook.
+Sniper's `+0.05`). Hip and iron-sight sway has no data hook; one value could be hooked
+([option 4](fo4_plan_aim_sway.md#opt-4)).
 
 **Build:**
 
