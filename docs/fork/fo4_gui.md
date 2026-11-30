@@ -884,7 +884,8 @@ the repo already reads every format involved. Only a renderer is new.
   QtOpenGLWidgets, without WebEngine and the other add-ons) and `moderngl`,
   both pinned in `requirements.txt`.
 
-[The gun hold viewer](fo4_gun_hold_viewer.md) draws with the same package.
+[The gun hold viewer](fo4_gun_hold_viewer.md) and
+[the creature viewer](fo4_creature_viewer.md) draw with the same package.
 
 ### How it works: `fo4_import/app/preview/`
 

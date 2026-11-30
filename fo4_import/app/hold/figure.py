@@ -115,29 +115,35 @@ class Skin:
         self.bones = np.array([(list(v['bones']) + [0] * 4)[:4] for v in verts])
         self.weights = np.array([(list(v['weights']) + [0.0] * 4)[:4] for v in verts], float)
 
-    def pose(self, named: dict) -> None:
-        """Move the part to bone frames `named`; a bone it lacks gives its weight to the vertex's others."""
+    def placed(self, named: dict) -> np.ndarray:
+        """The points at bone frames `named`; a bone it lacks gives its weight to the vertex's others."""
         mats = np.array([bind @ named[n] if n in named else np.zeros((4, 4)) for bind, n in zip(self.binds, self.names)])
         known = np.array([n in named for n in self.names])
         weights = self.weights * known[self.bones]
         moved = np.einsum('nk,ni,nkij->nj', weights, self.points, mats[self.bones], optimize=True)[:, :3]
-        self.part.positions = (moved / np.maximum(weights.sum(1, keepdims=True), 1e-6)).astype(np.float32)
+        return moved / np.maximum(weights.sum(1, keepdims=True), 1e-6)
+
+    def pose(self, named: dict) -> None:
+        """Move the part to bone frames `named` (placed)."""
+        self.part.positions = self.placed(named).astype(np.float32)
         normals = face_normals(self.part.positions, self.part.triangles)
         self.part.normals = (normals / np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)).astype(np.float32)
 
 
 def skins(raw: 'bytes | None') -> list:
-    """The Skins of a FO4 NIF; [] for none."""
+    """The Skins of a FO4 NIF, shapes of one name in order; [] for none."""
     if raw is None:
         return []
     nif = nif_file.read(raw)
-    parts, out = {p.name: p for p in parts_of(nif)}, []
+    parts, out = {}, []
+    for part in parts_of(nif):
+        parts.setdefault(part.name, []).append(part)
     for kind, block in nif.blocks:
         if kind not in SHAPES:
             continue
         shape = block if isinstance(block, dict) else read_tri_shape(Reader(block))
-        if shape.get('skin', -1) >= 0 and shape['vertices'] and nif.strings[shape['name']] in parts:
-            out.append(Skin(parts[nif.strings[shape['name']]], nif, shape))
+        if shape.get('skin', -1) >= 0 and shape['vertices'] and parts.get(nif.strings[shape['name']]):
+            out.append(Skin(parts[nif.strings[shape['name']]].pop(0), nif, shape))
     return out
 
 

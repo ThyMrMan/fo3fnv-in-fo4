@@ -137,7 +137,7 @@ class Creatures:
         self.records = {int(r['FormID'], 16): r for r in export_records(export_dir, 'CREA')}
         table = builder.table
         keyed = {**TARGETS, **table.rules.creature, **table.rules.ability, **table.creatures}
-        self.routes = Routes(export_dir, table.rules.creature, _members(self.records.values()), self._people,
+        self.routes = Routes(export_dir, table.rules.creature, members(self.records.values()), self._people,
                              builder.counts)
         self.npcs, self.worn, self.stat_tables, self.gear, self.ranged = self._index(builder.fo4, keyed)
         self.as_is = targets({k: e for k, e in keyed.items() if e.mode == 'item'}, builder.fo4, builder.masters,
@@ -671,7 +671,7 @@ def _model_templated(rec: dict) -> bool:
     return 'TPLT.Template' in rec and bool(int(rec.get('ACBS.TemplateFlags', 0) or 0) & USE_MODEL)
 
 
-def _members(recs) -> dict:
+def members(recs) -> dict:
     """{skeleton folder: [FNV creatures of `recs` whose own model is in it]}."""
     out = {}
     for rec in recs:

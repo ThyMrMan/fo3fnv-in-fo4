@@ -14,7 +14,10 @@
 > **Gun holds in third person:** look with the
 > [gun hold viewer](docs/fork/fo4_gun_hold_viewer.md#when)
 > (`py -3.14 -m fo4_import.app.hold`, `--report` for every gun; no build) before
-> diagnosing one, and before and after a gun clip change.
+> diagnosing one, and before and after a gun clip change. **Creatures on their
+> own rig:** the [creature viewer](docs/fork/fo4_creature_viewer.md#when)
+> (`py -3.14 -m fo4_import.app.creature`, `--report`) shows ours beside FNV's the
+> same way.
 >
 > 🛑 **`references\` holds junctions.** Ten entries are junctions into
 > `C:\Coding\tes4skyrim\tes4skyrim_main\references`, shared with the Skyrim
