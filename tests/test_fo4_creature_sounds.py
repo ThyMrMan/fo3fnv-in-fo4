@@ -4,6 +4,7 @@ import struct
 from collections import Counter
 
 from fo4_import.spike import creature_sounds as S
+from fo4_import.spike.sounds import Sounds
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 
@@ -38,10 +39,13 @@ class _Sounds:
         self.layers[key] = (edid, conditions)
         return 0x3000 + len(self.layers)
 
+    compound = Sounds.compound
+
 
 class _Builder:
     def __init__(self):
         self.writer, self.sounds, self.counts = _Writer(), _Sounds(), Counter()
+        self.sounds.builder = self
 
 
 class _Rig:

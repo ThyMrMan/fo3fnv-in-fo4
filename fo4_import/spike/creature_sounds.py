@@ -18,7 +18,6 @@ alive. FO4 plays a creature's sounds from its behaviour graph
 See: docs/fork/fo4_own_rig.md#sounds
 """
 
-from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike import records as R
 from fo4_import.spike.conditions import FO4
 from fo4_import.spike.npcs import composed, template_source
@@ -36,7 +35,7 @@ USE_MODEL = 0x40
 #: derive_formid site (keys: the sound set's FormID; the rig folder and type).
 SITE = 'FNV creature sounds'
 #: SNDR CNAM Compound; the NPC_ subrecords holding actor sounds, written after NAM8.
-COMPOUND, ACTOR_SOUNDS, AFTER = 0x54651A43, frozenset({b'CSCR', b'CS2H', b'CS2K', b'CS2D', b'CS2E', b'CS2F'}), b'NAM8'
+ACTOR_SOUNDS, AFTER = frozenset({b'CSCR', b'CS2H', b'CS2K', b'CS2D', b'CS2E', b'CS2F'}), b'NAM8'
 HAS_KEYWORD, RANDOM_PERCENT, OP_EQUAL, OP_LESS = FO4.index('HasKeyword'), FO4.index('GetRandomPercent'), 0x00, 0x80
 PLAY = 'SoundPlay.'
 
@@ -117,10 +116,7 @@ class CreatureSounds:
     def _compound(self, rig, kind: int, layers: list) -> str:
         """Write rig `rig`'s compound SNDR of type `kind` playing `layers`; its EditorID."""
         edid = f'FNV_{rig.project}_{NAMES[kind]}'
-        subs = pack_subrecord('EDID', edid.encode() + b'\0') + R.pack_u32('CNAM', COMPOUND)
-        subs += b''.join(R.pack_u32('DNAM', fid) for fid in layers)
-        fid = self.builder.writer.derive_formid(SITE, f'{rig.folder} {kind}')
-        self.builder.writer.add_record('SNDR', pack_fo4_record('SNDR', fid, 0, subs))
+        self.builder.sounds.compound(self.builder.writer.derive_formid(SITE, f'{rig.folder} {kind}'), edid, layers)
         self.builder.counts['creature sound compounds'] += 1
         return edid
 

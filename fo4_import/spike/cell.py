@@ -103,9 +103,10 @@ from fo4_import.spike.decals import Decals
 from fo4_import.spike.mines import Mines
 from fo4_import.spike.music import AUDIO_MARKER, music_of
 from fo4_import.spike.radiation import hazard_ref
+from fo4_import.spike.terminal_hum import hum_ref
 from fo4_import.spike.radio import Radio, placements as radio_placements
 from fo4_import.spike.talking_activators import Talkers
-from fo4_import.spike.acoustics import AcousticSpaces
+from fo4_import.spike.acoustics import acoustics_of
 from fo4_import.spike.placeable_water import PlaceableWater
 from fo4_import.pipeline.stage_timer import charged, timed
 from fo4_import.spike.build_finish import VOICE_CACHE, finish
@@ -266,7 +267,7 @@ class CellBuilder:
         self.equipment, self.load_doors, self.imagespaces = None, {}, set()
         self.weather_ids, self.weather_templates, self.weather_regions, self.acoustics = {}, {}, None, None
         self.world_imagespace, self.weather_imagespaces, self.built_worlds = 0, {}, frozenset()
-        self.hazards, self.music, self.decals, self.perks, self.forms = None, None, None, None, {}
+        self.hazards, self.music, self.decals, self.perks, self.water_spells, self.forms = *[None] * 5, {}
         self.radio, self.land_textures, self.region_watch, self.master_held = None, {}, None, None
         self.type_keywords, self.package_types = TypeKeywords(self.writer), PackageTypes(self)
         self.started = time.time()
@@ -647,7 +648,8 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
                              builder.ref_ids.get(ref.get('XLKR.LinkedRef'), 0),
                              door_link=builder.door_links.get(ids[ref['FormID']]), sig=ref['Signature'], vmad=lock_vmad(builder, ref),
                              full_lod=card, shut=inaccessible(builder, ref))
-        persistent, temporary = (persistent + record, temporary) if keep else (persistent, temporary + record)
+        made = record + hum_ref(builder, ref, ids[ref['FormID']], place(ref)[0], keep)
+        persistent, temporary = (persistent + made, temporary) if keep else (persistent, temporary + made)
         if gated:
             builder.imposter_gate.add(fnv_ref, ids[ref['FormID']])
         builder.object_lod.add(record, int(ref['RecordFlags']))
@@ -1373,13 +1375,7 @@ def _interior(builder: CellBuilder, export_dir: Path, cell: dict, vanilla: dict)
                        builder.owner_ids().get(int(cell.get('XOWN.Owner', '0'), 16), 0),
                        (builder.places.get(cell['FormID'], 0), _zone(builder, cell)),
                        music_of(builder).interior(int(cell['FormID'], 16), int(cell.get('XCMO.Music', '0'), 16))
-                       + _acoustics(builder).xcas(int(cell['FormID'], 16)))
-
-
-def _acoustics(builder: CellBuilder) -> AcousticSpaces:
-    """`builder`'s acoustic spaces, made on first use."""
-    builder.acoustics = builder.acoustics or AcousticSpaces(builder)
-    return builder.acoustics
+                       + acoustics_of(builder).xcas(int(cell['FormID'], 16)))
 
 
 @timed('perks and character')

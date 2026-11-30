@@ -4710,6 +4710,16 @@ e.g. DmndEntranceIntercom with Danny Sullivan's), said through a quest alias.
   trigger lines (`REPCONEnterScript`, `VTopsAmbushTriggerSCRIPT`).
   Not yet played.
 
+<a id="terminal-hum"></a>**Terminal hum** (`spike/terminal_hum.py`, built
+2026-11-30, not played). FNV's terminals loop a hum (TERM SNAM, on 267 of
+268 the same SOUN). FO4's terminal record has the field, but writing it
+crashed the game, so a sound marker of FNV's sound is placed where each
+terminal stands (184 in FalloutNV.esm). Every one of Fallout4.esm's 22,038
+enable parents is persistent, and a temporary reference cannot be one: a
+persistent terminal's marker names the terminal (44), a temporary one's
+takes the terminal's own enable parent if it has one (4), else nothing can
+switch the terminal (136).
+
 <a id="terminals"></a>**Terminals** (`spike/terminals.py`). Field by field
 against FNV's TERM:
 - **Text.** DESC is FNV's welcome text, shown above the menu of that
@@ -6389,6 +6399,36 @@ Region: 4 water activators and their water types; 28 tiles from 13
 references (blood 5, Goodsprings' clean water 20, dirty 1, toxic 2). Whole
 game: 29 PWATs on 27 water types.
 
+### <a id="water-spells"></a>Water spells (built 2026-11-30, not played)
+
+`fo4_import/spike/water_spells.py`. FNV's water names one spell (WATR XNAM,
+the actor effect). Drinking casts it, and the engine reads its radiation and
+health magnitudes into the water type (`TESWaterForm::InitItem`), so standing
+in the water costs the same rads every second. FalloutNV.esm's water names
+six spells:
+
+| FNV spell | Rads | Health | Water types |
+|---|---|---|---|
+| `WaterHeal1Purified` | 0 | 2 for 5 s | 15 |
+| `WaterHeal2Good` | 4 | 5 | 7 |
+| `WaterHeal3Average` | 6 | 5 | 11 |
+| `WaterHeal4Bad` | 10 | 5 | 31 |
+| `WaterHeal5Terrible` | 20 | 5 | 8 |
+| `WaterHeal1Rads500` | 500 | 2 for 5 s | 1 |
+
+FO4's rads run 0 to 1000 as FNV's do, and its contact spell's magnitude is
+rads a second (10 in the Commonwealth's water). Each FNV spell becomes a copy
+of vanilla's clean or irradiated drinking spell with FNV's health and rads
+and its Hardcore thirst (200, or 30 with the perk, on FNV's own tests; FO4's
+drinking effect restored none), and a copy of `WaterRadiationHazard` at its
+rads. Placeable water and drinkable activators (sinks, toilets) use both.
+Before, every irradiated water was `WaterRadiationDrinking` (3 rads, 15
+health) and `WaterRadiationHazard` (10 rads a second).
+
+A cell's own water type (XCWT: 387 exterior and 50 flooded interior cells)
+is not converted, so lakes and rivers stay the Commonwealth's 10 rads a
+second where Lake Mead's `NVCleanWater` has none.
+
 ## <a id="region-weather"></a>Region weather and sounds (built 2026-10-19, played 2026-10-21)
 
 A region with a weather list overrides the climate in the cells that list
@@ -6458,13 +6498,46 @@ outdoors to region sounds, so only an interior's XCAS converts.
   (ANAM, an EAX preset). FO4's has one loop (SNAM), the region (RDAT), a
   reverb record (BNAM), the interior flag (XTRI) and weather attenuation
   (WNAM, 0 as 46 of 84 vanilla).
-- A space takes FNV's dawn/default loop, its region (`regions.py`; an
-  interior region has no worldspace and is written without one), and the
-  vanilla reverb `REVERBS` names for its environment type.
+- A space takes FNV's loop, its region (`regions.py`; an interior region has
+  no worldspace and is written without one), and its preset's own reverb
+  ([below](#acoustic-reverb)).
+- Built 2026-11-30, not played: a space with more than one loop (17 of 113)
+  names a compound descriptor (CNAM 0x54651A43) whose parts are its loops,
+  each a descriptor under `GetCurrentTime`. FNV's four loops start with the
+  dawn, day, dusk and night of its default climate: 6, 8, 18 and 20. Three
+  vanilla spaces name a compound, and vanilla conditions 43 looping
+  descriptors on the hour (the outdoor beds). Whether a loop already playing
+  re-checks its condition in an interior is the play test.
 - Spaces and the cells' XCAS are read from FalloutNV.esm (the export has
   neither).
 
 Region: 9 acoustic spaces on 27 interiors.
+
+### <a id="acoustic-reverb"></a>Reverb (built 2026-11-30, not played)
+
+FNV's environment type is one of the 30 EAX/I3DL2 presets. FO4's REVB holds
+the parameters such a preset sets, so each preset is written as a REVB of
+its own numbers (`spike/reverbs.py`). Vanilla's
+`IntNauticalRoomsSmallReverb` equals the EAX bathroom in every field, which
+gives the units: decay in milliseconds, levels in whole dB (EAX has
+hundredths), the reflection delay in 255 steps of 300 ms. The reverb class
+(ANAM) is the vanilla reverb's nearest it, which the table named before.
+
+### <a id="exterior-spaces"></a>Exterior acoustic spaces and incidental music (built 2026-11-30, not played)
+
+`spike/exterior_spaces.py`. Outdoors FO4 plays region sounds, looping beds
+among them (`AMBExtFoothillsBedA01LP` by day, `A02LP` by night, chance 1,
+all weathers), so the cells of a worldspace sharing an FNV space list a
+region with the space's loops at chance 1, each under its hours, and the
+sounds of the region the space names. The beds use vanilla's `SOMStereo`
+output model, heard all around.
+
+A region's incidental music (RDSI) is a media set of type 3: a day sound and
+a night sound played at random intervals (minimum and maximum seconds) where
+no audio marker's music plays. Each becomes a region sound under its hours
+(6 to 20, and the rest) at a chance of one over the mean interval, listed by
+the cells no music zone reaches. **Unverified:** that the engine rolls a
+region sound's chance once a second.
 
 ## <a id="looping-sounds"></a>Looping sounds (built 2026-10-19, played 2026-10-21)
 
@@ -6527,12 +6600,20 @@ message and first script frame:
 FNV gives a reference a radiation rate (XRAD, rads a second; 119 in
 FalloutNV.esm) over its radius (XRDS). FO4 has no such field: it places
 hazards (PHZD; 981 in Fallout4.esm, nearly all its generic
-`RadiationHazard<Light|Strong|Deadly><256..2048>`). Their spells deal 1, 3
-and 6 a tick (with 10, 30 and 60 beside). `fo4_import/spike/radiation.py`
-places the hazard whose grade is nearest the reference's rate and whose
-radius is nearest its own (256 without one). The hazard stands at the
-reference's position, persistent and initially disabled as the reference
-is, whether or not the reference's base converts.
+`RadiationHazard<Light|Strong|Deadly><256..2048>`). Their spells give 10, 30
+and 60 rads a second (and heal a ghoul 1, 3 and 6).
+`fo4_import/spike/radiation.py` places a hazard at the reference's position,
+persistent and initially disabled as the reference is, whether or not the
+reference's base converts.
+
+Built 2026-11-30, not played: each of FNV's 59 (rate, radius) pairs is a
+hazard of its own, a copy of `RadiationHazardLight256` with the pair's radius
+(in feet, 256/12 units each), its taper at vanilla's share of it, and a copy
+of `RadiationHazardLight` at FNV's rate (14 rates, 0.2 to 720 rads a second;
+29 references at 1, 26 at 5, 15 at 10). Before, the three vanilla grades
+played FNV's 1 rad a second at 10. Other plugins' XRAD references: FO3 508,
+Point Lookout 87, Lonesome Road 56, Old World Blues 41, The Pitt 38, Broken
+Steel 25, Anchorage 8, Zeta 4.
 
 Region: 6 hazards.
 
@@ -6968,28 +7049,40 @@ duration.
 
 **The mapping** (`fo4_import/spike/music.py`):
 
-- **Controllers.** A controller takes its first location set, else its
-  first neutral set. Standing variants, battle sets (FO4's own combat
-  music plays) and incidental sets are left out. A controller with neither
-  kind of set is silent; `musCtrlAAAntiMusic` has only battle sets.
-- **Location sets.** A location set becomes a music type of its outer layer
-  (the low stem, heard across the whole radius): a day track and a night
-  track, each if FNV enables it (PNAM). FNV stacks mid and high stems
-  closer in; FO4 cannot layer by distance.
+- <a id="music-standing"></a>**Controllers (2026-11-30, not played).** A
+  controller's NAM1 says which list plays while nobody of its faction (RNAM)
+  is near (neutral, enemy, ally, friend, location or none); with one near,
+  FNV takes the list of `GetFactionReaction(faction, PlayerFaction)`
+  (`MediaLocationController::Update`). It rotates through the list. FO4's
+  music type cycles the tracks of the whole list, and a reaction with a list
+  of its own plays its tracks under `GetFactionCombatReaction` (the same
+  four values), the others not under those. Whether a member is near is not
+  tested. Battle sets are left out: FO4's combat music (`MUSzCombat`,
+  priority 8) is picked over any zone music (80), and vanilla has a place's
+  own combat music only by script (`MusicType.Add`, priority 7).
+  `musCtrlAAAntiMusic` has only battle sets and is silent.
+- **Location sets (2026-11-30, not played).** FNV plays one stem at a time:
+  the enabled one of the smallest boundary still over
+  `100 * (distance / radius)^2` (`MediaSet`; day JNAM, KNAM, LNAM, night
+  MNAM, NNAM, ONAM, mostly 100, 66.6 and 33.3). So each boundary is a zone
+  of its own, of radius `R * sqrt(boundary / 100)`, over the wider ones, with
+  a day track and a night track. Only the stems' crossfade in step is lost.
 - **Dungeon sets and music types.** A dungeon set plays its explore loop.
   An FNV MUSC naming a file plays it; one naming a folder, or none, is
   silence.
-- **Interiors.** An interior's music (XCMO) is its audio marker's, else
-  its MUSC's. Every built interior has exactly one marker.
+- **Interiors.** An interior's music (XCMO) is its audio marker's outer
+  stem, else its MUSC's. Every built interior has exactly one marker.
 - **Outdoors.** Each audio marker becomes a music region: a 16-sided
   polygon of its radius, with the sound entry (RDAT type 7) naming the
-  music (RDMO). Its priority rises as radii shrink (10 for the widest), so
-  a town's zone wins over the desert around it. Every cell it reaches
+  music (RDMO). Its priority is one over the highest wider zone it overlaps
+  (10 for the widest), so a town's zone wins over the desert around it. Every cell it reaches
   lists it (XCLR). The worldspace's music (ZNAM) is silence, as FNV is
   between zones.
 - **Files and sources.** Music files convert to `Data\Music\FNV` with the
   sound jobs. Media sets, controllers and markers are read from
   FalloutNV.esm (the export does not decode MSET or ALOC).
+- **Region music.** No FNV, FO3 or DLC region has any (RDMO), so there is
+  none to convert.
 
 Region: 14 music types, 22 tracks on 16 files (14 MB), 20 music regions;
 28 interiors with music, 9 of them silent.

@@ -26,6 +26,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.grass import Grasses
 from fo4_import.spike.land_layers import land_textures
 from fo4_import.spike.navmesh import grid_parent
+from fo4_import.spike.exterior_spaces import ExteriorSpaces
 from fo4_import.spike.music import music_of
 from fo4_import.spike.glow_cards import glow_cards
 from fo4_import.spike.regions import imposters, regions_of
@@ -188,8 +189,7 @@ class Exterior:
         world, persistent_cell = builder.fnv_id(self.world['FormID']), builder.fnv_id(self.persistent_cell)
         builder.world_imagespace = world_imagespace(int(self.world['FormID'], 16))
         actors, regions = actors or {}, regions_of(builder)
-        zones = music_of(builder).zones(world, int(self.persistent_cell, 16),
-                                        {grid: int(r['FormID'], 16) for grid, r in self.cells.items()})
+        zones = self._audio(builder, world)
         cells, kept = {}, place(self.persistent)[0] + b''.join(actors.get(self.persistent_cell, (b'', b'')))
         lands = {grid: self.land.get(self.cells[grid]['FormID']) for grid in sorted(self.cells)}
         grassy = frozenset(k for k, r in self._ltex_records().items() if _grass_count(r))
@@ -213,6 +213,14 @@ class Exterior:
                              for grid, (fid, temp, spot, water, xclr) in cells.items()})
         builder.counts['exterior cells'] = len(cells)
         return record + pack_group(WORLD_CHILDREN, struct.pack('<I', world), children)
+
+    def _audio(self, builder, world: int) -> dict:
+        """{FNV cell: [FO4 regions]}: its music zones (music), its acoustic space and incidental music."""
+        cells = {grid: int(r['FormID'], 16) for grid, r in self.cells.items()}
+        music = music_of(builder)
+        zones = music.zones(world, int(self.persistent_cell, 16), cells)
+        spaces = ExteriorSpaces(builder, world, cells).by_cell(music.scored)
+        return {cell: (*zones.get(cell, ()), *spaces.get(cell, ())) for cell in cells.values()}
 
     def _world(self, builder, fid: int) -> bytes:
         """The WRLD record: FNV's name, location, climate (weathers.py), world map (_world_map) and the block's

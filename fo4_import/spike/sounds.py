@@ -38,6 +38,10 @@ LOOP_TEMPLATE, ONE_SHOT_TEMPLATE = 'AMBSteamVaultPipeA', 'DRSWoodSingleLightLoad
 SONG_TEMPLATE = 'MUSRadioDiamondBillieHolidayCrazyHeCallsMe'
 #: The template fields an SNDR keeps: type, category, output model, playback flags, priority and attenuation.
 KEPT = (b'CNAM', b'GNAM', b'ONAM', b'LNAM', b'BNAM')
+#: The output model of vanilla's beds: region loops and 62 of 63 acoustic space loops.
+BED_MODEL = 'SOMStereo'
+#: FO4 SNDR type (CNAM) of a compound: every child whose conditions pass plays.
+COMPOUND = 0x54651A43
 #: Vanilla's plain mono output models (SOPM), one per attenuation distance; ATTN's byte offset of that distance.
 MONO_MODEL, AT_MAX_DISTANCE = re.compile(r'SOMMono\d{5}'), 12
 #: FNV SNDD's maximum attenuation distance unit, in game units.
@@ -81,9 +85,11 @@ class Sounds:
             name = subs.get(b'EDID', b'').rstrip(b'\0').decode()
             if name in (LOOP_TEMPLATE, ONE_SHOT_TEMPLATE, SONG_TEMPLATE):
                 self.templates[name] = subs
-        self.models = {}
+        self.models, self.bed_model = {}, 0
         for rec, _ in walk(builder.fo4, b'SOPM'):
             subs = dict(subrecords(rec.body))
+            if subs.get(b'EDID') == BED_MODEL.encode() + b'\0':
+                self.bed_model = rec.form_id
             if MONO_MODEL.fullmatch(subs.get(b'EDID', b'').rstrip(b'\0').decode()) and b'ATTN' in subs:
                 self.models.setdefault(struct.unpack_from('<f', subs[b'ATTN'], AT_MAX_DISTANCE)[0], rec.form_id)
 
@@ -120,6 +126,21 @@ class Sounds:
         rec = self.records.get(fnv)
         files = self._files(rec) if rec else []
         return self._write(fnv, rec, files, layer=(key, edid, conditions)) if files else 0
+
+    def bed(self, fnv: int, key: str, edid: str, conditions: bytes) -> int:
+        """Looping SOUN `fnv` as `edid` under `conditions`, heard all around (BED_MODEL); 0 if it has no file."""
+        rec = self.records.get(fnv)
+        files = self._files(rec) if rec else []
+        template = {**self.playback(rec, self.templates[LOOP_TEMPLATE]),
+                    b'ONAM': struct.pack('<I', self.bed_model)} if files else None
+        return self._write(fnv, rec, files, template, (key, edid, conditions)) if files else 0
+
+    def compound(self, fid: int, edid: str, parts: list) -> None:
+        """Write compound descriptor `edid` of descriptors `parts` on `fid`."""
+        subs = pack_subrecord('EDID', edid.encode() + b'\0') + pack_u32('CNAM', COMPOUND)
+        subs += b''.join(pack_u32('DNAM', part) for part in parts)
+        self.builder.writer.add_record('SNDR', pack_fo4_record('SNDR', fid, 0, subs))
+        self.builder.counts['SNDR'] += 1
 
     def marker(self, fnv: int) -> 'int | None':
         """The FO4 sound marker placing FNV SOUN `fnv`'s descriptor, made once; None without one."""

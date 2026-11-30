@@ -1860,15 +1860,6 @@ def test_a_weather_region_keeps_its_areas_in_order_and_only_its_weather_entries(
     assert dict(subs)[b'RDWT'] == struct.pack('<IiI', 0x031237D7, 100, 0)
 
 
-def test_a_radioactive_reference_takes_the_nearest_vanilla_hazard():
-    """FNV's rate picks the grade (1, 3, 6 a tick), its radius the size; no radius reads as the smallest."""
-    from fo4_import.spike import radiation as RA
-    table = {(g, r): i for i, (g, r) in enumerate((g, r) for g in RA.GRADES for r in (256, 512, 768, 2048))}
-    assert RA.nearest(table, 1.0, None) == table[('Light', 256)]
-    assert RA.nearest(table, 4.0, 700.0) == table[('Strong', 768)]
-    assert RA.nearest(table, 720.0, 10.0) == table[('Deadly', 256)]
-
-
 def test_a_music_zone_reaches_the_cells_its_radius_touches():
     """A marker's zone is a 16-gon of its radius; a cell counts when any of it lies within the radius."""
     from fo4_import.spike import music as MU

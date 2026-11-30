@@ -1,33 +1,39 @@
-"""FNV radioactive references (XRAD) as Fallout 4's: a vanilla radiation hazard placed where the reference stands.
+"""FNV radioactive references (XRAD) as Fallout 4's: a hazard of FNV's own rate and radius placed where one stands.
 
 FNV gives a reference a radiation rate (XRAD, rads a second) over its radius
 (XRDS). FO4 has no such field: it places hazards (PHZD), 981 in
-Fallout4.esm, nearly all its generic RadiationHazard<grade><radius> (Light,
-Strong, Deadly; 256 to 2048 units). Their spells deal 1, 3 and 6 a tick
-(with 10, 30 and 60 beside). A radioactive reference gets the hazard whose
-grade is nearest its rate and whose radius is nearest its own (256 without
-one), at its position, persistent and initially disabled as it is. XRAD and XRDS are read from
-FalloutNV.esm.
+Fallout4.esm, nearly all its generic RadiationHazard<grade><radius>, whose
+spells raise the same 0 to 1000 rads by 10, 30 or 60 a second. Each FNV
+(rate, radius) pair becomes a copy of TEMPLATE: its radius in feet
+(UNITS_PER_FOOT) with the template's taper scaled, its spell a copy at FNV's
+rate (a ghoul's heal keeps vanilla's tenth of it). One is placed at each
+radioactive reference, persistent and initially disabled as it is. XRAD and
+XRDS are read from FalloutNV.esm.
 
 See: docs/fork/fo4_pipeline.md#radiation
 """
 
 import functools
-import re
 import struct
 
 from fo4_import.base.install import source_walk
+from fo4_import.base.strings import as_text
+from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike import records as R
 from fo4_import.spike.placement import place, starts_disabled
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
+from tes5_import.base.tes5_reader import subrecords, walk
+from tes5_import.base.writer import pack_subrecord
 
-#: Fallout4.esm's generic hazards by name, and each grade's per-tick radiation.
-HAZARD = re.compile(r'RadiationHazard(Light|Strong|Deadly)(\d+)$')
-GRADES = {'Light': 1.0, 'Strong': 3.0, 'Deadly': 6.0}
-#: A radioactive reference's radius when FNV gives none (the smallest hazard's).
-DEFAULT_RADIUS = 256
-#: ledger site of a placed hazard (key: the FNV reference).
-HAZARD_SITE = 'FNV radiation hazard'
+#: The Fallout4.esm hazard every one copies, and the spell its DNAM names.
+TEMPLATE, SPELL_TEMPLATE = 'RadiationHazardLight256', 'RadiationHazardLight'
+#: A hazard's radius unit (feet) in game units, as RadiationHazard*256 to 2048 hold 12 to 96.
+UNITS_PER_FOOT = 256 / 12
+#: A radioactive reference's radius when FNV gives none (the smallest vanilla hazard's).
+DEFAULT_RADIUS = 256.0
+#: Byte offsets in HAZD DNAM: radius, spell, the taper's full-effect radius.
+RADIUS_AT, SPELL_AT, FULL_AT = 4, 24, 40
+#: ledger sites: a placed hazard (key: the FNV reference), a hazard (key: rate and radius), its spell (key: rate).
+HAZARD_SITE, BASE_SITE, SPELL_SITE = 'FNV radiation hazard', 'FNV radiation hazard base', 'FNV radiation hazard spell'
 
 
 @functools.cache
@@ -42,22 +48,74 @@ def radioactive() -> dict:
     return out
 
 
-def hazards(fo4: bytes) -> dict:
-    """{(grade, radius): FormID} of Fallout4.esm's generic radiation hazards."""
-    out = {}
-    for rec, _ in walk(fo4, b'HAZD'):
-        found = HAZARD.match((first_sub(rec.body, b'EDID') or b'').rstrip(b'\0').decode())
-        if found:
-            out[(found[1], int(found[2]))] = rec.form_id
+def named(fo4: bytes, sig: bytes, edid: str) -> tuple:
+    """(FormID, [(tag, data)]) of Fallout4.esm's `sig` record named `edid`."""
+    name = edid.encode() + b'\0'
+    rows = ((r.form_id, list(subrecords(r.body))) for r, _ in walk(fo4, sig))
+    return next(row for row in rows if row[1][0] == (b'EDID', name))
+
+
+def spell_at(subs: list, edid: str, fits: list) -> bytes:
+    """Spell `subs` [(tag, data)] as `edid`, its effects in order at `fits` (magnitude, seconds)."""
+    out, left = b'', list(fits)
+    for tag, data in subs:
+        if tag == b'EDID':
+            data = edid.encode() + b'\0'
+        elif tag == b'EFIT':
+            magnitude, seconds = left.pop(0)
+            data = struct.pack('<f', magnitude) + data[4:8] + struct.pack('<I', seconds)
+        out += pack_subrecord(tag.decode(), as_text(tag, data))
     return out
 
 
-def nearest(table: dict, rate: float, radius: 'float | None') -> int:
-    """The hazard of `table` (hazards()) nearest FNV rate `rate` and radius `radius`."""
-    grade = min(GRADES, key=lambda g: abs(GRADES[g] - rate))
-    sizes = [r for g, r in table if g == grade]
-    size = min(sizes, key=lambda r: abs(r - (radius or DEFAULT_RADIUS)))
-    return table[(grade, size)]
+class Hazards:
+    """FO4 hazards and their spells for FNV (rate, radius) pairs, written once each through a cell builder."""
+
+    def __init__(self, builder):
+        """Read Fallout4.esm's templates."""
+        self.builder, self.made, self.spells = builder, {}, {}
+        self.hazard, self.spell = named(builder.fo4, b'HAZD', TEMPLATE)[1], named(builder.fo4, b'SPEL', SPELL_TEMPLATE)[1]
+        self.fits = [struct.unpack('<f4xI', data) for tag, data in self.spell if tag == b'EFIT']
+
+    def of(self, rate: float, radius: 'float | None') -> int:
+        """The hazard of `rate` rads a second over `radius` game units, written once."""
+        key = (rate, radius or DEFAULT_RADIUS)
+        if key not in self.made:
+            self.made[key] = self._write(*key)
+        return self.made[key]
+
+    def _write(self, rate: float, radius: float) -> int:
+        """Write the hazard of `rate` over `radius`; its FormID."""
+        fid = self.builder.writer.derive_formid(BASE_SITE, f'{rate:g} {radius:g}')
+        subs = b''
+        for tag, data in self.hazard:
+            if tag == b'EDID':
+                data = f'FNV_Radiation{fid & 0xFFFFFF:06X}'.encode() + b'\0'
+            elif tag == b'DNAM':
+                data = self._data(bytearray(data), rate, radius)
+            subs += pack_subrecord(tag.decode(), as_text(tag, data))
+        self.builder.writer.add_record('HAZD', pack_fo4_record('HAZD', fid, 0, subs))
+        self.builder.counts['radiation hazard bases'] += 1
+        return fid
+
+    def _data(self, dnam: bytearray, rate: float, radius: float) -> bytes:
+        """Template DNAM `dnam` at `rate` and `radius`, its taper starting at the same share of the radius."""
+        full = struct.unpack_from('<f', dnam, FULL_AT)[0] / struct.unpack_from('<f', dnam, RADIUS_AT)[0]
+        feet = radius / UNITS_PER_FOOT
+        struct.pack_into('<f', dnam, RADIUS_AT, feet)
+        struct.pack_into('<I', dnam, SPELL_AT, self._spell(rate))
+        struct.pack_into('<f', dnam, FULL_AT, feet * full)
+        return bytes(dnam)
+
+    def _spell(self, rate: float) -> int:
+        """The hazard spell of `rate` rads a second, written once."""
+        if rate not in self.spells:
+            fid = self.spells[rate] = self.builder.writer.derive_formid(SPELL_SITE, f'{rate:g}')
+            scale = rate / self.fits[0][0]
+            body = spell_at(self.spell, f'FNV_RadiationSpell{fid & 0xFFFFFF:06X}',
+                            [(magnitude * scale, seconds) for magnitude, seconds in self.fits])
+            self.builder.writer.add_record('SPEL', pack_fo4_record('SPEL', fid, 0, body))
+        return self.spells[rate]
 
 
 def hazard_ref(builder, ref: dict, persistent: bool) -> bytes:
@@ -65,8 +123,8 @@ def hazard_ref(builder, ref: dict, persistent: bool) -> bytes:
     found = radioactive().get(int(ref['FormID'], 16))
     if not found:
         return b''
-    builder.hazards = builder.hazards or hazards(builder.fo4)
+    builder.hazards = builder.hazards or Hazards(builder)
     fid = builder.writer.derive_formid(HAZARD_SITE, ref['FormID'])
     builder.counts['radiation hazards'] += 1
-    return R.pack_refr(fid, nearest(builder.hazards, *found), *place(ref), persistent=persistent,
+    return R.pack_refr(fid, builder.hazards.of(*found), *place(ref), persistent=persistent,
                        disabled=starts_disabled(ref, builder.ref_ids), sig='PHZD')
