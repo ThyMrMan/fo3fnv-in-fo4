@@ -57,8 +57,8 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 | Package flags dropped: No Idle Anims (29), Pretend In Combat (53), No Warn/Attack (250), Avoid Radiation (659) | not converted | [G2](#g2) (Avoid Radiation stays drift) |
 | Script `UseWeapon` (8 sites) fires without aiming; package timers (`SetPackDuration`, 12) | not converted | [G2](#g2) |
 | Package-level combat styles (14 packages) | not converted | [G2](#g2) |
-| Combat styles all start from FO4's default style, so creatures lose their stand-in's (deathclaws' charge) | FO4's | [G3](#g3) |
-| Continue During Combat kept only for Guard packages (399 packages set it) | FO4's | [G4](#g4) |
+| Combat styles all started from FO4's default style, so creatures lost their stand-in's (deathclaws' charge); built 2026-11-30, not played | FO4's | [G3](#g3) |
+| Continue During Combat kept only for Guard packages (399 packages set it); Cowardly actors' Patrols and creatures built 2026-11-30, not played | FO4's | [G4](#g4) |
 | No navmesh cover; FNV's cover triangles never exported (1,659 of 4,771 navmeshes have them) | not converted | [G5](#g5) |
 | Own-rig creatures have no staggers, and no hit, aware or idle sounds | not converted | [G6](#g6) |
 
@@ -193,39 +193,77 @@ The plan was one pass over `spike/packages.py` and `spike/acquire.py`:
   target; `SetPackDuration` as an end time the package conditions read;
 - package combat styles: export PACK `CNAM` and write FO4's.
 
-### <a id="g3"></a>G3. Combat style pass (about 1 day, no DLL)
+### <a id="g3"></a>G3. Combat style pass (built 2026-11-30, not played; no DLL)
 
-`spike/combat_styles.py` `pack_style` starts each creature's style from its
-stand-in race's vanilla style body (deathclaws keep Charging), keyed by
-(FNV style, stand-in style). NPC styles keep their ids. FNV has no ranged
-accuracy field, so FO4's stays: setting one would be a heuristic.
+[A creature's style starts from its stand-in's](fo4_pipeline.md#creature-styles)
+(`spike/creature_styles.py`), keyed by (FNV style, stand-in style), so
+deathclaws keep Charging. NPC and package styles keep their ids. FNV has no
+ranged accuracy field, so FO4's stays.
 
-Measured 2026-11-29 (`temp/g3_style_census.py` over the work exports;
-counts are creatures with an entry, an upper bound on those written):
 - **Only `stats` and `fnv` creatures.** `rig` (309 FNV, 27 FO3, 199 in DLC)
   and `speaker` creatures are copies of `EncMolerat01Template` or the
-  protectron only as a vehicle, so the molerat's style (Flanking, no
-  strafe) would be wrong for them.
-- **Changed:** FalloutNV.esm 741 creatures into 42 (FNV style, stand-in
-  style) records; Fallout3.esm 309 into 24.
-- **FormIDs:** 23 FNV and 21 FO3 FNV-keyed styles are used only by those
-  creatures, plus 20 DLC-own styles (Honest Hearts 10). The ledger's
-  `legacy` hand-over gives each one's id to one of its pairs, so none goes
-  away; a style split across stand-ins gets new records for the others.
+  protectron only as a vehicle, and keep the default body.
 - **What the stand-in brings:** deathclaws Charging, throws and the bash
   multipliers (flags 0x1 to 0x38). csDeathclaw, csDogmeatRevised,
   csEyebot and csMolerat clear Dueling, so FNV's converted circle and
   fallback stop acting for them. csRadRoach differs in nothing.
-- Package styles: 14 FNV and 17 FO3 packages, read from the plugins; the
-  work export (2026-11-23) predates G2 and has no `CNAM.CombatStyle`.
+- **Measured 2026-11-30**, the shipped code's hand-over run against the
+  built plugins of 2026-11-28/29 and their ledgers. Creature records are
+  those found as `FNV_<EditorID>` or its Traits copy, so sized copies are
+  not counted. "New" counts a DLC's pair that its master also has, which
+  then uses the master's record, so it is an upper bound there:
 
-### <a id="g4"></a>G4. Combat overrides (about 1 day, needs a gunfight play test)
+  | Plugin | Creatures changed | Pairs | Old ids handed over | Old ids unused | New ids |
+  |---|---|---|---|---|---|
+  | FalloutNV | 356 | 33 | 18 | 0 | 15 |
+  | Fallout3 | 289 | 24 | 21 (23 without a fresh export) | 0 | 3 (1) |
+  | DeadMoney | 43 | 7 | 2 | 1 | 5 |
+  | HonestHearts | 50 | 10 | 9 | 0 | 1 |
+  | OldWorldBlues | 131 | 16 | 4 | 0 | 12 |
+  | LonesomeRoad | 51 | 7 | 1 | 0 | 6 |
+  | Anchorage | 16 | 4 | 0 | 0 | 4 |
+  | ThePitt | 12 | 4 | 1 | 0 | 3 |
+  | BrokenSteel | 58 | 15 | 0 | 0 | 15 |
+  | PointLookout | 21 | 9 | 1 | 0 | 8 |
+  | Zeta | 8 | 2 | 0 | 0 | 2 |
 
-Widen Continue During Combat from Guard to UseWeapon and Patrol, add
-creature override lists, and check whether converted NPCs still get
-`DefaultCombatMasterPackage` (vanilla's override lists keep it). Travel and
-Follow while fighting stay drift: an FO4 override Travel stops the actor
-fighting.
+  The kept styles keep their ids. The one id that goes unused is Dead
+  Money's `NVDLC01HoloRangedCombatStyle`.
+- 🛑 **Re-export before building Fallout3.esm.** The work export
+  (2026-11-23) has no `CNAM.CombatStyle`, so packages' styles are unseen.
+  `CSLibertyPrime` (7 packages) and `CSRoboBrain` (1) would then hand their
+  ids to creature pairs, and a later build from a fresh export would move
+  them. FalloutNV's and the NV DLCs' package styles overlap no handed-over
+  style.
+
+### <a id="g4"></a>G4. Combat overrides (built 2026-11-30, not played; no DLL)
+
+[Findings and code](fo4_pipeline.md#combat-patrol).
+
+- **Use Weapon gets none.** FNV ignores Continue During Combat on it
+  (`ShouldUseCombatControllerForPackage`, 0x9078d0; the GECK page says
+  "Invalid"), so FNV's 43 flagged Use Weapons were never drift.
+- **Patrol, only for Cowardly actors.** An FO4 override Patrol replaces
+  fighting, so a fighter's would stop it shooting. Cowards (Confidence 0)
+  never fight. Runners: FalloutNV 32 NPCs (the Hoover Dam civilians,
+  engineers and crowd troopers) and 1 creature; Fallout3 1 and 1
+  (`Sammy`, `CG02Radroach`); Old World Blues 3 creatures; the other DLCs
+  none of their own. Fighters' patrols stay drift: 16 NPCs and 8 creatures
+  in FalloutNV, 13 and 10 in Fallout3.
+- **Creatures get lists.** Creature Guard runners: FalloutNV 19 (8 plain,
+  which gain the list; 11 templated, which had it), Fallout3 42 (4 and 38);
+  plain ones in Dead Money 3, Old World Blues 5, Lonesome Road 1 and
+  Anchorage 3.
+- **`DefaultCombatMasterPackage`:** converted NPCs on human bodies never
+  carried it; stand-in bodies that do keep it. It only acts on actors
+  linked by a `DMP_Combat_*` keyword, which FNV links lack, so it never
+  fires. Our own lists now end with it, like vanilla's.
+- **FormIDs:** existing override packages and lists keep their ids; Patrol
+  copies, lists holding one, and creatures' lists are new.
+- **Left as drift:** Travel and Follow. Fallout 4 also picks the first valid
+  override in list order, whichever package FNV had current. A Guard's hold
+  keeps the package's raw radius, where FNV fights out to
+  max(1.5 x radius, 384) (0x980ae0).
 
 ### <a id="g5"></a>G5. Navmesh cover (3 to 5 days, no DLL)
 
@@ -434,7 +472,7 @@ in a variable, and one that returns a value.
 
 - [G8](#g8)'s aid items move FNV forms off Fallout4.esm records: FormID
   drift for saves.
-- [G3](#g3) leaves creature-only style records unused: count them.
+- [G3](#g3) leaves 1 style id unused (approved; counted there).
 - [G11](#g11) is new DLL code.
 - A V.A.T.S. pause would reverse the user's 2026-10-29 choice.
 

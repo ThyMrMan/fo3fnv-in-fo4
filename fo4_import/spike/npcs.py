@@ -71,8 +71,6 @@ TEMPLATE_PARTS, TEMPLATE_SLOTS = 0x3FF, 13
 USE_DEF_PACKS, USE_ATTACKS, USE_KEYWORDS, ALL_PARTS = 0x400, 0x800, 0x1000, 0x1FFF
 #: Fallout4.esm's Citizen, the commonest class of its human NPCs that set one (323); DocWeathers' is a turret's.
 HUMAN_CLASS = 0x1326B
-#: The tags vanilla's ECOR (all 1,339) comes right before.
-ECOR_BEFORE = (b'FCPL', b'RCLR', b'PRKZ', b'PRKR', b'PRPS', b'FTYP', b'NTRM', b'COCT')
 #: The tags vanilla's PRKZ and PRKR come right before (xEdit's NPC_ order; AIDT is in every NPC).
 PERKS_BEFORE = (b'PRPS', b'FTYP', b'NTRM', b'COCT', b'CNTO', b'AIDT')
 #: The tag an NPC_'s VMAD comes right before (it follows EDID).
@@ -488,7 +486,10 @@ class Npcs:
         See: docs/fork/fo4_pipeline.md#combat-styles
         """
         traits, left = self._traits(rec)
-        return None if left else self.builder.combat_styles.edit(traits)
+        if left:
+            return None
+        creature = int(rec['FormID'], 16) in self.creatures.records
+        return self.creatures.combat_style(traits) if creature else self.builder.combat_styles.edit(traits)
 
     def _traits(self, rec: dict) -> tuple:
         """(record, left) `rec`'s traits chain reaches (template_source)."""
@@ -691,9 +692,7 @@ class Npcs:
         rec, packages = self.source(fnv, USE_PACKAGES) or {}, self.builder.packages
         made = packages.for_npc(rec, self.form_map) if listed(rec) else [STAY_AT_EDITOR]
         self.builder.counts['NPC with no packages (stays at its placed spot)'] += not listed(rec)
-        listed_edit = R.packages_edit(made)
-        combat = packages.combat_list(rec)
-        return composed(listed_edit, R.with_sub(b'ECOR', struct.pack('<I', combat) if combat else b'', ECOR_BEFORE))
+        return composed(R.packages_edit(made), packages.combat_edit(rec, self.source(fnv, USE_AI_DATA)))
 
     def _head_assets(self) -> hair.Fo4Assets:
         """Fallout4.esm's head parts and the game's archives (hair.Fo4Assets), read once."""

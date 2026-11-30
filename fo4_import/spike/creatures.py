@@ -45,6 +45,7 @@ from fo4_import.spike.actor_data import (ACBS_ALLOW_PC_DIALOGUE, BASE_DATA_FLAGS
                                         UNARMED_DAMAGE, UNIQUE, StatTables, added_health, hit_proof, race_unarmed,
                                         with_actor_data)
 from fo4_import.spike.creature_sounds import USE_MODEL, CreatureSounds
+from fo4_import.spike.creature_styles import CreatureStyles
 from fo4_import.spike.creature_tint import tinted, tinted_materials
 from fo4_import.spike.npc_skills import level_combat_ability, merged_prps, with_creature_skills
 from fo4_import.spike.attack_spells import AttackSpells
@@ -54,8 +55,8 @@ from fo4_import.rig.gun_mods import GunMods
 from fo4_import.spike.creature_routes import TARGETS, Routes
 from fo4_import.spike.creature_speed import Fo4Speeds, fnv_run_speed, heights, with_height, with_speed_mult
 from fo4_import.spike.replacements import CREATURE_TYPES, creature_entry, targets
-from fo4_import.spike.npcs import (USE_AI_DATA, USE_BASE_DATA, USE_FACTIONS, USE_INVENTORY, USE_SCRIPT, USE_STATS,
-                                   USE_TRAITS, composed, faction_snams, script_of, template_source, vendor_snam,
+from fo4_import.spike.npcs import (USE_AI_DATA, USE_BASE_DATA, USE_FACTIONS, USE_INVENTORY, USE_PACKAGES, USE_SCRIPT,
+                                   USE_STATS, USE_TRAITS, composed, faction_snams, script_of, template_source, vendor_snam,
                                    with_factions, with_inventory, with_script)
 from fo4_import.spike.entry_condition import condition_of
 from fo4_import.spike.stand_in_fields import checked
@@ -149,7 +150,7 @@ class Creatures:
         self.speeds = Fo4Speeds(builder.fo4)
         self.sounds = CreatureSounds(builder, self.records)
         self.attack_spells, self.gun_mods = AttackSpells(builder), GunMods(builder)
-        self.talking = TalkingMachines(builder, export_dir, data_dir)
+        self.talking, self.styles = TalkingMachines(builder, export_dir, data_dir), CreatureStyles(self, export_dir)
 
     @staticmethod
     def _index(fo4: bytes, keyed: dict) -> tuple:
@@ -238,10 +239,15 @@ class Creatures:
                if rec[f'Item[{i}].FormID'] == gun.get('NAM0')]
         return [(ammo, own[0] if own else ARMED_AMMO, None)] if ammo else []
 
+    def table_entry(self, rec: dict) -> tuple:
+        """(entry, key) the replacement table has for FNV creature `rec`."""
+        return creature_entry(self.builder.table, rec, skeleton_folder(rec.get('Model.MODL', '')),
+                              self.builder.perks.spell_names)[:2]
+
     def _entry(self, rec: dict) -> tuple:
-        """(entry, key) of FNV creature `rec` (replacements.creature_entry), else its folder's route (Routes)."""
+        """(entry, key) of FNV creature `rec` (table_entry), else its folder's route (Routes)."""
         folder = skeleton_folder(rec.get('Model.MODL', ''))
-        entry, key, _ = creature_entry(self.builder.table, rec, folder, self.builder.perks.spell_names)
+        entry, key = self.table_entry(rec)
         route = self.routes.of(folder) if entry is None and not _model_templated(rec) else None
         return (route.entry, folder) if route else (entry, key)
 
@@ -307,7 +313,7 @@ class Creatures:
         self.builder.writer.add_record('NPC_', R.clone_npc(
             fid, npc.body, npc.flags, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), STAND_IN_TIES,
             edit=checked(self.builder.counts, npc.body, rec['EditorID'], composed(
-                R.packages_edit(packages), self._actor_data(rec), self._voice(rec), self._keywords(rec),
+                self._packages(rec, packages), self._actor_data(rec), self._voice(rec), self._keywords(rec),
                 self._combat_style(rec), self._attacks(rec, npc), *self.own_parts(rec),
                 *self._sized(rec, npc, stats), self.inventory(rec, npc, True)))))
 
@@ -316,7 +322,7 @@ class Creatures:
         skin (talking_machines); its look is placed beside it (speaker_look)."""
         npc = self.npcs[entry.edid.lower()]
         race, skin = self.talking.race()
-        edit = composed(R.packages_edit(packages), self._actor_data(rec), self._voice(rec), self._keywords(rec),
+        edit = composed(self._packages(rec, packages), self._actor_data(rec), self._voice(rec), self._keywords(rec),
                         self._combat_style(rec), *self.own_parts(rec), self.inventory(rec, npc, False))
         self.builder.writer.add_record('NPC_', R.clone_npc(
             fid, npc.body, npc.flags, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), STAND_IN_TIES,
@@ -359,7 +365,7 @@ class Creatures:
         speed = float(stats.get('ACBS.SpeedMultiplier', 100) or 100)
         template_race = self.rigs.templates.get(b'RACE', rig.template['race'])[0].form_id
         height = self._base_scale(rec, stats) / self.speeds.race_height(template_race)
-        edit = composed(R.packages_edit(packages), self._actor_data(rec), self._voice(rec), self._keywords(rec),
+        edit = composed(self._packages(rec, packages), self._actor_data(rec), self._voice(rec), self._keywords(rec),
                         self._combat_style(rec), *self.own_parts(rec), with_speed_mult(speed),
                         with_height(height, height), self.inventory(rec, npc, False, bool(rig.guns)),
                         self.gun_mods.edit(self._guns(self.source(rec, USE_INVENTORY))) if rig.guns else None,
@@ -368,9 +374,25 @@ class Creatures:
             fid, npc.body, npc.flags, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), STAND_IN_TIES,
             edit=checked(self.builder.counts, npc.body, rec['EditorID'], lambda subs: _on_race(edit(subs), race, skin))))
 
+    def _packages(self, rec: dict, packages: list):
+        """The edit giving plain copy `rec` FO4 `packages` and, when they are FNV's, its combat override list.
+        See: docs/fork/fo4_pipeline.md#combat-patrol
+        """
+        if packages == [SANDBOX]:
+            return R.packages_edit(packages)
+        ai, left = template_source(self.records, rec, USE_AI_DATA)
+        held = self.builder.packages.combat_edit(self.source(rec, USE_PACKAGES), None if left else ai)
+        return composed(R.packages_edit(packages), held)
+
     def _combat_style(self, rec: dict):
-        """The ZNAM edit of plain copy `rec`: its traits source's FNV style, converted."""
-        return self.builder.combat_styles.edit(self.source(rec, USE_TRAITS))
+        """The ZNAM edit of plain copy `rec` (combat_style of its traits source)."""
+        return self.combat_style(self.source(rec, USE_TRAITS))
+
+    def combat_style(self, traits: dict):
+        """The ZNAM edit of a creature of traits `traits`: CreatureStyles.edit.
+        See: docs/fork/fo4_pipeline.md#creature-styles
+        """
+        return self.styles.edit(traits, self._entry(traits)[0])
 
     def _attacks(self, rec: dict, npc):
         """The attack-list edit of FNV creature `rec` on stand-in NPC `npc` (creature_attacks); None when the
@@ -543,7 +565,7 @@ class Creatures:
         armo = self._skin(int(rec['FormID'], 16), entry)
         face = self.faces.get(int(rec['FormID'], 16))
         human = self.routes.pair(skeleton_folder(rec['Model.MODL'])).human
-        edit = composed(R.packages_edit(packages), self._actor_data(rec),
+        edit = composed(self._packages(rec, packages), self._actor_data(rec),
                         self._own_voice(rec) if human else self._voice(rec), self._keywords(rec),
                         self._combat_style(rec), self._attacks(rec, npc), *self.own_parts(rec),
                         *self._sized(rec, npc, stats), self.inventory(rec, npc, False, human),

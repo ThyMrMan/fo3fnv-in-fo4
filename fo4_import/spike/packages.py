@@ -26,7 +26,7 @@ from fo4_import.spike.idle_markers import listed_idles
 from fo4_import.spike.conditions import ABSENT_ZERO, ENGINE_FORMS
 from fo4_import.spike.say_topics import blocker, conditions_of, parsed
 from fo4_import.spike.readiness import PACKAGE_LEFT_OUT
-from fo4_import.spike.records import pack_flst
+from fo4_import.spike.records import pack_flst, with_sub
 from fo4_import.spike.script import PACKAGE, QUEST, declared_properties, prefix
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS, FALLOUT4_CHAT_PREFIX, FALLOUT4_WALK_PREFIX
 from script_convert.package_events import (CHAT_REACH, CHAT_SPEED, CHAT_TARGET, DAY_DONE, ONCE_PER_DAY, WALK_DONE,
@@ -124,6 +124,8 @@ ACTIVATE_DISTANCE = 150
 TALK_REACH = 225
 #: PKDT general flags FNV and FO4 define alike (xEdit wbPackageFlags), e.g. Weapons Unequipped 0x200000; not 0x200.
 SHARED_FLAGS = 0x1 | 0x4 | 0x40 | 0x80 | 0x400 | 0x20000 | 0x40000 | 0x200000 | 0x800000 | 0x8000000
+#: The tags vanilla's ECOR (all 1,339) comes right before.
+ECOR_BEFORE = (b'FCPL', b'RCLR', b'PRKZ', b'PRKR', b'PRPS', b'FTYP', b'NTRM', b'COCT')
 #: PKDT interrupt override byte and None: vanilla's 1,872 NPC-list packages have 0, its 1,499 combat overrides 4.
 INTERRUPT_OVERRIDE, NO_OVERRIDE, COMBAT_OVERRIDE = 5, 0, 4
 #: FNV general flag 0x1000 (xEdit: Skip Fallout Behavior), set on every FNV package that authors its behavior flags.
@@ -136,6 +138,10 @@ CONTINUE_DURING_COMBAT = 0x4000000
 RENAMED_FLAGS = {0x1000000: 0x100, 0x2000000: 0x800000}
 #: FNV general flag No Warn/Attack Behavior, and the interrupt flag it clears (Aggro Radius Behavior, both games).
 NO_WARN_ATTACK, AGGRO_RADIUS = 0x10000000, 0x40
+#: The FNV types kept through combat as an override copy: Guard holds, Patrol (Cowardly actors only).
+FNV_PATROL, COWARDLY = '13', '0'
+#: Fallout4.esm DefaultCombatMasterPackage, last on an override list as on vanilla's 4 that mix it with others.
+COMBAT_MASTER = 0x042240
 #: derive_formid sites: a package's combat override copy (key: FNV package), an NPC's override list (key: FNV NPC).
 COMBAT_SITE, COMBAT_LIST_SITE = 'FNV PACK combat', 'FNV ECOR'
 #: derive_formid site of a SayTo-to-the-player package's walk-up Travel (key: FNV package).
@@ -305,25 +311,35 @@ class Packages:
                     self.runners.setdefault(pack, []).append(int(actor['FormID'], 16))
         return self.runners
 
-    def combat_list(self, npc: dict) -> int:
-        """The FO4 Combat Override Package List (FLST) of FNV NPC `npc`'s packages held through combat (_write),
-        after for_npc(npc); written once per NPC, 0 without any.
-        See: docs/fork/fo4_pipeline.md#package-flags
+    def combat_list(self, npc: dict, ai: 'dict | None' = None) -> int:
+        """The FO4 Combat Override Package List (FLST) of FNV NPC or creature `npc`'s packages held through combat
+        (_held), its Patrols only when its AI data record `ai` (None: a leveled list's) is Cowardly, after
+        for_npc(npc); written once per such actor, 0 without any.
+        See: docs/fork/fo4_pipeline.md#combat-patrol
         """
-        held = [self.combat[fnv] for fnv in listed(npc) if fnv in self.combat]
+        coward = (ai or {}).get('AIDT.Confidence') == COWARDLY
+        held = [fnv for fnv in listed(npc) if fnv in self.combat
+                and (coward or self.packs[fnv].get('PKDT.Type') != FNV_PATROL)]
         if not held:
             return 0
-        key = int(npc['FormID'], 16)
+        key, patrols = int(npc['FormID'], 16), any(self.packs[fnv].get('PKDT.Type') == FNV_PATROL for fnv in held)
+        key = f'{key:08X} patrol' if patrols else key
         if key not in self.combat_lists:
             self.combat_lists[key] = fid = self.builder.writer.derive_formid(COMBAT_LIST_SITE, key)
-            self.builder.writer.add_record('FLST', pack_flst(fid, f'FNV_{npc["EditorID"]}CombatOverrides', held))
+            name = f'FNV_{npc["EditorID"]}CombatOverrides' + ('Patrol' if patrols else '')
+            self.builder.writer.add_record('FLST', pack_flst(
+                fid, name, [*(self.combat[fnv] for fnv in held), COMBAT_MASTER]))
             self.builder.counts['FLST (combat override packages)'] += 1
         return self.combat_lists[key]
 
+    def combat_edit(self, npc: dict, ai: 'dict | None'):
+        """The ECOR edit giving an actor `npc`'s combat_list; None without one."""
+        fid = self.combat_list(npc, ai)
+        return with_sub(b'ECOR', struct.pack('<I', fid), ECOR_BEFORE) if fid else None
+
     def _write(self, fnv: str, rec: dict, plan: tuple, conditions: bytes, form_map: dict) -> int:
-        """Write FNV package `rec`'s copy by `plan` (_plan) with `conditions`; an FNV Guard kept through combat
-        (CONTINUE_DURING_COMBAT) also gets a HoldPosition combat override copy, without fragments; a ForceGreet is
-        numbered and parked (GreetOnce). The copy's FormID."""
+        """Write FNV package `rec`'s copy by `plan` (_plan) with `conditions`, its combat override copy (_held) and,
+        for a ForceGreet, its number and parked copy (GreetOnce). The copy's FormID."""
         template, fid = plan[0], self.builder.fnv_id(fnv)
         number = self.once.walk_number(fid) if says_to_player(rec) else self.once.number(fid) if template == 'ForceGreet' else 0
         values = {0: plan[2]} if len(plan) > 2 else self._values(rec, template)
@@ -342,18 +358,26 @@ class Packages:
         if says_to_player(rec):
             self._walk(fnv, rec, form_map)
         self.builder.counts[f'PACK {template}'] += 1
-        if rec.get('PKDT.Type') == FNV_GUARD and fnv_flags(rec) & CONTINUE_DURING_COMBAT:
-            self.combat[fnv] = held = self.builder.writer.derive_formid(COMBAT_SITE, int(fnv, 16))
-            self.builder.writer.add_record('PACK', pack_package(held, {**rec, 'EditorID': rec['EditorID'] + 'Combat'},
-                                                                self.vanilla['HoldPosition'], *args[1:], b'',
-                                                                override=COMBAT_OVERRIDE, idle_list=idle_list,
-                                                                style=style))
-            self.builder.counts['PACK HoldPosition (combat override)'] += 1
+        self._held(fnv, rec, plan[1], args[2], idle_list, style)
         if number:
             self._park(fnv, rec, number, conditions)
         topic = int(rec.get('PKDD.Topic', '0'), 16)
         self.topics.update({f'{topic:08X}': fid} if template == 'ForceGreet' and topic != GREETING else {})
         return fid
+
+    def _held(self, fnv: str, rec: dict, first: bytes, conditions: bytes, idle_list: bytes, style: int) -> None:
+        """Write the combat override copy, without fragments, of FNV package `rec` kept through combat
+        (CONTINUE_DURING_COMBAT): a Guard's HoldPosition, a Patrol's Patrol, on its first input and `conditions`.
+        See: docs/fork/fo4_pipeline.md#combat-patrol
+        """
+        template = {FNV_GUARD: 'HoldPosition', FNV_PATROL: 'Patrol'}.get(rec.get('PKDT.Type'))
+        if template is None or not fnv_flags(rec) & CONTINUE_DURING_COMBAT:
+            return
+        self.combat[fnv] = held = self.builder.writer.derive_formid(COMBAT_SITE, int(fnv, 16))
+        copy = {**rec, 'EditorID': rec['EditorID'] + 'Combat'}
+        self.builder.writer.add_record('PACK', pack_package(held, copy, self.vanilla[template], first, conditions, b'',
+                                                            override=COMBAT_OVERRIDE, idle_list=idle_list, style=style))
+        self.builder.counts[f'PACK {template} (combat override)'] += 1
 
     def _style(self, rec: dict) -> int:
         """FO4 combat style of FNV package `rec`'s exported CNAM; else 0.

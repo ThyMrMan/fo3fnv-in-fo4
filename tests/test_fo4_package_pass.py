@@ -10,6 +10,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 from fo4_import.spike import acquire as AQ
+from fo4_import.spike import creatures as CRE
 from fo4_import.spike import npcs as NP
 from fo4_import.spike import packages as PK
 from fo4_import.spike import script_use_weapon as UW
@@ -152,3 +153,65 @@ def test_a_script_use_weapon_call_is_one_package_shooting_the_linked_target():
     assert values[slots['Volleys To Fire']] == struct.pack('<i', 4) and values[slots['Volley Fire?']] == b'\0'
     assert [values[slots[n]] for n in ('Crouch Reload?', 'Hold When Blocked?', 'Always Hit?')] == [b'\1', b'\1', b'\0']
     assert packages.scripted_made() == [(prop, 0x0A00F00D)]
+
+
+def _combat_packages() -> tuple:
+    """(Packages whose writer hashes nothing: ids count up from 0x900, the records it adds)."""
+    added = []
+    ids = itertools.count(0x900)
+    writer = SimpleNamespace(add_record=lambda sig, data: added.append((sig, data)),
+                             derive_formid=lambda site, key: next(ids))
+    packages = _bare_packages(combat={}, combat_lists={}, topics={}, vanilla={
+        name: pack_subrecord('EDID', b'V\0') + pack_subrecord('PKDT', bytes(12)) + pack_subrecord('PKCU', name.encode())
+        for name in ('HoldPosition', 'Patrol', 'UseWeapon')})
+    packages.builder = SimpleNamespace(writer=writer, counts=Counter())
+    return packages, added
+
+
+def test_only_a_cowards_patrol_is_kept_through_combat():
+    """A Patrol flagged Continue During Combat gets a Patrol copy with the Combat override, on the list of a Cowardly
+    actor only (an FO4 override Patrol does not fight); a Guard's hold is on both lists, each ending in
+    DefaultCombatMasterPackage; a Use Weapon gets none, as FNV ignores the flag there.
+    See: docs/fork/fo4_pipeline.md#combat-patrol
+    """
+    packages, added = _combat_packages()
+    flags = {'EditorID': 'P', 'PKDT.Flags': str(PK.CONTINUE_DURING_COMBAT)}
+    packages.packs = {'10': {**flags, 'PKDT.Type': '13'}, '11': {**flags, 'PKDT.Type': '14'},
+                      '12': {**flags, 'PKDT.Type': PK.FNV_USE_WEAPON}}
+    for fnv, rec in packages.packs.items():
+        packages._held(fnv, rec, b'', b'', b'', 0)
+    assert packages.combat == {'10': 0x900, '11': 0x901}
+    assert [dict(subrecords(d[24:]))[b'PKCU'] for _, d in added] == [b'Patrol', b'HoldPosition']
+    assert all(dict(subrecords(d[24:]))[b'PKDT'][5] == PK.COMBAT_OVERRIDE for _, d in added)
+    actor = {'FormID': '00000020', 'EditorID': 'A', 'AIPackageCount': '3',
+             **{f'AIPackage[{i}]': fnv for i, fnv in enumerate(packages.packs)}}
+    lists = [packages.combat_list(actor, ai) for ai in ({'AIDT.Confidence': '0'}, {'AIDT.Confidence': '4'}, None)]
+    assert lists == [0x902, 0x903, 0x903]
+    assert [[struct.unpack('<I', v)[0] for t, v in subrecords(d[24:]) if t == b'LNAM'] for _, d in added[2:]] == [
+        [0x900, 0x901, PK.COMBAT_MASTER], [0x901, PK.COMBAT_MASTER]]
+
+
+def test_an_override_list_goes_before_an_actors_perks_and_none_is_written_without_one():
+    """combat_edit puts ECOR before PRPS as vanilla orders it, in place of a stand-in's; no held package, no edit."""
+    packages, _ = _combat_packages()
+    packages.packs, packages.combat = {'11': {'PKDT.Type': '14'}}, {'11': 0x901}
+    actor = {'FormID': '00000020', 'EditorID': 'A', 'AIPackageCount': '1', 'AIPackage[0]': '11'}
+    body = pack_subrecord('ECOR', bytes(4)) + pack_subrecord('RNAM', bytes(4)) + pack_subrecord('PRPS', bytes(8))
+    out = list(subrecords(packages.combat_edit(actor, None)(body)))
+    assert [t for t, _ in out] == [b'RNAM', b'ECOR', b'PRPS'] and out[1][1] == struct.pack('<I', 0x900)
+    assert packages.combat_edit({}, None) is None
+
+
+def test_a_creature_gets_its_packages_and_override_list():
+    """A plain creature's edit lists its FO4 packages and the list its package source's held packages make, with its
+    own AI data; the sized copy a template's Traits slot names (SANDBOX) gets no list."""
+    asked = []
+    creatures = CRE.Creatures.__new__(CRE.Creatures)
+    creatures.records = {}
+    creatures.builder = SimpleNamespace(packages=SimpleNamespace(
+        combat_edit=lambda rec, ai: asked.append((rec, ai)) or (lambda subs: subs + pack_subrecord('ECOR', bytes(4)))))
+    rec = {'FormID': '00000030', 'AIDT.Confidence': '0'}
+    body = pack_subrecord('AIDT', bytes(4))
+    tags = [t for t, _ in subrecords(creatures._packages(rec, [0x10])(body))]
+    assert tags == [b'AIDT', b'PKID', b'ECOR'] and asked == [(rec, rec)]
+    assert [t for t, _ in subrecords(creatures._packages(rec, [CRE.SANDBOX])(body))] == [b'AIDT', b'PKID']
