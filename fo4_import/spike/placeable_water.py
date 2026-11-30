@@ -1,4 +1,5 @@
-"""FNV placeable water (PWAT) as Fallout 4's: Fallout4.esm's own water tiles, typed by FNV's water.
+"""FNV placeable water (PWAT) as Fallout 4's: Fallout4.esm's own water tiles, typed by FNV's water. Cells and
+worldspaces name the same water types (of, interior, world).
 
 FO4 places water as an activator with a water type (ACTI WNAM) on a generic
 tile its reference scales: Water\\Water1024.nif (a 1024-unit square with
@@ -27,6 +28,7 @@ from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import asset_root
 from fo4_import.spike.water_spells import water_spells_of
+from fo4_import.spike.weather_imagespace import world_form
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
@@ -36,8 +38,12 @@ SQUARE, ROUND, TILE = 'Water\\Water1024.nif', 'Water\\WaterCircle1024.nif', 1024
 ROUND_FILL = 0.9
 #: Byte offsets of the shallow and deep colors in a WATR's DNAM: FNV's, FO4's.
 FNV_COLORS, FO4_COLORS = 40, 4
-#: ledger site of a water type copy (key: the FNV WATR).
-WATER_SITE = 'FNV placeable water type'
+#: The engine's default water in all three games: FNV's and FO3's DefaultWater, FO4's ExtOceanWater.
+DEFAULT_TYPE = 0x18
+#: ledger sites of a water type copy, a pool's or interior's and an outdoor cell's or worldspace's (key: the FNV WATR).
+WATER_SITE, OPEN_SITE = 'FNV placeable water type', 'FNV cell water type'
+#: CELL DATA flag of an interior.
+INTERIOR = 0x1
 
 
 def _colors(dnam: bytes, at: int) -> np.ndarray:
@@ -88,8 +94,10 @@ class PlaceableWater:
         self.fnv = {r.form_id: dict(subrecords(r.body)) for r, _ in source_walk(b'WATR')}
         actis = [r for r, _ in walk(builder.fo4, b'ACTI') if first_sub(r.body, b'WNAM')]
         placed = {struct.unpack('<I', first_sub(r.body, b'WNAM'))[0] for r in actis}
-        self.fo4 = {r.form_id: r.body for r, _ in walk(builder.fo4, b'WATR')
-                    if r.form_id in placed and first_sub(r.body, b'XNAM')}
+        waters = {r.form_id: r.body for r, _ in walk(builder.fo4, b'WATR') if first_sub(r.body, b'XNAM')}
+        self.fo4 = {f: body for f, body in waters.items() if f in placed}
+        outdoors = outdoor_types(builder.fo4)
+        self.open = {f: body for f, body in waters.items() if f in outdoors}
         self.templates = {(first_sub(r.body, b'MODL') or b'').rstrip(b'\0').decode(): r.body for r in actis}
         self.types, self.shapes = {}, {}
 
@@ -119,22 +127,53 @@ class PlaceableWater:
         self.builder.counts['placeable water'] += 1
         return fid
 
-    def water_type(self, fnv_water: int) -> int:
-        """The FO4 WATR made once for FNV WATR `fnv_water`: the nearest-colored placeable type, FNV's spells."""
-        if fnv_water in self.types:
-            return self.types[fnv_water]
+    def of(self, fnv_water: int, outdoors: bool = True) -> int:
+        """water_type() of FNV WATR `fnv_water`; 0 for one no source holds."""
+        return self.water_type(fnv_water, outdoors) if fnv_water in self.fnv else 0
+
+    def interior(self, cell: dict) -> int:
+        """Flooded FNV interior `cell`'s water type, else FNV's default."""
+        return self.of(int(cell.get('XCWT.Water', '0'), 16) or DEFAULT_TYPE, False)
+
+    def world(self, world: dict) -> dict:
+        """{NAM2, NAM3}: the near and distant water types of FNV worldspace `world`, each where FNV has it.
+        See: docs/fork/fo4_pipeline.md#cell-water
+        """
+        far = world_form(int(world['FormID'], 16), b'NAM3')
+        made = {b'NAM2': self.of(int(world.get('NAM2.Water', '0'), 16)), b'NAM3': self.of(far)}
+        return {tag: struct.pack('<I', fid) for tag, fid in made.items() if fid}
+
+    def water_type(self, fnv_water: int, outdoors: bool = False) -> int:
+        """The FO4 WATR made once for FNV WATR `fnv_water`: a vanilla type's look (_look), FNV's spells."""
+        if (fnv_water, outdoors) in self.types:
+            return self.types[fnv_water, outdoors]
         fnv = self.fnv[fnv_water]
-        colors = _colors(visual_data(fnv), FNV_COLORS)
-        nearest = min(self.fo4, key=lambda w: np.abs(_colors(first_sub(self.fo4[w], b'DNAM'), FO4_COLORS)
-                                                    - colors).sum())
+        body = self._look(fnv_water, self.open if outdoors else self.fo4)
         spell = struct.unpack('<I', fnv[b'XNAM'])[0] if b'XNAM' in fnv else 0
         made = water_spells_of(self.builder)
         spells = (made.drink(spell), made.contact(spell))
-        fid = self.builder.writer.derive_formid(WATER_SITE, f'{fnv_water:08X}')
-        edid = 'FNV_' + fnv[b'EDID'].rstrip(b'\0').decode('cp1252')
-        self.builder.writer.add_record('WATR', pack_fo4_record('WATR', fid, 0, retyped(self.fo4[nearest], edid, spells)))
-        self.types[fnv_water] = fid
+        fid = self.builder.writer.derive_formid(OPEN_SITE if outdoors else WATER_SITE, f'{fnv_water:08X}')
+        edid = 'FNV_' + fnv[b'EDID'].rstrip(b'\0').decode('cp1252') + ('Open' if outdoors else '')
+        self.builder.writer.add_record('WATR', pack_fo4_record('WATR', fid, 0, retyped(body, edid, spells)))
+        self.types[fnv_water, outdoors] = fid
         return fid
+
+    def _look(self, fnv_water: int, vanilla: dict) -> bytes:
+        """The body of FNV WATR `fnv_water`'s nearest-colored type of `vanilla`; DefaultWater takes FO4's, its form.
+        See: docs/fork/fo4_pipeline.md#cell-water
+        """
+        if fnv_water == DEFAULT_TYPE and DEFAULT_TYPE in vanilla:
+            return vanilla[DEFAULT_TYPE]
+        colors = _colors(visual_data(self.fnv[fnv_water]), FNV_COLORS)
+        return min(vanilla.values(), key=lambda w: np.abs(_colors(first_sub(w, b'DNAM'), FO4_COLORS) - colors).sum())
+
+
+def outdoor_types(fo4: bytes) -> set:
+    """The water types `fo4`'s exterior cells (XCWT) and worldspaces (NAM2) name."""
+    cells = (dict(subrecords(r.body)) for r, _ in walk(fo4, b'CELL'))
+    named = [c[b'XCWT'] for c in cells if b'XCWT' in c and not c.get(b'DATA', b'\0')[0] & INTERIOR]
+    named += [first_sub(r.body, b'NAM2') or bytes(4) for r, _ in walk(fo4, b'WRLD')]
+    return {struct.unpack('<I', form)[0] for form in named}
 
 
 def visual_data(water: dict) -> bytes:

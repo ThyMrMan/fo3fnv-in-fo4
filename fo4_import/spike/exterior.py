@@ -202,7 +202,8 @@ class Exterior:
             land_record = self._land(builder, land, mixes.get(grid), data_dir) if land else b''
             navm = navmesh.get(self.cells[grid]['FormID'], b'')
             zone = builder.zones.get(int(self.cells[grid].get('XEZN.EncounterZone', '0'), 16), 0)
-            water = float(self.cells[grid].get('XCLW.WaterHeight', DEFAULT_WATER))
+            water = (float(self.cells[grid].get('XCLW.WaterHeight', DEFAULT_WATER)),
+                     builder.placeable_water.of(int(self.cells[grid].get('XCWT.Water', '0'), 16)))
             cells[grid] = (builder.fnv_id(self.cells[grid]['FormID']), land_record + navm + temporary,
                            (self.locations.of_cell(self.cells[grid], grid), zone), water,
                            regions.xclr(int(self.cells[grid]['FormID'], 16),
@@ -223,14 +224,15 @@ class Exterior:
         return {cell: (*zones.get(cell, ()), *spaces.get(cell, ())) for cell in cells.values()}
 
     def _world(self, builder, fid: int) -> bytes:
-        """The WRLD record: FNV's name, location, climate (weathers.py), world map (_world_map) and the block's
-        bounds, the Commonwealth's settings."""
+        """The WRLD record: FNV's name, location, climate (weathers.py), water types, world map (_world_map) and the
+        block's bounds, the Commonwealth's settings."""
         template = next(r for r, _ in walk(builder.fo4, b'WRLD') if r.form_id == WORLD_TEMPLATE)
         kept = {t: d for t, d in subrecords(template.body) if t in WORLD_COPIED}
         fnv_climate = climate(builder, int(self.world.get('CNAM.Climate', '0'), 16))
         if fnv_climate:
             kept[b'CNAM'] = struct.pack('<I', fnv_climate)
         kept.update(_heights(self.world, kept))
+        kept.update(builder.placeable_water.world(self.world))
         kept.update(_world_map(self.world, self.export_dir, builder.data_dir))
         kept = self._parented(builder, kept)
         xs, ys = [g[0] for g in self.cells], [g[1] for g in self.cells]
@@ -446,12 +448,13 @@ def _heights(world: dict, template: dict) -> dict:
 
 
 def _cell(fid: int, flags: int, grid: tuple, persistent: bytes, temporary: bytes, place: tuple = (0, 0),
-          water: float = DEFAULT_WATER, regions: bytes = b'') -> bytes:
+          water: tuple = (DEFAULT_WATER, 0), regions: bytes = b'') -> bytes:
     """An exterior CELL and its children group; `place` its (location, encounter zone), 0 for none; `water` its
-    water height (DEFAULT_WATER: the worldspace's); `regions` its XCLR (spike.regions)."""
+    (height, WATR), DEFAULT_WATER and 0 the worldspace's; `regions` its XCLR (spike.regions)."""
     subs = pack_subrecord('DATA', struct.pack('<H', CELL_DATA)) + pack_subrecord('XCLC', struct.pack('<iiI', *grid, 0))
-    subs += pack_subrecord('LTMP', bytes(4)) + pack_subrecord('XCLW', struct.pack('<f', water)) + regions
-    subs += b''.join(pack_subrecord(tag, struct.pack('<I', form)) for tag, form in zip(('XLCN', 'XEZN'), place) if form)
+    subs += pack_subrecord('LTMP', bytes(4)) + pack_subrecord('XCLW', struct.pack('<f', water[0])) + regions
+    forms = (('XLCN', place[0]), ('XCWT', water[1]), ('XEZN', place[1]))
+    subs += b''.join(pack_subrecord(tag, struct.pack('<I', form)) for tag, form in forms if form)
     label = struct.pack('<I', fid)
     kids = (pack_group(PERSISTENT_CHILDREN, label, persistent) if persistent else b'') + (
         pack_group(TEMPORARY_CHILDREN, label, temporary) if temporary else b'')

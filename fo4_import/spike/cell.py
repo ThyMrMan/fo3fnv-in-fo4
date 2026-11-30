@@ -1368,14 +1368,15 @@ def _zone(builder: CellBuilder, cell: dict) -> int:
 
 
 def _interior(builder: CellBuilder, export_dir: Path, cell: dict, vanilla: dict) -> bytes:
-    """The FO4 CELL of FNV interior `cell`: FNV's lighting, imagespace, water height and owner over QASmoke's."""
+    """The FO4 CELL of FNV interior `cell`: FNV's lighting, imagespace, water and owner over QASmoke's."""
     template = sub_map(vanilla[CELL_FO4].body)
     imagespace = _imagespace(builder, export_dir, cell, vanilla[BASE_IMAGESPACE].body)
     edid, flags = cell.get('EditorID') or f'Cell{cell["FormID"]}', int(cell['DATA.Flags'])
     water = float(cell['XCLW.WaterHeight']) if flags & HAS_WATER and 'XCLW.WaterHeight' in cell else 0.0
     return R.pack_cell(builder.fnv_id(cell['FormID']), f'FNV_{edid}', cell.get('FULL', edid), flags & 0xFF,
                        lighting(resolved(export_dir, cell), template[b'XCLL']), struct.unpack('<I', template[b'LTMP'])[0],
-                       imagespace or struct.unpack('<I', template[b'XCIM'])[0], water,
+                       imagespace or struct.unpack('<I', template[b'XCIM'])[0],
+                       (water, builder.placeable_water.interior(cell) if flags & HAS_WATER else 0),
                        builder.owner_ids().get(int(cell.get('XOWN.Owner', '0'), 16), 0),
                        (builder.places.get(cell['FormID'], 0), _zone(builder, cell)),
                        music_of(builder).interior(int(cell['FormID'], 16), int(cell.get('XCMO.Music', '0'), 16))

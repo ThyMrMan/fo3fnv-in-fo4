@@ -37,10 +37,15 @@ def _fnv(sig: bytes) -> dict:
     return {r.form_id: dict(subrecords(r.body)) for r, _ in source_walk(sig)}
 
 
+def world_form(world: int, tag: bytes) -> int:
+    """The FormID FNV worldspace `world` names in `tag`; 0 for none."""
+    form = _fnv(b'WRLD').get(world, {}).get(tag)
+    return struct.unpack('<I', form)[0] if form else 0
+
+
 def world_imagespace(world: int) -> int:
-    """FNV worldspace `world`'s exterior imagespace (WRLD INAM); 0 for none."""
-    inam = _fnv(b'WRLD').get(world, {}).get(b'INAM')
-    return struct.unpack('<I', inam)[0] if inam else 0
+    """FNV worldspace `world`'s exterior imagespace (WRLD INAM)."""
+    return world_form(world, b'INAM')
 
 
 def tinted(base: Cinematic, own: tuple, imad: dict) -> Cinematic:
