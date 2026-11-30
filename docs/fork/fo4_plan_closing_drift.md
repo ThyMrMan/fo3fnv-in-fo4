@@ -389,7 +389,8 @@ about 11 mod scripts today; Tale of Two Wastelands' use is unmeasured
 - Combat radius, fire and wait timers, rushing and flee flags: no FO4
   field ([combat styles](fo4_pipeline.md#combat-styles)).
 - Equip speed and detection perks.
-- Hip and iron-sight sway by skill: no engine hook short of new per-frame
-  aim code.
+- Hip and iron-sight sway by skill: FO4 has the sway, off unless an arm is
+  crippled; one hook, or a cone that narrows aimed and crouched from records
+  alone ([plan](fo4_plan_aim_sway.md), not built).
 - `TriggerScreenSplatter`: only in stages the game never reaches.
 - Cinematic contrast average: no FO4 field.
