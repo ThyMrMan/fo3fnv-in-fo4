@@ -45,6 +45,7 @@ from fo4_import.base.vmad import object_scripts
 from fo4_import.base.writer import pack_topic
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
+from fo4_import.spike.challenge_totals import speech_failed
 from fo4_import.spike.dialogue import LEAVE
 from fo4_import.spike.dialogue_trace import CHOICE_VMAD, scene_vmad
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
@@ -477,7 +478,8 @@ class Conversations:
         skill-checked prompt's check goes to say.checks."""
         text = self._prompt(rec, dial)
         group = [line for line in lines if self._prompt(line, dial) == text]
-        info = self._line(rec, False, place='answer', prompt=tagged(text, group))
+        info = self._line(rec, False, place='answer', prompt=tagged(text, group),
+                          helpers=speech_failed(self.say.builder, rec))
         check = tag_check(text, group)
         av = self.form_map.get(('av', check[0])) if check else None
         if info and av:
@@ -546,15 +548,17 @@ class Conversations:
         """GetGlobalValue of the global FNV topic `dial`'s AddTopic sets, when it is gated."""
         return R.pack_ctda(0, 1.0, GLOBAL_VALUE, self.hub.gates[dial]) if dial in self.hub.gates else b''
 
-    def _line(self, rec: dict, continues: bool, alias: 'int | None' = None, place: str = '', prompt: str = '') -> bytes:
+    def _line(self, rec: dict, continues: bool, alias: 'int | None' = None, place: str = '', prompt: str = '',
+              helpers: tuple = ()) -> bytes:
         """FNV line `rec` as the speaker's INFO (said by chat `alias`, its Target tests on the other actor) at
         `place` (its step): the scene runs on (`continues`), or it starts what follows once said, or ends. An
         answer (`prompt`, played from any menu) always starts what follows, its speaker forced into the Speaker
-        alias, as is a line starting another quest's scene."""
+        alias, as is a line starting another quest's scene. `helpers` are more scripts on it."""
         extra, target = self._running(rec), None if alias is None else _other(alias)
         package = self.packaged.get(hub_key(rec)) if rec.get(PART, 1) == 1 and not prompt else None
         extra += R.pack_ctda(0, 1.0, CURRENT_PACKAGE, package) if package else b''
-        said = {'extra': extra, 'target': target, 'owner': self.fid, 'place': place, 'prompt': prompt}
+        said = {'extra': extra, 'target': target, 'owner': self.fid, 'place': place, 'prompt': prompt,
+                'helpers': helpers}
         nxt = self._next(rec, alias)
         if continues and nxt is not None:
             return self.say.info(rec, self.form_map, **said)

@@ -6,7 +6,7 @@
 // condition crosses 0 or comes back (0xCCB597, 0x9924DA). A cripple inside a hit's processing is that hit's.
 //
 // Papyrus takes what came since its last call (F3NV_Hits.Take), added up by kind, victim, weapon and limb: the
-// player's hits on living actors that are not followers (queue 0: FNV's challenge kinds), and the followers' own
+// player's hits on living actors that are not followers (queue 0: FNV's challenge kinds, and V.A.T.S. hits), and the followers' own
 // (queue 1: FNV's WeaponIneffective, KnockedBack and Crippled lines). A knockdown is a hit whose victim is down
 // (GetKnockedState's field, 0x59F2C1) when they are taken.
 #include "condition.h"
@@ -29,7 +29,7 @@ const char *HITS_SCRIPT = "F3NV_Hits";
 DECLARE_STRUCT(Hit, "F3NV_Hits")
 
 // F3NV_Hits' kinds: the player's (the challenge events F3NV_Challenges names), then the followers'.
-enum Kind { kDamage = 6, kHit, kCritical, kKnockdown, kCripple, kIneffective, kKnockedBack, kFollowerCrippled };
+enum Kind { kDamage = 6, kHit, kCritical, kKnockdown, kCripple, kIneffective, kKnockedBack, kFollowerCrippled, kVATS };
 enum Queue { kPlayer, kFollowers, kQueues };
 
 using AddSinkFn = void (*)(void *sink);
@@ -140,8 +140,8 @@ bool TakeFloored(UInt32 attacker, UInt32 victim, UInt64 now) {
     return recent;
 }
 
-// The player's hit of `damage` on `victim`.
-void PlayerHit(const Entry &base, float damage, UInt32 flags, Actor *victim, UInt64 now) {
+// The player's hit of `damage` on `victim`, by a V.A.T.S. command or not.
+void PlayerHit(const Entry &base, float damage, UInt32 flags, bool vats, Actor *victim, UInt64 now) {
     Entry entry = base;
     entry.kind = kDamage, entry.amount = std::max<SInt32>(1, static_cast<SInt32>(damage));
     Push(kPlayer, entry);
@@ -150,6 +150,8 @@ void PlayerHit(const Entry &base, float damage, UInt32 flags, Actor *victim, UIn
     Push(kPlayer, entry);
     entry.kind = kCritical;
     if (flags & CRITICAL) Push(kPlayer, entry);
+    entry.kind = kVATS;
+    if (vats) Push(kPlayer, entry);
     Await(kPlayer, base, kKnockdown, victim, now);
 }
 
@@ -167,7 +169,7 @@ void OnHit(void *hit) {
     Entry base{0, victim->formID, weapon ? weapon->formID : 0, LimbValue(victim, HitField<SInt32>(hit, HIT_LIMB)), 1};
     t_last.victim = base.victim, t_last.weapon = base.weapon, t_last.player = mine && !follower, t_last.time = now;
     std::lock_guard<std::mutex> hold(g_hits);
-    if (mine && !follower && damage > 0.0f) PlayerHit(base, damage, flags, victim, now);
+    if (mine && !follower && damage > 0.0f) PlayerHit(base, damage, flags, HitField<void *>(hit, HIT_VATS), victim, now);
     if (follower) Await(kFollowers, {0, base.victim, 0, nullptr, 1}, kKnockedBack, victim, now);
     if (attacker && Teammate(attacker) && TakeFloored(attacker->formID, base.victim, now))
         Push(kFollowers, {kIneffective, attacker->formID, 0, nullptr, 1});

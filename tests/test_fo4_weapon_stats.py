@@ -8,11 +8,14 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
+from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike import perks as PK
+from fo4_import.spike import unarmed_moves as U
 from fo4_import.spike import weapon_stats as W
 from tes5_import.base.tes5_reader import subrecords
+from tes5_import.base.writer import pack_subrecord
 
 SKILL_TEST, IN_LIST, GET_IS_ID = 109, 372, 72
 MELEE, UNARMED, EXPLOSIVES = 38, 45, 35
@@ -40,7 +43,7 @@ def _perks(written: list) -> PK.Perks:
     perks.forms = {'type keywords': SimpleNamespace(keyword=lambda edid: 0x0B200000)}
     perks.vanilla = {PK.SPELL_TEMPLATE: (0, {b'ETYP': bytes(4), b'SPIT': bytes(36)})}
     perks.effects = SimpleNamespace(copy=lambda template, name, *rest: actor_value_form(name, 1) | 0x0B000000)
-    perks.builder = SimpleNamespace(counts=Counter(), new_id=lambda key: 0x0B000100,
+    perks.builder = SimpleNamespace(counts=Counter(), new_id=lambda name, **kw: 0x0B000100,
                                     items=SimpleNamespace(item={0x16B00E: 0x0B00B00E}.get),
                                     writer=SimpleNamespace(add_record=lambda sig, data: written.append(data)))
     return perks
@@ -102,6 +105,27 @@ def test_run_n_gun_narrows_the_cone_while_moving():
     data, tabs, params = _perks([])._entry_point(_effect(54, 3, 2.0, {}), 'Effect[0]')
     assert data[0] == PK.CONE_OF_FIRE and struct.unpack('<f', dict(params)[b'EPFD'])[0] == 0.5
     assert struct.unpack_from('<H', tabs[0], 6 + 8)[0] == C.FO4.index('IsMoving')
+
+
+def test_the_khan_trick_staggers_on_a_sideways_unarmed_power_attack():
+    """Entry 66: FO4's stagger spell, an owner power attacking right or left, an unarmed weapon by either keyword."""
+    data, tabs, params = _perks([])._entry_point(_effect(66, 1, 1.0, {}), 'Effect[0]')
+    assert (data[0], dict(params)[b'EPFD']) == (51, struct.pack('<I', U.STAGGER))
+    funcs = [(tabs[0][6 + i * 38], struct.unpack_from('<fHxx', tabs[0], 10 + i * 38)) for i in range(3)]
+    moving = C.FO4.index('GetMovementDirection')
+    assert funcs == [(0, (1.0, C.FO4.index('IsPowerAttacking'))), (1, (2.0, moving)), (0, (4.0, moving))]
+    assert struct.unpack_from('<I', tabs[1], 6 + 12)[0] == U.UNARMED_KEYWORD and len(tabs[1]) == 2 * 38
+
+
+def test_the_ranger_takedown_fells_for_two_seconds():
+    """Entry 62: a spell of FO4's paralysis for 2 seconds, shaped as its stagger spell."""
+    written = []
+    perks = _perks(written)
+    spell = pack_fo4_record('SPEL', U.STAGGER, 0, pack_subrecord('ETYP', bytes(4)) + pack_subrecord('SPIT', bytes(36)))
+    perks.builder.fo4 = pack_fo4_record('TES4', 0, 0, b'') + struct.pack('<4sI4sI8x', b'GRUP', 24 + len(spell), b'SPEL', 0) + spell
+    perks._entry_point(_effect(62, 1, 1.0, {}), 'Effect[0]')
+    assert struct.unpack('<I', _subs(written[0], b'EFID')[0])[0] == U.PARALYZE
+    assert struct.unpack_from('<fII', _subs(written[0], b'EFIT')[0]) == (0.0, 0, 2)
 
 
 def test_the_owner_tabs_last_condition_ands_with_the_weapons():

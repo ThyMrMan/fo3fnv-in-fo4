@@ -80,13 +80,13 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 
 | Gap | Kind | Group |
 |---|---|---|
-| About 21 perk effects: attack speed, aiming speed, Run 'n Gun, Long Haul, unarmed specials, Miss Fortune, equip speed | not converted | [G9](#g9), attack speed [G12](#g12) |
-| Defender DT perks (Stonewall, Hit the Deck) on another tab | FO4's | [G10](#g10) |
-| 38 of 105 challenges: damage dealt, hits by body part, criticals, cripples, knockdowns, barter and healing totals | not converted | [G9](#g9) (totals), [G11](#g11) (hits) |
+| About 21 perk effects: attack speed, aiming speed, Run 'n Gun, Long Haul, unarmed specials, Miss Fortune, equip speed | built 2026-11-30, not played: attack speed, Run 'n Gun, Long Haul, Miss Fortune, three unarmed moves. Left: equip speed, Scribe Counter | [G9](#g9), attack speed [G12](#g12) |
+| Defender DT perks (Stonewall, Hit the Deck) on another tab | built 2026-11-30, not played | [G10](#g10) |
+| 38 of 105 challenges: damage dealt, hits by body part, criticals, cripples, knockdowns, barter and healing totals | built 2026-11-30, not played: 36 of them (2 left: disintegrations, dismembered limbs) | [G9](#g9) (totals), [G11](#g11) (hits) |
 | Companion wheel (wait, follow distance, aggression, ranged or melee, inventory, stimpak) | FO4's | [G13](#g13) |
-| Companion barks on events FO4 doesn't report (poisoned, on fire, weapon broke, used a doctor's bag, weapon or armor ineffective, knocked back) | not converted | [G9](#g9), [G11](#g11) |
-| Creature combat skill lacks FNV's level term | not converted | [G9](#g9) |
-| Hardcore: aid item instead of a settings switch; ending reward; companions essential outside Hardcore | not converted | [G9](#g9) |
+| Companion barks on events FO4 doesn't report (poisoned, on fire, weapon broke, used a doctor's bag, weapon or armor ineffective, knocked back) | built 2026-11-30, not played: doctor's bag, weapon ineffective, knocked back, crippled | [G9](#g9), [G11](#g11) |
+| Creature combat skill lacks FNV's level term | built ([G1](#g1)), not played | [G9](#g9) |
+| Hardcore: aid item instead of a settings switch; ending reward; companions essential outside Hardcore | built 2026-11-30, not played | [G9](#g9) |
 | V.A.T.S. slows time instead of pausing; no skill on hip or iron-sight sway | FO4's | left as drift (the user's choice, 2026-10-29) |
 
 ### Sound and world
@@ -125,8 +125,8 @@ and 46 enable-parent notes the census miscounts as a function `ne`. About
 | 14 GenericKids lines on `GetDisposition` | not converted | [G17](#g17) |
 | Mick's 2 choices: the Pimp-Boy item isn't made | not converted | [G17](#g17) |
 | 61 dialogue lines on `GetIsID` and 11 choices | **dead in FNV too**: all 26 actors tested are never placed or named by a script; the 11 choices name unplaced actors or objectives never authored | left out on purpose |
-| Companion barks: 27 lines on poisoned, on fire, used a doctor's bag | not converted | [G9](#g9) |
-| Companion barks: 16 on regenerating, knocked back, frenzy | not converted | [G11](#g11) (mechanism unverified) |
+| Companion barks: 27 lines on poisoned, on fire, used a doctor's bag | doctor's bag built 2026-11-30, not played; FNV's engine never says the other two | [G9](#g9) |
+| Companion barks: 16 on regenerating, knocked back, frenzy | knocked back built 2026-11-30, not played; frenzy is never said by FNV's engine; regenerating left | [G11](#g11) |
 | Companion barks: 31 on weapon or armor ineffective, 17 on weapon broke | needs a damage guess; NPC weapons don't wear in FNV | left as drift |
 
 ### Crafting and Tale of Two Wastelands
@@ -267,17 +267,36 @@ copiers:
 
 ### <a id="g9"></a>G9. Papyrus and records for the character (4 to 5 days, no DLL)
 
-- Run 'n Gun as an ability gated on iron sights; Long Haul as carry weight
-  raised while the Pip-Boy is open; unarmed specials and Miss Fortune
-  through Apply Combat Hit Spell (approximate);
-- the challenges FO4 can count from Papyrus: barter, doctor's bag and
-  stimpak healing, speech failures, items repaired;
-- companion barks on poisoned, on fire, weapon broke, used a doctor's bag;
-- Hardcore: an MCM switch, the ending message, companions essential
-  outside Hardcore;
-- creature combat skill's level term at build time ([G1](#g1)).
+**Built 2026-11-30, not played.** As planned, except:
+- Run 'n Gun divides FNV's moving spread, so it is FO4's cone of fire x0.5
+  while moving ([spread](fo4_perks.md#move-spread)), not iron sights; Long
+  Haul is FO4's own `FastTravelOverEncumbered`
+  ([stat abilities](fo4_perks.md#stat-abilities));
+- three unarmed moves, approximate
+  ([moves](fo4_perks.md#unarmed-moves)); Scribe Counter left out; Miss
+  Fortune is a roll on a V.A.T.S. hit
+  ([Miss Fortune](fo4_pipeline.md#miss-fortune));
+- 7 total challenges ([totals](fo4_pipeline.md#challenges-totals)): barter,
+  stimpak and food health, speech failures (247 lines), items repaired,
+  Miss Fortunate Occurrences, doctor's bags;
+- barks: used a doctor's bag, with G11's three. Poisoned and on fire are
+  lines FNV's engine never says; weapon broke needs companions' guns to
+  wear;
+- Hardcore: MCM switch, ending notice, companions essential outside it
+  ([Hardcore](fo4_hardcore.md#built));
+- creature combat skill's level term: already built by [G1](#g1), at run
+  time.
+
+Found while measuring: `GetWeaponAnimType` tests hit the type one above
+(fixed; Gunslinger, Commando, Super Slam, Unstoppable Force, idles and
+lines that test it).
 
 ### <a id="g10"></a>G10. Damage Threshold hook, extended (about 1 day, existing DLL)
+
+**Built 2026-11-30, not played**
+([bonuses](fo4_pipeline.md#dt-bonuses)): both resistance call stubs pass the
+HitData, whose weapon's skill picks one of 5 helper actor values
+(`DT<skill>`, 0x840-0x844) added to the target's DT. The plan:
 
 Stonewall and Hit the Deck need the attacker's weapon, which only the hit
 has: wrap every resistance call the way the shot one already is
@@ -285,6 +304,12 @@ has: wrap every resistance call the way the shot one already is
 bonus DT. Extends F3NV.dll's existing hook; no new DLL dependency.
 
 ### <a id="g11"></a>G11. One hit-event sink (2 to 3 days, NEW DLL code: ask first)
+
+**Built 2026-11-30, not played**
+([hit events](fo4_pipeline.md#hit-events), addresses and how each was
+checked): 103 of 105 challenges counted (18 damage, 16 hits), the barks
+WeaponIneffective, KnockedBack and Crippled, Miss Fortune's trigger. Armor
+ineffective is a line FNV's engine never says. The plan:
 
 A `TESHitEvent` sink (damage, limb, flags, aggressor) and a limb-cripple
 sink close the damage, body-part, critical, cripple and knockdown
@@ -295,9 +320,18 @@ back) and Miss Fortune's trigger. Shares the hit plumbing with
 
 ### <a id="g12"></a>G12. Attack speed (test first)
 
-An ability on `WeaponSpeedMult` closes the attack-speed perks if the
-engine reads it for guns; one in-game test decides. A DLL hook only if it
-fails.
+**Built 2026-11-30, not played** ([attack speed](fo4_perks.md#attack-speed)).
+The exe settles most of it: the weapon-speed animation channel
+(`ActorWeaponSpeedChannel` -> 0x6CB180, ID 2209006) multiplies
+`WeaponSpeedMult` by the weapon's speed for every weapon, so no DLL hook.
+The value is the whole multiplier, so the player gets a base of 1.
+
+**The test that decides:** with no speed perk, count the shots of a
+semi-automatic and of an automatic gun over 10 seconds of held fire, and 10
+melee swings. Then `player.modav weaponspeedmult 1` (value 2) and repeat.
+Closed for a kind whose count rises. If only the automatic gun's does not,
+its rate comes from the weapon's own fire delay and stays drift; a DLL hook
+is needed only if the semi-automatic's does not either.
 
 ### <a id="g13"></a>G13. Companion wheel (3 to 4 days, no DLL)
 

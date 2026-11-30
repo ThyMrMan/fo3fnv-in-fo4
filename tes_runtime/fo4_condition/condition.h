@@ -59,7 +59,7 @@ void RegisterDamage(VirtualMachine *vm);
 
 // HitData: the aggressor's and target's handles, the weapon form and its instance, the health damage, the flags and
 // the body part hit.
-const size_t HIT_AGGRESSOR = 0x40, HIT_TARGET = 0x44, HIT_WEAPON = 0x58, HIT_INSTANCE = 0x60, HIT_HEALTH = 0x90,
+const size_t HIT_AGGRESSOR = 0x40, HIT_TARGET = 0x44, HIT_WEAPON = 0x58, HIT_INSTANCE = 0x60, HIT_VATS = 0x78, HIT_HEALTH = 0x90,
              HIT_FLAGS = 0xC4, HIT_LIMB = 0xD0;
 
 // The field of `hit` at `offset`.

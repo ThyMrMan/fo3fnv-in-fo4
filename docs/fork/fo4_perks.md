@@ -444,11 +444,30 @@ explosion radius 72 → Mod Player Explosion Scale 100.
 speed (43, [attack speed](#attack-speed)), Run 'n Gun (54,
 [spread](#move-spread)), Long Haul (51, [stat abilities](#stat-abilities)),
 weapon condition (68) and casings (57). Left: equip speed (38, Quick Draw);
-Jury Rigging (48); the unarmed special attacks (61-66, faction moves such as
-Legion Assault, Khan Trick); Miss Fortune (41); detection and spotting
-(69-71, companion perks); V.A.T.S. helper chance (67). Two need nothing: See
+Jury Rigging (48); two unarmed special attacks (63, 65; Scribe Counter's
+64; the others are [moves](#unarmed-moves)); detection and spotting (69-71,
+companion perks); V.A.T.S. helper chance (67). Miss Fortune (41) is
+[F3NV_Challenges'](fo4_pipeline.md#miss-fortune). Two need nothing: See
 Enemy Health (47, FO4 always shows it) and weapon strength requirements (53,
 FO4 has none).
+
+<a id="unarmed-moves"></a>**Unarmed special moves (built 2026-11-30, not
+played; approximate).** `unarmed_moves.py`. FNV swaps the power attack's
+animation for the move's. FO4 has no such animations, so the move's effect
+is cast on the actor hit (Apply Combat Hit Spell, 51) when an unarmed
+weapon (FO4's `WeaponTypeUnarmed`, which the fists carry, or FNV's Unarmed
+skill keyword) power attacks while moving the move's way:
+- Legion Assault (61), forward, and Khan Trick (66), left or right: FO4's
+  own stagger (`PerkStagger` 0x1D33D6);
+- Ranger Takedown (62), backward: FO4's `ParalyzeEffect` (0x18526E) for 2
+  seconds, which drops the target (2 is FNV's knockdown spell duration).
+
+`GetMovementDirection` is 1 forward, 2 right, 3 back, 4 left, and
+`IsPowerAttacking` the power attack test: Fallout4.esm's
+`MeleeBackwardPowerAttack` (3), `MeleeRightPowerAttack` (2),
+`MeleeLeftPowerAttack__` (4), and `IronFist03`. Whether the direction still
+reads as the attack lands is the thing to check. Not built: Scribe Counter
+(64, a standard attack out of a block reaction), 63 and 65.
 
 ### Where FNV tests perks
 

@@ -100,10 +100,10 @@ def test_quest_stage_effect_keeps_the_low_byte_of_fnv_stage():
 
 
 def test_unmapped_entry_point_is_counted():
-    """FNV Modify Attack Speed (43) has no FO4 counterpart."""
+    """FNV Modify Equip Speed (38) has no FO4 counterpart."""
     perks = _perks()
-    assert perks._effects(_rec([_effect(43, 0, 1.2)]), 0, 0, 'FNV_X') == b''
-    assert perks.builder.counts['perk effect left out (FNV entry point 43)'] == 1
+    assert perks._effects(_rec([_effect(38, 0, 1.2)]), 0, 0, 'FNV_X') == b''
+    assert perks.builder.counts['perk effect left out (FNV entry point 38)'] == 1
 
 
 def test_vanilla_effect_blocks_parse_and_repack():

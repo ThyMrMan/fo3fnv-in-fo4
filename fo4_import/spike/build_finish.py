@@ -28,6 +28,7 @@ from fo4_import.pipeline.build_inputs import MASTERS, master_scripts
 from fo4_import.pipeline.light_choice import finish_flag
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import timed
+from fo4_import.spike.challenge_totals import heal_values
 from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds,
                                script_overrides, script_view, skeleton, voice)
 from fo4_import.spike.combat_feel import write_settings
@@ -270,6 +271,7 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
     builder.equipment.condition.write(builder.equipment.ammo_mods, data_dir, helper)
     write_karma_page(builder, export_dir, builder.reputation_slots)
     write_page(builder)
+    builder.challenges.heals = heal_values(builder, export_dir)
     builder.challenges.write()
     builder.imposter_gate.write()
     builder.region_watch.write()

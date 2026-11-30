@@ -4,8 +4,8 @@ FNV's engine keeps the needs (Dehydration, Hunger, Sleep Deprivation, 0 to
 1000), helper plugin actor values here (NEED_AVS). The game plugin gets a
 start-game quest running SCRIPT, which raises them at FNV's rates (per_hour),
 lowers Sleep Deprivation on sleep and keeps limbs unmended by sleep; F3NV.dll
-weighs ammo and shows the needs on the HUD while it is on. Converted scripts' SetHardcore (Doc Mitchell's choice) and an aid item
-switch it. Each stage of FNV's DEHY, HUNG and SLPD records (stages) becomes a
+weighs ammo and shows the needs on the HUD while it is on. Converted scripts' SetHardcore (Doc Mitchell's choice), an aid item
+and the settings page (level_up.options) switch it. Each stage of FNV's DEHY, HUNG and SLPD records (stages) becomes a
 potion of its spell's effects, conditioned on the need's range, as Survival's
 stages are. Need effects on consumables become NEED_SCRIPT effects carrying
 FNV's amount (need_effects); IsHardcore conditions read the Hardcore global
@@ -59,6 +59,8 @@ ITEM_NAME = 'Hardcore Mode'
 MENUS = (('MenuOn', 'Hardcore Mode is on.\n\nH2O %.0f   FOD %.0f   SLP %.0f\n\nTurning it off resets your needs, '
                     'and the reward for finishing the game in Hardcore Mode is lost.', ['Keep it on', 'Turn it off']),
          ('MenuOff', 'Hardcore Mode is off.', ['Turn it on', 'Keep it off']))
+#: FNV's achievement 30, shown at the ending.
+REWARDED = 'Hardcore: you finished the game in Hardcore Mode.'
 SURVIVAL_OFF = "Hardcore Mode replaces Survival's hunger, thirst, sleep, illness and adrenaline for this character."
 GET_VALUE, GLOBAL_VALUE = C.FO4.index('GetValue'), C.FO4.index('GetGlobalValue')
 
@@ -148,7 +150,8 @@ class Hardcore:
                    for need in range(len(NEED_AVS)) for i in range(len(self.stages[need]) - 1)]
         raised, lowered = ([self._message(texts[side]) for texts in MESSAGES] for side in (0, 1))
         objects = {'Hardcore': self.on, 'Always': self.always, 'HC_Manager': vanilla[MANAGER], 'Hotkey': self._item(),
-                   'SurvivalOff': self._message('SurvivalOff', SURVIVAL_OFF)}
+                   'SurvivalOff': self._message('SurvivalOff', SURVIVAL_OFF),
+                   'Rewarded': self._message('Rewarded', REWARDED)}
         objects.update({name: self._message(name, text, buttons) for name, text, buttons in MENUS})
         values = {'Needs': ('objects', self.avs), 'Stages': ('objects', potions), 'Raised': ('objects', raised),
                   'Lowered': ('objects', lowered), 'Limbs': ('objects', self.limbs),

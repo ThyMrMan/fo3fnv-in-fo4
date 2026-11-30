@@ -32,24 +32,27 @@ class _Writer:
 def _builder(named: dict) -> SimpleNamespace:
     """A build whose quests built the topics `named` ({EditorID: FO4 topic})."""
     return SimpleNamespace(scripts=SimpleNamespace(named=named, used=[]), writer=_Writer(), counts=Counter(),
+                           items=SimpleNamespace(shared={}, made={0x900: 0x0B000900}),
                            export_dir=Path('export/FalloutNV.esm'))
 
 
 def test_the_status_topics_with_a_state_fo4_reads_are_said_by_script():
-    """HealthHalf and NoAmmo are watched; WeaponBroke (no weapon condition on FO4) and KOed (BleedOut) are not."""
+    """HealthHalf, NoAmmo and KnockedBack (a hit) are watched; WeaponBroke (NPC guns do not wear) and KOed are not."""
     dials = {'0015BCAF': {'EditorID': 'HealthHalf'}, '0015BCB4': {'EditorID': 'NoAmmo'},
-             '0015BCB3': {'EditorID': 'WeaponBroke'}, '0015BCB7': {'EditorID': 'KOed'}}
-    assert CB.status_barks(dials) == {'0015BCAF', '0015BCB4'}
+             '0015BCB3': {'EditorID': 'WeaponBroke'}, '0015BCB7': {'EditorID': 'KOed'},
+             '0015BCB8': {'EditorID': 'KnockedBack'}}
+    assert CB.status_barks(dials) == {'0015BCAF', '0015BCB4', '0015BCB8'}
 
 
-def test_the_watch_quest_carries_the_built_topics_as_properties():
+def test_the_watch_quest_carries_the_built_topics_as_properties(monkeypatch):
     """One start-game quest naming the script and each built topic's property; the script ships."""
+    monkeypatch.setattr(CB, 'export_records', lambda path, sig: [{'EditorID': CB.DOCTOR_BAG, 'FormID': '00000900'}])
     builder = _builder({'HealthHalf': 0x0B000101, 'Wake': 0x0B000102, 'Other': 0x0B000103})
     CB.write(builder)
     (sig, data), = builder.writer.added
     vmad = sub_map(data[24:])[b'VMAD']
     assert sig == 'QUST' and CB.SCRIPT.encode() in vmad and b'HealthHalf' in vmad and b'Wake' in vmad
-    assert b'Other' not in vmad and builder.scripts.used == [CB.SCRIPT]
+    assert b'Other' not in vmad and builder.scripts.used == [CB.SCRIPT, CB.HITS_SCRIPT] and b'DoctorBag' in vmad
 
 
 def test_no_status_topic_built_writes_no_quest():

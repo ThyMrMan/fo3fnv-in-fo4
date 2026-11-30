@@ -25,6 +25,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair
 from fo4_import.spike.say_topics import conditions_of
 from fo4_import.spike.script import QUEST, prefix
+from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
 from fo4_import.spike.weapon_stats import ATTACK_SPEED, in_list, split
 from tes5_import.base.tes5_reader import subrecords, walk
@@ -345,6 +346,8 @@ class Perks:
         if ep in VANILLA_EFFECTS:
             perk, fo4 = VANILLA_EFFECTS[ep]
             return next(b for b in self.vanilla[perk][1] if b[0][0] == fo4)
+        if ep in unarmed_moves.MOVES:
+            return unarmed_moves.entry(self, ep)
         if ep not in ENTRY_POINTS or value_type not in VALUE_TYPES:
             self.builder.counts[f'perk effect left out (FNV entry point {ep})'] += 1
             return None

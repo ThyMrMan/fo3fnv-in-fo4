@@ -37,6 +37,7 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
 from fo4_import.spike.ammo_mods import (ADD, ATTACK_DAMAGE, CONDITION, INT, MULTIPLY_OP, members, omod_data, prop,
                                         scaled, with_point)
+from fo4_import.spike.challenges import counting_quest
 from fo4_import.spike.hotkey_items import hotkey_effect, hotkey_item
 from fo4_import.spike.type_tests import with_keywords
 from tes5_import.base.tes5_reader import first_sub
@@ -235,6 +236,7 @@ class Condition:
         jury = [self.builder.perks.first.get(f) for f in jury_rigging_perks(export_records(self.builder.export_dir,
                                                                                             'PERK'))]
         player['JuryRigging'] = next((perk for perk in jury if perk), 0)
+        player.update({'Challenges': counting_quest(writer)} if self.builder.challenges.kept else {})
         rows = (SOURCE_SCRIPT, {'Repair': repair, 'Sources': sources}, self._rows(ammo_mods, lambda fid: True))
         vmad = quest_fragments('', [], aliases=[(0, quest, [(SCRIPT, player, self._values())])], scripts=[rows])
         writer.add_record('QUST', R.pack_qust(quest, 'FNV_Condition', '', 0, [], 'Player', 0x14, vmad))

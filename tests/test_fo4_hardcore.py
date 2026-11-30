@@ -43,6 +43,12 @@ def test_scripts_read_and_set_hardcore_through_its_quest(monkeypatch):
     assert 'F3NV_Hardcore Property TES4Hardcore' in out and 'TODO' not in out
 
 
+def test_the_hardcore_achievement_is_the_ending_notice(monkeypatch):
+    """AddAchievement 30 shows the quest's notice; 12 stays a marker."""
+    out = _convert(monkeypatch, 'AddAchievement 30\nAddAchievement 12')
+    assert out.count('F3NV_Hardcore.Reward(TES4Hardcore)') == 1 and 'F3NV_Hardcore Property TES4Hardcore' in out
+
+
 def test_needs_are_helper_actor_values_under_fnvs_spellings():
     """The needs are helper actor values, under FNV's spellings too."""
     avs = fallout4_actor_values()

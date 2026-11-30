@@ -649,7 +649,8 @@ any can be changed):
   in FNV.
 - **Need effects** (item 3). They stay script effects (`F3NV_HardcoreNeed`).
   This is the one path known to work; the value-modifier test was not run.
-- **The later switch.** The Hardcore Mode aid item, not MCM.
+- **The later switch.** The Hardcore Mode aid item; since 2026-11-30 the MCM
+  page too.
 
 **What the build makes** (FalloutNV.esm; counts from a run on the real export
 and Fallout4.esm through a stub writer, no plugin written):
@@ -679,16 +680,21 @@ and Fallout4.esm through a stub writer, no plugin written):
   `consumable_effects`. A build with no stage records (FO3) still settles
   `IsHardcore` as off.
 
+**Built 2026-11-30, not played (group G9):**
+- **Companions.** `F3NV_Hardcore` (FNV builds only) makes every follower
+  that is the player's teammate essential while Hardcore is off, checked
+  every 3 seconds, and gives the state back when Hardcore turns on or the
+  teammate leaves. Actors essential by their record are never touched. FO3
+  followers, whose game has no mode, stay mortal.
+- **The ending's reward.** `AddAchievement 30` (4 sites in FalloutNV.esm, 1
+  in Fallout3.esm) calls `F3NV_Hardcore.Reward(TES4Hardcore)`: a notice for
+  a character always in Hardcore, nothing without the quest. FO4 has no
+  achievement for it.
+- **The settings switch.** A Hardcore section on the game's MCM page
+  (`level_up/mcm/config.json`) sets `F3NV_Hardcore.Switch`, applied as the
+  pause menu closes. FO3's page leaves it out. The aid item stays.
+
 **Not built, for later:**
-- **Companions.** FNV makes every teammate essential outside Hardcore, and
-  falls back to the actor's own Essential flag in Hardcore. FO4's
-  `SetPlayerTeammate`, as converted, never makes one essential, so in
-  Hardcore converted companions already behave as FNV's. Outside Hardcore
-  they are mortal unless their record is Essential. Fixing that needs a
-  teammate hook that FO3 builds, whose followers die, must not take.
-- **The ending's reward.** `AddAchievement 30` is still a marker. The ending
-  checks now read `IsAlways()`.
-- **A settings-menu line.** The Hardcore Mode aid item is the switch.
 - **An existing save past the intro** gets no Hardcore item, since
   `SetHardcore` never runs for it. The console can add `FNV_HardcoreItem`.
 - **FNV refuses sleep, wait or fast travel that would kill.** Not done:

@@ -1,10 +1,17 @@
 ScriptName F3NV_CompanionBarks extends Quest
-{FNV's companion status barks, on a start-game quest: each of the player's followers says HealthHalf or HealthQuarter as its health falls below half or a quarter in combat, Wake as it gets up from bleeding out, NoAmmo once a fight when its gun has no rounds left. The topics' lines pick the companion by their own conditions. Checked every Interval seconds. See docs/fork/fo4_pipeline.md#companion-barks}
+{FNV's companion status barks, on a start-game quest: each of the player's followers says HealthHalf or HealthQuarter as its health falls below half or a quarter in combat, Wake as it gets up from bleeding out, NoAmmo once a fight when its gun has no rounds left, WeaponIneffective, KnockedBack and Crippled from the hits F3NV.dll saw (F3NV_Hits), UsedDoctorBag as it uses one. The topics' lines pick the companion by their own conditions. Checked every Interval seconds. See docs/fork/fo4_pipeline.md#companion-barks}
 
 Topic Property HealthHalf Auto Const
 Topic Property HealthQuarter Auto Const
 Topic Property Wake Auto Const
 Topic Property NoAmmo Auto Const
+Topic Property WeaponIneffective Auto Const
+Topic Property KnockedBack Auto Const
+Topic Property Crippled Auto Const
+Topic Property UsedDoctorBag Auto Const
+Potion Property DoctorBag Auto Const
+Float Property IneffectiveSeconds = 30.0 Auto Const
+{Seconds a follower waits before saying WeaponIneffective again.}
 Float Property Interval = 1.0 Auto Const
 {Seconds between checks.}
 
@@ -12,6 +19,7 @@ Actor[] Tracked
 Int[] Band
 Bool[] Down
 Bool[] Dry
+Float[] Told
 
 Event OnQuestInit()
   StartTimer(Interval)
@@ -24,7 +32,41 @@ Event OnTimer(Int aiTimerID)
     Check(followers[i])
     i += 1
   EndWhile
+  TakeHits()
   StartTimer(Interval)
+EndEvent
+
+Function TakeHits()
+  {Say what the followers' hits since the last take call for (none without the F3NV plugin).}
+  F3NV_Hits:Hit[] hits = F3NV_Hits.Take(1)
+  Int k = 0
+  While hits && k < hits.Length
+    Actor follower = hits[k].victim as Actor
+    If follower && hits[k].kind == 11
+      TellIneffective(follower)
+    ElseIf follower && hits[k].kind == 12
+      Bark(follower, KnockedBack)
+    ElseIf follower && hits[k].kind == 13
+      Bark(follower, Crippled)
+    EndIf
+    k += 1
+  EndWhile
+EndFunction
+
+Function TellIneffective(Actor follower)
+  {follower's hit was stopped by its target's armor: say so, once in IneffectiveSeconds.}
+  Int t = Slot(follower)
+  Float now = Utility.GetCurrentRealTime()
+  If Told[t] == 0.0 || now < Told[t] || now - Told[t] > IneffectiveSeconds
+    Told[t] = now
+    Bark(follower, WeaponIneffective)
+  EndIf
+EndFunction
+
+Event Actor.OnItemEquipped(Actor akSender, Form akBaseObject, ObjectReference akReference)
+  If DoctorBag && akBaseObject == DoctorBag
+    Bark(akSender, UsedDoctorBag)
+  EndIf
 EndEvent
 
 Function Check(Actor follower)
@@ -60,12 +102,21 @@ Int Function Slot(Actor follower)
     Down = new Bool[0]
     Dry = new Bool[0]
   EndIf
+  If !Told
+    Told = new Float[0]
+    While Told.Length < Tracked.Length
+      Told.Add(0.0)
+      RegisterForRemoteEvent(Tracked[Told.Length - 1], "OnItemEquipped")
+    EndWhile
+  EndIf
   Int t = Tracked.Find(follower)
   If t < 0
     Tracked.Add(follower)
     Band.Add(0)
     Down.Add(False)
     Dry.Add(False)
+    Told.Add(0.0)
+    RegisterForRemoteEvent(follower, "OnItemEquipped")
     t = Tracked.Length - 1
   EndIf
   Return t

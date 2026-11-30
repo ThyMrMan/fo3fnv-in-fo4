@@ -1,5 +1,5 @@
 ScriptName F3NV_Hardcore extends Quest
-{FNV's Hardcore mode on Fallout 4, in place of Survival's needs, on a start-game quest of the game plugin. Needs (Dehydration, Hunger, Sleep Deprivation, FNV's 0 to 1000) rise at FNV's rates per game hour while it is on, sleep lowers Sleep Deprivation and does not mend limbs, a stage change shows FNV's message and its effects (Stages, conditioned on the need's range), the last stage kills. F3NV.dll (F3NV_HardcoreNative.Track) weighs ammo and shows the needs on the HUD while the Hardcore global is on. Converted scripts call SetHardcore, IsOn and IsAlways; need effects call Need. A character who picks Survival after FNV's choice gets Hardcore instead of Survival's needs. See docs/fork/fo4_hardcore.md#built}
+{FNV's Hardcore mode on Fallout 4, in place of Survival's needs, on a start-game quest of the game plugin. Needs (Dehydration, Hunger, Sleep Deprivation, FNV's 0 to 1000) rise at FNV's rates per game hour while it is on, sleep lowers Sleep Deprivation and does not mend limbs, a stage change shows FNV's message and its effects (Stages, conditioned on the need's range), the last stage kills. F3NV.dll (F3NV_HardcoreNative.Track) weighs ammo and shows the needs on the HUD while the Hardcore global is on. Converted scripts call SetHardcore, IsOn, IsAlways and Reward; need effects call Need. Outside Hardcore mode the player's teammates are essential, as FNV's engine has them. A character who picks Survival after FNV's choice gets Hardcore instead of Survival's needs. See docs/fork/fo4_hardcore.md#built}
 
 GlobalVariable Property Hardcore Auto Const Mandatory
 {1 while Hardcore mode is on; record conditions read it for FNV's IsHardcore.}
@@ -29,7 +29,14 @@ Hardcore:HC_ManagerScript Property HC_Manager Auto Const
 GlobalVariable[] Property SurvivalRules Auto Const
 {Survival's sustenance, sleep, disease and adrenaline rules, turned off for a character on Hardcore.}
 
+Message Property Rewarded Auto Const
+{The ending's notice for a character always in Hardcore mode (FNV's achievement).}
+Bool Property Switch Auto
+{The Mod Configuration Menu's switch: the mode it wants, set as the pause menu closes.}
+
 Int Property TickTimer = 1 AutoReadOnly
+Int Property CompanionTimer = 2 AutoReadOnly
+Float Property CompanionSeconds = 3.0 AutoReadOnly
 Float Property TickHours = 0.1 AutoReadOnly
 Int Property SleepNeed = 2 AutoReadOnly
 Int Property SurvivalDifficulty = 6 AutoReadOnly
@@ -40,6 +47,7 @@ Bool Sleeping
 Float LastTime
 Int[] Stage
 Float[] LimbCache
+Actor[] Guarded
 
 Event OnQuestInit()
   F3NV_HardcoreNative.Track(Hardcore, Needs)
@@ -49,6 +57,7 @@ Event OnQuestInit()
   RegisterForRemoteEvent(player, "OnPlayerLoadGame")
   RegisterForRemoteEvent(player, "OnDifficultyChanged")
   RegisterForPlayerSleep()
+  Listen()
 EndEvent
 
 Event Actor.OnPlayerLoadGame(Actor akSender)
@@ -56,7 +65,62 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
   If Offered && Game.GetDifficulty() == SurvivalDifficulty
     TurnSurvivalOff()
   EndIf
+  Listen()
 EndEvent
+
+Function Listen()
+  {Keep the settings switch on the mode, hear the pause menu and watch the companions (again on each load).}
+  Switch = IsOn()
+  RegisterForMenuOpenCloseEvent("PauseMenu")
+  StartTimer(CompanionSeconds, CompanionTimer)
+EndFunction
+
+Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)
+  If !abOpening && Switch != IsOn()
+    SetHardcore(Switch)
+  EndIf
+EndEvent
+
+Event OnTimer(Int aiTimerID)
+  GuardCompanions()
+  StartTimer(CompanionSeconds, CompanionTimer)
+EndEvent
+
+Function GuardCompanions()
+  {Outside Hardcore mode make each teammate essential; give back the actor's own state in it, or as one leaves.}
+  If !Guarded
+    Guarded = new Actor[0]
+  EndIf
+  Bool mortal = IsOn()
+  Actor[] followers = Game.GetPlayerFollowers()
+  Int i = 0
+  While followers && i < followers.Length
+    If !mortal && followers[i].IsPlayerTeammate() && !followers[i].IsEssential()
+      followers[i].SetEssential(True)
+      If Guarded.Find(followers[i]) < 0
+        Guarded.Add(followers[i])
+      EndIf
+    EndIf
+    i += 1
+  EndWhile
+  i = Guarded.Length - 1
+  While i >= 0
+    If !Guarded[i]
+      Guarded.Remove(i)
+    ElseIf mortal || !Guarded[i].IsPlayerTeammate()
+      Guarded[i].SetEssential(False)
+      Guarded.Remove(i)
+    EndIf
+    i -= 1
+  EndWhile
+EndFunction
+
+Function Reward(F3NV_Hardcore akMode) Global
+  {FNV's ending, AddAchievement 30: the notice that the game was finished in Hardcore mode (FO4 has no such achievement).}
+  If akMode && akMode.IsAlways() && akMode.Rewarded
+    akMode.Rewarded.Show()
+  EndIf
+EndFunction
 
 Event Actor.OnDifficultyChanged(Actor akSender, Int aOldDifficulty, Int aNewDifficulty)
   If Offered && aNewDifficulty == SurvivalDifficulty
@@ -84,6 +148,7 @@ Function SetHardcore(Bool on)
       player.AddItem(Hotkey, 1, True)
     EndIf
   EndIf
+  Switch = on
   If !on
     EverOff = True
     Always.SetValue(0.0)
@@ -101,6 +166,7 @@ Function SetHardcore(Bool on)
     Hardcore.SetValue(0.0)
     StopNeeds()
   EndIf
+  GuardCompanions()
 EndFunction
 
 Function Need(Int need, Float amount)

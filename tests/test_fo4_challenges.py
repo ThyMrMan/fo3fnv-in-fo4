@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from fo4_import.spike import challenge_totals as T9
 from fo4_import.spike import challenges as C
 from fo4_import.spike import pipboy_tabs as T
 from fo4_import.spike import script_effects as SE
@@ -19,6 +20,8 @@ from script_convert.cross_ref import CrossRefGraph
 from script_convert.pipeline import pack_wstring
 from tes5_import.base.tes5_reader import subrecords
 
+STATIC = Path(__file__).resolve().parents[1] / 'script_convert' / 'static_scripts' / 'fallout4'
+DLL = Path(__file__).resolve().parents[1] / 'tes_runtime' / 'fo4_condition'
 EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'
 
 
@@ -35,15 +38,23 @@ def _builder(written: list) -> SimpleNamespace:
                              add_record=lambda sig, rec: written.append((sig, rec)), own_index=1)
     kills = SimpleNamespace(write=lambda made: None)
     return SimpleNamespace(writer=writer, counts=collections.Counter(), fnv_id=lambda f: 0x02000000 | int(f, 16),
-                           scripts=SimpleNamespace(used=[], names={0x15EAAA: 'ChallengeLowXPSCRIPT'},
-                                                   effects=SimpleNamespace(script_spell=lambda s, e: 0x0300)),
+                           hardcore=SimpleNamespace(on=0x0400),
+                           scripts=SimpleNamespace(used=[], names={0x15EAAA: 'ChallengeLowXPSCRIPT'}, named={},
+                                                   effects=SimpleNamespace(script_spell=lambda s, e: 0x0300,
+                                                                           spell=lambda e: 0x0301)),
                            projectiles=SimpleNamespace(copies=SimpleNamespace(kills=kills)))
 
 
 @pytest.mark.parametrize('rec,expected', [
     (_chal(0, 0, 34), (C.KILL, ())),
     (_chal(2, 0, 4), (C.KILL, ())),
-    (_chal(3, 0, 1, 6), (C.STAT, C.CRITICALS)),
+    (_chal(3, 0, 1, 6), (C.CRITICAL, ())),
+    (_chal(3, 1, 0), (C.HIT_DAMAGE, ())),
+    (_chal(3, 0, 2), (C.KNOCKDOWN, ())),
+    (_chal(3, 0, 3), (C.CRIPPLE, ())),
+    (_chal(8, 0, 41), (C.DAMAGE, ())),
+    (_chal(11, 26), (C.USE, ())),
+    (_chal(11, 39), (C.STAT, ('Barter Amount Traded',))),
     (_chal(4), (C.MARKER, C.DISCOVERIES)),
     (_chal(5), (C.USE, ())),
     (_chal(9), (C.USE, ())),
@@ -61,14 +72,60 @@ def test_each_counted_type_has_its_event(rec, expected):
 
 
 @pytest.mark.parametrize('rec,reason', [
-    (_chal(8), 'do damage'),
-    (_chal(3, 1, 0), 'hit (damage, body part)'),
-    (_chal(3, 0, 3), 'hit (cripple)'),
-    (_chal(11, 39), 'misc stat Barter Amount Traded'),
+    (_chal(3, 9, 0), 'hit (0, body part 9)'),
+    (_chal(13), 'scripted'),
+    (_chal(11, 29), 'misc stat Disintegrations'),
 ])
 def test_types_without_an_fo4_event_are_left_out(rec, reason):
     """Types with no FO4 event are left out, with why."""
     assert C.counting(rec) == reason
+
+
+def test_the_hit_events_are_the_kinds_the_dll_hands_papyrus():
+    """The player's hit events are hits.cpp's kinds, in its order."""
+    source = (DLL / 'hits.cpp').read_text(encoding='utf-8')
+    assert 'kDamage = 6, kHit, kCritical, kKnockdown, kCripple, kIneffective, kKnockedBack, kFollowerCrippled, kVATS' in source
+    assert (C.DAMAGE, C.HIT_DAMAGE, C.CRITICAL, C.KNOCKDOWN, C.CRIPPLE) == (6, 7, 8, 9, 10)
+    hits = (STATIC / 'F3NV_Challenges.psc').read_text(encoding='utf-8')
+    assert 'VATSHit = 14' in hits and 'DamageEvent = 6' in hits and 'CrippleEvent = 10' in hits
+
+
+def test_the_stat_groups_keep_their_numbers():
+    """The totals come after every earlier group (a save's rows hold the numbers)."""
+    assert C.STAT_GROUPS[-len(C.TOTALS):] == tuple((n,) for n in C.TOTALS) and C.CRITICALS in C.STAT_GROUPS
+    assert list(C.STAT_GROUPS[:-len(C.TOTALS)]) == sorted(C.STAT_GROUPS[:-len(C.TOTALS)])
+
+
+def test_a_hits_body_part_is_fo4_s_limb_condition():
+    """Head is PerceptionCondition, the right arm RightAttackCondition."""
+    assert (C.limb_value(_chal(3, 1, 0)), C.limb_value(_chal(3, 4, 3))) == (0x36C, 0x36F)
+    assert C.limb_value(_chal(3, 0, 1)) == 0 and C.limb_value(_chal(11, 4)) == 0
+
+
+@pytest.mark.parametrize('effects,expected', [
+    ([(5, 6, 1.0), (30, 0, 0.0)], (30, 30)),
+    ([(10, 3, None)], (30, 30)),
+    ([(-5, 1, None)], (0, 0)),
+])
+def test_a_heal_is_its_magnitude_over_its_duration_per_mode(effects, expected):
+    """The stimpak's 5 for 6 s in Hardcore and 30 at once outside it are 30 each; damage heals nothing."""
+    rec = {'EffectCount': str(len(effects))}
+    for i, (magnitude, duration, hardcore) in enumerate(effects):
+        rec.update({f'Effect[{i}].EFID': 'RestoreHealth', f'Effect[{i}].Magnitude': str(magnitude),
+                    f'Effect[{i}].Area': '0', f'Effect[{i}].Duration': str(duration),
+                    f'Effect[{i}].ActorValue': '16', f'Effect[{i}].ConditionCount': str(int(hardcore is not None))})
+        rec[f'Effect[{i}].Condition[0].Raw'] = struct.pack('<B3xfIIIII', 0, hardcore or 0.0, 0x24A, 0, 0, 0, 0).hex()
+    assert T9.healing(rec) == expected
+
+
+@pytest.mark.parametrize('av,op,fails', [('Speech', 0x80, True), ('Speech', 0x60, False), ('Barter', 0x80, False)])
+def test_a_speech_failure_is_a_line_gated_below_a_speech_number(av, op, fails):
+    """Speech < 50 on the player (Target) marks the line; the passing line and other skills do not."""
+    raw = struct.pack('<B3xfIIIII', op, 50.0, 14, T9.C.FNV_AV_NAMES.index(av), 0, 1, 0).hex()
+    builder = SimpleNamespace(challenges=SimpleNamespace(kept=[1]), counts=collections.Counter(),
+                              writer=SimpleNamespace(derive_formid=lambda site, key: 0x77))
+    helpers = T9.speech_failed(builder, {'ConditionCount': '1', 'Condition[0].Raw': raw})
+    assert helpers == ([(T9.SPEECH_SCRIPT, {'Challenges': 0x77}, {})] if fails else [])
 
 
 def test_fnv_stats_are_the_engine_s_43():
@@ -140,8 +197,9 @@ def test_a_kept_challenge_gets_its_row_state_quest_and_tab(monkeypatch):
     shown, locked = _chal(11, 4, FULL='Locks', SCRI='0015EAAA', **{'DATA.Flags': '4'}), \
         _chal(11, 5, **{'DATA.Flags': '3', 'FormID': '00165779'})
     chal = C.Challenges.__new__(C.Challenges)
-    chal.builder, chal.export_dir, chal.kept = builder, None, [(shown, C.STAT, ('Locks Picked',)),
-                                                               (locked, C.STAT, ('Computers Hacked',))]
+    chal.heals = {'HealItems': ('objects', [0x0500])}
+    chal.builder, chal.export_dir, chal.kept = builder, Path('none'), [(shown, C.STAT, ('Locks Picked',)),
+                                                                       (locked, C.STAT, ('Computers Hacked',))]
     chal.write()
     sigs = [sig for sig, _ in written]
     assert sigs.count('AVIF') == 2 and sigs.count('GLOB') == 2 and sigs.count('QUST') == 2
@@ -150,6 +208,8 @@ def test_a_kept_challenge_gets_its_row_state_quest_and_tab(monkeypatch):
     assert values == [1.0, -2.0]
     quest = next(rec for sig, rec in written if sig == 'QUST' and pack_wstring(C.SCRIPT) in rec)
     assert pack_wstring('Locks Picked') in quest and pack_wstring(C.PLAYER_SCRIPT) in quest
+    assert pack_wstring('HealItems') in quest and pack_wstring('Barter Amount Traded') in quest
+    assert pack_wstring('MissFortune') not in quest and C.HITS_SCRIPT in builder.scripts.used
     assert pack_wstring('GameStats') in quest and pack_wstring('Slots Games Played') in quest
     assert T.ORDER['CHALLENGES'] > T.ORDER['KARMA'] and builder.counts['CHAL kept'] == 2
 
@@ -167,7 +227,7 @@ def test_a_dlc_writes_only_its_own_challenges_adding_them_to_the_games_tab(monke
                                                                    made=lambda f: None))
     own, game = _chal(11, 4, FormID='01000900'), _chal(11, 5, FormID='00165779')
     chal = C.Challenges.__new__(C.Challenges)
-    chal.builder, chal.export_dir = builder, Path('DeadMoney.esm')
+    chal.builder, chal.export_dir, chal.heals = builder, Path('DeadMoney.esm'), {}
     chal.kept = [(own, C.STAT, ('Locks Picked',)), (game, C.STAT, ('Computers Hacked',))]
     assert chal.write() is None
     quests = [rec for sig, rec in written if sig == 'QUST']
@@ -208,9 +268,10 @@ def test_challenge_commands_call_the_challenges_quest_on_fallout4(monkeypatch):
 
 @pytest.mark.skipif(not (EXPORT / 'CHAL.txt').exists(), reason='needs the FalloutNV.esm export')
 def test_census_of_falloutnv():
-    """FalloutNV.esm's 105 challenges: 67 counted (6 casino and Caravan games), 38 left out (18 damage)."""
+    """FalloutNV.esm's 105 challenges: 103 counted (6 casino and Caravan games, 18 damage, 16 hits), 2 left out."""
     recs = C.export_records(EXPORT, 'CHAL')
     how = [C.counting(r) for r in recs]
-    assert len(recs) == 105 and sum(not isinstance(h, str) for h in how) == 67
+    assert len(recs) == 105 and sum(not isinstance(h, str) for h in how) == 103
     assert sum(not isinstance(h, str) and set(h[1]) <= set(C.GAME_STATS) and bool(h[1]) for h in how) == 6
-    assert how.count('do damage') == 18
+    assert how.count((C.DAMAGE, ())) == 18
+    assert sum(h[0] in C.HIT_KINDS for h in how if not isinstance(h, str)) == 16
