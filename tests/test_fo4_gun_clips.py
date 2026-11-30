@@ -17,7 +17,7 @@ from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
 from external.pynifly_hkx.anim_fo4 import TrackData
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.havok.gun_clips import (CLIP_SITE, FNV_GRIP_FINGER, GUN_CLIPS_VERSION, IK_LEFT, ROLE_WEAPON, VIEWS,
-                                        Converted, Gun, GunClips, annotations, bolt_start, carried_target, centered, crc,
+                                        Converted, Gun, GunClips, aimed, annotations, bolt_start, carried_target, centered, crc,
                                         file_id, fnv_stem, handle_frame, is_kept, keep, left_reach, left_targets,
                                         neutral_clip, on_screen, owned, placed, placeholder, shown, with_folder)
 from fo4_import.nif.gun import part_bone, spare_bones
@@ -214,6 +214,17 @@ def test_a_modular_guns_entry_needs_its_grip_and_its_own_keyword():
     found = GunClips.template_entries(owner, [laser, grip], {grip, laser})
     assert found == {1: (pair, player_pair, laser)}
     assert GunClips.template_entries(owner, [laser], set()) == {}
+
+
+def test_a_gun_trading_two_keywords_trades_both_in_every_entry():
+    """aimed() trades each view's keyword, so an entry targeting both asks for nothing the gun gave up."""
+    grip, rifle, barrel = 1, 2, 3
+    trades = {barrel: placeholder(barrel), rifle: placeholder(rifle)}
+    entries = [{'target': [barrel, rifle]}, {'target': [grip, rifle]}, {'target': [grip]}]
+    carried = {trades.get(k, k) for k in (grip, rifle, barrel)}
+    made = [aimed(e, trades) for e in entries]
+    assert all(set(e['target']) <= carried for e in made)
+    assert made[1]['target'] == [grip, placeholder(rifle)] and entries[0]['target'] == [barrel, rifle]
 
 
 def test_traded_swaps_only_the_replaced_keyword_properties():

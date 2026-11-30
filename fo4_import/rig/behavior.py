@@ -55,6 +55,8 @@ ROOT_WILDCARDS = [('Ragdoll', 1), ('RagdollInstant', 1), ('g_InitializeGraph', 0
 BACK, DIRECTION_EVENTS = 'WalkBackward', ('moveBackward', 'moveForward')
 #: The crippled-limb event, the root state it enters and the template's lead of its clips' ReevaluateGraphState.
 HIT_EVENT, HIT_STATE, HIT_LEAD = 'hitReactionStart', 2, -0.2
+#: The stagger's event (ActionStaggerStart), and the event ending it, raised STAGGER_LEAD before its clip's end.
+STAGGER_EVENT, STAGGER_DONE, STAGGER_LEAD = 'StaggerMedium', 'returnToDefault', -0.2
 #: The event a gun's fire IDLE sends, per equip slot (the robots' rightArmFireSingle and the like).
 FIRE_START = 'rangedAttackStart{}'
 LIMP = {'maxForce': 0.0, 'tau': 0.8, 'damping': 1.0, 'proportionalRecoveryVelocity': 2.0,
@@ -261,14 +263,32 @@ class Builder:
         states = [g.state(0, 'CombatLocomotion', moving, enter=(READY_ENTER,), to=to_attacks, effect=fx)]
         states += [self.attack(sid, role, fx) for sid, role in enumerate(self.rig.attacks, 1)]
         machine = g.machine('CombatSM', states, 0)
-        return g.with_modifiers('Combat', [g.is_active('AttackReady', ['IsAttackReady'])], machine)
+        ready = g.with_modifiers('Combat', [g.is_active('AttackReady', ['IsAttackReady'])], machine)
+        return self.staggering('Combat', ready)
+
+    def staggering(self, prefix: str, default: str) -> str:
+        """`default` (0) and, with a stagger clip, the Stagger state (1) entered from it on STAGGER_EVENT at once, as
+        vanilla's shared core: the clip under bAnimationDriven and bEquipOk, staggerStop on leaving.
+        See: docs/fork/fo4_own_rig.md#staggers
+        """
+        g, role = self.g, self.rig.stagger
+        if not role:
+            return default
+        held = g.is_active(f'{prefix}Stagger_IsActive', ['bAnimationDriven', 'bEquipOk'])
+        body = g.with_modifiers(f'{prefix}Stagger', [held],
+                                self.clip(role, G.SINGLE, [(STAGGER_LEAD, STAGGER_DONE, True)]))
+        states = [g.state(0, 'Default', default),
+                  g.state(1, 'Stagger', body, exit_=('staggerStop',), to=[(STAGGER_DONE, 0)],
+                          effect=g.blend_effect(f'{prefix}StaggerEnd', 0.2))]
+        return g.machine(f'{prefix}StaggerSM', states, 0, wildcard=[(STAGGER_EVENT, 1)],
+                         effect=g.blend_effect(f'{prefix}StaggerStart', 0.0))
 
     def creature(self) -> str:
         """DefaultSM: non-combat (0) and combat (1), synced to iCombatState, bEquipOk while active."""
         g = self.g
         fx = g.blend_effect('EquipBlend', 0.3)
-        states = [g.state(0, 'NonCombat', self.locomotion('NonCombat', 'Idle', True), enter=('weaponSheathe',),
-                          to=[('weapEquip', 1)], effect=fx),
+        calm = self.staggering('NonCombat', self.locomotion('NonCombat', 'Idle', True))
+        states = [g.state(0, 'NonCombat', calm, enter=('weaponSheathe',), to=[('weapEquip', 1)], effect=fx),
                   g.state(1, 'Combat', self.combat(), enter=('weaponDraw', READY_ENTER), exit_=(READY_EXIT,),
                           to=[('weapUnequip', 0)], effect=fx)]
         default = g.machine('DefaultSM', states, 0, binding=g.bindings([('isActive', ('bEquipOk', G.BOOL, 1))]))

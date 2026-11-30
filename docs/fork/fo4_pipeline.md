@@ -279,6 +279,54 @@ the door), on the interior or outside; FNV has none to copy, and the
 interior worked without it. NVMI island data and the Is Island flag are
 not written.
 
+### <a id="navmesh-cover"></a>Navmesh cover (built 2026-11-30, not played)
+
+`spike/nav_cover.py` turns FNV's cover flags into FO4's cover edges. Before
+this the build copied FNV's flags as they were and wrote no cover array.
+FO4 reads that field as a mask of the edges that have cover, so 1,894 FNV
+and 4,507 Fallout 3 navmeshes named cover edges with no entry behind them,
+which the CK calls invalid and removes.
+
+**FNV.** A triangle's cover flags hold a 4-bit value and two end bits for
+edge 0-1 (bits 0 to 5) and edge 1-2 (6 to 11). Value 0 is an open edge, 1 a
+wall with no cover, 2 a ledge, 4 to 14 that many 16-unit steps, 15 the
+tallest. NVCA is exactly the list of triangles with a value of 2 or more, in
+order, in all 4,771 FNV and 7,198 Fallout 3 navmeshes: it adds nothing to
+NVTR, so the converter reads NVTR and an export from before NVCA was dumped
+needs no re-export. The end bits mark where the actor can step out. Over
+FNV edges with one neighbor at each end, bit 0x10 alone has no cover next
+to the edge's first vertex 1,091 + 1,069 times against 425 + 304; bit 0x20
+alone is the mirror (1,136 + 1,092 against 421 + 310).
+
+**FO4** (Fallout4.esm: 7,349 of 7,894 navmeshes, 1,145,167 cover edges,
+553,744 mappings; field masks from CreationKit.exe's descriptor table at
+RVA 0x3C6CCD8, `bsnavmeshcoveredge.cpp`):
+
+| Part | Meaning |
+|---|---|
+| triangle cover flags | bit per edge with cover (0 to 7 in all 3.66 million triangles) |
+| mapping | `triangle << 2 \| edge`, then the cover edge's index (xEdit names them the other way round). The mapped edges equal the flagged ones in 7,642 navmeshes |
+| cover edge, vertices | left then right as the actor faces the wall: the triangle's edge reversed |
+| data bits 0, 1 | that vertex is a position along the mapped edge (0 to 65535), where vanilla splits an edge by height |
+| bits 3-7 | height in 8-unit steps; 2 is a ledge, 6 to 30 heights, 31 the tallest. Nothing else occurs |
+| bits 8-10, 11-13 | height joined at the left, right end in 32-unit steps, at least 1, 0 for none. Always `max(1, min of the two >> 2)` inside a chain (962,677 of 962,677) |
+| bits 14-16, 17-19 | distance to step out for a line of sight, left and right, 8-unit steps rounded up, 0 to 6 ("LOS Distance" in the CK's print) |
+| bits 20, 21 | right and left, on 5% of edges; not identified, written 0 |
+| bit 31 | first edge of a chain |
+
+So FNV value 4 is height 8, 15 is 31, 2 stays 2. Each FNV edge becomes one
+cover edge with whole vertices; vanilla also merges and splits edges from
+its own height scan, which FNV's data can't give. An end bit becomes a step
+out of 1, vanilla's most common (366,616 of 586,504 left distances); FNV
+authors no distance. An edge joined to another triangle or navmesh is left
+out, as the CK asserts on it (66 of FNV's 15,943, 343 of Fallout 3's
+61,361). An edge whose link leaves the build is open, and keeps its cover.
+Third edges have no cover in FNV's format.
+
+Measured over the work exports: FalloutNV.esm 15,877 cover edges in 1,657
+navmeshes (9,836 chains), Fallout3.esm 61,018 in 3,913 (40,380). Navmesh ids
+are unchanged.
+
 ### <a id="navmesh-height"></a>Triangle Height (built 2026-11-09, not yet played)
 
 FO4's triangle has a Height float that FNV lacks. In Fallout4.esm it is

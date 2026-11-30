@@ -127,14 +127,15 @@ def test_old_speeds_become_the_new_layout():
 
 
 def test_a_rig_answers_hit_and_walking_direction_actions_only_with_their_clips():
-    """The crippled-limb actions send hitReactionStart only with hit reactions; the direction actions send
-    moveBackward and moveForward only with a backward walk."""
-    plain = type('Rig', (), {'hits': (), 'clips': {}})()
-    full = type('Rig', (), {'hits': ((0, 'Hit_X'),), 'clips': {behavior.BACK: 'b.kf'}})()
+    """The crippled-limb actions send hitReactionStart only with hit reactions, the stagger action StaggerMedium only
+    with a stagger; the direction actions send moveBackward and moveForward only with a backward walk."""
+    plain = type('Rig', (), {'hits': (), 'stagger': '', 'clips': {}})()
+    full = type('Rig', (), {'hits': ((0, 'Hit_X'),), 'stagger': 'Hit_X', 'clips': {behavior.BACK: 'b.kf'}})()
     assert records.actions(plain) == records.ACTIONS
     added = {k: v for k, v in records.actions(full).items() if k not in records.ACTIONS}
     assert added == {'ActionLimbCritical': 'hitReactionStart', 'ActionLegsCritical': 'hitReactionStart',
-                     'ActionMoveBackward': 'moveBackward', 'ActionMoveForward': 'moveForward'}
+                     'ActionStaggerStart': 'StaggerMedium', 'ActionMoveBackward': 'moveBackward',
+                     'ActionMoveForward': 'moveForward'}
 
 
 def test_a_backward_walk_sits_beside_moving_so_the_speed_file_keeps_its_state(monkeypatch):
@@ -247,9 +248,39 @@ def test_each_template_part_plays_the_hit_clip_of_the_fnv_part_on_its_bone(monke
     monkeypatch.setattr(records, 'fnv_parts', lambda folder: [('spine', 'Torso', 0), ('legl', 'Left Leg', 7),
                                                               ('head', 'Head', 1)])
     monkeypatch.setattr(records, 'template_parts', lambda rig, t: [(0, 'Root', 0), (1, 'Head', 1), (10, 'LegL', 3)])
+    keys = {'Leg': ['start'], 'Torso': ['start', 'StartLoop\r\n']}
+    monkeypatch.setattr(reactions, 'decoded', lambda kf: [type('Clip', (), {
+        'text_keys': [(0.0, key) for key in keys[Path(kf).stem]]})])
     out = reactions.with_hits(rig, None, idles, bones, tmp_path)
     assert out.hits == ((0, 'Hit_Torso'), (1, ''), (10, 'Hit_Leg'))
     assert out.clips == {'Idle': 'mtidle.kf', 'Hit_Torso': 'IdleAnims\\Torso.kf', 'Hit_Leg': 'IdleAnims\\Leg.kf'}
+    assert out.stagger == 'Hit_Leg'
+
+
+def test_a_stagger_holds_the_driven_flags_and_returns_before_its_clip_ends(monkeypatch):
+    """Stagger (1) is entered from anywhere in its machine on StaggerMedium at once, plays the hit clip under
+    bAnimationDriven and bEquipOk, raises returnToDefault 0.2 s before its end, staggerStop on leaving; no stagger clip: no machine."""
+    rig = type('Rig', (), {'project': 'Test', 'stagger': 'Hit_Torso', 'clips': {'Hit_Torso': 'x.kf'}})()
+    maker = behavior.Builder(rig, Path('.'), {}, None)
+    monkeypatch.setattr(maker, 'triggers', lambda role, cyclic: [])
+    g = maker.g
+    under = g.clip('S', 'S.hkt', G.LOOPING)
+    machine = g.get(maker.staggering('Combat', under))
+    default, stagger = (g.get(s) for s in machine['states'])
+    wild = g.get(machine['wildcardTransitions'])['transitions'][0]
+    assert (default['generator'], g.events[wild['eventId']], wild['toStateId']) == (under, 'StaggerMedium', 1)
+    assert g.get(wild['transition'])['duration'] == 0.0
+    body = g.get(stagger['generator'])
+    held = g.get(g.get(g.get(body['modifier'])['modifiers'][0])['variableBindingSet'])['bindings']
+    assert [g.variables[b['variableIndex']][0] for b in held] == ['bAnimationDriven', 'bEquipOk']
+    done = g.get(g.get(body['generator'])['triggers'])['triggers'][0]
+    assert (done['localTime'], done['relativeToEndOfClip'], g.events[done['event']['id']]) == (
+        -0.2, 1, 'returnToDefault')
+    assert [g.events[e['id']] for e in g.get(stagger['exitNotifyEvents'])['events']] == ['staggerStop']
+    back = g.get(stagger['transitions'])['transitions'][0]
+    assert (g.events[back['eventId']], back['toStateId']) == ('returnToDefault', 0)
+    rig.stagger = ''
+    assert maker.staggering('Combat', under) == under
 
 
 def test_a_hit_reaction_picks_its_clip_by_the_struck_part_type(monkeypatch):

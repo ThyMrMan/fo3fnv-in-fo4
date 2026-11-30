@@ -157,8 +157,31 @@ FNV-folder clips go to the CK's AnimTextData run.
 | 1 | Our left hand read from the pose (third person, pistols and heavy guns) | built |
 | 2 | [Step 4](#fall-through): vanilla fall-through clips with the left hand carried | built |
 | 3 | [Step 3](#third-person-ik): every on-gun third-person clip's target carried | built |
-| 4 | A third-person keyword for the 14 guns without an entry | follow-up |
+| 4 | A third-person keyword for the 14 guns without an entry | built ([view keywords](#view-keywords)) |
 | 5 | [Step 1](#third-person-clips): FNV's own third-person clips | built |
+
+### <a id="view-keywords"></a>A keyword per view (built 2026-11-30, not played)
+
+Since step 1 gave third person its own template entry (2026-11-13), a gun
+trades a keyword per view, and the 14 guns measured above each pick a
+third-person entry: the pistols on the 10mm's `AnimsGripPistol`, the laser
+rifles on `AnimsGripRifleStraight` + `AnimsLaserGripRifle`. But each copied
+entry had one keyword swapped, so an entry targeting both of a gun's traded
+keywords still asked for one the gun no longer carries:
+
+| Guns | Trades | Entry that could not match |
+|---|---|---|
+| Tesla Cannon Unique, Laser Rifle Unique, Recharger Rifle, Tri-beam, 4 Tesla chain effects | `AnimsLaserBarrel*` (first), `AnimsLaserGripRifle` (third) | first person: `AnimsLaserBarrel*` + `AnimsLaserGripRifle` |
+| Tesla Cannon, Missile Launcher Unique | `AnimsMissileLauncher` (first), `AnimsGripShoulderFired` (third) | third person: both |
+
+`aimed` now swaps every traded keyword, and an entry holding two is added
+once. Worked out from the records (each `fnv` gun of FalloutNV.esm chosen as
+a build does, its KWDA and default parts' keywords traded, its entries
+tested): guns whose third-person and first-person weapon entries both match
+went from 76 to all 86, and the copied entries from 13,198 to 12,910. No new FormID and
+none moved (each own keyword is still hashed from the gun and the keyword
+replaced). Entries for parts the gun doesn't have (8,304) stay: FNV's
+extended magazine mods add `AnimsLargeMag` later.
 
 ## <a id="third-person-clips"></a>1. FNV's own third-person clips
 

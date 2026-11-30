@@ -1,10 +1,11 @@
 """FNV navmeshes as FO4 NAVM records, for the cell spike.
 
 FNV's navmesh is authored: vertices, triangles with their adjacency, flags
-(the same bits in both games), cover flags, door links and edge links to
+(the same bits in both games), door links and edge links to
 neighbouring navmeshes carry over; only the container changes, to FO4's
 NVNM version 15. A triangle's Height (the clearance above it) is FLT_MAX, as
-vanilla writes for an unbounded one; cover and waypoints are empty. An edge
+vanilla writes for an unbounded one; its cover becomes cover edges (nav_cover)
+and waypoints are empty. An edge
 link gains the edge of the linked triangle that faces back (`facing`); a link
 to a navmesh outside the build is dropped (the edge left open). The navmeshes
 are registered in an override of Fallout4.esm's NAVI singleton, which carries
@@ -12,6 +13,7 @@ vanilla's precomputed paths.
 
 See: docs/fork/fo4_spikes.md#spike-2-navmesh
 See: docs/fork/fo4_pipeline.md#exterior-navmesh
+See: docs/fork/fo4_pipeline.md#navmesh-cover
 """
 
 import math
@@ -20,6 +22,7 @@ import struct
 import numpy as np
 
 from fo4_import.base.writer import pack_fo4_record
+from fo4_import.spike.nav_cover import cover
 from tes5_import.base.tes5_reader import first_sub, walk
 from tes5_import.base.text_reader import get_hex_bytes
 from tes5_import.base.writer import pack_subrecord
@@ -173,13 +176,16 @@ def _overlaps(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 def pack_nvnm(pathing: tuple, verts: list, tris: list, links: list, doors: list, height: list) -> bytes:
     """An NVNM in pathing cell `pathing` (world, parent): vertices, triangles with their `height`, FO4 edge
-    links, `doors` [(triangle, door)], no cover or waypoints."""
+    links, `doors` [(triangle, door)], their cover, no waypoints."""
+    covers, maps, flags = cover(tris)
     out = struct.pack('<4I', NVNM_VERSION, PATHING_CELL_CRC, *pathing)
     out += struct.pack('<I', len(verts)) + b''.join(struct.pack('<3f', *v) for v in verts)
-    out += struct.pack('<I', len(tris)) + b''.join(FO4_TRIANGLE.pack(*t[:6], h, 0, *t[6:]) for t, h in zip(tris, height))
+    out += struct.pack('<I', len(tris)) + b''.join(FO4_TRIANGLE.pack(*t[:6], h, 0, t[6], flags.get(i, 0))
+                                                  for i, (t, h) in enumerate(zip(tris, height)))
     out += struct.pack('<I', len(links)) + b''.join(FO4_EDGE.pack(*link) for link in links)
     out += struct.pack('<I', len(doors)) + b''.join(struct.pack('<hII', t, PATHING_DOOR_CRC, d) for t, d in doors)
-    return out + struct.pack('<3I', 0, 0, 0) + _grid(verts, tris)
+    out += struct.pack('<I', len(covers)) + b''.join(covers) + struct.pack('<I', len(maps)) + b''.join(maps)
+    return out + struct.pack('<I', 0) + _grid(verts, tris)
 
 
 def navmeshes(recs: list, pathing: dict, ids: dict, fid_of) -> tuple:

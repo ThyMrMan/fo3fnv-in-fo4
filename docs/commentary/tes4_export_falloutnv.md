@@ -558,7 +558,7 @@ thing into one `NVNM` blob.
 | Triangles | `NVTR`, 16B each | inside `NVNM` |
 | Door links | `NVDP`, 8B each | inside `NVNM` |
 | Grid | `NVGD` | rebuilt |
-| Cover triangles | `NVCA` | dropped — Skyrim has no cover system |
+| Cover triangles | `NVCA`, 2B each | dropped — Skyrim has no cover system; for FO4 see [navmesh cover](../fork/fo4_pipeline.md#navmesh-cover) |
 
 The triangle record is the same shape in both: three u16 vertex indices, three
 s16 edge-adjacency indices, then flags. **FO3/FNV already store the edge

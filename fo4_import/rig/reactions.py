@@ -1,19 +1,24 @@
 """An own rig's hit reactions from FNV's hit-reaction idles: IDLE records playing a clip in the rig's folder, gated by
 GetHitLocation on themselves or a parent. Each FO4 body part type of the rig's body part data plays the clip FNV
-plays for the FNV part covering that part's bone; the root graph's HitReaction state picks it.
+plays for the FNV part covering that part's bone; the root graph's HitReaction state picks it. The stagger plays one
+of them (FNV ships no stagger clips).
 
 See: docs/fork/fo4_own_rig.md#hit-reactions
+See: docs/fork/fo4_own_rig.md#staggers
 """
 
 from dataclasses import replace
 from pathlib import PureWindowsPath
 
+from fo4_import.havok.kf_cache import decoded
 from fo4_import.rig import records
 from fo4_import.spike import conditions as C
 from fo4_import.spike.say_topics import parsed
 
 #: The FNV function the hit-reaction idles test, and the locations it returns for a part (FNV body part types).
 HIT_LOCATION, LOCATIONS = 'GetHitLocation', range(15)
+#: The text key of a clip FNV holds in a loop, which a stagger can't end (the nightstalker's, 11.7 s).
+LOOP_KEY = 'startloop'
 #: FO4 body part type -> the FNV one of the same name (xEdit's two Part Type enums), for a bone no FNV part covers.
 SAME_NAMED = {0: 0, 1: 1, 5: 2, 6: 3, 7: 4, 8: 5, 9: 6, 10: 7, 11: 8, 12: 9, 13: 10, 14: 11, 15: 12, 16: 13, 17: 14}
 
@@ -54,6 +59,14 @@ def location_clips(rig, idles: tuple, fnv_dir) -> dict:
     return out
 
 
+def stagger_clip(clips: dict, fnv_dir) -> str:
+    """The lowest location's clip (torso first) that does not loop; '' for none.
+    See: docs/fork/fo4_own_rig.md#staggers
+    """
+    loops = lambda clip: any(key.strip().lower() == LOOP_KEY for _, key in decoded(str(fnv_dir / clip))[0].text_keys)
+    return next((clip for _, clip in sorted(clips.items()) if not loops(clip)), '')
+
+
 def role(clip: str) -> str:
     """FNV hit clip `clip`'s rig clip role (its file under the rig's Animations)."""
     return 'Hit_' + PureWindowsPath(clip).stem
@@ -62,8 +75,8 @@ def role(clip: str) -> str:
 def with_hits(rig, t, idles: tuple, bones: list, fnv_dir):
     """`rig` with its hit reactions: per part type of its template's body part data (records.template_parts), the
     role (role()) of the clip FNV's hit idles (location_clips) play for the FNV part covering that part's bone (the
-    SAME_NAMED part when none covers it), '' for none, each played clip added to rig.clips; `rig` itself when FNV
-    has none.
+    SAME_NAMED part when none covers it), '' for none, and its stagger (stagger_clip), each played clip added to
+    rig.clips; `rig` itself when FNV has none.
     See: docs/fork/fo4_own_rig.md#hit-reactions
     """
     clips = location_clips(rig, idles, fnv_dir)
@@ -78,5 +91,7 @@ def with_hits(rig, t, idles: tuple, bones: list, fnv_dir):
         at = records.covering(bone, types, parents)
         clip = clips.get(SAME_NAMED.get(part) if at is None else at)
         hits.setdefault(part, role(clip) if clip else '')
-    played = {role(clip): clip for clip in clips.values() if role(clip) in hits.values()}
-    return replace(rig, clips={**rig.clips, **played}, hits=tuple(sorted(hits.items())))
+    stagger = stagger_clip(clips, fnv_dir)
+    played = {role(clip): clip for clip in clips.values() if role(clip) in hits.values() or clip == stagger}
+    return replace(rig, clips={**rig.clips, **played}, hits=tuple(sorted(hits.items())),
+                   stagger=role(stagger) if stagger else '')
