@@ -39,6 +39,8 @@ from tes5_import.base.tes5_reader import subrecords
 DYNAMIC_IDLE = b'Version 1\n'
 #: The plugin's resolved synchronized animations: FNV and FO3 have none.
 SYNC_DATA = b'V4\n0\n'
+#: The clips of an entry FO4's IDLE records play by name (PoseA_IdleFlavor*, ...), listed in its dynamic idle data.
+DYNAMIC_CLIP = re.compile(r'(alt_)?pose[a-z]_(idleflavor|idledialogue|listen|talk_)', re.IGNORECASE)
 #: hkbClipGenerator's mirror flag; the class whose children are dynamic idle placeholders.
 MIRROR, DYNAMIC = 4, 'DynamicAnimationTaggingGenerator'
 #: The events that start a gun attack in our graphs (behavior.fire_start).
@@ -344,7 +346,7 @@ def entry_file_data(entry: int, listed: bytes, folder: str) -> bytes:
     See: docs/fork/research/anim_text_data.md#entry-file-data
     """
     clips = [f'{folder}\\{line}' for line in listed.decode('cp1252').splitlines() if line.lower().startswith(CLIPS)]
-    return ('\n'.join(['3', '1', str(entry), str(len(clips)), *clips]) + '\n').encode('cp1252')
+    return entry_files_listed(entry, clips)
 
 
 def armed_clip(folder: str, objs: dict, events: list) -> 'str | None':
@@ -472,6 +474,20 @@ def own_clips(races: list, vanilla: Vanilla, copies: dict) -> dict:
     return out
 
 
+def entry_files_listed(entry: int, files: list) -> bytes:
+    """Subgraph entry `entry`'s AnimationFileData, naming `files`.
+    See: docs/fork/research/anim_text_data.md#entry-file-data
+    """
+    return ('\n'.join(['3', '1', str(entry), str(len(files)), *files]) + '\n').encode('cp1252')
+
+
+def dynamic_idles(names: dict) -> bytes:
+    """An entry's DynamicIdleData: the DYNAMIC_CLIPs of file_data_names `names`.
+    See: docs/fork/research/anim_text_data.md#furniture-entries
+    """
+    return DYNAMIC_IDLE + ''.join(f'{path}\n' for name, path in names.items() if DYNAMIC_CLIP.match(name)).encode('cp1252')
+
+
 def file_data_names(text: str) -> dict:
     """{clip name: path without extension} of an entry's AnimationFileData: its clip files, not behavior graphs,
     each named by its file stem (the first wins)."""
@@ -498,8 +514,9 @@ def entry_files(entries: dict, read, k: Known) -> dict:
                 clips.setdefault(key, path)
     compute(list(clips.values()), read, k)
     for entry, (graph, template, names) in named.items():
-        out[f'AnimationOffsets\\{entry}.txt'] = functools.partial(offsets, graph, names, read, k)
-        out.update({f'DynamicIdleData\\{entry}.txt': DYNAMIC_IDLE} if template is None else {})
+        played = {n: p for n, p in names.items() if template is not None or not DYNAMIC_CLIP.match(n)}
+        out[f'AnimationOffsets\\{entry}.txt'] = functools.partial(offsets, graph, played, read, k)
+        out.update({f'DynamicIdleData\\{entry}.txt': dynamic_idles(names)} if template is None else {})
     return out
 
 

@@ -3730,6 +3730,11 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       ([seated](fo4_idles.md#furniture)). The furniture pose keeps the sit,
       the script and the package, and needs no IDLE or added script.
       Vanilla has 9 looping `dyn_*` idles, none a held pose on furniture.
+    - **The list of files (2026-11-30).** FO4 reads an entry's clips from
+      `AnimTextData\AnimationFileData\<id>.txt`. The Creation Kit wrote the
+      crucifix's until 2026-11-11; nothing has since, so its offsets were
+      skipped too. `furniture_poses.write` writes it now
+      ([rule](research/anim_text_data.md#furniture-entries)). Not played.
     - **Fallback.** When a clip is missing from the export, the crucifix
       stays the prisoner floor sit at FNV's marker, in front of the cross.
     - **Drift and unknowns.** The exit ends 58.5 units ahead of where it
@@ -3738,6 +3743,30 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       stays at FNV's marker, in front of the cross, as in FNV. FNV's fidget, give-up
       and scream idles (`GetSitting == 3`, random) are not built. Not
       played: whether the hang shows, and the fall on death.
+  - <a id="bar-lean"></a>*Bartenders' hands on the bar (2026-11-30, after
+    the user's look at Trudy; not built).* Tending bar
+    (`BarKeep`, `CounterLean`: slot 22, idle group `BarKeeping`) took
+    vanilla's `AnimFurnBartender`, whose lean holds the finger tips at
+    z 79-80. FNV's lean holds the hand bones at 76.7/78.0 and the finger
+    tips at 74, over Trudy's 72-high bar (`OfficeReceptionDeskMid01`, its
+    edge 27 ahead of FNV's marker), so FO4's hands stood 7 above it.
+    - **The pose.** FNV's own clips as the crucifix's: held
+      `barkeeper01LeanOnBar` cut at its `StartLoop`/`EndLoop` into
+      `EnterFromStand` (0.93 s), `PoseA_Idle1` (6 s) and `ExitToStand` (1 s);
+      the group's other idles allowed on the furniture as
+      `PoseA_IdleFlavor1..` (`CounterLean` is barred from the two wipes),
+      with their rag and glass and their loop counts; `BartenderTalk` as
+      the listening and talking clips. Vanilla's other keywords stay
+      (`FurnitureScaleActorToOne`).
+    - **Hands.** Retargeted plainly, FNV's lean lands 3 higher and 2.5
+      further on FO4's longer arms. `human_clip.ARMS` bends each arm
+      (`retarget_clip`'s IK) so the hand bone is FNV's. The crucifix's hands
+      take it too.
+    - **Idle markers** standing in as `NPCBartender` take a pose of the idles
+      they list.
+    - **Left out:** FO4's walk-in and walk-out clips (the actor enters from
+      a stand, as vanilla's push-ups and prisoners), and FNV's random
+      weights between the idles.
   - <a id="station-entry"></a>*Crafting stations enter from every side
     (2026-11-07, after play; not built).* The reloading bench could not
     be used: the player went to the wrong spot. A converted station

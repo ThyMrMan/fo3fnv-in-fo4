@@ -496,6 +496,17 @@ gone, and what the CK left), and the persistent list is merged.
 - **Furniture without a template** gets offsets and dynamic idle data but no
   stance: the CK's comes from running the vanilla furniture graph on the
   human rig.
+- <a id="furniture-entries"></a>**A furniture entry's two lists**
+  (2026-11-30, read from every single-folder `FurnitureNoMirrorBehavior`
+  entry of `HumanRaceSubGraphData`, about 80):
+  - File data: `3`, `1`, the id, the count, `DialogueBehavior.hkx`, then the
+    folder's clips the graph names (plus `PoseA_IdleFlavor2`, a placeholder).
+  - Offsets name the same clips without that placeholder.
+  - Dynamic idle data lists the rest, the clips FO4's IDLE records name by
+    wildcard: `Pose?_IdleFlavor*`, `_IdleDialogue*`, `_Listen*`, `_Talk_*`.
+  - Ours (`furniture_poses`) puts every clip of the folder in the file data;
+    `entry_files` splits them by `DYNAMIC_CLIP`. Vanilla leaves the flavors
+    out of the file data, so ours are loaded with the graph's clips.
 - <a id="entry-file-data"></a>**A creature's subgraph entry's file data**
   (`anim_text.entry_file_data`, 2026-11-13). Until now nothing wrote it:
   - `rig.build` wrote only the project's list, and `gun_clips` only gun

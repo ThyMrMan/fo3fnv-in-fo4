@@ -44,6 +44,8 @@ PLAYS = {
     'NPCStandHammerHorizontal': ('3rdp_specialidle_workbench',),
     'NPCStandDrinkCoffee': ('3rdp_specialidle_wowmanizing', 'drinkingstanding'),
 }
+#: The furniture stand-in with FNV's own pose: (the FNV idle group it plays, the keyword picking vanilla's animations).
+POSED = {'NPCBartender': ('BarKeeping', 'AnimFurnBartender')}
 #: FNV idle marker EditorID -> the Fallout4.esm marker it keeps, though most of its idles name another.
 MARKERS = {'DefaultShopkeeperIdleMarker': 'NPCPushBroomSweep', 'MS16CowerIdleMarker': 'CowerLoopingIdleMarker'}
 #: The Fallout4.esm idle marker with no idles, for an FNV one with none.
@@ -92,14 +94,17 @@ def holds_talker(rec) -> bool:
     return rec.sig == b'FURN' and not mnam & MUST_EXIT_TO_TALK
 
 
-def pack_released(fid: int, edid: str, template) -> bytes:
+def pack_released(fid: int, edid: str, template, trade: tuple = (0, 0)) -> bytes:
     """Vanilla furniture record `template` as FURN `fid` named `edid` with Must Exit to Talk (MNAM and record
     flag, as all 84 vanilla FURN with one carry both), its localized FULL left out, at the template's form version
-    (it sets the SNAM entry size).
+    (it sets the SNAM entry size), keyword `trade`[0] traded for `trade`[1].
     See: docs/fork/fo4_pipeline.md#talk-facing
     """
     subs = b''
     for tag, data in subrecords(template.body):
+        if tag == b'KWDA':
+            data = b''.join(struct.pack('<I', trade[1] if word == trade[0] else word)
+                            for word, in struct.iter_unpack('<I', data))
         if tag == b'MNAM':
             data = struct.pack('<I', struct.unpack('<I', data)[0] | MUST_EXIT_TO_TALK)
         subs += b'' if tag == b'FULL' else pack_string_subrecord('EDID', edid) if tag == b'EDID' \
@@ -154,6 +159,10 @@ class IdleMarkers:
         fnv = int(rec['FormID'], 16)
         if stand_in in self.holding and fnv not in self.made:
             self.made[fnv] = builder.fnv_id(fnv)
-            builder.writer.add_record('FURN', pack_released(self.made[fnv], rec['EditorID'], self.holding[stand_in]))
+            group, word = POSED.get(stand_in, (None, None))
+            own = builder.furniture_poses.marker(group, listed_idles(rec)) if group else None
+            trade = (builder.keywords[word], builder.keywords[own]) if own else (0, 0)
+            builder.writer.add_record('FURN', pack_released(self.made[fnv], rec['EditorID'], self.holding[stand_in],
+                                                            trade))
             builder.counts['FURN (idle marker left to talk)'] += 1
         return self.made.get(fnv)

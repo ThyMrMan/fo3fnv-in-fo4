@@ -13,6 +13,7 @@ See: docs/fork/fo4_idles.md#clips
 """
 
 import pickle
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -41,6 +42,10 @@ SOUND_KEY = 'sound'
 TRACK_NAME = ''
 #: FNV text keys (lower case) bounding the section an idle's loop count repeats.
 LOOP_KEYS = ('startloop', 'endloop')
+#: The pieces of a held idle's clip: up to its loop section, the section, and from its end.
+ENTER, HELD, EXIT = 'enter', 'held', 'exit'
+#: FNV arms bent in a furniture pose so the hands keep FNV's place on the furniture (retarget_clip's ik_chains).
+ARMS = tuple(tuple(f'Bip01 {side} {bone}' for bone in ('UpperArm', 'Forearm', 'Hand')) for side in 'LR')
 #: A seated first frame: each thigh's drop over its length below [0], the pelvis below [1] of its rest height.
 SEATED = (0.5, 0.75)
 #: FNV finger chain (Bip01 <side> ...) -> FO4 finger number, thumb first.
@@ -112,30 +117,35 @@ class HumanClips:
         for prop in props:
             events += prop.events(clip.text_keys, float(clip.duration))
             moved.tracks.append(prop.track(clip, self.fnv))
-        section = loop_section(clip.text_keys, float(clip.duration)) if loops > 1 else None
-        if section:
-            extra = (loops - 1) * (section[1] - section[0])
-            events = [(t + extra if t >= section[1] else t, text) for t, text in events]
-        self._save(moved, list(dict.fromkeys(events)), out, section and (*section, loops))
+        repeat = looped(clip, loops)
+        self._save(moved, spread(events, repeat), out, repeat)
         return out.read_bytes()
 
-    def write_pose(self, kf: str, out: Path, sound) -> None:
-        """Convert FNV furniture clip `kf` to `out` as a furniture pose in FNV's marker frame (the marker is FNV's),
-        no head tracking (vanilla's furniture clips carry no events), each `Sound: <EditorID>` key played by
-        `sound(EditorID)` (an event or None); work-cached, keyed by those events too.
+    def write_pose(self, kf: str, out: Path, sound, piece: 'str | None' = None, props=(), loops: int = 0) -> None:
+        """Convert FNV furniture clip `kf` (its `piece`, pose_clip) to `out` as a furniture pose in FNV's marker frame,
+        showing `props`, its loop section played `loops` times when over 1, no head tracking (vanilla's furniture
+        clips carry no such events), each `Sound: <EditorID>` key played by `sound(EditorID)` (an event or None);
+        work-cached.
         See: docs/fork/fo4_pipeline.md#crucifix
         See: docs/fork/fo4_idles.md#clip-cache
         """
-        clip = decoded(str(self.meshes / kf))[0]
+        clip = pose_clip(decoded(str(self.meshes / kf))[0], piece)
         keys = [(float(t), key.partition(':')) for t, key in clip.text_keys]
         events = [(t, sound(name.strip())) for t, (kind, _, name) in keys if kind.strip().lower() == SOUND_KEY]
         events = [e for e in events if e[1]]
-        inputs = ((self.meshes / kf).read_bytes(), pickle.dumps(events, protocol=5), *self.skeletons)
-        write_new(out, cached('human_pose', __name__, inputs, lambda: self._posed(clip, events, out)))
+        inputs = ((self.meshes / kf).read_bytes(), pickle.dumps((events, piece, tuple(props), loops), protocol=5),
+                  *self.skeletons)
+        write_new(out, cached('human_pose', __name__, inputs, lambda: self._posed(clip, events, out, props, loops)))
 
-    def _posed(self, clip, events: list, out: Path) -> bytes:
-        """Decoded FNV `clip` retargeted and written to `out` with `events`; its bytes."""
-        self._save(retarget_clip(clip, self.fnv, self.fo4, BONES, self.deltas, translated=(COM,)), events, out)
+    def _posed(self, clip, events: list, out: Path, props, loops: int) -> bytes:
+        """Decoded FNV `clip` retargeted, the hands where FNV's are (ARMS), and written to `out` with `events` and
+        `props`, looped `loops` times; its bytes."""
+        moved = retarget_clip(clip, self.fnv, self.fo4, BONES, self.deltas, translated=(COM,), ik_chains=ARMS)
+        for prop in props:
+            events = events + prop.events(clip.text_keys, float(clip.duration))
+            moved.tracks.append(prop.track(clip, self.fnv))
+        repeat = looped(clip, loops)
+        self._save(moved, spread(events, repeat), out, repeat)
         return out.read_bytes()
 
     def _save(self, moved, events: list, out: Path, repeat: tuple = None) -> None:
@@ -168,6 +178,38 @@ def loop_section(text_keys, duration: float) -> tuple:
     keys = {text.strip().lower(): float(t) for t, text in text_keys}
     start, end = keys.get(LOOP_KEYS[0], 0.0), keys.get(LOOP_KEYS[1], duration)
     return (start, end) if end > start else (0.0, duration)
+
+
+def looped(clip, loops: int) -> 'tuple | None':
+    """`clip`'s loop section and `loops`, as repeated() takes them; None for one."""
+    return (*loop_section(clip.text_keys, float(clip.duration)), loops) if loops > 1 else None
+
+
+def spread(events: list, repeat: 'tuple | None') -> list:
+    """`events` [(time, text)], those after section `repeat` moved past its repeats."""
+    start, end, times = repeat or (0.0, float('inf'), 1)
+    extra = (times - 1) * (end - start) if repeat else 0.0
+    return list(dict.fromkeys((t + extra if t >= end else t, text) for t, text in events))
+
+
+def piece_ends(text_keys, duration: float, piece: str) -> tuple:
+    """(start, end) seconds of a clip's ENTER, HELD or EXIT piece."""
+    start, end = loop_section(text_keys, duration)
+    return {ENTER: (0.0, start), HELD: (start, end), EXIT: (end, duration)}[piece]
+
+
+def pose_clip(clip, piece: 'str | None'):
+    """Decoded `clip`'s ENTER, HELD or EXIT piece, by its loop section; the clip itself for None."""
+    if piece is None:
+        return clip
+    ends = piece_ends(clip.text_keys, float(clip.duration), piece)
+    first, last = (int(np.abs(clip.times - t).argmin()) for t in ends)
+    cut = slice(first, last + 1)
+    tracks = [replace(t, **{k: v[cut] for k in ('translations', 'rotations', 'scales')
+                            if (v := getattr(t, k)) is not None}) for t in clip.tracks]
+    times = clip.times[cut] - clip.times[first]
+    keys = [(t - ends[0], text) for t, text in clip.text_keys if ends[0] <= t < ends[1]]
+    return replace(clip, duration=float(times[-1]), times=times, tracks=tracks, text_keys=keys)
 
 
 def repeated(anim, start: float, end: float, times: int):

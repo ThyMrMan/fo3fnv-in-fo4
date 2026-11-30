@@ -57,6 +57,8 @@ SLOT_KEYWORDS = {WALL_LEAN: ('AnimFurnWallLean', 'FurnitureClassRelaxation', 'Fu
 #: A special idle's FO4 keywords by the FNV idle group whose IsCurrentFurnitureObj names it (NPCBartender, NPCPushUps).
 IDLE_KEYWORDS = {'BarKeeping': ('FurnitureScaleActorToOne', 'AnimFurnBartender', 'FurnitureClassWork', 'FurnitureSpecial'),
                  'PushUps': ('AnimFurnPushUps',)}
+#: The start of the keywords HumanRaceSubGraphData picks a furniture's animations by.
+ANIM_KEYWORD = 'AnimFurn'
 #: SNAM entry byte of vanilla's standing furniture (NPCBartender, NPCPushUps): every side.
 ANY_ENTRY = 0xFF
 #: FNV marker slots (FNV's GetFurnitureMarkerID idles): stool sitting, floor sitting, restrained sitting.
@@ -227,12 +229,23 @@ def landing(mark: tuple, motion: tuple) -> tuple:
     return x + right * rx + forward * fx, y + right * ry + forward * fy, z, (heading + turn) % math.tau
 
 
-def standing(marks: list, idles: tuple) -> 'tuple | None':
+def special_idle(idles: tuple) -> 'str | None':
+    """The first of FNV idle groups `idles` FO4 has furniture for (IDLE_KEYWORDS)."""
+    return next((i for i in idles if i in IDLE_KEYWORDS), None)
+
+
+def own_words(words: tuple, own: 'str | None') -> tuple:
+    """Keywords `words`, the ANIM_KEYWORD one traded for pose keyword `own` if any."""
+    return tuple(own if own and word.startswith(ANIM_KEYWORD) else word for word in words)
+
+
+def standing(marks: list, idles: tuple, own: 'str | None' = None) -> 'tuple | None':
     """The FO4 keywords of FNV standing furniture with mesh `marks`, its special idle from FNV idle groups `idles`
-    (furniture_idles); () for a special idle FO4 has no furniture for; None when it is not standing furniture."""
+    (furniture_idles), with pose keyword `own`; () for a special idle FO4 has no furniture for; None when it is not
+    standing furniture."""
     slots = {m[4] for m in marks}
     if slots == {SPECIAL}:
-        return next((IDLE_KEYWORDS[i] for i in idles if i in IDLE_KEYWORDS), ())
+        return own_words(IDLE_KEYWORDS.get(special_idle(idles), ()), own)
     return SLOT_KEYWORDS.get(slots.pop()) if len(slots) == 1 else None
 
 
@@ -268,7 +281,7 @@ def furniture(fid: int, rec: dict, model: str, bounds: tuple, marks: list, keywo
     """The FO4 FURN of FNV furniture `rec` with converted `model` and `bounds`, its mesh's `marks` and its script
     `vmad`; a stool, floor sit or restrained sit takes slot_seats() by the enter `motions` (enter_motions());
     standing furniture (standing()) keeps each active marker where FNV has it, entered from any side, or where its
-    slot's enter animation takes the actor (a wall lean: entered()); `poses` gives a slot's own pose."""
+    slot's enter animation takes the actor (a wall lean: entered()); `poses` gives a slot's or special idle's own pose."""
     active = int(rec.get('MNAM.Flags', 0))
     bed = sleepers(marks, active, bounds)
     slotted = None if bed else slot_seats(marks, active, motions or {}, poses)
@@ -278,7 +291,8 @@ def furniture(fid: int, rec: dict, model: str, bounds: tuple, marks: list, keywo
     flags = (SLEEP | MUST_EXIT_TO_TALK) if bed else SIT
     words, marker = ((FLOOR_BED_KEYWORDS, FLOOR_BED_MARKER) if floor else (BED_KEYWORDS, BED_MARKER)) if bed \
         else slotted[1:] if slotted else (SEAT_KEYWORDS, '')
-    stand = None if placed else standing(marks, idles)
+    own = poses.special(special_idle(idles), int(rec['FormID'], 16)) if poses and not placed else None
+    stand = None if placed else standing(marks, idles, own)
     if stand is not None:
         placed, words = entered(marks, active, (motions or {}).get(marks[0][4], (0.0, 0.0, 0.0))), stand
     return R.pack_furn(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), model, bounds,
