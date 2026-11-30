@@ -75,3 +75,10 @@ def test_the_cks_float_helpers_stay_close_to_exact_math():
         assert abs(s - math.sin(a)) < 1e-6 and abs(c - math.cos(a)) < 1e-6
     half = ck_float.slerp((0.0, 0.0, 0.0, 1.0), (0.0, 0.0, math.sin(math.pi / 4), math.cos(math.pi / 4)), 0.5)
     assert abs(half[2] - math.sin(math.pi / 8)) < 1e-6
+
+
+def test_a_still_root_has_one_key_whatever_its_length(monkeypatch):
+    """The last frame's, without comparing frames."""
+    monkeypatch.setattr(O, '_worst', None)
+    record = O.clip_record('c', O.Motion(194.8, 5844, [(0.0,) * 4] * 5844, 194.8), [])
+    assert [len(record.moves), len(record.turns)] == [1, 1] and record.moves[0][1:] == (0.0, 0.0, 0.0)

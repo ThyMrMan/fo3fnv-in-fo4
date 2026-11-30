@@ -98,9 +98,9 @@ class Shop:
 
     def made(self, spot: Spot) -> Spot:
         """`spot` with its own clips converted into the trial folder."""
-        for edid, (name, files) in self.poses.used.items():
-            for clip, source in files.items() if edid in spot.words else ():
-                self.poses.write_clip(source, self.out / 'Meshes' / self.poses.folder(name) / clip)
+        for edid, pose in self.poses.used.items():
+            for clip, source in pose.clips.items() if edid in spot.words else ():
+                self.poses.write_clip(source, self.out / 'Meshes' / self.poses.folder(pose.name) / clip)
         if spot.kind == IDLE:
             (clip, path), = spot.clips.items()
             self.idles.clips.write(spot.fnv[clip].kf, self.out / path)
@@ -128,8 +128,10 @@ class Shop:
                 continue
             at = F.landing(mark, self.builder.enter_motions.get(mark[4], (0.0, 0.0, 0.0)))
             seat = min(seats, key=lambda s: (s[0] - at[0]) ** 2 + (s[1] - at[1]) ** 2, default=mark[:4])
-            out.append(Spot(FURNITURE, f'{rec["EditorID"]}#{i} (slot {mark[4]})', fid, model_of(rec), tuple(mark[:4]),
-                            seat, words, clips, fnv, self._held(mark[4], idles)))
+            own = next((self.poses.motion(w) for w in words if w in self.poses.used), None)
+            out.append(Spot(FURNITURE, f'{rec["EditorID"]}#{i} (slot {mark[4]})', fid, model_of(rec),
+                            F.landing(mark, own) if own else tuple(mark[:4]), seat, words, clips, fnv,
+                            self._held(mark[4], idles)))
         return out
 
     def _words(self, body: bytes) -> tuple:
@@ -142,8 +144,8 @@ class Shop:
         winning."""
         for word in words:
             if word in self.poses.used:
-                name, files = self.poses.used[word]
-                return {clip[:-4]: f'Meshes\\{self.poses.folder(name)}\\{clip}' for clip in files}
+                pose = self.poses.used[word]
+                return {clip[:-4]: f'Meshes\\{self.poses.folder(pose.name)}\\{clip}' for clip in pose.clips}
             found = self._folders(self.paths.get(self.builder.keywords.get(word), ()))
             if found:
                 return found
@@ -160,7 +162,7 @@ class Shop:
 
     def _pose_clips(self, words: tuple) -> dict:
         """{clip: FNV PoseClip} of the own pose among keywords `words`."""
-        return next(({clip[:-4]: source for clip, source in self.poses.used[w][1].items()} for w in words
+        return next(({clip[:-4]: source for clip, source in self.poses.used[w].clips.items()} for w in words
                      if w in self.poses.used), {})
 
     def _held(self, slot: int, idles: tuple) -> 'PoseClip | None':

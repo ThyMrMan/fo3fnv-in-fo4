@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from fo4_import.spike.furniture_poses import PoseClip
 from fo4_import.havok import human_clip as H
 from fo4_import.havok.anim_props import Prop
 from fo4_import.pipeline import work_cache
@@ -41,8 +42,8 @@ def test_an_unchanged_pose_is_written_from_the_cache_and_other_sounds_convert_ag
     real = H.HumanClips._posed
     monkeypatch.setattr(H.HumanClips, '_posed', lambda self, *a: posed.append(a[2]) or real(self, *a))
     clips = H.HumanClips(EXPORT / 'meshes')
-    clips.write_pose(POSE, tmp_path / 'a.hkx', lambda edid: 'SoundPlay.' + edid)
-    clips.write_pose(POSE, tmp_path / 'b.hkx', lambda edid: 'SoundPlay.' + edid)
+    clips.write_pose(PoseClip(POSE), tmp_path / 'a.hkx', lambda edid: 'SoundPlay.' + edid)
+    clips.write_pose(PoseClip(POSE), tmp_path / 'b.hkx', lambda edid: 'SoundPlay.' + edid)
     assert len(posed) == 1 and (tmp_path / 'a.hkx').read_bytes() == (tmp_path / 'b.hkx').read_bytes()
-    clips.write_pose(POSE, tmp_path / 'c.hkx', lambda edid: None)
+    clips.write_pose(PoseClip(POSE), tmp_path / 'c.hkx', lambda edid: None)
     assert len(posed) == 2

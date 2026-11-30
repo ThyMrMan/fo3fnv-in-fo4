@@ -62,7 +62,8 @@ def _builder(fo4: bytes = b'', motions: dict = None) -> SimpleNamespace:
 
 def test_the_crucifix_takes_its_own_pose_keyword_when_it_has_one():
     """Slot 10 with an own pose: that keyword alone, at FNV's marker; without one, the prisoner floor sit."""
-    poses = SimpleNamespace(keyword=lambda slot: 'FNV_AnimFurnNVCrucified' if slot == F.CRUCIFIED else None)
+    poses = SimpleNamespace(keyword=lambda slot, fid: 'FNV_AnimFurnNVCrucified' if slot == F.CRUCIFIED else None,
+                            eats=lambda edid: False, motion=lambda edid: None)
     still = {F.CRUCIFIED: (0.0, 0.0, 0.0)}
     seats, words, marker = F.slot_seats([(0.0, 0.0, 0.0, 0.0, F.CRUCIFIED)], 1, still, poses)
     assert words == ('FNV_AnimFurnNVCrucified',) and marker == F.SLOT_SEATS[F.CRUCIFIED][1]
@@ -117,7 +118,7 @@ def test_the_crucified_hang_on_the_cross_ahead_of_fnvs_marker(tmp_path):
     back = np.array((-z, -y, x, w))
     read = {}
     for clip, source in P.POSES[F.CRUCIFIED][1].items():
-        clips.write_pose(source.kf, tmp_path / clip, lambda edid: f'SoundPlay.FNV_{edid}')
+        clips.write_pose(source, tmp_path / clip, lambda edid: f'SoundPlay.FNV_{edid}')
         read[clip] = parse_fo4_animation((tmp_path / clip).read_bytes())
         assert read[clip].num_tracks == 95 and math.isclose(read[clip].duration, LENGTHS[clip], abs_tol=1e-3)
     for clip in ('EnterFromStand.hkx', 'PoseA_Idle1.hkx'):
@@ -176,7 +177,7 @@ def test_a_clips_pieces_split_at_its_loop():
 def test_bars_play_fnvs_lean_with_the_flavors_fnv_allows():
     """The bar's enter, hold and exit are pieces of one FNV idle; the counter takes fewer flavors than the bar."""
     _, poses = _bar()
-    bar, counter = (poses.used[poses.special('BarKeeping', fid)][1] for fid in (BAR_KEEP, COUNTER_LEAN))
+    bar, counter = (poses.used[poses.special('BarKeeping', fid)].clips for fid in (BAR_KEEP, COUNTER_LEAN))
     assert {bar[c].piece for c in P.PIECES} == {ENTER, HELD, EXIT} and len({bar[c].kf for c in P.PIECES}) == 1
     flavors = [{c.kf for name, c in clips.items() if 'Flavor' in name} for clips in (bar, counter)]
     assert len(flavors[0]) == 3 and len(flavors[1]) == 1 and flavors[1] < flavors[0]

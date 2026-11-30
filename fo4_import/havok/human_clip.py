@@ -21,12 +21,15 @@ import numpy as np
 from asset_convert.havok.clip_retarget import (Skeleton, compose, quat_wxyz_to_mat, retarget_clip, rotation_between,
                                                world_positions)
 from asset_convert.havok.hkx_anim import clip_to_animation_data
+from asset_convert.havok.kf_decode import ACCUM_ROOT_BONES
 from external.pynifly_hkx.anim_fo4 import parse_fo4_skeleton, write_fo4_animation
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
-from fo4_import.havok.kf_cache import decoded
+from fo4_import.havok.anim_props import DRAW, LOAD, UNEQUIP
+from fo4_import.havok.kf_cache import HOLD, decoded, over
 from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.pipeline.work_cache import cached
+from fo4_import.rig.assets import patch_motion
 
 FO4_SKELETON = 'meshes\\actors\\character\\characterassets\\skeleton.hkx'
 FNV_SKELETON = 'characters\\_male\\skeleton.nif'
@@ -46,6 +49,8 @@ LOOP_KEYS = ('startloop', 'endloop')
 ENTER, HELD, EXIT = 'enter', 'held', 'exit'
 #: FNV arms bent in a furniture pose so the hands keep FNV's place on the furniture (retarget_clip's ik_chains).
 ARMS = tuple(tuple(f'Bip01 {side} {bone}' for bone in ('UpperArm', 'Forearm', 'Hand')) for side in 'LR')
+#: The bone an FNV clip that moves its actor turns it by.
+TURNED = 'Bip01 NonAccum'
 #: A seated first frame: each thigh's drop over its length below [0], the pelvis below [1] of its rest height.
 SEATED = (0.5, 0.75)
 #: FNV finger chain (Bip01 <side> ...) -> FO4 finger number, thumb first.
@@ -121,31 +126,41 @@ class HumanClips:
         self._save(moved, spread(events, repeat), out, repeat)
         return out.read_bytes()
 
-    def write_pose(self, kf: str, out: Path, sound, piece: 'str | None' = None, props=(), loops: int = 0) -> None:
-        """Convert FNV furniture clip `kf` (its `piece`, pose_clip) to `out` as a furniture pose in FNV's marker frame,
-        showing `props`, its loop section played `loops` times when over 1, no head tracking (vanilla's furniture
-        clips carry no such events), each `Sound: <EditorID>` key played by `sound(EditorID)` (an event or None);
-        work-cached.
+    def write_pose(self, source, out: Path, sound, props=()) -> None:
+        """Convert furniture pose clip `source` (furniture_poses.PoseClip) to `out`: its piece, over the clip below it,
+        showing `props`, its loops played, no head tracking (vanilla's furniture clips carry no such events), each
+        `Sound: <EditorID>` key played by `sound(EditorID)` (an event or None); work-cached.
         See: docs/fork/fo4_pipeline.md#crucifix
         See: docs/fork/fo4_idles.md#clip-cache
         """
-        clip = pose_clip(decoded(str(self.meshes / kf))[0], piece)
+        read = [(self.meshes / kf).read_bytes() for kf in (source.kf, source.under) if kf]
+        clip = pose_clip(self.full(source), source.piece)
         keys = [(float(t), key.partition(':')) for t, key in clip.text_keys]
         events = [(t, sound(name.strip())) for t, (kind, _, name) in keys if kind.strip().lower() == SOUND_KEY]
         events = [e for e in events if e[1]]
-        inputs = ((self.meshes / kf).read_bytes(), pickle.dumps((events, piece, tuple(props), loops), protocol=5),
-                  *self.skeletons)
-        write_new(out, cached('human_pose', __name__, inputs, lambda: self._posed(clip, events, out, props, loops)))
+        inputs = (*read, pickle.dumps((events, source.piece, tuple(props), source.loops), protocol=5), *self.skeletons)
+        write_new(out, cached('human_pose', __name__, inputs,
+                              lambda: self._posed(clip, events, out, props, source)))
 
-    def _posed(self, clip, events: list, out: Path, props, loops: int) -> bytes:
-        """Decoded FNV `clip` retargeted, the hands where FNV's are (ARMS), and written to `out` with `events` and
-        `props`, looped `loops` times; its bytes."""
+    def full(self, source):
+        """PoseClip `source`'s FNV clip, decoded, the bones it leaves alone as its `under` starts."""
+        clip = decoded(str(self.meshes / source.kf))[0]
+        if source.under:
+            over(clip, decoded(str(self.meshes / source.under))[0], HOLD)
+        return clip
+
+    def _posed(self, clip, events: list, out: Path, props, source) -> bytes:
+        """Decoded FNV `clip` of pose clip `source` retargeted, the hands where FNV's are (ARMS), and written to `out`
+        with `events` and `props` (piece_events), its loops played, its travel as root motion (rooted); its bytes."""
+        clip, motion = rooted(clip)
         moved = retarget_clip(clip, self.fnv, self.fo4, BONES, self.deltas, translated=(COM,), ik_chains=ARMS)
         for prop in props:
-            events = events + prop.events(clip.text_keys, float(clip.duration))
+            events = events + piece_events(prop.events(clip.text_keys, float(clip.duration)), source.piece)
             moved.tracks.append(prop.track(clip, self.fnv))
-        repeat = looped(clip, loops)
+        repeat = looped(clip, source.loops)
         self._save(moved, spread(events, repeat), out, repeat)
+        if motion is not None and not repeat:
+            patch_motion(out, motion)
         return out.read_bytes()
 
     def _save(self, moved, events: list, out: Path, repeat: tuple = None) -> None:
@@ -198,6 +213,12 @@ def piece_ends(text_keys, duration: float, piece: str) -> tuple:
     return {ENTER: (0.0, start), HELD: (start, end), EXIT: (end, duration)}[piece]
 
 
+def piece_events(events: list, piece: 'str | None') -> list:
+    """A prop's `events` in `piece`: it comes with the enter, leaves with the exit."""
+    shown = (LOAD, DRAW) if piece in (HELD, EXIT) else ()
+    return [e for e in events if not e[1].startswith(shown) and (e[1] != UNEQUIP or piece not in (ENTER, HELD))]
+
+
 def pose_clip(clip, piece: 'str | None'):
     """Decoded `clip`'s ENTER, HELD or EXIT piece, by its loop section; the clip itself for None."""
     if piece is None:
@@ -210,6 +231,43 @@ def pose_clip(clip, piece: 'str | None'):
     times = clip.times[cut] - clip.times[first]
     keys = [(t - ends[0], text) for t, text in clip.text_keys if ends[0] <= t < ends[1]]
     return replace(clip, duration=float(times[-1]), times=times, tracks=tracks, text_keys=keys)
+
+
+def rooted(clip) -> tuple:
+    """(decoded FNV `clip` with its accumulation root unmoved, root motion samples (x, y, z, yaw) since the first
+    frame or None): the actor travels as Bip01 and turns as NonAccum, to the nearest quarter turn at the end. A clip
+    that leaves Bip01 where it starts moves no actor.
+    See: docs/fork/fo4_pipeline.md#stools
+    """
+    tracks = {t.bone: t for t in clip.tracks}
+    root, turned = tracks.pop(ACCUM_ROOT_BONES[0], None), tracks.get(TURNED)
+    if root is None or root.translations is None or not np.ptp(root.translations, axis=0).any():
+        return replace(clip, tracks=list(tracks.values())), None
+    travel, yaw = root.translations - root.translations[0], np.zeros(len(clip.times))
+    if turned is not None and turned.rotations is not None:
+        yaw = quarter_turned(turned.rotations)
+        tracks[TURNED] = unturned(turned, yaw)
+    samples = [(*map(float, p), float(a)) for p, a in zip(travel, yaw)]
+    return replace(clip, tracks=list(tracks.values())), samples
+
+
+def quarter_turned(rotations: np.ndarray) -> np.ndarray:
+    """The yaw of `rotations` (w, x, y, z) since the first, scaled to end at the nearest quarter turn."""
+    w, x, y, z = rotations.T
+    yaw = np.unwrap(np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)))
+    yaw = yaw - yaw[0]
+    end = round(yaw[-1] / (np.pi / 2)) * np.pi / 2
+    return yaw * (end / yaw[-1]) if end else np.zeros(len(yaw))
+
+
+def unturned(track, yaw: np.ndarray):
+    """`track` turned back by `yaw` about the actor's upright."""
+    (c, s), (w, x, y, z) = (np.cos(yaw / 2), -np.sin(yaw / 2)), track.rotations.T
+    out = replace(track, rotations=np.stack([c * w - s * z, c * x - s * y, c * y + s * x, c * z + s * w], axis=1))
+    if track.translations is not None:
+        (c, s), (x, y, z) = (np.cos(yaw), -np.sin(yaw)), track.translations.T
+        out.translations = np.stack([c * x - s * y, s * x + c * y, z], axis=1)
+    return out
 
 
 def repeated(anim, start: float, end: float, times: int):

@@ -1,0 +1,161 @@
+"""FNV's sitting idle tree, and the stool poses taken from it.
+
+See: docs/fork/fo4_pipeline.md#stools
+"""
+
+import struct
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
+from fo4_import.app.furniture.session import Session
+from fo4_import.app.furniture.spots import Shop
+from fo4_import.app.hold.figure import Trials
+from fo4_import.base.install import FALLOUT4_ESM
+from fo4_import.havok.anim_props import DRAW, LOAD, UNEQUIP
+from fo4_import.havok.human_clip import ENTER, EXIT, HELD, piece_events, rooted
+from fo4_import.spike import furniture as F
+from fo4_import.spike import furniture_poses as P
+from fo4_import.spike import sitting_idles as S
+
+EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'
+needs_data = pytest.mark.skipif(not (EXPORT / 'IDLE.txt').exists() or not FALLOUT4_ESM.exists(),
+                                reason='needs the FalloutNV.esm export and Fallout4.esm')
+#: FNV's plain stool, a slot machine's and a blackjack table's.
+STOOL, SLOTS, BLACKJACK = 0x000157E5, 0x0015AB8C, 0x00151DCA
+
+
+# ---------------------------------------------------------------------------
+# The tree
+# ---------------------------------------------------------------------------
+
+def _cond(func: str, value: float, p1: int = 0, flags: int = 0) -> str:
+    """A CTDA's hex for FNV function `func`."""
+    return struct.pack('<B3xfIII8x', flags, value, S.C.FNV.index(func), p1, 0).hex()
+
+
+def _idle(fid: int, parent: int, previous: int, model: str, *conds) -> dict:
+    """An IDLE record; a group's model has no .kf."""
+    out = {'FormID': f'{fid:08X}', 'EditorID': f'I{fid:X}', 'Model.MODL': model, 'ANAM.Parent': f'{parent:08X}',
+           'ANAM.Previous': f'{previous:08X}', 'ConditionCount': str(len(conds))}
+    return out | {f'Condition[{i}].Raw': c for i, c in enumerate(conds)}
+
+
+def _played(tmp_path, recs: list, furniture: int = 0) -> list:
+    """The EditorIDs of `recs` (under Sitting, 1) that may play on `furniture`; form list 0x50 holds furniture 0x60."""
+    (tmp_path / 'FLST.txt').write_text('---RECORD_BEGIN---\nSignature=FLST\nFormID=00000050\nLNAM[0]=00000060\n'
+                                       '---RECORD_END---\n', encoding='utf-8')
+    records, kids = {int(r['FormID'], 16): r for r in recs}, {}
+    for fid, rec in records.items():
+        kids.setdefault(int(rec['ANAM.Parent'], 16), []).append(fid)
+    tree = S.SittingIdles(SimpleNamespace(records=records, kids=kids, names={'sitting': 1}), tmp_path)
+    return [rec['EditorID'] for _, rec in tree.playing(15, furniture, S.SITS)]
+
+
+def test_the_first_sure_branch_in_fnvs_order_plays(tmp_path):
+    """A form list's furniture takes its branch, any other the marker's."""
+    recs = [_idle(3, 1, 2, 'idles', _cond('GetFurnitureMarkerID', 15)), _idle(4, 3, 0, 'b.kf'),
+            _idle(2, 1, 0, 'idles', _cond('IsCurrentFurnitureObj', 1, 0x50)), _idle(5, 2, 0, 'a.kf')]
+    assert (_played(tmp_path, recs, 0x60), _played(tmp_path, recs, 0x61)) == (['I5'], ['I4'])
+
+
+def test_chance_lets_the_next_idle_play_too(tmp_path):
+    """An idle behind chance may play, and so may the one after it."""
+    recs = [_idle(2, 1, 0, 'a.kf', _cond('GetRandomPercent', 5, flags=0xA0)), _idle(3, 1, 2, 'b.kf'),
+            _idle(4, 1, 3, 'c.kf')]
+    assert _played(tmp_path, recs) == ['I2', 'I3']
+
+
+def test_a_block_of_ors_ends_with_the_conditions(tmp_path):
+    """A last condition still marked OR closes its block."""
+    recs = [_idle(2, 1, 0, 'a.kf', _cond('IsLastIdlePlayed', 1, 7, 1), _cond('IsLastIdlePlayed', 1, 8, 1)),
+            _idle(3, 1, 2, 'b.kf')]
+    assert _played(tmp_path, recs) == ['I3']
+
+
+# ---------------------------------------------------------------------------
+# Clips
+# ---------------------------------------------------------------------------
+
+def _clip(travel: list, turn: float = 0.0) -> DecodedClip:
+    """A decoded clip: Bip01 at `travel`, NonAccum turning to `turn` radians."""
+    half = np.linspace(0.0, turn, len(travel)) / 2
+    q = np.stack([np.cos(half), 0 * half, 0 * half, np.sin(half)], axis=1)
+    return DecodedClip('c', 1.0, 0, 1.0, np.arange(len(travel)), [
+        BoneTrack('Bip01', np.array(travel, float)), BoneTrack('Bip01 NonAccum', np.zeros((len(travel), 3)), q)])
+
+
+def test_bip01s_travel_and_turn_become_root_motion():
+    """The travel since the first frame and a turn to the nearest quarter; the body keeps what is left of it."""
+    clip, motion = rooted(_clip([(5, 0, 0), (5, 10, 0), (5, 20, 0)], 3.0))
+    assert [m[:3] for m in motion] == [(0, 0, 0), (0, 10, 0), (0, 20, 0)]
+    assert [m[3] for m in motion] == pytest.approx([0.0, np.pi / 2, np.pi])
+    (left,) = clip.tracks
+    assert 2 * np.arctan2(left.rotations[-1][3], left.rotations[-1][0]) == pytest.approx(3.0 - np.pi)
+
+
+def test_a_clip_whose_actor_stays_has_no_root_motion():
+    """Bip01 standing still moves no actor, wherever it stands."""
+    assert rooted(_clip([(5, 6, 0), (5, 6, 0)]))[1] is None
+
+
+def test_a_meals_prop_comes_with_its_start_and_leaves_with_its_end():
+    """Loaded and drawn in the enter, unequipped in the exit."""
+    events = [(0.0, LOAD + 'Food'), (0.03, DRAW + 'Food'), (2.0, UNEQUIP)]
+    assert [piece_events(events, p) for p in (ENTER, HELD, EXIT, None)] == [events[:2], [], events[2:], events]
+
+
+# ---------------------------------------------------------------------------
+# The poses
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(scope='module')
+def shop(tmp_path_factory):
+    """FNV's spots."""
+    return Shop(EXPORT, tmp_path_factory.mktemp('stools'))
+
+
+@needs_data
+def test_stools_take_fnvs_clips_for_them(shop):
+    """A plain stool leans, talks and eats; a slot machine's plays its coin and has no meal; a blackjack one gambles."""
+    poses = {fid: shop.poses.used[shop.poses.keyword(F.SIT_STOOL, fid)] for fid in (STOOL, SLOTS, BLACKJACK)}
+    files = {fid: {name: c.kf.rsplit(chr(92), 1)[1] for name, c in pose.clips.items()} for fid, pose in poses.items()}
+    assert files[STOOL]['PoseA_Idle1.hkx'] == 'dynamicidle_sitstool.kf' and files[STOOL]['EatIdle.hkx'] == 'sitstooleatb.kf'
+    assert [files[STOOL][f'PoseA_Talk_{n}1.hkx'] for n in 'SML'] == ['sitstooltalk.kf', 'sitstooltalkb.kf',
+                                                                     'sitstooltalkc.kf']
+    assert files[SLOTS]['PoseA_Idle1.hkx'] == 'dynamicidle_nvsitstoolnolean.kf' and 'EatIdle.hkx' not in files[SLOTS]
+    assert 'specialidle_nvinsertcoin.kf' in files[SLOTS].values()
+    assert set(files[BLACKJACK]) == {*P.MOVES, 'PoseA_IdleFlavor1.hkx'}
+    assert {pose.graph for pose in poses.values()} == {P.SEAT_GRAPH}
+
+
+@needs_data
+def test_only_a_stool_with_a_meal_allows_eating(shop):
+    """The own keyword for vanilla's; AnimFurnAllowEating where FNV eats."""
+    spots = {s.base: s.words for k, s in shop.spots.items() if '(slot 15)' in k}
+    assert 'AnimFurnBarStool' not in {w for words in spots.values() for w in words}
+    assert F.EATING in spots[STOOL] and F.EATING not in spots[SLOTS]
+
+
+@needs_data
+def test_the_player_keeps_vanillas_first_person_stool(shop):
+    """Its first-person entry is copied for the own keyword; none for another pose."""
+    human = next(list(P.subrecords(r.body)) for r, _ in P.walk(shop.builder.fo4, b'RACE') if r.form_id == P.HUMAN_SUBGRAPHS)
+    (entry,) = P.first_person(human, shop.builder.keywords['AnimFurnBarStool'], 0x123)
+    assert entry['target'] == [0x123] and '_1stPerson' in entry['graph']
+    assert P.first_person(human, None, 0x123) == []
+
+
+@needs_data
+def test_the_seated_body_is_where_fnvs_is(shop):
+    """Through the enter, the hold, the exit and talk: the body within 2 of FNV's pelvis; the exit ends half turned."""
+    session = Session(shop, Trials(shop.out, ()), 'Male')
+    session.pick(next(s for k, s in shop.spots.items() if k.startswith('furniture: Stool01L#0')))
+    for name in ('EnterFromStand', 'PoseA_Idle1', 'ExitToStand', 'PoseA_Talk_S1'):
+        for frame in range(0, session.count(name), 20):
+            mine, own = session.frames(name, frame)
+            assert np.linalg.norm(mine['COM'][3, :3] - own['Bip01 Pelvis'][3, :3]) < 2.0, (name, frame)
+    assert abs(session.clip('ExitToStand')[0].motion[-1][3]) == pytest.approx(np.pi, abs=1e-3)

@@ -57,8 +57,8 @@ SLOT_KEYWORDS = {WALL_LEAN: ('AnimFurnWallLean', 'FurnitureClassRelaxation', 'Fu
 #: A special idle's FO4 keywords by the FNV idle group whose IsCurrentFurnitureObj names it (NPCBartender, NPCPushUps).
 IDLE_KEYWORDS = {'BarKeeping': ('FurnitureScaleActorToOne', 'AnimFurnBartender', 'FurnitureClassWork', 'FurnitureSpecial'),
                  'PushUps': ('AnimFurnPushUps',)}
-#: The start of the keywords HumanRaceSubGraphData picks a furniture's animations by.
-ANIM_KEYWORD = 'AnimFurn'
+#: The start of the keywords HumanRaceSubGraphData picks a furniture's animations by; the one that only allows eating.
+ANIM_KEYWORD, EATING = 'AnimFurn', 'AnimFurnAllowEating'
 #: SNAM entry byte of vanilla's standing furniture (NPCBartender, NPCPushUps): every side.
 ANY_ENTRY = 0xFF
 #: FNV marker slots (FNV's GetFurnitureMarkerID idles): stool sitting, floor sitting, restrained sitting.
@@ -200,18 +200,21 @@ def across(point: tuple, facing: float) -> float:
     return point[0] * math.sin(facing) + point[1] * math.cos(facing)
 
 
-def slot_seats(marks: list, active: int, motions: dict, poses=None) -> 'tuple | None':
-    """(seat markers, keywords, marker model) of FNV furniture whose markers are all one SLOT_SEATS slot: each
-    active marker moved and turned as the slot's enter animation (`motions`, enter_motions()) moves the actor,
-    entered from every side as vanilla's; the slot's own pose keyword (`poses.keyword`) when it has one; None for
-    other furniture."""
+def slot_seats(marks: list, active: int, motions: dict, poses=None, fid: int = 0) -> 'tuple | None':
+    """(seat markers, keywords, marker model) of FNV furniture `fid` whose markers are all one SLOT_SEATS slot: each
+    active marker moved and turned as the slot's enter animation (`motions`, enter_motions(); its own pose's) moves
+    the actor, entered from every side as vanilla's; with the slot's own pose keyword (`poses.keyword`) when it has
+    one, eating only where that has meals; None for other furniture."""
     slots = {m[4] for m in marks}
     slot = slots.pop() if len(slots) == 1 else None
     if slot not in SLOT_SEATS or slot not in motions:
         return None
-    own = poses.keyword(slot) if poses else None
+    own = poses.keyword(slot, fid) if poses else None
     words, marker = SLOT_SEATS[slot]
-    return entered(marks, active, motions[slot]), (own,) if own else words, marker
+    if own and not poses.eats(own):
+        words = tuple(w for w in words if w != EATING)
+    motion = own and poses.motion(own) or motions[slot]
+    return entered(marks, active, motion), own_words(words, own), marker
 
 
 def entered(marks: list, active: int, motion: tuple) -> list:
@@ -236,7 +239,7 @@ def special_idle(idles: tuple) -> 'str | None':
 
 def own_words(words: tuple, own: 'str | None') -> tuple:
     """Keywords `words`, the ANIM_KEYWORD one traded for pose keyword `own` if any."""
-    return tuple(own if own and word.startswith(ANIM_KEYWORD) else word for word in words)
+    return tuple(own if own and word.startswith(ANIM_KEYWORD) and word != EATING else word for word in words)
 
 
 def standing(marks: list, idles: tuple, own: 'str | None' = None) -> 'tuple | None':
@@ -284,7 +287,7 @@ def furniture(fid: int, rec: dict, model: str, bounds: tuple, marks: list, keywo
     slot's enter animation takes the actor (a wall lean: entered()); `poses` gives a slot's or special idle's own pose."""
     active = int(rec.get('MNAM.Flags', 0))
     bed = sleepers(marks, active, bounds)
-    slotted = None if bed else slot_seats(marks, active, motions or {}, poses)
+    slotted = None if bed else slot_seats(marks, active, motions or {}, poses, int(rec.get('FormID', '0'), 16))
     placed = bed or (slotted[0] if slotted else seats(marks, active, motions or {}))
     floor = any(m[4] in SLEEP_FLOOR for m in marks)
     placed = floor_beds(placed) if bed and floor else placed

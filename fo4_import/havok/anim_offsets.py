@@ -205,9 +205,11 @@ def _worst(m: Motion, step, span: tuple, at, off) -> F:
 
 def _kept(m: Motion, step, at, off, tolerance) -> list:
     """The frames the CK keeps as keys: from the last kept frame, a frame is kept when the line to the next one
-    strays more than `tolerance` from a frame between; the last frame always.
+    strays more than `tolerance` from a frame between; the last frame always. A root that never moves strays nowhere.
     See: docs/fork/research/anim_text_data.md#root-keys
     """
+    if all(sample == m.samples[0] for sample in m.samples):
+        return [m.frames - 1]
     kept, start = [], 0
     for end in range(2, m.frames):
         if _worst(m, step, (start, end), at, off) > tolerance:

@@ -89,7 +89,7 @@ def touches(session, name: str) -> list:
     found = contacts(session, name, frame)
     seated = abs(found['seat'][1]) < TOUCH
     for region, (ours, theirs) in found.items():
-        if abs(theirs) < TOUCH and ours - theirs > OFF and not (seated and KIND_OF[region] == 'hand'):
+        if abs(theirs) < TOUCH and ours > max(0.0, theirs + OFF) and not (seated and KIND_OF[region] == 'hand'):
             out.append((KIND_OF[region], ours - theirs, f'{region} {ours:.1f} over the surface, FNV\'s {theirs:.1f}'))
     mine, own = session.frames(name, frame)
     apart = float(np.linalg.norm((mine['COM'] - own['Bip01 Pelvis'])[3, :2]))

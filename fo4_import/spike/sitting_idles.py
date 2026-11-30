@@ -1,0 +1,94 @@
+"""FNV's sitting idle tree asked what plays on one furniture: the clips FNV enters, sits, talks, eats and leaves with.
+
+FNV picks a sitter's animation from the idle tree under `Sitting`: in order,
+the first idle whose conditions hold. What a seat's actor does is known
+(FACTS, the furniture, its marker slot); chance and everything else is not, so
+an idle behind it may play, and the ones after it too.
+
+See: docs/fork/fo4_pipeline.md#stools
+"""
+
+from fo4_import.pipeline.export_index import export_records
+from fo4_import.spike import conditions as C
+
+#: The tree's root (EditorID, lower case).
+ROOT = 'sitting'
+#: The condition function naming a furniture, or a form list of furniture.
+FURNITURE = 'IsCurrentFurnitureObj'
+#: GetSitting's states: sitting with no idle to play, entering, sitting with one, leaving.
+HOLDS, ENTERS, SITS, LEAVES = 1, 2, 3, 4
+#: GetCurrentAIProcedure's values in dialogue and at a meal.
+DIALOGUE, EATING = 4, 10
+#: What is so of an NPC that just sits: not the player, not alerted, with no item, talk or procedure.
+FACTS = {name: 0 for name in ('GetSleeping', 'GetIsID', 'IsPC1stPerson', 'GetIsAlerted', 'GetAttacked', 'IsTalking',
+                              'IsLastIdlePlayed', 'GetIsUsedItem', 'GetIsUsedItemType', 'GetEquipped',
+                              'GetCurrentAIProcedure')}
+
+
+class SittingIdles:
+    """The sitting idles of an export's IDLE records."""
+
+    def __init__(self, idles, export_dir):
+        """The tree of `idles` (spike.idles.Idles), with `export_dir`'s form lists."""
+        self.idles, self.lists = idles, {}
+        for rec in export_records(export_dir, 'FLST'):
+            entries = {int(v, 16) for k, v in rec.items() if k.startswith('LNAM[')}
+            self.lists[int(rec['FormID'], 16)] = entries
+
+    def playing(self, slot: int, furniture: int, state: int, **facts) -> list:
+        """[(the tree's branch, idle)] records of what an actor in GetSitting `state` on `furniture` (FormID) at
+        marker `slot` may play, in FNV's order; `facts` over FACTS."""
+        root = self.idles.names.get(ROOT)
+        if root is None:
+            return []
+        known = {**FACTS, 'GetSitting': state, 'GetFurnitureMarkerID': slot, FURNITURE: furniture, **facts}
+        return [(path[0], path[-1]) for path in self._paths(root, known)]
+
+    def _paths(self, parent: int, known: dict) -> list:
+        """The record paths below `parent` to each idle that may play, to the first that is sure to."""
+        out = []
+        for rec in self.ordered(parent):
+            held = self.holds(rec, known)
+            if held is False:
+                continue
+            fid = int(rec['FormID'], 16)
+            found = [[rec, *path] for path in self._paths(fid, known)] if fid in self.idles.kids else \
+                [[rec]] if rec.get('Model.MODL', '').lower().endswith('.kf') else []
+            out += found
+            if found and held:
+                break
+        return out
+
+    def ordered(self, parent: int) -> list:
+        """The idle records under `parent` (FormID) in FNV's order: each after the one its ANAM names."""
+        kids = [self.idles.records[fid] for fid in self.idles.kids.get(parent, ())]
+        after, out, last = {int(r.get('ANAM.Previous', '0') or '0', 16): r for r in kids}, [], 0
+        while last in after:
+            out.append(after.pop(last))
+            last = int(out[-1]['FormID'], 16)
+        return out + [r for r in kids if r not in out]
+
+    def holds(self, rec: dict, known: dict) -> 'bool | None':
+        """Whether `rec`'s conditions hold by `known` ({function: result}); None when they may."""
+        sure, either, count = True, [], int(rec.get('ConditionCount', 0) or 0)
+        for i in range(count):
+            cond = C.parse(rec[f'Condition[{i}].Raw'])
+            either.append(self._one(cond, known))
+            if cond['op_flags'] & 1 and i + 1 < count:
+                continue
+            if True not in either:
+                if None not in either:
+                    return False
+                sure = None
+            either = []
+        return sure
+
+    def _one(self, cond: dict, known: dict) -> 'bool | None':
+        """One condition's outcome by `known`; None when it is not known."""
+        func = cond['func']
+        if func not in known:
+            return None
+        result = known[func]
+        if func == FURNITURE:
+            result = float(cond['p1'] == result or result in self.lists.get(cond['p1'], ()))
+        return C.compare(cond, result)

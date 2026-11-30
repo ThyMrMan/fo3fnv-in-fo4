@@ -3767,6 +3767,34 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     - **Left out:** FO4's walk-in and walk-out clips (the actor enters from
       a stand, as vanilla's push-ups and prisoners), and FNV's random
       weights between the idles.
+  - <a id="stools"></a>*Stools sat on at FNV's height (2026-11-30, found by
+    the [furniture viewer](fo4_furniture_viewer.md#first-run); not built).*
+    Vanilla's `AnimFurnBarStool` clips hold the sitter's COM at z 59.6; FNV
+    sits the pelvis at 54.5, so every stool (slot 15; 18 spots, 737 placed in
+    New Vegas, 152 in Fallout 3) was sat on 4 to 5 over its seat, the feet
+    15.6 up against FNV's 3.0.
+    - **The pose.** FNV's own stool clips, as the crucifix and the bar, on
+      vanilla's stool graph (`FurnitureBehavior`). Which ones comes from
+      FNV's idle tree (`sitting_idles.py`): the tree under `Sitting` is asked
+      what plays on that furniture while the actor enters, sits, talks,
+      listens, eats and leaves, by each idle's conditions. Most stools take
+      `StoolSitting` (arms on the bar); the slot machines' take
+      `NVStoolSittingNoLean` with its coin and losing idles; the blackjack
+      stools add `NVSitStoolGambling01` and, as in FNV, no talk or meal.
+    - **Root motion.** Bip01's travel and NonAccum's turn (to the nearest
+      quarter, as vanilla's enter and exit clips) become the clip's reference
+      frame (`human_clip.rooted`), so the enter ends at the seat marker.
+    - **Upper-body clips.** FNV's talk, listen and meal clips have no legs
+      (51 tracks, no pelvis, thighs, calves or feet): they play over the held
+      clip's first frame (`PoseClip.under`).
+    - **Eating.** FNV's plain meal (`SitStoolEatGeneric`) cut at its loop into
+      vanilla's `EatStart`/`EatIdle`/`EatVar`/`EatEnd`. A pose without one
+      drops `AnimFurnAllowEating`.
+    - **First person.** The player's entries are vanilla's bar stool ones for
+      the new keyword.
+    - **Left out:** FO4's walk-in, walk-out and run-out clips (27 vanilla
+      `FurnitureBehavior` entries have none either), and FNV's drinks: which
+      it plays depends on the item used, which FO4's meal does not say.
   - <a id="station-entry"></a>*Crafting stations enter from every side
     (2026-11-07, after play; not built).* The reloading bench could not
     be used: the player went to the wrong spot. A converted station

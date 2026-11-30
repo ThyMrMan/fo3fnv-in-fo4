@@ -71,7 +71,7 @@ class Session:
         if name not in self.kept:
             raw = self.files.read(self.spot.clips[name]) if name in self.spot.clips else None
             source = self.spot.fnv_clip(name)
-            self.kept[name] = (Played(raw) if raw else None, fnv_clip(self.shop.meshes, source) if source else None)
+            self.kept[name] = (Played(raw) if raw else None, fnv_clip(self.shop.idles.clips, source) if source else None)
         return self.kept[name]
 
     def count(self, name: str) -> int:
@@ -84,16 +84,16 @@ class Session:
         return (self._mine(mine, name, frame) if mine else None), (self._own(own, name, frame) if own else None)
 
     def _mine(self, clip: Played, name: str, frame: int) -> dict:
-        """Our bones at our marker: an entering clip ends at it, any other starts there."""
-        moved = clip.motion[min(frame, len(clip.motion) - 1)] - (clip.motion[-1] if 'enter' in name.lower() else 0.0)
-        root = at_travel(moved) @ at_marker(self.spot.ours)
+        """Our bones at our marker (travelled)."""
+        root = travelled(clip.motion, name, frame) @ at_marker(self.spot.ours)
         world = [w @ root for w in self.rig.frames(clip.anim, min(frame, clip.count - 1))]
         return self.rig.named(world)
 
     def _own(self, clip: FnvClip, name: str, frame: int) -> dict:
-        """FNV's nodes at FNV's marker: its pose clip's frame, else held_frame()."""
-        at = min(frame, clip.count - 1) if name in self.spot.fnv else held_frame(clip)
-        root = at_travel(clip.motion[min(at, len(clip.motion) - 1)]) @ at_marker(self.spot.theirs)
+        """FNV's nodes at FNV's marker: its pose clip's frame (travelled), else held_frame()."""
+        own = name in self.spot.fnv
+        at = min(frame, clip.count - 1) if own else held_frame(clip)
+        root = travelled(clip.motion, name if own else '', at) @ at_marker(self.spot.theirs)
         return {n: f @ root for n, f in self.theirs.frames(clip, at).items()}
 
     def show(self, name: str, frame: int, sides: str = SIDES[0]) -> list:
@@ -124,9 +124,9 @@ class MarkerClip(FnvClip):
     See: docs/fork/fo4_furniture_viewer.md#sides
     """
 
-    def __init__(self, path: str):
-        """Decode `path`."""
-        clip = decoded(path)[0]
+    def __init__(self, path):
+        """Decode `path` (or take a decoded clip)."""
+        clip = path if not isinstance(path, str) else decoded(path)[0]
         self.count, self.duration, self.keys = len(clip.times), clip.duration, clip.text_keys
         self.tracks, self.motion = {t.bone: t for t in clip.tracks}, np.zeros((self.count, 4))
         accum = self.tracks.pop(ACCUM_ROOT_BONES[0], None)
@@ -134,9 +134,9 @@ class MarkerClip(FnvClip):
             self.motion[:, :3] = accum.translations - accum.translations[0]
 
 
-def fnv_clip(meshes, source) -> MarkerClip:
-    """FNV PoseClip `source`, cut to its piece (human_clip.piece_ends)."""
-    clip = MarkerClip(str(meshes / source.kf))
+def fnv_clip(clips, source) -> MarkerClip:
+    """FNV PoseClip `source` over the clip below it (`clips`: HumanClips), cut to its piece (human_clip.piece_ends)."""
+    clip = MarkerClip(clips.full(source))
     if source.piece:
         ends = piece_ends(clip.keys, clip.duration, source.piece)
         first, last = (round(t / clip.duration * (clip.count - 1)) for t in ends)
@@ -154,6 +154,12 @@ def held_frame(clip: FnvClip) -> int:
     """The frame an enter clip's actor ends in; the middle of a looped idle."""
     looped = any(text.strip().lower() == 'startloop' for _, text in clip.keys)
     return clip.count // 2 if looped else clip.count - 1
+
+
+def travelled(motion, name: str, frame: int) -> np.ndarray:
+    """Root `motion` at `frame` of clip `name`; an entering clip ends at its marker."""
+    root = at_travel(motion[min(frame, len(motion) - 1)])
+    return root @ np.linalg.inv(at_travel(motion[-1])) if 'enter' in name.lower() else root
 
 
 def at_travel(motion) -> np.ndarray:
