@@ -1,0 +1,143 @@
+"""FNV stat entries that test a weapon: DT bonuses against weapon skills, attack speed, Run 'n Gun's spread.
+
+See: docs/fork/fo4_pipeline.md#dt-bonuses
+See: docs/fork/fo4_perks.md#attack-speed
+"""
+
+import struct
+from collections import Counter
+from types import SimpleNamespace
+
+from fo4_import.base.writer import pack_fo4_record
+from fo4_import.helpers_plugin import actor_value_form
+from fo4_import.spike import conditions as C
+from fo4_import.spike import perks as PK
+from fo4_import.spike import unarmed_moves as U
+from fo4_import.spike import weapon_stats as W
+from tes5_import.base.tes5_reader import subrecords
+from tes5_import.base.writer import pack_subrecord
+
+SKILL_TEST, IN_LIST, GET_IS_ID = 109, 372, 72
+MELEE, UNARMED, EXPLOSIVES = 38, 45, 35
+
+
+def _raw(func: int, param: int, or_next: bool = False, value: float = 1.0) -> str:
+    """A raw FNV condition: `func`(`param`) == `value`."""
+    return struct.pack('<B3xfIIIII', int(or_next), value, func, param, 0, 0, 0).hex()
+
+
+def _effect(ep: int, function: int, value: float, tabs: dict) -> dict:
+    """An FNV perk effect of entry point `ep` with condition `tabs` {tab: [raw]}."""
+    rec = {'Effect[0].EntryPoint': str(ep), 'Effect[0].Function': str(function), 'Effect[0].ValueType': '1',
+           'Effect[0].Value': struct.pack('<f', value).hex()}
+    for k, (tab, raws) in enumerate(tabs.items()):
+        rec[f'Effect[0].Tab[{k}].RunOn'] = str(tab)
+        rec.update({f'Effect[0].Tab[{k}].Condition[{j}].Raw': raw for j, raw in enumerate(raws)})
+    return rec
+
+
+def _perks(written: list) -> PK.Perks:
+    """A Perks whose effects are copies numbered by actor value and whose records land in `written`."""
+    perks = PK.Perks.__new__(PK.Perks)
+    perks.constants, perks.script_vars, perks.helper_index, perks.tabs = {}, {}, 1, {134: 2}
+    perks.forms = {'type keywords': SimpleNamespace(keyword=lambda edid: 0x0B200000)}
+    perks.vanilla = {PK.SPELL_TEMPLATE: (0, {b'ETYP': bytes(4), b'SPIT': bytes(36)})}
+    perks.effects = SimpleNamespace(copy=lambda template, name, *rest: actor_value_form(name, 1) | 0x0B000000)
+    perks.builder = SimpleNamespace(counts=Counter(), new_id=lambda name, **kw: 0x0B000100,
+                                    items=SimpleNamespace(item={0x16B00E: 0x0B00B00E}.get),
+                                    writer=SimpleNamespace(add_record=lambda sig, data: written.append(data)))
+    return perks
+
+
+def _subs(record: bytes, tag: bytes) -> list:
+    """The `tag` subrecords of a written record."""
+    return [data for t, data in subrecords(record[24:]) if t == tag]
+
+
+def test_stonewall_is_a_dt_value_per_weapon_skill():
+    """Entry 56 +5 against melee or unarmed weapons: two effects, DTMeleeWeapons and DTUnarmed at 5."""
+    written = []
+    rec = _effect(56, 2, 5.0, {2: [_raw(SKILL_TEST, MELEE, True), _raw(SKILL_TEST, UNARMED, True)]})
+    assert _perks(written)._stat_ability(rec, 'Effect[0]', b'', 'FNV_Stonewall 0')
+    assert [struct.unpack('<I', d)[0] & 0xFFFF for d in _subs(written[0], b'EFID')] == [0x841, 0x842]
+    assert [struct.unpack_from('<f', d)[0] for d in _subs(written[0], b'EFIT')] == [5.0, 5.0]
+    assert not _subs(written[0], b'CTDA')
+
+
+def test_a_dt_effect_testing_anything_else_is_left_out():
+    """A weapon tab of an actor value that is no skill (Dead Money's 2) or an attacker test stays left out."""
+    for raw in (_raw(SKILL_TEST, 2), _raw(GET_IS_ID, 0x123)):
+        perks = _perks([])
+        assert perks._stat_ability(_effect(56, 2, 2.0, {1: [raw]}), 'Effect[0]', b'', 'x 0') is None
+        assert perks.builder.counts['perk effect left out (stat entry: another tab or condition)'] == 1
+
+
+def test_attack_speed_adds_to_weapon_speed_while_the_weapon_passes():
+    """Entry 43 x1.3 on a weapon list: WeaponSpeedMult +0.3 under IsWeaponInList; a skill: WornHasKeyword."""
+    written = []
+    perks = _perks(written)
+    assert perks._stat_ability(_effect(43, 3, 1.3, {1: [_raw(IN_LIST, 0x16B00E)]}), 'Effect[0]', b'', 'x 0')
+    assert perks._stat_ability(_effect(43, 3, 1.3, {1: [_raw(SKILL_TEST, MELEE)]}), 'Effect[0]', b'', 'y 0')
+    assert struct.unpack('<I', _subs(written[0], b'EFID')[0])[0] & 0xFFF == 0x312
+    assert abs(struct.unpack_from('<f', _subs(written[0], b'EFIT')[0])[0] - 0.3) < 1e-6
+    funcs = [struct.unpack_from('<HxxI', _subs(r, b'CTDA')[0], 8) for r in written]
+    assert funcs == [(C.FO4.index('IsWeaponInList'), 0x0B00B00E), (C.FO4.index('WornHasKeyword'), 0x0B200000)]
+
+
+def test_a_companions_attack_speed_brings_its_own_base():
+    """A companion has no base ability: its perk's value is the whole 1.3."""
+    written = []
+    _perks(written)._stat_ability(_effect(43, 3, 1.3, {}), 'Effect[0]', b'', 'x 0', True)
+    assert abs(struct.unpack_from('<f', _subs(written[0], b'EFIT')[0])[0] - 1.3) < 1e-6
+
+
+def test_long_haul_sets_fast_travel_over_encumbered():
+    """Entry 51 Set Value 1: FastTravelOverEncumbered 1; a set on another stat is left out."""
+    written = []
+    perks = _perks(written)
+    assert perks._stat_ability(_effect(51, 1, 1.0, {}), 'Effect[0]', b'', 'x 0')
+    assert struct.unpack_from('<f', _subs(written[0], b'EFIT')[0])[0] == 1.0
+    assert perks._stat_ability(_effect(56, 1, 1.0, {}), 'Effect[0]', b'', 'x 0') is None
+
+
+def test_run_n_gun_narrows_the_cone_while_moving():
+    """Entry 54's move spread divisor 2 is FO4's cone x 0.5 while IsMoving."""
+    data, tabs, params = _perks([])._entry_point(_effect(54, 3, 2.0, {}), 'Effect[0]')
+    assert data[0] == PK.CONE_OF_FIRE and struct.unpack('<f', dict(params)[b'EPFD'])[0] == 0.5
+    assert struct.unpack_from('<H', tabs[0], 6 + 8)[0] == C.FO4.index('IsMoving')
+
+
+def test_the_khan_trick_staggers_on_a_sideways_unarmed_power_attack():
+    """Entry 66: FO4's stagger spell, an owner power attacking right or left, an unarmed weapon by either keyword."""
+    data, tabs, params = _perks([])._entry_point(_effect(66, 1, 1.0, {}), 'Effect[0]')
+    assert (data[0], dict(params)[b'EPFD']) == (51, struct.pack('<I', U.STAGGER))
+    funcs = [(tabs[0][6 + i * 38], struct.unpack_from('<fHxx', tabs[0], 10 + i * 38)) for i in range(3)]
+    moving = C.FO4.index('GetMovementDirection')
+    assert funcs == [(0, (1.0, C.FO4.index('IsPowerAttacking'))), (1, (2.0, moving)), (0, (4.0, moving))]
+    assert struct.unpack_from('<I', tabs[1], 6 + 12)[0] == U.UNARMED_KEYWORD and len(tabs[1]) == 2 * 38
+
+
+def test_the_ranger_takedown_fells_for_two_seconds():
+    """Entry 62: a spell of FO4's paralysis for 2 seconds, shaped as its stagger spell."""
+    written = []
+    perks = _perks(written)
+    spell = pack_fo4_record('SPEL', U.STAGGER, 0, pack_subrecord('ETYP', bytes(4)) + pack_subrecord('SPIT', bytes(36)))
+    perks.builder.fo4 = pack_fo4_record('TES4', 0, 0, b'') + struct.pack('<4sI4sI8x', b'GRUP', 24 + len(spell), b'SPEL', 0) + spell
+    perks._entry_point(_effect(62, 1, 1.0, {}), 'Effect[0]')
+    assert struct.unpack('<I', _subs(written[0], b'EFID')[0])[0] == U.PARALYZE
+    assert struct.unpack_from('<fII', _subs(written[0], b'EFIT')[0]) == (0.0, 0, 2)
+
+
+def test_the_owner_tabs_last_condition_ands_with_the_weapons():
+    """The owner's last OR flag is cleared; the weapon's conditions follow."""
+    joined = list(W._joined({'a': _raw(GET_IS_ID, 1, True)}, {'b': _raw(SKILL_TEST, MELEE)}).values())
+    assert joined == [_raw(GET_IS_ID, 1), _raw(SKILL_TEST, MELEE)]
+
+
+def test_the_bonuses_pair_each_skill_keyword_with_its_value():
+    """SetBonuses' arrays are parallel: FNV's five weapon skills and their helper actor values."""
+    edids = []
+    builder = SimpleNamespace(type_keywords=SimpleNamespace(keyword=lambda edid: edids.append(edid) or len(edids)))
+    values = W.bonus_values(builder, 1)
+    assert len(values['BonusWeapons'][1]) == len(values['BonusThresholds'][1]) == len(edids) == 5
+    assert values['BonusThresholds'][1][edids.index('FNV_WeaponSkillExplosives')] == actor_value_form('DTExplosives', 1)

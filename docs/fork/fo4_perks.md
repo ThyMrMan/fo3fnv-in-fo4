@@ -135,8 +135,8 @@ point), Damage Threshold (1) and the script effects (5).
 
 `fo4_import/spike/type_tests.py`. Three FNV condition functions test
 data FO4's records do not carry: `IsWeaponSkillType` (a weapon's skill,
-WEAP DNAM +104), `GetWeaponAnimType` (FNV's 14 animation types, DNAM +0)
-and `GetIsCreatureType` (FNV's 8 creature types, CREA DATA +0; FO4 marks
+WEAP DNAM +104), `GetWeaponAnimType` (the animation group of FNV's 14
+types, DNAM +0) and `GetIsCreatureType` (FNV's 8 creature types, CREA DATA +0; FO4 marks
 kinds of actor with `ActorType*` keywords). FO4 still lists all three, so
 they converted by name and were never true. FNV uses them in 35 perk
 effects, 13 dialogue conditions and 21 idle conditions (2026-10-20
@@ -153,7 +153,17 @@ creature, `WornHasKeyword` on an actor for the weapon it holds (vanilla's
 idles test `WeaponTypePistol` that way). Which perk tabs hold an item comes
 from xEdit's FNV table (`wbPERKCondition`: Weapon, Item, Attacker Weapon).
 
-An animation type compared by range (`<= 3`, `!= 8`) becomes the OR of the
+`GetWeaponAnimType` returns the type's animation group, not the type
+(fixed 2026-11-30; until then each test hit the type one above): the idles
+of both games test 1 for `VATSH2H`, 2 for `VATS1HM`, 3 for `VATS2HM`, 4 for
+every `1HP`, 5 for every `2HR`, 6 for every `2HA` and 7 for `2HH`
+(`3rdP2HHStimpak`). So 4 is both pistol types and 5 both rifles. Every
+perk test of it now converts right: Gunslinger and Run 'n Gun (4), Commando
+(5 or 6), Super Slam (below 3, 3) and Unstoppable Force (at most 3). The
+order of the groups from 9 up (grenades, mines) is inferred; no test in
+either game tells them apart.
+
+An animation group compared by range (`<= 3`, `!= 8`) becomes the OR of the
 matching types' keywords, or, when more than half match, the AND of the
 others' keywords absent; an AND inside an OR group cannot be written and is
 left out. Our own keywords rather than FO4's `WeaponType*`: they carry
@@ -284,16 +294,62 @@ value, under the effect's owner conditions (`STAT_ENTRIES` in
 | 39 AP regeneration (Nerves of Steel ×1.2) | ActionPointRate (0x2D8) | (m − 1) × 6 |
 | 42 run speed (Travel Light) | SpeedMult | (m − 1) × 100 |
 | 44 radiation consumed (Lead Belly) | RadResistIngestion (0x2E9) | −(m − 1) × 100 |
+| 43 attack speed (Fast Shot, Slayer) | WeaponSpeedMult (0x312) | m - 1, on a base of 1 ([attack speed](#attack-speed)) |
+| 51 fast travel while over-encumbered (Long Haul) | FastTravelOverEncumbered (0x101CB8), as vanilla Strong Back 4 sets it | Set Value as is |
 | 56 defender Damage Threshold (Toughness, implants) | DamageResist (FNV DT) | Add Value as is |
 
 An Add Value keeps its value. The AP-rate units are inferred: Action Boy's
 +25% writes 1.5, so FO4's base rate is taken as 6. The effect is
 Fallout4.esm's own on that value when one exists (`AbFortifyReloadSpeedMult`,
 `AbFortifyActionPointRate`); a value with none, given by FormID, is left out
-and counted. Effects that test the attacker or weapon tab (Stonewall, Hit the
-Deck) cannot be an ability and stay drift. The attacker's DT (58, Piercing
+and counted. A DT effect whose weapon tab names weapon skills (Stonewall,
+Hit the Deck) raises a helper value per skill
+([DT bonuses](fo4_pipeline.md#dt-bonuses)). A companion perk's stat effects
+convert too since 2026-11-30, gated like its entry points. The attacker's DT (58, Piercing
 Strike) becomes Mod Target Damage Resistance (37) Add −value, which the DT
 hook reads ([damage threshold](fo4_pipeline.md#damage-threshold)).
+
+## <a id="attack-speed"></a>Attack speed (built 2026-11-30, not yet played)
+
+FNV multiplies an attack's animation speed by entry 43's perks
+(`actor.cpp`, `FUN_005e58f0(43, ...)`). Fallout4.exe 1.11.240 reads
+`WeaponSpeedMult` for the same thing, traced in the exe:
+
+- the actor value is made at `+0x6FAC77` with index 0x56, so form 0x312
+  (`+0x6FD272`: index + 0x2BC), kept at +0x290 of the actor value singleton
+  (`+0x263440`);
+- `ActorWeaponSpeedChannel` (vtable `+0x2569378`, RTTI
+  `BSTAnimationGraphDataChannel<Actor, float, ActorWeaponSpeedChannel>`)
+  feeds the graph variable `weaponSpeedMult`; its poll `+0xCC3CA0` goes to
+  `+0xDF5080`, which takes the equipped weapon and calls `+0x6CB180`;
+- `+0x6CB180` returns the actor's WeaponSpeedMult x the weapon's Speed
+  (instance +0xC8, form +0x260), polled live and not only at equip, for
+  melee and guns alike. A value of 0 or less counts as 1, so the value is
+  the **whole** multiplier: +0.2 alone would be a fifth of the speed.
+
+So the player has an ability of WeaponSpeedMult 1 (`FNV_AttackSpeed`,
+`combat_feel.attack_speed_base`, given by F3NV_NewGame and on every load) and
+each perk adds m - 1 while its weapon test holds on the weapon its holder
+has out: WornHasKeyword for a weapon skill, IsWeaponInList (398) for Loose
+Cannon's and Old Vaquero's lists, made with the perks. A companion's perk
+brings its own base of 1. Two perks at once add (1.3 and 1.05 give 1.35)
+where FNV multiplies (1.365). An automatic gun fires at its own rate in FNV
+too, so what is left to see in game is only whether FO4's automatic guns
+follow the value ([the test](fo4_plan_closing_drift.md#g12)).
+
+FalloutNV.esm's 8 effects convert: Causeless Rebel, Slayer, Loose Cannon,
+the Melee challenge perk's 2, Old Vaquero, Trigger Discipline and Fast Shot;
+Dead Money's Elijah's Last Words, Old World Blues' Atomic, Lonesome Road's
+Rushing Water and Ain't Like That Now too.
+
+## <a id="move-spread"></a>Run 'n Gun (built 2026-11-30, not yet played; approximate)
+
+Entry 54 is not aiming speed: FNV's spread (`ComputeWeaponDamageModifier`,
+0x646910) adds a walk or run term and divides it by entry 54's product, so
+Run 'n Gun's 2 halves the spread of moving. FO4's Mod Cone-of-fire Mult
+(134) scales the whole cone, so the perk multiplies it by 1/2 while its
+holder moves (`IsMoving`) with a one-handed gun out. FO4 has no separate
+move term, so the still part of the cone is halved too while moving.
 
 ## <a id="held-marker"></a>"Perk not held" on recipes (built 2026-11-29, not yet played)
 
@@ -384,17 +440,34 @@ explosion radius 72 → Mod Player Explosion Scale 100.
 - Educated (10, +2 skill points per level) → the character rules, which
   hand out FNV's skill points.
 
-**No FO4 counterpart** (29 effects): attack speed (43, 8 effects:
-Fast Shot, Loose Cannon, Slayer, challenge perks); equip speed (38, Quick
-Draw); aiming move speed (54, Run 'n Gun); item condition (68, 3) and Jury
-Rigging (48), as FO4 has no weapon condition; ammo items (57, Hand Loader,
-Vigilant Recycler: casings); the five unarmed special attacks (61-66,
-faction moves such as Legion Assault, Khan Trick); Miss Fortune (41); Long
-Haul (51, fast travel when overencumbered); detection and spotting (69-71,
-companion perks); V.A.T.S. helper chance (67). Two need nothing: See Enemy
-Health (47, FO4 always shows it) and weapon strength requirements (53, FO4
-has none). The rest are drift; some could come back as a script or a
-weapon-speed spell later.
+**No FO4 counterpart** when censused (29 effects). Since closed: attack
+speed (43, [attack speed](#attack-speed)), Run 'n Gun (54,
+[spread](#move-spread)), Long Haul (51, [stat abilities](#stat-abilities)),
+weapon condition (68) and casings (57). Left: equip speed (38, Quick Draw);
+Jury Rigging (48); two unarmed special attacks (63, 65; Scribe Counter's
+64; the others are [moves](#unarmed-moves)); detection and spotting (69-71,
+companion perks); V.A.T.S. helper chance (67). Miss Fortune (41) is
+[F3NV_Challenges'](fo4_pipeline.md#miss-fortune). Two need nothing: See
+Enemy Health (47, FO4 always shows it) and weapon strength requirements (53,
+FO4 has none).
+
+<a id="unarmed-moves"></a>**Unarmed special moves (built 2026-11-30, not
+played; approximate).** `unarmed_moves.py`. FNV swaps the power attack's
+animation for the move's. FO4 has no such animations, so the move's effect
+is cast on the actor hit (Apply Combat Hit Spell, 51) when an unarmed
+weapon (FO4's `WeaponTypeUnarmed`, which the fists carry, or FNV's Unarmed
+skill keyword) power attacks while moving the move's way:
+- Legion Assault (61), forward, and Khan Trick (66), left or right: FO4's
+  own stagger (`PerkStagger` 0x1D33D6);
+- Ranger Takedown (62), backward: FO4's `ParalyzeEffect` (0x18526E) for 2
+  seconds, which drops the target (2 is FNV's knockdown spell duration).
+
+`GetMovementDirection` is 1 forward, 2 right, 3 back, 4 left, and
+`IsPowerAttacking` the power attack test: Fallout4.esm's
+`MeleeBackwardPowerAttack` (3), `MeleeRightPowerAttack` (2),
+`MeleeLeftPowerAttack__` (4), and `IronFist03`. Whether the direction still
+reads as the attack lands is the thing to check. Not built: Scribe Counter
+(64, a standard attack out of a block reaction), 63 and 65.
 
 ### Where FNV tests perks
 

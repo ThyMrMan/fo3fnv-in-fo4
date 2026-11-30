@@ -37,6 +37,9 @@ PLAY_SOURCE = re.compile(r'\.Play\((.+)\)\s*$')
 START_SNEAKING = Cmd('{ref}.StartSneaking()', ACTOR, flags='actor_only')
 #: Fallout 4's FNV IsActorRefEssential: the reference's essential flag, as SetActorRefEssential sets it.
 IS_ESSENTIAL = Cmd('{ref}.IsEssential()', ACTOR, flags='actor_only zero_arg cmp_bool')
+#: FNV's achievement for finishing the game in Hardcore, and what stands in for it.
+HARDCORE_ACHIEVEMENT = '30'
+HARDCORE_REWARD = Cmd('F3NV_Hardcore.Reward(TES4Hardcore)', self_type=('TES4Hardcore', 'F3NV_Hardcore'), max_args=0)
 #: Fallout 4's FNV `SetNPCRadio <flag> <station>`: the actor plays the station's program.
 NPC_RADIO = Cmd('TES4Polyfill.SetNPCRadio({ref}, {b0}, {p1})', ACTOR, types={1: 'ObjectReference'},
                 flags='actor_only')
@@ -375,6 +378,16 @@ def dlc_installed(ctx, call):
     return emit_row(ctx, row, call.ref, call.raw_name, '', call.extends)
 
 
+def add_achievement(ctx, call):
+    """FNV's ending `AddAchievement 30` (finished always in Hardcore) on Fallout 4: the Hardcore quest's notice, none
+    without the quest; any other achievement declines.
+    See: docs/fork/fo4_hardcore.md#built
+    """
+    if not is_fallout4() or call.arg(0).strip() != HARDCORE_ACHIEVEMENT:
+        return None
+    return emit_row(ctx, HARDCORE_REWARD, call.ref, call.raw_name, '', call.extends)
+
+
 def is_essential(ctx, call):
     """FNV IsActorRefEssential on Fallout 4: IsEssential(); declines elsewhere."""
     if not is_fallout4():
@@ -629,6 +642,7 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'showmessage': show_message,
                     'swaptexture': swap_texture,
                     'getbroadcaststate': broadcast_state,
+                    'addachievement': add_achievement,
                     'isactorrefessential': is_essential,
                     'getiscreaturetype': creature_type,
                     'isdlcinstalled': dlc_installed,

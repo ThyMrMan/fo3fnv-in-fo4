@@ -711,11 +711,17 @@ the matching subtype, in no branch, as HELLO and GOODBYE already did
       per fight).
 
     `Say` picks the line by its own conditions (the companion's `GetIsID`,
-    `VNPCFollowers` variables). Left out, since FO4 tracks no matching
-    state: `WeaponBroke` (no weapon condition on companions'
-    guns), `WeaponIneffective` / `ArmorIneffective` (the engine's damage
-    judgment), `UsedDoctorBag`, `Regenerating`, `Poisoned`, `OnFire`,
-    `Frenzy`, `KnockedBack`.
+    `VNPCFollowers` variables). Four more since 2026-11-30 (not played),
+    from the [hit events](#hit-events) and the follower's own items:
+    - `WeaponIneffective`: its hit met the Damage Threshold floor; at most
+      once in 30 seconds (our interval);
+    - `KnockedBack`: it is down within 1.5 seconds of a hit;
+    - `Crippled`: one of its limbs is crippled;
+    - `UsedDoctorBag`: it uses the Doctor's Bag item.
+
+    Left out: `ArmorIneffective`, `Poisoned`, `OnFire` and `Frenzy`, which
+    FNV's decompiled engine never says either; `WeaponBroke` (companions'
+    guns do not wear here); `Regenerating`.
   - *Not losses:* `Vault108DialogueShell` (23 Combat and Detection lines)
     gates on `Vault108GaryFaction`, which no FNV NPC, creature or script
     gives: a Fallout 3 leftover.
@@ -1839,6 +1845,41 @@ such ([drift](fo4_drift.md#candidates)):
   player when a script casts it on the player, and `Actor.IsEquipped` taking a form list (Skyrim's wiki says it
   does; FO4's is silent).
 
+<a id="hit-events"></a>**Hit events (built 2026-11-30, not played).**
+F3NV.dll (`tes_runtime/fo4_condition/hits.cpp`) listens to two of the game's
+own event dispatchers through the game's AddSink wrappers. Fallout4.exe
+1.11.240 (the Address Library ID and the 1.11.221 address beside each):
+
+| What | 1.11.240 | ID | 1.11.221 |
+|---|---|---|---|
+| TESHitEvent dispatcher | 0x533FA0 | 2201886 | 0x533C80 |
+| TESHitEvent AddSink | 0x52CF20 | 2201635 | 0x52CC00 |
+| TESLimbCrippleEvent dispatcher | 0x531FF0 | 2201847 | 0x531CD0 |
+| TESLimbCrippleEvent AddSink | 0x52F150 | 2201756 | 0x52EE30 |
+| actor's body part data | 0xC59190 | 2229571 | |
+| body part by index | 0x617B40 | 2206215 | |
+
+How each was checked: the callers of both AddSinks pass objects whose RTTI
+names a sink of that event (`HUDDirectionalHitIndicatorDataModel`, vtable
+0x252F568; `GameScript::BasicEventHandler`, vtable 0x25DA460, handler
+0x1190370), and the same pair (AddSink calling dispatcher) stands at the
+1.11.221 addresses the library gives. Only 1.11.240 is used; the others are
+for a port.
+
+The hit event (sent 0xCD2E3A -> 0x52D0B0) carries the resisted HitData:
+weapon +0x58, V.A.T.S. command +0x78, health damage +0x90, flags +0xC4
+(0x8 critical, 0x6000 predicted: skipped), body part +0xD0. The part's
+condition actor value is at BGSBodyPart +0x100 (0x9924D3). The cripple event
+(0xCCB597, 0x9924DA -> 0x52F1B0) names the actor and the limb's actor value;
+it is the player's when it comes on the hit's thread within 100 ms of the
+player's hit on that actor. A knockdown is a hit whose victim's knock state
+(actor +0x130, bits 0x1E00000, 0x59F2C1) is set when Papyrus next asks,
+within 1.5 seconds. `F3NV_Hits.Take(queue)` hands over what came since,
+added up by kind, victim, weapon and limb: 0 the player's
+([challenges](#challenges-hits), [Miss Fortune](#miss-fortune)), 1 the
+followers' ([barks](#companion-barks)). Without the DLL the native is
+unbound: the call logs an error each second and nothing counts.
+
 <a id="challenges"></a>**Challenges (built 2026-10-23; completions popped up in play 2026-11-29).**
 `spike/challenges.py`, `F3NV_Challenges`, `F3NV_ChallengesPlayer`. FNV's
 engine counts its 105 challenges (CHAL) itself; on FO4 a start-game quest
@@ -1929,15 +1970,54 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
   one blackjack hand, roulette spin or slots spin) and after every Caravan
   game (`OnCaravanResult`). That a round is one of FNV's "games" is
   assumed, not traced in FalloutNV.exe. FalloutNV.esm: 67 of 105 counted.
-- <a id="challenges-left-out"></a>**Left out (38), no FO4 event:** damage
-  dealt (18), hits by body part, cripples and knockdowns (11; FO4's hit
-  event needs a target registered), and 9 misc stats FO4 does not track:
-  Barter Amount Traded, Health From Stimpaks and
-  Food, Speech Failures, Disintegrations, Dismembered Limbs, Items
-  Repaired, Miss Fortunate Occurrences, Doctor Bags Used. They have no
-  row. Damage and hits would need a combat-hit perk entry point with a
-  script per hit, measuring the target's health. A use or discovery whose item or marker is outside the build
-  cannot progress.
+- <a id="challenges-left-out"></a>**Left out (2):** Disintegrations and
+  Dismembered Limbs, misc stats with no FO4 event found. They have no row.
+  A use or discovery whose item or marker is outside the build cannot
+  progress. Until 2026-11-30 38 were left out (67 counted); the 18 damage,
+  11 more hit and 7 total challenges below close 36 of them: 103 of 105.
+  The DLCs' own also gain: GunRunnersArsenal.esm's export (master's
+  included) counts 124 of 126.
+- <a id="challenges-hits"></a>**Damage and hits (built 2026-11-30, not
+  played).** F3NV.dll hands over the player's hits
+  ([hit events](#hit-events)) and `F3NV_Challenges` takes them each second
+  (a real-time timer, so a save from before it starts one on load of its
+  next event). Five events: 6 damage (18 challenges, the amount), 7 hits
+  (3), 8 criticals (5; they no longer read FO4's Critical Strikes),
+  9 knockdowns (1), 10 limbs crippled (7). The weapon is
+  the hit's own, so the filter is exact; a hit without one takes the weapons
+  of the explosion that caught the victim, else the fists. `Limbs` holds
+  the body part (8 challenges) as FO4's limb condition actor value: FNV part
+  1 head Perception, 2 torso Endurance, 3-4 arms LeftAttack/RightAttack,
+  5-6 legs LeftMobility/RightMobility. No FNV hit or damage challenge names
+  a victim. A hit on a follower or the dead counts nothing.
+- <a id="challenges-totals"></a>**Totals our scripts count (built
+  2026-11-30, not played).** `challenge_totals.py`; each is a game-side stat
+  (`TOTALS`), appended after the older groups so their numbers stay, counted
+  through `CountGame`:
+  - *Barter Amount Traded*: the caps that change hands while the barter menu
+    is open, either way (FNV counts |net caps| per deal,
+    bartermenu.cpp:3206; FO4 moves a deal's net caps once, assumed).
+  - *Health From Stimpaks / Food* (112 consumables in FalloutNV.esm, 107
+    food): FNV counts min(magnitude x duration, missing health) by the
+    item's medicine or food flag (valuemodifiereffect.cpp 0x82C490). Ours is
+    the item's authored amount outside or in Hardcore, up to the health
+    missing at use or at the last second's check, since an instant heal has
+    landed by the event. An instant effect (duration 0, the stimpak outside
+    Hardcore) counts its magnitude; the decompiled code as it reads would
+    skip it. Perk and Medicine scaling are not applied.
+  - *Speech Failures*: the failing answer line of a Speech check (gated
+    below the number; 247 lines) carries `F3NV_SpeechFailed`. Other skills'
+    failing lines (214) do not count. FNV's own rule is not decompiled.
+  - *Items Repaired*: each Pip-Boy or hotkey repair that worked
+    (`F3NV_ConditionPlayer`). A vendor's repairs do not count, as FNV's
+    "yourself" says.
+  - *Miss Fortunate Occurrences*: each [Miss Fortune](#miss-fortune).
+  - *Doctor Bags Used* is a use of `NVDoctorBag`.
+- <a id="miss-fortune"></a>**Miss Fortune (built 2026-11-30, not played).**
+  With the perk, the first V.A.T.S. hit of a playback (more than 4 seconds
+  after the last V.A.T.S. hit) rolls FNV's `fVATSFortuneOdds` (0.1) and
+  casts `MissFortuneGunSpell`'s conversion on the target. FNV rolls on the
+  queue's last action and shows her; here she does not appear.
 - <a id="challenges-explosives"></a>**Explosive kills (built 2026-11-25, not
   played).** A kill counts the weapon held, and a thrown grenade or a placed
   mine leaves the gun in hand, so explosive kills counted only while an
@@ -7553,10 +7633,10 @@ the floor.
 FO4 instead scales a hit by its resistance curve, `Fallout4.exe+0x6CB2E0`
 (actor value, damage, resistance; returns the share that gets through),
 called for physical damage at `+0xE38C3D` (the resistance after the
-attacker's Mod Target Damage Resistance perks, entry 37; the target in rsi)
-and per damage type at `+0xE3AF4A` (the target's object at [[rbx]]). The
+attacker's Mod Target Damage Resistance perks, entry 37; the HitData in r13)
+and per damage type at `+0xE3AF4A` (the HitData at [rbx+0x10]). The
 F3NV plugin (`tes_runtime/fo4_condition/damage.cpp`) points both calls at
-stubs that add the target and jump to `FalloutDamage`, which for physical
+stubs that add the HitData and jump to `FalloutDamage`, which for physical
 damage and EnergyResist returns FNV's share: max(damage x (1 - DR) - DT,
 floor x damage) / damage, DT the physical resistance (energy: the target's
 DamageResist), DR the target's FalloutDamageResist. Radiation, fire, cryo
@@ -7564,6 +7644,23 @@ and poison keep FO4's curve. It patches a call only while it still calls
 the curve, and stays off until `F3NV_NewGame` calls
 `F3NV_Damage.SetRules` (FNV's floor and cap, the three actor values) at a
 new game and each load.
+
+<a id="dt-bonuses"></a>**DT against one weapon skill (built 2026-11-30, not yet played).** Stonewall
+(+5 DT against melee and unarmed) and Hit the Deck (+25 against explosives)
+are entry 56 with a weapon tab, which an ability has none of. Both stubs now
+pass the HitData in r9 (physical `mov r9, r13`; typed `mov r9, [rbx+0x10]`),
+so every resistance call sees its hit, whoever made it: the nine callers
+need no wrapper of their own. The target comes from the hit's handle
+(+0x44), the weapon from +0x58; an explosion's hit has its weapon there too
+(`+0xE375B0` copies the explosion's, +0x5B0). Each such perk becomes an
+ability raising one helper actor value per skill (`DTExplosives`,
+`DTMeleeWeapons`, `DTUnarmed`, `DTGuns`, `DTEnergyWeapons`, 0x840-0x844),
+and `FalloutDamage` adds to the threshold the target's value for each skill
+keyword (`FNV_WeaponSkill...`) the hit's weapon carries.
+`F3NV_Damage.SetBonuses` gives it the keywords beside the actor values each
+session. A hit with no weapon (a fall, a trap) gets no bonus, as in FNV. Dead Money's two
+In Shining Armor effects test IsWeaponSkillType of an actor value that is no
+skill (2) and stay left out.
 
 <a id="per-pellet-dt"></a>**Per-pellet DT (built 2026-11-08, not yet played).** FO4 resists a
 projectile hit's whole shot, then splits it: its projectile hit

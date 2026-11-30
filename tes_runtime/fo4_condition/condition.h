@@ -5,6 +5,8 @@
 #pragma once
 
 #include "f4se/GameForms.h"
+#include "f4se/GameObjects.h"
+#include "f4se/GameReferences.h"
 #include "f4se/PapyrusVM.h"
 #include "f4se/ScaleformCallbacks.h"
 #include "f4se/ScaleformMovie.h"
@@ -50,8 +52,36 @@ void RegisterTalk(VirtualMachine *vm, void *tasks);
 // g_branchTrampoline (set up); false when not all of them.
 bool HookDamage();
 
-// Register F3NV_Damage's native SetRules.
+// Register F3NV_Damage's natives SetRules and SetBonuses.
 void RegisterDamage(VirtualMachine *vm);
+
+// ---- A hit (damage.cpp, hits.cpp; docs/fork/fo4_pipeline.md#hit-events) ----
+
+// HitData: the aggressor's and target's handles, the weapon form and its instance, the health damage, the flags and
+// the body part hit.
+const size_t HIT_AGGRESSOR = 0x40, HIT_TARGET = 0x44, HIT_WEAPON = 0x58, HIT_INSTANCE = 0x60, HIT_VATS = 0x78, HIT_HEALTH = 0x90,
+             HIT_FLAGS = 0xC4, HIT_LIMB = 0xD0;
+
+// The field of `hit` at `offset`.
+template <class T>
+T &HitField(void *hit, size_t offset) {
+    return *reinterpret_cast<T *>(static_cast<UInt8 *>(hit) + offset);
+}
+
+// The weapon of `hit`; null without one.
+TESObjectWEAP *HitWeapon(void *hit);
+
+// The reference whose handle `hit` has at `handle`, kept by `held`.
+TESObjectREFR *HitRef(void *hit, size_t handle, NiPointer<TESObjectREFR> &held);
+
+// Note that a damage of `hit` met its target's Damage Threshold, and whether the minimum-damage floor caught it.
+void NoteResisted(void *hit, bool floored);
+
+// Listen for hits and crippled limbs; once, when the game has loaded.
+void ListenForHits();
+
+// Register F3NV_Hits' native Take.
+void RegisterHits(VirtualMachine *vm);
 
 // Whether the call instruction at `site` still calls `target`.
 bool CallsTarget(uintptr_t site, uintptr_t target);

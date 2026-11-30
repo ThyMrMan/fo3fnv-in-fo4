@@ -25,18 +25,24 @@ from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair
 from fo4_import.spike.say_topics import conditions_of
 from fo4_import.spike.script import QUEST, prefix
+from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
+from fo4_import.spike.weapon_stats import ATTACK_SPEED, in_list, split
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
+#: FNV's move spread divisor (Run 'n Gun) and FO4's cone of fire multiplier, which it becomes while moving.
+MOVE_SPREAD, CONE_OF_FIRE = 54, 134
 #: FNV entry point -> the FO4 entry point of the same meaning (fo4_perks.md#census).
 ENTRY_POINTS = {0: 35, 1: 1, 2: 2, 4: 3, 6: 4, 8: 123, 9: 22, 11: 5, 12: 6, 23: 11, 25: 13, 31: 15, 32: 16, 34: 134,
-                36: 17, 40: 79, 58: 37, 59: 103, 72: 100}
+                36: 17, 40: 79, MOVE_SPREAD: CONE_OF_FIRE, 58: 37, 59: 103, 72: 100}
 #: FNV DT perks on the attacker (58), whose function 1 is Subtract Value; FO4 Add Value; FNV Subtract Value.
 IGNORED_DT, ADD_VALUE, SUBTRACT_VALUE = 58, 2, 1
 #: FNV entry point on a stat -> (FO4 actor value, name or FormID; FO4 units per 1.0 of an FNV multiplier).
 STAT_ENTRIES = {37: (0x2D3, 1.0), 39: (0x2D8, 6.0), 42: ('SpeedMult', 100.0), 44: (0x2E9, -100.0),
-                56: ('DamageThreshold', 1.0)}
+                43: ('WeaponSpeedMult', 1.0), 51: ('FastTravelOverEncumbered', 1.0), 56: ('DamageThreshold', 1.0)}
+#: Stat entries whose FNV function is Set Value (Long Haul).
+SET_STATS = frozenset({51})
 #: FNV entry point -> (Fallout4.esm perk, its entry point) whose effect does the same in FO4.
 VANILLA_EFFECTS = {20: ('Hacker04', 127), 29: ('IronFist05', 155), 33: ('ConcentratedFire01', 109),
                    35: ('GrimReaperSprint01', 107)}
@@ -258,7 +264,7 @@ class Perks:
 
     def _effects(self, rec: dict, rank: int, after: int, edid: str, gate: bytes = b'') -> bytes:
         """The packed effects of rank `rank` of FNV perk `rec`; off while perk `after` (its next rank) is held.
-        With `gate` (a companion perk's conditions), only entry points, each gated by it on the owner tab."""
+        With `gate` (a companion perk's conditions), only entry points, each gated by it."""
         off = (R.pack_ctda(0, 0.0, C.FO4.index('HasPerk'), after) if after else b'') + gate
         out, entry = [], 0
         for i in range(int(rec.get('EffectCount', 0) or 0)):
@@ -266,11 +272,12 @@ class Perks:
             if int(rec.get(f'{key}.Rank', 0)) != rank:
                 continue
             kind = EFFECT_TYPES.get(rec.get(f'{key}.Type'))
-            kind = ABILITY if kind == ENTRY_POINT and int(rec.get(f'{key}.EntryPoint', -1)) in STAT_ENTRIES else kind
-            if gate and kind != ENTRY_POINT:
+            stat = kind == ENTRY_POINT and int(rec.get(f'{key}.EntryPoint', -1)) in STAT_ENTRIES
+            kind = ABILITY if stat else kind
+            if gate and kind != ENTRY_POINT and not stat:
                 self.builder.counts['companion perk effect left out (not an entry point)'] += 1
                 continue
-            made = self._effect(rec, key, kind, off, f'{edid} {i}')
+            made = self._effect(rec, key, kind, off, f'{edid} {i}', bool(gate))
             for data, tabs, params in [] if made is None else made if isinstance(made, list) else [made]:
                 if kind == ENTRY_POINT:
                     tabs = {**tabs, 0: off + tabs.get(0, b'')} if off else tabs
@@ -278,9 +285,9 @@ class Perks:
                 out.append((int(rec.get(f'{key}.Priority', 0)), kind, pack_effect(kind, data, tabs, params)))
         return b''.join(e for _, _, e in sorted(out, key=lambda e: e[:2]))
 
-    def _effect(self, rec: dict, key: str, kind: int, off: bytes, owner: str) -> 'tuple | None':
-        """(DATA, {tab: conditions}, parameters) of one FNV perk effect, or a list of them (a folded critical
-        chance multiplier); None, counted, when it cannot convert."""
+    def _effect(self, rec: dict, key: str, kind: int, off: bytes, owner: str, companion: bool = False) -> 'tuple | None':
+        """(DATA, {tab: conditions}, parameters) of one FNV perk effect (a `companion` perk's when so), or a list of
+        them (a folded critical chance multiplier); None, counted, when it cannot convert."""
         if kind == QUEST_STAGE:
             quest = self.forms.get(int(rec.get(f'{key}.Quest', '0'), 16))
             if quest is None:
@@ -288,34 +295,37 @@ class Perks:
                 return None
             return struct.pack('<IH', quest, int(rec.get(f'{key}.Stage', 0)) & STAGE_MASK), {}, []
         if kind == ABILITY:
-            spell = (self._stat_ability(rec, key, off, owner) if f'{key}.EntryPoint' in rec
+            spell = (self._stat_ability(rec, key, off, owner, companion) if f'{key}.EntryPoint' in rec
                      else self._ability(int(rec.get(f'{key}.Ability', '0'), 16), off, owner))
             return None if spell is None else (struct.pack('<I', spell), {}, [])
         return self._entry_point(rec, key)
 
-    def _stat_ability(self, rec: dict, key: str, off: bytes, owner: str) -> 'int | None':
-        """An FNV entry point on one of the actor's stats (STAT_ENTRIES) as an ability: a spell of one constant
-        effect on its FO4 actor value (Add Value as is, Multiply Value m as (m - 1) x its units), under the effect's
-        owner conditions and `off`; None, counted, when it tests another tab or a condition cannot convert.
+    def _stat_ability(self, rec: dict, key: str, off: bytes, owner: str, companion: bool = False) -> 'int | None':
+        """An FNV entry point on one of the actor's stats (STAT_ENTRIES) as an ability: constant effects on its FO4
+        actor values (weapon_stats.split; Add Value as is, Multiply Value m as (m - 1) x its units), under the owner
+        conditions and `off`; None, counted, when a tab or condition cannot convert. A `companion`'s attack speed
+        brings its base 1 (attack_speed_base is the player's).
         See: docs/fork/fo4_perks.md#stat-abilities
         """
-        name, units = STAT_ENTRIES[int(rec[f'{key}.EntryPoint'])]
-        function, tabs = int(rec[f'{key}.Function']), _tabs(rec, key)
-        conds = conditions_of(tabs.get(0, {}), self.forms, self.script_vars) if tabs.get(0) else b''
-        if conds is None or function not in (ADD_VALUE, MULTIPLY) or any(raws for t, raws in tabs.items() if t):
+        ep, function = int(rec[f'{key}.EntryPoint']), int(rec[f'{key}.Function'])
+        owner_raws, names, weapons = split(ep, _tabs(rec, key), STAT_ENTRIES[ep][0])
+        conds = conditions_of(owner_raws, self.forms, self.script_vars) if owner_raws else b''
+        held = self.builder.items.item(weapons) if weapons else 0
+        allowed = (SET_VALUE,) if ep in SET_STATS else (ADD_VALUE, MULTIPLY)
+        if conds is None or held is None or not names or function not in allowed:
             self.builder.counts['perk effect left out (stat entry: another tab or condition)'] += 1
             return None
         value = struct.unpack('<f', bytes.fromhex(rec[f'{key}.Value']))[0]
-        magnitude = value if function == ADD_VALUE else units * (value - 1.0)
-        effect = self._vanilla_raise(name) if isinstance(name, int) else self.raising(name)
-        if not effect:
+        magnitude = STAT_ENTRIES[ep][1] * (value - 1.0) if function == MULTIPLY else value
+        magnitude += 1.0 if companion and ep == ATTACK_SPEED else 0.0
+        effects = [self._vanilla_raise(name) if isinstance(name, int) else self.raising(name) for name in names]
+        if not all(effects):
             self.builder.counts['perk effect left out (stat entry: no FO4 effect)'] += 1
             return None
         fid = self.builder.new_id(f'SPEL {owner} stat')
-        pair = pack_subrecord('EFID', struct.pack('<I', effect))
-        pair += pack_subrecord('EFIT', struct.pack('<fII', magnitude, 0, 0))
+        body = b''.join(effect_pair(effect, magnitude, 0, 0) + off + conds + (in_list(held) if held else b'') for effect in effects)
         self.builder.writer.add_record('SPEL', pack_spell(fid, f'FNV_{owner.split()[0]}Stat{owner.split()[-1]}', '',
-                                                          self.vanilla[SPELL_TEMPLATE][1], pair + off + conds))
+                                                          self.vanilla[SPELL_TEMPLATE][1], body))
         self.builder.counts['SPEL (perk stat ability)'] += 1
         return fid
 
@@ -336,11 +346,13 @@ class Perks:
         if ep in VANILLA_EFFECTS:
             perk, fo4 = VANILLA_EFFECTS[ep]
             return next(b for b in self.vanilla[perk][1] if b[0][0] == fo4)
+        if ep in unarmed_moves.MOVES:
+            return unarmed_moves.entry(self, ep)
         if ep not in ENTRY_POINTS or value_type not in VALUE_TYPES:
             self.builder.counts[f'perk effect left out (FNV entry point {ep})'] += 1
             return None
         fo4, tabs = ENTRY_POINTS[ep], {}
-        count = self.tabs.get(ENTRY_POINTS[ep], OWNER_TABS)
+        count = self.tabs.get(fo4, OWNER_TABS)
         items = FNV_ITEM_TABS.get(ep, frozenset())
         for tab, raws in _tabs(rec, key).items():
             conds = None if tab >= count else conditions_of(raws, self.forms, self.script_vars, item=tab in items)
@@ -354,6 +366,9 @@ class Perks:
             return self.builder.criticals.folded(tabs, struct.unpack('<f', value)[0])
         if ep == IGNORED_DT and function == SUBTRACT_VALUE and value_type == FLOAT_PARAM:
             function, value = ADD_VALUE, struct.pack('<f', -struct.unpack('<f', value)[0])
+        if ep == MOVE_SPREAD:
+            value = struct.pack('<f', 1.0 / struct.unpack('<f', value)[0])
+            tabs[0] = R.pack_ctda(0, 1.0, C.FO4.index('IsMoving'), 0) + tabs.get(0, b'')
         params = [(b'EPFT', bytes([value_type]))] + ([(b'EPFD', value)] if value_type else [])
         return bytes([fo4, function, count]), tabs, params
 

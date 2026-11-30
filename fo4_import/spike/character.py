@@ -106,7 +106,7 @@ def build(builder, export_dir: Path, data_dir: Path, plugin: str, helper_index: 
     builder.scripts.used.extend((RULES_SCRIPT, LEVEL_UP_SCRIPT, LEGACY_SCRIPT, TABLE_SCRIPT))
     builder.writer.add_record('GMST', pack_gmst(SPECIAL_POINTS_ID, SPECIAL_POINTS_SETTING, SPECIAL_POINTS))
     if not builder.built:
-        builder.counts['MCM page files'] += options.install(data_dir, plugin, quest)
+        builder.counts['MCM page files'] += options.install(data_dir, plugin, quest, builder.hardcore.quest or 0)
         builder.counts["LevelUpMenuEx INI deleted (an older build's)"] += drop_prkf_ini(data_dir, plugin)
     tab_quest(builder, 'SKILLS', skill_list)
 

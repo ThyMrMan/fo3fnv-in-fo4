@@ -26,6 +26,7 @@ from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.perks import DETRIMENTAL, ENTRY_POINT, PERK_DATA, pack_effect, pack_perk
 from fo4_import.spike.script_effects import DELIVERY
 from fo4_import.spike.type_tests import skill_keyword
+from fo4_import.spike.unarmed_moves import EQUAL, HIT_SPELL, HIT_TABS, OR, SELECT_SPELL, SPELL_PARAM, WEAPON_TAB
 
 #: derive_formid site (keys: '<poison EditorID> coat', 'coats').
 SITE = 'FNV weapon poison'
@@ -33,8 +34,6 @@ SITE = 'FNV weapon poison'
 APPLY, SPENT = 'F3NV_WeaponPoison', 'F3NV_PoisonSpent'
 #: FNV skills whose weapons take a poison (FalloutNV.exe 0x95E7C8: actor values 0x26 and 0x2D).
 POISONABLE = ('Melee Weapons', 'Unarmed')
-#: FO4 entry point Apply Combat Hit Spell, function Select Spell, its tabs (owner, weapon, target), EPFT of a spell.
-HIT_SPELL, SELECT_SPELL, HIT_TABS, WEAPON_TAB, SPELL_PARAM = 51, 10, 3, 1, 5
 #: The coat perk's DATA (no trait or level, one rank, unplayable, hidden).
 COAT_DATA = struct.pack(PERK_DATA, 0, 0, 1, 0, 1)
 #: FNV's two refusals, its confirmation and FalloutNV.exe's text for those FalloutNV.esm leaves at the default.
@@ -44,8 +43,6 @@ DEFAULTS = {ALREADY: 'The current weapon is already poisoned.', CONFIRM: 'Do you
 CONFIRM_TAIL = 'weapon?'
 #: The confirmation's DNAM (message box) and buttons (FNV's Yes, No).
 MESSAGE_BOX, BUTTONS = 1, ['Yes', 'No']
-#: CTDA operators equal, with the OR flag.
-EQUAL, OR = 0x00, 0x01
 
 
 class WeaponPoisons:

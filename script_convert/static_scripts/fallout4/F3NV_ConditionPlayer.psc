@@ -15,6 +15,8 @@ ActorValue Property DamageResist Auto Const
 Message Property ConditionNote Auto Const
 {"Condition %.0f%%".}
 Message Property BrokenNote Auto Const
+F3NV_Challenges Property Challenges Auto Const
+{FNV's challenges, which count the items repaired (Items Repaired); None without them.}
 Potion Property RepairHotkey Auto Const
 {The Repair hotkey item, given once.}
 Perk Property JuryRigging Auto Const
@@ -103,6 +105,7 @@ Function OnPipboyRepair()
   Float health = CRUI_Condition.PipboyRepair(GetActorReference())
   Debug.Trace("TES4Condition|Pip-Boy repair|" + item + "|" + health)
   If item && health >= 0.0
+    CountRepair()
     Refresh(item)
   ElseIf item && health < -1.5
     Debug.MessageBox("You don't have enough caps.")
@@ -149,11 +152,19 @@ Function RepairItem(Form akItem, Int aiStack)
   If F3NV_ConditionCalls.Whole(CRUI_Condition.GetStackHealth(player, akItem, aiStack)) >= 1.0
     Debug.Notification(akItem.GetName() + " needs no repair.")
   ElseIf F3NV_ConditionCalls.RepairWithSpare(player, akItem, aiStack)
+    CountRepair()
     Refresh(akItem)
     Int percent = Math.Floor(F3NV_ConditionCalls.Whole(CRUI_Condition.GetStackHealth(player, akItem, aiStack)) * 100.0 + 0.5)
     Debug.Notification(akItem.GetName() + " repaired: " + percent + "%")
   Else
     Debug.Notification("No spare to repair " + akItem.GetName() + " with.")
+  EndIf
+EndFunction
+
+Function CountRepair()
+  {The player repaired an item: FNV's Items Repaired.}
+  If Challenges
+    Challenges.CountGame("Items Repaired")
   EndIf
 EndFunction
 

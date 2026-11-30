@@ -11,11 +11,18 @@ Int[] Property Recurring Auto Const
 Int[] Property Groups Auto Const
 {The stat group a stat or marker challenge counts (-1: none), numbered as F3NV_Challenges' StatGroups.}
 FormList[] Property Weapons Auto Const
-{The weapons a kill or critical must be made with (None: any).}
+{The weapons a kill or hit must be made with (None: any).}
+ActorValue[] Property Limbs Auto Const
+{The condition of the limb a hit must strike or cripple (None: any).}
 FormList[] Property Victims Auto Const
 FormList[] Property Items Auto Const
 ObjectReference[] Property Markers Auto Const
 Spell[] Property Rewards Auto Const
+Form[] Property HealItems Auto Const
+{This plugin's stimpaks and food; parallel: what each heals outside Hardcore mode and in it, and whether it is food.}
+Int[] Property Heals Auto Const
+Int[] Property HardcoreHeals Auto Const
+Int[] Property HealFood Auto Const
 FormList Property Sources Auto Const
 {The game's registry of every plugin's challenges.}
 Quest Property Hub Auto Const
@@ -38,12 +45,20 @@ Event OnQuestInit()
   EndWhile
 EndEvent
 
-Function Note(Int aiEvent, Int aiGroup, Int aiAmount, Actor akVictim, Form akItem, Form akHeld)
-  {Add aiAmount to every challenge here counting aiEvent (a stat event: of group aiGroup) whose filters match akHeld, akVictim and akItem.}
+Int Function HealOf(Int i, Bool abHardcore)
+  {What healing item i heals.}
+  If abHardcore
+    Return HardcoreHeals[i]
+  EndIf
+  Return Heals[i]
+EndFunction
+
+Function Note(Int aiEvent, Int aiGroup, Int aiAmount, Actor akVictim, Form akItem, Form akHeld, ActorValue akLimb = None)
+  {Add aiAmount to every challenge here counting aiEvent (a stat event: of group aiGroup) whose filters match akHeld, akVictim, akItem and akLimb.}
   F3NV_Challenges counter = Hub as F3NV_Challenges
   Int i = Events.Find(aiEvent)
   While i >= 0
-    If (aiEvent != counter.StatEvent || Groups[i] == aiGroup) && Matches(i, akHeld, akVictim, akItem)
+    If (aiEvent != counter.StatEvent || Groups[i] == aiGroup) && OnLimb(i, akLimb) && Matches(i, akHeld, akVictim, akItem)
       Add(i, aiAmount)
     EndIf
     i = FindAfter(aiEvent, i)
@@ -61,6 +76,11 @@ EndFunction
 Bool Function Matches(Int i, Form akHeld, Actor akVictim, Form akItem)
   {Whether challenge i's weapon, victim and item lists (None: any) hold akHeld, akVictim's base and akItem.}
   Return (!Weapons[i] || Holds(Weapons[i], akHeld)) && Fits(i, akVictim, akItem)
+EndFunction
+
+Bool Function OnLimb(Int i, ActorValue akLimb)
+  {Whether challenge i counts hits on akLimb (a build from before limbs has no Limbs).}
+  Return !Limbs || !Limbs[i] || Limbs[i] == akLimb
 EndFunction
 
 Bool Function Holds(FormList akList, Form akHeld)

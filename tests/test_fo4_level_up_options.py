@@ -29,7 +29,7 @@ def _script(name: str) -> str:
 
 def _controls(plugin: str = 'FalloutNV.esm', quest: int = 0x01000801) -> list:
     """The filled page's controls."""
-    return O.filled('config.json', plugin, quest)['content']
+    return O.filled('config.json', plugin, quest, 0x01000B02)['content']
 
 
 def test_install_writes_the_page_for_the_game_plugin(tmp_path):
@@ -54,6 +54,13 @@ def test_each_option_is_a_settable_property_of_its_script():
         declared = re.search(rf'^(\w+) Property {source["propertyName"]}\b[^\n]*$', script, re.M)
         assert declared and declared.group(1) == TYPES[source['sourceType']], source['propertyName']
         assert 'Const' not in declared.group(0) and 'AutoReadOnly' not in declared.group(0), source['propertyName']
+
+
+def test_the_hardcore_switch_is_only_where_the_mode_is():
+    """The page switches F3NV_Hardcore's Switch; without its quest, no section."""
+    switch = next(c for c in _controls() if c.get('valueOptions', {}).get('scriptName') == 'F3NV_Hardcore')
+    assert switch['valueOptions']['sourceForm'] == 'FalloutNV.esm|B02' and O.NEEDS not in switch
+    assert 'HARDCORE' not in json.dumps(O.filled('config.json', 'Fallout3.esm', 0x801))
 
 
 def test_each_slider_holds_both_games_values():

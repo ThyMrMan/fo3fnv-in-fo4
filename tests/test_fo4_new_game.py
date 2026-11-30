@@ -23,6 +23,7 @@ def _quest(monkeypatch, plugin: str, quests: dict, movie: str = '') -> tuple:
                               scripts=SimpleNamespace(used=[]))
     monkeypatch.setattr(new_game, 'start_special', lambda export_dir: [5.0] * 7)
     monkeypatch.setattr(new_game, 'PlayerRules', lambda *args: SimpleNamespace(write=lambda: None))
+    monkeypatch.setattr(new_game, 'attack_speed_base', lambda builder: 0x01000902)
     monkeypatch.setattr(new_game, 'intro_movie', lambda export_dir: movie)
     new_game.build(builder, Path('export') / plugin, quests)
     (sig, rec), = written

@@ -17,6 +17,7 @@ from fo4_import.spike.perks import ENTRY_POINT, PERK_DATA, pack_effect, pack_per
 from fo4_import.spike.requirement_spread import RequirementSpread
 from fo4_import.spike.sneak_attacks import SneakAttacks
 from fo4_import.spike.weapon_skills import WeaponSkills
+from fo4_import.spike.weapon_stats import bonus_values
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 
@@ -52,7 +53,8 @@ def combat_rules(builder, helper_index: int) -> tuple:
     criticals = Criticals(builder, settings, helper_index)
     perk = CombatPerk(builder, (criticals, WeaponSkills(builder, settings, helper_index), SneakAttacks(builder, settings),
                                 RequirementSpread(builder, settings, helper_index)))
-    perk.damage_rules, perk.settings = damage_rules(settings, helper_index), settings
+    forms, values = damage_rules(settings, helper_index)
+    perk.damage_rules, perk.settings = (forms, {**values, **bonus_values(builder, helper_index)}), settings
     return criticals, perk
 
 

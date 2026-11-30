@@ -86,6 +86,27 @@
       "text": "$F3NV_MCM_OPEN",
       "type": "hotkey",
       "help": "$F3NV_MCM_OPEN_HELP"
+    },
+    {
+      "type": "spacer",
+      "needs": "{hardcore}"
+    },
+    {
+      "text": "$F3NV_MCM_HARDCORE",
+      "type": "section",
+      "needs": "{hardcore}"
+    },
+    {
+      "text": "$F3NV_MCM_HARDCORE_MODE",
+      "type": "switcher",
+      "help": "$F3NV_MCM_HARDCORE_MODE_HELP",
+      "needs": "{hardcore}",
+      "valueOptions": {
+        "sourceType": "PropertyValueBool",
+        "sourceForm": "{hardcore}",
+        "scriptName": "F3NV_Hardcore",
+        "propertyName": "Switch"
+      }
     }
   ]
 }
