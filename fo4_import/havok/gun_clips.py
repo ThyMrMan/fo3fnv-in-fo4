@@ -123,7 +123,7 @@ CLIP_FILES = 'gun_clip_files'
 #: The file under a data folder's archive staging keeping its clip files' stamps (write_stored) between builds.
 STAMPS = 'gun_clip_stamps.json'
 #: The gun clips' hand-bumped version: raise it whenever _convert makes other files or values for the same key.
-GUN_CLIPS_VERSION = 5
+GUN_CLIPS_VERSION = 6
 
 
 @dataclass(frozen=True)
@@ -267,9 +267,11 @@ def entry_subrecords(entry: dict) -> list:
             + [(b'SRAF', entry['flags'])])
 
 
-def aimed(entry: dict, old: int, new: int) -> dict:
-    """`entry` with target keyword `old` traded for `new` (a gun's own Anims one)."""
-    return dict(entry, target=[new if k == old else k for k in entry['target']])
+def aimed(entry: dict, trades: dict) -> dict:
+    """`entry` with every target keyword in `trades` traded for the gun's own.
+    See: docs/fork/fo4_gun_animation.md#view-keywords
+    """
+    return dict(entry, target=[trades.get(k, k) for k in entry['target']])
 
 
 def perspective(entry: dict) -> int:
@@ -1124,12 +1126,12 @@ class GunClips:
         gun = Gun.build(placement, fnv_frames(gun_path), receiver)
         gun.surfaces = surfaces
         gun.add_eye()
-        written, lift, replaces, ours, self.heard = {}, None, {}, None, set()
+        written, lift, ours, self.heard = {}, None, None, set()
+        replaces = {kw: placeholder(kw) for _, _, kw in (entries[v.perspective] for v in VIEWS if v.perspective in entries)}
         for view in VIEWS:
             if view.perspective not in entries:
                 continue
-            entry, heard, kw = entries[view.perspective]
-            replaces[kw] = keyword = placeholder(kw)
+            entry, heard, _ = entries[view.perspective]
             folder = f'{view.folder}\\{rec["EditorID"]}'
             files = self._resolved(entry)
             events = {**self._clip_paths(files), **self._clip_paths(self._resolved(heard))}
@@ -1142,11 +1144,10 @@ class GunClips:
                 continue
             paths = with_folder(entry['paths'], folder)
             self._anim_text(entry, paths, files, {name.lower(): folder for name in written[view.perspective]})
-            self.added.append(aimed(dict(entry, paths=paths), kw, keyword))
+            self.added.append(aimed(dict(entry, paths=paths), replaces))
         made = dict(gun.strides)
-        self.added += [aimed(self._with_targets(gun, rec['EditorID'], e, made, ours), kw, keyword)
-                       for kw, keyword in replaces.items() for e in self.entries
-                       if kw in e['target'] and (perspective(e) == 0 or perspective(e) not in written)]
+        self.added += [aimed(self._with_targets(gun, rec['EditorID'], e, made, ours), replaces) for e in self.entries
+                       if replaces.keys() & set(e['target']) and (perspective(e) == 0 or perspective(e) not in written)]
         return Converted(replaces, lift, written, gun.moved, tuple(sorted(self.heard)))
 
     def _third_anim(self, path: str):
