@@ -237,6 +237,16 @@ Vegas only (`GAMES[...]['classic']`).
   The log keeps every target's lines under a `===== Converting <plugin> =====`
   header, and Finished gets every target's stages, labels led by the plugin
   when there were several, and the last target's output folder.
+  - *Several at once* (added 2026-11-29, not tried in the app). The
+    target list takes Ctrl- and Shift-clicks, and the button then reads
+    **Add N selected to queue**. It queues every selected row in list
+    order (the game, its DLC, then mods). The row last clicked keeps the
+    stages ticked on screen. Each other row gets the stages the screen
+    would tick for it (`stages.default_stages`, the same
+    `ticked_by_default` rule: not done by an earlier run, not optional)
+    and the chosen scope, with the whole build in place of the test block
+    for a DLC or mod (`queue_box.queued_like`). Each selected DLC is
+    registered as clicking it would (`TargetBox.write`).
 - <a id="earlier-runs"></a>**What earlier runs left** (`stages.found`, added
   2026-10-24), from the app or the command line, shown beside each stage:
   - Export: the export with its date (`_HEADER.txt`).

@@ -5,6 +5,34 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.20 (2026-11-29)
+
+**After upgrading:** rebuild the scripts of both games ("Rebuild what
+changed" on New Vegas and on Fallout 3), so both carry the same helper
+script. The helper plugin (FalloutHelpers.esl) also changed; every build
+rewrites it. Saves keep working: no existing record moved. The new combat
+trace starts in a new game; an older save may not run it.
+
+### Fixed
+- **Sunny's well geckos really die now.** 0.18's fix never took effect:
+  when Sunny or Cheyenne landed a killing blow, the game refilled the
+  gecko to full health before our check ran, so only your own shots
+  finished them. Now any hit the gecko's script doesn't heal lets the next
+  killing blow kill it, as in New Vegas. The same rule covers the other
+  five scripts that keep an actor alive until something happens (the
+  settler at the third well, Doc Mitchell, Max, the Chauncey assassin, a
+  child).
+
+### Added
+- **Queue several conversions at once.** On the Convert screen, Ctrl- or
+  Shift-click more than one game, DLC or mod, then **Add N selected to
+  queue**. Each one gets the stages the screen would tick for it.
+- **The trace records where everyone stands** (only with the
+  `F3NV - Trace` mod enabled). Each nearby actor's line now has its
+  position and its distance to its target and to you, and while you're in
+  combat the trace writes these every 2 seconds, so a fight no script
+  started shows up too.
+
 ## f3nv-0.19 (2026-11-29)
 
 **After upgrading:** rebuild every converted DLC ("Rebuild what changed").

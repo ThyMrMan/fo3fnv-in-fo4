@@ -200,6 +200,25 @@ stand-in race's vanilla style body (deathclaws keep Charging), keyed by
 (FNV style, stand-in style). NPC styles keep their ids. FNV has no ranged
 accuracy field, so FO4's stays: setting one would be a heuristic.
 
+Measured 2026-11-29 (`temp/g3_style_census.py` over the work exports;
+counts are creatures with an entry, an upper bound on those written):
+- **Only `stats` and `fnv` creatures.** `rig` (309 FNV, 27 FO3, 199 in DLC)
+  and `speaker` creatures are copies of `EncMolerat01Template` or the
+  protectron only as a vehicle, so the molerat's style (Flanking, no
+  strafe) would be wrong for them.
+- **Changed:** FalloutNV.esm 741 creatures into 42 (FNV style, stand-in
+  style) records; Fallout3.esm 309 into 24.
+- **FormIDs:** 23 FNV and 21 FO3 FNV-keyed styles are used only by those
+  creatures, plus 20 DLC-own styles (Honest Hearts 10). The ledger's
+  `legacy` hand-over gives each one's id to one of its pairs, so none goes
+  away; a style split across stand-ins gets new records for the others.
+- **What the stand-in brings:** deathclaws Charging, throws and the bash
+  multipliers (flags 0x1 to 0x38). csDeathclaw, csDogmeatRevised,
+  csEyebot and csMolerat clear Dueling, so FNV's converted circle and
+  fallback stop acting for them. csRadRoach differs in nothing.
+- Package styles: 14 FNV and 17 FO3 packages, read from the plugins; the
+  work export (2026-11-23) predates G2 and has no `CNAM.CombatStyle`.
+
 ### <a id="g4"></a>G4. Combat overrides (about 1 day, needs a gunfight play test)
 
 Widen Continue During Combat from Guard to UseWeapon and Patrol, add

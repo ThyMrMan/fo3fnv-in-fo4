@@ -89,6 +89,16 @@ class Found:
     done: bool = False
 
 
+def ticked_by_default(stage: str, earlier: 'Found | None') -> bool:
+    """Not OPTIONAL, and not done by an earlier run (`earlier`)."""
+    return stage not in OPTIONAL and not (earlier and earlier.done)
+
+
+def default_stages(settings: dict, source: str) -> tuple:
+    """The stages ticked for the target before any change."""
+    return tuple(key for key, _label in ORDER if ticked_by_default(key, found(settings, source, key)))
+
+
 def found(settings: dict, source: str, stage: str) -> 'Found | None':
     """What `stage` already has: the export, the helper plugin or the built plugin in the output; None when nothing
     (the checks leave nothing)."""

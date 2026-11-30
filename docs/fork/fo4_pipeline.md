@@ -2741,10 +2741,14 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     into bleedout. Bleedout ends at full health, so the gecko's health
     "refilled" 3-4 times (it read -9.1, -11.1 and -9.7 in the hit trace
     and lived). Now the converted OnHit ends with
-    `TES4Polyfill.DieUnlessKept` (`target.keep_alive_check`, added
-    wherever the body holds `target.HEALTH_RESET`). A hit that leaves the
-    actor at no health was not reset by the script, so the actor drops
-    Protected and dies to the attacker, as in FNV. For the six scripts:
+    `TES4Polyfill.KeepAlive` (`target.kept_alive`, wherever the body resets
+    its own health, `target.HEALTH_RESET`). *Corrected 2026-11-29 (played on
+    0.19):* checking for no health after the hit never fired, because FO4
+    refills a Protected creature on a killing hit before the queued OnHit runs
+    (Cheyenne's bite read 1.8 then 20/20 at 899 s). The OnHit now marks each
+    hit it resets (`TES4Kept`); a hit it resets keeps the actor Protected, any
+    other drops Protected, so the next killing hit kills, as in FNV. Not yet
+    played. For the six scripts:
     - Max and the generic child reset every hit, so they never die this way.
     - The VMS18 assassin can die once Chauncey is dead.
     - The settler and the geckos can die once anyone hits a gecko.
@@ -6094,6 +6098,15 @@ Papyrus log into a timeline.
     so tracing stayed on in every later session of that save, and a value
     set at the main menu gave way to the loaded save's. The global is kept,
     unread, so no form a save names goes missing.
+- **Positions (built 2026-11-29, not played).** Every `nearby` line
+  (`TraceNearby`) ends with the actor's position and its distance to its
+  combat target (-1 with none) and to the player (`TracePlace`), after a
+  `center` line for the reference it searched around. The helper quest
+  `F3NV_CombatTrace` (FalloutHelpers.esl 0x904, start-game) writes the
+  `nearby` lines around the player every 2 s while the player is in combat
+  (`TraceCombat`), so a fight no script starts (Sunny's well geckos) shows
+  where everyone stood. A save made before this build may not start the new
+  quest; a new game does.
 - **Trace points** (`script_convert/trace_points.py`, TES4Polyfill
   `Trace*`):
   - every converted SetStage: the quest, the stage asked, whether it was

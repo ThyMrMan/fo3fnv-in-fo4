@@ -6542,20 +6542,22 @@ class TestFallout4PlayerPackage:
                 'TES4UseWeapon_weapNVServiceRifle__DukeShootStairsREF__4__1__1__0__0, TES4ScriptPackages)') in out
         assert 'TES4Polyfill.UseWeapon' not in conv_lines(converter, 'DukeRef.useWeapon weapNVServiceRifle', 'Quest')
 
-    def test_an_onhit_that_resets_health_kills_on_a_hit_it_did_not_reset(self, converter, monkeypatch):
-        """The Well 3 gecko's OnHit ends by letting a hit it did not reset kill it (it is Protected); an OnHit
-        without a reset does not.
+    def test_an_onhit_that_resets_health_keeps_protection_only_on_a_reset_hit(self, converter, monkeypatch):
+        """The Well 3 gecko's OnHit marks the hits it resets and ends in KeepAlive, which keeps the actor Protected
+        only for those; an OnHit without a reset does neither.
         See: docs/fork/fo4_pipeline.md#hit-proof
         """
         monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
         gecko = ('ScriptName G\nshort bVulnerable\nBegin OnHit SettlerREF\n  if bVulnerable == 0\n'
                  '    ResetHealth\n  endif\nEnd\n')
         out = converter.convert_standalone('G', gecko, 'Actor', 'G')
-        body = out[out.index('Event OnHit('):out.index('EndEvent', out.index('Event OnHit('))].splitlines()
-        assert 'RestoreValue(TES4AV_Health, 9999)' in out
-        assert body[-1].strip() == 'TES4Polyfill.DieUnlessKept(((Self as ObjectReference) as Actor), akAggressor)'
+        body = [line.strip() for line in
+                out[out.index('Event OnHit('):out.index('EndEvent', out.index('Event OnHit('))].splitlines()]
+        reset = next(i for i, line in enumerate(body) if 'RestoreValue(TES4AV_Health, 9999)' in line)
+        assert 'Bool TES4Kept = False' in body and body[reset + 1] == 'TES4Kept = True'
+        assert body[-1] == 'TES4Polyfill.KeepAlive(((Self as ObjectReference) as Actor), akAggressor, TES4Kept)'
         plain = converter.convert_standalone('H', 'ScriptName H\nBegin OnHit\n  Kill\nEnd\n', 'Actor', 'H')
-        assert 'DieUnlessKept' not in plain
+        assert 'KeepAlive' not in plain and 'TES4Kept' not in plain
 
     def test_tag_skill_reads_the_character_helpers_tags(self, converter, monkeypatch):
         """VCG01's handouts branch on the player's tag skills, which our tag menu set on the character helper."""

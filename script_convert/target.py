@@ -22,8 +22,8 @@ TARGET_ENV = 'TES4SKYRIM_PAPYRUS_TARGET'
 HIT_REGISTRATION = 'RegisterForHitEvent(Self)'
 #: Prefix of the ActorValue property a Fallout 4 script declares per actor value it names.
 AV_PROPERTY_PREFIX = 'TES4AV_'
-#: Fallout 4's ResetHealth call on a reference; an OnHit holding it ends with keep_alive_check.
-HEALTH_RESET = f'RestoreValue({AV_PROPERTY_PREFIX}Health, 9999)'
+#: Fallout 4's ResetHealth call on a reference; an OnHit resetting its own (kept_alive) marks it in local KEPT.
+HEALTH_RESET, KEPT = f'RestoreValue({AV_PROPERTY_PREFIX}Health, 9999)', 'TES4Kept'
 #: Property and script of the helper quest holding the one InputEnableLayer all scripts share.
 CONTROLS_PROPERTY, CONTROLS_SCRIPT = 'TES4PlayerControls', 'F3NV_PlayerControls'
 #: The script-package quest's property in converted scripts, and its script (fo4_import.spike.script_packages).
@@ -109,14 +109,18 @@ def is_hit_event(skyrim_opener: str) -> bool:
     return skyrim_opener.startswith('Event OnHit(')
 
 
-def keep_alive_check(skyrim_opener: str, body: list) -> list:
-    """Fallout 4: the closing line of an OnHit whose body resets health (HEALTH_RESET). The actor is Protected
-    (fo4_import actor_data.hit_proof), so a hit the script did not reset kills it (TES4Polyfill.DieUnlessKept).
+def kept_alive(skyrim_opener: str, body: list) -> list:
+    """Fallout 4: OnHit `body`, marking each reset of its own health (KEPT) and ending in TES4Polyfill.KeepAlive.
+    Its actor is Protected (actor_data.hit_proof): a hit the script resets keeps it so, any other drops it.
     See: docs/fork/fo4_pipeline.md#hit-proof
     """
-    if not (is_fallout4() and is_hit_event(skyrim_opener) and any(HEALTH_RESET in line for line in body)):
-        return []
-    return [f'  TES4Polyfill.DieUnlessKept({self_as_actor()}, akAggressor)']
+    resets = [line.strip().startswith(f'Self.{HEALTH_RESET}') for line in body]
+    if not (is_fallout4() and is_hit_event(skyrim_opener) and any(resets)):
+        return body
+    marked = [f'  Bool {KEPT} = False']
+    for line, reset in zip(body, resets):
+        marked += [line] + ([line[:len(line) - len(line.lstrip())] + f'{KEPT} = True'] if reset else [])
+    return marked + [f'  TES4Polyfill.KeepAlive({self_as_actor()}, akAggressor, {KEPT})']
 
 
 def arm_update(secs: str, receiver: str = '') -> str:

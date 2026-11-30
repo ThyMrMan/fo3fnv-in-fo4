@@ -8,13 +8,15 @@ import os
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QListWidgetItem
 
 from fo4_import.app import convert_view as CV
 from fo4_import.app import settings as S
 from fo4_import.app import stages as ST
 from fo4_import.app.queue_box import Queued, named, settings_for
 from fo4_import.app.runner import Result
+from fo4_import.app.target_box import TargetBox
 
 GAME, DLC = Queued('fallout3', '', ('build',), ST.Scope('world')), Queued('fallout3', 'Anchorage.esm', ('build',),
                                                                           ST.Scope('world'))
@@ -91,6 +93,45 @@ def test_a_failed_target_stops_the_queue_and_keeps_the_rest_waiting(app, monkeyp
     view._run_queue()
     assert FakeThread.ran == [''] and view.queue.items == [DLC]
     assert [r.label for r in reported[0][0]] == ['Build'] and view.queue.run.isEnabled()
+
+
+def test_several_selected_targets_queue_in_list_order_with_their_own_stages(app, monkeypatch):
+    """The game (chosen, its ticked stages) and Anchorage selected: both queue; Anchorage gets the stages its
+    own earlier runs leave undone, and the whole build in place of the test block."""
+    view, _reported = _view(monkeypatch, [])
+    exported = lambda settings, source, stage: ST.Found('x', True) if (
+        stage == 'export' and settings['per_source'][source]['target'] == 'Anchorage.esm') else None
+    monkeypatch.setattr(ST, 'found', exported)
+    game = Queued('fallout3', '', ('build',), ST.Scope('test'))
+    monkeypatch.setattr(view, '_current', lambda: (game, S.defaults()))
+    monkeypatch.setattr(view.target, 'selected', lambda: ['', 'Anchorage.esm'])
+    view._add_to_queue()
+    first, second = view.queue.items
+    assert first == game and second.plugin == 'Anchorage.esm' and second.scope.kind == 'world'
+    assert 'export' not in second.chosen and 'build' in second.chosen
+    assert not set(second.chosen) & ST.OPTIONAL
+    view._enqueue_text()
+    assert view.enqueue.text() == 'Add 2 selected to queue'
+
+
+def test_the_target_list_takes_several_rows_and_gives_them_in_list_order(app):
+    """Rows picked last-first come back game first; a relisted box (cleared, one row chosen) has one."""
+    box = TargetBox(lambda: None)
+
+    def fill() -> None:
+        """The game and two DLC rows, as show_settings lists them."""
+        box.choice.clear()
+        for plugin in ('', 'Anchorage.esm', 'ThePitt.esm'):
+            item = QListWidgetItem(plugin or 'game')
+            item.setData(Qt.ItemDataRole.UserRole, plugin)
+            box.choice.addItem(item)
+    fill()
+    box.choice.item(2).setSelected(True)
+    box.choice.item(0).setSelected(True)
+    assert box.selected() == ['', 'ThePitt.esm']
+    fill()
+    box.choice.setCurrentRow(1)
+    assert box.selected() == ['Anchorage.esm']
 
 
 def test_a_queued_run_converts_its_own_target_and_labels_name_it():

@@ -29,7 +29,7 @@ from script_convert import anim_action_falloutnv as _anim, anim_playing_falloutn
 from script_convert.poll_motion import relative_sets
 from script_convert.poll_interval import MIN_INTERVAL, QUEST_DEFAULT, QUEST_DELAY_VAR, float_literal
 from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGISTRATION, REMOTE_DEATH, arm_update,
-                                   death_registration, event_opener, is_fallout4, is_hit_event, keep_alive_check,
+                                   death_registration, event_opener, is_fallout4, is_hit_event, kept_alive,
                                    menu_close_guard,
                                    menu_registrations, on_talking_activator, race_menu_skipped, remote_death,
                                    run_update_now, sleep_registration,
@@ -614,8 +614,8 @@ def events(conv, tree, extends: str, skip_poll: bool = False) -> list:
         if opener == BLOCK_MAP['ontrigger'][0]:
             out += _one_trigger_at_a_time(*(_TRIGGER_FUNCTION if is_fallout4() else header), merged[header])
         else:
-            out += ([_opener(opener, extends)] + _rearm_hit(opener) + merged[header]
-                    + keep_alive_check(opener, merged[header]) + [closer, ''])
+            out += ([_opener(opener, extends)] + _rearm_hit(opener) + kept_alive(opener, merged[header])
+                    + [closer, ''])
         # TES4's `begin OnTrigger` runs EVERY FRAME an object is inside the
         # volume.  Skyrim splits that: OnTriggerEnter is the entry frame and
         # OnTrigger the repeat, so a converted OnTrigger body alone never runs

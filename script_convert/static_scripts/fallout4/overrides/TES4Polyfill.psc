@@ -724,7 +724,8 @@ EndFunction
 
 ; fallout4: new
 Function TraceNearby(ObjectReference akCenter, String asWhy) Global
-  {Tracing only: each loaded actor within 4096 units of akCenter as a "nearby" line: why, package, combat state (0 none, 1 combat, 2 searching) and target, so a trace shows what bystanders do during a talk or a fight. See docs/fork/fo4_pipeline.md#fight-ends}
+  {Tracing only: akCenter's position as a "nearby ... center" line, then each loaded actor within 4096 units of it: why, package, combat state (0 none, 1 combat, 2 searching), target, position and distances (TracePlace), so a trace shows what bystanders do and where during a talk or a fight. See docs/fork/fo4_pipeline.md#fight-ends}
+  TraceWrite("nearby", asWhy + "|center " + TraceName(akCenter) + "|" + TracePlace(akCenter as Actor, akCenter))
   Int[] types = _ActorTypes()
   Int t = 0
   While t < types.Length
@@ -733,12 +734,35 @@ Function TraceNearby(ObjectReference akCenter, String asWhy) Global
     While i < found.Length
       Actor a = found[i] as Actor
       If a && !a.IsDead() && a != akCenter
-        TraceWrite("nearby", asWhy + "|" + TraceName(a) + "|" + a.GetCurrentPackage() + "|state " + a.GetCombatState() + "|target " + TraceName(a.GetCombatTarget()))
+        TraceWrite("nearby", asWhy + "|" + TraceName(a) + "|" + a.GetCurrentPackage() + "|state " + a.GetCombatState() + "|target " + TraceName(a.GetCombatTarget()) + "|" + TracePlace(a, a))
       EndIf
       i += 1
     EndWhile
     t += 1
   EndWhile
+EndFunction
+
+; fallout4: new
+Function TraceCombat() Global
+  {Tracing only: while the player is in combat, the TraceNearby lines around the player (F3NV_CombatTrace runs it every few seconds), so a fight nothing scripted shows where everyone stands. See docs/fork/fo4_pipeline.md#trace}
+  Actor player = Game.GetPlayer()
+  If Tracing() && player.IsInCombat()
+    TraceNearby(player, "combat")
+  EndIf
+EndFunction
+
+; fallout4: new
+String Function TracePlace(Actor akActor, ObjectReference akRef) Global
+  {"at x,y,z|to target d|to player d" for akRef (target distance from akActor's combat target, -1 with none).}
+  Actor target = None
+  If akActor
+    target = akActor.GetCombatTarget()
+  EndIf
+  Int toTarget = -1
+  If target
+    toTarget = akRef.GetDistance(target) as Int
+  EndIf
+  Return "at " + (akRef.GetPositionX() as Int) + "," + (akRef.GetPositionY() as Int) + "," + (akRef.GetPositionZ() as Int) + "|to target " + toTarget + "|to player " + (akRef.GetDistance(Game.GetPlayer()) as Int)
 EndFunction
 
 ; fallout4: new
@@ -1042,13 +1066,16 @@ Function TraceHit(ObjectReference akTarget, ObjectReference akAggressor, Form ak
 EndFunction
 
 ; fallout4: new
-Function DieUnlessKept(Actor akActor, ObjectReference akAggressor) Global
-  {The end of an OnHit that can reset its actor's health. The actor is Protected so a lethal hit can't land first. A hit that leaves it at no health was not reset, so it dies to the aggressor. See docs/fork/fo4_pipeline.md#hit-proof}
-  If akActor && !akActor.IsDead() && akActor.GetValue(AV("Health")) <= 0.0
+Function KeepAlive(Actor akActor, ObjectReference akAggressor, bool abKept) Global
+  {The end of an OnHit that can reset its actor's health (abKept: it did this hit). The actor is Protected so a lethal hit can't land before a reset. A hit the script reset keeps it Protected; any other drops it, so the next killing hit kills, as in FNV (a Protected creature's killing hit refills it instead). A hit that left it at no health kills it now. See docs/fork/fo4_pipeline.md#hit-proof}
+  If !akActor || akActor.IsDead()
+    Return
+  EndIf
+  akActor.SetProtected(abKept)
+  If !abKept && akActor.GetValue(AV("Health")) <= 0.0
     If Tracing()
       TraceWrite("hit", TraceName(akActor) + "|" + TraceName(akAggressor) + "|not kept alive")
     EndIf
-    akActor.SetProtected(False)
     akActor.Kill(akAggressor as Actor)
   EndIf
 EndFunction

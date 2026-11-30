@@ -8,7 +8,7 @@ See: docs/fork/fo4_gui.md#light
 
 from pathlib import Path
 
-from PySide6.QtWidgets import (QCheckBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel,
                                QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout, QWidget)
 from PySide6.QtCore import Qt
 
@@ -29,6 +29,7 @@ class TargetBox(QGroupBox):
         super().__init__('2. What to convert', parent)
         self.on_change, self.settings = on_change, None
         self.choice, self.output = QListWidget(), PathRow()
+        self.choice.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.choice.setMinimumHeight(110)
         self.choice.setMaximumHeight(150)
         self.light, self.light_notes = QCheckBox('Build as a light plugin (ESL flag; takes no full plugin slot)'), QLabel()
@@ -39,7 +40,9 @@ class TargetBox(QGroupBox):
         add_mod.setToolTip(ADD_MOD_TIP)
         add_mod.clicked.connect(self._add_mod)
         self.choice.itemClicked.connect(self._chosen)
-        hint = QLabel('Convert the game first; its DLC and mods build on it, each into its own folder.')
+        hint = QLabel('Convert the game first; its DLC and mods build on it, each into its own folder. '
+                      'Ctrl- or Shift-click to pick several, then add them to the queue.')
+        hint.setWordWrap(True)
         hint.setStyleSheet('color: gray')
         side = QVBoxLayout()
         side.addWidget(add_mod)
@@ -82,6 +85,11 @@ class TargetBox(QGroupBox):
         item = self.choice.currentItem()
         return item.data(Qt.ItemDataRole.UserRole) if item else ''
 
+    def selected(self) -> list:
+        """The selected rows' plugins ('' the game), in list order."""
+        rows = sorted(self.choice.row(item) for item in self.choice.selectedItems())
+        return [self.choice.item(row).data(Qt.ItemDataRole.UserRole) for row in rows]
+
     def _show_output(self) -> None:
         """The chosen add-on's output folder and light opt-in (the game's output is set on the Setup screen)."""
         source, plugin = self.settings['source'], self.current()
@@ -111,11 +119,14 @@ class TargetBox(QGroupBox):
         light_plugins.choose(self.settings, source, plugin, light, switch)
 
     def write(self) -> None:
-        """Write the chosen target and the add-on's output folder into the settings."""
+        """Write the chosen target and the add-on's output folder into the settings; every selected add-on is
+        added (addons.add), as choosing it does."""
         if self.settings is None:
             return
         source, plugin = self.settings['source'], self.current()
         self.settings['per_source'][source]['target'] = plugin
+        for other in filter(None, self.selected()):
+            addons.add(self.settings, source, other)
         if plugin:
             addons.add(self.settings, source, plugin)['output'] = self.output.text()
 

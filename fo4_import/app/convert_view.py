@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QGridLayout, QGroupBox, 
 
 from fo4_import.app import stages
 from fo4_import.app.mo2_setup import environment
-from fo4_import.app.queue_box import Queued, QueueBox, named, settings_for
+from fo4_import.app.queue_box import Queued, QueueBox, named, queued_like, settings_for
 from fo4_import.app.runner import Runner, activity
 from fo4_import.app.target_box import TargetBox
 from fo4_import.pipeline import eta
@@ -81,6 +81,7 @@ class ConvertView(QWidget):
         self.stop.clicked.connect(self._stop)
         self.stop.setEnabled(False)
         self.target, self.settings = TargetBox(lambda: self.refresh(self.settings, relist=False)), None
+        self.target.choice.itemSelectionChanged.connect(self._enqueue_text)
         self.next, self.status, self.log, self.estimate = QLabel(), QLabel('Ready.'), QPlainTextEdit(), QLabel()
         self.next.setWordWrap(True)
         self.next.setStyleSheet('font-weight: bold')
@@ -180,7 +181,8 @@ class ConvertView(QWidget):
         chosen = stages.target(settings, source)
         name = stages.GAMES[source]['master'] if chosen.game else chosen.plugin
         self.start.setText(f'Convert {name}')
-        self.enqueue.setText(f'Add {name} to queue')
+        self.enqueue.setProperty('one', name)
+        self._enqueue_text()
         self.next.setText(stages.next_step(settings, source))
         self._addon_scopes(not chosen.game)
         self._stages(settings, source)
@@ -197,7 +199,7 @@ class ConvertView(QWidget):
             self.found[key].setText(f'unavailable: {why}' if why else f'found: {found.text}' if found else '')
             now = bool(found and found.done)
             if self.done_before.get(key) != now:
-                self.checks[key].setChecked(not now and key not in stages.OPTIONAL)
+                self.checks[key].setChecked(stages.ticked_by_default(key, found))
             self.done_before[key] = now
             done += [label] if now else []
         if done and not self.stop.isEnabled():
@@ -215,27 +217,39 @@ class ConvertView(QWidget):
         kind = self.scopes.checkedButton().property('scope')
         return stages.Scope(kind, tuple(s.value() for s in self.corners), self.workers.value())
 
-    def _current(self) -> Queued:
-        """The chosen target with its ticked stages and scope, the settings saved first."""
+    def _current(self) -> tuple:
+        """(The chosen target with its ticked stages and scope, the settings), the settings saved first."""
         self.target.write()
         settings, _file = self.get_settings()
         chosen = tuple(k for k, c in self.checks.items() if c.isChecked())
         plugin = settings['per_source'][settings['source']].get('target', '')
-        return Queued(settings['source'], plugin, chosen, self.scope())
+        return Queued(settings['source'], plugin, chosen, self.scope()), settings
 
     def _start(self) -> None:
         """Convert the chosen target now; the queue follows it."""
         self.batch = []
         self.log.clear()
-        if not self._launch(self._current()):
+        if not self._launch(self._current()[0]):
             self.status.setText('Nothing to run: no stage that can run is ticked (see the advanced options).')
 
+    def _enqueue_text(self) -> None:
+        """Add to queue names the target, or counts the selected rows."""
+        several = len(self.target.selected())
+        self.enqueue.setText(f'Add {several} selected to queue' if several > 1
+                             else f"Add {self.enqueue.property('one')} to queue")
+
     def _add_to_queue(self) -> None:
-        """Queue the chosen target after the running build (or for Run queue)."""
-        item = self._current()
-        self.queue.add(item)
+        """Queue the chosen target, or every selected one in list order, after the running build (or for Run
+        queue): the chosen one with the ticked stages, each other with its own default stages (queued_like).
+        See: docs/fork/fo4_gui.md#queue
+        """
+        item, settings = self._current()
+        items = [item if plugin == item.plugin else queued_like(settings, plugin, item)
+                 for plugin in self.target.selected()] or [item]
+        for each in items:
+            self.queue.add(each)
         after = 'after the running build' if self.stop.isEnabled() else 'when you click Run queue'
-        self.status.setText(f'Queued {item.name()}: it converts {after}.')
+        self.status.setText(f"Queued {', '.join(each.name() for each in items)}: {after}.")
 
     def _run_queue(self) -> None:
         """Convert the queued targets in order."""

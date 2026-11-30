@@ -31,12 +31,26 @@ class Queued:
         return f"{self.name()} ({stages.GAMES[self.source]['label']}; {self.scope.kind})"
 
 
+def retarget(settings: dict, source: str, plugin: str) -> dict:
+    """A copy of `settings` converting `plugin` ('' the game) of game `source`."""
+    out = copy.deepcopy(settings)
+    out['source'] = source
+    out['per_source'][source]['target'] = plugin
+    return out
+
+
 def settings_for(settings: dict, item: Queued) -> dict:
     """A copy of `settings` converting `item`: its game and target chosen."""
-    out = copy.deepcopy(settings)
-    out['source'] = item.source
-    out['per_source'][item.source]['target'] = item.plugin
-    return out
+    return retarget(settings, item.source, item.plugin)
+
+
+def queued_like(settings: dict, plugin: str, like: Queued) -> Queued:
+    """`plugin` queued with its own default stages and `like`'s scope; an add-on never builds the test block.
+    See: docs/fork/fo4_gui.md#queue
+    """
+    chosen = stages.default_stages(retarget(settings, like.source, plugin), like.source)
+    scope = replace(like.scope, kind='world') if plugin and like.scope.kind == 'test' else like.scope
+    return Queued(like.source, plugin, chosen, scope)
 
 
 def named(results: list, name: str) -> list:
