@@ -319,9 +319,9 @@ checks and play test are not reported yet.
   on `fragGrenadeExplosion` drew FO4's short frag blast instead. Fallout4.esm
   has no plain lingering-smoke explosion (only the signal-flare smokes, an
   MSTT placed by `ArtillerySmokeFlareExplosion` and
-  `BoSVertibirdGrenadeExplosion`). The `own_models` list in
-  `projectiles.json` names the FNV explosions whose copy shows FNV's own
-  model, converted with its particles like a static (`builder.mesh`): gas,
+  `BoSVertibirdGrenadeExplosion`). Their copies show FNV's own
+  model (every explosion's does since 2026-11-30,
+  [projectile looks](fo4_pipeline.md#projectile-looks)), converted with its particles like a static (`builder.mesh`): gas,
   the ghost gas bomb (`fxgastrapblast.nif`), stun (`explosionfireextiquisher01.nif`)
   and flashbang (`fxflashbangexplosion.nif`). FO3's `MQ08FlashBangExplosion`
   (same art, 0 damage) is placed only by a script, so it reaches the copy

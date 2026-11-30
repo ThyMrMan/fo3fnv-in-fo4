@@ -37,7 +37,7 @@ from fo4_import.face.fnv_head import head
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.blocks import DESC_SKINNED, NONE, SHADER_SKINNED, pack_tri_shape
 from fo4_import.nif.convert_static import IDENTITY, NifFormat, vertices
-from fo4_import.nif.elric import without_havok
+from fo4_import.nif.elric import without_havok, without_shapes
 from fo4_import.pipeline.export_index import asset_root
 
 #: Per sex: FO4's base head (in Fallout 4 - Meshes.ba2) and FNV's human head (under the export's meshes).
@@ -59,21 +59,25 @@ FNV_BONE = b'Bip01 Head'
 HEAD_BONE_ID = 0x86B72980
 NO_PARENT = 0xFFFFFFFF
 #: FNV biped bit (hair, headband, hat, eyeglasses, mask) -> FO4 slots (30, HairTop, hides FO4's hair top).
-SLOTS = {1: (30,), 9: (46,), 10: (46,), 11: (47,), 14: (48, 49)}
+SLOTS = {0: (30, 31, 32), 1: (30,), 9: (46,), 10: (46,), 11: (47,), 14: (48, 49)}
+#: FNV neck and face-jewelry bits a headgear piece may cover too -> FO4 slots (equipment.ACCESSORY_SLOTS).
+BESIDE = {8: (50,), 12: (59,), 13: (59,), 15: (50,)}
+#: FO4's face slot: hidden, as under FNV's Head bit. See: docs/fork/fo4_replacements.md#full-helmets
+FACE_SLOT = 32
 #: FNV's hat and mask bits: a hat that is no mask also covers 30, as vanilla's hats do (slots()).
 HAT, MASK = 10, 14
 
 
 def slots(biped_flags: int) -> 'tuple | None':
-    """The FO4 slots of FNV biped flags that are all headgear (SLOTS), sorted, a hat that is no mask also on 30;
-    None otherwise.
+    """The FO4 slots of FNV biped flags that are headgear (SLOTS), beside BESIDE's or not, sorted, a hat that is no
+    mask also on 30; None otherwise.
     See: docs/fork/fo4_spikes.md#spike-4-headgear
     """
-    bits = [i for i in range(32) if biped_flags >> i & 1]
-    if not bits or any(b not in SLOTS for b in bits):
+    bits, known = [i for i in range(32) if biped_flags >> i & 1], {**BESIDE, **SLOTS}
+    if not any(b in SLOTS for b in bits) or any(b not in known for b in bits):
         return None
     hair_top = (30,) if HAT in bits and MASK not in bits else ()
-    return tuple(sorted({slot for b in bits for slot in SLOTS[b]} | set(hair_top)))
+    return tuple(sorted({slot for b in bits for slot in known[b]} | set(hair_top)))
 
 
 def rigid(path: Path) -> bool:
@@ -244,8 +248,10 @@ def _skin(nif, index: int, head_node: int, fit: HeadFit, slot: int, placed: tupl
     nif.blocks[index] = ('BSSubIndexTriShape', pack_tri_shape(shape) + segments([(slot, len(shape['triangles']))]))
 
 
-def _shapes(nif, frame: 'np.ndarray | None') -> tuple:
-    """(the root's BSTriShape indices, their shape_arrays, moved by `frame` into the head's frame when skinned)."""
+def _shapes(nif, frame: 'np.ndarray | None', caps: frozenset) -> tuple:
+    """(the root's BSTriShape indices, their shape_arrays, moved by `frame` into the head's frame when skinned), the
+    shapes named in `caps` taken off the root."""
+    without_shapes(nif, caps)
     shapes = [i for i in nif.blocks[0][1]['children'] if nif.blocks[i][0] == 'BSTriShape']
     arrays = [shape_arrays(nif.blocks[i][1]) for i in shapes]
     if frame is not None:
@@ -253,9 +259,10 @@ def _shapes(nif, frame: 'np.ndarray | None') -> tuple:
     return shapes, arrays
 
 
-def placed(static_bytes: bytes, fit: HeadFit, frame: 'np.ndarray | None' = None) -> np.ndarray:
+def placed(static_bytes: bytes, fit: HeadFit, frame: 'np.ndarray | None' = None,
+           caps: frozenset = frozenset()) -> np.ndarray:
     """A headgear NIF's vertices in FO4's frame, untipped (worn)."""
-    _, arrays = _shapes(without_havok(nif_file.read(static_bytes)), frame)
+    _, arrays = _shapes(without_havok(nif_file.read(static_bytes)), frame, caps)
     return fit.placed(np.vstack([a[0] for a in arrays]))
 
 
@@ -264,15 +271,17 @@ def above_hair_line(points: np.ndarray) -> bool:
     return _brim(tipped(points)[0], -90) > HAIR_LINE
 
 
-def worn(static_bytes: bytes, fit: HeadFit, slots: tuple, frame: 'np.ndarray | None' = None) -> bytes:
-    """A converted FNV headgear NIF (convert_static's, its collision dropped) as FO4's worn mesh in `slots`:
-    moved by `frame` into the head's frame when skinned (head_frame), placed by `fit`, tipped to the hair line
-    when it hides hair (slot 30), kept clear of FO4's head."""
+def worn(static_bytes: bytes, fit: HeadFit, slots: tuple, frame: 'np.ndarray | None' = None,
+         caps: frozenset = frozenset()) -> bytes:
+    """A converted FNV headgear NIF (convert_static's, its collision and its shapes named in `caps` dropped) as
+    FO4's worn mesh in `slots`: moved by `frame` into the head's frame when skinned (head_frame), placed by `fit`,
+    tipped to the hair line when it hides hair (slot 30) but not the face, kept clear of FO4's head."""
     nif = without_havok(nif_file.read(static_bytes))
     root = nif.blocks[0][1]
-    shapes, arrays = _shapes(nif, frame)
+    shapes, arrays = _shapes(nif, frame, caps)
+    tip = HAIR_SLOT in slots and FACE_SLOT not in slots
     fnv_points = np.vstack([a[0] for a in arrays])
-    points, turn = tipped(fit.placed(fnv_points)) if HAIR_SLOT in slots else (fit.placed(fnv_points), np.eye(3))
+    points, turn = tipped(fit.placed(fnv_points)) if tip else (fit.placed(fnv_points), np.eye(3))
     points = np.split(fit.cleared(fnv_points, points), np.cumsum([len(a[0]) for a in arrays])[:-1])
     nif.blocks.append(('NiNode', {'name': nif.string(BONE), 'extra': [], 'controller': NONE, 'flags': 0xE,
                                   'translation': fit.translation, 'rotation': fit.rotation, 'scale': 1.0,

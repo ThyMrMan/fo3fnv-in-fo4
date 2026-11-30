@@ -38,7 +38,8 @@ def test_defaults_hold_every_rule():
         4: ('LaserGun', 'stats'), 5: ('HuntingRifle', 'stats'), 6: ('AssaultRifle', 'stats'),
         7: ('LaserGun', 'stats'), 8: ('Flamer', 'stats'), 9: ('MissileLauncher', 'stats'),
         10: ('fragGrenade', 'stats'), 11: ('fragMine', 'stats'), 12: ('fragMine', 'stats'), 13: ('fragGrenade', 'fnv')}
-    assert table['Stimpak'].category == 'consumable' and table['WeapKnife'].category == 'weapon'
+    assert {k for k in table if table[k].mode == 'item'} == {'Lockpick', 'PipBoy'}
+    assert table['Lockpick'].category == 'misc' and table['WeapKnife'].category == 'weapon'
 
 
 def test_every_biped_slot_has_an_armor_rule():
@@ -54,7 +55,7 @@ def test_an_accessory_takes_its_own_fo4_slot():
     assert [accessory_slots(f) for f in (0x8 | 0x10, 0x40, 0x80, 0x100 | 0x80, 0x1000, 0x2000 | 0x20)] == [
         (51,), (55,), (54,), (50, 54), (59,), (58, 59)]
     assert accessory_slots(0) is None and accessory_slots(0x4 | 0x8) is None and accessory_slots(0x400 | 0x1000) is None
-    assert headgear.slots(0x1000) is None and headgear.slots(0x4000 | 0x1000) is None
+    assert headgear.slots(0x1000) is None and headgear.slots(0x4000 | 0x1000) == (48, 49, 59)
 
 
 def test_profile_then_user_with_origins(tmp_path):
@@ -70,7 +71,7 @@ def test_profile_then_user_with_origins(tmp_path):
     assert table.rules.creature['creatures\\nvgecko'].edid == 'EncMolerat01Template'
     assert table.rules.creature['creatures\\nvgecko'].origin == 'profile'
     assert table.creatures['GeckoGolden'].origin == 'user'
-    assert table['Stimpak'].origin == 'default'
+    assert table['Lockpick'].origin == 'default'
 
 
 def test_missing_plugin_falls_back_with_a_warning(tmp_path):

@@ -112,8 +112,8 @@ EditorID, under its category (since phase 2 of the [app](fo4_gui.md#replacement-
 - `use`: `Plugin|EditorID` of the target record.
 - `as`:
   - `item` uses the target record itself (its name, stats, model): the
-    old stand-ins (9mm pistol → 10mm, Stimpak → Stimpak, Vault 21 suit →
-    Vault 111's);
+    old stand-ins (9mm pistol → 10mm); by default only the lockpick and
+    the Pip-Boy ([engine items](#engine-items));
   - `stats` writes a copy of the target with FNV's name and stats (value,
     weight, damage, magazine, ammo, armor rating): guns by default;
   - `fnv` writes a copy showing FNV's own mesh: melee weapons, headgear and
@@ -283,12 +283,37 @@ How it is drawn:
 - Skinned, not face jewelry: the [neck-item](fo4_pipeline.md#neck-items)
   outfit path on FO4's body, third person only, gloves first person too.
 - Face jewelry alone (no other head slot): the headgear path, on the head
-  in 59. Beside other head slots it keeps the earlier rule's route: the
-  three surgical masks (Nose Ring + Mask) would otherwise change.
+  in 59. Beside other head slots, see [full helmets](#full-helmets).
 - Otherwise (rigid, no worn model, a source fault): no worn model, as
   vanilla's `Armor_BoS_Ingram` (the one FO4 armor with no addon): no
   `MODL`, its own BOD2, FNV's world model or none (`Equipment._unshown`,
   counted `ARMO with no worn model (...)`).
+
+<a id="full-helmets"></a>**Full helmets and mixed slots (built 2026-11-30, not
+played).** FNV's Head bit (0x1) had no path, so full helmets kept the
+template hat; with the mixed slots below, 43 of the 625 pieces (by EditorID) in
+FO3, FNV and their DLCs change path, 23 worn meshes. Such a
+piece replaces the face: the meshes carry their own neck caps, a whole skull
+(`NVDLC03SkeletonHead`) or face (Ulysses' `UfaceD.dds`), all skinned to
+Bip01 Head or rigid. Head is FO4's 30, 31 and 32: vanilla's worn helmets on
+32 (FaceGen Head: the raider hoods, hazmat hats, power armor helms) all cover
+30 and 31 too. A helmet on 32 hides the hair whatever its brim, so it is
+neither tipped to the hair line nor tested to keep the hair top. Head slots
+mixed with neck or face-jewelry bits take both games' slots (surgical mask
+0x5000: 48, 49, 59); one not on the head (the slave collar, 0x8200, on
+Bip01 Neck1) takes the outfit path on 46 and 50. Dismemberment caps
+(`MeatCapNeckHead`) no longer show on any worn headgear.
+
+<a id="ground-models"></a>**Ground models (built 2026-11-30, not played).**
+An armor FNV gives no world model takes one from its worn mesh
+(`nif/ground_model.py`): the static conversion in bind pose, without caps,
+bare skin or the Pip-Boy wrist, stood on the origin, in a convex box on the
+body settings of `armor\raiderarmor04\hatgo.nif` (both games ship it).
+Alternate worn textures go on it. The two FNV pieces with no worn model
+either (`OutfitCass`, `CassHat`; Dead Money has two such hologram outfits)
+keep the template's. Over FO3, FNV and their DLCs, 52 pieces have a worn mesh
+and no world model; 11 have neither. `stats`-mode pieces (children's) keep the template's as
+everything else of theirs is.
 
 Measured over all 695 FO3/FNV armor pieces: 17 newly convert, 0 others
 change rule, headgear, body path or fallback. Their look: FNV's mesh on the
@@ -298,6 +323,40 @@ head scar (30) and the test head scar (59); no worn model for the four
 Pip-Boys and Pimp-Boys (rigid; 55, FNV's world model) and the five audio
 templates (no model at all; 51 or 54). A piece with no biped slot at all (5:
 FX and script tokens) still gets no rule: no FO4 armor has an empty BOD2.
+
+<a id="engine-items"></a>**Aid items (built 2026-11-30, not played).** The 7
+consumables and the Vault 21 suit that were Fallout4.esm's records are FNV's
+own now (FNV's name, model, value, weight and effects). Two stay FO4's because
+the engine names that exact form:
+- `Lockpick` is FO4's bobby pin: Fallout4.esm's BobbyPin is engine form 0xA,
+  which the lockpicking menu counts and breaks;
+- `PipBoy` is FO4's Pip-Boy: default object `PipboyCleanObject_DO` names it,
+  on slot 60. FNV's is a rigid arm mesh on slot 55, inert in FO4.
+
+Default objects also name the Stimpak (`StimpackObject_DO`), RadAway and Rad-X
+(`RadXObject_DO`). The plugin overrides those three DFOB records to name FNV's
+items, as it overrides Fallout4.esm's game settings. While the plugin is
+loaded they apply in the Commonwealth too, and of two converted games the
+last one loaded wins. RadAway was FNV's own record before this, with
+`RadAwayObject_DO` still naming FO4's.
+
+FormIDs that moved (xx: the plugin's index; a dependent plugin's references
+follow its master):
+
+| FNV/FO3 item | Was (Fallout4.esm) | Is |
+|---|---|---|
+| `Stimpak` (015169) | `Stimpak` 00023736 | xxF6829B |
+| `Morphine` (050F8F) | `MedX` 00033779 | xxF1FE76 |
+| `RadX` (015168) | `RadX` 00024057 | xxD68306 |
+| `BloodPack` (034051) | `Bloodpack` 00052409 | xxBFA241 |
+| `Cram` (08C552) | `Cram` 000330EE | xxC01C47 |
+| `PorkNBeans` (08C55E) | `PorknBeans` 000330F0 | xx83B4A9 |
+| `SugarBombs01` (08C551) | `SugarBombs` 000330F2 | xxFC9ACE |
+| `VaultSuit21` (104184, FNV only) | `Armor_Vault111_Underwear` 0001EED7 | xx8CDA37 |
+
+The ids are the hash alone (a build rehashes one that collides). Export lines
+naming the eight: 1,089 in FalloutNV.esm (541 placed, 310 leveled), 1,243 in
+Fallout3.esm (1,077 placed).
 
 ## <a id="fallout34"></a>Prior art: Fallout 34's stand-ins (read 2026-11-06)
 

@@ -18,6 +18,7 @@ from fo4_import.face import bake as B
 from fo4_import.nif import convert_static as C
 from fo4_import.nif import file as F
 from fo4_import.nif import headgear as H
+from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.spike import equipment as E
 from fo4_import.spike import guns as G
 from fo4_import.spike import items as I
@@ -221,7 +222,8 @@ def test_worn_headgear_gets_a_file_per_slots_apart_from_its_static(tmp_path, mon
     """One FNV mesh in slots 46 and 30+46, male and female: three worn files, each made once; the static's
     file (also its world model) is never written over."""
     made = []
-    monkeypatch.setattr(E.headgear, 'worn', lambda static, fit, slots, frame: made.append(slots) or repr(slots).encode())
+    monkeypatch.setattr(E.headgear, 'worn', lambda static, fit, slots, frame, caps: made.append(slots) or repr(slots).encode())
+    monkeypatch.setattr(E.Equipment, '_caps', lambda self, model: frozenset())
     (tmp_path / 'Meshes' / 'fnv').mkdir(parents=True)
     eq = E.Equipment.__new__(E.Equipment)
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
@@ -253,8 +255,12 @@ def test_headgear_puts_fnvs_worn_alternate_textures_on_its_addon():
     assert out[b'BOD2'] == E._bod2((30, 46)) and out[b'MODL'] == struct.pack('<I', 7)
 
 
-def test_an_armor_fnv_gives_no_world_model_wears_its_own_mesh_on_the_templates_world_model():
-    """The addon is ours; MOD2 and its model data and swap stay the template's; counted."""
+@pytest.mark.parametrize('made', [('', None), ('fnv\\hat_ground.nif', (-1, -1, 0, 1, 1, 2))])
+def test_an_armor_fnv_gives_no_world_model_lies_on_the_ground_as_its_worn_mesh(made, tmp_path):
+    """MOD2 is a ground model from the worn mesh, the template's data gone; one that does not convert keeps the
+    template's MOD2, data and swap, counted.
+    See: docs/fork/fo4_replacements.md#ground-models
+    """
     template = [(b'EDID', b'ClothesMobsterhat\0'), (b'MOD2', b'Clothes\\Hat.nif\0'), (b'MO2T', b'data'),
                 (b'MO2S', struct.pack('<I', 5)), (b'MOD4', b'Clothes\\HatF.nif\0'), (b'BOD2', bytes(4)),
                 (b'INDX', bytes(2)), (b'MODL', struct.pack('<I', 0x216376)), (b'DATA', bytes(12)), (b'FNAM', bytes(8))]
@@ -264,26 +270,38 @@ def test_an_armor_fnv_gives_no_world_model_wears_its_own_mesh_on_the_templates_w
     eq.condition = SimpleNamespace(wire_armor=lambda fnv, fid, subs, fields: subs)
     eq.builder = SimpleNamespace(counts=collections.Counter(), writer=SimpleNamespace(
         derive_formid=lambda site, key: 0x0300F00D, add_record=lambda sig, rec: written.append(rec)),
-        type_keywords=SimpleNamespace(slots=lambda flags: []))
+        type_keywords=SimpleNamespace(slots=lambda flags: []), ground_mesh=lambda model: made, data_dir=tmp_path)
+    write_new(tmp_path / 'Meshes' / 'fnv' / 'hat_ground.nif', b'')
+    eq._swap = lambda *a: None
     eq.fnv, eq.strings, eq.vanilla = {1: {'value': 5, 'weight': 1.0, 'dt': 2.0}}, {}, {'ClothesMobsterhat': template}
     eq.enchantments = {}
     eq.table = {'HatX': RP.Replacement(RP.BASE, 'ClothesMobsterhat', 'fnv')}
     eq._headgear = lambda fnv, rec, tpl: {b'BOD2': b'\1\0\0\0', **E.Equipment._world(eq, fnv, rec, 0x0300ABCD)}
     eq.armo(1, {'EditorID': 'HatX', 'Male.BipedModel.MODL': 'hat.nif'})
     subs = dict(subrecords(written[0][24:]))
-    assert (subs[b'MOD2'], subs[b'MO2T'], subs[b'MO2S']) == (b'Clothes\\Hat.nif\0', b'data', struct.pack('<I', 5))
+    kept = (b'Clothes\\Hat.nif\0', b'data', struct.pack('<I', 5))
+    assert tuple(subs.get(t) for t in (b'MOD2', b'MO2T', b'MO2S')) == (
+        kept if not made[0] else (b'fnv\\hat_ground.nif\0', None, None))
     assert subs[b'MODL'] == struct.pack('<I', 0x0300ABCD) and b'MOD4' not in subs
-    assert eq.builder.counts["ARMO on the template's world model (FNV has none)"] == 1
+    assert eq.builder.counts["ARMO on the template's world model (FNV has none)"] == (not made[0])
 
 
 def test_an_armor_no_fnv_mesh_path_takes_is_counted_by_why():
-    """No worn model, headgear off the head, a rigid upper body, other slots (FNV's Head bit, a choker)."""
+    """No worn model, headgear off the head, a rigid upper body, other slots (a hat with a body add-on)."""
     assert E._on_template({'BMDT.BipedFlags': '1538'}) == 'no FNV worn model'
     worn = {'Male.BipedModel.MODL': 'x.nif'}
     assert E._on_template({**worn, 'BMDT.BipedFlags': '1538'}) == 'headgear not on the head'
     assert E._on_template({**worn, 'BMDT.BipedFlags': '4'}) == 'rigid upper body'
-    assert E._on_template({**worn, 'BMDT.BipedFlags': str(0x203)}) == 'other slots'
-    assert E._on_template({**worn, 'BMDT.BipedFlags': str(0x8200)}) == 'other slots'
+    assert E._on_template({**worn, 'BMDT.BipedFlags': str(0x20400)}) == 'other slots'
+
+
+def test_a_full_helmet_hides_the_face_and_a_slave_collar_goes_on_the_body():
+    """FNV's Head is FO4's 30, 31, 32; headgear over the neck takes both slots, on the body.
+    See: docs/fork/fo4_replacements.md#full-helmets
+    """
+    assert H.slots(0x4E03) == (30, 31, 32, 46, 47, 48, 49) and H.slots(0x1) == (30, 31, 32)
+    assert H.slots(0x5000) == (48, 49, 59) and H.slots(0x100) is None and H.slots(0x20400) is None
+    assert E._neck_slots(0x8200) == (46, 50) and E._neck_slots(0x600) is None and E._neck_slots(0x1000) is None
 
 
 def _guns(tmp_path) -> 'G.Guns':

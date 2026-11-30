@@ -3,22 +3,27 @@
 Each FNV projectile flies its stand-in (spike.projectiles) as a copy: its range FNV's; its speed and gravity
 FNV's when the stand-in flies (Missile or Lobber; FO4's bullets and lasers are hitscan beams, where speed means
 nothing); its explosion, when both the stand-in explodes and FNV's projectile has one, a copy of the stand-in's
-with FNV's damage, force and radius (FNV's one radius as the outer, the inner scaled with it). The models,
-lights, sounds and impacts stay the stand-in's. A thrown weapon's copy also takes FNV's fuse (Alt. Trigger proximity
-and timer, else the table's for one FNV sets off another way: C4's detonator) when the stand-in has one; when FNV's
-projectile has no explosion (a spear: the thrown object itself), none, FNV's model and its pick-up and pinning flags.
-FormIDs are hashed from FNV's (SITES).
+with FNV's damage, force and radius (FNV's one radius as the outer, the inner scaled with it). A copy shows FNV's
+model (own_model: a bullet keeps FO4's tracer, a flamer FO4's stream), lights and impact force; an explosion FNV's
+model, light, impacts and sounds. The muzzle flash model and the sounds in flight stay the stand-in's. A thrown
+weapon's copy also takes FNV's fuse (Alt. Trigger proximity and timer, else the table's for one FNV sets off another
+way: C4's detonator) when the stand-in has one; when FNV's projectile has no explosion (a spear: the thrown object
+itself), none, and its pick-up and pinning flags. FormIDs are hashed from FNV's (SITES).
 
 See: docs/fork/fo4_pipeline.md#projectile-copies
+See: docs/fork/fo4_pipeline.md#projectile-looks
 See: docs/fork/fo4_thrown_weapons.md#timers
 """
 
 import struct
 
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.nif.outfit import fnv_nif
+from fo4_import.nif.scene_nodes import beam_ends
+from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike.attack_spells import AttackSpells
 from fo4_import.spike.explosive_kills import ExplosiveKills
+from fo4_import.spike.impacts import Impacts
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_subrecord
 
@@ -26,14 +31,22 @@ from tes5_import.base.writer import pack_subrecord
 FLAGS_AT, TYPE_AT, GRAVITY_AT, SPEED_AT, RANGE_AT, EXPLOSION_AT = 0, 2, 4, 8, 12, 32
 #: FO4 PROJ DNAM Explosion - Alt. Trigger - Proximity, then its Timer (floats).
 FUSE_AT = 24
+#: FO4 PROJ DNAM Light, Muzzle Flash - Light (FormIDs) and Impact Force (float).
+LIGHT_AT, FLASH_LIGHT_AT, IMPACT_AT = 16, 20, 48
 #: FO4 PROJ DNAM Default Weapon Source: the weapon a disarmed or picked-up projectile gives (xEdit's FO4 PROJ).
 SOURCE_AT = 60
 #: PROJ flags Explosion and Alt. Trigger (the same bits in FNV and FO4); the types that fly (Missile, Lobber, Arrow).
 EXPLODES, ALT_TRIGGER, FLYING = 0x2, 0x4, (1, 2, 0x40)
+#: The Beam type, the same in both games.
+BEAM = 4
 #: PROJ flags an inert thrown copy takes from FNV's (the same bits): Muzzle Flash, Can Be Picked Up, Pins Limbs.
 THROWN_FLAGS = 0x8 | 0x40 | 0x100
 #: FO4 EXPL DATA offsets: Force, Damage, Inner Radius, Outer Radius (floats).
 FORCE_AT, DAMAGE_AT, INNER_AT, OUTER_AT = 24, 28, 32, 36
+#: FO4 EXPL DATA offsets: Light, Sound 1, Sound 2, Impact Data Set (FormIDs, in a row).
+EXPL_LOOKS_AT = 0
+#: A model's own data after its MODL: texture hashes, colour remap, material swap, flags.
+MODEL_TAGS = (b'MODT', b'MODC', b'MODS', b'MODF')
 #: derive_formid sites (key: FNV FormID).
 SITES = {'PROJ': 'FNV PROJ copy', 'EXPL': 'FNV EXPL copy'}
 
@@ -68,15 +81,10 @@ def thrown(dnam: bytes, rec: dict, fuses: dict) -> bytes:
     return bytes(out)
 
 
-def inert(rec: dict) -> bool:
-    """Whether thrown FNV PROJ `rec` is the object itself: no Explosion flag."""
-    return not int(rec.get('DATA.Flags') or 0) & EXPLODES
-
-
 def with_model(subs: list, path: str, bounds) -> list:
-    """PROJ `subs` on model `path`: MODL and OBND replaced in place, MODT dropped."""
+    """`subs` on model `path`: MODL and OBND replaced in place, MODEL_TAGS dropped."""
     new = {b'MODL': f'{path}\0'.encode(), **({b'OBND': struct.pack('<6h', *bounds)} if bounds else {})}
-    return [(tag, new.get(tag, data)) for tag, data in subs if tag != b'MODT']
+    return [(tag, new.get(tag, data)) for tag, data in subs if tag not in MODEL_TAGS]
 
 
 def blast(data: bytes, rec: dict) -> bytes:
@@ -102,18 +110,16 @@ def _with(subs: list, rec: dict, tag: bytes, data: bytes) -> bytes:
 class ProjectileCopies:
     """The stand-in copies of one build, each written once through its writer."""
 
-    def __init__(self, builder, stand_ins: set, fuses: 'dict | None' = None, own_models: frozenset = frozenset()):
+    def __init__(self, builder, stand_ins: set, fuses: 'dict | None' = None):
         """Index the `stand_ins` (Fallout4.esm PROJ FormIDs) and their explosions, and FNV's explosions; `fuses`
-        {FNV EditorID: (proximity, timer)} for thrown projectiles FNV sets off another way; `own_models`, the FNV
-        explosions (EditorIDs) shown on their own model."""
+        {FNV EditorID: (proximity, timer)} for thrown projectiles FNV sets off another way."""
         self.builder, self.made, self.vanilla, self.fuses = builder, {}, {}, fuses or {}
-        self.own_models = own_models
         for rec, _ in walk(builder.fo4, b'PROJ', b'EXPL'):
             if rec.sig == b'EXPL' or rec.form_id in stand_ins:
                 self.vanilla[rec.form_id] = list(subrecords(rec.body))
         self.explosions = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'EXPL')}
         self.enchantments = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'ENCH')}
-        self.spells, self.kills = None, ExplosiveKills(builder)
+        self.spells, self.kills, self.impacts = None, ExplosiveKills(builder), Impacts(builder)
 
     def _effect(self, subs: list, rec: dict) -> list:
         """Stand-in EXPL `subs` with an object effect (EITM, before MNAM and DATA): the explosive-kill mark's when a
@@ -134,10 +140,38 @@ class ProjectileCopies:
         at = next(i for i, (tag, _) in enumerate(subs) if tag in (b'MNAM', b'DATA'))
         return subs[:at] + [(b'EITM', struct.pack('<I', fid))] + subs[at:]
 
-    def copy(self, stand_in: int, rec: dict, is_thrown: bool = False, own_model: bool = False, source: int = 0) -> int:
-        """The copy of `stand_in` flying FNV PROJ `rec` (a thrown weapon's when `is_thrown`: thrown(), on FNV's
-        model when inert or `own_model`; weapon `source` its default source), written once; the stand-in when it
-        has no DNAM."""
+    def own_model(self, kind: int, rec: dict) -> bool:
+        """Whether a copy of a stand-in of type `kind` shows FNV PROJ `rec`'s model: it flies, or both are beams and
+        FNV's mesh names its end.
+        See: docs/fork/fo4_pipeline.md#projectile-looks
+        """
+        model = rec.get('Model.MODL')
+        if not model or kind in FLYING:
+            return bool(model)
+        if kind != BEAM or int(rec.get('DATA.Type') or 0) != BEAM:
+            return False
+        path = export_file(self.builder.export_dir, 'meshes', model.replace('/', '\\').lower())
+        return path.is_file() and beam_ends(fnv_nif(path))
+
+    def _modelled(self, subs: list, rec: dict) -> list:
+        """`subs` on FNV `rec`'s model; unchanged when it has none or it does not convert."""
+        path, bounds = self.builder.mesh(rec['Model.MODL']) if rec.get('Model.MODL') else ('', None)
+        return with_model(subs, path, bounds) if path else subs
+
+    def _light(self, rec: dict, key: str) -> int:
+        """The FO4 light of FNV `rec`'s LIGH field `key`; 0 for none."""
+        fnv = int(rec.get(key) or '0', 16)
+        is_light = self.builder.bases.get(fnv, ('',))[0] == 'LIGH'
+        return self.builder.base(fnv) or 0 if is_light else 0
+
+    def _flash(self, dnam: bytearray, rec: dict) -> None:
+        """Give PROJ DNAM `dnam` FNV PROJ `rec`'s lights and impact force."""
+        struct.pack_into('<II', dnam, LIGHT_AT, self._light(rec, 'DATA.Light'), self._light(rec, 'DATA.MuzzleFlashLight'))
+        struct.pack_into('<f', dnam, IMPACT_AT, _float(rec, 'DATA.ImpactForce'))
+
+    def copy(self, stand_in: int, rec: dict, is_thrown: bool = False, source: int = 0) -> int:
+        """The copy of `stand_in` flying FNV PROJ `rec` (a thrown weapon's when `is_thrown`: thrown(); weapon
+        `source` its default source), written once; the stand-in when it has no DNAM."""
         fnv = int(rec['FormID'], 16)
         subs = self.vanilla.get(stand_in, [])
         found = dict(subs)
@@ -151,8 +185,10 @@ class ProjectileCopies:
             if source and len(dnam) >= SOURCE_AT + 4:
                 struct.pack_into('<I', dnam, SOURCE_AT, source)
             fid = self.made[fnv] = self.builder.writer.derive_formid(SITES['PROJ'], fnv)
-            if is_thrown and (inert(rec) or own_model) and rec.get('Model.MODL'):
-                subs = with_model(subs, *self.builder.mesh(rec['Model.MODL']))
+            self._flash(dnam, rec)
+            own = self.own_model(struct.unpack_from('<H', dnam, TYPE_AT)[0], rec)
+            subs = self._modelled(subs, rec) if own else subs
+            self.builder.counts['PROJ copies on ' + ("FNV's model" if own else "FO4's model")] += 1
             body = _with(subs, rec, b'DNAM', bytes(dnam))
             self.builder.writer.add_record('PROJ', pack_fo4_record('PROJ', fid, 0, body))
             self.builder.counts['PROJ (stand-in copy)'] += 1
@@ -165,19 +201,25 @@ class ProjectileCopies:
         return self.explosion(stand_in, fnv) if exploding else stand_in
 
     def explosion(self, stand_in: int, fnv: int) -> int:
-        """The copy of Fallout4.esm explosion `stand_in` with FNV explosion `fnv`'s numbers, enchantment and (when
-        listed) model, written once; `stand_in` itself when either is unknown."""
+        """The copy of Fallout4.esm explosion `stand_in` with FNV explosion `fnv`'s numbers, enchantment, model,
+        light, impacts and sounds, written once; `stand_in` itself when either is unknown."""
         if not (fnv in self.explosions and stand_in in self.vanilla):
             return stand_in
         key = (SITES['EXPL'], fnv, stand_in)
         if key not in self.made:
-            subs = self._effect(self.vanilla[stand_in], self.explosions[fnv])
             own = self.explosions[fnv]
-            if own['EditorID'] in self.own_models and own.get('Model.MODL'):
-                subs = with_model(subs, *self.builder.mesh(own['Model.MODL']))
-            data = blast(dict(subs)[b'DATA'], own)
+            subs = self._modelled(self._effect(self.vanilla[stand_in], own), own)
+            data = self._looks(blast(dict(subs)[b'DATA'], own), own)
             fid = self.made[key] = self.builder.writer.derive_formid(SITES['EXPL'], f'{fnv:08X} {stand_in:08X}')
             body = _with(subs, self.explosions[fnv], b'DATA', data)
             self.builder.writer.add_record('EXPL', pack_fo4_record('EXPL', fid, 0, body))
             self.builder.counts['EXPL (stand-in copy)'] += 1
         return self.made[key]
+
+    def _looks(self, data: bytes, rec: dict) -> bytes:
+        """EXPL DATA `data` with FNV EXPL `rec`'s light, two sounds and impact set."""
+        sounds = [self.builder.sounds.descriptor(int(rec.get(f'DATA.Sound{n}') or '0', 16)) for n in (1, 2)]
+        impacts = self.impacts.data_set(int(rec.get('DATA.ImpactDataSet') or '0', 16))
+        out = bytearray(data)
+        struct.pack_into('<4I', out, EXPL_LOOKS_AT, self._light(rec, 'DATA.Light'), *sounds, impacts)
+        return bytes(out)

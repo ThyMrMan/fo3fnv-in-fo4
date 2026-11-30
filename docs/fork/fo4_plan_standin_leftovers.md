@@ -176,7 +176,8 @@ None. Every row is record or mesh data the engine reads as written.
      it.
    - Depends on: phase 1. How FNV's 186 effects map to FO4 actor values is
      not yet known.
-4. **Projectile looks and sounds (M).** On each PROJ copy: FNV's model
+4. **Projectile looks and sounds (M).** Built 2026-11-30, not played, but for
+   muzzle flashes and flight sounds ([as built](fo4_pipeline.md#projectile-looks)). On each PROJ copy: FNV's model
    through `CellBuilder.mesh` and `with_model`, its muzzle flash model,
    lights through the cell's LIGH conversion, its sound through
    `Sounds.descriptor`. Per stand-in type, as phase 2's list shows; a
@@ -185,7 +186,9 @@ None. Every row is record or mesh data the engine reads as written.
      accepted ones; in game, the plasma rifle bolt and the 40 mm grenade
      look and sound like FNV's.
    - Depends on: phase 2.
-5. **Aid items and the last armor models (M).** For each `item` row:
+5. **Aid items and the last armor models (M).** Built 2026-11-30, not played
+   ([aid items](fo4_replacements.md#engine-items),
+   [armor](fo4_replacements.md#ground-models)). For each `item` row:
    census what Fallout4.esm ties to the record (perks, form lists, scripts,
    the stimpak keyword). Where nothing would break, move it to FNV's own
    record; where it would, a `stats` copy on FNV's model. Pieces left on
@@ -222,8 +225,10 @@ None. Every row is record or mesh data the engine reads as written.
 - Where FNV gives an armor no effect, is the FO4 bonus dropped (phase 1) or
   kept as a feature? This plan drops it.
 - Which Fallout4.esm systems name the Stimpak and the other `item` aid
-  records directly, rather than by keyword? Not yet measured.
-- Do FNV models render on FO4's hitscan beam projectiles? Not yet tested.
+  records directly, rather than by keyword? Answered 2026-11-30: default
+  objects ([engine items](fo4_replacements.md#engine-items)).
+- Do FNV models render on FO4's hitscan beam projectiles? They stretch by a
+  node named `BeamEnd` ([beams](fo4_pipeline.md#projectile-looks)); not played.
 - The status page says "many aid items" show FO4 models; the table names 7.
   Phase 2's list settles the count.
 - Should the three weapon template enchantments (the Alien Blaster's

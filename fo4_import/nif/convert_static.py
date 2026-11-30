@@ -38,6 +38,7 @@ from asset_convert.collision.collision_falloutnv import latch_source
 from fo4_import.nif.animation import add_nodes, animatable, controllers, kept_nodes, manager_of, skin, with_parents
 from fo4_import.nif.particles import add_system, systems as particle_systems, wanted_nodes
 from fo4_import.nif.glow_scale import fo4_glow
+from fo4_import.nif.scene_nodes import RANGE_NODES, owner, placed_nodes
 from fo4_import.nif.shader_anim import GLOW_SUFFIX, free_controllers, free_running
 from fo4_import.spike.imagespace import DISPLAY_GAMMA
 from fo4_import.nif.collision import collision_nodes, moves, node_transform
@@ -67,10 +68,6 @@ BSX_HAVOK, BSX_COMPLEX, BSX_DYNAMIC, BSX_ARTICULATED = 0x2, 0x8, 0x40, 0x80
 BSX_ANIMATED = 0x1
 #: BSXFlags Addon: set on vanilla meshes with add-on nodes (WorkstationWoodCookingFire 0x29B, BarrelTank 0x5B).
 BSX_ADDON = 0x10
-#: Range nodes FNV and FO4 share: a damage stage (children shown at its stages), a blast node, a debris node.
-RANGE_NODES = ('BSDamageStage', 'BSBlastNode', 'BSDebrisNode')
-#: Flags of 226 of vanilla's 243 range nodes (Coupe01_Postwar's): hidden until the engine shows its stage.
-RANGE_FLAGS = 0x2000000F
 BGSM_TEXTURES = ('diffuse', 'normal', 'smooth_spec', 'greyscale', 'envmap', 'glow', 'inner_layer', 'wrinkles',
                  'displacement')
 #: Vanilla ChemistrySetBeaker01's effect shader: flags, lighting influence, falloff, base colour, env map scale.
@@ -1039,7 +1036,7 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
     found = particle_systems(root)
     bones = _bones(root, kept or _skeleton_nodes(root, joined, every_bone), found)
     nodes = add_nodes(nif, bones, root, NODE_FLAGS) if bones else {id(root): 0}
-    placed = range_nodes(nif, root, nodes)
+    placed = placed_nodes(nif, root, nodes, NODE_FLAGS, animated and not every_bone)
     out.animatable = manager is not None and animatable(manager)
     _shapes(nif, root, nodes, placed, out, texture_root)
     made = _particles(nif, root, found, placed, out, texture_root)
@@ -1086,39 +1083,12 @@ def _particles(nif: NifFile, root, found: list, nodes: dict, out: Converted, tex
     See: docs/fork/fo4_pipeline.md#particles
     """
     parents = fnv_file.parent_map(root)
-    made, scene = {}, {'nodes': nodes, 'place': lambda geom: nodes[id(_owner(geom, parents, root, nodes))],
+    made, scene = {}, {'nodes': nodes, 'place': lambda geom: nodes[id(owner(geom, parents, root, nodes))],
                        'emitters': {}}
     for system in found:
         shader = material_blocks(nif, _material(system, texture_root), out, bool(system.data.has_vertex_colors))
         made.update(add_system(nif, system, scene['place'](system), shader, scene))
     return made
-
-
-def range_nodes(nif: NifFile, root, nodes: dict) -> dict:
-    """`nodes` ({id(FNV node): FO4 index}) and FNV `root`'s range nodes (RANGE_NODES) as FO4's of the same type,
-    range (min, max, current) and name: a kept one made its type in place, another added under its nearest kept or
-    range ancestor in that one's space. What sits under a stage then goes under it, shown at its damage stages.
-
-    See: docs/fork/fo4_pipeline.md#damage-stages
-    """
-    placed, parents = dict(nodes), fnv_file.parent_map(root)
-    for node in root.tree():
-        kind = type(node).__name__
-        if kind not in RANGE_NODES or node is root:
-            continue
-        if id(node) not in placed:
-            owner = _owner(node, parents, root, placed)
-            translation, rotation, scale = node_transform(node, owner)
-            placed[id(node)] = len(nif.blocks)
-            nif.blocks.append(('NiNode', {
-                'name': nif.string(node.name.decode('cp1252')), 'extra': [], 'controller': NONE,
-                'translation': translation, 'rotation': rotation, 'scale': scale, 'collision': NONE, 'children': []}))
-            nif.blocks[placed[id(owner)]][1]['children'].append(placed[id(node)])
-        block = nif.blocks[placed[id(node)]][1]
-        block['flags'] = RANGE_FLAGS
-        block['range'] = (int(node.unknown_byte_1), int(node.unknown_short_2) & 0xFF, int(node.unknown_short_2) >> 8)
-        nif.blocks[placed[id(node)]] = (kind, block)
-    return placed
 
 
 def _addon_nodes(nif: NifFile, root, addons: dict, placed: dict) -> bool:
@@ -1141,15 +1111,15 @@ def _addon_nodes(nif: NifFile, root, addons: dict, placed: dict) -> bool:
         index = addons.get(int(node.value)) if shown else None
         if index is None:
             continue
-        owner = _owner(node, parents, root, placed)
-        translation, rotation, scale = node_transform(node, owner)
+        under = owner(node, parents, root, placed)
+        translation, rotation, scale = node_transform(node, under)
         name = f'AddOnNode{index:02d}' + (f'@#{seen[index] - 1}' if seen[index] else '')
         seen[index] += 1
         nif.blocks.append(('BSValueNode', {
             'name': nif.string(name), 'extra': [], 'controller': NONE, 'flags': NODE_FLAGS,
             'translation': translation, 'rotation': rotation, 'scale': scale, 'collision': NONE, 'children': [],
             'value': index, 'value_flags': 0}))
-        nif.blocks[placed[id(owner)]][1]['children'].append(len(nif.blocks) - 1)
+        nif.blocks[placed[id(under)]][1]['children'].append(len(nif.blocks) - 1)
     return bool(seen)
 
 
@@ -1176,17 +1146,8 @@ def _shapes(nif: NifFile, root, nodes: dict, placed: dict, out: Converted, textu
     layers = overlay_layers(shapes, root)
     for g in shapes:
         skinned = len(nodes) > 1 and g.skin_instance is not None
-        owner = root if skinned else _owner(g, parents, root, placed)
-        made = _shape_blocks(nif, g, owner, out, texture_root, id(g) in layers)
-        nif.blocks[placed[id(owner)]][1]['children'] += made
+        under = root if skinned else owner(g, parents, root, placed)
+        made = _shape_blocks(nif, g, under, out, texture_root, id(g) in layers)
+        nif.blocks[placed[id(under)]][1]['children'] += made
         if skinned:
             skin(nif, made, g, root, nodes)
-
-
-def _owner(geom, parents: dict, root, nodes: dict):
-    """The nearest of `geom`'s ancestors (`parents`: parent_map) among the kept `nodes` ({id(FNV node): index},
-    the root included)."""
-    current = parents.get(id(geom), root)
-    while id(current) not in nodes:
-        current = parents.get(id(current), root)
-    return current

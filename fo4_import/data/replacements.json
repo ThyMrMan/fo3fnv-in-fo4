@@ -1,15 +1,7 @@
 {
   "_about": "What stands in for each FNV/FO3 form, by category, keyed by the source EditorID. use: 'Plugin|EditorID'. as: item (that record itself), stats (a copy with the source's name and stats), fnv (the source's own mesh), rig (a creature on its own FNV skeleton, behaviour and race, from data/creature_rigs.json; the copy's NPC on that race). mods: OMOD EditorIDs replacing a gun's default parts at the same attach points. _rules: what forms the table leaves out get (creatures by skeleton folder, NPC bodies, armor by biped slot, weapons by animation type when the table, a same-model listed weapon and a gun of their own leave them out). A profile (--profile) and then a user file (--replacements) of the same shape are laid over this one entry by entry. See docs/fork/fo4_replacements.md and docs/fork/fo4_gui.md#replacement-data.",
 
-  "consumable": {
-    "Stimpak": {"use": "Fallout4.esm|Stimpak", "as": "item"},
-    "Morphine": {"use": "Fallout4.esm|MedX", "as": "item"},
-    "RadX": {"use": "Fallout4.esm|RadX", "as": "item"},
-    "BloodPack": {"use": "Fallout4.esm|Bloodpack", "as": "item"},
-    "Cram": {"use": "Fallout4.esm|Cram", "as": "item"},
-    "PorkNBeans": {"use": "Fallout4.esm|PorknBeans", "as": "item"},
-    "SugarBombs01": {"use": "Fallout4.esm|SugarBombs", "as": "item"}
-  },
+  "consumable": {},
 
   "misc": {
     "Lockpick": {"use": "Fallout4.esm|BobbyPin", "as": "item"}
@@ -231,7 +223,6 @@
 
   "armor": {
     "PipBoy": {"use": "Fallout4.esm|Pipboy", "as": "item"},
-    "VaultSuit21": {"use": "Fallout4.esm|Armor_Vault111_Underwear", "as": "item"},
     "OutfitPrewarBusinesswearDirty": {"use": "Fallout4.esm|ClothesSuitDirty_Grey", "as": "fnv"},
     "OutfitPrewarBusinesswearDirtyDARK": {"use": "Fallout4.esm|ClothesSuitDirty_Black", "as": "fnv"},
     "OutfitPrewarCasualwear": {"use": "Fallout4.esm|ClothesPrewarSweaterVest", "as": "fnv"},

@@ -452,6 +452,15 @@ def mesh_collision(nif: NifFile, target: int, tris: list, materials: list, templ
     return blocks.add('bhkCollisionObject', struct.pack('<iHi', target, template.flags | SYNC_ON_UPDATE, body))
 
 
+def convex_collision(nif: NifFile, target: int, points: np.ndarray, template) -> int:
+    """A collision object for block `target`: the hull of `points` (game units) on FNV collision object `template`'s
+    body settings and material; its index."""
+    blocks = _Blocks(nif)
+    shape = blocks.convex(points / GAME_PER_HAVOK, material(template.body.shape.material.material))
+    return blocks.add('bhkCollisionObject', struct.pack('<iHi', target, template.flags | SYNC_ON_UPDATE,
+                                                        _body_block(blocks, shape, template.body, True)))
+
+
 def node_transform(node, root) -> tuple:
     """(translation, rotation as Elric reads it, scale) of an FNV node in root space.
 

@@ -165,7 +165,7 @@ Most of what is left is play-testing and fixing what testers find.
 | V.A.T.S. and combat feel | Works | V.A.T.S. slows time instead of pausing | [feel](fo4_combat_feel.md#built) |
 | Thrown weapons and explosives | Works | | [thrown](fo4_thrown_weapons.md#built) |
 | Melee and unarmed | Partial | Fallout 4's animations; no unarmed special moves | [melee](fo4_spikes.md#spike-4-melee) |
-| Projectiles, combat styles | Built, not played | Fallout 4 stand-in looks and sounds | [projectiles](fo4_pipeline.md#projectile-copies) |
+| Projectiles, combat styles | Built, not played | Bullet and flamer looks, muzzle flashes and flight sounds are Fallout 4's | [projectiles](fo4_pipeline.md#projectile-looks) |
 | Weapons with no rule (DLC, mods) | Built, not played | Only creatures' modelless attack gear is left out; checks are muzzle and rifle aim view only; automatic fire rate is the template's | [routes](fo4_weapon_routes_plan.md#order) |
 | No combat sprinting | Works | | [sprint](fo4_pipeline.md#combat-sprint) |
 | Allies join a scripted fight | Built, not played | | [allies](fo4_pipeline.md#allies-join) |
@@ -178,7 +178,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Crafting | Partial | Our own recipe menu planned | [plan](fo4_crafting_plan.md#recommendation) |
 | Caps | Works | | [items](fo4_casino_plan.md#items-built) |
 | Other money and cards | Built, not played | | [items](fo4_casino_plan.md#items-built) |
-| Item models | Partial | Many aid items show Fallout 4's | [drift](fo4_drift.md#recorded) |
+| Item models | Built, not played | The lockpick and Pip-Boy are Fallout 4's | [drift](fo4_drift.md#recorded) |
 
 ### Casino games
 

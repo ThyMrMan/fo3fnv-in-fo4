@@ -4,6 +4,8 @@
 See: docs/fork/fo4_hknp_writer.md#seam
 """
 
+import numpy as np
+
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.blocks import BLOCKS, NONE
 from fo4_import.nif.file import NifFile
@@ -48,6 +50,27 @@ def without_havok(nif: NifFile) -> NifFile:
         if isinstance(block, dict):
             _renumber(block, start, moved)
     return nif
+
+
+def without_shapes(nif: NifFile, names: frozenset) -> None:
+    """Take the root's BSTriShapes named in `names` off `nif`, and the blocks only they named when every block's
+    references are known (RENUMBERED)."""
+    root = nif.blocks[0][1]
+    gone = {i for i in root['children'] if nif.blocks[i][0] == 'BSTriShape'
+            and nif.strings[nif.blocks[i][1]['name']] in names}
+    root['children'] = [i for i in root['children'] if i not in gone]
+    if not gone or not all(kind in RENUMBERED and isinstance(b, dict) for kind, b in nif.blocks):
+        return
+    named, todo = {0}, [0]
+    while todo:
+        block = nif.blocks[todo.pop()][1]
+        refs = [r for key in REF_KEYS & block.keys() for r in np.atleast_1d(block[key]).tolist()]
+        todo += [r for r in refs if r not in named and r != NONE]
+        named |= set(todo)
+    moved = {old: new for new, old in enumerate(sorted(named))}
+    nif.blocks = [nif.blocks[i] for i in sorted(named)]
+    for _, block in nif.blocks:
+        _renumber(block, 0, {**moved, NONE: NONE})
 
 
 def _renumber(block: dict, start: int, moved: dict) -> None:

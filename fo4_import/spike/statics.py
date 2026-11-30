@@ -23,7 +23,7 @@ from pathlib import Path
 
 from fo4_import.base.ba2_pack import stage_texture, staged
 from fo4_import.base.writer import FO4PluginWriter
-from fo4_import.nif import bgsm, elric
+from fo4_import.nif import bgsm, elric, ground_model
 from fo4_import.nif import file as nif_file
 from asset_convert.texture import spec_mask
 from fo4_import.nif.convert_static import (PREFIX, fo4_texture, retextured, smoothness, spec_glossiness, spec_map_path,
@@ -68,6 +68,19 @@ def prop_assets(export_dir: Path, model: str, data_dir: Path, pose: dict, bone: 
     if elric.has_havok(files.nif):
         finish([data_dir / 'Meshes' / made[0]])
     return made
+
+
+def ground_assets(export_dir: Path, model: str, data_dir: Path) -> 'tuple | None':
+    """(model path, OBND) of FNV worn armor `model` made a ground model (nif.ground_model), as `<name>_ground.nif`;
+    None when nothing of it is left."""
+    rel = model.replace('/', '\\').lower()
+    path = export_file(export_dir, 'meshes', rel)
+    files = cached_files(path, export_dir, None, False)
+    template = ground_model.body_template(export_file(export_dir, 'meshes', str(ground_model.BODY_TEMPLATE)))
+    made = ground_model.ground(files.nif, ground_model.not_worn(path), template)
+    if made is None:
+        return None
+    return write_files(export_dir, files._replace(nif=made[0], bounds=made[1]), rel[:-4] + '_ground.nif', data_dir)
 
 
 def terminal_assets(export_dir: Path, model: str, data_dir: Path) -> 'tuple | None':
