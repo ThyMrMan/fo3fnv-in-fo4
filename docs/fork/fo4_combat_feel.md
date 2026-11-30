@@ -17,7 +17,7 @@ been played yet unless it says so.
 |---|---|
 | Damage Threshold and Resistance | FNV's order and 20% floor, through the F3NV DLL's resistance hook ([damage threshold](fo4_pipeline.md#damage-threshold)) |
 | Weapon skills | Skill scales damage and the cone of fire on every NPC and the player ([weapon skills](fo4_pipeline.md#weapon-skills)); creatures keep full damage and spread |
-| Critical hits | FNV's random roll and V.A.T.S. +5 beside FO4's meter ([random criticals](fo4_pipeline.md#random-criticals)) |
+| Critical hits | FNV's random roll and V.A.T.S. +5 ([random criticals](fo4_pipeline.md#random-criticals)); FO4's meter off and hidden ([crit meter](fo4_pipeline.md#crit-meter)) |
 | Sneak attacks, weapon poisons | Built ([sneak attacks](fo4_pipeline.md#sneak-attacks), [weapon poisons](fo4_pipeline.md#weapon-poisons)) |
 | V.A.T.S. AP costs | Each weapon's AP cost is FNV's ([weapon criticals](fo4_pipeline.md#weapon-criticals)) |
 | Combat styles | Each FNV style is its own FO4 style, chances inverted from both exes ([combat styles](fo4_pipeline.md#combat-styles)). Dropped: combat radius, fire and wait timers (FO4 ties gun waits to Offensive), rushing attacks, flee and Stealth Boy flags |

@@ -1791,7 +1791,7 @@ such ([drift](fo4_drift.md#candidates)):
   player when a script casts it on the player, and `Actor.IsEquipped` taking a form list (Skyrim's wiki says it
   does; FO4's is silent).
 
-<a id="challenges"></a>**Challenges (built 2026-10-23, not yet played).**
+<a id="challenges"></a>**Challenges (built 2026-10-23; completions popped up in play 2026-11-29).**
 `spike/challenges.py`, `F3NV_Challenges`, `F3NV_ChallengesPlayer`. FNV's
 engine counts its 105 challenges (CHAL) itself; on FO4 a start-game quest
 does, and they show on a CHALLENGES tab on STAT after KARMA

@@ -310,8 +310,9 @@ keeps those lines in the card's `InfoObj`, redrawing the card
 (`onDataChange`) when it adds one or a value changes. The game's refill
 drops the line and the next frame adds it back. While a repair or ammo list
 draws the card, the native gives null and the movie leaves the card alone.
-Without the movie there is no CND line in the Pip-Boy (the container and
-barter menus still draw theirs from C++, `transfer.cpp`). Hints and lists
+Without the movie there is no CND line in the Pip-Boy. The container and
+barter menus' line is Cleanroom UI's `CRUI_Transfer.swf` since 2026-11-14
+([transfer movie](#transfer-movie)). Hints and lists
 are still drawn from C++ ([framework](swf_framework.md#pipboy)).
 
 **Papyrus:** `F3NV_ConditionPlayer` tracks the items, registers G
@@ -560,6 +561,15 @@ CND (played).
   and `FilterHolder_mc`, so the menu sits under it. The hook now tries
   `root.FilterHolder_mc.Menu_mc` and `root.FilterHolder_mc` first, and logs
   the holder's members otherwise. Played: it shows CND.
+
+<a id="transfer-movie"></a>**The transfer movie (fixed 2026-11-29, not yet played).**
+On 2026-11-14 Cleanroom UI replaced the C++ line with a movie:
+`transfer.cpp` stamps each line's `cruiCND` and loads `CRUI_Transfer.swf`,
+which draws the line. The converter never installed that movie, only the
+Pip-Boy's two, so from then on the barter and container menus showed no CND
+(played 2026-11-29: the barter card had no CND line, and the Pip-Boy's
+did). `pipboy_overlay.FILES` now installs it. A test checks that every
+movie in Cleanroom UI's `MENUS` is in an install list.
 
 <a id="jury-rigging"></a>**Jury Rigging, built and played 2026-10-23.** FNV's perk (entry point
 48, Has Jury Rigging) lets an item be repaired with "a roughly similar item".
