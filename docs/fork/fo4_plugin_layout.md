@@ -215,6 +215,29 @@ built. The cell argument is the DLC's own interior.
   the game build's (5,327 animation data, 3,666 actor clips, 890 meshes, 662
   materials), 1,610 of 1,631 shared textures with the game's signature, and
   115 sounds.
+  **Archived masters (fixed 2026-11-30, not built).** Since the Main archive
+  (2026-11-11) the game's files are no longer loose, so `drop_loose` found 28
+  to 67 files per add-on and every add-on shipped the game's clips, animation
+  data and materials again. It now reads the masters' Main archives for
+  `Meshes` and `Materials` (not `Scripts`: the compile step reads them back),
+  and the last master holding a path decides, as in game. On the built
+  f3nv-0.23 archives (byte compare, nothing changed) it would leave out:
+
+  | Add-ons | Files | MB | AnimationFileData |
+  |---|---|---|---|
+  | Nine New Vegas | 182,419 | 4,252 of 11,102 | 74,694 |
+  | Five Fallout 3 | 40,819 | 895 of 3,748 | 15,097 |
+
+  - **Which version plays changes** where one add-on ships a clip that differs
+    from the game's and another shipped the game's copy: the copy won when it
+    loaded later, now the add-on's own version always does, as its KF replaces
+    the game's in FNV. Paths: Lonesome Road 1,119, Old World Blues 655, Gun
+    Runners' Arsenal 444, Honest Hearts 66, Dead Money 26, no FO3 DLC.
+  - The animation data skip (`anim_text_skip`) takes a file left to a master's
+    archive as written while that archive is the same one.
+  - Files add-ons share only with each other stay (the four courier packs share
+    6,995 `AnimationFileData` files with each other, of which 5,348 are the
+    game's).
 - <a id="dlc-deleted"></a>**A record the DLC deletes.** FNV DLC delete game
   records with a bare Deleted (0x20) stub: Honest Hearts deletes 10
   references in `NorthernPassageINT` (its invisible cave door, a collision

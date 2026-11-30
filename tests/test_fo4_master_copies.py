@@ -7,6 +7,7 @@ import json
 from types import SimpleNamespace
 
 from fo4_import.base import ba2_pack as BP
+from fo4_import.base.ba2_write import write_general
 from fo4_import.pipeline import master_copies as MC
 
 
@@ -29,6 +30,31 @@ def test_loose_copies_of_the_masters_files_are_dropped(tmp_path):
     _write(game / 'notes.txt', b'x')
     assert MC.drop_loose(dlc, [game]) == 1
     assert not same.exists() and changed.exists() and own.exists() and top.exists()
+
+
+def test_copies_of_the_masters_archived_files_are_dropped(tmp_path):
+    """A master's clips ship in its Main archive: the DLC's same bytes go; other bytes, its scripts and its own stay."""
+    dlc, game = tmp_path / 'dlc', tmp_path / 'game'
+    source = {name: _write(tmp_path / 'made' / name, data) for name, data in (
+        ('Meshes/Actors/a.hkx', b'clip'), ('Meshes/Actors/b.hkx', b'game'), ('Scripts/s.pex', b'pex'))}
+    game.mkdir()
+    write_general(source, game / 'Game - Main.ba2')
+    same = _write(dlc / 'meshes' / 'actors' / 'A.hkx', b'clip')
+    kept = [_write(dlc / 'Meshes' / 'Actors' / 'b.hkx', b'dlc!'), _write(dlc / 'Scripts' / 's.pex', b'pex'),
+            _write(dlc / 'Meshes' / 'Actors' / 'c.hkx', b'clip')]
+    assert MC.drop_loose(dlc, [game]) == 1
+    assert not same.exists() and all(p.exists() for p in kept)
+
+
+def test_the_last_master_holding_a_path_decides(tmp_path):
+    """The first master has the same bytes but the last one others, which would win in game: the copy stays."""
+    dlc, game, mod = tmp_path / 'dlc', tmp_path / 'game', tmp_path / 'mod'
+    clip = _write(dlc / 'Meshes' / 'a.hkx', b'game')
+    _write(game / 'Meshes' / 'a.hkx', b'game')
+    mod.mkdir()
+    write_general({'Meshes/a.hkx': _write(tmp_path / 'made.hkx', b'mods')}, mod / 'Mod - Main.ba2')
+    assert MC.drop_loose(dlc, [game, mod]) == 0 and clip.exists()
+    assert MC.drop_loose(dlc, [mod, game]) == 1 and not clip.exists()
 
 
 def test_master_dirs_leave_out_the_builds_own_folder(tmp_path):

@@ -1,12 +1,12 @@
 """What a dependent build (an FNV DLC on the built game plugin) would ship that its master's build already ships.
 
 A DLC build remakes the game's meshes, materials, clips, animation data, textures and sounds its records reach.
-The master's mod already carries them, so the DLC's folder keeps only what differs: loose files byte-identical
-to the master folder's same path are dropped once the build is done (drop_loose), textures whose master staged
-them with the same signature are never staged (ba2_pack.share_masters), and sounds from the master's export
-that the master converted are not converted (master_sound). A master's meshes ship in its archive, where
-drop_loose cannot see them, so each build records how it finished its meshes beside its plugin, and a
-dependent build does not write or finish a mesh its master finished the same way (theirs).
+The master's mod already carries them, so the DLC's folder keeps only what differs: files byte-identical
+to the master's same path, loose or in its Main archive, are dropped once the build is done (drop_loose), textures
+whose master staged them with the same signature are never staged (ba2_pack.share_masters), and sounds from the
+master's export that the master converted are not converted (master_sound). Each build records how it finished its
+meshes beside its plugin, and a dependent build does not write or finish a mesh its master finished the same way
+(theirs).
 
 See: docs/fork/fo4_plugin_layout.md#dlc-build
 """
@@ -17,7 +17,8 @@ import json
 import os
 from pathlib import Path
 
-from fo4_import.base.ba2_pack import share_masters, sound_root
+from fo4_import.base.ba2 import Archive
+from fo4_import.base.ba2_pack import MAIN_ARCHIVES, share_masters, sound_root
 from fo4_import.base.build_files import moved_in
 from fo4_import.base.file_stamps import files_under
 
@@ -25,6 +26,8 @@ from fo4_import.base.file_stamps import files_under
 MESHES_SUFFIX = '.meshes.json'
 #: Threads drop_loose compares files in: it waits on opening and reading them, not on the CPU.
 DROP_THREADS = 16
+#: The top folders whose files drop_loose looks for in a master's Main archive too.
+ARCHIVED = ('meshes', 'materials')
 
 
 def master_dirs(builder) -> list:
@@ -39,15 +42,30 @@ def share(builder) -> None:
     share_masters(builder.data_dir, master_dirs(builder))
 
 
-def _same(path: Path, other: Path) -> bool:
-    """Whether `other` is a file holding exactly `path`'s bytes."""
-    return other.is_file() and other.stat().st_size == path.stat().st_size and other.read_bytes() == path.read_bytes()
+class _Master:
+    """A built master's data folder: its loose files and the Meshes and Materials of its Main archives."""
+
+    def __init__(self, folder: Path):
+        """Index `folder`'s Main archives (the last by name winning)."""
+        self.folder = folder
+        self.archives = [Archive(p, ARCHIVED) for p in sorted(folder.glob(MAIN_ARCHIVES), reverse=True)]
+
+    def holds(self, rel: Path, path: Path) -> 'bool | None':
+        """Whether this master's file at `rel` has exactly `path`'s bytes; None when it has none there."""
+        loose = self.folder / rel
+        if loose.is_file():
+            return loose.stat().st_size == path.stat().st_size and loose.read_bytes() == path.read_bytes()
+        name = str(rel).replace('/', chr(92)).lower()
+        archive = next((a for a in self.archives if name in a.entries), None)
+        if archive is None:
+            return None
+        return archive.entries[name][2] == path.stat().st_size and archive.read(name) == path.read_bytes()
 
 
 def drop_loose(data_dir: Path, masters: list) -> int:
-    """Delete each file in `data_dir`'s folders (not its top-level plugin files) that a master folder holds with
-    the same bytes at the same path, compared in DROP_THREADS threads; how many.
-    See: docs/fork/fo4_build_speed.md#fixed
+    """Delete each file in `data_dir`'s folders (not its top-level plugin files) that the last of the `masters`
+    folders with that path, loose or archived, has with the same bytes, compared in DROP_THREADS threads; how many.
+    See: docs/fork/fo4_plugin_layout.md#master-copies
     """
     if not masters:
         return 0
@@ -55,13 +73,14 @@ def drop_loose(data_dir: Path, masters: list) -> int:
     files = [Path(e.path) for e in files_under(data_dir)
              if os.path.normcase(os.path.abspath(os.path.dirname(e.path))) != top]
     with concurrent.futures.ThreadPoolExecutor(max_workers=DROP_THREADS) as threads:
-        return sum(threads.map(functools.partial(_drop, data_dir=data_dir, masters=masters), files))
+        last_first = [_Master(m) for m in reversed(masters)]
+        return sum(threads.map(functools.partial(_drop, data_dir=data_dir, masters=last_first), files))
 
 
 def _drop(path: Path, data_dir: Path, masters: list) -> bool:
-    """Delete `path` when a master folder holds its bytes at its place under `data_dir`; whether it did."""
+    """Delete `path` when the first of `masters` holding its place under `data_dir` has its bytes; whether it did."""
     rel = path.relative_to(data_dir)
-    if not any(_same(path, m / rel) for m in masters):
+    if not next((held for m in masters if (held := m.holds(rel, path)) is not None), False):
         return False
     path.unlink()
     return True

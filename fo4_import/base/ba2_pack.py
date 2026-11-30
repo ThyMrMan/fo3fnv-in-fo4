@@ -54,6 +54,8 @@ OWN = ('fnv/', 'terrain/fnv_')
 SOUND = 'Sound'
 #: The staged sound folder (lowercase, '/'-separated, ending '/') packed apart, into voices_archive().
 VOICE = 'sound/voice/'
+#: The Main archives of a Data folder.
+MAIN_ARCHIVES = '* - Main.ba2'
 #: Data folders the build writes loose that the Main archive holds, each with the one file ending it packs (None: all).
 PACKED = (('Meshes', None), ('Materials', None), ('Scripts', '.pex'))
 #: The staging folder's folder keeping, per plugin, the loose Main files between builds (stash_dir), and its stamp.

@@ -538,7 +538,10 @@ last build.
   the recorded place still lack the path and that place gives the same
   bytes (an archive's answer is covered by the key), and every written
   file still has its size and time. Data folder files are compared by
-  digest, not time: earlier stages touch unchanged files every build. The
+  digest, not time: earlier stages touch unchanged files every build. A file
+  that is gone counts as written when a master's archive, unchanged since
+  the run, holds its path: `drop_loose` left it there
+  ([master copies](../fo4_plugin_layout.md#master-copies)). The
   run's files are then touched (stale file pruning keeps what this build
   touched) and the run kept again with the new times.
 - **Times survive the build:** the loose stash moves files out and back

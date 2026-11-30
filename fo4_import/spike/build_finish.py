@@ -133,7 +133,7 @@ def _anim_text(builder, records: list, data_dir: Path, plugin: Path) -> None:
     run = anim_text_skip.kept(key, dirs, data_dir)
     builder.counts['animation data runs skipped (nothing read changed)'] = int(run is not None)
     if run is None:
-        run = anim_text_skip.live(key, data_dir, lambda logs: _made(logs, records, dirs, plugin, vanilla, copies))
+        run = anim_text_skip.live(key, dirs, lambda logs: _made(logs, records, dirs, plugin, vanilla, copies))
     written = [data_dir / rel for rel in run['files']]
     builder.counts['animation data files written'] = len(written)
     builder.counts['stale animation data files removed'] = anim_text.prune(data_dir, written)
