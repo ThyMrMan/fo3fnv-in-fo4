@@ -164,6 +164,23 @@ def test_stools_take_fnvs_clips_for_them(shop):
 
 
 @needs_data
+def test_captives_kneel_with_fnvs_hands_and_toes(shop):
+    """The captive marker's own pose on the prisoner sit's graph: both hands and toes where FNV's are, the knees within
+    2 of FNV's, through the hold and the turning enter."""
+    key = next(k for k in shop.spots if k.startswith('furniture: FFCaptiveMarker'))
+    word = shop.spots[key].words[0]
+    assert shop.poses.used[word].graph == P.GRAPH and all(c.kneels for c in shop.poses.used[word].clips.values())
+    session = Session(shop, Trials(shop.out, ()))
+    session.pick(shop.spots[key])
+    for name, frame in (('PoseA_Idle1', 0), ('EnterFromStand', 30), ('EnterFromStand', 90)):
+        mine, own = session.frames(name, frame)
+        apart = lambda a, b: np.linalg.norm(mine[a][3, :3] - own[b][3, :3])
+        for side in 'LR':
+            assert apart(f'{side}Arm_Hand', f'Bip01 {side} Hand') < 1.5
+            assert apart(f'{side}Leg_Toe1', f'Bip01 {side} Toe0') < 0.5
+            assert apart(f'{side}Leg_Calf', f'Bip01 {side} Calf') < 2.0
+
+
 def test_only_a_stool_with_a_meal_allows_eating(shop):
     """The own keyword for vanilla's; AnimFurnAllowEating where FNV eats."""
     spots = {s.base: s.words for k, s in shop.spots.items() if '(slot 15)' in k}

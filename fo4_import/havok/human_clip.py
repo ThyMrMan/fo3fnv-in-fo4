@@ -49,6 +49,8 @@ LOOP_KEYS = ('startloop', 'endloop')
 ENTER, HELD, EXIT = 'enter', 'held', 'exit'
 #: FNV arms bent in a furniture pose so the hands keep FNV's place on the furniture (retarget_clip's ik_chains).
 ARMS = tuple(tuple(f'Bip01 {side} {bone}' for bone in ('UpperArm', 'Forearm', 'Hand')) for side in 'LR')
+#: FNV legs bent below the knee in a kneeling pose so the toes keep FNV's place on the ground.
+LEGS = tuple(tuple(f'Bip01 {side} {bone}' for bone in ('Calf', 'Foot', 'Toe0')) for side in 'LR')
 #: The bone an FNV clip that moves its actor turns it by.
 TURNED = 'Bip01 NonAccum'
 #: A seated first frame: each thigh's drop over its length below [0], the pelvis below [1] of its rest height.
@@ -156,7 +158,8 @@ class HumanClips:
         moves its actor as root motion (rooted); its bytes."""
         clip, motion = rooted(clip) if source.moves else (clip, None)
         shown, held = props
-        moved = retarget_clip(clip, self.fnv, self.fo4, BONES, self.deltas, translated=(COM,), ik_chains=ARMS)
+        moved = retarget_clip(clip, self.fnv, self.fo4, BONES, self.deltas, translated=(COM,),
+                              ik_chains=ARMS + (LEGS if source.kneels else ()))
         own, repeat = [], looped(clip, source.loops)
         for prop in shown:
             own += piece_events(prop.events(clip.text_keys, float(clip.duration)), source.piece)

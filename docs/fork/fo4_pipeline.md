@@ -3823,6 +3823,17 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       12, The Pitt, Point Lookout and Mothership Zeta 9 each, Honest Hearts 1).
       Of those whose body ends elsewhere (cliff, ladder and vent climbs), FNV
       keeps the actor at the marker too: the travel is Bip01 NonAccum's.
+  - <a id="captives"></a>*Captives kneel as FNV's (2026-11-30, found by the
+    [furniture viewer](fo4_furniture_viewer.md#first-run); not built).*
+    `FFCaptiveMarker` (slot 18, restrained sit) played FO4's
+    `AnimFurnPrisonerFloorSit`: hands bound behind, where FNV's are in front
+    (30 away), and the seat 5.2 over the floor. It now has its own pose as
+    [the stools](#stools): FNV's `RestrainedSit` enter, hold and exit, on the
+    graph of vanilla's prisoner sit (`FurnitureNoMirrorBehavior`). FO4's
+    shins are longer and its feet shorter, which left the toes 5 over the
+    floor; the legs bend from the knee down so the toes are where FNV's are
+    (`human_clip.LEGS`). Targeting the ankle or toes from the hip instead
+    lifted the knees 10 or swung the feet 20 in the enter.
   - <a id="station-entry"></a>*Crafting stations enter from every side
     (2026-11-07, after play; not built).* The reloading bench could not
     be used: the player went to the wrong spot. A converted station

@@ -19,7 +19,7 @@ from fo4_import.app.furniture.around import Scenery, at_marker
 from fo4_import.app.furniture.spots import IDLE
 from fo4_import.app.hold.figure import Figure, Rig
 from fo4_import.app.preview.materials import Surface, Texture
-from fo4_import.havok.human_clip import looped, piece_ends
+from fo4_import.havok.human_clip import looped, piece_ends, rooted
 from fo4_import.havok.kf_cache import at_frames, decoded
 
 #: FNV's naked bodies: skeleton folder files per sex (its hands and head are parts of their own).
@@ -138,7 +138,9 @@ class MarkerClip(FnvClip):
 def fnv_clip(clips, source) -> MarkerClip:
     """FNV PoseClip `source` over the clip below it (`clips`: HumanClips), cut to its piece (human_clip.piece_ends),
     its loop section as often as it plays (human_clip.looped)."""
-    clip = MarkerClip(clips.full(source))
+    whole, motion = rooted(clips.full(source)) if source.moves else (clips.full(source), None)
+    clip = MarkerClip(whole)
+    clip.motion = clip.motion if motion is None else np.array(motion)
     at = lambda time: round(time / clip.duration * (clip.count - 1))
     if source.piece:
         ends = piece_ends(clip.keys, clip.duration, source.piece)

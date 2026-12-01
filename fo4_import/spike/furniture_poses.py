@@ -1,5 +1,6 @@
 """FNV furniture poses played by FNV's own clips: what Fallout 4 has no furniture for (the crucifix, most special
-idles), furniture whose hands rest elsewhere in FO4's clips (tending bar), and seats lower than FO4's (stools).
+idles), furniture whose hands rest elsewhere in FO4's clips (tending bar, captives), and seats lower than FO4's
+(stools).
 
 FO4 picks a furniture's animations by keyword: HumanRaceSubGraphData maps
 it to a furniture behavior graph and a folder of the clips that graph plays
@@ -15,6 +16,7 @@ See: docs/fork/fo4_pipeline.md#crucifix
 See: docs/fork/fo4_pipeline.md#bar-lean
 See: docs/fork/fo4_pipeline.md#stools
 See: docs/fork/fo4_pipeline.md#special-idles
+See: docs/fork/fo4_pipeline.md#captives
 """
 
 import hashlib
@@ -34,7 +36,8 @@ from fo4_import.pipeline.export_index import asset_root
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import sitting_idles as S
-from fo4_import.spike.furniture import CRUCIFIED, IDLE_KEYWORDS, SIT_STOOL, SLOT_SEATS, SPECIAL, enter_motion
+from fo4_import.spike.furniture import (CRUCIFIED, IDLE_KEYWORDS, RESTRAINED_SIT, SIT_STOOL, SLOT_SEATS, SPECIAL,
+                                        enter_motion)
 from fo4_import.spike.idle_props import IdleProps
 from fo4_import.spike.idles import FO4_CLIPS, counted_loops
 from fo4_import.spike.mutant_subgraphs import additive_race
@@ -46,7 +49,7 @@ from tes5_import.base.writer import pack_subrecord
 class PoseClip:
     """An FNV clip (under meshes) in a pose: the piece played (human_clip.pose_clip; None: all), the FNV idle whose
     props it shows (0: none), how often its loop section plays, the clip the bones it leaves alone keep to, whether it
-    moves its actor, and the FNV idle whose props its pose holds (0: none)."""
+    moves its actor, the FNV idle whose props its pose holds (0: none), and whether its toes keep FNV's places."""
     kf: str
     piece: 'str | None' = None
     idle: int = 0
@@ -54,6 +57,7 @@ class PoseClip:
     under: 'str | None' = None
     moves: bool = False
     beside: int = 0
+    kneels: bool = False
 
 
 @dataclass(frozen=True)
@@ -79,8 +83,6 @@ TALKING = ('PoseA_Listen1.hkx', 'PoseA_Talk_L1.hkx', 'PoseA_Talk_M1.hkx', 'PoseA
 FLAVOR = 'PoseA_IdleFlavor{}.hkx'
 #: CTDA comparison bits (op_flags & 0xE0) of "not equal".
 NOT_EQUAL, COMPARISON = 0x20, 0xE0
-#: FNV marker slots whose pose is the one FNV's sitting idles give the furniture.
-SEATS = (SIT_STOOL,)
 #: A seat's clips by what its actor does (SittingIdles.playing's state and facts).
 MOVES = {'EnterFromStand.hkx': (S.ENTERS, {}), 'PoseA_Idle1.hkx': (S.HOLDS, {}), 'ExitToStand.hkx': (S.LEAVES, {}),
          'QuickExitToStand.hkx': (S.LEAVES, {'GetIsAlerted': 1})}
@@ -93,6 +95,8 @@ MEAL, MEAL_FACTS = ({'EatStart.hkx': ENTER, 'EatIdle.hkx': HELD, 'EatVar1.hkx': 
 #: The furniture graph vanilla's prisoner, hostage and bar furniture name, its stools', and its file data's dialogue one.
 GRAPH = 'Actors\\Character\\Behaviors\\FurnitureNoMirrorBehavior.hkx'
 SEAT_GRAPH = 'Actors\\Character\\Behaviors\\FurnitureBehavior.hkx'
+#: The graph of each FNV marker slot whose pose is the one FNV's sitting idles give the furniture.
+SEATS = {SIT_STOOL: SEAT_GRAPH, RESTRAINED_SIT: GRAPH}
 DIALOGUE_GRAPH = 'Actors\\Character\\Behaviors\\DialogueBehavior.hkx'
 #: SRAF of vanilla's furniture entries: role 2, third person.
 FURNITURE_ENTRY = struct.pack('<HH', 2, 0)
@@ -118,7 +122,7 @@ class FurniturePoses:
             return None
         if slot in POSES:
             return self._named(*POSES[slot])
-        return self._seat(slot, furniture) if slot in SEATS else None
+        return self._seat(slot, furniture, SEATS[slot]) if slot in SEATS else None
 
     def eats(self, edid: str) -> bool:
         """Whether pose `edid` (keyword) has meal clips."""
@@ -162,14 +166,15 @@ class FurniturePoses:
         clips |= {FLAVOR.format(i): replace(pose_clip_of(r), beside=beside) for i, r in enumerate(flavors, 1)}
         return self._named(name, clips)
 
-    def _seat(self, slot: int, furniture: int, graph: str = SEAT_GRAPH) -> 'str | None':
+    def _seat(self, slot: int, furniture: int, graph: str) -> 'str | None':
         """The keyword of the pose FNV's sitting idles give `furniture` at marker `slot`; None when one of MOVES
         has no idle."""
         ask = lambda state, facts: self._playing(slot, furniture, state, facts)
         moves = {clip: ask(*asked) for clip, asked in MOVES.items()}
         if not all(moves.values()):
             return None
-        clips = {clip: replace(pose_clip_of(found[0][-1]), loops=0, moves=clip != HOLD_CLIP)
+        clips = {clip: replace(pose_clip_of(found[0][-1]), loops=0, moves=clip != HOLD_CLIP,
+                               kneels=slot == RESTRAINED_SIT)
                  for clip, found in moves.items()}
         flavors = [path[-1] for path in ask(S.SITS, {})]
         over = lambda rec, **kw: replace(pose_clip_of(rec), under=clips[HOLD_CLIP].kf, **kw)

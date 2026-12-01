@@ -95,13 +95,13 @@ FNV's seats (18 spots, 737 placed), [fixed](fo4_pipeline.md#stools) the same
 day. 25 special-idle furniture (428 placed) played nothing, as FO4's
 special-idle groups have no match: 22 now play
 [FNV's own idles](fo4_pipeline.md#special-idles), 3 have none in FNV either and
-are no longer flagged. 3 and 6 are left (male, 2026-11-30):
+are no longer flagged. `FFCaptiveMarker` (10 and 13 placed), FO4's prisoner
+sit, was the third, [fixed](fo4_pipeline.md#captives). 3 and 6 are left (male,
+2026-11-30):
 
-- FloorWorkMarker (kneeling): not a float. The COM is 1.3 from FNV's pelvis,
-  hands and feet within 4.3; the two bodies' thigh points reach differently far
-  down.
-- FFCaptiveMarker (restrained sit, 10 placed in New Vegas, 13 in Fallout 3): the
-  seat 5.2 over the floor, FNV's -0.3.
+- FloorWorkMarker and FFCaptiveMarker (kneeling) flag the seat, which is not a
+  float: the COM is 1.3 from FNV's pelvis and the knees 1.4 from FNV's. The two
+  bodies' thigh points reach differently far down to the knee.
 - Idles: 229 of 803 have a hand or foot over 6 from FNV's. 161 are within 6 to
   10 (dynamic idles have no arm chains). About 55 are 34 to 95 off; those are
   mostly exits from a chair or bed, whose Bip01 starts away from the marker.
