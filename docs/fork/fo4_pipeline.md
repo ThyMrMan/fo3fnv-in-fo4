@@ -3795,6 +3795,34 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     - **Left out:** FO4's walk-in, walk-out and run-out clips (27 vanilla
       `FurnitureBehavior` entries have none either), and FNV's drinks: which
       it plays depends on the item used, which FO4's meal does not say.
+  - <a id="special-idles"></a>*Special idle furniture plays FNV's idles
+    (2026-11-30, found by the [furniture viewer](fo4_furniture_viewer.md#first-run);
+    not built).* 22 kinds of slot 22 furniture had no FO4 animation (421
+    placed in New Vegas, 218 of them `WarmUpNearFire`; a console more in
+    Fallout 3), as FO4 was given one only for tending bar and push-ups.
+    - **The pose.** As the bar's: FNV's idle tree (`sitting_idles.py`) says
+      what plays there. The first idle is held (cut at its loop into enter,
+      hold and exit), the others it may play are the flavors. A clip without
+      a loop section is held whole; its enter and exit are its first and last
+      two frames. Keywords `FurnitureScaleActorToOne`, the pose's and
+      `FurnitureSpecial`: no `FurnitureClass*`, which FNV has nothing like.
+    - **FNV's order counts.** New Vegas's `WorkBenchMarker` plays
+      `NVRailingLean`, which names it and comes before `WorkBenchAnims`;
+      Fallout 3's has the wrenches.
+    - **Props.** A flavor showing other props than the held idle puts the
+      held one's away first and back at its end (`AnimObjUnequip` takes every
+      prop); one with the same leaves it in the hand. A held idle without a
+      loop section shows its props anew each time around, as FNV does.
+    - **Travel.** Only a seat's enter and exit move the actor. Another clip's
+      travel stays in the body: `WallDrunkMarker`'s steps 32 aside and back,
+      and as root motion the 0.9 it ends off would add up.
+    - **Nothing to play.** `DLCPittSitOnLedgeMarker` (6 placed),
+      `DLCPitPreparingMeatMarker` (1) and `VTopsBennyLeanOnRailMarker` have no
+      idle in New Vegas either (The Pitt has the first two's).
+    - **Add-ons.** 40 more kinds of their own, 118 placed (Operation: Anchorage
+      12, The Pitt, Point Lookout and Mothership Zeta 9 each, Honest Hearts 1).
+      Of those whose body ends elsewhere (cliff, ladder and vent climbs), FNV
+      keeps the actor at the marker too: the travel is Bip01 NonAccum's.
   - <a id="station-entry"></a>*Crafting stations enter from every side
     (2026-11-07, after play; not built).* The reloading bench could not
     be used: the player went to the wrong spot. A converted station

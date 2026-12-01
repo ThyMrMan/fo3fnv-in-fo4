@@ -1,7 +1,8 @@
-"""FNV's crucifix and bars as own FO4 furniture poses: FNV's marker, the subgraph race, the converted clips.
+"""FNV's crucifix, bars and special idles as own FO4 furniture poses: FNV's marker, the subgraph race, the converted clips.
 
 See: docs/fork/fo4_pipeline.md#crucifix
 See: docs/fork/fo4_pipeline.md#bar-lean
+See: docs/fork/fo4_pipeline.md#special-idles
 """
 
 import collections
@@ -22,6 +23,7 @@ from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.gun_clips import HUMAN_SUBGRAPHS, subgraph_entries
 from fo4_import.havok.anim_text import dynamic_idles
 from fo4_import.havok.human_clip import COM, ENTER, EXIT, HELD, HumanClips, piece_ends
+from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import furniture as F
 from fo4_import.spike import furniture_poses as P
 from fo4_import.spike.idle_markers import pack_released
@@ -151,6 +153,7 @@ def test_standing_furniture_trades_only_its_animation_keyword():
                           for w in F.IDLE_KEYWORDS['BarKeeping'])
     assert F.standing(marks, ('BarKeeping',)) == F.IDLE_KEYWORDS['BarKeeping']
     assert F.standing(marks, ('Unknown',), None) == ()
+    assert F.standing(marks, (), 'FNV_Own') == ('FurnitureScaleActorToOne', 'FNV_Own', 'FurnitureSpecial')
 
 
 def test_a_released_marker_trades_its_keyword():
@@ -181,7 +184,38 @@ def test_bars_play_fnvs_lean_with_the_flavors_fnv_allows():
     assert {bar[c].piece for c in P.PIECES} == {ENTER, HELD, EXIT} and len({bar[c].kf for c in P.PIECES}) == 1
     flavors = [{c.kf for name, c in clips.items() if 'Flavor' in name} for clips in (bar, counter)]
     assert len(flavors[0]) == 3 and len(flavors[1]) == 1 and flavors[1] < flavors[0]
-    assert poses.special(None, BAR_KEEP) is None and poses.special('PushUps', BAR_KEEP) is None
+    assert poses.special('PushUps', BAR_KEEP) is None
+
+
+def _special(edid: str) -> dict:
+    """The clips of New Vegas furniture `edid`'s pose; {} without one."""
+    _, poses = _bar()
+    fid = next(int(r['FormID'], 16) for r in export_records(EXPORT, 'FURN') if r['EditorID'] == edid)
+    word = poses.special(None, fid)
+    return poses.used[word].clips if word else {}
+
+
+@needs_data
+def test_special_idle_furniture_plays_what_fnv_plays_there():
+    """The fire: one idle in pieces, two more as flavors. The workbench: the first group naming it. A dealer, named
+    through a form list. The ledge has no idle."""
+    fire = _special('WarmUpNearFire')
+    assert {fire[c].kf.split(chr(92))[-1] for c in P.PIECES} == {'ms09specialidle_warmingup01.kf'}
+    assert sum('Flavor' in name for name in fire) == 2 and not any(c.moves for c in fire.values())
+    assert 'leanonrail' in _special('WorkBenchMarker')[P.HOLD_CLIP].kf
+    assert 'blackjack' in _special('TopsDealerMarker01')[P.HOLD_CLIP].kf
+    assert _special('DLCPittSitOnLedgeMarker') == {}
+
+
+@needs_data
+def test_a_held_idles_props_stay_when_it_loops_and_come_each_time_when_not():
+    """The microscope's beaker stays from enter to exit and its flavors give it back; the floor work's one idle has
+    no loop section, so it shows its wrench itself."""
+    looping, whole = _special('Microscope01'), _special('FloorWorkMarker')
+    held = looping[P.HOLD_CLIP].idle
+    assert looping[P.ENTER_CLIP].idle == held and looping[P.FLAVOR.format(1)].beside == held
+    assert whole[P.HOLD_CLIP].piece is None and whole[P.HOLD_CLIP].idle and not whole[P.ENTER_CLIP].idle
+    assert not whole[P.FLAVOR.format(1)].beside
 
 
 @needs_data

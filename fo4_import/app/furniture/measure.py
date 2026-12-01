@@ -73,7 +73,7 @@ def warnings(session, name: str) -> list:
     """What is wrong with clip `name` of the session's spot."""
     spot = session.spot
     if not spot.clips:
-        return [('nothing', 1.0, 'no Fallout 4 animation plays here')]
+        return [('nothing', 1.0, 'no Fallout 4 animation plays here')] if spot.held else []
     mine, own = session.clip(name)
     if mine is None:
         return [('nothing', 1.0, f'{name} has no file')]

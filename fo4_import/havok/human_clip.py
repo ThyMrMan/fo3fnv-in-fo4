@@ -25,7 +25,7 @@ from asset_convert.havok.kf_decode import ACCUM_ROOT_BONES
 from external.pynifly_hkx.anim_fo4 import parse_fo4_skeleton, write_fo4_animation
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
-from fo4_import.havok.anim_props import DRAW, LOAD, UNEQUIP
+from fo4_import.havok.anim_props import DRAW, DRAW_DELAY, LOAD, UNEQUIP
 from fo4_import.havok.kf_cache import HOLD, decoded, over
 from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.pipeline.work_cache import cached
@@ -126,21 +126,22 @@ class HumanClips:
         self._save(moved, spread(events, repeat), out, repeat)
         return out.read_bytes()
 
-    def write_pose(self, source, out: Path, sound, props=()) -> None:
+    def write_pose(self, source, out: Path, sound, props=(), held=()) -> None:
         """Convert furniture pose clip `source` (furniture_poses.PoseClip) to `out`: its piece, over the clip below it,
-        showing `props`, its loops played, no head tracking (vanilla's furniture clips carry no such events), each
-        `Sound: <EditorID>` key played by `sound(EditorID)` (an event or None); work-cached.
+        showing `props` (its pose holding props `held`), its loops played, no head tracking (vanilla's furniture clips
+        carry no such events), each `Sound: <EditorID>` key played by `sound(EditorID)` (an event or None); work-cached.
         See: docs/fork/fo4_pipeline.md#crucifix
         See: docs/fork/fo4_idles.md#clip-cache
         """
         read = [(self.meshes / kf).read_bytes() for kf in (source.kf, source.under) if kf]
-        clip = pose_clip(self.full(source), source.piece)
+        clip = self.full(source)
+        clip = pose_clip(clip if source.moves else leaning(clip), source.piece)
         keys = [(float(t), key.partition(':')) for t, key in clip.text_keys]
         events = [(t, sound(name.strip())) for t, (kind, _, name) in keys if kind.strip().lower() == SOUND_KEY]
         events = [e for e in events if e[1]]
-        inputs = (*read, pickle.dumps((events, source.piece, tuple(props), source.loops), protocol=5), *self.skeletons)
+        inputs = (*read, pickle.dumps((events, source, tuple(props), tuple(held)), protocol=5), *self.skeletons)
         write_new(out, cached('human_pose', __name__, inputs,
-                              lambda: self._posed(clip, events, out, props, source)))
+                              lambda: self._posed(clip, events, out, (props, held), source)))
 
     def full(self, source):
         """PoseClip `source`'s FNV clip, decoded, the bones it leaves alone as its `under` starts."""
@@ -149,17 +150,24 @@ class HumanClips:
             over(clip, decoded(str(self.meshes / source.under))[0], HOLD)
         return clip
 
-    def _posed(self, clip, events: list, out: Path, props, source) -> bytes:
+    def _posed(self, clip, events: list, out: Path, props: tuple, source) -> bytes:
         """Decoded FNV `clip` of pose clip `source` retargeted, the hands where FNV's are (ARMS), and written to `out`
-        with `events` and `props` (piece_events), its loops played, its travel as root motion (rooted); its bytes."""
-        clip, motion = rooted(clip)
+        with `events` and `props` (its, its pose's: piece_events, among), its loops played, the travel of one that
+        moves its actor as root motion (rooted); its bytes."""
+        clip, motion = rooted(clip) if source.moves else (clip, None)
+        shown, held = props
         moved = retarget_clip(clip, self.fnv, self.fo4, BONES, self.deltas, translated=(COM,), ik_chains=ARMS)
-        for prop in props:
-            events = events + piece_events(prop.events(clip.text_keys, float(clip.duration)), source.piece)
+        own, repeat = [], looped(clip, source.loops)
+        for prop in shown:
+            own += piece_events(prop.events(clip.text_keys, float(clip.duration)), source.piece)
             moved.tracks.append(prop.track(clip, self.fnv))
-        repeat = looped(clip, source.loops)
-        self._save(moved, spread(events, repeat), out, repeat)
-        if motion is not None and not repeat:
+        own = spread(own, repeat)
+        if held and {p.name for p in held} == {p.name for p in shown}:
+            own = [e for e in own if not is_prop(e[1])]
+        elif held:
+            own = among(own, held, spread([(float(clip.duration), '')], repeat)[0][0])
+        self._save(moved, spread(events, repeat) + own, out, repeat)
+        if motion is not None:
             patch_motion(out, motion)
         return out.read_bytes()
 
@@ -195,6 +203,11 @@ def loop_section(text_keys, duration: float) -> tuple:
     return (start, end) if end > start else (0.0, duration)
 
 
+def loops_within(clip) -> bool:
+    """Whether a part of `clip` loops, its loop_section()."""
+    return loop_section(clip.text_keys, float(clip.duration)) != (0.0, float(clip.duration))
+
+
 def looped(clip, loops: int) -> 'tuple | None':
     """`clip`'s loop section and `loops`, as repeated() takes them; None for one."""
     return (*loop_section(clip.text_keys, float(clip.duration)), loops) if loops > 1 else None
@@ -219,12 +232,28 @@ def piece_events(events: list, piece: 'str | None') -> list:
     return [e for e in events if not e[1].startswith(shown) and (e[1] != UNEQUIP or piece not in (ENTER, HELD))]
 
 
+def is_prop(event: str) -> bool:
+    """Whether annotation `event` loads, draws or puts away a prop."""
+    return event.startswith((LOAD, DRAW)) or event == UNEQUIP
+
+
+def among(events: list, held: tuple, duration: float) -> list:
+    """Prop `events` of a clip `duration` long whose pose holds props `held`: they are put away before its own come
+    out, and come back when its own are put away."""
+    step = DRAW_DELAY
+    own = [(t + step if is_prop(e) and t <= step else t, e) for t, e in events if e != UNEQUIP]
+    back = [(duration - 2 * step + t, e) for prop in held for t, e in prop.events([], 0.0) if e != UNEQUIP]
+    return [(0.0, UNEQUIP), *own, (duration - 3 * step, UNEQUIP), *back]
+
+
 def pose_clip(clip, piece: 'str | None'):
     """Decoded `clip`'s ENTER, HELD or EXIT piece, by its loop section; the clip itself for None."""
     if piece is None:
         return clip
     ends = piece_ends(clip.text_keys, float(clip.duration), piece)
     first, last = (int(np.abs(clip.times - t).argmin()) for t in ends)
+    if first == last:
+        first, last = (first, last + 1) if first == 0 else (first - 1, last)
     cut = slice(first, last + 1)
     tracks = [replace(t, **{k: v[cut] for k in ('translations', 'rotations', 'scales')
                             if (v := getattr(t, k)) is not None}) for t in clip.tracks]
@@ -249,6 +278,16 @@ def rooted(clip) -> tuple:
         tracks[TURNED] = unturned(turned, yaw)
     samples = [(*map(float, p), float(a)) for p, a in zip(travel, yaw)]
     return replace(clip, tracks=list(tracks.values())), samples
+
+
+def leaning(clip):
+    """Decoded FNV `clip` with its accumulation root only travelling, from its first frame."""
+    root = next((t for t in clip.tracks if t.bone == ACCUM_ROOT_BONES[0] and t.translations is not None), None)
+    tracks = [t for t in clip.tracks if t.bone != ACCUM_ROOT_BONES[0]]
+    if root is not None:
+        tracks.append(replace(root, translations=root.translations - root.translations[0],
+                              rotations=np.tile([1.0, 0.0, 0.0, 0.0], (len(clip.times), 1))))
+    return replace(clip, tracks=tracks)
 
 
 def quarter_turned(rotations: np.ndarray) -> np.ndarray:

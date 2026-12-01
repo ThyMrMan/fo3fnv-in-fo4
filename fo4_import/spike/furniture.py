@@ -57,6 +57,8 @@ SLOT_KEYWORDS = {WALL_LEAN: ('AnimFurnWallLean', 'FurnitureClassRelaxation', 'Fu
 #: A special idle's FO4 keywords by the FNV idle group whose IsCurrentFurnitureObj names it (NPCBartender, NPCPushUps).
 IDLE_KEYWORDS = {'BarKeeping': ('FurnitureScaleActorToOne', 'AnimFurnBartender', 'FurnitureClassWork', 'FurnitureSpecial'),
                  'PushUps': ('AnimFurnPushUps',)}
+#: The keywords of special idle furniture with its own pose (traded for the bare AnimFurn), as NPCMortarOperation's.
+POSED_KEYWORDS = ('FurnitureScaleActorToOne', 'AnimFurn', 'FurnitureSpecial')
 #: The start of the keywords HumanRaceSubGraphData picks a furniture's animations by; the one that only allows eating.
 ANIM_KEYWORD, EATING = 'AnimFurn', 'AnimFurnAllowEating'
 #: SNAM entry byte of vanilla's standing furniture (NPCBartender, NPCPushUps): every side.
@@ -244,11 +246,11 @@ def own_words(words: tuple, own: 'str | None') -> tuple:
 
 def standing(marks: list, idles: tuple, own: 'str | None' = None) -> 'tuple | None':
     """The FO4 keywords of FNV standing furniture with mesh `marks`, its special idle from FNV idle groups `idles`
-    (furniture_idles), with pose keyword `own`; () for a special idle FO4 has no furniture for; None when it is not
-    standing furniture."""
+    (furniture_idles), with pose keyword `own`; () for a special idle FO4 has no furniture for and no pose; None when
+    it is not standing furniture."""
     slots = {m[4] for m in marks}
     if slots == {SPECIAL}:
-        return own_words(IDLE_KEYWORDS.get(special_idle(idles), ()), own)
+        return own_words(IDLE_KEYWORDS.get(special_idle(idles), POSED_KEYWORDS if own else ()), own)
     return SLOT_KEYWORDS.get(slots.pop()) if len(slots) == 1 else None
 
 
@@ -294,10 +296,12 @@ def furniture(fid: int, rec: dict, model: str, bounds: tuple, marks: list, keywo
     flags = (SLEEP | MUST_EXIT_TO_TALK) if bed else SIT
     words, marker = ((FLOOR_BED_KEYWORDS, FLOOR_BED_MARKER) if floor else (BED_KEYWORDS, BED_MARKER)) if bed \
         else slotted[1:] if slotted else (SEAT_KEYWORDS, '')
-    own = poses.special(special_idle(idles), int(rec['FormID'], 16)) if poses and not placed else None
+    special = poses and not placed and {m[4] for m in marks} == {SPECIAL}
+    own = poses.special(special_idle(idles), int(rec['FormID'], 16)) if special else None
     stand = None if placed else standing(marks, idles, own)
     if stand is not None:
-        placed, words = entered(marks, active, (motions or {}).get(marks[0][4], (0.0, 0.0, 0.0))), stand
+        motion = own and poses.motion(own) or (motions or {}).get(marks[0][4], (0.0, 0.0, 0.0))
+        placed, words = entered(marks, active, motion), stand
     return R.pack_furn(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), model, bounds,
                        [keyword_ids[k] for k in words], BED_RECORD_FLAGS if bed else 0,
                        flags | (1 << len(placed)) - 1, marker, placed, vmad)

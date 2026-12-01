@@ -21,7 +21,7 @@ HOLDS, ENTERS, SITS, LEAVES = 1, 2, 3, 4
 DIALOGUE, EATING = 4, 10
 #: What is so of an NPC that just sits: not the player, not alerted, with no item, talk or procedure.
 FACTS = {name: 0 for name in ('GetSleeping', 'GetIsID', 'IsPC1stPerson', 'GetIsAlerted', 'GetAttacked', 'IsTalking',
-                              'IsLastIdlePlayed', 'GetIsUsedItem', 'GetIsUsedItemType', 'GetEquipped',
+                              'IsChild', 'IsLastIdlePlayed', 'GetIsUsedItem', 'GetIsUsedItemType', 'GetEquipped',
                               'GetCurrentAIProcedure')}
 
 
@@ -36,13 +36,13 @@ class SittingIdles:
             self.lists[int(rec['FormID'], 16)] = entries
 
     def playing(self, slot: int, furniture: int, state: int, **facts) -> list:
-        """[(the tree's branch, idle)] records of what an actor in GetSitting `state` on `furniture` (FormID) at
+        """[(the tree's branch, ..., idle)] records of what an actor in GetSitting `state` on `furniture` (FormID) at
         marker `slot` may play, in FNV's order; `facts` over FACTS."""
         root = self.idles.names.get(ROOT)
         if root is None:
             return []
         known = {**FACTS, 'GetSitting': state, 'GetFurnitureMarkerID': slot, FURNITURE: furniture, **facts}
-        return [(path[0], path[-1]) for path in self._paths(root, known)]
+        return self._paths(root, known)
 
     def _paths(self, parent: int, known: dict) -> list:
         """The record paths below `parent` to each idle that may play, to the first that is sure to."""

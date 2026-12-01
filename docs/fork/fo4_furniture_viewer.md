@@ -81,7 +81,7 @@ Each is ours against FNV's, at the middle of the clip shown first.
 
 | Kind | Flagged when |
 |---|---|
-| `nothing` | no FO4 animation plays here, or its file is missing |
+| `nothing` | no FO4 animation plays here and FNV plays one, or its file is missing |
 | `hand`, `foot`, `seat` | FNV's rests within 4 units of a surface and ours is over 2.5 further off it, and over it (hands of a standing actor only) |
 | `place` | our body stands over 12 units from FNV's |
 | `limb` | (idles) a hand or foot over 6 units from FNV's at any tenth frame |
@@ -92,14 +92,14 @@ New Vegas, female, first placement: 48 of 312 furniture spots and idle markers
 flagged, with the [bar](fo4_pipeline.md#bar-lean) already fixed. Fallout 3: 20
 of 234. The stools were the second find: FO4's bar-stool sit is 4 to 5 over
 FNV's seats (18 spots, 737 placed), [fixed](fo4_pipeline.md#stools) the same
-day; 27 and 16 are left:
+day. 25 special-idle furniture (428 placed) played nothing, as FO4's
+special-idle groups have no match: 22 now play
+[FNV's own idles](fo4_pipeline.md#special-idles), 3 have none in FNV either and
+are no longer flagged. 3 and 6 are left (male, 2026-11-30):
 
-- 25 special-idle furniture play nothing, 428 placed: WarmUpNearFire 218,
-  WorkBenchMarker 37, WallRepairMarker 27, DLCPittLeanOnRail 21, FloorWork 18,
-  UseClosedWallTerminal 17, Blackboard 16, Anvil01 13, WallDrunk 11,
-  Microscope01 11, the roulette dealer 9, CookStove 9. FO4's special-idle
-  groups have no match (`furniture.IDLE_KEYWORDS`); the bar's own pose is the
-  way to give them FNV's clips.
+- FloorWorkMarker (kneeling): not a float. The COM is 1.3 from FNV's pelvis,
+  hands and feet within 4.3; the two bodies' thigh points reach differently far
+  down.
 - FFCaptiveMarker (restrained sit, 10 placed in New Vegas, 13 in Fallout 3): the
   seat 5.2 over the floor, FNV's -0.3.
 - Idles: 229 of 803 have a hand or foot over 6 from FNV's. 161 are within 6 to

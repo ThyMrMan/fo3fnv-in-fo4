@@ -8,6 +8,7 @@ from fo4_import.app.furniture import measure as M
 from fo4_import.app.furniture.around import Around, cut, frame_of
 from fo4_import.app.furniture.session import held_frame
 from fo4_import.app.furniture.spots import FURNITURE, IDLE, Spot
+from fo4_import.spike.furniture_poses import PoseClip
 
 #: A 20 x 20 table top 10 up.
 TABLE = (np.array([(-10, -10, 10), (10, -10, 10), (10, 10, 10), (-10, 10, 10)], float), np.array([(0, 1, 2), (0, 2, 3)]))
@@ -71,8 +72,11 @@ def test_floating_feet_and_a_body_elsewhere_are_flagged():
 
 
 def test_a_spot_without_clips_and_an_idles_limbs_are_flagged():
-    """Nothing to play; an idle's hand away from FNV's, however high."""
-    assert _kinds(_session(clips=())) == ['nothing']
+    """Nothing to play where FNV plays something; an idle's hand away from FNV's, however high."""
+    bare = _session(clips=())
+    assert _kinds(bare) == []
+    bare.spot.held = PoseClip('a.kf')
+    assert _kinds(bare) == ['nothing']
     assert _kinds(_session(IDLE, RArm_Hand=(9, 0, 0))) == ['limb'] and _kinds(_session(IDLE)) == []
 
 

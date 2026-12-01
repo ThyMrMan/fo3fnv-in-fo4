@@ -7,7 +7,6 @@ See: docs/fork/fo4_furniture_viewer.md#sides
 """
 
 import math
-from dataclasses import replace
 
 import numpy as np
 
@@ -17,10 +16,11 @@ from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
 from fo4_import.app.creature.figure import FnvClip, Theirs, hkx_motion
 from fo4_import.app.creature.session import DARK, SIDES, ground
 from fo4_import.app.furniture.around import Scenery, at_marker
+from fo4_import.app.furniture.spots import IDLE
 from fo4_import.app.hold.figure import Figure, Rig
 from fo4_import.app.preview.materials import Surface, Texture
-from fo4_import.havok.human_clip import piece_ends
-from fo4_import.havok.kf_cache import decoded
+from fo4_import.havok.human_clip import looped, piece_ends
+from fo4_import.havok.kf_cache import at_frames, decoded
 
 #: FNV's naked bodies: skeleton folder files per sex (its hands and head are parts of their own).
 FNV_BODIES = {'Male': ('upperbody.nif', 'lefthand.nif', 'righthand.nif'),
@@ -93,7 +93,8 @@ class Session:
         """FNV's nodes at FNV's marker: its pose clip's frame (travelled), else held_frame()."""
         own = name in self.spot.fnv
         at = min(frame, clip.count - 1) if own else held_frame(clip)
-        root = travelled(clip.motion, name if own else '', at) @ at_marker(self.spot.theirs)
+        lands = own and (self.spot.kind == IDLE or self.spot.fnv[name].moves)
+        root = travelled(clip.motion, name if lands else '', at) @ at_marker(self.spot.theirs)
         return {n: f @ root for n, f in self.theirs.frames(clip, at).items()}
 
     def show(self, name: str, frame: int, sides: str = SIDES[0]) -> list:
@@ -127,7 +128,7 @@ class MarkerClip(FnvClip):
     def __init__(self, path):
         """Decode `path` (or take a decoded clip)."""
         clip = path if not isinstance(path, str) else decoded(path)[0]
-        self.count, self.duration, self.keys = len(clip.times), clip.duration, clip.text_keys
+        self.source, self.count, self.duration, self.keys = clip, len(clip.times), clip.duration, clip.text_keys
         self.tracks, self.motion = {t.bone: t for t in clip.tracks}, np.zeros((self.count, 4))
         accum = self.tracks.pop(ACCUM_ROOT_BONES[0], None)
         if accum is not None and accum.translations is not None:
@@ -135,19 +136,26 @@ class MarkerClip(FnvClip):
 
 
 def fnv_clip(clips, source) -> MarkerClip:
-    """FNV PoseClip `source` over the clip below it (`clips`: HumanClips), cut to its piece (human_clip.piece_ends)."""
+    """FNV PoseClip `source` over the clip below it (`clips`: HumanClips), cut to its piece (human_clip.piece_ends),
+    its loop section as often as it plays (human_clip.looped)."""
     clip = MarkerClip(clips.full(source))
+    at = lambda time: round(time / clip.duration * (clip.count - 1))
     if source.piece:
         ends = piece_ends(clip.keys, clip.duration, source.piece)
-        first, last = (round(t / clip.duration * (clip.count - 1)) for t in ends)
-        cut = {}
-        for bone, track in clip.tracks.items():
-            channels = {k: getattr(track, k) for k in ('translations', 'rotations', 'scales')}
-            cut[bone] = replace(track, **{k: v[first:last + 1] for k, v in channels.items() if v is not None})
-        clip.tracks, clip.motion = cut, clip.motion[first:last + 1]
-        clip.count, clip.duration = last - first + 1, ends[1] - ends[0]
         clip.keys = [(t - ends[0], text) for t, text in clip.keys if ends[0] <= t < ends[1]]
+        show(clip, np.arange(at(ends[0]), at(ends[1]) + 1))
+    elif repeat := looped(clip.source, source.loops):
+        first, last = at(repeat[0]), at(repeat[1])
+        show(clip, np.concatenate([np.arange(last), *[np.arange(first, last)] * (source.loops - 1),
+                                   np.arange(last, clip.count)]))
     return clip
+
+
+def show(clip: MarkerClip, frames: np.ndarray) -> None:
+    """Make `clip` that of its frame indices `frames`."""
+    rate = clip.duration / max(clip.count - 1, 1)
+    clip.tracks, clip.motion = {b: at_frames(t, frames) for b, t in clip.tracks.items()}, clip.motion[frames]
+    clip.count, clip.duration = len(frames), (len(frames) - 1) * rate
 
 
 def held_frame(clip: FnvClip) -> int:

@@ -16,7 +16,8 @@ from fo4_import.app.furniture.spots import Shop
 from fo4_import.app.hold.figure import Trials
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.havok.anim_props import DRAW, LOAD, UNEQUIP
-from fo4_import.havok.human_clip import ENTER, EXIT, HELD, piece_events, rooted
+from fo4_import.havok.human_clip import (ENTER, EXIT, HELD, among, leaning, loops_within, piece_events,
+                                         pose_clip, rooted)
 from fo4_import.spike import furniture as F
 from fo4_import.spike import furniture_poses as P
 from fo4_import.spike import sitting_idles as S
@@ -52,7 +53,7 @@ def _played(tmp_path, recs: list, furniture: int = 0) -> list:
     for fid, rec in records.items():
         kids.setdefault(int(rec['ANAM.Parent'], 16), []).append(fid)
     tree = S.SittingIdles(SimpleNamespace(records=records, kids=kids, names={'sitting': 1}), tmp_path)
-    return [rec['EditorID'] for _, rec in tree.playing(15, furniture, S.SITS)]
+    return [path[-1]['EditorID'] for path in tree.playing(15, furniture, S.SITS)]
 
 
 def test_the_first_sure_branch_in_fnvs_order_plays(tmp_path):
@@ -100,6 +101,36 @@ def test_bip01s_travel_and_turn_become_root_motion():
 def test_a_clip_whose_actor_stays_has_no_root_motion():
     """Bip01 standing still moves no actor, wherever it stands."""
     assert rooted(_clip([(5, 6, 0), (5, 6, 0)]))[1] is None
+
+
+def test_a_clip_that_moves_no_actor_travels_in_its_body():
+    """Bip01's travel since the first frame, unturned; a clip without Bip01 keeps its other tracks."""
+    clip = leaning(_clip([(5, 0, 0), (5, 10, 0), (5, 0, 0)]))
+    root = next(t for t in clip.tracks if t.bone == 'Bip01')
+    assert root.translations.tolist() == [[0, 0, 0], [0, 10, 0], [0, 0, 0]]
+    assert (root.rotations == (1, 0, 0, 0)).all()
+    clip.tracks = [t for t in clip.tracks if t is not root]
+    assert leaning(clip).tracks == clip.tracks
+
+
+def test_a_piece_is_at_least_two_frames():
+    """A clip without a loop section: its enter is its first two frames, its exit its last two, its hold all."""
+    clip = _clip([(x, 0, 0) for x in range(6)])
+    clip.times, clip.duration = np.arange(6) / 5, 1.0
+    found = [pose_clip(clip, p) for p in (ENTER, HELD, EXIT)]
+    assert [f.tracks[0].translations[:, 0].tolist() for f in found] == [[0, 1], [0, 1, 2, 3, 4, 5], [4, 5]]
+    assert not loops_within(clip)
+    clip.text_keys = [(0.2, 'StartLoop'), (0.8, 'EndLoop')]
+    assert loops_within(clip)
+
+
+def test_a_flavors_prop_replaces_the_held_one():
+    """The held prop is put away first and comes back after the flavor's is put away."""
+    held = SimpleNamespace(events=lambda keys, duration: [(0.0, LOAD + 'A'), (0.1, DRAW + 'A'), (duration, UNEQUIP)])
+    found = among([(0.0, LOAD + 'B'), (1 / 30, DRAW + 'B'), (3.0, UNEQUIP)], (held,), 3.0)
+    assert [e for _, e in sorted(found)] == [UNEQUIP, LOAD + 'B', DRAW + 'B', UNEQUIP, LOAD + 'A', DRAW + 'A']
+    assert [t for t, e in found if e == UNEQUIP] == [0.0, pytest.approx(2.9)]
+    assert [e for _, e in among([], (held,), 3.0)] == [UNEQUIP, UNEQUIP, LOAD + 'A', DRAW + 'A']
 
 
 def test_a_meals_prop_comes_with_its_start_and_leaves_with_its_end():
