@@ -5,6 +5,24 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.25 (2026-12-01)
+
+Fixes Mothership Zeta, whose build stopped in 0.24. **Not played yet.**
+
+**After upgrading:** rebuild Mothership Zeta ("Rebuild what changed"). If you
+built it with 0.24, don't play it until you do: the stopped build left its
+folder half new. Everything else built with 0.24 can stay. Coming from 0.22
+or older, follow 0.24's notes below. Saves keep working.
+
+- **Mothership Zeta builds.** Its claw arm's animation names a prop without
+  a model, which stopped the build.
+- **Seven Zeta scripts that never compiled now do:** both space bridges'
+  decompression (with their doors and switches) and the cryo freeze room.
+  Bethesda's divider lines in the bridge scripts, typed with `:` instead of
+  `;`, were copied as code.
+
+Please test: both space walks' airlocks and the cryo lab's freeze room.
+
 ## f3nv-0.24 (2026-11-30)
 
 How people hold guns, sit, lean, kneel and idle, and how creatures move, all

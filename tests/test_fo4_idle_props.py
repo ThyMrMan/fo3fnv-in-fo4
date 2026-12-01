@@ -27,6 +27,8 @@ MIRROR_CLIP = 'characters\\_male\\idleanims\\specialidle_nvcg01docgivemirror.kf'
 needs_export = pytest.mark.skipif(not (EXPORT / 'ANIO.txt').exists(), reason='needs the FalloutNV.esm export')
 #: FO3's export and its photo idle (LooseTakePhotoA: Jonas's camera and its flash, both on the left hand).
 FO3, TAKE_PHOTO = EXPORT.parent / 'Fallout3.esm', 0x00059C6F
+#: Zeta's export and the idle of its ANIO without a model (DLC05ClawArmPickUpAnimObject).
+ZETA, CLAW_ARM = EXPORT.parent / 'Zeta.esm', 0x01006870
 
 
 class Builder:
@@ -88,6 +90,12 @@ def test_a_converted_prop_gets_an_anio_and_a_mesh_hung_from_its_hands_prop_bone(
     assert (sig, subs[b'BNAM'], subs[b'MODL']) == ('ANIO', b'AnimObjUnequip\0', b'fnv\\animobjects\\aotestpaper_prop.nif\0')
     nif = nif_file.read((tmp_path / 'Meshes' / 'fnv' / 'animobjects' / 'aotestpaper_prop.nif').read_bytes())
     assert nif.blocks[nif.blocks[0][1]['extra'][0]][0] == 'NiStringExtraData' and 'AnimObjectR1' in nif.strings
+
+
+@pytest.mark.skipif(not (ZETA / 'ANIO.txt').exists(), reason='needs the Zeta.esm export')
+def test_a_prop_without_a_model_shows_nothing(clips, tmp_path):
+    """Zeta's claw arm idle names an ANIO with no model."""
+    assert IdleProps(Builder(tmp_path, ZETA), ZETA, clips).get(CLAW_ARM) == ()
 
 
 def test_a_prop_takes_its_hands_next_free_prop_bone():

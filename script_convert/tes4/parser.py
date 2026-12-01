@@ -517,8 +517,8 @@ class Parser:
         return stmt or self._command_stmt(tok, low)
 
     def _at_separator_rule(self) -> bool:
-        """A `;`-less separator rule (`-----`, `== ==`, `:= ==`) that Oblivion tolerated as decoration."""
-        rule = ('-', '=', ':=', '==', '*', '+')
+        """A `;`-less separator rule (`-----`, `== ==`, `:= ==`, `:----`) the games tolerated as decoration."""
+        rule = ('-', '=', ':=', '==', '*', '+', ':')
         nxt = self.toks[self.i + 1]
         return (self.cur.kind is T.OP and nxt.kind is T.OP
                 and self.cur.text in rule and nxt.text in rule)

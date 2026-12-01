@@ -3,8 +3,8 @@
 An FNV ANIO whose model the stand-in table does not list becomes an FO4 ANIO
 on FNV's FormID and EditorID, with its mesh converted (the chain flattened)
 as `<name>_prop.nif` and hung from the FO4 prop bone (CellBuilder.prop_mesh),
-and the unload event vanilla's all carry. One with no mesh, or whose `Prn`
-names no FNV skeleton bone, is left out.
+and the unload event vanilla's all carry. One with no model or mesh, or whose
+`Prn` names no FNV skeleton bone, is left out.
 
 See: docs/fork/fo4_idles.md#converted-props
 """
@@ -36,7 +36,8 @@ class IdleProps:
         self.vanilla, self.turns, self.bones = AnimProps(export_dir), hand_turns(clips), set(clips.fnv.index)
         self.made, self.by_idle = {}, defaultdict(list)
         for rec in export_records(export_dir, 'ANIO'):
-            if rec.get('DATA.Idle') and rec.get('Model.MODL', '').lower() not in self.vanilla.models:
+            model = rec.get('Model.MODL', '').lower()
+            if rec.get('DATA.Idle') and model and model not in self.vanilla.models:
                 self.by_idle[int(rec['DATA.Idle'], 16)].append(rec)
 
     def get(self, idle: int) -> tuple:

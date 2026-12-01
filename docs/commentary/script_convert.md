@@ -5179,6 +5179,11 @@ preprocessor strips only `;` comments and `/* */` blocks
 (`ScriptUtils.cpp`, `Preprocessor`); the compiled scripts carry nothing for
 these lines. A `/` anywhere else is still division.
 
+A line of `:----` (Zeta's `DLC05SpaceBridge01MasTrigSCRIPT` and `04`, 34 lines) is
+a separator rule too, as `-----` and `=====` are. Left as code it stopped both
+scripts and the four that name them. `MarkForDelete 1` (Zeta's cryo room, its
+only uses with an argument) is `Delete()`, which takes none.
+
 `GetHeadingAngle combattarget +90` (`TFCrVertibirdBoSScript` and two
 other vertibird scripts) adds 90 to the heading: GetHeadingAngle takes one
 argument, so it joins `_FIXED_ARITY` and the `+90` is an operator on the

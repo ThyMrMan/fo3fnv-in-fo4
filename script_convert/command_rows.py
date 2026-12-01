@@ -568,7 +568,7 @@ COMMAND_ROWS = {
     'isenabled': Cmd('IsEnabled', MAP, flags='bare_bool cmp_bool'),
     'activate': Cmd('Activate', MAP, flags='objref_self'),
     'delete': Cmd('Delete', MAP, flags='objref_self'),
-    'markfordelete': Cmd('Delete', MAP, flags='zero_arg objref_self'),
+    'markfordelete': Cmd('Delete', MAP, flags='zero_arg objref_self', max_args=0),
     'placeatme': Cmd('PlaceAtMe', MAP, flags='actor_only objref_shared'),
     #: Native SetDestroyed (4300/0x10CC) has NO reader, so the polyfill mirrors every write into TES4DestroyedRefs.
 

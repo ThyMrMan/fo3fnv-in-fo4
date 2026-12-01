@@ -50,6 +50,15 @@ def test_broadcast_state_and_the_essential_flag_are_commands(fallout4):
     assert 'If Self.IsEssential()' in out
 
 
+def test_a_colon_rule_is_a_comment_and_delete_takes_no_argument(fallout4):
+    """Zeta's space bridge rules off its steps with `:----`; its cryo room calls `MarkForDelete 1`."""
+    src = ('scn T\nshort x\nbegin OnActivate\n\t:----------\n\t; a step\n\t:----------\n\tif (x == 0)\n'
+           '\t\tSprayRef.MarkForDelete 1 ;gone\n\tendif\nend\n')
+    lines = [line.strip() for line in _fallout_conv().convert_standalone('T', src, 'Actor', 'T').splitlines()]
+    assert not any(line.startswith(':') for line in lines) and '; a step' in lines and 'If (myX == 0)' in lines
+    assert 'SprayRef.Delete()  ;gone' in lines
+
+
 def test_a_fragment_hoists_a_declaration_nested_in_an_if():
     """A local declared inside an `if` of a package fragment is declared once."""
     out = '\n'.join(_fallout_conv().convert_fragment(
