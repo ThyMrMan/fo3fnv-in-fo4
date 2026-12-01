@@ -214,7 +214,7 @@ def test_a_dlc_build_leaves_a_master_worldspace_to_the_masters_lod(monkeypatch):
     def world(fid: str, edid: str):
         """A built worldspace stand-in."""
         return types.SimpleNamespace(placement_order=list, world={'FormID': fid, 'EditorID': edid}, fo4_edid=edid,
-                                     export_dir=None, group=lambda b, *p: edid)
+                                     export_dir=None, cells={}, land={}, group=lambda b, *p: edid)
     C._world_groups(builder, [world('000DA726', 'Mojave'), world('01000800', 'Zion')], (None, None))
     assert log == [('group', 'Mojave'), ('begin', 'Zion'), ('group', 'Zion'), ('write',), ('terrain', 'Zion')]
     assert builder.counts["master worldspaces left to the master's LOD"] == 1

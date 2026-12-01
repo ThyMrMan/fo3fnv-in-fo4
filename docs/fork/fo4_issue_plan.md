@@ -66,6 +66,27 @@ One play session can cover most of these. Each row names where to look.
 | Crucified victims hang on their crosses | Medium | Played 1109a: nobody hung; the victims stood at the cross's origin. Fixed 2026-11-09, not built: the marker is FNV's own (in front of the cross), the clips in FNV's frame. The crucifix is its own furniture pose of FNV's clips (an additive subgraph race, FNV's hold, moan and drop). In Nipton: each victim hangs on the cross, not under it; the moan plays; activating one shows FNV's message. Then kill one and watch the fall | [crucifix](fo4_pipeline.md#crucifix) |
 | Frame rate | Gates two L items | An Afterburner run through Freeside, the Strip and Novac; `tools/validate/frame_log.py` summarizes it (routes and logging steps in [world look](fo4_plan_world_look.md)) | [measured](fo4_pipeline.md#region-measured) |
 
+## <a id="no-game"></a>1b. Without a build or the game (2026-11-30)
+
+What the machine alone can check or fix before the next build, in order.
+
+| Item | Size | Why | Doc |
+|---|---|---|---|
+| Run every FO4 test once, in batches | S | Done 2026-11-30: 272 files, 4 failed, all 4 out-of-date tests, fixed. It also showed the Replacements screen listing creatures' attack gear (33 New Vegas, 24 Fallout 3) as converted or matched; a build skips it, and now it says so | [viewers](dev_log.md#viewers-2026-11-30) |
+| Collision on a child node of melee meshes | S | At least 16 have none on the root; a dropped one may not fall. Compare vanilla's WEAP meshes | [melee](fo4_spikes.md#spike-4-fists) |
+| Hit-reaction pops | S | Securitron, cazador, hillfolk, maintenance robot: our hit state has no blend; read vanilla's blend time in its graphs | [creatures](fo4_creature_viewer.md#first-run) |
+| Thermic Lance's grip | S | 12 clips; try other FO4 weapons' clips in the viewer | [melee](fo4_gun_hold_viewer.md#melee-first-run) |
+| The about 55 exit idles | M | 34 to 95 units off: the marker or the measure | [furniture](fo4_furniture_viewer.md#first-run) |
+| Fist wrapper's bones | S | Read `PowerFistWrappingBehavior`'s bone list, so the viewer shows fists as the game does | [limits](fo4_gun_hold_viewer.md#melee-limits) |
+| First-person holds | M | The hold viewer is third person only; the player mostly sees this one | [limits](fo4_gun_hold_viewer.md#melee-limits) |
+| Outfits beside FNV's | M | Wrists, collars and loose cloth are open; the pose check has no window | [rework](fo4_outfit_rework_plan.md#steps) |
+| Effects and materials | M | Glow, particles and projectile looks, never seen beside FNV's | [look](fo4_look.md#order) |
+| Dialogue option list | M | Every menu's options without the game, beyond the menu audit's checks 1 to 3 | [menu audit](fo4_menu_audit.md#phases) |
+| FNV's melee and unarmed clips | XL | The next animation phase; the viewer can now judge it | [phase 5](fo4_plan_animation.md#p5) |
+
+The preflight, menu and story audits read a built plugin, so they come after
+the build: run them before the push.
+
 ## <a id="small"></a>2. Small (S)
 
 | Item | Impact | First step | Doc |

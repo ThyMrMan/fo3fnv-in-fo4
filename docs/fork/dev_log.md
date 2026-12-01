@@ -65,6 +65,8 @@ fixed the same day, all of it built into no plugin and played by nobody yet:
 | `9ec33905` to `0fb9fc9a` | Bartenders, stools, special idle furniture, captives, wall leans, floor sits, seats from behind |
 | `b2c02da2` | Poses FNV gives single actors; Anchorage's picture pose |
 | `a70fe413`, `0608e883` | Liberty Prime's markers and scripted idles |
+| `7b18412e` | Melee and unarmed in the hold viewer; melee meshes turned half round, fists on FNV's meshes, the Shishkebab's tank left out |
+| `ab103707` | `test_fo4_weapon_ids` had failed since `ca01f461` (11-28): its stand-in lacked fields `_write` reads |
 
 Builds these need: FalloutNV, Fallout 3 and every add-on.
 

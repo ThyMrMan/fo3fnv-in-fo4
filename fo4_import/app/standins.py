@@ -1,9 +1,9 @@
 """The Replacements screen's left column: the source game's forms by category and what stands in for each now.
 
 What stands in is asked of the converter's own rules, so the screen never disagrees with a build: a table entry
-(any layer), else the rule (equipment.default_entry for armor and melee weapons, the creature's skeleton folder
-rule), else the converter's own choice (a gun: the closest FO4 gun, picked at build time; other items: a copy of
-FNV's record), else nothing (a creature with no stand-in is skipped).
+(any layer), else for a gun with a model the closest FO4 gun, picked at build time, else the rule
+(equipment.default_entry for armor and other weapons, the creature's skeleton folder rule), else the converter's own
+choice (a copy of FNV's record), else nothing (a creature with no stand-in, and creatures' attack gear, is skipped).
 
 See: docs/fork/fo4_gui.md#replacements-screen
 """
@@ -17,8 +17,8 @@ from fo4_import.nif.convert_static import PREFIX
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.creatures import skeleton_folder
 from fo4_import.spike.equipment import default_entry
-from fo4_import.spike.gun_choice import GUN_TYPES
 from fo4_import.spike.replacements import creature_entry
+from fo4_import.spike.weapon_routes import attack_gear, own_gun
 
 #: Replacement table category -> the source record types listed under it.
 CATEGORY_SIGS = {'weapon': ('WEAP',), 'armor': ('ARMO',), 'consumable': ('ALCH',), 'ammo': ('AMMO',),
@@ -104,11 +104,10 @@ def current(table, form: SourceForm) -> Current:
         return Current(entry, how)
     if form.edid in table:
         return Current(table[form.edid], 'table')
+    if form.sig == 'WEAP' and (own_gun(form.record) or attack_gear(form.record)):
+        return Current(None, 'gun' if own_gun(form.record) else 'none')
     rule = default_entry(form.record, table.rules) if form.sig in ('WEAP', 'ARMO') else None
-    if rule:
-        return Current(rule, 'rule')
-    gun = form.sig == 'WEAP' and int(form.record.get('DNAM.FalloutAnimType', -1)) in GUN_TYPES
-    return Current(None, 'gun' if gun else 'copy')
+    return Current(rule, 'rule' if rule else 'copy')
 
 
 def stats(form: SourceForm) -> dict:

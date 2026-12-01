@@ -539,7 +539,8 @@ in a variable, and one that returns a value.
 None of it is played in full. Beyond play testing:
 
 - **Not started:** [G13](#g13) companion wheel; [G7](#g7) steps 3 to 5
-  (melee and unarmed clips, weapon-out idles, super mutants' own rig); the
+  (melee and unarmed clips, weapon-out idles, super mutants' own rig; the
+  melee [holds](fo4_gun_hold_viewer.md#melee-first-run) are fixed); the
   [crafting menu](fo4_crafting_plan.md#recommendation);
   [TTW](fo4_fo3_plan.md#ttw).
 - **Built in part:** battle music and imagespace intro sounds

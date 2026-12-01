@@ -13,7 +13,10 @@ work folder ([work folder](fo4_gui.md#work-folder)). The build no longer
 runs any Creation Kit tool; it still needs the CK's script sources
 ([CK replacements](fo4_ck_replacements.md)). What each release changed is
 in the [changelog](../../CHANGELOG.md). f3nv-0.23 (2026-11-30) is packed and
-built on the test machines, not tagged or published.
+built on the test machines, not tagged or published. The animation and weapon
+hold fixes found in [the viewers](dev_log.md#viewers-2026-11-30) came after it:
+in no build, not pushed. [What can still be done without the
+game](fo4_issue_plan.md#no-game) before the next one.
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
   story DLC, five add-on packs and about 20 mods. Nearly every system is

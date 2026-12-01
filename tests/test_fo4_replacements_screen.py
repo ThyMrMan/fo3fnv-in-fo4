@@ -20,6 +20,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif import blocks as K
 from fo4_import.nif import file as F
 from fo4_import.spike import replacements as RP
+from fo4_import.spike.creatures import FNV_WEAPON_GEAR
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
 
@@ -36,7 +37,11 @@ def test_current_follows_table_rules_and_converter():
     assert SI.current(table, _form('WEAP', 'WeapKnife')).label == 'table (default)'
     melee = SI.current(table, _form('WEAP', 'WeapX', **{'DNAM.FalloutAnimType': '2'}))
     assert (melee.how, melee.entry.edid) == ('rule', 'BaseballBat')
-    assert SI.current(table, _form('WEAP', 'WeapGun', **{'DNAM.FalloutAnimType': '5'})).how == 'gun'
+    gun = {'DNAM.FalloutAnimType': '5'}
+    assert SI.current(table, _form('WEAP', 'WeapGun', **gun, **{'Model.MODL': 'gun.nif'})).how == 'gun'
+    assert SI.current(table, _form('WEAP', 'WeapGun', **gun)).entry.edid == 'HuntingRifle'
+    gear = {**gun, 'DNAM.Flags1': str(FNV_WEAPON_GEAR)}
+    assert SI.current(table, _form('WEAP', 'WeapClaw', **gear)).how == 'none'
     hat = SI.current(table, _form('ARMO', 'HatX', **{'BMDT.BipedFlags': str(0x400)}))
     assert hat.entry.edid == 'ClothesMobsterhat'
     gecko = SI.current(table, _form('CREA', 'GeckoX', **{'Model.MODL': 'Creatures\\NVGecko\\Skeleton.nif'}))

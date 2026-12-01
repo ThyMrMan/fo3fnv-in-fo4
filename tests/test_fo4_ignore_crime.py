@@ -39,5 +39,5 @@ def test_set_in_char_gen_is_remembered(monkeypatch):
     """CG04's `SetInCharGen 0` and a GetInCharGen read convert to the polyfill's remembered flag."""
     monkeypatch.setenv(TARGET_ENV, FALLOUT4)
     out = _fo4('scn T\nshort x\nbegin GameMode\n  SetInCharGen 0\n  set x to GetInCharGen\nend\n')
-    assert 'TES4Polyfill.SetInCharGen(false)' in out and 'x = TES4Polyfill.GetInCharGen()' in out
+    assert 'TES4Polyfill.SetInCharGen(false)' in out and 'myX = TES4Polyfill.GetInCharGen()' in out
     assert ';NE:' not in out
