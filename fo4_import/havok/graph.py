@@ -97,13 +97,14 @@ class Graph:
                         alignmentBone=-1)
 
     def transitions(self, pairs, effect: str, flags: int = 0) -> str:
-        """A transition array: (event, to state id) pairs, all with `effect` and `flags` (LOCAL_WILDCARD for a state
-        machine's wildcard transitions; 0 for a state's own)."""
+        """A transition array: (event, to state id) pairs with `effect`, or (event, id, own effect), all with `flags`
+        (LOCAL_WILDCARD for a state machine's wildcard transitions; 0 for a state's own)."""
         if not pairs:
             return None
-        rows = [{'triggerInterval': dict(INTERVAL), 'initiateInterval': dict(INTERVAL), 'transition': effect,
+        rows = [{'triggerInterval': dict(INTERVAL), 'initiateInterval': dict(INTERVAL),
+                 'transition': own[0] if own else effect,
                  'condition': None, 'eventId': self.ev(e), 'toStateId': to, 'fromNestedStateId': 0,
-                 'toNestedStateId': 0, 'priority': 0, 'flags': flags} for e, to in pairs]
+                 'toNestedStateId': 0, 'priority': 0, 'flags': flags} for e, to, *own in pairs]
         return self.add('hkbStateMachineTransitionInfoArray', transitions=rows)
 
     def state(self, sid: int, name: str, generator: str, enter=(), exit_=(), to=(), effect=None) -> str:

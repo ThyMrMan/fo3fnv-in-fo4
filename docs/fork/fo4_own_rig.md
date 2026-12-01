@@ -856,6 +856,19 @@ get-up uses).
   wildcard `hitReactionStart`; the two critical actions' IDLEs send it
   (`records.actions`). A rig without hit idles is unchanged.
 - FO4, not FNV's condition, decides when: both play on a crippled limb.
+- <a id="hit-blends"></a>**Blends (2026-11-30, not built or played).** Both ends
+  were instant, and FNV's clips start or end up to 142 units from CombatIdle
+  (cazador, securitron, hillfolk, LegionCreature). In: vanilla's mole rat,
+  stingwing, mirelurk, mirelurk hunter, eyebot, brahmin and yao guai roots and the
+  mosquito's blend 0.1 s on `hitReactionStart` (the FEV hound, gorilla and radstag
+  do not blend), so ours does. Out: on `ReevaluateGraphState` the engine is taken
+  to run `ActionInitializeGraphToBaseState`, not the Instant action (not checked;
+  if the Instant one, the way out stays instant). Vanilla's events for the two (`g_defaultState`) blend in 15 of 24 graphs (0.1 to 0.5 s) and in 1
+  of 24. HitReaction now has its own `g_InitializeGraph` transition, 0.2 s (the
+  clip's lead, the radscorpion's return). The root's wildcard stays instant: the
+  get-up leaves on it and raises `GetUpEnd`, as played. Vanilla has an own and a
+  wildcard transition on one event with different blends (the Handy's
+  `GetFoodState`, `MeleeReadyState`). Attacks already blend 0.1 s as vanilla's.
 
 ## <a id="staggers"></a>Staggers (built 2026-11-30, not played)
 

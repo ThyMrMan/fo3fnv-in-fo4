@@ -298,6 +298,9 @@ def test_a_hit_reaction_picks_its_clip_by_the_struck_part_type(monkeypatch):
     g = maker.g
     state = g.get(maker.hit_reaction())
     assert (state['stateId'], state['name']) == (behavior.HIT_STATE, 'HitReaction')
+    back = g.get(state['transitions'])['transitions'][0]
+    assert (g.events[back['eventId']], back['toStateId']) == (behavior.TO_BASE, 0)
+    assert g.get(back['transition'])['duration'] == -behavior.HIT_LEAD == 0.2
     selector = g.get(g.get(state['generator'])['generator'])
     kids = selector['generators']
     assert len(kids) == 4 and kids[0] == kids[3] != kids[1] == kids[2]
@@ -308,6 +311,22 @@ def test_a_hit_reaction_picks_its_clip_by_the_struck_part_type(monkeypatch):
     assert (back['localTime'], back['relativeToEndOfClip'], g.events[back['event']['id']]) == (
         behavior.HIT_LEAD, 1, 'ReevaluateGraphState')
     assert g.get(none['triggers'])['triggers'][0]['localTime'] == 0.0
+
+
+def test_only_a_hit_reaction_is_blended_into_from_the_root(monkeypatch):
+    """hitReactionStart takes HIT_BLEND, as vanilla's creature roots; the other root events stay instant."""
+    maker = behavior.Builder(type('Rig', (), {'project': 'Test', 'hits': ((0, 'Hit_Torso'),)})(), Path('.'), {}, None)
+    g = maker.g
+    for part, sid in (('ragdoll_and_getup', 1), ('hit_reaction', behavior.HIT_STATE), ('death', 3)):
+        monkeypatch.setattr(maker, part, lambda sid=sid, part=part: g.state(sid, part, None))
+    monkeypatch.setattr(maker, 'creature', lambda: None)
+    maker.build(((), ()))
+    root = next(o['fields'] for o in g.objects if o['class'] == 'hkbStateMachine')
+    rows = g.get(root['wildcardTransitions'])['transitions']
+    times = {g.events[r['eventId']]: g.get(r['transition'])['duration'] for r in rows}
+    assert times.pop(behavior.HIT_EVENT) == behavior.HIT_BLEND == 0.1
+    assert len(times) == len(behavior.ROOT_WILDCARDS) and set(times.values()) == {0.0}
+    assert {r['flags'] for r in rows} == {G.LOCAL_WILDCARD}
 
 
 def test_a_dynamic_idle_plays_on_a_tagging_generator_and_returns_to_idle():

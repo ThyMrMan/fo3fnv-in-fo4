@@ -123,7 +123,7 @@ Steel add no own rig.
 
 | Creature | What is wrong | Whose |
 |---|---|---|
-| Securitron, cazador, hillfolk, Zeta's maintenance robot | hit reactions or attacks start 50-142 units from CombatIdle; FNV's own poses, but our hit state is entered without a blend and may pop | check in game |
+| Securitron, cazador, hillfolk, Zeta's maintenance robot | hit reactions or attacks start 50-142 units from CombatIdle; FNV's own poses, the hit state now [blends](fo4_own_rig.md#hit-blends), attacks did | check in game |
 | Cazador | Idle (stinger 33.6) and TurnLeft (antennae 58.4) do not close | FNV's clip |
 | Securitron | its wheel does not close | harmless |
 | Anchorage's spider mine | run as slow as the walk (77) | small |

@@ -50,12 +50,16 @@ CONTRACT_AFTER = [('iSyncTurnState', G.INT32, 1), ('iIsInSneak', G.INT32, 0), ('
                   ('SpeedSmoothed', G.REAL, 0.0), ('TurnDeltaSmoothed', G.REAL, 0.0), ('Direction', G.REAL, 0.0),
                   ('weaponSpeedMult', G.REAL, 1.0), ('camerafromx', G.REAL, 0.0), ('camerafromy', G.REAL, 0.0),
                   ('camerafromz', G.REAL, 0.0), ('iCombatState', G.INT32, 0), ('iSyncIdleLocomotion', G.INT32, 0)]
-ROOT_WILDCARDS = [('Ragdoll', 1), ('RagdollInstant', 1), ('g_InitializeGraph', 0), ('g_InitializeGraphInstant', 0),
+#: The event ActionInitializeGraphToBaseState's IDLE sends (the return on ReevaluateGraphState).
+TO_BASE = 'g_InitializeGraph'
+ROOT_WILDCARDS = [('Ragdoll', 1), ('RagdollInstant', 1), (TO_BASE, 0), ('g_InitializeGraphInstant', 0),
                   ('DeathAnimation', 3)]
 #: The backward walk's clip role, and the events walking it and walking forward again (ActionMoveBackward, Forward).
 BACK, DIRECTION_EVENTS = 'WalkBackward', ('moveBackward', 'moveForward')
 #: The crippled-limb event, the root state it enters and the template's lead of its clips' ReevaluateGraphState.
 HIT_EVENT, HIT_STATE, HIT_LEAD = 'hitReactionStart', 2, -0.2
+#: Seconds the blends into a hit reaction (vanilla's mole rat, stingwing, mirelurk roots) and out of it take.
+HIT_BLEND, HIT_END_BLEND = 0.1, 0.2
 #: The stagger's event (ActionStaggerStart), and the event ending it, raised STAGGER_LEAD before its clip's end.
 STAGGER_EVENT, STAGGER_DONE, STAGGER_LEAD = 'StaggerMedium', 'returnToDefault', -0.2
 #: The event a gun's fire IDLE sends, per equip slot (the robots' rightArmFireSingle and the like).
@@ -354,7 +358,7 @@ class Builder:
     def hit_reaction(self) -> str:
         """HitReaction (HIT_STATE), under bAnimationDriven: per cHitReactionBodyPart (the struck FO4 part type) its
         rig.hits clip, raising ReevaluateGraphState HIT_LEAD before its end as the template's; a part without one
-        returns at once.
+        returns at once. Its own TO_BASE transition blends where the root's wildcard is instant.
         See: docs/fork/fo4_own_rig.md#hit-reactions
         """
         g, roles = self.g, dict(self.rig.hits)
@@ -365,7 +369,8 @@ class Builder:
         pick = g.bindings([('selectedGeneratorIndex', ('cHitReactionBodyPart', G.INT8, 0))])
         selector = g.add('hkbManualSelectorGenerator', name='HitReactionMSG', generators=kids, variableBindingSet=pick)
         body = g.with_modifiers('HitReaction', [g.is_active('HitReaction_AnimDriven', ['bAnimationDriven'])], selector)
-        return g.state(HIT_STATE, 'HitReaction', body)
+        return g.state(HIT_STATE, 'HitReaction', body, to=[(TO_BASE, 0)],
+                       effect=g.blend_effect('HitReactionEnd', HIT_END_BLEND))
 
     def build(self, template_names: tuple) -> G.Graph:
         """The finished root graph; `template_names` is (events, variables) to carry after its own."""
@@ -376,7 +381,7 @@ class Builder:
         wildcards = list(ROOT_WILDCARDS)
         if self.rig.hits:
             states.append(self.hit_reaction())
-            wildcards.append((HIT_EVENT, HIT_STATE))
+            wildcards.append((HIT_EVENT, HIT_STATE, g.blend_effect('HitReactionBlend', HIT_BLEND)))
         machine = g.machine('Root', states, 0, wildcards, g.blend_effect('InstantBlend', 0.0))
         events, variables = template_names
         mine = {v[0] for v in g.variables}
