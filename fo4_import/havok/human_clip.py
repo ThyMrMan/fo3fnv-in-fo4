@@ -327,14 +327,16 @@ def repeated(anim, start: float, end: float, times: int):
     return anim
 
 
-def matching_pose(fnv: Skeleton, fo4: Skeleton) -> dict:
-    """{FNV bone: 4x4 world delta} turning each FNV part about its joint onto its FO4 part's rest direction."""
+def matching_pose(fnv: Skeleton, fo4: Skeleton, bones: dict = BONES, ends: dict = PART_ENDS,
+                  follow: dict = FOLLOW) -> dict:
+    """{FNV bone: 4x4 world delta} turning each FNV part (`ends`) about its joint onto its FO4 part's (`bones`) rest
+    direction, a bone of `follow` as its leader."""
     turns = {}
-    for bone, end in PART_ENDS.items():
+    for bone, end in ends.items():
         span = fnv.world[fnv.index[end]][3, :3] - fnv.world[fnv.index[bone]][3, :3]
-        fo4_span = fo4.world[fo4.index[BONES[end]]][3, :3] - fo4.world[fo4.index[BONES[bone]]][3, :3]
+        fo4_span = fo4.world[fo4.index[bones[end]]][3, :3] - fo4.world[fo4.index[bones[bone]]][3, :3]
         turns[bone] = rotation_between(span, fo4_span, np.array([0.0, 0.0, 1.0]))
-    turns.update({bone: turns[leader] for bone, leader in FOLLOW.items()})
+    turns.update({bone: turns[leader] for bone, leader in follow.items()})
     deltas = {}
     for bone, turn in turns.items():
         at = fnv.world[fnv.index[bone]][3, :3]

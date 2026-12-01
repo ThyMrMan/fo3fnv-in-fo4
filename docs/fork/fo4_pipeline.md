@@ -3861,6 +3861,31 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       vanilla's `MQ101Kellogg` (template flags 0x3).
     - *Scope.* Special idle furniture (slot 22) alone. No other furniture of
       the 2 games and 9 add-ons has one.
+  - <a id="creature-furniture"></a>*Liberty Prime's markers (2026-11-30; not
+    built).* Broken Steel's six, the only creature furniture of the 2 games
+    and 9 add-ons, played nothing. Only `DLC03LibertyPrimeClimbDownMarker2of2`
+    is used (`DLC03PrimeScaleMountain` has Prime, placed on it, use it); the
+    stomp marker's package is in no list (his script stomps by `PlayIdle`),
+    the other four are not placed and no idle names the hook punch's.
+    - *Records.* Prime is FO4's own (`EncLibertyPrime`), so each marker is as
+      `LibertyPrimeStepUp`: its own keyword with `FurnitureScaleActorToOne` and
+      the two through-geometry ones, MNAM Enter With Weapon Drawn, and an entry
+      of an additive race on `LibertyPrimeRace` playing `SingleAnimFurniture`'s
+      one clip (`creature_furniture.py`).
+    - *Clip.* FO3's, retargeted onto FO4's skeleton by a bone table
+      (`CREATURES`). The legs are solved so each ankle is FO3's, less the 8.9
+      FO3's rests higher, as the clip's travel (2,540 ahead and 832 down the
+      cliff, in the body; the actor stays at the marker) is over real ground.
+      Prime's pistons point at their other half, as in vanilla's clips (0.1 to
+      0.4 degrees off in four); the left shoulder's two bones turn alike (as
+      vanilla's); the hip plates take the thigh's turn (roughly, as vanilla's).
+      The shoulder plates stay with the chest, which vanilla moves partly with
+      the arm.
+    - *Left out:* the clips' `Enum: CameraShake` keys. Frame 0 is the rest pose
+      at the marker and frame 1 is on the cliff, as in FO3.
+    - *Not this:* the idles Prime's script plays by `PlayIdle` (stomp, hook
+      punch, scan, wall punch, steps back, point back, brace) are still left
+      out as `no human clip`.
   - <a id="station-entry"></a>*Crafting stations enter from every side
     (2026-11-07, after play; not built).* The reloading bench could not
     be used: the player went to the wrong spot. A converted station

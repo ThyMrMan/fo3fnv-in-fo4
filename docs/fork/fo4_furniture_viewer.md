@@ -123,4 +123,6 @@ the fourth, [fixed](fo4_pipeline.md#wall-lean); the floor sits the fifth,
 - The check is only on the first placement and one frame; the window shows the
   rest. An unplaced spot has only its own mesh around it.
 - A `hand` of 30 or more is a pose that differs, not a float.
+- A [creature's marker](fo4_pipeline.md#creature-furniture) (Liberty Prime's)
+  shows no clips: the figures are human.
 - FNV's bodies are naked and both stand at scale 1.

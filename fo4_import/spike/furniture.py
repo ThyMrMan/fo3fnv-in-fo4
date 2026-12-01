@@ -61,6 +61,10 @@ IDLE_KEYWORDS = {'BarKeeping': ('FurnitureScaleActorToOne', 'AnimFurnBartender',
                  'PushUps': ('AnimFurnPushUps',)}
 #: The keywords of special idle furniture with its own pose (traded for the bare AnimFurn), as NPCMortarOperation's.
 POSED_KEYWORDS = ('FurnitureScaleActorToOne', 'AnimFurn', 'FurnitureSpecial')
+#: The keywords of creature furniture with its own clip, as LibertyPrimeStepUp's; its MNAM flag Enter With Weapon Drawn.
+CREATURE_KEYWORDS = ('FurnitureScaleActorToOne', 'AnimFurn', 'FurnitureAllowExitThroughGeometry',
+                     'FurnitureAllowEnterThroughGeometry')
+ENTER_DRAWN = 0x00800000
 #: The start of the keywords HumanRaceSubGraphData picks a furniture's animations by; the one that only allows eating.
 ANIM_KEYWORD, EATING = 'AnimFurn', 'AnimFurnAllowEating'
 #: SNAM entry byte of vanilla's standing furniture (NPCBartender, NPCPushUps): every side.
@@ -220,13 +224,13 @@ def own_words(words: tuple, own: 'str | None') -> tuple:
     return tuple(own if own and word.startswith(ANIM_KEYWORD) and word != EATING else word for word in words)
 
 
-def standing(marks: list, idles: tuple, own: 'str | None' = None) -> 'tuple | None':
+def standing(marks: list, idles: tuple, own: 'str | None' = None, posed: tuple = POSED_KEYWORDS) -> 'tuple | None':
     """The FO4 keywords of FNV standing furniture with mesh `marks`, its special idle from FNV idle groups `idles`
-    (furniture_idles), with pose keyword `own`; () for a special idle FO4 has no furniture for and no pose; None when
-    it is not standing furniture."""
+    (furniture_idles), with pose keyword `own` among `posed`; () for a special idle FO4 has no furniture for and no
+    pose; None when it is not standing furniture."""
     slots = {m[4] for m in marks}
     if slots == {SPECIAL}:
-        return own_words(IDLE_KEYWORDS.get(special_idle(idles), POSED_KEYWORDS if own else ()), own)
+        return own_words(IDLE_KEYWORDS.get(special_idle(idles), posed if own else ()), own)
     words = SLOT_KEYWORDS.get(slots.pop()) if len(slots) == 1 else None
     return words and own_words(words, own)
 
@@ -282,7 +286,9 @@ def furniture(fid: int, rec: dict, model: str, bounds: tuple, marks: list, keywo
     words, marker = ((FLOOR_BED_KEYWORDS, FLOOR_BED_MARKER) if floor else (BED_KEYWORDS, BED_MARKER)) if bed \
         else slotted[1:] if slotted else (SEAT_KEYWORDS, '')
     own = own_pose(marks, idles, int(rec['FormID'], 16), poses) if poses and not placed else None
-    stand = None if placed else standing(marks, idles, own)
+    creature = bool(own) and poses.creature(own)
+    flags |= ENTER_DRAWN if creature else 0
+    stand = None if placed else standing(marks, idles, own, CREATURE_KEYWORDS if creature else POSED_KEYWORDS)
     if stand is not None:
         motion = own and poses.motion(own) or (motions or {}).get(marks[0][4], (0.0, 0.0, 0.0))
         placed, words = entered(marks, active, motion), stand

@@ -41,6 +41,7 @@ from fo4_import.pipeline.export_index import asset_root, export_file, export_rec
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import sitting_idles as S
+from fo4_import.spike.creature_furniture import CreatureFurniture
 from fo4_import.spike.furniture import (CRUCIFIED, EATING, FLOOR_SIT, IDLE_KEYWORDS, RESTRAINED_SIT, SIT_STOOL,
                                         SLOT_SEATS, SPECIAL, WALL_LEAN, enter_motion, furniture_idles, markers,
                                         special_idle)
@@ -122,6 +123,7 @@ class FurniturePoses:
         self.builder, self.meshes, self.used = builder, asset_root(export_dir, 'meshes'), {}
         self.export_dir, self.plugin, self.sitting = export_dir, plugin_stem(export_dir), None
         self.actors, self.targets, self.scanned = {}, {}, False
+        self.creatures = CreatureFurniture(builder, export_dir)
 
     def keyword(self, slot: int, furniture: int = 0) -> 'str | None':
         """FNV marker slot `slot`'s own pose keyword (_named) on FNV `furniture` (FormID); None without a pose."""
@@ -135,8 +137,14 @@ class FurniturePoses:
         """Whether pose `edid` (keyword) has meal clips."""
         return not set(MEAL).isdisjoint(self.used[edid].clips)
 
+    def creature(self, edid: str) -> bool:
+        """Whether keyword `edid` is creature furniture's."""
+        return edid in self.creatures.used
+
     def motion(self, edid: str) -> 'tuple | None':
         """The enter_motion() of pose `edid`'s enter clip; None when it moves no one."""
+        if self.creature(edid):
+            return None
         enter = self.used[edid].clips.get(ENTER_CLIP)
         return enter_motion(str(self.meshes / enter.kf)) if enter and enter.moves else None
 
@@ -244,7 +252,7 @@ class FurniturePoses:
         records = self._group(group)
         if records:
             return self._special(group, [r for r in records if allowed_on(r, furniture)])
-        return None if group in IDLE_KEYWORDS else self._acted(furniture)
+        return None if group in IDLE_KEYWORDS else self._acted(furniture) or self.creatures.keyword(furniture)
 
     def marker(self, group: str, listed: list) -> 'str | None':
         """`keyword` of an FNV idle marker listing idles `listed` (FormIDs), its flavors `group`'s idles playing the
@@ -286,7 +294,8 @@ class FurniturePoses:
 
     def write(self, data_dir: Path) -> None:
         """Convert each handed-out pose's clips into `data_dir`, and write its keyword, its entry's list of files and
-        the race mapping them."""
+        the race mapping them; the creature furniture's too."""
+        self.creatures.write(data_dir)
         if not self.used:
             return
         builder, entries = self.builder, []

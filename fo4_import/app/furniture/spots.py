@@ -174,13 +174,13 @@ class Shop:
                      if w in self.poses.used), {})
 
     def _held(self, slot: int, idles: tuple) -> 'PoseClip | None':
-        """The FNV clip an actor at marker `slot` ends in: its enter animation, or its special idle's."""
+        """The FNV clip a human at marker `slot` ends in: its enter animation, or its special idle's."""
         if slot in F.ENTER_ANIMS:
             return PoseClip(F.ENTER_ANIMS[slot])
         tried = [self.idles.names.get(n.lower()) for g in idles for n in (SPECIALS.get(g, ('',))[0], g)]
         tried += [kid for g in idles for kid in sorted(self.idles.kids.get(self.idles.names.get(g.lower(), 0), ()))]
         models = [model_of(self.idles.records.get(fid, {})) for fid in tried]
-        return next((PoseClip(m) for m in models if m.endswith('.kf') and (self.meshes / m).is_file()), None)
+        return next((PoseClip(m) for m in models if m.startswith(FNV_HUMAN) and m.endswith('.kf') and (self.meshes / m).is_file()), None)
 
     def _markers(self) -> list:
         """The idle markers standing in as posed furniture (idle_markers.POSED)."""
