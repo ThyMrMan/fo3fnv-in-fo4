@@ -8,6 +8,9 @@ import math
 import struct
 from types import SimpleNamespace
 
+import numpy as np
+
+from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
 from fo4_import.spike import furniture as F
 from tes5_import.base.tes5_reader import subrecords
 
@@ -24,6 +27,7 @@ def test_bar_and_wall_markers_take_vanilla_standing_keywords():
     lacks (CookingStove) keeps a marker without keywords; a seat is not standing furniture."""
     assert F.standing([(0, 0, 0, 0, F.SPECIAL)], ('BarKeeping',)) == F.IDLE_KEYWORDS['BarKeeping']
     assert F.standing([(0, 0, 0, 0, F.WALL_LEAN)], ()) == F.SLOT_KEYWORDS[F.WALL_LEAN]
+    assert F.standing([(0, 0, 0, 0, F.WALL_LEAN)], (), 'FNV_Own') == ('FNV_Own', *F.SLOT_KEYWORDS[F.WALL_LEAN][1:])
     assert F.standing([(0, 0, 0, 0, F.SPECIAL)], ('CookingStove',)) == ()
     assert F.standing([(0, 0, 0, 0, F.SIT_FRONT)], ()) is None
 
@@ -116,9 +120,17 @@ def test_floor_beds_take_vanilla_sides_from_where_the_marker_lies():
 
 def test_a_held_pose_without_bip01_leaves_the_actor_at_its_marker():
     """The crucifix pose moves only the body; the actor stays at its marker."""
-    pose = SimpleNamespace(translation=SimpleNamespace(x=3.6, y=59.4, z=179.4),
-                           rotation=SimpleNamespace(w=0.0, x=0.0, y=0.0, z=1.0))
-    assert F.motion({'Bip01 NonAccum': pose}) == (0.0, 0.0, 0.0)
+    pose = BoneTrack('Bip01 NonAccum', np.array([(3.6, 59.4, 179.4)] * 2), np.array([(0.0, 0.0, 0.0, 1.0)] * 2))
+    assert F.motion(DecodedClip('c', 1.0, 0, 1.0, np.arange(2), [pose])) == (0.0, 0.0, 0.0)
+
+
+def test_an_enter_clips_travel_and_turn_move_its_marker():
+    """Bip01's travel, and NonAccum's turn to the nearest quarter, clockwise."""
+    yaw = np.array([0.0, math.pi / 4, math.pi / 2 + 0.1]) / 2
+    turn = np.stack([np.cos(yaw), 0 * yaw, 0 * yaw, np.sin(yaw)], axis=1)
+    tracks = [BoneTrack('Bip01', np.array([(1.0, 2.0, 0.0), (1.0, 5.0, 0.0), (4.0, 12.0, 0.0)])),
+              BoneTrack('Bip01 NonAccum', np.zeros((3, 3)), turn)]
+    assert F.motion(DecodedClip('c', 1.0, 0, 1.0, np.arange(3), tracks)) == (3.0, 10.0, 1.5 * math.pi)
 
 
 def test_the_crucifix_is_a_restrained_sit_at_fnvs_marker():

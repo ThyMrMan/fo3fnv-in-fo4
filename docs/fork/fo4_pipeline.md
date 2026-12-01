@@ -9917,6 +9917,23 @@ actor leans at the marker, facing its heading. Wall-lean furniture now
 moves and turns its markers by that enter motion, as stools and floor
 seats already did (`furniture.entered`): `FNV_WallMarker`'s marker
 becomes (0, 31.2, 0, 180°). Only the FURN record changes.
+*Own pose (2026-11-30, found by the
+[furniture viewer](fo4_furniture_viewer.md#first-run); not built).* FO4's lean
+crosses its arms (hands 35 from FNV's hanging ones). Slot 19 furniture
+(`WallMarker`: 352 placed in New Vegas, 147 in Fallout 3) plays FNV's
+`WallLean` clips, as [the stools](#stools): enter, hold, exit, two flavors,
+talk and listen, on `FurnitureNoMirrorBehavior`. The other wall-lean keywords
+stay.
+- *The Pitt's work markers* are slot 19 too, with trees of their own: its
+  shovelers, welders and auto-axe slaves (24 placed) leaned on a wall.
+- *Left out:* `WallLeanSmoking`, which FNV plays only for `SmokerFaction`
+  members (411 New Vegas NPCs); a pose's flavors are for everyone. An idle
+  asking for a faction itself is skipped; a branch asking (the Pitt's ledge)
+  names the furniture's users. FO4's side walk-ins, walk-outs and
+  body-size offset go: FNV has none.
+- *The enter motion* is read through the KF decoder (`furniture.motion`), as
+  `DLCPittAutoAxeEnter` holds plain keys, which the old reader crashed on. All
+  other markers are unchanged.
 
 <a id="talk-facing"></a>**An idle marker's actor leaves it to talk (built 2026-11-27, not yet played).**
 Lucas Simms said his greeting with his back to the player. What turns a

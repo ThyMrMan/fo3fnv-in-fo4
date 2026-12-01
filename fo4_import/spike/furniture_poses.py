@@ -17,6 +17,7 @@ See: docs/fork/fo4_pipeline.md#bar-lean
 See: docs/fork/fo4_pipeline.md#stools
 See: docs/fork/fo4_pipeline.md#special-idles
 See: docs/fork/fo4_pipeline.md#captives
+See: docs/fork/fo4_pipeline.md#wall-lean
 """
 
 import hashlib
@@ -37,7 +38,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import sitting_idles as S
 from fo4_import.spike.furniture import (CRUCIFIED, IDLE_KEYWORDS, RESTRAINED_SIT, SIT_STOOL, SLOT_SEATS, SPECIAL,
-                                        enter_motion)
+                                        WALL_LEAN, enter_motion)
 from fo4_import.spike.idle_props import IdleProps
 from fo4_import.spike.idles import FO4_CLIPS, counted_loops
 from fo4_import.spike.mutant_subgraphs import additive_race
@@ -96,7 +97,7 @@ MEAL, MEAL_FACTS = ({'EatStart.hkx': ENTER, 'EatIdle.hkx': HELD, 'EatVar1.hkx': 
 GRAPH = 'Actors\\Character\\Behaviors\\FurnitureNoMirrorBehavior.hkx'
 SEAT_GRAPH = 'Actors\\Character\\Behaviors\\FurnitureBehavior.hkx'
 #: The graph of each FNV marker slot whose pose is the one FNV's sitting idles give the furniture.
-SEATS = {SIT_STOOL: SEAT_GRAPH, RESTRAINED_SIT: GRAPH}
+SEATS = {SIT_STOOL: SEAT_GRAPH, RESTRAINED_SIT: GRAPH, WALL_LEAN: GRAPH}
 DIALOGUE_GRAPH = 'Actors\\Character\\Behaviors\\DialogueBehavior.hkx'
 #: SRAF of vanilla's furniture entries: role 2, third person.
 FURNITURE_ENTRY = struct.pack('<HH', 2, 0)

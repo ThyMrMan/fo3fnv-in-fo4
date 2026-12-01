@@ -181,6 +181,21 @@ def test_captives_kneel_with_fnvs_hands_and_toes(shop):
             assert apart(f'{side}Leg_Calf', f'Bip01 {side} Calf') < 2.0
 
 
+def test_wall_leans_play_fnvs_own_lean(shop):
+    """Arms down as FNV's, talking and listening clips of its own, its two flavors and no smoking (smokers only)."""
+    key = next(k for k in shop.spots if k.startswith('furniture: WallMarker'))
+    spot = shop.spots[key]
+    clips = shop.poses.used[spot.words[0]].clips
+    files = [clips[n].kf.split(chr(92))[-1] for n in ('PoseA_Idle1.hkx', 'PoseA_Talk_M1.hkx', 'PoseA_Listen1.hkx')]
+    assert files == ['dynamicidle_walllean.kf', 'wallleanlegdowntalka.kf', 'wallleanlegdownlistena.kf']
+    assert sum('Flavor' in n for n in clips) == 2 and not any('smok' in c.kf for c in clips.values())
+    session = Session(shop, Trials(shop.out, ()))
+    session.pick(spot)
+    mine, own = session.frames('PoseA_Idle1', 50)
+    for side in 'LR':
+        assert np.linalg.norm(mine[f'{side}Arm_Hand'][3, :3] - own[f'Bip01 {side} Hand'][3, :3]) < 3.0
+
+
 def test_only_a_stool_with_a_meal_allows_eating(shop):
     """The own keyword for vanilla's; AnimFurnAllowEating where FNV eats."""
     spots = {s.base: s.words for k, s in shop.spots.items() if '(slot 15)' in k}

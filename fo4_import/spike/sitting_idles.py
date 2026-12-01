@@ -23,6 +23,8 @@ DIALOGUE, EATING = 4, 10
 FACTS = {name: 0 for name in ('GetSleeping', 'GetIsID', 'IsPC1stPerson', 'GetIsAlerted', 'GetAttacked', 'IsTalking',
                               'IsChild', 'IsLastIdlePlayed', 'GetIsUsedItem', 'GetIsUsedItemType', 'GetEquipped',
                               'GetCurrentAIProcedure')}
+#: What is so of them for an idle itself: one asking for a faction is for some of a furniture's users (smokers).
+IDLE_FACTS = {'GetInFaction': 0}
 
 
 class SittingIdles:
@@ -48,10 +50,10 @@ class SittingIdles:
         """The record paths below `parent` to each idle that may play, to the first that is sure to."""
         out = []
         for rec in self.ordered(parent):
-            held = self.holds(rec, known)
+            fid = int(rec['FormID'], 16)
+            held = self.holds(rec, known if fid in self.idles.kids else {**known, **IDLE_FACTS})
             if held is False:
                 continue
-            fid = int(rec['FormID'], 16)
             found = [[rec, *path] for path in self._paths(fid, known)] if fid in self.idles.kids else \
                 [[rec]] if rec.get('Model.MODL', '').lower().endswith('.kf') else []
             out += found

@@ -18,6 +18,8 @@ See: docs/fork/fo4_spikes.md#spike-2-furniture
 import math
 
 from fo4_import.face.fnv_head import NifFormat
+from fo4_import.havok.human_clip import rooted
+from fo4_import.havok.kf_cache import decoded
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 
@@ -98,53 +100,26 @@ def markers(path: str) -> list:
 
 
 def enter_motion(path: str) -> tuple:
-    """(right, forward, turn) an FNV enter animation moves the actor from its marker (motion())."""
-    data = NifFormat.Data()
-    with open(path, 'rb') as f:
-        data.read(f)
-    return motion({cb.get_node_name().decode(): cb.interpolator for b in data.roots
-                   if isinstance(b, NifFormat.NiControllerSequence) for cb in b.controlled_blocks})
+    """motion() of the FNV enter animation at `path`, from its marker."""
+    return motion(decoded(path)[0])
 
 
-def motion(nodes: dict) -> tuple:
-    """(right, forward, turn) of an animation's {node: interpolator}: Bip01's travel in the actor's frame and Bip01
-    NonAccum's turn, to the nearest quarter turn. A held pose without Bip01 (the crucifix) moves only the body:
-    the actor stays at its marker.
+def motion(clip) -> tuple:
+    """(right, forward, turn) decoded `clip` moves its actor (rooted), the turn to the nearest quarter turn. A held
+    pose without Bip01 (the crucifix) moves only the body: the actor stays at its marker.
     See: docs/fork/fo4_pipeline.md#crucifix
     """
-    if 'Bip01' not in nodes:
+    samples = rooted(clip)[1]
+    if samples is None:
         return 0.0, 0.0, 0.0
-    moves, turns = list(nodes['Bip01'].get_translations()), list(nodes['Bip01 NonAccum'].get_rotations())
-    return (moves[-1][0] - moves[0][0], moves[-1][1] - moves[0][1],
-            _quarter(forward_yaw(turns[-1]) - forward_yaw(turns[0])))
-
-
-def forward_yaw(q: tuple) -> float:
-    """The yaw of +Y turned by quaternion `q` (w, x, y, z)."""
-    return math.atan2(*_rotated(q, (0.0, 1.0, 0.0))[:2])
-
-
-def _quarter(angle: float) -> float:
-    """`angle` to the nearest quarter turn, in [0, tau)."""
-    return round(angle / QUARTER) * QUARTER % math.tau
+    right, forward, _, yaw = samples[-1]
+    return right, forward, round(-yaw / QUARTER) * QUARTER % math.tau
 
 
 def enter_motions(meshes_dir) -> dict:
     """{marker slot: enter_motion()} of the ENTER_ANIMS under FNV's `meshes_dir`."""
     paths = {slot: meshes_dir / anim for slot, anim in ENTER_ANIMS.items()}
     return {slot: enter_motion(str(path)) for slot, path in paths.items() if path.is_file()}
-
-
-def _rotated(q: tuple, v: tuple) -> tuple:
-    """Vector `v` rotated by quaternion `q` (w, x, y, z)."""
-    w, qv = q[0], q[1:]
-    c = _cross(qv, v)
-    return tuple(a + 2 * (w * b + d) for a, b, d in zip(v, c, _cross(qv, c)))
-
-
-def _cross(a: tuple, b: tuple) -> tuple:
-    """a x b."""
-    return a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
 
 
 def _right(heading: float) -> tuple:
@@ -251,7 +226,16 @@ def standing(marks: list, idles: tuple, own: 'str | None' = None) -> 'tuple | No
     slots = {m[4] for m in marks}
     if slots == {SPECIAL}:
         return own_words(IDLE_KEYWORDS.get(special_idle(idles), POSED_KEYWORDS if own else ()), own)
-    return SLOT_KEYWORDS.get(slots.pop()) if len(slots) == 1 else None
+    words = SLOT_KEYWORDS.get(slots.pop()) if len(slots) == 1 else None
+    return words and own_words(words, own)
+
+
+def own_pose(marks: list, idles: tuple, fid: int, poses) -> 'str | None':
+    """The pose keyword `poses` gives FNV standing furniture `fid` with mesh `marks` and FNV idle groups `idles`."""
+    slots = {m[4] for m in marks}
+    if slots == {SPECIAL}:
+        return poses.special(special_idle(idles), fid)
+    return poses.keyword(WALL_LEAN, fid) if slots == {WALL_LEAN} else None
 
 
 def furniture_idles(idles: list) -> dict:
@@ -296,8 +280,7 @@ def furniture(fid: int, rec: dict, model: str, bounds: tuple, marks: list, keywo
     flags = (SLEEP | MUST_EXIT_TO_TALK) if bed else SIT
     words, marker = ((FLOOR_BED_KEYWORDS, FLOOR_BED_MARKER) if floor else (BED_KEYWORDS, BED_MARKER)) if bed \
         else slotted[1:] if slotted else (SEAT_KEYWORDS, '')
-    special = poses and not placed and {m[4] for m in marks} == {SPECIAL}
-    own = poses.special(special_idle(idles), int(rec['FormID'], 16)) if special else None
+    own = own_pose(marks, idles, int(rec['FormID'], 16), poses) if poses and not placed else None
     stand = None if placed else standing(marks, idles, own)
     if stand is not None:
         motion = own and poses.motion(own) or (motions or {}).get(marks[0][4], (0.0, 0.0, 0.0))

@@ -96,7 +96,8 @@ day. 25 special-idle furniture (428 placed) played nothing, as FO4's
 special-idle groups have no match: 22 now play
 [FNV's own idles](fo4_pipeline.md#special-idles), 3 have none in FNV either and
 are no longer flagged. `FFCaptiveMarker` (10 and 13 placed), FO4's prisoner
-sit, was the third, [fixed](fo4_pipeline.md#captives). 3 and 6 are left (male,
+sit, was the third, [fixed](fo4_pipeline.md#captives); Fallout 3's WallMarker
+the fourth, [fixed](fo4_pipeline.md#wall-lean). 3 and 5 are left (male,
 2026-11-30):
 
 - FloorWorkMarker and FFCaptiveMarker (kneeling) flag the seat, which is not a
@@ -114,5 +115,5 @@ sit, was the third, [fixed](fo4_pipeline.md#captives). 3 and 6 are left (male,
 - The check is only on the first placement and one frame; the window shows the
   rest. An unplaced spot has only its own mesh around it.
 - A `hand` of 30 or more is a pose that differs, not a float. Fallout 3's
-  WallMarker and benches lean and sit another way than FNV's idles there.
+  benches sit another way than FNV's idles there.
 - FNV's bodies are naked and both stand at scale 1.
