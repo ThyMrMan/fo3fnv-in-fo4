@@ -3883,9 +3883,25 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       the arm.
     - *Left out:* the clips' `Enum: CameraShake` keys. Frame 0 is the rest pose
       at the marker and frame 1 is on the cliff, as in FO3.
-    - *Not this:* the idles Prime's script plays by `PlayIdle` (stomp, hook
-      punch, scan, wall punch, steps back, point back, brace) are still left
-      out as `no human clip`.
+    - <a id="creature-idles"></a>*His scripted idles (2026-11-30; not
+      built).* The seven Broken Steel's script plays by `PlayIdle` (stomp, hook
+      punch, scan, wall punch, steps back, point back, brace) were left out as
+      `no human clip`. Each is now an IDLE as Prime's own dynamic idles
+      (`LibertyPrimeRootBehavior`, `dyn_Activation`, loose) on FO3's clip,
+      retargeted the same way. Any other idle in a `CREATURES` folder follows
+      when used: of all 11 exports only Fallout 3's `LPpylonShake`, which two
+      of its packages play (`MQ11PrimeShutDownGate`, `MQ11PrimeToGatePKG04`).
+      - *Travel.* The hook punch, steps back and brace move `Bip01` (624 ahead,
+        450 and 81 back): the actor moves by root motion, as vanilla's turns
+        do, and the planted feet stay where FO3's are (0.1 over all frames).
+      - *Loop.* Brace loops forever in FO3. Prime's graph has no looping event
+        and none of vanilla's 102 `dyn_Activation` idles writes loop counts, so
+        it plays once (8.4 seconds; the script disables Prime after about 2).
+      - *Scan.* FO3 hangs a scan fan (ANIO) from the head; FO4's Prime has its
+        own scan grid on the same bone (`LibertyPrimeAnimObject`), shown
+        through the clip with vanilla's events.
+      - *Left out:* the camera shakes, as above: `CameraShake` wants a duration
+        FO3's key does not give.
   - <a id="station-entry"></a>*Crafting stations enter from every side
     (2026-11-07, after play; not built).* The reloading bench could not
     be used: the player went to the wrong spot. A converted station

@@ -1,9 +1,11 @@
-"""FNV creature furniture (slot 22 markers a creature's idle names) played by a vanilla creature standing in for it.
+"""FNV creature furniture (slot 22 markers a creature's idle names) and that creature's other idles, played by a
+vanilla creature standing in for it.
 
 FO3's Liberty Prime walks out of its own furniture markers (the cliff it climbs down). Fallout 4's Prime does the same
 with single-play furniture: a keyword, the SingleAnimFurniture graph and one clip, Activate. FNV's clip is retargeted
 onto the stand-in's skeleton (CREATURES' bones, feet kept where FNV's are), and an additive race on the stand-in's race
-maps the furniture's own keyword to it.
+maps the furniture's own keyword to it. Idles its script plays are dynamic idles on the stand-in's graph
+(idles.py), converted the same way.
 
 See: docs/fork/fo4_pipeline.md#creature-furniture
 """
@@ -23,14 +25,16 @@ from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.writer import pack_fo4_record
+from fo4_import.havok.anim_props import DRAW, DRAW_DELAY, LOAD, UNEQUIP
 from fo4_import.havok.anim_text import entry_files_listed
 from fo4_import.havok.gun_anim_text import ANIM_TEXT, entry_id
 from fo4_import.havok.gun_clips import HUMAN_SUBGRAPHS
-from fo4_import.havok.human_clip import SOUND_KEY, TRACK_NAME, UNIT_SCALE, matching_pose
+from fo4_import.havok.human_clip import SOUND_KEY, TRACK_NAME, UNIT_SCALE, matching_pose, rooted
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.pipeline.elric_cache import write_new
-from fo4_import.pipeline.export_index import asset_root, export_file
+from fo4_import.pipeline.export_index import asset_root, export_file, export_records
 from fo4_import.pipeline.work_cache import cached
+from fo4_import.rig.assets import patch_motion
 from fo4_import.spike import records as R
 from fo4_import.spike.furniture import furniture_idles
 from fo4_import.spike.mutant_subgraphs import additive_race
@@ -49,7 +53,8 @@ ANIMATIONS = 'Fallout4 - Animations.ba2'
 class StandIn:
     """A vanilla creature FNV's plays as: its race, animation folder and skeleton (under Meshes), {FNV bone: its bone},
     {FNV bone: the FNV bone its part runs to}, {its bone: the mapped bone whose turn it takes}, the bone that carries
-    the body, and [(its bone, the bone it points at)], both ways."""
+    the body, [(its bone, the bone it points at)], both ways, and its behavior graph, (once, looped) idle events and
+    {FNV ANIO model: its own ANIO}."""
     race: int
     folder: str
     skeleton: str
@@ -58,6 +63,9 @@ class StandIn:
     twins: dict
     com: str
     rods: tuple
+    graph: str
+    events: tuple
+    props: dict
 
 
 def _prime_side(side: str) -> tuple:
@@ -89,7 +97,9 @@ def _prime() -> StandIn:
     up = {'Bip01 Spine': 'Bip01 Spine3', 'Bip01 Spine3': 'Bip01 Neck', 'Bip01 Neck': 'Bip01 Head'}
     return StandIn(0x108019, 'Actors\\LibertyPrime\\Animations',
                    'meshes\\actors\\libertyprime\\characterassets\\skeleton.hkx', {**trunk, **lb, **rb},
-                   {**up, **le, **re}, {**lt, **rt}, 'COM', _prime_rods())
+                   {**up, **le, **re}, {**lt, **rt}, 'COM', _prime_rods(),
+                   'Actors\\LibertyPrime\\Behaviors\\LibertyPrimeRootBehavior.hkx', ('dyn_Activation',) * 2,
+                   {'dlc03\\animobjects\\dlc03primescaneffectsanimobject.nif': 'LibertyPrimeAnimObject'})
 
 
 #: FNV skeleton folder (lower case, under meshes) -> the vanilla creature that plays its furniture.
@@ -137,7 +147,7 @@ class CreatureFurniture:
         for edid, rec in sorted(self.used.items()):
             actor = stand_in(rec)
             folder = f'{actor.folder}\\{FOLDER}\\{edid}'
-            self.convert(rec, data_dir / 'Meshes' / folder / CLIP)
+            convert(builder, self.export_dir, rec, data_dir / 'Meshes' / folder / CLIP)
             keyword = builder.keywords[edid]
             builder.writer.add_record('KYWD', R.pack_kywd(keyword, edid, 0))
             entries.setdefault(actor.race, []).append(
@@ -155,18 +165,20 @@ class CreatureFurniture:
                 'RACE', builder.writer.derive_formid(SITE, edid), 0,
                 b''.join(pack_subrecord(s.decode(), b) for s, b in subs)))
 
-    def convert(self, rec: dict, out: Path) -> None:
-        """FNV IDLE `rec`'s clip on its stand-in's skeleton, its `Sound:` keys as events, written to `out`;
-        work-cached."""
-        actor, kf = stand_in(rec), self._clip(rec)
-        skeleton = Archives(FALLOUT4_DIR / 'Data', ANIMATIONS).read(actor.skeleton)
-        fnv = export_file(self.export_dir, 'meshes', folder_of(rec), 'skeleton.nif')
-        clip = decoded(str(kf))[0]
-        events = [(t, event) for t, edid in sounds_of(clip.text_keys)
-                  if (event := self.builder.creatures.sounds.named(edid))]
-        inputs = (kf.read_bytes(), skeleton, fnv.read_bytes(), pickle.dumps((actor, events), protocol=5))
-        write_new(out, cached('creature_pose', __name__, inputs,
-                              lambda: _converted(clip, actor, skeleton, fnv, events, out)))
+
+def convert(builder, export_dir: Path, rec: dict, out: Path, travels: bool = False) -> None:
+    """FNV IDLE `rec`'s clip of `export_dir` on its stand-in's skeleton, its `Sound:` keys and props as `builder`'s
+    events, written to `out`, with root motion when it `travels`; work-cached."""
+    actor, kf = stand_in(rec), export_file(export_dir, 'meshes', rec['Model.MODL'].lower())
+    skeleton = Archives(FALLOUT4_DIR / 'Data', ANIMATIONS).read(actor.skeleton)
+    fnv = export_file(export_dir, 'meshes', folder_of(rec), 'skeleton.nif')
+    clip = decoded(str(kf))[0]
+    clip, motion = rooted(clip) if travels else (clip, None)
+    events = [(t, event) for t, edid in sounds_of(clip.text_keys) if (event := builder.creatures.sounds.named(edid))]
+    events += prop_events(rec, export_records(export_dir, 'ANIO'), actor, float(clip.duration))
+    inputs = (kf.read_bytes(), skeleton, fnv.read_bytes(), pickle.dumps((actor, events, motion), protocol=5))
+    write_new(out, cached('creature_pose', __name__, inputs,
+                          lambda: _converted(clip, actor, skeleton, fnv, events, motion, out)))
 
 
 def folder_of(rec: dict) -> str:
@@ -183,6 +195,13 @@ def sounds_of(text_keys) -> list:
     """[(seconds, SOUN EditorID)] of a clip's `Sound:` keys, one key line each."""
     lines = [(float(t), line.partition(':')) for t, text in text_keys for line in text.splitlines()]
     return [(t, name.strip()) for t, (kind, _, name) in lines if kind.strip().lower() == SOUND_KEY]
+
+
+def prop_events(rec: dict, anios, actor: StandIn, duration: float) -> list:
+    """[(seconds, event)] showing `actor`'s own prop for IDLE `rec`'s one of `anios`."""
+    models = [a.get('Model.MODL', '').lower() for a in anios if a.get('DATA.Idle') == rec['FormID']]
+    names = [actor.props[model] for model in models if model in actor.props]
+    return [e for n in names for e in ((0.0, LOAD + n), (DRAW_DELAY, DRAW + n), (duration, UNEQUIP))]
 
 
 def fo4_skeleton(raw: bytes) -> tuple:
@@ -246,12 +265,14 @@ def _smooth(turns: np.ndarray) -> np.ndarray:
     return turns
 
 
-def _converted(clip, actor: StandIn, skeleton: bytes, fnv: Path, events: list, out: Path) -> bytes:
-    """moved_clip() with `events` written to `out`; its bytes."""
+def _converted(clip, actor: StandIn, skeleton: bytes, fnv: Path, events: list, motion, out: Path) -> bytes:
+    """moved_clip() with `events` and root `motion` samples (None: none) written to `out`; its bytes."""
     fo4, pose = fo4_skeleton(skeleton)
     moved = moved_clip(clip, actor, fo4, Skeleton.from_nif(str(fnv)))
     anim = clip_to_animation_data(moved, fo4.names, pose, events)
     anim.bone_names = [TRACK_NAME] * anim.num_tracks
     out.parent.mkdir(parents=True, exist_ok=True)
     write_fo4_animation(str(out), anim)
+    if motion:
+        patch_motion(out, motion)
     return out.read_bytes()

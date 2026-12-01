@@ -1,4 +1,4 @@
-"""Broken Steel's Liberty Prime markers: single-play furniture for FO4's Prime, on FO3's clips.
+"""Broken Steel's Liberty Prime markers and scripted idles: FO4's Prime on FO3's clips.
 
 See: docs/fork/fo4_pipeline.md#creature-furniture
 """
@@ -15,7 +15,9 @@ from asset_convert.havok.clip_retarget import Skeleton
 from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.havok import anim_offsets
 from fo4_import.havok.gun_clips import subgraph_entries
+from fo4_import.havok.human_clip import rooted
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.spike import creature_furniture as CF
@@ -30,6 +32,8 @@ needs_data = pytest.mark.skipif(not (EXPORT / 'IDLE.txt').exists() or not FO4_ES
                                 reason='needs the BrokenSteel export and Fallout4.esm')
 #: The marker Prime climbs down the cliff on, and the one no idle names.
 CLIMB, HOOK_PUNCH = 0x01002E43, 0x01002E4B
+#: The idles his script plays (PlayIdle): the hook punch, the scan and the brace (looped forever in FNV).
+PUNCH_IDLE, SCAN_IDLE, BRACE_IDLE = 0x01002E4A, 0x01005324, 0x01002292
 EDID = 'FNV_AnimFurnDLC03LibertyPrimeClimbDown2of2'
 PRIME = CF.CREATURES['creatures\\libertyprime']
 
@@ -101,6 +105,48 @@ def test_primes_feet_stay_where_fnvs_are_and_its_pistons_meet():
         rest = (fo4.world[k][3, :3] - fo4.world[i][3, :3]) @ np.linalg.inv(fo4.world[i][:3, :3])
         now = (world[k][3, :3] - world[i][3, :3]) @ np.linalg.inv(world[i][:3, :3])
         assert rest @ now / np.linalg.norm(rest) / np.linalg.norm(now) > 0.9999
+
+
+@needs_data
+def test_a_scripted_idle_plays_on_primes_graph_moving_the_actor(poses, tmp_path):
+    """FO4's event and clip path; FNV's Bip01 travel is the actor's, so the planted feet stay where FNV's are."""
+    record, clip = _built(poses, PUNCH_IDLE, tmp_path)
+    assert (first_sub(record, b'DNAM'), first_sub(record, b'ENAM')) == (PRIME.graph.encode() + b'\0', b'dyn_Activation\0')
+    samples = anim_offsets.motion(clip.read_bytes()).samples
+    assert len(samples) == 81 and np.allclose(samples[-1][:2], (-46.5, 624.0), atol=0.1)
+    fo4, _ = CF.fo4_skeleton(Archives(FALLOUT4_DIR / 'Data', CF.ANIMATIONS).read(PRIME.skeleton))
+    fnv = Skeleton.from_nif(str(export_file(EXPORT, 'meshes', 'creatures\\libertyprime', 'skeleton.nif')))
+    punch, _ = rooted(decoded(str(EXPORT / 'meshes/creatures/libertyprime/idleanims/dlc03libertyprimehookpunch.kf'))[0])
+    moved, ankle = CF.moved_clip(punch, PRIME, fo4, fnv), fo4.index['RLeg_Ankle']
+    at = [fo4.fk(CF.posed(moved, fo4, f))[ankle][3, :2] + samples[f][:2] for f in (36, 60)]
+    assert np.allclose(*at, atol=0.5)
+
+
+@needs_data
+def test_the_scan_shows_fo4s_own_scan_grid(poses, tmp_path):
+    """Vanilla's object, hung from the head as FNV's scan fan is."""
+    _, clip = _built(poses, SCAN_IDLE, tmp_path)
+    events = [a.text for a in parse_fo4_animation(clip.read_bytes()).annotations if 'AnimObj' in a.text]
+    assert events == ['AnimObjLoad.LibertyPrimeAnimObject', 'AnimObjDraw.LibertyPrimeAnimObject', 'AnimObjUnequip']
+
+
+@needs_data
+def test_an_idle_looped_forever_plays_once(poses, tmp_path):
+    """Prime's graph has no looping event: the brace writes no loop counts."""
+    record, _ = _built(poses, BRACE_IDLE, tmp_path)
+    assert first_sub(record, b'ENAM') == b'dyn_Activation\0' and first_sub(record, b'DATA')[:3] == b'\x00\x00\x01'
+
+
+def _built(poses, fnv: int, out: Path) -> tuple:
+    """(IDLE subrecords, clip written under `out`) of FNV idle `fnv` of `poses`' build."""
+    idles, writer = poses.builder.idles, poses.builder.writer
+    poses.builder.fnv_id = lambda fid: fid
+    poses.builder.ids, poses.builder.script_vars = SimpleNamespace(is_own=lambda fid: False), {}
+    assert idles.idle(fnv) == fnv
+    idles.used = {fnv: fnv}
+    idles.write(out)
+    record = writer.records['IDLE'][-1][24:]
+    return record, out / 'Meshes' / first_sub(record, b'GNAM').rstrip(b'\0').decode()
 
 
 def _fnv_pose(clip, fnv: Skeleton, frame: int) -> np.ndarray:

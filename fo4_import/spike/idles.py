@@ -7,7 +7,8 @@ when FNV loops the idle forever) and the clip converted onto FO4's skeleton
 (GNAM, under Actors\\Character\\Animations\\<plugin>\\). It keeps FNV's
 conditions, parent and previous idles when built, and replay delay; an idle
 without a parent is loose, as vanilla's loose dynamic idles are. An idle
-whose clip is missing or not a human one is left out. A clip that starts
+whose clip is missing or neither a human one, an own rig's nor a stand-in
+creature's (creature_furniture.CREATURES) is left out. A clip that starts
 seated is a flavor idle on the chair's furniture graph (dyn_Flavor, or
 dyn_FlavorLooping when FNV loops it forever), as vanilla's seated flavor
 idles are: it plays inside the sitting pose and returns to it, never
@@ -32,6 +33,7 @@ from fo4_import.havok.human_clip import HumanClips
 from fo4_import.pipeline.export_index import asset_root, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
+from fo4_import.spike.creature_furniture import convert, stand_in
 from fo4_import.spike.idle_props import IdleProps
 from fo4_import.spike.say_topics import conditions_of, parsed
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
@@ -105,13 +107,15 @@ class Idles:
     def _reason(self, fnv: int) -> str:
         """`_left_out` of FNV idle `fnv`'s clip, worked out once."""
         if fnv not in self.checked:
-            self.checked[fnv] = self._left_out(self.records.get(fnv, {}).get('Model.MODL', ''))
+            self.checked[fnv] = self._left_out(self.records.get(fnv, {}))
         return self.checked[fnv]
 
-    def _left_out(self, model: str) -> str:
-        """Why an idle playing `model` is left out; '' when it converts (a human clip, or one in an own rig's folder),
-        SEATED when it converts seated."""
-        if rig_of(model, self.builder.creatures.routes) and (self.meshes / model).is_file():
+    def _left_out(self, rec: dict) -> str:
+        """Why FNV idle `rec` is left out; '' when it converts (its clip a human one, a vanilla stand-in creature's or
+        one in an own rig's folder), SEATED when it converts seated."""
+        model = rec.get('Model.MODL', '')
+        ours = stand_in(rec) or rig_of(model, self.builder.creatures.routes)
+        if ours and (self.meshes / model).is_file():
             return ''
         if not model.lower().startswith(FNV_HUMAN) or not (self.meshes / model).is_file():
             return 'no human clip'
@@ -245,7 +249,7 @@ class Idles:
             if fnv in self.bridged:
                 self._bridge(fnv, rec, conditions, played)
             kind = ' (ambient tree)' if fnv in self.tree else ' (seated flavor)' if played[0] == FURNITURE_GRAPH \
-                else ' (own rig)' if played[2] == RIG_EVENTS else ''
+                else ' (own rig)' if played[2] == RIG_EVENTS else ' (stand-in creature)' if stand_in(rec) else ''
             self.builder.counts['IDLE' + kind] += 1
 
     def _bridge(self, fnv: int, rec: dict, conditions: bytes, played: tuple) -> None:
@@ -257,10 +261,15 @@ class Idles:
 
     def _played(self, fnv: int, rec: dict, group: bool, data_dir: Path) -> tuple:
         """(behavior graph, clip under Meshes, (once, looped) events) of handed-out idle `fnv`: a group node plays
-        no clip; a clip in an own rig's folder plays on that rig (Rigs.idle_clip), a human one on the human root or,
-        seated, as the chair graph's flavor.
+        no clip; a stand-in creature's plays on its graph, one in an own rig's folder on that rig (Rigs.idle_clip),
+        a human one on the human root or, seated, as the chair graph's flavor.
         See: docs/fork/fo4_own_rig.md#idles
         """
+        actor = None if group else stand_in(rec)
+        if actor:
+            clip = f'{actor.folder}\\{self.plugin}\\{Path(rec["Model.MODL"]).stem}.hkx'
+            convert(self.builder, self.export_dir, rec, data_dir / 'Meshes' / clip, True)
+            return actor.graph, clip, actor.events
         rig = None if group else rig_of(rec.get('Model.MODL', ''), self.builder.creatures.routes)
         if rig:
             name = rec['Model.MODL'][len(rig.folder) + 1:]
@@ -355,12 +364,12 @@ def counted_loops(rec: dict) -> int:
 
 def pack_idle(fid: int, rec: dict, conditions: bytes, clip: tuple, links: tuple) -> bytes:
     """FO4 IDLE `fid` of FNV idle `rec` playing `clip` (behavior graph, clip path, (once, looped) events; a group
-    node's clip empty: no event, no clip) under `links` (FO4 parent, previous)."""
-    loops = loops_of(rec)
-    data = struct.pack('<BBBBH', *(loops if loops == FOREVER else (0, 0)), 0 if links[0] else LOOSE, 0,
+    node's clip empty: no event, no clip) under `links` (FO4 parent, previous); a lone event never loops."""
+    forever = loops_of(rec) == FOREVER and clip[2][0] != clip[2][1]
+    data = struct.pack('<BBBBH', *(FOREVER if forever else (0, 0)), 0 if links[0] else LOOSE, 0,
                        int(rec.get('DATA.ReplayDelay', 0) or 0))
     subs = pack_string_subrecord('EDID', rec['EditorID']) + conditions
     subs += pack_string_subrecord('DNAM', clip[0])
-    subs += pack_string_subrecord('ENAM', clip[2][loops == FOREVER]) if clip[1] else b''
+    subs += pack_string_subrecord('ENAM', clip[2][forever]) if clip[1] else b''
     subs += pack_subrecord('ANAM', struct.pack('<II', *links)) + pack_subrecord('DATA', data)
     return pack_fo4_record('IDLE', fid, 0, subs + (pack_string_subrecord('GNAM', clip[1]) if clip[1] else b''))
