@@ -103,7 +103,8 @@ class Shop:
                 self.poses.write_clip(source, self.out / 'Meshes' / self.poses.folder(pose.name) / clip)
         if spot.kind == IDLE:
             (clip, path), = spot.clips.items()
-            self.idles.clips.write(spot.fnv[clip].kf, self.out / path)
+            travels = self.idles.travels(self.idles.records[spot.base])
+            self.idles.clips.write(spot.fnv[clip].kf, self.out / path, travels=travels)
         return spot
 
     def _furniture(self) -> list:

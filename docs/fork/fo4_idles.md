@@ -87,8 +87,32 @@ one track per FO4 bone (`anim_fo4.write_fo4_animation`).
   and `IdleSitFemaleReactingToViolence`).
 - **Not covered yet:** a prop's motion below its chain and its visibility
   keys ([converted props](#converted-props)), creature clips (18 of the 115 line
-  idles), female-only clips, and root motion (FO4's dynamic idle plays in
-  place; the clip's root track is dropped).
+  idles) and female-only clips.
+
+### <a id="travel"></a>Travel (2026-11-30, not built)
+
+FNV moves an actor by Bip01's travel since the clip's first frame. Our dynamic
+idles kept Bip01 in the body, so a clip that starts with Bip01 away from 0 played
+that far from its actor (an exit from a chair or bed 35 to 73 units, Megaton's
+dying soldier 95), and one that walks snapped back at its end, or on every loop
+(Freeside's drunk: 247 units a loop).
+
+- **Vanilla travels by root motion.** Of Fallout4.esm's 44 `dyn_Activation` idles
+  that read, 9 carry over 5 units of it (the ending's walk 890, a door kick 35),
+  and none starts over 12 units from its actor.
+- **Ours now** start at their actor (`leaning`), and a clip played once or a count
+  of times travels as root motion (`rooted` without the turn, which stays in the
+  body), each loop going on from the last (`travelled_on`). A seated clip (a
+  flavor in a chair) and one looped forever travel in the body: the graph loops
+  the whole clip, and root motion would carry the actor off.
+- **One file per loop count.** Idles of one `.kf` with other loop counts shared
+  one clip, and the last written won (the drunk's 4, 7 and 1; push-ups; cowering;
+  8 clips in New Vegas, 7 in Fallout 3). A counted clip's name now ends in `_x4`,
+  a forever one's in `_loop`.
+- **Built idles it moves** (the last builds' records): New Vegas 25 of 195 start
+  over 3 units off and 13 travel over 10; Fallout 3 31 and 16 of 240.
+- Not checked in the game: that a converted idle's root motion moves the actor as
+  vanilla's does.
 
 ### <a id="props"></a>Props
 

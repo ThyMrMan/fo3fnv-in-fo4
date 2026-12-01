@@ -283,12 +283,19 @@ class Idles:
         """Convert FNV idle `rec`'s clip into `data_dir` (PROBE's when it names `rec`); its path under Meshes."""
         if PROBE.get(rec['EditorID']):
             return self._probe(*PROBE[rec['EditorID']], data_dir)
-        clip = Path(FO4_CLIPS, self.plugin, rec['Model.MODL'][len(FNV_HUMAN):]).with_suffix('.hkx')
+        clip = Path(FO4_CLIPS, self.plugin, rec['Model.MODL'][len(FNV_HUMAN):])
+        clip = clip.with_name(f'{clip.stem}{played_as(rec)}.hkx')
         self.props = self.props or IdleProps(self.builder, self.export_dir, self.clips)
         props = self.props.get(int(rec['FormID'], 16))
-        self.clips.write(rec['Model.MODL'], data_dir / 'Meshes' / clip, props, counted_loops(rec))
+        self.clips.write(rec['Model.MODL'], data_dir / 'Meshes' / clip, props, counted_loops(rec), self.travels(rec))
         self.builder.counts['idle clip with a prop'] += bool(props)
         return clip
+
+    def travels(self, rec: dict) -> bool:
+        """Whether FNV idle `rec`'s clip moves its actor: not seated, nor forever.
+        See: docs/fork/fo4_idles.md#travel
+        """
+        return loops_of(rec) != FOREVER and not self.clips.seated(rec['Model.MODL'])
 
     def _probe(self, vanilla: str, encoded: bool, seconds: 'float | None', data_dir: Path) -> Path:
         """The clip a PROBE idle plays: vanilla's own path, or its clip decoded and written by our encoder,
@@ -360,6 +367,14 @@ def counted_loops(rec: dict) -> int:
     """FNV idle `rec`'s loop max when counted (over 1, not forever); else 0."""
     loops = loops_of(rec)
     return loops[1] if loops != FOREVER and loops[1] > 1 else 0
+
+
+def played_as(rec: dict) -> str:
+    """What FNV idle `rec`'s loops add to its clip's name.
+    See: docs/fork/fo4_idles.md#travel
+    """
+    loops = counted_loops(rec)
+    return f'_x{loops}' if loops else '_loop' if loops_of(rec) == FOREVER else ''
 
 
 def pack_idle(fid: int, rec: dict, conditions: bytes, clip: tuple, links: tuple) -> bytes:

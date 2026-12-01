@@ -1906,13 +1906,14 @@ def test_converted_clip_leaves_its_track_names_blank(monkeypatch, tmp_path):
     clips = HC.HumanClips.__new__(HC.HumanClips)
     clips.meshes, clips.fnv, clips.fo4, clips.deltas, clips.pose = tmp_path, None, SimpleNamespace(names=['Root']), {}, {}
     monkeypatch.setattr(HC, 'decoded', lambda path: [SimpleNamespace(duration=1.0)])
+    monkeypatch.setattr(HC, 'leaning', lambda clip: clip)
     monkeypatch.setattr(HC, 'retarget_clip', lambda *a, **k: None)
     monkeypatch.setattr(HC, 'clip_to_animation_data',
                         lambda *a: SimpleNamespace(num_tracks=2, bone_names=['Root', 'COM']))
     monkeypatch.setattr(HC, 'write_fo4_animation', lambda path, anim: written.append(anim.bone_names))
     (tmp_path / 'out').mkdir()
     (tmp_path / 'out' / 'x.hkx').write_bytes(b'')
-    clips._converted('x.kf', tmp_path / 'out' / 'x.hkx', (), 0)
+    clips._converted('x.kf', tmp_path / 'out' / 'x.hkx', (), 0, False)
     assert written == [['', '']]
 
 

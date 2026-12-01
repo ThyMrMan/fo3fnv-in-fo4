@@ -111,9 +111,11 @@ the fourth, [fixed](fo4_pipeline.md#wall-lean); the floor sits the fifth,
 - FloorWorkMarker and FFCaptiveMarker (kneeling) flag the seat, which is not a
   float: the COM is 1.3 from FNV's pelvis and the knees 1.4 from FNV's. The two
   bodies' thigh points reach differently far down to the knee.
-- Idles: 229 of 803 have a hand or foot over 6 from FNV's. 161 are within 6 to
-  10 (dynamic idles have no arm chains). About 55 are 34 to 95 off; those are
-  mostly exits from a chair or bed, whose Bip01 starts away from the marker.
+- Idles (male, 2026-11-30): 230 of 803 in New Vegas had a hand or foot over 6 from
+  FNV's, 73 of them 12 to 95 off; now 136, none over 8.9 (dynamic idles have no arm
+  chains). Fallout 3: 112, none over 8.9. Neither the marker nor the measure was at
+  fault: our clips kept Bip01's place in the body
+  ([travel](fo4_idles.md#travel)), exits from a chair or bed the most.
 
 ## <a id="limits"></a>Limits
 

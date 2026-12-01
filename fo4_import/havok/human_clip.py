@@ -108,24 +108,27 @@ class HumanClips:
         self.fnv = Skeleton.from_nif(str(export_meshes / FNV_SKELETON))
         self.deltas = matching_pose(self.fnv, self.fo4)
 
-    def write(self, kf: str, out: Path, props=(), loops: int = 0) -> None:
+    def write(self, kf: str, out: Path, props=(), loops: int = 0, travels: bool = False) -> None:
         """_converted() of FNV clip `kf` written to `out`; work-cached.
         See: docs/fork/fo4_idles.md#clip-cache
         """
-        inputs = ((self.meshes / kf).read_bytes(), pickle.dumps((tuple(props), loops), protocol=5), *self.skeletons)
-        write_new(out, cached('human_clip', __name__, inputs, lambda: self._converted(kf, out, props, loops)))
+        inputs = ((self.meshes / kf).read_bytes(), pickle.dumps((tuple(props), loops, travels), protocol=5), *self.skeletons)
+        write_new(out, cached('human_clip', __name__, inputs, lambda: self._converted(kf, out, props, loops, travels)))
 
-    def _converted(self, kf: str, out: Path, props, loops: int) -> bytes:
+    def _converted(self, kf: str, out: Path, props, loops: int, travels: bool) -> bytes:
         """The FO4 clip of FNV clip `kf` (under meshes) showing `props`, its loop section (loop_section) played
-        `loops` times when over 1, written to `out`; its bytes."""
+        `loops` times when over 1, its travel moving the actor when it `travels`, written to `out`; its bytes.
+        See: docs/fork/fo4_idles.md#travel
+        """
         clip = decoded(str(self.meshes / kf))[0]
+        clip, motion = rooted(clip, False) if travels else (leaning(clip), None)
         moved = retarget_clip(clip, self.fnv, self.fo4, BONES, self.deltas, translated=(COM,))
         events = [(0.0, HEAD_TRACKING[0]), (float(clip.duration), HEAD_TRACKING[1])]
         for prop in props:
             events += prop.events(clip.text_keys, float(clip.duration))
             moved.tracks.append(prop.track(clip, self.fnv))
         repeat = looped(clip, loops)
-        self._save(moved, spread(events, repeat), out, repeat)
+        self._save(moved, spread(events, repeat), out, repeat, motion)
         return out.read_bytes()
 
     def write_pose(self, source, out: Path, sound, props=(), held=()) -> None:
@@ -169,19 +172,21 @@ class HumanClips:
             own = [e for e in own if not is_prop(e[1])]
         elif held:
             own = among(own, held, spread([(float(clip.duration), '')], repeat)[0][0])
-        self._save(moved, spread(events, repeat) + own, out, repeat)
-        if motion is not None:
-            patch_motion(out, motion)
+        self._save(moved, spread(events, repeat) + own, out, repeat, motion)
         return out.read_bytes()
 
-    def _save(self, moved, events: list, out: Path, repeat: tuple = None) -> None:
-        """Write retargeted clip `moved` with `events` [(time, text)] to `out`, its tracks unnamed, a section
-        `repeat` (start, end, times) played that many times (repeated)."""
+    def _save(self, moved, events: list, out: Path, repeat: tuple = None, motion: list = None) -> None:
+        """Write retargeted clip `moved` with `events` [(time, text)] and root `motion` to `out`, its tracks unnamed, a
+        section `repeat` (start, end, times) played that many times (repeated, travelled_on)."""
         anim = clip_to_animation_data(moved, self.fo4.names, self.pose, events)
-        anim = repeated(anim, *repeat) if repeat else anim
+        if repeat:
+            motion = motion and travelled_on(motion, *repeated_frames(anim, *repeat[:2]), repeat[2])
+            anim = repeated(anim, *repeat)
         anim.bone_names = [TRACK_NAME] * anim.num_tracks
         out.parent.mkdir(parents=True, exist_ok=True)
         write_fo4_animation(str(out), anim)
+        if motion is not None:
+            patch_motion(out, motion)
 
     def seated(self, kf: str) -> bool:
         """Whether the FNV clip at `kf` starts seated: both thighs near level and the pelvis low (SEATED).
@@ -265,10 +270,10 @@ def pose_clip(clip, piece: 'str | None'):
     return replace(clip, duration=float(times[-1]), times=times, tracks=tracks, text_keys=keys)
 
 
-def rooted(clip) -> tuple:
+def rooted(clip, turns: bool = True) -> tuple:
     """(decoded FNV `clip` with its accumulation root unmoved, root motion samples (x, y, z, yaw) since the first
-    frame or None): the actor travels as Bip01 and turns as NonAccum, to the nearest quarter turn at the end. A clip
-    that leaves Bip01 where it starts moves no actor.
+    frame or None): the actor travels as Bip01 and, when it `turns`, turns as NonAccum, to the nearest quarter turn at
+    the end. A clip that leaves Bip01 where it starts moves no actor.
     See: docs/fork/fo4_pipeline.md#stools
     """
     tracks = {t.bone: t for t in clip.tracks}
@@ -276,7 +281,7 @@ def rooted(clip) -> tuple:
     if root is None or root.translations is None or not np.ptp(root.translations, axis=0).any():
         return replace(clip, tracks=list(tracks.values())), None
     travel, yaw = root.translations - root.translations[0], np.zeros(len(clip.times))
-    if turned is not None and turned.rotations is not None:
+    if turns and turned is not None and turned.rotations is not None:
         yaw = quarter_turned(turned.rotations)
         tracks[TURNED] = unturned(turned, yaw)
     samples = [(*map(float, p), float(a)) for p, a in zip(travel, yaw)]
@@ -315,7 +320,7 @@ def unturned(track, yaw: np.ndarray):
 def repeated(anim, start: float, end: float, times: int):
     """`anim` (anim_fo4.AnimationData) with its frames from `start` to `end` seconds played `times` times, in place;
     its annotations are already timed for the result."""
-    first, last = (round(t / anim.frame_duration) for t in (start, end))
+    first, last = repeated_frames(anim, start, end)
     for track in anim.tracks:
         for name in ('translations', 'rotations', 'scales'):
             keys = getattr(track, name)
@@ -325,6 +330,20 @@ def repeated(anim, start: float, end: float, times: int):
     anim.duration = (anim.num_frames - 1) * anim.frame_duration
     anim.num_blocks = -(-(anim.num_frames - 1) // (anim.max_frames_per_block - 1)) or 1
     return anim
+
+
+def repeated_frames(anim, start: float, end: float) -> tuple:
+    """The frames of `anim` at `start` and `end` seconds."""
+    return tuple(round(t / anim.frame_duration) for t in (start, end))
+
+
+def travelled_on(motion: list, first: int, last: int, times: int) -> list:
+    """Root `motion` samples with those from `first` to `last` played `times` times (repeated), each going on from where
+    the one before ends."""
+    samples = np.array(motion)
+    step = samples[last] - samples[first]
+    parts = [samples[:last], *(samples[first:last] + k * step for k in range(1, times)), samples[last:] + (times - 1) * step]
+    return [tuple(map(float, s)) for s in np.vstack(parts)]
 
 
 def matching_pose(fnv: Skeleton, fo4: Skeleton, bones: dict = BONES, ends: dict = PART_ENDS,
