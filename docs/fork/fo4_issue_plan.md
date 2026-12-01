@@ -77,7 +77,7 @@ What the machine alone can check or fix before the next build, in order.
 | Hit-reaction pops | S | Done 2026-11-30, not built: the hit state blends in and out as vanilla's | [blends](fo4_own_rig.md#hit-blends) |
 | Thermic Lance's grip | S | Looked into 2026-11-30, nothing to change: no FO4 two-handed base does better, and FNV's own hand is as far off; FNV's clips are the fix | [lance](fo4_gun_hold_viewer.md#thermic-lance) |
 | The about 55 exit idles | M | 34 to 95 units off: the marker or the measure | [furniture](fo4_furniture_viewer.md#first-run) |
-| Fist wrapper's bones | S | Read `PowerFistWrappingBehavior`'s bone list, so the viewer shows fists as the game does | [limits](fo4_gun_hold_viewer.md#melee-limits) |
+| Fist wrapper's bones | S | Done 2026-11-30: the viewer holds them, every fist passes; our fist meshes are made in the graph's pose (not built) | [fist graph](fo4_gun_hold_viewer.md#fist-graph) |
 | First-person holds | M | The hold viewer is third person only; the player mostly sees this one | [limits](fo4_gun_hold_viewer.md#melee-limits) |
 | Outfits beside FNV's | M | Wrists, collars and loose cloth are open; the pose check has no window | [rework](fo4_outfit_rework_plan.md#steps) |
 | Effects and materials | M | Glow, particles and projectile looks, never seen beside FNV's | [look](fo4_look.md#order) |

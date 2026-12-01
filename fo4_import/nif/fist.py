@@ -2,7 +2,7 @@
 
 FNV shows one as a right-hand armor addon (the WEAP's BIPL list), skinned to the hand, and for some a rigid part around
 the fist as well (MODL, on the Weapon bone). The addon is fitted to FO4's body as an outfit is (nif.outfit.worn),
-posed as FO4's fist holds its knuckles, and left rigid in the Weapon bone's frame, less what lies on the left hand; the
+posed as FO4's fist graph holds the hand, and left rigid in the Weapon bone's frame, less what lies on the left hand; the
 rigid part is put where it sits on FNV's hand (hand_turn).
 
 See: docs/fork/fo4_spikes.md#spike-4-fists
@@ -32,7 +32,7 @@ from fo4_import.nif.terminal import placed_bounds
 from fo4_import.nif.weapon import FIST, hold_world
 
 #: The FO4 clip a fist is posed in, and the skeleton NIF its skins also need bones of.
-CLIP = 'meshes\\actors\\character\\animations\\h2h\\idle.hkx'
+CLIP = 'meshes\\actors\\character\\animations\\boxingglove\\powerfistrighthandblend.hkx'
 SKELETON = 'meshes\\actors\\character\\characterassets\\skeleton.nif'
 #: The FNV bones the rigid part's place on the hand is read from.
 PALM = tuple(f'Bip01 R {part}' for part in ('Hand', 'Thumb1', 'Finger1', 'Finger2', 'Finger3', 'Finger4'))

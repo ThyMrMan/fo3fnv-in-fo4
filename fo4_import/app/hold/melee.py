@@ -36,6 +36,8 @@ FNV_GRIP = ('Bip01 R Hand', 'Bip01 R Finger2')
 GRIP = HAND, BONES[FNV_GRIP[1]]
 #: A weapon rolled this many degrees from FNV's grip is turned, if its surface then lies this far (units) off itself.
 ROLLED, UNLIKE = 30.0, 0.5
+#: FO4's fist graph, and the clip it takes the hand from in every other.
+FIST_GRAPH, FIST_BLEND = 'powerfistwrappingbehavior.hkx', 'powerfistrighthandblend'
 #: Warning kind: the weapon turned about its length from FNV's grip.
 TURNED = 'roll'
 #: How many points of a mesh are compared with its turned self.

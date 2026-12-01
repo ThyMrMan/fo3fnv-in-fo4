@@ -212,6 +212,19 @@ are the same. One more warning, **roll**, in the ready clip
   off itself. A bat or pipe looks the same turned; so do some thin blades
   (the combat knife), whose edge still faces the wrong way.
 
+### <a id="fist-graph"></a>FO4's fist graph
+
+`Knuckles`, `PowerFist`, `DeathclawGauntlet` and `BoxingGlove` play under
+`PowerFistWrappingBehavior.hkx`: `MeleeBehavior` with a `BSBoneSwitchGenerator`
+taking some bones from `BoxingGlove\PowerFistRightHandBlend` (one pose). They are
+bound to `PowerFistCharacterProperty` of `RaiderCharacter.hkx` (the human
+character): `RArm_Hand`, all right fingers, `Weapon` and its children, the IK
+targets and `AnimObjectR1` to `R3`. The viewer holds them so. In the clips alone
+the `Weapon` bone turns in the hand (to 119 degrees) in 43 of 149: sneaking,
+jumps, relaxed walks; knuckles had 9 clips with the hand off, gauntlets and power
+fists 1 to 5 in the torso, none in the game. Our
+[fist meshes](fo4_spikes.md#spike-4-fists) are made in that pose.
+
 ### <a id="melee-first-run"></a>Before and after (2026-11-30, not built)
 
 As an NPC, male, 135 clips a weapon (149 unarmed). After counts 14 more weapons
@@ -220,11 +233,11 @@ As an NPC, male, 135 clips a weapon (149 unarmed). After counts 14 more weapons
 | | Weapons | Flagged | Roll |
 |---|---|---|---|
 | New Vegas, before | 71 | 37 | 31 |
-| New Vegas, after | 80 | 31 | 0 |
+| New Vegas, after | 80 | 15 | 0 |
 | Fallout 3, before | 46 | 20 | 12 |
-| Fallout 3, after | 51 | 22 | 0 |
+| Fallout 3, after | 51 | 14 | 0 |
 
-Most still flagged are off in 1 to 3 clips. Clips flagged: Thermic Lance 87 to
+No fist is flagged. Most still flagged are off in 1 to 3 clips. Clips flagged: Thermic Lance 87 to
 12, Chainsaw 15 to 0, Shishkebab 9 to 1.
 
 Found and fixed:
@@ -253,20 +266,12 @@ Still flagged:
   10, Board 11; each adds the block to the torso or hand flags); those with
   none (PipeWrench, TireIron, the swords) hold it in one hand, FNV in two. FNV's
   own clips ([phase 5](fo4_plan_animation.md#p5)) are the fix.
-- Knuckles and dog tags: the right hand off in 9 clips; gauntlets and power
-  fists: the torso in 1 to 5. FO4's own fists do the same ([limits](#melee-limits)).
 - Torso: sledgehammers, super sledges and pool cues in 1 to 3 clips each (jumps
   and landings; a longer shaft than the bat's). The Behemoth's hydrant is a giant's, on a
   human body here.
 
 ### <a id="melee-limits"></a>Limits
 
-- A fist's `Weapon` bone turns in the hand (to 119 degrees) in 43 of FO4's 149
-  fist clips: sneaking, jumps, relaxed walks. FO4's `Knuckles`, `PowerFist`,
-  `DeathclawGauntlet` and `BoxingGlove` play the same clips, under
-  `PowerFistWrappingBehavior.hkx`, which lays `PowerFistRightHandBlend` over
-  some bones; the viewer does not. Which bones was not read. That blend's hand
-  is within 0.15 units of the pose ours are made in, so ours sit as FO4's do.
 - The left hand is drawn where the clip puts it. The melee graphs set
   `LeftHandIKOn` only by a `BSIsActiveModifier`, have no IK modifier, and the
   target sits at the `Weapon` bone's origin, so the IK is taken as off; not

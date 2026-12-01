@@ -6,6 +6,7 @@ Frames are row vectors (4x4), as vanilla_worlds gives them.
 See: docs/fork/fo4_gun_hold_viewer.md#limits
 """
 
+import functools
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -17,6 +18,7 @@ from fo4_import.app.hold.ik import GRAPH, Graph
 from fo4_import.app.preview.assembly import assemble
 from fo4_import.app.preview.scene import SHAPES, face_normals, parts_of
 from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.havok import packfile
 from fo4_import.havok.gun_clips import IK_LEFT, LEFT_ARM, THIRD_SKELETON, WEAPON, fo4_skeleton, vanilla_worlds
 from fo4_import.havok.gun_view import homogeneous, with_helpers
 from fo4_import.nif import file as nif_file
@@ -25,6 +27,8 @@ from fo4_import.nif.blocks import Reader, read_tri_shape
 from fo4_import.nif.outfit import bone_data, shape_bones
 
 ASSETS = 'meshes\\actors\\character\\characterassets\\'
+#: The human character (HumanRace's) and its property of the fist graph's bones.
+HUMAN, FIST_PROPERTY = 'meshes\\actors\\character\\characters\\raidercharacter.hkx', 'PowerFistCharacterProperty'
 #: A body's meshes: torso, hands, head.
 BODIES = {'Male': ('malebody.nif', 'malehands.nif', 'basemalehead.nif'),
           'Female': ('femalebody.nif', 'femalehands.nif', 'basefemalehead.nif')}
@@ -48,14 +52,14 @@ def from_assembly(bone: str) -> bool:
     return bone.startswith(WEAPON) or bone[1:].startswith('Arm_Finger')
 
 
-def assembled(anim, pose, names: list):
-    """Clip `anim` with from_assembly's bones held at clip `pose`'s first frame.
+def assembled(anim, pose, names: list, taken=from_assembly):
+    """Clip `anim` with the bones `taken`(name) picks held at clip `pose`'s first frame.
     See: docs/fork/fo4_gun_animation.md#assembly
     """
     count = max((len(t.rotations) for t in anim.tracks if t.rotations), default=1)
     tracks = list(anim.tracks)
     for i, bone in enumerate(names[:len(tracks)]):
-        if from_assembly(bone) and i < len(pose.tracks) and pose.tracks[i].rotations:
+        if taken(bone) and i < len(pose.tracks) and pose.tracks[i].rotations:
             t = pose.tracks[i]
             tracks[i] = SimpleNamespace(rotations=t.rotations[:1] * count, translations=t.translations[:1] * count)
     return SimpleNamespace(tracks=tracks, duration=anim.duration)
@@ -86,8 +90,20 @@ class Rig:
 
     def __init__(self, files):
         """Read both through `files` (Trials)."""
-        self.skeleton = fo4_skeleton(files.read(THIRD_SKELETON))[0]
+        self.files, self.skeleton = files, fo4_skeleton(files.read(THIRD_SKELETON))[0]
         self.nif, self.places = files.read(ASSETS + 'skeleton.nif'), Graph(files.read(GRAPH)).places()
+
+    @functools.cached_property
+    def fist_bones(self) -> set:
+        """The bones FO4's fist graph takes from its blend clip (FIST_PROPERTY of the human character).
+        See: docs/fork/fo4_gun_hold_viewer.md#fist-graph
+        """
+        objects = {o['#']: o for o in packfile.read(self.files.read(HUMAN)).objects}
+        data = next(o['fields'] for o in objects.values() if o['class'] == 'hkbCharacterData')
+        at = objects[data['stringData']]['fields']['characterPropertyNames'].index(FIST_PROPERTY)
+        values = objects[data['characterPropertyValues']]['fields']
+        weights = objects[values['variantVariableValues'][values['wordVariableValues'][at]['value']]]['fields']
+        return {self.skeleton.names[i] for i, w in enumerate(weights['boneWeights']) if w}
 
     def frames(self, anim, frame: int, ik: bool = False) -> list:
         """The bones' frames at `frame` of clip `anim`; `ik`: the left-hand IK run."""

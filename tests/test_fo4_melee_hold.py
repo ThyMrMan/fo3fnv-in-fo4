@@ -47,6 +47,17 @@ def test_a_grip_is_read_in_the_weapons_own_frame():
     assert melee.grip_of(_world((3.0, 0, 0), (0, 0.6, 0)), INDEX)[0] == pytest.approx(180.0)
 
 
+def test_a_fists_hand_is_its_graphs_blend_clips_in_every_clip():
+    """The bones the graph takes are held at the blend clip; a weapon on another graph plays its own."""
+    clip = lambda x: SimpleNamespace(duration=1.0, tracks=[SimpleNamespace(rotations=[(x,)] * 3, translations=[(x,)] * 3)] * 2)
+    out = Session.__new__(Session)
+    out.clips, out.parsed = {k: [k, 'FO4', k] for k in ('sneak', melee.FIST_BLEND)}, {'sneak': clip(1), melee.FIST_BLEND: clip(9)}
+    out.rig = SimpleNamespace(fist_bones={WEAPON}, skeleton=SimpleNamespace(names=['Pelvis', WEAPON]))
+    out.graphs = ['Behaviors\\PowerFistWrappingBehavior.hkx', 'Behaviors\\MeleeBehavior.hkx']
+    assert [t.rotations[0][0] for t in out.posed('sneak').tracks] == [1, 9]
+    assert [t.rotations[0][0] for t in out.posed('sneak', vanilla=True).tracks] == [1, 1]
+
+
 def test_a_roll_is_the_short_way_round():
     """Two grips 20 degrees apart across the turn's end are 20 apart."""
     assert melee.rolled((170.0, 0), (-170.0, 5)) == pytest.approx(20.0)

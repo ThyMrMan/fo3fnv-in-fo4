@@ -7,7 +7,7 @@ import numpy as np
 
 from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
 from fo4_import.app.hold import ik as left_ik, measure, melee
-from fo4_import.app.hold.figure import Figure, Held, Rig, assembled, gun_models
+from fo4_import.app.hold.figure import Figure, Held, Rig, assembled, from_assembly, gun_models
 from fo4_import.app.hold.trial import Trial
 from fo4_import.havok.gun_clips import ASSEMBLY, WEAPON
 
@@ -44,12 +44,15 @@ class Session:
         return self.parsed[path]
 
     def posed(self, clip: str, vanilla: bool = False):
-        """anim() as the game plays it: the gun's bones, its grip and the fingers from WPNAssemblyPose."""
-        anim, pose = self.anim(clip, vanilla), ASSEMBLY.lower()
+        """anim() as the game plays it: the gun's bones, its grip and the fingers from WPNAssemblyPose, a fist's hand
+        from its graph's blend clip."""
+        anim, pose, taken = self.anim(clip, vanilla), ASSEMBLY.lower(), from_assembly
+        if self.graphs[int(vanilla)].lower().endswith(melee.FIST_GRAPH):
+            pose, taken = melee.FIST_BLEND, self.rig.fist_bones.__contains__
         if anim is None or pose not in self.clips or any(word in clip for word in SLAVES):
             return anim
         held = self.anim(pose, vanilla)
-        return anim if held is None else assembled(anim, held, self.rig.skeleton.names)
+        return anim if held is None else assembled(anim, held, self.rig.skeleton.names, taken)
 
     def ik_on(self, clip: str, frame: int, vanilla: bool = False) -> bool:
         """Whether the game's left-hand IK is on at `frame` of `clip`; never for a melee weapon.

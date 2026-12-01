@@ -3124,7 +3124,7 @@ brass knuckles.
 - **FO4's own** (`Knuckles.nif`, `PowerFist.nif`, `BoxingGloves.nif`) are rigid
   meshes on `WEAPON`, right hand only.
 - **Ours:** the addon is fitted to FO4's hand as an outfit (`outfit.worn`, which
-  leaves out the bare hand), posed as FO4's `H2H\idle.hkx` holds its knuckles,
+  leaves out the bare hand), posed as FO4's [fist graph](fo4_gun_hold_viewer.md#fist-graph) holds the hand,
   and left rigid, without its left-hand half. The `MODL`, when not skinned (the
   boxing gloves' and tape's is the left glove), is moved by the turn that best
   puts FNV's right hand and finger roots on FO4's. Its unlit shapes (the power
