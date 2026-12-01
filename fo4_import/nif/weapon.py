@@ -27,7 +27,7 @@ from asset_convert.havok.gun_vocabulary_falloutnv import FNV_BACKPACK
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.nif import file as nif_file, fnv_file
 from fo4_import.nif.blocks import NONE
-from fo4_import.nif.convert_static import HALF_TURN, LEFT_OUT, TURN, NifFormat, lighting_shader
+from fo4_import.nif.convert_static import BSX_COMPLEX, HALF_TURN, LEFT_OUT, TURN, NifFormat, lighting_shader
 from fo4_import.nif.gun import BACKPACK
 from fo4_import.pipeline.export_index import export_file
 
@@ -118,6 +118,13 @@ def hold_world(export_dir: Path, anim_type: int) -> tuple:
     return world_positions(clip, skeleton, 0), skeleton
 
 
+def child_body(nif) -> bool:
+    """Whether `nif`'s collision is on a child node, not the root: a Complex mesh.
+    See: docs/fork/fo4_spikes.md#child-body
+    """
+    return nif.blocks[0][1]['collision'] == NONE and any(b['collision'] != NONE for k, b in nif.blocks if k == 'NiNode')
+
+
 def dress(nif) -> None:
     """Give a converted weapon NIF vanilla's parent bone, BSXFlags and a blood copy of each lit shape."""
     root = nif.blocks[0][1]
@@ -125,11 +132,12 @@ def dress(nif) -> None:
            and nif.blocks[b['shader']][0] == 'BSLightingShaderProperty']
     root['children'] = [_blood(nif, shape) for shape in lit] + root['children']
     flags = [block for kind, block in nif.blocks if kind == 'BSXFlags']
-    for block in flags:
-        block['value'] = BSX
     if not flags:
-        nif.blocks.append(('BSXFlags', {'name': nif.string('BSX'), 'value': BSX}))
+        flags = [{'name': nif.string('BSX'), 'value': BSX}]
+        nif.blocks.append(('BSXFlags', flags[0]))
         root['extra'].append(len(nif.blocks) - 1)
+    for block in flags:
+        block['value'] = BSX | (BSX_COMPLEX if child_body(nif) else 0)
     nif_file.hang_from(nif, PARENT)
 
 

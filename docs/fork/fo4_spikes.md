@@ -3098,9 +3098,16 @@ record (animations, sounds, keywords, reach) but show FNV's mesh
 - **Backpack:** a weapon with WEAP DNAM.Flags1 0x10 (Hide Backpack: the
   Shishkebab) loses its mesh's `Backpack` node, as guns do; it hung at the hand.
 
-- **Not checked in the game:** at least 16 FNV melee meshes (machete, chainsaw, fire
-  axe, golf clubs, hatchet) have their collision on a child node, so the
-  converted root has none; a dropped one may not fall with its mesh.
+- <a id="child-body"></a>**Collision on a child node (2026-11-30, not built or
+  played).** 18 checked FNV weapons (machete, chainsaw, fire axe, golf clubs,
+  hatchet, Thermic Lance) have their body on a child node, flagged Complex
+  (BSXFlags 8) in FNV. Dressing wrote 194 over it. Every vanilla item in
+  `Meshes\Weapons` and `Meshes\Props` that moves and has its one body on a
+  child (101) is Complex, and 64 of the 89 weapons keep shapes outside that
+  node (`10mmpistol.nif`), as ours do. `weapon.dress` now sets 8 when the
+  root has no collision and a child has: 18 of 66 checked meshes, FNV's own
+  bit on 64 (both Shishkebabs lose the tank that made them Complex). Clutter keeps FNV's bit already;
+  guns use FO4's receiver. What the game did with 194 was not seen.
 
 ### <a id="spike-4-fists"></a>Fist weapons on FNV's own meshes (2026-11-30, not built)
 

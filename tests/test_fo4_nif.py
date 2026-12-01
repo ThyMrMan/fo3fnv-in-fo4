@@ -130,6 +130,16 @@ def test_weapon_dress_adds_parent_bone_bsx_and_hidden_blood_copy():
     assert blood['vertices'] == shape['vertices']
 
 
+@pytest.mark.parametrize('root, child, flags', [(-1, 1, W.BSX | C.BSX_COMPLEX), (1, 1, W.BSX), (-1, -1, W.BSX)])
+def test_a_dressed_weapon_is_complex_when_only_a_child_has_its_body(root, child, flags):
+    """Vanilla's Complex flag, on a body under a child node."""
+    nif = _quad_nif()
+    nif.blocks.append(('NiNode', dict(nif.blocks[0][1], collision=child, children=[], extra=[])))
+    nif.blocks[0][1]['collision'] = root
+    W.dress(nif)
+    assert [b['value'] for k, b in nif.blocks if k == 'BSXFlags'] == [flags]
+
+
 def test_headgear_slots_follow_vanillas_hats_glasses_and_masks():
     """FNV flags: the hockey mask keeps the hair (no hair bit), the hat hides it; a body flag is not headgear."""
     assert H.slots(19968) == (46, 47, 48, 49)

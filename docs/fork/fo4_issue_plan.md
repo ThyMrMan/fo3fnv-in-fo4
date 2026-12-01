@@ -73,7 +73,7 @@ What the machine alone can check or fix before the next build, in order.
 | Item | Size | Why | Doc |
 |---|---|---|---|
 | Run every FO4 test once, in batches | S | Done 2026-11-30: 272 files, 4 failed, all 4 out-of-date tests, fixed. It also showed the Replacements screen listing creatures' attack gear (33 New Vegas, 24 Fallout 3) as converted or matched; a build skips it, and now it says so | [viewers](dev_log.md#viewers-2026-11-30) |
-| Collision on a child node of melee meshes | S | At least 16 have none on the root; a dropped one may not fall. Compare vanilla's WEAP meshes | [melee](fo4_spikes.md#spike-4-fists) |
+| Collision on a child node of melee meshes | S | Done 2026-11-30, not built: the Complex flag vanilla sets on every such mesh was overwritten; kept now | [melee](fo4_spikes.md#child-body) |
 | Hit-reaction pops | S | Securitron, cazador, hillfolk, maintenance robot: our hit state has no blend; read vanilla's blend time in its graphs | [creatures](fo4_creature_viewer.md#first-run) |
 | Thermic Lance's grip | S | 12 clips; try other FO4 weapons' clips in the viewer | [melee](fo4_gun_hold_viewer.md#melee-first-run) |
 | The about 55 exit idles | M | 34 to 95 units off: the marker or the measure | [furniture](fo4_furniture_viewer.md#first-run) |
