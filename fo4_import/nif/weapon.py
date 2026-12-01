@@ -5,8 +5,8 @@ are one root node with: `Prn` string extra data naming the bone they hang
 from (WEAPON), BSXFlags 194, attach points for weapon mods, and each shape
 twice, once with its own material and once with the blood material, which
 the game fades in as the weapon gets bloody. Both games hold the weapon with
-its grip at the origin and its length along +Y, so FNV's geometry stays as
-it is. No attach points are added: a converted weapon takes no FO4 mods.
+its grip at the origin and its length along +Y, the hand from opposite sides,
+so FNV's geometry is only turned half round (mesh_pose). No attach points are added: a converted weapon takes no FO4 mods.
 Run after elric_cache.finish, which replaces the Havok input with FO4
 physics (elric.without_havok keeps the blocks after that input and renumbers
 the references to them).
@@ -22,9 +22,13 @@ from pathlib import Path
 
 import numpy as np
 
+from asset_convert.havok.clip_retarget import Skeleton, world_positions
+from asset_convert.havok.gun_vocabulary_falloutnv import FNV_BACKPACK
+from fo4_import.havok.kf_cache import decoded
 from fo4_import.nif import file as nif_file, fnv_file
 from fo4_import.nif.blocks import NONE
-from fo4_import.nif.convert_static import NifFormat, lighting_shader
+from fo4_import.nif.convert_static import HALF_TURN, LEFT_OUT, TURN, NifFormat, lighting_shader
+from fo4_import.nif.gun import BACKPACK
 from fo4_import.pipeline.export_index import export_file
 
 #: Vanilla melee weapons' parent bone and BSXFlags.
@@ -35,8 +39,9 @@ BLOOD_SHADER = {'shader_type': 1, 'flags1': 0x8C400281, 'flags2': 0, 'grayscale_
 BLOOD_TEXTURES = ['textures\\Blood\\BloodEdge01_d.dds', 'textures\\Blood\\BloodEdge01_n.dds', '', '',
                   'textures\\Shared\\Cubemaps\\BloodHighlightCube.dds', '', '', '', '', '']
 BLOOD_ALPHA = (20547, 128)
-#: FNV WEAP DNAM.FalloutAnimType -> the hold ("aim") animation under characters/_male: one- and two-handed melee.
-HOLD_ANIMS = {1: '1hmaim.kf', 2: '2hmaim.kf'}
+#: FNV WEAP DNAM.FalloutAnimType -> the hold ("aim") animation under characters/_male: fists, one- and two-handed.
+FIST = 0
+HOLD_ANIMS = {FIST: 'h2haim.kf', 1: '1hmaim.kf', 2: '2hmaim.kf'}
 #: A pose value at or beyond this is Gamebryo's "not set" (-FLT_MAX).
 UNSET = 1e30
 #: NiAVObject flag Hidden: a blood copy stays hidden until the game shows it (vanilla's: 15, the shape's 14).
@@ -93,6 +98,24 @@ def held_pose(export_dir: Path, anim_type: int) -> dict:
             if isinstance(block.interpolator, NifFormat.NiTransformInterpolator):
                 out[block.get_node_name().decode('cp1252')] = _held(block.interpolator)
     return out
+
+
+def mesh_pose(held: dict, rec: dict) -> dict:
+    """The pose FNV melee weapon `rec`'s mesh is converted in: `held` (held_pose), turned half round about its length
+    for FO4's hand (one- and two-handed), a Hide Backpack weapon's Backpack left out.
+    See: docs/fork/fo4_spikes.md#spike-4-melee
+    """
+    turned = int(rec.get('DNAM.FalloutAnimType', -1)) in (1, 2)
+    worn = int(rec.get('DNAM.Flags1', 0)) & FNV_BACKPACK
+    return {**held, **({TURN: HALF_TURN} if turned else {}), **({LEFT_OUT: (BACKPACK,)} if worn else {})}
+
+
+def hold_world(export_dir: Path, anim_type: int) -> tuple:
+    """(bone world matrices, Skeleton) of FNV's body in the hold animation of `anim_type`."""
+    folder = ('meshes', 'characters', '_male')
+    skeleton = Skeleton.from_nif(str(export_file(export_dir, *folder, 'skeleton.nif')))
+    clip = decoded(export_file(export_dir, *folder, HOLD_ANIMS[anim_type]))[0]
+    return world_positions(clip, skeleton, 0), skeleton
 
 
 def dress(nif) -> None:

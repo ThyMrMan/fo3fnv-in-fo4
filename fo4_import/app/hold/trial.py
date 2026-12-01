@@ -1,4 +1,4 @@
-"""One FNV gun converted as a build converts it, without a build, and the third-person clips the game would play with
+"""One FNV weapon converted as a build converts it, without a build, and the third-person clips the game would play with
 it: per kind of actor, the subgraph entry that wins and each whole-pose clip's file, ours or FO4's.
 
 A trial folder holds the gun's mesh and clips as a build's data folder does, and <EditorID>.hold.json (Trial).
@@ -6,6 +6,7 @@ A trial folder holds the gun's mesh and clips as a build's data folder does, and
 See: docs/fork/fo4_gun_hold_viewer.md#clips
 """
 
+import functools
 import json
 import shutil
 import struct
@@ -14,6 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from asset_convert.havok.gun_vocabulary_falloutnv import ANIM_TYPE_CLASS
+from fo4_import.app.hold import melee
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR, FALLOUT4_ESM
 from fo4_import.havok.gun_anim_text import entry_id
@@ -34,6 +36,8 @@ ACTORS = {'NPC': (), 'Confident NPC': ('AnimArchetypeConfident',), 'Player': ('A
 #: Where a clip comes from: FNV's motion, FO4's with the left-hand target moved, FO4's own.
 FNV, CARRIED, VANILLA = 'FNV', 'target moved', 'FO4'
 SUFFIX = '.hold.json'
+#: Which weapons converted() lists.
+KINDS = ('all', 'guns', 'melee')
 
 
 # ---------------------------------------------------------------------------
@@ -42,9 +46,9 @@ SUFFIX = '.hold.json'
 
 @dataclass
 class Trial:
-    """One converted gun: its EditorID, clip class and FO4 template, its mesh under `Meshes`, the template's own
-    meshes, {actor: {clip name: [path under Meshes, FNV/CARRIED/VANILLA, FO4's own path]}} and {actor: [the graph its
-    entry names, FO4's]}."""
+    """One converted weapon: its EditorID, clip class and FO4 template, its mesh under `Meshes` ('': the template's),
+    the template's own meshes, {actor: {clip name: [path under Meshes, FNV/CARRIED/VANILLA, FO4's own path]}}, {actor:
+    [the graph its entry names, FO4's]} and a melee weapon's FNV grip (melee.grip_of)."""
     gun: str
     cls: str
     template: str
@@ -52,6 +56,7 @@ class Trial:
     template_models: list
     actors: dict = field(default_factory=dict)
     graphs: dict = field(default_factory=dict)
+    grip: list = field(default_factory=list)
 
     @classmethod
     def load(cls, out: Path, edid: str) -> 'Trial | None':
@@ -91,6 +96,12 @@ def converted_guns(export: Path, names: list) -> list:
         if entry is None or entry.mode == 'fnv':
             out.append((rec, (entry.edid, entry.mods) if entry and entry.base else (None, ())))
     return out
+
+
+def converted(export: Path, names: list, kind: str = 'all') -> list:
+    """[(record, how Workshop.trial converts it)] of `kind`'s (KINDS) weapons."""
+    guns = converted_guns(export, names) if kind != 'melee' else []
+    return guns + (melee.weapons(export, names) if kind != 'guns' else [])
 
 
 def model_path(rec: dict) -> str:
@@ -156,8 +167,32 @@ class Workshop:
         self.guns, self.clips = Guns(self.base, {}), GunClips(self.base.fo4, export / 'meshes', out)
         self.vanilla = set(self.clips.archives.names(f'meshes{B}actors{B}character'))
 
-    def trial(self, rec: dict, only: tuple) -> 'Trial | None':
-        """Convert gun `rec` on `only` afresh and save its Trial; None when it does not convert."""
+    @functools.cached_property
+    def armory(self) -> melee.Armory:
+        """What the melee trials share."""
+        return melee.Armory(self.base.fo4, self.guns.choices, self.base.export_dir, self.out)
+
+    def trial(self, rec: dict, only) -> 'Trial | None':
+        """Weapon `rec` (converted()) made afresh, its Trial saved; None for none."""
+        return self.gun(rec, only) if int(rec['DNAM.FalloutAnimType']) in ANIM_TYPE_CLASS else self.blade(rec, only)
+
+    def blade(self, rec: dict, entry) -> 'Trial | None':
+        """trial() of a melee or unarmed weapon on Replacement `entry`."""
+        found = self.armory.fields(rec, entry)
+        if found is None:
+            return None
+        fields, grip, carried = found
+        out, plain = Trial(*fields, grip=grip), SimpleNamespace(replaces={}, clips={})
+        for actor, names in ACTORS.items():
+            played_by = winner(self.clips.entries, {self.base.keywords[n] for n in names}, carried)
+            clips = self.actor_clips(played_by, played_by, plain)
+            out.actors[actor] = {name: files for name, files in clips.items() if name != ASSEMBLY.lower()}
+            out.graphs[actor] = [played_by['graph'] if played_by else ''] * 2
+        out.save(self.out)
+        return out
+
+    def gun(self, rec: dict, only: tuple) -> 'Trial | None':
+        """trial() of a gun on `only` (converted_guns)."""
         ready = prepared(self.guns, rec, only, self.out)
         if ready is None:
             return None

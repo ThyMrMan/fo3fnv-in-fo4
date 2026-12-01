@@ -80,6 +80,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Standing idles | Works | | [standing](fo4_idles.md#standing) |
 | Ambient idles | Built, not played | Weapon-out idles not built | [trees](fo4_idles.md#trees) |
 | Seated idles | Partial | Not watched in game | [furniture](fo4_idles.md#furniture) |
+| Furniture poses (stools, bar and wall leans, floor sits, captives, special idles) | Built, not played | New Vegas's own clips since 2026-11-30; some kneeling seats measure wrong in the viewer and about 55 exit idles are left out | [furniture](fo4_pipeline.md#creature-furniture), [viewer](fo4_furniture_viewer.md#first-run) |
 | Idle props and markers | Built, not played | 7 creature markers (protectrons, Mr. Gutsy) wait for those creatures' own rigs | [markers](fo4_pipeline.md#audit-fixes) |
 | Animated objects | Built, not played | Animations the engine starts read as stopped; ones another script starts are seen since 2026-11-30 | [plan](fo4_plan_script_functions.md#phases) |
 
@@ -89,6 +90,7 @@ Most of what is left is play-testing and fixing what testers find.
 |---|---|---|---|
 | Own-rig creatures (geckos, nightstalkers, mantises, cazadors) | Works | | [own rig](fo4_own_rig.md#mantis) |
 | Own-rig creatures, the rest | Built, not played | | [remaining](fo4_own_rig.md#remaining) |
+| Liberty Prime | Built, not played | Fallout 3's clips on Fallout 4's Prime (its markers and scripted idles); no camera shakes | [idles](fo4_pipeline.md#creature-idles) |
 | Own-rig reactions | Built, not played | Crippled reactions, backward walks and staggers (9 of 13 rigs) | [hit reactions](fo4_own_rig.md#hit-reactions) |
 | Stand-in creatures (deathclaws, dogs, robots...) | Partial | Fallout 4-only moves switched off and the stand-in's own combat style, not played | [race abilities](fo4_creature_audit.md#race-abilities) |
 | Spawns | Built, not played | | [void](fo4_creature_audit.md#void) |
@@ -157,7 +159,7 @@ Most of what is left is play-testing and fixing what testers find.
 
 | Feature | State | What's left | Doc |
 |---|---|---|---|
-| Guns | Partial | New Vegas's third-person clips built, not played | [guns](fo4_gun_animation.md#order) |
+| Guns | Partial | New Vegas's third-person clips built, not played; holds corrected for every gun 2026-11-30 | [guns](fo4_gun_animation.md#order), [viewer](fo4_gun_hold_viewer.md#first-run) |
 | Ammo types, scopes, jams, criticals, sneak attacks | Works | | [ammo](fo4_pipeline.md#ammo-switch) |
 | Weapon mods | Partial | Not played; 9 do nothing | [mods](fo4_pipeline.md#weapon-mods) |
 | Condition and repair | Works | Vendor repair not played | [condition](fo4_condition.md#built) |
@@ -165,7 +167,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Weapon poisons | Built, not played | | [poisons](fo4_pipeline.md#weapon-poisons) |
 | V.A.T.S. and combat feel | Works | V.A.T.S. slows time instead of pausing; FNV's spread and sway as FO4's cone, and scoped sway, built 2026-11-30, not played ([aim and sway](fo4_plan_aim_sway.md#built)) | [feel](fo4_combat_feel.md#built) |
 | Thrown weapons and explosives | Works | | [thrown](fo4_thrown_weapons.md#built) |
-| Melee and unarmed | Partial | Fallout 4's animations; three unarmed special moves approximate, not played | [melee](fo4_spikes.md#spike-4-melee) |
+| Melee and unarmed | Partial | Fallout 4's animations; holds checked 2026-11-30 and fixed, not played: blades and heads faced backward, fists showed FO4's knuckles, the Shishkebab's tank hung at the hand ([viewer](fo4_gun_hold_viewer.md#melee-first-run)); three unarmed special moves approximate, not played | [melee](fo4_spikes.md#spike-4-melee) |
 | Projectiles, combat styles | Built, not played | Bullet and flamer looks, muzzle flashes and flight sounds are Fallout 4's | [projectiles](fo4_pipeline.md#projectile-looks) |
 | Weapons with no rule (DLC, mods) | Built, not played | Only creatures' modelless attack gear is left out; checks are muzzle and rifle aim view only; automatic fire rate is the template's | [routes](fo4_weapon_routes_plan.md#order) |
 | No combat sprinting | Works | | [sprint](fo4_pipeline.md#combat-sprint) |

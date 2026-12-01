@@ -679,6 +679,17 @@ When a quest's route can't be generated (a branch on a global, a timing
 puzzle, a companion), it gets a hand-written case in layer 3, or a
 `setstage` gap.
 
+<a id="talk-all"></a>**Not built: a talk sweep.** The verbs walk the real
+menu already (`fo4_story_talk`: `talk`, `choose`, `heard`, `bye`), but only
+along a route to a quest stage: 299 of New Vegas's 643 reached stages. A
+sweep over every speaker would open each menu, read its options, and try each
+in turn: an option that answers nothing, the wrong line or a line cut short,
+a menu that never closes. [The autoplay plan](fo4_autoplay.md#check-dialogue)
+has the design. The offline twin is a fresh-state list of each speaker's
+options from the records of both games (the links audit checks the pieces,
+not a whole menu); it needs no game, so it goes first, and its result is the
+sweep's expectation.
+
 ### <a id="l2-built"></a>Built (2026-11-18)
 
 ```bash

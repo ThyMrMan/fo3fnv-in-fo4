@@ -34,7 +34,7 @@ def test_defaults_hold_every_rule():
         (0x2, 'ClothesMobsterhat'), (0x80 | 0x40 | 0x20 | 0xE0000 | 0x1000 | 0x2000, 'ClothesEyeGlasses'),
         (0x8 | 0x10, 'Armor_WeddingRing')]
     assert {k: (e.edid, e.mode) for k, e in table.rules.weapon.items()} == {
-        0: ('Knuckles', 'stats'), 1: ('TireIron', 'fnv'), 2: ('BaseballBat', 'fnv'), 3: ('10mm', 'stats'),
+        0: ('Knuckles', 'fnv'), 1: ('TireIron', 'fnv'), 2: ('BaseballBat', 'fnv'), 3: ('10mm', 'stats'),
         4: ('LaserGun', 'stats'), 5: ('HuntingRifle', 'stats'), 6: ('AssaultRifle', 'stats'),
         7: ('LaserGun', 'stats'), 8: ('Flamer', 'stats'), 9: ('MissileLauncher', 'stats'),
         10: ('fragGrenade', 'stats'), 11: ('fragMine', 'stats'), 12: ('fragMine', 'stats'), 13: ('fragGrenade', 'fnv')}

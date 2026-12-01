@@ -327,7 +327,7 @@
       {"covers": ["Left Hand", "Right Hand"], "use": "Fallout4.esm|Armor_WeddingRing", "as": "fnv"}
     ],
     "weapon": {
-      "hand_to_hand": {"use": "Fallout4.esm|Knuckles", "as": "stats"},
+      "hand_to_hand": {"use": "Fallout4.esm|Knuckles", "as": "fnv"},
       "one_hand": {"use": "Fallout4.esm|TireIron", "as": "fnv"},
       "two_hand": {"use": "Fallout4.esm|BaseballBat", "as": "fnv"},
       "pistol_ballistic": {"use": "Fallout4.esm|10mm", "as": "stats"},

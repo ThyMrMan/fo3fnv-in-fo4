@@ -41,7 +41,7 @@ from fo4_import.nif.glow_scale import fo4_glow
 from fo4_import.nif.scene_nodes import RANGE_NODES, owner, placed_nodes
 from fo4_import.nif.shader_anim import GLOW_SUFFIX, free_controllers, free_running
 from fo4_import.spike.imagespace import DISPLAY_GAMMA
-from fo4_import.nif.collision import collision_nodes, moves, node_transform
+from fo4_import.nif.collision import collision_nodes, half_turned, moves, node_transform
 from fo4_import.pipeline.export_index import export_file
 
 PREFIX = 'fnv'
@@ -990,13 +990,21 @@ def lighting_shader(nif: NifFile, material: str, texture_set: int, flags1: int) 
 
 #: The pose key that attaches a whole mesh under a bone (posed()); no NIF node can be named it.
 ATTACH = '\0attach'
+#: A pose's entries turning the mesh, and naming the root's child nodes to leave out; the half turn about +Y.
+TURN, LEFT_OUT = '\0turn', '\0left out'
+HALF_TURN = ((0.0, 0.0, 0.0), ((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0)))
 
 
 def posed(root, pose: dict) -> None:
     """Move the nodes `pose` names: {name: (translation or None, rotation rows or None)}. Its ATTACH entry (both
     parts) moves the root's children by that transform (a body part under its `Prn` bone), as the geometry is
-    read relative to the root."""
-    attach = pose.get(ATTACH)
+    read relative to the root; TURN (HALF_TURN) does so with the root's own collision; LEFT_OUT's nodes go."""
+    for i, child in enumerate(root.children):
+        if child is not None and child.name.decode('cp1252') in pose.get(LEFT_OUT, ()):
+            root.children[i] = None
+    if TURN in pose and root.collision_object is not None:
+        half_turned(root.collision_object)
+    attach = pose.get(ATTACH) or pose.get(TURN)
     if attach:
         m = NifFormat.Matrix44()
         m.set_identity()

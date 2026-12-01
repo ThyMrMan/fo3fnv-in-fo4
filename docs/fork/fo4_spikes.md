@@ -3073,7 +3073,8 @@ record (animations, sounds, keywords, reach) but show FNV's mesh
 - **Placement:** both games hold a melee weapon with its grip at the origin
   and its length along +Y (rolling pin: FNV −4.6 to 38.7, FO4 −3.9 to
   42.8; bat: FNV −18 to 59, FO4 −8 to 48), so FNV's geometry is used as
-  converted. FNV's tire iron hooks to +X where FO4's hooks to −X.
+  converted. FNV's tire iron hooks to +X where FO4's hooks to −X: the hands face
+  opposite ways, so [every mesh is held turned](fo4_gun_hold_viewer.md#melee-first-run).
 - **Held pose** (played: the switchblade faced the wrong way, the hand off
   its handle). FNV's switchblade mesh is folded: its resting nodes put the
   handle at y 2.7 to 15.2 and the blade inside it (3.3 to 14.2). FNV's hold
@@ -3088,6 +3089,44 @@ record (animations, sounds, keywords, reach) but show FNV's mesh
   shape, after Elric (which drops every block after the first Havok one).
   No attach points: the record drops its template's mod templates
   (OBTE…STOP) and model data, so the weapon takes no FO4 mods.
+
+- **Turned half round** (2026-11-30, not built). FNV's hand comes from -X of
+  the weapon, FO4's from +X, so a mesh converted as it stands is held turned
+  173 to 174 degrees: edges, axe heads and hooks faced backward. One- and
+  two-handed meshes now turn 180 degrees about +Y, their own collision with
+  them (`weapon.mesh_pose`, `convert_static.TURN`).
+- **Backpack:** a weapon with WEAP DNAM.Flags1 0x10 (Hide Backpack: the
+  Shishkebab) loses its mesh's `Backpack` node, as guns do; it hung at the hand.
+
+- **Not checked in the game:** at least 16 FNV melee meshes (machete, chainsaw, fire
+  axe, golf clubs, hatchet) have their collision on a child node, so the
+  converted root has none; a dropped one may not fall with its mesh.
+
+### <a id="spike-4-fists"></a>Fist weapons on FNV's own meshes (2026-11-30, not built)
+
+`fo4_import/nif/fist.py`, `fo4_import/spike/fists.py`. All of them showed FO4's
+brass knuckles.
+
+- **FNV shows two meshes.** The WEAP's `BIPL` names a form list of armor
+  addons; the right-hand one (BMDT 0x10) is a glove or gauntlet skinned to the
+  hand and forearm. Power fists, ballistic fists and the zap and displacer
+  gloves also have a `MODL` on the Weapon bone, a machine around the fist:
+  `h2haim.kf` keys that bone so the hand is at the machine's own pivot
+  (-29.3, 0, 6.5). Knuckles, the deathclaw, mantis, bladed and Yao Guai
+  gauntlets have no `MODL`.
+- **FO4's own** (`Knuckles.nif`, `PowerFist.nif`, `BoxingGloves.nif`) are rigid
+  meshes on `WEAPON`, right hand only.
+- **Ours:** the addon is fitted to FO4's hand as an outfit (`outfit.worn`, which
+  leaves out the bare hand), posed as FO4's `H2H\idle.hkx` holds its knuckles,
+  and left rigid, without its left-hand half. The `MODL`, when not skinned (the
+  boxing gloves' and tape's is the left glove), is moved by the turn that best
+  puts FNV's right hand and finger roots on FO4's. Its unlit shapes (the power
+  fist's steam) are left out. Collision is a box, as
+  [armor ground meshes](fo4_replacements.md#ground-models) have: the FNV
+  meshes have none.
+- The record stays on the template (`Knuckles`; `_rules.weapon.hand_to_hand` is
+  `fnv`). The boxing gloves keep FO4's. One showing no right-hand addon
+  (Lily's gauntlet, the unplayable leftovers of type 0) keeps the template's mesh.
 
 ### <a id="spike-4-headgear"></a>Headgear on FNV's own meshes (played 2026-10-08)
 

@@ -11,6 +11,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from asset_convert.havok.clip_retarget import Skeleton
+from fo4_import.app.hold.melee import TURNED as ROLL
 from fo4_import.havok.gun_clips import GRIP_FINGER, IK_LEFT, LEFT_ARM, RIGHT_FINGER, WEAPON
 
 #: The bone the gun's place is compared in.
@@ -24,8 +25,8 @@ DEEPER, JUMPED, TURNED = 3.0, 10.0, 15.0
 #: Clips whose hands work something other than the hold.
 WORKING = ('reload', 'equip', 'grenade', 'minethrow', 'melee', 'hit', 'stagger', 'essential', 'getup', 'fall', 'crit',
            'pickup', 'swim', 'teleport', 'vault', 'paired', 'stumble')
-#: Warning kinds: a hand off the gun, the left arm pulled off it, its target out of reach, gun in torso, gun jumping.
-KINDS = ('left', 'right', 'pull', 'reach', 'torso', 'jump')
+#: Warning kinds: hands off the gun, left arm pulled off it, target out of reach, gun in torso, jumping, melee rolled.
+KINDS = ('left', 'right', 'pull', 'reach', 'torso', 'jump', ROLL)
 #: Torso vertices this near the gun tell inside from outside; at most this many gun vertices are tested.
 NEAR, SAMPLES = 8.0, 400
 
@@ -124,23 +125,34 @@ def jump(hold: Hold, idle: 'Hold | None') -> tuple:
     return float(np.linalg.norm(hold.weapon[3, :3] - idle.weapon[3, :3])), turn_between(hold.weapon, idle.weapon)
 
 
-def warnings(clip: str, ours: Hold, theirs: Hold, idles: tuple = (None, None)) -> list:
-    """[(kind (KINDS), units beyond FO4's, text)] of what our hold in `clip` does worse than FO4's clip on its own gun
-    (`idles`: (ours, theirs) in the ready idle); arms overstretched count per cent."""
-    if any(word in clip for word in WORKING):
-        return []
+def hands(ours: Hold, theirs: Hold) -> list:
+    """warnings() of a hand off the weapon where FO4's is on its own."""
     out = []
     for side in ('left', 'right'):
         mine, own = getattr(ours, side), getattr(theirs, side)
         if own <= ON_GUN and mine > own + LOOSE:
             out.append((side, mine - own, f'{side} hand {mine:.1f} from the gun (FO4 {own:.1f})'))
+    return out
+
+
+def torso(ours: Hold, theirs: Hold) -> list:
+    """warnings() of the weapon deeper in the torso than FO4's."""
+    if ours.depth <= theirs.depth + DEEPER:
+        return []
+    return [('torso', ours.depth - theirs.depth, f'gun {ours.depth:.1f} into the torso (FO4 {theirs.depth:.1f})')]
+
+
+def warnings(clip: str, ours: Hold, theirs: Hold, idles: tuple = (None, None)) -> list:
+    """[(kind (KINDS), units beyond FO4's, text)] of what our hold in `clip` does worse than FO4's clip on its own gun
+    (`idles`: (ours, theirs) in the ready idle); arms overstretched count per cent."""
+    if any(word in clip for word in WORKING):
+        return []
+    out = hands(ours, theirs)
     if ours.ik and theirs.pull <= ON_GUN and ours.pull > max(PULLED, theirs.pull + LOOSE):
         out.append(('pull', ours.pull - theirs.pull, f'left arm pulled {ours.pull:.1f} to its target'))
     if ours.ik and theirs.pull <= ON_GUN and theirs.reach < STRETCHED <= ours.reach:
         out.append(('reach', 100.0 * (ours.reach - 1.0), f'left target out of reach ({ours.reach:.0%} of the arm)'))
-    if ours.depth > theirs.depth + DEEPER:
-        out.append(('torso', ours.depth - theirs.depth, f'gun {ours.depth:.1f} into the torso (FO4 {theirs.depth:.1f})'))
-    return out + _jumps(clip, jump(ours, idles[0]), jump(theirs, idles[1]))
+    return out + torso(ours, theirs) + _jumps(clip, jump(ours, idles[0]), jump(theirs, idles[1]))
 
 
 def _jumps(clip: str, ours: tuple, theirs: tuple) -> list:

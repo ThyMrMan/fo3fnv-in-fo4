@@ -1,4 +1,4 @@
-"""See how an FO4 body holds converted FNV guns, or check them all, without a build.
+"""See how an FO4 body holds converted FNV weapons, or check them all, without a build.
 
     py -3.14 -m fo4_import.app.hold [<FNV WEAP EditorID>]
     py -3.14 -m fo4_import.app.hold [<FNV WEAP EditorID>...] --report [--tsv holds.tsv] [--png shots] [--kept]
@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QApplication
 
 from fo4_import.app.hold import report
 from fo4_import.app.hold.figure import BODIES, Rig, Trials
-from fo4_import.app.hold.trial import ACTORS, Workshop, converted_guns
+from fo4_import.app.hold.trial import ACTORS, KINDS, Workshop, converted
 from fo4_import.app.hold.window import HoldWindow
 from fo4_import.app.preview.viewer import surface_format
 
@@ -31,8 +31,9 @@ def arguments() -> argparse.Namespace:
     ap.add_argument('--dirs', nargs='*', default=(), type=Path, help='Built mod folders to read textures from')
     ap.add_argument('--actor', choices=list(ACTORS), default='NPC')
     ap.add_argument('--sex', choices=list(BODIES), default='Male')
+    ap.add_argument('--kind', choices=KINDS, default='all', help='With --report: which weapons')
     ap.add_argument('--convert', action='store_true', help='Only convert the named guns')
-    ap.add_argument('--report', action='store_true', help='Check the named (else every) gun, worst first')
+    ap.add_argument('--report', action='store_true', help='Check the named (else every) weapon, worst first')
     ap.add_argument('--kept', action='store_true', help='With --report: measure the trials as they are')
     ap.add_argument('--workers', type=int, default=4, help='With --report: processes')
     ap.add_argument('--tsv', type=Path, help='With --report: the table and every flagged clip')
@@ -57,9 +58,9 @@ def run_report(args: argparse.Namespace, make_files) -> int:
 
 
 def convert(args: argparse.Namespace) -> int:
-    """Convert the named guns into the trial folder; 1 when one does not convert."""
+    """Convert the named weapons into the trial folder; 1 when one does not convert."""
     shop = Workshop(args.export, args.out)
-    made = [shop.trial(rec, only) for rec, only in converted_guns(args.export, args.guns)]
+    made = [shop.trial(rec, only) for rec, only in converted(args.export, args.guns)]
     return 0 if made and all(made) else 1
 
 

@@ -1,4 +1,4 @@
-"""A trial gun in a body's hands: its clips read and posed, ours or FO4's on FO4's gun, each measured and checked.
+"""A trial weapon in a body's hands: its clips read and posed, ours or FO4's on FO4's gun, each measured and checked.
 
 See: docs/fork/fo4_gun_hold_viewer.md#measures
 """
@@ -6,7 +6,7 @@ See: docs/fork/fo4_gun_hold_viewer.md#measures
 import numpy as np
 
 from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
-from fo4_import.app.hold import ik as left_ik, measure
+from fo4_import.app.hold import ik as left_ik, measure, melee
 from fo4_import.app.hold.figure import Figure, Held, Rig, assembled, gun_models
 from fo4_import.app.hold.trial import Trial
 from fo4_import.havok.gun_clips import ASSEMBLY, WEAPON
@@ -28,7 +28,8 @@ class Session:
     def __init__(self, files, rig: Rig, trial: Trial, actor: str, sex: str):
         """`trial` as `actor` (trial.ACTORS) holds it, on FO4's `sex` body, everything read through `files`."""
         self.files, self.rig, self.trial, self.clips = files, rig, trial, trial.actors.get(actor, {})
-        self.graphs = trial.graphs.get(actor, ('', ''))
+        self.graphs, self.melee = trial.graphs.get(actor, ('', '')), trial.cls in melee.CLASSES.values()
+        self.ready = melee.READY if self.melee else READY
         self.figure = Figure(files, rig, sex)
         self.guns = [Held(files, models) for models in gun_models(trial)]
         self.meshes, self.parsed = [g.mesh() for g in self.guns], {}
@@ -51,9 +52,11 @@ class Session:
         return anim if held is None else assembled(anim, held, self.rig.skeleton.names)
 
     def ik_on(self, clip: str, frame: int, vanilla: bool = False) -> bool:
-        """Whether the game's left-hand IK is on at `frame` of `clip`.
+        """Whether the game's left-hand IK is on at `frame` of `clip`; never for a melee weapon.
         See: docs/fork/fo4_gun_hold_viewer.md#ik-off
         """
+        if self.melee:
+            return False
         relaxes = not any(word in clip for word in SLAVES)
         on = left_ik.starts_on(self.rig.places.get(clip, set()), self.graphs[int(vanilla)], relaxes)
         anim = self.anim(clip, vanilla)
@@ -84,12 +87,22 @@ class Session:
 
     def idles(self) -> tuple:
         """both() of the ready idle."""
-        return self.both(READY) if READY in self.clips else (None, None)
+        return self.both(self.ready) if self.ready in self.clips else (None, None)
+
+    def warned(self, clip: str, ours, theirs, idles: tuple) -> list:
+        """The warnings (measure's form) of Holds `ours` and `theirs` in `clip`, posed last."""
+        if not self.melee:
+            return measure.warnings(clip, ours, theirs, idles)
+        found = measure.hands(ours, theirs) + measure.torso(ours, theirs)
+        if clip == self.ready and self.trial.grip:
+            grip = melee.grip_of(self.world, self.rig.skeleton.index)
+            found += melee.roll_warning(grip, self.trial.grip, self.meshes[0][0])
+        return found
 
     def check(self, clip: str, idles: tuple) -> list:
         """The warnings of `clip`'s first frame."""
         ours, theirs = self.both(clip)
-        return measure.warnings(clip, ours, theirs, idles) if ours and theirs else []
+        return self.warned(clip, ours, theirs, idles) if ours and theirs else []
 
     def worst_first(self) -> list:
         """[(clip, warnings)] of every clip with any, the farthest beyond FO4's first."""

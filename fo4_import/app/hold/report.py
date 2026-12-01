@@ -1,4 +1,4 @@
-"""Every gun's hold checked: convert, pose and measure each, worst first, as a table, a TSV and pictures.
+"""Every weapon's hold checked: convert, pose and measure each, worst first, as a table, a TSV and pictures.
 
 See: docs/fork/fo4_gun_hold_viewer.md#run
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 from fo4_import.app.hold import measure
 from fo4_import.app.hold.figure import Rig
 from fo4_import.app.hold.session import Session
-from fo4_import.app.hold.trial import Trial, Workshop, converted_guns
+from fo4_import.app.hold.trial import Trial, Workshop, converted
 from fo4_import.app.preview.materials import Materials
 from fo4_import.app.preview.render import Camera, render_image
 
@@ -40,7 +40,7 @@ def row(trial: Trial, actor: str, sex: str) -> tuple:
 
 
 def one(job: tuple) -> 'tuple | None':
-    """row() of `job` (gun record, its FO4 gun, actor, sex), converted first; None when it does not convert."""
+    """row() of `job` (weapon record, how it converts, actor, sex), converted first; None when it does not convert."""
     rec, only, actor, sex = job
     shop = _STATE['shop']
     trial = shop.trial(rec, only) if shop else Trial.load(_STATE['out'], rec['EditorID'])
@@ -48,8 +48,8 @@ def one(job: tuple) -> 'tuple | None':
 
 
 def rows(args, make_files) -> list:
-    """Every named (or every) gun's row(), the most flagged clips first, printed as they come."""
-    jobs = [(rec, only, args.actor, args.sex) for rec, only in converted_guns(args.export, args.guns)]
+    """Every named (or every) weapon's row(), the most flagged clips first, printed as they come."""
+    jobs = [(rec, only, args.actor, args.sex) for rec, only in converted(args.export, args.guns, args.kind)]
     out, setup = [], (args.export, args.out, make_files, not args.kept)
     with ProcessPoolExecutor(max(1, min(args.workers, len(jobs))), initializer=start, initargs=setup) as pool:
         for (rec, *_), made in zip(jobs, pool.map(one, jobs)):

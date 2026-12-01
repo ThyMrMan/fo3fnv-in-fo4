@@ -2,15 +2,16 @@
 
 **Code:** `fo4_import/app/hold/` (`trial.py` converts a gun and finds its clips,
 `figure.py` poses the body, `ik.py` finds where the left-hand IK is off, `measure.py` the hands, `window.py` the viewer,
-`report.py` the all-guns list), drawn by `fo4_import/app/preview/`.
+`report.py` the all-weapons list, `melee.py` [melee](#melee)), drawn by `fo4_import/app/preview/`.
 
-Shows how an FO4 body holds a converted FNV gun, without a build or the game.
+Shows how an FO4 body holds a converted FNV gun or [melee weapon](#melee), without
+a build or the game.
 
 ## <a id="run"></a>Running it
 
 ```bash
 py -3.14 -m fo4_import.app.hold                          # the window
-py -3.14 -m fo4_import.app.hold --report                 # every gun, worst first
+py -3.14 -m fo4_import.app.hold --report                 # every weapon, worst first
 py -3.14 -m fo4_import.app.hold --report WeapNVVarmintRifle --png shots
 ```
 
@@ -178,3 +179,89 @@ their uniques), as an NPC, male.
   end it early (the end of an equip) and its fades are not followed.
 - It lists clips a gun never plays (a single shot's automatic fire).
 - A nude FO4 body, male or female. No power armor or super mutants.
+- Melee and unarmed have [limits of their own](#melee-limits).
+
+## <a id="melee"></a>Melee and unarmed
+
+**Code:** `fo4_import/app/hold/melee.py`. The window lists them with the guns;
+`--report --kind melee` checks only them (`--kind guns` only guns).
+
+```bash
+py -3.14 -m fo4_import.app.hold --report --kind melee --workers 12   # 35 s for New Vegas
+```
+
+They are the WEAPs of `DNAM.FalloutAnimType` 0 to 2 (hand to hand, one-handed,
+two-handed) a build copies an FO4 weapon for, unplayable ones counted. Ours is
+FNV's mesh converted as the build does ([fists](fo4_spikes.md#spike-4-fists)
+too), or FO4's own weapon when there is none or the chart only takes its stats; FO4's is the copied weapon with its default parts. Both are
+drawn in the clips FO4's entry for that weapon names (`1HM`, `1HMShort`, `2HM`,
+`H2H`, `BoxingGlove` under `Actors\Character\Animations`), since no FNV melee
+clip is converted. The weapon hangs from the `Weapon` bone: there is no
+`WPNAssemblyPose`, and the ready clip is `idle`.
+
+A hand off the weapon and the weapon in the torso are measured as
+[for guns](#measures). Targets, reach and jumps are not: ours and FO4's clips
+are the same. One more warning, **roll**, in the ready clip
+(not for fists, which are posed on the hand):
+
+- The direction the right hand points about the weapon's length (wrist to
+  middle finger, in the `Weapon` bone's frame), in FNV's hold animation
+  (`1hmaim.kf`, `2hmaim.kf`) and in FO4's clip. Over 30 degrees apart, the
+  weapon is turned in the hand.
+- Flagged only when it shows: the mesh so turned lies over 0.5 units (mean)
+  off itself. A bat or pipe looks the same turned; so do some thin blades
+  (the combat knife), whose edge still faces the wrong way.
+
+### <a id="melee-first-run"></a>Before and after (2026-11-30, not built)
+
+As an NPC, male, 135 clips a weapon (149 unarmed). After counts 14 more weapons
+(fists with no `MODL`).
+
+| | Weapons | Flagged | Roll |
+|---|---|---|---|
+| New Vegas, before | 71 | 37 | 31 |
+| New Vegas, after | 80 | 31 | 0 |
+| Fallout 3, before | 46 | 20 | 12 |
+| Fallout 3, after | 51 | 22 | 0 |
+
+Most still flagged are off in 1 to 3 clips. Clips flagged: Thermic Lance 87 to
+12, Chainsaw 15 to 0, Shishkebab 9 to 1.
+
+Found and fixed:
+
+- **Every FNV melee mesh was turned 173 (one-handed) or 174 degrees
+  (two-handed) in the hand.** FNV's wrist is at -X of the weapon with the
+  fingers toward +X, FO4's the reverse. So edges, axe heads and hooks faced
+  backward ([turned half round now](fo4_spikes.md#spike-4-melee)): machetes, cleavers, fire axe, hatchet, Ripper, tire iron, nail
+  boards, shovel, golf clubs, swords. The same at each place along the length
+  (one-handed -0.7 FNV, 0.6 FO4).
+- **Unarmed weapons showed FO4's brass knuckles**, not their own mesh: the 26
+  on `Knuckles` (21 New Vegas, 5 Fallout 3; power fists, ballistic fist, zap
+  glove, displacer glove). The chart's `hand_to_hand` rule took stats only;
+  they [show FNV's now](fo4_spikes.md#spike-4-fists).
+- **The Shishkebab's fuel tank hung at the hand.** Its mesh has a `Backpack`
+  part FNV puts on `Bip01 Spine2`; the build took that part off guns only.
+
+Still flagged:
+
+- **Thermic Lance**, on the `BaseballBat`: 12 clips, its grip is at the rear.
+- Knuckles and dog tags: the right hand off in 9 clips; gauntlets and power
+  fists: the torso in 1 to 5. FO4's own fists do the same ([limits](#melee-limits)).
+- Torso: sledgehammers, super sledges and pool cues in 1 to 3 clips each (jumps
+  and landings; a longer shaft than the bat's). The Behemoth's hydrant is a giant's, on a
+  human body here.
+
+### <a id="melee-limits"></a>Limits
+
+- A fist's `Weapon` bone turns in the hand (to 119 degrees) in 43 of FO4's 149
+  fist clips: sneaking, jumps, relaxed walks. FO4's `Knuckles`, `PowerFist`,
+  `DeathclawGauntlet` and `BoxingGlove` play the same clips, under
+  `PowerFistWrappingBehavior.hkx`, which lays `PowerFistRightHandBlend` over
+  some bones; the viewer does not. Which bones was not read. That blend's hand
+  is within 0.15 units of the pose ours are made in, so ours sit as FO4's do.
+- The left hand is drawn where the clip puts it. The melee graphs set
+  `LeftHandIKOn` only by a `BSIsActiveModifier`, have no IK modifier, and the
+  target sits at the `Weapon` bone's origin, so the IK is taken as off; not
+  checked in the game.
+- The first-person view and FNV's own melee clips
+  ([phase 5](fo4_plan_animation.md#p5)) are not in it.

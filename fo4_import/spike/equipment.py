@@ -41,7 +41,7 @@ from fo4_import.spike.ammo_mods import AmmoMods
 from fo4_import.spike.condition import FLAGS1_AT, NON_PLAYABLE_ARMOR, NON_PLAYABLE_WEAPON, Condition
 from fo4_import.base import strings
 from fo4_import.base.install import source_walk
-from fo4_import.base.source_fault import SourceFault, count
+from fo4_import.base.source_fault import SourceFault, count, without_fault
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif import ground_model, headgear, outfit, weapon
 from fo4_import.nif.hair_mesh import fallout4_hat_field, sits_on_hair
@@ -53,6 +53,7 @@ from fo4_import.spike.weapon_checks import WeaponChecks
 from fo4_import.spike.weapon_routes import WeaponRoutes, anim_type, attack_gear, own_gun
 from fo4_import.spike.aim_models import AimModels
 from fo4_import.spike.weapon_vats import WeaponVats
+from fo4_import.spike.fists import Fists
 from fo4_import.spike.guns import Guns
 from fo4_import.spike.mutant_subgraphs import write_mutant_subgraphs
 from fo4_import.spike.projectiles import FNAM_OVERRIDE
@@ -264,6 +265,7 @@ class Equipment:
         self.fits, self.statics, self.poses, self.bodies, self.worn_paths = {}, {}, {}, {}, {}
         self.body_inputs = {}
         self.guns = Guns(builder, self.strings)
+        self.fists = Fists(builder.export_dir, builder.data_dir, lambda *made: self._outfit_worn(*made, 'male', False))
         self.weapon_mods = WeaponMods(builder, self.guns.mods)
         self.by_anim = {kind: set() for kind in WEAPON_ANIM_LISTS}
         self.weapon_ammo, self.creature_guns, self.fired = {}, {}, {}
@@ -453,8 +455,9 @@ class Equipment:
         if dnam[DNAM_ANIM] == ANIM_GUN and len(template.get(b'WAMD', b'')) == 4:
             aim = self.aims.of(fnv, rec['EditorID'], struct.unpack('<I', template[b'WAMD'])[0])
             data[b'WAMD'] = struct.pack('<I', aim)
-        if entry and entry.mode == 'fnv' and not is_gun and 'Model.MODL' in rec:
-            data.update(self._own_model(rec['Model.MODL'], int(rec.get('DNAM.FalloutAnimType', -1))))
+        models = self._own_model(fnv, rec) if entry and entry.mode == 'fnv' and not is_gun else None
+        if models is not None:
+            data.update(models)
             copy = self._hit_effect(rec, self._copy(rec, data, [], OWN_MODEL_DROPPED))
             return self._write('WEAP', fnv, with_keywords(copy, marks))
         templates = (self.guns.templates(fnv, rec, chosen[0], source, chosen[2], own is not None) if chosen
@@ -497,15 +500,27 @@ class Equipment:
         source = self.builder.writer.derive_formid(SITES['WEAP'], int(rec['FormID'], 16))
         return {b'FNAM': self.builder.projectiles.thrown(template[b'FNAM'], rec, source)}
 
-    def _own_model(self, model: str, anim_type: int) -> dict:
-        """{sig: body} pointing a weapon's world and first-person models (FNV uses one mesh) at FNV `model`,
-        posed as FNV holds a weapon of `anim_type` (nif.weapon.held_pose); {} (the template's) for a source fault."""
-        if anim_type not in self.poses:
-            self.poses[anim_type] = weapon.held_pose(self.builder.export_dir, anim_type)
-        path, bounds = self.builder.weapon_mesh(model, self.poses[anim_type])
-        if not path:
-            return {}
-        out ={b'MODL': (path + '\0').encode(), b'MOD4': (path + '\0').encode()}
+    def _own_mesh(self, fnv: int, rec: dict) -> 'tuple | None':
+        """(FO4 path, bounds) of FNV melee or thrown WEAP `rec`'s own mesh: a fist's (spike.fists), else its model as
+        FNV holds it (weapon.mesh_pose); None for one with neither, ('', None) for a source fault."""
+        kind = anim_type(rec)
+        if kind == weapon.FIST:
+            parts = without_fault(self.fists.parts, fnv, rec)
+            return self.builder.fist_mesh(self.fists.make, *parts) if parts else None
+        if 'Model.MODL' not in rec:
+            return None
+        if kind not in self.poses:
+            self.poses[kind] = weapon.held_pose(self.builder.export_dir, kind)
+        return self.builder.weapon_mesh(rec['Model.MODL'], weapon.mesh_pose(self.poses[kind], rec))
+
+    def _own_model(self, fnv: int, rec: dict) -> 'dict | None':
+        """{sig: body} pointing a weapon's world and first-person models (FNV uses one mesh) at its _own_mesh(); {} (the
+        template's) for a source fault, None without one."""
+        made = self._own_mesh(fnv, rec)
+        if made is None or not made[0]:
+            return made and {}
+        path, bounds = made
+        out = {b'MODL': (path + '\0').encode(), b'MOD4': (path + '\0').encode()}
         if bounds:
             out[b'OBND'] = struct.pack('<6h', *bounds)
         return out
@@ -751,17 +766,20 @@ class Equipment:
         path, static = self._static(model)
         stem = path[:-len('.nif')] + _sex_suffix(sex)
         fnv_path = self._fnv_path(model)
-        if sex not in self.body_inputs:
-            self.body_inputs[sex] = outfit.body_reads(self.builder.export_dir, sex)
         out = []
         for name, first in ((f'{stem}.nif', False), (f'{stem}_1stperson.nif', True)):
-            inputs = outfit.worn_key(static, fnv_path, sex, first, self.body_inputs[sex])
-            write_new(self.builder.data_dir / 'Meshes' / name, versioned(
-                outfit.WORN_SITE, outfit.OUTFIT_VERSION, inputs,
-                lambda: outfit.worn(static, fnv_path, self.body(sex), first)))
+            write_new(self.builder.data_dir / 'Meshes' / name, self._outfit_worn(static, fnv_path, sex, first))
             out.append(name)
         self.worn_paths[model, sex] = tuple(out)
         return self.worn_paths[model, sex]
+
+    def _outfit_worn(self, static: bytes, fnv_path: Path, sex: str, first: bool) -> bytes:
+        """outfit.worn() of converted `static` (of FNV `fnv_path`) on `sex`'s body, from the work cache."""
+        if sex not in self.body_inputs:
+            self.body_inputs[sex] = outfit.body_reads(self.builder.export_dir, sex)
+        return versioned(outfit.WORN_SITE, outfit.OUTFIT_VERSION,
+                         outfit.worn_key(static, fnv_path, sex, first, self.body_inputs[sex]),
+                         lambda: outfit.worn(static, fnv_path, self.body(sex), first))
 
     def body(self, sex: str):
         """outfit.body_fit() of `sex`, made once."""

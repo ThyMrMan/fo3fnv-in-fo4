@@ -20,6 +20,7 @@ from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.gun_clips import IK_LEFT, LEFT_ARM, THIRD_SKELETON, WEAPON, fo4_skeleton, vanilla_worlds
 from fo4_import.havok.gun_view import homogeneous, with_helpers
 from fo4_import.nif import file as nif_file
+from fo4_import.nif.weapon import BLOOD_MATERIAL
 from fo4_import.nif.blocks import Reader, read_tri_shape
 from fo4_import.nif.outfit import bone_data, shape_bones
 
@@ -152,7 +153,8 @@ class Held:
 
     def __init__(self, files, models: list):
         """The parts of `models` (paths under Meshes), placed on their connect points."""
-        self.parts, _ = assemble(files, models, held=True)
+        parts, _ = assemble(files, models, held=True)
+        self.parts = [p for p in parts if p.material.lower() != BLOOD_MATERIAL.lower()]
         self.rest = [(p.positions.copy(), p.normals.copy()) for p in self.parts]
 
     def mesh(self) -> tuple:
@@ -209,4 +211,5 @@ class Trials:
 
 def gun_models(trial) -> tuple:
     """(our gun's models, FO4's own gun's) of a Trial, as Held takes them."""
-    return [mesh_path(trial.mesh)], list(trial.template_models)
+    theirs = list(trial.template_models)
+    return [mesh_path(trial.mesh)] if trial.mesh else theirs, theirs

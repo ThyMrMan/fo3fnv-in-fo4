@@ -240,8 +240,8 @@ at the mod's record.
   it, with the parts it matched, under FNV's name (`fnv` since 2026-10-29); any
   other weapon takes the stand-in of its animation type (`_rules.weapon`, all
   14 types; an older layer's `_rules.melee` is read as it, warned DEPRECATED):
-  hand to hand on FO4's Knuckles, one-handed on FNV's mesh on the TireIron,
-  two-handed on the BaseballBat, guns, grenades and mines on a FO4 one. A table
+  hand to hand on FNV's mesh on the Knuckles ([fists](fo4_spikes.md#spike-4-fists)),
+  one-handed on the TireIron, two-handed on the BaseballBat, guns, grenades and mines on a FO4 one. A table
   entry still wins; the full order is in the
   [weapon routes](fo4_weapon_routes_plan.md#order).
 

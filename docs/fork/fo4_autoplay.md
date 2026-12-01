@@ -222,6 +222,29 @@ way the engine reads it, which the offline navmesh checks can't.
 `GameHour` to 06, 12, 18 and 00 at a subset of stops, for schedule-driven
 packages and the night look in the gallery.
 
+<a id="cell-compare"></a>**Offline cell compare: measured 2026-11-30, not
+worth a tool.** A one-off compared every placed FNV reference with the
+2026-11-30 `FalloutNV.esm` build (whole map, `finished`), by FNV's object id:
+
+| | |
+|---|---|
+| FNV references in built cells | 307,458 |
+| Placed as FNV's (position, turn, scale) | all but those below |
+| Moved or turned on purpose | 219 terminals, 235 guns |
+| Actors | 6,301 in FNV's, 6,301 in the build (own ids, so a compare by id calls them missing) |
+| No record of their id | 1,125 STATs, 1,084 SCOLs, 97 placeable waters, 49 acoustic spaces, 37 activators, 445 portal and other engine markers, 3 others |
+| Start disabled in one game only | 38 [glow cards](fo4_look.md) |
+
+Scale differs nowhere. Of those with no record, every SCOL has something at its spot (a
+collection is placed as its parts); the STATs are audio, room and
+collision markers and [imposters](fo4_pipeline.md#imposters). Not looked at one by
+one: 5 activators and 19 waters with nothing at their spot. `fo4_coverage`
+([audit](fo4_pipeline.md#audit)) repeats the by-id half on any build.
+
+What a cell compare would not see is how a placed thing looks or behaves (a
+wrong material, collision, an effect, a script), and those are per model or
+record, not per cell.
+
 ### <a id="check-quests"></a>Quests
 
 Driven from the preflight's quest data, which already reads every SetStage

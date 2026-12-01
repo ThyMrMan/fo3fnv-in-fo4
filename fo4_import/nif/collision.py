@@ -461,6 +461,18 @@ def convex_collision(nif: NifFile, target: int, points: np.ndarray, template) ->
                                                         _body_block(blocks, shape, template.body, True)))
 
 
+def half_turned(co) -> None:
+    """Turn FNV collision object `co`'s body half round about its node's +Y: it becomes a bhkRigidBodyT, whose own
+    rotation and translation count (a plain body's do not)."""
+    body = co.body
+    q, t = body.rotation, body.translation
+    own = isinstance(body, NifFormat.bhkRigidBodyT)
+    x, y, z, w = (q.x, q.y, q.z, q.w) if own else (0.0, 0.0, 0.0, 1.0)
+    q.x, q.y, q.z, q.w = z, w, -x, -y
+    t.x, t.y, t.z = (-t.x, t.y, -t.z) if own else (0.0, 0.0, 0.0)
+    body.__class__ = NifFormat.bhkRigidBodyT
+
+
 def node_transform(node, root) -> tuple:
     """(translation, rotation as Elric reads it, scale) of an FNV node in root space.
 

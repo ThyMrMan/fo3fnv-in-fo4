@@ -13,10 +13,9 @@ from PySide6.QtCore import QProcess, Qt, QTimer
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QPushButton, QSlider, QSplitter, QVBoxLayout, QWidget)
 
-from fo4_import.app.hold import measure
 from fo4_import.app.hold.figure import BODIES, Rig
-from fo4_import.app.hold.session import READY, Session, frame_count
-from fo4_import.app.hold.trial import ACTORS, Trial, converted_guns
+from fo4_import.app.hold.session import Session, frame_count
+from fo4_import.app.hold.trial import ACTORS, Trial, converted
 from fo4_import.app.preview.materials import Materials
 from fo4_import.app.preview.render import Camera
 from fo4_import.app.preview.viewer import PreviewWidget
@@ -85,7 +84,7 @@ class HoldWindow(QWidget):
         self._make()
         self._connect()
         self._place()
-        for rec, _ in converted_guns(export, []):
+        for rec, _ in converted(export, []):
             add(self.guns, f'{rec.get("FULL") or rec["EditorID"]}  ({rec["EditorID"]})', rec['EditorID'])
         self.guns.sortItems()
 
@@ -95,13 +94,13 @@ class HoldWindow(QWidget):
         self.actor, self.sex, self.view = QComboBox(), QComboBox(), PreviewWidget()
         self.actor.addItems(list(ACTORS))
         self.sex.addItems(list(BODIES))
-        self.vanilla = QCheckBox("FO4's own gun and clip")
+        self.vanilla = QCheckBox("FO4's own weapon and clip")
         self.ik = QCheckBox('Left-hand IK')
         self.ik.setChecked(True)
-        self.close_up = QCheckBox('Center on the gun')
+        self.close_up = QCheckBox('Center on the weapon')
         self.flagged = QCheckBox('Only flagged clips (checks them all)')
         self.slider, self.play, self.reconvert = QSlider(Qt.Orientation.Horizontal), QPushButton('Play'), QPushButton('Reconvert')
-        self.said = QLabel('Pick a gun.')
+        self.said = QLabel('Pick a weapon.')
         self.said.setWordWrap(True)
         self.view.camera = Camera(yaw=70.0, pitch=5.0, zoom=FAR)
         for box in (self.find_gun, self.find_clip):
@@ -135,7 +134,7 @@ class HoldWindow(QWidget):
         panes.addWidget(filled((self.view, labeled('Frame', self.slider), row, self.said)))
         panes.setStretchFactor(2, 1)
         QVBoxLayout(self).addWidget(panes)
-        self.setWindowTitle('Gun holds')
+        self.setWindowTitle('Weapon holds')
         self.resize(1500, 900)
 
     def pick(self, edid: str) -> None:
@@ -184,13 +183,13 @@ class HoldWindow(QWidget):
         """List the session's clips (only the flagged ones when asked), keeping the picked one."""
         if self.session is None:
             return
-        kept = self.clip() or READY
+        kept, ready = self.clip() or self.session.ready, self.session.ready
         names = [c for c, _ in self.session.worst_first()] if self.flagged.isChecked() else sorted(self.session.clips)
         self.clips.blockSignals(True)
         self.clips.clear()
         for name in names:
             add(self.clips, f'{name}  [{self.session.clips[name][1]}]', name)
-        self.clips.setCurrentRow(names.index(kept) if kept in names else 0)
+        self.clips.setCurrentRow(next((names.index(n) for n in (kept, ready) if n in names), 0))
         self.clips.blockSignals(False)
         filtered(self.clips, self.find_clip.text())
         self.pick_clip()
@@ -220,7 +219,7 @@ class HoldWindow(QWidget):
         ours, theirs = self.session.both(self.clip(), self.slider.value())
         if ours is None or theirs is None:
             return f'{path}\nThis clip cannot be read.'
-        found = measure.warnings(self.clip(), ours, theirs, self.idles)
+        found = self.session.warned(self.clip(), ours, theirs, self.idles)
         lines = [f'{self.session.trial.gun} on {self.session.trial.template}; {source}: {path}']
         lines += [f'{a}   |   FO4: {b}' for a, b in zip(ours.lines(), theirs.lines())]
         return '\n'.join(lines + [f'WARNING: {text}' for _, _, text in found])

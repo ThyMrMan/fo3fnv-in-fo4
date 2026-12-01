@@ -50,6 +50,24 @@ the fork's docs live in `docs/fork/` and upstream's plans stay in
 | [fo4_hotfix.md](fo4_hotfix.md) | Shipping changed scripts between builds (`tools.release.fo4_hotfix`) |
 | [fo4_bodies_cbbe.md](fo4_bodies_cbbe.md) | Plan (2026-11-07, nothing built): a Body choice (vanilla default, CBBE or a male BodySlide body opt-in) for converted outfits; fits to the chosen body, BodySlide projects the player builds, FNV's underwear as clothing; CBBE active today scrambles converted outfits' bare skin (its own UVs) |
 
+## <a id="viewers-2026-11-30"></a>The three viewers (2026-11-30)
+
+Three windows show the converter's result beside the original with no build:
+[gun holds](fo4_gun_hold_viewer.md#first-run),
+[own-rig creatures](fo4_creature_viewer.md) and
+[furniture and idles](fo4_furniture_viewer.md#first-run). What they found was
+fixed the same day, all of it built into no plugin and played by nobody yet:
+
+| Commits | What |
+|---|---|
+| `3c5a504e`, `caa35e70` | Third-person holds follow the graph's assembly pose; heavy guns' missing Weapon track |
+| `a340e8f1`, `9859326b`, `7acebff0` | Own-rig skin binds, clips over the idle below them, clips only from FNV's folders |
+| `9ec33905` to `0fb9fc9a` | Bartenders, stools, special idle furniture, captives, wall leans, floor sits, seats from behind |
+| `b2c02da2` | Poses FNV gives single actors; Anchorage's picture pose |
+| `a70fe413`, `0608e883` | Liberty Prime's markers and scripted idles |
+
+Builds these need: FalloutNV, Fallout 3 and every add-on.
+
 ## <a id="roadmap-2026-11-23"></a>The roadmap's notes, as of 2026-11-23
 
 The detail the roadmap carried until 2026-11-23, when it was cut down to a short status page: the

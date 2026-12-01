@@ -102,7 +102,7 @@ One play session can cover most of these. Each row names where to look.
 | Soft land seams | Low | List the 67 shared vertices with no common texture (`land_layers.kept_textures`) | [exterior](fo4_spikes.md#spike-4-exterior) |
 | Navmesh cover and island data | Medium | Write cover and island data in `pack_nvnm` and `_info` | [navmesh](fo4_pipeline.md#exterior-navmesh) |
 | Dialogue lines left out (~350) | Low | Drop the 163 lines for actors FNV never places from the count; then GetIsClass and GetDisposition; ~86 wait on the casino | [conditions](fo4_pipeline.md#dialogue-conditions) |
-| Seated and weapon-out idles | Low | Retry seated speaker idles on one line (the crash cause is fixed); weapon types to `WeaponAltIdleRoot` | [furniture](fo4_idles.md#furniture) |
+| Seated and weapon-out idles | Low | Seated ones are built (2026-11-23, not watched); left: weapon types to `WeaponAltIdleRoot` | [furniture](fo4_idles.md#furniture) |
 | Hardcore leftovers | Low | The settings switch through MCM; teammates essential outside Hardcore | [Hardcore](fo4_hardcore.md#built) |
 | Chem addiction | Low | Fixed 2026-11-09, not built: Hydra, Turbo, Steady, tobacco, ant nectar and Quantum each get an own actor value, odds effect, keyword and Addiction-type withdrawal spell (FNV's stat losses plus FO4's addiction markers). Drink Turbo until addicted: the Pip-Boy shows Turbo Withdrawal and Agility -2; a doctor's cure or Addictol removes it | [addiction](fo4_pipeline.md#chem-addiction) |
 | Aid item and armor models | Medium | Aid items from `item` to `stats` copies, as the weapons moved | [drift](fo4_drift.md#recorded) |
@@ -139,7 +139,7 @@ One play session can cover most of these. Each row names where to look.
 | Item | Impact | First step | Doc |
 |---|---|---|---|
 | Perk effects with no FO4 match | Medium | Split up: Papyrus first (Long Haul, Miss Fortune, Run 'n Gun); attack and equip speed need a DLL | [census](fo4_perks.md#census) |
-| Melee and unarmed animations, unarmed specials | Medium | Reuse the gun clip retarget for FNV's melee clips (after gun animation) | [melee](fo4_spikes.md#spike-4-melee) |
+| Melee and unarmed animations, unarmed specials | Medium | [What the hold viewer found](fo4_gun_hold_viewer.md#melee-first-run) is fixed; next reuse the gun clip retarget for FNV's melee clips | [melee](fo4_spikes.md#spike-4-melee) |
 | Wabbajack modlist | Low | After the clean-machine install | [replacements](fo4_replacements.md#direction) |
 | Fallout 3 | — | Export Fallout3.esm and run the pipeline on one region, as the FNV spikes did. Since: Fallout 3 and its DLC convert (experimental past Vault 101, f3nv-0.7) | [FO4 target](research/fo4_target.md) |
 

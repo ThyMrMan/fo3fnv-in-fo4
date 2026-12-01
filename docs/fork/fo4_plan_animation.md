@@ -6,7 +6,9 @@ Phase 3's gun steps 1, 3 and 5 built 2026-11-11/13
 part: hit reactions and walking backward on own rigs, 2026-11-21
 ([hit reactions](fo4_own_rig.md#hit-reactions)). Phase 7's seated half took
 another route: every seated idle plays as a furniture-graph flavor idle
-since 2026-11-23 ([seated](fo4_idles.md#furniture)). Phases 2, 5 and 6 and
+since 2026-11-23 ([seated](fo4_idles.md#furniture)). Third-person holds were
+corrected for every gun on 2026-11-30 ([viewer](fo4_gun_hold_viewer.md#first-run));
+[what it found of melee](fo4_gun_hold_viewer.md#melee-first-run) is fixed. Phases 2, 5 and 6 and
 the weapon-out idles are not built. Section 2 describes the code of
 2026-11-08 (`GunClips._with_assembly` and `SEATED_PLAYED` are gone since).
 Status lines live only in

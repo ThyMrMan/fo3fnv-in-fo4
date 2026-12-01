@@ -20,7 +20,10 @@ been built or played then.
 in part 2026-11-26 (a marker with no `PLAYS` stand-in gets its own IDLM:
 [own markers](fo4_idles.md#own-markers); `PLAYS` stays). Seated idles took
 another route than step 7: since 2026-11-23 (`66191142`) every seated idle
-plays on the chair's furniture graph as a flavor idle. Steps 4 and 6 are not
+plays on the chair's furniture graph as a flavor idle. On 2026-11-30 the
+furniture FNV gives its own enter, hold and exit clips (stools, leans, floor
+sits, captives, special idles) took step 7's furniture subgraphs
+([furniture poses](fo4_furniture_viewer.md#first-run)). Steps 4 and 6 are not
 built (`F3NV_SwitchIdle` and the `PickIdle` row are unchanged). None of it is
 played. Rows below that say "uncommitted" or "left out" for seated clips
 describe 2026-11-19.

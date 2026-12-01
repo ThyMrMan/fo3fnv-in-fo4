@@ -357,6 +357,12 @@ class CellBuilder:
         self.weapons.update({made[0]} - {''})
         return made
 
+    def fist_mesh(self, make, *parts) -> tuple:
+        """make(*`parts`) of an FNV fist (fists.Fists), once, dressed as weapon_mesh()."""
+        made = self._asset('#'.join((*parts, 'fist')), make, *parts)
+        self.weapons.update({made[0]} - {''})
+        return made
+
     def ground_mesh(self, model: str) -> tuple:
         """mesh() of an FNV worn armor `model` made a ground model (statics.ground_assets)."""
         return self._asset(f'{model}#ground', ground_assets, self.export_dir, model, self.data_dir)
