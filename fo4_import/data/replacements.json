@@ -57,6 +57,7 @@
     "WeapNVGrenadeMachinegunUnique": {"use": "Fallout4.esm|Flamer", "as": "fnv"},
     "WeapNVPlasmaCaster": {"use": "Fallout4.esm|Flamer", "as": "fnv"},
     "WeapTeslaCannon": {"use": "Fallout4.esm|MissileLauncher", "as": "fnv"},
+    "WeapNVTeslaCannonUnique": {"use": "Fallout4.esm|MissileLauncher", "as": "fnv"},
     "WeapLaserPistol": {"use": "Fallout4.esm|LaserGun", "as": "stats"},
     "HVMissingLaserPistol": {"use": "Fallout4.esm|LaserGun", "as": "stats"},
     "WeapNVLaserPistolUnique": {"use": "Fallout4.esm|LaserGun", "as": "fnv"},

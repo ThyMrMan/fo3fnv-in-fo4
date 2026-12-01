@@ -247,11 +247,16 @@ the same ones.
 
 Still flagged:
 
-- <a id="tesla-beaton"></a>**Tesla-Beaton Prototype** (and the four Tesla chain
-  effects, which nobody holds) on the `LaserGun`: 19 clips each, the right hand
-  3.9 off and the housing over the crosshair. The Tesla Cannon is on the
-  `MissileLauncher` by `replacements.json` and has no flag. The same entry for
-  the prototype would give its mod copies new FormIDs, so it is the user's call.
+- <a id="tesla-beaton"></a>**Tesla-Beaton Prototype**: fixed 2026-11-30 (not built,
+  approved), on the `MissileLauncher` by `replacements.json` as the Tesla Cannon. On
+  the `LaserGun` it had 19 of 27 clips flagged, the right hand 3.9 off and the
+  housing over the crosshair; now 0. As an NPC 101 of 248 to 112 of 247: the ready
+  pose's right hand is on it (10 off before), jumps 32 to 17, and the torso 63 clips
+  to 67, 3.1 to 4.9 deep in all but one (7.1). Records: the gun keeps its FormID and so
+  does its barrel part; its receiver, grip and sights copies (`0251F150`, `02E81062`,
+  `028C8E5E`) go, and its two Anims keywords are other ones. A saved copy of the gun
+  loses those three parts. The four Tesla chain effects (nobody holds them) stay on
+  the laser gun, 19 clips each.
 - Left hand 3.6 to 4.2 off (FO4 1.7) on the lever guns, Fallout 3's Hunting Rifle
   and the Tri-beam. The template's hand is measured to its receiver alone.
   Aiming at FO4's own finger gained 0.3 and was dropped.
