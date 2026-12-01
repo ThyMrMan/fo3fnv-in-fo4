@@ -244,7 +244,15 @@ Found and fixed:
 
 Still flagged:
 
-- **Thermic Lance**, on the `BaseballBat`: 12 clips, its grip is at the rear.
+- <a id="thermic-lance"></a>**Thermic Lance**, on the `BaseballBat`: 12 clips, left
+  as they are. In the ready clip the right hand is 2.4 from it, in FNV's own hold
+  2.6. FO4's relaxed two-handed walks (8 clips) slide the right hand to 22.9 along
+  it, where the shaft bends off its axis (3.6 to 4.7 off); 2 relaxed turns use one hand. Its 51
+  units behind the hand brush the torso in a recoil and a dodge (5.4, 5.1). The
+  other two-handed bases are no better (Sledgehammer 15, SuperSledge 16, PoolCue
+  10, Board 11; each adds the block to the torso or hand flags); those with
+  none (PipeWrench, TireIron, the swords) hold it in one hand, FNV in two. FNV's
+  own clips ([phase 5](fo4_plan_animation.md#p5)) are the fix.
 - Knuckles and dog tags: the right hand off in 9 clips; gauntlets and power
   fists: the torso in 1 to 5. FO4's own fists do the same ([limits](#melee-limits)).
 - Torso: sledgehammers, super sledges and pool cues in 1 to 3 clips each (jumps

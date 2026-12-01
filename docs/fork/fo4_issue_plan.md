@@ -75,7 +75,7 @@ What the machine alone can check or fix before the next build, in order.
 | Run every FO4 test once, in batches | S | Done 2026-11-30: 272 files, 4 failed, all 4 out-of-date tests, fixed. It also showed the Replacements screen listing creatures' attack gear (33 New Vegas, 24 Fallout 3) as converted or matched; a build skips it, and now it says so | [viewers](dev_log.md#viewers-2026-11-30) |
 | Collision on a child node of melee meshes | S | Done 2026-11-30, not built: the Complex flag vanilla sets on every such mesh was overwritten; kept now | [melee](fo4_spikes.md#child-body) |
 | Hit-reaction pops | S | Done 2026-11-30, not built: the hit state blends in and out as vanilla's | [blends](fo4_own_rig.md#hit-blends) |
-| Thermic Lance's grip | S | 12 clips; try other FO4 weapons' clips in the viewer | [melee](fo4_gun_hold_viewer.md#melee-first-run) |
+| Thermic Lance's grip | S | Looked into 2026-11-30, nothing to change: no FO4 two-handed base does better, and FNV's own hand is as far off; FNV's clips are the fix | [lance](fo4_gun_hold_viewer.md#thermic-lance) |
 | The about 55 exit idles | M | 34 to 95 units off: the marker or the measure | [furniture](fo4_furniture_viewer.md#first-run) |
 | Fist wrapper's bones | S | Read `PowerFistWrappingBehavior`'s bone list, so the viewer shows fists as the game does | [limits](fo4_gun_hold_viewer.md#melee-limits) |
 | First-person holds | M | The hold viewer is third person only; the player mostly sees this one | [limits](fo4_gun_hold_viewer.md#melee-limits) |
