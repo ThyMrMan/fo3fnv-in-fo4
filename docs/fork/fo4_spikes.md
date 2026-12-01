@@ -1221,6 +1221,13 @@ Exit to Talk, record flag Must Exit To Talk and XMRK `Markers\SleepBed.nif`.
   (`VaultSchoolDeskLeft`/`Right`, `CG03Chair`) move more than 6.2.
   Vanilla's desk uses `AnimFurnSchoolDeskSitAnims`; FO3 authors no school
   desk marker, so desks keep the chair keywords.
+- **Seats entered from behind** (slot 13, `ChairBackSit`; 2026-11-30, found
+  by the [furniture viewer](fo4_furniture_viewer.md#first-run); not built).
+  `chair_backenter.kf` steps the actor 54.7 ahead over the seat without
+  turning. Slot 13 was unknown, so Honest Hearts' `NVDLC02JoshuaBenchSitMarker`
+  (1 placed; the only slot-13 furniture in either game and its add-ons) had no
+  seat. It seats where that clip lands, entered from FO4's Rear, which the
+  chair's `RearEnterFromWalk` and `RearExitToWalk` play.
 - **Stools, floor and restrained sits** (slots 15, 17, 18): the seat is
   where FNV's enter animation leaves the actor (`stoolenter.kf`,
   `sitfloorenter.kf`, `restrainedsitenter.kf`: Bip01's travel, Bip01

@@ -63,7 +63,7 @@ def test_stool_seat_is_where_the_enter_animation_leaves_the_actor():
 
 #: FO3's chair enter motions (right, forward, turn): chair_forwardenter, chair_leftenter, chair_rightenter.
 CHAIR = {F.SIT_FRONT: (0.0, 55.4, math.pi), F.SIT_LEFT: (0.0, 50.7, 3 * math.pi / 2),
-         F.SIT_RIGHT: (0.0, 50.7, math.pi / 2)}
+         F.SIT_RIGHT: (0.0, 50.7, math.pi / 2), F.SIT_BACK: (0.0, 54.7, 0.0)}
 
 
 def _spots(seats: list) -> list:
@@ -98,6 +98,13 @@ def test_bench_entered_from_both_ends_seats_two():
     marks = [(-58.0, 89.7, 0.0, math.pi, F.SIT_LEFT), (-57.0, -86.7, 0.0, 0.0, F.SIT_RIGHT)]
     assert _spots(F.seats(marks, 3, CHAIR)) == [(-58.0, 39.0, 90, F.UNUSED_ENTRY | F.LEFT),
                                                 (-57.0, -36.0, 90, F.UNUSED_ENTRY | F.RIGHT)]
+
+
+def test_a_seat_entered_from_behind_faces_on():
+    """Joshua's bench: the actor steps ahead over it and sits without turning.
+    See: docs/fork/fo4_spikes.md#seat-landing
+    """
+    assert _spots(F.seats([(0.0, 0.0, 0.0, 0.0, F.SIT_BACK)], 1, CHAIR)) == [(0.0, 54.7, 0.0, F.UNUSED_ENTRY | F.REAR)]
 
 
 def test_a_wall_lean_marker_moves_to_where_fnvs_enter_animation_ends():

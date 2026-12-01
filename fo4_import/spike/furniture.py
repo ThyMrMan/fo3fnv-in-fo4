@@ -23,14 +23,14 @@ from fo4_import.havok.kf_cache import decoded
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 
-#: FNV marker animation slots: sit entered from the left, right and front.
-SIT_LEFT, SIT_RIGHT, SIT_FRONT = 11, 12, 14
+#: FNV marker animation slots: sit entered from the left, right, back and front.
+SIT_LEFT, SIT_RIGHT, SIT_BACK, SIT_FRONT = 11, 12, 13, 14
 #: FNV sleep slots entered from the right and left (a bed's 1 and 2, a bedroll's 4 and 3, the floor's 6 and 5).
 SLEEP_RIGHT, SLEEP_LEFT = (1, 4, 6), (2, 3, 5)
 #: FNV sleep slots on the floor (bedrolls, mattresses, bare ground).
 SLEEP_FLOOR = (3, 4, 5, 6)
 #: FO4 SNAM entry sides.
-FRONT, RIGHT, LEFT = 0x1, 0x4, 0x8
+FRONT, REAR, RIGHT, LEFT = 0x1, 0x2, 0x4, 0x8
 #: SNAM entry byte: the unused bits vanilla sets beside the sides, and Other, which it adds to seats with Front.
 UNUSED_ENTRY, OTHER = 0xE0, 0x10
 #: MNAM bits: FNV's and FO4's sit and sleep furniture flags (same bits), and FO4 Must Exit to Talk on beds.
@@ -83,9 +83,10 @@ ENTER_ANIMS = {SIT_STOOL: 'characters\\_male\\idleanims\\stoolenter.kf',
                CRUCIFIED: 'characters\\_male\\idleanims\\specialidle_nvcrucifixenter.kf',
                SIT_LEFT: 'characters\\_male\\idleanims\\chair_leftenter.kf',
                SIT_RIGHT: 'characters\\_male\\idleanims\\chair_rightenter.kf',
+               SIT_BACK: 'characters\\_male\\idleanims\\chair_backenter.kf',
                SIT_FRONT: 'characters\\_male\\idleanims\\chair_forwardenter.kf'}
 #: FO4 entry side of each FNV chair marker slot.
-SIT_SIDES = {SIT_FRONT: FRONT, SIT_LEFT: LEFT, SIT_RIGHT: RIGHT}
+SIT_SIDES = {SIT_FRONT: FRONT, SIT_BACK: REAR, SIT_LEFT: LEFT, SIT_RIGHT: RIGHT}
 #: FNV furniture animations turn the actor in quarter turns; the seated pose adds a few degrees of twist.
 QUARTER = math.pi / 2
 

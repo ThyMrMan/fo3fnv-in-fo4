@@ -100,6 +100,14 @@ sit, was the third, [fixed](fo4_pipeline.md#captives); Fallout 3's WallMarker
 the fourth, [fixed](fo4_pipeline.md#wall-lean); the floor sits the fifth,
 [fixed](fo4_pipeline.md#floor-sit). 2 and 5 are left (male, 2026-11-30):
 
+- <a id="suburban-bench"></a>Fallout 3's `BenchSuburban02Clean` (3 flags, 0
+  placed, nothing refers to it). Its mesh numbers its three seats 17, 18 and 19
+  (floor sit, captive, wall lean), where `BenchSuburban01Clean` and the dirty
+  `BenchSuburban02` have 14 at the same spots. Both copies of each marker's slot
+  agree (as all 406 in the two games), so no authored value makes them chairs.
+  It gets no seat, so nothing plays. A spot without a seat of ours no longer
+  shows clips: the chair's had been held against FNV's floor sit.
+
 - FloorWorkMarker and FFCaptiveMarker (kneeling) flag the seat, which is not a
   float: the COM is 1.3 from FNV's pelvis and the knees 1.4 from FNV's. The two
   bodies' thigh points reach differently far down to the knee.
@@ -114,6 +122,5 @@ the fourth, [fixed](fo4_pipeline.md#wall-lean); the floor sits the fifth,
 - Hands are felt against what is under them; a hand on a wall or rail is not.
 - The check is only on the first placement and one frame; the window shows the
   rest. An unplaced spot has only its own mesh around it.
-- A `hand` of 30 or more is a pose that differs, not a float. Fallout 3's
-  benches sit another way than FNV's idles there.
+- A `hand` of 30 or more is a pose that differs, not a float.
 - FNV's bodies are naked and both stand at scale 1.

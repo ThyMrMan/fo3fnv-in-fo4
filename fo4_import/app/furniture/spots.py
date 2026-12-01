@@ -122,7 +122,7 @@ class Shop:
         made = F.furniture(fid, rec, model_of(rec), bounds, marks, self.builder.keywords, idles,
                            self.builder.enter_motions, b'', self.poses)
         seats, words = seats_of(made[24:]), self._words(made[24:])
-        clips, fnv, out = self.clips_of(words), self._pose_clips(words), []
+        clips, fnv, out = self.clips_of(words) if seats else {}, self._pose_clips(words), []
         for i, mark in enumerate(marks):
             if not int(rec.get('MNAM.Flags', 0) or 0) >> i & 1:
                 continue
