@@ -6,17 +6,17 @@ what is next. Dates, counts and history are in the
 
 ## <a id="fo4-state"></a><a id="alpha"></a>Where it stands
 
-**Release:** [f3nv-0.22](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.22),
+**Release:** [f3nv-0.24](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.24),
 an alpha (prerelease, 2026-11-30). A fresh download converts either game,
 faces included, and a new release unzips beside the old one and reuses its
 work folder ([work folder](fo4_gui.md#work-folder)). The build no longer
 runs any Creation Kit tool; it still needs the CK's script sources
 ([CK replacements](fo4_ck_replacements.md)). What each release changed is
-in the [changelog](../../CHANGELOG.md). f3nv-0.23 (2026-11-30) is packed and
-built on the test machines, not tagged or published. The animation and weapon
-hold fixes found in [the viewers](dev_log.md#viewers-2026-11-30) came after it:
-in no build, not pushed. [What can still be done without the
-game](fo4_issue_plan.md#no-game) before the next one.
+in the [changelog](../../CHANGELOG.md). f3nv-0.23 was only
+built on the test machines; 0.24 includes it. Its animation and weapon hold
+fixes, found in [the viewers](dev_log.md#viewers-2026-11-30), are in no build
+and not played: that is next. [What can still be done without the
+game](fo4_issue_plan.md#no-game).
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
   story DLC, five add-on packs and about 20 mods. Nearly every system is

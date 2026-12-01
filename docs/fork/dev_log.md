@@ -50,7 +50,7 @@ the fork's docs live in `docs/fork/` and upstream's plans stay in
 | [fo4_hotfix.md](fo4_hotfix.md) | Shipping changed scripts between builds (`tools.release.fo4_hotfix`) |
 | [fo4_bodies_cbbe.md](fo4_bodies_cbbe.md) | Plan (2026-11-07, nothing built): a Body choice (vanilla default, CBBE or a male BodySlide body opt-in) for converted outfits; fits to the chosen body, BodySlide projects the player builds, FNV's underwear as clothing; CBBE active today scrambles converted outfits' bare skin (its own UVs) |
 
-## <a id="viewers-2026-11-30"></a>The three viewers (2026-11-30)
+## <a id="viewers-2026-11-30"></a>The three viewers (2026-11-30, f3nv-0.24)
 
 Three windows show the converter's result beside the original with no build:
 [gun holds](fo4_gun_hold_viewer.md#first-run),
@@ -67,6 +67,12 @@ fixed the same day, all of it built into no plugin and played by nobody yet:
 | `a70fe413`, `0608e883` | Liberty Prime's markers and scripted idles |
 | `7b18412e` | Melee and unarmed in the hold viewer; melee meshes turned half round, fists on FNV's meshes, the Shishkebab's tank left out |
 | `ab103707` | `test_fo4_weapon_ids` had failed since `ca01f461` (11-28): its stand-in lacked fields `_write` reads |
+| `e78d3315` | Every FO4 test passes; the Replacements screen skips attack gear |
+| `475099ce`, `5f77cc52`, `ae44abea` | Melee collision stays Complex; own-rig hit reactions blend; fists as FO4's fist graph holds them |
+| `c0e39cfe`, `44a55068` | First person in the hold viewer: heavy guns, launchers, sights; the Tesla-Beaton |
+| `4851ba31` | Minigun barrels; flamers' own fire clip |
+| `4a6da94e` | Idles start at their actor and travel by root motion |
+| `d90c43d0` | Add-ons leave the game's archived files to it |
 
 Builds these need: FalloutNV, Fallout 3 and every add-on.
 

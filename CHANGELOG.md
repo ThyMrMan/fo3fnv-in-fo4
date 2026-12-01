@@ -5,7 +5,115 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
-## f3nv-0.23 (2026-11-30)
+## f3nv-0.24 (2026-11-30)
+
+How people hold guns, sit, lean, kneel and idle, and how creatures move, all
+checked beside the original games in three new viewers. **None of it has been
+played or built into a game yet**, so please test it and report what looks
+wrong. It includes 0.23 below, which was never released on its own.
+
+**After upgrading:** rebuild New Vegas and Fallout 3, then every DLC and mod
+("Rebuild what changed" on each). Meshes, creatures, records and packing all
+change, and every gun's animations are made again, so it takes longer than
+usual. A DLC now leaves out files the game has, so don't mix a new DLC with
+an older game build. No re-export and no new `F3NV.dll` if you are on 0.22;
+from an older one, follow 0.22's notes first.
+
+**Saves:** keep working. One exception: a Tesla-Beaton Prototype you already
+hold loses three of its parts (receiver, grip and sights).
+
+### Guns in third person
+- **Every gun is held as New Vegas holds it.** Hands, fingers and the gun
+  itself followed the wrong part of Fallout 4's animation, so the left hand
+  floated off the gun and arms jumped between animations. Walking, sneaking
+  and cover now match the standing pose.
+- **Heavy guns sat about 35 degrees wrong** (flamers, incinerators, miniguns,
+  the Plasma Caster, grenade machineguns). The left fist is now on the side
+  handle.
+- **Automatic guns fire in New Vegas's pose** standing. They used Fallout 4's.
+
+### Guns in first person
+- **Heavy guns keep the left hand on the gun** while sprinting, landing, with
+  the gun lowered and spinning up; launchers no longer cover the view in a
+  sprint.
+- **Lowered guns** (26 in New Vegas, 6 in Fallout 3) keep the hand on the gun.
+- **The Laser RCW's sights** line up, and so do those of guns built on the
+  Hunting Rifle.
+- **Tesla-Beaton Prototype:** held as the Tesla Cannon, no longer over the
+  crosshair.
+
+### Firing
+- **Minigun barrels spin up, spin while firing and spin down**, as New
+  Vegas's do.
+- **Flamers fire with New Vegas's own animation.**
+
+### Melee and unarmed
+- **Blades, axe heads and hooks face forward.** Every converted one- and
+  two-handed weapon was held backward.
+- **Fist weapons show their own models** (power fists, gauntlets, knuckles).
+  They all looked like Fallout 4's brass knuckles. Boxing gloves still use
+  Fallout 4's.
+- The Shishkebab's fuel tank no longer hangs from the hand.
+- Dropped machetes, fire axes and 16 other melee weapons keep the collision
+  type New Vegas gives them.
+
+### People on furniture and in idles
+New Vegas's and Fallout 3's own animations replace Fallout 4's on:
+- **bars**: bartenders' hands rest on the bar instead of above it;
+- **stools**: sitters were 4 to 5 units over the seat;
+- **wall leans and floor sits**, and **captives**, who kneel with their hands
+  bound in front;
+- **62 kinds of special furniture** that played nothing, such as campfires,
+  workbenches and railings, with their props. The Pitt's workers work;
+- Honest Hearts' bench you sit on from behind, and Operation: Anchorage's
+  picture pose.
+
+Also:
+- **Idles start where the actor stands**, and a walking one moves the actor:
+  some started up to 95 units away, and Freeside's drunk snapped back after
+  each step sequence. Idles that loop a set number of times each keep their
+  own count.
+
+### Creatures
+- **The spore carrier, Tunneler and Raven** are no longer stretched, and the
+  spore carrier no longer sinks into the ground.
+- **Parts an animation doesn't move follow the idle** (the Think Tank's arms
+  as it talks, ants' tails, the Creeper's ponytail). They snapped to a rest
+  pose.
+- **Fire ant attacks and some footsteps** have their sounds.
+- **Hit reactions blend in and out** instead of popping.
+- **Liberty Prime** plays Fallout 3's climb, stomp, scan and other scripted
+  moves. His camera shakes are missing.
+
+### Add-ons
+- **Smaller:** they no longer pack the game's animations and materials again
+  (about 4.3 of 11.1 GB over nine New Vegas add-ons, 0.9 of 3.7 GB over five
+  for Fallout 3). Where two add-ons disagreed, the one that really changes an
+  animation now wins.
+- The Replacements screen no longer lists creatures' attack gear as weapons.
+
+### New tools (from the source, no build needed)
+- Viewers for gun holds, creatures and furniture or idles, ours beside the
+  original: `py -3.14 -m fo4_import.app.hold`, `.creature`, `.furniture`.
+
+### Please test
+- Third person: pistols, rifles, lever guns, launchers and every heavy gun,
+  standing, walking, sneaking, sprinting, reloading; NPCs with the same.
+- First person: heavy guns and launchers in a sprint, with the gun lowered
+  and firing; the Tesla-Beaton; minigun spin; flamers.
+- Melee edges and fists, and drop a machete and a fire axe.
+- A bar, stools, a slot machine, wall leans, floor sits, captives, a campfire,
+  Freeside's drunk, The Pitt's workers.
+- Cripple a securitron's arm and a cazador; fight ants, spore carriers,
+  Tunnelers; talk to the Think Tank.
+- Broken Steel's Liberty Prime.
+
+### Not done
+- New Vegas's own melee swings; smokers leaning on walls; drinking on stools
+  and floors; Fallout 4's jump landings and sneaking turns stay on heavy guns
+  in third person. Some long or tall weapons still cross the crosshair.
+
+## f3nv-0.23 (2026-11-30, test builds only)
 
 **Not played by hand yet.** An automated New Vegas opening ran to tags and
 traits: no DLC box until the opening's end signal, then the first six came.
