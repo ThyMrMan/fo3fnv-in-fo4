@@ -218,7 +218,7 @@ handle grip (`handle_grip`), FNV's 22 units off.
   before ours); `Recoil`, `SneakOffset` and the `Stagger*Add` layers. These
   are FO4's hold: the carbine's left finger 5.7 off our mesh in sprint,
   landing and bash, the Hunting Rifle's 4.1, the Tesla's 4.3, the Flamer's
-  9.7. `WPNIdleGunDown` is lossless-compressed and can't be read.
+  9.7. `WPNIdleGunDown` is lossless-compressed, [read since](fo4_gun_hold_viewer.md#lossless).
 - `Recoil` turns the spine and moves the camera, `SneakOffset` lowers the
   root 40 units: neither moves a hand against the gun.
 
@@ -398,11 +398,20 @@ gun-down (its bash and throws can't reach); the Hunting Rifle's distance
 unchanged (4.1 → 4.2) but the hand turned 20° to ours.
 Left on the list:
 - a clip whose carried hand the arm can't reach (1 unit, `REACHED`) stays
-  vanilla: all of the Flamer's (its handle is far from the FO4 flamer's;
-  vanilla's hand stays 9.7 off);
-- `WPNIdleGunDown` (unreadable), the paired kills, the additive layers
-  above;
+  vanilla, unless it is one of `HEAVY_STILL` below;
+- the paired kills, the additive layers above;
 - a pistol on vanilla's grip has nothing to carry.
+
+**`GUN_CLIPS_VERSION` 10 (2026-11-30, not built or played).** Lossless clips
+are read, so `WPNIdleGunDown` is carried. Heavy guns and launchers (`2hh`,
+`2hl`) hold FNV's aim through `HEAVY_STILL`: sprint, gun down (standing and
+running), landing, and the charge up and down. FO4's clips there leave the
+left hand 9.5 to 18.6 off a heavy gun and put a launcher over the view.
+Measured in [the viewer](fo4_gun_hold_viewer.md#first-person-run).
+
+<a id="minigun-barrel"></a>**Not fixed: the Minigun's barrel never spins.**
+FNV turns `##MinigunBarrel` in `2hhattackspin`; our fire clips are
+`2hhattackloop`, where it is still.
 
 ## <a id="anim-info"></a>5. Generate AnimTextData for guns
 

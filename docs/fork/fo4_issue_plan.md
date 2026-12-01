@@ -78,7 +78,9 @@ What the machine alone can check or fix before the next build, in order.
 | Thermic Lance's grip | S | Looked into 2026-11-30, nothing to change: no FO4 two-handed base does better, and FNV's own hand is as far off; FNV's clips are the fix | [lance](fo4_gun_hold_viewer.md#thermic-lance) |
 | The about 55 exit idles | M | 34 to 95 units off: the marker or the measure | [furniture](fo4_furniture_viewer.md#first-run) |
 | Fist wrapper's bones | S | Done 2026-11-30: the viewer holds them, every fist passes; our fist meshes are made in the graph's pose (not built) | [fist graph](fo4_gun_hold_viewer.md#fist-graph) |
-| First-person holds | M | The hold viewer is third person only; the player mostly sees this one | [limits](fo4_gun_hold_viewer.md#melee-limits) |
+| First-person holds | M | Done 2026-11-30, not built: the viewer shows the player's own view of every weapon; flagged weapons 74 to 40 (New Vegas), 23 to 8 (Fallout 3). Heavy guns' left hand, gun-down idles, launchers over the view and two sights fixed | [first person](fo4_gun_hold_viewer.md#first-person-run) |
+| Tesla-Beaton Prototype's template | S | Held 3.9 off and over the crosshair on the laser gun; the Tesla Cannon's entry fixes it but gives its mod copies new FormIDs: the user's call | [still flagged](fo4_gun_hold_viewer.md#tesla-beaton) |
+| Minigun's barrel | S | Never spins: FNV turns it in `2hhattackspin`, which no clip of ours plays | [barrel](fo4_gun_animation.md#minigun-barrel) |
 | Outfits beside FNV's | M | Wrists, collars and loose cloth are open; the pose check has no window | [rework](fo4_outfit_rework_plan.md#steps) |
 | Effects and materials | M | Glow, particles and projectile looks, never seen beside FNV's | [look](fo4_look.md#order) |
 | Dialogue option list | M | Every menu's options without the game, beyond the menu audit's checks 1 to 3 | [menu audit](fo4_menu_audit.md#phases) |

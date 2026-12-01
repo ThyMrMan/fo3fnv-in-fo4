@@ -38,7 +38,7 @@ def convert(guns: Guns, clips: GunClips, rec: dict, only: tuple, out: Path) -> '
     ready = prepared(guns, rec, only, out)
     if ready is None:
         return None
-    choice, (rec, keywords, *rest) = ready
+    choice, _, (rec, keywords, *rest) = ready
     return choice.weapon, clips.convert(rec, keywords, lambda old: old, *rest)
 
 

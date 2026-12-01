@@ -14,12 +14,13 @@ import numpy as np
 
 from asset_convert.havok.clip_retarget import Skeleton, compose, two_bone
 from fo4_import.app.files import Files, mesh_path
+from fo4_import.app.hold.first import boundary
 from fo4_import.app.hold.ik import GRAPH, Graph
 from fo4_import.app.preview.assembly import assemble
 from fo4_import.app.preview.scene import SHAPES, face_normals, parts_of
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok import packfile
-from fo4_import.havok.gun_clips import IK_LEFT, LEFT_ARM, THIRD_SKELETON, WEAPON, fo4_skeleton, vanilla_worlds
+from fo4_import.havok.gun_clips import IK_LEFT, LEFT_ARM, THIRD_SKELETON, VIEWS, WEAPON, fo4_skeleton, vanilla_worlds
 from fo4_import.havok.gun_view import homogeneous, with_helpers
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.weapon import BLOOD_MATERIAL
@@ -32,6 +33,9 @@ HUMAN, FIST_PROPERTY = 'meshes\\actors\\character\\characters\\raidercharacter.h
 #: A body's meshes: torso, hands, head.
 BODIES = {'Male': ('malebody.nif', 'malehands.nif', 'basemalehead.nif'),
           'Female': ('femalebody.nif', 'femalehands.nif', 'basefemalehead.nif')}
+#: A first-person body's meshes: arms, hands.
+ARMS = {'Male': ('1stpersonmalebody.nif', '1stpersonmalehands.nif'),
+        'Female': ('1stpersonfemalebody.nif', '1stpersonfemalehands.nif')}
 
 
 # ---------------------------------------------------------------------------
@@ -86,12 +90,18 @@ def with_left_ik(world: list, dst: Skeleton) -> list:
 
 class Rig:
     """FO4's human third-person skeleton, the skeleton NIF its skins also need bones of, and where the weapon graph
-    plays each clip (Graph.places)."""
+    plays each clip (Graph.places); its first-person rig is `first`."""
 
     def __init__(self, files):
         """Read both through `files` (Trials)."""
+        self.bodies = BODIES
         self.files, self.skeleton = files, fo4_skeleton(files.read(THIRD_SKELETON))[0]
         self.nif, self.places = files.read(ASSETS + 'skeleton.nif'), Graph(files.read(GRAPH)).places()
+
+    @functools.cached_property
+    def first(self) -> 'FirstRig':
+        """The first-person rig."""
+        return FirstRig(self.files)
 
     @functools.cached_property
     def fist_bones(self) -> set:
@@ -113,6 +123,17 @@ class Rig:
     def named(self, world: list) -> dict:
         """{bone: frame} of `world`, the skeleton NIF's other nodes added."""
         return with_helpers({n: world[i] for i, n in enumerate(self.skeleton.names)}, self.nif)
+
+
+class FirstRig(Rig):
+    """FO4's first-person skeleton and its NIF; its graphs run no left-hand IK."""
+
+    def __init__(self, files):
+        """Read both through `files` (Trials)."""
+        skeleton = VIEWS[0].skeleton
+        self.files, self.bodies, self.places = files, ARMS, {}
+        self.skeleton = fo4_skeleton(files.read(skeleton))[0]
+        self.nif = files.read(skeleton[:-len('.hkx')] + '.nif')
 
 
 # ---------------------------------------------------------------------------
@@ -164,6 +185,15 @@ def skins(raw: 'bytes | None') -> list:
     return out
 
 
+def joined(points: list, triangles: list) -> tuple:
+    """Several meshes' (vertices, triangles) as one's."""
+    if not points:
+        return np.zeros((0, 3)), np.zeros((0, 3), np.int64)
+    starts = np.cumsum([0, *(len(p) for p in points[:-1])])
+    tris = [t.astype(np.int64) + start for t, start in zip(triangles, starts)]
+    return np.vstack(points).astype(float), np.vstack(tris)
+
+
 class Held:
     """A gun's parts, moved to the Weapon bone's frame in place."""
 
@@ -175,13 +205,7 @@ class Held:
 
     def mesh(self) -> tuple:
         """(vertices, triangles) of the whole gun in the Weapon bone's frame."""
-        tris, count = [], 0
-        for part, (points, _) in zip(self.parts, self.rest):
-            tris.append(part.triangles.astype(np.int64) + count)
-            count += len(points)
-        if not tris:
-            return np.zeros((0, 3)), np.zeros((0, 3), np.int64)
-        return np.vstack([p for p, _ in self.rest]).astype(float), np.vstack(tris)
+        return joined([points for points, _ in self.rest], [part.triangles for part in self.parts])
 
     def pose(self, weapon: np.ndarray) -> None:
         """Move the parts to Weapon frame `weapon`."""
@@ -196,12 +220,22 @@ class Figure:
     def __init__(self, files, rig: Rig, sex: str):
         """FO4's `sex` body through `files` on `rig`, holding nothing."""
         self.rig, self.held = rig, None
-        meshes = [skins(files.read(ASSETS + name)) for name in BODIES[sex]]
+        meshes = [skins(files.read(ASSETS + name)) for name in rig.bodies[sex]]
         self.torso, self.skins = meshes[0], sum(meshes, [])
 
     def parts(self) -> list:
         """The Parts drawn, the body first."""
         return [s.part for s in self.skins] + (self.held.parts if self.held else [])
+
+    def mesh(self) -> tuple:
+        """(vertices, triangles) of the body's parts as posed."""
+        return joined([s.part.positions for s in self.skins], [s.part.triangles for s in self.skins])
+
+    @functools.cached_property
+    def cut(self) -> np.ndarray:
+        """The vertices of mesh() on the body's open edges (where first-person arms end)."""
+        rest = joined([s.points[:, :3] for s in self.skins], [s.part.triangles for s in self.skins])
+        return boundary(*rest)
 
     def pose(self, world: list) -> None:
         """Move body and gun to `world` (Rig.frames)."""

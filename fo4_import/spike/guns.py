@@ -209,8 +209,8 @@ class Guns:
         if choice.receiver is None:
             self.bodies[fnv] = out_path
         out, start = bytearray(obts), includes_at(obts)
-        scope, props, camera_z = self._fnv_scope(rec, choice.includes)
-        lift = self._lift(layout, choice) if clips is None else self._clip_lift(clips.lift, template, camera_z)
+        scope, props, camera_z = self.fnv_scope(rec, choice.includes)
+        lift = self._lift(layout, choice) if clips is None else self.clip_lift(clips.lift, template, choice.includes, camera_z)
         for i, fid in enumerate(choice.includes):
             made = self._part(fnv, rec, fid, (out_path if fid == choice.receiver else None, lift, own),
                               props if fid == scope else ())
@@ -324,7 +324,7 @@ class Guns:
         self.converted[fnv] = made
         return made
 
-    def _fnv_scope(self, rec: dict, combo: tuple) -> tuple:
+    def fnv_scope(self, rec: dict, combo: tuple) -> tuple:
         """(the scope part in `combo`, the properties zooming it as FNV gun `rec`'s own scope does, that zoom's
         camera offset z) for a gun with a built-in scope (built_in_scope) and a sight FOV; (None, (), None) else.
         See: docs/fork/fo4_build_next.md#scope-zoom
@@ -336,12 +336,19 @@ class Guns:
         return scope, scope_properties(self.zooms, self.builder.keywords, fov, night), scope_preset(
             self.zooms, fov, night)[2]
 
-    def _clip_lift(self, eye: 'float | None', template: list, camera_z: 'float | None' = None) -> float:
+    def parts_lift(self, combo: tuple) -> float:
+        """What the mods of `combo` add to the sighted camera's height."""
+        rows = [row for fid in combo for row in properties(dict(self.mods.get(fid, [])).get(b'DATA', bytes(8)))]
+        return sum(struct.unpack('<f', value)[0] for _, how, prop, value in rows if (how, prop) == (ADD, PROP_CAMERA_Z))
+
+    def clip_lift(self, eye: 'float | None', template: list, combo: tuple = (),
+                  camera_z: 'float | None' = None) -> float:
         """The camera lift putting FNV's eye point (`eye`, its height over the camera in the sighted clip) on the
-        camera, less what the zoom data already moves it: `camera_z` (a scope's zoom) when given, else the
-        template's; 0 without one."""
+        camera, less what `combo`'s mods and the zoom data already move it: `camera_z` (a scope's zoom) when given,
+        else the template's; 0 without one."""
         if eye is None:
             return 0.0
+        eye -= self.parts_lift(combo)
         if camera_z is not None:
             return eye - camera_z
         zoom = dict(template).get(b'WZMD')

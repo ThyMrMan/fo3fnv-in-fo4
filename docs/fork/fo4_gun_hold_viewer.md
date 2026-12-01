@@ -2,7 +2,7 @@
 
 **Code:** `fo4_import/app/hold/` (`trial.py` converts a gun and finds its clips,
 `figure.py` poses the body, `ik.py` finds where the left-hand IK is off, `measure.py` the hands, `window.py` the viewer,
-`report.py` the all-weapons list, `melee.py` [melee](#melee)), drawn by `fo4_import/app/preview/`.
+`report.py` the all-weapons list, `melee.py` [melee](#melee), `first.py` [first person](#first-person)), drawn by `fo4_import/app/preview/`.
 
 Shows how an FO4 body holds a converted FNV gun or [melee weapon](#melee), without
 a build or the game.
@@ -13,6 +13,7 @@ a build or the game.
 py -3.14 -m fo4_import.app.hold                          # the window
 py -3.14 -m fo4_import.app.hold --report                 # every weapon, worst first
 py -3.14 -m fo4_import.app.hold --report WeapNVVarmintRifle --png shots
+py -3.14 -m fo4_import.app.hold --report --actor 'First person'   # the player's view
 ```
 
 `--export` names the FNV or FO3 export, `--out` the trial folder (kept between
@@ -22,7 +23,7 @@ it is on disk.
 
 ## <a id="when"></a>When to use it
 
-First, for any question about how an NPC or player holds a gun in third person:
+First, for any question about how an NPC or player holds a gun, in third person or first:
 a report of a bad hold, a change to `gun_clips.py`, `gun_third.py`,
 `gun_blend.py` or a gun's template. It needs the export and Fallout 4, no build.
 
@@ -41,7 +42,7 @@ gun's root transform, the IK on relaxed pistols).
 
 ## <a id="clips"></a>Which clip plays
 
-Third person only. The entry is picked as the game picks it (most actor
+In third person ([first person](#first-person) differs). The entry is picked as the game picks it (most actor
 keywords, then most target keywords, [mechanism](fo4_gun_animation.md#mechanism)),
 from the gun's own entries and the vanilla ones it can still match. A clip is
 the first of the entry's folders that has it. The list holds the whole poses:
@@ -177,9 +178,93 @@ their uniques), as an NPC, male.
   recoil.
 - [Left-hand IK off](#ik-off) is per clip, from its start: the clip triggers that
   end it early (the end of an equip) and its fades are not followed.
-- It lists clips a gun never plays (a single shot's automatic fire).
 - A nude FO4 body, male or female. No power armor or super mutants.
 - Melee and unarmed have [limits of their own](#melee-limits).
+
+## <a id="first-person"></a>First person
+
+**Code:** `fo4_import/app/hold/first.py`. Actor **First person** in the window
+and `--actor 'First person'` in the report: FO4's first-person arms holding the
+weapon in the clips of the player's own entries (`Actors\Character\_1stPerson`),
+drawn from the `Camera` bone as a 16:9 screen shows it. "From the player's eyes"
+off looks at it from anywhere.
+
+- The graph plays first-person clips whole: no `WPNAssemblyPose`, no left-hand
+  IK, so a hand is where the clip puts it.
+- In a sighted clip the camera goes up by the zoom's height, what the parts add
+  (property 72) and our clips' lift (`clip_lift`), as the built
+  records add up. FO4's own guns drawn so have their sights in the middle of the
+  screen, which is the check on the camera.
+- Guns list no clip they never play: automatic fire on a single shot, the bolt
+  on a gun without the bolt-action flag. The tables above were made before, and
+  count them.
+
+The hands, the torso, jumps and pulls are measured as above; four more warnings
+compare ours with FO4's weapon in the same clip:
+
+| Warning | When |
+|---|---|
+| Off screen | FO4's weapon is 30% on screen or more, ours under a quarter of that |
+| Cut end | More than 3 points of the arms' open ends are in view beyond FO4's |
+| Crosshair covered | The weapon is in front of the crosshair, FO4's isn't, and the sights are down |
+| Sights off | Sights up, FNV's sighting point is over 1 unit off the camera's axis |
+
+### <a id="lossless"></a>Lossless clips
+
+826 of FO4's 1,790 first-person clips (the idles, the additive layers) are
+`hkaLosslessCompressedAnimation`, which the spline reader skips.
+`fo4_import/havok/lossless.py` reads them: the frame count at 0xd8; translations
+at 0x38 (moving), 0x48 (still) and 0x58 (four `uint16` a track), rotations the
+same at 0x68, 0x78 and 0x88. A `uint16`'s low two bits say still (1), moving
+(2, stored frame by frame) or identity; the rest is the place in the array.
+All 2,389 clips tried decode, and the Hunting Rifle's idle starts where its shot
+does (0.06).
+
+### <a id="first-person-run"></a>Before and after (2026-11-30, not built)
+
+| | Weapons | Flagged | Clips |
+|---|---|---|---|
+| New Vegas, before | 158 | 74 | 437 |
+| New Vegas, after | 158 | 40 | 287 |
+| Fallout 3, before | 76 | 23 | 101 |
+| Fallout 3, after | 76 | 8 | 62 |
+
+Part of the drop is the clips no longer listed. Fallout 3 was measured before
+the launchers' change (the third below). Found and fixed:
+
+- **`WPNIdleGunDown` was FO4's untouched** on 26 New Vegas and 6 Fallout 3 guns,
+  the left hand off the gun: it is lossless, so `gun_clips` could not read it.
+- **Heavy guns' left hand was 9.5 to 18.6 off** while sprinting, gun down,
+  landing and spinning up (Flamer, Incinerators, Minigun, Plasma Caster): FO4's
+  arm can't reach the handle in those clips.
+  [They hold FNV's aim](fo4_gun_animation.md#fall-through).
+- **Launchers covered the view** in a sprint; they hold FNV's aim too.
+- **Sights too low**: the Laser RCW by 1.4, guns on the Hunting Rifle by 0.25.
+  The template's parts raise the camera as well, and the lift now leaves that out.
+
+Third person did not change: 3,869 flagged clips (NPC, guns) before and after,
+the same ones.
+
+Still flagged:
+
+- <a id="tesla-beaton"></a>**Tesla-Beaton Prototype** (and the four Tesla chain
+  effects, which nobody holds) on the `LaserGun`: 19 clips each, the right hand
+  3.9 off and the housing over the crosshair. The Tesla Cannon is on the
+  `MissileLauncher` by `replacements.json` and has no flag. The same entry for
+  the prototype would give its mod copies new FormIDs, so it is the user's call.
+- Left hand 3.6 to 4.2 off (FO4 1.7) on the lever guns, Fallout 3's Hunting Rifle
+  and the Tri-beam. The template's hand is measured to its receiver alone.
+  Aiming at FO4's own finger gained 0.3 and was dropped.
+- Crosshair covered: cameras, binoculars, Gauss and laser rifles in a sprint, the
+  big melee weapons and gauntlets in a bash or stagger. Tall or long weapons, and
+  the pictures look right. The straight razor and bladed gauntlets are small or
+  long where FO4's weapon is not.
+- The .357's wobble clip: sights 1.2 off.
+
+### <a id="first-person-limits"></a>Limits
+
+No additive layers (recoil, sway, sneak offset), no blend of the charge clips'
+parts, no near plane. Textures are drawn only from folders that have them.
 
 ## <a id="melee"></a>Melee and unarmed
 
@@ -276,5 +361,4 @@ Still flagged:
   `LeftHandIKOn` only by a `BSIsActiveModifier`, have no IK modifier, and the
   target sits at the `Weapon` bone's origin, so the IK is taken as off; not
   checked in the game.
-- The first-person view and FNV's own melee clips
-  ([phase 5](fo4_plan_animation.md#p5)) are not in it.
+- FNV's own melee clips ([phase 5](fo4_plan_animation.md#p5)) are not in it.

@@ -15,14 +15,15 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from asset_convert.havok.gun_vocabulary_falloutnv import ANIM_TYPE_CLASS
-from fo4_import.app.hold import melee
+from fo4_import.app.hold import first, melee
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR, FALLOUT4_ESM
 from fo4_import.havok.gun_anim_text import entry_id
-from fo4_import.havok.gun_clips import (ASSEMBLY, NORMAL, PAIRED, ROLE_WEAPON, THIRD_FOLDER, VIEWS, GunClips, owned,
-                                        perspective)
+from fo4_import.havok.gun_clips import (ASSEMBLY, CARRIED as LEFT_CARRIED, NORMAL, PAIRED, ROLE_WEAPON, VIEWS, GunClips,
+                                        clip_names, owned, perspective)
 from fo4_import.nif import gun
 from fo4_import.spike import replacements
+from fo4_import.spike.gun_choice import DNAM_FLAGS, built_in_scope
 from fo4_import.spike.guns import Guns, gun_mesh
 from tes5_import.base.tes5_reader import first_sub, walk
 from tes5_import.base.text_reader import parse_export_file
@@ -32,9 +33,9 @@ B = chr(92)
 NON_PLAYABLE = 0x80
 #: The kinds of actor shown: the keywords each carries (an NPC none).
 ACTORS = {'NPC': (), 'Confident NPC': ('AnimArchetypeConfident',), 'Player': ('AnimArchetypePlayer',),
-          'Synth': ('AnimSynth',)}
-#: Where a clip comes from: FNV's motion, FO4's with the left-hand target moved, FO4's own.
-FNV, CARRIED, VANILLA = 'FNV', 'target moved', 'FO4'
+          'Synth': ('AnimSynth',), first.FIRST: ('AnimArchetypePlayer',)}
+#: Where a clip comes from: FNV's motion, FO4's with the left hand moved, FO4's own.
+FNV, CARRIED, VANILLA = 'FNV', 'left hand moved', 'FO4'
 SUFFIX = '.hold.json'
 #: Which weapons converted() lists.
 KINDS = ('all', 'guns', 'melee')
@@ -48,7 +49,8 @@ KINDS = ('all', 'guns', 'melee')
 class Trial:
     """One converted weapon: its EditorID, clip class and FO4 template, its mesh under `Meshes` ('': the template's),
     the template's own meshes, {actor: {clip name: [path under Meshes, FNV/CARRIED/VANILLA, FO4's own path]}}, {actor:
-    [the graph its entry names, FO4's]} and a melee weapon's FNV grip (melee.grip_of)."""
+    [the graph its entry names, FO4's]}, a melee weapon's FNV grip (melee.grip_of), and a gun's sighted camera heights
+    (first.lifts) and eye point (first.eye_point)."""
     gun: str
     cls: str
     template: str
@@ -57,6 +59,8 @@ class Trial:
     actors: dict = field(default_factory=dict)
     graphs: dict = field(default_factory=dict)
     grip: list = field(default_factory=list)
+    lifts: list = field(default_factory=list)
+    eye: list = field(default_factory=list)
 
     @classmethod
     def load(cls, out: Path, edid: str) -> 'Trial | None':
@@ -110,8 +114,8 @@ def model_path(rec: dict) -> str:
 
 
 def prepared(guns: Guns, rec: dict, only: tuple, out: Path) -> 'tuple | None':
-    """FNV gun `rec` on `only` (converted_guns), its mesh written under `out`: (the Choice, GunClips' conversion
-    arguments); None without a template."""
+    """FNV gun `rec` on `only` (converted_guns), its mesh written under `out`: (the Choice, its record's subrecords,
+    GunClips' conversion arguments); None without a template."""
     chosen = guns.choose(rec, *only)
     if chosen is None:
         return None
@@ -121,7 +125,7 @@ def prepared(guns: Guns, rec: dict, only: tuple, out: Path) -> 'tuple | None':
     mesh = out / 'Meshes' / 'fnv' / gun_mesh(model_path(rec), rec['EditorID'])
     mesh.parent.mkdir(parents=True, exist_ok=True)
     mesh.write_bytes(made)
-    return choice, (rec, guns.choices.clip_keywords(subs, choice.includes), fnv_path, gun.receiver_bones(receiver),
+    return choice, subs, (rec, guns.choices.clip_keywords(subs, choice.includes), fnv_path, gun.receiver_bones(receiver),
                     matrix, (gun.pieces(made), gun.pieces(receiver)))
 
 
@@ -138,12 +142,16 @@ def played(clips: GunClips, entry: dict) -> dict:
     return {name: path for name, path in files.items() if B + 'behaviors' + B not in path.lower()}
 
 
-def winner(entries: list, actor: set, carried: set) -> 'dict | None':
-    """The third-person weapon entry of `entries` an actor with keywords `actor` plays for a gun carrying `carried`:
-    most actor keywords, then most targets, the first on a tie.
+def view_of(actor: str) -> int:
+    """The perspective (SRAF's) `actor` is shown in."""
+    return int(actor == first.FIRST)
+
+
+def winner(entries: list, actor: set, carried: set, view: int = 0) -> 'dict | None':
+    """The weapon entry of `entries` an actor with keywords `actor` plays in `view` for a gun carrying `carried`: most actor keywords, then most targets, the first on a tie.
     See: docs/fork/fo4_gun_animation.md#mechanism
     """
-    fits = [e for e in entries if perspective(e) == 0 and e['target'] and set(e['actor']) <= actor
+    fits = [e for e in entries if perspective(e) == view and e['target'] and set(e['actor']) <= actor
             and set(e['target']) <= carried and struct.unpack_from('<H', e['flags'])[0] == ROLE_WEAPON]
     return max(fits, key=lambda e: (len(e['actor']), len(e['target'])), default=None)
 
@@ -184,8 +192,9 @@ class Workshop:
         fields, grip, carried = found
         out, plain = Trial(*fields, grip=grip), SimpleNamespace(replaces={}, clips={})
         for actor, names in ACTORS.items():
-            played_by = winner(self.clips.entries, {self.base.keywords[n] for n in names}, carried)
-            clips = self.actor_clips(played_by, played_by, plain)
+            view = view_of(actor)
+            played_by = winner(self.clips.entries, {self.base.keywords[n] for n in names}, carried, view)
+            clips = self.actor_clips(played_by, played_by, plain, view)
             out.actors[actor] = {name: files for name, files in clips.items() if name != ASSEMBLY.lower()}
             out.graphs[actor] = [played_by['graph'] if played_by else ''] * 2
         out.save(self.out)
@@ -196,19 +205,24 @@ class Workshop:
         ready = prepared(self.guns, rec, only, self.out)
         if ready is None:
             return None
-        choice, args = ready
+        choice, subs, args = ready
         for view in VIEWS:
             shutil.rmtree(self.out / 'Meshes' / view.folder.replace(B, '/') / rec['EditorID'], ignore_errors=True)
         made, added, _ = self.clips.recorded(args)
         if made is None:
             return None
+        _, names = clip_names(rec)
         ours = [owned(e, {k: k for k in made.replaces}) for e in added]
         out = Trial(rec['EditorID'], ANIM_TYPE_CLASS[int(rec['DNAM.FalloutAnimType'])], choice.weapon,
-                    f'fnv/{gun_mesh(model_path(rec), rec["EditorID"])}', self.parts(choice))
-        for actor, names in ACTORS.items():
-            keywords = {self.base.keywords[n] for n in names}
-            entries = self.entries(ours, made, keywords, set(args[1][1]) | set(args[1][0]))
-            out.actors[actor] = self.actor_clips(*entries, made)
+                    f'fnv/{gun_mesh(model_path(rec), rec["EditorID"])}', self.parts(choice),
+                    lifts=first.lifts(self.guns, rec, choice, subs, made.lift),
+                    eye=first.eye_point(args[2], args[4]) if names['sights'] and not built_in_scope(rec) else [])
+        bolt = struct.unpack_from('<I', dict(subs)[b'DNAM'], DNAM_FLAGS)[0] & first.BOLT_ACTION
+        for actor, carries in ACTORS.items():
+            keywords, view = {self.base.keywords[n] for n in carries}, view_of(actor)
+            entries = self.entries(ours, made, keywords, set(args[1][1]) | set(args[1][0]), view)
+            clips = self.actor_clips(*entries, made, view)
+            out.actors[actor] = {n: c for n, c in clips.items() if not first.unplayed(n, names['auto'], bool(bolt))}
             out.graphs[actor] = [e['graph'] if e else '' for e in entries]
         out.save(self.out)
         return out
@@ -218,22 +232,23 @@ class Workshop:
         models = [choice.model, *(self.guns.choices.model(fid) for fid in choice.includes)]
         return [m for m in dict.fromkeys(models) if m]
 
-    def entries(self, ours: list, made, actor: set, carried: set) -> tuple:
-        """(the entry an actor plays with the gun's own `ours`, FO4's)."""
+    def entries(self, ours: list, made, actor: set, carried: set, view: int) -> tuple:
+        """(the entry an actor plays in `view` with the gun's own `ours`, FO4's)."""
         kept = [e for e in self.clips.entries if not set(made.replaces) & set(e['target'])]
-        return winner(ours + kept, actor, carried), winner(self.clips.entries, actor, carried)
+        return winner(ours + kept, actor, carried, view), winner(self.clips.entries, actor, carried, view)
 
-    def actor_clips(self, entry: 'dict | None', theirs: 'dict | None', made) -> dict:
-        """Trial.actors' clips for an actor playing `entry` (entries()) of conversion `made`."""
+    def actor_clips(self, entry: 'dict | None', theirs: 'dict | None', made, view: int = 0) -> dict:
+        """Trial.actors' clips for an actor playing `entry` (entries()) in `view` of conversion `made`."""
         if theirs is None or entry is None:
             return {}
-        fnv, out = {name.lower() for name in made.clips.get(0, ())}, {}
+        written, out, root = made.clips.get(view, {}), {}, next(v.folder for v in VIEWS if v.perspective == view)
+        fnv = {name.lower() for name in written if written[name] != LEFT_CARRIED}
         for name, path in sorted({ASSEMBLY.lower(): '', **played(self.clips, theirs)}.items()):
             own, at = found_in(theirs, name, self.out, self.vanilla), found_in(entry, name, self.out, self.vanilla)
             if own is None or at is None or path.lower().rsplit(B, 2)[-2:-1] == [PAIRED]:
                 continue
             header = self.clips.header(own)
             if header is not None and (header.blend_hint == NORMAL or name == ASSEMBLY.lower()):
-                mine = at.lower().startswith(THIRD_FOLDER.lower())
+                mine = at.lower().startswith(root.lower())
                 out[name] = [at, (FNV if name in fnv else CARRIED) if mine else VANILLA, own]
         return out

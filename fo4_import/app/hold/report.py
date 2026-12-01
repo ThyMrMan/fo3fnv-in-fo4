@@ -17,8 +17,9 @@ from fo4_import.app.preview.render import Camera, render_image
 
 #: What a worker process keeps: its Workshop (None: trials on disk are used), files and rig.
 _STATE = {}
-#: Where the pictures look from, and their size in pixels.
+#: Where the pictures look from, and their size in pixels (first person: from the player's eyes, 16:9).
 VIEW, SIZE = Camera(yaw=70.0, pitch=5.0, zoom=2.6), (800, 800)
+WIDE_SIZE = 960, 540
 HEADER = ('gun', 'template', 'clips', 'flagged', *measure.KINDS, 'worst', 'worst clip')
 
 
@@ -77,7 +78,9 @@ def picture(session: Session, materials: Materials, clip: str, shown: tuple, pat
         return False
     parts = session.figure.parts()
     path.parent.mkdir(parents=True, exist_ok=True)
-    render_image(parts, [materials.surface(p) for p in parts], SIZE, VIEW).save(path)
+    eye = session.eye(clip, shown[1])
+    size = WIDE_SIZE if eye else SIZE
+    render_image(parts, [materials.surface(p) for p in parts], size, eye or VIEW).save(path)
     return True
 
 

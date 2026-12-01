@@ -5,11 +5,12 @@ See: docs/fork/fo4_gun_hold_viewer.md#measures
 
 import numpy as np
 
-from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
-from fo4_import.app.hold import ik as left_ik, measure, melee
+from fo4_import.app.hold import first, ik as left_ik, measure, melee
 from fo4_import.app.hold.figure import Figure, Held, Rig, assembled, from_assembly, gun_models
 from fo4_import.app.hold.trial import Trial
+from fo4_import.app.preview.render import Camera
 from fo4_import.havok.gun_clips import ASSEMBLY, WEAPON
+from fo4_import.havok.lossless import animation
 
 #: The ready idle, which a moving clip's gun is compared with.
 READY = 'wpnidleready'
@@ -27,6 +28,8 @@ class Session:
 
     def __init__(self, files, rig: Rig, trial: Trial, actor: str, sex: str):
         """`trial` as `actor` (trial.ACTORS) holds it, on FO4's `sex` body, everything read through `files`."""
+        self.first = actor == first.FIRST
+        rig = rig.first if self.first else rig
         self.files, self.rig, self.trial, self.clips = files, rig, trial, trial.actors.get(actor, {})
         self.graphs, self.melee = trial.graphs.get(actor, ('', '')), trial.cls in melee.CLASSES.values()
         self.ready = melee.READY if self.melee else READY
@@ -40,7 +43,7 @@ class Session:
         path = self.clips[clip][2 if vanilla else 0]
         if path not in self.parsed:
             raw = self.files.read('meshes\\' + path)
-            self.parsed[path] = parse_fo4_animation(raw) if raw else None
+            self.parsed[path] = animation(raw) if raw else None
         return self.parsed[path]
 
     def posed(self, clip: str, vanilla: bool = False):
@@ -55,10 +58,10 @@ class Session:
         return anim if held is None else assembled(anim, held, self.rig.skeleton.names, taken)
 
     def ik_on(self, clip: str, frame: int, vanilla: bool = False) -> bool:
-        """Whether the game's left-hand IK is on at `frame` of `clip`; never for a melee weapon.
+        """Whether the game's left-hand IK is on at `frame` of `clip`; never for a melee weapon or in first person.
         See: docs/fork/fo4_gun_hold_viewer.md#ik-off
         """
-        if self.melee:
+        if self.melee or self.first:
             return False
         relaxes = not any(word in clip for word in SLAVES)
         on = left_ik.starts_on(self.rig.places.get(clip, set()), self.graphs[int(vanilla)], relaxes)
@@ -76,9 +79,31 @@ class Session:
         on = self.ik_on(clip, frame, vanilla)
         self.world = self.rig.frames(anim, frame, ik and on)
         self.figure.pose(self.world)
+        if self.first:
+            return self.looked(clip, vanilla)
         torso = [s.part for s in self.figure.torso]
         before = self.rig.frames(anim, frame)
         return measure.hold_of(self.world, self.rig.skeleton, self.meshes[int(vanilla)], torso, before, on)
+
+    def camera(self, clip: str, vanilla: bool = False) -> np.ndarray:
+        """The player's camera in the last shown pose, at the sights in a sighted `clip`."""
+        at = self.world[self.rig.skeleton.index[first.CAMERA]]
+        sighted = first.SIGHTED in clip and self.trial.lifts
+        return first.raised(at, self.trial.lifts[int(vanilla)]) if sighted else at
+
+    def eye(self, clip: str, vanilla: bool = False) -> 'Camera | None':
+        """The player's view of the last shown pose, None in third person."""
+        return Camera(eye=self.camera(clip, vanilla), upward=first.UPWARD) if self.first else None
+
+    def looked(self, clip: str, vanilla: bool) -> 'measure.Hold':
+        """The Hold of the last shown pose in first person, its Look in it."""
+        gun, weapon = self.meshes[int(vanilla)], self.world[self.rig.skeleton.index[WEAPON]]
+        place = lambda points: points @ weapon[:3, :3] + weapon[3, :3]
+        eye = self.trial.eye if first.SIGHTED in clip and not vanilla else None
+        out = measure.hold_of(self.world, self.rig.skeleton, gun, ik=False, place=first.CAMERA)
+        out.look = first.look(self.camera(clip, vanilla), (place(gun[0]), gun[1]), self.figure.mesh(), self.figure.cut,
+                              place(np.array(eye)) if eye else None)
+        return out
 
     def gun_at(self) -> 'np.ndarray':
         """Where the gun is in the last shown pose."""
@@ -96,7 +121,7 @@ class Session:
         """The warnings (measure's form) of Holds `ours` and `theirs` in `clip`, posed last."""
         if not self.melee:
             return measure.warnings(clip, ours, theirs, idles)
-        found = measure.hands(ours, theirs) + measure.torso(ours, theirs)
+        found = measure.hands(ours, theirs) + measure.torso(ours, theirs) + measure.view(clip, ours, theirs)
         if clip == self.ready and self.trial.grip:
             grip = melee.grip_of(self.world, self.rig.skeleton.index)
             found += melee.roll_warning(grip, self.trial.grip, self.meshes[0][0])

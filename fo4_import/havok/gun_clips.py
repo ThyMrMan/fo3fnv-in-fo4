@@ -78,8 +78,7 @@ from asset_convert.havok.hkx_anim import clip_to_animation_data, held_to, loop_c
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
 from fo4_import.havok.kf_cache import gun_clip
 from fo4_import.nif import fnv_file
-from external.pynifly_hkx.anim_fo4 import (fo4_animation_header, parse_fo4_animation, parse_fo4_skeleton,
-                                           write_fo4_animation)
+from external.pynifly_hkx.anim_fo4 import fo4_animation_header, parse_fo4_skeleton, write_fo4_animation
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.ba2_pack import staging_root
 from fo4_import.base.install import FALLOUT4_DIR
@@ -88,6 +87,7 @@ from fo4_import.havok.gun_layers import SCOPE_WOBBLE, SWAY_CLIP, neutral_clip, s
 from fo4_import.havok.gun_third import (ASSEMBLY, IK_LEFT, INJURED, LEFT_HAND, PAIRED, RELAXED, SLAVES, SNEAKS, STEPS,
                                         THIRD_FOLDER, THIRD_SKELETON, THROWS, WEAPON, GunPose, full_tracks, gun_folder,
                                         moves, stride, vanilla_worlds, walk_legs)
+from fo4_import.havok.lossless import animation
 from fo4_import.havok.human_clip import BONES, COM, matching_pose
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.gun import SIGHTING, part_bone, spare_bones
@@ -124,7 +124,7 @@ CLIP_FILES = 'gun_clip_files'
 #: The file under a data folder's archive staging keeping its clip files' stamps (write_stored) between builds.
 STAMPS = 'gun_clip_stamps.json'
 #: The gun clips' hand-bumped version: raise it whenever _convert makes other files or values for the same key.
-GUN_CLIPS_VERSION = 9
+GUN_CLIPS_VERSION = 10
 
 
 @dataclass(frozen=True)
@@ -144,6 +144,9 @@ VIEWS = (View('characters\\_1stperson', 'meshes\\actors\\character\\_1stperson\\
          View('characters\\_male', THIRD_SKELETON, THIRD_FOLDER, 0, None))
 #: First-person moving clips: the aim pose held for the vanilla clip's length (piece 'still'), as vanilla's hold.
 MOVES = ('WalkForward', 'RunForward', 'RunLeft', 'RunRight')
+#: The clips first person holds STILL_HELD's guns at FNV's aim through: FO4's can't hold them, or cover the view.
+HEAVY_STILL = ('WPNSprint', 'WPNRunGunDown', 'WPNIdleGunDown', 'WPNJumpImpactLand', 'WPNChargeUp', 'WPNChargeUpSighted',
+               'WPNChargeDown', 'WPNChargeDownSighted')
 #: (FO4 clip, FNV clip, piece) per view, with every variant the graph picks among (idles A-D, shots A-B).
 PLAN = {1: (('WPNIdleReady', '{cls}aim', None), *((f'WPNIdleReady{v}', '{cls}aim', None) for v in 'ABCD'),
           ('WPNIdleSighted', '{cls}aimis', None), ('WPNFireSingleReady', '{cls}{attack}', 'shot'),
@@ -169,6 +172,8 @@ OWN_LEFT = ('WPNReload',)
 ONE_HANDED = '1hp'
 #: The FNV class held by handles of its own, its right hand's nowhere near the template's grip (in_hand).
 HEAVY = '2hh'
+#: The classes HEAVY_STILL is for: heavy guns and shoulder-held launchers.
+STILL_HELD = HEAVY, '2hl'
 #: Clips FNV's left hand reaches vanilla's grip over (1: by the end, -1: leaving it from the start); FNV is one-handed.
 REACH = {'WPNEquip': 1, 'WPNUnequip': -1}
 LEFT_ARM = ('LArm_UpperArm', 'LArm_ForeArm1', LEFT_HAND)
@@ -597,10 +602,11 @@ def clip_names(rec: dict) -> 'tuple | None':
 
 
 def planned(kf_dir: Path, cls: str, names: dict, perspective: int) -> list:
-    """[(FO4 clip, fnv_stem's stem, piece)] of PLAN, and a heavy gun's RELAXED."""
-    relaxed = RELAXED if cls == HEAVY and perspective == 0 else ()
+    """[(FO4 clip, fnv_stem's stem, piece)] of PLAN, and a class's RELAXED or HEAVY_STILL."""
+    classes, clips, how = (((HEAVY,), RELAXED, 'stride'), (STILL_HELD, HEAVY_STILL, 'still'))[perspective]
+    held = [(name, '{cls}aim', how) for name in clips] if cls in classes else []
     return [(clip, fnv_stem(kf_dir, action.format(cls=cls, **names), names['sights']), piece)
-            for clip, action, piece in (*PLAN[perspective], *((name, '{cls}aim', 'stride') for name in relaxed))]
+            for clip, action, piece in (*PLAN[perspective], *held)]
 
 
 def clip_reads(kf_dir: Path, cls: str, names: dict, perspective: int) -> tuple:
@@ -979,7 +985,7 @@ class GunClips:
     def _template_anim(self, resolved: dict, view: int = 1):
         """The first of the template's HELD_FROM[view] clips that reads (`resolved`: its clip paths); None without one."""
         for name in HELD_FROM[view]:
-            anim = parse_fo4_animation(self.archives.read('meshes\\' + resolved[name].lower())) \
+            anim = animation(self.archives.read('meshes\\' + resolved[name].lower())) \
                 if name in resolved else None
             if anim:
                 return anim
@@ -1025,8 +1031,8 @@ class GunClips:
         return path.read_bytes() if path.is_file() else b''
 
     def _vanilla(self, path: str) -> tuple:
-        """(annotations, length, clip) of a vanilla clip; ([], 0, None) if not spline."""
-        anim = parse_fo4_animation(self.archives.read('meshes\\' + path.lower()))
+        """(annotations, length, clip) of a vanilla clip; ([], 0, None) if not read."""
+        anim = animation(self.archives.read('meshes\\' + path.lower()))
         return ([(a.time, a.text) for a in anim.annotations], anim.duration, anim) if anim else ([], 0.0, None)
 
     def convert(self, rec: dict, keywords: tuple, own_keyword, gun_path: Path, receiver: dict,
@@ -1110,7 +1116,7 @@ class GunClips:
         third-person skeleton with a left-hand target track, else None."""
         key = path.lower()
         header = self.header(path)
-        anim = parse_fo4_animation(self.archives.read('meshes\\' + key)) \
+        anim = animation(self.archives.read('meshes\\' + key)) \
             if header is not None and (header.blend_hint == NORMAL or key.endswith(ASSEMBLY.lower() + '.hkx')) \
             else None
         ok = anim is not None and full_tracks(anim, self.third.names) and anim.tracks[self.third.index[IK_LEFT]].rotations

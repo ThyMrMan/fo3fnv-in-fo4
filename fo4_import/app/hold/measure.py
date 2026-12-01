@@ -11,6 +11,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from asset_convert.havok.clip_retarget import Skeleton
+from fo4_import.app.hold import first
 from fo4_import.app.hold.melee import TURNED as ROLL
 from fo4_import.havok.gun_clips import GRIP_FINGER, IK_LEFT, LEFT_ARM, RIGHT_FINGER, WEAPON
 
@@ -24,9 +25,9 @@ PULLED, STRETCHED = 4.0, 1.0
 DEEPER, JUMPED, TURNED = 3.0, 10.0, 15.0
 #: Clips whose hands work something other than the hold.
 WORKING = ('reload', 'equip', 'grenade', 'minethrow', 'melee', 'hit', 'stagger', 'essential', 'getup', 'fall', 'crit',
-           'pickup', 'swim', 'teleport', 'vault', 'paired', 'stumble')
-#: Warning kinds: hands off the gun, left arm pulled off it, target out of reach, gun in torso, jumping, melee rolled.
-KINDS = ('left', 'right', 'pull', 'reach', 'torso', 'jump', ROLL)
+           'pickup', 'swim', 'teleport', 'vault', 'paired', 'stumble', 'boltcharge')
+#: Warning kinds: hands off it, left arm pulled, target out of reach, in the torso, jumping, melee roll, first person's.
+KINDS = ('left', 'right', 'pull', 'reach', 'torso', 'jump', ROLL, *first.KINDS)
 #: Torso vertices this near the gun tell inside from outside; at most this many gun vertices are tested.
 NEAR, SAMPLES = 8.0, 400
 
@@ -84,7 +85,8 @@ def turn_between(a: np.ndarray, b: np.ndarray) -> float:
 @dataclass
 class Hold:
     """One frame's hold: each hand's gap to the gun, the left-hand target's gap to the gun and to the hand, the reach
-    to it over the arm's length, the gun's depth in the torso, its frame in the chest's, the left-hand IK on."""
+    to it over the arm's length, the gun's depth in the torso, its frame in the chest's (first person: the camera's),
+    the left-hand IK on, the player's Look in first person."""
     left: float
     right: float
     target: float
@@ -93,19 +95,23 @@ class Hold:
     depth: float
     weapon: np.ndarray
     ik: bool = True
+    look: 'first.Look | None' = None
 
     def lines(self) -> list:
         """The hold in words."""
-        return [f'Left hand to gun {self.left:.1f}, right hand {self.right:.1f}',
+        hands = f'Left hand to gun {self.left:.1f}, right hand {self.right:.1f}'
+        if self.look:
+            return [hands, *self.look.lines()]
+        return [hands,
                 f'Left target to gun {self.target:.1f}, to hand {self.pull:.1f}, reach {self.reach:.0%} of the arm'
                 if self.ik else 'Left-hand IK off in the game here',
                 f'Gun in torso {self.depth:.1f}']
 
 
 def hold_of(world: list, dst: Skeleton, gun: tuple, body=(), before: 'list | None' = None,
-            ik: bool = True) -> Hold:
+            ik: bool = True, place: str = CHEST) -> Hold:
     """The Hold of a body at `world` (Rig.frames) holding `gun` (Held.mesh), `body` its posed torso Parts; the arm's
-    pull and reach from the frames `before` the left-hand IK, `ik` whether it runs."""
+    pull and reach from the frames `before` the left-hand IK, `ik` whether it runs, `place` the bone its place is in."""
     at = lambda bone: world[dst.index[bone]]
     points, tris = gun
     placed = points @ at(WEAPON)[:3, :3] + at(WEAPON)[3, :3]
@@ -115,7 +121,7 @@ def hold_of(world: list, dst: Skeleton, gun: tuple, body=(), before: 'list | Non
     length = float(np.linalg.norm(elbow - shoulder) + np.linalg.norm(hand - elbow))
     return Hold(gap(GRIP_FINGER), gap(RIGHT_FINGER), gap(IK_LEFT), float(np.linalg.norm(target - hand)),
                 float(np.linalg.norm(target - shoulder)) / length, depth_in(body, placed) if len(placed) else 0.0,
-                at(WEAPON) @ np.linalg.inv(at(CHEST)), ik)
+                at(WEAPON) @ np.linalg.inv(at(place)), ik)
 
 
 def jump(hold: Hold, idle: 'Hold | None') -> tuple:
@@ -142,6 +148,11 @@ def torso(ours: Hold, theirs: Hold) -> list:
     return [('torso', ours.depth - theirs.depth, f'gun {ours.depth:.1f} into the torso (FO4 {theirs.depth:.1f})')]
 
 
+def view(clip: str, ours: Hold, theirs: Hold) -> list:
+    """warnings() of the player's view, none in third person."""
+    return first.warnings(ours.look, theirs.look, first.SIGHTED in clip) if ours.look and theirs.look else []
+
+
 def warnings(clip: str, ours: Hold, theirs: Hold, idles: tuple = (None, None)) -> list:
     """[(kind (KINDS), units beyond FO4's, text)] of what our hold in `clip` does worse than FO4's clip on its own gun
     (`idles`: (ours, theirs) in the ready idle); arms overstretched count per cent."""
@@ -152,7 +163,7 @@ def warnings(clip: str, ours: Hold, theirs: Hold, idles: tuple = (None, None)) -
         out.append(('pull', ours.pull - theirs.pull, f'left arm pulled {ours.pull:.1f} to its target'))
     if ours.ik and theirs.pull <= ON_GUN and theirs.reach < STRETCHED <= ours.reach:
         out.append(('reach', 100.0 * (ours.reach - 1.0), f'left target out of reach ({ours.reach:.0%} of the arm)'))
-    return out + torso(ours, theirs) + _jumps(clip, jump(ours, idles[0]), jump(theirs, idles[1]))
+    return out + torso(ours, theirs) + view(clip, ours, theirs) + _jumps(clip, jump(ours, idles[0]), jump(theirs, idles[1]))
 
 
 def _jumps(clip: str, ours: tuple, theirs: tuple) -> list:

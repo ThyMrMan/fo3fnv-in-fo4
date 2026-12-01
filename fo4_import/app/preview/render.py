@@ -20,6 +20,8 @@ PLAIN = Surface(None, None, None, -1, False, False)
 #: Background color (RGBA).
 BACKGROUND = (0.17, 0.18, 0.2, 1.0)
 FIELD_OF_VIEW = 35.0
+#: How near and far a view from an eye reaches.
+EYE_RANGE = 0.5, 1000.0
 #: Per map, in texture unit order: (sampler uniform, materials.Surface field, "has it" uniform).
 MAPS = (('diffuse_map', 'diffuse', 'has_diffuse'), ('normal_map', 'normal', 'has_normal'),
         ('spec_map', 'specular', 'has_spec'), ('palette_map', 'palette', 'has_palette'))
@@ -88,10 +90,13 @@ void main() {
 
 @dataclass
 class Camera:
-    """An orbit about the model: yaw and pitch in degrees, distance as a multiple of the model's radius."""
+    """An orbit about the model: yaw and pitch in degrees, distance as a multiple of the model's radius; or, with `eye`
+    (a row-vector frame: right, up, behind, place), the view from there, `upward` half its height a unit ahead."""
     yaw: float = 35.0
     pitch: float = 15.0
     zoom: float = 3.6
+    eye: 'np.ndarray | None' = None
+    upward: float = 1.0
 
 
 def tangents(part) -> np.ndarray:
@@ -112,8 +117,25 @@ def tangents(part) -> np.ndarray:
     return np.hstack([t, w[:, None]]).astype(np.float32)
 
 
+def projection(upward: float, aspect: float, near: float, far: float) -> np.ndarray:
+    """A perspective projection, `upward` half its height a unit ahead."""
+    proj = np.zeros((4, 4))
+    proj[0, 0], proj[1, 1] = 1.0 / (upward * aspect), 1.0 / upward
+    proj[2, 2], proj[2, 3], proj[3, 2] = (far + near) / (near - far), 2 * far * near / (near - far), -1.0
+    return proj
+
+
+def through(camera: Camera, aspect: float) -> tuple:
+    """matrices() of a camera with an eye."""
+    frame = camera.eye
+    return (projection(camera.upward, aspect, *EYE_RANGE) @ np.linalg.inv(frame).T, frame[3, :3],
+            frame[2, :3] + frame[1, :3] * 0.6 + frame[0, :3] * 0.3)
+
+
 def matrices(center: np.ndarray, radius: float, camera: Camera, aspect: float) -> tuple:
     """(model-view-projection matrix, eye position, light direction) for `camera` about the bounds."""
+    if camera.eye is not None:
+        return through(camera, aspect)
     yaw, pitch = math.radians(camera.yaw), math.radians(camera.pitch)
     offset = np.array([math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch)])
     distance = radius * camera.zoom
@@ -125,11 +147,8 @@ def matrices(center: np.ndarray, radius: float, camera: Camera, aspect: float) -
     view = np.eye(4)
     view[0, :3], view[1, :3], view[2, :3] = side, up, -forward
     view[:3, 3] = -view[:3, :3] @ eye
-    near, far, f = distance * 0.01, distance * 10.0, 1.0 / math.tan(math.radians(FIELD_OF_VIEW) / 2)
-    proj = np.zeros((4, 4))
-    proj[0, 0], proj[1, 1] = f / aspect, f
-    proj[2, 2], proj[2, 3], proj[3, 2] = (far + near) / (near - far), 2 * far * near / (near - far), -1.0
-    return proj @ view, eye, offset + up * 0.6 + side * 0.3
+    upward = math.tan(math.radians(FIELD_OF_VIEW) / 2)
+    return projection(upward, aspect, distance * 0.01, distance * 10.0) @ view, eye, offset + up * 0.6 + side * 0.3
 
 
 class Renderer:

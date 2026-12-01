@@ -333,7 +333,7 @@ def test_choosing_a_gun_writes_none_of_its_fnv_assets_and_building_on_it_does(tm
     guns._read, guns._lift = lambda model: b'receiver', lambda layout, ch: 0.0
     guns._clips = lambda fnv, rec, template, path, receiver, static, guessed=None: None
     guns._part = lambda fnv, rec, fid, placed, props=(): placed[0] and 0x0300C0DE
-    guns._fnv_scope = lambda rec, combo: (None, (), None)
+    guns.fnv_scope = lambda rec, combo: (None, (), None)
     obts = struct.pack('<I', 1) + bytes(10) + b'\1' + b'\0' + bytes(2) + struct.pack('<I', 0x10) + bytes(3)
     guns.templates(0x1234, {'EditorID': 'WeapX'}, choice, [(b'FULL', b'Default\0'), (b'OBTS', obts)], chosen[2], False)
     assert written == ['Weapons\\Pistol.NIF']
@@ -388,7 +388,7 @@ def test_a_guessed_gun_is_chosen_and_built_once_and_its_fault_counted_by_the_rea
     (tmp_path / 'data' / 'Meshes' / 'fnv').mkdir(parents=True)
     monkeypatch.setattr(G, 'write_assets', lambda root, model, data, animated: ('fnv\\pistol.nif', None))
     guns._clips = lambda fnv, rec, template, path, receiver, mesh, guessed=None: taken.append(guessed)
-    guns._lift, guns._fnv_scope = lambda layout, ch: 0.0, lambda rec, combo: (None, (), None)
+    guns._lift, guns.fnv_scope = lambda layout, ch: 0.0, lambda rec, combo: (None, (), None)
     guns._part = lambda fnv, rec, fid, placed, props=(): 0x0300C0DE
     obts = struct.pack('<I', 1) + bytes(10) + b'\1' + b'\0' + bytes(2) + struct.pack('<I', 0x10) + bytes(3)
     guns.templates(1, good, chosen[0], [(b'FULL', b'Default\0'), (b'OBTS', obts)], chosen[2], False)
@@ -413,11 +413,11 @@ def test_a_built_in_scope_takes_fnvs_zoom_and_the_lift_its_camera_offset(tmp_pat
     guns.builder.keywords, guns.builder.fo4 = {'HasScope': 7, 'dn_HasScope': 8}, b''
     guns.choices = SimpleNamespace(magnified_scope=lambda combo: 0x55)
     scoped = {'DNAM.Flags1': '68', 'DNAM.Flags2': '8', 'DNAM.SightFOV': '35.0'}
-    scope, props, camera_z = guns._fnv_scope(scoped, (0x55,))
+    scope, props, camera_z = guns.fnv_scope(scoped, (0x55,))
     assert scope == 0x55 and camera_z == 3.0 and len(props) == 5
-    assert guns._clip_lift(10.0, [], camera_z) == 7.0
-    assert guns._fnv_scope(dict(scoped, **{'DNAM.Flags2': '8200'}), (0x55,)) == (None, (), None)
-    assert guns._clip_lift(10.0, []) == 10.0
+    assert guns.clip_lift(10.0, [], (), camera_z) == 7.0
+    assert guns.fnv_scope(dict(scoped, **{'DNAM.Flags2': '8200'}), (0x55,)) == (None, (), None)
+    assert guns.clip_lift(10.0, []) == 10.0
 
 
 def test_a_copy_keeps_only_its_default_mod_combination(tmp_path):

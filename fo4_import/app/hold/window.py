@@ -98,6 +98,8 @@ class HoldWindow(QWidget):
         self.ik = QCheckBox('Left-hand IK')
         self.ik.setChecked(True)
         self.close_up = QCheckBox('Center on the weapon')
+        self.eyes = QCheckBox("From the player's eyes")
+        self.eyes.setChecked(True)
         self.flagged = QCheckBox('Only flagged clips (checks them all)')
         self.slider, self.play, self.reconvert = QSlider(Qt.Orientation.Horizontal), QPushButton('Play'), QPushButton('Reconvert')
         self.said = QLabel('Pick a weapon.')
@@ -118,6 +120,7 @@ class HoldWindow(QWidget):
         self.vanilla.toggled.connect(lambda _: self.pick_clip())
         self.ik.toggled.connect(lambda _: self.draw())
         self.close_up.toggled.connect(self.zoom)
+        self.eyes.toggled.connect(lambda _: self.draw())
         self.flagged.toggled.connect(lambda _: self.list_clips())
         self.slider.valueChanged.connect(lambda _: self.draw())
         self.play.clicked.connect(self.toggle)
@@ -126,7 +129,7 @@ class HoldWindow(QWidget):
     def _place(self) -> None:
         """Guns on the left, clips beside them, the view and its controls on the right."""
         row, panes = QHBoxLayout(), QSplitter()
-        for item in (self.play, self.vanilla, self.ik, self.close_up):
+        for item in (self.play, self.vanilla, self.ik, self.close_up, self.eyes):
             row.addWidget(item)
         panes.addWidget(filled((self.find_gun, self.guns, self.reconvert)))
         panes.addWidget(filled((labeled('Actor', self.actor), labeled('Body', self.sex), self.flagged, self.find_clip,
@@ -231,6 +234,8 @@ class HoldWindow(QWidget):
         if not self.timer.isActive():
             self.said.setText(self.describe())
         if self.session.show(self.clip(), self.slider.value(), self.ik.isChecked(), self.vanilla.isChecked()):
+            eye = self.session.eye(self.clip(), self.vanilla.isChecked()) if self.eyes.isChecked() else None
+            self.view.camera.eye, self.view.camera.upward = (eye.eye, eye.upward) if eye else (None, 1.0)
             self.view.move_model(self.session.gun_at() if self.close_up.isChecked() else None)
 
     def zoom(self, near: bool) -> None:

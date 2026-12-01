@@ -2,12 +2,12 @@
  "references": {
   "WeapNV9mmPistol": {
    "inputs": "2b23f1fce0ef8061b3b821e49500997a5d41eb2c",
-   "result": "7b4412c6ddc4fd44448606bfd3ecdf488185780b"
+   "result": "a21e5d0088cba84966ee102e943d333fcf6177c6"
   },
   "WeapNVVarmintRifle": {
    "inputs": "aca11ea7b44a1f256191623d3047eb774303030e",
-   "result": "1c6608ee0f1c124ac072184612fd253078767011"
+   "result": "4c4d93b7b46f589d25c02618cf061ef6be17356b"
   }
  },
- "version": 9
+ "version": 10
 }
