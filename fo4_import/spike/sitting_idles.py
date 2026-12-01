@@ -62,12 +62,20 @@ class SittingIdles:
         return out
 
     def ordered(self, parent: int) -> list:
-        """The idle records under `parent` (FormID) in FNV's order: each after the one its ANAM names."""
-        kids = [self.idles.records[fid] for fid in self.idles.kids.get(parent, ())]
-        after, out, last = {int(r.get('ANAM.Previous', '0') or '0', 16): r for r in kids}, [], 0
-        while last in after:
-            out.append(after.pop(last))
-            last = int(out[-1]['FormID'], 16)
+        """The idle records under `parent` (FormID) in FNV's order: each after the one its ANAM names (none: first),
+        an add-on's before its master's naming the same one."""
+        kids = [self.idles.records[fid] for fid in sorted(self.idles.kids.get(parent, ()), key=lambda fid: fid >> 24)]
+        after, out, open_ = {}, [], [0]
+        for rec in kids:
+            after.setdefault(int(rec.get('ANAM.Previous', '0') or '0', 16), []).append(rec)
+        while open_:
+            found = after.pop(open_[-1], None)
+            if found:
+                after[open_[-1]] = found[:-1]
+                out.append(found[-1])
+                open_.append(int(found[-1]['FormID'], 16))
+            else:
+                open_.pop()
         return out + [r for r in kids if r not in out]
 
     def holds(self, rec: dict, known: dict) -> 'bool | None':

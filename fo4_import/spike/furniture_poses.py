@@ -18,6 +18,7 @@ See: docs/fork/fo4_pipeline.md#stools
 See: docs/fork/fo4_pipeline.md#special-idles
 See: docs/fork/fo4_pipeline.md#captives
 See: docs/fork/fo4_pipeline.md#wall-lean
+See: docs/fork/fo4_pipeline.md#floor-sit
 """
 
 import hashlib
@@ -37,8 +38,8 @@ from fo4_import.pipeline.export_index import asset_root
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import sitting_idles as S
-from fo4_import.spike.furniture import (CRUCIFIED, IDLE_KEYWORDS, RESTRAINED_SIT, SIT_STOOL, SLOT_SEATS, SPECIAL,
-                                        WALL_LEAN, enter_motion)
+from fo4_import.spike.furniture import (CRUCIFIED, EATING, FLOOR_SIT, IDLE_KEYWORDS, RESTRAINED_SIT, SIT_STOOL,
+                                        SLOT_SEATS, SPECIAL, WALL_LEAN, enter_motion)
 from fo4_import.spike.idle_props import IdleProps
 from fo4_import.spike.idles import FO4_CLIPS, counted_loops
 from fo4_import.spike.mutant_subgraphs import additive_race
@@ -86,7 +87,7 @@ FLAVOR = 'PoseA_IdleFlavor{}.hkx'
 NOT_EQUAL, COMPARISON = 0x20, 0xE0
 #: A seat's clips by what its actor does (SittingIdles.playing's state and facts).
 MOVES = {'EnterFromStand.hkx': (S.ENTERS, {}), 'PoseA_Idle1.hkx': (S.HOLDS, {}), 'ExitToStand.hkx': (S.LEAVES, {}),
-         'QuickExitToStand.hkx': (S.LEAVES, {'GetIsAlerted': 1})}
+         'QuickExitToStand.hkx': (S.LEAVES, {'GetIsAlerted': 1, 'GetAttacked': 1})}
 #: The held and enter clips; the talking ones (FNV's idles in order, the last for the rest) and the meal's, with facts.
 HOLD_CLIP, ENTER_CLIP = 'PoseA_Idle1.hkx', 'EnterFromStand.hkx'
 SAID = ((TALKING[:0:-1], {'GetCurrentAIProcedure': S.DIALOGUE, 'IsTalking': 1}),
@@ -97,7 +98,7 @@ MEAL, MEAL_FACTS = ({'EatStart.hkx': ENTER, 'EatIdle.hkx': HELD, 'EatVar1.hkx': 
 GRAPH = 'Actors\\Character\\Behaviors\\FurnitureNoMirrorBehavior.hkx'
 SEAT_GRAPH = 'Actors\\Character\\Behaviors\\FurnitureBehavior.hkx'
 #: The graph of each FNV marker slot whose pose is the one FNV's sitting idles give the furniture.
-SEATS = {SIT_STOOL: SEAT_GRAPH, RESTRAINED_SIT: GRAPH, WALL_LEAN: GRAPH}
+SEATS = {SIT_STOOL: SEAT_GRAPH, FLOOR_SIT: GRAPH, RESTRAINED_SIT: GRAPH, WALL_LEAN: GRAPH}
 DIALOGUE_GRAPH = 'Actors\\Character\\Behaviors\\DialogueBehavior.hkx'
 #: SRAF of vanilla's furniture entries: role 2, third person.
 FURNITURE_ENTRY = struct.pack('<HH', 2, 0)
@@ -183,10 +184,11 @@ class FurniturePoses:
         for names, facts in SAID:
             said = [path[-1] for path in ask(S.SITS, facts) if path[-1] not in flavors]
             sits |= {name: over(said[min(i, len(said) - 1)], loops=0) for i, name in enumerate(names) if said}
-        meal = [path[-1] for path in ask(S.SITS, MEAL_FACTS) if path[-1] not in flavors]
+        words = SLOT_SEATS[slot][0] if slot in SLOT_SEATS else (None,)
+        meal = [path[-1] for path in ask(S.SITS, MEAL_FACTS) if EATING in words and path[-1] not in flavors]
         sits |= {name: over(meal[0], piece=piece, loops=0) for name, piece in MEAL.items() if meal}
         name = '_'.join([moves[HOLD_CLIP][0][0]['EditorID'], *(r['EditorID'] for r in flavors)])
-        return self._named(name, clips | sits, graph, SLOT_SEATS[slot][0][0] if slot in SLOT_SEATS else None)
+        return self._named(name, clips | sits, graph, words[0])
 
     def special(self, group: 'str | None', furniture: int) -> 'str | None':
         """Special idle `group`'s pose keyword on FNV furniture FormID `furniture`; _acted() for a group without

@@ -3834,6 +3834,21 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     floor; the legs bend from the knee down so the toes are where FNV's are
     (`human_clip.LEGS`). Targeting the ankle or toes from the hip instead
     lifted the knees 10 or swung the feet 20 in the enter.
+  - <a id="floor-sit"></a>*Floor sits are FNV's (2026-11-30, found by the
+    [furniture viewer](fo4_furniture_viewer.md#first-run); not built).*
+    `FloorSitMarker` (slot 17; 303 placed in New Vegas, 17 in Fallout 3) and
+    `DLC01FFFloorSitMarker` played FO4's ground sit, hands up to 60 from FNV's,
+    which lean on one. They have their own pose as [the stools](#stools), on
+    the ground sit's graph (`FurnitureNoMirrorBehavior`): enter, hold, both
+    exits, talk and listen. `DanceMarker01` (none placed), which shares the
+    mesh, dances.
+    - *Add-ons.* Honest Hearts' `NVDLC02FloorSitReadMarker` (10 placed) reads
+      and its `NVDLC02FloorSitCrossMarker` (7) sits cross-legged. The cross
+      branch is an add-on idle with no previous one, as its master's first
+      has: the later file's comes first (`SittingIdles.ordered`), else
+      `FloorSit` always won.
+    - *Left out:* FNV's drinking on the floor. FO4 plays meals on
+      `FurnitureBehavior` only (all 19 vanilla entries with meal clips).
   - <a id="station-entry"></a>*Crafting stations enter from every side
     (2026-11-07, after play; not built).* The reloading bench could not
     be used: the player went to the wrong spot. A converted station

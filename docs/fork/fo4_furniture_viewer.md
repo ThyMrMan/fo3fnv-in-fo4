@@ -97,8 +97,8 @@ special-idle groups have no match: 22 now play
 [FNV's own idles](fo4_pipeline.md#special-idles), 3 have none in FNV either and
 are no longer flagged. `FFCaptiveMarker` (10 and 13 placed), FO4's prisoner
 sit, was the third, [fixed](fo4_pipeline.md#captives); Fallout 3's WallMarker
-the fourth, [fixed](fo4_pipeline.md#wall-lean). 3 and 5 are left (male,
-2026-11-30):
+the fourth, [fixed](fo4_pipeline.md#wall-lean); the floor sits the fifth,
+[fixed](fo4_pipeline.md#floor-sit). 2 and 5 are left (male, 2026-11-30):
 
 - FloorWorkMarker and FFCaptiveMarker (kneeling) flag the seat, which is not a
   float: the COM is 1.3 from FNV's pelvis and the knees 1.4 from FNV's. The two

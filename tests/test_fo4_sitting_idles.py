@@ -77,6 +77,13 @@ def test_a_block_of_ors_ends_with_the_conditions(tmp_path):
     assert _played(tmp_path, recs) == ['I3']
 
 
+def test_an_add_ons_first_idle_comes_before_its_masters(tmp_path):
+    """The later file comes first, then the master and what follows it."""
+    recs = [_idle(3, 1, 0, 'a.kf', _cond('GetRandomPercent', 0)), _idle(4, 1, 3, 'b.kf', _cond('GetRandomPercent', 0)),
+            _idle(0x01000005, 1, 0, 'c.kf', _cond('GetRandomPercent', 0))]
+    assert _played(tmp_path, recs) == ['I1000005', 'I3', 'I4']
+
+
 # ---------------------------------------------------------------------------
 # Clips
 # ---------------------------------------------------------------------------
@@ -194,6 +201,17 @@ def test_wall_leans_play_fnvs_own_lean(shop):
     mine, own = session.frames('PoseA_Idle1', 50)
     for side in 'LR':
         assert np.linalg.norm(mine[f'{side}Arm_Hand'][3, :3] - own[f'Bip01 {side} Hand'][3, :3]) < 3.0
+
+
+def test_floor_sits_lean_on_fnvs_hand_and_have_no_meal(shop):
+    """The right hand where FNV's is, its own fast exit, and no meal clips on a graph without meals."""
+    key = next(k for k in shop.spots if k.startswith('furniture: FloorSitMarker'))
+    clips = shop.poses.used[shop.spots[key].words[0]].clips
+    assert clips['QuickExitToStand.hkx'].kf.endswith('sitfloorexitfast.kf') and set(P.MEAL).isdisjoint(clips)
+    session = Session(shop, Trials(shop.out, ()))
+    session.pick(shop.spots[key])
+    mine, own = session.frames('PoseA_Idle1', 50)
+    assert np.linalg.norm(mine['RArm_Hand'][3, :3] - own['Bip01 R Hand'][3, :3]) < 1.0
 
 
 def test_only_a_stool_with_a_meal_allows_eating(shop):
