@@ -52,6 +52,8 @@ SPARE = ('WeaponExtra1', 'WeaponExtra2', 'WeaponExtra3')
 BACKPACK = 'Backpack'
 #: Parent connect points (BSConnectPoint::Parents) a magazine and sights attach at.
 MAG_POINT, SCOPE_POINT = 'P-Mag', 'P-Scope'
+#: The parent point a barrel attaches at, its FNV parts' stem ending, and how a skeleton's weapon bones start.
+BARREL_POINT, BARREL, WEAPON_BONE = 'P-Barrel', 'barrel', 'Weapon'
 #: FNV's aiming eye point on a gun.
 SIGHTING = '##SightingNode'
 #: How many NIFs parsed() and stripped() each keep: a gun's converted mesh, its receiver and its build, and spares.
@@ -120,13 +122,16 @@ def bone_for(part: str, bones: 'dict | None' = None) -> 'str | None':
 
 def spare_bones(nodes, bones) -> dict:
     """{part stem: receiver bone} for the FNV gun's `##` nodes (names `nodes`) no PART_BONES word maps, each on the
-    next SPARE bone receiver `bones` has that no mapped part took, in name order, while one is left.
+    next SPARE bone receiver `bones` has that no mapped part took, in name order, while one is left; a barrel on the
+    bone the receiver's own hangs on (bones[BARREL_POINT]) unless taken.
     See: docs/fork/fo4_spikes.md#spare-part-bones
     """
     stems = sorted({n.split(':')[0].strip('#').lower() for n in nodes if n.startswith('##') and n != SIGHTING})
     taken = {bone_for(s, bones) for s in stems}
-    free = iter([b for b in SPARE if b in bones and b not in taken])
-    return {s: bone for s, bone in zip([s for s in stems if not bone_for(s, bones)], free)}
+    barrel = bones.get(BARREL_POINT)
+    out = {} if barrel in taken else {s: barrel for s in stems if barrel and s.endswith(BARREL)}
+    free = iter([b for b in SPARE if b in bones and b not in taken | {barrel}])
+    return {**out, **dict(zip([s for s in stems if not bone_for(s, bones) and s not in out], free))}
 
 
 def part_bone(part: str, bones, spares: dict) -> 'str | None':
@@ -180,6 +185,14 @@ def connect_frames(nif, worlds: dict) -> dict:
     """{parent connect point name: its 4x4 row-vector transform in receiver space} of BSConnectPoint::Parents
     (rotation quaternion w x y z, translation, on the named node's world transform in `worlds`)."""
     out = {}
+    for node, name, local in _connects(nif):
+        parent = _named(nif, node)
+        out[name] = local @ worlds[parent] if parent in worlds else local
+    return out
+
+
+def _connects(nif):
+    """Each (node name, point name, its transform on the node) of `nif`'s BSConnectPoint::Parents."""
     for kind, raw in nif.blocks:
         if kind != 'BSConnectPoint::Parents':
             continue
@@ -190,9 +203,14 @@ def connect_frames(nif, worlds: dict) -> dict:
             local[:3, :3] = _quaternion(struct.unpack_from('<4f', raw, at)).T
             local[3, :3] = struct.unpack_from('<3f', raw, at + 16)
             at += 32
-            parent = _named(nif, names[0])
-            out[names[1]] = local @ worlds[parent] if parent in worlds else local
-    return out
+            yield names[0], names[1], local
+
+
+def barrel_bone(nif) -> dict:
+    """{BARREL_POINT: the weapon bone `nif`'s barrel hangs on}, empty for none.
+    See: docs/fork/fo4_gun_animation.md#minigun-barrel
+    """
+    return {BARREL_POINT: node for node, name, _ in _connects(nif) if name == BARREL_POINT and node.startswith(WEAPON_BONE)}
 
 
 def connect_children(nif) -> list:
@@ -387,11 +405,11 @@ def draws(raw: bytes) -> bool:
 
 
 def receiver_bones(raw: bytes) -> dict:
-    """{bone name: receiver-space rest 4x4} of a receiver NIF's nodes."""
+    """{bone name: receiver-space rest 4x4} of a receiver NIF's nodes, and barrel_bone()'s entry."""
     nif = parsed(raw)
     worlds = node_worlds(nif)
-    return {nif.strings[b['name']]: worlds[i] for i, (kind, b) in enumerate(nif.blocks)
-            if kind == 'NiNode' and i in worlds}
+    return {**barrel_bone(nif), **{nif.strings[b['name']]: worlds[i] for i, (kind, b) in enumerate(nif.blocks)
+                                   if kind == 'NiNode' and i in worlds}}
 
 
 def _box(points: np.ndarray) -> np.ndarray:
@@ -440,7 +458,7 @@ def gun(static_bytes: bytes, nodes: dict, receiver_bytes: bytes, matrix: np.ndar
     muzzle = _named(nif, MUZZLE)
     body = next((i for i, (_, b) in enumerate(nif.blocks)
                  if isinstance(b, dict) and muzzle in b.get('children', [])), 0)
-    bones = {nif.strings[b['name']]: i for i, (kind, b) in enumerate(nif.blocks) if kind == 'NiNode'}
+    bones = {**barrel_bone(nif), **{nif.strings[b['name']]: i for i, (kind, b) in enumerate(nif.blocks) if kind == 'NiNode'}}
     _emptied(nif)
     named, frames, spares = _fnv_parts(src, axes), _shape_parents(src), spare_bones(nodes, bones)
     parts, names = {i: p for i, (_, p) in named.items()}, {i: n for i, (n, _) in named.items()}

@@ -409,9 +409,42 @@ running), landing, and the charge up and down. FO4's clips there leave the
 left hand 9.5 to 18.6 off a heavy gun and put a launcher over the view.
 Measured in [the viewer](fo4_gun_hold_viewer.md#first-person-run).
 
-<a id="minigun-barrel"></a>**Not fixed: the Minigun's barrel never spins.**
-FNV turns `##MinigunBarrel` in `2hhattackspin`; our fire clips are
-`2hhattackloop`, where it is still.
+### <a id="minigun-barrel"></a>Spinning barrels (`GUN_CLIPS_VERSION` 11, 2026-11-30, not built or played)
+
+**Code:** `fo4_import/havok/gun_spin.py`, `nif/gun.py` (`barrel_bone`).
+
+The Minigun's barrel never spun, for two reasons:
+
+- **It was part of the body.** FO4's Minigun hangs its barrel on `WeaponBolt`:
+  its `P-Barrel` connect point is on that node. Our `##MinigunBarrel` had no bone.
+  An FNV part whose name ends in `barrel` now rides the weapon bone the receiver's
+  `P-Barrel` is on. Six FO4 receivers have it on `WeaponBolt` (Minigun, vertibird
+  minigun, Gatling Laser, Gauss, two syringers) and one on `WeaponMagazine`
+  (`shotgun.nif`); the rest are on the body, where nothing changes. Of FNV's and
+  FO3's barrel parts (miniguns, Grenade Machinegun, .32, missile launcher,
+  Lincoln's) only the miniguns' sit on such a receiver.
+- **The fire clips were the wrong FNV clip.** `2hhattackspin` is three parts by its
+  text keys: `start` to `Fire` (0.97 s) spins up, `Fire` to `Loop` repeats while the
+  trigger is held, `Loop` to `end` spins down. Ours played `2hhattackloop`. Now
+  `WPNFireAuto*` repeat `Fire` to `Loop`, and `WPNChargeUp*`/`WPNChargeDown*` play
+  the other two, in both views (third person's graph takes the gun's parts from
+  `WPNFireAutoReadySlave` and the charge clips). The way down is held to vanilla's
+  2 s: the graph's triggers run to a second in.
+
+Measured on the CZ57 Avenger: the barrel's middle stays within 0.01 of its place
+in every clip; firing turns it 4,785 degrees (first person) and 5,940 (third) in
+2.2 s, up to 91 a frame, FNV's speed (FO4's: 1,080 in 2.2 s).
+
+Also moved: flamers' fire (`attackspin2`, Flamer and Burnmaster), FNV's own clip for
+them. Attack clips of a class without the file keep `attackloop` (fire geckos,
+ants, Mr. Handy, binoculars, sentry bots). Flagged clips: first person 0 before and
+after; NPC the CZ57 35 to 34, the Flamer 31 to 29. Newly flagged there: the CZ57's
+third-person fire, 29 degrees from the idle in the chest's frame. The gun is level
+in both; FNV's body braces.
+
+The charge, sprint, landing and gun-down clips [held at FNV's aim](#fall-through)
+keep vanilla's sounds, the spin-up among them; version 10 had dropped them. FNV's
+own spin sound (the WEAP's `NAM7`, a looping shot sound) is not used.
 
 ## <a id="anim-info"></a>5. Generate AnimTextData for guns
 

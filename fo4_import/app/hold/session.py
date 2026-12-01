@@ -15,7 +15,7 @@ from fo4_import.havok.lossless import animation
 #: The ready idle, which a moving clip's gun is compared with.
 READY = 'wpnidleready'
 #: The clips the graph's weapon bones play themselves (WeaponSlave_StateMachine), in WPNAssemblyPose's place.
-SLAVES = ('wpnassemblypose', 'wpnreload', 'wpngrenadethrow', 'wpnminethrow', 'wpnboltchargeready', 'slave')
+SLAVES = ('wpnassemblypose', 'wpnreload', 'wpngrenadethrow', 'wpnminethrow', 'wpnboltchargeready', 'wpnchargeup', 'wpnchargedown', 'slave')
 
 
 def frame_count(anim) -> int:

@@ -84,13 +84,14 @@ from fo4_import.base.ba2_pack import staging_root
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.gun_blend import carry_weight, slerp, toward
 from fo4_import.havok.gun_layers import SCOPE_WOBBLE, SWAY_CLIP, neutral_clip, sway_clip
+from fo4_import.havok.gun_spin import CHARGES, part, spun
 from fo4_import.havok.gun_third import (ASSEMBLY, IK_LEFT, INJURED, LEFT_HAND, PAIRED, RELAXED, SLAVES, SNEAKS, STEPS,
                                         THIRD_FOLDER, THIRD_SKELETON, THROWS, WEAPON, GunPose, full_tracks, gun_folder,
                                         moves, stride, vanilla_worlds, walk_legs)
 from fo4_import.havok.lossless import animation
 from fo4_import.havok.human_clip import BONES, COM, matching_pose
 from fo4_import.nif.convert_static import NifFormat
-from fo4_import.nif.gun import SIGHTING, part_bone, spare_bones
+from fo4_import.nif.gun import SIGHTING, bone_for, part_bone, spare_bones
 from fo4_import.pipeline.elric_cache import write_new, write_stored
 from fo4_import.pipeline.work_cache import lookup_versioned, store_bytes, store_versioned, stored_bytes
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
@@ -124,7 +125,7 @@ CLIP_FILES = 'gun_clip_files'
 #: The file under a data folder's archive staging keeping its clip files' stamps (write_stored) between builds.
 STAMPS = 'gun_clip_stamps.json'
 #: The gun clips' hand-bumped version: raise it whenever _convert makes other files or values for the same key.
-GUN_CLIPS_VERSION = 10
+GUN_CLIPS_VERSION = 11
 
 
 @dataclass(frozen=True)
@@ -145,8 +146,7 @@ VIEWS = (View('characters\\_1stperson', 'meshes\\actors\\character\\_1stperson\\
 #: First-person moving clips: the aim pose held for the vanilla clip's length (piece 'still'), as vanilla's hold.
 MOVES = ('WalkForward', 'RunForward', 'RunLeft', 'RunRight')
 #: The clips first person holds STILL_HELD's guns at FNV's aim through: FO4's can't hold them, or cover the view.
-HEAVY_STILL = ('WPNSprint', 'WPNRunGunDown', 'WPNIdleGunDown', 'WPNJumpImpactLand', 'WPNChargeUp', 'WPNChargeUpSighted',
-               'WPNChargeDown', 'WPNChargeDownSighted')
+HEAVY_STILL = ('WPNSprint', 'WPNRunGunDown', 'WPNIdleGunDown', 'WPNJumpImpactLand', *(clip for clip, _ in CHARGES))
 #: (FO4 clip, FNV clip, piece) per view, with every variant the graph picks among (idles A-D, shots A-B).
 PLAN = {1: (('WPNIdleReady', '{cls}aim', None), *((f'WPNIdleReady{v}', '{cls}aim', None) for v in 'ABCD'),
           ('WPNIdleSighted', '{cls}aimis', None), ('WPNFireSingleReady', '{cls}{attack}', 'shot'),
@@ -200,6 +200,8 @@ HELD_FROM = {1: ('wpnfiresingleready', 'wpnreload', 'wpnequip'), 0: (ASSEMBLY.lo
 RIGHT_ARM = ('RArm_UpperArm', 'RArm_ForeArm1', HAND)
 #: The clip a bolt-action cut is made for in each perspective (the template must have it).
 BOLT_CLIP = 'WPNBoltChargeReady'
+#: The receiver bone a bolt rides, and a barrel some receivers hang on it (nif.gun.spare_bones).
+BOLT = 'WeaponBolt'
 #: Havok's blend hint NORMAL (a whole pose); what a vanilla clip with its left hand carried onto our gun is noted as.
 NORMAL, CARRIED = 0, '(vanilla, left hand carried)'
 #: Units a carried hand may end from its target: beyond it the arm could not reach, and the clip stays vanilla.
@@ -226,14 +228,14 @@ def with_folder(folders: list, ours: str) -> list:
     return folders[:at] + [ours] + folders[at:]
 
 
-def annotations(vanilla: list, vanilla_length: float, keys: list, length: float) -> list:
-    """[(time, text)]: each vanilla annotation (time, text) but its sounds, timed from its FNV text key (KEYED), else
+def annotations(vanilla: list, vanilla_length: float, keys: list, length: float, sounds: bool = False) -> list:
+    """[(time, text)]: each vanilla annotation (time, text), its sounds only when `sounds`, timed from its FNV text key (KEYED), else
     scaled from the vanilla clip's length to `length`; and each FNV `Sound:` key playing its own SOUN (heard).
     See: docs/fork/fo4_spikes.md#gun-sounds
     """
     out = [(round(min(float(t), length), 4), PLAY + heard(k)) for t, k in keys if heard(k)]
     for t, text in sorted(vanilla):
-        if text.lower().startswith(SOUND_EVENT):
+        if not sounds and text.lower().startswith(SOUND_EVENT):
             continue
         prefix = KEYED.get(text.lower())
         at = next((float(kt) for kt, k in keys if prefix and k.lower().startswith(prefix)), None)
@@ -461,7 +463,7 @@ def cut_piece(clip, piece: 'str | None', length: float, cut: 'float | None'):
     """FNV `clip` cut to PLAN's `piece`: 'still' its first pose held ('stride': at every frame) and 'loop' it
     repeated for `length` (the vanilla clip's; a loop keeps vanilla's event times), 'shot' up to the bolt's `cut`
     and held to at least `length` (the graph leaves a shot by triggers timed back from its end), 'bolt' from the
-    cut; None for a bolt piece without one.
+    cut; a spin attack's parts (gun_spin.part); None for a bolt piece without a cut.
     See: docs/fork/fo4_spikes.md#spike-4-gun-clips
     """
     if piece == 'still':
@@ -469,7 +471,9 @@ def cut_piece(clip, piece: 'str | None', length: float, cut: 'float | None'):
     if piece == 'stride':
         return stride(clip, length)
     if piece == 'loop':
-        return loop_clip(clip, length)
+        return loop_clip(part(clip, piece, length), length)
+    if piece in dict(CHARGES).values():
+        return part(clip, piece, length)
     if piece == 'shot':
         return held_to(slice_clip(clip, 0.0, cut) if cut else clip, length)
     if piece == 'bolt':
@@ -602,11 +606,12 @@ def clip_names(rec: dict) -> 'tuple | None':
 
 
 def planned(kf_dir: Path, cls: str, names: dict, perspective: int) -> list:
-    """[(FO4 clip, fnv_stem's stem, piece)] of PLAN, and a class's RELAXED or HEAVY_STILL."""
+    """[(FO4 clip, fnv_stem's stem, piece)] of PLAN, and a class's RELAXED or HEAVY_STILL; a spin attack's spun()."""
     classes, clips, how = (((HEAVY,), RELAXED, 'stride'), (STILL_HELD, HEAVY_STILL, 'still'))[perspective]
     held = [(name, '{cls}aim', how) for name in clips] if cls in classes else []
-    return [(clip, fnv_stem(kf_dir, action.format(cls=cls, **names), names['sights']), piece)
+    rows = [(clip, fnv_stem(kf_dir, action.format(cls=cls, **names), names['sights']), piece)
             for clip, action, piece in (*PLAN[perspective], *held)]
+    return spun(rows, cls, names['attack'], lambda stem: kf_file(kf_dir, stem).is_file())
 
 
 def clip_reads(kf_dir: Path, cls: str, names: dict, perspective: int) -> tuple:
@@ -1212,7 +1217,7 @@ class GunClips:
         rig = self.rig(view)
         resolved = self.clip_paths(files)
         kf_dir = self.export_meshes / view.fnv
-        bolt = next((p[2] for b, p in gun.parts.items() if b == 'WeaponBolt'), None)
+        bolt = next((p[2] for b, p in gun.parts.items() if b == BOLT and bone_for(p[2]) == BOLT), None)
         template = self._template_anim(resolved, view.perspective)
         out, lift, grip = {}, None, left_grip(template, rig) or (None, {})
         held = self._held(template, rig)
@@ -1267,7 +1272,8 @@ class GunClips:
             walk_legs(moved, anim, rig.dst)
             continuous(moved)
         keys = [] if clip_name.lower() in SLAVES else clip.text_keys
-        made = clip_to_animation_data(moved, rig.dst.names, rig.pose, annotations(vanilla, length, keys, float(clip.duration)))
+        timed = annotations(vanilla, length, keys, float(clip.duration), clip_name in HEAVY_STILL)
+        made = clip_to_animation_data(moved, rig.dst.names, rig.pose, timed)
         made.bone_names = [''] * len(rig.dst.names)
         self._write_clip(folder, resolved[clip_name.lower()], made)
         return clip, moved
