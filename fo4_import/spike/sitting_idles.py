@@ -15,14 +15,16 @@ from fo4_import.spike import conditions as C
 ROOT = 'sitting'
 #: The condition function naming a furniture, or a form list of furniture.
 FURNITURE = 'IsCurrentFurnitureObj'
+#: The one naming an actor, and what it is asked of when the actor is no one in particular.
+ACTOR, ANYONE = 'GetIsID', -1
 #: GetSitting's states: sitting with no idle to play, entering, sitting with one, leaving.
 HOLDS, ENTERS, SITS, LEAVES = 1, 2, 3, 4
 #: GetCurrentAIProcedure's values in dialogue and at a meal.
 DIALOGUE, EATING = 4, 10
 #: What is so of an NPC that just sits: not the player, not alerted, with no item, talk or procedure.
-FACTS = {name: 0 for name in ('GetSleeping', 'GetIsID', 'IsPC1stPerson', 'GetIsAlerted', 'GetAttacked', 'IsTalking',
+FACTS = {name: 0 for name in ('GetSleeping', 'IsPC1stPerson', 'GetIsAlerted', 'GetAttacked', 'IsTalking',
                               'IsChild', 'IsLastIdlePlayed', 'GetIsUsedItem', 'GetIsUsedItemType', 'GetEquipped',
-                              'GetCurrentAIProcedure')}
+                              'GetCurrentAIProcedure')} | {ACTOR: ANYONE}
 #: What is so of them for an idle itself: one asking for a faction is for some of a furniture's users (smokers).
 IDLE_FACTS = {'GetInFaction': 0}
 
@@ -45,6 +47,17 @@ class SittingIdles:
             return []
         known = {**FACTS, 'GetSitting': state, 'GetFurnitureMarkerID': slot, FURNITURE: furniture, **facts}
         return self._paths(root, known)
+
+    def actors(self) -> set:
+        """The FormIDs of the actors the tree's idles name (ACTOR), the player aside."""
+        out, open_ = set(), [self.idles.names.get(ROOT)]
+        while open_:
+            for fid in self.idles.kids.get(open_.pop(), ()):
+                rec = self.idles.records[fid]
+                conds = [C.parse(rec[f'Condition[{i}].Raw']) for i in range(int(rec.get('ConditionCount', 0) or 0))]
+                out |= {c['p1'] for c in conds if c['func'] == ACTOR}
+                open_.append(fid)
+        return out - C.PLAYER_FORMS
 
     def _paths(self, parent: int, known: dict) -> list:
         """The record paths below `parent` to each idle that may play, to the first that is sure to."""
@@ -99,6 +112,6 @@ class SittingIdles:
         if func not in known:
             return None
         result = known[func]
-        if func == FURNITURE:
+        if func in (FURNITURE, ACTOR):
             result = float(cond['p1'] == result or result in self.lists.get(cond['p1'], ()))
         return C.compare(cond, result)

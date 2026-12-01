@@ -195,6 +195,33 @@ def _special(edid: str) -> dict:
     return poses.used[word].clips if word else {}
 
 
+ANCHORAGE = EXPORT.with_name('Anchorage.esm')
+#: Anchorage's picture marker and the soldiers posing on it: (FNV NPC, the idle FNV gives it alone).
+PICTURE, SOLDIERS = 0x0100C355, ((0x0100C187, '1HPistol'), (0x0100C1C6, '2HH'), (0x0100C1C7, '2HL'))
+
+
+@pytest.mark.skipif(not (ANCHORAGE / 'IDLE.txt').exists() or not FO4_ESM.exists(), reason='needs the Anchorage export')
+def test_a_pose_of_one_actors_asks_for_its_keyword_and_the_furnitures(tmp_path):
+    """Each soldier carries the keyword of its own pose, whose race entry wants it and the marker's keyword; asked
+    before the marker is written. Another actor carries none.
+    See: docs/fork/fo4_pipeline.md#actor-poses
+    """
+    builder = _builder(FO4_ESM.read_bytes())
+    builder.idles = Idles(builder, ANCHORAGE)
+    poses = P.FurniturePoses(builder, ANCHORAGE)
+    held = {fnv: poses.actor_words(fnv) for fnv, _ in SOLDIERS}
+    marker = poses.special(None, PICTURE)
+    assert [len(words) for words in held.values()] == [1, 1, 1] and poses.actor_words(0x0100C166) == []
+    poses.write_clip = lambda source, out: None
+    poses.write(tmp_path)
+    (race,) = builder.writer.records['RACE']
+    entries = {tuple(e['actor']): e for e in subgraph_entries(list(subrecords(race[24:]))) if e['actor']}
+    for fnv, idle in SOLDIERS:
+        entry = entries[tuple(held[fnv])]
+        assert entry['target'] == [builder.keywords[marker]] and entry['paths'][0].endswith(f'_DLCAnch{idle}Pose')
+    assert len(entries) == 3 and len(builder.writer.records['KYWD']) == len(poses.used)
+
+
 @needs_data
 def test_special_idle_furniture_plays_what_fnv_plays_there():
     """The fire: one idle in pieces, two more as flavors. The workbench: the first group naming it. A dealer, named

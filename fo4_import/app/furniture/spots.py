@@ -9,7 +9,7 @@ See: docs/fork/fo4_furniture_viewer.md#sides
 
 import struct
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -127,12 +127,20 @@ class Shop:
             if not int(rec.get('MNAM.Flags', 0) or 0) >> i & 1:
                 continue
             at = F.landing(mark, self.builder.enter_motions.get(mark[4], (0.0, 0.0, 0.0)))
+            theirs = [v for w in words for v in self.poses.variants(w)]
             seat = min(seats, key=lambda s: (s[0] - at[0]) ** 2 + (s[1] - at[1]) ** 2, default=mark[:4])
             own = next((self.poses.motion(w) for w in words if w in self.poses.used), None)
-            out.append(Spot(FURNITURE, f'{rec["EditorID"]}#{i} (slot {mark[4]})', fid, model_of(rec),
-                            F.landing(mark, own) if own else tuple(mark[:4]), seat, words, clips, fnv,
-                            self._held(mark[4], idles)))
+            spot = Spot(FURNITURE, f'{rec["EditorID"]}#{i} (slot {mark[4]})', fid, model_of(rec),
+                        F.landing(mark, own) if own else tuple(mark[:4]), seat, words, clips, fnv,
+                        self._held(mark[4], idles))
+            out += [spot] if clips or not theirs else []
+            out += [self._variant(spot, edid) for edid in theirs]
         return out
+
+    def _variant(self, spot: Spot, edid: str) -> Spot:
+        """`spot` with single actors' pose `edid`."""
+        return replace(spot, name=f'{spot.name} {self.poses.used[edid].name}', words=(edid, *spot.words),
+                       clips=self.clips_of((edid,)), fnv=self._pose_clips((edid,)))
 
     def _words(self, body: bytes) -> tuple:
         """The EditorIDs of the keywords of a packed FURN's `body`."""

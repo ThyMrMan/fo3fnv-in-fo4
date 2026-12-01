@@ -3849,6 +3849,18 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       `FloorSit` always won.
     - *Left out:* FNV's drinking on the floor. FO4 plays meals on
       `FurnitureBehavior` only (all 19 vanilla entries with meal clips).
+  - <a id="actor-poses"></a>*Poses FNV gives single actors (2026-11-30; not
+    built).* Operation: Anchorage's `DLCAnchPoseForPictureMarker` (3 placed)
+    played nothing: its three idles each ask `GetIsID` of one soldier. FNV's
+    tree is now asked once for each actor it names (`SittingIdles.actors`);
+    each answer unlike anyone's is a pose, its keyword on that actor, its
+    subgraph entry asking for both the actor's and the furniture's keyword, as
+    vanilla's cryopod scene (`AnimFurnCryoPodKellogg` on Kellogg).
+    - *Template actors.* The soldiers take their traits, so also their
+      keywords, from a leveled list. They keep their own keywords instead, as
+      vanilla's `MQ101Kellogg` (template flags 0x3).
+    - *Scope.* Special idle furniture (slot 22) alone. No other furniture of
+      the 2 games and 9 add-ons has one.
   - <a id="station-entry"></a>*Crafting stations enter from every side
     (2026-11-07, after play; not built).* The reloading bench could not
     be used: the player went to the wrong spot. A converted station

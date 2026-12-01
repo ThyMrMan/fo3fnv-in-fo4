@@ -45,6 +45,7 @@ from fo4_import.spike.own_heads import OwnHeads
 from fo4_import.spike.placement import place, placement, starts_disabled
 from fo4_import.spike.race_skins import RaceSkins
 from fo4_import.spike.stand_in_fields import checked
+from fo4_import.spike.type_tests import keywords_edit
 from fo4_import.spike.voice_types import with_voice
 from fo4_import.spike.void_actors import VOID_FOLDER, VoidActors
 from fo4_import.spike.actor_data import (ACBS_TEMPLATE, AUTO_CALC, HEALTH, NPC_FLAGS, STARTS_DEAD, UNARMED_DAMAGE,
@@ -412,6 +413,7 @@ class Npcs:
                      with_voice(self.voices.of(int(traits.get('VTCK.Voice', '0'), 16))), self._actor_data(fnv),
                      self.builder.combat_styles.edit(traits), with_perks(self.builder.perks.teammates.held_by(fnv)),
                      self._skills(fnv), with_script(self.builder.scripts, script_of(self.source(fnv, USE_SCRIPT))),
+                     keywords_edit(self.builder.furniture_poses.actor_words(fnv)),
                      self._listed_template(fnv))))
         self.builder.counts['NPC_'] += 1
         self.builder.npc_ids[fnv] = fid
@@ -475,7 +477,8 @@ class Npcs:
                      self._packages(fnv), *self.creatures.own_parts(npc, templated=True), guns,
                      self.creatures.inventory(npc, body or self.bodies[body_kind(False, False)],
                                               bool(body) and self.creatures.keeps_look(fnv), armed))
-        parts += (self._template_style(npc), self._template_script(npc))
+        parts += (self._template_style(npc), self._template_script(npc),
+                  keywords_edit(self.builder.furniture_poses.actor_words(fnv)))
         traits = 0 if fnv in self.records else self.creatures.traits_variant(npc) or 0
         fid = self._template_actor(fnv, npc, template, self._template_flags(npc), parts, body, traits, reserved)
         self.builder.npc_ids[fnv] = fid
@@ -499,15 +502,17 @@ class Npcs:
     def _template_flags(self, rec: dict) -> int:
         """FO4 template flags of template actor `rec`: FNV's ten, Traits too for a creature whose model comes from
         its template (its race and skin do in FO4); with Traits, also Attack Data, Def Pack List and Keywords,
-        except a creature whose traits come from a creature keeps its own keywords (Creatures.own_parts).
+        except a creature whose traits come from a creature (Creatures.own_parts) and an actor with a furniture pose
+        of its own (FurniturePoses.actor_words) keep their own keywords.
         See: docs/fork/fo4_creature_audit.md#template-slots
+        See: docs/fork/fo4_pipeline.md#actor-poses
         """
         flags = int(rec.get('ACBS.TemplateFlags', 0)) & TEMPLATE_PARTS
         creature = int(rec['FormID'], 16) in self.creatures.records
         flags |= USE_TRAITS if creature and flags & USE_MODEL else 0
         if not flags & USE_TRAITS:
             return flags
-        own = creature and not self._traits(rec)[1]
+        own = creature and not self._traits(rec)[1] or self.builder.furniture_poses.actor_words(int(rec['FormID'], 16))
         return flags | USE_ATTACKS | USE_DEF_PACKS | (0 if own else USE_KEYWORDS)
 
     def _template_script(self, rec: dict):

@@ -9,7 +9,9 @@ IDLE records name by wildcard; vanilla's prisoner, hostage and bar furniture
 use FurnitureNoMirrorBehavior, its stools FurnitureBehavior). A pose gets its own keyword, an additive race
 (SADD on HumanRaceSubGraphData, as the gun race) mapping it to that graph and
 a folder of FNV's clips, retargeted onto FO4's skeleton in FNV's marker frame
-(the FO4 marker is FNV's), and the entry's list of files. A pose whose clips
+(the FO4 marker is FNV's), and the entry's list of files. A pose FNV gives
+one actor (GetIsID) has its keyword on that actor, its entry asking for both
+keywords, as vanilla's cryopod scene. A pose whose clips
 are missing keeps its vanilla stand-in (furniture.SLOT_SEATS, IDLE_KEYWORDS).
 
 See: docs/fork/fo4_pipeline.md#crucifix
@@ -19,6 +21,7 @@ See: docs/fork/fo4_pipeline.md#special-idles
 See: docs/fork/fo4_pipeline.md#captives
 See: docs/fork/fo4_pipeline.md#wall-lean
 See: docs/fork/fo4_pipeline.md#floor-sit
+See: docs/fork/fo4_pipeline.md#actor-poses
 """
 
 import hashlib
@@ -34,12 +37,13 @@ from fo4_import.havok.gun_clips import HUMAN_SUBGRAPHS, subgraph_entries
 from fo4_import.havok.human_clip import ENTER, EXIT, HELD, HumanClips, loops_within
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.pipeline.elric_cache import write_new
-from fo4_import.pipeline.export_index import asset_root
+from fo4_import.pipeline.export_index import asset_root, export_file, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import sitting_idles as S
 from fo4_import.spike.furniture import (CRUCIFIED, EATING, FLOOR_SIT, IDLE_KEYWORDS, RESTRAINED_SIT, SIT_STOOL,
-                                        SLOT_SEATS, SPECIAL, WALL_LEAN, enter_motion)
+                                        SLOT_SEATS, SPECIAL, WALL_LEAN, enter_motion, furniture_idles, markers,
+                                        special_idle)
 from fo4_import.spike.idle_props import IdleProps
 from fo4_import.spike.idles import FO4_CLIPS, counted_loops
 from fo4_import.spike.mutant_subgraphs import additive_race
@@ -117,6 +121,7 @@ class FurniturePoses:
         """Poses of `export_dir`'s clips for `builder`."""
         self.builder, self.meshes, self.used = builder, asset_root(export_dir, 'meshes'), {}
         self.export_dir, self.plugin, self.sitting = export_dir, plugin_stem(export_dir), None
+        self.actors, self.targets, self.scanned = {}, {}, False
 
     def keyword(self, slot: int, furniture: int = 0) -> 'str | None':
         """FNV marker slot `slot`'s own pose keyword (_named) on FNV `furniture` (FormID); None without a pose."""
@@ -135,22 +140,65 @@ class FurniturePoses:
         enter = self.used[edid].clips.get(ENTER_CLIP)
         return enter_motion(str(self.meshes / enter.kf)) if enter and enter.moves else None
 
+    def _tree(self) -> 'S.SittingIdles | None':
+        """The build's sitting idles; None without any."""
+        if self.builder.idles is None or not self.builder.idles.names:
+            return None
+        self.sitting = self.sitting or S.SittingIdles(self.builder.idles, self.export_dir)
+        return self.sitting
+
     def _playing(self, slot: int, furniture: int, state: int, facts: dict) -> list:
         """SittingIdles.playing of the build's idles; [] without any."""
-        if self.builder.idles is None or not self.builder.idles.names:
+        tree = self._tree()
+        return tree.playing(slot, furniture, state, **facts) if tree else []
+
+    def actor_words(self, actor: int) -> list:
+        """The keyword FormIDs of the poses FNV gives actor `actor` (FormID) alone on the export's special idle
+        furniture."""
+        tree = self._tree()
+        if tree is None or actor not in tree.actors():
             return []
-        self.sitting = self.sitting or S.SittingIdles(self.builder.idles, self.export_dir)
-        return self.sitting.playing(slot, furniture, state, **facts)
+        if not self.scanned:
+            self.scanned = True
+            groups = furniture_idles(export_records(self.export_dir, 'IDLE'))
+            for rec in export_records(self.export_dir, 'FURN'):
+                self._scan(rec, groups.get(rec['FormID'].upper(), ()))
+        return [self.builder.keywords[edid] for edid in sorted(self.actors.get(actor, ()))]
+
+    def _scan(self, rec: dict, groups: tuple) -> None:
+        """Hand out FNV special idle furniture `rec`'s pose, of idle `groups`."""
+        path = export_file(self.export_dir, 'meshes', rec.get('Model.MODL', '').lower()) if groups else None
+        if path and path.is_file() and {m[4] for m in markers(str(path))} == {SPECIAL}:
+            self.special(special_idle(groups), int(rec['FormID'], 16))
 
     def _acted(self, furniture: int) -> 'str | None':
-        """The keyword of the pose of special idle `furniture`: what FNV plays there; None for nothing."""
+        """The keyword of special idle `furniture`'s pose: what FNV plays there, and for the actors FNV gives
+        another, theirs (`actors`, `targets`); None for nothing."""
+        tree, own = self._tree(), self._actor_pose(furniture, S.ANYONE)
         paths = self._playing(SPECIAL, furniture, S.SITS, {})
+        for actor in sorted(tree.actors()) if tree else ():
+            theirs = self._playing(SPECIAL, furniture, S.SITS, {S.ACTOR: actor})
+            pose = self._actor_pose(furniture, actor) if theirs != paths else None
+            if pose:
+                own = own or self._named(f'{theirs[0][-2:][0]["EditorID"]}_{furniture & 0xFFFFFF:06X}', {})
+                self.actors.setdefault(actor, set()).add(pose)
+                self.targets.setdefault(pose, set()).add(own)
+        return own
+
+    def variants(self, edid: str) -> list:
+        """Single actors' pose keywords on the furniture of keyword `edid`."""
+        return sorted(pose for pose, targets in self.targets.items() if edid in targets)
+
+    def _actor_pose(self, furniture: int, actor: int) -> 'str | None':
+        """The keyword of the pose FNV plays with `actor` on special idle `furniture`; None for nothing."""
+        who = {S.ACTOR: actor}
+        paths = self._playing(SPECIAL, furniture, S.SITS, who)
         if not paths:
             return None
-        if [p[-1] for p in self._playing(SPECIAL, furniture, S.HOLDS, {})] != [p[-1] for p in paths]:
-            return self._seat(SPECIAL, furniture, GRAPH)
+        if [p[-1] for p in self._playing(SPECIAL, furniture, S.HOLDS, who)] != [p[-1] for p in paths]:
+            return self._seat(SPECIAL, furniture, GRAPH, who)
         held, *flavors = [path[-1] for path in paths]
-        group = paths[0][min(1, len(paths[0]) - 1)]
+        group = _group_of(paths)
         return self._held('_'.join(dict.fromkeys(r['EditorID'] for r in (group, held, *flavors))), held, flavors)
 
     def _held(self, name: str, held: dict, flavors: list, talk: 'dict | None' = None) -> 'str | None':
@@ -168,10 +216,10 @@ class FurniturePoses:
         clips |= {FLAVOR.format(i): replace(pose_clip_of(r), beside=beside) for i, r in enumerate(flavors, 1)}
         return self._named(name, clips)
 
-    def _seat(self, slot: int, furniture: int, graph: str) -> 'str | None':
-        """The keyword of the pose FNV's sitting idles give `furniture` at marker `slot`; None when one of MOVES
-        has no idle."""
-        ask = lambda state, facts: self._playing(slot, furniture, state, facts)
+    def _seat(self, slot: int, furniture: int, graph: str, who: 'dict | None' = None) -> 'str | None':
+        """The keyword of the pose FNV's sitting idles give `furniture` at marker `slot`, with facts `who`; None when
+        one of MOVES has no idle."""
+        ask = lambda state, facts: self._playing(slot, furniture, state, {**(who or {}), **facts})
         moves = {clip: ask(*asked) for clip, asked in MOVES.items()}
         if not all(moves.values()):
             return None
@@ -249,7 +297,11 @@ class FurniturePoses:
                 self.write_clip(source, data_dir / 'Meshes' / folder / clip)
             keyword = builder.keywords[edid]
             builder.writer.add_record('KYWD', R.pack_kywd(keyword, edid, 0))
-            entries.append(pose_entry(folder, keyword, pose.graph))
+            if not pose.clips:
+                continue
+            targets = [builder.keywords[t] for t in sorted(self.targets.get(edid, ()))]
+            entries += [pose_entry(folder, t, pose.graph, [keyword]) for t in targets] or [
+                pose_entry(folder, keyword, pose.graph)]
             entry = entry_id(entries[-1]['paths'], pose.graph)
             write_new(data_dir / ANIM_TEXT / 'AnimationFileData' / f'{entry}.txt', entry_files_listed(
                 entry, [DIALOGUE_GRAPH, *(folder + '\\' + clip for clip in pose.clips)]))
@@ -286,9 +338,14 @@ def allowed_on(rec: dict, furniture: int) -> bool:
                    and c['op_flags'] & COMPARISON == NOT_EQUAL for c in conds)
 
 
-def pose_entry(folder: str, keyword: int, graph: str = GRAPH) -> dict:
-    """The subgraph entry playing `folder`'s clips on `graph` for `keyword`."""
-    return {'actor': [], 'graph': graph, 'paths': [folder], 'target': [keyword], 'flags': FURNITURE_ENTRY}
+def _group_of(paths: list) -> dict:
+    """The idle group of SittingIdles.playing's first path."""
+    return paths[0][min(1, len(paths[0]) - 1)]
+
+
+def pose_entry(folder: str, keyword: int, graph: str = GRAPH, actor: 'list | None' = None) -> dict:
+    """The subgraph entry of `folder` on `graph` for `keyword` and `actor`'s."""
+    return {'actor': actor or [], 'graph': graph, 'paths': [folder], 'target': [keyword], 'flags': FURNITURE_ENTRY}
 
 
 def first_person(human: list, vanilla: 'int | None', keyword: int) -> list:

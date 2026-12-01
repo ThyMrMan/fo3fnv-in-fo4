@@ -45,15 +45,29 @@ def _idle(fid: int, parent: int, previous: int, model: str, *conds) -> dict:
     return out | {f'Condition[{i}].Raw': c for i, c in enumerate(conds)}
 
 
-def _played(tmp_path, recs: list, furniture: int = 0) -> list:
-    """The EditorIDs of `recs` (under Sitting, 1) that may play on `furniture`; form list 0x50 holds furniture 0x60."""
+def _tree(tmp_path, recs: list) -> S.SittingIdles:
+    """The tree of `recs` under Sitting (1); form list 0x50 holds furniture 0x60."""
     (tmp_path / 'FLST.txt').write_text('---RECORD_BEGIN---\nSignature=FLST\nFormID=00000050\nLNAM[0]=00000060\n'
                                        '---RECORD_END---\n', encoding='utf-8')
     records, kids = {int(r['FormID'], 16): r for r in recs}, {}
     for fid, rec in records.items():
         kids.setdefault(int(rec['ANAM.Parent'], 16), []).append(fid)
-    tree = S.SittingIdles(SimpleNamespace(records=records, kids=kids, names={'sitting': 1}), tmp_path)
-    return [path[-1]['EditorID'] for path in tree.playing(15, furniture, S.SITS)]
+    return S.SittingIdles(SimpleNamespace(records=records, kids=kids, names={'sitting': 1}), tmp_path)
+
+
+def _played(tmp_path, recs: list, furniture: int = 0, **facts) -> list:
+    """The EditorIDs of `recs` that may play on `furniture` with `facts`."""
+    paths = _tree(tmp_path, recs).playing(15, furniture, S.SITS, **facts)
+    return [path[-1]['EditorID'] for path in paths]
+
+
+def test_an_idle_naming_an_actor_is_that_actors(tmp_path):
+    """No one in particular plays neither; each actor plays theirs; the player is not one of the tree's actors."""
+    recs = [_idle(2, 1, 0, 'a.kf', _cond('GetIsID', 1, 0x100C187)), _idle(3, 1, 2, 'b.kf', _cond('GetIsID', 1, 0x100C1C6)),
+            _idle(4, 1, 3, 'c.kf', _cond('GetIsID', 1, 0x7))]
+    assert _tree(tmp_path, recs).actors() == {0x100C187, 0x100C1C6}
+    assert _played(tmp_path, recs) == []
+    assert _played(tmp_path, recs, **{S.ACTOR: 0x100C1C6}) == ['I3']
 
 
 def test_the_first_sure_branch_in_fnvs_order_plays(tmp_path):

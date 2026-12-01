@@ -63,7 +63,8 @@ def test_a_template_actors_script_naming_its_own_base_gets_its_reserved_formid()
                                      inventory=lambda *a: None, keeps_look=lambda fnv: False, traits_variant=lambda r: 0,
                                      label=lambda fnv: 'creatures\tunneler')
     npcs.builder = SimpleNamespace(new_id=lambda key: 0x04118A44 if key == N.NPC_KEY.format(0x8E70) else 1,
-                                   counts=collections.Counter(), npc_ids={})
+                                   counts=collections.Counter(), npc_ids={},
+                                   furniture_poses=SimpleNamespace(actor_words=lambda fnv: []))
     real, seen = npcs.actor_form, []
     npcs.actor_form = lambda hex_id: 0x0300AAAA if hex_id == '000086D3' else real(hex_id)
     npcs._packages, npcs._template_style, npcs._template_flags = (lambda fnv: None), (lambda r: None), (lambda r: 1)
@@ -210,11 +211,14 @@ def test_traits_bring_fo4s_three_extra_slots_but_a_creature_on_a_creature_keeps_
         0xC03: {'FormID': '00000C03', 'ACBS.TemplateFlags': '513', 'TPLT.Template': '00000D00'},
         0xC04: {'FormID': '00000C04', 'ACBS.TemplateFlags': '4', 'TPLT.Template': '00000C01'}})
     creatures = npcs.creatures.records
-    extra = N.USE_ATTACKS | N.USE_DEF_PACKS
+    extra, posed = N.USE_ATTACKS | N.USE_DEF_PACKS, []
+    npcs.builder = SimpleNamespace(furniture_poses=SimpleNamespace(actor_words=lambda fnv: posed))
     assert npcs._template_flags(creatures[0xC02]) == 0x1 | extra
     assert npcs._template_flags(creatures[0xC03]) == 0x201 | extra | N.USE_KEYWORDS
     assert npcs._template_flags(npcs.records[0xA02]) == 0x1 | extra | N.USE_KEYWORDS
     assert npcs._template_flags(creatures[0xC04]) == 0x4
+    posed.append(7)
+    assert npcs._template_flags(npcs.records[0xA02]) == 0x1 | extra
     tpta = dict(subrecords(N.with_template(5, N.ALL_PARTS)(pack_subrecord('RNAM', bytes(4)))))[b'TPTA']
     assert struct.unpack('<13I', tpta) == (5,) * 13
 
