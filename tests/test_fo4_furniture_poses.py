@@ -222,6 +222,33 @@ def test_a_pose_of_one_actors_asks_for_its_keyword_and_the_furnitures(tmp_path):
     assert len(entries) == 3 and len(builder.writer.records['KYWD']) == len(poses.used)
 
 
+#: FNV's SmokerFaction, and its wall-lean flavor that only its members play.
+SMOKERS, SMOKING_CLIP = 0x711A4, 'smokingstanding.kf'
+
+
+@needs_data
+def test_a_smoker_leans_on_a_wall_with_the_smoke_the_others_lack(tmp_path):
+    """A member of SmokerFaction carries one keyword, asked before any wall lean is written; its pose's entry wants
+    it and the wall lean's keyword, and adds WallLeanSmoking to the wall lean's flavors. Others carry none.
+    See: docs/fork/fo4_pipeline.md#smokers
+    """
+    builder = _builder(FO4_ESM.read_bytes(), F.enter_motions(EXPORT / 'meshes'))
+    builder.idles = Idles(builder, EXPORT)
+    poses = P.FurniturePoses(builder, EXPORT)
+    words = poses.actor_words(1, frozenset({SMOKERS}))
+    assert len(words) == 1 and poses.actor_words(2, frozenset({0x1234})) == []
+    smoker = next(edid for edid, fid in builder.keywords.items() if fid == words[0])
+    (lean,) = poses.targets[smoker]
+    flavors = lambda edid: [c.kf.split(chr(92))[-1] for n, c in poses.used[edid].clips.items() if 'Flavor' in n]
+    assert SMOKING_CLIP in flavors(smoker) and SMOKING_CLIP not in flavors(lean)
+    assert set(flavors(lean)) < set(flavors(smoker))
+    poses.write_clip = lambda source, out: None
+    poses.write(tmp_path)
+    (race,) = builder.writer.records['RACE']
+    (entry,) = [e for e in subgraph_entries(list(subrecords(race[24:]))) if e['actor'] == words]
+    assert entry['target'] == [builder.keywords[lean]]
+
+
 @needs_data
 def test_special_idle_furniture_plays_what_fnv_plays_there():
     """The fire: one idle in pieces, two more as flavors. The workbench: the first group naming it. A dealer, named

@@ -62,7 +62,7 @@ from fo4_import.spike.imods import ImageSpaces
 from fo4_import.spike.idle_markers import EMPTY, IdleMarkers
 from fo4_import.spike.interiors import by_cell, scope
 from fo4_import.spike.vendors import merchants, with_chests, write_vendors
-from fo4_import.spike.conditions import use_actor_values
+from fo4_import.spike.conditions import PARKED, use_actor_values
 from fo4_import.spike.script import use_prefix
 from fo4_import.spike.script_packages import quest_id as script_packages_quest
 from script_convert.target import SCRIPT_PACKAGES_PROPERTY as SCRIPT_PACKAGES
@@ -779,6 +779,7 @@ def _form_map(builder: CellBuilder, ref_ids: dict, recs: list, quests: dict) -> 
     See: docs/fork/fo4_pipeline.md#master-references
     """
     packages = {int(k, 16): v for k, v in builder.packages.made.items() if v} if builder.packages else {}
+    packages.update({(PARKED, int(k, 16)): v for k, v in builder.packages.once.parked.items()} if packages else {})
     masters = {int(r['FormID'], 16): fid for r, fid in builder.master_held or ()}
     return {**masters, **builder.globals, **builder.factions, **builder.actor_refs,
             **{int(k, 16): v for k, v in ref_ids.items()},

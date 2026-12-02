@@ -40,6 +40,17 @@ def test_scripted_furniture_keeps_its_script():
     assert b'VMAD' not in _furn([(0.0, 0.0, 0.0, 0.0, F.SPECIAL)])
 
 
+def test_a_chair_allows_eating_as_vanillas_npc_chairs():
+    """A chair (slot 11) takes the seat keywords and AnimFurnAllowEating, so an Eat eats in it.
+    See: docs/fork/fo4_pipeline.md#seat-packages
+    """
+    ids = {name: i + 1 for i, name in enumerate(F.CHAIR_KEYWORDS)}
+    record = F.furniture(1, {'EditorID': 'T', 'MNAM.Flags': '1'}, 'm.nif', (-20, -20, 0, 20, 20, 40),
+                         [(0.0, 0.0, 0.0, 0.0, F.SIT_FRONT)], collections.defaultdict(int, ids))
+    kwda = dict(subrecords(record[24:]))[b'KWDA']
+    assert struct.unpack(f'<{len(kwda) // 4}I', kwda) == tuple(ids.values())
+
+
 def test_standing_furniture_keeps_fnv_marker_as_vanilla_lays_it_out():
     """FNV's marker as is, any side, MNAM sit | 1 (as NPCBartender)."""
     subs = _furn([(0.0, 0.0, 0.0, 0.0, F.SPECIAL)], ('BarKeeping',))

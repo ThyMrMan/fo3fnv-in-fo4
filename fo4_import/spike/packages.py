@@ -23,14 +23,14 @@ from fo4_import.spike.dialogue import GREETING
 from fo4_import.spike import greet_template
 from fo4_import.spike.greet_once import GreetOnce
 from fo4_import.spike.idle_markers import listed_idles
-from fo4_import.spike.conditions import ABSENT_ZERO, ENGINE_FORMS
+from fo4_import.spike.conditions import ABSENT_ZERO, ENGINE_FORMS, PARKED
 from fo4_import.spike.say_topics import blocker, conditions_of, parsed
 from fo4_import.spike.readiness import PACKAGE_LEFT_OUT
 from fo4_import.spike.records import pack_flst, with_sub
 from fo4_import.spike.script import PACKAGE, QUEST, declared_properties, prefix
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS, FALLOUT4_CHAT_PREFIX, FALLOUT4_WALK_PREFIX
-from script_convert.package_events import (CHAT_REACH, CHAT_SPEED, CHAT_TARGET, DAY_DONE, ONCE_PER_DAY, WALK_DONE,
-                                           WALK_FILE, WALK_PLACE, WALK_REACH, WALK_SCENE, WALK_TRIGGER, daily,
+from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, CHAT_TARGET, DAY_DONE, ONCE_PER_DAY,
+                                           WALK_DONE, WALK_FILE, WALK_PLACE, WALK_REACH, WALK_SCENE, WALK_TRIGGER, daily,
                                            day_marked, package_hooks, quest_gated)
 from fo4_import.pipeline.export_index import export_records
 from tes5_import.base.tes5_reader import subrecords, walk
@@ -66,6 +66,10 @@ PLANS = {'1': ('FollowNPC', TARGET), '7': ('FollowNPC', TARGET), '3': ('Eat', PL
          '6': ('Travel', PLACE), '8': ('Sit', TARGET), '12': ('Sandbox', PLACE), '13': ('Patrol', START),
          '15': ('ForceGreet', PLACE)}
 FNV_SLEEP, FNV_TRAVEL, FNV_DIALOGUE, FNV_FLEE, FNV_AMBUSH, FNV_GUARD = '4', '6', '15', '10', '9', '14'
+#: FNV package types whose copy sits in the seat its location names (a Travel, an NPC chat's Travel).
+SEATED_PLANS = {('6', 'Travel'), ('15', 'Travel')}
+#: FNV PKDT type Eat; FO4 Eat's Chair Object input (its second PLDT/PTDA).
+FNV_EAT, CHAIR_INPUT = '3', 1
 #: FNV PKDT type Escort: lead its target (PTDT) to its location; FO4 EscortPlayer's Target to Escort input.
 FNV_ESCORT, ESCORTED_INPUT = '2', 1
 #: FNV PKDT type Use Weapon: weapon in PTDT, target in PTD2, firing in PKW3; FO4's UseWeapon inputs 1 and 2.
@@ -198,7 +202,7 @@ class Packages:
             FIND_ACQUIRE: find_acquire(), FIND_ACTIVATE: find_activate(), FIND_FOLLOW: find_follow(),
             FIND_ESCORT: find_escort(), FLEE_VIA: flee_via()}
         self.slots = {name: value_slots(self.vanilla[name], packs)
-                      for name in ('Sandbox', 'FollowNPC', 'UseWeapon', 'EscortPlayer')}
+                      for name in ('Sandbox', 'FollowNPC', 'UseWeapon', 'EscortPlayer', 'Eat')}
         self.vanilla['ForceGreet'] = greet_template.write(builder, self.vanilla['ForceGreet'], packs)
 
     def named(self, name: str) -> 'int | None':
@@ -346,7 +350,7 @@ class Packages:
         inputs = {'ForceGreet': self._trigger, 'UseWeapon': self._weapon, 'EscortPlayer': self._escorted,
                   FIND_ACQUIRE: self._sought, FIND_ACTIVATE: lambda r, _: {1: activated_selector(r)},
                   FLEE_VIA: lambda r, fm: {1: _fled(r, fm)},
-                  'SitFoundRef': self._seat_sought, FIND_FOLLOW: self._follow_found,
+                  'SitFoundRef': self._seat_sought, 'Eat': self._chair, FIND_FOLLOW: self._follow_found,
                   FIND_ESCORT: self._follow_found}.get(
             template, lambda *_: {})(rec, form_map)
         own = self.once.unspoken(number) if number else b''
@@ -360,7 +364,7 @@ class Packages:
         self.builder.counts[f'PACK {template}'] += 1
         self._held(fnv, rec, plan[1], args[2], idle_list, style)
         if number:
-            self._park(fnv, rec, number, conditions)
+            form_map[(PARKED, int(fnv, 16))] = self._park(fnv, rec, number, conditions)
         topic = int(rec.get('PKDD.Topic', '0'), 16)
         self.topics.update({f'{topic:08X}': fid} if template == 'ForceGreet' and topic != GREETING else {})
         return fid
@@ -398,17 +402,18 @@ class Packages:
                                                             self.vanilla[template], place, b''))
         self.builder.counts['PACK Travel (walk-up scene)'] += 1
 
-    def _park(self, fnv: str, rec: dict, number: int, conditions: bytes) -> None:
-        """Write ForceGreet `number`'s parked copy (GreetOnce.park): FNV package `rec`'s schedule and `conditions`."""
+    def _park(self, fnv: str, rec: dict, number: int, conditions: bytes) -> int:
+        """Write ForceGreet `number`'s parked copy (GreetOnce.park): FNV package `rec`'s schedule and `conditions`;
+        its FormID."""
         def copy(fid, suffix, template, first, extra, vmad):
             """Write copy `fid` of vanilla `template`, from `first`, with `extra` conditions."""
             self.builder.writer.add_record('PACK', pack_package(fid, {**rec, 'EditorID': rec['EditorID'] + suffix},
                                                                 self.vanilla[template], first, conditions + extra, vmad))
-        self.once.park(fnv, number, copy, says_to_player(rec))
+        return self.once.park(fnv, number, copy, says_to_player(rec))
 
     def _values(self, rec: dict, template: str) -> dict:
         """{value slot: CNAM} of `rec`'s `template` copy (Allows, radii, firing)."""
-        return {'Sandbox': self._allows, 'FollowNPC': self._radii, 'UseWeapon': self._firing,
+        return {'Sandbox': self._allows, 'FollowNPC': self._radii, 'UseWeapon': self._firing, 'Eat': self._stay_seated,
                 'EscortPlayer': self._escort_wait, FIND_ACQUIRE: acquire_values, FIND_ACTIVATE: activate_values,
                 FIND_FOLLOW: follow_values}.get(template, lambda _: {})(rec)
 
@@ -570,13 +575,15 @@ class Packages:
 
     def _chat_inputs(self, rec: dict, form_map: dict) -> tuple:
         """({object property: form}, {value property: (type, value)}) of NPC chat `rec`'s ChatArrived arguments: its
-        target, Trigger Location (trigger_area; place -1: none), Activate Distance (PTDT count) and pace.
+        target, Trigger Location (trigger_area; place -1: none), Activate Distance (PTDT count), pace, and whether
+        it waits seated (_seat: the chat starts as the package begins).
         See: docs/fork/fo4_pipeline.md#npc-chat-wait
         """
         place, form, reach = self.trigger_area(rec, form_map) or (-1, 0, 0)
         distance = int(rec.get('PTDT.Count', 0) or 0) or ACTIVATE_DISTANCE
         values = {WALK_PLACE: ('int', place), WALK_REACH: ('float', float(reach)),
-                  CHAT_REACH: ('float', float(distance)), CHAT_SPEED: ('float', 1.0 if fnv_flags(rec) & ALWAYS_RUN else 0.0)}
+                  CHAT_REACH: ('float', float(distance)), CHAT_SEATED: ('bool', self._seat(rec)),
+                  CHAT_SPEED: ('float', 1.0 if fnv_flags(rec) & ALWAYS_RUN else 0.0)}
         return {CHAT_TARGET: form_map[int(rec['PTDT.Target'], 16)], **({WALK_TRIGGER: form} if form else {})}, values
 
     def _plan(self, rec: dict, form_map: dict, npc: int) -> 'tuple | str':
@@ -690,8 +697,10 @@ class Packages:
 
     def _at(self, rec: dict, kind: str, template: str, form_map: dict) -> 'tuple | str':
         """(template, PLDT payload) at FNV package `rec`'s location (none: where it starts, as FNV runs it, but a
-        Dialogue's waits where the actor is, as FNV sends it for its target at once); a Travel to a seat sits in it.
+        Dialogue's waits where the actor is, as FNV sends it for its target at once); a Travel, an Eat or an NPC
+        chat at a seat sits in it.
         See: docs/fork/fo4_pipeline.md#greet-wait
+        See: docs/fork/fo4_pipeline.md#seat-packages
         """
         if kind == FNV_DIALOGUE and 'PLDT.Type' not in rec:
             return template, struct.pack('<iIi', NEAR_SELF, 0, 0)
@@ -701,11 +710,28 @@ class Packages:
             return f'location type {place}'
         if place in NAMED_LOCATIONS and ref not in form_map:
             return 'location not built'
-        if kind == FNV_TRAVEL and place == '0' and ref in self.furniture:
+        if (kind, template) in SEATED_PLANS and self._seat(rec):
             return 'Sit', struct.pack('<iI', TARGET_REFERENCE, form_map[ref])
         if place == IN_CELL and (near := self._in_cell(ref, form_map)):
             return template, near
         return template, struct.pack('<iIi', int(place), form_map.get(ref, 0), int(rec.get('PLDT.Radius', 0)))
+
+    def _seat(self, rec: dict) -> bool:
+        """Whether FNV package `rec`'s location is near one seat reference."""
+        return rec.get('PLDT.Type') == NEAR_LOCATION and int(rec.get('PLDT.Location', '0') or '0', 16) in self.furniture
+
+    def _one_chair(self, rec: dict) -> bool:
+        """Whether FNV Eat `rec` eats in one seat (near it, no radius)."""
+        return rec.get('PKDT.Type') == FNV_EAT and self._seat(rec) and not int(rec.get('PLDT.Radius', 0) or 0)
+
+    def _chair(self, rec: dict, form_map: dict) -> dict:
+        """{input: PTDA} of Eat `rec`'s copy: its one seat as Chair Object."""
+        seat = int(rec.get('PLDT.Location', '0') or '0', 16)
+        return {CHAIR_INPUT: struct.pack('<iIi', TARGET_REFERENCE, form_map[seat], 0)} if self._one_chair(rec) else {}
+
+    def _stay_seated(self, rec: dict) -> dict:
+        """{value slot: Bool} of Eat `rec`'s copy: no wandering at one seat."""
+        return {self.slots['Eat']['Allow Wandering?']: b'\0'} if self._one_chair(rec) else {}
 
     def _in_cell(self, cell: int, form_map: dict) -> bytes:
         """PLDT near the built reference of FNV cell `cell` nearest its navmesh's middle (a persistent one when the

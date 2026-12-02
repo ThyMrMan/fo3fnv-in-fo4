@@ -26,6 +26,8 @@ WALK_PLACE, WALK_TRIGGER, WALK_REACH = 'TES4WalkPlace', 'TES4WalkTrigger', 'TES4
 WALK_SCENE, WALK_FILE = 'TES4WalkScene', 'TES4WalkFile'
 #: An NPC chat's target, the Activate Distance its speaker talks within, and its pace walking up (0 walk, 1 run).
 CHAT_TARGET, CHAT_REACH, CHAT_SPEED = 'TES4ChatTarget', 'TES4ChatReach', 'TES4ChatSpeed'
+#: The Bool property set on an NPC chat that waits in a seat (a Sit): its chat starts as the package begins.
+CHAT_SEATED = 'TES4ChatSeated'
 #: Block type: the package fragments it runs in (Done on completion, Change on leaving it, End on either).
 SECTIONS = {'onpackagestart': ('OnBegin',), 'onpackagedone': ('OnEnd',), 'onpackageend': ('OnEnd', 'OnChange'),
             'onpackagechange': ('OnChange',)}
@@ -92,28 +94,31 @@ def walk_up(rec: dict, end: 'str | None' = None) -> tuple:
 
 
 def chat_arrival(rec: dict, section: str, topic: str) -> tuple:
-    """({property: type}, first FO4 OnEnd lines) of an NPC chat with package scripts of its own: its `topic` chat
-    once the speaker is in place (TES4Polyfill.ChatArrived), returning when it did not play; then the package done
-    for the day when daily. The OnEnd's own body runs after the chat, as FO3/FNV end the package once it talked.
+    """({property: type}, FO4 lines) of an NPC chat with package scripts of its own: its `topic` chat once the
+    speaker is in place (TES4Polyfill.ChatArrived), then the package done for the day when daily. Unseated, the
+    lines open the OnEnd (a Travel's arrival), returning when it did not play, so the OnEnd's own body runs after
+    the chat; seated (CHAT_SEATED, a Sit, which never arrives), they close the OnBegin.
     See: docs/fork/fo4_pipeline.md#npc-chat-wait
+    See: docs/fork/fo4_pipeline.md#seat-packages
     """
-    if section != 'OnEnd' or not is_fallout4() or not talks_to_npc(rec) or not topic:
+    if section not in ('OnBegin', 'OnEnd') or not is_fallout4() or not talks_to_npc(rec) or not topic:
         return {}, []
     scene = FALLOUT4_CHAT_PREFIX + topic
     props = {scene: 'Scene', CHAT_TARGET: 'ObjectReference', WALK_PLACE: 'Int', WALK_TRIGGER: 'Form',
-             WALK_REACH: 'Float', CHAT_REACH: 'Float', CHAT_SPEED: 'Float'}
-    lines = [f'  If !TES4Polyfill.ChatArrived(akActor, Self, {scene}, {CHAT_TARGET}, {WALK_PLACE}, {WALK_TRIGGER}, '
-             f'{WALK_REACH}, {CHAT_REACH}, {CHAT_SPEED})', '    Return', '  EndIf']
-    if daily(rec):
-        props[DAY_DONE] = 'Faction'
-        lines.append(f'  TES4Polyfill.PackageDone(akActor, {DAY_DONE})')
-    return props, lines
+             WALK_REACH: 'Float', CHAT_REACH: 'Float', CHAT_SPEED: 'Float', CHAT_SEATED: 'Bool'}
+    call = (f'TES4Polyfill.ChatArrived(akActor, Self, {scene}, {CHAT_TARGET}, {WALK_PLACE}, {WALK_TRIGGER}, '
+            f'{WALK_REACH}, {CHAT_REACH}, {CHAT_SPEED}, {CHAT_SEATED})')
+    done = [f'    TES4Polyfill.PackageDone(akActor, {DAY_DONE})'] if daily(rec) else []
+    props.update({DAY_DONE: 'Faction'} if done else {})
+    if section == 'OnBegin':
+        return props, [f'  If {CHAT_SEATED} && {call}', *done, '  EndIf']
+    return props, [f'  If !{CHAT_SEATED}', f'    If !{call}', '      Return', '    EndIf', *done, '  EndIf']
 
 
 def package_hooks(scripts, packages) -> dict:
     """{PACK FormID (upper hex): {section: [(script name, function)]}} of `scripts`' package blocks (SCPT records)
     naming `packages` (PACK records); a SayTo package to the player also gets an OnBegin (walk_up), an NPC chat with
-    sections of its own an OnEnd (chat_arrival).
+    sections of its own an OnBegin and an OnEnd (chat_arrival).
     See: docs/fork/fo4_pipeline.md#say-to-packages
     """
     by_name = {(r.get('EditorID') or '').lower(): (r.get('FormID') or '').upper() for r in packages}
@@ -127,7 +132,7 @@ def package_hooks(scripts, packages) -> dict:
     for rec in packages:
         fid = (rec.get('FormID') or '').upper()
         chat = talks_to_npc(rec) and package_flags(rec, hooks.get(fid, {}))
-        own = [('OnBegin',)] * says_to_player(rec) + [('OnEnd',)] * (day_marked(rec) or bool(chat))
+        own = [('OnBegin',)] * (says_to_player(rec) or bool(chat)) + [('OnEnd',)] * (day_marked(rec) or bool(chat))
         for section, in own:
             hooks.setdefault(fid, {}).setdefault(section, [])
     return hooks

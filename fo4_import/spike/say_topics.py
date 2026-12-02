@@ -465,7 +465,8 @@ def _settled(rec: dict, form_map: dict, item: bool = False) -> 'list | None':
     See: docs/fork/fo4_pipeline.md#cell-families
     """
     conds = C.without_absent(C.talking_through(in_families(parsed(rec), form_map), form_map), form_map)
-    return None if conds is None else translated([_as_disposition(c) for c in conds], form_map.get(TYPE_KEYWORDS), item)
+    return None if conds is None else translated([_as_disposition(c) for c in C.parked_too(conds, form_map)],
+                                                 form_map.get(TYPE_KEYWORDS), item)
 
 
 def _as_disposition(cond: dict) -> dict:

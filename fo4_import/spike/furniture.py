@@ -67,6 +67,8 @@ CREATURE_KEYWORDS = ('FurnitureScaleActorToOne', 'AnimFurn', 'FurnitureAllowExit
 ENTER_DRAWN = 0x00800000
 #: The start of the keywords HumanRaceSubGraphData picks a furniture's animations by; the one that only allows eating.
 ANIM_KEYWORD, EATING = 'AnimFurn', 'AnimFurnAllowEating'
+#: A converted chair's keywords: a seat's, eating allowed as on vanilla's NPC chairs (fo4_pipeline.md#seat-packages).
+CHAIR_KEYWORDS = (*SEAT_KEYWORDS, EATING)
 #: SNAM entry byte of vanilla's standing furniture (NPCBartender, NPCPushUps): every side.
 ANY_ENTRY = 0xFF
 #: FNV marker slots (FNV's GetFurnitureMarkerID idles): stool sitting, floor sitting, restrained sitting.
@@ -284,7 +286,7 @@ def furniture(fid: int, rec: dict, model: str, bounds: tuple, marks: list, keywo
     placed = floor_beds(placed) if bed and floor else placed
     flags = (SLEEP | MUST_EXIT_TO_TALK) if bed else SIT
     words, marker = ((FLOOR_BED_KEYWORDS, FLOOR_BED_MARKER) if floor else (BED_KEYWORDS, BED_MARKER)) if bed \
-        else slotted[1:] if slotted else (SEAT_KEYWORDS, '')
+        else slotted[1:] if slotted else (CHAIR_KEYWORDS, '')
     own = own_pose(marks, idles, int(rec['FormID'], 16), poses) if poses and not placed else None
     creature = bool(own) and poses.creature(own)
     flags |= ENTER_DRAWN if creature else 0

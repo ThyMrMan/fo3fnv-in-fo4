@@ -2475,6 +2475,53 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   farther from their target than the Activate Distance (bar servers,
   `CG04GuardsRichardsToKendall`). FNV: 9 of 39 (7 near the editor
   location).
+- <a id="seat-packages"></a>**A package at one seat sits in it (built
+  2026-12-01, after play; not yet played).** In FO3's birthday party
+  (CG02) the guests got up and wandered, and Butch's sweetroll grab came
+  while he pathed around the room. FO3 keeps them seated:
+  - *NPC chats at a seat.* `CG02ButchTalkToWally`/`TalkToPaul` wait at
+    `CG02ButchChairREF` and talk to `CG02PaulWallyChairREF`, the facing
+    seat of the same booth, 99 units off (Activate Distance 300), so FO3
+    plays them seated. They were Travels to the chair, which stood Butch
+    up each time. A chat whose Wait Location is a seat is now a Sit in it
+    (`Packages._seat`, `SEATED_PLANS`); a Sit never arrives, so its chat
+    starts as the package begins (`TES4ChatSeated`: `F3NV_DialoguePackage`
+    and the generated `PF_` OnBegin), once the actor sits (`GetSitState`
+    3). FO3: `CG02ButchTalkToWally`, `CG02ButchTalkToPaul`,
+    `CG04AmataInterrogationStart`, `MS01KitchenDialog`,
+    `CG03DadTalktoJonas`; FNV: `VMS21NeroCachinoExecution`,
+    `VMS21BigSalCachinoExecution`.
+  - *A chat that turns its own condition off.* Butch's chats set
+    `TSWally`/`TSPaul` to 1 in their OnBegin, and their conditions need
+    them at 0. FO4 dropped each within 0.2–2.2 s, and `ChatArrived` gave
+    up as the package changed, so in the 2026-12-01 play neither chat ever
+    played. FNV re-checks a running package only when forced, when the
+    game hour changes, or every 20 s (`HighProcess::CanProcessActor`
+    0x8DA670 sets its timer to 20.0 and runs `LowProcess::CanProcessActor`
+    when it runs out), so FO3 kept the chat until it talked.
+    `ChatArrived` now runs until 20 s after its package stopped being the
+    actor's.
+  - *Eat at one seat.* An FO3/FNV Eat (type 3) at a seat reference was
+    FO4's Eat, which picks its own seat near the spot: Stanley's
+    `CG02PartySitStanley` (at `CG02DinerStool1`) sat on
+    `CG02DinerStool2`, the seat of Dad's `CG02PartySitDad`. It was a Sit
+    in that seat for one build (2026-12-01), which kept the actor seated
+    but never ate: only the Eat procedure sets the used item FO4's
+    `FurnitureIdleEatingRoot` asks for
+    ([seated eat](fo4_idles.md#seated-eat)).
+  - *Now (built 2026-12-01, not played)* an Eat near one seat with radius 0
+    stays FO4's Eat, its **Chair Object** (input 1) that seat as a specific
+    reference and **Allow Wandering?** off (`Packages._chair`,
+    `_stay_seated`). Create Fake Food is on in the copied instance. A radius
+    takes any chair within it (GECK), so those keep "any chair" and
+    wandering. FO3 73 of the 77 seat Eats, FNV 19 of 20.
+  - *Chairs allow eating.* Every converted chair (slots 11-14) carries
+    `AnimFurnAllowEating` beside its seat keywords
+    (`furniture.CHAIR_KEYWORDS`), as 98 vanilla NPC seats do; without it
+    `EatingInFurniture` never passes. A chair's meal is FO4's (the hand
+    cup), not FO3's clip. Stools already had it. This also lets a
+    sandboxer allowed to eat (`ALLOWS`) eat in a converted chair: FO3 107
+    chair FURN, 3,102 placed; FNV 114, 3,237.
 - **An NPC chat with package scripts of its own now talks (built
   2026-11-24, not played).** Its fragments are its own `PF_` script, not
   `F3NV_DialoguePackage`, and nothing started the chat: FO3 21 such chats
@@ -3861,6 +3908,23 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       vanilla's `MQ101Kellogg` (template flags 0x3).
     - *Scope.* Special idle furniture (slot 22) alone. No other furniture of
       the 2 games and 9 add-ons has one.
+  - <a id="smokers"></a>*Smokers on a wall lean (built 2026-12-01, not
+    played).* FO3/FNV's `WallLeanSmoking` (`000711A8`, `SmokingStanding.kf`
+    with the cigarette) asks `GetInFaction SmokerFaction` (`000711A4`), and
+    `SittingIdles` read every faction test of an idle as 0, so no one
+    smoked. The tree is now also asked once per faction its idles test
+    (`SittingIdles.factions`, the `MEMBER` fact); a pose unlike everyone's
+    is that faction's: its keyword on every NPC in the faction
+    (`Npcs._pose_words`, through the template's factions), its entry asking
+    for that keyword and the seat's, as the actor poses above. FO3 gives
+    `FNV_AnimFurnWallLean_WallLeanSmoking_WallLeanLegDownA_WallLeanLegUpA`:
+    the wall lean's two flavors and the smoke. No script adds or removes
+    `SmokerFaction` (0 SCPT hits), so the keyword holds. NPCs: FO3 207 (+
+    The Pitt 156, Broken Steel 32, Point Lookout 3, Zeta 3), FNV 411 (+ Dead
+    Money 3). A templated smoker keeps its own keywords, as the soldiers do.
+    Asking for an NPC's poses scans every FURN mesh once (FO3 1.2 s), since
+    NPCs are made before furniture. Vanilla lists actor-keyed entries before
+    and after the plain one, so the entries' order does not pick one.
   - <a id="creature-furniture"></a>*Liberty Prime's markers (2026-11-30; not
     built).* Broken Steel's six, the only creature furniture of the 2 games
     and 9 add-ons, played nothing. Only `DLC03LibertyPrimeClimbDownMarker2of2`
@@ -6401,6 +6465,17 @@ ForceGreet copy is picked again as soon as its talk ends.
     actor's list.
   - The parked copy's OnChange (`F3NV_DialogueDone`) clears the mark when
     another package takes over, which is FNV's restart.
+  - A line testing `GetIsCurrentPackage` of a numbered ForceGreet also
+    passes in its parked copy (`conditions.parked_too`, built 2026-12-01,
+    not played): FNV's package is still current on its done step, ours has
+    moved to the copy. A test that it is current ORs in the copy; one that
+    it is not ANDs it in, unless it sits in an OR group. Butch's sweetroll
+    line `00030A1E` needs `CG02ButchFindPlayer` current; `F3NV_Greeting`
+    sets `DialogueDone` as the talk opens, so Butch was on the copy before
+    the line was picked and said something else. 38 FO3 lines test a
+    Dialogue package as current (none as not current); FalloutNV.esm's lines
+    test none. The parked copies reach the lines' form map as
+    `(conditions.PARKED, FNV package)`.
 - **Not covered:** Once per day (21 packages) restarts only when another
   package takes over, not each day.
 

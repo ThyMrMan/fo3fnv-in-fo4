@@ -1586,13 +1586,17 @@ Bool Function WalkUp(Actor akActor, Package akPackage, Scene akWalk, Int aiScene
 EndFunction
 
 ; fallout4: new
-Bool Function ChatArrived(Actor akActor, Package akPackage, Scene akChat, ObjectReference akTarget, Int aiPlace, Form akTrigger, Float afTriggerReach, Float afReach, Float afSpeed) Global
-  {An FO3/FNV Dialogue package aimed at an NPC, once its actor reached its Wait Location (its Travel ended there; with none, near akTarget): while it stays akActor's package, waits for akTarget in its Trigger Location (InWalkArea), walks up to akTarget when farther than its Activate Distance afReach (afSpeed 0 walk, 1 run), then plays akChat with akTarget and returns once it has ended, True when it played. See docs/fork/fo4_pipeline.md#npc-chat-wait}
+Bool Function ChatArrived(Actor akActor, Package akPackage, Scene akChat, ObjectReference akTarget, Int aiPlace, Form akTrigger, Float afTriggerReach, Float afReach, Float afSpeed, Bool abSeated = False) Global
+  {An FO3/FNV Dialogue package aimed at an NPC, once its actor reached its Wait Location (its Travel ended there; with none, near akTarget; abSeated: its Sit began, and it waits to sit): while it runs, waits for akTarget in its Trigger Location (InWalkArea), walks up to akTarget when farther than its Activate Distance afReach (afSpeed 0 walk, 1 run), then plays akChat with akTarget and returns once it has ended, True when it played. It runs until 20 s after akPackage stops being akActor's package, as FO3/FNV re-check a running package only that often. See docs/fork/fo4_pipeline.md#npc-chat-wait and #seat-packages}
   If !akActor || !akTarget || !akChat || akChat.IsPlaying()
     Return False
   EndIf
-  While !InWalkArea(akActor, aiPlace, akTrigger, afTriggerReach, akTarget)
-    If akActor.GetCurrentPackage() != akPackage || akActor.IsDead()
+  Float current = Utility.GetCurrentRealTime()
+  While (abSeated && akActor.GetSitState() != 3) || !InWalkArea(akActor, aiPlace, akTrigger, afTriggerReach, akTarget)
+    If akActor.GetCurrentPackage() == akPackage
+      current = Utility.GetCurrentRealTime()
+    EndIf
+    If akActor.IsDead() || Utility.GetCurrentRealTime() - current > 20.0
       Return False
     EndIf
     Utility.Wait(1.0)

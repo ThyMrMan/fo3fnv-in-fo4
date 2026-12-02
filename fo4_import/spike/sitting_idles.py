@@ -26,7 +26,10 @@ FACTS = {name: 0 for name in ('GetSleeping', 'IsPC1stPerson', 'GetIsAlerted', 'G
                               'IsChild', 'IsLastIdlePlayed', 'GetIsUsedItem', 'GetIsUsedItemType', 'GetEquipped',
                               'GetCurrentAIProcedure')} | {ACTOR: ANYONE}
 #: What is so of them for an idle itself: one asking for a faction is for some of a furniture's users (smokers).
-IDLE_FACTS = {'GetInFaction': 0}
+FACTION = 'GetInFaction'
+IDLE_FACTS = {FACTION: 0}
+#: The facts key of the factions an actor asked about is in (a frozenset): GetInFaction of one of them reads 1.
+MEMBER = 'member'
 
 
 class SittingIdles:
@@ -50,14 +53,22 @@ class SittingIdles:
 
     def actors(self) -> set:
         """The FormIDs of the actors the tree's idles name (ACTOR), the player aside."""
+        return self.named(ACTOR) - C.PLAYER_FORMS
+
+    def factions(self) -> set:
+        """The FormIDs of the factions the tree's idles ask about (FACTION)."""
+        return self.named(FACTION)
+
+    def named(self, func: str) -> set:
+        """The first parameters of the tree's conditions of function `func`."""
         out, open_ = set(), [self.idles.names.get(ROOT)]
         while open_:
             for fid in self.idles.kids.get(open_.pop(), ()):
                 rec = self.idles.records[fid]
                 conds = [C.parse(rec[f'Condition[{i}].Raw']) for i in range(int(rec.get('ConditionCount', 0) or 0))]
-                out |= {c['p1'] for c in conds if c['func'] == ACTOR}
+                out |= {c['p1'] for c in conds if c['func'] == func}
                 open_.append(fid)
-        return out - C.PLAYER_FORMS
+        return out
 
     def _paths(self, parent: int, known: dict) -> list:
         """The record paths below `parent` to each idle that may play, to the first that is sure to."""
@@ -109,6 +120,8 @@ class SittingIdles:
     def _one(self, cond: dict, known: dict) -> 'bool | None':
         """One condition's outcome by `known`; None when it is not known."""
         func = cond['func']
+        if func == FACTION and cond['p1'] in known.get(MEMBER, ()):
+            return C.compare(cond, 1.0)
         if func not in known:
             return None
         result = known[func]

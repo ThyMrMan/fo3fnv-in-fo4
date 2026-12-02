@@ -298,6 +298,47 @@ on FNV's own FormID (a new record; nothing already built moves).
   2026-11-19) now also carries `F3NV_LoopIdle`: as it begins,
   `TES4Polyfill.ReleaseLoopIdle` notes the speaker's package and, once that
   changes, plays Fallout4.esm's `ActionIdleStop` (not while sitting).
+- <a id="forever-hold"></a>**A forever loop plays its start once (2026-12-01,
+  not yet played).** FNV plays a forever idle's clip up to `StartLoop` once,
+  then its `StartLoop`-`EndLoop` section until something replaces it. FO4
+  has no record for that: `DynamicLoopAnimation` in `MTBehavior.hkx` is a
+  plain looping clip generator (mode 1, no crop), and the one-shot
+  `DynamicIdle` sends `idleStop` 0.3 s before its end and returns to
+  standing. No vanilla human IDLE plays an intro then a loop, and none sets
+  the IDLE Sequence flag (0x02). So every 3 to 6 s FO4 replayed the whole
+  clip, intro included. The [sequence viewer](fo4_furniture_viewer.md#sequence)
+  found 19 FO3 forever idles that jump on that wrap (12 to 534 units against
+  FNV's 0 to 6), the CG00 birth sections, `LooseCG04AngryPointingNPC`,
+  `LooseStandingMourning` and `LooseMQ08ColAutumnLooksDown` among them.
+  - The clip is now baked as FNV plays it: the start once, then the section
+    repeated until the clip lasts `HOLD_SECONDS` (60 s;
+    `human_clip.filled`, `idles.clip_loops`). FO4 still loops the whole
+    file, so the wrap is still there, once a minute instead of every loop.
+    The packages playing the CG00 sections have an idle timer of 0, so no
+    authored number bounds the hold; 60 s is a size choice: FO3 and its
+    add-ons ship about 93 forever clips (6.6 MB before; about 0.6 MB each
+    after, about 60 MB in all).
+  - Inside the baked clips the largest frame-to-frame jumps match FNV's
+    (`LooseCG04AngryPointingNPC` 17.9 against 17.0; `LooseCG00DadSection02`
+    3.0 against 2.9). `LooseStandingMourning`'s 6.0 is at its section's own
+    join, where FNV's loop jumps 5.9 too.
+  - Removing the wrap needs a second idle chained after the first (section
+    only, on `dyn_ActivationLoop`), and FO4 has no IDLE field that does it.
+- <a id="spline-blocks"></a>**Clip blocks share their boundary frame
+  (2026-12-01, found baking the forever clips).** A vanilla FO4 spline clip
+  holds 256 frames a block, each block starting on the last frame of the one
+  before: block duration 255 frames (8.5 s at 30 fps) in every vanilla clip
+  read, 24 blocks for a 5,888-frame one, and frames 255 and 256 decoding
+  identical (10 of 10 clips) when read 256 apart. PyNifly's FO4 writer
+  packed blocks 256 apart under that 8.5 s duration, so the game read every
+  block after the first one frame off, and `repeated()`/`trimmed()` set the
+  shared-frame count over that packing, which for some lengths named a block
+  that was not there (`MS13MezzCharm`'s baked clip would not read back). The
+  reader and writer now share frames (`anim_fo4.block_layout`); the block
+  count and duration always come from the frame count. A vanilla clip
+  written and read back differs by at most 3e-5. Every converted clip over
+  256 frames changes; the Skyrim writer keeps the old step (unverified
+  there).
 - <a id="idle-switch"></a>**Switching from a held idle (2026-11-16, not yet
   played).** FO3/FNV start each line's speaker idle over whatever the last
   line left playing; FO4 starts no dynamic idle over a running one. In play
@@ -543,6 +584,228 @@ lines, that was true until then.
   over whatever the actor is doing.
 - FNV's own chair stand-up (`NVchairStandDoc`, a tree idle conditioned on
   Doc) is left to FO4's furniture exit.
+
+## <a id="seated-eat"></a>Eating and drinking in a seat, smoking on a wall lean (research 2026-12-01)
+
+Why the CG02 birthday party (FO3) eats nothing, and what would bring back
+FO3's seated eating, seated drinking and wall-lean smoking. **Built
+2026-12-01, not played:** steps 1 and 2 of the recommendation
+([seat packages](fo4_pipeline.md#seat-packages)) and the smokers' variant
+([smokers](fo4_pipeline.md#smokers)). Steps 3 and 4 (FO3's own chair meal
+clips, item-picked drinks) are not built. The scratch scripts are in `temp/` (`eat_idle_census.py`,
+`fo4_eat_census.py`, `fo4_eat_packs.py`, `eat_inputs.py`, `eat_seat_census.py`,
+`eat_clip_tracks.py`, `chair_census.py`, `fo4_meal_clips.py`,
+`graph_eat_events.py`).
+
+**In short.** Seated eating and seated drinking are one FO3 mechanism: an Eat
+package seats the actor, and the furniture idle tree picks the clip by the
+seat and by the item being eaten. Fallout 4 has the same pair: its `Eat`
+template seats the actor and eats, and its `FurnitureIdleRoot` plays the
+seat's own meal clips when the chair carries `AnimFurnAllowEating`. We lose
+it three ways. A converted Eat is aimed at any chair and may wander. A Sit
+(the 2026-12-01 change) never eats. Converted chairs have no eating keyword.
+The wall-lean smoke fails for another reason: a pose's flavors play for
+everyone, and FO3 gives the smoke only to `SmokerFaction`.
+
+### What FO3 and FNV do (both games have the same tree)
+
+- **The package.** Eat (PKDT type 3): "If radius is given, any chair within
+  the location radius is valid to eat in" (GECK, Eat Package). A location
+  near one seat reference with radius 0 is that seat. The target names the
+  item: a specific object, or an object type (0 any, 18 food).
+- **The clip.** `FurnitureIdles` > `Sitting` > the seat's marker branch.
+  Each branch has a food node conditioned on `GetCurrentAIProcedure == 10`
+  (Eat) and no `AnimationRestrictedHeadGear`. Its leaves are picked by
+  `GetIsUsedItem` on form lists of the item being eaten:
+
+| Seat (FO3 branch) | Food node | Item list → idle (clip) | Prop (ANIO) |
+|---|---|---|---|
+| Chair (`ChairSitting`) | `SitChairFood` `00053BB0` | MeatFood → `SitChairEatA` (`SitChairEatA.kf`); AlchoholicDrinks → `SitChairDrinkB`; NonAlchoholicDrinks → `SitChairDrinkA`; else `SitChairEatB` | `aoBeer01` on DrinkB, `aoChairEatingGenericFood` on EatB; none on EatA, DrinkA |
+| Chair in `TableChairs` (19 FURN, the diner booths and school desks) | `EatAtTable` `0006F8C9` | MeatFood → `SitTableChairEatA`; Alcoholic → `SitTableChairDrinkB`; NonAlcoholic → `SitTableChairDrinkA`; else `SitTableChairEatB` | `aoDrinkingGlass`, `aoBeerBottle`, `aoGenericMeal` + `aoEatingTableSpork` |
+| Stool (`StoolSitting`, slot 15) | `SitStoolFood` `00053B9C` | MeatFood → `SitStoolEatMeat`; Alcoholic → `SitStoolDrinkBeer`; NonAlcoholic → NukaBottle/Mug/Glass (`SitStoolDrinkB`/`A`.kf); else `SitStoolEatGeneric` | `aoBeer02`, `aoStoolEatingGenericFood`; none on the Nuka, mug and glass drinks |
+| Floor sit (slot 17) | `FloorSitFood` `000506ED` | Alcoholic → `FloorSitDrinkAlchohol`; else `FloorSitDrink` (skirt variants for women) | `aoBeerBottle`, `aoDrinkingNukaBottle` |
+| Standing (no seat) | `EatIdles` `00003BE3` | Alcoholic → `BeerDrinkingStanding`; else `SodaDrinkingStanding` (`DrinkingStandingA.kf`) | `aoBeer03`, `aoDrinkingStandingB` |
+
+- **"The seated drink idle" is one of these leaves**, not a separate idle.
+  Stanley's `CG02PartySitStanley` (`0009D1C2`) names Nuka-Cola (`0001519E`)
+  at `DinerStool01L`, so FO3 plays `SitStoolDrinkNukaBottleA` (`00053BA6`,
+  `SitStoolDrinkB.kf`). The two party packages at `DinerBooth01Table*`
+  (`TableChairs`) play `SitTableChairDrinkA` with a glass.
+- **Clips.** Chair, table and floor clips carry the legs (59 tracks). The
+  stool eat and drink clips have none (50 tracks: no pelvis, thighs, calves
+  or feet), as the [stools](fo4_pipeline.md#stools) note already says.
+  Shown alone in the [furniture viewer](fo4_furniture_viewer.md),
+  `SitStoolDrinkNukaBottleA` stands our body up with its legs at rest. It
+  needs the stool's held pose under it (`PoseClip.under`).
+- **Unknown:** the leaves without an ANIO (meat, Nuka, mug, glass) must show
+  the eaten item some other way, maybe the item's own model in the hand. Not
+  checked in `Fallout3.exe`.
+
+### What Fallout 4 has
+
+- **The `Eat` template** (`00003874`) runs Travel, then Find a chair while
+  sandboxing, then Sit with Eat and Sit at once. The inputs of its instance
+  `V81CitizenEat7x4` (`001AE26C`, the one `INSTANCES['Eat']` copies), named
+  as `value_slots` names them: 0 Eat Location, 4 **Chair Object**
+  (TargetSelector), 8 Allow Eating?, 14 **Allow Wandering?**, 17 **Food
+  Object** (TargetSelector), 18 **Create Fake Food?**. All 45 vanilla Eat
+  instances aim at any chair (object type 27, Furniture: Chairs), any food
+  (type 15), with fake food on. None names one chair.
+- **The meal itself** is FO4's furniture idle tree. `FurnitureIdleRoot`
+  (`00030AFC`, under `ActionIdle` `00013002`, `GetSitting == 3`) >
+  `FurnitureIdleUseItemRoot` (`001C63D7`, not `AnimArchetypeElderly`) >
+  `FurnitureIdleEatingRoot` (`000673BE`, no worn `AnimHelmetCoversMouth`
+  `001E5F73`, `GetIsUsedItemType == 17`) > `EatingInFurniture`
+  (`000673BF`, `CurrentFurnitureHasKeyword AnimFurnAllowEating`, event
+  `idleEatStart`). The used item is set by the Eat procedure, so a Sit
+  package never reaches it.
+- **Graphs.** `FurnitureBehavior.hkx` and `FurnitureNoMirrorBehavior.hkx`
+  both declare `idleEatStart`, `idleStopEating` and `FurnitureDoneEating`.
+  Vanilla's `FurnitureIdleStopEatingWorkbench` (`001835A3`) is an IDLE that
+  sends `idleStopEating`.
+- **Clips** (`Fallout4 - Animations.ba2`): `EatStart`, `EatIdle`, `EatVar1`,
+  `EatVar2`, `EatEnd` under `furniture\chair\neutral`,
+  `furniture\barstool\neutral`, `eatingtable`, `eatingbar`, `noodleshop`
+  (each with a female folder). FO4's chair and bar-stool "eating" drinks:
+  it loads `AnimObjectHandCup` (`001BE8AC`) with the face archetype
+  Drinking. The table and bar clips load `AnimObjectFoodPlateOnTable`
+  (`0013615B`), `AnimObjectLeftHandFork` (`0013615C`) and
+  `AnimObjectDrinkingCup` (`0013615A`).
+- **Keywords.** `AnimFurnAllowEating` (`00144A65`) is on 98 vanilla FURN,
+  nearly every NPC chair, stool and bench. Which meal a seat plays is its
+  animation keyword's `HumanRaceSubGraphData` entry (read 2026-12-01):
+  `AnimFurnChairSitAnims` (`00030BB2`) → `Chair\Neutral` (the cup);
+  `AnimFurnBarStool` (`00074EC7`) → `BarStool\Neutral` (the cup);
+  `AnimFurnChairWithTable` (`00139F9E`, 8 FURN) → `EatingTable` first, then
+  `WritingTable`, `Chair\Neutral` (plate and fork);
+  `AnimFurnStoolWithBar` (`0014237C`) → `EatingBar`, `BarStool\Neutral`.
+  Vanilla's `FurnitureWriting` (`001C63D6`, `idleLoopingStart`) also asks
+  for `AnimFurnChairWithTable` and comes before the eating root. Loose seated eat idles exist for
+  scenes: `IdleChairSitEatingOnTable` (`0013615E`) and
+  `IdleStoolSitEatingOnBar` (`001368B4`), root graph, `dyn_Activation`.
+
+### Why we play none of it
+
+- **A converted Eat** copies `V81CitizenEat7x4` with only its location
+  replaced (`PLANS['3']`). Its Chair Object stays "any chair" and Allow
+  Wandering stays on, so an actor whose Find misses sandboxes off. That is
+  the wandering seen at the party.
+- **The 2026-12-01 change** makes an Eat at one seat a Sit (`SEATED_PLANS`).
+  The actor stays seated, but no Eat procedure means no used item, so
+  `FurnitureIdleEatingRoot` never passes.
+- **Chairs** (slots 11-14) take FO4's own chair keywords
+  (`furniture.SEAT_KEYWORDS`), without `AnimFurnAllowEating`. Even a working
+  Eat would not eat in them, and their meal would be FO4's cup, not FO3's.
+- **Stools** have their own pose with `AnimFurnAllowEating` and one meal:
+  FO3's leaf with no item (`SitStoolEatGeneric`). FO4's meal does not say
+  the item, so the item-picked drinks are left out.
+- **Floor sits** have no meal: they are on `FurnitureNoMirrorBehavior`, and
+  no vanilla meal plays there (both graphs declare `idleEatStart`, though).
+
+### Recommended: an FO4 Eat aimed at the seat, with the seat's meal
+
+1. **Keep the Eat; aim it at the seat.** An FNV Eat near one seat reference
+   becomes an Eat copy whose **Chair Object** is that reference (PTDA type
+   0, specific reference), its location near it, Create Fake Food on (as all
+   45 vanilla ones). This is FO4's own mechanism: the engine seats the
+   actor, sets the used item, starts `idleEatStart` and ends with
+   `idleStopEating`. Turn Allow Wandering off when the location is one seat,
+   since FO3 seats the actor or wanders only when there is no food (GECK).
+2. **Every converted chair gets `AnimFurnAllowEating`**, as vanilla's do.
+   That alone plays FO4's chair meal (the hand cup).
+3. **FO3's own clip on chairs:** give chairs a pose as the stools have
+   (`furniture_poses._seat`; it asks `SittingIdles` for the meal with
+   `GetCurrentAIProcedure == 10`). Chair clips have legs, so they need no
+   `under`. A `TableChairs` chair would get `EatAtTable`'s leaf. Without this
+   step the chairs keep FO4's clips and the meal is FO4's cup. A cheaper
+   middle step for FO3's `TableChairs` (19 FURN) is FO4's own
+   `AnimFurnChairWithTable`: its table meal has a plate and fork, as FO3's
+   has.
+4. **Item-picked clips** (drinks, meat) need more than one meal per seat.
+   FO4 has one per subgraph entry, so the item cannot pick one. The packages
+   that name one item know their clip at convert time:
+   `SittingIdles.playing(slot, furniture, SITS, GetCurrentAIProcedure=10,
+   GetIsUsedItem=<item's lists>)`. They could take an actor-keyword variant
+   pose, as [actor poses](fo4_pipeline.md#actor-poses) do. That touches 4
+   FO3 packages (all Nuka-Cola, all CG02) and 4 FNV packages (whiskey,
+   vodka). The rest name no item and get FO3's own no-item leaf, the one
+   FO3 plays for those too.
+
+**If the Eat aimed at one seat wanders anyway**, the fallback keeps the Sit
+of the 2026-12-01 change. Its idle list (or OnBegin idle) gets an IDLE on
+the seat's graph sending `idleEatStart`, conditioned
+`CurrentFurnitureHasKeyword AnimFurnAllowEating` (`EatingInFurniture`
+without the used-item test). Its OnEnd idle gets one sending
+`idleStopEating`, as `FurnitureIdleStopEatingWorkbench` does. The same seat
+clips play, but the eat loop is ours to start and stop, not the engine's.
+Untested: whether the graph starts eating with no used item.
+
+**Rejected:** a `PlayIdle` from the package fragment (a Papyrus copy of what
+the idle list does), and FO3's leaf as a plain seated `dyn_Flavor` idle. The
+stool clips have no legs and would stand the body up (viewer above), and a
+flavor is not a meal: it does not loop as one or end with the package.
+
+### The wall-lean smoke
+
+- **Source.** `WallLeanSmoking` (`000711A8`, both games) under
+  `WallLean` > `WallLeanIdles` (`GetSitting == 3`, `GetRandomPercent < 30`).
+  Its own conditions: weapon not out, `GetInFaction SmokerFaction`
+  (`000711A4`), no `AnimationRestrictedHeadGear`, `GetRandomPercent < 50`.
+  Its clip is `SmokingStanding.kf`, loops 2-5, with the cigarette
+  (`aoCigarette`, stood in by `AnimObjectCigarette` `000C1AF5` through
+  [props](#props)). The clip is a full standing body (42 tracks, legs
+  included), so FO3 stands the actor up off the wall to smoke. The viewer
+  shows FNV's and ours standing alike.
+- **Why it is dropped.** The wall-lean pose ([wall lean](fo4_pipeline.md#wall-lean))
+  plays FO3's `WallLean` clips with its flavors. A pose's flavors play for
+  everyone, and `SittingIdles` skips an idle that asks for a faction
+  (`IDLE_FACTS`). Not the eating failure: no package or item is involved,
+  only who the actor is.
+- **FO4.** Its smoking is a standing flavor, not a lean: `NPCSmokeIdleMarker`
+  (IDLM `000E210E`) sets the flavor keyword `AnimFlavorSmoking`
+  (`000B1CF4`, its `QNAM`), and `HumanRaceSubGraphData` maps that to
+  `mt\neutral\smoking`. No vanilla furniture smokes.
+- **Recommended:** a smokers' variant of the wall-lean pose, the
+  [actor poses](fo4_pipeline.md#actor-poses) mechanism with the faction in
+  place of `GetIsID`. Each NPC in `SmokerFaction` gets a keyword. The pose
+  gets a second subgraph entry asking for that keyword and the pose's, whose
+  flavors add `WallLeanSmoking` with its cigarette. No script adds or removes
+  `SmokerFaction` in either game (0 hits in SCPT), so the faction is fixed
+  authored data and a keyword carries it. Vanilla's own per-actor furniture
+  gate is an idle-tree condition instead (`FurnitureUseRadio` asks the
+  actor's `HasKeyword`). A `dyn_Flavor` leaf under a new root on
+  `FurnitureNoMirrorBehavior` could ask `GetInFaction` directly. No vanilla
+  root names that graph, though, so whether the engine plays it is as
+  untested as the [ambient tree](#trees).
+
+### Reach
+
+| | Fallout 3 | New Vegas |
+|---|---|---|
+| Eat packages (PKDT 3) | 296 | 317 |
+| … near one seat | 77: 64 chairs (2 `TableChairs` booths), 13 stools | 20: 18 chairs, 2 stools |
+| … naming one item | 4 Nuka-Cola (CG02: 2 stools, 2 booths) | 4 (whiskey ×3, vodka ×1) |
+| Chair FURN (slots 11-14) / placed, gaining `AnimFurnAllowEating` | 107 / 3,102 | 114 / 3,237 |
+| Wall leans placed (slot 19) | 147 | 352 |
+| NPCs in `SmokerFaction` | 207 (+ Pitt 156, Broken Steel 32, Point Lookout 3, Zeta 3) | 411 (+ Dead Money 3) |
+
+Add-ons: Honest Hearts adds 6 Eat packages at floor sits (food type), and The
+Pitt adds 3 with no seat. Step 2 also changes Sandbox packages: a sandboxer
+allowed to eat (`ALLOWS`) can now eat in a converted chair, as FO3's could.
+
+### Not known yet
+
+- Whether FO4's Eat takes a specific reference as its Chair Object (vanilla:
+  0 of 45).
+- Whether an Eat copy keeps the actor seated between meals or stands it up
+  to re-Find. Vanilla's diner residents loop it.
+- How FO3 shows the item on the leaves without an ANIO.
+- Whether a meal plays on `FurnitureNoMirrorBehavior` (floor sits, Honest
+  Hearts' 6). The graph declares the events, but vanilla never uses them
+  there.
+- Whether an eater at an `AnimFurnChairWithTable` seat writes instead of
+  eating: `FurnitureWriting` is the first child of the root the eating root
+  sits under, and it does not ask for a used item.
 
 ## <a id="off"></a>Switched off (2026-10-19)
 

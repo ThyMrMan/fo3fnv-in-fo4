@@ -35,7 +35,7 @@ def _walk_up(rec: dict, section: str, conv, sections: list) -> list:
 
 
 def _chat(rec: dict, section: str, conv, xref) -> list:
-    """An NPC chat's chat_arrival lines opening `section`, their properties declared."""
+    """An NPC chat's chat_arrival lines for `section` (opening an OnEnd, closing an OnBegin), properties declared."""
     topic = chat_topic(rec, xref.formid_to_edid) if xref else ''
     props, lines = chat_arrival(rec, section, topic)
     conv.sc.property_refs.update(props)
@@ -60,9 +60,10 @@ def _convert_package(rec: dict, xref, hooks: dict) -> tuple:
         conv.set_scro_aliases(resolve_scro_aliases(source, refs, xref))
         guard = _end_guard(section, i)
         bodies += [f'Function Fragment_{i}(Actor akActor)', *guard[:-1], '  ObjectReference akSpeakerRef = akActor']
-        bodies += _chat(rec, section, conv, xref)
-        bodies += conv.convert_fragment(source, 'TopicInfo') + fragment_calls(hooks.get(section, ()), 'akActor')
-        bodies += _walk_up(rec, section, conv, sections) + guard[-1:] + ['EndFunction', '']
+        chat = _chat(rec, section, conv, xref)
+        opening, closing = ([], chat) if section == 'OnBegin' else (chat, [])
+        bodies += opening + conv.convert_fragment(source, 'TopicInfo') + fragment_calls(hooks.get(section, ()), 'akActor')
+        bodies += closing + _walk_up(rec, section, conv, sections) + guard[-1:] + ['EndFunction', '']
     return conv, bodies
 
 

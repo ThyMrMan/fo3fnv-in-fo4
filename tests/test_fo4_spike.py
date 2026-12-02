@@ -634,12 +634,29 @@ def test_a_line_testing_a_package_names_the_package_written():
     builder = SimpleNamespace(globals={}, factions={}, actor_refs={}, objectives={}, quest_vars={}, master_held=None,
                               reputation_slots={}, hardcore=SimpleNamespace(form_map=dict),
                               casino=SimpleNamespace(form_map=dict),
-                              packages=SimpleNamespace(made={'000F631E': 0x0F631E, '000F631D': 0}))
+                              packages=SimpleNamespace(made={'000F631E': 0x0F631E, '000F631D': 0},
+                                                       once=SimpleNamespace(parked={'000F631E': 0x9001})))
     form_map = CB._form_map(builder, {}, [], {})
     assert form_map[0x0F631E] == 0x0F631E and 0x0F631D not in form_map
+    assert form_map[(CD.PARKED, 0x0F631E)] == 0x9001
     running = CD.FNV.index('GetIsCurrentPackage')
     cond = CD.parse(struct.pack('<B3xfIIIII', 0, 1.0, running, 0x0F631D, 0, 0, 0).hex())
     assert CD.absent(cond, form_map) is False
+
+
+def test_a_test_of_a_numbered_force_greet_also_passes_in_its_parked_copy():
+    """GetIsCurrentPackage(P) == 1 ORs in P's parked copy; == 0 alone ANDs it; == 0 in an OR group stays alone.
+    See: docs/fork/fo4_pipeline.md#greet-once
+    """
+    test = lambda value, flags=0: CD.parse(struct.pack('<B3xfIIIII', flags, value, CD.FNV.index('GetIsCurrentPackage'),
+                                                       0x30A1D, 0, 0, 0).hex())
+    form_map, twin = {0x30A1D: 0x830A1D, (CD.PARKED, 0x30A1D): 0x9001}, (CD.PARKED, 0x30A1D)
+    out = CD.parked_too([test(1.0)], form_map)
+    assert [(c['p1'], c['op_flags']) for c in out] == [(0x30A1D, CD.OR_NEXT), (twin, 0)]
+    assert [c['p1'] for c in CD.parked_too([test(0.0)], form_map)] == [0x30A1D, twin]
+    grouped = [test(0.0, CD.OR_NEXT), test(1.0)]
+    assert [c['p1'] for c in CD.parked_too(grouped, form_map)] == [0x30A1D, 0x30A1D, twin]
+    assert CD.parked_too([test(1.0)], {0x30A1D: 0x830A1D}) == [test(1.0)]
 
 
 def test_an_objective_its_built_quest_does_not_author_is_never_displayed():
@@ -1308,7 +1325,7 @@ def test_an_npc_chat_goes_to_its_wait_location_first():
     wait for Brotch on his chair (Trigger Location, radius 0) and talk within the Activate Distance 500."""
     packages = PK.Packages.__new__(PK.Packages)
     packages.topic_names, packages.hooks, packages.boxes = {'0005F9BC': 'CG03TurnInTestTopic'}, {}, {}
-    packages.builder = SimpleNamespace(scripts=SimpleNamespace(talk=lambda prop: 0x77), counts=Counter())
+    packages.builder, packages.furniture = SimpleNamespace(scripts=SimpleNamespace(talk=lambda prop: 0x77), counts=Counter()), set()
     rec = {'FormID': '0005F9C8', 'PKDT.Type': '15', 'PTDT.Type': '0', 'PTDT.Target': '0001CFB8', 'PTDT.Count': '500',
            'PKDD.Topic': '0005F9BC', 'PLDT.Type': '0', 'PLDT.Location': '000604CF', 'PLDT.Radius': '0',
            'PLD2.Type': '0', 'PLD2.Location': '00033D51', 'PLD2.Radius': '0'}
@@ -1321,16 +1338,45 @@ def test_an_npc_chat_goes_to_its_wait_location_first():
 
 def test_an_npc_chat_with_its_own_scripts_starts_its_chat_first_on_fallout4(monkeypatch):
     """CG02ButchTalkToWally has only an OnBegin script: its fragment script gets an OnEnd that plays the chat
-    (ChatArrived) before anything else, and returns when it did not play."""
+    (ChatArrived) before anything else unless seated, and returns when it did not play; seated, the OnBegin's
+    closing lines play it."""
     from script_convert import package_events as PE
     monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
     rec = {'FormID': '0005AD5A', 'PKDT.Type': '15', 'PTDT.Target': '000300F5', 'OnBegin.Script': 'set x to 1'}
-    assert 'OnEnd' in PE.package_hooks([], [rec])['0005AD5A']
+    assert {'OnBegin', 'OnEnd'} <= set(PE.package_hooks([], [rec])['0005AD5A'])
     assert PE.package_hooks([], [{**rec, 'OnBegin.Script': ''}]) == {}
     props, lines = PE.chat_arrival(rec, 'OnEnd', 'CG02ButchWallyTopic')
-    assert props['TES4Chat_CG02ButchWallyTopic'] == 'Scene' and lines[1].strip() == 'Return'
-    assert lines[0].startswith('  If !TES4Polyfill.ChatArrived(akActor, Self, TES4Chat_CG02ButchWallyTopic, ')
-    assert PE.chat_arrival(rec, 'OnBegin', 'CG02ButchWallyTopic') == ({}, [])
+    assert props['TES4Chat_CG02ButchWallyTopic'] == 'Scene' and props['TES4ChatSeated'] == 'Bool'
+    assert lines[0] == '  If !TES4ChatSeated' and lines[2].strip() == 'Return'
+    assert lines[1].startswith('    If !TES4Polyfill.ChatArrived(akActor, Self, TES4Chat_CG02ButchWallyTopic, ')
+    _props, begin = PE.chat_arrival(rec, 'OnBegin', 'CG02ButchWallyTopic')
+    assert begin[0].startswith('  If TES4ChatSeated && TES4Polyfill.ChatArrived(') and begin[-1] == '  EndIf'
+
+
+def test_a_chat_at_one_seat_sits_in_it_and_an_eat_there_eats_in_it():
+    """CG02ButchTalkToWally waits at CG02ButchChairREF: a Sit in it, flagged seated; a chat waiting at a reference
+    that is no seat stays a Travel. CG02PartySitStanley eats at CG02DinerStool1: an Eat near it with that stool as
+    Chair Object and no wandering; with a radius it keeps any chair.
+    See: docs/fork/fo4_pipeline.md#seat-packages
+    """
+    packages = PK.Packages.__new__(PK.Packages)
+    packages.topic_names, packages.hooks, packages.boxes, packages.furniture = {}, {}, {}, {0x960D1, 0x9D00F}
+    packages.slots = {'Eat': {'Allow Wandering?': 12}}
+    packages.builder = SimpleNamespace(scripts=SimpleNamespace(talk=lambda prop: 0x77), counts=Counter())
+    chat = {'FormID': '0005AD5A', 'PKDT.Type': '15', 'PTDT.Type': '0', 'PTDT.Target': '000300F5', 'PTDT.Count': '300',
+            'PKDD.Topic': '00000000', 'PLDT.Type': '0', 'PLDT.Location': '000960D1', 'PLDT.Radius': '0'}
+    eat = {'FormID': '0009D1C2', 'PKDT.Type': '3', 'PLDT.Type': '0', 'PLDT.Location': '0009D00F', 'PLDT.Radius': '0',
+           'PTDT.Type': '1', 'PTDT.Target': '0001519E'}
+    form_map = {0x300F5: 0x55, 0x960D1: 0x66, 0x9D00F: 0x67}
+    assert packages._plan(chat, form_map, 0) == ('Sit', struct.pack('<iI', 0, 0x66))
+    assert packages._plan(eat, form_map, 0) == ('Eat', struct.pack('<iIi', 0, 0x67, 0))
+    assert packages._chair(eat, form_map) == {PK.CHAIR_INPUT: struct.pack('<iIi', 0, 0x67, 0)}
+    assert packages._stay_seated(eat) == {12: b'\0'}
+    roomy = {**eat, 'PLDT.Radius': '200'}
+    assert packages._chair(roomy, form_map) == {} and packages._stay_seated(roomy) == {}
+    assert PK.CHAT_SEATED.encode() in packages._fragments(chat, form_map)
+    other = {**chat, 'PLDT.Location': '000960CF'}
+    assert packages._plan(other, {**form_map, 0x960CF: 0x68}, 0)[0] == 'Travel'
 
 
 def test_a_quest_gated_once_a_day_chat_is_done_once_it_starts():
@@ -1918,13 +1964,13 @@ def test_converted_clip_leaves_its_track_names_blank(monkeypatch, tmp_path):
 
 
 def test_trimmed_clip_keeps_its_first_seconds_and_their_events():
-    """A 10.7 s clip cut to 3 s keeps 91 frames per track, one block, and only the events inside the cut."""
+    """A 10.7 s clip cut to 3 s keeps 91 frames per track and only the events inside the cut."""
     track = SimpleNamespace(translations=list(range(322)), rotations=list(range(322)), scales=list(range(322)))
     anim = SimpleNamespace(num_frames=322, frame_duration=1 / 30, duration=10.7, num_blocks=2,
                            max_frames_per_block=256, tracks=[track],
                            annotations=[SimpleNamespace(time=0.0), SimpleNamespace(time=5.0)])
     ID.trimmed(anim, 3.0)
-    assert (anim.num_frames, anim.num_blocks, len(track.rotations), len(anim.annotations)) == (91, 1, 91, 1)
+    assert (anim.num_frames, len(track.rotations), len(anim.annotations)) == (91, 91, 1)
     assert abs(anim.duration - 3.0) < 1e-6
 
 

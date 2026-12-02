@@ -122,7 +122,7 @@ class FurniturePoses:
         """Poses of `export_dir`'s clips for `builder`."""
         self.builder, self.meshes, self.used = builder, asset_root(export_dir, 'meshes'), {}
         self.export_dir, self.plugin, self.sitting = export_dir, plugin_stem(export_dir), None
-        self.actors, self.targets, self.scanned = {}, {}, False
+        self.actors, self.targets, self.members, self.scanned = {}, {}, {}, False
         self.creatures = CreatureFurniture(builder, export_dir)
 
     def keyword(self, slot: int, furniture: int = 0) -> 'str | None':
@@ -131,7 +131,20 @@ class FurniturePoses:
             return None
         if slot in POSES:
             return self._named(*POSES[slot])
-        return self._seat(slot, furniture, SEATS[slot]) if slot in SEATS else None
+        own = self._seat(slot, furniture, SEATS[slot]) if slot in SEATS else None
+        tree = self._tree() if own else None
+        for faction in sorted(tree.factions()) if tree else ():
+            self._member_pose(slot, furniture, own, faction)
+        return own
+
+    def _member_pose(self, slot: int, furniture: int, own: str, faction: int) -> None:
+        """Hand out the pose `faction`'s members take on `furniture` at `slot` (keyword `own`), unless it is `own`.
+        See: docs/fork/fo4_pipeline.md#smokers
+        """
+        pose = self._seat(slot, furniture, SEATS[slot], {S.MEMBER: frozenset({faction})})
+        if pose and pose != own:
+            self.members.setdefault(faction, set()).add(pose)
+            self.targets.setdefault(pose, set()).add(own)
 
     def eats(self, edid: str) -> bool:
         """Whether pose `edid` (keyword) has meal clips."""
@@ -160,24 +173,29 @@ class FurniturePoses:
         tree = self._tree()
         return tree.playing(slot, furniture, state, **facts) if tree else []
 
-    def actor_words(self, actor: int) -> list:
+    def actor_words(self, actor: int, factions: frozenset = frozenset()) -> list:
         """The keyword FormIDs of the poses FNV gives actor `actor` (FormID) alone on the export's special idle
-        furniture."""
+        furniture, and the members of its `factions` (FNV FormIDs) on its seats."""
         tree = self._tree()
-        if tree is None or actor not in tree.actors():
+        if tree is None or actor not in tree.actors() and factions.isdisjoint(tree.factions()):
             return []
         if not self.scanned:
             self.scanned = True
             groups = furniture_idles(export_records(self.export_dir, 'IDLE'))
             for rec in export_records(self.export_dir, 'FURN'):
                 self._scan(rec, groups.get(rec['FormID'].upper(), ()))
-        return [self.builder.keywords[edid] for edid in sorted(self.actors.get(actor, ()))]
+        poses = self.actors.get(actor, set()).union(*(self.members.get(f, ()) for f in factions))
+        return [self.builder.keywords[edid] for edid in sorted(poses)]
 
     def _scan(self, rec: dict, groups: tuple) -> None:
-        """Hand out FNV special idle furniture `rec`'s pose, of idle `groups`."""
-        path = export_file(self.export_dir, 'meshes', rec.get('Model.MODL', '').lower()) if groups else None
-        if path and path.is_file() and {m[4] for m in markers(str(path))} == {SPECIAL}:
+        """Hand out FNV furniture `rec`'s pose: a special idle's, of idle `groups`, or a SEATS slot's."""
+        path = export_file(self.export_dir, 'meshes', rec.get('Model.MODL', '').lower())
+        slots = {m[4] for m in markers(str(path))} if path and path.is_file() else set()
+        slot = slots.pop() if len(slots) == 1 else None
+        if slot == SPECIAL and groups:
             self.special(special_idle(groups), int(rec['FormID'], 16))
+        elif slot in SEATS:
+            self.keyword(slot, int(rec['FormID'], 16))
 
     def _acted(self, furniture: int) -> 'str | None':
         """The keyword of special idle `furniture`'s pose: what FNV plays there, and for the actors FNV gives

@@ -413,7 +413,7 @@ class Npcs:
                      with_voice(self.voices.of(int(traits.get('VTCK.Voice', '0'), 16))), self._actor_data(fnv),
                      self.builder.combat_styles.edit(traits), with_perks(self.builder.perks.teammates.held_by(fnv)),
                      self._skills(fnv), with_script(self.builder.scripts, script_of(self.source(fnv, USE_SCRIPT))),
-                     keywords_edit(self.builder.furniture_poses.actor_words(fnv)),
+                     keywords_edit(self._pose_words(fnv)),
                      self._listed_template(fnv))))
         self.builder.counts['NPC_'] += 1
         self.builder.npc_ids[fnv] = fid
@@ -477,8 +477,7 @@ class Npcs:
                      self._packages(fnv), *self.creatures.own_parts(npc, templated=True), guns,
                      self.creatures.inventory(npc, body or self.bodies[body_kind(False, False)],
                                               bool(body) and self.creatures.keeps_look(fnv), armed))
-        parts += (self._template_style(npc), self._template_script(npc),
-                  keywords_edit(self.builder.furniture_poses.actor_words(fnv)))
+        parts += (self._template_style(npc), self._template_script(npc), keywords_edit(self._pose_words(fnv)))
         traits = 0 if fnv in self.records else self.creatures.traits_variant(npc) or 0
         fid = self._template_actor(fnv, npc, template, self._template_flags(npc), parts, body, traits, reserved)
         self.builder.npc_ids[fnv] = fid
@@ -512,8 +511,14 @@ class Npcs:
         flags |= USE_TRAITS if creature and flags & USE_MODEL else 0
         if not flags & USE_TRAITS:
             return flags
-        own = creature and not self._traits(rec)[1] or self.builder.furniture_poses.actor_words(int(rec['FormID'], 16))
+        own = creature and not self._traits(rec)[1] or self._pose_words(int(rec['FormID'], 16))
         return flags | USE_ATTACKS | USE_DEF_PACKS | (0 if own else USE_KEYWORDS)
+
+    def _pose_words(self, fnv: int) -> list:
+        """FurniturePoses.actor_words of FNV actor `fnv` with its factions."""
+        rec = self.source(fnv, USE_FACTIONS) or {}
+        factions = frozenset(int(rec[f'Faction[{i}].FormID'], 16) for i in range(int(rec.get('FactionCount', 0))))
+        return self.builder.furniture_poses.actor_words(fnv, factions)
 
     def _template_script(self, rec: dict):
         """The VMAD edit of template actor `rec`: its own FNV script and, when its list can draw the void, the

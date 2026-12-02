@@ -75,6 +75,8 @@ AUTHORED = 'objectives'
 UNMADE = 'unmade'
 #: FNV HasMagicEffect; the form map key head of a script effect's family keyword: (EFFECT, FNV effect) -> keyword.
 HAS_EFFECT, EFFECT = 'HasMagicEffect', 'effect family'
+#: Form map key head of a numbered ForceGreet's parked copy (greet_once): (PARKED, FNV package) -> FO4 package.
+PARKED = 'parked'
 #: Condition flag (both games): compare against a global's value; the value field holds the global's FormID.
 USE_GLOBAL = 0x04
 _OPS = {0x00: lambda a, b: a == b, 0x20: lambda a, b: a != b, 0x40: lambda a, b: a > b,
@@ -267,6 +269,29 @@ def without_absent(conds: list, form_map: dict) -> 'list | None':
         return None
     return [{**cond, 'op_flags': cond['op_flags'] & ~OR_NEXT | (OR_NEXT if i < len(group) - 1 else 0)}
             for group in kept for i, cond in enumerate(group)]
+
+
+def _with_parked(cond: dict, grouped: bool) -> list:
+    """GetIsCurrentPackage `cond` and its parked copy's twin: OR'd for "is current", AND'd for "is not" unless
+    `cond` sits in an OR group (then alone)."""
+    current = compare(cond, 1.0)
+    if current == compare(cond, 0.0) or not current and grouped:
+        return [cond]
+    twin = {**cond, 'p1': (PARKED, cond['p1'])}
+    return [{**cond, 'op_flags': cond['op_flags'] | OR_NEXT}, twin] if current else [cond, twin]
+
+
+def parked_too(conds: list, form_map: dict) -> list:
+    """`conds` with each test that a numbered ForceGreet is the current package also passing in its parked copy.
+    See: docs/fork/fo4_pipeline.md#greet-once
+    """
+    out = []
+    for i, cond in enumerate(conds):
+        parked = (cond['func'] == 'GetIsCurrentPackage' and not cond['op_flags'] & USE_GLOBAL
+                  and (PARKED, cond['p1']) in form_map)
+        grouped = bool(cond['op_flags'] & OR_NEXT or i and conds[i - 1]['op_flags'] & OR_NEXT)
+        out += _with_parked(cond, grouped) if parked else [cond]
+    return out
 
 
 def _fo4_params(cond: dict, form_map: dict, av) -> tuple:
