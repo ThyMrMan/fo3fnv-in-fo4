@@ -5,6 +5,47 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.26 (2026-12-02)
+
+Fallout 3's birthday party, people sitting and eating, smokers, and long
+idles. **Not played yet.**
+
+**After upgrading:** rebuild Fallout 3 and New Vegas, then every DLC and mod
+("Rebuild what changed" on each). Records, scripts and animations all
+change, and every animation longer than 8.5 seconds is made again. Saves
+keep working.
+
+### Sitting, eating and chatting
+- **Guests stay in their seats.** Someone who chats from a seat (Butch in
+  the diner booth at the party) now sits and talks there instead of
+  standing up and walking around.
+- **A chat that switches off its own condition still plays.** Butch's chats
+  with Wally and Paul never played: they mark themselves started, and
+  Fallout 4 dropped them before they talked. They now get 20 seconds, as
+  the original does.
+- **Butch asks for the sweetroll.** A line meant for an NPC's walk up to the
+  player could be skipped once the talk had begun. 38 such lines in
+  Fallout 3.
+- **People who eat at a seat eat in that seat** (73 in Fallout 3, 19 in New
+  Vegas) and don't wander off. Before, they took any nearby chair, often
+  someone else's.
+- **Chairs allow eating,** as Fallout 4's own do. The meal is Fallout 4's
+  (a cup in hand), not the original's animation.
+
+### Idles
+- **Smokers smoke while leaning on a wall,** with a cigarette, as in the
+  original (members of the smokers' faction: Fallout 3 and its DLC about
+  400, New Vegas about 410).
+- **Idles that loop forever** no longer jump back to their start every few
+  seconds. Fallout 4 repeats a whole animation, intro and all, so these now
+  play their loop for at least a minute before starting over.
+- **Long animations no longer slip a frame every 8.5 seconds.** Every
+  animation longer than that was read one frame off after each 8.5-second
+  stretch.
+
+Please test: the Vault 101 birthday party (who sits, who eats, Butch and the
+sweetroll), anyone leaning on a wall who smokes, and NPCs in long idles.
+
 ## f3nv-0.25 (2026-12-01)
 
 Fixes Mothership Zeta, whose build stopped in 0.24. **Not played yet.**

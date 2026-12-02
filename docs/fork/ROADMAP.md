@@ -6,8 +6,8 @@ what is next. Dates, counts and history are in the
 
 ## <a id="fo4-state"></a><a id="alpha"></a>Where it stands
 
-**Release:** [f3nv-0.25](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.25),
-an alpha (prerelease, 2026-12-01). A fresh download converts either game,
+**Release:** [f3nv-0.26](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.26),
+an alpha (prerelease, 2026-12-02). A fresh download converts either game,
 faces included, and a new release unzips beside the old one and reuses its
 work folder ([work folder](fo4_gui.md#work-folder)). The build no longer
 runs any Creation Kit tool; it still needs the CK's script sources
@@ -15,7 +15,8 @@ runs any Creation Kit tool; it still needs the CK's script sources
 in the [changelog](../../CHANGELOG.md). f3nv-0.23 was only
 built on the test machines; 0.24 includes it. 0.24's animation and weapon
 hold fixes, found in [the viewers](dev_log.md#viewers-2026-11-30), are built for
-Fallout 3 and its DLC except Zeta (0.25 fixes its build), and not played: that is next. [What can still be done without the
+Fallout 3 and its DLC except Zeta (0.25 fixes its build), and not played: that is next.
+0.26's party, eating, smoking and long-idle fixes are in no build yet. [What can still be done without the
 game](fo4_issue_plan.md#no-game).
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
