@@ -2,9 +2,10 @@
 
 **Code:** `fo4_import/app/furniture/` (`spots.py` every furniture marker and
 idle with the clips the converter gives it, `around.py` what stands around a
-placed one, `session.py` the two bodies, `measure.py` the checks, `window.py`
-the viewer, `report.py` the list of all), drawn by `fo4_import/app/preview/`.
-Built 2026-11-30.
+placed one, `session.py` the two bodies, `measure.py` the checks,
+`sequence.py` clips in turn and their seams, `window.py` the viewer,
+`report.py` the list of all), drawn by `fo4_import/app/preview/`.
+Built 2026-11-30; sequences 2026-12-01.
 
 Shows a converted NPC on any furniture, or in any idle, beside FNV's own, and
 checks them all, without a build or the game.
@@ -16,6 +17,7 @@ checks them all, without a build or the game.
 - [The two sides](#sides)
 - [What stands around](#around)
 - [What it checks](#measures)
+- [Clips in turn](#sequence)
 - [First run](#first-run)
 - [Limits](#limits)
 
@@ -27,6 +29,7 @@ py -3.14 -m fo4_import.app.furniture BarKeep                      # filtered
 py -3.14 -m fo4_import.app.furniture --report                     # every furniture
 py -3.14 -m fo4_import.app.furniture BarKeep --report --png shots
 py -3.14 -m fo4_import.app.furniture --report --idles --tsv i.tsv
+py -3.14 -m fo4_import.app.furniture "idle: LooseCrouchTalkA" --idles --report --sequence "LooseCrouchTalkA*2 LooseCrouchTalkB"
 ```
 
 A spot is named by any part of its name: `furniture: BarKeep#0 (slot 22)`
@@ -85,6 +88,42 @@ Each is ours against FNV's, at the middle of the clip shown first.
 | `hand`, `foot`, `seat` | FNV's rests within 4 units of a surface and ours is over 2.5 further off it, and over it (hands of a standing actor only) |
 | `place` | our body stands over 12 units from FNV's |
 | `limb` | (idles) a hand or foot over 6 units from FNV's at any tenth frame |
+| `seam` | where one play meets the next, our body jumps over 6 units more than FNV's ([clips in turn](#sequence)) |
+
+## <a id="sequence"></a>Clips in turn
+
+The window's **Sequence** box (or `--sequence`) plays clips one after another,
+each as often as `*N` says: `PoseA_Idle1*3 PoseA_Exit`. A name that is not
+one of the spot's clips borrows an idle spot's clip (its EditorID, else any
+part of its name), so a furniture pose can be followed by an idle, and two
+idles can be played in turn. The slider then runs over the whole sequence.
+
+- **Ours** plays each clip whole every time, as Fallout 4 loops a clip
+  (`dyn_ActivationLoop` and a furniture's held loop repeat the whole file,
+  [loop counts](fo4_idles.md#loop-counts)).
+- **FNV's** plays the start once, its `StartLoop`-`EndLoop` section each
+  time, and the end once, as FNV does. A clip a pose already cuts or loops
+  plays whole each time.
+- **Seams** are where one play meets the next. Each side's jump is the
+  farthest the pelvis, head, hands or feet move across it, without the
+  marker or root travel. The words list every seam's two jumps.
+- With no sequence, `--report` plays a looping clip twice: a pose's held
+  clip (`PoseA_Idle1`), or an idle FNV loops forever.
+
+First run (Fallout 3, male, 2026-12-01): no furniture's held clip jumps (234
+spots; a stool's loop moves 0.05 on both sides). 19 of 674 idles did, all
+forever loops replayed whole every few seconds: `LooseCG00*Section*` (6.9 to
+534), `DialogArmsCrossedTalkA` 39.4, `LooseMQ08ColAutumnLooksDown` 68.9,
+`LooseMQ11SarahLyonsDeath` 182.6. Forever clips now hold their section for a
+minute ([forever hold](fo4_idles.md#forever-hold)), so the report names the
+same idles with the wrap after about 60 s. Dad's Bible verse, a counted loop,
+shows the old bug when asked for: `LooseCrouchTalkA*2` jumps 43.9 (FNV's 0.1),
+the kneel-down played over; into `LooseCrouchTalkB` jumps 3.4 against FNV's
+3.3, so the two clips join as FNV's do.
+
+An idle spot's clips are written as the build writes them (counted loops
+baked, forever ones held), and FNV's side plays a counted loop as often; the
+`limb` check compares the frames both sides play.
 
 ## <a id="first-run"></a>First run
 
@@ -120,7 +159,11 @@ the fourth, [fixed](fo4_pipeline.md#wall-lean); the floor sits the fifth,
 ## <a id="limits"></a>Limits
 
 - It does not run the behavior graph: which flavor plays, blends, and head
-  tracking are the game's.
+  tracking are the game's. A sequence plays what the clips hold, not what
+  the graph or a package does between them (a stop to standing, a refused
+  idle, a package standing the actor up).
+- A sequence restarts each play's root travel in the window; the seam check
+  leaves travel out.
 - Hands are felt against what is under them; a hand on a wall or rail is not.
 - The check is only on the first placement and one frame; the window shows the
   rest. An unplaced spot has only its own mesh around it.

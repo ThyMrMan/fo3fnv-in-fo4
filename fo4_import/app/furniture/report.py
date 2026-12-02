@@ -9,7 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from fo4_import.app.creature.session import SIDES
-from fo4_import.app.furniture import measure
+from fo4_import.app.furniture import measure, sequence
 from fo4_import.app.furniture.session import Session
 from fo4_import.app.furniture.spots import IDLE, Shop
 from fo4_import.app.hold.figure import Trials
@@ -23,9 +23,9 @@ VIEW, SIZE = Camera(yaw=120.0, pitch=12.0, zoom=1.7), (1200, 700)
 HEADER = ('spot', 'places', 'keywords', 'clips', *measure.KINDS, 'warnings')
 
 
-def start(export: Path, out: Path, dirs: tuple, sex: str) -> None:
-    """Set up a worker over `export` and trial folder `out`."""
-    _STATE['session'] = Session(Shop(export, out), Trials(out, dirs), sex)
+def start(export: Path, out: Path, dirs: tuple, sex: str, order: str = '') -> None:
+    """Set up a worker over `export`, `out`, checking sequence `order`."""
+    _STATE['session'], _STATE['order'] = Session(Shop(export, out), Trials(out, dirs), sex), order
 
 
 def placed(session: Session, spot) -> list:
@@ -39,7 +39,7 @@ def one(key: str) -> tuple:
     try:
         places = placed(session, spot)
         session.pick(spot, places[0] if places else None)
-        found = measure.warnings(session, spot.first())
+        found = measure.warnings(session, spot.first()) + sequence.check(session, spot.first(), _STATE['order'])
     except (ValueError, KeyError, IndexError, OSError, RuntimeError, AttributeError) as error:
         places, found = [], [('nothing', 1.0, f'{type(error).__name__}: {error}')]
     kinds = [kind for kind, _, _ in found]
@@ -57,7 +57,7 @@ def names(shop: Shop, args) -> list:
 def rows(args) -> list:
     """[(row, warnings)] of every spot asked for, printed as they come."""
     jobs, out = names(Shop(args.export, args.out), args), []
-    setup = (args.export, args.out, tuple(args.dirs), args.sex)
+    setup = (args.export, args.out, tuple(args.dirs), args.sex, args.sequence or '')
     with ProcessPoolExecutor(max(1, min(args.workers, len(jobs))), initializer=start, initargs=setup) as pool:
         for cells, found in pool.map(one, jobs, chunksize=4):
             if found:

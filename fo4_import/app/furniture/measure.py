@@ -12,7 +12,7 @@ import numpy as np
 from fo4_import.app.furniture.spots import FURNITURE, IDLE
 
 #: The kinds of warnings.
-KINDS = ('nothing', 'hand', 'foot', 'seat', 'place', 'limb')
+KINDS = ('nothing', 'hand', 'foot', 'seat', 'place', 'limb', 'seam')
 #: {region: (our bones, FNV's) its points follow}, by full name.
 REGIONS = {'left hand': (r'LArm_(Hand|Finger\d+)(_skin)?', r'Bip01 L (Hand|Finger\d+|Thumb\d+)'),
            'right hand': (r'RArm_(Hand|Finger\d+)(_skin)?', r'Bip01 R (Hand|Finger\d+|Thumb\d+)'),
@@ -99,9 +99,9 @@ def touches(session, name: str) -> list:
 
 
 def limbs(session, name: str) -> list:
-    """The hand or foot of an idle farthest from FNV's, when past LIMB."""
+    """The hand or foot of an idle farthest from FNV's over the frames both play, when past LIMB."""
     worst = (0.0, '', 0)
-    for frame in range(0, session.count(name), STRIDE):
+    for frame in range(0, min(c.count for c in session.clip(name)), STRIDE):
         mine, own = session.frames(name, frame)
         worst = max(worst, *((float(np.linalg.norm(mine[a][3, :3] - own[b][3, :3])), a, frame) for a, b in LIMBS
                              if a in mine and b in own))

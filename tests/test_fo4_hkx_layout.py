@@ -7,7 +7,7 @@ See: docs/fork/fo4_spikes.md#own-rig-clip-layout
 
 import struct
 
-from external.pynifly_hkx.anim_fo4 import (AnimationData, Annotation, BonePose, Skeleton, TrackData,
+from external.pynifly_hkx.anim_fo4 import (AnimationData, Annotation, BonePose, Skeleton, TrackData, block_layout,
                                            parse_fo4_animation, parse_fo4_skeleton, write_fo4_animation,
                                            write_fo4_skeleton)
 
@@ -79,3 +79,18 @@ def test_skeleton_layout_matches_vanilla(tmp_path):
     assert struct.unpack_from('<i', pf['raw'], pf['start'] + 8)[0] == 1
     back = parse_fo4_skeleton(pf['raw'])
     assert back.bones == BONES and back.parents == [-1, 0, 1]
+
+
+def test_clip_blocks_share_their_boundary_frame_as_vanillas(tmp_path):
+    """Vanilla's blocks hold 256 frames, each from the last of the one before; ours read back frame for frame.
+    See: docs/fork/fo4_idles.md#spline-blocks
+    """
+    assert block_layout(256, 256, 1 / 30) == (1, 8.5)
+    assert [block_layout(n, 256, 1 / 30)[0] for n in (311, 511, 512, 5888)] == [2, 2, 3, 24]
+    tracks = [TrackData(translations=[[0.0, 0.0, float(f)] for f in range(600)], rotations=[[0.0, 0.0, 0.0, 1.0]] * 600,
+                        scales=[[1.0, 1.0, 1.0]] * 600) for _ in range(3)]
+    write_fo4_animation(str(tmp_path / 'long.hkx'), AnimationData(duration=599 / 30, num_frames=600, num_tracks=3,
+                                                                  bone_names=list(BONES), tracks=tracks))
+    back = parse_fo4_animation((tmp_path / 'long.hkx').read_bytes())
+    assert (back.num_blocks, round(back.block_duration, 4)) == (3, 8.5)
+    assert [round(p[2]) for p in back.tracks[0].translations] == list(range(600))

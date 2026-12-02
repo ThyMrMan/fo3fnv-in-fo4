@@ -29,7 +29,7 @@ from fo4_import.base.ba2 import Archives
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.havok.human_clip import HumanClips
+from fo4_import.havok.human_clip import FOREVER_LOOPS, HumanClips
 from fo4_import.pipeline.export_index import asset_root, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
@@ -287,7 +287,7 @@ class Idles:
         clip = clip.with_name(f'{clip.stem}{played_as(rec)}.hkx')
         self.props = self.props or IdleProps(self.builder, self.export_dir, self.clips)
         props = self.props.get(int(rec['FormID'], 16))
-        self.clips.write(rec['Model.MODL'], data_dir / 'Meshes' / clip, props, counted_loops(rec), self.travels(rec))
+        self.clips.write(rec['Model.MODL'], data_dir / 'Meshes' / clip, props, clip_loops(rec), self.travels(rec))
         self.builder.counts['idle clip with a prop'] += bool(props)
         return clip
 
@@ -317,7 +317,6 @@ def trimmed(anim, seconds: float):
     """`anim` (anim_fo4.AnimationData) cut to its first `seconds`, in place; its events past the cut dropped."""
     frames = min(anim.num_frames, round(seconds / anim.frame_duration) + 1)
     anim.num_frames, anim.duration = frames, (frames - 1) * anim.frame_duration
-    anim.num_blocks = -(-(frames - 1) // (anim.max_frames_per_block - 1)) or 1
     for track in anim.tracks:
         track.translations, track.rotations, track.scales = (
             track.translations[:frames], track.rotations[:frames], track.scales[:frames])
@@ -367,6 +366,13 @@ def counted_loops(rec: dict) -> int:
     """FNV idle `rec`'s loop max when counted (over 1, not forever); else 0."""
     loops = loops_of(rec)
     return loops[1] if loops != FOREVER and loops[1] > 1 else 0
+
+
+def clip_loops(rec: dict) -> int:
+    """HumanClips.write's `loops` of FNV idle `rec`: counted, or forever.
+    See: docs/fork/fo4_idles.md#forever-hold
+    """
+    return FOREVER_LOOPS if loops_of(rec) == FOREVER else counted_loops(rec)
 
 
 def played_as(rec: dict) -> str:

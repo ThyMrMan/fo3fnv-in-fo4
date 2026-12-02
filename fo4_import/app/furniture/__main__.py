@@ -3,6 +3,7 @@ build.
 
     py -3.14 -m fo4_import.app.furniture [<spot>]
     py -3.14 -m fo4_import.app.furniture [<spot>...] --report [--idles] [--tsv spots.tsv] [--png shots]
+    py -3.14 -m fo4_import.app.furniture <spot> --sequence "<clip or idle>[*N] ..." [--report]
 
 A spot is any part of its name (BarKeep, "idle marker", Stool01L#0). With no --report it opens the window.
 
@@ -30,6 +31,7 @@ def arguments() -> argparse.Namespace:
     ap.add_argument('--out', type=Path, default=Path('temp/furniture_view'), help='The trial folder, kept between runs')
     ap.add_argument('--dirs', nargs='*', default=(), type=Path, help='Built mod folders to read textures from')
     ap.add_argument('--sex', choices=list(FNV_BODIES), default='Female', help='The bodies')
+    ap.add_argument('--sequence', help='Clips (or idles) in turn, each with an optional *N: "PoseA_Idle1*2 Exit"')
     ap.add_argument('--report', action='store_true', help='Check the named (else every) spot')
     ap.add_argument('--idles', action='store_true', help='With --report: the idles too')
     ap.add_argument('--workers', type=int, default=4, help='With --report: processes')
@@ -54,6 +56,7 @@ def show(args: argparse.Namespace) -> int:
     app = QApplication.instance() or QApplication([])
     window = FurnitureWindow(Session(Shop(args.export, args.out), Trials(args.out, tuple(args.dirs)), args.sex))
     window.show()
+    window.order.setText(args.sequence or '')
     if args.spots:
         window.find.setText(args.spots[0])
     return app.exec()

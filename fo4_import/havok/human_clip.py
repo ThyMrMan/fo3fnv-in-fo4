@@ -12,6 +12,7 @@ part it maps to (PART_ENDS); a bone without a part takes its leader's turn.
 See: docs/fork/fo4_idles.md#clips
 """
 
+import math
 import pickle
 from dataclasses import replace
 from pathlib import Path
@@ -45,6 +46,10 @@ SOUND_KEY = 'sound'
 TRACK_NAME = ''
 #: FNV text keys (lower case) bounding the section an idle's loop count repeats.
 LOOP_KEYS = ('startloop', 'endloop')
+#: HumanClips.write's `loops` for an idle FNV loops forever: its loop section fills the clip to HOLD_SECONDS (filled).
+FOREVER_LOOPS = -1
+#: Seconds a forever idle's clip lasts, as Fallout 4 loops a clip whole (fo4_idles.md#forever-hold).
+HOLD_SECONDS = 60.0
 #: The pieces of a held idle's clip: up to its loop section, the section, and from its end.
 ENTER, HELD, EXIT = 'enter', 'held', 'exit'
 #: FNV arms bent in a furniture pose so the hands keep FNV's place on the furniture (retarget_clip's ik_chains).
@@ -127,7 +132,7 @@ class HumanClips:
         for prop in props:
             events += prop.events(clip.text_keys, float(clip.duration))
             moved.tracks.append(prop.track(clip, self.fnv))
-        repeat = looped(clip, loops)
+        repeat = looped(clip, filled(clip) if loops == FOREVER_LOOPS else loops)
         self._save(moved, spread(events, repeat), out, repeat, motion)
         return out.read_bytes()
 
@@ -214,6 +219,16 @@ def loop_section(text_keys, duration: float) -> tuple:
 def loops_within(clip) -> bool:
     """Whether a part of `clip` loops, its loop_section()."""
     return loop_section(clip.text_keys, float(clip.duration)) != (0.0, float(clip.duration))
+
+
+def filled(clip, seconds: float = HOLD_SECONDS) -> int:
+    """How often `clip`'s loop section plays so the clip lasts at least `seconds`; once without a section.
+    See: docs/fork/fo4_idles.md#forever-hold
+    """
+    if not loops_within(clip):
+        return 1
+    start, end = loop_section(clip.text_keys, float(clip.duration))
+    return max(1, math.ceil((seconds - float(clip.duration)) / (end - start)) + 1)
 
 
 def looped(clip, loops: int) -> 'tuple | None':
@@ -328,7 +343,6 @@ def repeated(anim, start: float, end: float, times: int):
                 setattr(track, name, keys[:last] + keys[first:last] * (times - 1) + keys[last:])
     anim.num_frames += (times - 1) * (last - first)
     anim.duration = (anim.num_frames - 1) * anim.frame_duration
-    anim.num_blocks = -(-(anim.num_frames - 1) // (anim.max_frames_per_block - 1)) or 1
     return anim
 
 

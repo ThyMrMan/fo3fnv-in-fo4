@@ -14,7 +14,7 @@ from external.pynifly_hkx.anim_fo4 import parse_fo4_animation
 from fo4_import.app.creature.figure import hkx_motion
 from fo4_import.havok import human_clip as H
 from fo4_import.pipeline import work_cache
-from fo4_import.spike.idles import Idles, played_as
+from fo4_import.spike.idles import Idles, clip_loops, played_as
 
 EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'
 IDLES = 'characters\\_male\\idleanims\\'
@@ -54,6 +54,15 @@ def test_seated_and_endless_idles_move_no_actor_and_each_loop_count_has_its_file
         idles.clips = SimpleNamespace(seated=lambda _, s=seated: s)
         assert [idles.travels(_loops(*n)) for n in ((0, 0), (4, 4), (255, 255))] == [not seated, not seated, False]
     assert [played_as(_loops(*n)) for n in ((0, 0), (1, 1), (4, 4), (255, 255))] == ['', '', '_x4', '_loop']
+
+
+def test_an_endless_idle_plays_its_start_once_then_its_section_for_a_minute():
+    """FO4 loops a clip whole, so an endless one repeats its loop section after its start until HOLD_SECONDS."""
+    assert [clip_loops(_loops(*n)) for n in ((0, 0), (4, 4), (255, 255))] == [0, 4, H.FOREVER_LOOPS]
+    clip = SimpleNamespace(duration=3.0, text_keys=[(1.0, 'StartLoop'), (3.0, 'EndLoop')])
+    times = H.filled(clip)
+    assert 1.0 + 2.0 * times >= H.HOLD_SECONDS > 1.0 + 2.0 * (times - 1)
+    assert H.filled(SimpleNamespace(duration=3.0, text_keys=[])) == 1
 
 
 @needs_export

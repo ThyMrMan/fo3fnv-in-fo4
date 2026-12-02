@@ -384,7 +384,7 @@ def _parse_animation_hkx(data) -> Optional[AnimationData]:
     anim.tracks = _decompress_spline(
         data_blob, anim.num_tracks, anim.num_frames,
         anim.num_blocks, anim.max_frames_per_block, block_offsets,
-        mask_and_quant_size
+        mask_and_quant_size, step=anim.max_frames_per_block
     )
 
     return anim
@@ -756,7 +756,7 @@ def _build_anim_data_section(anim: AnimationData,
         struct.pack_into('<I', buf, off + P + 4, count | 0x80000000)
 
     # Compress animation
-    spline_blob, block_offsets = _compress_all_blocks(anim, rot_quant=1)
+    spline_blob, block_offsets = _compress_all_blocks(anim, rot_quant=1, step=anim.max_frames_per_block or 256)
 
     num_tracks = anim.num_tracks
     bone_names = anim.bone_names or [f"Bone{i}" for i in range(num_tracks)]

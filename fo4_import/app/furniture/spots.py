@@ -22,7 +22,7 @@ from fo4_import.pipeline.export_index import asset_root, export_file, export_rec
 from fo4_import.spike import furniture as F
 from fo4_import.spike.furniture_poses import SPECIALS, FurniturePoses, PoseClip
 from fo4_import.spike.idle_markers import POSED, IdleMarkers, listed_idles
-from fo4_import.spike.idles import FNV_HUMAN, FO4_CLIPS, Idles
+from fo4_import.spike.idles import FNV_HUMAN, FO4_CLIPS, Idles, clip_loops
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk, zstr
 
 ANIMATIONS = 'Fallout4 - Animations.ba2'
@@ -103,8 +103,9 @@ class Shop:
                 self.poses.write_clip(source, self.out / 'Meshes' / self.poses.folder(pose.name) / clip)
         if spot.kind == IDLE:
             (clip, path), = spot.clips.items()
-            travels = self.idles.travels(self.idles.records[spot.base])
-            self.idles.clips.write(spot.fnv[clip].kf, self.out / path, travels=travels)
+            rec = self.idles.records[spot.base]
+            self.idles.clips.write(spot.fnv[clip].kf, self.out / path, loops=clip_loops(rec),
+                                   travels=self.idles.travels(rec))
         return spot
 
     def _furniture(self) -> list:
@@ -203,7 +204,7 @@ class Shop:
                 path = f'Meshes\\{FO4_CLIPS}\\{self.poses.plugin}\\{model[len(FNV_HUMAN):-3]}.hkx'
                 name = Path(model.replace('\\', '/')).stem
                 out.append(Spot(IDLE, rec['EditorID'], int(rec['FormID'], 16), clips={name: path},
-                                fnv={name: PoseClip(model)}))
+                                fnv={name: PoseClip(model, loops=clip_loops(rec))}))
         return out
 
     def fnv_root(self, model: str):

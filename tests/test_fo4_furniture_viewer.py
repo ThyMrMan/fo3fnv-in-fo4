@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from fo4_import.app.furniture import measure as M
+from fo4_import.app.furniture import sequence as S
 from fo4_import.app.furniture.around import Around, cut, frame_of
 from fo4_import.app.furniture.session import held_frame
 from fo4_import.app.furniture.spots import FURNITURE, IDLE, Spot
@@ -45,7 +46,8 @@ def _session(kind: str = FURNITURE, clips=('PoseA_Idle1',), **moved) -> SimpleNa
     own = {BONES[n]: _at(*p) for n, p in REST.items()}
     spot = Spot(kind, 'spot', clips={c: c for c in clips})
     return SimpleNamespace(spot=spot, around=Around([TABLE]), ours=SimpleNamespace(skins=[ours]),
-                           theirs=SimpleNamespace(skins=[theirs]), count=lambda name: 1, clip=lambda name: (1, 1),
+                           theirs=SimpleNamespace(skins=[theirs]), count=lambda name: 1,
+                           clip=lambda name: (SimpleNamespace(count=1),) * 2,
                            frames=lambda name, frame: (mine, own))
 
 
@@ -103,3 +105,36 @@ def test_the_held_frame_is_an_enter_clips_last_and_a_loops_middle():
     """An enter animation ends at the seat; a looped idle is held halfway."""
     assert held_frame(SimpleNamespace(keys=[(0.0, 'start')], count=9)) == 8
     assert held_frame(SimpleNamespace(keys=[(0.0, 'StartLoop')], count=9)) == 4
+
+
+#: A kneel: 10 frames, standing (pelvis 60 up) at frame 0, kneeling (30 up) from frame 2, FNV's loop frames 2 to 9.
+KNEEL = SimpleNamespace(count=10, duration=0.9, keys=[(0.2, 'StartLoop'), (0.9, 'EndLoop')])
+
+
+def _kneeling(name: str, frame: int, side: int) -> dict:
+    """Pelvis and COM of KNEEL at `frame`, the same on both sides."""
+    return {'COM': _at(z=60 if frame < 2 else 30), 'Bip01 Pelvis': _at(z=60 if frame < 2 else 30)}
+
+
+def _sequence_session() -> SimpleNamespace:
+    """A session whose one clip, 'kneel', is KNEEL on both sides."""
+    spot = SimpleNamespace(fnv_clip=lambda name: PoseClip('kneel.kf'))
+    return SimpleNamespace(spot=spot, borrow=lambda name: name, clip=lambda name: (KNEEL, KNEEL), local=_kneeling)
+
+
+def test_a_sequence_parses_names_and_repeats():
+    """Each name plays once unless it says *N."""
+    assert S.parse('PoseA_Idle1*3 Exit') == [('PoseA_Idle1', 3), ('Exit', 1)]
+
+
+def test_fnv_plays_its_start_once_and_its_loop_section_again():
+    """Three plays: 0-8, 2-8, 2-9; a cut clip plays whole."""
+    assert S.fnv_passes(KNEEL, PoseClip('kneel.kf'), 3) == [list(range(9)), list(range(2, 9)), list(range(2, 10))]
+    assert S.fnv_passes(KNEEL, PoseClip('kneel.kf', piece='held'), 2) == [list(range(10))] * 2
+
+
+def test_a_whole_clip_loop_that_stands_up_again_is_a_seam():
+    """Ours replays the stand-up (30 units); FNV's loop stays kneeling."""
+    run = S.Sequence(_sequence_session(), [('kneel', 2)])
+    assert [(label, round(a), round(b)) for label, a, b in run.jumps()] == [('kneel again after 1 s', 30, 0)]
+    assert [kind for kind, _, _ in run.warnings()] == ['seam']

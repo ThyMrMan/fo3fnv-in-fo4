@@ -570,26 +570,28 @@ def _block_values(data8: np.ndarray, layout: _Layout, tracks: int, frames: int) 
 
 def _decompress_spline(data_bytes, num_tracks, num_frames, num_blocks,
                        max_frames_per_block, block_offsets,
-                       mask_and_quant_size=0):
+                       mask_and_quant_size=0, step=0):
     """Decompress hkaSplineCompressedAnimation data blob into one TrackData per track, every frame's translations,
-    rotations and scales evaluated. mask_and_quant_size: the size of each block's masks plus float track
-    quantization bytes; 0 means _align(4 * num_tracks, 4)."""
+    rotations and scales evaluated; a block starts `step` frames after the one before (0: on its last frame, as
+    block_layout). mask_and_quant_size: the size of each block's masks plus float track quantization bytes; 0 means
+    _align(4 * num_tracks, 4)."""
     all_tracks = [TrackData() for _ in range(num_tracks)]
     size = mask_and_quant_size or _align(4 * num_tracks, 4)
     data = bytes(data_bytes)
     data8 = np.frombuffer(data + b'\0', np.uint8)
     for block_idx in range(num_blocks):
         start = block_offsets[block_idx]
-        first_frame = block_idx * max_frames_per_block
+        first_frame = block_idx * (step or max_frames_per_block - 1)
         frames = num_frames - first_frame if block_idx == num_blocks - 1 else max_frames_per_block
+        trim = 1 if block_idx and not step else 0
         layout, off = _Layout(), start + size
         for track in range(num_tracks):
             off = _layout_track(data, off, track, data[start + 4 * track:start + 4 * track + 4], layout)
         values = (v.tolist() for v in _block_values(data8, layout, num_tracks, frames))
         for track, pos, rot, scale in zip(all_tracks, *values):
-            track.translations.extend(pos)
-            track.rotations.extend(rot)
-            track.scales.extend(scale)
+            track.translations.extend(pos[trim:])
+            track.rotations.extend(rot[trim:])
+            track.scales.extend(scale[trim:])
     return all_tracks
 
 
@@ -1378,14 +1380,21 @@ def _channel(tracks: List[TrackData], name: str, width: int, frames: int) -> np.
     return np.array([getattr(t, name)[:frames] for t in tracks], float).reshape(len(tracks), frames, width)
 
 
-def _compress_all_blocks(anim: AnimationData, rot_quant: int = _ROT_QUANT) -> Tuple[bytes, List[int]]:
-    """Compress all animation blocks. Returns (data_blob, block_offsets)."""
+def block_layout(frames: int, per_block: int, frame_duration: float) -> tuple:
+    """(block count, block duration) of `frames` frames in blocks of `per_block` sharing their boundary frame, as
+    vanilla Fallout 4's clips are."""
+    return max(1, -(-(frames - 1) // (per_block - 1))), (per_block - 1) * frame_duration
+
+
+def _compress_all_blocks(anim: AnimationData, rot_quant: int = _ROT_QUANT, step: int = 0) -> Tuple[bytes, List[int]]:
+    """(data blob, block offsets) of every block, each `step` frames after the one before (0: one frame fewer than a
+    block holds, block_layout)."""
     max_fpb, num_blocks = anim.max_frames_per_block or 256, anim.num_blocks or 1
     channels = [_channel(anim.tracks, name, width, anim.num_frames)
                 for name, width in (('translations', 3), ('rotations', 4), ('scales', 3))]
     data, block_offsets = bytearray(), []
     for block_idx in range(num_blocks):
-        first = block_idx * max_fpb
+        first = block_idx * (step or max_fpb - 1)
         last = anim.num_frames if block_idx == num_blocks - 1 else first + max_fpb
         block_offsets.append(len(data))
         data.extend(_compress_block(*(c[:, first:last] for c in channels), rot_quant))
@@ -1774,14 +1783,10 @@ def write_fo4_animation(filepath: str, anim: AnimationData) -> None:
     anim : AnimationData
         Must have tracks, duration, num_frames, frame_duration populated.
     """
-    # Fill in defaults
-    if not anim.num_blocks:
-        max_fpb = anim.max_frames_per_block or 256
-        anim.num_blocks = max(1, (anim.num_frames + max_fpb - 1) // max_fpb)
-    if not anim.block_duration:
-        anim.block_duration = anim.duration / anim.num_blocks if anim.num_blocks > 0 else anim.duration
     if not anim.frame_duration:
         anim.frame_duration = anim.duration / max(1, anim.num_frames - 1) if anim.num_frames > 1 else 1.0 / 30.0
+    anim.num_blocks, anim.block_duration = block_layout(anim.num_frames, anim.max_frames_per_block or 256,
+                                                        anim.frame_duration)
 
     # Build sections
     cn_data, name_offs = _build_anim_classnames()

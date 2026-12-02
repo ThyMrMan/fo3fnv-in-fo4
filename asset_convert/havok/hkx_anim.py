@@ -232,7 +232,7 @@ def build_animation_xml(anim: 'AnimationData', skeleton_root: str) -> str:
     if not anim.num_blocks:
         max_fpb = anim.max_frames_per_block or 256
         anim.num_blocks = max(1, (anim.num_frames + max_fpb - 1) // max_fpb)
-    blob, block_offsets = _compress_all_blocks(anim, rot_quant=1)
+    blob, block_offsets = _compress_all_blocks(anim, rot_quant=1, step=anim.max_frames_per_block or 256)
 
     frame_dur = anim.frame_duration
     # vanilla single-block convention: blockDuration 8.5 / inverse 0.117647

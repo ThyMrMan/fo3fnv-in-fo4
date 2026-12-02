@@ -7,6 +7,7 @@ See: docs/fork/fo4_furniture_viewer.md#sides
 """
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -19,7 +20,7 @@ from fo4_import.app.furniture.around import Scenery, at_marker
 from fo4_import.app.furniture.spots import IDLE
 from fo4_import.app.hold.figure import Figure, Rig
 from fo4_import.app.preview.materials import Surface, Texture
-from fo4_import.havok.human_clip import looped, piece_ends, rooted
+from fo4_import.havok.human_clip import FOREVER_LOOPS, LOOP_KEYS, filled, looped, piece_ends, rooted
 from fo4_import.havok.kf_cache import at_frames, decoded
 
 #: FNV's naked bodies: skeleton folder files per sex (its hands and head are parts of their own).
@@ -80,8 +81,33 @@ class Session:
 
     def frames(self, name: str, frame: int) -> tuple:
         """(our bones' frames, FNV nodes') at `frame` of clip `name`; None: no clip."""
-        mine, own = self.clip(name)
-        return (self._mine(mine, name, frame) if mine else None), (self._own(own, name, frame) if own else None)
+        return self.posed((name, frame), (name, frame))
+
+    def posed(self, mine_at: 'tuple | None', own_at: 'tuple | None') -> tuple:
+        """frames() with each side at its own (clip, frame); None: none."""
+        mine, own = self.clip(mine_at[0])[0] if mine_at else None, self.clip(own_at[0])[1] if own_at else None
+        return (self._mine(mine, *mine_at) if mine else None), (self._own(own, *own_at) if own else None)
+
+    def local(self, name: str, frame: int, side: int) -> dict:
+        """Our (`side` 0) bones' or FNV's nodes' frames at `frame` of clip `name`, without marker or root travel."""
+        clip = self.clip(name)[side]
+        if side == 0:
+            return self.rig.named(self.rig.frames(clip.anim, min(frame, clip.count - 1)))
+        return self.theirs.frames(clip, min(frame, clip.count - 1) if name in self.spot.fnv else held_frame(clip))
+
+    def borrow(self, name: str) -> str:
+        """The clip of the spot named `name` (any case); else an idle spot's (EditorID, else part of it) added."""
+        clip = next((c for c in self.spot.clips if c.lower() == name.lower()), None)
+        if clip:
+            return clip
+        idles = [k for k, s in self.shop.spots.items() if s.kind == IDLE]
+        key = next((k for k in idles if k.lower() == f'{IDLE}: {name}'.lower()), None)
+        key = key or next((k for k in idles if name.lower() in k.lower()), None)
+        if key is None:
+            raise KeyError(f'no clip or idle {name}')
+        other = self.shop.made(self.shop.spots[key])
+        self.spot = replace(self.spot, clips={**self.spot.clips, **other.clips}, fnv={**self.spot.fnv, **other.fnv})
+        return next(iter(other.clips))
 
     def _mine(self, clip: Played, name: str, frame: int) -> dict:
         """Our bones at our marker (travelled)."""
@@ -99,8 +125,12 @@ class Session:
 
     def show(self, name: str, frame: int, sides: str = SIDES[0]) -> list:
         """Pose both at `frame` of clip `name` and place them `sides`; the Parts to draw."""
+        return self.place(self.frames(name, frame), sides)
+
+    def place(self, frames: tuple, sides: str = SIDES[0]) -> list:
+        """Pose both bodies at `frames` (posed()) and place them `sides`; the Parts to draw."""
         gap = np.array([APART if sides == SIDES[0] else 0.0, 0.0, 0.0])
-        mine, own = self.frames(name, frame)
+        mine, own = frames
         out = [self.ground]
         if mine is not None and sides != SIDES[3]:
             placed = shifted(mine, gap)
@@ -146,10 +176,14 @@ def fnv_clip(clips, source) -> MarkerClip:
         ends = piece_ends(clip.keys, clip.duration, source.piece)
         clip.keys = [(t - ends[0], text) for t, text in clip.keys if ends[0] <= t < ends[1]]
         show(clip, np.arange(at(ends[0]), at(ends[1]) + 1))
-    elif repeat := looped(clip.source, source.loops):
-        first, last = at(repeat[0]), at(repeat[1])
-        show(clip, np.concatenate([np.arange(last), *[np.arange(first, last)] * (source.loops - 1),
+    elif repeat := looped(clip.source, filled(clip.source) if source.loops == FOREVER_LOOPS else source.loops):
+        first, last, times = at(repeat[0]), at(repeat[1]), repeat[2]
+        show(clip, np.concatenate([np.arange(last), *[np.arange(first, last)] * (times - 1),
                                    np.arange(last, clip.count)]))
+        end = last + (times - 1) * (last - first)
+        clip.keys = [(t, text) for t, text in clip.keys if text.strip().lower() not in LOOP_KEYS]
+        clip.keys += [(f * clip.duration / max(clip.count - 1, 1), key) for f, key in zip((end - last + first, end),
+                                                                                          ('StartLoop', 'EndLoop'))]
     return clip
 
 
