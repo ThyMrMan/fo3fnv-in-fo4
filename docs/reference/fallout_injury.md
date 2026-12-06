@@ -1,0 +1,153 @@
+# Injury: limbs, knockdown, death and criticals in Fallout 3 / New Vegas against Fallout 4
+
+What a hit does to its target beyond Health: which body part it lands on,
+when a limb cripples and what that costs, knockdown and stagger, how a body
+dismembers or explodes, what happens to an essential actor, and how critical
+hits roll. Melee stagger in detail is in
+[fallout_melee_combat.md](fallout_melee_combat.md); crippled-arm gun spread
+also in [fallout_ranged_combat.md](fallout_ranged_combat.md); companions'
+essential rule in [fallout_followers.md](fallout_followers.md).
+
+**Marks.** ✔ read in code or data. ◇ inferred. `FalloutNV.exe` 1.4.0.525
+(`references/fnv_decomp/src/`), `Fallout4.exe` 1.11.240. Settings are
+written **plugin value (exe default)**. FO3: the Fallout3.esm overrides of
+every setting below match FalloutNV.esm's ✔, except that FO3 leaves
+fVATSCriticalChanceBonus at the exe default; Fallout3.exe 1.7.0.4 only where a row cites it, and no FO3
+BPTD values were read.
+
+## Body parts
+
+BPTD gives each part a damage mult, a share of max Health, the condition
+actor value it drains, a to-hit chance (V.A.T.S.), an explode chance and
+flags (Severable, Explodable, Explodable – Absolute Chance, On Cripple, …).
+The human tables ✔ (FNV `DefaultBodyPartData` read straight from
+FalloutNV.esm, whose export leaves BPTD undecoded; FO4 `HumanBodyPartData`
+from `references/Fallout4.esm/BPTD.txt`):
+
+| Part | FNV mult / Health % / explode % | FO4 mult / Health % / explode % |
+|---|---|---|
+| Head | 2.0 / 20 / 30 | 2.0 / 20 / 50 |
+| Torso | 1.0 / 60 / 50 | 1.0 / **75** / **100** (explodable, not severable) |
+| Each arm | 1.0 / 25 / 10 | 1.0 / 25 / **50** |
+| Each leg | 1.0 / 25 / 10 | 1.0 / **35** / **50** |
+
+To-hit chances match (head 30, torso 60, arms 45, legs 50). Condition actor
+values default to 100 in both.
+
+## Fallout 3 and New Vegas
+
+### Hit location and limb damage
+
+| Rule | Source | Mark |
+|---|---|---|
+| A projectile's part is the part owning the bone of the Havok body it hit. Otherwise: the V.A.T.S. target part, the contact, or a 200-unit ray from the attacker's eye, a sphere pick, then a random part among those hit. | `Projectile::AddImpact` 0x9bf5a0; `HitData::SetTargetedLimb` 0x9b6620 | ✔ |
+| **Limb damage = hit damage ÷ (part Health % × max Health) × 100**, so a 25 % arm loses all 100 condition to a hit of a quarter of max Health. | 0x647a30 (`blk_00640000_od.cpp:3678`) | ✔ |
+| × fCombatPlayerLimbDamageMult **0.5 (0.5)** when the target is the player ◇; × the weapon's Limb Dmg Mult ◇; perk entry 6 "Adjust Limb Damage". | `HitMe` (`actor.cpp:129676–129678`) | ✔ perk; ◇ the rest |
+| A limb cripples when its condition goes from above 0 to 0 or below (hit flag 0x80). | `HitMe`; `DetermineOutcome` 0x9b73d0 | ✔ |
+| A newly crippled limb plays a hit-location idle (bPlayHitLocationIdles), unless IgnoreCrippledLimbs; a hit on a crippled torso plays one at iCombatCrippledTorsoHitStaggerChance 50 %. | `actor.cpp:129775–129793` | ✔ |
+| **Disarm**: crippling the right arm (or the left with a two-handed weapon) drops the weapon; a critical on the Weapon part drops it at iWeaponCriticalHitDropChance 100 %. | `actor.cpp:129655–129698` → 0x89f580 | ✔ call; ◇ drop |
+| Crippled arms widen gun spread: +0.2 (right arm, one-handed) to +0.6 (both arms, two-handed). | 0x646910 (`combatformulas.cpp:1666–1685`) | ✔ |
+| Crippled legs: speed × **0.85** for one, **0.75** for both (fMove{One,Two}Crippled…SpeedMult); an NPC skips run-up melee attacks. | settings ✔; `combatprocedureattackmelee.cpp:2799` ✔; the speed reader not found ◇ |
+| Crippled head: a concussion every fConcussionTimer **40 (15)** s (imagespace and sound for the player). | `ConcussionEffect::CheckApplyConcussion` 0x80be40 | ✔ |
+
+### Knockdown
+
+| Rule | Source | Mark |
+|---|---|---|
+| Explosions knock down with EXPL "Knock Down – Always", or "By Formula" plus the formula; the falloff must exceed fExplosionForceKnockdownMinimum 0.15. | `ProcessHits` 0x9b00a0 | ✔ |
+| **Formula**, only when the hit does not kill: down if damage > 75 % of base Health; else if damage > **50 (25)** % of current Health, chance min(0.25, 0.3 × damage ÷ (Agility × 10)). | 0x646400 | ✔; ◇ which setting is base and which current Health |
+| Perk entry 52 "Knockdown Chance"; Fatigue at 0 or below (unarmed and melee fatigue damage). WEAP has no knockdown field. | `actor.cpp:129595–129820` | ✔ |
+| Down while Fatigue < 0, unconscious or essential-down; up when that ends, playing the `GetUp` idle. **No fixed duration**: Fatigue regeneration sets it. | `UpdateKnockState` 0x920150 | ✔ |
+| **No flinch on an ordinary hit** (only the crippled-limb idle above); knockback impulse by Agility and damage, capped at 512. | `HitMe`; 0x646580 | ✔ |
+
+### Death: dismember and explode
+
+| Rule | Source | Mark |
+|---|---|---|
+| Only on the killing blow, never on an essential actor; at most 2 per frame; none with bDisableAllGore. | `actor.cpp:129723–129768`; `Actor::Dismember` 0x8b4d10 | ✔ |
+| **Without Bloody Mess, only the hit limb, and only if its condition is 0 or below.** | `actor.cpp` | ✔ |
+| One d100: **explode** if roll < (bonus + iCombatExplodePartChance **75 (5)**) × part explode % ÷ 100 (part % + bonus when Absolute); else **sever** if roll < iCombatDismemberPartChance **50 (25)**. The weapon's On Hit (dismember only / explode only / none) can override ◇. | `RollChanceOutcome` 0x646e50 (`combatformulas.cpp:1382`) | ✔ |
+| **Bloody Mess** (attacker's BloodyMess AV): a torso kill explodes the body at iMessTorsoExplodeChance **10 (50)** %; other crippled limbs always go, explode bonus +25; intact limbs sever at 15 %, explode bonus +25; the targeted limb +0. | `actor.cpp:130631–130696` | ✔ |
+| A crit effect's stage 1 dissolves the body, 2 and 4 disintegrate it. | 0x8a1a70 | ✔ |
+
+So a non-Mess kill on a crippled FNV head explodes at 75 × 30 % = **22.5 %**
+and otherwise severs at 50 %; an arm explodes at 7.5 %.
+
+### Essential
+
+| Rule | Source | Mark |
+|---|---|---|
+| Essential = the base Essential flag, or a teammate while Hardcore is off. | `GetEssential` 0x87f3d0 (`actor.cpp:526`) | ✔ |
+| A killing blow downs the actor for fEssentialDeathTime **10** s (no ESM override), restores Health and conditions, shows "sEssentialCharacterDown"; in another state ◇ Health is set to 0.3 × base. | `Actor::Kill` 0x89d900 (`actor.cpp:148697–148746`) | ✔ |
+
+### Criticals
+
+| Rule | Source | Mark |
+|---|---|---|
+| **Every attacker rolls, NPCs too**: CritChance × weapon Crit % Mult ◇, perk entries 1 and 36, + fVATSCriticalChanceBonus **5 (15)** in V.A.T.S. (FO3 15), rolled ×10 on d1000. FO3 (Fallout3.exe 0x845580 → 0x5bf090 ✔) also **× weapon condition** (× (idx + 1) × fWeaponConditionCriticalChanceMult 0.1, idx from condition ÷ 10: full × 1.0, half × 0.5; ◇ that the field is condition %), and divides CritChance by the fire rate for automatic weapons. | `CheckCriticalStrike` 0x9b7060 | ✔ |
+| Unseen: chance × fCombatSneakAttackBonusMult **100** (certain); damage × 2. | `hitdata.cpp:1119–1131` | ✔ |
+| Crit damage: weapon CRDT Critical Damage added, or unarmed damage × **1.0 (0.5)**; perk entry 2. The CRDT spell casts unless "On Death", or on a kill. | `actor.cpp:129531` | ✔ |
+
+## Fallout 4
+
+| Rule | Source | Mark |
+|---|---|---|
+| A limb cripples when its condition AV goes from above 0 to 0 or below (hit flag 0x100). iPartialCrippleAV 30 ◇ a "partly crippled" mark. | 0xe3a516–0xe3a548 | ✔ |
+| **Limb damage is cut by armor**: × clamp(((dmg × fLimbDamageFactor **0.15 (0.25)**) ÷ armor)^**0.365 (0.5)**, 0.15, 0.99), armor = (the target's **DamageResist** AV 0x2E3 (ActorValue +0xA8, read at 0x6cc6b2) + the limb's own armor) × fLimbArmorFactor 1 + fLimbArmorBase 0; the limb's armor (0xbb2310) sums the armor rating and damage-type values of each worn ARMO covering that limb. Each typed damage (DMGT) goes through the same formula against its own resistance AV (0x6cc6ff–0x6cc719). fCombatPlayerLimbDamageMult **1**: the player's limbs take full damage. | 0x6cda20; 0x6cc7a7 | ✔ |
+| Crippled NPC: aim cone × 1.5 (one) or × 3 (several); melee damage × 0.67 / 0.33 ◇ (arms); attack chance × 0.25; gun fire wait and cooldown +1–2 s / +2–4 s. Leg speed settings (0.5 / 0.4) are the player's only; no NPC leg setting found ◇. | GMSTs; 0xe3a2bc, 0x101c812 | ✔ |
+| **Stagger**: the weapon's Stagger (0–4) + the attack's offset ◇ + attacker size − target size, perks, clamped 0–4; − iStaggerBlockOffset **2 (1)** when blocked. Every hit with stagger staggers (iStaggerAttackChance 100), at most 3 s. Not melee-gated ◇. | 0x6cb910, 0x6cbb50; [melee](fallout_melee_combat.md) | ✔ |
+| Explosions stagger by EXPL Stagger above power 0.25, and **knock down by the same formula as FNV's** (Always / By Formula; 75 % base, **50 (25)** % current Health, chance cap 0.25), with Agility fixed at a constant 50. | 0x6cbb20; 0xe280ee → 0x6cbe30 | ✔ |
+| Death roll, killing hit only: explode if roll < (bonus + iCombatExplodePartChance **0 (5)**) × part % (part % + bonus when Absolute); sever if roll < iCombatDismemberPartChance **20 (25)**; the weapon's Hit Behaviour overrides. **A non-Absolute part never explodes from this roll.** | 0xe3a652, 0x6cc320 | ✔ |
+| **Bloody Mess path**: taken when the attacker's `bloodyMess` AV (ActorValue +0x60, no AVIF in Fallout4.esm) is > 0 or the caller forces it (0xc88e70 → 0xcb5350); any attacker, NPCs too. Flat d100 chances: torso iMessTorsoExplodeChance **25 (50)**, crippled limb 25, intact limb 25, intact-limb sever 15, targeted +0. | 0xcb55c1–0xcb5659 | ✔ (◇ that only the perk grants the AV) |
+| Before either path, 0xcb5350 gives a **crippled** part two plain d100 rolls (0xcb5435–0xcb5472): sever under PART nonLethal Dismemberment % (+0x99), explode under PART Explosion % (+0x98, Explodable non-torso parts). HumanBodyPartData limbs: Severable + Explodable, 50 %. | 0xcb5435–0xcb5472 | ✔ rolls; ◇ the gate flags, and whether this runs on non-killing hits |
+| A non-critical kill applies the weapon's crit spell at fCritEffectOnDeathPercent **25 (10)** %. | 0xcd3307 | ✔ |
+| **Bleedout**: threshold = ACBS override, else (CLAS Bleedout Default or fBleedoutDefault **0.15 (0.2)**) × max Health; on entering bleedout the regen rate is threshold ÷ **fBleedoutRate 15** (process +0x434, 0xc83c51–0xc83c6f), returned by the Health regen function 0xcc8e40 in life states 7–8; × fEssentialDownCombatHealthRegenMult 0.75 in combat, perk entry 6, HealRateMult; skipped when actor +0x43c bit 5 is set ◇ (NoBleedoutRecovery). So about 15 s to regain the threshold ◇ (per-second unit). | 0x6c9b10; 0xc83c51; 0xcc8fb8 | ✔ |
+| Essential: down for **fEssentialDeathTime 20 (30)** when in combat and the player is in its combat group or 0xc7b260 (◇ hostility) holds against the player (0xc83cc1); **otherwise fEssentialCompanionDeathTime 10 s** (0xc83cd7), not only for companions. Health floor fEssentialNPCMinimumHealth −30 for essential or protected (0x43c bits 18/19, 0xc5b3e0) with no attacker test in that clamp; bEssentialTakeNoDamage 1. "Protected dies to the player only" was not found in code ◇. | 0xc83cc1, 0xccc2c6 | ✔ |
+| **Criticals roll for every attacker** from the engine-only AV **CritChance** (ActorValue +0xA0, read by 0x6cc2e0; NPC base not read ◇) × 0.01 against a random float, perk entries 1 (attacker) and 0x11 (target) (V.A.T.S. 0x9a); skipped for IgnoreCritical or damage-prediction hits; damage = (WEAP Crit Damage Mult − 1) × damage, perk entry 2; the crit spell, or on death only. | 0xe3a8ee–0xe3aa4f | ✔ |
+
+## Side by side, and what we convert
+
+Our human NPCs use Fallout4.esm's HumanRace, so its HumanBodyPartData.
+Own-rig creatures get their template's FO4 body parts on their bones
+(`rig/records.body_parts`), flags cut to the two hit-reaction bits
+(`PART_FLAGS_KEPT` 0x06). No injury setting is overridden.
+
+| Rule | FNV / FO3 | FO4 | Ours |
+|---|---|---|---|
+| Limb Health share | legs 25 %, torso 60 % | legs 35 %, torso 75 % | FO4's for humans; the template's for own-rig creatures |
+| Limb damage | hit ÷ part share, player × 0.5 | the same, cut by armor; player × 1 | Engine's |
+| Crippled legs | NPC × 0.85 / 0.75 speed | speed mults player only (0xddc9a0) ✔; an NPC with one leg at 0 gets keyword `ActorMobilityInjuredLeft` / `Right` (a behavior-graph limp), with both it is **knocked down** until a leg heals (`bActorMobilityNotFullyCrippled` false) (0xcccc12–0xcccdb0) ✔ | Engine's; whether our own-rig graphs answer the keyword and the knockdown is unchecked |
+| Crippled arm | drops the weapon (right arm, or left with a two-handed weapon) | **an NPC's right arm only** drops the weapon (0xc898c0: RightAttackCondition at 0xc89a14 → drop 0xc61c00; also when that AV reaches 0, 0xccb4a2); the player never drops; no left-arm or two-handed drop; disarm otherwise only by the `DisarmEffect` archetype (Big Leagues perk, weapon mods); iWeaponCriticalHitDropChance is never read ✔ | Engine's |
+| Ordinary-hit flinch | none | stagger by weapon (melee page) | see [melee](fallout_melee_combat.md) |
+| Explosion knockdown | formula by Agility | same formula, Agility 50 | Engine's; EXPL flags carried ◇ |
+| Explode on a kill | 75 % × part % (crippled limb) | 0 unless Absolute | **Humans never explode from the death roll** (no human part is Absolute); they can from the Bloody Mess path ✔ and, as a theory, from the crippled-part roll at 50 % ◇; own-rig creatures **never sever or explode** (flags cut) |
+| Sever on a kill | 50 % (crippled limb) | 20 % | FO4's for humans; none for own-rig creatures |
+| Essential down | 10 s | 20 s in a fight with the player, else 10 s; bleedout | ACBS Essential copied (`actor_data`); companions via `F3NV_Hardcore` |
+| Criticals | every attacker, CritChance × Crit % Mult | every attacker, AV + perks | FNV's formula in the combat perk (`spike/criticals.py`) |
+
+## Summary for the run session
+
+1. **Own-rig creatures never dismember or explode.** `body_parts` keeps
+   only the hit-reaction flags (0x06), dropping Severable, Explodable and
+   On Cripple. FNV's creatures sever at 50 % and explode at 75 % × part %
+   on a kill. Lever: keep the template's gore flags where the rig has limb
+   models, else take FNV's part flags and explode % (needs limb models and
+   debris; ◇ what a rig lacks).
+2. **Gore chances differ even for humans**: FO4's ESM sets
+   iCombatExplodePartChance 0 and dismember 20; FNV's 75 and 50. A GMST
+   override (global, also hits FO4 content) would restore FNV's odds.
+3. **Player limbs take twice FNV's damage** (fCombatPlayerLimbDamageMult 1
+   against 0.5; ◇ that FNV's applies to the player); NPC limbs get FO4's
+   armor cut. A GMST override fixes the first.
+4. **Crippled NPC legs work differently** (read in the exe): FNV slows the
+   NPC to 0.85 / 0.75; FO4 makes one crippled leg a behavior-graph limp
+   (mobility keywords) and two a knockdown until a leg heals. An NPC with
+   both legs crippled lies down in ours, runs on in FNV.
+5. **Essential down time** 20 s in a fight with the player (else 10 s)
+   against FNV's 10 s, with bleedout instead of a fall. Matches in intent.
+7. **A Bloody Mess NPC or player explodes humans in FO4 too** (read in the
+   exe): the path keys on the attacker's bloodyMess actor value, not on the
+   body part. A crippled human limb also has its own 50 % explode roll ◇
+   (gate not fully read).
+6. Criticals already follow FNV's formula; knockdown uses the same formula,
+   with Agility fixed at 50.
