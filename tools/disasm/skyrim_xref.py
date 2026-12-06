@@ -23,6 +23,9 @@ Usage:
     # xref a setting by name in one step (finds object, xrefs its value field)
     python tools/disasm/skyrim_xref.py --exe <exe> --setting-xref fActivatePickRadius
 
+    # who CALLS these functions (direct E8 call / E9 jmp sites; no index needed)?
+    python tools/disasm/skyrim_xref.py --exe <exe> --calls 0xcdab40
+
 The instruction index is cached in the scratch dir so repeated queries are fast.
 """
 
@@ -34,6 +37,8 @@ import struct
 import sys
 import tempfile
 
+import numpy as np
+
 try:
     import pefile
 except ImportError:
@@ -44,6 +49,10 @@ try:
 except ImportError:
     sys.exit('capstone required: pip install capstone')
 
+
+# ---------------------------------------------------------------------------
+# Image and memory-operand index
+# ---------------------------------------------------------------------------
 
 class Image:
     def __init__(self, path):
@@ -144,16 +153,23 @@ def build_index(img, cache_dir):
 SETTING_STRIDE = 0x18
 
 
+#: Bytes a setting name ("fFoo:Section") is made of.
+NAME_BYTES = re.compile(rb'[A-Za-z0-9_:]+$')
+
+
+def name_start(data, at):
+    """Offset where the setting name running back from offset `at` begins."""
+    m = NAME_BYTES.search(data, max(0, at - 128), at + 1)
+    return m.start() if m else at
+
+
 def find_settings(img, pattern):
-    """Locate Setting objects in .data whose name string matches `pattern`."""
+    """Setting objects whose name contains `pattern` (any case), found by the pointer to the name's start."""
     rx = re.compile(re.escape(pattern.encode()), re.I)
     hits = []
-    for m in rx.finditer(img.data):
-        srva = img.off_to_rva(m.start())
+    for start in sorted({name_start(img.data, m.start()) for m in rx.finditer(img.data)}):
+        srva = img.off_to_rva(start)
         if srva is None:
-            continue
-        # must be the start of a C string
-        if m.start() > 0 and img.data[m.start() - 1] not in (0, 0x20):
             continue
         sva = img.base + srva
         ptr = struct.pack('<Q', sva)
@@ -190,7 +206,36 @@ def fmt_setting(s):
         n, s['obj_rva'], s['value_rva'], v)
 
 
-def main():
+# ---------------------------------------------------------------------------
+# Call sites
+# ---------------------------------------------------------------------------
+
+#: Opcodes of a direct rel32 call and jmp.
+CALL_OPS = (0xE8, 0xE9)
+
+
+def direct_callers(img, targets):
+    """{target RVA: [RVA of each E8/E9 rel32 whose destination is it]} over .text; a byte scan, so a hit inside
+    another instruction's bytes is possible but rare."""
+    tva, tve, tpr = img.text()
+    buf = np.frombuffer(img.data[tpr:tpr + (tve - tva)], dtype=np.uint8)
+    n = len(buf) - 5
+    rel = buf[1:n + 1].astype(np.int64)
+    for k in (1, 2, 3):
+        rel |= buf[1 + k:n + 1 + k].astype(np.int64) << (8 * k)
+    rel = np.where(rel >= 2 ** 31, rel - 2 ** 32, rel)
+    sites = np.arange(n)
+    dest = tva + sites + 5 + rel
+    is_branch = np.isin(buf[:n], CALL_OPS)
+    return {t: [int(tva + s) for s in sites[(dest == t) & is_branch]] for t in targets}
+
+
+# ---------------------------------------------------------------------------
+# Command line
+# ---------------------------------------------------------------------------
+
+def parse_args():
+    """The command line's arguments."""
     ap = argparse.ArgumentParser()
     ap.add_argument('--exe', required=True)
     ap.add_argument('--cache', default=os.path.join(
@@ -199,11 +244,27 @@ def main():
     ap.add_argument('--setting', help='exact-ish INI setting name to resolve')
     ap.add_argument('--setting-search', help='substring search over settings')
     ap.add_argument('--setting-xref', help='resolve setting then xref its value')
-    args = ap.parse_args()
+    ap.add_argument('--calls', nargs='*', help='function RVAs (hex): list direct call/jmp sites')
+    return ap.parse_args()
 
+
+def print_callers(img, rvas):
+    """Print each function RVA's direct call/jmp sites (direct_callers)."""
+    for t, sites in direct_callers(img, [int(x, 16) for x in rvas]).items():
+        print('=== callers of 0x%08x : %d' % (t, len(sites)))
+        for site in sites:
+            print('    0x%08x' % site)
+
+
+def main():
+    """Resolve settings, list memory-operand xrefs or direct callers, as the arguments ask."""
+    args = parse_args()
     img = Image(args.exe)
     print('%s imagebase=0x%x' % (os.path.basename(args.exe), img.base))
 
+    if args.calls:
+        print_callers(img, args.calls)
+        return
     if args.setting_search or args.setting:
         pat = args.setting_search or args.setting
         for s in find_settings(img, pat):

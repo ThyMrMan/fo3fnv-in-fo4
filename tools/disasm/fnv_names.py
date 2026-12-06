@@ -3,8 +3,11 @@ Xbox 360 prototype symbols' (nv-rs's engine map).
 
     py -3.14 -m tools.disasm.fnv_names 0x741500 0093e860       # names of these addresses
     py -3.14 -m tools.disasm.fnv_names --find "CaravanMenu::"   # functions whose name in either source matches
+    py -3.14 -m tools.disasm.fnv_names --setting "fCombatDist|11c36e8|^1686 "  # the decomp's float settings
 
-A function inside another (a crash or disassembly address) prints the function holding it.
+A function inside another (a crash or disassembly address) prints the function holding it. The decomp names float
+settings `originalRuntimeFloatSetting<n>`; --setting prints each one's number, address, real name and default, read
+from the installed FalloutNV.exe (its data is not encrypted).
 
 See: docs/fork/research/fnv_decomp.md#names
 """
@@ -14,13 +17,19 @@ import bisect
 import csv
 import json
 import re
+import struct
 from pathlib import Path
+
+from fo4_import.base.exe_settings import EXE
 
 ROOT = Path(__file__).resolve().parents[2]
 UNITS = ROOT / 'references' / 'fnv_decomp' / 'build' / 'units.json'
 ENGINE_MAP = ROOT / 'references' / 'nv-rs' / 'engine_map.tsv'
 #: A decomp name made from an address (FUN_00741500, fnv_00741500, a *_shell class), not a real one.
 PLACEHOLDER = re.compile(r'(FUN_|fnv_|DAT_)[0-9a-f]{8}|_shell|__Dummy_', re.I)
+#: A float setting's global in units.json: its name string, its default, or the setting object the code reads.
+SETTING_GLOBAL = re.compile(
+    r'"\?(runtimeFloatSettingKey|runtimeFloatSettingDefault|originalRuntimeFloatSetting)(\d+)@@[^"]*": "(0x[0-9a-f]+)"')
 
 
 def demangle(symbol: str) -> str:
@@ -53,6 +62,37 @@ def engine_map(path: Path = ENGINE_MAP) -> dict:
     return {int(r['address'], 16): (r['name'], r['name_tier'], r['unit']) for r in csv.DictReader(lines, delimiter='\t')}
 
 
+def image_reader(data: bytes):
+    """read(va, n): `n` bytes of 32-bit PE image `data` at virtual address `va`; b'' outside its sections' file bytes."""
+    pe = struct.unpack_from('<I', data, 0x3C)[0]
+    count, optional = struct.unpack_from('<H', data, pe + 6)[0], struct.unpack_from('<H', data, pe + 20)[0]
+    base = struct.unpack_from('<I', data, pe + 52)[0]
+    sections = [struct.unpack_from('<III', data, pe + 24 + optional + 40 * i + 12) for i in range(count)]
+
+    def read(va: int, n: int) -> bytes:
+        """`n` bytes at `va`."""
+        rva = va - base
+        for start, size, raw in sections:
+            if start <= rva < start + size:
+                return data[raw + rva - start:raw + rva - start + n]
+        return b''
+    return read
+
+
+def float_settings(exe: Path = EXE, path: Path = UNITS) -> list:
+    """[(n, address of originalRuntimeFloatSetting<n>, name, default)] from units.json and `exe`'s data."""
+    found = {}
+    for kind, n, address in SETTING_GLOBAL.findall(path.read_text(encoding='utf-8')):
+        found.setdefault(int(n), {})[kind] = int(address, 16)
+    read = image_reader(exe.read_bytes())
+    out = []
+    for n, at in sorted(found.items()):
+        name = read(at.get('runtimeFloatSettingKey', 0), 80).split(b'\0')[0].decode('latin1') or '?'
+        raw = read(at.get('runtimeFloatSettingDefault', 0), 4)
+        out.append((n, at.get('originalRuntimeFloatSetting', 0), name, struct.unpack('<f', raw)[0] if raw else '?'))
+    return out
+
+
 def holder(functions: dict, starts: list, address: int) -> 'int | None':
     """The start of the decomp function whose body holds `address`, or None."""
     at = bisect.bisect_right(starts, address) - 1
@@ -75,7 +115,15 @@ def main(argv: list = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('addresses', nargs='*', help='hex addresses, with or without 0x')
     ap.add_argument('--find', help='regex matched against both names (case-insensitive)')
+    ap.add_argument('--setting', help="regex matched against each float setting's line: number, address, name")
     args = ap.parse_args(argv)
+    if args.setting:
+        pattern = re.compile(args.setting, re.I)
+        for n, address, name, default in float_settings():
+            text = f'{n} {address:08x} {name} = {default}'
+            if pattern.search(text):
+                print(text)
+        return
     functions, xbox = decomp(), engine_map()
     if not xbox:
         print(f'no engine map at {ENGINE_MAP}: Xbox names left out')
