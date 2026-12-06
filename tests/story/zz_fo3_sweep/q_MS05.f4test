@@ -1,0 +1,64 @@
+# FNV_MS05 (source MS05): 6 stages
+case MS05
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS05 == 1 | run startquest FNV_MS05
+check until 10 GetQuestRunning FNV_MS05 == 1 | FNV_MS05 start
+check errors | FNV_MS05 start
+# stage 10 route talk: info 00038AD1
+unless GetStageDone FNV_MS05 10 == 1 | check run player.moveto {Fallout3.esm:000388E0} | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check look {Fallout3.esm:000388E0} | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check talk 30 {Fallout3.esm:000388E0} | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check look {Fallout3.esm:000388E0} | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check choose 20 Yes, of course! || Here, maybe this will shut you up. <Give a Nuka-Cola Quantum.> | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check choose 20 Yes, of course! || - | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check heard 60 Sierra Petrovita 00038AD1 | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check bye | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check until 10 GetStageDone FNV_MS05 10 == 1 | FNV_MS05 stage 10: the route
+unless GetStageDone FNV_MS05 10 == 1 | run setstage FNV_MS05 10
+check until 10 GetStageDone FNV_MS05 10 == 1 | FNV_MS05 stage 10
+check errors | FNV_MS05 stage 10
+# stage 15 route wait: package MS05SierraPetrovitaTourStart
+unless GetStageDone FNV_MS05 15 == 1 | check until 60 GetStageDone FNV_MS05 15 == 1 | FNV_MS05 stage 15: the route
+unless GetStageDone FNV_MS05 15 == 1 | run setstage FNV_MS05 15
+check until 10 GetStageDone FNV_MS05 15 == 1 | FNV_MS05 stage 15
+check errors | FNV_MS05 stage 15
+# stage 20 route talk: info 00038B93
+unless GetStageDone FNV_MS05 20 == 1 | check run player.moveto {Fallout3.esm:000388E0} | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check look {Fallout3.esm:000388E0} | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check talk 30 {Fallout3.esm:000388E0} | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check look {Fallout3.esm:000388E0} | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check choose 20 Just cut to the chase. What's this proposition? || So, that's where I come in, I guess. || I think I'd rather be smacked in the head with a blunt instrument. | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check choose 20 Okay, Sierra. You've got a deal. || I'm looking to make some cash. Any opportunities here? | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check choose 20 Tell you what. You tell me first, and I'll consider taking the tour. || - | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check choose 20 Just cut to the chase. What's this proposition? || - | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check choose 20 Okay, Sierra. You've got a deal. || - | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check heard 60 Sierra Petrovita 00038B93 | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check bye | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check until 10 GetStageDone FNV_MS05 20 == 1 | FNV_MS05 stage 20: the route
+unless GetStageDone FNV_MS05 20 == 1 | run setstage FNV_MS05 20
+check until 10 GetStageDone FNV_MS05 20 == 1 | FNV_MS05 stage 20
+check errors | FNV_MS05 stage 20
+# stage 30 route wait: quest script MS05QuestScript
+unless GetStageDone FNV_MS05 30 == 1 | check until 60 GetStageDone FNV_MS05 30 == 1 | FNV_MS05 stage 30: the route
+unless GetStageDone FNV_MS05 30 == 1 | run setstage FNV_MS05 30
+check until 10 GetStageDone FNV_MS05 30 == 1 | FNV_MS05 stage 30
+check errors | FNV_MS05 stage 30
+# stage 100 route wait: quest script MS05QuestScript
+unless GetStageDone FNV_MS05 100 == 1 | check until 60 GetStageDone FNV_MS05 100 == 1 | FNV_MS05 stage 100: the route
+unless GetStageDone FNV_MS05 100 == 1 | run setstage FNV_MS05 100
+check until 10 GetStageDone FNV_MS05 100 == 1 | FNV_MS05 stage 100
+check errors | FNV_MS05 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS05 == 1 | run startquest FNV_MS05
+check until 10 GetQuestRunning FNV_MS05 == 1 | FNV_MS05 start
+check errors | FNV_MS05 start
+# stage 250 route kill: object script SierraPetrovitaScript
+unless GetStageDone FNV_MS05 250 == 1 | check run {Fallout3.esm:000388E0}.kill | FNV_MS05 stage 250: the route
+unless GetStageDone FNV_MS05 250 == 1 | check until 10 GetStageDone FNV_MS05 250 == 1 | FNV_MS05 stage 250: the route
+unless GetStageDone FNV_MS05 250 == 1 | run setstage FNV_MS05 250
+check until 10 GetStageDone FNV_MS05 250 == 1 | FNV_MS05 stage 250
+check errors | FNV_MS05 stage 250
+end

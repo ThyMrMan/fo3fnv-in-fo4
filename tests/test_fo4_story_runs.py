@@ -362,3 +362,46 @@ def test_the_queue_smokes_each_profile_once_and_skips_what_depends_on_a_failure(
     assert smokes == ['P', 'R'] and ran == [('A', ''), ('B', 'two'), ('D', '')]
     assert done['F']['status'] == done['G']['status'] == Q.SKIPPED
     assert json.loads((tmp_path / 'summary.json').read_text(encoding='utf-8')) == done
+
+
+def test_a_record_job_needs_a_known_game_and_no_profile():
+    """A recording names a recorded game and only the recorder's options; it is one job kind, not two."""
+    good = {'name': 'r', 'record': {'game': 'falloutnv', 'menu': 'coc X', 'seconds': 60}}
+    assert Q.problems([good]) == []
+    found = '\n'.join(Q.problems([{'name': 'a', 'record': {'game': 'oblivion', 'speed': 2}},
+                                  {'name': 'b', 'record': {'game': 'fallout3'}, 'cases': ['x']},
+                                  {'name': 'c', 'cases': ['tests/story/none']}]))
+    for part in ('a: unknown record key speed', 'a: record game must be one of', 'b: needs one of', 'c: needs a profile'):
+        assert part in found
+    bad = Q.problems([{'name': 'd', 'record': {'game': 'falloutnv', 'case': ['tests/story/none'], 'sex': 'x'}}])
+    assert bad == ['d: no case file tests/story/none', 'd: sex must be male or female']
+
+
+def test_a_record_job_converts_its_cases_before_sending(tmp_path, monkeypatch):
+    """Cases are converted here (where the export is) with the sex, from `from` through `to`; `repeat` and
+    `keep_going` pass through."""
+    calls, wrote = [], []
+    monkeypatch.setattr(Q.L, 'push_checkout', lambda cfg: None)
+    monkeypatch.setattr(Q, 'call', lambda folder, log, *args: calls.append(args) or 0)
+    monkeypatch.setattr(Q.source_case, 'write', lambda paths, game, values, out, first, last:
+                        wrote.append((values, first, last)) or out)
+    job = {'name': 'r', 'record': {'game': 'falloutnv', 'case': ['tests/story/fnv_opening'], 'sex': 'female',
+                                   'repeat': 2, 'from': 'vcg01_b', 'keep_going': True}}
+    assert Q.problems([job]) == []
+    Q.run_queue({}, [job], tmp_path)
+    assert wrote == [({'SEX': 'female'}, 'vcg01_b', '')]
+    assert calls[0][-7:] == ('--repeat', 2, '--keep-going', '--case', 'temp/source_cases/r.srcase', '--set',
+                             'SEX=female')
+
+
+def test_a_record_job_runs_the_recorder_without_a_smoke_run(tmp_path, monkeypatch):
+    """The recording's options pass after `--`; its timeline's lines are counted from the fetched logs."""
+    calls = []
+    monkeypatch.setattr(Q.L, 'push_checkout', lambda cfg: None)
+    monkeypatch.setattr(Q, 'call', lambda folder, log, *args: calls.append(args) or 0)
+    timeline = tmp_path / 'r' / 'logs' / Q.L.RECORD_DIR.name / 'falloutnv_timeline.log'
+    timeline.parent.mkdir(parents=True)
+    timeline.write_text('0|start\n5|cell|1\n', encoding='utf-8')
+    done = Q.run_queue({}, [{'name': 'r', 'record': {'game': 'falloutnv', 'until': 'cell', 'seconds': 60}}], tmp_path)
+    assert calls[0] == ('fo4_laptop', 'record', '--game', 'falloutnv', '--', '--seconds', 60, '--until', 'cell')
+    assert done['r'] == {'status': Q.PASSED, 'why': '2 timeline lines (exit 0)', 'saved': []}

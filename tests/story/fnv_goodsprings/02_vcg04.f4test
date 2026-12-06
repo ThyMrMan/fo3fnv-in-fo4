@@ -1,0 +1,12 @@
+# Fallout: New Vegas's Goodsprings, part 2: leaving it. VCG01 200 starts VCG04 (Player Character Revision); its quest
+# script shows VCG04Message once the player is in WastelandNV east of x -59433, or north of y 14752 or south of
+# y -21205. A player picks "Finished - Travel Onward" (button 2), which stops VCG04; Enter alone picks "Edit Name",
+# whose rename shows the box again. Follows tests/story/fnv_goodsprings/01_vcg02.f4test; one file for both games.
+
+case vcg04_leave_goodsprings
+until 10 GetQuestRunning FNV_VCG04 == 1
+run cow FNV_WastelandNV -12 -2                        # east of Goodsprings' border (grid x -12 is x -49152)
+ready 120
+answer 60 Finished - Travel Onward
+until 30 GetQuestRunning FNV_VCG04 == 0
+end

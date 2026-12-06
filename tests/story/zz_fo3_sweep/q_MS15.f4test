@@ -1,0 +1,93 @@
+# FNV_MS15 (source MS15): 6 stages
+case MS15
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS15 == 1 | run startquest FNV_MS15
+check until 10 GetQuestRunning FNV_MS15 == 1 | FNV_MS15 start
+check errors | FNV_MS15 start
+# stage 10 route talk: info 0001D5C5
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check run player.moveto {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check look {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check talk 30 {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check look {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check choose 20 Not now. Maybe another time. || It's an interesting collection of garbage. || Well, I've looked around a bit. || Before you continue... I have the Declaration of Independence. | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check choose 20 All right, I'll bite. Which document is missing? || It's an interesting collection of garbage. || Yes... I recovered it all by myself. || - | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check choose 20 Skip the history lesson, professor. || All right, I'll bite. Which document is missing? || Well, I've looked around a bit. || - | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check choose 20 Not now. Maybe another time. || Skip the history lesson, professor. || It's an interesting collection of garbage. || - | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check choose 20 Not now. Maybe another time. || All right, I'll bite. Which document is missing? || - | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check choose 20 Skip the history lesson, professor. || - | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check choose 20 Not now. Maybe another time. || - | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check heard 60 Abraham Washington 0001D5BB | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check bye | FNV_MS15 stage 10: talk 1 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS15_WeTalked == 1 | FNV_MS15 stage 10: the route
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check run set TES4QVar_MS15_WeTalked to 1 | FNV_MS15 stage 10: the route
+unless GetStageDone FNV_MS15 10 == 1 | check run player.moveto {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check look {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check talk 30 {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check look {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check choose 20 I'd love to be a part of history, and bring you the Declaration. || It's an interesting collection of garbage. || Well, I've looked around a bit. || Before you continue... I have the Declaration of Independence. | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check choose 20 All right, I'll bite. Which document is missing? || It's an interesting collection of garbage. || Yes... I recovered it all by myself. || - | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check choose 20 Skip the history lesson, professor. || All right, I'll bite. Which document is missing? || Well, I've looked around a bit. || - | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check choose 20 I'd love to be a part of history, and bring you the Declaration. || Skip the history lesson, professor. || It's an interesting collection of garbage. || - | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check choose 20 I'd love to be a part of history, and bring you the Declaration. || All right, I'll bite. Which document is missing? || - | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check choose 20 Skip the history lesson, professor. || - | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check choose 20 I'd love to be a part of history, and bring you the Declaration. || - | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check heard 60 Abraham Washington 0001D5C5 | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check bye | FNV_MS15 stage 10: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 10 == 1 | check until 10 GetStageDone FNV_MS15 10 == 1 | FNV_MS15 stage 10: the route
+unless GetStageDone FNV_MS15 10 == 1 | run setstage FNV_MS15 10
+check until 10 GetStageDone FNV_MS15 10 == 1 | FNV_MS15 stage 10
+check errors | FNV_MS15 stage 10
+# stage 30 route gap: no route
+unless GetStageDone FNV_MS15 30 == 1 | run setstage FNV_MS15 30
+check until 10 GetStageDone FNV_MS15 30 == 1 | FNV_MS15 stage 30
+check errors | FNV_MS15 stage 30
+# stage 40 route wait: quest script MS15QuestScript
+unless GetStageDone FNV_MS15 40 == 1 | check until 60 GetStageDone FNV_MS15 40 == 1 | FNV_MS15 stage 40: the route
+unless GetStageDone FNV_MS15 40 == 1 | run setstage FNV_MS15 40
+check until 10 GetStageDone FNV_MS15 40 == 1 | FNV_MS15 stage 40
+check errors | FNV_MS15 stage 40
+# stage 50 route wait: quest script MS15QuestScript
+unless GetStageDone FNV_MS15 50 == 1 | check until 60 GetStageDone FNV_MS15 50 == 1 | FNV_MS15 stage 50: the route
+unless GetStageDone FNV_MS15 50 == 1 | run setstage FNV_MS15 50
+check until 10 GetStageDone FNV_MS15 50 == 1 | FNV_MS15 stage 50
+check errors | FNV_MS15 stage 50
+# stage 60 route take: object script MS15DeclarationFinalRefScript
+unless GetStageDone FNV_MS15 60 == 1 | check run player.additem {Fallout3.esm:00003A7A} 1 | FNV_MS15 stage 60: the route
+unless GetStageDone FNV_MS15 60 == 1 | check until 10 GetStageDone FNV_MS15 60 == 1 | FNV_MS15 stage 60: the route
+unless GetStageDone FNV_MS15 60 == 1 | run setstage FNV_MS15 60
+check until 10 GetStageDone FNV_MS15 60 == 1 | FNV_MS15 stage 60
+check errors | FNV_MS15 stage 60
+# stage 100 route talk: info 00020555
+# stage 100 else talk: info 000B3E70
+# stage 100 else talk: info 0006F766
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check run player.moveto {Fallout3.esm:00003A77} | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check look {Fallout3.esm:00003A77} | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check talk 30 {Fallout3.esm:00003A77} | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check look {Fallout3.esm:00003A77} | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check choose 20 Nope, not interested. || Yep. I sure am. || Sure, let's team up. | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check choose 20 What do you mean "fellow relic hunter"? || - | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check choose 20 What are you proposing? || - | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check choose 20 Nope, not interested. || Sure, let's team up. || - | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check heard 60 Sydney 0001D5C7,0001D5CD | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check bye | FNV_MS15 stage 100: talk 1 with Sydney
+unless GetStageDone FNV_MS15 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS15_SydneyJoin == 2 | FNV_MS15 stage 100: the route
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 2 | check run set TES4QVar_MS15_SydneyJoin to 2 | FNV_MS15 stage 100: the route
+unless GetStageDone FNV_MS15 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS15_SydneyJoin == 0 | FNV_MS15 stage 100: the route
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 0 | check run set TES4QVar_MS15_SydneyJoin to 0 | FNV_MS15 stage 100: the route
+unless GetStageDone FNV_MS15 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | FNV_MS15 stage 100: the route
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check run set TES4QVar_MS15_SydneyJoin to 1 | FNV_MS15 stage 100: the route
+unless GetStageDone FNV_MS15 100 == 1 | check run player.moveto {Fallout3.esm:0001E769} | FNV_MS15 stage 100: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 100 == 1 | check look {Fallout3.esm:0001E769} | FNV_MS15 stage 100: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 100 == 1 | check talk 30 {Fallout3.esm:0001E769} | FNV_MS15 stage 100: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 100 == 1 | check look {Fallout3.esm:0001E769} | FNV_MS15 stage 100: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 100 == 1 | check choose 20 I have the Declaration of Independence. || Before you continue... I have the Declaration of Independence. || Sydney and I have the Declaration of Independence. | FNV_MS15 stage 100: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 100 == 1 | check choose 20 Yes... I recovered it all by myself. || - | FNV_MS15 stage 100: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 100 == 1 | check choose 20 I have the Declaration of Independence. || Sydney and I have the Declaration of Independence. || - | FNV_MS15 stage 100: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 100 == 1 | check heard 60 Abraham Washington 00020555,000B3E70,0006F766 | FNV_MS15 stage 100: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 100 == 1 | check bye | FNV_MS15 stage 100: talk 2 with Abraham Washington
+unless GetStageDone FNV_MS15 100 == 1 | check until 10 GetStageDone FNV_MS15 100 == 1 | FNV_MS15 stage 100: the route
+unless GetStageDone FNV_MS15 100 == 1 | run setstage FNV_MS15 100
+check until 10 GetStageDone FNV_MS15 100 == 1 | FNV_MS15 stage 100
+check errors | FNV_MS15 stage 100
+end

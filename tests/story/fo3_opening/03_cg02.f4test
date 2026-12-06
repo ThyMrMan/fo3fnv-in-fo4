@@ -28,6 +28,8 @@ closed 60 DialogueMenu
 end
 
 case cg02_butch
+until 60 GetStageDone FNV_CG02 16 == 1                # Butch, Wally and Paul seated: earlier, the two push the player off on their way to their seats
+walk {Fallout3.esm:0300F3} 100                        # up to his booth: CG02ButchFindPlayer greets only within 150, and Palmer's spot is at its edge
 menu 120 DialogueMenu                                 # his force greet once the player has the sweetroll
 choose 60 You can have it. I don't even like sweetrolls.  # CG02ButchA3: ButchHasSweetroll, the sweetroll taken
 until 60 player.GetItemCount FNV_CG02Sweetroll == 0
@@ -109,7 +111,8 @@ until 30 GetStageDone FNV_CG02 70 == 1
 end
 
 case cg02_dad_after_radroach
-menu 120 DialogueMenu                                 # CG02DadGreetPlayerAboutRadroach: "Good work! ... Let's get a picture together."
+walk {Fallout3.esm:0300EF} 100                        # back to Dad: from the radroach (about 500 off) he never greets
+menu 120 DialogueMenu                                 # CG02DadGreetPlayerAboutPicture (70, within 200): "Good work! ... Let's get a picture together."
 heard 60 Dad 01F9C6                                   # a goodbye; its end result sets 80
 until 60 GetStageDone FNV_CG02 80 == 1
 closed 60 DialogueMenu

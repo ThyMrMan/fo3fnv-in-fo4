@@ -1,6 +1,8 @@
 """The story cases' `choose`: which listed prompt a case's words pick; `talk`: activating again until the menu."""
 from types import SimpleNamespace
 
+import pytest
+
 from tools.live import fo4_story_talk as talk
 from tools.live.game_bridge import BridgeError
 
@@ -22,7 +24,7 @@ def test_talk_activates_again_until_the_dialogue_menu_opens(monkeypatch):
     monkeypatch.setattr(talk, 'wait_status', waited)
     monkeypatch.setattr(talk, 'accept_boxes', lambda bridge, front: None)
     monkeypatch.setattr(talk, 'in_dialogue', lambda bridge, ref: True)
-    monkeypatch.setattr(talk, 'walk', lambda bridge, rest, front: sent.append('walk ' + rest))
+    monkeypatch.setattr(talk, 'approach', lambda bridge, ref, near, front: sent.append('walk %s %d' % (ref, near)))
     talk.talk(SimpleNamespace(status=lambda: {'menus': []}), '60 0002BF4F0', lambda rest: (60.0, rest.split()[1]),
               lambda: None)
     assert sent == ['0002BF4F0', 'walk 0002BF4F0 64', '0002BF4F0', 'look 0002BF4F0']
@@ -45,7 +47,7 @@ def test_someone_in_the_way_who_answers_is_left_and_the_player_steps_nearer(monk
     monkeypatch.setattr(talk, 'accept_boxes', lambda bridge, front: None)
     monkeypatch.setattr(talk, 'in_dialogue', lambda bridge, ref: next(speakers))
     monkeypatch.setattr(talk, 'bye', lambda bridge, rest, front: sent.append('bye'))
-    monkeypatch.setattr(talk, 'walk', lambda bridge, rest, front: sent.append('walk ' + rest))
+    monkeypatch.setattr(talk, 'approach', lambda bridge, ref, near, front: sent.append('walk %s %d' % (ref, near)))
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: None)
     talk.talk(SimpleNamespace(status=lambda: {'menus': []}), '60 082BF4F0', lambda rest: (60.0, rest.split()[1]),
               lambda: None)
@@ -74,18 +76,32 @@ def test_an_open_notice_box_is_accepted_before_talking(monkeypatch):
     assert keys == [talk.hidden_launch.SCAN_ENTER]
 
 
-def test_choose_presses_again_when_the_list_stays(monkeypatch):
-    """A lost key press leaves the same list shown; choose presses again, and stops once the list hides."""
-    listed = ["Yes, ma'am.", 'Oh, you did not have to.']
-    shown, keys = iter([listed] * 14 + [[]]), []
-    monkeypatch.setattr(talk, 'options', lambda bridge: next(shown))
+class Menu:
+    """Our dialogue menu's list as `read` sees it: scrolled to `top`, hidden once a pick is taken."""
+
+    def __init__(self, refusals: int, top: int = 0):
+        """A shown list that refuses the first `refusals` picks."""
+        self.refusals, self.top, self.picked, self.shown = refusals, top, [], True
+
+    def read(self, bridge, path: str):
+        """The movie's value at `path`; `.pick N` picks item N."""
+        if '.pick ' in path:
+            self.picked.append(int(path.rsplit(' ', 1)[1]))
+            self.shown = len(self.picked) <= self.refusals
+            return None
+        return self.top if path.endswith('.top') else self.shown
+
+
+def test_choose_picks_through_the_list_and_again_only_when_refused(monkeypatch):
+    """No key press: the list's own pick of the item (its top plus the row); a refused pick leaves the list up and
+    is tried again, a taken one hides it and ends the step."""
+    menu, keys = Menu(refusals=1, top=3), []
+    monkeypatch.setattr(talk, 'read', menu.read)
+    monkeypatch.setattr(talk, 'options', lambda bridge: ['Hello.', "Yes, ma'am."])
     monkeypatch.setattr(talk.hidden_launch, 'tap_key', keys.append)
-    monkeypatch.setattr(talk, 'PRESS_WAIT', 1.0)
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: None)
-    clock = iter(range(1000))
-    monkeypatch.setattr(talk.time, 'time', lambda: next(clock) * 0.1)
-    talk.choose(None, "60 Yes, ma'am.", lambda: None, lambda rest: (60.0, rest.split(' ', 1)[1]))
-    assert keys == [talk.hidden_launch.SCANCODES['1']] * 2
+    talk.choose(None, "60 Yes, ma'am.", lambda rest: (60.0, rest.split(' ', 1)[1]))
+    assert menu.picked == [4, 4] and keys == []
 
 
 def test_choose_passes_on_nothing_to_pick_when_a_way_already_ended(monkeypatch):
@@ -96,8 +112,25 @@ def test_choose_passes_on_nothing_to_pick_when_a_way_already_ended(monkeypatch):
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: None)
     clock = iter(range(1000))
     monkeypatch.setattr(talk.time, 'time', lambda: next(clock) * 0.5)
-    talk.choose(None, '20 Okay. || -', lambda: None, lambda rest: (20.0, rest.split(' ', 1)[1]))
+    talk.choose(None, '20 Okay. || -', lambda rest: (20.0, rest.split(' ', 1)[1]))
     assert keys == [] and talk.row_of(['Well - maybe.'], '-') == -1
+
+
+@pytest.mark.parametrize('empty_for, picked', [(25, True), (90, False)])
+def test_choose_counts_from_when_the_menu_lists(monkeypatch, empty_for, picked):
+    """A menu empty for 25 s (a long greeting) still gets its 20 s once it lists; one empty past EMPTY_WAIT fails."""
+    clock = [0.0]
+    menu = Menu(refusals=0, top=0)
+    monkeypatch.setattr(talk, 'read', menu.read)
+    monkeypatch.setattr(talk, 'options', lambda bridge: ['Yes.'] if clock[0] >= empty_for else [])
+    monkeypatch.setattr(talk.time, 'time', lambda: clock[0])
+    monkeypatch.setattr(talk.time, 'sleep', lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    if picked:
+        talk.choose(None, '20 Yes.', lambda rest: (20.0, rest.split(' ', 1)[1]))
+        assert menu.picked == [0]
+    else:
+        with pytest.raises(talk.CaseFailed):
+            talk.choose(None, '20 Yes.', lambda rest: (20.0, rest.split(' ', 1)[1]))
 
 
 def test_words_match_a_prompt_plainly():
@@ -118,6 +151,12 @@ def test_leave_alone_is_its_own_row_not_every_row():
     listed = ['ANYTHING I NEED TO KNOW ABOUT THE G.O.A.T.?', '[LEAVE]']
     assert talk.row_of(listed, '[Leave]') == 1
     assert talk.row_of(['[Speech 30] Trust me.'], 'Trust me.') == 0
+
+
+def test_a_tag_alone_matches_the_row_it_leads():
+    """`[END TUTORIAL]` finds the row that tag leads, not the one without it."""
+    listed = ["SURE, I'LL COME WITH YOU.", "[END TUTORIAL] I'VE HAD ENOUGH OF GECKOS FOR ONE DAY."]
+    assert talk.row_of(listed, '[END TUTORIAL]') == 1
 
 
 def test_alternatives_pick_the_first_one_listed():

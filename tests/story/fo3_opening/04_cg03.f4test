@@ -1,7 +1,7 @@
 # Fallout 3's opening on Fallout 4, part 4: CG03, Future Imperfect (the G.O.A.T., age 16).
 # CG02 stage 100 starts CG03; its 0 moves the player to CG03StartMarkerREF and sets 5 (NPCs enabled, the clock
 # set). Dad talks, then force greets; leaving him says his GOODBYE line, which sets 10. In the hall the player walks into
-# Amata's trigger (15); she meets the Tunnel Snakes (20, 25) and the player talks Butch away (30). Mr. Brotch
+# Amata's trigger (15); she meets the Tunnel Snakes (20, 25) and the player tries to talk Butch away (30, else at 40). Mr. Brotch
 # starts the G.O.A.T. (40, 42), the player sits (50), everyone sits (55, 60), his speech asks ten questions, each a
 # CG03Script message box (ShowMessage, GetButtonPressed), then 70. His result line sets 80 and SetTagSkills 3.
 # Leaving through Freddie's trigger sets 90; CG03Script's timer, 100, starts CG04.
@@ -29,9 +29,8 @@ case cg03_butch
 walk 60 {Fallout3.esm:01CE27} 200
 talk 60 {Fallout3.esm:01CE27}
 choose 60 Looks like you're having fun.               # CG03ButchChoiceSpeech
-choose 60 If you keep messing with her, the Overseer is going to come down on your gang.
-until 60 GetStageDone FNV_CG03 30 == 1                # "Maybe you're right. We can deal with her later." (01CDEC)
-bye
+choose 60 If you keep messing with her, the Overseer is going to come down on your gang.   # a Speech challenge, rolled (fo4_source_recording_plan.md#speech-roll)
+bye                                                   # a win: "Maybe you're right..." (01CDEC, 30) ends the talk; a loss: "I'll just be going now."
 end
 
 case cg03_brotch
@@ -39,6 +38,7 @@ walk 120 {Fallout3.esm:01CFB8} 200
 talk 60 {Fallout3.esm:01CFB8}
 choose 60 Sure, I'm ready. I bet I'll ace it!         # CG03BrotchStartA3: 40 and 42
 until 60 GetStageDone FNV_CG03 42 == 1
+until 10 GetStageDone FNV_CG03 30 == 1                # Butch backed off, else 40 sets it (the player ignored Amata)
 bye
 end
 
@@ -100,10 +100,7 @@ case cg03_results
 talk 120 {Fallout3.esm:01CFB8}
 choose 60 Wow! That's what I've always wanted to be. My dreams are finally coming true!    # CG03BrotchA1
 until 60 GetStageDone FNV_CG03 80 == 1
-menu 60 CRUI_LevelUp                                  # SetTagSkills 3: our tags menu
-wait 2
-invoke CRUI_LevelUp ProcessUserEvent XButton 0        # X keeps the three tags the G.O.A.T. suggested
-closed 30 CRUI_LevelUp
+tags                                                  # SetTagSkills 3: the tag menu, keeping the three the G.O.A.T. suggested
 closed 60 DialogueMenu
 end
 

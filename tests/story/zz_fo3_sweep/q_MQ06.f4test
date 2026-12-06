@@ -1,0 +1,101 @@
+# FNV_MQ06 (source MQ06): 9 stages
+case MQ06
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MQ06 == 1 | run startquest FNV_MQ06
+check until 10 GetQuestRunning FNV_MQ06 == 1 | FNV_MQ06 start
+check errors | FNV_MQ06 start
+# stage 0 route gap: no route
+unless GetStageDone FNV_MQ06 0 == 1 | run setstage FNV_MQ06 0
+check until 10 GetStageDone FNV_MQ06 0 == 1 | FNV_MQ06 stage 0
+check errors | FNV_MQ06 stage 0
+# stage 5 route wait: stage MQ06
+unless GetStageDone FNV_MQ06 5 == 1 | check until 10 GetStageDone FNV_MQ06 5 == 1 | FNV_MQ06 stage 5: the route
+unless GetStageDone FNV_MQ06 5 == 1 | run setstage FNV_MQ06 5
+check until 10 GetStageDone FNV_MQ06 5 == 1 | FNV_MQ06 stage 5
+check errors | FNV_MQ06 stage 5
+# stage 10 route talk: info 000239A3
+unless GetStageDone FNV_MQ06 10 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ06 stage 10: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ06 10 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ06 stage 10: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ06 10 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ06 stage 10: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ06 10 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ06 stage 10: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ06 10 == 1 | check heard 60 Doctor Li 000239A3 | FNV_MQ06 stage 10: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ06 10 == 1 | check bye | FNV_MQ06 stage 10: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ06 10 == 1 | check until 10 GetStageDone FNV_MQ06 10 == 1 | FNV_MQ06 stage 10: the route
+unless GetStageDone FNV_MQ06 10 == 1 | run setstage FNV_MQ06 10
+check until 10 GetStageDone FNV_MQ06 10 == 1 | FNV_MQ06 stage 10
+check errors | FNV_MQ06 stage 10
+# stage 20 route talk: info 000209D5
+# stage 20 else talk: info 000209D7
+unless GetStageDone FNV_MQ06 20 == 1 | check run player.moveto {Fallout3.esm:0001F0C7} | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check look {Fallout3.esm:0001F0C7} | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check talk 30 {Fallout3.esm:0001F0C7} | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check look {Fallout3.esm:0001F0C7} | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check choose 20 Yeah, yeah. Whatever. Are you going to help or not? | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check choose 20 I need to find a G.E.C.K. | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check choose 20 So you know how to find one? | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check choose 20 It's about damn time. || Thanks for the help. | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check heard 60 Scribe Rothchild 000209D5,000209D7 | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check bye | FNV_MQ06 stage 20: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 20 == 1 | check until 10 GetStageDone FNV_MQ06 20 == 1 | FNV_MQ06 stage 20: the route
+unless GetStageDone FNV_MQ06 20 == 1 | run setstage FNV_MQ06 20
+check until 10 GetStageDone FNV_MQ06 20 == 1 | FNV_MQ06 stage 20
+check errors | FNV_MQ06 stage 20
+# stage 30 route wait: quest script MQ06Script
+unless GetStageDone FNV_MQ06 30 == 1 | check until 60 GetStageDone FNV_MQ06 30 == 1 | FNV_MQ06 stage 30: the route
+unless GetStageDone FNV_MQ06 30 == 1 | run setstage FNV_MQ06 30
+check until 10 GetStageDone FNV_MQ06 30 == 1 | FNV_MQ06 stage 30
+check errors | FNV_MQ06 stage 30
+# stage 40 route talk: info 00020ED5
+# stage 40 else talk: info 00020ED4
+unless GetStageDone FNV_MQ06 40 == 1 | check run player.moveto {Fallout3.esm:0001F0C7} | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check look {Fallout3.esm:0001F0C7} | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check talk 30 {Fallout3.esm:0001F0C7} | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check look {Fallout3.esm:0001F0C7} | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check choose 20 I can handle it. | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check choose 20 There's got to be another way. | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check choose 20 So there's a Vault down there, and you've never bothered investigating it? | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check choose 20 Great. Thanks for nothing. || Thanks for your help. | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check heard 60 Scribe Rothchild 00020ED5,00020ED4 | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check bye | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
+unless GetStageDone FNV_MQ06 40 == 1 | check until 10 GetStageDone FNV_MQ06 40 == 1 | FNV_MQ06 stage 40: the route
+unless GetStageDone FNV_MQ06 40 == 1 | run setstage FNV_MQ06 40
+check until 10 GetStageDone FNV_MQ06 40 == 1 | FNV_MQ06 stage 40
+check errors | FNV_MQ06 stage 40
+# stage 50 route talk: info 00003191
+# stage 50 else talk: info 000031C0
+unless GetStageDone FNV_MQ06 50 == 1 | check run player.moveto {Fallout3.esm:0000313B} | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 50 == 1 | check look {Fallout3.esm:0000313B} | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 50 == 1 | check talk 30 {Fallout3.esm:0000313B} | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 50 == 1 | check look {Fallout3.esm:0000313B} | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 50 == 1 | check choose 20 I really need to get to Vault 87. Do you know the way? || I'm not planning on starting any trouble. || Can I come in? | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 50 == 1 | check choose 20 So you know the way to get there? || I really need to get to Vault 87. Do you know the way? || What if I go and help Sammy and the others? Then will you trust me? || Can I come in? | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 50 == 1 | check choose 20 So you know the way to get there? || What if I go and help Sammy and the others? Then will you trust me? || - | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 50 == 1 | check heard 60 Mayor MacCready 00003191,000031C0 | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 50 == 1 | check bye | FNV_MQ06 stage 50: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 50 == 1 | check until 10 GetStageDone FNV_MQ06 50 == 1 | FNV_MQ06 stage 50: the route
+unless GetStageDone FNV_MQ06 50 == 1 | run setstage FNV_MQ06 50
+check until 10 GetStageDone FNV_MQ06 50 == 1 | FNV_MQ06 stage 50
+check errors | FNV_MQ06 stage 50
+# stage 60 route talk: info 00003136
+# stage 60 else talk: info 000BE4F8
+# stage 60 else talk: info 00003190
+unless GetStageDone FNV_MQ06 60 == 1 | check run player.moveto {Fallout3.esm:0000313B} | FNV_MQ06 stage 60: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 60 == 1 | check look {Fallout3.esm:0000313B} | FNV_MQ06 stage 60: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 60 == 1 | check talk 30 {Fallout3.esm:0000313B} | FNV_MQ06 stage 60: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 60 == 1 | check look {Fallout3.esm:0000313B} | FNV_MQ06 stage 60: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 60 == 1 | check choose 20 Oh, come on. I'm a nice guy, really. May I please come in? || Can I come in? || I'm not planning on starting any trouble. || Oh, come on. I'm a nice gal, really. May I please come in? || I really need to get to Vault 87. Do you know the way? | FNV_MQ06 stage 60: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 60 == 1 | check choose 20 Oh, come on. I'm a nice guy, really. May I please come in? || Can I come in? || Oh, come on. I'm a nice gal, really. May I please come in? || So you know the way to get there? || I really need to get to Vault 87. Do you know the way? || - | FNV_MQ06 stage 60: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 60 == 1 | check choose 20 Oh, come on. I'm a nice guy, really. May I please come in? || Oh, come on. I'm a nice gal, really. May I please come in? || So you know the way to get there? || - | FNV_MQ06 stage 60: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 60 == 1 | check heard 60 Mayor MacCready 00003136,000BE4F8,00003190 | FNV_MQ06 stage 60: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 60 == 1 | check bye | FNV_MQ06 stage 60: talk 1 with Mayor MacCready
+unless GetStageDone FNV_MQ06 60 == 1 | check until 10 GetStageDone FNV_MQ06 60 == 1 | FNV_MQ06 stage 60: the route
+unless GetStageDone FNV_MQ06 60 == 1 | run setstage FNV_MQ06 60
+check until 10 GetStageDone FNV_MQ06 60 == 1 | FNV_MQ06 stage 60
+check errors | FNV_MQ06 stage 60
+# stage 200 route wait: quest script MQ06Script
+unless GetStageDone FNV_MQ06 200 == 1 | check until 60 GetStageDone FNV_MQ06 200 == 1 | FNV_MQ06 stage 200: the route
+unless GetStageDone FNV_MQ06 200 == 1 | run setstage FNV_MQ06 200
+check until 10 GetStageDone FNV_MQ06 200 == 1 | FNV_MQ06 stage 200
+check errors | FNV_MQ06 stage 200
+end

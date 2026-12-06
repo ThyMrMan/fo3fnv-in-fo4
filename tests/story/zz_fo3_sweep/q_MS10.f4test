@@ -1,0 +1,59 @@
+# FNV_MS10 (source MS10): 8 stages
+case MS10
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS10 == 1 | run startquest FNV_MS10
+check until 10 GetQuestRunning FNV_MS10 == 1 | FNV_MS10 start
+check errors | FNV_MS10 start
+# stage 5 route gap: no route
+unless GetStageDone FNV_MS10 5 == 1 | run setstage FNV_MS10 5
+check until 10 GetStageDone FNV_MS10 5 == 1 | FNV_MS10 stage 5
+check errors | FNV_MS10 stage 5
+# stage 10 route gap: no route
+unless GetStageDone FNV_MS10 10 == 1 | run setstage FNV_MS10 10
+check until 10 GetStageDone FNV_MS10 10 == 1 | FNV_MS10 stage 10
+check errors | FNV_MS10 stage 10
+# stage 20 route talk: info 0003E45E
+# stage 20 else talk: info 0003E432
+# stage 20 else talk: info 0003E486
+unless GetStageDone FNV_MS10 20 == 1 | check run player.moveto {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check look {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check talk 30 {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check look {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check choose 20 This is a waste of my time. | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check choose 20 I give up. Just let me know what you want now. || Uh oh... I see where this is going... || How can I possibly help? | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check heard 60 Leaf Mother Laurel 0003E45E,0003E432,0003E486 | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check bye | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check until 10 GetStageDone FNV_MS10 20 == 1 | FNV_MS10 stage 20: the route
+unless GetStageDone FNV_MS10 20 == 1 | run setstage FNV_MS10 20
+check until 10 GetStageDone FNV_MS10 20 == 1 | FNV_MS10 stage 20
+check errors | FNV_MS10 stage 20
+# stage 30 route gap: no route
+unless GetStageDone FNV_MS10 30 == 1 | run setstage FNV_MS10 30
+check until 10 GetStageDone FNV_MS10 30 == 1 | FNV_MS10 stage 30
+check errors | FNV_MS10 stage 30
+# stage 35 route gap: no route
+unless GetStageDone FNV_MS10 35 == 1 | run setstage FNV_MS10 35
+check until 10 GetStageDone FNV_MS10 35 == 1 | FNV_MS10 stage 35
+check errors | FNV_MS10 stage 35
+# stage 40 route gap: no route
+unless GetStageDone FNV_MS10 40 == 1 | run setstage FNV_MS10 40
+check until 10 GetStageDone FNV_MS10 40 == 1 | FNV_MS10 stage 40
+check errors | FNV_MS10 stage 40
+# stage 100 route wait: timer MS10QuestScript
+unless GetStageDone FNV_MS10 100 == 1 | check until 60 GetStageDone FNV_MS10 100 == 1 | FNV_MS10 stage 100: the route
+unless GetStageDone FNV_MS10 100 == 1 | run setstage FNV_MS10 100
+check until 10 GetStageDone FNV_MS10 100 == 1 | FNV_MS10 stage 100
+check errors | FNV_MS10 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS10 == 1 | run startquest FNV_MS10
+check until 10 GetQuestRunning FNV_MS10 == 1 | FNV_MS10 start
+check errors | FNV_MS10 start
+# stage 150 route wait: timer MS10QuestScript
+unless GetStageDone FNV_MS10 150 == 1 | check until 60 GetStageDone FNV_MS10 150 == 1 | FNV_MS10 stage 150: the route
+unless GetStageDone FNV_MS10 150 == 1 | run setstage FNV_MS10 150
+check until 10 GetStageDone FNV_MS10 150 == 1 | FNV_MS10 stage 150
+check errors | FNV_MS10 stage 150
+end

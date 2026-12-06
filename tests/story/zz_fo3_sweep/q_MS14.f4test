@@ -1,0 +1,92 @@
+# FNV_MS14 (source MS14): 4 stages
+case MS14
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS14 == 1 | run startquest FNV_MS14
+check until 10 GetQuestRunning FNV_MS14 == 1 | FNV_MS14 start
+check errors | FNV_MS14 start
+# stage 10 route talk: info 0002B863
+# stage 10 else talk: info 0002BF3F
+# stage 10 else talk: info 0005C68E
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check run player.moveto {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 1 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check look {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 1 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check talk 30 {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 1 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check look {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 1 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check choose 20 Not for the right cause. || Okay. What's the plan? || No, I haven't. Say, does that hurt? | FNV_MS14 stage 10: talk 1 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check choose 20 Not for the right cause. || Okay. What's the plan? || - | FNV_MS14 stage 10: talk 1 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check choose 20 Not for the right cause. || - | FNV_MS14 stage 10: talk 1 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check heard 60 Mister Crowley 0002B880 | FNV_MS14 stage 10: talk 1 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check bye | FNV_MS14 stage 10: talk 1 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | FNV_MS14 stage 10: the route
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check run set TES4QVar_MS14_CrowleyOffer to 1 | FNV_MS14 stage 10: the route
+unless GetStageDone FNV_MS14 10 == 1 | check run player.moveto {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check look {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check talk 30 {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check look {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check choose 20 Not for the right cause. || Okay. What's the plan? || No, I haven't. Say, does that hurt? || I've reconsidered your offer. I'll kill those Ghoul-hating bigots for you. | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check choose 20 Sure. People like that don't deserve to live. || Not for the right cause. || Okay. What's the plan? || Hey, anything for some extra caps. || - | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check choose 20 Sure. People like that don't deserve to live. || Not for the right cause. || Hey, anything for some extra caps. || - | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check choose 20 Sure. People like that don't deserve to live. || Hey, anything for some extra caps. || - | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check heard 60 Mister Crowley 0002B863,0002BF3F,0005C68E | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check bye | FNV_MS14 stage 10: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 10 == 1 | check until 10 GetStageDone FNV_MS14 10 == 1 | FNV_MS14 stage 10: the route
+unless GetStageDone FNV_MS14 10 == 1 | run setstage FNV_MS14 10
+check until 10 GetStageDone FNV_MS14 10 == 1 | FNV_MS14 stage 10
+check errors | FNV_MS14 stage 10
+# stage 100 route talk: info 0002D84F
+# stage 100 else talk: info 0002D850
+# stage 100 else talk: info 0002D851
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NotBigots == 2 | check run player.moveto {Fallout3.esm:0001E757} | FNV_MS14 stage 100: talk 1 with Ted Strayer
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NotBigots == 2 | check look {Fallout3.esm:0001E757} | FNV_MS14 stage 100: talk 1 with Ted Strayer
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NotBigots == 2 | check talk 30 {Fallout3.esm:0001E757} | FNV_MS14 stage 100: talk 1 with Ted Strayer
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NotBigots == 2 | check look {Fallout3.esm:0001E757} | FNV_MS14 stage 100: talk 1 with Ted Strayer
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NotBigots == 2 | check choose 20 Do you know a Mister Crowley? | FNV_MS14 stage 100: talk 1 with Ted Strayer
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NotBigots == 2 | check heard 60 Ted Strayer 0002B88A | FNV_MS14 stage 100: talk 1 with Ted Strayer
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NotBigots == 2 | check bye | FNV_MS14 stage 100: talk 1 with Ted Strayer
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check run player.moveto {Fallout3.esm:0002B8E0} | FNV_MS14 stage 100: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check look {Fallout3.esm:0002B8E0} | FNV_MS14 stage 100: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check talk 30 {Fallout3.esm:0002B8E0} | FNV_MS14 stage 100: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check look {Fallout3.esm:0002B8E0} | FNV_MS14 stage 100: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check choose 20 Those people you sent me to kill aren't Ghoul haters... || The word around Underworld is that this isn't about killing Ghoul bigots... | FNV_MS14 stage 100: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check choose 20 More caps? You've got a deal. | FNV_MS14 stage 100: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check heard 60 Mister Crowley 0002C879 | FNV_MS14 stage 100: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check bye | FNV_MS14 stage 100: talk 2 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS14_NewDeal == 1 | FNV_MS14 stage 100: the route
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check run set TES4QVar_MS14_NewDeal to 1 | FNV_MS14 stage 100: the route
+unless GetStageDone FNV_MS14 100 == 1 | check run player.moveto {Fallout3.esm:0002B8E0} | FNV_MS14 stage 100: talk 3 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check look {Fallout3.esm:0002B8E0} | FNV_MS14 stage 100: talk 3 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check talk 30 {Fallout3.esm:0002B8E0} | FNV_MS14 stage 100: talk 3 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check look {Fallout3.esm:0002B8E0} | FNV_MS14 stage 100: talk 3 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check choose 20 I have to go now. || HELLO | FNV_MS14 stage 100: talk 3 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check choose 20 I have to go now. || MQ01BrotherhoodConv || - | FNV_MS14 stage 100: talk 3 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check choose 20 I have to go now. || - | FNV_MS14 stage 100: talk 3 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check heard 60 Mister Crowley 0002D84F,0002D850,0002D851 | FNV_MS14 stage 100: talk 3 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check bye | FNV_MS14 stage 100: talk 3 with Mister Crowley
+unless GetStageDone FNV_MS14 100 == 1 | check until 10 GetStageDone FNV_MS14 100 == 1 | FNV_MS14 stage 100: the route
+unless GetStageDone FNV_MS14 100 == 1 | run setstage FNV_MS14 100
+check until 10 GetStageDone FNV_MS14 100 == 1 | FNV_MS14 stage 100
+check errors | FNV_MS14 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS14 == 1 | run startquest FNV_MS14
+check until 10 GetQuestRunning FNV_MS14 == 1 | FNV_MS14 start
+check errors | FNV_MS14 start
+# stage 200 route wait: object script ArmorT51bScript
+unless GetStageDone FNV_MS14 200 == 1 | check until 60 GetStageDone FNV_MS14 200 == 1 | FNV_MS14 stage 200: the route
+unless GetStageDone FNV_MS14 200 == 1 | run setstage FNV_MS14 200
+check until 10 GetStageDone FNV_MS14 200 == 1 | FNV_MS14 stage 200
+check errors | FNV_MS14 stage 200
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS14 == 1 | run startquest FNV_MS14
+check until 10 GetQuestRunning FNV_MS14 == 1 | FNV_MS14 start
+check errors | FNV_MS14 start
+# stage 255 route kill: object script MisterCrowleyScript
+unless GetStageDone FNV_MS14 255 == 1 | check run {Fallout3.esm:0002B8E0}.kill | FNV_MS14 stage 255: the route
+unless GetStageDone FNV_MS14 255 == 1 | check until 10 GetStageDone FNV_MS14 255 == 1 | FNV_MS14 stage 255: the route
+unless GetStageDone FNV_MS14 255 == 1 | run setstage FNV_MS14 255
+check until 10 GetStageDone FNV_MS14 255 == 1 | FNV_MS14 stage 255
+check errors | FNV_MS14 stage 255
+end

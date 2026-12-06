@@ -205,13 +205,20 @@ dropped), so they are not edited here. FO3 needs one change there:
 
 ## <a id="ttw"></a>Tale of Two Wastelands
 
-Not measured: TTW is not installed on this machine (not in the MO2 mods
-folder or the Steam library), so this is a judgement from how TTW is built.
+TTW 3.4 is installed on the test laptop, as a source game the recorder plays
+([TTW setup](fo4_source_recording_plan.md#ttw-setup)). It has not been
+converted yet, so the build costs below are still a judgement.
 
-**What TTW is.** Its installer reads the user's Fallout 3 and builds
-`TaleOfTwoWastelands.esm`, an FNV-format master on FalloutNV.esm and the
-FNV DLC and packs, holding Fallout 3 and its five DLC as New Vegas records
-(new FormIDs in TTW's own space), plus BSAs repacked from Fallout 3's.
+**What TTW is.** Its installer reads the user's Fallout 3 and rebuilds its
+masters as FNV-format plugins after FalloutNV.esm and the FNV DLC, plus BSAs
+repacked from Fallout 3's. TTW's `Fallout3.esm` is nearly vanilla (5
+scripts and 1 line differ). Its changes sit in `TaleOfTwoWastelands.esm`,
+which changes 27% of Fallout 3's scripts
+([how much](fo4_source_recording_plan.md#ttw-changes)). Its records keep Fallout
+3's object IDs in the low 24 bits, most under its own index (CG01
+`06014E83`), and 15 quests under index 00, overriding the New Vegas record
+with the same ID (CG00 `0001F388`;
+[measured](fo4_test_layers_plan.md#ttw)).
 
 **Through the FNV path it is close: a big mod build, not a new game.**
 
@@ -232,11 +239,13 @@ FNV DLC and packs, holding Fallout 3 and its five DLC as New Vegas records
 - TTW's own scripts: the travel between the wastelands, its start chooser,
   DLC compatibility, all leaning on NVSE and JIP functions; the
   [NVSE language support](nvse_script_language.md) covers part of them.
-- No shared saves with a standalone Fallout 3 build: TTW renumbers FO3's
-  records, so a TTW conversion and this one are two different plugins.
-  EditorIDs survive, so replacement entries keyed by EditorID still apply.
-- The opening: TTW starts both games from its own quests, not `CG00` or
-  `VCG00` directly, so `new_game.START` would need TTW's start quest.
+- No shared saves with a standalone Fallout 3 build: a TTW conversion and
+  this one are two different plugins, though TTW keeps Fallout 3's object
+  IDs and EditorIDs, so replacement entries keyed by either still apply.
+- The opening: a new game starts `TTWStart` (named by `SCharGenQuest` in
+  `Fallout.ini`, which no record starts), whose box picks the Capital
+  Wasteland (CG00) or the Mojave (VCG00), so `new_game.START` would need
+  TTW's start quest.
 
 **First step when TTW is available:** export it with `--import-mod`, run
 `fo3_skeletons`-style and record censuses against this doc's tables, then a
@@ -259,4 +268,6 @@ scoped build of Vault 101 from it, as here.
    Built, not played; their creatures route since f3nv-0.13.
 4. Mart's Mutant Mod, an FO3 mod build on the built Fallout3.esm
    ([mod builds](fo4_mod_builds.md)).
-5. Tale of Two Wastelands once it is installed ([above](#ttw)).
+5. Tale of Two Wastelands as a conversion ([above](#ttw)). It is installed on
+   the test laptop as a source game to record: the Fallout 3 opening runs
+   through CG02 there ([TTW setup](fo4_source_recording_plan.md#ttw-setup)).

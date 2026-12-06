@@ -1,0 +1,211 @@
+# FNV_MS09 (source MS09): 9 stages
+case MS09
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS09 == 1 | run startquest FNV_MS09
+check until 10 GetQuestRunning FNV_MS09 == 1 | FNV_MS09 start
+check errors | FNV_MS09 start
+# stage 10 route talk: info 000186FD
+unless GetStageDone FNV_MS09 10 == 1 | check run player.moveto {Fallout3.esm:00003B5B} | FNV_MS09 stage 10: talk 1 with Lucy West
+unless GetStageDone FNV_MS09 10 == 1 | check look {Fallout3.esm:00003B5B} | FNV_MS09 stage 10: talk 1 with Lucy West
+unless GetStageDone FNV_MS09 10 == 1 | check talk 30 {Fallout3.esm:00003B5B} | FNV_MS09 stage 10: talk 1 with Lucy West
+unless GetStageDone FNV_MS09 10 == 1 | check look {Fallout3.esm:00003B5B} | FNV_MS09 stage 10: talk 1 with Lucy West
+unless GetStageDone FNV_MS09 10 == 1 | check choose 20 Sure, why not. || None of your business. | FNV_MS09 stage 10: talk 1 with Lucy West
+unless GetStageDone FNV_MS09 10 == 1 | check choose 20 Sure, why not. || - | FNV_MS09 stage 10: talk 1 with Lucy West
+unless GetStageDone FNV_MS09 10 == 1 | check heard 60 Lucy West 000186FD | FNV_MS09 stage 10: talk 1 with Lucy West
+unless GetStageDone FNV_MS09 10 == 1 | check bye | FNV_MS09 stage 10: talk 1 with Lucy West
+unless GetStageDone FNV_MS09 10 == 1 | check until 10 GetStageDone FNV_MS09 10 == 1 | FNV_MS09 stage 10: the route
+unless GetStageDone FNV_MS09 10 == 1 | run setstage FNV_MS09 10
+check until 10 GetStageDone FNV_MS09 10 == 1 | FNV_MS09 stage 10
+check errors | FNV_MS09 stage 10
+# stage 20 route talk: info 000158DB
+unless GetStageDone FNV_MS09 20 == 1 | check run player.moveto {Fallout3.esm:0001D70F} | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check look {Fallout3.esm:0001D70F} | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check talk 30 {Fallout3.esm:0001D70F} | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check look {Fallout3.esm:0001D70F} | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check choose 20 I'd be glad to help. What do you need? || I'm just passing through. | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check choose 20 What kind of trouble? || - | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check choose 20 Why don't you fight back? || - | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check choose 20 I'd be glad to help. What do you need? || - | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check heard 60 Evan King 000158DB | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check bye | FNV_MS09 stage 20: talk 1 with Evan King
+unless GetStageDone FNV_MS09 20 == 1 | check until 10 GetStageDone FNV_MS09 20 == 1 | FNV_MS09 stage 20: the route
+unless GetStageDone FNV_MS09 20 == 1 | run setstage FNV_MS09 20
+check until 10 GetStageDone FNV_MS09 20 == 1 | FNV_MS09 stage 20
+check errors | FNV_MS09 stage 20
+# stage 25 route wait: quest script MS09QuestScript
+unless GetStageDone FNV_MS09 25 == 1 | check until 60 GetStageDone FNV_MS09 25 == 1 | FNV_MS09 stage 25: the route
+unless GetStageDone FNV_MS09 25 == 1 | run setstage FNV_MS09 25
+check until 10 GetStageDone FNV_MS09 25 == 1 | FNV_MS09 stage 25
+check errors | FNV_MS09 stage 25
+# stage 30 route talk: info 00095B5A
+# stage 30 else talk: info 00095B58
+# stage 30 else talk: info 00095B59
+unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check run coc FNV_ArefuWestResidence | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check wait 2 | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check ready 120 | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check run player.moveto {Fallout3.esm:000384B0} | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check look {Fallout3.esm:000384B0} | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check activate {Fallout3.esm:000384B0} | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check run set TES4QVar_MS09_BodyBeenExam to 1 | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_WestsDeadToldEK == 0 | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_WestsDeadToldEK == 0 | check run set TES4QVar_MS09_WestsDeadToldEK to 0 | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | check run player.moveto {Fallout3.esm:0001D70F} | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check look {Fallout3.esm:0001D70F} | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check talk 30 {Fallout3.esm:0001D70F} | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check look {Fallout3.esm:0001D70F} | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check choose 20 Did you know the Wests are dead? || Everyone else seems fine. || Let me guess, you thought I was from the Family. | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check choose 20 No, and enough with the third degree already! || I was hoping to find out what the Family did here. || Nope, and it's unlikely they left him alive. || No, I only found the parents' bodies. | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check choose 20 What's got you so spooked? || - | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check choose 20 I'd be glad to help. What do you need? || - | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check choose 20 Did you know the Wests are dead? || Everyone else seems fine. || - | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check choose 20 No, and enough with the third degree already! || Nope, and it's unlikely they left him alive. || No, I only found the parents' bodies. || - | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check heard 60 Evan King 00095B5A,00095B58,00095B59 | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check bye | FNV_MS09 stage 30: talk 1 with Evan King
+unless GetStageDone FNV_MS09 30 == 1 | check until 10 GetStageDone FNV_MS09 30 == 1 | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | run setstage FNV_MS09 30
+check until 10 GetStageDone FNV_MS09 30 == 1 | FNV_MS09 stage 30
+check errors | FNV_MS09 stage 30
+# stage 40 route trigger: object script MS09FamilyFailsafeTriggerScript
+# stage 40 else wait: quest script MS09QuestScript
+unless GetStageDone FNV_MS09 40 == 1 | check run player.moveto {Fallout3.esm:0007E1DA} | FNV_MS09 stage 40: the route
+unless GetStageDone FNV_MS09 40 == 1 | check walk 30 {Fallout3.esm:0007E1DA} | FNV_MS09 stage 40: the route
+unless GetStageDone FNV_MS09 40 == 1 | check until 60 GetStageDone FNV_MS09 40 == 1 | FNV_MS09 stage 40: the route
+unless GetStageDone FNV_MS09 40 == 1 | run setstage FNV_MS09 40
+check until 10 GetStageDone FNV_MS09 40 == 1 | FNV_MS09 stage 40
+check errors | FNV_MS09 stage 40
+# stage 50 route talk: info 0009263F
+# stage 50 else talk: info 0005E8A2
+# stage 50 else talk: info 00092571
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check run player.moveto {Fallout3.esm:0001941D} | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check look {Fallout3.esm:0001941D} | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check talk 30 {Fallout3.esm:0001941D} | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check look {Fallout3.esm:0001941D} | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 Now that I have a better understanding of the Family, may I speak to Ian? || This place is very different from any of the other settlements I've seen. | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 <Allow Vance to continue.> || - | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 None of this talk is necessary. I know exactly what you are. || - | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 You're vampires. Or at least you follow their fictional traditions. || - | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 You do this by teaching them that they're mythical beings? || - | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 Now that I have a better understanding of the Family, may I speak to Ian? || - | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check heard 60 Vance 0001950B | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check bye | FNV_MS09 stage 50: talk 1 with Vance
+unless GetStageDone FNV_MS09 50 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_Resolution == 0 | FNV_MS09 stage 50: the route
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_Resolution == 0 | check run set TES4QVar_MS09_Resolution to 0 | FNV_MS09 stage 50: the route
+unless GetStageDone FNV_MS09 50 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | FNV_MS09 stage 50: the route
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check run set TES4QVar_MS09_VanceTalk to 1 | FNV_MS09 stage 50: the route
+unless GetStageDone FNV_MS09 50 == 1 | check run player.moveto {Fallout3.esm:0001941E} | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check look {Fallout3.esm:0001941E} | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check talk 30 {Fallout3.esm:0001941E} | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check look {Fallout3.esm:0001941E} | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check choose 20 I've been looking for you. || No time to discuss it. We're getting the heck out of here! || Who the hell are you supposed to be? | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check choose 20 I'm sorry, Ian, but your parents are dead. || What the hell is your problem? | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check choose 20 I know what you did. Vance told me everything. || Get a hold of yourself! | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check choose 20 Look, Ian. I know loss, too. I know it hurts. But staying here isn't the answer. | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check choose 20 Then stay. I think you belong here with the Family. || Read this letter, Ian. Lucy wrote it. I bet it will change your mind. || Let's go home, Ian. The only way to beat your nightmares is to face them. | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check heard 60 Ian West 0009263F,0005E8A2,00092571 | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check bye | FNV_MS09 stage 50: talk 2 with Ian West
+unless GetStageDone FNV_MS09 50 == 1 | check until 10 GetStageDone FNV_MS09 50 == 1 | FNV_MS09 stage 50: the route
+unless GetStageDone FNV_MS09 50 == 1 | run setstage FNV_MS09 50
+check until 10 GetStageDone FNV_MS09 50 == 1 | FNV_MS09 stage 50
+check errors | FNV_MS09 stage 50
+# stage 60 route talk: info 000030F3
+# stage 60 else talk: info 0003DA51
+# stage 60 else talk: info 000C18A1
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check run player.moveto {Fallout3.esm:0001941D} | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check look {Fallout3.esm:0001941D} | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check talk 30 {Fallout3.esm:0001941D} | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check look {Fallout3.esm:0001941D} | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 Now that I have a better understanding of the Family, may I speak to Ian? || This place is very different from any of the other settlements I've seen. | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 <Allow Vance to continue.> || - | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 None of this talk is necessary. I know exactly what you are. || - | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 You're vampires. Or at least you follow their fictional traditions. || - | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 You do this by teaching them that they're mythical beings? || - | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 Now that I have a better understanding of the Family, may I speak to Ian? || - | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check heard 60 Vance 0001950B | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check bye | FNV_MS09 stage 60: talk 1 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check run player.moveto {Fallout3.esm:0001941E} | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check look {Fallout3.esm:0001941E} | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check talk 30 {Fallout3.esm:0001941E} | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check look {Fallout3.esm:0001941E} | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check choose 20 I've been looking for you. || No time to discuss it. We're getting the heck out of here! || Who the hell are you supposed to be? | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check choose 20 I'm sorry, Ian, but your parents are dead. || What the hell is your problem? | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check choose 20 I know what you did. Vance told me everything. || Get a hold of yourself! | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check choose 20 Look, Ian. I know loss, too. I know it hurts. But staying here isn't the answer. || I give up. Fine, stay here and cry. | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check choose 20 Then stay. I think you belong here with the Family. || - | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check heard 60 Ian West 0009263F,0001DAE8 | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check bye | FNV_MS09 stage 60: talk 2 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_IanStays == 1 | FNV_MS09 stage 60: the route
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check run set TES4QVar_MS09_IanStays to 1 | FNV_MS09 stage 60: the route
+unless GetStageDone FNV_MS09 60 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | FNV_MS09 stage 60: the route
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check run set TES4QVar_MS09_IanHatesMe to 1 | FNV_MS09 stage 60: the route
+unless GetStageDone FNV_MS09 60 == 1 | check run player.moveto {Fallout3.esm:0001941D} | FNV_MS09 stage 60: talk 3 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | check look {Fallout3.esm:0001941D} | FNV_MS09 stage 60: talk 3 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | check talk 30 {Fallout3.esm:0001941D} | FNV_MS09 stage 60: talk 3 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | check look {Fallout3.esm:0001941D} | FNV_MS09 stage 60: talk 3 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | check choose 20 Ian's decided to stay with the Family. || Wait! What about Arefu? You can't just prey on them anytime you're hungry! || Ian's decided to leave the Family. | FNV_MS09 stage 60: talk 3 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | check choose 20 How can I convince you to stop preying on Arefu? || - | FNV_MS09 stage 60: talk 3 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | check choose 20 Ian's decided to stay with the Family. || Ian's decided to leave the Family. || - | FNV_MS09 stage 60: talk 3 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | check heard 60 Vance 000030F3,0003DA51 | FNV_MS09 stage 60: talk 3 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | check bye | FNV_MS09 stage 60: talk 3 with Vance
+unless GetStageDone FNV_MS09 60 == 1 | check run player.moveto {Fallout3.esm:0001941E} | FNV_MS09 stage 60: talk 4 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | check look {Fallout3.esm:0001941E} | FNV_MS09 stage 60: talk 4 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | check talk 30 {Fallout3.esm:0001941E} | FNV_MS09 stage 60: talk 4 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | check look {Fallout3.esm:0001941E} | FNV_MS09 stage 60: talk 4 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | check choose 20 Read this letter, Ian. Lucy wrote it. I bet that would change your mind. | FNV_MS09 stage 60: talk 4 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | check heard 60 Ian West 000C18A1 | FNV_MS09 stage 60: talk 4 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | check bye | FNV_MS09 stage 60: talk 4 with Ian West
+unless GetStageDone FNV_MS09 60 == 1 | check until 10 GetStageDone FNV_MS09 60 == 1 | FNV_MS09 stage 60: the route
+unless GetStageDone FNV_MS09 60 == 1 | run setstage FNV_MS09 60
+check until 10 GetStageDone FNV_MS09 60 == 1 | FNV_MS09 stage 60
+check errors | FNV_MS09 stage 60
+# stage 100 route talk: info 0009284B
+# stage 100 else talk: info 00044F39
+# stage 100 else talk: info 00092840
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check run player.moveto {Fallout3.esm:0001941D} | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check look {Fallout3.esm:0001941D} | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check talk 30 {Fallout3.esm:0001941D} | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check look {Fallout3.esm:0001941D} | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 Now that I have a better understanding of the Family, may I speak to Ian? || This place is very different from any of the other settlements I've seen. | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 <Allow Vance to continue.> || - | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 None of this talk is necessary. I know exactly what you are. || - | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 You're vampires. Or at least you follow their fictional traditions. || - | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 You do this by teaching them that they're mythical beings? || - | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check choose 20 Now that I have a better understanding of the Family, may I speak to Ian? || - | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check heard 60 Vance 0001950B | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_VanceTalk == 1 | check bye | FNV_MS09 stage 100: talk 1 with Vance
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check run player.moveto {Fallout3.esm:0001941E} | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check look {Fallout3.esm:0001941E} | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check talk 30 {Fallout3.esm:0001941E} | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check look {Fallout3.esm:0001941E} | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check choose 20 I've been looking for you. || No time to discuss it. We're getting the heck out of here! || Who the hell are you supposed to be? | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check choose 20 I'm sorry, Ian, but your parents are dead. || What the hell is your problem? | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check choose 20 I know what you did. Vance told me everything. || Get a hold of yourself! | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check choose 20 Look, Ian. I know loss, too. I know it hurts. But staying here isn't the answer. | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check choose 20 Then stay. I think you belong here with the Family. | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check heard 60 Ian West 0009263F | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check bye | FNV_MS09 stage 100: talk 2 with Ian West
+unless GetStageDone FNV_MS09 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_IanStays == 1 | FNV_MS09 stage 100: the route
+unless GetStageDone FNV_MS09 100 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check run set TES4QVar_MS09_IanStays to 1 | FNV_MS09 stage 100: the route
+unless GetStageDone FNV_MS09 100 == 1 | check run player.moveto {Fallout3.esm:0001D70F} | FNV_MS09 stage 100: talk 3 with Evan King
+unless GetStageDone FNV_MS09 100 == 1 | check look {Fallout3.esm:0001D70F} | FNV_MS09 stage 100: talk 3 with Evan King
+unless GetStageDone FNV_MS09 100 == 1 | check talk 30 {Fallout3.esm:0001D70F} | FNV_MS09 stage 100: talk 3 with Evan King
+unless GetStageDone FNV_MS09 100 == 1 | check look {Fallout3.esm:0001D70F} | FNV_MS09 stage 100: talk 3 with Evan King
+unless GetStageDone FNV_MS09 100 == 1 | check choose 20 The Family's been dealt with and you owe me big. || Yeah, I took care of your problem. || It's done, Evan. The Family will never bother Arefu again. | FNV_MS09 stage 100: talk 3 with Evan King
+unless GetStageDone FNV_MS09 100 == 1 | check heard 60 Evan King 0009284B,00044F39,00092840 | FNV_MS09 stage 100: talk 3 with Evan King
+unless GetStageDone FNV_MS09 100 == 1 | check bye | FNV_MS09 stage 100: talk 3 with Evan King
+unless GetStageDone FNV_MS09 100 == 1 | check until 10 GetStageDone FNV_MS09 100 == 1 | FNV_MS09 stage 100: the route
+unless GetStageDone FNV_MS09 100 == 1 | run setstage FNV_MS09 100
+check until 10 GetStageDone FNV_MS09 100 == 1 | FNV_MS09 stage 100
+check errors | FNV_MS09 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS09 == 1 | run startquest FNV_MS09
+check until 10 GetQuestRunning FNV_MS09 == 1 | FNV_MS09 start
+check errors | FNV_MS09 start
+# stage 150 route gap: no route
+unless GetStageDone FNV_MS09 150 == 1 | run setstage FNV_MS09 150
+check until 10 GetStageDone FNV_MS09 150 == 1 | FNV_MS09 stage 150
+check errors | FNV_MS09 stage 150
+end

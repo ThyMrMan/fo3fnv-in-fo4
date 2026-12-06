@@ -1,0 +1,16 @@
+# FNV_FreeformSupermutantCaptives (source FreeformSupermutantCaptives): 2 stages
+case FreeformSupermutantCaptives
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_FreeformSupermutantCaptives == 1 | run startquest FNV_FreeformSupermutantCaptives
+check until 10 GetQuestRunning FNV_FreeformSupermutantCaptives == 1 | FNV_FreeformSupermutantCaptives start
+check errors | FNV_FreeformSupermutantCaptives start
+# stage 10 route gap: no route
+unless GetStageDone FNV_FreeformSupermutantCaptives 10 == 1 | run setstage FNV_FreeformSupermutantCaptives 10
+check until 10 GetStageDone FNV_FreeformSupermutantCaptives 10 == 1 | FNV_FreeformSupermutantCaptives stage 10
+check errors | FNV_FreeformSupermutantCaptives stage 10
+# stage 20 route gap: no route
+unless GetStageDone FNV_FreeformSupermutantCaptives 20 == 1 | run setstage FNV_FreeformSupermutantCaptives 20
+check until 10 GetStageDone FNV_FreeformSupermutantCaptives 20 == 1 | FNV_FreeformSupermutantCaptives stage 20
+check errors | FNV_FreeformSupermutantCaptives stage 20
+end

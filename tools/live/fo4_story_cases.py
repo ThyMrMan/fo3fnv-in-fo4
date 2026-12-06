@@ -23,10 +23,11 @@ A case file holds cases in order; each passing case can be checkpointed
     activate {Fallout3.esm:047803}         # the player activates that source ref
     look {FalloutNV.esm:104C0F}            # turn the player toward it: FO4 lists a talk's choices only then
     talk 60 {Fallout3.esm:0309A8}          # ... again until its dialogue menu opens
-    choose 60 Yes, ma'am.                  # press the number key of the listed line holding those words
+    choose 60 Yes, ma'am.                  # pick the listed line holding those words
     bye                                    # leave the talk (Tab) until the dialogue menu closes
     ready 120                              # in a cell, nothing loading
     wait 5                                 # real seconds
+    tags                                   # a game menu, worded for every game (case_menus)
     end
 
 `hear [seconds] <speaker> <INFO>` reads the trace's `line` entries (speaker
@@ -36,6 +37,7 @@ in any step is that source record's FormID in the running game (fo4_story_moves)
 See: docs/fork/fo4_story_tests.md#cases
 """
 import argparse
+import collections
 import dataclasses
 import json
 import math
@@ -45,7 +47,7 @@ import sys
 import time
 from pathlib import Path
 
-from tools.live import fo4_checkpoints, fo4_evidence
+from tools.live import case_menus, fo4_checkpoints, fo4_evidence
 from tools.live import fo4_story_talk as talk
 from tools.live import fo4_sweep_steps as sweep
 from tools.live import fo4_test_instance as T
@@ -73,6 +75,8 @@ WRAPPERS = ('unless', 'check', 'unmet')
 AT_MENU = ' [at the main menu]'
 #: A one-button message box a step does not wait for is accepted after this many seconds.
 BOX_SECONDS = 10
+#: ... and during a `choose` or `walk`, whose own steps never wait for a box.
+STEP_BOX_SECONDS = 1
 #: What the results say of a case no game ran.
 NOT_RUN = 'not run: '
 #: Failures in a row that end a `--keep-going` run: of one kind, or of cases that each go on from the one before.
@@ -82,6 +86,8 @@ FILL = re.compile(r'\$\{(\w+)(?:=([^}]*))?\}')
 
 #: `TES4TRACE|time|line|[script < (ref)>] 'Name'|INFO|Begin|...` -> name, INFO, phase (an FNV Goodbye ends `end goodbye`).
 LINE = re.compile(r"TES4TRACE\|[^|]*\|line\|[^|]*'([^'|]*)'\|([0-9A-Fa-f]{8})\|(Begin|End|end goodbye)")
+#: `TES4TRACE|time|Hit|[script < (ref)>] 'Name'|attacker|...`, a traced OnHit -> the ref hit.
+HIT = re.compile(r"TES4TRACE\|[^|]*\|Hit\|\[[^|]*\(([0-9A-Fa-f]{8})\)>\]")
 
 
 # ---------------------------------------------------------------------------
@@ -159,9 +165,16 @@ class Trace:
         self.offset = path.stat().st_size if path.is_file() else 0
         self.heard = []
         self.cursor = 0
+        self.hits = collections.Counter()
+
+    def hits_on(self, ref: str) -> int:
+        """Traced hits on `ref` (FormID hex) so far."""
+        self.read()
+        return self.hits[ref.upper()]
 
     def read(self) -> list:
-        """The (name, INFO, phase) line entries written since the last read, also kept in `heard`."""
+        """The (name, INFO, phase) line entries written since the last read, also kept in `heard`; `hits` counts
+        the traced hits by ref."""
         if not self.path.is_file():
             return []
         if self.path.stat().st_size < self.offset:
@@ -171,8 +184,9 @@ class Trace:
             chunk = f.read()
         complete = chunk.rfind(b'\n') + 1
         self.offset += complete
-        found = [(name, info, 'Begin' if phase == 'Begin' else 'End')
-                 for name, info, phase in LINE.findall(chunk[:complete].decode('utf-8', 'replace'))]
+        text = chunk[:complete].decode('utf-8', 'replace')
+        self.hits.update(ref.upper() for ref in HIT.findall(text))
+        found = [(name, info, 'Begin' if phase == 'Begin' else 'End') for name, info, phase in LINE.findall(text)]
         self.heard += found
         return found
 
@@ -182,11 +196,12 @@ class Trace:
 # ---------------------------------------------------------------------------
 
 def query(bridge: Bridge, text: str) -> float:
-    """The number a console query printed after its last `>>`."""
+    """The number a console query printed (talk.console_value); fails when it printed none."""
     output = T.send(bridge, text)
-    if '>>' not in output:
+    meaning = talk.console_value(output)
+    if meaning is None:
         raise CaseFailed('%r printed no value: %r' % (text, output.strip()))
-    return float(output.rsplit('>>', 1)[1].split()[0])
+    return meaning
 
 
 def condition(rest: str) -> tuple:
@@ -233,14 +248,15 @@ def unless(game, rest: str, step) -> None:
         step(game, verb, more)
 
 
-def hear(trace: Trace, rest: str, when: str = 'Begin') -> None:
+def hear(trace: Trace, rest: str, when: str = 'Begin', boxes=lambda: False) -> None:
     """Waits for `[seconds] <speaker name> <INFO>[,<INFO>...]` (any of them) to reach `when` (Begin or End) in the
-    trace after the last line heard; a line's End is after its result script ran."""
+    trace after the last line heard; a line's End is after its result script ran. Each check calls `boxes`."""
     seconds, text = timed(rest)
     speaker, _, info = text.rpartition(' ')
     speaker, infos = speaker.lower(), {i.upper().zfill(8) for i in info.split(',')}
     deadline = time.time() + seconds
     while time.time() < deadline:
+        boxes()
         trace.read()
         for k in range(trace.cursor, len(trace.heard)):
             name, line, phase = trace.heard[k]
@@ -281,9 +297,10 @@ class Boxes:
 
     MENU = 'MessageBoxMenu'
 
-    def __init__(self, bridge: Bridge, front, awaited: str = ''):
-        """`awaited` is the menu the step waits for: its boxes are the step's own."""
+    def __init__(self, bridge: Bridge, front, awaited: str = '', after: float = BOX_SECONDS):
+        """Boxes of menu `awaited` are the step's; others are taken `after` s."""
         self.bridge, self.front, self.awaited, self.since = bridge, front, awaited.lower(), 0.0
+        self.after = after
 
     def look(self, state: dict) -> None:
         """Takes the box up in `state`, when it is this class's to take."""
@@ -291,7 +308,7 @@ class Boxes:
             self.since = 0.0
             return
         self.since = self.since or time.time()
-        if time.time() - self.since < BOX_SECONDS:
+        if time.time() - self.since < self.after:
             return
         self.since = time.time()
         box = fo4_evidence.message_box(self.bridge) or {}
@@ -299,13 +316,16 @@ class Boxes:
             print('    unexpected box accepted: %s' % box['body'], flush=True)
             answer(self.bridge, '5 %s' % box['buttons'][0], self.front)
 
-    def poll(self) -> None:
-        """look() at the status now; nothing while the game loads."""
+    def poll(self) -> bool:
+        """look() at the status now; whether a message box is up (False while the game loads)."""
         try:
-            self.look(self.bridge.status())
+            state = self.bridge.status()
         except BridgeError as err:
             if err.code != 'E_LOADING':
                 raise
+            return False
+        self.look(state)
+        return self.MENU in state['menus']
 
 
 def on_menu(bridge: Bridge, cmd: str, rest: str) -> dict:
@@ -397,6 +417,37 @@ class Game:
     speed: float = 1.0
     #: The sandbox saves (fo4_checkpoints.Saves); None checks no save before loading it.
     saves: object = None
+    #: The ref the last `look` turned to, until a `closed` step: `choose` keeps facing it (pick_facing).
+    facing: str = ''
+
+
+def look_at(game: Game, rest: str) -> None:
+    """`look <ref>`: the player turns to the ref, the talk's speaker."""
+    game.facing = rest.split()[0]
+    aim(game.bridge, game.facing)
+
+
+def pick_facing(game: Game, rest: str) -> None:
+    """`choose`, taking up boxes and turning back to `game.facing` every PRESS_WAIT seconds: Fallout 4 lists a
+    talk's choices only while the player faces the speaker, who may still be moving when `look` ran.
+    See: docs/fork/fo4_pipeline.md#psych-test-no-choices
+    """
+    boxes, last = Boxes(game.bridge, game.front, after=STEP_BOX_SECONDS), [time.time()]
+
+    def each():
+        """A box taken up; the speaker faced again when due."""
+        boxes.poll()
+        if game.facing and time.time() - last[0] >= talk.PRESS_WAIT:
+            aim(game.bridge, game.facing)
+            last[0] = time.time()
+
+    talk.choose(game.bridge, rest, timed, each)
+
+
+def closed(game: Game, rest: str) -> None:
+    """`closed <menu>`: waits for it to close; the speaker is let go."""
+    menu(game, rest, False)
+    game.facing = ''
 
 
 def paced_until(game: Game, rest: str) -> None:
@@ -412,6 +463,16 @@ def paced_until(game: Game, rest: str) -> None:
         return until(game.bridge, rest, boxes.poll)
     finally:
         T.send(game.bridge, 'sgtm 1')
+
+
+def settle(game: Game, rest: str) -> None:
+    """`settle <seconds>`: lets the world's notice boxes come and go that long, taking each up (Boxes), then waits
+    out one still open (at most BOX_SECONDS more): the DLC notices a load starts would cover the next talk.
+    See: docs/fork/fo4_test_layers_plan.md#world-events
+    """
+    boxes, end = Boxes(game.bridge, game.front, after=STEP_BOX_SECONDS), time.time() + float(rest)
+    while time.time() < end + BOX_SECONDS and (boxes.poll() or time.time() < end):
+        time.sleep(1)
 
 
 def alone(game: Game, rest: str) -> None:
@@ -431,23 +492,29 @@ def alone(game: Game, rest: str) -> None:
 
 def run_step(game: Game, verb: str, rest: str) -> None:
     """Runs one step, its source records (`{Plugin.esm:id}`) filled in; raises CaseFailed when it does not hold."""
+    if verb in case_menus.VERBS:
+        for inner_verb, inner_rest in case_menus.fallout4(verb, rest):
+            run_step(game, inner_verb, inner_rest)
+        return
     bridge, front = game.bridge, game.front
     rest = rest if verb in WRAPPERS else game.refs.fill(rest)
     steps = {'run': lambda: run(bridge, rest),
-             'wait': lambda: time.sleep(float(rest)),
+             'wait': lambda: time.sleep(float(rest)), 'settle': lambda: settle(game, rest),
              'until': lambda: paced_until(game, rest), 'alone': lambda: alone(game, rest),
              'expect': lambda: expect(bridge, rest),
              'unless': lambda: unless(game, rest, run_step),
-             'hear': lambda: hear(game.trace, rest), 'heard': lambda: hear(game.trace, rest, 'End'),
+             'hear': lambda: hear(game.trace, rest, 'Begin', Boxes(bridge, front).poll),
+             'heard': lambda: hear(game.trace, rest, 'End', Boxes(bridge, front).poll),
              'ready': lambda: ready(bridge, rest),
              'answer': lambda: answer(bridge, rest, front), 'close': lambda: on_menu(bridge, 'close', rest),
              'call': lambda: on_menu(bridge, 'call', rest), 'invoke': lambda: on_menu(bridge, 'invoke', rest),
-             'menu': lambda: menu(game, rest), 'closed': lambda: menu(game, rest, False),
-             'choose': lambda: talk.choose(bridge, rest, front, timed), 'talk': lambda: talk.talk(bridge, rest, timed, front),
+             'menu': lambda: menu(game, rest), 'closed': lambda: closed(game, rest),
+             'choose': lambda: pick_facing(game, rest),
+             'talk': lambda: talk.talk(bridge, rest, timed, front),
              'bye': lambda: talk.bye(bridge, rest, front),
              'press': lambda: press(rest, front),
-             'activate': lambda: activate(bridge, rest, front), 'look': lambda: aim(bridge, rest.split()[0]),
-             'walk': lambda: walk(bridge, rest, front), 'shoot': lambda: shoot(bridge, rest, front),
+             'activate': lambda: activate(bridge, rest, front), 'look': lambda: look_at(game, rest),
+             'walk': lambda: walk(bridge, rest, front, Boxes(bridge, front, after=STEP_BOX_SECONDS).poll), 'shoot': lambda: shoot(bridge, rest, front, game.trace.hits_on),
              'errors': lambda: sweep.errors(game, rest), 'check': lambda: sweep.check(game, rest, run_step),
              'unmet': lambda: sweep.check(game, rest, run_step, True),
              'load': lambda: sweep.load(game, rest, ready), 'report': lambda: sweep.report(game)}
@@ -508,6 +575,12 @@ def checkpoint(case: str, values: dict) -> str:
     return '_'.join(['f3nvtest', case, *(values[k] for k in sorted(values))])
 
 
+def start_save(cases: list, first: str, values: dict) -> str:
+    """The checkpoint a run from case `first` loads: the one before it, or none."""
+    names = [c.name for c in cases]
+    return checkpoint(names[names.index(first) - 1], values) if first and names.index(first) else ''
+
+
 @dataclasses.dataclass
 class Run:
     """One run's settings, its saves and evidence, and the checkpoints it has made."""
@@ -520,6 +593,8 @@ class Run:
     #: The --set values each passing case's checkpoint is named by; None makes none.
     checkpoints: 'dict | None' = None
     keep_going: bool = False
+    #: A case has failed: the rest go on from an older save that lacks its effects, so they make no checkpoints.
+    strayed: bool = False
     speed: float = 1.0
     #: When (time.time()) no further case starts.
     deadline: float = math.inf
@@ -611,6 +686,7 @@ def run_game(run: Run, cases: list, load: str, carried) -> tuple:
 def lost(run: Run, game, case: Case, why: str, results: list) -> None:
     """Records `case` as failed because the game did not start, load or answer."""
     results.append((case.name, why + (AT_MENU if at_menu(game) else '')))
+    run.strayed = True
     print('FAIL  %s\n      %s' % results[-1], flush=True)
     run.evidence.failure(game.bridge if game else None, case.name, why)
 
@@ -624,8 +700,9 @@ def at_menu(game) -> bool:
 
 
 def play(run: Run, game: Game, case: Case, results: list) -> bool:
-    """Runs `case` and records it in `results`: a pass leaves its checkpoint, a failure its snapshot and evidence.
-    Whether it passed."""
+    """Runs `case` and records it in `results`: a pass leaves its checkpoint unless an earlier case failed
+    (run.strayed), a failure its snapshot and evidence. Whether it passed.
+    See: docs/fork/fo4_story_tests.md#checkpoints"""
     began = time.time()
     failure = run_case(game, case)
     failure += AT_MENU if failure and at_menu(game) else ''
@@ -633,9 +710,10 @@ def play(run: Run, game: Game, case: Case, results: list) -> bool:
     print('%s  %s  (%.0f s)%s' % ('FAIL' if failure else 'ok  ', case.name, time.time() - began,
                                   '\n      ' + failure if failure else ''), flush=True)
     if failure:
+        run.strayed = True
         snapshot(game, case)
         run.evidence.failure(game.bridge, case.name, failure)
-    elif run.checkpoints is not None:
+    elif run.checkpoints is not None and not run.strayed:
         name = checkpoint(case.name, run.checkpoints)
         run.saved += [name] if run.saves.write(game.bridge, name) else []
     return not failure
@@ -692,8 +770,7 @@ def main(argv=None) -> int:
     if not cases:
         raise SystemExit('no cases in %s' % ', '.join(map(str, args.cases)))
     picked = chosen(cases, args.first, args.last)
-    names = [c.name for c in cases]
-    load = checkpoint(names[names.index(args.first) - 1], values) if args.first and names.index(args.first) else ''
+    load = start_save(cases, args.first, values)
     inst = T.Instance(args.slot, visible=args.visible)
     hidden_launch.keep_awake()
     for done in range(args.repeat):

@@ -1,0 +1,102 @@
+# FNV_MS17 (source MS17): 5 stages
+case MS17
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS17 == 1 | run startquest FNV_MS17
+check until 10 GetQuestRunning FNV_MS17 == 1 | FNV_MS17 start
+check errors | FNV_MS17 start
+# stage 10 route talk: info 0001E4B8
+# stage 10 else talk: info 0001E4FD
+# stage 10 else talk: info 0001E4BA
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check run player.moveto {Fallout3.esm:0003D34B} | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check look {Fallout3.esm:0003D34B} | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check talk 30 {Fallout3.esm:0003D34B} | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check look {Fallout3.esm:0003D34B} | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check choose 20 Look, granny... Talk is cheap, but getting stuff isn't. || I'm sorry, the heat must be getting to me. My apologies. || I prefer to keep my business to myself. And I suggest you do the same. | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check choose 20 Let's cut to the chase. Is there something you need? || I'm sorry, the heat must be getting to me. My apologies. || - | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check choose 20 I'm interested, but what will you give me in return? || Let's cut to the chase. Is there something you need? || - | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check choose 20 Look, granny... Talk is cheap, but getting stuff isn't. || I'm interested, but what will you give me in return? || - | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check choose 20 Look, granny... Talk is cheap, but getting stuff isn't. || - | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check heard 60 Agatha 0004F7B2 | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check bye | FNV_MS17 stage 10: talk 1 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | FNV_MS17 stage 10: the route
+unless GetStageDone FNV_MS17 10 == 1 | unless GetGlobalValue TES4QVar_MS17_AmmoBox == 1 | check run set TES4QVar_MS17_AmmoBox to 1 | FNV_MS17 stage 10: the route
+unless GetStageDone FNV_MS17 10 == 1 | check run player.moveto {Fallout3.esm:0003D34B} | FNV_MS17 stage 10: talk 2 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check look {Fallout3.esm:0003D34B} | FNV_MS17 stage 10: talk 2 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check talk 30 {Fallout3.esm:0003D34B} | FNV_MS17 stage 10: talk 2 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check look {Fallout3.esm:0003D34B} | FNV_MS17 stage 10: talk 2 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check choose 20 All right. I give you my word I'll do my best to recover a violin for you. | FNV_MS17 stage 10: talk 2 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check choose 20 More stories? Ugh... | FNV_MS17 stage 10: talk 2 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check choose 20 So, what am I supposed to do, scour the entire Wasteland asking about violins? || I know where Vault 92 is... I'll head there right away. || Any idea where Vault 92 is located? | FNV_MS17 stage 10: talk 2 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check heard 60 Agatha 0001E4B8,0001E4FD,0001E4BA | FNV_MS17 stage 10: talk 2 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check bye | FNV_MS17 stage 10: talk 2 with Agatha
+unless GetStageDone FNV_MS17 10 == 1 | check until 10 GetStageDone FNV_MS17 10 == 1 | FNV_MS17 stage 10: the route
+unless GetStageDone FNV_MS17 10 == 1 | run setstage FNV_MS17 10
+check until 10 GetStageDone FNV_MS17 10 == 1 | FNV_MS17 stage 10
+check errors | FNV_MS17 stage 10
+# stage 30 route gap: no route
+unless GetStageDone FNV_MS17 30 == 1 | run setstage FNV_MS17 30
+check until 10 GetStageDone FNV_MS17 30 == 1 | FNV_MS17 stage 30
+check errors | FNV_MS17 stage 30
+# stage 50 route take: object script MS17SoilStradCaseScript
+unless GetStageDone FNV_MS17 50 == 1 | check run player.additem {Fallout3.esm:0004362D} 1 | FNV_MS17 stage 50: the route
+unless GetStageDone FNV_MS17 50 == 1 | check until 10 GetStageDone FNV_MS17 50 == 1 | FNV_MS17 stage 50: the route
+unless GetStageDone FNV_MS17 50 == 1 | run setstage FNV_MS17 50
+check until 10 GetStageDone FNV_MS17 50 == 1 | FNV_MS17 stage 50
+check errors | FNV_MS17 stage 50
+# stage 100 route talk: info 0004F7C3
+# stage 100 else talk: info 00055551
+# stage 100 else talk: info 0005554E
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check run player.moveto {Fallout3.esm:0003D34B} | FNV_MS17 stage 100: talk 1 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check look {Fallout3.esm:0003D34B} | FNV_MS17 stage 100: talk 1 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check talk 30 {Fallout3.esm:0003D34B} | FNV_MS17 stage 100: talk 1 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check look {Fallout3.esm:0003D34B} | FNV_MS17 stage 100: talk 1 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check choose 20 Whatever, grandma. Like I care. || I prefer to keep my business to myself. And I suggest you do the same. | FNV_MS17 stage 100: talk 1 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check choose 20 Whatever, grandma. Like I care. || - | FNV_MS17 stage 100: talk 1 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check heard 60 Agatha 0001E499 | FNV_MS17 stage 100: talk 1 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check bye | FNV_MS17 stage 100: talk 1 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS17_VaultArrival == 1 | FNV_MS17 stage 100: the route
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_VaultArrival == 1 | check run set TES4QVar_MS17_VaultArrival to 1 | FNV_MS17 stage 100: the route
+unless GetStageDone FNV_MS17 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | FNV_MS17 stage 100: the route
+unless GetStageDone FNV_MS17 100 == 1 | unless GetGlobalValue TES4QVar_MS17_AgathaAnger == 1 | check run set TES4QVar_MS17_AgathaAnger to 1 | FNV_MS17 stage 100: the route
+unless GetStageDone FNV_MS17 100 == 1 | check run player.moveto {Fallout3.esm:0003D34B} | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check look {Fallout3.esm:0003D34B} | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check talk 30 {Fallout3.esm:0003D34B} | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check look {Fallout3.esm:0003D34B} | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check choose 20 Here's your violin, Agatha. || That's funny, I was about to ask you the same thing. || I'm sorry, the heat must be getting to me. My apologies. | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check choose 20 Oh, your husband's dead? I'm sorry. || Let's cut to the chase. Is there something you need? || - | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check choose 20 Let's cut to the chase. Is there something you need? || I'm interested, but what will you give me in return? || - | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check choose 20 A violin? That's hardly something that would have survived the war. || You're in luck! I think I may already have what you're looking for. || - | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check choose 20 All right. I give you my word I'll do my best to recover a violin for you. || Maybe. You gonna give me something for it? || Yes, take this Stradivarius Violin I found in Vault 92. || - | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check choose 20 Sorry to interrupt, but where can I find the violin? || - | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check choose 20 Any idea where Vault 92 is located? || - | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check choose 20 Here's your violin, Agatha. || - | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check heard 60 Agatha 0004F7C3,00055551,0005554E | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check bye | FNV_MS17 stage 100: talk 2 with Agatha
+unless GetStageDone FNV_MS17 100 == 1 | check until 10 GetStageDone FNV_MS17 100 == 1 | FNV_MS17 stage 100: the route
+unless GetStageDone FNV_MS17 100 == 1 | run setstage FNV_MS17 100
+check until 10 GetStageDone FNV_MS17 100 == 1 | FNV_MS17 stage 100
+check errors | FNV_MS17 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS17 == 1 | run startquest FNV_MS17
+check until 10 GetQuestRunning FNV_MS17 == 1 | FNV_MS17 start
+check errors | FNV_MS17 start
+# stage 150 route talk: info 00027947
+# stage 150 else talk: info 000AC3E8
+# stage 150 else talk: info 00027946
+unless GetStageDone FNV_MS17 150 == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_MS17 stage 150: talk 1 with Ahzrukhal
+unless GetStageDone FNV_MS17 150 == 1 | check look {Fallout3.esm:0002B8E2} | FNV_MS17 stage 150: talk 1 with Ahzrukhal
+unless GetStageDone FNV_MS17 150 == 1 | check talk 30 {Fallout3.esm:0002B8E2} | FNV_MS17 stage 150: talk 1 with Ahzrukhal
+unless GetStageDone FNV_MS17 150 == 1 | check look {Fallout3.esm:0002B8E2} | FNV_MS17 stage 150: talk 1 with Ahzrukhal
+unless GetStageDone FNV_MS17 150 == 1 | check choose 20 I have a very unique item for sale, a genuine Stradivarius violin. | FNV_MS17 stage 150: talk 1 with Ahzrukhal
+unless GetStageDone FNV_MS17 150 == 1 | check choose 20 You'd be the only one in the entire world to have this... | FNV_MS17 stage 150: talk 1 with Ahzrukhal
+unless GetStageDone FNV_MS17 150 == 1 | check choose 20 Let's make it 300 caps and you have a deal. || Sure, 200 caps sounds good. | FNV_MS17 stage 150: talk 1 with Ahzrukhal
+unless GetStageDone FNV_MS17 150 == 1 | check heard 60 Ahzrukhal 00027947,000AC3E8,00027946 | FNV_MS17 stage 150: talk 1 with Ahzrukhal
+unless GetStageDone FNV_MS17 150 == 1 | check bye | FNV_MS17 stage 150: talk 1 with Ahzrukhal
+unless GetStageDone FNV_MS17 150 == 1 | check until 10 GetStageDone FNV_MS17 150 == 1 | FNV_MS17 stage 150: the route
+unless GetStageDone FNV_MS17 150 == 1 | run setstage FNV_MS17 150
+check until 10 GetStageDone FNV_MS17 150 == 1 | FNV_MS17 stage 150
+check errors | FNV_MS17 stage 150
+end

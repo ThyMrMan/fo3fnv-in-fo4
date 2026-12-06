@@ -1,0 +1,152 @@
+# FNV_MS13 (source MS13): 17 stages
+case MS13
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS13 == 1 | run startquest FNV_MS13
+check until 10 GetQuestRunning FNV_MS13 == 1 | FNV_MS13 start
+check errors | FNV_MS13 start
+# stage 1 route talk: info 0008C757
+# stage 1 else talk: info 0008C74D
+# stage 1 else talk: info 0008C75B
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check choose 20 I'm not going to do it. || I can enslave criminals and the like, right? I don't have to enslave innocents? || I've been thinking about getting into the trade. You need a dog catcher? | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check choose 20 I'm not going to do it. || I can enslave criminals and the like, right? I don't have to enslave innocents? || - | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check choose 20 I'm not going to do it. || - | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check heard 60 Grouse 0008C761 | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check bye | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_playerRefused == 10 | FNV_MS13 stage 1: the route
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check run set TES4QVar_MS13_playerRefused to 10 | FNV_MS13 stage 1: the route
+unless GetStageDone FNV_MS13 1 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check choose 20 What's this mutually beneficial offer you mentioned? || I'll get your slaves. || I can enslave criminals and the like, right? I don't have to enslave innocents? || I've been thinking about getting into the trade. You need a dog catcher? || I'll round up some slaves for you. But what's the catch? | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check choose 20 I'll get your slaves. || I can enslave criminals and the like, right? I don't have to enslave innocents? || I'll round up some slaves for you. But what's the catch? || - | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check choose 20 I'll get your slaves. || I'll round up some slaves for you. But what's the catch? || - | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check heard 60 Grouse 0008C757,0008C74D,0008C75B | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check bye | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check until 10 GetStageDone FNV_MS13 1 == 1 | FNV_MS13 stage 1: the route
+unless GetStageDone FNV_MS13 1 == 1 | run setstage FNV_MS13 1
+check until 10 GetStageDone FNV_MS13 1 == 1 | FNV_MS13 stage 1
+check errors | FNV_MS13 stage 1
+# stage 10 route talk: info 0001DC3B
+unless GetStageDone FNV_MS13 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_ArkansasArrived == 1 | FNV_MS13 stage 10: the route
+unless GetStageDone FNV_MS13 10 == 1 | unless GetGlobalValue TES4QVar_MS13_ArkansasArrived == 1 | check run set TES4QVar_MS13_ArkansasArrived to 1 | FNV_MS13 stage 10: the route
+unless GetStageDone FNV_MS13 10 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check heard 60 Grouse 0001DC3B | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check bye | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check until 10 GetStageDone FNV_MS13 10 == 1 | FNV_MS13 stage 10: the route
+unless GetStageDone FNV_MS13 10 == 1 | run setstage FNV_MS13 10
+check until 10 GetStageDone FNV_MS13 10 == 1 | FNV_MS13 stage 10
+check errors | FNV_MS13 stage 10
+# stage 11 route kill: object script ArkansasScript
+unless GetStageDone FNV_MS13 11 == 1 | check run {Fallout3.esm:0002BD14}.kill | FNV_MS13 stage 11: the route
+unless GetStageDone FNV_MS13 11 == 1 | check until 10 GetStageDone FNV_MS13 11 == 1 | FNV_MS13 stage 11: the route
+unless GetStageDone FNV_MS13 11 == 1 | run setstage FNV_MS13 11
+check until 10 GetStageDone FNV_MS13 11 == 1 | FNV_MS13 stage 11
+check errors | FNV_MS13 stage 11
+# stage 15 route wait: stage MS13
+unless GetStageDone FNV_MS13 15 == 1 | check until 10 GetStageDone FNV_MS13 15 == 1 | FNV_MS13 stage 15: the route
+unless GetStageDone FNV_MS13 15 == 1 | run setstage FNV_MS13 15
+check until 10 GetStageDone FNV_MS13 15 == 1 | FNV_MS13 stage 15
+check errors | FNV_MS13 stage 15
+# stage 20 route talk: info 00022FD0
+unless GetStageDone FNV_MS13 20 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_SusanArrived == 1 | FNV_MS13 stage 20: the route
+unless GetStageDone FNV_MS13 20 == 1 | unless GetGlobalValue TES4QVar_MS13_SusanArrived == 1 | check run set TES4QVar_MS13_SusanArrived to 1 | FNV_MS13 stage 20: the route
+unless GetStageDone FNV_MS13 20 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check heard 60 Grouse 00022FD0 | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check bye | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check until 10 GetStageDone FNV_MS13 20 == 1 | FNV_MS13 stage 20: the route
+unless GetStageDone FNV_MS13 20 == 1 | run setstage FNV_MS13 20
+check until 10 GetStageDone FNV_MS13 20 == 1 | FNV_MS13 stage 20
+check errors | FNV_MS13 stage 20
+# stage 21 route kill: object script SusanLancasterScript
+unless GetStageDone FNV_MS13 21 == 1 | check run {Fallout3.esm:00017A10}.kill | FNV_MS13 stage 21: the route
+unless GetStageDone FNV_MS13 21 == 1 | check until 10 GetStageDone FNV_MS13 21 == 1 | FNV_MS13 stage 21: the route
+unless GetStageDone FNV_MS13 21 == 1 | run setstage FNV_MS13 21
+check until 10 GetStageDone FNV_MS13 21 == 1 | FNV_MS13 stage 21
+check errors | FNV_MS13 stage 21
+# stage 25 route wait: stage MS13
+unless GetStageDone FNV_MS13 25 == 1 | check until 10 GetStageDone FNV_MS13 25 == 1 | FNV_MS13 stage 25: the route
+unless GetStageDone FNV_MS13 25 == 1 | run setstage FNV_MS13 25
+check until 10 GetStageDone FNV_MS13 25 == 1 | FNV_MS13 stage 25
+check errors | FNV_MS13 stage 25
+# stage 30 route talk: info 00022FCF
+unless GetStageDone FNV_MS13 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_RedArrived == 1 | FNV_MS13 stage 30: the route
+unless GetStageDone FNV_MS13 30 == 1 | unless GetGlobalValue TES4QVar_MS13_RedArrived == 1 | check run set TES4QVar_MS13_RedArrived to 1 | FNV_MS13 stage 30: the route
+unless GetStageDone FNV_MS13 30 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check heard 60 Grouse 00022FCF | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check bye | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check until 10 GetStageDone FNV_MS13 30 == 1 | FNV_MS13 stage 30: the route
+unless GetStageDone FNV_MS13 30 == 1 | run setstage FNV_MS13 30
+check until 10 GetStageDone FNV_MS13 30 == 1 | FNV_MS13 stage 30
+check errors | FNV_MS13 stage 30
+# stage 31 route kill: object script RedScript
+unless GetStageDone FNV_MS13 31 == 1 | check run {Fallout3.esm:00025252}.kill | FNV_MS13 stage 31: the route
+unless GetStageDone FNV_MS13 31 == 1 | check until 10 GetStageDone FNV_MS13 31 == 1 | FNV_MS13 stage 31: the route
+unless GetStageDone FNV_MS13 31 == 1 | run setstage FNV_MS13 31
+check until 10 GetStageDone FNV_MS13 31 == 1 | FNV_MS13 stage 31
+check errors | FNV_MS13 stage 31
+# stage 35 route wait: stage MS13
+unless GetStageDone FNV_MS13 35 == 1 | check until 10 GetStageDone FNV_MS13 35 == 1 | FNV_MS13 stage 35: the route
+unless GetStageDone FNV_MS13 35 == 1 | run setstage FNV_MS13 35
+check until 10 GetStageDone FNV_MS13 35 == 1 | FNV_MS13 stage 35
+check errors | FNV_MS13 stage 35
+# stage 40 route talk: info 00022FCE
+unless GetStageDone FNV_MS13 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_FlakArrived == 1 | FNV_MS13 stage 40: the route
+unless GetStageDone FNV_MS13 40 == 1 | unless GetGlobalValue TES4QVar_MS13_FlakArrived == 1 | check run set TES4QVar_MS13_FlakArrived to 1 | FNV_MS13 stage 40: the route
+unless GetStageDone FNV_MS13 40 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check heard 60 Grouse 00022FCE | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check bye | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check until 10 GetStageDone FNV_MS13 40 == 1 | FNV_MS13 stage 40: the route
+unless GetStageDone FNV_MS13 40 == 1 | run setstage FNV_MS13 40
+check until 10 GetStageDone FNV_MS13 40 == 1 | FNV_MS13 stage 40
+check errors | FNV_MS13 stage 40
+# stage 41 route kill: object script FlakScript
+unless GetStageDone FNV_MS13 41 == 1 | check run {Fallout3.esm:0001E749}.kill | FNV_MS13 stage 41: the route
+unless GetStageDone FNV_MS13 41 == 1 | check until 10 GetStageDone FNV_MS13 41 == 1 | FNV_MS13 stage 41: the route
+unless GetStageDone FNV_MS13 41 == 1 | run setstage FNV_MS13 41
+check until 10 GetStageDone FNV_MS13 41 == 1 | FNV_MS13 stage 41
+check errors | FNV_MS13 stage 41
+# stage 45 route wait: stage MS13
+unless GetStageDone FNV_MS13 45 == 1 | check until 10 GetStageDone FNV_MS13 45 == 1 | FNV_MS13 stage 45: the route
+unless GetStageDone FNV_MS13 45 == 1 | run setstage FNV_MS13 45
+check until 10 GetStageDone FNV_MS13 45 == 1 | FNV_MS13 stage 45
+check errors | FNV_MS13 stage 45
+# stage 100 route wait: info 0001DC3B
+unless GetStageDone FNV_MS13 100 == 1 | check until 10 GetStageDone FNV_MS13 100 == 1 | FNV_MS13 stage 100: the route
+unless GetStageDone FNV_MS13 100 == 1 | run setstage FNV_MS13 100
+check until 10 GetStageDone FNV_MS13 100 == 1 | FNV_MS13 stage 100
+check errors | FNV_MS13 stage 100
+# stage 200 route wait: stage MS13
+unless GetStageDone FNV_MS13 200 == 1 | check until 10 GetStageDone FNV_MS13 200 == 1 | FNV_MS13 stage 200: the route
+unless GetStageDone FNV_MS13 200 == 1 | run setstage FNV_MS13 200
+check until 10 GetStageDone FNV_MS13 200 == 1 | FNV_MS13 stage 200
+check errors | FNV_MS13 stage 200
+# stage 240 route kill: object script GrouseScript
+unless GetStageDone FNV_MS13 240 == 1 | check run {Fallout3.esm:00033174}.kill | FNV_MS13 stage 240: the route
+unless GetStageDone FNV_MS13 240 == 1 | check until 10 GetStageDone FNV_MS13 240 == 1 | FNV_MS13 stage 240: the route
+unless GetStageDone FNV_MS13 240 == 1 | run setstage FNV_MS13 240
+check until 10 GetStageDone FNV_MS13 240 == 1 | FNV_MS13 stage 240
+check errors | FNV_MS13 stage 240
+# stage 250 route wait: stage MS13
+unless GetStageDone FNV_MS13 250 == 1 | check until 10 GetStageDone FNV_MS13 250 == 1 | FNV_MS13 stage 250: the route
+unless GetStageDone FNV_MS13 250 == 1 | run setstage FNV_MS13 250
+check until 10 GetStageDone FNV_MS13 250 == 1 | FNV_MS13 stage 250
+check errors | FNV_MS13 stage 250
+end

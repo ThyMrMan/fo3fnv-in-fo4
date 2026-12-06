@@ -1,0 +1,698 @@
+# FNV_MS03 (source MS03): 29 stages
+case MS03
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS03 == 1 | run startquest FNV_MS03
+check until 10 GetQuestRunning FNV_MS03 == 1 | FNV_MS03 start
+check errors | FNV_MS03 start
+# stage 10 route talk: info 0002F046
+# stage 10 else talk: info 0002F061
+# stage 10 else talk: info 0002F04F
+unless GetStageDone FNV_MS03 10 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 10: the route
+unless GetStageDone FNV_MS03 10 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check wait 2 | FNV_MS03 stage 10: the route
+unless GetStageDone FNV_MS03 10 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check ready 120 | FNV_MS03 stage 10: the route
+unless GetStageDone FNV_MS03 10 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run player.moveto {Fallout3.esm:0004BDAF} | FNV_MS03 stage 10: the route
+unless GetStageDone FNV_MS03 10 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check look {Fallout3.esm:0004BDAF} | FNV_MS03 stage 10: the route
+unless GetStageDone FNV_MS03 10 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check activate {Fallout3.esm:0004BDAF} | FNV_MS03 stage 10: the route
+unless GetStageDone FNV_MS03 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | FNV_MS03 stage 10: the route
+unless GetStageDone FNV_MS03 10 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run set TES4QVar_MS03_MS03a1 to 2 | FNV_MS03 stage 10: the route
+unless GetStageDone FNV_MS03 10 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 10: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 10 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 10: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 10 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 10: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 10 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 10: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 10 == 1 | check choose 20 Well, I've got the food. But no luck with the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 10: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 10 == 1 | check choose 20 I encountered some Raiders, but they were easily outsmarted. || Well, I've got the food. But no luck with the medicine. || That place was a death trap. It was crawling with Raiders. || I got the food and dealt with those pansy Raiders. They couldn't stop me. | FNV_MS03 stage 10: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 10 == 1 | check choose 20 I encountered some Raiders, but they were easily outsmarted. || That place was a death trap. It was crawling with Raiders. || I got the food and dealt with those pansy Raiders. They couldn't stop me. || - | FNV_MS03 stage 10: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 10 == 1 | check heard 60 Moira Brown 0002F046,0002F061,0002F04F | FNV_MS03 stage 10: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 10 == 1 | check bye | FNV_MS03 stage 10: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 10 == 1 | check until 10 GetStageDone FNV_MS03 10 == 1 | FNV_MS03 stage 10: the route
+unless GetStageDone FNV_MS03 10 == 1 | run setstage FNV_MS03 10
+check until 10 GetStageDone FNV_MS03 10 == 1 | FNV_MS03 stage 10
+check errors | FNV_MS03 stage 10
+# stage 14 route talk: info 0002F010
+# stage 14 else talk: info 0002F019
+# stage 14 else talk: info 0002F02B
+unless GetStageDone FNV_MS03 14 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 14: the route
+unless GetStageDone FNV_MS03 14 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check wait 2 | FNV_MS03 stage 14: the route
+unless GetStageDone FNV_MS03 14 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check ready 120 | FNV_MS03 stage 14: the route
+unless GetStageDone FNV_MS03 14 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run player.moveto {Fallout3.esm:0004BDB0} | FNV_MS03 stage 14: the route
+unless GetStageDone FNV_MS03 14 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check look {Fallout3.esm:0004BDB0} | FNV_MS03 stage 14: the route
+unless GetStageDone FNV_MS03 14 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check activate {Fallout3.esm:0004BDB0} | FNV_MS03 stage 14: the route
+unless GetStageDone FNV_MS03 14 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | FNV_MS03 stage 14: the route
+unless GetStageDone FNV_MS03 14 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run set TES4QVar_MS03_MS03a1 to 3 | FNV_MS03 stage 14: the route
+unless GetStageDone FNV_MS03 14 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 14: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 14 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 14: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 14 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 14: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 14 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 14: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 14 == 1 | check choose 20 It wasn't easy, but I got the food and the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 14: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 14 == 1 | check choose 20 The Raiders were using the pharmacy as a place to store their best gear. || It wasn't easy, but I got the food and the medicine. || Those Raiders must've shot me twenty times. But who's counting? || I had a fun party with some Raiders. Then a guard robot jumped out of a cake. | FNV_MS03 stage 14: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 14 == 1 | check choose 20 The Raiders were using the pharmacy as a place to store their best gear. || Those Raiders must've shot me twenty times. But who's counting? || I had a fun party with some Raiders. Then a guard robot jumped out of a cake. || - | FNV_MS03 stage 14: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 14 == 1 | check heard 60 Moira Brown 0002F010,0002F019,0002F02B | FNV_MS03 stage 14: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 14 == 1 | check bye | FNV_MS03 stage 14: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 14 == 1 | check until 10 GetStageDone FNV_MS03 14 == 1 | FNV_MS03 stage 14: the route
+unless GetStageDone FNV_MS03 14 == 1 | run setstage FNV_MS03 14
+check until 10 GetStageDone FNV_MS03 14 == 1 | FNV_MS03 stage 14
+check errors | FNV_MS03 stage 14
+# stage 20 route talk: info 0002F047
+# stage 20 else talk: info 0002F062
+# stage 20 else talk: info 0002F050
+unless GetStageDone FNV_MS03 20 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check wait 2 | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check ready 120 | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run player.moveto {Fallout3.esm:0004BDAF} | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check look {Fallout3.esm:0004BDAF} | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check activate {Fallout3.esm:0004BDAF} | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run set TES4QVar_MS03_MS03a1 to 2 | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a2 == 2 | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a2 == 2 | check run set TES4QVar_MS03_MS03a2 to 2 | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 20: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 20 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 20: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 20 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 20: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 20 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 20: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 20 == 1 | check choose 20 Well, I've got the food. But no luck with the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 20: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 20 == 1 | check choose 20 The headaches certainly make it hard to focus properly. || Well, I've got the food. But no luck with the medicine. || Why don't you drink a tall glass of wastewater and find out for yourself? || I can barely feel it. Radiation sickness is for the weak. | FNV_MS03 stage 20: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 20 == 1 | check choose 20 The headaches certainly make it hard to focus properly. || Why don't you drink a tall glass of wastewater and find out for yourself? || I can barely feel it. Radiation sickness is for the weak. || - | FNV_MS03 stage 20: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 20 == 1 | check heard 60 Moira Brown 0002F047,0002F062,0002F050 | FNV_MS03 stage 20: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 20 == 1 | check bye | FNV_MS03 stage 20: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 20 == 1 | check until 10 GetStageDone FNV_MS03 20 == 1 | FNV_MS03 stage 20: the route
+unless GetStageDone FNV_MS03 20 == 1 | run setstage FNV_MS03 20
+check until 10 GetStageDone FNV_MS03 20 == 1 | FNV_MS03 stage 20
+check errors | FNV_MS03 stage 20
+# stage 21 route talk: info 000309E4
+unless GetStageDone FNV_MS03 21 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a2 == 2 | FNV_MS03 stage 21: the route
+unless GetStageDone FNV_MS03 21 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a2 == 2 | check run set TES4QVar_MS03_MS03a2 to 2 | FNV_MS03 stage 21: the route
+unless GetStageDone FNV_MS03 21 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 21: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 21 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 21: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 21 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 21: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 21 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 21: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 21 == 1 | check heard 60 Moira Brown 000309E4 | FNV_MS03 stage 21: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 21 == 1 | check bye | FNV_MS03 stage 21: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 21 == 1 | check until 10 GetStageDone FNV_MS03 21 == 1 | FNV_MS03 stage 21: the route
+unless GetStageDone FNV_MS03 21 == 1 | run setstage FNV_MS03 21
+check until 10 GetStageDone FNV_MS03 21 == 1 | FNV_MS03 stage 21
+check errors | FNV_MS03 stage 21
+# stage 24 route talk: info 0002F011
+# stage 24 else talk: info 0002F01A
+# stage 24 else talk: info 0002F02C
+unless GetStageDone FNV_MS03 24 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check wait 2 | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check ready 120 | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run player.moveto {Fallout3.esm:0004BDB0} | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check look {Fallout3.esm:0004BDB0} | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check activate {Fallout3.esm:0004BDB0} | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run set TES4QVar_MS03_MS03a1 to 3 | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a2 == 3 | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a2 == 3 | check run set TES4QVar_MS03_MS03a2 to 3 | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 24: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 24 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 24: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 24 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 24: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 24 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 24: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 24 == 1 | check choose 20 It wasn't easy, but I got the food and the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 24: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 24 == 1 | check choose 20 If I listen closely, I can hear my genes crying. || It wasn't easy, but I got the food and the medicine. || Well, it itches a little, but I can walk it off. || I feel about as bad as you look. | FNV_MS03 stage 24: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 24 == 1 | check choose 20 If I listen closely, I can hear my genes crying. || Well, it itches a little, but I can walk it off. || I feel about as bad as you look. || - | FNV_MS03 stage 24: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 24 == 1 | check heard 60 Moira Brown 0002F011,0002F01A,0002F02C | FNV_MS03 stage 24: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 24 == 1 | check bye | FNV_MS03 stage 24: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 24 == 1 | check until 10 GetStageDone FNV_MS03 24 == 1 | FNV_MS03 stage 24: the route
+unless GetStageDone FNV_MS03 24 == 1 | run setstage FNV_MS03 24
+check until 10 GetStageDone FNV_MS03 24 == 1 | FNV_MS03 stage 24
+check errors | FNV_MS03 stage 24
+# stage 25 route talk: info 000309E6
+unless GetStageDone FNV_MS03 25 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a2 == 3 | FNV_MS03 stage 25: the route
+unless GetStageDone FNV_MS03 25 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a2 == 3 | check run set TES4QVar_MS03_MS03a2 to 3 | FNV_MS03 stage 25: the route
+unless GetStageDone FNV_MS03 25 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 25: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 25 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 25: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 25 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 25: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 25 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 25: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 25 == 1 | check heard 60 Moira Brown 000309E6 | FNV_MS03 stage 25: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 25 == 1 | check bye | FNV_MS03 stage 25: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 25 == 1 | check until 10 GetStageDone FNV_MS03 25 == 1 | FNV_MS03 stage 25: the route
+unless GetStageDone FNV_MS03 25 == 1 | run setstage FNV_MS03 25
+check until 10 GetStageDone FNV_MS03 25 == 1 | FNV_MS03 stage 25
+check errors | FNV_MS03 stage 25
+# stage 30 route talk: info 0002F048
+# stage 30 else talk: info 0002F063
+# stage 30 else talk: info 0002F051
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check wait 2 | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check ready 120 | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run player.moveto {Fallout3.esm:0004BDAF} | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check look {Fallout3.esm:0004BDAF} | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check activate {Fallout3.esm:0004BDAF} | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 30: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 30: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 30: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 30: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | check choose 20 I got through Minefield alive, and I even brought you a present. <Lie.> || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about Minefield... | FNV_MS03 stage 30: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | check choose 20 I got through Minefield alive, and I even brought you a present. <Lie.> || - | FNV_MS03 stage 30: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | check heard 60 Moira Brown 000341F0 | FNV_MS03 stage 30: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | check bye | FNV_MS03 stage 30: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run set TES4QVar_MS03_MS03a1 to 2 | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 2 | check run set TES4QVar_MS03_MS03a3 to 2 | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 30: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 30: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 30: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 30: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check choose 20 Well, I've got the food. But no luck with the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 30: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check choose 20 Technically, it's the landmines that blow up, not me. And no, I didn't. || Well, I've got the food. But no luck with the medicine. || Yes, I blew up and died. Now I'm haunting you because of that stupid book. Boo. || I get blown up a lot. I get better. You got to be hard. | FNV_MS03 stage 30: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check choose 20 Technically, it's the landmines that blow up, not me. And no, I didn't. || Yes, I blew up and died. Now I'm haunting you because of that stupid book. Boo. || I get blown up a lot. I get better. You got to be hard. || - | FNV_MS03 stage 30: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check heard 60 Moira Brown 0002F048,0002F063,0002F051 | FNV_MS03 stage 30: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check bye | FNV_MS03 stage 30: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 30 == 1 | check until 10 GetStageDone FNV_MS03 30 == 1 | FNV_MS03 stage 30: the route
+unless GetStageDone FNV_MS03 30 == 1 | run setstage FNV_MS03 30
+check until 10 GetStageDone FNV_MS03 30 == 1 | FNV_MS03 stage 30
+check errors | FNV_MS03 stage 30
+# stage 34 route talk: info 0002F012
+# stage 34 else talk: info 0002F01B
+# stage 34 else talk: info 0002F02D
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check wait 2 | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check ready 120 | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run player.moveto {Fallout3.esm:0004BDB0} | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check look {Fallout3.esm:0004BDB0} | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check activate {Fallout3.esm:0004BDB0} | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 34: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 34: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 34: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 34: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | check choose 20 I got through Minefield alive, and I even brought you a present. <Lie.> || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about Minefield... || I got through Minefield alive, and I even brought you a present. || Let's talk about radiation... | FNV_MS03 stage 34: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | check choose 20 I got through Minefield alive, and I even brought you a present. <Lie.> || I got through Minefield alive, and I even brought you a present. || - | FNV_MS03 stage 34: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | check heard 60 Moira Brown 000341F0,0002D2A7 | FNV_MS03 stage 34: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | check bye | FNV_MS03 stage 34: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run set TES4QVar_MS03_MS03a1 to 3 | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a3 == 3 | check run set TES4QVar_MS03_MS03a3 to 3 | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 34: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 34: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 34: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 34: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check choose 20 It wasn't easy, but I got the food and the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 34: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check choose 20 Watch the details and look for broken patterns. That's where the traps are. || It wasn't easy, but I got the food and the medicine. || There may have been an explosion or two. Oh, and a sniper. No big deal. || Oh, disarming it's real easy. Just jump up and down on it. You go first. | FNV_MS03 stage 34: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check choose 20 Watch the details and look for broken patterns. That's where the traps are. || There may have been an explosion or two. Oh, and a sniper. No big deal. || Oh, disarming it's real easy. Just jump up and down on it. You go first. || - | FNV_MS03 stage 34: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check heard 60 Moira Brown 0002F012,0002F01B,0002F02D | FNV_MS03 stage 34: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check bye | FNV_MS03 stage 34: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 34 == 1 | check until 10 GetStageDone FNV_MS03 34 == 1 | FNV_MS03 stage 34: the route
+unless GetStageDone FNV_MS03 34 == 1 | run setstage FNV_MS03 34
+check until 10 GetStageDone FNV_MS03 34 == 1 | FNV_MS03 stage 34
+check errors | FNV_MS03 stage 34
+# stage 38 route wait: stage MS03
+unless GetStageDone FNV_MS03 38 == 1 | check until 10 GetStageDone FNV_MS03 38 == 1 | FNV_MS03 stage 38: the route
+unless GetStageDone FNV_MS03 38 == 1 | run setstage FNV_MS03 38
+check until 10 GetStageDone FNV_MS03 38 == 1 | FNV_MS03 stage 38
+check errors | FNV_MS03 stage 38
+# stage 40 route talk: info 0002F049
+# stage 40 else talk: info 0002F064
+# stage 40 else talk: info 0002F052
+unless GetStageDone FNV_MS03 40 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check wait 2 | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check ready 120 | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run player.moveto {Fallout3.esm:0004BDAF} | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check look {Fallout3.esm:0004BDAF} | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check activate {Fallout3.esm:0004BDAF} | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run set TES4QVar_MS03_MS03a1 to 2 | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03b1 == 2 | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b1 == 2 | check run set TES4QVar_MS03_MS03b1 to 2 | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 40: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 40 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 40: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 40 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 40: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 40 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 40: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 40 == 1 | check choose 20 Well, I've got the food. But no luck with the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 40: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 40 == 1 | check choose 20 You added too much chemical stimulant. The result was rather explosive. || Well, I've got the food. But no luck with the medicine. || It repelled their limbs from their body. Can you make one that works on people? || Those dumb Mole Rats just blew up! You should have seen the guts! | FNV_MS03 stage 40: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 40 == 1 | check choose 20 You added too much chemical stimulant. The result was rather explosive. || It repelled their limbs from their body. Can you make one that works on people? || Those dumb Mole Rats just blew up! You should have seen the guts! || - | FNV_MS03 stage 40: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 40 == 1 | check heard 60 Moira Brown 0002F049,0002F064,0002F052 | FNV_MS03 stage 40: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 40 == 1 | check bye | FNV_MS03 stage 40: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 40 == 1 | check until 10 GetStageDone FNV_MS03 40 == 1 | FNV_MS03 stage 40: the route
+unless GetStageDone FNV_MS03 40 == 1 | run setstage FNV_MS03 40
+check until 10 GetStageDone FNV_MS03 40 == 1 | FNV_MS03 stage 40
+check errors | FNV_MS03 stage 40
+# stage 44 route talk: info 0002F013
+# stage 44 else talk: info 0002F01C
+# stage 44 else talk: info 0002F02E
+unless GetStageDone FNV_MS03 44 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check wait 2 | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check ready 120 | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run player.moveto {Fallout3.esm:0004BDB0} | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check look {Fallout3.esm:0004BDB0} | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check activate {Fallout3.esm:0004BDB0} | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run set TES4QVar_MS03_MS03a1 to 3 | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03b1 == 3 | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b1 == 3 | check run set TES4QVar_MS03_MS03b1 to 3 | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 44: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 44 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 44: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 44 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 44: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 44 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 44: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 44 == 1 | check choose 20 It wasn't easy, but I got the food and the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 44: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 44 == 1 | check choose 20 It appears that Mole Rats have a most fatal allergy to it. Explosively so. || It wasn't easy, but I got the food and the medicine. || It gives them quite a kick, like too much Jet or something. || It's like explosive whack-a-Mole Rat. Can I get it in bullet form? For people? | FNV_MS03 stage 44: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 44 == 1 | check choose 20 It appears that Mole Rats have a most fatal allergy to it. Explosively so. || It gives them quite a kick, like too much Jet or something. || It's like explosive whack-a-Mole Rat. Can I get it in bullet form? For people? || - | FNV_MS03 stage 44: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 44 == 1 | check heard 60 Moira Brown 0002F013,0002F01C,0002F02E | FNV_MS03 stage 44: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 44 == 1 | check bye | FNV_MS03 stage 44: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 44 == 1 | check until 10 GetStageDone FNV_MS03 44 == 1 | FNV_MS03 stage 44: the route
+unless GetStageDone FNV_MS03 44 == 1 | run setstage FNV_MS03 44
+check until 10 GetStageDone FNV_MS03 44 == 1 | FNV_MS03 stage 44
+check errors | FNV_MS03 stage 44
+# stage 50 route talk: info 0002F04A
+# stage 50 else talk: info 0002F065
+# stage 50 else talk: info 0002F053
+unless GetStageDone FNV_MS03 50 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check wait 2 | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check ready 120 | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run player.moveto {Fallout3.esm:0004BDAF} | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check look {Fallout3.esm:0004BDAF} | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check activate {Fallout3.esm:0004BDAF} | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run set TES4QVar_MS03_MS03a1 to 2 | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03b2 == 2 | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 2 | check run set TES4QVar_MS03_MS03b2 to 2 | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 50: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 50 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 50: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 50 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 50: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 50 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 50: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 50 == 1 | check choose 20 Well, I've got the food. But no luck with the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 50: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 50 == 1 | check choose 20 Their lairs are partially aquatic, so the radiation must not bother them. || Well, I've got the food. But no luck with the medicine. || What's to say? They're crabs. They're delicious and nutritious. || Between shells and scales, they're pretty tough. But not tough enough. | FNV_MS03 stage 50: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 50 == 1 | check choose 20 Their lairs are partially aquatic, so the radiation must not bother them. || What's to say? They're crabs. They're delicious and nutritious. || Between shells and scales, they're pretty tough. But not tough enough. || - | FNV_MS03 stage 50: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 50 == 1 | check heard 60 Moira Brown 0002F04A,0002F065,0002F053 | FNV_MS03 stage 50: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 50 == 1 | check bye | FNV_MS03 stage 50: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 50 == 1 | check until 10 GetStageDone FNV_MS03 50 == 1 | FNV_MS03 stage 50: the route
+unless GetStageDone FNV_MS03 50 == 1 | run setstage FNV_MS03 50
+check until 10 GetStageDone FNV_MS03 50 == 1 | FNV_MS03 stage 50
+check errors | FNV_MS03 stage 50
+# stage 54 route talk: info 0002F014
+# stage 54 else talk: info 0002F01D
+# stage 54 else talk: info 0002F02F
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check wait 2 | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check ready 120 | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run player.moveto {Fallout3.esm:0004BDB0} | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check look {Fallout3.esm:0004BDB0} | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check activate {Fallout3.esm:0004BDB0} | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 54: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 54: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 54: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 54: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | check choose 20 I slipped the observer in with the eggs, and they're none the wiser. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 54: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | check choose 20 I slipped the observer in with the eggs, and they're none the wiser. || - | FNV_MS03 stage 54: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | check heard 60 Moira Brown 0002EA28 | FNV_MS03 stage 54: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | check bye | FNV_MS03 stage 54: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run set TES4QVar_MS03_MS03a1 to 3 | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b2 == 3 | check run set TES4QVar_MS03_MS03b2 to 3 | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 54: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 54: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 54: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 54: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check choose 20 It wasn't easy, but I got the food and the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 54: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check choose 20 They descended from local crabs. I'd call them "Scylla Serrata Horrendus." || It wasn't easy, but I got the food and the medicine. || They don't seem to fight each other. So no struggle for leadership. || They've got a little, bubbling castle and they spend all day circling it. <Lie> | FNV_MS03 stage 54: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check choose 20 They descended from local crabs. I'd call them "Scylla Serrata Horrendus." || They don't seem to fight each other. So no struggle for leadership. || They've got a little, bubbling castle and they spend all day circling it. <Lie> || - | FNV_MS03 stage 54: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check heard 60 Moira Brown 0002F014,0002F01D,0002F02F | FNV_MS03 stage 54: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check bye | FNV_MS03 stage 54: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 54 == 1 | check until 10 GetStageDone FNV_MS03 54 == 1 | FNV_MS03 stage 54: the route
+unless GetStageDone FNV_MS03 54 == 1 | run setstage FNV_MS03 54
+check until 10 GetStageDone FNV_MS03 54 == 1 | FNV_MS03 stage 54
+check errors | FNV_MS03 stage 54
+# stage 60 route talk: info 0002F04B
+# stage 60 else talk: info 0002F066
+# stage 60 else talk: info 0002F054
+unless GetStageDone FNV_MS03 60 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check wait 2 | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check ready 120 | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run player.moveto {Fallout3.esm:0004BDAF} | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check look {Fallout3.esm:0004BDAF} | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check activate {Fallout3.esm:0004BDAF} | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run set TES4QVar_MS03_MS03a1 to 2 | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03b3 == 2 | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 2 | check run set TES4QVar_MS03_MS03b3 to 2 | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 60: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 60 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 60: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 60 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 60: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 60 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 60: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 60 == 1 | check choose 20 Well, I've got the food. But no luck with the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 60: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 60 == 1 | check choose 20 Acute physical trauma and severe lacerations. It's hardly pleasant. || Well, I've got the food. But no luck with the medicine. || On a scale of one to ten, I'd say it's a "shut the fuck up and fix me." || What, these little scratches? Hardly the worst scrape I've been in. | FNV_MS03 stage 60: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 60 == 1 | check choose 20 Acute physical trauma and severe lacerations. It's hardly pleasant. || On a scale of one to ten, I'd say it's a "shut the fuck up and fix me." || What, these little scratches? Hardly the worst scrape I've been in. || - | FNV_MS03 stage 60: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 60 == 1 | check heard 60 Moira Brown 0002F04B,0002F066,0002F054 | FNV_MS03 stage 60: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 60 == 1 | check bye | FNV_MS03 stage 60: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 60 == 1 | check until 10 GetStageDone FNV_MS03 60 == 1 | FNV_MS03 stage 60: the route
+unless GetStageDone FNV_MS03 60 == 1 | run setstage FNV_MS03 60
+check until 10 GetStageDone FNV_MS03 60 == 1 | FNV_MS03 stage 60
+check errors | FNV_MS03 stage 60
+# stage 61 route talk: info 000309E8
+unless GetStageDone FNV_MS03 61 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03b3 == 2 | FNV_MS03 stage 61: the route
+unless GetStageDone FNV_MS03 61 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 2 | check run set TES4QVar_MS03_MS03b3 to 2 | FNV_MS03 stage 61: the route
+unless GetStageDone FNV_MS03 61 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 61: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 61 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 61: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 61 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 61: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 61 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 61: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 61 == 1 | check heard 60 Moira Brown 000309E8 | FNV_MS03 stage 61: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 61 == 1 | check bye | FNV_MS03 stage 61: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 61 == 1 | check until 10 GetStageDone FNV_MS03 61 == 1 | FNV_MS03 stage 61: the route
+unless GetStageDone FNV_MS03 61 == 1 | run setstage FNV_MS03 61
+check until 10 GetStageDone FNV_MS03 61 == 1 | FNV_MS03 stage 61
+check errors | FNV_MS03 stage 61
+# stage 64 route talk: info 0002F015
+# stage 64 else talk: info 0002F01E
+# stage 64 else talk: info 0002F030
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check wait 2 | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check ready 120 | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run player.moveto {Fallout3.esm:0004BDB0} | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check look {Fallout3.esm:0004BDB0} | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check activate {Fallout3.esm:0004BDB0} | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 64: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 64: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 64: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 64: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check choose 20 This really hurts, you know. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 64: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check choose 20 This really hurts, you know. || - | FNV_MS03 stage 64: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check heard 60 Moira Brown 0002EA29 | FNV_MS03 stage 64: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check bye | FNV_MS03 stage 64: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run set TES4QVar_MS03_MS03a1 to 3 | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check run set TES4QVar_MS03_MS03b3 to 3 | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 64: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 64: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 64: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 64: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check choose 20 It wasn't easy, but I got the food and the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 64: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check choose 20 Pain's an abstract. I stay focused on the definable things, like survival. || It wasn't easy, but I got the food and the medicine. || I hardly even feel pain anymore, honestly. || My only solace is thinking about inflicting this pain on people like you. | FNV_MS03 stage 64: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check choose 20 Pain's an abstract. I stay focused on the definable things, like survival. || I hardly even feel pain anymore, honestly. || My only solace is thinking about inflicting this pain on people like you. || - | FNV_MS03 stage 64: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check heard 60 Moira Brown 0002F015,0002F01E,0002F030 | FNV_MS03 stage 64: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check bye | FNV_MS03 stage 64: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 64 == 1 | check until 10 GetStageDone FNV_MS03 64 == 1 | FNV_MS03 stage 64: the route
+unless GetStageDone FNV_MS03 64 == 1 | run setstage FNV_MS03 64
+check until 10 GetStageDone FNV_MS03 64 == 1 | FNV_MS03 stage 64
+check errors | FNV_MS03 stage 64
+# stage 65 route talk: info 000309EA
+unless GetStageDone FNV_MS03 65 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 65: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 65: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 65: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 65: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check choose 20 This really hurts, you know. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 65: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check choose 20 This really hurts, you know. || - | FNV_MS03 stage 65: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check heard 60 Moira Brown 0002EA29 | FNV_MS03 stage 65: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check bye | FNV_MS03 stage 65: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | FNV_MS03 stage 65: the route
+unless GetStageDone FNV_MS03 65 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03b3 == 3 | check run set TES4QVar_MS03_MS03b3 to 3 | FNV_MS03 stage 65: the route
+unless GetStageDone FNV_MS03 65 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 65: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 65: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 65: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 65: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | check heard 60 Moira Brown 000309EA | FNV_MS03 stage 65: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | check bye | FNV_MS03 stage 65: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 65 == 1 | check until 10 GetStageDone FNV_MS03 65 == 1 | FNV_MS03 stage 65: the route
+unless GetStageDone FNV_MS03 65 == 1 | run setstage FNV_MS03 65
+check until 10 GetStageDone FNV_MS03 65 == 1 | FNV_MS03 stage 65
+check errors | FNV_MS03 stage 65
+# stage 68 route wait: stage MS03
+unless GetStageDone FNV_MS03 68 == 1 | check until 10 GetStageDone FNV_MS03 68 == 1 | FNV_MS03 stage 68: the route
+unless GetStageDone FNV_MS03 68 == 1 | run setstage FNV_MS03 68
+check until 10 GetStageDone FNV_MS03 68 == 1 | FNV_MS03 stage 68
+check errors | FNV_MS03 stage 68
+# stage 70 route talk: info 0002F04C
+# stage 70 else talk: info 0002F067
+# stage 70 else talk: info 0002F055
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check wait 2 | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check ready 120 | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run player.moveto {Fallout3.esm:0004BDAF} | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check look {Fallout3.esm:0004BDAF} | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check activate {Fallout3.esm:0004BDAF} | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | check run player.moveto {Fallout3.esm:0001E75B} | FNV_MS03 stage 70: talk 1 with Belle Bonny
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | check look {Fallout3.esm:0001E75B} | FNV_MS03 stage 70: talk 1 with Belle Bonny
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | check talk 30 {Fallout3.esm:0001E75B} | FNV_MS03 stage 70: talk 1 with Belle Bonny
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | check look {Fallout3.esm:0001E75B} | FNV_MS03 stage 70: talk 1 with Belle Bonny
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | check choose 20 Have any stories about this place's history? | FNV_MS03 stage 70: talk 1 with Belle Bonny
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | check choose 20 I bet someone like you hears lots of stories. Can't you share one? | FNV_MS03 stage 70: talk 1 with Belle Bonny
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | check heard 60 Belle Bonny 0006C10F | FNV_MS03 stage 70: talk 1 with Belle Bonny
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | check bye | FNV_MS03 stage 70: talk 1 with Belle Bonny
+unless GetStageDone FNV_MS03 70 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run set TES4QVar_MS03_MS03a1 to 2 | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 2 | check run set TES4QVar_MS03_MS03c1 to 2 | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 70: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 70 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 70: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 70 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 70: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 70 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 70: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 70 == 1 | check choose 20 Well, I've got the food. But no luck with the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 70: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 70 == 1 | check choose 20 There's simply too many stories, and not enough evidence to support any of them. || Well, I've got the food. But no luck with the medicine. || I guess I heard one story that was plausible enough. Let's go with it... || Those tough upper deck folk built the whole place from the ground up! | FNV_MS03 stage 70: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 70 == 1 | check choose 20 There's simply too many stories, and not enough evidence to support any of them. || I guess I heard one story that was plausible enough. Let's go with it... || Those tough upper deck folk built the whole place from the ground up! || - | FNV_MS03 stage 70: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 70 == 1 | check heard 60 Moira Brown 0002F04C,0002F067,0002F055 | FNV_MS03 stage 70: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 70 == 1 | check bye | FNV_MS03 stage 70: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 70 == 1 | check until 10 GetStageDone FNV_MS03 70 == 1 | FNV_MS03 stage 70: the route
+unless GetStageDone FNV_MS03 70 == 1 | run setstage FNV_MS03 70
+check until 10 GetStageDone FNV_MS03 70 == 1 | FNV_MS03 stage 70
+check errors | FNV_MS03 stage 70
+# stage 74 route talk: info 0002F016
+# stage 74 else talk: info 0002F01F
+# stage 74 else talk: info 0002F031
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check wait 2 | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check ready 120 | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run player.moveto {Fallout3.esm:0004BDB0} | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check look {Fallout3.esm:0004BDB0} | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check activate {Fallout3.esm:0004BDB0} | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check run player.moveto {Fallout3.esm:0006A178} | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check look {Fallout3.esm:0006A178} | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check talk 30 {Fallout3.esm:0006A178} | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check look {Fallout3.esm:0006A178} | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check choose 20 What do you know about Project Purity? || Tell me about this city's history. | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check choose 20 I can't imagine why she'd be more popular. Even assuming this is all true. || I hear you're the only one who knows the truth about Rivet City's founding. | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check choose 20 You were on the City Council? That's hard to believe. || - | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check choose 20 If that's so, why are you stuck down here? || - | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check choose 20 I can't imagine why she'd be more popular. Even assuming this is all true. || - | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check heard 60 Pinkerton 00031705 | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check bye | FNV_MS03 stage 74: talk 1 with Pinkerton
+unless GetStageDone FNV_MS03 74 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run set TES4QVar_MS03_MS03a1 to 3 | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 3 | check run set TES4QVar_MS03_MS03c1 to 3 | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 74: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 74 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 74: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 74 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 74: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 74 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 74: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 74 == 1 | check choose 20 It wasn't easy, but I got the food and the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 74: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 74 == 1 | check choose 20 It began as a research station, which is why it's still a scientific haven. || It wasn't easy, but I got the food and the medicine. || They cleared out the Mirelurks. Then science folks and the rest moved in. || Some old coot says he took these notes. They seem reasonable enough. | FNV_MS03 stage 74: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 74 == 1 | check choose 20 It began as a research station, which is why it's still a scientific haven. || They cleared out the Mirelurks. Then science folks and the rest moved in. || Some old coot says he took these notes. They seem reasonable enough. || - | FNV_MS03 stage 74: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 74 == 1 | check heard 60 Moira Brown 0002F016,0002F01F,0002F031 | FNV_MS03 stage 74: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 74 == 1 | check bye | FNV_MS03 stage 74: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 74 == 1 | check until 10 GetStageDone FNV_MS03 74 == 1 | FNV_MS03 stage 74: the route
+unless GetStageDone FNV_MS03 74 == 1 | run setstage FNV_MS03 74
+check until 10 GetStageDone FNV_MS03 74 == 1 | FNV_MS03 stage 74
+check errors | FNV_MS03 stage 74
+# stage 80 route talk: info 0002F04D
+# stage 80 else talk: info 0002F068
+# stage 80 else talk: info 0002F056
+unless GetStageDone FNV_MS03 80 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check wait 2 | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check ready 120 | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run player.moveto {Fallout3.esm:0004BDAF} | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check look {Fallout3.esm:0004BDAF} | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check activate {Fallout3.esm:0004BDAF} | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run set TES4QVar_MS03_MS03a1 to 2 | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c2 == 2 | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c2 == 2 | check run set TES4QVar_MS03_MS03c2 to 2 | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 80: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 80 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 80: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 80 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 80: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 80 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 80: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 80 == 1 | check choose 20 Well, I've got the food. But no luck with the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 80: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 80 == 1 | check choose 20 Installation was much easier than reaching the mainframe in the first place. || Well, I've got the food. But no luck with the medicine. || I didn't even need that tele-thingy unit. I was just that good. <Lie.> || The unit went in the computer. Then the robots woke up. Pretty straightforward. | FNV_MS03 stage 80: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 80 == 1 | check choose 20 Installation was much easier than reaching the mainframe in the first place. || I didn't even need that tele-thingy unit. I was just that good. <Lie.> || The unit went in the computer. Then the robots woke up. Pretty straightforward. || - | FNV_MS03 stage 80: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 80 == 1 | check heard 60 Moira Brown 0002F04D,0002F068,0002F056 | FNV_MS03 stage 80: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 80 == 1 | check bye | FNV_MS03 stage 80: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 80 == 1 | check until 10 GetStageDone FNV_MS03 80 == 1 | FNV_MS03 stage 80: the route
+unless GetStageDone FNV_MS03 80 == 1 | run setstage FNV_MS03 80
+check until 10 GetStageDone FNV_MS03 80 == 1 | FNV_MS03 stage 80
+check errors | FNV_MS03 stage 80
+# stage 84 route talk: info 0002F017
+# stage 84 else talk: info 0002F020
+# stage 84 else talk: info 0002F032
+unless GetStageDone FNV_MS03 84 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check wait 2 | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check ready 120 | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run player.moveto {Fallout3.esm:0004BDB0} | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check look {Fallout3.esm:0004BDB0} | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check activate {Fallout3.esm:0004BDB0} | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run set TES4QVar_MS03_MS03a1 to 3 | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c2 == 3 | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c2 == 3 | check run set TES4QVar_MS03_MS03c2 to 3 | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 84: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 84 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 84: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 84 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 84: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 84 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 84: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 84 == 1 | check choose 20 It wasn't easy, but I got the food and the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 84: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 84 == 1 | check choose 20 Even after reprogramming, the robots were of questionable value as allies. || It wasn't easy, but I got the food and the medicine. || I just hacked the mainframe so the robots would be a challenge. || It was robotic carnage. But I caused it, so it was the okay sort of carnage. | FNV_MS03 stage 84: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 84 == 1 | check choose 20 Even after reprogramming, the robots were of questionable value as allies. || I just hacked the mainframe so the robots would be a challenge. || It was robotic carnage. But I caused it, so it was the okay sort of carnage. || - | FNV_MS03 stage 84: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 84 == 1 | check heard 60 Moira Brown 0002F017,0002F020,0002F032 | FNV_MS03 stage 84: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 84 == 1 | check bye | FNV_MS03 stage 84: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 84 == 1 | check until 10 GetStageDone FNV_MS03 84 == 1 | FNV_MS03 stage 84: the route
+unless GetStageDone FNV_MS03 84 == 1 | run setstage FNV_MS03 84
+check until 10 GetStageDone FNV_MS03 84 == 1 | FNV_MS03 stage 84
+check errors | FNV_MS03 stage 84
+# stage 90 route talk: info 0002F04E
+# stage 90 else talk: info 0002F069
+# stage 90 else talk: info 0002F057
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check wait 2 | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check ready 120 | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run player.moveto {Fallout3.esm:0004BDAF} | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check look {Fallout3.esm:0004BDAF} | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check activate {Fallout3.esm:0004BDAF} | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 90: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 90: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 90: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 90: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | check choose 20 I found the library and checked the catalogue, but that's all I could get. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 90: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | check choose 20 I found the library and checked the catalogue, but that's all I could get. || - | FNV_MS03 stage 90: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | check heard 60 Moira Brown 0002EA33 | FNV_MS03 stage 90: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | check bye | FNV_MS03 stage 90: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 2 | check run set TES4QVar_MS03_MS03a1 to 2 | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 2 | check run set TES4QVar_MS03_MS03c3 to 2 | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 90: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 90: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 90: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 90: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check choose 20 Well, I've got the food. But no luck with the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 90: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check choose 20 The building is there, but the books are all ruined. || Well, I've got the food. But no luck with the medicine. || I may have been able to recover more, but it said to be quiet, so screw that. || Most of the books would make better burning than reading. | FNV_MS03 stage 90: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check choose 20 The building is there, but the books are all ruined. || I may have been able to recover more, but it said to be quiet, so screw that. || Most of the books would make better burning than reading. || - | FNV_MS03 stage 90: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check heard 60 Moira Brown 0002F04E,0002F069,0002F057 | FNV_MS03 stage 90: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check bye | FNV_MS03 stage 90: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 90 == 1 | check until 10 GetStageDone FNV_MS03 90 == 1 | FNV_MS03 stage 90: the route
+unless GetStageDone FNV_MS03 90 == 1 | run setstage FNV_MS03 90
+check until 10 GetStageDone FNV_MS03 90 == 1 | FNV_MS03 stage 90
+check errors | FNV_MS03 stage 90
+# stage 94 route talk: info 0006CA2A
+# stage 94 else talk: info 0002F018
+# stage 94 else talk: info 0002F033
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run coc FNV_SuperDuperMart | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check wait 2 | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check ready 120 | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run player.moveto {Fallout3.esm:0004BDB0} | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check look {Fallout3.esm:0004BDB0} | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check activate {Fallout3.esm:0004BDB0} | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 94: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 94: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 94: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 94: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | check choose 20 The library's still standing, and I've got the archives right here. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 94: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | check choose 20 The library's still standing, and I've got the archives right here. || - | FNV_MS03 stage 94: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | check heard 60 Moira Brown 0002EA2C | FNV_MS03 stage 94: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | check bye | FNV_MS03 stage 94: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03a1 == 3 | check run set TES4QVar_MS03_MS03a1 to 3 | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c3 == 3 | check run set TES4QVar_MS03_MS03c3 to 3 | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 94: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 94: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 94: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 94: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check choose 20 It wasn't easy, but I got the food and the medicine. || Let's talk about collecting the stuff from Super-Duper Mart... || Let's talk about radiation... | FNV_MS03 stage 94: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check choose 20 This is an entire library's archives. You know how valuable that is, right? || It wasn't easy, but I got the food and the medicine. || Now you can protect and catalogue all of the information it once had. || The librarian's on duty. I'd have brought you a present, but I forgot my card. | FNV_MS03 stage 94: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check choose 20 This is an entire library's archives. You know how valuable that is, right? || Now you can protect and catalogue all of the information it once had. || The librarian's on duty. I'd have brought you a present, but I forgot my card. || - | FNV_MS03 stage 94: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check heard 60 Moira Brown 0006CA2A,0002F018,0002F033 | FNV_MS03 stage 94: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check bye | FNV_MS03 stage 94: talk 2 with Moira Brown
+unless GetStageDone FNV_MS03 94 == 1 | check until 10 GetStageDone FNV_MS03 94 == 1 | FNV_MS03 stage 94: the route
+unless GetStageDone FNV_MS03 94 == 1 | run setstage FNV_MS03 94
+check until 10 GetStageDone FNV_MS03 94 == 1 | FNV_MS03 stage 94
+check errors | FNV_MS03 stage 94
+# stage 100 route wait: stage MS03
+unless GetStageDone FNV_MS03 100 == 1 | check until 10 GetStageDone FNV_MS03 100 == 1 | FNV_MS03 stage 100: the route
+unless GetStageDone FNV_MS03 100 == 1 | run setstage FNV_MS03 100
+check until 10 GetStageDone FNV_MS03 100 == 1 | FNV_MS03 stage 100
+check errors | FNV_MS03 stage 100
+# stage 210 route kill: object script MS03MoiraScript
+unless GetStageDone FNV_MS03 210 == 1 | check run {Fallout3.esm:0002D2BC}.kill | FNV_MS03 stage 210: the route
+unless GetStageDone FNV_MS03 210 == 1 | check until 10 GetStageDone FNV_MS03 210 == 1 | FNV_MS03 stage 210: the route
+unless GetStageDone FNV_MS03 210 == 1 | run setstage FNV_MS03 210
+check until 10 GetStageDone FNV_MS03 210 == 1 | FNV_MS03 stage 210
+check errors | FNV_MS03 stage 210
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS03 == 1 | run startquest FNV_MS03
+check until 10 GetQuestRunning FNV_MS03 == 1 | FNV_MS03 start
+check errors | FNV_MS03 start
+# stage 215 route talk: info 00030FE1
+# stage 215 else talk: info 00030FE4
+# stage 215 else talk: info 00030FEA
+unless GetStageDone FNV_MS03 215 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check choose 20 I've been thinking about your experiments. Can I ask you something personal? || I've been thinking about the guide. Can I ask you something? || Can I ask you about your work and how my research fits into it? | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check choose 20 Why are you always working on such weird ideas? || Why can't you do this research yourself? | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check choose 20 But why do you waste your talents on this garbage? || It sounds like you don't know what you're doing. | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check choose 20 But why try with this book, when you could be helping out in real ways here? || Seriously, don't waste time with this book. Stick to helping the caravans. | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check choose 20 Okay, I can tell how much it means to you. Let's get this book finished. || You don't have the experience for a book like this. You'll be a laughingstock. || - | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check choose 20 No. It's a terrible idea. Don't even try. || It will just get us hurt. You don't want to hurt anyone, do you? || - | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check heard 60 Moira Brown 00030FE1,00030FE4,00030FEA | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check bye | FNV_MS03 stage 215: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 215 == 1 | check until 10 GetStageDone FNV_MS03 215 == 1 | FNV_MS03 stage 215: the route
+unless GetStageDone FNV_MS03 215 == 1 | run setstage FNV_MS03 215
+check until 10 GetStageDone FNV_MS03 215 == 1 | FNV_MS03 stage 215
+check errors | FNV_MS03 stage 215
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS03 == 1 | run startquest FNV_MS03
+check until 10 GetQuestRunning FNV_MS03 == 1 | FNV_MS03 start
+check errors | FNV_MS03 start
+# stage 225 route talk: info 0002EF40
+# stage 225 else talk: info 0002EF35
+unless GetStageDone FNV_MS03 225 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_currentStyle == 0 | FNV_MS03 stage 225: the route
+unless GetStageDone FNV_MS03 225 == 1 | unless GetGlobalValue TES4QVar_MS03_currentStyle == 0 | check run set TES4QVar_MS03_currentStyle to 0 | FNV_MS03 stage 225: the route
+unless GetStageDone FNV_MS03 225 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c1 == 4 | FNV_MS03 stage 225: the route
+unless GetStageDone FNV_MS03 225 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 4 | check run set TES4QVar_MS03_MS03c1 to 4 | FNV_MS03 stage 225: the route
+unless GetStageDone FNV_MS03 225 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c == 3 | FNV_MS03 stage 225: the route
+unless GetStageDone FNV_MS03 225 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c == 3 | check run set TES4QVar_MS03_MS03c to 3 | FNV_MS03 stage 225: the route
+unless GetStageDone FNV_MS03 225 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 225: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 225 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 225: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 225 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 225: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 225 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 225: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 225 == 1 | check choose 20 Is that it for the last chapter? || And now my research for your book is completed. Isn't it? || Are we done with the last chapter? | FNV_MS03 stage 225: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 225 == 1 | check choose 20 I'm just glad I can stop getting stabbed, irradiated, and shot for your science. || It was hardly any work at all. How's it look? | FNV_MS03 stage 225: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 225 == 1 | check heard 60 Moira Brown 0002EF40,0002EF35 | FNV_MS03 stage 225: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 225 == 1 | check bye | FNV_MS03 stage 225: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 225 == 1 | check until 10 GetStageDone FNV_MS03 225 == 1 | FNV_MS03 stage 225: the route
+unless GetStageDone FNV_MS03 225 == 1 | run setstage FNV_MS03 225
+check until 10 GetStageDone FNV_MS03 225 == 1 | FNV_MS03 stage 225
+check errors | FNV_MS03 stage 225
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS03 == 1 | run startquest FNV_MS03
+check until 10 GetQuestRunning FNV_MS03 == 1 | FNV_MS03 start
+check errors | FNV_MS03 start
+# stage 250 route talk: info 0002EF41
+# stage 250 else talk: info 0002EF42
+# stage 250 else talk: info 0002EF36
+unless GetStageDone FNV_MS03 250 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_currentStyle == 0 | FNV_MS03 stage 250: the route
+unless GetStageDone FNV_MS03 250 == 1 | unless GetGlobalValue TES4QVar_MS03_currentStyle == 0 | check run set TES4QVar_MS03_currentStyle to 0 | FNV_MS03 stage 250: the route
+unless GetStageDone FNV_MS03 250 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c1 == 4 | FNV_MS03 stage 250: the route
+unless GetStageDone FNV_MS03 250 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c1 == 4 | check run set TES4QVar_MS03_MS03c1 to 4 | FNV_MS03 stage 250: the route
+unless GetStageDone FNV_MS03 250 == 1 | check until 10 GetGlobalValue TES4QVar_MS03_MS03c == 3 | FNV_MS03 stage 250: the route
+unless GetStageDone FNV_MS03 250 == 1 | unless GetGlobalValue TES4QVar_MS03_MS03c == 3 | check run set TES4QVar_MS03_MS03c to 3 | FNV_MS03 stage 250: the route
+unless GetStageDone FNV_MS03 250 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS03 stage 250: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 250 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 250: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 250 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS03 stage 250: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 250 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS03 stage 250: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 250 == 1 | check choose 20 Is that it for the last chapter? || And now my research for your book is completed. Isn't it? || Are we done with the last chapter? | FNV_MS03 stage 250: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 250 == 1 | check choose 20 I went through a lot of pain for that. It had better be worth it. || I should hope so. I nearly killed myself a half dozen times for that thing. || Thanks, I'm pretty proud of it. So how's the final product? | FNV_MS03 stage 250: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 250 == 1 | check heard 60 Moira Brown 0002EF41,0002EF42,0002EF36 | FNV_MS03 stage 250: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 250 == 1 | check bye | FNV_MS03 stage 250: talk 1 with Moira Brown
+unless GetStageDone FNV_MS03 250 == 1 | check until 10 GetStageDone FNV_MS03 250 == 1 | FNV_MS03 stage 250: the route
+unless GetStageDone FNV_MS03 250 == 1 | run setstage FNV_MS03 250
+check until 10 GetStageDone FNV_MS03 250 == 1 | FNV_MS03 stage 250
+check errors | FNV_MS03 stage 250
+end

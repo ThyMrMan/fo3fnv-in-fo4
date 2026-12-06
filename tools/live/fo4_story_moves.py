@@ -17,6 +17,7 @@ from pathlib import Path
 from fo4_import.base.ledger import ID, ONE_TO_ONE, Ledger, ledger_path
 from fo4_import.base.source_ids import is_light
 from fo4_import.spike.cell import MADE_SITE
+from fo4_import.spike.consumables import SITES as CONSUMABLE_SITES
 from fo4_import.spike.equipment import SITES
 from fo4_import.spike.npcs import ACHR_KEY
 from tools.live import fo4_test_instance as T
@@ -27,8 +28,10 @@ from tools.live.game_bridge import Bridge, BridgeError
 SOURCE_REF = re.compile(r'\{([^{}:]+\.es[mpl]):([0-9A-Fa-f]{1,8})\}', re.I)
 #: Seconds a `walk` may take when the case names none.
 WALK_SECONDS = 60
-#: How near (units, level distance) counts as arrived when the case names no radius.
+#: How near (units, gap()) counts as arrived when the case names no radius.
 ARRIVE_UNITS = 32
+#: Height (units) above or below a reference's bounds gap() ignores: steps and ramps, not the floor below.
+STOREY = 128
 #: Seconds W is held per stride before the heading is set again.
 STRIDE_SECONDS = 0.3
 #: Primitive types (BGSPrimitive) measured as an ellipse around the center: sphere, ellipsoid.
@@ -47,14 +50,16 @@ PATH_RETRY_SECONDS = 5.0
 SIDESTEP_SECONDS = 0.8
 #: Seconds after drawing the weapon and between shots (FO3's BB gun took every other click 1.5 s apart).
 SHOT_GAP = 3.0
+#: `shoot`: the farthest it shoots from (a bottle is about a degree wide at 900), and the shots it allows a hit.
+SHOOT_FROM, MOST_SHOTS, CLOSEST_SHOT = 300, 6, 96
 #: The player's eye above its position, as a share of its bounds' height.
 EYE = 0.9
 #: Shares of a reference's bounds `activate` aims at on each axis, middle first: a desk's middle is air (sight).
 SPOTS = (0.5, 0.2, 0.8)
-#: Vanilla hudmenu.swf: the crosshair's state ("Activate" over what E would use) and the activate prompt's name.
-HUD_PATHS = ('CenterGroup_mc.HUDCrosshair_mc.requestedState', 'CenterGroup_mc.RolloverWidget_mc.RolloverName_tf.text')
-#: The crosshair state of hud() over something the player can activate (HUDCrosshair.STATE_ACTIVATE).
-ACTIVATE = 'Activate'
+#: Vanilla hudmenu.swf: whether the activate prompt shows (HUDCrosshair keeps its state private) and its name.
+HUD_PATHS = ('CenterGroup_mc.RolloverWidget_mc.visible', 'CenterGroup_mc.RolloverWidget_mc.RolloverName_tf.text')
+#: hud()'s state over something the player can activate (the prompt shows), and over anything else.
+ACTIVATE, NO_PROMPT = 'Activate', 'None'
 #: Seconds the HUD is given to follow a new aim before it is read.
 HUD_SECONDS = 0.2
 #: The current scale in the console's `GetScale` answer: `( REF * BASE = CURRENT ) ( 0.40 * 1.00 = 0.40 )`.
@@ -66,9 +71,11 @@ class CaseFailed(Exception):
 
 
 def local_id(plugin: Path, ledger: Ledger, oid: int) -> int:
-    """`plugin`'s own object id for source record `oid`: a placed actor's or converted gear's (equipment.SITES)
-    from the ledger (its id is made, not kept), a light plugin's through the ledger, else itself."""
-    made = [ledger.get(ID, MADE_SITE, ACHR_KEY.format(f'{oid:08X}'))] + [ledger.get(ID, s, oid) for s in SITES.values()]
+    """`plugin`'s own object id for source record `oid`: a placed actor's, converted gear's (equipment.SITES) or a
+    chem's or ammo's (consumables.SITES) from the ledger (its id is made, not kept), a light plugin's through the
+    ledger, else itself."""
+    sites = [*SITES.values(), *CONSUMABLE_SITES.values()]
+    made = [ledger.get(ID, MADE_SITE, ACHR_KEY.format(f'{oid:08X}'))] + [ledger.get(ID, s, oid) for s in sites]
     found = next((fid for fid in made if fid is not None), None)
     if found is not None:
         return found
@@ -131,13 +138,13 @@ def activate(bridge: Bridge, rest: str, front) -> None:
     print('    E at %s (crosshair: %s)' % (target, seen), flush=True)
 
 
-def hud(bridge: Bridge) -> 'str | None':
-    """The HUD crosshair's state and the name its prompt shows (HUD_PATHS); None when the HUD cannot be read."""
+def hud(bridge: Bridge) -> 'tuple[bool, str]':
+    """(read, text): ACTIVATE while the activate prompt shows, and its name (HUD_PATHS), else why it can't be read."""
     try:
-        state, name = (bridge.request('invoke', text='HUDMenu ' + path).get('result') for path in HUD_PATHS)
-    except BridgeError:
-        return None
-    return '%s %r' % (state, name)
+        shown, name = (bridge.request('invoke', text='HUDMenu ' + path).get('result') for path in HUD_PATHS)
+    except BridgeError as err:
+        return False, 'HUD unreadable: %s' % err
+    return True, '%s %r' % (ACTIVATE if shown is True else NO_PROMPT, name)
 
 
 def sight(bridge: Bridge, target: str) -> str:
@@ -146,42 +153,50 @@ def sight(bridge: Bridge, target: str) -> str:
     See: docs/fork/fo4_test_layers_plan.md#tutorial-harness
     """
     me, there = where(bridge), where(bridge, target)
-    seen = None
+    seen = ''
     for share in sorted(itertools.product(SPOTS, repeat=3), key=lambda s: sum(abs(v - 0.5) for v in s)):
         look(bridge, me, inside(there, share))
         time.sleep(HUD_SECONDS)
-        seen = hud(bridge)
-        if seen is None or seen.startswith(ACTIVATE):
+        read, seen = hud(bridge)
+        if not read or seen.startswith(ACTIVATE):
             break
-    return seen or 'HUD unreadable'
+    return seen
 
 
 def gap(me: dict, there: dict) -> float:
-    """Level distance from `me` to reference `there`'s bounds, turned by its heading (0 inside): a box, or a
-    round primitive's ellipse (ROUND); a reference without bounds is a point."""
+    """Distance from `me` to reference `there`'s bounds, turned by its heading (0 inside): level to a box, or a
+    round primitive's ellipse (ROUND), a reference without bounds a point; height beyond STOREY counts too."""
     turn = math.radians(there['angle'])
     dx, dy = me['x'] - there['x'], me['y'] - there['y']
     local = (dx * math.cos(turn) - dy * math.sin(turn), dx * math.sin(turn) + dy * math.cos(turn))
-    low, high = there.get('min', (0, 0)), there.get('max', (0, 0))
+    low, high = there.get('min', (0, 0, 0)), there.get('max', (0, 0, 0))
+    dz = me.get('z', 0.0) - there.get('z', 0.0)
+    rise = max(max(low[2] - dz, 0, dz - high[2]) - STOREY, 0) if len(low) > 2 else 0
     if there.get('primitive') in ROUND and min(high[:2]) > 0:
-        return max(math.hypot(local[0] / high[0], local[1] / high[1]) - 1, 0) * min(high[:2])
-    return math.hypot(*(max(low[i] - local[i], 0, local[i] - high[i]) for i in (0, 1)))
+        return math.hypot(max(math.hypot(local[0] / high[0], local[1] / high[1]) - 1, 0) * min(high[:2]), rise)
+    return math.hypot(*(max(low[i] - local[i], 0, local[i] - high[i]) for i in (0, 1)), rise)
 
 
 def path(bridge: Bridge, target: str, near: float, deadline: float) -> None:
     """The engine walks the player, AI-driven, toward `target` (PathToReference: the navmesh, doors on the way)
-    until within `near` of it or no nearer for PATH_STILL polls; then the player has control again."""
+    until within `near` of it or still for PATH_STILL polls (a detour round to stairs leads away first); then the
+    player has control again."""
     lines = ['cgf "Game.SetPlayerAIDriven" 1', f'player.cf "Actor.PathToReference" {target} 1.0']
-    begun, best, still = gap(where(bridge), where(bridge, target)), math.inf, 0
+    me = where(bridge)
+    begun = best = gap(me, where(bridge, target))
+    still, track = 0, [me]
     try:
         print('    path: %s' % ' | '.join(repr(T.send(bridge, line).strip()) for line in lines), flush=True)
         while time.time() < deadline and still < PATH_STILL and best > near:
             time.sleep(PATH_POLL_SECONDS)
-            distance = gap(where(bridge), where(bridge, target))
-            best, still = (distance, 0) if distance < best - 5 else (min(best, distance), still + 1)
+            last, me = me, where(bridge)
+            best = min(best, gap(me, where(bridge, target)))
+            moved = math.dist(*((p['x'], p['y'], p.get('z', 0.0)) for p in (last, me)))
+            still, track = 0 if moved > 5 else still + 1, track + [me]
     finally:
         T.send(bridge, 'cgf "Game.SetPlayerAIDriven" 0')
-        print('    path: %.0f units from %s, then %.0f' % (begun, target, best), flush=True)
+        steps = ' '.join('(%.0f, %.0f, %.0f)' % (p['x'], p['y'], p.get('z', 0.0)) for p in track[::5] + track[-1:])
+        print('    path: %.0f units from %s, then %.0f; by %s' % (begun, target, best, steps), flush=True)
 
 
 def face(bridge: Bridge, me: dict, there: dict) -> None:
@@ -200,10 +215,11 @@ def step_out(bridge: Bridge, target: str) -> None:
         me, there, strides = where(bridge), where(bridge, target), strides - 1
 
 
-def walk(bridge: Bridge, rest: str, front) -> None:
+def walk(bridge: Bridge, rest: str, front, boxes=lambda: False) -> None:
     """`[seconds] <ref> [radius]`: the engine paths the player to the ref (path), then it faces the ref and holds
     W, stride by stride, until within radius of its bounds or position (default: inside a trigger's primitive, or
-    held at its edge by whoever stands in it, else ARRIVE_UNITS); stuck, it tries UNSTICK (unstick), then fails."""
+    held at its edge by whoever stands in it, else ARRIVE_UNITS); stuck, it tries UNSTICK (unstick), then fails.
+    While `boxes` says a message box is up (it holds the player), it waits a stride instead."""
     words = rest.split()
     seconds = float(words.pop(0)) if len(words[0]) < 8 and words[0].replace('.', '', 1).isdigit() else WALK_SECONDS
     target, radius = words[0], float(words[1]) if len(words) > 1 else None
@@ -220,6 +236,9 @@ def walk(bridge: Bridge, rest: str, front) -> None:
             return
         if time.time() >= deadline:
             raise CaseFailed('still %.0f units from %s after %g s' % (distance, target, seconds))
+        if boxes():
+            time.sleep(STRIDE_SECONDS)
+            continue
         best, stalled = (distance, 0) if distance < best - 5 else (best, stalled + 1)
         if stalled >= STALL_STRIDES and there.get('primitive') and distance <= ARRIVE_UNITS:
             return
@@ -273,20 +292,43 @@ def look(bridge: Bridge, me: dict, there: dict) -> None:
     T.send(bridge, 'player.setangle x %.1f' % -math.degrees(math.atan2(there['z'] - eye, level)))
 
 
-def aim(bridge: Bridge, target: str) -> None:
-    """Turns the player toward the middle of `target`'s bounds (look)."""
-    look(bridge, where(bridge), inside(where(bridge, target)))
+def aim(bridge: Bridge, target: str, rise: float = 0.5) -> None:
+    """Looks at `target`'s bounds, middle across, `rise` of their height up."""
+    look(bridge, where(bridge), inside(where(bridge, target), (0.5, 0.5, rise)))
 
 
-def shoot(bridge: Bridge, rest: str, front) -> None:
-    """`[shots] <ref>`: the player draws its weapon, then aims at the ref and clicks attack, `shots` times (default
-    1), SHOT_GAP seconds apart."""
+def approach(bridge: Bridge, target: str, near: float, front) -> bool:
+    """Walks within `near` of `target`; False (noted) when the way is blocked, so the shot goes from here."""
+    try:
+        walk(bridge, '%s %d' % (target, near), front)
+    except CaseFailed as err:
+        print('    shooting from here: %s' % err, flush=True)
+        return False
+    return True
+
+
+def shoot(bridge: Bridge, rest: str, front, hits_on) -> None:
+    """`[hits] <ref> [weapon]`: the player walks within SHOOT_FROM of the ref (or, blocked, stays), draws, then
+    aims at it and clicks attack SHOT_GAP seconds apart until `hits_on(ref)` (its traced hits) grows by `hits`
+    (default 1), walking a third closer after each miss and aiming half its height higher, then lower, by turns;
+    fails after MOST_SHOTS a hit, as the original game's driver does.
+    See: docs/fork/fo4_story_tests.md#goodsprings
+    """
     words = rest.split()
-    shots, target = (int(words[0]), words[1]) if len(words) > 1 else (1, words[0])
-    front()
-    T.send(bridge, 'player.cf "Actor.DrawWeapon"')
-    time.sleep(SHOT_GAP)
-    for _ in range(shots):
-        aim(bridge, target)
+    hits = int(words.pop(0)) if len(words[0]) < 8 and words[0].isdigit() else 1
+    target, start, near, free = words[0], hits_on(words[0]), SHOOT_FROM, True
+    for shot in range(hits * MOST_SHOTS):
+        if hits_on(target) - start >= hits:
+            return
+        if free and gap(where(bridge), where(bridge, target)) > near:
+            free = approach(bridge, target, near, front)
+        if not shot:
+            front()
+            T.send(bridge, 'player.cf "Actor.DrawWeapon"')
+            time.sleep(SHOT_GAP)
+        near = max(near * 2 // 3, CLOSEST_SHOT)
+        aim(bridge, target, 0.5 + 0.5 * ((shot + 1) // 2) * (1 if shot % 2 else -1))
         game_input.send_mouse('left', hold_ms=100)
         time.sleep(SHOT_GAP)
+    if hits_on(target) - start < hits:
+        raise CaseFailed('%d of %d hits on %s in %d shots' % (hits_on(target) - start, hits, target, hits * MOST_SHOTS))

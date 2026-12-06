@@ -46,6 +46,8 @@ end
 case cg04_atrium
 walk 120 {Fallout3.esm:09BA40} 150                    # the hall's open door first: from the apartments the engine finds
 walk 120 {Fallout3.esm:054285} 80                     # no path to the load door to Vault101b (a walk stops at one)
+choose 15 Thanks, Officer Gomez. I always liked you. || -    # Officer Gomez (064914) greets the player here when he catches up in time:
+bye                                                   # "You're lucky it was me who found you." (TTW run 21; not run 20)
 activate {Fallout3.esm:054285}
 wait 3
 ready 60
@@ -67,7 +69,7 @@ unless {Fallout3.esm:06490E}.GetDead == 1 | run {Fallout3.esm:06490E}.kill playe
 talk 120 {Fallout3.esm:0230E1}                        # FO4's doesn't (fo4_opening_progression_plan.md#talk-in-combat)
 choose 60 Just give me the keys to your office and your password. Then I'll be going.
 choose 60 Amata trusts me. If you don't give me what I want, I'll hurt her. Bad.
-until 30 player.GetItemCount {Fallout3.esm:029859} >= 1    # CG04OverseerA1B2: his key and CG04OverseerPassword
+until 30 player.GetItemCount {Fallout3.esm:02E0B4} >= 1    # CG04OverseerA1B2: Vault101OverseersKey, and the note CG04OverseerPassword (a note is no item in FO3)
 closed 60 DialogueMenu                                # its answer 0002E0AB is a goodbye: ~11 s, then the talk ends
 end
 
@@ -86,19 +88,10 @@ end
 case cg04_terminal
 walk 60 {Fallout3.esm:0506D8} 64                      # up to his desk: E needs the terminal's activate prompt
 activate {Fallout3.esm:0506D8}                        # the lock script opens it for the password holder
-menu 60 TerminalMenu
-wait 5                                                # its header types out first
-press s                                               # View Security Dossiers, View Scouting Reports,
-wait 1                                                # Vault-Tec Instructions, Open Overseer's Tunnel
-press s
-wait 1
-press s
-wait 1
-press e
+terminal 3 Open Overseer's Tunnel                     # rows 0-2: Security Dossiers, Scouting Reports, Instructions
 until 60 GetStageDone FNV_CG04 120 == 1               # the entry's result: the tunnel opens, "Open the vault door."
-close TerminalMenu                                     # off the terminal (no checkpoint saves while it is open; Tab
-closed 30 TerminalMenu                                # on its "Opening..." page did not close it)
-wait 3
+logoff                                                # off the terminal (no checkpoint saves while it is open; in
+wait 3                                                # Fallout 4 Tab on its "Opening..." page did not close it)
 end
 
 case cg04_control_pod
@@ -118,6 +111,7 @@ walk 300 {Fallout3.esm:02987D} 80                     # to the control pod
 activate {Fallout3.esm:02987D}
 until 60 GetStageDone FNV_CG04 140 == 1               # CG04Vault101ControlPodScript: the gear door rolls
 until 120 GetStageDone FNV_CG04 144 == 1              # 141, 142 (Amata to the door), 144 once the door is open
+walk 120 {Fallout3.esm:0230E4} 100                    # to her: CG04AmataSayGoodbye greets within 150 (greet-radius)
 menu 120 DialogueMenu                                 # Amata's force greet
 until 60 GetStageDone FNV_CG04 145 == 1               # her GREETING's end: the exit unlocks
 bye

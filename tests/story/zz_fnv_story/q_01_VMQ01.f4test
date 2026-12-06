@@ -1,0 +1,49 @@
+# FNV_VMQ01 (source VMQ01): 3 stages
+case VMQ01
+# start route gap: no route
+unless GetQuestRunning FNV_VMQ01 == 1 | run startquest FNV_VMQ01
+check until 10 GetQuestRunning FNV_VMQ01 == 1 | FNV_VMQ01 start
+check errors | FNV_VMQ01 start
+# stage 10 route gap: no route
+unless GetStageDone FNV_VMQ01 10 == 1 | run setstage FNV_VMQ01 10
+check until 10 GetStageDone FNV_VMQ01 10 == 1 | FNV_VMQ01 stage 10
+check errors | FNV_VMQ01 stage 10
+# stage 50 route talk: info 0015FB9E
+unless GetStageDone FNV_VMQ01 50 == 1 | check run player.moveto {FalloutNV.esm:0009649B} | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check look {FalloutNV.esm:0009649B} | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check talk 30 {FalloutNV.esm:0009649B} | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check look {FalloutNV.esm:0009649B} | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check choose 20 Now about the man I'm looking for... || The ghouls are no longer at REPCONN. || I'm looking for a man in a checkered coat. | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check choose 20 Now about the man I'm looking for... || You've had your needs neglected for far too long, haven't you? I can tell. || - | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check heard 60 Manny Vargas 0015FB9E | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check bye | FNV_VMQ01 stage 50: talk 1 with Manny Vargas
+unless GetStageDone FNV_VMQ01 50 == 1 | check until 10 GetStageDone FNV_VMQ01 50 == 1 | FNV_VMQ01 stage 50: the route
+unless GetStageDone FNV_VMQ01 50 == 1 | run setstage FNV_VMQ01 50
+check until 10 GetStageDone FNV_VMQ01 50 == 1 | FNV_VMQ01 stage 50
+check errors | FNV_VMQ01 stage 50
+# stage 100 route talk: info 00153A2D
+# stage 100 else trigger: object script VTopsBennyIntroTriggerSCRIPT
+# stage 100 else wait: quest script VMQ01QuestScript
+unless GetStageDone FNV_VMQ01 100 == 1 | check run player.moveto {FalloutNV.esm:0010C0BF} | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check look {FalloutNV.esm:0010C0BF} | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check talk 30 {FalloutNV.esm:0010C0BF} | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check look {FalloutNV.esm:0010C0BF} | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check choose 20 Where's the Platinum Chip? || Well, I'm not, and I believe you have something of mine. | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check choose 20 Where's the Platinum Chip? || - | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check heard 60 Jessup 00153A2D | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check bye | FNV_VMQ01 stage 100: talk 1 with Jessup
+unless GetStageDone FNV_VMQ01 100 == 1 | check run coc FNV_TOPSRestaurant | FNV_VMQ01 stage 100: the route
+unless GetStageDone FNV_VMQ01 100 == 1 | check wait 2 | FNV_VMQ01 stage 100: the route
+unless GetStageDone FNV_VMQ01 100 == 1 | check ready 120 | FNV_VMQ01 stage 100: the route
+unless GetStageDone FNV_VMQ01 100 == 1 | check run player.moveto {FalloutNV.esm:00166134} | FNV_VMQ01 stage 100: the route
+unless GetStageDone FNV_VMQ01 100 == 1 | check walk 30 {FalloutNV.esm:00166134} | FNV_VMQ01 stage 100: the route
+unless GetStageDone FNV_VMQ01 100 == 1 | check until 60 GetStageDone FNV_VMQ01 100 == 1 | FNV_VMQ01 stage 100: the route
+unless GetStageDone FNV_VMQ01 100 == 1 | run setstage FNV_VMQ01 100
+check until 10 GetStageDone FNV_VMQ01 100 == 1 | FNV_VMQ01 stage 100
+check errors | FNV_VMQ01 stage 100
+# complete route wait: stage VMQ01
+unless GetQuestCompleted FNV_VMQ01 == 1 | check until 10 GetQuestCompleted FNV_VMQ01 == 1 | FNV_VMQ01 complete: the route
+unless GetQuestCompleted FNV_VMQ01 == 1 | run completequest FNV_VMQ01
+check until 10 GetQuestCompleted FNV_VMQ01 == 1 | FNV_VMQ01 complete
+check errors | FNV_VMQ01 complete
+end

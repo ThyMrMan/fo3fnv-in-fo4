@@ -1,0 +1,169 @@
+# FNV_MS06 (source MS06): 10 stages
+case MS06
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS06 == 1 | run startquest FNV_MS06
+check until 10 GetQuestRunning FNV_MS06 == 1 | FNV_MS06 start
+check errors | FNV_MS06 start
+# stage 5 route talk: info 00027F86
+# stage 5 else talk: info 00027F91
+unless GetStageDone FNV_MS06 5 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_Picture == 0 | FNV_MS06 stage 5: the route
+unless GetStageDone FNV_MS06 5 == 1 | unless GetGlobalValue TES4QVar_MS06_Picture == 0 | check run set TES4QVar_MS06_Picture to 0 | FNV_MS06 stage 5: the route
+unless GetStageDone FNV_MS06 5 == 1 | check run player.moveto {Fallout3.esm:000278E0} | FNV_MS06 stage 5: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 5 == 1 | check look {Fallout3.esm:000278E0} | FNV_MS06 stage 5: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 5 == 1 | check talk 30 {Fallout3.esm:000278E0} | FNV_MS06 stage 5: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 5 == 1 | check look {Fallout3.esm:000278E0} | FNV_MS06 stage 5: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 5 == 1 | check choose 20 Hannibal says you need something? | FNV_MS06 stage 5: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 5 == 1 | check choose 20 I'll bet you know where I can find one. || Where the hell am I supposed to get a picture of the Memorial? | FNV_MS06 stage 5: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 5 == 1 | check heard 60 Caleb Smith 00027F86,00027F91 | FNV_MS06 stage 5: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 5 == 1 | check bye | FNV_MS06 stage 5: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 5 == 1 | check until 10 GetStageDone FNV_MS06 5 == 1 | FNV_MS06 stage 5: the route
+unless GetStageDone FNV_MS06 5 == 1 | run setstage FNV_MS06 5
+check until 10 GetStageDone FNV_MS06 5 == 1 | FNV_MS06 stage 5
+check errors | FNV_MS06 stage 5
+# stage 10 route talk: info 00027F8F
+# stage 10 else talk: info 00027F90
+unless GetStageDone FNV_MS06 10 == 1 | check run player.moveto {Fallout3.esm:000239DD} | FNV_MS06 stage 10: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 10 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 10: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 10 == 1 | check talk 30 {Fallout3.esm:000239DD} | FNV_MS06 stage 10: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 10 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 10: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 10 == 1 | check choose 20 I solemnly swear to protect the Temple of the Union. | FNV_MS06 stage 10: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 10 == 1 | check heard 60 Hannibal Hamlin 00027F8F,00027F90 | FNV_MS06 stage 10: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 10 == 1 | check bye | FNV_MS06 stage 10: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 10 == 1 | check until 10 GetStageDone FNV_MS06 10 == 1 | FNV_MS06 stage 10: the route
+unless GetStageDone FNV_MS06 10 == 1 | run setstage FNV_MS06 10
+check until 10 GetStageDone FNV_MS06 10 == 1 | FNV_MS06 stage 10
+check errors | FNV_MS06 stage 10
+# stage 12 route talk: info 000292ED
+# stage 12 else talk: info 000BC2E2
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check run player.moveto {Fallout3.esm:00027FBB} | FNV_MS06 stage 12: talk 1 with Silas
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check look {Fallout3.esm:00027FBB} | FNV_MS06 stage 12: talk 1 with Silas
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check talk 30 {Fallout3.esm:00027FBB} | FNV_MS06 stage 12: talk 1 with Silas
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check look {Fallout3.esm:00027FBB} | FNV_MS06 stage 12: talk 1 with Silas
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check heard 60 Silas 00028ED3 | FNV_MS06 stage 12: talk 1 with Silas
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check bye | FNV_MS06 stage 12: talk 1 with Silas
+unless GetStageDone FNV_MS06 12 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | FNV_MS06 stage 12: the route
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | check run set TES4QVar_MS06_HannibalAsked to 0 | FNV_MS06 stage 12: the route
+unless GetStageDone FNV_MS06 12 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | FNV_MS06 stage 12: the route
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check run set TES4QVar_MS06_MetSoldiers to 1 | FNV_MS06 stage 12: the route
+unless GetStageDone FNV_MS06 12 == 1 | check run player.moveto {Fallout3.esm:000239DD} | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check talk 30 {Fallout3.esm:000239DD} | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check choose 20 What are a bunch of escaped slaves doing holed up here? || I solemnly swear to protect the Temple of the Union. | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check choose 20 Why don't you let them stay here? || What are a bunch of escaped slaves doing holed up here? | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check choose 20 Sounds dangerous. Where is this place? || Why don't you let them stay here? | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check choose 20 Don't worry about the Super Mutants. Slavers are in control of the Memorial. || Sounds dangerous. Where is this place? || Don't worry about the Super Mutants. Soldiers are in control of the Memorial. | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check choose 20 Don't worry about the Super Mutants. Slavers are in control of the Memorial. || Don't worry about the Super Mutants. Soldiers are in control of the Memorial. || - | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check heard 60 Hannibal Hamlin 000292ED,000BC2E2 | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check bye | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 12 == 1 | check until 10 GetStageDone FNV_MS06 12 == 1 | FNV_MS06 stage 12: the route
+unless GetStageDone FNV_MS06 12 == 1 | run setstage FNV_MS06 12
+check until 10 GetStageDone FNV_MS06 12 == 1 | FNV_MS06 stage 12
+check errors | FNV_MS06 stage 12
+# stage 15 route talk: info 00027F85
+unless GetStageDone FNV_MS06 15 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | FNV_MS06 stage 15: the route
+unless GetStageDone FNV_MS06 15 == 1 | unless GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | check run set TES4QVar_MS06_HannibalAsked to 0 | FNV_MS06 stage 15: the route
+unless GetStageDone FNV_MS06 15 == 1 | check run player.moveto {Fallout3.esm:000239DD} | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check talk 30 {Fallout3.esm:000239DD} | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check choose 20 What are a bunch of escaped slaves doing holed up here? || I solemnly swear to protect the Temple of the Union. | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check choose 20 Why don't you let them stay here? || What are a bunch of escaped slaves doing holed up here? | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check choose 20 Sounds dangerous. Where is this place? || Why don't you let them stay here? | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check choose 20 I could get rid of the Super Mutants, if there are any. || Sounds dangerous. Where is this place? | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check choose 20 I could get rid of the Super Mutants, if there are any. || - | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check heard 60 Hannibal Hamlin 00027F85 | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check bye | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 15 == 1 | check until 10 GetStageDone FNV_MS06 15 == 1 | FNV_MS06 stage 15: the route
+unless GetStageDone FNV_MS06 15 == 1 | run setstage FNV_MS06 15
+check until 10 GetStageDone FNV_MS06 15 == 1 | FNV_MS06 stage 15
+check errors | FNV_MS06 stage 15
+# stage 25 route talk: info 00027F98
+unless GetStageDone FNV_MS06 25 == 1 | check run player.moveto {Fallout3.esm:000278E0} | FNV_MS06 stage 25: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 25 == 1 | check look {Fallout3.esm:000278E0} | FNV_MS06 stage 25: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 25 == 1 | check talk 30 {Fallout3.esm:000278E0} | FNV_MS06 stage 25: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 25 == 1 | check look {Fallout3.esm:000278E0} | FNV_MS06 stage 25: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 25 == 1 | check heard 60 Caleb Smith 00027F98 | FNV_MS06 stage 25: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 25 == 1 | check bye | FNV_MS06 stage 25: talk 1 with Caleb Smith
+unless GetStageDone FNV_MS06 25 == 1 | check until 10 GetStageDone FNV_MS06 25 == 1 | FNV_MS06 stage 25: the route
+unless GetStageDone FNV_MS06 25 == 1 | run setstage FNV_MS06 25
+check until 10 GetStageDone FNV_MS06 25 == 1 | FNV_MS06 stage 25
+check errors | FNV_MS06 stage 25
+# stage 30 route talk: info 0002DD00
+# stage 30 else talk: info 00028ECF
+# stage 30 else talk: info 0005CBC1
+unless GetStageDone FNV_MS06 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | FNV_MS06 stage 30: the route
+unless GetStageDone FNV_MS06 30 == 1 | unless GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | check run set TES4QVar_MS06_SlaversDead to 99 | FNV_MS06 stage 30: the route
+unless GetStageDone FNV_MS06 30 == 1 | check run player.moveto {Fallout3.esm:000239DD} | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 30 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 30 == 1 | check talk 30 {Fallout3.esm:000239DD} | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 30 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 30 == 1 | check choose 20 The Slavers are too tough. You haven't got a chance. || - | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 30 == 1 | check heard 60 Hannibal Hamlin 0002DD00,00028ECF,0005CBC1 | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 30 == 1 | check bye | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 30 == 1 | check until 10 GetStageDone FNV_MS06 30 == 1 | FNV_MS06 stage 30: the route
+unless GetStageDone FNV_MS06 30 == 1 | run setstage FNV_MS06 30
+check until 10 GetStageDone FNV_MS06 30 == 1 | FNV_MS06 stage 30
+check errors | FNV_MS06 stage 30
+# stage 50 route talk: info 00028EC0
+# stage 50 else talk: info 0002DD01
+# stage 50 else talk: info 0005CBB7
+unless GetStageDone FNV_MS06 50 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | FNV_MS06 stage 50: the route
+unless GetStageDone FNV_MS06 50 == 1 | unless GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | check run set TES4QVar_MS06_WalkerTrust to 0 | FNV_MS06 stage 50: the route
+unless GetStageDone FNV_MS06 50 == 1 | check run player.moveto {Fallout3.esm:00027FBA} | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check look {Fallout3.esm:00027FBA} | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check talk 30 {Fallout3.esm:00027FBA} | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check look {Fallout3.esm:00027FBA} | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check choose 20 Who are you guys? || Hannibal Hamlin is dead. || Nope. Not really. I think I'll just be on my way. || How much will you pay for this poster of the Lincoln Memorial? || Looks to me like you're getting ready for war. What are you really doing here? | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check choose 20 Hannibal Hamlin is dead. || It's a deal. || - | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check choose 20 Hannibal Hamlin is dead. || - | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check heard 60 Leroy Walker 00028EC0,0002DD01,0005CBB7 | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check bye | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check until 10 GetStageDone FNV_MS06 50 == 1 | FNV_MS06 stage 50: the route
+unless GetStageDone FNV_MS06 50 == 1 | run setstage FNV_MS06 50
+check until 10 GetStageDone FNV_MS06 50 == 1 | FNV_MS06 stage 50
+check errors | FNV_MS06 stage 50
+# stage 100 route wait: info 0002DD00
+unless GetStageDone FNV_MS06 100 == 1 | check until 10 GetStageDone FNV_MS06 100 == 1 | FNV_MS06 stage 100: the route
+unless GetStageDone FNV_MS06 100 == 1 | run setstage FNV_MS06 100
+check until 10 GetStageDone FNV_MS06 100 == 1 | FNV_MS06 stage 100
+check errors | FNV_MS06 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS06 == 1 | run startquest FNV_MS06
+check until 10 GetQuestRunning FNV_MS06 == 1 | FNV_MS06 start
+check errors | FNV_MS06 start
+# stage 110 route talk: info 0002418D
+# stage 110 else talk: info 0002A7DF
+# stage 110 else talk: info 0002DD01
+unless GetStageDone FNV_MS06 110 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_TempleBetrayed == 3 | FNV_MS06 stage 110: the route
+unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_TempleBetrayed == 3 | check run set TES4QVar_MS06_TempleBetrayed to 3 | FNV_MS06 stage 110: the route
+unless GetStageDone FNV_MS06 110 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | FNV_MS06 stage 110: the route
+unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | check run set TES4QVar_MS06_WalkerTrust to 0 | FNV_MS06 stage 110: the route
+unless GetStageDone FNV_MS06 110 == 1 | check run player.moveto {Fallout3.esm:00027FBA} | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check look {Fallout3.esm:00027FBA} | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check talk 30 {Fallout3.esm:00027FBA} | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check look {Fallout3.esm:00027FBA} | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check choose 20 Hannibal Hamlin is dead. || Nope. Not really. I think I'll just be on my way. || How much will you pay for this poster of the Lincoln Memorial? || - | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check choose 20 Hannibal Hamlin is dead. || It's a deal. || - | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check choose 20 Hannibal Hamlin is dead. || - | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check heard 60 Leroy Walker 0002418D,0002A7DF,0002DD01 | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check bye | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check until 10 GetStageDone FNV_MS06 110 == 1 | FNV_MS06 stage 110: the route
+unless GetStageDone FNV_MS06 110 == 1 | run setstage FNV_MS06 110
+check until 10 GetStageDone FNV_MS06 110 == 1 | FNV_MS06 stage 110
+check errors | FNV_MS06 stage 110
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS06 == 1 | run startquest FNV_MS06
+check until 10 GetQuestRunning FNV_MS06 == 1 | FNV_MS06 start
+check errors | FNV_MS06 start
+# stage 200 route wait: quest script MS06Script
+unless GetStageDone FNV_MS06 200 == 1 | check until 60 GetStageDone FNV_MS06 200 == 1 | FNV_MS06 stage 200: the route
+unless GetStageDone FNV_MS06 200 == 1 | run setstage FNV_MS06 200
+check until 10 GetStageDone FNV_MS06 200 == 1 | FNV_MS06 stage 200
+check errors | FNV_MS06 stage 200
+end

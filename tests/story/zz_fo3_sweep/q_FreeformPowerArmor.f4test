@@ -1,0 +1,63 @@
+# FNV_FreeformPowerArmor (source FreeformPowerArmor): 4 stages
+case FreeformPowerArmor
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_FreeformPowerArmor == 1 | run startquest FNV_FreeformPowerArmor
+check until 10 GetQuestRunning FNV_FreeformPowerArmor == 1 | FNV_FreeformPowerArmor start
+check errors | FNV_FreeformPowerArmor start
+# stage 10 route talk: info 000612B4
+# stage 10 else talk: info 000612B5
+# stage 10 else talk: info 000612B6
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:0001D44F} | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:0001D44F} | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check choose 20 Can someone in the Citadel train me to wear Power Armor? | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check heard 60 Sentinel Lyons 000612B4 | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check bye | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check run player.moveto {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check talk 30 {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check choose 20 Can someone in the Citadel train me to wear Power Armor? | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check heard 60 Paladin Gunny 000612B5 | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check bye | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check run player.moveto {Fallout3.esm:0001F0C7} | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:0001F0C7} | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check talk 30 {Fallout3.esm:0001F0C7} | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:0001F0C7} | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check choose 20 Can someone in the Citadel train me to wear Power Armor? | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check heard 60 Scribe Rothchild 000612B6 | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check bye | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check until 10 GetStageDone FNV_FreeformPowerArmor 10 == 1 | FNV_FreeformPowerArmor stage 10: the route
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | run setstage FNV_FreeformPowerArmor 10
+check until 10 GetStageDone FNV_FreeformPowerArmor 10 == 1 | FNV_FreeformPowerArmor stage 10
+check errors | FNV_FreeformPowerArmor stage 10
+# stage 20 route talk: info 000612DA
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check run player.moveto {Fallout3.esm:000210E6} | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check look {Fallout3.esm:000210E6} | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check talk 30 {Fallout3.esm:000210E6} | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check look {Fallout3.esm:000210E6} | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check choose 20 Can someone in the Citadel train me to wear Power Armor? | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check heard 60 Elder Lyons 000612DA | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check bye | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check until 10 GetStageDone FNV_FreeformPowerArmor 20 == 1 | FNV_FreeformPowerArmor stage 20: the route
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | run setstage FNV_FreeformPowerArmor 20
+check until 10 GetStageDone FNV_FreeformPowerArmor 20 == 1 | FNV_FreeformPowerArmor stage 20
+check errors | FNV_FreeformPowerArmor stage 20
+# stage 100 route gap: no route
+unless GetStageDone FNV_FreeformPowerArmor 100 == 1 | run setstage FNV_FreeformPowerArmor 100
+check until 10 GetStageDone FNV_FreeformPowerArmor 100 == 1 | FNV_FreeformPowerArmor stage 100
+check errors | FNV_FreeformPowerArmor stage 100
+# stage 200 route talk: info 000612D9
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check run player.moveto {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check look {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check talk 30 {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check look {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check heard 60 Paladin Gunny 000612D9 | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check bye | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check until 10 GetStageDone FNV_FreeformPowerArmor 200 == 1 | FNV_FreeformPowerArmor stage 200: the route
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | run setstage FNV_FreeformPowerArmor 200
+check until 10 GetStageDone FNV_FreeformPowerArmor 200 == 1 | FNV_FreeformPowerArmor stage 200
+check errors | FNV_FreeformPowerArmor stage 200
+end

@@ -1,0 +1,104 @@
+# FNV_MS12 (source MS12): 6 stages
+case MS12
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS12 == 1 | run startquest FNV_MS12
+check until 10 GetQuestRunning FNV_MS12 == 1 | FNV_MS12 start
+check errors | FNV_MS12 start
+# stage 10 route talk: info 000202F4
+# stage 10 else talk: info 000202FA
+# stage 10 else talk: info 000202ED
+unless GetStageDone FNV_MS12 10 == 1 | check run player.moveto {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check talk 30 {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check choose 20 I can help with your Ghoul problem. Where are they hiding out? || How's that Ghoul situation coming along? | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check choose 20 Sure, sounds good. I would have done it for free. || I can help with your Ghoul problem. Where are they hiding out? || I'll take it. And any other help you can offer. || You want this problem resolved or not? You can spare more than that... | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check choose 20 Sure, sounds good. I would have done it for free. || I'll take it. And any other help you can offer. || You want this problem resolved or not? You can spare more than that... || - | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check heard 60 Chief Gustavo 000202F4,000202FA,000202ED | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check bye | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check until 10 GetStageDone FNV_MS12 10 == 1 | FNV_MS12 stage 10: the route
+unless GetStageDone FNV_MS12 10 == 1 | run setstage FNV_MS12 10
+check until 10 GetStageDone FNV_MS12 10 == 1 | FNV_MS12 stage 10
+check errors | FNV_MS12 stage 10
+# stage 20 route kill: object script RoyPhillipsScript
+# stage 20 else kill: object script MichaelMastersScript
+# stage 20 else kill: object script BessieLynnScript
+unless GetStageDone FNV_MS12 20 == 1 | check run {Fallout3.esm:0001F983}.kill | FNV_MS12 stage 20: the route
+unless GetStageDone FNV_MS12 20 == 1 | check run {Fallout3.esm:0001F981}.kill | FNV_MS12 stage 20: the route
+unless GetStageDone FNV_MS12 20 == 1 | check run {Fallout3.esm:0001F980}.kill | FNV_MS12 stage 20: the route
+unless GetStageDone FNV_MS12 20 == 1 | check until 10 GetStageDone FNV_MS12 20 == 1 | FNV_MS12 stage 20: the route
+unless GetStageDone FNV_MS12 20 == 1 | run setstage FNV_MS12 20
+check until 10 GetStageDone FNV_MS12 20 == 1 | FNV_MS12 stage 20
+check errors | FNV_MS12 stage 20
+# stage 100 route talk: info 0001FBD2
+# stage 100 else talk: info 0001FBC7
+# stage 100 else talk: info 0001FBD5
+unless GetStageDone FNV_MS12 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS12_GhoulsOk == 0 | FNV_MS12 stage 100: the route
+unless GetStageDone FNV_MS12 100 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 0 | check run set TES4QVar_MS12_GhoulsOk to 0 | FNV_MS12 stage 100: the route
+unless GetStageDone FNV_MS12 100 == 1 | check run player.moveto {Fallout3.esm:0001F983} | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check talk 30 {Fallout3.esm:0001F983} | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check choose 20 I think I can convince them to let you live there. || So what are you doing in the Metro tunnels? || Let's talk about Tenpenny. || Gustavo hired me to kill you. | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check choose 20 I think I can convince them to let you live there. || I might be able to get you in there. || Relax. It's just a warning, not a threat. I'm not going to kill you. || - | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check choose 20 Right on. Kill those elitists. I think I can help you with that escape door. || I might be able to get you in there. || Let me try talking to Tenpenny. Maybe he wouldn't mind you living there. || - | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check choose 20 Right on. Kill those elitists. I think I can help you with that escape door. || Let me try talking to Tenpenny. Maybe he wouldn't mind you living there. || - | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check heard 60 Roy Phillips 0001FBD2,0001FBC7,0001FBD5 | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check bye | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check until 10 GetStageDone FNV_MS12 100 == 1 | FNV_MS12 stage 100: the route
+unless GetStageDone FNV_MS12 100 == 1 | run setstage FNV_MS12 100
+check until 10 GetStageDone FNV_MS12 100 == 1 | FNV_MS12 stage 100
+check errors | FNV_MS12 stage 100
+# stage 120 route wait: quest script MS12QuestScript
+unless GetStageDone FNV_MS12 120 == 1 | check until 60 GetStageDone FNV_MS12 120 == 1 | FNV_MS12 stage 120: the route
+unless GetStageDone FNV_MS12 120 == 1 | run setstage FNV_MS12 120
+check until 10 GetStageDone FNV_MS12 120 == 1 | FNV_MS12 stage 120
+check errors | FNV_MS12 stage 120
+# stage 200 route talk: info 0001FBD8
+# stage 200 else talk: info 000031DA
+# stage 200 else talk: info 0001FBD3
+unless GetStageDone FNV_MS12 200 == 1 | check until 10 GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | FNV_MS12 stage 200: the route
+unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | check run set TES4QVar_MS12_GhoulsOk to 1 | FNV_MS12 stage 200: the route
+unless GetStageDone FNV_MS12 200 == 1 | check run player.moveto {Fallout3.esm:0001F983} | FNV_MS12 stage 200: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 200 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 200: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 200 == 1 | check talk 30 {Fallout3.esm:0001F983} | FNV_MS12 stage 200: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 200 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 200: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 200 == 1 | check choose 20 I've taken care of things. You can move in now! || So what are you doing in the Metro tunnels? || Let's talk about Tenpenny. || - | FNV_MS12 stage 200: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 200 == 1 | check choose 20 I've taken care of things. You can move in now! || - | FNV_MS12 stage 200: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 200 == 1 | check heard 60 Roy Phillips 0001FBD8,0001FBD3 | FNV_MS12 stage 200: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 200 == 1 | check bye | FNV_MS12 stage 200: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 200 == 1 | check run player.moveto {Fallout3.esm:00020680} | FNV_MS12 stage 200: talk 2 with Chief Gustavo
+unless GetStageDone FNV_MS12 200 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 200: talk 2 with Chief Gustavo
+unless GetStageDone FNV_MS12 200 == 1 | check talk 30 {Fallout3.esm:00020680} | FNV_MS12 stage 200: talk 2 with Chief Gustavo
+unless GetStageDone FNV_MS12 200 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 200: talk 2 with Chief Gustavo
+unless GetStageDone FNV_MS12 200 == 1 | check heard 60 Chief Gustavo 000031DA | FNV_MS12 stage 200: talk 2 with Chief Gustavo
+unless GetStageDone FNV_MS12 200 == 1 | check bye | FNV_MS12 stage 200: talk 2 with Chief Gustavo
+unless GetStageDone FNV_MS12 200 == 1 | check until 10 GetStageDone FNV_MS12 200 == 1 | FNV_MS12 stage 200: the route
+unless GetStageDone FNV_MS12 200 == 1 | run setstage FNV_MS12 200
+check until 10 GetStageDone FNV_MS12 200 == 1 | FNV_MS12 stage 200
+check errors | FNV_MS12 stage 200
+# stage 250 route talk: info 000031DA
+# stage 250 else talk: info 0001FBD3
+# stage 250 else wait: quest script MS12QuestScript
+unless GetStageDone FNV_MS12 250 == 1 | check until 10 GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | FNV_MS12 stage 250: the route
+unless GetStageDone FNV_MS12 250 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | check run set TES4QVar_MS12_GhoulsOk to 1 | FNV_MS12 stage 250: the route
+unless GetStageDone FNV_MS12 250 == 1 | check run player.moveto {Fallout3.esm:00020680} | FNV_MS12 stage 250: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 250 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 250: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 250 == 1 | check talk 30 {Fallout3.esm:00020680} | FNV_MS12 stage 250: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 250 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 250: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 250 == 1 | check heard 60 Chief Gustavo 000031DA | FNV_MS12 stage 250: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 250 == 1 | check bye | FNV_MS12 stage 250: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 250 == 1 | check run player.moveto {Fallout3.esm:0001F983} | FNV_MS12 stage 250: talk 2 with Roy Phillips
+unless GetStageDone FNV_MS12 250 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 250: talk 2 with Roy Phillips
+unless GetStageDone FNV_MS12 250 == 1 | check talk 30 {Fallout3.esm:0001F983} | FNV_MS12 stage 250: talk 2 with Roy Phillips
+unless GetStageDone FNV_MS12 250 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 250: talk 2 with Roy Phillips
+unless GetStageDone FNV_MS12 250 == 1 | check choose 20 I've taken care of things. You can move in now! || So what are you doing in the Metro tunnels? || Let's talk about Tenpenny. | FNV_MS12 stage 250: talk 2 with Roy Phillips
+unless GetStageDone FNV_MS12 250 == 1 | check choose 20 I've taken care of things. You can move in now! || - | FNV_MS12 stage 250: talk 2 with Roy Phillips
+unless GetStageDone FNV_MS12 250 == 1 | check heard 60 Roy Phillips 0001FBD3 | FNV_MS12 stage 250: talk 2 with Roy Phillips
+unless GetStageDone FNV_MS12 250 == 1 | check bye | FNV_MS12 stage 250: talk 2 with Roy Phillips
+unless GetStageDone FNV_MS12 250 == 1 | check until 60 GetStageDone FNV_MS12 250 == 1 | FNV_MS12 stage 250: the route
+unless GetStageDone FNV_MS12 250 == 1 | run setstage FNV_MS12 250
+check until 10 GetStageDone FNV_MS12 250 == 1 | FNV_MS12 stage 250
+check errors | FNV_MS12 stage 250
+end

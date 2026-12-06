@@ -35,14 +35,19 @@ namespace
         return n && n < sizeof(buf) ? std::string(buf) : std::string(R"(\\.\pipe\f3nv_test)");
     }
 
-    // Runs `fn` on the main thread and returns what it returned, or null when it
-    // did not finish in time. `fn` owns everything it touches: a late task (a
-    // `coc` holds the main thread through the load) must not write to this stack.
-    std::optional<JValue> OnMain(std::function<JValue()> fn)
+    // Runs `fn` on the main thread, or on the UI thread when `ui` (anything touching a menu's
+    // Flash: Scaleform's heap is the UI thread's, and main-thread calls corrupted it), and returns
+    // what it returned, or null when it did not finish in time. `fn` owns everything it touches: a
+    // late task (a `coc` holds the main thread through the load) must not write to this stack.
+    std::optional<JValue> OnMain(std::function<JValue()> fn, bool ui = false)
     {
         auto done = std::make_shared<std::promise<JValue>>();
         auto future = done->get_future();
-        F4SE::GetTaskInterface()->AddTask([fn = std::move(fn), done]() { done->set_value(fn()); });
+        auto task = [fn = std::move(fn), done]() { done->set_value(fn()); };
+        if (ui)
+            F4SE::GetTaskInterface()->AddUITask(std::move(task));
+        else
+            F4SE::GetTaskInterface()->AddTask(std::move(task));
         if (future.wait_for(std::chrono::milliseconds(kMainThreadWaitMs)) != std::future_status::ready)
             return std::nullopt;
         return future.get();
@@ -516,7 +521,7 @@ namespace
             JValue out = JValue::Object();
             out.set("output", JValue(RunConsole(command, form ? form->As<RE::TESObjectREFR>() : nullptr)));
             return out;
-        });
+        }, cmd == "button" || cmd == "close" || cmd == "call" || cmd == "invoke");
         if (!answer)
             error = "E_LOADING main thread did not run the request in time (still queued)";
         else if ((*answer)["error"].isString())

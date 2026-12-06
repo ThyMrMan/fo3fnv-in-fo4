@@ -1,5 +1,5 @@
 """The story cases' dialogue step: `choose` picks a line in our dialogue menu (Cleanroom UI's DialogueMenu movie) by
-its prompt's words, as a player does, with that row's number key.
+its prompt's words, through the list's own pick, as a click does.
 
 See: docs/fork/fo4_story_tests.md#cases
 """
@@ -9,7 +9,7 @@ import re
 import time
 
 from tools.live import hidden_launch
-from tools.live.fo4_story_moves import CaseFailed, activate, aim, walk
+from tools.live.fo4_story_moves import CaseFailed, activate, aim, approach
 from tools.live.fo4_test_instance import send, wait_status
 from tools.live.game_bridge import Bridge, BridgeError
 
@@ -30,14 +30,35 @@ SPEAKER_CHECKS = 4
 PRESS_WAIT = 3
 #: Rounds of Enter and E `talk` presses on an open message box before it fails.
 BOX_TRIES = 3
+#: Seconds `choose` holds its countdown while the menu lists nothing (the NPC still speaking its greeting).
+EMPTY_WAIT = 60
 #: A `choose` alternative: nothing to pick is fine (another way of the talk already ended at an earlier pick).
 NOTHING = '-'
+#: Fallout 4's console sentences for queries that print no `>> value` (IsInCombat, IsInDialogueWithPlayer).
+SENTENCES = ((' is not in combat', 0.0), (' is in combat', 1.0),
+             (' is not in dialogue state', 0.0), (' is in dialogue state', 1.0))
+
+
+def console_value(said: str):
+    """A console answer's number after `>>`, or its sentence's (SENTENCES); None."""
+    if '>>' in said:
+        return float(said.rsplit('>>', 1)[1].split()[0])
+    return next((value for words, value in SENTENCES if words in said), None)
+
+
+def spaced(text: str) -> str:
+    """`text` decoded, lower case, single spaces."""
+    return ' '.join(html.unescape(text).lower().split())
 
 
 def plain(text: str) -> str:
-    """`text` decoded, lower case, single spaces, a [tag] before words dropped."""
-    text = re.sub(r'^\[[^\]]*\]\s*(?=\S)', '', html.unescape(text))
-    return ' '.join(text.lower().split())
+    """`text` spaced, a [tag] before words dropped."""
+    return spaced(re.sub(r'^\[[^\]]*\]\s*(?=\S)', '', text))
+
+
+def holds(text: str, wanted: str) -> bool:
+    """Whether prompt `text` holds plain `wanted`, with or without its [tag]."""
+    return wanted in plain(text) or wanted in spaced(text)
 
 
 def read(bridge: Bridge, path: str):
@@ -60,7 +81,7 @@ def row_of(listed: list, words: str) -> int:
         row = int(words.strip()[1:]) - 1
         return row if row < len(listed) else -1
     for wanted in map(plain, words.split(' || ')):
-        row = next((i for i, text in enumerate(listed) if wanted in plain(text)), -1) if wanted != NOTHING else -1
+        row = next((i for i, text in enumerate(listed) if holds(text, wanted)), -1) if wanted != NOTHING else -1
         if row >= 0:
             return row
     return -1
@@ -80,11 +101,8 @@ def accept_boxes(bridge: Bridge, front) -> None:
 
 
 def in_dialogue(bridge: Bridge, ref: str) -> bool:
-    """Whether `ref` is in dialogue with the player now: IsInDialogueWithPlayer's `>> 1`, or its text answer."""
-    said = send(bridge, '%s.IsInDialogueWithPlayer' % ref)
-    if '>>' in said:
-        return float(said.rsplit('>>', 1)[1].split()[0]) == 1
-    return ' is in dialogue state' in said
+    """Whether `ref` is in dialogue with the player now."""
+    return console_value(send(bridge, '%s.IsInDialogueWithPlayer' % ref)) == 1
 
 
 def talk(bridge: Bridge, rest: str, timed, front) -> None:
@@ -111,7 +129,7 @@ def talk(bridge: Bridge, rest: str, timed, front) -> None:
             wait_status(bridge, lambda s: 'DialogueMenu' in s['menus'], min(TALK_RETRY, deadline - time.time()))
         except BridgeError as err:
             if err.code != 'E_TIMEOUT' or time.time() >= deadline:
-                raise CaseFailed('no dialogue menu from %s: %s' % (target, err)) from err
+                raise CaseFailed('no dialogue menu from %s: %s%s' % (target, err, fighting(bridge, target))) from err
             step_nearer(bridge, target, front)
             continue
         if answered(bridge, target, front):
@@ -121,9 +139,17 @@ def talk(bridge: Bridge, rest: str, timed, front) -> None:
             raise CaseFailed('E kept opening a talk with someone other than %s' % target)
 
 
+def fighting(bridge: Bridge, target: str) -> str:
+    """`; in combat: <who>`: the target or player in combat; '' when neither is.
+    See: docs/fork/fo4_test_layers_plan.md#world-events
+    """
+    busy = [who for who in (target, 'player') if console_value(send(bridge, '%s.IsInCombat' % who)) == 1]
+    return '; in combat: %s' % ', '.join(busy) if busy else ''
+
+
 def step_nearer(bridge: Bridge, target: str, front) -> None:
-    """The player walks within TALK_NEAR of `target` (E reaches about 150)."""
-    walk(bridge, '%s %d' % (target, TALK_NEAR), front)
+    """The player walks toward `target`, within TALK_NEAR if the way allows."""
+    approach(bridge, target, TALK_NEAR, front)
 
 
 def answered(bridge: Bridge, target: str, front) -> bool:
@@ -139,13 +165,19 @@ def answered(bridge: Bridge, target: str, front) -> bool:
     return False
 
 
-def choose(bridge: Bridge, rest: str, front, timed) -> None:
+def choose(bridge: Bridge, rest: str, timed, boxes=lambda: None) -> None:
     """`[seconds] <words>`: waits for a listed prompt holding the words, scrolling a longer list down a row at a time
-    as the Down key does, then presses its row's number key in the game window (brought to the front); fails
-    naming what was listed, unless NOTHING is an alternative."""
+    as the Down key does, then picks it (pick); fails naming what was listed, unless NOTHING is an alternative.
+    Without NOTHING, the seconds count from when the open menu lists something (at most EMPTY_WAIT more).
+    Each check first calls `boxes` (a box taken up, the speaker faced again).
+    See: docs/fork/fo4_story_tests.md#checked-steps
+    """
     seconds, words = timed(rest)
-    deadline, listed = time.time() + seconds, []
+    start, listed, empty_ok = time.time(), [], NOTHING in words.split(' || ')
+    deadline = start + seconds
     while time.time() <= deadline:
+        boxes()
+        closed = False
         try:
             listed = options(bridge)
             row = row_of(listed, words)
@@ -154,11 +186,13 @@ def choose(bridge: Bridge, rest: str, front, timed) -> None:
         except BridgeError as err:
             if err.code not in NOT_YET:
                 raise CaseFailed(str(err)) from err
-            row = -1
-        if row >= 0 and press(bridge, row, listed, front):
+            row, closed = -1, err.code == 'E_NOMENU'
+        if not (listed or closed or empty_ok) and time.time() < start + EMPTY_WAIT:
+            deadline = time.time() + seconds
+        if row >= 0 and pick(bridge, row, listed):
             return
         time.sleep(0.5)
-    if NOTHING in words.split(' || '):
+    if empty_ok:
         print('    nothing picked: another way already ended', flush=True)
         return
     raise CaseFailed('no option "%s" in %s' % (words, listed))
@@ -183,21 +217,18 @@ def leave(bridge: Bridge, front) -> bool:
     return True
 
 
-def press(bridge: Bridge, row: int, listed: list, front) -> bool:
-    """Presses `row`'s number key; True once the list stops showing `listed` (the menu hides on a pick) within
-    PRESS_WAIT seconds, else False so `choose` presses again, as a player does when a key press is lost."""
+def pick(bridge: Bridge, row: int, listed: list) -> bool:
+    """Picks shown `row` through the list's own pick (ScrollList.pick, as a click), no key press; True once the
+    menu took it, which hides the list, else False: it refused and nothing happened, so `choose` may pick again.
+    See: docs/fork/fo4_story_tests.md#checked-steps
+    """
     print('    choose row %d of %s' % (row + 1, listed), flush=True)
-    front()
-    hidden_launch.tap_key(hidden_launch.SCANCODES[str(row + 1)])
-    deadline = time.time() + PRESS_WAIT
-    while time.time() < deadline:
-        time.sleep(0.25)
-        try:
-            if options(bridge) != listed:
-                return True
-        except BridgeError as err:
-            if err.code not in NOT_YET:
-                raise CaseFailed(str(err)) from err
-            return True
-    print('    the press was not taken; again', flush=True)
-    return False
+    try:
+        read(bridge, '%s.pick %d' % (ROWS, int(read(bridge, ROWS + '.top')) + row))
+        if read(bridge, LIST + '.visible'):
+            print('    the menu refused the pick', flush=True)
+            return False
+    except BridgeError as err:
+        if err.code not in NOT_YET:
+            raise CaseFailed(str(err)) from err
+    return True

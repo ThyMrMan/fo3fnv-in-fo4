@@ -1,0 +1,88 @@
+# FNV_FreeformDC (source FreeformDC): 7 stages
+case FreeformDC
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_FreeformDC == 1 | run startquest FNV_FreeformDC
+check until 10 GetQuestRunning FNV_FreeformDC == 1 | FNV_FreeformDC start
+check errors | FNV_FreeformDC start
+# stage 11 route talk: info 0002527C
+# stage 11 else talk: info 0002527D
+unless GetStageDone FNV_FreeformDC 11 == 1 | check run player.moveto {Fallout3.esm:00015501} | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 11 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 11 == 1 | check talk 30 {Fallout3.esm:00015501} | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 11 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 11 == 1 | check choose 20 What's happening here? | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 11 == 1 | check choose 20 I've heard enough. Let's go get your man. | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 11 == 1 | check heard 60 Paladin Hoss 0002527C,0002527D | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 11 == 1 | check bye | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 11 == 1 | check until 10 GetStageDone FNV_FreeformDC 11 == 1 | FNV_FreeformDC stage 11: the route
+unless GetStageDone FNV_FreeformDC 11 == 1 | run setstage FNV_FreeformDC 11
+check until 10 GetStageDone FNV_FreeformDC 11 == 1 | FNV_FreeformDC stage 11
+check errors | FNV_FreeformDC stage 11
+# stage 12 route talk: info 00025270
+unless GetStageDone FNV_FreeformDC 12 == 1 | check run player.moveto {Fallout3.esm:00015501} | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 12 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 12 == 1 | check talk 30 {Fallout3.esm:00015501} | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 12 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 12 == 1 | check choose 20 I'm sorry, I can't help you. | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 12 == 1 | check heard 60 Paladin Hoss 00025270 | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 12 == 1 | check bye | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 12 == 1 | check until 10 GetStageDone FNV_FreeformDC 12 == 1 | FNV_FreeformDC stage 12: the route
+unless GetStageDone FNV_FreeformDC 12 == 1 | run setstage FNV_FreeformDC 12
+check until 10 GetStageDone FNV_FreeformDC 12 == 1 | FNV_FreeformDC stage 12
+check errors | FNV_FreeformDC stage 12
+# stage 13 route talk: info 0002527A
+# stage 13 else talk: info 0002527B
+unless GetStageDone FNV_FreeformDC 13 == 1 | check run player.moveto {Fallout3.esm:00015501} | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 13 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 13 == 1 | check talk 30 {Fallout3.esm:00015501} | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 13 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 13 == 1 | check choose 20 What's happening here? | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 13 == 1 | check choose 20 100 caps? How much is really in it for me? || What's in it for me? | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 13 == 1 | check heard 60 Paladin Hoss 0002527A,0002527B | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 13 == 1 | check bye | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 13 == 1 | check until 10 GetStageDone FNV_FreeformDC 13 == 1 | FNV_FreeformDC stage 13: the route
+unless GetStageDone FNV_FreeformDC 13 == 1 | run setstage FNV_FreeformDC 13
+check until 10 GetStageDone FNV_FreeformDC 13 == 1 | FNV_FreeformDC stage 13
+check errors | FNV_FreeformDC stage 13
+# stage 14 route talk: info 00025275
+# stage 14 else talk: info 0002527F
+# stage 14 else talk: info 00025280
+unless GetStageDone FNV_FreeformDC 14 == 1 | check run player.moveto {Fallout3.esm:0001993B} | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check look {Fallout3.esm:0001993B} | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check talk 30 {Fallout3.esm:0001993B} | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check look {Fallout3.esm:0001993B} | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check choose 20 So, you're a representative of the mighty Brotherhood? Please. || Calm down. I'm here to help. | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check choose 20 All right then, let's go. || Your gun is jammed? Can I take a look at it? | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check choose 20 Sure can. Here, just pull this back to clear the chamber. || - | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check heard 60 Initiate Pek 00025275,0002527F,00025280 | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check bye | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check until 10 GetStageDone FNV_FreeformDC 14 == 1 | FNV_FreeformDC stage 14: the route
+unless GetStageDone FNV_FreeformDC 14 == 1 | run setstage FNV_FreeformDC 14
+check until 10 GetStageDone FNV_FreeformDC 14 == 1 | FNV_FreeformDC stage 14
+check errors | FNV_FreeformDC stage 14
+# stage 15 route kill: object script FallsChurchBoSLostInititateSCRIPT
+unless GetStageDone FNV_FreeformDC 15 == 1 | check run {Fallout3.esm:0001993B}.kill | FNV_FreeformDC stage 15: the route
+unless GetStageDone FNV_FreeformDC 15 == 1 | check until 10 GetStageDone FNV_FreeformDC 15 == 1 | FNV_FreeformDC stage 15: the route
+unless GetStageDone FNV_FreeformDC 15 == 1 | run setstage FNV_FreeformDC 15
+check until 10 GetStageDone FNV_FreeformDC 15 == 1 | FNV_FreeformDC stage 15
+check errors | FNV_FreeformDC stage 15
+# stage 18 route wait: quest script FreeformDCQuestSCRIPT
+unless GetStageDone FNV_FreeformDC 18 == 1 | check until 60 GetStageDone FNV_FreeformDC 18 == 1 | FNV_FreeformDC stage 18: the route
+unless GetStageDone FNV_FreeformDC 18 == 1 | run setstage FNV_FreeformDC 18
+check until 10 GetStageDone FNV_FreeformDC 18 == 1 | FNV_FreeformDC stage 18
+check errors | FNV_FreeformDC stage 18
+# stage 19 route talk: info 0002528B
+# stage 19 else talk: info 0002528C
+# stage 19 else talk: info 0002528D
+unless GetStageDone FNV_FreeformDC 19 == 1 | check run player.moveto {Fallout3.esm:00015501} | FNV_FreeformDC stage 19: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 19 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 19: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 19 == 1 | check talk 30 {Fallout3.esm:00015501} | FNV_FreeformDC stage 19: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 19 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 19: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 19 == 1 | check heard 60 Paladin Hoss 0002528B,0002528C,0002528D | FNV_FreeformDC stage 19: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 19 == 1 | check bye | FNV_FreeformDC stage 19: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 19 == 1 | check until 10 GetStageDone FNV_FreeformDC 19 == 1 | FNV_FreeformDC stage 19: the route
+unless GetStageDone FNV_FreeformDC 19 == 1 | run setstage FNV_FreeformDC 19
+check until 10 GetStageDone FNV_FreeformDC 19 == 1 | FNV_FreeformDC stage 19
+check errors | FNV_FreeformDC stage 19
+end

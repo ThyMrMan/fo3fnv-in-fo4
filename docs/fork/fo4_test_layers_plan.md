@@ -954,6 +954,57 @@ the starts, from `f3nvtest_vcg01_tags_traits_male`, about 17 minutes):
   - **Waits:** VCG02 5 (`VGenericTimerSCRIPT`) and 30 (her walk to the
     well) did not come within 60 s.
 
+### <a id="story-progress"></a>Story runs past the tutorial (built 2026-12-04)
+
+A route sweep never stops on a broken stage: each block's fallback
+`setstage` keeps it going. A pass/fail report hides how far the story really
+played by itself, so `tools.live.fo4_story_progress` reads the run's log
+against the cases and gives each block one outcome: `played` (it held before
+its fallback: its route worked, or it came on its own), `forced` (its route
+ran and failed, the fallback set it), `gap` (no route; the fallback set it)
+or `not run`. It names the first forced stage in run order, which is how far
+the story got by playing, and lists each forced stage's failed checks.
+
+The whole main quest runs as one chain (`--chain --routes --quest MQ01 …
+MQ11` from the vault exit save) rather than a quest per case from one save,
+so each quest meets the state the one before it left.
+
+Out in the world the player can die, and a death reloads the last save
+without a word, so the run would silently replay itself. Every load in a route
+case is followed by `player.setav health 100000`. `tgm` is a toggle that no
+condition reads, so a second load could turn it off. Setting health twice
+does nothing more. Fights between NPCs are untouched.
+
+Enemies near a talk can still hold the player in combat, which keeps the
+dialogue from opening. That shows up as a failed `talk` and is left as a
+finding.
+
+<a id="world-events"></a>**World events confound a run.** Out in the open
+world things happen that no case asked for, and both games have them: random
+encounters, patrols, mercenaries sent after the player's karma, DLC and radio
+notices, a fight going on where an NPC stands. They can break a step that is
+not itself broken. So a run reports them beside its failures, and a failure
+that comes with one is checked again before it becomes a difference:
+
+- A talk that never opens says who was in combat (`; in combat: <ref>,
+  player`, from `IsInCombat` at the moment it failed).
+- `fo4_story_progress` lists the "World events": every message box nothing
+  waited for (the runner accepts it and moves on), with its count, and every
+  stage whose talk failed with a fight near it.
+- A difference found only in such a stage is checked against the TTW run of
+  the same span, and against a second run of ours, before it goes in the
+  [queue](fo4_found_differences.md).
+- **A route case settles after each load** (`settle 60`,
+  `fo4_stage_sweep.SETTLE`): the DLC quests' timers raise their notices
+  (Point Lookout's riverboat, Broken Steel's level cap, the distress calls)
+  within about a minute of a load. On 2026-12-04 one came up over Confessor
+  Cromwell's open talk in the chained FO3 run; the runner took the box, but
+  the talk's list never came back (`no option ... in []`), the talk would not
+  close and the next talk failed too. About 28 talks across that run and the
+  sweep failed the same way. `settle` takes each box as it comes and ends
+  once none is open. The TTW driver has no box step, so there `settle` is a
+  plain wait.
+
 ## <a id="l3"></a>Layer 3: scene runs
 
 These are the cases we have been writing, kept for places where many things
@@ -976,21 +1027,25 @@ into a diff. They compare the order of events and how they relate, not
 seconds: the same lines in the same order, the same stages, the same
 objectives, a door that stays open.
 
-**What exists.** The FO3 recorder spike (`F3Recorder.dll`,
-`tools/live/fo3_record.py`, `fo4_laptop record`;
-[recorder spike](fo4_story_tests.md#baseline)) runs on GOG Fallout 3
-1.7.0.3. It takes console lines at the main menu and in the first cell,
-and writes changes only:
-cell, actors, packages, sitting, talking, the line each actor says, every
-quest's stage. Its first run reached CG00 stage 10.
+**What exists.** One recorder for both originals (`SourceRecorder.dll`,
+`tools/live/source_record.py --game fallout3|falloutnv`, `fo4_laptop
+record`, and `record` jobs in `fo4_test_queue`;
+[recorder](fo4_story_tests.md#source-recorder)). It takes console lines
+at the main menu and in the first cell, and writes changes only: cell,
+actors, packages, sitting, talking, the line each actor says, every
+quest's stage, and in New Vegas the idle each actor plays. On GOG
+Fallout 3 1.7.0.3 its first run reached CG00 stage 10. On GOG New Vegas
+under xNVSE its first run (2026-12-02) ran `coc GSDocMitchellHouse` from
+the menu and read the cell, Doc Mitchell's package, procedure and seat,
+and every quest, with no fault.
 
-**To build:**
+**To build** (what to record, the shared format and the unattended runs are
+planned in detail in the [source recording plan](fo4_source_recording_plan.md)):
 
-1. **The FNV recorder.** The same timeline from an xNVSE plugin, on the
-   xNVSE and JIP LN sources in `references/`. It is a test-only DLL, like
-   the FO3 one. NVSE has more reads than FOSE, so it is the easier of the
-   two. The [nv-rs spike](#nv-rs) comes first: if it holds up, it replaces
-   this plugin.
+1. **The FNV recorder: built and recording**, wide since schema 2
+   ([recorder](fo4_story_tests.md#recorder-schema-2)): lines spoken,
+   idles, xNVSE's events, objectives, variables and globals all proven. The [nv-rs spike](#nv-rs)
+   is the other path; the plugin is now its real-game comparison.
 2. **One timeline format** for FO3, FNV and our FO4 trace, in source
    FormIDs, which all three already use, plus a diff tool that reports
    order differences per quest.
@@ -1073,13 +1128,23 @@ READMEs and status pages (read 2026-11-17), not from running them.
   FNV engine port runs TTW, the [nv-rs](#nv-rs) timeline would record FO3's
   quests too, without the FOSE recorder's custom work (FOSE 1.3 beta 2 has
   no console interface, and the recorder runs lines through hand-matched
-  engine addresses on 1.7.0.3 English only). Nobody has tried TTW on either
-  port yet. Checks before relying on it:
+  engine addresses on 1.7.0.3 English only). The real New Vegas with the
+  [two-game recorder](fo4_story_tests.md#source-recorder) records TTW
+  too, with no port needed. Nobody has tried TTW on either port yet. Checks
+  before relying on it:
   1. Whether nv-rs or NVForever loads TTW at all, and plays CG00 to CG01.
   2. Which FormIDs TTW gives Fallout 3's records. Our trace names
      Fallout3.esm's own FormIDs; if TTW keeps Fallout3.esm as a master they
      line up, otherwise a map from TTW's records back to Fallout3.esm's is
      needed (by EditorID, checked for collisions).
+     **Measured 2026-12-02 on TTW 3.4** (built data in
+     `references/Tale of Two Wastelands 3.4-…/TTW_Mod_Files`): TTW's
+     `Fallout3.esm` has New Vegas and its five add-ons as masters, so its
+     own records are index 06. All 173 of its quests keep Fallout 3's
+     object ID in the low 24 bits (CG01 `00014E83` → `06014E83`); none
+     moved. 15 sit under index 00, overriding a New Vegas record at the same
+     ID (CG00 `0001F388`, CG02 `00014E84`). A TTW timeline maps back to
+     Fallout 3 by the low 24 bits; other record types are not yet counted.
   3. What TTW changes in FO3's scripts and quests to fit the FNV engine
      and the merged world (its start, travel between the wastelands, its
      own fixes). Each change is a place where TTW's timeline differs from
@@ -1088,7 +1153,9 @@ READMEs and status pages (read 2026-11-17), not from running them.
      judged by it, and its known changes are listed in the recording's
      notes, as a source bug is.
   4. That the test machine can hold it: TTW's installer needs both games
-     installed and builds its data from them.
+     installed and builds its data from them. **Done 2026-12-03:** TTW 3.4
+     runs on the test laptop under the New Vegas recorder and plays CG00 to
+     CG02 ([TTW setup](fo4_source_recording_plan.md#ttw-setup)).
 - **NVForever's notes and parity lab** are read for open questions before
   playing them out. The first is the [Nightkin](fo4_story_tests.md#recheck)
   re-running a package fragment far from the player (its package note).

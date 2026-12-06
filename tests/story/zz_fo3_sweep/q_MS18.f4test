@@ -1,0 +1,112 @@
+# FNV_MS18 (source MS18): 8 stages
+case MS18
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS18 == 1 | run startquest FNV_MS18
+check until 10 GetQuestRunning FNV_MS18 == 1 | FNV_MS18 start
+check errors | FNV_MS18 start
+# stage 5 route gap: no route
+unless GetStageDone FNV_MS18 5 == 1 | run setstage FNV_MS18 5
+check until 10 GetStageDone FNV_MS18 5 == 1 | FNV_MS18 stage 5
+check errors | FNV_MS18 stage 5
+# stage 10 route talk: info 0002B149
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check run player.moveto {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check talk 30 {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check choose 20 Oh, it's been centuries. The planet is a lush, green paradise once again. || I'm not going to bug you anymore. | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check choose 20 Get a grip, lady. || So, what's this about needing help? Tell me the whole story. | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check choose 20 I don't cut anyone slack. Deal with it. || Not a very smart move, if you ask me. | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check choose 20 Trapped yourself at the top of a tall building. Brilliant. || - | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check choose 20 Look, I could care less about your stories. || - | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check heard 60 Reilly 00028105,0002B156 | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check bye | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | FNV_MS18 stage 10: the route
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check run set TES4QVar_MS18_ProposalDone to 1 | FNV_MS18 stage 10: the route
+unless GetStageDone FNV_MS18 10 == 1 | check run player.moveto {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check talk 30 {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check choose 20 What did you need from me? || I'm not going to bug you anymore. || Oh, it's been centuries. The planet is a lush, green paradise once again. | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check choose 20 All right. I'll do it. || Let's skip all the story and get to the point. What do you need? || Whoa, whoa. Calm down! Who are you? | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check choose 20 All right. I'll do it. || Reilly's Rangers, huh? Never heard of you. || - | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check choose 20 Let's skip all the story and get to the point. What do you need? || - | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check choose 20 All right. I'll do it. || - | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check heard 60 Reilly 0002B149 | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check bye | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check until 10 GetStageDone FNV_MS18 10 == 1 | FNV_MS18 stage 10: the route
+unless GetStageDone FNV_MS18 10 == 1 | run setstage FNV_MS18 10
+check until 10 GetStageDone FNV_MS18 10 == 1 | FNV_MS18 stage 10
+check errors | FNV_MS18 stage 10
+# stage 20 route wait: timer MS18QuestScript
+unless GetStageDone FNV_MS18 20 == 1 | check until 60 GetStageDone FNV_MS18 20 == 1 | FNV_MS18 stage 20: the route
+unless GetStageDone FNV_MS18 20 == 1 | run setstage FNV_MS18 20
+check until 10 GetStageDone FNV_MS18 20 == 1 | FNV_MS18 stage 20
+check errors | FNV_MS18 stage 20
+# stage 30 route talk: info 0002B938
+# stage 30 else talk: info 0002B934
+# stage 30 else talk: info 0002B93C
+unless GetStageDone FNV_MS18 30 == 1 | check run player.moveto {Fallout3.esm:0002B832} | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check look {Fallout3.esm:0002B832} | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check talk 30 {Fallout3.esm:0002B832} | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check look {Fallout3.esm:0002B832} | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check choose 20 I have a Fission Battery that will fix that express elevator. || No time for chatter. I'm here to get you guys out. | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check choose 20 Yeah, she's fine. They patched her up and she's resting in Underworld. || - | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check choose 20 Doesn't look like the elevator works anymore. || - | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check choose 20 I have a Fission Battery that will fix that express elevator. || Why don't one of you come with me? || Okay, I'll go back and look for the Fission Battery. || - | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check heard 60 Butcher 0002B938,0002B934,0002B93C | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check bye | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check until 10 GetStageDone FNV_MS18 30 == 1 | FNV_MS18 stage 30: the route
+unless GetStageDone FNV_MS18 30 == 1 | run setstage FNV_MS18 30
+check until 10 GetStageDone FNV_MS18 30 == 1 | FNV_MS18 stage 30
+check errors | FNV_MS18 stage 30
+# stage 40 route wait: timer MS18QuestScript
+unless GetStageDone FNV_MS18 40 == 1 | check until 60 GetStageDone FNV_MS18 40 == 1 | FNV_MS18 stage 40: the route
+unless GetStageDone FNV_MS18 40 == 1 | run setstage FNV_MS18 40
+check until 10 GetStageDone FNV_MS18 40 == 1 | FNV_MS18 stage 40
+check errors | FNV_MS18 stage 40
+# stage 50 route wait: timer MS18QuestScript
+unless GetStageDone FNV_MS18 50 == 1 | check until 60 GetStageDone FNV_MS18 50 == 1 | FNV_MS18 stage 50: the route
+unless GetStageDone FNV_MS18 50 == 1 | run setstage FNV_MS18 50
+check until 10 GetStageDone FNV_MS18 50 == 1 | FNV_MS18 stage 50
+check errors | FNV_MS18 stage 50
+# stage 100 route talk: info 0002CCA0
+# stage 100 else talk: info 00023029
+# stage 100 else talk: info 0002CC9D
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_BrickDead == 1 | check run {Fallout3.esm:0002B831}.kill | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check run player.moveto {Fallout3.esm:0002B832} | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check look {Fallout3.esm:0002B832} | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check talk 30 {Fallout3.esm:0002B832} | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check look {Fallout3.esm:0002B832} | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check choose 20 No time for chatter. I'm here to get you guys out. | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check choose 20 I don't know a Reilly, and I'm out of here. | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check heard 60 Butcher 00020B93 | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check bye | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_BrickDead == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_BrickDead == 1 | check run set TES4QVar_MS18_BrickDead to 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_Order == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check run set TES4QVar_MS18_Order to 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | check run player.moveto {Fallout3.esm:0002A9FC} | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check talk 30 {Fallout3.esm:0002A9FC} | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check choose 20 I'm sorry Reilly... None of them made it. I did the best I could. || Yeah. That was a tough run. | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check choose 20 Hey, what about my damn reward? || I'm sorry Reilly... None of them made it. I did the best I could. || What about my reward? | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check choose 20 Hey, what about my damn reward? || What about my reward? || - | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check heard 60 Reilly 0002CCA0,00023029,0002CC9D | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check bye | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetStageDone FNV_MS18 100 == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | run setstage FNV_MS18 100
+check until 10 GetStageDone FNV_MS18 100 == 1 | FNV_MS18 stage 100
+check errors | FNV_MS18 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS18 == 1 | run startquest FNV_MS18
+check until 10 GetQuestRunning FNV_MS18 == 1 | FNV_MS18 start
+check errors | FNV_MS18 start
+# stage 150 route gap: no route
+unless GetStageDone FNV_MS18 150 == 1 | run setstage FNV_MS18 150
+check until 10 GetStageDone FNV_MS18 150 == 1 | FNV_MS18 stage 150
+check errors | FNV_MS18 stage 150
+end

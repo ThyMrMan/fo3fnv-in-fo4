@@ -18,13 +18,13 @@ class World:
     def __init__(self, refs: dict, wall: float = math.inf):
         """`refs`: {FormID hex: (x, y)}; the player starts at 0, 0 facing north."""
         self.me, self.angle, self.refs, self.wall, self.lines, self.track = [0.0, 0.0], 0.0, refs, wall, [], []
-        self.crosshair = lambda: 'Activate'
+        self.crosshair = lambda: True
 
     def request(self, cmd: str, text: str = '', command: str = '') -> dict:
-        """`form`, `where`, `invoke` (the HUD: `crosshair`'s state, name 'Desk') and `console` as the test DLL
-        answers them."""
+        """`form`, `where`, `invoke` (the HUD: whether `crosshair` shows the prompt, name 'Desk') and `console` as
+        the test DLL answers them."""
         if cmd == 'invoke':
-            return {'result': self.crosshair() if text.endswith('requestedState') else 'Desk'}
+            return {'result': self.crosshair() if text.endswith('visible') else 'Desk'}
         if cmd == 'form':
             plugin, oid = text.split()
             return {'form': '%02X%06X' % (0x0B, int(oid, 16)), 'type': 'REFR'}
@@ -70,11 +70,14 @@ def test_source_records_become_the_running_games_formids(tmp_path):
 
 
 def test_converted_gear_is_found_at_its_types_ledger_site(tmp_path):
-    """ArmorVault101Security (01CBDD) is built under a made id kept at FNV ARMO; a kept record stays itself."""
+    """ArmorVault101Security (01CBDD) is built under a made id kept at FNV ARMO, Ammo10mm (004241) at FNV AMMO; a
+    kept record stays itself."""
     (tmp_path / 'Fallout3.esm').write_bytes(b'TES4' + bytes(20))
     ledger = Ledger(None)
     ledger.put(ID, 'FNV ARMO', 0x1CBDD, 0xE4608B)
+    ledger.put(ID, 'FNV AMMO', 0x4241, 0xA51C02)
     assert M.local_id(tmp_path / 'Fallout3.esm', ledger, 0x1CBDD) == 0xE4608B
+    assert M.local_id(tmp_path / 'Fallout3.esm', ledger, 0x4241) == 0xA51C02
     assert M.local_id(tmp_path / 'Fallout3.esm', ledger, 0x47803) == 0x47803
 
 
@@ -261,7 +264,7 @@ def test_activate_looks_across_the_bounds_until_the_prompt_shows(monkeypatch, no
     world.request = lambda cmd, text='', command='', inner=world.request: (
         {**inner(cmd, text, command), 'min': [-26.0, -21.0, -34.0], 'max': [26.0, 75.0, 32.0]}
         if cmd == 'where' and text else inner(cmd, text, command))
-    world.crosshair = lambda: 'Activate' if sum('setangle x' in line for line in world.lines) >= 3 else 'Standard'
+    world.crosshair = lambda: sum('setangle x' in line for line in world.lines) >= 3
     pressed = []
     monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
     M.activate(world, '0B02B793', lambda: None)
@@ -305,8 +308,9 @@ def test_a_scaled_down_player_aims_from_its_own_eye(no_console, monkeypatch):
     assert any(line in world.lines for line in ('player.setangle x -0.0', 'player.setangle x 0.0'))
 
 
-def test_shoot_aims_down_at_a_lower_target_and_clicks_each_shot(no_console, monkeypatch):
-    """A target 100 units off and 100 below the eye: heading east, pitch 45 down, one click per shot."""
+def test_shoot_aims_down_at_a_lower_target_and_clicks_until_its_hits(no_console, monkeypatch):
+    """A target 100 units off and 100 below the eye: heading east, pitch 45 down; each click hits, so two hits
+    take two clicks (the weapon word after the ref is ignored)."""
     world = World({"0B000002": (100.0, 0.0)})
     world.request = lambda cmd, text="", command="", inner=world.request: (
         {**inner(cmd, text, command), "max": [10.0, 10.0, 100.0 / M.EYE]} if cmd == "where" and not text
@@ -314,6 +318,19 @@ def test_shoot_aims_down_at_a_lower_target_and_clicks_each_shot(no_console, monk
     clicks = []
     monkeypatch.setattr(M.game_input, "send_mouse", lambda button, hold_ms: clicks.append(button))
     monkeypatch.setattr(M.time, "sleep", lambda seconds: None)
-    M.shoot(world, "2 0B000002", lambda: None)
+    M.shoot(world, "2 0B000002 0B000009", lambda: None, lambda ref: len(clicks))
     assert clicks == ["left", "left"]
     assert "player.setangle z 90.0" in world.lines and "player.setangle x 45.0" in world.lines
+
+
+def test_shoot_fails_after_its_most_shots_without_a_hit(no_console, monkeypatch):
+    """No traced hit: MOST_SHOTS clicks, walking a third closer after each miss, then the step fails counting them."""
+    world = World({"0B000002": (100.0, 0.0)})
+    clicks, walks = [], []
+    monkeypatch.setattr(M.game_input, "send_mouse", lambda button, hold_ms: clicks.append(button))
+    monkeypatch.setattr(M.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(M, "walk", lambda bridge, rest, front: walks.append(rest))
+    with pytest.raises(M.CaseFailed, match='0 of 1 hits'):
+        M.shoot(world, "0B000002", lambda: None, lambda ref: 0)
+    assert len(clicks) == M.MOST_SHOTS
+    assert walks == ["0B000002 %d" % near for near in (M.CLOSEST_SHOT,) * 3]

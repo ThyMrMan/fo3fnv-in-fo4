@@ -1,0 +1,120 @@
+# FNV_MS04 (source MS04): 7 stages
+case MS04
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS04 == 1 | run startquest FNV_MS04
+check until 10 GetQuestRunning FNV_MS04 == 1 | FNV_MS04 start
+check errors | FNV_MS04 start
+# stage 10 route talk: info 00031690
+# stage 10 else talk: info 000C0C53
+# stage 10 else talk: info 00039544
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check run player.moveto {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check look {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check talk 30 {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check look {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check choose 20 Okay. I'll go look for your father. || What the heck is your problem? || Those what? What's the matter? || What's it going to take for you to forgive me? | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check choose 20 Okay kid, I said I'd do it. Now scram! || If you're talking about the Fire Ants, I'm already working on it. || Okay. "I'm sorry three times!" Ha! That's exactly what you said to say! || Okay kid. I'm going to say it once. Stop your whining! | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check choose 20 Okay. I'll go look for your father. || Bryan, I'm sorry, but your father is dead. || Is that a warning, or a threat? || - | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check choose 20 Okay kid, I said I'd do it. Now scram! || Okay. I'll go look for your father. || - | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check choose 20 Okay kid, I said I'd do it. Now scram! || - | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check heard 60 Bryan Wilks 00031690,0003166E,0003168A | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check bye | FNV_MS04 stage 10: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS04_Asked == 1 | FNV_MS04 stage 10: the route
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Asked == 1 | check run set TES4QVar_MS04_Asked to 1 | FNV_MS04 stage 10: the route
+unless GetStageDone FNV_MS04 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS04_Angered == 0 | FNV_MS04 stage 10: the route
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check run set TES4QVar_MS04_Angered to 0 | FNV_MS04 stage 10: the route
+unless GetStageDone FNV_MS04 10 == 1 | check run player.moveto {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check look {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check talk 30 {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check look {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check choose 20 Okay. I'll go look for your father. || What the heck is your problem? || Those what? What's the matter? | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check choose 20 Okay kid, I said I'd do it. Now scram! || If you're talking about the Fire Ants, I'm already working on it. || Is there anywhere you can hide while I search? || This probably isn't the best place for you to stand... | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check choose 20 Okay. I'll go look for your father. || Bryan, I'm sorry, but your father is dead. || - | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check choose 20 Okay kid, I said I'd do it. Now scram! || Okay. I'll go look for your father. || Is there anywhere you can hide while I search? || This probably isn't the best place for you to stand... || - | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check choose 20 Okay kid, I said I'd do it. Now scram! || Is there anywhere you can hide while I search? || This probably isn't the best place for you to stand... || - | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check heard 60 Bryan Wilks 00031690,000C0C53,00039544 | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check bye | FNV_MS04 stage 10: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 10 == 1 | check until 10 GetStageDone FNV_MS04 10 == 1 | FNV_MS04 stage 10: the route
+unless GetStageDone FNV_MS04 10 == 1 | run setstage FNV_MS04 10
+check until 10 GetStageDone FNV_MS04 10 == 1 | FNV_MS04 stage 10
+check errors | FNV_MS04 stage 10
+# stage 20 route wait: timer MS04Script
+unless GetStageDone FNV_MS04 20 == 1 | check until 60 GetStageDone FNV_MS04 20 == 1 | FNV_MS04 stage 20: the route
+unless GetStageDone FNV_MS04 20 == 1 | run setstage FNV_MS04 20
+check until 10 GetStageDone FNV_MS04 20 == 1 | FNV_MS04 stage 20
+check errors | FNV_MS04 stage 20
+# stage 40 route talk: info 0003A650
+unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check run player.moveto {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 1 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check look {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 1 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check talk 30 {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 1 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check look {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 1 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check choose 20 Let me get back to you on this. | FNV_MS04 stage 40: talk 1 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check heard 60 Doctor Lesko 0003A64D | FNV_MS04 stage 40: talk 1 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check bye | FNV_MS04 stage 40: talk 1 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | FNV_MS04 stage 40: the route
+unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check run set TES4QVar_MS04_LeskoQuestTold to 1 | FNV_MS04 stage 40: the route
+unless GetStageDone FNV_MS04 40 == 1 | check run player.moveto {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 2 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | check look {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 2 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | check talk 30 {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 2 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | check look {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 2 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | check choose 20 If it'll stop the ants from burning down Grayditch, I'm in. | FNV_MS04 stage 40: talk 2 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | check heard 60 Doctor Lesko 0003A650 | FNV_MS04 stage 40: talk 2 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | check bye | FNV_MS04 stage 40: talk 2 with Doctor Lesko
+unless GetStageDone FNV_MS04 40 == 1 | check until 10 GetStageDone FNV_MS04 40 == 1 | FNV_MS04 stage 40: the route
+unless GetStageDone FNV_MS04 40 == 1 | run setstage FNV_MS04 40
+check until 10 GetStageDone FNV_MS04 40 == 1 | FNV_MS04 stage 40
+check errors | FNV_MS04 stage 40
+# stage 45 route wait: timer MS04Script
+unless GetStageDone FNV_MS04 45 == 1 | check until 60 GetStageDone FNV_MS04 45 == 1 | FNV_MS04 stage 45: the route
+unless GetStageDone FNV_MS04 45 == 1 | run setstage FNV_MS04 45
+check until 10 GetStageDone FNV_MS04 45 == 1 | FNV_MS04 stage 45
+check errors | FNV_MS04 stage 45
+# stage 50 route wait: timer MS04Script
+unless GetStageDone FNV_MS04 50 == 1 | check until 60 GetStageDone FNV_MS04 50 == 1 | FNV_MS04 stage 50: the route
+unless GetStageDone FNV_MS04 50 == 1 | run setstage FNV_MS04 50
+check until 10 GetStageDone FNV_MS04 50 == 1 | FNV_MS04 stage 50
+check errors | FNV_MS04 stage 50
+# stage 60 route talk: info 0003B016
+# stage 60 else talk: info 0003B023
+unless GetStageDone FNV_MS04 60 == 1 | check run player.moveto {Fallout3.esm:00033096} | FNV_MS04 stage 60: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 60 == 1 | check look {Fallout3.esm:00033096} | FNV_MS04 stage 60: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 60 == 1 | check talk 30 {Fallout3.esm:00033096} | FNV_MS04 stage 60: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 60 == 1 | check look {Fallout3.esm:00033096} | FNV_MS04 stage 60: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 60 == 1 | check choose 20 Yep, it was all me. || That's wonderful, kid. Now scram. | FNV_MS04 stage 60: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 60 == 1 | check choose 20 Let me think about it. || Yep, it was all me. || I can't leave you here alone. Let me find you a place to live. | FNV_MS04 stage 60: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 60 == 1 | check choose 20 Let me think about it. || I can't leave you here alone. Let me find you a place to live. || - | FNV_MS04 stage 60: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 60 == 1 | check heard 60 Bryan Wilks 0003B016,0003B023 | FNV_MS04 stage 60: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 60 == 1 | check bye | FNV_MS04 stage 60: talk 1 with Bryan Wilks
+unless GetStageDone FNV_MS04 60 == 1 | check until 10 GetStageDone FNV_MS04 60 == 1 | FNV_MS04 stage 60: the route
+unless GetStageDone FNV_MS04 60 == 1 | run setstage FNV_MS04 60
+check until 10 GetStageDone FNV_MS04 60 == 1 | FNV_MS04 stage 60
+check errors | FNV_MS04 stage 60
+# stage 100 route talk: info 0003B017
+# stage 100 else talk: info 000C21AF
+# stage 100 else talk: info 000C21B3
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check run player.moveto {Fallout3.esm:00026010} | FNV_MS04 stage 100: talk 1 with Eulogy Jones
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check look {Fallout3.esm:00026010} | FNV_MS04 stage 100: talk 1 with Eulogy Jones
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check talk 30 {Fallout3.esm:00026010} | FNV_MS04 stage 100: talk 1 with Eulogy Jones
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check look {Fallout3.esm:00026010} | FNV_MS04 stage 100: talk 1 with Eulogy Jones
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check choose 20 I got a young boy for sale. Interested? | FNV_MS04 stage 100: talk 1 with Eulogy Jones
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check choose 20 Fine. You've got a deal. | FNV_MS04 stage 100: talk 1 with Eulogy Jones
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check heard 60 Eulogy Jones 0003BC7C | FNV_MS04 stage 100: talk 1 with Eulogy Jones
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check bye | FNV_MS04 stage 100: talk 1 with Eulogy Jones
+unless GetStageDone FNV_MS04 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS04_Adoption == 1 | FNV_MS04 stage 100: the route
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check run set TES4QVar_MS04_Adoption to 1 | FNV_MS04 stage 100: the route
+unless GetStageDone FNV_MS04 100 == 1 | check run player.moveto {Fallout3.esm:00033096} | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check look {Fallout3.esm:00033096} | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check talk 30 {Fallout3.esm:00033096} | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check look {Fallout3.esm:00033096} | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check choose 20 Yep, it was all me. || That's wonderful, kid. Now scram. || Sure did. It's a beautiful place called Paradise Falls. Here, put this on. || Those what? What's the matter? | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check choose 20 Yeah, you'll be better off staying at home. || Yep, it was all me. || It's a slave collar, I sold your dumb ass for caps. || If you're talking about the Fire Ants, I'm already working on it. || Something to remember me by. It'll lead you home. | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check choose 20 Yeah, you'll be better off staying at home. || Bryan, I'm sorry, but your father is dead. || - | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check choose 20 Sure did. It's a beautiful place called Paradise Falls. Here, put this on. || - | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check choose 20 It's a slave collar, I sold your dumb ass for caps. || Something to remember me by. It'll lead you home. || - | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check heard 60 Bryan Wilks 0003B017,000C21AF,000C21B3 | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check bye | FNV_MS04 stage 100: talk 2 with Bryan Wilks
+unless GetStageDone FNV_MS04 100 == 1 | check until 10 GetStageDone FNV_MS04 100 == 1 | FNV_MS04 stage 100: the route
+unless GetStageDone FNV_MS04 100 == 1 | run setstage FNV_MS04 100
+check until 10 GetStageDone FNV_MS04 100 == 1 | FNV_MS04 stage 100
+check errors | FNV_MS04 stage 100
+end

@@ -16,7 +16,13 @@ in the [changelog](../../CHANGELOG.md). f3nv-0.23 was only
 built on the test machines; 0.24 includes it. 0.24's animation and weapon
 hold fixes, found in [the viewers](dev_log.md#viewers-2026-11-30), are built for
 Fallout 3 and its DLC except Zeta (0.25 fixes its build), and not played: that is next.
-0.26's party, eating, smoking and long-idle fixes are in no build yet. [What can still be done without the
+0.26's party, eating, smoking and long-idle fixes are in no build yet. Neither are the game-rule fixes
+since 0.26 (music, water radiation, books, day length, quest failure, leveled health, sneak, what vendors
+buy and sell, weathers and moons, carry weight, falls, gore, action points, NPC death items and ammo,
+Off Limits rooms, trespass warnings, rounds per shot, weapon mods' max condition, the DLCs' scripted
+challenges and Gun Runners' Arsenal's challenge filters, karma messages and FNV's reputation rules, ShowMap's fast travel and quest
+targets' compass flag, every ShowMessage number, no damage falloff on guns, explosions' falloff and knockdown flags, no V.A.T.S. crit charge): each is marked "fixed in
+code, not built" in [the found differences](fo4_found_differences.md). [What can still be done without the
 game](fo4_issue_plan.md#no-game).
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
@@ -54,7 +60,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Room culling | Partial | 29 interiors draw everything at once | [rooms](fo4_pipeline.md#rooms) |
 | Water | Partial | FNV's radiation rates and each lake's own water built, not played; FNV's water colors not converted | [water](fo4_pipeline.md#cell-water) |
 | Navmesh | Partial | Cover data built, not played; NPCs sometimes catch on steps | [navmesh](fo4_pipeline.md#exterior-navmesh) |
-| Weathers | Partial | Clouds are Fallout 4's, recolored; the amber tint not played | [weathers](fo4_pipeline.md#weathers) |
+| Weathers | Partial | Clouds are Fallout 4's, recolored; the amber tint not played; FNV's weather classes, transition speeds, rain and moons fixed in code, not built ([weather data](fo4_pipeline.md#weather-data)) | [weathers](fo4_pipeline.md#weathers) |
 | Grass | Built, not played | | [grass](fo4_look.md#grass) |
 | Lights, neon and glow | Built, not played | The saloon window is too yellow | [neon](fo4_look.md#route-neon) |
 | Projector slides and shading overlays | Built, not played | | [slides](fo4_pipeline.md#slide-strips) |
@@ -171,7 +177,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Weapon poisons | Built, not played | | [poisons](fo4_pipeline.md#weapon-poisons) |
 | V.A.T.S. and combat feel | Works | V.A.T.S. slows time instead of pausing; FNV's spread and sway as FO4's cone, and scoped sway, built 2026-11-30, not played ([aim and sway](fo4_plan_aim_sway.md#built)) | [feel](fo4_combat_feel.md#built) |
 | Thrown weapons and explosives | Works | | [thrown](fo4_thrown_weapons.md#built) |
-| Melee and unarmed | Partial | Fallout 4's animations; holds checked 2026-11-30 and fixed, not played: blades and heads faced backward, fists showed FO4's knuckles, the Shishkebab's tank hung at the hand ([viewer](fo4_gun_hold_viewer.md#melee-first-run)); three unarmed special moves approximate, not played | [melee](fo4_spikes.md#spike-4-melee) |
+| Melee and unarmed | Partial | One-handed standing swings and power attacks on FNV's clips (2026-12-05), the rest Fallout 4's; Officer Kendall still loses a fight he wins in TTW ([D1 plan](fo4_d1_kendall_plan.md#order)); holds checked 2026-11-30 and fixed, not played: blades and heads faced backward, fists showed FO4's knuckles, the Shishkebab's tank hung at the hand ([viewer](fo4_gun_hold_viewer.md#melee-first-run)); three unarmed special moves approximate, not played | [melee](fo4_spikes.md#spike-4-melee) |
 | Projectiles, combat styles | Built, not played | Bullet and flamer looks, muzzle flashes and flight sounds are Fallout 4's | [projectiles](fo4_pipeline.md#projectile-looks) |
 | Weapons with no rule (DLC, mods) | Built, not played | Only creatures' modelless attack gear is left out; checks are muzzle and rifle aim view only; automatic fire rate is the template's | [routes](fo4_weapon_routes_plan.md#order) |
 | No combat sprinting | Works | | [sprint](fo4_pipeline.md#combat-sprint) |
@@ -349,6 +355,9 @@ project. Their last status is in the [development log](dev_log.md#character).
 | [fo4_spikes.md](fo4_spikes.md) | The first experiments, and many findings since |
 | [fo4_story_tests.md](fo4_story_tests.md) | Story runs and the test machine |
 | [fo4_test_layers_plan.md](fo4_test_layers_plan.md) | Testing in layers |
+| [fo4_source_recording_plan.md](fo4_source_recording_plan.md) | Recording Fallout 3 and New Vegas: what, in which format, and how |
+| [fo4_found_differences.md](fo4_found_differences.md) | The queue of differences automated runs find between the original games and our build, measured over repeats, each with its status and the page that explains it |
+| [fo4_handoff.md](fo4_handoff.md) | Where the found-differences work stands for the next session: the last batch's results, the next batch's candidates, what the runs taught, and the uncommitted work |
 | [fo4_regression.md](fo4_regression.md) | Catching regressions |
 | [fo4_autoplay.md](fo4_autoplay.md) | Unattended play-test runs |
 | [fo4_preflight.md](fo4_preflight.md) | The checks run on every build |

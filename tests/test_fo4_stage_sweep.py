@@ -129,6 +129,17 @@ def test_a_stage_that_stops_its_quest_sends_the_next_back_to_the_start_save():
     assert ('load', 'start') not in [s[1:] for s in C.parse('\n'.join(W.case_lines(quest, stages, '')), {})[0].steps]
 
 
+def test_a_route_case_keeps_the_player_alive_after_each_load():
+    """A route case's every load is followed by SURVIVE and SETTLE (a stopped quest's reload too); a layer 1
+    case's is not."""
+    quest = {'fo4': 'FNV_MS03', 'source': 'MS03', 'start_enabled': False, 'started': False, 'stages': []}
+    stages = [{'stage': s, 'setters': [], 'stops': s == 210} for s in (100, 210, 215)]
+    routed = W.case_lines(quest, stages, 'start', game='Fallout3.esm')
+    after = [routed[i + 1:i + 3] for i, line in enumerate(routed) if line == 'load start']
+    assert after == [[W.SURVIVE, W.SETTLE]] * 2
+    assert not {W.SURVIVE, W.SETTLE} & set(W.case_lines(quest, stages, 'start'))
+
+
 def test_the_sweep_writes_built_quests_and_the_report_last(plan, tmp_path):
     """Unbuilt quests and stages are left out; the report case sorts after every quest's file."""
     out = tmp_path / 'sweep'

@@ -1,0 +1,229 @@
+# FNV_VMQ02 (source VMQ02): 11 stages
+case VMQ02
+# start route talk: info 00131F76
+# start else talk: info 00154396
+unless GetQuestRunning FNV_VMQ02 == 1 | unless {FalloutNV.esm:0013A5FF}.GetDisabled == 0 | check run player.moveto {FalloutNV.esm:00101CA0} | FNV_VMQ02 start: talk 1 with Benny
+unless GetQuestRunning FNV_VMQ02 == 1 | unless {FalloutNV.esm:0013A5FF}.GetDisabled == 0 | check look {FalloutNV.esm:00101CA0} | FNV_VMQ02 start: talk 1 with Benny
+unless GetQuestRunning FNV_VMQ02 == 1 | unless {FalloutNV.esm:0013A5FF}.GetDisabled == 0 | check talk 30 {FalloutNV.esm:00101CA0} | FNV_VMQ02 start: talk 1 with Benny
+unless GetQuestRunning FNV_VMQ02 == 1 | unless {FalloutNV.esm:0013A5FF}.GetDisabled == 0 | check look {FalloutNV.esm:00101CA0} | FNV_VMQ02 start: talk 1 with Benny
+unless GetQuestRunning FNV_VMQ02 == 1 | unless {FalloutNV.esm:0013A5FF}.GetDisabled == 0 | check choose 20 You cheating bastard. | FNV_VMQ02 start: talk 1 with Benny
+unless GetQuestRunning FNV_VMQ02 == 1 | unless {FalloutNV.esm:0013A5FF}.GetDisabled == 0 | check heard 60 Benny 00147839 | FNV_VMQ02 start: talk 1 with Benny
+unless GetQuestRunning FNV_VMQ02 == 1 | unless {FalloutNV.esm:0013A5FF}.GetDisabled == 0 | check bye | FNV_VMQ02 start: talk 1 with Benny
+unless GetQuestRunning FNV_VMQ02 == 1 | check until 60 {FalloutNV.esm:00131F78}.GetDisabled == 0 | FNV_VMQ02 start: talk 2 with Vulpes Inculta
+unless GetQuestRunning FNV_VMQ02 == 1 | check run player.moveto {FalloutNV.esm:00131F78} | FNV_VMQ02 start: talk 2 with Vulpes Inculta
+unless GetQuestRunning FNV_VMQ02 == 1 | check look {FalloutNV.esm:00131F78} | FNV_VMQ02 start: talk 2 with Vulpes Inculta
+unless GetQuestRunning FNV_VMQ02 == 1 | check talk 30 {FalloutNV.esm:00131F78} | FNV_VMQ02 start: talk 2 with Vulpes Inculta
+unless GetQuestRunning FNV_VMQ02 == 1 | check look {FalloutNV.esm:00131F78} | FNV_VMQ02 start: talk 2 with Vulpes Inculta
+unless GetQuestRunning FNV_VMQ02 == 1 | check choose 20 Tell Caesar I accept his invitation. || Who are you? || You again? How'd you find me here? | FNV_VMQ02 start: talk 2 with Vulpes Inculta
+unless GetQuestRunning FNV_VMQ02 == 1 | check choose 20 Tell Caesar I accept his invitation. || - | FNV_VMQ02 start: talk 2 with Vulpes Inculta
+unless GetQuestRunning FNV_VMQ02 == 1 | check heard 60 Vulpes Inculta 00131F76 | FNV_VMQ02 start: talk 2 with Vulpes Inculta
+unless GetQuestRunning FNV_VMQ02 == 1 | check bye | FNV_VMQ02 start: talk 2 with Vulpes Inculta
+unless GetQuestRunning FNV_VMQ02 == 1 | check until 60 {FalloutNV.esm:0013A5FF}.GetDisabled == 0 | FNV_VMQ02 start: talk 3 with Alerio
+unless GetQuestRunning FNV_VMQ02 == 1 | check run player.moveto {FalloutNV.esm:0013A5FF} | FNV_VMQ02 start: talk 3 with Alerio
+unless GetQuestRunning FNV_VMQ02 == 1 | check look {FalloutNV.esm:0013A5FF} | FNV_VMQ02 start: talk 3 with Alerio
+unless GetQuestRunning FNV_VMQ02 == 1 | check talk 30 {FalloutNV.esm:0013A5FF} | FNV_VMQ02 start: talk 3 with Alerio
+unless GetQuestRunning FNV_VMQ02 == 1 | check look {FalloutNV.esm:0013A5FF} | FNV_VMQ02 start: talk 3 with Alerio
+unless GetQuestRunning FNV_VMQ02 == 1 | check choose 20 Tell Caesar I accept his invitation. || How did you find me here? || How do you know about Benny? | FNV_VMQ02 start: talk 3 with Alerio
+unless GetQuestRunning FNV_VMQ02 == 1 | check choose 20 Tell Caesar I accept his invitation. || - | FNV_VMQ02 start: talk 3 with Alerio
+unless GetQuestRunning FNV_VMQ02 == 1 | check heard 60 Alerio 00154396 | FNV_VMQ02 start: talk 3 with Alerio
+unless GetQuestRunning FNV_VMQ02 == 1 | check bye | FNV_VMQ02 start: talk 3 with Alerio
+unless GetQuestRunning FNV_VMQ02 == 1 | check until 10 GetQuestRunning FNV_VMQ02 == 1 | FNV_VMQ02 start: the route
+unless GetQuestRunning FNV_VMQ02 == 1 | run startquest FNV_VMQ02
+check until 10 GetQuestRunning FNV_VMQ02 == 1 | FNV_VMQ02 start
+check errors | FNV_VMQ02 start
+# stage 1 route wait: info 00131F76
+unless GetStageDone FNV_VMQ02 1 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMQ02 stage 1: talk 1 with Swank
+unless GetStageDone FNV_VMQ02 1 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQ02 stage 1: talk 1 with Swank
+unless GetStageDone FNV_VMQ02 1 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check talk 30 {FalloutNV.esm:00115F07} | FNV_VMQ02 stage 1: talk 1 with Swank
+unless GetStageDone FNV_VMQ02 1 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQ02 stage 1: talk 1 with Swank
+unless GetStageDone FNV_VMQ02 1 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check choose 20 Yeah, send him up to his room. I'll take care of him. | FNV_VMQ02 stage 1: talk 1 with Swank
+unless GetStageDone FNV_VMQ02 1 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check heard 60 Swank 001161BA | FNV_VMQ02 stage 1: talk 1 with Swank
+unless GetStageDone FNV_VMQ02 1 == 1 | unless GetGlobalValue TES4ObjShown_VMQTops_18 == 1 | check bye | FNV_VMQ02 stage 1: talk 1 with Swank
+unless GetStageDone FNV_VMQ02 1 == 1 | check run player.moveto {FalloutNV.esm:00101CA0} | FNV_VMQ02 stage 1: talk 2 with Benny
+unless GetStageDone FNV_VMQ02 1 == 1 | check look {FalloutNV.esm:00101CA0} | FNV_VMQ02 stage 1: talk 2 with Benny
+unless GetStageDone FNV_VMQ02 1 == 1 | check talk 30 {FalloutNV.esm:00101CA0} | FNV_VMQ02 stage 1: talk 2 with Benny
+unless GetStageDone FNV_VMQ02 1 == 1 | check look {FalloutNV.esm:00101CA0} | FNV_VMQ02 stage 1: talk 2 with Benny
+unless GetStageDone FNV_VMQ02 1 == 1 | check choose 20 There's no need for violence. || Hand over the Platinum Chip, maybe you live. || You cheating bastard. | FNV_VMQ02 stage 1: talk 2 with Benny
+unless GetStageDone FNV_VMQ02 1 == 1 | check choose 20 Why would I trust you? || - | FNV_VMQ02 stage 1: talk 2 with Benny
+unless GetStageDone FNV_VMQ02 1 == 1 | check choose 20 All right, I'll meet you in the Presidential Suite. || - | FNV_VMQ02 stage 1: talk 2 with Benny
+unless GetStageDone FNV_VMQ02 1 == 1 | check heard 60 Benny 00147816,00147834,00147839 | FNV_VMQ02 stage 1: talk 2 with Benny
+unless GetStageDone FNV_VMQ02 1 == 1 | check bye | FNV_VMQ02 stage 1: talk 2 with Benny
+unless GetStageDone FNV_VMQ02 1 == 1 | check until 10 GetStageDone FNV_VMQ02 1 == 1 | FNV_VMQ02 stage 1: the route
+unless GetStageDone FNV_VMQ02 1 == 1 | run setstage FNV_VMQ02 1
+check until 10 GetStageDone FNV_VMQ02 1 == 1 | FNV_VMQ02 stage 1
+check errors | FNV_VMQ02 stage 1
+# stage 2 route trigger: object script FortArrivalTriggerScript
+unless GetStageDone FNV_VMQ02 2 == 1 | check run cow FNV_WastelandNV 23 9 | FNV_VMQ02 stage 2: the route
+unless GetStageDone FNV_VMQ02 2 == 1 | check wait 2 | FNV_VMQ02 stage 2: the route
+unless GetStageDone FNV_VMQ02 2 == 1 | check ready 120 | FNV_VMQ02 stage 2: the route
+unless GetStageDone FNV_VMQ02 2 == 1 | check run player.moveto {FalloutNV.esm:00131F98} | FNV_VMQ02 stage 2: the route
+unless GetStageDone FNV_VMQ02 2 == 1 | check walk 30 {FalloutNV.esm:00131F98} | FNV_VMQ02 stage 2: the route
+unless GetStageDone FNV_VMQ02 2 == 1 | check until 10 GetStageDone FNV_VMQ02 2 == 1 | FNV_VMQ02 stage 2: the route
+unless GetStageDone FNV_VMQ02 2 == 1 | run setstage FNV_VMQ02 2
+check until 10 GetStageDone FNV_VMQ02 2 == 1 | FNV_VMQ02 stage 2
+check errors | FNV_VMQ02 stage 2
+# stage 3 route talk: info 00152A12
+# stage 3 else talk: info 00152A14
+# stage 3 else talk: info 00152A16
+unless GetStageDone FNV_VMQ02 3 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueCaesar_FirstTalk == 0 | FNV_VMQ02 stage 3: the route
+unless GetStageDone FNV_VMQ02 3 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_FirstTalk == 0 | check run set TES4QVar_VDialogueCaesar_FirstTalk to 0 | FNV_VMQ02 stage 3: the route
+unless GetStageDone FNV_VMQ02 3 == 1 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 3: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 3 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 3: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 3 == 1 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 3: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 3 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 3: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 3 == 1 | check heard 60 Caesar 00152A12,00152A14,00152A16 | FNV_VMQ02 stage 3: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 3 == 1 | check bye | FNV_VMQ02 stage 3: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 3 == 1 | check until 10 GetStageDone FNV_VMQ02 3 == 1 | FNV_VMQ02 stage 3: the route
+unless GetStageDone FNV_VMQ02 3 == 1 | run setstage FNV_VMQ02 3
+check until 10 GetStageDone FNV_VMQ02 3 == 1 | FNV_VMQ02 stage 3
+check errors | FNV_VMQ02 stage 3
+# stage 5 route talk: info 0014460F
+# stage 5 else talk: info 0014460E
+# stage 5 else talk: info 00152A06
+unless GetStageDone FNV_VMQ02 5 == 1 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check choose 20 I should be going. || How may I serve your Legion, Caesar? || <Inert Node to hold lines for how player has troubled Legion.> || And once I'm inside? | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check choose 20 I should be going. || You guaranteed my safety. || And once I'm inside? || - | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check choose 20 How may I serve your Legion, Caesar? || - | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check choose 20 I should be going. || And once I'm inside? || - | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check heard 60 Caesar 0014460F,0014460E,00152A06 | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check bye | FNV_VMQ02 stage 5: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 5 == 1 | check until 10 GetStageDone FNV_VMQ02 5 == 1 | FNV_VMQ02 stage 5: the route
+unless GetStageDone FNV_VMQ02 5 == 1 | run setstage FNV_VMQ02 5
+check until 10 GetStageDone FNV_VMQ02 5 == 1 | FNV_VMQ02 stage 5
+check errors | FNV_VMQ02 stage 5
+# stage 7 route wait: timer SecuritronVaultExplodeQuestScript
+unless GetStageDone FNV_VMQ02 7 == 1 | check until 60 GetStageDone FNV_VMQ02 7 == 1 | FNV_VMQ02 stage 7: the route
+unless GetStageDone FNV_VMQ02 7 == 1 | run setstage FNV_VMQ02 7
+check until 10 GetStageDone FNV_VMQ02 7 == 1 | FNV_VMQ02 stage 7
+check errors | FNV_VMQ02 stage 7
+# stage 10 route talk: info 00144614
+# stage 10 else talk: info 001445F7
+unless GetStageDone FNV_VMQ02 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_HouseQuest == 2 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 10: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_HouseQuest == 2 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 10: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_HouseQuest == 2 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 10: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_HouseQuest == 2 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 10: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_HouseQuest == 2 | check heard 60 Caesar 00144614 | FNV_VMQ02 stage 10: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_HouseQuest == 2 | check bye | FNV_VMQ02 stage 10: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueCaesar_HouseQuest == 2 | FNV_VMQ02 stage 10: the route
+unless GetStageDone FNV_VMQ02 10 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_HouseQuest == 2 | check run set TES4QVar_VDialogueCaesar_HouseQuest to 2 | FNV_VMQ02 stage 10: the route
+unless GetStageDone FNV_VMQ02 10 == 1 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 10: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 10: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 10: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 10: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | check choose 20 I'll eliminate Mr. House for you. || - | FNV_VMQ02 stage 10: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | check heard 60 Caesar 00144614,001445F7 | FNV_VMQ02 stage 10: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | check bye | FNV_VMQ02 stage 10: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 10 == 1 | check until 10 GetStageDone FNV_VMQ02 10 == 1 | FNV_VMQ02 stage 10: the route
+unless GetStageDone FNV_VMQ02 10 == 1 | run setstage FNV_VMQ02 10
+check until 10 GetStageDone FNV_VMQ02 10 == 1 | FNV_VMQ02 stage 10
+check errors | FNV_VMQ02 stage 10
+# stage 15 route kill: object script NVCRMrHouseSCRIPT
+unless GetStageDone FNV_VMQ02 15 == 1 | check run {FalloutNV.esm:0014B095}.kill | FNV_VMQ02 stage 15: the route
+unless GetStageDone FNV_VMQ02 15 == 1 | check until 10 GetStageDone FNV_VMQ02 15 == 1 | FNV_VMQ02 stage 15: the route
+unless GetStageDone FNV_VMQ02 15 == 1 | run setstage FNV_VMQ02 15
+check until 10 GetStageDone FNV_VMQ02 15 == 1 | FNV_VMQ02 stage 15
+check errors | FNV_VMQ02 stage 15
+# stage 20 route talk: info 00132F57
+# stage 20 else talk: info 00144C17
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 1 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 20: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 20: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 1 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 20: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 20: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 1 | check choose 20 I've committed no other crimes. || - | FNV_VMQ02 stage 20: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 1 | check heard 60 Caesar 00132F57 | FNV_VMQ02 stage 20: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 1 | check bye | FNV_VMQ02 stage 20: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 0 | FNV_VMQ02 stage 20: the route
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 0 | check run set TES4QVar_VDialogueCaesar_BoomerQuest to 0 | FNV_VMQ02 stage 20: the route
+unless GetStageDone FNV_VMQ02 20 == 1 | check until 10 GetGlobalValue TES4QVar_VMQ02_ResolvedBoomers == 0 | FNV_VMQ02 stage 20: the route
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VMQ02_ResolvedBoomers == 0 | check run set TES4QVar_VMQ02_ResolvedBoomers to 0 | FNV_VMQ02 stage 20: the route
+unless GetStageDone FNV_VMQ02 20 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 1 | FNV_VMQ02 stage 20: the route
+unless GetStageDone FNV_VMQ02 20 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 1 | check run set TES4QVar_VDialogueCaesar_BoomerQuest to 1 | FNV_VMQ02 stage 20: the route
+unless GetStageDone FNV_VMQ02 20 == 1 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 20: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 20: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 20: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 20: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | check choose 20 I've committed no other crimes. || I'll handle the Boomers for you. || - | FNV_VMQ02 stage 20: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | check heard 60 Caesar 00132F57,00144C17 | FNV_VMQ02 stage 20: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | check bye | FNV_VMQ02 stage 20: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 20 == 1 | check until 10 GetStageDone FNV_VMQ02 20 == 1 | FNV_VMQ02 stage 20: the route
+unless GetStageDone FNV_VMQ02 20 == 1 | run setstage FNV_VMQ02 20
+check until 10 GetStageDone FNV_VMQ02 20 == 1 | FNV_VMQ02 stage 20
+check errors | FNV_VMQ02 stage 20
+# stage 40 route talk: info 0014460B
+unless GetStageDone FNV_VMQ02 40 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 3 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 40: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 3 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 40: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 3 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 40: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 3 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 40: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 3 | check choose 20 I've already won over the Boomers. They'll do as I say. | FNV_VMQ02 stage 40: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 3 | check heard 60 Caesar 00144609 | FNV_VMQ02 stage 40: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 3 | check bye | FNV_VMQ02 stage 40: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 3 | FNV_VMQ02 stage 40: the route
+unless GetStageDone FNV_VMQ02 40 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_BoomerQuest == 3 | check run set TES4QVar_VDialogueCaesar_BoomerQuest to 3 | FNV_VMQ02 stage 40: the route
+unless GetStageDone FNV_VMQ02 40 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 1 | FNV_VMQ02 stage 40: the route
+unless GetStageDone FNV_VMQ02 40 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 1 | check run set TES4QVar_VDialogueCaesar_WGSQuest to 1 | FNV_VMQ02 stage 40: the route
+unless GetStageDone FNV_VMQ02 40 == 1 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 40: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 40: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 40: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 40: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | check choose 20 I'll see what I can work out with the White Glove Society. | FNV_VMQ02 stage 40: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | check heard 60 Caesar 0014460B | FNV_VMQ02 stage 40: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | check bye | FNV_VMQ02 stage 40: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 40 == 1 | check until 10 GetStageDone FNV_VMQ02 40 == 1 | FNV_VMQ02 stage 40: the route
+unless GetStageDone FNV_VMQ02 40 == 1 | run setstage FNV_VMQ02 40
+check until 10 GetStageDone FNV_VMQ02 40 == 1 | FNV_VMQ02 stage 40
+check errors | FNV_VMQ02 stage 40
+# stage 70 route talk: info 00144600
+# stage 70 else talk: info 0016459B
+unless GetStageDone FNV_VMQ02 70 == 1 | unless GetGlobalValue TES4QVar_VMQ02_bWGSLeadersDead == 1 | check run {FalloutNV.esm:0010D4F2}.kill | FNV_VMQ02 stage 70: the route
+unless GetStageDone FNV_VMQ02 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 3 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 70: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 3 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 70: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 3 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 70: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 3 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 70: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 3 | check choose 20 I've already won over the Boomers. They'll do as I say. || I've already wiped out the Boomers' leadership. || - | FNV_VMQ02 stage 70: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 3 | check heard 60 Caesar 00144609,00144617 | FNV_VMQ02 stage 70: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 3 | check bye | FNV_VMQ02 stage 70: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check until 10 GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 3 | FNV_VMQ02 stage 70: the route
+unless GetStageDone FNV_VMQ02 70 == 1 | unless GetGlobalValue TES4QVar_VDialogueCaesar_WGSQuest == 3 | check run set TES4QVar_VDialogueCaesar_WGSQuest to 3 | FNV_VMQ02 stage 70: the route
+unless GetStageDone FNV_VMQ02 70 == 1 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 70: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 70: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 70: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 70: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check choose 20 I'll destroy the Brotherhood. || Are you okay? || There's no way the White Glove Society will be cannibals again - I've already seen to that. || The White Glove Society has agreed to an alliance with Caesar's Legion. | FNV_VMQ02 stage 70: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check choose 20 Where do I find the Brotherhood? How do I destroy them? || Are you okay? || - | FNV_VMQ02 stage 70: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check choose 20 Where do I find the Brotherhood? How do I destroy them? || - | FNV_VMQ02 stage 70: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check heard 60 Caesar 00144600,0016459B | FNV_VMQ02 stage 70: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check bye | FNV_VMQ02 stage 70: talk 2 with Caesar
+unless GetStageDone FNV_VMQ02 70 == 1 | check until 10 GetStageDone FNV_VMQ02 70 == 1 | FNV_VMQ02 stage 70: the route
+unless GetStageDone FNV_VMQ02 70 == 1 | run setstage FNV_VMQ02 70
+check until 10 GetStageDone FNV_VMQ02 70 == 1 | FNV_VMQ02 stage 70
+check errors | FNV_VMQ02 stage 70
+# stage 100 route talk: info 00137A72
+unless GetStageDone FNV_VMQ02 100 == 1 | unless GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | check run player.moveto {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 100: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 100 == 1 | unless GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 100: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 100 == 1 | unless GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | check talk 30 {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 100: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 100 == 1 | unless GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | check look {FalloutNV.esm:00121FF0} | FNV_VMQ02 stage 100: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 100 == 1 | unless GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | check choose 20 There was no reasonable chance of success. || - | FNV_VMQ02 stage 100: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 100 == 1 | unless GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | check heard 60 Caesar 00144621 | FNV_VMQ02 stage 100: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 100 == 1 | unless GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | check bye | FNV_VMQ02 stage 100: talk 1 with Caesar
+unless GetStageDone FNV_VMQ02 100 == 1 | check until 10 GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | FNV_VMQ02 stage 100: the route
+unless GetStageDone FNV_VMQ02 100 == 1 | unless GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | check run setobjectivedisplayed FNV_VMQ02 120 1 | FNV_VMQ02 stage 100: the route
+unless GetStageDone FNV_VMQ02 100 == 1 | unless GetGlobalValue TES4ObjShown_VMQ02_120 == 1 | check run set TES4ObjShown_VMQ02_120 to 1 | FNV_VMQ02 stage 100: the route
+unless GetStageDone FNV_VMQ02 100 == 1 | check run player.moveto {FalloutNV.esm:00137A9D} | FNV_VMQ02 stage 100: talk 2 with Legate Lanius
+unless GetStageDone FNV_VMQ02 100 == 1 | check look {FalloutNV.esm:00137A9D} | FNV_VMQ02 stage 100: talk 2 with Legate Lanius
+unless GetStageDone FNV_VMQ02 100 == 1 | check talk 30 {FalloutNV.esm:00137A9D} | FNV_VMQ02 stage 100: talk 2 with Legate Lanius
+unless GetStageDone FNV_VMQ02 100 == 1 | check look {FalloutNV.esm:00137A9D} | FNV_VMQ02 stage 100: talk 2 with Legate Lanius
+unless GetStageDone FNV_VMQ02 100 == 1 | check heard 60 Legate Lanius 00137A72 | FNV_VMQ02 stage 100: talk 2 with Legate Lanius
+unless GetStageDone FNV_VMQ02 100 == 1 | check bye | FNV_VMQ02 stage 100: talk 2 with Legate Lanius
+unless GetStageDone FNV_VMQ02 100 == 1 | check until 10 GetStageDone FNV_VMQ02 100 == 1 | FNV_VMQ02 stage 100: the route
+unless GetStageDone FNV_VMQ02 100 == 1 | run setstage FNV_VMQ02 100
+check until 10 GetStageDone FNV_VMQ02 100 == 1 | FNV_VMQ02 stage 100
+check errors | FNV_VMQ02 stage 100
+# complete route wait: stage VMQ02
+unless GetQuestCompleted FNV_VMQ02 == 1 | check until 10 GetQuestCompleted FNV_VMQ02 == 1 | FNV_VMQ02 complete: the route
+unless GetQuestCompleted FNV_VMQ02 == 1 | run completequest FNV_VMQ02
+check until 10 GetQuestCompleted FNV_VMQ02 == 1 | FNV_VMQ02 complete
+check errors | FNV_VMQ02 complete
+end

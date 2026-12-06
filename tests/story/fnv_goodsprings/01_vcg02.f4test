@@ -1,0 +1,98 @@
+# Fallout: New Vegas's Goodsprings, part 1: Doc Mitchell's farewell (VCG01 105-200) and Sunny Smiles's tutorial,
+# VCG02 Back in the Saddle, through Trudy. Follows tests/story/fnv_opening; one file for both games.
+# Fallout 4 (from the checkpoint the opening's last case leaves):
+#   python -m tools.live.fo4_story_cases tests/story/fo4_creation.f4test tests/story/fnv_opening tests/story/fnv_goodsprings --set SEX=male --from vcg01_farewell
+# The original game, the opening first in the same recording:
+#   python -m tools.live.source_case tests/story/fnv_opening tests/story/fnv_goodsprings --game falloutnv --out temp/source_cases/goodsprings.srcase
+# Speakers are display names; INFOs and refs are the source (FalloutNV.esm) FormIDs. Refs: DocMitchellREF 104C0F,
+# Doc's exit trigger 107236, his front door 103E61, the trigger outside his house 11E660 (VCG01RemoveDocCarebearModeTriggerSCRIPT), SunnySmilesREF 104E85, Sunny's patrol trigger 10A206, the bottles 10A202-10A209,
+# the first well's geckos 10A1FE and 10A1FD, TrudyREF 104C6D, WeapNVVarmintRifle 07EA24.
+# Meeting Sunny: Doc's goodbye starts VCG02 at 5 (VGenericTimer event 3); the trigger outside his house stops it
+# (StopQuest VCG02), so Sunny opens with her first-meeting greeting 104E7E, whose "Doc Mitchell said..." restarts
+# VCG02 at 10. While VCG02 runs she opens with 10B755 "Everything all right?" instead, which leaves that topic out.
+
+case vcg01_farewell
+until 120 GetStage FNV_VCG01 >= 110                   # Doc's "Come with me. I'll see you out." (1057EF); he heads for the door
+walk {FalloutNV.esm:107236}                           # the exit trigger: 115 starts Doc's conversation package there
+until 30 GetStage FNV_VCG01 >= 115
+menu 120 DialogueMenu                                 # at the door: the Pip-Boy, the Vault suit, a weapon
+look {FalloutNV.esm:104C0F}
+choose 60 Thanks for patching me up, Doc.
+heard 120 Doc Mitchell 001057E7                       # "You should talk to Sunny Smiles": the Hardcore box follows
+check answer No (Recommended)
+closed 60 DialogueMenu
+until 60 GetStage FNV_VCG01 >= 200
+walk {FalloutNV.esm:103E61}                           # up to his front door
+activate {FalloutNV.esm:103E61}                       # out the front door (moveto can't reach the trigger's exterior)
+wait 3                                                # the door's fade comes before the load screen
+ready 60
+walk {FalloutNV.esm:11E660}                           # the trigger by the door gives back fighting (Doc's line kept it off)
+end
+
+case vcg02_meet_sunny
+until 10 GetQuestRunning FNV_VCG02 == 0              # the trigger outside Doc's house stops VCG02
+run player.moveto {FalloutNV.esm:104E85}             # Sunny in the Prospector Saloon: she greets the player on sight
+menu 60 DialogueMenu                                  # her first-meeting greeting (104E7E)
+look {FalloutNV.esm:104E85}
+choose 60 Doc Mitchell said you could teach me to survive in the desert.  # FO4's preorder boxes come here (opening hold)
+heard 60 Sunny Smiles 0010A1E4                        # "Meet me outside, behind the saloon": starts VCG02 at 10
+closed 60 DialogueMenu
+until 30 GetStage FNV_VCG02 >= 10
+end
+
+case vcg02_bottles
+run player.moveto {FalloutNV.esm:10A206}             # behind the saloon, where Sunny's patrol ends
+ready 60
+until 180 GetStage FNV_VCG02 >= 20                    # Sunny walks into the trigger
+heard 120 Sunny Smiles 0010A1E6                       # the sarsaparilla bottles: hands the player a varmint rifle
+shoot 1 {FalloutNV.esm:10A209} {FalloutNV.esm:07EA24} # three bottles hit complete objective 10; Sunny comes over
+shoot 1 {FalloutNV.esm:10A208} {FalloutNV.esm:07EA24}
+shoot 1 {FalloutNV.esm:10A207} {FalloutNV.esm:07EA24}
+menu 90 DialogueMenu
+look {FalloutNV.esm:104E85}
+choose 20 Okay, I'm in.
+heard 60 Sunny Smiles 0010A1E5
+closed 60 DialogueMenu
+until 30 GetStage FNV_VCG02 >= 25
+end
+
+case vcg02_geckos
+wait 15                                               # follow Sunny to the first well (about 15,000 units, 70 s):
+run player.moveto {FalloutNV.esm:104E85} 0 300 0     # left behind, she unloads and never arrives; 300 north of her
+wait 15                                               # keeps the player out of her way south
+run player.moveto {FalloutNV.esm:104E85} 0 300 0
+wait 15
+run player.moveto {FalloutNV.esm:104E85} 0 300 0
+wait 15
+run player.moveto {FalloutNV.esm:104E85} 0 300 0
+wait 15
+run player.moveto {FalloutNV.esm:104E85} 0 300 0
+until 90 GetStage FNV_VCG02 >= 30
+run player.moveto {FalloutNV.esm:104E85}
+menu 120 DialogueMenu                                 # at the well: "Hear that up on the ridge behind me there?"
+heard 60 Sunny Smiles 0010A1ED
+closed 60 DialogueMenu
+until 30 GetStage FNV_VCG02 >= 35
+until 120 GetStage FNV_VCG02 >= 45                    # she sneaks closer (40): "Okay, you're on." (10A1E7)
+run {FalloutNV.esm:10A1FE}.kill player                # the player kills both: the quest counts deaths, and a
+run {FalloutNV.esm:10A1FD}.kill player                # gunfight with charging geckos (and stray spawns) is luck
+until 60 GetStage FNV_VCG02 >= 50                     # both geckos dead
+end
+
+case vcg02_trudy
+run player.moveto {FalloutNV.esm:104E85}
+wait 5
+talk 30 {FalloutNV.esm:104E85}
+look {FalloutNV.esm:104E85}
+choose 20 [END TUTORIAL]                              # the other wells' geckos are left
+heard 60 Sunny Smiles 0015D97E,0015F8B6
+closed 60 DialogueMenu
+wait 3                                                # Sunny's last line enabled Trudy (TrudyRef.Enable)
+run player.moveto {FalloutNV.esm:104C6D}
+wait 5
+talk 30 {FalloutNV.esm:104C6D}
+look {FalloutNV.esm:104C6D}
+heard 60 Trudy 00104C5B,001093C5
+bye
+until 30 GetQuestCompleted FNV_VCG02 == 1
+end

@@ -1,0 +1,259 @@
+# FNV_MS16 (source MS16): 15 stages
+case MS16
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+# stage 0 route wait: quest script MS16script
+unless GetStageDone FNV_MS16 0 == 1 | check until 60 GetStageDone FNV_MS16 0 == 1 | FNV_MS16 stage 0: the route
+unless GetStageDone FNV_MS16 0 == 1 | run setstage FNV_MS16 0
+check until 10 GetStageDone FNV_MS16 0 == 1 | FNV_MS16 stage 0
+check errors | FNV_MS16 stage 0
+# stage 10 route gap: no route
+unless GetStageDone FNV_MS16 10 == 1 | run setstage FNV_MS16 10
+check until 10 GetStageDone FNV_MS16 10 == 1 | FNV_MS16 stage 10
+check errors | FNV_MS16 stage 10
+# stage 20 route activate: object script MS16Vault101ControlPodScript
+unless GetStageDone FNV_MS16 20 == 1 | check run player.moveto {Fallout3.esm:000C09D8} | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | check look {Fallout3.esm:000C09D8} | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | check activate {Fallout3.esm:000C09D8} | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | check until 10 GetStageDone FNV_MS16 20 == 1 | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | run setstage FNV_MS16 20
+check until 10 GetStageDone FNV_MS16 20 == 1 | FNV_MS16 stage 20
+check errors | FNV_MS16 stage 20
+# stage 30 route talk: info 00024810
+# stage 30 else talk: info 00024823
+# stage 30 else talk: info 0002FA57
+unless GetStageDone FNV_MS16 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_GomezGreet == 0 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | unless GetGlobalValue TES4QVar_MS16_GomezGreet == 0 | check run set TES4QVar_MS16_GomezGreet to 0 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | check run player.moveto {Fallout3.esm:0003A901} | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check look {Fallout3.esm:0003A901} | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check talk 30 {Fallout3.esm:0003A901} | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check look {Fallout3.esm:0003A901} | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check choose 20 Don't mind me. I'm just here to pick up some stuff I left behind. | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check choose 20 I always knew something would go wrong down here... | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check choose 20 Yeah, Dad screwed up all of our lives that day, didn't he? | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check choose 20 Well, let me through. I've got work to do. || So what now? | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check heard 60 Officer Gomez 00024810,00024823 | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check bye | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check talk 30 {Fallout3.esm:000282D4} | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check choose 20 What happened that night? | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check heard 60 Amata 0002FA57 | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check bye | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check until 10 GetStageDone FNV_MS16 30 == 1 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | run setstage FNV_MS16 30
+check until 10 GetStageDone FNV_MS16 30 == 1 | FNV_MS16 stage 30
+check errors | FNV_MS16 stage 30
+# stage 40 route talk: info 00024817
+# stage 40 else talk: info 000C09BE
+# stage 40 else talk: info 00024818
+unless GetStageDone FNV_MS16 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 40: the route
+unless GetStageDone FNV_MS16 40 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 40: the route
+unless GetStageDone FNV_MS16 40 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check talk 30 {Fallout3.esm:000282D4} | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check choose 20 I think I have a solution for the Vault's troubles. | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check choose 20 I swear, I'll stop your father and his guards. Just watch. || I swear, I'll stop the Overseer. Just watch. || I'm trying to stop the Overseer. Just be patient. | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check heard 60 Amata 00024817,000C09BE,00024818 | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check bye | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check until 10 GetStageDone FNV_MS16 40 == 1 | FNV_MS16 stage 40: the route
+unless GetStageDone FNV_MS16 40 == 1 | run setstage FNV_MS16 40
+check until 10 GetStageDone FNV_MS16 40 == 1 | FNV_MS16 stage 40
+check errors | FNV_MS16 stage 40
+# stage 60 route talk: info 00024819
+# stage 60 else talk: info 000C09BF
+# stage 60 else talk: info 00025C58
+unless GetStageDone FNV_MS16 60 == 1 | check run player.moveto {Fallout3.esm:00029079} | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check look {Fallout3.esm:00029079} | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check talk 30 {Fallout3.esm:00029079} | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check look {Fallout3.esm:00029079} | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check choose 20 I just want to know why you won't open the Vault. || I believe I have the solution to the Vault's problems. || You shut up about my dad! Just shut up! | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check choose 20 I agree with you. Let me get the rebels to stop. || I'm working on stopping the rebels. Give me a little more time. | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check heard 60 Overseer Mack 00024819,00025C58 | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check bye | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check run player.moveto {Fallout3.esm:0002D4BC} | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check talk 30 {Fallout3.esm:0002D4BC} | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check choose 20 I believe I have the solution to the Vault's problems. | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check choose 20 I'll put a stop to the rebels. Just let me have a word with them. | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check heard 60 The Overseer 000C09BF | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check bye | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check until 10 GetStageDone FNV_MS16 60 == 1 | FNV_MS16 stage 60: the route
+unless GetStageDone FNV_MS16 60 == 1 | run setstage FNV_MS16 60
+check until 10 GetStageDone FNV_MS16 60 == 1 | FNV_MS16 stage 60
+check errors | FNV_MS16 stage 60
+# stage 80 route talk: info 0002FA56
+unless GetStageDone FNV_MS16 80 == 1 | check run player.moveto {Fallout3.esm:0002A4E8} | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check look {Fallout3.esm:0002A4E8} | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check talk 30 {Fallout3.esm:0002A4E8} | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check look {Fallout3.esm:0002A4E8} | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check choose 20 What happened that night? | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check heard 60 Butch 0002FA56 | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check bye | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check until 10 GetStageDone FNV_MS16 80 == 1 | FNV_MS16 stage 80: the route
+unless GetStageDone FNV_MS16 80 == 1 | run setstage FNV_MS16 80
+check until 10 GetStageDone FNV_MS16 80 == 1 | FNV_MS16 stage 80
+check errors | FNV_MS16 stage 80
+# stage 90 route talk: info 00024838
+# stage 90 else talk: info 000C09B2
+# stage 90 else talk: info 00024839
+unless GetStageDone FNV_MS16 90 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 90: the route
+unless GetStageDone FNV_MS16 90 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 90: the route
+unless GetStageDone FNV_MS16 90 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check talk 30 {Fallout3.esm:000282D4} | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check choose 20 The more I hear, the less I want to be involved at all. I'm leaving, forever. | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check heard 60 Amata 00024838,000C09B2 | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check bye | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check run player.moveto {Fallout3.esm:00029079} | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check look {Fallout3.esm:00029079} | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check talk 30 {Fallout3.esm:00029079} | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check look {Fallout3.esm:00029079} | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check choose 20 You know, I just don't care anymore. Let me leave and I'll never come back. || I just want to know why you won't open the Vault. || You shut up about my dad! Just shut up! | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check choose 20 You know, I just don't care anymore. Let me leave and I'll never come back. || - | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check heard 60 Overseer Mack 00024839 | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check bye | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check until 10 GetStageDone FNV_MS16 90 == 1 | FNV_MS16 stage 90: the route
+unless GetStageDone FNV_MS16 90 == 1 | run setstage FNV_MS16 90
+check until 10 GetStageDone FNV_MS16 90 == 1 | FNV_MS16 stage 90
+check errors | FNV_MS16 stage 90
+# stage 140 route talk: info 0002E42D
+# stage 140 else talk: info 0002E3CE
+# stage 140 else kill: object script OverseerSCRIPT
+unless GetStageDone FNV_MS16 140 == 1 | unless GetGlobalValue TES4QVar_MS16_AttackPlan == 1 | check run player.moveto {Fallout3.esm:00029077} | FNV_MS16 stage 140: talk 1 with Mr. Brotch
+unless GetStageDone FNV_MS16 140 == 1 | unless GetGlobalValue TES4QVar_MS16_AttackPlan == 1 | check look {Fallout3.esm:00029077} | FNV_MS16 stage 140: talk 1 with Mr. Brotch
+unless GetStageDone FNV_MS16 140 == 1 | unless GetGlobalValue TES4QVar_MS16_AttackPlan == 1 | check talk 30 {Fallout3.esm:00029077} | FNV_MS16 stage 140: talk 1 with Mr. Brotch
+unless GetStageDone FNV_MS16 140 == 1 | unless GetGlobalValue TES4QVar_MS16_AttackPlan == 1 | check look {Fallout3.esm:00029077} | FNV_MS16 stage 140: talk 1 with Mr. Brotch
+unless GetStageDone FNV_MS16 140 == 1 | unless GetGlobalValue TES4QVar_MS16_AttackPlan == 1 | check choose 20 What did you hear from the guards? | FNV_MS16 stage 140: talk 1 with Mr. Brotch
+unless GetStageDone FNV_MS16 140 == 1 | unless GetGlobalValue TES4QVar_MS16_AttackPlan == 1 | check heard 60 Mr. Brotch 000C2F03 | FNV_MS16 stage 140: talk 1 with Mr. Brotch
+unless GetStageDone FNV_MS16 140 == 1 | unless GetGlobalValue TES4QVar_MS16_AttackPlan == 1 | check bye | FNV_MS16 stage 140: talk 1 with Mr. Brotch
+unless GetStageDone FNV_MS16 140 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AttackPlan == 1 | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | unless GetGlobalValue TES4QVar_MS16_AttackPlan == 1 | check run set TES4QVar_MS16_AttackPlan to 1 | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check run player.moveto {Fallout3.esm:0002D4BC} | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check talk 30 {Fallout3.esm:0002D4BC} | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check choose 20 I believe I have the solution to the Vault's problems. | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check choose 20 The rebels are right. You need to open the Vault. | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check choose 20 You can't even keep your security in line. They're planning to raid the rebels. | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check choose 20 The only mission your Vault ever had was keeping its residents alive. || Humanity isn't about pure genetics. It's about never giving up hope, even now. | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check heard 60 The Overseer 0002E42D,0002E3CE | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check bye | FNV_MS16 stage 140: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check run {Fallout3.esm:00029079}.kill | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check run {Fallout3.esm:0002D4BC}.kill | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check until 10 GetStageDone FNV_MS16 140 == 1 | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | run setstage FNV_MS16 140
+check until 10 GetStageDone FNV_MS16 140 == 1 | FNV_MS16 stage 140
+check errors | FNV_MS16 stage 140
+# stage 160 route talk: info 0002E3DE
+# stage 160 else talk: info 000C09B4
+# stage 160 else talk: info 0002E3CD
+unless GetStageDone FNV_MS16 160 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_EnclaveContact == 1 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | unless GetGlobalValue TES4QVar_MS16_EnclaveContact == 1 | check run set TES4QVar_MS16_EnclaveContact to 1 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check talk 30 {Fallout3.esm:000282D4} | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check choose 20 I think I have a solution for the Vault's troubles. | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check choose 20 You need to understand the dangers outside, and why you should stay here. | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check choose 20 The Overseer's actually protecting you from a deadly group called the Enclave. | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check choose 20 Don't be an idiot. Stay here where you're safe! || I can't let you go and die out there in the Wastes... | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check heard 60 Amata 0002E3DE,000C09B4,0002E3CD | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check bye | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check until 10 GetStageDone FNV_MS16 160 == 1 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | run setstage FNV_MS16 160
+check until 10 GetStageDone FNV_MS16 160 == 1 | FNV_MS16 stage 160
+check errors | FNV_MS16 stage 160
+# stage 190 route talk: info 0002E3C5
+# stage 190 else talk: info 0002E3C3
+# stage 190 else talk: info 0002E3DA
+unless GetStageDone FNV_MS16 190 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AmataKilled == 0 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | unless GetGlobalValue TES4QVar_MS16_AmataKilled == 0 | check run set TES4QVar_MS16_AmataKilled to 0 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | check run player.moveto {Fallout3.esm:0002D4BC} | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check talk 30 {Fallout3.esm:0002D4BC} | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check choose 20 Lay off the evil banter. I'm just curious about your side of all this. || I'll take your G.E.C.K., and whatever technology you can spare. | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check choose 20 Fine. You bastards can rot and die down here. || Please, pass along my farewell to everyone in the Vault. || I'll never leave Vault 101 again in my life. | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check heard 60 The Overseer 0002E3C5,0002E3C3,0002E3DA | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check bye | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check until 10 GetStageDone FNV_MS16 190 == 1 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | run setstage FNV_MS16 190
+check until 10 GetStageDone FNV_MS16 190 == 1 | FNV_MS16 stage 190
+check errors | FNV_MS16 stage 190
+# stage 200 route kill: object script OverseerSCRIPT
+# stage 200 else kill: object script AmataSCRIPT
+# stage 200 else wait: quest script MS16script
+unless GetStageDone FNV_MS16 200 == 1 | check run {Fallout3.esm:00029079}.kill | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check run {Fallout3.esm:0002D4BC}.kill | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check run {Fallout3.esm:000282D4}.kill | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check until 60 GetStageDone FNV_MS16 200 == 1 | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | run setstage FNV_MS16 200
+check until 10 GetStageDone FNV_MS16 200 == 1 | FNV_MS16 stage 200
+check errors | FNV_MS16 stage 200
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+# stage 210 route trigger: object script MS16VaultDoorCloseTrigScript
+unless GetStageDone FNV_MS16 210 == 1 | check run coc FNV_Vault101aMS16 | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check wait 2 | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check ready 120 | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check run player.moveto {Fallout3.esm:000C09DA} | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check walk 30 {Fallout3.esm:000C09DA} | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check until 10 GetStageDone FNV_MS16 210 == 1 | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | run setstage FNV_MS16 210
+check until 10 GetStageDone FNV_MS16 210 == 1 | FNV_MS16 stage 210
+check errors | FNV_MS16 stage 210
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+# stage 215 route trigger: object script MS16VaultDoorCloseTrigScript
+unless GetStageDone FNV_MS16 215 == 1 | check run coc FNV_Vault101aMS16 | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check wait 2 | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check ready 120 | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check run player.moveto {Fallout3.esm:000C09DA} | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check walk 30 {Fallout3.esm:000C09DA} | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check until 10 GetStageDone FNV_MS16 215 == 1 | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | run setstage FNV_MS16 215
+check until 10 GetStageDone FNV_MS16 215 == 1 | FNV_MS16 stage 215
+check errors | FNV_MS16 stage 215
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+# stage 240 route trigger: object script MS16VaultDoorCloseTrigScript
+# stage 240 else trigger: object script MS16VaultDoorCloseTrigScript
+unless GetStageDone FNV_MS16 240 == 1 | check run coc FNV_Vault101aMS16 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check wait 2 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check ready 120 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check run player.moveto {Fallout3.esm:000C09DA} | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check walk 30 {Fallout3.esm:000C09DA} | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check run coc FNV_Vault101aMS16 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check wait 2 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check ready 120 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check run player.moveto {Fallout3.esm:000C09DA} | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check walk 30 {Fallout3.esm:000C09DA} | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check until 10 GetStageDone FNV_MS16 240 == 1 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | run setstage FNV_MS16 240
+check until 10 GetStageDone FNV_MS16 240 == 1 | FNV_MS16 stage 240
+check errors | FNV_MS16 stage 240
+end

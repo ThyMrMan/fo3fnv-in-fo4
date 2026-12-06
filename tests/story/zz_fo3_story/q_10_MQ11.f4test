@@ -1,0 +1,120 @@
+# FNV_MQ11 (source MQ11): 8 stages
+case MQ11
+# start route wait: stage MQ09
+unless GetQuestRunning FNV_MQ11 == 1 | check until 10 GetQuestRunning FNV_MQ11 == 1 | FNV_MQ11 start: the route
+unless GetQuestRunning FNV_MQ11 == 1 | run startquest FNV_MQ11
+check until 10 GetQuestRunning FNV_MQ11 == 1 | FNV_MQ11 start
+check errors | FNV_MQ11 start
+# stage 1 route wait: stage MQ09
+unless GetStageDone FNV_MQ11 1 == 1 | check until 10 GetStageDone FNV_MQ11 1 == 1 | FNV_MQ11 stage 1: the route
+unless GetStageDone FNV_MQ11 1 == 1 | run setstage FNV_MQ11 1
+check until 10 GetStageDone FNV_MQ11 1 == 1 | FNV_MQ11 stage 1
+check errors | FNV_MQ11 stage 1
+# stage 20 route wait: info 0002E2AD
+unless GetStageDone FNV_MQ11 20 == 1 | check until 10 GetStageDone FNV_MQ11 20 == 1 | FNV_MQ11 stage 20: the route
+unless GetStageDone FNV_MQ11 20 == 1 | run setstage FNV_MQ11 20
+check until 10 GetStageDone FNV_MQ11 20 == 1 | FNV_MQ11 stage 20
+check errors | FNV_MQ11 stage 20
+# stage 25 route talk: info 0002E2B0
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check choose 20 I think I need another minute or two. || I don't need your armor. I've gotten this far without it. | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check choose 20 I sure hope so. || - | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check choose 20 I think I need another minute or two. || - | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check heard 60 Sentinel Lyons 0002E2AD | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check bye | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | FNV_MQ11 stage 25: the route
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check run set TES4QVar_MQ11_SarahMoreTime to 1 | FNV_MQ11 stage 25: the route
+unless GetStageDone FNV_MQ11 25 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check choose 20 I'm all ready. || I don't need your armor. I've gotten this far without it. | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check choose 20 I sure hope so. || - | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check choose 20 I'm all ready. || - | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check heard 60 Sentinel Lyons 0002E2B0 | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check bye | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 25 == 1 | check until 10 GetStageDone FNV_MQ11 25 == 1 | FNV_MQ11 stage 25: the route
+unless GetStageDone FNV_MQ11 25 == 1 | run setstage FNV_MQ11 25
+check until 10 GetStageDone FNV_MQ11 25 == 1 | FNV_MQ11 stage 25
+check errors | FNV_MQ11 stage 25
+# stage 30 route wait: timer MQ11Script
+unless GetStageDone FNV_MQ11 30 == 1 | check until 60 GetStageDone FNV_MQ11 30 == 1 | FNV_MQ11 stage 30: the route
+unless GetStageDone FNV_MQ11 30 == 1 | run setstage FNV_MQ11 30
+check until 10 GetStageDone FNV_MQ11 30 == 1 | FNV_MQ11 stage 30
+check errors | FNV_MQ11 stage 30
+# stage 40 route gap: no route
+unless GetStageDone FNV_MQ11 40 == 1 | run setstage FNV_MQ11 40
+check until 10 GetStageDone FNV_MQ11 40 == 1 | FNV_MQ11 stage 40
+check errors | FNV_MQ11 stage 40
+# stage 50 route talk: info 0002FB06
+unless GetStageDone FNV_MQ11 50 == 1 | check run player.moveto {Fallout3.esm:0001B52C} | FNV_MQ11 stage 50: talk 1 with Colonel Autumn
+unless GetStageDone FNV_MQ11 50 == 1 | check look {Fallout3.esm:0001B52C} | FNV_MQ11 stage 50: talk 1 with Colonel Autumn
+unless GetStageDone FNV_MQ11 50 == 1 | check talk 30 {Fallout3.esm:0001B52C} | FNV_MQ11 stage 50: talk 1 with Colonel Autumn
+unless GetStageDone FNV_MQ11 50 == 1 | check look {Fallout3.esm:0001B52C} | FNV_MQ11 stage 50: talk 1 with Colonel Autumn
+unless GetStageDone FNV_MQ11 50 == 1 | check heard 60 Colonel Autumn 0002FB06 | FNV_MQ11 stage 50: talk 1 with Colonel Autumn
+unless GetStageDone FNV_MQ11 50 == 1 | check bye | FNV_MQ11 stage 50: talk 1 with Colonel Autumn
+unless GetStageDone FNV_MQ11 50 == 1 | check until 10 GetStageDone FNV_MQ11 50 == 1 | FNV_MQ11 stage 50: the route
+unless GetStageDone FNV_MQ11 50 == 1 | run setstage FNV_MQ11 50
+check until 10 GetStageDone FNV_MQ11 50 == 1 | FNV_MQ11 stage 50
+check errors | FNV_MQ11 stage 50
+# stage 60 route talk: info 000348B5
+# stage 60 else talk: info 00038182
+# stage 60 else talk: info 00037810
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check choose 20 I'll do it. I'll start the purifier. || Look... I don't think I can do this. You should put the code in. | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check choose 20 You know what? I'm not telling you. || - | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check choose 20 Fine. Let's all burn in Hell, then. || Just kidding! The code is 2-1-6. || - | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check heard 60 Sentinel Lyons 0003781F,00037810,00037816 | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check bye | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_Code == 3 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check run set TES4QVar_MQ11_Code to 3 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_Code == 2 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 2 | check run set TES4QVar_MQ11_Code to 2 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_Code == 1 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check run set TES4QVar_MQ11_Code to 1 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check choose 20 Look... I don't think I can do this. You should put the code in. || - | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check choose 20 You know what? I'm not telling you. || - | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check choose 20 Fine. Let's all burn in Hell, then. || - | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check heard 60 Sentinel Lyons 000348B5,00038182,00037810 | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check bye | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 60 == 1 | check until 10 GetStageDone FNV_MQ11 60 == 1 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | run setstage FNV_MQ11 60
+check until 10 GetStageDone FNV_MQ11 60 == 1 | FNV_MQ11 stage 60
+check errors | FNV_MQ11 stage 60
+# stage 61 route talk: info 00037814
+# stage 61 else talk: info 00037815
+# stage 61 else talk: info 000382D5
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check talk 30 {Fallout3.esm:0001D44F} | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check choose 20 I'll do it. I'll start the purifier. || Look... I don't think I can do this. You should put the code in. | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check choose 20 You know what? I'm not telling you. || - | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check choose 20 Fine. Let's all burn in Hell, then. || - | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check heard 60 Sentinel Lyons 0003781F,00037810 | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check bye | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_Code == 3 | FNV_MQ11 stage 61: the route
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check run set TES4QVar_MQ11_Code to 3 | FNV_MQ11 stage 61: the route
+unless GetStageDone FNV_MQ11 61 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | check choose 20 The code is 2-1-6. || Look... I don't think I can do this. You should put the code in. | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | check choose 20 The code is 2-1-6. || - | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | check heard 60 Sentinel Lyons 00037814,00037815,000382D5 | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | check bye | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ11 61 == 1 | check until 10 GetStageDone FNV_MQ11 61 == 1 | FNV_MQ11 stage 61: the route
+unless GetStageDone FNV_MQ11 61 == 1 | run setstage FNV_MQ11 61
+check until 10 GetStageDone FNV_MQ11 61 == 1 | FNV_MQ11 stage 61
+check errors | FNV_MQ11 stage 61
+end

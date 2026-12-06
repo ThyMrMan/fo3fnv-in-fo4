@@ -1,0 +1,90 @@
+# FNV_FollowersHireCharon (source FollowersHireCharon): 4 stages
+case FollowersHireCharon
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_FollowersHireCharon == 1 | run startquest FNV_FollowersHireCharon
+check until 10 GetQuestRunning FNV_FollowersHireCharon == 1 | FNV_FollowersHireCharon start
+check errors | FNV_FollowersHireCharon start
+# stage 10 route talk: info 000370F6
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 10: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 10: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check talk 30 {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 10: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 10: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check choose 20 Who's that guy in the corner? | FNV_FollowersHireCharon stage 10: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check choose 20 He's a loyal employee? What do you mean? | FNV_FollowersHireCharon stage 10: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check heard 60 Ahzrukhal 00033288 | FNV_FollowersHireCharon stage 10: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check bye | FNV_FollowersHireCharon stage 10: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | FNV_FollowersHireCharon stage 10: the route
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check run set TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal to 1 | FNV_FollowersHireCharon stage 10: the route
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check talk 30 {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check choose 20 I want to talk to you about Charon's contract. || Who's that guy in the corner? | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check choose 20 Couldn't we work out some sort of deal? || I want to talk to you about Charon's contract. | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check choose 20 Sure. Greta is nothing to me. I'll do it. || Couldn't we work out some sort of deal? | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check choose 20 Sure. Greta is nothing to me. I'll do it. || - | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check heard 60 Ahzrukhal 000370F6 | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check bye | FNV_FollowersHireCharon stage 10: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check until 10 GetStageDone FNV_FollowersHireCharon 10 == 1 | FNV_FollowersHireCharon stage 10: the route
+unless GetStageDone FNV_FollowersHireCharon 10 == 1 | run setstage FNV_FollowersHireCharon 10
+check until 10 GetStageDone FNV_FollowersHireCharon 10 == 1 | FNV_FollowersHireCharon stage 10
+check errors | FNV_FollowersHireCharon stage 10
+# stage 15 route kill: object script GretaSCRIPT
+unless GetStageDone FNV_FollowersHireCharon 15 == 1 | check run {Fallout3.esm:0002B8DE}.kill | FNV_FollowersHireCharon stage 15: the route
+unless GetStageDone FNV_FollowersHireCharon 15 == 1 | check until 10 GetStageDone FNV_FollowersHireCharon 15 == 1 | FNV_FollowersHireCharon stage 15: the route
+unless GetStageDone FNV_FollowersHireCharon 15 == 1 | run setstage FNV_FollowersHireCharon 15
+check until 10 GetStageDone FNV_FollowersHireCharon 15 == 1 | FNV_FollowersHireCharon stage 15
+check errors | FNV_FollowersHireCharon stage 15
+# stage 20 route talk: info 000370C0
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check talk 30 {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check choose 20 Who's that guy in the corner? | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check choose 20 He's a loyal employee? What do you mean? | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check heard 60 Ahzrukhal 00033288 | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check bye | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | FNV_FollowersHireCharon stage 20: the route
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check run set TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal to 1 | FNV_FollowersHireCharon stage 20: the route
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check talk 30 {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check choose 20 I want to talk to you about Charon's contract. || Who's that guy in the corner? | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check choose 20 Couldn't we work out some sort of deal? || I want to talk to you about Charon's contract. | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check choose 20 I want nothing to do with this. || Couldn't we work out some sort of deal? | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check choose 20 I want nothing to do with this. || - | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check heard 60 Ahzrukhal 000370C0 | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check bye | FNV_FollowersHireCharon stage 20: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | check until 10 GetStageDone FNV_FollowersHireCharon 20 == 1 | FNV_FollowersHireCharon stage 20: the route
+unless GetStageDone FNV_FollowersHireCharon 20 == 1 | run setstage FNV_FollowersHireCharon 20
+check until 10 GetStageDone FNV_FollowersHireCharon 20 == 1 | FNV_FollowersHireCharon stage 20
+check errors | FNV_FollowersHireCharon stage 20
+# stage 100 route talk: info 00078407
+# stage 100 else talk: info 00037106
+# stage 100 else talk: info 0002FEE2
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check talk 30 {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check choose 20 Who's that guy in the corner? | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check choose 20 He's a loyal employee? What do you mean? | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check heard 60 Ahzrukhal 00033288 | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check bye | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | FNV_FollowersHireCharon stage 100: the route
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check run set TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal to 1 | FNV_FollowersHireCharon stage 100: the route
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 100: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 100: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check talk 30 {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 100: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check look {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 100: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check choose 20 I want to talk to you about Charon's contract. || Who's that guy in the corner? || About that deal we had: Greta is dead as promised. | FNV_FollowersHireCharon stage 100: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check choose 20 I'll give you 2,000 caps for it. || I want to talk to you about Charon's contract. || I'll give you 1,000 caps for it. || About that deal we had: Greta is dead as promised. || - | FNV_FollowersHireCharon stage 100: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check choose 20 I'll give you 2,000 caps for it. || I'll give you 1,000 caps for it. || - | FNV_FollowersHireCharon stage 100: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check heard 60 Ahzrukhal 00078407,00037106,0002FEE2 | FNV_FollowersHireCharon stage 100: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check bye | FNV_FollowersHireCharon stage 100: talk 2 with Ahzrukhal
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check until 10 GetStageDone FNV_FollowersHireCharon 100 == 1 | FNV_FollowersHireCharon stage 100: the route
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | run setstage FNV_FollowersHireCharon 100
+check until 10 GetStageDone FNV_FollowersHireCharon 100 == 1 | FNV_FollowersHireCharon stage 100
+check errors | FNV_FollowersHireCharon stage 100
+end

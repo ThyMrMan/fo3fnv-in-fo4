@@ -5,7 +5,7 @@ On this PC:
     python -m tools.live.fo4_laptop push              # send what changed: this checkout, test DLLs, the mods
     python -m tools.live.fo4_laptop run tests/story/fo3_opening [--set SEX=male] [--from CASE] ...
     python -m tools.live.fo4_laptop smoke [--profile P]  # about 2 minutes: does the profile start, load and draw
-    python -m tools.live.fo4_laptop record --seconds 300 --menu "coc <cell>" ...  # Fallout 3 itself
+    python -m tools.live.fo4_laptop record [--game falloutnv] -- --seconds 300 --menu "coc <cell>"  # the original game
     python -m tools.live.fo4_laptop fetch [--out DIR] # the run's Papyrus, F4SE and crash logs, the timeline
     python -m tools.live.fo4_laptop query "sqo FNV_VCG01"   # a console line in the game a run kept (status, stop)
 
@@ -18,7 +18,8 @@ lost connection is followed again; a run whose log stops growing is ended.
 The test machine needs: OpenSSH Server with this PC's key, Python 3.14 with
 requirements.txt, Steam (offline is fine), Fallout 4 with F4SE, the MO2
 folder, and a logged-in session that never sleeps or locks; `record` also
-needs Fallout 3 1.7.0.3 with FOSE 1.3 beta 2 (`setup --fallout3`).
+needs Fallout 3 1.7.0.3 with FOSE 1.3 beta 2 (`setup --fallout3`) or New Vegas
+1.4.0.525 with xNVSE (`setup --falloutnv`).
 
 See: docs/fork/fo4_story_tests.md#laptop
 """
@@ -35,6 +36,7 @@ from core.mod_sources import enabled_mods, mo2_layout, profile_dir
 from fo4_import.app import settings as S
 from tools.live import fo4_evidence
 from tools.live import fo4_test_instance as T
+from tools.live.source_record import GAMES
 from tools.validate.fo4_install_check import machine_from
 
 REPO = T.REPO
@@ -54,7 +56,7 @@ CONFIG = S.config_dir() / 'fo4_laptop.json'
 TASK = 'F3NVStoryCases'
 #: Stops the story-case runner the task started, which `schtasks /end` leaves running.
 RUNNER_KILL = ('powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object '
-               "{ $_.CommandLine -match 'tools.live.(fo4_story_cases|fo4_test_instance)' -and $_.Name -eq 'python.exe' } | "
+               "{ $_.CommandLine -match 'tools.live.(fo4_story_cases|fo4_test_instance|source_record)' -and $_.Name -eq 'python.exe' } | "
                'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"')
 PROFILE_FILES = ('modlist.txt', 'plugins.txt', 'loadorder.txt', 'fallout4.ini', 'fallout4prefs.ini',
                  'fallout4custom.ini')
@@ -62,12 +64,16 @@ PROFILE_FILES = ('modlist.txt', 'plugins.txt', 'loadorder.txt', 'fallout4.ini', 
 LOG_PATHS = ('Documents/My Games/Fallout4/Logs/Script', 'Documents/My Games/Fallout4/F4SE', 'run.log')
 #: Where `fetch` copies them first: tar stops at a log the game is still writing.
 SNAPSHOT = 'fetch'
-#: Where a Fallout 3 recording keeps its task files, log and timeline on the test machine.
-RECORD_DIR = REPO / 'temp' / 'fo3_record'
+#: Where a recording of an original game keeps its task files, log and timeline on the test machine.
+RECORD_DIR = REPO / 'temp' / 'source_record'
+#: The original games `record` plays (source_record.GAMES), each with its install folder saved by `setup`.
+RECORDED = tuple(GAMES)
 #: The test DLL folders `push` sends beside the checkout.
-TEST_BINS = ('tes_runtime/fo4_test/bin', 'tes_runtime/fo3_test/bin')
-#: The ignored folders of generated case files (fo4_stage_sweep, and with --routes) a run may name.
-GENERATED_CASES = ('temp/stage_sweep', 'temp/route_sweep')
+TEST_BINS = ('tes_runtime/fo4_test/bin', 'tes_runtime/source_test/bin')
+#: The ignored folders of generated case files (fo4_stage_sweep, with --routes, and source_case) a run may name.
+GENERATED_CASES = ('temp/stage_sweep', 'temp/route_sweep', 'temp/source_cases')
+#: The generated case files: Fallout 4 story cases, and the original games' driver steps (source_case).
+CASE_FILES = ('*.f4test', '*.srcase')
 
 
 # ---------------------------------------------------------------------------
@@ -154,7 +160,8 @@ def checkout_files() -> list:
     listed = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'],
                             cwd=REPO, capture_output=True, check=True).stdout.decode('utf-8').split('\0')
     dlls = [p.relative_to(REPO).as_posix() for folder in TEST_BINS for p in (REPO / folder).glob('*.dll')]
-    cases = [p.relative_to(REPO).as_posix() for folder in GENERATED_CASES for p in (REPO / folder).rglob('*.f4test')]
+    cases = [p.relative_to(REPO).as_posix() for folder in GENERATED_CASES for kind in CASE_FILES
+             for p in (REPO / folder).rglob(kind)]
     return [rel for rel in listed if rel] + dlls + cases
 
 
@@ -216,11 +223,12 @@ def smoke(cfg: dict) -> int:
     return followed(cfg, 'local-smoke', '--mo2', cfg['mo2'], '--profile', cfg['profile'])
 
 
-def record(cfg: dict, record_args: list) -> int:
-    """Records Fallout 3 on the test machine; the recording's exit code."""
-    if not cfg.get('fallout3'):
-        raise SystemExit('no Fallout 3 folder set up; run `setup ... --fallout3 DIR`')
-    return subprocess.run(remote(cfg, 'local-record', '--fallout3', cfg['fallout3'], '--', *record_args)).returncode
+def record(cfg: dict, game: str, record_args: list) -> int:
+    """Records the original `game` on the test machine; the recording's exit code."""
+    if not cfg.get(game):
+        raise SystemExit('no %s folder set up; run `setup ... --%s DIR`' % (game, game))
+    return subprocess.run(remote(cfg, 'local-record', '--game', game, '--dir', cfg[game], '--',
+                                 *record_args)).returncode
 
 
 def instance(cfg: dict, args: list) -> int:
@@ -349,15 +357,15 @@ def local_follow(offset: int) -> int:
     return follow(folder / 'run.log', folder / 'run.done', offset)
 
 
-def local_record(fallout3: str, record_args: list) -> int:
-    """Records Fallout 3 on the desktop; the recording's exit code."""
-    out = RECORD_DIR / 'f3_timeline.log'
-    return start_task(RECORD_DIR, [module('tools.live.fo3_record',
-                                          ['--fallout3', fallout3, '--out', str(out), *record_args])])
+def local_record(game: str, folder: str, record_args: list) -> int:
+    """Records `game` from `folder` on the desktop; the recording's exit code."""
+    out = RECORD_DIR / ('%s_timeline.log' % game)
+    return start_task(RECORD_DIR, [module('tools.live.source_record',
+                                          ['--game', game, '--dir', folder, '--out', str(out), *record_args])])
 
 
 def pack_logs() -> int:
-    """Writes a copy of the instance profile's logs, the newest run's evidence and the Fallout 3 recording to stdout
+    """Writes a copy of the instance profile's logs, the newest run's evidence and the recordings to stdout
     as a tar stream; tar's exit code."""
     inst = T.Instance(1, visible=True)
     copy = inst.path(SNAPSHOT)
@@ -380,6 +388,16 @@ def pack_logs() -> int:
 #  Command line
 # ---------------------------------------------------------------------------
 
+def add_record_commands(sub) -> None:
+    """`record` on this PC and `local-record` on the test machine; options after `--` go to the recorder."""
+    sub.add_parser('record').add_argument('--game', choices=RECORDED, default=RECORDED[0])
+    local = sub.add_parser('local-record')
+    local.add_argument('--game', choices=RECORDED, required=True)
+    local.add_argument('--dir', required=True)
+    for name in ('record', 'local-record'):
+        sub.choices[name].add_argument('case_args', nargs=argparse.REMAINDER)
+
+
 def parse_args(argv=None):
     """The command line."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -388,11 +406,12 @@ def parse_args(argv=None):
     for name in ('host', 'repo', 'mo2'):
         setup.add_argument('--' + name, required=True)
     setup.add_argument('--profile', default='Fallout 3')
-    setup.add_argument('--fallout3', default='', help='the Fallout 3 install, for `record`')
+    for game in RECORDED:
+        setup.add_argument('--' + game, default='', help='the %s install, for `record`' % game)
     for name in ('push', 'run', 'smoke'):
         sub.add_parser(name).add_argument('--profile', default='', help='MO2 profile instead of the saved one')
     sub.choices['run'].add_argument('case_args', nargs=argparse.REMAINDER)
-    sub.add_parser('record').add_argument('case_args', nargs=argparse.REMAINDER)
+    add_record_commands(sub)
     sub.add_parser('fetch').add_argument('--out', type=Path, default=REPO / 'temp' / 'laptop_logs')
     for name in ('stat', 'remove'):
         sub.add_parser(name).add_argument('--root', type=Path, required=True)
@@ -402,9 +421,6 @@ def parse_args(argv=None):
         local.add_argument('--profile', required=True)
     sub.choices['local-run'].add_argument('case_args', nargs=argparse.REMAINDER)
     sub.add_parser('local-follow').add_argument('--offset', type=int, required=True)
-    local_rec = sub.add_parser('local-record')
-    local_rec.add_argument('--fallout3', required=True)
-    local_rec.add_argument('case_args', nargs=argparse.REMAINDER)
     sub.add_parser('pack-logs')
     sub.add_parser('query').add_argument('text', help='a console line for the game a run kept (--keep-on-fail)')
     ask = sub.add_parser('ask', help="one bridge command for the kept game, e.g. ask invoke 'SPECIALMenu editingName'")
@@ -419,7 +435,7 @@ def parse_args(argv=None):
 def save_setup(args) -> int:
     """Saves the test machine's address and folders; 0."""
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
-    CONFIG.write_text(json.dumps({k: getattr(args, k) for k in ('host', 'repo', 'mo2', 'profile', 'fallout3')},
+    CONFIG.write_text(json.dumps({k: getattr(args, k) for k in ('host', 'repo', 'mo2', 'profile', *RECORDED)},
                                  indent=2),
                       encoding='utf-8')
     print('saved %s' % CONFIG)
@@ -441,14 +457,14 @@ def main(argv=None) -> int:
         'push': lambda: push(chosen_profile(args)),
         'run': lambda: run(chosen_profile(args), rest),
         'smoke': lambda: smoke(chosen_profile(args)),
-        'record': lambda: record(load_config(), rest),
+        'record': lambda: record(load_config(), args.game, rest),
         'fetch': lambda: fetch(load_config(), args.out),
         'stat': lambda: stat_command(args.root),
         'remove': lambda: remove_command(args.root),
         'local-run': lambda: local_run(args.mo2, args.profile, rest),
         'local-smoke': lambda: local_smoke(args.mo2, args.profile),
         'local-follow': lambda: local_follow(args.offset),
-        'local-record': lambda: local_record(args.fallout3, rest),
+        'local-record': lambda: local_record(args.game, args.dir, rest),
         'pack-logs': pack_logs,
         'query': lambda: instance(load_config(), ['console', args.text]),
         'ask': lambda: instance(load_config(), ['request', args.cmd, args.text]),

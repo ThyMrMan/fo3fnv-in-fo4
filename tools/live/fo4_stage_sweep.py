@@ -31,6 +31,10 @@ TIMER_SECONDS = 30
 TIMER_MARGIN = 10
 #: Seconds a started quest has to report running.
 START_SECONDS = 10
+#: A route run's player after each load: health no fight ends, set again harmlessly (tgm toggles; no condition reads it).
+SURVIVE = 'run player.setav health 100000'
+#: A route run's wait after each load for the DLC notices its quest timers raise (Point Lookout's comes ~35 s in).
+SETTLE = 'settle 60'
 #: Setters a stage's comment names before the rest are left out.
 SHOWN = 3
 #: One quest's case file, by its source EditorID; the report's, which sorts after every quest's.
@@ -121,10 +125,12 @@ def start_steps(quest: dict) -> list:
 
 
 def fresh_start(quest: dict, save: str, opening: tuple, game: str, before: set) -> list:
-    """Load `save` (when given) and take the `opening` lines, then start the quest if the source does.
+    """Load `save` (when given), keep a route run's player alive (SURVIVE), let the load's notice boxes pass (SETTLE)
+    and take the `opening` lines, then start the quest if the source does.
     See: docs/fork/fo4_test_layers_plan.md#stopped-quest-fragments
+    See: docs/fork/fo4_test_layers_plan.md#story-progress
     """
-    lines = ['load %s' % save, *opening] if save else []
+    lines = ['load %s' % save, *[SURVIVE, SETTLE] * bool(game), *opening] if save else []
     if starts(quest):
         lines += route_steps.start_lines(game, quest, before) if game else start_steps(quest)
     return lines

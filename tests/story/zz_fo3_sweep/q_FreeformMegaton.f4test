@@ -1,0 +1,136 @@
+# FNV_FreeformMegaton (source FreeformMegaton): 9 stages
+case FreeformMegaton
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_FreeformMegaton == 1 | run startquest FNV_FreeformMegaton
+check until 10 GetQuestRunning FNV_FreeformMegaton == 1 | FNV_FreeformMegaton start
+check errors | FNV_FreeformMegaton start
+# stage 100 route talk: info 00038986
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | check until 10 GetGlobalValue TES4QVar_FreeformMegaton_AllPipesRepaired == 1 | FNV_FreeformMegaton stage 100: the route
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | unless GetGlobalValue TES4QVar_FreeformMegaton_AllPipesRepaired == 1 | check run set TES4QVar_FreeformMegaton_AllPipesRepaired to 1 | FNV_FreeformMegaton stage 100: the route
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 100: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 100: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | check talk 30 {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 100: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 100: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | check choose 20 The pipes are all fixed. | FNV_FreeformMegaton stage 100: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | check heard 60 Walter 00038986 | FNV_FreeformMegaton stage 100: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | check bye | FNV_FreeformMegaton stage 100: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | check until 10 GetStageDone FNV_FreeformMegaton 100 == 1 | FNV_FreeformMegaton stage 100: the route
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | run setstage FNV_FreeformMegaton 100
+check until 10 GetStageDone FNV_FreeformMegaton 100 == 1 | FNV_FreeformMegaton stage 100
+check errors | FNV_FreeformMegaton stage 100
+# stage 101 route talk: info 0003896C
+# stage 101 else talk: info 0003896D
+unless GetStageDone FNV_FreeformMegaton 101 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 101: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 101 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 101: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 101 == 1 | check talk 30 {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 101: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 101 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 101: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 101 == 1 | check choose 20 Interested in buying some scrap metal? | FNV_FreeformMegaton stage 101: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 101 == 1 | check heard 60 Walter 0003896C,0003896D | FNV_FreeformMegaton stage 101: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 101 == 1 | check bye | FNV_FreeformMegaton stage 101: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 101 == 1 | check until 10 GetStageDone FNV_FreeformMegaton 101 == 1 | FNV_FreeformMegaton stage 101: the route
+unless GetStageDone FNV_FreeformMegaton 101 == 1 | run setstage FNV_FreeformMegaton 101
+check until 10 GetStageDone FNV_FreeformMegaton 101 == 1 | FNV_FreeformMegaton stage 101
+check errors | FNV_FreeformMegaton stage 101
+# stage 105 route talk: info 00038973
+# stage 105 else talk: info 00038974
+# stage 105 else talk: info 00038975
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 105: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 105: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | check talk 30 {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 105: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 105: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | check choose 20 Interested in buying some scrap metal? | FNV_FreeformMegaton stage 105: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | check choose 20 I have 5 to sell. | FNV_FreeformMegaton stage 105: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | check heard 60 Walter 00038973,00038974,00038975 | FNV_FreeformMegaton stage 105: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | check bye | FNV_FreeformMegaton stage 105: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | check until 10 GetStageDone FNV_FreeformMegaton 105 == 1 | FNV_FreeformMegaton stage 105: the route
+unless GetStageDone FNV_FreeformMegaton 105 == 1 | run setstage FNV_FreeformMegaton 105
+check until 10 GetStageDone FNV_FreeformMegaton 105 == 1 | FNV_FreeformMegaton stage 105
+check errors | FNV_FreeformMegaton stage 105
+# stage 110 route talk: info 0003896E
+# stage 110 else talk: info 0003896F
+# stage 110 else talk: info 00038970
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 110: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 110: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | check talk 30 {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 110: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 110: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | check choose 20 Interested in buying some scrap metal? | FNV_FreeformMegaton stage 110: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | check choose 20 I have 10 to sell. | FNV_FreeformMegaton stage 110: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | check heard 60 Walter 0003896E,0003896F,00038970 | FNV_FreeformMegaton stage 110: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | check bye | FNV_FreeformMegaton stage 110: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | check until 10 GetStageDone FNV_FreeformMegaton 110 == 1 | FNV_FreeformMegaton stage 110: the route
+unless GetStageDone FNV_FreeformMegaton 110 == 1 | run setstage FNV_FreeformMegaton 110
+check until 10 GetStageDone FNV_FreeformMegaton 110 == 1 | FNV_FreeformMegaton stage 110
+check errors | FNV_FreeformMegaton stage 110
+# stage 115 route talk: info 0003897D
+# stage 115 else talk: info 0003897E
+# stage 115 else talk: info 0003897F
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 115: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 115: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | check talk 30 {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 115: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 115: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | check choose 20 Interested in buying some scrap metal? | FNV_FreeformMegaton stage 115: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | check choose 20 I have 15 to sell. | FNV_FreeformMegaton stage 115: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | check heard 60 Walter 0003897D,0003897E,0003897F | FNV_FreeformMegaton stage 115: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | check bye | FNV_FreeformMegaton stage 115: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | check until 10 GetStageDone FNV_FreeformMegaton 115 == 1 | FNV_FreeformMegaton stage 115: the route
+unless GetStageDone FNV_FreeformMegaton 115 == 1 | run setstage FNV_FreeformMegaton 115
+check until 10 GetStageDone FNV_FreeformMegaton 115 == 1 | FNV_FreeformMegaton stage 115
+check errors | FNV_FreeformMegaton stage 115
+# stage 120 route talk: info 00038978
+# stage 120 else talk: info 00038979
+# stage 120 else talk: info 0003897A
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 120: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 120: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | check talk 30 {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 120: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 120: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | check choose 20 Interested in buying some scrap metal? | FNV_FreeformMegaton stage 120: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | check choose 20 I have 20 to sell. | FNV_FreeformMegaton stage 120: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | check heard 60 Walter 00038978,00038979,0003897A | FNV_FreeformMegaton stage 120: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | check bye | FNV_FreeformMegaton stage 120: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | check until 10 GetStageDone FNV_FreeformMegaton 120 == 1 | FNV_FreeformMegaton stage 120: the route
+unless GetStageDone FNV_FreeformMegaton 120 == 1 | run setstage FNV_FreeformMegaton 120
+check until 10 GetStageDone FNV_FreeformMegaton 120 == 1 | FNV_FreeformMegaton stage 120
+check errors | FNV_FreeformMegaton stage 120
+# stage 125 route talk: info 00038987
+# stage 125 else talk: info 00038988
+# stage 125 else talk: info 00038989
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 125: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 125: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | check talk 30 {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 125: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 125: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | check choose 20 Interested in buying some scrap metal? | FNV_FreeformMegaton stage 125: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | check choose 20 I have 25 to sell. | FNV_FreeformMegaton stage 125: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | check heard 60 Walter 00038987,00038988,00038989 | FNV_FreeformMegaton stage 125: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | check bye | FNV_FreeformMegaton stage 125: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | check until 10 GetStageDone FNV_FreeformMegaton 125 == 1 | FNV_FreeformMegaton stage 125: the route
+unless GetStageDone FNV_FreeformMegaton 125 == 1 | run setstage FNV_FreeformMegaton 125
+check until 10 GetStageDone FNV_FreeformMegaton 125 == 1 | FNV_FreeformMegaton stage 125
+check errors | FNV_FreeformMegaton stage 125
+# stage 150 route talk: info 000389BC
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 150: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 150: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | check talk 30 {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 150: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 150: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | check choose 20 Interested in buying some scrap metal? | FNV_FreeformMegaton stage 150: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | check choose 20 Just take all the scrap metal I have. | FNV_FreeformMegaton stage 150: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | check heard 60 Walter 000389BC | FNV_FreeformMegaton stage 150: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | check bye | FNV_FreeformMegaton stage 150: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | check until 10 GetStageDone FNV_FreeformMegaton 150 == 1 | FNV_FreeformMegaton stage 150: the route
+unless GetStageDone FNV_FreeformMegaton 150 == 1 | run setstage FNV_FreeformMegaton 150
+check until 10 GetStageDone FNV_FreeformMegaton 150 == 1 | FNV_FreeformMegaton stage 150
+check errors | FNV_FreeformMegaton stage 150
+# stage 151 route talk: info 000389BB
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 151: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 151: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | check talk 30 {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 151: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | check look {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 151: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | check choose 20 Interested in buying some scrap metal? | FNV_FreeformMegaton stage 151: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | check choose 20 Just take all the scrap metal I have. No charge. I just want to help | FNV_FreeformMegaton stage 151: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | check heard 60 Walter 000389BB | FNV_FreeformMegaton stage 151: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | check bye | FNV_FreeformMegaton stage 151: talk 1 with Walter
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | check until 10 GetStageDone FNV_FreeformMegaton 151 == 1 | FNV_FreeformMegaton stage 151: the route
+unless GetStageDone FNV_FreeformMegaton 151 == 1 | run setstage FNV_FreeformMegaton 151
+check until 10 GetStageDone FNV_FreeformMegaton 151 == 1 | FNV_FreeformMegaton stage 151
+check errors | FNV_FreeformMegaton stage 151
+end

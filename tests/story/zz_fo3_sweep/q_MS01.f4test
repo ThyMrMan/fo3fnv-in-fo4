@@ -1,0 +1,252 @@
+# FNV_MS01 (source MS01): 21 stages
+case MS01
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS01 == 1 | run startquest FNV_MS01
+check until 10 GetQuestRunning FNV_MS01 == 1 | FNV_MS01 start
+check errors | FNV_MS01 start
+# stage 5 route gap: no route
+unless GetStageDone FNV_MS01 5 == 1 | run setstage FNV_MS01 5
+check until 10 GetStageDone FNV_MS01 5 == 1 | FNV_MS01 stage 5
+check errors | FNV_MS01 stage 5
+# stage 10 route talk: info 0002EB13
+# stage 10 else talk: info 0002EB11
+# stage 10 else talk: info 0002EB12
+unless GetStageDone FNV_MS01 10 == 1 | check run player.moveto {Fallout3.esm:00028A59} | FNV_MS01 stage 10: talk 1 with Dusty
+unless GetStageDone FNV_MS01 10 == 1 | check look {Fallout3.esm:00028A59} | FNV_MS01 stage 10: talk 1 with Dusty
+unless GetStageDone FNV_MS01 10 == 1 | check talk 30 {Fallout3.esm:00028A59} | FNV_MS01 stage 10: talk 1 with Dusty
+unless GetStageDone FNV_MS01 10 == 1 | check look {Fallout3.esm:00028A59} | FNV_MS01 stage 10: talk 1 with Dusty
+unless GetStageDone FNV_MS01 10 == 1 | check choose 20 I mean you no harm. I'm a simple traveler. | FNV_MS01 stage 10: talk 1 with Dusty
+unless GetStageDone FNV_MS01 10 == 1 | check choose 20 Do you harass all of your visitors like this? || Oh, I don't know. I was thinking I'd start a few fires and kill some people. || I just want to look around a little. Don't worry about me. I won't hurt you. | FNV_MS01 stage 10: talk 1 with Dusty
+unless GetStageDone FNV_MS01 10 == 1 | check heard 60 Dusty 0002EB13,0002EB11,0002EB12 | FNV_MS01 stage 10: talk 1 with Dusty
+unless GetStageDone FNV_MS01 10 == 1 | check bye | FNV_MS01 stage 10: talk 1 with Dusty
+unless GetStageDone FNV_MS01 10 == 1 | check until 10 GetStageDone FNV_MS01 10 == 1 | FNV_MS01 stage 10: the route
+unless GetStageDone FNV_MS01 10 == 1 | run setstage FNV_MS01 10
+check until 10 GetStageDone FNV_MS01 10 == 1 | FNV_MS01 stage 10
+check errors | FNV_MS01 stage 10
+# stage 20 route talk: info 0002EB2C
+# stage 20 else talk: info 0002EB2D
+# stage 20 else talk: info 0002EB2E
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check run player.moveto {Fallout3.esm:0002802A} | FNV_MS01 stage 20: talk 1 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check look {Fallout3.esm:0002802A} | FNV_MS01 stage 20: talk 1 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check talk 30 {Fallout3.esm:0002802A} | FNV_MS01 stage 20: talk 1 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check look {Fallout3.esm:0002802A} | FNV_MS01 stage 20: talk 1 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check choose 20 What do you know about these Super Mutants? || I'm sure you'll manage. | FNV_MS01 stage 20: talk 1 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check choose 20 Your friends are as good as dead. Forget about them. || What do you know about these Super Mutants? | FNV_MS01 stage 20: talk 1 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check choose 20 Your friends are as good as dead. Forget about them. || - | FNV_MS01 stage 20: talk 1 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check heard 60 Flash 0002EB21 | FNV_MS01 stage 20: talk 1 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check bye | FNV_MS01 stage 20: talk 1 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check until 10 GetGlobalValue TES4QVar_MS01_playerRefused == 1 | FNV_MS01 stage 20: the route
+unless GetStageDone FNV_MS01 20 == 1 | unless GetGlobalValue TES4QVar_MS01_playerRefused == 1 | check run set TES4QVar_MS01_playerRefused to 1 | FNV_MS01 stage 20: the route
+unless GetStageDone FNV_MS01 20 == 1 | check run player.moveto {Fallout3.esm:00027F3D} | FNV_MS01 stage 20: talk 2 with Kimba
+unless GetStageDone FNV_MS01 20 == 1 | check look {Fallout3.esm:00027F3D} | FNV_MS01 stage 20: talk 2 with Kimba
+unless GetStageDone FNV_MS01 20 == 1 | check talk 30 {Fallout3.esm:00027F3D} | FNV_MS01 stage 20: talk 2 with Kimba
+unless GetStageDone FNV_MS01 20 == 1 | check look {Fallout3.esm:00027F3D} | FNV_MS01 stage 20: talk 2 with Kimba
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 What do you know about these Super Mutants? | FNV_MS01 stage 20: talk 2 with Kimba
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 Yep. Growing up sucks. Now... do you actually know anything useful? | FNV_MS01 stage 20: talk 2 with Kimba
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 I'll consider rescuing them. I'm assuming there's some kind of reward? | FNV_MS01 stage 20: talk 2 with Kimba
+unless GetStageDone FNV_MS01 20 == 1 | check heard 60 Kimba 0002EB2C | FNV_MS01 stage 20: talk 2 with Kimba
+unless GetStageDone FNV_MS01 20 == 1 | check bye | FNV_MS01 stage 20: talk 2 with Kimba
+unless GetStageDone FNV_MS01 20 == 1 | check run player.moveto {Fallout3.esm:0002802A} | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check look {Fallout3.esm:0002802A} | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check talk 30 {Fallout3.esm:0002802A} | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check look {Fallout3.esm:0002802A} | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 What do you know about these Super Mutants? || I'm sure you'll manage. | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 Yeah, I get it. You're a real soldier. So you got any intel on the enemy? || What do you know about these Super Mutants? | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 I don't make promises. And I don't risk my life for free. || Yeah, I get it. You're a real soldier. So you got any intel on the enemy? | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 I don't make promises. And I don't risk my life for free. || - | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check heard 60 Flash 0002EB2D | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check bye | FNV_MS01 stage 20: talk 3 with Flash
+unless GetStageDone FNV_MS01 20 == 1 | check run player.moveto {Fallout3.esm:00027FAA} | FNV_MS01 stage 20: talk 4 with Pappy
+unless GetStageDone FNV_MS01 20 == 1 | check look {Fallout3.esm:00027FAA} | FNV_MS01 stage 20: talk 4 with Pappy
+unless GetStageDone FNV_MS01 20 == 1 | check talk 30 {Fallout3.esm:00027FAA} | FNV_MS01 stage 20: talk 4 with Pappy
+unless GetStageDone FNV_MS01 20 == 1 | check look {Fallout3.esm:00027FAA} | FNV_MS01 stage 20: talk 4 with Pappy
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 What do you know about these Super Mutants? | FNV_MS01 stage 20: talk 4 with Pappy
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 If you don't care about your friends, then I guess I won't rescue them. | FNV_MS01 stage 20: talk 4 with Pappy
+unless GetStageDone FNV_MS01 20 == 1 | check choose 20 I got what it takes to rescue your friends, but it's going to cost you. | FNV_MS01 stage 20: talk 4 with Pappy
+unless GetStageDone FNV_MS01 20 == 1 | check heard 60 Pappy 0002EB2E | FNV_MS01 stage 20: talk 4 with Pappy
+unless GetStageDone FNV_MS01 20 == 1 | check bye | FNV_MS01 stage 20: talk 4 with Pappy
+unless GetStageDone FNV_MS01 20 == 1 | check until 10 GetStageDone FNV_MS01 20 == 1 | FNV_MS01 stage 20: the route
+unless GetStageDone FNV_MS01 20 == 1 | run setstage FNV_MS01 20
+check until 10 GetStageDone FNV_MS01 20 == 1 | FNV_MS01 stage 20
+check errors | FNV_MS01 stage 20
+# stage 25 route gap: no route
+unless GetStageDone FNV_MS01 25 == 1 | run setstage FNV_MS01 25
+check until 10 GetStageDone FNV_MS01 25 == 1 | FNV_MS01 stage 25
+check errors | FNV_MS01 stage 25
+# stage 30 route talk: info 000555FC
+# stage 30 else talk: info 0002AB70
+# stage 30 else talk: info 000251C4
+unless GetStageDone FNV_MS01 30 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check talk 30 {Fallout3.esm:00025252} | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check heard 60 Red 000555FC,0002AB70,000251C4 | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check bye | FNV_MS01 stage 30: talk 1 with Red
+unless GetStageDone FNV_MS01 30 == 1 | check until 10 GetStageDone FNV_MS01 30 == 1 | FNV_MS01 stage 30: the route
+unless GetStageDone FNV_MS01 30 == 1 | run setstage FNV_MS01 30
+check until 10 GetStageDone FNV_MS01 30 == 1 | FNV_MS01 stage 30
+check errors | FNV_MS01 stage 30
+# stage 40 route talk: info 0002AB78
+unless GetStageDone FNV_MS01 40 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 40: talk 1 with Red
+unless GetStageDone FNV_MS01 40 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 40: talk 1 with Red
+unless GetStageDone FNV_MS01 40 == 1 | check talk 30 {Fallout3.esm:00025252} | FNV_MS01 stage 40: talk 1 with Red
+unless GetStageDone FNV_MS01 40 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 40: talk 1 with Red
+unless GetStageDone FNV_MS01 40 == 1 | check choose 20 "Thanks"? That's all I get for risking my life to save you? How about some caps? || You are planning on giving me a reward for rescuing you, right? | FNV_MS01 stage 40: talk 1 with Red
+unless GetStageDone FNV_MS01 40 == 1 | check choose 20 Is there anyone else? | FNV_MS01 stage 40: talk 1 with Red
+unless GetStageDone FNV_MS01 40 == 1 | check heard 60 Red 0002AB78 | FNV_MS01 stage 40: talk 1 with Red
+unless GetStageDone FNV_MS01 40 == 1 | check bye | FNV_MS01 stage 40: talk 1 with Red
+unless GetStageDone FNV_MS01 40 == 1 | check until 10 GetStageDone FNV_MS01 40 == 1 | FNV_MS01 stage 40: the route
+unless GetStageDone FNV_MS01 40 == 1 | run setstage FNV_MS01 40
+check until 10 GetStageDone FNV_MS01 40 == 1 | FNV_MS01 stage 40
+check errors | FNV_MS01 stage 40
+# stage 45 route talk: info 00029060
+# stage 45 else talk: info 000251C7
+# stage 45 else talk: info 000251CD
+unless GetStageDone FNV_MS01 45 == 1 | check run player.moveto {Fallout3.esm:00028029} | FNV_MS01 stage 45: talk 1 with Shorty
+unless GetStageDone FNV_MS01 45 == 1 | check look {Fallout3.esm:00028029} | FNV_MS01 stage 45: talk 1 with Shorty
+unless GetStageDone FNV_MS01 45 == 1 | check talk 30 {Fallout3.esm:00028029} | FNV_MS01 stage 45: talk 1 with Shorty
+unless GetStageDone FNV_MS01 45 == 1 | check look {Fallout3.esm:00028029} | FNV_MS01 stage 45: talk 1 with Shorty
+unless GetStageDone FNV_MS01 45 == 1 | check choose 20 Okay, I'll help you. || - | FNV_MS01 stage 45: talk 1 with Shorty
+unless GetStageDone FNV_MS01 45 == 1 | check heard 60 Shorty 00029060,000251C7,000251CD | FNV_MS01 stage 45: talk 1 with Shorty
+unless GetStageDone FNV_MS01 45 == 1 | check bye | FNV_MS01 stage 45: talk 1 with Shorty
+unless GetStageDone FNV_MS01 45 == 1 | check until 10 GetStageDone FNV_MS01 45 == 1 | FNV_MS01 stage 45: the route
+unless GetStageDone FNV_MS01 45 == 1 | run setstage FNV_MS01 45
+check until 10 GetStageDone FNV_MS01 45 == 1 | FNV_MS01 stage 45
+check errors | FNV_MS01 stage 45
+# stage 50 route talk: info 0002AB6B
+# stage 50 else talk: info 0002AB7E
+# stage 50 else talk: info 0002AB77
+unless GetStageDone FNV_MS01 50 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 50: talk 1 with Red
+unless GetStageDone FNV_MS01 50 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 50: talk 1 with Red
+unless GetStageDone FNV_MS01 50 == 1 | check talk 30 {Fallout3.esm:00025252} | FNV_MS01 stage 50: talk 1 with Red
+unless GetStageDone FNV_MS01 50 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 50: talk 1 with Red
+unless GetStageDone FNV_MS01 50 == 1 | check choose 20 "Thanks"? That's all I get for risking my life to save you? How about some caps? || I'm glad you're safe and sound. And please, I don't want any kind of reward. || You are planning on giving me a reward for rescuing you, right? | FNV_MS01 stage 50: talk 1 with Red
+unless GetStageDone FNV_MS01 50 == 1 | check choose 20 Don't thank me. I got what I wanted out of it. || It was my pleasure! || I saved your life. This is all I get? Surely you can spare a little more. | FNV_MS01 stage 50: talk 1 with Red
+unless GetStageDone FNV_MS01 50 == 1 | check heard 60 Red 0002AB6B,0002AB7E,0002AB77 | FNV_MS01 stage 50: talk 1 with Red
+unless GetStageDone FNV_MS01 50 == 1 | check bye | FNV_MS01 stage 50: talk 1 with Red
+unless GetStageDone FNV_MS01 50 == 1 | check until 10 GetStageDone FNV_MS01 50 == 1 | FNV_MS01 stage 50: the route
+unless GetStageDone FNV_MS01 50 == 1 | run setstage FNV_MS01 50
+check until 10 GetStageDone FNV_MS01 50 == 1 | FNV_MS01 stage 50
+check errors | FNV_MS01 stage 50
+# stage 60 route talk: info 0002B4B2
+unless GetStageDone FNV_MS01 60 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check talk 30 {Fallout3.esm:00025252} | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check choose 20 "Thanks"? That's all I get for risking my life to save you? How about some caps? || I'm glad you're safe and sound. And please, I don't want any kind of reward. | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check choose 20 Don't thank me. I got what I wanted out of it. | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check choose 20 I can help you defend yourselves. | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check choose 20 If you can arm yourselves, I can teach you how to shoot. | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check heard 60 Red 0002B4B2 | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check bye | FNV_MS01 stage 60: talk 1 with Red
+unless GetStageDone FNV_MS01 60 == 1 | check until 10 GetStageDone FNV_MS01 60 == 1 | FNV_MS01 stage 60: the route
+unless GetStageDone FNV_MS01 60 == 1 | run setstage FNV_MS01 60
+check until 10 GetStageDone FNV_MS01 60 == 1 | FNV_MS01 stage 60
+check errors | FNV_MS01 stage 60
+# stage 61 route talk: info 0002C109
+unless GetStageDone FNV_MS01 61 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check talk 30 {Fallout3.esm:00025252} | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check choose 20 "Thanks"? That's all I get for risking my life to save you? How about some caps? || I'm glad you're safe and sound. And please, I don't want any kind of reward. | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check choose 20 Don't thank me. I got what I wanted out of it. | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check choose 20 I can help you defend yourselves. | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check choose 20 I'll teach you how to sneak and hide. They'll think you've deserted the town. | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check heard 60 Red 0002C109 | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check bye | FNV_MS01 stage 61: talk 1 with Red
+unless GetStageDone FNV_MS01 61 == 1 | check until 10 GetStageDone FNV_MS01 61 == 1 | FNV_MS01 stage 61: the route
+unless GetStageDone FNV_MS01 61 == 1 | run setstage FNV_MS01 61
+check until 10 GetStageDone FNV_MS01 61 == 1 | FNV_MS01 stage 61
+check errors | FNV_MS01 stage 61
+# stage 62 route talk: info 0002D911
+unless GetStageDone FNV_MS01 62 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check talk 30 {Fallout3.esm:00025252} | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check choose 20 "Thanks"? That's all I get for risking my life to save you? How about some caps? || I'm glad you're safe and sound. And please, I don't want any kind of reward. | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check choose 20 Don't thank me. I got what I wanted out of it. | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check choose 20 I can help you defend yourselves. | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check choose 20 You could set up a minefield to keep Super Mutants from just strolling in. | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check heard 60 Red 0002D911 | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check bye | FNV_MS01 stage 62: talk 1 with Red
+unless GetStageDone FNV_MS01 62 == 1 | check until 10 GetStageDone FNV_MS01 62 == 1 | FNV_MS01 stage 62: the route
+unless GetStageDone FNV_MS01 62 == 1 | run setstage FNV_MS01 62
+check until 10 GetStageDone FNV_MS01 62 == 1 | FNV_MS01 stage 62
+check errors | FNV_MS01 stage 62
+# stage 63 route talk: info 0002D912
+unless GetStageDone FNV_MS01 63 == 1 | check run player.moveto {Fallout3.esm:00025252} | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check talk 30 {Fallout3.esm:00025252} | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check look {Fallout3.esm:00025252} | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check choose 20 "Thanks"? That's all I get for risking my life to save you? How about some caps? || I'm glad you're safe and sound. And please, I don't want any kind of reward. | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check choose 20 Don't thank me. I got what I wanted out of it. | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check choose 20 I can help you defend yourselves. | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check choose 20 You should have some robot defenders. I can show you what to do with them. | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check heard 60 Red 0002D912 | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check bye | FNV_MS01 stage 63: talk 1 with Red
+unless GetStageDone FNV_MS01 63 == 1 | check until 10 GetStageDone FNV_MS01 63 == 1 | FNV_MS01 stage 63: the route
+unless GetStageDone FNV_MS01 63 == 1 | run setstage FNV_MS01 63
+check until 10 GetStageDone FNV_MS01 63 == 1 | FNV_MS01 stage 63
+check errors | FNV_MS01 stage 63
+# stage 70 route wait: timer MS01QuestScript
+unless GetStageDone FNV_MS01 70 == 1 | check until 60 GetStageDone FNV_MS01 70 == 1 | FNV_MS01 stage 70: the route
+unless GetStageDone FNV_MS01 70 == 1 | run setstage FNV_MS01 70
+check until 10 GetStageDone FNV_MS01 70 == 1 | FNV_MS01 stage 70
+check errors | FNV_MS01 stage 70
+# stage 80 route wait: object script MS01MutantTrigger2Script
+unless GetStageDone FNV_MS01 80 == 1 | check until 60 GetStageDone FNV_MS01 80 == 1 | FNV_MS01 stage 80: the route
+unless GetStageDone FNV_MS01 80 == 1 | run setstage FNV_MS01 80
+check until 10 GetStageDone FNV_MS01 80 == 1 | FNV_MS01 stage 80
+check errors | FNV_MS01 stage 80
+# stage 90 route wait: object script MS01MutantTrigger2Script
+unless GetStageDone FNV_MS01 90 == 1 | check until 60 GetStageDone FNV_MS01 90 == 1 | FNV_MS01 stage 90: the route
+unless GetStageDone FNV_MS01 90 == 1 | run setstage FNV_MS01 90
+check until 10 GetStageDone FNV_MS01 90 == 1 | FNV_MS01 stage 90
+check errors | FNV_MS01 stage 90
+# stage 150 route kill: object script RedScript
+unless GetStageDone FNV_MS01 150 == 1 | check run {Fallout3.esm:00025252}.kill | FNV_MS01 stage 150: the route
+unless GetStageDone FNV_MS01 150 == 1 | check until 10 GetStageDone FNV_MS01 150 == 1 | FNV_MS01 stage 150: the route
+unless GetStageDone FNV_MS01 150 == 1 | run setstage FNV_MS01 150
+check until 10 GetStageDone FNV_MS01 150 == 1 | FNV_MS01 stage 150
+check errors | FNV_MS01 stage 150
+# stage 160 route kill: object script ShortyScript
+unless GetStageDone FNV_MS01 160 == 1 | check run {Fallout3.esm:00028029}.kill | FNV_MS01 stage 160: the route
+unless GetStageDone FNV_MS01 160 == 1 | check until 10 GetStageDone FNV_MS01 160 == 1 | FNV_MS01 stage 160: the route
+unless GetStageDone FNV_MS01 160 == 1 | run setstage FNV_MS01 160
+check until 10 GetStageDone FNV_MS01 160 == 1 | FNV_MS01 stage 160
+check errors | FNV_MS01 stage 160
+# stage 180 route kill: object script BigtownSentryScript
+# stage 180 else kill: object script BigTownResidentSCRIPT
+# stage 180 else kill: object script TimebombSCRIPT
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00028A59}.kill | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00027FAA}.kill | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:0002802A}.kill | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00027F12}.kill | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:00027F3D}.kill | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check run {Fallout3.esm:0002805B}.kill | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | check until 10 GetStageDone FNV_MS01 180 == 1 | FNV_MS01 stage 180: the route
+unless GetStageDone FNV_MS01 180 == 1 | run setstage FNV_MS01 180
+check until 10 GetStageDone FNV_MS01 180 == 1 | FNV_MS01 stage 180
+check errors | FNV_MS01 stage 180
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS01 == 1 | run startquest FNV_MS01
+check until 10 GetQuestRunning FNV_MS01 == 1 | FNV_MS01 start
+check errors | FNV_MS01 start
+# stage 200 route wait: timer MS01QuestScript
+unless GetStageDone FNV_MS01 200 == 1 | check until 60 GetStageDone FNV_MS01 200 == 1 | FNV_MS01 stage 200: the route
+unless GetStageDone FNV_MS01 200 == 1 | run setstage FNV_MS01 200
+check until 10 GetStageDone FNV_MS01 200 == 1 | FNV_MS01 stage 200
+check errors | FNV_MS01 stage 200
+# stage 250 route gap: no route
+unless GetStageDone FNV_MS01 250 == 1 | run setstage FNV_MS01 250
+check until 10 GetStageDone FNV_MS01 250 == 1 | FNV_MS01 stage 250
+check errors | FNV_MS01 stage 250
+# stage 251 route wait: timer MS01QuestScript
+unless GetStageDone FNV_MS01 251 == 1 | check until 60 GetStageDone FNV_MS01 251 == 1 | FNV_MS01 stage 251: the route
+unless GetStageDone FNV_MS01 251 == 1 | run setstage FNV_MS01 251
+check until 10 GetStageDone FNV_MS01 251 == 1 | FNV_MS01 stage 251
+check errors | FNV_MS01 stage 251
+end

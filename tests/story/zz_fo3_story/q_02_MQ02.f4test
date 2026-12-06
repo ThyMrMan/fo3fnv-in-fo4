@@ -1,0 +1,56 @@
+# FNV_MQ02 (source MQ02): 6 stages
+case MQ02
+# stage 10 route wait: info 0003E5B6
+unless GetStageDone FNV_MQ02 10 == 1 | check until 10 GetStageDone FNV_MQ02 10 == 1 | FNV_MQ02 stage 10: the route
+unless GetStageDone FNV_MQ02 10 == 1 | run setstage FNV_MQ02 10
+check until 10 GetStageDone FNV_MQ02 10 == 1 | FNV_MQ02 stage 10
+check errors | FNV_MQ02 stage 10
+# stage 20 route wait: timer MQ02QuestScript
+unless GetStageDone FNV_MQ02 20 == 1 | check until 60 GetStageDone FNV_MQ02 20 == 1 | FNV_MQ02 stage 20: the route
+unless GetStageDone FNV_MQ02 20 == 1 | run setstage FNV_MQ02 20
+check until 10 GetStageDone FNV_MQ02 20 == 1 | FNV_MQ02 stage 20
+check errors | FNV_MQ02 stage 20
+# stage 30 route wait: timer MQ02QuestScript
+unless GetStageDone FNV_MQ02 30 == 1 | check until 60 GetStageDone FNV_MQ02 30 == 1 | FNV_MQ02 stage 30: the route
+unless GetStageDone FNV_MQ02 30 == 1 | run setstage FNV_MQ02 30
+check until 10 GetStageDone FNV_MQ02 30 == 1 | FNV_MQ02 stage 30
+check errors | FNV_MQ02 stage 30
+# stage 40 route wait: timer MQ02QuestScript
+unless GetStageDone FNV_MQ02 40 == 1 | check until 60 GetStageDone FNV_MQ02 40 == 1 | FNV_MQ02 stage 40: the route
+unless GetStageDone FNV_MQ02 40 == 1 | run setstage FNV_MQ02 40
+check until 10 GetStageDone FNV_MQ02 40 == 1 | FNV_MQ02 stage 40
+check errors | FNV_MQ02 stage 40
+# stage 50 route gap: no route
+unless GetStageDone FNV_MQ02 50 == 1 | run setstage FNV_MQ02 50
+check until 10 GetStageDone FNV_MQ02 50 == 1 | FNV_MQ02 stage 50
+check errors | FNV_MQ02 stage 50
+# stage 200 route talk: info 0002445C
+# stage 200 else talk: info 00024460
+# stage 200 else talk: info 00058FA9
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check look {Fallout3.esm:00023943} | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check talk 30 {Fallout3.esm:00023943} | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check look {Fallout3.esm:00023943} | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check choose 20 No way, I'm not fetching some stupid dish for you. || I'm ready for anything. || Whatever you say. You have your problems, I have mine. || You've got yourself a deal. | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check choose 20 Again with the damn stories. Just get to the point. || If you know anything that can help me, I'd appreciate it. || - | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check choose 20 No way, I'm not fetching some stupid dish for you. || I'm ready for anything. || You've got yourself a deal. || - | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check choose 20 Again with the damn stories. Just get to the point. || - | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check choose 20 No way, I'm not fetching some stupid dish for you. || You've got yourself a deal. || - | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check heard 60 Three Dog 0003E5BF,0003E5B6 | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check bye | FNV_MQ02 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | FNV_MQ02 stage 200: the route
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check run set TES4QVar_DialogueGNR_SecondStage to 1 | FNV_MQ02 stage 200: the route
+unless GetStageDone FNV_MQ02 200 == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ02 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check look {Fallout3.esm:00023943} | FNV_MQ02 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check talk 30 {Fallout3.esm:00023943} | FNV_MQ02 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check look {Fallout3.esm:00023943} | FNV_MQ02 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check choose 20 Yeah, yeah. It was the thrill of a freakin' lifetime. | FNV_MQ02 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check choose 20 Well, yeah! Where's my Dad gone? || Look, I already know about my Dad, so this was all a waste of time. | FNV_MQ02 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check choose 20 Then Rivet City is where I'm headed. Goodbye, Three Dog. || Rivet City? Where's that? || - | FNV_MQ02 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check heard 60 Three Dog 0002445C,00024460,00058FA9 | FNV_MQ02 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check bye | FNV_MQ02 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ02 200 == 1 | check until 10 GetStageDone FNV_MQ02 200 == 1 | FNV_MQ02 stage 200: the route
+unless GetStageDone FNV_MQ02 200 == 1 | run setstage FNV_MQ02 200
+check until 10 GetStageDone FNV_MQ02 200 == 1 | FNV_MQ02 stage 200
+check errors | FNV_MQ02 stage 200
+end

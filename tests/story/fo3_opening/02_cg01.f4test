@@ -25,18 +25,7 @@ end
 case cg01_special_book
 walk {Fallout3.esm:02ECC0} 64                         # to the book
 activate {Fallout3.esm:02ECC0}                        # read it: 50, and the SPECIAL card opens
-menu 30 SPECIALMenu
-invoke SPECIALMenu List_mc.selectedIndex=1            # Strength; each 5, with 5 points to spend (40)
-invoke SPECIALMenu IncrementPoints()                  # the right arrow
-invoke SPECIALMenu IncrementPoints()
-invoke SPECIALMenu IncrementPoints()
-invoke SPECIALMenu IncrementPoints()
-invoke SPECIALMenu IncrementPoints()
-invoke SPECIALMenu BGSCodeObj.startEditText()           # edit the name, as pressing its row does
-invoke SPECIALMenu onVirtualKeyboardResult Tester 1           # the card shows the name
-invoke SPECIALMenu BGSCodeObj.endEditText Tester             # and the game takes it, as the card does on Enter
-close 30 SPECIALMenu                                  # its Done (tryCloseMenu), as the Accept button
-closed 30 SPECIALMenu
+special Strength 5 Tester                             # the SPECIAL card (FO4) or book (TTW): Strength +5, name Tester
 until 10 GetStage FNV_CG01 >= 50
 end
 

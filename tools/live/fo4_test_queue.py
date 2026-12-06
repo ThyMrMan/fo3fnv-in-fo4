@@ -1,9 +1,10 @@
-"""Runs a list of story and sweep jobs on the test machine, one after another, unattended.
+"""Runs a list of story, sweep and recording jobs on the test machine, one after another, unattended.
 
     python -m tools.live.fo4_test_queue jobs.json [--check] [--out DIR]
 
 Every job is checked before the machine is touched (`--check` stops there), each profile gets a smoke run first,
-and each job's logs and verdict are kept, with a summary. Exit 1 unless every job passed.
+and each job's logs and verdict are kept, with a summary. A `record` job plays an original game with the
+recorder (source_record) and needs no profile. Exit 1 unless every job passed.
 
 See: docs/fork/fo4_story_tests.md#queue
 """
@@ -16,11 +17,19 @@ from pathlib import Path
 
 from tools.live import fo4_laptop as L
 from tools.live import fo4_story_cases as C
+from tools.live import source_case
 
 REPO = L.REPO
-#: A job's keys; those without a default are required (`cases` or `sweep`, not both).
-REQUIRED, OPTIONAL = {'name', 'profile'}, {'cases', 'sweep', 'set', 'args', 'minutes', 'save', 'after', 'push'}
+#: A job's keys; it names exactly one of KINDS, and every kind but `record` needs a profile.
+REQUIRED, OPTIONAL = {'name'}, {'profile', 'cases', 'sweep', 'record', 'set', 'args', 'minutes', 'save', 'after', 'push'}
+KINDS = ('cases', 'sweep', 'record')
 SWEEP_KEYS = {'game', 'export', 'plugin'}
+#: A recording's keys (source_record's; `sex` fills ${SEX}, `from`/`to` span the cases); `game` is required.
+RECORD_KEYS = {'game', 'menu', 'cell', 'seconds', 'until', 'repeat', 'case', 'sex', 'from', 'to', 'keep_going'}
+#: Options passed to source_record as they are.
+RECORD_OPTIONS = ('menu', 'cell', 'seconds', 'until', 'repeat')
+#: Where a recording job's cases go, converted here (the export is here), for push to send.
+SOURCE_CASES = REPO / 'temp' / 'source_cases'
 PASSED, FAILED, SKIPPED = 'passed', 'failed', 'skipped'
 #: Where the run's log names its evidence folder.
 EVIDENCE = 'evidence: '
@@ -35,12 +44,22 @@ def job_problems(job: dict, earlier: list) -> list:
     keys, name = set(job), job.get('name', '?')
     out = ['missing %s' % k for k in sorted(REQUIRED - keys)] + ['unknown key %s' % k for k in sorted(keys - REQUIRED - OPTIONAL)]
     out += ['the name is used twice'] if name in earlier else []
-    out += ['needs either cases or sweep'] if ('cases' in job) == ('sweep' in job) else []
+    out += ['needs one of %s' % ', '.join(KINDS)] if sum(k in job for k in KINDS) != 1 else []
+    out += ['needs a profile'] if 'profile' not in job and 'record' not in job else []
     out += ['%s names no earlier job: %s' % (k, job[k]) for k in ('after', 'save') if k in job and job[k] not in earlier]
     out += ['save is only for a sweep'] if 'save' in job and 'sweep' not in job else []
     out += case_problems(job) if 'cases' in job else []
     out += sweep_problems(job['sweep']) if 'sweep' in job else []
+    out += record_problems(job['record']) if 'record' in job else []
     return ['%s: %s' % (name, problem) for problem in out]
+
+
+def record_problems(record: dict) -> list:
+    """A recording's unknown keys, and a game the test machine doesn't record."""
+    out = ['unknown record key %s' % k for k in sorted(set(record) - RECORD_KEYS)]
+    out += ['no case file %s' % p for p in record.get('case', []) if not (REPO / p).exists()]
+    out += ['sex must be male or female'] if record.get('sex', 'male') not in ('male', 'female') else []
+    return out + ([] if record.get('game') in L.RECORDED else ['record game must be one of %s' % ', '.join(L.RECORDED)])
 
 
 def case_problems(job: dict) -> list:
@@ -112,9 +131,31 @@ def verdict(folder: Path, code: int) -> dict:
             'not_run': len(not_run), 'saved': kept['saved'], 'exit': code}
 
 
+def record_job(cfg: dict, job: dict, folder: Path) -> dict:
+    """Sends the checkout, records the job's original game (its cases from `from` through `to`, on past a failed one
+    with `keep_going`) and fetches the timeline; passed when the recorder ran (and its `until` matched)."""
+    record = job['record']
+    options = [word for k in RECORD_OPTIONS if k in record for word in ('--' + k, record[k])]
+    options += ['--keep-going'] * bool(record.get('keep_going'))
+    if 'case' in record:
+        values = {'SEX': record.get('sex', 'male')}
+        steps = source_case.write([REPO / p for p in record['case']], record['game'], values,
+                                  SOURCE_CASES / ('%s.srcase' % job['name']), first=record.get('from', ''),
+                                  last=record.get('to', ''))
+        options += ['--case', steps.relative_to(REPO).as_posix(), '--set', 'SEX=%s' % values['SEX']]
+    L.push_checkout(cfg)
+    code = call(folder, 'run', 'fo4_laptop', 'record', '--game', record['game'], '--', *options)
+    call(folder, 'fetch', 'fo4_laptop', 'fetch', '--out', folder / 'logs')
+    timeline = folder / 'logs' / L.RECORD_DIR.name / ('%s_timeline.log' % record['game'])
+    lines = len(timeline.read_text(encoding='utf-8', errors='replace').splitlines()) if timeline.is_file() else 0
+    return {'status': FAILED if code else PASSED, 'why': '%d timeline lines (exit %d)' % (lines, code), 'saved': []}
+
+
 def run_job(cfg: dict, job: dict, folder: Path, save: str) -> dict:
     """Sends the checkout (and the mods with `push`), runs `job` on the test machine and fetches its logs; its
     verdict()."""
+    if 'record' in job:
+        return record_job(cfg, job, folder)
     cases = [sweep_cases(job, folder, save)] if 'sweep' in job else job['cases']
     if not all(cases):
         return {'status': FAILED, 'why': 'no case to run (plan.log, cases.log)', 'saved': []}
@@ -134,7 +175,7 @@ def run_job(cfg: dict, job: dict, folder: Path, save: str) -> dict:
 
 def blocked(job: dict, done: dict, smoked: dict) -> str:
     """Why `job` is skipped ('' when it runs): its profile's smoke failed, or the job it waits on gave nothing."""
-    if not smoked[job['profile']]:
+    if not smoked.get(job.get('profile'), True):
         return "the profile's smoke run failed"
     before = done.get(job.get('after'), {'status': PASSED, 'saved': []})
     if before['status'] != PASSED and not before['saved']:
@@ -155,8 +196,8 @@ def run_queue(cfg: dict, jobs: list, out: Path) -> dict:
     ends."""
     done, smoked = {}, {}
     for job in jobs:
-        profile = job['profile']
-        if profile not in smoked:
+        profile = job.get('profile')
+        if profile and profile not in smoked:
             L.push_checkout({**cfg, 'profile': profile})
             smoked[profile] = not call(out / 'smoke' / profile.replace(' ', '_'), 'smoke', 'fo4_laptop', 'smoke',
                                        '--profile', profile)

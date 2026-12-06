@@ -1,0 +1,59 @@
+# FNV_MQ09 (source MQ09): 7 stages
+case MQ09
+load f3nvtest_cg04_exit_male
+# stage 1 route wait: package MQ08ColonelAutumnExits
+unless GetStageDone FNV_MQ09 1 == 1 | check until 60 GetStageDone FNV_MQ09 1 == 1 | FNV_MQ09 stage 1: the route
+unless GetStageDone FNV_MQ09 1 == 1 | run setstage FNV_MQ09 1
+check until 10 GetStageDone FNV_MQ09 1 == 1 | FNV_MQ09 stage 1
+check errors | FNV_MQ09 stage 1
+# stage 20 route gap: no route
+unless GetStageDone FNV_MQ09 20 == 1 | run setstage FNV_MQ09 20
+check until 10 GetStageDone FNV_MQ09 20 == 1 | FNV_MQ09 stage 20
+check errors | FNV_MQ09 stage 20
+# stage 30 route activate: object script MQ09PlayerContainerScript
+unless GetStageDone FNV_MQ09 30 == 1 | check run player.moveto {Fallout3.esm:000918B0} | FNV_MQ09 stage 30: the route
+unless GetStageDone FNV_MQ09 30 == 1 | check look {Fallout3.esm:000918B0} | FNV_MQ09 stage 30: the route
+unless GetStageDone FNV_MQ09 30 == 1 | check activate {Fallout3.esm:000918B0} | FNV_MQ09 stage 30: the route
+unless GetStageDone FNV_MQ09 30 == 1 | check until 10 GetStageDone FNV_MQ09 30 == 1 | FNV_MQ09 stage 30: the route
+unless GetStageDone FNV_MQ09 30 == 1 | run setstage FNV_MQ09 30
+check until 10 GetStageDone FNV_MQ09 30 == 1 | FNV_MQ09 stage 30
+check errors | FNV_MQ09 stage 30
+# stage 40 route gap: no route
+unless GetStageDone FNV_MQ09 40 == 1 | run setstage FNV_MQ09 40
+check until 10 GetStageDone FNV_MQ09 40 == 1 | FNV_MQ09 stage 40
+check errors | FNV_MQ09 stage 40
+# stage 50 route gap: no route
+unless GetStageDone FNV_MQ09 50 == 1 | run setstage FNV_MQ09 50
+check until 10 GetStageDone FNV_MQ09 50 == 1 | FNV_MQ09 stage 50
+check errors | FNV_MQ09 stage 50
+# stage 60 route gap: no route
+unless GetStageDone FNV_MQ09 60 == 1 | run setstage FNV_MQ09 60
+check until 10 GetStageDone FNV_MQ09 60 == 1 | FNV_MQ09 stage 60
+check errors | FNV_MQ09 stage 60
+# stage 200 route talk: info 0002E2AD
+# stage 200 else wait: timer MQ11Script
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ09 stage 200: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ09 stage 200: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_MQ09 stage 200: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ09 stage 200: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check choose 20 I think I need another minute or two. || I don't need your armor. I've gotten this far without it. | FNV_MQ09 stage 200: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check choose 20 I sure hope so. || - | FNV_MQ09 stage 200: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check choose 20 I think I need another minute or two. || - | FNV_MQ09 stage 200: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check heard 60 Sentinel Lyons 0002E2AD | FNV_MQ09 stage 200: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check bye | FNV_MQ09 stage 200: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | FNV_MQ09 stage 200: the route
+unless GetStageDone FNV_MQ09 200 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check run set TES4QVar_MQ11_SarahMoreTime to 1 | FNV_MQ09 stage 200: the route
+unless GetStageDone FNV_MQ09 200 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ09 stage 200: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ09 stage 200: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_MQ09 stage 200: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ09 stage 200: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check choose 20 I think I need another minute or two. || I don't need your armor. I've gotten this far without it. | FNV_MQ09 stage 200: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check choose 20 I sure hope so. || - | FNV_MQ09 stage 200: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check choose 20 I think I need another minute or two. || - | FNV_MQ09 stage 200: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check heard 60 Sentinel Lyons 0002E2AD | FNV_MQ09 stage 200: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check bye | FNV_MQ09 stage 200: talk 2 with Sentinel Lyons
+unless GetStageDone FNV_MQ09 200 == 1 | check until 60 GetStageDone FNV_MQ09 200 == 1 | FNV_MQ09 stage 200: the route
+unless GetStageDone FNV_MQ09 200 == 1 | run setstage FNV_MQ09 200
+check until 10 GetStageDone FNV_MQ09 200 == 1 | FNV_MQ09 stage 200
+check errors | FNV_MQ09 stage 200
+end

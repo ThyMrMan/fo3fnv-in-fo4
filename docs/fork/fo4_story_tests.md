@@ -173,11 +173,11 @@ laptop over SSH with `tools/live/fo4_laptop.py`:
 
 | Command | Does |
 |---|---|
-| `setup --host H --repo R --mo2 M [--profile P] [--fallout3 F]` | Saves the laptop's address, its copy of this checkout, its MO2 folder and its Fallout 3 install |
+| `setup --host H --repo R --mo2 M [--profile P] [--fallout3 F] [--falloutnv N]` | Saves the laptop's address, its copy of this checkout, its MO2 folder and its Fallout 3 and New Vegas installs |
 | `push` | Sends what differs by size or time, as one tar stream: this checkout as git sees it (tracked and new files, so uncommitted work goes too), the test DLLs, the profile's enabled mods, and its modlist, plugins and INIs. Removes files gone from a pushed mod folder |
 | `run [--profile P] <case args>` | On the laptop: builds the instance, then runs `fo4_story_cases --visible` and streams the log back. `--profile` (also on `push`) uses that MO2 profile instead of the saved one |
-| `record -- <recorder args>` | On the laptop: records Fallout 3 itself with `fo3_record` ([the answer key](#baseline)) and streams the timeline back |
-| `fetch [--out DIR]` | Brings back the run's Papyrus log, F4SE logs (crash logs included), run log and the Fallout 3 timeline |
+| `record [--game falloutnv] -- <recorder args>` | On the laptop: records Fallout 3 (the default) or New Vegas itself with `source_record` ([the answer key](#baseline)) and streams the timeline back |
+| `fetch [--out DIR]` | Brings back the run's Papyrus log, F4SE logs (crash logs included), run log and the original games' timelines |
 
 - **Why a scheduled task:** a program started over SSH runs outside the
   logged-on desktop and can't show a window. `run` creates an interactive
@@ -195,7 +195,8 @@ laptop over SSH with `tools/live/fo4_laptop.py`:
     links);
   - a user logged on, with sleep, screen lock and the screen saver off;
   - for `record`: GOG Fallout 3, made 1.7.0.3 by the Anniversary
-    patcher, with FOSE 1.3 beta 2's DLLs (see [the answer key](#baseline)).
+    patcher, with FOSE 1.3 beta 2's DLLs (see [the answer key](#baseline)),
+    and Steam New Vegas 1.4.0.525 with xNVSE.
 - **The laptop is reached by its address** (its LAN IP, given to `fo4_laptop setup --host`): its name
   resolves only now and then, `.local` included. Reserve the address in
   the router.
@@ -252,6 +253,14 @@ runs asked for one an open terminal had kept the game from saving. Each has a st
 hash of their sizes and times. Loading one made with other plugins fails at
 once, naming them; one from another build, or unstamped, is noted and used.
 
+**After a failure a run makes no more checkpoints (2026-12-05).** With
+`--keep-going` the cases after a failed one go on from an older save, which
+lacks what the failed case did. Their saves looked good and were not: on
+2026-12-04 `vcg01_farewell` failed, `vcg02_meet_sunny` then passed from
+`vcg01_tags_traits` (Doc's farewell, and the trigger that gives back
+fighting, skipped), and its checkpoint held a player who could not attack.
+Every later bottle case loading it clicked six times with no `attackState`.
+
 ### <a id="evidence"></a>What a failure leaves (built 2026-11-30)
 
 `fo4_evidence`: each run has a folder in `_profile/evidence` (the newest 8
@@ -271,6 +280,9 @@ LooksMenu` to its end. While `menu`, `closed` or `until` wait, a box with
 accepted: <text>`) and accepted with Enter, then E, as `answer` does. A box
 with a choice is left for the case: it fails with the box's text in its
 [evidence](#evidence). `menu MessageBoxMenu` keeps its own boxes.
+`settle <seconds>` waits that long taking such boxes after 1 s, then until
+none is open; route cases settle 60 s after each load, before any talk
+([world events](fo4_test_layers_plan.md#world-events)).
 
 ### <a id="queue"></a>Queues and the smoke run (built 2026-11-30)
 
@@ -296,6 +308,15 @@ queue scripts. A job names an MO2 profile and either case paths or a `sweep`
   profile's jobs are skipped when it fails.
 - **`after`** skips a job whose job failed outright (no checkpoint); **`save`**
   starts a sweep from the last checkpoint that job made.
+- **A `record` job plays an original game** with [the recorder](#source-recorder)
+  and needs no profile, so no smoke run:
+  `{"name": "nv_doc", "record": {"game": "falloutnv", "menu": "coc GSDocMitchellHouse", "seconds": 150}}`.
+  Its keys are `source_record`'s options (`menu`, `cell`, `seconds`, `until`,
+  `repeat`), and for cases `case`, `sex`, `from`, `to` (converted here, as
+  `source_case`'s) and `keep_going` (on past a failed case, as a long story
+  recording needs).
+  It passes when the recorder ran and `until`, if given, matched; the timeline
+  lands in `<job>/logs/source_record/`.
 - The checkout is sent before each job; mods only with `"push": true`.
 - Each job's logs go to `temp/test_queue/<time>/<job>/`, and `summary.json`
   and the printed table list passed, failed and not run. Exit 1 unless every
@@ -346,8 +367,8 @@ returns `menus` as `MenuNames`, whose `in` ignores case, so every check
 | `bye [seconds]` | the player leaves the talk: Tab, again every 3 s, until `DialogueMenu` closes ([layer 2](fo4_test_layers_plan.md#l2-built)) |
 | `look <ref>` | turns the player's eye to the middle of the ref's bounds (`setangle` z, then x, as `shoot` aims): FO4 lists a talk's choices only while the player faces the speaker, so a seated player beside the speaker looks first ([psych test](fo4_pipeline.md#psych-test-no-choices)) |
 | `talk [seconds] <ref>` | `activate` on the NPC, again every 6 s until `DialogueMenu` opens: an NPC finishing a bark ignores the first (Mrs. Palmer, 2026-11-18), and a player presses E again |
-| `shoot [shots] <ref>` | draws the player's weapon (`Actor.DrawWeapon`), then per shot turns the player toward the ref (`setangle z`) and pitches from its eye (90% of its bounds' height) to the middle of the ref's bounds (`setangle x`, down positive), and clicks the left mouse button; 3 s between shots (the BB gun cocks between). FO3's CG02 targets count any hit (`OnHitWith` with no weapon) |
-| `choose [seconds] <words>` | reads the rows our dialogue menu movie (Cleanroom UI) draws (`FadeHolder_mc.Question.0.0`: `count`, `top`, fields `0`..`4`) through `invoke`, then presses the number key of the first shown row holding the words (compared plain: case, entities and a `[skill]` tag ignored); `#N` is row N. It waits while the list is not built yet (`E_NOPATH`). A pick hides the list within milliseconds; a list still shown 3 s after the press means the key was lost (no key event in `CleanroomDialogue.log`, female Mrs. Palmer, 2026-11-18), so it presses again. `choose A || B` picks the first listed row holding any alternative, so one talk can serve several ways to a line ([layer 2](fo4_test_layers_plan.md#l2-built)) |
+| `shoot [hits] <ref> [weapon]` | walks within 300 units of the ref, draws the player's weapon (`Actor.DrawWeapon`), then per shot turns the player toward the ref (`setangle z`), pitches from its eye (90% of its bounds' height) to the ref's bounds (`setangle x`, down positive) and clicks the left mouse button, 3 s apart, until the trace's `Hit` lines on the ref grow by `hits` (default 1). After a miss it walks a third closer and tilts the aim; it fails after six shots per hit ([Goodsprings](#goodsprings)) |
+| `choose [seconds] <words>` | reads the rows our dialogue menu movie (Cleanroom UI) draws (`FadeHolder_mc.Question.0.0`: `count`, `top`, fields `0`..`4`) through `invoke`, then picks the first shown row holding the words (compared plain: case, entities and a `[skill]` tag ignored) through the list's own `pick` ([checked steps](#checked-steps)); `#N` is row N. It waits while the list is not built yet (`E_NOPATH`). `choose A \|\| B` picks the first listed row holding any alternative, so one talk can serve several ways to a line ([layer 2](fo4_test_layers_plan.md#l2-built)) |
 | `closed [seconds] <menu>` | waits for that menu to be closed |
 | `hear [seconds] <speaker> <INFO>` | the speaker's display name may have several words (`hear Doc Mitchell 1074A2`). Reads the trace's `line\|...\|Begin` lines, which already carry the speaker and the **source INFO FormID**. Stronger than subtitle text: the male and female intercom replies differ by one word, but not by FormID. Several INFOs, comma-separated (`hear Sunny Smiles 15D97E,15F8B6`), match any of them |
 | `heard [seconds] <speaker> <INFO>` | as `hear`, but waits for the line's end (`End`, or FNV's `end goodbye`), after its result script ran. Use it before acting on what the line sets: Doc Mitchell's 001074A2 shows objective 30 only as it ends, and the Vit-o-matic does nothing before that, as in FNV |
@@ -359,9 +380,185 @@ returns `menus` as `MenuNames`, whose `in` ignores case, so every check
 | `call [seconds] <menu> <function>` | the menu's code function by name (`BGSCodeObj.<function>()`, as its Flash calls it): `call LooksMenu ChangeSex` (Nate to Nora at the mirror). The names are in the menu's movie (`Fallout4 - Interface.ba2`, decompiled with JPEXS FFDec), so no disassembly |
 | `invoke [seconds] <menu> <path> [args]` | a public method of the menu's movie object, by dotted path, with int or string args, as its own buttons call it; `<path>=<value>` sets a member instead. The SPECIAL card: `invoke SPECIALMenu List_mc.selectedIndex=1`, then `invoke SPECIALMenu IncrementPoints` (its right arrow); the name through `invoke SPECIALMenu onVirtualKeyboardResult Tester 1`, the call the gamepad's on-screen keyboard makes. Typing it (Enter, keys, Enter) passed 2 of 5 runs: one Enter both started the edit (key down) and ended it (key up, once focus had moved) |
 | `errors`, `check`, `load`, `report` | the stage sweep's ([layer 1](fo4_test_layers_plan.md#l1-built)): new Papyrus errors from converted scripts; a step whose failure is kept and the case goes on; a save loaded mid-run; fail listing every kept failure |
-| `menu [seconds] <menu>` | waits for that menu to be open (status only, no console line) |
+| `menu [seconds] <menu>` | waits for that menu to be open (status only, no console line). A greeter's Dialogue package greets only a player inside its radius, so a case waiting on a greet walks up to the greeter first ([greet radius](fo4_source_recording_plan.md#greet-radius)) |
 | `press [seconds] <key>` | holds a key in the game window: `press T` twice skips the intro movie, `press 1 W` leaves the mirror's sink |
 | `${NAME=a:x,b:y}` | x or y by `--set NAME=` (`SEX=male` / `female`), filled before the line is read |
+
+<a id="menu-verbs"></a>**One case file for both games (2026-12-02).** A
+case is written once, in this grammar, and drives Fallout 4 and the
+original game. `source_case` converts it for the original game's driver
+([source recording](fo4_source_recording_plan.md#driving)). The game's own
+menus differ, so a case names them by what the player does, and each game
+turns that into its own steps (`tools/live/case_menus.py`):
+
+| Step | Fallout 4 | New Vegas |
+|---|---|---|
+| `newgame` | nothing: `fo4_creation.f4test` ran first | the main menu's New, Yes |
+| `movie` | `PlayBinkMenu`, T twice | nothing: it plays out |
+| `name <Name>` | nothing: the SPECIAL card names | the name box (1051) takes its own name |
+| `appearance` | nothing: the creation case's mirror | the race menu (1036): NEXT three times, DONE, Yes to its confirm box (`sRSMConfirmDone`) |
+| `special <Stat> <N> <Name>` | the SPECIAL card: the stat's row, its arrow N times, the name, Done | the Vit-o-matic (1074): raise N times, Done; only its first stat, Strength |
+| `tags` | our level-up menu, X: keeps the suggested skills | the tag menu (1048), DONE: keeps the suggested skills |
+| `traits` | our level-up menu, X: none | the trait menu (1084), DONE: none |
+| `terminal <row> <text>` | `TerminalMenu`, its header's 5 s, S `row` times, E | the terminal (ComputersMenu, 1057), its header's 5 s, a click on the entry `> <text>` ([terminal](fo4_source_recording_plan.md#terminal)) |
+| `logoff` | `close TerminalMenu`, until closed | the terminal's own close (`logoff` step) |
+
+A menu step followed by `only <game>` (`ttw`, `falloutnv`, `fallout3`,
+`fallout4`) runs in that game alone and is nothing elsewhere. Tale of Two
+Wastelands adds New Vegas's trait menu to Fallout 3's birth (CG00 stage
+70), so `fo3_opening` says `traits only ttw`, and Fallout 4 and Fallout 3
+skip it. TTW keeps Fallout 3's "You're SPECIAL" book (SPECIALBookMenu,
+1060) for `special`; its buttons are the Vit-o-matic's (2 raises, 4 exits).
+
+First runs of `tests/story/fnv_opening` from this one file (2026-12-02, on
+the test laptop): New Vegas recorded all 4 cases passed (run 31, each
+psych-test answer chosen once, the tag and trait menus one DONE each);
+Fallout 4 passed all 5 (with its creation case), its 14 `choose` steps each
+taken by the first `pick`.
+
+Fallout 3's menus are not driven yet; there each is a `skip`. Before
+this, the original game ran a hand-written step file that drifted from
+the Fallout 4 case (it picked Guns, Medicine and Speech where Fallout 4 kept
+the suggested tags).
+
+<a id="checked-steps"></a>**Steps that act through the game and wait for
+proof (2026-12-02).** A step that presses a key and presses again when
+nothing seems to change can act twice. The original-game driver's `choose`
+did: it clicked a topic list still in memory and ran an answer twice
+([psych test](fo4_source_recording_plan.md#diff)). So a step calls the
+menu's own function, then reads the menu's own answer:
+- **Fallout 4 `choose`** calls the list's `pick(item)` (`ScrollList.pick`,
+  what a click calls) for the shown row's item (`top` plus the row), with no
+  key press. The menu hides the list only when it takes the pick. A list
+  still shown means it refused and nothing happened, so picking again is
+  safe. Before, it pressed the row's number key and pressed again if the list
+  still showed 3 s later.
+- **New Vegas `choose`** calls the menu's own selection
+  (`DialogMenu::HandleSelection`) and checks that the game's last INFO is
+  the one picked. It acts only while the topics are shown (`eDialogState`
+  2).
+
+<a id="goodsprings"></a>**Goodsprings, VCG02 (2026-12-02).**
+`tests/story/fnv_goodsprings` follows the opening in one file for both games:
+Doc Mitchell's farewell, Sunny's bottles and the first well's geckos, then
+Trudy. Fallout 4 ran it whole from the psych test (run 18, 7 of 7); the
+diff against the original is in
+[the recording plan](fo4_source_recording_plan.md#goodsprings-diff). The
+original game showed what the route has to do:
+- **Doc's door talk waits for the door.** His conversation package
+  (`VCG01DocMitchellFarewellDialogueStart`) runs at VCG01 stage 115, which
+  his exit trigger sets. So the player walks into the trigger first. His last
+  line (1057E7) shows the Hardcore box and gives back every control but
+  fighting (`EnablePlayerControls 1 1 0 1 1 1 0`). Fighting comes back from
+  the trigger outside his house (11E660,
+  `VCG01RemoveDocCarebearModeTriggerSCRIPT`). A route that jumps straight to
+  Sunny never draws a weapon.
+- **Sunny's first meeting needs that trigger too.** Doc's goodbye starts
+  VCG02 at stage 5 (VGenericTimer event 3, a 0.1 s timer). The trigger
+  outside his house runs `StopQuest VCG02`, so Sunny opens with her
+  first-meeting greeting 104E7E, whose "Doc Mitchell said you could teach
+  me…" (10A1E4) restarts VCG02 at 10. While VCG02 still runs, her VCG02
+  greeting 10B755 "Everything all right?" wins instead. Its conditions are
+  GetQuestRunning VCG02, objective 70 not shown, and quest 15D912's objective
+  40 not shown. It offers only a goodbye topic and GOODBYE. Recordings 10–12
+  skipped the trigger and met 10B755. Recording 14, out the front door,
+  met 104E7E.
+- **`shoot <hits> <ref> <weapon>`.** Fallout 4 walks within 300 units,
+  draws, then aims and clicks until the trace's `Hit` lines on the ref
+  (a converted OnHit, as `VCG02TargetSCRIPT`'s) grow by `<hits>`, failing
+  after six shots per hit. One click per bottle hit one of three (FO4 run
+  12). After each miss Fallout 4 walks a third closer (down to 96 units) and
+  aims half the target's height higher, then lower, by turns. From where the
+  first bottle's walk ended, the second bottle sat behind the fence (FO4
+  run 14, 0 of 6). The third was hit at under 96 units only once the aim
+  tilted: the eye height (90% of the player's bounds) is an estimate, the
+  bridge reads no camera, and a bottle is about 25 units tall (runs 15–16).
+  New Vegas shoots until the ref's
+  `onhit` events reach `<hits>`, failing after six shots per hit. It checks
+  the weapon is equipped and readies it (holds R, the Ready Item key, half
+  a second, as a press is). It sets the player 300 units from the target
+  if farther. For each shot it turns the crosshair onto the target from the
+  camera point, waits half a second, then holds the left mouse button (NVSE
+  key 256) for half a second. The camera point is player+0xDD4, plus +0xD58
+  in third person (byte +0x64B), the ray JIP's `GetCrosshairRef` casts.
+  - `player.FireWeapon` missed every bottle in recording 13. Its shots
+    passed them and hit the saloon beyond (1055E0). The first, fired in the
+    same frame as the turn, hit a fence behind the player (17B669).
+  - Clicks from where Sunny leaves the player, about 900 units out, hit no
+    bottle in recording 15. A bottle is about a degree wide there, inside a
+    new character's Guns spread. From 300 units, 2 of 5 clicks hit their
+    bottle (recording 16).
+  - A bottle counts a hit only with the weapon out (`VCG02TargetSCRIPT`).
+- **The player follows Sunny to the well.** Her travel package
+  (VCG02SunnyTravelToWell1, ending at VCG02SunnyWellMarker1 10A200) sets
+  stage 30 when it ends. Left at the bottles, the player let her walk out of
+  the loaded area. She was not sampled for 140 s, came back north of where
+  she had been, and never arrived (recording 18). The case moves the player
+  300 units north of her (behind her) every 15 s, and she arrives in about 65 s.
+- **The geckos are killed, not shot.** The case runs `<gecko>.kill player`
+  on both: VCG02 counts their deaths, which is what the route compares.
+  In New Vegas, `0010A1FE.kill player` as console text did nothing
+  (recording 20), as `<id>.activate` never did. So the driver runs
+  `run {ref}.<line>` on the ref as its calling reference, or on the
+  console's `prid` selection when the recorder can't look the ref up. In
+  recording 19 the shots killed the first gecko in two hits. The second
+  gecko charged and dodged four shots. A stray spawn
+  (VSpawnTier1GeckoSmall50) joined, and one of its hits made the player drop
+  the rifle.
+- **The preorder boxes come at Sunny in Fallout 4.** New Vegas shows the
+  four packs' "items added" boxes in Doc's house (recording 22, 69–80 s).
+  Fallout 4 holds them until the opening ends
+  ([opening hold](fo4_pipeline.md#opening-hold)), so they open 12–16 s apart
+  as the player meets Sunny (FO4 run 6). The add-on intros (Honest Hearts,
+  Lonesome Road, Old World Blues, Dead Money), held the same way, follow:
+  seven boxes in all (run 11). A box hides the choice list and holds the
+  player still. So `choose` and `walk` take up a one-button box after 1 s
+  (`menu` and `until` wait 10 s, as a box may be the next step's own), and a
+  `walk` held by a box waits instead of counting itself stuck.
+- **Doc's psych test sometimes offered no choices** (FO4 runs 5 and 10 of
+  four from the same checkpoint): `FNV_Shared_Scene3753` reached its
+  player-dialogue phase, but the game never asked the menu to show the six
+  choices (no `ShowButtonHelp`, no "making list"). The choice INFOs have no
+  conditions, and no DLC overrides them, the scene or Doc. It is the
+  [facing rule](fo4_pipeline.md#psych-test-no-choices): the case's `look` runs
+  as the menu opens, while Doc still walks to his chair, about 7 s before the
+  choices phase. So `choose` turns back to the ref the last `look` named every
+  3 s until a `closed` step.
+- **A choice named by its tag alone** (`choose [END TUTORIAL]`) matches the
+  row that tag leads. Matching drops a leading `[tag]` before words, so the
+  bare tag first missed "[END TUTORIAL] I'VE HAD ENOUGH OF GECKOS FOR ONE
+  DAY." (FO4 run 16). `hear`/`heard` take up boxes the same way as `choose`
+  (run 13: Sunny's line waited under an add-on intro box).
+- **The automatic answer holds off** while the current *or next* step
+  answers a box. The Hardcore box opens as Doc's line ends, before the
+  `answer` step starts. The automatic answer's Down plus the step's own Down
+  chose "Yes".
+- **An exterior's non-persistent refs can't be looked up.** The recorder's
+  `LookupForm` finds nothing for the trigger outside Doc's house, the
+  tumbleweed it enables, or the bottles. `player.moveto` to the trigger did
+  nothing either: no error, the player stayed in Doc's house (recording 12).
+  So the case leaves by his front door (103E61), as a player does. In
+  Fallout 4 a `wait 3` follows the `activate`, as on FO3's load doors: the
+  door's fade (FaderMenu) comes before the loading menu, so a `ready` right
+  away passes inside Doc's house (FO4 run 3).
+  <a id="source-walk"></a>`source_case` writes each `walk`, `look` and `shoot` target's authored
+  PosX/PosY/PosZ (REFR/ACHR/ACRE exports) into the step. The driver uses the
+  live ref when it can, else that position. A `walk` sets the player 256
+  units south of it, faces north, holds W for 2.5 s, then sets the player
+  onto it. A jump straight into the trigger entered nothing, and the player's
+  own position lags a jump, so no distance is measured.
+
+<a id="fnv-story"></a>**Past Goodsprings: `tests/story/zz_fnv_story` (2026-12-05).** The
+main quest's next three quests, VMQ01, VMQ02 and VMQTops, as generated
+route cases ([how they are made](fo4_source_recording_plan.md#later)), then
+`zz_report`. They load no save of their own: they follow
+`fnv_goodsprings/02_vcg04.f4test` in the same game. `temp/queue_fnv_story.json`
+runs them in both games, as `queue_fo3_story.json` does FO3's main quest:
+`nv_story` (ours) and `fnv_story` (the original, recorded), each from a new
+character. The wide queue runs `nv_story` after `nv_goodsprings`, with
+`--from vcg04_leave_goodsprings`: that loads the `vcg02_trudy` checkpoint
+`nv_goodsprings` just made. An older checkpoint fails as soon as the profile's
+plugins change (the runner names the plugins that differ).
 
 The opening's first case runs Fallout 4's character creation
 ([character creation](fo4_pipeline.md#character-creation)): `setstage
@@ -516,11 +713,14 @@ same order, same stages, same sitters, same facing.
   makes them through the game's own menu calls, as upstream's TES4 backend
   does; a choice list per case picks the same options as the FO4 case.
 
-**Built and run (2026-11-17): the Fallout 3 recorder spike.**
-`tes_runtime/fo3_test/recorder.cpp` builds (`build.bat`, MSVC x86) into
-`F3Recorder.dll`, a FOSE plugin. `tools/live/fo3_record.py` installs it,
+**Built and run (2026-11-17): the Fallout 3 recorder spike.** Since
+2026-12-02 it records New Vegas too ([below](#source-recorder)):
+`tes_runtime/source_test/recorder.cpp` builds (`build.bat`, MSVC x86) into
+`SourceRecorder.dll`, one plugin that FOSE and NVSE both load.
+`tools/live/source_record.py --game fallout3|falloutnv` installs it,
 starts the game, prints the timeline and closes the game; `fo4_laptop
-record` runs it on the test machine.
+record` runs it on the test machine, and a `record` job runs it from
+[the queue](#queue).
 
 - **The game it runs on:** GOG Fallout 3 after the Anniversary patcher,
   which makes it 1.7.0.3 (FOSE checksum `FAEE50E7`, unknown to both FOSE
@@ -567,8 +767,8 @@ record` runs it on the test machine.
   - every quest's running flag and `GetStage`.
 - **It writes changes only,** as `ms|kind|...` lines: `cell`, `actor`,
   `pos`, `pkg`, `proc`, `sit`, `talk`, `sayto`, `ptopic`, `quest`,
-  `stage`, `cmd`.
-- **Guarded reads:** every read is guarded, and every pointer is checked
+  `stage`, `cmd`, and in New Vegas `idle`.
+- **Guarded reads (both games):** every read is guarded, and every pointer is checked
   for its form type. A reader that faults, or a package pointer that is
   not a PACK, writes one `fault|<reader>` line and stops. A wrong layout
   shows in the timeline instead of crashing the game.
@@ -580,6 +780,199 @@ record` runs it on the test machine.
   dialogue packages and conversations, or only `SayTo`, and how common a
   `talk` with no `sayto` (a line it cannot name) is. The run stopped at
   Dad's first line.
+
+<a id="source-recorder"></a>**New Vegas too (2026-12-02).** The same DLL exports
+`NVSEPlugin_Query`/`NVSEPlugin_Load` beside FOSE's, so xNVSE loads it from
+`Data\NVSE\Plugins`. A table per game holds what differs; form types,
+the process's package (`+4`), the cell's object list (`0xAC`) and the
+quest's flags, stage and EditorID (`0x3C`, `0x60`, `0x64`) are the same.
+
+| | Fallout 3 1.7.0.3 | New Vegas 1.4.0.525 (JIP LN headers) |
+|---|---|---|
+| player, DataHandler globals | `0x0107A104`, `0x0106CDCC` | `0x011DEA3C`, `0x011C3F2C` |
+| REFR base, rotZ, position, cell, extra list head | `1C`, `28`, `2C`, `3C`, `44` | `20`, `2C`, `30`, `40`, `48` |
+| actor process; DataHandler quest list | `60`; `D4` | `68`; `118` |
+| player's topic | `604` | not read (offset unknown) |
+| console lines | the hand-matched console path | NVSE's console interface, `RunScriptLine` |
+| `idle` lines | none (FOSE's headers have no AnimData) | JIP's `GetPlayedIdle`: the High or MiddleHigh process's AnimData (`+0x1C0`), its queued idle (`+0x128`, then `+0x2C`), else its current one (`+0x124`, then `+0x2C`) unless the engine's own test (`0x4985F0`) says it ended |
+
+Env vars are now `SOURCE_RECORD`, `SOURCE_RECORD_MENU`,
+`SOURCE_RECORD_CELL`. `source_record` removes an old `F3Recorder.dll`,
+so two recorders never load together.
+
+- **New Vegas quits before its first frame when the prefs name another
+  graphics card.** Under `nvse_loader.exe` (and as plain `FalloutNV.exe`,
+  Steam or GOG) it logged `calling winmain`, then `returned from winmain
+  (0)` within 2 s, and `FalloutNVLauncher.exe` started. WinMain
+  (`0x86A850`, `references/fnv_decomp` `main.cpp`) calls `0x4DA570`
+  (`renderer.cpp`). That compares the adapter Direct3D reports with the
+  quoted `sD3DDevice` in `FalloutPrefs.ini`; on a mismatch WinMain runs
+  the launcher to detect the hardware again and returns 0. The laptop's
+  prefs sync through OneDrive (`OneDrive\Documents\My Games\FalloutNV`)
+  and named the desktop's `"NVIDIA GeForce RTX 5070 Ti"`. Running the
+  launcher once (it writes `"NVIDIA GeForce RTX 3050 Laptop GPU"`) fixes
+  it until the other PC syncs its own name back. Fallout 3's prefs held
+  the laptop's name, which is why it ran. Ruled out first, each on its
+  own run: the display mode, Steam's restart check (`steam_appid.txt`,
+  `SteamAppId`/`SteamGameId`, which `source_record` still sets for a Steam
+  copy), and OneDrive placeholder files.
+- **The laptop records the GOG copy,** installed through GOG Galaxy in
+  `C:\Program Files\GOG Galaxy\Games\Fallout New Vegas`, with xNVSE copied
+  in. `Fallout.ini` there has `bAlwaysActive=1` (keeps running
+  unfocused) and empty `SIntroSequence`/`SMainMenuMovieIntro` (no intro
+  videos); the originals sit beside it as `*.before_recorder`.
+
+<a id="recorder-schema-2"></a>**Recording wide: schema 2 (2026-12-02).** Steps 1 and 2 of the
+[recording plan](fo4_source_recording_plan.md#order). The recorder now writes
+everything every run, so a route is not recorded again for a missing field.
+New lines:
+
+| Line | What | Games |
+|---|---|---|
+| `schema\|2\|recorder 2` | the schema and recorder version, after `start` | both |
+| `mod\|<index>\|<plugin>` | the load order, once loaded (DataHandler's mod list, `+0x210` NV, `+0x19C` FO3) | both |
+| `loaded\|<ref>\|1/0` | an actor coming into or leaving the loaded set | both |
+| `pos\|<ref>\|x\|y\|z\|heading` | one decimal, heading in degrees; every 100 ms within 4,000 units of the player, every second beyond, when moved | both |
+| `obj\|<quest>\|<id>\|<objective>\|<status>` | each objective's status (1 shown, 3 shown and completed): the quest's `+0x4C` list entries that point back at it (`+0x10`), status at `+0x20` | both (FO3's status offset unconfirmed) |
+| `var\|<quest>\|<id>\|<var>\|<value>` | quest script variables (`+0x5C` event list, `+0x0C` its variables); whole numbers on change, fractions at most once a second | both |
+| `global\|<id>\|<value>` | every global on change, except GameHour and GameDaysPassed | both |
+| `gtime\|<days>` | GameDaysPassed, at most once a second | both |
+| `line\|<speaker>\|<INFO>\|begin/end\|<caller>,<its caller>` | every line spoken: a hook at JIP's RunResultScript seam (`0x61F184`), whose 12 bytes are checked first; the two return addresses above `TESTopicInfo::RunResult` (recorder 5) name the engine path that ran the script | NV |
+| `ev\|<event>\|<ref>\|<form>` | xNVSE's game events through its event manager (interface 8): activate, trigger enter/leave, hit, death, murder, combat start/end, package start/done/change, load, SayTo done, add, drop, open, close, enable, disable | NV |
+| `menus\|<id>,...` | the open menus by ID (InterfaceManager `0x11D8A80`, its menu stack at `+0x114`), on change | NV |
+| `answer\|1001\|<key>` | Down, then Enter, on a message box once a second (`MenuTapKey`), when `SOURCE_RECORD_ANSWER` is set: `source_record` sets it unless `--keep-messages` | NV |
+
+All of a quest's state (running, stage, objectives, variables) and every
+global are written once at the first sample, then on change. New Vegas's
+loaded actors come from the process manager (`0x11E0E80`: its high and
+middle-high lists); Fallout 3 still reads the player's cell, since FOSE has
+no process-manager layout. `source_record` writes `<timeline>.run.json`
+beside the timeline: the exe, extender and recorder by size and SHA-1, each
+`mod` line's plugin by size and CRC-32, and the run's settings.
+
+What the first runs (2026-12-02, GOG New Vegas, xNVSE 6.4.2) showed:
+
+- **Proven:** `line` (the Prospector Saloon's radio, INFO `0016B80F`
+  begun and ended), `idle` (`SitChairLeanBackA` on a seated NPC, others
+  starting and stopping), `ev` (in the first seconds about 1,770
+  `onpackagestart`, 870 `onload`, a trigger entry), the full first state
+  (641 quests, 1,479 objectives, about 4,500 variables, 254 globals), 11
+  plugins with their CRCs. No faults.
+- **The DLCs' new-game message boxes pause the game.** After `coc` from
+  the menu, each DLC pack ("Caravan Pack items added to inventory") opens a
+  message box, and the game waits for OK. With nothing to press it, the
+  game paused and a changes-only timeline went quiet a second into the
+  cell (a screenshot from the desktop session showed it). Enter alone does
+  nothing; Down then Enter closes each box. `--cell` lines now wait until
+  no menu has been open for 5 s, after the boxes. `source_record` warns
+  when the timeline is unchanged for its last 20 s.
+- **The launcher resets the INIs:** running `FalloutNVLauncher.exe` (the
+  `sD3DDevice` fix above) rewrote `FalloutPrefs.ini` fullscreen and dropped
+  `bAlwaysActive` from `Fallout.ini`, which is marked read-only on the
+  laptop. Both were set again, keeping the read-only flag.
+- **xNVSE 6.4.2 has no `oncellattach`/`oncelldetach`;** setting a handler
+  for an unknown event logs a script error, and the first run with them
+  never reached its first frame. They are left out.
+- **Not yet seen:** a console `activate` on Doc Mitchell opened no
+  dialogue and wrote no `onactivate` (see schema 3 below for why). Fallout
+  3 runs the same schema except `line`, `ev`, `menus` and `idle`, and
+  still reads only the player's cell; not run yet on this build.
+
+<a id="recorder-schema-3"></a>**Cases in the original games: schema 3
+(2026-12-02).** Steps 3 and 4 of the
+[recording plan](fo4_source_recording_plan.md#order). `source_record
+--case <files>` (or a queue `record` job's `case`, `repeat`, `sex`) has
+`source_case` turn Fallout 4 story cases into a `.srcase` step file, and
+the recorder's case driver (`tes_runtime/source_test/case.cpp`) runs it
+from the main menu. `source_timeline` turns a timeline, or our Fallout 4
+trace, into the [shared format](fo4_source_recording_plan.md#format). New
+lines:
+
+| Line | What |
+|---|---|
+| `casefile\|<cases>\|<path>` | the step file read |
+| `case\|<name>\|begin/passed/failed\|<line>\|<why>` | each case; a failed step ends its case |
+| `step\|<line>\|<verb> <rest>` | each step as it starts |
+| `cases\|<passed>\|<failed>` | all cases done: `source_record` ends the run here |
+| `cmd\|<line>[ on <ref>]` | every console line the driver ran |
+| `note\|skipped/check failed\|<line>\|<text>` | a step only Fallout 4 has, or a `check` that did not hold |
+| `jump\|<ref>` | a `walk` done as a `moveto` |
+| `topics\|<INFO>:<DIAL>,...` | the dialogue menu's offered topics, on change (NV) |
+| `chose\|<INFO>\|<DIAL>\|<said>` | a topic the driver picked (NV), and the INFO the game said for it: another one when a speech challenge was lost ([Butch's](fo4_source_recording_plan.md#speech-roll)) |
+| `ui\|<mode>\|<pending>\|<ref>` | the interface mode and pending menu request, on change (NV) |
+
+What the runs on the laptop showed (GOG New Vegas, xNVSE 6.4.2):
+
+- **Proven on Easy Pete** (Prospector Saloon, `temp/fnv_case_12.log`):
+  `talk` opened the dialogue menu and his greeting `00104C60` was heard
+  begun and ended; `topics` listed four; `choose` picked `00105159` and its
+  line `0010515C` was heard; `bye` picked GOODBYE and the menu closed;
+  `expect` and `check` (a failing `check` noted, not fatal) worked; the case
+  passed and the run ended on `cases`.
+- **A console line on a ref must get the ref, not the text
+  `00104C6D.activate player`.** NVSE's `RunScriptLine` takes the calling
+  ref; the text form never ran on the NPC. With the ref passed, `activate`
+  fired `onactivate`.
+- **A script `Activate` on an NPC never opens dialogue** unless its script
+  has an OnActivate block (GECK wiki, Activate: it can even stop the
+  player talking to that NPC later). `talk` has the NPC run
+  `StartConversation player GREETING` instead.
+- **Trudy won't talk on the first visit:** Joe Cobb stands in front of her
+  in their argument scene, and she has no package. Pick a free NPC for a
+  driver check.
+- **Tab does not leave New Vegas dialogue;** `bye` picks the first offered
+  topic whose INFO has the Goodbye flag (TESTopicInfo `flags1` +0x25, bit 1;
+  GOODBYE 000000D4 when none has it). Then it waits for that line to end and
+  the menu to close. Trudy's welcome (104C5B) offers no GOODBYE: its seven topics
+  include 104C4C, whose INFO has the flag (recording 22).
+- **Not run yet:** `answer`, `save`/`load`, `unless`, and Fallout 3. Its
+  driver reads no menus, so `talk` and `choose` fail their case there, and
+  it runs a line on a ref as the text `<id>.<line>`, the form that never
+  ran on the ref in New Vegas.
+
+<a id="recorder-schema-4"></a>**The opening from New: schema 4 (2026-12-02).** Step 5 of the
+[recording plan](fo4_source_recording_plan.md#order). New line:
+`done|<quest EDID>|<quest>|<stage>`, written when a stage's done flag
+flips (`TESQuest+0x44`, its stage list, each `{stage, isDone}`), so a
+stage set and passed between two samples still shows. New steps:
+
+| Step | What |
+|---|---|
+| `newgame <s>` | from the main menu: New, then Yes, then Escape to skip the intro movie and to close the start menu the skip leaves open; done in the first cell with no start menu |
+| `dismiss <s> <menu> [key]` | taps a key (Enter) in a menu until it closes: the name entry |
+| `click <s> <menu> <text>` | the menu's own `HandleClick` on the tile showing `text`, or the nearest ancestor with an id: the Reflectron's NEXT and DONE |
+| `click <s> <menu> #<id>` | `HandleClick(id, none)`: a 3D menu's buttons, the Vit-o-matic's (2 raises a value, 4 is done once every point is spent; fnv_decomp `lovetestermenu.cpp`) |
+
+`activate` now runs `activate player 1`: without the 1 the console line
+skips the object's OnActivate block (GECK wiki, Activate), so the
+Vit-o-matic's script never opened its menu.
+
+What getting a new game going showed:
+
+- **Enter on the main menu runs Continue,** whatever is selected ("No
+  valid save game found."); `MenuTapKey` Down does not move the selection.
+  Selecting New (`ListBox::SetSelectedTile`) and pointing the interface's
+  active tile at it changed nothing. The mouse's path does work: the start
+  menu's click handler (`0x7CE9B0`) with New's tile.
+- **The start menu takes no click for its first ~50 s** (a click faulted
+  inside the tile-value lookup); the list taking a selection marks it ready.
+- **New opens a Yes/No list in the start menu,** not a message box: its
+  second option list. Yes starts the game.
+- **The intro movie (`VCG00` stage 0, `PlayBink "FNVIntro.bik"`) is skipped
+  by a tapped Escape,** not a held one. A skipped movie leaves the start
+  menu open, which pauses the game on a white screen until Escape closes
+  it. Clearing `sIntroMovie` instead hung the game; it is back.
+- **Message boxes need no step:** `source_record` answers them.
+- **`choose` clicks only while the topic list is shown** (`DialogMenu`
+  +0x28 `eDialogState` 2). While a line is said, the old list stays in
+  memory, and a click on it runs that topic's script again
+  ([the psych test](fo4_source_recording_plan.md#diff)).
+- **`record` does not send the checkout;** `fo4_laptop push` does (it also
+  stops a Fallout 4 game, not New Vegas). A New Vegas run outlives a
+  killed ssh; end its `local-record` process on the laptop before the next.
+- **The whole opening runs:** `temp/source_cases/opening_full.srcase` (New to VCG01 110)
+  passed every case. What the diff found against our build:
+  [the diff](fo4_source_recording_plan.md#diff).
 
 Only the timing of each event differs between the two games, so the diff
 compares order and relationships, not seconds: Dad's reply after the

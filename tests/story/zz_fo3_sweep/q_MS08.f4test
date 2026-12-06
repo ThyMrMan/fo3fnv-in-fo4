@@ -1,0 +1,129 @@
+# FNV_MS08 (source MS08): 8 stages
+case MS08
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MS08 == 1 | run startquest FNV_MS08
+check until 10 GetQuestRunning FNV_MS08 == 1 | FNV_MS08 start
+check errors | FNV_MS08 start
+# stage 1 route activate: object script MS08NoteScript
+# stage 1 else activate: object script MS08NoteScript
+# stage 1 else activate: object script MS08NoteScript
+unless GetStageDone FNV_MS08 1 == 1 | check run player.moveto {Fallout3.esm:00023A19} | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | check look {Fallout3.esm:00023A19} | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | check activate {Fallout3.esm:00023A19} | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | check run player.moveto {Fallout3.esm:00023A19} | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | check look {Fallout3.esm:00023A19} | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | check activate {Fallout3.esm:00023A19} | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | check run player.moveto {Fallout3.esm:00023A19} | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | check look {Fallout3.esm:00023A19} | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | check activate {Fallout3.esm:00023A19} | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | check until 10 GetStageDone FNV_MS08 1 == 1 | FNV_MS08 stage 1: the route
+unless GetStageDone FNV_MS08 1 == 1 | run setstage FNV_MS08 1
+check until 10 GetStageDone FNV_MS08 1 == 1 | FNV_MS08 stage 1
+check errors | FNV_MS08 stage 1
+# stage 2 route talk: info 000259CC
+# stage 2 else talk: info 00025A4C
+# stage 2 else talk: info 00025A4E
+unless GetStageDone FNV_MS08 2 == 1 | unless GetGlobalValue TES4QVar_MS08_androidKnowledge == 1 | check run player.moveto {Fallout3.esm:00023A19} | FNV_MS08 stage 2: the route
+unless GetStageDone FNV_MS08 2 == 1 | unless GetGlobalValue TES4QVar_MS08_androidKnowledge == 1 | check look {Fallout3.esm:00023A19} | FNV_MS08 stage 2: the route
+unless GetStageDone FNV_MS08 2 == 1 | unless GetGlobalValue TES4QVar_MS08_androidKnowledge == 1 | check activate {Fallout3.esm:00023A19} | FNV_MS08 stage 2: the route
+unless GetStageDone FNV_MS08 2 == 1 | check until 10 GetGlobalValue TES4QVar_MS08_androidKnowledge == 1 | FNV_MS08 stage 2: the route
+unless GetStageDone FNV_MS08 2 == 1 | unless GetGlobalValue TES4QVar_MS08_androidKnowledge == 1 | check run set TES4QVar_MS08_androidKnowledge to 1 | FNV_MS08 stage 2: the route
+unless GetStageDone FNV_MS08 2 == 1 | check run player.moveto {Fallout3.esm:00025FFF} | FNV_MS08 stage 2: talk 1 with Knick Knack
+unless GetStageDone FNV_MS08 2 == 1 | check look {Fallout3.esm:00025FFF} | FNV_MS08 stage 2: talk 1 with Knick Knack
+unless GetStageDone FNV_MS08 2 == 1 | check talk 30 {Fallout3.esm:00025FFF} | FNV_MS08 stage 2: talk 1 with Knick Knack
+unless GetStageDone FNV_MS08 2 == 1 | check look {Fallout3.esm:00025FFF} | FNV_MS08 stage 2: talk 1 with Knick Knack
+unless GetStageDone FNV_MS08 2 == 1 | check choose 20 Do you know anything about an android from the Commonwealth? | FNV_MS08 stage 2: talk 1 with Knick Knack
+unless GetStageDone FNV_MS08 2 == 1 | check heard 60 Knick Knack 000259CC | FNV_MS08 stage 2: talk 1 with Knick Knack
+unless GetStageDone FNV_MS08 2 == 1 | check bye | FNV_MS08 stage 2: talk 1 with Knick Knack
+unless GetStageDone FNV_MS08 2 == 1 | check run player.moveto {Fallout3.esm:0002D2BC} | FNV_MS08 stage 2: talk 2 with Moira Brown
+unless GetStageDone FNV_MS08 2 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS08 stage 2: talk 2 with Moira Brown
+unless GetStageDone FNV_MS08 2 == 1 | check talk 30 {Fallout3.esm:0002D2BC} | FNV_MS08 stage 2: talk 2 with Moira Brown
+unless GetStageDone FNV_MS08 2 == 1 | check look {Fallout3.esm:0002D2BC} | FNV_MS08 stage 2: talk 2 with Moira Brown
+unless GetStageDone FNV_MS08 2 == 1 | check choose 20 Do you know anything about an android from the Commonwealth? | FNV_MS08 stage 2: talk 2 with Moira Brown
+unless GetStageDone FNV_MS08 2 == 1 | check heard 60 Moira Brown 00025A4C | FNV_MS08 stage 2: talk 2 with Moira Brown
+unless GetStageDone FNV_MS08 2 == 1 | check bye | FNV_MS08 stage 2: talk 2 with Moira Brown
+unless GetStageDone FNV_MS08 2 == 1 | check run player.moveto {Fallout3.esm:0001E750} | FNV_MS08 stage 2: talk 3 with Seagrave Holmes
+unless GetStageDone FNV_MS08 2 == 1 | check look {Fallout3.esm:0001E750} | FNV_MS08 stage 2: talk 3 with Seagrave Holmes
+unless GetStageDone FNV_MS08 2 == 1 | check talk 30 {Fallout3.esm:0001E750} | FNV_MS08 stage 2: talk 3 with Seagrave Holmes
+unless GetStageDone FNV_MS08 2 == 1 | check look {Fallout3.esm:0001E750} | FNV_MS08 stage 2: talk 3 with Seagrave Holmes
+unless GetStageDone FNV_MS08 2 == 1 | check choose 20 Do you know anything about an android from the Commonwealth? | FNV_MS08 stage 2: talk 3 with Seagrave Holmes
+unless GetStageDone FNV_MS08 2 == 1 | check heard 60 Seagrave Holmes 00025A4E | FNV_MS08 stage 2: talk 3 with Seagrave Holmes
+unless GetStageDone FNV_MS08 2 == 1 | check bye | FNV_MS08 stage 2: talk 3 with Seagrave Holmes
+unless GetStageDone FNV_MS08 2 == 1 | check until 10 GetStageDone FNV_MS08 2 == 1 | FNV_MS08 stage 2: the route
+unless GetStageDone FNV_MS08 2 == 1 | run setstage FNV_MS08 2
+check until 10 GetStageDone FNV_MS08 2 == 1 | FNV_MS08 stage 2
+check errors | FNV_MS08 stage 2
+# stage 3 route wait: stage MS08
+unless GetStageDone FNV_MS08 3 == 1 | check until 10 GetStageDone FNV_MS08 3 == 1 | FNV_MS08 stage 3: the route
+unless GetStageDone FNV_MS08 3 == 1 | run setstage FNV_MS08 3
+check until 10 GetStageDone FNV_MS08 3 == 1 | FNV_MS08 stage 3
+check errors | FNV_MS08 stage 3
+# stage 4 route wait: stage MS08
+unless GetStageDone FNV_MS08 4 == 1 | check until 10 GetStageDone FNV_MS08 4 == 1 | FNV_MS08 stage 4: the route
+unless GetStageDone FNV_MS08 4 == 1 | run setstage FNV_MS08 4
+check until 10 GetStageDone FNV_MS08 4 == 1 | FNV_MS08 stage 4
+check errors | FNV_MS08 stage 4
+# stage 10 route talk: info 0005FA11
+unless GetStageDone FNV_MS08 10 == 1 | check run player.moveto {Fallout3.esm:0001E753} | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check look {Fallout3.esm:0001E753} | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check talk 30 {Fallout3.esm:0001E753} | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check look {Fallout3.esm:0001E753} | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check choose 20 Sure. I'll look into finding your android for you. || I'm listening. | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check choose 20 Cut to the chase, Zimmer. What's the job? || - | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check choose 20 Enough techno-babble, Zimmer. Just tell me what you want me to do. || - | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check choose 20 Tell me, Zimmer. Is your wallet as big as your mouth? || - | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check choose 20 Sure. I'll look into finding your android for you. || - | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check heard 60 Dr. Zimmer 0005FA11 | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check bye | FNV_MS08 stage 10: talk 1 with Dr. Zimmer
+unless GetStageDone FNV_MS08 10 == 1 | check until 10 GetStageDone FNV_MS08 10 == 1 | FNV_MS08 stage 10: the route
+unless GetStageDone FNV_MS08 10 == 1 | run setstage FNV_MS08 10
+check until 10 GetStageDone FNV_MS08 10 == 1 | FNV_MS08 stage 10
+check errors | FNV_MS08 stage 10
+# stage 15 route talk: info 000C84F2
+# stage 15 else talk: info 000C84F4
+unless GetStageDone FNV_MS08 15 == 1 | check until 10 GetGlobalValue TES4QVar_MS08Fin_VictoriaTalk == 0 | FNV_MS08 stage 15: the route
+unless GetStageDone FNV_MS08 15 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_VictoriaTalk == 0 | check run set TES4QVar_MS08Fin_VictoriaTalk to 0 | FNV_MS08 stage 15: the route
+unless GetStageDone FNV_MS08 15 == 1 | check run player.moveto {Fallout3.esm:000C81F2} | FNV_MS08 stage 15: talk 1 with Victoria Watts
+unless GetStageDone FNV_MS08 15 == 1 | check look {Fallout3.esm:000C81F2} | FNV_MS08 stage 15: talk 1 with Victoria Watts
+unless GetStageDone FNV_MS08 15 == 1 | check talk 30 {Fallout3.esm:000C81F2} | FNV_MS08 stage 15: talk 1 with Victoria Watts
+unless GetStageDone FNV_MS08 15 == 1 | check look {Fallout3.esm:000C81F2} | FNV_MS08 stage 15: talk 1 with Victoria Watts
+unless GetStageDone FNV_MS08 15 == 1 | check choose 20 What I do with my own time is my own goddamn business. | FNV_MS08 stage 15: talk 1 with Victoria Watts
+unless GetStageDone FNV_MS08 15 == 1 | check choose 20 This conversation's over, Ms. Watts. Now step aside. || What would you have me do? | FNV_MS08 stage 15: talk 1 with Victoria Watts
+unless GetStageDone FNV_MS08 15 == 1 | check heard 60 Victoria Watts 000C84F2,000C84F4 | FNV_MS08 stage 15: talk 1 with Victoria Watts
+unless GetStageDone FNV_MS08 15 == 1 | check bye | FNV_MS08 stage 15: talk 1 with Victoria Watts
+unless GetStageDone FNV_MS08 15 == 1 | check until 10 GetStageDone FNV_MS08 15 == 1 | FNV_MS08 stage 15: the route
+unless GetStageDone FNV_MS08 15 == 1 | run setstage FNV_MS08 15
+check until 10 GetStageDone FNV_MS08 15 == 1 | FNV_MS08 stage 15
+check errors | FNV_MS08 stage 15
+# stage 20 route wait: stage MS08
+unless GetStageDone FNV_MS08 20 == 1 | check until 10 GetStageDone FNV_MS08 20 == 1 | FNV_MS08 stage 20: the route
+unless GetStageDone FNV_MS08 20 == 1 | run setstage FNV_MS08 20
+check until 10 GetStageDone FNV_MS08 20 == 1 | FNV_MS08 stage 20
+check errors | FNV_MS08 stage 20
+# stage 200 route talk: info 000911A3
+# stage 200 else wait: quest script MS08FinQuestScript
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check run player.moveto {Fallout3.esm:0001DB54} | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check look {Fallout3.esm:0001DB54} | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check talk 30 {Fallout3.esm:0001DB54} | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check look {Fallout3.esm:0001DB54} | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check choose 20 Threaten me all you want, but it won't change the truth! || We need to talk. || Threaten me all you want, but I have pictures and an audio testimony! | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check choose 20 You're a robot from the Commonwealth. You belong to a man named Zimmer. || I’m sorry about this, I really am. But it’s true. You’re not human. || - | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check choose 20 Threaten me all you want, but it won't change the truth! || Sorry Harkness, but this is the only way. Activate A3-21 Recall Code Violet. || - | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check choose 20 What are you going to do about Zimmer? He's the one you were running away from. || - | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check choose 20 Actually, I was hoping you'd let me kill him. || - | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check heard 60 Harkness 000257BA,000257BC | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check bye | FNV_MS08 stage 200: talk 1 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | check until 10 GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | FNV_MS08 stage 200: the route
+unless GetStageDone FNV_MS08 200 == 1 | unless GetGlobalValue TES4QVar_MS08Fin_playerOkayToKillZimmer == 1 | check run set TES4QVar_MS08Fin_playerOkayToKillZimmer to 1 | FNV_MS08 stage 200: the route
+unless GetStageDone FNV_MS08 200 == 1 | check run player.moveto {Fallout3.esm:0001DB54} | FNV_MS08 stage 200: talk 2 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | check look {Fallout3.esm:0001DB54} | FNV_MS08 stage 200: talk 2 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | check talk 30 {Fallout3.esm:0001DB54} | FNV_MS08 stage 200: talk 2 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | check look {Fallout3.esm:0001DB54} | FNV_MS08 stage 200: talk 2 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | check heard 60 Harkness 000911A3 | FNV_MS08 stage 200: talk 2 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | check bye | FNV_MS08 stage 200: talk 2 with Harkness
+unless GetStageDone FNV_MS08 200 == 1 | check until 60 GetStageDone FNV_MS08 200 == 1 | FNV_MS08 stage 200: the route
+unless GetStageDone FNV_MS08 200 == 1 | run setstage FNV_MS08 200
+check until 10 GetStageDone FNV_MS08 200 == 1 | FNV_MS08 stage 200
+check errors | FNV_MS08 stage 200
+end

@@ -97,6 +97,21 @@ def test_an_until_waits_at_the_run_speed_and_restores_it(monkeypatch, speed, sen
     assert lines == sent
 
 
+@pytest.mark.parametrize('printed, value', [('GetStage >> 30.00', 30.0), ('Lucas Simms is in combat', 1.0),
+                                            ('Lucas Simms is not in combat', 0.0)])
+def test_a_query_reads_a_value_or_the_combat_sentence(monkeypatch, printed, value):
+    """`>> value`, or IsInCombat's sentence, as a number."""
+    monkeypatch.setattr(C.T, 'send', lambda bridge, line: printed)
+    assert C.query(None, 'x') == value
+
+
+def test_a_query_with_neither_fails(monkeypatch):
+    """Any other sentence is a case failure."""
+    monkeypatch.setattr(C.T, 'send', lambda bridge, line: 'Unknown function')
+    with pytest.raises(C.CaseFailed):
+        C.query(None, 'x')
+
+
 def test_condition_needs_an_operator():
     """`<query> <op> <value>` splits; a missing operator is a case failure."""
     text, compare, value = C.condition('GetStage FNV_CG02 >= 35')
@@ -117,6 +132,18 @@ def test_hear_matches_new_complete_trace_lines(tmp_path):
     assert trace.heard == [('Dad', '0001F387', 'Begin')]
     with pytest.raises(C.CaseFailed):
         C.hear(trace, '0.5 Dad 00000001')
+
+
+def test_the_trace_counts_new_hits_by_ref(tmp_path):
+    """Only this run's whole `Hit` lines count, by the hit ref's FormID, whether or not it has an EditorID."""
+    log = tmp_path / 'Papyrus.0.log'
+    log.write_text("TES4TRACE|1.0|Hit|[T < (0810A208)>] 'Bottle'|[Actor <playerRef (00000014)>]|\n", encoding='utf-8')
+    trace = C.Trace(log)
+    with open(log, 'a', encoding='utf-8') as f:
+        f.write("[t] TES4TRACE|2.0|Hit|[T < (0810A208)>] 'Bottle'|[Actor <playerRef (00000014)>]|\n")
+        f.write("[t] TES4TRACE|2.1|Hit|[T <FNV_B (0810a209)>] 'Bottle'|[Actor <playerRef (00000014)>]|\n")
+        f.write("[t] TES4TRACE|2.2|Hit|[T < (0810A208)>] 'Bot")
+    assert (trace.hits_on('0810A208'), trace.hits_on('0810A209'), trace.hits_on('0810A207')) == (1, 1, 0)
 
 
 def test_hear_takes_a_speaker_name_of_several_words(tmp_path):
@@ -289,3 +316,25 @@ def test_a_relaunch_resumes_from_the_last_passing_cases_checkpoint(monkeypatch):
     run = C.Run(None, None, None, 'start', {'SEX': 'male'}, True)
     C.run_all(run, [C.Case(name, []) for name in 'abc'])
     assert loads == ['start', 'f3nvtest_a_male']
+
+
+def test_a_case_passing_after_a_failure_makes_no_checkpoint(monkeypatch):
+    """A passes (saved), B fails, C passes: C's save would lack B's effects, so only A's is made."""
+    written = []
+
+    class Saves:
+        """Records each checkpoint written."""
+
+        def write(self, bridge, name):
+            """Writes `name`; True."""
+            written.append(name)
+            return True
+
+    monkeypatch.setattr(C, 'run_case', lambda game, case: 'broke' if case.name == 'b' else '')
+    monkeypatch.setattr(C, 'snapshot', lambda game, case: None)
+    monkeypatch.setattr(C, 'at_menu', lambda game: False)
+    evidence = type('Evidence', (), {'failure': lambda self, *a: None})()
+    run, game, results = C.Run(None, Saves(), evidence, 'start', {'SEX': 'male'}, True), C.Game(None, None, None, None), []
+    for name in 'abc':
+        C.play(run, game, C.Case(name, []), results)
+    assert written == ['f3nvtest_a_male'] and [f for _, f in results] == ['', 'broke', '']

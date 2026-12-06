@@ -1,0 +1,137 @@
+# FNV_MQ03 (source MQ03): 10 stages
+case MQ03
+load f3nvtest_cg04_exit_male
+# start route gap: no route
+unless GetQuestRunning FNV_MQ03 == 1 | run startquest FNV_MQ03
+check until 10 GetQuestRunning FNV_MQ03 == 1 | FNV_MQ03 start
+check errors | FNV_MQ03 start
+# stage 0 route gap: no route
+unless GetStageDone FNV_MQ03 0 == 1 | run setstage FNV_MQ03 0
+check until 10 GetStageDone FNV_MQ03 0 == 1 | FNV_MQ03 stage 0
+check errors | FNV_MQ03 stage 0
+# stage 10 route wait: stage MQ03
+unless GetStageDone FNV_MQ03 10 == 1 | check until 10 GetStageDone FNV_MQ03 10 == 1 | FNV_MQ03 stage 10: the route
+unless GetStageDone FNV_MQ03 10 == 1 | run setstage FNV_MQ03 10
+check until 10 GetStageDone FNV_MQ03 10 == 1 | FNV_MQ03 stage 10
+check errors | FNV_MQ03 stage 10
+# stage 20 route talk: info 00046963
+# stage 20 else talk: info 00046962
+# stage 20 else talk: info 00046BAC
+unless GetStageDone FNV_MQ03 20 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_HarknessInfo == 0 | FNV_MQ03 stage 20: the route
+unless GetStageDone FNV_MQ03 20 == 1 | unless GetGlobalValue TES4QVar_MQ03_HarknessInfo == 0 | check run set TES4QVar_MQ03_HarknessInfo to 0 | FNV_MQ03 stage 20: the route
+unless GetStageDone FNV_MQ03 20 == 1 | check run player.moveto {Fallout3.esm:0001DB54} | FNV_MQ03 stage 20: talk 1 with Harkness
+unless GetStageDone FNV_MQ03 20 == 1 | check look {Fallout3.esm:0001DB54} | FNV_MQ03 stage 20: talk 1 with Harkness
+unless GetStageDone FNV_MQ03 20 == 1 | check talk 30 {Fallout3.esm:0001DB54} | FNV_MQ03 stage 20: talk 1 with Harkness
+unless GetStageDone FNV_MQ03 20 == 1 | check look {Fallout3.esm:0001DB54} | FNV_MQ03 stage 20: talk 1 with Harkness
+unless GetStageDone FNV_MQ03 20 == 1 | check choose 20 I'm looking for my father. || Oh, I'm just wandering around. || I'm looking for a Doctor Li. | FNV_MQ03 stage 20: talk 1 with Harkness
+unless GetStageDone FNV_MQ03 20 == 1 | check choose 20 He doesn't live here. He came here to see Doctor Li. || Hey, it's no big deal. I just need to see her for a minute, and I'll be gone. || - | FNV_MQ03 stage 20: talk 1 with Harkness
+unless GetStageDone FNV_MQ03 20 == 1 | check heard 60 Harkness 00046963,00046962,00046BAC | FNV_MQ03 stage 20: talk 1 with Harkness
+unless GetStageDone FNV_MQ03 20 == 1 | check bye | FNV_MQ03 stage 20: talk 1 with Harkness
+unless GetStageDone FNV_MQ03 20 == 1 | check until 10 GetStageDone FNV_MQ03 20 == 1 | FNV_MQ03 stage 20: the route
+unless GetStageDone FNV_MQ03 20 == 1 | run setstage FNV_MQ03 20
+check until 10 GetStageDone FNV_MQ03 20 == 1 | FNV_MQ03 stage 20
+check errors | FNV_MQ03 stage 20
+# stage 30 route talk: info 00043DFD
+# stage 30 else talk: info 00044930
+# stage 30 else talk: info 0004492E
+unless GetStageDone FNV_MQ03 30 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_PurityVisit == 0 | FNV_MQ03 stage 30: the route
+unless GetStageDone FNV_MQ03 30 == 1 | unless GetGlobalValue TES4QVar_MQ03_PurityVisit == 0 | check run set TES4QVar_MQ03_PurityVisit to 0 | FNV_MQ03 stage 30: the route
+unless GetStageDone FNV_MQ03 30 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check choose 20 I'm trying to find my father. Have you seen him? | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check choose 20 Screw the Vault. I'm not staying cooped up in there. | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check choose 20 I'm sorry. Could you please tell me where he's gone? || Then stop wasting my time and tell me where he is. | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check choose 20 Where is this old lab of yours? || Then tell me where this lab is, so I can get going. | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check choose 20 If my father is there. I need to go after him. || I don't need a lecture. I just need to know where to go. || - | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check heard 60 Doctor Li 00043DFD,00044930,0004492E | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check bye | FNV_MQ03 stage 30: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 30 == 1 | check until 10 GetStageDone FNV_MQ03 30 == 1 | FNV_MQ03 stage 30: the route
+unless GetStageDone FNV_MQ03 30 == 1 | run setstage FNV_MQ03 30
+check until 10 GetStageDone FNV_MQ03 30 == 1 | FNV_MQ03 stage 30
+check errors | FNV_MQ03 stage 30
+# stage 40 route talk: info 0009DEF0
+# stage 40 else wait: quest script MQ03Script
+unless GetStageDone FNV_MQ03 40 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_PurityVisit == 1 | FNV_MQ03 stage 40: the route
+unless GetStageDone FNV_MQ03 40 == 1 | unless GetGlobalValue TES4QVar_MQ03_PurityVisit == 1 | check run set TES4QVar_MQ03_PurityVisit to 1 | FNV_MQ03 stage 40: the route
+unless GetStageDone FNV_MQ03 40 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check choose 20 I'm trying to find my father. Have you seen him? | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check choose 20 Screw the Vault. I'm not staying cooped up in there. | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check choose 20 I'm sorry. Could you please tell me where he's gone? | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check choose 20 I've been to Project Purity. He wasn't there. | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check heard 60 Doctor Li 0009DEF0 | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check bye | FNV_MQ03 stage 40: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 40 == 1 | check until 60 GetStageDone FNV_MQ03 40 == 1 | FNV_MQ03 stage 40: the route
+unless GetStageDone FNV_MQ03 40 == 1 | run setstage FNV_MQ03 40
+check until 10 GetStageDone FNV_MQ03 40 == 1 | FNV_MQ03 stage 40
+check errors | FNV_MQ03 stage 40
+# stage 50 route talk: info 0009DEF1
+unless GetStageDone FNV_MQ03 50 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | FNV_MQ03 stage 50: the route
+unless GetStageDone FNV_MQ03 50 == 1 | unless GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | check run set TES4QVar_MQ03_HoloRead to 1 | FNV_MQ03 stage 50: the route
+unless GetStageDone FNV_MQ03 50 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check choose 20 I'm trying to find my father. Have you seen him? | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check choose 20 Screw the Vault. I'm not staying cooped up in there. | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check choose 20 I'm sorry. Could you please tell me where he's gone? | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check choose 20 I've been to the lab. He wasn't there. Just some old holotapes... | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check heard 60 Doctor Li 0009DEF1 | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check bye | FNV_MQ03 stage 50: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 50 == 1 | check until 10 GetStageDone FNV_MQ03 50 == 1 | FNV_MQ03 stage 50: the route
+unless GetStageDone FNV_MQ03 50 == 1 | run setstage FNV_MQ03 50
+check until 10 GetStageDone FNV_MQ03 50 == 1 | FNV_MQ03 stage 50
+check errors | FNV_MQ03 stage 50
+# stage 60 route talk: info 00047417
+# stage 60 else talk: info 00047415
+# stage 60 else talk: info 00047418
+unless GetStageDone FNV_MQ03 60 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | FNV_MQ03 stage 60: the route
+unless GetStageDone FNV_MQ03 60 == 1 | unless GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | check run set TES4QVar_MQ03_HoloRead to 1 | FNV_MQ03 stage 60: the route
+unless GetStageDone FNV_MQ03 60 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ03 stage 60: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 60 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ03 stage 60: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 60 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ03 stage 60: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 60 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ03 stage 60: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 60 == 1 | check choose 20 I know my father came to see you. I need to know where he is right now. | FNV_MQ03 stage 60: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 60 == 1 | check choose 20 His notes said something about Vault 112. Do you know where it is? || His notes referenced someone named Dr. Braun. What can you tell me about him? || He's not at the lab. He left to go find something called a G.E.C.K. | FNV_MQ03 stage 60: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 60 == 1 | check heard 60 Doctor Li 00047417,00047415,00047418 | FNV_MQ03 stage 60: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 60 == 1 | check bye | FNV_MQ03 stage 60: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ03 60 == 1 | check until 10 GetStageDone FNV_MQ03 60 == 1 | FNV_MQ03 stage 60: the route
+unless GetStageDone FNV_MQ03 60 == 1 | run setstage FNV_MQ03 60
+check until 10 GetStageDone FNV_MQ03 60 == 1 | FNV_MQ03 stage 60
+check errors | FNV_MQ03 stage 60
+# stage 65 route talk: info 0009296B
+# stage 65 else activate: object script MQ04PlayerPodShellScript
+unless GetStageDone FNV_MQ03 65 == 1 | check run player.moveto {Fallout3.esm:00014F83} | FNV_MQ03 stage 65: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 65 == 1 | check look {Fallout3.esm:00014F83} | FNV_MQ03 stage 65: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 65 == 1 | check talk 30 {Fallout3.esm:00014F83} | FNV_MQ03 stage 65: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 65 == 1 | check look {Fallout3.esm:00014F83} | FNV_MQ03 stage 65: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 65 == 1 | check heard 60 Robobrain 0009296B | FNV_MQ03 stage 65: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 65 == 1 | check bye | FNV_MQ03 stage 65: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 65 == 1 | check run player.moveto {Fallout3.esm:000B3656} | FNV_MQ03 stage 65: the route
+unless GetStageDone FNV_MQ03 65 == 1 | check look {Fallout3.esm:000B3656} | FNV_MQ03 stage 65: the route
+unless GetStageDone FNV_MQ03 65 == 1 | check activate {Fallout3.esm:000B3656} | FNV_MQ03 stage 65: the route
+unless GetStageDone FNV_MQ03 65 == 1 | check until 10 GetStageDone FNV_MQ03 65 == 1 | FNV_MQ03 stage 65: the route
+unless GetStageDone FNV_MQ03 65 == 1 | run setstage FNV_MQ03 65
+check until 10 GetStageDone FNV_MQ03 65 == 1 | FNV_MQ03 stage 65
+check errors | FNV_MQ03 stage 65
+# stage 70 route talk: info 00014F7E
+unless GetStageDone FNV_MQ03 70 == 1 | check run player.moveto {Fallout3.esm:00014F83} | FNV_MQ03 stage 70: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 70 == 1 | check look {Fallout3.esm:00014F83} | FNV_MQ03 stage 70: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 70 == 1 | check talk 30 {Fallout3.esm:00014F83} | FNV_MQ03 stage 70: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 70 == 1 | check look {Fallout3.esm:00014F83} | FNV_MQ03 stage 70: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 70 == 1 | check heard 60 Robobrain 00014F7E | FNV_MQ03 stage 70: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 70 == 1 | check bye | FNV_MQ03 stage 70: talk 1 with Robobrain
+unless GetStageDone FNV_MQ03 70 == 1 | check until 10 GetStageDone FNV_MQ03 70 == 1 | FNV_MQ03 stage 70: the route
+unless GetStageDone FNV_MQ03 70 == 1 | run setstage FNV_MQ03 70
+check until 10 GetStageDone FNV_MQ03 70 == 1 | FNV_MQ03 stage 70
+check errors | FNV_MQ03 stage 70
+# stage 200 route wait: timer MQ04Script
+unless GetStageDone FNV_MQ03 200 == 1 | check until 60 GetStageDone FNV_MQ03 200 == 1 | FNV_MQ03 stage 200: the route
+unless GetStageDone FNV_MQ03 200 == 1 | run setstage FNV_MQ03 200
+check until 10 GetStageDone FNV_MQ03 200 == 1 | FNV_MQ03 stage 200
+check errors | FNV_MQ03 stage 200
+end

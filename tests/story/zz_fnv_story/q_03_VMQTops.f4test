@@ -1,0 +1,202 @@
+# FNV_VMQTops (source VMQTops): 11 stages
+case VMQTops
+# start route gap: no route
+unless GetQuestRunning FNV_VMQTops == 1 | run startquest FNV_VMQTops
+check until 10 GetQuestRunning FNV_VMQTops == 1 | FNV_VMQTops start
+check errors | FNV_VMQTops start
+# stage 5 route trigger: object script VMQTopsSecuritronMsgTrigBSCRIPT
+# stage 5 else trigger: object script VMQTopsSecuritronMsgTrigASCRIPT
+unless GetStageDone FNV_VMQTops 5 == 1 | check run cow FNV_TheStripWorldNew 0 2 | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check wait 2 | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check ready 120 | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check run player.moveto {FalloutNV.esm:0016B48A} | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check walk 30 {FalloutNV.esm:0016B48A} | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check run cow FNV_TheStripWorldNew 0 0 | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check wait 2 | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check ready 120 | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check run player.moveto {FalloutNV.esm:0013B401} | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check walk 30 {FalloutNV.esm:0013B401} | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | check until 10 GetStageDone FNV_VMQTops 5 == 1 | FNV_VMQTops stage 5: the route
+unless GetStageDone FNV_VMQTops 5 == 1 | run setstage FNV_VMQTops 5
+check until 10 GetStageDone FNV_VMQTops 5 == 1 | FNV_VMQTops stage 5
+check errors | FNV_VMQTops stage 5
+# stage 10 route wait: info 00153A2D
+unless GetStageDone FNV_VMQTops 10 == 1 | check until 10 GetStageDone FNV_VMQTops 10 == 1 | FNV_VMQTops stage 10: the route
+unless GetStageDone FNV_VMQTops 10 == 1 | run setstage FNV_VMQTops 10
+check until 10 GetStageDone FNV_VMQTops 10 == 1 | FNV_VMQTops stage 10
+check errors | FNV_VMQTops stage 10
+# stage 15 route talk: info 001161BD
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check run player.moveto {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 15: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check look {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 15: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check talk 30 {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 15: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check look {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 15: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check choose 20 What'd you have in mind? || Seems you need to work on your marksmanship. | FNV_VMQTops stage 15: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check choose 20 Two conditions - lose the bodyguards, and we both go to the suite now. || What'd you have in mind? | FNV_VMQTops stage 15: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check choose 20 Two conditions - lose the bodyguards, and we both go to the suite now. || - | FNV_VMQTops stage 15: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check heard 60 Benny 0011984B | FNV_VMQTops stage 15: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check bye | FNV_VMQTops stage 15: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 15 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | FNV_VMQTops stage 15: the route
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check run set TES4QVar_VMQTops_BennyGoToSuite to 0 | FNV_VMQTops stage 15: the route
+unless GetStageDone FNV_VMQTops 15 == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMQTops stage 15: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 15 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 15: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 15 == 1 | check talk 30 {FalloutNV.esm:00115F07} | FNV_VMQTops stage 15: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 15 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 15: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 15 == 1 | check choose 20 Yeah. Keep him distracted while I search his room. | FNV_VMQTops stage 15: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 15 == 1 | check heard 60 Swank 001161BD | FNV_VMQTops stage 15: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 15 == 1 | check bye | FNV_VMQTops stage 15: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 15 == 1 | check until 10 GetStageDone FNV_VMQTops 15 == 1 | FNV_VMQTops stage 15: the route
+unless GetStageDone FNV_VMQTops 15 == 1 | run setstage FNV_VMQTops 15
+check until 10 GetStageDone FNV_VMQTops 15 == 1 | FNV_VMQTops stage 15
+check errors | FNV_VMQTops stage 15
+# stage 18 route talk: info 001161BA
+# stage 18 else talk: info 001161B9
+# stage 18 else talk: info 00175F62
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check run player.moveto {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 18: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check look {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 18: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check talk 30 {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 18: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check look {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 18: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check choose 20 What'd you have in mind? || Seems you need to work on your marksmanship. | FNV_VMQTops stage 18: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check choose 20 Two conditions - lose the bodyguards, and we both go to the suite now. || What'd you have in mind? | FNV_VMQTops stage 18: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check choose 20 Two conditions - lose the bodyguards, and we both go to the suite now. || - | FNV_VMQTops stage 18: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check heard 60 Benny 0011984B | FNV_VMQTops stage 18: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check bye | FNV_VMQTops stage 18: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check talk 30 {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check choose 20 I think you should know something about Benny. | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check choose 20 I don't think you're going to like it. Seems Benny's been making his own play. | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check choose 20 That's it. What do you think? | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check choose 20 Okay, I'll do it. | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check heard 60 Swank 00115EE3 | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check bye | FNV_VMQTops stage 18: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check run set TES4QVar_VMQTops_BennyGoToSuite to 0 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | check run set TES4QVar_VMQTops_bSwankGuns to 0 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check run set TES4QVar_VMQTops_bSwankGuns to 1 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check talk 30 {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check choose 20 Yeah, send him up to his room. I'll take care of him. || I think you should know something about Benny. | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check choose 20 I don't think you're going to like it. Seems Benny's been making his own play. || - | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check choose 20 That's it. What do you think? || - | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check choose 20 We don't have time for that. We need to take him out right now. || - | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check choose 20 Okay, I'll do it. || - | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check heard 60 Swank 001161BA,001161B9,00175F62 | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check bye | FNV_VMQTops stage 18: talk 3 with Swank
+unless GetStageDone FNV_VMQTops 18 == 1 | check until 10 GetStageDone FNV_VMQTops 18 == 1 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | run setstage FNV_VMQTops 18
+check until 10 GetStageDone FNV_VMQTops 18 == 1 | FNV_VMQTops stage 18
+check errors | FNV_VMQTops stage 18
+# stage 20 route talk: info 0011984B
+# stage 20 else talk: info 0011985F
+# stage 20 else talk: info 00119841
+unless GetStageDone FNV_VMQTops 20 == 1 | check run player.moveto {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 20: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 20 == 1 | check look {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 20: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 20 == 1 | check talk 30 {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 20: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 20 == 1 | check look {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 20: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 20 == 1 | check choose 20 What'd you have in mind? || Seems you need to work on your marksmanship. | FNV_VMQTops stage 20: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 20 == 1 | check choose 20 Two conditions - lose the bodyguards, and we both go to the suite now. || What'd you have in mind? || The suite's a nice touch, but someone's got to pay off my contract. || Fine, but don't keep me waiting. | FNV_VMQTops stage 20: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 20 == 1 | check choose 20 Two conditions - lose the bodyguards, and we both go to the suite now. || The suite's a nice touch, but someone's got to pay off my contract. || Fine, but don't keep me waiting. || - | FNV_VMQTops stage 20: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 20 == 1 | check heard 60 Benny 0011984B,0011985F,00119841 | FNV_VMQTops stage 20: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 20 == 1 | check bye | FNV_VMQTops stage 20: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 20 == 1 | check until 10 GetStageDone FNV_VMQTops 20 == 1 | FNV_VMQTops stage 20: the route
+unless GetStageDone FNV_VMQTops 20 == 1 | run setstage FNV_VMQTops 20
+check until 10 GetStageDone FNV_VMQTops 20 == 1 | FNV_VMQTops stage 20
+check errors | FNV_VMQTops stage 20
+# stage 30 route talk: info 00147808
+unless GetStageDone FNV_VMQTops 30 == 1 | check run player.moveto {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 30: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 30 == 1 | check look {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 30: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 30 == 1 | check talk 30 {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 30: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 30 == 1 | check look {FalloutNV.esm:00101CA0} | FNV_VMQTops stage 30: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 30 == 1 | check choose 20 You're a dead man. | FNV_VMQTops stage 30: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 30 == 1 | check heard 60 Benny 00147808 | FNV_VMQTops stage 30: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 30 == 1 | check bye | FNV_VMQTops stage 30: talk 1 with Benny
+unless GetStageDone FNV_VMQTops 30 == 1 | check until 10 GetStageDone FNV_VMQTops 30 == 1 | FNV_VMQTops stage 30: the route
+unless GetStageDone FNV_VMQTops 30 == 1 | run setstage FNV_VMQTops 30
+check until 10 GetStageDone FNV_VMQTops 30 == 1 | FNV_VMQTops stage 30
+check errors | FNV_VMQTops stage 30
+# stage 40 route talk: info 00115EE3
+# stage 40 else talk: info 00175F62
+# stage 40 else activate: object script TopsInteriorDoorScript
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check talk 30 {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check choose 20 I think you should know something about Benny. | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check choose 20 I don't think you're going to like it. Seems Benny's been making his own play. | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check choose 20 That's it. What do you think? | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check choose 20 Okay, I'll do it. | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check heard 60 Swank 00115EE3 | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check bye | FNV_VMQTops stage 40: talk 1 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | check run set TES4QVar_VMQTops_bSwankGuns to 0 | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check run set TES4QVar_VMQTops_bSwankGuns to 1 | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check talk 30 {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check choose 20 I think you should know something about Benny. | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check choose 20 I don't think you're going to like it. Seems Benny's been making his own play. | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check choose 20 That's it. What do you think? | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check choose 20 Okay, I'll do it. || We don't have time for that. We need to take him out right now. | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check choose 20 Okay, I'll do it. || - | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check heard 60 Swank 00115EE3,00175F62 | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check bye | FNV_VMQTops stage 40: talk 2 with Swank
+unless GetStageDone FNV_VMQTops 40 == 1 | check run player.moveto {FalloutNV.esm:0012858F} | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | check look {FalloutNV.esm:0012858F} | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | check activate {FalloutNV.esm:0012858F} | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | check until 10 GetStageDone FNV_VMQTops 40 == 1 | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | run setstage FNV_VMQTops 40
+check until 10 GetStageDone FNV_VMQTops 40 == 1 | FNV_VMQTops stage 40
+check errors | FNV_VMQTops stage 40
+# stage 42 route activate: object script TopsInteriorDoorScript
+# stage 42 else trigger: object script VTopsBennysSuiteTriggerSCRIPT
+unless GetStageDone FNV_VMQTops 42 == 1 | check run player.moveto {FalloutNV.esm:0012858F} | FNV_VMQTops stage 42: the route
+unless GetStageDone FNV_VMQTops 42 == 1 | check look {FalloutNV.esm:0012858F} | FNV_VMQTops stage 42: the route
+unless GetStageDone FNV_VMQTops 42 == 1 | check activate {FalloutNV.esm:0012858F} | FNV_VMQTops stage 42: the route
+unless GetStageDone FNV_VMQTops 42 == 1 | check run coc FNV_2ETopsBennysFloor | FNV_VMQTops stage 42: the route
+unless GetStageDone FNV_VMQTops 42 == 1 | check wait 2 | FNV_VMQTops stage 42: the route
+unless GetStageDone FNV_VMQTops 42 == 1 | check ready 120 | FNV_VMQTops stage 42: the route
+unless GetStageDone FNV_VMQTops 42 == 1 | check run player.moveto {FalloutNV.esm:001197BB} | FNV_VMQTops stage 42: the route
+unless GetStageDone FNV_VMQTops 42 == 1 | check walk 30 {FalloutNV.esm:001197BB} | FNV_VMQTops stage 42: the route
+unless GetStageDone FNV_VMQTops 42 == 1 | check until 10 GetStageDone FNV_VMQTops 42 == 1 | FNV_VMQTops stage 42: the route
+unless GetStageDone FNV_VMQTops 42 == 1 | run setstage FNV_VMQTops 42
+check until 10 GetStageDone FNV_VMQTops 42 == 1 | FNV_VMQTops stage 42
+check errors | FNV_VMQTops stage 42
+# stage 43 route kill: object script BennySCRIPT
+unless GetStageDone FNV_VMQTops 43 == 1 | check run {FalloutNV.esm:00101CA0}.kill | FNV_VMQTops stage 43: the route
+unless GetStageDone FNV_VMQTops 43 == 1 | check until 10 GetStageDone FNV_VMQTops 43 == 1 | FNV_VMQTops stage 43: the route
+unless GetStageDone FNV_VMQTops 43 == 1 | run setstage FNV_VMQTops 43
+check until 10 GetStageDone FNV_VMQTops 43 == 1 | FNV_VMQTops stage 43
+check errors | FNV_VMQTops stage 43
+# stage 45 route trigger: object script VTopsBennysPassageTriggerSCRIPT
+unless GetStageDone FNV_VMQTops 45 == 1 | check run coc FNV_2EOVault21 | FNV_VMQTops stage 45: the route
+unless GetStageDone FNV_VMQTops 45 == 1 | check wait 2 | FNV_VMQTops stage 45: the route
+unless GetStageDone FNV_VMQTops 45 == 1 | check ready 120 | FNV_VMQTops stage 45: the route
+unless GetStageDone FNV_VMQTops 45 == 1 | check run player.moveto {FalloutNV.esm:0013F5B7} | FNV_VMQTops stage 45: the route
+unless GetStageDone FNV_VMQTops 45 == 1 | check walk 30 {FalloutNV.esm:0013F5B7} | FNV_VMQTops stage 45: the route
+unless GetStageDone FNV_VMQTops 45 == 1 | check until 10 GetStageDone FNV_VMQTops 45 == 1 | FNV_VMQTops stage 45: the route
+unless GetStageDone FNV_VMQTops 45 == 1 | run setstage FNV_VMQTops 45
+check until 10 GetStageDone FNV_VMQTops 45 == 1 | FNV_VMQTops stage 45
+check errors | FNV_VMQTops stage 45
+# stage 80 route talk: info 001164E6
+# stage 80 else talk: info 0015FF30
+# stage 80 else take: object script VPlatinumChipSCRIPT
+unless GetStageDone FNV_VMQTops 80 == 1 | check run player.moveto {FalloutNV.esm:001164FA} | FNV_VMQTops stage 80: talk 1 with Yes Man
+unless GetStageDone FNV_VMQTops 80 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQTops stage 80: talk 1 with Yes Man
+unless GetStageDone FNV_VMQTops 80 == 1 | check talk 30 {FalloutNV.esm:001164FA} | FNV_VMQTops stage 80: talk 1 with Yes Man
+unless GetStageDone FNV_VMQTops 80 == 1 | check look {FalloutNV.esm:001164FA} | FNV_VMQTops stage 80: talk 1 with Yes Man
+unless GetStageDone FNV_VMQTops 80 == 1 | check choose 20 What's Benny planning to do with the Chip? || Have you seen Benny? | FNV_VMQTops stage 80: talk 1 with Yes Man
+unless GetStageDone FNV_VMQTops 80 == 1 | check heard 60 Yes Man 001164E6,0015FF30 | FNV_VMQTops stage 80: talk 1 with Yes Man
+unless GetStageDone FNV_VMQTops 80 == 1 | check bye | FNV_VMQTops stage 80: talk 1 with Yes Man
+unless GetStageDone FNV_VMQTops 80 == 1 | check run player.additem {FalloutNV.esm:001164FB} 1 | FNV_VMQTops stage 80: the route
+unless GetStageDone FNV_VMQTops 80 == 1 | check until 10 GetStageDone FNV_VMQTops 80 == 1 | FNV_VMQTops stage 80: the route
+unless GetStageDone FNV_VMQTops 80 == 1 | run setstage FNV_VMQTops 80
+check until 10 GetStageDone FNV_VMQTops 80 == 1 | FNV_VMQTops stage 80
+check errors | FNV_VMQTops stage 80
+end

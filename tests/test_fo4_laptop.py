@@ -68,13 +68,13 @@ def test_local_run_builds_then_runs_visible_cases(tmp_path, monkeypatch):
 
 
 def test_local_record_runs_the_recorder(monkeypatch):
-    """The recording task runs fo3_record on the given install, writing the timeline beside its log."""
+    """The recording task runs source_record on the given game and install, writing the timeline beside its log."""
     started = {}
     monkeypatch.setattr(L, 'start_task', lambda folder, commands: started.update(folder=folder, commands=commands))
-    L.local_record('C:\\Games\\Fallout 3', ['--seconds', '60'])
+    L.local_record('falloutnv', 'C:\\Games\\Fallout New Vegas', ['--seconds', '60'])
     (command,) = started['commands']
-    assert 'tools.live.fo3_record --fallout3 "C:\\Games\\Fallout 3"' in command and '--seconds 60' in command
-    assert str(started['folder'] / 'f3_timeline.log') in command
+    assert 'tools.live.source_record --game falloutnv --dir "C:\\Games\\Fallout New Vegas"' in command
+    assert '--seconds 60' in command and str(started['folder'] / 'falloutnv_timeline.log') in command
 
 
 def test_cmdline_quotes_what_cmd_would_split():
@@ -84,5 +84,6 @@ def test_cmdline_quotes_what_cmd_would_split():
 
 def test_record_arguments_pass_through():
     """`record -- --seconds 60` hands the options after `--` to the recorder."""
-    args = L.parse_args(['record', '--', '--seconds', '60', '--menu', 'coc X'])
+    args = L.parse_args(['record', '--game', 'falloutnv', '--', '--seconds', '60', '--menu', 'coc X'])
     assert [a for a in args.case_args if a != '--'] == ['--seconds', '60', '--menu', 'coc X']
+    assert args.game == 'falloutnv' and L.parse_args(['record']).game == 'fallout3'
