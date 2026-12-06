@@ -1,0 +1,17 @@
+# D1 step 2 control: Officer Kendall with Fallout 4's own Baton (Fallout4.esm 08C14D) in place of our
+# FNV_WeapPoliceBaton, against our three radroaches. See docs/fork/fo4_d1_kendall_plan.md#s2.
+# cg04_amata only names the checkpoint `--from ctl_baton` loads; it is never run.
+
+case cg04_amata
+until 240 GetStageDone FNV_CG04 3 == 1
+end
+
+case ctl_baton
+run {Fallout3.esm:064912}.removeitem {Fallout3.esm:2151EC} 1
+run {Fallout3.esm:064912}.additem {Fallout4.esm:08C14D} 1
+run {Fallout3.esm:064912}.equipitem {Fallout4.esm:08C14D}
+walk 120 {Fallout3.esm:064912} 300
+until 60 GetStageDone FNV_CG04 12 == 1
+check until 10 {Fallout3.esm:064912}.GetEquipped {Fallout4.esm:08C14D} == 1
+wait 30
+end

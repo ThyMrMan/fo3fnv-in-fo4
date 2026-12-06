@@ -21,7 +21,9 @@ from fo4_import.base.install import FALLOUT4_DIR, FALLOUT4_ESM
 from fo4_import.havok.gun_anim_text import entry_id
 from fo4_import.havok.gun_clips import (ASSEMBLY, CARRIED as LEFT_CARRIED, NORMAL, PAIRED, ROLE_WEAPON, VIEWS, GunClips,
                                         clip_names, owned, perspective)
+from fo4_import.havok.melee_clips import ANIMS, MeleeClips
 from fo4_import.nif import gun
+from fo4_import.spike.melee_anims import swings
 from fo4_import.spike import replacements
 from fo4_import.spike.gun_choice import DNAM_FLAGS, built_in_scope
 from fo4_import.spike.guns import Guns, gun_mesh
@@ -190,15 +192,26 @@ class Workshop:
         if found is None:
             return None
         fields, grip, carried = found
-        out, plain = Trial(*fields, grip=grip), SimpleNamespace(replaces={}, clips={})
+        out = Trial(*fields, grip=grip)
+        ours, made = self.swings if swings(rec) and self.base.keywords[ANIMS] in carried else \
+            ([], SimpleNamespace(replaces={}, clips={}))
         for actor, names in ACTORS.items():
             view = view_of(actor)
-            played_by = winner(self.clips.entries, {self.base.keywords[n] for n in names}, carried, view)
-            clips = self.actor_clips(played_by, played_by, plain, view)
+            entries = self.entries(ours, made, {self.base.keywords[n] for n in names}, carried, view)
+            clips = self.actor_clips(*entries, made, view)
             out.actors[actor] = {name: files for name, files in clips.items() if name != ASSEMBLY.lower()}
-            out.graphs[actor] = [played_by['graph'] if played_by else ''] * 2
+            out.graphs[actor] = [e['graph'] if e else '' for e in entries]
         out.save(self.out)
         return out
+
+    @functools.cached_property
+    def swings(self) -> tuple:
+        """(the entries FNV's one-handed swings add (melee_clips), as a gun conversion gives them for entries()),
+        made once; they target Anims1hmWeapon itself, as a gun's own placeholders are shown."""
+        old, start = self.base.keywords[ANIMS], len(self.clips.added)
+        written = MeleeClips(self.clips).add(old, old)
+        ours, self.clips.added = self.clips.added[start:], self.clips.added[:start]
+        return ours, SimpleNamespace(replaces={old: old}, clips={0: written})
 
     def gun(self, rec: dict, only: tuple) -> 'Trial | None':
         """trial() of a gun on `only` (converted_guns)."""

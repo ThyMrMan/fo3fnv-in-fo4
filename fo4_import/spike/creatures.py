@@ -41,13 +41,15 @@ from fo4_import.base.source_fault import without_fault
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.creature import creature_fit, creature_mesh, skeleton_parents, skin_texture
 from fo4_import.spike import records as R
-from fo4_import.spike.actor_data import (ACBS_ALLOW_PC_DIALOGUE, BASE_DATA_FLAGS, CREATURE_FLAGS, HEALTH, PC_LEVEL_MULT,
+from fo4_import.spike.actor_data import (ACBS_ALLOW_PC_DIALOGUE, AUTO_CALC, BASE_DATA_FLAGS, CREATURE_FLAGS, HEALTH,
+                                        PC_LEVEL_MULT,
                                         UNARMED_DAMAGE, UNIQUE, StatTables, added_health, hit_proof, race_unarmed,
                                         with_actor_data)
 from fo4_import.spike.creature_sounds import USE_MODEL, CreatureSounds
 from fo4_import.spike.creature_styles import CreatureStyles
 from fo4_import.spike.creature_tint import tinted, tinted_materials
 from fo4_import.spike.npc_skills import level_combat_ability, merged_prps, with_creature_skills
+from fo4_import.spike.level_health import level_health
 from fo4_import.spike.attack_spells import AttackSpells
 from fo4_import.spike.creature_attacks import attack_list, fnv_groups, race_attacks, with_attacks
 from fo4_import.rig.build import Rigs
@@ -57,7 +59,7 @@ from fo4_import.spike.creature_speed import Fo4Speeds, fnv_run_speed, heights, w
 from fo4_import.spike.replacements import CREATURE_TYPES, creature_entry, targets
 from fo4_import.spike.npcs import (USE_AI_DATA, USE_BASE_DATA, USE_FACTIONS, USE_INVENTORY, USE_PACKAGES, USE_SCRIPT,
                                    USE_STATS, USE_TRAITS, composed, faction_snams, script_of, template_source, vendor_snam,
-                                   with_factions, with_inventory, with_script)
+                                   with_death_item, with_factions, with_inventory, with_script)
 from fo4_import.spike.entry_condition import condition_of
 from fo4_import.spike.stand_in_fields import checked
 from fo4_import.spike.statics import write_converted
@@ -489,16 +491,17 @@ class Creatures:
             return (None if inherited & USE_STATS else with_stats(rec, self.stat_tables),
                     None if inherited & USE_STATS else self._combat_skill(rec),
                     None if inherited & USE_STATS else self._own_speed(rec),
+                    None if inherited & USE_STATS else self._level_health(rec, rec),
                     None if inherited & USE_FACTIONS else with_factions(factions),
-                    self._death_item({} if inherited & USE_TRAITS else rec),
+                    with_death_item(self.builder.items, {} if inherited & USE_TRAITS else rec),
                     self.sounds.edit(rec) if self.sounds.source(rec) or not inherited & USE_MODEL else None,
                     None if inherited & USE_SPELLS else self._spells(rec),
                     None if template_source(self.records, rec, USE_TRAITS)[1] else self._keywords(rec))
         factions = faction_snams(self.source(rec, USE_FACTIONS), self.builder.factions) + vendor
         stats = self.source(rec, USE_STATS)
-        return (with_stats(stats, self.stat_tables), self._combat_skill(stats),
+        return (with_stats(stats, self.stat_tables), self._combat_skill(stats), self._level_health(rec, stats),
                 with_factions(factions),
-                self._death_item(self.source(rec, USE_TRAITS)), self.sounds.edit(rec),
+                with_death_item(self.builder.items, self.source(rec, USE_TRAITS)), self.sounds.edit(rec),
                 self._spells(self.source(rec, USE_SPELLS)),
                 with_script(self.builder.scripts, script_of(self.source(rec, USE_SCRIPT))))
 
@@ -511,22 +514,16 @@ class Creatures:
         level = with_spells([level_combat_ability(self.builder.scripts)])
         return lambda subs: level(skills(subs))
 
+    def _level_health(self, rec: dict, stats: dict):
+        """An edit adding creature `rec`'s level_health ability; None without one."""
+        ability = level_health(self.builder, rec, stats)
+        return with_spells([ability]) if ability else None
+
     def _spells(self, rec: dict):
         """An edit adding `rec`'s abilities (Perks.ability); None without any."""
         found = (self.builder.perks.ability(int(rec[f'Spell[{i}]'], 16)) for i in range(int(rec.get('SpellCount', 0))))
         spells = [fid for fid in found if fid]
         return with_spells(spells) if spells else None
-
-    def _death_item(self, rec: dict):
-        """An edit putting FNV creature `rec`'s death item (INAM) in the stand-in's place; dropped if none converts."""
-        fnv = rec.get('INAM.DeathItem')
-        item = self.builder.items.item(int(fnv, 16)) if fnv else None
-
-        def edit(subs: bytes) -> bytes:
-            """The subrecords with the death item replaced or left out."""
-            return b''.join(pack_subrecord(tag.decode(), struct.pack('<I', item) if tag == b'INAM' else data)
-                            for tag, data in subrecords(subs) if tag != b'INAM' or item)
-        return edit
 
     def _actor_data(self, rec: dict):
         """The ACBS/AIDT edit of plain copy `rec`, each from its template chain's record: the level band and PC
@@ -539,8 +536,13 @@ class Creatures:
         return self.actor_data(rec, {**stats, 'ACBS.Flags': str(flags)}, self.source(rec, USE_AI_DATA))
 
     def actor_data(self, rec: dict, stats: dict, ai: dict):
-        """with_actor_data of creature `rec` from `stats` and `ai` (hit_proof)."""
-        return with_actor_data(stats, ai, CREATURE_FLAGS, hit_proof(self.export_dir, self.source(rec, USE_SCRIPT)))
+        """with_actor_data of creature `rec` from `stats` and `ai` (hit_proof); a PC Level Mult one drops its stand-in's
+        Auto-calc, as level_health adds its health by level."""
+        flags = int(stats.get('ACBS.Flags', 0) or 0)
+        kept = CREATURE_FLAGS | (AUTO_CALC if flags & PC_LEVEL_MULT else 0)
+        stats = {**stats, 'ACBS.Flags': str(flags & ~AUTO_CALC)}
+        proof = hit_proof(self.export_dir, self.source(rec, USE_SCRIPT))
+        return with_actor_data(stats, ai, self.builder.combat_styles.settings, kept, proof)
 
     def source(self, rec: dict, flag: int) -> dict:
         """The creature `rec` takes part `flag` from (template_source)."""

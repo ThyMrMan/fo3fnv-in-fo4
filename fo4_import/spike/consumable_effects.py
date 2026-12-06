@@ -56,6 +56,8 @@ EFFECTS = {
 }
 #: FNV effect -> FO4 magnitude: Turbo's is an on/off flag (FO4 Jet's time scale), Psycho's and the limb script's.
 MAGNITUDES = {'TurboEffect': 0.3, 'PsychoMagicEffect': 25.0, 'RestoreAllLimbs': 100.0}
+#: FNV's Chameleon effect (hides fully at any magnitude) and the FO4 cloak percentage that hides fully.
+CLOAK, FULL_CLOAK = 'StealthBoyInvis', 100.0
 #: FNV effect -> (Fallout4.esm effect copied, the FO4 actor values its copies change); FNV's DR is FalloutDamageResist.
 RETARGETED = {'NVRestoreLimbs': ('RestoreHealthFood', LIMBS),
               'IncreaseDamageResistance': ('FortifyDamageResist', ('FalloutDamageResist',)),
@@ -216,7 +218,7 @@ class Effects:
         """[(FO4 effect FormID, magnitude)] for FNV effect `edid`; [] when none."""
         if edid in NEEDS:
             return self.hardcore.need_effects(edid, magnitude) if self.hardcore and self.hardcore.on else []
-        return [(fid, MAGNITUDES.get(edid, magnitude)) for fid in self._fo4(edid, av)]
+        return [(fid, fo4_magnitude(edid, magnitude)) for fid in self._fo4(edid, av)]
 
     def _fo4(self, edid: str, av: int) -> list:
         """FormIDs of the FO4 effects for FNV effect `edid` (on FNV actor value index `av`): a mapped, retargeted or
@@ -281,6 +283,15 @@ class Effects:
         self.builder.writer.add_record('MGEF', pack_fo4_record('MGEF', fid, 0, body))
         self.builder.counts[f'MGEF ({site})'] += 1
         return fid
+
+
+def fo4_magnitude(edid: str, magnitude: float) -> float:
+    """FNV effect `edid`'s `magnitude` as FO4 reads it: MAGNITUDES', a cloak FULL_CLOAK, else FNV's.
+    See: docs/fork/fo4_found_differences.md#d54
+    """
+    if edid == CLOAK and magnitude > 0:
+        return FULL_CLOAK
+    return MAGNITUDES.get(edid, magnitude)
 
 
 def effect_pair(fid: int, magnitude: float, area: int, duration: int) -> bytes:

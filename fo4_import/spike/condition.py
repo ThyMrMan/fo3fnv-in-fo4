@@ -84,6 +84,11 @@ MESSAGES = (('ConditionNote', 'Condition %.0f%%'), ('BrokenNote', 'This weapon i
 LEGACY_PLUGIN = 'FalloutCondition.dll'
 
 
+def ammo_use(rec: dict) -> int:
+    """FNV WEAP `rec`'s rounds per shot (DNAM Ammo Use), at least 1."""
+    return max(1, int(rec.get('DNAM.AmmoUse', 1) or 1))
+
+
 def damage_factor(health: float) -> float:
     """FNV's weapon damage factor at `health` (0 to 1): whole from 75%, then less."""
     return 1.0 if health >= 0.75 else 1.0 - (0.75 - health) * 0.67
@@ -192,9 +197,10 @@ def repair_lists() -> dict:
 class Condition:
     """Item condition through a cell builder: `wire` each converted weapon and armor, then `write` the rest once."""
 
-    def __init__(self, builder):
-        """No item wired yet."""
+    def __init__(self, builder, mod_health: dict):
+        """No item wired yet; `mod_health` {keyword: health added} from WeaponMods."""
         self.builder, self.weapons, self.armors, self.made = builder, {}, {}, {}
+        self.mod_health = mod_health
         self.point = self.keyword = None
 
     def wire(self, fnv: int, fid: int, subs: list) -> list:
@@ -202,7 +208,7 @@ class Condition:
         rec = self.builder.items.records.get(fnv, (None, {}))[1]
         if float(rec.get('DATA.Health', 0) or 0) <= 0 or int(rec.get('DNAM.FalloutAnimType', -1)) in NO_WEAR:
             return subs
-        self.weapons[fid] = (fnv, float(rec['DATA.Health']))
+        self.weapons[fid] = (fnv, float(rec['DATA.Health']), ammo_use(rec))
         return with_point(with_keywords(subs, [self._keyword()]), self._point())
 
     def wire_armor(self, fnv: int, fid: int, subs: list, fields: dict) -> list:
@@ -279,6 +285,8 @@ class Condition:
         weapons, armors, jams = sorted(w for w in self.weapons if kept(w)), [a for a in self.armors if kept(a)], jam_times()
         out = {'Weapons': ('objects', weapons), 'MaxHealth': ('floats', [self.weapons[w][1] for w in weapons]),
                'JamTimes': ('floats', [jams.get(self.weapons[w][0], -1.0) for w in weapons]),
+               'AmmoUse': ('ints', [self.weapons[w][2] for w in weapons]),
+               **self._mod_values(kept),
                'AmmoMarks': ('objects', [k for k, _ in rounds]), 'AmmoWear': ('floats', [m for _, m in rounds]),
                'WearPerks': ('objects', [p for p, _ in perks]), 'WearPerkMults': ('floats', [m for _, m in perks]),
                **self._armor_values(armors)}
@@ -286,6 +294,11 @@ class Condition:
         out['RepairLists'] = ('objects', self._repair_lists(items))
         out['JuryGroups'] = ('ints', [groups.get((self.weapons.get(i) or self.armors[i])[0], 0) for i in items])
         return out
+
+    def _mod_values(self, kept) -> dict:
+        """The rows ModMarks and ModHealth of the mod marks `kept` admits."""
+        marks = sorted(k for k in self.mod_health if kept(k))
+        return {'ModMarks': ('objects', marks), 'ModHealth': ('floats', [self.mod_health[k] for k in marks])}
 
     def _armor_values(self, kept: list) -> dict:
         """F3NV_ConditionSource's armor rows for armors `kept`: each one's health and tier group, the groups' tiers."""

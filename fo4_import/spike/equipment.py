@@ -38,7 +38,7 @@ from pathlib import Path
 
 from fo4_import.spike.type_tests import ARMO_KEYWORDS_AFTER, with_keywords
 from fo4_import.spike.ammo_mods import AmmoMods
-from fo4_import.spike.condition import FLAGS1_AT, NON_PLAYABLE_ARMOR, NON_PLAYABLE_WEAPON, Condition
+from fo4_import.spike.condition import FLAGS1_AT, NON_PLAYABLE_ARMOR, NON_PLAYABLE_WEAPON, Condition, ammo_use
 from fo4_import.base import strings
 from fo4_import.base.install import source_walk
 from fo4_import.base.source_fault import SourceFault, count, without_fault
@@ -55,10 +55,12 @@ from fo4_import.spike.aim_models import AimModels
 from fo4_import.spike.weapon_vats import WeaponVats
 from fo4_import.spike.fists import Fists
 from fo4_import.spike.guns import Guns
+from fo4_import.spike.melee_anims import MeleeAnims
 from fo4_import.spike.mutant_subgraphs import write_mutant_subgraphs
 from fo4_import.spike.projectiles import FNAM_OVERRIDE
 from fo4_import.spike.attack_spells import ENIT_ARMOR, ENIT_WEAPON, pack_explosion_ench
 from fo4_import.spike.consumable_effects import effect_pair
+from fo4_import.spike.combat_feel import fo4_setting
 from fo4_import.spike.script_effects import DELIVERY
 from script_convert.weapon_hits import EFFECT
 from fo4_import.spike.weapon_mods import WeaponMods
@@ -84,8 +86,16 @@ BEFORE_EITM = (b'EDID', b'VMAD', b'OBND', b'PTRN', b'FULL')
 DNAM_AMMO, DNAM_CAPACITY, DNAM_ANIM, DNAM_WEIGHT, DNAM_VALUE, DNAM_DAMAGE = 0, 52, 54, 59, 63, 67
 #: FO4 WEAP DNAM Min Range, Max Range (two floats: damage falloff); FNV WEAP DNAM's, which its AI picks a gun by.
 DNAM_RANGES, FNV_DNAM_RANGES = 16, 44
+#: FO4 WEAP DNAM Damage - OutOfRange Mult, and a gun's: FNV's guns lose no damage with distance.
+DNAM_OUT_OF_RANGE, NO_FALLOFF = 32, 1.0
 #: FO4 WEAP DNAM animation type of a gun; of a grenade and a mine.
 ANIM_GUN, ANIM_THROWN = 9, (10, 11)
+#: NPCs Use Ammo: the same bit in FNV's WEAP DNAM Flags2 and FO4's WEAP DNAM flags (xEdit's definitions).
+NPCS_USE_AMMO = 0x2
+#: FO4 WEAP DNAM Reach (a float times fCombatDistance); the animation types below Bow are melee.
+DNAM_REACH, ANIM_BOW = 12, 7
+#: The game setting both games multiply a melee weapon's reach by.
+REACH_SETTING = 'fCombatDistance'
 #: Template subrecords a copy leaves out: scripts, armor's resistances, naming rules (they add words to FNV's name).
 DROPPED = (b'VMAD', b'DAMA', b'INRD')
 #: A piece on FNV's own mesh drops the template's model data (an armor's female world model too) and mod templates.
@@ -250,6 +260,27 @@ def playability(sig: str, subs: list, fields: dict) -> tuple:
     return NON_PLAYABLE_RECORD, [(s, _not_playable(b) if sig == 'WEAP' and s == b'DNAM' else b) for s, b in subs]
 
 
+def melee_reach(dnam: bytearray, rec: dict, scale: float) -> None:
+    """Sets melee `dnam`'s Reach to FNV `rec`'s times `scale`; 0 keeps the template's."""
+    reach = float(rec.get('DATA.Reach', 0) or 0)
+    if dnam[DNAM_ANIM] < ANIM_BOW and reach > 0:
+        struct.pack_into('<f', dnam, DNAM_REACH, reach * scale)
+
+
+def magazine_shots(rec: dict) -> int:
+    """FO4's magazine of FNV WEAP `rec`: its clip's rounds over rounds per shot.
+    See: docs/fork/fo4_condition.md#ammo-use
+    """
+    return int(rec.get('DATA.ClipSize', 0) or 0) // ammo_use(rec)
+
+
+def npc_ammo(dnam: bytearray, rec: dict) -> None:
+    """Sets `dnam`'s NPCs Use Ammo flag to FNV WEAP `rec`'s."""
+    flags = struct.unpack_from('<I', dnam, DNAM_FLAGS)[0] & ~NPCS_USE_AMMO
+    own = int(rec.get('DNAM.Flags2', 0) or 0) & NPCS_USE_AMMO
+    struct.pack_into('<I', dnam, DNAM_FLAGS, flags | own)
+
+
 def _not_playable(dnam: bytes) -> bytes:
     """FO4 WEAP `dnam` with its Not Playable flag set."""
     flags = struct.unpack_from('<I', dnam, DNAM_FLAGS)[0] | FO4_NOT_PLAYABLE
@@ -265,6 +296,7 @@ class Equipment:
         self.fits, self.statics, self.poses, self.bodies, self.worn_paths = {}, {}, {}, {}, {}
         self.body_inputs = {}
         self.guns = Guns(builder, self.strings)
+        self.melee = MeleeAnims(builder, self.guns)
         self.fists = Fists(builder.export_dir, builder.data_dir, lambda *made: self._outfit_worn(*made, 'male', False))
         self.weapon_mods = WeaponMods(builder, self.guns.mods)
         self.by_anim = {kind: set() for kind in WEAPON_ANIM_LISTS}
@@ -281,8 +313,9 @@ class Equipment:
                 self.addons[rec.form_id] = subs
             elif _edid(subs) in wanted:
                 self.vanilla[_edid(subs)] = subs
-        self.ammo_mods, self.condition = AmmoMods(builder), Condition(builder)
+        self.ammo_mods, self.condition = AmmoMods(builder), Condition(builder, self.weapon_mods.condition_marks)
         self.vats, self.aims = WeaponVats(builder), AimModels(builder)
+        self.reach_scale = self.vats.settings[REACH_SETTING] / fo4_setting(builder.fo4, REACH_SETTING)
         self.enchantments = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'ENCH')}
         self.unwritten, self.perks_written = [], False
 
@@ -399,6 +432,7 @@ class Equipment:
                 pack_subrecord('LNAM', struct.pack('<I', fid)) for fid in sorted(self.by_anim[kind]))
             self.builder.writer.add_record('FLST', pack_fo4_record('FLST', self.anim_list(name), 0, body))
         self.guns.write_subgraphs()
+        self.melee.write()
         write_mutant_subgraphs(self.builder, self.guns)
 
     def _weapon_route(self, rec: dict) -> tuple:
@@ -428,6 +462,16 @@ class Equipment:
         self.routes.note(rec, 'own mesh', chosen[0].weapon, checks=checks)
         return None, chosen
 
+    def _stats(self, rec: dict, dnam: bytes) -> bytearray:
+        """Template DNAM `dnam` with FNV WEAP `rec`'s weight, value, damage, reach and NPC ammo use."""
+        out = bytearray(dnam)
+        struct.pack_into('<f', out, DNAM_WEIGHT, float(rec.get('DATA.Weight', 0.0)))
+        struct.pack_into('<I', out, DNAM_VALUE, int(rec.get('DATA.Value', 0)))
+        struct.pack_into('<H', out, DNAM_DAMAGE, int(rec.get('DATA.Damage', 0)))
+        melee_reach(out, rec, self.reach_scale)
+        npc_ammo(out, rec)
+        return out
+
     def _weapon(self, fnv: int, rec: dict) -> 'int | None':
         """The FO4 weapon for FNV WEAP `rec` (FormID `fnv`) on its route's entry, or as an `fnv` gun (its own mesh
         and clips) on the FO4 gun spike.gun_choice picks (_weapon_route); None without either.
@@ -438,10 +482,7 @@ class Equipment:
             return None
         source = chosen[1] if chosen else self.vanilla[entry.edid]
         template = dict(source)
-        dnam = bytearray(template[b'DNAM'])
-        struct.pack_into('<f', dnam, DNAM_WEIGHT, float(rec.get('DATA.Weight', 0.0)))
-        struct.pack_into('<I', dnam, DNAM_VALUE, int(rec.get('DATA.Value', 0)))
-        struct.pack_into('<H', dnam, DNAM_DAMAGE, int(rec.get('DATA.Damage', 0)))
+        dnam = self._stats(rec, template[b'DNAM'])
         crdt = self.vats.apply(rec, dnam, template)
         if chosen:
             flags = struct.unpack_from('<I', dnam, DNAM_FLAGS)[0] & ~FO4_AUTOMATIC
@@ -452,6 +493,7 @@ class Equipment:
             self.builder.counts['guns paced to FNV fire rate'] += 1
         data, own = self._gun(fnv, rec, template, dnam) if is_gun else (self._thrown(rec, template, dnam), None)
         data[b'DNAM'], data[b'CRDT'], marks = bytes(dnam), crdt, self.builder.type_keywords.of(fnv)
+        data.update(self.melee.keywords(rec, template))
         if dnam[DNAM_ANIM] == ANIM_GUN and len(template.get(b'WAMD', b'')) == 4:
             aim = self.aims.of(fnv, rec['EditorID'], struct.unpack('<I', template[b'WAMD'])[0])
             data[b'WAMD'] = struct.pack('<I', aim)
@@ -471,10 +513,12 @@ class Equipment:
     def _gun(self, fnv: int, rec: dict, template: dict, dnam: bytearray) -> tuple:
         """({sig: body}, FO4 projectile or None) of gun copy `dnam` (filled in): FNV's magazine, ammo, projectile.
         A creature gun (its template not playable) keeps its magazine, 0 in every vanilla one (it never reloads), and
-        takes FNV's min/max range as its damage falloff; its equip slot is kept in `creature_guns`."""
+        takes FNV's min/max range; its equip slot is kept in `creature_guns`. No gun loses damage out of range.
+        See: docs/fork/fo4_pipeline.md#no-falloff"""
         data, own = {}, None
+        struct.pack_into('<f', dnam, DNAM_OUT_OF_RANGE, NO_FALLOFF)
         if not struct.unpack_from('<I', dnam, DNAM_FLAGS)[0] & FO4_NOT_PLAYABLE:
-            struct.pack_into('<H', dnam, DNAM_CAPACITY, int(rec.get('DATA.ClipSize', 0)))
+            struct.pack_into('<H', dnam, DNAM_CAPACITY, magazine_shots(rec))
             if b'FNAM' in template:
                 own, data[b'FNAM'] = self.builder.projectiles.gun(rec), self.builder.projectiles.fnam(template[b'FNAM'], rec)
         else:

@@ -235,7 +235,10 @@ Event OnAnimationEvent(ObjectReference akSource, String asEventName)
   If !rows
     Return
   EndIf
-  Float health = Health(player, gun) - Wear(player) / rows.WeaponMax(gun)
+  If asEventName == "weaponFire"
+    SpendRounds(player, gun, rows.RoundsPerShot(gun) - 1)
+  EndIf
+  Float health = Health(player, gun) - Wear(player) / MaxHealth(player, rows, gun)
   If health <= 0.0
     CRUI_Condition.SetHealth(player, gun, 0.0)
     Break(player, gun)
@@ -262,6 +265,34 @@ Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource
     k += 1
   EndWhile
 EndEvent
+
+Function SpendRounds(Actor akPlayer, Weapon akGun, Int aiExtra)
+  {Take a shot's rounds past the first (FNV's Ammo Use) of the round akGun has loaded: its instance's (an ammo mod switches it), else its own. The magazine holds shots, so the first round is the engine's.}
+  If aiExtra <= 0
+    Return
+  EndIf
+  Ammo round = InstanceData.GetAmmo(akPlayer.GetInstanceOwner(32 + akPlayer.GetEquippedItemType(0)))
+  If !round
+    round = akGun.GetAmmo()
+  EndIf
+  If round
+    akPlayer.RemoveItem(round, aiExtra, True)
+  EndIf
+EndFunction
+
+Float Function MaxHealth(Actor akPlayer, F3NV_ConditionSource akRows, Form akGun)
+  {akGun's FNV health from akRows, plus what its equipped max condition mods add (every plugin's rows).}
+  Float max = akRows.WeaponMax(akGun)
+  Int k = 0
+  While k < Sources.GetSize()
+    F3NV_ConditionSource rows = Sources.GetAt(k) as F3NV_ConditionSource
+    If rows
+      max += rows.ModHealthOf(akPlayer)
+    EndIf
+    k += 1
+  EndWhile
+  Return max
+EndFunction
 
 Float Function HitDamage(Actor akAttacker, Weapon akWeapon)
   {The damage of a hit by akAttacker's akWeapon: its equipped instance's (with its mods), else the weapon's own; 0 for anything else.}

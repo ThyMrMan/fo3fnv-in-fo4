@@ -7914,6 +7914,14 @@ class TestFalloutAidtTiers:
         rec = {'AIDT.Aggression': '200', 'AIDT.Confidence': '200'}
         assert aidt_tiers(rec) == (3, 4)
 
+    def test_aggro_radius_warns_out_to_it_and_attacks_inside_the_guard_mult(self):
+        """FNV warns within the radius and attacks within radius × fGuardPackageAttackRadiusMult; none without it."""
+        from tes5_import.record_types.actors_falloutnv import aggro_radius
+        get = {'fGuardPackageAttackRadiusMult': 0.5}.__getitem__
+        rec = {'AIDT.AggroRadiusBehavior': '1', 'AIDT.AggroRadius': '700'}
+        assert aggro_radius(rec, get) == (1, (700, 700, 350))
+        assert aggro_radius({**rec, 'AIDT.AggroRadiusBehavior': '0'}, get) == (0, (0, 0, 0))
+
     def test_oblivion_scalars_still_bucket(self):
         """The TES4 path must keep its 0-100 mapping: 100 confidence is tier 4."""
         from tes5_import.record_types.actor_common import build_aidt

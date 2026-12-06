@@ -1,5 +1,5 @@
 """The hidden perk carrying the source game's combat rules: random critical hits (criticals), weapon skills'
-damage and spread (weapon_skills), sneak attacks (sneak_attacks). The player holds it (F3NV_NewGame, on a new game
+damage and spread (weapon_skills), sneak attacks (sneak_attacks), the Sneak skill (sneak_skill). The player holds it (F3NV_NewGame, on a new game
 and every load); every NPC and creature record the build writes is given it before the plugin is written (a
 templated actor's comes from its template).
 
@@ -16,6 +16,7 @@ from fo4_import.spike.criticals import Criticals
 from fo4_import.spike.perks import ENTRY_POINT, PERK_DATA, pack_effect, pack_perk
 from fo4_import.spike.requirement_spread import RequirementSpread
 from fo4_import.spike.sneak_attacks import SneakAttacks
+from fo4_import.spike.sneak_skill import SneakSkill
 from fo4_import.spike.weapon_skills import WeaponSkills
 from fo4_import.spike.weapon_stats import bonus_values
 from tes5_import.base.tes5_reader import subrecords
@@ -52,7 +53,7 @@ def combat_rules(builder, helper_index: int) -> tuple:
     settings = fnv_settings(builder.export_dir)
     criticals = Criticals(builder, settings, helper_index)
     perk = CombatPerk(builder, (criticals, WeaponSkills(builder, settings, helper_index), SneakAttacks(builder, settings),
-                                RequirementSpread(builder, settings, helper_index)))
+                                RequirementSpread(builder, settings, helper_index), SneakSkill(helper_index)))
     forms, values = damage_rules(settings, helper_index)
     perk.damage_rules, perk.settings = (forms, {**values, **bonus_values(builder, helper_index)}), settings
     return criticals, perk

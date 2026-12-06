@@ -13,6 +13,7 @@ from fo4_import.spike import requirement_spread as RS
 from fo4_import.spike import npc_skills as NS
 from fo4_import.spike import skill_tags as ST
 from fo4_import.spike import sneak_attacks as SA
+from fo4_import.spike import sneak_skill as SK
 from fo4_import.spike import weapon_poisons as WP
 from fo4_import.spike import perks as PK
 from fo4_import.spike import attack_spells as AS
@@ -352,3 +353,15 @@ def test_the_level_term_ability_is_written_once_over_the_combat_skills(monkeypat
     assert NS.level_combat_ability(scripts) == NS.level_combat_ability(scripts) == 0x0300BBBB
     assert len(written) == 1 and scripts.used == [NS.LEVEL_SCRIPT]
     assert all(struct.pack('<I', 0x01000800 + i) in written[0] for i in range(5))
+
+
+def test_a_sneaker_hides_on_its_fnv_sneak_skill_not_fo4s_agility(monkeypatch):
+    """Mod Detection Sneak Skill (57), Add Actor Value Mult on two tabs: + the helper's Sneak, - 5 x Agility; none
+    without the helper's Sneak."""
+    forms = {'Sneak': 0x0100081B, 'Agility': 0x2C7}
+    monkeypatch.setattr(SK, 'actor_value_form', lambda name, index: forms.get(name))
+    entries = SK.SneakSkill(1).entries()
+    assert [(data, tabs) for data, tabs, _ in entries] == [(bytes([57, 5, 2]), {})] * 2
+    assert [struct.unpack('<If', params[1][1]) for *_, params in entries] == [(0x0100081B, 1.0), (0x2C7, -5.0)]
+    forms.pop('Sneak')
+    assert SK.SneakSkill(1).entries() == []

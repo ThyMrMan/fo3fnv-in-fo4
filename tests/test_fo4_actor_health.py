@@ -1,7 +1,10 @@
 """FO3/FNV hit points, fists and bites on converted FO4 actors: with_health, with_fists, with_stats."""
 
 import struct
+from collections import Counter
+from types import SimpleNamespace
 
+from fo4_import.spike import level_health as LH
 from fo4_import.spike.actor_data import (AUTO_CALC, HEALTH, PC_LEVEL_MULT, UNARMED_DAMAGE, StatTables, added_health,
                                          fist_damage)
 from fo4_import.spike.creatures import BASE_DAMAGE_AT, _base_damage, with_stats
@@ -100,3 +103,23 @@ def test_npc_fists_hit_as_fo3():
     """Own UnarmedDamage: the FO3 hit less UnarmedHuman's base 8; Health kept."""
     out = with_fists(16, FISTS, StatTables({}, {HUMAN_RACE: 8}))(npc(HUMAN_RACE, 2, {HEALTH: -60.0}))
     assert {av: round(v, 4) for av, v in prps(out).items()} == {HEALTH: -60.0, UNARMED_DAMAGE: -7.27}
+
+
+def test_a_creature_following_the_players_level_gains_its_health_each_level(monkeypatch):
+    """A nightkin sniper (10, PC Level Mult 1.0, levels 14 to 18) adds 10 from level 2 to 18, each under GetLevel;
+    without PC Level Mult or health there is no ability; with no Calc Max the top is the level cap × multiplier."""
+    written = []
+    builder = SimpleNamespace(export_dir='x', counts=Counter(), scripts=SimpleNamespace(effects=SimpleNamespace(
+        ability=lambda edid, pairs: written.append((edid, pairs)) or 0x0100ABCD)))
+    sniper = {'EditorID': 'Sniper', 'DATA.Health': '10', 'ACBS.Flags': str(PC_LEVEL_MULT), 'ACBS.Level': '1000',
+              'ACBS.CalcMin': '14', 'ACBS.CalcMax': '18'}
+    assert LH.level_health(builder, sniper, sniper) == 0x0100ABCD
+    subs = list(subrecords(written[0][1]))
+    assert [struct.unpack_from('<f', d)[0] for t, d in subs if t == b'EFIT'] == [10.0] * 17
+    assert {struct.unpack('<I', d)[0] for t, d in subs if t == b'EFID'} == {LH.FORTIFY_HEALTH}
+    assert [struct.unpack_from('<BxxxfH', d)[:3] for t, d in subs if t == b'CTDA'] == \
+        [(LH.AT_LEAST, float(level), LH.GET_LEVEL) for level in range(2, 19)]
+    assert LH.level_health(builder, sniper, {**sniper, 'ACBS.Flags': '0'}) is None
+    assert LH.level_health(builder, sniper, {**sniper, 'DATA.Health': '0'}) is None
+    monkeypatch.setattr(LH, 'setting', lambda export_dir, name, default: 30.0)
+    assert LH.top_level('x', {**sniper, 'ACBS.CalcMax': '0', 'ACBS.Level': '1250'}) == 38

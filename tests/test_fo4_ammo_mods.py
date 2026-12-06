@@ -198,7 +198,7 @@ def test_ammo_effects_become_properties(monkeypatch):
     assert set(_props(omods[b'Ammo10mmJHPHandLoad'][b'DATA'])) == {AMMO, KEYWORDS}
     assert [_int(a) for _, _, a, _ in hollow[KEYWORDS]] == [mods.mark(HOLLOW)]
     assert mods.mark(HOLLOW) != mods.mark(HAND)
-    assert mods.builder.counts['ammo effect left out (condition)'] == 1
+    assert mods.builder.counts['ammo effect left out (condition)'] == 0
 
 
 def test_the_dt_perk_reads_both_actor_values(monkeypatch):

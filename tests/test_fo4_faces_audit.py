@@ -334,13 +334,13 @@ def test_a_creature_merchant_takes_its_chest_from_the_source_plugin(tmp_path):
 def test_a_creature_vendor_wears_its_vendor_faction():
     """A creature base with a vendor faction gets its SNAM, rank 0, after its own factions."""
     creatures = Creatures.__new__(Creatures)
-    creatures.builder = SimpleNamespace(vendors={0x20: 0xABC}, factions={0x5: 0x123})
+    creatures.builder = SimpleNamespace(vendors={0x20: 0xABC}, factions={0x5: 0x123}, items=None)
     creatures.records, creatures.sounds = {}, SimpleNamespace(source=lambda rec: None)
-    creatures._death_item = creatures._spells = lambda rec: None
+    creatures._spells = lambda rec: None
     flags = N.USE_STATS | N.USE_TRAITS | N.USE_MODEL | USE_SPELLS
     rec = _rec(0x20, **{'ACBS.TemplateFlags': str(flags), 'TPLT.Template': '00000099', 'FactionCount': '1',
                         'Faction[0].FormID': '00000005', 'Faction[0].Rank': '1'})
-    edit = creatures.own_parts(rec, templated=True)[3]
+    edit = creatures.own_parts(rec, templated=True)[4]
     snams = [data for tag, data in subrecords(edit(pack_subrecord('ACBS', b''))) if tag == b'SNAM']
     assert snams == [struct.pack('<Ib', 0x123, 1), struct.pack('<Ib', 0xABC, 0)]
     assert N.vendor_snam(creatures.builder, 0x21) == b''

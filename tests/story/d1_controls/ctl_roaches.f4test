@@ -1,0 +1,20 @@
+# D1 step 2 control: Officer Kendall against three of Fallout 4's own radroaches (EncRadRoach, Fallout4.esm
+# 0475DF) in place of our ambush: at stage 12 ours are made unconscious. Neither a disable (children of an enable
+# parent refuse it; the parent is enabled again) nor a moveto held them. See docs/fork/fo4_d1_kendall_plan.md#s2.
+# cg04_amata only names the checkpoint `--from ctl_roaches` loads; it is never run.
+
+case cg04_amata
+until 240 GetStageDone FNV_CG04 3 == 1
+end
+
+case ctl_roaches
+walk 120 {Fallout3.esm:064912} 300
+until 60 GetStageDone FNV_CG04 12 == 1
+run {Fallout3.esm:02D4C8}.setunconscious 1
+run {Fallout3.esm:02D4C9}.setunconscious 1
+run {Fallout3.esm:02D4CA}.setunconscious 1
+run {Fallout3.esm:064912}.placeatme {Fallout4.esm:0475DF} 1 150 0
+run {Fallout3.esm:064912}.placeatme {Fallout4.esm:0475DF} 1 150 2
+run {Fallout3.esm:064912}.placeatme {Fallout4.esm:0475DF} 1 150 3
+wait 30
+end

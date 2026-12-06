@@ -42,8 +42,10 @@ Items 1 to 6 are built since ([first pass](#built)); 7 is open.
 3. **Difficulty multipliers.** FO4's damage-by and damage-to multipliers per
    difficulty are its own; FNV's (`fDiffMultHPByPC*`, `fDiffMultHPToPC*`)
    are not written.
-4. **V.A.T.S. time.** FNV pauses while you pick targets; FO4 slows time to
-   4% (`fVATSTimeMultTargetSelect` 0.04). The damage the player takes in
+4. **V.A.T.S. time.** FNV pauses while you pick targets; FO4 nearly freezes
+   time to `fVATSTimeMultTargetSelect` (0.04). The V.A.T.S. menu reads it
+   through a state table (0x2541230, invisible to the xref tool) into the
+   global timer; it also sets the player's `ActionPointsRateMult`. The damage the player takes in
    V.A.T.S. is FO4's (`fVATSPlayerDamageMult` 0.1). The hit chance is FO4's
    Perception and distance formula (`fVATSChance*`), not FNV's skill-based
    one.
@@ -128,6 +130,54 @@ After the play test:
   lose their cone and stability properties (33-35, 38, 47, 66), so a barrel
   no longer rescales the cone; FNV's own mods and ammo still do. Drift: FO4's
   AI accuracy offsets decide NPCs' extra spread in place of FNV's 15° term.
+- <a id="carried-settings"></a>**Settings read alike (built 2026-12-04, not
+  played).** `combat_feel.CARRIED` writes the source game's value (its
+  master over FalloutNV.exe's defaults, `fnv_settings`) for the settings
+  the mechanics session found read by the same formula in both games
+  ([found differences](fo4_found_differences.md#settings)):
+  - gore: `iCombatDismemberPartChance` 20 → 50, `iCombatExplodePartChance`
+    0 → 75, `iMessTorsoExplodeChance` 25 → 10 (D11);
+  - `fCombatPlayerLimbDamageMult` 1 → 0.5 (D12);
+  - AP: `fAVDActionPointsBase` 60 → 65, `fAVDActionPointsMult` 10 → 3 (FNV)
+    or 2 (FO3) (D15). FNV's `fActionPointsRestoreRate` is not carried: FO4
+    reads its own differently, and its regen already matches FNV's (D28);
+  - `iXPBumpBase` 75 → 150 (D18);
+  - `fAVDCarryWeightBase` (FO4's name) ← `fAVDCarryWeightsBase` 150, FO4's
+    exe 200 (D28);
+  - falls: `fJumpFallHeightMult` 0.025, `Exponent` 1.65, `Min` 600, each on
+    FO4's player setting and its `NPC` twin (FNV uses one formula for every
+    actor); `fJumpHeightMin` 64 (FO4 90) (D28);
+  - trespass (D50, fixed in code, not built): `iTrespassWarnings` 0 → 2 from
+    FNV's `iGuardWarnings` (FNV has no trespass count: its guard package warns
+    up to that count, fallback 2; 2 is also Fallout4.exe's own default, which
+    Fallout4.esm zeroes) and `fAITrespassWarningTimer` 5 → 10. The mechanics
+    session read both values but not how FO4 uses them, so that an owner now
+    warns twice before the alarm is untested.
+  - <a id="hit-barks"></a>hit barks (D71) are **not** carried: the source's
+    `fCombatSpeakHitChance` and `fCombatSpeakHitThreshold` (0.01 each) need a
+    timer FO4 lacks.
+    - Both games bark when a hit takes more than the threshold share of max
+      health, or on a roll under the chance (✔ Fallout4.exe 0xcd3d24;
+      FalloutNV.exe `actor.cpp:129807`).
+    - FNV then holds every hit bark, for every actor, until a shared timer
+      runs out, 2–4 s at random (INI `fDialogHitSoundCooldownMin`/`Max`
+      [Audio], `actor.cpp:130025`). FO4 has no such setting, and its hit
+      function calls the Hit topic with no timer.
+    - Measured on Officer Kendall against the radroaches (a roach bite is
+      6.4 % of his health), Hit lines per fight:
+      - FO4's own values: 2.1 (nine fights);
+      - both carried: 5 and 4 (two fights);
+      - TTW: 2, 2 and 0.
+      FO4's barks also start under a second after the last one ends.
+    - So the values stay FO4's until the shared timer is rebuilt.
+    - The attack bark (`fCombatSpeakAttackChance`, 0.6 against 0.01) is not
+    carried: its reader was found in neither exe.
+  - own mines (D73, built, no case yet):
+    `iProjectileMineShooterCanTrigger` 0 → 1. ✔ Fallout4.exe 0xe48440 lets
+    the mine's own shooter trigger it only when the setting is above 0.
+    ◇ FNV's reader was not read; the setting's name and the source plugins'
+    1 are the evidence.
+  These are global: Fallout 4's own content runs on them too.
 - **Player health.** FNV: base + (Endurance + offset) × 20 + (level − 1) × 5
   (0x6436E0); FO4: base + Endurance × `fAVDHealthStartEndMult` + (level − 1)
   × (Endurance × `fHealthEnduranceMult` + `fHealthEnduranceOffset`)
@@ -144,12 +194,71 @@ After the play test:
   and `fDiffMultHPToPC*` defaults are FNV's numbers (2/1.5/1/0.75/0.5 and the
   reverse). Survival keeps FO4's.
 - **V.A.T.S.** `fVATSTimeMultTargetSelect` 0.02 (Fallout4.esm 0.04; FNV
-  pauses); `fVATSPlayerDamageMult` FNV's 0.75 (FO4 0.1). FNV's skill reaches
+  pauses): target select runs world time at half FO4's rate, nearer FNV's
+  pause; `fVATSPlayerDamageMult` FNV's 0.75 (FO4 0.1). FNV's skill reaches
   V.A.T.S. through spread; Mod VATS Hit Chance (123) multiplies by
   1 − `fWobbleToSkillConversion` × (1 − skill / 100) when the worn weapon has
   that skill's keyword: × 0.5 at skill 0, × 1 at 100. FNV's spread enters
   squared; this is linear (drift).
 - **Sprint.** FO4's, with its AP drain (the user's choice).
+- <a id="attack-pace"></a>**When an NPC starts a melee attack (built
+  2026-12-05, run 6 times in `cg04_hall`: no change to Kendall's fight;
+  [D1](fo4_found_differences.md#d1)).** FO3 and FNV
+  check no cone and no cooldown before an NPC swings: within reach is
+  enough. FO4 checks both (the mechanics session's melee page, on its
+  branch):
+  - the start cone is ATKD strike angle × `fCombatAttackStrikeAngleMult`
+    (0.67, the exe's default; Fallout4.esm sets none): 23.5° for every
+    HumanRace attack. `combat_feel.START_CONE` writes the setting as 12,
+    180 / 15, the smallest nonzero strike angle among Fallout4.esm's races'
+    698 entries (22 have 0), so every attack may start in any direction.
+    Landing is untouched: FO4 tests the strike angle at mult 1.0 at
+    `HitFrame` (35°), FO3 35° at any distance, FNV 35°, × 3 within 128 units;
+  - each ATKD's Recovery Time is a cooldown. HumanRace's `meleeattackStart`
+    has 3.0 s, `meleeAttackGun` 1.0 s, `meleeAttackPowerGun` 6.0 s; 37 of the
+    races' 698 entries have one. Our creature lists and own-rig attacks write 0
+    (`creature_attacks.paced`). An NPC on a race's own list (no own ATKD;
+    3,350 of FalloutNV.esm's 3,666 NPC_ had no ATKR) borrows a copy of that
+    race, `F3NV_<race>Paced`, with every recovery 0, through ATKR
+    (`attack_races.AttackRaces`), as 1,779 Fallout4.esm NPCs borrow a race's
+    attacks through ATKR alone (114 GhoulRace NPCs borrow HumanRace's).
+    The copy is the whole race record, written once per plugin.
+
+  Not changed: FO4's blocking (FNV blocks about as often). Three runs with
+  Defensive 0 on every style removed Kendall's blocks and recoils but not
+  his losses ([D1](fo4_found_differences.md#d1)).
+- <a id="attack-clips"></a>**One-handed swings play FNV's clips (built
+  and run 3 times on 2026-12-05; [D1](fo4_found_differences.md#d1)).**
+  `MeleeBehavior.hkx` times no attack itself: its attack clip generators
+  trigger only `Idle`, `startAllowRotation` and the block window, so
+  `weaponSwing`, `HitFrame`, `attackWinStart` and `attackStop` come from the
+  clips' annotations alone. Vanilla's `1HM\AttackStandingA`/`B` hit at 0.5 s,
+  open the next swing at 1.1 s and stop at 1.2 s of 1.8 s; FNV's
+  `1hmattackleft_a`/`right_a` hit at 0.2/0.3 s and allow the next at their
+  `a:` key, 0.40/0.43 s, of 1.1 s.
+  - A one-handed FNV weapon on its default swings (AttackAnim 255 or 26:
+    every FO3 and FNV one except the four Rippers, which spin, and FNV's
+    stun baton, on AttackRight) trades `Anims1hmWeapon` for
+    `FNV_Anims1hmWeapon` (`spike/melee_anims.py`). Fallout4.esm's 18
+    one-handed weapons carry it in their own KWDA; no mod adds it.
+  - Every HumanRaceSubGraphData entry targeting it (64) is copied into the
+    gun race for the new keyword (`havok/melee_clips.py`). A third-person
+    copy searches `Actors\FNV\Character\Animations\1HM` first, with its
+    AnimTextData copied under the new folder list's id. First person keeps
+    vanilla's folders. PowerArmorRace's 7 entries are copied into a race of
+    their own (`FNV_PowerArmorRaceSubGraphDataAdditive`).
+  - Written: AttackStandingA ← `1hmattackleft_a`, AttackStandingB ←
+    `1hmattackright_a`, AttackStandingPower ← `1hmattackpower`,
+    AttackForwardPower ← `1hmattackforwardpower`. The moving swings
+    (forward, left, right and back A/B) stay vanilla's, since their legs
+    walk. Each takes its vanilla clip's annotations, `HitFrame` at `Hit`
+    and `attackWinStart` at `a:`, the rest scaled to FNV's length. The left
+    swing gets `HitFrame` 0.20, `attackWinStart` 0.40, `attackStop` 0.71.
+    FNV's `Sound:` keys are dropped.
+  - In Kendall's fight (`temp/fights/fo4_clips_1–3`) `HitFrame` follows
+    `weaponSwing` within 0.2 s and back-to-back swings hit 0.65 s apart
+    (before: never under 1.12 s). He still swings only 2–5 times a fight,
+    so the clips are not what held D1 back.
 
 ## <a id="questions"></a>Open questions
 

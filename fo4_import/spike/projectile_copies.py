@@ -41,8 +41,10 @@ EXPLODES, ALT_TRIGGER, FLYING = 0x2, 0x4, (1, 2, 0x40)
 BEAM = 4
 #: PROJ flags an inert thrown copy takes from FNV's (the same bits): Muzzle Flash, Can Be Picked Up, Pins Limbs.
 THROWN_FLAGS = 0x8 | 0x40 | 0x100
-#: FO4 EXPL DATA offsets: Force, Damage, Inner Radius, Outer Radius (floats).
-FORCE_AT, DAMAGE_AT, INNER_AT, OUTER_AT = 24, 28, 32, 36
+#: FO4 EXPL DATA offsets: Force, Damage, Inner Radius, Outer Radius (floats); Flags (u32).
+FORCE_AT, DAMAGE_AT, INNER_AT, OUTER_AT, EXPL_FLAGS_AT = 24, 28, 32, 36, 48
+#: EXPL flags with the same bits in FNV and FO4: orientation, both knockdowns, ignore LOS, push source, IS swap.
+FNV_EXPL_FLAGS = 0x7E
 #: FO4 EXPL DATA offsets: Light, Sound 1, Sound 2, Impact Data Set (FormIDs, in a row).
 EXPL_LOOKS_AT = 0
 #: A model's own data after its MODL: texture hashes, colour remap, material swap, flags.
@@ -88,12 +90,15 @@ def with_model(subs: list, path: str, bounds) -> list:
 
 
 def blast(data: bytes, rec: dict) -> bytes:
-    """Stand-in EXPL DATA `data` with FNV EXPL `rec`'s force, damage and radius (inner radius scaled along)."""
+    """Stand-in EXPL DATA `data` with FNV EXPL `rec`'s force, damage, radius (inner 0: FNV's damage falls off from
+    the center) and FNV_EXPL_FLAGS.
+    See: docs/fork/fo4_pipeline.md#explosion-falloff
+    """
     out = bytearray(data)
-    inner, outer = struct.unpack_from('<ff', out, INNER_AT)
-    radius = _float(rec, 'DATA.Radius')
-    scaled = inner * radius / outer if outer > 0 else inner
-    struct.pack_into('<ffff', out, FORCE_AT, _float(rec, 'DATA.Force'), _float(rec, 'DATA.Damage'), scaled, radius)
+    struct.pack_into('<ffff', out, FORCE_AT, _float(rec, 'DATA.Force'), _float(rec, 'DATA.Damage'), 0.0,
+                     _float(rec, 'DATA.Radius'))
+    own = struct.unpack_from('<I', out, EXPL_FLAGS_AT)[0]
+    struct.pack_into('<I', out, EXPL_FLAGS_AT, own & ~FNV_EXPL_FLAGS | int(rec.get('DATA.Flags') or 0) & FNV_EXPL_FLAGS)
     return bytes(out)
 
 

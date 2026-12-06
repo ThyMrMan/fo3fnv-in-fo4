@@ -117,22 +117,23 @@ def acbs(body: bytes, rec: dict, kept: int, protected: bool = False) -> bytes:
     return struct.pack('<I', flags) + body[4:LEVEL_AT] + struct.pack('<3H', *band) + body[LEVEL_AT + 6:]
 
 
-def aidt(rec: dict) -> bytes:
-    """FO4 AIDT of FNV `rec`'s AI data: neutral mood, no slow approach flag."""
+def aidt(rec: dict, settings: dict) -> bytes:
+    """FO4 AIDT of FNV `rec`'s AI data (aggro radii from FNV `settings`): neutral mood, no slow approach flag."""
     aggression, confidence = aidt_tiers(rec)
-    behavior, radius = aggro_radius(rec)
+    behavior, radii = aggro_radius(rec, settings.__getitem__)
     return struct.pack('<BBBBBBBBIIIB3x', aggression, confidence, int(rec.get('AIDT.EnergyLevel', 50) or 50),
-                       morality(rec), 0, assistance(rec), behavior, 0, radius, radius, radius, 0)
+                       morality(rec), 0, assistance(rec), behavior, 0, *radii, 0)
 
 
-def with_actor_data(stats: dict, ai: dict, kept: int, protected: bool = False):
+def with_actor_data(stats: dict, ai: dict, settings: dict, kept: int, protected: bool = False):
     """A record edit giving an actor FNV `stats`' ACBS flags and level (`kept` flags; Protected when
-    `protected`) and `ai`'s AIDT."""
+    `protected`) and `ai`'s AIDT (aidt, with FNV `settings`)."""
     def edit(subs: bytes) -> bytes:
         """The subrecords with ACBS and AIDT replaced."""
         out = b''
         for tag, data in subrecords(subs):
-            data = acbs(data, stats, kept, protected) if tag == b'ACBS' else aidt(ai) if tag == b'AIDT' else data
+            if tag in (b'ACBS', b'AIDT'):
+                data = acbs(data, stats, kept, protected) if tag == b'ACBS' else aidt(ai, settings)
             out += pack_subrecord(tag.decode(), data)
         return out
     return edit

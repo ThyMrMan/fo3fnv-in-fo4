@@ -16,6 +16,7 @@ from fo4_import.spike import npcs as N
 from fo4_import.spike import replacements
 from fo4_import.spike import say_topics as SAY
 from fo4_import.spike import voice_types as VT
+from fo4_import.spike.actor_data import HEALTH as ACTOR_HEALTH
 from fo4_import.spike.classes import Classes
 from fo4_import.spike.readiness import LINE_LEFT_OUT, Readiness
 from tes5_import.base.tes5_reader import first_sub, subrecords
@@ -149,6 +150,13 @@ def test_a_class_a_line_tests_is_written_once_and_given_to_its_npcs():
     assert first_sub(N.with_class(made)(first_sub_record()), b'CNAM') == struct.pack('<I', made)
     ctda = SAY.conditions_of(line(raw('GetIsClass', 1.0, VENDOR_TRAVELER)), classes.form_map(), {})
     assert struct.unpack_from("<HxxI", ctda, 14) == (CD.FO4.index('GetIsClass'), made)
+    builder.writer.derive_formid = lambda site, key: 0x80F000
+    assert classes.of(0x1234, scaled=True) == classes.of(0x1234, True) == 0x80F000 and len(written) == 2
+    assert classes.of(VENDOR_TRAVELER, scaled=True) == made and classes.health == {made: 0.0, 0x80F000: 0.0}
+    for _, record in written:
+        prps = first_sub(record[24:], b'PRPS')
+        assert ACTOR_HEALTH not in [struct.unpack_from('<I', prps, i)[0] for i in range(0, len(prps), 8)]
+        assert len(prps) == 7 * 8
 
 
 def first_sub_record() -> bytes:

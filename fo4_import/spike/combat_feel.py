@@ -6,7 +6,10 @@
   (HEALTH_SETTINGS); the base difference (FNV's player record against FO4's player and race PRPS) and FNV's
   offset term are the ability's Health.
 - Speed: the ability's SpeedMult brings Player_Default_MT's forward run to FNV's fMoveBaseSpeed x fMoveRunMult.
-- V.A.T.S.: target selection slows time to VATS_SLOW; the player takes FNV's fVATSPlayerDamageMult.
+- V.A.T.S.: target selection runs world time at VATS_SLOW, nearer FNV's pause; the player takes FNV's
+  fVATSPlayerDamageMult.
+- CARRIED: the settings both games read by the same formula take the source game's value.
+- Melee: an NPC starts an attack in any direction (START_CONE), as FNV checks no cone before a swing.
 Difficulty needs nothing: FO4's five non-Survival multipliers are FNV's numbers.
 
 See: docs/fork/fo4_combat_feel.md#built
@@ -26,10 +29,20 @@ from tes5_import.base.writer import pack_subrecord
 #: FO4 health settings -> the FNV setting giving its value (None: 0, the level term's Endurance part).
 HEALTH_SETTINGS = {'fAVDHealthStartEndMult': 'fAVDHealthEnduranceMult', 'fHealthEnduranceMult': None,
                    'fHealthEnduranceOffset': 'fAVDHealthLevelMult'}
-#: FO4's V.A.T.S. target-select time (Fallout4.esm 0.04; the user chose slower, not a pause) and its damage setting.
+#: FO4's V.A.T.S. target-select time mult (Fallout4.esm 0.04; FNV pauses) and its damage setting.
 VATS_SLOW, VATS_TIME, VATS_DAMAGE = 0.02, 'fVATSTimeMultTargetSelect', 'fVATSPlayerDamageMult'
+#: Melee start rules FNV lacks: no cone (180 / 15, the least ATKD strike angle), no post-attack wait while pathing.
+START_CONE = {'fCombatAttackStrikeAngleMult': 12.0, 'fCombatAttackAnimationDrivenDelayTime': 0.0}
 #: FO4's V.A.T.S. critical meter charge, 0: criticals are FNV's roll (docs/fork/fo4_pipeline.md#crit-meter).
-CRIT_CHARGE = {'fVATSCriticalChargeBase': 0.0, 'fVATSCriticalChargeMult': 0.0}
+CRIT_CHARGE = {'fVATSCriticalChargeBase': 0.0, 'fVATSCriticalChargeMult': 0.0, 'fVATSCriticalChargeBonusMult': 0.0}
+#: FO4 setting <- the source's alike: gore, limbs, AP, XP, carry, falls, jump, trespass warnings, own mines.
+CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iCombatExplodePartChance', 'iMessTorsoExplodeChance',
+                                       'fCombatPlayerLimbDamageMult', 'fAVDActionPointsBase', 'fAVDActionPointsMult',
+                                       'iXPBumpBase', 'fJumpHeightMin', 'fAITrespassWarningTimer',
+                                       'iProjectileMineShooterCanTrigger')},
+           'iTrespassWarnings': 'iGuardWarnings',
+           **{f'{fall}{who}': fall for fall in ('fJumpFallHeightMult', 'fJumpFallHeightExponent', 'fJumpFallHeightMin')
+              for who in ('', 'NPC')}, 'fAVDCarryWeightBase': 'fAVDCarryWeightsBase'}
 #: FO4 actor values Health and SpeedMult; Fallout4.esm's player base record and default movement type.
 HEALTH, SPEED_MULT, PLAYER, PLAYER_MOVEMENT = 0x2D4, 0x2DA, 0x7, 'Player_Default_MT'
 #: derive_formid sites (key: the setting's EditorID; the ability's EditorID).
@@ -42,7 +55,9 @@ SPEED_ABILITY, SPEED_AV = 'FNV_AttackSpeed', 'WeaponSpeedMult'
 def fo4_settings(fnv: dict) -> dict:
     """{FO4 GMST EditorID: value} carrying FNV's `fnv` settings (fnv_settings)."""
     out = {fo4: float(fnv.get(name, 0.0)) if name else 0.0 for fo4, name in HEALTH_SETTINGS.items()}
-    return {**out, VATS_TIME: VATS_SLOW, VATS_DAMAGE: float(fnv.get(VATS_DAMAGE, 0.1)), **CRIT_CHARGE}
+    carried = {fo4: int(fnv[name]) if fo4[0] == 'i' else float(fnv[name]) for fo4, name in CARRIED.items() if name in fnv}
+    return {**out, VATS_TIME: VATS_SLOW, VATS_DAMAGE: float(fnv.get(VATS_DAMAGE, 0.1)), **CRIT_CHARGE, **START_CONE,
+            **carried}
 
 
 def prps_value(subs: dict, av: int) -> float:
@@ -50,6 +65,15 @@ def prps_value(subs: dict, av: int) -> float:
     raw = subs.get(b'PRPS', b'')
     pairs = struct.iter_unpack('<If', raw[:len(raw) // 8 * 8])
     return next((value for form, value in pairs if form == av), 0.0)
+
+
+def fo4_setting(fo4: bytes, edid: str) -> float:
+    """Fallout4.esm's float game setting `edid` (its GMST's DATA); KeyError when the esm has none."""
+    for rec, _ in walk(fo4, b'GMST'):
+        subs = dict(subrecords(rec.body))
+        if subs.get(b'EDID', b'').rstrip(b'\0').decode() == edid:
+            return struct.unpack_from('<f', subs[b'DATA'])[0]
+    raise KeyError(edid)
 
 
 def write_settings(builder, fnv: dict) -> None:

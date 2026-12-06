@@ -33,6 +33,8 @@ from tes5_import.base.writer import pack_subrecord
 #: derive_formid sites (key: the FNV gun's FormID, with the slot for a mod and its recipe; the lock perk's EditorID).
 MOD_SITE, RECIPE_SITE, KEYWORD_SITE, LOCK_SITE = ('FNV weapon mod', 'FNV weapon mod recipe', 'FNV weapon mod keyword',
                                                  'FNV weapon mod lock')
+#: derive_formid site of the keyword a max condition mod adds (key: the FNV gun's FormID and the slot).
+CONDITION_SITE = 'FNV weapon mod condition'
 #: The hidden perk no one holds, which every FNV mod recipe needs: EditorID, the name a locked recipe shows.
 LOCK_EDID, LOCK_NAME = 'FNV_WeaponModFound', 'Mod Item'
 #: Condition function HasPerk; perk DATA of a hidden, unplayable one-rank perk.
@@ -41,10 +43,10 @@ HAS_PERK, LOCK_DATA = FO4.index('HasPerk'), struct.pack(PERK_DATA, 0, 0, 1, 0, 1
 (DAMAGE, CAPACITY, SPREAD, WEIGHT, REGEN_SHOTS, REGEN_SECONDS, EQUIP_TIME, RATE, PROJECTILE_SPEED, CONDITION,
  SILENCE, SPLIT_BEAM, VATS, ZOOM, _UNKNOWN, SUPPRESSOR) = range(1, 17)
 EFFECT_NAMES = {REGEN_SHOTS: 'regenerate ammo', REGEN_SECONDS: 'regenerate ammo', EQUIP_TIME: 'equip time',
-                PROJECTILE_SPEED: 'projectile speed', CONDITION: 'max condition', VATS: 'VATS bonus'}
+                PROJECTILE_SPEED: 'projectile speed', VATS: 'VATS bonus'}
 #: FNV WEAP DNAM: Flags1 (Is Automatic 0x2), Flags2 (Scope has NightVision), effects, values A.
 FNV_FLAGS1, FNV_AUTOMATIC, FNV_FLAGS2, FNV_NIGHT_VISION = 12, 0x2, 56, 0x1000
-FNV_EFFECTS, FNV_VALUES = 140, 152
+FNV_EFFECTS, FNV_VALUES, FNV_AMMO_USE = 140, 152, 14
 SLOT_SIGS = (b'WMI1', b'WMI2', b'WMI3')
 #: FNV WEAP's silenced shot (a mod's): the first WMS1 (3D; the second is its distant one) and WMS2 (2D).
 SILENCED = (b'WMS1', b'WMS2')
@@ -80,14 +82,15 @@ KEPT = (b'MODL', b'MODT', b'FNAM', b'NAM1')
 
 @dataclass(frozen=True)
 class Gun:
-    """An FNV gun's mod data: EditorID, automatic, spread, night-vision scope, [(slot, IMOD, effect, value)] and
-    its silenced shot's (3D, 2D) SOUNs, or ()."""
+    """An FNV gun's mod data: EditorID, automatic, spread, night-vision scope, [(slot, IMOD, effect, value)],
+    its silenced shot's (3D, 2D) SOUNs or (), its rounds per shot."""
     edid: str
     automatic: bool
     spread: GunSpread
     night_vision: bool
     slots: tuple
     silenced: tuple = ()
+    ammo_use: int = 1
 
 
 @dataclass
@@ -186,7 +189,7 @@ def fnv_guns(raw: bytes) -> tuple:
                                 gun_spread(dnam),
                                 bool(struct.unpack_from('<I', dnam, FNV_FLAGS2)[0] & FNV_NIGHT_VISION),
                                 tuple((i, imod, effects[i], values[i]) for i, imod in named),
-                                tuple(quiet) if all(quiet) else ())
+                                tuple(quiet) if all(quiet) else (), max(1, dnam[FNV_AMMO_USE]))
     return guns, imods
 
 
@@ -199,8 +202,9 @@ class WeaponMods:
     """FNV's weapon mods written through a cell builder: `wire` for a converted gun, `loose` for an IMOD item."""
 
     def __init__(self, builder, mods: dict):
-        """FNV's guns and IMODs; Fallout4.esm's OMODs `mods` {FormID: subrecords} as parts, its zoom presets."""
-        self.builder, self.kw, self.mods = builder, builder.keywords, mods
+        """FNV's guns and IMODs; Fallout4.esm's OMODs `mods` {FormID: subrecords} as parts, its zoom presets; the
+        max condition mods' marks {keyword: health added} as they are written."""
+        self.builder, self.kw, self.mods, self.condition_marks = builder, builder.keywords, mods, {}
         self.guns, self.imods = fnv_guns(None)
         self.parts = {fid: parse_part(dict(subs)[b'DATA']) for fid, subs in mods.items()}
         self.targets = {fid: set(_ids(dict(subs).get(b'MNAM', b''))) for fid, subs in mods.items()}
@@ -299,7 +303,7 @@ class WeaponMods:
         point, base, counterpart = place
         part = self.parts[base] if base else Part(b'\0\0WEAP\0\0', point, [], b'', b'', [])
         kept = [p for p in part.properties if not counterpart or PROPERTY.unpack(p)[0] not in (INT, FLOAT)]
-        added = self._effect(effect, value, gun)
+        added = self._condition_mark(fnv, index, value) if effect == CONDITION else self._effect(effect, value, gun)
         keys = {_key(p) for p in added}
         props = [p for p in kept if _key(p) not in keys] + added
         if not added:
@@ -318,6 +322,16 @@ class WeaponMods:
             pack_subrecord(s.decode(), b) for s, b in subs)))
         self.builder.counts['OMOD (FNV weapon mods)'] += 1
         return fid
+
+    def _condition_mark(self, fnv: int, index: int, health: float) -> list:
+        """The keyword ADD marking slot `index` of gun `fnv`, a max condition mod adding `health` (kept in
+        condition_marks for the condition rows).
+        See: docs/fork/fo4_condition.md#mod-condition
+        """
+        fid = self.builder.writer.derive_formid(CONDITION_SITE, f'{fnv:08X} {index}')
+        self.builder.writer.add_record('KYWD', R.pack_kywd(fid, f'FNV_mc_{fnv:08X}_{index}', 0))
+        self.condition_marks[fid] = health
+        return [prop(FORM, ADD, KEYWORDS, fid, KEYWORD_VALUE2)]
 
     def _recipe(self, fnv: int, gun: Gun, slot: int, imod: int, omod: int) -> None:
         """The COBJ listing `omod` at the weapons workbench: no components, no bench keyword, gated on the lock perk
@@ -344,7 +358,8 @@ class WeaponMods:
         """The properties giving FNV `effect` of `value` on `gun`; [] for one Fallout 4 has no property for."""
         if effect in (CAPACITY, DAMAGE, WEIGHT):
             which = {CAPACITY: AMMO_CAPACITY, DAMAGE: ATTACK_DAMAGE, WEIGHT: WEIGHT_PROP}[effect]
-            return [prop(FLOAT, ADD, which, -value if effect == WEIGHT else value)]
+            amount = {WEIGHT: -value, CAPACITY: value // gun.ammo_use}.get(effect, value)
+            return [prop(FLOAT, ADD, which, amount)]
         if effect == SPREAD:
             cuts = zip((MIN_CONE, MAX_CONE, SIGHTS_CONE), gun.spread.spread_cuts(value))
             return [prop(FLOAT, MUL_ADD, which, cut) for which, cut in cuts]

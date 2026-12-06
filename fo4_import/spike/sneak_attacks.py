@@ -4,7 +4,7 @@ FalloutNV.exe (GOG 1.4.0.525) flags a hit a sneak attack (0x400) when the attack
 has not detected it (0x9B7060): the critical chance is multiplied by fCombatSneakAttackBonusMult (100 in
 FalloutNV.esm, so in practice a critical hit); then (0x9B73D0) the hit's damage by
 fCombatDamageBonusMeleeSneakingMult (the engine's 5) with a hand-to-hand or melee weapon (animation types 0-2), else
-by fCombatDamageBonusSneakingMult (1). FO4 multiplies sneak attack damage by its own fCombatSneak*Mult (guns 2,
+by fCombatDamageBonusSneakingMult (2 in FalloutNV.esm). FO4 multiplies sneak attack damage by its own fCombatSneak*Mult (guns 2,
 melee 3); the combat rules perk sets FNV's on Mod Sneak Attack Mult (18). The critical part is criticals' (the
 conditions here); it tests the target not detecting the player, as vanilla's FortifySneakAttackBonus2xChemPerk
 does, so it is the player's.

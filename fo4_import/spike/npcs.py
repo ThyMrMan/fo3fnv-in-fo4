@@ -45,10 +45,11 @@ from fo4_import.spike.own_heads import OwnHeads
 from fo4_import.spike.placement import place, placement, starts_disabled
 from fo4_import.spike.race_skins import RaceSkins
 from fo4_import.spike.stand_in_fields import checked
+from fo4_import.spike.attack_races import AttackRaces
 from fo4_import.spike.type_tests import keywords_edit
 from fo4_import.spike.voice_types import with_voice
 from fo4_import.spike.void_actors import VOID_FOLDER, VoidActors
-from fo4_import.spike.actor_data import (ACBS_TEMPLATE, AUTO_CALC, HEALTH, NPC_FLAGS, STARTS_DEAD, UNARMED_DAMAGE,
+from fo4_import.spike.actor_data import (ACBS_TEMPLATE, AUTO_CALC, HEALTH, NPC_FLAGS, PC_LEVEL_MULT, STARTS_DEAD, UNARMED_DAMAGE,
                                          UNIQUE, StatTables, added_health, fist_damage, hit_proof, race_unarmed,
                                          starts_dead, with_actor_data)
 from fo4_import.spike.ragdoll_pose import Poses, ragdolls
@@ -86,6 +87,8 @@ CHILD_RACE = 0x4
 OLD_FACE_SETS = {True: 0x03C655, False: 0x128C59}
 #: The tags vanilla's WNAM (all 1,162) comes right before.
 SKIN_BEFORE = (b'ATKR', b'ANAM', b'ECOR', b'PRPS', b'PRKZ', b'PRKR', b'FTYP', b'NTRM', b'COCT', b'CNTO', b'AIDT')
+#: The tags an NPC_'s death item (INAM) comes right before (xEdit's NPC_ order; RNAM is in every NPC).
+DEATH_ITEM_BEFORE = (b'VTCK', b'TPLT', b'LTPT', b'LTPC', b'TPTA', b'RNAM')
 #: FNV ARMO biped flag Upper Body: a worn piece that clothes the body.
 UPPER_BODY = 0x4
 #: new_id keys of a converted NPC and its placed actor (the spike's, kept so no FormID moves).
@@ -192,6 +195,18 @@ def with_factions(snams: bytes):
             out += pack_subrecord(tag.decode(), data) + (snams if tag == b'ACBS' else b'')
         return out
     return edit
+
+
+def with_death_item(items, rec: dict):
+    """A record edit giving an actor FNV actor `rec`'s death item (INAM, through `items`), dropping a copied
+    body's own when FNV's has none or it does not convert.
+    See: docs/fork/fo4_pipeline.md#death-items
+    """
+    fnv = rec.get('INAM.DeathItem')
+    item = items.item(int(fnv, 16)) if fnv else None
+    if item:
+        return R.with_sub(b'INAM', struct.pack('<I', item), DEATH_ITEM_BEFORE)
+    return lambda subs: b''.join(pack_subrecord(tag.decode(), data) for tag, data in subrecords(subs) if tag != b'INAM')
 
 
 def with_inventory(outfit: int, carried: list, keep: bool = False):
@@ -377,6 +392,7 @@ class Npcs:
         self.lists = {int(r['FormID'], 16): r for sig in ('LVLN', 'LVLC') for r in export_records(export_dir, sig)}
         self.made_lists, self.tone_layers = {}, tint.skin_tone_layers(builder.fo4)
         self.voids, self.poses, self.own_heads = VoidActors(builder), None, OwnHeads(builder, export_dir)
+        self.attack_races = AttackRaces(builder)
         lines = [line for quest in getattr(getattr(builder, 'say', None), 'infos', {}).values() for line in quest]
         names = {int(r['FormID'], 16): r['EditorID'] for r in export_records(export_dir, 'CLAS') if r.get('EditorID')}
         self.classes = Classes(builder, lines, names, HUMAN_CLASS, creatures.stat_tables.health)
@@ -407,14 +423,14 @@ class Npcs:
         self.builder.writer.add_record('NPC_', R.clone_npc(
             fid, body.body, body.flags, f'FNV_{npc["EditorID"]}', npc.get('FULL', ''),
             (FACE_FIELDS if face else frozenset()) | BODY_TIES, morphs,
-            composed(edit, self._skin(traits, kind), with_class(self.classes.of(int(traits.get('CNAM.Class', '0'), 16))),
-                     with_factions(self._factions(fnv)), self._packages(fnv),
+            composed(edit, self._skin(traits, kind), with_class(self.classes.of(int(traits.get('CNAM.Class', '0'), 16), self._scaled(fnv))),
+                     with_factions(self._factions(fnv)), with_death_item(self.builder.items, traits), self._packages(fnv),
                      self._inventory(fnv, struct.unpack('<I', child)[0] if child else 0),
                      with_voice(self.voices.of(int(traits.get('VTCK.Voice', '0'), 16))), self._actor_data(fnv),
                      self.builder.combat_styles.edit(traits), with_perks(self.builder.perks.teammates.held_by(fnv)),
                      self._skills(fnv), with_script(self.builder.scripts, script_of(self.source(fnv, USE_SCRIPT))),
                      keywords_edit(self._pose_words(fnv)),
-                     self._listed_template(fnv))))
+                     self._listed_template(fnv), self.attack_races.edit)))
         self.builder.counts['NPC_'] += 1
         self.builder.npc_ids[fnv] = fid
         return fid
@@ -522,13 +538,29 @@ class Npcs:
 
     def _template_script(self, rec: dict):
         """The VMAD edit of template actor `rec`: its own FNV script and, when its list can draw the void, the
-        void check; neither when FNV takes its script from the template (FO4's Script slot gives that).
+        void check. When FNV takes its script from the template (FO4's Script slot gives it), only its own script,
+        and only if every actor the chain resolves to runs that one, so a property typed by it binds.
         See: docs/fork/fo4_creature_audit.md#void
+        See: docs/fork/fo4_found_differences.md#d67
         """
+        template = int(rec['TPLT.Template'], 16)
         if int(rec.get('ACBS.TemplateFlags', 0)) & USE_SCRIPT:
-            return None
-        void = self.voids.check() if self._draws_void(int(rec['TPLT.Template'], 16)) else ()
+            same = rec.get('SCRI') and self._chain_scripts(template) == {rec['SCRI']}
+            return with_script(self.builder.scripts, script_of(rec)) if same else None
+        void = self.voids.check() if self._draws_void(template) else ()
         return with_script(self.builder.scripts, script_of(rec), void)
+
+    def _chain_scripts(self, fnv: int, seen: tuple = ()) -> set:
+        """The SCRI of every actor FNV form `fnv` can resolve to, through lists and Script templates ('': none)."""
+        if fnv in self.lists and fnv not in seen:
+            return set().union(*(self._chain_scripts(int(form, 16), seen + (fnv,))
+                                 for _, form, _ in _entries(self.lists[fnv])))
+        rec = None if fnv in seen else self.records.get(fnv) or self.creatures.records.get(fnv)
+        if rec is None:
+            return {''}
+        if int(rec.get('ACBS.TemplateFlags', 0)) & USE_SCRIPT and 'TPLT.Template' in rec:
+            return self._chain_scripts(int(rec['TPLT.Template'], 16), seen + (fnv,))
+        return {rec.get('SCRI', '')}
 
     def _draws_void(self, fnv: int) -> bool:
         """Whether FNV template `fnv`, not a list, is all void (void_share 1)."""
@@ -561,7 +593,8 @@ class Npcs:
         self.builder.writer.add_record('NPC_', R.clone_npc(
             fid, body.body, body.flags, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), BODY_TIES, b'',
             checked(self.builder.counts, body.body, rec['EditorID'],
-                    composed(None if body is not male else with_class(), *parts, with_template(template, flags, traits)))))
+                    composed(None if body is not male else with_class(), *parts, with_template(template, flags, traits),
+                             self.attack_races.edit))))
         self.builder.counts['NPC_ (template actor)'] += 1
         return fid
 
@@ -608,16 +641,24 @@ class Npcs:
                 self.builder.counts['LVLN'] += 1
         return self.made_lists[fnv]
 
+    def _scaled(self, fnv: int) -> bool:
+        """Whether FNV NPC `fnv`'s base data has PC Level Mult."""
+        return bool(int((self.source(fnv, USE_BASE_DATA) or self.records[fnv]).get('ACBS.Flags', 0)) & PC_LEVEL_MULT)
+
     def _actor_data(self, fnv: int):
-        """The edit giving FNV NPC `fnv` its (or its templates') flags but Auto-calc, level band, AI data
-        (actor_data) and hit points (with_health)."""
+        """The edit giving FNV NPC `fnv` its (or its templates') flags, level band, AI data (actor_data) and hit
+        points (with_health); Auto-calc only with PC Level Mult, where FO4 adds FNV's health a level.
+        See: docs/fork/fo4_pipeline.md#npc-health
+        """
         npc = self.records[fnv]
         flags = int((self.source(fnv, USE_BASE_DATA) or npc).get('ACBS.Flags', 0))
         female = int((self.source(fnv, USE_TRAITS) or npc).get('ACBS.Flags', 0)) & FEMALE
-        stats = {**(self.source(fnv, USE_STATS) or npc), 'ACBS.Flags': flags & ~(FEMALE | AUTO_CALC) | female}
+        scaled = AUTO_CALC if flags & PC_LEVEL_MULT else 0
+        stats = {**(self.source(fnv, USE_STATS) or npc), 'ACBS.Flags': flags & ~(FEMALE | AUTO_CALC) | female | scaled}
         proof = hit_proof(self.export_dir, self.source(fnv, USE_SCRIPT) or npc)
-        return composed(with_actor_data(stats, self.source(fnv, USE_AI_DATA) or npc, NPC_FLAGS, proof),
-                        with_health(stats, self.builder.combat_styles.settings, self.creatures.stat_tables))
+        settings = self.builder.combat_styles.settings
+        return composed(with_actor_data(stats, self.source(fnv, USE_AI_DATA) or npc, settings, NPC_FLAGS, proof),
+                        with_health(stats, settings, self.creatures.stat_tables))
 
     def _skills(self, fnv: int):
         """FNV NPC `fnv`'s (or stats template's) skills, Charisma and fists edit; None from a list."""

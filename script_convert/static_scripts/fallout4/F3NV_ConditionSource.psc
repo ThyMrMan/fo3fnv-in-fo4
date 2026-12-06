@@ -6,6 +6,11 @@ Float[] Property MaxHealth Auto Const
 {Each weapon's FNV health, parallel to Weapons.}
 Float[] Property JamTimes Auto Const
 {Each weapon's FNV reload jam time in seconds, parallel to Weapons; -1 for one that never jams (No Jam After Reload).}
+Int[] Property AmmoUse Auto Const
+{Each weapon's FNV rounds per shot (DNAM Ammo Use), parallel to Weapons.}
+Form[] Property ModMarks Auto Const
+Float[] Property ModHealth Auto Const
+{The health FNV's max condition mod whose OMOD adds keyword ModMarks[i] adds to its gun.}
 Form[] Property AmmoMarks Auto Const
 Float[] Property AmmoWear Auto Const
 {The condition wear multiplier of the round whose ammo mod adds AmmoMarks[i].}
@@ -45,6 +50,28 @@ Float Function WeaponMax(Form akItem)
     Return 0.0
   EndIf
   Return MaxHealth[i]
+EndFunction
+
+Int Function RoundsPerShot(Form akItem)
+  {akItem's FNV rounds per shot when it is one of these weapons; 1 otherwise.}
+  Int i = Weapons.Find(akItem)
+  If i < 0 || !AmmoUse || i >= AmmoUse.Length
+    Return 1
+  EndIf
+  Return AmmoUse[i]
+EndFunction
+
+Float Function ModHealthOf(Actor akPlayer)
+  {The health akPlayer's equipped weapon's max condition mods from these rows add (their keywords are worn).}
+  Float add = 0.0
+  Int i = 0
+  While ModMarks && i < ModMarks.Length
+    If akPlayer.WornHasKeyword(ModMarks[i] as Keyword)
+      add += ModHealth[i]
+    EndIf
+    i += 1
+  EndWhile
+  Return add
 EndFunction
 
 Float Function ArmorHealth(Form akItem)

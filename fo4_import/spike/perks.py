@@ -22,7 +22,7 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair
+from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair, fo4_magnitude
 from fo4_import.spike.gun_spread import HIP, RUNNING, WALKING
 from fo4_import.spike.say_topics import conditions_of
 from fo4_import.spike.script import QUEST, prefix
@@ -421,9 +421,9 @@ class Perks:
         effect = self.constant_target(spell, key)
         if effect is None or conds is None:
             return None
-        fit = struct.pack('<fII', float(spell[f'{key}.Magnitude']), int(spell.get(f'{key}.Area', 0)),
-                          int(spell.get(f'{key}.Duration', 0)))
-        return pack_subrecord('EFID', struct.pack('<I', effect)) + pack_subrecord('EFIT', fit), conds
+        magnitude = fo4_magnitude(spell[f'{key}.EFID'], float(spell[f'{key}.Magnitude']))
+        pair = effect_pair(effect, magnitude, int(spell.get(f'{key}.Area', 0)), int(spell.get(f'{key}.Duration', 0)))
+        return pair, conds
 
     def constant_target(self, spell: dict, key: str) -> 'int | None':
         """The FO4 constant effect of FNV ability effect `key`: vanilla's on its actor value that lowers and

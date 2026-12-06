@@ -16,7 +16,7 @@ from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.rig.behavior import BACK, DIRECTION_EVENTS, HIT_EVENT, STAGGER_EVENT, fire_start
 from fo4_import.rig.table import weapon_node
-from fo4_import.spike.creature_attacks import ATKD, POWER, weights
+from fo4_import.spike.creature_attacks import ATKD, POWER, paced, weights
 from fo4_import.spike.records import pack_ctda
 from fo4_import.spike.void_actors import copy_record, with_race_flags
 from tes5_import.base.tes5_reader import subrecords, walk
@@ -121,15 +121,15 @@ class Templates:
 
 
 def attack_subs(rig, template: bytes, share: float) -> bytes:
-    """ATKD/ATKE/ATKT for each attack: the template's normal ATKD, damage mult 1, aimed ahead, weighted so power
-    attacks take `share` of the picks."""
+    """ATKD/ATKE/ATKT for each attack: the template's normal ATKD, damage mult 1, aimed ahead, no recovery (paced),
+    weighted so power attacks take `share` of the picks."""
     power_count = sum(1 for _, power, _ in rig.attacks.values() if power)
     normal_w, power_w = weights(len(rig.attacks) - power_count, power_count, share)
     out, base = b'', list(ATKD.unpack_from(template))
     for event, power, label in rig.attacks.values():
         v = list(base)
         v[0:6] = [1.0, power_w if power else normal_w, 0, POWER if power else 0, 0.0, STRIKE_ANGLE]
-        out += pack_subrecord('ATKD', ATKD.pack(*v)) + zstr('ATKE', event) + zstr('ATKT', label)
+        out += pack_subrecord('ATKD', paced(ATKD.pack(*v))) + zstr('ATKE', event) + zstr('ATKT', label)
     return out
 
 

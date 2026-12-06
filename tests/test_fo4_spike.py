@@ -258,7 +258,7 @@ def test_weapon_copy_takes_fnv_stats_and_resolves_template_strings():
     eq = E.Equipment.__new__(E.Equipment)
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.builder, eq.fnv, eq.vanilla = builder, {}, {'BaseballBat': template}
-    eq.by_anim, eq.fired = {}, {}
+    eq.by_anim, eq.fired, eq.reach_scale = {}, {}, 1.0
     eq.guns = SimpleNamespace(default_only=lambda subs: None)
     eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
@@ -293,7 +293,7 @@ def test_melee_weapon_on_fnv_mesh_drops_template_model_and_mods():
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.builder, eq.fnv, eq.vanilla, eq.strings = builder, {}, {'RollingPin': template}, {1: b'Rolling Pin'}
     eq.poses = {}
-    eq.by_anim, eq.fired = {}, {}
+    eq.by_anim, eq.fired, eq.reach_scale = {}, {}, 1.0
     eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
     eq.vats = SimpleNamespace(apply=lambda rec, dnam, template: template.get(b"CRDT", b""))
@@ -731,6 +731,7 @@ def test_a_mopp_over_a_list_is_not_a_mesh_but_one_over_strips_is():
 
 
 TRUCK = Path(__file__).resolve().parents[1] / 'export' / 'Fallout3.esm' / 'meshes' / 'vehicles' / 'truckarmy01.nif'
+FNV_EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'
 
 
 @pytest.mark.skipif(not TRUCK.exists(), reason='needs the FO3 export')
@@ -1980,6 +1981,7 @@ def test_radio_station_xrdo_reaches_everywhere_or_weakens_over_fnvs_static_share
     from fo4_import.spike import radio as RA
     assert struct.unpack('<3fI', RA.xrdo_data(96.0, (0.0, 1, 0.0, 0))) == (96.0, 0.0, 0.0, RA.IGNORES_DISTANCE)
     assert struct.unpack('<3fI', RA.xrdo_data(96.0, (5000.0, RA.RADIUS, 50.0, 0)))[1:] == (2500.0, 5000.0, 0)
+    assert [struct.unpack('<3fI', RA.xrdo_data(96.0, (0.0, kind, 0.0, 0)))[3] for kind in RA.LOCAL] == [0, 0]
     assert [RA.frequency_of(s, {9: 0, 2: 0, 5: 0}) for s in (2, 5, 9)] == list(RA.FREQUENCIES[:3])
     band = [f for f in RA.FREQUENCIES if f <= RA.PIPBOY_TOP]
     assert RA.FREQUENCIES[:len(band)] == tuple(band) and all(80.0 <= f for f in band) and len(band) == 14
@@ -2040,8 +2042,8 @@ def test_a_quest_with_several_stage_acts_gives_each_its_own_quest():
 
 def test_a_station_a_script_starts_whose_line_ends_the_run_plays_on_demand(monkeypatch):
     """A script's live `<ref>.StartRadioConversation` (not a commented one) marks the station; its program is on
-    demand only off the Pip-Boy (FO3's Galaxy News is started too) and with a Goodbye line, and only then gets its
-    built receivers."""
+    demand only off the Pip-Boy (FO3's Galaxy News is started too) and with a Goodbye line. Every program gets its
+    built receivers, the ones it is heard through."""
     from fo4_import.spike import radio as RA
     text = 'begin gamemode\n  ;QuietREF.StartRadioConversation RadioHello\n  ShowREF.StartRadioConversation RadioHello\n'
     assert RA.START_CALL.findall(text) == ['ShowREF']
@@ -2067,7 +2069,7 @@ def test_a_station_a_script_starts_whose_line_ends_the_run_plays_on_demand(monke
     assert radio._built({}, 1, 7, [{'DATA.Flags': '1'}], {}, ref_ids) == 'built'
     assert radio._built({}, 1, 8, [{'DATA.Flags': '2'}], {}, ref_ids) == 'built'
     assert radio._built({}, 1, 9, [{'DATA.Flags': '1'}], {}, ref_ids) == 'built'
-    assert made == [True, ([0x71], 0), False, ([], 0), False, ([], 0)]
+    assert made == [True, ([0x71], 0), False, ([0x81], 0), False, ([0x91], 0)]
     assert radio.builder.counts['radio programs on demand'] == 1
 
 
@@ -2269,6 +2271,32 @@ def test_the_standings_quest_holds_the_games_disposition_settings_and_npcs_their
     prps = dict(subrecords(NS.with_charisma({'DATA.Charisma': '7'}, 1)(b'')))[b'PRPS']
     assert struct.unpack('<If', prps) == (0x2C3, 7.0)
     assert NS.with_charisma({}, 1) is None
+
+
+@pytest.mark.skipif(not (FNV_EXPORT / 'GMST.txt').exists(), reason='needs the FalloutNV.esm export')
+def test_the_standings_quest_holds_the_games_karma_texts_and_major_change():
+    """A karma change shows FNV's sKarma* texts, major past iKarmaChangeThreshold (the engine's 250).
+    See: docs/fork/fo4_pipeline.md#karma-messages
+    """
+    from fo4_import.spike import standings as ST
+
+    st = ST.Standings.__new__(ST.Standings)
+    st.export_dir = FNV_EXPORT
+    texts = st._karma_texts()
+    assert texts['KarmaMinorGained'] == ('string', "You've gained Karma!")
+    assert texts['KarmaMajorLost'] == ('string', "You've lost Karma!")
+    assert texts['KarmaMajorChange'] == ('float', 250.0)
+
+
+def test_reward_karma_goes_through_the_standings_quest_on_fallout4(monkeypatch):
+    """RewardKarma calls the standings quest's ModKarma, which clamps and announces."""
+    from script_convert.converter import ScriptConverter
+    from script_convert.cross_ref import CrossRefGraph
+
+    monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+    src = 'scn T\nbegin ScriptEffectStart\n  RewardKarma -50\nend\n'
+    out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'ActiveMagicEffect', 'T')
+    assert 'TES4Standings.ModKarma(-50' in out and 'F3NV_FalloutStandings Property TES4Standings' in out
 
 
 def test_an_outfit_wears_one_item_per_slot_the_best_rated_as_fnv_equips():

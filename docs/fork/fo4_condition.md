@@ -688,6 +688,41 @@ only after the attacker's `IsPlayerRef` (vtable 0xD8, named in xNVSE's
 An NPC's weapon keeps the condition it spawned with (its entry's COED,
 [#entry-condition](#entry-condition)), so there is nothing to build.
 
+<a id="ammo-use"></a>**Rounds per shot (fixed in code 2026-12-04, not built;
+[D45](fo4_found_differences.md#d45)).** FNV's WEAP DNAM Ammo Use (byte 14)
+spends that many rounds a shot. Fallout 4 has no such field: its magazine
+counts shots, one round each. So:
+- `equipment.magazine_shots` gives the FO4 magazine FNV's clip over Ammo Use
+  (Gauss rifle 5 / 5 = 1 shot, plasma rifle 24 / 2 = 12), and a capacity mod
+  adds its rounds over the same (`weapon_mods._effect`: GRA's Tri-beam +24 /
+  3, Plasma Defender +32 / 2);
+- the rows carry `AmmoUse` beside `Weapons`, and on each `weaponFire` the
+  player script removes the shot's other rounds of the loaded round
+  (`InstanceData.GetAmmo`, so a switched round counts; else the gun's own).
+
+17 FalloutNV.esm guns spend 2 to 6 (sawed-offs, plasma and laser uniques,
+the Gauss rifle, Tesla cannon, pulse gun, Multiplas and Tri-beam rifles)
+and Fallout3.esm's MIRV 8. Every one wears,
+so every one has a row. NPCs need nothing: none of these guns has NPCs Use
+Ammo, so NPCs never spend their rounds, and their smaller magazine matches
+FNV's shots between reloads. Not checked in game: how FO4's loaded count
+behaves when the script takes rounds out of the inventory; with fewer rounds
+left than a shot needs, ours still fires and takes what is there.
+
+<a id="mod-condition"></a>**Weapon mods' max condition (fixed in code 2026-12-04,
+not built; [D45](fo4_found_differences.md#d45)).** FNV's mod effect 10,
+Increase Max Condition, adds its value to the gun's health (the values are
+health points: the .357's frame +100 on 200, the Service Rifle's +200 on
+400). Each such mod's OMOD now adds a keyword of its own
+(`weapon_mods._condition_mark`, site `FNV weapon mod condition`, key the gun
+and slot), and the rows carry `ModMarks` and `ModHealth`; the player script
+wears against FNV's health plus every worn mark's health (`MaxHealth`). The
+condition is kept as a share, so attaching the mod keeps the percent rather
+than the points. 15 such mods: FalloutNV.esm 5, Gun Runners' Arsenal 7,
+Dead Money, Honest Hearts and Lonesome Road 1 each. The ammo effects'
+condition multiplier was already carried (`_ammo_wear`); `ammo_mods` no
+longer counts it as left out.
+
 Next: none for condition. The plugin also draws the Pip-Boy's SKILLS,
 REPUTATION, KARMA and CHALLENGES tabs ([fo4_pipboy_tabs.md](fo4_pipboy_tabs.md)), which
 replaced Pip-Boy Tabs.

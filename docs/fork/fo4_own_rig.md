@@ -361,8 +361,9 @@ covers the distance to its target: the securitron SMG 128-1024, laser
 0-1750, launcher 10-2000, missile 50-1536. An embedded gun copy takes FNV's
 range over its FO4 template's (`Equipment._weapon`). FO4 also scales damage
 past Max Range; the export drops both fields, so they are read from
-FalloutNV.esm (`_fnv_fields`). Human guns keep their FO4 ranges (FO4's
-damage falloff balance).
+FalloutNV.esm (`_fnv_fields`). Human guns keep their FO4 ranges. No
+converted gun loses damage past its range any more
+([no falloff](fo4_pipeline.md#no-falloff)).
 
 How a Fallout 4 creature fires a built-in gun, from the eyebot, the
 turrets, the robots (`Actors\CreateABot`) and the Capital Wasteland

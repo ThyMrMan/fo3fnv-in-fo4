@@ -223,6 +223,14 @@ def test_a_stealth_boy_ability_cloaks_with_vanillas_constant_chameleon():
     assert perks.constant_target(cloak, 'Effect[0]') == 0x1CFB16
     assert perks.named_ability('STEALTHBOYINVISIBILITYSPELL') == 0x0B000AB2 and 0xAB2 in perks.pending
     assert perks.named_ability('Heal') is None
+    pair = perks.constant_effect(cloak, 'Effect[0]')[0]
+    assert struct.unpack_from('<f', dict(subrecords(pair))[b'EFIT'])[0] == CE.FULL_CLOAK
+
+
+def test_a_cloak_at_any_magnitude_hides_fully_and_other_effects_keep_theirs():
+    """A cloak above 0 is FO4's full cloak; Turbo keeps its flag value, others FNV's."""
+    assert [CE.fo4_magnitude(CE.CLOAK, m) for m in (5.0, 75.0, 0.0)] == [100.0, 100.0, 0.0]
+    assert CE.fo4_magnitude('TurboEffect', 1.0) == 0.3 and CE.fo4_magnitude('RestoreHealth', 7.0) == 7.0
 
 
 def test_a_script_effect_ability_is_script_effects():

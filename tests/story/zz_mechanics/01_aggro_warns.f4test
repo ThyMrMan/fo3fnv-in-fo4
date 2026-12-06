@@ -1,0 +1,31 @@
+# D3 (fo4_found_differences.md): an actor with an aggro radius warns before it attacks.
+# Fallout 3 draws inside the radius and attacks at once only inside radius x fGuardPackageAttackRadiusMult (0.5);
+# between the two it warns every 5 s and attacks after 2 warnings. CrRadroach: radius 256, Aggression 0.
+# The roach wanders in and out of its radius in both games (speed 0 does not hold it in FNV), so the second check
+# is not reliable: TTW attacked in 1 of 2 runs. The roach and the player are set 200 apart (warn zone, outside the 128 attack zone) with detection off; the
+# roach is a temporary ref, in memory only once its cell is loaded, so the player goes there first. The five DLC
+# start quests are stopped: outside the vault their start boxes would pause the game mid-check.
+case aggro_warns
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run player.setav health 100000
+run tdetect
+run coc FNV_zBoatsAndBait
+wait 2
+ready 120
+run {Fallout3.esm:00054DEE}.setpos x -119
+run {Fallout3.esm:00054DEE}.setpos y 262
+run {Fallout3.esm:00054DEE}.setpos z 40
+run player.setpos x 81
+run player.setpos y 262
+run player.setpos z 40
+wait 2
+run tdetect
+wait 4
+check expect {Fallout3.esm:00054DEE}.IsInCombat == 0 | D3 no attack within 4 s at 200 of its 256 radius
+check until 60 {Fallout3.esm:00054DEE}.IsInCombat == 1 | D3 it attacks after its warnings
+end

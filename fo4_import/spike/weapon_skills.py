@@ -49,7 +49,7 @@ def weapon_skills(plugin: bytes) -> list:
     return sorted(C.FNV_AV_NAMES[s].replace(' ', '') for s in found)
 
 
-def _param(av: int, value: float) -> list:
+def av_param(av: int, value: float) -> list:
     """An actor value and float parameter (EPFT 8)."""
     return [(b'EPFT', bytes([AV_PARAM])), (b'EPFD', struct.pack('<If', av, value))]
 
@@ -76,11 +76,11 @@ class WeaponSkills:
             damage = {0: owner, WEAPON_TAB: weapon + unarmed}
             out += ([(bytes([DAMAGE, MULTIPLY, DAMAGE_TABS]), damage, [(b'EPFT', bytes([FLOAT_PARAM])),
                                                                           (b'EPFD', struct.pack('<f', base))]),
-                     (bytes([DAMAGE, MULTIPLY_ONE_PLUS_AV, DAMAGE_TABS]), damage, _param(av, mult / (100 * base)))]
-                    if base else [(bytes([DAMAGE, MULTIPLY_AV, DAMAGE_TABS]), damage, _param(av, mult / 100))])
+                     (bytes([DAMAGE, MULTIPLY_ONE_PLUS_AV, DAMAGE_TABS]), damage, av_param(av, mult / (100 * base)))]
+                    if base else [(bytes([DAMAGE, MULTIPLY_AV, DAMAGE_TABS]), damage, av_param(av, mult / 100))])
             for who, item in ((not_player(), weapon), (player(swaying()), weapon + not_fixed(self.builder))):
                 out.append((bytes([SPREAD, MULTIPLY_ONE_PLUS_AV, SPREAD_TABS]), {0: who + owner, WEAPON_TAB: item},
-                            _param(av, -wobble / 100)))
+                            av_param(av, -wobble / 100)))
             held = R.pack_ctda(EQUAL, 1.0, worn, marked)
             out += vats_entries(av, held, wobble) + sway_entries(av, held, wobble)
         return out
@@ -122,7 +122,7 @@ def sway_entries(av: int, worn: bytes, wobble: float) -> list:
             value = [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', novice / stability))]
             out += [(bytes([SWAY, MULTIPLY, VATS_TABS]), {0: worn + stance}, value),
                     (bytes([SWAY, MULTIPLY_ONE_PLUS_AV, VATS_TABS]), {0: worn + stance},
-                     _param(av, (master / novice - 1.0) / 100.0))]
+                     av_param(av, (master / novice - 1.0) / 100.0))]
     return out
 
 
@@ -130,10 +130,10 @@ def vats_entries(av: int, worn: bytes, wobble: float) -> list:
     """Mod VATS Hit Chance x (1 - wobble) x (1 + skill x wobble / (100 x (1 - wobble))) on a `worn` weapon."""
     base, tabs = 1.0 - wobble, {0: worn}
     if base <= 0:
-        return [(bytes([VATS_HIT, MULTIPLY_AV, VATS_TABS]), tabs, _param(av, wobble / 100))]
+        return [(bytes([VATS_HIT, MULTIPLY_AV, VATS_TABS]), tabs, av_param(av, wobble / 100))]
     return [(bytes([VATS_HIT, MULTIPLY, VATS_TABS]), tabs, [(b'EPFT', bytes([FLOAT_PARAM])),
                                                           (b'EPFD', struct.pack('<f', base))]),
-            (bytes([VATS_HIT, MULTIPLY_ONE_PLUS_AV, VATS_TABS]), tabs, _param(av, wobble / (100 * base)))]
+            (bytes([VATS_HIT, MULTIPLY_ONE_PLUS_AV, VATS_TABS]), tabs, av_param(av, wobble / (100 * base)))]
 
 
 def _spaced(name: str) -> str:

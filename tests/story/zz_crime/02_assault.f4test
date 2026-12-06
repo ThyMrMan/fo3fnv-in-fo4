@@ -1,0 +1,15 @@
+# D2 (fo4_found_differences.md): an assault in town. In Fallout 3 the witnesses who share a crime-tracking
+# faction with the victim join him; ours gives no NPC a crime faction, so the town may stay out of it.
+case crime_assault
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+run player.additem {Fallout3.esm:0000434F} 1
+run player.additem {Fallout3.esm:00004241} 50
+run player.equipitem {Fallout3.esm:0000434F}
+run player.moveto {Fallout3.esm:00003B46}
+wait 3
+check until 10 {Fallout3.esm:00003B46}.IsInCombat == 0 | D2 Lucas Simms calm first
+check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} | D2 shoot Lucas Simms with the 10mm pistol
+check until 20 {Fallout3.esm:00003B46}.IsInCombat == 1 | D2 the sheriff fights back
+check until 30 {Fallout3.esm:0001942F}.IsInCombat == 1 | D2 Stockholm, the gate guard, joins
+end

@@ -1,5 +1,6 @@
 """FNV's fist weapons and turned melee meshes: the pose a mesh is converted in, the parts a fist has, its rigid mesh."""
 
+import struct
 from types import SimpleNamespace
 
 import numpy as np
@@ -8,7 +9,7 @@ import pytest
 from asset_convert.havok.gun_vocabulary_falloutnv import FNV_BACKPACK
 from fo4_import.nif import collision, convert_static as C, fist, weapon
 from fo4_import.spike import fists
-from fo4_import.spike.equipment import Equipment
+from fo4_import.spike.equipment import DNAM_ANIM, DNAM_REACH, Equipment, melee_reach
 
 
 def _shape(left: list) -> dict:
@@ -90,3 +91,13 @@ def test_a_weapon_without_a_mesh_of_its_own_takes_the_templates_route(made, out)
     gear._own_mesh = lambda fnv, rec: made
     got = gear._own_model(1, {})
     assert got == out if not out else set(got) == out
+
+
+@pytest.mark.parametrize('anim, reach, out', [(4, '1.0', 0.5), (0, '0.75', 0.375), (4, '0', 0.8), (9, '1.0', 0.8)])
+def test_melee_reach_is_fnvs_scaled_and_a_gun_or_reach_0_keeps_the_templates(anim, reach, out):
+    """A melee weapon reaches FNV's reach times the scale; a gun or a reach of 0 keeps the template's 0.8."""
+    dnam = bytearray(80)
+    dnam[DNAM_ANIM] = anim
+    struct.pack_into('<f', dnam, DNAM_REACH, 0.8)
+    melee_reach(dnam, {'DATA.Reach': reach}, 0.5)
+    assert struct.unpack_from('<f', dnam, DNAM_REACH)[0] == pytest.approx(out)

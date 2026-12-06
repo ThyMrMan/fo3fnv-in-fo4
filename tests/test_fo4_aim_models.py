@@ -9,6 +9,7 @@ import pytest
 from asset_convert.havok.clip_retarget import quat_wxyz_to_mat
 from fo4_import.havok import gun_layers as L
 from fo4_import.spike import aim_models as A
+from fo4_import.spike import equipment as EQ
 from fo4_import.spike import guns
 from fo4_import.spike.gun_spread import GunSpread, aimed_sum, gun_spread
 
@@ -56,13 +57,29 @@ def test_a_gun_is_read_from_its_dnam():
     assert (aimed_sum(True, False, 1.0), aimed_sum(False, False, 1.0)) == (0.1, 0.01)
 
 
-def test_a_copied_part_loses_its_cone_and_stability_properties():
-    """Min cone, iron-sights mult and stability properties go; the rest stay, the count fixed."""
+def test_a_copied_part_loses_its_cone_stability_and_falloff_properties():
+    """Min cone, iron-sights mult, stability and out-of-range mult properties go; the rest stay, the count fixed.
+    See: docs/fork/fo4_pipeline.md#no-falloff
+    """
     prop = struct.Struct('<B3xB3xH2xIIf')
-    data = struct.pack('<II', 0, 4) + bytes(8) + prop.pack(1, 1, 33, 0, 0, -0.25) + prop.pack(
-        1, 1, 47, 0, 0, -0.4) + prop.pack(1, 1, 66, 0, 0, -0.2) + prop.pack(1, 2, 72, 0, 0, 1.0)
-    out = guns.without_override(data, guns.CONE_PROPERTIES)
+    data = struct.pack('<II', 0, 5) + bytes(8) + prop.pack(1, 1, 33, 0, 0, -0.25) + prop.pack(
+        1, 1, 47, 0, 0, -0.4) + prop.pack(1, 1, 66, 0, 0, -0.2) + prop.pack(1, 1, 6, 0, 0, -0.5) + prop.pack(
+        1, 2, 72, 0, 0, 1.0)
+    out = guns.without_override(data, guns.DROPPED_PROPERTIES)
     assert out == struct.pack('<II', 0, 1) + bytes(8) + prop.pack(1, 2, 72, 0, 0, 1.0)
+
+
+def test_a_gun_copy_loses_no_damage_out_of_range():
+    """A gun copy's DNAM out-of-range mult is 1.0 whatever its template's, a creature gun's too.
+    See: docs/fork/fo4_pipeline.md#no-falloff
+    """
+    equip = EQ.Equipment.__new__(EQ.Equipment)
+    equip.creature_guns, equip.fnv, equip.weapon_ammo = {}, {0x10: {}}, {}
+    dnam = bytearray(80)
+    struct.pack_into('<f', dnam, EQ.DNAM_OUT_OF_RANGE, 0.1)
+    struct.pack_into('<I', dnam, EQ.DNAM_FLAGS, EQ.FO4_NOT_PLAYABLE)
+    equip._gun(0x10, {}, {}, dnam)
+    assert struct.unpack_from('<f', dnam, EQ.DNAM_OUT_OF_RANGE)[0] == 1.0 and 0x10 in equip.creature_guns
 
 
 def test_hermite_passes_through_its_keys_and_holds_outside():

@@ -17,7 +17,20 @@ def test_fnvs_health_mults_and_vats_damage_become_fo4_settings():
     assert F.fo4_settings(FNV) == {'fAVDHealthStartEndMult': 20.0, 'fHealthEnduranceMult': 0.0,
                                    'fHealthEnduranceOffset': 5.0, 'fVATSTimeMultTargetSelect': F.VATS_SLOW,
                                    'fVATSPlayerDamageMult': 0.75, 'fVATSCriticalChargeBase': 0.0,
-                                   'fVATSCriticalChargeMult': 0.0}
+                                   'fVATSCriticalChargeMult': 0.0, 'fVATSCriticalChargeBonusMult': 0.0,
+                                   **F.START_CONE}
+
+
+def test_settings_read_alike_carry_the_source_games_values():
+    """FO3's AP mult 2, gore as ints, carry and trespass warnings on FO4's names, falls for the player and NPCs."""
+    fo3 = {'fAVDActionPointsMult': 2.0, 'iCombatExplodePartChance': 75.0, 'fAVDCarryWeightsBase': 150.0,
+           'fJumpFallHeightExponent': 1.65, 'iGuardWarnings': 2.0, 'fAITrespassWarningTimer': 10.0}
+    out = F.fo4_settings(fo3)
+    assert out['iTrespassWarnings'] == 2 and out['fAITrespassWarningTimer'] == 10.0
+    assert out['fAVDActionPointsMult'] == 2.0 and out['iCombatExplodePartChance'] == 75
+    assert isinstance(out['iCombatExplodePartChance'], int) and out['fAVDCarryWeightBase'] == 150.0
+    assert out['fJumpFallHeightExponent'] == out['fJumpFallHeightExponentNPC'] == 1.65
+    assert 'iXPBumpBase' not in out
 
 
 def test_the_crit_meter_movie_and_its_hud_list_are_installed(tmp_path, monkeypatch):

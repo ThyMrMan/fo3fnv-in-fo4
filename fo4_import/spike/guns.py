@@ -71,6 +71,8 @@ FLOAT, ADD, PROP_CAMERA_Z = 1, 2, 72
 PROP_OVERRIDE_PROJECTILE = 80
 #: Part properties rescaling FNV's cone or sway: min, max, increase, sneak and sights mults, base stability.
 CONE_PROPERTIES = frozenset({33, 34, 35, 38, 47, 66})
+#: Part properties a copied part drops: the cone's, and OutOfRangeDamageMult (FNV's guns have no falloff).
+DROPPED_PROPERTIES = CONE_PROPERTIES | {6}
 #: derive_formid sites of a gun's own Anims keyword (key: its FNV FormID) and of the one additive subgraph race.
 KEYWORD_SITE, RACE_SITE = 'FNV gun anims KYWD', 'FNV gun anims RACE'
 RACE_EDID = 'FNV_HumanRaceSubGraphDataAdditive'
@@ -488,15 +490,15 @@ class Guns:
         return float(ours['sight'][2] - trigger_ours) - (sight - float(theirs['trigger'][2]))
 
     def _part_sub(self, sig: bytes, body: bytes, rec: dict, path: 'str | None', lift: float, own: bool) -> bytes:
-        """A copied mod's subrecord: EditorID with FNV's gun, model `path`, strings as text; DATA loses its cone
-        properties (CONE_PROPERTIES), its OverrideProjectile when `own`, and the receiver's (`path`) gains the lift."""
+        """A copied mod's subrecord: EditorID with FNV's gun, model `path`, strings as text; DATA loses
+        DROPPED_PROPERTIES, its OverrideProjectile when `own`, and the receiver's (`path`) gains the lift."""
         if sig == b'EDID':
             return b'FNV_' + body.rstrip(b'\0') + f'_{rec["EditorID"]}\0'.encode()
         if sig == b'MODL':
             return (path + '\0').encode()
         if sig in LOCALIZED and len(body) == 4:
             return self.strings.get(struct.unpack('<I', body)[0], b'') + b'\0'
-        body = without_override(body, CONE_PROPERTIES | ({PROP_OVERRIDE_PROJECTILE} if own else set())) \
+        body = without_override(body, DROPPED_PROPERTIES | ({PROP_OVERRIDE_PROJECTILE} if own else set())) \
             if sig == b'DATA' else body
         if sig == b'DATA' and path:
             data = bytearray(body)

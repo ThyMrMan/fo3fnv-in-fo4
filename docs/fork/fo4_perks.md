@@ -76,10 +76,13 @@ description, minimum level, playable and hidden flags, and its requirements
   `AssaultronStealthEFFECT` (`CONSTANT_EFFECTS`), Fallout4.esm's constant
   Chameleon effect behind `assaultronStealthSpell`, vanilla's NPC cloak
   ability (the other constant one, `ChameleonEffectArmorMod`, carries the
-  armor's script). Magnitude stays FNV's: FO4 reads it as the stealth
-  percentage (Stealth Boy 99, armor 20 and 50). So Jacobstown's
+  armor's script). FO4 reads its magnitude as a stealth percentage and
+  only 100 hides fully (read in Fallout4.exe), while FNV hides fully at
+  any magnitude, so any magnitude above 0 is written as 100
+  (`consumable_effects.fo4_magnitude`, the Stealth Boy item too;
+  [D54](fo4_found_differences.md#d54)). So Jacobstown's
   nightstalkers (`JacobstownNightstalkerScript`) get
-  `StealthBoyInvisibilitySpell` again, cloaked at 95 with Sneak +100 until
+  `StealthBoyInvisibilitySpell` again, cloaked with Sneak +100 until
   hit (played 2026-10-27); before then its property was empty.
 - **Quest stages** stay quest stage effects, on a quest the build has.
   FNV stores the stage as one byte with `0xCD` fill above it (the export
@@ -421,7 +424,10 @@ explosion radius 72 → Mod Player Explosion Scale 100.
   ([stat abilities](#stat-abilities)); Stonewall and Hit the Deck stay drift.
 - Activate (27, 5: Cannibal, Mister Sandman, Robotics Expert, Ghastly
   Scavenger) → FO4's Activate (14): the activation choice runs a script
-  fragment, from FNV's result script.
+  fragment, from FNV's result script. **Not built** (no table in `perks.py`
+  maps 27; `TES4Polyfill.StartCannibal` has no caller from a perk), like
+  every entry point below marked so
+  ([D39](fo4_found_differences.md#d39)).
 - Reload speed (37, Rapid Reload), AP regeneration (39, Nerves of Steel) and
   run speed (42, Travel Light) → abilities, as FO4's own perks do
   (`AbPerkQuickHands` carries `AbFortifyReloadSpeedMult`; also
@@ -429,18 +435,19 @@ explosion radius 72 → Mod Player Explosion Scale 100.
 - Radiation consumed (44, Lead Belly) → an ability on `RadResistIngestion`,
   as FO4's Lead Belly.
 - Knockdown chance (52, Super Slam, 2) and Meltdown (46) → Apply Combat Hit
-  Spell (51), a spell that knocks down or explodes.
+  Spell (51), a spell that knocks down or explodes. **Not built.**
 - Paralyzing Palm (29) → VATS Apply Paralyzing Palm Spell (155); Concentrated
   Fire (33) → Mod VATS Concentrated Fire Chance Bonus (109); Grim Reaper's
   Sprint (35, +20 AP per V.A.T.S. kill) → Mod VATS Player AP On Kill Chance
   (107), which in FO4 restores all AP: drift.
-- Mysterious Stranger (28) → FO4's own Mysterious Stranger mechanism.
+- Mysterious Stranger (28) → FO4's own Mysterious Stranger mechanism. **Not
+  built.**
 - Computer Whiz (20, retry a locked terminal) → Mod Terminal Lockout Time
   (127).
 - Pack Rat (55, half weight for light items) → a weight entry point (31 or
-  32) with a condition on the item's weight.
-- Educated (10, +2 skill points per level) → the character rules, which
-  hand out FNV's skill points.
+  32) with a condition on the item's weight. **Not built.**
+- Educated (10, +2 skill points per level in FNV, +3 in FO3) → the character rules, which
+  hand out FNV's skill points. **Not built.**
 
 **No FO4 counterpart** when censused (29 effects). Since closed: attack
 speed (43, [attack speed](#attack-speed)), Run 'n Gun (54,

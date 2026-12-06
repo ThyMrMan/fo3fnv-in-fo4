@@ -1,0 +1,15 @@
+# D4 (fo4_found_differences.md): taking an owned item costs karma, seen or not.
+# Fallout 3 charges fKarmaModStealing (-5) unless the owner is evil; Craterside Supply is Moira's.
+case crime_theft
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | D4 karma set to 0
+run player.moveto {Fallout3.esm:0004506D}
+check look {Fallout3.esm:0004506D} | D4 the whiskey
+check activate {Fallout3.esm:0004506D} | D4 take the whiskey
+check until 10 GetGlobalValue TES4Karma == -5 | D4 the theft costs 5 karma
+end

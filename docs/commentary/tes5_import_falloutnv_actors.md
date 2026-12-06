@@ -151,8 +151,39 @@ Skyrim's flag off and its three radii 0, so Unaggressive creatures never
 started a fight with the player (radroaches in FO3, the same in FNV; reported
 2026-10-01). Skyrim's Aggro Radius Behavior (CK wiki, AI Data Tab) attacks a
 Neutral or Enemy that enters the Attack radius, after a warning in the Warn
-and Warn/Attack radii; the FO3/FNV radius now fills all three, so the actor
-attacks on entry as the source did.
+and Warn/Attack radii.
+
+FO3/FNV does not attack on entry (corrected 2026-12-06; until then the one
+radius filled all three, so every approach landed inside Attack and the actor
+attacked with no warning, [D3](../fork/fo4_found_differences.md#d3)):
+
+- ✔ A Neutral or Enemy it detects inside the radius starts a Guard package
+  centered on the actor with that radius (`HighProcess::ActorEntity`
+  0x8ff350, then `highprocess.cpp:1625`).
+- ✔ The guard rule `0x902c80` (`highprocess.cpp:54572`) draws the weapon
+  inside the radius. It attacks at once inside
+  radius × `fGuardPackageAttackRadiusMult`. Otherwise it warns every
+  `fWarningTimer` 5 s and attacks after the package's count of warnings
+  (2 by default).
+- The multiplier is 0.25 in both exes and **0.5 in Fallout3.esm and
+  FalloutNV.esm**.
+- In game (2026-12-06, `zz_mechanics/01_aggro_warns`, a radroach 200 units
+  from the player): neither TTW nor ours attacks at once. TTW's roach also
+  sat about 100 units away for 14 s without attacking, so the "attacks at
+  once inside radius × multiplier" step above is not confirmed.
+
+`aggro_radius` now writes Warn = Warn/Attack = the radius and Attack = the
+radius × that setting, read as the game reads it
+([game settings](#game-settings)). For the Fallout 4 path:
+
+- FO4 starts combat at once inside Attack. Between Warn and Attack it runs its
+  own Guard package: a warning every 5 s, and an attack after iGuardWarnings 2
+  (the crime and aggression reference page on the mechanics branch
+  `claude/mechanics-docs-c3db69`, not merged yet).
+- This matches vanilla FO4's nesting (Warn ≥ Warn/Attack ≥ Attack, for
+  example 2000/1500/1000).
+- It reaches 408 FNV actors (10 NPCs, 398 creatures) and 201 FO3 actors (81
+  NPCs, 120 creatures).
 
 ## <a id="npc-health"></a>NPC hit points follow FO3's formula (built 2026-10-01, untested in game)
 

@@ -1,0 +1,4 @@
+# The mechanics cases' verdict: fails listing every check that failed before it.
+case zz_report
+report
+end

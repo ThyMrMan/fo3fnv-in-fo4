@@ -212,7 +212,7 @@ class AmmoMods:
                 props += made
                 notes.append(f'{effect.get("FULL", "")} {"x" if op == MULTIPLY_OP else "-" if op == SUBTRACT_OP else "+"}'
                              f'{value:g}')
-            else:
+            elif kind != CONDITION:
                 self.builder.counts[f'ammo effect left out ({TYPE_NAMES[kind] if 0 <= kind < 6 else kind})'] += 1
             i += 1
         if any(struct.unpack_from('<H', p, 8)[0] == ACTOR_VALUES for p in props):

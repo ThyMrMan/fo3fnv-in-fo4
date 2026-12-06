@@ -37,6 +37,8 @@ from tes5_import.base.writer import pack_subrecord
 HIT_CONE = 35.0
 #: FO4 ATKD (xEdit): damage, chance, spell, flags, attack/strike angle, stagger, knockdown, recovery, AP, offset.
 ATKD = struct.Struct('<2f2I6fi')
+#: ATKD's Recovery Time field: FO3 and FNV start attacks with no cooldown (docs/fork/fo4_combat_feel.md#attack-pace).
+RECOVERY = 8
 #: FO4 attack flags: power, charge.
 POWER, CHARGE = 0x4, 0x8
 #: The tags the attack list goes before (vanilla NPC_ order after RNAM/WNAM/ANAM).
@@ -154,7 +156,8 @@ def weights(normal: int, power: int, share: float) -> tuple:
 def attack_list(attacks: list, groups: frozenset, style: dict, spell: int = 0) -> tuple:
     """(subrecords of `attacks` as FNV's creature uses them, kept count). A kept attack (one FNV's creature could
     make, not disabled by vanilla) has damage mult 1 and its group's weight (weights); charge attacks keep 1;
-    the rest have chance 0. Every attack casts `spell` (attack_spells; 0: none), not the stand-in's."""
+    the rest have chance 0. Every attack casts `spell` (attack_spells; 0: none), not the stand-in's, and has no
+    recovery (paced)."""
     powers, decoded = power_directions(groups, style), [list(ATKD.unpack_from(a)) for a, _, _ in attacks]
     on = [v[1] > 0 and kept(tuple(v), groups, powers, style) for v in decoded]
     kinds = ['charge' if v[3] & CHARGE else 'power' if v[3] & POWER else 'normal' for v in decoded]
@@ -164,8 +167,18 @@ def attack_list(attacks: list, groups: frozenset, style: dict, spell: int = 0) -
     for (atkd, atke, rest), values, use, kind in zip(attacks, decoded, on, kinds):
         values[0], values[1] = (1.0, {'normal': normal, 'power': power, 'charge': 1.0}[kind]) if use else (values[0], 0.0)
         values[2] = spell
-        out += pack_subrecord('ATKD', ATKD.pack(*values) + atkd[ATKD.size:]) + pack_subrecord('ATKE', atke) + rest
+        out += pack_subrecord('ATKD', paced(ATKD.pack(*values) + atkd[ATKD.size:])) + pack_subrecord('ATKE', atke)
+        out += rest
     return out, sum(on)
+
+
+def paced(atkd: bytes) -> bytes:
+    """ATKD `atkd` with no Recovery Time.
+    See: docs/fork/fo4_combat_feel.md#attack-pace
+    """
+    values = list(ATKD.unpack_from(atkd))
+    values[RECOVERY] = 0.0
+    return ATKD.pack(*values) + atkd[ATKD.size:]
 
 
 def with_spell(subs: bytes, spell: int) -> bytes:

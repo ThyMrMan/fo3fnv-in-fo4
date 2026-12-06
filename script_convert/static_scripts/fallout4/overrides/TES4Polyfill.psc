@@ -1072,11 +1072,27 @@ EndFunction
 
 ; fallout4: new
 Function TraceAnimEvents(ScriptObject akListener, ObjectReference akRef) Global
-  {While tracing, `akListener` hears `akRef`'s combat graph events (TraceAnim): the attack, ready and fire events FO4 fires a gun on.}
+  {While tracing, `akListener` hears `akRef`'s combat graph events (TraceAnim): attack, ready and fire, and what cuts a swing short (hit reaction, stagger, block, recoil).}
   If !Tracing()
     Return
   EndIf
-  String[] names = new String[18]
+  String[] names = new String[34]
+  names[18] = "preHitFrame"
+  names[19] = "weaponSwing"
+  names[20] = "attackWinStart"
+  names[21] = "attackWinEnd"
+  names[22] = "hitReactionStart"
+  names[23] = "hitReactionStop"
+  names[24] = "staggerStart"
+  names[25] = "staggerStop"
+  names[26] = "staggerExit"
+  names[27] = "blockStart"
+  names[28] = "blockStop"
+  names[29] = "recoil"
+  names[30] = "recoilStop"
+  names[31] = "recoilExit"
+  names[32] = "meleeattackStart"
+  names[33] = "attackRelease"
   names[0] = "rangedAttackStart"
   names[1] = "weaponFire"
   names[2] = "AttackState0"
@@ -1120,10 +1136,19 @@ EndFunction
 
 ; fallout4: new
 Function TraceAnim(ObjectReference akSource, String asEventName) Global
-  {One graph event TraceAnimEvents registered for.}
-  If Tracing()
-    TraceWrite("anim", TraceName(akSource) + "|" + asEventName)
+  {One graph event TraceAnimEvents registered for; an attack start, swing or stop adds the combat target, distance and heading angle.}
+  If !Tracing()
+    Return
   EndIf
+  String aim = ""
+  Actor target = None
+  If akSource as Actor
+    target = (akSource as Actor).GetCombatTarget()
+  EndIf
+  If target && (asEventName == "initiateStart" || asEventName == "weaponSwing" || asEventName == "attackStop")
+    aim = "|target " + TraceName(target) + "|dist " + (akSource.GetDistance(target) as Int) + "|angle " + (akSource.GetHeadingAngle(target) as Int)
+  EndIf
+  TraceWrite("anim", TraceName(akSource) + "|" + asEventName + aim)
 EndFunction
 
 ; fallout4: new

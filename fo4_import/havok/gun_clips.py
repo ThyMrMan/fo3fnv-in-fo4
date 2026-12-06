@@ -125,7 +125,7 @@ CLIP_FILES = 'gun_clip_files'
 #: The file under a data folder's archive staging keeping its clip files' stamps (write_stored) between builds.
 STAMPS = 'gun_clip_stamps.json'
 #: The gun clips' hand-bumped version: raise it whenever _convert makes other files or values for the same key.
-GUN_CLIPS_VERSION = 11
+GUN_CLIPS_VERSION = 12
 
 
 @dataclass(frozen=True)
@@ -228,16 +228,18 @@ def with_folder(folders: list, ours: str) -> list:
     return folders[:at] + [ours] + folders[at:]
 
 
-def annotations(vanilla: list, vanilla_length: float, keys: list, length: float, sounds: bool = False) -> list:
-    """[(time, text)]: each vanilla annotation (time, text), its sounds only when `sounds`, timed from its FNV text key (KEYED), else
-    scaled from the vanilla clip's length to `length`; and each FNV `Sound:` key playing its own SOUN (heard).
+def annotations(vanilla: list, vanilla_length: float, keys: list, length: float, sounds: bool = False,
+                keyed: dict = KEYED) -> list:
+    """[(time, text)]: each vanilla annotation (time, text), its sounds only when `sounds`, timed from its FNV text key
+    (`keyed`), else scaled from the vanilla clip's length to `length`; and each FNV `Sound:` key playing its own SOUN
+    (heard).
     See: docs/fork/fo4_spikes.md#gun-sounds
     """
     out = [(round(min(float(t), length), 4), PLAY + heard(k)) for t, k in keys if heard(k)]
     for t, text in sorted(vanilla):
         if not sounds and text.lower().startswith(SOUND_EVENT):
             continue
-        prefix = KEYED.get(text.lower())
+        prefix = keyed.get(text.lower())
         at = next((float(kt) for kt, k in keys if prefix and k.lower().startswith(prefix)), None)
         if at is None:
             at = t * length / vanilla_length if vanilla_length else 0.0
@@ -981,7 +983,7 @@ class GunClips:
         """{clip name, lower case: resolved path} of AnimTextData files."""
         return {line.rsplit('\\', 1)[-1].lower()[:-4]: line for _, lines in files for line in lines[4:]}
 
-    def _resolved(self, entry: dict) -> list:
+    def resolved(self, entry: dict) -> list:
         """The vanilla AnimTextData files (id, lines) of an entry's folder list."""
         high = crc('|'.join(entry['paths']))
         return [(fid, self.archives.read(name).decode('cp1252').splitlines())
@@ -1100,8 +1102,8 @@ class GunClips:
                 continue
             entry, heard, _ = entries[view.perspective]
             folder = f'{view.folder}\\{rec["EditorID"]}'
-            files = self._resolved(entry)
-            events = {**self.clip_paths(files), **self.clip_paths(self._resolved(heard))}
+            files = self.resolved(entry)
+            events = {**self.clip_paths(files), **self.clip_paths(self.resolved(heard))}
             written[view.perspective], view_lift = self._view(view, cls, names, gun, folder, files, events)
             lift = view_lift if view_lift is not None else lift
             if view.camera is None:
@@ -1109,7 +1111,7 @@ class GunClips:
                 ours = (folder, mine) if mine else None
                 continue
             paths = with_folder(entry['paths'], folder)
-            self._anim_text(entry, paths, files, {name.lower(): folder for name in written[view.perspective]})
+            self.file_data(entry, paths, files, {name.lower(): folder for name in written[view.perspective]})
             self.added.append(aimed(dict(entry, paths=paths), replaces))
         made = {}
         self.added += [aimed(self._with_targets(gun, rec['EditorID'], e, made, ours), replaces) for e in self.entries
@@ -1134,7 +1136,7 @@ class GunClips:
         path, lower case: our folder or None}, shared by a gun's entries.
         See: docs/fork/fo4_gun_animation.md#third-person-ik
         """
-        files = self._resolved(entry)
+        files = self.resolved(entry)
         resolved = self.clip_paths(files)
         mine = {name: ours[0] for name in ours[1] if name in resolved} if ours else {}
         pose = resolved.get(ASSEMBLY.lower())
@@ -1154,7 +1156,7 @@ class GunClips:
             copied = gun_folder(edid, folder)
             paths += [copied, folder] if copied.lower() in carried else [folder]
         paths = with_folder(paths, ours[0]) if mine else paths
-        self._anim_text(entry, paths, files, moved)
+        self.file_data(entry, paths, files, moved)
         return dict(entry, paths=paths)
 
     def _posed(self, gun: Gun, edid: str, name: str, path: str, pose: str) -> 'str | None':
@@ -1301,7 +1303,7 @@ class GunClips:
             out[self._write_clip(folder, path, made).stem] = CARRIED
         return out
 
-    def _anim_text(self, entry: dict, paths: list, files: list, moved: dict) -> None:
+    def file_data(self, entry: dict, paths: list, files: list, moved: dict) -> None:
         """Each of the template entry's AnimTextData files again under the id of its new folder list `paths`, each
         clip in `moved` ({clip name, lower case: folder}) pointed at its folder."""
         high = crc('|'.join(paths))

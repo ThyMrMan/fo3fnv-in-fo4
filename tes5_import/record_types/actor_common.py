@@ -287,16 +287,16 @@ def build_aidt(rec: dict) -> bytes:
     tes5_moral = morality(rec)
     if is_fallout_source():
         tes5_assist = assistance(rec)
-        behavior, radius = aggro_radius(rec)
+        behavior, radii = aggro_radius(rec)
     else:
         tes5_assist = 1 if resp >= 30 else 0
-        behavior, radius = 0, 0
+        behavior, radii = 0, (0, 0, 0)
 
     return struct.pack('<BBBBBB BB III',
                        tes5_aggr, tes5_conf, energy,
                        tes5_moral, _MOOD_NEUTRAL, tes5_assist,
                        behavior, 0,
-                       radius, radius, radius)
+                       *radii)
 # ---------------------------------------------------------------------------
 #   Vendor Faction System
 # ---------------------------------------------------------------------------

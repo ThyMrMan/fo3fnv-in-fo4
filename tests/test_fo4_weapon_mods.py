@@ -141,6 +141,19 @@ def test_effects_follow_fnv_semantics():
     assert floats(WM.RATE, 0.333, semi) == [(WM.ATTACK_DELAY, WM.MUL_ADD, round(-0.333 / 1.333, 4))]
     assert floats(WM.SPLIT_BEAM, 2.0, semi) == [(WM.ATTACK_DAMAGE, WM.MUL_ADD, round(1 / 3 - 1, 4))]
     assert mods._effect(WM.CONDITION, 75.0, semi) == []
+    tri_beam = WM.Gun('TriBeam', False, rifle, False, (), (), 3)
+    assert floats(WM.CAPACITY, 24.0, tri_beam) == [(WM.AMMO_CAPACITY, WM.ADD, 8.0)]
+
+
+def test_a_max_condition_mod_adds_its_own_keyword_and_keeps_its_health():
+    """FNV's Increase Max Condition: a keyword per gun and slot, added by the mod; its health kept for the rows."""
+    written = []
+    mods = WM.WeaponMods.__new__(WM.WeaponMods)
+    mods.condition_marks = {}
+    mods.builder = SimpleNamespace(writer=SimpleNamespace(derive_formid=lambda site, key: 0x800 if key == '00000010 1'
+                                                          else 0, add_record=lambda sig, rec: written.append(sig)))
+    assert mods._condition_mark(0x10, 1, 100.0) == [WM.prop(WM.FORM, WM.ADD, WM.KEYWORDS, 0x800, WM.KEYWORD_VALUE2)]
+    assert mods.condition_marks == {0x800: 100.0} and written == ['KYWD']
 
 
 @needs_games

@@ -64,7 +64,7 @@ def test_a_template_actors_script_naming_its_own_base_gets_its_reserved_formid()
                                      label=lambda fnv: 'creatures\tunneler')
     npcs.builder = SimpleNamespace(new_id=lambda key: 0x04118A44 if key == N.NPC_KEY.format(0x8E70) else 1,
                                    counts=collections.Counter(), npc_ids={},
-                                   furniture_poses=SimpleNamespace(actor_words=lambda fnv: []))
+                                   furniture_poses=SimpleNamespace(actor_words=lambda fnv, factions: []))
     real, seen = npcs.actor_form, []
     npcs.actor_form = lambda hex_id: 0x0300AAAA if hex_id == '000086D3' else real(hex_id)
     npcs._packages, npcs._template_style, npcs._template_flags = (lambda fnv: None), (lambda r: None), (lambda r: 1)
@@ -157,6 +157,19 @@ def test_a_template_actor_runs_its_own_script_and_the_void_check_only_on_the_voi
     assert npcs._template_script(rec[0xE04]) is None
 
 
+def test_a_use_script_template_actor_names_its_own_script_only_when_every_draw_runs_it():
+    """The Pitt's riot slaves: with Use Script and its own SCRI, a template actor writes that script when every
+    actor its list draws runs it (so a property typed by it binds); a draw without it means no edit."""
+    npcs = _void_npcs()
+    rec = npcs.creatures.records
+    rec[0xE01]['SCRI'] = rec[0xE05]['SCRI'] = '00000F0C'
+    rec[0xE04]['SCRI'] = '00000F0C'
+    assert npcs._chain_scripts(0xE02) == {'00000F0C'}
+    assert npcs._template_script(rec[0xE04]) is not None and npcs.calls == [(0xF0C, ())]
+    del rec[0xE05]['SCRI']
+    assert npcs._chain_scripts(0xE02) == {'00000F0C', ''} and npcs._template_script(rec[0xE04]) is None
+
+
 def test_a_placed_actor_rolls_its_bases_void_share():
     """chance: the roll script with the share as a float, marked used once; nothing at 0."""
     voids = VA.VoidActors(SimpleNamespace(scripts=SimpleNamespace(used=[])))
@@ -212,7 +225,7 @@ def test_traits_bring_fo4s_three_extra_slots_but_a_creature_on_a_creature_keeps_
         0xC04: {'FormID': '00000C04', 'ACBS.TemplateFlags': '4', 'TPLT.Template': '00000C01'}})
     creatures = npcs.creatures.records
     extra, posed = N.USE_ATTACKS | N.USE_DEF_PACKS, []
-    npcs.builder = SimpleNamespace(furniture_poses=SimpleNamespace(actor_words=lambda fnv: posed))
+    npcs.builder = SimpleNamespace(furniture_poses=SimpleNamespace(actor_words=lambda fnv, factions: posed))
     assert npcs._template_flags(creatures[0xC02]) == 0x1 | extra
     assert npcs._template_flags(creatures[0xC03]) == 0x201 | extra | N.USE_KEYWORDS
     assert npcs._template_flags(npcs.records[0xA02]) == 0x1 | extra | N.USE_KEYWORDS

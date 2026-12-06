@@ -1,0 +1,15 @@
+# D1 step 2 control, arm B: three of Fallout 4's radroaches (EncRadRoach, Fallout4.esm 0475DF) placed beside
+# Officer Gomez (064914, in Kendall's cell), away from the scripted ambush. Arm A (ctl_gomez_ours) places ours.
+# See docs/fork/fo4_d1_kendall_plan.md#s2.
+# cg04_amata only names the checkpoint `--from ctl_gomez_fo4` loads; it is never run.
+
+case cg04_amata
+until 240 GetStageDone FNV_CG04 3 == 1
+end
+
+case ctl_gomez_fo4
+run {Fallout3.esm:064914}.placeatme {Fallout4.esm:0475DF} 1 150 0
+run {Fallout3.esm:064914}.placeatme {Fallout4.esm:0475DF} 1 150 2
+run {Fallout3.esm:064914}.placeatme {Fallout4.esm:0475DF} 1 150 3
+wait 40
+end

@@ -11,6 +11,7 @@ import pytest
 
 from fo4_import.spike import condition as C, records as R
 from fo4_import.spike.ammo_mods import ATTACK_DAMAGE, PROPERTY
+from fo4_import.spike.equipment import magazine_shots
 from fo4_import.spike.npc_skills import merged_prps
 from script_convert.pipeline import pack_wstring
 from script_convert.symbols import STATIC_SCRIPT_CLASSES
@@ -62,12 +63,32 @@ def test_only_weapons_that_wear_take_the_condition_point():
     builder = SimpleNamespace(items=SimpleNamespace(records=records), counts=Counter(),
                               writer=SimpleNamespace(derive_formid=lambda site, key: hash((site, key)) & 0xFFFFFF,
                                                      add_record=lambda sig, rec: written.append(sig)))
-    cond = C.Condition(builder)
+    cond = C.Condition(builder, {})
     gun = [(b'EDID', b'x\0'), (b'KSIZ', struct.pack('<I', 1)), (b'KWDA', struct.pack('<I', 7)), (b'OBTE', bytes(4))]
     wired = dict(cond.wire(1, 0x100, list(gun)))
     assert cond.point in struct.unpack('<I', wired[b'APPR']) and struct.pack('<I', cond.keyword) in wired[b'KWDA']
     assert cond.wire(2, 0x200, list(gun)) == gun and cond.wire(3, 0x300, list(gun)) == gun
-    assert cond.weapons == {0x100: (1, 250.0)} and Counter(written) == {'KYWD': 2}
+    assert cond.weapons == {0x100: (1, 250.0, 1)} and Counter(written) == {'KYWD': 2}
+
+
+def test_rows_carry_rounds_per_shot_and_the_mods_max_condition(monkeypatch):
+    """AmmoUse runs beside Weapons; ModMarks and ModHealth hold the kept max condition mods."""
+    monkeypatch.setattr(C, 'export_records', lambda *a: [])
+    for name in ('jam_times', 'jury_groups', 'repair_lists'):
+        monkeypatch.setattr(C, name, dict)
+    builder = SimpleNamespace(export_dir=Path('x'), perks=SimpleNamespace(first={}))
+    cond = C.Condition(builder, {0x30: 100.0, 0x04000031: 50.0})
+    cond.weapons = {0x20: (0x2, 80.0, 5), 0x10: (0x1, 250.0, 1)}
+    rows = cond._rows(SimpleNamespace(marks={}), lambda fid: fid >> 24 == 0)
+    assert rows['Weapons'][1] == [0x10, 0x20] and rows['AmmoUse'] == ('ints', [1, 5])
+    assert rows['ModMarks'][1] == [0x30] and rows['ModHealth'][1] == [100.0]
+
+
+def test_a_magazine_holds_shots_and_ammo_use_is_at_least_one():
+    """FNV's Gauss rifle: 5 rounds, 5 a shot, one shot; no Ammo Use is 1."""
+    assert C.ammo_use({}) == 1 and C.ammo_use({'DNAM.AmmoUse': '0'}) == 1
+    assert magazine_shots({'DATA.ClipSize': '5', 'DNAM.AmmoUse': '5'}) == 1
+    assert magazine_shots({'DATA.ClipSize': '24', 'DNAM.AmmoUse': '2'}) == 12
 
 
 def _armor_props(tier: int, rating: int) -> dict:
@@ -92,7 +113,7 @@ def test_only_armor_with_fnv_health_takes_the_condition_point():
     """Armor with FNV health gets our point and keyword and is kept with its health and rounded DT."""
     builder = SimpleNamespace(writer=SimpleNamespace(derive_formid=lambda site, key: hash((site, key)) & 0xFFFFFF,
                                                      add_record=lambda sig, rec: None))
-    cond = C.Condition(builder)
+    cond = C.Condition(builder, {})
     armor = [(b'EDID', b'x\0'), (b'KSIZ', struct.pack('<I', 1)), (b'KWDA', struct.pack('<I', 7)), (b'FNAM', bytes(8))]
     wired = dict(cond.wire_armor(1, 0x100, list(armor), {'health': 300, 'dt': 11.6}))
     assert struct.unpack('<I', wired[b'APPR'])[0] == cond.point and b'KWDA' in wired
@@ -154,8 +175,8 @@ def test_a_dlc_whose_master_holds_the_condition_quest_writes_only_its_own_rows(m
                                                      add_record=lambda sig, rec: written.append((sig, rec))),
                               counts=Counter(), scripts=SimpleNamespace(used=[]), export_dir=Path('DeadMoney.esm'),
                               perks=SimpleNamespace(first={}), built=['FalloutNV.esm'])
-    cond = C.Condition(builder)
-    cond.weapons = {0x03000100: (0x100, 200.0), 0x04000200: (0x200, 300.0)}
+    cond = C.Condition(builder, {})
+    cond.weapons = {0x03000100: (0x100, 200.0, 1), 0x04000200: (0x200, 300.0, 5)}
     cond.write(SimpleNamespace(marks={}, ammo={}, effects={}), Path('.'), 0)
     quests = [rec for sig, rec in written if sig == 'QUST']
     assert len(quests) == 1 and b'FNV_Condition_DeadMoney\0' in quests[0]

@@ -167,6 +167,21 @@ to confirm. The default stats are what the case wants; a later case can
 | CG03 | Triggers (15, 20, 50/60, 90), Brotch, the desk, the G.O.A.T. choices (40/42/45), tags, Tunnel Snakes (optional) | `walk`, `talk`, `sit`, `choose`, `pick` |
 | CG04 | Amata's force greet and choices, radroaches and security (15/30), the office (60), the Overseer's terminal and door, reactor switches (110/120), the control pod (140), the exit (150) and its redo box | `choose`, `kill`, `walk`, `terminal`, `activate`, `answer` |
 
+<a id="fo3-reach"></a>**How far it runs (2026-12-03, laptop, build of 12-03 18:11).**
+Every story case of `tests/story/fo3_opening` passes on Fallout 4: CG00 to
+CG02's `cg02_butch` in one run, and the rest from that checkpoint
+(`--from cg02_amata_after_butch`, 28 of 28). The same cases pass in TTW
+([TTW reach](fo4_source_recording_plan.md#ttw-reach)). The 12-01 build
+stopped at `cg02_amata_after_butch`. It predated
+[parked_too](fo4_pipeline.md#greet-once), and Amata's greeting moved her
+to the parked copy before her line was picked, so INFO 319BC (needs
+`CG02AmataFindPlayer` current) lost to the goodbye 319BE. The final
+`report` fails on 8 of 13 `check`s, each one with a fallback in the case:
+- target and radroach shots stuck 220–417 units out;
+- stage 55;
+- Officer Kendall's ambush (15, [he loses](#npc-health));
+- the walk into the stop box.
+
 ### <a id="cases-fnv"></a>FNV beats, in order (a new `tests/story/fnv_opening`)
 
 | Beat | Verbs |
@@ -305,16 +320,53 @@ FO3's intended path (his death only starts the Overseer's calls for help).
 `cg04_overseer` kills both before talking. Any FO3/FNV talk next to a
 hostile has this gap; nothing converts it.
 
-<a id="npc-health"></a>**Open: converted NPCs have FO4's human health, not
-FO3's.** In `cg04_hall` the three ambush radroaches killed Officer Kendall
-(100/100 health, 5 per bite, 15 bites in 14 s) while he swung 4 times and
-killed one, so stage 15 waited on the player. FO3's NPC record has Base
-Health 10, Endurance 6, level 2 (the GECK: health from Endurance and level,
-plus Base Health), and FO3's radroach bites for 3 (`DATA.AttackDamage`),
-where ours use Fallout4.esm's `UnarmedRadRoach`. Creatures get FO3's health
-([creature stats](fo4_pipeline.md#creature-stats)); NPCs do not
-(`DATA.BaseHealth` is read only for the player). The case has the player
-finish the radroaches when Kendall falls.
+<a id="npc-health"></a>**Open: Officer Kendall loses to the ambush
+radroaches.** In `cg04_hall` the three radroaches kill him, so stage 15
+waits on the player; the case has the player finish them. His health is
+FO3's (40) and each bite does about 2.5. Two causes are ruled out:
+- **Health:** an earlier note here blamed FO4's human health.
+- **Bite pace** (run 2026-12-03, [attack pace](fo4_pipeline.md#creature-attack-pace)):
+  each radroach bites about once per 2.5 s, slower than FO3's 1.6 s.
+
+The trace shows Kendall's own swings failing. He reached HitFrame 3 times in
+his first 3 s (80.3–82.5) and killed one radroach at 84.4. After that,
+every attack began (`initiateStart`, `weaponDraw`) and ended
+(`attackStop`) with no HitFrame, five times in 11 s, until he died at 97.7.
+The radroach attacks have Stagger and Knockdown 0. What cuts his swings
+short is not yet known.
+
+TTW, recorded the same way: he lands 7 hits in 10 s and kills all three,
+hitting radroaches 75–150 units away (center to center). Being tested:
+reach. FO3's baton reaches 1.0 × fCombatDistance 128 = 128 units; ours had
+the FO4 template's 0.8 × 141 = 113. `melee_reach` in
+`fo4_import/spike/equipment.py` now writes FNV reach × 128/141 on every
+melee weapon (reach 0, the fists, keeps the template's). Laptop run
+2026-12-03: he killed all three (16.8, 24.0, 28.5 s) and stage 15 set
+itself, but he ended on 1.75 of 40 health after 17 bites. Only 5 of about
+20 swings reached HitFrame, and TTW's fight was over in 10 s.
+
+Measured over repeats (2026-12-03; `source_diff`'s [fights table](fo4_source_recording_plan.md#fights),
+3 TTW and 3 FO4 runs each):
+- **TTW:** the fight lasts 7–13 s; Kendall takes 4–12 bites and kills 2–3.
+- **Ours, with the reach fix:** he takes 11–14 bites, kills 1–3, reaches
+  HitFrame on 2–6 of 7–15 swings, and loses one run in three.
+- **Bite stagger ruled out.** FO4's `UnarmedRadRoach` has Stagger Small; FO3
+  has no weapon stagger. With every converted creature's normal attacks given
+  Stagger Offset -1 (vanilla's Mirelurk Queen precedent) and melee weapons
+  given Stagger None, he killed 0–2 and lost two runs in three. He still had a
+  `staggerStop`. Reverted.
+- **Lead:** he stands 74–93 units from his target (inside reach) but takes
+  0.7–2.2 s from `initiateStart` to `weaponSwing`. Swings that end with no
+  HitFrame carry `attackRelease` and sometimes `recoilStop`: FO4's charged
+  power attack, or a recoil. HumanRace has 10 power entries among 21 at
+  equal weight; FO3's default style gives about 31% power attacks.
+  Creatures get FO3's power share (`creature_attacks.weights`); human NPCs
+  don't.
+- **Power-attack share ruled out.** Every converted human NPC (1,170) given
+  its race's attacks weighted to its FO3 style's share (31% for Kendall's):
+  he killed 0–1 and died in all 3 runs, at 9–11 s. Reverted. Now tracked as
+  [D1](fo4_found_differences.md#d1); the mechanism goes to the disassembly
+  study of the melee chain.
 
 <a id="greet-before-mark"></a>**Open: a force greet before the NPC reaches its
 Wait Location.** At CG02 stage 44 Dad runs `CG02DadToInsideTargetRange`

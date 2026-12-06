@@ -126,12 +126,17 @@ def test_a_copy_flies_fnvs_range_and_speed_only_when_the_stand_in_flies():
     assert struct.unpack_from('<fff', C.flight(bytes(beam), rec), 4) == (0.0, 1000.0, 20000.0)
 
 
-def test_an_explosion_copy_takes_fnvs_force_damage_and_radius():
-    """FNV's force and damage; its radius as the outer, the inner scaled along."""
+def test_an_explosion_copy_takes_fnvs_force_damage_radius_and_flags():
+    """FNV's force and damage; its radius as the outer, inner 0; FNV's shared flag bits over the stand-in's.
+    See: docs/fork/fo4_pipeline.md#explosion-falloff
+    """
     data = bytearray(64)
     struct.pack_into('<ffff', data, C.FORCE_AT, 150.0, 550.0, 135.0, 500.0)
-    out = C.blast(bytes(data), {'DATA.Force': '450', 'DATA.Damage': '200', 'DATA.Radius': '1000'})
-    assert struct.unpack_from('<ffff', out, C.FORCE_AT) == (450.0, 200.0, 270.0, 1000.0)
+    struct.pack_into('<I', data, C.EXPL_FLAGS_AT, 0x200 | 0x40 | 0x8)
+    rec = {'DATA.Force': '450', 'DATA.Damage': '200', 'DATA.Radius': '1000', 'DATA.Flags': str(0x1 | 0x4 | 0x10)}
+    out = C.blast(bytes(data), rec)
+    assert struct.unpack_from('<ffff', out, C.FORCE_AT) == (450.0, 200.0, 0.0, 1000.0)
+    assert struct.unpack_from('<I', out, C.EXPL_FLAGS_AT)[0] == 0x200 | 0x4 | 0x10
 
 
 def _stand_in(flags: int, explosion: int = 0x55) -> bytes:
