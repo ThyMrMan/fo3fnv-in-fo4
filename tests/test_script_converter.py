@@ -5105,6 +5105,15 @@ class TestObjectReferenceMethodsDoNotPromoteToActor:
         conv_line(converter, 'SomeGuardRef.EVP', 'Quest')
         assert converter._property_refs.get('SomeGuardRef') == 'Actor'
 
+    def test_actor_only_call_on_a_placed_object_casts(self, converter):
+        """Zeta's samurai sit marker (a REFR) given `.evp`: it stays ObjectReference so it binds, the call casts."""
+        converter.xref.edid_to_formid['samuraimarkerref'] = '0A00BEEF'
+        converter.xref.record_type['0A00BEEF'] = 'REFR'
+        converter._property_refs['SamuraiMarkerRef'] = 'ObjectReference'
+        result = conv_line(converter, 'SamuraiMarkerRef.EVP', 'Quest')
+        assert '(SamuraiMarkerRef as Actor)' in result
+        assert converter._property_refs['SamuraiMarkerRef'] == 'ObjectReference'
+
 
 class TestQuestStartDoesNotClobberSeededWrites:
     """`Quest.Start()` must not wipe property writes the author seeded first.
@@ -5921,6 +5930,22 @@ class TestFalloutShowMessageMenus:
         assert 'Int Function TES4_ShowMsg(Message TES4_akMsg, Float afArg1 = 0.0' in out
         assert 'Message Property VCG01ChooseSexMessage Auto' in out
 
+    def test_every_number_reaches_the_message(self, converter):
+        """FO3's workbench passes four numbers, all shown; a bare call passes none, the tenth on is dropped."""
+        src = ('scn T\nshort a\nbegin GameMode\n  ShowMessage WorkMsg, a, a, a, a\n  ShowMessage Plain\n'
+               '  ShowMessage Many a a a a a a a a a 5\nend\n')
+        out = converter.convert_standalone('T', src, 'Quest', 'T')
+        assert 'WorkMsg.Show(a, a, a, a)' in out and 'Plain.Show()' in out
+        assert 'Many.Show(a, a, a, a, a, a, a, a, a)' in out
+
+    def test_a_menu_passes_its_numbers(self, converter):
+        """A button menu's ShowMessage hands its numbers to TES4_ShowMsg as well."""
+        scpt, mesg = self._records()
+        src = self.SRC.replace('ShowMessage VCG01ChooseSexMessage', 'ShowMessage VCG01ChooseSexMessage bChooseSex')
+        converter.message_menus = build_message_plan([{**scpt, 'SCTX': src}], [mesg])
+        out = converter.convert_standalone('VCG01SCRIPT', src, 'Quest', 'VCG01SCRIPT')
+        assert 'TES4_ShowMsg(VCG01ChooseSexMessage, bChooseSex)' in out
+
     HOWITZER = """scn FortHowitzerScript
 short Button
 begin OnActivate
@@ -6013,21 +6038,28 @@ class TestQuestFragmentObjectives:
     See docs/commentary/script_convert.md#one-objective-per-stage.
     """
 
-    def _rec(self, authored):
+    def _rec(self, authored, flags):
         """One journal stage, optionally with an Objective[] block."""
         rec = {'EditorID': 'VMQ01', 'StageCount': '1', 'Stage[0].Index': '10',
-               'Stage[0].LogCount': '1', 'Stage[0].Log[0].Flags': '0',
+               'Stage[0].LogCount': '1', 'Stage[0].Log[0].Flags': flags,
                'Stage[0].Log[0].Text': 'Travel to Novac.'}
         if authored:
             rec['ObjectiveCount'] = '1'
         return rec
 
-    def _psc(self, xref, authored):
+    def _psc(self, xref, authored, flags='0'):
         """The generated _QF_ source for that record."""
         from script_convert.quest_fragments import (quest_fragment_psc,
                                                     stage_fragments)
-        rec = self._rec(authored)
+        rec = self._rec(authored, flags)
         return quest_fragment_psc(rec, 'VMQ01', xref, stage_fragments(rec), {})[1]
+
+    def test_completing_stage_leaves_authored_objectives_alone(self, xref):
+        """VMQ02 100: CompleteAllObjectives made unseen objectives read completed and failed VMQNCRFail."""
+        psc = self._psc(xref, True, '1')
+        assert 'CompleteQuest()' in psc
+        assert 'CompleteAllObjectives' not in psc
+        assert 'CompleteAllObjectives()' in self._psc(xref, False, '1')
 
     def test_authored_objectives_suppress_stage_objective_calls(self, xref):
         """The fragment exists, but displays no stage-indexed objective."""

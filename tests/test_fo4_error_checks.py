@@ -71,6 +71,22 @@ def test_a_fallout_quest_without_objectives_displays_none(monkeypatch, tmp_path)
            'Stage[0].Log[0].ResultScript': 'set Q.x to 1'}
     psc = quest_fragment_psc(rec, 'MS11Fin', graph(tmp_path), stage_fragments(rec), {})[1]
     assert 'Function Fragment_Stage_0001_Item_0()' in psc and 'SetObjectiveDisplayed' not in psc
+    assert 'TES4StageBegan' not in psc
+
+
+def test_a_scripted_quest_fragment_runs_inside_its_stage_mark(monkeypatch, tmp_path):
+    """A quest with a script runs each fragment's body between TES4StageBegan and TES4StageEnded, so a `return`
+    in the body still ends the mark. See docs/fork/fo4_pipeline.md#stage-hold."""
+    monkeypatch.setenv(target.TARGET_ENV, target.FALLOUT4)
+    rec = {'EditorID': 'Q', 'StageCount': '1', 'Stage[0].Index': '0', 'Stage[0].LogCount': '1',
+           'Stage[0].Log[0].Flags': '0', 'Stage[0].Log[0].ResultScript': 'set Q.x to 1'}
+    xref = graph(tmp_path)
+    xref.edid_to_formid['q'], xref.record_scri['00000900'] = '00000900', '00000800'
+    psc = quest_fragment_psc(rec, 'Q', xref, stage_fragments(rec), {})[1]
+    wrapper = psc.split('Function Fragment_Stage_0000_Item_0()')[1].split('EndFunction')[0]
+    assert wrapper.index('TES4StageBegan()') < wrapper.index('Fragment_Stage_0000_Item_0_Run()') \
+        < wrapper.index('TES4StageEnded()')
+    assert 'Function Fragment_Stage_0000_Item_0_Run()' in psc
 
 
 def is_id(base: int, value: float = 1.0) -> str:

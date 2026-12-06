@@ -21,6 +21,9 @@ A row's `emit` is a Papyrus template over:
     {i0}..  argument n cast to Int, but only when it reads as a Float
     {c0}..  argument n cast to Int unconditionally
     {f0}..  argument n cast to Float
+    {g0}..  argument n's axis letter, uppercased (it joins a function name)
+    {r1}..  arguments n on, converted and comma-joined, at most `max_args`
+            in all (default from `defaults` when there are none)
     {fmt}   the WHOLE argument list as one printf-style Papyrus string
     {<v>}   a value only the converter knows -- see `_CONVERTER_VALUES`
     {?n<want>}  the row's first `arm` when argument n reads `want`,
@@ -130,50 +133,55 @@ class _Args(dict):
         self._c, self._r, self._a, self._e = conv, row, args_str, extends
 
     def __missing__(self, key):
-        """Render one `{...}` placeholder; see the module docstring for each.
-
-        `{gN}` UPPERCASES the axis letter because it is spliced into the
-        function NAME, where case is part of the identifier -- `GetPositionx`
-        is not a Papyrus function, and failed 4 Nehrim scripts reading a
-        coordinate.
-        """
+        """Render one `{...}` placeholder; see the module docstring for each."""
         if key in _CONVERTER_VALUES:
             return _CONVERTER_VALUES[key](self._c, self._e)
         if key == 'fmt':
             return self._c._format_string_call(self._a, self._e)
-        # `<n>?<then>:<else>` -- pick by the nth argument's SOURCE text.  TES4
-        # spells a boolean as `0`/`1` and several commands mean two different
-        # Papyrus calls by it (`ToggleFirstPerson 1` vs `0`), which is a value
-        # in the row rather than a branch in code.
         if key.startswith('?'):
-            # `?<n><want>` -- pick between the row's two `arms` by the nth
-            # argument's SOURCE text.  The arms live on the ROW, not in the
-            # key: `str.format_map` splits a key at `.` and `[`, so Papyrus
-            # text cannot travel inside one.
-            n, want = key[1], key[2:]
-            got = self._c.arg_src(int(n),
-                                  self._r.defaults.get(int(n), '')).lower()
-            return self._r.arms[0] if got == want.lower() else self._r.arms[1]
-        kind, n = key[0], int(key[1:])
-        default = self._r.defaults.get(n, '')
-        if kind == 'g':
-            return self._c.arg_src(n, default).strip().upper()[:1]
-        if kind == 's':
-            return self._c.arg_src(n, default).strip().strip('"')
-        if kind == 'p':
-            return property_of(self._c, self._c.arg_src(n, default))
-        if kind == 'b':
-            return self._bool(n, default)
-        arg = self._c.arg_expr(n, self._e, default)
-        if kind == 'i':
-            # Cast only a Float: the branches this replaced left an Int alone.
-            return (self._c._cast(arg, 'Int')
-                    if self._c.type_of(arg) == 'Float' else arg)
-        if kind == 'c':
-            return self._c._cast(arg, 'Int')
-        if kind == 'f':
-            return self._c._cast(arg, 'Float')
-        return arg
+            return self._arm(int(key[1]), key[2:])
+        n = int(key[1:])
+        return _KINDS[key[0]](self, n, self._r.defaults.get(n, ''))
+
+    def _arm(self, n: int, want: str) -> str:
+        """The row's first arm if argument n reads `want`, else its second."""
+        got = self._c.arg_src(n, self._r.defaults.get(n, '')).lower()
+        return self._r.arms[0] if got == want.lower() else self._r.arms[1]
+
+    def _axis(self, n: int, default: str) -> str:
+        """Argument n's axis letter, uppercased for a function name."""
+        return self._c.arg_src(n, default).strip().upper()[:1]
+
+    def _source(self, n: int, default: str) -> str:
+        """Argument n as authored text, unquoted."""
+        return self._c.arg_src(n, default).strip().strip('"')
+
+    def _property(self, n: int, default: str) -> str:
+        """Argument n as a property name."""
+        return property_of(self._c, self._c.arg_src(n, default))
+
+    def _expr(self, n: int, default: str) -> str:
+        """Argument n converted to Papyrus."""
+        return self._c.arg_expr(n, self._e, default)
+
+    def _float_as_int(self, n: int, default: str) -> str:
+        """Argument n, cast to Int only when it reads as a Float."""
+        arg = self._expr(n, default)
+        return self._c._cast(arg, 'Int') if self._c.type_of(arg) == 'Float' else arg
+
+    def _int(self, n: int, default: str) -> str:
+        """Argument n cast to Int."""
+        return self._c._cast(self._expr(n, default), 'Int')
+
+    def _float(self, n: int, default: str) -> str:
+        """Argument n cast to Float."""
+        return self._c._cast(self._expr(n, default), 'Float')
+
+    def _rest(self, n: int, default: str) -> str:
+        """Arguments n on, converted, comma-joined, up to max_args."""
+        count = len(self._c.arg_srcs())
+        count = count if self._r.max_args is None else min(count, self._r.max_args)
+        return ', '.join(self._expr(i, '') for i in range(n, count)) or default
 
     def _bool(self, n: int, default: str) -> str:
         """Argument n under TES4's truth test: any nonzero value is true.
@@ -185,6 +193,11 @@ class _Args(dict):
             return 'true' if float(self._c.arg_src(n, default) or 0) else 'false'
         except ValueError:
             return self._c._cast(self._c.arg_expr(n, self._e, default), 'Bool')
+
+
+#: A per-argument placeholder's letter -> its renderer; see the module docstring.
+_KINDS = {'a': _Args._expr, 'b': _Args._bool, 'c': _Args._int, 'f': _Args._float, 'g': _Args._axis,
+          'i': _Args._float_as_int, 'p': _Args._property, 'r': _Args._rest, 's': _Args._source}
 
 
 def target_row(row):

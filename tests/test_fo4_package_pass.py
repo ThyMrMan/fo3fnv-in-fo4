@@ -215,3 +215,11 @@ def test_a_creature_gets_its_packages_and_override_list():
     tags = [t for t, _ in subrecords(creatures._packages(rec, [0x10])(body))]
     assert tags == [b'AIDT', b'PKID', b'ECOR'] and asked == [(rec, rec)]
     assert [t for t, _ in subrecords(creatures._packages(rec, [CRE.SANDBOX])(body))] == [b'AIDT', b'PKID']
+
+
+def test_a_package_near_the_linked_reference_needs_one():
+    """FNV skips a package placed near a linked reference the actor lacks (VCG02's geckos' DefaultPatrolCasual)."""
+    test = PK.linked_test({'PKDT.Type': '13', 'PLDT.Type': PK.NEAR_LINKED})
+    op, value, func, p1 = struct.unpack('<B3xfH2xI', dict(subrecords(test))[b'CTDA'][:16])
+    assert (op, value, func, p1) == (0, 1.0, PK.HAS_LINKED_REF, 0)
+    assert PK.linked_test({'PKDT.Type': '12', 'PLDT.Type': PK.NEAR_LOCATION}) == b''

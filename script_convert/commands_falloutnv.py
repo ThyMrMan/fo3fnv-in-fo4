@@ -23,7 +23,7 @@ from script_convert.anim_playing_falloutnv import anim_playing
 from script_convert.lambdas_fallout4 import call_after, call_when, set_event_handler
 from script_convert.script_helpers import PC_MOVED_CELL
 from script_convert.command_rows import ACTOR, COMMAND_ROWS, OBJREF, Cmd
-from script_convert.constants_falloutnv import ITEM_TYPE_LISTS
+from script_convert.constants_falloutnv import ITEM_TYPE_LISTS, SHOW_NUMBERS
 from script_convert.emit.commands import emit_row
 from script_convert.message_menus import authored_site
 from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT,
@@ -247,7 +247,8 @@ def show_message(ctx, call):
         return 'TES4_MsgButton = TES4Polyfill.SexButton(%d, %d)' % ctx.sc.sex_buttons
     mesg = safe_property_name(name)
     ctx.sc.property_refs[mesg] = 'Message'
-    return f'TES4_MsgButton = TES4_ShowMsg({mesg})'
+    numbers = ''.join(f', {call.arg(i)}' for i in range(1, min(len(call), SHOW_NUMBERS + 1)))
+    return f'TES4_MsgButton = TES4_ShowMsg({mesg}{numbers})'
 
 
 #: TES4 command name -> handler, merged into `commands.REGISTRY`.

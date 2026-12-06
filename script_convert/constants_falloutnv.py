@@ -72,6 +72,9 @@ ITEM_TYPE_CODES = {24: 'ARMO', 25: 'BOOK', 26: 'CLOT', 29: 'INGR', 30: 'LIGH', 3
 #: Type code -> the FormList property of its items, which the Fallout 4 build writes (spike.items.type_list).
 ITEM_TYPE_LISTS = {code: f'TES4ItemType{code}' for code in ITEM_TYPE_CODES}
 
+#: The numbers Message.Show fills into a message's text; a ShowMessage's arguments past them are dropped.
+SHOW_NUMBERS = 9
+
 #: The FormList of factions whose player-enemy flag converted scripts set (TES4_FalloutCrime keeps it).
 _ENEMIES = ('TES4PlayerEnemyFactions', 'FormList')
 
@@ -100,8 +103,8 @@ FALLOUT_COMMAND_ROWS = {
     'iskiller': dict(emit='({ref}.GetKiller() == {a0})', subj='ACTOR', defaults={0: 'None'},
                      flags='actor_only cmp_bool'),
     'showwarning': dict(emit='Debug.MessageBox({fmt})'),
-    'showmessage': dict(emit='{p0}.Show({a1}, {a2})', types={0: 'Message'},
-                        defaults={1: '0.0', 2: '0.0'}),
+    #: ShowMessage <MESG> [var1..var9] [duration]: every number shown, at most Show's nine.
+    'showmessage': dict(emit='{p0}.Show({r1})', types={0: 'Message'}, max_args=1 + SHOW_NUMBERS),
     'addtofaction': dict(emit='{ref}.SetFactionRank({p0}, {a1})', subj='ACTOR',
                          types={0: 'Faction'}, defaults={1: '0'},
                          flags='actor_only'),
@@ -238,6 +241,7 @@ FALLOUT_COMMAND_ROWS = {
     #: Challenges exist on Fallout 4 only (command_rows_fallout4, F3NV_Challenges).
     'unlockchallenge': dict(note='{f} {a} - Skyrim has no challenges'),
     'removerecurringfromchallenge': dict(note='{f} {a} - Skyrim has no challenges'),
+    'incrementscriptedchallenge': dict(note='{f} {a} - Skyrim has no challenges'),
     'getchallengecompleted': dict(emit='0', note='{f} {a} - Skyrim has no challenges (read as 0)'),
     'showbartermenu': dict(emit='ShowBarterMenu', subj='MAP', flags='actor_only', max_args=0),
     'addperk': dict(emit='AddPerk', subj='MAP', flags='actor_only', max_args=1),

@@ -30,6 +30,12 @@ LISTENER_ALIAS = 1000
 QVAR_SITE = 'FNV qvar GLOB'
 #: FNV QUST DATA flag Start Game Enabled.
 START_GAME = 0x01
+#: A stage log entry's Complete Quest and Fail Quest flags, the same bits in FNV, FO3 and FO4 (QSDT).
+LOG_FLAGS, FAIL = 0x03, 0x02
+#: Count of conditioned Fail Quest log entries, which the stage's one FO4 entry cannot carry (Papyrus cannot fail).
+CONDITIONED_FAIL = 'QUST stage Fail Quest dropped (conditioned)'
+#: An objective target's Compass Marker Ignores Locks, the same bit in FNV's target flags and FO4's QSTA.
+IGNORES_LOCKS = 0x01
 
 
 def _numbered(rec: dict, prefix: str) -> list:
@@ -41,7 +47,7 @@ def _numbered(rec: dict, prefix: str) -> list:
 
 
 def objectives(rec: dict, ref_ids: dict, first: int = 0, conditions=lambda prefix: b'') -> tuple:
-    """(objectives [(index, text, [(alias id, CTDAs)])], aliases [(id, name, reference)]) of FNV quest `rec`.
+    """(objectives [(index, text, [(alias id, flags, CTDAs)])], aliases [(id, name, reference)]) of FNV quest `rec`.
 
     `ref_ids` is {FNV FormID (hex): FO4 reference}; a target not converted is
     dropped. A target's alias id is `first` plus its place among the quest's
@@ -54,15 +60,35 @@ def objectives(rec: dict, ref_ids: dict, first: int = 0, conditions=lambda prefi
     place = {fnv: first + n for n, fnv in enumerate(dict.fromkeys(rec[key].upper() for key in keys))}
     out = []
     for i in _numbered(rec, 'Objective'):
-        targets = [(place[rec[key].upper()], conditions(key[:-len('FormID')]))
+        targets = [(place[rec[key].upper()], target_flags(rec, key[:-len('FormID')]), conditions(key[:-len('FormID')]))
                    for key in _numbered_keys(rec, f'Objective[{i}].Target', 'FormID') if rec[key].upper() in ref_ids]
         out.append((int(rec[f'Objective[{i}].Index']), rec.get(f'Objective[{i}].Text', ''), targets))
     return out, [(alias, f'Target{fnv}', ref_ids[fnv]) for fnv, alias in place.items() if fnv in ref_ids]
 
 
+def target_flags(rec: dict, prefix: str) -> int:
+    """Target `prefix`'s QSTA flags: FNV's Compass Marker Ignores Locks."""
+    return int(rec.get(f'{prefix}Flags') or 0) & IGNORES_LOCKS
+
+
 def _target_conditions(rec: dict, prefix: str, builder) -> bytes:
     """Target `prefix`'s conditions as CTDAs; none when one cannot convert."""
     return conditions_of(conditions_under(rec, prefix), builder.forms, builder.script_vars) or b''
+
+
+def stage_flags(rec: dict, stage: int, counts) -> int:
+    """The Complete/Fail flags of FNV stage `stage`'s log entries without conditions (each always applies); a
+    conditioned Fail cannot be a flag of the stage's one FO4 entry, and is counted.
+    See: docs/fork/fo4_pipeline.md#stage-items
+    """
+    flags = 0
+    for key in _numbered_keys(rec, f'Stage[{stage}].Log', 'Flags'):
+        value = int(rec[key]) & LOG_FLAGS
+        if conditions_under(rec, key[:-len('Flags')]):
+            counts[CONDITIONED_FAIL] += bool(value & FAIL)
+        else:
+            flags |= value
+    return flags
 
 
 def missing_targets(rec: dict, ref_ids: dict) -> list:
@@ -146,8 +172,8 @@ def quest_record(fid: int, rec: dict, scripts, ref_ids: dict, speaker: bool = Fa
     FNV's start game enabled flag; `more` aliases (pack_fnv_quest's) follow;
     `attach` scripts [(script, object props, value props)] join its own.
     """
-    stages = [(int(rec[f'Stage[{i}].Index']), int(rec.get(f'Stage[{i}].Log[0].Flags', 0)) & 1)
-              for i in _numbered(rec, 'Stage')]
+    counts = scripts.builder.counts
+    stages = [(int(rec[f'Stage[{i}].Index']), stage_flags(rec, i, counts)) for i in _numbered(rec, 'Stage')]
     fragments_script = f'{prefix(QUEST)}{rec["EditorID"]}'
     fragments = []
     if scripts.dir and (scripts.dir / f'{fragments_script}.psc').exists():

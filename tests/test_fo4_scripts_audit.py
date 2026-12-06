@@ -92,6 +92,18 @@ def test_a_poll_pass_skips_while_the_last_runs_and_every_return_ends_it(fallout4
     assert 'Float TES4_PassStarted = 0.0' in out
 
 
+def test_a_quest_pass_holds_while_one_of_its_stage_fragments_runs(fallout4):
+    """FO3 runs a result script whole: a quest's pass returns while its TES4_InStage count is up (60 s cap);
+    a reference script has no count. See docs/fork/fo4_pipeline.md#stage-hold."""
+    src = 'scn T\nshort b\nbegin GameMode\n  set b to 1\nend\n'
+    out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Quest', 'T')
+    event = out.split('Event OnTimer(')[1].split('EndEvent')[0]
+    assert event.index('If TES4_PassStarted > 0.0') < event.index('If TES4_InStage > 0 &&') < event.index('b = 1')
+    assert 'Function TES4StageBegan()' in out and 'Function TES4StageEnded()' in out
+    ref = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'ObjectReference', 'T')
+    assert 'TES4_InStage' not in ref
+
+
 def test_a_trigger_traces_who_enters_and_what_it_holds_when_its_cell_attaches(fallout4):
     """A reference script with OnTriggerEnter opens it with TraceTrigger and gains an OnCellAttach trace."""
     src = 'scn T\nshort b\nbegin OnTriggerEnter player\n  set b to 1\nend\n'

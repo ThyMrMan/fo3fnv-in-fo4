@@ -133,7 +133,7 @@ and 46 enable-parent notes the census miscounts as a function `ne`. About
 
 | Gap | Kind | Group |
 |---|---|---|
-| FNV's recipe menu and FO3's workbench schematics play in FO4's cooking menu: skill needs unseen, no quantity, the player walked to a marker, station scripts dropped, recipes with other conditions skipped | FO4's | [crafting plan route c](fo4_crafting_plan.md#recommendation) |
+| FNV's recipe menu plays in FO4's cooking menu (FO3's workbench has no recipes, so it stays its own scripted message menu): skill needs unseen, no quantity, the player walked to a marker, station scripts dropped, recipes with other conditions skipped | FO4's | [crafting plan route c](fo4_crafting_plan.md#recommendation) |
 | Tale of Two Wastelands | not converted | [TTW](fo4_fo3_plan.md#ttw) |
 
 ### Built, not played

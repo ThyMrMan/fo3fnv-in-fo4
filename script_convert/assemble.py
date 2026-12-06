@@ -69,7 +69,7 @@ def build(conv, name: str, source: str, extends: str, editor_id: str) -> str:
     body += helpers(conv)
     body += chargen_latch(conv)
     body += stage_latches(conv)
-    body += quest_restart(conv, tree, extends, name)
+    body += quest_restart(conv, tree, extends, name) + _stage_mark(extends)
 
     out = list(header(conv, name, extends, editor_id))
     out += properties(conv, tree)
@@ -433,6 +433,22 @@ def quest_restart(conv, tree, extends: str, name: str) -> list:
             '  TES4Polyfill.StageSet(akQuest)' + _trace.stage_suffix(),
             '  Return TES4_StageSet']
     return out + ['EndFunction']
+
+
+#: How many of the quest's stage fragments are running, and since when (real seconds) (Fallout 4).
+_IN_STAGE, _STAGE_SINCE = 'TES4_InStage', 'TES4_StageSince'
+
+
+def _stage_mark(extends: str) -> list:
+    """Fallout 4 quest scripts: the running-fragment count and the calls its fragments bracket their body with.
+    See: docs/fork/fo4_pipeline.md#stage-hold
+    """
+    if extends != 'Quest' or not is_fallout4():
+        return []
+    return ['', f'Int {_IN_STAGE} = 0', f'Float {_STAGE_SINCE} = 0.0', '',
+            'Function TES4StageBegan()', f'  If {_IN_STAGE} == 0',
+            f'    {_STAGE_SINCE} = Utility.GetCurrentRealTime()', '  EndIf', f'  {_IN_STAGE} += 1', 'EndFunction', '',
+            'Function TES4StageEnded()', f'  If {_IN_STAGE} > 0', f'    {_IN_STAGE} -= 1', '  EndIf', 'EndFunction']
 
 
 def _quest_delay(conv, script: str) -> list:
@@ -950,11 +966,22 @@ def _pass_guard(extends: str) -> list:
     """
     if not is_fallout4():
         return []
-    return (['  Float TES4_PassNow = Utility.GetCurrentRealTime()',
-             f'  If {_PASS_STARTED} > 0.0 && TES4_PassNow >= {_PASS_STARTED} && '
-             f'TES4_PassNow - {_PASS_STARTED} < {_PASS_HOLD}']
-            + _trace.pass_line(extends, 'held: overlap', '    ')
-            + ['    Return', '  EndIf', f'  {_PASS_STARTED} = TES4_PassNow'])
+    return (['  Float TES4_PassNow = Utility.GetCurrentRealTime()']
+            + _held(f'{_PASS_STARTED} > 0.0', _PASS_STARTED, 'held: overlap', extends)
+            + _stage_held(extends) + [f'  {_PASS_STARTED} = TES4_PassNow'])
+
+
+def _held(test: str, since: str, state: str, extends: str) -> list:
+    """A pass returning, traced `state`, while `test` holds under _PASS_HOLD."""
+    return ([f'  If {test} && TES4_PassNow >= {since} && TES4_PassNow - {since} < {_PASS_HOLD}']
+            + _trace.pass_line(extends, state, '    ') + ['    Return', '  EndIf'])
+
+
+def _stage_held(extends: str) -> list:
+    """A quest's pass held while one of its stage fragments runs.
+    See: docs/fork/fo4_pipeline.md#stage-hold
+    """
+    return _held(f'{_IN_STAGE} > 0', _STAGE_SINCE, 'held: stage', extends) if extends == 'Quest' else []
 
 
 def _pass_clear(indent: str) -> list:

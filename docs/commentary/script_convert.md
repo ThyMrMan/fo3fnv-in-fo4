@@ -6568,6 +6568,19 @@ skips those (the record is converted by `convert_MESG`), the converter emits
 becomes the consume-once `TES4_TakeMsgButton()` exactly as for Oblivion. A
 MESG without buttons keeps the row's plain `Show()`.
 
+<a id="showmessage-numbers"></a>**Every number reaches the message.**
+`ShowMessage <MESG> var1 … var9 [duration]` fills the message's `%` slots
+from up to nine variables (GECK wiki: constants are not allowed there, so a
+trailing constant is the duration). The row wrote `Show({a1}, {a2})`, so a
+message with three or more slots showed 0 for the rest. FO3's workbench
+failure ("you need X, Y, Z and N caps") passes four, in 21 calls across
+FO3, FNV and their DLCs. The row is now `{p0}.Show({r1})` with
+`max_args = 1 + SHOW_NUMBERS`: `{rN}` is every argument from N on, so
+`Show()` bare and all nine at most. A duration under nine variables rides
+along as an unused number. A button menu passes the same numbers to
+`TES4_ShowMsg`, which already took nine. Census of the exports: 2,362
+calls pass none, 108 one, 19 two, 21 four, one FNV call only a duration.
+
 ### <a id="furniture-use"></a>`IsCurrentFurnitureRef` / `IsCurrentFurnitureObj` read SKSE's GetFurnitureReference
 
 Both were dead `0`s. Skyrim's vanilla `GetSitState()` knows no reference,
@@ -6912,6 +6925,16 @@ bullet, and which branch the player took cannot be known statically, so the
 engine settles it: `CompleteAllObjectives()` closes whatever is still
 displayed and leaves the never-shown entries of the skipped branch alone,
 then `CompleteQuest()`.
+
+A quest with authored objectives (FO3/FNV) gets `CompleteQuest()` alone.
+Their engine never touches objectives when a quest completes, and
+`CompleteAllObjectives()` marks EVERY objective complete, unseen ones
+included (FO4 CK wiki: "Flags all objectives on this quest as complete").
+Other scripts read those objectives. VMQ02's stage 100 completed objectives 25
+and 30, so `VMQNCRFailSCRIPT` saw `GetObjectiveCompleted VMQ02 25` and failed
+the NCR questline after Caesar's quest. A recording of the original game had
+no such failure. The change covers 98 FNV quests (65 have objectives that
+another script or condition reads) and 33 FO3 quests (8).
 
 ### <a id="property-type-merge"></a>Merging case-variant property names
 

@@ -954,9 +954,9 @@ COMMAND_ROWS = {
     'getnextref': Cmd(
         'Game.FindRandomActorFromRef(Game.GetPlayer(), 4096.0)'),
 
-    #: ShowMap: the marker is the subject; bare it maps Self.
-    'showmap': Cmd('{p0}.AddToMap(true)', types={0: 'ObjectReference'},
-                   defaults={0: 'Self'}),
+    #: ShowMap marker [enableFastTravel]: shown on the map, a fast-travel target only with 1; bare it maps Self.
+    'showmap': Cmd('{p0}.AddToMap({b1})', types={0: 'ObjectReference'},
+                   defaults={0: 'Self', 1: '0'}),
 
     #: See: docs/commentary/script_convert.md#equivalent-in-a-different-subsystem
     'setforcerun': Cmd('{ref}.SetActorValue("SpeedMult", {?01})', ACTOR,

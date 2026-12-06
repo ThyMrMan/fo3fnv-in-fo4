@@ -25,6 +25,8 @@ INITIALLY_DISABLED = 0x800
 FULL_LOD = 0x10000
 #: Door REFR record flag Inaccessible, the same bit in FO3/FNV and FO4; FO4's XLOC lock level Inaccessible.
 INACCESSIBLE, LOCK_INACCESSIBLE = 0x100, 254
+#: CELL record flags Off Limits and Can't Wait, the same bits in FO3/FNV and FO4.
+CELL_RULE_FLAGS = 0x20000 | 0x80000
 #: QUST flag Allow Repeated Stages (a done stage runs again when set), the same bit in FO3/FNV and FO4.
 REPEATED_STAGES = 0x0008
 #: Quest alias flag Uses Stored Text: the alias's display name (ALDN) names it, as a radio station's Host.
@@ -376,7 +378,8 @@ def _sounds(sigs: tuple, sounds: tuple) -> bytes:
 
 def pack_fnv_quest(fid: int, edid: str, name: str, priority: int, vmad: bytes, stages: list, objectives: list,
                    aliases: list, start: bool = False, repeats: bool = False) -> bytes:
-    """A quest: scripts, stages [(index, log flags)], objectives [(index, text, [(alias id, CTDAs)])], aliases.
+    """A quest: scripts, stages [(index, log flags)], objectives [(index, text, [(alias id, QSTA flags, CTDAs)])],
+    aliases.
 
     Aliases are [(alias id, name, reference or None)] (see _alias), as an
     objective targets an alias in FO4, not a reference. `start`: start game
@@ -391,7 +394,8 @@ def pack_fnv_quest(fid: int, edid: str, name: str, priority: int, vmad: bytes, s
         subs += pack_subrecord('INDX', struct.pack('<HBB', index, 0, 0)) + pack_subrecord('QSDT', bytes([log_flags]))
     for index, text, targets in objectives:
         subs += pack_subrecord('QOBJ', struct.pack('<H', index)) + pack_u32('FNAM', 0) + _zstr('NNAM', text)
-        subs += b''.join(pack_subrecord('QSTA', struct.pack('<iII', alias, 0, 0)) + ctdas for alias, ctdas in targets)
+        subs += b''.join(pack_subrecord('QSTA', struct.pack('<iII', alias, flags, 0)) + ctdas
+                         for alias, flags, ctdas in targets)
     subs += pack_u32('ANAM', max((alias[0] for alias in aliases), default=-1) + 1)
     subs += b''.join(_alias(*alias) for alias in aliases)
     return pack_fo4_record('QUST', fid, 0, subs)
@@ -504,7 +508,8 @@ def pack_cont(fid: int, edid: str, name: str, model: str, bounds: tuple, items: 
     return pack_fo4_record('CONT', fid, 0, subs)
 
 
-def pack_ligh(fid: int, edid: str, bounds: tuple, model: str, light: tuple, fade: float, sound: int = 0) -> bytes:
+def pack_ligh(fid: int, edid: str, bounds: tuple, model: str, light: tuple, fade: float, sound: int = 0,
+              vmad: bytes = b'') -> bytes:
     """A light; `light` is (radius, (r, g, b), flags, falloff exponent, FOV, flicker (period, intensity and
     movement amplitudes)), the rest of DATA vanilla's most common omni light; `sound` its SNDR (SNAM, 0: none).
 
@@ -513,7 +518,7 @@ def pack_ligh(fid: int, edid: str, bounds: tuple, model: str, light: tuple, fade
     radius, color, flags, falloff, fov, flicker = light
     data = struct.pack('<iI4BI12f', -1, radius, *color, 0, flags, falloff, fov, 7.217, *flicker, 0.0, 1.0, 2.0,
                        0.0, 0.0, 0.0)
-    subs = _bounded(edid, bounds) + (_zstr('MODL', model) if model else b'')
+    subs = _bounded(edid, bounds, vmad) + (_zstr('MODL', model) if model else b'')
     subs += pack_subrecord('DATA', data) + pack_subrecord('FNAM', struct.pack('<f', fade))
     return pack_fo4_record('LIGH', fid, 0, subs + (pack_u32('SNAM', sound) if sound else b''))
 
@@ -575,16 +580,17 @@ def clone_npc(fid: int, body: bytes, flags: int, edid: str, name: str, drop: fro
 
 
 def pack_cell(fid: int, edid: str, name: str, flags: int, lighting: bytes, template: int, imagespace: int,
-              water: tuple = (0.0, 0), owner: int = 0, place: tuple = (0, 0), extra: bytes = b'') -> bytes:
+              water: tuple = (0.0, 0), owner: int = 0, place: tuple = (0, 0), extra: bytes = b'', header: int = 0) -> bytes:
     """An interior cell: name, DATA flags, XCLL lighting, lighting template, `water` (height, WATR), owner (a
-    faction or NPC), `place` (location, encounter zone), imagespace; 0 for none; then `extra` subrecords (XCAS)."""
+    faction or NPC), `place` (location, encounter zone), imagespace; 0 for none; then `extra` subrecords (XCAS);
+    record flags `header`'s Off Limits and Can't Wait."""
     subs = _zstr('EDID', edid) + _zstr('FULL', name) + pack_subrecord('DATA', struct.pack('<H', flags))
     subs += pack_subrecord('XCLL', lighting) + pack_u32('LTMP', template)
     subs += pack_subrecord('XCLW', struct.pack('<f', water[0])) + (pack_u32('XLCN', place[0]) if place[0] else b'')
     subs += pack_u32('XCWT', water[1]) if water[1] else b''
     subs += pack_subrecord('XOWN', struct.pack('<I', owner) + bytes(8)) if owner else b''
     subs += (pack_u32('XEZN', place[1]) if place[1] else b'') + pack_u32('XCIM', imagespace) + extra
-    return pack_fo4_record('CELL', fid, 0, subs)
+    return pack_fo4_record('CELL', fid, header & CELL_RULE_FLAGS, subs)
 
 
 def pack_interior_cells(cells: list) -> bytes:

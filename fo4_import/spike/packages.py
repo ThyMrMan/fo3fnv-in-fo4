@@ -26,7 +26,7 @@ from fo4_import.spike.idle_markers import listed_idles
 from fo4_import.spike.conditions import ABSENT_ZERO, ENGINE_FORMS, PARKED
 from fo4_import.spike.say_topics import blocker, conditions_of, parsed
 from fo4_import.spike.readiness import PACKAGE_LEFT_OUT
-from fo4_import.spike.records import pack_flst, with_sub
+from fo4_import.spike.records import pack_ctda, pack_flst, with_sub
 from fo4_import.spike.script import PACKAGE, QUEST, declared_properties, prefix
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS, FALLOUT4_CHAT_PREFIX, FALLOUT4_WALK_PREFIX
 from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, CHAT_TARGET, DAY_DONE, ONCE_PER_DAY,
@@ -104,6 +104,8 @@ ALLOWS = {'Allow Eating': 0x1, 'Allow Sleeping': 0x2, 'Allow Conversation': 0x4,
 GUARD_NO_FLAGS = 0x1F
 #: FNV PLDT location types near a reference and near the actor's linked reference, as the export writes them.
 NEAR_LOCATION, NEAR_LINKED = '0', '6'
+#: FO4 condition function HasLinkedRef (xEdit wbDefinitionsFO4), no keyword: the actor's plain linked reference.
+HAS_LINKED_REF = 362
 #: FNV FURN MNAM flag of sleep furniture.
 SLEEP_FURNITURE = 0x80000000
 #: FNV PKDT package type names (xEdit's wbPackageTypeEnum), for the build's counts.
@@ -277,7 +279,7 @@ class Packages:
                 self.made[fnv], self.why[fnv] = 0, why
             else:
                 self.made[fnv] = self.builder.fnv_id(fnv)
-                self.made[fnv] = self._write(fnv, rec, plan, conditions, form_map)
+                self.made[fnv] = self._write(fnv, rec, plan, linked_test(rec) + conditions, form_map)
         return self.made.get(fnv, 0)
 
     def tested(self, recs: list, form_map: dict, npcs=None) -> None:
@@ -903,6 +905,13 @@ def target_reference(rec: dict, form_map: dict) -> 'int | None':
         return None
     target = int(rec['PTDT.Target'], 16)
     return form_map.get(target, target)
+
+
+def linked_test(rec: dict) -> bytes:
+    """HasLinkedRef == 1 when FNV package `rec` runs near the linked reference.
+    See: docs/fork/fo4_pipeline.md#linked-ref-packages
+    """
+    return pack_ctda(0, 1.0, HAS_LINKED_REF) if rec.get('PLDT.Type') == NEAR_LINKED else b''
 
 
 def cowers(rec: dict) -> bool:

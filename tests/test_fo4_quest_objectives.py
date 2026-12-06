@@ -5,29 +5,38 @@ See: docs/fork/fo4_tool_audit.md#formids
 
 import struct
 
+import pytest
+
 from fo4_import.spike import quest as Q
 
 #: Two objectives: the first targets A then B, the second B again then C.
 QUEST = {'FormID': '00012345', 'Objective[0].Index': '10', 'Objective[0].Text': 'Find A',
          'Objective[0].Target[0].FormID': '0000000a', 'Objective[0].Target[1].FormID': '0000000B',
          'Objective[1].Index': '20', 'Objective[1].Target[0].FormID': '0000000B',
-         'Objective[1].Target[1].FormID': '0000000C'}
+         'Objective[1].Target[1].FormID': '0000000C', 'Objective[1].Target[1].Flags': '228'}
 
 
 def test_a_target_keeps_its_alias_id_whichever_targets_are_built():
     """C is alias first+2 whether A is built or not; an unbuilt target leaves its id unused."""
     every = Q.objectives(QUEST, {'0000000A': 1, '0000000B': 2, '0000000C': 3}, first=1)
-    assert every == ([(10, 'Find A', [(1, b''), (2, b'')]), (20, '', [(2, b''), (3, b'')])],
+    assert every == ([(10, 'Find A', [(1, 0, b''), (2, 0, b'')]), (20, '', [(2, 0, b''), (3, 0, b'')])],
                      [(1, 'Target0000000A', 1), (2, 'Target0000000B', 2), (3, 'Target0000000C', 3)])
     some = Q.objectives(QUEST, {'0000000C': 3}, first=1)
-    assert some == ([(10, 'Find A', []), (20, '', [(3, b'')])], [(3, 'Target0000000C', 3)])
+    assert some == ([(10, 'Find A', []), (20, '', [(3, 0, b'')])], [(3, 'Target0000000C', 3)])
 
 
 def test_a_target_carries_its_own_conditions():
     """Each target's conditions are packed from its own prefix, after its QSTA."""
     seen = []
     goals, _ = Q.objectives(QUEST, {'0000000A': 1}, conditions=lambda at: seen.append(at) or b'C')
-    assert seen == ['Objective[0].Target[0].'] and goals[0][2] == [(0, b'C')]
+    assert seen == ['Objective[0].Target[0].'] and goals[0][2] == [(0, 0, b'C')]
+
+
+def test_a_target_keeps_compass_marker_ignores_locks():
+    """FNV's target flag 1 is FO4's QSTA bit 0; other bits are dropped."""
+    rec = {**QUEST, 'Objective[0].Target[0].Flags': '1'}
+    goals, _ = Q.objectives(rec, {'0000000A': 1, '0000000C': 3})
+    assert goals[0][2][0][1] == 1 and goals[1][2][0][1] == 0
 
 
 def test_a_mod_plugin_mirrors_what_its_masters_conditions_test(monkeypatch):
@@ -51,3 +60,14 @@ def test_a_mod_plugin_mirrors_what_its_masters_conditions_test(monkeypatch):
     objectives, quest_vars = pipeline._mirrors('mod', own, pipeline._master_chain('mod', own))
     assert objectives == {('vmqtops', 10): {'Done': 'TES4ObjDone_VMQTops_10'}}
     assert quest_vars == {('vmqtops', 'bmet'): 'TES4QVar_VMQTops_bMet', ('vmqtopsscript', 'bmet'): 'TES4QVar_VMQTops_bMet'}
+
+
+@pytest.mark.parametrize('target', ['fallout4', 'skyrim'])
+def test_show_map_allows_fast_travel_only_when_asked(monkeypatch, target):
+    """ShowMap shows the marker; its optional 1 also makes it a fast-travel target."""
+    from script_convert.converter import ScriptConverter
+    from script_convert.cross_ref import CrossRefGraph
+    monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', target)
+    src = 'scn T\nbegin GameMode\n  ShowMap AMarker\n  ShowMap BMarker 1\nend\n'
+    out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Quest', 'T')
+    assert 'AMarker.AddToMap(false)' in out and 'BMarker.AddToMap(true)' in out

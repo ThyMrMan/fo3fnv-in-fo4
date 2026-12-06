@@ -314,11 +314,11 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
     helper = speech_helper(export_dir, by_type['INFO'])
     if helper:
         write_psc(output_dir, *helper)
-    message_menus = build_message_plan(by_type['SCPT'], by_type['MESG'])
+    chain = _master_chain(export_dir, by_type)
+    message_menus = build_message_plan(by_type['SCPT'], chain['MESG'])
     if message_menus:
         print(f'    Button menus: {sum(len(v) for v in message_menus.values())} '
               f'MessageBox sites in {len(message_menus)} scripts')
-    chain = _master_chain(export_dir, by_type)
     objectives, quest_vars = _mirrors(export_dir, by_type, chain)
     initargs = (xref, output_dir, unlock_plan['info_reveals'],
                 service_menu_topics(by_type),
@@ -362,11 +362,11 @@ def _voice_durations(export_dir: str) -> dict:
 
 
 def _master_chain(export_dir: str, by_type: dict) -> dict:
-    """Fallout 4 from FO3/FNV: `by_type`'s INFO/PACK/QUST/SCPT after its masters' (chain_records); else `by_type`.
+    """Fallout 4 from FO3/FNV: `by_type`'s INFO/MESG/PACK/QUST/SCPT after its masters' (chain_records); else `by_type`.
     See: docs/fork/fo4_pipeline.md#master-mirrors
     """
     if export_is_fallout(export_dir) and target.is_fallout4():
-        return chain_records(export_dir, by_type, ('INFO', 'PACK', 'QUST', 'SCPT'))
+        return chain_records(export_dir, by_type, ('INFO', 'MESG', 'PACK', 'QUST', 'SCPT'))
     return by_type
 
 

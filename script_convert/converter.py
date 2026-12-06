@@ -1969,44 +1969,42 @@ class ScriptConverter:
                     return 'GetTargetActor()'
                 if extends == 'TopicInfo':
                     return '(akSpeakerRef as Actor)'
-            # Upgrade property type to Actor when used with actor-only functions
             canon = self._convert_ref(ref_name, extends, as_receiver=True)
-            if actor_func:
-                if canon == 'akSpeakerRef' or (
-                        self._current_event == 'Fragment'
-                        and canon.lower() in self.sc.local_vars):
-                    return f'({canon} as Actor)'
-                cur = self.sc.property_refs.get(canon, '')
-                # Upgrading an existing ObjectReference entry is always right;
-                # creating a NEW one is only right for a bare identifier (see
-                # _is_bindable_property — `Game.GetPlayer()` must not become a
-                # mangled `Game_GetPlayer__` property).
-                if cur == 'ObjectReference' or (
-                        cur == '' and self._is_bindable_property(canon)):
-                    self.sc.property_refs[canon] = 'Actor'
-                    # A LOCAL promoted here must be promoted in `var_types`
-                    # too, or the declaration (which reads property_refs) says
-                    # Actor while the assignment (which reads var_types) still
-                    # thinks ObjectReference and skips its downcast.
-                    low_canon = canon.lower()
-                    if self.sc.var_types.get(low_canon) == 'ObjectReference':
-                        self.sc.var_types[low_canon] = 'Actor'
-                elif is_generated_script_type(cur):
-                    return script_as_actor(canon)
-                elif self.sc.var_types.get(canon.lower(), '')                         == 'ObjectReference':
-                    # A script-LOCAL `ref` is declared ObjectReference, not
-                    # Actor, and a local is not in `property_refs` at all --
-                    # so an actor-only call on one emitted a bare
-                    # `combatant1.SetActorValue(...)`, undefined on
-                    # ObjectReference, which failed the whole script.
-                    return f'({canon} as Actor)'
-            return canon
+            return self._actor_receiver(canon) if actor_func else canon
         if actor_func:
             if extends == 'ActiveMagicEffect':
                 return 'GetTargetActor()'
             if extends == 'TopicInfo':
                 return '(akSpeakerRef as Actor)'
         return implicit_stage_subject(self.xref, self._current_event, extends) or 'Self'
+
+    def _actor_receiver(self, canon: str) -> str:
+        """`canon` as an actor-only call's receiver. A speaker, fragment local or placed non-actor (REFR, whose
+        property stays ObjectReference so it binds) is cast to Actor; an ObjectReference property, or a new one for a
+        bare identifier, becomes Actor, its local too so the assignment downcasts; a script type or local `ref` is
+        cast.
+        See: docs/fork/fo4_found_differences.md#d68
+        """
+        low = canon.lower()
+        if canon == 'akSpeakerRef' or (self._current_event == 'Fragment' and low in self.sc.local_vars):
+            return f'({canon} as Actor)'
+        cur = self.sc.property_refs.get(canon, '')
+        if cur in ('', 'ObjectReference') and self._placed_object(canon):
+            self.sc.property_refs[canon] = 'ObjectReference'
+            return f'({canon} as Actor)'
+        if cur == 'ObjectReference' or (not cur and self._is_bindable_property(canon)):
+            self.sc.property_refs[canon] = 'Actor'
+            if self.sc.var_types.get(low) == 'ObjectReference':
+                self.sc.var_types[low] = 'Actor'
+            return canon
+        if is_generated_script_type(cur):
+            return script_as_actor(canon)
+        return f'({canon} as Actor)' if self.sc.var_types.get(low) == 'ObjectReference' else canon
+
+    def _placed_object(self, name: str) -> bool:
+        """Whether `name` names a placed non-actor (REFR): no call makes it an Actor."""
+        fid = self.xref.edid_to_formid.get(name.lower(), '') if self.xref else ''
+        return bool(fid) and self.xref.record_type.get(fid) == 'REFR'
 
     # `(Self as Actor)` / `Self as Actor` inside a PlayerAlias script.  Matches
     # the parenthesised and bare forms; a bare `Self` on its own is left alone

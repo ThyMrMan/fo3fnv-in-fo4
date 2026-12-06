@@ -74,11 +74,13 @@ def _fragment_lines(conv, rec: dict, xref, edid: str, frag: tuple,
     preload_stage_scro_refs(conv, rec, xref, i, j)
     conv.set_scro_aliases(resolve_scro_aliases(
         script_src or '', scro_list(rec, f'Stage[{i}].Log[{j}].'), xref))
-    out = [f'Function Fragment_Stage_{stage_idx:04d}_Item_{log_idx}()']
+    name = f'Fragment_Stage_{stage_idx:04d}_Item_{log_idx}'
+    out = _stage_marked(name, xref.get_quest_script_type(edid) if items_run else 'Quest')
+    out += [f'Function {name}{"_Run" if out else ""}()']
     if show_objective:
         out.extend(objective_lines(plan[0], plan[1], stage_idx, log_idx))
     if completes:
-        out += ['  CompleteAllObjectives()', '  CompleteQuest()']
+        out += ['  CompleteAllObjectives()'] * ('ObjectiveCount' not in rec) + ['  CompleteQuest()']
     for gname in stage_reveals.get((edid.lower(), stage_idx), []):
         out.append(f'  {gname}.SetValue(1)')
     if script_src.strip():
@@ -86,6 +88,16 @@ def _fragment_lines(conv, rec: dict, xref, edid: str, frag: tuple,
     out += [f'  Fragment_Stage_{stage_idx:04d}_Item_{item}()' for item in later]
     out += ['EndFunction', '']
     return out
+
+
+def _stage_marked(name: str, script: str) -> list:
+    """Fragment `name` running `name`_Run inside the quest script's stage mark; [] when the quest has no script.
+    See: docs/fork/fo4_pipeline.md#stage-hold
+    """
+    if script == 'Quest':
+        return []
+    return [f'Function {name}()', f'  {script} TES4_Owner = (Self as Quest) as {script}',
+            '  TES4_Owner.TES4StageBegan()', f'  {name}_Run()', '  TES4_Owner.TES4StageEnded()', 'EndFunction', '']
 
 
 def _items_run(rec: dict, fragments: list, xref) -> dict:
