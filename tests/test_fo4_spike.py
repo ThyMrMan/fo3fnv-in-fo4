@@ -263,6 +263,7 @@ def test_weapon_copy_takes_fnv_stats_and_resolves_template_strings():
     eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
     eq.vats = SimpleNamespace(apply=lambda rec, dnam, template: template.get(b"CRDT", b""))
+    eq.melee = SimpleNamespace(keywords=lambda rec, template: {})
     eq.table = {'WeapBaseballBat': RP.Replacement('Fallout4.esm', 'BaseballBat', 'stats')}
     eq.routes = WR.WeaponRoutes(eq.table, (), Counter())
     eq.strings = {1: b'Baseball Bat', 2: b'Swing it', 3: b'Default'}
@@ -297,6 +298,7 @@ def test_melee_weapon_on_fnv_mesh_drops_template_model_and_mods():
     eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
     eq.vats = SimpleNamespace(apply=lambda rec, dnam, template: template.get(b"CRDT", b""))
+    eq.melee = SimpleNamespace(keywords=lambda rec, template: {})
     eq.table = {'WeapRollingPin': RP.Replacement('Fallout4.esm', 'RollingPin', 'fnv')}
     eq.routes = WR.WeaponRoutes(eq.table, (), Counter())
     eq.weap(1, {'EditorID': 'WeapRollingPin', 'FormID': '00000001', 'FULL': 'Rolling Pin',
