@@ -61,6 +61,7 @@ from fo4_import.spike.idles import Idles
 from fo4_import.spike.imods import ImageSpaces
 from fo4_import.spike.idle_markers import EMPTY, IdleMarkers
 from fo4_import.spike.interiors import by_cell, scope
+from fo4_import.spike.vendor_stock import VendorStock
 from fo4_import.spike.vendors import merchants, with_chests, write_vendors
 from fo4_import.spike.conditions import PARKED, use_actor_values
 from fo4_import.spike.script import use_prefix
@@ -478,7 +479,7 @@ class CellBuilder:
         bounds = bounds or _bounds(rec)
         if sig == 'LIGH':
             record = R.pack_ligh(fid, edid, _bounds(rec), model, light_data(rec), float(rec.get('FNAM.Fade', 1.0)),
-                                 self.sounds.field(rec, 'SNAM.Sound'))
+                                 self.sounds.field(rec, 'SNAM.Sound'), self.scripts.vmad(int(rec.get('SCRI', '0'), 16)))
             self.shadows.add(rec, record)
         elif sig == 'FURN' and (marks := markers(str(export_file(self.export_dir, 'meshes',
                                                                  world_model(rec).replace('/', '\\').lower())))):
@@ -948,7 +949,7 @@ def _object_makers(builder: CellBuilder, export_dir: Path, scripts_dir: 'Path | 
               'IMOD': equipment.weapon_mods.loose}
     stand_ins = replacements.items(builder.table, builder.fo4, builder.masters, builder.plugin_dirs)
     builder.items = Items(builder, records, shared_engine_ids(builder.fo4, {**builder.bases, **records},
-                                                              SHARED_TYPES), makers, stand_ins)
+                                                              SHARED_TYPES), makers, stand_ins, VendorStock(builder).rule)
     builder.scripts = ObjectScripts(builder, export_dir, _script_dirs(builder, scripts_dir), HELPER_INDEX)
     builder.scripts.named[SCRIPT_PACKAGES] = script_packages_quest(builder)
     builder.scripts.named[STANDINGS_PROPERTY] = standings_quest(builder)
@@ -1387,7 +1388,7 @@ def _interior(builder: CellBuilder, export_dir: Path, cell: dict, vanilla: dict)
                        builder.owner_ids().get(int(cell.get('XOWN.Owner', '0'), 16), 0),
                        (builder.places.get(cell['FormID'], 0), _zone(builder, cell)),
                        music_of(builder).interior(int(cell['FormID'], 16), int(cell.get('XCMO.Music', '0'), 16))
-                       + acoustics_of(builder).xcas(int(cell['FormID'], 16)))
+                       + acoustics_of(builder).xcas(int(cell['FormID'], 16)), int(cell.get('RecordFlags', 0)))
 
 
 @timed('perks and character')

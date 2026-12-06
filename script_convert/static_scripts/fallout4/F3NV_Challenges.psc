@@ -10,6 +10,8 @@ Int Property CompletedEvent = 5 AutoReadOnly
 Int Property DamageEvent = 6 AutoReadOnly
 Int Property CrippleEvent = 10 AutoReadOnly
 {The player's hits (F3NV_Hits' kinds): 6 damage dealt, 7 hits, 8 criticals, 9 knockdowns, 10 limbs crippled.}
+Int Property ScriptedEvent = 15 AutoReadOnly
+{Counted only by the converted scripts' IncrementScriptedChallenge (Scripted); no hit kind (F3NV_Hits) reaches it.}
 Int Property VATSHit = 14 AutoReadOnly
 
 FormList Property Sources Auto Const
@@ -263,6 +265,19 @@ Function CheckMarkers()
     F3NV_ChallengeSource rows = Sources.GetAt(k) as F3NV_ChallengeSource
     If rows
       rows.CheckMarkers()
+    EndIf
+    k += 1
+  EndWhile
+EndFunction
+
+Function Scripted(GlobalVariable akState, Int aiAmount = 1)
+  {IncrementScriptedChallenge: aiAmount more of the scripted challenge whose state global is akState, in whichever plugin's challenges hold it.}
+  Ready()
+  Int k = 0
+  While akState && k < Sources.GetSize()
+    F3NV_ChallengeSource rows = Sources.GetAt(k) as F3NV_ChallengeSource
+    If rows
+      rows.AddScripted(akState, aiAmount)
     EndIf
     k += 1
   EndWhile

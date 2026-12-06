@@ -17,7 +17,9 @@ there is one, on a free Pip-Boy frequency (FREQUENCIES, in station FormID
 order); a Non-Pipboy station's stay where FNV places them, on a frequency
 outside the Pip-Boy's band (LOUNGE_FREQUENCIES). F3NV_RadioStation names
 the frequency on the base. Everywhere is Ignores Distance Checks, a radius
-a weak signal from where FNV's static begins out to the radius. An FNV
+a weak signal from where FNV's static begins out to the radius, and a local
+station (Linked Interiors, Current Cell Only) stays in its cell, reaching
+LOCAL_REACH. An FNV
 activator naming a station (RNAM) is a receiver on its frequency. Programs
 are radio_program's.
 
@@ -45,6 +47,10 @@ from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 RADIO_STATION, NON_PIPBOY, PERSISTENT = 0x20000, 0x10000000, 0x400
 #: FNV XRDO broadcast range type Radius; FO4 XRDO flag Ignores Distance Checks.
 RADIUS, IGNORES_DISTANCE = 0, 0x1
+#: FNV XRDO range types heard only where the station stands: Linked Interiors and Current Cell Only.
+LOCAL = (3, 4)
+#: A local station's reach: the widest radius of Fallout4.esm's interior transmitters that heed distance.
+LOCAL_REACH = 17800.0
 #: Fallout4.esm's transmitter activator each station copies.
 TRANSMITTER = 'RadioTransmitter'
 #: The Pip-Boy band's exe default top, its setting, and the top a past-it station opens (1.0 below vanilla's 117).
@@ -117,7 +123,9 @@ def radio_data() -> dict:
 def placements(export_dir: Path, all_refs: list, world, interiors: bool) -> list:
     """Copies of FNV's Pip-Boy station references for `world`'s (an Exterior) persistent cell: those in its
     worldspace not yet in it and, when `interiors`, those in an interior; persistent, at their position reference
-    when they have one."""
+    when they have one. A local station's (LOCAL) stay in their own cell.
+    See: docs/fork/fo4_radio.md#transmitters
+    """
     stations = pipboy_stations(export_dir)
     cells = {r['FormID']: r for r in export_records(export_dir, 'CELL')}
     placed = {r['FormID'] for r in world.refs}
@@ -125,10 +133,11 @@ def placements(export_dir: Path, all_refs: list, world, interiors: bool) -> list
     for ref in all_refs:
         cell = cells.get(ref.get('ParentCELL'), {})
         own = cell.get('ParentWRLD') == world.world['FormID']
-        if int(ref.get('NAME', '0'), 16) not in stations or ref['FormID'] in placed or not (own or interiors
-                                                                                            and 'ParentWRLD' not in cell):
+        radio = radio_data().get(int(ref['FormID'], 16), (0, 0, 0, 0))
+        if int(ref.get('NAME', '0'), 16) not in stations or ref['FormID'] in placed or radio[1] in LOCAL or not (
+                own or interiors and 'ParentWRLD' not in cell):
             continue
-        at = _position_ref(export_dir, all_refs, radio_data().get(int(ref['FormID'], 16), (0, 0, 0, 0))[3])
+        at = _position_ref(export_dir, all_refs, radio[3])
         out.append({**ref, **(at or {}), 'ParentCELL': world.persistent_cell,
                     'RecordFlags': str(int(ref['RecordFlags']) | PERSISTENT)})
     return out
@@ -153,6 +162,8 @@ def frequency_of(fnv_station: int, stations: dict, slots: tuple = FREQUENCIES) -
 def xrdo_data(frequency: float, radio: tuple) -> bytes:
     """FO4 XRDO of a station reference on `frequency` with FNV `radio` data (radio_data)."""
     radius, kind, static, _ = radio
+    if kind in LOCAL:
+        return struct.pack('<3fI', frequency, LOCAL_REACH, LOCAL_REACH, 0)
     if kind != RADIUS or radius <= 0:
         return struct.pack('<3fI', frequency, 0.0, 0.0, IGNORES_DISTANCE)
     return struct.pack('<3fI', frequency, radius * (1.0 - static / 100.0), radius, 0)
@@ -290,9 +301,9 @@ class Radio:
         return self._built(rec, quest, station, lines, form_map, ref_ids)
 
     def _built(self, rec: dict, quest: int, station: int, lines: list, form_map: dict, ref_ids: dict):
-        """Program.build of `station`'s `lines` on FO4 `quest`, hosted by its built reference; None without one.
-        It is on demand, with its built receivers, when a script starts the station, the Pip-Boy does not list it
-        and a line ends its run; it has an NPC receiver when a script's SetNPCRadio names the station.
+        """Program.build of `station`'s `lines` on FO4 `quest`, hosted by its built reference, with its built
+        receivers; None without a host. It is on demand when a script starts the station, the Pip-Boy does not list
+        it and a line ends its run; it has an NPC receiver when a script's SetNPCRadio names the station.
         See: docs/fork/fo4_radio.md#start-radio-conversation
         """
         host = next((ref_ids[r] for r in self.refs.get(station, ()) if r in ref_ids), None)
@@ -300,7 +311,7 @@ class Radio:
             return None
         on_demand = (station in self.started and not pipboy(self.stations[station])
                      and any(ends_run(line) for line in lines))
-        receivers = [ref_ids[r] for r in self.receivers.get(station, ()) if r in ref_ids] if on_demand else []
+        receivers = [ref_ids[r] for r in self.receivers.get(station, ()) if r in ref_ids]
         self.builder.counts['radio programs on demand'] += on_demand
         return Program(self, rec, quest, self.stations[station], lines, on_demand).build(
             form_map, host, self.stations[station], (receivers, self.npc_receiver(station)))

@@ -262,7 +262,8 @@ difficulty level and a few hard-coded rules.
   global>`. So the stage logic is records, and Papyrus only moves the number.
 - The effects:
   - SPECIAL penalties;
-  - a lower action point regeneration rate;
+  - a lower action point regeneration rate, on the sleep stages only
+    (`HC_ReduceActionPointRateMultEffect_SleepEffectOnly`; disease has its own);
   - no sprinting from Exhausted, no running at Incapacitated;
   - damage over time when Starving or Severely Dehydrated.
 - The `Fatigue` actor value, a weighted mix of the three needs, shows as the
@@ -296,7 +297,7 @@ difficulty level and a few hard-coded rules.
 | Lower carry weight, damage when over-encumbered | `HC_ReduceCarryWeightAbility` (−125), `HC_EncumbranceEffect_*` | spell and Papyrus |
 | Ammo weight | the AMMO weight field (`Ammo10mm` 0.025) | engine applies it only at difficulty 6 ([confirmed](#dll)) |
 | Companions need a stimpak to get up | `CompanionSetNoBleedoutRecovery`, conditioned on `HC_Rule_CompanionNoHeal` | Papyrus |
-| Slower respawn | `HC_HoursToRespawnCellMult` 5, `HC_HoursToRespawnCellClearedMult` 4 | engine reads the globals *(inferred)* |
+| Slower respawn | `HC_HoursToRespawnCellMult` and `HC_HoursToRespawnCellClearedMult`: 1 in Fallout4.esm; `HC_ManagerScript` sets them to its properties (5 and 4) when Survival starts and back to 1 when it ends | engine reads the globals *(inferred)* |
 | No enemy markers, shorter compass | GMSTs swapped at difficulty 6; `Game.InitializeMarkerDistances()` refreshes them | engine *(inferred)* |
 
 **HUD.** There are no meters:
@@ -401,7 +402,7 @@ See [open questions](#open) item 1.
 | Piece | FNV | On Fallout 4 | Kind |
 |---|---|---|---|
 | Need values | engine actor values 73–75 | three new actor values in `FalloutHelpers.esl`: `F3NV_Dehydration`, `F3NV_Starvation`, `F3NV_SleepDeprivation` (0–1000) | records |
-| Stage effects | DEHY/HUNG/SLPD records → `Dehydration200` … spells | **One constant ability on the player**, carrying FNV's stage effects as SPECIAL reductions. Each effect is conditioned on `GetValue F3NV_<need> >= 200 AND < 400` (and so on), as vanilla's stage potions are conditioned on `HC_*Effect`. FO4 re-evaluates ability conditions by itself, so no script runs a stage. The 1000 stage is FNV's `DamageHealth` 10000 under the same condition | records (FO4's `HC_*Effect` pattern) |
+| Stage effects | DEHY/HUNG/SLPD records → `Dehydration200` … spells | **One constant ability on the player**, carrying FNV's stage effects as SPECIAL reductions. Each effect is conditioned on `GetValue F3NV_<need> >= 200 AND < 400` (and so on), as vanilla's stage potions are conditioned on `HC_*Effect`. FO4 re-evaluates ability conditions by itself, so no script runs a stage. The 1000 stage has no potion: `F3NV_Hardcore.ApplyStage` calls `Game.GetPlayer().Kill()`, where FNV casts `DamageHealth` 10000 | records (FO4's `HC_*Effect` pattern) |
 | Need ticks | engine tick per rate setting | `F3NV_HardcoreManager`, one quest script: a game-time timer (0.1 h, as `HC_Manager`'s poll), adding rate × elapsed game hours from `Utility.GetCurrentGameTime()`. Sleep, wait and fast travel move game time, so they count as in FNV. Sleep Deprivation is held while sleeping (`OnPlayerSleepStart`/`Stop`), then lowered by 60 per hour slept | Papyrus |
 | Food, drink, caffeine | `Restore/Damage*Level` effects with an FNV amount | FNV's own amount, 1:1 on the same 0–1000 scale, with no hours conversion. Either a value-modifier effect on our actor value (no script; to be tested, see [open](#open) item 3) or `F3NV_SurvivalNeed` pointed at our manager, its `Amount` property as now | records, else Papyrus |
 | `IsHardcore` on effects, spells, messages, INFOs | condition 0x24A | `GetGlobalValue F3NV_Hardcore == 1`, so every Hardcore variant is kept rather than dropped: the stimpak and RadAway over time, the Doctor's Bag limb restore, the `WaterHeal*` and `RestUp` needs, the autodoc option | records |
@@ -499,7 +500,7 @@ site key for the helper forms. No existing FormID moves. The retargeted
    Check: FO4Edit 0 errors.
 3. **Stage ability.** One ability built from the stage records and FNV's
    stage spells, its effects conditioned on the need's range. Death at 1000
-   by FNV's `DamageHealth` effect. Check: `SetValue F3NV_Starvation 450` in
+   by `Kill()` in `ApplyStage`, not FNV's `DamageHealth` effect. Check: `SetValue F3NV_Starvation 450` in
    the console shows STR −2, CHR −1.
 4. **The manager script.** `F3NV_HardcoreManager`:
    - ticks the needs at FNV's rates, read from the GMSTs and `TimeScale` at
@@ -572,7 +573,9 @@ site key for the helper forms. No existing FormID moves. The retargeted
 
 - **Pace.** FO4's default TimeScale is 20 and FNV's is 30. The rates are
   written per game hour, so they follow whatever TimeScale the build sets.
-  At 20, needs rise 1.5 times slower in real time.
+  Since 2026-12-04 `F3NV_NewGame` sets the source game's 30, so needs rise at
+  FNV's real-time pace (at 20 they rose 1.5 times slower; a game started
+  before keeps 20).
 - **Ammo weight** is the engine's own, through F3NV.dll ([DLL](#dll)).
   While Hardcore is on, FO4's own ammo weighs too.
 - **HUD.** The H2O, FOD and SLP numbers sit above FO4's health bar
@@ -625,8 +628,10 @@ site key for the helper forms. No existing FormID moves. The retargeted
 ## <a id="built"></a>9. As built
 
 Built 2026-11-07 (merged in b9e497a2) and shipped in every release since;
-not played. f3nv-0.13 restored the 1000 stages' `DamageHealth`, which the
-build had dropped (CHANGELOG, "Hardcore's last stage"). Code:
+not played. f3nv-0.13 restored death at the 1000 stage, which the build had
+dropped (CHANGELOG, "Hardcore's last stage"): the code builds no 1000 potion and
+calls `Game.GetPlayer().Kill()` (`F3NV_Hardcore.ApplyStage`), not FNV's
+`DamageHealth`. Code:
 - `fo4_import/spike/hardcore.py`;
 - the static scripts `F3NV_Hardcore`, `F3NV_HardcoreNeed`, `F3NV_HardcoreItem`
   and `F3NV_HardcoreNative`;
@@ -644,9 +649,10 @@ any can be changed):
   - It does this again on each load while the difficulty is 6.
   - Survival's engine rules stay: bed saves, damage, no fast travel.
 - **FO3 food in the all-worlds profile** (item 4). It stays without needs.
-- **TimeScale** (item 5). It stays FO4's 20, which `F3NV_NewGame` sets. The
-  rates are per game hour, so needs rise 1.5 times slower in real time than
-  in FNV.
+- **TimeScale** (item 5). The source game's (30 in FNV and FO3, read from
+  its TimeScale global by `hardcore.time_scale`), which `F3NV_NewGame` sets
+  where FO4's vault exit sets 20 (changed 2026-12-04; before, FO4's 20, and
+  needs rose 1.5 times slower in real time than in FNV).
 - **Need effects** (item 3). They stay script effects (`F3NV_HardcoreNeed`).
   This is the one path known to work; the value-modifier test was not run.
 - **The later switch.** The Hardcore Mode aid item; since 2026-11-30 the MCM

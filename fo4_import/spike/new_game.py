@@ -23,6 +23,7 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
 from fo4_import.spike.character import SPECIAL
 from fo4_import.spike.combat_feel import PlayerRules, attack_speed_base
+from fo4_import.spike.hardcore import time_scale
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
 
 #: Source plugin -> (the quest whose stage opens its game, that stage): FO3's CG00 0 places the parents and the birth.
@@ -65,7 +66,7 @@ def build(builder, export_dir: Path, quests: dict) -> None:
     props['AttackSpeed'] = attack_speed_base(builder)
     movie = intro_movie(export_dir)
     values = {'OpeningQuests': ('objects', list(OPENING_QUESTS)), 'StartStage': ('int', stage),
-              'OpeningEndStage': ('int', end_stage),
+              'OpeningEndStage': ('int', end_stage), 'SourceTimeScale': ('float', time_scale(export_dir)),
               **({'IntroMovie': ('string', movie)} if movie else {}),
               'Special': ('objects', [FALLOUT4_ACTOR_VALUE_IDS[s] for s in SPECIAL]),
               'SpecialStart': ('floats', start_special(export_dir)), **builder.combat.damage_rules[1]}

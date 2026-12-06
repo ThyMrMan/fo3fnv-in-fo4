@@ -244,7 +244,7 @@ class Exterior:
         subs += b''.join(pack_subrecord(t.decode(), kept[t]) for t in (b'WNAM', b'PNAM') if t in kept)
         subs += b''.join(pack_subrecord(t.decode(), kept[t]) for t in WORLD_COPIED[:-2] if t in kept)
         subs += pack_subrecord('DATA', kept[b'DATA']) + pack_subrecord('NAM0', bounds[0])
-        subs += pack_subrecord('NAM9', bounds[1]) + pack_subrecord('ZNAM', struct.pack('<I', music_of(builder).silence()))
+        subs += pack_subrecord('NAM9', bounds[1]) + pack_subrecord('ZNAM', struct.pack('<I', music_of(builder).world(int(self.world['FormID'], 16))))
         subs += pack_subrecord('XWEM', kept[b'XWEM']) if b'XWEM' in kept else b''
         return pack_fo4_record('WRLD', fid, 0, subs)
 

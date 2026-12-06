@@ -42,6 +42,7 @@ def test_the_new_game_quest_has_a_hand_start_stage(monkeypatch):
                                          b'Fragment_Stage_0010_Item_00'))
     assert b'AnimArchetypePlayer' in vmad and struct.pack('<I', new_game.ANIM_PLAYER) in vmad
     assert b'IntroMovie' not in vmad
+    assert b'SourceTimeScale' in vmad and struct.pack('<f', 30.0) in vmad
     assert b'OpeningEnd' in vmad and struct.pack('<I', 0x01001234) in vmad and b'OpeningEndQuest' not in vmad
 
 

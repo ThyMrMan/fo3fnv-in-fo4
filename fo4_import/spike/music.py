@@ -18,15 +18,17 @@ single files, palettes, silence, picked by conditions.
   radius squared): a zone per boundary, each with a day track and a night
   track (GetCurrentTime 6 to 20, as Fallout4.esm's explore tracks). A
   dungeon set plays its explore loop. A MUSC naming a file plays it; one
-  naming a folder, or none, is silence.
+  naming a folder plays its files in turn (FO3 ships them, FNV none); one
+  whose file or folder the game doesn't ship is silence.
 - A script's PlayMusic plays its MUSC's files once over that music (played).
 - An interior's music is its audio marker's outer stem, else its XCMO's.
   Outdoors each zone becomes a music region (a 16-sided polygon, over every
   wider one it overlaps), listed by the cells it reaches; the worldspace's
-  own music is silence.
+  own music is its ZNAM's, else the default music (DOBJ's DefaultExplore).
 
 Music files convert to Data\\Music\\FNV with the sound jobs. Media sets,
-controllers and markers are read from FalloutNV.esm (the export decodes none).
+controllers, markers, worldspace music and the default objects are read from
+the source plugin (the export decodes none).
 
 See: docs/fork/fo4_pipeline.md#music
 """
@@ -69,6 +71,8 @@ PLAYED_FLAGS, PLAYED_PRIORITY = 0x41, 50
 SIDES, SOUND, BASE_PRIORITY = 16, 7, 10
 #: FNV's audio marker (an engine form) and an exterior cell's size.
 AUDIO_MARKER, CELL_UNITS = 0x23, 4096.0
+#: The Default Music slot (DefaultExplore) in DOBJ DATA's list of FormIDs, FNV and FO3.
+DEFAULT_MUSIC_SLOT = 9
 #: ledger sites: a music type (key: FNV MSET, MUSC or 'silence'), a track (key: its file), a zone (key: the marker).
 MUSIC_SITE, TRACK_SITE, ZONE_SITE = 'FNV music', 'FNV music track', 'FNV music zone'
 #: ledger site of a script's music type (key: its MUSC's EditorID, lower case).
@@ -98,6 +102,11 @@ def _name(subs: dict, tag: bytes) -> str:
     return subs.get(tag, b'').rstrip(b'\0').decode('cp1252')
 
 
+def _form(data: bytes, slot: int) -> int:
+    """The FormID at index `slot` of a list of FormIDs `data`; 0 past its end."""
+    return struct.unpack_from('<I', data, slot * 4)[0] if len(data) >= (slot + 1) * 4 else 0
+
+
 def ranks(circles: list) -> list:
     """The priority of each circle (x, y, radius), widest first: BASE_PRIORITY, over every wider one it overlaps."""
     out = []
@@ -118,9 +127,14 @@ class Music:
     """FO4 music types, tracks and music regions for FNV's, each written once, through a cell builder."""
 
     def __init__(self, builder):
-        """Read FalloutNV.esm's media sets, controllers and audio markers, and the export's music types."""
+        """Read the source's media sets, controllers, worldspace music, default music and audio markers, and the
+        export's music types."""
         self.builder, self.made, self.tracks, self.scored = builder, {}, {}, set()
-        self.fnv = {r.form_id: list(subrecords(r.body)) for r, _ in source_walk(b'MSET', b'ALOC')}
+        walked = [(r.sig, r.form_id, list(subrecords(r.body))) for r, _ in source_walk(b'MSET', b'ALOC', b'WRLD', b'DOBJ')]
+        self.fnv = {fid: subs for sig, fid, subs in walked if sig in (b'MSET', b'ALOC')}
+        self.worlds = {fid: _form(dict(subs).get(b'ZNAM', b''), 0) for sig, fid, subs in walked if sig == b'WRLD'}
+        self.default = next((_form(dict(subs).get(b'DATA', b''), DEFAULT_MUSIC_SLOT)
+                             for sig, _, subs in walked if sig == b'DOBJ'), 0)
         self.musc = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'MUSC')}
         self.markers = {}
         for rec, stack in source_walk(b'REFR'):
@@ -146,15 +160,19 @@ class Music:
         return R.pack_u32('XCMO', music)
 
     def music_type(self, fnv: int) -> int:
-        """FNV MUSC `fnv`'s FO4 music type: its file as a track, else silence."""
+        """MUSC `fnv`'s FO4 music type: its file, or each file of its folder in turn (_files); silence for none."""
         rec = self.musc.get(fnv, {})
-        name = rec.get('FNAM.FileName', '')
-        if not name or name.endswith('\\'):
+        files = self._files(rec.get('FNAM.FileName', ''))
+        if not files:
             return self.silence()
         if fnv not in self.made:
-            track = self._file_track(name, ())
-            self.made[fnv] = self._musc(self.builder.fnv_id(fnv), f'FNV_{rec["EditorID"]}', [track])
+            tracks = [self._file_track(file, ()) for file in files]
+            self.made[fnv] = self._musc(self.builder.fnv_id(fnv), f'FNV_{rec["EditorID"]}', tracks)
         return self.made[fnv]
+
+    def world(self, fnv: int) -> int:
+        """Worldspace `fnv`'s music: its ZNAM's, else the default music's."""
+        return self.music_type(self.worlds.get(fnv) or self.default)
 
     def played(self, name: str) -> 'int | None':
         """The music type PlayMusic plays for FNV MUSC `name` (any case): one of its files, or its folder's, once

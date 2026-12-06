@@ -39,6 +39,8 @@ PORTAL_MARKER, PLANE_MARKER = 0x20, 0x17
 CASINO_ITEMS = {'CCRD': 'F3NV_CaravanCard', 'CMNY': 'F3NV_CaravanMoney', 'CHIP': 'F3NV_CasinoChip'}
 #: FO4's leveled list entry count (LLCT) is a byte; the derive_formid site of a longer list's parts (key: FormID, part).
 MAX_ENTRIES, PART_SITE = 255, 'FNV LVLI part'
+#: The derive_formid site of a leveled list's filtered copy (key: FormID and the filter's key).
+COPY_SITE = 'FNV LVLI copy'
 #: FNV record types an inventory may name, indexed for conversion (the rest are skipped).
 ITEM_TYPES = ('MISC', 'LVLI', 'ALCH', 'WEAP', 'ARMO', 'AMMO', 'BOOK', 'KEYM', 'NOTE', 'CONT', 'FLST', 'IMOD',
               *CASINO_ITEMS)
@@ -102,15 +104,17 @@ class Items:
     """FO4 records for FNV items and containers, each made once, written through a cell builder."""
 
     def __init__(self, builder, records: dict, shared: dict, makers: 'dict | None' = None,
-                 stand_ins: 'dict | None' = None):
+                 stand_ins: 'dict | None' = None, vendor_rule=None):
         """Items made through `builder`, from index() `records`, sharing `shared` and `stand_ins` {FNV EditorID:
         FormID} (replacements.items).
 
         `makers` is {type: maker(FNV FormID, record) -> FormID or None} for the types made elsewhere
-        (consumables, equipment); a type with no maker here or there is skipped.
+        (consumables, equipment); a type with no maker here or there is skipped. `vendor_rule(FNV container)` gives
+        a vendor chest's (keep, key) for kept() (vendor_stock), else None.
         """
         self.builder, self.records, self.made, self.makers = builder, records, {}, makers or {}
-        self.messages, self.type_lists, self.casino = None, set(), None
+        self.messages, self.type_lists, self.casino, self.copies = None, set(), None, {}
+        self.vendor_rule = vendor_rule
         named = {rec.get('EditorID'): fid for fid, (_, rec) in records.items()}
         self.names = {name.lower(): fid for name, fid in named.items() if name}
         self.shared = {**shared, **{named[e]: fid for e, fid in (stand_ins or {}).items() if e in named}}
@@ -238,17 +242,22 @@ class Items:
 
     def _leveled(self, rec: dict) -> 'int | None':
         """A leveled item with the entries whose items convert; None when none do."""
-        listed, fnv = _list(rec, 'Entry', ('Level', 'FormID', 'Count')), int(rec['FormID'], 16)
-        entries = [(level, self.item(fid), count, condition_of(fnv, i)) for i, (level, fid, count) in enumerate(listed)]
-        entries = [e for e in entries if e[1] is not None]
-        if not entries:
-            return None
-        flags = int(rec.get('LVLF.Flags', 0))
-        return self._write('LVLI', lambda fid: R.pack_leveled(
-            'LVLI', fid, f'FNV_{rec["EditorID"]}', int(rec.get('LVLD.ChanceNone', 0)), flags,
-            self._parts(rec, entries, flags)), rec)
+        entries = self._entries(rec, self.item)
+        return self._write('LVLI', lambda fid: self._pack_leveled(rec, fid, '', entries), rec) if entries else None
 
-    def _parts(self, rec: dict, entries: list, flags: int) -> list:
+    def _entries(self, rec: dict, item) -> list:
+        """FNV leveled list `rec`'s entries, items made by `item` (None: left out)."""
+        listed, fnv = _list(rec, 'Entry', ('Level', 'FormID', 'Count')), int(rec['FormID'], 16)
+        entries = [(level, item(fid), count, condition_of(fnv, i)) for i, (level, fid, count) in enumerate(listed)]
+        return [e for e in entries if e[1] is not None]
+
+    def _pack_leveled(self, rec: dict, fid: int, suffix: str, entries: list) -> bytes:
+        """LVLI `fid` of FNV list `rec` holding `entries`; names suffixed `suffix`."""
+        flags = int(rec.get('LVLF.Flags', 0))
+        return R.pack_leveled('LVLI', fid, f'FNV_{rec["EditorID"]}{suffix}', int(rec.get('LVLD.ChanceNone', 0)),
+                              flags, self._parts(rec, entries, flags, suffix))
+
+    def _parts(self, rec: dict, entries: list, flags: int, suffix: str) -> list:
         """FNV list `rec`'s `entries`; past MAX_ENTRIES, equal sub-lists of them (FNV's `flags`), one entry each.
         See: docs/fork/fo4_casino_plan.md#items-built
         """
@@ -257,20 +266,50 @@ class Items:
         count = -(-len(entries) // MAX_ENTRIES)
         size, out = -(-len(entries) // count), []
         for i in range(count):
-            fid = self.builder.writer.derive_formid(PART_SITE, f'{rec["FormID"]} {i}')
+            fid = self.builder.writer.derive_formid(PART_SITE, f'{rec["FormID"]}{suffix} {i}')
             self.builder.writer.add_record('LVLI', R.pack_leveled(
-                'LVLI', fid, f'FNV_{rec["EditorID"]}_Part{i}', 0, flags, entries[i * size:(i + 1) * size]))
+                'LVLI', fid, f'FNV_{rec["EditorID"]}{suffix}_Part{i}', 0, flags, entries[i * size:(i + 1) * size]))
             out.append((1, fid, 1))
         self.builder.counts['LVLI split (over 255 entries)'] += 1
         return out
 
+    def kept(self, fnv_fid: int, keep, key: str, seen: tuple = ()) -> 'int | None':
+        """The FO4 record of FNV item `fnv_fid` holding only items `keep(FNV FormID, type)` passes: item() when all
+        under it pass, None when none does, else a copy of each leveled list on the way (FormID keyed `key`)."""
+        sig, rec = self.records.get(fnv_fid, (None, None))
+        if sig != 'LVLI' or fnv_fid in seen:
+            return self.item(fnv_fid) if keep(fnv_fid, sig) else None
+        if self._whole(fnv_fid, keep, seen):
+            return self.item(fnv_fid)
+        if (fnv_fid, key) not in self.copies:
+            self.copies[fnv_fid, key] = None
+            entries = self._entries(rec, lambda fid: self.kept(fid, keep, key, seen + (fnv_fid,)))
+            self.copies[fnv_fid, key] = self._copy(rec, entries, f'_{key}') if entries else None
+        return self.copies[fnv_fid, key]
+
+    def _whole(self, fnv_fid: int, keep, seen: tuple) -> bool:
+        """Whether `keep` passes every item FNV item `fnv_fid` (a leveled list's, through its lists) gives."""
+        sig, rec = self.records.get(fnv_fid, (None, None))
+        if sig != 'LVLI' or fnv_fid in seen:
+            return keep(fnv_fid, sig)
+        return all(self._whole(fid, keep, seen + (fnv_fid,)) for (fid,) in _list(rec, 'Entry', ('FormID',)))
+
+    def _copy(self, rec: dict, entries: list, suffix: str) -> int:
+        """Write FNV leveled list `rec`'s copy holding `entries`, keyed by its FormID and `suffix`; its FormID."""
+        fid = self.builder.writer.derive_formid(COPY_SITE, f'{rec["FormID"]}{suffix}')
+        self.builder.writer.add_record('LVLI', self._pack_leveled(rec, fid, suffix, entries))
+        self.builder.counts['LVLI filtered copy (vendor stock)'] += 1
+        return fid
+
     def _container(self, rec: dict) -> 'int | None':
-        """A container with the contents that convert."""
+        """A container with the contents that convert; a vendor chest's, those its vendors show (vendor_rule)."""
         if 'Model.MODL' not in rec:
             return None
         model, bounds = self.builder.mesh(rec['Model.MODL'])
         fnv = int(rec['FormID'], 16)
-        contents = [(self.item(fid), count, condition_of(fnv, i))
+        rule = self.vendor_rule(fnv) if self.vendor_rule else None
+        item = self.item if rule is None else (lambda fid: self.kept(fid, *rule))
+        contents = [(item(fid), count, condition_of(fnv, i))
                     for i, (fid, count) in enumerate(_list(rec, 'Item', ('FormID', 'Count')))]
         contents = [c for c in contents if c[0] is not None]
         return self._write('CONT', lambda fid: R.pack_cont(

@@ -119,8 +119,16 @@ Function CheckMarkers()
   EndWhile
 EndFunction
 
+Function AddScripted(GlobalVariable akState, Int aiAmount)
+  {Add aiAmount to the challenge here whose state global is akState, if any.}
+  Int i = States.Find(akState)
+  If i >= 0
+    Add(i, aiAmount)
+  EndIf
+EndFunction
+
 Function Add(Int i, Int aiAmount)
-  {Add aiAmount to challenge i's progress unless it is locked or done; show it, report progress each interval and complete it at each threshold (once unless recurring).}
+  {Add aiAmount to challenge i's progress unless it is locked or done; show it, report progress when it lands on a multiple of the interval (as FNV) and complete it at each threshold (once unless recurring).}
   Float level = States[i].GetValue()
   Actor player = Game.GetPlayer()
   Int before = player.GetValue(Rows[i]) as Int
@@ -146,13 +154,21 @@ Function Add(Int i, Int aiAmount)
       Complete(i)
       done -= 1
     EndWhile
-  ElseIf Intervals[i] > 0 && after / Intervals[i] > before / Intervals[i]
+  ElseIf after > before && after % Every(i) == 0
     Int shown = after
     If repeats && goal > 0
       shown = after % goal
     EndIf
     Debug.Notification((Hub as F3NV_Challenges).ProgressText + ": " + Names[i] + " " + shown + "/" + goal)
   EndIf
+EndFunction
+
+Int Function Every(Int i)
+  {How often challenge i reports progress: its interval, FNV's 100 when that is 0.}
+  If Intervals[i] > 0
+    Return Intervals[i]
+  EndIf
+  Return 100
 EndFunction
 
 Function Complete(Int i)

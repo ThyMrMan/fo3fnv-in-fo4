@@ -1,5 +1,5 @@
 ScriptName F3NV_RadioPlaylist extends Quest Conditional
-{An FO3/FNV radio station's program on Fallout 4: a scene per step (the topics a line's Choices name), run in turn. A line tells it, as it begins (F3NV_RadioLine), that it was said, its song and the step that follows; a step scene's end fragment (F3NV_RadioScene) starts that step. A step with nothing to say ends the run, and the timer starts the first step again, as RadioFailsafeScript does. Each restart is traced (TES4Radio).}
+{An FO3/FNV radio station's program on Fallout 4: a scene per step (the topics a line's Choices name), run in turn. A line tells it, as it begins (F3NV_RadioLine), that it was said, its song and the step that follows; a step scene's end fragment (F3NV_RadioScene) starts that step. A step with nothing to say ends the run, and the timer starts the first step again, as RadioFailsafeScript does. Each restart is traced (TES4Radio). FO3/FNV plays a station only while the player hears it, so a program no script started begins and moves on only then (Heard).}
 
 Int Property CurrentSong Auto Conditional
 {The song the last line played; each song phase's start condition reads it.}
@@ -14,32 +14,37 @@ String[] Property StepTopics Auto Const
 Bool Property OnDemand Auto Const
 {Only a script starts the program (StartRadioConversation); it neither starts with its quest nor restarts.}
 ObjectReference[] Property Receivers Auto Const
-{An on-demand program's receivers, switched on as it starts: an FO4 transmitter is heard only through one.}
+{The station's placed receivers: the player hears it through one that is on and within Earshot; an on-demand program switches them on as it starts.}
 Activator Property NPCReceiver Auto Const
 {A receiver on the station's frequency (an invisible marker) that SetNPCRadio places at an actor: FO3/FNV plays a station through an NPC (Lily's recording, ED-E).}
 
 ObjectReference NPCRadio = None
+F3NV_RadioStation Station = None
 
 Int NextStep = 0
 Float Restart = 5.0
 Float LineStart = 0.0
 Float MinStep = 1.0
+; A receiver's sound model (SOMMonoWorldRadio_02500_Jukebox, radio.RECEIVER_OUTPUT) is silent past 2500 units.
+Float Earshot = 2500.0
 
 Int HostAlias = 2000
 
 Event OnQuestInit()
-  F3NV_RadioStation station = (GetAlias(HostAlias) as ReferenceAlias).GetReference() as F3NV_RadioStation
-  If station
-    station.Playlist = Self
+  Station = (GetAlias(HostAlias) as ReferenceAlias).GetReference() as F3NV_RadioStation
+  If Station
+    Station.Playlist = Self
   EndIf
   If !OnDemand
-    Begin()
+    If Heard()
+      Begin()
+    EndIf
     StartTimer(Restart)
   EndIf
 EndEvent
 
 Event OnTimer(int aiTimerID)
-  If !Playing()
+  If !Playing() && Heard()
     Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|restart|" + Program)
     Begin()
   EndIf
@@ -61,7 +66,7 @@ Function StartAt(String asTopic)
     Return
   EndIf
   int i = 0
-  While Receivers && i < Receivers.Length
+  While OnDemand && Receivers && i < Receivers.Length
     Receivers[i].SetRadioOn(True)
     i += 1
   EndWhile
@@ -121,7 +126,36 @@ Function SceneEnded()
     Debug.Trace("TES4Radio|" + LineStart + "|short step|" + Program)
     Return
   EndIf
+  If !OnDemand && !Heard()
+    Return
+  EndIf
   If NextStep > 0 && NextStep <= Steps.Length
     Steps[NextStep - 1].Start()
   EndIf
+EndFunction
+
+Bool Function Heard()
+  {Whether the player hears the station: its transmitter enabled (SetBroadcastState), and the Pip-Boy listening on its frequency or a receiver of it (placed, or SetNPCRadio's) on within Earshot.}
+  If Station && Station.IsDisabled()
+    Return False
+  ElseIf !Station || Game.IsPlayerListening(Station.Frequency) || Near(NPCRadio)
+    Return True
+  EndIf
+  int i = 0
+  While Receivers && i < Receivers.Length
+    If Near(Receivers[i])
+      Return True
+    EndIf
+    i += 1
+  EndWhile
+  Return False
+EndFunction
+
+Bool Function Near(ObjectReference akRadio)
+  {Whether receiver akRadio is on, in the player's worldspace (or interior cell) and within Earshot of them.}
+  Actor player = Game.GetPlayer()
+  If !akRadio || !akRadio.IsRadioOn() || akRadio.GetWorldSpace() != player.GetWorldSpace()
+    Return False
+  EndIf
+  Return (akRadio.GetWorldSpace() || akRadio.GetParentCell() == player.GetParentCell()) && player.GetDistance(akRadio) < Earshot
 EndFunction

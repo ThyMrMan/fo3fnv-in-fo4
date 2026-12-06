@@ -3,13 +3,14 @@
 FNV's engine counts a challenge by its type (DATA.Type) and the type's
 values: kills with a weapon skill (Value2, an actor value), weapon type
 (Value3, FNV animation type + 1) or weapon list (XNAM), kills of a creature
-type (Value2, type + 1) or of one actor (SNAM), damage dealt, hits, criticals,
-knockdowns or crippled limbs (with a weapon, on a body part), uses of an
-item (SNAM, an item or list), a discovered map marker (SNAM) or a misc stat
-(Value1, an index into FNV_STATS). Each becomes one event F3NV_Challenges
+type (Value2, type + 1), damage dealt, hits, criticals, knockdowns or
+crippled limbs (with a weapon, on a body part), each of an actor or a list
+of them (SNAM), uses of an item (SNAM, an item or list), a discovered map
+marker (SNAM), a misc stat (Value1, an index into FNV_STATS) or a script's
+IncrementScriptedChallenge. Each becomes one event F3NV_Challenges
 hears: the player's kills, uses and crippled limbs (its player alias), hits
-(F3NV_Hits), FO4's tracked stats, or another challenge completing. The types
-with no event are left out, counted (LEFT_OUT, and misc stats with none).
+(F3NV_Hits), FO4's tracked stats, another challenge completing, or a converted
+script. The types with no event are left out, counted (LEFT_OUT, and misc stats with none).
 
 A challenge kept is an actor value on the player holding its progress (on
 the CHAL's FormID, named and described as FNV's: the tab's row) and a state
@@ -26,7 +27,7 @@ from pathlib import Path
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.support_records import pack_avif, pack_global, pack_script_quest
 from fo4_import.base.vmad import quest_fragments
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import records as R
 from fo4_import.spike.pipboy_tabs import tab_quest
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
@@ -38,17 +39,23 @@ SITE = 'FNV challenge'
 SCRIPT, PLAYER_SCRIPT = 'F3NV_Challenges', 'F3NV_ChallengesPlayer'
 #: Each plugin's challenges (the game's on its counting quest, a DLC's on a quest of its own); see Challenges.write.
 SOURCE_SCRIPT = 'F3NV_ChallengeSource'
+#: The converted scripts' property naming the counting quest (command_rows_fallout4's IncrementScriptedChallenge).
+HUB_PROPERTY = 'TES4Challenges'
 HITS_SCRIPT = 'F3NV_Hits'
 #: The player reference (alias forced to it).
 PLAYER = 0x14
 #: The events F3NV_Challenges counts (its Events property).
 KILL, STAT, USE, MARKER, CRIPPLED, COMPLETED, DAMAGE, HIT_DAMAGE, CRITICAL, KNOCKDOWN, CRIPPLE = range(11)
+#: A scripted challenge's event: only IncrementScriptedChallenge (F3NV_Challenges.Scripted) counts it.
+SCRIPTED = 15
 #: FNV CHAL types (xEdit wbDefinitionsFNV, JIP TESChallenge).
 KILL_LIST, KILL_FORM, KILL_TYPE, HIT, DISCOVER, USE_ITEM = range(6)
-DO_DAMAGE, USE_LIST, MISC_STAT = 8, 9, 11
+DO_DAMAGE, USE_LIST, MISC_STAT, BY_SCRIPT = 8, 9, 11, 13
+#: The types a weapon can filter, and those whose Value2 is a weapon skill.
+WEAPON_KINDS, SKILL_KINDS = (KILL_LIST, KILL_FORM, KILL_TYPE, HIT, DO_DAMAGE), (KILL_LIST, DO_DAMAGE)
 #: The types left out: nothing counts them.
 LEFT_OUT = {6: 'acquire an item', 7: 'use a skill', 10: 'acquire an item from a list',
-            12: 'craft using an item', 13: 'scripted'}
+            12: 'craft using an item'}
 #: A hit challenge's event by its Value2 kind: damage, critical, knockdown, cripple.
 HIT_KINDS = (HIT_DAMAGE, CRITICAL, KNOCKDOWN, CRIPPLE)
 #: FO4 limb condition actor values by hit challenge's Value1 (FNV body part): head, torso, left arm, right arm, legs.
@@ -126,6 +133,8 @@ def counting(rec: dict) -> 'tuple | str':
         return USE, ()
     if kind == DISCOVER:
         return MARKER, DISCOVERIES
+    if kind == BY_SCRIPT:
+        return SCRIPTED, ()
     if kind == MISC_STAT:
         name = FNV_STATS[value1] if value1 < len(FNV_STATS) else str(value1)
         if name in GAME_STATS + TOTALS:
@@ -188,12 +197,12 @@ class Filters:
         return self.builder.items.shared.get(fnv) or self.builder.items.made.get(fnv)
 
     def weapons(self, rec: dict) -> int:
-        """Kill, damage and hit challenges: the weapons of the skill (Value2, not hits), type (Value3) and list
-        (XNAM) set, the fists too for Unarmed or hand-to-hand."""
+        """Kill, damage and hit challenges: the weapons of the skill (Value2, kill-list and damage only), type
+        (Value3) and list (XNAM) set, the fists too for Unarmed or hand-to-hand."""
         kind = _int(rec, 'DATA.Type')
-        skill, anim = _int(rec, 'DATA.Value2') if kind != HIT else 0, _int(rec, 'DATA.Value3')
+        skill, anim = _int(rec, 'DATA.Value2') if kind in SKILL_KINDS else 0, _int(rec, 'DATA.Value3')
         listed = set(self.lists.get(_hex(rec, 'XNAM'), [])) if 'XNAM' in rec else None
-        if kind not in (KILL_LIST, HIT, DO_DAMAGE) or not (skill or anim or listed is not None):
+        if kind not in WEAPON_KINDS or not (skill or anim or listed is not None):
             return 0
         forms = {self.made(int(w['FormID'], 16)) for w in self.weapon_recs
                  if (not skill or _int(w, 'DNAM.Skill') == skill) and (not anim or _int(w, 'DNAM.FalloutAnimType') + 1 == anim)
@@ -202,10 +211,11 @@ class Filters:
         return form_list(self.builder, f'{rec["EditorID"]} weapons', f'FNV_{rec["EditorID"]}Weapons', sorted(forms))
 
     def victims(self, rec: dict) -> int:
-        """Kill challenges of one actor (SNAM) or a creature type (Value2 - 1): the FO4 actor bases made for them."""
-        kind, made = _int(rec, 'DATA.Type'), self.builder.creatures.made
-        if kind == KILL_FORM:
-            forms = [self.builder.npc_ids.get(_hex(rec, 'SNAM')) or made.get(_hex(rec, 'SNAM'))]
+        """Kill, damage and hit challenges of one actor or a list of them (SNAM), or kills of a creature type
+        (Value2 - 1): the FO4 actor bases made for them."""
+        kind, made, snam = _int(rec, 'DATA.Type'), self.builder.creatures.made, _hex(rec, 'SNAM')
+        if kind in WEAPON_KINDS and kind != KILL_TYPE and snam:
+            forms = [self.builder.npc_ids.get(f) or made.get(f) for f in self.lists.get(snam, [snam])]
         elif kind == KILL_TYPE:
             forms = [fo4 for fnv, fo4 in sorted(made.items()) if self.types.get(fnv) == _int(rec, 'DATA.Value2') - 1]
         else:
@@ -246,8 +256,9 @@ class Challenges:
         return self.builder.writer.derive_formid(SITE, f'{rec["EditorID"]} state')
 
     def named(self) -> dict:
-        """{challenge EditorID: its state global}, for the converted scripts' properties."""
-        return {rec['EditorID']: self.state(rec) for rec, _, _ in self.kept}
+        """{challenge EditorID: its state global, HUB_PROPERTY: the counting quest}."""
+        return {HUB_PROPERTY: counting_quest(self.builder.writer),
+                **{rec['EditorID']: self.state(rec) for rec, _, _ in self.kept}}
 
     def write(self) -> 'int | None':
         """Write the kept challenges, their quest and the CHALLENGES tab; the tab quest's FormID. A plugin whose
@@ -325,9 +336,7 @@ class Challenges:
 
     def _odds(self) -> float:
         """Miss Fortune's odds a V.A.T.S. playback, the export's FORTUNE_ODDS."""
-        name, default = FORTUNE_ODDS
-        rec = next((r for r in export_records(self.export_dir, 'GMST') if r.get('EditorID') == name), {})
-        return float(rec.get('DATA.Value', default))
+        return setting(self.export_dir, *FORTUNE_ODDS)
 
     def _quest(self, quest: int, sources: int, rows: tuple) -> None:
         """Write the game's start-game counting quest: F3NV_Challenges over every STAT_GROUPS stat and registry

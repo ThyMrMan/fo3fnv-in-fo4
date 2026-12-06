@@ -21,7 +21,7 @@ import struct
 from fo4_import.base.vmad import object_scripts
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.nif.convert_static import fo4_texture, texture_source
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import records as R
 from fo4_import.spike.conditions import fnv_av_name
 from fo4_import.spike.holotapes import FNV_VOICE, Holotapes
@@ -34,8 +34,8 @@ from fo4_import.spike.terminals import TEXT_NOTE, Terminals
 IMAGE_NOTE = 2
 #: FNV skill actor values follow this index (Barter is 32; BOOK DATA Teaches is the skill's place among them).
 FIRST_SKILL = 32
-#: The FO4 script a skill book runs, and FNV's book skill bonus setting (3 points, as FNV's in-game count).
-SKILL_SCRIPT, SKILL_SETTING = 'F3NV_SkillBook', 'fBookPerkBonus'
+#: The FO4 script a skill book runs, and the book skill bonus setting (FNV sets 3; FO3 sets none: its exe's 1).
+SKILL_SCRIPT, SKILL_SETTING = 'F3NV_SkillBook', ('fBookPerkBonus', 1.0)
 #: FNV/FO3 entry point Adjust Book Skill Points (Comprehension adds 1), as the export writes it.
 BOOK_POINTS = '11'
 #: BOOK DNAM flag Can't Be Taken (FNV DATA flag 0x2, FO4 DNAM 0x2).
@@ -57,8 +57,7 @@ class Readables:
         export_dir = builder.export_dir
         self.terminals = Terminals(builder, export_dir, self.form_map)
         self.holotapes = Holotapes(builder, export_dir, self.form_map)
-        settings = {r.get('EditorID'): r for r in export_records(export_dir, 'GMST')}
-        self.points = float(settings.get(SKILL_SETTING, {}).get('DATA.Value', 3.0))
+        self.points = setting(export_dir, *SKILL_SETTING)
 
     def base(self, fnv: int, sig: str, rec: dict) -> 'int | None':
         """The FO4 record of FNV book, note or terminal `rec` (type `sig`), made once; None when not converted."""

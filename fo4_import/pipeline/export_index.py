@@ -132,6 +132,13 @@ def export_records(export_dir, sig: str) -> tuple:
     return _parsed(str(Path(folder) / f'{sig}.txt'))
 
 
+def setting(export_dir, name: str, default):
+    """GMST `name`'s value (masters' too), else `default`; float unless a str."""
+    value = next((r.get('DATA.Value') for r in export_records(export_dir, 'GMST') if r.get('EditorID') == name), None)
+    value = default if value is None else value
+    return value if isinstance(default, str) else float(value)
+
+
 def export_chain(export_dir) -> tuple:
     """asset_dirs(`export_dir`), then its masters' exports: a lookup's layer order."""
     if not (Path(export_dir) / '_HEADER.txt').is_file():

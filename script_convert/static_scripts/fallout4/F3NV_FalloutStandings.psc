@@ -33,6 +33,16 @@ Float Property KarmaMurderCreature Auto Const
 Float Property KarmaTheft Auto Const
 Float Property KarmaMin Auto Const
 Float Property KarmaMax Auto Const
+String Property KarmaMajorGained Auto Const
+{The game's sKarmaMajorGained, sKarmaMajorLost, sKarmaMinorGained and sKarmaMinorLost: what a karma change shows.}
+String Property KarmaMajorLost Auto Const
+String Property KarmaMinorGained Auto Const
+String Property KarmaMinorLost Auto Const
+Float Property KarmaMajorChange = 250.0 Auto Const
+{iKarmaChangeThreshold: a change beyond this is major.}
+Sound Property KarmaUp Auto Const
+{The game's UIKarmaUp and UIKarmaDown.}
+Sound Property KarmaDown Auto Const
 Float Property InfamyMajor Auto Const
 {A reported murder.}
 Float Property InfamyMinor Auto Const
@@ -240,7 +250,7 @@ Form Function OwnerOf(ObjectReference source, ObjectReference item)
 EndFunction
 
 Function ModKarma(Float change)
-  {Karma moved by change, kept between KarmaMin and KarmaMax (traced as TES4Polyfill.SetKarma traces).}
+  {Karma moved by change (kills, theft, the converted scripts' RewardKarma), kept between KarmaMin and KarmaMax (traced as TES4Polyfill.SetKarma traces), then announced as FO3/FNV do, even at the limit (FalloutNV.exe 0x94fd30): the major or minor gained or lost text and the UIKarmaUp or UIKarmaDown sound.}
   If change == 0.0 || !Karma
     Return
   EndIf
@@ -251,6 +261,24 @@ Function ModKarma(Float change)
     value = KarmaMin
   EndIf
   TES4Polyfill.SetKarma(Karma, value)
+  Bool major = Math.Abs(change) > KarmaMajorChange
+  String text = KarmaMinorLost
+  Sound cue = KarmaDown
+  If change > 0.0
+    text = KarmaMinorGained
+    cue = KarmaUp
+    If major
+      text = KarmaMajorGained
+    EndIf
+  ElseIf major
+    text = KarmaMajorLost
+  EndIf
+  If text
+    Debug.Notification(text)
+  EndIf
+  If cue
+    cue.Play(Game.GetPlayer())
+  EndIf
 EndFunction
 
 Bool Function InAny(Actor someone, FormList factions)

@@ -65,11 +65,12 @@ def test_each_rate_and_radius_is_its_own_hazard_at_fnv_rate():
     assert struct.unpack_from('<f', small[b'DNAM'], RA.RADIUS_AT)[0] == 12.0
 
 
-def test_water_spells_take_the_fnv_spells_own_numbers():
-    """Rads irradiate and give a contact spell at the same rads; no rads gives clean water and no contact."""
+def test_water_spells_take_the_fnv_spells_own_numbers(monkeypatch):
+    """Rads irradiate and give a contact spell at rads × the wading setting; no rads gives clean water, no contact."""
+    monkeypatch.setattr(WS, 'setting', lambda export_dir, name, default: 0.5 if name == WS.WADE_SETTING[0] else None)
     spells = object.__new__(WS.WaterSpells)
     effects = SimpleNamespace(pairs=lambda rec, only=None: b'')
-    spells.builder = stub(consumables=SimpleNamespace(effects=effects))
+    spells.builder = stub(consumables=SimpleNamespace(effects=effects), export_dir='x')
     spells.drinks, spells.contacts = {}, {}
 
     def spell(edid, *rows):
@@ -86,7 +87,7 @@ def test_water_spells_take_the_fnv_spells_own_numbers():
     assert spells.drink(1) and spells.contact(1) and spells.drink(2) and not spells.contact(2)
     assert spells.drink(99) == 0x11
     rows = [[struct.unpack('<f4xI', d) for t, d in subs if t == b'EFIT'] for _, subs in spells.builder.writer.records]
-    assert rows == [[(5.0, 1), (20.0, 0), (0.0, 0)], [(20.0, 0)], [(2.0, 5)]]
+    assert rows == [[(5.0, 1), (20.0, 0), (0.0, 0)], [(10.0, 0)], [(2.0, 5)]]
 
 
 def test_a_terminal_hum_hangs_on_a_persistent_terminal_only(monkeypatch):
@@ -186,6 +187,22 @@ def test_a_reaction_test_names_the_player_faction():
     assert dict(subs)[b'CITC'] == struct.pack('<I', 3) and len(ctdas) == 3
     assert struct.unpack_from('<BxxxfHxxII', ctdas[0]) == (0, 1.0, C.FO4.index(MU.REACTION_TEST), 0x01000050, 0x1C21C)
     assert [d[0] for d in ctdas[1:]] == [op for op, _ in MU.NIGHT]
+
+
+def test_folder_music_plays_its_files_and_a_world_falls_back_to_the_default():
+    """FO3's `dungeon\\` plays each file; a world without ZNAM plays DOBJ's default; nothing shipped is silence."""
+    made = music({})
+    made.musc = {7: {'EditorID': 'DefaultDungeon', 'FNAM.FileName': 'dungeon\\'},
+                 8: {'EditorID': 'DefaultExplore', 'FNAM.FileName': 'explore\\'}}
+    shipped = {'dungeon\\': ['dungeon\\a.mp3', 'dungeon\\b.mp3'], 'explore\\': ['explore\\c.mp3']}
+    made._files = lambda name: shipped.get(name, [])
+    made._musc = lambda fid, edid, tracks: (edid, tuple(tracks))
+    made.silence = lambda: 'silence'
+    made.builder.fnv_id = lambda fnv: fnv
+    made.worlds, made.default = {1: 7, 2: 0}, 8
+    assert made.music_type(7) == ('FNV_DefaultDungeon', (1, 2))
+    assert made.world(2) == ('FNV_DefaultExplore', (3,)) and made.world(1) == made.music_type(7)
+    assert made.music_type(99) == 'silence'
 
 
 def test_a_zone_ranks_over_the_wider_zones_it_overlaps():

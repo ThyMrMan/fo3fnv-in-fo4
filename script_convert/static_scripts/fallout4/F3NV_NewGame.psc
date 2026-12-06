@@ -1,10 +1,12 @@
 ScriptName F3NV_NewGame extends Quest Hidden
-{The FO3/FNV opening on Fallout 4, run once as this start-game quest starts. A new game first runs Fallout 4's own opening, MQ101 stage 0: its intro movie, then the character creation at the mirror (CreateCharacter), which stands in for the source game's. Once the player leaves the sink the opening's state is undone with the calls vanilla undoes it with (TimeScale 20 as vaultExitCommonWealthSCRIPT, SetInCharGen, the chargen skeleton, the mirror sequence flag ending MQ101's lighting timer, directional light and the camera imod as MQ101PlayerScript and MQ101QuestScript, ambient particles as a later MQ101 stage, the HUD mode as MQ03QuestScript, MQ101's and MQ03's input layers deleted), Fallout 4's opening quests are stopped and the source game's first stage (StartQuest, StartStage) is set. A coc from the main menu runs no MQ101 stage 0, so the source game does not start; setting this quest's stage 5 (F3NV_NewGameStart) runs the opening and character creation by hand, stage 10 starts the source game at once. A save where the source game, or Fallout 4's own game, is already under way is left alone.}
+{The FO3/FNV opening on Fallout 4, run once as this start-game quest starts. A new game first runs Fallout 4's own opening, MQ101 stage 0: its intro movie, then the character creation at the mirror (CreateCharacter), which stands in for the source game's. Once the player leaves the sink the opening's state is undone with the calls vanilla undoes it with (TimeScale, set to the source game's where vaultExitCommonWealthSCRIPT sets 20, SetInCharGen, the chargen skeleton, the mirror sequence flag ending MQ101's lighting timer, directional light and the camera imod as MQ101PlayerScript and MQ101QuestScript, ambient particles as a later MQ101 stage, the HUD mode as MQ03QuestScript, MQ101's and MQ03's input layers deleted), Fallout 4's opening quests are stopped and the source game's first stage (StartQuest, StartStage) is set. A coc from the main menu runs no MQ101 stage 0, so the source game does not start; setting this quest's stage 5 (F3NV_NewGameStart) runs the opening and character creation by hand, stage 10 starts the source game at once. A save where the source game, or Fallout 4's own game, is already under way is left alone.}
 
 Quest Property MQ101 Auto Const
 Quest Property MQ102 Auto Const
 Quest[] Property OpeningQuests Auto Const
 GlobalVariable Property TimeScale Auto Const
+Float Property SourceTimeScale = 30.0 Auto Const
+{The source game's TimeScale (30 in both games; Fallout 4 runs 20), set as the opening ends.}
 Quest Property StartQuest Auto Const
 Int Property StartStage = 0 Auto Const
 ObjectReference Property OpeningEnd Auto Const
@@ -160,7 +162,7 @@ Function LeaveOpening()
   Game.SetInCharGen(False, False, False)
   Game.PrecacheCharGenClear()
   Game.SetCharGenHUDMode(0)
-  TimeScale.SetValueInt(20)
+  TimeScale.SetValue(SourceTimeScale)
   player.SetHasCharGenSkeleton(False)
   player.RemoveAllItems()
   Int i = 0

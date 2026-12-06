@@ -1,21 +1,25 @@
 ; Fallout 4 overrides for TES4_Reputation.psc: a reputation's list also holds the actor value its Pip-Boy
 ; page row shows (slot 6, set on the player to the title, infamy range * 4 + fame range) and the global
 ; showing that row (slot 7, 1 once there is fame or infamy), as FNV lists a faction only after the first,
-; and the REPUTATION tab's quest (slot 8, F3NV_ReputationTab), which holds the texts a change shows.
+; and the REPUTATION tab's quest (slot 8, F3NV_ReputationTab), which holds the texts an Add or Remove shows.
 ; See docs/fork/fo4_pipeline.md#reputation
 
-; fallout4: replaces Set 155bfa0735c4693e7c138aa22a36b79f11bd8de6
-Function Set(FormList rep, Int kind, Float value) global
+; fallout4: replaces Change 741e73848e5a128993c47885b8dd3988554ca0be
+Function Change(FormList rep, Int kind, Float value) global
+  {Add/Remove(Exact): the points moved to value, kept between 0 and the maximum, and announced; SetReputation (Set) stores silently, as FNV.}
   If !rep
     Return
+  EndIf
+  Float top = (rep.GetAt(5) as GlobalVariable).GetValue()
+  If value > top
+    value = top
   EndIf
   If value < 0.0
     value = 0.0
   EndIf
   Float before = Points(rep, kind)
   Int title = TitleIndex(rep)
-  (rep.GetAt(Slot(kind)) as GlobalVariable).SetValue(value)
-  Refresh(rep)
+  Store(rep, kind, value)
   If value != before
     Var[] args = new Var[4]
     args[0] = rep

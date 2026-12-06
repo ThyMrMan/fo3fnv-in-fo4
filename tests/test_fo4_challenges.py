@@ -65,6 +65,7 @@ def _builder(written: list) -> SimpleNamespace:
     (_chal(11, 27), (C.COMPLETED, ())),
     (_chal(11, 37), (C.STAT, ('Caravan Games Won',))),
     (_chal(11, 41), (C.STAT, ('Blackjack Games Played',))),
+    (_chal(13), (C.SCRIPTED, ())),
 ])
 def test_each_counted_type_has_its_event(rec, expected):
     """Each counted type maps to its event and FO4 stats."""
@@ -73,7 +74,6 @@ def test_each_counted_type_has_its_event(rec, expected):
 
 @pytest.mark.parametrize('rec,reason', [
     (_chal(3, 9, 0), 'hit (0, body part 9)'),
-    (_chal(13), 'scripted'),
     (_chal(11, 29), 'misc stat Disintegrations'),
 ])
 def test_types_without_an_fo4_event_are_left_out(rec, reason):
@@ -88,6 +88,7 @@ def test_the_hit_events_are_the_kinds_the_dll_hands_papyrus():
     assert (C.DAMAGE, C.HIT_DAMAGE, C.CRITICAL, C.KNOCKDOWN, C.CRIPPLE) == (6, 7, 8, 9, 10)
     hits = (STATIC / 'F3NV_Challenges.psc').read_text(encoding='utf-8')
     assert 'VATSHit = 14' in hits and 'DamageEvent = 6' in hits and 'CrippleEvent = 10' in hits
+    assert f'ScriptedEvent = {C.SCRIPTED} ' in hits
 
 
 def test_the_stat_groups_keep_their_numbers():
@@ -174,6 +175,16 @@ def test_weapon_filters_take_skill_type_list_and_fists():
     assert filters.weapons(_chal(2, 0, 7)) == 0 and filters.weapons(_chal(11, 4)) == 0
 
 
+def test_kill_form_and_kill_type_challenges_filter_by_weapon_too():
+    """A kill of one actor with a weapon type, and a kill of a creature type with a weapon list, pick the made
+    weapons; a creature type's Value2 is not a skill."""
+    written = []
+    filters = _filters(written)
+    filters.weapons(_chal(1, 0, 0, 5, SNAM='00000020'))
+    filters.weapons(_chal(2, 0, 34, 0, XNAM='00000030'))
+    assert [_members(rec) for _, rec in written] == [[0x5010], [0x5011]]
+
+
 def test_victims_items_and_markers_are_the_build_s():
     """A creature type picks the creatures made of it; a use names the made item; a marker its placed reference."""
     written = []
@@ -182,6 +193,17 @@ def test_victims_items_and_markers_are_the_build_s():
     filters.items(_chal(5, SNAM='00000010'))
     assert [_members(rec) for _, rec in written] == [[0x6020], [0x5010]]
     assert filters.marker(_chal(4, SNAM='000CDF00')) == 0x7000 and filters.marker(_chal(4, SNAM='00000001')) == 0
+
+
+def test_a_kill_list_or_hit_victim_is_its_actor_or_list():
+    """A kill-list challenge's SNAM list and a hit's SNAM actor pick the made actor bases; no SNAM is any victim."""
+    written = []
+    filters = _filters(written)
+    filters.lists[0x31] = [0x20, 0x21, 0x99]
+    filters.victims(_chal(0, SNAM='00000031'))
+    filters.victims(_chal(3, 1, 3, SNAM='00000021'))
+    assert [_members(rec) for _, rec in written] == [[0x6020, 0x6021], [0x6021]]
+    assert filters.victims(_chal(0, 0, 34)) == 0
 
 
 def test_a_kept_challenge_gets_its_row_state_quest_and_tab(monkeypatch):
@@ -264,6 +286,15 @@ def test_challenge_commands_call_the_challenges_quest_on_fallout4(monkeypatch):
     assert 'F3NV_Challenges.Unlock(NVChallengeBug)' in out and 'F3NV_Challenges.StopRecurring(NVChallengeBug)' in out
     assert 'F3NV_Challenges.Completed(NVChallengeBug)' in out
     assert 'GlobalVariable Property NVChallengeBug' in out and 'TODO' not in out
+
+
+def test_increment_scripted_challenge_calls_the_counting_quest(monkeypatch):
+    """IncrementScriptedChallenge counts the state global's challenge through the game's challenges quest."""
+    monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+    src = 'scn T\nbegin ScriptEffectStart\n  IncrementScriptedChallenge NVChallengeBug\nend\n'
+    out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'ActiveMagicEffect', 'T')
+    assert f'{C.HUB_PROPERTY}.Scripted(NVChallengeBug)' in out and 'TODO' not in out
+    assert f'F3NV_Challenges Property {C.HUB_PROPERTY}' in out
 
 
 @pytest.mark.skipif(not (EXPORT / 'CHAL.txt').exists(), reason='needs the FalloutNV.esm export')

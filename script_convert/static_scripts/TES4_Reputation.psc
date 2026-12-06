@@ -12,7 +12,7 @@ Int Function Slot(Int kind) global
   Return 0
 EndFunction
 
-; The points an AddReputation value gives: 1-5 are Fallout's bumps, anything else as written.
+; The points an AddReputation value gives: 1-5 are Fallout's bumps; any other value gives none (FalloutNV.exe 0x615c90).
 Float Function Bump(Float amount) global
   If amount == 1.0
     Return 1.0
@@ -25,7 +25,7 @@ Float Function Bump(Float amount) global
   ElseIf amount == 5.0
     Return 12.0
   EndIf
-  Return amount
+  Return 0.0
 EndFunction
 
 Float Function Points(FormList rep, Int kind) global
@@ -43,7 +43,7 @@ Float Function Pct(FormList rep, Int kind) global
   If top <= 0.0
     Return 0.0
   EndIf
-  Return Points(rep, kind) * 100.0 / top
+  Return Points(rep, kind) / top
 EndFunction
 
 Int Function Threshold(FormList rep, Int axis) global
@@ -53,31 +53,52 @@ Int Function Threshold(FormList rep, Int axis) global
   Return (rep.GetAt(2 + axis) as GlobalVariable).GetValueInt()
 EndFunction
 
-Function Set(FormList rep, Int kind, Float value) global
-  If !rep
-    Return
-  EndIf
-  If value < 0.0
-    value = 0.0
-  EndIf
+; A kind's points stored as given, the title re-derived.
+Function Store(FormList rep, Int kind, Float value) global
   (rep.GetAt(Slot(kind)) as GlobalVariable).SetValue(value)
   Refresh(rep)
 EndFunction
 
+; SetReputation: the value stored raw, unclamped and unannounced (FalloutNV.exe 0x615580).
+Function Set(FormList rep, Int kind, Float value) global
+  If rep
+    Store(rep, kind, value)
+  EndIf
+EndFunction
+
+; Add/Remove(Exact): a kind's points moved to value, kept between 0 and the maximum.
+Function Change(FormList rep, Int kind, Float value) global
+  If !rep
+    Return
+  EndIf
+  Float top = (rep.GetAt(5) as GlobalVariable).GetValue()
+  If value > top
+    value = top
+  EndIf
+  If value < 0.0
+    value = 0.0
+  EndIf
+  Store(rep, kind, value)
+EndFunction
+
 Function Add(FormList rep, Int kind, Float amount) global
-  Set(rep, kind, Points(rep, kind) + Bump(amount))
+  If Bump(amount) > 0.0
+    Change(rep, kind, Points(rep, kind) + Bump(amount))
+  EndIf
 EndFunction
 
 Function Remove(FormList rep, Int kind, Float amount) global
-  Set(rep, kind, Points(rep, kind) - Bump(amount))
+  If Bump(amount) > 0.0
+    Change(rep, kind, Points(rep, kind) - Bump(amount))
+  EndIf
 EndFunction
 
 Function AddExact(FormList rep, Int kind, Float amount) global
-  Set(rep, kind, Points(rep, kind) + amount)
+  Change(rep, kind, Points(rep, kind) + amount)
 EndFunction
 
 Function RemoveExact(FormList rep, Int kind, Float amount) global
-  Set(rep, kind, Points(rep, kind) - amount)
+  Change(rep, kind, Points(rep, kind) - amount)
 EndFunction
 
 ; A kind's range 0-3: below 15% of the maximum, below half, below the maximum, at or above it.

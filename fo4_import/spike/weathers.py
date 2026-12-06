@@ -2,14 +2,14 @@
 
 The exterior used the Commonwealth's climate: FO4's grey sun and neutral
 ambient. Each FNV climate weather becomes a copy of Fallout4.esm's
-CommonwealthClear with FNV's colours (sky, fog, ambient, sunlight, sun,
+CommonwealthClear (CommonwealthRain for a rainy one) with FNV's colours (sky, fog, ambient, sunlight, sun,
 stars, horizon; FNV's four times of day spread over FO4's eight) and FNV's
-fog distances and power (power x 2.2, as interiors'), and as imagespaces
-FNV's worldspace imagespace under the weather's modifiers
+fog distances and power (power x 2.2, as interiors'), FNV's DATA (class, fades, transition on FO4's scale), and as
+imagespaces FNV's worldspace imagespace under the weather's modifiers
 (weather_imagespace), and FNV's cloud layers (weather_clouds); the rest
 stays vanilla's, as Project Mojave's weathers do.
-The climate is a copy of DefaultClimate with FNV's weather list and sun
-timing. Records read from FalloutNV.esm keep FNV's FormIDs.
+The climate is a copy of DefaultClimate with FNV's weather list (its globals too), sun
+timing and moon, drawn as FO4's Moon. Records read from FalloutNV.esm keep FNV's FormIDs.
 
 See: docs/fork/fo4_pipeline.md#weathers
 """
@@ -37,6 +37,16 @@ FO4_TIMES = (0, 1, 2, 3, 0, 0, 2, 2)
 FOG_FLOATS, FOG_POWERS = 6, (4, 5)
 #: FNV's ambient colour type; FO4 lights exteriors with the weather's DALC (one per FO4 time), not NAM0's ambient.
 AMBIENT = 3
+#: Fallout4.esm CommonwealthRain: the template of a weather FNV classes rainy.
+RAIN_TEMPLATE = 0x1CA7E4
+#: WTHR DATA bytes at the same place in both games: wind, sun glare and damage, fades, thunder, lightning color.
+COPIED = (0, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14)
+#: DATA transition and class bytes; the class bits (pleasant, cloudy, rainy, snow), rainy's.
+TRANSITION, CLASS, CLASSES, RAINY = 3, 11, 0x0F, 0x04
+#: Transition byte FNV -> FO4: FNV's 0.01-0.25 h (FalloutNV.exe) on FO4's 0.01-3 h (Fallout4.esm fWeatherTransMax).
+TRANSITION_SCALE = (0.25 - 0.01) / (3.0 - 0.01)
+#: Climate TNAM's moons byte; its phase-days bits; FO4's Moon bit (Secunda; 0x80 Masser is a red planet).
+MOONS, PHASE_DAYS, SECUNDA = 5, 0x3F, 0x40
 
 
 def colour_table(fo4_nam0: bytes, fnv_nam0: bytes, types: dict = None) -> bytes:
@@ -76,14 +86,21 @@ def _fnv_records() -> dict:
     return {r.form_id: dict(subrecords(r.body)) for r, _ in source_walk(b'CLMT', b'WTHR')}
 
 
+def moons(byte: int) -> int:
+    """FNV moons byte `byte` as FO4's: its moon FO4's Moon (SECUNDA), phase days kept."""
+    return (byte & PHASE_DAYS) | (SECUNDA if byte & ~PHASE_DAYS & 0xFF else 0)
+
+
 def climate(builder, fnv: int) -> int:
     """Write FNV climate `fnv` and its weathers as FO4 records; the climate's FormID (0 when FNV has none)."""
     source = _fnv_records().get(fnv)
     if source is None:
         return 0
-    weathers = [(fnv_weather(builder, w), chance) for w, chance, _ in struct.iter_unpack('<IiI', source[b'WLST'])]
-    replace = {b'EDID': b'FNV_' + source[b'EDID'], b'TNAM': source[b'TNAM'],
-               b'WLST': b''.join(struct.pack('<IiI', w, chance, 0) for w, chance in weathers if w)}
+    weathers = [(fnv_weather(builder, w), chance, builder.globals.get(glob, 0) if glob else 0)
+                for w, chance, glob in struct.iter_unpack('<IiI', source[b'WLST'])]
+    tnam = source[b'TNAM']
+    replace = {b'EDID': b'FNV_' + source[b'EDID'], b'TNAM': tnam[:MOONS] + bytes([moons(tnam[MOONS])]),
+               b'WLST': b''.join(struct.pack('<IiI', *entry) for entry in weathers if entry[0])}
     subs = b''.join(pack_subrecord(t.decode(), replace.get(t, d)) for t, d in subrecords(_template(builder, CLIMATE_TEMPLATE)))
     fid = builder.fnv_id(fnv)
     builder.writer.add_record('CLMT', pack_fo4_record('CLMT', fid, 0, subs))
@@ -105,29 +122,41 @@ def _imagespaces(builder, source: dict, vanilla: bytes) -> bytes:
 
 
 def fnv_weather(builder, fnv: int) -> int:
-    """The FO4 weather of FNV weather `fnv`, written once per build (weather())."""
+    """The FO4 weather of FNV weather `fnv`, written once per build (weather()); a rainy one on RAIN_TEMPLATE."""
     if fnv not in builder.weather_ids:
-        builder.weather_ids[fnv] = weather(builder, fnv, _template(builder, WEATHER_TEMPLATE))
+        data = _fnv_records().get(fnv, {}).get(b'DATA', b'')
+        rainy = len(data) > CLASS and data[CLASS] & RAINY
+        builder.weather_ids[fnv] = weather(builder, fnv, _template(builder, RAIN_TEMPLATE if rainy else WEATHER_TEMPLATE))
     return builder.weather_ids[fnv]
 
 
+def weather_data(fo4_data: bytes, fnv_data: bytes) -> bytes:
+    """FO4 weather DATA `fo4_data` with FNV DATA `fnv_data`'s wind, sun, fades, thunder, class (FO4's other flags
+    kept) and lightning color (when it has one), and its transition on FO4's scale; `fo4_data` without a class."""
+    if len(fnv_data) <= CLASS:
+        return fo4_data
+    out = bytearray(fo4_data)
+    for i in (i for i in COPIED if i < len(fnv_data)):
+        out[i] = fnv_data[i]
+    out[CLASS] = (fo4_data[CLASS] & ~CLASSES & 0xFF) | (fnv_data[CLASS] & CLASSES)
+    out[TRANSITION] = round(fnv_data[TRANSITION] * TRANSITION_SCALE)
+    return bytes(out)
+
+
 def weather(builder, fnv: int, template: bytes) -> int:
-    """Write FNV weather `fnv` as a copy of `template` with FNV's colours, fog, imagespaces and clouds; its FormID
-    (0 if FNV lacks it)."""
+    """Write FNV weather `fnv` as a copy of `template` with FNV's colours, fog, data, imagespaces and clouds; its
+    FormID (0 if FNV lacks it)."""
     source = _fnv_records().get(fnv)
     if source is None:
         return 0
     replace = {b'EDID': b'FNV_' + source[b'EDID']}
+    edits = {b'NAM0': lambda d: colour_table(d, source[b'NAM0']), b'FNAM': lambda d: fog_table(d, source[b'FNAM']),
+             b'IMSP': lambda d: _imagespaces(builder, source, d), b'DATA': lambda d: weather_data(d, source.get(b'DATA', b''))}
     subs, dalc = b'', 0
     for tag, data in with_clouds(builder, list(subrecords(template)), source, FO4_TIMES):
         if tag == b'DALC':
             data, dalc = directional_ambient(data, source[b'NAM0'], dalc), dalc + 1
-        elif tag == b'NAM0':
-            data = colour_table(data, source[b'NAM0'])
-        elif tag == b'FNAM':
-            data = fog_table(data, source[b'FNAM'])
-        elif tag == b'IMSP':
-            data = _imagespaces(builder, source, data)
+        data = edits[tag](data) if tag in edits else data
         subs += pack_subrecord(tag.decode('latin1'), replace.get(tag, data))
     fid = builder.fnv_id(fnv)
     builder.writer.add_record('WTHR', pack_fo4_record('WTHR', fid, 0, subs))

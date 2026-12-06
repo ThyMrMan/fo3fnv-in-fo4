@@ -367,6 +367,17 @@ another worldspace, or into exterior cells outside the block, are not
 followed. A door that leads out of the build still leads to a stand-in in
 QASmoke.
 
+<a id="cell-rules"></a>**Off Limits and Can't Wait (fixed in code 2026-12-04, not built;
+[D50](fo4_found_differences.md#d50)).** `records.pack_cell` keeps an
+interior's record flags Off Limits (0x20000) and Can't Wait (0x80000), the
+same bits in FO3/FNV and FO4 (xEdit). Before, every interior was written with
+record flags 0. FNV sets them on 10 interiors (`ULPenthouse` Off Limits;
+`Gomorrah00`/`01`, `HooverDamExt`, `HiddenValleyBunker1` and 5 more Can't
+Wait), FO3 on 9 (`AndaleTheWilsonsShed`, `AndaleTheSmithsBasement`,
+`TUStoreRoom` Off Limits; `Vault101a`/`b`/`d`, `RepDaveCapitol`, `PPurity01`,
+`PFallsEulogysPad` Can't Wait); no exterior sets either. The trespass warnings beside them are
+[carried settings](fo4_combat_feel.md#carried-settings).
+
 **Interiors a script reaches (2026-10-31).** The Lucky 38's Control Room
 (Mr. House's screen) and basement have no door in: the elevator doors' script
 (`Lucky38ElevatorDoorScript`) MoveTos markers there, and the casino's trigger
@@ -480,6 +491,22 @@ PTDT names a reference (`packages.target_reference`) now runs those tests
 on that reference. Source counts: FO3 56 packages test their Target, 42 of
 them with a reference target; FNV 13, with 4. The rest target an object
 or type, or name no target; they keep Target, which FO4 cannot fill.
+
+<a id="linked-ref-packages"></a>**A package placed near the linked reference
+needs one (2026-12-02, not yet played).** FO3/FNV skip a package whose
+location is "near linked reference" (PLDT type 6) for an actor without a
+linked reference, and run the next one. Fallout 4 starts it anyway. VCG02's
+geckos list `NVCrGecko`'s [DefaultPatrolCasual, DefaultSandboxEditorLocation512]
+through their template (AI packages flag). They have no XLKR. The original
+game ran the sandbox (recording 22). Ours ran the patrol's fragment and the
+sandbox never came (FO4 run 18, [Goodsprings diff](fo4_story_tests.md#goodsprings)).
+Each such package now begins with `HasLinkedRef` (362), no keyword, `== 1` on
+the subject (`packages.linked_test`). One vanilla FO4 package tests exactly
+that; 149 more test a keyword's link. Converted links carry no keyword
+(`XLKR` keyword 0), so linked actors still pass. Census of placed actors that
+list such a package: FNV 227 packages, 715 actors linked and 2,420 not (1,961
+of them DefaultPatrolCasual; for 2,288 it is the first package); FO3 53
+packages, 761 linked and 1,029 not.
 
 <a id="says-settled"></a>**A line's end result waits for scripts still
 saying lines (2026-11-16, not yet played).** FO3/FNV's `Say` returned
@@ -957,6 +984,35 @@ unconditioned ...), 9 FNV.
   Subject or Target, an unknown form) makes the guard `0`: the item does
   not run. Journal text,
   Complete Quest and objective lines are not guarded.
+- <a id="stage-fail"></a>Fail Quest (2026-12-04, not built;
+  [D48](fo4_found_differences.md#d48)): Papyrus cannot fail a quest (no
+  native in `Quest.psc`), so the stage's one entry carries it as QSDT 0x02,
+  the same bit as FNV's (xEdit both games). An unconditioned item always
+  runs, so its Fail and Complete join the entry's flags wherever it sits
+  (`quest.stage_flags`): FNV 126 entries (96 quests), FO3 12, DLCs 53. A
+  conditioned Fail cannot be expressed on that entry and is counted
+  (`QUST stage Fail Quest dropped (conditioned)`: FO3 4, e.g. MS13 200).
+
+<a id="stage-hold"></a>**A quest's poll waits for its own stage fragment
+(2026-12-02, found by the source recording diff; built, not played).**
+FO3/FNV run a result script whole, so a quest's GameMode never runs
+partway through one. In Fallout 4, a fragment pauses on any latent call
+(`PlayBink`, `Wait`, a `Say`), and the quest's converted OnTimer poll ran in
+that pause. In the recorded FNV opening, VCG00 stage 0 sets `bRunTimer`,
+plays the intro movie and then sets stage 90. Ours polled during the
+movie, saw stage 0 and set stage 5 (`AgeRace`, `DisablePlayerControls`).
+That stage never runs in FNV. The same pause put VCG01 stage 1 before stage 0.
+- Each Fallout 4 quest script keeps `TES4_InStage`, a count of its running
+  stage fragments, and `TES4_StageSince`, the time the count last rose from 0
+  (`assemble._stage_mark`).
+- A quest whose quest script has a type wraps each fragment: the
+  `Fragment_Stage_NNNN_Item_N` function calls `TES4StageBegan()`, then the
+  body (now `..._Run`, so a `Return` in it still reaches the end), then
+  `TES4StageEnded()` (`quest_fragments._stage_marked`).
+- The poll returns, traced `held: stage`, while the count is up, capped at
+  60 s like `held: overlap` (`assemble._stage_held`).
+- Census: 73 FNV quests and 47 FO3 quests have both a GameMode poll and
+  stage result scripts. 107 FNV quests wrap their fragments.
 
 <a id="quest-scope"></a>**Quests by reference (built 2026-10-14).** The
 build's quests were a hand list of 18; region scripts named 58 quests
@@ -1661,8 +1717,21 @@ reputation change (0x615730, GOG) does two things.
   after an infamy change. While a menu is open it waits until the menu
   closes.
 
+Which commands announce (built 2026-12-04, not played): AddReputation,
+RemoveReputation and their Exact forms, and crime infamy, as FNV
+(0x615c90, 0x615fa0, 0x615730, 0x615a00). SetReputation stores the value
+raw, unclamped and silent (0x615580); before, it went through the announcing
+path, so its 255 FalloutNV.esm calls (disguises, Novac) showed HUD lines FNV
+never shows. AddReputation and RemoveReputation take only FNV's values 1–5
+(bumps 1, 2, 4, 7, 12); any other value now does nothing, where it was added
+as written (one FalloutNV.esm call: `addreputation RepNVCaesarsLegion 1 10`).
+Add and AddExact cap at the reputation's maximum, Remove and RemoveExact
+floor at 0. GetReputationPct is a 0–1 fraction (no script calls it); its two
+Lonesome Road dialogue conditions (`> 1.0`, `< 2.0`) are still not converted.
+
 The FO4 build:
-- `TES4_Reputation.Set` (an override) hands the change to `Announce`, off
+- `TES4_Reputation.Change` (an override; Add, Remove and their Exact forms
+  call it, `Set` calls the silent `Store`) hands the change to `Announce`, off
   the caller's stack. It shows `Debug.Notification("<name>: <text>")`.
   On a title change, once no menu or dialogue is open, it plays the sound
   and shows `Debug.MessageBox("<name>\n<title>")`.
@@ -1696,8 +1765,23 @@ and the FO4 build ports them; FO4 has all the events they need:
 - **Rules.** `F3NV_FalloutStandings` on a start-game quest
   (`FNV_Standings`). It is `FalloutRules_Main`'s karma and infamy half;
   a leveled victim is sorted by its leveled base as well as its own.
-  Karma moves through `TES4Polyfill.SetKarma` (traced `karma`), infamy
-  through `TES4_Reputation.AddExact` (traced `rep`).
+  Karma moves through `ModKarma` (clamped, then `TES4Polyfill.SetKarma`,
+  traced `karma`), infamy through `TES4_Reputation.AddExact` (traced `rep`).
+- <a id="karma-messages"></a>**Karma messages (built 2026-12-04, not
+  played).** FO3/FNV announce every karma change from RewardKarma, kills,
+  theft, locks and terminals, even at the limit (FalloutNV.exe 0x94fd30): a
+  HUD message, major past `iKarmaChangeThreshold` (engine default 250) else
+  minor, "You've gained / lost Karma!" (`sKarma{Major,Minor}{Gained,Lost}`,
+  the same text in both games), with an icon, and the UIKarmaUp or
+  UIKarmaDown sound. `ModKarma` now shows the text (`Debug.Notification`)
+  and plays the converted sound. The converted scripts' RewardKarma calls it
+  too (`TES4Standings.ModKarma`), so it is clamped to ±1000 as well; before,
+  it moved the global unclamped and silently. RewardKarma sites: FO3 174,
+  Broken Steel 22, The Pitt 9, Point Lookout 2, Zeta 1, FalloutNV.esm 140,
+  the FNV DLCs 23. Not carried: the icon (FO4's notification has none). A
+  Karma actor value change in a script (`ModAV Karma`, `SetAV Karma`) keeps
+  the silent, unclamped `TES4Polyfill.ModKarma` / `SetKarma`: whether FNV
+  routes those through the announcing function was not read.
 - **Kills and crimes.** Two event quests, `FNV_StandingsKill` (event
   KILL, `OnStoryKillActor` with its crime status) and
   `FNV_StandingsAdcr` (ADCR, `OnStoryCrimeGold`). Each is started by a
@@ -1906,7 +1990,7 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
     Weapons, 35 Explosives, 38 Melee, 41 Guns), Value3 a weapon type (FNV
     animation type + 1: 1 hand-to-hand, 4 one-hand pistol, 6 rifle,
     14 thrown), XNAM a weapon list; type 2's Value2 a creature type + 1;
-    type 1's SNAM the actor;
+    type 1's SNAM the actor, type 0's (GRA) a list of actors;
   - hit (3): Value1 a body part (0 any, 1 head, 2 torso, 4 right arm),
     Value2 the kind (0 damage, 1 critical, 2 knockdown, 3 cripple), Value3
     and XNAM the weapon;
@@ -1953,7 +2037,9 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
   spell cast on the player (`ScriptEffects.script_spell`, one per script:
   39 for the 56 kept challenges naming one), then the
   notification "Challenge Completed: <name>" (FNV's `sChallengeComplete`)
-  and, each interval, "Challenge Progress: <name> n/goal". The converted
+  and "Challenge Progress: <name> n/goal" when progress lands exactly on a
+  multiple of the interval (100 when it is 0), as FNV: a crossing between
+  multiples shows nothing, so damage challenges rarely report. The converted
   scripts' `UnlockChallenge` (38 calls), `RemoveRecurringFromChallenge` (5)
   and `GetChallengeCompleted` (20, all in 5 rewards guarding a commented-out
   achievement) call `F3NV_Challenges.Unlock` / `StopRecurring` /
@@ -1988,8 +2074,33 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
   of the explosion that caught the victim, else the fists. `Limbs` holds
   the body part (8 challenges) as FO4's limb condition actor value: FNV part
   1 head Perception, 2 torso Endurance, 3-4 arms LeftAttack/RightAttack,
-  5-6 legs LeftMobility/RightMobility. No FNV hit or damage challenge names
-  a victim. A hit on a follower or the dead counts nothing.
+  5-6 legs LeftMobility/RightMobility. A hit on a follower or the dead
+  counts nothing. FalloutNV.esm's hit and damage challenges name no victim;
+  GRA's *Even a God-King Can Bleed* does (SNAM Caesar), see
+  [DLC filters](#challenges-dlc-filters).
+- <a id="challenges-scripted"></a>**Scripted challenges (built 2026-12-04,
+  not played).** Type 13 has no engine event: only a script's
+  `IncrementScriptedChallenge <CHAL>` counts it, by 1. The DLCs hold 50 (Dead
+  Money 14, Honest Hearts 7, Old World Blues 20, Lonesome Road 9; none in
+  FalloutNV.esm), and their scripts name each of the 50. They are kept as
+  event 15 (`SCRIPTED`, past every F3NV_Hits kind), which no event hands, so
+  only the command counts them. The command converts to
+  `TES4Challenges.Scripted(<state global>)`: `TES4Challenges` is a
+  property filled with the game's counting quest (`HUB_PROPERTY`, the
+  master's from a DLC), and `Scripted` asks every registered plugin's
+  challenges for the one with that state global (`AddScripted`), which counts
+  it as any other (locked, threshold, recurring, reward).
+- <a id="challenges-dlc-filters"></a>**GRA's victim and weapon filters
+  (built 2026-12-04, not played).** SNAM names the victim of a kill-list,
+  kill-one-actor, hit or damage challenge: one actor or a list of them
+  (GRA's lists hold only NPC and creature bases). The victim filter takes
+  the actor bases the build made for it; 10 GRA challenges gain one (the 9
+  kill-list ones and the Caesar hit). The weapon filter (Value3 a weapon
+  type, XNAM a list) now applies to every kill type, not only kill-list:
+  8 GRA challenges gain one (5 kills of a creature type with a list, 2 kills
+  of one actor with a list, *Sic Semper Tyrannis* with a weapon type).
+  Value2 is a weapon skill only for kill-list and damage; a creature-type
+  kill's Value2 is the creature type.
 - <a id="challenges-totals"></a>**Totals our scripts count (built
   2026-11-30, not played).** `challenge_totals.py`; each is a game-side stat
   (`TOTALS`), appended after the older groups so their numbers stay, counted
@@ -2007,7 +2118,13 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
     skip it. Perk and Medicine scaling are not applied.
   - *Speech Failures*: the failing answer line of a Speech check (gated
     below the number; 247 lines) carries `F3NV_SpeechFailed`. Other skills'
-    failing lines (214) do not count. FNV's own rule is not decompiled.
+    failing lines (214) do not count. FNV's own rule, since decompiled
+    (FalloutNV.exe `dialogmenu.cpp:155–180`, the dialogue-checks mechanics
+    page):
+    when a KNAM line is chosen, its first GetActorValue condition decides,
+    and below the number counts a Speech Failure, otherwise a Speech
+    Success, for every skill, SPECIAL or perk check, not only Speech. Ours
+    counts fewer failures and no successes.
   - *Items Repaired*: each Pip-Boy or hotkey repair that worked
     (`F3NV_ConditionPlayer`). A vendor's repairs do not count, as FNV's
     "yourself" says.
@@ -2098,14 +2215,28 @@ on both sides.
   - VEND, the buy/sell list, and VENC, the placed chest;
   - VENV: 0–24 h, radius 500, buys stolen and non-stolen items;
   - PLVD type 12.
-- **Buy/sell list.**
-  - A vendor whose services include weapons, armor, books or misc is a
-    general store, like 61 vanilla vendors: `VendorItemsMisc` (no-sale and
-    key items) with Everything Not In List.
-  - A consumables-only vendor lists FO4 keywords: alcohol; food, drink and
-    water; chems; stimpaks. Our consumables carry these keywords.
-  - Example: Trudy (`0x14`, alcohol and food) gets the keyword list; Chet
-    (`0x47F`) is a general store.
+- **Buy/sell list (changed 2026-12-04, not built).** Every vendor is a
+  general store, like 61 vanilla vendors: `VendorItemsMisc` (no-sale and
+  key items) with Everything Not In List. FNV's services bits filter only
+  the vendor's side (`IsFilteredFromBarter` 0x72e6c0; the player's side,
+  0x72e570, checks only unsellable, quest, unplayable and key items), but
+  FO4's list filters both (0xc68a40), so the earlier keyword lists for
+  consumables-only vendors refused the player's guns and armor (D52).
+- <a id="vendor-stock"></a>**What the chest holds (built 2026-12-04, not
+  played).** `spike/vendor_stock.py` gives `Items` a rule for each container
+  a merchant chest is made of: it holds only what its vendors' bits show,
+  FNV's switch: weapons and ammo bit 0, armor 1, books 3, misc items and
+  weapon mods 10, ingestibles by equipment type (chems 5, stimpaks 6, food
+  4, alcohol 2), never keys or notes; caps and every other type always. A
+  leveled list with something hidden becomes a copy (`Items.kept`, FormID
+  from the list's and the rule's key, `FNV LVLI copy`); one with nothing
+  hidden stays itself. Vendors sharing a container with different bits get
+  the union (FNV 1 container, FO3 4); one also placed as an ordinary
+  container is left whole (FNV 1). Filtered: FNV 20 of 65 chest
+  containers, FO3 15 of 39. FO3 is assumed to filter as FNV does (its exe
+  not read).
+  - Example: Doc Rotson (`0x60`, chems and stimpaks) no longer shows the
+    guns and armor in Doc Canton's chest and buys the player's guns.
 - **Placing the chests.** Each built vendor's chest, and only that chest, is
   added to the build with its holding cell.
 
@@ -2376,6 +2507,17 @@ level bonus on an Auto-calc stand-in or its class's on a fixed one.
   bloatflies, eyebots), counting templated ones.
 - **Health.** The NPC's health is FNV's less what FO4 adds, so in game the
   creature has FNV's health.
+- **Health by level (2026-12-04, not built; [D46](fo4_found_differences.md#d46)).**
+  FO3/FNV give a PC Level Mult creature its Health × max(1, level). Its copy
+  drops the stand-in's Auto-calc and carries an ability
+  (`level_health.py`): Fallout4.esm's `AbFortifyHealth` at its Health once
+  per level 2 to its top level, each under `GetLevel >= level`, so the
+  sum follows its runtime level. The top is Calc Max, else
+  `iMaxCharacterLevel` (FNV and Broken Steel 30; FO3's exe 20) × its
+  multiplier; FNV's DLCs raise the cap by script, so a creature with no
+  Calc Max stops growing there. FO3 10, Broken Steel 4, Point Lookout 3,
+  FNV 45, Dead Money 26, Old World Blues 6, Lonesome Road 1 creatures; a
+  nightkin sniper (10, levels 14–18) has 140–180 again, not 10.
 - **Attack damage.** An unarmed attack deals the race's unarmed weapon's
   `Damage - Base` (WEAP DNAM offset 67, xEdit) plus `UnarmedDamage`, so FNV's
   `AttackDamage` less that base goes in `UnarmedDamage`. The vicious dog's
@@ -2388,6 +2530,22 @@ level bonus on an Auto-calc stand-in or its class's on a fixed one.
     20–28 off a 105-health level-1 player.
   - FO4's player starts with about half of FNV's health (FO4 105 against
     FNV about 200 at Endurance 5). That gap is not converted yet.
+
+<a id="death-items"></a>**Death items and NPC ammo (fixed in code 2026-12-04, not built;
+[D32](fo4_found_differences.md#d32)).** `npcs.with_death_item` gives every
+NPC and creature FNV's death item (INAM, a leveled list) from the record its
+traits come from, placed after the factions and before VTCK, TPLT, LTPT,
+LTPC, TPTA or RNAM (xEdit's FO4 NPC_ order). A body or stand-in's own INAM is
+dropped when FNV's is missing or does not convert. Before, NPCs got none and
+creatures got one only where their stand-in already had an INAM to replace.
+Census: 655 of 658 FNV and 514 of 537 FO3 NPCs with a death item have their
+own traits; 977 FNV and 303 FO3 creatures carry one. A template actor whose
+traits come from its template takes the template's (FO4's Traits slot).
+`equipment.npc_ammo` sets each weapon's NPCs Use Ammo (0x2, the same bit in
+FNV's DNAM Flags2 and FO4's DNAM flags) from FNV's, over the FO4 template's:
+39 FNV and 13 FO3 weapons set it (grenades, mines, the Fat Man, Securitron
+missiles, thrown blades), as Fallout4.esm does on its Fat Man and missile
+launcher (10 of 252).
 
 <a id="npc-health"></a>**NPC health (built 2026-11-19, not played).** A
 converted NPC keeps FO3/FNV's hit points (`npcs.with_health`). Before, it
@@ -2417,10 +2575,18 @@ had FO4's: its body's PRPS Health plus what FO4 adds, so Officer Kendall
 - **The conversion.** Auto-calc is cleared on every converted NPC and its
   own Health is FO3/FNV's less race and class, so FO4 gives FO3/FNV's
   number. A class copy (`classes.py`) registers Citizen's Health.
-- **Not exact: PC Level Mult NPCs** (40 built in FO3, 239 in FNV) get their
-  level-1 health. FO3/FNV adds 5 a level; FO4's Auto-calc would add 5 plus
-  Citizen's share (about 5 at level 6 from the wiki), as wrong the other
-  way.
+- **PC Level Mult NPCs** (40 built in FO3, 239 in FNV; 2026-12-04, not
+  built, [D46](fo4_found_differences.md#d46)) keep Auto-calc, so FO4 adds
+  (level − 1) × `fNPCHealthLevelBonus` 5, FO3/FNV's 5 a level, at their
+  runtime level (the player's × the multiplier). The rest of 0x65ac20 adds
+  `iAVDhmsLevelUp` (10) × (level − 1) shared by the class's Health and
+  ActionPoints PRPS weights (read at class +0x58), skipped when both are 0;
+  Citizen's are 60 and none, so a Citizen would gain 15 a level. Every
+  class copy (`classes.py`) therefore drops Citizen's Health weight, and a
+  PC Level Mult NPC of an untested class takes `FNV_LevelScaledCitizen`;
+  a non-Auto-calc NPC of a copy takes the 60 in its own Health instead
+  (`added_health`), so its total is unchanged. Before, they kept their
+  level-1 health.
 - **Blast radius** (the finished 2026-11-19 FO3 and FNV builds, today's
   health by the rules above against the new): FO3 517 converted NPCs, 114
   take Stats from an FO4 template (unchanged), 391 change (370 lower, 21
@@ -3331,6 +3497,28 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     attacks that look like nothing FNV has (the deathclaw's horn ram and
     tail combo pass every test). Unverified: whether converted creatures
     have action points for power attacks.
+  - <a id="creature-attack-pace"></a>**Attack pace (tried 2026-12-03 for
+    Kendall's ambush, reverted after a run).** FNV paces melee by the
+    style: each decision rolls attack A, block B or hold, with hold scored
+    max(100 − A − B, fCombatMaxHoldScore) (`combat_styles.melee_shares`),
+    and a hold waits HoldTimerMin..Max. FO4 has no hold; its only pace is
+    each attack entry's Recovery Time (ATKD field 8, BGSAttackData +0x44),
+    a cooldown on that entry alone. The chooser (0xf7b5c0) skips an entry
+    while `now − stamp < cooldown` (0xf7b8dd–0xf7b8ee), and after an
+    attack sets stamp = now, cooldown = +0x44 (0xf7bbc1–0xf7bbd4). Vanilla
+    leaves it 0 on all 8 RadRoachRace attacks.
+    - **Tried:** every kept entry waited kept count × FNV's interval (mean
+      normal-attack clip + (1 − a − b) / a × mean hold; CSRadroach 0.77 s
+      + 0.83 s = 1.6 s, so 8 entries × 1.6 = 12.8 s each). Ranged Only
+      styles (CSSD Weapon Restrictions 2: bloatfly, whose 0.5–15.5 s holds
+      gave 14.4 s, fire ants, Liberty Prime) were left out.
+    - **Why it was reverted.** A per-entry cooldown cannot pace a short
+      fight: a creature spends its 8 entries back to back before any wait
+      starts (one radroach bit at 87.5, 88.4, 89.2 s). And FO4 was not
+      faster to begin with: each radroach bit about once per 2.5 s (three
+      together: 14 bites in 16 s, against 15 in 14 s before the change),
+      already slower than FO3's 1.6 s. Pace is not why Kendall loses
+      ([npc-health](fo4_opening_progression_plan.md#npc-health)).
   - <a id="attack-spells"></a>**Attack spells (built 2026-10-27; the deathclaw knockdown played).** FNV casts a
     creature's unarmed attack effect (CREA EITM, a SPEL; part of the Actor
     Effect List template part) on every unarmed hit. The export never
@@ -3498,6 +3686,18 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   wrote the QSTA alone, so every marker stayed up. Each target's
   conditions are now converted (`say_topics.conditions_of`). A target
   whose conditions cannot convert is written without them, as before.
+  A target's Compass Marker Ignores Locks flag (bit 0 of FNV's target
+  Flags) is also bit 0 of FO4's QSTA flags, so it is kept; other bits are
+  dropped. FalloutNV.esm's build keeps it on 105 targets.
+- <a id="show-map"></a>**ShowMap reveals; only its 1 opens fast travel.**
+  `ShowMap marker [enableFastTravel]` adds the marker to the map; the player
+  can fast-travel there only after visiting, unless the optional argument is
+  1 (GECK and CS wiki, the same in Oblivion). The row wrote
+  `AddToMap(true)` for every call, so every revealed marker was a
+  fast-travel target. It now writes `AddToMap(false)` bare or with 0 and
+  `AddToMap(true)` with 1. Calls: FO3 68 (1 with 1), FO3 DLCs 16 (1 with 1,
+  5 with 0), FNV 87, FNV DLCs 32, Oblivion 72 (3 with 1, 2 with 0); none in
+  FNV or its DLCs pass 1.
 - <a id="visibility-tracks"></a>**Visibility tracks in mesh animations
   (2026-11-16, after play; not yet played).** FO3's birthday cake
   (`BirthdayCake01FX.NIF`, played by `CG02AndyCutCake`'s End script) swaps
@@ -4276,6 +4476,35 @@ ambient 87, 105, 138) and differ only in fog.
   vanilla's, as Project Mojave's do.
 - The climate copies `DefaultClimate` with FNV's weather list and sun
   timing; the worldspace points at it.
+- <a id="weather-data"></a>**FNV's weather rules (built 2026-12-04, not
+  played).** Read in the exes by the mechanics session (its
+  `fallout_weather.md`):
+  - the weather list keeps its globals through `builder.globals`, as
+    region lists do: NVDefaultClimate's night weather (chance = `VNight`,
+    1 at night against 100) had been chance 100 at every roll;
+  - the moons byte (TNAM 5): FNV's moon is bit 0x80, which FO4 draws as
+    Masser, a red Mars-like planet; FO4's Moon is Secunda (0x40), so FNV's
+    moon is written 0x40 with its phase days (0x83 → 0x43). Changed: FNV 28
+    of 31 climates, FO3 15 of 18, Honest Hearts 3, Broken Steel 2;
+  - DATA takes FNV's wind, sun glare and damage, precipitation and thunder
+    fades, thunder frequency, lightning color and class bits (pleasant,
+    cloudy, rainy, snow; FO4's other flags kept), in the same bytes in both
+    games. The transition byte is rescaled: FNV runs 0.01–0.25 h
+    (FalloutNV.exe), FO4 0.01–3 h (Fallout4.esm `fWeatherTransMax`), so 255
+    becomes 20. Every converted weather was pleasant and took 0.30 h;
+  - a rainy weather (Honest Hearts' 2) copies `CommonwealthRain`, whose
+    precipitation, rain occlusion and HUD rain it keeps.
+  Not converted: FNV's weather sounds (SNAM), and FO4's visibility
+  multiplier, which shortens only NPC sight (FNV has no such field).
+- <a id="weather-override"></a>**The scripts' override flag (built
+  2026-12-04, not played).** `ForceWeather`/`SetWeather w 1` lock the
+  weather until `ReleaseWeatherOverride`. Oblivion's rows drop the flag
+  (its scripts re-apply a weather every frame,
+  [script_convert.md](../commentary/script_convert.md#weather-holds-reapplication-vs-lock));
+  FO3/FNV's (`command_rows_fallout4.py`) pass it to
+  `ForceActive`/`SetActive`. FNV's flagged calls are Hidden Valley's dust
+  storm, and each script that sets it also releases it (the storm
+  trigger's exit, the bunker doors, the quest's GameMode).
 - The region weathers are converted ([region weather](#region-weather)). Not yet: FNV's weather imagespace
   modifiers (`IAD`). These two are most of FNV's "dirty" outdoor haze:
   - every wasteland weather plays `NVWastelandIS` (0x0CEE18; sunrise
@@ -5045,7 +5274,9 @@ Fallout4.esm and xEdit's layouts:
 | Terminal | TERM ([below](#terminals)) | 778 vanilla terminals |
 
 <a id="skill-books"></a>**Skill books.** FNV raises the skill by 3
-(`fBookPerkBonus`; Comprehension's entry point adds 1) for every copy read,
+(`fBookPerkBonus`; Comprehension's entry point adds 1) for every copy read;
+Fallout 3 by 1 (Fallout3.esm sets no `fBookPerkBonus`, so its exe default
+1 holds, read through the masters' GMSTs by `export_index.setting`),
 and uses the copy up. FO4's teach-on-read is DNAM Add Perk: 113 of
 vanilla's 327 books, every magazine; Advance Actor Value and Add Spell are
 on none. A perk is added once per book record, so it cannot count copies:
@@ -6514,6 +6745,14 @@ and SCPT records plus its own (`script_convert/pipeline.py:_mirrors`, `context_s
 The masters' builds own those globals. An overriding script's properties bind through the master's VMAD.
 Not checked: whether a mod's own new script that sets a master's mirror gets that global bound in the mod's VMAD.
 
+The masters' MESG records count the same way (2026-12-05, not played). Old World Blues overrides
+`VCG04ActivatorScript` to remove its own traits, and its copy shows FalloutNV's `VCG04Message`. The button-box
+plan (`build_message_plan`) read only the plugin's own MESGs. So OWB's copy rendered `GetButtonPressed` as `-1`,
+"Finished - Travel Onward" never stopped VCG04, and the FNV story run failed leaving Goodsprings. A census over the
+FO3/FNV DLC exports found 21 such sites in 7 plugins: trap disarm and rearm boxes (Dead Money, Honest Hearts,
+Point Lookout), the schematics workbenches (Anchorage, Zeta), Broken Steel's artillery switch and `MQAPanelScript`
+vial choice, and OWB's chemistry set and VCG04.
+
 <a id="master-delays"></a>**A mod's copy of a master's quest script keeps the master's quest delay (2026-11-15, played).**
 No flash of light outside Doc Mitchell's house, and Sunny greeted with "Everything all right?" and never gave the quest.
 YUP ships its own `FALLOUTNV_VGenericTimerSCRIPT.pex` but does not override the `VGenericTimer` quest.
@@ -6839,9 +7078,11 @@ game: 29 PWATs on 27 water types.
 
 `fo4_import/spike/water_spells.py`. FNV's water names one spell (WATR XNAM,
 the actor effect). Drinking casts it, and the engine reads its radiation and
-health magnitudes into the water type (`TESWaterForm::InitItem`), so standing
-in the water costs the same rads every second. FalloutNV.esm's water names
-six spells:
+health magnitudes into the water type (`TESWaterForm::InitItem`), and standing
+in the water costs those rads × `fWadeRadiationDamageMult` every second
+(swimming: `fSwimRadiationDamageMult`; FalloutNV.esm and Fallout3.esm set
+both to 0.1). FalloutNV.esm's water names six spells (Fallout3.esm the
+same five irradiating ones):
 
 | FNV spell | Rads | Health | Water types |
 |---|---|---|---|
@@ -6857,7 +7098,10 @@ rads a second (10 in the Commonwealth's water). Each FNV spell becomes a copy
 of vanilla's clean or irradiated drinking spell with FNV's health and rads
 and its Hardcore thirst (200, or 30 with the perk, on FNV's own tests; FO4's
 drinking effect restored none), and a copy of `WaterRadiationHazard` at its
-rads. Placeable water and drinkable activators (sinks, toilets) use both.
+rads × the wading setting (Bad water 1 rad a second; the 10 written before
+2026-12-04 was 10× FNV's, [D35](fo4_found_differences.md#d35)). FO4 has
+one contact spell for wading and swimming; both settings are 0.1, so one
+value serves. Placeable water and drinkable activators (sinks, toilets) use both.
 Before, every irradiated water was `WaterRadiationDrinking` (3 rads, 15
 health) and `WaterRadiationHazard` (10 rads a second).
 
@@ -6921,7 +7165,9 @@ with a worldspace carry weather, 3 of their entries name a global.
 (pleasant, cloudy, rainy, snowy) and chance as a percentage × 10,000. FO4's
 is RDSA: a sound descriptor, the same flags, and chance as a fraction
 (0.01 to 1.0 in Fallout4.esm's 220 entries, median 0.05). So FNV's 200000
-is 0.20. A region with weather or sounds is written. Its music (RDMO,
+is 0.20. The flags test the weather's class, which our weathers take from
+FNV since [weather data](#weather-data); before, every converted weather was
+pleasant, so the 8 FNV entries for other weathers never played. A region with weather or sounds is written. Its music (RDMO,
 RDSI, RDSB) is left out; music comes from audio markers ([music](#music)). FNV's interior sound regions
 (`AudioInt*`) have no worldspace and reach interiors through acoustic
 spaces ([acoustic spaces](#acoustic-spaces)). The ledger site keeps its
@@ -7118,6 +7364,20 @@ The vertices clamped travel with the cached mesh (`MeshFiles.clamped`), and the
 build log counts them: `mesh vertices with a UV clamped to the half-float
 range`.
 
+## <a id="no-falloff"></a>Guns keep their damage at any range (not built)
+
+FNV's guns never lost damage with distance; Min/Max Range only steer its
+AI. FO4 multiplies a shot past Max Range by WEAP DNAM's `Damage -
+OutOfRange Mult` (offset 32, xEdit). Every gun copy kept its template's
+(Fallout4.esm WEAP census: 0.5 on 129, 0.7 on 24, 1.0 on 27, 0.1 on 6,
+0.0 on 29, -1.0 on 32, 0.8 on 5), so a creature gun past FNV's AI range
+(often 768–2000) and a human gun past FO4's dealt half or a tenth.
+`Equipment._gun` now writes 1.0 on every gun copy. Four Fallout4.esm
+weapon mods change that property (6): the laser muzzle splitters (MUL+ADD
+-0.5) and the plasma flamer barrels (SET 0.7). Each has a model, so a
+converted gun includes a per-gun copy of it, and the copy drops property 6
+with the cone properties (`guns.DROPPED_PROPERTIES`).
+
 ## <a id="nv-ammo"></a>Ammo subtypes, ammo effects and casings (built 2026-10-22, not played; creature-gun projectiles played 2026-10-28)
 
 `spike/ammo_mods.py`, `spike/ammo_casings.py`,
@@ -7199,9 +7459,23 @@ Fat Man, the alien blaster) also takes FNV's speed and gravity. FO4's
 bullets and lasers are hitscan beams, and their speed means nothing. An
 explosion is copied when the stand-in has the Explosion flag and FNV's
 projectile has one. The copy takes FNV's force, damage and radius as the
-outer radius, the inner radius scaled with it: the 40 mm grenade does 100
-(the Broadsider shell 550), the missile 200. Plasma stand-ins carry
-`ExplosionMissileShell` without the flag, so they still don't explode.
+outer radius: the 40 mm grenade does 100 (the Broadsider shell 550), the
+missile 200. Plasma stand-ins carry `ExplosionMissileShell` without the
+flag, so they still don't explode.
+
+<a id="explosion-falloff"></a>**Explosion falloff and flags (not built).**
+FO4 deals full damage inside an explosion's inner radius and falls off to
+the outer; FNV has one radius and falls off from the center. The copy kept
+the stand-in's inner radius scaled to FNV's, so a hit near the center did
+full damage. It now writes inner 0, which Fallout4.esm uses itself (28 of
+86 damaging explosions). The copy also took the stand-in's flags. Bits 1–6
+of EXPL DATA flags carry the same names in both games (xEdit): world
+orientation, knock down always, knock down by formula, ignore line of
+sight, push the source only, ignore image space swap. The copy now takes
+FNV's for those bits (`FNV_EXPL_FLAGS`) and keeps the stand-in's others
+(chain, vibration, placed object, underwater). Bit 0 differs (FNV's
+Radius in BS Units) and stays the stand-in's. FalloutNV.esm's 154
+explosions: 48 knock down by formula, 14 always, 20 ignore line of sight.
 
 <a id="projectile-looks"></a>**Projectile and explosion looks (built
 2026-11-30, not played).** Until then models, lights, sounds and impacts
@@ -7301,7 +7575,8 @@ FNV list and ammo FormIDs; existing records keep theirs.
 | DT - v | `ActorValues` ADD `FNV_AmmoDTReduction` v, plus `Enchantments` ADD `FNV_enchAmmoDT` |
 | DT x v | `ActorValues` ADD `FNV_AmmoDTMultiplier` v - 1, plus the enchantment |
 | Projectiles per shot n | `NumProjectiles` SET n (slugs 1, coin shot 8) |
-| Condition, fatigue | none; counted as `ammo effect left out` |
+| Condition x v | none on the mod; the condition rows multiply wear by v while its keyword is worn ([condition](fo4_condition.md#built)) |
+| Fatigue | none; counted as `ammo effect left out` |
 
 DT follows vanilla's armor-piercing receivers exactly: they add
 `enchModArmorPenetration` and the weapon actor value `ArmorPenetration`; the
@@ -7334,8 +7609,7 @@ member ranges, perk and multiplier. A group's perk is the FNV perk of
 entry point 57 for the skill of the first gun (lowest FormID) loading it.
 
 Not carried: FNV's projectiles' own explosions and speeds (each flies its
-Fallout 4 stand-in's, [above](#nv-projectiles)), `QNAM` (Fallout 4's HUD shows no abbreviation), condition effects (no weapon
-condition), the bean bag's fatigue, `NPCAmmoList` on the mods, and casings
+Fallout 4 stand-in's, [above](#nv-projectiles)), `QNAM` (Fallout 4's HUD shows no abbreviation), the bean bag's fatigue, `NPCAmmoList` on the mods, and casings
 for NPCs (FNV gives them to the player only). Swapping ammo needs the
 weapons workbench. Since 2026-10-22 no FNV weapon or round is a Fallout4.esm record itself
 (`item` mode): the 9mm and laser pistols, dynamite, the three mines, the
@@ -7347,7 +7621,7 @@ Cell" they shared names with other ammo. Rows in [drift](fo4_drift.md#recorded).
 
 **Region build (2026-10-22).** 36 of 79 weapons take the ammo slot (19
 lists): 65 ammo mods, 65 recipes, 10 more rounds made (the subtypes), 20
-condition effects and 1 fatigue effect left out; the casing quest tracks 51
+condition effects (since built: [condition](fo4_condition.md)) and 1 fatigue effect left out; the casing quest tracks 51
 rounds. 167 records added, none of the deployed build's 42,227 FormIDs
 moved (its ledger seeded the build). FO4 check: 0 errors; 1,790 of 1,790
 scripts compile.
@@ -7607,19 +7881,29 @@ duration.
   of its own, of radius `R * sqrt(boundary / 100)`, over the wider ones, with
   a day track and a night track. Only the stems' crossfade in step is lost.
 - **Dungeon sets and music types.** A dungeon set plays its explore loop.
-  An FNV MUSC naming a file plays it; one naming a folder, or none, is
-  silence.
+  A MUSC naming a file plays it; one naming a folder plays its files in
+  turn (a Cycle Tracks type of single tracks, as Fallout4.esm's MUSDungeonA);
+  one whose file or folder the game doesn't ship is silence. FNV ships no
+  default folders (`dungeon\`, `public\`, `base\`, `explore\`), so its default
+  types stay silent; FO3 ships them, and 237 FO3 interiors play them
+  (DefaultDungeon 174, DefaultPublic 34, DefaultBase 20, Tranquility Lane 7).
+  FNV's `TenpennyLobbyMusic` names a `.wav` neither game ships: silence.
 - **Interiors.** An interior's music (XCMO) is its audio marker's outer
   stem, else its MUSC's. Every built interior has exactly one marker.
 - **Outdoors.** Each audio marker becomes a music region: a 16-sided
   polygon of its radius, with the sound entry (RDAT type 7) naming the
   music (RDMO). Its priority is one over the highest wider zone it overlaps
   (10 for the widest), so a town's zone wins over the desert around it. Every cell it reaches
-  lists it (XCLR). The worldspace's music (ZNAM) is silence, as FNV is
-  between zones.
+  lists it (XCLR). The worldspace's music (ZNAM) is its own ZNAM's, else
+  the default music (DOBJ DATA slot 9, DefaultExplore in both games), read
+  from the source plugin since the export drops WRLD ZNAM and DOBJ. FNV's
+  `explore\` isn't shipped, so FNV stays silent between zones as before;
+  FO3's 32 worldspaces play explore music (25) or their own (7).
+  Exterior cell XCMO (FO3 107, mostly Tranquility Lane) is not written.
 - **Files and sources.** Music files convert to `Data\Music\FNV` with the
-  sound jobs. Media sets, controllers and markers are read from
-  FalloutNV.esm (the export does not decode MSET or ALOC).
+  sound jobs. Media sets, controllers, markers, worldspace music and the
+  default objects are read from the source plugin (the export does not
+  decode MSET, ALOC, WRLD ZNAM or DOBJ).
 - **Region music.** No FNV, FO3 or DLC region has any (RDMO), so there is
   none to convert.
 
@@ -7834,10 +8118,18 @@ does after the perks and whatever the weapon's factor; the owner tab tests
 FO3 and FNV have no critical meter: every hit rolls (above). FO4's meter
 added banked criticals on top of that roll, and its "CRIT" bar showed in
 V.A.T.S. (the user asked for it gone, 2026-11-29). Two pieces:
-- **Charge 0.** `combat_feel.CRIT_CHARGE` writes `fVATSCriticalChargeBase`
-  and `fVATSCriticalChargeMult` as 0, so the meter never fills. Not yet
-  checked: whether a weapon's Critical Charge Bonus still adds charge with
-  both at 0.
+- **Charge 0.** `combat_feel.CRIT_CHARGE` writes `fVATSCriticalChargeBase`,
+  `fVATSCriticalChargeMult` and `fVATSCriticalChargeBonusMult` as 0, so the
+  meter never fills. The third is Fallout4.exe's own (in its setting table,
+  not in Fallout4.esm), so the build writes it as a new GMST. Without it a
+  weapon's CRDT Critical Charge Bonus, which carries FNV's Crit % Mult,
+  still added about 1 per V.A.T.S. hit (not built).
+- **Not carried: FO3's condition term.** Fallout3.exe multiplies crit
+  chance by the weapon's condition tenth (full × 1.0, half × 0.5). A perk
+  condition cannot read a weapon's health in Fallout 4
+  (`GetItemHealthPercent` gives -1, [condition spike](fo4_condition.md#spike-results)),
+  so it would need a keyword on each condition tier mod and a multiplying
+  entry after the perk's additions, whose order FO4 does not document.
 - **Hidden.** The bar is `BottomCenterGroup_mc.CritMeter_mc` in
   `HUDMenu.swf`, not part of the V.A.T.S. menu (`VATSMenu.swf` has only the
   execute button). `fo4_import/crit_meter` builds `F3NV_NoCritMeter.swf`
@@ -7885,7 +8177,8 @@ and the living target has not detected it (0x9B7060), then:
 - multiplies the hit's damage (0x9B73D0) by
   `fCombatDamageBonusMeleeSneakingMult` (the engine's 5; FalloutNV.esm
   leaves it) with no weapon or a hand-to-hand or melee one (animation
-  types 0-2, 0x6450C0), else by `fCombatDamageBonusSneakingMult` (1).
+  types 0-2, 0x6450C0), else by `fCombatDamageBonusSneakingMult` (2 in
+  FalloutNV.esm; the engine's default is 1, and the code reads the plugin's).
   `fDamageSneakAttackMult` is registered but never read.
 
 FO4 multiplies a sneak attack's damage by its own `fCombatSneak*Mult` (guns
@@ -7901,6 +8194,21 @@ FO4 multiplies a sneak attack's damage by its own `fCombatSneak*Mult` (guns
   FNV animation type (its keyword), else 5 (FO4's fists and creatures'
   attacks carry no FNV keyword, and FNV counts no weapon as melee). This
   replaces FO4's 2 and 3 for everyone holding the perk.
+
+<a id="sneak-skill"></a>**Sneak skill (built 2026-12-04, not yet played).**
+FO3/FNV hide a sneaking actor on its Sneak skill (FNV adds a level and a
+new-player term against the player; the mechanics branch's
+`fallout_detection.md`).
+Fallout4.exe's detection (0xcc00c0) uses 5 x Agility plus the formless Sneak
+actor value 0x37F (read at 0xcc087b), which nothing in Fallout4.esm sets;
+perk entry Mod Detection Sneak Skill (57; two tabs, sneaker and detector) is
+applied to it at 0xcc08b1. Both games subtract it from a 10–90 perception
+term, so the scales match one to one. `spike/sneak_skill.py` gives
+`FNV_CombatRules` two unconditioned entries, Add Actor Value Mult: the
+helper's Sneak x 1 and Agility x −5. The player and every NPC (their FNV
+Sneak is in their PRPS) hide on their FNV skill; a creature on 0, since FNV
+reads no creature Stealth byte (`tescreature.cpp` only saves it). Not
+converted: FNV's level and new-player terms and its armor penalty.
 
 <a id="weapon-poisons"></a>**Weapon poisons (built 2026-10-29, not yet played).** FNV counts an
 ingestible a poison when every effect is hostile (MGEF flag 0x4; JIP's
@@ -8114,7 +8422,8 @@ Fallout 3's in places:
 
 - **Damage** (0x644CE0): every weapon but hand-to-hand (animation type
   0) does base x (`fDamageSkillBase` + 0.01 x skill x `fDamageSkillMult` x
-  the condition penalty), then the attacker's Calculate Weapon Damage perks.
+  the condition penalty). The attacker's Calculate Weapon Damage perks come
+  later, after DT, in the armor step (0x9B5A30), not here.
   FalloutNV.esm sets 0.5 and 0.5: half damage at skill 0, full at 100. The
   skill is the weapon's (its DNAM skill), 100 with no weapon. The condition
   penalty scales only the skill part; the condition plugin's own damage

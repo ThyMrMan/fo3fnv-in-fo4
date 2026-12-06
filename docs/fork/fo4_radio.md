@@ -90,6 +90,14 @@ Non-Pipboy (casino and Tops lounges, Hanlon's broadcast, ED-E's): step 3.
   (`GetRadioFrequency` is for receivers). Everywhere (or no radius) Ignores
   Distance Checks, as vanilla's global stations; a radius weak from
   where FNV's static begins (radius x (1 - static %)) out to the radius.
+  Linked Interiors and Current Cell Only (FO3: the two Vault 101 PA
+  references and the two HD house radios; FNV: two, Repcon's among them)
+  are not placed in the worldspace: they stay in their own cell with a
+  17,800 radius, the widest of Fallout4.esm's 16 interior transmitters that
+  heed distance. Until 2026-12-04 they ignored distance like Everywhere, so
+  the Vault 101 PA system played across the whole Capital Wasteland (the
+  outside broadcast is its own reference, `MS16Vault101ExternalRadioREF`,
+  25,000 around the vault door).
 - Every other talking activator is still left out (counted).
 
 <a id="band"></a>**Past the band's top (2026-11-20, not yet played).** FO3 places 18
@@ -250,7 +258,8 @@ from Fallout4.exe; fix played 2026-10-22).**
   listened to, held one line for 228 s. The loop is therefore the failsafe
   working as designed, not a fault, and silent intercoms are a separate
   issue ([talking activators](fo4_pipeline.md#talking-activators)). Every
-  line said this way still runs its result script.
+  line said this way still ran its result script, until programs waited
+  for a listener ([below](#heard)).
 
 <a id="steps-model"></a>**Every station as steps (built 2026-10-22; Radio
 New Vegas played 2026-10-22: news, sign-off, song intro and songs in
@@ -340,6 +349,28 @@ stations do, so a playlist's song history keeps up. Heard checks that the
 radio is on, the player is in range, and the player is tuned to the
 transmitter's frequency, which comes from the `F3NV_RadioStation` script
 on the transmitter base.
+
+**Programs wait for a listener (built 2026-12-02, not yet played).** The
+original FNV opening, recorded from New to VCG01 110
+([the diff](fo4_source_recording_plan.md#diff)), begins no radio line in
+five minutes; ours began 44 to 47 per station, every 5 s, each running
+its result script. A program no script starts (not `OnDemand`) now
+begins, and moves to its next step, only while `F3NV_RadioPlaylist.Heard`:
+
+- the transmitter is enabled (`SetBroadcastState`), and
+- `Game.IsPlayerListening(<frequency>)` (Pip-Boy on, tuned to it, in
+  range), or one of the station's receivers is on, in the player's
+  worldspace or interior cell, and within 2,500 units (the jukebox sound
+  model's silent distance, `RECEIVER_OUTPUT`). The receivers are every
+  placed radio naming the station (`Receivers`, now filled for every
+  program; only an on-demand program switches them on), and SetNPCRadio's.
+
+The 5 s timer checks it, so tuning in starts RadioHello within 5 s.
+`F3NV_Radio.Heard`, the message guard, asks the program the same
+question. A script-started program (`StartRadioConversation`) plays as
+asked. Placed radios this touches, FalloutNV.esm: Mojave Music 49, Radio
+New Vegas 39, Black Mountain 19, NCR Emergency 6; the lounges (heard only
+through radios) Repcon 36, Gomorrah 21, Ultra-Luxe 19, Tops 17, Hanlon 7.
 
 <a id="line-stations"></a>**A station its lines name (2026-11-07; built,
 not played).** A program went only to a quest whose own condition names its

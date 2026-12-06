@@ -23,7 +23,7 @@ from fo4_import.base.support_records import pack_global, pack_mesg, pack_script_
 from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import COMPARE, LIMBS, NEEDS, effect_pair, fnv_effects
@@ -65,17 +65,14 @@ SURVIVAL_OFF = "Hardcore Mode replaces Survival's hunger, thirst, sleep, illness
 GET_VALUE, GLOBAL_VALUE = C.FO4.index('GetValue'), C.FO4.index('GetGlobalValue')
 
 
+def time_scale(export_dir: Path) -> float:
+    """The source game's TimeScale global (game seconds a real second)."""
+    return next(float(r['FLTV.Value']) for r in export_records(export_dir, 'GLOB') if r.get('EditorID') == TIMESCALE)
+
+
 def per_hour(export_dir: Path) -> list:
-    """Each need's FNV points per game hour, from RATES and TimeScale."""
-    scale = next(float(r['FLTV.Value']) for r in export_records(export_dir, 'GLOB') if r.get('EditorID') == TIMESCALE)
-    return [3600.0 / scale / _setting(export_dir, *rate) for rate in RATES]
-
-
-def _setting(export_dir: Path, name: str, default):
-    """GMST `name`'s value in the export, else `default` (FalloutNV.exe's)."""
-    rec = next((r for r in export_records(export_dir, 'GMST') if r.get('EditorID') == name), {})
-    value = rec.get('DATA.Value', default)
-    return value if isinstance(default, str) else float(value)
+    """Each need's FNV points per game hour, from RATES and time_scale()."""
+    return [3600.0 / time_scale(export_dir) / setting(export_dir, *rate) for rate in RATES]
 
 
 def stages() -> list:
@@ -158,7 +155,7 @@ class Hardcore:
                   'SurvivalRules': ('objects', [vanilla[r] for r in SURVIVAL_RULES]),
                   'PerHour': ('floats', per_hour(self.export_dir)),
                   'Thresholds': ('floats', [float(t) for need in self.stages for t, _ in need]),
-                  'SleepRestore': ('float', _setting(self.export_dir, *SLEEP_RESTORE))}
+                  'SleepRestore': ('float', setting(self.export_dir, *SLEEP_RESTORE))}
         vmad = quest_fragments('', [], scripts=[(SCRIPT, objects, values)])
         self.builder.writer.add_record('QUST', pack_script_quest(self.quest, 'FNV_Hardcore', vmad))
         self.builder.counts['Hardcore stages'] = len(potions)
@@ -181,7 +178,7 @@ class Hardcore:
 
     def _message(self, name: str, text: str = None, buttons: list = ()) -> int:
         """Message `name` (a notification, a box with `buttons`), its text FNV's setting `name` unless given."""
-        text = text or _setting(self.export_dir, name, DEFAULT_TEXT.get(name, name))
+        text = text or setting(self.export_dir, name, DEFAULT_TEXT.get(name, name))
         fid = self.builder.writer.derive_formid(SITE, name)
         self.builder.writer.add_record('MESG', pack_mesg(fid, f'FNV_Hardcore{name[0].upper()}{name[1:]}', '', text,
                                                          int(bool(buttons)), list(buttons)))

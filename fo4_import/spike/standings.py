@@ -29,7 +29,7 @@ import struct
 from fo4_import.base.source import plugin_name
 from fo4_import.base.support_records import pack_event_quest, pack_global, pack_story_node
 from fo4_import.base.vmad import object_scripts, quest_fragments
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import records as R
 from fo4_import.spike.reputation import KARMA_KEY
 from tes5_import.base.tes5_reader import first_sub, walk
@@ -54,6 +54,11 @@ DATA_TYPES = ('NPC_', 'CREA', 'LVLN', 'LVLC', 'FACT', 'REPU', 'GMST')
 #: F3NV_FalloutStandings' disposition properties -> the game settings they hold (fo4_pipeline.md#disposition).
 DISPOSITION_SETTINGS = {'DispositionBase': 'fDispActorCharBase', 'DispositionActorMult': 'fDispActorCharMult',
                         'DispositionPlayerMult': 'fDispTargetCharMult'}
+#: F3NV_FalloutStandings' karma change texts -> the game settings they hold.
+KARMA_TEXTS = {prop: f's{prop}' for prop in ('KarmaMajorGained', 'KarmaMajorLost', 'KarmaMinorGained', 'KarmaMinorLost')}
+#: The change past which karma is major (iKarmaChangeThreshold, the engine's default); the sounds a change plays.
+KARMA_MAJOR = ('iKarmaChangeThreshold', 250)
+KARMA_SOUNDS = {'KarmaUp': 'UIKarmaUp', 'KarmaDown': 'UIKarmaDown'}
 
 
 def quest_id(builder) -> int:
@@ -80,7 +85,7 @@ class Standings:
 
     def __init__(self, builder, export_dir: Path):
         """The character data of `export_dir`'s game, for `builder`."""
-        self.builder, self.game = builder, game_of(str(export_dir))
+        self.builder, self.game, self.export_dir = builder, game_of(str(export_dir)), export_dir
         by_type = {sig: list(export_records(export_dir, sig)) for sig in DATA_TYPES}
         self.doc = character_data(by_type, [], plugin_name(export_dir), self.game)
         self.settings = {r.get('EditorID'): r.get('DATA.Value') for r in by_type['GMST']}
@@ -91,6 +96,8 @@ class Standings:
         quest = quest_id(self.builder)
         objects, values = self._lists(), self._amounts()
         objects.update(Karma=self.builder.reputation_slots[KARMA_KEY], ActorTypeNPC=keyword(self.builder.fo4, NPC_KEYWORD))
+        objects.update({prop: self.builder.sounds.named(edid) for prop, edid in KARMA_SOUNDS.items()})
+        values.update(self._karma_texts())
         vmad = quest_fragments('', [], aliases=[(0, quest, [(PLAYER_SCRIPT, {}, {})])], scripts=[(SCRIPT, objects, values)])
         writer.add_record('QUST', R.pack_qust(quest, 'FNV_Standings', '', 0, [], 'Player', PLAYER, vmad))
         for event, (script, parent) in EVENTS.items():
@@ -140,6 +147,11 @@ class Standings:
         fid = self.builder.writer.derive_formid(SITE, name)
         self.builder.writer.add_record('FLST', R.pack_flst(fid, f'FNV_Standings{name}', forms))
         return fid
+
+    def _karma_texts(self) -> dict:
+        """The KARMA_TEXTS strings and KARMA_MAJOR, masters' settings too."""
+        out = {prop: ('string', setting(self.export_dir, edid, '')) for prop, edid in KARMA_TEXTS.items()}
+        return {**out, 'KarmaMajorChange': ('float', setting(self.export_dir, *KARMA_MAJOR))}
 
     def _amounts(self) -> dict:
         """The script's value properties: the amounts (amount_table), the disposition settings the game has

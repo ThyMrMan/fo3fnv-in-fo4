@@ -9,7 +9,8 @@ RewardPlayerXP); the character menus, which Skyrim sends as SKSE mod events,
 become one custom event from the F3NV_CharacterEvents helper. IsAnimPlaying is the
 anim_playing_falloutnv handler's, not a row. IsPlayerInRegion reads
 the region's watch global (fo4_regions.md#built); GetTalkedToPC the TalkedToPC helper value (fo4_pipeline.md#talked-to-pc);
-IsHardcore, IsAlwaysHardcore and SetHardcore the game's Hardcore quest (fo4_hardcore.md#built); the casino
+IsHardcore, IsAlwaysHardcore and SetHardcore the game's Hardcore quest (fo4_hardcore.md#built);
+IncrementScriptedChallenge the game's challenges quest (fo4_pipeline.md#challenges); the casino
 openers, GetCasinoWinningsLevel and AddCardToPlayer the casino bank (fo4_casino_plan.md#records-built);
 EvaluatePackage ends an NPC chat its new package ends (fo4_pipeline.md#evp-ends-npc-chats).
 
@@ -18,7 +19,8 @@ See: docs/fork/fo4_spikes.md#spike-3-target
 
 from script_convert.command_rows import ACTOR, AV, COMMAND_ROWS, MAP, OBJREF, RAW, Cmd
 from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT,
-                                   HEALTH_RESET, SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, av_property)
+                                   HEALTH_RESET, SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, STANDINGS_PROPERTY,
+                                   STANDINGS_SCRIPT, av_property)
 
 #: The script-package quest a converted script reaches (Cmd self_type).
 SCRIPT_PACKAGES = (SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT)
@@ -35,6 +37,8 @@ _CHARACTER = (CHARACTER_PROPERTY, CHARACTER_SCRIPT)
 _CONTROLS = (CONTROLS_PROPERTY, CONTROLS_SCRIPT)
 #: FNV's Hardcore mode: the game plugin's quest (fo4_import/spike/hardcore.py), filled by name.
 _HARDCORE = ('TES4Hardcore', 'F3NV_Hardcore')
+#: FNV's challenges: the game plugin's counting quest (fo4_import/spike/challenges.py HUB_PROPERTY), filled by name.
+_CHALLENGES = ('TES4Challenges', 'F3NV_Challenges')
 #: FNV's casino bank (fo4_import/casino/records.py), filled by name; a casino (CSNO) is its F3NV_CasinoData quest.
 _CASINO, _CASINO_DATA = ('TES4Casino', 'F3NV_Casino'), {0: 'F3NV_CasinoData'}
 
@@ -88,6 +92,14 @@ _KEPT_STATE = {
     'hasbeeneaten': Cmd('TES4Polyfill.HasBeenEaten({ref})', OBJREF, flags='bare_bool cmp_bool zero_arg'),
 }
 
+#: FO3/FNV weather commands keeping their override flag. See: docs/fork/fo4_pipeline.md#weather-override
+_WEATHER = {
+    'forceweather': Cmd('{p0}.ForceActive({b1})', types={0: 'Weather'}, defaults={1: '0'}),
+    'fw': Cmd('{p0}.ForceActive({b1})', types={0: 'Weather'}, defaults={1: '0'}),
+    'setweather': Cmd('{p0}.SetActive({b1}, False)', types={0: 'Weather'}, defaults={1: '0'}),
+    'sw': Cmd('{p0}.SetActive({b1}, False)', types={0: 'Weather'}, defaults={1: '0'}),
+}
+
 #: TES4 command -> its Fallout 4 row, then keyed by the Skyrim row it replaces.
 FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'menumode': Cmd('TES4Polyfill.MenuMode({i0})', defaults={0: '0'}),
@@ -127,10 +139,12 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'sexchange': Cmd('TES4Polyfill.SetSex({ref}, "{s0}")', ACTOR, defaults={0: '-1'}, flags='actor_only zero_arg'),
     'agerace': Cmd('TES4Polyfill.AgeRace({ref}, {i0})', ACTOR, flags='actor_only'),
     'showtraitselectmenu': _menu('traits', '0.0', flags='zero_arg'),
-    'rewardkarma': Cmd('TES4Polyfill.ModKarma(TES4Karma, {f0})', self_type=('TES4Karma', 'GlobalVariable')),
+    'rewardkarma': Cmd(f'{STANDINGS_PROPERTY}.ModKarma({{f0}})', self_type=(STANDINGS_PROPERTY, STANDINGS_SCRIPT)),
     'unlockchallenge': Cmd('F3NV_Challenges.Unlock({p0})', types={0: 'GlobalVariable'}),
     'removerecurringfromchallenge': Cmd('F3NV_Challenges.StopRecurring({p0})', types={0: 'GlobalVariable'}),
     'getchallengecompleted': Cmd('F3NV_Challenges.Completed({p0})', types={0: 'GlobalVariable'}),
+    'incrementscriptedchallenge': Cmd(f'{_CHALLENGES[0]}.Scripted({{p0}})', types={0: 'GlobalVariable'},
+                                      self_type=_CHALLENGES),
     'addnote': Cmd('Game.GetPlayer().AddItem({p0}, 1, False)', types={0: 'Form'}),
     'removenote': Cmd('Game.GetPlayer().RemoveItem({p0}, 1, True)', types={0: 'Form'}),
     'gethasnote': Cmd('Game.GetPlayer().GetItemCount({p0})', types={0: 'Form'}),
@@ -166,7 +180,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
                          self_type=_av('TalkedToPC'), flags='actor_only zero_arg cmp_bool'),
     'gettalkedtopcp': Cmd(f'({{ref}}.GetValue({av_property("TalkedToPC")}) != 0.0)', ACTOR,
                           self_type=_av('TalkedToPC'), flags='actor_only zero_arg cmp_bool'),
-    **_NATIVES, **_KEPT_STATE,
+    **_NATIVES, **_KEPT_STATE, **_WEATHER,
 }.items()}
 
 

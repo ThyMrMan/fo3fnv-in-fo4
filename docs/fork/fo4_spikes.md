@@ -2382,8 +2382,10 @@ moving statics, 22 static collections, 11 misc items, 6 lights, 6 sounds,
     NukaColaAddCap → NukaColaBottlecapAdder, IncreaseSkill* → a copy of
     Rad-X's timed boost (FortifyResistRadsRadX, archetype 5; actor value
     at DATA 0x44, per xEdit) on the helper plugin's skill actor value. An
-    effect gated on HasPerk is read as without the perk (magazines keep
-    their +10 for 60 s). Dropped: Hardcore needs, chem stats, limbs,
+    effect gated on HasPerk was read as without the perk (magazines kept
+    their +10 for 60 s); since superseded: HasPerk is now written as FO4's
+    on the effect, so all four magazine variants match FNV
+    ([consumable effects](fo4_pipeline.md#consumable-effects)). Dropped: Hardcore needs, chem stats, limbs,
     scripted effects (counted per effect in the build).
   - Ammunition: FNV's name, model, value and weight over FO4's Ammo556
     (projectile, keyword, sounds).

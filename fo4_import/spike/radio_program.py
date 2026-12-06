@@ -183,8 +183,9 @@ class Program:
 
     def build(self, form_map: dict, host: int, station: dict, receivers: tuple = ((), 0)) -> 'tuple | None':
         """(aliases, topic blobs, scenes, quest scripts): the Host alias, a topic per FNV topic reached, a scene per
-        step and F3NV_RadioPlaylist; `receivers` is (references its on-demand program switches on, the receiver
-        activator SetNPCRadio places or 0). None when no line converts."""
+        step and F3NV_RadioPlaylist; `receivers` is (the station's placed receivers, which it is heard through and
+        an on-demand program switches on; the receiver activator SetNPCRadio places, or 0). None when no line
+        converts."""
         ids = [self.builder.new_id(self._scene_key(step)) for step in self.steps]
         reached = list(dict.fromkeys(topic for step in self.steps for topic in step))
         made = {topic: blob for topic in reached for blob in [self._topic(topic, form_map)] if blob}
@@ -198,8 +199,8 @@ class Program:
         names = [self.builder.say.dials.get(step[0], {}).get('EditorID', step[0]) for step in self.steps]
         values = {'Steps': ('objects', ids), 'StepTopics': ('strings', names)}
         placed, npc = receivers
-        if self.on_demand:
-            values.update(OnDemand=('bool', True), Receivers=('objects', list(placed)))
+        values.update({'OnDemand': ('bool', True)} if self.on_demand else {})
+        values.update({'Receivers': ('objects', list(placed))} if placed else {})
         runner = (PLAYLIST_SCRIPT, {'Program': ids[0], **({'NPCReceiver': npc} if npc else {})}, values)
         return [host_alias], [blob for blob, _ in made.values()], scenes, [runner]
 
