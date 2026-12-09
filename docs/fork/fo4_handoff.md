@@ -114,10 +114,23 @@ confirms the backlog. Five were written in `tests/story/zz_mechanics/`:
   RewardKarma is a different console line in each game, and `run` has no
   per-game form).
 
-## <a id="batch-2026-12-09b"></a>Second batch of 2026-12-09 (in code, not built)
+## <a id="batch-2026-12-09b"></a>Second batch of 2026-12-09 (release f3nv-0.27)
 
-Nine agents, each in its own worktree, handed back a patch. All are merged
-into the main checkout, uncommitted. Each one's targeted tests pass, and 302
+Committed as `b00b8caa`. The first build (`temp/test_queue/2026-12-09_batch2.log`)
+stopped after ThePitt because code changed under it. It was rebuilt with the
+fixes below through `build_plan --run`, and then queued
+`temp/queue_batch3_2026-12-09.json` on the laptop
+(`temp/test_queue/2026-12-09_batch3.log`).
+
+Added after the commit, from Ghidra reads of the exes:
+
+| Rows | Fix | Needs |
+|---|---|---|
+| [D2](fo4_found_differences.md#d2), [D34](fo4_found_differences.md#d34) crime, second pass | murder flags every Track Crime faction unseen; assault only the factions the victim or a detecting member shares; Minor Crime weapons (`FNV_MinorCrime`) flag nothing; `SendAssaultAlarm` picks its victim as FNV does | import, `--scripts-only` for every masterless plugin (shared `TES4_FalloutCrime.psc`, never compiled for Skyrim here); new case `zz_crime/03_murder` |
+| [D37](fo4_found_differences.md#d37) flee | FNV's threshold T(tier) − m and its confidence boosts | F3NV.dll 6 (`flee.cpp`), import, `--scripts-only` |
+
+Nine agents, each in its own worktree, handed back a patch. All were merged
+into the main checkout. Each one's targeted tests pass, and 302
 pass together after the merge; `test_formid_determinism` passes. The 8 changed
 FO4 static scripts compile together with FO4's own compiler. No existing FormID moves;
 the new records (keywords, the leveling globals and perk entries, the derived
@@ -127,7 +140,7 @@ built or played.
 | Rows | Fix | Needs |
 |---|---|---|
 | [D53](fo4_found_differences.md#d53) NPC fight | no converter bug: the bash is −7 like every attack; Stockholm's own FO3 script pushed him; the case's `setav aggression` fails in FO4 | rerun `10_no_stagger` |
-| [D2](fo4_found_differences.md#d2), [D34](fo4_found_differences.md#d34) crime | CRIF on every actor; a major crime angers every crime faction of the victim; `SendAssaultAlarm` honors its faction | import, `--scripts-only` every masterless plugin |
+| [D2](fo4_found_differences.md#d2), [D34](fo4_found_differences.md#d34) crime | CRIF on every actor (the second pass above replaced the hostility rule) | import, `--scripts-only` every masterless plugin |
 | [D36](fo4_found_differences.md#d36), [D28](fo4_found_differences.md#d28) stats | Medicine and Survival scale healing (entry 29); melee + STR ÷ 2; poison resistance; FNV speed penalties; Hardcore sleep | import, `--scripts-only` |
 | [D18](fo4_found_differences.md#d18) leveling | kill XP tiers, level cap, INT clamp, level-up menu at once | import (FO3, FNV, Broken Steel), `--scripts-only` |
 | [D29](fo4_found_differences.md#d29) damage | FNV multipliers after DT, block DT | F3NV.dll (`tes_runtime/fo4_condition/build.bat`), FNV import, `--scripts-only` |
@@ -256,19 +269,3 @@ name) or the FO3-only paths beside it, and their tests are in
   - FO4 has `fAggroRadiusViolatedWarnAttackRadiusMult` 0.33 and
     `fAggroRadiusViolatedAttackRadiusMult` 0.67, read at 0xd11d20 for shots
     fired near an actor. They aren't used for an approach.
-
-## Uncommitted work
-
-The tree has many uncommitted changes. Most come from earlier sessions and
-are the user's to commit after testing in game. This line of work touched:
-
-- `tes5_import/record_types/actors_falloutnv.py` and `actor_common.py`: the
-  aggro radius;
-- `fo4_import/spike/actor_data.py`, `creatures.py` and `npcs.py`: the AIDT
-  takes the settings;
-- `fo4_import/spike/combat_feel.py`: own mines carried; hit barks taken back
-  out;
-- `tests/test_import.py` (the aggro radius test);
-- `tests/story/zz_mechanics/` (new);
-- the docs linked above, with the new `fo4_found_differences.md` and
-  `fo4_d1_kendall_plan.md`.

@@ -1,0 +1,17 @@
+# D2 (fo4_found_differences.md): a murder makes every crime-tracking faction of the victim the player's enemy,
+# seen or not (Fallout 3's murder alarm flags the victim's own factions before it looks for witnesses).
+# Moira Brown is killed by the player from the console in her shop; her crime-tracking factions are
+# MegatonCrimeFaction and MegatonResidentFaction.
+case crime_murder
+load f3nvtest_cg04_exit_male
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+check until 10 GetPCEnemyofFaction {Fallout3.esm:0004BB91} == 0 | D2 MegatonCrimeFaction calm first
+run {Fallout3.esm:0002D2BC}.kill player
+check until 10 {Fallout3.esm:0002D2BC}.GetDead == 1 | D2 Moira Brown killed by the player
+check until 10 GetPCEnemyofFaction {Fallout3.esm:0004BB91} == 1 | D2 MegatonCrimeFaction turns on the player
+check until 10 GetPCEnemyofFaction {Fallout3.esm:000043F7} == 1 | D2 so does MegatonResidentFaction
+end

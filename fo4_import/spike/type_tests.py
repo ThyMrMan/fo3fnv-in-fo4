@@ -16,7 +16,7 @@ import struct
 from fo4_import.base.install import source_walk
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.gun_spread import FIXED_CONE, gun_spread
+from fo4_import.spike.gun_spread import FIXED_CONE, FLAGS2, gun_spread
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 
@@ -43,6 +43,8 @@ CRDT_MULT, DNAM_FLAGS1, AUTOMATIC, DNAM_FIRE_RATE = 4, 12, 0x2, 64
 FACTORED, FACTOR_PREFIX = 'FNV_CritFactored', 'FNV_CritFactor_'
 #: FNV WEAP DNAM offsets of the Strength and skill requirements (u32), and their keywords' prefixes.
 DNAM_STRENGTH_REQ, DNAM_SKILL_REQ, STRENGTH_REQ, SKILL_REQ = 168, 200, 'FNV_StrengthReq_', 'FNV_SkillReq_'
+#: FNV WEAP DNAM Flags2 Minor Crime (an assault with it angers only the victim), and the keyword marking it.
+FNV_MINOR_CRIME, MINOR_CRIME = 0x10, 'FNV_MinorCrime'
 #: derive_formid site of the keywords (key: EditorID); vanilla WeaponType*/ActorType* keywords' TNAM.
 SITE, KIND = 'FNV type keyword', 0
 #: form_map key of the build's TypeKeywords (say_topics.conditions_of).
@@ -89,7 +91,7 @@ class TypeKeywords:
 
 def weapon_names(subs: dict) -> tuple:
     """Keyword EditorIDs of an FNV weapon: its animation type and skill (DNAM), its critical factor (crit_factor),
-    its requirements, and FIXED_CONE for a gun of several projectiles."""
+    its requirements, FIXED_CONE for a gun of several projectiles, and MINOR_CRIME for a Minor Crime weapon."""
     dnam = subs.get(b'DNAM', b'')
     if len(dnam) < DNAM_SKILL + 4:
         return ()
@@ -97,8 +99,10 @@ def weapon_names(subs: dict) -> tuple:
     out = (anim_keyword(anim),) if anim < len(ANIM_TYPES) else ()
     found, spread = crit_factor(subs), gun_spread(dnam)
     fixed = (FIXED_CONE,) if spread and spread.wobble and spread.fixed else ()
+    flags2 = struct.unpack_from('<I', dnam, FLAGS2)[0] if len(dnam) >= FLAGS2 + 4 else 0
+    minor = (MINOR_CRIME,) if flags2 & FNV_MINOR_CRIME else ()
     return fixed + out + ((skill_keyword(skill),) if 0 <= skill < len(C.FNV_AV_NAMES) else ()) + (
-        (FACTORED, found[0]) if found else ()) + requirement_names(dnam)
+        (FACTORED, found[0]) if found else ()) + requirement_names(dnam) + minor
 
 
 def requirements(dnam: bytes) -> tuple:

@@ -5,6 +5,116 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.27 (2026-12-09)
+
+The game's rules now follow Fallout 3's and New Vegas's: crime, karma,
+leveling, healing, damage, staggering, Speech checks, prices, vendors,
+quests, radio, music and weather. Each fix comes from recording the original
+games and comparing them with ours. Many were checked by the automated test
+runs (noted below); **none has been played by hand yet.**
+
+**After upgrading:** export Fallout 3 and New Vegas again (the export now
+reads more of each record), then rebuild both games and every DLC and mod
+("Rebuild what changed" on each). Records and scripts change everywhere, and
+`F3NV.dll` and Cleanroom UI's DLLs are new ("Install the F4SE plugin").
+Saves keep working. A game started before keeps Fallout 4's day length; a
+new game gets the original's.
+
+### Crime and karma
+- **Crimes anger factions, by the original's rules.** Every NPC and creature
+  now belongs to a crime faction; before, attacking someone angered no faction
+  at all. Murdering a person (by you or a companion) turns every crime faction
+  of the victim hostile, seen or not. An assault turns a faction hostile only
+  when the victim or one of its members nearby saw it. Weapons the original
+  marks as a minor crime (the Mesmetron) anger no one.
+- **Faction alarms work as in New Vegas.** A script that raises an alarm (the
+  NCR sniffers, for example) now picks who raises it as New Vegas does, and
+  that person's factions turn hostile if they saw you.
+- **Stealing costs karma** (−5, by the owner): checked in the test runs with
+  Moira's whiskey.
+- **Karma changes show their message and sound,** and stay within ±1000.
+  New Vegas's reputation follows its own rules (silent sets, 1–5 steps).
+- **Fallout 3 kills change karma** as Fallout 3 does. Contract Killer and
+  Lawbringer work: checked in the test runs (an ear and a finger drop).
+
+### Leveling and the player
+- **Kill XP is the original's:** set by the victim's level (people 10–50,
+  creatures 1–50), with no bonus from Intelligence.
+- **Level cap:** Fallout 3 20 (30 with Broken Steel), New Vegas 30, plus 5
+  for each story DLC installed. XP stops at the cap.
+- **The level-up menu opens by itself** once no menu or conversation is
+  open, as in New Vegas.
+- **Stimpaks heal more with Medicine** (×3 at 100), in both games; in New
+  Vegas food and drink (and Hardcore needs) scale with Survival.
+- **Strength adds flat melee damage** (Strength ÷ 2), Endurance gives poison
+  resistance, and in New Vegas heavy armor, medium armor and big guns slow
+  you as they did.
+- **Hardcore sleep** no longer heals you fully. **Well Rested** is no longer
+  given twice.
+- **Skill books, Educated, Hoarder** and other perks match: Fallout 3 books
+  give 1 point, Educated gives 3 in Fallout 3. Activate perks and perks that
+  add items on a kill now work.
+- **Days are the original's length** (TimeScale 30), carry weight and falling
+  damage use the original's numbers, and V.A.T.S. uses Fallout 4's own timing
+  again.
+
+### Combat
+- **Hits no longer stagger.** Neither game staggers on an ordinary hit; ours
+  did on almost every one. Creature bites checked in the test runs: no
+  staggers.
+- **In New Vegas, Damage Threshold comes before ammo and perk bonuses,** as
+  in the original (so a bonus can't push a shot through armor it couldn't
+  pass), and **blocking adds DT.**
+- **Enemies no longer attack the moment you step inside their aggro
+  radius;** they warn first, attacking only at half of it, as in the
+  originals (no instant attack in the test runs).
+- **Weapon enchantments** (the Legate's swords, Mean Sonofabitch) and
+  scripted pushes have their original strength.
+- **Guns lose no damage with distance,** explosions fall off from their
+  center, and the Stealth Boy hides you fully.
+- **Enemies flee by the original's rule:** each one runs at the original's
+  point for its confidence, and a fleeing enemy that is hit, or that you close
+  in on, gains confidence again, as in New Vegas (new `F3NV.dll`).
+- **Fire geckos breathe fire** (checked in the test runs), and creatures
+  that can't open doors or swim in the original can't in ours.
+- **DLC scripts find their master's actors again,** so Point Lookout's and
+  the Enclave radio's scripts stop failing over and over.
+- **Leveled enemies scale as in the original:** "easy" and "hard" enemies get
+  the original's level multipliers, encounter zones and chance-none lists are
+  kept, and cells respawn after 3 days instead of 7.
+- **NPCs have their original health by level,** their death items and their
+  ammo. Detection uses Sneak, not Agility.
+
+### Speech, prices and vendors
+- **Fallout 3 Speech challenges can fail.** They roll the original's chance,
+  show `[Speech]` and skill tags, give their XP and play the failure lines
+  (checked in the test runs with Jericho).
+- **Prices follow the original's Barter formula.**
+- **Every vendor buys your guns and armor,** and sells only what it sold in
+  the original.
+
+### Quests, dialogue and the world
+- **Quests fail when the original's do,** and finishing a quest no longer
+  ticks off objectives you never saw (this had failed the NCR questline).
+- **NPCs don't greet you while you sneak past.**
+- **Radios play only while you can hear them,** and the Vault 101 PA no
+  longer plays across the Wasteland. **Fallout 3 interiors have their
+  music.**
+- **Weather keeps the original's rain, thunder and moon** (no red planet).
+- **Irradiated water** gives the original's rads (10 times less).
+- **Map markers and message boxes** behave as in the original: ShowMap no
+  longer makes every marker a fast-travel target, and messages show all
+  their numbers.
+- **Dad gives his speech before the G.O.A.T. exam again,** and no longer
+  gets stuck walking out of the playpen (both checked in the test runs).
+- **A crash in the dialogue menu is fixed,** and the player's choices no
+  longer show empty.
+
+Please test: picking fights in Megaton (who turns hostile, with and without
+witnesses), enemies running away when hurt, stealing,
+leveling up (the menu, XP from kills), stimpaks at low and high Medicine,
+New Vegas melee and armor speed, and Fallout 3 Speech checks.
+
 ## f3nv-0.26 (2026-12-02)
 
 Fallout 3's birthday party, people sitting and eating, smokers, and long

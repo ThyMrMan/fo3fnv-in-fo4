@@ -41,7 +41,7 @@ PLAYER).
 `types` registers `_property_refs[<arg n source>] = <type>`, which is how a
 command tells the property writer that its argument names a Faction/Quest/Spell
 rather than a local; `self_type` does the same for a FIXED property the command
-always drives (the crime faction, the fame globals).  `note` marks a command with no Papyrus equivalent: the
+always drives (the crime faction, the fame globals), a (name, type) pair or a tuple of them.  `note` marks a command with no Papyrus equivalent: the
 call becomes a `;NE:` comment and the expression reads as `emit`, which
 defaults to the inert `0` (`None` or `""` where the caller needs that type).
 """
@@ -217,7 +217,7 @@ def emit_row(conv, row, ref_name, func_name, args_str, extends):
             ';NE: ' + row.note.format(f=written, a=args_str or '').rstrip())
         return row.emit
     if row.self_type:
-        conv.sc.property_refs[row.self_type[0]] = row.self_type[1]
+        conv.sc.property_refs.update(row.self_type if isinstance(row.self_type[0], tuple) else (row.self_type,))
     for n, ptype in row.types.items():
         name = conv.arg_src(n)
         if name:

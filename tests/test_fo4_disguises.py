@@ -143,15 +143,18 @@ def test_an_effect_fo4_replaces_tests_the_keyword_fo4_s_own_effect_carries(monke
 
 
 def test_a_sniffers_assault_alarm_keeps_its_victim_and_its_faction():
-    """`SendAssaultAlarm Player NCRFactionNV` passes the faction on; a named victim other than the player is kept.
-    See: docs/reference/fallout_disguises.md#ours
+    """`SendAssaultAlarm Player NCRFactionNV` passes the faction on (it picks the victim); a named victim is kept; both
+    carry the Track Crime list the assault rule walks.
+    See: docs/reference/fallout_crime_and_aggression.md#send-assault-alarm
     """
     src = ('scn T\nbegin OnStartCombat Player\n  sendAssaultAlarm Player NCRFactionNV\n'
            '  KimREF.sendAssaultAlarm KimREF\nend\n')
     out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Actor', 'T')
-    assert 'TES4AssaultAlarm(Self, Game.GetPlayer(), NCRFactionNV, TES4PlayerEnemyFactions)' in out
-    assert 'TES4AssaultAlarm(KimREF, KimREF, None, TES4PlayerEnemyFactions)' in out
+    lists = 'TES4TrackCrimeFactions, TES4PlayerEnemyFactions)'
+    assert f'TES4AssaultAlarm(Self, Game.GetPlayer(), NCRFactionNV, {lists}' in out
+    assert f'TES4AssaultAlarm(KimREF, KimREF, None, {lists}' in out
     assert 'Faction Property NCRFactionNV' in out and 'FormList Property TES4PlayerEnemyFactions' in out
+    assert 'FormList Property TES4TrackCrimeFactions' in out
 
 
 def test_dropme_drops_the_scripted_item():

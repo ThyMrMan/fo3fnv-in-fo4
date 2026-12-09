@@ -9,7 +9,9 @@ dialogue menu is in [fo4_dialogue_menu_plan.md](../fork/fo4_dialogue_menu_plan.m
 **Marks.** ✔ read in code or data. ◇ inferred. `FalloutNV.exe` 1.4.0.525
 (`references/fnv_decomp/src/`); FNV still carries FO3's roll. Settings are
 written **plugin value (exe default)**; Fallout3.esm and FalloutNV.esm set the
-same values. Fallout3.exe was searched only for strings.
+same values. `Fallout3.exe` 1.7.0.4 addresses are read with
+`ghidra_decompile.py --game fo3` and `oblivion_exe_probe.py`; the FO3 roll
+below is read in both exes and they match.
 
 ## The FO3 roll
 
@@ -18,15 +20,55 @@ difficulty (xEdit FNV `wbDefinitionsFNV.pas:6409, 6475`) ✔.
 
 | Rule | Source | Mark |
 |---|---|---|
-| p = (1 + fSpeechChallengeMultiplier **2 (1)** × (Speech − fSpeechChallengeSpeechBase 50) ÷ 100) × (1 + fSpeechChallengeDispositionMultiplier **1 (2)** × (disposition − fSpeechChallengeDispositionBase **30 (50)**) ÷ 100) × (100 − difficulty) ÷ 100 | `ComputeWeightedValue`, `staging/blk_00640000_od.cpp:3751` | ✔ |
-| Difficulty: iSpeechChallengeDifficulty Very Easy … Very Hard **10 / 40 / 55 / 70 / 80** (0 / 25 / 50 / 75 / 100) | GMST | ✔ |
-| Chance 100 when p > fSpeechAutoSuccessThreshold **0.9 (0.8)**, else round(p × 100); fails when rand % 100 ≥ chance. A speaker that is not an actor uses the base disposition. | `menutopic.cpp:1253` (0x83e850) | ✔ |
-| Failure: Speech Failures stat +1; the speaker says the first valid line of the SpeechChallengeFailure topic; the challenge line is marked a refusal, and a Say Once (216 of 249) or Say Once a Day (10) line leaves the list, so **only 24 FO3 challenges can be retried** | `menutopic.cpp:1262–1298` | ✔ code, ◇ meaning |
-| Failure also lowers disposition by fSpeechChallengeFailureBase **5 (10)** + FailureMultiplier **20 (50)** × (1 − chance ÷ 100) | same | ◇ that it is disposition |
-| Success: XP when the line is said, iXPRewardSpeechChallenge Very Easy **5**, then 10 / 20 / 30 / 50 (exe); Speech Successes +1 | `menutopic.cpp:1302`, `dialogmenu.cpp:146–152`; exe table 0x119bc6c | ✔ |
+| p = (1 + fSpeechChallengeMultiplier **2 (1)** × (Speech − fSpeechChallengeSpeechBase 50) ÷ 100) × (1 + fSpeechChallengeDispositionMultiplier **1 (2)** × (disposition − fSpeechChallengeDispositionBase **30 (50)**) ÷ 100) × (100 − difficulty) ÷ 100 | FO3 0x601ef0 (reads the settings at 0x601f01–0x601f5b); FNV `ComputeWeightedValue`, `staging/blk_00640000_od.cpp:3751` | ✔ |
+| Difficulty: iSpeechChallengeDifficulty Very Easy … Very Hard **10 / 40 / 55 / 70 / 80** (0 / 25 / 50 / 75 / 100); DNAM 0 or out of range gives −1, so (100 − difficulty) ÷ 100 = 1.01 | FO3 0x7b7fc0 (switch on INFO +0x44) | ✔ |
+| Chance 100 when p > fSpeechAutoSuccessThreshold **0.9 (0.8)**, else int(p × 100 + 0.5); fails when rand % 100 ≥ chance | FO3 0x601ef0, 0x8eca60; FNV `menutopic.cpp:1253` (0x83e850) | ✔ |
+| <a id="disposition"></a>Disposition: an actor speaker's GetDisposition toward the player, 0–100 (Actor vtable +0x344 = 0x7db6e0, the same call the GetDisposition condition makes, 0x6f0010); a speaker that is not an actor uses fSpeechChallengeDispositionBase, so its factor is 1. With Fallout3.esm's values the factor is 1 + (disposition − 30) ÷ 100: 0.7 at 0, 1.7 at 100. How 0x7db6e0 sums an NPC's disposition (0x57e5f0's terms) is not read | FO3 0x8eca60, 0x9238d0 | ✔ |
+| Failure: the speaker says the first valid line of the SpeechChallengeFailure topic (DIAL 0xFD; the challenge's topic is passed to the match, ◇ for its Link From); the challenge line is marked said (INFO +0x22, unless it is flagged Info Refusal); a Say Once (216 of 249) or Say Once a Day (10) line leaves the list, so **only 24 FO3 challenges can be retried**; a Say Once a Day line is also recorded on the speaker as said today | FO3 0x8eca60, 0x7b9ec0, 0x8983f0; FNV `menutopic.cpp:1262–1298` | ✔ |
+| <a id="failure-penalty"></a>Failure lowers the speaker's disposition toward the player by fSpeechChallengeFailureBase **5 (10)** + fSpeechChallengeFailureMultiplier **20 (50)** × (1 − chance ÷ 100): 5 at chance 100, 25 at chance 0, truncated to whole points. It is a lasting modifier on the actor toward the player (ModDisposition: the same Actor vtable +0x450 = 0x7e8740 the ModDisposition script command calls), clamped so disposition stays in 0–100, so each loss lowers the next challenge's chance with that NPC. Not for a speaker that is not an actor | FO3 0x601f80, 0x8eca60, 0x7e8740, 0x799820 | ✔ |
+| Speech Failures: FNV counts one (misc stat 31); FO3 does not: its loss branch counts nothing and `Fallout3.exe` has no "Speech Failures" string | FNV `menutopic.cpp:1265`; FO3 0x8eca60 | ✔ |
+| Success: iXPRewardSpeechChallenge Very Easy **5**, then 10 / 20 / 30 / 50 (exe), and Speech Successes +1. FO3 gives both when the option is chosen (0x922c50: player vtable +0x478 with the XP, misc stat 12); FNV when the line is said | FO3 0x8eca60, 0x922c50; FNV `menutopic.cpp:1302`, `dialogmenu.cpp:146–152`; exe table 0x119bc6c | ✔ |
+| The answer's first response is shown as `sSpeechChallengeSuccess` or `sSpeechChallengeFailure` + space + its text; the FO3 exe defaults are `[SUCCESS]` and `[FAILED]`, and Fallout3.esm sets neither. No Fallout3.esm response writes them itself | FO3 0x923660; FNV `dialogmenu.cpp:63–89` | ✔ |
 
 Fallout3.esm: 249 challenge lines (difficulty 1–5: 39 / 55 / 91 / 56 / 8), 187
 failure lines. FalloutNV.esm: 3 and 3.
+
+## <a id="after-the-roll"></a>After the roll: what the menu shows
+
+The topic manager keeps a stack of lists. The top list's first entry is the
+line just said (the greeting at first); the rest are the options the menu
+shows (FO3 0x8ed170 `FirstTopic(true)` skips the first; FNV
+`menutopic.cpp:293`). When an answer's responses run out, the menu calls
+UpdateTopicList and then lists the top list again (FO3 0x923660 → 0x8eda90;
+FNV `menutopic.cpp:393`) ✔:
+
+- **Loss.** Before the failure line plays, the challenge is taken out of the
+  top list if it is Say Once or Say Once a Day; then a new list holding the
+  top list's first entry and the failure line is pushed, and the failure line
+  is selected (FO3 0x8eca60, FNV `menutopic.cpp:1277–1295`). After it is said,
+  UpdateTopicList sees the loss flag:
+  - failure line **without Choices**: the pushed list is popped and nothing is
+    rebuilt, so the menu shows **the same options the challenge was chosen
+    from, as they were built, minus a Say Once / Say Once a Day challenge**.
+    That is the topic list only when the challenge was a topic; most FO3
+    challenges are Choices of an earlier line;
+  - failure line **with Choices** (38 of 187): its Choices, as after any line;
+  - failure line with **Goodbye** (30): the talk ends.
+- **Win.** The challenge line plays as any line: its Choices (73 of 249) if
+  it has any, the end of the talk if Goodbye (57), else the NPC's topic list
+  rebuilt (the player's known topics, player +0x604 in FO3).
+- A non-Say-Once challenge stays in the list after a loss and can be rolled
+  again at once (24 FO3 challenges). Marking the line said (0x7b9ec0) does not
+  hide it, since only a Say Once line checks that mark.
+
+FNV's code is the same at every step. Fallout3.esm counts: of 249 challenges,
+42 are topics offered only from the topic list; 189 are offered only as
+Choices (127 by one distinct Choices list, 62 by two or more); 10 are both;
+8 are offered by nothing. `cg03_butch`: the challenge 01CDEC
+(CG03ButchChoiceSpeech, Say Once and Goodbye) is a Choice of Butch's 01CDF7 /
+01CDF0 / 01CDF9 / 01CDFA; its failure line 021495 ("Get lost, Poindexter.")
+has no Choices, so FO3 shows that line's other three options next (Leave her
+alone… or That's it, Butch…, Maybe I can help…, I'll just be going now.).
 
 ## FNV checks: thresholds
 
@@ -48,8 +90,9 @@ engine for a threshold check ✔.
   greys the option. **Required is int(condition value), whatever the
   operator.** A perk line with no such condition shows only its name.
 - Then `]  ` and the prompt.
-- **FO3** has `[%s`, `%s, %i` and `%s]  %s` but neither `%s %d` nor `%s %d/%d`:
-  `[Science]  text` with no number ◇ rendering.
+- **FO3** (0x9238d0) builds `[` + the name, `, <chance>%` on a challenge
+  (the same 0x601ef0 chance, disposition as in the roll), then `]  ` and the
+  prompt, with no required number: `[Science]  text`, `[Speech, 40%]  text` ✔.
 - Stats when a KNAM line is chosen (`dialogmenu.cpp:155–180`): the first
   GetActorValue decides; below the number counts a **Speech Failure**, else a
   **Speech Success**, for every skill, SPECIAL or perk check, not only Speech.
@@ -70,11 +113,13 @@ from the masters, as `--export-only` now writes it.
 | FO3 tag | `[Science]`, no number, no DLL row | — |
 | Challenge tag | `[Speech]` in both games | **Open:** the live `, N%` needs a CleanroomDialogue row type (another repo, a DLL change) |
 | FO3 roll | Challenge gated on Speech ≥ the rolled threshold, failure copies below it ([speech challenges](../fork/fo4_pipeline.md#speech-challenges)); 249 challenges, 1,580 copies | — |
-| Disposition term | Fixed at 1, as the Skyrim path (`speech_needed`) | FO3 NPCs' usual 35 gives × 1.05 |
+| Disposition term | Fixed at 1, as the Skyrim path (`speech_needed`): every speaker treated as disposition 30 | FO3 uses the speaker's live disposition toward the player: factor 0.7–1.7 ([disposition](#disposition)); with a penalty that lasts (next row) the factor falls with each loss. "FO3 NPCs' usual 35" (× 1.05) is not read |
 | XP | A won challenge's level XP (`F3NV_SpeechCheck`) | — |
-| Failure penalty, Say Once a Day | None | Disposition penalty; a Say Once a Day challenge (10) can be retried the same day |
-| Refusal | A failed Say Once challenge is marked said | — |
-| Stats | Every KNAM line with a GetActorValue: Failure below the number, else Success (FNV 990, FO3 37); won challenge: Success; failure copy: Failure | — |
+| Failure penalty, Say Once a Day | None | A lasting −5 to −25 disposition toward the player per loss ([failure penalty](#failure-penalty)); a Say Once a Day challenge (10) can be retried the same day |
+| Refusal | A failed Say Once challenge is marked said | — (FO3 marks every failed challenge said; only Say Once lines read it) |
+| <a id="ours-after-the-roll"></a>After a loss | A failure copy goes where the failure line leads (`conversation._next`): its Choices, the end if Goodbye, else **the topic list** | **Wrong for 189 + 10 FO3 challenges offered as Choices** ([after the roll](#after-the-roll)): after a failure line with no Choices and no Goodbye (of 187: 38 have Choices, 30 are Goodbye) FO3 goes back to the menu the challenge was chosen from, without it if Say Once. Story case `cg03_butch` (D86) |
+| After a win | The challenge's Choices, the end if Goodbye, else the topic list | — (as FO3) |
+| Stats | Every KNAM line with a GetActorValue: Failure below the number, else Success (FNV 990, FO3 37); won challenge: Success; failure copy: Failure | FO3 counts no Speech Failures (it has no such stat); a FO3 failure copy's Failure is FNV's rule. FO3's menu code (0x922c50, 0x923660) counts nothing for a KNAM line ◇ (only those two functions read) |
 
 ## Summary for the run session
 
@@ -92,3 +137,19 @@ the table above has the measured counts.
    challenges.
 5. Challenge XP (5 / 10 / 20 / 30 / 50) and the Speech Successes / Failures
    counts for every KNAM check are not modelled.
+
+Still open after the FO3 read (D86):
+
+6. **A lost challenge goes back to the menu it was chosen from**, not the
+   topic list ([after the roll](#after-the-roll)). In
+   `conversation.Conversations._next`, a FAILED copy whose failure line has
+   no Choices and no Goodbye should return the `('menu', choices)` step that
+   offered its challenge's topic, not `('menu', self.hub.topics)`; the
+   challenge drops out of that menu already when Say Once (`once.unsaid`).
+   Answer topics are built once per FNV topic (`_answers`), so a challenge
+   topic offered by two or more Choices lists (62, plus 10 also on the topic
+   list) needs its failure answers per offering menu.
+7. The disposition term and the failure's lasting penalty
+   ([disposition](#disposition), [failure penalty](#failure-penalty)).
+8. Say Once a Day challenges (10) leave the list for the day.
+9. FO3 shows `[SUCCESS]` / `[FAILED]` before the answer's first response.

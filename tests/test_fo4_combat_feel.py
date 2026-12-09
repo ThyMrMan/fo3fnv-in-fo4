@@ -63,6 +63,25 @@ def test_level_modifier_mults_carry_the_source_tiers():
     assert [out[f'fLeveledActorMult{tier}'] for tier in ('Easy', 'Medium', 'Hard', 'VeryHard')] == [0.5, 0.75, 1.25, 2.0]
 
 
+def test_flee_thresholds_modifier_range_and_threat_update_carry_the_source_plugins_values():
+    """FalloutNV.esm's and Fallout3.esm's Cautious 0.375, Average 0.1875, Brave 0.0375, modifier -0.25..1.0 and 7.5 s
+    threat update over the exe's; Cowardly 1000 and Foolhardy 0 from the exe.
+    See: docs/fork/fo4_combat_feel.md#flee-rule
+    """
+    plugin = {'fConfidenceCautious': 0.375, 'fConfidenceAverage': 0.1875, 'fConfidenceBrave': 0.0375,
+              'fCombatConfidenceModifierMin': -0.25, 'fCombatConfidenceModifierMax': 1.0,
+              'fCombatThreatRatioUpdateTime': 7.5}
+    out = F.fo4_settings({**fnv_settings(Path('missing_export')), **plugin})
+    assert {name: out[name] for name in plugin} == plugin
+    assert out['fConfidenceCowardly'] == 1000.0 and out['fConfidenceFoolhardy'] == 0.0
+
+
+def test_the_flee_rule_hands_the_boost_radius_to_the_new_game_script():
+    """F3NV_NewGame's FleeBoostRadius: the exe's 512, or the plugin's own value."""
+    assert F.flee_rules(fnv_settings(Path('missing_export'))) == {'FleeBoostRadius': ('float', 512.0)}
+    assert F.flee_rules({F.FLEE_BOOST_RADIUS: 300.0}) == {'FleeBoostRadius': ('float', 300.0)}
+
+
 def test_breath_adds_endurance_times_the_source_mult_on_mod_breath_timer():
     """Mod Breath Timer (0), Add Actor Value Mult, Endurance x 0.5; nothing without a mult."""
     data, tabs, params = F.Breath({'fActorSwimBreathMult': 0.5}, 1).entries()[0]

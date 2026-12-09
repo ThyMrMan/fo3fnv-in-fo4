@@ -37,7 +37,8 @@ from fo4_import.pipeline.converters import base_records
 from fo4_import.pipeline.export_index import export_records
 from tes5_import.base.writer import pack_string_subrecord
 from tes5_import.dialogue.speech_chance_falloutnv import NEED_GLOBALS, chance_settings, first_needs
-from tes5_import.record_types.crime_falloutnv import ENEMY_LIST_EDID
+from tes5_import.record_types.crime_falloutnv import CRIME_LIST_EDID, ENEMY_LIST_EDID
+from fo4_import.spike.standings import crime_list_id
 from fo4_import.spike.script_use_weapon import use_weapon_package
 from script_convert.constants import (FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_POSE_PREFIX,
                                       FALLOUT4_SCREEN_PREFIX, FALLOUT4_SWAP_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_USE_WEAPON_PREFIX,
@@ -323,10 +324,12 @@ class ObjectScripts:
         return self.global_(name, 'f', self.speech_needs[name])
 
     def form_list(self, name: str) -> 'int | None':
-        """The helper FormList `name` (RUNTIME_LISTS), written once and empty, or the talking-as lists'
-        (talking_activators); None for other names."""
+        """The helper FormList `name` (RUNTIME_LISTS), written once and empty, the talking-as lists'
+        (talking_activators) or the crime-tracking factions (standings' CRIME_LIST); None for other names."""
         if name == TALKING_LISTS_PROPERTY:
             return self.builder.talkers.all_lists
+        if name == CRIME_LIST_EDID:
+            return crime_list_id(self.builder)
         if name not in RUNTIME_LISTS:
             return None
         if name not in self.globals:

@@ -56,6 +56,8 @@ Float Property BlockMult Auto Const
 {fBlockSkillMult: the DT a block adds per point of the blocker's skill.}
 Keyword[] Property WeaponAnims Auto Const
 {FNV's weapon animation type keywords, in FNV's order (hand to hand, one-hand melee, two-hand melee, then the rest).}
+Float Property FleeBoostRadius = -1.0 Auto Const
+{fCombatFleeBoostConfidenceTargetRadius: a fleeing actor whose target is this near steps a confidence tier up; below 0 (unset), FO4's flee rule stays.}
 Spell Property PlayerRules Auto Const
 {The source game's base health and run speed against Fallout 4's, as an ability.}
 Spell Property AttackSpeed Auto Const
@@ -220,7 +222,10 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
 EndEvent
 
 Function GivePerks(Actor akPlayer)
-  {The player's always-on perks (SkillGates, CombatRules) and ability (PlayerRules), given when this quest starts and on every load, so a save from before a perk existed gets it; and the source game's damage rules handed to the F3NV plugin, which forgets them each session; then the level cap (SetLevelCap).}
+  {The player's always-on perks (SkillGates, CombatRules) and ability (PlayerRules), given when this quest starts and on every load, so a save from before a perk existed gets it; and the source game's damage and flee rules handed to the F3NV plugin, which forgets them each session; then the level cap (SetLevelCap).}
+  If FleeBoostRadius >= 0.0 && F4SE.GetPluginVersion("F3NV") >= 6
+    F3NV_Combat.SetFleeRules(FleeBoostRadius)
+  EndIf
   If DamageThreshold
     F3NV_Damage.SetRules(MinDamage, MaxResist, DamageResist, DamageThreshold, EnergyResist)
     If BonusWeapons

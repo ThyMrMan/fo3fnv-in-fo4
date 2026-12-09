@@ -47,7 +47,7 @@ values default to 100 in both.
 | A newly crippled limb plays a hit-location idle (bPlayHitLocationIdles), unless IgnoreCrippledLimbs; a hit on a crippled torso plays one at iCombatCrippledTorsoHitStaggerChance 50 %. | `actor.cpp:129775–129793` | ✔ |
 | **Disarm**: crippling the right arm (or the left with a two-handed weapon) drops the weapon; a critical on the Weapon part drops it at iWeaponCriticalHitDropChance 100 %. | `actor.cpp:129655–129698` → 0x89f580 | ✔ call; ◇ drop |
 | Crippled arms widen gun spread: +0.2 (right arm, one-handed) to +0.6 (both arms, two-handed). | 0x646910 (`combatformulas.cpp:1666–1685`) | ✔ |
-| Crippled legs: speed × **0.85** for one, **0.75** for both (fMove{One,Two}Crippled…SpeedMult); an NPC skips run-up melee attacks. | settings ✔; `combatprocedureattackmelee.cpp:2799` ✔; the speed reader not found ◇ |
+| Crippled legs: walk and run × **0.85** for one, **0.75** for both (fMove{One,Two}Crippled…SpeedMult), **for every actor, NPCs too**; a leg counts at condition 0 or below; IgnoreCrippledLimbs cancels it unless the actor is ◇ overencumbered; an NPC skips run-up melee attacks. | the speed function FNV 0x647d10 (`gameplayformulas.cpp:263–271`, called by `Actor` 0x885a50), FO3 0x6017a0 (reads at 0x601806, 0x60181d) ✔ ([movement speed](fallout_player_stats.md#movement-speed)); `combatprocedureattackmelee.cpp:2799` ✔ |
 | Crippled head: a concussion every fConcussionTimer **40 (15)** s (imagespace and sound for the player). | `ConcussionEffect::CheckApplyConcussion` 0x80be40 | ✔ |
 
 ### Knockdown
@@ -94,7 +94,7 @@ and otherwise severs at 50 %; an arm explodes at 7.5 %.
 |---|---|---|
 | A limb cripples when its condition AV goes from above 0 to 0 or below (hit flag 0x100). iPartialCrippleAV 30 ◇ a "partly crippled" mark. | 0xe3a516–0xe3a548 | ✔ |
 | **Limb damage is cut by armor**: × clamp(((dmg × fLimbDamageFactor **0.15 (0.25)**) ÷ armor)^**0.365 (0.5)**, 0.15, 0.99), armor = (the target's **DamageResist** AV 0x2E3 (ActorValue +0xA8, read at 0x6cc6b2) + the limb's own armor) × fLimbArmorFactor 1 + fLimbArmorBase 0; the limb's armor (0xbb2310) sums the armor rating and damage-type values of each worn ARMO covering that limb. Each typed damage (DMGT) goes through the same formula against its own resistance AV (0x6cc6ff–0x6cc719). fCombatPlayerLimbDamageMult **1**: the player's limbs take full damage. | 0x6cda20; 0x6cc7a7 | ✔ |
-| Crippled NPC: aim cone × 1.5 (one) or × 3 (several); melee damage × 0.67 / 0.33 ◇ (arms); attack chance × 0.25; gun fire wait and cooldown +1–2 s / +2–4 s. Leg speed settings (0.5 / 0.4) are the player's only; no NPC leg setting found ◇. | GMSTs; 0xe3a2bc, 0x101c812 | ✔ |
+| Crippled NPC: aim cone × 1.5 (one) or × 3 (several); melee damage × 0.67 / 0.33 ◇ (arms); attack chance × 0.25; gun fire wait and cooldown +1–2 s / +2–4 s. Leg speed: fPlayerMobilityOneLegCrippledSpeedMult **0.5** and fPlayerMobilityBothLegsCrippledSpeedMult **0.4** (exe; Fallout4.esm sets neither), the player's only (0xddc9a0 multiplies by them by the crippled-leg count 0xcca2a0); no NPC leg setting found ◇. | GMSTs; 0xe3a2bc, 0x101c812; 0xddc9a0 | ✔ |
 | **Stagger**: the weapon's Stagger (0–4) + the attack's offset ◇ + attacker size − target size, perks, clamped 0–4; − iStaggerBlockOffset **2 (1)** when blocked. Every hit with stagger staggers (iStaggerAttackChance 100), at most 3 s. Not melee-gated ◇. | 0x6cb910, 0x6cbb50; [melee](fallout_melee_combat.md) | ✔ |
 | Explosions stagger by EXPL Stagger above power 0.25, and **knock down by the same formula as FNV's** (Always / By Formula; 75 % base, **50 (25)** % current Health, chance cap 0.25), with Agility fixed at a constant 50. | 0x6cbb20; 0xe280ee → 0x6cbe30 | ✔ |
 | Death roll, killing hit only: explode if roll < (bonus + iCombatExplodePartChance **0 (5)**) × part % (part % + bonus when Absolute); sever if roll < iCombatDismemberPartChance **20 (25)**; the weapon's Hit Behaviour overrides. **A non-Absolute part never explodes from this roll.** | 0xe3a652, 0x6cc320 | ✔ |
@@ -116,7 +116,7 @@ Own-rig creatures get their template's FO4 body parts on their bones
 |---|---|---|---|
 | Limb Health share | legs 25 %, torso 60 % | legs 35 %, torso 75 % | FO4's for humans; the template's for own-rig creatures |
 | Limb damage | hit ÷ part share, player × 0.5 | the same, cut by armor; player × 1 | Engine's |
-| Crippled legs | NPC × 0.85 / 0.75 speed | speed mults player only (0xddc9a0) ✔; an NPC with one leg at 0 gets keyword `ActorMobilityInjuredLeft` / `Right` (a behavior-graph limp), with both it is **knocked down** until a leg heals (`bActorMobilityNotFullyCrippled` false) (0xcccc12–0xcccdb0) ✔ | Engine's; whether our own-rig graphs answer the keyword and the knockdown is unchecked |
+| Crippled legs | player and NPCs × 0.85 / 0.75 speed ✔ | player × 0.5 / 0.4 (0xddc9a0) ✔; an NPC with one leg at 0 gets keyword `ActorMobilityInjuredLeft` / `Right` (a behavior-graph limp), with both it is **knocked down** until a leg heals (`bActorMobilityNotFullyCrippled` false) (0xcccc12–0xcccdb0) ✔ | Engine's: the player at 0.5 / 0.4 (lever: write fPlayerMobilityOneLegCrippledSpeedMult 0.85, …BothLegs… 0.75 from the source's settings); whether our own-rig graphs answer the keyword and the knockdown is unchecked |
 | Crippled arm | drops the weapon (right arm, or left with a two-handed weapon) | **an NPC's right arm only** drops the weapon (0xc898c0: RightAttackCondition at 0xc89a14 → drop 0xc61c00; also when that AV reaches 0, 0xccb4a2); the player never drops; no left-arm or two-handed drop; disarm otherwise only by the `DisarmEffect` archetype (Big Leagues perk, weapon mods); iWeaponCriticalHitDropChance is never read ✔ | Engine's |
 | Ordinary-hit flinch | none | stagger by weapon (melee page) | none from a converted actor: weapons Stagger None, attacks Stagger Offset −7 ([hit reactions](fallout_hit_reactions.md#ours)) |
 | Explosion knockdown | formula by Agility | same formula, Agility 50 | Engine's; EXPL flags carried ◇ |
@@ -139,10 +139,13 @@ Own-rig creatures get their template's FO4 body parts on their bones
 3. **Player limbs take twice FNV's damage** (fCombatPlayerLimbDamageMult 1
    against 0.5; ◇ that FNV's applies to the player); NPC limbs get FO4's
    armor cut. A GMST override fixes the first.
-4. **Crippled NPC legs work differently** (read in the exe): FNV slows the
-   NPC to 0.85 / 0.75; FO4 makes one crippled leg a behavior-graph limp
-   (mobility keywords) and two a knockdown until a leg heals. An NPC with
-   both legs crippled lies down in ours, runs on in FNV.
+4. **Crippled legs work differently** (read in all three exes): FO3 and
+   FNV slow player and NPCs alike to 0.85 / 0.75 in their one speed
+   function; FO4 slows only the player, to 0.5 / 0.4, and makes one
+   crippled NPC leg a behavior-graph limp (mobility keywords) and two a
+   knockdown until a leg heals. An NPC with both legs crippled lies down in
+   ours, runs on in FNV. The player's half is two settings
+   (fPlayerMobility…CrippledSpeedMult 0.85 / 0.75).
 5. **Essential down time** 20 s in a fight with the player (else 10 s)
    against FNV's 10 s, with bleedout instead of a fall. Matches in intent.
 7. **A Bloody Mess NPC or player explodes humans in FO4 too** (read in the

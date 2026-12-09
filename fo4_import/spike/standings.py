@@ -33,6 +33,7 @@ from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import records as R
 from fo4_import.spike.reputation import KARMA_KEY
+from fo4_import.spike.type_tests import MINOR_CRIME
 from tes5_import.base.tes5_reader import first_sub, walk
 from tes5_import.character_data_falloutnv import character_data, game_of
 from tes5_import.record_types.crime_falloutnv import ENEMY_LIST_EDID
@@ -47,6 +48,8 @@ EVENTS = {b'KILL': ('F3NV_FalloutKillEvent', 0x034A37), b'ASSU': ('F3NV_FalloutA
           b'ADCR': ('F3NV_FalloutCrimeEvent', 0x245FD3)}
 #: The crime counts each crime-tracking faction keeps (F3NV_FalloutStandings' MajorCounts and MinorCounts).
 COUNTS = ('Major', 'Minor')
+#: The list of crime-tracking factions: F3NV_FalloutStandings' property and its derive_formid key.
+CRIME_LIST = 'CrimeFactions'
 #: The player reference (alias forced to it).
 PLAYER = 0x14
 #: Fallout4.esm's keyword a person carries (a murder reads the NPC amount).
@@ -66,6 +69,11 @@ KARMA_SOUNDS = {'KarmaUp': 'UIKarmaUp', 'KarmaDown': 'UIKarmaDown'}
 def quest_id(builder) -> int:
     """The standings quest's FormID (STANDINGS_PROPERTY in converted scripts)."""
     return builder.writer.derive_formid(SITE, 'quest')
+
+
+def crime_list_id(builder) -> int:
+    """The FormID of the CRIME_LIST FormList (scripts' TES4TrackCrimeFactions)."""
+    return builder.writer.derive_formid(SITE, CRIME_LIST)
 
 
 def last_child(fo4: bytes, parent: int) -> int:
@@ -98,7 +106,8 @@ class Standings:
         quest = quest_id(self.builder)
         objects, values = self._lists(), self._amounts()
         objects.update(Karma=self.builder.reputation_slots[KARMA_KEY], ActorTypeNPC=keyword(self.builder.fo4, NPC_KEYWORD),
-                       PlayerEnemyFactions=self.builder.scripts.form_list(ENEMY_LIST_EDID))
+                       PlayerEnemyFactions=self.builder.scripts.form_list(ENEMY_LIST_EDID),
+                       MinorCrimeWeapon=self.builder.type_keywords.keyword(MINOR_CRIME))
         objects.update({prop: self.builder.sounds.named(edid) for prop, edid in KARMA_SOUNDS.items()})
         values.update(self._karma_texts())
         vmad = quest_fragments('', [], aliases=[(0, quest, [(PLAYER_SCRIPT, {}, {})])], scripts=[(SCRIPT, objects, values)])
@@ -124,7 +133,7 @@ class Standings:
         for prop, name in ALIGNMENT_LISTS:
             out[prop] = self._list(prop, [f for _, fnv in alignments.get(name, []) for f in [self._actor(fnv)] if f])
         crime = [r['form'][1] for r in factions if r['crime']]
-        out['CrimeFactions'] = self._list('CrimeFactions', [self.builder.fnv_id(fnv) for fnv in crime])
+        out[CRIME_LIST] = self._list(CRIME_LIST, [self.builder.fnv_id(fnv) for fnv in crime])
         out.update({f'{kind}Counts': self._list(f'{kind}Counts', [self._count(kind, fnv) for fnv in crime])
                     for kind in COUNTS})
         out['EvilFactions'] = self._list('EvilFactions', [self.builder.fnv_id(r['form'][1]) for r in factions if r['evil']])

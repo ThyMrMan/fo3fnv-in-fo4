@@ -96,7 +96,8 @@ is hostile, and can raise the score only to −19: noticed, never seen ✔.
 | `GetDetectionLevel` returns the record's enum byte, 0 without a record: in practice 0 or 3. | 0x5a1ee0 | ✔ |
 | Player-action comments pick only actors whose score against the player is > 0, not in combat, alive; search radius 350, growing by 200 to 1000. | `StartActorDialogue` 0x977cb0 | ✔ |
 | The player scores every NPC too; at or above fPlayerDetectActorValue −30 (−35) the NPC joins the player's perceived list. | 0x8c84c0 | ✔; ◇ that the compass uses it |
-| Greetings, Find/Wander/Search/Alarm packages | not read yet | — |
+| Greetings | read in [dialogue start](fallout_dialogue_start.md): FNV also needs detection | — |
+| Find/Wander/Search/Alarm packages | not read yet | — |
 
 ## Fallout 4
 
@@ -175,7 +176,7 @@ sound = fSneakSoundBaseValue −20 + fSneakSoundsMult 1 × s × N × (100 − De
 | `GetDetectionLevel` | 0 or 3 | absent | `IsDetectedBy × 3` (`script_convert/command_rows.py:990`) |
 | `GetDetected` | score > 0 | either channel > 0 | `IsDetectedBy`; the sneak-attack perk tests `GetDetected` (`sneak_attacks.sneaking`) |
 | Sneak attack | sneaking and score ≤ 0: crit × 3, melee × 5 | FO4's own sneak multipliers | FNV's values on Mod Sneak Attack Mult (`sneak_attacks`) |
-| Greeting | not read | needs the NPC to detect the player | the force greet template tests the trigger (`greet_template`) |
+| Greeting | needs detection too: detected, player not sneaking, within 150 ✔ ([dialogue start](fallout_dialogue_start.md)) | needs the NPC to detect the player | the force greet template tests the trigger (`greet_template`) |
 
 ## Summary for the run session
 
@@ -185,12 +186,12 @@ sound = fSneakSoundBaseValue −20 + fSneakSoundsMult 1 × s × N × (100 − De
 - FO4 lets the player sneak on Agility (5 per point) and the Sneak AV; FNV
   on the Sneak skill. Our Sneak skill feeds nothing in FO4's detection: a
   low-Agility FO3 character with high Sneak is easier to spot than in TTW.
-- FO4 needs the NPC to detect the player before a greeting (0xd11495). A
-  converted NPC that should greet from behind or in the dark may not; FNV's
-  greeting rule is not yet read.
+- FO4 needs the NPC to detect the player before a greeting (0xd11495), and
+  so does FNV (detected, player not sneaking, within 150; read in
+  [dialogue start](fallout_dialogue_start.md)): no gap.
 - Light counts far less in FO4 indoors (× 0.33 + 15, cap 150) than in FNV
   (× 1.4): dark rooms hide the player less.
 - `GetDetectionLevel` conditions and scripts become 0 or 3 from
   `IsDetectedBy`, which matches FNV's only two stored values.
-- Unread on both sides: greeting and force greet rules in FNV, Find/Search/
+- Unread on both sides: FNV's force greet in part, Find/Search/
   Alarm packages, and the hand-off from detection to combat in FO4.

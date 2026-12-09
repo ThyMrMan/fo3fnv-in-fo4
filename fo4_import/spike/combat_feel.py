@@ -41,6 +41,10 @@ VATS_DAMAGE = 'fVATSPlayerDamageMult'
 START_CONE = {'fCombatAttackStrikeAngleMult': 12.0, 'fCombatAttackAnimationDrivenDelayTime': 0.0}
 #: FO4's V.A.T.S. critical meter charge, 0: criticals are FNV's roll (docs/fork/fo4_pipeline.md#crit-meter).
 CRIT_CHARGE = {'fVATSCriticalChargeBase': 0.0, 'fVATSCriticalChargeMult': 0.0, 'fVATSCriticalChargeBonusMult': 0.0}
+#: The five confidence tiers, FO4's table order (the fConfidence* settings both games' flee tests read).
+CONFIDENCE_TIERS = ('Cowardly', 'Cautious', 'Average', 'Brave', 'Foolhardy')
+#: The source's radius in which an enemy steps a fleeing actor up a tier, handed to F3NV_Combat.SetFleeRules.
+FLEE_BOOST_RADIUS = 'fCombatFleeBoostConfidenceTargetRadius'
 #: FO4 setting <- the source's read alike (docs/fork/fo4_combat_feel.md#carried-settings).
 CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iCombatExplodePartChance', 'iMessTorsoExplodeChance',
                                        'fCombatPlayerLimbDamageMult', 'fAVDActionPointsBase', 'fAVDActionPointsMult',
@@ -49,6 +53,9 @@ CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iCombatExpl
                                        'iCalcLevelAdjustDown', 'iXPRewardDiscoverMapMarker',
                                        'fAIMinGreetingDistance', 'fAIGreetingTimer', 'fLeveledActorMultEasy',
                                        'fLeveledActorMultMedium', 'fLeveledActorMultHard',
+                                       'fCombatConfidenceModifierMin', 'fCombatConfidenceModifierMax',
+                                       'fCombatThreatRatioUpdateTime',
+                                       *(f'fConfidence{tier}' for tier in CONFIDENCE_TIERS),
                                        *(f'fPickPocket{part}' for part in ('ActorSkillBase', 'TargetSkillBase',
                                                                            'AmountBase', 'AmountMult', 'MinChance',
                                                                            'MaxChance')))},
@@ -80,6 +87,13 @@ def fo4_settings(fnv: dict) -> dict:
     carried.update({fo4: float(fnv[name]) / 100.0 for fo4, name in PERCENT_CARRIED.items() if name in fnv})
     return {**out, VATS_DAMAGE: float(fnv.get(VATS_DAMAGE, 0.1)), **CRIT_CHARGE, **START_CONE,
             **BARTER_SETTINGS, **SOURCE_RULES, **carried}
+
+
+def flee_rules(settings: dict) -> dict:
+    """{property: (kind, value)} for F3NV_Combat.SetFleeRules: the boost radius.
+    See: docs/fork/fo4_combat_feel.md#flee-rule
+    """
+    return {'FleeBoostRadius': ('float', float(settings.get(FLEE_BOOST_RADIUS, 0.0)))}
 
 
 def prps_value(subs: dict, av: int) -> float:

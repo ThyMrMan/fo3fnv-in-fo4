@@ -54,7 +54,7 @@ def test_assists_follows_fnv_assistance_tiers():
 
 
 def test_the_nearby_searches_share_one_keyword_table():
-    """Both searches walk _ActorTypes: Fallout4.esm's four ActorType keywords."""
-    assert all('Int[] types = _ActorTypes()' in _function(f) for f in ('EvaluateNearby', 'RallyAllies'))
-    ids = [int(v) for v in re.findall(r'types\[\d\] = (\d+)', _function('_ActorTypes'))]
+    """Both searches walk ActorTypes: Fallout4.esm's four ActorType keywords."""
+    assert all('Int[] types = ActorTypes()' in _function(f) for f in ('EvaluateNearby', 'RallyAllies'))
+    ids = [int(v) for v in re.findall(r'types\[\d\] = (\d+)', _function('ActorTypes'))]
     assert ids == [0x13794, 0x13795, 0x2CB73, 0x6D7B6]

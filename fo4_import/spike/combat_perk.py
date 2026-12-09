@@ -15,7 +15,7 @@ import struct
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike.armor_step import ArmorStep
 from fo4_import.spike.barter import BarterPrices
-from fo4_import.spike.combat_feel import Breath
+from fo4_import.spike.combat_feel import Breath, flee_rules
 from fo4_import.spike.combat_styles import fnv_settings
 from fo4_import.spike.criticals import Criticals
 from fo4_import.spike.derived_stats import SourceStats, ability_effect
@@ -67,7 +67,8 @@ def combat_rules(builder, helper_index: int) -> tuple:
                                 HealingSkills(builder, settings, game, helper_index), stats), (stats,))
     forms, values = damage_rules(settings, helper_index)
     armor_forms, armor_values = armor.rules()
-    perk.damage_rules = ({**forms, **armor_forms}, {**values, **bonus_values(builder, helper_index), **armor_values})
+    perk.damage_rules = ({**forms, **armor_forms}, {**values, **bonus_values(builder, helper_index), **armor_values,
+                                                     **flee_rules(settings)})
     perk.settings = settings
     return criticals, perk
 

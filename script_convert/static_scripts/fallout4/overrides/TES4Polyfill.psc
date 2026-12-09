@@ -213,7 +213,7 @@ EndFunction
 ; fallout4: new
 Function RallyAllies(Actor akAttacker, Actor akPlayer) Global
   {FNV's combat group on a scripted StartCombat player: every loaded actor near akAttacker that _Assists it joins the fight, hating the player as akAttacker does and marked _RalliedFaction, so EndCombat stands it down with akAttacker. Fallout 4 brings none in. See docs/fork/fo4_pipeline.md#allies-join}
-  Int[] types = _ActorTypes()
+  Int[] types = ActorTypes()
   ActorValue assistance = TES4Polyfill.AV("Assistance")
   Faction hatesPlayer = _PlayerEnemyFaction()
   Faction rallied = _RalliedFaction()
@@ -291,7 +291,7 @@ Function StandDownRallied(Actor akActor) Global
   If !rallied
     Return
   EndIf
-  Int[] types = _ActorTypes()
+  Int[] types = ActorTypes()
   Int left = 0
   Int t = 0
   While t < types.Length
@@ -595,7 +595,7 @@ Function SetMirror(GlobalVariable akGlobal, Float afValue) Global
 EndFunction
 
 ; fallout4: new
-Int[] Function _ActorTypes() Global
+Int[] Function ActorTypes() Global
   {Fallout4.esm's ActorType keywords a search for nearby actors walks: NPC 0x13794, Creature 0x13795, Robot 0x2CB73, SuperMutant 0x6D7B6.}
   Int[] types = new Int[4]
   types[0] = 79764
@@ -607,8 +607,8 @@ EndFunction
 
 ; fallout4: new
 Function EvaluateNearby() Global
-  {EvaluatePackage on every living loaded NPC, creature, robot and super mutant (_ActorTypes) within 8192 units of the player.}
-  Int[] types = _ActorTypes()
+  {EvaluatePackage on every living loaded NPC, creature, robot and super mutant (ActorTypes) within 8192 units of the player.}
+  Int[] types = ActorTypes()
   Actor player = Game.GetPlayer()
   Int t = 0
   Int count = 0
@@ -764,7 +764,7 @@ EndFunction
 Function TraceNearby(ObjectReference akCenter, String asWhy) Global
   {Tracing only: akCenter's position as a "nearby ... center" line, then each loaded actor within 4096 units of it: why, package, combat state (0 none, 1 combat, 2 searching), target, position and distances (TracePlace), so a trace shows what bystanders do and where during a talk or a fight. See docs/fork/fo4_pipeline.md#fight-ends}
   TraceWrite("nearby", asWhy + "|center " + TraceName(akCenter) + "|" + TracePlace(akCenter as Actor, akCenter))
-  Int[] types = _ActorTypes()
+  Int[] types = ActorTypes()
   Int t = 0
   While t < types.Length
     ObjectReference[] found = akCenter.FindAllReferencesWithKeyword(Game.GetFormFromFile(types[t], "Fallout4.esm"), 4096.0)

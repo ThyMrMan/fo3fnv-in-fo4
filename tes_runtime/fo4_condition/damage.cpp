@@ -243,22 +243,10 @@ void ShotResist(void *hit, bool flag) {
     t_pellets = 1.0f, t_shot = false;
 }
 
-// A stub at a resistance-curve call: `load` (the HitData into r9), then jump to FalloutDamage.
-uintptr_t Stub(const UInt8 *load, size_t size) {
-    auto *code = static_cast<UInt8 *>(g_branchTrampoline.Allocate(size + 12));
-    if (!code) return 0;
-    std::memcpy(code, load, size);
-    code[size] = 0x48, code[size + 1] = 0xB8;  // mov rax, FalloutDamage
-    uintptr_t hook = reinterpret_cast<uintptr_t>(&FalloutDamage);
-    std::memcpy(code + size + 2, &hook, sizeof(hook));
-    code[size + 10] = 0xFF, code[size + 11] = 0xE0;  // jmp rax
-    return reinterpret_cast<uintptr_t>(code);
-}
-
 // Point the call at `site` to a stub loading the HitData with `load`, when it still calls the resistance curve.
 bool Patch(uintptr_t site, const UInt8 *load, size_t size) {
     if (!CallsTarget(site, ResistCurve.GetUIntPtr())) return false;
-    uintptr_t stub = Stub(load, size);
+    uintptr_t stub = LoadStub(load, size, reinterpret_cast<uintptr_t>(&FalloutDamage));
     return stub && g_branchTrampoline.Write5Call(site, stub);
 }
 
@@ -306,6 +294,16 @@ TESObjectWEAP *HitWeapon(void *hit) {
 TESObjectREFR *HitRef(void *hit, size_t handle, NiPointer<TESObjectREFR> &held) {
     HandleRef(&held, &HitField<UInt32>(hit, handle));
     return held;
+}
+
+uintptr_t LoadStub(const UInt8 *load, size_t size, uintptr_t hook) {
+    auto *code = static_cast<UInt8 *>(g_branchTrampoline.Allocate(size + 12));
+    if (!code) return 0;
+    std::memcpy(code, load, size);
+    code[size] = 0x48, code[size + 1] = 0xB8;  // mov rax, hook
+    std::memcpy(code + size + 2, &hook, sizeof(hook));
+    code[size + 10] = 0xFF, code[size + 11] = 0xE0;  // jmp rax
+    return reinterpret_cast<uintptr_t>(code);
 }
 
 bool CallsTarget(uintptr_t site, uintptr_t target) {

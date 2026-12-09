@@ -25,7 +25,9 @@ script sent into a fight keeps fighting, `F3NV_Combat`), `hits.cpp`
 (`F3NV_Hits`), `player_scale.cpp` (the player's scale sizes their
 collision, [D79](fo4_found_differences.md#d79)), `pickup.cpp` (a picked-up
 world item's owner for the [steal karma](fo4_pipeline.md#steal-karma),
-`F3NV_Theft`, plugin version 5) and `runlog.cpp`
+`F3NV_Theft`, plugin version 5), `flee.cpp` (FO3/FNV's flee rule,
+`F3NV_Combat.SetFleeRules`, plugin version 6,
+[flee rule](fo4_combat_feel.md#flee-rule)) and `runlog.cpp`
 (the [run archive](fo4_condition.md#run-archive)); the rest is Cleanroom
 UI's. The table below is the state before the move.
 

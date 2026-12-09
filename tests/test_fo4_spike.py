@@ -2292,6 +2292,7 @@ def test_each_crime_tracking_faction_gets_its_crime_count_globals_in_list_order(
     flst = {struct.unpack('<I', rec[12:16])[0]: [struct.unpack('<I', d)[0] for t, d in subrecords(rec[24:])
                                                  if t == b'LNAM'] for sig, rec in written if sig == 'FLST'}
     assert flst[lists['CrimeFactions']] == [0x0200001A, 0x0200001C]
+    assert ST.crime_list_id(st.builder) == lists['CrimeFactions']
     for kind in ST.COUNTS:
         keys = [writer.derive_formid(ST.SITE, f'{kind} crimes {f:06X}') for f in (0x1A, 0x1C)]
         assert flst[lists[f'{kind}Counts']] == keys and all(k in globs for k in keys)

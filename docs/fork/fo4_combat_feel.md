@@ -42,10 +42,13 @@ Items 1 to 6 are built since ([first pass](#built)); 7 is open.
 3. **Difficulty multipliers.** FO4's damage-by and damage-to multipliers per
    difficulty are its own; FNV's (`fDiffMultHPByPC*`, `fDiffMultHPToPC*`)
    are not written.
-4. **V.A.T.S. time.** FNV pauses while you pick targets. What sets FO4's
-   world time in target select is not found; `fVATSTimeMultTargetSelect`
-   (0.04) sets the player's `ActionPointsRateMult` there (D63; an earlier
-   reading through the state table 0x2541230 took it for the time). The damage the player takes in
+4. **V.A.T.S. time.** FNV pauses while you pick targets. FO4's world time
+   in target select is `fVATSTimeMultTargetSelect` (0.04), which also sets
+   the player's `ActionPointsRateMult` there. Read in Fallout4.exe
+   (2026-12-09): the V.A.T.S. menu's state table 0x2541230 names it for
+   states 3 and 4; entering the ramp state stores it as the target
+   (0xb18cd0), and each frame eases the global timer toward it (0xb1d890 →
+   0xc4b6f0 → 0xe5b770). The damage the player takes in
    V.A.T.S. is FO4's (`fVATSPlayerDamageMult` 0.1). The hit chance is FO4's
    Perception and distance formula (`fVATSChance*`), not FNV's skill-based
    one.
@@ -238,7 +241,63 @@ After the play test:
     lock as level + (int) `fLeveledLockMult` × level, capped at 99
     (Fallout4.exe 0x2a35da `cvttss2si`, Fallout3.exe 0x5e9af0, FalloutNV
     `extradataobjects.cpp:248`); 1.5 everywhere, no ESM sets it.
+  - flee (D37): `fConfidenceCautious` / `Average` / `Brave` 0.375 / 0.15 /
+    0.0375 → 0.375 / 0.1875 / 0.0375 (only Average differs), `fCombatThreatRatioUpdateTime`
+    5 → 7.5, `fCombatConfidenceModifierMin` / `Max` −0.25 / 1.0 (already
+    equal), Cowardly 1000 and Foolhardy 0 (exe defaults in all three). FO4's
+    flee test also needs code: [flee rule](#flee-rule).
   These are global: Fallout 4's own content runs on them too.
+- <a id="flee-rule"></a>**Flee rule (D37, in code 2026-12-09, not built or
+  played).** FO3/FNV flee while the strength ratio < T(tier) − m, m
+  subtracted only when T > 0
+  ([the FNV rule](../reference/fallout_morale.md#fnv-flee-rule)); FO4's
+  Flee Link (0xed96d0) flees while table(tier + m), blended between tiers
+  (0x30c430), is above the ratio.
+  - **No setting reproduces it.** The blend would have to equal T(t) − m for
+    every tier t and m in −0.25..1.0, so its value at one tier + m would have
+    to differ by source tier: at 2.0, Cautious with m = 1 needs 0.375 − 1 =
+    −0.625 (never flee) and Average with m = 0 needs 0.1875. One table cannot
+    hold both; and a blend's slope between tiers is the gap between two table
+    values (0.1875 FNV), where T − m needs a slope of −1. Changing the
+    modifier range moves the same m on both sides. Modifier 0..0 removes the
+    rule's spread entirely.
+  - **So F3NV.dll does it** (`tes_runtime/fo4_condition/flee.cpp`, plugin
+    version 6). This adds a DLL dependency to fleeing: without F3NV.dll 6,
+    FO4's rule plays on the carried settings. Each call below was checked to
+    still call its target at load (`CallsTarget`), read in Fallout4.exe
+    1.11.240 with `ghidra_decompile.py --game fo4` and `skyrim_disasm.py`:
+    - 0xed97ef `call 0x30c430` (the blended lookup; tier byte +0x6f, m +0x74,
+      ratio +0x70 just before) → a stub `mov rdx, rbx` (the combat object)
+      → `FleeLookup`: T(tier) from 0x30c400 (FO4's fConfidence\* table),
+      minus m when T > 0. FO4's own exits before it (a child, 0xed97ba; no
+      target; 0xea5df0 ≤ 0) stay.
+    - FNV steps a fleeing actor one tier up (0x9a1280; FO4's 0xed94c0 is the
+      same rule: tier < 4 and T < 100) when hit (0x99a6b0) and when a threat
+      update finds an enemy within `fCombatFleeBoostConfidenceTargetRadius`
+      512 (0x9a1060). FO4 steps up only from its flee tree's two Boost
+      Confidence nodes (0xf5f6b0 builds them, after the hide and in the flee
+      selector), roughly FNV's third step on reaching the flee point. So the
+      two threat-update calls (0xed74bd, 0xed7692 → 0xed9500) go to
+      `ThreatUpdate`: the update, then a step when hit in the last 120 s and
+      the actor's combat target is within the radius; and the two calls
+      recording a hit on the target's combat controller (0xc634f6, 0xcd4f84 →
+      0x87a5a0, which jumps to 0xed7780 on the combat object at +0x48) go to
+      `Hit`: a step first. "Fleeing" is the FNV test itself, ratio <
+      T − m (FNV keeps a flee state flag; ◇ the same while FO4's tree runs
+      its flee branch on the Flee Link). ◇ FNV tests every enemy of the
+      group against the radius; ours only the actor's own target (controller
+      +0x6c).
+  - **Already FO4's, read:** the ratio starts at 100 (constructor 0xed6f80)
+    and the threat update 0xed9500 sets it back to 100 unless the actor was
+    hit in the last 120 s (+0x5c, written by 0xed7780 from the hit paths
+    0xc63400 and 0xcd2ca0), then takes the group's strength ÷ its enemies'
+    (combat group +0x88 / +0x94), as FNV. Small drift: FO4's first update
+    runs at once, FNV's after a random 0..7.5 s (both 100 until hit).
+  - Off until `F3NV_Combat.SetFleeRules(FleeBoostRadius)`, which
+    `F3NV_NewGame.GivePerks` calls on every new game and load when
+    `F4SE.GetPluginVersion("F3NV") >= 6` (`combat_feel.flee_rules`, from
+    the source's setting, 512 in both exes; neither ESM sets it). Global:
+    Fallout 4's own actors flee by it too.
 - **Player health.** FNV: base + (Endurance + offset) × 20 + (level − 1) × 5
   (0x6436E0); FO4: base + Endurance × `fAVDHealthStartEndMult` + (level − 1)
   × (Endurance × `fHealthEnduranceMult` + `fHealthEnduranceOffset`)
@@ -255,10 +314,9 @@ After the play test:
   and `fDiffMultHPToPC*` defaults are FNV's numbers (2/1.5/1/0.75/0.5 and the
   reverse). Survival keeps FO4's.
 - **V.A.T.S.** `fVATSTimeMultTargetSelect` is no longer written (D63,
-  2026-12-09): FO4 reads it only for the player's AP regen in target select
-  (the mechanics session's FO4 combat page), so the 0.02 written before
-  halved AP regen there and did not slow the world; Fallout4.esm's 0.04
-  applies. `fVATSPlayerDamageMult` FNV's 0.75 (FO4 0.1). FNV's skill reaches
+  2026-12-09): it is FO4's world time in target select and the player's AP
+  regen there (item 4 above), so the 0.02 written before ran target select
+  at half FO4's speed and halved AP regen; Fallout4.esm's 0.04 applies. `fVATSPlayerDamageMult` FNV's 0.75 (FO4 0.1). FNV's skill reaches
   V.A.T.S. through spread; Mod VATS Hit Chance (123) multiplies by
   1 − `fWobbleToSkillConversion` × (1 − skill / 100) when the worn weapon has
   that skill's keyword: × 0.5 at skill 0, × 1 at 100. FNV's spread enters
@@ -425,9 +483,10 @@ After the play test:
     off FO4's weight slowdown (Fallout4.exe 0xcb2638:
     f' = (1 − f)(1 − v ÷ 100) + f; `PowerArmorPerk` uses it the same way).
   - **Not built:** NPC speed (each actor has its own SpeedMult base); sneak
-    speed (FNV ×0.57 against FO4's movement types); crippled legs; FO3's
-    speed rule (`fMoveEncumEffect` 0.4, `fMoveWeightMax` 150, a weight rule
-    not traced).
+    speed (FNV ×0.57 against FO4's movement types); crippled legs (the
+    player's are two FO4 settings); FO3's speed rule, now read: equipped
+    weight, not armor class (Fallout3.exe 0x6017a0; what to write:
+    [ours against it](../reference/fallout_player_stats.md#speed-ours)).
 
 ## <a id="questions"></a>Open questions
 

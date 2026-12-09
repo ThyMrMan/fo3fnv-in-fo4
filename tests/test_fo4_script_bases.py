@@ -7,6 +7,7 @@ import collections
 from types import SimpleNamespace
 
 from fo4_import.spike import attach as A
+from fo4_import.spike import standings as ST
 
 
 def _scripts(monkeypatch, builder) -> A.ObjectScripts:
@@ -43,6 +44,20 @@ def test_the_player_enemy_list_is_written_empty_once_like_the_destroyed_list():
     assert enemies and scripts.form_list('TES4PlayerEnemyFactions') == enemies
     assert scripts.form_list('TES4DestroyedRefs') and scripts.form_list('SomethingElse') is None
     assert written == ['FLST', 'FLST']
+
+
+def test_the_track_crime_list_is_the_standings_crime_faction_list():
+    """TES4TrackCrimeFactions (SendAssaultAlarm's assault rule) is the standings quest's CrimeFactions list, which
+    that quest writes; this writes nothing.
+    See: docs/fork/fo4_pipeline.md#crime-faction
+    """
+    written = []
+    writer = SimpleNamespace(derive_formid=lambda site, name: hash((site, name)) & 0xFFFF,
+                             add_record=lambda sig, body: written.append(sig))
+    scripts = A.ObjectScripts.__new__(A.ObjectScripts)
+    scripts.builder, scripts.globals = SimpleNamespace(writer=writer), {}
+    assert scripts.form_list('TES4TrackCrimeFactions') == writer.derive_formid(ST.SITE, 'CrimeFactions')
+    assert written == []
 
 
 def test_before_the_people_stage_the_property_is_counted(monkeypatch):

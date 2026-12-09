@@ -127,10 +127,15 @@ tracked actors are in two or more Track Crime factions, and 1,476 of FNV's
 **Consequence.** `TES4_FalloutCrime` does what Fallout's crime list did. Four
 quests sit under each of Skyrim.esm's kill event (`0x13010`, after its last
 child `WIKillEventsBranchNode`) and its assault event (`0x2C494`, after
-`WIAssautRememberNode`), on Shares Event nodes. A reported murder (crime
-status 2) or an assault crime by the player sets every Track Crime faction
-the victim is in, from the `TES4TrackCrimeFactions` list, as the player's
-enemy. Two nodes sharing a previous sibling is vanilla-legal:
+`WIAssautRememberNode`), on Shares Event nodes. They follow the exes' rule,
+not the GECK's ([which factions](../reference/fallout_crime_and_aggression.md#faction-enmity)):
+a person's murder (`ActorTypeNPC`) by the player or a teammate sets every
+Track Crime faction the victim is in, from the `TES4TrackCrimeFactions` list,
+as the player's enemy, seen or not; an assault crime by the player, or a
+creature's death, sets only each one the victim or an actor in the player's
+cell that detects the player (`TES4Witnesses`, SKSE's cell scan) shares.
+Converted `SendAssaultAlarm` runs the same assault rule on the victim it
+picks (`TES4AssaultAlarm`). Two nodes sharing a previous sibling is vanilla-legal:
 `WIAssaultNode` and `WIAssautRememberNode` both follow `DBSuspensionAssault`,
 and the rules plugin's kill node follows `WIKillEventsBranchNode` too.
 

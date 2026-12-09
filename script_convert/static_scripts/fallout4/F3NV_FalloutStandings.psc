@@ -1,5 +1,5 @@
 ScriptName F3NV_FalloutStandings extends Quest Hidden
-{FO3/FNV karma and infamy from the player's kills and crimes on Fallout 4, as the game's engine scores them (character_rules' FalloutRules_Main, read from FalloutNV.exe): a kill's karma by the victim's alignment when a crime-tracking faction claims it; a theft's, unless its owner is evil; a reported murder's major infamy and a kill in a fight's minor one, with each reputation a victim's crime faction answers to; a reported theft or pickpocketing's minor infamy. It also keeps FO3/FNV's crime counts: a reported murder or a criminal assault is a major crime, a reported theft, pickpocketing or trespass a minor one, each counted against every crime-tracking faction of the victim (or the faction it was against); an NPC's MajorCrimes and MinorCrimes helper actor values hold the sums over its factions, as GetMajorCrimeCount and GetMinorCrimeCount read them, set for the NPCs near the player after each crime and each change of location. It keeps FO3's dispositions toward the player too, in each NPC's Disposition helper actor value, as GetDisposition reads it (ModDisposition). The Story Manager's kill, assault and crime-gold quests (F3NV_FalloutKillEvent, F3NV_FalloutAssaultEvent, F3NV_FalloutCrimeEvent) and the player alias (F3NV_FalloutStandingsPlayer) report here. See docs/fork/fo4_pipeline.md#standings}
+{FO3/FNV karma and infamy from the player's kills and crimes on Fallout 4, as the game's engine scores them (character_rules' FalloutRules_Main, read from FalloutNV.exe): a kill's karma by the victim's alignment when a crime-tracking faction claims it; a theft's, unless its owner is evil; a reported murder's major infamy and a kill in a fight's minor one, with each reputation a victim's crime faction answers to; a reported theft or pickpocketing's minor infamy. It also keeps FO3/FNV's crime counts: a reported murder of a person, or an assault that turned a crime-tracking faction hostile, is a major crime, a Minor Crime weapon's assault or a reported theft, pickpocketing or trespass a minor one, each counted against every crime-tracking faction of the victim (or the faction it was against); an NPC's MajorCrimes and MinorCrimes helper actor values hold the sums over its factions, as GetMajorCrimeCount and GetMinorCrimeCount read them, set for the NPCs near the player after each crime and each change of location. It keeps FO3's dispositions toward the player too, in each NPC's Disposition helper actor value, as GetDisposition reads it (ModDisposition). The Story Manager's kill, assault and crime-gold quests (F3NV_FalloutKillEvent, F3NV_FalloutAssaultEvent, F3NV_FalloutCrimeEvent) and the player alias (F3NV_FalloutStandingsPlayer) report here. See docs/fork/fo4_pipeline.md#standings}
 
 GlobalVariable Property Karma Auto Const
 {The converted game's karma (TES4Karma).}
@@ -24,6 +24,8 @@ FormList[] Property ReputationFactions Auto Const
 {And the crime-tracking factions that answer to it.}
 Keyword Property ActorTypeNPC Auto Const
 {A person's murder reads the NPC amount, anything else the creature one.}
+Keyword Property MinorCrimeWeapon Auto Const
+{The keyword the build stamps on a weapon with FO3/FNV's Minor Crime flag (WEAP DNAM Flags2 0x10).}
 Float[] Property KillKarmaClaimed Auto Const
 {A kill's karma by alignment (neutral, evil, very evil, good, very good) when a crime-tracking faction claims the victim.}
 Float[] Property KillKarmaUnclaimed Auto Const
@@ -72,27 +74,38 @@ Float Property NEAR = 8192.0 AutoReadOnly
 ObjectReference robbed
 
 Function NoteKill(Actor victim, Actor killer, Int crimeStatus)
-  {A kill the Story Manager reported: the player's scores karma and infamy.}
-  If !victim || killer != Game.GetPlayer()
+  {A kill the Story Manager reported, by the player or a teammate. The player's scores karma, and in a fight the minor infamy. A person's murder makes every crime-tracking faction of the victim the player's enemy, seen or not, and when reported is a major crime with the major infamy; a creature's death is an assault on it and on its owning faction (Assault). See: docs/fork/fo4_pipeline.md#crime-faction}
+  Actor player = Game.GetPlayer()
+  If !victim || !killer || killer != player && !killer.IsPlayerTeammate()
     Return
+  ElseIf killer == player
+    ModKarma(KillKarma(victim))
   EndIf
-  Int align = Alignment(victim)
-  Float change = KillKarmaUnclaimed[align]
-  If InAny(victim, CrimeFactions)
-    change = KillKarmaClaimed[align]
-    If KillMurders[align] == 1 && victim.HasKeyword(ActorTypeNPC)
-      change = KarmaMurderNPC
-    ElseIf KillMurders[align] == 1
-      change = KarmaMurderCreature
-    EndIf
+  Bool person = victim.HasKeyword(ActorTypeNPC)
+  If person
+    TES4_FalloutCrime.TES4VictimFactions(victim, CrimeFactions, PlayerEnemyFactions)
+  Else
+    Assault(victim, victim.GetFactionOwner())
   EndIf
-  ModKarma(change)
-  If crimeStatus == CRIME_REPORTED
+  If person && crimeStatus == CRIME_REPORTED
     AddInfamy(victim, InfamyMajor)
     CountCrime(victim, None, MajorCounts)
-  ElseIf Game.GetPlayer().IsInCombat()
+  ElseIf killer == player && player.IsInCombat()
     AddInfamy(victim, InfamyMinor)
   EndIf
+EndFunction
+
+Float Function KillKarma(Actor victim)
+  {The karma the player's kill of victim scores, by its alignment and whether a crime-tracking faction claims it.}
+  Int align = Alignment(victim)
+  If !InAny(victim, CrimeFactions)
+    Return KillKarmaUnclaimed[align]
+  ElseIf KillMurders[align] == 1 && victim.HasKeyword(ActorTypeNPC)
+    Return KarmaMurderNPC
+  ElseIf KillMurders[align] == 1
+    Return KarmaMurderCreature
+  EndIf
+  Return KillKarmaClaimed[align]
 EndFunction
 
 Int Function Alignment(Actor victim)
@@ -125,23 +138,39 @@ Function NoteCrime(Actor victim, Actor criminal, Form against, Int crime)
 EndFunction
 
 Function NoteAssault(Actor victim, Actor attacker, Int crime)
-  {An assault the Story Manager heard of: the player's, when a crime, is a major crime against the victim's factions.}
-  If victim && attacker == Game.GetPlayer() && crime != 0
+  {An assault the Story Manager heard of: the player's, when a crime, is one (Assault).}
+  If attacker == Game.GetPlayer() && crime != 0
+    Assault(victim, None)
+  EndIf
+EndFunction
+
+Function Assault(Actor victim, Faction owner)
+  {The player's assault on victim (owned by the faction owner, or None). With a Minor Crime weapon it is a minor crime and no faction turns hostile; else FO3/FNV's assault rule (TES4_FalloutCrime.TES4AssaultFactions) flags the victim's crime-tracking factions, owner too when a member of it detects the player, and it is a major crime when any was flagged. See: docs/fork/fo4_pipeline.md#crime-faction}
+  Weapon held = Game.GetPlayer().GetEquippedWeapon()
+  If !victim
+    Return
+  ElseIf MinorCrimeWeapon && held && held.HasKeyword(MinorCrimeWeapon)
+    CountCrime(victim, None, MinorCounts)
+    Return
+  EndIf
+  Bool flagged = TES4_FalloutCrime.TES4AssaultFactions(victim, CrimeFactions, PlayerEnemyFactions)
+  If owner && CrimeFactions.HasForm(owner) && TES4_FalloutCrime.TES4MemberOf(TES4_FalloutCrime.TES4Witnesses(), owner)
+    TES4_FalloutCrime.TES4SetEnemy(owner, True, PlayerEnemyFactions)
+    CountCrime(None, owner, MajorCounts)
+  EndIf
+  If flagged
     CountCrime(victim, None, MajorCounts)
   EndIf
 EndFunction
 
 Function CountCrime(Actor victim, Form against, FormList counts)
-  {One more crime in counts against each crime-tracking faction of the victim (with none, against the faction `against`), then the nearby NPCs' sums. A major crime also makes each of those factions the player's enemy, as FO3/FNV's crime list does; Fallout 4 itself charges only the victim's crime faction. See: docs/fork/fo4_pipeline.md#crime-faction}
+  {One more crime in counts against each crime-tracking faction of the victim (with none, against the faction `against`), then the nearby NPCs' sums. Which factions turn hostile the callers decide (NoteKill, Assault). See: docs/fork/fo4_pipeline.md#crime-counts}
   Int i = CrimeFactions.GetSize()
   While i > 0
     i -= 1
     Form tracked = CrimeFactions.GetAt(i)
     If victim && victim.IsInFaction(tracked as Faction) || !victim && tracked == against
       (counts.GetAt(i) as GlobalVariable).Mod(1.0)
-      If counts == MajorCounts
-        TES4_FalloutCrime.TES4SetEnemy(tracked as Faction, True, PlayerEnemyFactions)
-      EndIf
     EndIf
   EndWhile
   Refresh()

@@ -77,6 +77,8 @@ SHOW_NUMBERS = 9
 
 #: The FormList of factions whose player-enemy flag converted scripts set (TES4_FalloutCrime keeps it).
 _ENEMIES = ('TES4PlayerEnemyFactions', 'FormList')
+#: The FormList of every Track Crime faction, which SendAssaultAlarm's assault rule walks.
+_TRACKED = ('TES4TrackCrimeFactions', 'FormList')
 
 #: FNV's IsAlwaysHardcore (short name behemoth): the ending's Hardcore reward test.
 _ALWAYS_HARDCORE = dict(emit='0', note='{f} - Skyrim has no hardcore mode, nor its reward (read as 0)', flags='zero_arg')
@@ -200,11 +202,11 @@ FALLOUT_COMMAND_ROWS = {
     'restoreactorvalue': dict(emit='RestoreActorValue', subj='MAP', flags='actor_only av'),
     'damageav': dict(emit='DamageActorValue', subj='MAP', flags='actor_only av'),
     'damageactorvalue': dict(emit='DamageActorValue', subj='MAP', flags='actor_only av'),
-    #: The alarm's faction argument becomes the player's enemy too. See: docs/reference/fallout_disguises.md#ours
-    'sendassaultalarm': dict(emit='TES4_FalloutCrime.TES4AssaultAlarm({ref}, {a0}, {a1}, TES4PlayerEnemyFactions)',
-                             subj='ACTOR', types={1: 'Faction'}, defaults={0: 'None', 1: 'None'},
-                             flags='actor_only actor_arg',
-                             self_type=_ENEMIES),
+    #: The faction argument only picks the victim. See: docs/reference/fallout_crime_and_aggression.md#send-assault-alarm
+    'sendassaultalarm': dict(
+        emit='TES4_FalloutCrime.TES4AssaultAlarm({ref}, {a0}, {a1}, TES4TrackCrimeFactions, TES4PlayerEnemyFactions)',
+        subj='ACTOR', types={1: 'Faction'}, defaults={0: 'None', 1: 'None'}, flags='actor_only actor_arg',
+        self_type=(_TRACKED, _ENEMIES)),
     'getplayerteammate': dict(emit='{ref}.IsPlayerTeammate()', subj='ACTOR',
                               flags='actor_only zero_arg cmp_bool'),
     'rewardxp': dict(emit='Game.GetPlayer().SendModEvent("TESCharacterXP", "", {f0})'),

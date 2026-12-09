@@ -46,7 +46,7 @@ spell, `setally`, `isspelltarget`, `OnStartCombat`, form-list `GetEquipped`;
 
 | Gap | Where |
 |---|---|
-| ~~`SendAssaultAlarm` loses both arguments~~ (in code, not built): it becomes `TES4_FalloutCrime.TES4AssaultAlarm(caller, victim, faction, TES4PlayerEnemyFactions)`. The named victim, else the caller when it names the player, raises FO4's alarm, and the named faction becomes the player's enemy. FO4 makes no crime of an alarm raised against an attacker the victim is already fighting (0xc6dab0), and a sniffer's alarm runs on `OnStartCombat`, so the faction is set directly. Sniffers' CRIF is now their real faction, not the armor faction the pulse takes them out of: of 76 NPC sniffers, 47 NCR, 8 Brotherhood, 7 Legion, none an armor faction; 3 creature sniffers keep `ArmorNCRFactionNV`, their only Track Crime faction ([crime faction](../fork/fo4_pipeline.md#crime-faction)). Calls: FNV 74 with a faction and 20 without, FO3 9 and 3 | `script_convert/constants_falloutnv.py` `sendassaultalarm` |
+| ~~`SendAssaultAlarm` loses both arguments~~ (in code, not built): it becomes `TES4_FalloutCrime.TES4AssaultAlarm(caller, victim, faction, TES4TrackCrimeFactions, TES4PlayerEnemyFactions)`, which picks the victim as FNV does ([command](fallout_crime_and_aggression.md#send-assault-alarm)): with `Player` and a faction, the caller when it is a member that detects the player (a sniffer in combat is). The victim raises FO4's alarm, and its Track Crime factions it or a detecting member shares become the player's enemy; the named faction only through that. FO4 makes no crime of an alarm raised against an attacker the victim is already fighting (0xc6dab0), and a sniffer's alarm runs on `OnStartCombat`, so the faction is set directly. Sniffers' CRIF is now their real faction, not the armor faction the pulse takes them out of: of 76 NPC sniffers, 47 NCR, 8 Brotherhood, 7 Legion, none an armor faction; 3 creature sniffers keep `ArmorNCRFactionNV`, their only Track Crime faction ([crime faction](../fork/fo4_pipeline.md#crime-faction)). Calls: FNV 74 with a faction and 20 without, FO3 9 and 3 | `script_convert/constants_falloutnv.py` `sendassaultalarm` |
 | Whether FO4's Touch area spreads from a spell cast on the player, and whether `IsEquipped` / the condition take a form list (already flagged) | not played |
 
 ## Summary for the run session
@@ -55,6 +55,6 @@ spell, `setally`, `isspelltarget`, `OnStartCombat`, form-list `GetEquipped`;
    disguise to map to.
 2. **A sniffer's alarm reached no one** (fixed in code, not built):
    `SendAssaultAlarm` dropped FNV's faction argument and our NPCs had no
-   crime faction. Now the named faction becomes the player's enemy and
-   actors carry a CRIF.
+   crime faction. Now the sniffer raises the alarm, its Track Crime
+   factions become the player's enemy, and actors carry a CRIF.
 3. First play test: equip NCR armor near an NCR sniffer (one of 184).

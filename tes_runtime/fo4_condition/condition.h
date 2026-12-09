@@ -1,8 +1,9 @@
 // F3NV.dll: FNV's own rules on Fallout 4 (docs/fork/spin_offs.md#move): the weapons' starting condition and no
 // combat sprint (plugin.cpp), Damage Threshold (damage.cpp), Hardcore (hardcore.cpp), a Goodbye ending the talk
 // (talk.cpp), the natives the casino's movie calls (gfx.cpp), the player's scale sizing their collision
-// (player_scale.cpp), and a picked-up item's owner (pickup.cpp). The item condition API, the Pip-Boy, the
-// transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
+// (player_scale.cpp), a picked-up item's owner (pickup.cpp), and FO3/FNV's flee rule (flee.cpp). The item condition
+// API, the Pip-Boy, the transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll,
+// CleanroomDialogue.dll).
 #pragma once
 
 #include "f4se/GameForms.h"
@@ -86,6 +87,19 @@ void RegisterHits(VirtualMachine *vm);
 
 // Whether the call instruction at `site` still calls `target`.
 bool CallsTarget(uintptr_t site, uintptr_t target);
+
+// A stub in g_branchTrampoline (set up) running the `size` bytes of `load` (an argument load), then jumping to
+// `hook`; 0 when the pool is full.
+uintptr_t LoadStub(const UInt8 *load, size_t size, uintptr_t hook);
+
+// ---- FO3/FNV's flee rule (flee.cpp; docs/fork/fo4_combat_feel.md#flee-rule) ----
+
+// Point FO4's flee test, threat updates and hit record at FNV's rule (off until F3NV_Combat.SetFleeRules), through
+// g_branchTrampoline (set up); false when not all of them.
+bool HookFlee();
+
+// Register F3NV_Combat's native SetFleeRules.
+void RegisterFlee(VirtualMachine *vm);
 
 // ---- A scripted child fight (child_combat.cpp; docs/fork/fo4_pipeline.md#child-flee) ----
 

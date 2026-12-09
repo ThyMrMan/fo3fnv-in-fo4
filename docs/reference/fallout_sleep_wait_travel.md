@@ -41,7 +41,7 @@ a row says FO3.
 
 | | FNV / FO3 | FO4 | Ours |
 |---|---|---|---|
-| Cell respawn | iHoursToRespawnCell 72 ✔ (exe; [leveled lists](fallout_leveled_lists.md#respawn)) | **168**, cleared 480 ✔ | FO4's |
+| Cell respawn | iHoursToRespawnCell 72 ✔ (exe; [leveled lists](fallout_leveled_lists.md#respawn)) | **168**, cleared 480 ✔ | the source's 72 (D33) |
 | Vendor restock | fixed weekdays ◇ (iMerchantRespawnDay1/2 = Sunday, Wednesday) | every iDaysToRespawnVendor **2** days ✔ | FO4's |
 
 ## What we convert
@@ -73,7 +73,8 @@ a row says FO3.
 - `EnableFastTravel` and `SetCanFastTravelFromWorld` go to
   `F3NV_PlayerControls.FastTravel` (`command_rows_fallout4.py:116–117`);
   Long Haul maps to `FastTravelOverEncumbered` (`spike/perks.py:45`).
-- Nothing converts waiting, respawn or vendor timing.
+- Nothing converts waiting or vendor timing; cell respawn carries the
+  source's 72 h (D33).
 
 ## Summary for the run session
 
@@ -86,8 +87,8 @@ a row says FO3.
    the two XP perks share one entry point, so they stacked to +21 % ◇.
    Fixed in code, not built: `F3NV_NewGame` stops `PlayerSleepQuest`
    ([Well Rested](#well-rested)).
-3. **Respawn and restock are FO4's**: cells after 7 days (FNV ◇ 3), vendors
-   every 2 days.
+3. **Restock is FO4's**: vendors every 2 days. Cells respawn after the
+   source's 72 h ✔ (read; built under D33).
 4. **A day lasts 72 real minutes** (FNV 48); already recorded as drift.
 5. Fast travel time follows the same shape (distance ÷ speed × TimeScale);
    FO4 divides by the player's walk speed (92.55, read in the exe), and FNV

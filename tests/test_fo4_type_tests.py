@@ -107,3 +107,14 @@ def test_weapon_fields_name_animation_and_skill():
     assert T.weapon_names({b'DNAM': bytes(dnam)}) == ('FNV_WeaponAnimRifleBallistic', 'FNV_WeaponSkillGuns')
     dnam[42] = 7
     assert T.weapon_names({b'DNAM': bytes(dnam)})[0] == 'FNV_FixedCone'
+
+
+def test_a_minor_crime_weapon_carries_its_keyword():
+    """DNAM Flags2 0x10 (Minor Crime: MisterGutsyPlasma1HP, WeapMesmetron) names FNV_MinorCrime; 0x8 does not.
+    See: docs/fork/fo4_pipeline.md#crime-faction
+    """
+    dnam = bytearray(140)
+    struct.pack_into('<I', dnam, 56, 0x10)
+    assert T.weapon_names({b'DNAM': bytes(dnam)})[-1] == T.MINOR_CRIME == 'FNV_MinorCrime'
+    struct.pack_into('<I', dnam, 56, 0x8)
+    assert T.MINOR_CRIME not in T.weapon_names({b'DNAM': bytes(dnam)})

@@ -1868,8 +1868,10 @@ so a yes/no test (FO4's GetCrime, used 0 times in Fallout4.esm) can't stand in.
   (`FNV_StandingsMajorCrimes<faction>`, `...Minor...`, keyed on the FO3
   faction), listed in `CrimeFactions`' order (`MajorCounts`,
   `MinorCounts`). `F3NV_FalloutStandings.CountCrime` adds one against each
-  crime-tracking faction of the victim: a reported murder (kill event crime
-  status), an assault the event calls a crime (a new ASSU event quest on
+  crime-tracking faction of the victim: a reported murder of a person (kill
+  event crime status), an assault the event calls a crime that turned a
+  faction hostile ([crime faction](#crime-faction); a Minor Crime weapon's
+  is minor) (a new ASSU event quest on
   Fallout4.esm's `AssualtActorEvent` 00245FCF), and a reported theft,
   pickpocketing or trespass (ADCR; against its faction when no victim).
   `Refresh` then sets every NPC within 8192 units of the player
@@ -2316,11 +2318,48 @@ Track Crime faction of the victim.
   reputation, listed first on 125 NPCs), which a sniffer leaves while the
   disguise pulse touches it, from being the one faction FO4 charges. NPCs
   and creatures alike, the template's factions when FNV takes them from one.
-- **Every Track Crime faction**: `F3NV_FalloutStandings.CountCrime` makes
-  each crime-tracking faction of the victim of a major crime (a criminal
-  assault, a reported murder) the player's enemy (`TES4_FalloutCrime.TES4SetEnemy`,
-  kept in `TES4PlayerEnemyFactions` so GetPCEnemyOfFaction reads it), the
-  GECK's rule ([FO3/FNV crime](../commentary/tes5_import_actors.md#fallout-crime-factions)).
+- **Which Track Crime factions turn hostile** follows the exes
+  ([which factions](../reference/fallout_crime_and_aggression.md#faction-enmity)),
+  not the GECK. Each set goes through `TES4_FalloutCrime.TES4SetEnemy`, kept in
+  `TES4PlayerEnemyFactions` so GetPCEnemyOfFaction reads it.
+  - **Murder** (`F3NV_FalloutStandings.NoteKill`): the player or a teammate
+    kills a person (`ActorTypeNPC`). Every crime-tracking faction of the
+    victim turns hostile, seen or not (`TES4VictimFactions`). The major
+    count and the major infamy come only when the kill event reports it
+    (crime status 2).
+  - **Assault** (`Assault`, from the ASSU event when it reports a crime, and
+    for a creature's death): a crime-tracking faction of the victim turns
+    hostile when the victim, or a witness in that faction, detects the
+    player (`TES4AssaultFactions`). A witness is a live, loaded actor within
+    8192 units of the player that detects the player (`TES4Witnesses`: one
+    `FindAllReferencesWithKeyword` sweep over the four ActorType keywords).
+    It is a major crime only when a faction was flagged. A creature's owning
+    faction is flagged the same way when it tracks crime; an NPC owner is
+    not read.
+  - **Minor Crime weapon** (FO3/FNV WEAP DNAM Flags2 0x10: FNV
+    `MisterGutsyPlasma1HP`; FO3 `WeapMesmetron`, `MisterGutsyPlasma1HP`,
+    `FollowerRL3Plasma1HP`): the weapon copy carries the keyword
+    `FNV_MinorCrime` (`type_tests.weapon_names`). An assault while the
+    player holds such a weapon is a minor crime, and no faction turns
+    hostile.
+  - **`SendAssaultAlarm`** (`TES4AssaultAlarm`; the row passes
+    `TES4TrackCrimeFactions`, which the build fills with the standings
+    quest's `CrimeFactions` list, and `TES4PlayerEnemyFactions`). The
+    victim is chosen this way:
+    - with no arguments, the caller;
+    - a named actor other than the player, with the faction ignored;
+    - with `Player` and a faction, the caller if it is a member that
+      detects the player, else the first witness in the faction, else no
+      one.
+    The chosen victim raises FO4's alarm, and the assault rule flags its
+    Track Crime factions. The named faction is never flagged by itself.
+    Census: FNV 92 call sites and FO3 12. Of these, 80 name `Player` and a
+    faction, 21 a victim, and 3 nothing. 22 of FNV's name a faction that
+    does not track crime: 21 disguise sniffer factions
+    (`VNCRSnifferFaction` and others) and `VTopsBennysGoonFaction`. Those
+    used to flag only that faction; now the caller's own crime factions
+    (`NCRFactionNV` for an NCR sniffer) turn hostile, as in FNV.
+  - Theft, pickpocketing and trespass turn no faction hostile.
 - **Crime values**: FNV's FACT has no CRVA. The converted Track Crime
   factions keep vanilla's crime-faction values (no arrest, attack on sight,
   no gold; 116 of Fallout4.esm's 134 Track Crime factions). All 804 vanilla

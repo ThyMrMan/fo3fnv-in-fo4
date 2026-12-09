@@ -6,8 +6,8 @@ what is next. Dates, counts and history are in the
 
 ## <a id="fo4-state"></a><a id="alpha"></a>Where it stands
 
-**Release:** [f3nv-0.26](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.26),
-an alpha (prerelease, 2026-12-02). A fresh download converts either game,
+**Release:** [f3nv-0.27](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.27),
+an alpha (prerelease, 2026-12-09). A fresh download converts either game,
 faces included, and a new release unzips beside the old one and reuses its
 work folder ([work folder](fo4_gui.md#work-folder)). The build no longer
 runs any Creation Kit tool; it still needs the CK's script sources
@@ -16,13 +16,10 @@ in the [changelog](../../CHANGELOG.md). f3nv-0.23 was only
 built on the test machines; 0.24 includes it. 0.24's animation and weapon
 hold fixes, found in [the viewers](dev_log.md#viewers-2026-11-30), are built for
 Fallout 3 and its DLC except Zeta (0.25 fixes its build), and not played: that is next.
-0.26's party, eating, smoking and long-idle fixes are in no build yet. Neither are the game-rule fixes
-since 0.26 (music, water radiation, books, day length, quest failure, leveled health, sneak, what vendors
-buy and sell, weathers and moons, carry weight, falls, gore, action points, NPC death items and ammo,
-Off Limits rooms, trespass warnings, rounds per shot, weapon mods' max condition, the DLCs' scripted
-challenges and Gun Runners' Arsenal's challenge filters, karma messages and FNV's reputation rules, ShowMap's fast travel and quest
-targets' compass flag, every ShowMessage number, no damage falloff on guns, explosions' falloff and knockdown flags, no V.A.T.S. crit charge): each is marked "fixed in
-code, not built" in [the found differences](fo4_found_differences.md). [What can still be done without the
+0.26's party, eating, smoking and long-idle fixes and 0.27's game-rule fixes (crime, karma, leveling,
+healing, damage, staggering, Speech, prices, vendors, quests, radio, music, weather) are built on the
+test machines and checked by the automated story runs where a case covers them, not played by hand;
+each one's status is in [the found differences](fo4_found_differences.md). [What can still be done without the
 game](fo4_issue_plan.md#no-game).
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
