@@ -7267,14 +7267,25 @@ the same object. Every failing object is an `F3NV_TraceScene`; a plain
 fragments `Self` was never unbound, so the unbinding comes after the end
 fragment's first line.
 
-So no call is made on a converted dialogue scene at all.
-`F3NV_TraceScene`'s begin fragment keeps its quest (`GetOwningQuest()` on
-`Self`) and sets `Playing`, the end fragment clears it first thing, and
-`OwnerWhilePlaying()` returns the quest while `Playing`: a script function
-reading the object's own variables, which runs on an unbound object.
-`TES4Polyfill.PlayingQuest(scene)` is the one read of a scene's state: a
-scene that casts to `F3NV_TraceScene` answers that way, any other through
-IsPlaying and GetOwningQuest. `CurrentScene`, `NpcChat`, `InConversation`
+So nothing reads a converted dialogue scene's script object at all.
+`F3NV_TraceScene`'s begin fragment records the scene and its quest
+(`GetOwningQuest()` on `Self`) in `F3NV_State.ScenePlays`, and the end
+fragment drops it first thing. `TES4Polyfill.PlayingQuest(scene)` is the one
+read of a scene's state: it answers from `F3NV_State.PlayingOwner` (a `Find`,
+an identity comparison), and any scene not listed goes through IsPlaying and
+GetOwningQuest. An ended converted scene there can still log an unbound-call
+error, as before; it does not crash.
+
+<a id="trace-scene-cast-crash"></a>The first version kept `Owner` and
+`Playing` on the scene's own script object and read them after
+`scene as F3NV_TraceScene`. The fo3_opening, fo3_story and nv_story runs of
+2026-12-09 (`temp/test_queue/2026-12-09_112104`) crashed in every one (4
+crashes) at `Fallout4.exe+10F4B87`, inside `BSScript::TypeInfo::GetRawType`
+called from the VM's opcode loop (0x14214B230), with a `Scene` and
+`TES4Polyfill` on the stack and a garbage type pointer. The reading (not yet
+confirmed by a run): a cast reads the object's script type, which a freed
+script object no longer has, so where a call on an unbound object only logs
+an error, the cast crashes. `CurrentScene`, `NpcChat`, `InConversation`
 (the scene it last opened too), `Talking` and `EndChatOnNewPackage`'s loop
 go through it. Results are as before except at the instants between the
 engine starting or ending the scene and its fragment running, where the old

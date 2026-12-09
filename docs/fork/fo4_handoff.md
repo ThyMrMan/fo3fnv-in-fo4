@@ -122,6 +122,16 @@ fixes below through `build_plan --run`, and then queued
 `temp/queue_batch3_2026-12-09.json` on the laptop
 (`temp/test_queue/2026-12-09_batch3.log`).
 
+**f3nv-0.27 crashed** on every conversation end in the first laptop run
+(`temp/test_queue/2026-12-09_112104`, 9 crashes):
+[trace-scene cast crash](../commentary/script_convert.md#trace-scene-cast-crash).
+Fixed and released as f3nv-0.28. The rerun (`temp/test_queue/2026-12-09_134225`)
+had no crash, crime 4 of 4 passed, and the opening stopped at cg02 on talk steps.
+Still open from the first run: health rises by itself in `13_healing` (500,
+520, 550, 610 before any stimpak), New Vegas rads 9 where 3 was expected, the
+Broken Steel cap still 20 with no kill XP, and D3's warned creature never
+attacking.
+
 Added after the commit, from Ghidra reads of the exes:
 
 | Rows | Fix | Needs |

@@ -18,6 +18,8 @@ Package[] TimedPackages
 Float[] TimedEnds
 ObjectReference[] ResetRefs
 Float[] ResetTimes
+Scene[] PlayingScenes
+Quest[] PlayingOwners
 ObjectReference Property Talker Auto Hidden
 {The speaker of the last line in the player's dialogue (TES4Polyfill.PlayerIsInDialogue, the dialogue gate).}
 Scene Property Opened Auto Hidden
@@ -71,6 +73,40 @@ Function IgnoreCrime(Actor akActor, Bool abIgnore)
     Ignoring.Remove(i)
     CrimeFactions.Remove(i)
   EndIf
+EndFunction
+
+Function ScenePlays(Scene akScene, Quest akOwner)
+  {A converted dialogue scene began (akOwner its quest) or ended (None); the oldest of 128 gives way.
+  See: docs/commentary/script_convert.md#unbound-current-scene}
+  If !PlayingScenes
+    PlayingScenes = new Scene[0]
+    PlayingOwners = new Quest[0]
+  EndIf
+  Int i = PlayingScenes.Find(akScene)
+  If i >= 0
+    PlayingScenes.Remove(i)
+    PlayingOwners.Remove(i)
+  EndIf
+  If akOwner
+    If PlayingScenes.Length >= 128
+      PlayingScenes.Remove(0)
+      PlayingOwners.Remove(0)
+    EndIf
+    PlayingScenes.Add(akScene)
+    PlayingOwners.Add(akOwner)
+  EndIf
+EndFunction
+
+Quest Function PlayingOwner(Scene akScene)
+  {akScene's quest between its begin and end fragments (ScenePlays), else None.}
+  Int i = -1
+  If PlayingScenes
+    i = PlayingScenes.Find(akScene)
+  EndIf
+  If i < 0
+    Return None
+  EndIf
+  Return PlayingOwners[i]
 EndFunction
 
 Bool Function IgnoresCrime(Actor akActor)

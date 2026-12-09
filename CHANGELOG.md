@@ -5,6 +5,18 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.28 (2026-12-09)
+
+**Fixes a crash in 0.27; everything else is 0.27's.** The game crashed when
+a conversation ended, often within minutes: right after naming your
+character in Fallout 3, and at character creation in New Vegas. Checked in
+the test runs: the Fallout 3 opening now plays through naming and the
+playpen without a crash, and the crime tests all pass.
+
+**After upgrading:** convert Fallout 3 and New Vegas, and every DLC and mod,
+again (the app asks for a full conversion after a new release). Saves keep
+working.
+
 ## f3nv-0.27 (2026-12-09)
 
 The game's rules now follow Fallout 3's and New Vegas's: crime, karma,

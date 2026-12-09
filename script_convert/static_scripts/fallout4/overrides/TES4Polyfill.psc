@@ -670,12 +670,15 @@ EndFunction
 
 ; fallout4: new
 Quest Function PlayingQuest(Scene akScene) Global
-  {The quest owning akScene while it plays, else None: every read of a scene's state goes through here. A converted dialogue scene (F3NV_TraceScene) answers from its fragments with no call on the scene, as its script object unbinds when it ends; any other scene by IsPlaying and GetOwningQuest.
+  {The quest owning akScene while it plays, else None: every read of a scene's state goes through here. A converted dialogue scene answers from what its fragments recorded (F3NV_State.PlayingOwner), with no cast or call on it, as its script object unbinds when it ends; any other scene by IsPlaying and GetOwningQuest.
   See: docs/commentary/script_convert.md#unbound-current-scene}
-  F3NV_TraceScene traced = akScene as F3NV_TraceScene
+  If !akScene
+    Return None
+  EndIf
+  Quest traced = SourceState().PlayingOwner(akScene)
   If traced
-    Return traced.OwnerWhilePlaying()
-  ElseIf akScene && akScene.IsBoundGameObjectAvailable() && akScene.IsPlaying()
+    Return traced
+  ElseIf akScene.IsBoundGameObjectAvailable() && akScene.IsPlaying()
     Return akScene.GetOwningQuest()
   EndIf
   Return None

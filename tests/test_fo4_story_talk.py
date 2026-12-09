@@ -209,3 +209,11 @@ def test_alternatives_pick_the_first_one_listed():
 def test_no_prompt_holds_the_words():
     """Words no prompt holds give -1."""
     assert talk.row_of(['Thanks, Stanley.'], 'I really have no idea') == -1
+
+
+@pytest.mark.parametrize('said, value', [('PC Is an Enemy of the faction.', 1.0),
+                                         ('PC is not an enemy of this faction.', 0.0),
+                                         ('GetActorValue Health >> 520.00', 520.0), ('nothing here', None)])
+def test_console_value_reads_numbers_and_sentences(said, value):
+    """A number after >>, or a known sentence (GetPCEnemyofFaction's); else None."""
+    assert talk.console_value(said) == value

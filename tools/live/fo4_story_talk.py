@@ -36,9 +36,10 @@ BOX_TRIES = 3
 EMPTY_WAIT = 60
 #: A `choose` alternative: nothing to pick is fine (another way of the talk already ended at an earlier pick).
 NOTHING = '-'
-#: Fallout 4's console sentences for queries that print no `>> value` (IsInCombat, IsInDialogueWithPlayer).
+#: Console sentences of queries printing no `>> value` (IsInCombat, IsInDialogueWithPlayer, GetPCEnemyofFaction).
 SENTENCES = ((' is not in combat', 0.0), (' is in combat', 1.0),
-             (' is not in dialogue state', 0.0), (' is in dialogue state', 1.0))
+             (' is not in dialogue state', 0.0), (' is in dialogue state', 1.0),
+             ('PC is not an enemy of this faction', 0.0), ('PC Is an Enemy of the faction', 1.0))
 
 
 def console_value(said: str):
