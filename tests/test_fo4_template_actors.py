@@ -63,7 +63,7 @@ def test_a_template_actors_script_naming_its_own_base_gets_its_reserved_formid()
                                      inventory=lambda *a: None, keeps_look=lambda fnv: False, traits_variant=lambda r: 0,
                                      label=lambda fnv: 'creatures\tunneler')
     npcs.builder = SimpleNamespace(new_id=lambda key: 0x04118A44 if key == N.NPC_KEY.format(0x8E70) else 1,
-                                   counts=collections.Counter(), npc_ids={},
+                                   counts=collections.Counter(), npc_ids={}, alignments=SimpleNamespace(of=lambda f: []),
                                    furniture_poses=SimpleNamespace(actor_words=lambda fnv, factions: []))
     real, seen = npcs.actor_form, []
     npcs.actor_form = lambda hex_id: 0x0300AAAA if hex_id == '000086D3' else real(hex_id)
@@ -137,7 +137,7 @@ def test_a_list_leaves_out_its_void_entries():
     npcs = _void_npcs()
     written = []
     npcs.made_lists = {}
-    npcs.builder = SimpleNamespace(fnv_id=lambda hex_id: 0x0300E002, counts=collections.Counter(),
+    npcs.builder = SimpleNamespace(fnv_id=lambda hex_id: 0x0300E002, counts=collections.Counter(), globals={},
                                    writer=SimpleNamespace(add_record=lambda sig, rec: written.append(rec)))
     npcs.actor_form = lambda hex_id: {'00000E01': 0x0300F00D, '00000E05': 0x0300E005}[hex_id]
     assert npcs._list(0xE02) == 0x0300E002
@@ -335,7 +335,7 @@ def test_a_placed_actor_links_to_an_actor_placed_after_it_and_keeps_no_ai_acquir
     npcs = N.Npcs.__new__(N.Npcs)
     npcs.records, ids = {}, iter(range(0x0300A000, 0x0300B000))
     npcs.creatures = SimpleNamespace(records={}, as_is={}, speaker_look=lambda *_: b"")
-    npcs.builder = SimpleNamespace(counts=__import__('collections').Counter(), actor_ids={},
+    npcs.builder = SimpleNamespace(counts=__import__('collections').Counter(), actor_ids={}, zones={},
                                    new_id=lambda key: next(ids),
                                    scripts=SimpleNamespace(named={}, vmad=lambda scpt, extra=(): b''))
     npcs.lists, npcs.voids = {}, SimpleNamespace(chance=lambda share: ())
@@ -558,6 +558,7 @@ def test_a_creature_standing_in_on_a_tunneling_race_never_tunnels():
     races = {'encmolerat01template': 0x1D810, 'encbrahmintemplate': 0x1BF08, 'encprotectron01template': 0xDFB33}
     creatures.npcs = {k: SimpleNamespace(body=pack_subrecord('RNAM', struct.pack('<I', v))) for k, v in races.items()}
     creatures.builder = SimpleNamespace(type_keywords=SimpleNamespace(of=lambda fnv: [7]),
+                                        alignments=SimpleNamespace(of=lambda fnv: []),
                                         scripts=SimpleNamespace(helper_index=2))
     ids = {}
     for fid, rec in creatures.records.items():

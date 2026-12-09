@@ -201,6 +201,14 @@ def test_ammo_effects_become_properties(monkeypatch):
     assert mods.builder.counts['ammo effect left out (condition)'] == 0
 
 
+def test_marked_lists_each_rounds_multiplier_of_one_effect_type_by_its_mod_keyword(monkeypatch):
+    """After wiring: the hollow point's damage x1.75 and the hand load's condition x1.5, each on its round's mark."""
+    mods = _mods(monkeypatch)
+    mods.wire(GUN, _gun())
+    assert mods.marked(ammo_mods.DAMAGE) == [(mods.mark(HOLLOW), 1.75)]
+    assert mods.marked(ammo_mods.CONDITION) == [(mods.mark(HAND), 1.5)]
+
+
 def test_the_dt_perk_reads_both_actor_values(monkeypatch):
     """One hidden perk: Mod Target Damage Resistance, Add AV Mult of the reduction (x -1) and Multiply 1 + AV
     Mult of the multiplier; the perk effect applies it and the enchantment holds the effect."""

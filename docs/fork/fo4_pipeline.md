@@ -640,6 +640,24 @@ leaves the `TES4Walk_` property unfilled (it stays declared: it is what makes
 `Conversations.talk` build the scene) and `WalkUp` always looks the scene up
 by id, before its already-playing check.
 
+<a id="hello-sneak"></a>**No passing greeting while the player sneaks (2026-12-09; built: no).**
+FO3's and FNV's high-process update says HELLO only when the player is
+not sneaking (FalloutNV.exe 0x4997b0 in `HighProcess::Update`; Fallout3.exe
+0x877c56–0x877e56). Fallout4.exe's passing greeting has no sneak test; it
+refuses only a fully invisible player (0xca2b90)
+([dialogue start](../reference/fallout_dialogue_start.md#an-npc-greets-the-player-in-passing-hello)).
+Only HELLO checks for sneaking: GREETING (the player activates), force greets
+(`CanForceGreet`) and NPC-to-NPC chats have no sneak test. So
+`say_topics.SayTopics.build` puts `IsSneaking == 0` run on PlayerRef (0x14)
+first in every line of a quest's HELO topic (`UNSNEAKED`), as vanilla
+writes a player test (e.g. CTDA `009F0641 00000000 1E01 … 02000000 14000000`
+in Fallout4.esm). It comes first with the OR flag clear, so it is ANDed with
+the line's own conditions, even an OR group at the end. Lines that answer
+HELLO (`barks.replies`), which sit in the same topic, get it too. A script's
+`Say HELLO` (FO3 8, FNV 11 calls in scripts and result scripts) plays the same
+topic, so it is now refused while the player sneaks, which FNV does not do.
+Actor Dialogue chats (`actor_dialogue`) build their own lines and are unchanged.
+
 <a id="barks"></a>**Engine topics as FO4 barks (2026-10-31).** FNV's engine
 plays its reserved topics itself, from every running quest's lines: Combat
 (`Attack`, `Hit`, `Death`, `GuardTrespass`, …), Detection (`AlertIdle`,
@@ -941,7 +959,7 @@ Found and left for their step (counts for Goodsprings to Primm):
 | Ownership (XOWN) on references and cells: played 2026-10-12 ([ownership](#ownership)) | 87 + 14 | 2 |
 | Map markers (XMRK, TNAM, FULL): played 2026-10-12 ([ownership](#ownership)) | 15 | 2 |
 | Consumable effects with no FO4 effect: done 2026-10-14 ([consumable effects](#consumable-effects)); 20 kinds left are recorded drift | 20 kinds | 2 |
-| Leveled-list chance-none globals (LVLG) | 18 | 2 |
+| Leveled-list chance-none globals (LVLG): in code 2026-12-09, needs a fresh export ([leveled spawns](../reference/fallout_leveled_lists.md#level-modifier)) | 18 | 2 |
 | Door navmesh links (XNDP), not done ([exterior navmesh](#exterior-navmesh)); patrol data (INAM, SCHR, XPPA, XPRD): patrol point topics built 2026-11-01, not played ([patrol points](#patrol-points)) | 70, 68 | 3 |
 | Placeable water (PWAT): built 2026-10-19 as FO4's water tiles ([placeable water](#placeable-water)) | 13 | world gaps |
 | Placed mines (PGRE): built 2026-10-19 on FO4's mine projectiles ([placed mines](#placed-mines)) | 11 | world gaps |
@@ -1788,10 +1806,49 @@ and the FO4 build ports them; FO4 has all the events they need:
   Story Manager quest node added after the last child of Fallout4.esm's
   own event node (Kill Actor 00034A37, CrimeGoldEvent 00245FD3), sharing
   the event so vanilla's nodes still run.
-- **Thefts.** The quest's player alias (`F3NV_FalloutStandingsPlayer`,
-  all items through `AddInventoryEventFilter(None)`) reports each item
-  taken. A rise in FO4's `Items Stolen` stat makes it a theft, charged
-  to the owner: the container's, the item's, else the cell's.
+- <a id="steal-karma"></a>**Thefts (owner rule and pickup hook in code
+  2026-12-08, not built or played).** The quest's player alias
+  (`F3NV_FalloutStandingsPlayer`, all items through
+  `AddInventoryEventFilter(None)`, and the ContainerMenu opening and
+  closing) reports each item taken, and `NoteItem` decides from its owner
+  at that moment, as FO3/FNV's steal alarm does
+  ([crime](../reference/fallout_crime_and_aggression.md#what-follows)):
+  - **A container's owner**: its own, else the player's cell's
+    (`GetActorOwner`/`GetFactionOwner`, FNV's `GetOwner` 0x567790 order).
+  - **A world item's owner** comes from F3NV.dll (`pickup.cpp`, plugin
+    version 5). `OnItemAdded` names no reference for a world item that is
+    not persistent, so the plugin replaces PlayerCharacter's
+    `PickUpObject` (vtable 0x256C938 slot 0xEC, 0xD62E60 in 1.11.240) and
+    notes, by base form, the item's owner before the game takes it: the
+    reference's own ownership (`TESObjectREFR::GetOwner` 0x561E20, ID
+    2202616: the NPC owner, else the faction owner), else its cell's
+    (`TESObjectCELL::GetOwner` 0x4C9280, ID 2200236). `NoteItem` takes the
+    note once through `F3NV_Theft.PickedUpOwner`. An item with no source
+    that the player didn't pick up (a script's `AddItem`, a gift in talk)
+    has no note, so no owner and no charge.
+  - **A theft** unless the owner is the player's base, a faction the
+    player is in, or evil (`EvilFactions`, `EvilActors`,
+    `VeryEvilActors`): −5 (`KarmaTheft`), seen or not.
+  - **Not a theft**: no owner, from an actor (corpse, pickpocket,
+    companion, gift), in the BarterMenu, or a container item worth 0 caps
+    (FNV sums the value taken).
+  - **Once a container visit**: FNV charges a container on closing the
+    menu; ours charges the first stolen item and no more from that
+    container until the ContainerMenu closes (0.5 s after, as the
+    challenges alias waits).
+  - **Blast radius** (export census, owned pickups): FO3 charges 3,970,
+    FNV 11,464. The plugin's owner is FO3/FNV's own rule (the item's,
+    else its cell's), so each is charged by its owner; before the hook,
+    870 FO3 and 1,840 FNV items (their own owner, not persistent, in a
+    cell with no chargeable owner) counted only through FO4's
+    `Items Stolen`, and 18 FO3 and 11 FNV were charged to the cell's owner
+    where the item's own is the player or evil. Every owned container
+    matches (FO3 804, FNV 2,811). Megaton: 642 chargeable pickups and
+    containers, all but 24 owned through their cell (Craterside Supply
+    93, the Brass Lantern 84).
+  - **Open**: an item the player drops and picks back up in an owned
+    cell is charged to the cell's owner unless FO4 marks a dropped item
+    the player's; neither game's drop was read.
 - **Open.** Converted crime factions carry vanilla's no-crime-gold values
   (FNV has no bounty), so FO4 may never add crime gold and the ADCR
   event, the reported-theft infamy, may not fire. A reported murder
@@ -2101,6 +2158,20 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
   of one actor with a list, *Sic Semper Tyrannis* with a weapon type).
   Value2 is a weapon skill only for kill-list and damage; a creature-type
   kill's Value2 is the creature type.
+  **Victims a master built (fixed 2026-12-08, not built).** The 2026-12-07
+  build left 6 of GRA's 21 victim lists empty (*A Slave Obeys*, *Dyin' Ain't
+  Much of a Living*, *Sic Semper Tyrannis*, *Overkill*, *The Same Could Be
+  Said*, *Vault 13's Revenge*). Their actors, and every creature of a type,
+  are FalloutNV.esm's, and the filter looked only at the bases GRA's own build
+  made. An empty list never matches, so those challenges could never count.
+  `Npcs.built` now gives the base this build made, else the one a built
+  master's ledger keeps (NPC key at `MADE_SITE`, creature key at the creature
+  site), and makes nothing new. A creature-type list takes every creature of
+  that type the export holds, masters' included. Against FalloutNV.esm's
+  ledger (WastelandNV-scoped build), the six lists resolve as follows: 10 of
+  10, 1 of 1, 1 of 1, 328 of 619, 37 of 73 and 69 of 112. A creature-type
+  list in the master's own build now also takes template creatures (their
+  own NPC_ bases), which only the creature stand-ins' map had missed.
 - <a id="challenges-totals"></a>**Totals our scripts count (built
   2026-11-30, not played).** `challenge_totals.py`; each is a game-side stat
   (`TOTALS`), appended after the older groups so their numbers stay, counted
@@ -2116,20 +2187,51 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
     landed by the event. An instant effect (duration 0, the stimpak outside
     Hardcore) counts its magnitude; the decompiled code as it reads would
     skip it. Perk and Medicine scaling are not applied.
-  - *Speech Failures*: the failing answer line of a Speech check (gated
-    below the number; 247 lines) carries `F3NV_SpeechFailed`. Other skills'
-    failing lines (214) do not count. FNV's own rule, since decompiled
-    (FalloutNV.exe `dialogmenu.cpp:155–180`, the dialogue-checks mechanics
-    page):
-    when a KNAM line is chosen, its first GetActorValue condition decides,
-    and below the number counts a Speech Failure, otherwise a Speech
-    Success, for every skill, SPECIAL or perk check, not only Speech. Ours
-    counts fewer failures and no successes.
+  - *Speech Failures* and *Speech Successes* follow FNV's own rule
+    (FalloutNV.exe `dialogmenu.cpp:139–183`; [checks](../reference/fallout_dialogue_checks.md#the-tag-both-games)):
+    an answer line with a KNAM tag and a GetActorValue condition carries
+    `F3NV_SpeechCheck`, which counts a Speech Failure when the player's
+    value is below the condition's int value and a Speech Success otherwise,
+    for every skill, SPECIAL or perk check (990 FNV lines, 37 FO3). A won
+    Speech challenge counts a Success, and a failure line's copy
+    `F3NV_SpeechFailed` a Failure ([speech challenges](#speech-challenges)).
+    Successes go to FO4's own "Speech Successes" stat (`Game.IncrementStat`).
   - *Items Repaired*: each Pip-Boy or hotkey repair that worked
     (`F3NV_ConditionPlayer`). A vendor's repairs do not count, as FNV's
     "yourself" says.
   - *Miss Fortunate Occurrences*: each [Miss Fortune](#miss-fortune).
   - *Doctor Bags Used* is a use of `NVDoctorBag`.
+- <a id="speech-challenges"></a>**FO3 Speech challenges roll and can fail
+  (D31, 2026-12-08, not built).** `speech_checks.py`,
+  `conversation.with_failures`. A challenge line (INFO DATA flag 0x80,
+  difficulty DNAM) used to always succeed, and FO3's 187
+  SpeechChallengeFailure lines were never said. The roll is the Skyrim
+  path's ([chance](../commentary/tes5_import_dialogue.md#fallout-speech-chance)),
+  shared through `speech_chance_falloutnv.py` (`failure_plan`, `answers`):
+  - the Hub holds each challenge line that a failure line answers, marked
+    `ROLLS`, followed by a copy of each answering failure line in FO3's
+    source order, keyed `<failure> via <challenge>`: a line of the
+    challenge's topic and prompt that passes on the challenge's
+    conditions, then its own. The answer topic plays the first that passes,
+    as FO3 says the first valid failure line;
+  - the challenge line gains `GetValue Speech >= TES4SpeechNeed<level>` on
+    the player; each copy `GetValue Speech < TES4SpeechNeed<level>`. The
+    thresholds are the plugin's globals the reroll fragment already sets
+    (`attach.speech_need`; every challenge and failure line's End fragment
+    calls `FALLOUT3_SpeechChallenge.Reroll`);
+  - saying a copy counts a Speech Failure and, for a Say Once challenge (216
+    of 249), marks the challenge said, so it leaves the list as in FO3; a
+    copy of a Say Once challenge also needs the challenge unsaid;
+  - saying a won challenge gives its level's XP (`iXPRewardSpeechChallenge*`:
+    Fallout3.esm's Very Easy 5, the exe's 10 / 20 / 30 / 50) and a Speech
+    Success (`F3NV_SpeechCheck`).
+
+  Fallout3.esm: 249 challenges, all answered, 1,580 copies (162 challenges
+  get 4, four get 114). FalloutNV.esm's 3 have no
+  answering failure line and still always succeed. Not modeled: the
+  disposition term (taken as 1, as the Skyrim path), the failure's
+  disposition penalty, Say Once a Day challenges (10) leaving the list for
+  the day.
 - <a id="miss-fortune"></a>**Miss Fortune (built 2026-11-30, not played).**
   With the perk, the first V.A.T.S. hit of a playback (more than 4 seconds
   after the last V.A.T.S. hit) rolls FNV's `fVATSFortuneOdds` (0.1) and
@@ -2195,6 +2297,47 @@ export keeps rank numbers but not their titles).
   ownership can follow.
 - Factions join `form_map`, so GetInFaction and faction parameters
   resolve.
+
+<a id="crime-faction"></a>**Crime faction (in code 2026-12-09, not built or
+played).** Fallout4.exe charges a crime to one faction: the victim's crime
+faction (NPC_ `CRIF`, kept only while the victim is a member), else the
+stolen item's owner's; Track Crime is never read. With none, an assault is
+no crime: only the victim fights, and the ASSU event reports no crime, so
+the major crime count never ran either
+([crime](../reference/fallout_crime_and_aggression.md#fallout-4)).
+FO3/FNV keep no crime faction; a major crime (assault, murder) reaches every
+Track Crime faction of the victim.
+- **CRIF** (`factions.crime_faction`, written by `npcs.with_factions` before
+  `FTST`/`QNAM` as xEdit orders it; a body's own is dropped): of the Track
+  Crime factions the actor is a member of (rank 0 or more), the first listed
+  with a reputation (FNV's WMI1: the faction FNV charges the crime's infamy
+  to), else the first listed. The reputation preference is a tie-break, not
+  a source rule; it keeps the disguise factions (`ArmorNCRFactionNV`, no
+  reputation, listed first on 125 NPCs), which a sniffer leaves while the
+  disguise pulse touches it, from being the one faction FO4 charges. NPCs
+  and creatures alike, the template's factions when FNV takes them from one.
+- **Every Track Crime faction**: `F3NV_FalloutStandings.CountCrime` makes
+  each crime-tracking faction of the victim of a major crime (a criminal
+  assault, a reported murder) the player's enemy (`TES4_FalloutCrime.TES4SetEnemy`,
+  kept in `TES4PlayerEnemyFactions` so GetPCEnemyOfFaction reads it), the
+  GECK's rule ([FO3/FNV crime](../commentary/tes5_import_actors.md#fallout-crime-factions)).
+- **Crime values**: FNV's FACT has no CRVA. The converted Track Crime
+  factions keep vanilla's crime-faction values (no arrest, attack on sight,
+  no gold; 116 of Fallout4.esm's 134 Track Crime factions). All 804 vanilla
+  NPCs with a CRIF name a Track Crime faction, 792 of them one with these
+  values, and 787 are members of it.
+  FO4 sets the charged faction's player-enemy flag whatever the gold.
+- **Blast radius** (export census, actors whose own factions give one):
+  FalloutNV.esm 1,181 NPCs and 171 creatures get a CRIF; 616 NPCs and 35
+  creatures choose among several, and the reputation decides it for 234 and
+  14. Fallout3.esm (no reputations) 413 NPCs and 73 creatures, 194 and 23
+  choosing the first listed. No FormID moves: CRIF names existing factions.
+- **Changes with it**: a theft from an NPC owner seen by a witness now
+  charges the owner's crime faction, as a faction-owned item already did
+  (FO4 sets its player-enemy flag on every reported crime, `0xc6c7c0`);
+  FO3/FNV give the faction only a minor crime count for a theft.
+- **Open**: FO4's alarm still reaches only the CRIF's members within 4000
+  units at once; the other factions turn hostile through the flag.
 
 <a id="vendors"></a>**Vendors (built 2026-10-15, played 2026-10-21).**
 Barter worked on the vanilla stand-in vendors, which brought their own FO4
@@ -3543,9 +3686,13 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     attack carries a touch relay (`FNV_<spell>OnHit`, script
     `F3NV_CastOnAttacker`) that casts it on its caster, the attacker,
     where FNV's script expects to run. With the relay the knockdown landed
-    on the player, at FNV's force (20; FNV's and FO4's scales agree: a
-    rifle knockdown is 5 in both, FO4's Pain Train 9), and on getting up
-    the player fell through the ground (played 2026-10-27). Fallout 4 never
+    on the player, at the script's raw 20, and on getting up
+    the player fell through the ground (played 2026-10-27). FNV does not push
+    with n: it pushes with (1 − 0.08 × Agility) × (50 + 10n) of the pushed
+    actor, uncapped (60 for n 5 at Agility 5), while Fallout 4's native takes
+    the force as given, so an NPC is now pushed with FNV's force
+    (`TES4Polyfill.PushForce`, fixed in code 2026-12-08, not built;
+    [hit reactions](../reference/fallout_hit_reactions.md#ours)). Fallout 4 never
     pushes the player by script (every vanilla `PushActorAway` is the
     player's on an NPC; its heavy hits stagger the player), so a converted
     `PushActorAway` is `TES4Polyfill.PushActorAway`: the player is staggered
@@ -6043,6 +6190,29 @@ the weapon hits (EITM: 30 vanilla weapons, the Cryolator's
 Not converted: the boxing gloves' `GetIsCreatureType 6` (robots take Health
 damage in FNV) is still dropped, so a robot takes the Fatigue damage.
 
+**FNV's own weapon enchantments (fixed in code 2026-12-08, not built).** The
+FO3/FNV WEAP export carries EITM (59 FNV weapons, 23 FO3). The same object
+effect carries it: after the on-hit script's effect, each effect of FNV's
+enchantment that `AttackSpells` converts on the actor hit (script effects by
+`script_effects`, detrimental value effects on `crPoisonEffect` or a copy),
+each with FNV's conditions (`perks.effect_conditions`; an effect whose
+conditions cannot convert is left out, so the EMP damage stays on robots).
+These are written after perks, as armor's are. FNV's enchantment replaces the
+template's EITM; a weapon none of whose effects converts keeps the template's.
+Measured on the built plugins: FNV 18 of 50 enchanted copies gain effects (the
+Legate's two swords and Mean Sonofabitch's knockdowns, the flamers, the Tesla
+cannons, the EMP weapons, the centaur spits, Miss Fortune's gun); 32 carry only
+`DummyNV*` description effects and keep the template's. FO3: 17 of 17 (Dart
+Gun, Mesmetron, Shocker, the flamers, Charon's shotgun scene). Copies losing
+a template EITM: the Flamer (Fallout4.esm's `FlamerFXEnchFireHit` visuals;
+FNV's `FlamerEffectScript` plays the smoke and flames instead), the centaur
+spits (Fallout4.esm's Mirelurk hunter poison), FO3's Firelance and Burnmaster.
+
+**No stagger.** FNV's WEAP has no stagger field and no hit staggers, so every
+weapon copy writes DNAM Stagger None (+124, `equipment._stats`): FNV 215 of
+222 copies change, FO3 123 of 130
+([hit reactions](../reference/fallout_hit_reactions.md#ours)).
+
 ### <a id="package-end-in-scene"></a>A talk ends a finished package again (2026-11-27, not played)
 
 Amata's door greeting (00067772, voice 6.92 s) ended after 3.1 s in every
@@ -6927,6 +7097,42 @@ growing today's 11,302 hashed ids tenfold moved 34–70 of them.
 - **Saved before the plugin.** The ledger is written just before the
   plugin, so no written plugin holds an id its ledger lacks.
 
+### <a id="machine-ledger"></a>The machine's ledger copy (built 2026-12-07)
+
+The ledger in the build records is the only copy, so anything that replaces
+the output folder replaces it too: a folder swapped for another build's, a
+deploy copying another folder's records over it, a deleted mod folder, or an
+app output path set to a new folder. The next build then starts an empty
+ledger, and every key whose id was a collision rehash (or kept from a
+`legacy` key) gets its plain hash instead.
+
+- **What happened.** FalloutNV.esm's preflight baseline (2026-11-15,
+  `F3NV - Fallout New Vegas`) against the 2026-12-07 build: 426 EditorIDs
+  moved and about 19,000 records removed, mostly INFO lines. The 2026-11-23
+  app build into a new `F3NV - Fallout New Vegas Test` folder began an
+  empty ledger, and that folder later replaced the main one (its
+  `builds.jsonl` begins 2026-11-23). Of the 426 moved records, 404 had a
+  rehash of their own key (probe 1–3) on 11-15 and the plain hash (probe 0)
+  now. Every build here since 2026-11-23 has the new ids. Builds since then
+  moved nothing: 12-05 against 12-07, 0 of 498,351 records moved, and all 16
+  plugins' ledgers have 0 changed values. A DLC ledger losing a key the
+  master now holds is [shadowing](fo4_plugin_layout.md#dlc-shadowed-ids),
+  not a loss.
+- **The copy.** `build_ledger` (`fo4_import/base/ledger.py`) keeps a copy of
+  every plugin's ledger in the app's config folder (`%APPDATA%\F3NV\ledgers\
+  <stem>.formids.tsv`, `MACHINE_DIR`), which no mod folder operation touches.
+  A build first gives its ledger the keys it lacks from the copy, unless that
+  value is already given (an id anywhere in the ledger, a number at its
+  site), then saves the result to both places. Because every build first
+  takes what the copy holds, the copy grows with each build and is never
+  older than the folder's ledger.
+- **Plugin type.** A light plugin's copy (it holds `FNV 1:1` ids) is not
+  taken by a full build, and a full plugin's copy is not taken by a light
+  build. A confirmed type switch drops the ids after adoption, as before.
+- **Counted** as `FormIDs kept from the machine ledger`: 0 on a normal
+  build, the number of keys recovered after a folder was replaced.
+- Tests keep their copies in `tmp_path` (`tests/conftest.py`).
+
 ### <a id="light-builds"></a>Light builds (built 2026-11-12)
 
 The design and its evidence are in
@@ -7716,6 +7922,10 @@ played).
     Mitchell's, and the player stayed in the bathroom.
 - A save where the source game's opening or Fallout 4's own game is under
   way is left alone.
+- As the source game starts (`Begin`), and on every load once it is under
+  way, Fallout 4's `PlayerSleepQuest` (0x1C53CB, property `SleepBonus`) is
+  stopped: the source game's own bed script gives Well Rested
+  ([Well Rested](../reference/fallout_sleep_wait_travel.md#well-rested)).
 
 ## <a id="opening-hold"></a>Add-ons wait for the opening (built 2026-11-30, passed on the test laptop)
 
@@ -8210,6 +8420,45 @@ Sneak is in their PRPS) hide on their FNV skill; a creature on 0, since FNV
 reads no creature Stealth byte (`tescreature.cpp` only saves it). Not
 converted: FNV's level and new-player terms and its armor penalty.
 
+<a id="barter-prices"></a>**Trading prices (built 2026-12-08, not yet
+played; D20).** FalloutNV.exe prices an item of value V from the player's
+Barter skill alone (0x649050): buy V × (fBarterBuyBase + fBarterBuyMult ×
+Barter / 100), sell V × (fBarterSellBase + fBarterSellMult × Barter / 100),
+1.55/−0.45 and 0.45/0.45 in both FalloutNV.esm and Fallout3.esm. Then
+`ShowBarterMenu N` (clamped ±100) multiplies buying by 1 − N/100 and selling
+by 1 + N/100, the buy side takes perk entry 0x11, and buying never goes below
+V nor selling above it (0x72ed00). Fallout3.exe does the same (0x601900,
+0x916ef0). Fallout4.exe (0x6c9020, decompiled with `ghidra_decompile.py`)
+takes factor = fBarterMax − (fBarterMax − fBarterMin) × x × 0.1, buys at
+V × max(factor, 1), sells at V × min(1 / factor, 1), applies Mod Buy Prices
+(8) or Mod Sell Prices (60), then floors buying at fBarterBuyMax × V and caps
+selling at fBarterSellMax × V. What we write:
+- `barter.SETTINGS` (through `combat_feel.fo4_settings`): fBarterMin =
+  fBarterMax = 1, so the factor is 1 whatever Charisma; fBarterBuyMax =
+  fBarterSellMax = 1, FNV's limits at V. All four are Fallout4.esm GMSTs, so
+  no new FormIDs.
+- `spike/barter.py` gives `FNV_CombatRules` per side Multiply Value (base),
+  Multiply 1 + Actor Value Mult (the helper's Barter × mult / (100 × base))
+  and Multiply 1 + Actor Value Mult (the helper's `BarterShift`, 0x82B, ×
+  ∓0.01), owner tab GetIsReference Player. A test runs Fallout4.exe's formula
+  with these entries against FNV's over Barter 0–100, Charisma 1–10 and
+  N −100 to 100 and gets FNV's price.
+- `ShowBarterMenu N` converts to `TES4Polyfill.ShowBarterMenu(vendor, N)`
+  (a signed or variable N included; the parser now reads `ShowBarterMenu -50`
+  as an argument), which sets the player's `BarterShift` to N while the barter
+  menu is open and back to 0 after.
+- FO3's Master Trader (entry 17, buy × 0.75) maps to Mod Buy Prices; it was
+  left out before. An entry-17 condition on FO3's item tab is left out, since
+  FO4's second tab on these entries is the vendor: vanilla Fallout4.esm's 26
+  barter entries all use Multiply Value on two tabs, and the ones with a
+  second-tab condition test the vendor (GetIsID on DN054 Atom Cats NPCs,
+  GetInFaction FarmDiscountFaction).
+
+Still FO4's: casino chips (value 0 here) and Caravan money (CMNY) take the
+skill factor, where FNV exempts them, because FO4's barter entries cannot
+test the item. FNV's per-item rounding (whole caps over 1, else tenths) is
+FO4's own, and a Barter above 100 is not capped.
+
 <a id="weapon-poisons"></a>**Weapon poisons (built 2026-10-29, not yet played).** FNV counts an
 ingestible a poison when every effect is hostile (MGEF flag 0x4; JIP's
 `AlchemyItem::IsPoison`): Tremble, Mother Darkness, Silver Sting, Bleak
@@ -8304,6 +8553,66 @@ when the gun's own count is over 1 (FalloutNV.esm's 7 shotguns at 7 or
 14, the tri-beam and multiplas at 3, a plasma rifle at 5); a gun firing one
 projectile keeps 1, so FNV's split beam (laser rifle and LAER, +2 beams)
 still shares DT as FNV's 0x9B5A30 does.
+
+<a id="after-threshold"></a>**Ammo and damage perks after DT, and a block's DT
+(D29; built 2026-12-09 in code, DLL compiled not linked, not played).**
+FalloutNV.exe's armor step (0x9B5A30, `blk_009a0000_od.cpp:8740–8856`)
+takes DR, then DT, then multiplies by the round's damage effect (AMEF type
+0) and the attacker's Calculate Weapon Damage perks (entry 0), then floors
+at `fMinDamMultiplier` x the hit as it came. Ours multiplied before DT: the
+ammo mod's AttackDamage property and Mod Weapon Attack Damage (35), which
+Fallout4.exe applies to the hit at `+0xE39EFC` (in `+0xE39D20`, before the
+resistance call). 20 damage x 1.5 against DT 15 was 15 in ours, 7.5 in FNV.
+Rather than move the multipliers (FO4 applies 35 to every damage type), the
+plugin multiplies the DT by the same factor m and divides the floor by it:
+damage x (1 - DR) - DT x m, at least floor x damage / m, which is
+m x (hit x (1 - DR) - DT), at least floor x hit, FNV's result.
+
+- m comes from FO4's own perk evaluation (`HandleEntryPoint`, `+0x618860`)
+  of Mod Ricochet Damage (45) on the attacker, with the hit's weapon instance
+  and target, the arguments `+0xE39D20` gives 35: f(1) − f(0), so an Add
+  Value (Lonesome Road's Camaraderie +5, which commutes with DT) adds nothing.
+  Fallout4.exe's entry table (`+0x2F07200`, its argument counts set by the
+  static initializer at `+0x8A3EF`) gives 45 three arguments under the same
+  tab names as 35 (owner, weapon, target); every 3-argument entry with those
+  tabs is called somewhere, 45 only under hit flag 0x80000 (`+0xE39FA1`,
+  `+0xE3B0C1`), a ricochet, which needs a Mod Ricochet Chance (44) perk
+  (`+0xE44930` asks the actor hit whether it has entries for 44, then rolls
+  44 at `+0xE44BAD`). No converted perk maps to 44.
+- `spike/perks.py` writes each FNV entry-0 effect twice, on 35 and on 45
+  (FNV only; `ENGINE_TABS[45] = 3`). FalloutNV.esm: 40 effects on 26 perks.
+- `spike/armor_step.py` gives `FNV_CombatRules` one 45 entry per round with
+  a damage multiplier whose ammo mod was made, Multiply Value by FNV's value
+  on a weapon tab `HasKeyword` of the round's mod keyword
+  (`ammo_mods.marked`, which `condition.py`'s wear rows now share).
+  FalloutNV.esm: 45 rounds carry one, 44 of them in a gun's multi-ammo list
+  (hollow points 1.75, energy cells 1.25/1.5/0.85, the bean bag 0.05).
+- m applies only to physical damage, and only to a hit with a weapon and an
+  actor attacker where `+0xE39D20` applied 35 (not on its flag 0x40000 with a
+  weapon of type 9). Converted guns write no damage types (DAMA is dropped),
+  so energy weapons' damage is physical too; FO4 resists typed damage before
+  35 is applied, so typed damage needs no factor.
+
+A block: FNV adds `fBlockSkillBase` + `fBlockSkillMult` x the blocker's base
+Melee Weapons (blocking a weapon with a one- or two-hand melee weapon) or
+Unarmed (against no weapon, or blocking with a hand-to-hand weapon), else
+the base alone, to its DT; a blocker with no weapon blocks nothing against a
+projectile or a weapon that is not melee (FalloutNV.esm: 5 + 0.3 x skill).
+`FalloutDamage` adds the same when the target blocks (`+0xCA6820`, as
+`+0xE38A00` reads it) with the hit's source (its projectile, else the
+attacker) in its cone (`+0xEF2F90`, FO4's own block test). FNV's weapon is
+the hit's weapon carrying an FNV animation type keyword; FO4's fists and
+creature attacks carry none, which FNV counts as no weapon. FO4's own
+blocked share is set to 0 for everyone holding `FNV_CombatRules` (Mod
+Percent Blocked, 39, Set Value 0), since FNV takes no share off a block.
+
+`F3NV_NewGame` hands the block settings, the two skills and FNV's 14
+animation type keywords to `F3NV_Damage.SetArmorStep`, which also turns the
+factor on; a Fallout 3 build has none of these properties and never calls
+it. Fallout 3 differs ([damage page](../reference/fallout_damage.md#fallout-3)):
+no DT, so nothing to reorder; a block cuts 70 % (25 % unarmed), still FO4's
+blocked share. Not built: FNV's weapon resistance-type step after the floor;
+FNV's multi-round branch (× (1 − DT ÷ rounds)).
 
 The data:
 

@@ -54,6 +54,20 @@ Function TES4SetEnemy(Faction akFaction, Bool abEnemy, FormList akEnemies) Globa
   EndIf
 EndFunction
 
+; [akCaller.]SendAssaultAlarm [akVictim] [akFaction]: the victim (akVictim, else the caller when it is None or the
+; player) raises an assault alarm against the player, and akFaction (the alarm's victim faction, None for none)
+; becomes the player's enemy, as an alarm from inside a fight makes no crime of its own.
+Function TES4AssaultAlarm(Actor akCaller, ObjectReference akVictim, Faction akFaction, FormList akEnemies) Global
+  Actor victim = akVictim as Actor
+  If !victim || victim == Game.GetPlayer()
+    victim = akCaller
+  EndIf
+  If victim
+    victim.SendAssaultAlarm()
+  EndIf
+  TES4SetEnemy(akFaction, True, akEnemies)
+EndFunction
+
 ; Whether akFaction's player-enemy flag is set (GetPCEnemyOfFaction).
 Bool Function TES4IsEnemy(Faction akFaction, FormList akEnemies) Global
   Return akFaction && akEnemies && akEnemies.HasForm(akFaction)

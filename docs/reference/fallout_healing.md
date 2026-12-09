@@ -19,7 +19,7 @@ in [fo4_hardcore.md](../fork/fo4_hardcore.md), sleep and waiting in
 | **Medicine (0x4)** | every effect × fMagicMedicineSkillBase 1 + Medicine ÷ 100 × fMagicMedicineSkillMult **2 (0.5)** (0x649530): **× 3 at Medicine 100**, a 30-point stimpak heals 90; Health effects then perk entry 12 | ✔ code; ◇ the call chain to 0x649530 |
 | **Food (0x2)** | every effect but Rads × fMagicSurvivalSkillBase 1 + Survival ÷ 100 × fMagicSurvivalSkillMult **2 (0.5)**, **needs included** (Hardcore food and water up to × 3); Rads by perk entry 44 | ✔ code; ◇ 0x8bec80 = the Survival potency |
 | FO3 food | FO3 has no Survival skill and Fallout3.esm sets no fMagicSurvivalSkillMult and its cast code scales only Medicine-flagged items (Fallout3.exe 0x995f06; no food branch, no fMagicSurvivalSkill* strings) ✔ unscaled; FO3 food heals at once (InstaMash 5), FNV's over time (1 a second for 5 s) | ✔ data |
-| FO4 | no skill terms; perk entry 6 only | ✔ |
+| FO4 | no skill terms. Perk entry 6 (Mod Recovered Health) is natural Health regeneration only: one call, 0xcc923c in the regeneration-rate function, owner tab only. Items scale through entry 29 (Mod Spell Magnitude), as Medic and Party Girl do: tab 1 `EPMagic_SpellHasKeyword` matches the item's own KWDA | ✔ code |
 
 ## Regeneration
 
@@ -39,23 +39,20 @@ FNV's Hardcore ticks, stages, ammo weight and companion death are in
 |---|---|
 | Effects | `consumable_effects.py`: RestoreHealth → RestoreHealthFood, RestoreHealthStimpak → RestoreHealthGeneric |
 | Flags | `consumables.py`: Medicine 0x4 → FO4 0x10000 |
-| **Medicine scaling** | **None** (no code reads Medicine against healing) ✔ grep |
-| **Survival scaling** | **None**: food health and Hardcore need amounts are FNV's base values |
-| **Hardcore sleep** | `F3NV_Hardcore.OnPlayerSleepStop` damages back only the six limbs; **Health stays fully healed**, where FNV Hardcore heals only the hourly trickle ✔ code |
+| **Medicine scaling** | `healing_skills.py`: items carry `FNV_MedicineItem`; the player's perk scales them on entry 29 by 1 + Medicine × 0.02 (FNV and FO3). The player only; FNV scales any caster ✔ code |
+| **Survival scaling** | FNV only: `FNV_FoodItem` on entry 29 by 1 + Survival × 0.02, Rad Level effects left out; Hardcore need amounts through `F3NV_HardcoreNeed`'s skill properties ([survival](../fork/fo4_hardcore.md#survival)) ✔ code |
+| **Hardcore sleep** | `F3NV_Hardcore` caches Health beside the limbs and damages back what sleep mended; FNV's hourly trickle is lost ✔ code |
+| Better Healing (FNV entry 12) | converts to FO4 entry 6, regeneration only, so its ×1.2 on items is lost |
 | FO4 Survival difficulty | fDiffMultEffectDuration_SV / _TSV **10 (0.1)** ◇ stretches restore effects if a player picks Survival beside our Hardcore |
 | Regeneration | engine's 0 (FNV's trickle lost; negligible) |
 
 ## Summary for the run session
 
-1. **Stimpaks don't scale with Medicine**: FNV heals × (1 + 2 × Medicine ÷
-   100), × 3 at 100. Lever: a player perk on FO4 entry 6 (Modify Recovered
-   Health), multiply by 1 + Medicine × 0.02, as `spike/weapon_skills.py`
-   builds entry 35 ◇ whether entry 6 also touches food.
-2. **Food and drink don't scale with Survival** (× 3 at 100 in FNV),
-   Hardcore needs included: the same pattern, Survival × 0.02, food only.
-3. **Hardcore sleep heals full Health in ours**; FNV heals in full only
-   outside Hardcore. Lever: cache Health beside the limbs in
-   `F3NV_Hardcore.OnPlayerSleepStop` and damage it back.
+1. Stimpaks scale with Medicine (built 2026-12-09, not played) through
+   entry 29; entry 6 never touches items.
+2. FNV food and drink scale with Survival, Hardcore needs included (same
+   build).
+3. Hardcore sleep no longer heals Health in full (same build).
 4. Natural regeneration needs nothing (FNV's is a trickle, FO4's is 0).
 5. Changes to `script_convert/static_scripts/` rebuild `--scripts-only`
    for every masterless plugin.

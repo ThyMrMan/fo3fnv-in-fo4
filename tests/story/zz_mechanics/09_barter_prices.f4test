@@ -1,0 +1,49 @@
+# D20 (fo4_found_differences.md): trading prices follow Fallout 3's Barter formula, not FO4's Charisma one.
+# Fallout3.exe (0x601900, 0x916ef0), from the player's Barter skill alone, for an item of value V:
+#   buy  = V x (fBarterBuyBase 1.55 + fBarterBuyMult -0.45 x Barter / 100), never below V
+#   sell = V x (fBarterSellBase 0.45 + fBarterSellMult 0.45 x Barter / 100), never above V
+# (Fallout3.esm's GMSTs; ShowBarterMenu 0 adds nothing). Ours: fBarterMin = fBarterMax = 1 and the combat rules perk
+# multiplies by those settings and TES4Barter (fo4_pipeline.md#barter-prices). Fallout4.exe rounds the price to the
+# nearest cap (0x34c790: (int)x + (fraction >= 0.5)), so float32 settings (1.5499999) still land on whole caps.
+# Selling: Stealth Boy (Fallout3.esm 043E94, ALCH, value 100), one given to the player.
+#   Barter 20: sell 100 x (0.45 + 0.09) = 54    Barter 80: sell 100 x (0.45 + 0.36) = 81
+# Buying: a Stealth Boy too, in Moira's merchant chest (VendorChestBuriedMoiraBrownRef 0B4207, the XMRC on her
+#   ACHR, our faction's VENC), added after a first open: the first open restocks the chest, which dropped one
+#   added before it (2026-12-08); her own stock is leveled, so no item of hers is sure to be there.
+#   Barter 20: buy 100 x (1.55 - 0.09) = 146    Barter 80: buy 100 x (1.55 - 0.36) = 119
+# FO4's own prices at Charisma 5 would be 275 to buy and 36 to sell (factor 3.5 - 1.5 x 0.5 = 2.75).
+# `price` reads the `$val` line of the item card for the row, the price the barter menu shows (fo4_story_tests.md#cases).
+case barter_prices
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run player.setav health 100000
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+run player.additem {Fallout3.esm:043E94} 1                    # the sell side
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:02D2BC} 0   # the first open restocks her chest
+menu 20 BarterMenu
+press Tab
+closed 20 BarterMenu
+run {Fallout3.esm:0B4207}.additem {Fallout3.esm:043E94} 1
+run player.setav TES4Barter 20
+check until 10 player.GetAV TES4Barter == 20 | D20 Barter set to 20
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:02D2BC} 0
+menu 20 BarterMenu
+check price 20 BarterMenu ContainerList_mc Stealth Boy == 146 | D20 buying at Barter 20 costs 146 (1.46 x 100)
+check price 20 BarterMenu PlayerInventory_mc.PlayerList_mc Stealth Boy == 54 | D20 selling at Barter 20 pays 54 (0.54 x 100)
+press Tab
+closed 20 BarterMenu
+run player.setav TES4Barter 80
+check until 10 player.GetAV TES4Barter == 80 | D20 Barter set to 80
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:02D2BC} 0
+menu 20 BarterMenu
+check price 20 BarterMenu ContainerList_mc Stealth Boy == 119 | D20 buying at Barter 80 costs 119 (1.19 x 100)
+check price 20 BarterMenu PlayerInventory_mc.PlayerList_mc Stealth Boy == 81 | D20 selling at Barter 80 pays 81 (0.81 x 100)
+press Tab
+closed 20 BarterMenu
+end

@@ -14,7 +14,9 @@ until 10 GetStage FNV_CG01 >= 12
 end
 
 case cg01_playpen
-until 180 GetStage FNV_CG01 >= 20                     # Dad's lines, he leaves and shuts the gate: 20
+check until 120 GetStage FNV_CG01 >= 16 | D79 Dad's walk   # Dad's walk to the gate: its end sets 16 (stalls 7 runs in 37: D79)
+unless GetStage FNV_CG01 >= 16 | run {Fallout3.esm:02EA4D}.moveto {Fallout3.esm:0457C2}    # then at its target, so it ends
+until 120 GetStage FNV_CG01 >= 20                     # Dad's lines, he leaves and shuts the gate: 20
 walk {Fallout3.esm:047803} 64                         # to the playpen gate
 activate {Fallout3.esm:047803}                        # open it: 30
 until 10 GetStage FNV_CG01 >= 30

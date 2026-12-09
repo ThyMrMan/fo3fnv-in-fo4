@@ -1,0 +1,56 @@
+# D36 (fo4_found_differences.md): New Vegas scales a Medicine item by 1 + Medicine / 100 x fMagicMedicineSkillMult
+# 2.0 and a food by 1 + Survival / 100 x fMagicSurvivalSkillMult 2.0 (FalloutNV.esm), every effect but Rad Level
+# (magiccaster.cpp 4607-4626; fo4_combat_feel.md#healing-skills). Outside Hardcore: Stimpak (015169) heals 30 at
+# once, 90 at Medicine 100; NVBrahminWellington (161F18, food) 5 a second for 10 s, 150 at Survival 100; DogSteak
+# (1613C2, food) gives 3 rads at any Survival. D28: poison resistance (Endurance - 1) x 5, 20 at Endurance 5.
+case healing
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 1000
+run player.restoreav health 1000
+run player.additem {FalloutNV.esm:015169} 2
+run player.additem {FalloutNV.esm:161F18} 2
+run player.additem {FalloutNV.esm:1613C2} 1
+run player.setav TES4Medicine 0
+run player.setav TES4Survival 0
+run player.damageav health 500
+wait 1
+check expect player.GetAV Health == 500 | D36 control: Health 500 of 1000
+run player.equipitem {FalloutNV.esm:015169}
+wait 2
+check expect player.GetAV Health >= 525 | D36 a stimpak at Medicine 0 heals about 30
+check expect player.GetAV Health <= 540 | D36 and no more
+run player.restoreav health 1000
+run player.damageav health 500
+run player.setav TES4Medicine 100
+wait 1
+run player.equipitem {FalloutNV.esm:015169}
+wait 2
+check expect player.GetAV Health >= 580 | D36 a stimpak at Medicine 100 heals about 90 (x 3)
+check expect player.GetAV Health <= 600 | D36 and no more
+run player.restoreav health 1000
+run player.damageav health 500
+wait 1
+run player.equipitem {FalloutNV.esm:161F18}
+wait 12
+check expect player.GetAV Health >= 540 | D36 food at Survival 0 heals about 50 over 10 s
+check expect player.GetAV Health <= 560 | D36 and no more
+run player.restoreav health 1000
+run player.damageav health 500
+run player.setav TES4Survival 100
+wait 1
+run player.equipitem {FalloutNV.esm:161F18}
+wait 12
+check expect player.GetAV Health >= 630 | D36 food at Survival 100 heals about 150 (x 3)
+check expect player.GetAV Health <= 660 | D36 and no more
+run player.setav rads 0
+wait 1
+check expect player.GetAV Rads < 1 | D36 control: no rads before the steak
+run player.equipitem {FalloutNV.esm:1613C2}
+wait 2
+check expect player.GetAV Rads >= 2 | D36 a dog steak's rads are kept
+check expect player.GetAV Rads <= 5 | D36 and not scaled by Survival (3, not 9)
+run player.forceav endurance 5
+check until 10 player.GetAV PoisonResist == 20 | D28 poison resistance (5 - 1) x 5
+end

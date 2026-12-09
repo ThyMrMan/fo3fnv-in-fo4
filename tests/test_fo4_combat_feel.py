@@ -6,19 +6,22 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from fo4_import import crit_meter
+from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import combat_feel as F
+from fo4_import.spike.combat_styles import fnv_settings
 
 FNV = {'fAVDHealthEnduranceMult': 20.0, 'fAVDHealthLevelMult': 5.0, 'fAVDHealthEnduranceOffset': 0.0,
        'fVATSPlayerDamageMult': 0.75, 'fMoveBaseSpeed': 77.0, 'fMoveRunMult': 4.0}
 
 
 def test_fnvs_health_mults_and_vats_damage_become_fo4_settings():
-    """Endurance x 20, level x 5; V.A.T.S. slowed, FNV's damage taken, no critical meter charge."""
+    """Endurance x 20, level x 5; FNV's V.A.T.S. damage taken, FO4's target-select time, no critical meter charge."""
     assert F.fo4_settings(FNV) == {'fAVDHealthStartEndMult': 20.0, 'fHealthEnduranceMult': 0.0,
-                                   'fHealthEnduranceOffset': 5.0, 'fVATSTimeMultTargetSelect': F.VATS_SLOW,
+                                   'fHealthEnduranceOffset': 5.0,
                                    'fVATSPlayerDamageMult': 0.75, 'fVATSCriticalChargeBase': 0.0,
                                    'fVATSCriticalChargeMult': 0.0, 'fVATSCriticalChargeBonusMult': 0.0,
-                                   **F.START_CONE}
+                                   **F.START_CONE, **F.BARTER_SETTINGS, **F.SOURCE_RULES}
+    assert 'fVATSTimeMultTargetSelect' not in F.fo4_settings(FNV)
 
 
 def test_settings_read_alike_carry_the_source_games_values():
@@ -31,6 +34,41 @@ def test_settings_read_alike_carry_the_source_games_values():
     assert isinstance(out['iCombatExplodePartChance'], int) and out['fAVDCarryWeightBase'] == 150.0
     assert out['fJumpFallHeightExponent'] == out['fJumpFallHeightExponentNPC'] == 1.65
     assert 'iXPBumpBase' not in out
+
+
+def test_respawn_jitter_discovery_breath_pickpocket_and_lock_xp_carry_the_source_games_values():
+    """FalloutNV.exe's 72 h for both respawn timers, the +-1 level cycle, discovery 10 XP, breath base 10, the
+    source plugin's pickpocket terms and lock XP 30-60 on FO4's four tiers; no weight term, no combat AP regen cut.
+    See: docs/fork/fo4_combat_feel.md#carried-settings
+    """
+    out = F.fo4_settings(fnv_settings(Path('missing_export')))
+    assert out['iHoursToRespawnCell'] == out['iHoursToRespawnCellCleared'] == 72
+    assert out['iCalcLevelAdjustUp'] == out['iCalcLevelAdjustDown'] == 1 and out['iXPRewardDiscoverMapMarker'] == 10
+    assert out['fActorSwimBreathTime'] == 10.0 and out['fPickPocketMinChance'] == 5.0
+    assert out['fPickPocketWeightMult'] == 0.0 and out['fCombatActionPointsRegenRateMult'] == 1.0
+    assert out['fAIMinGreetingDistance'] == 150.0 and out['fAIGreetingTimer'] == 20.0
+    plugin = F.fo4_settings({'fPickPocketMaxChance': 85.0, 'fPickPocketActorSkillBase': 40.0,
+                             'iXPRewardPickLockEasy': 30.0, 'iXPRewardPickLockVeryHard': 60.0})
+    assert plugin['fPickPocketMaxChance'] == 85.0 and plugin['fPickPocketActorSkillBase'] == 40.0
+    assert plugin['fLockpickXPRewardEasy'] == 30.0 and plugin['fLockpickXPRewardVeryHard'] == 60.0
+    assert 'fPickPocketActorSkillMult' not in out and 'fLeveledLockMult' not in out
+
+
+def test_level_modifier_mults_carry_the_source_tiers():
+    """FO3/FNV's Easy, Medium, Hard and Boss go on FO4's Easy, Medium, Hard and Very Hard (XLCM 0-3).
+    See: docs/reference/fallout_leveled_lists.md#level-modifier
+    """
+    out = F.fo4_settings({f'fLeveledActorMult{tier}': value for tier, value in
+                          (('Easy', 0.5), ('Medium', 0.75), ('Hard', 1.25), ('Boss', 2.0))})
+    assert [out[f'fLeveledActorMult{tier}'] for tier in ('Easy', 'Medium', 'Hard', 'VeryHard')] == [0.5, 0.75, 1.25, 2.0]
+
+
+def test_breath_adds_endurance_times_the_source_mult_on_mod_breath_timer():
+    """Mod Breath Timer (0), Add Actor Value Mult, Endurance x 0.5; nothing without a mult."""
+    data, tabs, params = F.Breath({'fActorSwimBreathMult': 0.5}, 1).entries()[0]
+    assert data == bytes([0, 5, 1]) and tabs == {}
+    assert struct.unpack('<If', params[1][1]) == (actor_value_form('Endurance', 1), 0.5)
+    assert F.Breath({}, 1).entries() == []
 
 
 def test_the_crit_meter_movie_and_its_hud_list_are_installed(tmp_path, monkeypatch):

@@ -7232,3 +7232,52 @@ the condition. Before a `)` (NVBIII's `aaNVB3EvolutionQuestSCRIPT`:
 kept and `(Bombsent == )` failed to compile, losing the whole script. FNV's
 compiler kept it too (postfix `BombSent ==` with one operand); in both cases
 the operator is dropped and the condition ends at its left operand.
+
+### <a id="effect-finish-target"></a>OnEffectFinish names its target by `akTarget`
+
+By the time `OnEffectFinish` runs, the ActiveMagicEffect is already unbound: a
+`GetTargetActor()` call there logs "Unable to call GetTargetActor - no native
+object bound" and returns None. FO3's `EnclaveBroadcastEffectSCRIPT` hit it 22
+times in one run (its ScriptEffectFinish block turns the actor's Enclave Radio
+off). `assemble._finish_target` rewrites `GetTargetActor()` in that event's
+body to the event's own `akTarget` parameter, which still holds the actor.
+OnEffectStart keeps `GetTargetActor()`; it is bound there.
+
+### <a id="unbound-current-scene"></a>A scene hand-off reports an unbound current scene
+
+Between two scenes (one ends as the next begins), `GetCurrentScene()` on the
+actor returns the scene's script object with no scene behind it: the trace
+prints `[F3NV_TraceScene <None>]`, and every call on it fails ("Unable to call
+IsPlaying / GetOwningQuest - no native object bound"). It is not None, so a
+plain `If current` lets it through. Every built dialogue scene carries
+`F3NV_TraceScene`, so it showed in each FO3 run (426 IsPlaying, 298
+GetOwningQuest errors across the logged runs).
+
+The script object unbinds as its scene ends, while a call on it is under
+way, so no check before the call holds. The first fix, `CurrentScene`
+returning the scene only when `IsBoundGameObjectAvailable()`, did not stop
+it: the fo3_story run of 2026-12-09 (its build had the check, merged
+`TES4Polyfill.psc` line 2592) still logged 20 IsPlaying and 2
+GetOwningQuest errors, every one at `InConversation`'s line after the check
+(merged line 3362, from `StartConversation` ← `ChatArrived`, and once from
+`Talking`). Before the check, GetOwningQuest failed about as often as
+IsPlaying (13 against 14 in one run): IsPlaying had just answered True on
+the same object. Every failing object is an `F3NV_TraceScene`; a plain
+`[Scene <...>]` (317 in that run) never failed, and in 1,301+ traced
+fragments `Self` was never unbound, so the unbinding comes after the end
+fragment's first line.
+
+So no call is made on a converted dialogue scene at all.
+`F3NV_TraceScene`'s begin fragment keeps its quest (`GetOwningQuest()` on
+`Self`) and sets `Playing`, the end fragment clears it first thing, and
+`OwnerWhilePlaying()` returns the quest while `Playing`: a script function
+reading the object's own variables, which runs on an unbound object.
+`TES4Polyfill.PlayingQuest(scene)` is the one read of a scene's state: a
+scene that casts to `F3NV_TraceScene` answers that way, any other through
+IsPlaying and GetOwningQuest. `CurrentScene`, `NpcChat`, `InConversation`
+(the scene it last opened too), `Talking` and `EndChatOnNewPackage`'s loop
+go through it. Results are as before except at the instants between the
+engine starting or ending the scene and its fragment running, where the old
+answer was itself a race. `ShowBarterMenu` and `EndChatOnNewPackage` still
+call `Stop()` on a scene just found playing. Plain comparisons
+(`GetCurrentScene() == chat`) log nothing and stay.

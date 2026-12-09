@@ -87,7 +87,8 @@ def build(builder, export_dir: Path, data_dir: Path, plugin: str, helper_index: 
     objects = {'TES4CharacterEvents': form_id(FALLOUT4_HELPER_QUESTS['F3NV_CharacterEvents'], helper_index),
                'SpecialStats': _list(builder, 'FNV_SpecialStats', special_forms),
                'GovernedSkills': _list(builder, 'FNV_GovernedSkills', governed),
-               'Traits': _list(builder, 'FNV_Traits', builder.perks.traits())}
+               'Traits': _list(builder, 'FNV_Traits', builder.perks.traits()),
+               'SkillPointsBonus': actor_value_form('SkillPointsBonus', helper_index)}
     per_int, per_perk = RATES[game]
     values = {'SkillPointsBase': ('int', SKILL_POINTS_BASE), 'SkillPointsPerIntelligence': ('float', per_int),
               'LevelsPerPerk': ('int', per_perk), 'TagBonus': ('int', int(float(settings['fAVDTagSkillBonus']))),
@@ -104,6 +105,7 @@ def build(builder, export_dir: Path, data_dir: Path, plugin: str, helper_index: 
         '', [], scripts=[(RULES_SCRIPT, objects, values), level_up, (LEGACY_SCRIPT, {}, {}),
                          *_table(builder, quest, parts)])))
     builder.scripts.used.extend((RULES_SCRIPT, LEVEL_UP_SCRIPT, LEGACY_SCRIPT, TABLE_SCRIPT))
+    builder.leveling.write(quest)
     builder.writer.add_record('GMST', pack_gmst(SPECIAL_POINTS_ID, SPECIAL_POINTS_SETTING, SPECIAL_POINTS))
     if not builder.built:
         builder.counts['MCM page files'] += options.install(data_dir, plugin, quest, builder.hardcore.quest or 0)

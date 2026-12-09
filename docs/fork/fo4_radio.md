@@ -87,7 +87,12 @@ Non-Pipboy (casino and Tops lounges, Hanlon's broadcast, ED-E's): step 3.
   line scripts a second, until the Papyrus VM stalled (lag spikes, a 30 s
   door, no Pip-Boy, slow saves). The base carries `F3NV_RadioStation`
   naming the frequency, which Papyrus cannot read from a transmitter
-  (`GetRadioFrequency` is for receivers). Everywhere (or no radius) Ignores
+  (`GetRadioFrequency` is for receivers). A station with its own script
+  (FO3's `AlienRadioBeacon`, Recon Craft Theta) carries that script's
+  conversion too (`attach.vmad`). Until 2026-12-09 only `F3NV_RadioStation`
+  was written, so `DLC05MZ1QuestScript`'s property typed as the beacon's
+  script never bound and its OnTimer logged 25,129 GetDistance-on-None and
+  6 Disable-on-None errors in one run ([D27](fo4_found_differences.md#d27)). Everywhere (or no radius) Ignores
   Distance Checks, as vanilla's global stations; a radius weak from
   where FNV's static begins (radius x (1 - static %)) out to the radius.
   Linked Interiors and Current Cell Only (FO3: the two Vault 101 PA

@@ -696,6 +696,18 @@ class TestFalloutActorAcbs:
         assert self._lines(('ACBS', self.RAW[:16])) == {}
 
 
+def test_a_fallout_weapons_object_effect_is_exported():
+    """FO3/FNV WEAP EITM (WeapNVLegateSword's VLegateSwordEffect) is dumped as EITM; none without one.
+    See: docs/reference/fallout_hit_reactions.md#ours
+    """
+    from tes4_export.record_types.falloutnv import export_deltas
+    from tes4_export.tes4_reader import Record, Subrecord
+    weapon = lambda *subs: Record(type='WEAP', data_size=0, flags=0, form_id=0x0013E4DE,
+                                  subrecords=[Subrecord(t, d) for t, d in subs])
+    assert 'EITM=00143FB6' in export_deltas(weapon(('EITM', (0x00143FB6).to_bytes(4, 'little'))))
+    assert not any(line.startswith('EITM=') for line in export_deltas(weapon()))
+
+
 class TestFalloutQuestDeltas:
     """FO3/FNV QUST: the 8-byte DATA delay and the QOBJ/NNAM objectives.
 

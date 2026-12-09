@@ -164,9 +164,16 @@ built. The cell argument is the DLC's own interior.
   replacement mods (`source_ids.dependent_masters`), so a game record's
   FormID reads the same in both. A DLC built before its game plugin stops.
 - **Content is what it holds.** Every base and item the DLC's plugin holds,
-  own or override, is made (`cell._held_content`), and its own quests are in
+  own or override, is made (`cell.held_content`), and its own quests are in
   the build (`QuestScope.included(held=)`): GRA's setup quest is reached by
-  no placed reference.
+  no placed reference. A held override of a game actor (ACHR/ACRE) is held
+  at the actor the game build made, its ledger id (`cell._master_form`),
+  not at the source object id: game actors are not 1:1. Until 2026-12-09 it
+  was held at the object id, so `master_overrides` judged every such
+  override "changed by the build alone" and dropped it (Point Lookout's six
+  Mirelurks, which it flags persistent and names, Broken Steel's 87, The
+  Pitt's 4, Lonesome Road's 5), and the quest properties naming them
+  stayed None ([D27](fo4_found_differences.md#d27)).
 - **Assets and scripts layer** file by file, the DLC's first, as FNV stacks
   archives (`export_index.export_file`, `Layered`, `asset_root`): GRA ships
   its own `characters/_1stperson` clips but not the skeleton beside them.
@@ -1444,6 +1451,19 @@ decides.
     command is split back with mod-folder spaces kept (`stamp_argv`);
   - a plugin still needing a build after its own build stops the run
     (exit 3).
+- <a id="master-scripts"></a>**A dependent reads its master's scripts where
+  the master's build wrote them (fixed 2026-12-08).** A DLC compiles against
+  and layers over its masters' converted `.psc`, which were looked up beside
+  its own scripts folder, named for the master. FalloutNV.esm was built with
+  `--scripts temp/fo4_scripts/FalloutNV.esm` and its DLCs with
+  `D:\F3NV Work\scripts\<DLC>`, so Dead Money compiled against an older
+  FalloutNV `TES4Polyfill.psc` in `D:\F3NV Work\scripts\FalloutNV.esm`
+  (`ShowBarterMenu` with one argument: one script failed). Now
+  `build_steps.master_scripts_dir` takes the `--scripts` the master's
+  build stamp records, else the folder beside, for the compile, the layered
+  script reads (`cell._script_dirs`) and the script overrides
+  (`script_overrides.master_source`). The stamp is left out of the
+  dependent's record.
 - <a id="owned-lists"></a>**Other plugins' script lists are not inputs
   (fixed 2026-11-13).** Script conversion files each plugin's list of the
   scripts it wrote (`<owner>.owned.txt`, `script_convert/ownership.py`)

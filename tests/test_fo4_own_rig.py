@@ -26,6 +26,7 @@ from fo4_import.spike.ammo_mods import ADD, FORM, FORM_VALUE2, omod_data, prop
 from fo4_import.spike import creatures as C
 from fo4_import.spike import idles as ID
 from fo4_import.spike.creature_routes import Routes
+from fo4_import.spike.void_actors import with_race_flags
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_subrecord
 
@@ -165,6 +166,30 @@ def test_spells_join_the_list_after_rnam():
     out = list(subrecords(C.with_spells([1, 7])(subs('EDID', 'RNAM', 'SPCT', 'SPLO', 'WNAM'))))
     assert [t for t, _ in out] == [b'EDID', b'RNAM', b'SPCT', b'SPLO', b'SPLO', b'WNAM']
     assert struct.unpack('<I', out[2][1])[0] == 2 and struct.unpack('<I', out[4][1])[0] == 7
+
+
+def test_a_rig_race_takes_each_flag_most_of_its_creatures_set():
+    """Swims and No Combat In Water follow most creatures' Model/Animation source, Can't Open Doors their Base
+    Data source (a model-templated creature with its own base data votes its own); any talking member adds Allow
+    PC Dialogue, which none clears.
+    See: docs/reference/fallout_creature_behavior.md#crea-flags
+    """
+    swimmer = {'FormID': '00000001', 'ACBS.Flags': str(0x10 | 0x400000)}
+    walker = {'FormID': '00000002', 'ACBS.Flags': str(0x200000)}
+    opener = {'FormID': '00000003', 'TPLT.Template': '00000001', 'ACBS.TemplateFlags': str(0x40),
+              'ACBS.Flags': '0'}
+    known = {int(r['FormID'], 16): r for r in (swimmer, walker, opener)}
+    swims, talks = records.SWIMS, records.ALLOW_PC_DIALOGUE
+    water, doors = records.NO_COMBAT_IN_WATER, records.CANT_OPEN_DOORS
+    assert C.rig_race_flags(known, [swimmer, opener, walker], [swimmer, walker]) == (swims | talks, water | doors)
+    assert C.rig_race_flags(known, [swimmer], [swimmer]) == (swims | doors, water)
+
+
+def test_race_flags_set_then_clear():
+    """with_race_flags sets one mask, clears another and keeps the rest."""
+    data = bytes(32) + struct.pack('<I', 0x100800) + bytes(4)
+    out = with_race_flags(data, 0x40, 0x100000)
+    assert struct.unpack_from('<I', out, 32)[0] == 0x840 and out[:32] == data[:32] and out[36:] == data[36:]
 
 
 @pytest.mark.parametrize('folder', sorted(rigs()))

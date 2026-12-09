@@ -5,7 +5,7 @@ FNV's data written over it; a field nothing writes keeps the stand-in's value. E
 
 - **keep**: the stand-in's own body, look or engine data, wanted as is (race, skin, heights, face);
 - **fnv**: written from FNV; the stand-in's value surviving is a leftover;
-- **drop**: the stand-in's own ties (its scripts, crime faction), never wanted;
+- **drop**: the stand-in's own ties (its scripts, short name), never wanted;
 - **open**: known to survive, its decision not made yet (abilities, perks, class).
 
 `leftovers` raises on a field with no mark, so a stand-in with something new stops the build until someone
@@ -41,7 +41,7 @@ FIELDS = {
     b'FMRS': (KEEP, TRAITS), b'TETI': (KEEP, TRAITS), b'TEND': (KEEP, TRAITS), b'NTRM': (KEEP, TRAITS),
     b'DPLT': (KEEP, DEF_PACKS), b'ECOR': (KEEP, PACKAGES),
     b'KSIZ': (KEEP, KEYWORDS), b'KWDA': (KEEP, KEYWORDS),
-    b'VMAD': (DROP, SCRIPT), b'CRIF': (DROP, FACTIONS), b'SHRT': (DROP, TRAITS), b'LTPT': (DROP, 0), b'LTPC': (DROP, 0),
+    b'VMAD': (DROP, SCRIPT), b'CRIF': (FNV, FACTIONS), b'SHRT': (DROP, TRAITS), b'LTPT': (DROP, 0), b'LTPC': (DROP, 0),
     b'SPCT': (OPEN, SPELLS), b'SPLO': (OPEN, SPELLS), b'PRKZ': (OPEN, SPELLS), b'PRKR': (OPEN, SPELLS), b'CNAM': (OPEN, STATS),
 }
 

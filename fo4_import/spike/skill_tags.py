@@ -1,47 +1,78 @@
-"""FNV's `[Speech 50]` tag on a dialogue option whose lines check one of the player's skills or SPECIAL.
+"""The tag FO3/FNV write before a dialogue option, from its line's KNAM: `[Speech 50]`, `[Cherchez La Femme]`.
 
-FalloutNV.exe writes the tag from the line's condition, not the text (its dialogue menu's `[%s` / `%s %d/%d`
-strings, 0xC71200); the authored prompt has none. A check is two lines with one prompt, one gated at or above
-the number and one below, so the build's one option for them takes the tag of the first such test it finds: a
-GetActorValue on the player (run on the Target, or on the player's reference) of a skill or SPECIAL, compared
-with a number. FNV's failed `[Speech 30/50]` shows here as `[Speech 50]`: the text cannot hold the player's value.
+The engine tags a line whose INFO names an actor value or perk (KNAM) with that form's name. A Speech challenge
+adds its live chance; any other line adds the int value of its first GetActorValue condition, whatever the
+operator. Fallout 3 shows the name alone. The build bakes the tag; the dialogue menu DLL rewrites a numbered one
+live from its check row (FNV's `[Speech 30/50]` on a fail). A challenge's live chance has no row, so it shows
+`[Speech]`.
 
-See: docs/fork/fo4_build_next.md#speech-tag
+See: docs/reference/fallout_dialogue_checks.md#the-tag-both-games
 """
 
+from dataclasses import dataclass
+
+from fo4_import.pipeline.export_index import export_records, source_game
 from fo4_import.spike import conditions as C
-from fo4_import.spike.say_topics import raws
+from tes5_import.dialogue.speech_chance_falloutnv import is_challenge
 
-#: FNV actor value indices of SPECIAL (Strength to Luck) and the skills (Barter to Unarmed).
-SPECIAL, SKILLS = range(5, 12), range(32, 46)
-#: FNV condition run-on Target and Reference; the player's reference.
-TARGET, REFERENCE, PLAYER = 1, 2, 0x14
-#: CTDA operators (high three bits) -> the number the check needs, from its value.
-NEEDED = {0x40: 1, 0x60: 0, 0x80: 0, 0xA0: 1}
-#: Condition flag: compare with a global, not a number.
-USE_GLOBAL = 0x04
+#: The export's INFO KNAM key; the record types it names.
+KNAM, NAMED = 'KNAM.ActorValuePerk', ('AVIF', 'PERK')
+#: FNV's GetActorValue.
+ACTOR_VALUE = 'GetActorValue'
 
 
-def skill_check(raw: str) -> 'tuple | None':
-    """(FNV actor value index, number needed) of FNV condition `raw` when it checks the player's skill or SPECIAL."""
-    cond = C.parse(raw)
-    on_player = cond['run_on'] == TARGET or (cond['run_on'] == REFERENCE and cond['ref'] == PLAYER)
-    op = cond['op_flags'] & 0xE0
-    if cond['func'] != 'GetActorValue' or not on_player or op not in NEEDED or cond['op_flags'] & USE_GLOBAL:
+@dataclass(frozen=True)
+class Tag:
+    """A line's tag: its KNAM form's `name`, `check` (FNV actor value index, number) from its first GetActorValue
+    condition, whether it is a Speech `challenge`, and whether the game shows the number (`numbered`, FNV)."""
+
+    name: str
+    check: 'tuple | None' = None
+    challenge: bool = False
+    numbered: bool = False
+
+
+def first_check(rec: dict) -> 'tuple | None':
+    """(actor value index, int value) of FNV line `rec`'s first GetActorValue condition; None without one or when
+    it compares with a global."""
+    cond = next((c for c in map(C.parse, C.raws(rec)) if c['func'] == ACTOR_VALUE), None)
+    if cond is None or cond['op_flags'] & C.USE_GLOBAL:
         return None
-    if cond['p1'] not in SPECIAL and cond['p1'] not in SKILLS:
-        return None
-    return cond['p1'], int(round(cond['value'])) + NEEDED[op]
+    return cond['p1'], int(cond['value'])
 
 
-def tag_check(text: str, members: list) -> 'tuple | None':
-    """The check tagged() writes on `text`: (actor value index, number needed)."""
-    if text.lstrip().startswith('['):
-        return None
-    return next((check for rec in members for check in map(skill_check, raws(rec)) if check), None)
+class Tags:
+    """The tags of a game's lines: `names` {KNAM FormID: name}; `numbered` (FNV) shows a check's number."""
+
+    def __init__(self, names: dict, numbered: bool):
+        """Tags by KNAM name; numbered ones for FNV."""
+        self.names, self.numbered = names, numbered
+
+    @classmethod
+    def of_export(cls, export_dir) -> 'Tags':
+        """The tags of `export_dir`'s game, by its and its masters' names."""
+        names = {r['FormID'].upper(): r['FULL'] for sig in NAMED for r in export_records(export_dir, sig)
+                 if r.get('FULL')}
+        return cls(names, source_game(export_dir) == 'fnv')
+
+    def of(self, rec: dict) -> 'Tag | None':
+        """FNV line `rec`'s tag; None when its KNAM names nothing."""
+        name = self.names.get((rec.get(KNAM) or '').upper())
+        if not name:
+            return None
+        if is_challenge(rec):
+            return Tag(name, challenge=True)
+        return Tag(name, first_check(rec), numbered=self.numbered)
 
 
-def tagged(text: str, members: list) -> str:
-    """Prompt `text` led by FNV's tag of tag_check(), if any."""
-    found = tag_check(text, members)
-    return f'[{C.FNV_AV_NAMES[found[0]]} {found[1]}] {text}' if found else text
+def shown(tag: 'Tag | None') -> 'tuple | None':
+    """The check `tag` shows a number for (the menu DLL's row), else None."""
+    return tag.check if tag and tag.numbered else None
+
+
+def tagged(text: str, tag: 'Tag | None') -> str:
+    """Prompt `text` led by `tag`, if any."""
+    if tag is None:
+        return text
+    check = shown(tag)
+    return f'[{tag.name}{f" {check[1]}" if check else ""}] {text}'

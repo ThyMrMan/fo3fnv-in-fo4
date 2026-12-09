@@ -146,14 +146,14 @@ def test_skyrim_does_not_lower_arrays(monkeypatch):
 # User-defined functions
 # ---------------------------------------------------------------------------
 
-UDF = 'scn TFn\nint x\nbegin Function {ref rItem, int iCount}\n  let x := iCount * 2\n  SetFunctionValue x\nend\n'
+UDF = 'scn TFn\nint n\nbegin Function {ref rItem, int iCount}\n  let n := iCount * 2\n  SetFunctionValue n\nend\n'
 
 
 def test_a_function_script_is_one_global_function(fallout4):
     """Typed parameters come from the header, variables are locals, and the result is returned."""
     got = _lines(UDF)
     head = got.index('Int Function TES4Call(ObjectReference akCallingRef, Form rItem, Int iCount) Global')
-    assert got[head + 1:head + 3] == ['Int x = 0', 'Int TES4_Result = 0']
+    assert got[head + 1:head + 3] == ['Int n = 0', 'Int TES4_Result = 0']
     assert 'Return TES4_Result' in got and not any(' Property ' in line for line in got)
 
 

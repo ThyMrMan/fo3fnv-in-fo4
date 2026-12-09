@@ -78,6 +78,8 @@ _NATIVES = {
     'getxpfornextlevel': Cmd('Game.GetXPForLevel(Game.GetPlayer().GetLevel() + 1)', flags='zero_arg'),
     'showallmapmarkers': Cmd('Game.ShowAllMapMarkers()', max_args=0),
     'setactorfullname': Cmd('{ref}.GetBaseObject().SetName({p0}.GetName())', OBJREF, types={0: 'Message'}),
+    #: FO3/FNV's enable never waits; FO4's latent Enable never returns for a loaded reference without 3D.
+    'enable': Cmd('EnableNoWait', MAP, flags='objref_self'),
 }
 
 #: FO3/FNV commands on state F3NV_State keeps (docs/fork/fo4_plan_closing_drift.md#g16).
@@ -89,6 +91,7 @@ _KEPT_STATE = {
     'resetinventory': Cmd('TES4Polyfill.ResetInventory({ref})', OBJREF),
     'setpackduration': Cmd('TES4Polyfill.SetPackDuration({ref} as Actor, {f0})', OBJREF, defaults={0: '0.0'}),
     'startcannibal': Cmd('TES4Polyfill.StartCannibal({a0} as Actor, {ref})', OBJREF),
+    'startmistersandman': Cmd('TES4Polyfill.StartMisterSandman({a0} as Actor, {ref})', OBJREF),
     'hasbeeneaten': Cmd('TES4Polyfill.HasBeenEaten({ref})', OBJREF, flags='bare_bool cmp_bool zero_arg'),
 }
 
@@ -148,7 +151,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'addnote': Cmd('Game.GetPlayer().AddItem({p0}, 1, False)', types={0: 'Form'}),
     'removenote': Cmd('Game.GetPlayer().RemoveItem({p0}, 1, True)', types={0: 'Form'}),
     'gethasnote': Cmd('Game.GetPlayer().GetItemCount({p0})', types={0: 'Form'}),
-    'showbartermenu': Cmd('TES4Polyfill.ShowBarterMenu({ref})', ACTOR, flags='actor_only', max_args=0),
+    'showbartermenu': Cmd('TES4Polyfill.ShowBarterMenu({ref}, {i0})', ACTOR, flags='actor_only', defaults={0: '0'}),
     'showrepairmenu': Cmd('F3NV_ConditionCalls.ShowRepairMenu({ref})', ACTOR, flags='actor_only', max_args=0),
     'addscriptpackage': Cmd(f'{SCRIPT_PACKAGES_PROPERTY}.Add({{ref}}, {{p0}})', ACTOR, types={0: 'Package'},
                             self_type=SCRIPT_PACKAGES, flags='actor_only'),

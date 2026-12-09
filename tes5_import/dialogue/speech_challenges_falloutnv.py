@@ -13,15 +13,15 @@ See: docs/commentary/tes5_import_dialogue.md#fallout-speech-challenges
 
 import struct
 
-from ..base.conditions import CTDA_OR, CTDA_USE_GLOBAL, required_speaker_ids
+from ..base.conditions import CTDA_OR, CTDA_USE_GLOBAL
 from ..base.conditions_falloutnv import fallout_actor_value
 from ..base.tes5_reader import subrecords
 from ..base.writer import pack_record, pack_string_subrecord, pack_subrecord
 from ..record_types.common import get_formid, get_int, get_str
 from ..record_types.world_falloutnv import is_fallout_source
 from .arrest import info_records, shared_copy
-from .speech_chance_falloutnv import (ANY_TOPIC, NEED_GLOBALS, chance_settings, first_needs, is_challenge,
-                                      is_failure, raw_formid, rerolls)
+from .speech_chance_falloutnv import (NEED_GLOBALS, chance_settings, failure_plan, first_needs, is_challenge,
+                                      is_failure, rerolls)
 
 #: Fallout's Speech actor value, and the label its challenge prompts carry.
 _SPEECH, _LABEL = 43, 'Speech'
@@ -31,15 +31,6 @@ _GET_ACTOR_VALUE, _AT_LEAST, _BELOW, _RUN_ON_TARGET = 14, 0x60, 0x80, 1
 
 #: 'needs': {global name: FormID}; 'failures': {challenge FormID: [(failure record, copy FormID)]}.
 _PLAN: dict = {}
-
-
-def _qualifies(failure: dict, topic: int, speakers) -> bool:
-    """Whether a failure line answers a challenge in `topic` said by `speakers` (None: anyone)."""
-    links = [raw_formid(failure, k) for k in failure if k.startswith('LinkFrom[')]
-    if links and topic not in links and ANY_TOPIC not in links:
-        return False
-    theirs = required_speaker_ids(failure)
-    return speakers is None or theirs is None or bool(speakers & theirs)
 
 
 def _emit_need(writer, name: str, value: float) -> int:
@@ -61,14 +52,9 @@ def plan_speech_challenges(infos: list, gmsts: list, writer) -> int:
         return 0
     _PLAN['needs'] = {name: _emit_need(writer, name, value)
                       for name, value in first_needs(chance_settings(gmsts)).items()}
-    failures = [r for r in infos if is_failure(r)]
-    _PLAN['failures'] = {}
-    for rec in filter(is_challenge, infos):
-        topic, speakers = raw_formid(rec, 'ParentDIAL'), required_speaker_ids(rec)
-        found = [f for f in failures if _qualifies(f, topic, speakers)]
-        if found:
-            _PLAN['failures'][get_formid(rec, 'FormID')] = [
-                (f, writer.derive_formid('SPEECH_FAIL_INFO', (rec['FormID'], f['FormID']))) for f in found]
+    _PLAN['failures'] = {
+        get_formid(rec, 'FormID'): [(f, writer.derive_formid('SPEECH_FAIL_INFO', (rec['FormID'], f['FormID'])))
+                                    for f in found] for rec, found in failure_plan(infos)}
     return len(_PLAN['failures'])
 
 

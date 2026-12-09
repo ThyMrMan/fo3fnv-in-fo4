@@ -1,0 +1,36 @@
+# D36 (fo4_found_differences.md): a Fallout 3 stimpak heals x (fMagicMedicineSkillBase 1 + Medicine / 100 x
+# fMagicMedicineSkillMult 2.0) (Fallout3.esm sets the 2.0), so Stimpak (015169, Medicine flag, 30 at once) heals 30
+# at Medicine 0 and 90 at 100 (fo4_combat_feel.md#healing-skills). D28: poison resistance is (Endurance - 1) x 5,
+# 20 at Endurance 5 (fo4_combat_feel.md#derived-stats). Health 1000 keeps one stimpak from filling the bar.
+case healing
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+ready 120
+run player.setav health 1000
+run player.restoreav health 1000
+run player.additem {Fallout3.esm:015169} 2
+run player.setav TES4Medicine 0
+run player.damageav health 500
+wait 1
+check expect player.GetAV Health == 500 | D36 control: Health 500 of 1000
+run player.equipitem {Fallout3.esm:015169}
+wait 2
+check expect player.GetAV Health >= 525 | D36 a stimpak at Medicine 0 heals about 30
+check expect player.GetAV Health <= 540 | D36 and no more
+run player.restoreav health 1000
+run player.damageav health 500
+run player.setav TES4Medicine 100
+wait 1
+run player.equipitem {Fallout3.esm:015169}
+wait 2
+check expect player.GetAV Health >= 580 | D36 a stimpak at Medicine 100 heals about 90 (x 3)
+check expect player.GetAV Health <= 600 | D36 and no more
+run player.forceav endurance 5
+check until 10 player.GetAV PoisonResist == 20 | D28 poison resistance (5 - 1) x 5
+end

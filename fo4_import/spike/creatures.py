@@ -53,13 +53,14 @@ from fo4_import.spike.level_health import level_health
 from fo4_import.spike.attack_spells import AttackSpells
 from fo4_import.spike.creature_attacks import attack_list, fnv_groups, race_attacks, with_attacks
 from fo4_import.rig.build import Rigs
+from fo4_import.rig.records import ALLOW_PC_DIALOGUE, CANT_OPEN_DOORS, NO_COMBAT_IN_WATER, SWIMS
 from fo4_import.rig.gun_mods import GunMods
 from fo4_import.spike.creature_routes import TARGETS, Routes
 from fo4_import.spike.creature_speed import Fo4Speeds, fnv_run_speed, heights, with_height, with_speed_mult
 from fo4_import.spike.replacements import CREATURE_TYPES, creature_entry, targets
 from fo4_import.spike.npcs import (USE_AI_DATA, USE_BASE_DATA, USE_FACTIONS, USE_INVENTORY, USE_PACKAGES, USE_SCRIPT,
-                                   USE_STATS, USE_TRAITS, composed, faction_snams, script_of, template_source, vendor_snam,
-                                   with_death_item, with_factions, with_inventory, with_script)
+                                   USE_STATS, USE_TRAITS, composed, factions_edit, script_of, template_source,
+                                   with_death_item, with_inventory, with_script)
 from fo4_import.spike.entry_condition import condition_of
 from fo4_import.spike.stand_in_fields import checked
 from fo4_import.spike.statics import write_converted
@@ -110,6 +111,9 @@ FNV_WEAPON_GEAR, FNV_AMMO_NON_PLAYABLE = 0x20 | 0x80, 0x2
 FO4_ANIM_TYPE, FO4_FIRST_RANGED = 54, 7
 #: FNV WEAP DNAM animation type of its first ranged weapon (one-handed pistol; 0-2 are hand to hand and melee).
 FNV_FIRST_RANGED = 3
+#: FO3/FNV ACBS Swims, No Combat In Water, Can't Open Doors: (flag, its template part, RACE flag) (rig_race_flags).
+CARRIED_RACE_FLAGS = ((0x10, USE_MODEL, SWIMS), (0x40000, USE_MODEL, NO_COMBAT_IN_WATER),
+                      (0x400000, USE_BASE_DATA, CANT_OPEN_DOORS))
 
 
 def fnv_ranged(sig: 'str | None', rec: dict) -> bool:
@@ -194,9 +198,19 @@ class Creatures:
         doft = next((struct.unpack('<I', d)[0] for t, d in found if t == b'DOFT'), 0)
         return with_inventory(doft if outfit else 0, gear + self._carried(source, armed))
 
+    @functools.cached_property
+    def by_model(self) -> dict:
+        """{skeleton folder: [FNV creatures whose model, their Model/Animation template's, is in it]}."""
+        out = {}
+        for rec in self.records.values():
+            model = self.source(rec, USE_MODEL).get('Model.MODL')
+            if model:
+                out.setdefault(skeleton_folder(model), []).append(rec)
+        return out
+
     def _people(self, recs: list) -> tuple:
         """(one of `recs` may talk, one carries a ranged weapon: _shoots)."""
-        return (any(int(r.get('ACBS.Flags', 0) or 0) & ACBS_ALLOW_PC_DIALOGUE for r in recs),
+        return (any(acbs_flags(r) & ACBS_ALLOW_PC_DIALOGUE for r in recs),
                 any(self._shoots(r) for r in recs))
 
     def _shoots(self, rec: dict) -> bool:
@@ -272,6 +286,10 @@ class Creatures:
         """base(fnv)'s FormID for converting creature `fnv`, before it is written."""
         entry, key = self._entry(self.records[fnv])
         return self.as_is[key] if entry.mode == 'item' else self.builder.writer.derive_formid(SITE, _base_key(fnv))
+
+    def master_base(self, fnv: int) -> 'int | None':
+        """The base a built master made for FNV creature `fnv` (its ledger), else None."""
+        return self.builder.writer.from_master(SITE, _base_key(fnv))
 
     def base(self, fnv: int, packages: list = (), stats: dict = None) -> int:
         """The FO4 NPC of FNV creature `fnv` (the module notes) running `packages` (else SANDBOX), made once;
@@ -358,8 +376,8 @@ class Creatures:
         rig = self.routes.rig(skeleton_folder(rec['Model.MODL']))
         members = [r for r in self.records.values() if skeleton_folder(r.get('Model.MODL', '')) == rig.folder]
         style = self.builder.combat_styles.record(self.source(rec, USE_TRAITS))
-        talks = any(int(r.get('ACBS.Flags', 0) or 0) & ACBS_ALLOW_PC_DIALOGUE for r in members)
-        race = self.rigs.race(rig, rec, style, self.sounds.rig(rig, members), talks)
+        flags = rig_race_flags(self.records, self.by_model.get(rig.folder, members), members)
+        race = self.rigs.race(rig, rec, style, self.sounds.rig(rig, members), flags)
         spell = self.attack_spells.of(self.source(rec, USE_SPELLS))
         skin = self.rigs.skin(rig, rec)
         npc = self.npcs[entry.edid.lower()]
@@ -434,8 +452,10 @@ class Creatures:
         return with_height(low, high), with_speed_mult(round(value, 1)) if value else None
 
     def _keywords(self, rec: dict):
-        """FNV creature `rec`'s type keyword and its _race_keywords."""
-        return keywords_edit(self.builder.type_keywords.of(int(rec['FormID'], 16)) + self._race_keywords(rec))
+        """FNV creature `rec`'s type and alignment keywords and its _race_keywords."""
+        fnv = int(rec['FormID'], 16)
+        own = self.builder.type_keywords.of(fnv) + self.builder.alignments.of(fnv)
+        return keywords_edit(own + self._race_keywords(rec))
 
     def _race_keywords(self, rec: dict) -> list:
         """The keywords turning FO4-only race behaviour off for `rec`'s traits creature: DisableTunnelingKeyword on
@@ -484,23 +504,21 @@ class Creatures:
         and abilities: on a template actor (`templated`) only the parts its template does not give (its script:
         Npcs._template_script); on a plain copy, each from the FNV record its template chain takes it from, its
         script too."""
-        vendor = vendor_snam(self.builder, int(rec['FormID'], 16))
+        fnv = int(rec['FormID'], 16)
         if templated:
             inherited = int(rec.get('ACBS.TemplateFlags', 0)) if 'TPLT.Template' in rec else 0
-            factions = faction_snams(rec, self.builder.factions) + vendor
             return (None if inherited & USE_STATS else with_stats(rec, self.stat_tables),
                     None if inherited & USE_STATS else self._combat_skill(rec),
                     None if inherited & USE_STATS else self._own_speed(rec),
                     None if inherited & USE_STATS else self._level_health(rec, rec),
-                    None if inherited & USE_FACTIONS else with_factions(factions),
+                    None if inherited & USE_FACTIONS else factions_edit(self.builder, rec, fnv),
                     with_death_item(self.builder.items, {} if inherited & USE_TRAITS else rec),
                     self.sounds.edit(rec) if self.sounds.source(rec) or not inherited & USE_MODEL else None,
                     None if inherited & USE_SPELLS else self._spells(rec),
                     None if template_source(self.records, rec, USE_TRAITS)[1] else self._keywords(rec))
-        factions = faction_snams(self.source(rec, USE_FACTIONS), self.builder.factions) + vendor
         stats = self.source(rec, USE_STATS)
         return (with_stats(stats, self.stat_tables), self._combat_skill(stats), self._level_health(rec, stats),
-                with_factions(factions),
+                factions_edit(self.builder, self.source(rec, USE_FACTIONS), fnv),
                 with_death_item(self.builder.items, self.source(rec, USE_TRAITS)), self.sounds.edit(rec),
                 self._spells(self.source(rec, USE_SPELLS)),
                 with_script(self.builder.scripts, script_of(self.source(rec, USE_SCRIPT))))
@@ -671,6 +689,24 @@ class Creatures:
 def _model_templated(rec: dict) -> bool:
     """Whether FNV creature `rec` takes its model from its template."""
     return 'TPLT.Template' in rec and bool(int(rec.get('ACBS.TemplateFlags', 0) or 0) & USE_MODEL)
+
+
+def acbs_flags(rec: dict) -> int:
+    return int(rec.get('ACBS.Flags', 0) or 0)
+
+
+def rig_race_flags(records: dict, on_race: list, members: list) -> tuple:
+    """(set, cleared) RACE DATA flags of a rig race: Allow PC Dialogue added when one of `members` (its own-model
+    creatures) may talk; each CARRIED_RACE_FLAGS flag set when more than half of `on_race` (every creature on it, of
+    `records`) set it in their template part, else cleared.
+    See: docs/reference/fallout_creature_behavior.md#crea-flags
+    """
+    added = ALLOW_PC_DIALOGUE if any(acbs_flags(r) & ACBS_ALLOW_PC_DIALOGUE for r in members) else 0
+    cleared = 0
+    for flag, part, race_flag in CARRIED_RACE_FLAGS:
+        most = 2 * sum(1 for r in on_race if acbs_flags(template_source(records, r, part)[0]) & flag) > len(on_race)
+        added, cleared = (added | race_flag, cleared) if most else (added, cleared | race_flag)
+    return added, cleared
 
 
 def members(recs) -> dict:

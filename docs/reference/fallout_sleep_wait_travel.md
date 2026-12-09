@@ -50,6 +50,26 @@ a row says FO3.
   casts FNV's `WellRestedSpell`; the effect's `resetHealth` becomes
   `RestoreValue(Health, 9999)`, so its limb heal is lost (FO4's own end of
   sleep may cover limbs ◇).
+- <a id="well-rested"></a>**Well Rested comes once, the source game's.**
+  Fallout 4's `PlayerSleepQuest` (0x1C53CB, start game enabled) registers
+  `PlayerSleepScript` for sleep in its stage 0 fragment
+  (`QF_PlayerSleepQuest_001C53CB`); on waking in a bed the player owns, or
+  whose workshop is the player's, it casts FO4's `WellRested` (0x5C528).
+  Its effect `WellRestedEffect` (0x5C527) applies the perk
+  `WellRestedXPBonus` (0x5C526, MGEF DATA perk to apply): entry point 22
+  (Mod Experience), Multiply Value 1.1, no conditions ✔ (Fallout4.esm).
+  Our `PlayerBedSCRIPT` casts FO3's or FNV's `WellRestedSpell`, whose
+  effect script adds `WellRestedPerk`: FO3/FNV entry point 9 (Mod
+  Experience) Multiply 1.1, which `spike/perks.py` maps to the same FO4
+  entry point 22 ✔. Two Multiply Value entries on one entry point multiply
+  in turn, so with both the player got 1.1 × 1.1 = **+21 % XP**, not +10 %
+  ◇ (the engine's perk entry sum not read), plus FO4's message and Vault
+  Boy beside ours. Both source games give it only through
+  `PlayerBedSCRIPT` (checked in both exports), so `F3NV_NewGame` stops
+  `PlayerSleepQuest` (property `SleepBonus`) as the source game starts and
+  on each load once it is under way; a stopped quest's script drops its
+  sleep registration (CK wiki, RegisterForPlayerSleep). Nothing in
+  Fallout4.esm is overridden.
 - `EnableFastTravel` and `SetCanFastTravelFromWorld` go to
   `F3NV_PlayerControls.FastTravel` (`command_rows_fallout4.py:116–117`);
   Long Haul maps to `FastTravelOverEncumbered` (`spike/perks.py:45`).
@@ -60,12 +80,12 @@ a row says FO3.
 1. **Waiting needs a chair in FO4**; FNV waits anywhere the rules allow.
    Nothing of ours restores it (◇ a lever: a wait menu hotkey cannot open
    FO4's without furniture; needs a native or a portable seat).
-2. **Well Rested comes twice on a player-owned bed**: vanilla
-   `PlayerSleepQuest` starts with the game (nothing of ours stops it) and
-   its `PlayerSleepScript.OnPlayerSleepStop` casts FO4's `WellRested`
-   (0x5C528) when the bed is the player's or its workshop is player-owned;
-   our `PlayerBedSCRIPT` casts FNV's `WellRestedSpell` too. Whether the two
-   XP bonuses stack is unchecked ◇.
+2. **Well Rested came twice on a player-owned bed**: vanilla
+   `PlayerSleepQuest`'s `PlayerSleepScript.OnPlayerSleepStop` cast FO4's
+   `WellRested` (0x5C528) beside our `PlayerBedSCRIPT`'s `WellRestedSpell`;
+   the two XP perks share one entry point, so they stacked to +21 % ◇.
+   Fixed in code, not built: `F3NV_NewGame` stops `PlayerSleepQuest`
+   ([Well Rested](#well-rested)).
 3. **Respawn and restock are FO4's**: cells after 7 days (FNV ◇ 3), vendors
    every 2 days.
 4. **A day lasts 72 real minutes** (FNV 48); already recorded as drift.

@@ -10,7 +10,7 @@ On this PC:
     python -m tools.live.fo4_laptop query "sqo FNV_VCG01"   # a console line in the game a run kept (status, stop)
 
 `push` sends only files whose size or time differ, as one tar stream, and
-removes files gone from a pushed mod folder. `push --profile "New Vegas"` and
+removes files gone from a pushed mod folder, the story cases or an earlier push. `push --profile "New Vegas"` and
 `run --profile "New Vegas" ...` use another MO2 profile than the saved one. `run` and `record` start the game
 through a scheduled task, so it opens on the logged-in desktop (a program
 started over SSH cannot), visible and in front, and stream the run's log. A
@@ -46,6 +46,8 @@ TAR, SSH = str(SYSTEM32 / 'tar.exe'), str(SYSTEM32 / 'OpenSSH' / 'ssh.exe')
 #: Non-interactive, and a dead connection ends within a minute instead of hanging.
 SSH_OPTIONS = ('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15',
                '-o', 'ServerAliveCountMax=4')
+#: Seconds a best-effort stop command gets: on 2026-12-07 `schtasks /end` ended there but its ssh session stayed open.
+STOP_SECONDS = 60
 #: ssh exit codes from here up: its connection failed, was lost or it died; how often and how far apart to follow again.
 LOST, RECONNECTS, RECONNECT_SECONDS = 255, 6, 20
 #: Seconds without a new log line after which a run is ended as stalled, and the exit code that says so.
@@ -74,6 +76,10 @@ TEST_BINS = ('tes_runtime/fo4_test/bin', 'tes_runtime/source_test/bin')
 GENERATED_CASES = ('temp/stage_sweep', 'temp/route_sweep', 'temp/source_cases')
 #: The generated case files: Fallout 4 story cases, and the original games' driver steps (source_case).
 CASE_FILES = ('*.f4test', '*.srcase')
+#: Folders the test machine never writes in, mirrored exactly by a checkout push: the cases, tracked and generated.
+CHECKOUT_CASES = ('tests/story',) + GENERATED_CASES
+#: This PC's list, per test machine and repo, of the checkout files its last push sent (pushed_files).
+PUSHED = S.config_dir() / 'fo4_laptop_pushed.json'
 
 
 # ---------------------------------------------------------------------------
@@ -130,11 +136,13 @@ def has_checkout(cfg: dict) -> bool:
     return b'yes' in done.stdout
 
 
-def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple = (), fresh: bool = False) -> None:
+def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple = (), fresh: bool = False,
+         earlier: list = ()) -> None:
     """Sends the `rels` under `local_root` that differ on the test machine (all of them when `fresh`),
-    and removes there what `prune` folders hold that `rels` does not."""
+    and removes there what `prune` folders hold, and the `earlier` pushed files, that `rels` does not."""
     local = stats(local_root, rels)
-    there = {} if fresh else ask(cfg, {'files': list(local), 'under': list(prune)}, 'stat', '--root', remote_root)
+    asked = {'files': list(local) + [r for r in earlier if r not in local], 'under': list(prune)}
+    there = {} if fresh else ask(cfg, asked, 'stat', '--root', remote_root)
     changed = [r for r in local if r not in there or there[r][0] != local[r][0] or there[r][1] < local[r][1]]
     stale = [r for r in there if r not in local]
     if stale:
@@ -165,13 +173,27 @@ def checkout_files() -> list:
     return [rel for rel in listed if rel] + dlls + cases
 
 
+def pushed_files(cfg: dict, rels: 'list | None' = None) -> list:
+    """The checkout files last pushed to `cfg`'s repo (PUSHED); saves `rels` as the new list when given."""
+    key = '%s|%s' % (cfg['host'], cfg['repo'])
+    known = json.loads(PUSHED.read_text(encoding='utf-8')) if PUSHED.is_file() else {}
+    if rels is not None:
+        PUSHED.parent.mkdir(parents=True, exist_ok=True)
+        PUSHED.write_text(json.dumps({**known, key: sorted(rels)}), encoding='utf-8')
+    return known.get(key, [])
+
+
 def push_checkout(cfg: dict) -> None:
-    """Stops a game a run kept (it locks the bridge's DLLs), then sends this checkout, removing the generated cases
-    it no longer has."""
+    """Stops a game a run kept (it locks the bridge's DLLs), then sends this checkout, removing there the files an
+    earlier push sent and the cases (CHECKOUT_CASES) this checkout no longer has.
+    See: docs/fork/fo4_story_tests.md#laptop
+    """
     fresh = not has_checkout(cfg)
     if not fresh:
         stop(cfg)
-    send(cfg, REPO, cfg['repo'], checkout_files(), GENERATED_CASES, fresh=fresh)
+    rels = checkout_files()
+    send(cfg, REPO, cfg['repo'], rels, CHECKOUT_CASES, fresh=fresh, earlier=pushed_files(cfg))
+    pushed_files(cfg, rels)
 
 
 def push(cfg: dict) -> int:
@@ -236,10 +258,18 @@ def instance(cfg: dict, args: list) -> int:
     return subprocess.run(remote(cfg, 'local-instance', '--', *args)).returncode
 
 
+def best_effort(cfg: dict, command: str) -> None:
+    """Runs `command` on the test machine, its result unread; an ssh session left open past STOP_SECONDS is ended."""
+    try:
+        subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], command], capture_output=True, timeout=STOP_SECONDS)
+    except subprocess.TimeoutExpired:
+        print('%r still open after %d s: ended' % (command, STOP_SECONDS), flush=True)
+
+
 def stop(cfg: dict) -> int:
     """Ends the run task, the case runner it leaves (RUNNER_KILL), then the game."""
-    subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], 'schtasks /end /tn %s' % TASK], capture_output=True)
-    subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], RUNNER_KILL], capture_output=True)
+    best_effort(cfg, 'schtasks /end /tn %s' % TASK)
+    best_effort(cfg, RUNNER_KILL)
     return instance(cfg, ['stop'])
 
 

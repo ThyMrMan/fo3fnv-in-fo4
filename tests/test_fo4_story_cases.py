@@ -1,5 +1,6 @@
 """Story case files, the trace reader and the menu steps, without a game."""
 import json
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -300,6 +301,21 @@ def test_keep_going_relaunches_after_a_failure_and_carries_the_sweep(monkeypatch
     assert carried == [None, 'sweep'][:len(carried)]
 
 
+def test_one_round_makes_checkpoints_at_the_asked_speed_and_deadline(monkeypatch):
+    """--checkpoints, --speed and --minutes reach the run's fields: a fresh run is not strayed."""
+    made = []
+    monkeypatch.setattr(C, 'run_all', lambda run, picked: made.append(run) or [])
+    monkeypatch.setattr(C.T, 'stop', lambda inst: None)
+    monkeypatch.setattr(C.T, 'launch', lambda inst: None)
+    monkeypatch.setattr(C.fo4_checkpoints, 'Saves', lambda inst: None)
+    monkeypatch.setattr(C.fo4_evidence, 'Evidence', lambda inst: SimpleNamespace(results=lambda *a: None))
+    args = C.parse_args(['x.f4test', '--checkpoints', '--speed', '2', '--minutes', '10'])
+    C.one_round(args, None, [], '', {'SEX': 'male'})
+    run = made[0]
+    assert (run.checkpoints, run.speed, run.strayed) == ({'SEX': 'male'}, 2.0, False)
+    assert time.time() < run.deadline < time.time() + 601
+
+
 def test_a_relaunch_resumes_from_the_last_passing_cases_checkpoint(monkeypatch):
     """A passes, B fails: C runs in a new game from A's checkpoint, not at the main menu."""
     loads = []
@@ -338,3 +354,32 @@ def test_a_case_passing_after_a_failure_makes_no_checkpoint(monkeypatch):
     for name in 'abc':
         C.play(run, game, C.Case(name, []), results)
     assert written == ['f3nvtest_a_male'] and [f for _, f in results] == ['', 'broke', '']
+
+
+class Staggers:
+    """The test DLL's `staggers` answer for any actor, and the texts it was asked."""
+
+    def __init__(self, staggers: int, events: int):
+        """Answers `staggers` and `events` counts."""
+        self.asked, self.answer = [], {'staggers': staggers, 'events': events, 'staggered': False}
+
+    def request(self, cmd, text=''):
+        """Records `text`; the answer."""
+        self.asked.append((cmd, text))
+        return self.answer
+
+
+def test_staggers_arms_the_count_then_compares_it():
+    """`staggers player` asks for the player (no FormID) and checks nothing; `staggers <ref> == 0` holds at 0."""
+    bridge = Staggers(0, 12)
+    C.staggers(bridge, 'player')
+    C.staggers(bridge, '0B000002 == 0')
+    assert bridge.asked == [('staggers', ''), ('staggers', '0B000002')]
+
+
+def test_staggers_fails_on_a_stagger_or_an_unwatched_actor():
+    """A stagger counted fails `== 0`; so does an actor whose graph raised no event, which proves nothing."""
+    with pytest.raises(C.CaseFailed, match='staggered 2 times'):
+        C.staggers(Staggers(2, 30), 'player == 0')
+    with pytest.raises(C.CaseFailed, match='no graph event'):
+        C.staggers(Staggers(0, 0), 'player == 0')

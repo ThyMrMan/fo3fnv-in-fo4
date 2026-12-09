@@ -322,7 +322,12 @@ def sound_at(ctx, call):
     source = PLAY_SOURCE.search(play)
     if not source or source.group(1) == 'None':
         return play
-    return '\n  '.join([f'If {source.group(1)}.Is3DLoaded()', f'  {play}', 'EndIf'])
+    return '\n  '.join([f'If {loaded_3d(source.group(1))}', f'  {play}', 'EndIf'])
+
+
+def loaded_3d(obj: str) -> str:
+    """Fallout 4: `obj` has 3D, waiting out a load under way (EnableNoWait)."""
+    return f'{obj}.Is3DLoaded() || {obj}.WaitFor3DLoad()'
 
 
 def enable_child(ctx, call):

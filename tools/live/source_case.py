@@ -17,7 +17,9 @@ import re
 import sys
 from pathlib import Path
 
+from fo4_import.helpers_plugin import EDID_PREFIX
 from fo4_import.spike.dialogue import LEAVE
+from script_convert.constants import FALLOUT4_FALLOUT_AV_RENAMES
 from tes5_import.base.text_reader import get_str, parse_export_file
 from tes5_import.record_types.reputation_falloutnv import KARMA_GLOBAL
 from tools.live import case_menus
@@ -48,10 +50,27 @@ PLACE_COMMANDS = ('coc', 'cow')
 MIRROR = re.compile(r'\bGetGlobalValue TES4Obj(Shown|Done)_(\w+)_(\d+)\b')
 #: The source's own condition each mirror kind stands for.
 OBJECTIVE = {'Shown': 'Displayed', 'Done': 'Completed'}
-#: Source Karma actor value index (FO3 and FNV): the driver's conditions take numbers, the console takes names.
-KARMA_AV = 23
+#: FO3/FNV actor values in index order (fnv_decomp ActorValue::Index); FO3 names 41 SmallGuns and 44 Throwing.
+SOURCE_AVS = ('Aggression Confidence Energy Responsibility Mood Strength Perception Endurance Charisma Intelligence '
+              'Agility Luck ActionPoints CarryWeight CritChance HealRate Health MeleeDamage DamageResist PoisonResist '
+              'RadResist SpeedMult Fatigue Karma XP PerceptionCondition EnduranceCondition LeftAttackCondition '
+              'RightAttackCondition LeftMobilityCondition RightMobilityCondition BrainCondition Barter BigGuns '
+              'EnergyWeapons Explosives Lockpick Medicine MeleeWeapons Repair Science Guns Sneak Speech Survival Unarmed '
+              'InventoryWeight Paralysis Invisibility Chameleon NightEye Turbo FireResist WaterBreathing RadiationRads '
+              'BloodyMess UnarmedDamage Assistance ElectricResist FrostResist EnergyResist EmpResist Variable01 '
+              'Variable02 Variable03 Variable04 Variable05 Variable06 Variable07 Variable08 Variable09 Variable10 '
+              'IgnoreCrippledLimbs Dehydration Hunger SleepDeprivation DamageThreshold').split()
+#: A case's actor value name (ours, as FO4's console reads it) -> the source index the driver's conditions take.
+AV_CODES = {name.lower(): code for name, code in [*((n, i) for i, n in enumerate(SOURCE_AVS)), ('SmallGuns', 41),
+            ('Throwing', 44), *((fo4, SOURCE_AVS.index(av)) for av, fo4 in FALLOUT4_FALLOUT_AV_RENAMES.items())]}
+#: A condition's actor value read.
+GET_AV = re.compile(r'\bGetAV (\w+)\b', re.IGNORECASE)
+#: An actor value our helper plugin adds (TES4Science), read or set: the source's own name follows the prefix.
+HELPER_AV = re.compile(r'\b((?:Get|Set|Force|Mod)AV) %s(\w+)' % EDID_PREFIX, re.IGNORECASE)
+#: A condition's global read by bare EditorID (`GetGlobalValue TimeScale`, an engine global both games share).
+GET_GLOBAL = re.compile(r'\bGetGlobalValue (\w+)\b', re.IGNORECASE)
 #: Our build's karma global (reputation_falloutnv.KARMA_GLOBAL) read and set, as the source's Karma actor value.
-KARMA = ((re.compile(r'\bGetGlobalValue %s\b' % KARMA_GLOBAL), 'player.GetAV %d' % KARMA_AV),
+KARMA = ((re.compile(r'\bGetGlobalValue %s\b' % KARMA_GLOBAL), 'player.GetAV Karma'),
          (re.compile(r'\bset %s to (\S+)' % KARMA_GLOBAL), r'player.SetAV Karma \1'))
 
 
@@ -104,6 +123,9 @@ def names(text: str, src: Source) -> str:
     text = MIRROR.sub(lambda m: 'GetObjective%s FNV_%s %s' % (OBJECTIVE[m[1]], m[2], m[3]), text)
     for ours, theirs in KARMA:
         text = ours.sub(theirs, text)
+    text = HELPER_AV.sub(r'\1 \2', text)
+    text = GET_AV.sub(lambda m: 'GetAV %s' % AV_CODES.get(m[1].lower(), m[1]), text)
+    text = GET_GLOBAL.sub(lambda m: 'GetGlobalValue %s' % edid(m), text)
     return PREFIX.sub(edid, text)
 
 

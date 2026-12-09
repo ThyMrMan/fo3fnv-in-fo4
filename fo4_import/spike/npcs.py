@@ -38,6 +38,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.classes import Classes
 from fo4_import.spike.packages import listed
 from fo4_import.spike.entry_condition import condition_of
+from fo4_import.spike.factions import crime_faction
 from fo4_import.spike.face_fit import sculpt_fit, tint_fit
 from fo4_import.spike.head_parts import choose, head_parts_edit
 from fo4_import.spike.npc_skills import fnv_skill, merged_prps, with_charisma, with_skills
@@ -87,12 +88,16 @@ CHILD_RACE = 0x4
 OLD_FACE_SETS = {True: 0x03C655, False: 0x128C59}
 #: The tags vanilla's WNAM (all 1,162) comes right before.
 SKIN_BEFORE = (b'ATKR', b'ANAM', b'ECOR', b'PRPS', b'PRKZ', b'PRKR', b'FTYP', b'NTRM', b'COCT', b'CNTO', b'AIDT')
+#: The tags an NPC_'s crime faction (CRIF) comes right before (xEdit's order; QNAM is in every vanilla NPC).
+CRIF_BEFORE = (b'FTST', b'QNAM', b'MSDK', b'MSDV', b'TETI', b'MRSV', b'FMRI')
 #: The tags an NPC_'s death item (INAM) comes right before (xEdit's NPC_ order; RNAM is in every NPC).
 DEATH_ITEM_BEFORE = (b'VTCK', b'TPLT', b'LTPT', b'LTPC', b'TPTA', b'RNAM')
 #: FNV ARMO biped flag Upper Body: a worn piece that clothes the body.
 UPPER_BODY = 0x4
 #: new_id keys of a converted NPC and its placed actor (the spike's, kept so no FormID moves).
 NPC_KEY, ACHR_KEY = 'NPC_ {:08X} STH', 'ACHR {} STH'
+#: derive_formid site of a generated record (CellBuilder.new_id; key: its owner and count there).
+MADE_SITE = 'FNV made'
 #: Bytes one face-fit worker process holds at most (0.84 GB measured).
 FACE_WORKER_BYTES = 1 << 30
 #: Faces a face worker needs to be worth starting: its head-part candidates for both sexes cost about as many fits.
@@ -186,15 +191,23 @@ def with_class(cls: int = HUMAN_CLASS):
     return edit
 
 
-def with_factions(snams: bytes):
-    """A record edit putting faction subrecords `snams` right after ACBS, as FO4 orders them."""
+def with_factions(snams: bytes, crime: int = 0):
+    """A record edit putting faction subrecords `snams` right after ACBS, as FO4 orders them, and crime faction
+    `crime` (CRIF) before CRIF_BEFORE in place of the body's (0: none)."""
+    crif = R.with_sub(b'CRIF', struct.pack('<I', crime), CRIF_BEFORE) if crime else None
+
     def edit(subs: bytes) -> bytes:
-        """The subrecords with the factions after ACBS."""
-        out = b''
-        for tag, data in subrecords(subs):
-            out += pack_subrecord(tag.decode(), data) + (snams if tag == b'ACBS' else b'')
-        return out
+        """The subrecords with the factions after ACBS and the crime faction."""
+        out = b''.join(pack_subrecord(tag.decode(), data) + (snams if tag == b'ACBS' else b'')
+                       for tag, data in subrecords(subs) if tag != b'CRIF')
+        return crif(out) if crif else out
     return edit
+
+
+def factions_edit(builder, rec: dict, fnv: int):
+    """with_factions of FNV actor `rec` (crime_faction) and base `fnv`'s vendor."""
+    snams = faction_snams(rec, builder.factions) + vendor_snam(builder, fnv)
+    return with_factions(snams, crime_faction(rec, builder.factions, getattr(builder, 'crime_order', {})))
 
 
 def with_death_item(items, rec: dict):
@@ -424,12 +437,12 @@ class Npcs:
             fid, body.body, body.flags, f'FNV_{npc["EditorID"]}', npc.get('FULL', ''),
             (FACE_FIELDS if face else frozenset()) | BODY_TIES, morphs,
             composed(edit, self._skin(traits, kind), with_class(self.classes.of(int(traits.get('CNAM.Class', '0'), 16), self._scaled(fnv))),
-                     with_factions(self._factions(fnv)), with_death_item(self.builder.items, traits), self._packages(fnv),
+                     self._factions(fnv), with_death_item(self.builder.items, traits), self._packages(fnv),
                      self._inventory(fnv, struct.unpack('<I', child)[0] if child else 0),
                      with_voice(self.voices.of(int(traits.get('VTCK.Voice', '0'), 16))), self._actor_data(fnv),
                      self.builder.combat_styles.edit(traits), with_perks(self.builder.perks.teammates.held_by(fnv)),
                      self._skills(fnv), with_script(self.builder.scripts, script_of(self.source(fnv, USE_SCRIPT))),
-                     keywords_edit(self._pose_words(fnv)),
+                     keywords_edit(self._own_words(fnv)),
                      self._listed_template(fnv), self.attack_races.edit)))
         self.builder.counts['NPC_'] += 1
         self.builder.npc_ids[fnv] = fid
@@ -487,13 +500,13 @@ class Npcs:
         reserved = self.made[fnv] = self.builder.new_id(NPC_KEY.format(fnv))
         body = None if fnv in self.records else self.creatures.stand_in(fnv)
         armed, guns = (False, None) if fnv in self.records else self.creatures.own_guns(npc)
-        parts = (with_factions(self._factions(fnv)), self._packages(fnv), self._inventory(fnv),
+        parts = (self._factions(fnv), self._packages(fnv), self._inventory(fnv),
                  self._actor_data(fnv), self._skills(fnv)) if fnv in self.records else (
                      None if body else without_keywords, self.creatures.actor_data(npc, npc, npc),
                      self._packages(fnv), *self.creatures.own_parts(npc, templated=True), guns,
                      self.creatures.inventory(npc, body or self.bodies[body_kind(False, False)],
                                               bool(body) and self.creatures.keeps_look(fnv), armed))
-        parts += (self._template_style(npc), self._template_script(npc), keywords_edit(self._pose_words(fnv)))
+        parts += (self._template_style(npc), self._template_script(npc), keywords_edit(self._own_words(fnv)))
         traits = 0 if fnv in self.records else self.creatures.traits_variant(npc) or 0
         fid = self._template_actor(fnv, npc, template, self._template_flags(npc), parts, body, traits, reserved)
         self.builder.npc_ids[fnv] = fid
@@ -529,6 +542,10 @@ class Npcs:
             return flags
         own = creature and not self._traits(rec)[1] or self._pose_words(int(rec['FormID'], 16))
         return flags | USE_ATTACKS | USE_DEF_PACKS | (0 if own else USE_KEYWORDS)
+
+    def _own_words(self, fnv: int) -> list:
+        """FNV actor `fnv`'s own keywords: _pose_words and its alignment's."""
+        return self._pose_words(fnv) + self.builder.alignments.of(fnv)
 
     def _pose_words(self, fnv: int) -> list:
         """FurniturePoses.actor_words of FNV actor `fnv` with its factions."""
@@ -615,6 +632,15 @@ class Npcs:
                 self.made[fnv] = self.creatures.base(fnv, packages) if converts else None
         return self.made[fnv]
 
+    def built(self, fnv: int) -> 'int | None':
+        """The FO4 base already made for FNV NPC or creature `fnv`: this build's, else a built master's (its
+        ledger); None. Makes nothing.
+        See: docs/fork/fo4_pipeline.md#challenges-dlc-filters
+        """
+        writer = self.builder.writer
+        return (self.made.get(fnv) or self.creatures.made.get(fnv)
+                or writer.from_master(MADE_SITE, NPC_KEY.format(fnv)) or self.creatures.master_base(fnv))
+
     def actor_form(self, fnv_hex: str) -> 'int | None':
         """The FO4 form of FNV template `fnv_hex`: an NPC (base()) or a leveled list (_list()); None if neither."""
         fnv = int(fnv_hex, 16)
@@ -635,9 +661,10 @@ class Npcs:
             entries = [e for e in entries if e[1] is not None]
             self.made_lists[fnv] = fid if entries else None
             if entries:
+                glob = self.builder.globals.get(int(rec.get('LVLG.Global', '0'), 16), 0)
                 self.builder.writer.add_record('LVLN', R.pack_leveled(
                     'LVLN', fid, f'FNV_{rec["EditorID"]}', int(rec.get('LVLD.ChanceNone', 0)),
-                    int(rec.get('LVLF.Flags', 0)), entries))
+                    int(rec.get('LVLF.Flags', 0)), entries, glob))
                 self.builder.counts['LVLN'] += 1
         return self.made_lists[fnv]
 
@@ -672,10 +699,9 @@ class Npcs:
         helpers = self.builder.scripts.helper_index
         return composed(with_skills(fid, helpers), with_charisma(stats, helpers), fists)
 
-    def _factions(self, fnv: int) -> bytes:
-        """FO4 SNAMs of FNV NPC `fnv`'s (or template's) factions and vendor one."""
-        own = faction_snams(self.source(fnv, USE_FACTIONS) or {}, self.builder.factions)
-        return own + vendor_snam(self.builder, fnv)
+    def _factions(self, fnv: int):
+        """factions_edit of FNV NPC `fnv`'s (or template's) factions and its vendor one."""
+        return factions_edit(self.builder, self.source(fnv, USE_FACTIONS) or {}, fnv)
 
     def _inventory(self, fnv: int, child_race: int = 0):
         """The edit giving FNV NPC `fnv` (or its template) its worn items as an outfit, the rest as inventory, a Use
@@ -871,14 +897,14 @@ class Npcs:
         vanilla = fnv in self.creatures.records and base in self.creatures.as_is.values()
         own = script_of(self.creatures.records[fnv]) if vanilla else 0
         vmad = self.builder.scripts.vmad(own, self.voids.chance(self.void_share(fnv)))
-        linked = ids.get(ref.get('XLKR.LinkedRef'), 0)
-        extra = placement(int(ref['FormID'], 16), ids, owners, pose=False)
+        linked, (zone, level) = ids.get(ref.get('XLKR.LinkedRef'), 0), leveled_actor(self.builder, ref)
+        extra = placement(int(ref['FormID'], 16), ids, owners, pose=False) + level
         extra += pack_subrecord('XLKR', struct.pack('<II', 0, linked)) if linked else b''
         self.builder.counts['ACHR'] += 1
         flags = int(ref['RecordFlags']) & (PERSISTENT | NO_AI_ACQUIRE)
         flags |= R.INITIALLY_DISABLED if starts_disabled(ref, ids) else 0
         flags |= starts_dead(self.records.get(fnv) or self.creatures.records.get(fnv) or {})
-        extra = (self._pose(int(ref['FormID'], 16), fnv, base) if flags & STARTS_DEAD else b'') + extra
+        extra = zone + (self._pose(int(ref['FormID'], 16), fnv, base) if flags & STARTS_DEAD else b'') + extra
         pos, rot = place(ref)
         pos, scale = self.lift(ref, pos), float(ref.get('XSCL.Scale', 1.0) or 1.0)
         look = self.creatures.speaker_look(fnv, achr, ref['FormID'], (pos, rot, scale, bool(flags & PERSISTENT),
@@ -891,6 +917,17 @@ class Npcs:
             fnv = {**self.lists, **self.creatures.records, **self.records}
             self.poses = Poses(self.builder, fnv, ragdolls(source_walk(b'ACHR', b'ACRE')))
         return self.poses.subrecords(fnv_ref, fnv_base, base)
+
+
+def leveled_actor(builder, ref: dict) -> tuple:
+    """(XEZN, XLCM) subrecords of FNV placed actor `ref`: its encounter zone (`builder.zones`) and its level
+    modifier, whose four tiers FO4 numbers alike; b'' for each it lacks.
+    See: docs/reference/fallout_leveled_lists.md#level-modifier
+    """
+    zone = builder.zones.get(int(ref.get('XEZN.EncounterZone', '0'), 16), 0)
+    level = ref.get('XLCM.LevelModifier')
+    return (pack_subrecord('XEZN', struct.pack('<I', zone)) if zone else b'',
+            pack_subrecord('XLCM', struct.pack('<i', int(level))) if level is not None else b'')
 
 
 def _preset_edit(sculpted):

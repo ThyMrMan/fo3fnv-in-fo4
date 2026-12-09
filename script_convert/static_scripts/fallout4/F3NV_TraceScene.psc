@@ -1,13 +1,28 @@
 ScriptName F3NV_TraceScene extends Scene Hidden
-{Traces a dialogue scene beginning, ending, and each phase starting and completing (TES4Polyfill.TraceScene); phases past 48 are not traced; nothing while tracing is off.
+{Traces a dialogue scene beginning, ending, and each phase starting and completing (TES4Polyfill.TraceScene); phases past 48 are not traced; nothing while tracing is off. Keeps whether the scene plays and its quest, which TES4Polyfill.PlayingQuest reads without a call on the scene.
 See: docs/fork/fo4_pipeline.md#dialogue-trace}
 
+Quest Owner
+Bool Playing = False
+
 Function Fragment_Begin()
+  Owner = GetOwningQuest()
+  Playing = True
   TES4Polyfill.TraceScene(Self, "begin")
 EndFunction
 
 Function Fragment_End()
+  Playing = False
   TES4Polyfill.TraceScene(Self, "end")
+EndFunction
+
+Quest Function OwnerWhilePlaying()
+  {This scene's quest from its begin fragment to its end fragment, else None. Calls nothing native, so it still answers once the scene's script object is unbound as the scene ends.
+  See: docs/commentary/script_convert.md#unbound-current-scene}
+  If Playing
+    Return Owner
+  EndIf
+  Return None
 EndFunction
 
 Function Fragment_Phase_01_Begin()

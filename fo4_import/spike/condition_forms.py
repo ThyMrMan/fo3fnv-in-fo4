@@ -13,6 +13,7 @@ See: docs/fork/fo4_pipeline.md#dialogue-conditions
 """
 
 from fo4_import.spike import conditions as C
+from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS
 from fo4_import.spike.say_topics import actor_values
 from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS
 
@@ -25,12 +26,14 @@ ACTOR_TESTS = frozenset({'GetIsID', 'GetDeadCount'})
 def condition_map(builder, base: dict, lines: list, helper_index: int) -> dict:
     """FNV to FO4 forms a line's or package's conditions may name: `base` over the items FO4 shares and the actor
     values (helper plugin `helper_index`), then NPC and creature bases, `lines`' items and the built cells
-    (condition_forms), perks, radio stations, region globals and type keywords; then the packages `lines` test.
+    (condition_forms), perks, radio stations, region globals, type keywords and alignments; then the packages
+    `lines` test.
     See: docs/fork/fo4_pipeline.md#package-conditions
     """
     out = {**builder.items.shared, **actor_values(helper_index), **base, **builder.npc_ids,
            **builder.creatures.made, **condition_forms(builder, lines), **builder.perks.form_map(),
-           **builder.radio.form_map(), **builder.region_watch.form_map(), TYPE_KEYWORDS: builder.type_keywords}
+           **builder.radio.form_map(), **builder.region_watch.form_map(), TYPE_KEYWORDS: builder.type_keywords,
+           ALIGNMENTS: getattr(builder, 'alignments', None)}
     if getattr(builder, 'packages', None):
         builder.packages.tested(lines, out)
     return out

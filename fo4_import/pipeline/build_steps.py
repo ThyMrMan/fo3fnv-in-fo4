@@ -62,6 +62,17 @@ def stamp_flag(plugin: Path, flag: str) -> list:
     return list(itertools.takewhile(lambda word: not word.startswith('--'), rest))
 
 
+def master_scripts_dir(scripts_dir: Path, master: Path) -> Path:
+    """The converted scripts of built master plugin `master`: the --scripts its build stamp records, else the folder
+    beside `scripts_dir` named for it. The stamp stays out of the build's record.
+    See: docs/fork/fo4_plugin_layout.md#master-scripts
+    """
+    master = Path(master)
+    leave_out([stamp_path(master)])
+    recorded = stamp_flag(master, '--scripts')
+    return Path(recorded[0]) if recorded else Path(scripts_dir).parent / master.name
+
+
 def _git(*args: str) -> str:
     """A git command's output in the repo, or '' when git fails."""
     try:

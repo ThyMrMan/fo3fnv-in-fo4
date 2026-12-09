@@ -119,16 +119,6 @@ def test_a_heal_is_its_magnitude_over_its_duration_per_mode(effects, expected):
     assert T9.healing(rec) == expected
 
 
-@pytest.mark.parametrize('av,op,fails', [('Speech', 0x80, True), ('Speech', 0x60, False), ('Barter', 0x80, False)])
-def test_a_speech_failure_is_a_line_gated_below_a_speech_number(av, op, fails):
-    """Speech < 50 on the player (Target) marks the line; the passing line and other skills do not."""
-    raw = struct.pack('<B3xfIIIII', op, 50.0, 14, T9.C.FNV_AV_NAMES.index(av), 0, 1, 0).hex()
-    builder = SimpleNamespace(challenges=SimpleNamespace(kept=[1]), counts=collections.Counter(),
-                              writer=SimpleNamespace(derive_formid=lambda site, key: 0x77))
-    helpers = T9.speech_failed(builder, {'ConditionCount': '1', 'Condition[0].Raw': raw})
-    assert helpers == ([(T9.SPEECH_SCRIPT, {'Challenges': 0x77}, {})] if fails else [])
-
-
 def test_fnv_stats_are_the_engine_s_43():
     """FalloutNV.exe has 43 misc stats; the maps name only those."""
     assert len(C.FNV_STATS) == 43 and C.FNV_STATS[27] == 'Challenges Completed'
@@ -149,7 +139,7 @@ def _filters(written: list) -> C.Filters:
     filters = C.Filters.__new__(C.Filters)
     made = {0x10: 0x5010, 0x11: 0x5011, 0x12: 0x5012}
     filters.builder = SimpleNamespace(**vars(_builder(written)), items=SimpleNamespace(shared={}, made=made),
-                                      creatures=SimpleNamespace(made={0x20: 0x6020, 0x21: 0x6021}), npc_ids={},
+                                      npcs=SimpleNamespace(built={0x20: 0x6020, 0x21: 0x6021}.get),
                                       ref_ids={'000CDF00': 0x7000})
     filters.weapon_recs = [{'FormID': '00000010', 'DNAM.Skill': '34', 'DNAM.FalloutAnimType': '4'},
                            {'FormID': '00000011', 'DNAM.Skill': '34', 'DNAM.FalloutAnimType': '7'},
@@ -204,6 +194,19 @@ def test_a_kill_list_or_hit_victim_is_its_actor_or_list():
     filters.victims(_chal(3, 1, 3, SNAM='00000021'))
     assert [_members(rec) for _, rec in written] == [[0x6020, 0x6021], [0x6021]]
     assert filters.victims(_chal(0, 0, 34)) == 0
+
+
+def test_victims_a_built_master_made_are_kept():
+    """A DLC's victim list and creature type take the actors its master's build made (Npcs.built), once each."""
+    written = []
+    filters = _filters(written)
+    master = {0x40: 0x01007040, 0x41: 0x01007040}
+    filters.builder.npcs.built = lambda fnv: master.get(fnv) or {0x20: 0x6020}.get(fnv)
+    filters.lists[0x32] = [0x40]
+    filters.types.update({0x40: 6, 0x41: 6})
+    filters.victims(_chal(0, SNAM='00000032'))
+    filters.victims(_chal(2, 0, 7))
+    assert [_members(rec) for _, rec in written] == [[0x01007040], [0x6020, 0x01007040]]
 
 
 def test_a_kept_challenge_gets_its_row_state_quest_and_tab(monkeypatch):

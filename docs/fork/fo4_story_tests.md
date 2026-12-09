@@ -174,7 +174,7 @@ laptop over SSH with `tools/live/fo4_laptop.py`:
 | Command | Does |
 |---|---|
 | `setup --host H --repo R --mo2 M [--profile P] [--fallout3 F] [--falloutnv N]` | Saves the laptop's address, its copy of this checkout, its MO2 folder and its Fallout 3 and New Vegas installs |
-| `push` | Sends what differs by size or time, as one tar stream: this checkout as git sees it (tracked and new files, so uncommitted work goes too), the test DLLs, the profile's enabled mods, and its modlist, plugins and INIs. Removes files gone from a pushed mod folder |
+| `push` | Sends what differs by size or time, as one tar stream: this checkout as git sees it (tracked and new files, so uncommitted work goes too), the test DLLs, the profile's enabled mods, and its modlist, plugins and INIs. Removes files gone from a pushed mod folder, from the story cases (`tests/story` and the generated case folders) and from the checkout files the last push sent ([mirror](#push-mirror)) |
 | `run [--profile P] <case args>` | On the laptop: builds the instance, then runs `fo4_story_cases --visible` and streams the log back. `--profile` (also on `push`) uses that MO2 profile instead of the saved one |
 | `record [--game falloutnv] -- <recorder args>` | On the laptop: records Fallout 3 (the default) or New Vegas itself with `source_record` ([the answer key](#baseline)) and streams the timeline back |
 | `fetch [--out DIR]` | Brings back the run's Papyrus log, F4SE logs (crash logs included), run log and the original games' timelines |
@@ -203,6 +203,17 @@ laptop over SSH with `tools/live/fo4_laptop.py`:
 - Watch it with Steam Remote Play, Parsec or VNC, not Remote Desktop:
   disconnecting an RDP session locks the console, and the game stops
   drawing.
+- <a id="push-mirror"></a>**A checkout push removes what it sent before
+  (2026-12-09).** It used to only add: `zz_mechanics/06_skill_book.f4test`,
+  renamed `11_skill_book` here, stayed on the laptop and `skill_book` ran
+  twice. Now this PC keeps the list of checkout files each push sent
+  (`fo4_laptop_pushed.json` in the settings folder, per host and repo), and
+  the next push removes those the checkout no longer has. Under `tests/story`
+  and the generated case folders, which the laptop never writes in, it also
+  removes any file the checkout lacks, so a case pushed before the list
+  existed goes too. Nothing else is touched: the laptop's logs, saves,
+  evidence and recordings were never pushed, so they are on no list. The
+  removal is the mods' (`send`'s `stat` and `remove`).
 
 ### <a id="relaunch"></a>Runs that stop themselves (built 2026-11-30)
 
@@ -261,6 +272,81 @@ lacks what the failed case did. Their saves looked good and were not: on
 fighting, skipped), and its checkpoint held a player who could not attack.
 Every later bottle case loading it clicked six times with no `attackState`.
 
+**What makes a case's checkpoint.** A case is saved when every plain step
+passed and no earlier case of the run failed. A failed `check` is set aside
+for the `report` case and does not stop the save; a failed plain step ends the
+case before its last steps, so its state is not the one the next case expects,
+and no save is made. So the FO3 opening writes a fresh `cg04_exit` save only
+in a run where everything before it passed too: on 2026-12-08 and 12-09
+`cg03_butch` had already failed ("the dialogue menu stayed open" at its
+`bye`, [below](#bye-waits)), so even a passing `cg04_exit` would have saved
+nothing.
+
+<a id="bye-waits"></a>**`bye` counts from the list, as `choose` does
+(2026-12-09).** `cg03_butch` failed at its `bye` exactly when Butch's Speech
+challenge was lost: in the three passes with a dialogue log (12-07 fo3g and
+fo3h, 12-08 nofreeze_opening_2) his topic answered with the won line (`08CD1B7F`, FO3
+`01CDEC`, a Goodbye that ends the talk); in both failures (12-08, 12-09) with
+the failure copy `0810274A`, FO3 `021495` "Get lost, Poindexter." The case
+takes either outcome, but `bye` gave only 6 s counted from the pick
+(`CleanroomDialogue.log`, 12-09):
+
+- +0 to +5.0 s: Butch's failure line (trace `021495` Begin 1857.24, End
+  1861.90). The menu lists nothing and takes no Tab: the presses at about +0
+  and +3 s log no key event.
+- +5.0 s: Butch's topic list comes back (the talk goes on after a lost
+  challenge, as in FO3).
+- +6.3 s: the third Tab lands: `leave by back`, `left the talk (stopped scene
+  080DD72E)`, and the DialogueMenu's close event (`freeze: talk 18 ended`).
+- about +9 s, past the 6 s: a DialogueMenu is open again with nothing listed
+  (the failure shots show Paul Hannon's and Wally Mack's HELLO lines,
+  `01D733` "Snake life forever." and `01D732` "Back off."), and `bye` failed.
+  A menu reopening for a short line right after a talk closes is common in
+  these logs (Amata's talk 2 opened 13 ms after talk 1 closed, 3 s long). The
+  log is cut there (the game was stopped before it flushed), so who spoke
+  first in that talk is not known.
+
+So the harness gave up, not the talk: `bye` now holds its count while the
+open menu lists nothing (the NPC's answer, or a talk opened right after), at
+most `EMPTY_WAIT` (60 s) more, as `choose` does, and presses Tab again every
+3 s. A menu that never closes still fails. `leave_other` calls it too, so a
+wrong speaker's talk that lists nothing gets the same hold before the bridge
+hides it.
+
+Not the cause, found on the way: after a lost challenge our talk returns to
+Butch's topic list ("Hey, it's none of my business." ... `[Leave]`), where
+FO3's `CheckTopicInfoChance` (FalloutNV.exe 0x83e850) marks the challenge a
+refusal and takes a Say Once one off the current list, and the TTW recording
+([speech roll](fo4_source_recording_plan.md#speech-roll)) saw "the challenge
+left the list": FO3 most likely goes back to the challenge's own choices
+("Leave her alone..." ... "I'll just be going now."). Our failure copies take
+the line's next step, the topic list (`conversation.Conversations._next`).
+Suspected, not played.
+
+<a id="cg04-exit"></a>**`cg04_exit`: the player died at the entrance
+(2026-12-09).** Its walk failed "stuck 2436 units from 08024720 at 10210,
+5192" in both runs of 12-08 and 12-09. The Papyrus log shows why: after
+Amata's goodbye (stage 145) the four guards (`CG04GuardsToEntrance`) fight
+the player, who arrives with 38 and 0.5 health left after the radroaches and
+Security Chief Hannon. Their batons killed it (11 hits in 13 s; one hit), and Fallout 4
+loaded the last autosave: the entry from the tunnel into Vault101a, at CG04
+stage 120 (the failure's `sqs`), before the switch. The walk then paths from
+the tunnel toward the door and stops at `CG04SecretDoorREF` (10240, 5120),
+closed again, which only a non-player opens. The one pass (fo3h, 12-07)
+traced no hit on the player. The case now raises the player's health by 1000 (`modav`)
+for the walk, waits 5 s first (the closing talk can hold the engine's path:
+the first `path` moved the player under 20 units in fo3h and 12-08; on 12-09
+it was on its way down the stairs when the reload came) and takes the 1000
+off again once out, before the save.
+
+**The controls workaround can go** once a run has made a new
+`f3nvtest_cg04_exit_male` (FO3 opening passing from `cg00` through
+`cg04_exit` with D80's script fix built). The `cqf F3NV_PlayerControls
+"F3NV_PlayerControls.Enable" ...` lines in `zz_crime/*.f4test` and
+`zz_mechanics/10_no_stagger.f4test` only undo the old save's locked layer
+([D81](fo4_found_differences.md#d81)); they are harmless, and they hide a new
+lock, so remove them and check that E and shots still land.
+
 ### <a id="evidence"></a>What a failure leaves (built 2026-11-30)
 
 `fo4_evidence`: each run has a folder in `_profile/evidence` (the newest 8
@@ -317,7 +403,10 @@ queue scripts. A job names an MO2 profile and either case paths or a `sweep`
   recording needs).
   It passes when the recorder ran and `until`, if given, matched; the timeline
   lands in `<job>/logs/source_record/`.
-- The checkout is sent before each job; mods only with `"push": true`.
+- The checkout is sent before each job. A profile's mods are sent before its
+  smoke run, and again before a job with `"push": true`. Before 2026-12-07 they
+  went only with `"push": true`, which left the laptop's FNV mod a week stale
+  (the 2026-11-29 Cleanroom DLL) while every FNV job ran without it.
 - Each job's logs go to `temp/test_queue/<time>/<job>/`, and `summary.json`
   and the printed table list passed, failed and not run. Exit 1 unless every
   job passed.
@@ -364,10 +453,12 @@ returns `menus` as `MenuNames`, whose `in` ignores case, so every check
 | `{Plugin.esm:id}` | in any step: that source record's FormID in the running game. The test DLL's `form` looks it up wherever the plugin loads (a light plugin's id through its ledger), once a run (`fo4_story_moves.Refs`) |
 | `activate <ref>` | the player looks at the ref and presses E, so it needs what a player needs: the activate prompt and reach (about 150 units; walk up first). The console's `<ref>.activate player` reached any distance and needed no prompt, which hid an unusable terminal and a talk started from 630 units away; it stays available as `run <ref>.activate player` ([why](fo4_test_layers_plan.md#tutorial-harness)) |
 | `unless <query> <op> <value> \| <step>` | runs the step (`run <console line>`, `check talk …`) only when the condition doesn't hold now: the route sweep skips a route's steps once its stage is done, and its fallback `run setstage` must not restart a quest its route already finished ([layer 2](fo4_test_layers_plan.md#l2-built)) |
-| `bye [seconds]` | the player leaves the talk: Tab, again every 3 s, until `DialogueMenu` closes ([layer 2](fo4_test_layers_plan.md#l2-built)) |
+| `bye [seconds]` | the player leaves the talk: Tab, again every 3 s, until `DialogueMenu` closes ([layer 2](fo4_test_layers_plan.md#l2-built)). The seconds (default 6) count from when the menu lists something, at most 60 s more, so an NPC's answer still playing or a short talk opened right after does not use them up ([bye waits](#bye-waits)) |
 | `look <ref>` | turns the player's eye to the middle of the ref's bounds (`setangle` z, then x, as `shoot` aims): FO4 lists a talk's choices only while the player faces the speaker, so a seated player beside the speaker looks first ([psych test](fo4_pipeline.md#psych-test-no-choices)) |
 | `talk [seconds] <ref>` | `activate` on the NPC, again every 6 s until `DialogueMenu` opens: an NPC finishing a bark ignores the first (Mrs. Palmer, 2026-11-18), and a player presses E again |
-| `shoot [hits] <ref> [weapon]` | walks within 300 units of the ref, draws the player's weapon (`Actor.DrawWeapon`), then per shot turns the player toward the ref (`setangle z`), pitches from its eye (90% of its bounds' height) to the ref's bounds (`setangle x`, down positive) and clicks the left mouse button, 3 s apart, until the trace's `Hit` lines on the ref grow by `hits` (default 1). After a miss it walks a third closer and tilts the aim; it fails after six shots per hit ([Goodsprings](#goodsprings)) |
+| `shoot [hits] <ref> [weapon]` | walks within 300 units of the ref, draws the player's weapon (`Actor.DrawWeapon`), then per shot turns the player toward the ref (`setangle z`), pitches from its eye (90% of its bounds' height) to the ref's bounds (`setangle x`, down positive) and, holding the right mouse button for the sights, clicks the left one, 3 s apart, until the trace's `Hit` lines on the ref grow by `hits` (default 1). After a miss it walks a third closer and aims at the next share of the ref's height (0.5, 0.7, 0.3, 0.85, 0.15, in turn: the old rise grew without bound, to pitches past 80° by the 13th swing on 2026-12-08); it fails after six shots per hit ([Goodsprings](#goodsprings)). Before every shot it waits up to 15 s for a message box to go (a one-button one is taken up, as `walk` does: on 2026-12-08 an FO3 DLC start box was on screen when the crime case's shots missed) and draws the weapon again (the engine's path can holster it); each `attack n (IsWeaponOut >> 1.00)` line in the log says whether it was out |
+| `swing [hits] <ref> [weapon]` | `shoot` with the drawn melee weapon: from within 48 units of the ref's bounds, a plain left click, no sights (right mouse blocks, and attacking while blocking bashes). It counts the same traced `Hit` lines, so the ref needs a converted script with `OnHit` (D53's case swings at Lucas Simms) |
+| `staggers <ref\|player> [<op> <n>]` | the test DLL's `staggers`: how many times the actor staggered since the last ask, counted afresh each ask (the first ask starts at 0). The DLL takes slot 1 of the actor's class's `BSTEventSink<BSAnimationGraphEvent>` vtable (TESObjectREFR +0x38; Actor's ProcessEvent, Fallout4.exe 1.11.240 0x140cab9a0, which every event the actor's graph raises passes, before its anim-event handlers) and counts each rise of `ActorState::staggered` (actor +0x134 bit 9, what the `IsStaggered` condition reads at 0x1405aad30) seen at one of them; the flag holds until the graph's `staggerStop`. Polling `IsStaggered` from the console would miss a stagger shorter than its poll. With a compare it fails when it does not hold, or when the actor raised no graph event since the last ask (nothing was watched). The original game skips it |
 | `choose [seconds] <words>` | reads the rows our dialogue menu movie (Cleanroom UI) draws (`FadeHolder_mc.Question.0.0`: `count`, `top`, fields `0`..`4`) through `invoke`, then picks the first shown row holding the words (compared plain: case, entities and a `[skill]` tag ignored) through the list's own `pick` ([checked steps](#checked-steps)); `#N` is row N. It waits while the list is not built yet (`E_NOPATH`). `choose A \|\| B` picks the first listed row holding any alternative, so one talk can serve several ways to a line ([layer 2](fo4_test_layers_plan.md#l2-built)) |
 | `closed [seconds] <menu>` | waits for that menu to be closed |
 | `hear [seconds] <speaker> <INFO>` | the speaker's display name may have several words (`hear Doc Mitchell 1074A2`). Reads the trace's `line\|...\|Begin` lines, which already carry the speaker and the **source INFO FormID**. Stronger than subtitle text: the male and female intercom replies differ by one word, but not by FormID. Several INFOs, comma-separated (`hear Sunny Smiles 15D97E,15F8B6`), match any of them |
@@ -379,6 +470,7 @@ returns `menus` as `MenuNames`, whose `in` ignores case, so every check
 | `close [seconds] <menu>` | the menu's own Done, the code function its Done button calls: LooksMenu's `ConfirmAndCloseMenu` (puts up "Confirm character"), SPECIALMenu's `tryCloseMenu`; else a hide message. As the greyed-out button, it refuses (`E_DISABLED`) while the card has points left (`pointsRemaining`) or no name. ConfirmAndCloseMenu answers false while the edited actor's face object is busy (byte +0x59B, read at 0xD0C290; just after ChangeSex, while Nora's face loads): the DLL answers `E_BUSY` and the step retries |
 | `call [seconds] <menu> <function>` | the menu's code function by name (`BGSCodeObj.<function>()`, as its Flash calls it): `call LooksMenu ChangeSex` (Nate to Nora at the mirror). The names are in the menu's movie (`Fallout4 - Interface.ba2`, decompiled with JPEXS FFDec), so no disassembly |
 | `invoke [seconds] <menu> <path> [args]` | a public method of the menu's movie object, by dotted path, with int or string args, as its own buttons call it; `<path>=<value>` sets a member instead. The SPECIAL card: `invoke SPECIALMenu List_mc.selectedIndex=1`, then `invoke SPECIALMenu IncrementPoints` (its right arrow); the name through `invoke SPECIALMenu onVirtualKeyboardResult Tester 1`, the call the gamepad's on-screen keyboard makes. Typing it (Enter, keys, Enter) passed 2 of 5 runs: one Enter both started the edit (key down) and ended it (key up, once focus had moved) |
+| `price [seconds] <menu> <list> <item words> <op> <value>` | the price a barter or container menu shows: through `invoke`, reads the list's `entryList` names, selects the first row holding the words (`<list>.selectedIndex=N`, as the cursor does), and compares the `$val` line of that row's item card (`selectedEntry.ItemCardInfoList`). Lists: `ContainerList_mc` (the vendor's) and `PlayerInventory_mc.PlayerList_mc` (vanilla `BarterMenu.swf`, decompiled with FFDec). Fallout4.exe rounds a price to the nearest cap (0x34c790). Waits while the menu or row is not there yet; the original game skips it (`tools/live/fo4_story_lists.py`; D20's case `zz_mechanics/09_barter_prices`) |
 | `errors`, `check`, `load`, `report` | the stage sweep's ([layer 1](fo4_test_layers_plan.md#l1-built)): new Papyrus errors from converted scripts; a step whose failure is kept and the case goes on; a save loaded mid-run; fail listing every kept failure |
 | `menu [seconds] <menu>` | waits for that menu to be open (status only, no console line). A greeter's Dialogue package greets only a player inside its radius, so a case waiting on a greet walks up to the greeter first ([greet radius](fo4_source_recording_plan.md#greet-radius)) |
 | `press [seconds] <key>` | holds a key in the game window: `press T` twice skips the intro movie, `press 1 W` leaves the mirror's sink |

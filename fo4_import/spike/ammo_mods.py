@@ -163,6 +163,19 @@ class AmmoMods:
             self.marks[ammo] = self._keyword(LOADED_SITE, f'{ammo:08X}', edid, 0)
         return self.marks[ammo]
 
+    def marked(self, kind: int) -> list:
+        """[(the keyword a round's mods add, the multiplier)] of every marked round's multiplying effects of type
+        `kind` (DAMAGE, CONDITION...)."""
+        out = []
+        for ammo, keyword in sorted(self.marks.items()):
+            rec, i = self.ammo.get(ammo, {}), 0
+            while f'RCIL[{i}]' in rec:
+                effect = self.effects.get(int(rec[f'RCIL[{i}]'], 16), {})
+                if (int(effect.get('DATA.Type', -1)), int(effect.get('DATA.Operation', -1))) == (kind, MULTIPLY_OP):
+                    out.append((keyword, float(effect['DATA.Value'])))
+                i += 1
+        return out
+
     def _point(self) -> int:
         """Our ammo attach point keyword, written once."""
         if self.point is None:

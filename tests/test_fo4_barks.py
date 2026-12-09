@@ -21,14 +21,27 @@ GREETING_CODES = {R.TOPIC_HELLO[1], R.TOPIC_GOODBYE[1]}
 
 
 def _say(dials: dict, lines: list) -> SAY.SayTopics:
-    """A SayTopics over FNV `dials` and quest Q's `lines`, each line built as b'I'."""
+    """A SayTopics over FNV `dials` and quest Q's `lines`, each line built as its lead conditions then b'I'."""
     say = SAY.SayTopics.__new__(SAY.SayTopics)
     say.dials, say.infos, say.said, say.borrowed = dials, {'Q': lines}, set(), {}
     say.engine = {**SAY.ENGINE_TOPICS, **B.named_barks(dials)}
     say.replies = B.replies(dials, lines, say.engine)
     say.builder, say.say_target = SimpleNamespace(new_id=lambda key: 0x900), 0xC02
-    say.info = lambda rec, form_map, owner=0, place='', linked=None: b'I'
+    say.info = lambda rec, form_map, owner=0, place='', linked=None, lead=b'': lead + b'I'
     return say
+
+
+def test_hello_lines_open_with_the_player_not_sneaking():
+    """Every line of a quest's Hello topic opens with IsSneaking == 0 on PlayerRef (OR clear); other topics don't.
+    See: docs/fork/fo4_pipeline.md#hello-sneak
+    """
+    op, value, func, run_on, ref = struct.unpack_from('<B3xfH2x8xII', SAY.UNSNEAKED, 6)
+    assert SAY.UNSNEAKED[:4] == b'CTDA' and (op, value, func, run_on, ref) == (0, 0.0, 286, R.RUN_REFERENCE, 0x14)
+    dials = {SAY.HELLO: {'EditorID': 'HELLO', 'DATA.Type': '1'}, '000000DC': {'EditorID': 'Attack', 'DATA.Type': '2'}}
+    lines = [{'ParentDIAL': d, 'FormID': f'{i:08X}'} for i, d in enumerate((SAY.HELLO, SAY.HELLO, '000000DC'))]
+    _, (hello, attack) = _say(dials, lines).build({'FormID': 'Q', 'EditorID': 'Q'}, 0x800,
+                                                  {SAY.HELLO: 0x801, '000000DC': 0x802}, {})
+    assert hello.count(SAY.UNSNEAKED + b'I') == 2 and SAY.UNSNEAKED not in attack
 
 
 def test_each_fnv_engine_topic_becomes_its_own_fo4_subtype():

@@ -186,14 +186,17 @@ def send_mouse(button: str, hold_ms: int = 45, times: int = 1,
                gap_ms: int = 0) -> None:
     """Press+release a mouse button `times` times (SendInput feeds the raw
     input stream DirectInput reads, unlike PostMessage)."""
-    down_f, up_f = MOUSE_BUTTONS[button]
-    down = INPUT(type=INPUT_MOUSE, u=_INPUTunion(mi=MOUSEINPUT(0, 0, 0, down_f, 0, 0)))
-    up = INPUT(type=INPUT_MOUSE, u=_INPUTunion(mi=MOUSEINPUT(0, 0, 0, up_f, 0, 0)))
     for _ in range(times):
-        _send([down])
+        mouse_button(button, True)
         time.sleep(hold_ms / 1000.0)
-        _send([up])
+        mouse_button(button, False)
         time.sleep(gap_ms / 1000.0)
+
+
+def mouse_button(button: str, down: bool) -> None:
+    """Presses (`down`) or releases a mouse button, to hold it across other input."""
+    flag = MOUSE_BUTTONS[button][0 if down else 1]
+    _send([INPUT(type=INPUT_MOUSE, u=_INPUTunion(mi=MOUSEINPUT(0, 0, 0, flag, 0, 0)))])
 
 
 def send_text(hwnd: int, text: str, per_char_ms: int = 25) -> None:

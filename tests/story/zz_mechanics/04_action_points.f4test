@@ -1,0 +1,17 @@
+# D15 (fo4_found_differences.md): the action point pool is Fallout 3's. Fallout3.esm: fAVDActionPointsBase 65 +
+# Agility x fAVDActionPointsMult 2; FO4's 60 + Agility x 10 gave 110 at Agility 5. Both should read 75.
+case action_points
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run player.forceav agility 5
+wait 2
+check expect player.GetAV Agility == 5 | D15 Agility 5
+check expect player.GetAV ActionPoints == 75 | D15 action points 65 + 5 x 2
+check expect player.GetBaseAV Agility == 5 | D15 base Agility (what the formula reads)
+check expect player.GetBaseAV ActionPoints == 75 | D15 base action points (the formula alone)
+end

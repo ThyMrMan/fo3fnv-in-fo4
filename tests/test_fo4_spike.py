@@ -248,7 +248,7 @@ def test_strings_parse_reads_zero_terminated_and_sized_entries():
 
 def test_weapon_copy_takes_fnv_stats_and_resolves_template_strings():
     """FNV's name, weight, value and damage go on the FO4 template; its other FULLs and DESC become their text."""
-    dnam = bytearray(100)
+    dnam = bytearray(132)
     dnam[E.DNAM_ANIM] = 1
     template = [(b'EDID', b'BaseballBat\0'), (b'VMAD', b'x'), (b'FULL', struct.pack('<I', 1)),
                 (b'DESC', struct.pack('<I', 2)), (b'OBTE', b''), (b'FULL', struct.pack('<I', 3)), (b'DNAM', bytes(dnam))]
@@ -258,7 +258,7 @@ def test_weapon_copy_takes_fnv_stats_and_resolves_template_strings():
     eq = E.Equipment.__new__(E.Equipment)
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.builder, eq.fnv, eq.vanilla = builder, {}, {'BaseballBat': template}
-    eq.by_anim, eq.fired, eq.reach_scale = {}, {}, 1.0
+    eq.by_anim, eq.fired, eq.reach_scale, eq.enchantments = {}, {}, 1.0, {}
     eq.guns = SimpleNamespace(default_only=lambda subs: None)
     eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
@@ -279,7 +279,7 @@ def test_weapon_copy_takes_fnv_stats_and_resolves_template_strings():
 
 def test_melee_weapon_on_fnv_mesh_drops_template_model_and_mods():
     """A melee copy points MODL and MOD4 at FNV's mesh with its bounds; FO4's model data and OBTE...STOP go."""
-    dnam = bytearray(100)
+    dnam = bytearray(132)
     dnam[E.DNAM_ANIM] = 1
     template = [(b'EDID', b'RollingPin\0'), (b'OBND', bytes(12)), (b'FULL', struct.pack('<I', 1)),
                 (b'MODL', b'Weapons/RollingPin/RollingPin01.nif\0'), (b'MODT', b'x'), (b'OBTE', bytes(4)),
@@ -294,7 +294,7 @@ def test_melee_weapon_on_fnv_mesh_drops_template_model_and_mods():
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.builder, eq.fnv, eq.vanilla, eq.strings = builder, {}, {'RollingPin': template}, {1: b'Rolling Pin'}
     eq.poses = {}
-    eq.by_anim, eq.fired, eq.reach_scale = {}, {}, 1.0
+    eq.by_anim, eq.fired, eq.reach_scale, eq.enchantments = {}, {}, 1.0, {}
     eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
     eq.vats = SimpleNamespace(apply=lambda rec, dnam, template: template.get(b"CRDT", b""))
@@ -1094,6 +1094,34 @@ def test_a_faction_keeps_relations_to_factions_ranks_and_maps_its_flags():
     assert struct.unpack('<IiI', data[b'XNAM']) == (0x03000010, 20, 2)
     assert struct.unpack('<I', data[b'DATA'])[0] == 0x1 | 0x2 | FA.TRACK_CRIME | FA.CAN_BE_OWNER
     assert data[b'CRVA'] == FA.CRIME_VALUES[True] and data[b'EDID'] == b'FNV_GSFaction\0'
+
+
+def test_the_crime_faction_is_the_first_reputed_track_crime_faction_else_the_first():
+    """NCR before its armor faction (no reputation); else the first listed; never a faction it is not a member of."""
+    track, plain = (b'DATA', bytes([0, 0x01, 0, 0])), (b'DATA', bytes(4))
+    order = FA.crime_order([(0x10, [track]), (0x11, [track, (b'WMI1', bytes(4))]), (0x12, [plain]), (0x13, [track])])
+    assert order == {0x10: 1, 0x11: 0, 0x13: 1}
+    factions = {fnv: 0x03000000 | fnv for fnv in (0x10, 0x11, 0x12, 0x13)}
+
+    def npc(*listed):
+        """An exported actor in `listed` [(faction, rank)]."""
+        rec = {'FactionCount': str(len(listed))}
+        for i, (fnv, rank) in enumerate(listed):
+            rec.update({f'Faction[{i}].FormID': f'{fnv:08X}', f'Faction[{i}].Rank': str(rank)})
+        return rec
+    assert FA.crime_faction(npc((0x12, 0), (0x10, 0), (0x11, 0)), factions, order) == 0x03000011
+    assert FA.crime_faction(npc((0x13, 0), (0x10, 0)), factions, order) == 0x03000013
+    assert FA.crime_faction(npc((0x11, -1), (0x10, 0)), factions, order) == 0x03000010
+    assert FA.crime_faction(npc((0x12, 0)), factions, order) == 0 == FA.crime_faction({}, factions, order)
+
+
+def test_the_factions_edit_writes_the_crime_faction_in_xedits_place_and_drops_the_bodys():
+    """SNAMs follow ACBS, CRIF goes before QNAM; with no crime faction the body's own CRIF goes."""
+    body = b''.join(pack_subrecord(t, d) for t, d in (('ACBS', b'a'), ('DOFT', b'b'), ('CRIF', b'c' * 4), ('QNAM', b'q')))
+    edited = list(subrecords(N.with_factions(pack_subrecord('SNAM', b's' * 5), 0x03000011)(body)))
+    assert [t for t, _ in edited] == [b'ACBS', b'SNAM', b'DOFT', b'CRIF', b'QNAM']
+    assert dict(edited)[b'CRIF'] == struct.pack('<I', 0x03000011)
+    assert [t for t, _ in subrecords(N.with_factions(b'')(body))] == [b'ACBS', b'DOFT', b'QNAM']
 
 
 def test_an_owner_converts_to_fo4s_twelve_bytes_and_an_unconverted_one_drops_its_rank(monkeypatch):
@@ -1997,6 +2025,23 @@ def test_only_radio_stations_the_pipboy_lists_become_transmitters(monkeypatch):
         {'FormID': '00000001', 'RecordFlags': str(0x40020000)}, {'FormID': '00000002', 'RecordFlags': str(0x10020000)},
         {'FormID': '00000003', 'RecordFlags': '0'}])
     assert list(RA.pipboy_stations(Path('x'))) == [1]
+
+
+def test_a_station_keeps_its_own_script_beside_the_frequency_script():
+    """Recon Craft Theta's beacon (a station with its own script, which a quest names as a typed property) gets
+    that script's conversion on its transmitter, beside F3NV_RadioStation."""
+    from fo4_import.base.vmad import object_scripts
+    from fo4_import.spike import radio as RA
+    written = []
+    radio = RA.Radio.__new__(RA.Radio)
+    radio.builder = SimpleNamespace(counts=Counter(), fnv_id=lambda fnv: 0x02000000 | fnv,
+                                    scripts=SimpleNamespace(vmad=lambda scpt, extra: object_scripts(
+                                        [(f'FALLOUT3_{scpt:X}', {}, {})] * bool(scpt) + list(extra))),
+                                    writer=SimpleNamespace(add_record=lambda sig, data: written.append((sig, data))))
+    radio.refs, radio.made, radio.template = {0x7C707: ['R']}, set(), []
+    radio.frequency = lambda fnv: 90.0
+    assert radio.base(0x7C707, {'EditorID': 'AlienRadioBeacon', 'SCRI': '0007C706'}) == 0x0207C707
+    assert b'FALLOUT3_7C706' in written[0][1] and RA.STATION_SCRIPT.encode() in written[0][1]
 
 
 def test_a_quest_naming_no_station_takes_the_one_its_radio_lines_name():

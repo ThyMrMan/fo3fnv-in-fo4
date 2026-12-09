@@ -49,27 +49,32 @@ iXPBumpBase × (L − 1)(L − 2) ÷ 2 (FNV `ConvertActorValue` 0x648b50,
 
 | Rule | Ours |
 |---|---|
-| XP curve and cap | **Nothing**: FO4's 200 / 75, no cap |
-| Kill XP | FO4's rules; the XP Value Offset of the vanilla body the actor is copied from (`actor_data.acbs` keeps bytes 4–5); FO4's Intelligence bonus applies |
-| Other XP | `RewardXP` → `Game.RewardPlayerXP` (`command_rows_fallout4.py:111`); map markers, locks, hacking FO4's; no speech-check XP |
-| Skill points, perks | `F3NV_CharacterRules.TopUp`: 10 + Int × rate (a fraction carries), a perk every `LevelsPerPerk`; rates `character.RATES` FNV (0.5, 2), FO3 (1.0, 1); TagBonus from fAVDTagSkillBonus |
-| Educated | **Lost**: FNV entry point 10 is not in `perks.ENTRY_POINTS`, and `TopUp` adds no bonus (though `fo4_perks.md` says the character rules hand it out) |
+| XP curve | iXPBumpBase carried (`combat_feel.CARRIED`); iXPBase 200 is FO4's own |
+| Cap | <a id="cap"></a>`spike/leveling.py`: the skill gates perk's Mod Exp (entry 22, Set Value 0, priority 100) applies while the player's GetLevel ≥ the global `FNV_LevelCap`, so no grant (kills, quests, locks) adds XP at the cap. `F3NV_NewGame.SetLevelCap` sets that global at the start and on every load: the constant global `FNV_MaxCharacterLevel` (iMaxCharacterLevel: FNV 30, FO3 20; Broken Steel's build overrides it with its GMST's 30) plus `CapRaise` 5 for each of FNV's DeadMoney, HonestHearts, OldWorldBlues, LonesomeRoad installed (`Game.IsPluginInstalled`; the four names FalloutNV.exe `GetDLCIndex` 0x46feb0 knows; +5 each from fallout.wiki ◇, no DLC plugin sets the setting). Not exact: a single grant at cap − 1 that crosses two thresholds still levels past the cap (FNV clamps that XP to XP(cap)) |
+| Kill XP | <a id="kill-xp"></a>The skill gates perk's Mod Kill Experience (entry 82, tabs owner and victim, as vanilla's VRWorkshopShared_BlockXP) sets the reward by the victim's level: ten Set Value entries, one per tier (`leveling.kill_tiers`), conditioned on the victim's HasKeyword ActorTypeNPC (person 1, creature 0; the karma rules' test) and GetLevel > the earlier tiers' settings, ≤ its own. FO4 runs the entry only for the player's kills (Fallout4.exe 0xca1027, after its difficulty multiplier), so the Set Value also drops FO4's difficulty factor: exact for FNV (fDiffMultXP 1.0 on every level), **FO3's 0.5–1.5 by difficulty is lost** (FO4's condition functions have no difficulty test). The gate: fXPDeathRewardHealthThreshold = iXPDeathRewardHealthThreshold / 100 (0.40 both games; `combat_feel.PERCENT_CARRIED`). FO4's Intelligence bonus on every grant is off (fXPModMult 0: XP × (fXPModBase 1 + 0 × Int), 0x6ca090) |
+| Other XP | `RewardXP` → `Game.RewardPlayerXP` (`command_rows_fallout4.py:111`); map markers and locks carried settings, hacking FO4's; no speech-check XP |
+| Skill points, perks | `F3NV_CharacterRules.TopUp`: 10 + Int × rate (a fraction carries), a perk every `LevelsPerPerk`; rates `character.RATES` FNV (0.5, 2), FO3 (1.0, 1); TagBonus from fAVDTagSkillBonus. Intelligence, and every stat `SetSkillBases` reads, is clamped to 1–10 (`Special`) as FalloutNV.exe's ActorValue::ClampValue 0x66f190 clamps SPECIAL (flags 0x8009) |
+| Educated | Entry point 10's Add Value is an ability on the helper value `SkillPointsBonus`, which `TopUp` adds to each level's points (built 2026-12-08, not played; [activate](../fork/fo4_perks.md#activate)); Logan's Loophole's Set Value 0 is left out |
 | Health | Player: FNV's per-level mult on fHealthEnduranceOffset, fHealthEnduranceMult 0 (`combat_feel.HEALTH_SETTINGS`); NPCs: FO4's per-level bonus taken off (`actor_data.added_health`) |
-| Menu | Opens with FO4's LevelUpMenu only (`F3NV_CharacterRules.OpenLevelUp`) |
+| Menu | <a id="menu-at-once"></a>Opens by itself: the Story Manager's IncreaseLevel (SMEN 0016556F, event LEVL) starts `FNV_LevelUpEvent` (`F3NV_LevelUpEvent`), which calls `F3NV_CharacterRules.LevelGained`: TopUp, then our menu once no menu, the Pip-Boy or a conversation is open. FO4's LevelUpMenu (the Pip-Boy's perk chart, the hotkey) still opens ours too (`OpenLevelUp`), with banked points. TopUp claims its levels before calling out, so two rises at once open the menu once |
+| SPECIAL elsewhere | Converted scripts' GetActorValue and FO4 conditions still see SPECIAL above 10 (FO4 has no clamp to set) |
 
 ## Summary for the run session
 
-1. **XP curve: one setting.** The formula is the same; writing iXPBumpBase
-   150 (iXPBase 200 is already FO4's) makes FNV's and FO3's curve exact.
-   Today level 10 needs 4,500 XP instead of 7,200.
-2. **No level cap.** FO4 has no setting; a cap needs Papyrus (stop XP at
-   XP(30), or 20 for FO3 without Broken Steel).
-3. **Educated gives nothing.** Entry point 10 is dropped and `TopUp` adds
-   no bonus; fo4_perks.md says otherwise. Also Intelligence is not clamped
-   to 10, and FNV's +1 on even levels with odd Int becomes a carried
-   fraction (the same total over two levels).
-4. **Kill XP is FO4's**: FO4's thresholds (25 % of Health against FNV's
-   40 %), the copied body's XP value, and +3 % per Intelligence. FNV's
-   bracket tables are not reproduced.
-5. **The level-up menu waits for the player** in FO4; FNV opens it at once.
-6. Map marker 20 against 10, lockpicks FO4's, no speech-check XP.
+1. **XP curve** carried: iXPBumpBase 150, so level 10 needs 7,200 XP.
+2. **Level cap** (built 2026-12-09, not played): [cap](#cap), FNV 30 + 5
+   per story DLC, FO3 20, Broken Steel 30.
+3. **Educated** is carried since 2026-12-08 through `SkillPointsBonus`.
+   Intelligence is clamped to 1–10 in the skill points (built 2026-12-09);
+   FNV's +1 on even levels with odd Int becomes a carried fraction (the
+   same total over two levels).
+4. **Kill XP** (built 2026-12-09, not played): [kill XP](#kill-xp). A
+   level-8 person: FNV 30; before, the copied body's XP Value Offset (a
+   raider body's 5, Fallout4.esm EncRaider01Template) × (1 + 0.03 ×
+   Intelligence). A level-1 creature: 1. FO3's difficulty factor on kills
+   is not carried; companions' kills give no XP (FO4 runs the entry only
+   for the player, and our teammates are set without abGivePlayerXP).
+5. **The level-up menu opens at once** (built 2026-12-09, not played):
+   [menu](#menu-at-once).
+6. Map markers (10) and lockpicks (iXPRewardPickLock*) are carried
+   settings ([carried settings](../fork/fo4_combat_feel.md#carried-settings)); no speech-check XP.

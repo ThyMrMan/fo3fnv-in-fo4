@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from fo4_import.base.ledger import ID, Ledger, LedgerWriter, ledger_path
+from fo4_import.base import ledger as ledger_module
+from fo4_import.base.ledger import ID, NUMBER, ONE_TO_ONE, Ledger, LedgerWriter, build_ledger, ledger_path
 from fo4_import.spike.cell import MADE_SITE, CellBuilder
 from fo4_import.base.writer import (
     FO4PluginWriter, FORM_VERSION_FO4, GRP_QUEST_CHILDREN, GRP_TOPIC_CHILDREN,
@@ -111,6 +112,44 @@ def test_ledger_round_trip_keeps_ids_in_any_order(tmp_path):
     assert again.stable_number('alias Q', 'T', lambda: 9) == 4
     lines = ledger_path(tmp_path / 'Spike.esp').read_text(encoding='utf-8').splitlines()
     assert lines == sorted(lines) and not (tmp_path / 'Spike.formids.tsv').exists()
+
+
+def test_a_new_output_folder_keeps_the_ids_this_machine_gave(tmp_path):
+    """A build into a new (or replaced) folder takes the machine copy's ids, a rehashed one included, not the
+    plain hash a fresh ledger would give.
+    See: docs/fork/fo4_pipeline.md#machine-ledger
+    """
+    plain = _writer().derive_formid('site', 'a')
+    old, _ = build_ledger(ledger_path(tmp_path / 'old' / 'Spike.esp'), light=False)
+    old.put(ID, 'site', 'a', (plain ^ 0x10) & 0xFFFFFF)
+    first = _writer(old)
+    given = {key: first.derive_formid('site', key) for key in ('a', 'c')}
+    first.ledger.save()
+    new, taken = build_ledger(ledger_path(tmp_path / 'new' / 'Spike.esp'), light=False)
+    again = _writer(new)
+    assert given['a'] != plain and taken == 2
+    assert {key: again.derive_formid('site', key) for key in ('c', 'a')} == given
+    again.ledger.save()
+    assert ledger_path(tmp_path / 'new' / 'Spike.esp').read_text() == ledger_path(tmp_path / 'old' / 'Spike.esp').read_text()
+
+
+def test_the_machine_copy_never_gives_an_id_twice_or_crosses_plugin_types(tmp_path):
+    """A machine key whose id or site number this ledger already gives is left out, and a light plugin's copy is
+    not taken by a full build."""
+    machine = Ledger(ledger_module.MACHINE_DIR / 'Spike.formids.tsv')
+    machine.put(ID, 'site', 'theirs', 0x900)
+    machine.put(NUMBER, 'alias Q', 'T', 4)
+    machine.save()
+    local = Ledger(ledger_path(tmp_path / 'Spike.esp'))
+    local.put(ID, 'site', 'mine', 0x900)
+    local.put(NUMBER, 'alias Q', 'U', 4)
+    local.save()
+    kept, taken = build_ledger(ledger_path(tmp_path / 'Spike.esp'), light=False)
+    assert taken == 0 and kept.get(ID, 'site', 'theirs') is None and kept.get(NUMBER, 'alias Q', 'T') is None
+    machine.put(ID, ONE_TO_ONE, '000801', 0x801)
+    machine.save()
+    assert build_ledger(tmp_path / 'other' / 'Spike.formids.tsv', light=False)[1] == 0
+    assert build_ledger(tmp_path / 'other' / 'Spike.formids.tsv', light=True)[1] == 3
 
 
 def test_ledger_ids_are_reserved_for_new_keys(tmp_path):

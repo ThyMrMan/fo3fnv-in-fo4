@@ -1,10 +1,17 @@
-"""FNV weapon on-hit scripts on Fallout 4: converted as effect scripts, run by the weapon's enchantment.
+"""What FNV weapons do to what they hit on Fallout 4: on-hit scripts converted as effect scripts and FNV's own
+enchantments, both run by the weapon's enchantment; no stagger.
 
 See: docs/fork/fo4_pipeline.md#weapon-hits
 """
 
+import struct
+from collections import Counter
 from types import SimpleNamespace
 
+from fo4_import.spike import attack_spells as AS
+from fo4_import.spike import equipment as EQ
+from tes5_import.base.tes5_reader import subrecords
+from tes5_import.base.writer import pack_subrecord
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import FALLOUT4, TARGET_ENV
@@ -40,3 +47,52 @@ def test_other_scripts_and_targets_are_left_alone(monkeypatch):
     assert as_effect(_xref({'WEAP'}), 'x', plain, 'ObjectReference') == ('ObjectReference', plain)
     monkeypatch.delenv(TARGET_ENV)
     assert as_effect(_xref({'WEAP'}), 'x', TAPE, 'ObjectReference') == ('ObjectReference', TAPE)
+
+
+#: A Fallout4.esm weapon's subrecords around its object effect (the template's EITM 0x999).
+_WEAPON = [(b'EDID', b'W\0'), (b'EITM', struct.pack('<I', 0x999)), (b'ETYP', bytes(4)), (b'DNAM', bytes(4))]
+#: The CTDA the stand-in perks give an enchantment effect.
+_CTDA = pack_subrecord('CTDA', bytes(32))
+
+
+def _hitting_equipment(written: list) -> 'EQ.Equipment':
+    """An Equipment whose FNV enchantment 0x77 converts to effect 0x400 (with _CTDA); its weapon hits hash to 0x500."""
+    equipment = EQ.Equipment.__new__(EQ.Equipment)
+    equipment.enchantments, equipment.unwritten, equipment.hits = {0x77: {'EditorID': 'VLegateSwordEffect'}}, [], []
+    equipment.perks_written, equipment._on_hit = False, lambda rec: None
+    equipment.spells = SimpleNamespace(
+        converts=lambda spell: spell is not None,
+        effect_pairs=lambda spell, on_self, victim, conds: AS.effect_pair(0x400, 0.0, 0, 0) + conds(spell, 'Effect[0]'))
+    equipment.builder = SimpleNamespace(
+        counts=Counter(), perks=SimpleNamespace(effect_conditions=lambda spell, key: _CTDA),
+        writer=SimpleNamespace(derive_formid=lambda site, key: {EQ.HIT_SITE: 0x500}[site],
+                               add_record=lambda sig, data: written.append((sig, list(subrecords(data[24:]))))))
+    return equipment
+
+
+def test_a_weapons_own_enchantment_is_its_object_effect_once_perks_are_written():
+    """FNV's EITM (the Legate's knockdown) replaces the template's, written as a weapon enchantment with each
+    effect's conditions after perks are; a weapon with neither an on-hit script nor an enchantment keeps the
+    template's."""
+    written = []
+    equipment = _hitting_equipment(written)
+    out = equipment._hit_effect({'EditorID': 'WeapNVLegateSword', 'EITM': '00000077'}, _WEAPON)
+    assert [s for s, _ in out] == [b'EDID', b'EITM', b'ETYP', b'DNAM'] and dict(out)[b'EITM'] == struct.pack('<I', 0x500)
+    assert not written
+    equipment.write_enchantments()
+    (sig, ench), = written
+    assert sig == 'ENCH' and dict(ench)[b'ENIT'] == AS.ENIT_WEAPON
+    assert dict(ench)[b'EFID'] == struct.pack('<I', 0x400) and (b'CTDA', bytes(32)) in ench
+    assert dict(ench)[b'EDID'] == b'FNV_WeapNVLegateSwordHit\0'
+    assert equipment._hit_effect({'EditorID': 'WeapPlain'}, _WEAPON) == _WEAPON
+
+
+def test_a_weapon_copy_never_staggers():
+    """FNV's WEAP has no stagger and no hit staggers: every copy's DNAM Stagger is None, whatever the template's."""
+    equipment = EQ.Equipment.__new__(EQ.Equipment)
+    equipment.reach_scale = 1.0
+    dnam = bytearray(132)
+    struct.pack_into('<I', dnam, EQ.DNAM_STAGGER, 2)
+    out = equipment._stats({'DATA.Weight': '1.0', 'DATA.Value': '5', 'DATA.Damage': '9'}, bytes(dnam))
+    assert struct.unpack_from('<I', out, EQ.DNAM_STAGGER)[0] == EQ.NO_STAGGER
+    assert struct.unpack_from('<H', out, EQ.DNAM_DAMAGE)[0] == 9

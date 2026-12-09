@@ -11,7 +11,6 @@ from fo4_import.spike import criticals as CR
 from fo4_import.spike import weapon_skills as WS
 from fo4_import.spike import requirement_spread as RS
 from fo4_import.spike import npc_skills as NS
-from fo4_import.spike import skill_tags as ST
 from fo4_import.spike import sneak_attacks as SA
 from fo4_import.spike import sneak_skill as SK
 from fo4_import.spike import weapon_poisons as WP
@@ -234,7 +233,7 @@ def _enchanting_equipment(written: list) -> 'EQ.Equipment':
                             if key == 'Effect[0]' else None)
     equipment = EQ.Equipment.__new__(EQ.Equipment)
     equipment.fnv = {1: {'resist': 3.0}, 2: {'resist': 0.0}, 3: {'resist': 0.0, 'ench': 0x77}}
-    equipment.enchantments, equipment.unwritten, equipment.perks_written = {0x77: _LUCKY}, [], False
+    equipment.enchantments, equipment.unwritten, equipment.hits, equipment.perks_written = {0x77: _LUCKY}, [], [], False
     equipment.builder = SimpleNamespace(
         counts=Counter(), perks=perks,
         writer=SimpleNamespace(derive_formid=lambda site, key: {EQ.RESIST_SITE: 0x300, EQ.EFFECT_SITE: 0x400}[site],
@@ -316,18 +315,6 @@ def test_scoped_sway_is_fnvs_sum_per_stance_at_skill_0_and_100():
         assert entries[i][1] == entries[i + 1][1] and len(entries[i][1][0]) == 2 * 38
         found.append((round(1 - stability * m, 4), round(1 - stability * m * (1 + 100 * k), 4)))
     assert found == [(0.1, 0.05), (0.2, 0.1), (0.01, 0.01), (0.1, 0.05)]
-
-
-def test_a_skill_check_tags_its_option_as_fnv_does():
-    """GetActorValue Speech >= 50 on the player (Target): [Speech 50]; < 50 too; a bracketed prompt or none stays."""
-    def raw(op, value, av=43, run_on=1):
-        return struct.pack('<B3xfIIIII', op, value, 14, av, 0, run_on, 0).hex()
-    passed, failed = {'Condition[0].Raw': raw(0x60, 50.0)}, {'Condition[0].Raw': raw(0x80, 50.0)}
-    assert ST.tagged('Hand it over.', [passed, failed]) == '[Speech 50] Hand it over.'
-    assert ST.tagged('Hand it over.', [failed]) == '[Speech 50] Hand it over.'
-    assert ST.tagged('[Lie] Hand it over.', [passed]) == '[Lie] Hand it over.'
-    assert ST.tagged('Hi.', [{'Condition[0].Raw': raw(0x60, 50.0, run_on=0)}]) == 'Hi.'
-    assert ST.tagged('Lift it.', [{'Condition[0].Raw': raw(0x40, 5.0, av=5)}]) == '[Strength 6] Lift it.'
 
 
 def test_a_creatures_combat_skill_is_every_combat_skill(monkeypatch):

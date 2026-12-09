@@ -27,6 +27,7 @@ from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import COMPARE, LIMBS, NEEDS, effect_pair, fnv_effects
+from fo4_import.spike.healing_skills import FOOD, skill_terms
 from fo4_import.spike.hotkey_items import NO_AUTO_CALC, hotkey_effect, hotkey_item
 from fo4_import.spike.say_topics import HARDCORE_KEY
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
@@ -34,6 +35,8 @@ from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
 #: derive_formid sites: the mode's records (key: EditorID); need effects (key: FNV effect and amount; kept from before).
 SITE, NEED_SITE = 'FNV hardcore', 'FNV survival need'
+#: The need effect key suffix of a non-food item's use of a key some food uses (need_effects).
+UNSCALED = 'unscaled'
 SCRIPT, NEED_SCRIPT, ITEM_SCRIPT = 'F3NV_Hardcore', 'F3NV_HardcoreNeed', 'F3NV_HardcoreItem'
 #: The property converted scripts reach the quest through (command_rows_fallout4).
 PROPERTY = 'TES4Hardcore'
@@ -92,10 +95,11 @@ class Hardcore:
 
     def __init__(self, builder, export_dir: Path, helper_index: int):
         """The mode's forms for `builder`'s game; none without FNV's stage records."""
-        self.builder, self.export_dir, self.made = builder, export_dir, {}
-        self.stages = stages()
+        self.builder, self.export_dir, self.made, self.helper_index = builder, export_dir, {}, helper_index
+        self.stages, self.food_keys = stages(), None
         self.avs = [actor_value_form(name, helper_index) for name in NEED_AVS]
         self.limbs = [actor_value_form(name, helper_index) for name in LIMBS]
+        self.health = actor_value_form('Health', helper_index)
         self.quest = self.on = self.always = None
         if not self.stages:
             return
@@ -117,19 +121,41 @@ class Hardcore:
         """FNV IsHardcore `cond` as GetGlobalValue on the Hardcore global."""
         return R.pack_ctda(cond['op_flags'] & COMPARE, cond['value'], GLOBAL_VALUE, self.on)
 
-    def need_effects(self, edid: str, amount: float) -> list:
-        """[(FO4 effect FormID, magnitude)] for FNV need effect `edid` of `amount`: NEED_SCRIPT carrying FNV's
-        amount (positive raises the need), written once."""
-        need, sign = NEEDS[edid]
+    def need_effects(self, edid: str, amount: float, food: bool = False) -> list:
+        """[(FO4 effect FormID, magnitude)] for FNV need effect `edid` of `amount` on a `food` item or another:
+        NEED_SCRIPT carrying FNV's amount (positive raises the need), written once per key. A key some source food
+        uses scales with Survival, as FNV scales food, so another item using it gets an unscaled key of its own.
+        See: docs/fork/fo4_hardcore.md#survival
+        """
         key = f'{edid} {amount:g}'
+        if food or key not in self._food_keys():
+            return [(self._need(key, edid, amount), float(amount))]
+        self._need(key, edid, amount)
+        return [(self._need(f'{key} {UNSCALED}', edid, amount), float(amount))]
+
+    def _food_keys(self) -> frozenset:
+        """Need effect keys the source chain's food (ALCH ENIT flag FOOD) uses, read once."""
+        if self.food_keys is None:
+            self.food_keys = frozenset(f'{edid} {magnitude:g}' for rec in export_records(self.export_dir, 'ALCH')
+                                       if int(rec.get('ENIT.Flags', 0)) & FOOD
+                                       for edid, magnitude, *_ in fnv_effects(rec) if edid in NEEDS)
+        return self.food_keys
+
+    def _need(self, key: str, edid: str, amount: float) -> int:
+        """The FormID of need effect `key`, written the first time: Survival-scaled when a source food uses it."""
         if key not in self.made:
+            need, sign = NEEDS[edid]
             fid = self.made[key] = self.builder.writer.derive_formid(NEED_SITE, key)
-            values = {'Need': ('int', need), 'Amount': ('float', sign * float(amount))}
-            hotkey_effect(self.builder, fid, f'FNV_Hardcore_{edid}_{amount:g}', NAMES[need],
-                          object_scripts([(NEED_SCRIPT, {'Manager': self.quest}, values)]))
+            objects, values = {'Manager': self.quest}, {'Need': ('int', need), 'Amount': ('float', sign * float(amount))}
+            if key in self._food_keys():
+                skill, base, mult = skill_terms(self.builder.combat.settings, FOOD, self.helper_index)
+                objects['Skill'] = skill
+                values.update({'SkillBase': ('float', base), 'SkillMult': ('float', mult / 100)})
+            hotkey_effect(self.builder, fid, 'FNV_Hardcore_' + key.replace(' ', '_'), NAMES[need],
+                          object_scripts([(NEED_SCRIPT, objects, values)]))
             self.builder.scripts.used.append(NEED_SCRIPT)
             self.builder.counts['MGEF (Hardcore need)'] += 1
-        return [(self.made[key], float(amount))]
+        return self.made[key]
 
     def write(self, effects) -> None:
         """The stage potions (their effects through consumable Effects `effects`), messages, the Hardcore item and
@@ -147,6 +173,7 @@ class Hardcore:
                    for need in range(len(NEED_AVS)) for i in range(len(self.stages[need]) - 1)]
         raised, lowered = ([self._message(texts[side]) for texts in MESSAGES] for side in (0, 1))
         objects = {'Hardcore': self.on, 'Always': self.always, 'HC_Manager': vanilla[MANAGER], 'Hotkey': self._item(),
+                   'Health': self.health,
                    'SurvivalOff': self._message('SurvivalOff', SURVIVAL_OFF),
                    'Rewarded': self._message('Rewarded', REWARDED)}
         objects.update({name: self._message(name, text, buttons) for name, text, buttons in MENUS})

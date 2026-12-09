@@ -28,7 +28,7 @@ def _writer(written: list) -> SimpleNamespace:
 def test_an_outfit_copy_carries_fnv_s_own_script_after_its_editor_id():
     """NCR Trooper Fatigues on FO4's clothes keep NCRFactionOutfitWarningScript (OnEquipped/OnUnequipped); the
     template's own VMAD stays dropped."""
-    dnam = bytearray(100)
+    dnam = bytearray(132)
     dnam[E.DNAM_ANIM] = 1
     template = [(b'EDID', b'BaseballBat\0'), (b'VMAD', b'theirs'), (b'FULL', struct.pack('<I', 1)),
                 (b'DNAM', bytes(dnam))]
@@ -43,7 +43,8 @@ def test_an_outfit_copy_carries_fnv_s_own_script_after_its_editor_id():
     eq.routes = WeaponRoutes(eq.table, (), collections.Counter())
     eq.weapon_mods = eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
-    eq.fired = {}
+    eq.fired, eq.reach_scale, eq.enchantments = {}, 1.0, {}
+    eq.melee = SimpleNamespace(keywords=lambda rec, template: {})
     eq.vats = SimpleNamespace(apply=lambda rec, dnam, template: template.get(b"CRDT", b""))
     eq.guns = SimpleNamespace(default_only=lambda subs: None)
     eq.weap(1, {'EditorID': 'WeapScripted', 'FULL': 'Bat', 'SCRI': '0012B03C', 'FormID': '00000001',
@@ -139,6 +140,18 @@ def test_an_effect_fo4_replaces_tests_the_keyword_fo4_s_own_effect_carries(monke
     fx = _effects(SimpleNamespace(fo4=b'', scripts=SimpleNamespace(name=lambda scpt: None)))
     assert fx.family_named('TES4FX_addictredagjet') == fx.family_named('TES4FX_AddictRedCHTobacco') == 0x10
     assert fx.family_named('TES4FX_morphineeffect') == 0x20 and fx.family_named('TES4FX_concussion') is None
+
+
+def test_a_sniffers_assault_alarm_keeps_its_victim_and_its_faction():
+    """`SendAssaultAlarm Player NCRFactionNV` passes the faction on; a named victim other than the player is kept.
+    See: docs/reference/fallout_disguises.md#ours
+    """
+    src = ('scn T\nbegin OnStartCombat Player\n  sendAssaultAlarm Player NCRFactionNV\n'
+           '  KimREF.sendAssaultAlarm KimREF\nend\n')
+    out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Actor', 'T')
+    assert 'TES4AssaultAlarm(Self, Game.GetPlayer(), NCRFactionNV, TES4PlayerEnemyFactions)' in out
+    assert 'TES4AssaultAlarm(KimREF, KimREF, None, TES4PlayerEnemyFactions)' in out
+    assert 'Faction Property NCRFactionNV' in out and 'FormList Property TES4PlayerEnemyFactions' in out
 
 
 def test_dropme_drops_the_scripted_item():

@@ -16,35 +16,49 @@ import re
 import struct
 from pathlib import Path
 
+from fo4_import.base.vmad import terminal_fragments
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif.convert_static import fo4_texture
 from fo4_import.helpers_plugin import actor_value_form
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, source_game
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair, fo4_magnitude
 from fo4_import.spike.gun_spread import HIP, RUNNING, WALKING
 from fo4_import.spike.say_topics import conditions_of
-from fo4_import.spike.script import QUEST, prefix
+from fo4_import.spike.script import PERK, QUEST, prefix
 from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
 from fo4_import.spike.weapon_skills import SPREAD_TABS, not_fixed
 from fo4_import.spike.weapon_stats import ATTACK_SPEED, in_list, split
+from script_convert.perk_fragments import activate_effects, fragment_name
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
 #: FNV's move spread divisor (Run 'n Gun) and FO4's cone of fire multiplier, which it becomes (_moving).
 MOVE_SPREAD, CONE_OF_FIRE = 54, 134
+#: FO4's Activate entry point, and EPFT of an activate choice (spell, label, flags) and of a leveled list.
+FO4_ACTIVATE, CHOICE_PARAM, LEVELED_PARAM = 14, 4, 3
 #: FNV entry point -> the FO4 entry point of the same meaning (fo4_perks.md#census).
-ENTRY_POINTS = {0: 35, 1: 1, 2: 2, 4: 3, 6: 4, 8: 123, 9: 22, 11: 5, 12: 6, 23: 11, 25: 13, 31: 15, 32: 16, 34: 134,
-                36: 17, 40: 79, MOVE_SPREAD: CONE_OF_FIRE, 58: 37, 59: 103, 72: 100}
+ENTRY_POINTS = {0: 35, 1: 1, 2: 2, 4: 3, 6: 4, 8: 123, 9: 22, 11: 5, 12: 6, 17: 8, 21: 9, 23: 11, 25: 13,
+                27: FO4_ACTIVATE, 31: 15, 32: 16, 34: 134, 36: 17, 40: 79, MOVE_SPREAD: CONE_OF_FIRE, 58: 37, 59: 103,
+                72: 100}
+#: FO4's Mod Ricochet Damage, which F3NV's FalloutDamage reads for FNV's multipliers after DT (fo4_pipeline.md).
+AFTER_THRESHOLD = 45
+#: Tab counts of FO4 entry points, read in Fallout4.exe, for when no Fallout4.esm perk shows one (fo4_perks.md#activate).
+ENGINE_TABS = {9: 2, AFTER_THRESHOLD: 3}
+#: FNV's Calculate Weapon Damage, which also writes a copy on AFTER_THRESHOLD for FNV's armor step.
+CALCULATE_DAMAGE = 0
+#: FNV entry point -> its item tab, which FO4's counterpart gives the vendor (Mod Buy Prices: owner, vendor).
+VENDOR_TABS = {17: 1}
 #: FNV DT perks on the attacker (58), whose function 1 is Subtract Value; FO4 Add Value; FNV Subtract Value.
 IGNORED_DT, ADD_VALUE, SUBTRACT_VALUE = 58, 2, 1
 #: FNV entry point on a stat -> (FO4 actor value, name or FormID; FO4 units per 1.0 of an FNV multiplier).
 STAT_ENTRIES = {37: (0x2D3, 1.0), 39: (0x2D8, 6.0), 42: ('SpeedMult', 100.0), 44: (0x2E9, -100.0),
-                43: ('WeaponSpeedMult', 1.0), 51: ('FastTravelOverEncumbered', 1.0), 56: ('DamageThreshold', 1.0)}
-#: Stat entries whose FNV function is Set Value (Long Haul).
-SET_STATS = frozenset({51})
+                43: ('WeaponSpeedMult', 1.0), 51: ('FastTravelOverEncumbered', 1.0), 56: ('DamageThreshold', 1.0),
+                10: ('SkillPointsBonus', 1.0), 22: ('CarryWeight', 1.0)}
+#: Stat entries whose FNV function is Set Value (Long Haul); those taking only Add Value (Educated, Hoarder).
+SET_STATS, ADD_STATS = frozenset({51}), frozenset({10, 22})
 #: FNV entry point -> (Fallout4.esm perk, its entry point) whose effect does the same in FO4.
 VANILLA_EFFECTS = {20: ('Hacker04', 127), 29: ('IronFist05', 155), 33: ('ConcentratedFire01', 109),
                    35: ('GrimReaperSprint01', 107)}
@@ -53,8 +67,8 @@ QUEST_STAGE, ABILITY, ENTRY_POINT = 0, 1, 2
 EFFECT_TYPES = {'QuestStage': QUEST_STAGE, 'Ability': ABILITY, 'EntryPoint': ENTRY_POINT}
 #: FNV's quest stage effect: the stage is the low byte, 0xCD fill above it (Scrounger 0xCD46: Generic's stage 70).
 STAGE_MASK = 0xFF
-#: FNV entry point parameter types FO4 reads alike (EPFT): none, a float, two floats.
-VALUE_TYPES = (0, 1, 2)
+#: FNV entry point parameter types FO4 reads alike (EPFT): none, a float, two floats, a leveled list, a choice.
+VALUE_TYPES = (0, 1, 2, LEVELED_PARAM, CHOICE_PARAM)
 #: Condition tabs of an entry point vanilla never uses: the perk owner's, which every one has.
 OWNER_TABS = 1
 #: Fallout4.esm's ability lending SPIT and ETYP; constant effects copied where vanilla lacks one (TEMPLATES).
@@ -77,6 +91,8 @@ PERK_DATA = '<5B'
 SKILL_GATES = ((62, 'Lockpick'), (98, 'Science'))
 #: Skill opening FO4's Advanced, Expert and Master tiers: FNV's lock and terminal levels 50, 75 and 100.
 GATE_SKILLS = (50.0, 75.0, 100.0)
+#: The gate entries' count: the first entry id free for the perk's other entries.
+GATE_ENTRIES = len(SKILL_GATES) * len(GATE_SKILLS)
 #: Entry point function Set Value, its float parameter type (EPFT), and CTDA's greater-or-equal.
 SET_VALUE, FLOAT_PARAM, AT_LEAST = 1, 1, 0x60
 #: The critical chance entry point (FNV's and FO4's) and the Multiply Value function (folded by spike.criticals).
@@ -90,9 +106,13 @@ MARKER_AV = 'Strength'
 class Perks:
     """The build's FO4 perks: `ids` hands out each FNV perk's rank records, `write` writes them all."""
 
+    #: Whether damage perks also go on AFTER_THRESHOLD: FNV's armor step applies them after DT, Fallout 3's before.
+    after_threshold = False
+
     def __init__(self, builder, export_dir: Path, helper_index: int):
         """Perks of `export_dir`'s PERK records, drawing on Fallout4.esm's abilities and perks."""
         self.builder, self.helper_index = builder, helper_index
+        self.after_threshold = source_game(export_dir) == 'fnv'
         self.records = export_records(export_dir, 'PERK')
         self.spells = {int(r['FormID'], 16): r for r in export_records(export_dir, 'SPEL')}
         self.spell_names = {fid: r.get('EditorID', '') for fid, r in self.spells.items()}
@@ -106,6 +126,8 @@ class Perks:
         self.markers = {}
         #: [(FO4 perk rank, quest, stage, fragment script)] of every converted quest stage effect, for the rules.
         self.stage_effects = []
+        #: [(EPFB entry id, fragment function)] of the activate choices the last _effects wrote.
+        self.activations = []
         self.quest_names = {int(r['FormID'], 16): r.get('EditorID', '') for r in export_records(export_dir, 'QUST')}
         self._index_vanilla()
         self.effects = Effects(builder, helper_index, self.vanilla)
@@ -184,8 +206,9 @@ class Perks:
         """{FNV perk EditorID: first-rank FO4 perk}, for scripts' Perk properties."""
         return {r['EditorID']: self.ids[int(r['FormID'], 16)][0] for r in self.records if r.get('EditorID')}
 
-    def write(self, form_map: dict, script_vars: dict) -> None:
-        """Write every perk's rank records; their conditions see `form_map` and `script_vars` (conditions_of)."""
+    def write(self, form_map: dict, script_vars: dict, gate_extras: bytes = b'') -> None:
+        """Write every perk's rank records; their conditions see `form_map` and `script_vars` (conditions_of). The
+        skill gates perk also carries `gate_extras` (leveling's, entry ids from GATE_ENTRIES)."""
         self.forms, self.script_vars = form_map, script_vars
         for rec in self.records:
             ids = self.ids[int(rec['FormID'], 16)]
@@ -197,17 +220,18 @@ class Perks:
                 after = ids[rank + 1] if rank + 1 < len(ids) else 0
                 edid = f'FNV_{rec["EditorID"]}' + (f'_Rank{rank + 1}' if rank else '')
                 effects = b'' if teammates else self._effects(rec, rank, after, edid)
+                vmad = b'' if teammates else self._vmad(rec)
                 effects += b'' if rank else self._marker(int(rec['FormID'], 16))
                 if not teammates:
                     self._stages(rec, rank, fid)
                 text = (edid, rec.get('FULL', ''), rec.get('DESC', ''), fo4_icon(rec))
                 self.builder.writer.add_record('PERK', pack_perk(fid, text, needs or b'', _data(rec, len(ids), bool(teammates)),
-                                                                 after, effects))
+                                                                 after, effects, vmad))
                 self.builder.counts['PERK'] += 1
             if teammates:
                 self._companion_perk(rec, ids[0], teammates)
         self.builder.writer.add_record('PERK', pack_perk(self.gates, (GATES_EDID, '', ''), b'', GATES_DATA, 0,
-                                                         gate_effects(self.helper_index)))
+                                                         gate_effects(self.helper_index) + gate_extras))
         for fnv in sorted(self.pending):
             self._ability(fnv, b'', '') or self._empty(fnv)
 
@@ -261,14 +285,14 @@ class Perks:
         edid = f'FNV_{rec["EditorID"]}_Teammates'
         effects = self._effects(rec, 0, 0, edid, companion_gate(player_perk))
         self.builder.writer.add_record('PERK', pack_perk(fid, (edid, rec.get('FULL', ''), rec.get('DESC', '')), b'',
-                                                         GATES_DATA, 0, effects))
+                                                         GATES_DATA, 0, effects, self._vmad(rec)))
         self.builder.counts['PERK (companion)'] += 1
 
     def _effects(self, rec: dict, rank: int, after: int, edid: str, gate: bytes = b'') -> bytes:
         """The packed effects of rank `rank` of FNV perk `rec`; off while perk `after` (its next rank) is held.
         With `gate` (a companion perk's conditions), only entry points, each gated by it."""
         off = (R.pack_ctda(0, 0.0, C.FO4.index('HasPerk'), after) if after else b'') + gate
-        out, entry = [], 0
+        out, entry, self.activations = [], 0, []
         for i in range(int(rec.get('EffectCount', 0) or 0)):
             key = f'Effect[{i}]'
             if int(rec.get(f'{key}.Rank', 0)) != rank:
@@ -284,6 +308,7 @@ class Perks:
                 if kind == ENTRY_POINT:
                     tabs = {**tabs, 0: off + tabs.get(0, b'')} if off else tabs
                     params, entry = _with_entry_id(params, entry), entry + 1
+                    self.activations += [(entry - 1, fragment_name(i))] if data[0] == FO4_ACTIVATE else []
                 out.append((int(rec.get(f'{key}.Priority', 0)), kind, pack_effect(kind, data, tabs, params)))
         return b''.join(e for _, _, e in sorted(out, key=lambda e: e[:2]))
 
@@ -313,7 +338,7 @@ class Perks:
         owner_raws, names, weapons = split(ep, _tabs(rec, key), STAT_ENTRIES[ep][0])
         conds = conditions_of(owner_raws, self.forms, self.script_vars) if owner_raws else b''
         held = self.builder.items.item(weapons) if weapons else 0
-        allowed = (SET_VALUE,) if ep in SET_STATS else (ADD_VALUE, MULTIPLY)
+        allowed = (SET_VALUE,) if ep in SET_STATS else (ADD_VALUE,) if ep in ADD_STATS else (ADD_VALUE, MULTIPLY)
         if conds is None or held is None or not names or function not in allowed:
             self.builder.counts['perk effect left out (stat entry: another tab or condition)'] += 1
             return None
@@ -342,8 +367,10 @@ class Perks:
 
     def _entry_point(self, rec: dict, key: str) -> 'tuple | None':
         """An FNV entry-point effect on FO4's (ENTRY_POINTS) or vanilla's (VANILLA_EFFECTS), a critical chance
-        multiplier as additions (spike.criticals); None, counted, when FO4 has neither, a condition cannot convert
-        or it tests a tab FO4's entry point lacks."""
+        multiplier as additions (spike.criticals), an FNV damage perk's with its AFTER_THRESHOLD copy; None,
+        counted, when FO4 has neither, a condition cannot convert or it tests a tab FO4's entry point lacks.
+        See: docs/fork/fo4_pipeline.md#after-threshold
+        """
         ep, value_type = int(rec[f'{key}.EntryPoint']), int(rec.get(f'{key}.ValueType', 0))
         if ep in VANILLA_EFFECTS:
             perk, fo4 = VANILLA_EFFECTS[ep]
@@ -354,12 +381,13 @@ class Perks:
             self.builder.counts[f'perk effect left out (FNV entry point {ep})'] += 1
             return None
         fo4, tabs = ENTRY_POINTS[ep], {}
-        count = self.tabs.get(fo4, OWNER_TABS)
+        count = self.tabs.get(fo4) or ENGINE_TABS.get(fo4, OWNER_TABS)
         items = FNV_ITEM_TABS.get(ep, frozenset())
         for tab, raws in _tabs(rec, key).items():
-            conds = None if tab >= count else conditions_of(raws, self.forms, self.script_vars, item=tab in items)
+            lacks = tab >= count or VENDOR_TABS.get(ep) == tab
+            conds = None if lacks else conditions_of(raws, self.forms, self.script_vars, item=tab in items)
             if conds is None:
-                self.builder.counts['perk effect left out (' + ('condition)' if tab < count else 'tab FO4 lacks)')] += 1
+                self.builder.counts['perk effect left out (' + ('tab FO4 lacks)' if lacks else 'condition)')] += 1
                 return None
             tabs[tab] = conds
         value = bytes.fromhex(rec.get(f'{key}.Value', ''))
@@ -370,8 +398,51 @@ class Perks:
             function, value = ADD_VALUE, struct.pack('<f', -struct.unpack('<f', value)[0])
         if ep == MOVE_SPREAD:
             return self._moving(tabs, struct.unpack('<f', value)[0])
-        params = [(b'EPFT', bytes([value_type]))] + ([(b'EPFD', value)] if value_type else [])
-        return bytes([fo4, function, count]), tabs, params
+        params = self._params(rec, key, value_type, value)
+        if params is None:
+            return None
+        made = (bytes([fo4, function, count]), tabs, params)
+        after = ep == CALCULATE_DAMAGE and self.after_threshold
+        return [made, (bytes([AFTER_THRESHOLD]) + made[0][1:], tabs, params)] if after else made
+
+    def _params(self, rec: dict, key: str, value_type: int, value: bytes) -> 'list | None':
+        """EPFT then the parameters of FNV perk `rec`'s effect `key`: its float(s); FO4's leveled list for FNV's; an
+        activate choice's label and flags, which needs the perk's converted fragment script; None, counted, when the
+        list or script is missing.
+        See: docs/fork/fo4_perks.md#activate
+        """
+        params = [(b'EPFT', bytes([value_type]))]
+        if value_type == LEVELED_PARAM:
+            item = self.builder.items.item(struct.unpack('<I', value)[0])
+            if not item:
+                self.builder.counts['perk effect left out (leveled list not converted)'] += 1
+                return None
+            return params + [(b'EPFD', struct.pack('<I', item))]
+        if value_type == CHOICE_PARAM:
+            index = int(key[len('Effect['):-1])
+            if index not in activate_effects(rec) or not self._fragments(rec):
+                self.builder.counts['perk effect left out (activate: no converted script)'] += 1
+                return None
+            label = rec.get(f'{key}.ButtonLabel', '').encode('cp1252', errors='replace') + b'\0'
+            return params + [(b'EPF2', label), (b'EPF3', struct.pack('<H', int(rec.get(f'{key}.ScriptFlags', 0))))]
+        return params + ([(b'EPFD', value)] if value_type else [])
+
+    def _fragments(self, rec: dict) -> 'str | None':
+        """FNV perk `rec`'s converted activate script; None when there is none."""
+        scripts, name = self.builder.scripts, prefix(PERK) + rec['FormID'].upper()
+        return name if scripts.dir and (scripts.dir / f'{name}.psc').exists() else None
+
+    def _vmad(self, rec: dict) -> bytes:
+        """The VMAD binding FNV perk `rec`'s converted activate scripts to the choices the last _effects wrote (its
+        `activations`); b'' with none.
+        See: docs/fork/fo4_perks.md#activate
+        """
+        if not self.activations:
+            return b''
+        name = self._fragments(rec)
+        self.builder.scripts.used.append(name)
+        props = self.builder.scripts.properties(name)
+        return pack_subrecord('VMAD', terminal_fragments(name, self.activations, props))
 
     def _moving(self, tabs: dict, divisor: float) -> list:
         """Run 'n Gun's effects: walking and running's share of a hip-fired cone over `divisor` (gun_spread.HIP).
@@ -415,15 +486,19 @@ class Perks:
 
     def constant_effect(self, spell: dict, key: str) -> 'tuple | None':
         """(EFID and EFIT, conditions) of an FNV ability effect on an FO4 constant effect; None when it cannot."""
-        raws = {f'Condition[{c}].Raw': spell[f'{key}.Condition[{c}].Raw']
-                for c in range(int(spell.get(f'{key}.ConditionCount', 0) or 0))}
-        conds = conditions_of(raws, self.forms, self.script_vars)
+        conds = self.effect_conditions(spell, key)
         effect = self.constant_target(spell, key)
         if effect is None or conds is None:
             return None
         magnitude = fo4_magnitude(spell[f'{key}.EFID'], float(spell[f'{key}.Magnitude']))
         pair = effect_pair(effect, magnitude, int(spell.get(f'{key}.Area', 0)), int(spell.get(f'{key}.Duration', 0)))
         return pair, conds
+
+    def effect_conditions(self, spell: dict, key: str) -> 'bytes | None':
+        """FNV effect `key`'s conditions as FO4 CTDAs; None if one cannot convert."""
+        raws = {f'Condition[{c}].Raw': spell[f'{key}.Condition[{c}].Raw']
+                for c in range(int(spell.get(f'{key}.ConditionCount', 0) or 0))}
+        return conditions_of(raws, self.forms, self.script_vars)
 
     def constant_target(self, spell: dict, key: str) -> 'int | None':
         """The FO4 constant effect of FNV ability effect `key`: vanilla's on its actor value that lowers and
@@ -549,13 +624,15 @@ def fo4_icon(record: dict) -> str:
     return fo4_texture(record['ICON']) if record.get('ICON') else ''
 
 
-def pack_perk(fid: int, text: tuple, conditions: bytes, data: bytes, next_perk: int, effects: bytes) -> bytes:
+def pack_perk(fid: int, text: tuple, conditions: bytes, data: bytes, next_perk: int, effects: bytes,
+              vmad: bytes = b'') -> bytes:
     """An FO4 perk: `text` (EditorID, name, description and optionally its image, FO4's otherwise unused ICON),
-    requirement `conditions`, DATA, the next rank, effects.
+    requirement `conditions`, DATA, the next rank, effects; `vmad` (a VMAD subrecord) after the EditorID.
     See: docs/fork/fo4_level_up_plan.md#images
     """
     edid, name, desc, *icon = text
-    subs = pack_string_subrecord('EDID', edid) + pack_string_subrecord('FULL', name) + pack_string_subrecord('DESC', desc)
+    subs = pack_string_subrecord('EDID', edid) + vmad + pack_string_subrecord('FULL', name)
+    subs += pack_string_subrecord('DESC', desc)
     subs += (pack_string_subrecord('ICON', icon[0]) if icon and icon[0] else b'') + conditions
     subs += pack_subrecord('DATA', data) + (pack_subrecord('NNAM', struct.pack('<I', next_perk)) if next_perk else b'')
     return pack_fo4_record('PERK', fid, 0, subs + effects)

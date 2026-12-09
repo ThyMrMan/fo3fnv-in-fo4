@@ -16,12 +16,17 @@ from fo4_import.spike.conversation import GREETING, Conversations, hub, hub_key,
 from fo4_import.spike.dialogue import LEAVE
 from fo4_import.spike.quest import SPEAKER_ALIAS
 from fo4_import.spike.say_once import SayOnce
+from fo4_import.spike import speech_checks as SC
+from fo4_import.spike.skill_tags import KNAM, Tags
 
 #: FNV NPCs and their FO4 copies; FNV's caps (an engine form, kept as it is).
 JASON, DOC, ADA, NASH, CAPS = 0x1428ED, 0x104C0C, 0x0CE88C, 0x0DA729, 0x0F
 FORMS = {JASON: 0x0A000001, DOC: 0x0A000002, ADA: 0x0A000003, NASH: 0x0A000004, CAPS: CAPS}
 #: FNV's Speech (actor value index) and its FO4 actor value.
 SPEECH, FO4_SPEECH = C.FNV_AV_NAMES.index('Speech'), 0x0100081C
+#: FNV's Speech AVIF, and the tags of a game naming it.
+SPEECH_AVIF = '000004BB'
+TAGS = Tags({SPEECH_AVIF: 'Speech'}, numbered=True)
 
 
 def _line(fid: str, dial: str, quest: str) -> dict:
@@ -40,13 +45,14 @@ def _said(fid: str, dial: str, prompt: str, tests: list = (), **more) -> dict:
     return {**rec, **{f'Condition[{i}].Raw': raw for i, raw in enumerate(tests)}}
 
 
-def _say(lines: list, dials: dict) -> SimpleNamespace:
-    """A SayTopics stand-in over Q1's `lines`: its info() packs each line as an INFO keyed by line and place."""
+def _say(lines: list, dials: dict, challenges: 'dict | None' = None) -> SimpleNamespace:
+    """A SayTopics stand-in over Q1's `lines` (`challenges` its failure plan): its info() packs each line as an INFO
+    keyed by line and place."""
     ids = {}
     builder = SimpleNamespace(counts=Counter(), readiness=SimpleNamespace(add=lambda *a: None),
                               new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
-    say = SimpleNamespace(infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(), silent=[], links=[],
-                          checks=[], builder=builder)
+    say = SimpleNamespace(challenges=challenges or {}, infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(),
+                          silent=[], links=[], checks=[], builder=builder, tags=TAGS)
 
     def info(rec, form_map, scene=(0, ''), flags=0, forced=None, prompt='', place='', **_unused):
         """The line as a packed INFO."""
@@ -100,7 +106,7 @@ def test_topic_index_keeps_hub_order_and_greetings_sort_by_priority():
     Hub order."""
     infos = {'Q1': [_line('A1', GREETING, 'Q1'), _line('A2', '00000001', 'Q1')],
              'Q2': [_line('B1', GREETING, 'Q2'), _line('B2', GREETING.lower(), 'Q2')]}
-    say = SimpleNamespace(infos=infos, dials={})
+    say = SimpleNamespace(challenges={}, infos=infos, dials={})
     quests = [{'FormID': 'Q1', 'EditorID': 'One', 'DATA.Priority': '10'},
               {'FormID': 'Q2', 'EditorID': 'Two', 'DATA.Priority': '50'}]
     shared = hub(say, quests, {'One': 1, 'Two': 2}, set())
@@ -117,7 +123,7 @@ def test_a_shared_info_answers_the_player_topic_borrowing_it():
     dials = {'T1': {'DATA.Type': '0', 'DATA.Flags': '2', **borrow},
              GREETING: {'DATA.Type': '0', 'SharedInfoCount': '1', 'SharedInfo[0].Quest': 'Q1',
                         'SharedInfo[0].Info': 'A2'}}
-    shared = hub(SimpleNamespace(infos=infos, dials=dials), [{'FormID': 'Q1', 'EditorID': 'One'}], {'One': 1}, set())
+    shared = hub(SimpleNamespace(challenges={}, infos=infos, dials=dials), [{'FormID': 'Q1', 'EditorID': 'One'}], {'One': 1}, set())
     assert shared.by_topic['T1'] == [(2, 'A2 via T1')] and shared.topics == ('T1',)
     assert shared.lines['A2 via T1']['ParentDIAL'] == 'T1' and shared.by_topic[GREETING] == [(0, 'A1')]
     assert hub_key(shared.lines['A2 via T1']) == 'A2 via T1' and hub_key(infos['Q1'][1]) == 'A2'
@@ -156,7 +162,7 @@ def test_the_greeting_starts_for_a_talker_in_a_speakers_talking_as_list():
     (GetIsID) or a talker in her talking-as list (IsInList), so her intercom greeting plays."""
     tabitha, flst = 0x0E60F1, 0x0A000099
     line = {**_line('T1', GREETING, 'Q1'), 'ConditionCount': '1', 'Condition[0].Raw': _test('GetIsID', tabitha)}
-    say = SimpleNamespace(infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
+    say = SimpleNamespace(challenges={}, infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
                           silent=[], builder=SimpleNamespace(counts=Counter(), new_id=lambda owner, key=None: len(owner),
                                                              scripts=SimpleNamespace(used=[]), writer=WRITER))
     say.info = lambda rec, form_map, *args, **kwargs: b''
@@ -172,7 +178,7 @@ def test_a_force_greet_waits_for_its_actors_scene():
     with force greets, the starter also needs the player's activation or the speaker in no scene (IsInScene 0);
     without, no such test."""
     line = {**_line('T1', GREETING, 'Q1'), 'ConditionCount': '1', 'Condition[0].Raw': _test('GetIsID', DOC)}
-    say = SimpleNamespace(infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
+    say = SimpleNamespace(challenges={}, infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
                           silent=[], builder=SimpleNamespace(counts=Counter(), new_id=lambda owner, key=None: len(owner),
                                                              scripts=SimpleNamespace(used=[]), writer=WRITER))
     say.info = lambda rec, form_map, *args, **kwargs: b''
@@ -186,7 +192,7 @@ def test_the_greeting_line_opens_its_scene_by_script_not_tsce():
     """A GREETING scene left playing (a talk cut off, a save made mid-talk) made every later TSCE start fail, so
     menus showed nothing; the starter line carries F3NV_Greeting, which stops it and starts it again."""
     line = {**_line('T1', GREETING, 'Q1'), 'ConditionCount': '1', 'Condition[0].Raw': _test('GetIsID', DOC)}
-    say = SimpleNamespace(infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
+    say = SimpleNamespace(challenges={}, infos={'Q1': [line]}, dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(),
                           silent=[], builder=SimpleNamespace(counts=Counter(), new_id=lambda owner, key=None: len(owner),
                                                              scripts=SimpleNamespace(used=[]), writer=WRITER))
     say.info = lambda rec, form_map, *args, **kwargs: b''
@@ -201,7 +207,7 @@ def _willow_greeting(skip: frozenset) -> tuple:
     """(opener, conversation) of a mod's greeting for Willow, whose quest tests GetIsID; the game's opener names
     `skip`."""
     willow = 0x01000ADD
-    say = SimpleNamespace(infos={'Q1': [SAY.with_quest(_line('W1', GREETING, 'Q1'), [_test('GetIsID', willow)])]},
+    say = SimpleNamespace(challenges={}, infos={'Q1': [SAY.with_quest(_line('W1', GREETING, 'Q1'), [_test('GetIsID', willow)])]},
                           dials={GREETING: {'DATA.Type': '1'}}, script_vars={}, once=SayOnce(), silent=[],
                           builder=SimpleNamespace(counts=Counter(), new_id=lambda owner, key=None: hash(owner) & 0xFFFF,
                                                   scripts=SimpleNamespace(used=[]), writer=WRITER))
@@ -237,7 +243,7 @@ def test_a_step_two_lines_lead_to_starts_its_own_scene():
     follow = lambda fid, nxt: {**_line(fid, '00000001', 'Q1'), 'FollowUpCount': '1', 'FollowUp[0]': nxt}
     infos = {'Q1': [follow('A', 'B'), follow('B', 'C'), _line('C', '00000001', 'Q1')], 'Q2': [follow('D', 'C')]}
     ids = {}
-    say = SimpleNamespace(infos=infos, dials={}, script_vars={}, once=SayOnce(), silent=[],
+    say = SimpleNamespace(challenges={}, infos=infos, dials={}, script_vars={}, once=SayOnce(), silent=[],
                           builder=SimpleNamespace(counts=Counter(),
                                                   new_id=lambda owner, key=None: ids.setdefault(key or owner, len(ids) + 1)))
     say.info = lambda rec, form_map, *args, **kwargs: b''
@@ -255,12 +261,14 @@ def test_a_players_prompt_is_written_as_authored():
 
 
 def test_each_topic_is_one_option_linked_to_its_answer_topic():
-    """A Choices menu of D1 (a skill check and its failure) and D2: one option per topic, prompted by its first
-    line and tagged with its check; each option is linked to its topic's answer topic, which holds every line of
-    the topic with its own prompt; both answers carry the check (F3NV.dll shows the failing one's as failed). No
-    [Leave]: the talk ends after."""
-    check = _test('GetActorValue', SPEECH, op=0x60, value=25.0, run_on=1)
-    lines = [_said('P1', 'D1', 'Trust me.', [check]), _said('F1', 'D1', 'Trust me.'), _said('L2', 'D2', '')]
+    """A Choices menu of D1 (a Speech check and its failure, both KNAM Speech) and D2: one option per topic,
+    prompted by its first line and tagged with its check; each option is linked to its topic's answer topic, which
+    holds every line of the topic with its own prompt; both answers carry the check (F3NV.dll shows the failing
+    one's as failed). No [Leave]: the talk ends after."""
+    passed = _test('GetActorValue', SPEECH, op=0x60, value=25.0, run_on=1)
+    failed = _test('GetActorValue', SPEECH, op=0x80, value=25.0, run_on=1)
+    lines = [_said('P1', 'D1', 'Trust me.', [passed], **{KNAM: SPEECH_AVIF}),
+             _said('F1', 'D1', 'Trust me.', [failed], **{KNAM: SPEECH_AVIF}), _said('L2', 'D2', '')]
     say = _say(lines, {'D1': {'EditorID': 'TopicD1'}, 'D2': {'EditorID': 'TopicD2', 'FULL': 'Ask.'}})
     talk = _quest(say)
     talk.scene(('menu', ('D1', 'D2')))
@@ -272,6 +280,26 @@ def test_each_topic_is_one_option_linked_to_its_answer_topic():
               and subs.get('RNAM') == b'[Speech 25] Trust me.\0']
     assert len(tagged) == 2 and say.checks == [(fid, FO4_SPEECH, 25) for fid in tagged]
     assert LEAVE not in answers and talk.say.builder.counts['menu options'] == 2
+
+
+def test_a_speech_challenge_answers_with_its_failure_lines_after_it(monkeypatch):
+    """FO3 challenge C1 (DATA flag 0x80, Average) with failure lines F1 and F2: the Hub holds C1, then a copy of
+    each as a line of C1's topic and prompt ('F1 via C1'), passing on C1's conditions then its own; the answer
+    topic holds all three, each tagged [Speech] with no number and no check row."""
+    monkeypatch.setattr(SC, 'challenge_xp', lambda export_dir: (0, 5, 10, 20, 30, 50))
+    mine = _test('GetIsID', DOC)
+    challenge = _said('C1', 'D1', 'Give me the caps.', [mine], **{KNAM: SPEECH_AVIF, 'DATA.Flags': str(0x80),
+                                                                     'DNAM.SpeechChallenge': '3'})
+    failures = [_said(f, '000000FD', '', [_test('GetIsID', DOC)]) for f in ('F1', 'F2')]
+    say = _say([challenge], {'D1': {'EditorID': 'TopicD1'}}, {'C1': failures})
+    say.builder.export_dir = 'X'
+    talk = _quest(say)
+    assert list(talk.hub.lines) == ['C1', 'F1 via C1', 'F2 via C1'] and talk.hub.lines['C1'][SC.ROLLS]
+    copy = talk.hub.lines['F1 via C1']
+    assert copy['ParentDIAL'] == 'D1' and copy[SC.FAILED] is challenge and SAY.raws(copy) == [mine, failures[0]['Condition[0].Raw']]
+    talk.scene(('menu', ('D1',)))
+    found = [subs for blob in talk.topics for sig, fid, subs in _records(blob) if sig == 'INFO']
+    assert [s['RNAM'] for s in found] == [b'[Speech] Give me the caps.\0'] * 4 and say.checks == []
 
 
 def test_an_answer_topic_is_built_once_for_every_menu():
@@ -362,7 +390,7 @@ def test_a_masters_line_that_ends_the_talk_takes_the_leave_off_a_mods_menu():
     quest = {'FormID': 'Q1', 'EditorID': 'One'}
     found = {}
     for outside in (masters, []):
-        say = SimpleNamespace(infos={'Q1': [choice('L1', 'D0', 'D1')]}, dials={}, outside=outside)
+        say = SimpleNamespace(challenges={}, infos={'Q1': [choice('L1', 'D0', 'D1')]}, dials={}, outside=outside)
         shared = hub(say, [quest], {'One': 1}, set())
         shared.outside, shared.outside_topics = outside_lines(say, shared.lines)
         talk = Conversations(say, quest, 1, FORMS, shared)
@@ -378,7 +406,7 @@ def test_a_topic_sharing_its_own_line_takes_no_second_copy():
     shares = {'SharedInfoCount': '2', 'SharedInfo[0].Quest': 'Q1', 'SharedInfo[0].Info': 'A1',
               'SharedInfo[1].Quest': 'Q1', 'SharedInfo[1].Info': 'B1'}
     dials = {'T1': {'DATA.Type': '0', 'DATA.Flags': '2', **shares}}
-    shared = hub(SimpleNamespace(infos=infos, dials=dials), [{'FormID': 'Q1', 'EditorID': 'One'}], {'One': 1}, set())
+    shared = hub(SimpleNamespace(challenges={}, infos=infos, dials=dials), [{'FormID': 'Q1', 'EditorID': 'One'}], {'One': 1}, set())
     assert shared.by_topic['T1'] == [(0, 'A1'), (2, 'B1 via T1')]
 
 
@@ -388,7 +416,7 @@ def test_a_choice_fnv_never_answers_is_counted_and_others_name_their_cause():
     entries = []
     infos = {'Q1': [_line('A1', 'D1', 'Q1')], 'Q2': [_line('B1', 'D2', 'Q2')]}
     dials = {d: {'EditorID': f'Topic{d}', 'DATA.Type': '0'} for d in ('D1', 'D2', 'D3')}
-    say = SimpleNamespace(infos=infos, dials=dials, builder=SimpleNamespace(
+    say = SimpleNamespace(challenges={}, infos=infos, dials=dials, builder=SimpleNamespace(
         counts=Counter(), readiness=SimpleNamespace(add=lambda kind, owner, detail: entries.append(detail))))
     quest = {'FormID': 'Q1', 'EditorID': 'One'}
     talk = Conversations(say, quest, 1, FORMS, hub(say, [quest], {'One': 1}, set()))

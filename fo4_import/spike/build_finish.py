@@ -25,6 +25,7 @@ from fo4_import.havok import anim_text, anim_text_skip, gun_anim_text
 from fo4_import.nif import weapon
 from fo4_import.pipeline import elric_cache, master_copies, mesh_cache, object_lod, replay_manifest, stale_files
 from fo4_import.pipeline.build_inputs import MASTERS, master_scripts
+from fo4_import.pipeline.build_steps import master_scripts_dir
 from fo4_import.pipeline.light_choice import finish_flag
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import timed
@@ -240,8 +241,8 @@ def _compile(builder, data_dir: Path, scripts_dir) -> None:
 
 
 def script_folders(scripts_dir: Path, built: list) -> list:
-    """`scripts_dir`, then the converted scripts of each built master in `built` (beside it, named for it)."""
-    return [scripts_dir, *(scripts_dir.parent / Path(p).name for p in built)]
+    """`scripts_dir`, then each built master's in `built` (master_scripts_dir)."""
+    return [scripts_dir, *(master_scripts_dir(scripts_dir, p) for p in built)]
 
 
 def compile_scripts(scripts_dir: Path, data_dir: Path, used: list, built: list) -> None:

@@ -57,7 +57,8 @@ fPickPocketPlantChanceMult, 0, 90).
 | Terminal levels | difficulty × 25, 255 for key only (`spike/terminals.py` `lock_of`) |
 | Skill gates | `FNV_SkillGates` perk: entries 62 and 98 open FO4's Advanced / Expert / Master at Lockpick or Science 50 / 75 / 100 (`perks.SKILL_GATES`, `GATE_SKILLS`) |
 | Easy locks, password notes | `F3NV_FalloutLock.psc` (`spike/locks.py` `lock_vmad`) refuses below the skill, unlocks for the note |
-| Minigame and pickpocket settings | **None written**: FO4's |
+| Pickpocket and lock XP settings | The source's bases, amount term, caps and lock XP; no weight term; skill terms and hacking XP stay FO4's ([carried settings](../fork/fo4_combat_feel.md#carried-settings)) |
+| Minigame settings | FO4's |
 
 ## Summary for the run session
 

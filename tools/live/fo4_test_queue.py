@@ -2,7 +2,8 @@
 
     python -m tools.live.fo4_test_queue jobs.json [--check] [--out DIR]
 
-Every job is checked before the machine is touched (`--check` stops there), each profile gets a smoke run first,
+Every job is checked before the machine is touched (`--check` stops there), each profile's mods are sent and it gets
+a smoke run first,
 and each job's logs and verdict are kept, with a summary. A `record` job plays an original game with the
 recorder (source_record) and needs no profile. Exit 1 unless every job passed.
 
@@ -192,13 +193,13 @@ def line(name: str, result: dict) -> str:
 
 
 def run_queue(cfg: dict, jobs: list, out: Path) -> dict:
-    """Runs `jobs` in order, a smoke run before each profile's first; {job: result}, written to summary.json as each
-    ends."""
+    """Runs `jobs` in order, the profile's mods sent and a smoke run before each profile's first; {job: result},
+    written to summary.json as each ends."""
     done, smoked = {}, {}
     for job in jobs:
         profile = job.get('profile')
         if profile and profile not in smoked:
-            L.push_checkout({**cfg, 'profile': profile})
+            L.push({**cfg, 'profile': profile})
             smoked[profile] = not call(out / 'smoke' / profile.replace(' ', '_'), 'smoke', 'fo4_laptop', 'smoke',
                                        '--profile', profile)
         why = blocked(job, done, smoked)

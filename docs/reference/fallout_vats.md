@@ -70,9 +70,9 @@ entry 0x77, up to 100 (0x6cf4b0) ✔.
 |---|---|---|---|
 | Attack AP | WEAP AP, else class setting | WEAP AP | FNV's (`weapon_vats.ap_cost`); its `AP_CLASS` gives type 12 Mine (FNV: outside the table) and type 13 Thrown (no such setting in FalloutNV.esm, so no value) |
 | AP pool | 65 + 3 × AGI (80 at AGI 5) | 60 + 10 × AGI (110 at AGI 5) | **FO4's**: nothing converts fAVDActionPoints* |
-| AP regen | 0.06 × max per s; FO3 a flat 4 per s | 0.06 × max per s, × 0.75 in combat ✔ | **FO4's** (FNV's rate outside combat; for FO3 6.6 per s at 110 AP against 4, **1.65× faster**) |
+| AP regen | 0.06 × max per s; FO3 a flat 4 per s | 0.06 × max per s, × 0.75 in combat ✔ | FO4's 6 % of max, with fCombatActionPointsRegenRateMult 1 (FNV's in and out of combat); FO3's flat 4 has no setting: 4.0–5.1 per s on FO3's pool ([carried settings](../fork/fo4_combat_feel.md#carried-settings)) |
 | Hit chance | spread area against target size, stealth × 0.5, cap 95 | Perception, accuracy, part, distance; no cap | FO4's, plus a skill term on perk entry 123 (0x7b) (`fo4_combat_feel.md`) |
-| Time in target select | paused ◇ | × 0.04 (fVATSTimeMultTargetSelect) ✔ | fVATSTimeMultTargetSelect 0.02 (`combat_feel.VATS_SLOW`): **world time × 0.02**, and AP regen at 2 % ✔ |
+| Time in target select | paused ◇ | × 0.04 (fVATSTimeMultTargetSelect) ✔ | FO4's 0.04: nothing written since D63 (the D63 reading: the setting sets only AP regen in target select; summary 5 below read it as the time) |
 | Player damage | FNV 0.75, FO3 0.1 | 0.1 | The source plugin's (`combat_feel.fo4_settings`) |
 | V.A.T.S. crits | + 5 % (FO3 + 15 %) | critical meter | FNV's bonus in the combat perk (`criticals.py`); meter hidden, Base and Mult 0 (`combat_feel.CRIT_CHARGE`) |
 

@@ -21,7 +21,11 @@ installs all of them at load. Since 2026-11-13 ([move](#move), steps 1 and
 3) only `plugin.cpp` (starting condition, combat sprint), `damage.cpp`,
 `hardcore.cpp` (with its own menu listener), `talk.cpp` and `gfx.cpp` (the
 casino's natives) are left, plus the newer `child_combat.cpp` (a child a
-script sent into a fight keeps fighting, `F3NV_Combat`) and `runlog.cpp`
+script sent into a fight keeps fighting, `F3NV_Combat`), `hits.cpp`
+(`F3NV_Hits`), `player_scale.cpp` (the player's scale sizes their
+collision, [D79](fo4_found_differences.md#d79)), `pickup.cpp` (a picked-up
+world item's owner for the [steal karma](fo4_pipeline.md#steal-karma),
+`F3NV_Theft`, plugin version 5) and `runlog.cpp`
 (the [run archive](fo4_condition.md#run-archive)); the rest is Cleanroom
 UI's. The table below is the state before the move.
 

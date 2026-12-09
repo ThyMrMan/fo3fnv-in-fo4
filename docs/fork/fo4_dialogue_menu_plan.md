@@ -305,14 +305,15 @@ on a pass, `[Sneak 14/50]  text` on a fail (FalloutNV.exe's strings `[%s`,
 `%s %d/%d`, `%s]  %s`: two spaces after the bracket). The plugin keeps the
 build's baked `[Name N] text` as the no-DLL fallback.
 
-- **Build** (`fo4_import/spike/skill_tags.py` `tag_check`): a prompt's
-  check is the first condition among the lines sharing that prompt that is
-  `GetActorValue` on the player (run on target, or on reference PLAYER) of
-  a skill or SPECIAL, not a global. Every answer line with that prompt
-  carries the tag and a five-column check row, so the failing line (the one
-  that plays when the check fails) shows the failed tag. Measured on the
-  hub rebuild (FNV + YUP): 4,481 of 4,496 tagged options matched; 15
-  `[Endurance 9]` prompts test Endurance > 6 (an authored mismatch).
+- **Build** (`fo4_import/spike/skill_tags.py`, D31): as the engine does,
+  each answer line is tagged from its own INFO KNAM (actor value or perk,
+  by its name), numbered in FNV with the int value of its first
+  GetActorValue condition whatever the operator, and that number goes in
+  its five-column check row; FO3 shows the name alone and writes no row; a
+  Speech challenge shows `[Speech]` ([checks](../reference/fallout_dialogue_checks.md#ours)).
+  The option takes the first tagged line's tag among those sharing its
+  prompt. Before D31 the tag came from the conditions alone (measured then
+  on the hub rebuild, FNV + YUP: 4,481 of 4,496 tagged options matched).
 - **DLL**: the option shows the prompt of the answer line `Pick` chose
   (FNV shows the first passing line's), else the option's own. `Tagged`
   rewrites its tag from `player->actorValueOwner.GetValue(av)`, using that

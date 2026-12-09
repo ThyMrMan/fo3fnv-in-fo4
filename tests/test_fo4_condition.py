@@ -79,7 +79,7 @@ def test_rows_carry_rounds_per_shot_and_the_mods_max_condition(monkeypatch):
     builder = SimpleNamespace(export_dir=Path('x'), perks=SimpleNamespace(first={}))
     cond = C.Condition(builder, {0x30: 100.0, 0x04000031: 50.0})
     cond.weapons = {0x20: (0x2, 80.0, 5), 0x10: (0x1, 250.0, 1)}
-    rows = cond._rows(SimpleNamespace(marks={}), lambda fid: fid >> 24 == 0)
+    rows = cond._rows(SimpleNamespace(marked=lambda kind: []), lambda fid: fid >> 24 == 0)
     assert rows['Weapons'][1] == [0x10, 0x20] and rows['AmmoUse'] == ('ints', [1, 5])
     assert rows['ModMarks'][1] == [0x30] and rows['ModHealth'][1] == [100.0]
 
@@ -177,7 +177,7 @@ def test_a_dlc_whose_master_holds_the_condition_quest_writes_only_its_own_rows(m
                               perks=SimpleNamespace(first={}), built=['FalloutNV.esm'])
     cond = C.Condition(builder, {})
     cond.weapons = {0x03000100: (0x100, 200.0, 1), 0x04000200: (0x200, 300.0, 5)}
-    cond.write(SimpleNamespace(marks={}, ammo={}, effects={}), Path('.'), 0)
+    cond.write(SimpleNamespace(marks={}, ammo={}, effects={}, marked=lambda kind: []), Path('.'), 0)
     quests = [rec for sig, rec in written if sig == 'QUST']
     assert len(quests) == 1 and b'FNV_Condition_DeadMoney\0' in quests[0]
     assert pack_wstring(C.SOURCE_SCRIPT) in quests[0] and pack_wstring(C.SCRIPT) not in quests[0]

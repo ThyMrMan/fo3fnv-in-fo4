@@ -14,6 +14,8 @@ FormList Property MajorCounts Auto Const
 {Each crime-tracking faction's count of the player's major crimes against it (a global, in CrimeFactions' order).}
 FormList Property MinorCounts Auto Const
 {And of minor crimes.}
+FormList Property PlayerEnemyFactions Auto Const
+{The factions whose player-enemy flag is set (TES4PlayerEnemyFactions, which converted GetPCEnemyOfFaction reads).}
 FormList Property EvilFactions Auto Const
 {Stealing from these costs no karma.}
 FormList[] Property Reputations Auto Const
@@ -67,7 +69,7 @@ Int Property INFAMY = 0 AutoReadOnly
 Float Property NEAR = 8192.0 AutoReadOnly
 {How far from the player NPCs get their crime counts set: the loaded area.}
 
-Int stolen = -1
+ObjectReference robbed
 
 Function NoteKill(Actor victim, Actor killer, Int crimeStatus)
   {A kill the Story Manager reported: the player's scores karma and infamy.}
@@ -130,13 +132,16 @@ Function NoteAssault(Actor victim, Actor attacker, Int crime)
 EndFunction
 
 Function CountCrime(Actor victim, Form against, FormList counts)
-  {One more crime in counts against each crime-tracking faction of the victim (with none, against the faction `against`), then the nearby NPCs' sums.}
+  {One more crime in counts against each crime-tracking faction of the victim (with none, against the faction `against`), then the nearby NPCs' sums. A major crime also makes each of those factions the player's enemy, as FO3/FNV's crime list does; Fallout 4 itself charges only the victim's crime faction. See: docs/fork/fo4_pipeline.md#crime-faction}
   Int i = CrimeFactions.GetSize()
   While i > 0
     i -= 1
     Form tracked = CrimeFactions.GetAt(i)
     If victim && victim.IsInFaction(tracked as Faction) || !victim && tracked == against
       (counts.GetAt(i) as GlobalVariable).Mod(1.0)
+      If counts == MajorCounts
+        TES4_FalloutCrime.TES4SetEnemy(tracked as Faction, True, PlayerEnemyFactions)
+      EndIf
     EndIf
   EndWhile
   Refresh()
@@ -209,35 +214,47 @@ Float Function Within(Float value, Float low, Float high) global
   Return value
 EndFunction
 
-Function NoteItem(ObjectReference source, ObjectReference item)
-  {An item the player took: a theft, seen or not, when the game's Items Stolen rose; it costs karma unless its owner is evil.}
-  Int now = Game.QueryStat("Items Stolen")
-  Int before = stolen
-  stolen = now
-  If before < 0 || now <= before
+Function NoteItem(Form base, Int count, ObjectReference source)
+  {count of base the player got from source (None: the world): a theft costs KarmaTheft, seen or not, as FO3/FNV's steal alarm charges it, decided from the owner then (OwnerOf, Theft). A world item's owner is the one the F3NV plugin noted as the player picked it up (F3NV_Theft), so an item a script gave has none. Not a theft: from a person, bought, or a container's worthless items. A container's theft is charged once a visit. See: docs/fork/fo4_pipeline.md#steal-karma}
+  Form owner = None
+  If source
+    owner = OwnerOf(source)
+  Else
+    owner = F3NV_Theft.PickedUpOwner(base)
+  EndIf
+  If !owner || source as Actor || UI.IsMenuOpen("BarterMenu") || source && (source == robbed || base.GetGoldValue() * count <= 0)
+    Return
+  ElseIf !Theft(owner)
     Return
   EndIf
-  Form owner = OwnerOf(source, item)
-  If EvilFactions.HasForm(owner) || EvilActors.HasForm(owner) || VeryEvilActors.HasForm(owner)
-    Return
+  If source && UI.IsMenuOpen("ContainerMenu")
+    robbed = source
   EndIf
   ModKarma(KarmaTheft)
 EndFunction
 
-Function Loaded()
-  {A game was loaded: the stolen count restarts from the game's own.}
-  stolen = Game.QueryStat("Items Stolen")
+Bool Function Theft(Form owner)
+  {Whether taking what owner owns costs karma: owner is not the player, nor a faction the player is in, nor evil.}
+  Actor player = Game.GetPlayer()
+  Faction side = owner as Faction
+  If owner == player.GetActorBase() || side && player.IsInFaction(side)
+    Return False
+  EndIf
+  Return !(EvilFactions.HasForm(owner) || EvilActors.HasForm(owner) || VeryEvilActors.HasForm(owner))
 EndFunction
 
-Form Function OwnerOf(ObjectReference source, ObjectReference item)
-  {The item's owner: its container's, else its own, else the cell's.}
-  ObjectReference held = source
-  If !held
-    held = item
+Function MenuChanged(Bool open)
+  {The container menu opened or closed: a visit to a container ends.}
+  If !open
+    robbed = None
   EndIf
-  If held && held.GetActorOwner()
+EndFunction
+
+Form Function OwnerOf(ObjectReference held)
+  {The owner of what held holds: its own, else the player's cell's.}
+  If held.GetActorOwner()
     Return held.GetActorOwner()
-  ElseIf held && held.GetFactionOwner()
+  ElseIf held.GetFactionOwner()
     Return held.GetFactionOwner()
   EndIf
   Cell here = Game.GetPlayer().GetParentCell()

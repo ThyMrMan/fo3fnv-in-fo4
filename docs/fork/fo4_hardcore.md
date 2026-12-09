@@ -700,6 +700,29 @@ and Fallout4.esm through a stub writer, no plugin written):
   (`level_up/mcm/config.json`) sets `F3NV_Hardcore.Switch`, applied as the
   pause menu closes. FO3's page leaves it out. The aid item stays.
 
+<a id="survival"></a>**Built 2026-12-09, not played (D36): Survival and
+sleep.**
+- **Food needs scale with Survival.** FNV multiplies every effect of a food
+  (ENIT 0x2) but Rad Level by 1 + Survival × 0.02, needs included
+  ([healing](../reference/fallout_healing.md)). A need effect is a script
+  property, which FO4's Mod Spell Magnitude cannot reach, so
+  `F3NV_HardcoreNeed` scales it itself: `Skill`, `SkillBase` and
+  `SkillMult` (`fMagicSurvivalSkill*` ÷ 100), amount × (SkillBase +
+  Skill × SkillMult).
+- **The key split.** A need effect is keyed by effect and amount, and some
+  keys are used by food and non-food alike (Nuka-Cola is not food). A key
+  used by any food in the source chain gets the Survival properties on its
+  old record. A non-food item using such a key gets a new record keyed
+  `<key> unscaled`, so no existing FormID moves. FalloutNV.esm: 33 keys, 30
+  used by food, 8 of them shared (8 new records); Lonesome Road adds a ninth
+  (`RestoreDehydrationLevel 50`, Rushing Water). No key turns from non-food
+  only to food in a DLC.
+- **Sleep no longer heals Health in full in Hardcore.** FNV's end-of-sleep
+  heal of Health and limbs runs only outside Hardcore ([limbs](#fnv-limbs)).
+  `F3NV_Hardcore` caches Health on `OnPlayerSleepStart` beside the six limbs
+  and damages back what sleep mended. FNV's hourly trickle (under 0.01 a
+  second) is lost with it.
+
 **Not built, for later:**
 - **An existing save past the intro** gets no Hardcore item, since
   `SetHardcore` never runs for it. The console can add `FNV_HardcoreItem`.

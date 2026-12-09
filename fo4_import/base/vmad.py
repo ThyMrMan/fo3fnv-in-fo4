@@ -72,8 +72,8 @@ def package_fragments(script: str, flags: int, object_props: dict = None, value_
 
 
 def terminal_fragments(script: str, fragments: list, object_props: dict = None, scripts: list = ()) -> bytes:
-    """A TERM's VMAD (xEdit wbVMADFragmentedPERK): plain `scripts`, then `script`'s fragments [(menu item ID,
-    function)], as vanilla's."""
+    """A TERM's or PERK's VMAD (xEdit wbVMADFragmentedPERK): plain `scripts`, then `script`'s fragments [(menu item
+    ID or perk entry ID, function)], as vanilla's."""
     out = _header(len(scripts)) + b''.join(script_entry(*s) for s in scripts)
     out += struct.pack('<b', BIND_DATA) + script_entry(script, object_props, None)
     out += struct.pack('<H', len(fragments))

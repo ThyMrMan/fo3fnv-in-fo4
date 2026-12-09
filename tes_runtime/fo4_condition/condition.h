@@ -1,6 +1,7 @@
 // F3NV.dll: FNV's own rules on Fallout 4 (docs/fork/spin_offs.md#move): the weapons' starting condition and no
 // combat sprint (plugin.cpp), Damage Threshold (damage.cpp), Hardcore (hardcore.cpp), a Goodbye ending the talk
-// (talk.cpp), and the natives the casino's movie calls (gfx.cpp). The item condition API, the Pip-Boy, the
+// (talk.cpp), the natives the casino's movie calls (gfx.cpp), the player's scale sizing their collision
+// (player_scale.cpp), and a picked-up item's owner (pickup.cpp). The item condition API, the Pip-Boy, the
 // transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
@@ -52,7 +53,7 @@ void RegisterTalk(VirtualMachine *vm, void *tasks);
 // g_branchTrampoline (set up); false when not all of them.
 bool HookDamage();
 
-// Register F3NV_Damage's natives SetRules and SetBonuses.
+// Register F3NV_Damage's natives SetRules, SetBonuses and SetArmorStep.
 void RegisterDamage(VirtualMachine *vm);
 
 // ---- A hit (damage.cpp, hits.cpp; docs/fork/fo4_pipeline.md#hit-events) ----
@@ -93,6 +94,20 @@ bool HookChildCombat();
 
 // Register F3NV_Combat's native KeepFighting.
 void RegisterChildCombat(VirtualMachine *vm);
+
+// ---- The player's scale sizes their collision (player_scale.cpp; row d79 of docs/fork/fo4_found_differences.md) ----
+
+// Build the player's character controller at the player's scale while it is not 100%, as FO3 does, through
+// g_branchTrampoline (set up); false when not.
+bool HookPlayerScale();
+
+// ---- A world item's owner as the player picks it up (pickup.cpp; docs/fork/fo4_pipeline.md#steal-karma) ----
+
+// Note each world item's owner as the player picks it up (PlayerCharacter's PickUpObject slot); false when not.
+bool HookPickUp();
+
+// Register F3NV_Theft's native PickedUpOwner.
+void RegisterPickUp(VirtualMachine *vm);
 
 // ---- FNV Hardcore (hardcore.cpp; docs/fork/fo4_hardcore.md#dll) ----
 

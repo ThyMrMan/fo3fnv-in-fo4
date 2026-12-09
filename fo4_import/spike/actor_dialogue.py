@@ -23,11 +23,11 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.conversation import GOODBYE, IS_ID, PLAYER_BASE, Conversations, Hub, or_groups
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
-from fo4_import.spike.say_topics import ENGINE_TOPICS, conditions_of, with_conditions
+from fo4_import.spike.say_topics import ENGINE_TOPICS, HELLO, conditions_of, with_conditions
 from fo4_import.spike.standings import last_child
 
-#: FNV's HELLO topic, and the Story Manager's Actor Dialogue event.
-HELLO, ADIA = '000000D2', b'ADIA'
+#: The Story Manager's Actor Dialogue event.
+ADIA = b'ADIA'
 #: Fallout4.esm's Actor Dialogue event node, whose last child our quest node follows.
 EVENT_NODE = 0x021E65
 #: SCEN FNAM Begin on Quest Start and Stop Quest on End, as ConvDiamondCityGenericNPC03Scene's.

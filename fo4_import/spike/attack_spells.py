@@ -114,18 +114,24 @@ class AttackSpells:
         vmad = self.builder.scripts.vmad(0, ((RELAY, {RELAYED: fid}, {}),))
         return self.builder.scripts.effects.vmad_spell(f'FNV_{spell["EditorID"]}OnHit', vmad, DELIVERY['Touch'])
 
-    def effect_pairs(self, spell: dict, on_self: bool, victim: bool) -> bytes:
+    def effect_pairs(self, spell: dict, on_self: bool, victim: bool, conditions=None) -> bytes:
         """EFID/EFIT pairs of FNV `spell`'s effects (_effect: on the attacker when `on_self`, any range on the
-        `victim`), FNV's magnitudes, areas and durations; one left out is counted."""
+        `victim`), FNV's magnitudes, areas and durations, each followed by `conditions(spell, key)` when given (None
+        leaves that effect out); one left out is counted."""
         pairs = b''
         for key in _keys(spell):
             effect = self._effect(spell, key, on_self, victim)
-            if effect is None:
+            conds = conditions(spell, key) if conditions and effect is not None else b''
+            if effect is None or conds is None:
                 self.builder.counts[f'attack effect left out ({spell[f"{key}.EFID"]})'] += 1
                 continue
             pairs += effect_pair(effect, float(spell[f'{key}.Magnitude'] or 0), int(spell.get(f'{key}.Area') or 0),
-                                 int(spell.get(f'{key}.Duration') or 0))
+                                 int(spell.get(f'{key}.Duration') or 0)) + conds
         return pairs
+
+    def converts(self, spell: 'dict | None') -> bool:
+        """Whether any effect of FNV `spell` converts on the actor hit (_effect)."""
+        return any(self._effect(spell, key, False, True) is not None for key in _keys(spell))
 
     def explosion(self, ench: dict) -> int:
         """FNV explosion enchantment `ench` as an FO4 explosion's object effect (ENCH, as Fallout4.esm's 24 explosion

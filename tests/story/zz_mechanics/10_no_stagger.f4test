@@ -1,0 +1,89 @@
+# D53 (fo4_found_differences.md): ordinary hits stagger no one. Fallout 3 and New Vegas have no hit reaction
+# at all (FNV HitMe only picks a pain bark: docs/reference/fallout_hit_reactions.md). Fallout 4 staggers a hit
+# when clamp(weapon stagger + ATKD Stagger Offset + attacker race Size - victim race Size, 0, 4) > 0, so every
+# converted weapon copy writes Stagger None (equipment._stats) and every converted attack Stagger Offset -7
+# (creature_attacks.paced, attack_races; docs/fork/fo4_combat_feel.md#no-stagger). The player's own attacks are
+# Fallout4.esm's (offset 0 on an ordinary swing), so against Lucas Simms (the same race Size) only the weapon copy's
+# Stagger None keeps a swing from staggering.
+# How a stagger is seen: the test DLL's `staggers` (step `staggers <ref|player> [<op> <n>]`) counts each rise of
+# the actor's staggered flag (ActorState +0x0C bit 9, actor +0x134: what the IsStaggered condition reads,
+# Fallout4.exe 0x1405aad30) at the events its own animation graph raises, which all pass Actor's graph-event sink
+# (0x140cab9a0); the flag holds until the graph's staggerStop. Each ask counts afresh; a compare fails when the
+# actor raised no graph event since the last ask, because then nothing was watched.
+# A console startcombat is only a nudge, as Papyrus StartCombat is (docs/commentary/script_convert.md#startcombat-forces):
+# Fallout 4 drops it at once when the attacker is Unaggressive (CrRadroach is Aggression 0) or has no hostile
+# reaction to the target (Stockholm and Lucas share Megaton's factions). Vanilla pairs it with SetValue Aggression
+# (QF_FFDiamondCity10_001764DF), so both fights here set it first, through cf: Fallout 4's console has no actor
+# value named aggression (`setav aggression 2` answers "Item 'aggression' not found", runs of 2026-12-09), and
+# Aggression is the engine's own AVIF 000002BC (Fallout4.esm has no record of it; FFDiamondCity10's property
+# points there). Stockholm leaves his factions, so Lucas is a neutral his Aggression 2 attacks.
+# Health is set once both stand side by side, loaded, and checked: Stockholm is a leveled actor (FO3 template
+# LvlHunter, Use Stats), and a setav on him before his cell loaded did not hold (2026-12-09: he died 1 s into the
+# fight from one shot and one bash). At 10 health or less his own FO3 script (StockholmScript) does
+# `Player.PushActorAway Stockholm 25` and kills him, the push that knocks him off his tower; that authored push is
+# what staggered him on 2026-12-09, logged as the player's because the script names the player as its source.
+# He gets 100000 so it never fires; Lucas gets 1000 and his health is compared as a fraction (a raised base plus
+# the actor's own modifiers can leave GetAV above the base, which passed the old `GetAV health < 100000` with no hit).
+# No player input is needed (on 2026-12-08 the player's sledgehammer swings and every FO3 shot landed nothing).
+# The five DLC start quests are stopped: outside the vault their start boxes would pause the game mid-check.
+case no_stagger
+load f3nvtest_cg04_exit_male
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run player.setav health 100000
+run player.restoreav health 100000
+run player.moveto {Fallout3.esm:00003B46}
+wait 2
+ready 120
+run {Fallout3.esm:0001942F}.moveto {Fallout3.esm:00003B46}
+wait 2
+run {Fallout3.esm:00003B46}.setav health 1000
+run {Fallout3.esm:00003B46}.restoreav health 1000
+run {Fallout3.esm:0001942F}.setav health 100000
+run {Fallout3.esm:0001942F}.restoreav health 100000
+wait 1
+expect {Fallout3.esm:00003B46}.GetAV health >= 1000
+expect {Fallout3.esm:0001942F}.GetAV health >= 100000
+staggers {Fallout3.esm:00003B46}
+staggers {Fallout3.esm:0001942F}
+run {Fallout3.esm:0001942F}.removefromallfactions
+run {Fallout3.esm:0001942F}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 2
+run {Fallout3.esm:0001942F}.startcombat {Fallout3.esm:00003B46}
+check until 60 {Fallout3.esm:00003B46}.GetHealthPercentage < 0.995 | D53 Stockholm's hits land on Lucas Simms
+wait 10
+check staggers {Fallout3.esm:00003B46} == 0 | D53 Stockholm's hits stagger no one
+check staggers {Fallout3.esm:0001942F} == 0 | D53 Lucas's return fire staggers no one
+end
+
+# A creature's bites on the player: the radroach of 01_aggro_warns. The player draws a weapon before the count
+# so its graph has raised an event even if no bite reacted.
+case no_stagger_bites
+load f3nvtest_cg04_exit_male
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run player.setav health 300
+run player.restoreav health 300
+run coc FNV_zBoatsAndBait
+wait 2
+ready 120
+run {Fallout3.esm:00054DEE}.moveto player
+wait 2
+staggers player
+run {Fallout3.esm:00054DEE}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 2
+run {Fallout3.esm:00054DEE}.startcombat player
+check until 60 player.GetHealthPercentage < 0.995 | D53 the radroach's bites land on the player
+wait 10
+run player.cf "Actor.DrawWeapon"
+wait 2
+check staggers player == 0 | D53 the radroach's bites stagger no one
+end

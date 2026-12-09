@@ -11,9 +11,12 @@
 
 case cg03_dad
 until 120 GetStageDone FNV_CG03 5 == 1                # CG02 100 starts CG03: the start marker, the NPCs enabled
-menu 180 DialogueMenu                                 # Dad's speech (6), then his force greet (CG03DadRef.evp)
-choose 60 If you say so, Dad.                         # CG03DadChoice1: "Hey, it's not my call. Those are the rules."
-choose 60 [Leave]                                     # leaving says his GOODBYE line "Bye, Dad." (SetStage CG03 10)
+check until 30 player.GetDistance {Fallout3.esm:01D73B} < 500 | D80 start marker   # stage 0's MoveTo, after 5's fragment; set aside: D80
+unless player.GetDistance {Fallout3.esm:01D73B} < 500 | run player.moveto {Fallout3.esm:01D73B}   # CG03StartMarkerREF
+check menu 180 DialogueMenu | D80 Dad                 # Dad's speech (6), then his force greet (CG03DadRef.evp); set aside: D80
+check choose 60 If you say so, Dad. | D80 Dad         # CG03DadChoice1: "Hey, it's not my call. Those are the rules."
+check choose 60 [Leave] | D80 Dad                     # leaving says his GOODBYE line "Bye, Dad." (SetStage CG03 10)
+unless GetStageDone FNV_CG03 10 == 1 | run setstage FNV_CG03 10    # D80: his speech never came, so the run goes on
 until 60 GetStageDone FNV_CG03 10 == 1
 closed 30 DialogueMenu
 end
@@ -30,7 +33,7 @@ walk 60 {Fallout3.esm:01CE27} 200
 talk 60 {Fallout3.esm:01CE27}
 choose 60 Looks like you're having fun.               # CG03ButchChoiceSpeech
 choose 60 If you keep messing with her, the Overseer is going to come down on your gang.   # a Speech challenge, rolled (fo4_source_recording_plan.md#speech-roll)
-bye                                                   # a win: "Maybe you're right..." (01CDEC, 30) ends the talk; a loss: "I'll just be going now."
+bye                                                   # a win: "Maybe you're right..." (01CDEC, 30) ends the talk; a loss: "Get lost, Poindexter." (021495), then Tab (fo4_story_tests.md#bye-waits)
 end
 
 case cg03_brotch

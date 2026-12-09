@@ -50,6 +50,7 @@ from script_convert.patrol_scripts import patrol_psc, patrol_script_name
 from script_convert.terminal_plan import item_count, reachable_menus
 from script_convert.terminal_scripts import terminal_psc, terminal_script_name
 from script_convert.terminal_fragments import fragment_items, terminal_fragments_psc
+from script_convert.perk_fragments import perk_fragments_psc, perk_script_name, perk_work
 from script_convert.poll_interval import quest_script_delays
 from script_convert.quest_fragments import (quest_fragment_psc,
                                             scripted_count, stage_fragments)
@@ -106,6 +107,7 @@ def _new_stats() -> dict:
         'info_total': 0, 'info_ok': 0, 'info_err': 0,
         'qust_total': 0, 'qust_ok': 0, 'qust_err': 0,
         'pack_ok': 0, 'pack_err': 0, 'patrol_ok': 0, 'patrol_err': 0, 'term_ok': 0, 'term_err': 0,
+        'perk_ok': 0, 'perk_err': 0,
         'todo_count': 0, 'errors': [],
         # script name (lower) -> OBSE user-function parameter types, in order.
         # Collected AS each script converts, so the cross-script cast pass is
@@ -249,6 +251,7 @@ def _script_worker_run(job):
         'pack': (_pack_batch, ()),
         'patrol': (_patrol_batch, ()),
         'term': (_term_batch, ()),
+        'perk': (_perk_batch, ()),
     }[kind]
     batch(records, ctx['output_dir'], ctx['xref'], stats, *extra)
     stats['written'] = _drain_written()
@@ -338,7 +341,7 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
     stats['written'] = _drain_written()
     return {'initargs': initargs, 'scpt_work': scpt_work,
             'info_work': info_work, 'qust_work': qust_work,
-            'pack_work': pack_work, 'patrol_work': patrol_work, 'term_work': term_work,
+            'pack_work': pack_work, 'patrol_work': patrol_work, 'term_work': term_work, 'perk_work': perk_work(export_dir),
             'stats': stats, 'owner': owner, 'shared': shared}
 
 
@@ -430,7 +433,8 @@ def convert_all_scripts(export_dir: str, output_dir: str, workers: int = None) -
             + [('qust', c) for c in _chunk(qust_work, 8)]
             + [('pack', c) for c in _chunk(ctx['pack_work'], 48)]
             + [('patrol', c) for c in _chunk(ctx['patrol_work'], 48)]
-            + [('term', c) for c in _chunk(ctx['term_work'], 32)])
+            + [('term', c) for c in _chunk(ctx['term_work'], 32)]
+            + [('perk', c) for c in _chunk(ctx['perk_work'], 32)])
     if workers <= 1 or len(jobs) <= 2:
         _script_worker_init(*initargs)
         for job in jobs:
@@ -457,15 +461,15 @@ def _print_summary(stats: dict, ctx: dict) -> None:
     2,393 identical messages say no more than one does, and hiding them made
     a total conversion failure a number nobody could act on.
     """
-    total = sum(stats[k] for k in ('scpt_ok', 'info_ok', 'qust_ok', 'pack_ok', 'patrol_ok', 'term_ok'))
-    errs = sum(stats[k] for k in ('scpt_err', 'info_err', 'qust_err', 'pack_err', 'patrol_err', 'term_err'))
+    total = sum(stats[k] for k in ('scpt_ok', 'info_ok', 'qust_ok', 'pack_ok', 'patrol_ok', 'term_ok', 'perk_ok'))
+    errs = sum(stats[k] for k in ('scpt_err', 'info_err', 'qust_err', 'pack_err', 'patrol_err', 'term_err', 'perk_err'))
     print('\n  Script conversion complete:')
     print(f'    SCPT: {stats["scpt_ok"]}/{stats["scpt_total"]} converted')
     print(f'    INFO: {stats["info_ok"]}/{stats["info_total"]} fragments')
     print(f'    QUST: {stats["qust_ok"]}/{stats["qust_total"]} stage scripts')
     print(f'    PACK: {stats["pack_ok"]}/{len(ctx["pack_work"])} package fragments')
     print(f'    Patrol markers: {stats["patrol_ok"]}/{len(ctx["patrol_work"])} scripts')
-    print(f'    Terminals: {stats["term_ok"]}/{len(ctx["term_work"])} scripts')
+    print(f'    Terminals: {stats["term_ok"]}/{len(ctx["term_work"])}, perks: {stats["perk_ok"]}/{len(ctx["perk_work"])}')
     print(f'    Total: {total} converted, {errs} errors, {stats["todo_count"]} TODOs')
     buckets = {}
     for msg in stats['errors']:
@@ -1001,6 +1005,20 @@ def _term_batch(work: list, output_dir: str, xref: CrossRefGraph, stats: dict):
         except Exception as e:
             stats['term_err'] += 1
             stats['errors'].append(f'TERM {menus[0].get("FormID")}: {e}')
+
+
+def _perk_batch(records: list, output_dir: str, xref: CrossRefGraph, stats: dict):
+    """Write the PK_ fragment script of every perk with an activate choice (Fallout 4).
+
+    See: docs/fork/fo4_perks.md#activate
+    """
+    for rec in records:
+        try:
+            write_psc(output_dir, perk_script_name(rec['FormID']), perk_fragments_psc(rec, xref))
+            stats['perk_ok'] += 1
+        except Exception as e:
+            stats['perk_err'] += 1
+            stats['errors'].append(f'PERK {rec.get("FormID")}: {e}')
 
 
 def _qust_batch(records: list, output_dir: str, xref: CrossRefGraph,

@@ -57,14 +57,14 @@ def test_a_delayed_lambda_is_a_function_started_on_its_own_thread(convert):
     assert 'CallFunctionNoWait("TES4Lambda1", new Var[0])' in out and not any(';NE:' in line for line in out)
     body = _function(out, 'TES4Lambda1')
     assert body[0] == 'Utility.Wait(5.0000)' and body[-1] == 'bDone = 1'
-    assert _function(out, 'TES4Lambda2') == ['Utility.Wait(0.1000)', 'SomeRef.Enable()']
+    assert _function(out, 'TES4Lambda2') == ['Utility.Wait(0.1000)', 'SomeRef.EnableNoWait()']
     assert 'MiscObject Property Caps001 Auto Const' in out
 
 
 def test_call_when_waits_for_its_condition(convert):
     """The function loops until the condition lambda's expression holds."""
     out = convert(_block('CallWhen (begin function {}\nSomeRef.Enable\nend) ({} => bDone == 1)'))
-    assert _function(out, 'TES4Lambda1') == ['While !(bDone == 1)', 'Utility.Wait(0.1)', 'EndWhile', 'SomeRef.Enable()']
+    assert _function(out, 'TES4Lambda1') == ['While !(bDone == 1)', 'Utility.Wait(0.1)', 'EndWhile', 'SomeRef.EnableNoWait()']
 
 
 def test_an_event_handler_is_a_remote_event(convert):

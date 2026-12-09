@@ -8,6 +8,7 @@ import struct
 import pytest
 
 from fo4_import.spike import creature_attacks as CA
+from fo4_import.spike.attack_races import fnv_attacks, needs_pacing
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 
@@ -40,7 +41,7 @@ def test_power_directions_follow_the_groups_and_the_styles_chance():
 
 
 def test_an_attack_aimed_outside_fnvs_hit_cone_is_off():
-    """FNV only hits inside 35 degrees, so a side swipe (85) is off; a 30-degree swipe stays."""
+    """FNV hits only inside 35 degrees: an 85-degree swipe is off, 30 stays."""
     powers = CA.power_directions(DEATHCLAW, STYLE)
     assert not CA.kept(CA.ATKD.unpack(_atkd(angle=-85.0)), DEATHCLAW, powers, STYLE)
     assert CA.kept(CA.ATKD.unpack(_atkd(angle=30.0)), DEATHCLAW, powers, STYLE)
@@ -77,6 +78,17 @@ def test_power_attacks_get_fnvs_share_of_the_weighted_pick():
     assert min(normal, power) == 1.0 and 3 * power / (3 * power + 2 * normal) == pytest.approx(0.56)
     assert CA.weights(4, 1, 0.1) == pytest.approx((2.25, 1.0)) and CA.weights(2, 0, 0.5) == (1.0, 1.0)
     assert CA.power_share({'CSTD.PowerAttackChance': '0'}) == 0.0 and CA.weights(2, 2, 0.0) == (1.0, 0.0)
+
+
+def test_every_attack_is_paced_and_staggers_nothing():
+    """A kept or disabled attack has no recovery and NO_STAGGER, so a race with only a power stagger is re-paced."""
+    power = CA.ATKD.pack(2.0, 1.0, 0, CA.POWER, 0.0, 35.0, 0.0, 0.0, 0.0, 1.0, 1)
+    subs, _ = CA.attack_list([(power, b'p\0', b''), (_atkd(angle=85.0), b's\0', b'')], DEATHCLAW, STYLE)
+    datas = [CA.ATKD.unpack(d) for t, d in subrecords(subs) if t == b'ATKD']
+    assert all(d[CA.RECOVERY] == 0.0 and d[CA.STAGGER_OFFSET] == CA.NO_STAGGER for d in datas)
+    assert needs_pacing(pack_subrecord('ATKD', power)) and not needs_pacing(pack_subrecord('ATKD', CA.paced(power)))
+    assert CA.ATKD.unpack(fnv_attacks(pack_subrecord('ATKD', power) + pack_subrecord('ATKE', b'p\0'), 0.3)[0])[
+        CA.STAGGER_OFFSET] == CA.NO_STAGGER
 
 
 def test_the_attack_race_and_list_replace_the_stand_ins_where_vanilla_puts_them():

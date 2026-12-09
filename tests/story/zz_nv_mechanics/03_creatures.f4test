@@ -1,0 +1,24 @@
+# D49 (fo4_found_differences.md): a fire gecko breathes fire. FNV gives 41 fire geckos the embedded gun
+# WeapNVFireGeckoFlame (113248) or WeapNVFireGeckoYoungFlame (14F474); the gecko rig now fires it as the fire ant's
+# rig fires its flame (creature_rigs.json nvgecko `guns`: 2hlattackspin from ProjectileNode_Fire, RightHand slot),
+# and both flames are Protectron02RightArmFlamer copies, so they are creature guns
+# (docs/reference/fallout_creature_behavior.md#movement-and-attacks).
+# Source data (export\FalloutNV.esm): v19Gecko11Ref 14112F, persistent, enabled, in Vault 19 (cell 13BC28), base
+# NVCrV19FireGeckoRanged 1710AA ("Fire Gecko"), carrying 113248 and 300 of ammo 078CC1; its combat style
+# CSNVFireGeckoRanged is ranged-only, so the player's damage is the flame's.
+# Control: the gecko enters combat (01_aggro_warns' radroach never did; if this fails the checks after it say
+# nothing).
+case fire_gecko_breath
+load f3nvtest_vcg02_trudy_male
+settle 15
+run player.setav health 100000
+run player.restoreav health 100000
+run player.moveto {FalloutNV.esm:14112F}
+wait 3
+ready 120
+wait 3
+run {FalloutNV.esm:14112F}.startcombat player
+check until 20 {FalloutNV.esm:14112F}.IsInCombat == 1 | D49 control: the fire gecko fights the player
+check until 20 {FalloutNV.esm:14112F}.GetEquipped {FalloutNV.esm:113248} == 1 | D49 the fire gecko holds its flame as a gun
+check until 30 player.GetAV health < 100000 | D49 the ranged-only fire gecko's flame hurts the player
+end

@@ -14,11 +14,14 @@ import os
 import struct
 from pathlib import Path
 
+from fo4_import.app.settings import config_dir
 from fo4_import.base.build_files import moved_in
 from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.pipeline.build_inputs import MASTERS
 
 ID, NUMBER = 'id', 'n'
+#: This machine's copy of every plugin's ledger, outside any mod folder (build_ledger).
+MACHINE_DIR = config_dir() / 'ledgers'
 #: A light plugin's own object ids: LIGHT_FIRST up to LIGHT_FIRST + LIGHT_SPAN - 1 (0x001-0xFFF).
 LIGHT_FIRST, LIGHT_SPAN = 0x001, 0xFFF
 #: The ledger site of a source record made 1:1 in a light plugin, keyed by its object id in the source plugin.
@@ -33,8 +36,8 @@ class Ledger:
     """Values by kind and site, then key repr; read from and saved to `path` (None: nothing is read or kept)."""
 
     def __init__(self, path: 'Path | None' = None):
-        """The ledger at `path`; empty when it has no file yet."""
-        self.path, self.sites = (Path(path) if path else None), {}
+        """The ledger at `path`; empty when it has no file yet. save() also writes `copies`."""
+        self.path, self.sites, self.copies = (Path(path) if path else None), {}, ()
         if self.path and self.path.exists():
             for line in self.path.read_text(encoding='utf-8').splitlines():
                 kind, site, key, value = line.split('\t')
@@ -62,21 +65,47 @@ class Ledger:
             return list(self.sites.get((kind, site), {}).values())
         return [v for (k, _), keys in self.sites.items() if k == kind for v in keys.values()]
 
+    def adopt(self, other: 'Ledger') -> int:
+        """Take each of `other`'s keys this ledger lacks, unless its value is already given here (an id in the
+        ledger, a number at its site); how many."""
+        ids, taken = set(self.values(ID)), 0
+        for (kind, site), keys in other.sites.items():
+            mine = self.sites.setdefault((kind, site), {})
+            given = ids if kind == ID else set(mine.values())
+            for key, value in keys.items():
+                if key not in mine and value not in given:
+                    mine[key], taken = value, taken + 1
+                    given.add(value)
+        return taken
+
     def save(self) -> None:
-        """Write the ledger to its path (sorted lines), replacing it whole."""
+        """Write the ledger to its path and `copies` (sorted lines), replacing each whole."""
         if self.path is None:
             return
-        lines = sorted(f'{kind}\t{site}\t{key}\t{value:X}' for (kind, site), keys in self.sites.items()
-                       for key, value in keys.items())
-        partial = self.path.with_name(f'{self.path.name}.{os.getpid()}.tmp')
-        partial.parent.mkdir(parents=True, exist_ok=True)
-        partial.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-        partial.replace(self.path)
+        text = '\n'.join(sorted(f'{kind}\t{site}\t{key}\t{value:X}' for (kind, site), keys in self.sites.items()
+                                for key, value in keys.items())) + '\n'
+        for path in (self.path, *self.copies):
+            partial = path.with_name(f'{path.name}.{os.getpid()}.tmp')
+            partial.parent.mkdir(parents=True, exist_ok=True)
+            partial.write_text(text, encoding='utf-8')
+            partial.replace(path)
 
 
 def ledger_path(plugin: Path) -> Path:
     """`plugin`'s ledger, `<stem>.formids.tsv`, in its build records."""
     return moved_in(Path(plugin).with_suffix('.formids.tsv'))
+
+
+def build_ledger(path: Path, light: bool) -> 'tuple[Ledger, int]':
+    """(The ledger at `path`, given the keys it lacks from this machine's copy (MACHINE_DIR) when that copy is of a
+    plugin of the same type (`light`), and saved to both; how many keys it took). A replaced, deleted or new
+    output folder still gets the ids this machine's earlier builds of the plugin gave.
+    See: docs/fork/fo4_pipeline.md#machine-ledger
+    """
+    kept, machine = Ledger(path), Ledger(MACHINE_DIR / Path(path).name)
+    kept.copies = (machine.path,)
+    same_type = bool(machine.values(ID, ONE_TO_ONE)) == light or not machine.values(ID)
+    return kept, kept.adopt(machine) if same_type else 0
 
 
 class LedgerWriter(FO4PluginWriter):

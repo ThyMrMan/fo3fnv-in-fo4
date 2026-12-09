@@ -1,6 +1,6 @@
-"""Paced copies of Fallout 4 attack races. FO3 and FNV actors start attacks with no cooldown, so an NPC whose
-attack race (ATKR, else its race) gives an attack a Recovery Time borrows a copy of that race with every recovery 0,
-as 1,779 Fallout4.esm NPCs borrow another race's attacks through ATKR alone. The copy attacks as FNV NPCs do:
+"""Paced copies of Fallout 4 attack races. FO3 and FNV actors start attacks with no cooldown and no hit staggers, so
+an NPC whose attack race (ATKR, else its race) gives an attack a Recovery Time or a stagger borrows a copy of that
+race with every attack paced (creature_attacks.paced), as 1,779 Fallout4.esm NPCs borrow another race's attacks through ATKR alone. The copy attacks as FNV NPCs do:
 standing swings only (the plain swing, which plays FNV's left and right swings), power attacks at FNV's
 DefaultCombatstyle share.
 
@@ -10,7 +10,7 @@ See: docs/fork/fo4_combat_feel.md#attack-pace
 import struct
 
 from fo4_import.spike.combat_styles import FNV_DEFAULT
-from fo4_import.spike.creature_attacks import ATKD, POWER, RECOVERY, attacks_of, power_share, weights, with_attacks
+from fo4_import.spike.creature_attacks import ATKD, POWER, attacks_of, paced, power_share, weights, with_attacks
 from fo4_import.spike.void_actors import copy_record
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_subrecord
@@ -25,25 +25,24 @@ PLAIN_SWING = 'meleeattackstart'
 
 
 def needs_pacing(body: bytes) -> bool:
-    """Whether RACE record `body` has an attack with a Recovery Time."""
-    return any(ATKD.unpack_from(data)[RECOVERY] > 0 for tag, data in subrecords(body) if tag == b'ATKD')
+    """Whether RACE record `body` has an attack `paced` would change."""
+    return any(paced(data) != data for tag, data in subrecords(body) if tag == b'ATKD')
 
 
 def fnv_attacks(body: bytes, share: float) -> list:
-    """Each ATKD of RACE `body` as FNV NPCs attack: no recovery, MOVING_SWINGS off, and PLAIN_SWING weighted against
-    the power attacks so they take `share` of FO4's pick (creature_attacks.weights)."""
+    """Each ATKD of RACE `body` as FNV NPCs attack: paced, MOVING_SWINGS off, and PLAIN_SWING weighted against the
+    power attacks so they take `share` of FO4's pick (creature_attacks.weights)."""
     attacks = [(list(ATKD.unpack_from(a)), a, e.rstrip(b'\0').decode().lower()) for a, e, _ in attacks_of(body)]
     plain, power = weights(1, sum(v[1] > 0 and bool(v[3] & POWER) for v, _, _ in attacks), share)
     out = []
     for values, atkd, event in attacks:
-        values[RECOVERY] = 0.0
         if event in MOVING_SWINGS:
             values[1] = 0.0
         elif event == PLAIN_SWING:
             values[1] = plain
         elif values[1] > 0 and values[3] & POWER:
             values[1] = power
-        out.append(ATKD.pack(*values) + atkd[ATKD.size:])
+        out.append(paced(ATKD.pack(*values) + atkd[ATKD.size:]))
     return out
 
 

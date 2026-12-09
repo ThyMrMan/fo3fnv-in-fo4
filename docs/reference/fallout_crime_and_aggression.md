@@ -38,6 +38,7 @@ calls ✔): 0 Steal, 1 Pickpocket, 2 Trespass, 3 Attack, 4 Murder.
 | Crime | What happens | Mark |
 |---|---|---|
 | Steal | **fKarmaModStealing −5** if the owner is not evil, charged **whether or not anyone saw**. Then up to **iStealWarnings 2** warnings; then the owner says Steal; a second theft the same day makes the owner attack (`ReactToCrime`). The owner's factions get a minor crime. Also charged for hacking an owned terminal. | ✔ |
+| Steal: what counts | The steal alarm (FNV 0x8bfa40) takes the owner passed in, else the reference's owner (`GetOwner` 0x567790: its own, else an encounter zone's, else its cell's, for every base but activators and doors). The karma is charged unless the owner is a faction with the evil flag (0x47d7c0) or an NPC whose base Karma is evil or very evil (0x47e040), or the source passes virtual check +0x134 (◇ is an actor). **Not a theft** when the taker owns it (0x5785e0): no owner, the owner is the taker's base, or a faction the taker is in (the rank read there is not used). **Containers** (0x75b750): the container menu sums the value of the items taken that the container's owner owns or no one owns (0x75e240), less what is put back, and on closing runs the steal alarm **once** when that sum is above 0; never for an actor's inventory. A using-item activation (0x5e9360) applies the same owner test and −5. | ✔ (the world pickup's caller was not found; TTW's −5 for Moira's whiskey, cell-owned, shows it) |
 | Pickpocket | Each attempt on a non-evil target costs −5 karma, caught or not. Caught: a Pickpocket crime and a minor faction crime; again the same day: attack. iPickPocketWarnings 2 (no reader in FO3). Chance (FO3 0x57e0a0) = 40 + 0.6 × the player's Sneak − 0.6 × the target's Sneak − 0.5 × the amount (◇ value or count), within fPickPocketMin/MaxChance 5/85 (75). | ✔; formula ✔ FO3 |
 | Assault | Witnesses sharing a Track Crime faction with the victim say Assault and join; others respond if hostile to the attacker, else say AssaultNoCrime. Anyone cared: a major crime, else minor. | ✔ |
 | Murder | Witnesses who care say Murder and attack if they should help the victim (`GetShouldHelp` 0x8b0970); others attack if hostile or helping, else MurderNoCrime. Major crime. The player is marked a murderer unless the victim is in an evil faction. Killing an owned creature is an assault on its owner. | ✔ |
@@ -144,10 +145,10 @@ cooldown (checked in `IsPlayerEnemy` 0x647400) ✔.
 
 | Rule | FNV / FO3 | FO4 | Ours |
 |---|---|---|---|
-| Who hears a crime | Every Track Crime faction of the victim | One faction: the victim's CRIF, else the owner's; never by Track Crime | Factions keep Track Crime (`spike/factions.py`), but **no NPC gets a CRIF** (`stand_in_fields`: CRIF dropped, nothing writes one) |
+| Who hears a crime | Every Track Crime faction of the victim | One faction: the victim's CRIF, else the owner's; never by Track Crime | Factions keep Track Crime (`spike/factions.py`); each actor's CRIF is its first Track Crime faction with a reputation, else its first, and a major crime makes every Track Crime faction of the victim the player's enemy ([crime faction](../fork/fo4_pipeline.md#crime-faction), in code, not built) |
 | Result | Victim angry 3 days; faction PC-enemy; no bounty | Crime faction attacks on sight, 24 h; no gold in vanilla | Factions take vanilla's no-gold values ([factions](../fork/fo4_pipeline.md#factions)) |
 | Karma and infamy | Engine | — | `spike/standings.py` (Kill and CrimeGold story events) ([standings](../fork/fo4_pipeline.md#standings)) |
-| Steal karma | −5 seen or not | — | −5 on a rise in FO4's Items Stolen stat (only counts a theft FO4 calls one) |
+| Steal karma | −5 seen or not, by the owner | — | −5 by the owner when taken: the container's, else the item's own (read by F3NV.dll as the player picks it up), else the cell's ([steal karma](../fork/fo4_pipeline.md#steal-karma)) |
 | Friendly fire | Friend 4 / 0, Ally never / 3 | The same settings and values | Engine's: matches |
 | Aggression, Confidence, Assistance | Tiers 0–3, 0–4, 0–2 | The same enums | Copied (`actor_data.aidt`, `aidt_tiers`, `assistance`) |
 | Aggro radius | One radius: warn, then attack within radius × 0.5 ✔ | Warn / Warn-Attack / Attack radii | **One radius in all three** (`aggro_radius`) |
@@ -157,12 +158,16 @@ cooldown (checked in `IsPlayerEnemy` 0x647400) ✔.
 
 1. **Crime has no crime faction on our NPCs.** FO4 charges a crime to one
    faction, the victim's CRIF (it must be a member), else the item's owner's
-   ✔; Track Crime is never read. Ours writes no CRIF, so an assault charges
-   no faction: only the victim fights; a theft of a faction-owned item still
-   reaches that faction. FNV anger spreads through every Track Crime
-   faction of the victim. Lever: set CRIF to the NPC's first Track Crime
-   faction it belongs to (FNV keeps no separate crime faction). Check in a
-   run: assault a Goodsprings settler before and after.
+   ✔; Track Crime is never read. Ours wrote no CRIF, so an assault charged
+   no faction: only the victim fought; a theft of a faction-owned item still
+   reached that faction. FNV anger spreads through every Track Crime
+   faction of the victim. In code (not built): CRIF is the actor's first
+   Track Crime faction with a reputation, else its first, and the assault
+   and kill events make every Track Crime faction of the victim the
+   player's enemy ([crime faction](../fork/fo4_pipeline.md#crime-faction)).
+   An alarm raised from inside a fight is no crime in FO4 (0xc6dab0 returns
+   when the victim is already hostile), which matters for scripted alarms.
+   Check in a run: assault a Goodsprings settler before and after.
 2. **Aggro-radius actors attack without warning** ✔: inside the Attack
    radius FO4 starts combat at once, and ours writes FNV's one radius into
    all three. FNV warns first (attack within half: ✔ in FO3's exe and the FNV
@@ -171,9 +176,11 @@ cooldown (checked in `IsPlayerEnemy` 0x647400) ✔.
    1000); the 0.5 is FNV's fGuardPackageAttackRadiusMult, which FO4 also
    carries (0.5) but was not seen reading. Affects
    398 FNV creatures (dogs, geckos …) and 10 NPCs.
-3. **Steal karma** depends on FO4 calling it a theft; FNV charges −5 for
-   taking any owned item from a non-evil owner, seen or not. FO4's steal
-   threshold 0 should make every owned item count ◇.
+3. **Steal karma** is decided by the owner now (D4, not built): FNV
+   charges −5 for taking any owned item from a non-evil owner, seen or
+   not. A world item's own owner, which Papyrus can't read once it is
+   taken, comes from F3NV.dll's pickup hook
+   ([steal karma](../fork/fo4_pipeline.md#steal-karma)).
 4. **Friendly fire matches**: the same settings and values in both engines.
 5. **Cooldown differs**: FNV's victim stays angry 3 days; FO4's faction
    enmity clears after 24 h (the bounty stays) and its crime records after

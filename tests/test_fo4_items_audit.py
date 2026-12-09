@@ -40,7 +40,7 @@ def _list_builder(**maps) -> SimpleNamespace:
     scripts = SimpleNamespace(messages={'MsgA': {'FormID': '00000050'}}, message=lambda edid: 0x03000050)
     return SimpleNamespace(counts=collections.Counter(), scripts=scripts, written=written,
                            writer=SimpleNamespace(add_record=lambda sig, rec: written.append(rec)),
-                           fnv_id=lambda f: 0x03000000 | int(f, 16), **maps)
+                           fnv_id=lambda f: 0x03000000 | int(f, 16), **{'globals': {}, **maps})
 
 
 def _flst(fid: int, *entries: int) -> tuple:

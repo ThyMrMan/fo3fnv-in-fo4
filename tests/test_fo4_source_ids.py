@@ -1,5 +1,6 @@
 """FormIDs across plugins: a dependent source's master byte, and a master build's ledger (base.source_ids)."""
 
+import collections
 import struct
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,7 +13,8 @@ from fo4_import.base.master_overrides import added_perk_entries, drop_unchanged,
 from fo4_import.base.source_ids import SourceIds, built_plugins, dependent_masters, master_ledgers
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record, pack_quest, pack_topic
 from fo4_import.spike import list_adds
-from fo4_import.spike.cell import COPY_SITE, CellBuilder
+from fo4_import.spike.cell import COPY_SITE, CellBuilder, held_content
+from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE
 from fo4_import.spike.say_once import SayOnce
 from script_convert.pipeline import pack_wstring
 from tes5_import.base.tes5_reader import subrecords, walk
@@ -191,6 +193,25 @@ def test_a_game_record_the_built_game_left_out_is_the_dlcs_own_copy():
     assert CellBuilder.fnv_id(builder, 0x01000850) == 0x04000850 and builder.top == 0x851
     assert CellBuilder.fnv_id(builder, 0x00000900) == 0x03000900
     assert copy >> 24 == writer.own_index and copy == writer.derive_formid(COPY_SITE, '00000901')
+
+
+def test_a_game_actor_the_dlc_overrides_is_held_at_the_id_the_games_ledger_gave_it(tmp_path):
+    """A DLC override of a game creature ref (Point Lookout's Mirelurks) is held at the actor the game build made
+    (its ledger id), not at the FNV object id, so master_overrides keeps the DLC's persistent copy."""
+    game = LedgerWriter(masters=FO4_MASTERS[:3], is_esm=True)
+    game.use_ledger(Ledger(ledger_path(tmp_path / 'FalloutNV.esm')))
+    actor = game.derive_formid(MADE_SITE, ACHR_KEY.format('0003E492'))
+    game.ledger.save()
+    dlc = LedgerWriter(masters=FO4_MASTERS, is_esm=True)
+    dlc.use_master_ledgers(master_ledgers(FO4_MASTERS, (tmp_path,)))
+    export = tmp_path / 'export'
+    export.mkdir()
+    (export / 'ACRE.txt').write_text('---RECORD_BEGIN---\nSignature=ACRE\nFormID=0003E492\nRecordFlags=1024\n'
+                                     'NAME=0003A6FB\n---RECORD_END---\n', encoding='utf-8')
+    builder = SimpleNamespace(built=['FalloutNV.esm'], ids=SourceIds(['FalloutNV.esm'], FO4_MASTERS, dlc.own_index),
+                              writer=dlc, bases={}, counts=collections.Counter())
+    held_content(builder, export)
+    assert builder.held == {0x03 << 24 | actor & 0xFFFFFF, None}
 
 
 def test_a_game_record_naming_a_dlc_record_is_kept_added_to_at_run_time_or_dropped(tmp_path):

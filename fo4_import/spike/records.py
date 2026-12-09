@@ -486,11 +486,13 @@ def pack_coed(condition: 'float | None') -> bytes:
     return b'' if condition is None else pack_subrecord('COED', struct.pack('<IIf', 0, 0, condition))
 
 
-def pack_leveled(sig: str, fid: int, edid: str, chance_none: int, flags: int, entries: list) -> bytes:
-    """A leveled list `sig` (LVLI, LVLN): chance none, flags, entries [(level, FormID, count[, condition])] (LVLO,
-    12 bytes, then a COED when the entry has a condition)."""
+def pack_leveled(sig: str, fid: int, edid: str, chance_none: int, flags: int, entries: list, glob: int = 0) -> bytes:
+    """A leveled list `sig` (LVLI, LVLN): chance none, flags, the GLOB whose value replaces chance none (LVLG, 0:
+    none), entries [(level, FormID, count[, condition])] (LVLO, 12 bytes, then a COED when the entry has a
+    condition)."""
     subs = _bounded(edid, (0,) * 6) + pack_subrecord('LVLD', bytes([chance_none])) + pack_subrecord(
-        'LVLM', b'\0') + pack_subrecord('LVLF', bytes([flags])) + pack_subrecord('LLCT', bytes([len(entries)]))
+        'LVLM', b'\0') + pack_subrecord('LVLF', bytes([flags])) + (pack_u32('LVLG', glob) if glob else b'')
+    subs += pack_subrecord('LLCT', bytes([len(entries)]))
     subs += b''.join(pack_subrecord('LVLO', struct.pack('<HHIHBB', e[0], 0, e[1], e[2], 0, 0)) +
                      pack_coed(e[3] if len(e) > 3 else None) for e in entries)
     return pack_fo4_record(sig, fid, 0, subs)

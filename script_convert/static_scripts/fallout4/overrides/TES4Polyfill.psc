@@ -127,19 +127,27 @@ EndFunction
 
 ; fallout4: new
 Function PushActorAway(ObjectReference akSource, Actor akTarget, Float afForce) Global
-  {FNV's PushActorAway. Fallout 4 never ragdolls the player by script (every vanilla push is the player's on an NPC) and its get-up can drop the player through the ground, so the player is staggered as Fallout4.esm's PerkStagger (0x1D33D6) does; anyone else is pushed. See docs/fork/fo4_pipeline.md#attack-spells}
+  {FNV's PushActorAway. Fallout 4 never ragdolls the player by script (every vanilla push is the player's on an NPC) and its get-up can drop the player through the ground, so the player is staggered as Fallout4.esm's PerkStagger (0x1D33D6) does; anyone else is pushed with FNV's force for afForce. See docs/fork/fo4_pipeline.md#attack-spells}
   If akSource == None || akTarget == None
     Return
   EndIf
   Bool staggered = akTarget == Game.GetPlayer()
+  Float force = PushForce(akTarget, afForce)
   If Tracing()
-    TraceWrite("push", TraceName(akSource) + "|" + TraceName(akTarget) + "|" + afForce + "|staggered " + staggered)
+    TraceWrite("push", TraceName(akSource) + "|" + TraceName(akTarget) + "|" + afForce + "|force " + force + "|staggered " + staggered)
   EndIf
   If staggered
     (Game.GetFormFromFile(0x001D33D6, "Fallout4.esm") as Spell).Cast(akSource, akTarget)
   Else
-    akSource.PushActorAway(akTarget, afForce)
+    akSource.PushActorAway(akTarget, force)
   EndIf
+EndFunction
+
+; fallout4: new
+Float Function PushForce(Actor akTarget, Float afForce) Global
+  {The impulse FO3/FNV's PushActorAway gives n = afForce: (fKnockbackAgilBase 1 + fKnockbackAgilMult -0.008 x Agility x 10) x (fKnockbackDamageBase 50 + fKnockbackDamageMult 10 x n), uncapped; Fallout 4's native takes the impulse as given. See docs/reference/fallout_hit_reactions.md#fnv}
+  Float agility = akTarget.GetValue(AV("Agility"))
+  Return (1.0 - 0.08 * agility) * (50.0 + 10.0 * (afForce as Int))
 EndFunction
 
 ; fallout4: replaces ForceCombatNow 8c58cc5780a8af03fadc8b3d12810637906ad569
@@ -661,13 +669,36 @@ Function EvaluatePackage(Actor akActor) Global
 EndFunction
 
 ; fallout4: new
+Quest Function PlayingQuest(Scene akScene) Global
+  {The quest owning akScene while it plays, else None: every read of a scene's state goes through here. A converted dialogue scene (F3NV_TraceScene) answers from its fragments with no call on the scene, as its script object unbinds when it ends; any other scene by IsPlaying and GetOwningQuest.
+  See: docs/commentary/script_convert.md#unbound-current-scene}
+  F3NV_TraceScene traced = akScene as F3NV_TraceScene
+  If traced
+    Return traced.OwnerWhilePlaying()
+  ElseIf akScene && akScene.IsBoundGameObjectAvailable() && akScene.IsPlaying()
+    Return akScene.GetOwningQuest()
+  EndIf
+  Return None
+EndFunction
+
+; fallout4: new
+Scene Function CurrentScene(ObjectReference akRef) Global
+  {akRef's current scene while it plays (PlayingQuest), else None.}
+  Scene current = akRef.GetCurrentScene()
+  If PlayingQuest(current)
+    Return current
+  EndIf
+  Return None
+EndFunction
+
+; fallout4: new
 Scene Function NpcChat(Actor akActor) Global
   {The scene akActor is in when it is an FO3/FNV chat between two NPCs: its quest's Speaker (alias 0) and Listener (alias 1000) both hold an NPC in that scene, akActor one of them. None otherwise.}
   Scene chat = akActor.GetCurrentScene()
-  If !chat
+  Quest owner = PlayingQuest(chat)
+  If !owner
     Return None
   EndIf
-  Quest owner = chat.GetOwningQuest()
   ReferenceAlias speaker = owner.GetAlias(0) as ReferenceAlias
   ReferenceAlias listener = owner.GetAlias(1000) as ReferenceAlias
   If !speaker || !listener
@@ -689,7 +720,7 @@ EndFunction
 Function EndChatOnNewPackage(Scene akChat, Actor akActor, Package akBefore) Global
   {After EvaluatePackage on akActor: if within 1 s its package is no longer akBefore while akChat (its NPC chat) still plays with it, the chat stops.}
   Int tries = 0
-  While tries < 5 && akChat.IsPlaying() && akActor.GetCurrentScene() == akChat
+  While tries < 5 && PlayingQuest(akChat) && akActor.GetCurrentScene() == akChat
     If akActor.GetCurrentPackage() != akBefore
       akChat.Stop()
       If Tracing()
@@ -929,6 +960,18 @@ Function StartCannibal(Actor akEater, ObjectReference akCorpse) Global
     If akEater == Game.GetPlayer()
       SourceState().Ate(akCorpse)
     EndIf
+  EndIf
+EndFunction
+
+; fallout4: new
+Function StartMisterSandman(Actor akKiller, ObjectReference akSleeper) Global
+  {FO3/FNV StartMisterSandman: akKiller kills akSleeper in its sleep, as Fallout4.esm's own Mister Sandman perk does
+  (PRKF_MisterSandman_0004B258: the feed animation, then the kill). See docs/fork/fo4_perks.md#activate}
+  Actor sleeper = akSleeper as Actor
+  If akKiller && sleeper
+    akKiller.StartVampireFeed(sleeper)
+    Utility.Wait(3.0)
+    sleeper.Kill(akKiller)
   EndIf
 EndFunction
 
@@ -1383,11 +1426,11 @@ EndFunction
 
 ; fallout4: new
 Function SetBroadcastState(ObjectReference akStation, Bool abOn) Global
-  {FNV SetBroadcastState on a radio station: enables its reference to broadcast, disables it to stop. See docs/fork/fo4_radio.md#broadcast-state}
+  {FNV SetBroadcastState on a radio station: enables its reference to broadcast, disables it to stop. The transmitter has no 3D, so the enable must not wait for it. See docs/fork/fo4_radio.md#broadcast-state}
   If !akStation
     Return
   ElseIf abOn
-    akStation.Enable()
+    akStation.EnableNoWait()
   Else
     akStation.Disable()
   EndIf
@@ -1494,7 +1537,8 @@ Bool Function Talking(ObjectReference akHolder, ObjectReference akSpeaker, Scene
     Return True
   EndIf
   Scene current = akHolder.GetCurrentScene()
-  Return current && current != akScene && current.IsPlaying() && current.GetOwningQuest() == akScene.GetOwningQuest()
+  Quest playing = PlayingQuest(current)
+  Return playing && current != akScene && playing == akScene.GetOwningQuest()
 EndFunction
 
 ; fallout4: new
@@ -1513,11 +1557,11 @@ EndFunction
 Bool Function InConversation(ObjectReference akSpeaker, Quest akOwner) Global
   {Whether akSpeaker is in a conversation: the scene the last OpenConversation opened for it still plays, it is in a playing scene of akOwner, or it is the dialogue gate's speaker and the talk goes on (PlayerIsInDialogue).}
   F3NV_State kept = SourceState()
-  If kept.Opener == akSpeaker && kept.Opened && kept.Opened.IsPlaying()
+  If kept.Opener == akSpeaker && PlayingQuest(kept.Opened)
     Return True
   EndIf
-  Scene current = akSpeaker.GetCurrentScene()
-  If current && current.IsPlaying() && current.GetOwningQuest() == akOwner
+  Quest playing = PlayingQuest(akSpeaker.GetCurrentScene())
+  If playing && playing == akOwner
     Return True
   EndIf
   Return kept.Talker == akSpeaker && PlayerIsInDialogue()
@@ -1741,9 +1785,9 @@ EndFunction
 
 
 ; fallout4: new
-Function ShowBarterMenu(Actor akVendor) Global
-  {FNV ShowBarterMenu, usually run as a line ends: the vendor's talk scene stopped (its dialogue menu closes), then the barter menu once that menu has closed (2 s at most), so barter does not open over the talk.}
-  Scene talk = akVendor.GetCurrentScene()
+Function ShowBarterMenu(Actor akVendor, Int aiPercent = 0) Global
+  {FNV ShowBarterMenu N, usually run as a line ends: the vendor's talk scene stopped (its dialogue menu closes), then the barter menu once that menu has closed (2 s at most), so barter does not open over the talk. While it is open the player's TES4BarterShift (FalloutHelpers.esl 0x82B) holds N, clamped to 100 either way, which the combat rules perk's barter entries read: buying x (1 - N / 100), selling x (1 + N / 100). See docs/fork/fo4_pipeline.md#barter-prices}
+  Scene talk = CurrentScene(akVendor)
   If talk
     talk.Stop()
   EndIf
@@ -1752,7 +1796,24 @@ Function ShowBarterMenu(Actor akVendor) Global
     Utility.WaitMenuMode(0.1)
     waited += 0.1
   EndWhile
+  ActorValue shift = Game.GetFormFromFile(0x0000082B, "FalloutHelpers.esl") as ActorValue
+  Actor player = Game.GetPlayer()
+  If aiPercent > 100
+    aiPercent = 100
+  ElseIf aiPercent < -100
+    aiPercent = -100
+  EndIf
+  player.SetValue(shift, aiPercent as Float)
   akVendor.ShowBarterMenu()
+  waited = 0.0
+  While !UI.IsMenuOpen("BarterMenu") && waited < 2.0
+    Utility.WaitMenuMode(0.1)
+    waited += 0.1
+  EndWhile
+  While UI.IsMenuOpen("BarterMenu")
+    Utility.WaitMenuMode(0.5)
+  EndWhile
+  player.SetValue(shift, 0.0)
 EndFunction
 
 

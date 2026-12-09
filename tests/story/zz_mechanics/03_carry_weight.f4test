@@ -1,0 +1,15 @@
+# D28 (fo4_found_differences.md): carry weight is Fallout 3's. Fallout3.esm: fAVDCarryWeightsBase 150 +
+# Strength x fAVDCarryWeightMult 10; FO4's base is 200. At Strength 5 both should read 200 (FO4's own: 250).
+case carry_weight
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run player.forceav strength 5
+wait 2
+check expect player.GetAV Strength == 5 | D28 Strength 5
+check expect player.GetAV CarryWeight == 200 | D28 carry weight 150 + 5 x 10
+end

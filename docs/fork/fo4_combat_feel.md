@@ -42,10 +42,10 @@ Items 1 to 6 are built since ([first pass](#built)); 7 is open.
 3. **Difficulty multipliers.** FO4's damage-by and damage-to multipliers per
    difficulty are its own; FNV's (`fDiffMultHPByPC*`, `fDiffMultHPToPC*`)
    are not written.
-4. **V.A.T.S. time.** FNV pauses while you pick targets; FO4 nearly freezes
-   time to `fVATSTimeMultTargetSelect` (0.04). The V.A.T.S. menu reads it
-   through a state table (0x2541230, invisible to the xref tool) into the
-   global timer; it also sets the player's `ActionPointsRateMult`. The damage the player takes in
+4. **V.A.T.S. time.** FNV pauses while you pick targets. What sets FO4's
+   world time in target select is not found; `fVATSTimeMultTargetSelect`
+   (0.04) sets the player's `ActionPointsRateMult` there (D63; an earlier
+   reading through the state table 0x2541230 took it for the time). The damage the player takes in
    V.A.T.S. is FO4's (`fVATSPlayerDamageMult` 0.1). The hit chance is FO4's
    Perception and distance formula (`fVATSChance*`), not FNV's skill-based
    one.
@@ -57,9 +57,10 @@ Items 1 to 6 are built since ([first pass](#built)); 7 is open.
    whether it scales their damage and accuracy is unchecked.
 
 Staying FO4's (accepted drift): reload, fire and melee animation speed
-(FO4's clips), jump and camera feel, stagger in place of FNV's flinches,
-the V.A.T.S. camera and kill cams, FO4's core combat AI (pathing, cover
-search).
+(FO4's clips), jump and camera feel, the V.A.T.S. camera and kill cams,
+FO4's core combat AI (pathing, cover search). Not stagger: FNV has no hit
+reaction at all, so no converted actor's hit staggers
+([no stagger](#no-stagger)).
 
 ## <a id="plan"></a>Plan
 
@@ -142,6 +143,15 @@ After the play test:
     or 2 (FO3) (D15). FNV's `fActionPointsRestoreRate` is not carried: FO4
     reads its own differently, and its regen already matches FNV's (D28);
   - `iXPBumpBase` 75 → 150 (D18);
+  - kills (D18, built 2026-12-09, not played): `fXPDeathRewardHealthThreshold`
+    0.25 → 0.40 from `iXPDeathRewardHealthThreshold` 40 (a percent,
+    `PERCENT_CARRIED`), and `fXPModMult` 0.03 → 0 (`SOURCE_RULES`: FO3/FNV
+    give no XP per Intelligence); the rewards are a perk's
+    ([kill XP](../reference/fallout_leveling.md#kill-xp));
+  - barter (D20, fixed in code, not built): not carried but set,
+    `fBarterMin`/`fBarterMax`/`fBarterBuyMax`/`fBarterSellMax` all 1, so the
+    combat rules perk carries the source's Barter prices
+    ([barter prices](fo4_pipeline.md#barter-prices));
   - `fAVDCarryWeightBase` (FO4's name) ← `fAVDCarryWeightsBase` 150, FO4's
     exe 200 (D28);
   - falls: `fJumpFallHeightMult` 0.025, `Exponent` 1.65, `Min` 600, each on
@@ -177,6 +187,57 @@ After the play test:
     the mine's own shooter trigger it only when the setting is above 0.
     ◇ FNV's reader was not read; the setting's name and the source plugins'
     1 are the evidence.
+  - respawn (D33, in code 2026-12-09, not built): `iHoursToRespawnCell`
+    168 → 72 and `iHoursToRespawnCellCleared` 480 → 72. FO3 and FNV have one
+    timer for every cell (FalloutNV.exe default 72,
+    `fnv_decomp` `generated/global_object_initializers2.cpp:181`; Fallout3.exe
+    72 at 0x11095f8; neither ESM sets it), so the cleared timer takes it too.
+    Fallout4.exe's own defaults are 72 / 144; Survival still multiplies both
+    through its globals;
+  - level jitter (D33): `iCalcLevelAdjustUp` / `Down` 0 → 1 (FalloutNV.exe 1 / 1,
+    `global_object_initializers2.cpp:193` / `:190`; Fallout3.exe 1 / 1 at
+    0x1109758 / 0x110974c, read by its leveled-level function 0x75bb90 as a
+    counter cycling −1, 0, +1). Fallout4.exe's defaults are 1 / 1 too; only
+    Fallout4.esm zeroes them;
+  - level modifier (D33, in code 2026-12-09, not built): `fLeveledActorMult`
+    Easy / Medium / Hard 0.4 / 0.7 / 1.0 → 0.5 / 0.75 / 1.25 and `VeryHard`
+    1.25 → 2.0 from `Boss` (both source ESMs). Both exes index a four-setting
+    table by the placed actor's XLCM and take floor(level × mult), at least 1
+    ([level modifier](../reference/fallout_leveled_lists.md#level-modifier));
+  - discovery XP (D41): `iXPRewardDiscoverMapMarker` 20 → 10 (both source ESMs
+    10; Fallout3.exe reads it where a marker is discovered, 0x934cbd);
+  - <a id="breath"></a>breath (D35): FO3 and FNV give
+    `fActorSwimBreathBase` 10 + Endurance × `fActorSwimBreathMult` 0.5 seconds
+    (Fallout3.exe 0x602110; neither ESM sets them; FalloutNV.exe the same
+    defaults). FO4 gives `fActorSwimBreathTime` (35, exe only) through perk entry
+    Mod Breath Timer (0; Fallout4.exe 0x6ce81b, any actor). So
+    `fActorSwimBreathTime` takes the base and the combat rules perk adds
+    Endurance × the mult on entry 0 (`combat_feel.Breath`): 10.5–15 s, 12.5 at
+    Endurance 5, for the player and every converted actor;
+  - pickpocket (D21): Fallout4.exe 0x6c9630 sums the same-named terms FO3 does
+    (Fallout3.exe 0x57e0a0): actor skill base + mult × the thief's stat, target
+    base + mult × the victim's, amount base + mult × value, plus a weight term
+    FO3/FNV lack, then clamps to min / max. Carried by name: `ActorSkillBase` 20
+    → 40, `TargetSkillBase` 20 → 0 (the two bases still add to 40),
+    `AmountMult` −0.1 → −0.5, `MinChance` 0 → 5, `MaxChance` 90 → 85,
+    `AmountBase` 0; `fPickPocketWeightMult` −4 → 0, since the source has no
+    weight term. Not carried: `ActorSkillMult` / `TargetSkillMult` (0.6 / −0.6
+    of Sneak in FO3/FNV; FO4's stats are Agility and Perception, 1–10);
+  - lock XP (D21): `fLockpickXPReward` Easy / Average / Hard / VeryHard 5 / 10 /
+    15 / 20 → 30 / 40 / 50 / 60 from `iXPRewardPickLock` of the same name (both
+    source ESMs; Fallout4.exe's own defaults are the same numbers). FO4's Novice
+    tier holds FNV's levels 0 and 25, so a Very Easy lock pays Easy's 30 (FNV
+    20). Hacking XP is not carried: FO4 has no per-tier setting, only
+    `fHackingExperienceBase` × a difficulty table (0xb125bf → 0x6ced10);
+  - AP regen (D15): `fCombatActionPointsRegenRateMult` 0.75 → 1 (exe only):
+    neither source game slows regen in combat (Fallout3.exe 0x7f1ce0).
+    FO3's flat 4 AP a second does not convert: FO4's regen is ActionPointsRate
+    % of max AP a second, so no setting gives a flat rate; with FO3's pool
+    (65 + 2 × Agility) it is 4.0–5.1 a second;
+  - not carried, no difference (D76): FO3, FNV and FO4 all compute a leveled
+    lock as level + (int) `fLeveledLockMult` × level, capped at 99
+    (Fallout4.exe 0x2a35da `cvttss2si`, Fallout3.exe 0x5e9af0, FalloutNV
+    `extradataobjects.cpp:248`); 1.5 everywhere, no ESM sets it.
   These are global: Fallout 4's own content runs on them too.
 - **Player health.** FNV: base + (Endurance + offset) × 20 + (level − 1) × 5
   (0x6436E0); FO4: base + Endurance × `fAVDHealthStartEndMult` + (level − 1)
@@ -193,9 +254,11 @@ After the play test:
 - **Difficulty.** Nothing written: FO4's five non-Survival `fDiffMultHPByPC*`
   and `fDiffMultHPToPC*` defaults are FNV's numbers (2/1.5/1/0.75/0.5 and the
   reverse). Survival keeps FO4's.
-- **V.A.T.S.** `fVATSTimeMultTargetSelect` 0.02 (Fallout4.esm 0.04; FNV
-  pauses): target select runs world time at half FO4's rate, nearer FNV's
-  pause; `fVATSPlayerDamageMult` FNV's 0.75 (FO4 0.1). FNV's skill reaches
+- **V.A.T.S.** `fVATSTimeMultTargetSelect` is no longer written (D63,
+  2026-12-09): FO4 reads it only for the player's AP regen in target select
+  (the mechanics session's FO4 combat page), so the 0.02 written before
+  halved AP regen there and did not slow the world; Fallout4.esm's 0.04
+  applies. `fVATSPlayerDamageMult` FNV's 0.75 (FO4 0.1). FNV's skill reaches
   V.A.T.S. through spread; Mod VATS Hit Chance (123) multiplies by
   1 − `fWobbleToSkillConversion` × (1 − skill / 100) when the worn weapon has
   that skill's keyword: × 0.5 at skill 0, × 1 at 100. FNV's spread enters
@@ -222,7 +285,50 @@ After the play test:
     race, `F3NV_<race>Paced`, with every recovery 0, through ATKR
     (`attack_races.AttackRaces`), as 1,779 Fallout4.esm NPCs borrow a race's
     attacks through ATKR alone (114 GhoulRace NPCs borrow HumanRace's).
-    The copy is the whole race record, written once per plugin.
+    The copy is the whole race record, written once per plugin;
+  - <a id="no-stagger"></a>a hit staggers in FO4 when clamp(weapon stagger
+    + ATKD Stagger Offset + attacker race Size − victim race Size, 0, 4) is
+    over 0 (0xe38100 → 0x6cbb50, [D1 plan](fo4_d1_kendall_plan.md)). FNV and
+    FO3 have no hit reaction at all
+    ([hit reactions](../reference/fallout_hit_reactions.md#ours)), so every
+    weapon copy writes Stagger None and `paced` also writes Stagger Offset
+    −7 (`creature_attacks.NO_STAGGER`: the largest weapon stagger, 4, plus
+    the largest Size difference, 3), so no converted actor's hit staggers.
+    A race whose only change is a stagger is copied too
+    (`attack_races.needs_pacing`, in code 2026-12-08, not built). Of
+    Fallout4.esm's 41 races with attacks, 13 had a recovery and were
+    already copied; the other 28 are copied when an NPC attacks as one.
+    Their 698 entries had offsets −1 (5), 0 (510), +1 (179, the power
+    attacks), +2 (4). The player's own attacks (Fallout4.esm's Player and
+    HumanRace) are not ours to change, so the player's power attacks still
+    stagger.
+  - <a id="bash-stagger"></a>A bash takes the same path (read in
+    Fallout4.exe): HitData populate 0xe38100 calls 0x6cb910, which adds
+    the weapon's stagger (form +0x2a0, or its instance data) to the
+    attacker's current attack's Stagger Offset (attack data +0x34) and
+    hands it to 0x6cbb50 (race Sizes, perk entry points 0x21 and 0x22,
+    clamp 0–4). No bash GMST or bash-only stagger enters; the one extra is a
+    stagger of 0 raised to 1 when the attacker is the player. A gun bash is
+    the race's `meleeAttackGun`, so a converted NPC's bash is 0 + −7 + Size
+    difference: none. Built 2026-12-09: Lucas Simms and Stockholm borrow
+    `F3NV_HumanRacePaced` (all 27 entries −7, `meleeAttackGun` and
+    `meleeAttackBashStart` included) and their rifles have Stagger None.
+    Every NPC_ that fights is paced: FO3 1,910 of 2,002 NPC_ and FNV 3,620 of
+    3,666 attack only with −7; the rest are holotape and radio speaker
+    actors on plain HumanRace (80, 36) and actors on races with no attacks
+    (12, 10).
+  - A scripted push is not a hit. `PushActorAway` (0xd46ab0) ragdolls the
+    actor, or, when it cannot be ragdolled, staggers it at
+    clamp(force + 1 − Size, 0, 4) through 0xc92870. In the
+    [no stagger case](../../tests/story/zz_mechanics/10_no_stagger.f4test)
+    on 2026-12-09 the one stagger was FO3's own: at 10 health or less
+    `StockholmScript` runs `Player.PushActorAway Stockholm 25` and kills
+    him (it knocks him off his tower), which our trace logs as the player's
+    push. He was that low because the case set his health before his cell
+    loaded and, a leveled actor (template `LvlHunter`, Use Stats), he did
+    not keep it; the case now sets health once both actors are loaded and
+    checks it, and sets Aggression through `cf "Actor.SetValue"` on AVIF
+    000002BC, since the console has no actor value named aggression.
 
   Not changed: FO4's blocking (FNV blocks about as often). Three runs with
   Defensive 0 on every style removed Kendall's blocks and recoils but not
@@ -259,6 +365,69 @@ After the play test:
     `weaponSwing` within 0.2 s and back-to-back swings hit 0.65 s apart
     (before: never under 1.12 s). He still swings only 2–5 times a fight,
     so the clips are not what held D1 back.
+
+- <a id="healing-skills"></a>**Stimpaks scale with Medicine, FNV food with
+  Survival (built 2026-12-09, not played; D36).** Code:
+  `spike/healing_skills.py`, parts of `combat_perk.py`'s perk.
+  - FNV (`magiccaster.cpp` 4607–4626): an item with the Medicine flag
+    (ALCH ENIT 0x4) multiplies every effect by
+    `fMagicMedicineSkillBase` (1) + Medicine ÷ 100 × `fMagicMedicineSkillMult`
+    (2.0). A food (0x2) does the same with the Survival pair (Mult 2.0 in
+    FalloutNV.esm) on every effect except actor value 54 (Rad Level). The
+    caster can be any actor.
+  - FO3 has the same Medicine rule (Fallout3.esm sets
+    `fMagicMedicineSkillMult` 2.0). Its food is not scaled (Fallout3.exe
+    0x995f06, [healing](../reference/fallout_healing.md)).
+  - **Why not FO4 entry 6 (Mod Recovered Health).** Fallout4.exe calls it
+    once, at 0xcc923c in the actor value regeneration-rate function, for
+    Health and the owner tab only. It scales natural regeneration and
+    nothing else; its only vanilla user is `DogmeatSuppressRegen`. It never
+    touches an item.
+  - **FO4's own route is entry 29 (Mod Spell Magnitude), as Medic and Party
+    Girl use.** Tabs: owner, spell, effect. Tab 1 tests
+    `EPMagic_SpellHasKeyword` (693), which matches the item's own KWDA
+    (Party Girl's `ObjectTypeAlcohol`) as well as its effects' keywords.
+  - Built: consumables carry `FNV_MedicineItem` / `FNV_FoodItem` by their
+    ENIT flag. The player's perk gets, per scaled flag, Multiply Value base
+    (left out at 1.0), then Multiply 1 + Actor Value Mult on the skill
+    (`TES4Medicine`, `TES4Survival`) with mult ÷ (100 × base). The food entry
+    adds tab 2 `GetIsID != <each Rad Level effect>`. FNV gets both entries,
+    FO3 Medicine only. The scaling sits on the perk, so it is the player's
+    alone (FNV scales any caster).
+  - Hardcore need amounts are script properties, which Mod Spell Magnitude
+    cannot reach: [Hardcore survival](fo4_hardcore.md#survival).
+  - **Left wrong:** FNV entry 12 (Mod Recovered Health) converts to FO4 entry
+    6, but FNV's also scales item healing (Better Healing, ×1.2 "from all
+    sources"). The item part is lost.
+- <a id="derived-stats"></a>**Strength melee damage, Endurance poison
+  resistance, armor and gun speed (built 2026-12-09, not played; D28).**
+  Code: `spike/derived_stats.py`.
+  - **Melee damage.** FNV adds actor value 17 (MeleeDamage) flat for weapon
+    types 1, 2 and 13 (`combatformulas.cpp` 2219–2225); the derived value is
+    (STR + 0) × 0.5 in both plugins. FO4 instead multiplies by
+    1 + `fAVDMeleeDamageMult` (0.1) × STR. Built: `fAVDMeleeDamageMult` 0,
+    and entry 35 (Mod Weapon Damage) Add Actor Value Mult Strength × 0.5 on
+    a melee or thrown weapon (plus Add Value offset × mult when the offset
+    is not 0).
+  - **Poison resistance.** (END + `fAVDPoisonResistEnduranceOffset` −1) ×
+    `fAVDPoisonResistEnduranceMult` 5, the same in both exes. Built: the
+    perk carries the ability `FNV_DerivedStats`, one PoisonResist +5 effect
+    per Endurance step `GetValue Endurance >= n`, n 2–10.
+  - **Speed (FNV only).** `gameplayformulas.cpp` FUN_00647d10: the item in
+    slot 2 (UpperBody) slows by `fMoveHeavyArmorPenalty` 0.15 (BMDT general
+    flag 0x80) or `fMoveMediumArmorPenalty` 0.075 (0x08). A drawn
+    two-handed gun slows by `fMove2HBigPenalty` 0.1 (Handle, Launcher) or
+    `fMove2HRPenalty` 0.1 (rifles). Holstered, the character moves at
+    `fMoveNoWeaponMult` 1.1 × (1 − armor). Built: `FNV_BodyArmorHeavy` /
+    `Medium` on body armor; the player rules' SpeedMult effects add the
+    exact differences, tested with `IsWeaponOut` and `WornHasKeyword`.
+    Entry 97 (Mod Drawn Weapon Weight Speed Effect) is Set 0, which turns
+    off FO4's weight slowdown (Fallout4.exe 0xcb2638:
+    f' = (1 − f)(1 − v ÷ 100) + f; `PowerArmorPerk` uses it the same way).
+  - **Not built:** NPC speed (each actor has its own SpeedMult base); sneak
+    speed (FNV ×0.57 against FO4's movement types); crippled legs; FO3's
+    speed rule (`fMoveEncumEffect` 0.4, `fMoveWeightMax` 150, a weight rule
+    not traced).
 
 ## <a id="questions"></a>Open questions
 

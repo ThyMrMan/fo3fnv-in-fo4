@@ -29,12 +29,37 @@ keywords for conditions (`spike/type_tests.py`) ✔.
 |---|---|---|---|
 | Walks | 1,526 | from the template race | ✔ |
 | No Low Level Processing | 1,323 | dropped | ✔ |
-| **Can't Open Doors** | 563 | **every rig race takes its template's flags** (`rig/records.py:156`): 11 rigs on MoleratRace (Can't Open Doors, Tilt, No Combat In Water), 2 on ProtectronRace | ✔ |
-| **Swims** | 190 | dropped; mole-rat rigs get No Combat In Water | ✔ |
+| **Can't Open Doors** | 563 | set or cleared on the rig race by most of its creatures (below) | ✔ |
+| **Swims** | 190 | set or cleared on the rig race by most of its creatures (below) | ✔ |
+| No Combat in Water | 0 on rig creatures | cleared on every rig race (MoleratRace and ProtectronRace set it) | ✔ |
 | Flies | 77 (48 robots, cazadors, blowflies, ravens) | dropped; FO4 sets it only on VertibirdRace, the cazador is a ground actor held in the air | ✔ / ◇ harmless |
 | Allow PC Dialogue | 170 | carried to the rig race | ✔ |
 | Immobile | 50 | root speed 0 ([fo4_own_rig](../fork/fo4_own_rig.md)) | ✔ |
 | Not Pushable / No Knockdowns / No VATS Melee | 25 / 7 / 10 | dropped (copied creatures keep only Essential, Respawn, PC Level Mult, Is Ghost, Invulnerable: `spike/actor_data.py`) | ✔ |
+
+**Rig race flags** (`creatures.rig_race_flags`). FO4 keeps these on the race, FO3/FNV on each creature, and one rig
+race carries every creature whose model (its Model/Animation template's) is in the rig's folder. Each flag is
+set when more than half of them set it, else cleared: Swims (ACBS bit 4 → RACE 0x40) and No Combat in Water
+(bit 18 → 0x800) read from the creature's Model/Animation source, Can't Open Doors (bit 22 → 0x100000) from its
+Base Data source, as xEdit's template flags place them. Allow PC Dialogue is added when any own-model creature
+talks, never cleared. The two water flags are independent in vanilla: Fallout4.esm sets both on humans and dogs,
+Swims alone on mirelurks and Liberty Prime, No Combat In Water alone on most creatures; Can't Open Doors on 18 of
+45 races, the mole rat's among them.
+
+Measured on the exports (creatures on the race; before → after):
+
+| Race | FNV | FO3 | Before | After | Creatures that disagree |
+|---|---|---|---|---|---|
+| FNVSporeCarrier | 13 | — | NCW, Doors | none | — |
+| FNVCentaur | 17 | 3 | NCW, Doors | none | FO3 `MS03Centaur` can't |
+| FNVGiantRat, FNVNightstalker | 31, 38 | — | NCW, Doors | Swims, Doors | 2 nightstalker spawns don't swim |
+| FNVGiantAnt | 39 (31 can't) | 21 (13) | NCW, Doors | Doors | dead, demo and audio ants, `ShalebridgeBlackAnt`, `EvergreenAntSoldierGladiator` |
+| FNVMantis | 29 (23 can't) | — | NCW, Doors | Doors | the six `V22` scripted mantises |
+| FNVSecuritron | 50 (3 can't) | — | NCW, Talk | Talk | `Lucky38Securitron`, `…MkI`, `Lucky38OUTERSecuritron` can't |
+| Gecko, cazador, queen ant, raven, spore plant | 54, 21, 11, 3, 2 | queen ant 3 | NCW, Doors | Doors | — |
+
+Every FNV rig race changes (13; Old World Blues' build 7, its brainbot too), FO3's 3. No record is added or
+renumbered.
 
 ## Movement and attacks
 
@@ -44,19 +69,17 @@ keywords for conditions (`spike/type_tests.py`) ✔.
 | Dodging | style dodge chance → FO4 Dodge / Circle / Fallback (`combat_styles.py`) | FO4 rolls CSGD Dodge Threat Chance (style +0x48, lerp fCombatDodgeChanceMin 0 / Max 1; 0x101d560, roll at 0xf14c70); Circle and Fallback are dueling fields, not dodge. The clip comes from the IDLE tree under AACT `ActionDodge` 00042651 (11 roots; events `dodgeLeft` / `dodgeRight` / `dodgeBack`), so a rig dodges only with such an IDLE its graph knows; ours have none. FNV's gecko had no dodge clips either ◇ | ✔ / ◇ that DodgeThreat fires ActionDodge |
 | Burrowing | none in FO3 / FNV | FO4 tunneling off by `DisableTunnelingKeyword` | ✔ |
 | Ranged | inventory guns; style weapon restriction; clip by the gun's animation type | table guns in their own slots (`creature_rigs.json` `guns`), fired by ActionFireSingle/Auto; played: ants, centaurs, spore plants, securitron | ✔ |
-| **Fire gecko breath** | `WeapNVFireGeckoFlame` / `…YoungFlame` on 41 CREA, 14 on the ranged-only `CSNVFireGeckoRanged` | **`nvgecko` has no `guns` entry**, though its folder has `2hlattackspin`, `2hlaim`, `2hlequip` clips | ✔ |
+| **Fire gecko breath** | `WeapNVFireGeckoFlame` / `…YoungFlame` on 41 CREA, 14 on the ranged-only `CSNVFireGeckoRanged` | wired as the fire ant's: `nvgecko`'s `guns` entry fires `2hlattackspin` from `ProjectileNode_Fire` in the RightHand slot (what `derive.derived` works out from the folder too), and both flames stand in as `Protectron02RightArmFlamer` copies (`replacements.json`), so they are creature guns, not playable flamers | ✔ table; ◇ untried in game |
 
 ## Summary for the run session
 
-1. **Fire geckos don't breathe fire**: 41 FNV creatures; the rig has the
-   clips but no `guns` entry in `creature_rigs.json` (also "Not done" in
-   fo4_spikes).
-2. **Mole-rat template rigs can't open doors**: about 91 FNV creatures that
-   open doors in FNV (spore carriers 58, centaurs 17, giant ants 10, mantis
-   6). Lever: set or clear the race's Can't Open Doors from the CREA flag.
-3. **Nightstalkers and giant rats (97) lose Swims** and gain No Combat In
-   Water ◇ won't follow into water.
-4. Rushing is dropped by design; the centaur (100) and securitron (20× rush
+1. Fire geckos breathe fire through the rig's gun, as fire ants do (41 FNV
+   creatures; needs a `--creatures-only --only nvgecko` rebuild).
+2. Doors and water follow most of each rig race's creatures (table above):
+   spore carriers and centaurs open doors, giant rats and nightstalkers
+   swim, and no rig race keeps No Combat In Water. Giant ants, mantises
+   and securitrons keep their majority; the few that disagree are listed.
+3. Rushing is dropped by design; the centaur (100) and securitron (20× rush
    distance) lose the most.
-5. Not Pushable (11 spore plants) and No Knockdowns are dropped; Flies has no
+4. Not Pushable (11 spore plants) and No Knockdowns are dropped; Flies has no
    FO4 counterpart.

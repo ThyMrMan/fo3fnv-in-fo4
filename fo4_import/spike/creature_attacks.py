@@ -37,8 +37,10 @@ from tes5_import.base.writer import pack_subrecord
 HIT_CONE = 35.0
 #: FO4 ATKD (xEdit): damage, chance, spell, flags, attack/strike angle, stagger, knockdown, recovery, AP, offset.
 ATKD = struct.Struct('<2f2I6fi')
-#: ATKD's Recovery Time field: FO3 and FNV start attacks with no cooldown (docs/fork/fo4_combat_feel.md#attack-pace).
-RECOVERY = 8
+#: ATKD's Recovery Time and Stagger Offset fields (docs/fork/fo4_combat_feel.md#attack-pace).
+RECOVERY, STAGGER_OFFSET = 8, 10
+#: A Stagger Offset no hit staggers past: weapon stagger (at most 4) + it + the race Size difference (at most 3).
+NO_STAGGER = -7
 #: FO4 attack flags: power, charge.
 POWER, CHARGE = 0x4, 0x8
 #: The tags the attack list goes before (vanilla NPC_ order after RNAM/WNAM/ANAM).
@@ -173,11 +175,11 @@ def attack_list(attacks: list, groups: frozenset, style: dict, spell: int = 0) -
 
 
 def paced(atkd: bytes) -> bytes:
-    """ATKD `atkd` with no Recovery Time.
+    """ATKD `atkd` as FO3/FNV attack: no Recovery Time, and a Stagger Offset (NO_STAGGER) no hit staggers past.
     See: docs/fork/fo4_combat_feel.md#attack-pace
     """
     values = list(ATKD.unpack_from(atkd))
-    values[RECOVERY] = 0.0
+    values[RECOVERY], values[STAGGER_OFFSET] = 0.0, NO_STAGGER
     return ATKD.pack(*values) + atkd[ATKD.size:]
 
 

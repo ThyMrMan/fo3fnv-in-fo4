@@ -5,10 +5,12 @@
   (level - 1) x (Endurance x fHealthEnduranceMult + fHealthEnduranceOffset). FNV's mults go on FO4's settings
   (HEALTH_SETTINGS); the base difference (FNV's player record against FO4's player and race PRPS) and FNV's
   offset term are the ability's Health.
-- Speed: the ability's SpeedMult brings Player_Default_MT's forward run to FNV's fMoveBaseSpeed x fMoveRunMult.
-- V.A.T.S.: target selection runs world time at VATS_SLOW, nearer FNV's pause; the player takes FNV's
-  fVATSPlayerDamageMult.
-- CARRIED: the settings both games read by the same formula take the source game's value.
+- Speed: the ability's SpeedMult brings Player_Default_MT's forward run to FNV's fMoveBaseSpeed x fMoveRunMult, and
+  New Vegas's armor, gun and holster terms on that (derived_stats.speed_pairs).
+- V.A.T.S.: the player takes FNV's fVATSPlayerDamageMult; target select keeps FO4's time.
+- CARRIED: the settings both games read by the same formula take the source game's value; SOURCE_RULES and
+  Breath set what the source game's formula lacks or adds.
+- Barter: FO4's price factor and limits set aside for the combat rules perk's (barter.SETTINGS).
 - Melee: an NPC starts an attack in any direction (START_CONE), as FNV checks no cone before a swing.
 Difficulty needs nothing: FO4's five non-Survival multipliers are FNV's numbers.
 
@@ -19,30 +21,49 @@ import struct
 
 from fo4_import.base.support_records import pack_gmst
 from fo4_import.pipeline.export_index import export_records
+from fo4_import.spike.barter import SETTINGS as BARTER_SETTINGS
 from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.creature_speed import forward_run
+from fo4_import.spike.derived_stats import speed_pairs
 from fo4_import.face.tint import HUMAN_RACE
+from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike.perks import SPELL_TEMPLATE, pack_spell
+from fo4_import.spike.weapon_skills import av_param
 from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from tes5_import.character_data_falloutnv import game_of
 
 #: FO4 health settings -> the FNV setting giving its value (None: 0, the level term's Endurance part).
 HEALTH_SETTINGS = {'fAVDHealthStartEndMult': 'fAVDHealthEnduranceMult', 'fHealthEnduranceMult': None,
                    'fHealthEnduranceOffset': 'fAVDHealthLevelMult'}
-#: FO4's V.A.T.S. target-select time mult (Fallout4.esm 0.04; FNV pauses) and its damage setting.
-VATS_SLOW, VATS_TIME, VATS_DAMAGE = 0.02, 'fVATSTimeMultTargetSelect', 'fVATSPlayerDamageMult'
+#: The player's V.A.T.S. damage setting.
+VATS_DAMAGE = 'fVATSPlayerDamageMult'
 #: Melee start rules FNV lacks: no cone (180 / 15, the least ATKD strike angle), no post-attack wait while pathing.
 START_CONE = {'fCombatAttackStrikeAngleMult': 12.0, 'fCombatAttackAnimationDrivenDelayTime': 0.0}
 #: FO4's V.A.T.S. critical meter charge, 0: criticals are FNV's roll (docs/fork/fo4_pipeline.md#crit-meter).
 CRIT_CHARGE = {'fVATSCriticalChargeBase': 0.0, 'fVATSCriticalChargeMult': 0.0, 'fVATSCriticalChargeBonusMult': 0.0}
-#: FO4 setting <- the source's alike: gore, limbs, AP, XP, carry, falls, jump, trespass warnings, own mines.
+#: FO4 setting <- the source's read alike (docs/fork/fo4_combat_feel.md#carried-settings).
 CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iCombatExplodePartChance', 'iMessTorsoExplodeChance',
                                        'fCombatPlayerLimbDamageMult', 'fAVDActionPointsBase', 'fAVDActionPointsMult',
                                        'iXPBumpBase', 'fJumpHeightMin', 'fAITrespassWarningTimer',
-                                       'iProjectileMineShooterCanTrigger')},
-           'iTrespassWarnings': 'iGuardWarnings',
+                                       'iProjectileMineShooterCanTrigger', 'iHoursToRespawnCell', 'iCalcLevelAdjustUp',
+                                       'iCalcLevelAdjustDown', 'iXPRewardDiscoverMapMarker',
+                                       'fAIMinGreetingDistance', 'fAIGreetingTimer', 'fLeveledActorMultEasy',
+                                       'fLeveledActorMultMedium', 'fLeveledActorMultHard',
+                                       *(f'fPickPocket{part}' for part in ('ActorSkillBase', 'TargetSkillBase',
+                                                                           'AmountBase', 'AmountMult', 'MinChance',
+                                                                           'MaxChance')))},
+           'iTrespassWarnings': 'iGuardWarnings', 'iHoursToRespawnCellCleared': 'iHoursToRespawnCell',
+           'fActorSwimBreathTime': 'fActorSwimBreathBase', 'fLeveledActorMultVeryHard': 'fLeveledActorMultBoss',
+           **{f'fLockpickXPReward{tier}': f'iXPRewardPickLock{tier}' for tier in ('Easy', 'Average', 'Hard', 'VeryHard')},
            **{f'{fall}{who}': fall for fall in ('fJumpFallHeightMult', 'fJumpFallHeightExponent', 'fJumpFallHeightMin')
               for who in ('', 'NPC')}, 'fAVDCarryWeightBase': 'fAVDCarryWeightsBase'}
+#: FO4 setting <- the source's percent read alike (docs/reference/fallout_leveling.md#where-xp-comes-from).
+PERCENT_CARRIED = {'fXPDeathRewardHealthThreshold': 'iXPDeathRewardHealthThreshold'}
+#: FO4 terms the source games lack: pickpocket weight, combat AP regen cut, XP per INT, melee x STR (derived_stats).
+SOURCE_RULES = {'fPickPocketWeightMult': 0.0, 'fCombatActionPointsRegenRateMult': 1.0, 'fXPModMult': 0.0,
+                'fAVDMeleeDamageMult': 0.0}
+#: FO4 entry point Mod Breath Timer, Add Actor Value Mult, the owner's tab (no vanilla perk uses it).
+BREATH_TIMER, ADD_AV, BREATH_TABS = 0, 5, 1
 #: FO4 actor values Health and SpeedMult; Fallout4.esm's player base record and default movement type.
 HEALTH, SPEED_MULT, PLAYER, PLAYER_MOVEMENT = 0x2D4, 0x2DA, 0x7, 'Player_Default_MT'
 #: derive_formid sites (key: the setting's EditorID; the ability's EditorID).
@@ -56,8 +77,9 @@ def fo4_settings(fnv: dict) -> dict:
     """{FO4 GMST EditorID: value} carrying FNV's `fnv` settings (fnv_settings)."""
     out = {fo4: float(fnv.get(name, 0.0)) if name else 0.0 for fo4, name in HEALTH_SETTINGS.items()}
     carried = {fo4: int(fnv[name]) if fo4[0] == 'i' else float(fnv[name]) for fo4, name in CARRIED.items() if name in fnv}
-    return {**out, VATS_TIME: VATS_SLOW, VATS_DAMAGE: float(fnv.get(VATS_DAMAGE, 0.1)), **CRIT_CHARGE, **START_CONE,
-            **carried}
+    carried.update({fo4: float(fnv[name]) / 100.0 for fo4, name in PERCENT_CARRIED.items() if name in fnv})
+    return {**out, VATS_DAMAGE: float(fnv.get(VATS_DAMAGE, 0.1)), **CRIT_CHARGE, **START_CONE,
+            **BARTER_SETTINGS, **SOURCE_RULES, **carried}
 
 
 def prps_value(subs: dict, av: int) -> float:
@@ -98,12 +120,29 @@ def attack_speed_base(builder) -> int:
     return fid
 
 
+class Breath:
+    """The combat rules perk's Mod Breath Timer entry: FO4's breath (fActorSwimBreathTime, carried from the
+    source's base) plus Endurance x the source's fActorSwimBreathMult, as FO3/FNV time it.
+    See: docs/fork/fo4_combat_feel.md#breath
+    """
+
+    def __init__(self, settings: dict, helper_index: int):
+        """The source's `settings` (fnv_settings); FO4's Endurance."""
+        self.mult, self.endurance = settings.get('fActorSwimBreathMult', 0.0), actor_value_form('Endurance', helper_index)
+
+    def entries(self) -> list:
+        """[(DATA, tabs, parameters)]: + Endurance x the mult; none without a mult."""
+        if not self.mult or self.endurance is None:
+            return []
+        return [(bytes([BREATH_TIMER, ADD_AV, BREATH_TABS]), {}, av_param(self.endurance, self.mult))]
+
+
 class PlayerRules:
     """The player's ability: FNV's base health and speed against FO4's."""
 
     def __init__(self, builder, export_dir, fnv: dict):
         """Read FNV's player record and Fallout4.esm's player, race and movement type."""
-        self.builder, self.fnv = builder, fnv
+        self.builder, self.fnv, self.game = builder, fnv, game_of(str(export_dir))
         player = next(r for r in export_records(export_dir, 'NPC_') if int(r['FormID'], 16) == PLAYER)
         self.fnv_base = float(player.get('DATA.BaseHealth', 0) or 0)
         self.fo4_base, self.fo4_run = 0.0, 0.0
@@ -123,15 +162,18 @@ class PlayerRules:
         return {HEALTH: health, SPEED_MULT: speed}
 
     def write(self) -> 'int | None':
-        """Write the ability on Fallout4.esm's constant effects; its FormID, None with nothing to change."""
-        constants, pairs = self.builder.perks.constants, b''
-        for av, magnitude in self.values().items():
+        """Write the ability on Fallout4.esm's constant effects, New Vegas's speed rule among them (speed_pairs); its
+        FormID, None with nothing to change."""
+        constants, pairs, values = self.builder.perks.constants, b'', self.values()
+        for av, magnitude in values.items():
             effect = constants.get((av, False, True)) or constants.get((av, False, False))
             if not effect or abs(magnitude) < 0.01:
                 self.builder.counts[f'player rule left out ({av:X})'] += not effect
                 continue
-            pairs += pack_subrecord('EFID', struct.pack('<I', effect))
-            pairs += pack_subrecord('EFIT', struct.pack('<fII', magnitude, 0, 0))
+            pairs += effect_pair(effect, magnitude, 0, 0)
+        speed = constants.get((SPEED_MULT, False, True)) or constants.get((SPEED_MULT, False, False))
+        if speed and self.game == 'falloutnv':
+            pairs += speed_pairs(self.builder, self.fnv, speed, 100.0 + values.get(SPEED_MULT, 0.0))
         if not pairs:
             return None
         fid = self.builder.writer.derive_formid(SITES['SPEL'], ABILITY)

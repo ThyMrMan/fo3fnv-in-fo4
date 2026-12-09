@@ -22,7 +22,8 @@
       "AttackLeft": "h2hattackleft.kf",
       "AttackRight": "h2hattackright.kf",
       "AttackPower": "h2hattackpower.kf",
-      "AttackForwardPower": "h2hattackforwardpower.kf"
+      "AttackForwardPower": "h2hattackforwardpower.kf",
+      "RangedAttack": "2hlattackspin.kf"
     },
     "attacks": {
       "AttackLeft": [
@@ -67,7 +68,14 @@
       "Bip01 Pelvis",
       "Bip01 Spine4",
       "Bip01 R UpperArm"
-    ]
+    ],
+    "guns": {
+      "RangedAttack": [
+        "RightHand",
+        [],
+        "ProjectileNode_Fire"
+      ]
+    }
   },
   "creatures\\nightstalker": {
     "project": "FNVNightstalker",

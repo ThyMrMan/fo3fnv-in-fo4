@@ -374,6 +374,94 @@ of `AbFortifyStrength` with the Hide in UI flag (0x8000) and magnitude 0.
 `FNV_<perk>_Held` is the spell; its effect FormID is keyed by the perk's
 EditorID. A held test keeps HasPerk.
 
+## <a id="activate"></a>Activate choices, leveled lists, buy prices, skill points (built 2026-12-08, not yet played)
+
+[D39](fo4_found_differences.md#d39). Code: `fo4_import/spike/perks.py`
+(`_params`, `_vmad`), `script_convert/perk_fragments.py`.
+
+- **Activate (FNV 27 → FO4 14).** Mirrors vanilla Cannibal01: DATA
+  `0e 09 02` (entry 14, Add Activate Choice, 2 tabs: owner, target), the
+  tabs, EPFT 4, EPFB, EPF2 the button label, EPF3 the script flags, no EPFD.
+  The script stage writes `PK_<FormID>` (`extends Perk Hidden`) with one
+  `Fragment_Entry_NN(ObjectReference akTargetRef, Actor akActor)` per FNV
+  activate effect, converting its result script with `akTargetRef` as the
+  implicit subject, as terminals do. The perk's VMAD is xEdit's
+  `wbVMADFragmentedPERK`, the TERM layout byte for byte, so it is
+  `terminal_fragments` with the EPFB entry id as the index. Without the
+  converted script the effect is left out and counted. Vanilla
+  MisterSandman01 calls `StartVampireFeed`, waits 3 s and kills; FNV's
+  `StartMisterSandman` is `TES4Polyfill.StartMisterSandman`, which does the
+  same. `StartCannibal` already existed.
+- **Add Leveled List On Death (FNV 21 → FO4 9),** function 8, EPFT 3, EPFD
+  the converted LVLI (left out, counted, when the list is not converted). No
+  FO4 master uses entry 9, so the tab count comes from Fallout4.exe: the
+  entry point table at 0x2F07200 (32-byte stride), filled by the initializer
+  near 0x8A3B0, gives entry 9 the same 2-tab block (Perk Owner, Target) as
+  entries 8 and 14; `ENGINE_TABS`. The +0x18 field is the function kind
+  (1 leveled list, 2 activate).
+- **Buy price (FNV 17 → FO4 Mod Buy Prices 8),** Master Trader's ×0.75; FO4's
+  barter reads entry 8 for the buy price.
+- **Educated (FNV 10)** → an ability raising the helper actor value
+  `SkillPointsBonus` (0x845); `F3NV_CharacterRules.TopUp` adds it to each
+  level's skill points. Only Add Value converts; Logan's Loophole's Set
+  Value 0 is left out, counted.
+- **Hoarder (FNV 22, carry weight)** → an ability on `CarryWeight`, as
+  vanilla StrongBack01.
+
+Blast radius (each export's PERKs through `Perks._effects`): FalloutNV.esm
+5 activate choices (Cannibal, Dine and Dash, Ghastly Scavenger, Mister
+Sandman, Robotics Expert) and Educated; Fallout3.esm 3 activates, 2 leveled
+lists (Contract Killer, Lawbringer), Master Trader, Educated; the FO3 DLCs
+the same; Honest Hearts adds Tribal Wisdom; Old World Blues Hoarder, Them's
+Good Eating, X-13 Robot Compliance; Lonesome Road Certified Tech.
+
+Still open, no clean lever: Mysterious Stranger (28; vanilla's perk has no
+effects, the engine tests the perk itself, so it needs `AddPerk
+MysteriousStranger01` by script); Lead Belly's water (26;
+`RadResistIngestion` covers food too); Meltdown (46) and Super Slam (52)
+need a designed spell and chance on Apply Combat Hit Spell (51); Pack Rat
+(55) and Heavyweight (73), FO4 has no item-weight entry we have verified;
+weapon strength requirement (53) is never read; detection (69-71).
+
+## <a id="alignment"></a>Alignment tests (GetIsAlignment; built 2026-12-09, not yet played)
+
+[D39](fo4_found_differences.md#d39). Code: `fo4_import/spike/alignments.py`,
+`character_data_falloutnv.actor_alignments`. Found by `zz_mechanics/08_perks`
+`contract_killer`: Contract Killer's and Lawbringer's victim tabs are
+GetIsAlignment (FO3/FNV 474), which `ctda_fnv_remap.py` passed through as
+FO4's 473. FO4's function exists (xEdit `wbDefinitionsFO4`) but FO4's NPC_
+has no karma field, so it never matched and no ear or finger dropped.
+
+- **Actors carry a keyword.** Each converted NPC and creature whose karma
+  (ACBS, followed through Use Traits templates and leveled lists whose
+  entries agree, the same rule the kill karma lists use) sorts it very evil,
+  evil, good or very good by the game's `fAlign*` thresholds gets
+  `FNV_AlignmentVeryEvil`, `…Evil`, `…Good` or `…VeryGood` (type-keyword site,
+  hashed from the EditorID). Neutral actors get none. A template actor whose
+  FO4 template flags take Keywords gets its template's, the same as FO3/FNV
+  take karma with Traits. This follows the creature type keywords
+  ([type-tests](#type-tests)), FO4's own way of marking actor categories.
+- **A test becomes HasKeyword** on the same subject; Neutral is "none of the
+  four" (four ANDed `== 0` tests, so it cannot sit inside an OR group; then
+  the record is left out, counted like any unconvertible condition).
+  Negation becomes the opposite comparison, OR'd.
+- **The player has no keyword.** A test on a line's Target (the player FO3/FNV
+  dialogue speaks to) or on the player reference reads `GetActorValue Karma`
+  in the band (`<= −750`, `−750 < k <= −250`, `−250 < k < 250`,
+  `250 <= k < 750`, `>= 750`), which the dialogue converter already turns into
+  the karma global (`KARMA_READS`).
+
+Blast radius (exports, 2026-12-09): 9 GetIsAlignment conditions in 7
+records. Fallout3.esm: Contract Killer (Good or Very Good) and Lawbringer
+(Evil or Very Evil) on the victim, INFO 000ABFE0 (speaker Good) and 000ABFE1
+(speaker Neutral). FalloutNV.esm: 3 Legate Lanius lines (00159694, 00159695
+Very Evil, 0015944A Very Good) on the target: the karma global. No FO3 or
+FNV DLC has one; no package or quest does. Actors given a keyword (upper
+bound, before what the build converts): Fallout3.esm 1,441 (NPC_ 663 evil,
+454 good, 13 very evil, 7 very good; CREA 304 evil), FalloutNV.esm 1,540
+(NPC_ 714 evil, 290 good, 32 very evil, 10 very good; CREA 482 evil, 12
+good). Only new KYWD records and KWDA entries; no existing FormID moves.
+
 ## <a id="census"></a>Census (2026-10-20)
 
 Sources: the FalloutNV.esm export (`export/FalloutNV.esm/PERK.txt`), FNV's
@@ -424,10 +512,8 @@ explosion radius 72 → Mod Player Explosion Scale 100.
   ([stat abilities](#stat-abilities)); Stonewall and Hit the Deck stay drift.
 - Activate (27, 5: Cannibal, Mister Sandman, Robotics Expert, Ghastly
   Scavenger) → FO4's Activate (14): the activation choice runs a script
-  fragment, from FNV's result script. **Not built** (no table in `perks.py`
-  maps 27; `TES4Polyfill.StartCannibal` has no caller from a perk), like
-  every entry point below marked so
-  ([D39](fo4_found_differences.md#d39)).
+  fragment, from FNV's result script. Built 2026-12-08, not played
+  ([activate](#activate)); unmapped until then.
 - Reload speed (37, Rapid Reload), AP regeneration (39, Nerves of Steel) and
   run speed (42, Travel Light) → abilities, as FO4's own perks do
   (`AbPerkQuickHands` carries `AbFortifyReloadSpeedMult`; also
@@ -435,19 +521,26 @@ explosion radius 72 → Mod Player Explosion Scale 100.
 - Radiation consumed (44, Lead Belly) → an ability on `RadResistIngestion`,
   as FO4's Lead Belly.
 - Knockdown chance (52, Super Slam, 2) and Meltdown (46) → Apply Combat Hit
-  Spell (51), a spell that knocks down or explodes. **Not built.**
+  Spell (51), a spell that knocks down or explodes. **Not mapped** (no
+  authored spell or chance to carry; [activate](#activate)).
 - Paralyzing Palm (29) → VATS Apply Paralyzing Palm Spell (155); Concentrated
   Fire (33) → Mod VATS Concentrated Fire Chance Bonus (109); Grim Reaper's
   Sprint (35, +20 AP per V.A.T.S. kill) → Mod VATS Player AP On Kill Chance
   (107), which in FO4 restores all AP: drift.
 - Mysterious Stranger (28) → FO4's own Mysterious Stranger mechanism. **Not
-  built.**
+  mapped:** FO4's MysteriousStranger01 has no effects; the engine tests the
+  perk itself.
 - Computer Whiz (20, retry a locked terminal) → Mod Terminal Lockout Time
   (127).
 - Pack Rat (55, half weight for light items) → a weight entry point (31 or
-  32) with a condition on the item's weight. **Not built.**
-- Educated (10, +2 skill points per level in FNV, +3 in FO3) → the character rules, which
-  hand out FNV's skill points. **Not built.**
+  32) with a condition on the item's weight. **Not mapped** (31/32's
+  meanings unverified).
+- Educated (10, +2 skill points per level in FNV, +3 in FO3) → the character
+  rules, which hand out FNV's skill points. Built 2026-12-08 through
+  `SkillPointsBonus` ([activate](#activate)).
+- Add Leveled List On Death (21, FO3's Contract Killer and Lawbringer) → 9;
+  buy price (17, Master Trader) → 8; carry weight (22, Hoarder) → an
+  ability. Built 2026-12-08 ([activate](#activate)).
 
 **No FO4 counterpart** when censused (29 effects). Since closed: attack
 speed (43, [attack speed](#attack-speed)), Run 'n Gun (54,

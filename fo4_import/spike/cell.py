@@ -21,7 +21,7 @@ from fo4_import.pipeline import journal
 from fo4_import.spike.plugin_rename import drop_old_plugins, is_master, move_renamed, retarget_faces
 from fo4_import.base.master_overrides import held_by, master_records
 from fo4_import.base.source_ids import SourceIds, built_plugins, dependent_masters, key_light, master_ledgers
-from fo4_import.base.ledger import ID, Ledger, LedgerWriter, ledger_path
+from fo4_import.base.ledger import ID, LedgerWriter, build_ledger, ledger_path
 from fo4_import.base.install import fallout4_esm, masters_of, source_esm, source_walk, use_source
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.source_fault import without_fault
@@ -69,11 +69,13 @@ from fo4_import.spike.script_packages import quest_id as script_packages_quest
 from script_convert.target import SCRIPT_PACKAGES_PROPERTY as SCRIPT_PACKAGES
 from fo4_import.spike.patrol_topics import PatrolTopics
 from fo4_import.spike.placement import map_markers, open_rooms, place, placement, starts_disabled
-from fo4_import.spike.npcs import ACHR_KEY, NPC_KEY, Npcs
+from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE, NPC_KEY, Npcs
 from fo4_import.spike.object_lod import ObjectLod
 from fo4_import.spike.packages import Packages, beds
-from fo4_import.spike.perks import Perks
+from fo4_import.spike.perks import GATE_ENTRIES, Perks
+from fo4_import.spike.leveling import Leveling
 from fo4_import.spike.type_tests import TypeKeywords
+from fo4_import.spike.alignments import Alignments
 from fo4_import.spike.poses import Poses
 from fo4_import.spike.sounds import Sounds, looping_sounds
 from fo4_import.spike.swaps import Swaps
@@ -110,7 +112,7 @@ from fo4_import.spike.talking_activators import Talkers
 from fo4_import.spike.acoustics import acoustics_of
 from fo4_import.spike.placeable_water import PlaceableWater
 from fo4_import.pipeline.stage_timer import charged, timed
-from fo4_import.spike.build_finish import VOICE_CACHE, finish
+from fo4_import.spike.build_finish import VOICE_CACHE, finish, script_folders
 from fo4_import.pipeline import master_copies
 from fo4_import.pipeline.light_choice import Choice
 from fo4_import.pipeline.converters import PLACED, base_records, placed_types
@@ -119,7 +121,7 @@ from fo4_import.pipeline.export_index import (Layered, asset_root, export_file, 
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN, PLACED_REF_SIGS, formid_property_name
 from script_convert.context_setup import load_records
 from script_convert.target import STANDINGS_PROPERTY
-from tes5_import.base.tes5_reader import first_sub, records, sub_map, walk
+from tes5_import.base.tes5_reader import first_sub, sub_map, walk
 from tes5_import.base.writer import pack_subrecord
 from tes5_import.dialogue.unlocks import build_unlock_plan
 
@@ -144,8 +146,6 @@ TREE_SITE = 'FNV TREE'
 LOAD_DOOR_SITE = 'FNV DOOR load'
 #: FormID site of a dependent build's copy of a master's record its built plugin left out (key: the FNV FormID).
 COPY_SITE = 'FNV master record copy'
-#: derive_formid site of a generated record (CellBuilder.new_id; key: its owner and count there).
-MADE_SITE = 'FNV made'
 #: The types whose engine objects FO4 may share.
 SHARED_TYPES = ('STAT', 'MISC')
 #: Stand-in doors in QASmoke: the first one's position and the spacing along X.
@@ -269,10 +269,10 @@ class CellBuilder:
         self.weather_ids, self.weather_templates, self.weather_regions, self.acoustics = {}, {}, None, None
         self.world_imagespace, self.weather_imagespaces, self.built_worlds = 0, {}, frozenset()
         self.hazards, self.music, self.decals, self.perks, self.water_spells, self.forms = *[None] * 5, {}
-        self.radio, self.land_textures, self.region_watch, self.master_held = None, {}, None, None
+        self.radio, self.land_textures, self.region_watch, self.master_held, self.leveling = None, {}, None, None, None
         self.type_keywords, self.package_types = TypeKeywords(self.writer), PackageTypes(self)
-        self.started = time.time()
-        self.fo4 = fallout4_esm()
+        self.alignments = Alignments(self.type_keywords, export_dir)
+        self.started, self.fo4 = time.time(), fallout4_esm()
         self.idle_markers = IdleMarkers(self.fo4, export_dir)
         self.keywords = {(first_sub(r.body, b'EDID') or b'').rstrip(b'\0').decode(): r.form_id
                          for r, _ in walk(self.fo4, b'KYWD')}
@@ -935,7 +935,7 @@ def _object_makers(builder: CellBuilder, export_dir: Path, scripts_dir: 'Path | 
     the build's (packages sit in their seats)."""
     builder.sounds, builder.globals = Sounds(builder, export_dir), write_globals(builder, export_dir)
     builder.shadows, builder.imposter_gate = ShadowLights(builder, export_dir), ImposterGate(builder)
-    builder.factions, builder.faction_names = write_factions(builder, export_dir)
+    builder.factions, builder.faction_names, builder.crime_order = write_factions(builder, export_dir)
     builder.script_vars = script_vars(export_dir)
     records = index(export_dir, ITEM_TYPES)
     builder.perks, (builder.criticals, builder.combat) = Perks(builder, export_dir, HELPER_INDEX), combat_rules(
@@ -1046,7 +1046,7 @@ def build(export_dir: Path, out: Path, data_dir: Path, cell_edid: str,
     base = {**_form_map(builder, {**ids, **ext_ids}, quest_recs, quests), **_cells(builder, interiors, worlds)}
     actors = _people(builder, export_dir, (interiors, worlds), condition_map(builder, base, [], HELPER_INDEX),
                      {**ids, **ext_ids})
-    _held_content(builder, export_dir)
+    held_content(builder, export_dir)
     qa_refs, teleports = _teleports(builder, (every, outside), links, {**ids, **ext_ids},
                                     vanilla[TEST_CHEST] if test_cell else None)
     builder.ref_ids = {**ids, **ext_ids, **builder.actor_ids}
@@ -1065,24 +1065,25 @@ def build(export_dir: Path, out: Path, data_dir: Path, cell_edid: str,
 
 
 def _script_dirs(builder: CellBuilder, scripts_dir: 'Path | None'):
-    """`scripts_dir`, layered over its masters' converted scripts beside it."""
+    """`scripts_dir`, layered over its masters' scripts (script_folders)."""
     if scripts_dir is None or not builder.built:
         return scripts_dir
-    return Layered((Path(scripts_dir), *(Path(scripts_dir).parent / p.name for p in builder.built)))
+    return Layered(tuple(script_folders(Path(scripts_dir), builder.built)))
 
 
 @timed('held content')
-def _held_content(builder: CellBuilder, export_dir: Path) -> None:
+def held_content(builder: CellBuilder, export_dir: Path) -> None:
     """In a build of a source with masters (a DLC), make every base and item its plugin holds, its own and its
     overrides: a DLC's content is what it holds, not what its placed references reach. `builder.held` keeps the
-    FO4 FormIDs they are and were made as, the only master records it may override (master_overrides).
+    FO4 FormIDs they are and were made as (a master's actor: its master's ledger id, _master_form), the only master
+    records it may override (master_overrides).
     See: docs/fork/fo4_plugin_layout.md#dlc
     """
     builder.held = set()
     for sig in held_types(export_dir) if builder.built else ():
         for rec in own_records(export_dir, sig):
             fid = int(rec['FormID'], 16)
-            builder.held.add(builder.ids.fo4(fid))
+            builder.held.add(builder.ids.fo4(fid) if builder.ids.is_own(fid) else _master_form(builder, sig, rec))
             if sig in PLACED:
                 builder.bases.setdefault(fid, (sig, rec))
             made = builder.base(fid) if sig in PLACED else builder.items.item(fid) if sig in ITEM_TYPES else None
@@ -1139,14 +1140,15 @@ def _renamed(builder: CellBuilder, data_dir: Path, plugin: str) -> None:
 def _builder(export_dir: Path, data_dir: Path, placed: list, table: tuple, ledger: Path,
              light: Choice) -> CellBuilder:
     """The CellBuilder of the build placing FNV references `placed`: their bases and static collections' parts,
-    `table` (replacement table, its plugin folders), its FormIDs kept by the ledger file `ledger` (none when
-    `light` switched the plugin's type), light plugins' records through their ledgers.
+    `table` (replacement table, its plugin folders), its FormIDs kept by the ledger file `ledger` and this
+    machine's copy (build_ledger; none when `light` switched the plugin's type), light plugins' records through
+    their ledgers.
     See: docs/fork/fo4_pipeline.md#formid-ledger
     """
     used = {int(r[key], 16) for r in placed for key in ('NAME', 'XEMI.Emittance') if key in r}
     parts = Parts(used)
     builder = CellBuilder(export_dir, data_dir, placed_bases(export_dir, used | parts.fids()), *table, light.light)
-    kept = Ledger(ledger)
+    kept, builder.counts['FormIDs kept from the machine ledger'] = build_ledger(ledger, light.light)
     if light.fresh_ids:
         kept.drop(ID)
     builder.writer.use_ledger(kept)
@@ -1393,8 +1395,9 @@ def _interior(builder: CellBuilder, export_dir: Path, cell: dict, vanilla: dict)
 
 @timed('perks and character')
 def _rules(builder: CellBuilder, export_dir: Path, data_dir: Path, out: Path) -> None:
-    """Perks, the character system and the standings."""
-    builder.perks.write(builder.forms, builder.say.script_vars)
+    """Perks, the character system (leveling's kill XP and cap on the skill gates perk) and the standings."""
+    builder.leveling = Leveling(builder, builder.combat.settings)
+    builder.perks.write(builder.forms, builder.say.script_vars, builder.leveling.effects(GATE_ENTRIES))
     builder.equipment.write_enchantments()
     builder.consumables.addictions.write_spells()
     builder.scripts.write_gated_messages(builder.forms, builder.say.script_vars)

@@ -18,6 +18,7 @@ from fo4_import.base.dangling_scripts import Unreadable, script_spans
 from fo4_import.base.master_overrides import built_bytes
 from fo4_import.base.vmad import Unsupported, read_entry
 from fo4_import.base.writer import pack_fo4_record
+from fo4_import.pipeline.build_steps import master_scripts_dir
 from fo4_import.pipeline.export_index import own_records
 from fo4_import.pipeline.master_plugin import layouts
 from fo4_import.spike.script import declared_properties, prefix
@@ -65,7 +66,7 @@ def _spans(sig: bytes, vmad: bytes) -> list:
 
 def master_source(builder, scripts_dir: Path, script: str) -> str:
     """`script`'s source in the last master folder holding it ('')."""
-    folders = [scripts_dir.parent / Path(p).name for p in reversed(builder.built)]
+    folders = [master_scripts_dir(scripts_dir, p) for p in reversed(builder.built)]
     path = next((f / f'{script}.psc' for f in folders if (f / f'{script}.psc').exists()), None)
     return path.read_text(encoding='utf-8') if path else ''
 

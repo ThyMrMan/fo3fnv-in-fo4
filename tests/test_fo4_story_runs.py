@@ -343,10 +343,10 @@ def test_a_verdict_is_only_read_from_the_runs_own_results(tmp_path):
 
 
 def test_the_queue_smokes_each_profile_once_and_skips_what_depends_on_a_failure(tmp_path, monkeypatch):
-    """P's smoke passes once for its three jobs; B's sweep takes A's last checkpoint; R's smoke fails, so its job is
-    skipped."""
-    smokes, ran = [], []
-    monkeypatch.setattr(Q.L, 'push_checkout', lambda cfg: None)
+    """P's mods are sent and its smoke passes once for its three jobs; B's sweep takes A's last checkpoint; R's smoke
+    fails, so its job is skipped."""
+    smokes, ran, pushed = [], [], []
+    monkeypatch.setattr(Q.L, 'push', lambda cfg: pushed.append(cfg['profile']))
     monkeypatch.setattr(Q, 'call', lambda folder, log, *args: smokes.append(args[-1]) or args[-1] == 'R')
 
     def run_job(cfg, job, folder, save):
@@ -359,7 +359,7 @@ def test_the_queue_smokes_each_profile_once_and_skips_what_depends_on_a_failure(
     done = Q.run_queue({}, [{'name': 'A', 'profile': 'P'}, {'name': 'B', 'profile': 'P', 'after': 'A', 'save': 'A'},
                             {'name': 'D', 'profile': 'P'}, {'name': 'F', 'profile': 'P', 'after': 'D'},
                             {'name': 'G', 'profile': 'R'}], tmp_path)
-    assert smokes == ['P', 'R'] and ran == [('A', ''), ('B', 'two'), ('D', '')]
+    assert smokes == pushed == ['P', 'R'] and ran == [('A', ''), ('B', 'two'), ('D', '')]
     assert done['F']['status'] == done['G']['status'] == Q.SKIPPED
     assert json.loads((tmp_path / 'summary.json').read_text(encoding='utf-8')) == done
 

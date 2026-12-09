@@ -1,0 +1,32 @@
+# D15, D21, D33, D35, D41, D63 (fo4_found_differences.md): game settings carry the source game's values
+# (fo4_combat_feel.md#carried-settings). Fallout3.esm and FalloutNV.esm agree on each: one respawn timer of 72 h,
+# the +-1 level cycle, 10 XP a discovery, breath 10 s + Endurance x 0.5 (the Endurance term is a perk entry),
+# their pickpocket terms and caps with no weight term, locks paying 30-60 XP, no AP regen cut in combat, and
+# Fallout 4's own V.A.T.S. target-select setting. Several names are Fallout 4's, so the original game has no answer.
+case settings
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+check expect getgs iHoursToRespawnCell == 72 | D33 cells respawn after 72 h (FO4 168)
+check expect getgs iHoursToRespawnCellCleared == 72 | D33 cleared cells too (FO4 480)
+check expect getgs iCalcLevelAdjustUp == 1 | D33 the level cycle goes up 1 (FO4 0)
+check expect getgs iCalcLevelAdjustDown == 1 | D33 and down 1 (FO4 0)
+check expect getgs fLeveledActorMultEasy == 0.5 | D33 an Easy leveled actor is half the level (FO4 0.4)
+check expect getgs fLeveledActorMultVeryHard == 2 | D33 the Boss tier doubles it (FO4 1.25)
+check expect getgs iXPRewardDiscoverMapMarker == 10 | D41 a discovery pays 10 XP (FO4 20)
+check expect getgs fActorSwimBreathTime == 10 | D35 breath base 10 s (FO4 35)
+check expect getgs fPickPocketMaxChance == 85 | D21 pickpocket cap 85 (FO4 90)
+check expect getgs fPickPocketMinChance == 5 | D21 pickpocket floor 5 (FO4 0)
+check expect getgs fPickPocketActorSkillBase == 40 | D21 pickpocket base 40 (FO4 20 + 20)
+check expect getgs fPickPocketTargetSkillBase == 0 | D21 no target base
+check expect getgs fPickPocketAmountMult == -0.5 | D21 value term -0.5 (FO4 -0.1)
+check expect getgs fPickPocketWeightMult == 0 | D21 no weight term (FO4 -4)
+check expect getgs fLockpickXPRewardEasy == 30 | D21 a Novice lock pays 30 XP (FO4 5)
+check expect getgs fLockpickXPRewardVeryHard == 60 | D21 a Master lock pays 60 XP (FO4 20)
+check expect getgs fCombatActionPointsRegenRateMult == 1 | D15 no AP regen cut in combat (FO4 0.75)
+check expect getgs fVATSTimeMultTargetSelect == 0.04 | D63 Fallout 4's own target-select value
+end

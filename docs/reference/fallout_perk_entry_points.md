@@ -21,18 +21,18 @@ effect), `unarmed_moves.MOVES` (61, 62, 66); **any other id is dropped**.
 
 | Carried | FNV ids |
 |---|---|
-| FO4 entry point | 0→35, 1, 2, 4→3, 6→4, 8→123, 9→22, 11→5, 12→6, 23→11, 25→13, 31→15, 32→16, 34→134, 36→17, 40→79, 54→134, 58→37, 59→103, 72→100 |
-| Ability | 37 reload, 39 AP regen, 42 run speed, 43 attack speed, 44 rads consumed, 51 fast travel, 56 DT |
+| FO4 entry point | 0→35, 1, 2, 4→3, 6→4, 8→123, 9→22, 11→5, 12→6, 17→8, 21→9, 23→11, 25→13, 27→14, 31→15, 32→16, 34→134, 36→17, 40→79, 54→134, 58→37, 59→103, 72→100 |
+| Ability | 10 skill points (`SkillPointsBonus`, added by `F3NV_CharacterRules.TopUp`), 22 carry weight, 37 reload, 39 AP regen, 42 run speed, 43 attack speed, 44 rads consumed, 51 fast travel, 56 DT |
 | Vanilla effect | 20→127, 29→155, 33→109, 35→107 |
 | Rebuilt elsewhere | 41 Miss Fortune (`challenges.py`), 48 Jury Rigging and 68 item damage (`condition.py`), 57 Hand Loader (`ammo_casings.py`), 11 also `F3NV_SkillBook` |
 
 ## Dropped, by how much it shows
 
+Carried since 2026-12-08 (D39, [activate](../fork/fo4_perks.md#activate)): 27, 21, 17, 22, and 10's Add
+Value (Logan's Loophole's Set Value 0 stays dropped).
+
 | id | Name | Perks | Where FNV applies it | FO4 match | Mark |
 |---|---|---|---|---|---|
-| **27** | Activate | 10: Cannibal, Mister Sandman, Robotics Expert, Ghastly Scavenger | `blk_00920000_od.cpp:6841` | **14 Activate** | ✔ |
-| **21** | Add Leveled List On Death | 4: Contract Killer, Lawbringer (FO3), 2 FNV DLC | `actor.cpp:148643` | **9**, same name | ✔ |
-| **10** | Gained Skill Points | 3: Educated (FO3, FNV), Logan's Loophole | `levelupmenu.cpp:3895` | none: `F3NV_CharacterRules` adds no perk term | ✔ |
 | **52** | Knockdown Chance | 3 / 4 effects: Super Slam, 2 Dead Money | `actor.cpp:129598` | ◇ 51 Apply Combat Hit Spell | ✔ |
 | 69–71 | Improved Detection, Spotting, Item Detection | 4: ED-E, Rex perks | `hudmainmenu.cpp:9256`; `blk_00920000_od.cpp:6475, 6495` | — | ✔ |
 | 26 | Drinking Radiation | 2: Lead Belly (FO3), OWB implant | `bgsdehydration.cpp:4817` | the entry-44 ability | ✔ |
@@ -40,8 +40,6 @@ effect), `unarmed_moves.MOVES` (61, 62, 66); **any other id is dropped**.
 | 53 | Weapon Strength Req | 1: Weapon Handling | `interface.cpp:8550` | — (`requirement_spread.py` never reads it) | ✔ |
 | 55 | Light Items | 1: Pack Rat | `inventorychanges.cpp:10227` | ◇ weight entry with a condition | ✔ |
 | 46 | Meltdown | 1 | `actor.cpp:129562` | ◇ 51 | ✔ |
-| 17 | Buy Price | 1: Master Trader (FO3) | `bartermenu.cpp:1752` | 8 | ✔ |
-| 22 | Max Carry Weight | 1: Hoarder (OWB) | — | 10, or an ability | ✔ |
 | 73 | "Reserved": **weapon weight mult** | 1: Heavyweight | `inventorychanges.cpp:4917` (form type WEAP) | — | ✔ |
 | 38, 3, 64, 65, 67, 47 | Equip speed, attack AP, counter, left power attack, V.A.T.S. helper, see enemy health | 1 each | 67 `vatsmenu.cpp:3647`, 47 `:1763` | 3 → 79; 47 not needed | ✔ |
 
@@ -58,16 +56,11 @@ effect), `unarmed_moves.MOVES` (61, 62, 66); **any other id is dropped**.
 
 ## Summary for the run session
 
-1. **Activate (27) is dropped**: Cannibal, Mister Sandman, Robotics Expert
-   and Ghastly Scavenger offer nothing (10 perks). FO4 entry 14 matches;
-   `TES4Polyfill.StartCannibal` exists but nothing calls it from a perk.
-2. **Add Leveled List On Death (21) is dropped**: Contract Killer and
-   Lawbringer ears and fingers (FO3) never drop. FO4 entry 9 is the same.
-3. **Educated (10) is dropped** (+2 skill points per level; FO3's Educated
-   is +3).
-4. Super Slam and the Dead Money knockdowns (52), Meltdown (46),
-   Mysterious Stranger (28), Pack Rat (55), Weapon Handling (53), Lead Belly
-   (26), Master Trader (17), Hoarder (22), Heavyweight (73) and the
-   companion detection perks (69–71) are dropped.
-5. **Doc fix**: `fo4_perks.md#census` describes 27, 28, 46, 52, 55 and
-   10 as mapped; none is in `perks.py`, and nothing else handles them.
+1. Activate (27 → 14), Add Leveled List On Death (21 → 9), Buy Price
+   (17 → 8), Educated (10, `SkillPointsBonus`) and Hoarder (22, an ability)
+   are carried since 2026-12-08, not played
+   ([activate](../fork/fo4_perks.md#activate)).
+2. Still dropped: Super Slam and the Dead Money knockdowns (52), Meltdown
+   (46), Mysterious Stranger (28), Pack Rat (55), Weapon Handling (53), Lead
+   Belly's water (26), Heavyweight (73), Logan's Loophole (10, Set Value) and
+   the companion detection perks (69–71).

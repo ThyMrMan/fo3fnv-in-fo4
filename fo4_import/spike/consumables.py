@@ -21,6 +21,7 @@ from fo4_import.spike.addiction import COUNTERPARTS, SHAPES, Addictions
 from fo4_import.spike.consumable_effects import WANTED, Effects, value_key
 from fo4_import.spike.creatures import FNV_AMMO_NON_PLAYABLE
 from fo4_import.spike.gun_choice import NON_PLAYABLE_RECORD
+from fo4_import.spike.healing_skills import flag_keywords
 from fo4_import.spike.records import pack_keywords
 from fo4_import.spike.weapon_poisons import WeaponPoisons
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
@@ -90,8 +91,8 @@ class Consumables:
         template = self.vanilla[name][1]
         body = pack_subrecord('EDID', f'FNV_{rec["EditorID"]}\0'.encode()) + _obnd(bounds, rec)
         body += _copied(template, PREVIEW) + pack_subrecord('FULL', (rec.get('FULL', '') + '\0').encode())
-        keywords = [self.vanilla[keyword][0]] if keyword else []
-        body += pack_keywords(keywords + [addiction[1]] if addiction[1] else keywords)
+        keywords = ([self.vanilla[keyword][0]] if keyword else []) + [addiction[1]] * bool(addiction[1])
+        body += pack_keywords(keywords + [self.builder.type_keywords.keyword(k) for k in flag_keywords(fnv_flags)])
         body += pack_subrecord('MODL', (model + '\0').encode()) + _copied(template, SOUNDS)
         sound = template[b'ENIT'][16:20] if b'ENIT' in template else bytes(4)
         body += pack_subrecord('DATA', struct.pack('<f', float(rec.get('DATA.Weight', 0.0))))

@@ -60,17 +60,26 @@ Fallout3.esm 544 (263 Speech, Child at Heart 34, Intelligence 32).
 
 ## Ours
 
+Fixed in code for D31 (2026-12-08), not built; counts measured with KNAM read
+from the masters, as `--export-only` now writes it.
+
 | Rule | Ours | Gap |
 |---|---|---|
-| Tag | `spike/skill_tags.py` `tagged`, from the first player GetActorValue condition, in `conversation.py`; the DLL rewrites it live with the fail tint | **KNAM is not exported** (`tes4_export/record_types/dialog_misc.py`; 0 KNAM keys in INFO.txt): perk tags (about 90 FNV lines) never show; 1,040 condition-tagged lines against 1,097 KNAM |
-| Number | `NEEDED` adds 1 for `>` and `<=` | FNV prints the raw value ◇ count of lines changed not taken |
-| FO3 tag | FNV's numbered tag on 49 FO3 lines | FO3 shows no number; its 263 Speech challenges get **no tag** |
-| **FO3 roll** | **Nothing**: no reference in `fo4_import/` to flag 0x80, DNAM, the failure topic or a speech gate (grep) | **Every FO3 challenge succeeds; the 187 failure lines are never said.** The Skyrim path has it (`tes5_import/dialogue/speech_challenges_falloutnv.py`, `speech_chance_falloutnv.py`) |
-| Disposition term | Skyrim path's `speech_needed` fixes it at 1 (disposition 30) | FO3 NPCs' usual 35 gives × 1.05 |
-| XP, failure penalty, refusal | None | — |
-| Stats | `challenge_totals.py` counts `F3NV_SpeechFailed` only on lines gated below a Speech number (247) | FNV also counts other skills' (214) and perks' failed checks, and every passing check as a Success (fo4_pipeline.md#challenges-totals calls this rule "not decompiled": it is the above) |
+| Tag | INFO KNAM is exported (`KNAM.ActorValuePerk`, `tes4_export/record_types/falloutnv.py`); `spike/skill_tags.py` tags each answer line from its own KNAM, the name its AVIF or PERK FULL | Lines with a skill condition but no KNAM lose the tag (FNV 55, FO3 16), as in the engine; perk tags appear (FNV `[Black Widow]` …). FNV 1,090 tagged answer lines (1,012 before), FO3 529 (51). A prompt that already starts with `[` is tagged too, as the engine does (20 FNV lines, `[Repair 35] [Repair/Speech] …`) |
+| Number | int(value) of the first GetActorValue, whatever the operator; the DLL's row carries it, so `[Speech 50/50]` never shows for `> 50` at 50, as in FNV | 14 FNV tags changed (`[Speech 26]` → `[Speech 25]`) |
+| FO3 tag | `[Science]`, no number, no DLL row | — |
+| Challenge tag | `[Speech]` in both games | **Open:** the live `, N%` needs a CleanroomDialogue row type (another repo, a DLL change) |
+| FO3 roll | Challenge gated on Speech ≥ the rolled threshold, failure copies below it ([speech challenges](../fork/fo4_pipeline.md#speech-challenges)); 249 challenges, 1,580 copies | — |
+| Disposition term | Fixed at 1, as the Skyrim path (`speech_needed`) | FO3 NPCs' usual 35 gives × 1.05 |
+| XP | A won challenge's level XP (`F3NV_SpeechCheck`) | — |
+| Failure penalty, Say Once a Day | None | Disposition penalty; a Say Once a Day challenge (10) can be retried the same day |
+| Refusal | A failed Say Once challenge is marked said | — |
+| Stats | Every KNAM line with a GetActorValue: Failure below the number, else Success (FNV 990, FO3 37); won challenge: Success; failure copy: Failure | — |
 
 ## Summary for the run session
+
+All five are fixed in code (D31), except the challenge tag's live percent;
+the table above has the measured counts.
 
 1. **FO3 Speech challenges always succeed in the FO4 build**: 249 rolls, 187
    failure lines unused. The formula and settings are above; the Skyrim path

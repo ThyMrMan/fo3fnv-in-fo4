@@ -35,7 +35,7 @@ from script_convert.emit.commands import emit_row
 from script_convert.target import (STANDINGS_PROPERTY, STANDINGS_SCRIPT, anim_event_call, av_call, controls_call,
                                    fallout4_actor_values, fallout4_av_name, is_fallout4, on_talking_activator,
                                    self_as_actor)
-from script_convert.commands_falloutnv import FALLOUT_HANDLERS
+from script_convert.commands_falloutnv import FALLOUT_HANDLERS, loaded_3d
 from script_convert.anim_playing_falloutnv import linked_bases, played
 from script_convert.message_menus import PAGE_OPTIONS
 from script_convert.poll_motion import axis_key, rate_scale
@@ -537,7 +537,7 @@ def play_group(ctx, call) -> str:
             else f'{obj}.PlayAnimation("{anim.capitalize()}")')
     lines = [play] + ([f'TES4Polyfill.ReleaseBreakaway({obj})'] if _needs_havok_release(ctx, call) else [])
     if is_fallout4():
-        lines = [f'If {obj}.Is3DLoaded()'] + [f'  {line}' for line in lines + played(ctx, call, obj, anim)] + ['EndIf']
+        lines = [f'If {loaded_3d(obj)}'] + [f'  {line}' for line in lines + played(ctx, call, obj, anim)] + ['EndIf']
     return '\n  '.join(lines)
 
 

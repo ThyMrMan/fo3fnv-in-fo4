@@ -7,7 +7,12 @@ chance `Fallout3.exe` computes. Nothing here imports the dialogue builder, so
 See: docs/commentary/tes5_import_dialogue.md#fallout-speech-challenges
 """
 
+from ..base.conditions import required_speaker_ids
 from ..base.text_reader import get_int, get_str
+
+#: The XP a won challenge gives by DNAM level Very Easy to Very Hard; None (0) gives none.
+XP_SETTINGS = ('iXPRewardSpeechChallengeVeryEasy', 'iXPRewardSpeechChallengeEasy', 'iXPRewardSpeechChallengeAverage',
+               'iXPRewardSpeechChallengeHard', 'iXPRewardSpeechChallengeVeryHard')
 
 #: The engine's SpeechChallengeFailure and ANY topics, by their fixed FormIDs.
 FAILURE_TOPIC, ANY_TOPIC = 0xFD, 0xD3
@@ -88,6 +93,26 @@ def is_failure(rec: dict) -> bool:
 def is_challenge(rec: dict) -> bool:
     """Whether an INFO is a speech challenge line."""
     return bool(get_int(rec, 'DATA.Flags') & CHALLENGE_FLAG) and not is_failure(rec)
+
+
+def answers(failure: dict, challenge: dict) -> bool:
+    """Whether failure line `failure` can answer challenge line `challenge`: its Link From is empty or names the
+    challenge's topic or ANY, and its speakers (all-GetIsID OR chains) can be the challenge's.
+
+    See: docs/commentary/tes5_import_dialogue.md#fallout-speech-challenges
+    """
+    links = [raw_formid(failure, k) for k in failure if k.startswith('LinkFrom[')]
+    if links and raw_formid(challenge, 'ParentDIAL') not in links and ANY_TOPIC not in links:
+        return False
+    speakers, theirs = required_speaker_ids(challenge), required_speaker_ids(failure)
+    return speakers is None or theirs is None or bool(speakers & theirs)
+
+
+def failure_plan(infos: list) -> list:
+    """[(challenge, its failure lines)] in source order, those with none left out."""
+    failures = [r for r in infos if is_failure(r)]
+    plan = [(rec, [f for f in failures if answers(f, rec)]) for rec in infos if is_challenge(rec)]
+    return [(rec, found) for rec, found in plan if found]
 
 
 def rerolls(rec: dict, fallout: bool) -> bool:

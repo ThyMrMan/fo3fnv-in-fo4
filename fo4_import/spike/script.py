@@ -37,8 +37,8 @@ from tools.script.compile_papyrus import compile_fallout4
 from asset_convert import paths as data_paths
 
 DOC_SCRIPT = 'FALLOUTNV_GSDocMitchellScript'
-#: Converted script kinds after the game prefix: quest stages, info results, packages, terminals, patrol markers.
-QUEST, FRAGMENT, PACKAGE, TERMINAL, PATROL = 'QF_', 'TIF__', 'PF__', 'TM__', 'PM__'
+#: Converted script kinds after the game prefix: quest stages, info results, packages, terminals, patrol markers, perks.
+QUEST, FRAGMENT, PACKAGE, TERMINAL, PATROL, PERK = 'QF_', 'TIF__', 'PF__', 'TM__', 'PM__', 'PK__'
 #: The converted-script prefix of the game this run builds (use_prefix); New Vegas's until set.
 _PREFIX = {'run': 'FALLOUTNV_'}
 #: FNV quests the spike converts -> their object id, outside the spike's sequential ids so no line moves.

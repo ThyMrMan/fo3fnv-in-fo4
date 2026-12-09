@@ -21,6 +21,8 @@
     "MS04FireAntSoldierFlame2HL": {"use": "Fallout4.esm|Protectron02RightArmFlamer", "as": "stats"},
     "MS04FireAntGuardFlame2HL": {"use": "Fallout4.esm|Protectron02RightArmFlamer", "as": "stats"},
     "MS04FireAntQueenFlame2HL": {"use": "Fallout4.esm|Protectron02RightArmFlamer", "as": "stats"},
+    "WeapNVFireGeckoFlame": {"use": "Fallout4.esm|Protectron02RightArmFlamer", "as": "stats"},
+    "WeapNVFireGeckoYoungFlame": {"use": "Fallout4.esm|Protectron02RightArmFlamer", "as": "stats"},
     "QueenAnt2HL": {"use": "Fallout4.esm|WeapMirelurkhunter01", "as": "stats"},
     "CentaurSpitMissile": {"use": "Fallout4.esm|WeapMirelurkhunter01", "as": "stats"},
     "CentaurEvolvedSpitMissile": {"use": "Fallout4.esm|WeapMirelurkhunter01", "as": "stats"},

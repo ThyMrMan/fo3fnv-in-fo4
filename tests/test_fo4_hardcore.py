@@ -97,9 +97,11 @@ def _hardcore(monkeypatch) -> tuple:
     written = []
     monkeypatch.setattr(H, 'hotkey_effect', lambda b, fid, edid, name, vmad: written.append((edid, vmad)))
     builder = SimpleNamespace(counts=Counter(), scripts=SimpleNamespace(used=[]),
-                              writer=SimpleNamespace(derive_formid=lambda site, key: hash(key) & 0xFFFFFF))
+                              writer=SimpleNamespace(derive_formid=lambda site, key: hash(key) & 0xFFFFFF),
+                              combat=SimpleNamespace(settings={'fMagicSurvivalSkillMult': 2.0}))
     hardcore = H.Hardcore.__new__(H.Hardcore)
-    hardcore.builder, hardcore.quest, hardcore.made = builder, 0x123, {}
+    hardcore.builder, hardcore.quest, hardcore.made, hardcore.helper_index = builder, 0x123, {}, 1
+    hardcore.food_keys = frozenset()
     return hardcore, written
 
 
@@ -114,6 +116,25 @@ def test_need_effects_carry_fnvs_own_amount(monkeypatch):
     vmads = dict(written)
     assert struct.pack('<f', -50.0) in vmads['FNV_Hardcore_RestoreDehydrationLevel_50']
     assert struct.pack('<f', 25.0) in vmads['FNV_Hardcore_DamageDehydrationLevel_25']
+
+
+def test_a_foods_need_scales_with_survival_and_another_items_use_gets_its_own_key(monkeypatch):
+    """A key a source food uses carries Survival and FNV's 2 / 100; a non-food user of it (Nuka-Cola beside Wine)
+    gets an unscaled key, and the food key's record is still written, so no FormID moves.
+    See: docs/fork/fo4_hardcore.md#survival
+    """
+    hardcore, written = _hardcore(monkeypatch)
+    hardcore.food_keys = frozenset({'DamageDehydrationLevel 15'})
+    food = hardcore.need_effects('DamageDehydrationLevel', 15, food=True)[0][0]
+    other = hardcore.need_effects('DamageDehydrationLevel', 15)[0][0]
+    plain = hardcore.need_effects('DamageDehydrationLevel', 10)[0][0]
+    vmads = dict(written)
+    assert food != other and len({food, other, plain}) == 3 and len(written) == 3
+    scaled = vmads['FNV_Hardcore_DamageDehydrationLevel_15']
+    assert b'Skill' in scaled and struct.pack('<I', actor_value_form('Survival', 1)) in scaled
+    assert struct.pack('<f', 0.02) in scaled
+    assert b'Skill' not in vmads['FNV_Hardcore_DamageDehydrationLevel_15_unscaled']
+    assert b'Skill' not in vmads['FNV_Hardcore_DamageDehydrationLevel_10']
 
 
 def test_a_stage_holds_while_its_need_is_in_range():

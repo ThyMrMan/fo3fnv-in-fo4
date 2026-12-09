@@ -1,0 +1,71 @@
+# D18 (fo4_found_differences.md, fallout_leveling.md#what-we-convert): leveling follows Fallout 3. The kill share is
+# iXPDeathRewardHealthThreshold 40 % (FO4 25 %), and no XP comes per Intelligence (fXPModMult 0; FO4 0.03). The cap is
+# Broken Steel's 30 (its GMST iMaxCharacterLevel over Fallout3.esm's 20): the constant global FNV_MaxCharacterLevel,
+# which F3NV_NewGame copies into FNV_LevelCap on load; from that level the skill gates perk's Mod Exp is 0.
+# XP is the player's Experience actor value, the total; Fallout 3's curve with iXPBumpBase 150 puts level 29 at
+# 62,300, 30 at 66,700 and 31 at 71,250. Game.RewardPlayerXP (not direct) passes the Intelligence bonus and Mod Exp.
+# Each cqf/cgf is followed by `wait 2`: the console queues the call and returns.
+case leveling_settings
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+check expect getgs fXPDeathRewardHealthThreshold == 0.4 | D18 a kill counts past 40 % of Health (FO4 25 %)
+check expect getgs fXPModMult == 0 | D18 no XP per Intelligence (FO4 3 %)
+check expect GetGlobalValue FNV_MaxCharacterLevel == 30 | D18 Broken Steel's cap 30 over Fallout 3's 20
+check until 10 GetGlobalValue FNV_LevelCap == 30 | D18 the cap in force is 30
+end
+# Below the cap a grant is exact (100 XP at Intelligence 5, FO4 would give 115); at the cap it adds nothing.
+case level_cap
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+run player.forceav intelligence 5
+check until 10 player.GetAV Intelligence == 5 | D18 Intelligence 5
+run player.setlevel 29
+check until 10 player.GetLevel == 29 | D18 control: level 29
+run player.setav experience 62400
+check until 10 player.GetAV Experience == 62400 | D18 control: 62,400 XP
+run cgf "Game.RewardPlayerXP" 100
+wait 2
+check until 10 player.GetAV Experience == 62500 | D18 control: 100 XP, no Intelligence bonus
+run player.setlevel 30
+check until 10 player.GetLevel == 30 | D18 level 30, the cap
+run player.setav experience 67000
+check until 10 player.GetAV Experience == 67000 | D18 67,000 XP
+run cgf "Game.RewardPlayerXP" 1000
+wait 2
+check expect player.GetAV Experience == 67000 | D18 no XP at the cap
+end
+# FO3/FNV open the level-up menu by themselves once the XP passes the threshold; ours opens on the Story Manager's
+# IncreaseLevel. Last of the cases here: our menu stays open, and the next run loads a save anyway.
+case level_up_opens
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+run player.setlevel 4
+check until 10 player.GetLevel == 4 | D18 level 4
+run player.setav experience 1600
+check until 10 player.GetAV Experience == 1600 | D18 1,600 XP (level 5 at 1,700)
+run cgf "Game.RewardPlayerXP" 200
+wait 2
+check until 10 player.GetLevel == 5 | D18 level 5
+check menu 30 CRUI_LevelUp | D18 our level-up menu opens by itself
+end

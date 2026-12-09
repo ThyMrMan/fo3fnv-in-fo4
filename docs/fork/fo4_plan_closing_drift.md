@@ -490,8 +490,9 @@ copied per FNV spell at FNV's magnitude (`spike/placeable_water.py`).
 - **`IsPlayerGrabbedRef`:** `Game.GetPlayerGrabbedRef()`.
 - **`HasBeenEaten`, `StartCannibal`:** the store keeps eaten corpses, but
   only `StartCannibal` feeds it. FNV's cannibal perk eats through its perk
-  entry "Activate" (entry point 27, 5 perks), which is not converted, so
-  nothing reaches it yet.
+  entry "Activate" (entry point 27, 5 perks), converted since 2026-12-08
+  (not played) to FO4 entry 14 with the result script as a perk fragment
+  ([activate](fo4_perks.md#activate)), so the perk now calls it.
 - Not wired to [G9](#g9): its barks read nothing from the store yet.
 
 ### <a id="g17"></a>G17. Lists and values from build data (built 2026-11-30, not played; no DLL)

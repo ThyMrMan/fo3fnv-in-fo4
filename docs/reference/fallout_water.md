@@ -51,7 +51,7 @@ damage is 0 in every record and only one FO3 water sets Causes Damage ✔.
 | Water tiles, swimming | `placeable_water.py`: FNV's water types on cells and worlds, collision layer 11 ✔ |
 | Drinking | `water_spells.WaterSpells.drink`: FNV's health, rads and thirst on a copy of vanilla's drinking spell; activators get `drinkFromFountainScript` (`activators.py`) |
 | **Contact** | `water_spells.WaterSpells.contact`: **the spell's full rads** (Bad 10, Terrible 20) on a copy of `WaterRadiationHazard` ✔ code. FO4 adds the water's YNAM spell when the actor enters the water and removes it on leaving (0xc65239, 0xc6526e); a Value Modifier on a Disease-type spell (SPIT 1) applies magnitude × frame time (0xba0070, 0xb9fde0), so **10 rads a second, 10× FNV's** ✔ |
-| Breath | FO4's 35 s; nothing written |
+| Breath | FNV's: `fActorSwimBreathTime` the source's base 10, + Endurance × 0.5 on Mod Breath Timer ([breath](../fork/fo4_combat_feel.md#breath)) |
 | **Creature swimming** | **Not mapped**: rig races keep the template race's DATA flags plus Allow PC Dialogue (`rig/records.py:156`); FNV's Swims / No Combat in Water are dropped ✔ |
 | Causes Damage, DATA damage | dropped (unused in vanilla) |
 

@@ -97,8 +97,8 @@ the options key on the character's starting world as the rules do
 and `scriptName` (read 2026-11-12); whether `CallFunction` honors
 `scriptName` on a quest with three scripts is the play check's.
 
-**Not yet:** the level cap (FO4 has none to set; FNV's is
-`iMaxCharacterLevel`), the perk sound (our menu plays none yet), and the
+**Not yet:** the level cap as an option (the game's cap is built:
+[cap](../reference/fallout_leveling.md#cap)), the perk sound (our menu plays none yet), and the
 off-by-default features above (choose later, half level-ups, random
 draft, respec, delay until sleep).
 
@@ -168,6 +168,12 @@ flash is ugly in play, the next step is F3NV.dll swapping the menu table's
 needs no flash and no Pip-Boy close; F4SE's own custom menu can't be
 registered under a vanilla name (`RegisterCustomMenu` refuses a
 registered name).
+
+**At once, as FNV (built 2026-12-09, not played).** The level rising also
+opens ours without the player: the Story Manager's IncreaseLevel starts
+`FNV_LevelUpEvent`, whose `F3NV_LevelUpEvent` calls `LevelGained` (TopUp,
+then `ShowOurs` once no menu or conversation is open)
+([menu](../reference/fallout_leveling.md#menu-at-once)).
 
 The perk stage handling (`WatchStages`, `RunPerkStages`,
 [intense training](fo4_pipeline.md#intense-training)) runs round our menu

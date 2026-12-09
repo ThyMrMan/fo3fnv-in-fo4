@@ -1,0 +1,52 @@
+# D59 (fo4_found_differences.md): Gun Runners' Arsenal's challenges with a victim list (CHAL SNAM) count kills of
+# their listed victims only. The 2026-12-07 build left 6 of GRA's victim lists empty (their actors are
+# FalloutNV.esm's), so those never counted; before 2026-12-04 every kill-list challenge counted any victim.
+# Mechanism: docs/fork/fo4_pipeline.md#challenges-dlc-filters. A challenge's progress is an actor value on the
+# player, FNV_<CHAL EditorID>Progress (challenges.py _row); F3NV_ChallengesPlayer.OnKill hands the kill to every
+# plugin's F3NV_ChallengeSource with the player's equipped weapon (F3NV_Challenges.Held), and Fits() matches the
+# victim's GetActorBase / GetLeveledActorBase against the challenge's victim list.
+# Source data (D:\F3NV Work\export\GunRunnersArsenal.esm CHAL.txt / FLST.txt, export\FalloutNV.esm):
+#   Dyin' Ain't Much of a Living, NVDLC05ChallengeDyinAintMuchOfALiving 000A6C: type 0 (kill-list), threshold 5,
+#     SNAM 000A6B = 10 VEFR02 NCR/Legion assassins (one of the six empty lists), XNAM FalloutNV.esm 138561
+#     PerkCowboyWeapons, which holds the .44 Magnum Revolver WeapNV44Revolver 08F215.
+#   White Line Nightmare, NVDLC05ChallengeWhiteLineNightmare 000A4D: type 0 (kill-list), threshold 20, SNAM 000A41
+#     (330 Jackals and others, no VEFR02 assassin), XNAM 000A40 also holds the .44 Magnum Revolver.
+#   A Slave Obeys, NVDLC05ChallengeASlaveObeys 000A5A: type 1 (kill one actor), threshold 1, SNAM FalloutNV.esm
+#     1376D0 NVCRMrHouse (one of the six empty lists), XNAM 000A5B = 9 Iron WeapNV9iron 0FC335, Nephi's Golf Driver.
+#   Control: FalloutNV.esm's Shoot 'em Up, NVChallengeShootemUp 15EAFC: type 0, Value2 41 (Guns), no SNAM, so any
+#     victim; the .44 is skill 41. If it does not rise, the console kill never reached OnKill and the D59 checks
+#     below say nothing about the filters.
+# Victims: VEFR02LegionThugLeaderCMRef 163414 (base 16340D, persistent and initially disabled in
+#   DummyVESVEFRCell), NVCRMrHouse01REF 14B095 (persistent, in Lucky38ControlRoom).
+# One kill of the assassin with the .44 checks both sides: Dyin' rises (listed victim) and White Line, whose weapon
+# list holds the same gun, stays at 0 (victim off its list: the "counts any victim" regression).
+case gra_challenge
+load f3nvtest_vcg02_trudy_male
+settle 15
+run player.setav health 100000
+run player.setav FNV_NVChallengeShootemUpProgress 0
+run player.setav FNV_NVDLC05ChallengeDyinAintMuchOfALivingProgress 0
+run player.setav FNV_NVDLC05ChallengeWhiteLineNightmareProgress 0
+run player.setav FNV_NVDLC05ChallengeASlaveObeysProgress 0
+run player.additem {FalloutNV.esm:08F215} 1
+run player.equipitem {FalloutNV.esm:08F215}
+run {FalloutNV.esm:163414}.enable
+run {FalloutNV.esm:163414}.moveto player
+wait 3
+run {FalloutNV.esm:163414}.kill player
+check until 15 player.GetAV FNV_NVChallengeShootemUpProgress == 1 | D59 control: the .44 kill reached the challenges
+check until 15 player.GetAV FNV_NVDLC05ChallengeDyinAintMuchOfALivingProgress == 1 | D59 Dyin' Ain't Much of a Living counts a listed assassin
+wait 3
+check expect player.GetAV FNV_NVDLC05ChallengeWhiteLineNightmareProgress == 0 | D59 White Line Nightmare does not count a victim off its list
+run player.additem {FalloutNV.esm:0FC335} 1
+run player.equipitem {FalloutNV.esm:0FC335}
+run player.moveto {FalloutNV.esm:14B095}
+wait 3
+ready 120
+wait 3
+run {FalloutNV.esm:14B095}.cf "Actor.SetGhost" false   # his script ghosts him on load (setghost 1); a ghost did not die on 2026-12-08
+run {FalloutNV.esm:14B095}.cf "Actor.SetRestrained" false   # ghost off alone left him alive (GetDead 0, 2026-12-09)
+run {FalloutNV.esm:14B095}.kill player
+check until 10 {FalloutNV.esm:14B095}.GetDead == 1 | D59 Mr. House dies (else the challenge check below says nothing)
+check until 30 player.GetAV FNV_NVDLC05ChallengeASlaveObeysProgress == 1 | D59 A Slave Obeys counts Mr. House killed with the 9 Iron
+end

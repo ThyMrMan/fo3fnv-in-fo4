@@ -54,6 +54,26 @@ def test_someone_in_the_way_who_answers_is_left_and_the_player_steps_nearer(monk
     assert sent == ['082BF4F0', 'bye', 'walk 082BF4F0 64', '082BF4F0', 'look 082BF4F0']
 
 
+def test_a_wrong_speakers_talk_tab_cannot_leave_is_hidden(monkeypatch):
+    """Paul Hannon answers E in Mrs. Palmer's place and Tab leaves his talk open: the menu is hidden through the
+    bridge, then the player walks nearer her."""
+    sent = []
+
+    def bye(bridge, rest, front):
+        """Tab, for the seconds asked, never closing the menu."""
+        sent.append('bye %s' % rest)
+        raise talk.CaseFailed('the dialogue menu stayed open')
+
+    monkeypatch.setattr(talk, 'in_dialogue', lambda bridge, ref: False)
+    monkeypatch.setattr(talk, 'bye', bye)
+    monkeypatch.setattr(talk, 'wait_status', lambda bridge, ready, seconds: sent.append('closed'))
+    monkeypatch.setattr(talk, 'approach', lambda bridge, ref, near, front: sent.append('walk %s' % ref))
+    monkeypatch.setattr(talk.time, 'sleep', lambda seconds: None)
+    bridge = SimpleNamespace(request=lambda cmd, text: sent.append('%s %s' % (cmd, text)))
+    assert not talk.answered(bridge, '082BF4F0', lambda: None)
+    assert sent == ['bye %d' % talk.LEAVE_SECONDS, 'close DialogueMenu', 'closed', 'walk 082BF4F0']
+
+
 def test_a_dialogue_the_speaker_opened_is_the_talk(monkeypatch):
     """Sunny's own greeting (after the third bottle) is open with her: talk takes it, activating nothing, and the
     player looks at her."""
@@ -131,6 +151,27 @@ def test_choose_counts_from_when_the_menu_lists(monkeypatch, empty_for, picked):
     else:
         with pytest.raises(talk.CaseFailed):
             talk.choose(None, '20 Yes.', lambda rest: (20.0, rest.split(' ', 1)[1]))
+
+
+@pytest.mark.parametrize('closes_at, left', [(12.0, True), (1000.0, False)])
+def test_bye_counts_from_when_the_menu_lists(monkeypatch, closes_at, left):
+    """Butch's lost challenge (2026-12-09): his answer plays 5 s with nothing listed, the list shows for 2 s, then a
+    talk opened right after lists nothing until 12 s; the default 6 s count from the list, so bye passes. A menu
+    that never closes still fails, once EMPTY_WAIT has run out.
+    See: docs/fork/fo4_story_tests.md#bye-waits
+    """
+    clock = [0.0]
+    bridge = SimpleNamespace(status=lambda: {'menus': ['DialogueMenu'] if clock[0] < closes_at else []})
+    monkeypatch.setattr(talk, 'options', lambda bridge: ['[Leave]'] if 5 <= clock[0] < 7 else [])
+    monkeypatch.setattr(talk.hidden_launch, 'tap_key', lambda scan: None)
+    monkeypatch.setattr(talk.time, 'time', lambda: clock[0])
+    monkeypatch.setattr(talk.time, 'sleep', lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    if left:
+        talk.bye(bridge, '', lambda: None)
+    else:
+        with pytest.raises(talk.CaseFailed):
+            talk.bye(bridge, '', lambda: None)
+        assert clock[0] < talk.EMPTY_WAIT + 2 * talk.TALK_RETRY
 
 
 def test_words_match_a_prompt_plainly():

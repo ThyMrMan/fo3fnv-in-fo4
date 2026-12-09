@@ -1030,7 +1030,8 @@ End
         assert 'ObjectReference Property VLilyGrandkidsRecordingREF' in result and 'TODO' not in result
         effect = converter.convert_standalone('EDEEffect', 'scn EDEEffect\nbegin ScriptEffectFinish\n'
                                               '  SetNPCRadio 0 EDERadioREF\nend\n', 'ActiveMagicEffect', 'EDEEffect')
-        assert 'TES4Polyfill.SetNPCRadio(' in effect and ', false, EDERadioREF)' in effect, effect
+        assert 'TES4Polyfill.SetNPCRadio(akTarget, false, EDERadioREF)' in effect, effect
+        assert 'GetTargetActor()' not in effect, effect
 
     def test_gamemode_oninit_not_duplicated(self, converter):
         """A script with its own OnInit must not get a second one."""

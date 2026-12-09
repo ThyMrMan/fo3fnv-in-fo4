@@ -36,6 +36,8 @@ MQ101, MQ102, TIME_SCALE, CAMERA_IMOD, MIRROR_IMOD = 0x1ED86, 0x1CC2A, 0x3A, 0x1
 ANIM_PLAYER = 0x6B508
 #: Fallout 4's opening quests besides MQ101: SanctuaryHills, Radio, TVStation, PlayerComments, Vault111.
 OPENING_QUESTS = (0xC3309, 0xBA4F3, 0xBA4F2, 0xF03D6, 0xD34DC)
+#: Fallout 4's PlayerSleepQuest, whose Well Rested the source game's own bed script (PlayerBedSCRIPT) gives instead.
+SLEEP_BONUS = 0x1C53CB
 SITE, SCRIPT, PLAYER = 'FNV new game quest', 'F3NV_NewGame', 0x14
 #: The quest's Player alias (its only one, forced to the player) and its script, which traces player hits on load.
 PLAYER_ALIAS, ALIAS_SCRIPT = 0, 'F3NV_NewGamePlayer'
@@ -55,7 +57,7 @@ def build(builder, export_dir: Path, quests: dict) -> None:
     fid = builder.writer.derive_formid(SITE, plugin_name(export_dir))
     props = {'MQ101': MQ101, 'MQ102': MQ102, 'TimeScale': TIME_SCALE, 'StartQuest': quests[quest],
              'CharGenCameraImod': CAMERA_IMOD, 'CharGenMirrorImod': MIRROR_IMOD,
-             'AnimArchetypePlayer': ANIM_PLAYER, 'SkillGates': builder.perks.gates,
+             'AnimArchetypePlayer': ANIM_PLAYER, 'SleepBonus': SLEEP_BONUS, 'SkillGates': builder.perks.gates,
              'CombatRules': builder.combat.fid, **builder.combat.damage_rules[0],
              'CarryWeight': FALLOUT4_ACTOR_VALUE_IDS['CarryWeight']}
     end, end_quest, end_stage = OPENING_END[plugin_name(export_dir)]
@@ -64,12 +66,14 @@ def build(builder, export_dir: Path, quests: dict) -> None:
     rules = PlayerRules(builder, export_dir, builder.combat.settings).write()
     props.update({'PlayerRules': rules} if rules else {})
     props['AttackSpeed'] = attack_speed_base(builder)
+    cap_forms, cap_values = builder.leveling.properties()
+    props.update(cap_forms)
     movie = intro_movie(export_dir)
     values = {'OpeningQuests': ('objects', list(OPENING_QUESTS)), 'StartStage': ('int', stage),
               'OpeningEndStage': ('int', end_stage), 'SourceTimeScale': ('float', time_scale(export_dir)),
               **({'IntroMovie': ('string', movie)} if movie else {}),
               'Special': ('objects', [FALLOUT4_ACTOR_VALUE_IDS[s] for s in SPECIAL]),
-              'SpecialStart': ('floats', start_special(export_dir)), **builder.combat.damage_rules[1]}
+              'SpecialStart': ('floats', start_special(export_dir)), **builder.combat.damage_rules[1], **cap_values}
     stages = [OPEN_BY_HAND, START_BY_HAND]
     vmad = quest_fragments(FRAGMENTS, [(s, 0, f'Fragment_Stage_{s:04d}_Item_00') for s in stages],
                            aliases=[(PLAYER_ALIAS, fid, [(ALIAS_SCRIPT, {}, {})])], scripts=[(SCRIPT, props, values)])

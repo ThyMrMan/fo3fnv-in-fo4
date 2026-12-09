@@ -1,5 +1,7 @@
 """The hidden perk carrying the source game's combat rules: random critical hits (criticals), weapon skills'
-damage and spread (weapon_skills), sneak attacks (sneak_attacks), the Sneak skill (sneak_skill). The player holds it (F3NV_NewGame, on a new game
+damage and spread (weapon_skills), sneak attacks (sneak_attacks), the Sneak skill (sneak_skill), trading prices
+(barter), breath (combat_feel.Breath), FNV's armor step (armor_step), healing skills (healing_skills), melee
+damage, speed and poison resistance (derived_stats). The player holds it (F3NV_NewGame, on a new game
 and every load); every NPC and creature record the build writes is given it before the plugin is written (a
 templated actor's comes from its template).
 
@@ -11,8 +13,13 @@ See: docs/fork/fo4_pipeline.md#sneak-attacks
 import struct
 
 from fo4_import.helpers_plugin import actor_value_form
+from fo4_import.spike.armor_step import ArmorStep
+from fo4_import.spike.barter import BarterPrices
+from fo4_import.spike.combat_feel import Breath
 from fo4_import.spike.combat_styles import fnv_settings
 from fo4_import.spike.criticals import Criticals
+from fo4_import.spike.derived_stats import SourceStats, ability_effect
+from fo4_import.spike.healing_skills import HealingSkills
 from fo4_import.spike.perks import ENTRY_POINT, PERK_DATA, pack_effect, pack_perk
 from fo4_import.spike.requirement_spread import RequirementSpread
 from fo4_import.spike.sneak_attacks import SneakAttacks
@@ -21,6 +28,7 @@ from fo4_import.spike.weapon_skills import WeaponSkills
 from fo4_import.spike.weapon_stats import bonus_values
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
+from tes5_import.character_data_falloutnv import game_of
 
 #: The perk: EditorID and FormID key, DATA (no trait or level, one rank, unplayable, hidden).
 EDID, KEY, DATA = 'FNV_CombatRules', 'PERK combat rules', struct.pack(PERK_DATA, 0, 0, 1, 0, 1)
@@ -50,12 +58,17 @@ def with_perk(record: bytes, perk: int) -> bytes:
 
 def combat_rules(builder, helper_index: int) -> tuple:
     """(Criticals, CombatPerk) of `builder`'s build, on FNV's settings read once."""
-    settings = fnv_settings(builder.export_dir)
-    criticals = Criticals(builder, settings, helper_index)
+    settings, game = fnv_settings(builder.export_dir), game_of(str(builder.export_dir))
+    criticals, armor = Criticals(builder, settings, helper_index), ArmorStep(builder, settings, helper_index)
+    stats = SourceStats(builder, settings, game, helper_index)
     perk = CombatPerk(builder, (criticals, WeaponSkills(builder, settings, helper_index), SneakAttacks(builder, settings),
-                                RequirementSpread(builder, settings, helper_index), SneakSkill(helper_index)))
+                                RequirementSpread(builder, settings, helper_index), SneakSkill(helper_index),
+                                BarterPrices(settings, helper_index), Breath(settings, helper_index), armor,
+                                HealingSkills(builder, settings, game, helper_index), stats), (stats,))
     forms, values = damage_rules(settings, helper_index)
-    perk.damage_rules, perk.settings = (forms, {**values, **bonus_values(builder, helper_index)}), settings
+    armor_forms, armor_values = armor.rules()
+    perk.damage_rules = ({**forms, **armor_forms}, {**values, **bonus_values(builder, helper_index), **armor_values})
+    perk.settings = settings
     return criticals, perk
 
 
@@ -72,16 +85,17 @@ def damage_rules(settings: dict, helper_index: int) -> tuple:
 
 
 class CombatPerk:
-    """The combat rules perk of one build; its entries come from `parts` (each with entries())."""
+    """The combat rules perk of one build; its entries come from `parts` (each with entries()), the abilities it
+    lends from `abilities` (each with ability(): a written spell's FormID or None)."""
 
-    def __init__(self, builder, parts: tuple):
+    def __init__(self, builder, parts: tuple, abilities: tuple = ()):
         """Its FormID, fixed before anything names it."""
-        self.builder, self.parts, self.damage_rules, self.settings = builder, parts, ({}, {}), {}
+        self.builder, self.parts, self.abilities, self.damage_rules, self.settings = builder, parts, abilities, ({}, {}), {}
         self.fid = builder.writer.derive_formid(KEY, EDID)
 
     def write(self) -> None:
         """Write the perk and give it to every NPC and creature record the build wrote."""
-        effects = b''
+        effects = b''.join(ability_effect(spell) for spell in (a.ability() for a in self.abilities) if spell)
         for n, (data, tabs, params) in enumerate(e for part in self.parts for e in part.entries()):
             effects += pack_effect(ENTRY_POINT, data, tabs, params[:1] + [(b'EPFB', struct.pack('<H', n))] + params[1:])
         self.builder.writer.add_record('PERK', pack_perk(self.fid, (EDID, '', ''), b'', DATA, 0, effects))

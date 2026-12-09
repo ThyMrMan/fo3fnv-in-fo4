@@ -95,7 +95,7 @@ class QuestScope:
                  contents: set = frozenset()) -> list:
         """FNV QUST records of a build placing `bases` {FormID: (type, record)}, references `refs` and actors
         `actors` (ACHR/ACRE records), with quests `held` (a DLC's own) always in and the scripts of the records
-        it holds (`contents`, made later: _held_content) read; in FormID order.
+        it holds (`contents`, made later: held_content) read; in FormID order.
         See: docs/fork/fo4_plugin_layout.md#adopted-types
         """
         actor_bases = {int(a['NAME'], 16) for a in actors}

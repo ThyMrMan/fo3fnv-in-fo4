@@ -24,6 +24,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
+from fo4_import.spike.healing_skills import FOOD
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 
@@ -96,6 +97,8 @@ VALUE_TEMPLATES = {(False, True): SKILL_TEMPLATE, (True, True): 'ReduceStrength'
                    (False, False): 'RestoreHealthFood', (True, False): 'DamageHealth'}
 #: Why an effect has no FO4 effect, by FNV archetype (None: no MGEF record, as UMON); others name their number.
 DROP_REASONS = {None: 'no record', 1: 'script did not convert', VALUE_MODIFIER: 'actor value FO4 lacks'}
+#: FNV's Rad Level actor value, which its engine never scales on food (healing_skills).
+RAD_LEVEL = 54
 #: Every Fallout4.esm magic effect this module reads.
 WANTED = {*(e for fo4 in EFFECTS.values() for e in fo4), *(t for t, _ in RETARGETED.values()),
           *VALUE_TEMPLATES.values(), NO_EFFECT}
@@ -147,7 +150,7 @@ class Effects:
     def __init__(self, builder, helper_index: int, vanilla: dict, hardcore=None, values: 'dict | None' = None):
         """`vanilla`: {EditorID: (FormID, data)}; `values`: {value_key(): FormID}."""
         self.builder, self.helper_index, self.vanilla, self.hardcore = builder, helper_index, vanilla, hardcore
-        self.copies, self.values, self.fnv_values = {}, values or {}, None
+        self.copies, self.values, self.fnv_values, self.rads = {}, values or {}, None, set()
 
     def subs(self, rec: dict) -> bytes:
         """EFID/EFIT pairs for FNV consumable `rec`; NO_EFFECT at magnitude 0 when none carries."""
@@ -159,12 +162,15 @@ class Effects:
 
     def pairs(self, rec: dict, only=None) -> bytes:
         """EFID/EFIT pairs (with Hardcore and perk tests) of the effects of FNV `rec` (a consumable, a spell) FO4
-        carries; b'' when none does. `only`: the FNV effects to read, of EditorIDs."""
-        out = b''
+        carries; b'' when none does. `only`: the FNV effects to read, of EditorIDs. The FO4 effects of FNV effects
+        on Rad Level gather in `rads` (healing_skills leaves them unscaled on food)."""
+        out, food = b'', rec.get('Signature') == 'ALCH' and bool(int(rec.get('ENIT.Flags', 0)) & FOOD)
         for edid, magnitude, area, duration, av, perks, hardcore, values in fnv_effects(rec):
             if only and edid not in only:
                 continue
-            fo4 = self.targets(edid, av, magnitude)
+            fo4 = self.targets(edid, av, magnitude, food)
+            if (av if av >= 0 else self._fnv_value(edid)[1]) == RAD_LEVEL:
+                self.rads.update(fid for fid, _ in fo4)
             if not fo4:
                 self.builder.counts[f'effect dropped ({edid}: {self.drop_reason(edid)})'] += 1
             tests = self._hardcore_tests(hardcore)
@@ -214,10 +220,10 @@ class Effects:
         found = next((fo4 for fnv, fo4 in EFFECTS.items() if fnv.lower() == edid.lower()), None)
         return self.vanilla[found[0]][0] if found else None
 
-    def targets(self, edid: str, av: int, magnitude: float) -> list:
-        """[(FO4 effect FormID, magnitude)] for FNV effect `edid`; [] when none."""
+    def targets(self, edid: str, av: int, magnitude: float, food: bool = False) -> list:
+        """[(FO4 effect FormID, magnitude)] for FNV effect `edid` (a `food`'s)."""
         if edid in NEEDS:
-            return self.hardcore.need_effects(edid, magnitude) if self.hardcore and self.hardcore.on else []
+            return self.hardcore.need_effects(edid, magnitude, food) if self.hardcore and self.hardcore.on else []
         return [(fid, fo4_magnitude(edid, magnitude)) for fid in self._fo4(edid, av)]
 
     def _fo4(self, edid: str, av: int) -> list:

@@ -37,8 +37,8 @@ GET_ACTION_DATA_BYTE = 747
 ACTOR_TYPES = (('ActorTypeAnimal', 'ActorTypeCreature'), ('ActorTypeAnimal', 'ActorTypeCreature'),
                ('ActorTypeBug', 'ActorTypeCreature'), ('ActorTypeCreature',), ('ActorTypeSuperMutant',),
                ('ActorTypeCreature', 'ActorTypeFeralGhoul'), ('ActorTypeRobot',), ('ActorTypeCreature',))
-#: RACE DATA flag Allow PC Dialogue, set on a rig race when FNV lets one of its creatures talk (ACBS bit 21).
-ALLOW_PC_DIALOGUE = 0x200000
+#: RACE DATA flags Swims, No Combat In Water, Can't Open Doors and Allow PC Dialogue (creatures.rig_race_flags).
+SWIMS, NO_COMBAT_IN_WATER, CANT_OPEN_DOORS, ALLOW_PC_DIALOGUE = 0x40, 0x800, 0x100000, 0x200000
 #: RACE VNAM equip type Gun: a ranged rig's race may equip its guns (the bubble turret's flags are the mole rat's + it).
 EQUIP_GUN = 0x200
 #: Actor action -> the root graph event its IDLE sends (an action without one is unsupported, so nothing happens).
@@ -141,8 +141,8 @@ def normal_attack(rig, t: Templates) -> bytes:
 
 def race(fid: int, rig, t: Templates, ids: dict, made: dict) -> bytes:
     """The template race as the creature's: its name, skin, skeleton, body parts and project, one subgraph entry
-    (the root graph, all clips), its own attacks (power share made['share']), Allow PC Dialogue when
-    made['talks'], its unarmed weapon ids['unarmed'] (unarmed()), the actor-type keywords of FNV creature type
+    (the root graph, all clips), its own attacks (power share made['share']), DATA flags made['flags'] (set,
+    cleared), its unarmed weapon ids['unarmed'] (unarmed()), the actor-type keywords of FNV creature type
     made['kind'] in place of the template's, and guns among its equip types when it has guns, in its equip slots
     (equip_slots; `rig` from with_slots).
     See: docs/fork/fo4_own_rig.md#ranged
@@ -153,7 +153,7 @@ def race(fid: int, rig, t: Templates, ids: dict, made: dict) -> bytes:
     replaced = {b'EDID': zstr('EDID', f'{rig.project}Race'), b'FULL': zstr('FULL', ids['name']),
                 b'DESC': zstr('DESC', ''), b'WNAM': u32('WNAM', ids['skin']), b'GNAM': u32('GNAM', ids['parts']),
                 b'ANAM': zstr('ANAM', rig.path('CharacterAssets', 'skeleton.nif')),
-                b'DATA': pack_subrecord('DATA', with_race_flags(data, ALLOW_PC_DIALOGUE if made['talks'] else 0))}
+                b'DATA': pack_subrecord('DATA', with_race_flags(data, *made['flags']))}
     replaced[b'UNWP'] = u32('UNWP', ids['unarmed'])
     replaced.update(keywords(dict(subs).get(b'KWDA', b''), t, made['kind']))
     if rig.guns:
@@ -482,7 +482,7 @@ def actions(rig) -> dict:
 def write(writer, rig, t: Templates, made: dict) -> int:
     """Add the creature's race, body parts, default skin (its first body), movement type and IDLEs to `writer`;
     the race's FormID. `made` holds name, body, speeds ((walk, run, back) root speed), share (of power attacks),
-    footsteps (whether the skin keeps the template's footstep set), screen (its face screen's file or None), talks
+    footsteps (whether the skin keeps the template's footstep set), screen (its face screen's file or None), flags
     and kind (race()), parents (bones'), strings (Fallout4.esm's)."""
     ids = {k: writer.derive_formid(SITE, f'{rig.folder} {k}') for k in ('race', 'parts', 'movement', 'unarmed')}
     writer.add_record('WEAP', unarmed(ids['unarmed'], rig, t))

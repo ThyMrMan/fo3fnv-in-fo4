@@ -101,7 +101,9 @@ Black Mountain roadblocks and REPCON's ghouls stand in game.
 
 ## <a id="speech-tag"></a>2. The `[Speech 50]` tag
 
-**Built 2026-10-30, played 2026-10-31.**
+**Built 2026-10-30, played 2026-10-31.** Superseded by D31: the engine tags
+from the INFO's KNAM, not its condition, and prints the raw value
+([checks](../reference/fallout_dialogue_checks.md#ours)).
 
 **Found:** FNV's engine writes the tag from the line's condition; the
 authored text has none (28 topic texts and 1 prompt carry a bracket). The

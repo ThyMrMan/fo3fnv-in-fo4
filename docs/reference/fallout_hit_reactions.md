@@ -38,26 +38,30 @@ fGameplayImpulseMultBiped 0.6 ✔; keywords `NoStagger`, `BigStagger`,
 
 | Rule | Ours | Mark |
 |---|---|---|
-| **Weapon stagger** | the FO4 stand-in's DNAM is copied, only weight, value, damage, reach and AP overwritten (`equipment.py:452–459`): of 210 table stand-ins 174 Small, 29 Medium, 7 None | ✔ |
-| Kill Impulse, Impulse Dist | not exported | ✔ |
-| PushActorAway | on the player casts `PerkStagger`; others FO4's PushActorAway with FNV's n (`TES4Polyfill.psc:129–143`). **FO4 uses the force raw** (native 0x115b960 → 0xd46ab0): a ragdoll impulse of n, no Agility, no fKnockback* settings, no cap; FO4's knockback formula is only in weapon hits (0x6cbf80, Agility fixed at 50, cap fKnockbackForceMax). So FNV's `PushActorAway ref 5` (force 60 at AGI 5) pushes with 5 | ✔ |
-| **Weapon enchantments** | **the FNV WEAP export has no enchantment field**; weapons get an EITM only from an on-hit script (`equipment._on_hit`) | ✔ |
+| **Weapon stagger** | every weapon copy writes Stagger None (DNAM +124, `equipment._stats`; fixed in code 2026-12-08, not built). Before: the stand-in's, FNV build 178 Small, 37 Medium, 7 None of 222 copies; FO3 98, 25, 7 of 130. Fallout4.esm has 34 weapons at None | ✔ |
+| **Attack stagger** | every converted attack (creature lists, own-rig attacks, the NPCs' paced race copies) writes ATKD Stagger Offset −7, so FO4's clamp(weapon stagger + offset + attacker Size − victim Size, 0, 4) is 0 for any hit by a converted actor ([no stagger](../fork/fo4_combat_feel.md#no-stagger); fixed in code 2026-12-08, not built). The player's attacks are Fallout4.esm's and still stagger on a power attack | ✔ code, ◇ in game |
+| Kill Impulse, Impulse Dist | not exported; FO4's WEAP has no such field (xEdit), so nothing to write | ✔ |
+| PushActorAway | on the player casts `PerkStagger`; others FO4's PushActorAway with FNV's force for n from the pushed actor's Agility, (1 − 0.08 × AGI) × (50 + 10n), uncapped (`TES4Polyfill.PushForce`; fixed in code 2026-12-08, not built). FO3's exe defaults are the same (fKnockbackAgilBase 1, AgilMult −0.008, DamageBase 50, DamageMult 10; neither plugin overrides them). **FO4 uses the force raw** (native 0x115b960 → 0xd46ab0): a ragdoll impulse of n, no Agility, no fKnockback* settings, no cap; FO4's knockback formula is only in weapon hits (0x6cbf80, Agility fixed at 50, cap fKnockbackForceMax). Before the fix FNV's `PushActorAway ref 5` (force 60 at AGI 5) pushed with 5. That FNV's and FO4's impulse units agree is not measured | ✔ / ◇ units |
+| **Weapon enchantments** | the FO3/FNV WEAP export carries EITM; a weapon copy's object effect is its on-hit script's effect, then each effect of FNV's enchantment `AttackSpells` converts on the actor hit, with FNV's conditions (`equipment._hit_effect`; fixed in code 2026-12-08, not built). FNV: 18 of 50 enchanted copies gain effects, 32 carry only FNV's `DummyNV*` description effects and keep the template's EITM; FO3: 17 of 17 | ✔ |
 | Ranger Takedown | FO4 `ParalyzeEffect` 2 s (`unarmed_moves.py`) | ✔ |
 | Paralyzing Palm | FO4 IronFist05's effect and chance ([perks](../fork/fo4_perks.md)) | ◇ |
-| No Knockdowns | dropped (`actor_data.py`); creature copies keep the stand-in's `NoStagger` | ✔ |
+| No Knockdowns | dropped (`actor_data.py`); creature copies keep the stand-in's `NoStagger`. FO4 has No Knockdowns only on RACE (DATA flag 0x400000: 9 Fallout4.esm races, TurretBubbleRace among them), no NPC flag or keyword; the nearest per-actor value, `IgnoreExplosionKnockdown`, covers explosions only | ✔ |
 
 ## Summary for the run session
 
-1. **Ordinary hits stagger in ours, never in FNV**: 203 of 210 stand-ins
-   stagger Small or Medium. Stagger None on melee and creature attacks was
-   tried and reverted ([opening progression](../fork/fo4_opening_progression_plan.md)).
-2. **Weapon enchantments are never exported**: the Legate's two swords and
-   Mean Sonofabitch lose their knockdown (and any other weapon ENCH). Lever:
-   export WEAP EITM in `tes4_export`.
-3. **Scripted pushes are about 12× weaker**: FO4's PushActorAway takes the
-   force as given, while FNV and FO3 turn n into (1 − 0.08 × AGI) × (50 +
-   10n), with no cap (the 512 cap is only on hits). Lever: compute that force in
-   `TES4Polyfill.PushActorAway` from the target's Agility before calling
-   the native.
-4. Perk entry 52 Knockdown Chance (Super Slam, FNV only) is not built; No Knockdowns
-   (11 actors) is dropped; Kill Impulse (65 weapons) is lost.
+1. **Ordinary hits staggered in ours, never in FNV**: fixed in code, every
+   weapon copy has Stagger None and every converted attack Stagger Offset
+   −7, so no hit by a converted actor staggers, creature bites and race Size
+   included. Stagger None on melee weapons and creature attacks was tried for
+   D1 and reverted only because it did not change Kendall's fight
+   ([opening progression](../fork/fo4_opening_progression_plan.md)); FO3/FNV
+   are the source of truth (user, 2026-12-08), so it stays.
+2. **Weapon enchantments were never exported**: fixed in code; the Legate's
+   two swords and Mean Sonofabitch carry their knockdown again, with every
+   other weapon enchantment effect that converts.
+3. **Scripted pushes were about 12× weaker**: fixed in code; the polyfill
+   computes FNV's force from the pushed actor's Agility, no cap (the 512 cap
+   is only on hits).
+4. Perk entry 52 Knockdown Chance (Super Slam, FNV only) is not built (D39);
+   No Knockdowns (11 actors) and Kill Impulse (65 weapons) have no FO4 field
+   to carry them.

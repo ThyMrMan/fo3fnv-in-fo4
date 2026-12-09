@@ -22,6 +22,9 @@ Float[] Property SpecialStart Auto Const
 {Each one's value in the source game's player record.}
 Keyword Property AnimArchetypePlayer Auto Const
 {The player's own movement archetype, which MQ101 stage 400 gives back after stage 10's fast walk (walk only while holstered).}
+Quest Property SleepBonus Auto Const
+{Fallout 4's PlayerSleepQuest, whose Well Rested (PlayerSleepScript) the source game's own bed script gives instead; stopped once the source game is under way, which ends its sleep registration.
+See: docs/reference/fallout_sleep_wait_travel.md#well-rested}
 ImageSpaceModifier Property CharGenCameraImod Auto Const
 ImageSpaceModifier Property CharGenMirrorImod Auto Const
 {MQ101 stage 0's mirror camera effects: the camera one holds until removed (as MQ101PlayerScript removes it).}
@@ -43,12 +46,29 @@ Keyword[] Property BonusWeapons Auto Const
 {The weapon keyword of each source-game skill a perk gives bonus Damage Threshold against.}
 ActorValue[] Property BonusThresholds Auto Const
 {The helper actor value of that bonus, at the same index.}
+ActorValue Property MeleeSkill Auto Const
+{FNV's Melee Weapons skill, which a block with a melee weapon adds DT by; None for Fallout 3, whose armor step has no DT.}
+ActorValue Property UnarmedSkill Auto Const
+{FNV's Unarmed skill, which a block against no weapon or with a hand-to-hand weapon adds DT by.}
+Float Property BlockBase Auto Const
+{fBlockSkillBase: the DT any block adds.}
+Float Property BlockMult Auto Const
+{fBlockSkillMult: the DT a block adds per point of the blocker's skill.}
+Keyword[] Property WeaponAnims Auto Const
+{FNV's weapon animation type keywords, in FNV's order (hand to hand, one-hand melee, two-hand melee, then the rest).}
 Spell Property PlayerRules Auto Const
 {The source game's base health and run speed against Fallout 4's, as an ability.}
 Spell Property AttackSpeed Auto Const
 {WeaponSpeedMult 1, the base the perks' attack speed adds to: the engine takes the value as the whole multiplier, and 0 as 1.}
 ActorValue Property CarryWeight Auto Const
 {Nudged when the ability is added, so the engine takes up the new SpeedMult.}
+GlobalVariable Property MaxCharacterLevel Auto Const
+{The source game's iMaxCharacterLevel, a constant global a DLC setting the cap (Broken Steel) overrides.}
+GlobalVariable Property LevelCap Auto Const
+{The level from which the player gains no XP (the skill gates perk's Mod Exp is 0), set by SetLevelCap.}
+String[] Property CapRaisePlugins Auto Const
+{Plugins each raising the cap by CapRaise when installed (FNV's four story DLCs: 5 each).}
+Int Property CapRaise = 0 Auto Const
 ; MQ101QuestScript's timer re-disabling directional light, SSR and god rays each second until var_MirrorSequenceDone.
 Int MirrorTimer = 50
 Bool Creating = False
@@ -120,13 +140,14 @@ Function CreateCharacter()
 EndFunction
 
 Function Begin()
-  {Start the source game: the player's SPECIAL, its New Game movie (IntroMovie, skippable), then its first stage,
+  {Start the source game: Fallout 4's Well Rested stopped (SleepBonus), the player's SPECIAL, its New Game movie (IntroMovie, skippable), then its first stage,
   whose race menu Fallout 4's character creation stood in for (F3NV_PlayerControls.RaceMenuDone). Once only;
   stage 10 calls it by hand, skipping the creation.}
   If StartQuest.IsRunning() || StartQuest.IsCompleted()
     Return
   EndIf
   HoldAddOns(true)
+  SleepBonus.Stop()
   SetStartSpecial()
   TES4Polyfill.Controls().RaceMenuDone = true
   If IntroMovie
@@ -194,15 +215,19 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
   GivePerks(akSender)
   If StartQuest.IsRunning() || StartQuest.IsCompleted()
     akSender.ChangeAnimArchetype(AnimArchetypePlayer)
+    SleepBonus.Stop()
   EndIf
 EndEvent
 
 Function GivePerks(Actor akPlayer)
-  {The player's always-on perks (SkillGates, CombatRules) and ability (PlayerRules), given when this quest starts and on every load, so a save from before a perk existed gets it; and the source game's damage rules handed to the F3NV plugin, which forgets them each session.}
+  {The player's always-on perks (SkillGates, CombatRules) and ability (PlayerRules), given when this quest starts and on every load, so a save from before a perk existed gets it; and the source game's damage rules handed to the F3NV plugin, which forgets them each session; then the level cap (SetLevelCap).}
   If DamageThreshold
     F3NV_Damage.SetRules(MinDamage, MaxResist, DamageResist, DamageThreshold, EnergyResist)
     If BonusWeapons
       F3NV_Damage.SetBonuses(BonusWeapons, BonusThresholds)
+    EndIf
+    If MeleeSkill
+      F3NV_Damage.SetArmorStep(BlockBase, BlockMult, MeleeSkill, UnarmedSkill, WeaponAnims)
     EndIf
   EndIf
   If SkillGates && !akPlayer.HasPerk(SkillGates)
@@ -219,6 +244,24 @@ Function GivePerks(Actor akPlayer)
     akPlayer.ModValue(CarryWeight, 1.0)
     akPlayer.ModValue(CarryWeight, -1.0)
   EndIf
+  SetLevelCap()
+EndFunction
+
+Function SetLevelCap()
+  {LevelCap: MaxCharacterLevel plus CapRaise for each of CapRaisePlugins installed, worked out again on every load
+  so a DLC installed or removed counts. See docs/reference/fallout_leveling.md#xp-per-level}
+  If !LevelCap || !MaxCharacterLevel
+    Return
+  EndIf
+  Float cap = MaxCharacterLevel.GetValue()
+  Int i = 0
+  While CapRaisePlugins && i < CapRaisePlugins.Length
+    If Game.IsPluginInstalled(CapRaisePlugins[i])
+      cap += CapRaise
+    EndIf
+    i += 1
+  EndWhile
+  LevelCap.SetValue(cap)
 EndFunction
 
 Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, Projectile akProjectile, bool abPowerAttack, bool abSneakAttack, bool abBashAttack, bool abHitBlocked, string apMaterial)

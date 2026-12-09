@@ -54,6 +54,16 @@ def av_param(av: int, value: float) -> list:
     return [(b'EPFT', bytes([AV_PARAM])), (b'EPFD', struct.pack('<If', av, value))]
 
 
+def scaled(point: int, tab_count: int, tabs: dict, av: int, base: float, mult: float) -> list:
+    """[(DATA, tabs, parameters)] multiplying entry `point` by `base` + actor value `av` x `mult` / 100: Multiply
+    Value `base` (left out at 1), then Multiply 1 + Actor Value Mult; Multiply Actor Value Mult at `base` 0."""
+    if not base:
+        return [(bytes([point, MULTIPLY_AV, tab_count]), tabs, av_param(av, mult / 100))]
+    first = [] if base == 1.0 else [(bytes([point, MULTIPLY, tab_count]), tabs,
+                                     [(b'EPFT', bytes([FLOAT_PARAM])), (b'EPFD', struct.pack('<f', base))])]
+    return first + [(bytes([point, MULTIPLY_ONE_PLUS_AV, tab_count]), tabs, av_param(av, mult / (100 * base)))]
+
+
 class WeaponSkills:
     """The damage and spread entries of the source game's weapon skills."""
 
@@ -73,11 +83,7 @@ class WeaponSkills:
             av = actor_value_form(name, self.helper_index)
             owner, marked = R.pack_ctda(GREATER, 0.0, get, av), keyword(skill_keyword(C.FNV_AV_NAMES.index(_spaced(name))))
             weapon = R.pack_ctda(EQUAL, 1.0, has, marked)
-            damage = {0: owner, WEAPON_TAB: weapon + unarmed}
-            out += ([(bytes([DAMAGE, MULTIPLY, DAMAGE_TABS]), damage, [(b'EPFT', bytes([FLOAT_PARAM])),
-                                                                          (b'EPFD', struct.pack('<f', base))]),
-                     (bytes([DAMAGE, MULTIPLY_ONE_PLUS_AV, DAMAGE_TABS]), damage, av_param(av, mult / (100 * base)))]
-                    if base else [(bytes([DAMAGE, MULTIPLY_AV, DAMAGE_TABS]), damage, av_param(av, mult / 100))])
+            out += scaled(DAMAGE, DAMAGE_TABS, {0: owner, WEAPON_TAB: weapon + unarmed}, av, base, mult)
             for who, item in ((not_player(), weapon), (player(swaying()), weapon + not_fixed(self.builder))):
                 out.append((bytes([SPREAD, MULTIPLY_ONE_PLUS_AV, SPREAD_TABS]), {0: who + owner, WEAPON_TAB: item},
                             av_param(av, -wobble / 100)))
@@ -127,13 +133,8 @@ def sway_entries(av: int, worn: bytes, wobble: float) -> list:
 
 
 def vats_entries(av: int, worn: bytes, wobble: float) -> list:
-    """Mod VATS Hit Chance x (1 - wobble) x (1 + skill x wobble / (100 x (1 - wobble))) on a `worn` weapon."""
-    base, tabs = 1.0 - wobble, {0: worn}
-    if base <= 0:
-        return [(bytes([VATS_HIT, MULTIPLY_AV, VATS_TABS]), tabs, av_param(av, wobble / 100))]
-    return [(bytes([VATS_HIT, MULTIPLY, VATS_TABS]), tabs, [(b'EPFT', bytes([FLOAT_PARAM])),
-                                                          (b'EPFD', struct.pack('<f', base))]),
-            (bytes([VATS_HIT, MULTIPLY_ONE_PLUS_AV, VATS_TABS]), tabs, av_param(av, wobble / (100 * base)))]
+    """Mod VATS Hit Chance x (1 - wobble + skill x wobble / 100) on a `worn` weapon."""
+    return scaled(VATS_HIT, VATS_TABS, {0: worn}, av, max(1.0 - wobble, 0.0), wobble)
 
 
 def _spaced(name: str) -> str:

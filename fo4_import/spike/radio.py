@@ -33,7 +33,7 @@ from pathlib import Path
 
 from fo4_import.base.install import source_walk
 from fo4_import.base.support_records import pack_gmst
-from fo4_import.base.vmad import object_scripts, quest_fragments
+from fo4_import.base.vmad import quest_fragments
 from fo4_import.base.writer import pack_fo4_record, pack_quest
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
@@ -346,7 +346,8 @@ class Radio:
             self.made.add(fid)
             self._open_band(frequency)
             own = {b'EDID': f'FNV_{rec["EditorID"]}', b'FULL': rec.get('FULL', '')}
-            script = pack_subrecord('VMAD', object_scripts([(STATION_SCRIPT, {}, {'Frequency': ('float', frequency)})]))
+            station = ((STATION_SCRIPT, {}, {'Frequency': ('float', frequency)}),)
+            script = pack_subrecord('VMAD', self.builder.scripts.vmad(int(rec.get('SCRI', '0'), 16), station))
             body = pack_string_subrecord('EDID', own[b'EDID']) + script + b''.join(
                 pack_string_subrecord(t.decode(), own[t]) if t in own else pack_subrecord(t.decode(), d)
                 for t, d in self.template if t != b'EDID')

@@ -25,6 +25,7 @@ See: docs/fork/fo4_pipeline.md#crime-counts
 """
 
 import struct
+from pathlib import Path
 
 from fo4_import.base.source import plugin_name
 from fo4_import.base.support_records import pack_event_quest, pack_global, pack_story_node
@@ -34,6 +35,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.reputation import KARMA_KEY
 from tes5_import.base.tes5_reader import first_sub, walk
 from tes5_import.character_data_falloutnv import character_data, game_of
+from tes5_import.record_types.crime_falloutnv import ENEMY_LIST_EDID
 from tools.release.character_rules_standings import ALIGNMENT_LISTS, amount_table
 
 #: derive_formid site of this module's records (key: what each is).
@@ -95,7 +97,8 @@ class Standings:
         writer = self.builder.writer
         quest = quest_id(self.builder)
         objects, values = self._lists(), self._amounts()
-        objects.update(Karma=self.builder.reputation_slots[KARMA_KEY], ActorTypeNPC=keyword(self.builder.fo4, NPC_KEYWORD))
+        objects.update(Karma=self.builder.reputation_slots[KARMA_KEY], ActorTypeNPC=keyword(self.builder.fo4, NPC_KEYWORD),
+                       PlayerEnemyFactions=self.builder.scripts.form_list(ENEMY_LIST_EDID))
         objects.update({prop: self.builder.sounds.named(edid) for prop, edid in KARMA_SOUNDS.items()})
         values.update(self._karma_texts())
         vmad = quest_fragments('', [], aliases=[(0, quest, [(PLAYER_SCRIPT, {}, {})])], scripts=[(SCRIPT, objects, values)])

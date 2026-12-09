@@ -23,7 +23,7 @@ from .quest_falloutnv import emit_quest_deltas
 from .terminal_falloutnv import emit_terminal
 from .world import export_REFR
 from .common import (emit_float, emit_formid, emit_model, emit_raw_hex,
-                     emit_script, emit_string, emit_u8, emit_u16, emit_u32)
+                     emit_s32, emit_script, emit_string, emit_u8, emit_u16, emit_u32)
 
 #: HEDR.Version reported by FO3/FNV plugins; Oblivion reports 0.8 or 1.0.
 FALLOUT_HEDR_MIN = 1.2
@@ -112,10 +112,19 @@ def _emit_refr_deltas(lines: list, rec: Record):
 
 
 def _emit_actor_ref_deltas(lines: list, rec: Record):
-    """A placed reference's linked ref, activate parents and patrol data."""
+    """A placed reference's linked ref, activate parents, patrol data, encounter zone and level modifier."""
     _emit_linked_ref(lines, rec)
     _emit_activate_parents(lines, rec)
     emit_patrol_data(lines, rec)
+    emit_formid(lines, "XEZN.EncounterZone", get_subrecord(rec, "XEZN"))
+    emit_s32(lines, "XLCM.LevelModifier", get_subrecord(rec, "XLCM"))
+
+
+def _emit_leveled_global(lines: list, rec: Record):
+    """LVLG, the global whose value replaces a leveled list's chance none.
+    See: docs/reference/fallout_leveled_lists.md#resolving-a-list
+    """
+    emit_formid(lines, "LVLG.Global", get_subrecord(rec, "LVLG"))
 
 
 def _emit_activate_parents(lines: list, rec: Record):
@@ -185,9 +194,9 @@ def _emit_weap_deltas(lines: list, rec: Record):
     _emit_weap_fire(lines, rec, dnam)
 
 
-#: FO3/FNV WEAP sound and link subrecords, emitted under their own signature.
+#: FO3/FNV WEAP sound, link and object effect (EITM) subrecords, emitted under their own signature.
 _WEAP_FORMIDS = ("SNAM", "XNAM", "NAM7", "TNAM", "UNAM", "NAM9", "NAM8",
-                 "NAM0", "WNAM", "INAM")
+                 "NAM0", "WNAM", "INAM", "EITM")
 
 
 def _emit_weap_fire(lines: list, rec: Record, dnam):
@@ -266,10 +275,11 @@ def _emit_proj_deltas(lines: list, rec: Record):
 
 
 def _emit_wrld_deltas(lines: list, rec: Record):
-    """WRLD fields TES4 lacks: parent-use flags, map offset, LOD water, defaults.
+    """WRLD fields TES4 lacks: encounter zone, parent-use flags, map offset, LOD water, defaults.
 
     See: docs/commentary/tes4_export_falloutnv.md#child-worldspaces
     """
+    emit_formid(lines, "XEZN.EncounterZone", get_subrecord(rec, "XEZN"))
     emit_u16(lines, "PNAM.Flags", get_subrecord(rec, "PNAM"))
     onam = get_subrecord(rec, "ONAM")
     if onam and len(onam.data) >= 12:
@@ -537,6 +547,14 @@ def _emit_idle_deltas(lines: list, rec: Record):
         lines.append(f"DATA.Flags={data.data[6]}")
 
 
+def _emit_info_deltas(lines: list, rec: Record):
+    """INFO KNAM: the actor value or perk whose name tags the line's prompt.
+
+    See: docs/reference/fallout_dialogue_checks.md#the-tag-both-games
+    """
+    emit_formid(lines, "KNAM.ActorValuePerk", get_subrecord(rec, "KNAM"))
+
+
 #: Effect lines the TES4 emit_effects writes from a layout FO3/FNV does not use.
 SUPERSEDED_EFFECT_KEYS = ("EffectCount=", "Effect[")
 
@@ -566,8 +584,12 @@ _DELTA_DISPATCH = {
     "CLAS": emit_class_deltas,
     "PACK": emit_package_deltas,
     "IDLE": _emit_idle_deltas,
+    "INFO": _emit_info_deltas,
     "RACE": _emit_race_deltas,
     "CSTY": emit_combat_style_deltas,
+    "LVLI": _emit_leveled_global,
+    "LVLN": _emit_leveled_global,
+    "LVLC": _emit_leveled_global,
 }
 
 #: Types carrying an OBND that TES4 has no field for; Skyrim reads it natively.

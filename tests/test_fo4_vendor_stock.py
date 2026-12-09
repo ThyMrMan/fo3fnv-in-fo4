@@ -32,7 +32,7 @@ def _items() -> Items:
     writer = SimpleNamespace(derive_formid=lambda site, key: hash((site, key)) & 0xFFFFFF, add_record=lambda *a: None,
                              written=[])
     writer.add_record = lambda sig, body: writer.written.append(sig)
-    builder = SimpleNamespace(writer=writer, counts=Counter(), fnv_id=lambda fid: int(fid, 16) + 0x100)
+    builder = SimpleNamespace(writer=writer, counts=Counter(), fnv_id=lambda fid: int(fid, 16) + 0x100, globals={})
     maker = {sig: (lambda fnv, rec: fnv + 0x100) for sig in set(RECORDS.values())}
     return Items(builder, records, {}, maker)
 

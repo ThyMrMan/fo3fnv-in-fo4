@@ -310,16 +310,17 @@ def test_a_scaled_down_player_aims_from_its_own_eye(no_console, monkeypatch):
 
 def test_shoot_aims_down_at_a_lower_target_and_clicks_until_its_hits(no_console, monkeypatch):
     """A target 100 units off and 100 below the eye: heading east, pitch 45 down; each click hits, so two hits
-    take two clicks (the weapon word after the ref is ignored)."""
+    take two clicks (the weapon word after the ref is ignored), each with the sights held (right down, then up)."""
     world = World({"0B000002": (100.0, 0.0)})
     world.request = lambda cmd, text="", command="", inner=world.request: (
         {**inner(cmd, text, command), "max": [10.0, 10.0, 100.0 / M.EYE]} if cmd == "where" and not text
         else inner(cmd, text, command))
     clicks = []
     monkeypatch.setattr(M.game_input, "send_mouse", lambda button, hold_ms: clicks.append(button))
+    monkeypatch.setattr(M.game_input, "mouse_button", lambda button, down: clicks.append((button, down)))
     monkeypatch.setattr(M.time, "sleep", lambda seconds: None)
-    M.shoot(world, "2 0B000002 0B000009", lambda: None, lambda ref: len(clicks))
-    assert clicks == ["left", "left"]
+    M.shoot(world, "2 0B000002 0B000009", lambda: None, lambda ref: clicks.count("left"))
+    assert clicks == [("right", True), "left", ("right", False)] * 2
     assert "player.setangle z 90.0" in world.lines and "player.setangle x 45.0" in world.lines
 
 
@@ -328,9 +329,42 @@ def test_shoot_fails_after_its_most_shots_without_a_hit(no_console, monkeypatch)
     world = World({"0B000002": (100.0, 0.0)})
     clicks, walks = [], []
     monkeypatch.setattr(M.game_input, "send_mouse", lambda button, hold_ms: clicks.append(button))
+    monkeypatch.setattr(M.game_input, "mouse_button", lambda button, down: None)
     monkeypatch.setattr(M.time, "sleep", lambda seconds: None)
-    monkeypatch.setattr(M, "walk", lambda bridge, rest, front: walks.append(rest))
+    monkeypatch.setattr(M, "walk", lambda bridge, rest, front, boxes: walks.append(rest))
     with pytest.raises(M.CaseFailed, match='0 of 1 hits'):
         M.shoot(world, "0B000002", lambda: None, lambda ref: 0)
     assert len(clicks) == M.MOST_SHOTS
     assert walks == ["0B000002 %d" % near for near in (M.CLOSEST_SHOT,) * 3]
+
+
+def test_swing_clicks_without_the_sights_from_arms_length(no_console, monkeypatch):
+    """A melee swing is a plain left click (right mouse would block, and a click while blocking bashes), from within
+    SWING_FROM of the target: a target 100 units off is walked to first."""
+    world = World({"0B000002": (100.0, 0.0)})
+    clicks, walks = [], []
+    monkeypatch.setattr(M.game_input, "send_mouse", lambda button, hold_ms: clicks.append(button))
+    monkeypatch.setattr(M.game_input, "mouse_button", lambda button, down: clicks.append((button, down)))
+    monkeypatch.setattr(M.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(M, "walk", lambda bridge, rest, front, boxes: walks.append(rest))
+    M.swing(world, "2 0B000002", lambda: None, lambda ref: clicks.count("left"))
+    assert clicks == ["left", "left"]
+    assert walks[0] == "0B000002 %d" % M.SWING_FROM
+
+
+def test_every_attack_redraws_aims_inside_the_target_and_waits_out_a_box(no_console, monkeypatch):
+    """Each of the MOST_SHOTS swings first waits while a message box is up, draws the weapon again (a walk or a
+    box can put it away) and aims within the target's height (no pitch past the bounds)."""
+    world = World({"0B000002": (40.0, 0.0)})
+    world.request = lambda cmd, text="", command="", inner=world.request: (
+        {**inner(cmd, text, command), "max": [10.0, 10.0, 100.0 / M.EYE]} if cmd == "where" and not text
+        else inner(cmd, text, command))
+    clicks, up = [], iter([True, True, False])
+    monkeypatch.setattr(M.game_input, "send_mouse", lambda button, hold_ms: clicks.append(button))
+    monkeypatch.setattr(M.time, "sleep", lambda seconds: None)
+    with pytest.raises(M.CaseFailed):
+        M.swing(world, "0B000002", lambda: None, lambda ref: 0, lambda: next(up, False))
+    pitches = [float(line.split()[-1]) for line in world.lines if line.startswith("player.setangle x")]
+    assert len(clicks) == len(pitches) == M.MOST_SHOTS
+    assert world.lines.count('player.cf "Actor.DrawWeapon"') == M.MOST_SHOTS
+    assert all(abs(pitch) < 70 for pitch in pitches)

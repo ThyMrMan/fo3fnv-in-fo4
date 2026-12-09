@@ -265,4 +265,6 @@ at or below `fAlignEvilMaxKarma` (-250) evil, at or above
 (250) good, else neutral. New Vegas's actors use -900, -500, 0, 500 and 900
 (30, 568, 2,979, 229 and 10 `NPC_`). An actor whose template flags include
 Use Traits (`0x0001`) takes its template's karma; a leveled list's karma counts
-only when every entry agrees.
+only when every entry agrees. `actor_alignments` returns that sort as
+{export FormID: alignment}; the Fallout 4 build stamps it on the actors as a
+keyword for GetIsAlignment ([fo4_perks.md#alignment](../fork/fo4_perks.md#alignment)).

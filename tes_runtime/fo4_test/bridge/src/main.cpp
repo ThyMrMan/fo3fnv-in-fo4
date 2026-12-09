@@ -17,7 +17,9 @@
 #include <iterator>
 #include <sstream>
 #include <memory>
+#include <mutex>
 #include <thread>
+#include <unordered_map>
 
 using JValue = tesruntime::Json;
 
@@ -472,6 +474,91 @@ namespace
         return out;
     }
 
+    // ---- `staggers`: the staggers an actor took, seen at its own animation graph events.
+    // Every event an actor's graph raises reaches the actor's BSTEventSink<BSAnimationGraphEvent>
+    // (TESObjectREFR +0x38): slot 1 of Actor's and PlayerCharacter's sub-vtable there is Actor's
+    // ProcessEvent (1.11.240 0x140cab9a0), which runs the Papyrus handler, then the process's
+    // anim-event handlers. A stagger holds ActorState::staggered (actor +0x134 bit 9, what the
+    // IsStaggered condition reads, 0x1405aad30) until the graph's staggerStop, so its rise at one
+    // of the actor's events is one stagger. See: docs/fork/fo4_story_tests.md#cases
+    using GraphSink = RE::BSTEventSink<RE::BSAnimationGraphEvent>;
+    using GraphProcessEvent = RE::BSEventNotifyControl(GraphSink*, const RE::BSAnimationGraphEvent&,
+                                                       RE::BSTEventSource<RE::BSAnimationGraphEvent>*);
+
+    struct Watched
+    {
+        std::uint32_t events = 0;
+        std::uint32_t staggers = 0;
+        bool staggered = false;
+    };
+
+    std::mutex g_staggerLock;
+    std::unordered_map<std::uintptr_t, GraphProcessEvent*> g_graphOriginal;  // by patched vtable
+    std::unordered_map<std::uint32_t, Watched> g_watched;                    // by actor FormID
+
+    // Counts a rise of `actor`'s staggered flag into its entry (caller holds the lock).
+    void NoteStagger(const RE::Actor& actor, Watched& seen)
+    {
+        const bool now = actor.staggered != 0;
+        seen.staggers += now && !seen.staggered;
+        seen.staggered = now;
+    }
+
+    RE::BSEventNotifyControl GraphEventHook(GraphSink* a_sink, const RE::BSAnimationGraphEvent& a_event,
+                                            RE::BSTEventSource<RE::BSAnimationGraphEvent>* a_source)
+    {
+        GraphProcessEvent* original = nullptr;
+        {
+            std::lock_guard lock(g_staggerLock);
+            original = g_graphOriginal.at(*reinterpret_cast<std::uintptr_t*>(a_sink));
+            const auto* actor = static_cast<RE::TESObjectREFR*>(a_sink)->As<RE::Actor>();
+            const auto found = actor ? g_watched.find(actor->GetFormID()) : g_watched.end();
+            if (found != g_watched.end()) {
+                ++found->second.events;
+                NoteStagger(*actor, found->second);
+            }
+        }
+        return original(a_sink, a_event, a_source);
+    }
+
+    // Swaps slot 1 (ProcessEvent) of `actor`'s graph-event sink vtable for GraphEventHook, once per vtable.
+    void HookGraphEvents(RE::Actor& actor)
+    {
+        const auto vtable = *reinterpret_cast<std::uintptr_t*>(static_cast<GraphSink*>(&actor));
+        if (g_graphOriginal.contains(vtable))
+            return;
+        REL::Relocation<std::uintptr_t> table{ vtable };
+        g_graphOriginal[vtable] = reinterpret_cast<GraphProcessEvent*>(table.write_vfunc(1, &GraphEventHook));
+    }
+
+    // `staggers` text "<FormID hex>", or "" for the player: {"staggers", "events"} since the last ask about that
+    // actor (its graph events, and the staggers seen at them), and "staggered" now. The first ask starts the
+    // count at 0; E_NOFORM when not an actor.
+    JValue Staggers(const std::string& text)
+    {
+        JValue out = JValue::Object();
+        auto* form = text.empty() ? RE::PlayerCharacter::GetSingleton()
+                                  : RE::TESForm::GetFormByID(static_cast<std::uint32_t>(std::stoul(text, nullptr, 16)));
+        auto* actor = form ? form->As<RE::Actor>() : nullptr;
+        if (!actor) {
+            out.set("error", JValue("E_NOFORM no actor " + text));
+            return out;
+        }
+        std::lock_guard lock(g_staggerLock);
+        HookGraphEvents(*actor);
+        const bool known = g_watched.contains(actor->GetFormID());
+        Watched& seen = g_watched[actor->GetFormID()];
+        if (known)
+            NoteStagger(*actor, seen);
+        else
+            seen.staggered = actor->staggered != 0;
+        out.set("staggers", JValue(static_cast<double>(seen.staggers)));
+        out.set("events", JValue(static_cast<double>(seen.events)));
+        out.set("staggered", JValue(seen.staggered));
+        seen.staggers = seen.events = 0;
+        return out;
+    }
+
     JValue Status()
     {
         JValue out = JValue::Object();
@@ -493,7 +580,7 @@ namespace
             return result;
         }
         if (cmd != "status" && cmd != "console" && cmd != "button" && cmd != "close" && cmd != "call" &&
-            cmd != "invoke" && cmd != "form" && cmd != "where" && cmd != "load") {
+            cmd != "invoke" && cmd != "form" && cmd != "where" && cmd != "load" && cmd != "staggers") {
             error = "E_UNKNOWN unknown command " + cmd;
             return result;
         }
@@ -517,6 +604,8 @@ namespace
                 return Where(text);
             if (cmd == "load")
                 return QueueLoad(text);
+            if (cmd == "staggers")
+                return Staggers(text);
             auto* form = ref ? RE::TESForm::GetFormByID(ref) : nullptr;
             JValue out = JValue::Object();
             out.set("output", JValue(RunConsole(command, form ? form->As<RE::TESObjectREFR>() : nullptr)));

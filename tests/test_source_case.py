@@ -184,6 +184,30 @@ def test_our_karma_global_reads_and_sets_the_sources_karma():
         'check', 'until 10 player.GetAV 23 == -5')
 
 
+def test_actor_values_in_conditions_are_the_sources_indexes():
+    """A condition's GetAV name is the source index; FO4's renames read theirs; console lines keep names."""
+    assert SC.step('check', 'expect player.GetAV CarryWeight == 200 | carry', SRC) == (
+        'check', 'expect player.GetAV 13 == 200')
+    assert SC.step('until', '10 player.GetAV Rads > 5', SRC) == ('until', '10 player.GetAV 54 > 5')
+    assert SC.step('expect', 'player.GetAV DamageResist == 0', SRC) == ('expect', 'player.GetAV 76 == 0')
+    assert SC.step('run', 'player.forceav strength 5', SRC) == ('run', 'player.forceav strength 5')
+
+
+def test_a_helper_plugin_skill_is_the_sources_own():
+    """Our TES4Science is the source's Science: its index read, its name set."""
+    science = SC.AV_CODES['science']
+    assert SC.step('until', '10 player.GetAV TES4Science == 21', SRC) == ('until', f'10 player.GetAV {science} == 21')
+    assert SC.step('run', 'player.setav TES4Science 20', SRC) == ('run', 'player.setav Science 20')
+
+
+def test_a_bare_global_in_a_condition_is_the_sources_form():
+    """`GetGlobalValue TimeScale` reads the source's global by its form; an unknown name stays as written."""
+    src = SC.Source('Fallout3.esm', {'timescale': 0x3A}, [], {})
+    assert SC.step('expect', 'GetGlobalValue TimeScale == 30', src) == (
+        'expect', 'GetGlobalValue {Fallout3.esm:00003A} == 30')
+    assert SC.step('expect', 'GetGlobalValue TES4Other == 1', src) == ('expect', 'GetGlobalValue TES4Other == 1')
+
+
 def test_settle_is_a_plain_wait_in_the_source_game():
     """`settle` is a plain wait in the source driver (it has no box step)."""
     assert SC.step('settle', '60', SRC) == ('wait', '60')

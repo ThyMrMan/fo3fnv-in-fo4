@@ -224,8 +224,8 @@ class Exterior:
         return {cell: (*zones.get(cell, ()), *spaces.get(cell, ())) for cell in cells.values()}
 
     def _world(self, builder, fid: int) -> bytes:
-        """The WRLD record: FNV's name, location, climate (weathers.py), water types, world map (_world_map) and the
-        block's bounds, the Commonwealth's settings."""
+        """The WRLD record: FNV's name, encounter zone, location, climate (weathers.py), water types, world map
+        (_world_map) and the block's bounds, the Commonwealth's settings."""
         template = next(r for r, _ in walk(builder.fo4, b'WRLD') if r.form_id == WORLD_TEMPLATE)
         kept = {t: d for t, d in subrecords(template.body) if t in WORLD_COPIED}
         fnv_climate = climate(builder, int(self.world.get('CNAM.Climate', '0'), 16))
@@ -240,6 +240,8 @@ class Exterior:
                   struct.pack('<2f', (max(xs) + 1) * CELL_UNITS, (max(ys) + 1) * CELL_UNITS))
         subs = pack_subrecord('EDID', f'{self.fo4_edid}\0'.encode())
         subs += pack_subrecord('FULL', (self.world.get('FULL', self.world['EditorID']) + '\0').encode('cp1252'))
+        zone = builder.zones.get(int(self.world.get('XEZN.EncounterZone', '0'), 16), 0)
+        subs += pack_subrecord('XEZN', struct.pack('<I', zone)) if zone else b''
         subs += pack_subrecord('XLCN', struct.pack('<I', self.locations.root))
         subs += b''.join(pack_subrecord(t.decode(), kept[t]) for t in (b'WNAM', b'PNAM') if t in kept)
         subs += b''.join(pack_subrecord(t.decode(), kept[t]) for t in WORLD_COPIED[:-2] if t in kept)

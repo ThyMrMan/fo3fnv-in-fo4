@@ -261,7 +261,9 @@ game, see the `oblivion-dialog-system`, `skyrim-dialog-system`, and
   Not modeled: the disposition term (below), a failure's disposition penalty
   (`fSpeechChallengeFailure*`, `0x601f80`), since Skyrim has no disposition,
   and the XP for a won challenge (`0x5ca3c0`, [not yet](character_rules.md#fallout-perks)).
-  A DLC's copies use only its own failure lines.
+  A DLC's copies use only its own failure lines. Which failure lines answer
+  a challenge (`failure_plan`, `answers`) lives in `speech_chance_falloutnv.py`,
+  shared with the Fallout 4 build ([FO4](../fork/fo4_pipeline.md#speech-challenges)).
 - <a id="fallout-speech-chance"></a>**The chance, from `Fallout3.exe` `0x601ef0`.**
   With S the player's Speech (actor value 43), D the disposition toward the
   player and L the difficulty setting (`iSpeechChallengeDifficulty*`, Fallout 3

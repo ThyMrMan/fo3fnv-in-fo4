@@ -81,10 +81,10 @@ end
 
 case vcg02_trudy
 run player.moveto {FalloutNV.esm:104E85}
-wait 5
-talk 30 {FalloutNV.esm:104E85}
+menu 120 DialogueMenu                                 # she greets the player herself (DialogueSneakEnd): no E, which can
+heard 60 Sunny Smiles 0010A1EE                        # land in her talk and pick a choice (D84); "two more wells"
 look {FalloutNV.esm:104E85}
-choose 20 [END TUTORIAL]                              # the other wells' geckos are left
+choose 30 [END TUTORIAL]                              # the other wells' geckos are left
 heard 60 Sunny Smiles 0015D97E,0015F8B6
 closed 60 DialogueMenu
 wait 3                                                # Sunny's last line enabled Trudy (TrudyRef.Enable)

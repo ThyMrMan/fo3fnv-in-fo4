@@ -20,7 +20,7 @@ from fo4_import.spike.script import STAGE, declared_properties, stage_fragments
 
 #: The modules (repo paths) whose code reads a converted script's text; record stages among them take only view().
 READERS = frozenset(f'fo4_import/spike/{name}.py' for name in (
-    'attach', 'equipment', 'packages', 'quest', 'quest_scope', 'say_topics', 'script', 'script_overrides',
+    'attach', 'equipment', 'packages', 'perks', 'quest', 'quest_scope', 'say_topics', 'script', 'script_overrides',
     'script_view'))
 
 

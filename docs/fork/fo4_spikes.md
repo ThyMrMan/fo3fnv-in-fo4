@@ -5340,7 +5340,8 @@ it settles for a converter that has none of those:
     descriptions. hkxpack is MIT, but its class descriptions are read from
     the game and it does not ship them, so the repo keeps only the layout
     table, not the descriptions.
-  - **Not done:** hit reactions, staggers, idles, the fire gecko's breath;
+  - **Not done:** hit reactions, staggers, idles (the fire gecko's breath is
+    now its rig's gun: [creature behavior](../reference/fallout_creature_behavior.md#movement-and-attacks));
     the bone LOD and lag-bone extras on `skeleton.nif` (`BSBound` is now
     written: [modules](fo4_own_rig.md#modules)). Stage 2, the gecko through
     a per-creature table as mode `rig`, is wired since 2026-10-27

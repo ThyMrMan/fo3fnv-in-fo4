@@ -2,7 +2,8 @@ ScriptName F3NV_CharacterRules extends Quest
 {Fallout 4 only. FO3/FNV's character rules: answers F3NV_CharacterEvents' CharacterMenu (SPECIAL, and our menu as the
 tag skill and trait menus), sets each skill's starting value once SPECIAL is chosen (a tagged skill's bonus kept),
 gives each tagged skill its bonus once, gives each level-up's skill and perk points at the source game's rates to
-CRUI_LevelUp (on this quest), and opens our level-up menu in place of LevelUpMenu. The importer fills the lists and
+CRUI_LevelUp (on this quest), and opens our level-up menu as the level rises (LevelGained) and in place of
+LevelUpMenu. The importer fills the lists and
 rates from the game. See docs/fork/research/fo4_target.md#decisions, docs/fork/fo4_level_up_plan.md#open}
 
 F3NV_CharacterEvents Property TES4CharacterEvents Auto
@@ -11,6 +12,9 @@ FormList Property SpecialStats Auto
 FormList Property GovernedSkills Auto
 {One form list per SPECIAL stat, in SpecialStats' order: the skills it governs.}
 FormList Property Traits Auto
+ActorValue Property SkillPointsBonus Auto
+{Skill points each level-up adds beyond the game's rate: FO3/FNV's Gained Skill Points perks (Educated) raise it.
+See docs/fork/fo4_perks.md#activate}
 Int Property SkillPointsBase = 10 Auto
 Float Property SkillPointsPerIntelligence = 1.0 Auto
 Int Property LevelsPerPerk = 1 Auto
@@ -93,6 +97,19 @@ Function OpenLevelUp()
     UI.CloseMenu("PipboyMenu")
   EndIf
   TopUp()
+  ShowOurs(LevelUp().LevelUpMode, 0, 0)
+EndFunction
+
+Function LevelGained()
+  {F3NV_LevelUpEvent, as the player's level rises: the new levels' points, then our menu once no menu or
+  conversation is open, as FO3/FNV open their level-up by themselves. Nothing when TopUp already counted the level
+  (two rises at once send two events). See docs/reference/fallout_leveling.md#a-level-up}
+  If !TopUp()
+    Return
+  EndIf
+  While UI.IsMenuOpen("DialogueMenu")
+    Utility.Wait(0.5)
+  EndWhile
   ShowOurs(LevelUp().LevelUpMode, 0, 0)
 EndFunction
 
@@ -385,12 +402,12 @@ EndFunction
 
 Function SetSkillBases()
   {Each skill's base: SkillBase + 2 x its governing stat + Luck / 2, rounded up (FO3/FNV's starting value), plus
-  TagBonus when it has its tag bonus (SPECIAL chosen again after the tags).}
+  TagBonus when it has its tag bonus (SPECIAL chosen again after the tags); each stat as Special reads it.}
   Actor player = Game.GetPlayer()
-  Int luck = Math.Ceiling(player.GetValue(SpecialStats.GetAt(6) as ActorValue) / 2.0)
+  Int luck = Math.Ceiling(Special(6) / 2.0)
   Int i = 0
   While i < GovernedSkills.GetSize()
-    Float stat = player.GetValue(SpecialStats.GetAt(i) as ActorValue)
+    Float stat = Special(i)
     FormList governed = GovernedSkills.GetAt(i) as FormList
     Int k = 0
     While k < governed.GetSize()
@@ -406,27 +423,41 @@ Function SetSkillBases()
   EndWhile
 EndFunction
 
-Function TopUp()
-  {For the levels gained since the last top-up, to CRUI_LevelUp: SkillPointsBase + Intelligence x
-  SkillPointsPerIntelligence skill points each (a fraction carries over), a perk point every LevelsPerPerk levels.}
+Bool Function TopUp()
+  {For the levels gained since the last top-up, to CRUI_LevelUp: SkillPointsBase + Intelligence (Special) x
+  SkillPointsPerIntelligence + the SkillPointsBonus value skill points each (a fraction carries over), a perk point
+  every LevelsPerPerk levels. The levels are claimed before any call out, so a second caller meanwhile counts none.
+  True when a level was counted.}
   Actor player = Game.GetPlayer()
   Int level = player.GetLevel()
   If level <= LastLevel
-    Return
+    Return False
   EndIf
-  Float sp = SkillPointCarry
-  Int pp = 0
   Int l = LastLevel + 1
+  LastLevel = level
+  Float bonus = 0.0
+  If SkillPointsBonus
+    bonus = player.GetValue(SkillPointsBonus)
+  EndIf
+  Float sp = 0.0
+  Int pp = 0
   While l <= level
-    sp += SkillPointsBase + player.GetValue(SpecialStats.GetAt(4) as ActorValue) * SkillPointsPerIntelligence
+    sp += SkillPointsBase + Special(4) * SkillPointsPerIntelligence + bonus
     If l % LevelsPerPerk == 0
       pp += 1
     EndIf
     l += 1
   EndWhile
+  sp += SkillPointCarry
   Int whole = Math.Floor(sp)
   SkillPointCarry = sp - whole
   LevelUp().AddSkillPoints(whole)
   LevelUp().AddPerkPoints(pp)
-  LastLevel = level
+  Return True
+EndFunction
+
+Float Function Special(Int aiStat)
+  {The player's SPECIAL stat aiStat (SpecialStats' order) as FO3/FNV read it: within 1 to 10 (FalloutNV.exe
+  ActorValue::ClampValue 0x66f190). See docs/reference/fallout_leveling.md#a-level-up}
+  Return Math.Max(1.0, Math.Min(10.0, Game.GetPlayer().GetValue(SpecialStats.GetAt(aiStat) as ActorValue)))
 EndFunction

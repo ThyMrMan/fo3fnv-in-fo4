@@ -54,6 +54,21 @@ def test_a_script_effect_is_script_effects_in_fnvs_range():
     assert spells._effect(touch, 'e', True) is None
 
 
+def test_each_effect_carries_its_conditions_and_one_whose_conditions_fail_is_left_out():
+    """A pair is followed by `conditions`' CTDAs; None for an effect leaves it out, counted. converts() is whether
+    any effect converts on the actor hit (None: no spell)."""
+    spells = _spells({'LegateKnockdownEffect2': 0x400, 'RobotOnlyEffect': 0x401})
+    ench = {'EffectCount': '2'}
+    for i, efid in enumerate(('LegateKnockdownEffect2', 'RobotOnlyEffect')):
+        ench.update({f'Effect[{i}].EFID': efid, f'Effect[{i}].Magnitude': '0', f'Effect[{i}].Type': 'Touch',
+                     f'Effect[{i}].ActorValue': '-1'})
+    ctda = pack_subrecord('CTDA', bytes(32))
+    pairs = spells.effect_pairs(ench, False, True, lambda spell, key: ctda if key == 'Effect[0]' else None)
+    assert pairs == AS.effect_pair(0x400, 0.0, 0, 0) + ctda
+    assert spells.builder.counts['attack effect left out (RobotOnlyEffect)'] == 1
+    assert spells.converts(ench) and not spells.converts(None)
+
+
 def test_every_attack_casts_fnvs_spell_not_the_stand_ins():
     """Every attack casts the given spell in place of the stand-in's."""
     stand_in = CA.ATKD.pack(2.0, 1.0, 0x999, 0, 0.0, 35.0, 0.0, 0.0, 0.0, 1.0, 0)

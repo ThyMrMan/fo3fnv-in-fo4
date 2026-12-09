@@ -1,0 +1,22 @@
+# D43 (fo4_found_differences.md): a Fallout 3 skill book gives 1 point. Fallout3.esm sets no fBookPerkBonus, so its
+# exe default 1 applies; the old build fell back to New Vegas's 3. BookSkillScience in ArlingtonLibrary01 (no owner,
+# no enable parent). Ours reads it as the book opens (F3NV_SkillBook.OnRead); FO4's BookMenu may stay open, so this
+# case comes last before the report and the next run loads a save anyway.
+case skill_book
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run player.setav health 100000
+run tdetect
+run coc FNV_ArlingtonLibrary01
+wait 2
+ready 120
+run player.setav TES4Science 20
+check until 10 player.GetAV TES4Science == 20 | D43 Science set to 20
+run player.moveto {Fallout3.esm:0C7CEC}
+run {Fallout3.esm:0C7CEC}.activate player                  # not E: the crosshair can read None (D81) and E then reads nothing
+check until 10 player.GetAV TES4Science == 21 | D43 one point, not 3
+end

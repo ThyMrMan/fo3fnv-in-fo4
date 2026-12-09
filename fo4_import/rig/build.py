@@ -69,10 +69,10 @@ class Rigs:
         subs = records.attack_subs(rig, records.normal_attack(rig, self.templates), power_share(style))
         return with_attacks(race, with_spell(subs, spell))
 
-    def race(self, rig, rec: dict, style: dict, sounds, talks: bool) -> int:
+    def race(self, rig, rec: dict, style: dict, sounds, flags: tuple) -> int:
         """The creature race of `rig`, written with all its files on first use; `rec` (the first FNV creature on
         it) names it and gives its first body, `style` (its FNV combat style) the power-attack share, `sounds`
-        (creature_sounds.RigSounds) the graph's sound events; `talks`: one of its creatures may talk."""
+        (creature_sounds.RigSounds) the graph's sound events; `flags`: its DATA flags (set, cleared)."""
         if rig.folder in self.races:
             return self.races[rig.folder]
         bones = self.rig_bones(rig)
@@ -90,7 +90,7 @@ class Rigs:
         body = body_name(rec)
         made = {'name': rec.get('FULL', '') or rig.project, 'body': body, 'screen': self.write_body(rig, body),
                 'share': power_share(style),
-                'footsteps': not sounds.feet, 'talks': talks, 'kind': int(rec.get('DATA.CreatureType', 0) or 0),
+                'footsteps': not sounds.feet, 'flags': flags, 'kind': int(rec.get('DATA.CreatureType', 0) or 0),
                 'parents': {b.name: bones[b.parent].name for b in bones if b.parent >= 0},
                 'strings': self.builder.equipment.strings,
                 'speeds': (maker.root_speed('WalkForward'), maker.root_speed('RunForward'),

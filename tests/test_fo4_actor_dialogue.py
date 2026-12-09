@@ -61,7 +61,7 @@ def _build(lines: list) -> tuple:
         return R.pack_info(builder.new_id(f'INFO {rec["FormID"]} {said.get("place")}'), flags, ('x',),
                            notes=rec['FormID'])
     quests = [{'FormID': 'K', 'EditorID': 'Kings', 'DATA.Priority': '40'}, {'FormID': 'C', 'EditorID': 'Cass'}]
-    say = SimpleNamespace(infos={q: [r for r in lines if r['QSTI.Quest'] == q] for q in 'KC'}, dials={},
+    say = SimpleNamespace(challenges={}, infos={q: [r for r in lines if r['QSTI.Quest'] == q] for q in 'KC'}, dials={},
                           script_vars={}, once=SayOnce(), builder=builder, info=info)
     shared = hub(say, quests, {'Kings': 0x0A000100, 'Cass': 0x0A000200}, set())
     A.ActorDialogue(builder, say, FORMS, shared).write()
@@ -84,7 +84,7 @@ def test_chat_lines_are_hellos_offering_conversation_choices_and_keep_going_past
     answer = _line('A1', SASS, 'C', [_test('GetIsID', CASS)])
     lines = [_cass_hello(), _line('H2', A.HELLO, 'K', choices=[SASS], LinkFromCount='1'),
              _line('H3', A.HELLO, 'K', choices=[GOODBYE_TOPIC]), answer]
-    say = SimpleNamespace(infos={'K': lines[:3], 'C': [answer]}, dials={})
+    say = SimpleNamespace(challenges={}, infos={'K': lines[:3], 'C': [answer]}, dials={})
     shared = hub(say, [{'FormID': 'K', 'EditorID': 'Kings'}, {'FormID': 'C', 'EditorID': 'Cass'}], {'Kings': 1, 'Cass': 2},
                  set())
     found = A.chat_lines(shared)

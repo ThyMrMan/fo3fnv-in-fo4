@@ -24,6 +24,8 @@ NOT_YET = ('E_NOMENU', 'E_LOADING', 'E_NOPATH')
 TALK_RETRY = 6
 #: Units from an NPC `talk` steps to after someone standing in the way answered E.
 TALK_NEAR = 64
+#: Seconds Tab gets to leave a talk the wrong speaker opened, and the hidden menu to close after.
+LEAVE_SECONDS = 20
 #: Half-second checks that the NPC `talk` activated is the one talking before taking it as someone else.
 SPEAKER_CHECKS = 4
 #: Seconds `choose` waits for its row press to hide the list before pressing again.
@@ -160,9 +162,20 @@ def answered(bridge: Bridge, target: str, front) -> bool:
             return True
         time.sleep(0.5)
     print('    someone else answered E: stepping nearer %s' % target, flush=True)
-    bye(bridge, '', front)
+    leave_other(bridge, front)
     step_nearer(bridge, target, front)
     return False
+
+
+def leave_other(bridge: Bridge, front) -> None:
+    """Leaves a talk the wrong speaker opened: Tab for LEAVE_SECONDS (their line may still play), then the menu hidden
+    through the bridge, as a talk whose scene keeps it open (D78) needs."""
+    try:
+        bye(bridge, str(LEAVE_SECONDS), front)
+    except CaseFailed:
+        print('    Tab left it open: hiding the dialogue menu', flush=True)
+        bridge.request('close', text='DialogueMenu')
+        wait_status(bridge, lambda s: 'DialogueMenu' not in s['menus'], LEAVE_SECONDS)
 
 
 def choose(bridge: Bridge, rest: str, timed, boxes=lambda: None) -> None:
@@ -200,12 +213,29 @@ def choose(bridge: Bridge, rest: str, timed, boxes=lambda: None) -> None:
 
 def bye(bridge: Bridge, rest: str, front) -> None:
     """`[seconds]`: the player leaves the talk with Tab, again every PRESS_WAIT seconds, until no dialogue menu is
-    open (default TALK_RETRY seconds)."""
-    deadline = time.time() + (float(rest) if rest.strip() else TALK_RETRY)
+    open (default TALK_RETRY seconds). As `choose`'s, the seconds count from when the open menu lists something (at
+    most EMPTY_WAIT more): Tab does nothing while the NPC's answer, or a line of a talk opened right after, plays.
+    See: docs/fork/fo4_story_tests.md#bye-waits
+    """
+    seconds = float(rest) if rest.strip() else TALK_RETRY
+    start = time.time()
+    deadline = start + seconds
     while leave(bridge, front):
+        if not listing(bridge) and time.time() < start + EMPTY_WAIT:
+            deadline = time.time() + seconds
         if time.time() > deadline:
             raise CaseFailed('the dialogue menu stayed open')
         time.sleep(PRESS_WAIT)
+
+
+def listing(bridge: Bridge) -> bool:
+    """Whether the open dialogue menu lists options now; False while it is hidden, closed or not built yet."""
+    try:
+        return bool(options(bridge))
+    except BridgeError as err:
+        if err.code not in NOT_YET:
+            raise CaseFailed(str(err)) from err
+        return False
 
 
 def leave(bridge: Bridge, front) -> bool:

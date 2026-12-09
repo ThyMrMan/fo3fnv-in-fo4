@@ -239,9 +239,9 @@ def alignment_of(karma: float, settings: dict):
     return None
 
 
-def _alignments(by_type: dict, settings: dict, masters: list, plugin: str) -> dict:
-    """The actors of each alignment other than neutral, by their resolved karma.
-
+def actor_alignments(by_type: dict, settings: dict) -> dict:
+    """{export FormID: alignment} of the NPC_ and CREA records not neutral by their resolved karma (_karma); {}
+    when `settings` lacks a threshold.
     See: docs/commentary/tes5_import_character_data.md#fallout-kill-karma
     """
     actors = {int(r['FormID'], 16): r for sig in ('NPC_', 'CREA') for r in by_type.get(sig, [])}
@@ -250,12 +250,17 @@ def _alignments(by_type: dict, settings: dict, masters: list, plugin: str) -> di
              for sig in ('LVLN', 'LVLC') for r in by_type.get(sig, [])}
     if not all(setting in settings for _, setting, _ in ALIGNMENTS):
         return {}
+    karmas = {fid: _karma(fid, actors, lists) for fid in sorted(actors)}
+    return {fid: name for fid, karma in karmas.items()
+            for name in [None if karma is None else alignment_of(karma, settings)] if name}
+
+
+def _alignments(by_type: dict, settings: dict, masters: list, plugin: str) -> dict:
+    """The actors of each alignment other than neutral (actor_alignments), as forms."""
     out = {name: [] for name, _, _ in ALIGNMENTS}
-    for fid, rec in sorted(actors.items()):
-        karma = _karma(fid, actors, lists)
-        name = None if karma is None else alignment_of(karma, settings)
-        if name:
-            out[name].append(_form(rec['FormID'], masters, plugin))
+    records = {int(r['FormID'], 16): r for sig in ('NPC_', 'CREA') for r in by_type.get(sig, [])}
+    for fid, name in actor_alignments(by_type, settings).items():
+        out[name].append(_form(records[fid]['FormID'], masters, plugin))
     return {name: forms for name, forms in out.items() if forms}
 
 

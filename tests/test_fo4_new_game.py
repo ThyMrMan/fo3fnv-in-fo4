@@ -20,7 +20,8 @@ def _quest(monkeypatch, plugin: str, quests: dict, movie: str = '') -> tuple:
                                                      add_record=lambda sig, rec: written.append((sig, rec))),
                               perks=SimpleNamespace(gates=0x01000900), combat=SimpleNamespace(fid=0x01000901, damage_rules=({}, {}), settings={}),
                               counts=Counter(), ref_ids={'0014DF03': 0x01001234, '0002248E': 0x01001235},
-                              scripts=SimpleNamespace(used=[]))
+                              scripts=SimpleNamespace(used=[]),
+                              leveling=SimpleNamespace(properties=lambda: ({'LevelCap': 0x01000903}, {})))
     monkeypatch.setattr(new_game, 'start_special', lambda export_dir: [5.0] * 7)
     monkeypatch.setattr(new_game, 'PlayerRules', lambda *args: SimpleNamespace(write=lambda: None))
     monkeypatch.setattr(new_game, 'attack_speed_base', lambda builder: 0x01000902)
@@ -41,6 +42,7 @@ def test_the_new_game_quest_has_a_hand_start_stage(monkeypatch):
     assert all(name in vmad for name in (b'F3NV_NewGame', b'F3NV_NewGameStart', b'Fragment_Stage_0005_Item_00',
                                          b'Fragment_Stage_0010_Item_00'))
     assert b'AnimArchetypePlayer' in vmad and struct.pack('<I', new_game.ANIM_PLAYER) in vmad
+    assert b'SleepBonus' in vmad and struct.pack('<I', new_game.SLEEP_BONUS) in vmad
     assert b'IntroMovie' not in vmad
     assert b'SourceTimeScale' in vmad and struct.pack('<f', 30.0) in vmad
     assert b'OpeningEnd' in vmad and struct.pack('<I', 0x01001234) in vmad and b'OpeningEndQuest' not in vmad

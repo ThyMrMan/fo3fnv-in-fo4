@@ -47,8 +47,8 @@ def converted(monkeypatch, tmp_path, body: str) -> str:
 def test_enable_and_disable_on_an_enable_child_do_nothing(monkeypatch, tmp_path):
     """FO3 ignores both on an enable child (GECK); a free one still switches."""
     out = converted(monkeypatch, tmp_path, '  Child.Enable\n  Child.Disable\n  Free.Enable')
-    assert 'Child.Enable()' not in out and 'Child.Disable()' not in out and 'its enable parent sets its state' in out
-    assert 'Free.Enable()' in out
+    assert 'Child.EnableNoWait()' not in out and 'Child.Disable()' not in out and 'its enable parent sets its state' in out
+    assert 'Free.EnableNoWait()' in out
 
 
 def test_a_3d_sound_plays_only_at_a_loaded_source(monkeypatch, tmp_path):

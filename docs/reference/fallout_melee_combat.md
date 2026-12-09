@@ -280,7 +280,7 @@ is not seen at work in the trace.
 | **Cone to start a swing** | none: within reach is enough | **23.5°** (35 × 0.67) | vanilla's |
 | **Cone to land a swing** | 35°, **105° within 128 units** | 35° | vanilla's |
 | Reach | WEAP Reach × 128 (baton 128) | WEAP Reach × 141 | Reach × 128/141 (`equipment.melee_reach`): baton 128 |
-| Being bitten | no flinch | staggers on any stagger over 0 (bite: Small) | `UnarmedRadRoach`'s Small (offset −1 tried, reverted) |
+| Being bitten | no flinch | staggers on any stagger over 0 (bite: Small) | none: every converted attack has Stagger Offset −7 ([hit reactions](fallout_hit_reactions.md#ours); offset −1 was tried for D1 and reverted, then FO3/FNV made the rule) |
 
 ## D1: what explains Kendall's slow fight
 

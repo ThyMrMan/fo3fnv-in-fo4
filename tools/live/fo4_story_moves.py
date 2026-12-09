@@ -52,6 +52,14 @@ SIDESTEP_SECONDS = 0.8
 SHOT_GAP = 3.0
 #: `shoot`: the farthest it shoots from (a bottle is about a degree wide at 900), and the shots it allows a hit.
 SHOOT_FROM, MOST_SHOTS, CLOSEST_SHOT = 300, 6, 96
+#: Seconds right mouse is held before a shot, for the sights to come up (FNV's spread is 3 times smaller aimed).
+SIGHTS_SECONDS = 0.8
+#: `swing`: how near the player swings a melee weapon from (units from the target's bounds).
+SWING_FROM = 48
+#: Shares of the target's height each attack aims at, in turn: the middle, then higher and lower, inside its bounds.
+RISES = (0.5, 0.7, 0.3, 0.85, 0.15)
+#: Seconds an attack waits for a message box to go (a one-button box is taken up) before it attacks regardless.
+BOX_WAIT_SECONDS = 15
 #: The player's eye above its position, as a share of its bounds' height.
 EYE = 0.9
 #: Shares of a reference's bounds `activate` aims at on each axis, middle first: a desk's middle is air (sight).
@@ -283,52 +291,104 @@ def scale(bridge: Bridge) -> float:
     return float(found.group(1)) if found else 1.0
 
 
-def look(bridge: Bridge, me: dict, there: dict) -> None:
+def look(bridge: Bridge, me: dict, there: dict) -> 'tuple[float, float]':
     """Turns the player `me` (heading, then pitch: FO4's angle x, down positive) from its eye (its bounds' height at
-    its scale: a baby's is low) toward point `there`."""
+    its scale: a baby's is low) toward point `there`; (eye height, pitch set)."""
     eye = me['z'] + EYE * me.get('max', (0, 0, 0))[2] * scale(bridge)
     level = math.hypot(there['x'] - me['x'], there['y'] - me['y'])
     face(bridge, me, there)
-    T.send(bridge, 'player.setangle x %.1f' % -math.degrees(math.atan2(there['z'] - eye, level)))
+    pitch = -math.degrees(math.atan2(there['z'] - eye, level))
+    T.send(bridge, 'player.setangle x %.1f' % pitch)
+    return eye, pitch
 
 
-def aim(bridge: Bridge, target: str, rise: float = 0.5) -> None:
-    """Looks at `target`'s bounds, middle across, `rise` of their height up."""
-    look(bridge, where(bridge), inside(where(bridge, target), (0.5, 0.5, rise)))
+def aim(bridge: Bridge, target: str, rise: float = 0.5) -> str:
+    """Looks at `target`'s bounds, middle across, `rise` of their height up; what it aimed from and at."""
+    me, there = where(bridge), inside(where(bridge, target), (0.5, 0.5, rise))
+    eye, pitch = look(bridge, me, there)
+    return 'eye (%.0f, %.0f, %.0f) to (%.0f, %.0f, %.0f), pitch %.1f' % (
+        me['x'], me['y'], eye, there['x'], there['y'], there['z'], pitch)
 
 
-def approach(bridge: Bridge, target: str, near: float, front) -> bool:
+def approach(bridge: Bridge, target: str, near: float, front, boxes=lambda: False) -> bool:
     """Walks within `near` of `target`; False (noted) when the way is blocked, so the shot goes from here."""
     try:
-        walk(bridge, '%s %d' % (target, near), front)
+        walk(bridge, '%s %d' % (target, near), front, boxes)
     except CaseFailed as err:
         print('    shooting from here: %s' % err, flush=True)
         return False
     return True
 
 
-def shoot(bridge: Bridge, rest: str, front, hits_on) -> None:
-    """`[hits] <ref> [weapon]`: the player walks within SHOOT_FROM of the ref (or, blocked, stays), draws, then
-    aims at it and clicks attack SHOT_GAP seconds apart until `hits_on(ref)` (its traced hits) grows by `hits`
-    (default 1), walking a third closer after each miss and aiming half its height higher, then lower, by turns;
-    fails after MOST_SHOTS a hit, as the original game's driver does.
+def sighted_shot() -> None:
+    """One shot down the sights, as a player aims: right mouse held SIGHTS_SECONDS, then a left click, then let go.
+    See: docs/fork/fo4_found_differences.md#d84
+    """
+    game_input.mouse_button('right', True)
+    try:
+        time.sleep(SIGHTS_SECONDS)
+        game_input.send_mouse('left', hold_ms=100)
+    finally:
+        game_input.mouse_button('right', False)
+
+
+def swung() -> None:
+    """A plain attack click (right mouse blocks; attacking blocked bashes)."""
+    game_input.send_mouse('left', hold_ms=100)
+
+
+def shoot(bridge: Bridge, rest: str, front, hits_on, boxes=lambda: False) -> None:
+    """`[hits] <ref> [weapon]`: attack, down the sights, from SHOOT_FROM.
     See: docs/fork/fo4_story_tests.md#goodsprings
     """
+    attack(bridge, rest, (front, hits_on, boxes), (SHOOT_FROM, CLOSEST_SHOT, sighted_shot))
+
+
+def swing(bridge: Bridge, rest: str, front, hits_on, boxes=lambda: False) -> None:
+    """`[hits] <ref> [weapon]`: attack, swung, from SWING_FROM.
+    See: docs/fork/fo4_story_tests.md#cases
+    """
+    attack(bridge, rest, (front, hits_on, boxes), (SWING_FROM, SWING_FROM, swung))
+
+
+def boxes_gone(boxes) -> None:
+    """Waits while `boxes()` sees a message box, BOX_WAIT_SECONDS at most."""
+    end = time.time() + BOX_WAIT_SECONDS
+    while boxes() and time.time() < end:
+        time.sleep(STRIDE_SECONDS)
+
+
+def ready_weapon(bridge: Bridge, front, boxes, settle: bool) -> str:
+    """Before an attack: no message box takes the click, the game is in front, the weapon is out (waits SHOT_GAP when
+    `settle`: just drawn or walked); the console's IsWeaponOut answer."""
+    boxes_gone(boxes)
+    front()
+    T.send(bridge, 'player.cf "Actor.DrawWeapon"')
+    if settle:
+        time.sleep(SHOT_GAP)
+    return T.send(bridge, 'player.IsWeaponOut').strip()
+
+
+def attack(bridge: Bridge, rest: str, hooks: tuple, how: tuple) -> None:
+    """`[hits] <ref> [weapon]`, `hooks` = (front, hits_on, boxes), `how` = (first reach, closest reach, one attack):
+    the player walks within reach of the ref (or, blocked, stays), then each time readies (ready_weapon), aims and
+    attacks SHOT_GAP seconds apart until `hits_on(ref)` (its traced hits) grows by `hits` (default 1), a third
+    nearer (to the closest reach) after each miss, aiming at RISES of its height in turn; fails after MOST_SHOTS a
+    hit, as the original game's driver does."""
+    (front, hits_on, boxes), (near, closest, strike) = hooks, how
     words = rest.split()
     hits = int(words.pop(0)) if len(words[0]) < 8 and words[0].isdigit() else 1
-    target, start, near, free = words[0], hits_on(words[0]), SHOOT_FROM, True
+    target, start, free = words[0], hits_on(words[0]), True
     for shot in range(hits * MOST_SHOTS):
         if hits_on(target) - start >= hits:
             return
-        if free and gap(where(bridge), where(bridge, target)) > near:
-            free = approach(bridge, target, near, front)
-        if not shot:
-            front()
-            T.send(bridge, 'player.cf "Actor.DrawWeapon"')
-            time.sleep(SHOT_GAP)
-        near = max(near * 2 // 3, CLOSEST_SHOT)
-        aim(bridge, target, 0.5 + 0.5 * ((shot + 1) // 2) * (1 if shot % 2 else -1))
-        game_input.send_mouse('left', hold_ms=100)
+        walked = free and gap(where(bridge), where(bridge, target)) > near
+        if walked:
+            free = approach(bridge, target, near, front, boxes)
+        drawn = ready_weapon(bridge, front, boxes, walked or not shot)
+        near = max(near * 2 // 3, closest)
+        print('    attack %d (%s): %s' % (shot + 1, drawn, aim(bridge, target, RISES[shot % len(RISES)])), flush=True)
+        strike()
         time.sleep(SHOT_GAP)
     if hits_on(target) - start < hits:
-        raise CaseFailed('%d of %d hits on %s in %d shots' % (hits_on(target) - start, hits, target, hits * MOST_SHOTS))
+        raise CaseFailed('%d of %d hits on %s in %d attacks' % (hits_on(target) - start, hits, target, hits * MOST_SHOTS))

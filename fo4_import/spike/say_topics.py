@@ -31,7 +31,11 @@ from fo4_import.helpers_plugin import actor_value_form, form_id
 from fo4_import.spike.readiness import LINE, LINE_LEFT_OUT
 from fo4_import.spike.region_watch import REGION_KEY
 from fo4_import.spike.say_once import SayOnce
+from fo4_import.spike.skill_tags import Tags
+from fo4_import.spike.speech_checks import SPEECH, gate
+from tes5_import.dialogue.speech_chance_falloutnv import failure_plan
 from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS, translated
+from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS, aligned
 from fo4_import.spike.reputation import KARMA_KEY, SLOT_KEY as REPUTATION_KEY
 from tes5_import.record_types.reputation_falloutnv import KARMA_AV
 from fo4_import.pipeline.export_index import Layered, export_masters, export_records, master_records, own_records
@@ -51,8 +55,12 @@ SAY_FREE = re.compile(r'SayWhenFree\([^,]+,\s*(\w+)\s*,')
 SAY_GREETING = re.compile(r'SayWhenFree\((\w+),\s*greeting\s*,', re.I)
 #: Record key, FO4 EditorID and script property of the topic a script's Say GREETING plays (said_greeting).
 SAID_GREETING_KEY, SAID_GREETING_EDID, SAID_GREETING_PROPERTY = 'said GREETING', 'FNV_GREETING_Said', 'GREETING'
+#: FNV's HELLO topic, the passing greeting.
+HELLO = '000000D2'
 #: FNV topics the engine plays itself (HELLO, GOODBYE, the barks) -> the FO4 topic kind its engine plays the same way.
-ENGINE_TOPICS = {'000000D2': R.TOPIC_HELLO, GOODBYE_TOPIC: R.TOPIC_GOODBYE, **ENGINE_BARKS}
+ENGINE_TOPICS = {HELLO: R.TOPIC_HELLO, GOODBYE_TOPIC: R.TOPIC_GOODBYE, **ENGINE_BARKS}
+#: The test leading every HELLO line: the player (PlayerRef) is not sneaking (fo4_pipeline.md#hello-sneak).
+UNSNEAKED = R.pack_ctda(0x00, 0.0, C.FO4.index('IsSneaking'), run_on=R.RUN_REFERENCE, ref=C.PLAYER_REF)
 #: FNV INFO key of the line before it in its topic: a DLC inserting lines rewrites it on the master's.
 ORDER = 'PNAM.PrevInfo'
 #: FNV INFO DATA flag Say Once.
@@ -178,7 +186,8 @@ def borrowed_lines(dials: dict, said: set, lines: dict) -> dict:
 
 class SayTopics:
     """FO4 Custom topics for FNV quests' Conversation topics; `voiced` lists [(FO4 INFO, FNV INFO)], `silent`
-    [(FO4 INFO, said by the player)] for the silent lines (voice.silent_jobs)."""
+    [(FO4 INFO, said by the player)] for the silent lines (voice.silent_jobs); `tags` the lines' KNAM tags,
+    `challenges` {challenge FormID: its failure lines, in source order} (failure_plan)."""
 
     def __init__(self, builder, export_dir: Path):
         """Index FNV topics and lines (a DLC's: only dlc_lines, its masters' kept apart in `outside`), each line
@@ -199,6 +208,8 @@ class SayTopics:
             self.infos.setdefault(quest, []).append(line)
             self.by_topic.setdefault(rec['ParentDIAL'].upper(), []).append(rec)
         self.once.reserve(fid for fid, rec in by_id.items() if int(rec.get('DATA.Flags', 0) or 0) & SAY_ONCE)
+        self.tags = Tags.of_export(export_dir)
+        self.challenges = {rec['FormID'].upper(): found for rec, found in failure_plan(list(by_id.values()))}
         self.engine = {**ENGINE_TOPICS, **named_barks(self.dials)}
         self.replies = replies(self.dials, export_records(export_dir, 'INFO'), self.engine)
         self.script_vars = builder.script_vars
@@ -223,17 +234,19 @@ class SayTopics:
     def build(self, quest: dict, quest_fid: int, topic_ids: dict, form_map: dict) -> tuple:
         """(DLBR record, or None when every topic is the engine's, and [topic blobs]) of `quest`'s topics
         `topic_ids` ({FNV DIAL: FO4 FormID}, not empty); the engine's own (self.engine) sit in no branch, and hold
-        the quest's replies to them after their own lines.
+        the quest's replies to them after their own lines. HELLO's lines open with UNSNEAKED.
 
         `form_map` maps the FNV forms conditions name to FO4 ones.
+        See: docs/fork/fo4_pipeline.md#hello-sneak
         """
         branch, blobs = self.builder.new_id(f'DLBR {quest["FormID"]}'), []
         custom = [fid for dial, fid in topic_ids.items() if dial not in self.engine]
         for dial, fid in topic_ids.items():
             lines = self._lines(quest, dial)
             linked = None if dial in self.engine else self.say_target
+            lead = UNSNEAKED if dial.upper() == HELLO else b''
             infos = [i for i in (self.info(rec, form_map, owner=quest_fid, place=f'{quest["FormID"]} topic {dial}',
-                                           linked=linked) for rec in lines) if i]
+                                           linked=linked, lead=lead) for rec in lines) if i]
             kind = self.engine.get(dial, R.TOPIC_CUSTOM)
             record = R.pack_dial(fid, f'FNV_{self.dials[dial]["EditorID"]}', quest_fid, kind, len(infos),
                                  0 if dial in self.engine else branch)
@@ -304,11 +317,11 @@ class SayTopics:
 
     def info(self, rec: dict, form_map: dict, scene: tuple = (0, ''), flags: int = 0, extra: bytes = b'',
              target: 'int | None' = None, speaker: int = 0, owner: int = 0, place: str = '', helpers: tuple = (),
-             prompt: str = '', forced: 'int | None' = None, linked: 'int | None' = None) -> bytes:
+             prompt: str = '', forced: 'int | None' = None, linked: 'int | None' = None, lead: bytes = b'') -> bytes:
         """One FNV line as an FO4 INFO of quest `owner`; b'' when a condition cannot convert.
 
         `scene` (scene, phase) it starts, its speaker forced into alias `forced`; `flags` beside Say Once;
-        `helpers` more scripts on its first part; `extra` CTDAs join its conditions, Target tests on alias
+        `helpers` more scripts on its first part; `lead` / `extra` CTDAs open / end its conditions; Target tests on alias
         `target` (else keyword `linked`'s linked reference); `speaker` its NPC; `place` names this copy;
         `prompt` its menu prompt. A split line's later parts have no conditions or Say Once.
         """
@@ -317,6 +330,7 @@ class SayTopics:
         quest = rec.get('QSTI.Quest', '')
         if conditions is None:
             return self.left_out(rec, form_map)
+        conditions = lead + conditions
         self.builder.readiness.add(LINE, quest, rec['FormID'].upper())
         line = f'INFO {rec["FormID"]} {rec.get(PART, 1)}' + (f' via {rec[SHARED]}' if rec.get(SHARED) else '')
         fid = self.builder.new_id(line, key=f'{line} at {place}' if place else None)
@@ -328,6 +342,7 @@ class SayTopics:
         flags |= R.INFO_SAY_ONCE if once else 0
         flags |= R.INFO_END_SCENE if opens_barter(rec, first, last) else 0
         extra += self.once.unsaid([rec['FormID']]) if marked else b''
+        extra += gate(rec, form_map.get(('av', SPEECH)), self.builder.scripts, self.once) if first else b''
         self.voiced.append((fid, rec))
         self.builder.counts['INFO'] += 1
         return R.pack_info(fid, flags, tuple(lines) or (R.SILENT_LINE,), conditions + extra, scene=scene[0], phase=scene[1],
@@ -465,8 +480,8 @@ def _settled(rec: dict, form_map: dict, item: bool = False) -> 'list | None':
     See: docs/fork/fo4_pipeline.md#cell-families
     """
     conds = C.without_absent(C.talking_through(in_families(parsed(rec), form_map), form_map), form_map)
-    return None if conds is None else translated([_as_disposition(c) for c in C.parked_too(conds, form_map)],
-                                                 form_map.get(TYPE_KEYWORDS), item)
+    conds = None if conds is None else aligned(C.parked_too(conds, form_map), form_map.get(ALIGNMENTS))
+    return None if conds is None else translated([_as_disposition(c) for c in conds], form_map.get(TYPE_KEYWORDS), item)
 
 
 def _as_disposition(cond: dict) -> dict:
@@ -487,7 +502,7 @@ def with_quest(rec: dict, quest: list) -> dict:
     """FNV line `rec`, or a copy whose conditions also AND in its quest's dialogue conditions `quest` (raw hex).
     See: docs/fork/fo4_pipeline.md#dialogue-conditions
     """
-    return with_conditions(rec, _closed(raws(rec)) + _closed(quest)) if quest else rec
+    return with_conditions(rec, closed(raws(rec)) + closed(quest)) if quest else rec
 
 
 def settled_on(rec: dict, known: dict) -> 'dict | None':
@@ -517,7 +532,7 @@ def with_conditions(rec: dict, conds: list) -> dict:
     return {**out, **{f'Condition[{i}].Raw': raw for i, raw in enumerate(conds)}, 'ConditionCount': str(len(conds))}
 
 
-def _closed(conds: list) -> list:
+def closed(conds: list) -> list:
     """Raw conditions `conds`, the last one's OR-with-next flag cleared."""
     return conds[:-1] + [f'{int(conds[-1][:2], 16) & ~OR:02x}{conds[-1][2:]}'] if conds else []
 

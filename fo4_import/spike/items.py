@@ -252,10 +252,11 @@ class Items:
         return [e for e in entries if e[1] is not None]
 
     def _pack_leveled(self, rec: dict, fid: int, suffix: str, entries: list) -> bytes:
-        """LVLI `fid` of FNV list `rec` holding `entries`; names suffixed `suffix`."""
+        """LVLI `fid` of FNV list `rec` holding `entries`, with its chance-none global; names suffixed `suffix`."""
         flags = int(rec.get('LVLF.Flags', 0))
+        glob = self.builder.globals.get(int(rec.get('LVLG.Global', '0'), 16), 0)
         return R.pack_leveled('LVLI', fid, f'FNV_{rec["EditorID"]}{suffix}', int(rec.get('LVLD.ChanceNone', 0)),
-                              flags, self._parts(rec, entries, flags, suffix))
+                              flags, self._parts(rec, entries, flags, suffix), glob)
 
     def _parts(self, rec: dict, entries: list, flags: int, suffix: str) -> list:
         """FNV list `rec`'s `entries`; past MAX_ENTRIES, equal sub-lists of them (FNV's `flags`), one entry each.

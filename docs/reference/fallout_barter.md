@@ -29,6 +29,7 @@ whose callers do not reach the barter menu ◇.
 | Rule | Source | Mark |
 |---|---|---|
 | factor = fBarterMax **3.5** − (3.5 − fBarterMin **2.0 (1.5)**) × ◇ Charisma × 0.1. Buy V × max(factor, 1), perk entry 8, never below fBarterBuyMax **1.2 (1.05)** × V; sell V × clamp(1 ÷ factor, 0, 1), perk entry 0x3C, never above fBarterSellMax **0.8 (0.95)** × V. So buying costs **2.0–3.35× value**, selling pays 0.29–0.5×. | 0x6c9020 | ✔; ◇ Charisma |
+| Entries 8 and 0x3C have two condition tabs, the perk owner (the player) and the **vendor**, not the item: 0x436b50 builds the second subject from a reference, and vanilla's second-tab conditions test vendors (GetIsID DN054 Atom Cats NPCs, GetInFaction FarmDiscountFaction). All 26 vanilla entries use Multiply Value. | 0x6c9020, 0x436b50; Fallout4.esm | ✔ |
 | Caps are items in the vendor chest; restock every iDaysToRespawnVendor **2** days. | GMST | ✔ |
 | The vendor **faction** carries VEND (keyword buy/sell list), VENC (chest), VENV (hours, radius, stolen flags), PLVD. | xEdit; data | ✔ |
 
@@ -36,10 +37,10 @@ whose callers do not reach the barter menu ◇.
 
 | Rule | Ours |
 |---|---|
-| Price formula | **FO4's**: no fBarter* setting is written, so Charisma sets prices and the Barter skill (`npc_skills`, an actor value) has no price effect |
-| Discounts | **Lost**: `ShowBarterMenu` converts with `max_args=0` (`command_rows_fallout4.py:137`), dropping the percentage |
+| Price formula | **The source's** (fixed in code, not built): fBarterMin/Max = 1 and fBarterBuyMax/SellMax = 1, and the combat rules perk prices by the player's Barter with the source's fBarter* settings (`spike/barter.py`, [barter prices](../fork/fo4_pipeline.md#barter-prices)) |
+| Discounts | **Kept** (fixed in code, not built): `ShowBarterMenu N` passes N to `TES4Polyfill.ShowBarterMenu`, which holds it in the helper's `BarterShift` while the menu is open; FO3 Master Trader maps to entry 8 |
 | Vendors | `spike/vendors.py`: XMRC chests, AIDT Services → a vendor FACT with VEND (`VendorItemsMisc` or a keyword list), VENC, VENV (0–24 h, radius 500, buys stolen) |
-| Caps | Caps001 stays FO4's caps (`spike/items.py`); casino chips and Caravan money become MISC, so FO4's factor applies to them ([casino plan](../fork/fo4_casino_plan.md)) |
+| Caps | Caps001 stays FO4's caps (`spike/items.py`); casino chips (value 0) and Caravan money become MISC, so the Barter factor applies to them: FO4's barter entries cannot test the item ([casino plan](../fork/fo4_casino_plan.md)) |
 | Condition | value × h^1.5 by eleven condition mods (`spike/condition.py`) |
 
 ## Summary for the run session
@@ -54,6 +55,9 @@ whose callers do not reach the barter menu ◇.
    (71 uses across FNV, FO3 and two DLCs). Lever: pass N to
    `TES4Polyfill.ShowBarterMenu` and apply it while the menu is open (a
    temporary perk on entry points 8 and 0x3C).
-3. Chips and Caravan money are priced by FO4's factor; FNV exempts them.
+   Items 1 and 2 are fixed in code, not built
+   ([barter prices](../fork/fo4_pipeline.md#barter-prices)).
+3. Chips and Caravan money are priced by the Barter factor; FNV exempts them.
+   FO4's barter entries test only the player and the vendor, so this stays.
 4. Vendors buy stolen goods by our VENV; FNV's stolen-goods rule was not
    read ◇.

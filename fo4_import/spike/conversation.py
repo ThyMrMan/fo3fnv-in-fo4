@@ -45,14 +45,15 @@ from fo4_import.base.vmad import object_scripts
 from fo4_import.base.writer import pack_topic
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.challenge_totals import speech_failed
 from fo4_import.spike.dialogue import LEAVE
 from fo4_import.spike.dialogue_trace import CHOICE_VMAD, scene_vmad
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
 from fo4_import.spike.readiness import CHOICE_UNANSWERED
 from fo4_import.spike.script_packages import quest_id
-from fo4_import.spike.skill_tags import tag_check, tagged
-from fo4_import.spike.say_topics import GOODBYE_TOPIC, GREETING, PART, PARTS, SHARED, conditions_of, parsed, raws
+from fo4_import.spike.skill_tags import shown, tagged
+from fo4_import.spike.speech_checks import FAILED, ROLLS, checked, helpers
+from fo4_import.spike.say_topics import (GOODBYE_TOPIC, GREETING, PART, PARTS, SHARED, closed, conditions_of, parsed,
+                                         raws, with_conditions)
 from fo4_import.spike.packages import ACTIVATE_DISTANCE, walk_package
 from script_convert.constants import FALLOUT4_CHAT_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_WALK_PREFIX
 from tes5_import.base.tes5_reader import subrecords
@@ -144,6 +145,7 @@ def hub(say, quests: list, quest_fids: dict, added: set) -> Hub:
     FNV topics (low 24 bits) anything AddTopics."""
     lines = {r['FormID'].upper(): r for q in quests for r in say.infos.get(q['FormID'].upper(), [])}
     lines.update(shared_lines(say, lines))
+    lines = with_failures(lines, say.challenges)
     topics, by_topic = [], {}
     for position, (line, rec) in enumerate(lines.items()):
         dial, info = rec['ParentDIAL'].upper(), say.dials.get(rec['ParentDIAL'], {})
@@ -178,6 +180,23 @@ def shared_lines(say, lines: dict) -> dict:
             copy = {**lines[info], 'ParentDIAL': dial.upper(), SHARED: dial.upper()} if info in lines and not own \
                 else None
             out.update({hub_key(copy): copy} if copy and quest in quests else {})
+    return out
+
+
+def with_failures(lines: dict, plan: dict) -> dict:
+    """Hub `lines` with each challenge line `plan` ({FormID: failure lines}) answers marked ROLLS and followed by a
+    copy of each of its failure lines: a line of the challenge's topic and prompt, keyed '<failure> via <challenge
+    key>', marked FAILED, passing on the challenge's conditions, then its own.
+    See: docs/fork/fo4_pipeline.md#speech-challenges
+    """
+    out = {}
+    for key, rec in lines.items():
+        found = plan.get(rec['FormID'].upper(), ())
+        out[key] = {**rec, ROLLS: True} if found else rec
+        for failure in found:
+            copy = {**with_conditions(failure, closed(raws(rec)) + closed(raws(failure))),
+                    'ParentDIAL': rec['ParentDIAL'], 'Prompt': rec.get('Prompt', ''), SHARED: key, FAILED: rec}
+            out[hub_key(copy)] = copy
     return out
 
 
@@ -449,7 +468,8 @@ class Conversations:
             return b''
         lines = self._members(('menu', (dial,)))
         text = self._prompt(lines[0], dial)
-        label = tagged(text, [rec for rec in lines if self._prompt(rec, dial) == text])
+        tags = (self.say.tags.of(checked(rec)) for rec in lines if self._prompt(rec, dial) == text)
+        label = tagged(text, next((tag for tag in tags if tag), None))
         return self._option(self.say.builder.new_id(f'INFO option {owner} {dial}'), label, self._gate(dial), answer)
 
     def _prompt(self, rec: dict, dial: str) -> str:
@@ -467,20 +487,19 @@ class Conversations:
                  if conditions_of(rec, self.form_map, self.say.script_vars) is not None
                  or self.say.left_out(rec, self.form_map)]
         fid = self.hub.answers[dial] = self.say.builder.new_id(f'DIAL answer {dial}') if lines else 0
-        infos = [info for info in (self._answer(rec, dial, lines) for rec in lines) if info]
+        infos = [info for info in (self._answer(rec, dial) for rec in lines) if info]
         edid = f'FNV_Answer_{self.say.dials.get(dial, {}).get("EditorID") or dial}'
         if fid:
             self.topics.append(pack_topic(R.pack_dial(fid, edid, self.fid, R.TOPIC_SCENE, len(infos)), fid, infos))
         return fid
 
-    def _answer(self, rec: dict, dial: str, lines: list) -> bytes:
-        """FNV line `rec` of topic `dial` as its answer, with its prompt (tagged over `lines` of that prompt); a
-        skill-checked prompt's check goes to say.checks."""
-        text = self._prompt(rec, dial)
-        group = [line for line in lines if self._prompt(line, dial) == text]
-        info = self._line(rec, False, place='answer', prompt=tagged(text, group),
-                          helpers=speech_failed(self.say.builder, rec))
-        check = tag_check(text, group)
+    def _answer(self, rec: dict, dial: str) -> bytes:
+        """FNV line `rec` of topic `dial` as its answer, its prompt led by its KNAM tag, with what saying it counts
+        (speech_checks.helpers); a numbered tag's check goes to say.checks."""
+        tag = self.say.tags.of(checked(rec))
+        info = self._line(rec, False, place='answer', prompt=tagged(self._prompt(rec, dial), tag),
+                          helpers=helpers(self.say.builder, rec, tag, self.form_map, self.say.once))
+        check = shown(tag)
         av = self.form_map.get(('av', check[0])) if check else None
         if info and av:
             self.say.checks.append((struct.unpack_from('<I', info, 12)[0], av, check[1]))

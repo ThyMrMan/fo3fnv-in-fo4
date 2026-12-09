@@ -72,6 +72,15 @@ def test_damage_effect_keeps_function_value_and_tabs_on_fo4_entry_point():
     assert [t for t, _ in parts] == [b'PRKE', b'DATA', b'EPFT', b'EPFB', b'EPFD', b'PRKF']
 
 
+def test_fnv_damage_effect_also_goes_on_mod_ricochet_damage_for_the_armor_step():
+    """FNV's damage perk: Mod Weapon Attack Damage and a copy on 45 (FalloutDamage's factor); others keep one."""
+    perks = _perks(after_threshold=True)
+    made = perks._entry_point(_rec([_effect(0, 0, 1.25)]), 'Effect[0]')
+    assert [d for d, _, _ in made] == [bytes([35, 3, 3]), bytes([P.AFTER_THRESHOLD, 3, 3])]
+    assert made[0][1:] == made[1][1:]
+    assert perks._entry_point(_rec([_effect(9, 0, 1.1)]), 'Effect[0]')[0] == bytes([22, 3, 1])
+
+
 def test_earlier_rank_is_off_once_the_next_rank_is_held():
     """Rank 1 of a two-rank perk tests HasPerk(rank 2) == 0 on its owner tab; rank 2 carries no such test."""
     perks = _perks()
@@ -89,6 +98,21 @@ def test_effect_testing_a_tab_fo4_lacks_is_left_out():
     perks = _perks()
     raw = '00000000000000006d01000000000000000000000000000000000000'
     assert perks._effects(_rec([_effect(8, 0, 1.25, {1: [raw]})]), 0, 0, 'FNV_X') == b''
+    assert perks.builder.counts['perk effect left out (tab FO4 lacks)'] == 1
+
+
+def test_master_trader_multiplies_fo4s_buy_prices():
+    """FO3 Master Trader (17, x0.75): Mod Buy Prices (8), Multiply 0.75."""
+    perks = _perks(tabs={8: 2})
+    tags = dict(_parts(perks._effects(_rec([_effect(17, 0, 0.75)]), 0, 0, 'FNV_X')))
+    assert tags[b'DATA'] == bytes([8, 3, 2]) and struct.unpack('<f', tags[b'EPFD'])[0] == 0.75
+
+
+def test_a_buy_price_item_condition_is_left_out():
+    """FO3's buy price item tab is the vendor in FO4: an effect testing it is left out, not moved onto the vendor."""
+    perks = _perks(tabs={8: 2})
+    raw = '00000000000000006d01000000000000000000000000000000000000'
+    assert perks._effects(_rec([_effect(17, 0, 0.75, {1: [raw]})]), 0, 0, 'FNV_X') == b''
     assert perks.builder.counts['perk effect left out (tab FO4 lacks)'] == 1
 
 

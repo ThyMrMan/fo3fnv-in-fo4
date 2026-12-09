@@ -1,25 +1,20 @@
-"""The FNV misc stats our scripts count for challenges: health from stimpaks and food, and failed Speech checks.
+"""The FNV misc stats our scripts count for challenges from data: health from stimpaks and food.
 
-F3NV_ChallengeSource carries its plugin's healing items (heal_values), counted as the player uses one; a Speech
-check's failing answer line carries SPEECH_SCRIPT (speech_failed). Barter, repairs and Miss Fortune need no data.
+F3NV_ChallengeSource carries its plugin's healing items (heal_values), counted as the player uses one. Speech
+Successes and Failures come from the dialogue lines (speech_checks); barter, repairs and Miss Fortune need no data.
 
 See: docs/fork/fo4_pipeline.md#challenges-totals
 """
 
 from fo4_import.pipeline.export_index import export_records
-from fo4_import.spike import conditions as C
-from fo4_import.spike.challenges import counting_quest
 from fo4_import.spike.consumable_effects import fnv_effects
-from fo4_import.spike.say_topics import raws
-from fo4_import.spike.skill_tags import skill_check
 
-SPEECH_SCRIPT = 'F3NV_SpeechFailed'
-#: FNV's Health and Speech actor values.
-HEALTH, SPEECH = 16, C.FNV_AV_NAMES.index('Speech')
+#: FNV's Health actor value.
+HEALTH = 16
 #: ENIT.Flags bits: food counts as Health From Food, medicine as Health From Stimpaks.
 FOOD, MEDICINE = 0x2, 0x4
-#: CTDA operators (high three bits): less, less or equal; equal.
-LESS, EQUAL = (0x80, 0xA0), 0x00
+#: CTDA operator (high three bits): equal.
+EQUAL = 0x00
 
 
 def healing(rec: dict) -> tuple:
@@ -52,19 +47,3 @@ def heal_values(builder, export_dir) -> dict:
     items, off, on, food = zip(*rows) if rows else ((),) * 4
     return {'HealItems': ('objects', list(items)), 'Heals': ('ints', list(off)),
             'HardcoreHeals': ('ints', list(on)), 'HealFood': ('ints', list(food))}
-
-
-def speech_failed(builder, rec: dict) -> list:
-    """The helper scripts of FNV answer line `rec`: SPEECH_SCRIPT on a Speech check's failing line of a build with
-    challenges."""
-    challenges = getattr(builder, 'challenges', None)
-    if not challenges or not challenges.kept or not _fails(rec):
-        return []
-    builder.counts['Speech check failures counted'] += 1
-    return [(SPEECH_SCRIPT, {'Challenges': counting_quest(builder.writer)}, {})]
-
-
-def _fails(rec: dict) -> bool:
-    """Whether FNV line `rec` is gated below a Speech number."""
-    return any((check := skill_check(raw)) and check[0] == SPEECH and C.parse(raw)['op_flags'] & 0xE0 in LESS
-               for raw in raws(rec))

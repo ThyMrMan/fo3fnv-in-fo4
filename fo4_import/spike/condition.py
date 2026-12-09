@@ -238,7 +238,7 @@ class Condition:
         writer.add_record('FLST', R.pack_flst(sources, 'FNV_ConditionSources', []))
         item, effect = (writer.derive_formid(SITE, key) for key in ('item', 'effect'))
         player = {name: self._message(name, text) for name, text in MESSAGES}
-        player.update(RepairHotkey=item, DamageResist=DAMAGE_RESIST, Repair=repair, Sources=sources, **JAM_FORMS)
+        player.update(RepairHotkey=item, DamageResist=DAMAGE_RESIST, Sources=sources, **JAM_FORMS)
         jury = [self.builder.perks.first.get(f) for f in jury_rigging_perks(export_records(self.builder.export_dir,
                                                                                             'PERK'))]
         player['JuryRigging'] = next((perk for perk in jury if perk), 0)
@@ -281,7 +281,7 @@ class Condition:
         perks = [(self.builder.perks.first.get(fnv), mult)
                  for fnv, mult in wear_perks(export_records(self.builder.export_dir, 'PERK'))]
         perks = [(p, m) for p, m in perks if p and kept(p)]
-        rounds = [(k, m) for k, m in self._ammo_wear(ammo_mods) if kept(k)]
+        rounds = [(k, m) for k, m in ammo_mods.marked(CONDITION) if kept(k)]
         weapons, armors, jams = sorted(w for w in self.weapons if kept(w)), [a for a in self.armors if kept(a)], jam_times()
         out = {'Weapons': ('objects', weapons), 'MaxHealth': ('floats', [self.weapons[w][1] for w in weapons]),
                'JamTimes': ('floats', [jams.get(self.weapons[w][0], -1.0) for w in weapons]),
@@ -308,19 +308,6 @@ class Condition:
         return {'Armors': ('objects', armors), 'ArmorMax': ('floats', [self.armors[a][1] for a in armors]),
                 'ArmorGroup': ('ints', [ratings.index(self.armors[a][2]) for a in armors]),
                 'ArmorTiers': ('objects', tiers)}
-
-    def _ammo_wear(self, ammo_mods) -> list:
-        """[(the keyword an ammo mod adds, the round's wear multiplier)] of the rounds with a condition effect."""
-        out = []
-        for ammo, keyword in sorted(ammo_mods.marks.items()):
-            rec, i = ammo_mods.ammo.get(ammo, {}), 0
-            while f'RCIL[{i}]' in rec:
-                effect = ammo_mods.effects.get(int(rec[f'RCIL[{i}]'], 16), {})
-                kind, op = int(effect.get('DATA.Type', -1)), int(effect.get('DATA.Operation', -1))
-                if kind == CONDITION and op == MULTIPLY_OP:
-                    out.append((keyword, float(effect['DATA.Value'])))
-                i += 1
-        return out
 
     def _repair_lists(self, items: list) -> list:
         """Each of `items`' repair list as our FLST of its converted items (0 without one), each written once."""

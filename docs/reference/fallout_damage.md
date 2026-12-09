@@ -97,11 +97,11 @@ MeleeDamage = STR × fAVDMeleeDamageMult **0.1 (0.01)** (0x6c9a00) ✔, a
 | Skill scaling | `spike/weapon_skills.py`: entry 35 Mod Weapon Attack Damage on `FNV_CombatRules`, NPCs and the player; creatures by Combat skill |
 | DT then DR, floor, cap | `tes_runtime/fo4_condition/damage.cpp` `FalloutDamage` replaces both calls to 0x6cb2e0; DT once per pellet (not played) |
 | Ammo DT | `spike/ammo_mods.py`: Mod Target Damage Resistance |
-| Ammo damage, damage perks | **On attack damage, before DT** (FNV entry 0 → FO4 35, `perks.ENTRY_POINTS`) |
+| Ammo damage, damage perks | On attack damage, before DT (FNV entry 0 → FO4 35, `perks.ENTRY_POINTS`); for FNV, `FalloutDamage` multiplies physical DT by the same factor (read from copies on Mod Ricochet Damage, 45) and divides the floor by it, which is FNV's order ([after-threshold](../fork/fo4_pipeline.md#after-threshold)) |
 | Ammo DR | Not built; no FO3 or FNV ammo has a DR effect ([ammo](fallout_ammo_and_mods.md)) |
 | Sneak | `spike/sneak_attacks.py`: 5 and the plugin's 2 (its docstring says 1) |
 | Difficulty | Nothing written: FO4's exe defaults equal FNV's (taken 0.5–2, dealt 2–0.5; the plugin sets only Survival, 2 / 0.5) and apply only when the player is the victim or attacker (0x6cede0, 0xc63475–0xc634bb), so followers get none ✔ |
-| Blocking DT | **None** |
+| Blocking DT | FNV: `FalloutDamage` adds fBlockSkillBase + fBlockSkillMult × Melee Weapons or Unarmed when FO4's own block test passes; FO4's blocked share set to 0 (Mod Percent Blocked). FO3: FO4's blocked share, not FO3's 70 % / 25 % |
 | Strength melee bonus | FO4's multiplier (inbox D28) |
 
 ## Summary for the run session
@@ -109,10 +109,11 @@ MeleeDamage = STR × fAVDMeleeDamageMult **0.1 (0.01)** (0x6c9a00) ✔, a
 1. **Ammo damage and damage perks come before DT in ours, after it in
    FNV.** DT is taken off boosted damage, so hollow points and +damage
    perks gain against armor. Example: 20 damage, ×1.5, DT 15: FNV 20 − 15 =
-   5 × 1.5 = 7.5 (above the 4 floor); ours 30 − 15 = 15. Lever: apply them
-   in `FalloutDamage` after DT.
+   5 × 1.5 = 7.5 (above the 4 floor); ours 30 − 15 = 15. Built (not played):
+   `FalloutDamage` scales DT by the factor
+   ([after-threshold](../fork/fo4_pipeline.md#after-threshold)).
 2. **Blocking adds no DT**; FNV adds 5 + 0.3 × Melee or Unarmed skill to a
-   blocker's DT.
+   blocker's DT. Built (not played), same section.
 3. FNV's weapon resistance-type step after the floor is not modelled.
 4. **Fallout 3 differs:** no DT and no floor (DR only, cap 85), damage perks
    before armor (so ours already matches FO3's order), and a block takes a

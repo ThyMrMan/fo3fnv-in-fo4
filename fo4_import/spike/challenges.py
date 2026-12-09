@@ -212,14 +212,17 @@ class Filters:
 
     def victims(self, rec: dict) -> int:
         """Kill, damage and hit challenges of one actor or a list of them (SNAM), or kills of a creature type
-        (Value2 - 1): the FO4 actor bases made for them."""
-        kind, made, snam = _int(rec, 'DATA.Type'), self.builder.creatures.made, _hex(rec, 'SNAM')
+        (Value2 - 1): the FO4 actor bases made for them, by this build or a built master (Npcs.built).
+        See: docs/fork/fo4_pipeline.md#challenges-dlc-filters
+        """
+        kind, snam = _int(rec, 'DATA.Type'), _hex(rec, 'SNAM')
         if kind in WEAPON_KINDS and kind != KILL_TYPE and snam:
-            forms = [self.builder.npc_ids.get(f) or made.get(f) for f in self.lists.get(snam, [snam])]
+            fnv = self.lists.get(snam, [snam])
         elif kind == KILL_TYPE:
-            forms = [fo4 for fnv, fo4 in sorted(made.items()) if self.types.get(fnv) == _int(rec, 'DATA.Value2') - 1]
+            fnv = sorted(f for f, made in self.types.items() if made == _int(rec, 'DATA.Value2') - 1)
         else:
             return 0
+        forms = dict.fromkeys(self.builder.npcs.built(f) for f in fnv)
         return form_list(self.builder, f'{rec["EditorID"]} victims', f'FNV_{rec["EditorID"]}Victims',
                          [f for f in forms if f])
 

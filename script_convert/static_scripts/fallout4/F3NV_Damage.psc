@@ -6,3 +6,6 @@ Function SetRules(Float afMinDamage, Float afMaxResist, ActorValue akResist, Act
 
 Function SetBonuses(Keyword[] akWeapons, ActorValue[] akThresholds) Global Native
 {A target's bonus DT against one weapon skill (Stonewall, Hit the Deck): each skill's weapon keyword and, at the same index, the actor value holding the bonus.}
+
+Function SetArmorStep(Float afBlockBase, Float afBlockMult, ActorValue akMeleeSkill, ActorValue akUnarmedSkill, Keyword[] akWeaponAnims) Global Native
+{FNV's armor step: DT is multiplied by the attacker's Mod Ricochet Damage entries (FNV's damage perks and rounds, which FNV applies after DT), and a block adds afBlockBase + afBlockMult x the blocker's base Melee Weapons or Unarmed; akWeaponAnims are FNV's weapon animation type keywords in FNV's order. Fallout 3 never calls it.}

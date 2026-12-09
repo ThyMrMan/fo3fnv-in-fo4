@@ -1,5 +1,5 @@
 ScriptName F3NV_Hardcore extends Quest
-{FNV's Hardcore mode on Fallout 4, in place of Survival's needs, on a start-game quest of the game plugin. Needs (Dehydration, Hunger, Sleep Deprivation, FNV's 0 to 1000) rise at FNV's rates per game hour while it is on, sleep lowers Sleep Deprivation and does not mend limbs, a stage change shows FNV's message and its effects (Stages, conditioned on the need's range), the last stage kills. F3NV.dll (F3NV_HardcoreNative.Track) weighs ammo and shows the needs on the HUD while the Hardcore global is on. Converted scripts call SetHardcore, IsOn, IsAlways and Reward; need effects call Need. Outside Hardcore mode the player's teammates are essential, as FNV's engine has them. A character who picks Survival after FNV's choice gets Hardcore instead of Survival's needs. See docs/fork/fo4_hardcore.md#built}
+{FNV's Hardcore mode on Fallout 4, in place of Survival's needs, on a start-game quest of the game plugin. Needs (Dehydration, Hunger, Sleep Deprivation, FNV's 0 to 1000) rise at FNV's rates per game hour while it is on, sleep lowers Sleep Deprivation and does not mend Health or limbs, a stage change shows FNV's message and its effects (Stages, conditioned on the need's range), the last stage kills. F3NV.dll (F3NV_HardcoreNative.Track) weighs ammo and shows the needs on the HUD while the Hardcore global is on. Converted scripts call SetHardcore, IsOn, IsAlways and Reward; need effects call Need. Outside Hardcore mode the player's teammates are essential, as FNV's engine has them. A character who picks Survival after FNV's choice gets Hardcore instead of Survival's needs. See docs/fork/fo4_hardcore.md#built}
 
 GlobalVariable Property Hardcore Auto Const Mandatory
 {1 while Hardcore mode is on; record conditions read it for FNV's IsHardcore.}
@@ -25,6 +25,8 @@ Message Property SurvivalOff Auto Const
 Potion Property Hotkey Auto Const
 {The Hardcore item, given with FNV's choice.}
 ActorValue[] Property Limbs Auto Const
+ActorValue Property Health Auto Const
+{Sleep in Hardcore mends neither Health nor the limbs: FNV heals in full at the end of sleep only outside Hardcore.}
 Hardcore:HC_ManagerScript Property HC_Manager Auto Const
 GlobalVariable[] Property SurvivalRules Auto Const
 {Survival's sustenance, sleep, disease and adrenaline rules, turned off for a character on Hardcore.}
@@ -47,6 +49,7 @@ Bool Sleeping
 Float LastTime
 Int[] Stage
 Float[] LimbCache
+Float HealthCache
 Actor[] Guarded
 
 Event OnQuestInit()
@@ -285,6 +288,7 @@ Event OnPlayerSleepStart(Float afSleepStartTime, Float afDesiredSleepEndTime, Ob
   Advance()
   Sleeping = True
   Actor player = Game.GetPlayer()
+  HealthCache = player.GetValue(Health)
   Int i = 0
   While i < Limbs.Length
     LimbCache[i] = player.GetValue(Limbs[i])
@@ -293,7 +297,7 @@ Event OnPlayerSleepStart(Float afSleepStartTime, Float afDesiredSleepEndTime, Ob
 EndEvent
 
 Event OnPlayerSleepStop(Bool abInterrupted, ObjectReference akBed)
-  {The hours slept raise thirst and hunger, lower Sleep Deprivation by SleepRestore each; limbs stay as they were.}
+  {The hours slept raise thirst and hunger, lower Sleep Deprivation by SleepRestore each; Health and limbs stay as they were.}
   If !Sleeping
     Return
   EndIf
@@ -302,6 +306,10 @@ Event OnPlayerSleepStop(Bool abInterrupted, ObjectReference akBed)
   Sleeping = False
   ModNeed(SleepNeed, -SleepRestore * slept)
   Actor player = Game.GetPlayer()
+  Float mended = player.GetValue(Health) - HealthCache
+  If Health && mended > 0.0
+    player.DamageValue(Health, mended)
+  EndIf
   Int i = 0
   While i < Limbs.Length
     Float healed = player.GetValue(Limbs[i]) - LimbCache[i]

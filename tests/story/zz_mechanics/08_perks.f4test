@@ -1,0 +1,98 @@
+# D39 (fo4_found_differences.md, fo4_perks.md#activate): Educated adds skill points each level. Fallout3.esm's
+# Educated (PERK 00031DD8) is entry point 10, Add Value 3.0 (FO3 gives 3; FNV's gives 2). Ours: an ability raising the
+# helper actor value TES4SkillPointsBonus, which F3NV_CharacterRules.TopUp adds to each level's points: Fallout 3's
+# 10 + Intelligence x 1.0 (character.py RATES), so 15 a level at Intelligence 5, 18 with Educated.
+# TopUp runs as the level-up menu opens; here the console calls it (cqf on FNV_CharacterRules, as
+# swf_framework.md#level-up-play does for CRUI_LevelUp), so no menu is driven. The banked points are a script
+# variable (CRUI_LevelUp's SkillPoints) no console query prints, so the case spends them all on Science from 10
+# (CRUI_LevelUp.RaiseSkill, capped by the points left) and reads Science. The first level-up, without the perk, is
+# the control. player.setlevel 10 lifts the level above the save's; the first TopUp catches up to it and its points
+# are thrown away (AddSkillPoints -10000 clamps at 0).
+# Each cqf is followed by `wait 2`: the console queues the call and returns, so without it TopUp, AddSkillPoints
+# and RaiseSkill ran out of order (2026-12-08: the control spent nothing once, and once Science hit the cap).
+case educated
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run player.forceav intelligence 5
+check until 10 player.GetAV Intelligence == 5 | D39 Intelligence 5
+run player.setlevel 10
+check until 10 player.GetLevel == 10 | D39 level 10
+run cqf FNV_CharacterRules "F3NV_CharacterRules.TopUp"
+wait 2
+run cqf FNV_CharacterRules "CRUI_LevelUp.AddSkillPoints" -10000
+wait 2
+run player.setlevel 11
+check until 10 player.GetLevel == 11 | D39 control: level 11
+run cqf FNV_CharacterRules "F3NV_CharacterRules.TopUp"
+wait 2
+run player.setav TES4Science 10
+check until 10 player.GetBaseAV TES4Science == 10 | D39 control: Science base 10
+run cqf FNV_CharacterRules "CRUI_LevelUp.RaiseSkill" TES4Science 100
+wait 2
+check until 10 player.GetBaseAV TES4Science == 25 | D39 control: a level without Educated gives 10 + 5 = 15 points
+run player.addperk {Fallout3.esm:00031DD8}
+check until 10 player.HasPerk {Fallout3.esm:00031DD8} == 1 | D39 Educated taken
+check until 10 player.GetAV TES4SkillPointsBonus == 3 | D39 Educated raises SkillPointsBonus by FO3's 3
+run cqf FNV_CharacterRules "CRUI_LevelUp.AddSkillPoints" -10000
+wait 2
+run player.setlevel 12
+check until 10 player.GetLevel == 12 | D39 Educated: level 12
+run cqf FNV_CharacterRules "F3NV_CharacterRules.TopUp"
+wait 2
+run player.setav TES4Science 10
+check until 10 player.GetBaseAV TES4Science == 10 | D39 Educated: Science base 10
+run cqf FNV_CharacterRules "CRUI_LevelUp.RaiseSkill" TES4Science 100
+wait 2
+check until 10 player.GetBaseAV TES4Science == 28 | D39 Educated: a level gives 15 + 3 = 18 points
+end
+# D39: Contract Killer (PERK 00044CA8) is entry point 21, Add Leveled List On Death: ContractKillerList (LVLI 0006CAC2,
+# one Ear, MISC 000604DD) on a corpse the perk's owner killed, when the victim GetIsAlignment Good (0) or Very Good (3)
+# and is not a creature. MegatonSettler2Ref (ACHR 000043C7, base MegatonSettler02 000043C6: Karma 500, Good; ACBS
+# flags 0x10, not essential) in Megaton's common house. Fallout 4's NPC has no karma field (xEdit wbDefinitionsFO4),
+# so the build stamps FNV_AlignmentGood on NPCs whose karma is good and the perk tests HasKeyword
+# (fo4_perks.md#alignment).
+case contract_killer
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run player.setav health 100000
+run player.moveto {Fallout3.esm:000043C7}
+wait 2
+ready 120
+run player.addperk {Fallout3.esm:00044CA8}
+check until 10 player.HasPerk {Fallout3.esm:00044CA8} == 1 | D39 Contract Killer taken
+check expect {Fallout3.esm:000043C7}.GetItemCount {Fallout3.esm:000604DD} == 0 | D39 Contract Killer: no ear before the kill
+run {Fallout3.esm:000043C7}.kill player
+check until 10 {Fallout3.esm:000043C7}.GetDead == 1 | D39 Contract Killer: the settler is dead
+check until 10 {Fallout3.esm:000043C7}.GetItemCount {Fallout3.esm:000604DD} >= 1 | D39 Contract Killer: a good victim's corpse holds an Ear
+end
+# D39: Lawbringer (PERK 00044CAC) is entry point 21 with LawbringerList (LVLI 0006CABF, one Finger, MISC 000604DE)
+# when the victim GetIsAlignment Evil (2) or Very Evil (4) and is not a creature. MisterBurkeRef (ACHR 00014F77, base
+# MisterBurke 00000A6A: Karma -900, Very Evil; ACBS flags 0x90, not essential) in Moriarty's Saloon. Ours: the
+# victim's FNV_AlignmentVeryEvil keyword (fo4_perks.md#alignment).
+case lawbringer
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run player.setav health 100000
+run player.moveto {Fallout3.esm:00014F77}
+wait 2
+ready 120
+run player.addperk {Fallout3.esm:00044CAC}
+check until 10 player.HasPerk {Fallout3.esm:00044CAC} == 1 | D39 Lawbringer taken
+check expect {Fallout3.esm:00014F77}.GetItemCount {Fallout3.esm:000604DE} == 0 | D39 Lawbringer: no finger before the kill
+run {Fallout3.esm:00014F77}.kill player
+check until 10 {Fallout3.esm:00014F77}.GetDead == 1 | D39 Lawbringer: Burke is dead
+check until 10 {Fallout3.esm:00014F77}.GetItemCount {Fallout3.esm:000604DE} >= 1 | D39 Lawbringer: a very evil victim's corpse holds a Finger
+end

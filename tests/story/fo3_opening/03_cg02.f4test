@@ -13,8 +13,13 @@ end
 case cg02_amata
 walk {Fallout3.esm:0300F2} 100                        # her greet's trigger: the player within 140 of her spot
 menu 120 DialogueMenu                                 # her greeting 000319BD: "Happy birthday! We really surprised you..."
-choose 60 Great party, Amata!                         # CG02AmataPresentA2
-choose 60 I really have no idea                       # CG02AmataPresentB1: the Grognak book (21)
+check choose 60 Great party, Amata! | D78 Amata       # CG02AmataPresentA2; set aside: the choice can stay empty (D78)
+check choose 60 I really have no idea | D78 Amata     # CG02AmataPresentB1: the Grognak book (21)
+unless GetStageDone FNV_CG02 21 == 1 | check close 10 DialogueMenu | D78 Amata   # Tab can't leave the stuck talk, so hide its menu (it may have closed empty),
+unless GetStageDone FNV_CG02 21 == 1 | wait 3
+unless {Fallout3.esm:0300F2}.IsInDialogueWithPlayer == 0 | run stopquest FNV_Greetings   # end its scene (in FNV_Greetings),
+unless GetQuestRunning FNV_Greetings == 1 | run startquest FNV_Greetings
+unless GetStageDone FNV_CG02 21 == 1 | run setstage FNV_CG02 21   # and set the line's stage, so the run goes on
 until 60 GetStageDone FNV_CG02 21 == 1
 closed 60 DialogueMenu
 end
@@ -22,7 +27,12 @@ end
 case cg02_mrs_palmer
 walk {Fallout3.esm:0309A8} 64                         # up to her: from 150 the Overseer stands in the way and takes E
 talk 60 {Fallout3.esm:0309A8}                         # talk to her (again while she finishes a bark)
-choose 60 Yes, ma'am.                                 # CG02OldLadyPalmerA1: the sweetroll (20)
+check choose 60 Yes, ma'am. | D78 Palmer              # CG02OldLadyPalmerA1: the sweetroll (20); set aside as Amata's
+unless GetStageDone FNV_CG02 20 == 1 | check close 10 DialogueMenu | D78 Palmer
+unless GetStageDone FNV_CG02 20 == 1 | wait 3
+unless {Fallout3.esm:0309A8}.IsInDialogueWithPlayer == 0 | run stopquest FNV_Greetings
+unless GetQuestRunning FNV_Greetings == 1 | run startquest FNV_Greetings
+unless GetStageDone FNV_CG02 20 == 1 | run setstage FNV_CG02 20
 until 60 GetStageDone FNV_CG02 20 == 1
 closed 60 DialogueMenu
 end
@@ -36,21 +46,23 @@ until 60 player.GetItemCount FNV_CG02Sweetroll == 0
 closed 60 DialogueMenu
 end
 
+# CG02SCRIPT's failsafe: 60 s of game time (CG02FailsafeTimer, from the cake, 16) without all three presents sets 35,
+# the intercom, as in FO3 for a slow player; the D78 fallbacks make the run that slow. Steps past it are skipped.
 case cg02_amata_after_butch
-menu 120 DialogueMenu                                 # her second force greet (000319BC): "What happened with Butch?" (32)
-choose 60 I don't want to talk about it.              # CG02AmataA6
-until 60 GetStageDone FNV_CG02 32 == 1
-closed 60 DialogueMenu
+unless GetStage FNV_CG02 >= 35 | menu 120 DialogueMenu           # her second force greet (000319BC): "What happened with Butch?" (32)
+unless GetStage FNV_CG02 >= 35 | choose 60 I don't want to talk about it.   # CG02AmataA6
+unless GetStage FNV_CG02 >= 35 | until 60 GetStageDone FNV_CG02 32 == 1
+unless GetStage FNV_CG02 >= 35 | closed 60 DialogueMenu
 end
 
 case cg02_stanley
-walk {Fallout3.esm:031649} 100                        # around the party table: E reaches about 150 (the path stops 256-356 out)
-talk 60 {Fallout3.esm:031649}
-choose 60 It's really cool. Did you fix it up for me?  # CG02StanleyA1
-choose 60 Thanks, Stanley.                            # CG02StanleyB1: the cap (23)
-until 60 GetStageDone FNV_CG02 23 == 1
-closed 60 DialogueMenu
-until 30 GetStageDone FNV_CG02 34 == 1                # all three presents: 34
+unless GetStage FNV_CG02 >= 35 | walk {Fallout3.esm:031649} 100  # around the party table: E reaches about 150 (the path stops 256-356 out)
+unless GetStage FNV_CG02 >= 35 | talk 60 {Fallout3.esm:031649}
+unless GetStage FNV_CG02 >= 35 | choose 60 It's really cool. Did you fix it up for me?  # CG02StanleyA1
+unless GetStage FNV_CG02 >= 35 | choose 60 Thanks, Stanley.      # CG02StanleyB1: the cap (23)
+unless GetStage FNV_CG02 >= 35 | until 60 GetStageDone FNV_CG02 23 == 1
+unless GetStage FNV_CG02 >= 35 | closed 60 DialogueMenu
+unless GetStage FNV_CG02 >= 35 | until 30 GetStageDone FNV_CG02 34 == 1   # all three presents: 34
 end
 
 case cg02_intercom

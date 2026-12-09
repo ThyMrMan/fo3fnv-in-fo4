@@ -46,15 +46,15 @@ spell, `setally`, `isspelltarget`, `OnStartCombat`, form-list `GetEquipped`;
 
 | Gap | Where |
 |---|---|
-| **`SendAssaultAlarm` loses both arguments**: becomes `sniffer.SendAssaultAlarm()`, the sniffer as victim; its crime faction raises the alarm, and our NPCs have none ([crime](fallout_crime_and_aggression.md)) ◇ so only the sniffer fights | `script_convert/constants_falloutnv.py:200` |
+| ~~`SendAssaultAlarm` loses both arguments~~ (in code, not built): it becomes `TES4_FalloutCrime.TES4AssaultAlarm(caller, victim, faction, TES4PlayerEnemyFactions)`. The named victim, else the caller when it names the player, raises FO4's alarm, and the named faction becomes the player's enemy. FO4 makes no crime of an alarm raised against an attacker the victim is already fighting (0xc6dab0), and a sniffer's alarm runs on `OnStartCombat`, so the faction is set directly. Sniffers' CRIF is now their real faction, not the armor faction the pulse takes them out of: of 76 NPC sniffers, 47 NCR, 8 Brotherhood, 7 Legion, none an armor faction; 3 creature sniffers keep `ArmorNCRFactionNV`, their only Track Crime faction ([crime faction](../fork/fo4_pipeline.md#crime-faction)). Calls: FNV 74 with a faction and 20 without, FO3 9 and 3 | `script_convert/constants_falloutnv.py` `sendassaultalarm` |
 | Whether FO4's Touch area spreads from a spell cast on the player, and whether `IsEquipped` / the condition take a form list (already flagged) | not played |
 
 ## Summary for the run session
 
 1. The design matches FNV: disguises are content, and FO4 has no engine
    disguise to map to.
-2. **A sniffer's alarm may reach no one**: `SendAssaultAlarm` drops FNV's
-   faction argument and our NPCs have no crime faction. Lever: give the
-   alarm FNV's faction (e.g. `StartCombat` for that faction's members near
-   the player), or fix CRIF as in the crime page's lever.
+2. **A sniffer's alarm reached no one** (fixed in code, not built):
+   `SendAssaultAlarm` dropped FNV's faction argument and our NPCs had no
+   crime faction. Now the named faction becomes the player's enemy and
+   actors carry a CRIF.
 3. First play test: equip NCR armor near an NCR sniffer (one of 184).

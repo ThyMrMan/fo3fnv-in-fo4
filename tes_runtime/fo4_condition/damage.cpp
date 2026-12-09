@@ -19,6 +19,14 @@
 // A projectile's hit (0xE37220) scales its damage up by the shot's projectile count, resists it, then divides it
 // again, so one DT would be shared by a shotgun's pellets. FNV takes DT off each pellet (only a split-beam mod shares
 // it), so while that hit resists its damage the DT counts once per pellet.
+//
+// FNV's armor step (docs/fork/fo4_pipeline.md#after-threshold; F3NV_Damage.SetArmorStep, FNV only): FNV multiplies a
+// hit by its round's damage effect and the attacker's damage perks after DT, FO4 before it (the ammo mod's
+// AttackDamage, Mod Weapon Attack Damage at 0xE39EFC). So physical DT is multiplied by that factor, which the
+// attacker's Mod Ricochet Damage entries carry (the converter copies them there; FO4 reads that entry only for a
+// ricochet, which needs a Mod Ricochet Chance perk), and the floor divided by it: (damage - DT) x m, at least the
+// floor x the hit before m. A block adds FNV's DT (fBlockSkillBase + fBlockSkillMult x the blocker's skill) when the
+// target blocks with the hit in its cone, as FO4's own block test after the resistance call in 0xE38A00.
 #include "condition.h"
 
 #include "f4se/GameObjects.h"
@@ -56,6 +64,33 @@ RelocAddr<uintptr_t> SHOT_TYPED_CALL(0xE373BF), SHOT_RESIST_CALL(0xE37472);
 
 // The pellets of the projectile hit being resisted on this thread; 1 for any other hit.
 thread_local float t_pellets = 1.0f;
+// Whether the hit being resisted on this thread is a projectile's.
+thread_local bool t_shot = false;
+
+// Perk entry points (BGSEntryPoint::HandleEntryPoint): entry, perk owner, then the entry's arguments and its value.
+// Mod Ricochet Damage and Mod Weapon Attack Damage both take the weapon (an object instance) and the target.
+using EntryFn = bool (*)(UInt32 entry, TESObjectREFR *owner, void *weapon, void *target, float *value);
+RelocAddr<EntryFn> HandleEntry(0x618860);
+const UInt32 AFTER_THRESHOLD = 0x2D;
+// 0xE39D20 skips Mod Weapon Attack Damage on a hit with this flag from a weapon of this type (its byte at +0x2CF).
+const UInt32 NO_ATTACK_PERKS = 1u << 0x12;
+const size_t WEAPON_KIND = 0x2CF;
+const UInt8 SKIPPED_KIND = 9;
+// An object instance as the entry points take one: the form and its instance data.
+struct ObjectInstance {
+    TESForm *form;
+    void *instance;
+};
+// FO4's block test: the target blocks (IsBlocking, read when actor flag bit 31 is clear) and the hit's source is in
+// its cone (target, source, angle 0: the default, 1, none, false).
+using BlockingFn = bool (*)(TESObjectREFR *);
+using ConeFn = bool (*)(TESObjectREFR *, TESObjectREFR *, void *, float, void *, bool);
+RelocAddr<BlockingFn> IsBlocking(0xCA6820);
+RelocAddr<ConeFn> InCone(0xEF2F90);
+// HitData: the handle of the hit's source (a projectile; none for a swing).
+const size_t HIT_SOURCE = 0x48;
+// FNV's weapon animation types: hand to hand, one- and two-hand melee (0x6450C0's melee: these three).
+const int HAND_TO_HAND = 0, LAST_MELEE = 2;
 
 struct Rules {
     float minDamage = 0.0f;  // fMinDamMultiplier
@@ -71,6 +106,14 @@ struct Bonus {
     ActorValueInfo *threshold;
 };
 std::vector<Bonus> g_bonuses;
+
+// FNV's armor step (SetArmorStep); off until set.
+struct Step {
+    bool on = false;
+    float blockBase = 0.0f, blockMult = 0.0f;  // fBlockSkillBase, fBlockSkillMult
+    ActorValueInfo *melee = nullptr, *unarmed = nullptr;
+    std::vector<BGSKeyword *> anims;  // FNV's weapon animation type keywords, in FNV's order
+} g_step;
 
 float Value(TESObjectREFR *target, ActorValueInfo *av) {
     return target && av ? target->actorValueOwner.GetValue(av) : 0.0f;
@@ -94,6 +137,67 @@ float BonusThreshold(void *hit, TESObjectREFR *target) {
     return sum;
 }
 
+// FNV's animation type of `weapon`: the index of the first of its keywords SetArmorStep named; -1 for none (FO4's
+// fists, a creature's attack), which FNV counts as no weapon.
+int AnimType(const TESObjectWEAP *weapon) {
+    std::lock_guard<std::mutex> hold(g_lock);
+    for (size_t i = 0; weapon && i < g_step.anims.size(); i++)
+        if (Carries(weapon, g_step.anims[i])) return static_cast<int>(i);
+    return -1;
+}
+
+// The factor FNV applies after DT that `hit` already carries: the attacker's Mod Ricochet Damage entries as f(1) -
+// f(0) (an Add Value adds the same before DT or after), where FO4 applied Mod Weapon Attack Damage; 1 otherwise.
+float AfterThreshold(void *hit, TESObjectREFR *target) {
+    auto *weapon = HitField<TESForm *>(hit, HIT_WEAPON);
+    if (!g_step.on || !weapon) return 1.0f;
+    bool skipped = (HitField<UInt32>(hit, HIT_FLAGS) & NO_ATTACK_PERKS) &&
+                   reinterpret_cast<const UInt8 *>(weapon)[WEAPON_KIND] == SKIPPED_KIND;
+    NiPointer<TESObjectREFR> held;
+    TESObjectREFR *attacker = skipped ? nullptr : HitRef(hit, HIT_AGGRESSOR, held);
+    if (!attacker || attacker->formType != Actor::kTypeID) return 1.0f;
+    ObjectInstance victim{target, nullptr};
+    float one = 1.0f, zero = 0.0f;
+    HandleEntry(AFTER_THRESHOLD, attacker, &HitField<UInt8>(hit, HIT_WEAPON), &victim, &one);
+    HandleEntry(AFTER_THRESHOLD, attacker, &HitField<UInt8>(hit, HIT_WEAPON), &victim, &zero);
+    return one - zero > 0.0f ? one - zero : 1.0f;
+}
+
+// The weapon `actor` has equipped; null for none.
+TESObjectWEAP *Equipped(Actor *actor) {
+    auto *process = actor->middleProcess;
+    auto *data = process ? process->unk08 : nullptr;
+    for (UInt32 i = 0; data && i < data->equipData.count; i++) {
+        TESForm *item = data->equipData.entries[i].item;
+        if (item && item->formType == TESObjectWEAP::kTypeID) return static_cast<TESObjectWEAP *>(item);
+    }
+    return nullptr;
+}
+
+// Whether `blocker` blocks `hit`: blocking, with the hit's source (its projectile, else the attacker) in its cone.
+bool Blocks(Actor *blocker, void *hit) {
+    if (static_cast<SInt32>(blocker->actorFlags) < 0 || !IsBlocking(blocker)) return false;
+    NiPointer<TESObjectREFR> heldSource, heldAttacker;
+    TESObjectREFR *source = HitRef(hit, HIT_SOURCE, heldSource);
+    source = source ? source : HitRef(hit, HIT_AGGRESSOR, heldAttacker);
+    return source && InCone(blocker, source, nullptr, 1.0f, nullptr, false);
+}
+
+// FNV's block DT (0x9B5A30) for the target of `hit`: fBlockSkillBase + fBlockSkillMult x the blocker's base Melee
+// Weapons (blocking a weapon with a melee one) or Unarmed (against no weapon, or blocking with a hand-to-hand one),
+// else the base alone; 0 when it does not block, or blocks with no weapon a projectile or a weapon not melee.
+float BlockThreshold(void *hit, TESObjectREFR *target) {
+    Actor *blocker = g_step.on && target && target->formType == Actor::kTypeID ? static_cast<Actor *>(target) : nullptr;
+    if (!blocker || !Blocks(blocker, hit)) return 0.0f;
+    int hitAnim = AnimType(HitWeapon(hit)), blockAnim = AnimType(Equipped(blocker));
+    bool armed = blockAnim >= 0, weapon = hitAnim >= 0;
+    if (!armed && ((weapon && hitAnim > LAST_MELEE) || t_shot)) return 0.0f;
+    ActorValueInfo *skill = weapon && armed && blockAnim > HAND_TO_HAND && blockAnim <= LAST_MELEE ? g_step.melee
+                            : !weapon || blockAnim == HAND_TO_HAND                                 ? g_step.unarmed
+                                                                                                   : nullptr;
+    return g_step.blockBase + g_step.blockMult * (skill ? blocker->actorValueOwner.GetBase(skill) : 0.0f);
+}
+
 // FO4's resistance curve's place: for physical and energy damage, FNV's share of `damage` that gets through to the
 // target of `hit`.
 float FalloutDamage(ActorValueInfo *av, float damage, float resist, void *hit) {
@@ -101,9 +205,12 @@ float FalloutDamage(ActorValueInfo *av, float damage, float resist, void *hit) {
     if (!g_rules.threshold || damage <= 0.0f || !(physical || energy)) return ResistCurve(av, damage, resist);
     NiPointer<TESObjectREFR> held;
     TESObjectREFR *target = HitRef(hit, HIT_TARGET, held);
-    float threshold = (physical ? resist : Value(target, g_rules.threshold)) + BonusThreshold(hit, target);
+    float threshold = (physical ? resist : Value(target, g_rules.threshold)) + BonusThreshold(hit, target) +
+                      BlockThreshold(hit, target);
+    float scale = physical ? AfterThreshold(hit, target) : 1.0f;
     float dr = std::min(std::max(Value(target, g_rules.resist) / 100.0f, 0.0f), g_rules.maxResist);
-    float through = damage * (1.0f - dr) - std::max(threshold, 0.0f) * t_pellets, floor = damage * g_rules.minDamage;
+    float through = damage * (1.0f - dr) - std::max(threshold, 0.0f) * t_pellets * scale;
+    float floor = damage * g_rules.minDamage / scale;
     NoteResisted(hit, through < floor);
     return std::min(std::max(through, floor) / damage, 1.0f);
 }
@@ -124,16 +231,16 @@ float Pellets(void *hit) {
 
 // The projectile hit's typed damage, with its pellets counted.
 void ShotTyped(void *hit, void *weapon, float scale) {
-    t_pellets = Pellets(hit);
+    t_pellets = Pellets(hit), t_shot = true;
     HitTyped(hit, weapon, scale);
-    t_pellets = 1.0f;
+    t_pellets = 1.0f, t_shot = false;
 }
 
 // The projectile hit's resistances, with its pellets counted.
 void ShotResist(void *hit, bool flag) {
-    t_pellets = Pellets(hit);
+    t_pellets = Pellets(hit), t_shot = true;
     HitResist(hit, flag);
-    t_pellets = 1.0f;
+    t_pellets = 1.0f, t_shot = false;
 }
 
 // A stub at a resistance-curve call: `load` (the HitData into r9), then jump to FalloutDamage.
@@ -176,6 +283,19 @@ void SetBonuses(StaticFunctionTag *, VMArray<BGSKeyword *> weapons, VMArray<Acto
     _MESSAGE("damage threshold bonuses: %u weapon skills", static_cast<UInt32>(g_bonuses.size()));
 }
 
+// Papyrus: FNV's armor step: the block's settings (fBlockSkillBase, fBlockSkillMult), the Melee Weapons and Unarmed
+// skills, and FNV's weapon animation type keywords in FNV's order; turns on the multipliers after DT.
+void SetArmorStep(StaticFunctionTag *, float blockBase, float blockMult, ActorValueInfo *melee, ActorValueInfo *unarmed,
+                  VMArray<BGSKeyword *> anims) {
+    std::lock_guard<std::mutex> hold(g_lock);
+    g_step.blockBase = blockBase, g_step.blockMult = blockMult, g_step.melee = melee, g_step.unarmed = unarmed;
+    g_step.anims.assign(anims.Length(), nullptr);
+    for (UInt32 i = 0; i < anims.Length(); i++) anims.Get(&g_step.anims[i], i);
+    g_step.on = true;
+    _MESSAGE("armor step: block %.2f + %.2f x skill, %u weapon animation types", blockBase, blockMult,
+             static_cast<UInt32>(g_step.anims.size()));
+}
+
 }  // namespace
 
 TESObjectWEAP *HitWeapon(void *hit) {
@@ -214,6 +334,8 @@ void RegisterDamage(VirtualMachine *vm) {
     vm->RegisterFunction(
         new NativeFunction2<StaticFunctionTag, void, VMArray<BGSKeyword *>, VMArray<ActorValueInfo *>>(
             "SetBonuses", DAMAGE_SCRIPT, SetBonuses, vm));
+    vm->RegisterFunction(new NativeFunction5<StaticFunctionTag, void, float, float, ActorValueInfo *, ActorValueInfo *,
+                                             VMArray<BGSKeyword *>>("SetArmorStep", DAMAGE_SCRIPT, SetArmorStep, vm));
 }
 
 }  // namespace condition

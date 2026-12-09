@@ -58,9 +58,10 @@ from fo4_import.spike.guns import Guns
 from fo4_import.spike.melee_anims import MeleeAnims
 from fo4_import.spike.mutant_subgraphs import write_mutant_subgraphs
 from fo4_import.spike.projectiles import FNAM_OVERRIDE
-from fo4_import.spike.attack_spells import ENIT_ARMOR, ENIT_WEAPON, pack_explosion_ench
+from fo4_import.spike.attack_spells import ENIT_ARMOR, ENIT_WEAPON, AttackSpells, pack_explosion_ench
 from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.combat_feel import fo4_setting
+from fo4_import.spike.derived_stats import body_armor_keyword
 from fo4_import.spike.script_effects import DELIVERY
 from script_convert.weapon_hits import EFFECT
 from fo4_import.spike.weapon_mods import WeaponMods
@@ -94,6 +95,8 @@ ANIM_GUN, ANIM_THROWN = 9, (10, 11)
 NPCS_USE_AMMO = 0x2
 #: FO4 WEAP DNAM Reach (a float times fCombatDistance); the animation types below Bow are melee.
 DNAM_REACH, ANIM_BOW = 12, 7
+#: FO4 WEAP DNAM Stagger (u32 enum) and its None: FNV's WEAP has no stagger and no hit staggers.
+DNAM_STAGGER, NO_STAGGER = 124, 0
 #: The game setting both games multiply a melee weapon's reach by.
 REACH_SETTING = 'fCombatDistance'
 #: Template subrecords a copy leaves out: scripts, armor's resistances, naming rules (they add words to FNV's name).
@@ -232,8 +235,9 @@ def _fnv_fields() -> dict:
             value, health, weight = struct.unpack_from('<iif', data)
             fnv, dr = len(dnam) >= DT_AT + 4, struct.unpack_from('<h', dnam)[0] / DR_SCALE
             dt = struct.unpack_from('<f', dnam, DT_AT)[0] if fnv else 0.0
-            eitm = first_sub(rec.body, b'EITM')
+            eitm, bmdt = first_sub(rec.body, b'EITM'), first_sub(rec.body, b'BMDT') or bytes(BMDT_GENERAL_AT + 1)
             out[rec.form_id] = {'value': value, 'weight': weight, 'dt': dt, 'rating': dt if fnv else dr,
+                                'class': body_armor_keyword(struct.unpack_from('<I', bmdt)[0], bmdt[BMDT_GENERAL_AT]),
                                 'health': health, 'resist': dr, 'ench': struct.unpack('<I', eitm)[0] if eitm else 0,
                                 **non_playable(rec),
                                 'alternates': {sig: _alternates(first_sub(rec.body, sig), sets)
@@ -317,7 +321,7 @@ class Equipment:
         self.vats, self.aims = WeaponVats(builder), AimModels(builder)
         self.reach_scale = self.vats.settings[REACH_SETTING] / fo4_setting(builder.fo4, REACH_SETTING)
         self.enchantments = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'ENCH')}
-        self.unwritten, self.perks_written = [], False
+        self.unwritten, self.hits, self.spells, self.perks_written = [], [], None, False
 
     def _entry(self, rec: dict):
         """FNV `rec`'s Fallout4.esm-copy entry (a weapon's route's), or None."""
@@ -393,22 +397,31 @@ class Equipment:
         return name if head.endswith(f'extends {EFFECT}') else None
 
     def _hit_effect(self, rec: dict, subs: list) -> list:
-        """Weapon copy `subs` with FNV weapon `rec`'s on-hit script as its object effect (EITM, before ETYP, as
-        Fallout4.esm's Cryolator): an enchantment of one script effect running it on what the weapon hits.
+        """Weapon copy `subs` with an object effect (EITM, before ETYP, as Fallout4.esm's Cryolator) of what FNV
+        weapon `rec` does to what it hits: its on-hit script as one script effect, then its own enchantment's
+        effects that convert (AttackSpells, with their conditions), written by write_enchantments; else unchanged.
         See: docs/fork/fo4_pipeline.md#weapon-hits
         """
-        name = self._on_hit(rec)
-        if name is None:
+        name, spell = self._on_hit(rec), self.enchantments.get(int(rec.get('EITM') or '0', 16))
+        if name is None and not (spell and self._attack_spells().converts(spell)):
             return subs
-        scripts, key = self.builder.scripts, f'FNV_{rec["EditorID"]}Hit'
-        effect = scripts.effects.vmad_effect(key, scripts.vmad(int(rec['SCRI'], 16)), DELIVERY['Touch'])
+        key, pair = f'FNV_{rec["EditorID"]}Hit', b''
+        if name is not None:
+            scripts = self.builder.scripts
+            pair = effect_pair(scripts.effects.vmad_effect(key, scripts.vmad(int(rec['SCRI'], 16)), DELIVERY['Touch']),
+                               0.0, 0, 0)
         ench = self.builder.writer.derive_formid(HIT_SITE, rec['EditorID'])
-        self.builder.writer.add_record('ENCH', pack_explosion_ench(ench, key, effect_pair(effect, 0.0, 0, 0),
-                                                                   ENIT_WEAPON))
-        self.builder.counts['weapon on-hit enchantment'] += 1
+        self.hits.append((ench, key, pair, spell))
+        if self.perks_written:
+            self.write_enchantments()
         subs = [(sig, body) for sig, body in subs if sig != b'EITM']
         at = next((i for i, (sig, _) in enumerate(subs) if sig in (b'ETYP', b'DNAM')), len(subs))
         return subs[:at] + [(b'EITM', struct.pack('<I', ench))] + subs[at:]
+
+    def _attack_spells(self) -> AttackSpells:
+        """The AttackSpells weapon enchantments convert through, made on first use."""
+        self.spells = self.spells or AttackSpells(self.builder)
+        return self.spells
 
     def weap(self, fnv: int, rec: dict) -> 'int | None':
         """The FO4 weapon for FNV WEAP `rec` (_weapon), listed under its FNV animation type (anim_lists)."""
@@ -463,8 +476,12 @@ class Equipment:
         return None, chosen
 
     def _stats(self, rec: dict, dnam: bytes) -> bytearray:
-        """Template DNAM `dnam` with FNV WEAP `rec`'s weight, value, damage, reach and NPC ammo use."""
+        """Template DNAM `dnam` with FNV WEAP `rec`'s weight, value, damage, reach and NPC ammo use, and no stagger
+        (FNV hits never stagger).
+        See: docs/reference/fallout_hit_reactions.md#fnv
+        """
         out = bytearray(dnam)
+        struct.pack_into('<I', out, DNAM_STAGGER, NO_STAGGER)
         struct.pack_into('<f', out, DNAM_WEIGHT, float(rec.get('DATA.Weight', 0.0)))
         struct.pack_into('<I', out, DNAM_VALUE, int(rec.get('DATA.Value', 0)))
         struct.pack_into('<H', out, DNAM_DAMAGE, int(rec.get('DATA.Damage', 0)))
@@ -583,6 +600,7 @@ class Equipment:
         subs.update(own or {})
         copy = self._enchant(fnv, rec, self._copy(rec, subs, None if own is None else [], _dropped(own, subs)))
         slots = self.builder.type_keywords.slots(int(rec.get('BMDT.BipedFlags', 0)))
+        slots += [self.builder.type_keywords.keyword(fields['class'])] if fields.get('class') else []
         return self._write('ARMO', fnv, with_keywords(copy, slots, ARMO_KEYWORDS_AFTER))
 
     def _own_models(self, fnv: int, rec: dict, template: dict) -> 'dict | None':
@@ -631,9 +649,14 @@ class Equipment:
         return subs[:at] + [(b'EITM', struct.pack('<I', ench))] + subs[at:]
 
     def write_enchantments(self) -> None:
-        """Write the armor enchantments _enchant named, and from now on each as it is named; after perks.write,
-        whose form map the effects' conditions read (perks.constant_effect)."""
+        """Write the armor and weapon enchantments _enchant and _hit_effect named, and from now on each as it is
+        named; after perks.write, whose form map the effects' conditions read (perks.effect_conditions)."""
         perks, self.perks_written = self.builder.perks, True
+        for ench, edid, pair, spell in self.hits:
+            made = self._attack_spells().effect_pairs(spell, False, True, perks.effect_conditions) if spell else b''
+            self.builder.writer.add_record('ENCH', pack_explosion_ench(ench, edid, pair + made, ENIT_WEAPON))
+            self.builder.counts['weapon on-hit enchantment'] += 1
+        self.hits.clear()
         for ench, edid, resist, spell in self.unwritten:
             pairs = effect_pair(perks.raising(FNV_DR), resist, 0, 0) if resist else b''
             for i in range(int(spell.get('EffectCount', 0) or 0) if spell else 0):

@@ -5,7 +5,20 @@
 # Source refs (Fallout3.esm): Amata 0230E4. See docs/fork/fo4_opening_progression_plan.md#cases-fo3.
 
 case cg04_amata
-until 240 GetStageDone FNV_CG04 3 == 1                # CG04's timers after the bink
+check until 240 GetStageDone FNV_CG04 3 == 1 | D80 CG04 start   # CG04's timers after the bink; set aside: D80, stage 0 stops at an Enable
+unless GetStageDone FNV_CG04 2 == 1 | run {Fallout3.esm:09D44C}.enable    # so the case does the rest of stage 0 by hand: CG04ActorMarker,
+unless GetStageDone FNV_CG04 2 == 1 | run {Fallout3.esm:05750C}.enable    # the Holdens, the map blockers
+unless GetStageDone FNV_CG04 2 == 1 | run {Fallout3.esm:05750B}.enable
+unless GetStageDone FNV_CG04 2 == 1 | run {Fallout3.esm:0BB63A}.enable
+unless GetStageDone FNV_CG04 2 == 1 | run {Fallout3.esm:0BB63B}.enable
+unless GetStageDone FNV_CG04 2 == 1 | run {Fallout3.esm:0BB63C}.disable
+unless GetStageDone FNV_CG04 2 == 1 | run {Fallout3.esm:0230E4}.moveto {Fallout3.esm:02A4E7}   # Amata and the player to their marks
+unless GetStageDone FNV_CG04 2 == 1 | run player.moveto {Fallout3.esm:02A4E6}
+unless GetStageDone FNV_CG04 2 == 1 | wait 5
+unless GetStageDone FNV_CG04 2 == 1 | run setstage FNV_CG04 2
+unless GetStageDone FNV_CG04 3 == 1 | wait 7                           # stage 2's wake-up timer is 6.3 s
+unless GetStageDone FNV_CG04 3 == 1 | run setstage FNV_CG04 3
+until 30 GetStageDone FNV_CG04 3 == 1
 menu 120 DialogueMenu                                 # her force greet (CG04AmataREF.evp at 3)
 choose 60 Huh? What's wrong, Amata?                   # CG04AmataStartA1
 until 30 GetStageDone FNV_CG04 4 == 1                 # her greeting's result: EnablePlayerControls
@@ -118,10 +131,13 @@ bye
 end
 
 case cg04_exit
-walk 240 {Fallout3.esm:024720} 80                     # Vault101CaveDoorInterior
-activate {Fallout3.esm:024720}                        # Vault101ExitScript: forceSave, then its redo box
-answer 60 Finished - Exit Vault 101
+run player.modav health 1000                          # the guards come to the entrance after her goodbye and fight; the
+wait 5                                                # player arrives with a few points left and died there, and the
+walk 240 {Fallout3.esm:024720} 80                     # reload put it back behind the closed secret door (cg04-exit).
+activate {Fallout3.esm:024720}                        # Vault101CaveDoorInterior; Vault101ExitScript: forceSave, then
+answer 60 Finished - Exit Vault 101                   # its redo box. The wait: the goodbye holds the player's path
 until 120 GetStageDone FNV_CG04 200 == 1              # out of Vault101: MQ01 10
+run player.modav health -1000                         # its own health again before the checkpoint save
 end
 
 case fo3_opening_checks

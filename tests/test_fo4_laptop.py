@@ -45,6 +45,36 @@ def test_send_sends_changed_and_removes_stale(tmp_path, monkeypatch):
     assert sent == [['Mod/a.esm']]
 
 
+def test_push_checkout_removes_what_it_pushed_before_and_nothing_else(tmp_path, monkeypatch):
+    """A renamed case and a file an earlier push sent go; the test machine's own logs and saves stay."""
+    monkeypatch.setattr(L, 'PUSHED', tmp_path / 'pushed.json')
+    cfg = {'host': 'h', 'repo': 'C:\\F3NV'}
+    L.pushed_files(cfg, ['tools/old.py', 'tools/kept.py'])
+    there = {'tests/story/zz/06_skill_book.f4test': [1, 1], 'tools/old.py': [1, 1], 'tools/kept.py': [1, 1],
+             'temp/test_queue/run.log': [1, 1], 'saves/f3nvtest_cg04_exit_male.fos': [1, 1]}
+    removed = []
+
+    def fake_ask(_cfg, payload, *args):
+        """The test machine: what it holds of the asked files and under the asked folders."""
+        if args[0] == 'remove':
+            removed.extend(payload)
+            return len(payload)
+        return {r: s for r, s in there.items()
+                if r in payload['files'] or any(r.startswith(u + '/') for u in payload['under'])}
+
+    monkeypatch.setattr(L, 'has_checkout', lambda _cfg: True)
+    monkeypatch.setattr(L, 'stop', lambda _cfg: 0)
+    monkeypatch.setattr(L, 'checkout_files', lambda: ['tools/kept.py', 'tests/story/zz/11_skill_book.f4test'])
+    monkeypatch.setattr(L, 'stats', lambda _root, rels: {r: [1, 1] for r in rels})
+    monkeypatch.setattr(L, 'ask', fake_ask)
+    monkeypatch.setattr(L.subprocess, 'Popen', lambda *a, **k: type('P', (), {'stdout': io.BytesIO(),
+                                                                                'wait': lambda self: 0})())
+    monkeypatch.setattr(L.subprocess, 'run', lambda *a, **k: type('Done', (), {'returncode': 0})())
+    L.push_checkout(cfg)
+    assert sorted(removed) == ['tests/story/zz/06_skill_book.f4test', 'tools/old.py']
+    assert L.pushed_files(cfg) == ['tests/story/zz/11_skill_book.f4test', 'tools/kept.py']
+
+
 def test_stat_command_lists_named_files_and_folders(tmp_path, monkeypatch, capsys):
     """The test machine answers the named files plus everything under the named folders."""
     _files(tmp_path, ['repo/x.py', 'Mod/one.esm', 'Mod/sub/two.dds'])
@@ -87,3 +117,19 @@ def test_record_arguments_pass_through():
     args = L.parse_args(['record', '--game', 'falloutnv', '--', '--seconds', '60', '--menu', 'coc X'])
     assert [a for a in args.case_args if a != '--'] == ['--seconds', '60', '--menu', 'coc X']
     assert args.game == 'falloutnv' and L.parse_args(['record']).game == 'fallout3'
+
+
+def test_stop_goes_on_past_an_ssh_session_left_open(monkeypatch):
+    """`schtasks /end` ends on the test machine but its session stays open: stop ends it and goes on to the game."""
+    ran = []
+
+    def fake_run(command, **kwargs):
+        """The first command never closes; the rest return."""
+        ran.append(command[-1])
+        if len(ran) == 1:
+            raise L.subprocess.TimeoutExpired(command, kwargs['timeout'])
+
+    monkeypatch.setattr(L.subprocess, 'run', fake_run)
+    monkeypatch.setattr(L, 'instance', lambda cfg, args: ran.append(' '.join(args)) or 0)
+    assert L.stop({'host': 'laptop'}) == 0
+    assert ran == ['schtasks /end /tn %s' % L.TASK, L.RUNNER_KILL, 'stop']

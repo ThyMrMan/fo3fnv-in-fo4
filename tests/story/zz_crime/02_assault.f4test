@@ -1,7 +1,12 @@
 # D2 (fo4_found_differences.md): an assault in town. In Fallout 3 the witnesses who share a crime-tracking
-# faction with the victim join him; ours gives no NPC a crime faction, so the town may stay out of it.
+# faction with the victim join him, and the assault makes every crime-tracking faction of his the player's enemy.
+# Ours gives each NPC the crime faction FO4 charges (CRIF: Lucas's is MegatonResidentFaction).
+# The save may carry the opening's controls layer still disabled (D81: fighting off, so no shot fires), so the
+# layer is enabled first; the case tests the town, not the opening.
 case crime_assault
 load f3nvtest_cg04_exit_male
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
 run player.setav health 100000
 run player.additem {Fallout3.esm:0000434F} 1
 run player.additem {Fallout3.esm:00004241} 50
@@ -12,4 +17,6 @@ check until 10 {Fallout3.esm:00003B46}.IsInCombat == 0 | D2 Lucas Simms calm fir
 check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} | D2 shoot Lucas Simms with the 10mm pistol
 check until 20 {Fallout3.esm:00003B46}.IsInCombat == 1 | D2 the sheriff fights back
 check until 30 {Fallout3.esm:0001942F}.IsInCombat == 1 | D2 Stockholm, the gate guard, joins
+check until 10 GetPCEnemyofFaction {Fallout3.esm:000043F7} == 1 | D2 his crime faction, Megaton's residents, turns on the player
+check until 10 GetPCEnemyofFaction {Fallout3.esm:0004BB91} == 1 | D2 so does his other crime-tracking faction, MegatonCrimeFaction
 end

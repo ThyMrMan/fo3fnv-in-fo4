@@ -1,4 +1,4 @@
-# Handoff: found differences, 2026-12-06
+# Handoff: found differences, 2026-12-09
 
 Where the work on [fo4_found_differences.md](fo4_found_differences.md) stands,
 for the next session. That page is the source of truth: one row per
@@ -22,7 +22,61 @@ has its case, its lever and its status.
 5. Read the results against TTW's, then record them in the row and in the
    docs it links.
 
-## Status of the last batch
+## <a id="batch-2026-12-08"></a>Batch of 2026-12-08 (built and played 2026-12-08/09)
+
+Every row below was built on 2026-12-08 and run on the laptop that evening
+and the next night (results in the two tables after this one). The code is
+in the main checkout, uncommitted. No existing FormID moved.
+
+| Row | Fix | Needs |
+|---|---|---|
+| [D59](fo4_found_differences.md#d59) GRA victims | the 6 empty GRA kill lists resolve FalloutNV.esm's actors (`Npcs.built`) | `--import-only` GRA |
+| [D80](fo4_found_differences.md#d80) Dad at cg03 | `enable` writes `EnableNoWait`; `PlayGroup`/`Sound` wait only for 3D that can load | `--scripts-only` every plugin |
+| [D25](fo4_found_differences.md#d25) Scaleform crash, [D78](fo4_found_differences.md#d78) empty player choice | `cleanroom_ui` working tree: the freeze reads a UI-thread menu flag, `AddRef` made atomic, the menu shows its own list after 600 ms | done: `cleanroom_ui` aef5bd6 (D25 9308c8e, D78 aef5bd6), both DLLs in `tes_runtime/dist`, pinned in `cleanroom_ui.txt` |
+| [D79](fo4_found_differences.md#d79) the playpen | F3NV.dll sizes the player's collision by their scale | F3NV.dll |
+| [D20](fo4_found_differences.md#d20) prices | FNV/FO3's Barter formula; `ShowBarterMenu N` kept (`BarterShift`) | FalloutHelpers.esl, `--scripts-only`, `--import-only` |
+| [D4](fo4_found_differences.md#d4) steal karma | −5 by the owner; a world item's owner from F3NV.dll's pickup hook (plugin version 5, `F3NV_Theft`) | F3NV.dll, `--scripts-only` every masterless plugin |
+| [D53](fo4_found_differences.md#d53) hits | no stagger from any converted hit (weapons None, attacks offset −7); weapon enchantments exported; FNV's push force | `--export-only`, `--import-only`, `--scripts-only` |
+| [D39](fo4_found_differences.md#d39) perks | Activate perks, leveled list on death, Educated, Hoarder | FalloutHelpers.esl (`SkillPointsBonus`), `--scripts-only`, `--import-only` |
+| [D31](fo4_found_differences.md#d31) Speech | FO3 challenges roll and fail, KNAM tags, challenge XP and counts | `--export-only`, `--scripts-only`, `--import-only` |
+
+**Story queue on the laptop, 2026-12-08 evening** (`temp/test_queue/2026-12-08_195126`, `_184156`):
+
+| Job | Result | This batch |
+|---|---|---|
+| `fo3_opening` | 37 of 40 | D79 `cg01_playpen` and D80 `cg03_dad` pass; the cg02 talks that failed that morning pass |
+| `fo3_crime` | theft passes | D4 confirmed: −5 karma for Moira's whiskey (failed in 7 earlier runs) |
+| `fo3_mechanics` | 14 of 15 checks | the miss is the radroach's second warning, known to vary |
+| `fo3_story` | MQ01–MQ11 but MQ05; 233 of 858 checks failed (235 of 874 that morning) | MQ05: the walk to Doctor Li went through a load door into Vault 112 |
+| `nv_story` | 12 cases, then a hang in VMQ02 | the route's fallback `moveto` to Legate Lanius; the game stopped answering, no crash log |
+
+No game crashed (D25). Not new: `cg03_butch` failed only on a lost Speech roll: `bye` ran out of time while Butch's failure line played (harness fixed 2026-12-09, [bye waits](fo4_story_tests.md#bye-waits), not yet run); FO3 `shoot` never hits (every run since 12-07).
+
+**New cases for this batch, 2026-12-09** (`temp/queue_new_cases_2026-12-08.json`; final run `temp/test_queue/2026-12-09_005739`):
+
+| Case | Row | Result |
+|---|---|---|
+| `zz_mechanics/07_speech_challenge` | D31 | passes: Jericho's Easy challenge (0001E084) wins at Speech 100 with 10 XP, and says a failure line with no XP at Speech 0 |
+| `zz_mechanics/08_perks` `educated` | D39 | passes: a level gives 15 points, 18 with FO3's Educated (+3, not NV's 2) |
+| `zz_mechanics/08_perks` `contract_killer` | D39 | **fails**: the good settler dies with no ear (3 runs). The perk's conditions are GetIsAlignment (FNV 474 → FO4 473, `ctda_fnv_remap.py`) on the victim, and an FO4 NPC has no karma to read |
+| `zz_mechanics/09_barter_prices` | D20 | passes: Moira buys a Stealth Boy at 146 and 119, sells at 54 and 81 (Barter 20, 80), FO3's formula |
+| `zz_mechanics/10_no_stagger` | D53 | passes: Stockholm and Lucas Simms trade fire, hits land, the test DLL's `staggers` counts none. Creature bites are not checked: the radroach never enters combat (as D3's check) |
+| `zz_nv_mechanics/01_gra_challenge` | D59 | passes: Dyin' Ain't Much of a Living and A Slave Obeys count their listed victims; White Line Nightmare does not count one off its list |
+
+New runner steps: `price` (a barter menu row's price), `staggers` (test DLL count of an actor's staggers), `swing` (melee). FO3 player attacks (`shoot`, `swing`) landed no hit in any run, so the cases avoid them; why is open.
+
+Build order: `--export-only` (Fallout3.esm, FalloutNV.esm and DLCs), then
+FalloutHelpers.esl, then `--scripts-only` for every masterless plugin
+(Oblivion.esm, Nehrim.esm, FalloutNV.esm, Fallout3.esm) and the DLCs, then
+the imports. The agents' worktrees in `.claude/worktrees/` are kept until
+the fixes are confirmed in game; unlink their junctions before removing
+them. Still open in these rows: D20's Caravan money and stolen goods;
+D31's live `[Speech, N%]`, disposition and Say Once a Day; D39's
+Mysterious Stranger, Meltdown, Super Slam, Pack Rat; D53's No Knockdowns
+and Kill Impulse (no FO4 field) and the player's own power-attack stagger;
+D4's dropped-then-retaken item. D81 and D82 are open for investigation.
+
+## Status of the 2026-12-06 batch
 
 | Row | State | Next |
 |---|---|---|
@@ -34,10 +88,101 @@ has its case, its lever and its status.
 **Waiting on the next import of Fallout3.esm:** the D71 revert. The user
 will build it with the next batch.
 
-## Next batch (started, nothing changed yet)
+## Cases for the unbuilt fixes (2026-12-06)
 
-The user asked to queue the next set of fixes. These are the candidates,
-with what is already known:
+The plan: give each "fixed in code, not built" row a case, so one build
+confirms the backlog. Five were written in `tests/story/zz_mechanics/`:
+
+| Case | Row | Holds in Fallout 3 |
+|---|---|---|
+| `02_time_scale` | [D19](fo4_found_differences.md#d19), [D58](fo4_found_differences.md#d58) | TimeScale 30 |
+| `03_carry_weight` | [D28](fo4_found_differences.md#d28) | 150 + 10 × Strength: 200 at 5 |
+| `04_action_points` | [D15](fo4_found_differences.md#d15) | 65 + 2 × Agility: 75 at 5 |
+| `05_water_rads` | [D35](fo4_found_differences.md#d35) | Megaton's bomb pool: 20 rads × 0.1 a second |
+| `11_skill_book` | [D43](fo4_found_differences.md#d43) | Science 20 → 21 from one book |
+
+- `source_case` turns a condition's `GetAV <name>` into the source's actor
+  value index (ours `Rads` is its 54), and a bare global in `GetGlobalValue`
+  into the source's form, so the same files record in TTW.
+- `temp/queue_mechanics.json` runs the Fallout 3 opening with checkpoints
+  first. `02_time_scale` needs a cg04 save begun on the new build: a game
+  started before keeps TimeScale 20.
+- Still without a case, each needing more than a console check: own mines
+  (D73: throwing one), vendors buying guns (D52: the barter menu), quest
+  failure (D48: no console read of a failed quest found), ShowMessage
+  numbers (D38: the box's text), the moon (D61), and the karma clamp (D30:
+  RewardKarma is a different console line in each game, and `run` has no
+  per-game form).
+
+## <a id="batch-2026-12-09b"></a>Second batch of 2026-12-09 (in code, not built)
+
+Nine agents, each in its own worktree, handed back a patch. All are merged
+into the main checkout, uncommitted. Each one's targeted tests pass, and 302
+pass together after the merge; `test_formid_determinism` passes. The 8 changed
+FO4 static scripts compile together with FO4's own compiler. No existing FormID moves;
+the new records (keywords, the leveling globals and perk entries, the derived
+stats ability, 8 "unscaled" need effects) are hashed by name. Nothing is
+built or played.
+
+| Rows | Fix | Needs |
+|---|---|---|
+| [D53](fo4_found_differences.md#d53) NPC fight | no converter bug: the bash is −7 like every attack; Stockholm's own FO3 script pushed him; the case's `setav aggression` fails in FO4 | rerun `10_no_stagger` |
+| [D2](fo4_found_differences.md#d2), [D34](fo4_found_differences.md#d34) crime | CRIF on every actor; a major crime angers every crime faction of the victim; `SendAssaultAlarm` honors its faction | import, `--scripts-only` every masterless plugin |
+| [D36](fo4_found_differences.md#d36), [D28](fo4_found_differences.md#d28) stats | Medicine and Survival scale healing (entry 29); melee + STR ÷ 2; poison resistance; FNV speed penalties; Hardcore sleep | import, `--scripts-only` |
+| [D18](fo4_found_differences.md#d18) leveling | kill XP tiers, level cap, INT clamp, level-up menu at once | import (FO3, FNV, Broken Steel), `--scripts-only` |
+| [D29](fo4_found_differences.md#d29) damage | FNV multipliers after DT, block DT | F3NV.dll (`tes_runtime/fo4_condition/build.bat`), FNV import, `--scripts-only` |
+| [D33](fo4_found_differences.md#d33) leveled spawns | LVLG, XLCM, XEZN exported and written; FO4's level-modifier mults set to the source's | `--export-only` then import, every FO3/FNV plugin but OWB and GRA |
+| [D27](fo4_found_differences.md#d27), [D19](fo4_found_differences.md#d19) | no call on an unbinding scene; FO4's own Well Rested stopped | `--scripts-only`, import (new-game quest) |
+| [D81](fo4_found_differences.md#d81), [D82](fo4_found_differences.md#d82) harness | a checkout push removes deleted files; `cg04_exit` adds 1000 health (the guards killed the player); `bye` waits while Butch's failure line plays | next `fo4_laptop push` |
+
+New cases (not run): `zz_mechanics/13_healing`, `14_leveling`,
+`zz_nv_mechanics/04_healing`; changed: `10_no_stagger`, `zz_crime/02_assault`,
+`12_settings` (level-modifier mults), `fo3_opening/04_cg03`, `05_cg04`. New
+row: [D86](fo4_found_differences.md#d86) (after a lost Speech challenge, our
+talk returns to the topic list).
+
+## <a id="batch-2026-12-09"></a>Batch of 2026-12-09 (built and run 2026-12-09)
+
+**Results** (build 02:00–03:24, all 16 plugins; queue `temp/test_queue/2026-12-09_032433`, rerun
+`temp/test_queue/2026-12-09_074418`):
+
+| Job | Result | This batch |
+|---|---|---|
+| `fo3_mechanics` | 16 cases, 75 of 79 checks | `12_settings` all 16 values; `08_perks` `contract_killer` and `lawbringer` drop their Ear and Finger (D39) |
+| `nv_mechanics` | 3 cases, 8 of 8 checks | fire gecko fights with its flame (D49); GRA challenges (D59) still pass |
+| `fo3_crime` | theft missed (E on an empty crosshair) and shots missed | both from the save's locked controls layer ([D81](fo4_found_differences.md#d81)) |
+| `fo3_opening` | 37 of 40 | same as 12-08 (`cg03_butch`, `cg04_exit`) |
+| `nv_story` | through VMQTops, 63 of 303 checks failed (64 of 307 and 64 of 306 before) | no freeze at Legate Lanius ([D85](fo4_found_differences.md#d85)) |
+| `fo3_story` | MQ01–MQ11, MQ05 now passes; 241 of 869 failed (233 of 858 before) | D27: EnclaveBroadcast 10 → 0, DLC05MZ1 8 → 0 errors; TraceScene still 22 |
+| rerun (controls layer enabled) | 4 cases, 11 of 13 | D4 theft −5, D2 assault (first shot hits), D53 bites 0 staggers. Open: Stockholm never fires at Lucas, and Lucas's gun bash staggers him ([D53](fo4_found_differences.md#d53)) |
+
+Not checked in game: D55 (no step sees a line not spoken), D49 doors and water, D27 Point Lookout.
+The laptop still has `zz_mechanics/06_skill_book.f4test` from before its rename (a checkout push does not delete), so `skill_book` runs twice.
+
+Six agents, each in its own worktree, handed back a patch against the main
+checkout; all six are merged there, uncommitted, with their targeted tests
+passing. Each row's status names what changed. The build (`build_plan --run`,
+all 16 plugins: records and scripts) and the laptop queue
+`temp/queue_batch_2026-12-09.json` ran as one chain, logged in
+`temp/test_queue/2026-12-09_batch.log`; the rerun's queue is
+`temp/queue_stagger_rerun_2026-12-09.json`.
+New and changed cases: `zz_mechanics/08_perks` (`lawbringer`),
+`10_no_stagger` (Aggression before `startcombat`, `no_stagger_bites`),
+`12_settings` (16 `getgs` checks), `zz_nv_mechanics/03_creatures` (fire
+gecko). No existing FormID moves; new: 4 alignment keywords and 5 settings,
+hashed. The worktrees in `.claude/worktrees/agent-*` are kept until the
+fixes are confirmed.
+
+| Agent | Rows |
+|---|---|
+| settings | [D76](fo4_found_differences.md#d76) leveled locks, [D33](fo4_found_differences.md#d33) respawn and level jitter, [D63](fo4_found_differences.md#d63) V.A.T.S., [D35](fo4_found_differences.md#d35) breath, [D41](fo4_found_differences.md#d41) discovery XP, [D21](fo4_found_differences.md#d21) pickpocket and lock XP, [D15](fo4_found_differences.md#d15) FO3 AP regen |
+| alignment | [D39](fo4_found_differences.md#d39) Contract Killer and Lawbringer (GetIsAlignment on an FO4 NPC), [D69](fo4_found_differences.md#d69) FO3 kill karma |
+| creatures | [D49](fo4_found_differences.md#d49) doors, swimming, fire geckos |
+| greetings | [D55](fo4_found_differences.md#d55) sneaking past a greeting |
+| DLC overrides | [D27](fo4_found_differences.md#d27) Point Lookout mirelurks, the FNV profile's Nuka-World radio errors |
+| runs | FO3 player attacks never land, the radroach that never fights ([D3](fo4_found_differences.md#d3)), the VMQ02 hang at Legate Lanius |
+
+What was known before this batch about the settings rows:
 
 - [D76](fo4_found_differences.md#d76) leveled locks. Both exes compute
   `level + (int)fLeveledLockMult × level`
@@ -86,6 +231,25 @@ name) or the FO3-only paths beside it, and their tests are in
   - Forms in that trace can carry a different id from the source (Kendall
     showed as `9B61ED`), so find an actor by what it does, not by a fixed
     id.
+- **Case-writing lessons from 2026-12-09:**
+  - The FO3 `cg04_exit` save still has the opening's controls layer
+    disabled ([D81](fo4_found_differences.md#d81)): no E, no shot, no swing.
+    A case that tests something else first runs
+    `cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1`
+    and `wait 2`.
+  - A console `startcombat` is dropped when the attacker is Unaggressive or
+    has no hostile reaction; set Aggression 2 first (and for two allies,
+    `removefromallfactions`), as vanilla does. The console's
+    `setav aggression 2` fails ("Item 'aggression' not found"): Aggression is
+    the engine's actor value `000002BC`, so use
+    `cf "Actor.SetValue" {Fallout4.esm:0002BC} 2`, not yet run in game.
+  - Set a leveled actor's health after its cell has loaded, then `expect` it
+    held: Stockholm (a `LvlHunter` template) lost a value set earlier.
+  - Don't raise health to 100000 to see a hit: `GetHealthPercentage` still
+    reads 1.0, and `GetAV health < 100000` holds with no hit (the actor's own
+    modifiers lift it). Use about 1000 and `GetHealthPercentage < 0.995`.
+  - A checkout push sends newer files but deletes none, so a renamed case
+    stays on the laptop under its old name too.
 - **Settings to remember:**
   - FNV's hit-bark timer is the INI's `fDialogHitSoundCooldownMin`/`Max`
     ([Audio]), 2 and 4 s.

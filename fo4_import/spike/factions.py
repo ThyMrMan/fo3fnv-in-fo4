@@ -75,7 +75,7 @@ def owners(export_dir: Path) -> set:
 
 def write_all(builder, export_dir: Path) -> tuple:
     """Write every FNV faction through `builder` (ENGINE_FACTIONS are FO4's); ({FNV FormID: FO4 FormID},
-    {FNV EditorID: FO4 FormID})."""
+    {FNV EditorID: FO4 FormID}, crime_order)."""
     records = [(rec.form_id, list(subrecords(rec.body))) for rec, _ in source_walk(b'FACT')]
     factions = {fnv: ENGINE_FACTIONS.get(fnv) or builder.fnv_id(f'{fnv:08X}') for fnv, _ in records}
     owned = owners(export_dir)
@@ -84,7 +84,24 @@ def write_all(builder, export_dir: Path) -> tuple:
             builder.writer.add_record('FACT', faction_record(factions[fnv], subs, factions, fnv in owned))
             builder.counts['FACT'] += 1
     names = {dict(subs)[b'EDID'].rstrip(b'\0').decode(): factions[fnv] for fnv, subs in records}
-    return factions, {**names, **force_combat_factions(builder)}
+    return factions, {**names, **force_combat_factions(builder)}, crime_order(records)
+
+
+def crime_order(records: list) -> dict:
+    """{Track Crime faction: 0 with a reputation, else 1} of FACT `records`."""
+    tracking = [(fnv, dict(subs)) for fnv, subs in records if fo4_flags(dict(subs).get(b'DATA', b''), False) & TRACK_CRIME]
+    return {fnv: int(b'WMI1' not in found) for fnv, found in tracking}
+
+
+def crime_faction(rec: dict, factions: dict, order: dict) -> int:
+    """The FO4 crime faction (CRIF) of FNV actor `rec`: of the Track Crime factions it is a member of (`order`, from
+    crime_order) that convert (`factions`), the first listed with a reputation, else the first listed; 0 for none.
+    See: docs/fork/fo4_pipeline.md#crime-faction
+    """
+    listed = [int(rec[f'Faction[{i}].FormID'], 16) for i in range(int(rec.get('FactionCount', 0)))
+              if int(rec.get(f'Faction[{i}].Rank', 0)) >= 0]
+    tracked = [fnv for fnv in listed if fnv in order and factions.get(fnv)]
+    return factions[min(tracked, key=order.get)] if tracked else 0
 
 
 def force_combat_factions(builder) -> dict:
