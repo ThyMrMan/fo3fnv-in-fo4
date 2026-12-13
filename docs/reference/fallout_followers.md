@@ -31,7 +31,7 @@ adds the actor to the player's teammate list (+0x5FC, count +0xD68) ✔.
 | The teammate sneaks when the player does. | `ProcessActivate` (`highprocess.cpp:62428`) ✔; elsewhere GECK wiki | ◇ |
 | Attacking a teammate counts as attacking the player (an assault alarm). Teammates never steal. | 0x8c09e0 (`actor.cpp:110812`); 0x8e2b00 | ✔ |
 | **The player gets XP** for damage a teammate deals; the kill camera fires on a teammate's last kill. | `ModTrackedDamage` 0x9134c0; `Actor::Kill` (`actor.cpp:148883`) | ✔ |
-| **Perks**: the player's teammate perk entries apply to teammates. **Damage, DR and DT × (1 + 0.05 × player AV 8)** (Charisma ◇). | `ExecuteEntryPoint` 0x5e58f0; `combatformulas.cpp:2264`, `blk_009a0000_od.cpp:8757, 8772` | ✔ |
+| **Perks**: the player's teammate perk entries apply to teammates. **Damage, DR and DT × (1 + 0.05 × player AV 8)** (Charisma). FO3 has neither this nor the hiding above ✔. | `ExecuteEntryPoint` 0x5e58f0; `combatformulas.cpp:2264`, `blk_009a0000_od.cpp:8757, 8772` | ✔ |
 | Ammo: a teammate uses none unless its weapon has flag 0x80 ◇. | `ShouldUseAmmo` 0x8a8dd0 | ✔ code; ◇ flag |
 | Activating a teammate opens the **companion wheel**, not dialogue. | `TESNPC::Activate` 0x607990 | ✔ |
 | **Load doors**: an actor moves with every follower in its follower list (filled by **Follow packages**, not the teammate flag), spaced fFollowSpaceBetweenFollowers apart; a teammate with `Waiting` 1 stays. | `MoveActorAndFollowers` 0x8ad1c0 (`actor.cpp:143756`) | ✔ |
@@ -120,24 +120,48 @@ fFollowerSpacingAtDoors 200 (read at 0xc6f1c1) ✔.
 | Making a companion | `SetPlayerTeammate 1` + its own Follow packages | `SetCompanion` → Followers alias | `SetPlayerTeammate` → `Actor.SetPlayerTeammate` (`constants_falloutnv.py:254`); **no Followers alias** (no `SetCompanion` anywhere); FNV's Follow packages → FO4 FollowNPC copies |
 | Essential | Teammate essential unless Hardcore; **FO3 mortal**: Actor::IsEssential reads only the ACBS bit (Fallout3.exe 0x7dbbf0 ✔), and teammates take fall damage (no teammate gate in 0x7e8960 ✔) | Alias flag | `F3NV_Hardcore` makes teammates essential while Hardcore is off; FO3's stay mortal ([fo4_hardcore](../fork/fo4_hardcore.md)) |
 | Hostility | Mirrors the player; passive by default (`FollowerSwitchAggressive`) | Hostile only to what fights the player or itself: `ShouldAttack` (0xc7b260) reads the teammate's Aggression first, then for a teammate (+0x2d0 bit 26) that is not commanded it judges through the player as leader ✔ code (◇ how much the teammate's own Aggression still decides) — FNV's passive rule | Engine's FO4 rule; FNV's Aggressive setting (`FollowerSwitchAggressive`) has no effect ([companions](fallout_companions.md)) |
-| Sneaking | Undetectable while the player sneaks; off the meter | Vanilla adds `SetNotShowOnStealthMeter` | **Not set**: a companion may be seen and show on the meter |
+| Sneaking | FNV: undetectable while the player sneaks (FO3: no such rule); off the meter | Detected like anyone; the meter (0xDB66B0) already skips teammates | New Vegas companions hidden by `F3NV.dll` ([companion rules](#companion-rules)); the meter needs nothing |
 | Friendly hits | Attacking a teammate is an assault alarm | Vanilla `IgnoreFriendlyHits(true)` | Only where an FNV script calls `SetIgnoreFriendlyHits` |
-| Drawing with the player | ◇ | Needs `TeammateReadyWeapon_DO` | **No keyword**: our teammates may not draw with the player ◇ |
-| Charisma bonus | Damage, DR, DT × (1 + 0.05 × CHA) | None | **None** |
+| Drawing with the player | No such rule found in either exe (no setting, no reader of the player's weapon state for teammates) | Needs `TeammateReadyWeapon_DO`, within fAIDistanceTeammateDrawWeapon 2000 (0xD13053) | No keyword, which matches FO3 and FNV |
+| Charisma bonus | FNV: damage, DR, DT × (1 + 0.05 × CHA); FO3: none | None | New Vegas companions: `F3NV.dll` ([companion rules](#companion-rules)) |
 | Teammate perks | Player's teammate entries apply | — | Companion perks gated on GetPlayerTeammate ([teammate perks](../fork/fo4_perks.md#teammate-perks)) |
 | Wheel | Engine menu, six commands | Command mode | **Not built** ([G13](../fork/fo4_plan_closing_drift.md#g13)); the `Followers*` topics are in the menus |
 | Load doors | Follow-package followers move with the player | the player's ExtraFollower chain, minus anyone with WaitingForPlayer ≥ 1, is placed around the destination (0xd79f90 → 0xc6f080) ✔ (◇ that load doors are among its 6 callers); plus the path-fail warp ✔ | Engine's |
 | Count | 6, plus FNV's party script | 6; one companion by script | FNV's party script |
 
+### <a id="companion-rules"></a>New Vegas companions' hiding and Charisma bonus
+
+**Code:** `tes_runtime/fo4_condition/companion.cpp`, `damage.cpp`. Built
+2026-12-12, not played; needs `F3NV.dll` version 12.
+
+Both apply to a player teammate from FalloutNV.esm or a converted plugin with
+it as a master. FO3 has neither rule, so its companions are left alone.
+
+- **Hiding.** FNV's score (0x8A0D10) returns −100 for a teammate when the
+  player sneaks and neither of them is in combat. FO4 scores a detector and a
+  target in 0xDF21E0, which fills an empty result (0xDF1430: level 0) and
+  calls the score (0xC98900, its only call, at 0xDF2486) only when detection
+  is allowed. The DLL skips that call for a hidden companion, so the engine
+  takes its own "not detected" path. The tests are Papyrus's own
+  `IsSneaking` (0x1107B20) and `IsInCombat` (0x1107A60).
+- **Charisma.** The factor is 1 + 0.05 × the player's current Charisma
+  (1–10). `FalloutDamage` multiplies a companion's damage by it before DR and
+  DT; a hit companion's DR by it before the 85 % cap, and its own DT before
+  perks and a block's DT. The damage share it returns can pass 1, which both
+  callers simply multiply by. The damage floor follows the raised damage.
+- ◇ FNV's damage factor sits in the weapon damage function (0x644CE0).
+  Ours covers every physical and energy hit the companion deals, an
+  explosion's too; whether FNV raises an explosion's own damage was not read.
+
 ## Summary for the run session
 
-1. **Sneaking with a companion breaks.** FNV makes a teammate undetectable
-   while the player sneaks; FO4 needs `SetNotShowOnStealthMeter(true)`,
-   which vanilla calls and ours does not. Lever: call it beside our
-   converted `SetPlayerTeammate` (and false on dismissal).
-2. **Companions may not draw with the player** without the
-   `TeammateReadyWeapon_DO` keyword (◇ from the wiki and the keyword's
-   description). Lever: add the keyword with the teammate flag.
+1. **Sneaking with a companion**: FNV makes a teammate undetectable while
+   the player sneaks; FO4 does not. Built, not played
+   ([companion rules](#companion-rules)). `SetNotShowOnStealthMeter` would
+   not help: it only sets +0x43C bit 26, read only by the meter, which skips
+   teammates anyway.
+2. **Drawing with the player** is FO4's own rule, not FO3's or FNV's, so
+   converted companions do not get its keyword.
 3. **Friendly fire on companions** (FO4 read in the exe, hit handler
    0xcd7016): a hit by the player or a teammate is forgiven up to
    iFriendHitCombatAllowed **4 (3)** / NonCombat 0 for a Friend, the Ally
@@ -146,8 +170,8 @@ fFollowerSpacingAtDoors 200 (read at 0xc6f1c1) ✔.
    else the assault alarm (needs a crime faction). A teammate hitting the
    player is never counted. FNV's hire scripts call `SetIgnoreFriendlyHits
    1`, which ours converts, so hired companions forgive every hit in both.
-4. **Missing FNV bonus**: companions lose FNV's 5% per Charisma point on
-   damage, DR and DT. Lever: a teammate perk gated on GetPlayerTeammate.
+4. **Charisma bonus**: FNV's 5% per Charisma point on companions' damage,
+   DR and DT. Built, not played ([companion rules](#companion-rules)).
 5. **The aggressive/passive switch does nothing in FO4**: FNV's engine reads
    `FollowerSwitchAggressive`; FO4 reads nothing by that name. Passive FNV
    companions (the default) attack only those fighting the player; ours

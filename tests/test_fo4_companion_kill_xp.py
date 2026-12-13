@@ -9,7 +9,8 @@ from pathlib import Path
 from fo4_import.spike.leveling import CAP_RAISES, KILL_XP
 
 RUNTIME = Path(__file__).resolve().parents[1] / 'tes_runtime' / 'fo4_condition'
-HOOK, PLUGIN, BUILD = ((RUNTIME / name).read_text() for name in ('kill_xp.cpp', 'plugin.cpp', 'build.bat'))
+HOOK, ORIGIN, PLUGIN, BUILD = ((RUNTIME / name).read_text()
+                               for name in ('kill_xp.cpp', 'converted.cpp', 'plugin.cpp', 'build.bat'))
 
 
 def test_the_hook_runs_the_entry_the_gates_perk_writes():
@@ -19,7 +20,7 @@ def test_the_hook_runs_the_entry_the_gates_perk_writes():
 
 def test_the_hook_names_new_vegas_as_the_build_does():
     """Its New Vegas plugin is the one leveling.py keys."""
-    assert re.search(r'NEW_VEGAS = "([^"]+)"', HOOK)[1] in CAP_RAISES
+    assert re.search(r'NEW_VEGAS = "([^"]+)"', ORIGIN)[1] in CAP_RAISES
 
 
 def test_the_hook_is_built_and_installed():

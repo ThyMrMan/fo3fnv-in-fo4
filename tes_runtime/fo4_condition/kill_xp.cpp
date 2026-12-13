@@ -11,11 +11,8 @@
 // Both go through a stub that adds the victim (rsi), and the second the killer (rbp-0x10), to the arguments.
 #include "condition.h"
 
-#include "f4se/GameData.h"
 #include "f4se/GameReferences.h"
 #include "f4se_common/BranchTrampoline.h"
-
-#include <cstring>
 
 namespace condition {
 
@@ -34,10 +31,6 @@ RelocAddr<uintptr_t> DAMAGE_CALL(0xC6353A), REWARD_CALL(0xCA1049);
 const UInt8 DAMAGE_LOAD[] = {0x49, 0x89, 0xF1};
 const UInt8 REWARD_LOAD[] = {0x49, 0x89, 0xF1, 0x48, 0x8B, 0x4D, 0xF0};
 const UInt32 MOD_KILL_XP = 0x52;
-// The actor flags SetPlayerTeammate sets, and the teammate one.
-const size_t TEAMMATE_FLAGS = 0x2D0;
-const UInt32 TEAMMATE = 1u << 26;
-const char *NEW_VEGAS = "FalloutNV.esm";
 
 // A reference as the entry points take one: it and its own instance data, held while this lives.
 struct RefInstance {
@@ -52,19 +45,9 @@ struct RefInstance {
 };
 static_assert(sizeof(RefInstance) == 0x10, "the engine fills 16 bytes");
 
-// Whether `plugin` is FalloutNV.esm or has it as a master.
-bool NewVegas(ModInfo *plugin) {
-    if (!plugin) return false;
-    if (!_stricmp(plugin->name, NEW_VEGAS)) return true;
-    for (UInt32 i = 0; plugin->refModInfo && i < plugin->numRefMods; ++i)
-        if (plugin->refModInfo[i] && !_stricmp(plugin->refModInfo[i]->name, NEW_VEGAS)) return true;
-    return false;
-}
-
 // `attacker`'s damage to `victim` (its `process`), added to the player's when FNV would.
 void AddDamage(void *process, Actor *attacker, float damage, Actor *victim) {
-    bool teammate = attacker && (HitField<UInt32>(attacker, TEAMMATE_FLAGS) & TEAMMATE);
-    AddPlayerDamage(process, teammate && NewVegas(ConvertedActor(victim)) ? *g_player : attacker, damage);
+    AddPlayerDamage(process, Teammate(attacker) && NewVegas(victim) ? *g_player : attacker, damage);
 }
 
 // The XP `raw` at `difficulty` for `victim`, with the player's Mod Kill Experience for a converted one that `killer`,

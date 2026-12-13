@@ -103,6 +103,7 @@ MeleeDamage = STR × fAVDMeleeDamageMult **0.1 (0.01)** (0x6c9a00) ✔, a
 | Difficulty | Nothing written: FO4's exe defaults equal FNV's (taken 0.5–2, dealt 2–0.5; the plugin sets only Survival, 2 / 0.5) and apply only when the player is the victim or attacker (0x6cede0, 0xc63475–0xc634bb), so followers get none ✔ |
 | Blocking DT | FNV: `FalloutDamage` adds fBlockSkillBase + fBlockSkillMult × Melee Weapons or Unarmed when FO4's own block test passes; FO4's blocked share set to 0 (Mod Percent Blocked). FO3: FO4's blocked share, not FO3's 70 % / 25 % |
 | Strength melee bonus | FO4's multiplier (inbox D28) |
+| Companion bonus | New Vegas companions' damage, DR and DT: `FalloutDamage` ([companion rules](fallout_followers.md#companion-rules)); FO3 has none |
 
 ## Summary for the run session
 

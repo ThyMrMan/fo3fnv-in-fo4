@@ -27,6 +27,9 @@
 // ricochet, which needs a Mod Ricochet Chance perk), and the floor divided by it: (damage - DT) x m, at least the
 // floor x the hit before m. A block adds FNV's DT (fBlockSkillBase + fBlockSkillMult x the blocker's skill) when the
 // target blocks with the hit in its cone, as FO4's own block test after the resistance call in 0xE38A00.
+//
+// A New Vegas companion's damage, DR and DT grow with the player's Charisma (companion.cpp's CompanionBonus): the damage
+// before DR and DT (FalloutNV.exe 0x644CE0), the DR before its cap, the DT before a block's.
 #include "condition.h"
 
 #include "f4se/GameObjects.h"
@@ -198,21 +201,30 @@ float BlockThreshold(void *hit, TESObjectREFR *target) {
     return g_step.blockBase + g_step.blockMult * (skill ? blocker->actorValueOwner.GetBase(skill) : 0.0f);
 }
 
+// The companion factor on the damage of `hit`: its attacker's, unless it hit itself.
+float AttackerBonus(void *hit, TESObjectREFR *target) {
+    NiPointer<TESObjectREFR> held;
+    TESObjectREFR *attacker = HitRef(hit, HIT_AGGRESSOR, held);
+    return attacker == target ? 1.0f : CompanionBonus(attacker);
+}
+
 // FO4's resistance curve's place: for physical and energy damage, FNV's share of `damage` that gets through to the
-// target of `hit`.
+// target of `hit` (above 1 when a companion's bonus outweighs the armor).
 float FalloutDamage(ActorValueInfo *av, float damage, float resist, void *hit) {
     bool physical = av && av == g_rules.threshold, energy = av && av == g_rules.energy;
     if (!g_rules.threshold || damage <= 0.0f || !(physical || energy)) return ResistCurve(av, damage, resist);
     NiPointer<TESObjectREFR> held;
     TESObjectREFR *target = HitRef(hit, HIT_TARGET, held);
-    float threshold = (physical ? resist : Value(target, g_rules.threshold)) + BonusThreshold(hit, target) +
+    float dealt = damage * AttackerBonus(hit, target), taken = CompanionBonus(target);
+    float own = Value(target, g_rules.threshold);
+    float threshold = (physical ? resist : own) + (taken - 1.0f) * std::max(own, 0.0f) + BonusThreshold(hit, target) +
                       BlockThreshold(hit, target);
     float scale = physical ? AfterThreshold(hit, target) : 1.0f;
-    float dr = std::min(std::max(Value(target, g_rules.resist) / 100.0f, 0.0f), g_rules.maxResist);
-    float through = damage * (1.0f - dr) - std::max(threshold, 0.0f) * t_pellets * scale;
-    float floor = damage * g_rules.minDamage / scale;
+    float dr = std::min(std::max(Value(target, g_rules.resist) / 100.0f, 0.0f) * taken, g_rules.maxResist);
+    float through = dealt * (1.0f - dr) - std::max(threshold, 0.0f) * t_pellets * scale;
+    float floor = dealt * g_rules.minDamage / scale;
     NoteResisted(hit, through < floor);
-    return std::min(std::max(through, floor) / damage, 1.0f);
+    return std::min(std::max(through, floor), dealt) / damage;
 }
 
 // A firing's projectile count, as the game reads it (one byte); 1 without one.
