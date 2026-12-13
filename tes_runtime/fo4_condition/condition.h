@@ -4,8 +4,8 @@
 // (player_scale.cpp), a picked-up item's owner (pickup.cpp), FO3/FNV's flee rule (flee.cpp), their V.A.T.S.
 // cap and cloak term (vats.cpp), a talk cutting the NPC's passing hello (hello.cpp), only the player's assaults
 // being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
-// player sneaks and stronger by the player's Charisma (companion.cpp), and a converted chem's doses adding up
-// towards addiction (addiction.cpp). The item condition API, the Pip-Boy, the
+// player sneaks and stronger by the player's Charisma (companion.cpp), a converted chem's doses adding up
+// towards addiction (addiction.cpp), and the player's perk list out of sight during a load (perk_list.cpp). The item condition API, the Pip-Boy, the
 // transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
@@ -164,6 +164,12 @@ bool HookAssault();
 
 // Add a converted chem's new dose to its running usage monitor, through g_branchTrampoline (set up); false when not.
 bool HookAddiction();
+
+// ---- The player's perk list during a load (perk_list.cpp; docs/reference/fallout_chems_radiation.md#perk-list-race) ----
+
+// Keep the player's perk list empty to readers while the game frees or fills it, through g_branchTrampoline (set
+// up); false when not both.
+bool HookPerkList();
 
 // ---- A scripted child fight (child_combat.cpp; docs/fork/fo4_pipeline.md#child-flee) ----
 
