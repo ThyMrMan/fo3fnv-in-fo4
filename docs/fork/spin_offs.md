@@ -27,7 +27,9 @@ collision, [D79](fo4_found_differences.md#d79)), `pickup.cpp` (a picked-up
 world item's owner for the [steal karma](fo4_pipeline.md#steal-karma),
 `F3NV_Theft`, plugin version 5), `flee.cpp` (FO3/FNV's flee rule,
 `F3NV_Combat.SetFleeRules`, plugin version 6,
-[flee rule](fo4_combat_feel.md#flee-rule)) and `runlog.cpp`
+[flee rule](fo4_combat_feel.md#flee-rule)), `crime.cpp` (only the
+player's assaults are crimes, plugin version 9,
+[player crimes](fo4_pipeline.md#player-crimes)) and `runlog.cpp`
 (the [run archive](fo4_condition.md#run-archive)); the rest is Cleanroom
 UI's. The table below is the state before the move.
 

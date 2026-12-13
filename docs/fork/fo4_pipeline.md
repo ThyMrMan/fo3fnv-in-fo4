@@ -2378,6 +2378,34 @@ Track Crime faction of the victim.
 - **Open**: FO4's alarm still reaches only the CRIF's members within 4000
   units at once; the other factions turn hostile through the flag.
 
+<a id="player-crimes"></a>**Only the player's assaults are crimes
+(F3NV.dll 9, in code 2026-12-12, not played; D87).** Writing CRIF brought a Fallout 4 rule
+with it that FO3/FNV lack: `0xc6dab0` makes a crime of any actor's hit on a
+person who is not hostile to the attacker, and the alarm (`0xd29880`) puts
+every member of the victim's crime faction within 4000 units into the fight,
+whatever its Assistance. An Aggression 0 victim is hostile to no one
+(`0xc7b260`), so every creature that bites one sets it off.
+- **Seen in** `cg04_butch`: radroaches bite Ellen (Aggression 0); Butch
+  (Assistance 0) shares her crime faction `CG04ButchFamilyFaction`, draws his
+  weapon 0.34 s after the first bite on the roach that landed it, and never
+  force greets. On 2026-12-08, before CRIF, he stood through more than 20
+  bites once his greeting was over.
+- **Who it reaches:** FalloutNV.esm 2,139 built NPC_ records with a CRIF, 630
+  of them Aggression 0 and 485 Assistance 0; Fallout3.esm 734, 295 and 92.
+- **No data lever:** the ignore-crime flags and CRVA don't tell the player
+  from a creature, and `iCrimeAlarmRecDistance` would change vanilla's crimes
+  and the player's too. Without CRIF the assault event is never sent, so the
+  player's crimes would go uncounted.
+- **The fix** (`tes_runtime/fo4_condition/crime.cpp`): the function's one call
+  asking whether the victim is already hostile to the attacker (`0xc6db4f`;
+  yes: no crime) also answers yes when the attacker is not the player and the
+  victim's crime faction comes from a plugin whose header names the author
+  `fo3fnv-in-fo4`, as every converted one does. Vanilla people keep Fallout
+  4's rule. The murder alarm (`0xc6e170`) asks for the player itself. Allies
+  still join by Assistance, as in FNV. Without the DLL it is Fallout 4's rule.
+- **Check:** `cg04_butch` and `zz_crime/02_assault`; `F3NV.log` says
+  `only the player assaults: hooked`.
+
 <a id="vendors"></a>**Vendors (built 2026-10-15, played 2026-10-21).**
 Barter worked on the vanilla stand-in vendors, which brought their own FO4
 vendor factions. The real FNV NPCs had none, so the barter menu was empty

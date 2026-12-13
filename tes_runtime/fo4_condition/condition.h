@@ -1,9 +1,9 @@
 // F3NV.dll: FNV's own rules on Fallout 4 (docs/fork/spin_offs.md#move): the weapons' starting condition and no
 // combat sprint (plugin.cpp), Damage Threshold (damage.cpp), Hardcore (hardcore.cpp), a Goodbye ending the talk
 // (talk.cpp), the natives the casino's movie calls (gfx.cpp), the player's scale sizing their collision
-// (player_scale.cpp), a picked-up item's owner (pickup.cpp), and FO3/FNV's flee rule (flee.cpp). The item condition
-// API, the Pip-Boy, the transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll,
-// CleanroomDialogue.dll).
+// (player_scale.cpp), a picked-up item's owner (pickup.cpp), FO3/FNV's flee rule (flee.cpp), and only the player's
+// assaults being crimes (crime.cpp). The item condition API, the Pip-Boy, the transfer menus' CND line and the dialogue
+// menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
 #include "f4se/GameForms.h"
@@ -100,6 +100,12 @@ bool HookFlee();
 
 // Register F3NV_Combat's native SetFleeRules.
 void RegisterFlee(VirtualMachine *vm);
+
+// ---- Only the player assaults (crime.cpp; docs/fork/fo4_pipeline.md#player-crimes) ----
+
+// Make an assault on a converted person no crime unless the player's, through g_branchTrampoline (set up); false when
+// not.
+bool HookAssault();
 
 // ---- A scripted child fight (child_combat.cpp; docs/fork/fo4_pipeline.md#child-flee) ----
 
