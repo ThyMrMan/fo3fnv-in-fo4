@@ -3,8 +3,9 @@
 // (talk.cpp), the natives the casino's movie calls (gfx.cpp), the player's scale sizing their collision
 // (player_scale.cpp), a picked-up item's owner (pickup.cpp), FO3/FNV's flee rule (flee.cpp), their V.A.T.S.
 // cap and cloak term (vats.cpp), a talk cutting the NPC's passing hello (hello.cpp), only the player's assaults
-// being crimes (crime.cpp), and companions' share of kill XP (kill_xp.cpp). The item condition API, the Pip-Boy,
-// the transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
+// being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
+// player sneaks and stronger by the player's Charisma (companion.cpp). The item condition API, the Pip-Boy, the
+// transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
 #include "f4se/GameForms.h"
@@ -130,6 +131,21 @@ ModInfo *ConvertedPlugin(const TESForm *form);
 // The converted plugin `actor` comes from: its reference's, else (one made in play) its base's, crime faction's or
 // race's; else null.
 ModInfo *ConvertedActor(Actor *actor);
+
+// Whether `actor` comes from converted FalloutNV.esm or a converted plugin with it as a master.
+bool NewVegas(Actor *actor);
+
+// Whether `actor` is a player teammate (SetPlayerTeammate).
+bool Teammate(Actor *actor);
+
+// ---- New Vegas companions (companion.cpp; docs/reference/fallout_followers.md#companion-rules) ----
+
+// Let nobody detect a New Vegas companion while the player sneaks and neither is in combat, through
+// g_branchTrampoline (set up); false when not.
+bool HookCompanionHiding();
+
+// The factor on the damage, DR and DT of `ref`: 1 + 0.05 x the player's Charisma for a New Vegas companion, else 1.
+float CompanionBonus(TESObjectREFR *ref);
 
 // ---- A companion's share of a kill (kill_xp.cpp; docs/reference/fallout_leveling.md#companion-kills) ----
 

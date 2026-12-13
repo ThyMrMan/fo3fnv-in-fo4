@@ -198,6 +198,7 @@ weight base (FNV boot weight, FO4 equipped weight) and the action noise.
 | `GetDetectionLevel` | 0 or 3 | absent | `IsDetectedBy × 3` (`script_convert/command_rows.py:990`) |
 | `GetDetected` | score > 0 | either channel > 0 | `IsDetectedBy`; the sneak-attack perk tests `GetDetected` (`sneak_attacks.sneaking`) |
 | Sneak attack | sneaking and score ≤ 0: crit × 3, melee × 5 | FO4's own sneak multipliers | FNV's values on Mod Sneak Attack Mult (`sneak_attacks`) |
+| Companions | FNV: never detected while the player sneaks and neither is in combat | detected like anyone | New Vegas companions hidden by `F3NV.dll` ([companion rules](fallout_followers.md#companion-rules)) |
 | Greeting | needs detection too: detected, player not sneaking, within 150 ✔ ([dialogue start](fallout_dialogue_start.md)) | needs the NPC to detect the player | the force greet template tests the trigger (`greet_template`) |
 
 ## Summary for the run session

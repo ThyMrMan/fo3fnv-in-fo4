@@ -16,7 +16,7 @@ where they differ. Fallout3.exe 1.7.0.4 was read only where a row cites it.
 |---|---|---|---|
 | Pool | Agility × fAVDActionPointsMult + Base: **65 + 3 × AGI** (FO3 65 + 2 × AGI) (`FUN_006439d0`, `aiformulas.cpp:274`) | **60 + 10 × AGI** (65 + 2 × AGI) (0x6c9d50) | ✔ |
 | Regen | fActionPointsRestoreRate × dt, perk entry 0x27, × AV 0xC ◇ (max AP): **0.06** × max per s (FO3: **a flat 4.0 AP a second**, Fallout3.esm fActionPointsRestoreRate 4 (exe 1) × dt, no perk entry and no max-AP term: Fallout3.exe 1.7.0.4 0x7f1ce0, getter 0x57ac30 ✔) (0x88b660, `actor.cpp:144958`); none while a queue is set ◇ | per s: ActionPointsRate × 0.01 × **max AP** × ActionPointsRateMult × 0.01, × fCombatActionPointsRegenRateMult 0.75 in combat (0xcc8e68–0xcc928e) ✔; ActionPointsRate is a hard-coded AV (0x2D8, no AVIF) whose base is HumanRace's PRPS **6.0**, ActionPointsRateMult defaults to 100, so **6 % of max a second**; fActionPointsRestoreRate **4 (1)** has no live reader (0x6f7b60 is never called); regen delay up to 5 s (0xd0d3c0) | ✔ |
-| Attack cost | The weapon's AP if set, else `fActionPointsAttack<class>` by animation type, then perk entry 0x28 (`GetObjectValue` 0x66dce0; class map `actionpoints.cpp:77`). Unarmed 22, one-hand melee 15, two-hand 30, pistol 20, rifle 25, handle 20, launcher 40, grenade 35, mine 10. Type 12 maps outside the table (cost 0 ◇) | V.A.T.S. cost (0x6f7900, its one caller 0xb1a2e3): the WEAP instance's Action Point Cost (+0xF4), no weapon fActionPointsAttackUnarmed 1; guns as is; melee and thrown × fActionPointsVATSMeleeMult **5** (power × fActionPointsPowerAttackMult 1.5); then perk entry 0x4f, ÷ a caller value ◇ ✔. (7 + 0.1 × weight) × fPowerAttackActionPointsPenalty 5, bash 5, power bash 10, entry 0x1b (0x6cbca0) is **real-time power-attack AP**, not V.A.T.S. ✔ | ✔ |
+| Attack cost | The weapon's AP if set, else `fActionPointsAttack<class>` by animation type, then perk entry 0x28 (`GetObjectValue` 0x66dce0; class map `actionpoints.cpp:77`). Unarmed 22, one-hand melee 15, two-hand 30, pistol 20, rifle 25, handle 20, launcher 40, grenade 35, mine 10. Types 12 and 13 have no such setting, but all 25 weapons of those types in the 16 FO3 and FNV plugins set their own AP ✔ | V.A.T.S. cost (0x6f7900, its one caller 0xb1a2e3): the WEAP instance's Action Point Cost (+0xF4), no weapon fActionPointsAttackUnarmed 1; guns as is; melee and thrown × fActionPointsVATSMeleeMult **1 (5)** (power × fActionPointsPowerAttackMult 1.5); then perk entry 0x4f, ÷ a caller value ◇ ✔. (7 + 0.1 × weight) × fPowerAttackActionPointsPenalty 5, bash 5, power bash 10, entry 0x1b (0x6cbca0) is **real-time power-attack AP**, not V.A.T.S. ✔ | ✔ |
 | Burst | An automatic fires fire rate × fVATSShotBurstTime 0.43 shots per attack (long burst 1.75 (0.75)) (`GetBurstShotCount` 0x7f5050) | — not read | ✔ |
 
 ## Hit chance
@@ -72,7 +72,7 @@ setting maps one onto the other.
 |---|---|---|---|
 | Time | Playback at the camera shot's value or fVATSPlayerTimeUpdateMult **6 (3)** (`GetModeTimeMultiplier` 0x9c8cc0); target select pauses ◇ | **World time in target select = fVATSTimeMultTargetSelect 0.04 (0.08)**. The V.A.T.S. menu's state table (0x2541230, stride 0x18, read through pointers, so the xref tool misses it) gives states 3 and 4 that setting, state 2 a ramp from fVATSTimeMultEnter 1.0 over fVATSEnterSec 0 (INI), state 6 a ramp over fVATSExitSec 0 to state 8's fVATSTimeMultExit 1.0. Each frame 0xb1d890 eases toward the state's value and calls 0xc4b6f0 (0xb1d985), which queues task 0x68; its handler (0xc4fc09) calls 0xe5b770, which sets the global timer multiplier (0x165bae0, BSTimer 0x339f420) and VATS +0x84 / +0x88 (magicTimeSlowdown, playerMagicTimeSlowdown 1.0) ✔. Leaving resets to 1.0. The same setting also sets the player's apRateMult (setting × 100, 0xb16c7f) ✔. The player runs at real time ◇ (0xe5b830 divides by the slowdown; callers not read). Target select is not a V.A.T.S. mode: VATS +0x40 is None or Playback, and the camera transition 0xe642e0 (0.001 while the camera moves, else the camera shot's value) runs in **playback only** ✔ | ✔ |
 | Player's damage taken | × fVATSPlayerDamageMult: **FNV 0.75, FO3 0.1** (1.0) (0x9b5a30) | × 0.1 while V.A.T.S. is active (0xe58990) | ✔ |
-| Miss on a high chance | A shot fails if the target is no longer detected (0x9c8e00); the ranged roll was not found ◇ | **Rolled once per shot before firing**: hit = rand01 ≤ the body part's chance (0xb19d30, 0xb1a4d4–0xb1a4e2, again 0xb1a72d), stored as bit 7 of the command (0xb16d8a). The shot is still fired: a hit narrows spread × fVATSConeOfFireMult 0.2 (shotgun 0.8); a miss aims just outside the target, within fVATSProjectileMissLimitDeg 5° (0xe5c4da–0xe5cb81). A second path (0xb1f609) always hits ◇ (the critical). fVATSMaxChance, HitChanceMult and the Range/Spread settings are never read | ✔ / ◇ |
+| Miss on a high chance | **Rolled once per shot as it is queued**, against the part's chance (`vatsmenu.cpp:2147`, `RandomBoolean` 0x4dff00, into the command's success flag); a success still fails if the target is no longer detected (0x9c8e00). How wide a miss goes was not read | **Rolled once per shot before firing**: hit = rand01 ≤ the body part's chance (0xb19d30, 0xb1a4d4–0xb1a4e2, again 0xb1a72d), stored as bit 7 of the command (0xb16d8a). The shot is still fired: a hit narrows spread × fVATSConeOfFireMult 0.2 (shotgun 0.8); a miss aims just outside the target, within fVATSProjectileMissLimitDeg 5° (0xe5c4da–0xe5cb81). A second path (0xb1f609) always hits ◇ (the critical). fVATSMaxChance, HitChanceMult and the Range/Spread settings are never read | ✔ / ◇ |
 | NPCs | Only the player uses V.A.T.S. | Same | ◇ (code read reads only the player) |
 
 ## Criticals
@@ -88,7 +88,7 @@ entry 0x77, up to 100 (0x6cf4b0) ✔.
 
 | Rule | FNV / FO3 | FO4 | Ours |
 |---|---|---|---|
-| Attack AP | WEAP AP, else class setting | WEAP AP | FNV's (`weapon_vats.ap_cost`); its `AP_CLASS` gives type 12 Mine (FNV: outside the table) and type 13 Thrown (no such setting in FalloutNV.esm, so no value) |
+| Attack AP | WEAP AP, else class setting | WEAP AP | FNV's (`weapon_vats.ap_cost`); its `AP_CLASS` rows for types 12 and 13 are never used: every such weapon sets its own AP |
 | AP pool | 65 + 3 × AGI (80 at AGI 5) | 60 + 10 × AGI (110 at AGI 5) | **FO4's**: nothing converts fAVDActionPoints* |
 | AP regen | 0.06 × max per s; FO3 a flat 4 per s | 0.06 × max per s, × 0.75 in combat ✔ | FO4's 6 % of max, with fCombatActionPointsRegenRateMult 1 (FNV's in and out of combat); FO3's flat 4 has no setting: 4.0–5.1 per s on FO3's pool ([carried settings](../fork/fo4_combat_feel.md#carried-settings)) |
 | Hit chance | spread area against target size, a cloaked target × 0.5, cap 95 | Perception, accuracy, part, distance; no cap | FO4's, plus a skill term on perk entry 123 (0x7b) (`fo4_combat_feel.md`); FNV's cloak term and cap in F3NV.dll ([below](#vats-ours)) |
@@ -143,7 +143,8 @@ only does so from plugin version 7 on. Until then FO4's chance applies.
    cloaked target, not for sneaking ([stealth](#stealth)). The cap and
    the cloak term are now DLL code (D16, [ours](#vats-ours)); the
    spread-area model stays FO4's.
-4. `AP_CLASS` types 12 and 13 differ from FNV's class map (small).
+4. `AP_CLASS` types 12 and 13 differ from FNV's class map, with no effect:
+   no weapon of those types (25 in 16 plugins) uses its class's cost.
 5. **`combat_feel.VATS_SLOW` halves FO4's target-select time** (0.04 →
    0.02 of real time; read in the exe through the V.A.T.S. menu's state
    table). It also sets the player's AP regen in target select to 2 %.
@@ -153,5 +154,5 @@ only does so from plugin version 7 on. Until then FO4's chance applies.
    ours is FO4's 6 %, so FO3 regen runs 1.65× faster at 110 AP. Lever: for
    FO3, scale the player's ActionPointsRate so 6.6 becomes 4.
 7. V.A.T.S. misses are real: FO4 rolls the shown chance per shot, then
-   fires a miss just past the target (5°) (read in the exe). FNV's ranged
-   roll is still unread ◇.
+   fires a miss just past the target (5°) (read in the exe). FNV rolls the
+   shown chance per shot too, so this is no gap.

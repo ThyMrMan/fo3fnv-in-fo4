@@ -88,10 +88,6 @@ Actor *AsActor(TESObjectREFR *ref) {
     return ref && ref->formType == Actor::kTypeID ? static_cast<Actor *>(ref) : nullptr;
 }
 
-bool Teammate(Actor *actor) {
-    return actor != *g_player && (actor->actorFlags & Actor::kFlag_Teammate);
-}
-
 bool Dead(Actor *actor) {
     using IsDeadFn = bool (*)(Actor *, bool);
     return (*reinterpret_cast<IsDeadFn **>(actor))[IS_DEAD_SLOT](actor, false);

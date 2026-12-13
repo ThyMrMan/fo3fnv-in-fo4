@@ -12,6 +12,7 @@ namespace {
 
 // The author every converted plugin's header names (fo4_import/base/writer.py's FO4PluginWriter).
 const char *CONVERTER = "fo3fnv-in-fo4";
+const char *NEW_VEGAS = "FalloutNV.esm";
 
 // The plugin of `mods` holding `formID`, when the converter wrote it; else null.
 ModInfo *Owner(tArray<ModInfo *> &mods, UInt32 formID) {
@@ -46,6 +47,19 @@ ModInfo *ConvertedActor(Actor *actor) {
     if (ModInfo *plugin = ConvertedPlugin(base)) return plugin;
     if (ModInfo *plugin = ConvertedPlugin(CrimeFaction(actor))) return plugin;
     return ConvertedPlugin(base->race.race);
+}
+
+bool NewVegas(Actor *actor) {
+    ModInfo *plugin = ConvertedActor(actor);
+    if (!plugin) return false;
+    if (!_stricmp(plugin->name, NEW_VEGAS)) return true;
+    for (UInt32 i = 0; plugin->refModInfo && i < plugin->numRefMods; ++i)
+        if (plugin->refModInfo[i] && !_stricmp(plugin->refModInfo[i]->name, NEW_VEGAS)) return true;
+    return false;
+}
+
+bool Teammate(Actor *actor) {
+    return actor && actor != *g_player && (actor->actorFlags & Actor::kFlag_Teammate);
 }
 
 }  // namespace condition

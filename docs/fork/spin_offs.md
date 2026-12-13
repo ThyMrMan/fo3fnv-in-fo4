@@ -32,7 +32,10 @@ player's assaults are crimes, plugin version 9,
 [player crimes](fo4_pipeline.md#player-crimes)), `kill_xp.cpp`
 (companions' share of kill XP, plugin version 10,
 [companion kills](../reference/fallout_leveling.md#companion-kills);
-`converted.cpp` tells both whose plugin an actor is from) and `runlog.cpp`
+`converted.cpp` tells these whose plugin an actor is from),
+`companion.cpp` (New Vegas companions' hiding and Charisma bonus, plugin
+version 12, [companion rules](../reference/fallout_followers.md#companion-rules))
+and `runlog.cpp`
 (the [run archive](fo4_condition.md#run-archive)); the rest is Cleanroom
 UI's. The table below is the state before the move.
 
