@@ -108,7 +108,7 @@ and otherwise severs at 50 %; an arm explodes at 7.5 %.
 | Crippled NPC: aim cone × 1.5 (one) or × 3 (several); melee damage × 0.67 / 0.33 ◇ (arms); attack chance × 0.25; gun fire wait and cooldown +1–2 s / +2–4 s. Leg speed: fPlayerMobilityOneLegCrippledSpeedMult **0.5** and fPlayerMobilityBothLegsCrippledSpeedMult **0.4** (exe; Fallout4.esm sets neither), the player's only (0xddc9a0 multiplies by them by the crippled-leg count 0xcca2a0); no NPC leg setting found ◇. | GMSTs; 0xe3a2bc, 0x101c812; 0xddc9a0 | ✔ |
 | **Stagger**: the weapon's Stagger (0–4) + the attack's offset ◇ + attacker size − target size, perks, clamped 0–4; − iStaggerBlockOffset **2 (1)** when blocked. Every hit with stagger staggers (iStaggerAttackChance 100), at most 3 s. Not melee-gated ◇. | 0x6cb910, 0x6cbb50; [melee](fallout_melee_combat.md) | ✔ |
 | Explosions stagger by EXPL Stagger above power 0.25, and **knock down by the same formula as FNV's** (Always / By Formula; 75 % base, **50 (25)** % current Health, chance cap 0.25), with Agility fixed at a constant 50. | 0x6cbb20; 0xe280ee → 0x6cbe30 | ✔ |
-| Death roll, killing hit only: explode if roll < (bonus + iCombatExplodePartChance **0 (5)**) × part % (part % + bonus when Absolute); sever if roll < iCombatDismemberPartChance **20 (25)**; the weapon's Hit Behaviour overrides. **A non-Absolute part never explodes from this roll.** | 0xe3a652, 0x6cc320 | ✔ |
+| Death roll, killing hit only: explode if roll < (bonus + iCombatExplodePartChance **0 (5)**) × part % (part % + bonus when Absolute); sever if roll < iCombatDismemberPartChance **20 (25)**; the weapon's Hit Behaviour overrides. **A non-Absolute part never explodes from this roll.** The kill's own gore pass (0xcb5350, no Bloody Mess) then rolls the two settings again, flat: explode under iCombatExplodePartChance on a crippled Explodable part, else sever under iCombatDismemberPartChance on any limb. | 0xe3a652, 0x6cc320, 0xcb5350 | ✔ |
 | **Bloody Mess path**: taken when the attacker's `bloodyMess` AV (ActorValue +0x60, no AVIF in Fallout4.esm) is > 0 or the caller forces it (0xc88e70 → 0xcb5350); any attacker, NPCs too. Flat d100 chances: torso iMessTorsoExplodeChance **25 (50)**, crippled limb 25, intact limb 25, intact-limb sever 15, targeted +0. | 0xcb55c1–0xcb5659 | ✔ (◇ that only the perk grants the AV) |
 | Before either path, 0xcb5350 gives a **crippled** part two plain d100 rolls (0xcb5435–0xcb5472): sever under PART nonLethal Dismemberment % (+0x99), explode under PART Explosion % (+0x98, Explodable non-torso parts). HumanBodyPartData limbs: Severable + Explodable, 50 %. | 0xcb5435–0xcb5472 | ✔ rolls; ◇ the gate flags, and whether this runs on non-killing hits |
 | A non-critical kill applies the weapon's crit spell at fCritEffectOnDeathPercent **25 (10)** %. | 0xcd3307 | ✔ |
@@ -122,8 +122,8 @@ and otherwise severs at 50 %; an arm explodes at 7.5 %.
 
 Our human NPCs use Fallout4.esm's HumanRace, so its HumanBodyPartData.
 Own-rig creatures get their template's FO4 body parts on their bones
-(`rig/records.body_parts`), flags cut to the two hit-reaction bits
-(`PART_FLAGS_KEPT` 0x06). No injury setting is overridden.
+(`rig/records.body_parts`), with the template's two hit-reaction bits and
+FNV's severing and exploding ([gore](../fork/fo4_own_rig.md#gore)).
 
 | Rule | FNV / FO3 | FO4 | Ours |
 |---|---|---|---|
@@ -133,23 +133,21 @@ Own-rig creatures get their template's FO4 body parts on their bones
 | Crippled arm | drops the weapon (right arm, or left with a two-handed weapon) | **an NPC's right arm only** drops the weapon (0xc898c0: RightAttackCondition at 0xc89a14 → drop 0xc61c00; also when that AV reaches 0, 0xccb4a2); the player never drops; no left-arm or two-handed drop; disarm otherwise only by the `DisarmEffect` archetype (Big Leagues perk, weapon mods); iWeaponCriticalHitDropChance is never read ✔ | Engine's |
 | Ordinary-hit flinch | none | stagger by weapon (melee page) | none from a converted actor: weapons Stagger None, attacks Stagger Offset −7 ([hit reactions](fallout_hit_reactions.md#ours)) |
 | Explosion knockdown | formula by Agility | same formula, Agility 50 | Engine's; EXPL flags carried ◇ |
-| Explode on a kill | 75 % × part % (crippled limb) | 0 unless Absolute | **Humans never explode from the death roll** (no human part is Absolute); they can from the Bloody Mess path ✔ and, as a theory, from the crippled-part roll at 50 % ◇; own-rig creatures **never sever or explode** (flags cut) |
-| Sever on a kill | 50 % (crippled limb) | 20 % | FO4's for humans; none for own-rig creatures |
+| Explode on a kill | 75 % × part % (crippled limb) | 0 unless Absolute | **Humans never explode from the death roll** (no human part is Absolute); they can from the Bloody Mess path ✔ and, as a theory, from the crippled-part roll at 50 % ◇; own-rig creatures by the crippled-part roll at FNV's 75 % × part % (D10, fixed in code, not built) |
+| Sever on a kill | 50 % (crippled limb) | 20 %, any limb | FNV's 50 % (`combat_feel.CARRIED`), any limb as FO4; own-rig creatures too (D10, fixed in code, not built) |
 | <a id="essential-ours"></a>Essential down | 10 s, full Health and limbs at once | 20 s in a fight with the player, else 10 s; bleedout, Health regained to the bleedout threshold ◇ | ACBS Essential copied (`actor_data`); companions via `F3NV_Hardcore`; both FO4 timers carry the source's fEssentialDeathTime 10 (`combat_feel.CARRIED`, fixed in code, not built). FNV's full restore on going down is not carried ◇ (FO4's recovery Health unread) |
 | <a id="limb-healing-ours"></a>Limb healing | stimpak: Health + 10 % per limb, or a picked limb in full; Doctor's Bag (Hardcore), Hydra, poultices: 10 % per limb, or a picked limb | stimpak mends every limb | `consumable_effects` gives archetypes 34 and 35 FNV's no-part rule: the own value, then a `RestoreHealthFood` copy per limb (FNV actor values 25–31, Brain included) at magnitude × the source's fMagicVACNoPartTargetedMult (fixed in code, not built). Before, the stimpak healed no limb and `NVRestoreLimbs` gave every limb its full magnitude (10× FNV's). **No Pip-Boy limb picker in FO4**: the picked-limb path is lost |
 | Criticals | every attacker, CritChance × Crit % Mult | every attacker, AV + perks | FNV's formula in the combat perk (`spike/criticals.py`) |
 
 ## Summary for the run session
 
-1. **Own-rig creatures never dismember or explode.** `body_parts` keeps
-   only the hit-reaction flags (0x06), dropping Severable, Explodable and
-   On Cripple. FNV's creatures sever at 50 % and explode at 75 % × part %
-   on a kill. Lever: keep the template's gore flags where the rig has limb
-   models, else take FNV's part flags and explode % (needs limb models and
-   debris; ◇ what a rig lacks).
+1. **Own-rig creatures' limbs** (D10, fixed in code, not built): they take
+   FNV's flags, chances, debris, explosions and caps
+   ([gore](../fork/fo4_own_rig.md#gore)).
 2. **Gore chances differ even for humans**: FO4's ESM sets
-   iCombatExplodePartChance 0 and dismember 20; FNV's 75 and 50. A GMST
-   override (global, also hits FO4 content) would restore FNV's odds.
+   iCombatExplodePartChance 0 and dismember 20; FNV's 75 and 50. The
+   dismember chance is carried; the explode chance is not, since FO4 rolls
+   it flat where FNV multiplies it by the part's.
 3. **Player limbs take twice FNV's damage** (fCombatPlayerLimbDamageMult 1
    against 0.5; ◇ that FNV's applies to the player); NPC limbs get FO4's
    armor cut. A GMST override fixes the first.

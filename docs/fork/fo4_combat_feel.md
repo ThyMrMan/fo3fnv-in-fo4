@@ -139,8 +139,9 @@ After the play test:
   master over FalloutNV.exe's defaults, `fnv_settings`) for the settings
   the mechanics session found read by the same formula in both games
   ([found differences](fo4_found_differences.md#settings)):
-  - gore: `iCombatDismemberPartChance` 20 → 50, `iCombatExplodePartChance`
-    0 → 75, `iMessTorsoExplodeChance` 25 → 10 (D11);
+  - gore: `iCombatDismemberPartChance` 20 → 50, `iMessTorsoExplodeChance`
+    25 → 10 (D11). `iCombatExplodePartChance` is no longer carried: FO4 rolls
+    it flat, so own rigs have it in each part ([gore](fo4_own_rig.md#gore));
   - `fCombatPlayerLimbDamageMult` 1 → 0.5 (D12);
   - AP: `fAVDActionPointsBase` 60 → 65, `fAVDActionPointsMult` 10 → 3 (FNV)
     or 2 (FO3) (D15). FNV's `fActionPointsRestoreRate` is not carried: FO4

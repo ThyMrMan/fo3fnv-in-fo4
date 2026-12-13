@@ -11,7 +11,7 @@ from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
 from fo4_import.havok import graph as G
 from fo4_import.havok import kf_cache as KC
 from fo4_import.havok import packfile, packfile_write
-from fo4_import.rig import assets, behavior, build, reactions, records
+from fo4_import.rig import assets, behavior, build, limbs, reactions, records
 from fo4_import.rig import derive, gun_mods
 from fo4_import.base.install import FALLOUTNV_ESM
 from fo4_import.rig.table import Rig, rigs, weapon_node
@@ -41,25 +41,17 @@ def subs(*tags: str) -> bytes:
 
 
 def test_each_triangle_goes_to_the_segment_its_weights_favor():
-    """Triangles sort into the segment their corners' weights favor, empty segments counted; none given: 0, all."""
+    """Triangles sort into the segment their corners' weights favor."""
     tris = np.array([[0, 1, 2], [3, 4, 5], [0, 3, 4]])
     weights, bones = np.ones((6, 1)), np.array([[1], [1], [1], [2], [2], [2]])
-    out, counts = assets.by_segment(tris, (weights, bones), [0, 3, 1])
-    assert out.tolist() == [[3, 4, 5], [0, 3, 4], [0, 1, 2]] and counts == [0, 2, 0, 1]
-    assert assets.by_segment(tris, (weights, bones), None)[1] == [0, 3]
+    assert assets.by_weight(tris, (weights, bones), [0, 3, 1]).tolist() == [3, 1, 1]
 
 
-def test_a_bones_segment_is_the_template_part_covering_it(monkeypatch):
-    """A bone takes the nearest covering template part's segment (segment 0 parts cover nothing), else the default
-    part's."""
-    bones = []
-    for name, parent in (('Root', -1), ('Pelvis', 0), ('Head', 1), ('Hand', 1)):
-        b = type('Bone', (), {})()
-        b.name, b.parent = name, parent
-        bones.append(b)
-    monkeypatch.setattr(records, 'template_parts', lambda rig, t: [(0, 'Pelvis', 2), (1, 'Head', 1), (23, 'Hand', 0)])
-    rig = type('Rig', (), {'default_part': 'Pelvis'})()
-    assert records.bone_segments(rig, None, bones) == [2, 2, 1, 2]
+def test_a_bones_segment_is_the_part_covering_it():
+    """Nearest covering part's (none on segment 0), torso first, else the default's."""
+    parents = {'Root': None, 'Pelvis': 'Root', 'Head': 'Pelvis', 'Hand': 'Pelvis'}
+    found = limbs.Limbs(((11, 'Pelvis', 4), (0, 'Pelvis', 2), (1, 'Head', 1), (23, 'Hand', 0)), {}, ())
+    assert limbs.mesh_segments(found, 'Pelvis', parents, list(parents)).of_bones == (2, 2, 1, 2)
 
 
 def test_a_parts_vats_name_is_fnvs_part_covering_its_bone():
@@ -67,9 +59,9 @@ def test_a_parts_vats_name_is_fnvs_part_covering_its_bone():
     localized name reads through the strings, a plain one as itself."""
     parents = {'Bip01 Head': 'Bip01 Neck1', 'Bip01 Neck1': 'Bip01 Spine1', 'Bip01 Spine1': 'Root'}
     names = {'bip01 neck1': 'Head', 'bip01 spine1': 'Torso'}
-    assert records.covering('Bip01 Head', names, parents) == 'Head'
-    assert records.covering('Bip01 Spine1', names, parents) == 'Torso'
-    assert records.covering('Root', names, parents) is None
+    assert limbs.covering('Bip01 Head', names, parents) == 'Head'
+    assert limbs.covering('Bip01 Spine1', names, parents) == 'Torso'
+    assert limbs.covering('Root', names, parents) is None
     assert records.localized(struct.pack('<I', 7), {7: b'Head'}) == 'Head'
     assert records.localized(b'Torso\0', {}) == 'Torso'
 
@@ -733,8 +725,8 @@ def test_a_derived_rig_matches_the_hand_entries_clips_attacks_and_pose_bones():
     parts = {}
     for rec, _ in walk(FALLOUTNV_ESM.read_bytes(), b'BPTD'):
         found = list(subrecords(rec.body))
-        folder = records.text(dict(found).get(b'MODL', b'')).lower().rpartition('\\')[0]
-        parts.setdefault(folder, []).extend(records.record_parts(found))
+        folder = limbs.text(dict(found).get(b'MODL', b'')).lower().rpartition('\\')[0]
+        parts.setdefault(folder, []).extend((p.bone, p.name, p.kind) for p in limbs.read_parts(found))
     for folder in (GECKO, 'creatures\\nightstalker', 'creatures\\nvmantis', 'creatures\\centaur'):
         hand = rigs()[folder]
         rig, why = derive.derived(folder, EXPORT_MESHES / folder, parts[folder], (False, bool(hand.guns)))

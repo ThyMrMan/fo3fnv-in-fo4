@@ -27,15 +27,19 @@ def test_fnvs_health_mults_and_vats_damage_become_fo4_settings():
 
 
 def test_settings_read_alike_carry_the_source_games_values():
-    """FO3's AP mult 2, gore as ints, carry and trespass warnings on FO4's names, falls for the player and NPCs."""
-    fo3 = {'fAVDActionPointsMult': 2.0, 'iCombatExplodePartChance': 75.0, 'fAVDCarryWeightsBase': 150.0,
+    """FO3's AP mult 2, gore as ints (the explode chance left to each body part), carry and trespass warnings on FO4's
+    names, falls for the player and NPCs.
+    See: docs/fork/fo4_own_rig.md#gore
+    """
+    fo3 = {'fAVDActionPointsMult': 2.0, 'iCombatExplodePartChance': 75.0, 'iCombatDismemberPartChance': 50.0,
+           'fAVDCarryWeightsBase': 150.0,
            'fJumpFallHeightExponent': 1.65, 'iGuardWarnings': 2.0, 'fAITrespassWarningTimer': 10.0}
     out = F.fo4_settings(fo3)
     assert out['iTrespassWarnings'] == 2 and out['fAITrespassWarningTimer'] == 10.0
-    assert out['fAVDActionPointsMult'] == 2.0 and out['iCombatExplodePartChance'] == 75
-    assert isinstance(out['iCombatExplodePartChance'], int) and out['fAVDCarryWeightBase'] == 150.0
+    assert out['fAVDActionPointsMult'] == 2.0 and out['iCombatDismemberPartChance'] == 50
+    assert isinstance(out['iCombatDismemberPartChance'], int) and out['fAVDCarryWeightBase'] == 150.0
     assert out['fJumpFallHeightExponent'] == out['fJumpFallHeightExponentNPC'] == 1.65
-    assert 'iXPBumpBase' not in out
+    assert 'iXPBumpBase' not in out and 'iCombatExplodePartChance' not in out
 
 
 def test_respawn_jitter_discovery_breath_pickpocket_and_lock_xp_carry_the_source_games_values():

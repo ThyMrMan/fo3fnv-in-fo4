@@ -49,7 +49,7 @@ CONFIDENCE_TIERS = ('Cowardly', 'Cautious', 'Average', 'Brave', 'Foolhardy')
 #: The source's radius in which an enemy steps a fleeing actor up a tier, handed to F3NV_Combat.SetFleeRules.
 FLEE_BOOST_RADIUS = 'fCombatFleeBoostConfidenceTargetRadius'
 #: FO4 setting <- the source's read alike (docs/fork/fo4_combat_feel.md#carried-settings).
-CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iCombatExplodePartChance', 'iMessTorsoExplodeChance',
+CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iMessTorsoExplodeChance',
                                        'fCombatPlayerLimbDamageMult', 'fAVDActionPointsBase', 'fAVDActionPointsMult',
                                        'iXPBumpBase', 'fJumpHeightMin', 'fAITrespassWarningTimer',
                                        'iProjectileMineShooterCanTrigger', 'iHoursToRespawnCell', 'iCalcLevelAdjustUp',
