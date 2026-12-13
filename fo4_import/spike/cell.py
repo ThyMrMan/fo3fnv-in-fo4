@@ -1318,8 +1318,8 @@ def _cells(builder: CellBuilder, interiors: list, worlds: list) -> dict:
 
 @timed('people')
 def _people(builder: CellBuilder, export_dir: Path, scoped: tuple, form_map: dict, ids: dict) -> dict:
-    """{FNV cell: (persistent, temporary)} actors in built cells `scoped` (_in_build); then the packages script
-    properties reserved before the NPCs' forms were known."""
+    """{FNV cell: (persistent, temporary)} actors in built cells `scoped` (_in_build); then the packages and
+    actor bases script properties reserved before the NPCs' forms were known."""
     builder.npcs = Npcs(builder, export_dir, form_map, builder.creatures)
     actors, cell_of = export_records(export_dir, 'ACHR') + export_records(export_dir, 'ACRE'), _in_build(*scoped)
     theirs = ((r['FormID'], builder.master_ref(r)) for r in actors if cell_of(r) and not builder.placing(r))
@@ -1327,6 +1327,7 @@ def _people(builder: CellBuilder, export_dir: Path, scoped: tuple, form_map: dic
     placed = builder.npcs.placed(list(filter(builder.placing, actors)), cell_of, ids,
                                  builder.owner_ids(), _on_ground(scoped[1]) if scoped[1] else None)
     builder.packages.write_pending(builder.npcs.form_map)
+    builder.scripts.make_pending()
     return placed
 
 

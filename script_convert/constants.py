@@ -507,6 +507,11 @@ def source_name(prop: str, fallout4: bool = None) -> str:
     return prop[2:] if prop.startswith('my') and prop[2:].lower() in papyrus_reserved(fallout4) else prop
 
 
+def source_names(prop: str, fallout4: bool = None) -> tuple:
+    """The names `prop` may stand for, in order: `d1EX` is d1EX, else 1EX."""
+    return (source_name(prop, fallout4), *((prop[1:],) if re.match(r'd\d', prop) else ()))
+
+
 def mgef_family_keyword_name(effect_edid: str) -> str:
     """EditorID and script property name of the KYWD every copy of one MGEF carries.
 
@@ -845,6 +850,8 @@ FALLOUT4_WALK_PREFIX = 'TES4Walk_'
 FALLOUT4_USE_WEAPON_PREFIX = 'TES4UseWeapon_'
 #: A MagicEffect property of the FO4 effect that FNV's consumables' effect of this EditorID becomes.
 FALLOUT4_EFFECT_PREFIX = 'TES4Effect_'
+#: A Form property of the sound marker placing the FNV sound of this EditorID (Fallout 4 `PlaceAtMe <sound>`).
+FALLOUT4_SOUND_PREFIX = 'TES4SoundMarker_'
 #: Prefix of the MatSwap property a Fallout 4 `SwapTexture` applies (fallout4_swap_property).
 FALLOUT4_SWAP_PREFIX = 'TES4Swap_'
 #: Prefix of the seat (ObjectReference) the player's Fallout 4 `AddScriptPackage <package>` seats them in.

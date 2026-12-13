@@ -7314,10 +7314,31 @@ So nothing reads a converted dialogue scene's script object at all.
 `F3NV_TraceScene`'s begin fragment records the scene and its quest
 (`GetOwningQuest()` on `Self`) in `F3NV_State.ScenePlays`, and the end
 fragment drops it first thing. `TES4Polyfill.PlayingQuest(scene)` is the one
-read of a scene's state: it answers from `F3NV_State.PlayingOwner` (a `Find`,
-an identity comparison), and any scene not listed goes through IsPlaying and
-GetOwningQuest. An ended converted scene there can still log an unbound-call
-error, as before; it does not crash.
+read of an actor's scene: it answers only from `F3NV_State.PlayingOwner` (a
+`Find`).
+
+**The chat hand-off (2026-12-13, not built or played).** `PlayingQuest` first
+fell back to IsPlaying and GetOwningQuest for a scene not listed. The runs of
+2026-12-13 still logged 28 such errors, all from `InConversation` in Mabel
+Henderson's package chat (`FNV_MQ04MabelTalktoMartha`). The VM compares two
+objects (0x214CEF0, used by `==` and an array's `Find`) as the same object or
+by equal valid handles, so once a scene's script object is dead it matches
+nothing: the `Find` missed and the fallback called the dead object. An NPC
+chat is a chain of short scenes, so a read often lands between two of them,
+and "not talking" there could start the chat again. The fallback is gone
+(every converted dialogue scene records itself), and `CurrentScene` reads the
+actor's scene again every 0.1 s, up to 0.5 s, while it is one not listed.
+`NpcChat`, `Talking` and `InConversation` read through it. A scene held from
+a property (`F3NV_State.Opened`) is a plain `[Scene]` that never failed, so
+`InConversation` still asks that one `IsPlaying`.
+
+<a id="radio-line-station"></a>**A radio line asks its quest for the station.**
+Each line's `F3NV_RadioLine` named its station in a `Playlist` property. While
+the station's quest has not started (FO3's Galaxy News Radio has a start
+condition) its script is not attached, so every line logged "is not the right
+type" at each load: 53,037 of the 83,767 error and warning lines in the
+2026-12-13 runs, and the property stayed None for that session. The line now
+uses `GetOwningQuest()` as it begins, when the quest is running.
 
 <a id="trace-scene-cast-crash"></a>The first version kept `Owner` and
 `Playing` on the scene's own script object and read them after

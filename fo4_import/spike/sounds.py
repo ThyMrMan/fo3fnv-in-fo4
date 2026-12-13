@@ -117,9 +117,18 @@ class Sounds:
         """descriptor() of the FNV SOUN named `edid` (any case); 0 for none.
         See: docs/fork/fo4_pipeline.md#sound-properties
         """
+        return self.descriptor(self._named(edid))
+
+    def marker_named(self, edid: str) -> 'int | None':
+        """marker() of the FNV SOUN named `edid` (any case); None for none."""
+        fnv = self._named(edid)
+        return self.marker(fnv) if fnv else None
+
+    def _named(self, edid: str) -> int:
+        """The FormID of the FNV SOUN named `edid` (any case); 0 for none."""
         if self.by_name is None:
             self.by_name = {r['EditorID'].lower(): fnv for fnv, r in self.records.items() if r.get('EditorID')}
-        return self.descriptor(self.by_name.get(edid.lower(), 0))
+        return self.by_name.get(edid.lower(), 0)
 
     def layer(self, fnv: int, key: str, edid: str, conditions: bytes) -> int:
         """SOUN `fnv`'s descriptor copied as `edid` under `conditions`; 0 if none."""

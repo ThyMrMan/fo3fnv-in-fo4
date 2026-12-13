@@ -460,9 +460,26 @@ built. The cell argument is the DLC's own interior.
   - **Now.** It makes the base through `Npcs.actor_form`, as a template
     does: an NPC's base, a creature's (a templated creature's template
     actor) or a leveled list's. A base that is already made keeps its
-    FormID. A property filled before the people stage makes its Npcs stays
-    None, counted in the build log (`ActorBase property filled before the
-    people stage`).
+    FormID.
+  - **Before the people stage (2026-12-13, not built or played).** An
+    activator, door or container is written while the references get their
+    ids, before the build makes its Npcs, so an `ActorBase` its script names
+    stayed None and whatever it spawns never came. In the installed plugins
+    that was 35 properties on 25 bases (FO3 5, FNV 17, Anchorage 1, Broken
+    Steel 3, Point Lookout 2, Zeta 7): the radroaches on the vault guards
+    (`CG04RadroachSpawn`, 53 "Cannot place a None object" in one test run),
+    the Enclave waves and Taft ghouls of "The Waters of Life", the Nellis
+    ants, the Legate's camp, Freeside's thugs. `actor_base` now reserves the
+    FormID the actor will be made on (`npcs.reserved_actor`) and
+    `make_pending` makes it once the people stage has run, as packages
+    already did. The build log counts `ActorBase property reserved, made`
+    and `... not made`; one not made is cleared with the dangling ones.
+  - **A name starting with a digit (same date).** Papyrus spells 1ECookCook
+    `d1ECookCook`, and the lookups never took the `d` off again, so about 25
+    properties stayed None: the three fiends "Three-Card Bounty" counts
+    dead, the 40mm and 25mm grenade explosions, cells, `188MapMarker`.
+    `constants.source_names` gives the spellings to try, the name as it is
+    first (`d1PurifiedWater0r30h` is authored with its d).
   - `NVDLC02MS01`'s `GhostOfSheREF` and duplicates stay None while HH's yao
     guai creatures (`nvdlc02\creatures\yaoguai`) have no FO4 base: that is
     creature coverage.

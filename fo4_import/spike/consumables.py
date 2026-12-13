@@ -82,7 +82,9 @@ class Consumables:
         self.addictions = Addictions(builder, chems, names, shapes)
 
     def alch(self, fnv: int, rec: dict) -> 'int | None':
-        """The FO4 consumable for FNV ALCH `rec` (FormID `fnv`); None without a model."""
+        """The FO4 consumable for FNV ALCH `rec` (FormID `fnv`), its script kept; None without a model.
+        See: docs/fork/fo4_pipeline.md#consumable-scripts
+        """
         if 'Model.MODL' not in rec:
             return None
         model, bounds = self.builder.mesh(rec['Model.MODL'])
@@ -92,7 +94,11 @@ class Consumables:
         name, keyword = CATEGORIES[_category(etyp, sound)]
         addiction = self.addictions.apply(withdrawal, chance) or bytes(8)
         template = self.vanilla[name][1]
-        body = pack_subrecord('EDID', f'FNV_{rec["EditorID"]}\0'.encode()) + _obnd(bounds, rec)
+        item = self.builder.writer.derive_formid(SITES['ALCH'], fnv)
+        self.builder.items.writing(fnv, item)
+        script = self.builder.scripts.vmad(int(rec['SCRI'], 16)) if 'SCRI' in rec else b''
+        body = pack_subrecord('EDID', f'FNV_{rec["EditorID"]}\0'.encode())
+        body += (pack_subrecord('VMAD', script) if script else b'') + _obnd(bounds, rec)
         body += _copied(template, PREVIEW) + pack_subrecord('FULL', (rec.get('FULL', '') + '\0').encode())
         keywords = [self.vanilla[keyword][0]] if keyword else []
         body += pack_keywords(keywords + [self.builder.type_keywords.keyword(k) for k in flag_keywords(fnv_flags)])
@@ -100,7 +106,6 @@ class Consumables:
         sound = template[b'ENIT'][16:20] if b'ENIT' in template else bytes(4)
         body += pack_subrecord('DATA', struct.pack('<f', float(rec.get('DATA.Weight', 0.0))))
         body += pack_subrecord('ENIT', struct.pack('<iI', int(rec.get('ENIT.Value', 0)), flags) + addiction + sound)
-        item = self.builder.writer.derive_formid(SITES['ALCH'], fnv)
         body += self.poisons.effects(rec, item) or self.effects.subs(rec)
         return self._write('ALCH', fnv, body)
 
