@@ -71,7 +71,17 @@ def test_detection_runs_on_the_source_games_interval_range_and_movement_terms():
     assert (out['fSneakMaxDistance'], out['fSneakExteriorDistanceMult']) == (2500.0, 2.0)
     assert (out['fSneakSoundLosMult'], out['fSneakRunningMult']) == (0.1, 1.5)
     assert (out['fSneakLightMoveMult'], out['fSneakLightRunMult']) == (0.01, 0.2)
-    assert 'fSneakLightMult' not in out and 'fDetectionSneakLightMod' not in out
+
+
+def test_light_hides_the_player_as_in_the_source_game():
+    """Light x 1.4 in and out of doors with no offset, its level at most 100 (an integer setting) and an interior's
+    ambient light not taken off; FO4's base values stay.
+    See: docs/reference/fallout_detection.md#light
+    """
+    out = F.fo4_settings({**fnv_settings(Path('missing_export')), 'fSneakLightMult': 1.4})
+    assert (out['fSneakLightMult'], out['fSneakLightExteriorMult'], out['fDetectionSneakLightMod']) == (1.4, 1.4, 0.0)
+    assert (out['iLightLevelMax'], out['iLightLevelInteriorMod']) == (100, 0) and isinstance(out['iLightLevelMax'], int)
+    assert 'fSneakVisualBaseValue' not in out
 
 
 def test_crippled_legs_and_fo3s_weight_slowdown_carry_the_exes_values():

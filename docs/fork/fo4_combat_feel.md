@@ -153,7 +153,11 @@ After the play test:
     `fSneakExteriorDistanceMult` 1.25 → 2, `fSneakSoundLosMult` 0.4 → 0.1,
     `fSneakRunningMult` 2 → 1.5, `fSneakLightMoveMult`/`RunMult` 0.2 / 0.4 →
     0.01 / 0.2 (`sneak_skill.DETECTION`;
-    [what we convert](../reference/fallout_detection.md#ours));
+    [what we convert](../reference/fallout_detection.md#ours)); light
+    (2026-12-13): `fSneakLightMult` 0.33 and `fSneakLightExteriorMult` 0.5 →
+    1.4, `fDetectionSneakLightMod` 15 → 0, `iLightLevelMax` 150 → 100 and
+    `iLightLevelInteriorMod` 25 → 0 (`sneak_skill.LIGHT_LEVEL`;
+    [light](../reference/fallout_detection.md#light));
   - kills (D18, built 2026-12-09, not played): `fXPDeathRewardHealthThreshold`
     0.25 → 0.40 from `iXPDeathRewardHealthThreshold` 40 (a percent,
     `PERCENT_CARRIED`), and `fXPModMult` 0.03 → 0 (`SOURCE_RULES`: FO3/FNV

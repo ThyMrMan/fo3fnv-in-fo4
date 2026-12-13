@@ -395,14 +395,16 @@ class Creatures:
             edit=checked(self.builder.counts, npc.body, rec['EditorID'], lambda subs: _on_race(edit(subs), race, skin))))
 
     def _packages(self, rec: dict, packages: list):
-        """The edit giving plain copy `rec` FO4 `packages` and, when they are FNV's, its combat override list.
+        """The edit giving plain copy `rec` FO4 `packages` and, when they are FNV's, its combat override and
+        fallback lists.
         See: docs/fork/fo4_pipeline.md#combat-patrol
         """
         if packages == [SANDBOX]:
             return R.packages_edit(packages)
         ai, left = template_source(self.records, rec, USE_AI_DATA)
-        held = self.builder.packages.combat_edit(self.source(rec, USE_PACKAGES), None if left else ai)
-        return composed(R.packages_edit(packages), held)
+        source, made = self.source(rec, USE_PACKAGES), self.builder.packages
+        return composed(R.packages_edit(packages), made.combat_edit(source, None if left else ai),
+                        made.fallback_edit(source, packages))
 
     def _combat_style(self, rec: dict):
         """The ZNAM edit of plain copy `rec` (combat_style of its traits source)."""

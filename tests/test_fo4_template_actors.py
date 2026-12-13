@@ -213,8 +213,8 @@ def test_an_invisible_race_has_no_attacks():
 
 
 def test_traits_bring_fo4s_three_extra_slots_but_a_creature_on_a_creature_keeps_its_keywords():
-    """Traits from a list: Attack Data, Def Pack List and Keywords too; from a creature: not Keywords (its own
-    sound set may differ); an NPC on an NPC: all three; no Traits: FNV's bits only."""
+    """Traits from a list: Attack Data and Keywords too; from a creature: not Keywords (its own sound set may
+    differ); an NPC on an NPC: both; no Traits: FNV's bits only. AI Packages bring the Def Pack List."""
     npcs = N.Npcs.__new__(N.Npcs)
     npcs.records = {0xA01: {'FormID': '00000A01'},
                     0xA02: {'FormID': '00000A02', 'ACBS.TemplateFlags': '1', 'TPLT.Template': '00000A01'}}
@@ -224,12 +224,14 @@ def test_traits_bring_fo4s_three_extra_slots_but_a_creature_on_a_creature_keeps_
         0xC03: {'FormID': '00000C03', 'ACBS.TemplateFlags': '513', 'TPLT.Template': '00000D00'},
         0xC04: {'FormID': '00000C04', 'ACBS.TemplateFlags': '4', 'TPLT.Template': '00000C01'}})
     creatures = npcs.creatures.records
-    extra, posed = N.USE_ATTACKS | N.USE_DEF_PACKS, []
+    extra, posed = N.USE_ATTACKS, []
     npcs.builder = SimpleNamespace(furniture_poses=SimpleNamespace(actor_words=lambda fnv, factions: posed))
     assert npcs._template_flags(creatures[0xC02]) == 0x1 | extra
     assert npcs._template_flags(creatures[0xC03]) == 0x201 | extra | N.USE_KEYWORDS
     assert npcs._template_flags(npcs.records[0xA02]) == 0x1 | extra | N.USE_KEYWORDS
     assert npcs._template_flags(creatures[0xC04]) == 0x4
+    packed = {**creatures[0xC04], 'ACBS.TemplateFlags': str(N.USE_PACKAGES)}
+    assert npcs._template_flags(packed) == N.USE_PACKAGES | N.USE_DEF_PACKS
     posed.append(7)
     assert npcs._template_flags(npcs.records[0xA02]) == 0x1 | extra
     tpta = dict(subrecords(N.with_template(5, N.ALL_PARTS)(pack_subrecord('RNAM', bytes(4)))))[b'TPTA']

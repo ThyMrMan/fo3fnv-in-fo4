@@ -245,6 +245,11 @@ def with_inventory(outfit: int, carried: list, keep: bool = False):
     return edit
 
 
+def def_packs(flags: int) -> int:
+    """The Def Pack List slot for template `flags` with AI Packages, else 0."""
+    return USE_DEF_PACKS if flags & USE_PACKAGES else 0
+
+
 def with_template(template: int, flags: int, traits: int = 0):
     """A record edit making an NPC a template actor: FO4 ACBS template `flags` (ALL_PARTS), TPLT `template` and
     TPTA naming it for each flagged part, before RNAM as vanilla orders them. The clone's attack race (ATKR) goes,
@@ -458,7 +463,7 @@ class Npcs:
         listed = sum(bit for bit in (1 << i for i in range(TEMPLATE_SLOTS)) if flags & bit and self.source(fnv, bit) is None)
         template = self.actor_form(npc['TPLT.Template']) if listed else None
         self.builder.counts['NPC_ with a listed template'] += bool(template)
-        return with_template(template, listed) if template else None
+        return with_template(template, listed | def_packs(listed)) if template else None
 
     def _kind(self, traits: dict) -> tuple:
         """(body kind, female, fitted: a human whose sex has face bases) of `traits`."""
@@ -529,19 +534,19 @@ class Npcs:
 
     def _template_flags(self, rec: dict) -> int:
         """FO4 template flags of template actor `rec`: FNV's ten, Traits too for a creature whose model comes from
-        its template (its race and skin do in FO4); with Traits, also Attack Data, Def Pack List and Keywords,
-        except a creature whose traits come from a creature (Creatures.own_parts) and an actor with a furniture pose
-        of its own (FurniturePoses.actor_words) keep their own keywords.
+        its template (its race and skin do in FO4); with AI Packages, the Def Pack List that follows them
+        (Fallbacks); with Traits, also Attack Data and Keywords, except a creature whose traits come from a creature
+        (Creatures.own_parts) and an actor with a furniture pose of its own (FurniturePoses.actor_words) keep theirs.
         See: docs/fork/fo4_creature_audit.md#template-slots
         See: docs/fork/fo4_pipeline.md#actor-poses
         """
         flags = int(rec.get('ACBS.TemplateFlags', 0)) & TEMPLATE_PARTS
         creature = int(rec['FormID'], 16) in self.creatures.records
-        flags |= USE_TRAITS if creature and flags & USE_MODEL else 0
+        flags |= (USE_TRAITS if creature and flags & USE_MODEL else 0) | def_packs(flags)
         if not flags & USE_TRAITS:
             return flags
         own = creature and not self._traits(rec)[1] or self._pose_words(int(rec['FormID'], 16))
-        return flags | USE_ATTACKS | USE_DEF_PACKS | (0 if own else USE_KEYWORDS)
+        return flags | USE_ATTACKS | (0 if own else USE_KEYWORDS)
 
     def _own_words(self, fnv: int) -> list:
         """FNV actor `fnv`'s own keywords: _pose_words and its alignment's."""
@@ -762,14 +767,15 @@ class Npcs:
         return fid
 
     def _packages(self, fnv: int):
-        """The edit giving FNV NPC `fnv` its (or its template's) AI packages, STAY_AT_EDITOR when it lists none, and
-        combat override list.
+        """The edit giving FNV NPC `fnv` its (or its template's) AI packages, STAY_AT_EDITOR when it lists none, its
+        combat override list and fallback list.
         See: docs/fork/fo4_pipeline.md#no-packages
         """
         rec, packages = self.source(fnv, USE_PACKAGES) or {}, self.builder.packages
         made = packages.for_npc(rec, self.form_map) if listed(rec) else [STAY_AT_EDITOR]
         self.builder.counts['NPC with no packages (stays at its placed spot)'] += not listed(rec)
-        return composed(R.packages_edit(made), packages.combat_edit(rec, self.source(fnv, USE_AI_DATA)))
+        return composed(R.packages_edit(made), packages.combat_edit(rec, self.source(fnv, USE_AI_DATA)),
+                        packages.fallback_edit(rec, made) if listed(rec) else None)
 
     def _head_assets(self) -> hair.Fo4Assets:
         """Fallout4.esm's head parts and the game's archives (hair.Fo4Assets), read once."""

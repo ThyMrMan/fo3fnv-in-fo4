@@ -22,6 +22,7 @@ from fo4_import.spike.condition_forms import condition_effects, condition_items
 from fo4_import.spike.dialogue import GREETING
 from fo4_import.spike import greet_template
 from fo4_import.spike.greet_once import GreetOnce
+from fo4_import.spike.package_fallback import Fallbacks
 from fo4_import.spike.idle_markers import listed_idles
 from fo4_import.spike.conditions import ABSENT_ZERO, ENGINE_FORMS, PARKED
 from fo4_import.spike.say_topics import blocker, conditions_of, parsed
@@ -128,8 +129,10 @@ NEAR_SELF, FNV_LOADED_REACH = 12, 8192
 ACTIVATE_DISTANCE = 150
 #: The farthest a force greeter stops: 122 of vanilla's 217 use 225, inside fAIInDialogueModeWithPlayerDistance 250.
 TALK_REACH = 225
-#: PKDT general flags FNV and FO4 define alike (xEdit wbPackageFlags), e.g. Weapons Unequipped 0x200000; not 0x200.
-SHARED_FLAGS = 0x1 | 0x4 | 0x40 | 0x80 | 0x400 | 0x20000 | 0x40000 | 0x200000 | 0x800000 | 0x8000000
+#: FNV general flag Must Reach Location, which FO4's re-pick ignores, and Must Complete, which holds a Travel alike.
+MUST_REACH, MUST_COMPLETE = 0x2, 0x4
+#: PKDT general flags FNV and FO4 define alike (xEdit wbPackageFlags), e.g. Continue If PC Near 0x200.
+SHARED_FLAGS = 0x1 | MUST_COMPLETE | 0x40 | 0x80 | 0x200 | 0x400 | 0x20000 | 0x40000 | 0x200000 | 0x800000 | 0x8000000
 #: The tags vanilla's ECOR (all 1,339) comes right before.
 ECOR_BEFORE = (b'FCPL', b'RCLR', b'PRKZ', b'PRKR', b'PRPS', b'FTYP', b'NTRM', b'COCT')
 #: PKDT interrupt override byte and None: vanilla's 1,872 NPC-list packages have 0, its 1,499 combat overrides 4.
@@ -180,7 +183,7 @@ class Packages:
         `cell_beds` each cell's beds (beds()), `refs` the build's references (in-cell places, _in_cell),
         `helper_index` the helper plugin's master index (GreetOnce)."""
         self.builder, self.furniture, self.beds, self.made = builder, furniture, cell_beds, {}
-        self.once = GreetOnce(builder, helper_index)
+        self.once, self.fallbacks = GreetOnce(builder, helper_index), Fallbacks(builder)
         self.greets = self.once.greets
         self.topics, self.cell_refs, self.navmeshes, self.combat, self.combat_lists = {}, {}, {}, {}, {}
         for ref in refs:
@@ -343,6 +346,15 @@ class Packages:
         fid = self.combat_list(npc, ai)
         return with_sub(b'ECOR', struct.pack('<I', fid), ECOR_BEFORE) if fid else None
 
+    def fallback_edit(self, npc: dict, made: list):
+        """The DPLT edit keeping an actor on the last of its packages `made` (for_npc(npc)) when all of them are
+        invalid; None when one never is.
+        See: docs/fork/fo4_pipeline.md#package-fallback
+        """
+        if not made or any(always_valid(self.packs[fnv]) for fnv in listed(npc) if self.made.get(fnv)):
+            return None
+        return self.fallbacks.edit(npc, made)
+
     def _write(self, fnv: str, rec: dict, plan: tuple, conditions: bytes, form_map: dict) -> int:
         """Write FNV package `rec`'s copy by `plan` (_plan) with `conditions`, its combat override copy (_held) and,
         for a ForceGreet, its number and parked copy (GreetOnce). The copy's FormID."""
@@ -358,7 +370,8 @@ class Packages:
         own = self.once.unspoken(number) if number else b''
         own += self.once.undone(rec) if day_marked(rec) or self._chat(rec) and daily(rec) else b''
         args, idle_list, style = (self.vanilla[template], plan[1], conditions + own), self._idle_list(rec), self._style(rec)
-        self.builder.writer.add_record('PACK', pack_package(fid, rec, *args, self._fragments(rec, form_map, number),
+        self.builder.writer.add_record('PACK', pack_package(fid, held_on_the_way(rec) if template == 'Travel' else rec,
+                                                            *args, self._fragments(rec, form_map, number),
                                                             values, inputs, idles=self._event_idles(rec),
                                                             idle_list=idle_list, style=style))
         if says_to_player(rec):
@@ -914,6 +927,14 @@ def linked_test(rec: dict) -> bytes:
     return pack_ctda(0, 1.0, HAS_LINKED_REF) if rec.get('PLDT.Type') == NEAR_LINKED else b''
 
 
+def always_valid(rec: dict) -> bool:
+    """True for an FNV package no schedule, condition, daily limit or finished greeting ever rules out."""
+    free = all(rec.get(f'PSDT.{part}', '-1') == '-1' for part in ('Month', 'DayOfWeek', 'Time'))
+    return (free and rec.get('PSDT.Date', '0') == '0' and not int(rec.get('ConditionCount', 0) or 0)
+            and rec.get('PKDT.Type') != FNV_DIALOGUE and not linked_test(rec)
+            and not int(rec.get('PKDT.Flags', 0) or 0) & ONCE_PER_DAY)
+
+
 def cowers(rec: dict) -> bool:
     """True for a Flee Not Combat with no location or target (it cowers)."""
     return rec.get('PKDT.Type') == FNV_FLEE and 'PLDT.Type' not in rec and 'PTDT.Type' not in rec
@@ -932,11 +953,28 @@ def fnv_flags(rec: dict) -> int:
     return int(rec.get('PKDT.Flags', 0) or 0) | (ALWAYS_SNEAK if hides else 0)
 
 
+def held_on_the_way(rec: dict) -> dict:
+    """FNV package `rec` whose copy travels, Must Complete added when it must reach its place and has no duration:
+    FO4 then holds it until it arrives, as FNV does.
+    See: docs/fork/fo4_pipeline.md#package-holds
+    """
+    flags = int(rec.get('PKDT.Flags', 0) or 0)
+    holds = rec.get('PKDT.Type') != FNV_DIALOGUE and flags & MUST_REACH and not minutes(rec)
+    return {**rec, 'PKDT.Flags': str(flags | MUST_COMPLETE)} if holds else rec
+
+
+def minutes(rec: dict) -> int:
+    """`rec`'s duration; 60 for a set hour with none, which FO4 never runs.
+    See: docs/fork/fo4_pipeline.md#package-holds
+    """
+    return (int(rec.get('PSDT.Duration', 0)) or int(rec.get('PSDT.Time', -1)) != -1) * 60
+
+
 def schedule(rec: dict) -> bytes:
-    """FO4 PSDT of FNV package `rec`'s schedule (MONTH_SHIFT, minutes)."""
+    """FO4 PSDT of FNV package `rec`'s schedule (MONTH_SHIFT, minutes())."""
     return struct.pack('<bbbbb3xi', int(rec.get('PSDT.Month', -1)) + MONTH_SHIFT, int(rec.get('PSDT.DayOfWeek', -1)),
                        int(rec.get('PSDT.Date', 0)), int(rec.get('PSDT.Time', -1)), ANY_MINUTE,
-                       int(rec.get('PSDT.Duration', 0)) * 60)
+                       minutes(rec))
 
 
 def _pkdt(rec: dict, vanilla: bytes, override: int) -> bytes:

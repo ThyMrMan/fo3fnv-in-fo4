@@ -30,7 +30,7 @@ from fo4_import.spike.npc_gunfire import gunfire_settings, semi_auto_wait
 from fo4_import.face.tint import HUMAN_RACE
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike.perks import SPELL_TEMPLATE, pack_spell
-from fo4_import.spike.sneak_skill import DETECTION
+from fo4_import.spike.sneak_skill import DETECTION, LIGHT_LEVEL
 from fo4_import.spike.weapon_skills import av_param
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.character_data_falloutnv import game_of
@@ -80,7 +80,7 @@ COMPLEMENT_CARRIED = {'fMoveWeightFactorSpeedPercentageMin': 'fMoveEncumEffect'}
 PERCENT_CARRIED = {'fXPDeathRewardHealthThreshold': 'iXPDeathRewardHealthThreshold'}
 #: FO4 terms the source games lack: pickpocket weight, combat AP regen cut, XP per INT, melee x STR (derived_stats).
 SOURCE_RULES = {'fPickPocketWeightMult': 0.0, 'fCombatActionPointsRegenRateMult': 1.0, 'fXPModMult': 0.0,
-                'fAVDMeleeDamageMult': 0.0}
+                'fAVDMeleeDamageMult': 0.0, **LIGHT_LEVEL}
 #: FO4 entry point Mod Breath Timer, Add Actor Value Mult, the owner's tab (no vanilla perk uses it).
 BREATH_TIMER, ADD_AV, BREATH_TABS = 0, 5, 1
 #: FO4 actor value Health; the least gap the ability carries.
