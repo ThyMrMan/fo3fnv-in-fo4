@@ -9,44 +9,20 @@
 // the player itself.
 #include "condition.h"
 
-#include "f4se/GameData.h"
 #include "f4se/GameReferences.h"
 #include "f4se_common/BranchTrampoline.h"
-
-#include <cstring>
 
 namespace condition {
 
 namespace {
 
 using HostileFn = bool (*)(Actor *, Actor *, char);
-using CrimeFactionFn = TESForm *(*)(Actor *);
 RelocAddr<HostileFn> Hostile(0xC7B260);
-RelocAddr<CrimeFactionFn> CrimeFaction(0xC688C0);
 RelocAddr<uintptr_t> ASSAULT_HOSTILE_CALL(0xC6DB4F);
-// The author every converted plugin's header names (fo4_import/base/writer.py's FO4PluginWriter).
-const char *CONVERTER = "fo3fnv-in-fo4";
-
-// Whether `formID` belongs to a plugin of `mods` the converter wrote.
-bool OwnedByConverter(tArray<ModInfo *> &mods, UInt32 formID) {
-    for (UInt32 i = 0; i < mods.count; ++i) {
-        if (!mods[i]->IsFormInMod(formID)) continue;
-        const char *author = mods[i]->author.Get();
-        return author && !std::strcmp(author, CONVERTER);
-    }
-    return false;
-}
-
-// Whether `form` is a converted plugin's.
-bool Converted(const TESForm *form) {
-    if (!form || !*g_dataHandler) return false;
-    ModList &mods = (*g_dataHandler)->modList;
-    return OwnedByConverter(mods.loadedMods, form->formID) || OwnedByConverter(mods.lightMods, form->formID);
-}
 
 // The assault's hostility test: true (no crime) too for anyone but the player attacking a converted person.
 bool NoCrime(Actor *victim, Actor *attacker, char mode) {
-    return Hostile(victim, attacker, mode) || (attacker != *g_player && Converted(CrimeFaction(victim)));
+    return Hostile(victim, attacker, mode) || (attacker != *g_player && ConvertedPlugin(CrimeFaction(victim)));
 }
 
 }  // namespace

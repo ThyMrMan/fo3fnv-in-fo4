@@ -9,14 +9,14 @@ from pathlib import Path
 from fo4_import.base.writer import FO4PluginWriter
 
 RUNTIME = Path(__file__).resolve().parents[1] / 'tes_runtime' / 'fo4_condition'
-CRIME, PLUGIN, BUILD = ((RUNTIME / name).read_text() for name in ('crime.cpp', 'plugin.cpp', 'build.bat'))
+CONVERTED, PLUGIN, BUILD = ((RUNTIME / name).read_text() for name in ('converted.cpp', 'plugin.cpp', 'build.bat'))
 
 
 def test_the_hook_looks_for_the_author_the_converter_writes():
-    """crime.cpp's CONVERTER is the author FO4PluginWriter puts in every header."""
-    assert re.search(r'CONVERTER = "([^"]+)"', CRIME)[1] == FO4PluginWriter().author
+    """converted.cpp's CONVERTER is the author FO4PluginWriter puts in every header."""
+    assert re.search(r'CONVERTER = "([^"]+)"', CONVERTED)[1] == FO4PluginWriter().author
 
 
 def test_the_hook_is_built_and_installed():
     """build.bat compiles crime.cpp and plugin.cpp installs HookAssault."""
-    assert ' crime.cpp ' in BUILD and 'HookAssault()' in PLUGIN
+    assert ' crime.cpp converted.cpp ' in BUILD and 'HookAssault()' in PLUGIN

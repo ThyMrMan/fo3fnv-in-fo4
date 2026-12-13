@@ -29,7 +29,10 @@ world item's owner for the [steal karma](fo4_pipeline.md#steal-karma),
 `F3NV_Combat.SetFleeRules`, plugin version 6,
 [flee rule](fo4_combat_feel.md#flee-rule)), `crime.cpp` (only the
 player's assaults are crimes, plugin version 9,
-[player crimes](fo4_pipeline.md#player-crimes)) and `runlog.cpp`
+[player crimes](fo4_pipeline.md#player-crimes)), `kill_xp.cpp`
+(companions' share of kill XP, plugin version 10,
+[companion kills](../reference/fallout_leveling.md#companion-kills);
+`converted.cpp` tells both whose plugin an actor is from) and `runlog.cpp`
 (the [run archive](fo4_condition.md#run-archive)); the rest is Cleanroom
 UI's. The table below is the state before the move.
 
