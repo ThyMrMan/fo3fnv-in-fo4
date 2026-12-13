@@ -83,6 +83,11 @@ Written 2026-12-13, not run (queue `temp/queue_round2_2026-12-13.json`):
   D14, D55).
 - `zz_fo3_rules`: Jericho (not Charon, he stands nearer) as the control that
   Fallout 3's companions are not hidden, and ten Point Lookout teleports.
+- Reruns, after the full build with F3NV.dll 14 and CleanroomUI.dll 18: the
+  addiction cases of both games (D23), `01_aggro_warns` as rewritten (D3),
+  Point Lookout (D89 cut it after 2 of 12 cases), and the side quests
+  MS01, MS03, MS09, MS16 and MS17 with regenerated talks
+  ([fewest needs](fo4_test_layers_plan.md#fewest-needs)).
 
 Still to write: `vats` (D16's hit chance), a greeter passed while sneaking
 (D55, no step sees a line not spoken), `legs and weight` in New Vegas, the

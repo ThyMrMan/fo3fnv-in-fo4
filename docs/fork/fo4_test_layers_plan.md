@@ -810,6 +810,14 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   `shoot` route). "Couldn't hurt." wants objective 60 shown: the other
   wells' geckos killed. 195 of 1,126 FNV lines carry needs (96 met by a
   talk, 19 kill, 5 activate, 3 trigger, 1 shoot; 94 by none usable).
+- <a id="fewest-needs"></a>**The way that needs least (2026-12-13).** Of
+  the ways with the same number of steps, `Routes.way` takes the one whose
+  lines need the fewest things set. It took the first before. All nine of
+  Moira's MS03 reports are one topic's lines, which every report opener
+  offers, so each route opened with the food report and first set
+  `MS03a1` back to 2 ("ready to report"). She then answered about food
+  again (0002F061), and the stage never came: most of MS03's failed checks
+  in the 2026-12-13 run are this fault of the test's.
 - **A first meeting.** A speaker's Say Once greeting conditioned on the
   speaker alone is said before anything else, and offers only its own
   choices (Ringo's "I'm not an enemy…", Jessup's "Well, I'm not, and I

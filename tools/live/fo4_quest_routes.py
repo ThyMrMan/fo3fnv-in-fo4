@@ -8,6 +8,7 @@ trigger, activating it, killing it, or taking the item. quest_plan stores the ro
 
 See: docs/fork/fo4_test_layers_plan.md#l2
 """
+import heapq
 import math
 from collections import defaultdict
 
@@ -73,26 +74,33 @@ class Routes:
         return allowed is None or not speakers or bool(speakers & set(allowed))
 
     def way(self, info, speakers: set):
-        """(prompts, what its lines need set first (line_needs)): the shortest picks from the start of a talk to
-        `info` ([] for a greeting line), along choices of lines `speakers` may say (a greeting is said, never
-        picked) and from a follow-up line to the line it follows; None when MAX_DEPTH lines don't reach it."""
-        queue, seen = [[info]], {info.fid}
+        """(prompts, what its lines need set first (needs_of)): the shortest picks from the start of a talk to `info`
+        ([] for a greeting line), of those the ones needing least, along choices of lines `speakers` may say (a
+        greeting is said, never picked) and from a follow-up line to the line it follows; None when MAX_DEPTH lines
+        don't reach it.
+        See: docs/fork/fo4_test_layers_plan.md#fewest-needs
+        """
+        queue, seen = [(0, len(self.needs_of([info])), 0, [info])], {info.fid}
         while queue:
-            path = queue.pop(0)
+            turn, _count, _order, path = heapq.heappop(queue)
             greeting = self.greets(path[0])
             way = [self.shown(i, speakers) for i in (path[1:] if greeting else path)]
             flags = self.source.dials.get(path[0].dial, ('', 0, 0))[2]
             if (greeting or flags & TOP_LEVEL or path[0].dial in self.source.external_topics) and all(way):
-                needs = (n for i in path for n in line_needs(i, self.source.quest_fids, self.source.variables))
-                return way, list(dict.fromkeys(needs))
+                return way, self.needs_of(path)
             picked = len(path) < MAX_DEPTH and not greeting
             steps = [[p] + path for p in self.offered.get(path[0].dial, ())] if picked else []
             steps += [[p] + path[1:] for p in self.followed.get(path[0].fid, ())]
             for step in steps:
                 if step[0].fid not in seen and self.says(step[0], speakers):
                     seen.add(step[0].fid)
-                    queue.append(step)
+                    heapq.heappush(queue, (turn + 1, len(self.needs_of(step)), len(seen), step))
         return None
+
+    def needs_of(self, path: list) -> list:
+        """What the lines of `path` need set first (line_needs), each once."""
+        return list(dict.fromkeys(
+            n for i in path for n in line_needs(i, self.source.quest_fids, self.source.variables)))
 
     def greets(self, info) -> bool:
         """Whether `info` is a greeting."""

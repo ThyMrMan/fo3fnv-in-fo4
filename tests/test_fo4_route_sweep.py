@@ -76,6 +76,23 @@ def test_a_way_needs_the_objectives_its_lines_test(monkeypatch):
     assert (found.line('00000002')['needs'], found.line('00000003')['needs']) == ([('completed', 'q', 10)], [])
 
 
+def test_of_the_ways_as_short_the_one_needing_least_is_taken(monkeypatch):
+    """Moira's reports: two openers of one greeting offer the line; the one wanting objective 10 comes first, the
+    other wants nothing and is taken.
+    See: docs/fork/fo4_test_layers_plan.md#fewest-needs
+    """
+    found = routes(monkeypatch)
+    infos = found.source.infos
+    infos.clear()
+    infos.update({1: SourceInfo(1, GREET, 0, [is_sunny()], [PICK], [], raw=(b'',)),
+                  2: SourceInfo(2, PICK, 0, [decode_condition(OBJECTIVE_10)], [ASK], [], raw=(OBJECTIVE_10,)),
+                  3: SourceInfo(3, PICK, 0, [is_sunny()], [ASK], [], raw=(b'',)),
+                  4: SourceInfo(4, ASK, 0, [is_sunny()], [], [], raw=(b'',))})
+    found.source.prompts.update({2: 'The food.', 3: 'The rads.', 4: 'It hurts.'})
+    prompts, needs = R.Routes(found.source, 'export').way(infos[4], {SUNNY})
+    assert needs == [] and prompts == ['The rads. || The food.', 'It hurts.']
+
+
 def test_an_objective_is_set_by_a_setobjective_without_a_zero_flag():
     """`SetObjectiveCompleted VCG02 10 1` sets it, block and all; a 0 flag clears one."""
     text = 'Begin OnHitWith\r\nSetObjectiveCompleted VCG02 10 1\r\nSetObjectiveDisplayed VCG02 20 0\r\nEnd'

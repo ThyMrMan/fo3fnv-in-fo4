@@ -20,6 +20,7 @@ See: docs/reference/script_convert_architecture.md
 
 import argparse
 import ast
+import functools
 import json
 import os
 import re
@@ -235,8 +236,9 @@ def _ruff_sites(path: Path) -> list:
             for r in rows]
 
 
+@functools.cache
 def _headings(doc: Path) -> set:
-    """Anchor targets in a markdown file: heading slugs and `<a id>` tags."""
+    """Anchor targets in a markdown file: heading slugs and `<a id>` tags; each file is read once per run."""
     text = doc.read_text(encoding='utf-8', errors='replace')
     out = set(EXPLICIT_ANCHOR.findall(text))
     for line in text.split('\n'):
@@ -601,7 +603,7 @@ def gate_diff(path: Path, limit: int = 10, source: Path = None,
 
 
 def repo_files() -> list:
-    """Every first-party `.py` file the rules judge.
+    """Every first-party `.py` file the rules judge, other checkouts inside this one (worktrees) left out.
 
     Prunes as it walks: `rglob` descends into `output/` and `references/`
     to find 2,752 files and then discards 83% of them, which cost 5.9s of
@@ -609,7 +611,7 @@ def repo_files() -> list:
     """
     found = []
     for base, dirs, names in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in SKIP_PARTS]
+        dirs[:] = [d for d in dirs if d not in SKIP_PARTS and not os.path.exists(os.path.join(base, d, '.git'))]
         found += [Path(base) / n for n in names if n.endswith('.py')]
     return sorted(found)
 
