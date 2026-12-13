@@ -99,16 +99,59 @@ cases, corrected), D7 and D8 with a pistol (Lucas never equipped it), D64
 
 <a id="to-sort"></a>**Still to sort:**
 
-- `fo3_side`, 31 failed checks in MS16 to MS18, which ran for the first time.
-  MS17 stage 50 asks for `Fallout3.esm 4362D`, which the build does not have.
-  MS16 finds Overseer Mack disabled (stage 60) and the Overseer dead (190).
-  MS18's Reilly opens no talk at stage 10 and fights the player at 100.
-- MS02 stage 90 is not set; by then the Mechanist and Uncle Roe are dead.
 - Two timers run on an object the game has let go ("no native object bound"):
   `MQ01SarahLyonsSCRIPT.OnTimer` (FreeformPowerArmor stage 10) and
   `FFETriggerScript.OnTimer` (MS08 stage 200).
 - 7 talks in `fo3_story` and 9 in `fo3_side` listed no choices (D78).
 - Jericho's missing reply after a lost challenge (D86).
+
+<a id="ms16-ms18"></a>**Sorted: MS16 to MS18, the tests' own faults** (read
+by the Found-Difs session 2026-12-13; no conversion fault found, one lead,
+[D93](fo4_found_differences.md#d93)):
+
+- MS16: the save is too early (the quest waits for CG04 and MQ05 at 200).
+  Stage 20 pressed pod `000C09D8`, which does nothing for the player in
+  Fallout 3 either; stage 10 arms `000B5544`. Overseer Mack is rightly
+  disabled while the Overseer lives. Stages 140, 160 and 190 are endings that
+  exclude each other, and the test had killed the Overseer at 140. Stages 210,
+  215 and 240 need `MS16.Finish`, which the test never sets.
+- MS17: the test asked for `0004362D`, an activator placed nowhere; the violin
+  is MISC `000033FF`. Without it stages 100 and 150 can't happen. Stage 10:
+  Agatha's Speech check was lost.
+- MS18: Reilly is in a coma until Doctor Barrows or Medicine 60 wakes them, and
+  the test did neither. Stages 20, 40 and 50 need the player in
+  OurLadyHope01, the elevator repaired and five mutants dead. At 100 the
+  Rangers were hostile because the test killed Brick, as in the source.
+
+<a id="kill-from-afar"></a>**Sorted: MS02 stage 90, the test's order** (same
+session). `AntAgonizerScript`'s OnDeath sets it, and ours matches the source.
+The test met the AntAgonizer in Forge01, moved the player to Forge03, then ran
+`.kill` from there: no Death line was traced, so OnDeath never ran. In
+`2026-12-11_210745` the player was back beside the AntAgonizer, and the death
+set the stage. New Vegas's Benny (VMQTops stage 43) looks the same. OnDeath
+seems to wait while the actor is in a cell the player has just left; that is
+inferred from the logs, not read in the exe. Uncle Roe's stage 50 came late
+because an open box had paused the scripts.
+
+Rory (MQ07 stage 80) and Amata (MS16 stage 200) have no Death line for
+another reason: both are essential, in Fallout 3's records too, until a script
+calls `SetEssential 0`, so `.kill` can't kill them.
+
+<a id="route-tool-faults"></a>**Test tool faults behind these, not fixed:**
+
+- `fo4_story_moves.sight` takes the first prompt of any object, so E can land
+  on a bed or a door; it should want the target's own name.
+- `fo4_route_steps.object_steps` takes the first reference for `activate` (the
+  wrong pod) and the first base for `take` (the unplaced violin case).
+- Endings that exclude each other need a fresh save each, and people a later
+  stage needs must stay alive.
+- Other quests' variables, skills and items a stage needs are not set up.
+- The `kill` step of `object_steps` runs from wherever the player stands; it
+  should go to the target first and accept any open box
+  ([why](#kill-from-afar)).
+
+Until these are fixed, round 2's reruns of MS16 and MS17 fail the same way at
+these stages.
 
 Many failed talks in the story and side jobs are the test generator's: it
 took a line that needs something the case never set. Fixed
