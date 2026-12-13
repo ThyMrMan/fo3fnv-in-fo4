@@ -24,9 +24,10 @@ has its case, its lever and its status.
 
 ## <a id="found-difs-2026-12-13"></a>The Found-Difs branch, 2026-12-13
 
-Merged into `fo4-testing` (09894e43), not built or played. One FO4 plugin
-build covers it: FalloutNV and Fallout3 first, then the add-ons. No DLL
-build and no existing FormID moves.
+Merged into `fo4-testing` (09894e43; D90 in 46c257ab, D27 in 48ffb998,
+D91 and D92 in 111ad0d0), not built or played. One full build covers it, scripts included: FalloutNV and
+Fallout3 first, then the add-ons. No existing FormID moves. All of round 1:
+[results](fo4_test_round_plan.md#round-1-results).
 
 | Row | State | What changed |
 |---|---|---|
@@ -34,6 +35,9 @@ build and no existing FormID moves.
 | [D42](fo4_found_differences.md#d42) | fixed in code | radio is clear in reach and fades at the edge ([radio](../reference/fallout_radio.md#ours)) |
 | [D44](fo4_found_differences.md#d44) | fixed in code | add-ons keep their navmesh links into the game's cells; island outlines written ([links](fo4_pipeline.md#navmesh-master-links), [islands](fo4_pipeline.md#navmesh-islands)) |
 | [D56](fo4_found_differences.md#d56) | fixed in code | an actor with no valid package falls back ([fallback](fo4_pipeline.md#package-fallback), [holds](fo4_pipeline.md#package-holds)) |
+| [D27](fo4_found_differences.md#d27) | fixed in code | actors a script spawns, properties named with a digit, consumables' scripts ([consumables](fo4_pipeline.md#consumable-scripts)) |
+| [D90](fo4_found_differences.md#d90) | fixed in code | the crash at a load: F3NV.dll 14, installed |
+| [D91](fo4_found_differences.md#d91), [D92](fo4_found_differences.md#d92) | fixed in code | FO3's distress radios, Lonesome Road's warheads |
 | [D70](fo4_found_differences.md#d70) | fixed in code | light counts in sneaking by the source's settings ([light](../reference/fallout_detection.md#light)) |
 
 Rows built earlier that failed in game, checked against the run
@@ -45,7 +49,7 @@ Rows built earlier that failed in game, checked against the run
 | [D5](fo4_found_differences.md#d5) | the test: Broken Steel's "has been loaded" box was open and stopped the clock. `ExpireCrimes` reads right; needs a rerun |
 | [D3](fo4_found_differences.md#d3) | the test could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Rewritten as `aggro_warns` and `aggro_attacks`; not run |
 | [D23](fo4_found_differences.md#d23) max Health | the test: 170 is FO3's own value at Endurance 3, level 2 |
-| [D23](fo4_found_differences.md#d23) addiction | a real fault: FO4 never adds up the doses, so our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). Fixed in code in `F3NV.dll` 13 (97e696ee); install 14, which contains it. Not installed or played |
+| [D23](fo4_found_differences.md#d23) addiction | a real fault: FO4 never adds up the doses, so our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). Fixed in code in `F3NV.dll` 13 (97e696ee); 14, which contains it, is installed. Not played |
 
 ## <a id="runs-2026-12-11"></a>Runs of 2026-12-11: a clean FO3 base (batches 10–11c)
 

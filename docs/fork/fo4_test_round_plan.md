@@ -5,13 +5,14 @@ full build of 2026-12-12 (all 16 plugins) with the Tab fix and `F3NV.dll` 12
 (companion rules, [D72](fo4_found_differences.md#d72)). The `D` numbers are
 rows of [the found differences](fo4_found_differences.md).
 
-**Round 1 started 2026-12-13.** The queue file passed `fo4_test_queue --check` on
-2026-12-12.
+**Round 1 is done (2026-12-13): [results](#round-1-results).** Next is the full
+rebuild, which the user starts, then [round 2](#round-2).
 
 ## Contents
 
 - [What we need to find out](#questions)
 - [Round 1: the cases we have](#round-1)
+- [Round 1: results](#round-1-results)
 - [Stop rules](#stop)
 - [Round 2: new cases](#round-2)
 - [Round 3: by hand](#round-3)
@@ -54,7 +55,65 @@ Two things to read beside pass and fail:
 
 - `F3NV.log` on the laptop must name version 12 and say "companions hidden
   while sneaking: hooked".
-- Count `event Pipboy` lines during talks. With the Tab fix there should be 0.
+- Count `CleanroomUI.log`'s Pip-Boy lines other than "listening" and "on a pad".
+  With the Tab fix there should be 0; a run that opened it (2026-12-09) has 25.
+  `event Pipboy` is in no run log, so counting that proves nothing.
+
+## <a id="round-1-results"></a>Round 1: results (2026-12-13)
+
+Played on the 2026-12-12 build, so nothing merged on 2026-12-13 was in it.
+Runs: `temp/test_queue/2026-12-13_011347` (jobs 1 to 3),
+`2026-12-13_033757` (the rest of job 3, then 4 to 12) and
+`2026-12-13_150121` (the Anchorage rerun). Each row of
+[the found differences](fo4_found_differences.md) holds its own result.
+
+| Job | Cases that ran | Failed checks |
+|---|---|---|
+| `nv_story` | 13 of 14; crashed at the Tops ([D89](fo4_found_differences.md#d89)) | 38 of 188 |
+| `nv_mechanics` | 3 of 5; a wrong id stopped `healing` near its end (fixed), `radiation` never loaded its save | 1 |
+| `fo3_opening` | 40 of 40 over two runs | 9 in the first run; its last five cases passed in the second |
+| `fo3_mechanics` | 24 of 24 | 7 of 139 |
+| `fo3_crime` | 4 of 4 | 2 of 21 |
+| `fo3_story` | 10 of 10 | 163 of 918, none new |
+| `fo3_brokensteel` | 6 of 6 | 67 of 326 |
+| `fo3_pitt` | 5 of 5 | 73 of 316 |
+| `fo3_zeta` | 4 of 4 | 55 of 193 |
+| `fo3_anchorage` | 4 of 4 on the rerun; the first try crashed at a load ([D90](fo4_found_differences.md#d90)) | 16, all seen before |
+| `fo3_pointlookout` | none of 12 finished; crashed in the first quest (D89) | 7 of 39 |
+| `fo3_side` | 26 of 26 | 240 different ones, 190 seen before |
+
+**Confirmed in game:** D2, D4, D18, D23 (the sickness), D31, D36, D53, D75
+(limbs), and D28's carry weight and poison resistance.
+
+**Better, not proven:** D81 (22 of 141 presses in `fo3_story` found nobody,
+from 124 of 146), D78 (the Pip-Boy never opened), D87 (one pass), D88
+(Shorty and Red alive), D67, and one clean pass each at D83's New Vegas spot
+and D85's tent.
+
+**New:** D89, D90, D91 and [D92](fo4_found_differences.md#d92); D23's doses
+and D27's missing spawns had their causes found in these logs.
+
+**The round could not tell:** D3, D5, D35 and D23's max Health (faults of the
+cases, corrected), D7 and D8 with a pistol (Lucas never equipped it), D64
+(`DLC03EnclaveBase` is in no job), D65 at Point Lookout.
+
+<a id="to-sort"></a>**Still to sort:**
+
+- `fo3_side`, 31 failed checks in MS16 to MS18, which ran for the first time.
+  MS17 stage 50 asks for `Fallout3.esm 4362D`, which the build does not have.
+  MS16 finds Overseer Mack disabled (stage 60) and the Overseer dead (190).
+  MS18's Reilly opens no talk at stage 10 and fights the player at 100.
+- MS02 stage 90 is not set; by then the Mechanist and Uncle Roe are dead.
+- Two timers run on an object the game has let go ("no native object bound"):
+  `MQ01SarahLyonsSCRIPT.OnTimer` (FreeformPowerArmor stage 10) and
+  `FFETriggerScript.OnTimer` (MS08 stage 200).
+- 7 talks in `fo3_story` and 9 in `fo3_side` listed no choices (D78).
+- Jericho's missing reply after a lost challenge (D86).
+
+Many failed talks in the story and side jobs are the test generator's: it
+took a line that needs something the case never set. Fixed
+([fewest needs](fo4_test_layers_plan.md#fewest-needs)); MS01, MS03, MS09,
+MS16 and MS17 run again in round 2.
 
 ## <a id="stop"></a>Stop rules
 
@@ -88,6 +147,8 @@ Written 2026-12-13, not run (queue `temp/queue_round2_2026-12-13.json`):
   Point Lookout (D89 cut it after 2 of 12 cases), and the side quests
   MS01, MS03, MS09, MS16 and MS17 with regenerated talks
   ([fewest needs](fo4_test_layers_plan.md#fewest-needs)).
+
+`DLC03EnclaveBase` (D64) and Zeta's `DLC05Asm` (D66) are in no queue yet.
 
 Still to write: `vats` (D16's hit chance), a greeter passed while sneaking
 (D55, no step sees a line not spoken), `legs and weight` in New Vegas, the
