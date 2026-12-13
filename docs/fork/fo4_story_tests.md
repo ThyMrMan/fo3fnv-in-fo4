@@ -897,7 +897,9 @@ per span, queued by `temp/queue_fo3_rest.json` in the FO3 profile:
   id (`ACHR 010035B3 STH`, Desmond). `local_id` (`fo4_story_moves`) cut the
   id to six digits first, so only Fallout3.esm's (`00…`) were found and 275
   checks failed with `no form`. It now asks with the whole id. 42 of the 75
-  DLC references the cases name were missing; none is now.
+  DLC references the cases name were missing; none is now. An NPC's own
+  record (`NPC_ 00104C6C STH`, Trudy) has a made id too, looked up since
+  2026-12-13: `setessential` in `zz_nv_mechanics/04_healing` found none.
 - That run's one crash: `DLC04MQ02` stage 150, in the render thread
   (`Fallout4.exe+1854AD4`, `D3DBufferHeap::DeallocateBlock`) while the player
   was moved to `0101205F`: [D83](fo4_found_differences.md#d83) again.

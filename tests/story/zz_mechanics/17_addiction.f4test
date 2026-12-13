@@ -2,6 +2,8 @@
 # 108000 s) less fAddictionUsageMonitorThreshold 70, so two doses never addict and the sixth always does
 # (fallout_chems_radiation.md#addiction-ours). Fallout4.exe runs the same roll on its UMON effect (Fallout4.esm
 # 00014B); vanilla's AddictionOddsJet (raising AddictionJet from -70) stays off. AbAddictionJet is 04BAE1.
+# The six-Jet check fails before F3NV.dll 13, which adds up the doses: Fallout4.exe keeps the monitor at one dose
+# (fallout_chems_radiation.md#monitor-no-sum).
 case addiction
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}

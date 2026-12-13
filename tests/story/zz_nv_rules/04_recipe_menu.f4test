@@ -1,0 +1,42 @@
+# The recipe menu (fo4_crafting_plan.md#built), never opened in game before. A campfire (CampfireCrafting03, ref
+# 0E5752 in Gibson's Shack) runs ShowRecipeMenu CampfireRecipes, which opens F3NV_RecipeMenu. Gecko Steak (RCPE
+# 1613CD) is the category's recipe at place 8 of FalloutNV.esm's, counted from 0: 1 Gecko Meat (11B9AE) and Survival
+# 25 make 1 Gecko Steak (0E2F65). With one meat held E makes it at once; with three, E opens the quantity pop-up,
+# D raises it to 2 and E makes two. Tab leaves. `Select` is the movie's own call; the E, D and Tab are real keys.
+case recipe_menu
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+run player.setav health 100000
+run player.setav TES4Survival 100
+run player.removeitem {FalloutNV.esm:11B9AE} 1000
+run player.removeitem {FalloutNV.esm:0E2F65} 1000
+run player.additem {FalloutNV.esm:11B9AE} 1
+check walk 30 {FalloutNV.esm:0E5752} 60 | recipe menu: the player reaches the campfire
+check activate {FalloutNV.esm:0E5752} | recipe menu: the campfire has a prompt and takes E
+check menu 20 F3NV_RecipeMenu | recipe menu: the campfire opens it
+wait 5
+check invoke F3NV_RecipeMenu Select 8 | recipe menu: the list is filled
+press E
+check until 10 player.GetItemCount {FalloutNV.esm:0E2F65} == 1 | recipe menu: E makes the one steak
+check expect player.GetItemCount {FalloutNV.esm:11B9AE} == 0 | recipe menu: the meat is used
+run player.additem {FalloutNV.esm:11B9AE} 3
+press Tab
+check closed 10 F3NV_RecipeMenu | recipe menu: Tab leaves it
+check activate {FalloutNV.esm:0E5752} | recipe menu: the campfire opens it again
+check menu 20 F3NV_RecipeMenu | recipe menu: a second opening
+wait 5
+check invoke F3NV_RecipeMenu Select 8 | recipe menu: the list is filled again
+press E
+wait 1
+press D
+wait 1
+press E
+check until 10 player.GetItemCount {FalloutNV.esm:0E2F65} == 3 | recipe menu: the pop-up's quantity 2 makes two more
+check expect player.GetItemCount {FalloutNV.esm:11B9AE} == 1 | recipe menu: and uses two meats
+press Tab
+check closed 10 F3NV_RecipeMenu | recipe menu: Tab leaves it again
+end

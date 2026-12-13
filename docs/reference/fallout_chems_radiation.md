@@ -73,9 +73,11 @@ through where FNV lets 92 %, and Rad-X's 25 lets 63 % through where FNV
 lets 75 %. Whether FO4's HUD still draws its red rads span is not checked. Checks: `zz_mechanics/16_radiation`,
 `zz_nv_mechanics/05_radiation`.
 
-<a id="addiction-ours"></a>**Addiction (built 2026-12-09, not played).**
+<a id="addiction-ours"></a>**Addiction (built 2026-12-09; played: never
+addicts without F3NV.dll 13, [below](#monitor-no-sum)).**
 FNV's usage monitor maps to Fallout4.esm's `UMON` at FNV's magnitude and
-duration, so FO4's roll is FNV's: (Σ − 70) ÷ 100 per chem. The chems carry
+duration, so FO4's roll is FNV's: (Σ − 70) ÷ 100 per chem, though its Σ
+is not. The chems carry
 no `AddictionOdds*` effect and no `AddictionKeyword*`, and alcohol no
 `ObjectTypeAlcohol`: `AddictionManager` would add the addiction actor
 value (−70 plus odds) ÷ 100 to the chance, which FNV has no term for. An
@@ -85,6 +87,21 @@ effect and keyword are no longer written). Blast radius on FalloutNV.esm:
 15 alcohol items without the keyword; Fallout3.esm: 8 monitors, 16
 withdrawals. Checks: `zz_mechanics/17_addiction`,
 `zz_nv_mechanics/06_addiction`.
+
+<a id="monitor-no-sum"></a>**FO4 never sums the doses** ✔. A dose of a chem
+whose monitor is already active starts no second effect in either game: the
+running one has its elapsed time set to 0 and its magnitude rewritten. FO3
+(0x99f5f0) and FNV (0x823210) write old + new. FO4 (0xb8c940) works out the
+new dose's magnitude from a constant 0 and discards it: the call at 0xb8cb27
+reads the running effect's magnitude and 0xb8cb2c stores it back. So Σ is always one dose, and a chem whose monitor is at or under
+70 never addicts: all 24 built ones (largest 30). Vanilla hides it, since
+only Nuka-Cola Quantum carries `UMON`.
+
+**The fix** (`tes_runtime/fo4_condition/addiction.cpp`, F3NV.dll 13; compiled
+2026-12-13, not played): the call at 0xb8cb27 goes through a stub that also
+passes the new dose (the add's data, rsi), and a chem from a converted plugin
+gets old + new. Vanilla chems keep FO4's rule. The log line is `chem doses
+add up: hooked`.
 
 ## Summary for the run session
 

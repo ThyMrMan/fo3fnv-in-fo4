@@ -147,7 +147,7 @@ VK_MENU, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE = 0x12, 0x2, 0x8
 SCAN_ENTER, TAP_SECONDS = 0x1C, 0.1
 #: Key name -> DirectInput scancode, for keys a case presses.
 SCANCODES = {'enter': SCAN_ENTER, 'esc': 0x01, 'space': 0x39, 'tab': 0x0F, 'e': 0x12, 'w': 0x11, 's': 0x1F, 't': 0x14,
-             'a': 0x1E, 'd': 0x20,
+             'a': 0x1E, 'd': 0x20, 'alt': 0x38,
              **{str(digit): digit + 1 for digit in range(1, 10)}}
 
 

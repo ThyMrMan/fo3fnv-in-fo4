@@ -363,6 +363,12 @@ cases walked from the stop box again (the "atrium snap-back"). The case now
 adds 1000 Health for the walk and the talk, as `cg04_exit` does. Open: whether
 Hannon's attack rate matches FO3's.
 
+Taking the 1000 back killed the player too (round 1, 2026-12-13): Hannon had
+landed more than the player's own 180, so `modav health -1000` left less than
+0, the game reloaded a save with Hannon alive, and the checkpoint kept that;
+`cg04_office`, `cg04_terminal` and `cg04_exit` failed behind it. Both cases now
+restore Health first.
+
 <a id="npc-health"></a>**Open: Officer Kendall loses to the ambush
 radroaches.** In `cg04_hall` the three radroaches kill him, so stage 15
 waits on the player; the case has the player finish them. His health is

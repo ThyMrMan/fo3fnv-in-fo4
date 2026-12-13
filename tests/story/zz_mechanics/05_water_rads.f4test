@@ -10,6 +10,7 @@ run stopquest {BrokenSteel.esm:000801}
 run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
 run player.setav health 100000
+run player.restoreav rads 1000   # the save can carry rads (9.14 on 2026-12-13), which passed the last check falsely
 detection off
 run player.moveto {Fallout3.esm:014BC8}
 wait 2
@@ -18,6 +19,8 @@ run player.setpos x -2560   # pool floor about z 11648 here (LAND of MegatonPlaz
 run player.setpos y -26176
 run player.setpos z 11662
 wait 2
+check expect player.GetPos x > -2620 | control: setpos moved the player off the bomb (x -2760, y -25876)
+check expect player.GetPos y < -26100 | control: setpos moved the player off the bomb
 check expect player.GetPos z < 11674 | D35 standing in the pool, below its surface
 check expect player.GetAV Rads < 3 | D35 no rads on arrival
 wait 10

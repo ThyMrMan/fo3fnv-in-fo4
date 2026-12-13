@@ -5,7 +5,7 @@ import pytest
 
 from fo4_import.base.ledger import ID, Ledger, ledger_path
 from fo4_import.spike.cell import MADE_SITE
-from fo4_import.spike.npcs import ACHR_KEY
+from fo4_import.spike.npcs import ACHR_KEY, NPC_KEY
 from tools.live import fo4_story_moves as M
 from tools.live import hidden_launch
 from tools.live.game_bridge import BridgeError
@@ -100,6 +100,14 @@ def test_a_placed_actor_is_found_through_the_build_ledger(tmp_path):
             return {'form': '0B' + text.split()[1].zfill(6)}
 
     assert M.Refs(Bridge(), tmp_path).fill('{Fallout3.esm:0309A8} {Fallout3.esm:02EA54}') == '0B2BF4F0 0B02EA54'
+
+
+def test_an_npcs_base_record_is_found_through_the_ledger(tmp_path):
+    """An NPC's own record has a made id too: GSTrudy (104C6C), which `setessential` takes."""
+    (tmp_path / 'FalloutNV.esm').write_bytes(b'TES4' + bytes(20))
+    ledger = Ledger(None)
+    ledger.put(ID, MADE_SITE, NPC_KEY.format(0x104C6C), 0x7A1234)
+    assert M.local_id(tmp_path / 'FalloutNV.esm', ledger, 0x104C6C) == 0x7A1234
 
 
 def test_a_dlcs_made_ids_are_kept_under_its_own_index(tmp_path):

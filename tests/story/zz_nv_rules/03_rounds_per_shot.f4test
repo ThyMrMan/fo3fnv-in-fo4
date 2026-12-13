@@ -1,0 +1,34 @@
+# D45 (fo4_found_differences.md): a New Vegas gun uses DNAM AmmoUse rounds a shot (fo4_condition.md#ammo-use: the
+# player's script takes the rest of each shot's rounds). The Gauss Rifle (15837B) uses 5 Microfusion Cells (004485) a
+# shot and holds one shot; the Hunting Rifle (004333) one .308 (06B53C) is the control. The player shoots Doc
+# Mitchell (104C0F, whose script traces his hits) once; a miss shoots again, so the count left is only checked to be
+# a whole number of shots down, by the first shot's bound and the printed count.
+case rounds_per_shot
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 100000
+run player.restoreav health 100000
+run player.moveto {FalloutNV.esm:104C0F}
+wait 3
+ready 120
+run {FalloutNV.esm:104C0F}.setav health 100000
+run player.additem {FalloutNV.esm:004333} 1
+run player.additem {FalloutNV.esm:06B53C} 50
+run player.equipitem {FalloutNV.esm:004333}
+wait 3
+check expect player.GetItemCount {FalloutNV.esm:06B53C} >= 50 | D45 control: .308 rounds held
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:004333} | D45 control: a Hunting Rifle shot lands
+wait 2
+unmet expect player.GetItemCount {FalloutNV.esm:06B53C} < 0 | measured: .308 rounds left (one less per attack above)
+run player.removeitem {FalloutNV.esm:004485} 10000
+run player.additem {FalloutNV.esm:15837B} 1
+run player.additem {FalloutNV.esm:004485} 100
+run player.equipitem {FalloutNV.esm:15837B}
+wait 3
+check expect player.GetItemCount {FalloutNV.esm:004485} == 100 | D45 control: 100 cells held
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:15837B} | D45 a Gauss Rifle shot lands
+wait 2
+check expect player.GetItemCount {FalloutNV.esm:004485} <= 95 | D45 a Gauss Rifle shot uses 5 cells
+unmet expect player.GetItemCount {FalloutNV.esm:004485} < 0 | measured: cells left (five less per attack above)
+end

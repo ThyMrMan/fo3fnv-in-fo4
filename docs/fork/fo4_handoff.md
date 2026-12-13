@@ -45,7 +45,7 @@ Rows built earlier that failed in game, checked against the run
 | [D5](fo4_found_differences.md#d5) | the test: Broken Steel's "has been loaded" box was open and stopped the clock. `ExpireCrimes` reads right; needs a rerun |
 | [D3](fo4_found_differences.md#d3) | the test could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Rewritten as `aggro_warns` and `aggro_attacks`; not run |
 | [D23](fo4_found_differences.md#d23) max Health | the test: 170 is FO3's own value at Endurance 3, level 2 |
-| [D23](fo4_found_differences.md#d23) addiction | a real fault: FO4 never adds up the doses, so our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). The fix needs a call redirected in `F3NV.dll`; waiting for the user's decision |
+| [D23](fo4_found_differences.md#d23) addiction | a real fault: FO4 never adds up the doses, so our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). Fixed in code by `F3NV.dll` 13 (97e696ee), not installed or played |
 
 ## <a id="runs-2026-12-11"></a>Runs of 2026-12-11: a clean FO3 base (batches 10–11c)
 

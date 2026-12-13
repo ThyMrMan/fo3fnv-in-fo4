@@ -6056,14 +6056,16 @@ no `ObjectTypeAlcohol`, so the roll is FNV's
 ([addiction](../reference/fallout_chems_radiation.md#addiction-ours)); an
 own addiction is its spell alone (the actor value, odds effect and keyword
 above are no longer written; the spell keeps its `SPEL <withdrawal>` key).
-<a id="doses-never-add"></a>**The doses never add up** ✔ (open). A chem taken while its monitor still
+<a id="doses-never-add"></a>**FO4 never adds up the doses** ✔ (fixed in code). A chem taken while its monitor still
 runs should raise the monitor's magnitude. FO4 works out the new magnitude from 0
 and drops it, reads the running effect's own value (the call at 0xb8cb27) and
 stores that back (0xb8cb2c). One dose is at most 30, under the roll's 70, so none of
 our 24 monitored chems ever addicts. The roll (0xb8be00) sums only effects of that
 one effect item, so further effects on the chem don't help, and no record setting we
-found does. Proposed, not approved: redirect that call in `F3NV.dll` to add
-the new dose to the old value, for converted chems only.
+found does. `F3NV.dll` 13 (`addiction.cpp`, compiled 2026-12-13, not played)
+redirects that call to add the new dose to the old value, for converted chems only
+([fix](../reference/fallout_chems_radiation.md#monitor-no-sum)).
+
 Since 2026-11-06 (not played): a converted script's `Spell` property
 named after one of those withdrawals is filled with its FO4 addiction
 spell (`Addictions.spell`), so `AddictionRemovalEffectSCRIPT` (doctors and

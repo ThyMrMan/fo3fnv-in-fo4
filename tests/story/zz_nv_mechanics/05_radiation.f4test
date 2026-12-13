@@ -19,6 +19,9 @@ run player.setav rads 450
 wait 3
 check until 10 player.GetAV Endurance == 3 | D23 450 rads: Endurance 5 - 2
 check expect player.GetAV Agility == 5 | D23 450 rads: Agility 6 - 1
+run player.setav health 980      # the Endurance lost rewrote the base set above (170 left, 2026-12-13)
+run player.restoreav health 1000
+wait 1
 check expect player.GetAV Health >= 900 | D23 450 rads cut no max Health (FO4 alone: 550)
 run player.setav rads 0
 check until 10 player.GetAV Endurance == 5 | D23 the sickness lifts with the rads

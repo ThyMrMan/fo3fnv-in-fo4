@@ -5,7 +5,7 @@ full build of 2026-12-12 (all 16 plugins) with the Tab fix and `F3NV.dll` 12
 (companion rules, [D72](fo4_found_differences.md#d72)). The `D` numbers are
 rows of [the found differences](fo4_found_differences.md).
 
-**Not started.** The queue file passed `fo4_test_queue --check` on
+**Round 1 started 2026-12-13.** The queue file passed `fo4_test_queue --check` on
 2026-12-12.
 
 ## Contents
@@ -71,6 +71,23 @@ Look in after each job. Stop the queue and fix first when:
 ## <a id="round-2"></a>Round 2: new cases (written while round 1 runs)
 
 Each case covers several rows at once. Ordered by rows answered for the work.
+
+Written 2026-12-13, not run (queue `temp/queue_round2_2026-12-13.json`):
+
+- `zz_nv_rules`: a companion hidden while the player sneaks, the Charisma
+  bonus (hits and Health printed, the ratio read by a person), rounds per
+  shot (D45), the recipe menu, the player's own mine (D73), ten teleports to
+  WastelandNV 23,9. Boone is made a teammate by the engine's call, not hired.
+  Also Trudy, a food-only vendor, buying a rifle (D52), a Stealth Boy and
+  Sneak 0 and 100 beside her (D54, D57), and New Vegas's own settings (D13,
+  D14, D55).
+- `zz_fo3_rules`: Jericho (not Charon, he stands nearer) as the control that
+  Fallout 3's companions are not hidden, and ten Point Lookout teleports.
+
+Still to write: `vats` (D16's hit chance), a greeter passed while sneaking
+(D55, no step sees a line not spoken), `legs and weight` in New Vegas, the
+rest of `shots` (D40, D29), `disguise`, a companion's kill XP (D6) and hiring
+one through his talk.
 
 | Case | Set-up | Rows |
 |---|---|---|

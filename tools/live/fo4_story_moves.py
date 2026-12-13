@@ -19,7 +19,7 @@ from fo4_import.base.source_ids import is_light
 from fo4_import.spike.cell import MADE_SITE
 from fo4_import.spike.consumables import SITES as CONSUMABLE_SITES
 from fo4_import.spike.equipment import SITES
-from fo4_import.spike.npcs import ACHR_KEY
+from fo4_import.spike.npcs import ACHR_KEY, NPC_KEY
 from tools.live import fo4_test_instance as T
 from tools.live import game_input, hidden_launch
 from tools.live.game_bridge import Bridge, BridgeError
@@ -83,14 +83,15 @@ class CaseFailed(Exception):
 
 
 def local_id(plugin: Path, ledger: Ledger, oid: int) -> int:
-    """`plugin`'s own object id for source record `oid`: a placed actor's, converted gear's (equipment.SITES) or a
-    chem's or ammo's (consumables.SITES) from the ledger (its id is made, not kept; keyed by the whole source id, so
-    a DLC's starts 01, tried too for a case that leaves it off), a light plugin's through the ledger, else itself.
+    """`plugin`'s own object id for source record `oid`: a placed actor's, an NPC's, converted gear's or a chem's or
+    ammo's (SITES) from the ledger (its id is made, not kept; keyed by the whole source id, so a DLC's starts 01,
+    tried too for a case that leaves it off), a light plugin's through the ledger, else itself.
     See: docs/fork/fo4_story_tests.md#dlc-made-ids
     """
     sites, low = [*SITES.values(), *CONSUMABLE_SITES.values()], oid & 0xFFFFFF
     made = [fid for whole in (oid, DLC_INDEX | low) for fid in
-            (ledger.get(ID, MADE_SITE, ACHR_KEY.format(f'{whole:08X}')), *(ledger.get(ID, s, whole) for s in sites))]
+            (ledger.get(ID, MADE_SITE, ACHR_KEY.format(f'{whole:08X}')),
+             ledger.get(ID, MADE_SITE, NPC_KEY.format(whole)), *(ledger.get(ID, s, whole) for s in sites))]
     found = next((fid for fid in made if fid is not None), None)
     if found is not None:
         return found

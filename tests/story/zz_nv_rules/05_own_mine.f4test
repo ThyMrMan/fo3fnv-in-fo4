@@ -1,0 +1,26 @@
+# D73 (fo4_found_differences.md): the player sets off their own mines (iProjectileMineShooterCanTrigger 1 in both
+# source games, 0 in Fallout4.esm). A Frag Mine (00433C) is laid with Left Alt, the player walks off and back over
+# it: its explosion (MineFragExplosion 07078B, 100 damage, radius 192, proximity 100) must hurt the player.
+# Control: the mine left the inventory; if not, no mine was laid and the last check says nothing.
+case own_mine
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+run player.setav health 100000
+run player.restoreav health 100000
+run player.additem {FalloutNV.esm:00433C} 2
+run player.equipitem {FalloutNV.esm:00433C}
+wait 2
+check expect player.GetItemCount {FalloutNV.esm:00433C} == 2 | D73 control: two mines held
+run player.cf "Actor.DrawWeapon"
+wait 3
+press 1 Alt
+check until 5 player.GetItemCount {FalloutNV.esm:00433C} == 1 | D73 control: a mine is laid
+press 1 S
+wait 2
+press 2 W
+check until 15 player.GetAV Health < 100000 | D73 the player's own mine hurts them
+end

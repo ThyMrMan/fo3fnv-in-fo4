@@ -1,0 +1,16 @@
+# D13, D14, D55 (fo4_found_differences.md): New Vegas's own settings, which zz_mechanics/12_settings checks for
+# Fallout 3 only. FalloutNV.esm: crippled legs 0.85 / 0.75. Passing greetings reach 150 units every 20 s (FO4 175 and
+# 15). V.A.T.S. charges no critical meter: all three charge terms 0 (fo4_pipeline.md#crit-meter).
+case settings
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+check expect getgs fPlayerMobilityOneLegCrippledSpeedMult == 0.85 | D13 one crippled leg slows to 0.85 (FO4 0.5)
+check expect getgs fPlayerMobilityBothLegsCrippledSpeedMult == 0.75 | D13 both crippled legs to 0.75 (FO4 0.4)
+check expect getgs fAIMinGreetingDistance == 150 | D55 passing greetings reach 150 (FO4 175)
+check expect getgs fAIGreetingTimer == 20 | D55 every 20 s (FO4 15)
+check expect getgs fVATSCriticalChargeBase == 0 | D14 no charge per V.A.T.S. hit
+check expect getgs fVATSCriticalChargeMult == 0 | D14 no charge by weapon
+check expect getgs fVATSCriticalChargeBonusMult == 0 | D14 no bonus charge (FO4 1)
+check expect getgs iProjectileMineShooterCanTrigger == 1 | D73 the shooter sets off their own mines (FO4 0)
+end

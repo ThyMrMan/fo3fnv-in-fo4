@@ -90,6 +90,7 @@ choose 60 Just give me the keys to your office and your password. Then I'll be g
 choose 60 Amata trusts me. If you don't give me what I want, I'll hurt her. Bad.
 until 30 player.GetItemCount {Fallout3.esm:02E0B4} >= 1    # CG04OverseerA1B2: Vault101OverseersKey, and the note CG04OverseerPassword (a note is no item in FO3)
 closed 60 DialogueMenu                                # its answer 0002E0AB is a goodbye: ~11 s, then the talk ends
+run player.restoreav health 2000                      # hits taken are paid first: -1000 alone kills a hurt player
 run player.modav health -1000                         # before the walk ended, and each reload replayed it (cg04-overseer-death)
 end
 
@@ -144,6 +145,7 @@ walk 240 {Fallout3.esm:024720} 80                     # reload put it back behin
 activate {Fallout3.esm:024720}                        # Vault101CaveDoorInterior; Vault101ExitScript: forceSave, then
 answer 60 Finished - Exit Vault 101                   # its redo box. The wait: the goodbye holds the player's path
 until 120 GetStageDone FNV_CG04 200 == 1              # out of Vault101: MQ01 10
+run player.restoreav health 2000                      # hits taken are paid first: -1000 alone kills a hurt player
 run player.modav health -1000                         # its own health again before the checkpoint save
 end
 

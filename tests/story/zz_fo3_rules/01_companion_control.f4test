@@ -1,0 +1,27 @@
+# D72 (fo4_found_differences.md), the control: Fallout 3 has no rule hiding companions, so F3NV.dll must leave its own
+# alone (companion.cpp's NewVegas test). Jericho (003B5D) is made a teammate by the engine's own call and stands by
+# Lucas Simms (003B46), who must go on detecting him while the player sneaks. A teammate sneaks with the player, so
+# the two are put side by side, where sneaking hides nobody for long.
+# The save may carry the opening's controls layer still disabled (D81), so the layer is enabled first.
+case companion_not_hidden
+load f3nvtest_cg04_exit_male
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run player.setav health 100000
+run player.moveto {Fallout3.esm:003B46}
+wait 3
+ready 120
+run {Fallout3.esm:003B5D}.cf "Actor.SetPlayerTeammate" 1 0 0
+run {Fallout3.esm:003B5D}.moveto {Fallout3.esm:003B46}
+wait 5
+check until 20 {Fallout3.esm:003B46}.GetDetected {Fallout3.esm:003B5D} == 1 | D72 control: Lucas detects Jericho while the player stands
+run player.cf "Actor.StartSneaking"
+check until 10 player.IsSneaking == 1 | D72 control: the player sneaks
+wait 5
+check until 20 {Fallout3.esm:003B46}.GetDetected {Fallout3.esm:003B5D} == 1 | D72 a Fallout 3 companion is still detected while the player sneaks
+end
