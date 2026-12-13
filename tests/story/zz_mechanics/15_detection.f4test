@@ -2,7 +2,7 @@
 # (fallout_detection.md#ours). FalloutNV.exe and Fallout3.exe rerun detection every fDetectionTimerSetting 0.3 s;
 # Fallout4.exe waits a random fDetectionUpdateTimeMin..Max (1-2 s) between passes, so both are 0.3. Fallout3.esm and
 # FalloutNV.esm agree on the rest: range 2500, x 2 outdoors; sound without line of sight x 0.1; running noise x 1.5;
-# the light term's movement factors 0.01 / 0.2. The interval itself is not timed here: `until` polls once a second.
+# the light term's movement factors 0.01 / 0.2; light x 1.4 (fallout_detection.md#light). The interval itself is not timed here: `until` polls once a second.
 # The original game has no fDetectionUpdateTime* settings, so it has no answer for those two.
 case detection
 load f3nvtest_cg04_exit_male
@@ -20,4 +20,9 @@ check expect getgs fSneakSoundLosMult == 0.1 | D70 sound without line of sight x
 check expect getgs fSneakRunningMult == 1.5 | D70 running noise x 1.5 (FO4 2)
 check expect getgs fSneakLightMoveMult == 0.01 | D70 moving adds 1 % to the light term (FO4 20 %)
 check expect getgs fSneakLightRunMult == 0.2 | D70 running adds 20 % (FO4 40 %)
+check expect getgs fSneakLightMult == 1.4 | D70 light x 1.4 indoors (FO4 0.33)
+check expect getgs fSneakLightExteriorMult == 1.4 | D70 and outdoors (FO4 0.5)
+check expect getgs fDetectionSneakLightMod == 0 | D70 no light in the dark (FO4 15)
+check expect getgs iLightLevelMax == 100 | D70 light level at most 100 (FO4 150)
+check expect getgs iLightLevelInteriorMod == 0 | D70 indoor ambient light counts (FO4 takes off 25)
 end

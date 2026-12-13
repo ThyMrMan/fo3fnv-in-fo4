@@ -90,7 +90,8 @@ picks ([creature attacks](fo4_pipeline.md#creature-attacks)).
   array, the cover-triangle mappings and the waypoints (xEdit
   `wbDefinitionsFO4.pas`, NVNM, lines 4420 to 4455). Triangle cover flags
   carry over from FNV's NVTR.
-- `_info` writes NVMI flags 0 and "no island".
+- `_info` wrote NVMI flags 0 and "no island" until 2026-12-13; it now writes
+  FNV's [island outlines](fo4_pipeline.md#navmesh-islands).
 - FNV's NAVI holds the island data: 1,687 of its 4,772 NVMI entries have
   Is Island (0x20) set (`export/FalloutNV.esm/NAVI.txt`).
 - FNV's cover triangles (NVCA) are **not exported**:
@@ -245,8 +246,8 @@ style rushes.
 - Export NVCA (one exporter change, a `--types NAVM` re-export).
 - Census Fallout4.esm's cover array: what the 4-byte Data holds and how
   cover edges relate to triangle cover flags.
-- Write the cover array and mappings in `pack_nvnm`, and FNV's island
-  data and Is Island flag in `_info`.
+- Write the cover array and mappings in `pack_nvnm`. (FNV's island data and
+  Is Island flag in `_info`: done 2026-12-13.)
 - *Check:* the audit's NAVM rows: every FNV navmesh with cover triangles
   has a cover array, and every FNV island has its NVMI island data. FO4Edit
   loads the plugin clean. In game, raiders at a camp take cover.
@@ -294,7 +295,8 @@ style rushes.
   worldspaces in the package form map? Missing from the map: WastelandNV
   and TheStripWorldNew are built; phase 2 adds them.
 - Does FO4 rebuild island data at load, which would make writing FNV's
-  moot? (Not checked.)
+  moot? No: the loader (0x1e60f70) only reads it, and unloaded cells need it
+  ([islands](fo4_pipeline.md#navmesh-islands)).
 - Which idle marker counts are current: the doc's 108 left out, or the
   1107i log's six lines?
 - Should looting become Papyrus, or stay drift? The user's call.

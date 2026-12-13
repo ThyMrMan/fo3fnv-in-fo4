@@ -22,6 +22,31 @@ has its case, its lever and its status.
 5. Read the results against TTW's, then record them in the row and in the
    docs it links.
 
+## <a id="found-difs-2026-12-13"></a>The Found-Difs branch, 2026-12-13
+
+Work done in its own worktree, not merged, built or played. One FO4 plugin
+build covers it: FalloutNV and Fallout3 first, then the add-ons. No DLL
+build and no existing FormID moves.
+
+| Row | State | What changed |
+|---|---|---|
+| [D10](fo4_found_differences.md#d10) | fixed in code | own-rig creatures lose limbs and explode by FNV's data ([gore](fo4_own_rig.md#gore)) |
+| [D42](fo4_found_differences.md#d42) | fixed in code | radio is clear in reach and fades at the edge ([radio](../reference/fallout_radio.md#ours)) |
+| [D44](fo4_found_differences.md#d44) | fixed in code | add-ons keep their navmesh links into the game's cells; island outlines written ([links](fo4_pipeline.md#navmesh-master-links), [islands](fo4_pipeline.md#navmesh-islands)) |
+| [D56](fo4_found_differences.md#d56) | fixed in code | an actor with no valid package falls back ([fallback](fo4_pipeline.md#package-fallback), [holds](fo4_pipeline.md#package-holds)) |
+| [D70](fo4_found_differences.md#d70) | fixed in code | light counts in sneaking by the source's settings ([light](../reference/fallout_detection.md#light)) |
+
+Rows built earlier that failed in game, checked against the run
+`2026-12-13_033757`:
+
+| Row | Finding |
+|---|---|
+| [D18](fo4_found_differences.md#d18) | passes: cap 30, no XP at the cap, the level-up menu opens |
+| [D5](fo4_found_differences.md#d5) | the test: Broken Steel's "has been loaded" box was open and stopped the clock. `ExpireCrimes` reads right; needs a rerun |
+| [D3](fo4_found_differences.md#d3) | the test could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Rewritten as `aggro_warns` and `aggro_attacks`; not run |
+| [D23](fo4_found_differences.md#d23) max Health | the test: 170 is FO3's own value at Endurance 3, level 2 |
+| [D23](fo4_found_differences.md#d23) addiction | a real fault: FO4 never adds up the doses, so our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). The fix needs a call redirected in `F3NV.dll`; waiting for the user's decision |
+
 ## <a id="runs-2026-12-11"></a>Runs of 2026-12-11: a clean FO3 base (batches 10–11c)
 
 Goal: a `cg04_exit` save made by the current build, so `fo3_story` stops
@@ -51,7 +76,7 @@ inheriting an older build's state. Not reached yet. Uncommitted changes:
 |---|---|---|
 | 10 (`2026-12-11_015910`) | nv_story | 14 of 15; `zz_report` only, the Tops talks (Swank, Benny) |
 | 10b (`2026-12-11_071438`) | fo3_opening | 10 of 40: Butch's greet caught the walk (fixed) |
-| 10b | fo3_crime | 4 of 5; D5's three-day forgiveness still fails |
+| 10b | fo3_crime | 4 of 5; D5's three-day forgiveness failed (by 2026-12-13 the test's own fault, [findings](#found-difs-2026-12-13)) |
 | 10b | fo3_mechanics | 22 of 25; out of its 20 minutes |
 | 10b | fo3_story | 10 of 11 on the old save; 124 of 146 E presses had no prompt |
 | 11b (`2026-12-11_112832`) | fo3_opening | 16 of 40: no path to Jonas (fixed); story skipped |
@@ -102,7 +127,7 @@ No game crashed (D25). Not new: `cg03_butch` failed only on a lost Speech roll: 
 | `zz_mechanics/08_perks` `educated` | D39 | passes: a level gives 15 points, 18 with FO3's Educated (+3, not NV's 2) |
 | `zz_mechanics/08_perks` `contract_killer` | D39 | **fails**: the good settler dies with no ear (3 runs). The perk's conditions are GetIsAlignment (FNV 474 → FO4 473, `ctda_fnv_remap.py`) on the victim, and an FO4 NPC has no karma to read |
 | `zz_mechanics/09_barter_prices` | D20 | passes: Moira buys a Stealth Boy at 146 and 119, sells at 54 and 81 (Barter 20, 80), FO3's formula |
-| `zz_mechanics/10_no_stagger` | D53 | passes: Stockholm and Lucas Simms trade fire, hits land, the test DLL's `staggers` counts none. Creature bites are not checked: the radroach never enters combat (as D3's check) |
+| `zz_mechanics/10_no_stagger` | D53 | passes: Stockholm and Lucas Simms trade fire, hits land, the test DLL's `staggers` counts none. Creature bites: `no_stagger_bites` passes too (2026-12-13), with the radroach made Aggressive and told to fight |
 | `zz_nv_mechanics/01_gra_challenge` | D59 | passes: Dyin' Ain't Much of a Living and A Slave Obeys count their listed victims; White Line Nightmare does not count one off its list |
 
 New runner steps: `price` (a barter menu row's price), `staggers` (test DLL count of an actor's staggers), `swing` (melee). FO3 player attacks (`shoot`, `swing`) landed no hit in any run, so the cases avoid them; why is open.
@@ -123,7 +148,7 @@ D4's dropped-then-retaken item. D81 and D82 are open for investigation.
 | Row | State | Next |
 |---|---|---|
 | [D1](fo4_found_differences.md#d1) Kendall vs radroaches | Closed as accepted. TTW's Kendall wins because `TaleOfTwoWastelands.esm` gives his armor DT 3; FO3 keeps Fallout3.esm's data ([cripple](fo4_d1_kendall_plan.md#cripple)). | Two D1 trials are still in the code, uncommitted: animation-driven delay 0 (`combat_feel`) and weighting toward the plain swing (`attack_races`). Keep them or revert them. |
-| [D3](fo4_found_differences.md#d3) aggro radius | Fixed and built. Neither game attacks at once at 200 units of a 256 radius; the old build did. | Warn-then-attack wasn't shown in either game: TTW attacked in 1 of 2 runs. TTW's roach sat ~100 units away for 14 s without attacking, against the FNV guard rule as read ([aggro radius](../commentary/tes5_import_falloutnv_actors.md#aggro-radius)). FO4's warn path for a creature isn't read yet. Vanilla FO4 radroaches are Unaggressive with radii 1050 / 881 / 305. |
+| [D3](fo4_found_differences.md#d3) aggro radius | Fixed and built. Neither game attacks at once at 200 units of a 256 radius; the old build did. | Warn-then-attack wasn't shown in either game: TTW attacked in 1 of 2 runs. TTW's roach sat ~100 units away for 14 s without attacking, against the FNV guard rule as read ([aggro radius](../commentary/tes5_import_falloutnv_actors.md#aggro-radius)). FO4's warn path is read since, and our case could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Vanilla FO4 radroaches are Unaggressive with radii 1050 / 881 / 305. |
 | [D71](fo4_found_differences.md#d71) hit barks | Carrying FO3's 0.01 chance and threshold made it worse: 5 and 4 Hit lines a fight, against 2.1 on FO4's values and TTW's 2, 2, 0. The two settings are taken back out of `combat_feel.CARRIED` (in code, not yet built). | The real fix is FNV's shared 2–4 s hit-bark timer ([hit barks](fo4_combat_feel.md#hit-barks)). The user put it off. |
 | [D73](fo4_found_differences.md#d73) own mines | Built (`iProjectileMineShooterCanTrigger` 1). | No case and no in-game check yet. |
 
@@ -178,8 +203,8 @@ Scaleform, `root1.Menu_mc.FadeValue`, Fallout4.exe+1CEEB49, with no frame from
 our DLLs or scripts. 171 of 635 soft checks failed; not yet sorted.
 Still open from the first run: health rises by itself in `13_healing` (500,
 520, 550, 610 before any stimpak), New Vegas rads 9 where 3 was expected, the
-Broken Steel cap still 20 with no kill XP, and D3's warned creature never
-attacking.
+Broken Steel cap still 20 with no kill XP (passes since), and D3's warned
+creature never attacking (the case could not tell). Both: [2026-12-13](#found-difs-2026-12-13).
 
 Added after the commit, from Ghidra reads of the exes:
 
@@ -252,7 +277,7 @@ fixes are confirmed.
 | creatures | [D49](fo4_found_differences.md#d49) doors, swimming, fire geckos |
 | greetings | [D55](fo4_found_differences.md#d55) sneaking past a greeting |
 | DLC overrides | [D27](fo4_found_differences.md#d27) Point Lookout mirelurks, the FNV profile's Nuka-World radio errors |
-| runs | FO3 player attacks never land, the radroach that never fights ([D3](fo4_found_differences.md#d3)), the VMQ02 hang at Legate Lanius |
+| runs | FO3 player attacks never land, the radroach that never fights ([D3](fo4_found_differences.md#d3); the case [could not tell](../commentary/tes5_import_falloutnv_actors.md#aggro-case)), the VMQ02 hang at Legate Lanius |
 
 What was known before this batch about the settings rows:
 

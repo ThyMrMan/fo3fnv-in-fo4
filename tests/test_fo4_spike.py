@@ -2019,6 +2019,18 @@ def test_radio_station_xrdo_reaches_everywhere_or_weakens_over_fnvs_static_share
     assert RA.FREQUENCIES[len(band):] == tuple(110.5 + 0.5 * n for n in range(12)) and RA.FREQUENCIES[-1] == 116.0
 
 
+def test_a_station_in_reach_has_a_clear_signal_and_only_everywhere_ignores_distance():
+    """FO4's signal, (d - max) / (min - max), is full near every station that heeds distance, the fade starting at 90%
+    of a radius without static; a Worldspace station heeds distance.
+    See: docs/reference/fallout_radio.md#fo4-signal
+    """
+    from fo4_import.spike import radio as RA
+    for radio in ((7000.0, RA.RADIUS, 0.0, 0), (0.0, RA.WORLDSPACE, 0.0, 0), *((0.0, kind, 0.0, 0) for kind in RA.LOCAL)):
+        _, low, high, flags = struct.unpack('<3fI', RA.xrdo_data(96.0, radio))
+        assert flags == 0 and 0 < low < high and (100.0 - high) / (low - high) >= 1.0
+    assert [round(x) for x in struct.unpack('<3f', RA.xrdo_data(96.0, (7000.0, RA.RADIUS, 0.0, 0))[:12])[1:]] == [6300, 7000]
+
+
 def test_only_radio_stations_the_pipboy_lists_become_transmitters(monkeypatch):
     """A Radio Station talking activator is a Pip-Boy station unless flagged Non-Pipboy; others are not."""
     from fo4_import.spike import radio as RA

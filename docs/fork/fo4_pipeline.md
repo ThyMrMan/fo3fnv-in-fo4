@@ -260,8 +260,8 @@ Fallout4.esm's 283,269 links:
 
 `facing()` uses that nearest-edge rule. Link types (portal, ledge up,
 ledge down) are the same in both games and carry over. A link to a
-navmesh outside the build is dropped and its edge left open, as
-before. A NAVI entry lists the navmeshes its navmesh links to; vanilla's
+navmesh neither in the build nor in its [masters](#navmesh-master-links) is
+dropped and its edge left open, as before. A NAVI entry lists the navmeshes its navmesh links to; vanilla's
 do in 5,882 of its 7,113 exterior entries (962 of the rest also list
 preferred links, which FNV doesn't author).
 
@@ -274,10 +274,60 @@ preferred links, which FNV doesn't author).
   with 340 links, all to navmeshes in the plugin. Against the previous
   build only the NAVI record changed; nothing else moved.
 
-**Not done yet.** Door references carry no XNDP (the navmesh triangle at
-the door), on the interior or outside; FNV has none to copy, and the
-interior worked without it. NVMI island data and the Is Island flag are
-not written.
+### <a id="navmesh-master-links"></a>Links into the masters' navmeshes (2026-12-13, not built)
+
+An add-on's build writes only the cells its plugin touches, and `linked()`
+kept a link only to a navmesh in the same build. So each navmesh at the rim of
+those cells lost its links to the game's own navmeshes beside it. Its changed
+bytes also kept it from being pruned as the game's own copy, and its NAVI entry
+replaced the game's: FO4's loader (0x782310) overwrites an earlier plugin's
+entry whole. NPCs could no longer path from those cells into the next ones,
+near or far. `_navmesh` now passes the built masters' navmeshes beside the
+build too, read for their triangles and never written.
+
+Links cut per add-on before the fix, counted over the cells each edits:
+
+| Add-on | Links cut | Navmeshes | Of them unchanged from the game's |
+|---|---|---|---|
+| Broken Steel | 4,932 | 310 | 197 |
+| Old World Blues | 1,013 | 48 | 48 |
+| The Pitt | 286 | 42 | 25 |
+| Lonesome Road | 197 | 9 | 9 |
+| Point Lookout | 143 | 9 | 1 |
+| Zeta | 63 | 1 | 1 |
+| Anchorage | 57 | 7 | 1 |
+| Honest Hearts | 20 | 1 | 1 |
+| Dead Money | 15 | 3 | 3 |
+
+FalloutNV.esm and Fallout3.esm lose none but 96 of FNV's own that name a
+triangle the linked navmesh doesn't have. Bethesda's add-ons keep such links:
+Far Harbor's 33 changed game navmeshes hold 1,554 into the game's, and its
+NAVI lists 2,645 entries, only its own and those it changes.
+
+### <a id="navmesh-islands"></a>Island outlines (2026-12-13, not built)
+
+Each game's data marks at most one navmesh of a cell as its main one; the
+others are islands, and their NVMI carries a simplified outline (bounds,
+triangles, vertices). FO4 needs it to place an NPC in a cell that isn't loaded
+(0x1df0cc0): the island whose outline holds the position, else the nearest
+island close by, else the last navmesh in the cell's list that isn't an island
+and has a link. We wrote no outline and no Is Island flag, so every position in
+such a cell fell to that last one, wherever it was, and a far-off NPC's path
+started or ended on the wrong navmesh. `nav_islands.py` copies FNV's outlines
+(the same data, triangles before vertices in FO4), each navmesh's from the
+newest plugin that lists it.
+
+| | Cells with navmeshes | With several linked ones | Islands |
+|---|---|---|---|
+| FalloutNV.esm | 3,085 | 949 | 1,687 |
+| Fallout3.esm | 3,572 | 1,377 | 3,626 |
+| HonestHearts.esm | 226 | 151 | 359 |
+| OldWorldBlues.esm | 157 | 83 | 189 |
+
+No cell has two linked navmeshes that aren't islands. 363 of FNV's outlines
+are bounds alone, which the engine takes as a box. FO4 keeps 255 vertices and
+255 triangles of an outline; the largest has 220 and 243. Vanilla: 4,484 of
+Fallout4.esm's 7,799 entries are islands.
 
 ### <a id="navmesh-cover"></a>Navmesh cover (built 2026-11-30, not played)
 
@@ -2423,6 +2473,8 @@ Track Crime faction of the victim.
     every listed faction.
   - No FormID moves: a GMST reuses Fallout4.esm's id, else its id is hashed
     from its EDID.
+  - Not yet shown in game: `zz_crime/04_cooldown` failed on 2026-12-13, but Broken
+    Steel's start box was open, which stops the clock; the main checkout's case now closes it.
 - **Crime values**: FNV's FACT has no CRVA. The converted Track Crime
   factions keep vanilla's crime-faction values (no arrest, attack on sight,
   no gold; 116 of Fallout4.esm's 134 Track Crime factions). All 804 vanilla
@@ -5998,12 +6050,20 @@ actor value and nothing sets one, so the test reads 0 and is left out
 (`Addictions.write_spells`). New FormIDs, four per withdrawal, site
 `FNV addiction` keyed on the withdrawal's EditorID. `ALCH addiction left
 out` now counts only a withdrawal naming no FNV addiction spell.
-Since 2026-12-09 (D23, not played): the chems carry FNV's usage monitor as
+Since 2026-12-09 (D23; played 2026-12-13: never addicts, see below): the chems carry FNV's usage monitor as
 Fallout4.esm's `UMON` and no odds effect or addiction keyword, and alcohol
 no `ObjectTypeAlcohol`, so the roll is FNV's
 ([addiction](../reference/fallout_chems_radiation.md#addiction-ours)); an
 own addiction is its spell alone (the actor value, odds effect and keyword
 above are no longer written; the spell keeps its `SPEL <withdrawal>` key).
+<a id="doses-never-add"></a>**The doses never add up** ✔ (open). A chem taken while its monitor still
+runs should raise the monitor's magnitude. FO4 works out the new magnitude from 0
+and drops it, reads the running effect's own value (the call at 0xb8cb27) and
+stores that back (0xb8cb2c). One dose is at most 30, under the roll's 70, so none of
+our 24 monitored chems ever addicts. The roll (0xb8be00) sums only effects of that
+one effect item, so further effects on the chem don't help, and no record setting we
+found does. Proposed, not approved: redirect that call in `F3NV.dll` to add
+the new dose to the old value, for converted chems only.
 Since 2026-11-06 (not played): a converted script's `Spell` property
 named after one of those withdrawals is filled with its FO4 addiction
 spell (`Addictions.spell`), so `AddictionRemovalEffectSCRIPT` (doctors and
@@ -7019,6 +7079,51 @@ We wrote her no PKID and no default package list, so FO4 chose her behavior.
   (0x3641). The build counts them.
 - An NPC whose listed packages all fail to convert keeps an empty list.
   Those packages are already counted as left out.
+
+<a id="package-fallback"></a>**An actor with no valid package keeps its last one (D56, 2026-12-13, not built).**
+FNV's pick returns the running package when no listed one is valid
+(`packagelist.cpp:158`). FO4's picker (0xc57a20) asks the Default Package
+List first and returns the running package only when that fails too. The
+list's last entry, `DefaultMasterPackage` (0x42A1C), has no condition, so it
+always won: an NPC between two scheduled packages stopped what it was doing
+and stood idle.
+- An actor whose own packages can all be invalid (`always_valid` false for
+  each) now gets its own DPLT: FO4's `DefaultMasterPackageList` with that
+  last entry as a copy that needs `GetIsCurrentPackage == 0` for every one
+  of the actor's packages (`package_fallback.py`).
+- So with one of its own packages running the list fails and FO4's own
+  "keep the running one" does the rest. With none running (at load, or after
+  a script or scene package ends) the copy is valid and the actor falls back
+  as before. A plain empty list would leave a fresh actor with no package at
+  all, and would keep an ended script package running.
+- Counts (actors with their own package list): FNV 783 NPCs and 138
+  creatures, FO3 85 and 27; most packages on one, 48 (Zeta).
+- Every template actor taking AI Packages takes the Def Pack List slot too
+  (`npcs.def_packs`), so the list follows the packages; until then it
+  followed Traits.
+
+<a id="package-holds"></a>**What holds a package (D56, 2026-12-13, not built).**
+Read in FO4's re-pick, 0xcf6620, against FNV's `CheckforNewPackage`.
+- *Must Complete (0x4)* works as in FNV and was already copied.
+- *Must Reach Location (0x2)* does nothing in FO4: the test is still there
+  (0xcf6b40-0xcf6b97), but both its outcomes go on to the same re-pick
+  (0xcf6948). In FNV the package is held until the actor arrives. A copy
+  that travels ends when it arrives, so Must Complete says the same: a
+  package with the flag, no duration and a Travel copy now gets it
+  (`held_on_the_way`). FNV 197 packages (167 Travels, 28 Guards, 2
+  Ambushes), FO3 133. With a duration Must Complete would hold until the
+  window ends, past the arrival, so those stay without it, as do Sandbox,
+  Sleep and the like, which never end.
+- *Continue If PC Near (0x200)* works as in FNV (0xcf69ba-0xcf69fd), though
+  no Fallout4.esm package sets it: a different pick is put back while the
+  player is in the actor's cell. Now copied: FNV 364, FO3 89. As in FNV each
+  refused switch starts the kept package over; whether that shows on an NPC
+  sandboxing next to the player is untested.
+- *A set hour with duration 0* means that hour alone in FNV
+  (`IsHourInRange`). FO4's test (0x75e770) wants start <= hour < start +
+  duration and never passes, so the package never ran. `minutes()` writes
+  60: FNV 12 packages, FO3 34 (`MS09MidnightMeeting`...), Anchorage and
+  Zeta 1 each.
 
 <a id="greet-once"></a>**Force greets talk once per run (built 2026-11-09, not played).**
 Benny grabbed the player three more times after his Tops talk ended. Meyers,

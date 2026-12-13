@@ -25,7 +25,7 @@ from fo4_import.havok.gun_view import homogeneous, with_helpers
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.weapon import BLOOD_MATERIAL
 from fo4_import.nif.blocks import Reader, read_tri_shape
-from fo4_import.nif.outfit import bone_data, shape_bones
+from fo4_import.nif.outfit import bone_data, caps_wound, shape_bones
 
 ASSETS = 'meshes\\actors\\character\\characterassets\\'
 #: The human character (HumanRace's) and its property of the fist graph's bones.
@@ -169,7 +169,7 @@ class Skin:
 
 
 def skins(raw: 'bytes | None') -> list:
-    """The Skins of a FO4 NIF, shapes of one name in order; [] for none."""
+    """The Skins of a FO4 NIF, shapes of one name in order, without its dismemberment caps; [] for none."""
     if raw is None:
         return []
     nif = nif_file.read(raw)
@@ -179,9 +179,14 @@ def skins(raw: 'bytes | None') -> list:
     for kind, block in nif.blocks:
         if kind not in SHAPES:
             continue
-        shape = block if isinstance(block, dict) else read_tri_shape(Reader(block))
+        shape, tail = block, b''
+        if not isinstance(block, dict):
+            reader = Reader(block)
+            shape = read_tri_shape(reader)
+            tail = block[reader.pos:] if kind == 'BSSubIndexTriShape' else b''
         if shape.get('skin', -1) >= 0 and shape['vertices'] and parts.get(nif.strings[shape['name']]):
-            out.append(Skin(parts[nif.strings[shape['name']]].pop(0), nif, shape))
+            part = parts[nif.strings[shape['name']]].pop(0)
+            out += [] if caps_wound(tail) else [Skin(part, nif, shape)]
     return out
 
 

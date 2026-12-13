@@ -221,7 +221,8 @@ sometimes come up empty as in FNV):
 bighorners attack and behave normally):
 
 - **Template slots** (finding 4, `npcs._template_flags`): a template actor
-  taking Traits also takes Attack Data and Def Pack List (FNV keeps attacks
+  taking Traits also takes Attack Data and Def Pack List (since 2026-12-13 the
+  latter goes [with AI Packages](fo4_pipeline.md#package-fallback) instead; FNV keeps attacks
   and creature type under Traits; vanilla sets them on 435 and 418 of 444
   creature template actors), and Keywords, except a creature whose traits
   come from another creature: 81 such creatures (37 refs) play their own

@@ -18,7 +18,11 @@ AGILITY_TERM = 5.0
 #: FO4 detection setting <- the source's read alike: pass interval, range, sound without sight, movement (combat_feel).
 DETECTION = {'fDetectionUpdateTimeMin': 'fDetectionTimerSetting', 'fDetectionUpdateTimeMax': 'fDetectionTimerSetting',
              **{name: name for name in ('fSneakMaxDistance', 'fSneakExteriorDistanceMult', 'fSneakSoundLosMult',
-                                        'fSneakRunningMult', 'fSneakLightMoveMult', 'fSneakLightRunMult')}}
+                                        'fSneakRunningMult', 'fSneakLightMoveMult', 'fSneakLightRunMult',
+                                        'fSneakLightMult', 'fDetectionSneakLightMod')},
+             'fSneakLightExteriorMult': 'fSneakLightMult'}
+#: The light level as the source's exe takes it: at most 100, an interior's ambient light counted whole.
+LIGHT_LEVEL = {'iLightLevelMax': 100, 'iLightLevelInteriorMod': 0}
 
 
 class SneakSkill:

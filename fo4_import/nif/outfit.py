@@ -116,6 +116,10 @@ FNV_NECK, NECK_BONE = frozenset({'Bip01 Neck', 'Bip01 Neck1'}), 'Neck'
 HUMAN = Rig(BONES, ENDS, FOLLOW, ROOT_BONE)
 #: FNV dismemberment partitions that are caps (section, torso and limb caps): shown only once a limb is cut.
 CAP_PARTS = range(100, 1000)
+#: FNV's cap partitions: 100 + a part type on the severed limb, 200 + it on the body.
+LIMB_CAP, BODY_CAP = 100, 200
+#: The sub-segment user indices FO4 shows once a limb is cut: the cap on the limb, the cap on the body.
+CAP_USERS = {LIMB_CAP: 100, BODY_CAP: 101}
 #: FNV's left forearm per Pip-Boy: the sleeve shown without one (NPCs), the wrist shown past one (the player).
 PIPBOY_OFF, PIPBOY_ON = b'pipboyoff', b'pipboyon'
 #: FNV body vertices whose offsets an outfit vertex averages (inverse distance), and smoothing passes over them.
@@ -738,6 +742,41 @@ def segments(counts: list) -> bytes:
         out += struct.pack('<4I', start * 3, n, NO_PARENT, 0)
         start += n
     return out
+
+
+def cap_segments(segs: list) -> bytes:
+    """A BSSubIndexTriShape trailer whose segments hold dismemberment caps: per segment its [(user index, bone hash,
+    triangles)] sub-segments, in order, as vanilla's radroach has them (no cut offsets, no .ssf name).
+    See: docs/fork/fo4_own_rig.md#gore
+    """
+    total, at = len(segs) + sum(map(len, segs)), 0
+    out = struct.pack('<3I', sum(n for subs in segs for _, _, n in subs), len(segs), total)
+    starts, entries = [], b''
+    for index, subs in enumerate(segs):
+        starts.append(index + sum(map(len, segs[:index])))
+        count = sum(n for _, _, n in subs)
+        out += struct.pack('<4I', at * 3 if subs else 0, count, NO_PARENT, len(subs))
+        entries += struct.pack('<3I', index, NO_PARENT, 0)
+        for user, bone, n in subs:
+            out += struct.pack('<4I', at * 3, n, starts[-1], 0)
+            entries += struct.pack('<3I', user, bone, 0)
+            at += n
+    return out + struct.pack(f'<2I{len(starts)}I', len(segs), total, *starts) + entries + struct.pack('<H', 0)
+
+
+def caps_wound(tail: bytes) -> bool:
+    """Whether a shape with BSSubIndexTriShape trailer `tail` is a dismemberment cap, hidden until a limb is cut.
+    See: docs/fork/fo4_own_rig.md#gore
+    """
+    _, count, total = struct.unpack_from('<3I', tail) if len(tail) >= 12 else (0, 0, 0)
+    if total <= count:
+        return False
+    at, users = 12 + 16 * total + 8 + 4 * count, set()
+    for _ in range(total):
+        user, _, cuts = struct.unpack_from('<3I', tail, at)
+        users.add(user)
+        at += 12 + 4 * cuts
+    return bool(users & set(CAP_USERS.values()))
 
 
 def copy_skeleton(nif, fit: BodyFit) -> dict:

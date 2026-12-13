@@ -42,7 +42,7 @@ move  = moving × (fSneakBootWeightBase 12 (14) + fSneakBootWeightMult 0.5 (1.0)
 sound = max(gS × fSneakSoundsMult 1.6 × (int(fSneakActionMult 2 (1)) × noise + move), 0)
 sight = max(in view cone and LOS and not invisible × g
             × (1 + moving × fSneakLightMoveMult 0.01 + running × fSneakLightRunMult 0.2)
-            × (fDetectionSneakLightMod 0 + target light) × fSneakLightMult 1.4 × size term, 0)
+            × (fDetectionSneakLightMod 0 + target light, at most 100) × fSneakLightMult 1.4 × size term, 0)
 perc  = (fSneakPerceptionSkillMin 10 + (Max 90 − 10) × Perception / 10)
         × (1 + alerted × fSneakAlertMod 0.2 + sleeping × fSneakSleepBonus −0.2
              + other combat target × fSneakCombatMod −0.4 + ambush mod)
@@ -178,12 +178,33 @@ Fallout3.esm and FalloutNV.esm). Each FO4 reader below was found with
 | fSneakSoundLosMult | same | 0.1 | 0.4 | sound without line of sight |
 | fSneakRunningMult | same | 1.5 | 2 | movement noise while running |
 | fSneakLightMoveMult, LightRunMult | same | 0.01, 0.2 | 0.2, 0.4 (exe) | 1 + moving × a + running × b on the light term |
+| fSneakLightMult, fSneakLightExteriorMult | fSneakLightMult | 1.4 | 0.33, 0.5 | the light level's factor |
+| fDetectionSneakLightMod | same | 0 | 15 | light added in the dark |
+| iLightLevelMax | a literal | 100 | 150 | the light level's cap |
+| iLightLevelInteriorMod | none | 0 | 25 | ambient light taken off indoors |
 
-Not carried, because the two formulas differ around them: the light
-multiplier and offset (FNV (offset + light) × 1.4; FO4 min(light, cap) ×
-0.33 or 0.5 + 15, and how FO4's light level compares with FNV's was not
-read), the base values (−35 against −20 per channel), movement noise's
-weight base (FNV boot weight, FO4 equipped weight) and the action noise.
+Not carried, because the two formulas differ around them: the base values
+(−35 against −20 per channel; FNV puts a hostile target on the combat list
+from −20 up, so FO4's base is the nearer one for starting a fight), movement
+noise's weight base (FNV boot weight, FO4 equipped weight) and the action
+noise.
+
+### <a id="light"></a>The light level
+
+| Rule | Source | Mark |
+|---|---|---|
+| **Fallout 3:** 100 × (the point lights' luminance at the actor's upper body + indoors the cell's ambient and directional light, outdoors the sun's), **clamped to 0..100** (0xf3cd04). The brightest of red, green and blue counts. | Fallout3.exe 0x8857d0, stored by `HighProcess` slot 0x72c, read by the detection function 0x7db0e0 | ✔; ◇ for New Vegas (same setter and getter in the decomp, its update function not found) |
+| **Fallout 4:** 100 × (the point lights' luminance + ambient + the directional light + recent muzzle flash), less `min(ambient × 100, iLightLevelInteriorMod 50 → 25)` indoors or iLightLevelExteriorMod 0 outdoors; at least 0, capped at iLightLevelMax where it is used. The average of red, green and blue counts. | 0xd38920, 0x21bbc60, stored by 0xd0c190 | ✔ |
+
+With the five settings above FO4's light term is FNV's: level (at most 100)
+× 1.4. A dark room now hides the player fully and a lit one shows them far
+more than under FO4's × 0.33. What stays different: FO4 takes the sneaker's
+skill off only as far as it is dark, 0.5 × S × (cap − light) / cap, where
+FNV takes it off at any light, so a good sneaker is easier to see in full
+light than in FNV. No setting changes that. FO4 also uses the factor in its
+`GetLightLevel`, which one vanilla record reads: `PlayerPerk`'s shadow armor
+entry (level < 50), so that armor works below light 36, in and out of doors,
+instead of at any light indoors and below 100 outdoors. How bright our converted lights are in FO4's units is ◇.
 
 | Rule | FO3 / FNV | Fallout 4 | Ours |
 |---|---|---|---|
@@ -192,7 +213,7 @@ weight base (FNV boot weight, FO4 equipped weight) and the action noise.
 | Result | one score; noticed > −20, seen > 0; only 0 or 3 stored | visual and sound channels; detected at ≥ 1 on either | FO4's |
 | Sneaker's side | Sneak skill (+ level and new-player bonuses, armor penalty in FNV) | 5 × Agility + Sneak AV | FNV's skills are helper-plugin actor values (`spike/character.py`); FNV's `Sneak` maps to helper AV 0x81B (`script_convert/constants.py` `FALLOUT4_HELPER_AVS`). FO4's Sneak AV is the formless **0x37F** (index 0xC3 + 0x2BC, 0x6fd272), read at 0xcc087b with perk entry 0x39 at 0xcc08b1; no Fallout4.esm record or field touches it and we write none, so the player sneaks on 5 × Agility plus FO4 perks ✔ |
 | Detector's side | Perception lerp 10–90 | same lerp, same values | — |
-| Light | × fSneakLightMult 1.4 (cap 100 under Night Eye; no other cap read) | × 0.5 out / 0.33 in, + 15, cap 150 | FO4's, with the source's movement terms |
+| Light | × fSneakLightMult 1.4, [level](#light) at most 100 | × 0.5 out / 0.33 in, + 15, cap 150, indoor ambient − 25 | the source's |
 | Movement noise | boot weight 12 + 0.5 × body armor weight; running × 1.5 (master values) | 12 + 0.5 × equipped weight; running × 2 | FO4's weight term, the source's running × 1.5 |
 | Hostile on detection | combat list when noticed (> −20) and hostile | `ShouldAttack` (0xc7b260): reaction Neutral 0 / Enemy 1 / Ally 2 / Friend 3; Unaggressive attacks an Enemy only when a target flag (+0x43c bit 15 ◇ meaning) is set, Aggressive an Enemy, Very Aggressive an Enemy or Neutral; once hostile, anyone not Ally or Friend; teammates and commanded actors judge through their leader; guards check the player's crime; perk entry 7 can override; result cached ✔ code (◇ Frenzied is handled elsewhere) | Aggression, Confidence, Assistance, Aggro Radius from AIDT (`actor_data`, `aidt_tiers`, `aggro_radius`) |
 | `GetDetectionLevel` | 0 or 3 | absent | `IsDetectedBy × 3` (`script_convert/command_rows.py:990`) |
@@ -215,7 +236,8 @@ weight base (FNV boot weight, FO4 equipped weight) and the action noise.
   so does FNV (detected, player not sneaking, within 150; read in
   [dialogue start](fallout_dialogue_start.md)): no gap.
 - Light counts far less in FO4 indoors (× 0.33 + 15, cap 150) than in FNV
-  (× 1.4): dark rooms hide the player less.
+  (× 1.4). **Carried** (2026-12-13, [light](#light)): dark rooms hide the
+  player and lit ones show them as in FNV.
 - `GetDetectionLevel` conditions and scripts become 0 or 3 from
   `IsDetectedBy`, which matches FNV's only two stored values.
 - Unread on both sides: FNV's force greet in part, Find/Search/

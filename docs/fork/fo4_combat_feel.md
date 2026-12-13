@@ -139,8 +139,9 @@ After the play test:
   master over FalloutNV.exe's defaults, `fnv_settings`) for the settings
   the mechanics session found read by the same formula in both games
   ([found differences](fo4_found_differences.md#settings)):
-  - gore: `iCombatDismemberPartChance` 20 → 50, `iCombatExplodePartChance`
-    0 → 75, `iMessTorsoExplodeChance` 25 → 10 (D11);
+  - gore: `iCombatDismemberPartChance` 20 → 50, `iMessTorsoExplodeChance`
+    25 → 10 (D11). `iCombatExplodePartChance` is no longer carried: FO4 rolls
+    it flat, so own rigs have it in each part ([gore](fo4_own_rig.md#gore));
   - `fCombatPlayerLimbDamageMult` 1 → 0.5 (D12);
   - AP: `fAVDActionPointsBase` 60 → 65, `fAVDActionPointsMult` 10 → 3 (FNV)
     or 2 (FO3) (D15). FNV's `fActionPointsRestoreRate` is not carried: FO4
@@ -152,7 +153,11 @@ After the play test:
     `fSneakExteriorDistanceMult` 1.25 → 2, `fSneakSoundLosMult` 0.4 → 0.1,
     `fSneakRunningMult` 2 → 1.5, `fSneakLightMoveMult`/`RunMult` 0.2 / 0.4 →
     0.01 / 0.2 (`sneak_skill.DETECTION`;
-    [what we convert](../reference/fallout_detection.md#ours));
+    [what we convert](../reference/fallout_detection.md#ours)); light
+    (2026-12-13): `fSneakLightMult` 0.33 and `fSneakLightExteriorMult` 0.5 →
+    1.4, `fDetectionSneakLightMod` 15 → 0, `iLightLevelMax` 150 → 100 and
+    `iLightLevelInteriorMod` 25 → 0 (`sneak_skill.LIGHT_LEVEL`;
+    [light](../reference/fallout_detection.md#light));
   - kills (D18, built 2026-12-09, not played): `fXPDeathRewardHealthThreshold`
     0.25 → 0.40 from `iXPDeathRewardHealthThreshold` 40 (a percent,
     `PERCENT_CARRIED`), and `fXPModMult` 0.03 → 0 (`SOURCE_RULES`: FO3/FNV

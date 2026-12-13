@@ -11,10 +11,11 @@ import operator
 import struct
 from dataclasses import replace
 
-from fo4_import.base.install import source_walk
 from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.rig.behavior import BACK, DIRECTION_EVENTS, HIT_EVENT, STAGGER_EVENT, fire_start
+from fo4_import.rig import limbs
+from fo4_import.rig.limbs import covering, text
 from fo4_import.rig.table import weapon_node
 from fo4_import.spike.creature_attacks import ATKD, POWER, paced, weights
 from fo4_import.spike.records import pack_ctda
@@ -50,13 +51,9 @@ ACTIONS = {'ActionMoveStart': 'moveStart', 'ActionMoveStop': 'moveStop', 'Action
            'ActionInstantInitializeGraphToBaseState': 'g_InitializeGraphInstant'}
 #: Attack aim: the angle the attack strikes within (all of an own-rig creature's attacks).
 STRIKE_ANGLE = 35.0
-#: Body part data flags kept: hit reactions only (no severing, exploding or cripple geometry).
-PART_FLAGS_KEPT = 0x06
 BPND_FLAGS = 64
 #: BPND's Geometry Segment Index: the body mesh segment V.A.T.S. sees the part through.
 BPND_SEGMENT = 78
-#: FNV's BPND part type offset (signed: wbBodyLocationEnum, GetHitLocation's values).
-FNV_PART_TYPE = 5
 #: The crippled-limb actions a rig with hit reactions answers, as Create-a-Bot's: both send its hit reaction event.
 HIT_ACTIONS = ('ActionLimbCritical', 'ActionLegsCritical')
 #: The action a rig with a stagger answers.
@@ -74,10 +71,6 @@ TEMPLATE_KEYWORDS = ('ActorType', 'Anims')
 ATTACK_TAGS = (b'ATKD', b'ATKE', b'ATKT', b'ATKW', b'ATKS')
 #: BOD2's bit 0 biped slot; the slot a face screen takes (Eyes), so an equipped screen armor replaces the skin's.
 FIRST_SLOT, SCREEN_SLOT = 30, 47
-
-
-def text(d: bytes) -> str:
-    return d.rstrip(b'\0').decode('cp1252', 'replace')
 
 
 def zstr(sig: str, value: str) -> bytes:
@@ -198,37 +191,8 @@ def with_slots(rig, t: Templates):
 
 
 def fnv_parts(folder: str) -> list:
-    """(bone in lower case, part name or '', FNV part type) of each part of FNV's body part data on skeleton folder
-    `folder` (record_parts), in order."""
-    out = []
-    for rec, _ in source_walk(b'BPTD'):
-        subs = list(subrecords(rec.body))
-        if text(dict(subs).get(b'MODL', b'')).lower().replace('/', '\\').rpartition('\\')[0] == folder.lower():
-            out += record_parts(subs)
-    return out
-
-
-def record_parts(subs: list) -> list:
-    """(bone in lower case, part name or '', FNV part type) of each part in FNV BPTD fields `subs`."""
-    out, name, bone = [], '', ''
-    for tag, data in subs:
-        if tag == b'BPTN':
-            name = text(data)
-        elif tag == b'BPNN':
-            bone = text(data).lower()
-        elif tag == b'BPND' and bone:
-            out.append((bone, name, struct.unpack_from('<b', data, FNV_PART_TYPE)[0]))
-            name, bone = '', ''
-    return out
-
-
-def fnv_part_names(folder: str) -> dict:
-    """{bone (lower case): part name} of FNV's named body parts on skeleton folder `folder` (fnv_parts), first wins."""
-    out = {}
-    for bone, name, _ in fnv_parts(folder):
-        if name:
-            out.setdefault(bone, name)
-    return out
+    """(bone in lower case, name, FNV part type) of limbs.fnv_parts(`folder`)."""
+    return [(p.bone, p.name, p.kind) for p in limbs.fnv_parts(folder)]
 
 
 def localized(data: bytes, strings: dict) -> str:
@@ -236,14 +200,12 @@ def localized(data: bytes, strings: dict) -> str:
     return strings.get(struct.unpack('<I', data)[0], b'').decode('cp1252', 'replace') if len(data) == 4 else text(data)
 
 
-def covering(bone: str, table: dict, parents: dict):
-    """`table`'s value (keyed by lower-case bone: an FNV part's name or type) for the FNV part covering `bone`: the
-    nearest of it and its ancestors (`parents`) in `table`; None when none is."""
-    while bone:
-        if bone.lower() in table:
-            return table[bone.lower()]
-        bone = parents.get(bone)
-    return None
+#: A template part's fields left empty: its limb model's textures, its twist bone.
+BLANK_FIELDS = {b'NAM5': pack_subrecord('NAM5', b''), b'DNAM': zstr('DNAM', '')}
+
+
+#: A template part's fields naming a node.
+NODE_FIELDS = (b'BPNT', b'NAM4', b'ENAM', b'FNAM')
 
 
 def part_bone(rig, node: bytes) -> str:
@@ -263,54 +225,58 @@ def template_parts(rig, t: Templates) -> list:
     return out
 
 
-def bone_segments(rig, t: Templates, bones: list) -> list:
-    """The body mesh segment of each of `bones` (skeleton_bones'): the template part's covering it, else the one
-    covering the rig's default part; a part on segment 0 (empty, as vanilla's) covers nothing.
-    See: docs/fork/fo4_own_rig.md#segments
-    """
-    table = {}
-    for _, bone, segment in template_parts(rig, t):
-        if segment:
-            table.setdefault(bone.lower(), segment)
-    parents = {b.name: bones[b.parent].name for b in bones if b.parent >= 0}
-    rest = covering(rig.default_part, table, parents) or 0
-    return [covering(b.name, table, parents) or rest for b in bones]
+def part_groups(subs: list) -> tuple:
+    """(the fields of a template's body part data `subs` before its parts, [each part's fields])."""
+    head, groups = [], []
+    for tag, data in subs:
+        if tag == b'BPTN' or tag == b'BPNN' and not (groups and all(g != b'BPNN' for g, _ in groups[-1])):
+            groups.append([])
+        (groups[-1] if groups else head).append((tag, data))
+    return head, groups
 
 
 def body_parts(fid: int, rig, t: Templates, made: dict) -> bytes:
-    """The template's body part data on the creature's bones (`made`: write()'s parents and Fallout4.esm strings):
-    each part named as FNV names the part covering its bone (covering), else as the template names it; no limb
-    models, hit reactions only.
+    """The template's body part data on the creature's bones, each part on its FNV part's node with FNV's severing and
+    exploding (`made`: write()'s limbs, gore, parents, strings and sections), then the parts only FNV has, cut as a
+    front leg, when the first body has their section.
     See: docs/fork/fo4_own_rig.md#body-parts
     """
     rec, subs = t.get(b'BPTD', rig.template['parts'])
-    node = lambda d: part_bone(rig, d)
-    names, template = fnv_part_names(rig.folder), ''
-    blank = {b'NAM1': zstr('NAM1', ''), b'NAM5': pack_subrecord('NAM5', b''), b'DNAM': zstr('DNAM', ''),
-             b'EDID': zstr('EDID', f'{rig.project}BodyPartData'),
+    head, groups = part_groups(subs)
+    named = {b'EDID': zstr('EDID', f'{rig.project}BodyPartData'),
              b'MODL': zstr('MODL', rig.path('CharacterAssets', 'skeleton.nif'))}
-    out = b''
-    for tag, data in subs:
-        if tag == b'BPTN':
-            template = localized(data, made['strings'])
-            continue
-        shown = covering(node(data), names, made['parents']) or template or node(data) if tag == b'BPNN' else ''
-        out += _part_field(tag, data, node, shown) or blank.get(tag) or pack_subrecord(tag.decode(), data)
+    out = b''.join(named.get(tag) or pack_subrecord(tag.decode(), data) for tag, data in head)
+    found, kinds = made['limbs'], {dict(group)[b'BPND'][BPND_FLAGS + 1]: group for group in groups}
+    at = {kind: bone for kind, bone, _ in found.placed}
+    for kind, group in kinds.items():
+        out += _part_fields(rig, group, (at.get(kind, ''), found.taken.get(kind), None), made)
+    for part, bone, kind in found.added:
+        if part.kind in made['sections']:
+            leg = limbs.RIGHT_LEG if part.kind in limbs.RIGHT else limbs.LEFT_LEG
+            out += _part_fields(rig, kinds[leg], (bone, part, kind), made)
     return pack_fo4_record('BPTD', fid, rec.flags, out)
 
 
-def _part_field(tag: bytes, data: bytes, node, shown: str) -> bytes:
-    """A template part's field on the creature: its node (BPNN, after the part's name `shown`) and the node
-    fields on its bones (`node`), its flags cut to hit reactions; b'' for any other field."""
-    if tag == b'BPNN':
-        return zstr('BPTN', shown) + zstr('BPNN', node(data))
-    if tag in (b'BPNT', b'NAM4', b'ENAM', b'FNAM'):
-        return zstr(tag.decode(), node(data))
-    if tag != b'BPND':
-        return b''
-    nd = bytearray(data)
-    nd[BPND_FLAGS] &= PART_FLAGS_KEPT
-    return pack_subrecord('BPND', bytes(nd))
+def _part_fields(rig, group: list, on: tuple, made: dict) -> bytes:
+    """Template part `group`'s fields on the creature: `on` is (its bone, the FNV Part it stands for or None, the
+    FO4 type of a part only FNV has or None). It is named as FNV names the part covering its bone, else as the template names it."""
+    bone, part, added = on
+    fields, names = dict(group), {p.bone: p.name for p in reversed(made['fnv']) if p.name}
+    nodes = {tag: zstr(tag.decode(), part_bone(rig, fields[tag])) for tag in NODE_FIELDS if tag in fields}
+    own = {b'BPNT', b'NAM4'} if added is not None else {b'NAM4'} if part is not None and part.kind != limbs.TORSO else set()
+    nodes.update({tag: zstr(tag.decode(), bone) for tag in own | {b'BPNN'} if tag in fields})
+    data = fields[b'BPND']
+    gore = {b'BPND': pack_subrecord('BPND', made['gore'].bpnd(data, part, added) if part else _without_gore(data)),
+            b'NAM1': zstr('NAM1', made['gore'].model(part) if part else '')}
+    new = {**BLANK_FIELDS, **nodes, **gore}
+    template = localized(fields.get(b'BPTN', b''), made['strings'])
+    out = zstr('BPTN', covering(bone, names, made['parents']) or template or bone)
+    return out + b''.join(new.get(tag) or pack_subrecord(tag.decode(), data) for tag, data in group if tag != b'BPTN')
+
+
+def _without_gore(data: bytes) -> bytes:
+    """Template BPND `data` with only its hit reactions."""
+    return data[:BPND_FLAGS] + bytes((limbs.gore_flags(data[BPND_FLAGS], None),)) + data[BPND_FLAGS + 1:]
 
 
 def body_path(rig, body: str) -> str:
@@ -480,10 +446,10 @@ def actions(rig) -> dict:
 
 
 def write(writer, rig, t: Templates, made: dict) -> int:
-    """Add the creature's race, body parts, default skin (its first body), movement type and IDLEs to `writer`;
-    the race's FormID. `made` holds name, body, speeds ((walk, run, back) root speed), share (of power attacks),
-    footsteps (whether the skin keeps the template's footstep set), screen (its face screen's file or None), flags
-    and kind (race()), parents (bones'), strings (Fallout4.esm's)."""
+    """Add the creature's race, body parts, default skin (its first body), movement type and IDLEs to `writer`; the
+    race's FormID. `made` holds name, body, speeds ((walk, run, back) root speed), share (of power attacks), footsteps
+    (whether the skin keeps the template's footstep set), screen (its face screen's file or None), flags and kind
+    (race()), parents (bones'), strings (Fallout4.esm's) and body_parts' fnv, limbs, gore and sections."""
     ids = {k: writer.derive_formid(SITE, f'{rig.folder} {k}') for k in ('race', 'parts', 'movement', 'unarmed')}
     writer.add_record('WEAP', unarmed(ids['unarmed'], rig, t))
     ids['name'] = made['name']

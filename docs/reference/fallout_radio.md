@@ -15,7 +15,7 @@ signal ramp (0x8e7650), signal-found notice and radius-0 rule ✔.
 |---|---|---|
 | A station is a TACT flagged Radio Station (0x20000), optionally Non-Pipboy and Cont. Broadcast; each placed ref has XRDO: radius, range type (Radius, Everywhere, Worldspace + linked interiors, Linked interiors, Current cell), static %, position ref | xEdit `wbDefinitionsFNV.pas:4904, 7650` | ✔ |
 | In range, per type: Radius by straight distance outdoors, **by path distance through doors from an interior**; Everywhere always; Worldspace its worldspace and interiors reaching it; the cell types by cell. A disabled station is skipped only while the player is in a worldspace | `FindRadioStations` 0x4ff1a0 (`bgstalkingactivator.cpp:38–163`) | ✔ |
-| **Signal** (Radius only): s = 1 − static% ÷ 100, or 1 − `fRadioStaticAtOuterRadiusPct:Audio` (INI, default **0.1** in FO3's exe at 0x11148f4; neither game's `Fallout_default.ini` overrides it) **when static% is 0**, so the fade starts at 0.9 r; power = 100 − (d/r − s) ÷ (1 − s) × 100 past s | `UpdateRadioSignals` 0x833d00 (`falloutradio.cpp:598–627`) | ✔ |
+| **Signal** (Radius only): s = 1 − static% ÷ 100, or 1 − `fRadioStaticAtOuterRadiusPct:Audio` (INI, default **0.1** in both exes (FO3 0x11148f4, FNV 0x101e2bc); neither game's `Fallout_default.ini` overrides it) **when static% is 0**, so the fade starts at 0.9 r; power = 100 − (d/r − s) ÷ (1 − s) × 100 past s | `UpdateRadioSignals` 0x833d00 (`falloutradio.cpp:598–627`) | ✔ |
 | First found: `UIRadioSignalFound` sound and a message | | ✔ / ◇ text |
 | Content: the station talks to itself; RadioHello ◇ (type 7) unless a topic is given; songs are INFO responses | 0x837060, 0x8372e0 | ✔ |
 
@@ -28,26 +28,48 @@ Pip-Boy); FO3 49 / 22 (2, 19), 24 placed (21 Pip-Boy) ✔.
 distance, Ignores Distance Checks; 70 vanilla refs ✔. Receivers and Diamond
 City Radio as in [fo4_radio.md](../fork/fo4_radio.md).
 
-## Ours
+### <a id="fo4-signal"></a>The signal
 
-`radio.xrdo_data`: Radius → min weak r × (1 − static %), max r ✔ (the
-engine's ramp when static % > 0); local types → their cell, 17,800 reach;
-**any other type or radius ≤ 0 → Ignores Distance Checks** ✔ code.
+0xbe6b30 (Ghidra) gives each receiver and transmitter a signal ✔:
+
+- Ignores Distance Checks: 1, at any distance, in any worldspace.
+- Same interior, or the same worldspace (a child worldspace counts as its
+  parent): the straight distance d between them.
+- Otherwise: d is the length of a path through doors (0xbe5c80 asks the path
+  finder, one search a frame; 0xbe26e0 reads the result), so an interior
+  hears a nearby outdoor station as in FNV, and a place no door leads to
+  hears nothing.
+- Signal = (d − max) ÷ (min − max), kept within 0 and 1; within max it is at
+  least fRadioMinSignalLevel **0.05**. Past max it is not heard.
+
+**Min and max must differ.** When they are equal the division gives −∞
+within reach, so every listener gets the 0.05 minimum, even beside the
+transmitter. No working vanilla reference has them equal: a sharp edge is
+max − 1 (4999 / 5000, 512 / 513; census of Fallout4.esm's XRDO).
+
+## <a id="ours"></a>Ours
+
+`radio.xrdo_data`: Radius → min weak r × (1 − static %), 0.9 r without
+static, max r ✔ (the engine's ramp); local types → their cell, 17,799 to
+17,800; Worldspace → 999,999 to 1,000,000; Everywhere → Ignores Distance
+Checks ✔ code. Until 2026-12-13 static 0 and the local types wrote equal
+distances, so FO4 played them at its weakest signal throughout
+([above](#fo4-signal)): 3 Radius stations (`MS16Vault101ExternalRadio`,
+`MS18RadioSignal`, Repcon's outdoor one) and 7 local ones (FO3's two Vault
+101 PA references, `MQ04RadioBroadcast`, two `HD00HouseRadio`; FNV's Repcon
+and Ultra-Luxe). Not played.
 
 | Gap | Note |
 |---|---|
-| **Static 0 % on a Radius station**: min = max = r, a hard cut | FO3 `MS16Vault101ExternalRadio` (25,000), `MS18RadioSignal` (7,000), FNV `RepconRadioStation`; the engine fades them by the INI setting |
-| **`MuseumTech01Talker` (FO3, Radius, radius 0)** is heard everywhere | the engine never hears it (distance < 0) ◇ placed |
-| Worldspace type → everywhere | 0 refs in either master; DLCs not censused |
-| Interior distance | FNV paths through doors; **FO4 uses straight-line distance** to the listener (0x1644c60), muting at the max distance and feeding X3DAudio; no door pathing ✔, no occlusion setting found ◇: a radio is heard through walls at its straight-line distance |
+| A local station near a door | FNV keeps it to interiors; FO4 also follows doors, so it can reach outdoors within 17,800 of path |
+| A radio's own sound | 0x1644c60 measures the straight line from a playing radio to the listener, so a radio is heard through walls ✔; this is the sound, not the signal |
 | TACT Radio Template (INAM), Cont. Broadcast | not handled; no engine use of Cont. Broadcast found |
 
 ## Summary for the run session
 
-1. **Radius stations with 0 % static cut off hard** (Vault 101 external
-   radio, MS18 signal, Repcon). Lever: when static is 0, use a fixed ramp
-   fading over the last 10 % of the radius (the INI default 0.1).
-2. **FO3's MuseumTech01Talker (radius 0) plays everywhere**; FNV never
-   hears it. Lever: radius ≤ 0 on a Radius station → not a broadcaster.
-3. Worldspace stations would be heard in every worldspace (none in the
-   masters today).
+1. **Stations without static, and local ones, played at FO4's weakest
+   signal** (10 references). Fixed in code ([ours](#ours)).
+2. `MuseumTech01Talker` (radius 0) is no gap: its talking activator is not
+   flagged Radio Station, so it gets no transmitter.
+3. The Pitt's `DLC01AshurSpeakers` (Worldspace) was heard in every
+   worldspace. Fixed in code.

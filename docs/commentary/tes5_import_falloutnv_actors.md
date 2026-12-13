@@ -167,10 +167,17 @@ attacked with no warning, [D3](../fork/fo4_found_differences.md#d3)):
   (2 by default).
 - The multiplier is 0.25 in both exes and **0.5 in Fallout3.esm and
   FalloutNV.esm**.
-- In game (2026-12-06, `zz_mechanics/01_aggro_warns`, a radroach 200 units
-  from the player): neither TTW nor ours attacks at once. TTW's roach also
-  sat about 100 units away for 14 s without attacking, so the "attacks at
-  once inside radius × multiplier" step above is not confirmed.
+- <a id="aggro-case"></a>**Not settled in game.** `zz_mechanics/01_aggro_warns`
+  failed in every run of ours up to 2026-12-13, before and after the fix
+  below, but it could not tell. `player.setpos` never moved the player in our
+  game: the traces hold them at (15, −14) for the whole check while the roach
+  wandered 150 to 315 units off. And nothing checked that the roach saw the
+  player, which starts the warnings in both games. It often does not: told to
+  fight, it searched for 12 s with the player standing still 36 units away.
+  TTW's roach, about 100 units away for 14 s without attacking, fits that too.
+  The case now places the roach in view and checks `GetDetected` first, and
+  `aggro_attacks` tests the attack at once inside radius × multiplier. Neither
+  has run.
 
 `aggro_radius` writes **Warn = Attack = the radius × that setting, and
 Warn/Attack = the radius**, the setting read as the game reads it
@@ -179,7 +186,13 @@ Warn/Attack = the radius**, the setting read as the game reads it
 - FO4 starts combat at once inside Attack. Otherwise it runs its own Guard
   package with three spheres around the actor, one per radius (0x140c6a140;
   each radius under fAIDistanceRadiusForceToMinLocation 25 becomes
-  fAIDistanceRadiusMinLocation 100, 0x14021f670).
+  fAIDistanceRadiusMinLocation 100, 0x14021f670). Each sphere is as high as
+  its radius, at least fAIMinLocationHeight 100. The start (0x140d2c3c0) runs
+  when a detection of the target comes in, and fails unless the actor's
+  current package has the interrupt flag Aggro Radius Behavior (0x40, read at
+  0x140c99290); `_pkdt` keeps it ([behavior flags](../fork/fo4_pipeline.md)),
+  and both of `CrRadroach`'s built packages have it ✔. The Guard package ends
+  once the target has gone undetected for fWarningTimer 5 s (0x140d0df10).
 - <a id="warn-sphere-never-counts"></a>✔ In the Guard rule (0x140d236c0)
   only a warning given **outside the Warn sphere** counts: it sets a flag,
   and the count goes up fWarningWarnTimer 1 s later. A warning inside the
@@ -190,8 +203,9 @@ Warn/Attack = the radius**, the setting read as the game reads it
   past Attack.
 - The first version (2026-12-06) wrote Warn = Warn/Attack = the radius: every
   warning landed inside Warn, nothing counted, and the radroach of
-  `zz_mechanics/01_aggro_warns` (200 units off, radius 256) never attacked
-  in 3 runs ([D3](../fork/fo4_found_differences.md#d3)). Warn = 0 like
+  `zz_mechanics/01_aggro_warns` never attacked
+  ([D3](../fork/fo4_found_differences.md#d3)), though [that case could not
+  tell](#aggro-case). Warn = 0 like
   vanilla's 34 (0, 3000, 1024) NPCs would still leave a ring that never
   counts between Attack and the 100-unit floor for radii under 200 (FO3 3
   actors, FNV 28); Warn = Attack builds the same sphere as Attack, so none.

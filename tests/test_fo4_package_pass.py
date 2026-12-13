@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from fo4_import.spike import acquire as AQ
 from fo4_import.spike import creatures as CRE
 from fo4_import.spike import npcs as NP
+from fo4_import.spike import package_fallback as FB
 from fo4_import.spike import packages as PK
 from fo4_import.spike import script_use_weapon as UW
 from tes5_import.base.tes5_reader import subrecords
@@ -209,12 +210,63 @@ def test_a_creature_gets_its_packages_and_override_list():
     creatures = CRE.Creatures.__new__(CRE.Creatures)
     creatures.records = {}
     creatures.builder = SimpleNamespace(packages=SimpleNamespace(
-        combat_edit=lambda rec, ai: asked.append((rec, ai)) or (lambda subs: subs + pack_subrecord('ECOR', bytes(4)))))
+        combat_edit=lambda rec, ai: asked.append((rec, ai)) or (lambda subs: subs + pack_subrecord('ECOR', bytes(4))),
+        fallback_edit=lambda rec, made: None))
     rec = {'FormID': '00000030', 'AIDT.Confidence': '0'}
     body = pack_subrecord('AIDT', bytes(4))
     tags = [t for t, _ in subrecords(creatures._packages(rec, [0x10])(body))]
     assert tags == [b'AIDT', b'PKID', b'ECOR'] and asked == [(rec, rec)]
     assert [t for t, _ in subrecords(creatures._packages(rec, [CRE.SANDBOX])(body))] == [b'AIDT', b'PKID']
+
+
+def test_an_actor_whose_packages_can_all_fail_keeps_the_last_one():
+    """Its DPLT is FO4's list with the last package a copy valid only while none of the actor's packages runs; an
+    actor with a package nothing rules out keeps the stand-in's list.
+    See: docs/fork/fo4_pipeline.md#package-fallback
+    """
+    packages, added = _combat_packages()
+    packages.fallbacks = FB.Fallbacks(packages.builder)
+    master = pack_subrecord('EDID', b'D\0') + pack_subrecord('PSDT', bytes(12)) + pack_subrecord('PKCU', bytes(12))
+    packages.fallbacks.vanilla = [0x66513], master
+    packages.packs = {'10': {'PKDT.Type': '12', 'PSDT.Time': '8'}, '11': {'PKDT.Type': '12', 'PSDT.Time': '-1'},
+                      '12': {'PKDT.Type': '6', 'ConditionCount': '1'}}
+    packages.made = {'10': 0x10, '11': 0, '12': 0x12}
+    actor = {'FormID': '00000020', 'EditorID': 'A', 'AIPackageCount': '3',
+             'AIPackage[0]': '10', 'AIPackage[1]': '11', 'AIPackage[2]': '12'}
+    body = pack_subrecord('DPLT', bytes(4)) + pack_subrecord('DOFT', bytes(4)) + pack_subrecord('QNAM', bytes(4))
+    out = list(subrecords(packages.fallback_edit(actor, [0x10, 0x12])(body)))
+    assert out[:2] == [(b'DOFT', bytes(4)), (b'DPLT', struct.pack('<I', 0x901))]
+    (_, pack), (_, flst) = added
+    tests = [struct.unpack('<B3xfH2xI', d[:16]) for t, d in subrecords(pack[24:]) if t == b'CTDA']
+    assert tests == [(0, 0.0, 161, 0x10), (0, 0.0, 161, 0x12)]
+    assert [t for t, _ in subrecords(pack[24:])] == [b'EDID', b'PSDT', b'CTDA', b'CTDA', b'PKCU']
+    assert [struct.unpack('<I', d)[0] for t, d in subrecords(flst[24:]) if t == b'LNAM'] == [0x66513, 0x900]
+    packages.fallback_edit(actor, [0x10, 0x12])
+    packages.made['11'] = 0x11
+    assert len(added) == 2 and packages.fallback_edit(actor, [0x10, 0x11, 0x12]) is None
+    assert packages.fallback_edit(actor, []) is None
+
+
+def test_what_rules_a_package_out():
+    """A schedule, a condition, Once Per Day, a greeting or a linked reference does; a bare sandbox never fails."""
+    assert PK.always_valid({'PKDT.Type': '12', 'PSDT.Time': '-1', 'PSDT.Date': '0', 'PKDT.Flags': '4'})
+    for gate in ({'PSDT.Time': '8'}, {'PSDT.Month': '3'}, {'PSDT.Date': '1'}, {'ConditionCount': '1'},
+                 {'PKDT.Flags': '1024'}, {'PKDT.Type': PK.FNV_DIALOGUE}, {'PLDT.Type': PK.NEAR_LINKED}):
+        assert not PK.always_valid({'PKDT.Type': '12', **gate})
+
+
+def test_must_reach_location_holds_a_travel_and_an_hour_without_a_length_lasts_one():
+    """FO4 ignores Must Reach Location: a Travel without a duration gets Must Complete, one with a window (or a
+    chat) does not. Continue If PC Near is copied. A set hour with duration 0 gets FNV's one hour.
+    See: docs/fork/fo4_pipeline.md#package-holds
+    """
+    vanilla = struct.pack('<I4BHH', 0, 18, 0, 0, 0, 0, 0)
+    rec = {'PKDT.Type': PK.FNV_TRAVEL, 'PKDT.Flags': str(PK.MUST_REACH | 0x200)}
+    flags = [struct.unpack_from('<I', PK._pkdt(PK.held_on_the_way({**rec, **more}), vanilla, 0))[0]
+             for more in ({}, {'PSDT.Duration': '2'}, {'PKDT.Type': PK.FNV_DIALOGUE})]
+    assert flags == [PK.MUST_COMPLETE | 0x200, 0x200, 0x200]
+    assert [PK.minutes({'PSDT.Time': t, 'PSDT.Duration': d}) for t, d in (('23', '0'), ('-1', '0'), ('8', '2'))] == [
+        60, 0, 120]
 
 
 def test_a_package_near_the_linked_reference_needs_one():

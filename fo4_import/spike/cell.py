@@ -55,6 +55,7 @@ from fo4_import.spike.attach import ObjectScripts
 from fo4_import.spike.conversation import Conversations, Hub, hub, opener_forms, outside_lines
 from fo4_import.spike.furniture import enter_motions, furniture, furniture_idles, markers
 from fo4_import.spike.furniture_poses import FurniturePoses
+from fo4_import.spike.nav_islands import islands
 from fo4_import.spike.navmesh import navi, navmeshes
 from fo4_import.spike.exterior import Exterior, drop_land
 from fo4_import.spike.idles import Idles
@@ -761,10 +762,17 @@ def _imagespace(builder: CellBuilder, export_dir: Path, cell: dict, base_body: b
 
 @timed('navmesh')
 def _navmesh(builder: CellBuilder, export_dir: Path, pathing: dict, ids: dict) -> dict:
-    """{FNV cell: FO4 NAVM records} of the FNV navmeshes in `pathing`'s cells, linked and registered in NAVI;
-    each door's navmesh triangle in `builder.door_links`."""
-    recs = [r for r in export_records(export_dir, 'NAVM') if r.get('DATA.Cell') in pathing]
-    records, infos, builder.door_links = navmeshes(recs, pathing, ids, builder.fnv_id)
+    """{FNV cell: FO4 NAVM records} of the FNV navmeshes in `pathing`'s cells, linked (to the built masters' beside
+    them too) and registered in NAVI; each door's navmesh triangle in `builder.door_links`.
+    See: docs/fork/fo4_pipeline.md#navmesh-master-links
+    """
+    recs, beyond = [], []
+    for rec in export_records(export_dir, 'NAVM'):
+        (recs if rec.get('DATA.Cell') in pathing else beyond).append(rec)
+    held = builder.in_masters or ()
+    beyond = [r for r in beyond if builder.ids.held(int(r['FormID'], 16)) in held]
+    records, infos, builder.door_links = navmeshes(recs, beyond, pathing, ids, builder.fnv_id,
+                                                   islands(export_dir))
     if infos:
         builder.writer.add_record('NAVI', navi(builder.fo4, infos))
         builder.counts['NAVM'] += len(recs)
