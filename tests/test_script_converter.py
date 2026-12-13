@@ -972,6 +972,19 @@ End
         assert ('GetBaseObject() as Door' in result) is not fallout
         assert ('Event OnClose' in result) is not fallout
 
+    @pytest.mark.parametrize('extra', ['', 'Begin GameMode\n  set used to 0\nEnd\n',
+                                       'Begin OnLoad\n  set used to 0\nEnd\n'])
+    @pytest.mark.parametrize('papyrus, blocked', [('fallout4', ('OnLoad', 'OnInit')), ('skyrim', ('OnLoad',))])
+    def test_fallout4_blocks_activation_before_the_cell_loads(self, converter, monkeypatch, papyrus, blocked, extra):
+        """A panel activated from another cell must already be blocked, or a pair of activate parents loops (D64)."""
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', papyrus)
+        converter.xref._is_fallout = True
+        source = f'ScriptName PanelScript\nshort used\nBegin OnActivate\n  set used to 1\nEnd\n{extra}'
+        lines = converter.convert_standalone('PanelScript', source, 'ObjectReference', 'PanelScript').split('\n')
+        first = [lines[i - 1] for i, line in enumerate(lines) if line.strip() == 'BlockActivation(true)']
+        assert sorted(first) == sorted(f'Event {event}()' for event in blocked)
+        assert all(lines.count(f'Event {event}()') == 1 for event in blocked)
+
     def test_a_talkers_activation_opens_its_greeting_on_fallout4(self, converter, monkeypatch):
         """An intercom's bare Activate and a trigger's `<intercom>.activate player` open the GREETING talk scene."""
         monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')

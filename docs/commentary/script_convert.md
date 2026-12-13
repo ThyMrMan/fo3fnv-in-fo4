@@ -4291,6 +4291,32 @@ toggled a jukebox off and straight back on, so it could not be turned off
 top-level bare `activate`; a consuming body keeps it, as `DefaultActivate` after
 `BlockActivation`.
 
+<a id="block-before-load"></a>**Fallout 4 blocks activation in `OnInit` as well
+as `OnLoad`** (found difference D64; not built, not played). An `OnActivate`
+block replaces the default activation, and vanilla's
+`defaultBlockActivation.psc` blocks it in `OnLoad`, which never runs for a
+reference whose cell has not loaded. A script can still activate that
+reference from another cell, and then the default activation ran too:
+
+- The default activation activates the reference's activate children
+  (`0x1405144b0` calls `0x1405650f0`, FO4 1.11), and FO4 has no guard against
+  a loop. Only a blocked reference stops one. FNV runs a scripted reference's
+  script in place of the default and caps the nesting at 5 (`0x00573170`,
+  `g_iActRecursion`).
+- Broken Steel authors four loops, each a force field panel and its dummy that
+  are each other's activate parent (`4C57`/`5791`, `4C41`/`5790`,
+  `285D`/`9AD6`, `7CD8`/`7CE2`). The other 15 FO3/FNV plugins have none.
+- `setstage DLC03EnclaveBase 50` with the player in Vault 101 activated
+  `4C57`. The two activated each other until the dummy was freed while still in
+  use, and the game crashed calling through it. A reference count is 10 bits
+  (`& 0x3ff`) and each pass holds one more, so the count most likely
+  overflowed; the crash log's 4 KB of stack is too short to count the passes.
+
+The FO4 CK wiki has `OnInit` run at game start for a persistent reference (all
+eight are) and other scripts' calls wait for it. `OnLoad` keeps its call for
+saves made before this, whose `OnInit` has already run. Skyrim output is
+unchanged.
+
 **`TES4Polyfill.EnterOblivionGate` was never emitted.** The gate's identity is
 known only on the authored line that discards it (`set MQ00.nearOblivionGate
 to 0`), so the capture must precede the body. Re-added as

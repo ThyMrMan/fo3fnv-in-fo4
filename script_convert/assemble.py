@@ -1396,24 +1396,25 @@ def fall_damage(conv, extends: str, body: list) -> list:
 def block_activation(conv, tree, extends: str, body: list) -> list:
     """Block default activation for a script whose OnActivate CONSUMES it.
 
-    TES4's contract: the PRESENCE of an OnActivate block REPLACES the default
-    activation.  Papyrus runs both unless the script says otherwise, so a door
-    with a consuming OnActivate would open AND run its script.
-
-    Vanilla defaultBlockActivation.psc applies the call from OnLoad ("block
-    activation upon loading"), so it rides an existing OnLoad when the
-    lifecycle phase emitted one -- inserted before any gating If, since
-    blocking must be unconditional -- and otherwise gets an OnLoad of its own.
+    TES4's contract: an OnActivate block REPLACES the default activation, and
+    Papyrus runs both unless told otherwise. The call comes first in OnLoad,
+    ahead of any gate, as vanilla's defaultBlockActivation.psc. Fallout 4 also
+    blocks in OnInit, before the cell has ever loaded.
+    See: docs/commentary/script_convert.md#block-before-load
     """
-    if extends not in ('ObjectReference', 'Actor'):
+    if extends not in ('ObjectReference', 'Actor') or not _consumes_activation(conv, tree):
         return body
-    if not _consumes_activation(conv, tree):
-        return body
-    for i, line in enumerate(body):
-        if line.strip() == 'Event OnLoad()':
-            return body[:i + 1] + ['  BlockActivation(true)'] + body[i + 1:]
-    return body + ['Event OnLoad()', '  BlockActivation(true)', 'EndEvent', '']
+    for opener in ('Event OnLoad()', 'Event OnInit()') if is_fallout4() else ('Event OnLoad()',):
+        body = _first_in_event(body, opener, '  BlockActivation(true)')
+    return body
 
+
+def _first_in_event(body: list, opener: str, line: str) -> list:
+    """`line` as the first statement of the event `opener` starts, added when the script has none."""
+    for i, have in enumerate(body):
+        if have.strip() == opener:
+            return body[:i + 1] + [line] + body[i + 1:]
+    return body + [opener, line, 'EndEvent', '']
 
 
 def _guarded(conv, block, body: list) -> list:
