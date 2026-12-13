@@ -99,11 +99,20 @@ cases, corrected), D7 and D8 with a pistol (Lucas never equipped it), D64
 
 <a id="to-sort"></a>**Still to sort:**
 
-- Two timers run on an object the game has let go ("no native object bound"):
-  `MQ01SarahLyonsSCRIPT.OnTimer` (FreeformPowerArmor stage 10) and
-  `FFETriggerScript.OnTimer` (MS08 stage 200).
 - 7 talks in `fo3_story` and 9 in `fo3_side` listed no choices (D78).
 - Jericho's missing reply after a lost challenge (D86).
+
+<a id="late-timers"></a>**Sorted: two timers on an object the game has let
+go** ("no native object bound"; read by the Found-Difs session 2026-12-13).
+`MQ01SarahLyonsSCRIPT.OnTimer` (FreeformPowerArmor stage 10) and
+`FFETriggerScript.OnTimer` (MS08 stage 200) are one harmless error: a GameMode
+timer's last tick after the player has left. `SafeGameModeGate` calls
+`IsAttached` on a cell that is gone and gets False, so the timer is not set
+again until OnCellAttach or OnLoad starts it. That is read from the script, not
+watched. The December logs hold 271 of them. `check errors` now leaves out this
+one stack ([late ticks](fo4_test_layers_plan.md#late-ticks)); the script change
+that stops the error stays planned (cost item 2 of
+[script functions](fo4_plan_script_functions.md)).
 
 <a id="ms16-ms18"></a>**Sorted: MS16 to MS18, the tests' own faults** (read
 by the Found-Difs session 2026-12-13; no conversion fault found, one lead,
@@ -137,21 +146,29 @@ Rory (MQ07 stage 80) and Amata (MS16 stage 200) have no Death line for
 another reason: both are essential, in Fallout 3's records too, until a script
 calls `SetEssential 0`, so `.kill` can't kill them.
 
-<a id="route-tool-faults"></a>**Test tool faults behind these, not fixed:**
+<a id="route-tool-faults"></a>**Test tool faults behind these, fixed
+2026-12-13, not yet run in the game:**
 
-- `fo4_story_moves.sight` takes the first prompt of any object, so E can land
-  on a bed or a door; it should want the target's own name.
-- `fo4_route_steps.object_steps` takes the first reference for `activate` (the
-  wrong pod) and the first base for `take` (the unplaced violin case).
-- Endings that exclude each other need a fresh save each, and people a later
-  stage needs must stay alive.
-- Other quests' variables, skills and items a stage needs are not set up.
-- The `kill` step of `object_steps` runs from wherever the player stands; it
-  should go to the target first and accept any open box
-  ([why](#kill-from-afar)).
+- E goes only on a prompt holding the target's name
+  ([named prompt](fo4_story_tests.md#named-prompt)).
+- `activate` takes the reference a script names, `take` what can be carried
+  ([named references](fo4_test_layers_plan.md#named-refs)).
+- A stage that excludes an earlier one, or needs someone an earlier one
+  killed, starts from the save again
+  ([fresh save](fo4_test_layers_plan.md#fresh-save)): 15 stages of Fallout 3,
+  57 of New Vegas.
+- Other quests' stages, items, skills, Speech for challenges, variables and the
+  player's cell are set first
+  ([stage setup](fo4_test_layers_plan.md#stage-setup)).
+- A kill goes to its target, and no talk's need is met by one
+  ([kill](fo4_test_layers_plan.md#kill-near)).
+- Harmless late timer ticks are no error.
 
-Until these are fixed, round 2's reruns of MS16 and MS17 fail the same way at
-these stages.
+The generated cases were made again with them; the hand-edited ones were left
+(MQ04, MQ05, MQ11, the three New Vegas ones, DLC01Quest01, DLC03WQ01,
+DLC04FF03). Still not set by the tests, so these stages can fail in round 2:
+MS16 210, 215 and 240 (the script's own `Finish`), MS18 10 (Reilly's coma:
+Doctor Barrows or Medicine 60), 40 and 50 (the elevator, five dead mutants).
 
 Many failed talks in the story and side jobs are the test generator's: it
 took a line that needs something the case never set. Fixed

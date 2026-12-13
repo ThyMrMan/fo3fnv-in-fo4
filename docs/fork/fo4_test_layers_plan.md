@@ -818,6 +818,42 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   `MS03a1` back to 2 ("ready to report"). She then answered about food
   again (0002F061), and the stage never came: most of MS03's failed checks
   in the 2026-12-13 run are this fault of the test's.
+- <a id="named-refs"></a>**The right one of several (2026-12-13).** When an
+  object script sits on several placed references, the route takes first those
+  a source script names (MS16 20: the script arms tranquility pod `000B5544`,
+  not the first one placed). Of a `take` route's bases only what can be
+  carried counts, the placed ones first: MS17 50's script sits on the violin
+  (MISC `000033FF`) and on an unplaced activator.
+- <a id="kill-near"></a>**A kill goes to its target.** The route moves the
+  player to the target and takes up any open box before `.kill`. Killed from
+  another cell, an actor's OnDeath did not run (MS02 stage 90,
+  [round 1](fo4_test_round_plan.md#kill-from-afar)). A talk's need is never met
+  by a kill: the console sets it instead (MS18: killing Brick for a variable
+  turned the Rangers hostile).
+- <a id="fresh-save"></a>**Stages that exclude an earlier one.** A stage starts
+  from the start save again, as after a stage that stops the quest, when its
+  line wants the quest below a stage already set (MS16 160 wants
+  `GetStage MS16 < 100`), or when its route talks to or uses someone an
+  earlier route killed. The stages set again leave out those it excludes. A
+  chain has one save and never does this. For the same reason `Routes.way`
+  takes a way whose lines want one quest at two stages at once only when
+  there is no other: MS16 190's lines want stage 160, and the shortest way
+  to them opened with the Overseer's greeting for stages under 100.
+- <a id="stage-setup"></a>**What else a route needs is set first**
+  (`fo4_route_gates`). A line's lone conditions and the `if`s around a
+  script's setter are read for: another quest's stage (MS16 starts once CG04
+  and MQ05 are at 200), an item the player carries, a skill, a speech
+  challenge (Speech 100), a quest variable at least at a number, and the cell
+  a waiting script wants the player in. Each gets its console command before
+  the route, skipped when it already holds. A chain never sets a stage of a
+  quest it plays later (MQ06 50's line wants MQ07 at 200). Not set: variables of a script of
+  its own (MS16's `Finish`, MS18's `AmbushCounter`), perks, distances, and
+  anything joined by OR.
+- <a id="late-ticks"></a>**A late timer tick is no error.** A GameMode timer
+  ticks once more after the player left its cell; `SafeGameModeGate` then
+  calls `IsAttached` on a cell that is gone, gets False, and the timer stops
+  until the cell loads again. `check errors` leaves out exactly that stack,
+  and no other "no native object bound".
 - **A first meeting.** A speaker's Say Once greeting conditioned on the
   speaker alone is said before anything else, and offers only its own
   choices (Ringo's "I'm not an enemy…", Jessup's "Well, I'm not, and I

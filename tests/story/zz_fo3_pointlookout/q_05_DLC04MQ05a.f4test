@@ -7,10 +7,11 @@ check until 10 GetStageDone FNV_DLC04MQ05a 10 == 1 | FNV_DLC04MQ05a stage 10
 check errors | FNV_DLC04MQ05a stage 10
 # stage 15 route talk: info 0100B840
 # stage 15 else talk: info 0100B83C
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | unless GetStage FNV_DLC04MQ05a >= 10 | check run setstage FNV_DLC04MQ05a 10 | FNV_DLC04MQ05a stage 15: the route
 unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check wait 5 | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
-unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check talk 30 {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check steer 20 {PointLookout.esm:010035B3} I'm done with you. || I need some time to get ready. >> It's great to see you alive! I was worried. || So where is he? || I'm really tired of being a pawn in this game, Desmond. | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check heard 60 Desmond 0100B840,0100B83C | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
@@ -21,10 +22,11 @@ check until 10 GetStageDone FNV_DLC04MQ05a 15 == 1 | FNV_DLC04MQ05a stage 15
 check errors | FNV_DLC04MQ05a stage 15
 # stage 50 route talk: info 0100831F
 # stage 50 else talk: info 0100B836
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | unless GetStage FNV_DLC04MQ05a >= 15 | check run setstage FNV_DLC04MQ05a 15 | FNV_DLC04MQ05a stage 50: the route
 unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check wait 5 | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
-unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check talk 30 {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check steer 20 {PointLookout.esm:010035B3} Yes, I am. Let's go. || Then let's go in there and do this. >> It's great to see you alive! I was worried. || So where is he? || I'm really tired of being a pawn in this game, Desmond. | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check heard 60 Desmond 0100831F,0100B836 | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
@@ -79,6 +81,8 @@ unless GetStageDone FNV_DLC04MQ05a 102 == 1 | run setstage FNV_DLC04MQ05a 102
 check until 10 GetStageDone FNV_DLC04MQ05a 102 == 1 | FNV_DLC04MQ05a stage 102
 check errors | FNV_DLC04MQ05a stage 102
 # stage 150 route kill: object script DLC04DesmondSCRIPT
+unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 150: the route
+unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check settle 5 | FNV_DLC04MQ05a stage 150: the route
 unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check run {PointLookout.esm:010035B3}.kill | FNV_DLC04MQ05a stage 150: the route
 unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 150 == 1 | FNV_DLC04MQ05a stage 150: the route
 unless GetStageDone FNV_DLC04MQ05a 150 == 1 | run setstage FNV_DLC04MQ05a 150
@@ -87,6 +91,7 @@ check errors | FNV_DLC04MQ05a stage 150
 # stage 175 route talk: info 0100E493
 # stage 175 else talk: info 0100E4A3
 # stage 175 else talk: info 0100E491
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | unless GetStage FNV_DLC04MQ05a >= 150 | check run setstage FNV_DLC04MQ05a 150 | FNV_DLC04MQ05a stage 175: the route
 unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check run player.moveto {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9
 unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check wait 5 | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9
 unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check look {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9

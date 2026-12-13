@@ -8,7 +8,7 @@ check errors | FNV_DLC04FF06 start
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check run player.moveto {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check wait 5 | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check look {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 50: talk 1 with Plik
-unless GetStageDone FNV_DLC04FF06 50 == 1 | check talk 30 {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 50: talk 1 with Plik
+unless GetStageDone FNV_DLC04FF06 50 == 1 | check talk 30 {PointLookout.esm:01009B5B} Plik | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check look {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check steer 20 {PointLookout.esm:01009B5B} Here's 1,000 caps. Let's get this show on the road. >> Let's talk about something else. || You round up Ghouls for slaughter? Isn't that... unethical of you? || I'm short on caps at the moment... || Never mind. || That was fun! Can we do it again? || I'd like to do the Safari again. || A thousand caps? That's outrageous! || Registered for what, exactly? || What if we get overwhelmed? How do I get out? || What's the basic idea? || Do you have weapons for me to use? || Tell me more about the Safari. || Let's go over the Safari again. | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check heard 60 Plik 01009B51 | FNV_DLC04FF06 stage 50: talk 1 with Plik
@@ -21,7 +21,7 @@ check errors | FNV_DLC04FF06 stage 50
 unless GetStageDone FNV_DLC04FF06 51 == 1 | check run player.moveto {PointLookout.esm:01009BFC} | FNV_DLC04FF06 stage 51: the route
 unless GetStageDone FNV_DLC04FF06 51 == 1 | check wait 5 | FNV_DLC04FF06 stage 51: the route
 unless GetStageDone FNV_DLC04FF06 51 == 1 | check look {PointLookout.esm:01009BFC} | FNV_DLC04FF06 stage 51: the route
-unless GetStageDone FNV_DLC04FF06 51 == 1 | check activate {PointLookout.esm:01009BFC} | FNV_DLC04FF06 stage 51: the route
+unless GetStageDone FNV_DLC04FF06 51 == 1 | check activate {PointLookout.esm:01009BFC} Switch | FNV_DLC04FF06 stage 51: the route
 unless GetStageDone FNV_DLC04FF06 51 == 1 | check until 10 GetStageDone FNV_DLC04FF06 51 == 1 | FNV_DLC04FF06 stage 51: the route
 unless GetStageDone FNV_DLC04FF06 51 == 1 | run setstage FNV_DLC04FF06 51
 check until 10 GetStageDone FNV_DLC04FF06 51 == 1 | FNV_DLC04FF06 stage 51
@@ -31,10 +31,11 @@ unless GetStageDone FNV_DLC04FF06 70 == 1 | run setstage FNV_DLC04FF06 70
 check until 10 GetStageDone FNV_DLC04FF06 70 == 1 | FNV_DLC04FF06 stage 70
 check errors | FNV_DLC04FF06 stage 70
 # stage 100 route talk: info 01009B4C
+unless GetStageDone FNV_DLC04FF06 100 == 1 | unless GetStage FNV_DLC04FF06 >= 70 | check run setstage FNV_DLC04FF06 70 | FNV_DLC04FF06 stage 100: the route
 unless GetStageDone FNV_DLC04FF06 100 == 1 | check run player.moveto {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 100: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 100 == 1 | check wait 5 | FNV_DLC04FF06 stage 100: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 100 == 1 | check look {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 100: talk 1 with Plik
-unless GetStageDone FNV_DLC04FF06 100 == 1 | check talk 30 {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 100: talk 1 with Plik
+unless GetStageDone FNV_DLC04FF06 100 == 1 | check talk 30 {PointLookout.esm:01009B5B} Plik | FNV_DLC04FF06 stage 100: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 100 == 1 | check look {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 100: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 100 == 1 | check heard 60 Plik 01009B4C | FNV_DLC04FF06 stage 100: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 100 == 1 | check bye | FNV_DLC04FF06 stage 100: talk 1 with Plik

@@ -10,10 +10,11 @@ check errors | FNV_MS12 start
 # stage 10 route talk: info 000202F4
 # stage 10 else talk: info 000202FA
 # stage 10 else talk: info 000202ED
+unless GetStageDone FNV_MS12 10 == 1 | check run player.setav TES4Speech 100 | FNV_MS12 stage 10: the route
 unless GetStageDone FNV_MS12 10 == 1 | check run player.moveto {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 10 == 1 | check wait 5 | FNV_MS12 stage 10: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 10 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo
-unless GetStageDone FNV_MS12 10 == 1 | check talk 30 {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 10 == 1 | check talk 30 {Fallout3.esm:00020680} Chief Gustavo | FNV_MS12 stage 10: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 10 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 10: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 10 == 1 | check steer 20 {Fallout3.esm:00020680} Sure, sounds good. I would have done it for free. || I'll take it. And any other help you can offer. || You want this problem resolved or not? You can spare more than that... >> I can help with your Ghoul problem. Where are they hiding out? || I'm still working on getting rid of Roy Phillips and his pack of Ghouls. || How's that Ghoul situation coming along? || Look, I'm not an idiot. I won't break anything. || If I promise not to touch anything, will you let me in? || What can you tell me about the basement of Tenpenny Tower? || You got an armament supply? Want to do some trade? || We'll see. || I was just kidding. Ghouls are filthy creatures that should be slaughtered. || That can be arranged. You don't look like much. || Whatever. It's not really any of my business. || Yeah, Ghouls are too much trouble. || You're all bigots. || What's it like living at Tenpenny Tower? || Whatever. || Yeah, Ghouls don't belong here. || What if Tenpenny will let Ghouls live here? || How would you feel about having a few Ghoul neighbors? || I'm going to find a non-violent solution to your Ghoul problem. || What the hell's a Ghoul anyway? Some kind of diseased human? || I've met them. Roy Phillips and those other Ghouls don't seem all that bad. || Touchy subject, huh? What the matter, hiding some kind of big secret? || Just curious. || Perhaps the residents could be "persuaded" to let the Ghouls live here. || Have you even tried talking to the Ghouls? I bet you can work something out. | FNV_MS12 stage 10: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 10 == 1 | check heard 60 Chief Gustavo 000202F4,000202FA,000202ED | FNV_MS12 stage 10: talk 1 with Chief Gustavo
@@ -25,13 +26,29 @@ check errors | FNV_MS12 stage 10
 # stage 20 route kill: object script RoyPhillipsScript
 # stage 20 else kill: object script MichaelMastersScript
 # stage 20 else kill: object script BessieLynnScript
+unless GetStageDone FNV_MS12 20 == 1 | check run player.moveto {Fallout3.esm:0001F983} | FNV_MS12 stage 20: the route
+unless GetStageDone FNV_MS12 20 == 1 | check settle 5 | FNV_MS12 stage 20: the route
 unless GetStageDone FNV_MS12 20 == 1 | check run {Fallout3.esm:0001F983}.kill | FNV_MS12 stage 20: the route
+unless GetStageDone FNV_MS12 20 == 1 | check run player.moveto {Fallout3.esm:0001F981} | FNV_MS12 stage 20: the route
+unless GetStageDone FNV_MS12 20 == 1 | check settle 5 | FNV_MS12 stage 20: the route
 unless GetStageDone FNV_MS12 20 == 1 | check run {Fallout3.esm:0001F981}.kill | FNV_MS12 stage 20: the route
+unless GetStageDone FNV_MS12 20 == 1 | check run player.moveto {Fallout3.esm:0001F980} | FNV_MS12 stage 20: the route
+unless GetStageDone FNV_MS12 20 == 1 | check settle 5 | FNV_MS12 stage 20: the route
 unless GetStageDone FNV_MS12 20 == 1 | check run {Fallout3.esm:0001F980}.kill | FNV_MS12 stage 20: the route
 unless GetStageDone FNV_MS12 20 == 1 | check until 10 GetStageDone FNV_MS12 20 == 1 | FNV_MS12 stage 20: the route
 unless GetStageDone FNV_MS12 20 == 1 | run setstage FNV_MS12 20
 check until 10 GetStageDone FNV_MS12 20 == 1 | FNV_MS12 stage 20
 check errors | FNV_MS12 stage 20
+# stage 100 excludes 20: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS12 == 1 | run startquest FNV_MS12
+check until 10 GetQuestRunning FNV_MS12 == 1 | FNV_MS12 start
+check errors | FNV_MS12 start
+run setstage FNV_MS12 10
+check errors | FNV_MS12 stages set again
 # stage 100 route talk: info 0001FBD2
 # stage 100 else talk: info 0001FBC7
 # stage 100 else talk: info 0001FBD5
@@ -40,7 +57,7 @@ unless GetStageDone FNV_MS12 100 == 1 | unless GetGlobalValue TES4QVar_MS12_Ghou
 unless GetStageDone FNV_MS12 100 == 1 | check run player.moveto {Fallout3.esm:0001F983} | FNV_MS12 stage 100: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 100 == 1 | check wait 5 | FNV_MS12 stage 100: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 100 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 100: talk 1 with Roy Phillips
-unless GetStageDone FNV_MS12 100 == 1 | check talk 30 {Fallout3.esm:0001F983} | FNV_MS12 stage 100: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 100 == 1 | check talk 30 {Fallout3.esm:0001F983} Roy Phillips | FNV_MS12 stage 100: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 100 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 100: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 100 == 1 | check steer 20 {Fallout3.esm:0001F983} I think I can convince them to let you live there. || I've taken care of things. You can move in now! || Right on. Kill those elitists. I think I can help you with that escape door. || Let me try talking to Tenpenny. Maybe he wouldn't mind you living there. >> So what are you doing in the Metro tunnels? || Let's talk about Tenpenny. || I might be able to get you in there. || StartCombat || What's it like living at Tenpenny Tower? || Ah... Nevermind. || You eat people's brains, right? So what's it like being a zombie? || Whatever. || You're the prejudiced asshole, not me. So you're ugly. Big deal. || No, really. I mean it. I don't care if you're a Ghoul or not. || <Say nothing.> || Mind your fucking business, that's who. || You got nothing to worry about. I'm harmless. || I'll get that door open, and then you can let your hordes in. || Well, maybe I should talk to Tenpenny. There may be a peaceful solution. || This is going to be fun! || Let's talk about something else. || I notice a distinct lack of non-Ghoul tenants. || Nice pile of bodies in the storage room. You're proud of yourself, aren't you? || What happened to Mister Tenpenny? || I killed a bunch of crazy Ghouls in the Metro tunnels... || Whatever. You're no better than Tenpenny. || It's Tenpenny's tower. He can do whatever he wants. || Relax. It's just a warning, not a threat. I'm not going to kill you. || You're secure in these tunnels. Why try to get into Tenpenny, anyway? || So tell me, what's it like being a Ghoul? || I didn't mean to offend. I'm not prejudiced. || Gustavo hired me to kill you. | FNV_MS12 stage 100: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 100 == 1 | check heard 60 Roy Phillips 0001FBD2,0001FBC7,0001FBD5 | FNV_MS12 stage 100: talk 1 with Roy Phillips
@@ -57,12 +74,15 @@ check errors | FNV_MS12 stage 120
 # stage 200 route talk: info 0001FBD8
 # stage 200 else talk: info 000031DA
 # stage 200 else talk: info 0001FBD3
+unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_FeralsReleased >= 1 | check run set TES4QVar_MS12_FeralsReleased to 1 | FNV_MS12 stage 200: the route
+unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_countGhoulsDead >= 3 | check run set TES4QVar_MS12_countGhoulsDead to 3 | FNV_MS12 stage 200: the route
+unless GetStageDone FNV_MS12 200 == 1 | unless GetStageDone FNV_MS12 100 == 1 | check run setstage FNV_MS12 100 | FNV_MS12 stage 200: the route
 unless GetStageDone FNV_MS12 200 == 1 | check until 10 GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | FNV_MS12 stage 200: the route
 unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | check run set TES4QVar_MS12_GhoulsOk to 1 | FNV_MS12 stage 200: the route
 unless GetStageDone FNV_MS12 200 == 1 | check run player.moveto {Fallout3.esm:0001F983} | FNV_MS12 stage 200: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 200 == 1 | check wait 5 | FNV_MS12 stage 200: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 200 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 200: talk 1 with Roy Phillips
-unless GetStageDone FNV_MS12 200 == 1 | check talk 30 {Fallout3.esm:0001F983} | FNV_MS12 stage 200: talk 1 with Roy Phillips
+unless GetStageDone FNV_MS12 200 == 1 | check talk 30 {Fallout3.esm:0001F983} Roy Phillips | FNV_MS12 stage 200: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 200 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 200: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 200 == 1 | check steer 20 {Fallout3.esm:0001F983} I've taken care of things. You can move in now! || I think I can convince them to let you live there. || - >> So what are you doing in the Metro tunnels? || Let's talk about Tenpenny. || StartCombat || What's it like living at Tenpenny Tower? || Ah... Nevermind. || You eat people's brains, right? So what's it like being a zombie? || Whatever. || You're the prejudiced asshole, not me. So you're ugly. Big deal. || No, really. I mean it. I don't care if you're a Ghoul or not. || <Say nothing.> || Mind your fucking business, that's who. || You got nothing to worry about. I'm harmless. || I'll get that door open, and then you can let your hordes in. || Well, maybe I should talk to Tenpenny. There may be a peaceful solution. || This is going to be fun! || Let me try talking to Tenpenny. Maybe he wouldn't mind you living there. || Let's talk about something else. || I notice a distinct lack of non-Ghoul tenants. || Nice pile of bodies in the storage room. You're proud of yourself, aren't you? || What happened to Mister Tenpenny? || I killed a bunch of crazy Ghouls in the Metro tunnels... || So tell me, what's it like being a Ghoul? || I didn't mean to offend. I'm not prejudiced. || Right on. Kill those elitists. I think I can help you with that escape door. || I might be able to get you in there. || Whatever. You're no better than Tenpenny. || It's Tenpenny's tower. He can do whatever he wants. || Relax. It's just a warning, not a threat. I'm not going to kill you. || You're secure in these tunnels. Why try to get into Tenpenny, anyway? || Gustavo hired me to kill you. | FNV_MS12 stage 200: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 200 == 1 | check heard 60 Roy Phillips 0001FBD8,0001FBD3 | FNV_MS12 stage 200: talk 1 with Roy Phillips
@@ -70,7 +90,7 @@ unless GetStageDone FNV_MS12 200 == 1 | check bye | FNV_MS12 stage 200: talk 1 w
 unless GetStageDone FNV_MS12 200 == 1 | check run player.moveto {Fallout3.esm:00020680} | FNV_MS12 stage 200: talk 2 with Chief Gustavo
 unless GetStageDone FNV_MS12 200 == 1 | check wait 5 | FNV_MS12 stage 200: talk 2 with Chief Gustavo
 unless GetStageDone FNV_MS12 200 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 200: talk 2 with Chief Gustavo
-unless GetStageDone FNV_MS12 200 == 1 | check talk 30 {Fallout3.esm:00020680} | FNV_MS12 stage 200: talk 2 with Chief Gustavo
+unless GetStageDone FNV_MS12 200 == 1 | check talk 30 {Fallout3.esm:00020680} Chief Gustavo | FNV_MS12 stage 200: talk 2 with Chief Gustavo
 unless GetStageDone FNV_MS12 200 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 200: talk 2 with Chief Gustavo
 unless GetStageDone FNV_MS12 200 == 1 | check heard 60 Chief Gustavo 000031DA | FNV_MS12 stage 200: talk 2 with Chief Gustavo
 unless GetStageDone FNV_MS12 200 == 1 | check bye | FNV_MS12 stage 200: talk 2 with Chief Gustavo
@@ -81,19 +101,21 @@ check errors | FNV_MS12 stage 200
 # stage 250 route talk: info 000031DA
 # stage 250 else talk: info 0001FBD3
 # stage 250 else wait: quest script MS12QuestScript
+unless GetStageDone FNV_MS12 250 == 1 | unless GetGlobalValue TES4QVar_MS12_countGhoulsDead >= 3 | check run set TES4QVar_MS12_countGhoulsDead to 3 | FNV_MS12 stage 250: the route
+unless GetStageDone FNV_MS12 250 == 1 | unless GetStageDone FNV_MS12 100 == 1 | check run setstage FNV_MS12 100 | FNV_MS12 stage 250: the route
 unless GetStageDone FNV_MS12 250 == 1 | check until 10 GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | FNV_MS12 stage 250: the route
 unless GetStageDone FNV_MS12 250 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | check run set TES4QVar_MS12_GhoulsOk to 1 | FNV_MS12 stage 250: the route
 unless GetStageDone FNV_MS12 250 == 1 | check run player.moveto {Fallout3.esm:00020680} | FNV_MS12 stage 250: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 250 == 1 | check wait 5 | FNV_MS12 stage 250: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 250 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 250: talk 1 with Chief Gustavo
-unless GetStageDone FNV_MS12 250 == 1 | check talk 30 {Fallout3.esm:00020680} | FNV_MS12 stage 250: talk 1 with Chief Gustavo
+unless GetStageDone FNV_MS12 250 == 1 | check talk 30 {Fallout3.esm:00020680} Chief Gustavo | FNV_MS12 stage 250: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 250 == 1 | check look {Fallout3.esm:00020680} | FNV_MS12 stage 250: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 250 == 1 | check heard 60 Chief Gustavo 000031DA | FNV_MS12 stage 250: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 250 == 1 | check bye | FNV_MS12 stage 250: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 250 == 1 | check run player.moveto {Fallout3.esm:0001F983} | FNV_MS12 stage 250: talk 2 with Roy Phillips
 unless GetStageDone FNV_MS12 250 == 1 | check wait 5 | FNV_MS12 stage 250: talk 2 with Roy Phillips
 unless GetStageDone FNV_MS12 250 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 250: talk 2 with Roy Phillips
-unless GetStageDone FNV_MS12 250 == 1 | check talk 30 {Fallout3.esm:0001F983} | FNV_MS12 stage 250: talk 2 with Roy Phillips
+unless GetStageDone FNV_MS12 250 == 1 | check talk 30 {Fallout3.esm:0001F983} Roy Phillips | FNV_MS12 stage 250: talk 2 with Roy Phillips
 unless GetStageDone FNV_MS12 250 == 1 | check look {Fallout3.esm:0001F983} | FNV_MS12 stage 250: talk 2 with Roy Phillips
 unless GetStageDone FNV_MS12 250 == 1 | check steer 20 {Fallout3.esm:0001F983} I've taken care of things. You can move in now! || I think I can convince them to let you live there. >> So what are you doing in the Metro tunnels? || Let's talk about Tenpenny. || StartCombat || What's it like living at Tenpenny Tower? || Ah... Nevermind. || You eat people's brains, right? So what's it like being a zombie? || Whatever. || You're the prejudiced asshole, not me. So you're ugly. Big deal. || No, really. I mean it. I don't care if you're a Ghoul or not. || <Say nothing.> || Mind your fucking business, that's who. || You got nothing to worry about. I'm harmless. || I'll get that door open, and then you can let your hordes in. || Well, maybe I should talk to Tenpenny. There may be a peaceful solution. || This is going to be fun! || Let me try talking to Tenpenny. Maybe he wouldn't mind you living there. || Let's talk about something else. || I notice a distinct lack of non-Ghoul tenants. || Nice pile of bodies in the storage room. You're proud of yourself, aren't you? || What happened to Mister Tenpenny? || I killed a bunch of crazy Ghouls in the Metro tunnels... || So tell me, what's it like being a Ghoul? || I didn't mean to offend. I'm not prejudiced. || Right on. Kill those elitists. I think I can help you with that escape door. || I might be able to get you in there. || Whatever. You're no better than Tenpenny. || It's Tenpenny's tower. He can do whatever he wants. || Relax. It's just a warning, not a threat. I'm not going to kill you. || You're secure in these tunnels. Why try to get into Tenpenny, anyway? || Gustavo hired me to kill you. | FNV_MS12 stage 250: talk 2 with Roy Phillips
 unless GetStageDone FNV_MS12 250 == 1 | check heard 60 Roy Phillips 0001FBD3 | FNV_MS12 stage 250: talk 2 with Roy Phillips

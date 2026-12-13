@@ -161,14 +161,14 @@ def in_dialogue(bridge: Bridge, ref: str) -> bool:
 
 
 def talk(bridge: Bridge, rest: str, timed, front) -> None:
-    """`[seconds] <ref>`: a dialogue the ref opened itself (a force greet) is the talk; else once no dialogue menu
-    is open, the player activates the ref until the menu opens (await_menu), for the seconds and at least PRESSES
-    times, stepping nearer after an E that had no prompt, and looks at the ref once it is open.
+    """`[seconds] <ref> [name]`: a dialogue the ref opened itself (a force greet) is the talk; else once no dialogue
+    menu is open, the player activates the ref (its prompt holding `name`) until the menu opens (await_menu), for the
+    seconds and at least PRESSES times, stepping nearer after no prompt, and looks at the ref once it is open.
     See: docs/fork/fo4_test_layers_plan.md#presses
     See: docs/fork/fo4_pipeline.md#psych-test-no-choices
     """
-    seconds, target = timed(rest)
-    deadline = time.time() + seconds
+    seconds, named = timed(rest)
+    target, deadline = named.split()[0], time.time() + seconds
     if 'DialogueMenu' in bridge.status()['menus'] and in_dialogue(bridge, target):
         aim(bridge, target)
         return
@@ -179,7 +179,7 @@ def talk(bridge: Bridge, rest: str, timed, front) -> None:
     for press in itertools.count(1):
         accept_boxes(bridge, front)
         close_stray(bridge)
-        seen = activate(bridge, target, front, lambda: 'DialogueMenu' in bridge.status()['menus'])
+        seen = activate(bridge, named, front, lambda: 'DialogueMenu' in bridge.status()['menus'])
         try:
             await_menu(bridge, front)
         except BridgeError as err:

@@ -22,6 +22,8 @@ unless GetStageDone FNV_DLC02OA4 40 == 1 | check run player.moveto {Anchorage.es
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check wait 5 | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check look {Anchorage.esm:01001098} | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check activate {Anchorage.esm:01001098} | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check run player.moveto {Anchorage.esm:010018D3} | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check settle 5 | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check run {Anchorage.esm:010018D3}.kill | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | check until 10 GetStageDone FNV_DLC02OA4 40 == 1 | FNV_DLC02OA4 stage 40: the route
 unless GetStageDone FNV_DLC02OA4 40 == 1 | run setstage FNV_DLC02OA4 40
@@ -30,10 +32,11 @@ check errors | FNV_DLC02OA4 stage 40
 # stage 50 route talk: info 0100766E
 # stage 50 else talk: info 0100BF6D
 # stage 50 else talk: info 01007671
+unless GetStageDone FNV_DLC02OA4 50 == 1 | unless GetStage FNV_DLC02OA4 >= 40 | check run setstage FNV_DLC02OA4 40 | FNV_DLC02OA4 stage 50: the route
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check run player.moveto {Anchorage.esm:010019A7} | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check wait 5 | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check look {Anchorage.esm:010019A7} | FNV_DLC02OA4 stage 50: talk 1 with General Chase
-unless GetStageDone FNV_DLC02OA4 50 == 1 | check talk 30 {Anchorage.esm:010019A7} | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check talk 30 {Anchorage.esm:010019A7} General Chase | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check look {Anchorage.esm:010019A7} | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check steer 20 {Anchorage.esm:010019A7} Am I done? Is the simulation over? || What, that's it? I was just starting to have fun! | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check heard 60 General Chase 0100766E,0100BF6D,01007671 | FNV_DLC02OA4 stage 50: talk 1 with General Chase
@@ -43,6 +46,10 @@ unless GetStageDone FNV_DLC02OA4 50 == 1 | run setstage FNV_DLC02OA4 50
 check until 10 GetStageDone FNV_DLC02OA4 50 == 1 | FNV_DLC02OA4 stage 50
 check errors | FNV_DLC02OA4 stage 50
 # stage 60 route wait: timer DLC02OA4QuestScript
+unless GetStageDone FNV_DLC02OA4 60 == 1 | unless GetStage FNV_DLC02OA4 >= 40 | check run setstage FNV_DLC02OA4 40 | FNV_DLC02OA4 stage 60: the route
+unless GetStageDone FNV_DLC02OA4 60 == 1 | check run coc FNV_DLC02VSS01 | FNV_DLC02OA4 stage 60: the route
+unless GetStageDone FNV_DLC02OA4 60 == 1 | check wait 2 | FNV_DLC02OA4 stage 60: the route
+unless GetStageDone FNV_DLC02OA4 60 == 1 | check ready 120 | FNV_DLC02OA4 stage 60: the route
 unless GetStageDone FNV_DLC02OA4 60 == 1 | check until 60 GetStageDone FNV_DLC02OA4 60 == 1 | FNV_DLC02OA4 stage 60: the route
 unless GetStageDone FNV_DLC02OA4 60 == 1 | run setstage FNV_DLC02OA4 60
 check until 10 GetStageDone FNV_DLC02OA4 60 == 1 | FNV_DLC02OA4 stage 60

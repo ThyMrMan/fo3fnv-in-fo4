@@ -458,3 +458,15 @@ def test_staggers_fails_on_a_stagger_or_an_unwatched_actor():
         C.staggers(Staggers(2, 30), 'player == 0')
     with pytest.raises(C.CaseFailed, match='no graph event'):
         C.staggers(Staggers(0, 0), 'player == 0')
+
+
+def test_unless_runs_its_step_when_its_query_cannot_be_answered():
+    """`unless player.GetItemCount {X} >= 1 | check run player.additem ...` with X absent: the case goes on."""
+    def fill(text):
+        """The build lacks the record."""
+        raise C.CaseFailed('no form')
+
+    ran = []
+    C.unless(C.Game(None, None, None, SimpleNamespace(fill=fill)), 'player.GetItemCount {X} >= 1 | check run y',
+             lambda g, verb, more: ran.append((verb, more)))
+    assert ran == [('check', 'run y')]

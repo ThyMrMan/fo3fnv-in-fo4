@@ -15,7 +15,7 @@ check errors | FNV_DLC04MQ03 stage 10
 unless GetStageDone FNV_DLC04MQ03 50 == 1 | check run player.moveto {PointLookout.esm:0100D019} | FNV_DLC04MQ03 stage 50: talk 1 with Nadine
 unless GetStageDone FNV_DLC04MQ03 50 == 1 | check wait 5 | FNV_DLC04MQ03 stage 50: talk 1 with Nadine
 unless GetStageDone FNV_DLC04MQ03 50 == 1 | check look {PointLookout.esm:0100D019} | FNV_DLC04MQ03 stage 50: talk 1 with Nadine
-unless GetStageDone FNV_DLC04MQ03 50 == 1 | check talk 30 {PointLookout.esm:0100D019} | FNV_DLC04MQ03 stage 50: talk 1 with Nadine
+unless GetStageDone FNV_DLC04MQ03 50 == 1 | check talk 30 {PointLookout.esm:0100D019} Nadine | FNV_DLC04MQ03 stage 50: talk 1 with Nadine
 unless GetStageDone FNV_DLC04MQ03 50 == 1 | check look {PointLookout.esm:0100D019} | FNV_DLC04MQ03 stage 50: talk 1 with Nadine
 unless GetStageDone FNV_DLC04MQ03 50 == 1 | check steer 20 {PointLookout.esm:0100D019} It doesn't sound like you're having much fun here. || I need to know where he's at. >> Where can I find Jackson? | FNV_DLC04MQ03 stage 50: talk 1 with Nadine
 unless GetStageDone FNV_DLC04MQ03 50 == 1 | check heard 60 Nadine 0100DA48,0100A850 | FNV_DLC04MQ03 stage 50: talk 1 with Nadine
@@ -26,10 +26,11 @@ check until 10 GetStageDone FNV_DLC04MQ03 50 == 1 | FNV_DLC04MQ03 stage 50
 check errors | FNV_DLC04MQ03 stage 50
 # stage 80 route talk: info 0100E1F8
 # stage 80 else talk: info 0100E1F2
+unless GetStageDone FNV_DLC04MQ03 80 == 1 | unless GetStage FNV_DLC04MQ03 >= 50 | check run setstage FNV_DLC04MQ03 50 | FNV_DLC04MQ03 stage 80: the route
 unless GetStageDone FNV_DLC04MQ03 80 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ03 stage 80: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ03 80 == 1 | check wait 5 | FNV_DLC04MQ03 stage 80: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ03 80 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ03 stage 80: talk 1 with Desmond
-unless GetStageDone FNV_DLC04MQ03 80 == 1 | check talk 30 {PointLookout.esm:010035B3} | FNV_DLC04MQ03 stage 80: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ03 80 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ03 stage 80: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ03 80 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ03 stage 80: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ03 80 == 1 | check steer 20 {PointLookout.esm:010035B3} Those idiots let me in with open arms. I have the location of their leader. || I'm in. I found out where their leader is hiding. | FNV_DLC04MQ03 stage 80: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ03 80 == 1 | check heard 60 Desmond 0100E1F8,0100E1F2 | FNV_DLC04MQ03 stage 80: talk 1 with Desmond
@@ -79,10 +80,11 @@ check errors | FNV_DLC04MQ03 stage 130
 # stage 150 route talk: info 0100AE3A
 # stage 150 else talk: info 0100AE3B
 # stage 150 else wait: quest script DLC04MQ03SCRIPT
+unless GetStageDone FNV_DLC04MQ03 150 == 1 | unless GetStage FNV_DLC04MQ03 >= 130 | check run setstage FNV_DLC04MQ03 130 | FNV_DLC04MQ03 stage 150: the route
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | check run player.moveto {PointLookout.esm:0100A867} | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | check wait 5 | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | check look {PointLookout.esm:0100A867} | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
-unless GetStageDone FNV_DLC04MQ03 150 == 1 | check talk 30 {PointLookout.esm:0100A867} | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
+unless GetStageDone FNV_DLC04MQ03 150 == 1 | check talk 30 {PointLookout.esm:0100A867} Jackson | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | check look {PointLookout.esm:0100A867} | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | check steer 20 {PointLookout.esm:0100A867} May I meet the Transcendent Master? || You mean, you're not really the one in charge of the tribe? >> I just wanted to meet the Tribal leader. || I was drawn to your eternal wisdom. | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
 unless GetStageDone FNV_DLC04MQ03 150 == 1 | check heard 60 Jackson 0100AE3A,0100AE3B | FNV_DLC04MQ03 stage 150: talk 1 with Jackson
@@ -93,6 +95,9 @@ check until 10 GetStageDone FNV_DLC04MQ03 150 == 1 | FNV_DLC04MQ03 stage 150
 check errors | FNV_DLC04MQ03 stage 150
 # stage 155 route kill: object script DLC04JacksonSCRIPT
 # stage 155 else wait: quest script DLC04MQ03SCRIPT
+unless GetStageDone FNV_DLC04MQ03 155 == 1 | unless GetStage FNV_DLC04MQ03 >= 130 | check run setstage FNV_DLC04MQ03 130 | FNV_DLC04MQ03 stage 155: the route
+unless GetStageDone FNV_DLC04MQ03 155 == 1 | check run player.moveto {PointLookout.esm:0100A867} | FNV_DLC04MQ03 stage 155: the route
+unless GetStageDone FNV_DLC04MQ03 155 == 1 | check settle 5 | FNV_DLC04MQ03 stage 155: the route
 unless GetStageDone FNV_DLC04MQ03 155 == 1 | check run {PointLookout.esm:0100A867}.kill | FNV_DLC04MQ03 stage 155: the route
 unless GetStageDone FNV_DLC04MQ03 155 == 1 | check until 60 GetStageDone FNV_DLC04MQ03 155 == 1 | FNV_DLC04MQ03 stage 155: the route
 unless GetStageDone FNV_DLC04MQ03 155 == 1 | run setstage FNV_DLC04MQ03 155

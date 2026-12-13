@@ -22,7 +22,7 @@ A case file holds cases in order; each passing case can be checkpointed
     walk {Fallout3.esm:02EA54}             # face that source ref and walk to it ([seconds] ref [radius])
     activate {Fallout3.esm:047803}         # the player activates that source ref
     look {FalloutNV.esm:104C0F}            # turn the player toward it: FO4 lists a talk's choices only then
-    talk 60 {Fallout3.esm:0309A8}          # ... again until its dialogue menu opens
+    talk 60 {Fallout3.esm:0309A8}          # ... again until its dialogue menu opens (a name after it: E only there)
     choose 60 Yes, ma'am.                  # pick the listed line holding those words
     bye                                    # leave the talk (Tab) until the dialogue menu closes
     ready 120                              # in a cell, nothing loading
@@ -291,10 +291,15 @@ def gunfire(trace: Trace, rest: str) -> None:
 
 def unless(game, rest: str, step) -> None:
     """`<query> <op> <value> | <step>`: runs the case step (`run <console line>`, `check talk ...`) with `step`
-    (run_step) only when the condition does not hold now."""
+    (run_step) only when the condition does not hold now (a query the game can't answer doesn't)."""
     held, _, line = (part.strip() for part in rest.partition(' | '))
-    text, compare, value = condition(game.refs.fill(held))
-    if not compare(query(game.bridge, text), value):
+    try:
+        text, compare, value = condition(game.refs.fill(held))
+        holds = compare(query(game.bridge, text), value)
+    except CaseFailed as err:
+        print('    not known to hold: %s' % err, flush=True)
+        holds = False
+    if not holds:
         verb, _, more = line.partition(' ')
         step(game, verb, more)
 
@@ -518,6 +523,8 @@ class Game:
     saves: object = None
     #: The ref the last `look` turned to, until a `closed` step: `choose` keeps facing it (pick_facing).
     facing: str = ''
+    #: {ref: the name its prompt shows} of the speakers `talk` was given with one, for a talk opened again.
+    names: dict = dataclasses.field(default_factory=dict)
 
 
 def look_at(game: Game, rest: str) -> None:
@@ -549,10 +556,17 @@ def pick_facing(game: Game, rest: str) -> None:
     talk.choose(game.bridge, rest, timed, facing(game))
 
 
+def talk_to(game: Game, rest: str) -> None:
+    """`talk`, its speaker's name kept for steer_facing()."""
+    ref, _, name = timed(rest)[1].partition(' ')
+    game.names[ref] = name
+    talk.talk(game.bridge, rest, timed, game.front)
+
+
 def steer_facing(game: Game, rest: str) -> None:
     """`steer`, between its looks facing(), opening an ended talk with `talk`."""
-    talk.steer(game.bridge, rest, timed, facing(game),
-               lambda ref: talk.talk(game.bridge, '%d %s' % (STEER_TALK_SECONDS, ref), timed, game.front))
+    talk.steer(game.bridge, rest, timed, facing(game), lambda ref: talk_to(
+        game, ('%d %s %s' % (STEER_TALK_SECONDS, ref, game.names.get(ref, ''))).strip()))
 
 
 def closed(game: Game, rest: str) -> None:
@@ -624,7 +638,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'price': lambda: price(bridge, rest),
              'menu': lambda: menu(game, rest), 'closed': lambda: closed(game, rest),
              'choose': lambda: pick_facing(game, rest), 'steer': lambda: steer_facing(game, rest),
-             'talk': lambda: talk.talk(bridge, rest, timed, front),
+             'talk': lambda: talk_to(game, rest),
              'bye': lambda: talk.bye(bridge, rest, front),
              'press': lambda: press(rest, front),
              'activate': lambda: activate(bridge, rest, front), 'look': lambda: look_at(game, rest),

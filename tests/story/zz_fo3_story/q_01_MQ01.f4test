@@ -13,7 +13,7 @@ check errors | FNV_MQ01 stage 10
 unless GetStageDone FNV_MQ01 20 == 1 | check run player.moveto {Fallout3.esm:00003B48} | FNV_MQ01 stage 20: talk 1 with Confessor Cromwell
 unless GetStageDone FNV_MQ01 20 == 1 | check wait 5 | FNV_MQ01 stage 20: talk 1 with Confessor Cromwell
 unless GetStageDone FNV_MQ01 20 == 1 | check look {Fallout3.esm:00003B48} | FNV_MQ01 stage 20: talk 1 with Confessor Cromwell
-unless GetStageDone FNV_MQ01 20 == 1 | check talk 30 {Fallout3.esm:00003B48} | FNV_MQ01 stage 20: talk 1 with Confessor Cromwell
+unless GetStageDone FNV_MQ01 20 == 1 | check talk 30 {Fallout3.esm:00003B48} Confessor Cromwell | FNV_MQ01 stage 20: talk 1 with Confessor Cromwell
 unless GetStageDone FNV_MQ01 20 == 1 | check look {Fallout3.esm:00003B48} | FNV_MQ01 stage 20: talk 1 with Confessor Cromwell
 unless GetStageDone FNV_MQ01 20 == 1 | check steer 20 {Fallout3.esm:00003B48} I'm looking for my father. Middle-aged guy. Maybe you've seen him? >> StartCombat || Confessor, have you ever traveled outside of Megaton? || What can you tell me about Megaton? || Let's talk about something else. || What's the news? || What's the word around town? || I've changed my mind. || I'm done donating. || That's all I needed to know. || I need some equipment. Where's the nearest general store? || Where's the closest clinic? || I could use some directions around town. || Is there a weapons dealer around here? || Where can I rent a bed? || Tell me about the Church of Atom. || What the hell is wrong with you people? || Why do you worship the bomb? || What do you believe? || <Donate 100 caps.> || <Donate 50 caps.> || <Donate 10 caps.> || Do you accept donations? || I'd like to donate to the Church. | FNV_MQ01 stage 20: talk 1 with Confessor Cromwell
 unless GetStageDone FNV_MQ01 20 == 1 | check heard 60 Confessor Cromwell 0001DD29 | FNV_MQ01 stage 20: talk 1 with Confessor Cromwell
@@ -21,7 +21,7 @@ unless GetStageDone FNV_MQ01 20 == 1 | check bye | FNV_MQ01 stage 20: talk 1 wit
 unless GetStageDone FNV_MQ01 20 == 1 | check run player.moveto {Fallout3.esm:00003B5D} | FNV_MQ01 stage 20: talk 2 with Jericho
 unless GetStageDone FNV_MQ01 20 == 1 | check wait 5 | FNV_MQ01 stage 20: talk 2 with Jericho
 unless GetStageDone FNV_MQ01 20 == 1 | check look {Fallout3.esm:00003B5D} | FNV_MQ01 stage 20: talk 2 with Jericho
-unless GetStageDone FNV_MQ01 20 == 1 | check talk 30 {Fallout3.esm:00003B5D} | FNV_MQ01 stage 20: talk 2 with Jericho
+unless GetStageDone FNV_MQ01 20 == 1 | check talk 30 {Fallout3.esm:00003B5D} Jericho | FNV_MQ01 stage 20: talk 2 with Jericho
 unless GetStageDone FNV_MQ01 20 == 1 | check look {Fallout3.esm:00003B5D} | FNV_MQ01 stage 20: talk 2 with Jericho
 unless GetStageDone FNV_MQ01 20 == 1 | check steer 20 {Fallout3.esm:00003B5D} I'm glad we understand each other. Now, have you seen my dad? || I'm looking for my father. Middle-aged guy. Maybe you've seen him? >> Idle Chatter || StartCombat || What do you know about the Wasteland? || What's the word around town? || That's all I needed to know. || What do you do around here? || Never mind... || Whatever your problem is, I suggest you get over it. Now. || Did I miss something? What's your problem with me? || I don't think so. || Go for the top shelf. On me. <Give 20 caps.> || This should buy you something. <Give 10 caps.> || You're an asshole, Jericho. || Funny. I'll take my caps back now. || Thanks for the info, Jericho. || Let's trade equipment. || Enough about tactics. || Your distance is good. Let's talk about something else. || Let's talk about something else. || Not just yet. I wanted to talk to you about something. || Let's get going. || Jericho, I need you to go into that chamber and turn on the purifier. || Nah. I'm just kidding. || Sounds risky. What if he catches me? || Why haven't you robbed him? || So where's the key? || Let's talk about your tactics. || Keep hanging back. || Keep your distance. Try to flank them. || You're good where you are. || Stay close to me. || Let's talk about how close you're following me. || You're not bad with a ranged weapon. Keep it up. || I want you to use ranged weapons. || I like what you're doing. Stick with the melee. || Switch to a melee weapon. || I want you to change your combat style. || Get out of here, Jericho. You're fired. | FNV_MQ01 stage 20: talk 2 with Jericho
 unless GetStageDone FNV_MQ01 20 == 1 | check heard 60 Jericho 0001E090,0001E091 | FNV_MQ01 stage 20: talk 2 with Jericho
@@ -33,22 +33,23 @@ check errors | FNV_MQ01 stage 20
 # stage 40 route talk: info 00014F45
 # stage 40 else talk: info 000151BC
 # stage 40 else talk: info 000225A6
+unless GetStageDone FNV_MQ01 40 == 1 | unless player.GetItemCount 0000000F >= 100 | check run player.additem 0000000F 100 | FNV_MQ01 stage 40: the route
+unless GetStageDone FNV_MQ01 40 == 1 | unless player.GetItemCount 0000000F >= 300 | check run player.additem 0000000F 300 | FNV_MQ01 stage 40: the route
+unless GetStageDone FNV_MQ01 40 == 1 | check run player.setav TES4Speech 100 | FNV_MQ01 stage 40: the route
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check run player.moveto {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check wait 5 | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check look {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
-unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check talk 30 {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
+unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check talk 30 {Fallout3.esm:00003B3C} Colin Moriarty | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check look {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check steer 20 {Fallout3.esm:00003B3C} No thanks. I'll find out on my own. >> Let's cut to the chase. How much for you to tell me where my father is? || Tell me where he is, Moriarty, or I'll beat it out of you! || Look, I just want to find my Dad. Do you know where he is? || Tell me what you know! Tell me everything! || You're a liar, Moriarty. I know where I grew up. || You're wrong. My Dad never would have lied to me. || Oh, I wasn't born in the Vault? That's complete bullshit, and you know it. || My Dad told me we were born in Vault 101... || I'm looking for my father. Middle-aged guy. Maybe you've seen him? || What was it you said about my father, again? || I did your stupid favor. Now can you tell me where my father is? || Can you tell me where my father is now? || You're lying. The Vault's been sealed for 200 years! || Huh? My father and I were born in Vault 101... || StartCombat || Know anything about the area outside Megaton? || What can you tell me about Megaton? || What's the word around town? || I was kidding! Dad talked about you all time. Now really, where is he? <Lie.> || I want to buy a drink. || I need a drink. || That's all I needed to know. || What do you do around here? || I don't have 300 caps. || Fine, 300 caps. Now spill it. || Okay, let's just take a step back. 100 caps was reasonable, wasn't it? || What's all this about Galaxy News Radio? || I took care of Silver for you. || Look, I need a way to get some caps or I'll never have the money to pay you. || No way, Moriarty. No favors. || So, you want me to do your dirty work? || Sure, anything to get the information. || Forget it. I'll come back. || Yeah, yeah. Here, take your 100 caps. I hope you choke on them. || Fine, here's your 100 caps. || I'm sorry, but we had a deal for 100 caps. || 300? What the hell? You said it was 100 caps! || I don't have 100 caps. || 100 caps!? Are you nuts? I don't have that kind of money! || Wait a second! I handled Silver for you, and you still want me to pay? | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check heard 60 Colin Moriarty 000221AC | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check bye | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | check until 10 GetGlobalValue TES4QVar_MQ01_MoriartyDad == 0 | FNV_MQ01 stage 40: the route
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 0 | check run set TES4QVar_MQ01_MoriartyDad to 0 | FNV_MQ01 stage 40: the route
-unless GetStageDone FNV_MQ01 40 == 1 | check until 10 GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | FNV_MQ01 stage 40: the route
-unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check run set TES4QVar_MQ01_MoriartyDad to 1 | FNV_MQ01 stage 40: the route
 unless GetStageDone FNV_MQ01 40 == 1 | check run player.moveto {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | check wait 5 | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | check look {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
-unless GetStageDone FNV_MQ01 40 == 1 | check talk 30 {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
+unless GetStageDone FNV_MQ01 40 == 1 | check talk 30 {Fallout3.esm:00003B3C} Colin Moriarty | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | check look {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | check steer 20 {Fallout3.esm:00003B3C} I was kidding! Dad talked about you all time. Now really, where is he? <Lie.> || All right, Moriarty. Here's 100 caps. Now where's my father? || Fine, 300 caps. Now spill it. >> Tell me what you know! Tell me everything! || You're a liar, Moriarty. I know where I grew up. || You're wrong. My Dad never would have lied to me. || Oh, I wasn't born in the Vault? That's complete bullshit, and you know it. || My Dad told me we were born in Vault 101... || Let's cut to the chase. How much for you to tell me where my father is? || Tell me where he is, Moriarty, or I'll beat it out of you! || Look, I just want to find my Dad. Do you know where he is? || I'm sorry, but we had a deal for 100 caps. || 300? What the hell? You said it was 100 caps! || You're lying. The Vault's been sealed for 200 years! || Huh? My father and I were born in Vault 101... || I'm looking for my father. Middle-aged guy. Maybe you've seen him? || What was it you said about my father, again? || I did your stupid favor. Now can you tell me where my father is? || Can you tell me where my father is now? || StartCombat || Know anything about the area outside Megaton? || What can you tell me about Megaton? || What's the word around town? || No thanks. I'll find out on my own. || I want to buy a drink. || I need a drink. || That's all I needed to know. || What do you do around here? || I don't have 300 caps. || Okay, let's just take a step back. 100 caps was reasonable, wasn't it? || What's all this about Galaxy News Radio? || I took care of Silver for you. || Look, I need a way to get some caps or I'll never have the money to pay you. || No way, Moriarty. No favors. || So, you want me to do your dirty work? || Sure, anything to get the information. || Forget it. I'll come back. || Yeah, yeah. Here, take your 100 caps. I hope you choke on them. || Fine, here's your 100 caps. || I don't have 100 caps. || 100 caps!? Are you nuts? I don't have that kind of money! || Wait a second! I handled Silver for you, and you still want me to pay? | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | check heard 60 Colin Moriarty 00014F45,000151BC,000225A6 | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
@@ -78,7 +79,7 @@ check errors | FNV_MQ01 stage 58
 unless GetStageDone FNV_MQ01 60 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ01 stage 60: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ01 60 == 1 | check wait 5 | FNV_MQ01 stage 60: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ01 60 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ01 stage 60: talk 1 with Sentinel Lyons
-unless GetStageDone FNV_MQ01 60 == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_MQ01 stage 60: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_MQ01 60 == 1 | check talk 30 {Fallout3.esm:0001D44F} Sentinel Lyons | FNV_MQ01 stage 60: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ01 60 == 1 | check look {Fallout3.esm:0001D44F} | FNV_MQ01 stage 60: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ01 60 == 1 | check heard 60 Sentinel Lyons 000228A0 | FNV_MQ01 stage 60: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ01 60 == 1 | check bye | FNV_MQ01 stage 60: talk 1 with Sentinel Lyons
@@ -150,7 +151,7 @@ unless GetStageDone FNV_MQ01 95 == 1 | unless GetGlobalValue TES4QVar_MQ01_LPSce
 unless GetStageDone FNV_MQ01 95 == 1 | check run player.moveto {Fallout3.esm:0002029C} | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
 unless GetStageDone FNV_MQ01 95 == 1 | check wait 5 | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
 unless GetStageDone FNV_MQ01 95 == 1 | check look {Fallout3.esm:0002029C} | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
-unless GetStageDone FNV_MQ01 95 == 1 | check talk 30 {Fallout3.esm:0002029C} | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
+unless GetStageDone FNV_MQ01 95 == 1 | check talk 30 {Fallout3.esm:0002029C} Brotherhood of Steel Paladin | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
 unless GetStageDone FNV_MQ01 95 == 1 | check look {Fallout3.esm:0002029C} | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
 unless GetStageDone FNV_MQ01 95 == 1 | check steer 20 {Fallout3.esm:0002029C} Scene C - GNR conversation between Sarah and Commander | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
 unless GetStageDone FNV_MQ01 95 == 1 | check heard 60 Brotherhood of Steel Paladin 0001F14C | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
@@ -160,15 +161,24 @@ unless GetStageDone FNV_MQ01 95 == 1 | run setstage FNV_MQ01 95
 check until 10 GetStageDone FNV_MQ01 95 == 1 | FNV_MQ01 stage 95
 check errors | FNV_MQ01 stage 95
 # stage 100 route kill: object script MQ01GNRmutantSCRIPT
+unless GetStageDone FNV_MQ01 100 == 1 | check run player.moveto {Fallout3.esm:00004434} | FNV_MQ01 stage 100: the route
+unless GetStageDone FNV_MQ01 100 == 1 | check settle 5 | FNV_MQ01 stage 100: the route
 unless GetStageDone FNV_MQ01 100 == 1 | check run {Fallout3.esm:00004434}.kill | FNV_MQ01 stage 100: the route
+unless GetStageDone FNV_MQ01 100 == 1 | check run player.moveto {Fallout3.esm:00004433} | FNV_MQ01 stage 100: the route
+unless GetStageDone FNV_MQ01 100 == 1 | check settle 5 | FNV_MQ01 stage 100: the route
 unless GetStageDone FNV_MQ01 100 == 1 | check run {Fallout3.esm:00004433}.kill | FNV_MQ01 stage 100: the route
+unless GetStageDone FNV_MQ01 100 == 1 | check run player.moveto {Fallout3.esm:00004432} | FNV_MQ01 stage 100: the route
+unless GetStageDone FNV_MQ01 100 == 1 | check settle 5 | FNV_MQ01 stage 100: the route
 unless GetStageDone FNV_MQ01 100 == 1 | check run {Fallout3.esm:00004432}.kill | FNV_MQ01 stage 100: the route
+unless GetStageDone FNV_MQ01 100 == 1 | check run player.moveto {Fallout3.esm:00004431} | FNV_MQ01 stage 100: the route
+unless GetStageDone FNV_MQ01 100 == 1 | check settle 5 | FNV_MQ01 stage 100: the route
 unless GetStageDone FNV_MQ01 100 == 1 | check run {Fallout3.esm:00004431}.kill | FNV_MQ01 stage 100: the route
 unless GetStageDone FNV_MQ01 100 == 1 | check until 10 GetStageDone FNV_MQ01 100 == 1 | FNV_MQ01 stage 100: the route
 unless GetStageDone FNV_MQ01 100 == 1 | run setstage FNV_MQ01 100
 check until 10 GetStageDone FNV_MQ01 100 == 1 | FNV_MQ01 stage 100
 check errors | FNV_MQ01 stage 100
 # stage 101 route wait: timer MQ01Script
+unless GetStageDone FNV_MQ01 101 == 1 | unless GetStage FNV_MQ01 >= 100 | check run setstage FNV_MQ01 100 | FNV_MQ01 stage 101: the route
 unless GetStageDone FNV_MQ01 101 == 1 | check until 60 GetStageDone FNV_MQ01 101 == 1 | FNV_MQ01 stage 101: the route
 unless GetStageDone FNV_MQ01 101 == 1 | run setstage FNV_MQ01 101
 check until 10 GetStageDone FNV_MQ01 101 == 1 | FNV_MQ01 stage 101
@@ -188,11 +198,13 @@ unless GetStageDone FNV_MQ01 104 == 1 | run setstage FNV_MQ01 104
 check until 10 GetStageDone FNV_MQ01 104 == 1 | FNV_MQ01 stage 104
 check errors | FNV_MQ01 stage 104
 # stage 105 route wait: timer MQ01Script
+unless GetStageDone FNV_MQ01 105 == 1 | unless GetStageDone FNV_MQ01 100 == 1 | check run setstage FNV_MQ01 100 | FNV_MQ01 stage 105: the route
 unless GetStageDone FNV_MQ01 105 == 1 | check until 60 GetStageDone FNV_MQ01 105 == 1 | FNV_MQ01 stage 105: the route
 unless GetStageDone FNV_MQ01 105 == 1 | run setstage FNV_MQ01 105
 check until 10 GetStageDone FNV_MQ01 105 == 1 | FNV_MQ01 stage 105
 check errors | FNV_MQ01 stage 105
 # stage 110 route wait: timer MQ01Script
+unless GetStageDone FNV_MQ01 110 == 1 | unless GetStage FNV_MQ01 >= 105 | check run setstage FNV_MQ01 105 | FNV_MQ01 stage 110: the route
 unless GetStageDone FNV_MQ01 110 == 1 | check until 60 GetStageDone FNV_MQ01 110 == 1 | FNV_MQ01 stage 110: the route
 unless GetStageDone FNV_MQ01 110 == 1 | run setstage FNV_MQ01 110
 check until 10 GetStageDone FNV_MQ01 110 == 1 | FNV_MQ01 stage 110
@@ -202,6 +214,7 @@ unless GetStageDone FNV_MQ01 112 == 1 | run setstage FNV_MQ01 112
 check until 10 GetStageDone FNV_MQ01 112 == 1 | FNV_MQ01 stage 112
 check errors | FNV_MQ01 stage 112
 # stage 115 route wait: timer MQ01Script
+unless GetStageDone FNV_MQ01 115 == 1 | unless GetStage FNV_MQ01 >= 112 | check run setstage FNV_MQ01 112 | FNV_MQ01 stage 115: the route
 unless GetStageDone FNV_MQ01 115 == 1 | check until 60 GetStageDone FNV_MQ01 115 == 1 | FNV_MQ01 stage 115: the route
 unless GetStageDone FNV_MQ01 115 == 1 | run setstage FNV_MQ01 115
 check until 10 GetStageDone FNV_MQ01 115 == 1 | FNV_MQ01 stage 115
@@ -215,6 +228,7 @@ unless GetStageDone FNV_MQ01 140 == 1 | run setstage FNV_MQ01 140
 check until 10 GetStageDone FNV_MQ01 140 == 1 | FNV_MQ01 stage 140
 check errors | FNV_MQ01 stage 140
 # stage 141 route wait: timer MQ01Script
+unless GetStageDone FNV_MQ01 141 == 1 | unless GetStage FNV_MQ01 >= 140 | check run setstage FNV_MQ01 140 | FNV_MQ01 stage 141: the route
 unless GetStageDone FNV_MQ01 141 == 1 | check until 60 GetStageDone FNV_MQ01 141 == 1 | FNV_MQ01 stage 141: the route
 unless GetStageDone FNV_MQ01 141 == 1 | run setstage FNV_MQ01 141
 check until 10 GetStageDone FNV_MQ01 141 == 1 | FNV_MQ01 stage 141
@@ -238,10 +252,11 @@ check until 10 GetStageDone FNV_MQ01 150 == 1 | FNV_MQ01 stage 150
 check errors | FNV_MQ01 stage 150
 # stage 175 route talk: info 0003E5A5
 # stage 175 else talk: info 0003E5B2
+unless GetStageDone FNV_MQ01 175 == 1 | check run player.setav TES4Speech 100 | FNV_MQ01 stage 175: the route
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check wait 5 | FNV_MQ01 stage 175: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check look {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 1 with Three Dog
-unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check talk 30 {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 1 with Three Dog
+unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check talk 30 {Fallout3.esm:00023943} Three Dog | FNV_MQ01 stage 175: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check look {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check steer 20 {Fallout3.esm:00023943} This is all a bit much for me. Let me get back to you. >> If you know anything that can help me, I'd appreciate it. || If you know anything that can help me find my Dad, please just tell me... || On second thought, maybe I should contribute. What do you have in mind? || Just wipe that stupid look off your face and answer my questions! || What could I ever do for you? You seem to have everything you need here. || You don't seem like you have much to offer if you spend all your time up here. || Wait, why do you trust me so easily? I've never met you before. || How did you know what I needed? || How did you know I was looking for my Dad? || Can't you just help me? || I don't give a shit about your "Good Fight." You going to help me or not? || I understand your fight, but I have other concerns of my own. || I understand your fight, but I still need to find my Dad. || Words don't kill people. Guns do. || So you fight the Good Fight with your voice on Galaxy News Radio. || Look, I have problems of my own. I don't have time for this nonsense. || Look, I need to find my Dad. I don't have time for this nonsense. || Whatever you say. You have your problems, I have mine. || Whatever you want. I'm just looking for my Dad. || Look, Three Dog. If I find my Dad, maybe he can help with the Good Fight. || The guys outside are the Brotherhood of Steel? Who are they? || I'm amazed you're still alive. || So, what's this about the Good Fight? || So, people fight back. || The Good Fight? What's that all about? || You know my father? Is he here? Please, I've been looking for him! || All right, I'm sorry. || You're going to have a "Good Fight" on your hands if you don't help me... || You have about two seconds to tell me what I want to know... || What's with the flashy introduction? || Holy shit! You're that guy from the radio! | FNV_MQ01 stage 175: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check heard 60 Three Dog 0002417F | FNV_MQ01 stage 175: talk 1 with Three Dog
@@ -253,7 +268,7 @@ unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_DialogueG
 unless GetStageDone FNV_MQ01 175 == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | check wait 5 | FNV_MQ01 stage 175: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | check look {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 2 with Three Dog
-unless GetStageDone FNV_MQ01 175 == 1 | check talk 30 {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 2 with Three Dog
+unless GetStageDone FNV_MQ01 175 == 1 | check talk 30 {Fallout3.esm:00023943} Three Dog | FNV_MQ01 stage 175: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | check look {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | check steer 20 {Fallout3.esm:00023943} Then Rivet City is where I'm headed. Goodbye, Three Dog. || Rivet City? Where's that? >> I know he will. He's always talked about doing what's right. || Look, Three Dog. If I find my Dad, maybe he can help with the Good Fight. || If you know anything that can help me, I'd appreciate it. || If you know anything that can help me find my Dad, please just tell me... || On second thought, maybe I should contribute. What do you have in mind? || Just wipe that stupid look off your face and answer my questions! || What could I ever do for you? You seem to have everything you need here. || You don't seem like you have much to offer if you spend all your time up here. || Wait, why do you trust me so easily? I've never met you before. || How did you know what I needed? || How did you know I was looking for my Dad? || Can't you just help me? || I don't give a shit about your "Good Fight." You going to help me or not? || I understand your fight, but I have other concerns of my own. || I understand your fight, but I still need to find my Dad. || Words don't kill people. Guns do. || So you fight the Good Fight with your voice on Galaxy News Radio. || Look, I have problems of my own. I don't have time for this nonsense. || Look, I need to find my Dad. I don't have time for this nonsense. || Whatever you say. You have your problems, I have mine. || Whatever you want. I'm just looking for my Dad. || The guys outside are the Brotherhood of Steel? Who are they? || I'm amazed you're still alive. || So, what's this about the Good Fight? || So, people fight back. || The Good Fight? What's that all about? || You know my father? Is he here? Please, I've been looking for him! || All right, I'm sorry. || You're going to have a "Good Fight" on your hands if you don't help me... || You have about two seconds to tell me what I want to know... || What's with the flashy introduction? || Holy shit! You're that guy from the radio! | FNV_MQ01 stage 175: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | check heard 60 Three Dog 0003E5A5,0003E5B2 | FNV_MQ01 stage 175: talk 2 with Three Dog
@@ -306,10 +321,11 @@ run setstage FNV_MQ01 150
 check errors | FNV_MQ01 stages set again
 # stage 200 route talk: info 0003E5B6
 # stage 200 else talk: info 00099349
+unless GetStageDone FNV_MQ01 200 == 1 | unless player.GetItemCount {Fallout3.esm:0002393C} >= 1 | check run player.additem {Fallout3.esm:0002393C} 1 | FNV_MQ01 stage 200: the route
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ01 stage 200: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check wait 5 | FNV_MQ01 stage 200: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check look {Fallout3.esm:00023943} | FNV_MQ01 stage 200: talk 1 with Three Dog
-unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check talk 30 {Fallout3.esm:00023943} | FNV_MQ01 stage 200: talk 1 with Three Dog
+unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check talk 30 {Fallout3.esm:00023943} Three Dog | FNV_MQ01 stage 200: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check look {Fallout3.esm:00023943} | FNV_MQ01 stage 200: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check steer 20 {Fallout3.esm:00023943} No way, I'm not fetching some stupid dish for you. >> I'm not sure that I can handle this, Three Dog. || All right. How can I help? || This is bullshit! You're blackmailing me! || Again with the damn stories. Just get to the point. || This is starting to sound risky. || This is starting to sound risky, but I'll do anything to find my dad. || Super Mutants? Blowing things up? This sounds out of my league. || No way in hell am I getting near a Super Mutant! || I'm ready for anything. || To find my Dad, I'm ready for anything. || I don't like the sound of this at all. || I see where this is going. || If you know anything that can help me, I'd appreciate it. || If you know anything that can help me find my Dad, please just tell me... || On second thought, maybe I should contribute. What do you have in mind? || Just wipe that stupid look off your face and answer my questions! || What could I ever do for you? You seem to have everything you need here. || You don't seem like you have much to offer if you spend all your time up here. || Wait, why do you trust me so easily? I've never met you before. || How did you know what I needed? || How did you know I was looking for my Dad? || Can't you just help me? || I don't give a shit about your "Good Fight." You going to help me or not? || I understand your fight, but I have other concerns of my own. || I understand your fight, but I still need to find my Dad. || Words don't kill people. Guns do. || So you fight the Good Fight with your voice on Galaxy News Radio. || Look, I have problems of my own. I don't have time for this nonsense. || Look, I need to find my Dad. I don't have time for this nonsense. || Whatever you say. You have your problems, I have mine. || Whatever you want. I'm just looking for my Dad. || Look, Three Dog. If I find my Dad, maybe he can help with the Good Fight. || The guys outside are the Brotherhood of Steel? Who are they? || I'm amazed you're still alive. || So, what's this about the Good Fight? || So, people fight back. || The Good Fight? What's that all about? || You know my father? Is he here? Please, I've been looking for him! || All right, I'm sorry. || You're going to have a "Good Fight" on your hands if you don't help me... || You have about two seconds to tell me what I want to know... || What's with the flashy introduction? || Holy shit! You're that guy from the radio! | FNV_MQ01 stage 200: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check heard 60 Three Dog 0003E5BF | FNV_MQ01 stage 200: talk 1 with Three Dog
@@ -321,7 +337,7 @@ unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueG
 unless GetStageDone FNV_MQ01 200 == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ01 stage 200: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | check wait 5 | FNV_MQ01 stage 200: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | check look {Fallout3.esm:00023943} | FNV_MQ01 stage 200: talk 2 with Three Dog
-unless GetStageDone FNV_MQ01 200 == 1 | check talk 30 {Fallout3.esm:00023943} | FNV_MQ01 stage 200: talk 2 with Three Dog
+unless GetStageDone FNV_MQ01 200 == 1 | check talk 30 {Fallout3.esm:00023943} Three Dog | FNV_MQ01 stage 200: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | check look {Fallout3.esm:00023943} | FNV_MQ01 stage 200: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | check steer 20 {Fallout3.esm:00023943} You've got yourself a deal. || Good news, Three Dog. I already have the dish. >> I'm not sure that I can handle this, Three Dog. || All right. How can I help? || This is bullshit! You're blackmailing me! || Again with the damn stories. Just get to the point. || This is starting to sound risky. || This is starting to sound risky, but I'll do anything to find my dad. || Super Mutants? Blowing things up? This sounds out of my league. || No way in hell am I getting near a Super Mutant! || I'm ready for anything. || To find my Dad, I'm ready for anything. || I don't like the sound of this at all. || I see where this is going. || If you know anything that can help me, I'd appreciate it. || If you know anything that can help me find my Dad, please just tell me... || On second thought, maybe I should contribute. What do you have in mind? || Just wipe that stupid look off your face and answer my questions! || What could I ever do for you? You seem to have everything you need here. || You don't seem like you have much to offer if you spend all your time up here. || Wait, why do you trust me so easily? I've never met you before. || How did you know what I needed? || How did you know I was looking for my Dad? || Can't you just help me? || I don't give a shit about your "Good Fight." You going to help me or not? || I understand your fight, but I have other concerns of my own. || I understand your fight, but I still need to find my Dad. || Words don't kill people. Guns do. || So you fight the Good Fight with your voice on Galaxy News Radio. || Look, I have problems of my own. I don't have time for this nonsense. || Look, I need to find my Dad. I don't have time for this nonsense. || Whatever you say. You have your problems, I have mine. || Whatever you want. I'm just looking for my Dad. || Look, Three Dog. If I find my Dad, maybe he can help with the Good Fight. || The guys outside are the Brotherhood of Steel? Who are they? || I'm amazed you're still alive. || So, what's this about the Good Fight? || So, people fight back. || The Good Fight? What's that all about? || You know my father? Is he here? Please, I've been looking for him! || All right, I'm sorry. || You're going to have a "Good Fight" on your hands if you don't help me... || You have about two seconds to tell me what I want to know... || What's with the flashy introduction? || Holy shit! You're that guy from the radio! | FNV_MQ01 stage 200: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | check heard 60 Three Dog 0003E5B6,00099349 | FNV_MQ01 stage 200: talk 2 with Three Dog
@@ -420,6 +436,8 @@ run setstage FNV_MQ01 144
 run setstage FNV_MQ01 150
 check errors | FNV_MQ01 stages set again
 # stage 250 route kill: object script ThreeDogScript
+unless GetStageDone FNV_MQ01 250 == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ01 stage 250: the route
+unless GetStageDone FNV_MQ01 250 == 1 | check settle 5 | FNV_MQ01 stage 250: the route
 unless GetStageDone FNV_MQ01 250 == 1 | check run {Fallout3.esm:00023943}.kill | FNV_MQ01 stage 250: the route
 unless GetStageDone FNV_MQ01 250 == 1 | check until 10 GetStageDone FNV_MQ01 250 == 1 | FNV_MQ01 stage 250: the route
 unless GetStageDone FNV_MQ01 250 == 1 | run setstage FNV_MQ01 250

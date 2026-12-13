@@ -14,7 +14,7 @@ check errors | FNV_DLC05MZ3 stage 5
 unless GetStageDone FNV_DLC05MZ3 10 == 1 | check run player.moveto {Zeta.esm:01004E6A} | FNV_DLC05MZ3 stage 10: the route
 unless GetStageDone FNV_DLC05MZ3 10 == 1 | check wait 5 | FNV_DLC05MZ3 stage 10: the route
 unless GetStageDone FNV_DLC05MZ3 10 == 1 | check look {Zeta.esm:01004E6A} | FNV_DLC05MZ3 stage 10: the route
-unless GetStageDone FNV_DLC05MZ3 10 == 1 | check activate {Zeta.esm:01004E6A} | FNV_DLC05MZ3 stage 10: the route
+unless GetStageDone FNV_DLC05MZ3 10 == 1 | check activate {Zeta.esm:01004E6A} Control | FNV_DLC05MZ3 stage 10: the route
 unless GetStageDone FNV_DLC05MZ3 10 == 1 | check until 10 GetStageDone FNV_DLC05MZ3 10 == 1 | FNV_DLC05MZ3 stage 10: the route
 unless GetStageDone FNV_DLC05MZ3 10 == 1 | run setstage FNV_DLC05MZ3 10
 check until 10 GetStageDone FNV_DLC05MZ3 10 == 1 | FNV_DLC05MZ3 stage 10
@@ -22,21 +22,20 @@ check errors | FNV_DLC05MZ3 stage 10
 # stage 20 route talk: info 01007E23
 # stage 20 else talk: info 010076BA
 # stage 20 else talk: info 010076BB
+unless GetStageDone FNV_DLC05MZ3 20 == 1 | unless GetStage FNV_DLC05MZ3 >= 10 | check run setstage FNV_DLC05MZ3 10 | FNV_DLC05MZ3 stage 20: the route
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep == -4 | FNV_DLC05MZ3 stage 20: the route
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep == -4 | check run set TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep to -4 | FNV_DLC05MZ3 stage 20: the route
-unless GetStageDone FNV_DLC05MZ3 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep == -3 | FNV_DLC05MZ3 stage 20: the route
-unless GetStageDone FNV_DLC05MZ3 20 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep == -3 | check run set TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep to -3 | FNV_DLC05MZ3 stage 20: the route
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check run player.moveto {Zeta.esm:01000987} | FNV_DLC05MZ3 stage 20: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check wait 5 | FNV_DLC05MZ3 stage 20: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check look {Zeta.esm:01000987} | FNV_DLC05MZ3 stage 20: talk 1 with Sally
-unless GetStageDone FNV_DLC05MZ3 20 == 1 | check talk 30 {Zeta.esm:01000987} | FNV_DLC05MZ3 stage 20: talk 1 with Sally
+unless GetStageDone FNV_DLC05MZ3 20 == 1 | check talk 30 {Zeta.esm:01000987} Sally | FNV_DLC05MZ3 stage 20: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check look {Zeta.esm:01000987} | FNV_DLC05MZ3 stage 20: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check heard 60 Sally 01007E23 | FNV_DLC05MZ3 stage 20: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check bye | FNV_DLC05MZ3 stage 20: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check run player.moveto {Zeta.esm:01003304} | FNV_DLC05MZ3 stage 20: talk 2 with Paulson
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check wait 5 | FNV_DLC05MZ3 stage 20: talk 2 with Paulson
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check look {Zeta.esm:01003304} | FNV_DLC05MZ3 stage 20: talk 2 with Paulson
-unless GetStageDone FNV_DLC05MZ3 20 == 1 | check talk 30 {Zeta.esm:01003304} | FNV_DLC05MZ3 stage 20: talk 2 with Paulson
+unless GetStageDone FNV_DLC05MZ3 20 == 1 | check talk 30 {Zeta.esm:01003304} Paulson | FNV_DLC05MZ3 stage 20: talk 2 with Paulson
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check look {Zeta.esm:01003304} | FNV_DLC05MZ3 stage 20: talk 2 with Paulson
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check steer 20 {Zeta.esm:01003304} We need to find out what that was, and put a stop to it. | FNV_DLC05MZ3 stage 20: talk 2 with Paulson
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check heard 60 Paulson 010076BA | FNV_DLC05MZ3 stage 20: talk 2 with Paulson
@@ -44,7 +43,7 @@ unless GetStageDone FNV_DLC05MZ3 20 == 1 | check bye | FNV_DLC05MZ3 stage 20: ta
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check run player.moveto {Zeta.esm:01003308} | FNV_DLC05MZ3 stage 20: talk 3 with Elliott Tercorien
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check wait 5 | FNV_DLC05MZ3 stage 20: talk 3 with Elliott Tercorien
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check look {Zeta.esm:01003308} | FNV_DLC05MZ3 stage 20: talk 3 with Elliott Tercorien
-unless GetStageDone FNV_DLC05MZ3 20 == 1 | check talk 30 {Zeta.esm:01003308} | FNV_DLC05MZ3 stage 20: talk 3 with Elliott Tercorien
+unless GetStageDone FNV_DLC05MZ3 20 == 1 | check talk 30 {Zeta.esm:01003308} Elliott Tercorien | FNV_DLC05MZ3 stage 20: talk 3 with Elliott Tercorien
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check look {Zeta.esm:01003308} | FNV_DLC05MZ3 stage 20: talk 3 with Elliott Tercorien
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check steer 20 {Zeta.esm:01003308} We need to find out what that was, and put a stop to it. | FNV_DLC05MZ3 stage 20: talk 3 with Elliott Tercorien
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check heard 60 Elliott Tercorien 010076BB | FNV_DLC05MZ3 stage 20: talk 3 with Elliott Tercorien
@@ -54,21 +53,35 @@ unless GetStageDone FNV_DLC05MZ3 20 == 1 | run setstage FNV_DLC05MZ3 20
 check until 10 GetStageDone FNV_DLC05MZ3 20 == 1 | FNV_DLC05MZ3 stage 20
 check errors | FNV_DLC05MZ3 stage 20
 # stage 25 route wait: timer DLC05MZ3QuestScript
+unless GetStageDone FNV_DLC05MZ3 25 == 1 | check run coc FNV_DLC05Bridge | FNV_DLC05MZ3 stage 25: the route
+unless GetStageDone FNV_DLC05MZ3 25 == 1 | check wait 2 | FNV_DLC05MZ3 stage 25: the route
+unless GetStageDone FNV_DLC05MZ3 25 == 1 | check ready 120 | FNV_DLC05MZ3 stage 25: the route
 unless GetStageDone FNV_DLC05MZ3 25 == 1 | check until 60 GetStageDone FNV_DLC05MZ3 25 == 1 | FNV_DLC05MZ3 stage 25: the route
 unless GetStageDone FNV_DLC05MZ3 25 == 1 | run setstage FNV_DLC05MZ3 25
 check until 10 GetStageDone FNV_DLC05MZ3 25 == 1 | FNV_DLC05MZ3 stage 25
 check errors | FNV_DLC05MZ3 stage 25
 # stage 30 route kill: object script DLC05BridgeCrewSCRIPT
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run player.moveto {Zeta.esm:01004E25} | FNV_DLC05MZ3 stage 30: the route
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check settle 5 | FNV_DLC05MZ3 stage 30: the route
 unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run {Zeta.esm:01004E25}.kill | FNV_DLC05MZ3 stage 30: the route
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run player.moveto {Zeta.esm:01004E29} | FNV_DLC05MZ3 stage 30: the route
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check settle 5 | FNV_DLC05MZ3 stage 30: the route
 unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run {Zeta.esm:01004E29}.kill | FNV_DLC05MZ3 stage 30: the route
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run player.moveto {Zeta.esm:01004E28} | FNV_DLC05MZ3 stage 30: the route
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check settle 5 | FNV_DLC05MZ3 stage 30: the route
 unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run {Zeta.esm:01004E28}.kill | FNV_DLC05MZ3 stage 30: the route
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run player.moveto {Zeta.esm:01004E27} | FNV_DLC05MZ3 stage 30: the route
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check settle 5 | FNV_DLC05MZ3 stage 30: the route
 unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run {Zeta.esm:01004E27}.kill | FNV_DLC05MZ3 stage 30: the route
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run player.moveto {Zeta.esm:01004E26} | FNV_DLC05MZ3 stage 30: the route
+unless GetStageDone FNV_DLC05MZ3 30 == 1 | check settle 5 | FNV_DLC05MZ3 stage 30: the route
 unless GetStageDone FNV_DLC05MZ3 30 == 1 | check run {Zeta.esm:01004E26}.kill | FNV_DLC05MZ3 stage 30: the route
 unless GetStageDone FNV_DLC05MZ3 30 == 1 | check until 10 GetStageDone FNV_DLC05MZ3 30 == 1 | FNV_DLC05MZ3 stage 30: the route
 unless GetStageDone FNV_DLC05MZ3 30 == 1 | run setstage FNV_DLC05MZ3 30
 check until 10 GetStageDone FNV_DLC05MZ3 30 == 1 | FNV_DLC05MZ3 stage 30
 check errors | FNV_DLC05MZ3 stage 30
 # stage 40 route wait: timer DLC05BridgeLDSCRIPT
+unless GetStageDone FNV_DLC05MZ3 40 == 1 | unless GetStage FNV_DLC05BridgeLD >= 51 | check run setstage FNV_DLC05BridgeLD 51 | FNV_DLC05MZ3 stage 40: the route
 unless GetStageDone FNV_DLC05MZ3 40 == 1 | check until 60 GetStageDone FNV_DLC05MZ3 40 == 1 | FNV_DLC05MZ3 stage 40: the route
 unless GetStageDone FNV_DLC05MZ3 40 == 1 | run setstage FNV_DLC05MZ3 40
 check until 10 GetStageDone FNV_DLC05MZ3 40 == 1 | FNV_DLC05MZ3 stage 40

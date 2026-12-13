@@ -46,6 +46,9 @@ SKIPPED = ('look', 'talk', 'choose', 'steer')
 BROKEN_HEAR_SECONDS = 5
 #: A stack frame: `[owner].Script.Function() - "file" Line N`, giving the script.
 FRAME = re.compile(r'\]\.(\w+)\.\w+\(\)')
+#: A GameMode timer's last tick after the player left its cell, harmless: the error, then its stack's two frames.
+LATE_TICK = re.compile(r'error: Unable to call IsAttached - no native object bound.*\n'
+                       r'stack:\n\t\[<nullptr form> .*\.Cell\.IsAttached\(\).*\n\t.*\.SafeGameModeGate\(\)', re.I)
 
 
 # ---------------------------------------------------------------------------
@@ -91,8 +94,11 @@ class ErrorWindow:
         return [strip_stamp(line) for line in chunk[:complete].decode('utf-8', 'replace').splitlines()]
 
     def causes(self, prefixes: tuple) -> Counter:
-        """{cause: count} of the errors `prefixes` scripts raised since the last look."""
-        return Counter(key for key, script, _detail in classify(ours_first(self.lines(), prefixes))
+        """{cause: count} of the errors `prefixes` scripts raised since the last look, LATE_TICKs left out.
+        See: docs/fork/fo4_test_layers_plan.md#late-ticks
+        """
+        lines = LATE_TICK.sub('', '\n'.join(self.lines())).split('\n')
+        return Counter(key for key, script, _detail in classify(ours_first(lines, prefixes))
                        if converted(script, prefixes))
 
 
