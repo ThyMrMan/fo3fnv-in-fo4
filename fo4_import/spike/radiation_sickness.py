@@ -50,7 +50,11 @@ class RadiationSickness:
 
     def ability(self) -> 'int | None':
         """Write the sickness ability: each stage below the top one, its spell's effects held to its range and the
-        player; its FormID, None with no effect. An effect FO4 cannot carry is counted."""
+        player, tested before the source's conditions; its FormID, None with no effect. An effect FO4 cannot carry is
+        counted.
+
+        See: docs/reference/fallout_chems_radiation.md#perk-list-race
+        """
         spells = {int(r['FormID'], 16): r for r in export_records(self.builder.export_dir, 'SPEL')}
         player = R.pack_ctda(EQUAL, 1.0, C.FO4.index('GetIsID'), PLAYER)
         pairs = b''
@@ -60,7 +64,7 @@ class RadiationSickness:
                 made = self.builder.perks.constant_effect(rec, key)
                 self.builder.counts['radiation sickness effect' if made else
                                     f'radiation sickness effect left out ({rec[f"{key}.EFID"]})'] += 1
-                pairs += made[0] + made[1] + tests if made else b''
+                pairs += made[0] + tests + made[1] if made else b''
         if not pairs:
             return None
         fid = self.builder.writer.derive_formid(SITE, ABILITY_EDID)

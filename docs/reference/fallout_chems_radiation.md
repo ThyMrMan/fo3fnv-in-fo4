@@ -73,6 +73,37 @@ through where FNV lets 92 %, and Rad-X's 25 lets 63 % through where FNV
 lets 75 %. Whether FO4's HUD still draws its red rads span is not checked. Checks: `zz_mechanics/16_radiation`,
 `zz_nv_mechanics/05_radiation`.
 
+<a id="perk-list-race"></a>**The range is tested before the spell's own
+conditions (D90, 2026-12-13, no plugin built yet).** The HUD's health meter (0x9fcfc0)
+tests the conditions of every active effect on the player not flagged Hide in
+UI (0x1087f90) each time it updates, on a job thread and also while a save
+loads. `HasPerk` (0x5a3d40) walks the player's perk list under its lock
+(actor +0x420, lock +0x434, 0xc91f90). Two engine functions change that list
+without the lock ✔: `Actor::Revert` (0xc8cc70) frees it (0xc8d410) before it
+clears the pointer, and `Actor::LoadGame` (0xc8abd0) publishes a new one, then
+fills it (0x986b40): the array's count is set first, over memory that is not
+cleared (0x1659bf0), so `HasPerk` can read a slot not written yet. That is how
+one load crashed (+0x625779, 2026-12-13): a bad perk entry, not the first in
+the list. Which of the two functions was running is inferred, not traced.
+
+FO4 stops at the first failed condition (0x768e20), so with `Rads` first the
+perk list is read only within a stage's range. Before, Broken Steel's
+Radiation200 asked for Rad Tolerance first, at any rads. Vanilla has the same
+window: 88 shown ability effects in Fallout4.esm test `HasPerk`, and 198 on
+its consumables; ours have 28 (Fallout3.esm), 1 (BrokenSteel), 7
+(FalloutNV.esm), 2 (OldWorldBlues) and 3 (LonesomeRoad) on abilities, most of
+them of perks with ranks. New Vegas's four sickness effects that test a perk
+are hidden, so its HUD never read them.
+
+**The window itself** is closed in the engine
+(`tes_runtime/fo4_condition/perk_list.cpp`, F3NV.dll 14; compiled
+2026-12-13, not played): the calls at 0xc8d410 and 0xc8b4e4 are redirected.
+The player's list pointer is emptied under its write lock (0x1659480,
+0x16596e0) before the list is freed or filled, and the filled list is stored
+again under the lock, so a reader meanwhile finds no perks. This covers every
+effect, vanilla's too; other actors' lists keep the game's calls. The log
+line is `perk list hidden during a load: hooked`.
+
 <a id="addiction-ours"></a>**Addiction (built 2026-12-09; played: never
 addicts without F3NV.dll 13, [below](#monitor-no-sum)).**
 FNV's usage monitor maps to Fallout4.esm's `UMON` at FNV's magnitude and
