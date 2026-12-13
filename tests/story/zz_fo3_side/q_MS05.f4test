@@ -1,0 +1,70 @@
+# FNV_MS05 (source MS05): 6 stages
+case MS05
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS05 == 1 | run startquest FNV_MS05
+check until 10 GetQuestRunning FNV_MS05 == 1 | FNV_MS05 start
+check errors | FNV_MS05 start
+# stage 10 route talk: info 00038AD1
+unless GetStageDone FNV_MS05 10 == 1 | check run player.moveto {Fallout3.esm:000388E0} | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check wait 5 | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check look {Fallout3.esm:000388E0} | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check talk 30 {Fallout3.esm:000388E0} | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check look {Fallout3.esm:000388E0} | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check steer 20 {Fallout3.esm:000388E0} Yes, of course! >> Here, maybe this will shut you up. <Give a Nuka-Cola Quantum.> || Yeah. I'm sorry, Sierra. Here's a Nuka-Cola Quantum for you! || Yeah, I guess you're right. It isn't that bad. || Okay, I'm sorry. I don't know what came over me. || I'm looking to make some cash. Any opportunities here? || Yeah, he sounds great. So, you mentioned a tour or something? || I think you're crazy. || Wow, this conversation is getting boring... || I just don't like it. || Ugh! I hate Nuka-Cola. That stuff is disgusting. || The taste... I could never get used to it. || Why a blue bottle if the soda is brown? That's just weird. || Are you crazy or something? || Are you just completely insane, or what? || Shut up already... || Lady, you've got some issues. || I think I'd rather be smacked in the head with a blunt instrument. || Nope. I'm not really interested in seeing your collection. || Sierra! Please. I get it. He's tough. || Who's Ronald? || Ugh, that sounds really disgusting! || Wait a minute. How many members are in your club? || What kind of stuff do you collect, exactly? || There's a Nuka-Cola Fan Club? || Nuka-Cola collection? Wow! || Um... Sierra... || Yoo-hoo! Anyone home? || Tell me more about this Ronald guy. | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check heard 60 Sierra Petrovita 00038AD1 | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check bye | FNV_MS05 stage 10: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 10 == 1 | check until 10 GetStageDone FNV_MS05 10 == 1 | FNV_MS05 stage 10: the route
+unless GetStageDone FNV_MS05 10 == 1 | run setstage FNV_MS05 10
+check until 10 GetStageDone FNV_MS05 10 == 1 | FNV_MS05 stage 10
+check errors | FNV_MS05 stage 10
+# stage 15 route wait: package MS05SierraPetrovitaTourStart
+unless GetStageDone FNV_MS05 15 == 1 | check until 60 GetStageDone FNV_MS05 15 == 1 | FNV_MS05 stage 15: the route
+unless GetStageDone FNV_MS05 15 == 1 | run setstage FNV_MS05 15
+check until 10 GetStageDone FNV_MS05 15 == 1 | FNV_MS05 stage 15
+check errors | FNV_MS05 stage 15
+# stage 20 route talk: info 00038B93
+unless GetStageDone FNV_MS05 20 == 1 | check run player.moveto {Fallout3.esm:000388E0} | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check wait 5 | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check look {Fallout3.esm:000388E0} | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check talk 30 {Fallout3.esm:000388E0} | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check look {Fallout3.esm:000388E0} | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check steer 20 {Fallout3.esm:000388E0} Okay, Sierra. You've got a deal. >> Just cut to the chase. What's this proposition? || So, that's where I come in, I guess. || Come on, Sierra. No secrets between friends! || What's the secret prize? || Okay, enough with the addict routine. Tell me what you want already! || Tell you what. You tell me first, and I'll consider taking the tour. || What's your interest in all this? || I'm looking to make some cash. Any opportunities here? || Glowing pee? That sounds like dangerous stuff! || Wait, did you say it has an isotope in it? As in it's radioactive? || That stuff sounds absolutely revolting. || So, what went wrong? || I think I'd rather be smacked in the head with a blunt instrument. || Nope. I'm not really interested in seeing your collection. || Quantum? Never heard of it before. || So what's this Quantum stuff all about again? || Here, maybe this will shut you up. <Give a Nuka-Cola Quantum.> || Yeah. I'm sorry, Sierra. Here's a Nuka-Cola Quantum for you! || Yeah, I guess you're right. It isn't that bad. || Okay, I'm sorry. I don't know what came over me. || Yeah, he sounds great. So, you mentioned a tour or something? || I think you're crazy. || Wow, this conversation is getting boring... || I just don't like it. || Ugh! I hate Nuka-Cola. That stuff is disgusting. || The taste... I could never get used to it. || Why a blue bottle if the soda is brown? That's just weird. || Are you crazy or something? || Are you just completely insane, or what? || Shut up already... || Lady, you've got some issues. || Sierra! Please. I get it. He's tough. || Who's Ronald? || Ugh, that sounds really disgusting! || Wait a minute. How many members are in your club? || What kind of stuff do you collect, exactly? || There's a Nuka-Cola Fan Club? || Nuka-Cola collection? Wow! || Um... Sierra... || Yoo-hoo! Anyone home? || Tell me more about this Ronald guy. | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check heard 60 Sierra Petrovita 00038B93 | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check bye | FNV_MS05 stage 20: talk 1 with Sierra Petrovita
+unless GetStageDone FNV_MS05 20 == 1 | check until 10 GetStageDone FNV_MS05 20 == 1 | FNV_MS05 stage 20: the route
+unless GetStageDone FNV_MS05 20 == 1 | run setstage FNV_MS05 20
+check until 10 GetStageDone FNV_MS05 20 == 1 | FNV_MS05 stage 20
+check errors | FNV_MS05 stage 20
+# stage 30 route wait: quest script MS05QuestScript
+unless GetStageDone FNV_MS05 30 == 1 | check until 60 GetStageDone FNV_MS05 30 == 1 | FNV_MS05 stage 30: the route
+unless GetStageDone FNV_MS05 30 == 1 | run setstage FNV_MS05 30
+check until 10 GetStageDone FNV_MS05 30 == 1 | FNV_MS05 stage 30
+check errors | FNV_MS05 stage 30
+# stage 100 route wait: quest script MS05QuestScript
+unless GetStageDone FNV_MS05 100 == 1 | check until 60 GetStageDone FNV_MS05 100 == 1 | FNV_MS05 stage 100: the route
+unless GetStageDone FNV_MS05 100 == 1 | run setstage FNV_MS05 100
+check until 10 GetStageDone FNV_MS05 100 == 1 | FNV_MS05 stage 100
+check errors | FNV_MS05 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS05 == 1 | run startquest FNV_MS05
+check until 10 GetQuestRunning FNV_MS05 == 1 | FNV_MS05 start
+check errors | FNV_MS05 start
+run setstage FNV_MS05 10
+run setstage FNV_MS05 15
+run setstage FNV_MS05 20
+run setstage FNV_MS05 30
+check errors | FNV_MS05 stages set again
+# stage 250 route kill: object script SierraPetrovitaScript
+unless GetStageDone FNV_MS05 250 == 1 | check run {Fallout3.esm:000388E0}.kill | FNV_MS05 stage 250: the route
+unless GetStageDone FNV_MS05 250 == 1 | check until 10 GetStageDone FNV_MS05 250 == 1 | FNV_MS05 stage 250: the route
+unless GetStageDone FNV_MS05 250 == 1 | run setstage FNV_MS05 250
+check until 10 GetStageDone FNV_MS05 250 == 1 | FNV_MS05 stage 250
+check errors | FNV_MS05 stage 250
+end

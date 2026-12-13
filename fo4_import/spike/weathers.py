@@ -22,7 +22,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.imagespace import DISPLAY_GAMMA
 from fo4_import.spike.weather_clouds import with_clouds
 from fo4_import.spike.weather_imagespace import weather_imagespaces
-from tes5_import.base.tes5_reader import subrecords, walk
+from tes5_import.base.tes5_reader import first_sub, subrecords, walk, zstr
 from tes5_import.base.writer import pack_subrecord
 
 #: Fallout4.esm DefaultClimate and CommonwealthClear: the climate and weather templates.
@@ -128,6 +128,29 @@ def fnv_weather(builder, fnv: int) -> int:
         rainy = len(data) > CLASS and data[CLASS] & RAINY
         builder.weather_ids[fnv] = weather(builder, fnv, _template(builder, RAIN_TEMPLATE if rainy else WEATHER_TEMPLATE))
     return builder.weather_ids[fnv]
+
+
+def named(builder, edid: str) -> 'int | None':
+    """The FO4 FormID of the FNV weather whose EditorID is `edid` (any case), queued for write_queued; None if none.
+    See: docs/fork/fo4_pipeline.md#script-weathers
+    """
+    fnv = _fnv_names().get(edid.lower())
+    if fnv is None:
+        return None
+    builder.queued_weathers.add(fnv)
+    return builder.fnv_id(fnv)
+
+
+def write_queued(builder) -> None:
+    """Write the queued weathers no climate or region made; run last."""
+    for fnv in sorted(builder.queued_weathers):
+        fnv_weather(builder, fnv)
+
+
+@functools.cache
+def _fnv_names() -> dict:
+    """{lower-case EditorID: FormID} of the source's weathers."""
+    return {zstr(first_sub(r.body, b'EDID') or b'').lower(): r.form_id for r, _ in source_walk(b'WTHR')}
 
 
 def weather_data(fo4_data: bytes, fnv_data: bytes) -> bytes:

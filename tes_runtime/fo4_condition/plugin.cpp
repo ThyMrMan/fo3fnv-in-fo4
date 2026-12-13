@@ -35,8 +35,9 @@ using MaxHealthFn = UInt32 (*)(TESForm *, TESObjectREFR *);
 RelocAddr<MaxHealthFn> MaxHealth(0x316940);
 RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // The spawn-health call, damage.cpp's four calls and two stubs, hardcore.cpp's call, child_combat.cpp's call,
-// player_scale.cpp's call, flee.cpp's five calls and stub, crime.cpp's call, kill_xp.cpp's two calls and stubs,
-// companion.cpp's call: 17 calls of 14 bytes and five stubs of 15-19.
+// player_scale.cpp's call, flee.cpp's five calls and stub, vats.cpp's two calls and stub, hello.cpp's call,
+// crime.cpp's call, kill_xp.cpp's two calls and stubs, companion.cpp's call: 20 calls of 14 bytes
+// and six stubs of 15-19.
 const size_t TRAMPOLINE_SIZE = 512;
 
 UInt32 SpawnMaxHealth(TESForm *form, TESObjectREFR *ref) {
@@ -83,6 +84,7 @@ bool Register(VirtualMachine *vm) {
     RegisterHardcore(vm);
     RegisterChildCombat(vm);
     RegisterFlee(vm);
+    RegisterVats(vm);
     RegisterPickUp(vm);
     _MESSAGE("registered F3NV's natives");
     return true;
@@ -119,8 +121,8 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
     bool trampoline = HookSpawnHealth(f4se);
     _MESSAGE("weapon starting condition %s", trampoline ? "hooked" : "not hooked");
     if (trampoline) {
-        HookDamage(), HookAmmoWeight(), HookChildCombat(), HookPlayerScale(), HookFlee(), HookAssault(), HookKillXP();
-        HookCompanionHiding();
+        HookDamage(), HookAmmoWeight(), HookChildCombat(), HookPlayerScale(), HookFlee(), HookVats(), HookHello();
+        HookAssault(), HookKillXP(), HookCompanionHiding();
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");

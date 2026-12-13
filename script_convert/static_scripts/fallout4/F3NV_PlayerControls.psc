@@ -11,6 +11,7 @@ Function Disable(bool abMovement = true, bool abFighting = true, bool abCamSwitc
   If !Layer
     Layer = InputEnableLayer.Create()
   EndIf
+  Debug.TraceStack("F3NV_PlayerControls.Disable " + abMovement + " " + abFighting + " " + abCamSwitch + " " + abLooking + " " + abSneaking + " " + abMenu + " " + abActivate + " " + abJournalTabs)
   Layer.DisablePlayerControls(abMovement, abFighting, abCamSwitch, abLooking, abSneaking, abMenu, abActivate, abJournalTabs)
 EndFunction
 
@@ -223,6 +224,7 @@ EndFunction
 
 Function Enable(bool abMovement = true, bool abFighting = true, bool abCamSwitch = true, bool abLooking = true, \
                 bool abSneaking = true, bool abMenu = true, bool abActivate = true, bool abJournalTabs = true)
+  Debug.TraceStack("F3NV_PlayerControls.Enable " + abMovement + " " + abFighting + " " + abCamSwitch + " " + abLooking + " " + abSneaking + " " + abMenu + " " + abActivate + " " + abJournalTabs)
   If Layer
     Layer.EnablePlayerControls(abMovement, abFighting, abCamSwitch, abLooking, abSneaking, abMenu, abActivate, abJournalTabs)
   EndIf

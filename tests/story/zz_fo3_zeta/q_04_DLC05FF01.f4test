@@ -1,0 +1,93 @@
+# FNV_DLC05FF01 (source DLC05FF01): 10 stages
+case DLC05FF01
+# start route gap: no route
+unless GetQuestRunning FNV_DLC05FF01 == 1 | run startquest FNV_DLC05FF01
+check until 10 GetQuestRunning FNV_DLC05FF01 == 1 | FNV_DLC05FF01 start
+check errors | FNV_DLC05FF01 start
+# stage 10 route trigger: object script DLC05FF01kickoffSCRIPT
+unless GetStageDone FNV_DLC05FF01 10 == 1 | check run coc FNV_DLC05sewer01 | FNV_DLC05FF01 stage 10: the route
+unless GetStageDone FNV_DLC05FF01 10 == 1 | check wait 2 | FNV_DLC05FF01 stage 10: the route
+unless GetStageDone FNV_DLC05FF01 10 == 1 | check ready 120 | FNV_DLC05FF01 stage 10: the route
+unless GetStageDone FNV_DLC05FF01 10 == 1 | check run player.moveto {Zeta.esm:0100746D} | FNV_DLC05FF01 stage 10: the route
+unless GetStageDone FNV_DLC05FF01 10 == 1 | check walk 30 {Zeta.esm:0100746D} | FNV_DLC05FF01 stage 10: the route
+unless GetStageDone FNV_DLC05FF01 10 == 1 | check until 10 GetStageDone FNV_DLC05FF01 10 == 1 | FNV_DLC05FF01 stage 10: the route
+unless GetStageDone FNV_DLC05FF01 10 == 1 | run setstage FNV_DLC05FF01 10
+check until 10 GetStageDone FNV_DLC05FF01 10 == 1 | FNV_DLC05FF01 stage 10
+check errors | FNV_DLC05FF01 stage 10
+# stage 15 route talk: info 0100AAC6
+unless GetStageDone FNV_DLC05FF01 15 == 1 | check run player.moveto {Zeta.esm:01000987} | FNV_DLC05FF01 stage 15: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 15 == 1 | check wait 5 | FNV_DLC05FF01 stage 15: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 15 == 1 | check look {Zeta.esm:01000987} | FNV_DLC05FF01 stage 15: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 15 == 1 | check talk 30 {Zeta.esm:01000987} | FNV_DLC05FF01 stage 15: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 15 == 1 | check look {Zeta.esm:01000987} | FNV_DLC05FF01 stage 15: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 15 == 1 | check steer 20 {Zeta.esm:01000987} Let's just get out of here. >> What an incredible smell you've discovered... || We're lost, aren't we? | FNV_DLC05FF01 stage 15: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 15 == 1 | check heard 60 Sally 0100AAC6 | FNV_DLC05FF01 stage 15: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 15 == 1 | check bye | FNV_DLC05FF01 stage 15: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 15 == 1 | check until 10 GetStageDone FNV_DLC05FF01 15 == 1 | FNV_DLC05FF01 stage 15: the route
+unless GetStageDone FNV_DLC05FF01 15 == 1 | run setstage FNV_DLC05FF01 15
+check until 10 GetStageDone FNV_DLC05FF01 15 == 1 | FNV_DLC05FF01 stage 15
+check errors | FNV_DLC05FF01 stage 15
+# stage 40 route gap: no route
+unless GetStageDone FNV_DLC05FF01 40 == 1 | run setstage FNV_DLC05FF01 40
+check until 10 GetStageDone FNV_DLC05FF01 40 == 1 | FNV_DLC05FF01 stage 40
+check errors | FNV_DLC05FF01 stage 40
+# stage 41 route wait: package DLC05FF01climbOuttaDumpster
+unless GetStageDone FNV_DLC05FF01 41 == 1 | check until 60 GetStageDone FNV_DLC05FF01 41 == 1 | FNV_DLC05FF01 stage 41: the route
+unless GetStageDone FNV_DLC05FF01 41 == 1 | run setstage FNV_DLC05FF01 41
+check until 10 GetStageDone FNV_DLC05FF01 41 == 1 | FNV_DLC05FF01 stage 41
+check errors | FNV_DLC05FF01 stage 41
+# stage 45 route gap: no route
+unless GetStageDone FNV_DLC05FF01 45 == 1 | run setstage FNV_DLC05FF01 45
+check until 10 GetStageDone FNV_DLC05FF01 45 == 1 | FNV_DLC05FF01 stage 45
+check errors | FNV_DLC05FF01 stage 45
+# stage 46 route talk: info 01007EB2
+unless GetStageDone FNV_DLC05FF01 46 == 1 | check run player.moveto {Zeta.esm:01000987} | FNV_DLC05FF01 stage 46: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 46 == 1 | check wait 5 | FNV_DLC05FF01 stage 46: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 46 == 1 | check look {Zeta.esm:01000987} | FNV_DLC05FF01 stage 46: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 46 == 1 | check talk 30 {Zeta.esm:01000987} | FNV_DLC05FF01 stage 46: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 46 == 1 | check look {Zeta.esm:01000987} | FNV_DLC05FF01 stage 46: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 46 == 1 | check steer 20 {Zeta.esm:01000987} I guess we should split up. || Let's get back to the core. >> What did you get us into this time? || Let's go back the way we came. || I'm all right. How about you? || I'm fine. No thanks to you. || Thanks for nothing, Sally. || Well, that was... fun.  What now? | FNV_DLC05FF01 stage 46: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 46 == 1 | check heard 60 Sally 01007EB2 | FNV_DLC05FF01 stage 46: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 46 == 1 | check bye | FNV_DLC05FF01 stage 46: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 46 == 1 | check until 10 GetStageDone FNV_DLC05FF01 46 == 1 | FNV_DLC05FF01 stage 46: the route
+unless GetStageDone FNV_DLC05FF01 46 == 1 | run setstage FNV_DLC05FF01 46
+check until 10 GetStageDone FNV_DLC05FF01 46 == 1 | FNV_DLC05FF01 stage 46
+check errors | FNV_DLC05FF01 stage 46
+# stage 50 route trigger: object script DLC05FF01barkPointsSCRIPT
+unless GetStageDone FNV_DLC05FF01 50 == 1 | check run player.moveto {Zeta.esm:01008004} | FNV_DLC05FF01 stage 50: the route
+unless GetStageDone FNV_DLC05FF01 50 == 1 | check walk 30 {Zeta.esm:01008004} | FNV_DLC05FF01 stage 50: the route
+unless GetStageDone FNV_DLC05FF01 50 == 1 | check until 10 GetStageDone FNV_DLC05FF01 50 == 1 | FNV_DLC05FF01 stage 50: the route
+unless GetStageDone FNV_DLC05FF01 50 == 1 | run setstage FNV_DLC05FF01 50
+check until 10 GetStageDone FNV_DLC05FF01 50 == 1 | FNV_DLC05FF01 stage 50
+check errors | FNV_DLC05FF01 stage 50
+# stage 90 route trigger: object script DLC05FF01barkPointsSCRIPT
+unless GetStageDone FNV_DLC05FF01 90 == 1 | check run player.moveto {Zeta.esm:01008004} | FNV_DLC05FF01 stage 90: the route
+unless GetStageDone FNV_DLC05FF01 90 == 1 | check walk 30 {Zeta.esm:01008004} | FNV_DLC05FF01 stage 90: the route
+unless GetStageDone FNV_DLC05FF01 90 == 1 | check until 10 GetStageDone FNV_DLC05FF01 90 == 1 | FNV_DLC05FF01 stage 90: the route
+unless GetStageDone FNV_DLC05FF01 90 == 1 | run setstage FNV_DLC05FF01 90
+check until 10 GetStageDone FNV_DLC05FF01 90 == 1 | FNV_DLC05FF01 stage 90
+check errors | FNV_DLC05FF01 stage 90
+# stage 91 route talk: info 01007EB1
+unless GetStageDone FNV_DLC05FF01 91 == 1 | check run player.moveto {Zeta.esm:01000987} | FNV_DLC05FF01 stage 91: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 91 == 1 | check wait 5 | FNV_DLC05FF01 stage 91: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 91 == 1 | check look {Zeta.esm:01000987} | FNV_DLC05FF01 stage 91: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 91 == 1 | check talk 30 {Zeta.esm:01000987} | FNV_DLC05FF01 stage 91: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 91 == 1 | check look {Zeta.esm:01000987} | FNV_DLC05FF01 stage 91: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 91 == 1 | check steer 20 {Zeta.esm:01000987} Let's get back to the core. || I guess we should split up. >> What did you get us into this time? || Let's go back the way we came. || I'm all right. How about you? || I'm fine. No thanks to you. || Thanks for nothing, Sally. || Well, that was... fun.  What now? | FNV_DLC05FF01 stage 91: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 91 == 1 | check heard 60 Sally 01007EB1 | FNV_DLC05FF01 stage 91: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 91 == 1 | check bye | FNV_DLC05FF01 stage 91: talk 1 with Sally
+unless GetStageDone FNV_DLC05FF01 91 == 1 | check until 10 GetStageDone FNV_DLC05FF01 91 == 1 | FNV_DLC05FF01 stage 91: the route
+unless GetStageDone FNV_DLC05FF01 91 == 1 | run setstage FNV_DLC05FF01 91
+check until 10 GetStageDone FNV_DLC05FF01 91 == 1 | FNV_DLC05FF01 stage 91
+check errors | FNV_DLC05FF01 stage 91
+# stage 100 route trigger: object script DLC05FF01exitTrigSCRIPT
+unless GetStageDone FNV_DLC05FF01 100 == 1 | check run coc FNV_DLC05sewer02 | FNV_DLC05FF01 stage 100: the route
+unless GetStageDone FNV_DLC05FF01 100 == 1 | check wait 2 | FNV_DLC05FF01 stage 100: the route
+unless GetStageDone FNV_DLC05FF01 100 == 1 | check ready 120 | FNV_DLC05FF01 stage 100: the route
+unless GetStageDone FNV_DLC05FF01 100 == 1 | check run player.moveto {Zeta.esm:0100AB34} | FNV_DLC05FF01 stage 100: the route
+unless GetStageDone FNV_DLC05FF01 100 == 1 | check walk 30 {Zeta.esm:0100AB34} | FNV_DLC05FF01 stage 100: the route
+unless GetStageDone FNV_DLC05FF01 100 == 1 | check until 10 GetStageDone FNV_DLC05FF01 100 == 1 | FNV_DLC05FF01 stage 100: the route
+unless GetStageDone FNV_DLC05FF01 100 == 1 | run setstage FNV_DLC05FF01 100
+check until 10 GetStageDone FNV_DLC05FF01 100 == 1 | FNV_DLC05FF01 stage 100
+check errors | FNV_DLC05FF01 stage 100
+end

@@ -2829,8 +2829,8 @@ distinct part lists, nightkin included) on
   seconds", "Stealth Field for <dur> seconds") carry no sneak condition.
 - **Dead nightkin and ghouls T-posing are not the mesh.** The REPCON
   corpses (`RocketLabMid`: three `FeralGhoulDEAD2`, two
-  `NightkinMeleeDEAD`) are placed Starts Dead (FNV's record flag 0x80000 on
-  FO4's ACHR 0x200), and the ghouls' `DeadGhoulGib` also calls `Kill()` in
+  `NightkinMeleeDEAD`) are placed Starts Dead (health 0; FO4's ACHR
+  0x200), and the ghouls' `DeadGhoulGib` also calls `Kill()` in
   `OnLoad`. The nightkin mesh skins only to bones FO4's super mutant
   skeleton has (21 of them), and that skeleton carries its
   `bhkRagdollSystem`. Weights only follow the bones; a T-pose is bones the
@@ -2887,8 +2887,10 @@ distinct part lists, nightkin included) on
   radroach, eyebot, mirelurk king and radscorpion (one or two each) stay
   out.
   <a id="fallback-pose"></a>**No FNV pose: a vanilla corpse's (2026-11-08, not
-  built):** FNV gives 22 dead actors no XRGD (the Freeside vagrant
-  `VMS49VagrantREF` stood in an A-pose). Each now takes the XRGD and XRGB
+  built):** FNV gives 22 dead actors no XRGD (counted with the old dead
+  rule: the Freeside vagrant `VMS49VagrantREF`, who stood in an A-pose, and
+  the ED-Es are alive in FNV, [corrected
+  2026-12-12](../commentary/tes5_import_actors.md#fallout-starts-dead)). Each now takes the XRGD and XRGB
   of Fallout4.esm's flattest posed Starts Dead corpse on the same FO4
   skeleton: placed upright (DATA x and y angles 0), entries in the
   skeleton's part order, least height between its highest and lowest body

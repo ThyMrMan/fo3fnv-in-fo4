@@ -30,8 +30,14 @@ where they differ. Fallout3.exe 1.7.0.4 was read only where a row cites it.
   chance. Which caller value is "visible" ◇.
 - Thrown: range falloff plus fVATSSkillFactor × skill; a crippled arm costs
   fCrippledArm1HSpreadPenalty.
-- Stealth: × fVATSStealthMult 0.5 when target or attacker is unseen ◇,
-  unless perk entry 0x45.
+- <a id="stealth"></a>Stealth: × fVATSStealthMult 0.5 when the **target's
+  Chameleon** (AV 49) or the **attacker's Invisibility** (AV 48) is above 0,
+  unless the player has perk entry 0x45 (`combatformulas.cpp:2093–2105`) ✔.
+  It is a cloak term, not a sneak term: sneaking, light and detection play
+  no part. The Stealth Boy and every cloak in the 16 ESMs are Chameleon and
+  no effect is Invisibility ([stealth field](fallout_stealth_field.md)), so
+  in practice only a cloaked target (a Stealth Boy user, a nightkin) halves
+  the chance; the player's own Stealth Boy does not.
 - **Cap fVATSMaxChance 95.** Perk entries 8 and 0x21; 0 when the target is
   out of reach (`CalculateVATSChance` 0x7f1290).
 - Melee: "assume 100 %" within fVATSMeleeMaxDistance 300, then the 95 cap;
@@ -44,7 +50,21 @@ accuracy × **0.03 (0.007)** + **0.05 (0)**) × arm term × part visibility ×
 perk 0x86); the arm term falls 0.5 per crippled arm; the distance term is
 1 − d ÷ (1.25 × range), at least 0.05. Perk entries 0x7a, 0x7b. Melee: 0
 beyond fVATSMeleeMaxDistance (400), else flat ◇. Clamped to 0.01–1.0.
-**fVATSMaxChance has no reader**: no 95 % cap found.
+**fVATSMaxChance has no reader**: no 95 % cap found. Nor do fVATSStealthMult,
+fVATSSpreadMult or fVATSRangeSpreadMax: no code reads their values, only the
+static initializers touch the setting objects (`skyrim_xref.py`) ✔, and
+0x6cc7d0 has no cloak term ✔. Perk entry 0x7b (Mod VATS Hit Chance) is
+applied with the player alone (0x6ccac8: 0x618860(0x7b, player, &chance)),
+one condition tab, as all 4 of Fallout4.esm's uses have: no condition can
+test the target there.
+
+**Distance.** FNV's gun chance falls with the square of distance (target
+area over the spread cone's area, capped at fVATSRangeSpreadMax × the
+part's chance), so it holds near the cap until the cone outgrows the
+target, then drops fast. FO4's falls linearly: 1 − d ÷
+(fVATSChanceWeaponDistanceMultiplier 1 × the weapon's range), at least
+fVATSChanceDistanceTermMin, plus a cone bonus (the multiplier read at 0x6cc955) ✔. No
+setting maps one onto the other.
 
 ## While shots play
 
@@ -71,10 +91,35 @@ entry 0x77, up to 100 (0x6cf4b0) ✔.
 | Attack AP | WEAP AP, else class setting | WEAP AP | FNV's (`weapon_vats.ap_cost`); its `AP_CLASS` rows for types 12 and 13 are never used: every such weapon sets its own AP |
 | AP pool | 65 + 3 × AGI (80 at AGI 5) | 60 + 10 × AGI (110 at AGI 5) | **FO4's**: nothing converts fAVDActionPoints* |
 | AP regen | 0.06 × max per s; FO3 a flat 4 per s | 0.06 × max per s, × 0.75 in combat ✔ | FO4's 6 % of max, with fCombatActionPointsRegenRateMult 1 (FNV's in and out of combat); FO3's flat 4 has no setting: 4.0–5.1 per s on FO3's pool ([carried settings](../fork/fo4_combat_feel.md#carried-settings)) |
-| Hit chance | spread area against target size, stealth × 0.5, cap 95 | Perception, accuracy, part, distance; no cap | FO4's, plus a skill term on perk entry 123 (0x7b) (`fo4_combat_feel.md`) |
+| Hit chance | spread area against target size, a cloaked target × 0.5, cap 95 | Perception, accuracy, part, distance; no cap | FO4's, plus a skill term on perk entry 123 (0x7b) (`fo4_combat_feel.md`); FNV's cloak term and cap in F3NV.dll ([below](#vats-ours)) |
 | Time in target select | paused ◇ | × 0.04 (fVATSTimeMultTargetSelect) ✔ | FO4's 0.04: nothing written since D63 (D63 first read the setting as AP regen only; it is the time too, as the Time row above reads) |
 | Player damage | FNV 0.75, FO3 0.1 | 0.1 | The source plugin's (`combat_feel.fo4_settings`) |
 | V.A.T.S. crits | + 5 % (FO3 + 15 %) | critical meter | FNV's bonus in the combat perk (`criticals.py`); meter hidden, Base and Mult 0 (`combat_feel.CRIT_CHARGE`) |
+
+<a id="vats-ours"></a>**The cap and the cloak term (F3NV.dll 7, `vats.cpp`;
+in code, not built or played).** FO4's hit chance (0x6cc7d0) has one
+caller (0xb18b9c), which adds the part's perk bonus (entries 0x6d, 0x6f,
+kept at part +0x30) and clamps to 1. Its gun path applies Mod VATS Hit
+Chance (0x7b, our FNV entry 8) at 0x6ccac8, with the target in rbp all
+through the function; its melee path applies no chance perk. F3NV.dll
+sends the 0x7b call through a stub passing rbp. There it multiplies the
+chance by fVATSStealthMult (0.5 in both games) when the target is an actor
+with Invisibility above 0, then caps it at fVATSMaxChance ÷ 100 (0.95), and
+then lets the perk apply. That is FNV's order: cloak, cap, then perk entry 8
+(`combatformulas.cpp:2093–2107`, `vatsmenu.cpp:5574`). The caller's call
+applies the same rule to a melee chance. FO4's Chameleon and
+Invisibility both raise Invisibility (0x2f3), so the Stealth Boy, nightkin
+and Anchorage armor cloaks count. FNV's attacker-Invisibility case is left
+out: in FO4 the player's own Stealth Boy raises the same value, and FNV
+never halved for it ([stealth](#stealth)).
+
+Perk entry 0x45 (Enhanced Sensors, FalloutNV.esm 15C60E and Lonesome
+Road's NVDLC04EnhancedSensors, the only two in the 16 ESMs) skips the
+halving. It converts as a stat entry: Set Value 1 on the helper's
+`VatsSeesCloaked` (0x846, `perks.STAT_ENTRIES`), which the DLL reads on the
+player. F3NV_NewGame hands the settings and the two actor values to
+`F3NV_Combat.SetVatsRules` on every load (`combat_perk.vats_rules`), and it
+only does so from plugin version 7 on. Until then FO4's chance applies.
 
 ## Summary for the run session
 
@@ -90,8 +135,14 @@ entry 0x77, up to 100 (0x6cf4b0) ✔.
    write fAVDActionPointsBase 65 and Mult 3 (FO3 2) and
    fCombatActionPointsRegenRateMult 1; fActionPointsRestoreRate does
    nothing in FO4.
-3. **No 95 % cap and no stealth halving in FO4**; FNV's spread-area model
-   is replaced by FO4's terms plus our skill term.
+3. **No 95 % cap and no cloak halving in FO4**; FNV's spread-area model
+   is replaced by FO4's terms plus our skill term. No setting or perk entry
+   can add either: FO4 reads none of fVATSMaxChance, fVATSStealthMult,
+   fVATSSpreadMult, fVATSRangeSpreadMax, and Mod VATS Hit Chance only
+   multiplies and cannot see the target (one tab). FNV's halving is for a
+   cloaked target, not for sneaking ([stealth](#stealth)). The cap and
+   the cloak term are now DLL code (D16, [ours](#vats-ours)); the
+   spread-area model stays FO4's.
 4. `AP_CLASS` types 12 and 13 differ from FNV's class map, with no effect:
    no weapon of those types (25 in 16 plugins) uses its class's cost.
 5. **`combat_feel.VATS_SLOW` halves FO4's target-select time** (0.04 →

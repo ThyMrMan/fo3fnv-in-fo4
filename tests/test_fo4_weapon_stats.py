@@ -100,6 +100,16 @@ def test_long_haul_sets_fast_travel_over_encumbered():
     assert perks._stat_ability(_effect(56, 1, 1.0, {}), 'Effect[0]', b'', 'x 0') is None
 
 
+def test_enhanced_sensors_sets_the_vats_sees_cloaked_value():
+    """Entry 69 Set Value 1 (Enhanced Sensors): the helper's VatsSeesCloaked 1, which F3NV's V.A.T.S. rule reads.
+    See: docs/reference/fallout_vats.md#vats-ours
+    """
+    written = []
+    assert _perks(written)._stat_ability(_effect(69, 1, 1.0, {}), 'Effect[0]', b'', 'x 0')
+    assert struct.unpack('<I', _subs(written[0], b'EFID')[0])[0] & 0xFFFF == 0x846
+    assert struct.unpack_from('<f', _subs(written[0], b'EFIT')[0])[0] == 1.0
+
+
 def test_the_khan_trick_staggers_on_a_sideways_unarmed_power_attack():
     """Entry 66: FO4's stagger spell, an owner power attacking right or left, an unarmed weapon by either keyword."""
     data, tabs, params = _perks([])._entry_point(_effect(66, 1, 1.0, {}), 'Effect[0]')

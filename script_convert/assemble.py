@@ -1017,7 +1017,7 @@ def _poll_body(conv, tree, extends: str, interval: str, load_gated: bool) -> lis
 
     out += _opening.lines(conv, extends)
     out += _menu_hold(conv, tree, extends)
-    out += _dialogue_gate(conv, extends, load_gated, _dialogue_bodies(conv, tree, extends))
+    out += _dialogue_gate(conv, tree, extends, load_gated)
     out += _trace.pass_line(extends, 'ran', '  ')
     out += _elapsed_prologue(conv, interval)
     out += _glide_prologue(sc)
@@ -1040,13 +1040,15 @@ def _poll_body(conv, tree, extends: str, interval: str, load_gated: bool) -> lis
 
 
 def _menu_gated(conv, block, extends: str, split: bool) -> list:
-    """A polled block's body; with `split`, MenuMode runs on FO3/FNV's menu frames (MenuFrame), the rest outside menus.
+    """A polled block's body; with `split`, MenuMode runs on FO3/FNV's menu frames (MenuFrame), the rest outside
+    menus and dialogue.
 
     See: docs/commentary/script_convert.md#bare-menumode-on-fallout-4
     """
     if not split:
         return _script.emit_body(conv, block.body, extends, 1)
-    test = 'TES4Polyfill.MenuFrame()' if block.btype.lower() == 'menumode' else '!TES4Polyfill.InMenuMode()'
+    menu = block.btype.lower() == 'menumode'
+    test = 'TES4Polyfill.MenuFrame()' if menu else f'!TES4Polyfill.InMenuMode() && !{_TALKING}'
     return [f'  If {test}'] + _script.emit_body(conv, block.body, extends, 2) + ['  EndIf']
 
 
@@ -1102,12 +1104,14 @@ def _carried(conv) -> bool:
 
 
 def _gate(conv) -> str:
-    """The poll gate: the reference is live, or a carried one still exists and its holder is live.
-    See: docs/fork/fo4_pipeline.md#remove-me
+    """The poll gate: a reference in the world is live, or a carried one still exists and its holder is live.
+
+    A carried item never tests itself: one without a native object errors on every native call.
+    See: docs/commentary/script_convert.md#carried-menumode-runs-in-event
     """
     if not _carried(conv):
         return conv._GAMEMODE_GATE
-    return (f'{conv._GAMEMODE_GATE} || '
+    return (f'{_HOLDER_VAR} == None && {conv._GAMEMODE_GATE} || '
             f'Self != None && TES4Polyfill.SafeGameModeGate({_HOLDER_VAR})')
 
 
@@ -1127,22 +1131,37 @@ def _arm(conv, secs: str, load_gated: bool, indent: str = '  ') -> list:
             f'{indent}EndIf']
 
 
-def _dialogue_gate(conv, extends: str, load_gated: bool, bodies: list = ()) -> list:
-    """Skip this pass while the player is in a dialogue menu, running the dialogue-menu MenuMode `bodies` instead.
+#: Fallout 4: a poll pass's test for the player's dialogue, one stored answer outside a talk.
+_TALKING = 'TES4Polyfill.PlayerTalks()'
 
-    TES4 GameMode never ran while a menu was open, and `begin MenuMode 1009`
-    ran on exactly those frames.  Only scripts that SPEAK or have such a block
-    carry the gate; a poll that never speaks cannot cut a line.
 
+def _dialogue_gate(conv, tree, extends: str, load_gated: bool) -> list:
+    """Skip this pass while the player is in dialogue, running the `MenuMode 1009` bodies instead.
+
+    FO3/FNV's GameMode stops in every menu, dialogue included: on Fallout 4
+    every poll the menu hold covers is held (the rest hold their GameMode
+    bodies, `_menu_gated`). Skyrim holds only an Actor or Quest poll that speaks.
+    See: docs/reference/fallout_script_timing.md#dialogue-hold
+    """
+    bodies = _dialogue_bodies(conv, tree, extends)
+    speaks = bool(conv.sc.uses_say or bodies) and extends in ('Actor', 'Quest')
+    if not is_fallout4():
+        return _speaker_gate(conv, extends, load_gated) if speaks else []
+    if not (speaks or _menu_hold(conv, tree, extends)):
+        return []
+    test = f'IsInDialogueWithPlayer() || {_TALKING}' if speaks and extends == 'Actor' else _TALKING
+    return _opening.hold(conv, extends, test, 'dialogue', bodies if speaks else ())
+
+
+def _speaker_gate(conv, extends: str, load_gated: bool) -> list:
+    """Skyrim: a speaking poll skips its pass while the player is in a dialogue menu.
     See: docs/commentary/script_convert.md#the-dialogue-poll-gate
     """
-    if not (conv.sc.uses_say or bodies) or extends not in ('Actor', 'Quest'):
-        return []
     test = ('IsInDialogueWithPlayer() || TES4Polyfill.PlayerIsInDialogue()'
             if extends == 'Actor' else 'TES4Polyfill.PlayerIsInDialogue()')
     return ([f'  If {test}  '
-             '; TES4 GameMode did not run while a menu was open'] + list(bodies)
-            + _trace.pass_line(extends, 'held: dialogue', '    ') + _pass_clear('    ') + _arm(conv, '0.5', load_gated, indent='    ')
+             '; TES4 GameMode did not run while a menu was open']
+            + _trace.pass_line(extends, 'held: dialogue', '    ') + _arm(conv, '0.5', load_gated, indent='    ')
             + ['    Return', '  EndIf'])
 
 

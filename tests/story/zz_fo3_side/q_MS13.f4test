@@ -1,0 +1,156 @@
+# FNV_MS13 (source MS13): 17 stages
+case MS13
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS13 == 1 | run startquest FNV_MS13
+check until 10 GetQuestRunning FNV_MS13 == 1 | FNV_MS13 start
+check errors | FNV_MS13 start
+# stage 1 route talk: info 0008C757
+# stage 1 else talk: info 0008C74D
+# stage 1 else talk: info 0008C75B
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check wait 5 | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check steer 20 {Fallout3.esm:00033174} I'm not going to do it. || On second thought, no. I'm not going to do it. || Yeah, like I said before. I'm not going to get you slaves. >> I can enslave criminals and the like, right? I don't have to enslave innocents? || It can't be that hard, can it? I mean, you're a Slaver after all... || You want a fucking resume? Just tell me what to do, asshole. || Come on. Let me in already! || What if I were to get you some slaves? Then would you let me in? || You looking for a fight, asshole? Just say the word. || I've been thinking about getting into the trade. You need a dog catcher? || Yeah, I'm not going to pay you that much. || Who's Eulogy Jones? || Maybe there's something you need, huh? I help you, you let me in. Deal? || What the hell is your problem? Let me in! || I'm done screwin' around. Let me in! || Everyone has a price. What's yours? || I don't have time to chit chat with the help. Let me in already. || I won't cause any trouble. I just want to look around. || Why can't I go up there? || I have to go now. || I don't have time to deal with this. || I'll talk to you later. || I need to get going. || Time for me to go. || Goodbye. || See you later. || Nah, maybe another time. || Sure, I'll buy another one. Here's 100 caps. || You have any info on where this Commonwealth android is hiding? || I found this recording from the android. Care to elaborate? || You know anything about an android who needed some surgery? || About this info regarding an android... Don't suppose you'd care to elaborate? || What do you know about an android from the Commonwealth? || Tell me more about this android. || I found this info about an android from the Commonwealth. Care to elaborate? || Do you know who you're dealing with? Let me in. Now! || Your pals over at the Lincoln Memorial seemed pretty happy with me. || You want just these VIPs, or do you want other slaves too? || Yeah, whatever. Let's talk about something else. || Slaves, huh? Well, everyone's got to make a living. || So, can I head on up? || I'm losing my patience! Tell me about the android with the face job! || Here's a 100 cap "donation." Now, where's that escaped android? || I'll give you 100 caps for what you've got on this android. || What's this mutually beneficial offer you mentioned? || That's enough about the Mesmetron for now. || Let's talk about something else. || Enough about these guys. || I'll get your slaves. || I'll round up some slaves for you. But what's the catch? || Ever heard of the Family? || HelloResponse || CitTalk6 || I need another collar so I can get more slaves. || Slaves? Like people? That's appalling! || Paradise Falls? What's that? || Tell me more about this Mesmetron. || Never mind. || You've got yourself a deal. Here's your 200 caps. || 200 caps? Wow. I'll have to get back to you on that. || Where did you find it? || How's the Mesmetron work? || Who can I put it on? || How do I get it on a slave? || How does the collar work? || I'd like to know more about the slave collar. || Tell me more about these preferred targets you want me to enslave. || Flak. || Red. || Susan Lancaster. || Arkansas. || LLConversation2 || CitTalk4 || CitTalk5 || I need to buy some more ammo for the Mesmetron. || LLConversation1 | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check heard 60 Grouse 0008C761 | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check bye | FNV_MS13 stage 1: talk 1 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_playerRefused == 10 | FNV_MS13 stage 1: the route
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check run set TES4QVar_MS13_playerRefused to 10 | FNV_MS13 stage 1: the route
+unless GetStageDone FNV_MS13 1 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check wait 5 | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check steer 20 {Fallout3.esm:00033174} What's this mutually beneficial offer you mentioned? || I'll get your slaves. || I'll round up some slaves for you. But what's the catch? >> I can enslave criminals and the like, right? I don't have to enslave innocents? || It can't be that hard, can it? I mean, you're a Slaver after all... || You want a fucking resume? Just tell me what to do, asshole. || Come on. Let me in already! || What if I were to get you some slaves? Then would you let me in? || You looking for a fight, asshole? Just say the word. || I've been thinking about getting into the trade. You need a dog catcher? || Yeah, I'm not going to pay you that much. || Who's Eulogy Jones? || Maybe there's something you need, huh? I help you, you let me in. Deal? || What the hell is your problem? Let me in! || I'm done screwin' around. Let me in! || Everyone has a price. What's yours? || I don't have time to chit chat with the help. Let me in already. || I won't cause any trouble. I just want to look around. || Why can't I go up there? || I have to go now. || I don't have time to deal with this. || I'll talk to you later. || I need to get going. || Time for me to go. || Goodbye. || See you later. || Nah, maybe another time. || Sure, I'll buy another one. Here's 100 caps. || You have any info on where this Commonwealth android is hiding? || I found this recording from the android. Care to elaborate? || You know anything about an android who needed some surgery? || About this info regarding an android... Don't suppose you'd care to elaborate? || What do you know about an android from the Commonwealth? || Tell me more about this android. || I found this info about an android from the Commonwealth. Care to elaborate? || Do you know who you're dealing with? Let me in. Now! || Your pals over at the Lincoln Memorial seemed pretty happy with me. || You want just these VIPs, or do you want other slaves too? || Yeah, whatever. Let's talk about something else. || Slaves, huh? Well, everyone's got to make a living. || So, can I head on up? || I'm losing my patience! Tell me about the android with the face job! || Here's a 100 cap "donation." Now, where's that escaped android? || I'll give you 100 caps for what you've got on this android. || That's enough about the Mesmetron for now. || Let's talk about something else. || Enough about these guys. || Ever heard of the Family? || HelloResponse || CitTalk6 || I need another collar so I can get more slaves. || Slaves? Like people? That's appalling! || Paradise Falls? What's that? || Tell me more about this Mesmetron. || Never mind. || You've got yourself a deal. Here's your 200 caps. || 200 caps? Wow. I'll have to get back to you on that. || Where did you find it? || How's the Mesmetron work? || Who can I put it on? || How do I get it on a slave? || How does the collar work? || I'd like to know more about the slave collar. || Tell me more about these preferred targets you want me to enslave. || Flak. || Red. || Susan Lancaster. || Arkansas. || LLConversation2 || CitTalk4 || CitTalk5 || I need to buy some more ammo for the Mesmetron. || LLConversation1 | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check heard 60 Grouse 0008C757,0008C74D,0008C75B | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check bye | FNV_MS13 stage 1: talk 2 with Grouse
+unless GetStageDone FNV_MS13 1 == 1 | check until 10 GetStageDone FNV_MS13 1 == 1 | FNV_MS13 stage 1: the route
+unless GetStageDone FNV_MS13 1 == 1 | run setstage FNV_MS13 1
+check until 10 GetStageDone FNV_MS13 1 == 1 | FNV_MS13 stage 1
+check errors | FNV_MS13 stage 1
+# stage 10 route talk: info 0001DC3B
+unless GetStageDone FNV_MS13 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_ArkansasArrived == 1 | FNV_MS13 stage 10: the route
+unless GetStageDone FNV_MS13 10 == 1 | unless GetGlobalValue TES4QVar_MS13_ArkansasArrived == 1 | check run set TES4QVar_MS13_ArkansasArrived to 1 | FNV_MS13 stage 10: the route
+unless GetStageDone FNV_MS13 10 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check wait 5 | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check heard 60 Grouse 0001DC3B | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check bye | FNV_MS13 stage 10: talk 1 with Grouse
+unless GetStageDone FNV_MS13 10 == 1 | check until 10 GetStageDone FNV_MS13 10 == 1 | FNV_MS13 stage 10: the route
+unless GetStageDone FNV_MS13 10 == 1 | run setstage FNV_MS13 10
+check until 10 GetStageDone FNV_MS13 10 == 1 | FNV_MS13 stage 10
+check errors | FNV_MS13 stage 10
+# stage 11 route kill: object script ArkansasScript
+unless GetStageDone FNV_MS13 11 == 1 | check run {Fallout3.esm:0002BD14}.kill | FNV_MS13 stage 11: the route
+unless GetStageDone FNV_MS13 11 == 1 | check until 10 GetStageDone FNV_MS13 11 == 1 | FNV_MS13 stage 11: the route
+unless GetStageDone FNV_MS13 11 == 1 | run setstage FNV_MS13 11
+check until 10 GetStageDone FNV_MS13 11 == 1 | FNV_MS13 stage 11
+check errors | FNV_MS13 stage 11
+# stage 15 route wait: stage MS13
+unless GetStageDone FNV_MS13 15 == 1 | check until 10 GetStageDone FNV_MS13 15 == 1 | FNV_MS13 stage 15: the route
+unless GetStageDone FNV_MS13 15 == 1 | run setstage FNV_MS13 15
+check until 10 GetStageDone FNV_MS13 15 == 1 | FNV_MS13 stage 15
+check errors | FNV_MS13 stage 15
+# stage 20 route talk: info 00022FD0
+unless GetStageDone FNV_MS13 20 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_SusanArrived == 1 | FNV_MS13 stage 20: the route
+unless GetStageDone FNV_MS13 20 == 1 | unless GetGlobalValue TES4QVar_MS13_SusanArrived == 1 | check run set TES4QVar_MS13_SusanArrived to 1 | FNV_MS13 stage 20: the route
+unless GetStageDone FNV_MS13 20 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check wait 5 | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check heard 60 Grouse 00022FD0 | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check bye | FNV_MS13 stage 20: talk 1 with Grouse
+unless GetStageDone FNV_MS13 20 == 1 | check until 10 GetStageDone FNV_MS13 20 == 1 | FNV_MS13 stage 20: the route
+unless GetStageDone FNV_MS13 20 == 1 | run setstage FNV_MS13 20
+check until 10 GetStageDone FNV_MS13 20 == 1 | FNV_MS13 stage 20
+check errors | FNV_MS13 stage 20
+# stage 21 route kill: object script SusanLancasterScript
+unless GetStageDone FNV_MS13 21 == 1 | check run {Fallout3.esm:00017A10}.kill | FNV_MS13 stage 21: the route
+unless GetStageDone FNV_MS13 21 == 1 | check until 10 GetStageDone FNV_MS13 21 == 1 | FNV_MS13 stage 21: the route
+unless GetStageDone FNV_MS13 21 == 1 | run setstage FNV_MS13 21
+check until 10 GetStageDone FNV_MS13 21 == 1 | FNV_MS13 stage 21
+check errors | FNV_MS13 stage 21
+# stage 25 route wait: stage MS13
+unless GetStageDone FNV_MS13 25 == 1 | check until 10 GetStageDone FNV_MS13 25 == 1 | FNV_MS13 stage 25: the route
+unless GetStageDone FNV_MS13 25 == 1 | run setstage FNV_MS13 25
+check until 10 GetStageDone FNV_MS13 25 == 1 | FNV_MS13 stage 25
+check errors | FNV_MS13 stage 25
+# stage 30 route talk: info 00022FCF
+unless GetStageDone FNV_MS13 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_RedArrived == 1 | FNV_MS13 stage 30: the route
+unless GetStageDone FNV_MS13 30 == 1 | unless GetGlobalValue TES4QVar_MS13_RedArrived == 1 | check run set TES4QVar_MS13_RedArrived to 1 | FNV_MS13 stage 30: the route
+unless GetStageDone FNV_MS13 30 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check wait 5 | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check heard 60 Grouse 00022FCF | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check bye | FNV_MS13 stage 30: talk 1 with Grouse
+unless GetStageDone FNV_MS13 30 == 1 | check until 10 GetStageDone FNV_MS13 30 == 1 | FNV_MS13 stage 30: the route
+unless GetStageDone FNV_MS13 30 == 1 | run setstage FNV_MS13 30
+check until 10 GetStageDone FNV_MS13 30 == 1 | FNV_MS13 stage 30
+check errors | FNV_MS13 stage 30
+# stage 31 route kill: object script RedScript
+unless GetStageDone FNV_MS13 31 == 1 | check run {Fallout3.esm:00025252}.kill | FNV_MS13 stage 31: the route
+unless GetStageDone FNV_MS13 31 == 1 | check until 10 GetStageDone FNV_MS13 31 == 1 | FNV_MS13 stage 31: the route
+unless GetStageDone FNV_MS13 31 == 1 | run setstage FNV_MS13 31
+check until 10 GetStageDone FNV_MS13 31 == 1 | FNV_MS13 stage 31
+check errors | FNV_MS13 stage 31
+# stage 35 route wait: stage MS13
+unless GetStageDone FNV_MS13 35 == 1 | check until 10 GetStageDone FNV_MS13 35 == 1 | FNV_MS13 stage 35: the route
+unless GetStageDone FNV_MS13 35 == 1 | run setstage FNV_MS13 35
+check until 10 GetStageDone FNV_MS13 35 == 1 | FNV_MS13 stage 35
+check errors | FNV_MS13 stage 35
+# stage 40 route talk: info 00022FCE
+unless GetStageDone FNV_MS13 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_FlakArrived == 1 | FNV_MS13 stage 40: the route
+unless GetStageDone FNV_MS13 40 == 1 | unless GetGlobalValue TES4QVar_MS13_FlakArrived == 1 | check run set TES4QVar_MS13_FlakArrived to 1 | FNV_MS13 stage 40: the route
+unless GetStageDone FNV_MS13 40 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check wait 5 | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check talk 30 {Fallout3.esm:00033174} | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check look {Fallout3.esm:00033174} | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check heard 60 Grouse 00022FCE | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check bye | FNV_MS13 stage 40: talk 1 with Grouse
+unless GetStageDone FNV_MS13 40 == 1 | check until 10 GetStageDone FNV_MS13 40 == 1 | FNV_MS13 stage 40: the route
+unless GetStageDone FNV_MS13 40 == 1 | run setstage FNV_MS13 40
+check until 10 GetStageDone FNV_MS13 40 == 1 | FNV_MS13 stage 40
+check errors | FNV_MS13 stage 40
+# stage 41 route kill: object script FlakScript
+unless GetStageDone FNV_MS13 41 == 1 | check run {Fallout3.esm:0001E749}.kill | FNV_MS13 stage 41: the route
+unless GetStageDone FNV_MS13 41 == 1 | check until 10 GetStageDone FNV_MS13 41 == 1 | FNV_MS13 stage 41: the route
+unless GetStageDone FNV_MS13 41 == 1 | run setstage FNV_MS13 41
+check until 10 GetStageDone FNV_MS13 41 == 1 | FNV_MS13 stage 41
+check errors | FNV_MS13 stage 41
+# stage 45 route wait: stage MS13
+unless GetStageDone FNV_MS13 45 == 1 | check until 10 GetStageDone FNV_MS13 45 == 1 | FNV_MS13 stage 45: the route
+unless GetStageDone FNV_MS13 45 == 1 | run setstage FNV_MS13 45
+check until 10 GetStageDone FNV_MS13 45 == 1 | FNV_MS13 stage 45
+check errors | FNV_MS13 stage 45
+# stage 100 route wait: info 0001DC3B
+unless GetStageDone FNV_MS13 100 == 1 | check until 10 GetStageDone FNV_MS13 100 == 1 | FNV_MS13 stage 100: the route
+unless GetStageDone FNV_MS13 100 == 1 | run setstage FNV_MS13 100
+check until 10 GetStageDone FNV_MS13 100 == 1 | FNV_MS13 stage 100
+check errors | FNV_MS13 stage 100
+# stage 200 route wait: stage MS13
+unless GetStageDone FNV_MS13 200 == 1 | check until 10 GetStageDone FNV_MS13 200 == 1 | FNV_MS13 stage 200: the route
+unless GetStageDone FNV_MS13 200 == 1 | run setstage FNV_MS13 200
+check until 10 GetStageDone FNV_MS13 200 == 1 | FNV_MS13 stage 200
+check errors | FNV_MS13 stage 200
+# stage 240 route kill: object script GrouseScript
+unless GetStageDone FNV_MS13 240 == 1 | check run {Fallout3.esm:00033174}.kill | FNV_MS13 stage 240: the route
+unless GetStageDone FNV_MS13 240 == 1 | check until 10 GetStageDone FNV_MS13 240 == 1 | FNV_MS13 stage 240: the route
+unless GetStageDone FNV_MS13 240 == 1 | run setstage FNV_MS13 240
+check until 10 GetStageDone FNV_MS13 240 == 1 | FNV_MS13 stage 240
+check errors | FNV_MS13 stage 240
+# stage 250 route wait: stage MS13
+unless GetStageDone FNV_MS13 250 == 1 | check until 10 GetStageDone FNV_MS13 250 == 1 | FNV_MS13 stage 250: the route
+unless GetStageDone FNV_MS13 250 == 1 | run setstage FNV_MS13 250
+check until 10 GetStageDone FNV_MS13 250 == 1 | FNV_MS13 stage 250
+check errors | FNV_MS13 stage 250
+end

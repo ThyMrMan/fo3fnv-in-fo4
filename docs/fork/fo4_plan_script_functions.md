@@ -217,7 +217,7 @@ behavior match is not yet read against the GECK wiki. Markers are from the
 | ResetInventory | 17 | 3 | `RemoveAllItems`, then a build-written list of the base's inventory |
 | SetActorFullName | 17 | 1 | **Built:** F4SE's `Form.SetName` on the reference's base with the message's title (`GetName`); FNV renames the base too |
 | SetQuestObject | 7 | 3 | The holding alias's Quest Object flag, written at build |
-| ShowRecipeMenu | 5 | 3 | A build-placed hidden workbench of the recipe list's kind, activated for the player |
+| ShowRecipeMenu | 5 | 3 | **Built (compiled, not played):** `TES4RecipeMenu.Show(<category keyword>)` opens our own recipe menu (`F3NV_RecipeMenu`; [recipe menu](fo4_crafting_plan.md#built)) |
 | sgtm, SetGlobalTimeMultiplier | 5, 2 | 3 | A build-made slow-time spell cast on the player (sgtm is the short name) |
 | AddAchievement | 111 | 4 | No FNV achievements on Fallout 4 |
 | ForceTerminalBack | 30 | 4 | Fallout 4 terminals have no Papyrus page control; the player backs out |

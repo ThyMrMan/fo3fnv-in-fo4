@@ -352,7 +352,7 @@ def _fallout4_plans(export_dir: str, by_type: dict, chain: dict, xref: CrossRefG
     if not (target.is_fallout4() and export_is_fallout(export_dir)):
         return None, None
     terminals = load_records(export_dir, ('TERM',))
-    return _adds.find_adds(by_type, xref), _anim_store.find_shared({**chain, **terminals}, xref)
+    return _adds.find_adds(by_type, xref, chain), _anim_store.find_shared({**chain, **terminals}, xref)
 
 
 def _voice_durations(export_dir: str) -> dict:

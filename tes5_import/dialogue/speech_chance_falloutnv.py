@@ -31,9 +31,11 @@ _DIFFICULTIES = (('', -1.0), ('iSpeechChallengeDifficultyVeryEasy', 0.0),
                  ('iSpeechChallengeDifficultyEasy', 25.0), ('iSpeechChallengeDifficultyAverage', 50.0),
                  ('iSpeechChallengeDifficultyHard', 75.0), ('iSpeechChallengeDifficultyVeryHard', 100.0))
 
-#: The chance's other settings and Fallout3.exe's defaults.
+#: The chance's other settings (with its disposition term's and a loss's penalty's) and Fallout3.exe's defaults.
 _SETTINGS = (('fSpeechChallengeSpeechBase', 50.0), ('fSpeechChallengeMultiplier', 1.0),
-             ('fSpeechAutoSuccessThreshold', 0.8))
+             ('fSpeechAutoSuccessThreshold', 0.8), ('fSpeechChallengeDispositionBase', 50.0),
+             ('fSpeechChallengeDispositionMultiplier', 2.0), ('fSpeechChallengeFailureBase', 10.0),
+             ('fSpeechChallengeFailureMultiplier', 50.0))
 
 
 def chance_settings(*gmst_lists) -> dict:

@@ -93,14 +93,25 @@ over 2 s counting as one interval. Two holds, both in
   (Papyrus menu mode, or the SPECIAL, level-up or looks menu). This already
   matches FNV for every menu except dialogue, because FO4's dialogue is not
   menu mode.
-- **Dialogue hold** (`_dialogue_gate`): only an `Actor` or `Quest` poll that
-  speaks (`conv.sc.uses_say`) or has a `MenuMode 1009` block tests
-  `TES4Polyfill.PlayerIsInDialogue()` (two `GetCurrentScene` calls and an
-  `_IsSpeaking` check per pass) and re-arms at 0.5 s, running the 1009
-  bodies. That is the 76. Object (`ObjectReference`) and effect
-  (`ActiveMagicEffect`) polls are never held. It was narrowed to speakers
-  after gating every poll starved the VM
+- <a id="dialogue-hold"></a>**Dialogue hold** (`_dialogue_gate`): on
+  Fallout 4 every poll the menu hold covers (quest, actor, object and
+  effect alike) re-arms at its own interval and does nothing while
+  `TES4Polyfill.PlayerTalks()`. That reads `F3NV_State.Talker` (one
+  `GetFormFromFile` and one property read, the same as the menu hold's
+  cost or less) and returns at once outside a talk. During a talk
+  `F3NV_State.StillTalking` keeps the `PlayerIsInDialogue()` answer (player
+  scene, two `GetCurrentScene`, `_IsSpeaking`) for 0.1 s, so the expensive
+  check runs at most 10 times a second however many polls ask; a new line
+  (`Talked`) forces a fresh answer. An `Actor` or `Quest` poll that speaks
+  or has a `MenuMode 1009` block still runs its 1009 bodies in the hold, and
+  a speaking actor also tests its own `IsInDialogueWithPlayer()`. A script
+  whose bare MenuMode polls (`_menu_gated`, split) is not held whole: its
+  MenuMode bodies run as before and its GameMode bodies test
+  `!InMenuMode() && !PlayerTalks()`. The Skyrim target keeps the speakers-only
+  gate on `PlayerIsInDialogue()`, which was narrowed after gating every poll
+  with the full check starved the VM
   ([script_convert.md](../commentary/script_convert.md#the-dialogue-poll-gate)).
+  FNV: 608 of 684 polls newly held (FO3: 446 of 531).
 
 FNV build: 694 polling scripts (335 at 0.5 s, 188 at 0.1, 11 at 0.25, 206
 quest scripts on `TES4_Delay`) ✔. Sources: GameMode FNV 663 / FO3 524,
@@ -108,7 +119,7 @@ ScriptEffectUpdate 22 / 8, MenuMode 46 / 14 ✔.
 
 | Gap | Note |
 |---|---|
-| **~600 polls run during conversations**; FNV's GameMode stops for every quest, object and effect script ✔ ([menu mode](#menu-mode)) | the dialogue hold is narrowed for VM cost, not for fidelity; stages, combat or `MoveTo` can fire mid-talk |
+| Fixed, not yet played: every poll now holds in a talk ([dialogue hold](#dialogue-hold)) | an object script's `MenuMode 1009` body still never runs (only Actor/Quest ones do); a recent talker's bark within FO4's 16–22 s `IsInDialogueWithPlayer` linger stamps the speaker and holds polls for that line |
 | Per-frame quests floored to 0.1 s: FNV CG00, VCG00, VCG01 (0.01), FO3 CG00–CG04 | the opening sequences ◇ unchecked by hand |
 | GetSecondsPassed counts real time: Turbo (×0.35) does not slow our timers; FNV's did ✔ | VATS kill-cam slow motion did not slow FNV's either ✔, so only Turbo and `SetGlobalTimeMultiplier` differ |
 | ScriptEffectUpdate every 0.5 s (0.1 if it reads the time) instead of every frame | 22 FNV, 8 FO3 blocks |
@@ -116,18 +127,11 @@ ScriptEffectUpdate 22 / 8, MenuMode 46 / 14 ✔.
 
 ## Summary for the run session
 
-1. **Scripts keep running through conversations.** FO3 and FNV skip every
-   GameMode block, of quest, object and effect scripts alike, while the
-   dialogue menu is open (it is a stacking menu, so menu mode) ✔; ours hold
-   only 76 speaking `Actor`/`Quest` polls. Suspect this first when a stage,
-   `MoveTo` or fight happens mid-dialogue. The fix is to hold all of them:
-   in `_dialogue_gate` drop the `uses_say or bodies` and `Actor`/`Quest`
-   conditions, so every GameMode poll (`ObjectReference` and
-   `ActiveMagicEffect` too) returns before its body while the player talks.
-   The earlier attempt starved the VM because each pass paid for
-   `PlayerIsInDialogue()`; hold all polls only with a test that reads one
-   stored flag (set where `_StampTalker` stamps the talker, cleared when
-   `TalkOver` clears it), not two `GetCurrentScene` calls per pass ◇.
+1. **Scripts held through conversations** (fixed, not yet played). FO3 and
+   FNV skip every GameMode block, of quest, object and effect scripts alike,
+   while the dialogue menu is open ✔; ours now hold every poll on the cheap
+   `PlayerTalks()` test ([dialogue hold](#dialogue-hold)). If a stage, `MoveTo`
+   or fight still lands mid-dialogue, check the trace for `held: dialogue`.
 2. **The opening quests (CG00 etc.) ran every frame in FNV**; ours at 0.1 s.
 3. **Turbo slows FNV's script clocks (×0.35), not ours** ✔. VATS slow
    motion slowed neither. Low priority.

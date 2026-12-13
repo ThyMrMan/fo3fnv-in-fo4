@@ -79,6 +79,8 @@ GREETING_SCRIPT = 'F3NV_Greeting'
 MIXED = ('mixed',)
 #: The player's base form (NPC_), which vanilla's player Hello lines test with GetIsID.
 PLAYER_BASE = 0x7
+#: A failure copy's later part's key: the menu it goes back to, when not its topic's first menu.
+BACK = '_back'
 
 
 @dataclass
@@ -92,8 +94,8 @@ class Hub:
     (joined_steps); `authored` the FNV topics with a line of their own or shared, in any quest; `outside` and
     `outside_topics` the masters' lines the build does not write, as `lines` and `by_topic` (outside_lines);
     `placed` {player step: (scene, phase, index)} and `scene_quests` {scene: FO4 quest} of the steps built,
-    `answers` {FNV topic: its answer topic, 0 for none}, `home` the start-game quest's Conversations that builds
-    them all (Conversations).
+    `answers` {FNV topic, or (topic, menu) for a menu's own: its answer topic, 0 for none}, `home` the start-game
+    quest's Conversations that builds them all (Conversations); `first_menus` (first_menus).
     """
 
     lines: dict = field(default_factory=dict)
@@ -109,6 +111,7 @@ class Hub:
     scene_quests: dict = field(default_factory=dict)
     answers: dict = field(default_factory=dict)
     home: object = None
+    first_menus: dict = field(default_factory=dict)
 
 
 def outside_lines(say, lines: dict) -> tuple:
@@ -156,7 +159,21 @@ def hub(say, quests: list, quest_fids: dict, added: set) -> Hub:
     owners = {q['FormID'].upper(): (quest_fids[q['EditorID']], int(q.get('DATA.Priority', 0) or 0)) for q in quests}
     authored = {r['ParentDIAL'].upper() for found in say.infos.values() for r in found}
     authored |= {d.upper() for d, rec in say.dials.items() if int(rec.get('SharedInfoCount', 0) or 0)}
-    return Hub(lines, tuple(topics), {}, owners, by_topic, joins=joined_steps(say.infos), authored=frozenset(authored))
+    return Hub(lines, tuple(topics), {}, owners, by_topic, joins=joined_steps(say.infos), authored=frozenset(authored),
+               first_menus=first_menus(lines, tuple(topics)))
+
+
+def first_menus(lines: dict, topics: tuple) -> dict:
+    """{FNV topic: its first menu}: the topic list ('menu', `topics`) when it lists the topic, else the first in
+    repr order of the Choices menus Hub `lines` lead to. Its answer topic keeps the shared keys; another menu
+    whose failure copies go back to it gets its own (Conversations._answers).
+    See: docs/reference/fallout_dialogue_checks.md#ours-after-the-roll
+    """
+    found = {}
+    for step in sorted({s for s in map(_next, lines.values()) if s and s[0] == 'menu'}, key=repr):
+        for dial in step[1]:
+            found.setdefault(dial, step)
+    return {**found, **{dial: ('menu', topics) for dial in topics}}
 
 
 def hub_key(rec: dict) -> str:
@@ -280,7 +297,7 @@ class Conversations:
         within the SayTo's distance of the player (vanilla's approach phases end on GetDistance).
         See: docs/fork/fo4_pipeline.md#say-to-packages
         """
-        if len(step) < 4:
+        if step[0] != 'chat' or len(step) < 4:
             return [], [], {}
         package, reach = step[3]
         return ['Walk'], [R.pack_package_action(1, SPEAKER_ALIAS, package)], {'Walk': R.near_player(SPEAKER_ALIAS, reach)}
@@ -359,28 +376,31 @@ class Conversations:
 
     def _members(self, step: tuple, whole: bool = False) -> list:
         """The FNV lines of `step` (a split line's first part): its lines, every line of its menu's topics, or
-        a split line's later part; a chat step's are its inner step's. `whole` adds the masters' lines the build
-        does not write (Hub.outside)."""
+        a split line's later part (marked BACK with a menu it names); a chat step's are its inner step's. `whole`
+        adds the masters' lines the build does not write (Hub.outside)."""
         if step[0] == 'chat':
             return self._members(step[2], whole)
         lines = collections.ChainMap(self.hub.lines, self.hub.outside) if whole else self.hub.lines
         topics = (self.hub.by_topic, self.hub.outside_topics) if whole else (self.hub.by_topic,)
         if step[0] == 'part':
-            return [part(lines[step[1]], step[2])]
+            return [{**part(lines[step[1]], step[2]), **{BACK: menu for menu in step[3:]}}]
         if step[0] == 'line':
             return [part(lines[i], 1) for i in step[1] if i in lines]
         return [part(lines[i], 1) for _, i in heapq.merge(*(found.get(d, ()) for found in topics for d in step[1]))]
 
-    def _next(self, rec: dict, alias: 'int | None' = None):
-        """The step after FNV line `rec`: a split line's next part; its Follow Ups or Choices; the Hub's
-        topic list after a line with neither (FNV lists the topics again); None after a Goodbye.
+    def _next(self, rec: dict, alias: 'int | None' = None, menu: 'tuple | None' = None):
+        """The step after FNV line `rec` (an answer of `menu`): a split line's next part; its Follow Ups or
+        Choices; after a line with neither the Hub's topic list (FNV lists the topics again), or for a failure copy
+        the menu it goes back to (_goes_back); None after a Goodbye.
 
         Said by `alias` in a chat, the step is a chat step: the next part
         and Follow Ups by the same actor, Choices by the other unless the
         line names itself next (FNV Next Speaker Self); None after neither.
         """
+        back = self._goes_back(rec, menu) if alias is None else None
         if rec.get(PART, 1) < rec.get(PARTS, 1):
-            nxt = 'part', hub_key(rec), rec[PART] + 1
+            own = (back,) if back and back != self.hub.first_menus.get(rec['ParentDIAL'].upper()) else ()
+            nxt = 'part', hub_key(rec), rec[PART] + 1, *own
             return nxt if alias is None else ('chat', alias, nxt)
         nxt = _next(rec)
         if alias is not None and nxt is not None:
@@ -388,9 +408,19 @@ class Conversations:
             return 'chat', alias if same else _other(alias), nxt
         if alias is not None:
             return None
-        if nxt is None and self.hub.topics and not int(rec.get('DATA.Flags', 0)) & GOODBYE:
-            return 'menu', self.hub.topics
-        return nxt
+        if back or nxt is not None:
+            return back or nxt
+        return ('menu', self.hub.topics) if self.hub.topics and not int(rec.get('DATA.Flags', 0)) & GOODBYE else None
+
+    def _goes_back(self, rec: dict, menu: 'tuple | None') -> 'tuple | None':
+        """The menu failure copy `rec` goes back to after it, when it has no Follow Ups, Choices or Goodbye:
+        `menu` (the one offering its challenge), its BACK, else its topic's first menu (FO3 shows the menu the
+        challenge was chosen from); None for any other line.
+        See: docs/reference/fallout_dialogue_checks.md#after-the-roll
+        """
+        if not rec.get(FAILED) or _next(rec) is not None or int(rec.get('DATA.Flags', 0) or 0) & GOODBYE:
+            return None
+        return menu or rec.get(BACK) or self.hub.first_menus.get(rec['ParentDIAL'].upper())
 
     def _leaves(self, step: tuple) -> bool:
         """Whether menu `step` offers `[Leave]` (FNV's Tab): the topic list does, and a Choices menu whose
@@ -405,7 +435,7 @@ class Conversations:
         while todo:
             here = todo.pop()
             for rec in self._members(here, True):
-                nxt = self._next(rec, _chat_alias(here))
+                nxt = self._next(rec, _chat_alias(here), here if here[0] == 'menu' else None)
                 if nxt is None or nxt == ('menu', self.hub.topics):
                     return False
                 if nxt not in seen:
@@ -443,7 +473,7 @@ class Conversations:
         See: docs/fork/fo4_dialogue_menu_plan.md#converter
         """
         owner, take = self._key(step), self.say.builder.new_id
-        options = [option for option in (self._choice(dial, owner) for dial in step[1]) if option]
+        options = [option for option in (self._choice(dial, step) for dial in step[1]) if option]
         if self._leaves(step):
             self.say.builder.counts['[Leave] on a never-ending Choices menu'] += step[1] != self.hub.topics
             options.append(self._option(take(f'INFO leave {owner}'), LEAVE, b'', self._exit()))
@@ -459,10 +489,10 @@ class Conversations:
         self.say.links.append((fid, answer))
         return R.pack_info(fid, 0, (text,), conditions, prompt=text, vmad=CHOICE_VMAD)
 
-    def _choice(self, dial: str, owner: str) -> bytes:
-        """The option of FNV topic `dial` in menu `owner`: its first line's prompt, shown while the topic is known
+    def _choice(self, dial: str, menu: tuple) -> bytes:
+        """The option of FNV topic `dial` in `menu`: its first line's prompt, shown while the topic is known
         (_gate); F3NV.dll lists it while one of its answers passes. b'' when none converts (_unanswered)."""
-        answer = self._answers(dial)
+        answer = self._answers(dial, menu)
         if not answer:
             self._unanswered(dial)
             return b''
@@ -470,35 +500,41 @@ class Conversations:
         text = self._prompt(lines[0], dial)
         tags = (self.say.tags.of(checked(rec)) for rec in lines if self._prompt(rec, dial) == text)
         label = tagged(text, next((tag for tag in tags if tag), None))
-        return self._option(self.say.builder.new_id(f'INFO option {owner} {dial}'), label, self._gate(dial), answer)
+        option = self.say.builder.new_id(f'INFO option {self._key(menu)} {dial}')
+        return self._option(option, label, self._gate(dial), answer)
 
     def _prompt(self, rec: dict, dial: str) -> str:
         """FNV line `rec`'s prompt: its own, else its topic `dial`'s name."""
         return rec.get('Prompt') or self.say.dials.get(dial, {}).get('FULL', '')
 
-    def _answers(self, dial: str) -> int:
-        """FNV topic `dial`'s answer topic, made once for the build: the Hub's lines of it in Hub order, each keyed
-        by the line alone and leading where it leads (_answer); 0 when none of them converts.
+    def _answers(self, dial: str, menu: 'tuple | None' = None) -> int:
+        """FNV topic `dial`'s answer topic in `menu`, made once for the build: the Hub's lines of it in Hub order,
+        each keyed by the line alone and leading where it leads (_answer); 0 when none of them converts. A menu
+        other than the topic's first whose failure copies go back to it gets its own, keyed by it too.
         See: docs/fork/fo4_dialogue_menu_plan.md#converter
         """
-        if dial in self.hub.answers:
-            return self.hub.answers[dial]
-        lines = [rec for rec in self._members(('menu', (dial,)))
-                 if conditions_of(rec, self.form_map, self.say.script_vars) is not None
+        members = self._members(('menu', (dial,)))
+        own = menu not in (None, self.hub.first_menus.get(dial, menu)) and any(
+            self._goes_back(rec, menu) for rec in members)
+        slot, start = ((dial, menu), f' from {self._key(menu)}') if own else (dial, '')
+        if slot in self.hub.answers:
+            return self.hub.answers[slot]
+        lines = [rec for rec in members if conditions_of(rec, self.form_map, self.say.script_vars) is not None
                  or self.say.left_out(rec, self.form_map)]
-        fid = self.hub.answers[dial] = self.say.builder.new_id(f'DIAL answer {dial}') if lines else 0
-        infos = [info for info in (self._answer(rec, dial) for rec in lines) if info]
+        fid = self.hub.answers[slot] = self.say.builder.new_id(f'DIAL answer {dial}{start}') if lines else 0
+        infos = [info for info in (self._answer(rec, dial, menu, f'answer{start}') for rec in lines) if info]
         edid = f'FNV_Answer_{self.say.dials.get(dial, {}).get("EditorID") or dial}'
+        edid += f'_{sum(isinstance(k, tuple) and k[0] == dial for k in self.hub.answers)}' if own else ''
         if fid:
             self.topics.append(pack_topic(R.pack_dial(fid, edid, self.fid, R.TOPIC_SCENE, len(infos)), fid, infos))
         return fid
 
-    def _answer(self, rec: dict, dial: str) -> bytes:
-        """FNV line `rec` of topic `dial` as its answer, its prompt led by its KNAM tag, with what saying it counts
-        (speech_checks.helpers); a numbered tag's check goes to say.checks."""
+    def _answer(self, rec: dict, dial: str, menu: 'tuple | None', place: str) -> bytes:
+        """FNV line `rec` of topic `dial` as its answer in `menu` at `place`, its prompt led by its KNAM tag, with
+        what saying it counts (speech_checks.helpers); a numbered tag's check goes to say.checks."""
         tag = self.say.tags.of(checked(rec))
-        info = self._line(rec, False, place='answer', prompt=tagged(self._prompt(rec, dial), tag),
-                          helpers=helpers(self.say.builder, rec, tag, self.form_map, self.say.once))
+        info = self._line(rec, False, place=place, prompt=tagged(self._prompt(rec, dial), tag),
+                          helpers=helpers(self.say.builder, rec, tag, self.form_map, self.say.once), menu=menu)
         check = shown(tag)
         av = self.form_map.get(('av', check[0])) if check else None
         if info and av:
@@ -568,17 +604,17 @@ class Conversations:
         return R.pack_ctda(0, 1.0, GLOBAL_VALUE, self.hub.gates[dial]) if dial in self.hub.gates else b''
 
     def _line(self, rec: dict, continues: bool, alias: 'int | None' = None, place: str = '', prompt: str = '',
-              helpers: tuple = ()) -> bytes:
+              helpers: tuple = (), menu: 'tuple | None' = None) -> bytes:
         """FNV line `rec` as the speaker's INFO (said by chat `alias`, its Target tests on the other actor) at
         `place` (its step): the scene runs on (`continues`), or it starts what follows once said, or ends. An
-        answer (`prompt`, played from any menu) always starts what follows, its speaker forced into the Speaker
+        answer (`prompt`, played from `menu`) always starts what follows, its speaker forced into the Speaker
         alias, as is a line starting another quest's scene. `helpers` are more scripts on it."""
         extra, target = self._running(rec), None if alias is None else _other(alias)
         package = self.packaged.get(hub_key(rec)) if rec.get(PART, 1) == 1 and not prompt else None
         extra += R.pack_ctda(0, 1.0, CURRENT_PACKAGE, package) if package else b''
         said = {'extra': extra, 'target': target, 'owner': self.fid, 'place': place, 'prompt': prompt,
                 'helpers': helpers}
-        nxt = self._next(rec, alias)
+        nxt = self._next(rec, alias, menu)
         if continues and nxt is not None:
             return self.say.info(rec, self.form_map, **said)
         if nxt is None or (not prompt and self._back(nxt)):

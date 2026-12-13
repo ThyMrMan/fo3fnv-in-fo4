@@ -179,6 +179,9 @@ Function Complete(Int i)
     States[i].SetValue(level + 2)
   EndIf
   Debug.Notification(counter.CompletedText + ": " + Names[i])
+  If TES4Polyfill.Tracing()
+    TES4Polyfill.TraceWrite("challenge", Names[i] + "|completed|reward " + Rewards[i])
+  EndIf
   If Rewards[i]
     Rewards[i].Cast(Game.GetPlayer(), Game.GetPlayer())
   EndIf

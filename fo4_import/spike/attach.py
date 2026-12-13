@@ -30,8 +30,11 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.say_topics import blocker, conditions_of, conditions_under, never_true, settled_by
 from script_convert.quest_var_mirrors import PREFIX as QVAR_PREFIX
+from script_convert.player_health_fallout4 import HEALTH_GAP
+from fo4_import.spike.combat_feel import PlayerRules
 from fo4_import.spike.script import base_forms, declared_properties, fill, prefix
 from fo4_import.spike.script_effects import ScriptEffects
+from fo4_import.spike import weathers
 from fo4_import.spike.type_tests import BIPED_SLOT_PREFIX, CREATURE_TYPE_PREFIX
 from fo4_import.pipeline.converters import base_records
 from fo4_import.pipeline.export_index import export_records
@@ -84,7 +87,7 @@ PREFIXED_MAKERS = {('MatSwap', FALLOUT4_SWAP_PREFIX): '_swap', ('Armor', FALLOUT
                    ('MagicEffect', FALLOUT4_EFFECT_PREFIX): '_consumed_effect'}
 #: Papyrus type -> the ObjectScripts method making a property of that type by its name.
 TYPED_MAKERS = {'GlobalVariable': '_global_form', 'FormList': '_list_form', 'Spell': '_spell_form',
-                'ActorBase': 'actor_base', 'MusicType': '_music_type'}
+                'ActorBase': 'actor_base', 'MusicType': '_music_type', 'Weather': '_weather'}
 
 
 class NameMap(dict):
@@ -186,6 +189,10 @@ class ObjectScripts:
         return item or (self._base(prop) if kind in BASE_TYPES else None) or (
             self._explosion(prop) if kind in EXPLOSION_TYPES else None)
 
+    def _weather(self, prop: str) -> 'int | None':
+        """The FO4 weather of the FNV weather named `prop` (weathers.named)."""
+        return weathers.named(self.builder, prop)
+
     def _explosion(self, prop: str) -> 'int | None':
         """The FO4 explosion for the FNV explosion named `prop` (any case): Destruction.explosion's stand-in copy.
         See: docs/fork/fo4_pipeline.md#script-explosions
@@ -248,9 +255,13 @@ class ObjectScripts:
 
     def _global_form(self, prop: str) -> 'int | None':
         """A GlobalVariable property: a dialogue global, a speech challenge threshold (speech_need), a quest-variable
-        or objective mirror, FNV's, else a tested region's watch global (region_watch)."""
+        or objective mirror, FNV's, else a tested region's watch global (region_watch); the player rules ability's
+        Health (HEALTH_GAP)."""
         if prop.startswith(DIALOGUE_GLOBALS):
             return self.global_(prop)
+        if prop == HEALTH_GAP:
+            return self.globals.get(prop) or self.global_(prop, 'f', PlayerRules(
+                self.builder, self.export_dir, self.builder.combat.settings).health())
         if prop in NEED_GLOBALS:
             return self.speech_need(prop)
         mirror = self.mirror_global(prop) if prop.startswith((QVAR_PREFIX, OBJECTIVE_PREFIX)) else None

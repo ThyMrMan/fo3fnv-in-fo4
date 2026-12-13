@@ -1,6 +1,7 @@
 """Story case files, the trace reader and the menu steps, without a game."""
 import json
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -145,6 +146,28 @@ def test_the_trace_counts_new_hits_by_ref(tmp_path):
         f.write("[t] TES4TRACE|2.1|Hit|[T <FNV_B (0810a209)>] 'Bottle'|[Actor <playerRef (00000014)>]|\n")
         f.write("[t] TES4TRACE|2.2|Hit|[T < (0810A208)>] 'Bot")
     assert (trace.hits_on('0810A208'), trace.hits_on('0810A209'), trace.hits_on('0810A207')) == (1, 1, 0)
+
+
+def test_gunfire_counts_one_shooters_shots_and_its_hits_on_the_target(tmp_path, monkeypatch):
+    """`gunfire` counts the shooter's traced weaponFire lines and its Hit lines on the target, in any case, and not
+    another attacker's; it fails when the shooter fired none."""
+    log = tmp_path / 'Papyrus.0.log'
+    log.write_text('', encoding='utf-8')
+    trace = C.Trace(log)
+    lucas, settler = "[LucasScript < (08EABCF3)>] 'Lucas'", "[SettlerScript < (08EA4F7D)>] 'Settler'"
+    lines = [f'TES4TRACE|1.0|Anim|{lucas}|WeaponFire', f'TES4TRACE|1.1|anim|{lucas}|weaponFire',
+             f'TES4TRACE|1.2|Anim|{settler}|WeaponFire', f'TES4TRACE|1.3|Anim|{lucas}|readyState',
+             f"TES4TRACE|1.4|Hit|[Actor <playerRef (00000014)>] 'Tester'|{lucas}|[Form <Rifle (08A71DE0)>]|99/100",
+             f"TES4TRACE|1.5|hit|[Actor <playerRef (00000014)>] 'Tester'|{settler}|[Form <Pistol (087B330F)>]|98/100"]
+
+    def sleep(_seconds):
+        """The fight happens while the step waits."""
+        log.write_text(''.join(f'[t] {line}\n' for line in lines), encoding='utf-8')
+    monkeypatch.setattr(C.time, 'sleep', sleep)
+    C.gunfire(trace, '20 08eabcf3 player')
+    assert trace.gunfire('08EABCF3', '00000014') == (2, 1) and trace.hits_on('00000014') == 2
+    with pytest.raises(C.CaseFailed):
+        C.gunfire(trace, '1 08EABCF3 player')
 
 
 def test_hear_takes_a_speaker_name_of_several_words(tmp_path):
@@ -354,6 +377,58 @@ def test_a_case_passing_after_a_failure_makes_no_checkpoint(monkeypatch):
     for name in 'abc':
         C.play(run, game, C.Case(name, []), results)
     assert written == ['f3nvtest_a_male'] and [f for _, f in results] == ['', 'broke', '']
+
+
+class Toggle:
+    """A console whose `tdetect` flips detection, on at first, as the game's does."""
+
+    def __init__(self, replies: int = 99):
+        """Answers `replies` times, then as a dead game."""
+        self.on, self.left = True, replies
+
+    def console(self, text):
+        """Flips detection and names its state."""
+        assert text == 'tdetect'
+        if not self.left:
+            raise BridgeError('E_GONE', 'no game')
+        self.on, self.left = not self.on, self.left - 1
+        return 'AI Detection is  %s\n' % ('On' if self.on else 'Off')
+
+
+@pytest.mark.parametrize('failure', ['', 'broke'])
+def test_detection_is_on_again_after_a_case_that_turned_it_off(monkeypatch, failure):
+    """Passed or failed: the toggle outlives a load, so a case leaving it off blinds the actors of the next."""
+    monkeypatch.setattr(C.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(C, 'snapshot', lambda game, case: None)
+    monkeypatch.setattr(C, 'at_menu', lambda game: False)
+    bridge = Toggle()
+
+    def run_case(game, case):
+        """Runs the case's detection step, then ends as `failure`."""
+        C.run_step(game, *case.steps[0][1:])
+        assert not bridge.on
+        return failure
+
+    monkeypatch.setattr(C, 'run_case', run_case)
+    evidence = SimpleNamespace(failure=lambda *a: None)
+    game = C.Game(bridge, None, None, SimpleNamespace(fill=lambda text: text))
+    C.play(C.Run(None, None, evidence, '', None, True), game, C.Case('a', [(1, 'detection', 'off')]), [])
+    assert bridge.on
+
+
+def test_detection_already_as_wanted_is_left_so(monkeypatch):
+    """`detection on` while on: the first toggle turns it off, the second back on; a dead game is no new failure."""
+    monkeypatch.setattr(C.time, 'sleep', lambda s: None)
+    bridge = Toggle()
+    C.detection(bridge, 'on')
+    assert bridge.on
+    C.detection_back(SimpleNamespace(bridge=Toggle(0)), C.Case('a', [(1, 'detection', 'off')]))
+
+
+def test_no_case_sends_the_bare_toggle():
+    """A case's own `run tdetect` is not turned back; `detection off` is."""
+    story = Path(__file__).parent / 'story'
+    assert not [p.name for p in story.rglob('*.f4test') if 'run tdetect' in p.read_text(encoding='utf-8')]
 
 
 class Staggers:

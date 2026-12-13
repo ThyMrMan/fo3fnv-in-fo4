@@ -79,6 +79,41 @@ def test_a_listed_effect_keeps_its_table_entry(monkeypatch):
     assert effects._fo4('RestoreHealth', HEALTH) == [0x99]
 
 
+def test_an_items_health_and_rads_effects_gather_by_fnv_actor_value(monkeypatch):
+    """pairs() gathers the FO4 effects of FNV Health effects in `health` and of Rad Level ones in `rads`.
+    See: docs/fork/fo4_combat_feel.md#better-healing
+    """
+    effects = _effects(monkeypatch, {'RestoreHealthStimpak': (CE.VALUE_MODIFIER, HEALTH, 0)})
+    effects.vanilla = {'RestoreHealthFood': (0x99, {}), 'RestoreHealthGeneric': (0x98, {}),
+                       'DamageRadiationChem': (0x97, {})}
+    effects.builder.perks = SimpleNamespace(form_map=dict)
+    rec = {'Signature': 'ALCH', 'ENIT.Flags': '3', 'EffectCount': '3'}
+    for i, (edid, av) in enumerate((('RestoreHealth', HEALTH), ('RestoreHealthStimpak', -1),
+                                    ('DamageRadiationLevel', CE.RAD_LEVEL))):
+        rec.update({f'Effect[{i}].{k}': v for k, v in (('EFID', edid), ('Magnitude', '5'), ('Area', '0'),
+                                                       ('Duration', '1'), ('ActorValue', str(av)))})
+    assert effects.pairs(rec) and effects.health == {0x99, 0x98} and effects.rads == {0x97}
+
+
+def test_value_and_parts_heals_its_value_in_full_and_each_part_by_the_no_part_share(monkeypatch):
+    """FNV's stimpak (Value and Parts) heals Health 30 and each part 30 x fMagicVACNoPartTargetedMult; a Limb
+    Condition effect (the Doctor's Bag's) only the parts; the share is the source's setting.
+    See: docs/reference/fallout_injury.md#limb-healing
+    """
+    effects = _effects(monkeypatch, {'RestoreHealthStimpak': (CE.VALUE_AND_PARTS, HEALTH, 0x70),
+                                     'NVRestoreLimbs': (CE.LIMB_CONDITION, -1, 0x2070)})
+    monkeypatch.setattr(CE, 'actor_value_form', lambda name, index: 0x100 if name.endswith('Condition') else None)
+    effects.vanilla = {'RestoreHealthGeneric': (0x99, {})}
+    effects.builder.scripts = SimpleNamespace(effects=SimpleNamespace(consumed=lambda edid: None))
+    assert effects.targets('RestoreHealthStimpak', HEALTH, 30.0) == [(0x99, 30.0)] + [(0x77, 3.0)] * 7
+    assert [m[3] for m in effects.made][:2] == ['RestoreHealthStimpak PerceptionCondition',
+                                                'RestoreHealthStimpak EnduranceCondition']
+    effects.builder.combat = SimpleNamespace(settings={CE.NO_PART[0]: 0.5})
+    assert effects.targets('NVRestoreLimbs', -1, 36.0) == [(0x77, 18.0)] * 7
+    assert effects.made[-1] == ('RestoreHealthFood', 'BrainCondition', 'copy', 'NVRestoreLimbs BrainCondition',
+                                'FNV_NVRestoreLimbs_BrainCondition')
+
+
 def test_a_default_object_names_fnvs_item_once_it_is_made():
     """The Stimpak's default object names FNV's; RadAway's, not made (or FO4's own by the table), stays FO4's.
     See: docs/fork/fo4_replacements.md#engine-items

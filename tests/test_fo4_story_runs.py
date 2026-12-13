@@ -401,6 +401,21 @@ def test_the_queue_smokes_each_profile_once_and_skips_what_depends_on_a_failure(
     assert json.loads((tmp_path / 'summary.json').read_text(encoding='utf-8')) == done
 
 
+def test_a_job_after_a_failure_runs_only_with_every_save_it_loads(tmp_path, monkeypatch):
+    """The opening failed: the story, which loads cg04_exit, runs only if the opening saved it this time."""
+    case = tmp_path / 'story.f4test'
+    case.write_text('case MQ01\nload f3nvtest_cg04_exit_${SEX}\nwait 1\n', encoding='utf-8')
+    monkeypatch.setattr(Q, 'REPO', tmp_path)
+    story = {'name': 'story', 'profile': 'P', 'after': 'opening', 'cases': ['story.f4test'], 'set': {'SEX': 'male'}}
+
+    def opening(saved: list) -> dict:
+        """A failed opening that saved `saved`."""
+        return {'opening': {'status': Q.FAILED, 'saved': saved}}
+    assert Q.blocked(story, opening(['f3nvtest_cg02_amata_male']), {}) == (
+        'opening failed without f3nvtest_cg04_exit_male')
+    assert Q.blocked(story, opening(['f3nvtest_cg04_exit_male']), {}) == ''
+
+
 def test_a_record_job_needs_a_known_game_and_no_profile():
     """A recording names a recorded game and only the recorder's options; it is one job kind, not two."""
     good = {'name': 'r', 'record': {'game': 'falloutnv', 'menu': 'coc X', 'seconds': 60}}

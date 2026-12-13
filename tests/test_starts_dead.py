@@ -1,4 +1,4 @@
-"""A corpse (TES4: base health 0; FO3/FNV: the base's dead flag) is placed with the ACHR Starts Dead flag.
+"""A corpse (base health 0, in TES4 and FO3/FNV alike) is placed with the ACHR Starts Dead flag.
 
 See: docs/commentary/tes5_import_actors.md#corpses-start-dead
 """
@@ -7,8 +7,8 @@ import struct
 
 import pytest
 
+from fo4_import.spike import actor_data
 from tes5_import.actors import starts_dead as sd
-from tes5_import.record_types import world_falloutnv
 from tes5_import.record_types.world import convert_ACHR
 
 
@@ -79,18 +79,13 @@ def test_master_owned_corpse_base(by_type):
     assert sd.starts_dead('001A928C')
 
 
-def test_fallout_corpse_is_dead_by_its_base_flag():
-    """FO3/FNV mark a corpse on its base record (flag bit 19); its health says nothing.
+def test_a_fallout_actor_starts_dead_by_health_not_by_its_record_flag():
+    """MS01's Shorty (flag bit 19, 50 health) lives; a corpse has 0 health, flagged or not (CrCoyoteDEAD).
 
     See: docs/commentary/tes5_import_actors.md#fallout-starts-dead
     """
-    corpse = dict(_npc('00153158', 'SLGoodspringsCave02DEAD', 50), RecordFlags=str(0x80000 | 0x40000))
-    living = dict(_npc('00153159', 'Wastelander', 50), RecordFlags=str(0x40000))
-    fnv = {'NPC_': [corpse, living], 'ACHR': [_achr('001531F7', '00153158'), _achr('001531F8', '00153159')]}
-    world_falloutnv.register_fallout_source({'TERM': [1]})
-    try:
-        sd.index_starts_dead(fnv, {})
-        assert [_flags(ref) for ref in fnv['ACHR']] == [1024 | sd.STARTS_DEAD_FLAG, 1024]
-    finally:
-        world_falloutnv._IS_FALLOUT_SOURCE.clear()
-        sd._STARTS_DEAD.clear()
+    shorty = {'RecordFlags': str(0xC0000), 'DATA.BaseHealth': '50'}
+    assert not sd.is_dead_base(shorty) and not actor_data.starts_dead(shorty)
+    for corpse in ({'RecordFlags': str(0xC0000), 'DATA.BaseHealth': '0'}, {'RecordFlags': '0', 'DATA.Health': '0'}):
+        assert sd.is_dead_base(corpse) and actor_data.starts_dead(corpse) == sd.STARTS_DEAD_FLAG
+    assert not actor_data.starts_dead(None)

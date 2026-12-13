@@ -1,0 +1,250 @@
+# FNV_DLC01Quest03 (source DLC01Quest03): 15 stages
+case DLC01Quest03
+# stage 0 route wait: stage DLC01Quest02
+unless GetStageDone FNV_DLC01Quest03 0 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 0 == 1 | FNV_DLC01Quest03 stage 0: the route
+unless GetStageDone FNV_DLC01Quest03 0 == 1 | run setstage FNV_DLC01Quest03 0
+check until 10 GetStageDone FNV_DLC01Quest03 0 == 1 | FNV_DLC01Quest03 stage 0
+check errors | FNV_DLC01Quest03 stage 0
+# stage 10 route trigger: object script DLC01HavenInsideTriggerSCRIPT
+unless GetStageDone FNV_DLC01Quest03 10 == 1 | check run coc FNV_DLC01TowerEntrance | FNV_DLC01Quest03 stage 10: the route
+unless GetStageDone FNV_DLC01Quest03 10 == 1 | check wait 2 | FNV_DLC01Quest03 stage 10: the route
+unless GetStageDone FNV_DLC01Quest03 10 == 1 | check ready 120 | FNV_DLC01Quest03 stage 10: the route
+unless GetStageDone FNV_DLC01Quest03 10 == 1 | check run player.moveto {ThePitt.esm:0100A71F} | FNV_DLC01Quest03 stage 10: the route
+unless GetStageDone FNV_DLC01Quest03 10 == 1 | check walk 30 {ThePitt.esm:0100A71F} | FNV_DLC01Quest03 stage 10: the route
+unless GetStageDone FNV_DLC01Quest03 10 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 10 == 1 | FNV_DLC01Quest03 stage 10: the route
+unless GetStageDone FNV_DLC01Quest03 10 == 1 | run setstage FNV_DLC01Quest03 10
+check until 10 GetStageDone FNV_DLC01Quest03 10 == 1 | FNV_DLC01Quest03 stage 10
+check errors | FNV_DLC01Quest03 stage 10
+# stage 20 route talk: info 0100185C
+# stage 20 else talk: info 0100185D
+# stage 20 else talk: info 0100185E
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check run player.moveto {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check wait 5 | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check talk 30 {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check steer 20 {ThePitt.esm:01000F25} I'm the badass who'll be running this place once I kill you. || I'm the hero who's going to kill you and free the slaves! || I'm just here to kill you and reap the rewards. | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check heard 60 Ashur 0100185C,0100185D,0100185E | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check bye | FNV_DLC01Quest03 stage 20: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 20 == 1 | FNV_DLC01Quest03 stage 20: the route
+unless GetStageDone FNV_DLC01Quest03 20 == 1 | run setstage FNV_DLC01Quest03 20
+check until 10 GetStageDone FNV_DLC01Quest03 20 == 1 | FNV_DLC01Quest03 stage 20
+check errors | FNV_DLC01Quest03 stage 20
+# stage 22 route wait: info 0100185C
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 22 == 1 | FNV_DLC01Quest03 stage 22: the route
+unless GetStageDone FNV_DLC01Quest03 22 == 1 | run setstage FNV_DLC01Quest03 22
+check until 10 GetStageDone FNV_DLC01Quest03 22 == 1 | FNV_DLC01Quest03 stage 22
+check errors | FNV_DLC01Quest03 stage 22
+# stage 30 route talk: info 010039E9
+# stage 30 else talk: info 0100348A
+# stage 30 else talk: info 0100A85A
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check run player.moveto {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 30: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check wait 5 | FNV_DLC01Quest03 stage 30: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 30: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check talk 30 {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 30: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 30: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check steer 20 {ThePitt.esm:01000F24} Okay, so the baby's the cure? I'll be taking her, thanks. >> I've got a bad feeling this isn't just "bring your daughter to work day"... || I don't care about your spawn. Where's the cure? || Pardon me, but Lord Ashur said you could show me some sort of "cure"? || That's nice, but why do you have your daughter in your lab? | FNV_DLC01Quest03 stage 30: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check heard 60 Sandra 01002E6B | FNV_DLC01Quest03 stage 30: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check bye | FNV_DLC01Quest03 stage 30: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | check run player.moveto {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 30: talk 2 with Ashur
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | check wait 5 | FNV_DLC01Quest03 stage 30: talk 2 with Ashur
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 30: talk 2 with Ashur
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | check talk 30 {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 30: talk 2 with Ashur
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 30: talk 2 with Ashur
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | check steer 20 {ThePitt.esm:01000F25} He made me an offer, but now that I know the score, I'm joining your side. >> Yes, I do. He's the one who brought me here. || I have no idea what you're talking about. || Thanks, but I've got other plans. || It's complicated. How about we just say I'm new in town and looking for work? || I heard The Pitt was building an army. I'm here to join. || Wait, can you tell me more about what you're doing in The Pitt? || I met the man, but he seemed like trouble, so I steered clear. <Lie.> || Never heard of him. Why? <Lie.> | FNV_DLC01Quest03 stage 30: talk 2 with Ashur
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | check heard 60 Ashur 01001852 | FNV_DLC01Quest03 stage 30: talk 2 with Ashur
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | check bye | FNV_DLC01Quest03 stage 30: talk 2 with Ashur
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | FNV_DLC01Quest03 stage 30: the route
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check run set TES4QVar_DLC01Quest03_SandraAnger to 1 | FNV_DLC01Quest03 stage 30: the route
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | FNV_DLC01Quest03 stage 30: the route
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_AshurAttitude == 1 | check run set TES4QVar_DLC01Quest03_AshurAttitude to 1 | FNV_DLC01Quest03 stage 30: the route
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check run player.moveto {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 30: talk 3 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check wait 5 | FNV_DLC01Quest03 stage 30: talk 3 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 30: talk 3 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check talk 30 {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 30: talk 3 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 30: talk 3 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check steer 20 {ThePitt.esm:01000F24} What are you talking about? That's a baby, not a vaccine. || Wait, you mean she has a natural and transferable immunity of some sort? || I've got a bad feeling this isn't just "bring your daughter to work day"... || - >> I don't care about your spawn. Where's the cure? || Pardon me, but Lord Ashur said you could show me some sort of "cure"? || That's nice, but why do you have your daughter in your lab? | FNV_DLC01Quest03 stage 30: talk 3 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check heard 60 Sandra 010039E9,0100348A,0100A85A | FNV_DLC01Quest03 stage 30: talk 3 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check bye | FNV_DLC01Quest03 stage 30: talk 3 with Sandra
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 30 == 1 | FNV_DLC01Quest03 stage 30: the route
+unless GetStageDone FNV_DLC01Quest03 30 == 1 | run setstage FNV_DLC01Quest03 30
+check until 10 GetStageDone FNV_DLC01Quest03 30 == 1 | FNV_DLC01Quest03 stage 30
+check errors | FNV_DLC01Quest03 stage 30
+# stage 50 route activate: object script DLC01AshurDoorScript2
+unless GetStageDone FNV_DLC01Quest03 50 == 1 | check run player.moveto {ThePitt.esm:01007E01} | FNV_DLC01Quest03 stage 50: the route
+unless GetStageDone FNV_DLC01Quest03 50 == 1 | check wait 5 | FNV_DLC01Quest03 stage 50: the route
+unless GetStageDone FNV_DLC01Quest03 50 == 1 | check look {ThePitt.esm:01007E01} | FNV_DLC01Quest03 stage 50: the route
+unless GetStageDone FNV_DLC01Quest03 50 == 1 | check activate {ThePitt.esm:01007E01} | FNV_DLC01Quest03 stage 50: the route
+unless GetStageDone FNV_DLC01Quest03 50 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 50 == 1 | FNV_DLC01Quest03 stage 50: the route
+unless GetStageDone FNV_DLC01Quest03 50 == 1 | run setstage FNV_DLC01Quest03 50
+check until 10 GetStageDone FNV_DLC01Quest03 50 == 1 | FNV_DLC01Quest03 stage 50
+check errors | FNV_DLC01Quest03 stage 50
+# stage 55 route trigger: object script DLC01HavenExitTriggerSCRIPT
+# stage 55 else trigger: object script DLC01HavenExitTriggerSCRIPT
+# stage 55 else activate: object script DLC01AshurDoorScript2
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check run coc FNV_DLC01AshurPalace | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check wait 2 | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check ready 120 | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check run player.moveto {ThePitt.esm:0100A864} | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check walk 30 {ThePitt.esm:0100A864} | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check run coc FNV_DLC01AshurPalace | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check wait 2 | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check ready 120 | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check run player.moveto {ThePitt.esm:0100A864} | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check walk 30 {ThePitt.esm:0100A864} | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check run player.moveto {ThePitt.esm:01007E01} | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check wait 5 | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check look {ThePitt.esm:01007E01} | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check activate {ThePitt.esm:01007E01} | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 55 == 1 | FNV_DLC01Quest03 stage 55: the route
+unless GetStageDone FNV_DLC01Quest03 55 == 1 | run setstage FNV_DLC01Quest03 55
+check until 10 GetStageDone FNV_DLC01Quest03 55 == 1 | FNV_DLC01Quest03 stage 55
+check errors | FNV_DLC01Quest03 stage 55
+# stage 70 route talk: info 01003093
+# stage 70 else talk: info 01005FB8
+# stage 70 else talk: info 01005FB7
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check run player.moveto {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 70: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check wait 5 | FNV_DLC01Quest03 stage 70: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 70: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check talk 30 {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 70: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 70: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check steer 20 {ThePitt.esm:01000F24} Okay, so the baby's the cure? I'll be taking her, thanks. || Wait, I meant, um, isn't she cute? Here you go. || I've got your kid. You wouldn't dare shoot at me. >> I've got a bad feeling this isn't just "bring your daughter to work day"... || I don't care about your spawn. Where's the cure? || Pardon me, but Lord Ashur said you could show me some sort of "cure"? || That's nice, but why do you have your daughter in your lab? || That means kidnapping this baby is the key to ruling this city. Yoink! || Sorry, but the slaves don't have time to wait for a cure. I'm taking Marie. || That makes Marie very valuable, doesn't it? And now she's mine! || You're using your own child as an experiment? You monster! || Aren't you worried about hurting Marie? || You're kidding me. A baby can't be the cure! || Wait, you mean she has a natural and transferable immunity of some sort? || What are you talking about? That's a baby, not a vaccine. | FNV_DLC01Quest03 stage 70: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check heard 60 Sandra 01002E6B,01003483,01003489 | FNV_DLC01Quest03 stage 70: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check bye | FNV_DLC01Quest03 stage 70: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest03_PathA == 1 | FNV_DLC01Quest03 stage 70: the route
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathA == 1 | check run set TES4QVar_DLC01Quest03_PathA to 1 | FNV_DLC01Quest03 stage 70: the route
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | FNV_DLC01Quest03 stage 70: the route
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check run set TES4QVar_DLC01Quest03_PathB to 1 | FNV_DLC01Quest03 stage 70: the route
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check run player.moveto {ThePitt.esm:01003099} | FNV_DLC01Quest03 stage 70: talk 2 with Midea
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check wait 5 | FNV_DLC01Quest03 stage 70: talk 2 with Midea
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check look {ThePitt.esm:01003099} | FNV_DLC01Quest03 stage 70: talk 2 with Midea
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check talk 30 {ThePitt.esm:01003099} | FNV_DLC01Quest03 stage 70: talk 2 with Midea
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check look {ThePitt.esm:01003099} | FNV_DLC01Quest03 stage 70: talk 2 with Midea
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check steer 20 {ThePitt.esm:01003099} I can't believe you were going to steal a baby from her loving parents. || If you want to live, you'll tell me where Wernher is hiding. || Whatever. I've done my part, now where's my reward? || As long as the kid's all right. Take her. >> Have things gotten better? || I joined with the winning side. Now shut your mouth, slave. || Did you know the cure is actually a baby? || Sorry, but I just couldn't kidnap an innocent baby, even for your freedom. || You didn't really expect me to steal a baby, did you? || Tell me about this cure. || I want to talk about you. || I want you to tell me about you and your people. || I want to talk about The Pitt. || Your riot isn't going to change anything. Except getting the slaves killed... || Would it help if I brought toys for Marie? || Teddy bear delivery for Marie! Here you go. || If it's any consolation, Ashur says the cure will be shared with everyone. || How's the baby doing? || Seems like an awful lot of fuss over one little baby. || I don't feel right about kidnapping. She's going to be safe, right? || I'm not so sure this was the right thing to do. | FNV_DLC01Quest03 stage 70: talk 2 with Midea
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check heard 60 Midea 01003093,01005FB8,01005FB7 | FNV_DLC01Quest03 stage 70: talk 2 with Midea
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check bye | FNV_DLC01Quest03 stage 70: talk 2 with Midea
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 70 == 1 | FNV_DLC01Quest03 stage 70: the route
+unless GetStageDone FNV_DLC01Quest03 70 == 1 | run setstage FNV_DLC01Quest03 70
+check until 10 GetStageDone FNV_DLC01Quest03 70 == 1 | FNV_DLC01Quest03 stage 70
+check errors | FNV_DLC01Quest03 stage 70
+# stage 95 route talk: info 010039BD
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check run player.moveto {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 95: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check wait 5 | FNV_DLC01Quest03 stage 95: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 95: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check talk 30 {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 95: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 95: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check steer 20 {ThePitt.esm:01000F24} Okay, so the baby's the cure? I'll be taking her, thanks. || I've got your kid. You wouldn't dare shoot at me. >> I've got a bad feeling this isn't just "bring your daughter to work day"... || I don't care about your spawn. Where's the cure? || Pardon me, but Lord Ashur said you could show me some sort of "cure"? || That's nice, but why do you have your daughter in your lab? || That means kidnapping this baby is the key to ruling this city. Yoink! || Sorry, but the slaves don't have time to wait for a cure. I'm taking Marie. || That makes Marie very valuable, doesn't it? And now she's mine! || You're using your own child as an experiment? You monster! || Aren't you worried about hurting Marie? || You're kidding me. A baby can't be the cure! || Wait, you mean she has a natural and transferable immunity of some sort? || What are you talking about? That's a baby, not a vaccine. | FNV_DLC01Quest03 stage 95: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check heard 60 Sandra 01002E6B,01003489 | FNV_DLC01Quest03 stage 95: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check bye | FNV_DLC01Quest03 stage 95: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | FNV_DLC01Quest03 stage 95: the route
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check run set TES4QVar_DLC01Quest03_PathB to 1 | FNV_DLC01Quest03 stage 95: the route
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 95: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check wait 5 | FNV_DLC01Quest03 stage 95: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 95: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check talk 30 {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 95: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 95: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check steer 20 {ThePitt.esm:01001081} That wasn't the deal, Wernher. I'm having second thoughts about all of this. >> It's here and safe. How's this going to put me in charge of The Pitt? || The baby's here, and she's safe. How will this help the slaves? || I've got it here, safe and sound. Now, where's my reward? || She's here, but you never told me this meant kidnapping. | FNV_DLC01Quest03 stage 95: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check heard 60 Wernher 010039BD | FNV_DLC01Quest03 stage 95: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check bye | FNV_DLC01Quest03 stage 95: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 95 == 1 | FNV_DLC01Quest03 stage 95: the route
+unless GetStageDone FNV_DLC01Quest03 95 == 1 | run setstage FNV_DLC01Quest03 95
+check until 10 GetStageDone FNV_DLC01Quest03 95 == 1 | FNV_DLC01Quest03 stage 95
+check errors | FNV_DLC01Quest03 stage 95
+# stage 100 route talk: info 0100374E
+# stage 100 else talk: info 01006B0F
+# stage 100 else kill: object script DC01WernerSCRIPT
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check wait 5 | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check talk 30 {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check steer 20 {ThePitt.esm:01001081} Wernher, how about saving us both a lot of trouble and leaving quietly? || One chance, Wernher. Leave now, and never come back. || Seriously, I don't want to have to kill you. >> You never told me it meant kidnapping! || Your plans are over, Wernher. Ashur knows everything. || He'd forgive me if I put an end to you. And I intend to. || I guess you're right, since I already killed his wife. || How's everything going in The Pitt? || What do we need to do first? || What's going to happen to the baby? || What do you need me to do? || How's research coming on the cure? || Let's talk about something else. || I had a couple of questions first. || So I freed the slaves. Why isn't everyone cheering? || So, what do I do, now? || That wasn't the deal, Wernher. I'm having second thoughts about all of this. || What am I trying to get? || Why can't you do it? || What's your goal? || Weren't you in a hurry? Storytime is over. || A cure? You're sick? Agh! Get away! || Wait, slow down. Cure for what? || I have to go. || Tell me about your people. || Is there anyone helping you free your people? || Who's in charge of The Pitt? || Where do your people come from? || Tell me about The Pitt. || Tell me about what the Brotherhood did. || What happens to people who get sick? || Who lives there? || How did the city get started? || Ah! Where did you come from? || That leaves me as the new Lord of The Pitt. || I expect my reward, now. || As long as the slaves are free and Marie is safe. || It's here and safe. How's this going to put me in charge of The Pitt? || The baby's here, and she's safe. How will this help the slaves? || I've got it here, safe and sound. Now, where's my reward? || She's here, but you never told me this meant kidnapping. || If your people need you, what are you doing here? || Did you escape or something? || I remember hearing about The Pitt from a guy in the Citadel. || The radio message said something about a reward. Let's skip to that part. || I came because of the radio message. What's the problem? || What's wrong with your people? || What? It's not my fault you can't shoot straight. || Yeah, fine. I was just kidding. || I'm a better fighter than you, that's who. Can't you handle a couple Raiders? | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check heard 60 Wernher 0100374E,01006B0F | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check bye | FNV_DLC01Quest03 stage 100: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check run {ThePitt.esm:01001081}.kill | FNV_DLC01Quest03 stage 100: the route
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 100 == 1 | FNV_DLC01Quest03 stage 100: the route
+unless GetStageDone FNV_DLC01Quest03 100 == 1 | run setstage FNV_DLC01Quest03 100
+check until 10 GetStageDone FNV_DLC01Quest03 100 == 1 | FNV_DLC01Quest03 stage 100
+check errors | FNV_DLC01Quest03 stage 100
+# stage 105 route talk: info 01007F35
+# stage 105 else talk: info 01007F38
+# stage 105 else talk: info 01007F39
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check run player.moveto {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 105: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check wait 5 | FNV_DLC01Quest03 stage 105: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 105: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check talk 30 {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 105: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 105: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check steer 20 {ThePitt.esm:01000F24} Okay, so the baby's the cure? I'll be taking her, thanks. || I've got your kid. You wouldn't dare shoot at me. >> I've got a bad feeling this isn't just "bring your daughter to work day"... || I don't care about your spawn. Where's the cure? || Pardon me, but Lord Ashur said you could show me some sort of "cure"? || That's nice, but why do you have your daughter in your lab? || That means kidnapping this baby is the key to ruling this city. Yoink! || Sorry, but the slaves don't have time to wait for a cure. I'm taking Marie. || That makes Marie very valuable, doesn't it? And now she's mine! || You're using your own child as an experiment? You monster! || Aren't you worried about hurting Marie? || You're kidding me. A baby can't be the cure! || Wait, you mean she has a natural and transferable immunity of some sort? || What are you talking about? That's a baby, not a vaccine. | FNV_DLC01Quest03 stage 105: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check heard 60 Sandra 01002E6B,01003489 | FNV_DLC01Quest03 stage 105: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check bye | FNV_DLC01Quest03 stage 105: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | FNV_DLC01Quest03 stage 105: the route
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_PathB == 1 | check run set TES4QVar_DLC01Quest03_PathB to 1 | FNV_DLC01Quest03 stage 105: the route
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 105: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check wait 5 | FNV_DLC01Quest03 stage 105: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 105: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check talk 30 {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 105: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 105: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check steer 20 {ThePitt.esm:01001081} Sounds like a plan. How do I kill the lights? || Sounds dangerous. How about helping a lady out? || And how am I supposed to get out of there? >> Sounds like fun. Let me at 'em! || How am I supposed to do that? || Sounds good. Let's finish this. || I guess you're right, since I already killed his wife. || He'd forgive me if I put an end to you. And I intend to. || Sure, fine, whatever. Let's get this over with. || I wiped out a lot of them, already. Isn't the job already done? || It's here and safe. How's this going to put me in charge of The Pitt? || The baby's here, and she's safe. How will this help the slaves? || I've got it here, safe and sound. Now, where's my reward? || She's here, but you never told me this meant kidnapping. || That wasn't the deal, Wernher. I'm having second thoughts about all of this. | FNV_DLC01Quest03 stage 105: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check heard 60 Wernher 01007F35,01007F38,01007F39 | FNV_DLC01Quest03 stage 105: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check bye | FNV_DLC01Quest03 stage 105: talk 2 with Wernher
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 105 == 1 | FNV_DLC01Quest03 stage 105: the route
+unless GetStageDone FNV_DLC01Quest03 105 == 1 | run setstage FNV_DLC01Quest03 105
+check until 10 GetStageDone FNV_DLC01Quest03 105 == 1 | FNV_DLC01Quest03 stage 105
+check errors | FNV_DLC01Quest03 stage 105
+# stage 150 route talk: info 0100A9B9
+# stage 150 else talk: info 010039AF
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check run player.moveto {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 150: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check wait 5 | FNV_DLC01Quest03 stage 150: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 150: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check talk 30 {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 150: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 150: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check steer 20 {ThePitt.esm:01000F24} Okay, so the baby's the cure? I'll be taking her, thanks. >> I've got a bad feeling this isn't just "bring your daughter to work day"... || I don't care about your spawn. Where's the cure? || Pardon me, but Lord Ashur said you could show me some sort of "cure"? || That's nice, but why do you have your daughter in your lab? | FNV_DLC01Quest03 stage 150: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check heard 60 Sandra 01002E6B | FNV_DLC01Quest03 stage 150: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check bye | FNV_DLC01Quest03 stage 150: talk 1 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | FNV_DLC01Quest03 stage 150: the route
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest03_SandraAnger == 1 | check run set TES4QVar_DLC01Quest03_SandraAnger to 1 | FNV_DLC01Quest03 stage 150: the route
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check run player.moveto {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 150: talk 2 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check wait 5 | FNV_DLC01Quest03 stage 150: talk 2 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 150: talk 2 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check talk 30 {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 150: talk 2 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check look {ThePitt.esm:01000F24} | FNV_DLC01Quest03 stage 150: talk 2 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check steer 20 {ThePitt.esm:01000F24} I guess, but it sure was fun while it lasted. || Nope. I just thought you'd want to say goodbye to your daughter. || Here's your daughter, safe and sound. And Wernher's gone, too. || Sorry. Here's Marie. | FNV_DLC01Quest03 stage 150: talk 2 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check heard 60 Sandra 0100A9B9,010039AF | FNV_DLC01Quest03 stage 150: talk 2 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check bye | FNV_DLC01Quest03 stage 150: talk 2 with Sandra
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 150 == 1 | FNV_DLC01Quest03 stage 150: the route
+unless GetStageDone FNV_DLC01Quest03 150 == 1 | run setstage FNV_DLC01Quest03 150
+check until 10 GetStageDone FNV_DLC01Quest03 150 == 1 | FNV_DLC01Quest03 stage 150
+check errors | FNV_DLC01Quest03 stage 150
+# stage 155 route gap: no route
+unless GetStageDone FNV_DLC01Quest03 155 == 1 | run setstage FNV_DLC01Quest03 155
+check until 10 GetStageDone FNV_DLC01Quest03 155 == 1 | FNV_DLC01Quest03 stage 155
+check errors | FNV_DLC01Quest03 stage 155
+# stage 200 route talk: info 0100AA82
+# stage 200 else talk: info 010039AB
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | check run player.moveto {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 200: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | check wait 5 | FNV_DLC01Quest03 stage 200: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 200: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | check talk 30 {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 200: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | check look {ThePitt.esm:01000F25} | FNV_DLC01Quest03 stage 200: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | check steer 20 {ThePitt.esm:01000F25} Guess it's time to kick back and live the life of luxury. || So, what do I do now? >> So, you're not going to kill me? || So, how about my reward? || Um... It won't happen again? || I'm sorry, but it was the only way to lure Wernher out of hiding. || Now that you have Marie back, please set the slaves free. || What's going to become of the workers? || What do you mean about the city's future? | FNV_DLC01Quest03 stage 200: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | check heard 60 Ashur 0100AA82,010039AB | FNV_DLC01Quest03 stage 200: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | check bye | FNV_DLC01Quest03 stage 200: talk 1 with Ashur
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 200 == 1 | FNV_DLC01Quest03 stage 200: the route
+unless GetStageDone FNV_DLC01Quest03 200 == 1 | run setstage FNV_DLC01Quest03 200
+check until 10 GetStageDone FNV_DLC01Quest03 200 == 1 | FNV_DLC01Quest03 stage 200
+check errors | FNV_DLC01Quest03 stage 200
+# stage 205 route talk: info 0100AA93
+# stage 205 else talk: info 0100AA94
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 205: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | check wait 5 | FNV_DLC01Quest03 stage 205: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 205: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | check talk 30 {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 205: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest03 stage 205: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | check steer 20 {ThePitt.esm:01001081} So I freed the slaves. Why isn't everyone cheering? || So, what do I do, now? >> That leaves me as the new Lord of The Pitt. || I expect my reward, now. || As long as the slaves are free and Marie is safe. | FNV_DLC01Quest03 stage 205: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | check heard 60 Wernher 0100AA93,0100AA94 | FNV_DLC01Quest03 stage 205: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | check bye | FNV_DLC01Quest03 stage 205: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | check until 10 GetStageDone FNV_DLC01Quest03 205 == 1 | FNV_DLC01Quest03 stage 205: the route
+unless GetStageDone FNV_DLC01Quest03 205 == 1 | run setstage FNV_DLC01Quest03 205
+check until 10 GetStageDone FNV_DLC01Quest03 205 == 1 | FNV_DLC01Quest03 stage 205
+check errors | FNV_DLC01Quest03 stage 205
+end

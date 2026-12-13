@@ -12,6 +12,7 @@
   Breath set what the source game's formula lacks or adds.
 - Barter: FO4's price factor and limits set aside for the combat rules perk's (barter.SETTINGS).
 - Melee: an NPC starts an attack in any direction (START_CONE), as FNV checks no cone before a swing.
+- Gunfire: NPCs fire, burst and pause by FNV's rules (npc_gunfire).
 Difficulty needs nothing: FO4's five non-Survival multipliers are FNV's numbers.
 
 See: docs/fork/fo4_combat_feel.md#built
@@ -19,15 +20,17 @@ See: docs/fork/fo4_combat_feel.md#built
 
 import struct
 
+from fo4_import.base.install import plugin_walk
 from fo4_import.base.support_records import pack_gmst
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.barter import SETTINGS as BARTER_SETTINGS
 from fo4_import.spike.consumable_effects import effect_pair
-from fo4_import.spike.creature_speed import forward_run
-from fo4_import.spike.derived_stats import speed_pairs
+from fo4_import.spike.derived_stats import PLAYER, SPEED_MULT, player_speed, speed_effect, speed_pairs
+from fo4_import.spike.npc_gunfire import gunfire_settings, semi_auto_wait
 from fo4_import.face.tint import HUMAN_RACE
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike.perks import SPELL_TEMPLATE, pack_spell
+from fo4_import.spike.sneak_skill import DETECTION
 from fo4_import.spike.weapon_skills import av_param
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.character_data_falloutnv import game_of
@@ -63,7 +66,16 @@ CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iCombatExpl
            'fActorSwimBreathTime': 'fActorSwimBreathBase', 'fLeveledActorMultVeryHard': 'fLeveledActorMultBoss',
            **{f'fLockpickXPReward{tier}': f'iXPRewardPickLock{tier}' for tier in ('Easy', 'Average', 'Hard', 'VeryHard')},
            **{f'{fall}{who}': fall for fall in ('fJumpFallHeightMult', 'fJumpFallHeightExponent', 'fJumpFallHeightMin')
-              for who in ('', 'NPC')}, 'fAVDCarryWeightBase': 'fAVDCarryWeightsBase'}
+              for who in ('', 'NPC')}, 'fAVDCarryWeightBase': 'fAVDCarryWeightsBase',
+           'fPlayerMobilityOneLegCrippledSpeedMult': 'fMoveOneCrippledLegSpeedMult',
+           'fPlayerMobilityBothLegsCrippledSpeedMult': 'fMoveTwoCrippledLegsSpeedMult',
+           'fMoveWeightMin': 'fMoveWeightMin', 'fMoveWeightMax': 'fMoveWeightMax', **DETECTION,
+           **dict.fromkeys(('fEssentialDeathTime', 'fEssentialCompanionDeathTime'), 'fEssentialDeathTime'),
+           'iAINumberDaysToStayAngryforCrime': 'iCoolDownTimerSetting'}
+#: FO4 hours <- the source's days x 24: a crime's faction enmity (docs/reference/fallout_crime_and_aggression.md#how-long).
+HOURS_CARRIED = {'iCrimeEnemyCoolDownTimer': 'iCoolDownTimerSetting'}
+#: FO4 setting <- 1 - the source's: a drawn weapon's weight slowdown (derived_stats.WeightSpeed, Fallout 3 only).
+COMPLEMENT_CARRIED = {'fMoveWeightFactorSpeedPercentageMin': 'fMoveEncumEffect'}
 #: FO4 setting <- the source's percent read alike (docs/reference/fallout_leveling.md#where-xp-comes-from).
 PERCENT_CARRIED = {'fXPDeathRewardHealthThreshold': 'iXPDeathRewardHealthThreshold'}
 #: FO4 terms the source games lack: pickpocket weight, combat AP regen cut, XP per INT, melee x STR (derived_stats).
@@ -71,8 +83,8 @@ SOURCE_RULES = {'fPickPocketWeightMult': 0.0, 'fCombatActionPointsRegenRateMult'
                 'fAVDMeleeDamageMult': 0.0}
 #: FO4 entry point Mod Breath Timer, Add Actor Value Mult, the owner's tab (no vanilla perk uses it).
 BREATH_TIMER, ADD_AV, BREATH_TABS = 0, 5, 1
-#: FO4 actor values Health and SpeedMult; Fallout4.esm's player base record and default movement type.
-HEALTH, SPEED_MULT, PLAYER, PLAYER_MOVEMENT = 0x2D4, 0x2DA, 0x7, 'Player_Default_MT'
+#: FO4 actor value Health; the least gap the ability carries.
+HEALTH, LEAST = 0x2D4, 0.01
 #: derive_formid sites (key: the setting's EditorID; the ability's EditorID).
 SITES = {'GMST': 'FNV combat setting', 'SPEL': 'FNV player rules'}
 ABILITY = 'FNV_PlayerRules'
@@ -85,8 +97,10 @@ def fo4_settings(fnv: dict) -> dict:
     out = {fo4: float(fnv.get(name, 0.0)) if name else 0.0 for fo4, name in HEALTH_SETTINGS.items()}
     carried = {fo4: int(fnv[name]) if fo4[0] == 'i' else float(fnv[name]) for fo4, name in CARRIED.items() if name in fnv}
     carried.update({fo4: float(fnv[name]) / 100.0 for fo4, name in PERCENT_CARRIED.items() if name in fnv})
+    carried.update({fo4: 1.0 - float(fnv[name]) for fo4, name in COMPLEMENT_CARRIED.items() if name in fnv})
+    carried.update({fo4: int(fnv[name]) * 24 for fo4, name in HOURS_CARRIED.items() if name in fnv})
     return {**out, VATS_DAMAGE: float(fnv.get(VATS_DAMAGE, 0.1)), **CRIT_CHARGE, **START_CONE,
-            **BARTER_SETTINGS, **SOURCE_RULES, **carried}
+            **BARTER_SETTINGS, **SOURCE_RULES, **gunfire_settings(fnv), **carried}
 
 
 def flee_rules(settings: dict) -> dict:
@@ -113,8 +127,9 @@ def fo4_setting(fo4: bytes, edid: str) -> float:
 
 
 def write_settings(builder, fnv: dict) -> None:
-    """Write fo4_settings as GMSTs on Fallout4.esm's FormIDs (a new one for a setting the esm lacks)."""
-    wanted = fo4_settings(fnv)
+    """Write fo4_settings, and the source guns' semi-automatic wait (semi_auto_wait), as GMSTs on Fallout4.esm's
+    FormIDs (a new one for a setting the esm lacks)."""
+    wanted = {**fo4_settings(fnv), **semi_auto_wait(plugin_walk(None, b'WEAP'))}
     found = {}
     for rec, _ in walk(builder.fo4, b'GMST'):
         edid = dict(subrecords(rec.body)).get(b'EDID', b'').rstrip(b'\0').decode()
@@ -155,39 +170,41 @@ class PlayerRules:
     """The player's ability: FNV's base health and speed against FO4's."""
 
     def __init__(self, builder, export_dir, fnv: dict):
-        """Read FNV's player record and Fallout4.esm's player, race and movement type."""
+        """Read FNV's player record, Fallout4.esm's player and race, and the player's speed (player_speed)."""
         self.builder, self.fnv, self.game = builder, fnv, game_of(str(export_dir))
         player = next(r for r in export_records(export_dir, 'NPC_') if int(r['FormID'], 16) == PLAYER)
         self.fnv_base = float(player.get('DATA.BaseHealth', 0) or 0)
-        self.fo4_base, self.fo4_run = 0.0, 0.0
-        for rec, _ in walk(builder.fo4, b'NPC_', b'RACE', b'MOVT'):
-            subs = dict(subrecords(rec.body))
-            if rec.form_id in (PLAYER, HUMAN_RACE) and rec.sig in (b'NPC_', b'RACE'):
-                self.fo4_base += prps_value(subs, HEALTH)
-            elif rec.sig == b'MOVT' and subs.get(b'EDID', b'').rstrip(b'\0').decode() == PLAYER_MOVEMENT:
-                self.fo4_run = forward_run(subs[b'SPED'])
+        self.fo4_base, self.speed = 0.0, player_speed(builder.fo4, fnv)
+        for rec, _ in walk(builder.fo4, b'NPC_', b'RACE'):
+            if rec.form_id in (PLAYER, HUMAN_RACE):
+                self.fo4_base += prps_value(dict(subrecords(rec.body)), HEALTH)
 
     def values(self) -> dict:
-        """{FO4 actor value: the ability's magnitude}: Health the base gap, SpeedMult the run speed's."""
+        """{FO4 actor value: magnitude}: Health the base gap, SpeedMult the run's."""
         health = self.fnv_base + self.fnv.get('fAVDHealthEnduranceOffset', 0.0) * self.fnv.get(
             'fAVDHealthEnduranceMult', 0.0) - self.fo4_base
-        run = self.fnv.get('fMoveBaseSpeed', 0.0) * self.fnv.get('fMoveRunMult', 0.0)
-        speed = 100.0 * run / self.fo4_run - 100.0 if self.fo4_run and run else 0.0
-        return {HEALTH: health, SPEED_MULT: speed}
+        return {HEALTH: health, SPEED_MULT: self.speed - 100.0}
+
+    def health(self) -> float:
+        """The Health the ability adds: values()'s, 0 when write leaves it out.
+        See: docs/fork/fo4_combat_feel.md#set-health
+        """
+        health = self.values()[HEALTH]
+        return health if self.builder.perks.vanilla_raise(HEALTH) and abs(health) >= LEAST else 0.0
 
     def write(self) -> 'int | None':
         """Write the ability on Fallout4.esm's constant effects, New Vegas's speed rule among them (speed_pairs); its
         FormID, None with nothing to change."""
-        constants, pairs, values = self.builder.perks.constants, b'', self.values()
+        pairs, values = b'', self.values()
         for av, magnitude in values.items():
-            effect = constants.get((av, False, True)) or constants.get((av, False, False))
-            if not effect or abs(magnitude) < 0.01:
+            effect = self.builder.perks.vanilla_raise(av)
+            if not effect or abs(magnitude) < LEAST:
                 self.builder.counts[f'player rule left out ({av:X})'] += not effect
                 continue
             pairs += effect_pair(effect, magnitude, 0, 0)
-        speed = constants.get((SPEED_MULT, False, True)) or constants.get((SPEED_MULT, False, False))
+        speed = speed_effect(self.builder.perks)
         if speed and self.game == 'falloutnv':
-            pairs += speed_pairs(self.builder, self.fnv, speed, 100.0 + values.get(SPEED_MULT, 0.0))
+            pairs += speed_pairs(self.builder, self.fnv, speed, self.speed)
         if not pairs:
             return None
         fid = self.builder.writer.derive_formid(SITES['SPEL'], ABILITY)

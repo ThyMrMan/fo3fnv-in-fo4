@@ -658,6 +658,39 @@ HELLO (`barks.replies`), which sit in the same topic, get it too. A script's
 topic, so it is now refused while the player sneaks, which FNV does not do.
 Actor Dialogue chats (`actor_dialogue`) build their own lines and are unchanged.
 
+<a id="hello-cut"></a>**The player's E press cuts a passing hello (2026-12-12; DLL, run on the laptop, not yet played by hand).**
+In FO3 and FNV, activating an NPC who is saying a passing HELLO cuts the line
+and opens the talk. In FO4 the press did nothing until the line ended.
+Fallout4.exe 1.11.240:
+- `TESNPC::Activate` (0x655D60) asks whether the NPC can talk (0xC81000, one
+  call, at 0x655DFE). The answer is no while the NPC is talking (vtable
+  +0x270) with bit 0 of Actor +0x440 set.
+- 0xC67F20, which starts any line to the player, sets that bit for a passing
+  hello (0xD1171D) as well as for a real talk.
+- When the answer is yes, the same activation stops the line under way
+  (0xC95A00) and picks the greeting (0x4F4F60). So the engine can already cut
+  a line; it did so for Gob's scripted `Say`, which does not set the bit.
+
+F3NV.dll (`tes_runtime/fo4_condition/hello.cpp`) takes the call at 0x655DFE.
+When the engine refuses, the bit is set and the line's topic subtype is Hello
+(0x58), it clears the bit and asks the engine again. The engine's other
+refusals stay, and a second no puts the bit back. A greeting (0x76) is left
+alone, so a second press does not restart the talk. It covers every NPC, so
+FO4's own NPCs too. F3NV.log says `hello cut by a talk hooked` at load and
+`hello of <id>: the player may talk over it` per press let through.
+
+Measured on the laptop in FO3, pressing E at Megaton's NPCs (Nova, Gob, Jenny
+Stahl, Doc Church, Leo Stahl) with a logging DLL:
+- Without the fix, all 11 presses that reached the engine during a hello
+  were refused.
+- With it, 18 of 20 opened the talk. A second E 0.4 s later left the talk
+  running.
+- The other 2 met an NPC standing up from furniture (sit state 4). Later in
+  the same activation FO4 returns silently unless the sit state is 0, 3 or 7,
+  hello or not. FNV likewise refuses an NPC with queued furniture
+  ([the player talks](../reference/fallout_dialogue_start.md)), so this is
+  left as it is: press again once they have moved.
+
 <a id="barks"></a>**Engine topics as FO4 barks (2026-10-31).** FNV's engine
 plays its reserved topics itself, from every running quest's lines: Combat
 (`Attack`, `Hit`, `Death`, `GuardTrespass`, …), Detection (`AlertIdle`,
@@ -2221,9 +2254,15 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
     thresholds are the plugin's globals the reroll fragment already sets
     (`attach.speech_need`; every challenge and failure line's End fragment
     calls `FALLOUT3_SpeechChallenge.Reroll`);
-  - saying a copy counts a Speech Failure and, for a Say Once challenge (216
-    of 249), marks the challenge said, so it leaves the list as in FO3; a
-    copy of a Say Once challenge also needs the challenge unsaid;
+  - saying a copy counts a Speech Failure, lowers the speaker's disposition
+    toward the player by FO3's penalty
+    ([failure penalty](../reference/fallout_dialogue_checks.md#failure-penalty))
+    and, for a Say Once challenge (216 of 249), marks the challenge said, so
+    it leaves the list as in FO3; a copy of a Say Once challenge also needs
+    the challenge unsaid;
+  - a copy with no Follow Ups, Choices or Goodbye goes back to the menu that
+    offered the challenge, not the topic list
+    ([after a loss](../reference/fallout_dialogue_checks.md#ours-after-the-roll));
   - saying a won challenge gives its level's XP (`iXPRewardSpeechChallenge*`:
     Fallout3.esm's Very Easy 5, the exe's 10 / 20 / 30 / 50) and a Speech
     Success (`F3NV_SpeechCheck`).
@@ -2359,7 +2398,31 @@ Track Crime faction of the victim.
     (`VNCRSnifferFaction` and others) and `VTopsBennysGoonFaction`. Those
     used to flag only that faction; now the caller's own crime factions
     (`NCRFactionNV` for an NCR sniffer) turn hostile, as in FNV.
+    On FO4 the row calls `F3NV_FalloutStandings.AssaultAlarm`, which picks
+    the victim through `TES4AlarmVictim`, raises the alarm and records the
+    crime as an assault does.
   - Theft, pickpocketing and trespass turn no faction hostile.
+- <a id="crime-cooldown"></a>**How long it lasts** (D5,
+  [how long](../reference/fallout_crime_and_aggression.md#how-long)). FNV/FO3
+  keep each crime until iCoolDownTimerSetting 3 calendar days pass or all its
+  people (victim and caring witnesses) are dead, then clear the factions it
+  named; a script's `SetPCEnemyofFaction` lasts. FO4 clears every enemy flag
+  after 24 h. Ours:
+  - GMSTs (`combat_feel.CARRIED`, `HOURS_CARRIED`):
+    iAINumberDaysToStayAngryforCrime 3, iCrimeEnemyCoolDownTimer 72.
+  - `F3NV_FalloutStandings` keeps a record per murder and assault (its day,
+    `Floor(GameDaysPassed)`; the factions it named; the victim and the
+    witnesses in those factions). A 10 s timer (`ExpireCrimes`) ends crimes
+    `CrimeDays` old (the standings quest's property, filled from
+    iCoolDownTimerSetting) or whose people are all dead, and clears each
+    faction no live crime still names. An unseen murder's only person is the
+    dead victim, so its flag clears at the next tick, as in FNV.
+  - `KeepEnemies` sets again any faction in `TES4PlayerEnemyFactions` that
+    FO4's cooldown dropped, so a script's enmity stays.
+  - The player's `StopCombatAlarmOnActor` (FO4 row, `TES4StopAlarm`) clears
+    every listed faction.
+  - No FormID moves: a GMST reuses Fallout4.esm's id, else its id is hashed
+    from its EDID.
 - **Crime values**: FNV's FACT has no CRVA. The converted Track Crime
   factions keep vanilla's crime-faction values (no arrest, attack on sight,
   no gold; 116 of Fallout4.esm's 134 Track Crime factions). All 804 vanilla
@@ -2379,7 +2442,7 @@ Track Crime faction of the victim.
   units at once; the other factions turn hostile through the flag.
 
 <a id="player-crimes"></a>**Only the player's assaults are crimes
-(F3NV.dll 9, in code 2026-12-12, not played; D87).** Writing CRIF brought a Fallout 4 rule
+(F3NV.dll 11, in code 2026-12-12, not played; D87).** Writing CRIF brought a Fallout 4 rule
 with it that FO3/FNV lack: `0xc6dab0` makes a crime of any actor's hit on a
 person who is not hostile to the attacker, and the alarm (`0xd29880`) puts
 every member of the victim's crime faction within 4000 units into the fight,
@@ -4381,7 +4444,10 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       - *Left out:* the camera shakes, as above: `CameraShake` wants a duration
         FO3's key does not give.
   - <a id="station-entry"></a>*Crafting stations enter from every side
-    (2026-11-07, after play; not built).* The reloading bench could not
+    (2026-11-07, after play; not built).* **Superseded 2026-12-11:** the
+    stations are FNV's activators again and open our own recipe menu where
+    the player stands ([recipe menu](#recipe-menu)); `station_spot.py` and
+    the side records below are gone. History: the reloading bench could not
     be used: the player went to the wrong spot. A converted station
     (`crafting.py`, a copy of vanilla's `WorkbenchChemistryA` or
     `WorkbenchCookingFire`) gets one SNAM marker outside the FNV model on
@@ -4437,7 +4503,10 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     keeps the front marker for its 36 front-open placements, and Gun
     Runners' gets `FNV_ReloadingBench_Back`. No existing FormID moves.
   - <a id="mod-recipe-categories"></a>*A mod's own recipe categories
-    (2026-11-26; not built, not played).* Only three FNV categories
+    (2026-11-26; not built, not played).* **The workbench copies and
+    COBJs below were replaced 2026-12-11 by the recipe menu
+    ([recipe menu](#recipe-menu)); every category is still a keyword and
+    every own recipe still converts.** Only three FNV categories
     (Campfire, Workbench, Reloading Bench) were converted; any other
     category's recipes got no COBJ and its stations stayed activators.
     Now every RCCT a recipe names as its `DATA.Category` gets its keyword
@@ -4462,10 +4531,51 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     skipped (no category)`; Dead Money has 6, category 0, which no menu
     lists in FNV either). Counted but built: `recipes of a category no
     station opens` (only dialogue opens it, e.g. Lonesome Road's
-    `ShowRecipeMenu` in INFO result scripts, which are not converted).
+    `ShowRecipeMenu` in INFO result scripts: [recipe menu](#recipe-menu)).
     Not converted: a station script's other work, such as Dead Money's
     repair-50 gate on the broken vending machine
     (`NVDLC01CraftingMachineRecipeOFFScript`); the station opens at once.
+  - <a id="recipe-conditions"></a>*Recipe conditions as dialogue's
+    (2026-12-11; not built, not played).* `crafting._condition` knew only
+    `HasPerk` and `GetHasNote == 1` and skipped any other recipe, and it
+    dropped the OR flag. A recipe's conditions now go through
+    `say_topics.conditions_of`, after the skill test. Its forms are
+    `builder.forms` plus the items and actors the recipes test, made on
+    demand as a line's are. A perk "not held" keeps its own rule through
+    `conditions_of(own=)`: HasMagicEffect of the perk's held marker, since
+    FO4's crafting menu shows any HasPerk as a requirement
+    ([held-marker](fo4_perks.md#held-marker)). Census against the old code,
+    forms stubbed: 34 recipes that were skipped now build (Dead Money 13:
+    `GetEquipped`, `GetItemCount`, `GetInCell`, `GetQuestVariable`,
+    `GetHasNote >= 1`; Honest Hearts 5: `GetStage`, `GetMapMarkerVisible`;
+    Lonesome Road 16: `GetItemCount`, `GetDeadCount`). FalloutNV's
+    `Recipe44MagnumHandLoad` is Hand Loader OR its note; it had needed
+    both. The other 100 base-game recipes, and every other DLC recipe,
+    are unchanged. (Since the recipe menu, the converted CTDAs become
+    Papyrus [rows](fo4_crafting_plan.md#rows), and a perk not held is plain
+    `HasPerk != 1` again: our menu shows no perk requirement.)
+    A skipped recipe is counted under the test that blocked it (`blocker`).
+    Shared fix: `GetHasNote` becomes `GetItemCount >= 1` (passes held) or
+    `< 1` (passes not held), not `GetItemCount == 1`. A note is an item
+    in FO4, so the player can hold two and fail `== 1`. This covers all
+    337 GetHasNote tests in INFO, MESG, QUST, TERM and PACK across FO3 and
+    FNV with its DLC (all `==`/`!=` 0 or 1, or `>= 1`).
+    A build now converts only the recipes its own plugin holds
+    (`own_records`). A DLC export layers FalloutNV's 105 recipes beneath its
+    own, and each DLC build re-made them. `master_overrides` dropped those
+    copies, but only as long as they matched. No DLC overrides a base
+    recipe (all six exports checked).
+  - <a id="recipe-menu"></a>*ShowRecipeMenu opens our own recipe menu
+    (2026-12-11; compiled, not built, not played).* Every `ShowRecipeMenu
+    <category>` (the station scripts, Dead Money's vending machines, and
+    five dialogue lines: Veronica's `WorkbenchRecipes` and Lonesome Road's
+    four) converts to `TES4RecipeMenu.Show(<category>)`: a quest property
+    filled with `FNV_RecipeMenu` and a `Keyword` property named after the
+    category, filled with its keyword (`Crafting.named`). The stations stay
+    activators with their scripts, so nothing walks the player anywhere.
+    An earlier same-day version placed an invisible furniture bench at the
+    player; it is gone with the workbench copies. Design, tables and rows:
+    [crafting plan](fo4_crafting_plan.md#built).
 
 <a id="voice-types"></a>**Voice types (played 2026-10-12: NPCs speak in
 their FNV voices).** `spike/voice_types.py` writes each FNV voice type an
@@ -4730,6 +4840,16 @@ ambient 87, 105, 138) and differ only in fog.
     weather's 200,000 (power 0.6);
   - FNV's HDR bloom also softens the image (see [color drift](#color-drift)).
   The tint is a candidate for a player option (an "FNV filter").
+
+<a id="script-weathers"></a>**Weathers only a script names.** Only climate
+and region weathers were written, so a `Weather` property naming any other
+was None. Batch 8's VCG01 Doc Mitchell trigger called
+`NVWastelandClearWindy.ForceActive` on None, along with the Hidden Valley
+dust storm scripts' `HVDustStorm` and VCG00's `NVCemeteryIntro`. Such a
+property now reserves the weather's FormID (`weathers.named`), and the
+weather is written after the worldspaces, which set the imagespace it is
+graded under (`write_queued`). FNV has 4 such weathers across 7 scripts;
+3 are new records, and `NVWastelandClear` keeps its climate id.
 
 <a id="emittance"></a>**Light brightness and emittance** (played 2026-10-10).
 - FO4's tiled light shader (`shaders011.fxp`, compute shader 3584) uses
@@ -5876,12 +5996,14 @@ IgnoreCrippledLimbs == 0` (all 21 withdrawal effects); FO4 has no such
 actor value and nothing sets one, so the test reads 0 and is left out
 (`Addictions._settled`); without that every stat loss would be dropped. The spells are written after `perks.write`
 (`Addictions.write_spells`). New FormIDs, four per withdrawal, site
-`FNV addiction` keyed on the withdrawal's EditorID. Drift: vanilla's
-`AddictionManager` perk scales a chem's chance by its addiction actor value
-through one entry per keyword; it has none for ours (an override of a
-base-game perk), so these chems roll FNV's flat ENIT chance, as FNV does.
-`ALCH addiction left out` now counts only a withdrawal naming no FNV
-addiction spell.
+`FNV addiction` keyed on the withdrawal's EditorID. `ALCH addiction left
+out` now counts only a withdrawal naming no FNV addiction spell.
+Since 2026-12-09 (D23, not played): the chems carry FNV's usage monitor as
+Fallout4.esm's `UMON` and no odds effect or addiction keyword, and alcohol
+no `ObjectTypeAlcohol`, so the roll is FNV's
+([addiction](../reference/fallout_chems_radiation.md#addiction-ours)); an
+own addiction is its spell alone (the actor value, odds effect and keyword
+above are no longer written; the spell keeps its `SPEL <withdrawal>` key).
 Since 2026-11-06 (not played): a converted script's `Spell` property
 named after one of those withdrawals is filled with its FO4 addiction
 spell (`Addictions.spell`), so `AddictionRemovalEffectSCRIPT` (doctors and
@@ -9451,6 +9573,19 @@ once more. FalloutNV.esm's 17,507 scripts have none (no Base, F4SE or
 LevelUpMenuEx script shares a name); DeadMoney.esm's 1,405 have 6 and
 HonestHearts.esm's 827 have 3, each a FalloutNV.esm script the DLC
 replaces.
+
+<a id="caprica-import-order"></a>**Two header copies of one script (fixed
+2026-12-11).** FO4's compiler takes a script from the first import folder
+that has it. Caprica does not follow the list order: F4SE and Base share 19
+scripts (`Actor`, `Form`, `ObjectReference`, …), and with F4SE first,
+`F3NV_PlayerControls` (calling F4SE's `GetFurnitureReference`) compiled
+with `-i <own>;F4SE;Base` but failed with the hotfix's
+`-i <batch>;<shared>;<own>;F4SE;Base` ("Unresolved function name"), while
+`…;Base;F4SE` compiled. The hotfix shipped nothing for it, and the full
+build kept a cached .pex from before the call was added.
+`caprica.caprica_imports` now gives Caprica each header copy without the
+scripts an earlier header folder has (`safe_headers(folder, shadowed)`), so
+there is one copy of each and the order no longer matters.
 
 **Header hashes.** `header_digest` kept its stamp memo
 (`compile_stamps/<output folder>/headers.json`) per output folder, so each

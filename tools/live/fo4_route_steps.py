@@ -1,9 +1,9 @@
 """Layer 2 route steps: each stage's setter run as a player runs it, from the routes in quest_plan.json.
 
 A stage waits alone for an earlier stage of the run, its timer, or a line the run already played; else it tries
-the lines its live setters offer as one conversation per speaker (`talk`: moveto, look, talk, choose whichever
-way's prompt is listed, hear any of the lines, bye; a speaker who starts disabled is enabled first by a line
-that enables them), then each object script's block (`trigger`: walk in; `activate`; `kill`: every carrier;
+the lines its live setters offer as one conversation per speaker (`talk`: moveto, look, talk, steer to the
+lines' prompts, hear any of the lines, bye; a speaker who starts disabled is enabled first by a line that
+enables them), then each object script's block (`trigger`: walk in; `activate`; `kill`: every carrier;
 `take`: the player gets the item), then the quest's own script or an actor's package (waited for). A stage with
 none is a `gap`, set with setstage as in layer 1. Every step is a soft check skipped once the stage is done
 (`unless`); a setstage keeps the case going only when no route set it (a finished quest is not restarted).
@@ -11,12 +11,17 @@ none is a `gap`, set with setstage as in layer 1. Every step is a soft check ski
 See: docs/fork/fo4_test_layers_plan.md#l2
 """
 import re
+from itertools import zip_longest
 
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
 from tools.validate.preflight.quest_source import VARIABLE
 
-#: Seconds `talk` waits for the dialogue menu, `choose` for each prompt, `heard` for the line to end.
+#: Seconds `talk` waits for the dialogue menu, `steer` for each prompt, `heard` for the line to end.
 TALK_SECONDS, CHOOSE_SECONDS, HEAR_SECONDS = 30, 20, 60
+#: The most prompts a `steer` step names besides the wanted ones, the nearest first.
+GUIDES = 250
+#: Seconds at a speaker before `talk`: one whose cell just loaded, or who greets the arriving player, drops the E.
+ARRIVE_SECONDS = 5
 #: Seconds a route's own effect has to set the stage; a waited setter's (a package walks somewhere first).
 DONE_SECONDS, WAIT_SECONDS = 10, 60
 #: Seconds before `ready` after a `coc`/`cow` (the loading menu is not up at once); seconds `ready` waits for it.
@@ -84,14 +89,16 @@ def candidates(quest: dict, setters: list, before: set) -> list:
 
 
 def join(groups: dict, setter: dict, needs: str = '', skip: str = '') -> None:
-    """Adds line `setter` to its speaker's conversation in `groups` (by first ref): its ways and its line. `needs`
+    """Adds line `setter` to its speaker's conversation in `groups` (by first ref): its prompts, its line. `needs`
     is a console condition to wait for before that talk (the speaker enabled); `skip`, one that makes the talk
     pointless (an enabler's, once its speaker is enabled), dropped when a line without one joins."""
     route = setter['route']
     talk = groups.setdefault(route['refs'][0], {'ref': route['refs'][0], 'name': route.get('name', ''),
-                                                'ways': [], 'infos': [], 'needs': needs, 'skip': skip})
+                                                'near': [], 'greeted': False, 'infos': [], 'needs': needs,
+                                                'skip': skip, 'enable': []})
     talk['skip'] = talk['skip'] and skip
-    talk['ways'] += [way for way in [route['prompts'], *route.get('more', ())] if way not in talk['ways']]
+    talk['near'] = [a + b for a, b in zip_longest(talk['near'], route.get('near', ()), fillvalue=[])]
+    talk['greeted'] |= not route['prompts']
     talk['infos'] += [setter['info']] * (setter['info'] not in talk['infos'])
 
 
@@ -141,21 +148,45 @@ def conversations(game: str, tries: list, guards: 'dict | None' = None) -> list:
             needs = '%s.GetDisabled == 0' % source_ref(game, route['refs'][0])
             join(groups, enabler, skip=needs)
         join(groups, setter, needs, guards.get(id(setter), ''))
+        if route.get('disabled') and not enabler:
+            groups[route['refs'][0]]['enable'] = enabling(game, route)
     return list(groups.values())
 
 
+def enabling(game: str, route: dict) -> list:
+    """The steps turning on a speaker no line enables: the first stage the story does it by (its setstage), then,
+    still off (a script or a timer does it), the console's enable on what keeps it off (`enable`); each skipped
+    once the speaker is on.
+    See: docs/fork/fo4_test_layers_plan.md#speakers-off
+    """
+    stage = next((s for s in route.get('enabled_by', ()) if s['live'] and s['kind'] == 'stage'), None)
+    on = 'unless %s.GetDisabled == 0 | ' % source_ref(game, route['refs'][0])
+    return ([on + 'check run setstage %s%s %d' % (RECORD_PREFIX, stage['quest'], stage['stage']),
+             on + 'check wait %d' % SETTLE_SECONDS] if stage else []) + [
+                 on + 'check run %s.enable' % source_ref(game, route['enable'])]
+
+
+def steering(ref: str, talk: dict) -> list:
+    """The `steer` step of `talk`: its wanted prompts (and `-`, nothing to pick, when a greeting may say a line),
+    then `>>` and the GUIDES nearest prompts leading to them; [] when its lines need no pick.
+    See: docs/fork/fo4_test_layers_plan.md#steer
+    """
+    if not talk['near']:
+        return []
+    goals = list(dict.fromkeys(talk['near'][0] + ['-'] * talk['greeted']))
+    guides = [p for p in dict.fromkeys(p for level in talk['near'][1:] for p in level) if p not in goals][:GUIDES]
+    return ['steer %d %s %s' % (CHOOSE_SECONDS, ref, ' >> '.join(' || '.join(p) for p in (goals, guides) if p))]
+
+
 def conversation_steps(game: str, talk: dict) -> list:
-    """One talk: wait for what it needs, moveto, look, talk, look, then at each depth `choose` whichever way's
-    prompt is listed (or nothing, `-`, past a shorter way's end), hear any of its lines, bye; each step behind
-    `unless <skip> | check` when it has one."""
-    ref, ways = source_ref(game, talk['ref']), talk['ways']
-    picks = [' || '.join(dict.fromkeys([way[depth] for way in ways if len(way) > depth]
-                                       + ['-'] * any(len(way) <= depth for way in ways)))
-             for depth in range(max(map(len, ways), default=0))]
+    """One talk: turn the speaker on (enabling), wait for what it needs, moveto, wait, look, talk, look,
+    `steer` to a prompt that says one of its lines (steering), hear any of them, bye; each step behind `unless <skip> | check` when it has one."""
+    ref = source_ref(game, talk['ref'])
     heard = ['heard %d %s %s' % (HEAR_SECONDS, talk['name'], ','.join(talk['infos']))] if talk['name'] else []
-    steps = (['until %d %s' % (WAIT_SECONDS, talk['needs'])] * bool(talk['needs'])
-             + ['run player.moveto %s' % ref, 'look %s' % ref, 'talk %d %s' % (TALK_SECONDS, ref), 'look %s' % ref]
-             + ['choose %d %s' % (CHOOSE_SECONDS, p) for p in picks] + heard + ['bye'])
+    steps = (talk['enable'] + ['until %d %s' % (WAIT_SECONDS, talk['needs'])] * bool(talk['needs'])
+             + ['run player.moveto %s' % ref, 'wait %d' % ARRIVE_SECONDS, 'look %s' % ref,
+                'talk %d %s' % (TALK_SECONDS, ref), 'look %s' % ref]
+             + steering(ref, talk) + heard + ['bye'])
     return ['unless %s | check %s' % (talk['skip'], step) for step in steps] if talk['skip'] else steps
 
 
@@ -182,7 +213,7 @@ def object_steps(game: str, kind: str, route: dict) -> list:
     if kind == 'trigger':
         return ['run player.moveto %s' % ref, 'walk 30 %s' % ref]
     if kind == 'activate':
-        return ['run player.moveto %s' % ref, 'look %s' % ref, 'activate %s' % ref]
+        return ['run player.moveto %s' % ref, 'wait %d' % ARRIVE_SECONDS, 'look %s' % ref, 'activate %s' % ref]
     if kind == 'kill':
         return ['run %s.kill' % source_ref(game, fid) for fid in route['refs']]
     if kind == 'shoot':

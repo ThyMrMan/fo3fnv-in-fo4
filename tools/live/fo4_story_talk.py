@@ -1,15 +1,16 @@
-"""The story cases' dialogue step: `choose` picks a line in our dialogue menu (Cleanroom UI's DialogueMenu movie) by
-its prompt's words, through the list's own pick, as a click does.
+"""The story cases' dialogue steps: `choose` picks a line in our dialogue menu (Cleanroom UI's DialogueMenu movie) by
+its prompt's words, through the list's own pick, as a click does; `steer` picks on until a wanted line is picked.
 
 See: docs/fork/fo4_story_tests.md#cases
 """
 
 import html
+import itertools
 import re
 import time
 
 from tools.live import hidden_launch
-from tools.live.fo4_story_moves import CaseFailed, activate, aim, approach
+from tools.live.fo4_story_moves import ACTIVATE, CaseFailed, activate, aim, approach
 from tools.live.fo4_test_instance import send, wait_status
 from tools.live.game_bridge import Bridge, BridgeError
 
@@ -22,10 +23,18 @@ ROW_KEYS = 5
 NOT_YET = ('E_NOMENU', 'E_LOADING', 'E_NOPATH')
 #: Seconds `talk` waits for the dialogue menu before activating the NPC again.
 TALK_RETRY = 6
+#: E presses `talk` gives an NPC at least, however long aiming and walking took.
+PRESSES = 3
 #: Units from an NPC `talk` steps to after someone standing in the way answered E.
 TALK_NEAR = 64
 #: Seconds Tab gets to leave a talk the wrong speaker opened, and the hidden menu to close after.
 LEAVE_SECONDS = 20
+#: Rows a talk the wrong speaker opened gets answered with when Tab can't leave it (its choices offer no [Leave]).
+ANSWERS = 3
+#: The menu of a message box, which pauses the game (and a talk under it) until it is accepted.
+BOX = 'MessageBoxMenu'
+#: Our level-up menu, which opens on a level gained once no conversation is open, and holds the player still.
+LEVEL_UP = 'CRUI_LevelUp'
 #: Half-second checks that the NPC `talk` activated is the one talking before taking it as someone else.
 SPEAKER_CHECKS = 4
 #: Seconds `choose` waits for its row press to hide the list before pressing again.
@@ -36,6 +45,16 @@ BOX_TRIES = 3
 EMPTY_WAIT = 60
 #: A `choose` alternative: nothing to pick is fine (another way of the talk already ended at an earlier pick).
 NOTHING = '-'
+#: What parts `steer`'s wanted prompts from the guides leading to them.
+GUIDES = ' >> '
+#: Times `steer` opens the talk again after it ended before a wanted prompt was picked.
+TALK_AGAIN = 2
+#: Seconds without a dialogue menu before `steer` takes the talk as over (one line's menu closes as the next opens).
+ENDED_SECONDS = 3
+#: Menus an E that missed the speaker opens (a container in reach), which keep the next E from talking.
+STRAY = ('ContainerMenu',)
+#: What keeps a speaker from answering at all, and the console query telling it.
+ABSENT = (('dead', 'GetDead'), ('disabled', 'GetDisabled'))
 #: Console sentences of queries printing no `>> value` (IsInCombat, IsInDialogueWithPlayer, GetPCEnemyofFaction).
 SENTENCES = ((' is not in combat', 0.0), (' is in combat', 1.0),
              (' is not in dialogue state', 0.0), (' is in dialogue state', 1.0),
@@ -77,6 +96,12 @@ def options(bridge: Bridge) -> list:
     return [str(read(bridge, '%s.%d.text' % (ROWS, i))) for i in range(min(shown, ROW_KEYS))]
 
 
+def matching(listed: list, wanted: str) -> int:
+    """The row that is plain `wanted`, else the first holding it; -1 for none."""
+    return next((i for same in (lambda t: wanted in (plain(t), spaced(t)), lambda t: holds(t, wanted))
+                 for i, text in enumerate(listed) if same(text)), -1)
+
+
 def row_of(listed: list, words: str) -> int:
     """The shown row whose prompt holds `words` (compared plain), or row N for `#N`; with `A || B`, the first
     alternative that is listed; -1 when none."""
@@ -84,23 +109,50 @@ def row_of(listed: list, words: str) -> int:
         row = int(words.strip()[1:]) - 1
         return row if row < len(listed) else -1
     for wanted in map(plain, words.split(' || ')):
-        row = next((i for i, text in enumerate(listed) if holds(text, wanted)), -1) if wanted != NOTHING else -1
+        row = matching(listed, wanted) if wanted != NOTHING else -1
         if row >= 0:
             return row
     return -1
 
 
+def leave_level_up(bridge: Bridge) -> None:
+    """Leaves our level-up menu when it is up (Back: its points kept for later), as a player does before talking on;
+    fails when it stays open.
+    See: docs/fork/fo4_story_tests.md#level-up-in-route
+    """
+    if LEVEL_UP not in bridge.status()['menus']:
+        return
+    print('    leaving the level-up menu', flush=True)
+    bridge.request('invoke', text='%s ProcessUserEvent Cancel 0' % LEVEL_UP)
+    try:
+        wait_status(bridge, lambda s: LEVEL_UP not in s['menus'], LEAVE_SECONDS)
+    except BridgeError as err:
+        raise CaseFailed('the level-up menu stayed open: %s' % err) from err
+
+
 def accept_boxes(bridge: Bridge, front) -> None:
-    """Accepts any open message box (a notice, such as a reputation change) with Enter, then E, as a player does
-    before talking on; fails when neither closes it."""
+    """Leaves our level-up menu (leave_level_up), then accepts any open message box (a notice, such as a reputation
+    change) with Enter, then E, as a player does before talking on; fails when neither closes it."""
+    leave_level_up(bridge)
     for scan in (hidden_launch.SCAN_ENTER, hidden_launch.SCANCODES['e']) * BOX_TRIES:
-        if 'MessageBoxMenu' not in bridge.status()['menus']:
+        if BOX not in bridge.status()['menus']:
             return
         front()
         hidden_launch.tap_key(scan)
         time.sleep(1)
-    if 'MessageBoxMenu' in bridge.status()['menus']:
+    if BOX in bridge.status()['menus']:
         raise CaseFailed('a message box stayed open')
+
+
+def wait_closed(bridge: Bridge, front, seconds: float) -> None:
+    """Waits up to `seconds` for no dialogue menu to be open, accepting a message box up over a talk (accept_boxes)
+    as a player does: the box pauses the game, and the talk under it never ends.
+    See: docs/fork/fo4_story_tests.md#box-in-talk
+    """
+    deadline = time.time() + seconds
+    while 'DialogueMenu' in wait_status(bridge, lambda s: 'DialogueMenu' not in s['menus'] or BOX in s['menus'],
+                                        max(0.0, deadline - time.time()))['menus']:
+        accept_boxes(bridge, front)
 
 
 def in_dialogue(bridge: Bridge, ref: str) -> bool:
@@ -110,10 +162,9 @@ def in_dialogue(bridge: Bridge, ref: str) -> bool:
 
 def talk(bridge: Bridge, rest: str, timed, front) -> None:
     """`[seconds] <ref>`: a dialogue the ref opened itself (a force greet) is the talk; else once no dialogue menu
-    is open, the player activates the ref until the dialogue menu opens, again every TALK_RETRY seconds (an NPC
-    still busy with a bark); a message box meanwhile is accepted first (accept_boxes). The player looks at the
-    ref (aim) before each E and once the talk is open: FO4 lists choices only while facing the speaker.
-    See: docs/fork/fo4_test_layers_plan.md#objective-fallback
+    is open, the player activates the ref until the menu opens (await_menu), for the seconds and at least PRESSES
+    times, stepping nearer after an E that had no prompt, and looks at the ref once it is open.
+    See: docs/fork/fo4_test_layers_plan.md#presses
     See: docs/fork/fo4_pipeline.md#psych-test-no-choices
     """
     seconds, target = timed(rest)
@@ -122,18 +173,20 @@ def talk(bridge: Bridge, rest: str, timed, front) -> None:
         aim(bridge, target)
         return
     try:
-        wait_status(bridge, lambda s: 'DialogueMenu' not in s['menus'], seconds)
+        wait_closed(bridge, front, seconds)
     except BridgeError as err:
         raise CaseFailed('another conversation stayed open: %s' % err) from err
-    while True:
+    for press in itertools.count(1):
         accept_boxes(bridge, front)
-        activate(bridge, target, front)
+        close_stray(bridge)
+        seen = activate(bridge, target, front, lambda: 'DialogueMenu' in bridge.status()['menus'])
         try:
-            wait_status(bridge, lambda s: 'DialogueMenu' in s['menus'], min(TALK_RETRY, deadline - time.time()))
+            await_menu(bridge, front)
         except BridgeError as err:
-            if err.code != 'E_TIMEOUT' or time.time() >= deadline:
-                raise CaseFailed('no dialogue menu from %s: %s%s' % (target, err, fighting(bridge, target))) from err
-            step_nearer(bridge, target, front)
+            if err.code != 'E_TIMEOUT' or press >= PRESSES and time.time() >= deadline:
+                raise CaseFailed('no dialogue menu from %s: %s%s' % (target, err, state(bridge, target))) from err
+            if not seen.startswith(ACTIVATE):
+                step_nearer(bridge, target, front)
             continue
         if answered(bridge, target, front):
             aim(bridge, target)
@@ -142,12 +195,34 @@ def talk(bridge: Bridge, rest: str, timed, front) -> None:
             raise CaseFailed('E kept opening a talk with someone other than %s' % target)
 
 
-def fighting(bridge: Bridge, target: str) -> str:
-    """`; in combat: <who>`: the target or player in combat; '' when neither is.
+def await_menu(bridge: Bridge, front) -> None:
+    """Waits TALK_RETRY seconds for the dialogue menu after an E; a message box that comes up instead, pausing the
+    game, is accepted and the wait starts over: the talk that E asked for opens once the box is gone.
+    See: docs/fork/fo4_test_layers_plan.md#presses
+    """
+    if 'DialogueMenu' not in wait_status(bridge, lambda s: 'DialogueMenu' in s['menus'] or BOX in s['menus'],
+                                         TALK_RETRY)['menus']:
+        accept_boxes(bridge, front)
+        wait_status(bridge, lambda s: 'DialogueMenu' in s['menus'], TALK_RETRY)
+
+
+def close_stray(bridge: Bridge) -> None:
+    """Closes each STRAY menu open (an earlier E's), so the next E reaches the speaker.
+    See: docs/fork/fo4_story_tests.md#greeted-while-aiming
+    """
+    for menu in STRAY:
+        if menu in bridge.status()['menus']:
+            print('    closing %s an earlier E opened' % menu, flush=True)
+            bridge.request('close', text=menu)
+
+
+def state(bridge: Bridge, target: str) -> str:
+    """Why no talk opened, as far as the console tells: `; dead`, `; disabled`, `; in combat: <who>`; else ''.
     See: docs/fork/fo4_test_layers_plan.md#world-events
     """
+    gone = ''.join('; ' + word for word, query in ABSENT if console_value(send(bridge, '%s.%s' % (target, query))) == 1)
     busy = [who for who in (target, 'player') if console_value(send(bridge, '%s.IsInCombat' % who)) == 1]
-    return '; in combat: %s' % ', '.join(busy) if busy else ''
+    return gone + ('; in combat: %s' % ', '.join(busy) if busy else '')
 
 
 def step_nearer(bridge: Bridge, target: str, front) -> None:
@@ -169,21 +244,33 @@ def answered(bridge: Bridge, target: str, front) -> bool:
 
 
 def leave_other(bridge: Bridge, front) -> None:
-    """Leaves a talk the wrong speaker opened: Tab for LEAVE_SECONDS (their line may still play), then the menu hidden
-    through the bridge, as a talk whose scene keeps it open (D78) needs."""
+    """Leaves a talk the wrong speaker opened: Tab for LEAVE_SECONDS (their line may still play); choices Tab can't
+    leave (a force greet's, no [Leave]) are answered with the last row, where [Leave] sits when offered, as a player
+    must, up to ANSWERS times; then the menu hidden through the bridge (D78). A talk still open fails the step.
+    See: docs/fork/fo4_story_tests.md#force-greet-elsewhere
+    """
+    for answers in range(ANSWERS + 1):
+        try:
+            return bye(bridge, str(LEAVE_SECONDS), front)
+        except CaseFailed:
+            rows = [] if answers == ANSWERS else shown_rows(bridge)
+            if not rows:
+                break
+            print('    Tab left it open: answering it', flush=True)
+            pick(bridge, len(rows) - 1, rows)
+    print('    Tab left it open: hiding the dialogue menu', flush=True)
+    bridge.request('close', text='DialogueMenu')
     try:
-        bye(bridge, str(LEAVE_SECONDS), front)
-    except CaseFailed:
-        print('    Tab left it open: hiding the dialogue menu', flush=True)
-        bridge.request('close', text='DialogueMenu')
         wait_status(bridge, lambda s: 'DialogueMenu' not in s['menus'], LEAVE_SECONDS)
+    except BridgeError as err:
+        raise CaseFailed('a talk someone else opened stayed open: %s' % err) from err
 
 
 def choose(bridge: Bridge, rest: str, timed, boxes=lambda: None) -> None:
     """`[seconds] <words>`: waits for a listed prompt holding the words, scrolling a longer list down a row at a time
     as the Down key does, then picks it (pick); fails naming what was listed, unless NOTHING is an alternative.
-    Without NOTHING, the seconds count from when the open menu lists something (at most EMPTY_WAIT more).
-    Each check first calls `boxes` (a box taken up, the speaker faced again).
+    The seconds count from when the open menu lists something (at most EMPTY_WAIT more), NOTHING or not: a talk
+    listing nothing has its NPC's answer still playing. Each check first calls `boxes`.
     See: docs/fork/fo4_story_tests.md#checked-steps
     """
     seconds, words = timed(rest)
@@ -201,7 +288,7 @@ def choose(bridge: Bridge, rest: str, timed, boxes=lambda: None) -> None:
             if err.code not in NOT_YET:
                 raise CaseFailed(str(err)) from err
             row, closed = -1, err.code == 'E_NOMENU'
-        if not (listed or closed or empty_ok) and time.time() < start + EMPTY_WAIT:
+        if not (listed or closed) and time.time() < start + EMPTY_WAIT:
             deadline = time.time() + seconds
         if row >= 0 and pick(bridge, row, listed):
             return
@@ -212,39 +299,120 @@ def choose(bridge: Bridge, rest: str, timed, boxes=lambda: None) -> None:
     raise CaseFailed('no option "%s" in %s' % (words, listed))
 
 
+def every_row(bridge: Bridge) -> list:
+    """All the rows the dialogue menu lists, a longer list paged through by moving its selection ([] while hidden)."""
+    rows = options(bridge)
+    count = int(read(bridge, ROWS + '.count')) if rows else 0
+    if count <= ROW_KEYS:
+        return rows
+    rows = []
+    for last in [0, *range(ROW_KEYS - 1, count - 1, ROW_KEYS), count - 1]:
+        read(bridge, '%s.move %d' % (ROWS, last - int(read(bridge, ROWS + '.selected'))))
+        rows = rows[:int(read(bridge, ROWS + '.top'))] + options(bridge)
+    return rows
+
+
+def next_pick(listed: list, goals: list, guides: list) -> tuple:
+    """(row, words) of the first listed of `goals`, then `guides`; else (-1, '')."""
+    return next(((row, words) for words in goals + guides
+                 for row in [matching(listed, plain(words))] if row >= 0), (-1, ''))
+
+
+def rows_now(bridge: Bridge) -> tuple:
+    """(every_row(), whether a dialogue menu is open); [] while it is hidden, closed or not built yet."""
+    try:
+        return every_row(bridge), True
+    except BridgeError as err:
+        if err.code not in NOT_YET:
+            raise CaseFailed(str(err)) from err
+        return [], err.code != 'E_NOMENU'
+
+
+def steer(bridge: Bridge, rest: str, timed, each, again) -> None:
+    """`[seconds] <ref> <wanted || ...> >> <guides || ...>`: picks a wanted prompt once one is listed, else the first
+    listed guide (nearest first), each once, until a wanted one is picked; a talk that ends before that is opened
+    again (`again(ref)`, TALK_AGAIN times). The seconds count, as `choose`'s, from each list shown. With NOTHING
+    wanted too, an ended talk or a list offering none is fine.
+    See: docs/fork/fo4_test_layers_plan.md#steer
+    """
+    seconds, text = timed(rest)
+    target, _, text = text.partition(' ')
+    goals, guides = ([p for p in part.split(' || ') if p] for part in (text + GUIDES).split(GUIDES)[:2])
+    optional, goals = NOTHING in goals, [p for p in goals if p != NOTHING]
+    start = seen = time.time()
+    deadline, listed, talks = start + seconds, [], TALK_AGAIN
+    while time.time() <= deadline:
+        each()
+        now, (rows, is_open) = time.time(), rows_now(bridge)
+        seen = now if is_open else seen
+        row, words = next_pick(rows, goals, guides)
+        if row >= 0 and pick(bridge, row - int(read(bridge, ROWS + '.top')), rows):
+            if words in goals:
+                return
+            guides = [p for p in guides if plain(p) != plain(words)]
+            start = now
+        if row >= 0 or not rows and now < start + EMPTY_WAIT:
+            deadline = now + seconds
+        listed = rows or listed
+        if now - seen >= ENDED_SECONDS:
+            if optional or not talks:
+                break
+            print('    the talk ended first: talking again', flush=True)
+            again(target)
+            talks, start = talks - 1, time.time()
+            seen, deadline = start, start + seconds
+        time.sleep(0.5)
+    if optional:
+        print('    nothing picked: another way already ended', flush=True)
+        return
+    raise CaseFailed('no option "%s" in %s' % (' || '.join(goals), listed))
+
+
 def bye(bridge: Bridge, rest: str, front) -> None:
-    """`[seconds]`: the player leaves the talk with Tab, again every PRESS_WAIT seconds, until no dialogue menu is
-    open (default TALK_RETRY seconds). As `choose`'s, the seconds count from when the open menu lists something (at
-    most EMPTY_WAIT more): Tab does nothing while the NPC's answer, or a line of a talk opened right after, plays.
+    """`[seconds]`: the player leaves the talk with Tab (leave), again every PRESS_WAIT seconds, until no dialogue
+    menu is open (default TALK_RETRY seconds), first accepting a message box over it (accept_boxes). As `choose`'s,
+    the seconds count from when the open menu lists something (at most EMPTY_WAIT more): Tab can't leave while the
+    NPC's answer, or a talk opened right after, plays.
     See: docs/fork/fo4_story_tests.md#bye-waits
     """
     seconds = float(rest) if rest.strip() else TALK_RETRY
     start = time.time()
     deadline = start + seconds
+    accept_boxes(bridge, front)
     while leave(bridge, front):
         if not listing(bridge) and time.time() < start + EMPTY_WAIT:
             deadline = time.time() + seconds
         if time.time() > deadline:
             raise CaseFailed('the dialogue menu stayed open')
         time.sleep(PRESS_WAIT)
+        accept_boxes(bridge, front)
 
 
-def listing(bridge: Bridge) -> bool:
-    """Whether the open dialogue menu lists options now; False while it is hidden, closed or not built yet."""
+def shown_rows(bridge: Bridge) -> list:
+    """The rows the open dialogue menu lists now (options); [] while it is hidden, closed or not built yet."""
     try:
-        return bool(options(bridge))
+        return options(bridge)
     except BridgeError as err:
         if err.code not in NOT_YET:
             raise CaseFailed(str(err)) from err
-        return False
+        return []
+
+
+def listing(bridge: Bridge) -> bool:
+    """Whether the open dialogue menu lists options now (shown_rows)."""
+    return bool(shown_rows(bridge))
 
 
 def leave(bridge: Bridge, front) -> bool:
-    """Presses Tab once in an open talk, as a player leaving it; whether a dialogue menu was open."""
+    """Presses Tab once in an open talk that lists its choices, as a player leaving it; whether a dialogue menu was
+    open. A talk listing nothing gets no Tab: there the key opens or shuts the Pip-Boy, which pauses the game.
+    See: docs/fork/fo4_story_tests.md#tab-pipboy
+    """
     if 'DialogueMenu' not in bridge.status()['menus']:
         return False
-    front()
-    hidden_launch.tap_key(hidden_launch.SCANCODES['tab'])
+    if listing(bridge):
+        front()
+        hidden_launch.tap_key(hidden_launch.SCANCODES['tab'])
     return True
 
 

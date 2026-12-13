@@ -1,0 +1,10 @@
+# FNV_WaterBeggars (source WaterBeggars): 0 stages
+case WaterBeggars
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_WaterBeggars == 1 | run startquest FNV_WaterBeggars
+check until 10 GetQuestRunning FNV_WaterBeggars == 1 | FNV_WaterBeggars start
+check errors | FNV_WaterBeggars start
+end

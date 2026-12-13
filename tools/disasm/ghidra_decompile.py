@@ -76,6 +76,7 @@ def main():
         sys.exit(headless(a.game, '-import', GAMES[a.game][1], '-overwrite', '-scriptPath', str(SCRIPTS),
                           '-preScript', 'DisableAddressTables.java'))
     base = GAMES[a.game][2] if a.rva else 0
+    sys.stdout.reconfigure(encoding="utf-8")
     print(decompile(a.game, [int(x, 16) + base for x in a.addresses]))
 
 

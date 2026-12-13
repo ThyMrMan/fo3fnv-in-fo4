@@ -3,6 +3,8 @@
 # the +-1 level cycle, 10 XP a discovery, breath 10 s + Endurance x 0.5 (the Endurance term is a perk entry),
 # their pickpocket terms and caps with no weight term, locks paying 30-60 XP, no AP regen cut in combat, and
 # Fallout 4's own V.A.T.S. target-select setting. Several names are Fallout 4's, so the original game has no answer.
+# D13, D28: crippled legs 0.85 / 0.75 (both games); Fallout3.exe's weight span 0-150 and drawn effect 0.4 on FO4's
+# weapon weight rule (fallout_player_stats.md#speed-ours).
 case settings
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -29,4 +31,8 @@ check expect getgs fLockpickXPRewardEasy == 30 | D21 a Novice lock pays 30 XP (F
 check expect getgs fLockpickXPRewardVeryHard == 60 | D21 a Master lock pays 60 XP (FO4 20)
 check expect getgs fCombatActionPointsRegenRateMult == 1 | D15 no AP regen cut in combat (FO4 0.75)
 check expect getgs fVATSTimeMultTargetSelect == 0.04 | D63 Fallout 4's own target-select value
+check expect getgs fPlayerMobilityOneLegCrippledSpeedMult == 0.85 | D13 one crippled leg slows to 0.85 (FO4 0.5)
+check expect getgs fPlayerMobilityBothLegsCrippledSpeedMult == 0.75 | D13 both crippled legs to 0.75 (FO4 0.4)
+check expect getgs fMoveWeightMax == 150 | D28 FO3 a drawn weapon slows by 0.4 x weight / 150 (FO4 / 60)
+check expect getgs fMoveWeightFactorSpeedPercentageMin == 0.6 | D28 FO3 1 - fMoveEncumEffect 0.4 (FO4 0.6 too)
 end

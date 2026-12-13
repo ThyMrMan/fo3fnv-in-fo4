@@ -97,15 +97,17 @@ def assistance(rec: dict) -> int:
 
 
 def aggro_radius(rec: dict, get=setting) -> tuple:
-    """(Aggro Radius Behavior, (Warn, Warn/Attack, Attack)) for the AIDT: warnings out to the radius, attack inside
-    radius × fGuardPackageAttackRadiusMult; `get` reads a setting.
+    """(Aggro Radius Behavior, (Warn, Warn/Attack, Attack)) for the AIDT: counted warnings out to the radius, attack
+    inside radius × fGuardPackageAttackRadiusMult; Warn equals Attack so no warning lands in the Warn sphere, which
+    never counts. `get` reads a setting.
 
     See: docs/commentary/tes5_import_falloutnv_actors.md#aggro-radius
     """
     if not get_int(rec, 'AIDT.AggroRadiusBehavior'):
         return 0, (0, 0, 0)
     radius = max(get_int(rec, 'AIDT.AggroRadius'), 0)
-    return 1, (radius, radius, round(radius * get('fGuardPackageAttackRadiusMult')))
+    attack = round(radius * get('fGuardPackageAttackRadiusMult'))
+    return 1, (attack, radius, attack)
 
 
 #: ACBS PC Level Mult: Level is then a multiplier of the player's.

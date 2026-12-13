@@ -49,6 +49,11 @@ end
 case cg04_butch
 walk 120 {Fallout3.esm:02A325}                        # CG04ButchTriggerWall: 18, Butch force greets
 until 30 GetStageDone FNV_CG04 18 == 1
+check menu 20 DialogueMenu | D87 Butch                # set aside: when the radroaches reach Ellen before his greet starts, Butch joins their fight (D87),
+unless {Fallout3.esm:0230E3}.IsInDialogueWithPlayer == 1 | run {Fallout3.esm:02A172}.kill player    # so the player kills the three
+unless {Fallout3.esm:0230E3}.IsInDialogueWithPlayer == 1 | run {Fallout3.esm:02A4EA}.kill player    # CG04ButchRadroach (Ellen lives: 30)
+unless {Fallout3.esm:0230E3}.IsInDialogueWithPlayer == 1 | run {Fallout3.esm:02A4E9}.kill player
+unless {Fallout3.esm:0230E3}.IsInDialogueWithPlayer == 1 | run {Fallout3.esm:0230E3}.StopCombat
 menu 60 DialogueMenu                                  # "You gotta help me! My mom's trapped in there..." (000289B7): 20
 choose 60 Sorry, Butch. I've got my own problems      # CG04ButchA3
 until 30 GetStageDone FNV_CG04 20 == 1
@@ -75,6 +80,7 @@ until 60 GetStageDone FNV_CG04 35 == 1                # CG04RadroachStopBoxSCRIP
 end
 
 case cg04_overseer
+run player.modav health 1000                          # Mack's combat (38) starts on the way: Hannon's baton killed the player
 walk 120 {Fallout3.esm:0230E1} 150                    # up to him: from 630 units his Say Once greeting played with no
 until 60 GetStageDone FNV_CG04 38 == 1                # menu and was spent (fo4_opening_progression_plan.md#talk-from-afar)
 unless {Fallout3.esm:064913}.GetDead == 1 | run {Fallout3.esm:064913}.kill player    # 38: Officer Mack fights;
@@ -84,6 +90,7 @@ choose 60 Just give me the keys to your office and your password. Then I'll be g
 choose 60 Amata trusts me. If you don't give me what I want, I'll hurt her. Bad.
 until 30 player.GetItemCount {Fallout3.esm:02E0B4} >= 1    # CG04OverseerA1B2: Vault101OverseersKey, and the note CG04OverseerPassword (a note is no item in FO3)
 closed 60 DialogueMenu                                # its answer 0002E0AB is a goodbye: ~11 s, then the talk ends
+run player.modav health -1000                         # before the walk ended, and each reload replayed it (cg04-overseer-death)
 end
 
 case cg04_office

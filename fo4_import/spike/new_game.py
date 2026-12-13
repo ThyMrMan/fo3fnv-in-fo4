@@ -59,7 +59,8 @@ def build(builder, export_dir: Path, quests: dict) -> None:
              'CharGenCameraImod': CAMERA_IMOD, 'CharGenMirrorImod': MIRROR_IMOD,
              'AnimArchetypePlayer': ANIM_PLAYER, 'SleepBonus': SLEEP_BONUS, 'SkillGates': builder.perks.gates,
              'CombatRules': builder.combat.fid, **builder.combat.damage_rules[0],
-             'CarryWeight': FALLOUT4_ACTOR_VALUE_IDS['CarryWeight']}
+             'CarryWeight': FALLOUT4_ACTOR_VALUE_IDS['CarryWeight'], 'Health': builder.hardcore.health,
+             **({'Hardcore': builder.hardcore.on} if builder.hardcore.on else {})}
     end, end_quest, end_stage = OPENING_END[plugin_name(export_dir)]
     props.update({'OpeningEnd': builder.ref_ids[end]} if end in builder.ref_ids else {})
     props.update({'OpeningEndQuest': quests[end_quest]} if end_quest in quests else {})
@@ -73,6 +74,7 @@ def build(builder, export_dir: Path, quests: dict) -> None:
               'OpeningEndStage': ('int', end_stage), 'SourceTimeScale': ('float', time_scale(export_dir)),
               **({'IntroMovie': ('string', movie)} if movie else {}),
               'Special': ('objects', [FALLOUT4_ACTOR_VALUE_IDS[s] for s in SPECIAL]),
+              'Limbs': ('objects', builder.hardcore.limbs),
               'SpecialStart': ('floats', start_special(export_dir)), **builder.combat.damage_rules[1], **cap_values}
     stages = [OPEN_BY_HAND, START_BY_HAND]
     vmad = quest_fragments(FRAGMENTS, [(s, 0, f'Fragment_Stage_{s:04d}_Item_00') for s in stages],

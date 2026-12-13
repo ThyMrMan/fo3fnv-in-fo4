@@ -903,7 +903,7 @@ class Npcs:
         self.builder.counts['ACHR'] += 1
         flags = int(ref['RecordFlags']) & (PERSISTENT | NO_AI_ACQUIRE)
         flags |= R.INITIALLY_DISABLED if starts_disabled(ref, ids) else 0
-        flags |= starts_dead(self.records.get(fnv) or self.creatures.records.get(fnv) or {})
+        flags |= starts_dead(self.source(fnv, USE_STATS))
         extra = zone + (self._pose(int(ref['FormID'], 16), fnv, base) if flags & STARTS_DEAD else b'') + extra
         pos, rot = place(ref)
         pos, scale = self.lift(ref, pos), float(ref.get('XSCL.Scale', 1.0) or 1.0)

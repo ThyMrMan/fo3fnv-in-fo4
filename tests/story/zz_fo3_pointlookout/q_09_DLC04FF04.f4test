@@ -1,0 +1,126 @@
+# FNV_DLC04FF04 (source DLC04FF04): 8 stages
+case DLC04FF04
+# start route gap: no route
+unless GetQuestRunning FNV_DLC04FF04 == 1 | run startquest FNV_DLC04FF04
+check until 10 GetQuestRunning FNV_DLC04FF04 == 1 | FNV_DLC04FF04 start
+check errors | FNV_DLC04FF04 start
+# stage 50 route gap: no route
+unless GetStageDone FNV_DLC04FF04 50 == 1 | run setstage FNV_DLC04FF04 50
+check until 10 GetStageDone FNV_DLC04FF04 50 == 1 | FNV_DLC04FF04 stage 50
+check errors | FNV_DLC04FF04 stage 50
+# stage 100 route talk: info 01008862
+# stage 100 else talk: info 0100F922
+# stage 100 else talk: info 0100F91E
+unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_fetchTeddy == 2 | check run player.additem {PointLookout.esm:01008868} 1 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_movedIn == 1 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_movedIn == 1 | check run set TES4QVar_DLC04FF04_movedIn to 1 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_fetchTeddy == 2 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_fetchTeddy == 2 | check run set TES4QVar_DLC04FF04_fetchTeddy to 2 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_movedIn == 0 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_movedIn == 0 | check run set TES4QVar_DLC04FF04_movedIn to 0 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 100: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check wait 5 | FNV_DLC04FF04 stage 100: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 100: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check talk 30 {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 100: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 100: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check steer 20 {PointLookout.esm:0100818C} I found your teddy bear. || I'm still looking for your teddy bear. || I'm not going to hurt you. I just need a hideout from time to time. >> Let's talk about other stuff. || Settle down. I'm not going to hurt you. || Okay. I'll go get it for you. || Sorry kid, I'm not in the teddy bear retrieval business. || You're starting to annoy me, kid. || Okay, that's enough tag for now. || This seems like a good hideout. I could use a place to crash and stash my gear. || Tell me about this mine, Kenny. || Tell me about the mine, Kenny. || How do you survive in here all alone? || Why are you hiding down here? || Tell me about Old Man Herzog. || What's it like living in Point Lookout? || Where are your parents? || What do you mean, you weren't "born right"? || Why did you run away from home, Kenny? || Tell me about yourself, Kenny. || So Kenny, what do you want to be when you grow up? || Where'd you learn how to make traps like that? || So the traps and noises, that was all you? || Your toys might work on the locals, kid. But not me. || Scary? What do you mean? || There must be some way to prove I'm on your side. Besides, aren't you lonely? || Cut the crap, kid. That light show isn't scaring anybody. || Ghost? Where? We'd better get out of here! | FNV_DLC04FF04 stage 100: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check heard 60 Kenny 01008862,0100F922,0100F91E | FNV_DLC04FF04 stage 100: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check bye | FNV_DLC04FF04 stage 100: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 100 == 1 | check until 10 GetStageDone FNV_DLC04FF04 100 == 1 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | run setstage FNV_DLC04FF04 100
+check until 10 GetStageDone FNV_DLC04FF04 100 == 1 | FNV_DLC04FF04 stage 100
+check errors | FNV_DLC04FF04 stage 100
+# stage 150 route talk: info 0100F912
+# stage 150 else talk: info 01010070
+# stage 150 else talk: info 01010071
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run set TES4QVar_DLC04FF04_playingHideAndSeek to 1 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | check run set TES4QVar_DLC04FF04_playingTag to 1 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | check run set TES4QVar_DLC04FF04_whosIt to 2 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 150: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check wait 5 | FNV_DLC04FF04 stage 150: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 150: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check talk 30 {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 150: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 150: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check steer 20 {PointLookout.esm:0100818C} Let's play another time, okay? || Okay, that's enough tag for now. >> Thanks! || I'm not going to hurt you. I just need a hideout from time to time. || Let's play a game. || Oh come on! Don't be a dork face. It'll be fun! || I found your teddy bear. || I'm still looking for your teddy bear. || This seems like a good hideout. I could use a place to crash and stash my gear. || Let's talk about other stuff. || Settle down. I'm not going to hurt you. || Okay. I'll go get it for you. || Sorry kid, I'm not in the teddy bear retrieval business. || You're starting to annoy me, kid. || Tell me about this mine, Kenny. || Tell me about the mine, Kenny. || How do you survive in here all alone? || Why are you hiding down here? || Tell me about Old Man Herzog. || What's it like living in Point Lookout? || Where are your parents? || What do you mean, you weren't "born right"? || Why did you run away from home, Kenny? || Tell me about yourself, Kenny. || So Kenny, what do you want to be when you grow up? || Where'd you learn how to make traps like that? || So the traps and noises, that was all you? || Your toys might work on the locals, kid. But not me. || Scary? What do you mean? || There must be some way to prove I'm on your side. Besides, aren't you lonely? || Cut the crap, kid. That light show isn't scaring anybody. || Ghost? Where? We'd better get out of here! | FNV_DLC04FF04 stage 150: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check heard 60 Kenny 0100F912,01010070,01010071 | FNV_DLC04FF04 stage 150: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check bye | FNV_DLC04FF04 stage 150: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 150 == 1 | check until 10 GetStageDone FNV_DLC04FF04 150 == 1 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | run setstage FNV_DLC04FF04 150
+check until 10 GetStageDone FNV_DLC04FF04 150 == 1 | FNV_DLC04FF04 stage 150
+check errors | FNV_DLC04FF04 stage 150
+# stage 151 route talk: info 01010065
+# stage 151 else talk: info 01010066
+# stage 151 else talk: info 01010067
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | FNV_DLC04FF04 stage 151: the route
+unless GetStageDone FNV_DLC04FF04 151 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | check run set TES4QVar_DLC04FF04_playingTag to 1 | FNV_DLC04FF04 stage 151: the route
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | FNV_DLC04FF04 stage 151: the route
+unless GetStageDone FNV_DLC04FF04 151 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | check run set TES4QVar_DLC04FF04_whosIt to 2 | FNV_DLC04FF04 stage 151: the route
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 151: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check wait 5 | FNV_DLC04FF04 stage 151: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 151: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check talk 30 {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 151: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 151: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check steer 20 {PointLookout.esm:0100818C} Tag! You're It! | FNV_DLC04FF04 stage 151: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check heard 60 Kenny 01010065,01010066,01010067 | FNV_DLC04FF04 stage 151: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check bye | FNV_DLC04FF04 stage 151: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 151 == 1 | check until 10 GetStageDone FNV_DLC04FF04 151 == 1 | FNV_DLC04FF04 stage 151: the route
+unless GetStageDone FNV_DLC04FF04 151 == 1 | run setstage FNV_DLC04FF04 151
+check until 10 GetStageDone FNV_DLC04FF04 151 == 1 | FNV_DLC04FF04 stage 151
+check errors | FNV_DLC04FF04 stage 151
+# stage 152 route talk: info 0100F913
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | FNV_DLC04FF04 stage 152: the route
+unless GetStageDone FNV_DLC04FF04 152 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run set TES4QVar_DLC04FF04_playingHideAndSeek to 1 | FNV_DLC04FF04 stage 152: the route
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 152: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check wait 5 | FNV_DLC04FF04 stage 152: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 152: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check talk 30 {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 152: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 152: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check steer 20 {PointLookout.esm:0100818C} Let's play tag. >> Thanks! || I'm not going to hurt you. I just need a hideout from time to time. || Let's play a game. || Oh come on! Don't be a dork face. It'll be fun! || I found your teddy bear. || I'm still looking for your teddy bear. || This seems like a good hideout. I could use a place to crash and stash my gear. || Let's talk about other stuff. || Settle down. I'm not going to hurt you. || Okay. I'll go get it for you. || Sorry kid, I'm not in the teddy bear retrieval business. || You're starting to annoy me, kid. || Okay, that's enough tag for now. || Tell me about this mine, Kenny. || Tell me about the mine, Kenny. || How do you survive in here all alone? || Why are you hiding down here? || Tell me about Old Man Herzog. || What's it like living in Point Lookout? || Where are your parents? || What do you mean, you weren't "born right"? || Why did you run away from home, Kenny? || Tell me about yourself, Kenny. || So Kenny, what do you want to be when you grow up? || Where'd you learn how to make traps like that? || So the traps and noises, that was all you? || Your toys might work on the locals, kid. But not me. || Scary? What do you mean? || There must be some way to prove I'm on your side. Besides, aren't you lonely? || Cut the crap, kid. That light show isn't scaring anybody. || Ghost? Where? We'd better get out of here! | FNV_DLC04FF04 stage 152: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check heard 60 Kenny 0100F913 | FNV_DLC04FF04 stage 152: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check bye | FNV_DLC04FF04 stage 152: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 152 == 1 | check until 10 GetStageDone FNV_DLC04FF04 152 == 1 | FNV_DLC04FF04 stage 152: the route
+unless GetStageDone FNV_DLC04FF04 152 == 1 | run setstage FNV_DLC04FF04 152
+check until 10 GetStageDone FNV_DLC04FF04 152 == 1 | FNV_DLC04FF04 stage 152
+check errors | FNV_DLC04FF04 stage 152
+# stage 160 route wait: stage DLC04FF04
+unless GetStageDone FNV_DLC04FF04 160 == 1 | check until 10 GetStageDone FNV_DLC04FF04 160 == 1 | FNV_DLC04FF04 stage 160: the route
+unless GetStageDone FNV_DLC04FF04 160 == 1 | run setstage FNV_DLC04FF04 160
+check until 10 GetStageDone FNV_DLC04FF04 160 == 1 | FNV_DLC04FF04 stage 160
+check errors | FNV_DLC04FF04 stage 160
+# stage 161 route talk: info 0100F917
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | FNV_DLC04FF04 stage 161: the route
+unless GetStageDone FNV_DLC04FF04 161 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run set TES4QVar_DLC04FF04_playingHideAndSeek to 1 | FNV_DLC04FF04 stage 161: the route
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 161: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check wait 5 | FNV_DLC04FF04 stage 161: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 161: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check talk 30 {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 161: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 161: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check steer 20 {PointLookout.esm:0100818C} Let's play hide and seek. >> Thanks! || I'm not going to hurt you. I just need a hideout from time to time. || Let's play a game. || Oh come on! Don't be a dork face. It'll be fun! || I found your teddy bear. || I'm still looking for your teddy bear. || This seems like a good hideout. I could use a place to crash and stash my gear. || Let's talk about other stuff. || Settle down. I'm not going to hurt you. || Okay. I'll go get it for you. || Sorry kid, I'm not in the teddy bear retrieval business. || You're starting to annoy me, kid. || Okay, that's enough tag for now. || Tell me about this mine, Kenny. || Tell me about the mine, Kenny. || How do you survive in here all alone? || Why are you hiding down here? || Tell me about Old Man Herzog. || What's it like living in Point Lookout? || Where are your parents? || What do you mean, you weren't "born right"? || Why did you run away from home, Kenny? || Tell me about yourself, Kenny. || So Kenny, what do you want to be when you grow up? || Where'd you learn how to make traps like that? || So the traps and noises, that was all you? || Your toys might work on the locals, kid. But not me. || Scary? What do you mean? || There must be some way to prove I'm on your side. Besides, aren't you lonely? || Cut the crap, kid. That light show isn't scaring anybody. || Ghost? Where? We'd better get out of here! | FNV_DLC04FF04 stage 161: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check heard 60 Kenny 0100F917 | FNV_DLC04FF04 stage 161: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check bye | FNV_DLC04FF04 stage 161: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 161 == 1 | check until 10 GetStageDone FNV_DLC04FF04 161 == 1 | FNV_DLC04FF04 stage 161: the route
+unless GetStageDone FNV_DLC04FF04 161 == 1 | run setstage FNV_DLC04FF04 161
+check until 10 GetStageDone FNV_DLC04FF04 161 == 1 | FNV_DLC04FF04 stage 161
+check errors | FNV_DLC04FF04 stage 161
+# stage 162 route talk: info 0101006A
+# stage 162 else talk: info 0101006B
+# stage 162 else talk: info 0101006C
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | FNV_DLC04FF04 stage 162: the route
+unless GetStageDone FNV_DLC04FF04 162 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run set TES4QVar_DLC04FF04_playingHideAndSeek to 1 | FNV_DLC04FF04 stage 162: the route
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_whosSeeking == 2 | FNV_DLC04FF04 stage 162: the route
+unless GetStageDone FNV_DLC04FF04 162 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_whosSeeking == 2 | check run set TES4QVar_DLC04FF04_whosSeeking to 2 | FNV_DLC04FF04 stage 162: the route
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 162: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check wait 5 | FNV_DLC04FF04 stage 162: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 162: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check talk 30 {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 162: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check look {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 162: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check heard 60 Kenny 0101006A,0101006B,0101006C | FNV_DLC04FF04 stage 162: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check bye | FNV_DLC04FF04 stage 162: talk 1 with Kenny
+unless GetStageDone FNV_DLC04FF04 162 == 1 | check until 10 GetStageDone FNV_DLC04FF04 162 == 1 | FNV_DLC04FF04 stage 162: the route
+unless GetStageDone FNV_DLC04FF04 162 == 1 | run setstage FNV_DLC04FF04 162
+check until 10 GetStageDone FNV_DLC04FF04 162 == 1 | FNV_DLC04FF04 stage 162
+check errors | FNV_DLC04FF04 stage 162
+end

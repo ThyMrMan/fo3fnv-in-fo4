@@ -4,6 +4,7 @@ See: docs/fork/fo4_plugin_layout.md#dlc-script-bases
 """
 
 import collections
+import struct
 from types import SimpleNamespace
 
 from fo4_import.spike import attach as A
@@ -109,3 +110,18 @@ def test_a_speech_threshold_property_gets_a_float_global_at_the_first_roll(monke
         derive_formid=lambda site, name: 0x0300F000 + len(name), add_record=lambda sig, body: written.append(body)))
     fid = scripts._global_form('TES4SpeechNeed3')
     assert fid == scripts._global_form('TES4SpeechNeed3') and len(written) == 1 and b'FNAM\x01\x00f' in written[0]
+
+
+def test_the_player_health_gap_property_is_a_global_at_the_abilitys_health(monkeypatch):
+    """TES4PlayerHealthGap is written once, a float at PlayerRules.health(), read once.
+    See: docs/fork/fo4_combat_feel.md#set-health
+    """
+    written, rules = [], []
+    monkeypatch.setattr(A, 'PlayerRules', lambda *args: rules.append(args) or SimpleNamespace(health=lambda: 20.0))
+    scripts = A.ObjectScripts.__new__(A.ObjectScripts)
+    scripts.export_dir, scripts.globals = None, {}
+    scripts.builder = SimpleNamespace(counts=collections.Counter(), combat=SimpleNamespace(settings={}), writer=SimpleNamespace(
+        derive_formid=lambda site, name: 0x0300F000 + len(name), add_record=lambda sig, body: written.append(body)))
+    fid = scripts._global_form(A.HEALTH_GAP)
+    assert fid == scripts._global_form(A.HEALTH_GAP) and len(written) == len(rules) == 1
+    assert b'FNAM\x01\x00f' in written[0] and struct.pack('<f', 20.0) in written[0]

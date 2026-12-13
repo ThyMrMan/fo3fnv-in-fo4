@@ -31,7 +31,7 @@ from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import timed
 from fo4_import.spike.challenge_totals import heal_values
 from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds,
-                               script_overrides, script_view, skeleton, voice)
+                               script_overrides, script_view, skeleton, voice, weathers)
 from fo4_import.spike.combat_feel import write_settings
 from fo4_import.spike.imagespace import LUT_FOLDER
 from fo4_import.spike.karma_page import write_karma_page
@@ -346,6 +346,7 @@ def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, he
     _assets(builder, export_dir, data_dir, out)
     _closing_records(builder, export_dir, data_dir, out, helper)
     script_overrides.plan(builder, export_dir, scripts_dir)
+    weathers.write_queued(builder)
     _compile(builder, data_dir, scripts_dir)
     _lists(builder, data_dir)
     builder.counts['weapons in the route report'] = builder.equipment.routes.write(out)

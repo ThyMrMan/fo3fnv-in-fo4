@@ -421,7 +421,9 @@ MysteriousStranger01` by script); Lead Belly's water (26;
 `RadResistIngestion` covers food too); Meltdown (46) and Super Slam (52)
 need a designed spell and chance on Apply Combat Hit Spell (51); Pack Rat
 (55) and Heavyweight (73), FO4 has no item-weight entry we have verified;
-weapon strength requirement (53) is never read; detection (69-71).
+weapon strength requirement (53) is never read; detection (70-71). Entry 69
+(Enhanced Sensors) sets the helper's VatsSeesCloaked, which F3NV.dll's
+V.A.T.S. rule reads ([V.A.T.S.](../reference/fallout_vats.md#vats-ours)).
 
 ## <a id="alignment"></a>Alignment tests (GetIsAlignment; built 2026-12-09, not yet played)
 

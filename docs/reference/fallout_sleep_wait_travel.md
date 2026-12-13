@@ -48,8 +48,19 @@ a row says FO3.
 
 - `PlayerBedSCRIPT` converts to an `OnPlayerSleepStart`/`Stop` latch that
   casts FNV's `WellRestedSpell`; the effect's `resetHealth` becomes
-  `RestoreValue(Health, 9999)`, so its limb heal is lost (FO4's own end of
-  sleep may cover limbs ◇).
+  `RestoreValue(Health, 9999)`, so its limb heal is lost (covered by the
+  next point).
+- <a id="sleep-heal"></a>**The end of sleep mends in full (fixed in code,
+  not built).** `F3NV_NewGame.OnPlayerSleepStop` restores Health and the six
+  limb conditions in full after a sleep that was not interrupted
+  (`abInterrupted`, as FNV heals only when the hours run out), while FNV's
+  Hardcore global is off or absent (Fallout 3). Both games do so
+  (FNV 0x8a0960 behind `PlayerCharacter.isHardcore` +0x7BC, xNVSE
+  `GameObjects.h`; FO3 0x7f1f10); FO4 only regenerates at the actor's rates.
+  In Hardcore `F3NV_Hardcore` damages back what sleep mended. The script
+  registers for sleep as the quest starts and on every load, so a save from
+  before this change gets it. FNV also restores Fatigue (no FO4 value) and
+  Brain Condition (no player brain part).
 - <a id="well-rested"></a>**Well Rested comes once, the source game's.**
   Fallout 4's `PlayerSleepQuest` (0x1C53CB, start game enabled) registers
   `PlayerSleepScript` for sleep in its stage 0 fragment

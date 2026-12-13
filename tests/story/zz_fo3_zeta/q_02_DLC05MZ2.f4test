@@ -1,0 +1,22 @@
+# FNV_DLC05MZ2 (source DLC05MZ2): 2 stages
+case DLC05MZ2
+# start route wait: stage DLC05MZ1
+unless GetQuestRunning FNV_DLC05MZ2 == 1 | check until 10 GetQuestRunning FNV_DLC05MZ2 == 1 | FNV_DLC05MZ2 start: the route
+unless GetQuestRunning FNV_DLC05MZ2 == 1 | run startquest FNV_DLC05MZ2
+check until 10 GetQuestRunning FNV_DLC05MZ2 == 1 | FNV_DLC05MZ2 start
+check errors | FNV_DLC05MZ2 start
+# stage 2 route activate: object script DLC05TeleporterDoorMasterScript
+unless GetStageDone FNV_DLC05MZ2 2 == 1 | check run player.moveto {Zeta.esm:0100800B} | FNV_DLC05MZ2 stage 2: the route
+unless GetStageDone FNV_DLC05MZ2 2 == 1 | check wait 5 | FNV_DLC05MZ2 stage 2: the route
+unless GetStageDone FNV_DLC05MZ2 2 == 1 | check look {Zeta.esm:0100800B} | FNV_DLC05MZ2 stage 2: the route
+unless GetStageDone FNV_DLC05MZ2 2 == 1 | check activate {Zeta.esm:0100800B} | FNV_DLC05MZ2 stage 2: the route
+unless GetStageDone FNV_DLC05MZ2 2 == 1 | check until 10 GetStageDone FNV_DLC05MZ2 2 == 1 | FNV_DLC05MZ2 stage 2: the route
+unless GetStageDone FNV_DLC05MZ2 2 == 1 | run setstage FNV_DLC05MZ2 2
+check until 10 GetStageDone FNV_DLC05MZ2 2 == 1 | FNV_DLC05MZ2 stage 2
+check errors | FNV_DLC05MZ2 stage 2
+# stage 200 route wait: quest script DLC05MZ2QuestScript
+unless GetStageDone FNV_DLC05MZ2 200 == 1 | check until 60 GetStageDone FNV_DLC05MZ2 200 == 1 | FNV_DLC05MZ2 stage 200: the route
+unless GetStageDone FNV_DLC05MZ2 200 == 1 | run setstage FNV_DLC05MZ2 200
+check until 10 GetStageDone FNV_DLC05MZ2 200 == 1 | FNV_DLC05MZ2 stage 200
+check errors | FNV_DLC05MZ2 stage 200
+end

@@ -1,9 +1,10 @@
 // F3NV.dll: FNV's own rules on Fallout 4 (docs/fork/spin_offs.md#move): the weapons' starting condition and no
 // combat sprint (plugin.cpp), Damage Threshold (damage.cpp), Hardcore (hardcore.cpp), a Goodbye ending the talk
 // (talk.cpp), the natives the casino's movie calls (gfx.cpp), the player's scale sizing their collision
-// (player_scale.cpp), a picked-up item's owner (pickup.cpp), FO3/FNV's flee rule (flee.cpp), only the player's
-// assaults being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while
-// the player sneaks and stronger by the player's Charisma (companion.cpp). The item condition API, the Pip-Boy, the
+// (player_scale.cpp), a picked-up item's owner (pickup.cpp), FO3/FNV's flee rule (flee.cpp), their V.A.T.S.
+// cap and cloak term (vats.cpp), a talk cutting the NPC's passing hello (hello.cpp), only the player's assaults
+// being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
+// player sneaks and stronger by the player's Charisma (companion.cpp). The item condition API, the Pip-Boy, the
 // transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
@@ -103,6 +104,21 @@ bool HookFlee();
 
 // Register F3NV_Combat's native SetFleeRules.
 void RegisterFlee(VirtualMachine *vm);
+
+// ---- FO3/FNV's V.A.T.S. cap and cloak term (vats.cpp; docs/reference/fallout_vats.md#vats-ours) ----
+
+// Point FO4's V.A.T.S. hit chance and its Mod VATS Hit Chance call at FNV's cap and cloak term (off until
+// F3NV_Combat.SetVatsRules), through g_branchTrampoline (set up); false when not both.
+bool HookVats();
+
+// Register F3NV_Combat's native SetVatsRules.
+void RegisterVats(VirtualMachine *vm);
+
+// ---- A talk cuts the NPC's passing hello (hello.cpp; docs/fork/fo4_pipeline.md#hello-cut) ----
+
+// Let the player's activation talk to an NPC saying a passing hello, through g_branchTrampoline (set up); false when
+// not.
+bool HookHello();
 
 // ---- Converted plugins (converted.cpp) ----
 

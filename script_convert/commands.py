@@ -39,6 +39,7 @@ from script_convert.commands_falloutnv import FALLOUT_HANDLERS, loaded_3d
 from script_convert.anim_playing_falloutnv import linked_bases, played
 from script_convert.message_menus import PAGE_OPTIONS
 from script_convert.poll_motion import axis_key, rate_scale
+from script_convert.player_health_fallout4 import player_health
 from script_convert.emit import expr as _expr
 from script_convert.constants import PLAYER_BASE_FORMID, is_player, typed_already
 from script_convert.constants_falloutnv import (FALLOUT_COMMAND_ALIASES,
@@ -1743,6 +1744,9 @@ def actor_value(ctx, call) -> str:
     if papyrus == 'ForceActorValue' and av.lower() in _AV_SET_ONLY:
         papyrus = 'SetActorValue'
     subject = _av_actor(ctx, call)
+    gapped = player_health(ctx, papyrus, av, value) if is_fallout4() and av == 'Health' and is_player(call.ref) else None
+    if gapped:
+        return gapped
     expr, props = av_call(papyrus, av, value)
     ctx.sc.property_refs.update(props)
     return expr if subject == 'Self' else f'{subject}.{expr}'

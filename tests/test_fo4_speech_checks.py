@@ -90,8 +90,10 @@ def test_a_rolling_challenge_passes_at_its_threshold_and_its_failure_copy_below(
 
 def test_saying_a_line_counts_what_the_engine_counts(monkeypatch):
     """A won challenge: its level's XP (FO3's 5/10/20/30/50); a check line: its skill and number; a failure copy:
-    the Say Once challenge marked said and a Speech Failure; an untagged line: nothing."""
+    the Say Once challenge marked said, a Speech Failure and FO3's disposition penalty for the challenge's difficulty
+    (its level's, here Very Hard 80); an untagged line: nothing."""
     monkeypatch.setattr(SC, 'challenge_xp', lambda export_dir: (0, 5, 10, 20, 30, 50))
+    monkeypatch.setattr(SC, 'difficulty', lambda export_dir, rank: (-1.0, 10.0, 40.0, 55.0, 70.0, 80.0)[rank])
     builder = SimpleNamespace(export_dir='X', challenges=SimpleNamespace(kept=[1]),
                               writer=SimpleNamespace(derive_formid=lambda site, key: 0x77))
     form_map, once = {('av', SC.SPEECH): FO4_SPEECH}, SayOnce()
@@ -101,7 +103,8 @@ def test_saying_a_line_counts_what_the_engine_counts(monkeypatch):
     assert SC.helpers(builder, _line(), Tag('Speech', (SC.SPEECH, 50)), form_map, once) == [
         (SC.CHECK_SCRIPT, {'Challenges': 0x77, 'Skill': FO4_SPEECH}, {'Required': ('int', 50)})]
     assert SC.helpers(builder, {**_line(), SC.FAILED: challenge}, None, form_map, once) == [
-        once.script(challenge['FormID']), (SC.FAILED_SCRIPT, {'Challenges': 0x77}, {})]
+        once.script(challenge['FormID']),
+        (SC.FAILED_SCRIPT, {'Challenges': 0x77, 'Standings': 0x77}, {'Difficulty': ('float', 80.0)})]
     assert SC.helpers(builder, _line(), None, form_map, once) == []
 
 
@@ -112,6 +115,15 @@ def test_challenge_xp_is_the_masters_setting_else_the_exes(monkeypatch):
     SC.challenge_xp.cache_clear()
     assert SC.challenge_xp('X') == (0, 5, 10, 20, 30, 50)
     SC.challenge_xp.cache_clear()
+
+
+def test_a_failure_copys_difficulty_is_its_levels_setting(monkeypatch):
+    """Fallout3.esm's Easy is 40; a level the game leaves unset is the exe's (Very Hard 100); None (0) is -1."""
+    gmst = [{'EditorID': 'iSpeechChallengeDifficultyEasy', 'DATA.Value': '40'}]
+    monkeypatch.setattr(SC, 'export_records', lambda export_dir, sig: gmst)
+    SC.difficulty.cache_clear()
+    assert [SC.difficulty('Y', rank) for rank in (0, 2, 5)] == [-1.0, 40.0, 100.0]
+    SC.difficulty.cache_clear()
 
 
 def test_the_export_writes_info_knam():

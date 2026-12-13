@@ -1,0 +1,91 @@
+# FNV_DLC04MQ02 (source DLC04MQ02): 6 stages
+case DLC04MQ02
+# start route wait: stage DLC04MQ01
+unless GetQuestRunning FNV_DLC04MQ02 == 1 | check until 10 GetQuestRunning FNV_DLC04MQ02 == 1 | FNV_DLC04MQ02 start: the route
+unless GetQuestRunning FNV_DLC04MQ02 == 1 | run startquest FNV_DLC04MQ02
+check until 10 GetQuestRunning FNV_DLC04MQ02 == 1 | FNV_DLC04MQ02 start
+check errors | FNV_DLC04MQ02 start
+# stage 5 route wait: stage DLC04MQ01
+unless GetStageDone FNV_DLC04MQ02 5 == 1 | check until 10 GetStageDone FNV_DLC04MQ02 5 == 1 | FNV_DLC04MQ02 stage 5: the route
+unless GetStageDone FNV_DLC04MQ02 5 == 1 | run setstage FNV_DLC04MQ02 5
+check until 10 GetStageDone FNV_DLC04MQ02 5 == 1 | FNV_DLC04MQ02 stage 5
+check errors | FNV_DLC04MQ02 stage 5
+# stage 10 route talk: info 0100926B
+# stage 10 else talk: info 01009260
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ02 stage 10: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | check wait 5 | FNV_DLC04MQ02 stage 10: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ02 stage 10: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | check talk 30 {PointLookout.esm:010035B3} | FNV_DLC04MQ02 stage 10: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ02 stage 10: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | check steer 20 {PointLookout.esm:010035B3} You really think they'll just let me in like that? || Become a tribal? No way. >> Okay, but how can I infiltrate them? || What sort of reward are you offering? || What do you want me to do about the Tribals? || The Tribals want me to do some ritual before they'll let me in. || Have you seen a woman named Nadine? || Tell me more about Point Lookout. || I had something I wanted to ask you... || What do you know about the Tribals? || I have to go now. || Any chance of getting more training? || No, not interested. || I haven't decided. I'll let you know. || Why would I do that? We're buddies, you and me! || Nope. Nothing at all. || That's all. || DLC04MQ05aDemondTalkPlayer || Those idiots let me in with open arms. I have the location of their leader. || I'm in. I found out where their leader is hiding. || Why should I work with you, again? || What's your story? || DesmondLabChatter || What will you do now that he's dead? || What are you doing down here? || Why would they want to attack the mansion? || Do you know why the Tribals were attacking? || I'm pretty sure I just saved your life, you know. || What kind of failsafe are you talking about? || That brain contacted me. He wants me to destroy the Jammer. || How does Professor Calvert control the Tribals? || What does the Cogwave Jammer do? || What do you need me to do again? || I have some questions about what I'm supposed to be doing. | FNV_DLC04MQ02 stage 10: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | check heard 60 Desmond 0100926B,01009260 | FNV_DLC04MQ02 stage 10: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | check bye | FNV_DLC04MQ02 stage 10: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | check until 10 GetStageDone FNV_DLC04MQ02 10 == 1 | FNV_DLC04MQ02 stage 10: the route
+unless GetStageDone FNV_DLC04MQ02 10 == 1 | run setstage FNV_DLC04MQ02 10
+check until 10 GetStageDone FNV_DLC04MQ02 10 == 1 | FNV_DLC04MQ02 stage 10
+check errors | FNV_DLC04MQ02 stage 10
+# stage 50 route talk: info 01009266
+# stage 50 else talk: info 01009269
+# stage 50 else talk: info 01009275
+unless GetStageDone FNV_DLC04MQ02 50 == 1 | check run player.moveto {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 50: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 50 == 1 | check wait 5 | FNV_DLC04MQ02 stage 50: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 50 == 1 | check look {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 50: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 50 == 1 | check talk 30 {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 50: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 50 == 1 | check look {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 50: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 50 == 1 | check steer 20 {PointLookout.esm:01009280} Sure. Do some crazy ritual. Whatever. || Oh, okay. Verily, I shall taketh your test. And I shall, um, succeedeth! || I'm not so sure about this. Tell me more. >> Seriously? "The threshold of transcendence"? Just let me in, already. || I seek the wisdom of your people. May I join your tribe? | FNV_DLC04MQ02 stage 50: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 50 == 1 | check bye | FNV_DLC04MQ02 stage 50: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 50 == 1 | check until 10 GetStageDone FNV_DLC04MQ02 50 == 1 | FNV_DLC04MQ02 stage 50: the route
+unless GetStageDone FNV_DLC04MQ02 50 == 1 | run setstage FNV_DLC04MQ02 50
+check until 10 GetStageDone FNV_DLC04MQ02 50 == 1 | FNV_DLC04MQ02 stage 50
+check errors | FNV_DLC04MQ02 stage 50
+# stage 150 route activate: object script DLC04PungaSeedPodSCRIPT
+unless GetStageDone FNV_DLC04MQ02 150 == 1 | check run player.moveto {PointLookout.esm:0101205F} | FNV_DLC04MQ02 stage 150: the route
+unless GetStageDone FNV_DLC04MQ02 150 == 1 | check wait 5 | FNV_DLC04MQ02 stage 150: the route
+unless GetStageDone FNV_DLC04MQ02 150 == 1 | check look {PointLookout.esm:0101205F} | FNV_DLC04MQ02 stage 150: the route
+unless GetStageDone FNV_DLC04MQ02 150 == 1 | check activate {PointLookout.esm:0101205F} | FNV_DLC04MQ02 stage 150: the route
+unless GetStageDone FNV_DLC04MQ02 150 == 1 | check until 10 GetStageDone FNV_DLC04MQ02 150 == 1 | FNV_DLC04MQ02 stage 150: the route
+unless GetStageDone FNV_DLC04MQ02 150 == 1 | run setstage FNV_DLC04MQ02 150
+check until 10 GetStageDone FNV_DLC04MQ02 150 == 1 | FNV_DLC04MQ02 stage 150
+check errors | FNV_DLC04MQ02 stage 150
+# stage 180 route activate: object script DLC04BogDoorSCRIPT
+# stage 180 else trigger: object script DLC04BogHallucEndTriggerSCRIPT
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check run player.moveto {PointLookout.esm:0100E931} | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check wait 5 | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check look {PointLookout.esm:0100E931} | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check activate {PointLookout.esm:0100E931} | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check run cow FNV_DLC4Pointlookout -3 3 | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check wait 2 | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check ready 120 | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check run player.moveto {PointLookout.esm:01009285} | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check walk 30 {PointLookout.esm:01009285} | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | check until 10 GetStageDone FNV_DLC04MQ02 180 == 1 | FNV_DLC04MQ02 stage 180: the route
+unless GetStageDone FNV_DLC04MQ02 180 == 1 | run setstage FNV_DLC04MQ02 180
+check until 10 GetStageDone FNV_DLC04MQ02 180 == 1 | FNV_DLC04MQ02 stage 180
+check errors | FNV_DLC04MQ02 stage 180
+# stage 200 route talk: info 01009262
+# stage 200 else talk: info 01010F04
+# stage 200 else talk: info 01009263
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check run player.moveto {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check wait 5 | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check look {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check talk 30 {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check look {PointLookout.esm:01009280} | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check steer 20 {PointLookout.esm:01009280} Sure. Do some crazy ritual. Whatever. || Seriously? "The threshold of transcendence"? Just let me in, already. | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check bye | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 0 | FNV_DLC04MQ02 stage 200: the route
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 0 | check run set TES4QVar_DLC04MQ02_GateSpeech to 0 | FNV_DLC04MQ02 stage 200: the route
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | FNV_DLC04MQ02 stage 200: the route
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check run set TES4QVar_DLC04MQ02_GateSpeech to 1 | FNV_DLC04MQ02 stage 200: the route
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check run player.moveto {PointLookout.esm:0100927E} | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check wait 5 | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check look {PointLookout.esm:0100927E} | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check talk 30 {PointLookout.esm:0100927E} | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check look {PointLookout.esm:0100927E} | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check steer 20 {PointLookout.esm:0100927E} Did it work? Is the ritual complete? || You again? Why couldn't I hallucinate someone who's not a moron? | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check heard 60 Jimson 01009262,01010F04,01009263 | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check bye | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | check until 10 GetStageDone FNV_DLC04MQ02 200 == 1 | FNV_DLC04MQ02 stage 200: the route
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | run setstage FNV_DLC04MQ02 200
+check until 10 GetStageDone FNV_DLC04MQ02 200 == 1 | FNV_DLC04MQ02 stage 200
+check errors | FNV_DLC04MQ02 stage 200
+end

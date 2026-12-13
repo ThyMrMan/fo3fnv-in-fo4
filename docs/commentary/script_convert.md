@@ -2676,6 +2676,18 @@ inventory category and opens an empty page on every click.
 The two log errors from the holder re-arm at the top of `OnEquipped` remain;
 they are harmless.
 
+**A carried item's poll gate never tests the item itself** (2026-12-09). The
+gate is `TES4_Holder == None && SafeGameModeGate(Self) || Self != None &&
+SafeGameModeGate(TES4_Holder)`. FO3's GECK (`MQ08GECKScript`, picked up in
+MQ08) logged `Unable to call GetParentCell - no native object bound` from
+`SafeGameModeGate(Self)` on every 0.1 s tick while carried: 3,236 errors in
+the f3nv-0.28 FO3 story run. A carried item's own gate could only fail
+anyway, because it has no parent cell. The holder is set by
+`OnContainerChanged` (None once dropped) and `OnEquipped`, so a reference
+lying in the world gates as before. 253 FO3 and 307 FNV converted scripts
+carry the gate. One error is still logged at `OnInit` for an item created
+straight into an inventory, before any holder event.
+
 ### <a id="message-rewrites-one-line"></a>`Message` rewrites one HUD line (2026-09-27)
 
 **Code:** `commands._message_function`, `assemble.notify_helper`.
@@ -4947,6 +4959,11 @@ every poll -- the first attempt, same day -- put `PlayerIsInDialogue` on ~210
 quest polls at 0.1 s and the VM starved: End fragments ran 11-17 s late and
 "Yessir" played twice. A poll that never speaks cannot cut a line, so it does
 not need the gate.
+
+That holds for the Skyrim target only. On Fallout 4 every poll holds, as
+FO3/FNV's GameMode stops in the dialogue menu, on a test that reads one stored
+answer instead of `PlayerIsInDialogue` each pass
+([dialogue hold](../reference/fallout_script_timing.md#dialogue-hold)).
 
 ### A worldspace property must use the CONVERTED EditorID
 <a id="worldspace-property-rename"></a>

@@ -149,9 +149,26 @@ def test_source_errors_take_fo4s_wording_where_it_has_one():
 
 def test_only_the_known_header_folders_are_swapped_for_patched_copies(monkeypatch, tmp_path):
     """The known header folders become their safe copies; the scripts' own stay."""
-    monkeypatch.setattr(CP, 'safe_headers', lambda folder: tmp_path / f'safe_{folder.name}')
+    monkeypatch.setattr(CP, 'safe_headers', lambda folder, shadowed: tmp_path / f'safe_{folder.name}')
     base = str(CP.HEADER_FOLDERS[1])
     assert CP.caprica_imports(f'{tmp_path / "mine"};{base}') == f'{tmp_path / "mine"};{tmp_path / "safe_Base"}'
+
+
+def test_a_header_copy_leaves_out_the_scripts_an_earlier_header_folder_has(monkeypatch, tmp_path):
+    """F4SE;Base: Base's copy has no Actor.psc, F4SE's keeps it; Base;F4SE the other way round."""
+    f4se, base = tmp_path / 'F4SE', tmp_path / 'Base'
+    for folder, names in ((f4se, ('Actor',)), (base, ('Actor', 'Quest'))):
+        folder.mkdir()
+        for name in names:
+            (folder / f'{name}.psc').write_text(f'Scriptname {name}\n')
+    monkeypatch.setattr(CP, 'HEADER_FOLDERS', (f4se, base))
+    monkeypatch.setattr(CP, 'HEADER_CACHE', tmp_path / 'cache')
+
+    def copies(imports: str) -> list:
+        """The .psc names in each copy caprica_imports gives for `imports`."""
+        return [sorted(p.name for p in Path(d).glob('*.psc')) for d in CP.caprica_imports(imports).split(';')]
+    assert copies(f'{f4se};{base}') == [['Actor.psc'], ['Quest.psc']]
+    assert copies(f'{base};{f4se}') == [['Actor.psc', 'Quest.psc'], []]
 
 
 #: Caprica's assembly of `If a < 10 && n <= 30` then `If Yes(a) == 1`: the compare reads ::temp0 twice.

@@ -680,7 +680,7 @@ End
         assert 'Event OnUpdate()' in result
         assert 'RegisterForSingleUpdate' in result
         assert 'Event OnCellAttach()' in result
-        assert 'If (TES4Polyfill.SafeGameModeGate(Self)' in result
+        assert 'If (TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self)' in result
         assert 'If (Is3DLoaded())' not in result
         assert 'UnregisterForUpdate()' not in result
         body = result.split('Event OnUpdate()', 1)[1].split('EndEvent', 1)[0]
@@ -715,7 +715,7 @@ End
         assert 'Event OnInit()' in result, \
             'a GameMode poll must also start for an already-loaded reference'
         init = result.split('Event OnInit()', 1)[1].split('EndEvent', 1)[0]
-        assert 'If (TES4Polyfill.SafeGameModeGate(Self)' in init, \
+        assert 'If (TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self)' in init, \
             'OnInit registration must stay gated (anti-storm)'
         assert 'RegisterForSingleUpdate' in init
 
@@ -750,7 +750,7 @@ End
         result = converter.convert_standalone('EnableScript', source,
                                               'ObjectReference', 'EnableScript')
         init = result.split('Event OnInit()', 1)[1].split('EndEvent', 1)[0]
-        assert 'If (TES4Polyfill.SafeGameModeGate(Self)' in init
+        assert 'If (TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self)' in init
         assert 'Is3DLoaded()' not in result, \
             'the gate must go through the polyfill, never a bare 3D test'
 
@@ -764,10 +764,9 @@ End
             'self-disable deadlock (Nehrim MQ00, controls never re-enabled)'
 
     def test_carried_item_poll_follows_its_holder(self, converter):
-        """A GameMode item keeps polling while carried: OnContainerChanged
-        records the holder and the gate also accepts a loaded holder.
+        """A carried GameMode item polls through its recorded holder and never gates on itself.
 
-        See: docs/commentary/script_convert.md#carried-items-and-read-books
+        See: docs/commentary/script_convert.md#carried-menumode-runs-in-event
         """
         source = """ScriptName ItemScript
 Begin GameMode
@@ -780,7 +779,7 @@ End
             'EndEvent', 1)[0]
         assert 'TES4_Holder = akNewContainer' in changed
         assert 'RegisterForSingleUpdate' in changed
-        assert ('TES4Polyfill.SafeGameModeGate(Self) || '
+        assert ('TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self) || '
                 'Self != None && TES4Polyfill.SafeGameModeGate(TES4_Holder)') in result
 
     def test_carried_menumode_runs_from_the_equip_event(self, converter):
@@ -3473,7 +3472,7 @@ End
         body = out.split('Event OnUpdate()')[1].split('EndEvent')[0]
         idx = body.index('Return')
         before = body[:idx]
-        assert before.count('If (TES4Polyfill.SafeGameModeGate(Self)') == 2
+        assert before.count('If (TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self)') == 2
         assert 'RegisterForSingleUpdate(5.0)' in before
         assert 'RegisterForSingleUpdate(0.5)' in before
 
@@ -6542,6 +6541,17 @@ class TestFalloutQuestStageSubject:
         assert 'F3NV_ConditionCalls.ModWeaponPercent(Game.GetPlayer(), -100' in broken
         given = conv_lines(converter, 'player.AddItemHealthPercent ArmorLeather 1 0.50', 'Quest')
         assert 'F3NV_ConditionCalls.AddWithHealth(Game.GetPlayer(), ArmorLeather, 1, 0.50' in given
+
+    def test_show_recipe_menu_opens_our_recipe_menu_on_the_categorys_keyword(self, converter, monkeypatch):
+        """ShowRecipeMenu <category> is the recipe menu quest's Show of the category, a Keyword property.
+        See: docs/fork/fo4_crafting_plan.md#built
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        converter.xref._is_fallout = True
+        out = conv_lines(converter, 'Player.ShowRecipeMenu WorkbenchRecipes', 'TopicInfo')
+        assert out.strip() == 'TES4RecipeMenu.Show(WorkbenchRecipes)'
+        assert converter._property_refs.get('WorkbenchRecipes') == 'Keyword'
+        assert converter._property_refs.get('TES4RecipeMenu') == 'F3NV_RecipeMenu'
 
 
 class TestFallout4PlayerPackage:

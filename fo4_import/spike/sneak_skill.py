@@ -15,6 +15,10 @@ from fo4_import.spike.weapon_skills import av_param
 SNEAK_SKILL, SNEAK_TABS, ADD_AV = 57, 2, 5
 #: FO4's Agility term per point, (fSneakAgilitySkillMax 50 - fSneakAgilitySkillMin 0) x 0.1 (Fallout4.exe).
 AGILITY_TERM = 5.0
+#: FO4 detection setting <- the source's read alike: pass interval, range, sound without sight, movement (combat_feel).
+DETECTION = {'fDetectionUpdateTimeMin': 'fDetectionTimerSetting', 'fDetectionUpdateTimeMax': 'fDetectionTimerSetting',
+             **{name: name for name in ('fSneakMaxDistance', 'fSneakExteriorDistanceMult', 'fSneakSoundLosMult',
+                                        'fSneakRunningMult', 'fSneakLightMoveMult', 'fSneakLightRunMult')}}
 
 
 class SneakSkill:

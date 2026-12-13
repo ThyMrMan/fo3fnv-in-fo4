@@ -2,7 +2,7 @@
 
 What FNV's recipe menu and FO3's workbench do, how repair is capped, and what
 our build does. Most of it is already in
-[fo4_crafting_plan.md](../fork/fo4_crafting_plan.md#today) (census, stations,
+[fo4_crafting_plan.md](../fork/fo4_crafting_plan.md#built) (census, stations,
 routes) and [fo4_condition.md](../fork/fo4_condition.md#fnv-rules) (repair,
 Jury Rigging, vendors); this page adds what those leave out.
 
@@ -46,7 +46,7 @@ fWorkshopRepairComponentMult 0.1 ◇ of the build components ✔ setting.
 
 | Rule | Ours | Gap |
 |---|---|---|
-| FNV recipes | `spike/crafting.py`: RCPE → COBJ on a copy of `WorkbenchCookingFire` or `WorkbenchChemistryA` keyed `FNV_<RCCT>`; skill → a helper AV test; `GetHasNote` → item count | skipped conditions, no skill or quantity shown, dialogue `ShowRecipeMenu` (5 INFOs): crafting plan |
+| FNV recipes | `spike/crafting.py`: each plugin's RCPE → recipe tables (`F3NV_RecipeTable`) read by our own menu (`F3NV_RecipeMenu`); skill → a helper AV; conditions as dialogue's, then Papyrus rows; `ShowRecipeMenu` → `TES4RecipeMenu.Show(<category keyword>)` (crafting plan #built) | no item stats pane, icon, craft sound or Items Crafted stat: crafting plan |
 | Items Crafted | none | not counted |
 | **FO3 workbench** | stays an activator with its converted script ✔ (read in the built `.psc`): messages, item checks, `F3NV_ConditionCalls.AddWithHealth`; stat and achievement commented out | **not** in FO4's cooking menu, despite [fo4_plan_closing_drift.md](../fork/fo4_plan_closing_drift.md) |
 | **Message numbers** | `ShowMessage` → `{p0}.Show({a1}, {a2})` (`script_convert/constants_falloutnv.py:103`): **arguments past the second are dropped**; FO4's `Message.Show` takes nine | e.g. `SchematicsWorkbenchFailureBottlecapMsg` (four `%.0f`) shows two; 7 FO3 and 6 FNV SCPT calls pass 3 or more |

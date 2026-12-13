@@ -481,7 +481,20 @@ def _settled(rec: dict, form_map: dict, item: bool = False) -> 'list | None':
     """
     conds = C.without_absent(C.talking_through(in_families(parsed(rec), form_map), form_map), form_map)
     conds = None if conds is None else aligned(C.parked_too(conds, form_map), form_map.get(ALIGNMENTS))
-    return None if conds is None else translated([_as_disposition(c) for c in conds], form_map.get(TYPE_KEYWORDS), item)
+    return None if conds is None else translated([_as_note_count(_as_disposition(c)) for c in conds],
+                                                 form_map.get(TYPE_KEYWORDS), item)
+
+
+def _as_note_count(cond: dict) -> dict:
+    """GetHasNote `cond` passing only with the note as at least one held (else below one): FO4 counts it as an item.
+    See: docs/fork/fo4_pipeline.md#recipe-conditions
+    """
+    if cond['func'] != 'GetHasNote' or cond['op_flags'] & C.USE_GLOBAL:
+        return cond
+    held = C.compare(cond, 1.0)
+    if held == C.compare(cond, 0.0):
+        return cond
+    return {**cond, 'op_flags': (AT_LEAST if held else BELOW) | cond['op_flags'] & OR, 'value': 1.0}
 
 
 def _as_disposition(cond: dict) -> dict:
@@ -549,21 +562,21 @@ def conditions_under(rec: dict, prefix: str) -> dict:
 
 def conditions_of(rec: dict, form_map: dict, script_vars: dict, swap: bool = False,
                   target: 'int | None' = None, item: bool = False, linked: 'int | None' = None,
-                  reference: 'int | None' = None) -> 'bytes | None':
+                  reference: 'int | None' = None, own=None) -> 'bytes | None':
     """An FNV record's conditions as FO4 CTDAs (and CIS1/CIS2s); None when one cannot convert.
 
-    Variables read the converted property `script_vars` names (`::<name>_var`).
-    `swap` flips Subject and Target (a player line); Target tests run on
-    quest alias `target`, else keyword `linked`'s linked reference, else
-    `reference` (a package's target). Absent forms are settled first
-    (conditions.without_absent); type tests are keyword tests, on a weapon when `item`.
+    Variables read the property `script_vars` names (`::<name>_var`). `swap`
+    flips Subject and Target (a player line); Target tests run on quest alias
+    `target`, else keyword `linked`'s linked reference, else `reference`.
+    Absent forms are settled first; type tests are keyword tests, on a weapon
+    when `item`. `own`(cond): the caller's (function, p1, p2, CIS1, CIS2), else None.
     """
     conds = _settled(rec, form_map, item)
     if conds is None:
         return None
     out = b''
     for cond in conds:
-        fo4 = _fo4_condition(cond, form_map, script_vars)
+        fo4 = (own and own(cond)) or _fo4_condition(cond, form_map, script_vars)
         if fo4 is None:
             return None
         func, p1, p2, cis1, cis2 = fo4

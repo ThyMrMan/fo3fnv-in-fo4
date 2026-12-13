@@ -22,6 +22,48 @@ has its case, its lever and its status.
 5. Read the results against TTW's, then record them in the row and in the
    docs it links.
 
+## <a id="runs-2026-12-11"></a>Runs of 2026-12-11: a clean FO3 base (batches 10–11c)
+
+Goal: a `cg04_exit` save made by the current build, so `fo3_story` stops
+inheriting an older build's state. Not reached yet. Uncommitted changes:
+
+- **Caprica saw two copies of 19 header scripts** (`Actor`, `Form`, …, in both
+  F4SE and Base) and could take Base's, so `F3NV_PlayerControls`
+  (`GetFurnitureReference`) failed to compile and the hotfix shipped nothing.
+  Base's copy now leaves out what F4SE has
+  ([caprica-import-order](fo4_pipeline.md#caprica-import-order)).
+- **`F3NV_PlayerControls` traces each `Disable`/`Enable`** (`Debug.TraceStack`,
+  temporary), shipped by hotfix to both games; the test profiles now enable
+  the hotfix mods ([fo4_hotfix.md](fo4_hotfix.md#per-game)).
+- **The FO3 stuck controls are in the saves**, not in a script of this build
+  ([D81](fo4_found_differences.md#d81),
+  [travels in the saves](fo4_story_tests.md#stuck-controls)).
+- **Harness:** a walk ends when a dialogue opens
+  ([walk-ends-in-dialogue](fo4_story_tests.md#walk-ends-in-dialogue)); a job
+  after a failed one needs every save it loads
+  ([after-needs-its-saves](fo4_story_tests.md#after-needs-its-saves)).
+- **Opening cases:** `cg02_jonas` moves the player when the path fails
+  ([fo3-cg02-jonas-path](fo4_opening_progression_plan.md#fo3-cg02-jonas-path));
+  `cg04_overseer` adds 1000 Health for the fight
+  ([cg04-overseer-death](fo4_opening_progression_plan.md#cg04-overseer-death)).
+
+| Run | Job | Result |
+|---|---|---|
+| 10 (`2026-12-11_015910`) | nv_story | 14 of 15; `zz_report` only, the Tops talks (Swank, Benny) |
+| 10b (`2026-12-11_071438`) | fo3_opening | 10 of 40: Butch's greet caught the walk (fixed) |
+| 10b | fo3_crime | 4 of 5; D5's three-day forgiveness still fails |
+| 10b | fo3_mechanics | 22 of 25; out of its 20 minutes |
+| 10b | fo3_story | 10 of 11 on the old save; 124 of 146 E presses had no prompt |
+| 11b (`2026-12-11_112832`) | fo3_opening | 16 of 40: no path to Jonas (fixed); story skipped |
+| 11c (`2026-12-11_150427`) | fo3_opening | 31 of 40: `cg02_intercom`, `cg04_butch` and two after it; story skipped |
+
+**Where 11c stopped:** `cg04_butch` waited 60 s for Butch's greeting. Stage
+18 was set as the player entered `CG04ButchTriggerWall`, the three radroaches
+went for Ellen DeLoria, and Butch drew his weapon and fought instead of
+greeting (batch 9 passed the same case in 50 s). `cg04_atrium` and
+`cg04_overseer` failed after it. `cg02_intercom` waited 300 s for CG02
+stage 38 (Dad at the intercom), not looked into.
+
 ## <a id="batch-2026-12-08"></a>Batch of 2026-12-08 (built and played 2026-12-08/09)
 
 Every row below was built on 2026-12-08 and run on the laptop that evening
@@ -126,7 +168,14 @@ fixes below through `build_plan --run`, and then queued
 (`temp/test_queue/2026-12-09_112104`, 9 crashes):
 [trace-scene cast crash](../commentary/script_convert.md#trace-scene-cast-crash).
 Fixed and released as f3nv-0.28. The rerun (`temp/test_queue/2026-12-09_134225`)
-had no crash, crime 4 of 4 passed, and the opening stopped at cg02 on talk steps.
+had no crash, crime 4 of 4 passed, and the opening stopped at cg02 on talk steps
+(harness: Tab into an empty talk toggled the Pip-Boy, [tab-pipboy](fo4_story_tests.md#tab-pipboy)).
+nv_story passed creation and Doc Mitchell, then the level-up menu opened over
+Sunny's talk ([menu-at-once](../reference/fallout_leveling.md#menu-at-once)).
+fo3_story passed MQ01–03, 05, 06, 08, 09 and 11. MQ04 timed out in Betty's
+talk. MQ07 crashed once in the game's own HUD code: a compass texture load in
+Scaleform, `root1.Menu_mc.FadeValue`, Fallout4.exe+1CEEB49, with no frame from
+our DLLs or scripts. 171 of 635 soft checks failed; not yet sorted.
 Still open from the first run: health rises by itself in `13_healing` (500,
 520, 550, 610 before any stimpak), New Vegas rads 9 where 3 was expected, the
 Broken Steel cap still 20 with no kill XP, and D3's warned creature never
@@ -257,7 +306,8 @@ name) or the FO3-only paths beside it, and their tests are in
 - **Case-writing lessons from 2026-12-09:**
   - The FO3 `cg04_exit` save still has the opening's controls layer
     disabled ([D81](fo4_found_differences.md#d81)): no E, no shot, no swing.
-    A case that tests something else first runs
+    A load restores it, so an `Enable` holds only until the next load,
+    death reloads included. A case that tests something else first runs
     `cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1`
     and `wait 2`.
   - A console `startcombat` is dropped when the attacker is Unaggressive or

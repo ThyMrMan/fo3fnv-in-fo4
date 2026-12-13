@@ -17,6 +17,7 @@ from fo4_import.spike import weapon_poisons as WP
 from fo4_import.spike import perks as PK
 from fo4_import.spike import attack_spells as AS
 from fo4_import.spike import equipment as EQ
+from fo4_import.spike import derived_stats as DS
 from script_convert.target import fallout4_actor_values
 from fo4_import.spike.type_tests import FACTORED, crit_factor, requirement_names, weapon_names
 from tes5_import.base.tes5_reader import subrecords
@@ -234,6 +235,7 @@ def _enchanting_equipment(written: list) -> 'EQ.Equipment':
     equipment = EQ.Equipment.__new__(EQ.Equipment)
     equipment.fnv = {1: {'resist': 3.0}, 2: {'resist': 0.0}, 3: {'resist': 0.0, 'ench': 0x77}}
     equipment.enchantments, equipment.unwritten, equipment.hits, equipment.perks_written = {0x77: _LUCKY}, [], [], False
+    equipment.weight_speed = DS.WeightSpeed(None, {}, 'falloutnv')
     equipment.builder = SimpleNamespace(
         counts=Counter(), perks=perks,
         writer=SimpleNamespace(derive_formid=lambda site, key: {EQ.RESIST_SITE: 0x300, EQ.EFFECT_SITE: 0x400}[site],
@@ -270,6 +272,30 @@ def test_a_stand_in_drops_fo4s_clothing_bonus_and_carries_fnvs_own_effects():
     assert ench[b'EFID'] == struct.pack('<I', 0xDDD) and ench[b'EDID'] == b'FNV_LuckyShadesEnch\0'
     assert equipment.builder.counts['armor effect left out (WaterBreathing)'] == 1
     assert equipment.builder.counts['ARMO template enchantment dropped'] == 2
+
+
+def test_a_fo3_armors_weight_slows_its_wearer_from_its_enchantment():
+    """FO3: an armor of weight 15 with no DR or effect still gets an enchantment: SpeedMult -0.4 x 15 / 150 of the
+    player's 82.6 or an NPC's 100 drawn, -1.1 x 0.3 x 15 / 150 (player) or -0.3 x 15 / 150 holstered.
+    See: docs/reference/fallout_player_stats.md#speed-ours
+    """
+    raw = []
+    equipment = _enchanting_equipment([])
+    equipment.builder.writer.add_record = lambda sig, data: raw.extend(subrecords(data[24:]))
+    equipment.fnv[2]['weight'] = 15.0
+    equipment.builder.perks.vanilla_raise = {0x2DA: 0xEEE}.get
+    equipment.weight_speed = DS.WeightSpeed(equipment.builder, FO3_WEIGHT, 'fallout3')
+    equipment.weight_speed.speed = 82.6
+    out = equipment._enchant(2, {'EditorID': 'Leather'}, _ARMOR_SUBS)
+    assert dict(out)[b'EITM'] == struct.pack('<I', 0x400)
+    equipment.write_enchantments()
+    magnitudes = [round(struct.unpack_from('<f', body)[0], 3) for sig, body in raw if sig == b'EFIT']
+    assert magnitudes == [-3.304, -4.0, -2.726, -3.0]
+    assert sum(sig == b'CTDA' for sig, _ in raw) == 8
+
+
+FO3_WEIGHT = {'fMoveWeightMin': 0.0, 'fMoveWeightMax': 150.0, 'fMoveEncumEffect': 0.4, 'fMoveEncumEffectNoWea': 0.3,
+              'fMoveNoWeaponMult': 1.1}
 
 
 def test_a_consumable_effect_with_no_fo4_match_falls_back_to_its_converted_script():

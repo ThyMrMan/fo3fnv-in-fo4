@@ -38,7 +38,9 @@ helpers), so one shared mod put one game's copy into the other's profile, and cl
 files the other had listed. Each game's MO2 profile enables its own: the "Fallout 3" profile has
 `F3NV - Fallout 3 Hotfix` where `F3NV - Hotfix` was, and `F3NV - Hotfix` off.
 
-**One-time setup (by hand in MO2):** enable the game's hotfix mod and place it last, below every `F3NV - ` mod. Loose
+**One-time setup (by hand in MO2):** enable the game's hotfix mod and place it last, below every `F3NV - ` mod.
+The test profiles `FO3` and `FNV` (the ones the test queue sends to the laptop) had neither enabled until
+2026-12-11, so no hotfix reached a test run before then; each now lists its game's hotfix mod first. Loose
 files already win over BA2 archives, where the builds pack their scripts since 2026-11-11
 ([main archive](fo4_pipeline.md#main-archive)); being last makes it win over any loose script a mod still has.
 

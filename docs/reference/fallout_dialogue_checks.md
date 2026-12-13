@@ -115,9 +115,10 @@ from the masters, as `--export-only` now writes it.
 | FO3 roll | Challenge gated on Speech ≥ the rolled threshold, failure copies below it ([speech challenges](../fork/fo4_pipeline.md#speech-challenges)); 249 challenges, 1,580 copies | — |
 | Disposition term | Fixed at 1, as the Skyrim path (`speech_needed`): every speaker treated as disposition 30 | FO3 uses the speaker's live disposition toward the player: factor 0.7–1.7 ([disposition](#disposition)); with a penalty that lasts (next row) the factor falls with each loss. "FO3 NPCs' usual 35" (× 1.05) is not read |
 | XP | A won challenge's level XP (`F3NV_SpeechCheck`) | — |
-| Failure penalty, Say Once a Day | None | A lasting −5 to −25 disposition toward the player per loss ([failure penalty](#failure-penalty)); a Say Once a Day challenge (10) can be retried the same day |
+| Failure penalty | A failure copy's `F3NV_SpeechFailed` calls `F3NV_FalloutStandings.SpeechChallengeLost` with the challenge's difficulty: FO3's chance from the player's Speech and the speaker's Disposition helper value (refreshed first), then ModDisposition by −int(5 + 20 × (1 − chance ÷ 100)), the settings on the standings quest from the game's GMSTs | — (fixed in code 2026-12-09, not built). The roll's own gate still takes disposition as neutral (row above) |
+| Say Once a Day | None | A Say Once a Day challenge (10) can be retried the same day |
 | Refusal | A failed Say Once challenge is marked said | — (FO3 marks every failed challenge said; only Say Once lines read it) |
-| <a id="ours-after-the-roll"></a>After a loss | A failure copy goes where the failure line leads (`conversation._next`): its Choices, the end if Goodbye, else **the topic list** | **Wrong for 189 + 10 FO3 challenges offered as Choices** ([after the roll](#after-the-roll)): after a failure line with no Choices and no Goodbye (of 187: 38 have Choices, 30 are Goodbye) FO3 goes back to the menu the challenge was chosen from, without it if Say Once. Story case `cg03_butch` (D86) |
+| <a id="ours-after-the-roll"></a>After a loss | A failure copy with Follow Ups, Choices or Goodbye goes where its line leads; one with none goes back to the menu that offered the challenge (`Conversations._goes_back`), whose scene starts again, the Say Once challenge already marked said, so its option is gone. Answer topics are built once per FNV topic; a topic's **first menu** (`first_menus`: the topic list when it lists the topic, else the first of the Choices menus offering it, in repr order) keeps the shared answer topic and its keys, and each other menu offering a challenge topic whose failure copies go back gets an answer topic of its own (`DIAL answer <topic> from <menu>`, its lines `at answer from <menu>`). A split failure copy's later parts carry the menu in their step | — (fixed in code 2026-12-09, not built). Fallout3.esm: all 249 challenges have a failure copy going back (1,337 of 1,580 copies); 199 now go back to a Choices menu, 42 are offered only by the topic list (unchanged), 8 by no menu; 117 more answer topics (about 709 INFO copies); 7 failure lines split. No existing key moves. FNV builds no failure copies. Story case `zz_mechanics/07_speech_challenge` (`speech_challenge_fail` picks "Never mind..." from Jericho's menu after the loss) |
 | After a win | The challenge's Choices, the end if Goodbye, else the topic list | — (as FO3) |
 | Stats | Every KNAM line with a GetActorValue: Failure below the number, else Success (FNV 990, FO3 37); won challenge: Success; failure copy: Failure | FO3 counts no Speech Failures (it has no such stat); a FO3 failure copy's Failure is FNV's rule. FO3's menu code (0x922c50, 0x923660) counts nothing for a KNAM line ◇ (only those two functions read) |
 
@@ -140,16 +141,11 @@ the table above has the measured counts.
 
 Still open after the FO3 read (D86):
 
-6. **A lost challenge goes back to the menu it was chosen from**, not the
-   topic list ([after the roll](#after-the-roll)). In
-   `conversation.Conversations._next`, a FAILED copy whose failure line has
-   no Choices and no Goodbye should return the `('menu', choices)` step that
-   offered its challenge's topic, not `('menu', self.hub.topics)`; the
-   challenge drops out of that menu already when Say Once (`once.unsaid`).
-   Answer topics are built once per FNV topic (`_answers`), so a challenge
-   topic offered by two or more Choices lists (62, plus 10 also on the topic
-   list) needs its failure answers per offering menu.
-7. The disposition term and the failure's lasting penalty
-   ([disposition](#disposition), [failure penalty](#failure-penalty)).
+6. Fixed in code: a lost challenge goes back to the menu it was chosen from
+   ([ours](#ours-after-the-roll)).
+7. Fixed in code: the failure's lasting penalty. Open: the disposition term
+   in the roll. Our gate compares the player's Speech with a rolled global,
+   which cannot hold a second actor's value; FO3 rolls at the moment the
+   option is chosen, with the speaker known.
 8. Say Once a Day challenges (10) leave the list for the day.
 9. FO3 shows `[SUCCESS]` / `[FAILED]` before the answer's first response.

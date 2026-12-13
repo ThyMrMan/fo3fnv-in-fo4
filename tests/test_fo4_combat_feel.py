@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from fo4_import import crit_meter
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import combat_feel as F
+from fo4_import.spike.combat_perk import vats_rules
 from fo4_import.spike.combat_styles import fnv_settings
 
 FNV = {'fAVDHealthEnduranceMult': 20.0, 'fAVDHealthLevelMult': 5.0, 'fAVDHealthEnduranceOffset': 0.0,
@@ -20,7 +21,8 @@ def test_fnvs_health_mults_and_vats_damage_become_fo4_settings():
                                    'fHealthEnduranceOffset': 5.0,
                                    'fVATSPlayerDamageMult': 0.75, 'fVATSCriticalChargeBase': 0.0,
                                    'fVATSCriticalChargeMult': 0.0, 'fVATSCriticalChargeBonusMult': 0.0,
-                                   **F.START_CONE, **F.BARTER_SETTINGS, **F.SOURCE_RULES}
+                                   **F.START_CONE, **F.BARTER_SETTINGS, **F.SOURCE_RULES,
+                                   **F.gunfire_settings(FNV)}
     assert 'fVATSTimeMultTargetSelect' not in F.fo4_settings(FNV)
 
 
@@ -54,6 +56,52 @@ def test_respawn_jitter_discovery_breath_pickpocket_and_lock_xp_carry_the_source
     assert 'fPickPocketActorSkillMult' not in out and 'fLeveledLockMult' not in out
 
 
+def test_detection_runs_on_the_source_games_interval_range_and_movement_terms():
+    """FalloutNV.exe's 0.3 s pass on FO4's min and max; the master's range 2500 (x 2 outdoors), unseen sound
+    x 0.1, running x 1.5 and light movement terms 0.01 / 0.2.
+    See: docs/reference/fallout_detection.md#ours
+    """
+    out = F.fo4_settings({**fnv_settings(Path('missing_export')), 'fSneakMaxDistance': 2500.0,
+                          'fSneakSoundLosMult': 0.1, 'fSneakRunningMult': 1.5})
+    assert out['fDetectionUpdateTimeMin'] == out['fDetectionUpdateTimeMax'] == 0.3
+    assert (out['fSneakMaxDistance'], out['fSneakExteriorDistanceMult']) == (2500.0, 2.0)
+    assert (out['fSneakSoundLosMult'], out['fSneakRunningMult']) == (0.1, 1.5)
+    assert (out['fSneakLightMoveMult'], out['fSneakLightRunMult']) == (0.01, 0.2)
+    assert 'fSneakLightMult' not in out and 'fDetectionSneakLightMod' not in out
+
+
+def test_crippled_legs_and_fo3s_weight_slowdown_carry_the_exes_values():
+    """Both games: one leg 0.85, both 0.75 on FO4's player settings. Fallout3.exe's weight span 0-150 and drawn
+    effect 0.4 on FO4's weapon weight rule (minimum 0.6); New Vegas has no weight rule.
+    See: docs/reference/fallout_player_stats.md#speed-ours
+    """
+    fnv = F.fo4_settings(fnv_settings(Path('missing_export')))
+    assert fnv['fPlayerMobilityOneLegCrippledSpeedMult'] == 0.85
+    assert fnv['fPlayerMobilityBothLegsCrippledSpeedMult'] == 0.75
+    assert 'fMoveWeightMax' not in fnv and 'fMoveWeightFactorSpeedPercentageMin' not in fnv
+    fo3 = F.fo4_settings({'fMoveWeightMin': 0.0, 'fMoveWeightMax': 150.0, 'fMoveEncumEffect': 0.4})
+    assert (fo3['fMoveWeightMin'], fo3['fMoveWeightMax']) == (0.0, 150.0)
+    assert round(fo3['fMoveWeightFactorSpeedPercentageMin'], 6) == 0.6
+
+
+def test_a_crime_lasts_the_source_games_three_days():
+    """The exes' iCoolDownTimerSetting 3: FO4's crime records stay 3 days and its faction enmity 72 hours.
+    See: docs/reference/fallout_crime_and_aggression.md#how-long
+    """
+    for game in (fnv_settings(Path('missing_export')), {'iCoolDownTimerSetting': 3.0}):
+        out = F.fo4_settings(game)
+        assert (out['iAINumberDaysToStayAngryforCrime'], out['iCrimeEnemyCoolDownTimer']) == (3, 72)
+        assert isinstance(out['iCrimeEnemyCoolDownTimer'], int)
+
+
+def test_an_essential_actor_stays_down_the_source_games_time_in_and_out_of_a_fight():
+    """FalloutNV.exe's 10 s on both of FO4's down timers.
+    See: docs/reference/fallout_injury.md#essential-ours
+    """
+    out = F.fo4_settings(fnv_settings(Path('missing_export')))
+    assert out['fEssentialDeathTime'] == out['fEssentialCompanionDeathTime'] == 10.0
+
+
 def test_level_modifier_mults_carry_the_source_tiers():
     """FO3/FNV's Easy, Medium, Hard and Boss go on FO4's Easy, Medium, Hard and Very Hard (XLCM 0-3).
     See: docs/reference/fallout_leveled_lists.md#level-modifier
@@ -82,6 +130,15 @@ def test_the_flee_rule_hands_the_boost_radius_to_the_new_game_script():
     assert F.flee_rules({F.FLEE_BOOST_RADIUS: 300.0}) == {'FleeBoostRadius': ('float', 300.0)}
 
 
+def test_the_vats_rule_hands_the_source_cap_and_cloak_mult_to_the_new_game_script():
+    """F3NV_NewGame's V.A.T.S. properties: the exe's 95 % as 0.95, × 0.5 for a cloak, Invisibility, the helper value.
+    See: docs/reference/fallout_vats.md#vats-ours
+    """
+    forms, values = vats_rules(fnv_settings(Path('missing_export')), 1)
+    assert values == {'VatsMaxChance': ('float', 0.95), 'VatsStealthMult': ('float', 0.5)}
+    assert forms == {'Invisibility': 0x2F3, 'VatsSeesCloaked': actor_value_form('VatsSeesCloaked', 1)}
+
+
 def test_breath_adds_endurance_times_the_source_mult_on_mod_breath_timer():
     """Mod Breath Timer (0), Add Actor Value Mult, Endurance x 0.5; nothing without a mult."""
     data, tabs, params = F.Breath({'fActorSwimBreathMult': 0.5}, 1).entries()[0]
@@ -103,7 +160,7 @@ def test_the_crit_meter_movie_and_its_hud_list_are_installed(tmp_path, monkeypat
 def test_the_ability_closes_the_base_health_and_run_speed_gaps():
     """FNV base 100 against FO4's 80 is +20 Health; run 308 against 372.98 is SpeedMult -17.4."""
     rules = F.PlayerRules.__new__(F.PlayerRules)
-    rules.fnv, rules.fnv_base, rules.fo4_base, rules.fo4_run = FNV, 100.0, 80.0, 372.98
+    rules.fnv, rules.fnv_base, rules.fo4_base, rules.speed = FNV, 100.0, 80.0, 100.0 * 308.0 / 372.98
     values = rules.values()
     assert values[F.HEALTH] == 20.0 and round(values[F.SPEED_MULT], 1) == -17.4
 
@@ -117,6 +174,17 @@ def test_prps_reads_one_actor_value():
 def test_the_ability_is_left_out_when_nothing_changes():
     """No gap and no effect: no spell."""
     rules = F.PlayerRules.__new__(F.PlayerRules)
-    rules.builder = SimpleNamespace(perks=SimpleNamespace(constants={}), counts=Counter())
+    rules.builder = SimpleNamespace(perks=SimpleNamespace(vanilla_raise=lambda av: None), counts=Counter())
     rules.values = lambda: {F.HEALTH: 0.0}
     assert rules.write() is None
+
+
+def test_the_health_gap_is_what_the_ability_carries():
+    """health(): the Health gap when an effect carries it, else 0 (no effect, or under the least gap).
+    See: docs/fork/fo4_combat_feel.md#set-health
+    """
+    rules = F.PlayerRules.__new__(F.PlayerRules)
+    for effect, gap, want in ((0x1234, 20.0, 20.0), (None, 20.0, 0.0), (0x1234, 0.001, 0.0)):
+        rules.builder = SimpleNamespace(perks=SimpleNamespace(vanilla_raise=lambda av, e=effect: e))
+        rules.values = lambda g=gap: {F.HEALTH: g}
+        assert rules.health() == want
