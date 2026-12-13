@@ -269,6 +269,15 @@ def test_place_at_me_seven_places_the_players_base(converter):
     assert 'PlaceAtMe(Game.GetPlayer().GetActorBase(), 1)' in out
 
 
+def test_place_at_me_places_a_sounds_marker(converter):
+    """PlaceAtMe of a SOUN names its marker in a Form property: Fallout 4 does not place a sound descriptor."""
+    converter.xref.edid_to_formid['idlelp'] = '0100ABCD'
+    converter.xref.record_type['0100ABCD'] = 'SOUN'
+    out = _lines(converter, 'set sfx to MarkerREF.PlaceAtMe IdleLP', 'Quest')
+    assert 'PlaceAtMe(TES4SoundMarker_IdleLP, 1)' in out
+    assert converter.sc.property_refs['TES4SoundMarker_IdleLP'] == 'Form'
+
+
 def test_a_slash_banner_is_a_comment():
     """A line of only slashes is a comment, not division."""
     tokens = tokenize('set arena to 9\n\n////////\nset x to a / b\n')

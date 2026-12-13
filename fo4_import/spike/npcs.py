@@ -391,6 +391,16 @@ def _model_templated(rec: dict) -> bool:
     return 'TPLT.Template' in rec and bool(int(rec.get('ACBS.TemplateFlags', 0)) & USE_MODEL)
 
 
+def reserved_actor(builder, fnv: int) -> int:
+    """The FormID Npcs.actor_form gives FNV NPC or creature `fnv`, before the people stage makes its Npcs: a creature
+    _creature() makes through Creatures.base takes that base's, any other the NPC's or template actor's.
+    See: docs/fork/fo4_plugin_layout.md#dlc-script-bases
+    """
+    creatures = builder.creatures
+    own = fnv in creatures.records and creatures.converts(fnv) and not _traits_templated(creatures.records[fnv])
+    return creatures.reserved(fnv) if own else builder.first_id(NPC_KEY.format(fnv))
+
+
 class Npcs:
     """FO4 NPCs for FNV NPC bases, each written once, and their placed actors."""
 

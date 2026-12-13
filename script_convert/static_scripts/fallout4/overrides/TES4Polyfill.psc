@@ -679,24 +679,24 @@ EndFunction
 
 ; fallout4: new
 Quest Function PlayingQuest(Scene akScene) Global
-  {The quest owning akScene while it plays, else None: every read of a scene's state goes through here. A converted dialogue scene answers from what its fragments recorded (F3NV_State.PlayingOwner), with no cast or call on it, as its script object unbinds when it ends; any other scene by IsPlaying and GetOwningQuest.
+  {The quest owning akScene while it plays, else None: every read of an actor's scene goes through here. It answers only from what the scene's fragments recorded (F3NV_State.PlayingOwner; every converted dialogue scene records), with no cast or call on it, as its script object unbinds when it ends.
   See: docs/commentary/script_convert.md#unbound-current-scene}
   If !akScene
     Return None
   EndIf
-  Quest traced = SourceState().PlayingOwner(akScene)
-  If traced
-    Return traced
-  ElseIf akScene.IsBoundGameObjectAvailable() && akScene.IsPlaying()
-    Return akScene.GetOwningQuest()
-  EndIf
-  Return None
+  Return SourceState().PlayingOwner(akScene)
 EndFunction
 
 ; fallout4: new
 Scene Function CurrentScene(ObjectReference akRef) Global
-  {akRef's current scene while it plays (PlayingQuest), else None.}
+  {akRef's current scene while it plays (PlayingQuest), else None. A scene not recorded has just ended or is about to begin, and a conversation's next scene may follow it: read again every 0.1 s, up to 0.5 s.}
   Scene current = akRef.GetCurrentScene()
+  Int tries = 0
+  While current && !PlayingQuest(current) && tries < 5
+    Utility.Wait(0.1)
+    current = akRef.GetCurrentScene()
+    tries += 1
+  EndWhile
   If PlayingQuest(current)
     Return current
   EndIf
@@ -706,7 +706,7 @@ EndFunction
 ; fallout4: new
 Scene Function NpcChat(Actor akActor) Global
   {The scene akActor is in when it is an FO3/FNV chat between two NPCs: its quest's Speaker (alias 0) and Listener (alias 1000) both hold an NPC in that scene, akActor one of them. None otherwise.}
-  Scene chat = akActor.GetCurrentScene()
+  Scene chat = CurrentScene(akActor)
   Quest owner = PlayingQuest(chat)
   If !owner
     Return None
@@ -1548,7 +1548,7 @@ Bool Function Talking(ObjectReference akHolder, ObjectReference akSpeaker, Scene
   If SourceState().Talker == akHolder && PlayerIsInDialogue()
     Return True
   EndIf
-  Scene current = akHolder.GetCurrentScene()
+  Scene current = CurrentScene(akHolder)
   Quest playing = PlayingQuest(current)
   Return playing && current != akScene && playing == akScene.GetOwningQuest()
 EndFunction
@@ -1569,10 +1569,10 @@ EndFunction
 Bool Function InConversation(ObjectReference akSpeaker, Quest akOwner) Global
   {Whether akSpeaker is in a conversation: the scene the last OpenConversation opened for it still plays, it is in a playing scene of akOwner, or it is the dialogue gate's speaker and the talk goes on (PlayerIsInDialogue).}
   F3NV_State kept = SourceState()
-  If kept.Opener == akSpeaker && PlayingQuest(kept.Opened)
+  If kept.Opener == akSpeaker && kept.Opened && kept.Opened.IsPlaying()
     Return True
   EndIf
-  Quest playing = PlayingQuest(akSpeaker.GetCurrentScene())
+  Quest playing = PlayingQuest(CurrentScene(akSpeaker))
   If playing && playing == akOwner
     Return True
   EndIf

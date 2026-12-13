@@ -235,7 +235,7 @@ class Program:
             self.builder.counts['radio line left out (no voice type)'] += 1
             return b''
         song = self._song(line, soun, path) if path else 0
-        tells = ((LINE_SCRIPT, {'Playlist': self.quest}, {'Song': ('int', song), 'NextStep': ('int', self.next_step(line))}),)
+        tells = ((LINE_SCRIPT, {}, {'Song': ('int', song), 'NextStep': ('int', self.next_step(line))}),)
         return self.builder.say.info(line, form_map, flags=int(line.get('DATA.Flags', 0)) & RANDOM_FLAGS,
                                      speaker=speaker, owner=self.quest, place=f'radio {line["FormID"]}', helpers=tells)
 

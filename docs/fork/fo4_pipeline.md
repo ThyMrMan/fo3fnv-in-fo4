@@ -11410,6 +11410,16 @@ stools and Nero's couch, whose `OnActivate` adds Big Sal's force greet
 the converted script blocks activation and calls `Activate` itself, as FNV's
 does.
 
+<a id="consumable-scripts"></a>**Consumables keep their script (2026-12-13, not built or played).**
+`Consumables.alch` wrote no VMAD, so a scripted ALCH lost its script: the
+birthday sweetroll (`CG02Sweetroll`, both games' files), the drugged wine of
+"How Little We Know" (`VMS18DruggedWine`) and Lonesome Road's bedroll kit. It
+also left every property typed as that script empty ("is not the right
+type"), so `VMS18WineSCRIPT` could not enable the drugged bottle. A census of
+every scripted base in the installed plugins found no other type losing its
+script: weapons' on-hit scripts ride their hit effect, challenges' the
+challenge quest, and a templated actor takes its template's.
+
 <a id="talker-says"></a>**A talking activator says its topic itself (2026-11-07, not yet built).**
 A placed TACT's `Say`/`SayTo` in its own voice converted to
 `TES4Polyfill.SpeakAs(topic, TES4Scene_...)`, the Skyrim path, whose scene
@@ -11443,6 +11453,14 @@ barrel and shotgun trap MSTTs), was missed: the name index read only
 (`converters.base_records`), and a base found that way joins
 `builder.bases` before it is made (2026-11-19 preflight: 12 timer
 properties).
+
+<a id="placed-sounds"></a>**A sound a script places (2026-12-13, not built or
+played).** `PlaceAtMe` of a SOUN named the sound's descriptor, which Fallout 4
+does not place: the call returned None and the script's later Enable and
+Disable failed (Zeta's teleporter hum and healing arch, 3 calls in 2
+scripts; no other converted script places a sound). It now names a
+`TES4SoundMarker_<sound>` property, filled with the sound's marker as a
+placed reference of it gets (`Sounds.marker_named`).
 
 Build 1107e made 15 bases this way. Preflight's unfilled-property errors
 fell from 128 to 125, and the Nero couch property is no longer reported.

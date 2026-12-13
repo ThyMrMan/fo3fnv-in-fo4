@@ -10,6 +10,27 @@ from types import SimpleNamespace
 from fo4_import.spike import consumables as CS
 
 
+def test_a_consumable_keeps_its_script():
+    """A scripted ALCH (the drugged wine, the birthday sweetroll) carries its converted script, filled while the item
+    already reads as its own FormID."""
+    seen, written = [], {}
+    cons = CS.Consumables.__new__(CS.Consumables)
+    cons.builder = SimpleNamespace(
+        mesh=lambda model: (model, (0,) * 6), items=SimpleNamespace(writing=lambda fnv, fid: seen.append((fnv, fid))),
+        scripts=SimpleNamespace(vmad=lambda scpt: b'script %X' % scpt if seen else b''),
+        type_keywords=SimpleNamespace(keyword=lambda name: 1),
+        writer=SimpleNamespace(derive_formid=lambda site, key: 0x03000000 | key))
+    cons.fnv, cons.vanilla = {}, {name: (2, {}) for pair in CS.CATEGORIES.values() for name in pair if name}
+    cons.addictions = SimpleNamespace(apply=lambda withdrawal, chance: b'')
+    cons.poisons = cons.effects = SimpleNamespace(effects=lambda rec, item: b'', subs=lambda rec: b'')
+    cons._write = lambda sig, fnv, body: written.update({fnv: body})
+    rec = {'EditorID': 'VMS18DruggedWine', 'Model.MODL': 'wine.nif'}
+    cons.alch(0x118356, {**rec, 'SCRI': '0016A9D3'})
+    cons.alch(0x118357, rec)
+    assert seen[0] == (0x118356, 0x03118356)
+    assert b'VMAD\x0d\x00script 16A9D3' in written[0x118356] and b'VMAD' not in written[0x118357]
+
+
 def test_an_embedded_guns_ammo_fires_its_templates_projectile():
     """write_ammo writes each ammo() on the 5.56 round's DNAM; ammo an embedded gun fires takes the projectile of
     its FO4 template's ammo (the lowest FNV weapon FormID's), other ammo keeps the 5.56 projectile."""
