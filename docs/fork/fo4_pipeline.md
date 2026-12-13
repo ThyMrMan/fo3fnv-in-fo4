@@ -10148,6 +10148,33 @@ thread, cached after that. The land stand-in under Lake Mead lies at
 fix is to lower that land, not the water. Checked by
 `test_fo4_terrain_lod.py`'s Lake Mead test.
 
+<a id="all-water-tiles"></a>**All-water tiles need land (D65, not built or played).**
+Where a tile is all water, FNV collapses its land: every triangle sits on
+one point of the water's surface. Dropping triangles with no area then left
+a land shape with 0 triangles, 1 vertex and 12 bytes of data. The 16 built
+`Main.ba2` hold 23 of them: 19 in Point Lookout, 4 in WastelandNV (20,-48;
+20,-52; 28,12; 32,8). No vanilla `.btr` (8,271) has one.
+
+Fallout 4 does not survive such a shape (decompiled, RVAs of the unpacked
+exe). `BSTriShape`'s loader (`0x16da0f0`) skips a shape's buffers only when
+its **data size** is 0, so 12 bytes of vertices with no triangles reach
+`0x1818910`, which asks for a vertex buffer and a 0-byte index buffer. The
+vertex side swaps a 0-byte request for a shared dummy (`0x181a4a0`); the
+index side does not. The buffer heap (`0x18530c0`) then gives the 0-byte
+block and the free block after it the same offset, and its tree of blocks
+by offset refuses the second. From then on freeing a nearby buffer can free
+the wrong block or erase a node the tree never held, on the one thread that
+serves every buffer request. That thread crashed there once (D83). A loop
+there would hang every load, which fits the runs that stopped on a loading
+screen with no crash log (D65), but no dump of a hung game shows it.
+
+Vanilla keeps land under open water: a flat sheet with skirts, 450 under
+the surface in Far Harbor (land 0, water 450), 802 off the Commonwealth.
+`sea_floor` writes the same, 450 under the height FNV gave the collapsed
+triangles. `pack_tri_shape` also drops the vertices of any shape with no
+triangles, so its data size is 0. The empty shapes in converted guns were
+already written that way and are harmless.
+
 <a id="imposters"></a>**FNV's imposters are left out (built 2026-10-24, not yet played).**
 Playing the whole map showed grey, low-detail copies of the Freeside
 overpass and the Strip wall standing over the real ones at the North Gate
