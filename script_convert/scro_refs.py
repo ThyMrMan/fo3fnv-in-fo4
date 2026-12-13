@@ -14,7 +14,7 @@ import re
 from script_convert.command_rows import KNOWN_COMMANDS
 from script_convert.constants import is_player, safe_property_name
 from script_convert.cross_ref import CrossRefGraph
-from script_convert.resolve_name import papyrus_type_for
+from script_convert.resolve_name import papyrus_type_for, record_property_type
 
 #: PlayerRef 0x14 and the player base NPC_ 0x07: both are the `player` keyword, never a bound property.
 _PLAYER_FORMIDS = frozenset({'00000014', '00000007'})
@@ -129,7 +129,7 @@ def add_scro_ref(conv, fid: str, xref: CrossRefGraph) -> None:
     """Add a single SCRO FormID as a property ref on the converter.
 
     A QUST stays the generic `Quest` (the body promotes it on dot access);
-    other records take their attached script's type.  A property already
+    other records take their attached script's type when it binds.  A property already
     typed more specifically than `Quest`, or typed `ActorBase`, is kept.
     See: docs/commentary/script_convert.md#property-type-merge
     """
@@ -139,9 +139,7 @@ def add_scro_ref(conv, fid: str, xref: CrossRefGraph) -> None:
     if not edid:
         return
     rtype = xref.record_type.get(fid, '')
-    ptype = papyrus_type_for(xref, fid, rtype)
-    if rtype != 'QUST':
-        ptype = xref.get_record_script_type(edid) or ptype
+    ptype = papyrus_type_for(xref, fid, rtype) if rtype == 'QUST' else record_property_type(conv, fid, edid)
     key = safe_property_name(edid)
     cur = conv.sc.property_refs.get(key, '')
     if cur == 'ActorBase' or (cur and cur != 'Quest' and ptype == 'Quest'):

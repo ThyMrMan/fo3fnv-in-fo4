@@ -673,6 +673,26 @@ ref, which is what actually carries the script instance. Without the exception
 the base gate stripped cross-script variables off unique activators and
 `SE01Metronome.weatherVAR` and the SE11 trigzone stopped compiling.
 
+**A name a script tests with GetIsID keeps its base type (2026-12-13, not
+built or played).** FO3's `FFRadioSignalSCRIPT` runs on nine distress towers:
+`if getIsID FFRadioSignal01Switch01`, then `set switch to
+FFRadioSignal01Switch01`, then `getIsID switch`. GetIsID typed the property
+Activator, and the assignment after it typed it as the script again, since
+each base is placed once. Nothing fills that type on Fallout 4, so all 18
+properties were None and no switch or ham radio did anything. The converter
+now remembers such names (`ScriptContext.base_operands`). In every export, 64
+scripted, once-placed activators are tested this way, and none is also used
+as a reference by the same script.
+
+**The SCRO preload follows the gate too (same date).** `add_scro_ref` had its
+own copy of this rule without the gate, so a scripted weapon, armor or item
+that only a block filter names kept its script's type and was never filled.
+Lonesome Road's warheads are `begin OnHitWith NVDLC04WeapSonicDetonator`: the
+Laser Detonator's property was None in all 6 warhead scripts, so no warhead
+could be set off. Mr. House and a FO3 slaver (MS06Slaver01TEMPLATE) had it
+too: `GetBaseObject() ==` was compared with the placed actor, never equal.
+`resolve_name.record_property_type` is now the one copy of the rule.
+
 Inventory types (ARMO/WEAP/…) stay excluded even with a lone world placement:
 their properties mean the BASE (AddItem/RemoveItem), never that placement.
 
@@ -7224,7 +7244,7 @@ on load (fix built, untested in game).
 **Code:** `blocks.BLOCK_MAP`, `command_rows` (`isactor`, `setactorsai`,
 `toggleactorsai`, `isactorsaioff`), `commands.is_playable`,
 `TES4Polyfill.IsPlayable`, `emit/expr._plain_binop`,
-`converter._record_property_type`, `tes5_import/base/object_scripts._TES4_REFERENCE_EVENTS`.
+`resolve_name.record_property_type`, `tes5_import/base/object_scripts._TES4_REFERENCE_EVENTS`.
 Ported from Murray2k6's PR #54 and re-derived against master.
 
 - **OnKnockout → `OnEnterBleedout()`.** Before, the block had no BLOCK_MAP
