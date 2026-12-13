@@ -92,9 +92,13 @@ Non-Pipboy (casino and Tops lounges, Hanlon's broadcast, ED-E's): step 3.
   conversion too (`attach.vmad`). Until 2026-12-09 only `F3NV_RadioStation`
   was written, so `DLC05MZ1QuestScript`'s property typed as the beacon's
   script never bound and its OnTimer logged 25,129 GetDistance-on-None and
-  6 Disable-on-None errors in one run ([D27](fo4_found_differences.md#d27)). Everywhere (or no radius) Ignores
-  Distance Checks, as vanilla's global stations; a radius weak from
-  where FNV's static begins (radius x (1 - static %)) out to the radius.
+  6 Disable-on-None errors in one run ([D27](fo4_found_differences.md#d27)). Everywhere Ignores
+  Distance Checks, as vanilla's global stations; a radius is weak from
+  where FNV's static begins (radius x (1 - static %), 10 % when the station
+  gives none) out to the radius. A Worldspace station (The Pitt's
+  `DLC01AshurSpeakers`) heeds distance with a reach past any worldspace's
+  corner; other worldspaces get it only if FO4 finds a way there through doors. The two distances are never
+  equal ([FO4's signal](../reference/fallout_radio.md#fo4-signal)).
   Linked Interiors and Current Cell Only (FO3: the two Vault 101 PA
   references and the two HD house radios; FNV: two, Repcon's among them)
   are not placed in the worldspace: they stay in their own cell with a
