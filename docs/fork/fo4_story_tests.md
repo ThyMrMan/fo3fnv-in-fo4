@@ -357,6 +357,17 @@ relaunch rotates them away (FO4 keeps four Papyrus logs). A failure adds
 box's text and buttons). `results.json` lists every case. `fo4_laptop fetch`
 brings the newest run's folder.
 
+<a id="hang"></a>**A game that stops answering (not run in the game yet)**
+also leaves `hang.txt`: every thread's CPU use over 2 seconds, its position
+as module+RVA (12 readings for a busy one) and the return addresses on its
+stack (`tools/live/thread_sample.py`, also usable by hand with a pid). It
+suspends each thread only while reading it and needs no debugger. Three
+freezes ([D65](fo4_found_differences.md#d65),
+[D85](fo4_found_differences.md#d85), batch 15) left nothing but a log that
+stops. If the buffer heap's loop caused them
+([all-water tiles](fo4_pipeline.md#all-water-tiles)), a busy thread sits in
+`Fallout4.exe+1853050` to `+1855200`. Any other picture is another fault.
+
 ### <a id="boxes"></a>Boxes nobody waits for (built 2026-11-30)
 
 A message box pauses the game and every quest script, so one box the case

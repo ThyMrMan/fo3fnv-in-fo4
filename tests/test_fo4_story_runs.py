@@ -1,6 +1,8 @@
 """What keeps a story run honest without a game: relaunches, repeats, checkpoints, evidence, empty runs, the queue."""
 import json
 import os
+import subprocess
+import sys
 import time
 from types import SimpleNamespace
 
@@ -251,6 +253,41 @@ def test_a_failure_keeps_the_message_box_and_the_games_logs(tmp_path, monkeypatc
     assert state['box']['body'] == 'A plugin is missing.' and 'A plugin is missing.' in capsys.readouterr().out
     assert sorted(p.name for p in (kept.folder / 'game_1').iterdir()) == ['Papyrus.0.log', 'crash-new.log', 'failure.json']
     assert json.loads((kept.folder / 'results.json').read_text(encoding='utf-8'))['run'] == kept.folder.name
+
+
+class FrozenBridge:
+    """A game whose main thread does not answer."""
+
+    def status(self):
+        """Refused, as the bridge does while a request stays queued."""
+        raise BridgeError('E_LOADING still queued', 'E_LOADING')
+
+
+def test_a_frozen_games_threads_are_kept(tmp_path, monkeypatch):
+    """A game that does not answer leaves hang.txt, read from the running process, and the failure is still kept."""
+    monkeypatch.setattr(E.hidden_launch, 'capture', lambda desktop, window: None)
+    child = subprocess.Popen([sys.executable, '-c', 'while True: pass'])
+    monkeypatch.setattr(E.T, 'running_pid', lambda inst: child.pid)
+    kept = E.Evidence(instance(tmp_path, []))
+    try:
+        time.sleep(1)
+        kept.failure(FrozenBridge(), 'VMQ02', 'no answer')
+        assert child.poll() is None
+    finally:
+        child.kill()
+    text = (kept.folder / 'game_1' / 'hang.txt').read_text(encoding='utf-8')
+    assert ' 1 busy' in text.splitlines()[0] and 'python' in text.splitlines()[2]
+    assert (kept.folder / 'game_1' / 'failure.json').is_file()
+
+
+def test_a_process_that_cannot_be_read_costs_only_the_sample(tmp_path, monkeypatch, capsys):
+    """No such process: the failure is kept without hang.txt."""
+    monkeypatch.setattr(E.hidden_launch, 'capture', lambda desktop, window: None)
+    monkeypatch.setattr(E.T, 'running_pid', lambda inst: 0)
+    kept = E.Evidence(instance(tmp_path, []))
+    kept.failure(FrozenBridge(), 'VMQ02', 'no answer')
+    assert [p.name for p in (kept.folder / 'game_1').iterdir()] == ['failure.json']
+    assert 'no thread sample' in capsys.readouterr().out
 
 
 def test_only_the_newest_runs_are_kept(tmp_path):
