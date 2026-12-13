@@ -60,7 +60,7 @@ EndFunction
 Function ShowHud(Bool abShow)
   {Show or hide the game's HUD behind the menu, as F3NV_Casino.ShowHud.}
   If UI.IsMenuOpen("HUDMenu")
-    UI.Set("HUDMenu", "root1.visible", abShow)
+    CRUI_Framework.Set("HUDMenu", "root1.visible", abShow)
   EndIf
 EndFunction
 
@@ -224,10 +224,10 @@ Function Send()
   args[10] = Utility.VarArrayToVar(held)
   args[11] = fresh
   fresh = False
-  UI.Invoke(MenuName, "root1.Open", args)
+  CRUI_Framework.Invoke(MenuName, "root1.Open", args)
   Var[] keep = new Var[1]
   keep[0] = selected
-  UI.Invoke(MenuName, "root1.Select", keep)
+  CRUI_Framework.Invoke(MenuName, "root1.Select", keep)
 EndFunction
 
 String Function Station()

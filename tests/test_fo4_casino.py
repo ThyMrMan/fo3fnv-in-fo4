@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from asset_convert.ui.swf import Swf, Tag
+from fo4_import import cleanroom
 from fo4_import.base.papyrus import FO4_COMPILER, compile_folder, header_dirs
 from fo4_import.base import mxmlc
 from fo4_import.casino import movie as M
@@ -23,6 +24,7 @@ from fo4_import.spike import level_up_icons as LUI
 from fo4_import.spike import say_topics as ST
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
+from script_convert.helpers_fallout4 import fallout4_helper
 from script_convert.target import FALLOUT4, TARGET_ENV
 from tes5_import.base.tes5_reader import subrecords
 from tests.casino import model
@@ -30,7 +32,8 @@ from tests.casino import roulette
 
 STATIC = Path(__file__).resolve().parents[1] / 'script_convert' / 'static_scripts' / 'fallout4'
 needs_flex = pytest.mark.skipif(not mxmlc.available(), reason='the Flex SDK is not installed')
-needs_compiler = pytest.mark.skipif(not FO4_COMPILER.is_file(), reason='the FO4 Papyrus compiler is not installed')
+needs_compiler = pytest.mark.skipif(not FO4_COMPILER.is_file() or cleanroom.checkout() is None,
+                                    reason='the FO4 Papyrus compiler or Cleanroom UI is not installed')
 
 
 # ---------------------------------------------------------------------------
@@ -77,15 +80,18 @@ def test_a_source_that_does_not_compile_fails_the_build(tmp_path, body):
 
 @needs_compiler
 def test_the_casino_scripts_compile(tmp_path):
-    """F3NV_Casino*.psc, with the challenge scripts the bank counts games into and the hits they read, compile against Fallout 4's and
-    F4SE's headers."""
-    src, out = tmp_path / 'src', tmp_path / 'out'
-    src.mkdir()
-    out.mkdir()
+    """F3NV_Casino*.psc, with the challenge scripts the bank counts games into and the hits they read, compile against
+    Cleanroom UI's scripts, Fallout 4's TES4Polyfill, and Fallout 4's and F4SE's headers."""
+    src, shared, out = tmp_path / 'src', tmp_path / 'shared', tmp_path / 'out'
+    for folder in (src, shared, out):
+        folder.mkdir()
+    polyfill = (STATIC.parent / 'TES4Polyfill.psc').read_text(encoding='utf-8')
+    (shared / 'TES4Polyfill.psc').write_text(fallout4_helper('TES4Polyfill', polyfill), encoding='utf-8')
     names = sorted(p.stem for pattern in ('F3NV_Casino*.psc', 'F3NV_Challenge*.psc', 'F3NV_Hits.psc') for p in STATIC.glob(pattern))
     for name in names:
         shutil.copy(STATIC / f'{name}.psc', src)
-    log = compile_folder(src, out, f'{src};{header_dirs()}')
+    imports = (src, cleanroom.source() / 'papyrus', shared, header_dirs())
+    log = compile_folder(src, out, ';'.join(str(p) for p in imports))
     assert sorted(p.stem for p in out.glob('*.pex')) == names, log
 
 
@@ -140,7 +146,7 @@ def test_no_focus_frame_and_no_hud_behind_the_menu():
     assert 'menu.stage.stageFocusRect = false;' in host and 'menu.focusRect = false;' in host
     assert 'Host.focus(this);' in (AS3 / 'F3NV_Casino.as').read_text(encoding='utf-8')
     bank = (STATIC / 'F3NV_Casino.psc').read_text(encoding='utf-8')
-    assert 'UI.Set("HUDMenu", "root1.visible", abShow)' in bank and 'ShowHud(!abOpening)' in bank
+    assert 'CRUI_Framework.Set("HUDMenu", "root1.visible", abShow)' in bank and 'ShowHud(!abOpening)' in bank
 
 
 def test_images_mount_by_their_path_under_textures():

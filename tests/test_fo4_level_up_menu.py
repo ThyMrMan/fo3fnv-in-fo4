@@ -59,11 +59,13 @@ def test_the_build_installs_the_movie_the_script_opens(tmp_path, monkeypatch):
 
 
 def test_the_rules_gather_the_menus_data_while_the_pipboy_closes():
-    """ShowOurs prepares our menu (registering it) before listening and waiting, then opens it without the settling
-    wait a message box needs."""
+    """ShowOurs prepares our menu before waiting (no settling wait, which only a message box needs), then registers it
+    again, listens for it and opens it.
+    See: docs/reference/fallout_leveling.md#menu-at-once
+    """
     shown = _function(RULES, 'ShowOurs')
-    assert shown.index('Prepare(aiMode, aiCount, aiBonus)') < shown.index('RegisterForMenuOpenCloseEvent(') \
-        < shown.index('WaitOutOfMenus(False)') < shown.index('.Open(aiMode, aiCount, aiBonus)')
+    assert shown.index('Prepare(aiMode, aiCount, aiBonus)') < shown.index('WaitOutOfMenus(False)') \
+        < shown.index('.Register()') < shown.index('RegisterForMenuOpenCloseEvent(') < shown.index('.Open(aiMode, aiCount, aiBonus)')
     assert 'Register()' in _function(SCRIPT, 'Prepare')
     modes = {m: int(v) for m, v in re.findall(r'Int Property (\w+)Mode = (\d)', SCRIPT)}
     assert modes == {'LevelUp': 0, 'Tags': 1, 'Traits': 2}
@@ -177,7 +179,7 @@ def test_the_character_scripts_compile_together(tmp_path):
         folder.mkdir()
     (stub / 'TES4Polyfill.psc').write_text(POLYFILL_STUB, encoding='utf-8')
     ours = ('F3NV_CharacterRules', 'F3NV_CharacterEvents', LEGACY_SCRIPT)
-    theirs = ('CRUI_LevelUp', 'CRUI_LevelUpTable', 'CRUI_LevelUpHolder', 'CRUI_LevelUpNative')
+    theirs = ('CRUI_LevelUp', 'CRUI_Framework', 'CRUI_LevelUpTable', 'CRUI_LevelUpHolder', 'CRUI_LevelUpNative')
     for path in [STATIC / f'{name}.psc' for name in ours] + [CLEANROOM[f'{name}.psc'] for name in theirs]:
         shutil.copy(path, src)
     log = compile_folder(src, out, f'{src};{stub};{STATIC};{header_dirs()}')

@@ -34,7 +34,9 @@ player's assaults are crimes, plugin version 9,
 [companion kills](../reference/fallout_leveling.md#companion-kills);
 `converted.cpp` tells these whose plugin an actor is from),
 `companion.cpp` (New Vegas companions' hiding and Charisma bonus, plugin
-version 12, [companion rules](../reference/fallout_followers.md#companion-rules))
+version 12, [companion rules](../reference/fallout_followers.md#companion-rules)),
+`addiction.cpp` (a converted chem's doses add up towards addiction, plugin
+version 13, [doses](../reference/fallout_chems_radiation.md#monitor-no-sum))
 and `runlog.cpp`
 (the [run archive](fo4_condition.md#run-archive)); the rest is Cleanroom
 UI's. The table below is the state before the move.

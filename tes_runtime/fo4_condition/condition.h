@@ -4,7 +4,8 @@
 // (player_scale.cpp), a picked-up item's owner (pickup.cpp), FO3/FNV's flee rule (flee.cpp), their V.A.T.S.
 // cap and cloak term (vats.cpp), a talk cutting the NPC's passing hello (hello.cpp), only the player's assaults
 // being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
-// player sneaks and stronger by the player's Charisma (companion.cpp). The item condition API, the Pip-Boy, the
+// player sneaks and stronger by the player's Charisma (companion.cpp), and a converted chem's doses adding up
+// towards addiction (addiction.cpp). The item condition API, the Pip-Boy, the
 // transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
@@ -158,6 +159,11 @@ bool HookKillXP();
 // Make an assault on a converted person no crime unless the player's, through g_branchTrampoline (set up); false when
 // not.
 bool HookAssault();
+
+// ---- A chem's doses add up (addiction.cpp; docs/reference/fallout_chems_radiation.md#monitor-no-sum) ----
+
+// Add a converted chem's new dose to its running usage monitor, through g_branchTrampoline (set up); false when not.
+bool HookAddiction();
 
 // ---- A scripted child fight (child_combat.cpp; docs/fork/fo4_pipeline.md#child-flee) ----
 
