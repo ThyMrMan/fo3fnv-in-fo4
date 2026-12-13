@@ -10148,7 +10148,7 @@ thread, cached after that. The land stand-in under Lake Mead lies at
 fix is to lower that land, not the water. Checked by
 `test_fo4_terrain_lod.py`'s Lake Mead test.
 
-<a id="all-water-tiles"></a>**All-water tiles need land (D65, not built or played).**
+<a id="all-water-tiles"></a>**All-water tiles need land (D65, D83, not built or played).**
 Where a tile is all water, FNV collapses its land: every triangle sits on
 one point of the water's surface. Dropping triangles with no area then left
 a land shape with 0 triangles, 1 vertex and 12 bytes of data. The 16 built
@@ -10164,9 +10164,22 @@ index side does not. The buffer heap (`0x18530c0`) then gives the 0-byte
 block and the free block after it the same offset, and its tree of blocks
 by offset refuses the second. From then on freeing a nearby buffer can free
 the wrong block or erase a node the tree never held, on the one thread that
-serves every buffer request. That thread crashed there once (D83). A loop
-there would hang every load, which fits the runs that stopped on a loading
-screen with no crash log (D65), but no dump of a hung game shows it.
+serves every buffer request.
+
+Checked by running the exe's own allocate (`0x1854f10`) and free
+(`0x1855100`) in an emulator on one heap, 10,000 random allocations and
+frees a run: 275 runs without a 0-byte buffer had no fault. With 2 of them,
+331 of 462 runs gave two live buffers the same memory, 19 crashed and 20
+looped forever; with 19, 5 of 60 crashed and 20 looped. Three of the crashes
+were at `0x1854ad4`, the Point Lookout crash log's address (D83). The other
+log's, `0x1854cc0` in the same function, did not come up.
+
+In the test runs, every such crash or freeze came with a bad tile in range.
+Both D83 crashes and the 12-04 (D65), 12-08 (D85) and 12-12 freezes followed
+a move to WastelandNV cell 23,9 (`00131F98`, 21,900 units from tile 28,12;
+not the Strip) or a visit to Point Lookout (`0101205F` is 247 units from
+tile 7,0). Seven other runs through cell 23,9 finished, as damage to the
+heap shows only when a later free meets it. No dump of a hung game exists.
 
 Vanilla keeps land under open water: a flat sheet with skirts, 450 under
 the surface in Far Harbor (land 0, water 450), 802 off the Commonwealth.
