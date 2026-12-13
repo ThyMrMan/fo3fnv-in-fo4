@@ -313,6 +313,188 @@ most `EMPTY_WAIT` (60 s) more, as `choose` does, and presses Tab again every
 wrong speaker's talk that lists nothing gets the same hold before the bridge
 hides it.
 
+<a id="tab-pipboy"></a>**Tab only while the talk lists its choices
+(2026-12-09).** f3nv-0.28's `cg02_mrs_palmer` failed with the Pip-Boy open
+(`temp/test_queue/2026-12-09_134225/fo3_opening`). Amata's answer to "I
+really have no idea" is FO3 INFO `0784C3`: three responses, a goodbye whose
+end sets CG02 21. The case hid her menu right after the pick and set 21
+itself, so her line went on in scene 2264 (`FNV_Shared_Scene2264`) and
+reopened a talk with her, listing nothing for 27 s, just as E went to Mrs.
+Palmer. `leave_other` pressed Tab every 3 s into it. No Tab reached the talk:
+each one opened or shut the Pip-Boy (CleanroomUI.log loads the Pip-Boy movie
+every 6.2 s, and the trace's `menu|PipboyMenu` flips every 3 s). The
+passing run `2026-12-09_032433` did the same thing, but there an even
+number of presses left the Pip-Boy shut. In the failing run an odd number
+left it open. The open Pip-Boy paused the game and the walk nearer Mrs.
+Palmer stuck. Butch never sitting down (16) most likely follows from the
+paused game. So `leave` (used
+by `bye`, `leave_other` and `alone`) presses Tab only while the menu lists
+something, and the Amata and Mrs. Palmer cases wait for the stage their
+answer's end sets (21, 20) before their D78 fallbacks hide the menu.
+
+<a id="box-in-talk"></a>**A box over a talk is accepted (2026-12-09).**
+f3nv-0.28's FO3 story run (`temp/test_queue/2026-12-09_134225/fo3_story`)
+lost 22 checks of MQ01 stages 20–60 to one box. Confessor Cromwell's talk
+opened at 14:52:18 (`CleanroomDialogue.log` talk 1). At 14:52:32 Broken
+Steel's `DLC03StartMessage` ("Your level cap has been raised to 30", shown by
+`DLC03CreatorQuestScript`'s GameMode 60 s after the player leaves the Vault)
+came up over it. The box paused the game: Papyrus logged nothing from
+14:52:32 to 14:59:05, and the talk stayed open, listing nothing, for 643 s.
+Each later `talk` waited for that talk to close ("another conversation stayed
+open") and each `bye` found nothing to Tab, until stage 60's `walk` took the
+box (`unexpected box accepted`) and the talk ended. So `talk`'s wait for an
+open talk (`wait_closed`) and `bye` accept a box first (`accept_boxes`), as a
+player does. Game side, D47's hold (in code, not in 0.28) holds that GameMode
+body in a talk, as FO3's menu mode did.
+
+<a id="level-up-in-route"></a>**A level-up before a talk is left (2026-12-10).**
+In batch 8's FNV story run (`temp/test_queue/2026-12-10_140834/nv_story`),
+VMQ01's last stage paid 1,000 XP (level 1 to 4). Our level-up menu waited out
+Jessup's talk and opened 13 s later, just as the route sweep began VMQ02 with
+"talk to Benny". Nothing closed it: `talk` pressed E for 30 s under it and
+failed, and it was still open in the run's last snapshot. So `accept_boxes`
+first leaves the menu with Back (`leave_level_up`: `ProcessUserEvent Cancel`,
+which keeps the points unspent), as a player does before talking on. Only
+`talk` and `bye` do this, never a wait: the opening's `tags` and `traits` steps
+wait for that same menu.
+
+<a id="face-while-greeted"></a>**Manny Vargas walks off from his own talk
+(open, 2026-12-10).** VMQ01 stage 50's talk with Manny failed in all six NV
+story runs since 2026-12-05 ("no dialogue menu").
+
+In batch 8, E started his greeting (`FNV_Greetings_Scene1`, line 0015FBAD,
+176 units away), and its end started `FNV_Shared_Scene0`'s choices phase.
+But Manny stayed on his patrol package (`FNV_NovacVargasPatrolToNest`) and
+kept walking, and `DialogueMenu` never reached the menu stack.
+
+Facing him was not the cause. In batch 9 (`2026-12-10_154342`) `talk` turned
+the player to him every 3 s and the talk still failed. Right after the moveto,
+the player walked about 640 units after him and stayed 649 units away, so
+Manny walked at the player's pace. Next: whether our greeting scene stops a
+speaker's patrol, as FNV's talk does.
+
+<a id="stuck-controls"></a>**No prompt: our control layer left disabled
+(open, 2026-12-11).** In batch 9b's fo3_story (`2026-12-10_183103`), 114 of 136 E
+presses read crosshair `None`. By quest, MQ01–MQ04 and MQ06–MQ09 had no prompt
+at any press, on any NPC; MQ05 (from stage 85) and MQ11 had them. A press with
+no prompt never reached the NPC: Sentinel Lyons' 10 prompts matched her 10
+`Activate` traces exactly.
+
+On the test laptop, at `f3nvtest_cg04_exit_male` (made on an older build) and
+`f3nvtest_MQ02_male`, `DumpInputEnableLayers` showed one layer,
+`F3NV_PlayerControls.Disable()`, holding Movement, Fighting, Sneaking, Jumping,
+POV change, VATS and Favorites. Activate was enabled. The HUD crosshair
+(`CenterGroup_mc.HUDCrosshair_mc`) was hidden. `cqf F3NV_PlayerControls
+"F3NV_PlayerControls.Enable"` with all eight arguments (a call without them
+does nothing) cleared the layer, and the crosshair and Dr. Zimmer's prompt
+came back. `ForceEnablePlayerControls` did not bring the crosshair back. The
+opening checkpoints up to `cg04_atrium` had the layer clear.
+
+**The layer travels in the saves (batch 10b, 2026-12-11).** With
+`Disable`/`Enable` traced, fo3_story's session (from 08:01) called neither
+before MQ05 stage 80, whose `Enable` cleared Movement and Fighting at 09:08.
+Yet the MQ05 checkpoint (saved 09:12) loads with the layer holding Movement,
+Fighting, Sneaking, POV, VATS and Favorites, and no `Disable` runs at that
+load. A game load at 09:10 (stage 85's 25 CG04 binding errors are the
+load's; the runner loaded nothing) brought an older save's layer back. Every
+story save descends from `f3nvtest_cg04_exit_male`, made on an older build
+with the layer disabled, so in-game `Enable`s are undone at each load: 124 of
+146 presses had no prompt, MQ01–MQ09; MQ11, after MQ09's 09:48 `Enable` and
+no load, had prompts. The fo3_opening run on the current build disables only
+from FO3's own stages and re-enables each (Fighting stays off through CG02, as
+FO3's data says); it stopped at CG02, so no new `cg04_exit` checkpoint exists
+yet.
+
+Still open:
+- Whether the current build's opening reaches `cg04_exit` with the layer
+  clear.
+- With the layer clear, Doctor Li (MQ03, `FNV_MQ03DoctorLiWaitForPlayer`)
+  still showed no prompt at 113–120 units, though the crosshair named her.
+
+<a id="after-needs-its-saves"></a>**A job after a failed one needs the saves it
+loads (2026-12-11).** A queue job with `after` used to run whenever the job
+before it saved any checkpoint. fo3_story loads `f3nvtest_cg04_exit_male`, so
+after an opening that failed at CG02 it loaded an older run's save instead,
+with that build's bugs (the [stuck layer](#stuck-controls)). Now, when the
+job before failed, every save the job's cases `load` must be among the ones
+it saved this run; else the job is skipped.
+
+<a id="walk-ends-in-dialogue"></a>**A walk ends when a dialogue opens (2026-12-11).**
+An NPC whose package greets from farther than the walk's radius can reach the
+player first: in batch 10b, Butch's `CG02ButchFindPlayer` greeted at 143 units
+while `walk … 100` went on, and the walk failed "stuck 121 units" with his
+greeting already up. The player cannot move in dialogue, so `walk` now returns
+when `DialogueMenu` is open; the case's next step (`menu`, `choose`) checks
+which dialogue it is.
+
+<a id="stand-on-navmesh"></a>**No prompt: aim at the middle, from the navmesh
+(2026-12-09).** MQ05's four talks with the Project Purity intercom
+(`MQ05MainframeIntercomRef`, FO3 `08536F`, TACT `MQ05Intercom01`) fail in
+every FO3 story run since `2026-12-07_fo3story` ("no dialogue menu",
+crosshair `None` at all 27 aims). The converted talking activator works:
+in `2026-12-07_wide3` the HUD showed "Activate 'INTERCOM'", E reached
+`MQ05IntercomScript`'s OnActivate and the trace logged `Scene|FNV_Greetings_Scene0|`
+`[fALLOUT3_MQ05IntercomScript < (0808536F)>]` and the intercom's line
+`0001E85A`; in `2026-12-07_fo3story` stage 70's third E did the same (line
+`0007C250`). The fault is where the player stands and aims:
+
+- `player.moveto` puts the player at the intercom's own spot. The room's
+  floor is z 8000 (its `UtlRm*` pieces and the sandbag in front), the
+  intercom spans z 8106–8138 on the wall, and the player ends at z
+  8113–8137, on top of it or behind its back (local y −11; its bounds are
+  y 0..12). The `path` step then counts 13 units as arrived.
+- With no prompt at any spot, `sight` left the aim on its last spot, a corner
+  of the bounds, and E went there.
+
+From that same spot (−1240, 1544, 8134) wide3 saw the prompt at the first,
+middle aim. Wide3 loaded a `cg04_exit` save made on an older build; every
+failing run loads the one `2026-12-07_fo3h` made. What in that save hides the
+prompt there is not known (the HUD reads `None` over most NPCs in those runs
+too, while E still reaches them).
+
+So `sight` aims at the middle again when no spot shows a prompt, and
+`activate` with no prompt moves the player to the nearest navmesh
+(`ObjectReference.MoveToNearestNavmeshLocation`, the engine's own "where a
+player can stand") and looks again from there when that moved them. A player
+already on the navmesh (an NPC's talk) does not move, so it costs nothing
+there. Story cases talk to one talking activator (this intercom, 8 steps in
+the two MQ05 cases) and activate 30 other non-actors (FO3 4 ACTI, 20 CONT,
+4 MISC; FNV 2 DOOR), all through `activate`. Not yet run in the game.
+
+<a id="force-greet-elsewhere"></a>**A force greet in the target's place is
+answered (2026-12-09).** The same run's MQ04 died at stage 15 ("talk 1 with
+Betty", case line 574): George Neusbaum's force greet (package
+`MQ04GeorgeForceGreetPlayer`, FO3 INFO `02582F` "What can I do for you,
+sport?") opened as E went to Betty. Its three choices have no Goodbye and our
+menu offers no `[Leave]` there; no Tab press reached the list in 20 s (no key
+event logged), the bridge hid the menu, and George's scene
+(`FNV_Shared_Scene2576`) opened it again at once (talk 19), so the
+`wait_status` timeout escaped as a case failure. `leave_other` now answers
+such a talk with its last row (where `[Leave]` sits when offered; George's is
+"Who is Betty?", a Goodbye), up to 3 times, before hiding it, and a talk still
+open fails the step, not the case.
+
+<a id="greeted-while-aiming"></a>**No E into a talk that opened while
+aiming; a stray container closed (2026-12-09).** In the f3nv-0.28 FO3 story
+run, MQ03 stage 20's Harkness case failed with his second menu listed ("He
+doesn't live here...") where it expected the first ("I'm looking for my
+father."). Harkness's Say Once greeting `046BAA` "Hold it right there."
+opened on its own (talk 10, 15:26:49.84 in `CleanroomDialogue.log`) while
+`activate`'s `sight` was still aiming. Its E landed 4.8 s later in the open
+menu as `action accept` and picked row 0. `activate` now takes a `hold` test
+after the aim, and `talk` holds while a DialogueMenu is open, which `talk`
+then takes as the speaker's own. In the same run, Sentinel Lyons' MQ09
+talks timed out with a `ContainerMenu` open: an E that missed her opened a
+container, and every later E went into it. `talk` now closes a
+`ContainerMenu` (`STRAY`) before each E.
+
+`choose` with a `-` alternative used to count its seconds from the step's
+start, not from when the menu listed. Three Dog's answer in MQ02 stage 200
+ran 20 s: the pick was at about 15:24:26.4, "Then Rivet City is where I'm
+headed." was listed at 15:24:46.39, and the 20 s step had just given up. The `-` alternative now waits for the list as every other
+`choose` does. A way that ended closes the menu or lists other prompts, so
+nothing is lost.
+
 Not the cause, found on the way: after a lost challenge our talk returns to
 Butch's topic list ("Hey, it's none of my business." ... `[Leave]`), where
 FO3's `CheckTopicInfoChance` (FalloutNV.exe 0x83e850) marks the challenge a
@@ -357,6 +539,17 @@ relaunch rotates them away (FO4 keeps four Papyrus logs). A failure adds
 box's text and buttons). `results.json` lists every case. `fo4_laptop fetch`
 brings the newest run's folder.
 
+<a id="hang"></a>**A game that stops answering (not run in the game yet)**
+also leaves `hang.txt`: every thread's CPU use over 2 seconds, its position
+as module+RVA (12 readings for a busy one) and the return addresses on its
+stack (`tools/live/thread_sample.py`, also usable by hand with a pid). It
+suspends each thread only while reading it and needs no debugger. Three
+freezes ([D65](fo4_found_differences.md#d65),
+[D85](fo4_found_differences.md#d85), batch 15) left nothing but a log that
+stops. If the buffer heap's loop caused them
+([all-water tiles](fo4_pipeline.md#all-water-tiles)), a busy thread sits in
+`Fallout4.exe+1853050` to `+1855200`. Any other picture is another fault.
+
 ### <a id="boxes"></a>Boxes nobody waits for (built 2026-11-30)
 
 A message box pauses the game and every quest script, so one box the case
@@ -392,8 +585,17 @@ queue scripts. A job names an MO2 profile and either case paths or a `sweep`
   minutes): the game starts, reaches the main menu and a cell with no message
   box open, draws a picture, advances time and writes its Papyrus log. The
   profile's jobs are skipped when it fails.
-- **`after`** skips a job whose job failed outright (no checkpoint); **`save`**
-  starts a sweep from the last checkpoint that job made.
+- **`after`** skips a job whose job failed outright (no checkpoint), or failed
+  without saving, this run, every save the job's cases `load`
+  ([after needs its saves](#after-needs-its-saves)); **`save`** starts a sweep
+  from the last checkpoint that job made.
+- **Start a long queue detached from the session**, through WMI
+  (`Invoke-CimMethod Win32_Process Create`), not `Start-Process`: on
+  2026-12-10 and 2026-12-11 a queue started as a child of an agent session
+  died mid-job with no `QUEUE EXIT` line, while the laptop finished the job
+  alone. The WMI-started ones (batches 10b, 11b, 11c) ran to the end.
+- **Give each job its whole run in `minutes`:** fo3_mechanics used all of its
+  20 on 2026-12-11, and its last 3 cases never ran; it needs about 30.
 - **A `record` job plays an original game** with [the recorder](#source-recorder)
   and needs no profile, so no smoke run:
   `{"name": "nv_doc", "record": {"game": "falloutnv", "menu": "coc GSDocMitchellHouse", "seconds": 150}}`.
@@ -452,13 +654,15 @@ returns `menus` as `MenuNames`, whose `in` ignores case, so every check
 |---|---|
 | `{Plugin.esm:id}` | in any step: that source record's FormID in the running game. The test DLL's `form` looks it up wherever the plugin loads (a light plugin's id through its ledger), once a run (`fo4_story_moves.Refs`) |
 | `activate <ref>` | the player looks at the ref and presses E, so it needs what a player needs: the activate prompt and reach (about 150 units; walk up first). The console's `<ref>.activate player` reached any distance and needed no prompt, which hid an unusable terminal and a talk started from 630 units away; it stays available as `run <ref>.activate player` ([why](fo4_test_layers_plan.md#tutorial-harness)) |
+| <a id="detection"></a>`detection off\|on` | sends the console's `tdetect` until its reply names the wanted state, so no actor notices the player. `tdetect` only toggles, and the state outlives a load, so the runner turns detection back on after every case that used the step, failed ones included. Before (to 2026-12-12) `05_water_rads` left it off for every case up to `11_skill_book`: in the three fo3_mechanics runs from 2026-12-09 20:01 on, all the D31, D53 and D86 failures fell in that span. Never write `run tdetect` in a case (tested). The original games' driver gets the same toggles |
 | `unless <query> <op> <value> \| <step>` | runs the step (`run <console line>`, `check talk …`) only when the condition doesn't hold now: the route sweep skips a route's steps once its stage is done, and its fallback `run setstage` must not restart a quest its route already finished ([layer 2](fo4_test_layers_plan.md#l2-built)) |
-| `bye [seconds]` | the player leaves the talk: Tab, again every 3 s, until `DialogueMenu` closes ([layer 2](fo4_test_layers_plan.md#l2-built)). The seconds (default 6) count from when the menu lists something, at most 60 s more, so an NPC's answer still playing or a short talk opened right after does not use them up ([bye waits](#bye-waits)) |
+| `bye [seconds]` | the player leaves the talk: Tab, again every 3 s while the menu lists something (Tab into a talk listing nothing opens the Pip-Boy: [tab-pipboy](#tab-pipboy)), until `DialogueMenu` closes ([layer 2](fo4_test_layers_plan.md#l2-built)). The seconds (default 6) count from when the menu lists something, at most 60 s more, so an NPC's answer still playing or a short talk opened right after does not use them up ([bye waits](#bye-waits)) |
 | `look <ref>` | turns the player's eye to the middle of the ref's bounds (`setangle` z, then x, as `shoot` aims): FO4 lists a talk's choices only while the player faces the speaker, so a seated player beside the speaker looks first ([psych test](fo4_pipeline.md#psych-test-no-choices)) |
 | `talk [seconds] <ref>` | `activate` on the NPC, again every 6 s until `DialogueMenu` opens: an NPC finishing a bark ignores the first (Mrs. Palmer, 2026-11-18), and a player presses E again |
 | `shoot [hits] <ref> [weapon]` | walks within 300 units of the ref, draws the player's weapon (`Actor.DrawWeapon`), then per shot turns the player toward the ref (`setangle z`), pitches from its eye (90% of its bounds' height) to the ref's bounds (`setangle x`, down positive) and, holding the right mouse button for the sights, clicks the left one, 3 s apart, until the trace's `Hit` lines on the ref grow by `hits` (default 1). After a miss it walks a third closer and aims at the next share of the ref's height (0.5, 0.7, 0.3, 0.85, 0.15, in turn: the old rise grew without bound, to pitches past 80° by the 13th swing on 2026-12-08); it fails after six shots per hit ([Goodsprings](#goodsprings)). Before every shot it waits up to 15 s for a message box to go (a one-button one is taken up, as `walk` does: on 2026-12-08 an FO3 DLC start box was on screen when the crime case's shots missed) and draws the weapon again (the engine's path can holster it); each `attack n (IsWeaponOut >> 1.00)` line in the log says whether it was out |
 | `swing [hits] <ref> [weapon]` | `shoot` with the drawn melee weapon: from within 48 units of the ref's bounds, a plain left click, no sights (right mouse blocks, and attacking while blocking bashes). It counts the same traced `Hit` lines, so the ref needs a converted script with `OnHit` (D53's case swings at Lucas Simms) |
 | `staggers <ref\|player> [<op> <n>]` | the test DLL's `staggers`: how many times the actor staggered since the last ask, counted afresh each ask (the first ask starts at 0). The DLL takes slot 1 of the actor's class's `BSTEventSink<BSAnimationGraphEvent>` vtable (TESObjectREFR +0x38; Actor's ProcessEvent, Fallout4.exe 1.11.240 0x140cab9a0, which every event the actor's graph raises passes, before its anim-event handlers) and counts each rise of `ActorState::staggered` (actor +0x134 bit 9, what the `IsStaggered` condition reads at 0x1405aad30) seen at one of them; the flag holds until the graph's `staggerStop`. Polling `IsStaggered` from the console would miss a stagger shorter than its poll. With a compare it fails when it does not hold, or when the actor raised no graph event since the last ask (nothing was watched). The original game skips it |
+| `gunfire <seconds> <shooter> <target\|player>` | waits that long, then prints the shooter's traced shots (its `anim` lines with `weaponFire`) and its traced hits on the target (`Hit` lines naming it as attacker), per second and per shot; fails only when it fired none. Both need trace lines: the shooter's graph events are traced once its script's OnLoad or OnHit ran, and the target needs a traced OnHit (the player has one). Trace kinds are read in any case: Papyrus keeps a string's first spelling, so `anim` logs as `Anim`. The original game's driver waits the same seconds ([measured](../reference/fallout_ranged_combat.md#measured)) |
 | `choose [seconds] <words>` | reads the rows our dialogue menu movie (Cleanroom UI) draws (`FadeHolder_mc.Question.0.0`: `count`, `top`, fields `0`..`4`) through `invoke`, then picks the first shown row holding the words (compared plain: case, entities and a `[skill]` tag ignored) through the list's own `pick` ([checked steps](#checked-steps)); `#N` is row N. It waits while the list is not built yet (`E_NOPATH`). `choose A \|\| B` picks the first listed row holding any alternative, so one talk can serve several ways to a line ([layer 2](fo4_test_layers_plan.md#l2-built)) |
 | `closed [seconds] <menu>` | waits for that menu to be closed |
 | `hear [seconds] <speaker> <INFO>` | the speaker's display name may have several words (`hear Doc Mitchell 1074A2`). Reads the trace's `line\|...\|Begin` lines, which already carry the speaker and the **source INFO FormID**. Stronger than subtitle text: the male and female intercom replies differ by one word, but not by FormID. Several INFOs, comma-separated (`hear Sunny Smiles 15D97E,15F8B6`), match any of them |
@@ -651,6 +855,82 @@ character. The wide queue runs `nv_story` after `nv_goodsprings`, with
 `--from vcg04_leave_goodsprings`: that loads the `vcg02_trudy` checkpoint
 `nv_goodsprings` just made. An older checkpoint fails as soon as the profile's
 plugins change (the runner names the plugins that differ).
+
+<a id="fo3-rest"></a>**The rest of Fallout 3: side quests and the five DLC
+(2026-12-11).** Past the opening, FO3 runs as generated route
+cases ([how they are made](fo4_test_layers_plan.md#l2-built)), one folder
+per span, queued by `temp/queue_fo3_rest.json` in the FO3 profile:
+
+| Folder | Plan | Quests | Start |
+|---|---|---|---|
+| `zz_fo3_story` | Fallout3.esm | MQ01–MQ09, MQ11, chained | `f3nvtest_cg04_exit_male` |
+| `zz_fo3_side` | Fallout3.esm | 26 side quests, each on its own (MS01–MS18 but MS07, the Freeform quests, Doctors, the followers, WaterBeggars) | each loads `f3nvtest_cg04_exit_male` |
+| `zz_fo3_anchorage` | Anchorage.esm | DLC02OA1–OA4, chained | `f3nvtest_cg04_exit_male` |
+| `zz_fo3_pitt` | ThePitt.esm | DLC01Quest01–03, then FFLD and FFCollection | `f3nvtest_cg04_exit_male` |
+| `zz_fo3_pointlookout` | PointLookout.esm | DLC04MQ01–MQ04, MQ05a, then FF01–FF06 | `f3nvtest_cg04_exit_male` |
+| `zz_fo3_zeta` | Zeta.esm | DLC05MZ1–MZ3, then FF01 | `f3nvtest_cg04_exit_male` |
+| `zz_fo3_brokensteel` | BrokenSteel.esm | DLC03BS1–BS3, then WQ01–WQ03 | `f3nvtest_MQ11_male`, the save `fo3_story` leaves after MQ11 |
+
+- Each DLC's plan comes from its own export and built plugin:
+  `py -3.14 -m tools.live.fo4_quest_plan --game <DLC>.esm --plugin "<MO2
+  mods>/F3NV - FO3 <DLC>/<DLC>.esm" --out
+  temp/route_sweep/<DLC>.esm/quest_plan.json`, then `fo4_stage_sweep
+  --routes --chain --save <start> --quest <order> --out tests/story/<folder>`.
+- Side quests run on their own, not chained: a broken one cannot spoil the
+  next, and Megaton's quests (MS11 can destroy it) do not depend on each
+  other's ending.
+- Left out: Broken Steel's MQ11 and MS11 overrides (they run in the
+  Fallout3.esm cases), Point Lookout's MQ05b (the other side of MQ05a),
+  the DLC support quests (Zeta's hangar and assembly staging, Anchorage's
+  strike team, the FF and LD background quests), and the random-encounter
+  and radio quests.
+- First run (2026-12-11, `fo3_side` only): 22 of 26 quests ran in 246
+  minutes (about 11 each; MS03 took 64); MS16–MS18 and WaterBeggars did not
+  fit its 240. Of the stages in the 22, 96 played by themselves, 102 were
+  forced and 20 have no route. The other five jobs never started: each had
+  `after` on the one before, and a job with cases not run counts as failed.
+  These jobs load saves an earlier batch made, so they must not use `after`;
+  `temp/queue_fo3_rest2.json` has the rest without it.
+- <a id="dlc-made-ids"></a>**The first DLC run (2026-12-12) does not count:
+  the test could not find a DLC's people.** A placed actor, and converted
+  gear, chems and ammo, get a made id the ledger keeps under the whole source
+  id (`ACHR 010035B3 STH`, Desmond). `local_id` (`fo4_story_moves`) cut the
+  id to six digits first, so only Fallout3.esm's (`00…`) were found and 275
+  checks failed with `no form`. It now asks with the whole id. 42 of the 75
+  DLC references the cases name were missing; none is now.
+- That run's one crash: `DLC04MQ02` stage 150, in the render thread
+  (`Fallout4.exe+1854AD4`, `D3DBufferHeap::DeallocateBlock`) while the player
+  was moved to `0101205F`: [D83](fo4_found_differences.md#d83) again.
+- **The DLC with their people found (batch 15, 2026-12-12):** no `no form`
+  left. Played / forced / no route, before the fix in brackets: Anchorage
+  7/11/3 (5/13/3), The Pitt 20/21/5 (8/33/5), Point Lookout 28/35/24
+  (20/42/25), Zeta 8/18/4 (7/19/4), Broken Steel 8/31/5 (6/33/5); 71 of 231
+  played, 46 before. `DLC04MQ02` hung at the same teleport, so its last 3
+  stages have not run.
+- <a id="fo3-talks"></a>**Why the talks failed (2026-12-12).** Of the 262
+  talks in those runs, 78 were clean; 89 opened no menu, 65 opened without
+  the wanted reply, 29 never finished the wanted line, 1 other. Causes:
+  - *Ours:* Shorty and other living people were corpses from the start
+    ([D88](fo4_found_differences.md#d88)), and Dusty and Flash answered to
+    that. A press during an NPC's passing hello was lost
+    ([fixed since](fo4_pipeline.md#hello-cut)).
+  - *The test's:* speakers killed by its earlier stages (most of Megaton
+    after MS11's bomb, Red, Moira, Roy Phillips); speakers the story had
+    not switched on yet ([now switched
+    on](fo4_test_layers_plan.md#speakers-off)); one fixed list of replies
+    per depth ([`steer`](fo4_test_layers_plan.md#steer) reaches 35 of 54
+    such talks on replay); the first press sent before the teleport had
+    settled (now 5 s).
+  - *The test's, found by playing MS08 again (2026-12-12):* a message box
+    on the press, presses during a hello and a last press given no wait
+    ([presses](fo4_test_layers_plan.md#presses)). Fixed, Moira and Victoria
+    Watts talk and stages 1, 2, 10 and 15 play by themselves; 1, 2 and 15
+    had been forced.
+  - *Not checked one by one:* 15 of the 29 unfinished lines (the other 14
+    are Moira in MS03, on merged ways `steer` replaced).
+- The `zz_fo3_sweep` folder (33 quests, each from the vault exit, made
+  2026-12-03 before `settle`) is replaced by `zz_fo3_story` and
+  `zz_fo3_side`.
 
 The opening's first case runs Fallout 4's character creation
 ([character creation](fo4_pipeline.md#character-creation)): `setstage

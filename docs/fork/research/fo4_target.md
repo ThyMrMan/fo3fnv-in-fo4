@@ -468,10 +468,9 @@ Its 7 scripts were decompiled the same way, and its ESM (1,351 records) was cens
 Ours, compared:
 - Each FNV AMMO becomes an FO4 AMMO keeping name, model, value and weight
   (`consumables.py`). A gun loads its first ammo only (`equipment.py`).
-- Recipes go to our own bench copies with their own keyword
-  (`crafting.py`), gated on FNV's skills. A multi-output recipe gives a
-  token swapped for a leveled list (`F3NV_RecipeOutputs.psc`), with no
-  F4SE and no menu.
+- Recipes go to our own recipe menu on F4SE (`crafting.py`,
+  `F3NV_RecipeMenu`), gated on FNV's skills and conditions, with a
+  quantity; a multi-output recipe adds every output.
 
 Gaps it shows:
 - **Casings:** FNV authors the casing and its chance per round

@@ -172,16 +172,35 @@ attacked with no warning, [D3](../fork/fo4_found_differences.md#d3)):
   sat about 100 units away for 14 s without attacking, so the "attacks at
   once inside radius × multiplier" step above is not confirmed.
 
-`aggro_radius` now writes Warn = Warn/Attack = the radius and Attack = the
-radius × that setting, read as the game reads it
+`aggro_radius` writes **Warn = Attack = the radius × that setting, and
+Warn/Attack = the radius**, the setting read as the game reads it
 ([game settings](#game-settings)). For the Fallout 4 path:
 
-- FO4 starts combat at once inside Attack. Between Warn and Attack it runs its
-  own Guard package: a warning every 5 s, and an attack after iGuardWarnings 2
-  (the crime and aggression reference page on the mechanics branch
-  `claude/mechanics-docs-c3db69`, not merged yet).
-- This matches vanilla FO4's nesting (Warn ≥ Warn/Attack ≥ Attack, for
-  example 2000/1500/1000).
+- FO4 starts combat at once inside Attack. Otherwise it runs its own Guard
+  package with three spheres around the actor, one per radius (0x140c6a140;
+  each radius under fAIDistanceRadiusForceToMinLocation 25 becomes
+  fAIDistanceRadiusMinLocation 100, 0x14021f670).
+- <a id="warn-sphere-never-counts"></a>✔ In the Guard rule (0x140d236c0)
+  only a warning given **outside the Warn sphere** counts: it sets a flag,
+  and the count goes up fWarningWarnTimer 1 s later. A warning inside the
+  Warn sphere sets the timer to −1 s and never counts. Every fWarningTimer
+  5 s, if the actor detects the target, it warns; once the count passes the
+  limit (the guard data's, else 3), or the target enters Attack, it fights.
+  So the counting ring is Warn/Attack minus Warn, and Warn must not reach
+  past Attack.
+- The first version (2026-12-06) wrote Warn = Warn/Attack = the radius: every
+  warning landed inside Warn, nothing counted, and the radroach of
+  `zz_mechanics/01_aggro_warns` (200 units off, radius 256) never attacked
+  in 3 runs ([D3](../fork/fo4_found_differences.md#d3)). Warn = 0 like
+  vanilla's 34 (0, 3000, 1024) NPCs would still leave a ring that never
+  counts between Attack and the 100-unit floor for radii under 200 (FO3 3
+  actors, FNV 28); Warn = Attack builds the same sphere as Attack, so none.
+- After the count, Aggression > 0 or Confidence > 0 attacks; Aggression 0
+  with Confidence 0 flees (0x140d01270) ✔. FO3 has 2 and FNV 3 aggro actors
+  like that; whether FNV flees there too was not read.
+- Vanilla FO4's own nested sets (Warn ≥ Warn/Attack, e.g. 1024 / 512 / 128,
+  radroaches 1050 / 881 / 305) therefore only warn until the target reaches
+  Attack.
 - It reaches 408 FNV actors (10 NPCs, 398 creatures) and 201 FO3 actors (81
   NPCs, 120 creatures).
 

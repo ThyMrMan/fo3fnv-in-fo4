@@ -1,0 +1,23 @@
+# D70 (fo4_found_differences.md): detection runs on the source game's timing and the terms both engines read alike
+# (fallout_detection.md#ours). FalloutNV.exe and Fallout3.exe rerun detection every fDetectionTimerSetting 0.3 s;
+# Fallout4.exe waits a random fDetectionUpdateTimeMin..Max (1-2 s) between passes, so both are 0.3. Fallout3.esm and
+# FalloutNV.esm agree on the rest: range 2500, x 2 outdoors; sound without line of sight x 0.1; running noise x 1.5;
+# the light term's movement factors 0.01 / 0.2. The interval itself is not timed here: `until` polls once a second.
+# The original game has no fDetectionUpdateTime* settings, so it has no answer for those two.
+case detection
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+check expect getgs fDetectionUpdateTimeMin == 0.3 | D70 detection passes every 0.3 s at least (FO4 1)
+check expect getgs fDetectionUpdateTimeMax == 0.3 | D70 and at most (FO4 2)
+check expect getgs fSneakMaxDistance == 2500 | D70 detection range 2500 (FO4 4096)
+check expect getgs fSneakExteriorDistanceMult == 2 | D70 doubled outdoors (FO4 1.25)
+check expect getgs fSneakSoundLosMult == 0.1 | D70 sound without line of sight x 0.1 (FO4 0.4)
+check expect getgs fSneakRunningMult == 1.5 | D70 running noise x 1.5 (FO4 2)
+check expect getgs fSneakLightMoveMult == 0.01 | D70 moving adds 1 % to the light term (FO4 20 %)
+check expect getgs fSneakLightRunMult == 0.2 | D70 running adds 20 % (FO4 40 %)
+end

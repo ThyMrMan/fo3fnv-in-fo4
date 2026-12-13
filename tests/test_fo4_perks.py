@@ -9,7 +9,6 @@ from types import SimpleNamespace
 
 from fo4_import.spike import conditions as C
 from fo4_import.spike import consumable_effects as CE
-from fo4_import.spike import crafting as CR
 from fo4_import.spike import perks as P
 from fo4_import.spike import say_topics as ST
 from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS
@@ -101,6 +100,25 @@ def test_effect_testing_a_tab_fo4_lacks_is_left_out():
     assert perks.builder.counts['perk effect left out (tab FO4 lacks)'] == 1
 
 
+def test_better_healing_also_scales_a_medicine_or_food_items_health_effects():
+    """FNV Mod Recovered Health (12) x1.2 with an owner test: Mod Recovered Health (6) and Mod Spell Magnitude (29),
+    both Multiply 1.2 under the owner test, the second on the spell tab: (Medicine or food item) and a Health effect.
+    See: docs/fork/fo4_combat_feel.md#better-healing
+    """
+    names = {'FNV_MedicineItem': 0x0B200001, 'FNV_FoodItem': 0x0B200002, 'FNV_HealthEffect': 0x0B200003}
+    perks = _perks()
+    perks.builder.type_keywords = SimpleNamespace(keyword=names.get)
+    owner = (struct.pack('<B3xfH2xI', 0, 1.0, C.FNV.index('GetIsSex'), 0) + bytes(12)).hex()
+    (data, tabs, params), (item, item_tabs, item_params) = perks._entry_point(
+        _rec([_effect(12, 0, 1.2, {0: [owner]})]), 'Effect[0]')
+    assert data == bytes([6, 3, 1]) and item == bytes([29, 3, 3]) and item_params == params
+    assert item_tabs[0] == tabs[0] and list(item_tabs) == [0, 1]
+    has = C.FO4.index('EPMagic_SpellHasKeyword')
+    tests = [struct.unpack_from('<B3xfH2xI', item_tabs[1], i + 6) for i in range(0, len(item_tabs[1]), 38)]
+    assert tests == [(C.OR_NEXT, 1.0, has, names['FNV_MedicineItem']), (0, 1.0, has, names['FNV_FoodItem']),
+                     (0, 1.0, has, names['FNV_HealthEffect'])]
+
+
 def test_master_trader_multiplies_fo4s_buy_prices():
     """FO3 Master Trader (17, x0.75): Mod Buy Prices (8), Multiply 0.75."""
     perks = _perks(tabs={8: 2})
@@ -177,14 +195,6 @@ def test_level_up_offers_playable_perks_by_level_not_traits_or_hidden():
                      {'FormID': '06', 'FULL': 'U', 'DATA.Playable': '0'}]
     perks.ids = {int(r['FormID'], 16): [0x0B000000 | int(r['FormID'], 16)] for r in perks.records}
     assert perks.playable() == [0x0B000003, 0x0B000002, 0x0B000001]
-
-
-def test_recipe_perk_condition_is_fo4_has_perk():
-    """A Vigilant Recycler recipe's HasPerk == 1 becomes FO4 HasPerk on its first-rank perk."""
-    crafting = CR.Crafting.__new__(CR.Crafting)
-    crafting.builder = SimpleNamespace(perks=SimpleNamespace(form_map=lambda: {0x1234: 0x0B001234}))
-    ctda = crafting._condition(_has_perk(0x1234))
-    assert struct.unpack_from('<fHxxI', ctda, 10) == (1.0, C.FO4.index('HasPerk'), 0x0B001234)
 
 
 def test_consumable_effect_carries_its_perk_test_and_an_unknown_perk_counts_as_not_held():

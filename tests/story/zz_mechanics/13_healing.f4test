@@ -1,7 +1,10 @@
 # D36 (fo4_found_differences.md): a Fallout 3 stimpak heals x (fMagicMedicineSkillBase 1 + Medicine / 100 x
 # fMagicMedicineSkillMult 2.0) (Fallout3.esm sets the 2.0), so Stimpak (015169, Medicine flag, 30 at once) heals 30
 # at Medicine 0 and 90 at 100 (fo4_combat_feel.md#healing-skills). D28: poison resistance is (Endurance - 1) x 5,
-# 20 at Endurance 5 (fo4_combat_feel.md#derived-stats). Health 1000 keeps one stimpak from filling the bar.
+# 20 at Endurance 5 (fo4_combat_feel.md#derived-stats). Health 1000 keeps one stimpak from filling the bar: base 980,
+# as the player rules ability's +20 (FO3's base 100 over FO4's 80) stays on top of a set base
+# (fo4_combat_feel.md#set-health). D75: the stimpak (Value and Parts) gives each limb 30 x
+# fMagicVACNoPartTargetedMult 0.1 (fallout_injury.md#limb-healing).
 case healing
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -12,8 +15,9 @@ run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
 ready 120
-run player.setav health 1000
+run player.setav health 980
 run player.restoreav health 1000
+check expect player.GetAV Health == 1000 | D36 control: full Health is 1000
 run player.additem {Fallout3.esm:015169} 2
 run player.setav TES4Medicine 0
 run player.damageav health 500
@@ -31,6 +35,24 @@ run player.equipitem {Fallout3.esm:015169}
 wait 2
 check expect player.GetAV Health >= 580 | D36 a stimpak at Medicine 100 heals about 90 (x 3)
 check expect player.GetAV Health <= 600 | D36 and no more
+run player.additem {Fallout3.esm:015169} 1
+run player.setav TES4Medicine 0
+run player.damageav leftmobilitycondition 100
+wait 1
+check expect player.GetAV LeftMobilityCondition <= 0 | D75 control: the left leg is crippled
+run player.equipitem {Fallout3.esm:015169}
+wait 2
+check expect player.GetAV LeftMobilityCondition >= 2 | D75 a stimpak gives each limb 30 x fMagicVACNoPartTargetedMult 0.1
+check expect player.GetAV LeftMobilityCondition <= 4 | D75 and no more (Fallout 4's own stimpak mends every limb)
+run player.restoreav leftmobilitycondition 100
 run player.forceav endurance 5
 check until 10 player.GetAV PoisonResist == 20 | D28 poison resistance (5 - 1) x 5
+# D36 set health: converted scripts write the player's base net of the ability's +20, so ColonelAutumnScript's
+# MQ09 SayToDone (Player.SetAV Health 1, run here on ColonelAutumnRef 01B52C) leaves a maximum of 1, as FO3 does.
+check expect GetGlobalValue TES4PlayerHealthGap == 20 | D36 the scripts' gap is the player rules ability's +20
+run player.restoreav health 1000   # no damage left to kill the player once the base drops
+run {Fallout3.esm:0001B52C}.cf "FALLOUT3_ColonelAutumnScript.TES4_SayToDone_mq09autumnkillplayer"
+wait 1
+run player.restoreav health 1000
+check expect player.GetAV Health == 1 | D36 Autumn's Player.SetAV Health 1 leaves 1, not 21
 end

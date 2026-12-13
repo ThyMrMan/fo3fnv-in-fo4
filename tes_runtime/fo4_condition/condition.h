@@ -1,9 +1,10 @@
 // F3NV.dll: FNV's own rules on Fallout 4 (docs/fork/spin_offs.md#move): the weapons' starting condition and no
 // combat sprint (plugin.cpp), Damage Threshold (damage.cpp), Hardcore (hardcore.cpp), a Goodbye ending the talk
 // (talk.cpp), the natives the casino's movie calls (gfx.cpp), the player's scale sizing their collision
-// (player_scale.cpp), a picked-up item's owner (pickup.cpp), and FO3/FNV's flee rule (flee.cpp). The item condition
-// API, the Pip-Boy, the transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll,
-// CleanroomDialogue.dll).
+// (player_scale.cpp), a picked-up item's owner (pickup.cpp), FO3/FNV's flee rule (flee.cpp), their V.A.T.S.
+// cap and cloak term (vats.cpp), a talk cutting the NPC's passing hello (hello.cpp), only the player's assaults
+// being crimes (crime.cpp), and companions' share of kill XP (kill_xp.cpp). The item condition API, the Pip-Boy,
+// the transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
 #include "f4se/GameForms.h"
@@ -16,6 +17,8 @@
 
 #include <mutex>
 #include <string>
+
+struct ModInfo;
 
 namespace condition {
 
@@ -100,6 +103,45 @@ bool HookFlee();
 
 // Register F3NV_Combat's native SetFleeRules.
 void RegisterFlee(VirtualMachine *vm);
+
+// ---- FO3/FNV's V.A.T.S. cap and cloak term (vats.cpp; docs/reference/fallout_vats.md#vats-ours) ----
+
+// Point FO4's V.A.T.S. hit chance and its Mod VATS Hit Chance call at FNV's cap and cloak term (off until
+// F3NV_Combat.SetVatsRules), through g_branchTrampoline (set up); false when not both.
+bool HookVats();
+
+// Register F3NV_Combat's native SetVatsRules.
+void RegisterVats(VirtualMachine *vm);
+
+// ---- A talk cuts the NPC's passing hello (hello.cpp; docs/fork/fo4_pipeline.md#hello-cut) ----
+
+// Let the player's activation talk to an NPC saying a passing hello, through g_branchTrampoline (set up); false when
+// not.
+bool HookHello();
+
+// ---- Converted plugins (converted.cpp) ----
+
+// An actor's crime faction; null without one.
+TESForm *CrimeFaction(Actor *actor);
+
+// The plugin `form` comes from when the converter wrote it (its header's author); else null.
+ModInfo *ConvertedPlugin(const TESForm *form);
+
+// The converted plugin `actor` comes from: its reference's, else (one made in play) its base's, crime faction's or
+// race's; else null.
+ModInfo *ConvertedActor(Actor *actor);
+
+// ---- A companion's share of a kill (kill_xp.cpp; docs/reference/fallout_leveling.md#companion-kills) ----
+
+// Count companions' damage to New Vegas victims for kill XP, and pay converted victims' own XP whoever lands the last
+// blow, through g_branchTrampoline (set up); false when not both.
+bool HookKillXP();
+
+// ---- Only the player assaults (crime.cpp; docs/fork/fo4_pipeline.md#player-crimes) ----
+
+// Make an assault on a converted person no crime unless the player's, through g_branchTrampoline (set up); false when
+// not.
+bool HookAssault();
 
 // ---- A scripted child fight (child_combat.cpp; docs/fork/fo4_pipeline.md#child-flee) ----
 

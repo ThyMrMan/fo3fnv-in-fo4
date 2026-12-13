@@ -7,8 +7,8 @@ Essential, both Unaggressive. The copy takes FNV's instead: the flags both
 games define alike (Essential, Respawn, PC Level Mult; an NPC's Female and
 Auto-calc too), the level band, and FNV's aggression, confidence, energy,
 morality (from responsibility), assistance and aggro radius as the Skyrim
-side reads them (tes5_import actors_falloutnv). FNV marks an NPC or
-creature placed dead on its record (STARTS_DEAD_FNV); FO4 on the placed
+side reads them (tes5_import actors_falloutnv). FNV loads an NPC or
+creature of base health 0 dead (is_dead_base); FO4 marks the placed
 actor (STARTS_DEAD). An actor whose FNV script resets its health when hit
 (hit_proof_scripts) is Protected: FO4's hit lands before a script's reset.
 FO4 adds its race's (and class's, or level) health to the actor's own
@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from fo4_import.pipeline.export_index import export_records
+from tes5_import.actors.starts_dead import is_dead_base
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 from tes5_import.record_types.actor_common import morality
@@ -47,8 +48,6 @@ BASE_DATA_FLAGS = 0x2 | 0x8 | IS_GHOST | INVULNERABLE
 PROTECTED, UNIQUE = 0x800, 0x20
 #: FO4 ACBS offset of the template flags (u16).
 ACBS_TEMPLATE = 14
-#: FNV record flag of an NPC or creature placed dead (148 of FNV's 150 NPCs named dead; xEdit's Unknown 19).
-STARTS_DEAD_FNV = 0x80000
 #: FO4 ACHR record flag Starts Dead.
 STARTS_DEAD = 0x200
 #: FO4 ACBS offsets: flags, level, calc min, calc max (each after the last).
@@ -139,6 +138,6 @@ def with_actor_data(stats: dict, ai: dict, settings: dict, kept: int, protected:
     return edit
 
 
-def starts_dead(rec: dict) -> int:
-    """FO4's Starts Dead flag when FNV NPC or creature `rec` is placed dead, else 0."""
-    return STARTS_DEAD if int(rec.get('RecordFlags', 0) or 0) & STARTS_DEAD_FNV else 0
+def starts_dead(stats: 'dict | None') -> int:
+    """FO4's Starts Dead flag for a dead base's `stats` (None: a list's), else 0."""
+    return STARTS_DEAD if stats and is_dead_base(stats) else 0

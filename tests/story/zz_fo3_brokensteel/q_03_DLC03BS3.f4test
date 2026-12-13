@@ -1,0 +1,13 @@
+# FNV_DLC03BS3 (source DLC03BS3): 1 stages
+case DLC03BS3
+# start route wait: stage DLC03BS2
+unless GetQuestRunning FNV_DLC03BS3 == 1 | check until 10 GetQuestRunning FNV_DLC03BS3 == 1 | FNV_DLC03BS3 start: the route
+unless GetQuestRunning FNV_DLC03BS3 == 1 | run startquest FNV_DLC03BS3
+check until 10 GetQuestRunning FNV_DLC03BS3 == 1 | FNV_DLC03BS3 start
+check errors | FNV_DLC03BS3 start
+# stage 200 route wait: timer DLC03BS3QuestScript
+unless GetStageDone FNV_DLC03BS3 200 == 1 | check until 60 GetStageDone FNV_DLC03BS3 200 == 1 | FNV_DLC03BS3 stage 200: the route
+unless GetStageDone FNV_DLC03BS3 200 == 1 | run setstage FNV_DLC03BS3 200
+check until 10 GetStageDone FNV_DLC03BS3 200 == 1 | FNV_DLC03BS3 stage 200
+check errors | FNV_DLC03BS3 stage 200
+end

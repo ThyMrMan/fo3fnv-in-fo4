@@ -5,19 +5,21 @@ the Fallout 4 row too; `emit_row` picks it when Fallout 4 is the target.
 Actor values are ActorValue form properties (`target.av_property`) declared
 through `self_type`; behavior-graph events go through PlayAnimation. Where
 Fallout 4 has FO3/FNV's own feature the row uses it (RewardXP is the native
-RewardPlayerXP); the character menus, which Skyrim sends as SKSE mod events,
+RewardPlayerXP, through TES4Polyfill.RewardXP, which traces who gave it); the character menus, which Skyrim sends as SKSE mod events,
 become one custom event from the F3NV_CharacterEvents helper. IsAnimPlaying is the
 anim_playing_falloutnv handler's, not a row. IsPlayerInRegion reads
 the region's watch global (fo4_regions.md#built); GetTalkedToPC the TalkedToPC helper value (fo4_pipeline.md#talked-to-pc);
 IsHardcore, IsAlwaysHardcore and SetHardcore the game's Hardcore quest (fo4_hardcore.md#built);
 IncrementScriptedChallenge the game's challenges quest (fo4_pipeline.md#challenges); the casino
 openers, GetCasinoWinningsLevel and AddCardToPlayer the casino bank (fo4_casino_plan.md#records-built);
-EvaluatePackage ends an NPC chat its new package ends (fo4_pipeline.md#evp-ends-npc-chats).
+EvaluatePackage ends an NPC chat its new package ends (fo4_pipeline.md#evp-ends-npc-chats);
+SendAssaultAlarm records its crime and StopCombatAlarmOnActor ends the player's (fallout_crime_and_aggression.md#how-long).
 
 See: docs/fork/fo4_spikes.md#spike-3-target
 """
 
 from script_convert.command_rows import ACTOR, AV, COMMAND_ROWS, MAP, OBJREF, RAW, Cmd
+from script_convert.constants_falloutnv import ENEMY_LIST
 from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT,
                                    HEALTH_RESET, SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, STANDINGS_PROPERTY,
                                    STANDINGS_SCRIPT, av_property)
@@ -41,6 +43,8 @@ _HARDCORE = ('TES4Hardcore', 'F3NV_Hardcore')
 _CHALLENGES = ('TES4Challenges', 'F3NV_Challenges')
 #: FNV's casino bank (fo4_import/casino/records.py), filled by name; a casino (CSNO) is its F3NV_CasinoData quest.
 _CASINO, _CASINO_DATA = ('TES4Casino', 'F3NV_Casino'), {0: 'F3NV_CasinoData'}
+#: FNV's recipe menu (fo4_import/spike/crafting.py PROPERTY), filled by name; a recipe category is its keyword.
+_RECIPE_MENU = ('TES4RecipeMenu', 'F3NV_RecipeMenu')
 
 
 def _casino_game(game: int) -> Cmd:
@@ -123,7 +127,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
                                       self_type=_av('Health'), flags='zero_arg'),
     'pickidle': Cmd('{ref}.PlayAnimation("{s0}")', ACTOR, defaults={0: 'IdleForceDefaultState'}, flags='zero_arg'),
     'playidle': Cmd('{ref}.PlayIdle({p0})', ACTOR, types={0: 'Idle'}),
-    'rewardxp': Cmd('Game.RewardPlayerXP({i0})'),
+    'rewardxp': Cmd('TES4Polyfill.RewardXP({i0})'),
     'setrestrained': Cmd('TES4Polyfill.Restrain({ref}, {b0})', ACTOR, defaults={0: '0'}),
     'setalert': Cmd('TES4Polyfill.Alert({ref}, {b0})', ACTOR, defaults={0: '0'}),
     'getlos': Cmd('HasDetectionLOS', MAP, flags='actor_only'),
@@ -153,6 +157,7 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'gethasnote': Cmd('Game.GetPlayer().GetItemCount({p0})', types={0: 'Form'}),
     'showbartermenu': Cmd('TES4Polyfill.ShowBarterMenu({ref}, {i0})', ACTOR, flags='actor_only', defaults={0: '0'}),
     'showrepairmenu': Cmd('F3NV_ConditionCalls.ShowRepairMenu({ref})', ACTOR, flags='actor_only', max_args=0),
+    'showrecipemenu': Cmd(f'{_RECIPE_MENU[0]}.Show({{p0}})', types={0: 'Keyword'}, self_type=_RECIPE_MENU),
     'addscriptpackage': Cmd(f'{SCRIPT_PACKAGES_PROPERTY}.Add({{ref}}, {{p0}})', ACTOR, types={0: 'Package'},
                             self_type=SCRIPT_PACKAGES, flags='actor_only'),
     'removescriptpackage': Cmd(f'{SCRIPT_PACKAGES_PROPERTY}.Remove({{ref}})', ACTOR, max_args=0,
@@ -179,6 +184,11 @@ FALLOUT4_ROWS = {COMMAND_ROWS[name]: row for name, row in {
     'showcaravanmenu': Cmd(f'{_CASINO[0]}.OpenCaravan({{ref}}, {{p0}}, {{i1}}, {{f2}})', ACTOR, types={0: 'FormList'},
                            self_type=_CASINO, defaults={1: '0', 2: '0.0'}, flags='actor_only'),
     'addcardtoplayer': Cmd(f'{_CASINO[0]}.AddCard({{ref}})', OBJREF, self_type=_CASINO, flags='zero_arg'),
+    'sendassaultalarm': Cmd(f'{STANDINGS_PROPERTY}.AssaultAlarm({{ref}}, {{a0}}, {{a1}})', ACTOR, types={1: 'Faction'},
+                            defaults={0: 'None', 1: 'None'}, flags='actor_only actor_arg',
+                            self_type=(STANDINGS_PROPERTY, STANDINGS_SCRIPT)),
+    'stopcombatalarmonactor': Cmd('TES4_FalloutCrime.TES4StopAlarm({ref}, TES4PlayerEnemyFactions)', ACTOR,
+                                  self_type=ENEMY_LIST, flags='zero_arg'),
     'gettalkedtopc': Cmd(f'({{ref}}.GetValue({av_property("TalkedToPC")}) != 0.0)', ACTOR,
                          self_type=_av('TalkedToPC'), flags='actor_only zero_arg cmp_bool'),
     'gettalkedtopcp': Cmd(f'({{ref}}.GetValue({av_property("TalkedToPC")}) != 0.0)', ACTOR,

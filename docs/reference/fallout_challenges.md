@@ -109,7 +109,7 @@ and hands it to each plugin's `F3NV_ChallengeSource`, which filters and counts.
 | Left out | scripted 50, acquire list 2, craft 1, Disintegrations 1, Dismembered Limbs 1: **55 of 184 left out, 129 kept** (FNV 103, GRA 21, DM 2, LR 2, OWB 1) | census through `challenges.counting` ✔ |
 | Script commands | UnlockChallenge → `F3NV_Challenges.Unlock`, RemoveRecurringFromChallenge → `StopRecurring`, GetChallengeCompleted → `Completed` | `command_rows_fallout4.py:131–133` ✔ |
 | IncrementScriptedChallenge | **no row**: written as `;NE: TODO:` (134 lines in 95 converted DLC scripts of the last script build) | `D:\F3NV Work\scripts\*` ✔ |
-| RewardXP | `Game.RewardPlayerXP` | `command_rows_fallout4.py:111` ✔ |
+| RewardXP | `TES4Polyfill.RewardXP` (`Game.RewardPlayerXP`) | `command_rows_fallout4.py` ✔ |
 | Progress message | each time progress crosses an Interval (FNV: lands on one); Interval 0 shows none (FNV: every 100) | `F3NV_ChallengeSource.psc` Add ✔ |
 | Completion | state +2, notification, reward cast, Challenges Completed event | `F3NV_ChallengeSource.psc` Complete ✔ |
 

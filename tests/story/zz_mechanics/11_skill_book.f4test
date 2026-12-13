@@ -10,7 +10,7 @@ run stopquest {BrokenSteel.esm:000801}
 run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
 run player.setav health 100000
-run tdetect
+detection off
 run coc FNV_ArlingtonLibrary01
 wait 2
 ready 120

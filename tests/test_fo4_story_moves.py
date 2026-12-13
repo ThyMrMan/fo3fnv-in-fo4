@@ -18,7 +18,11 @@ class World:
     def __init__(self, refs: dict, wall: float = math.inf):
         """`refs`: {FormID hex: (x, y)}; the player starts at 0, 0 facing north."""
         self.me, self.angle, self.refs, self.wall, self.lines, self.track = [0.0, 0.0], 0.0, refs, wall, [], []
-        self.crosshair = lambda: True
+        self.crosshair, self.menus = lambda: True, lambda: []
+
+    def status(self) -> dict:
+        """The open menus, as `menus` gives them now."""
+        return {'menus': self.menus()}
 
     def request(self, cmd: str, text: str = '', command: str = '') -> dict:
         """`form`, `where`, `invoke` (the HUD: whether `crosshair` shows the prompt, name 'Desk') and `console` as
@@ -98,6 +102,15 @@ def test_a_placed_actor_is_found_through_the_build_ledger(tmp_path):
     assert M.Refs(Bridge(), tmp_path).fill('{Fallout3.esm:0309A8} {Fallout3.esm:02EA54}') == '0B2BF4F0 0B02EA54'
 
 
+def test_a_dlcs_made_ids_are_kept_under_its_own_index(tmp_path):
+    """Point Lookout's Desmond (010035B3) is found by his whole id or without its 01; a kept record stays itself."""
+    ledger = Ledger(None)
+    ledger.put(ID, MADE_SITE, ACHR_KEY.format('010035B3'), 0x67AE7A)
+    ledger.put(ID, 'FNV WEAP', 0x01009280, 0xA51C02)
+    found = [M.local_id(tmp_path / 'PointLookout.esm', ledger, oid) for oid in (0x010035B3, 0x35B3, 0x01009280, 0x0101205F)]
+    assert found == [0x67AE7A, 0x67AE7A, 0xA51C02, 0x1205F]
+
+
 def test_a_record_the_game_lacks_fails_the_step(tmp_path):
     """E_NOFORM from the DLL is a case failure."""
 
@@ -128,6 +141,15 @@ def test_walk_has_the_engine_path_the_player_first(monkeypatch, no_console):
     M.walk(world, '0B000001', lambda: None)
     assert world.lines[:3] == ['cgf "Game.SetPlayerAIDriven" 1', 'player.cf "Actor.PathToReference" 0B000001 1.0',
                                'cgf "Game.SetPlayerAIDriven" 0']
+
+
+def test_a_greet_reaching_the_player_mid_walk_ends_it(monkeypatch, no_console):
+    """Butch greets from 150 while the walk aims for 100: once the dialogue menu is up the walk stops, no failure."""
+    world = World({'0B000001': (0.0, 400.0)}, wall=250.0)
+    world.menus = lambda: ['HUDMenu', 'DialogueMenu'] if world.me[1] >= 240 else ['HUDMenu']
+    monkeypatch.setattr(hidden_launch, 'tap_key', world.stride)
+    M.walk(world, '0B000001 100', lambda: None)
+    assert 240 <= world.me[1] < 300
 
 
 def test_an_all_digit_formid_is_the_walks_target_not_its_seconds(monkeypatch, no_console):
@@ -257,6 +279,18 @@ def test_activate_looks_at_the_ref_and_presses_e(monkeypatch, no_console):
     assert not any('.activate' in line for line in world.lines)
 
 
+def test_activate_presses_no_e_into_a_menu_opened_while_aiming(monkeypatch, no_console):
+    """Harkness force-greets while the player aims at him (FO3 MQ03, 2026-12-09): E would answer his menu's first
+    row, so none is pressed.
+    See: docs/fork/fo4_story_tests.md#greeted-while-aiming
+    """
+    world = World({'0B047803': (100.0, 0.0)})
+    pressed = []
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    M.activate(world, '0B047803', lambda: None, lambda: True)
+    assert pressed == [] and 'player.setangle z 90.0' in world.lines
+
+
 def test_activate_looks_across_the_bounds_until_the_prompt_shows(monkeypatch, no_console):
     """CG03's school desk: its bounds' middle is the air between top and seat, so the crosshair shows no prompt
     there; the player looks further into the bounds until it does, then presses E once."""
@@ -287,6 +321,38 @@ def test_activate_keeps_the_middle_when_the_hud_cannot_be_read(monkeypatch, no_c
     monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: None)
     M.activate(world, '0B000001', lambda: None)
     assert sum('setangle x' in line for line in world.lines) == 1
+
+
+def test_no_prompt_anywhere_presses_e_at_the_middle_not_the_last_corner(monkeypatch, no_console):
+    """No spot shows the prompt and the player is on the navmesh already: the last aim is the middle's again, and
+    the player is not moved."""
+    world = World({'0B000001': (100.0, 0.0)})
+    world.crosshair = lambda: False
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: None)
+    M.activate(world, '0B000001', lambda: None)
+    aims = [line for line in world.lines if 'setangle x' in line]
+    assert len(aims) == 28 and aims[-1] == aims[0] and world.me == [0.0, 0.0]
+
+
+def test_no_prompt_stands_on_the_navmesh_and_looks_again(monkeypatch, no_console):
+    """MQ05's intercom: moveto leaves the player on top of it; the prompt shows once the player is on the navmesh
+    below, so E goes from there."""
+    world = World({'0B08536F': (100.0, 0.0)})
+    inner = world.request
+
+    def request(cmd, text='', command=''):
+        """The navmesh move puts the player 50 units south of the intercom."""
+        if command == M.STAND:
+            world.me = [100.0, -50.0]
+        return inner(cmd, text, command)
+
+    world.request = request
+    world.crosshair = lambda: M.STAND in world.lines
+    pressed = []
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    M.activate(world, '0B08536F', lambda: None)
+    assert world.lines.count(M.STAND) == 1 and pressed == [hidden_launch.SCANCODES['e']]
+    assert world.angle == 0.0
 
 
 def test_the_middle_of_a_box_is_turned_by_its_heading():

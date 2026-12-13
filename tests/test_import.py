@@ -7915,11 +7915,12 @@ class TestFalloutAidtTiers:
         assert aidt_tiers(rec) == (3, 4)
 
     def test_aggro_radius_warns_out_to_it_and_attacks_inside_the_guard_mult(self):
-        """FNV warns within the radius and attacks within radius × fGuardPackageAttackRadiusMult; none without it."""
+        """Counted warnings (Warn/Attack) out to the radius, attack within radius × fGuardPackageAttackRadiusMult,
+        Warn no wider than Attack; none without the behavior."""
         from tes5_import.record_types.actors_falloutnv import aggro_radius
         get = {'fGuardPackageAttackRadiusMult': 0.5}.__getitem__
         rec = {'AIDT.AggroRadiusBehavior': '1', 'AIDT.AggroRadius': '700'}
-        assert aggro_radius(rec, get) == (1, (700, 700, 350))
+        assert aggro_radius(rec, get) == (1, (350, 700, 350))
         assert aggro_radius({**rec, 'AIDT.AggroRadiusBehavior': '0'}, get) == (0, (0, 0, 0))
 
     def test_oblivion_scalars_still_bucket(self):

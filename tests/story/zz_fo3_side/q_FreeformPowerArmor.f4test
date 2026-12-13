@@ -1,0 +1,70 @@
+# FNV_FreeformPowerArmor (source FreeformPowerArmor): 4 stages
+case FreeformPowerArmor
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_FreeformPowerArmor == 1 | run startquest FNV_FreeformPowerArmor
+check until 10 GetQuestRunning FNV_FreeformPowerArmor == 1 | FNV_FreeformPowerArmor start
+check errors | FNV_FreeformPowerArmor start
+# stage 10 route talk: info 000612B4
+# stage 10 else talk: info 000612B5
+# stage 10 else talk: info 000612B6
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check wait 5 | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:0001D44F} | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check talk 30 {Fallout3.esm:0001D44F} | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:0001D44F} | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check steer 20 {Fallout3.esm:0001D44F} Can someone in the Citadel train me to wear Power Armor? >> MQ01LyonsPrideA3 || The code is 2-1-6. || You mentioned something about Galaxy News Radio? || Anything else you can tell me about GNR? || Who did you say you were again? || Wow. You guys don't screw around. || I'm sorry about Reddin... || Wait... Who the hell are you people? || Thanks for the assist. I didn't know this place was so dangerous. || So, you guys looking for new recruits? || You sure you're not looking for recruits... || Care to share anything about the Super Mutants? || So... Any thoughts on the Enclave? || What can you tell me about the Lyons' Pride? || Look... I don't think I can do this. You should put the code in. || Ha! No way am I going in there. You do it. || There must be some other way... || The hell with this. This is crazy! | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check heard 60 Sentinel Lyons 000612B4 | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check bye | FNV_FreeformPowerArmor stage 10: talk 1 with Sentinel Lyons
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check run player.moveto {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check wait 5 | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check talk 30 {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check steer 20 {Fallout3.esm:00026C58} Can someone in the Citadel train me to wear Power Armor? >> What do you do here? || Care to share anything about the Super Mutants? || So... Any thoughts on the Enclave? | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check heard 60 Paladin Gunny 000612B5 | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check bye | FNV_FreeformPowerArmor stage 10: talk 2 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check run player.moveto {Fallout3.esm:0001F0C7} | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check wait 5 | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:0001F0C7} | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check talk 30 {Fallout3.esm:0001F0C7} | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check look {Fallout3.esm:0001F0C7} | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check steer 20 {Fallout3.esm:0001F0C7} Can someone in the Citadel train me to wear Power Armor? >> Fine, whatever. Let's get to it. || Great. Thanks for nothing. || That's all I needed. || Do you think you could repair my equipment? || But not everyone agrees? || Well, I'm asking you. Why are you here? || It must be difficult to communicate with the West Coast. || Why, what happened? || You make saving people sound like a bad thing. || He's in charge, so it's his decision, right? || Those sound like pretty good changes to me. || Sorry to have brought it up. || What do you mean by "repercussions"? || Sorry. Never mind. || That's all I wanted to know. || How long have you been here? || Care to share anything about the Super Mutants? || Who built Liberty Prime? Or better yet... why? || Are you in charge of the um... the robot? || Where was Vault 87 again? || So there's a Vault down there, and you've never bothered investigating it? || Don't you know? || Well, I guess it's time to find out. I'll go there myself. || Why are you here in the Capital Wasteland? || Then where's the rest of the Brotherhood? || What kind of changes? || Why is that a sore subject? || You seem to have a pretty small organization. || I'd like to know more about the Brotherhood of Steel. || I'd like to hear what you have to say anyway. || Why are you the wrong person to ask? || There's got to be another way. || So that's it? I'm screwed? || I can handle it. || Why, what's difficult about it? || How do I get through the radiation? | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check heard 60 Scribe Rothchild 000612B6 | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check bye | FNV_FreeformPowerArmor stage 10: talk 3 with Scribe Rothchild
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check until 10 GetStageDone FNV_FreeformPowerArmor 10 == 1 | FNV_FreeformPowerArmor stage 10: the route
+unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | run setstage FNV_FreeformPowerArmor 10
+check until 10 GetStageDone FNV_FreeformPowerArmor 10 == 1 | FNV_FreeformPowerArmor stage 10
+check errors | FNV_FreeformPowerArmor stage 10
+# stage 20 route talk: info 000612DA
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check run player.moveto {Fallout3.esm:000210E6} | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check wait 5 | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check look {Fallout3.esm:000210E6} | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check talk 30 {Fallout3.esm:000210E6} | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check look {Fallout3.esm:000210E6} | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check steer 20 {Fallout3.esm:000210E6} Can someone in the Citadel train me to wear Power Armor? || Would you grant me permission to receive Power Armor training? >> I'd like permission to trade. || Okay, I think I understand. || That's enough about the Outcasts. || Thanks, I guess. || I don't recall asking for sympathy. || Thank you. I'm not sure what to do now that he's gone. || That's all I wanted to know. || Let's talk about something else. || The Super Mutants are coming from Vault 87. It's their breeding ground. || Anything you can tell me about the Super Mutants? || Elder Lyons, we should talk about the Super Mutants. || Anything more you can tell me about the Super Mutants? || What do you know about the Enclave? || So what's the deal with the robot? || Has the Brotherhood ever faced a real challenge? || Has your decision been worth it? || How do your remaining soldiers feel about the Outcasts? || I thought the protection of humanity was a part of the Brotherhood's oaths. || Can you tell me about the Outcasts? || How long have you been here? || If you're just a part of the Brotherhood, where's the rest of it? || Why are you here in the Capital Wasteland? || I'd like to know more about the Brotherhood of Steel. | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check heard 60 Elder Lyons 000612DA | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check bye | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check until 10 GetStageDone FNV_FreeformPowerArmor 20 == 1 | FNV_FreeformPowerArmor stage 20: the route
+unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | run setstage FNV_FreeformPowerArmor 20
+check until 10 GetStageDone FNV_FreeformPowerArmor 20 == 1 | FNV_FreeformPowerArmor stage 20
+check errors | FNV_FreeformPowerArmor stage 20
+# stage 100 route gap: no route
+unless GetStageDone FNV_FreeformPowerArmor 100 == 1 | run setstage FNV_FreeformPowerArmor 100
+check until 10 GetStageDone FNV_FreeformPowerArmor 100 == 1 | FNV_FreeformPowerArmor stage 100
+check errors | FNV_FreeformPowerArmor stage 100
+# stage 200 route talk: info 000612D9
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check run player.moveto {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check wait 5 | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check look {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check talk 30 {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check look {Fallout3.esm:00026C58} | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check heard 60 Paladin Gunny 000612D9 | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check bye | FNV_FreeformPowerArmor stage 200: talk 1 with Paladin Gunny
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | check until 10 GetStageDone FNV_FreeformPowerArmor 200 == 1 | FNV_FreeformPowerArmor stage 200: the route
+unless GetStageDone FNV_FreeformPowerArmor 200 == 1 | run setstage FNV_FreeformPowerArmor 200
+check until 10 GetStageDone FNV_FreeformPowerArmor 200 == 1 | FNV_FreeformPowerArmor stage 200
+check errors | FNV_FreeformPowerArmor stage 200
+end

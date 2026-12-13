@@ -45,6 +45,8 @@ COMPLETE = 'complete'
 COMPLETE_QUEST, FAIL_QUEST = 1, 2
 #: A placed reference's record flags: Persistent (loaded wherever the player is), Initially Disabled.
 PERSISTENT, INITIALLY_DISABLED = 0x400, 0x800
+#: XESP flag: the reference is enabled while its parent is disabled.
+OPPOSITE = 1
 #: The pseudo-stage a StartQuest site reaches, so quest starts ride the same graph as stages.
 START = 'start'
 
@@ -375,6 +377,14 @@ class SourceGame:
         self.fighting_sites += [Setter(kind, owner, block if kind == 'script' else part, '', 'fighting', raw)
                                 for raw, block in find_fighting(text)]
 
+    def switch(self, ref: int) -> int:
+        """The reference keeping `ref` off at the start: itself, or an enable parent up the chain; 0 for none."""
+        seen = set()
+        while ref and ref not in seen and ref not in self.disabled:
+            seen.add(ref)
+            ref = self.parents.get(ref, 0)
+        return ref if ref in self.disabled else 0
+
     def enablers(self, refs) -> list:
         """The sites enabling one of `refs` (FormIDs); stage holds the ref's EditorID."""
         return [site for site in self.enable_sites if self.ref_ids.get(site.stage) in refs]
@@ -447,9 +457,9 @@ class SourceGame:
 
     def _place(self, rec: dict) -> None:
         """Record placed reference `rec` (REFR, ACHR, ACRE) under its base and its EditorID, whether it starts
-        disabled, its enable parent (`parents`) and where it sits (`places`: world, cell, x, y, persistent)."""
+        disabled, its enable parent unless set opposite to it (`parents`) and where it sits (`places`: world, cell, x, y, persistent)."""
         fid, flags = int(rec['FormID'], 16), get_int(rec, 'RecordFlags')
-        if rec.get('XESP.Reference'):
+        if rec.get('XESP.Reference') and not get_int(rec, 'XESP.Flags') & OPPOSITE:
             self.parents[fid] = int(rec['XESP.Reference'], 16)
         if rec.get('NAME'):
             self.placed[int(rec['NAME'], 16)].append(fid)

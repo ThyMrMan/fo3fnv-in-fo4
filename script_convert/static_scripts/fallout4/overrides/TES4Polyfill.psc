@@ -499,6 +499,15 @@ Function TraceWrite(String asKind, String asText) Global
 EndFunction
 
 ; fallout4: new
+Function RewardXP(Int aiAmount) Global
+  {FO3/FNV RewardXP: aiAmount XP to the player, traced with the script stack that gave it.}
+  If Tracing()
+    Debug.TraceStack("TES4TRACE|" + Utility.GetCurrentRealTime() + "|xp|" + aiAmount)
+  EndIf
+  Game.RewardPlayerXP(aiAmount)
+EndFunction
+
+; fallout4: new
 Function ModKarma(GlobalVariable akKarma, Float afAmount) Global
   {FO3/FNV RewardKarma (and a Karma actor value change): the karma global moved by afAmount, traced as its change and new value.}
   If !akKarma
@@ -1905,4 +1914,11 @@ EndFunction
 Function _StampTalker(ObjectReference akSpeakerRef) Global
   {The speaker of a line in the player's dialogue, kept on F3NV_State in one write: two halves on the player were read half-written by a poll, which then cleared them, so the gate never held. See docs/fork/fo4_pipeline.md#gate-speaker}
   SourceState().Talked(akSpeakerRef)
+EndFunction
+
+; fallout4: new
+Bool Function PlayerTalks() Global
+  {Every converted poll pass's dialogue hold (FO3/FNV GameMode stops in the dialogue menu): PlayerIsInDialogue, kept 0.1 s on F3NV_State (StillTalking), so outside a talk a pass reads one property. See docs/reference/fallout_script_timing.md#dialogue-hold}
+  F3NV_State kept = SourceState()
+  Return kept.Talker != None && kept.StillTalking()
 EndFunction

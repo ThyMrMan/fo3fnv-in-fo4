@@ -23,6 +23,7 @@ from fo4_import.base import strings as ST
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.base.source_ids import SourceIds
 from fo4_import.base.writer import FO4PluginWriter
+from fo4_import.spike.derived_stats import WeightSpeed
 from fo4_import.havok import human_clip as HC
 from fo4_import.nif import collision as CO
 from fo4_import.nif import convert_static as CS
@@ -256,7 +257,7 @@ def test_weapon_copy_takes_fnv_stats_and_resolves_template_strings():
     builder = SimpleNamespace(counts={'WEAP': 0}, type_keywords=SimpleNamespace(of=lambda fnv: []), writer=SimpleNamespace(
         derive_formid=lambda site, key: 0x01ABCDEF, add_record=lambda sig, rec: written.append(rec)))
     eq = E.Equipment.__new__(E.Equipment)
-    eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
+    eq.weapon_mods, eq.weight_speed = SimpleNamespace(wire=lambda fnv, subs: subs), WeightSpeed(None, {}, 'falloutnv')
     eq.builder, eq.fnv, eq.vanilla = builder, {}, {'BaseballBat': template}
     eq.by_anim, eq.fired, eq.reach_scale, eq.enchantments = {}, {}, 1.0, {}
     eq.guns = SimpleNamespace(default_only=lambda subs: None)
@@ -291,7 +292,7 @@ def test_melee_weapon_on_fnv_mesh_drops_template_model_and_mods():
                               writer=SimpleNamespace(derive_formid=lambda site, key: 7,
                                                      add_record=lambda sig, rec: written.append(rec)))
     eq = E.Equipment.__new__(E.Equipment)
-    eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
+    eq.weapon_mods, eq.weight_speed = SimpleNamespace(wire=lambda fnv, subs: subs), WeightSpeed(None, {}, 'falloutnv')
     eq.builder, eq.fnv, eq.vanilla, eq.strings = builder, {}, {'RollingPin': template}, {1: b'Rolling Pin'}
     eq.poses = {}
     eq.by_anim, eq.fired, eq.reach_scale, eq.enchantments = {}, {}, 1.0, {}
@@ -373,7 +374,7 @@ def test_fnv_alternate_textures_list_shape_index_and_texture_set():
 def test_copy_puts_a_material_swap_right_after_its_model():
     """The template has no MO2S; the copy writes the swap after MOD2, where vanilla armor has it."""
     eq = E.Equipment.__new__(E.Equipment)
-    eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
+    eq.weapon_mods, eq.weight_speed = SimpleNamespace(wire=lambda fnv, subs: subs), WeightSpeed(None, {}, 'falloutnv')
     eq.strings, eq.vanilla = {}, {}
     template = [(b'EDID', b'X\0'), (b'MOD2', b'old.nif\0'), (b'BOD2', b'\0' * 4)]
     out = eq._copy({'EditorID': 'Y'}, {b'MOD2': b'new.nif\0', b'MO2S': b'\1\0\0\3'}, source=template)
@@ -2302,19 +2303,23 @@ def test_each_crime_tracking_faction_gets_its_crime_count_globals_in_list_order(
 
 def test_the_standings_quest_holds_the_games_disposition_settings_and_npcs_their_charisma(monkeypatch):
     """F3NV_FalloutStandings' disposition properties hold the export's fDisp* settings (one the game lacks stays
-    unset), and a converted NPC's PRPS carries its authored DATA Charisma as FO4's.
+    unset), CrimeDays the exe's iCoolDownTimerSetting 3, and a converted NPC's PRPS carries its authored DATA
+    Charisma as FO4's.
     See: docs/fork/fo4_pipeline.md#disposition
     """
     from fo4_import.spike import npc_skills as NS
     from fo4_import.spike import standings as ST
 
     st = ST.Standings.__new__(ST.Standings)
-    st.doc, st.game, st.reputations = {}, 'fo3', ([], [])
+    st.doc, st.game, st.reputations, st.export_dir = {}, 'fo3', ([], []), Path('missing_export')
     st.settings = {'fDispActorCharBase': '-30.0', 'fDispActorCharMult': '10.0'}
+    st.gmsts = [{'EditorID': 'fSpeechChallengeFailureBase', 'DATA.Value': '5.0'}]
     monkeypatch.setattr(ST, 'amount_table', lambda settings, game: {})
     amounts = st._amounts()
     assert (amounts['DispositionBase'], amounts['DispositionActorMult']) == (('float', -30.0), ('float', 10.0))
     assert 'DispositionPlayerMult' not in amounts
+    assert (amounts['SpeechFailureBase'], amounts['SpeechFailureMult']) == (('float', 5.0), ('float', 50.0))
+    assert amounts['CrimeDays'] == ('int', 3)
     monkeypatch.setattr(NS, 'actor_value_form', lambda name, index: {'Charisma': 0x2C3}.get(name))
     prps = dict(subrecords(NS.with_charisma({'DATA.Charisma': '7'}, 1)(b'')))[b'PRPS']
     assert struct.unpack('<If', prps) == (0x2C3, 7.0)

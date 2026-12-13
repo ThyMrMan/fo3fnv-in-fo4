@@ -76,7 +76,7 @@ ITEM_TYPE_LISTS = {code: f'TES4ItemType{code}' for code in ITEM_TYPE_CODES}
 SHOW_NUMBERS = 9
 
 #: The FormList of factions whose player-enemy flag converted scripts set (TES4_FalloutCrime keeps it).
-_ENEMIES = ('TES4PlayerEnemyFactions', 'FormList')
+ENEMY_LIST = ('TES4PlayerEnemyFactions', 'FormList')
 #: The FormList of every Track Crime faction, which SendAssaultAlarm's assault rule walks.
 _TRACKED = ('TES4TrackCrimeFactions', 'FormList')
 
@@ -158,16 +158,16 @@ FALLOUT_COMMAND_ROWS = {
     #: Fallout's per-faction "player is an enemy" crime flag: Skyrim's, kept readable by TES4_FalloutCrime.
     'getactorfactionplayerenemy': dict(
         emit='TES4_FalloutCrime.TES4AnyEnemy({ref}, TES4PlayerEnemyFactions)', subj='ACTOR',
-        flags='actor_only zero_arg cmp_bool', self_type=_ENEMIES),
+        flags='actor_only zero_arg cmp_bool', self_type=ENEMY_LIST),
     'clearactorsfactionsplayerenemyflag': dict(
         emit='TES4_FalloutCrime.TES4ClearActor({ref}, TES4PlayerEnemyFactions)', subj='ACTOR',
-        flags='actor_only zero_arg', self_type=_ENEMIES),
+        flags='actor_only zero_arg', self_type=ENEMY_LIST),
     'setpcenemyoffaction': dict(emit='TES4_FalloutCrime.TES4SetEnemy({p0}, {i1} != 0, TES4PlayerEnemyFactions)',
-                                types={0: 'Faction'}, self_type=_ENEMIES),
+                                types={0: 'Faction'}, self_type=ENEMY_LIST),
     'clearfactionplayerenemyflag': dict(emit='TES4_FalloutCrime.TES4SetEnemy({p0}, False, TES4PlayerEnemyFactions)',
-                                        types={0: 'Faction'}, self_type=_ENEMIES),
+                                        types={0: 'Faction'}, self_type=ENEMY_LIST),
     'getpcenemyoffaction': dict(emit='TES4_FalloutCrime.TES4IsEnemy({p0}, TES4PlayerEnemyFactions)',
-                                types={0: 'Faction'}, flags='cmp_bool', self_type=_ENEMIES),
+                                types={0: 'Faction'}, flags='cmp_bool', self_type=ENEMY_LIST),
     'getanimaction': dict(
         emit='0', note='{f} - Skyrim has no anim-action read (read as 0)',
         flags='zero_arg'),
@@ -206,7 +206,7 @@ FALLOUT_COMMAND_ROWS = {
     'sendassaultalarm': dict(
         emit='TES4_FalloutCrime.TES4AssaultAlarm({ref}, {a0}, {a1}, TES4TrackCrimeFactions, TES4PlayerEnemyFactions)',
         subj='ACTOR', types={1: 'Faction'}, defaults={0: 'None', 1: 'None'}, flags='actor_only actor_arg',
-        self_type=(_TRACKED, _ENEMIES)),
+        self_type=(_TRACKED, ENEMY_LIST)),
     'getplayerteammate': dict(emit='{ref}.IsPlayerTeammate()', subj='ACTOR',
                               flags='actor_only zero_arg cmp_bool'),
     'rewardxp': dict(emit='Game.GetPlayer().SendModEvent("TESCharacterXP", "", {f0})'),
@@ -284,6 +284,7 @@ FALLOUT_COMMAND_ROWS = {
     'showslotmachinemenuparams': dict(note='{f} {a} - Skyrim has no casino games'),
     'showcaravanmenu': dict(note='{f} {a} - Skyrim has no Caravan', subj='ACTOR'),
     'addcardtoplayer': dict(note='{f} - Skyrim has no Caravan'),
+    'showrecipemenu': dict(note='{f} {a} - Skyrim has no FNV recipes'),
     #: MoveToMarkerWithFade converts to MoveTo, so the fade it waited on never plays. See: docs/fork/script_markers.md#moves
     'isimagespaceactive': dict(emit='0'),
     #: The calling reference's base object is in the list.

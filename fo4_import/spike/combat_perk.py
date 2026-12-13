@@ -1,8 +1,8 @@
 """The hidden perk carrying the source game's combat rules: random critical hits (criticals), weapon skills'
 damage and spread (weapon_skills), sneak attacks (sneak_attacks), the Sneak skill (sneak_skill), trading prices
 (barter), breath (combat_feel.Breath), FNV's armor step (armor_step), healing skills (healing_skills), melee
-damage, speed and poison resistance (derived_stats). The player holds it (F3NV_NewGame, on a new game
-and every load); every NPC and creature record the build writes is given it before the plugin is written (a
+damage, speed and resistances (derived_stats), radiation sickness (radiation_sickness), NPC gun cones (npc_gunfire).
+The player holds it (F3NV_NewGame, on a new game and every load); every NPC and creature record the build writes is given it before the plugin is written (a
 templated actor's comes from its template).
 
 See: docs/fork/fo4_pipeline.md#random-criticals
@@ -20,12 +20,15 @@ from fo4_import.spike.combat_styles import fnv_settings
 from fo4_import.spike.criticals import Criticals
 from fo4_import.spike.derived_stats import SourceStats, ability_effect
 from fo4_import.spike.healing_skills import HealingSkills
-from fo4_import.spike.perks import ENTRY_POINT, PERK_DATA, pack_effect, pack_perk
+from fo4_import.spike.npc_gunfire import NpcSway
+from fo4_import.spike.perks import ENTRY_POINT, PERK_DATA, SEES_CLOAKED, pack_effect, pack_perk
+from fo4_import.spike.radiation_sickness import RadiationSickness
 from fo4_import.spike.requirement_spread import RequirementSpread
 from fo4_import.spike.sneak_attacks import SneakAttacks
 from fo4_import.spike.sneak_skill import SneakSkill
 from fo4_import.spike.weapon_skills import WeaponSkills
 from fo4_import.spike.weapon_stats import bonus_values
+from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 from tes5_import.character_data_falloutnv import game_of
@@ -60,16 +63,19 @@ def combat_rules(builder, helper_index: int) -> tuple:
     """(Criticals, CombatPerk) of `builder`'s build, on FNV's settings read once."""
     settings, game = fnv_settings(builder.export_dir), game_of(str(builder.export_dir))
     criticals, armor = Criticals(builder, settings, helper_index), ArmorStep(builder, settings, helper_index)
-    stats = SourceStats(builder, settings, game, helper_index)
+    stats, sickness = SourceStats(builder, settings, game, helper_index), RadiationSickness(builder, helper_index)
     perk = CombatPerk(builder, (criticals, WeaponSkills(builder, settings, helper_index), SneakAttacks(builder, settings),
                                 RequirementSpread(builder, settings, helper_index), SneakSkill(helper_index),
                                 BarterPrices(settings, helper_index), Breath(settings, helper_index), armor,
-                                HealingSkills(builder, settings, game, helper_index), stats), (stats,))
+                                HealingSkills(builder, settings, game, helper_index), stats, sickness,
+                                NpcSway(builder, settings)), (stats, sickness))
     forms, values = damage_rules(settings, helper_index)
     armor_forms, armor_values = armor.rules()
-    perk.damage_rules = ({**forms, **armor_forms}, {**values, **bonus_values(builder, helper_index), **armor_values,
-                                                     **flee_rules(settings)})
-    perk.settings = settings
+    vats_forms, vats_values = vats_rules(settings, helper_index)
+    perk.damage_rules = ({**forms, **armor_forms, **vats_forms},
+                         {**values, **bonus_values(builder, helper_index), **armor_values, **flee_rules(settings),
+                          **vats_values})
+    perk.settings, perk.weight_speed = settings, stats.weight
     return criticals, perk
 
 
@@ -85,6 +91,17 @@ def damage_rules(settings: dict, helper_index: int) -> tuple:
                    'MaxResist': ('float', settings.get('fMaxArmorRating', 85.0) / 100.0)}
 
 
+def vats_rules(settings: dict, helper_index: int) -> tuple:
+    """({property: FormID}, {property: (kind, value)}) F3NV_NewGame hands F3NV_Combat.SetVatsRules: the source's
+    V.A.T.S. cap and cloaked-target multiplier, FO4's Invisibility and the Enhanced Sensors actor value.
+    See: docs/reference/fallout_vats.md#vats-ours
+    """
+    forms = {'Invisibility': FALLOUT4_ACTOR_VALUE_IDS['Invisibility'],
+             'VatsSeesCloaked': actor_value_form(SEES_CLOAKED, helper_index)}
+    return forms, {'VatsMaxChance': ('float', float(settings.get('fVATSMaxChance', 95.0)) / 100.0),
+                   'VatsStealthMult': ('float', float(settings.get('fVATSStealthMult', 0.5)))}
+
+
 class CombatPerk:
     """The combat rules perk of one build; its entries come from `parts` (each with entries()), the abilities it
     lends from `abilities` (each with ability(): a written spell's FormID or None)."""
@@ -92,6 +109,7 @@ class CombatPerk:
     def __init__(self, builder, parts: tuple, abilities: tuple = ()):
         """Its FormID, fixed before anything names it."""
         self.builder, self.parts, self.abilities, self.damage_rules, self.settings = builder, parts, abilities, ({}, {}), {}
+        self.weight_speed = None
         self.fid = builder.writer.derive_formid(KEY, EDID)
 
     def write(self) -> None:

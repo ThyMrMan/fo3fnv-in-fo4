@@ -12,19 +12,16 @@ import math
 from collections import defaultdict
 
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
-from tools.validate.preflight.quest_source import (GET_IS_ID, INFO_GOODBYE, line_needs, required_speakers,
-                                                    script_bases)
+from tools.validate.preflight.quest_source import INFO_GOODBYE, line_needs, required_speakers, script_bases
 
 #: DIAL flag Top-level: the topic is listed in every talk with a speaker its lines allow.
 TOP_LEVEL = 0x02
 #: The topic a talk opens with: its line is said, not picked.
 GREETING = 'GREETING'
-#: INFO DATA flag Say Once.
-SAY_ONCE = 0x04
 #: The most lines a choice chain holds, from the first pick to the setter's line.
 MAX_DEPTH = 6
-#: The most ways (choice chains) a line's route keeps; a talk tries each in turn.
-WAYS = 3
+#: The most picks from a line its `near` prompts reach back (Doctor Lesko's first meeting takes 7).
+NEAR_DEPTH = 12
 #: Placed references a route keeps (a case uses the first; the rest are for review).
 SHOWN_REFS = 3
 #: An object script's block (first word, lower case) -> the route step that runs it.
@@ -61,7 +58,7 @@ class Routes:
         """Index which lines offer each topic as a choice, which line each follows up, and which bases run each
         script, once."""
         self.source, self.offered, self.followed = source, defaultdict(list), defaultdict(list)
-        self.lines_of, self.found = defaultdict(list), {}
+        self.lines_of, self.found, self.ends = defaultdict(list), {}, {}
         for info in source.infos.values():
             self.lines_of[info.dial].append(info)
             for topic in info.choices:
@@ -75,21 +72,19 @@ class Routes:
         allowed = required_speakers(info.conditions)
         return allowed is None or not speakers or bool(speakers & set(allowed))
 
-    def ways(self, info, speakers: set) -> list:
-        """Up to WAYS distinct (prompt list, what its lines need set first (line_needs), whether it starts at a
-        greeting), shortest first, a player picks from the start of a talk to `info` ([] for a greeting line):
-        along choices of lines `speakers` may say (a greeting is said, never picked), and from a follow-up line to
-        the line it follows (said on, nothing picked); [] when none of MAX_DEPTH reaches it."""
-        queue, seen, found = [[info]], {info.fid}, []
-        while queue and len(found) < WAYS:
+    def way(self, info, speakers: set):
+        """(prompts, what its lines need set first (line_needs)): the shortest picks from the start of a talk to
+        `info` ([] for a greeting line), along choices of lines `speakers` may say (a greeting is said, never
+        picked) and from a follow-up line to the line it follows; None when MAX_DEPTH lines don't reach it."""
+        queue, seen = [[info]], {info.fid}
+        while queue:
             path = queue.pop(0)
-            edid, _type, flags = self.source.dials.get(path[0].dial, ('', 0, 0))
-            greeting = edid.upper() == GREETING
-            way = [self.prompt(i) for i in (path[1:] if greeting else path)]
-            if (greeting or flags & TOP_LEVEL or path[0].dial in self.source.external_topics) and way not in (
-                    w for w, _n, _g in found):
+            greeting = self.greets(path[0])
+            way = [self.shown(i, speakers) for i in (path[1:] if greeting else path)]
+            flags = self.source.dials.get(path[0].dial, ('', 0, 0))[2]
+            if (greeting or flags & TOP_LEVEL or path[0].dial in self.source.external_topics) and all(way):
                 needs = (n for i in path for n in line_needs(i, self.source.quest_fids, self.source.variables))
-                found.append((way, list(dict.fromkeys(needs)), greeting))
+                return way, list(dict.fromkeys(needs))
             picked = len(path) < MAX_DEPTH and not greeting
             steps = [[p] + path for p in self.offered.get(path[0].dial, ())] if picked else []
             steps += [[p] + path[1:] for p in self.followed.get(path[0].fid, ())]
@@ -97,27 +92,57 @@ class Routes:
                 if step[0].fid not in seen and self.says(step[0], speakers):
                     seen.add(step[0].fid)
                     queue.append(step)
-        return found
+        return None
 
-    def opening(self, speakers: set) -> list:
-        """The prompts that get through `speakers`' first-meeting greeting (Say Once, conditioned on the speaker
-        alone, so said before any other) back to the topic list: its shortest choice chain to a line with no
-        choices, follow-ups or Goodbye; [] when there is none."""
-        firsts = [g for t, d in self.source.dials.items() if d[0].upper() == GREETING for g in self.lines_of[t]
-                  if g.flags & SAY_ONCE and g.conditions and all(c[2] == GET_IS_ID for c in g.conditions)
-                  and speakers & set(required_speakers(g.conditions) or ())]
-        queue = [(g, []) for g in firsts]
-        while queue:
-            line, prompts = queue.pop(0)
-            for said in (i for t in line.choices for i in self.lines_of[t] if self.says(i, speakers)):
-                if not (said.choices or said.follow_ups or said.flags & INFO_GOODBYE):
-                    return prompts + [self.prompt(said)]
-                queue += [(said, prompts + [self.prompt(said)])] * (len(prompts) < MAX_DEPTH)
-        return []
+    def greets(self, info) -> bool:
+        """Whether `info` is a greeting."""
+        return self.source.dials.get(info.dial, ('',))[0].upper() == GREETING
+
+    def enders(self, speakers: set) -> list:
+        """The lines only `speakers` say after which the topic list shows: no choices, follow-ups or Goodbye."""
+        if tuple(speakers) not in self.ends:
+            self.ends[tuple(speakers)] = [
+                i for i in self.source.infos.values() if not (i.choices or i.follow_ups or i.flags & INFO_GOODBYE)
+                and speakers & set(required_speakers(i.conditions) or ())]
+        return self.ends[tuple(speakers)]
+
+    def near(self, info, speakers: set) -> list:
+        """[[prompts]] by picks left to `info`: the prompts that say it (or a line it follows), then those whose
+        line offers one of these (a top-level topic: any of enders()), up to NEAR_DEPTH deep; each prompt once.
+        See: docs/fork/fo4_test_layers_plan.md#steer
+        """
+        found, taken, lines, seen = [], set(), [info], {info.fid}
+        while lines and len(found) < NEAR_DEPTH:
+            for line in lines:
+                said_on = [p for p in self.followed.get(line.fid, ()) if p.fid not in seen and self.says(p, speakers)]
+                seen |= {p.fid for p in said_on}
+                lines += said_on
+            picked = [line for line in lines if not self.greets(line)]
+            own = [p for line in picked for p in (self.prompt(line), *self.shown(line, speakers).split(' || ')) if p]
+            found.append([p for p in dict.fromkeys(own) if p not in taken])
+            taken |= set(own)
+            topics = dict.fromkeys(line.dial for line in picked)
+            back = [p for topic in topics for p in self.offered.get(topic, ()) if self.says(p, speakers)]
+            top = any(self.source.dials.get(t, ('', 0, 0))[2] & TOP_LEVEL for t in topics)
+            lines = list({p.fid: p for p in back + self.enders(speakers) * top if p.fid not in seen}.values())
+            seen |= {p.fid for p in lines}
+        return [level for level in found if level]
 
     def prompt(self, info) -> str:
-        """What a player picks to hear `info`: its own prompt, else its topic's name."""
-        return self.source.prompts.get(info.fid) or self.source.topic_names.get(info.dial, '')
+        """What a player picks to hear `info`: its own prompt, else its topic's name ('' for none, or for the
+        editor's placeholder, the topic's EditorID, which no player picks).
+        See: docs/fork/fo4_test_layers_plan.md#placeholder-topics
+        """
+        name = self.source.topic_names.get(info.dial, '')
+        placeholder = name == self.source.dials.get(info.dial, ('',))[0]
+        return self.source.prompts.get(info.fid) or ('' if placeholder else name)
+
+    def shown(self, info, speakers: set) -> str:
+        """`info`'s prompt, then its topic's other `speakers` lines' (`A || B`).
+        See: docs/fork/fo4_test_layers_plan.md#shown-prompts
+        """
+        lines = [info] + [i for i in self.lines_of[info.dial] if i is not info and self.says(i, speakers)]
+        return ' || '.join(dict.fromkeys(text for text in map(self.prompt, lines) if text))
 
     def line(self, owner: str) -> dict:
         """line_route(owner), worked out once; a copy, which the plan fills in."""
@@ -132,21 +157,21 @@ class Routes:
         return dict(self.found[script, block])
 
     def line_route(self, owner: str) -> dict:
-        """The route to line `owner` (hex): the placed speakers, whether every one starts disabled, the speaker's
+        """The route to line `owner` (hex): the placed speakers, whether every one starts disabled (the first one's
+        switch, itself or an enable parent, in `enable`), the speaker's
         display name, the prompts to pick (None when no chain reaches its topic), the objectives that way's lines
-        need (`needs`) and the other ways' prompts (`more`); {} for an unknown line."""
+        need (`needs`) and the prompts by how near they bring a talk to it (`near`); {} for an unknown line."""
         info = self.source.infos.get(int(owner, 16))
         if info is None:
             return {}
         bases = required_speakers(info.conditions) or []
-        ways, opened = self.ways(info, set(bases)), self.opening(set(bases))
+        prompts, needs = self.way(info, set(bases)) or (None, [])
         names = [self.source.display_names.get(b) for b in bases if self.source.display_names.get(b)]
         refs = [r for b in bases for r in self.source.placed.get(b, ())]
-        more = [way for way, _n, _g in ways[1:]] + [opened + way for way, _n, greeting in ways
-                                                     if opened and not greeting and way[:len(opened)] != opened]
-        return {'refs': hexes(refs), 'disabled': bool(refs) and all(r in self.source.disabled for r in refs),
-                'name': names[0] if names else '', 'prompts': ways[0][0] if ways else None,
-                'needs': ways[0][1] if ways else [], 'more': more}
+        off = [self.source.switch(r) for r in refs]
+        return {'refs': hexes(refs), 'disabled': bool(refs) and all(off), 'name': names[0] if names else '', 'prompts': prompts, 'needs': needs,
+                'near': [] if prompts is None else self.near(info, set(bases))} | (
+                    {'enable': hexes(off[:1])[0]} if refs and all(off) else {})
 
     def script_route(self, script: str, block: str) -> dict:
         """The route of object script `script`'s `block`: its step (None when a player can't run that block; the
@@ -163,9 +188,9 @@ class Routes:
                  'bases': hexes(bases)}
         route |= {'actor': rest.strip()} if word.lower() in BLOCK_STEPS and not player else {}
         if step and refs:
-            enable = [r for r in (refs[0], self.source.parents.get(refs[0])) if r in self.source.disabled]
+            off = self.source.switch(refs[0])
             goto, controls = self.goto(refs[0]), self.fighting(refs[0]) if step in FIGHTING_STEPS else {}
-            route |= ({'goto': goto} if goto else {}) | ({'enable': hexes(enable)[0]} if enable else {})
+            route |= ({'goto': goto} if goto else {}) | ({'enable': hexes([off])[0]} if off else {})
             route |= {'controls': controls} if controls else {}
         return route
 

@@ -71,6 +71,8 @@ SEGMENT_CELLS = 4
 NO_PARENT = 0xFFFFFFFF
 #: Vanilla's skirt depth per level step, world units (Commonwealth tiles: 1,000 at level 4 to 4,000 at 32).
 SKIRT_STEP = 1000
+#: How far under the water the flat land of an all-water tile lies (Far Harbor's open sea: land 0, water 450).
+SEA_DEPTH = 450
 #: Environment variable that, set to 1, builds the land of every tile from its cells' LAND (terrain_land).
 FROM_LAND_ENV = 'F3NV_TERRAIN_FROM_LAND'
 
@@ -212,6 +214,17 @@ def hang_skirts(pos: np.ndarray, uv: np.ndarray, tris: np.ndarray, level: int, l
     return pos[used], np.concatenate([uv, uv[hung]])[used], tris.reshape(-1, 3)
 
 
+def sea_floor(pos: np.ndarray, tris: np.ndarray, level: int) -> tuple:
+    """(positions, uvs, triangles), laid out as FNV's, of the flat land under an all-water tile: FNV collapses such
+    a tile's land `tris` onto one point of the water's surface, vanilla keeps a sheet SEA_DEPTH under it.
+    See: docs/fork/fo4_pipeline.md#all-water-tiles
+    """
+    corner = np.array([(0, 0), (1, 0), (0, 1), (1, 1)], float)
+    floor = np.full(4, pos[tris][..., 2].min() - SEA_DEPTH)
+    return (np.column_stack([corner * level * CELL, floor]), np.column_stack([1 - corner[:, 0], corner[:, 1]]),
+            np.array([(0, 1, 2), (1, 3, 2)]))
+
+
 def tile_units(pos: np.ndarray, tris: np.ndarray, level: int) -> tuple:
     """(half-float tile-unit positions, the triangles with area in them)."""
     local = (pos / level).astype(np.float16).astype(float)
@@ -288,7 +301,10 @@ def btr(path: Path, level: int, textures: tuple) -> bytes:
     data = read_tile(path)
     pos, uv, tris = land_shape(data)
     origin = tile_origin(pos, path)
-    pos, uv, tris = with_skirts(pos - origin, uv, tris, level)
+    pos = pos - origin
+    if not seen_area(pos, tris).any():
+        pos, uv, tris = sea_floor(pos, tris, level)
+    pos, uv, tris = with_skirts(pos, uv, tris, level)
     local, tris = tile_units(pos, tris, level)
     return _tile(local, 1 - uv, tris, level, textures, _water_blocks(data, level, 4, origin))
 

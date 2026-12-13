@@ -977,17 +977,46 @@ resolved statically.
 Creatures share the rule: `creature_health_offset` pins a 0 pool at −32768,
 and their refs get the same flag.
 
-<a id="fallout-starts-dead"></a>**FO3/FNV mark the corpse on its base.** The
-note here used to say Fallout authors the flag on the reference, and its refs
-were left as exported. No FNV ACHR carries `0x200` (xEdit lists only
-Persistent, Initially Disabled and No AI Acquire for it); the mark is NPC_/CREA
-record flag bit 19 (`0x80000`, xEdit "Unknown 19"). In FalloutNV.esm 280 bases
-carry it: 218 are named `...Dead...` and the rest are corpses too (Nipton's
-mayor, the booby-trapped NCR troopers, an ambushed ranger); only 3 `Dead`-named
-bases lack it. Their 399 placements now get Starts Dead, the resurrect rule
-above included. Before, every one loaded alive: the second played run "killed"
-a Bright Follower and a Wastelander in the Goodsprings cave, which were
-corpses, and each paid kill XP.
+<a id="fallout-starts-dead"></a>**FO3/FNV: a corpse is a base with health 0,
+as in Oblivion.** No Fallout ACHR carries `0x200`. `Fallout3.exe` loads a
+reference dead (`FUN_00760ed0`) when its base health (`FUN_00714f70`) is 0 or
+less (`FUN_00762120`). Health follows the actor's stats template; a leveled
+list as template means alive.
+
+This note used to name NPC_/CREA record flag bit 19 (`0x80000`, xEdit "Unknown
+19") as the mark. Nearly every corpse has it, but so do living people, and no
+reader of it in the exe (`0x57c760`) kills. The flag made corpses of Shorty,
+Mother Maya, Sister, The Pitt's arena fighters, ED-E, Fisto, the Freeside
+vagrant, three Great Khans and Old World Blues' robots. Shorty being dead from
+the start also gave Big Town's Dusty and Flash their "I tried to rescue your
+friends" greeting.
+
+Asked of both original games with `GetDead` (2026-12-12, one or two placements
+per affected base, 62 in Fallout 3 and 36 in New Vegas, 8 of those not
+loaded): every base with health 0 was dead, flag or not; every flagged base
+with health was alive, but for those [a script kills](#scripted-corpses). Placed actors whose state changes:
+
+| Plugin | Now alive | Now dead |
+|---|---|---|
+| Fallout3 | 73 | 0 |
+| Anchorage | 1 | 0 |
+| ThePitt | 9 | 0 |
+| PointLookout | 0 | 3 |
+| Zeta | 1 | 3 |
+| BrokenSteel | 21 | 0 |
+| FalloutNV | 11 | 13 |
+| OldWorldBlues | 24 | 0 |
+| LonesomeRoad | 9 | 0 |
+
+Dead Money and Honest Hearts do not change.
+
+<a id="scripted-corpses"></a>**Some Fallout 3 corpses are killed by a script.**
+The `...DISMEMBER`, `MS06...DEAD` and `DeadSuperMutant2Melee` super mutants
+(10 to 250 health) load alive, then an invisible `GenericDismemberment...`
+activator beside each kills its linked reference in `OnLoad`
+(`GenericBipedHeadDismembermentSCRIPT`: `linkedRef.killactor linkedRef 1`). The settler
+`FFEU04NPC1` runs such a script on itself.
+Ours converts to `Kill(linkedRef)`; the severed body part is not converted.
 
 ## <a id="hair-color"></a>Hair color: a generated CLFM per authored RGB
 

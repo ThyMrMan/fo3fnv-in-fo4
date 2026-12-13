@@ -16,7 +16,7 @@ import struct
 from fo4_import.base.source import plugin_name
 from fo4_import.base.support_records import pack_event_quest, pack_global, pack_story_node
 from fo4_import.base.vmad import object_scripts
-from fo4_import.pipeline.export_index import setting
+from fo4_import.pipeline.export_index import own_records, setting
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.level_health import LEVEL_CAP
@@ -85,10 +85,17 @@ class Leveling:
                                  CAP_PRIORITY)
 
     def write(self, rules: int) -> None:
-        """Write the cap globals and the level-up event quest handing IncreaseLevel to rules quest `rules`."""
-        cap = setting(self.builder.export_dir, *LEVEL_CAP)
-        writer = self.builder.writer
-        writer.add_record('GLOB', pack_global(self.ids['max'], 'FNV_MaxCharacterLevel', 'l', cap, CONSTANT))
+        """Write the cap globals and the level-up event quest handing IncreaseLevel to rules quest `rules`. A DLC
+        overrides the master's FNV_MaxCharacterLevel only when it sets iMaxCharacterLevel itself, as its GMST would:
+        the global then counts as a record it holds (builder.held), which master_overrides keeps.
+        See: docs/reference/fallout_leveling.md#cap
+        """
+        export_dir, writer = self.builder.export_dir, self.builder.writer
+        cap = setting(export_dir, *LEVEL_CAP)
+        own = self.ids['max'] >> 24 == writer.own_index
+        if own or any(r.get('EditorID') == LEVEL_CAP[0] for r in own_records(export_dir, 'GMST')):
+            writer.add_record('GLOB', pack_global(self.ids['max'], 'FNV_MaxCharacterLevel', 'l', cap, CONSTANT))
+            self.builder.held.add(self.ids['max'])
         writer.add_record('GLOB', pack_global(self.ids['cap'], 'FNV_LevelCap', 'l', cap))
         writer.add_record('QUST', pack_event_quest(self.ids['event'], 'FNV_LevelUpEvent', LEVEL_EVENT,
                                                    object_scripts([(EVENT_SCRIPT, {'Rules': rules}, {})])))

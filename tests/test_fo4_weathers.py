@@ -52,6 +52,18 @@ def test_a_climate_keeps_its_weather_lists_globals_and_fo4s_moon(monkeypatch):
     assert subs[b'TNAM'][5] == 0x43
 
 
+def test_a_weather_only_a_script_names_gets_its_id_now_and_is_written_after_the_worlds(monkeypatch):
+    """A Weather property (any case) reserves its weather's FormID; write_queued writes it; an unknown name is None."""
+    monkeypatch.setattr(WT, '_fnv_names', lambda: {'nvwastelandclearwindy': 0x11E6E2})
+    made = []
+    monkeypatch.setattr(WT, 'fnv_weather', lambda builder, w: made.append(w))
+    builder = SimpleNamespace(queued_weathers=set(), fnv_id=lambda fid: fid + 0x1000000)
+    assert WT.named(builder, 'NVWastelandClearWindy') == 0x111E6E2
+    assert WT.named(builder, 'NoSuchWeather') is None and made == []
+    WT.write_queued(builder)
+    assert made == [0x11E6E2]
+
+
 def test_fnvs_weather_override_flag_passes_through(monkeypatch):
     """Hidden Valley's `SetWeather HVDustStorm 1` overrides (released by ReleaseWeatherOverride); without it, not."""
     monkeypatch.setenv(TARGET_ENV, FALLOUT4)

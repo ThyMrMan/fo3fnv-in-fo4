@@ -161,6 +161,24 @@ def test_washmontop_s_far_tile_lands_in_vanilla_s_tile_units():
     assert np.isfinite(pos).all() and pos[:, :2].min() == 0 and pos[:, :2].max() == 4096
 
 
+def test_an_all_water_tile_keeps_flat_land_under_its_water():
+    """FNV's all-water land, every triangle collapsed onto one point of the water, becomes a sheet facing up over the
+    whole tile 450 under it, with skirts and the tile's UVs: never a shape with no triangles."""
+    pos, tris = np.array([(0, 0, -1700), (16384, 16384, -14098)], float), np.zeros((4, 3), int)
+    pos, uv, tris = T.sea_floor(pos, tris, 4)
+    assert (T.seen_area(pos, tris) > 0).all() and T.seen_area(pos, tris).sum() == 2 * 16384 ** 2
+    assert set(pos[:, 2]) == {-2150.0} and np.allclose(uv, np.stack([1 - pos[:, 0] / 16384, pos[:, 1] / 16384], axis=1))
+    pos, _, tris = T.with_skirts(pos, uv, tris, 4)
+    assert len(tris) == 10 and set(pos[:, 2]) == {-2150.0, -3150.0}
+
+
+def test_a_shape_without_triangles_carries_no_vertex_data():
+    """No triangles: no vertices either, so the data size is 0."""
+    vertex = {'position': (0.0, 0.0, 0.0), 'bitangent_x': 0, 'uv': (0.0, 0.0)}
+    fields = T._shape(1, np.zeros((1, 3)), np.zeros((0, 3), int), 4, 2, (T.VERTEX_DESC, [vertex]))
+    assert struct.unpack('<IHI', T.pack_tri_shape(fields)[-10:]) == (0, 0, 0)
+
+
 def test_segments_trailer_is_vanilla_s():
     """16 segments, start index 3 x the first triangle, an empty segment at 0, no parent (commonwealth.4.-12.-16)."""
     counts = np.zeros(16, int)
@@ -186,6 +204,7 @@ def test_lake_mead_tile_carries_land_and_vanilla_s_water_node():
     """Land, then the WATER node laid out as vanilla's: half-float positions only, flat at Lake Mead's 2600 with the
     skirts gone, vanilla's effect shader, cut into 16 cell segments each holding only its cell's triangles."""
     nif = F.read(T.btr(LAKE_MEAD, 4, ('d.dds', 'n_msn.dds')))
+    assert len(nif.blocks[1][1]['triangles']) == 10
     assert [k for k, _ in nif.blocks][4:] == WATER_NODE and nif.strings == ['chunk', 'Land', '', 'WATER']
     assert nif.blocks[0][1][-20:] == struct.pack('<5I', 2, 1, 4, 9, 1)
     assert nif.blocks[4][1][-16:] == struct.pack('<4I', 1, 5, 7, 1)

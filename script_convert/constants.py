@@ -318,7 +318,7 @@ _RECORD_TYPE_PAPYRUS = {
     'WEAP': 'Weapon', 'ARMO': 'Armor', 'BOOK': 'Book',
     'ALCH': 'Potion', 'INGR': 'Ingredient', 'LIGH': 'Light',
     'MISC': 'MiscObject', 'KEYM': 'Key', 'AMMO': 'Ammo', 'NOTE': 'Book', 'REPU': 'FormList',
-    'CHIP': 'MiscObject', 'CMNY': 'MiscObject', 'CCRD': 'MiscObject',
+    'CHIP': 'MiscObject', 'CMNY': 'MiscObject', 'CCRD': 'MiscObject', 'IMOD': 'MiscObject',
     # TES4-only item types, typed by what the IMPORTER writes them as (measured
     # over Morrowind_ob: 565 CLOT -> ARMO, 22 APPA -> MISC).  Leaving them
     # unmapped fell through to the 'ObjectReference' default, which is not a
@@ -799,7 +799,7 @@ FALLOUT4_HELPER_AVS = {
     'Dehydration': 0x823, 'Hunger': 0x824, 'SleepDeprivation': 0x825, 'DialogueDone': 0x826,
     'MajorCrimes': 0x827, 'MinorCrimes': 0x828, 'Disposition': 0x829, 'DispositionMod': 0x82A, 'BarterShift': 0x82B,
     'DTExplosives': 0x840, 'DTMeleeWeapons': 0x841, 'DTUnarmed': 0x842, 'DTGuns': 0x843, 'DTEnergyWeapons': 0x844,
-    'SkillPointsBonus': 0x845,
+    'SkillPointsBonus': 0x845, 'VatsSeesCloaked': 0x846,
 }
 #: Helper actor values whose default is not 0: Fatigue, an average FNV NPC's (docs/fork/fo4_pipeline.md#fatigue).
 FALLOUT4_HELPER_AV_DEFAULTS = {'Fatigue': 200.0}

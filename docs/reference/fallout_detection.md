@@ -20,7 +20,7 @@ Fallout3.esm override the same ones.
 |---|---|---|
 | Only high-process actors detect. Each run tests the player first, then every actor in the high-process list. | `HighProcess::RunDetection` 0x8e40d0 (`fallout/ai/highprocess.cpp:2323`) | ✔ |
 | Nothing runs during a fade, for a disabled or ghost actor, or one 8192 units or more from the player. | same | ✔ |
-| Runs every fDetectionTimerSetting **0.3 s** (plus the elapsed time out of combat). | `ReduceDetectionTimer` 0x8e40a0 | ✔ |
+| Runs every fDetectionTimerSetting **0.3 s** (plus the elapsed time out of combat). The decomp misnames the timer: field +0x2F8 (`m_fSocialTalkDelay`) counts down by the frame time (0x8e40a0, named `ResetDetectionState`) and `RunDetection` resets it to setting 922, which `fnv_names --setting` resolves to fDetectionTimerSetting 0.3 (no plugin sets it; Fallout3.exe's default is also 0.3). | 0x8e40a0, `highprocess.cpp:3057–3066` | ✔ |
 | In combat, enemies go through the combat detection lists instead; the player is checked on 2 of every 12 runs (a 12-slot table at 0x11a3780). | `EvaluateCombatDetectionLists` 0x9031b0, 0x8ffe10 | ✔ code; ◇ the table's meaning |
 | Targets beyond fSneakMaxDistance **2500 (1500)** are skipped; outdoors the limit doubles (a hard-coded 2.0). Within 2 units: score 100. | `RunDetection` | ✔ |
 | Each detector keeps a record per target: level enum (`LOST 0, UNSEEN 1, NOTICED 2, SEEN 3`), score, last-seen position and time, line of sight. Only 0 and 3 are ever written (3 when the score > fSneakSeenMin 0); the record against the player is made with 0. The GECK wiki's GetDetectionLevel page saw only 0 and 3. | `processlists_actor_enums.h:360`, `FindDetectionRecord`, `GetDetectionLevelAgainstActor` | ✔ |
@@ -107,7 +107,7 @@ Settings: exe default / **Fallout4.esm** value where it differs.
 
 | Rule | Source | Mark |
 |---|---|---|
-| Each actor's AI update schedules its next detection pass at a random interval between fDetectionUpdateTimeMin **1 s** and Max **2 s** (2.5–5 s when a global "complex" flag at 0x32dd0fc is set). | 0xd129b1 | ✔; ◇ the flag |
+| Each actor's AI update schedules its next detection pass at a random interval between fDetectionUpdateTimeMin **1 s** and Max **2 s** (2.5–5 s when a global "complex" flag at 0x32dd0fc is set). The pass (0xd0c6b0) runs when the interval has passed and a per-frame budget allows it (0x6febd0: a count below a limit, both in the object at 0x3217490), so a shorter interval cannot run more passes a frame than that limit. Both pairs are game settings (no INI section), read only here. | 0xd129a5–0xd12a2a | ✔; ◇ the flag |
 | Two channels per target, **visual and sound**, each an int16 (ceil of the score; 0 stored as −1; −1000 without an entry). Detected = either channel ≥ 1. Entries unrefreshed for fDetectionStateExpireTime 30 s are dropped. | 0xc97060, 0xc97190, 0xc98979, 0xd28f4d | ✔ |
 | Range = fSneakMaxDistance **4096** × fSneakExteriorDistanceMult 1.25 outdoors × fSneakTargetObservedDistanceMult 1.25 for the group's observed target × fSneakFlyingDistanceMult 3 for fliers × detection size (0.5/1/1.5/2, above 1 only) × fDetectionCombatNonTargetDistanceMult 0.75 for an in-combat detector's non-target. Distance counts height at fDetectionDistanceHeightMult 0.25. | 0x6c8350, 0xcc0254, 0xcc0379 | ✔ |
 | Sneak meter: out of combat, DETECTED when anyone's level on the player is > 0, else HIDDEN; in combat, DANGER while a combat group knows where the player is, CAUTION once every group has lost the player for fCombatDetectionLostTimeLimit 10 s. | 0xd70034–0xd7020d, 0xed2ca0 | ✔ |
@@ -161,17 +161,39 @@ sound = fSneakSoundBaseValue −20 + fSneakSoundsMult 1 × s × N × (100 − De
 | `GetAlarmed` is 1 while the current package's procedure type is 0x15. | eval 0x59cd90 | ✔ |
 | Force greet packages | not read | — |
 
-## Side by side, and what we convert
+## <a id="ours"></a>Side by side, and what we convert
+
+The settings both engines read at the same place in the score are carried
+from the source game (`sneak_skill.DETECTION`, written by
+`combat_feel.CARRIED`; values from FalloutNV.exe and the master, the same in
+Fallout3.esm and FalloutNV.esm). Each FO4 reader below was found with
+`skyrim_xref.py --setting-xref`: all sit in the detection functions
+0x6c8350, 0x6c8580, 0x6c8770 and the scheduler 0xd12a01 ✔.
+
+| Setting (FO4) | Source | FNV / FO3 | FO4 | Where both read it |
+|---|---|---|---|---|
+| fDetectionUpdateTimeMin, Max | fDetectionTimerSetting | 0.3, 0.3 | 1, 2 (exe) | the wait between passes |
+| fSneakMaxDistance | same | 2500 | 4096 | R |
+| fSneakExteriorDistanceMult | same | 2 | 1.25 | R outdoors |
+| fSneakSoundLosMult | same | 0.1 | 0.4 | sound without line of sight |
+| fSneakRunningMult | same | 1.5 | 2 | movement noise while running |
+| fSneakLightMoveMult, LightRunMult | same | 0.01, 0.2 | 0.2, 0.4 (exe) | 1 + moving × a + running × b on the light term |
+
+Not carried, because the two formulas differ around them: the light
+multiplier and offset (FNV (offset + light) × 1.4; FO4 min(light, cap) ×
+0.33 or 0.5 + 15, and how FO4's light level compares with FNV's was not
+read), the base values (−35 against −20 per channel), movement noise's
+weight base (FNV boot weight, FO4 equipped weight) and the action noise.
 
 | Rule | FO3 / FNV | Fallout 4 | Ours |
 |---|---|---|---|
-| How often | every 0.3 s | every 1–2 s | FO4's (no setting converted) |
-| Range | 2500 (×2 outdoors: 5000) | 4096 (×1.25 outdoors: 5120) | FO4's |
+| How often | every 0.3 s | every 1–2 s | the source's 0.3 s (within FO4's per-frame budget) |
+| Range | 2500 (×2 outdoors: 5000) | 4096 (×1.25 outdoors: 5120) | the source's, times FO4's own extra terms (observed target, fliers, size, in-combat non-target) |
 | Result | one score; noticed > −20, seen > 0; only 0 or 3 stored | visual and sound channels; detected at ≥ 1 on either | FO4's |
 | Sneaker's side | Sneak skill (+ level and new-player bonuses, armor penalty in FNV) | 5 × Agility + Sneak AV | FNV's skills are helper-plugin actor values (`spike/character.py`); FNV's `Sneak` maps to helper AV 0x81B (`script_convert/constants.py` `FALLOUT4_HELPER_AVS`). FO4's Sneak AV is the formless **0x37F** (index 0xC3 + 0x2BC, 0x6fd272), read at 0xcc087b with perk entry 0x39 at 0xcc08b1; no Fallout4.esm record or field touches it and we write none, so the player sneaks on 5 × Agility plus FO4 perks ✔ |
 | Detector's side | Perception lerp 10–90 | same lerp, same values | — |
-| Light | × fSneakLightMult 1.4 (cap 100 under Night Eye; no other cap read) | × 0.5 out / 0.33 in, + 15, cap 150 | FO4's |
-| Movement noise | boot weight 14 + body armor weight; running × 2 | 12 + 0.5 × equipped weight; running × 2 | FO4's |
+| Light | × fSneakLightMult 1.4 (cap 100 under Night Eye; no other cap read) | × 0.5 out / 0.33 in, + 15, cap 150 | FO4's, with the source's movement terms |
+| Movement noise | boot weight 12 + 0.5 × body armor weight; running × 1.5 (master values) | 12 + 0.5 × equipped weight; running × 2 | FO4's weight term, the source's running × 1.5 |
 | Hostile on detection | combat list when noticed (> −20) and hostile | `ShouldAttack` (0xc7b260): reaction Neutral 0 / Enemy 1 / Ally 2 / Friend 3; Unaggressive attacks an Enemy only when a target flag (+0x43c bit 15 ◇ meaning) is set, Aggressive an Enemy, Very Aggressive an Enemy or Neutral; once hostile, anyone not Ally or Friend; teammates and commanded actors judge through their leader; guards check the player's crime; perk entry 7 can override; result cached ✔ code (◇ Frenzied is handled elsewhere) | Aggression, Confidence, Assistance, Aggro Radius from AIDT (`actor_data`, `aidt_tiers`, `aggro_radius`) |
 | `GetDetectionLevel` | 0 or 3 | absent | `IsDetectedBy × 3` (`script_convert/command_rows.py:990`) |
 | `GetDetected` | score > 0 | either channel > 0 | `IsDetectedBy`; the sneak-attack perk tests `GetDetected` (`sneak_attacks.sneaking`) |
@@ -180,9 +202,11 @@ sound = fSneakSoundBaseValue −20 + fSneakSoundsMult 1 × s × N × (100 − De
 
 ## Summary for the run session
 
-- FO4 rechecks detection every 1–2 s, FNV every 0.3 s: a converted NPC
-  notices, and reacts to, a target up to several seconds later. Measurable
-  in any ambush or sneak case as time from line of sight to `OnCombatStateChanged`.
+- FO4 rechecks detection every 1–2 s, FNV every 0.3 s. **Carried** (D70):
+  our plugins set FO4's interval to 0.3 s, and the range, unseen-sound and
+  movement settings to the source's ([what we convert](#ours));
+  `zz_mechanics/15_detection.f4test` checks the values in game. The timing
+  itself is not measured: the story harness polls once a second.
 - FO4 lets the player sneak on Agility (5 per point) and the Sneak AV; FNV
   on the Sneak skill. Our Sneak skill feeds nothing in FO4's detection: a
   low-Agility FO3 character with high Sneak is easier to spot than in TTW.

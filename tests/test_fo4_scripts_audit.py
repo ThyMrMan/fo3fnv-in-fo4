@@ -83,12 +83,12 @@ def test_a_fallout4_quest_poll_counts_its_live_delay_after_a_pause(fallout4):
 
 def test_a_poll_pass_skips_while_the_last_runs_and_every_return_ends_it(fallout4):
     """A pass that starts while the last still runs returns after the insurance arm; the body's return and the
-    menu hold and the end of the pass all clear the mark. See docs/fork/performance.md#poll-overlap."""
+    menu and dialogue holds and the end of the pass all clear the mark. See docs/fork/performance.md#poll-overlap."""
     src = 'scn T\nshort b\nbegin GameMode\n  if b\n    return\n  endif\n  set b to 1\nend\n'
     out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Quest', 'T')
     event = out.split('Event OnTimer(')[1].split('EndEvent')[0]
     assert event.index('StartTimer(5.0)') < event.index('If TES4_PassStarted > 0.0') < event.index('b = 1')
-    assert event.count('TES4_PassStarted = 0.0') == 3
+    assert event.count('TES4_PassStarted = 0.0') == 4
     assert 'Float TES4_PassStarted = 0.0' in out
 
 

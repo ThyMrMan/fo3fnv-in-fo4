@@ -1,0 +1,41 @@
+# FNV_DLC04FF05 (source DLC04FF05): 6 stages
+case DLC04FF05
+# start route gap: no route
+unless GetQuestRunning FNV_DLC04FF05 == 1 | run startquest FNV_DLC04FF05
+check until 10 GetQuestRunning FNV_DLC04FF05 == 1 | FNV_DLC04FF05 start
+check errors | FNV_DLC04FF05 start
+# stage 30 route gap: no route
+unless GetStageDone FNV_DLC04FF05 30 == 1 | run setstage FNV_DLC04FF05 30
+check until 10 GetStageDone FNV_DLC04FF05 30 == 1 | FNV_DLC04FF05 stage 30
+check errors | FNV_DLC04FF05 stage 30
+# stage 40 route gap: no route
+unless GetStageDone FNV_DLC04FF05 40 == 1 | run setstage FNV_DLC04FF05 40
+check until 10 GetStageDone FNV_DLC04FF05 40 == 1 | FNV_DLC04FF05 stage 40
+check errors | FNV_DLC04FF05 stage 40
+# stage 60 route take: object script DLC04FF05dentalCapsuleSCRIPT
+unless GetStageDone FNV_DLC04FF05 60 == 1 | check run player.additem {PointLookout.esm:01006AB6} 1 | FNV_DLC04FF05 stage 60: the route
+unless GetStageDone FNV_DLC04FF05 60 == 1 | check until 10 GetStageDone FNV_DLC04FF05 60 == 1 | FNV_DLC04FF05 stage 60: the route
+unless GetStageDone FNV_DLC04FF05 60 == 1 | run setstage FNV_DLC04FF05 60
+check until 10 GetStageDone FNV_DLC04FF05 60 == 1 | FNV_DLC04FF05 stage 60
+check errors | FNV_DLC04FF05 stage 60
+# stage 70 route wait: timer DLC04FF05script
+unless GetStageDone FNV_DLC04FF05 70 == 1 | check until 60 GetStageDone FNV_DLC04FF05 70 == 1 | FNV_DLC04FF05 stage 70: the route
+unless GetStageDone FNV_DLC04FF05 70 == 1 | run setstage FNV_DLC04FF05 70
+check until 10 GetStageDone FNV_DLC04FF05 70 == 1 | FNV_DLC04FF05 stage 70
+check errors | FNV_DLC04FF05 stage 70
+# stage 85 route wait: object script DLC04FF05protectronProdSCRIPT
+unless GetStageDone FNV_DLC04FF05 85 == 1 | check until 60 GetStageDone FNV_DLC04FF05 85 == 1 | FNV_DLC04FF05 stage 85: the route
+unless GetStageDone FNV_DLC04FF05 85 == 1 | run setstage FNV_DLC04FF05 85
+check until 10 GetStageDone FNV_DLC04FF05 85 == 1 | FNV_DLC04FF05 stage 85
+check errors | FNV_DLC04FF05 stage 85
+# stage 100 route trigger: object script DLC04FF05escapeTrigSCRIPT
+unless GetStageDone FNV_DLC04FF05 100 == 1 | check run coc FNV_DLC04SpyTunnel | FNV_DLC04FF05 stage 100: the route
+unless GetStageDone FNV_DLC04FF05 100 == 1 | check wait 2 | FNV_DLC04FF05 stage 100: the route
+unless GetStageDone FNV_DLC04FF05 100 == 1 | check ready 120 | FNV_DLC04FF05 stage 100: the route
+unless GetStageDone FNV_DLC04FF05 100 == 1 | check run player.moveto {PointLookout.esm:010073C0} | FNV_DLC04FF05 stage 100: the route
+unless GetStageDone FNV_DLC04FF05 100 == 1 | check walk 30 {PointLookout.esm:010073C0} | FNV_DLC04FF05 stage 100: the route
+unless GetStageDone FNV_DLC04FF05 100 == 1 | check until 10 GetStageDone FNV_DLC04FF05 100 == 1 | FNV_DLC04FF05 stage 100: the route
+unless GetStageDone FNV_DLC04FF05 100 == 1 | run setstage FNV_DLC04FF05 100
+check until 10 GetStageDone FNV_DLC04FF05 100 == 1 | FNV_DLC04FF05 stage 100
+check errors | FNV_DLC04FF05 stage 100
+end

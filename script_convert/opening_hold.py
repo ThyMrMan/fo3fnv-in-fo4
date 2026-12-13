@@ -54,7 +54,7 @@ def lines(conv, extends: str) -> list:
     return hold(conv, extends, 'TES4Polyfill.OpeningHeld()', 'opening') if held else []
 
 
-def hold(conv, extends: str, test: str, why: str) -> list:
-    """A poll pass only re-arms while `test` holds (traced "held: `why`")."""
+def hold(conv, extends: str, test: str, why: str, bodies: tuple = ()) -> list:
+    """While `test` holds, a pass runs only `bodies` and re-arms ("held: `why`")."""
     arm = [f'    {line.strip()}' for line in conv.sc.poll_return_prefix.splitlines() if line.strip()]
-    return [f'  If {test}', *_trace.pass_line(extends, f'held: {why}', '    '), *arm, '    Return', '  EndIf']
+    return [f'  If {test}', *bodies, *_trace.pass_line(extends, f'held: {why}', '    '), *arm, '    Return', '  EndIf']

@@ -17,7 +17,7 @@ below; Fallout3.exe 1.7.0.4 was read only where a row cites it.
 | **Carry weight** | **150 + 10 × STR** (`aiformulas.cpp:301`) ✔ | **200** + 10 × STR ✔ | **FO4's: +50** (nothing writes fAVDCarryWeightBase) |
 | Overencumbered | cannot run; no fast travel ◇ | the same strings; **no AP drain** unless perk entry 0x83 (Strong Back) lets an overencumbered actor run, then AP drains at the sprint rate (power armor: the battery) (`UpdateSprinting` 0xcb1560) ✔ (◇ 0xc710a0 is the overencumbered test) | Engine's |
 | Run speed | SpeedMult ÷ 100 × fMoveBaseSpeed **77 (85)** × legs × fMoveRunMult 4 = 308 (FNV 0x647f00 → 0x647d10; FO3 0x6016d0 → 0x6017a0) ✔ | movement type (`Player_Default_MT` run 373) | SpeedMult −17.4 so the run is 308 (`combat_feel.PlayerRules`) |
-| Speed penalties | **The games differ** ([movement speed](#movement-speed)) ✔. **FNV**: body armor by its weight flag, heavy **−15 % (−20 %)**, medium **−7.5 % (−10 %)**; no power armor term (13 FalloutNV.esm power armors are flagged Heavy, 4 Medium); drawn two-handed gun −10 % (energy rifles and two-handed melee none); holstered × 1.1. **FO3**: no armor class or gun type: the **weight of everything equipped** (worn items and the weapon, capped at 150) slows by 0.4 × w ÷ 150 drawn, 0.3 × w ÷ 150 holstered (holstered also × 1.1). Both: crippled legs × 0.85 / 0.75, **NPCs too**; sneaking **× 0.57 (0.6)** | **weapon weight**: × (0.6 + 0.4 × (1 − min(w, 60) ÷ 60)), w = equipped weapons' weight, perk entry 97 (0xcb25f0 → 0x6cdbd0, which reads fMoveWeightMin 0, fMoveWeightMax **60 (150)**, fMoveWeightFactorSpeedPercentageMin **0.6 (0.5)** ✔; the fMoveEncumEffect formula 0x6cdb40 is dead); no armor rule; power armor its own movement type (run 311.7 vs 373, −16 %); crippled legs, player only: fPlayerMobilityOneLegCrippledSpeedMult **0.5**, fPlayerMobilityBothLegsCrippledSpeedMult **0.4** (exe; Fallout4.esm sets neither; 0xddc9a0) ✔; sneaking by movement type (0xca5c90: the graph's `iState` name, else the race's sneak MOVT, else default object DMSN = `NPC_Sneaking`, run 205 / walk 90): **run × 0.55, walk × 0.97** ✔ data (◇ the player lands on `NPC_Sneaking`; `NPC_SneakingScreenspace_MT` would give run × 0.60); sprint × 1.3 ✔ | **FNV**: the player's armor, gun and holster terms (`derived_stats.speed_pairs`, entry 97 off), right against the exe. **FO3: none**; FO4's weapon-weight slowdown applies (an 18-weight minigun drawn: −12 %, FO3 −4.8 %). Neither game: sneak × 0.57, legs 0.85 / 0.75 (FO4's 0.5 / 0.4 run), NPCs |
+| Speed penalties | **The games differ** ([movement speed](#movement-speed)) ✔. **FNV**: body armor by its weight flag, heavy **−15 % (−20 %)**, medium **−7.5 % (−10 %)**; no power armor term (13 FalloutNV.esm power armors are flagged Heavy, 4 Medium); drawn two-handed gun −10 % (energy rifles and two-handed melee none); holstered × 1.1. **FO3**: no armor class or gun type: the **weight of everything equipped** (worn items and the weapon, capped at 150) slows by 0.4 × w ÷ 150 drawn, 0.3 × w ÷ 150 holstered (holstered also × 1.1). Both: crippled legs × 0.85 / 0.75, **NPCs too**; sneaking **× 0.57 (0.6)** | **weapon weight**: × (0.6 + 0.4 × (1 − min(w, 60) ÷ 60)), w = equipped weapons' weight, perk entry 97 (0xcb25f0 → 0x6cdbd0, which reads fMoveWeightMin 0, fMoveWeightMax **60 (150)**, fMoveWeightFactorSpeedPercentageMin **0.6 (0.5)** ✔; the fMoveEncumEffect formula 0x6cdb40 is dead); no armor rule; power armor its own movement type (run 311.7 vs 373, −16 %); crippled legs, player only: fPlayerMobilityOneLegCrippledSpeedMult **0.5**, fPlayerMobilityBothLegsCrippledSpeedMult **0.4** (exe; Fallout4.esm sets neither; 0xddc9a0) ✔; sneaking by movement type (0xca5c90: the graph's `iState` name, else the race's sneak MOVT, else default object DMSN = `NPC_Sneaking`, run 205 / walk 90): **run × 0.55, walk × 0.97** ✔ data (◇ the player lands on `NPC_Sneaking`; `NPC_SneakingScreenspace_MT` would give run × 0.60); sprint × 1.3 ✔ | **FNV**: the player's armor, gun and holster terms (`derived_stats.speed_pairs`, entry 97 off), right against the exe. **FO3**: equipped weight for every actor (`derived_stats.WeightSpeed`: armor enchantments, FO4's weapon rule at fMoveWeightMax 150, holstered weapon by weight keywords). Both: the player's legs 0.85 / 0.75. Neither game: sneak × 0.57, NPC legs; FNV NPCs |
 | Agility | no speed term ✔ | — | — |
 | **Fall damage** | **0.025 × (h − 600)^1.65**; the player's legs lose 0.5 × that on a roll; teammates take none (`ApplyFallDamage` 0x8a62b0, `actor.cpp:69684`) ✔; FO3 the same formula (plugin 600 / 1.65), but **teammates take it** (Fallout3.exe 0x7e8960, no teammate gate) ✔ | player **0.1 × (h − 600)^1.45**; NPCs 0.1 × (h − 450)^1.65 ✔ | FO4's |
 | Jump | fJumpHeightMin 64 (exe) | 90 | FO4's |
@@ -120,32 +120,45 @@ holstered.
   no term of its own: the flag already gives Enclave power armor and
   three other FNV power armors −7.5 %. Missing: sneak × 0.57, crippled
   legs, NPCs.
-- **FO3 has nothing of its own.** What a Fallout 3 version writes, with
-  S the player's SpeedMult (`PlayerRules`, 100 + its SpeedMult value) and
-  k = 1 ÷ (fMoveWeightMax − fMoveWeightMin) = 1 ÷ 150:
-  1. Holstered: + S × (fMoveNoWeaponMult − 1) when `IsWeaponOut` 0.
-  2. Each worn item of weight w: − S × fMoveEncumEffect × k × w when
-     drawn, − S × fMoveNoWeaponMult × fMoveEncumEffectNoWea × k × w
-     holstered (0.4 and 0.33 × w ÷ 150), as a SpeedMult effect on the
-     armor's own enchantment, so items add up. On NPCs S is their own
-     SpeedMult (◇ 100), so the player's S overshoots them by the player
-     rule's −17 %.
-  3. The weapon: Fallout3.esm has 18 distinct weapon weights. A keyword per
-     weight on the weapon and the same two pairs on the ability
-     (`WornHasKeyword`, `IsWeaponOut`), and perk entry 97 Set 0 as for FNV,
-     so FO4's own drawn-weight slowdown is off.
-  The sum is FO3's exactly while the equipped weight stays under 150.
-  Instead of the weapon's drawn pair, FO4's own rule can carry it with
-  fMoveWeightMax 150 and fMoveWeightFactorSpeedPercentageMin 1 − 0.4 =
-  0.6 (0x6cdbd0); that multiplies instead of adding (0.6 % off at 50 armor
-  and 18 weapon) and still needs the holstered pair.
-- **Both games**: write fPlayerMobilityOneLegCrippledSpeedMult and
-  fPlayerMobilityBothLegsCrippledSpeedMult from the source's
-  fMoveOne/TwoCrippled…SpeedMult (0.85 / 0.75 for FO4's 0.5 / 0.4) for the
-  player. FO4 has no NPC leg speed (an NPC limps or falls, see
-  [injury](fallout_injury.md)). Sneak × 0.57 has no FO4 setting: an
-  `IsSneaking` SpeedMult pair would cut both walk and run, on top of FO4's
-  sneak movement type.
+- **FO3's rule is built** (`derived_stats.WeightSpeed`, not played), for
+  every actor as in Fallout3.exe. S is the player's SpeedMult (100 × 308 ÷
+  FO4's run, `player_speed`) on the player (`GetIsID` Player) and 100 on
+  anyone else; k = 1 ÷ (fMoveWeightMax − fMoveWeightMin) = 1 ÷ 150.
+  1. **Worn items:** each armor's own enchantment (most already carry one
+     for DR: 216 of the 219 weighted Fallout3.esm armors; 3 get a first
+     one) slows by − S × fMoveEncumEffect × k × w drawn and − S × 1.1 ×
+     fMoveEncumEffectNoWea × k × w holstered (NPCs × 1, see 3), so items
+     add up.
+  2. **A drawn weapon:** FO4's own rule (Fallout4.exe 0x6cdbd0, fed by
+     0xbb28d0, which sums the base weight of the equipped WEAPs only while
+     the weapon is drawn, any actor) is
+     `1 − (1 − fMoveWeightFactorSpeedPercentageMin) × (clamp(w) − Min) ÷
+     (Max − Min)`; the settings carry fMoveWeightMin 0, fMoveWeightMax 150
+     and 1 − fMoveEncumEffect = 0.6 (`combat_feel.COMPLEMENT_CARRIED`), which
+     is FO3's drawn weapon term. It multiplies the armor term instead of
+     adding (S × 0.4 wa k × 0.4 ww k: 0.6 % at 50 armor and 18 weapon).
+  3. **A holstered weapon:** the weapon carries its weight as binary digit
+     keywords `FO3_WeaponWeight0_5` … `128` (every FO3 weight is a half; 300
+     caps at 150), and the derived stats ability takes − S × 1.1 × 0.3 × k
+     × digit per digit worn while holstered; the player also gains + S ×
+     (fMoveNoWeaponMult − 1). NPCs get no holster bonus (as in the FNV
+     build), so their holstered terms drop the 1.1.
+  Left out: FO3's cap of 150 on the total (FO4 caps the weapon alone; no
+  FO3 outfit reaches 150), creatures' drawn effect when holstered
+  (Fallout3.exe gives a non-character 0.4 always), and sneak × 0.57.
+  `fnv_settings` reads Fallout3.exe's table over FalloutNV.exe's for a FO3
+  plugin, so the FO3-only fMoveEncumEffect, …NoWea, fMoveWeightMin and Max
+  reach the build; no setting both tables hold differs where the importer
+  reads it.
+- **Crippled legs, both games, built:** fPlayerMobilityOneLegCrippledSpeedMult
+  ← fMoveOneCrippledLegSpeedMult 0.85 and …BothLegs… ←
+  fMoveTwoCrippledLegsSpeedMult 0.75 (Fallout3.exe 0x10ff600 / 0x10ff60c
+  by name; Fallout4.exe 0xddc9a0 reads One at a count of 1 and Both
+  otherwise, defaults 0.5 / 0.4, not in Fallout4.esm). FO4 has no NPC leg
+  speed: an NPC limps on one leg and is knocked down on two (see
+  [injury](fallout_injury.md)), so NPCs stay FO4's. Sneak × 0.57 has no
+  FO4 setting: an `IsSneaking` SpeedMult pair would cut both walk and run,
+  on top of FO4's sneak movement type.
 
 ## Summary for the run session
 
@@ -155,13 +168,12 @@ holstered.
 2. **Speed** ([movement speed](#movement-speed), read in both exes):
    FNV's player armor, gun and holster terms are built and match the exe
    (power armor has no term of its own; its weight flag decides). **FO3's
-   rule is a different one and is not built**: the weight of everything
+   rule is a different one, now built**: the weight of everything
    equipped slows by 0.4 × w ÷ 150 drawn, 0.3 × w ÷ 150 and × 1.1
-   holstered; ours runs FO4's weapon-weight slowdown instead (up to −40 %).
-   Both games lack sneak × 0.57 (FO4's sneak movement type runs at 0.55
-   but walks at 0.97) and their crippled legs 0.85 / 0.75: FO4 slows the
-   player to 0.5 / 0.4 (two settings carry it), and NPCs slow in FO3/FNV
-   but limp or fall in FO4. Levers in [ours against it](#speed-ours).
+   holstered. The player's crippled legs are 0.85 / 0.75 in both (two
+   settings); NPCs slow in FO3/FNV but limp or fall in FO4. Both games
+   lack sneak × 0.57 (FO4's sneak movement type runs at 0.55 but walks at
+   0.97). Details in [ours against it](#speed-ours).
 3. **Short falls hurt more** (217 against 157 at 200 units over 600), and
    FNV's leg damage from falls is FO4's; jump height 90 against 64. The
    settings map one to one (fJumpFallHeightMult 0.025, Exponent 1.65,

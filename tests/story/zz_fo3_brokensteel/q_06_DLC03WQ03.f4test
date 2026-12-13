@@ -1,0 +1,148 @@
+# FNV_DLC03WQ03 (source DLC03WQ03): 12 stages
+case DLC03WQ03
+# stage 10 route gap: no route
+unless GetStageDone FNV_DLC03WQ03 10 == 1 | run setstage FNV_DLC03WQ03 10
+check until 10 GetStageDone FNV_DLC03WQ03 10 == 1 | FNV_DLC03WQ03 stage 10
+check errors | FNV_DLC03WQ03 stage 10
+# stage 50 route talk: info 010076B4
+# stage 50 else talk: info 010076B3
+# stage 50 else talk: info 010076BF
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check unless {BrokenSteel.esm:01006519}.GetDisabled == 0 | check run setstage FNV_DLC03WQ03 10 | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check unless {BrokenSteel.esm:01006519}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check unless {BrokenSteel.esm:01006519}.GetDisabled == 0 | check run {BrokenSteel.esm:01006519}.enable | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check run player.moveto {BrokenSteel.esm:01006519} | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check wait 5 | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check look {BrokenSteel.esm:01006519} | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check talk 30 {BrokenSteel.esm:01006519} | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check look {BrokenSteel.esm:01006519} | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check heard 60 Water Beggar 0100B2FA | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check bye | FNV_DLC03WQ03 stage 50: talk 1 with Water Beggar
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | FNV_DLC03WQ03 stage 50: the route
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_BeggarScene == 1 | check run set TES4QVar_DLC03WQ03_BeggarScene to 1 | FNV_DLC03WQ03 stage 50: the route
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless {BrokenSteel.esm:0100651A}.GetDisabled == 0 | check run setstage FNV_DLC03WQ03 10 | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless {BrokenSteel.esm:0100651A}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | unless {BrokenSteel.esm:0100651A}.GetDisabled == 0 | check run {BrokenSteel.esm:01006518}.enable | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check run player.moveto {BrokenSteel.esm:0100651A} | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check wait 5 | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check look {BrokenSteel.esm:0100651A} | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check talk 30 {BrokenSteel.esm:0100651A} | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check look {BrokenSteel.esm:0100651A} | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check steer 20 {BrokenSteel.esm:0100651A} It's okay. You couldn't have known. || I'll look into it. Where did you get the water? || Sounds to me like you wanted him dead. >> Slow down. What happened here? || Accident, huh? Why should I believe that? | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check heard 60 Rosa 010076B4,010076B3,010076BF | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check bye | FNV_DLC03WQ03 stage 50: talk 2 with Rosa
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | check until 10 GetStageDone FNV_DLC03WQ03 50 == 1 | FNV_DLC03WQ03 stage 50: the route
+unless GetStageDone FNV_DLC03WQ03 50 == 1 | run setstage FNV_DLC03WQ03 50
+check until 10 GetStageDone FNV_DLC03WQ03 50 == 1 | FNV_DLC03WQ03 stage 50
+check errors | FNV_DLC03WQ03 stage 50
+# stage 55 route talk: info 010071DA
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check run setstage FNV_DLC03WQ03 10 | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check run {BrokenSteel.esm:01004C79}.enable | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | check run player.moveto {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | check wait 5 | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | check look {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | check talk 30 {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | check look {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | check heard 60 Brother Gerard 010071DA | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | check bye | FNV_DLC03WQ03 stage 55: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | check until 10 GetStageDone FNV_DLC03WQ03 55 == 1 | FNV_DLC03WQ03 stage 55: the route
+unless GetStageDone FNV_DLC03WQ03 55 == 1 | run setstage FNV_DLC03WQ03 55
+check until 10 GetStageDone FNV_DLC03WQ03 55 == 1 | FNV_DLC03WQ03 stage 55
+check errors | FNV_DLC03WQ03 stage 55
+# stage 56 route gap: no route
+unless GetStageDone FNV_DLC03WQ03 56 == 1 | run setstage FNV_DLC03WQ03 56
+check until 10 GetStageDone FNV_DLC03WQ03 56 == 1 | FNV_DLC03WQ03 stage 56
+check errors | FNV_DLC03WQ03 stage 56
+# stage 57 route talk: info 0100B36B
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | FNV_DLC03WQ03 stage 57: the route
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | check run set TES4QVar_DLC03WQ03_WaitingForDrink to 2 | FNV_DLC03WQ03 stage 57: the route
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check run setstage FNV_DLC03WQ03 10 | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check run {BrokenSteel.esm:01004C79}.enable | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | check run player.moveto {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | check wait 5 | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | check look {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | check talk 30 {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | check look {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | check heard 60 Brother Gerard 0100B36B | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | check bye | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | check until 10 GetStageDone FNV_DLC03WQ03 57 == 1 | FNV_DLC03WQ03 stage 57: the route
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | run setstage FNV_DLC03WQ03 57
+check until 10 GetStageDone FNV_DLC03WQ03 57 == 1 | FNV_DLC03WQ03 stage 57
+check errors | FNV_DLC03WQ03 stage 57
+# stage 60 route talk: info 01007E1E
+# stage 60 else talk: info 01007E21
+# stage 60 else talk: info 01007E22
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | FNV_DLC03WQ03 stage 60: the route
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | check run set TES4QVar_DLC03WQ03_WaitingForDrink to 2 | FNV_DLC03WQ03 stage 60: the route
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ_FEV == 1 | FNV_DLC03WQ03 stage 60: the route
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ_FEV == 1 | check run set TES4QVar_DLC03WQ_FEV to 1 | FNV_DLC03WQ03 stage 60: the route
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check run setstage FNV_DLC03WQ03 10 | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check run {BrokenSteel.esm:01004C79}.enable | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check run player.moveto {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check wait 5 | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check look {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check talk 30 {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check look {BrokenSteel.esm:01004C79} | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check steer 20 {BrokenSteel.esm:01004C79} I'm sure you mean well, but this has to stop. || You know this water is full of radiation, right? || Spreading tainted water under the guise of helping humanity? I can relate. || Sounds like a nice little setup you've got. Have fun poisoning people! >> The Apostles of Eternal Light? Is that just you? || Thanks, but I'll pass. I've had bad luck with cults. | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check heard 60 Brother Gerard 01007E1E,01007E21,01007E22 | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check bye | FNV_DLC03WQ03 stage 60: talk 1 with Brother Gerard
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | check until 10 GetStageDone FNV_DLC03WQ03 60 == 1 | FNV_DLC03WQ03 stage 60: the route
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | run setstage FNV_DLC03WQ03 60
+check until 10 GetStageDone FNV_DLC03WQ03 60 == 1 | FNV_DLC03WQ03 stage 60
+check errors | FNV_DLC03WQ03 stage 60
+# stage 100 route trigger: object script DLC03WQ03MonasteryScript
+unless GetStageDone FNV_DLC03WQ03 100 == 1 | check run coc FNV_DLC03EternalGlowBasement | FNV_DLC03WQ03 stage 100: the route
+unless GetStageDone FNV_DLC03WQ03 100 == 1 | check wait 2 | FNV_DLC03WQ03 stage 100: the route
+unless GetStageDone FNV_DLC03WQ03 100 == 1 | check ready 120 | FNV_DLC03WQ03 stage 100: the route
+unless GetStageDone FNV_DLC03WQ03 100 == 1 | check run player.moveto {BrokenSteel.esm:010071ED} | FNV_DLC03WQ03 stage 100: the route
+unless GetStageDone FNV_DLC03WQ03 100 == 1 | check walk 30 {BrokenSteel.esm:010071ED} | FNV_DLC03WQ03 stage 100: the route
+unless GetStageDone FNV_DLC03WQ03 100 == 1 | check until 10 GetStageDone FNV_DLC03WQ03 100 == 1 | FNV_DLC03WQ03 stage 100: the route
+unless GetStageDone FNV_DLC03WQ03 100 == 1 | run setstage FNV_DLC03WQ03 100
+check until 10 GetStageDone FNV_DLC03WQ03 100 == 1 | FNV_DLC03WQ03 stage 100
+check errors | FNV_DLC03WQ03 stage 100
+# stage 105 route kill: object script DLC03WQ03BrotherGerardScript
+# stage 105 else trigger: object script DLC03WQ03MonasteryScript
+unless GetStageDone FNV_DLC03WQ03 105 == 1 | check run {BrokenSteel.esm:01004C79}.kill | FNV_DLC03WQ03 stage 105: the route
+unless GetStageDone FNV_DLC03WQ03 105 == 1 | check run coc FNV_DLC03EternalGlowBasement | FNV_DLC03WQ03 stage 105: the route
+unless GetStageDone FNV_DLC03WQ03 105 == 1 | check wait 2 | FNV_DLC03WQ03 stage 105: the route
+unless GetStageDone FNV_DLC03WQ03 105 == 1 | check ready 120 | FNV_DLC03WQ03 stage 105: the route
+unless GetStageDone FNV_DLC03WQ03 105 == 1 | check run player.moveto {BrokenSteel.esm:010071ED} | FNV_DLC03WQ03 stage 105: the route
+unless GetStageDone FNV_DLC03WQ03 105 == 1 | check walk 30 {BrokenSteel.esm:010071ED} | FNV_DLC03WQ03 stage 105: the route
+unless GetStageDone FNV_DLC03WQ03 105 == 1 | check until 10 GetStageDone FNV_DLC03WQ03 105 == 1 | FNV_DLC03WQ03 stage 105: the route
+unless GetStageDone FNV_DLC03WQ03 105 == 1 | run setstage FNV_DLC03WQ03 105
+check until 10 GetStageDone FNV_DLC03WQ03 105 == 1 | FNV_DLC03WQ03 stage 105
+check errors | FNV_DLC03WQ03 stage 105
+# stage 150 route talk: info 010071E4
+# stage 150 else talk: info 010071E5
+# stage 150 else talk: info 0100B407
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check run player.moveto {BrokenSteel.esm:01004C78} | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check wait 5 | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check look {BrokenSteel.esm:01004C78} | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check talk 30 {BrokenSteel.esm:01004C78} | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check look {BrokenSteel.esm:01004C78} | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check steer 20 {BrokenSteel.esm:01004C78} You can't trick people into enlightenment. They have to accept it knowingly. || Please, you're endangering innocent people who think your water is safe. || I am the Prophet of Atom. Stop irradiating water. >> You need to stop contaminating the Aqua Pura for your holy water. || Isn't there some way I can convince you to stop? | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check heard 60 Mother Curie III 010071E4,010071E5,0100B407 | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check bye | FNV_DLC03WQ03 stage 150: talk 1 with Mother Curie III
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | check until 10 GetStageDone FNV_DLC03WQ03 150 == 1 | FNV_DLC03WQ03 stage 150: the route
+unless GetStageDone FNV_DLC03WQ03 150 == 1 | run setstage FNV_DLC03WQ03 150
+check until 10 GetStageDone FNV_DLC03WQ03 150 == 1 | FNV_DLC03WQ03 stage 150
+check errors | FNV_DLC03WQ03 stage 150
+# stage 155 route kill: object script DLC03WQ03MotherCurieScript
+unless GetStageDone FNV_DLC03WQ03 155 == 1 | check run {BrokenSteel.esm:01004C78}.kill | FNV_DLC03WQ03 stage 155: the route
+unless GetStageDone FNV_DLC03WQ03 155 == 1 | check until 10 GetStageDone FNV_DLC03WQ03 155 == 1 | FNV_DLC03WQ03 stage 155: the route
+unless GetStageDone FNV_DLC03WQ03 155 == 1 | run setstage FNV_DLC03WQ03 155
+check until 10 GetStageDone FNV_DLC03WQ03 155 == 1 | FNV_DLC03WQ03 stage 155
+check errors | FNV_DLC03WQ03 stage 155
+# stage 170 route wait: quest script DLC03WQ03SCRIPT
+unless GetStageDone FNV_DLC03WQ03 170 == 1 | check until 60 GetStageDone FNV_DLC03WQ03 170 == 1 | FNV_DLC03WQ03 stage 170: the route
+unless GetStageDone FNV_DLC03WQ03 170 == 1 | run setstage FNV_DLC03WQ03 170
+check until 10 GetStageDone FNV_DLC03WQ03 170 == 1 | FNV_DLC03WQ03 stage 170
+check errors | FNV_DLC03WQ03 stage 170
+# stage 200 route wait: stage DLC03WQ03
+unless GetStageDone FNV_DLC03WQ03 200 == 1 | check until 10 GetStageDone FNV_DLC03WQ03 200 == 1 | FNV_DLC03WQ03 stage 200: the route
+unless GetStageDone FNV_DLC03WQ03 200 == 1 | run setstage FNV_DLC03WQ03 200
+check until 10 GetStageDone FNV_DLC03WQ03 200 == 1 | FNV_DLC03WQ03 stage 200
+check errors | FNV_DLC03WQ03 stage 200
+end

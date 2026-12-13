@@ -211,3 +211,11 @@ def test_a_bare_global_in_a_condition_is_the_sources_form():
 def test_settle_is_a_plain_wait_in_the_source_game():
     """`settle` is a plain wait in the source driver (it has no box step)."""
     assert SC.step('settle', '60', SRC) == ('wait', '60')
+
+
+def test_detection_is_the_toggle_where_it_changes_and_ends_on():
+    """`detection off` alone toggles off, then back on at the case's end; off and on make two toggles, no more."""
+    alone, pair = [(3, 'detection', 'off'), (4, 'wait', '1')], [(3, 'detection', 'off'), (4, 'detection', 'on')]
+    assert SC.toggled(alone) == [(3, 'run', 'tdetect'), (4, 'wait', '1'), (4, 'run', 'tdetect')]
+    assert SC.toggled(pair) == [(3, 'run', 'tdetect'), (4, 'run', 'tdetect')]
+    assert SC.toggled([]) == []

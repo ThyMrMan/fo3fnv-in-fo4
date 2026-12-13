@@ -125,28 +125,32 @@ Function TES4SetEnemy(Faction akFaction, Bool abEnemy, FormList akEnemies) Globa
   EndIf
 EndFunction
 
-; [akCaller.]SendAssaultAlarm [akVictim] [akFaction], as FO3/FNV run it: the attacker is the player. The victim is the
-; caller with neither argument; akVictim when it is an actor other than the player (akFaction ignored); else a member
-; of akFaction that detects the player, the caller first (none without akFaction). The victim raises the alarm, and
-; the assault rule (TES4AssaultFactions) decides which of its Track Crime factions (akTracked) turn hostile.
+; [akCaller.]SendAssaultAlarm [akVictim] [akFaction], as FO3/FNV run it: the attacker is the player. The victim
+; (TES4AlarmVictim) raises the alarm, and the assault rule (TES4AssaultFactions) decides which of its Track Crime
+; factions (akTracked) turn hostile.
 ; See: docs/reference/fallout_crime_and_aggression.md#send-assault-alarm
 Function TES4AssaultAlarm(Actor akCaller, ObjectReference akVictim, Faction akFaction, FormList akTracked, FormList akEnemies) Global
-  Actor player = Game.GetPlayer()
-  Actor victim = akVictim as Actor
-  If !akVictim && !akFaction
-    victim = akCaller
-  ElseIf !victim || victim == player
-    victim = None
-    If akFaction && akCaller && akCaller.IsInFaction(akFaction) && TES4Detects(akCaller)
-      victim = akCaller
-    ElseIf akFaction
-      victim = TES4MemberOf(TES4Witnesses(), akFaction)
-    EndIf
-  EndIf
+  Actor victim = TES4AlarmVictim(akCaller, akVictim, akFaction)
   If victim
     victim.SendAssaultAlarm()
     TES4AssaultFactions(victim, akTracked, akEnemies)
   EndIf
+EndFunction
+
+; SendAssaultAlarm's victim: the caller with neither argument; akVictim when it is an actor other than the player
+; (akFaction ignored); else a member of akFaction that detects the player, the caller first (none without akFaction).
+Actor Function TES4AlarmVictim(Actor akCaller, ObjectReference akVictim, Faction akFaction) Global
+  Actor victim = akVictim as Actor
+  If !akVictim && !akFaction
+    Return akCaller
+  ElseIf victim && victim != Game.GetPlayer()
+    Return victim
+  ElseIf akFaction && akCaller && akCaller.IsInFaction(akFaction) && TES4Detects(akCaller)
+    Return akCaller
+  ElseIf akFaction
+    Return TES4MemberOf(TES4Witnesses(), akFaction)
+  EndIf
+  Return None
 EndFunction
 
 ; Whether akFaction's player-enemy flag is set (GetPCEnemyOfFaction).

@@ -39,9 +39,9 @@ LOAD_SETTLE_SECONDS = 6.0
 #: What separates a `check` step from its note.
 NOTE = ' | '
 #: Steps whose failure, after their own full wait, breaks the talk their note names.
-GATES = ('talk', 'choose')
+GATES = ('talk', 'choose', 'steer')
 #: Steps of a broken talk that are skipped; `heard` still looks briefly, and `bye` always runs.
-SKIPPED = ('look', 'talk', 'choose')
+SKIPPED = ('look', 'talk', 'choose', 'steer')
 #: Seconds a broken talk's `heard` looks for a wanted line already said on its own (a greeting line).
 BROKEN_HEAR_SECONDS = 5
 #: A stack frame: `[owner].Script.Function() - "file" Line N`, giving the script.

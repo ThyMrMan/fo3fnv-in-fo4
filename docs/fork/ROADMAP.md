@@ -185,7 +185,7 @@ Most of what is left is play-testing and fixing what testers find.
 | Feature | State | What's left | Doc |
 |---|---|---|---|
 | Consumables | Partial | Script-driven effects not played | [consumables](fo4_pipeline.md#consumable-effects) |
-| Crafting | Partial | Our own recipe menu planned | [plan](fo4_crafting_plan.md#recommendation) |
+| Crafting | Built, not played | Our own recipe menu: tables, condition rows, quantity | [plan](fo4_crafting_plan.md#built) |
 | Caps | Works | | [items](fo4_casino_plan.md#items-built) |
 | Other money and cards | Built, not played | | [items](fo4_casino_plan.md#items-built) |
 | Item models | Built, not played | The lockpick and Pip-Boy are Fallout 4's | [drift](fo4_drift.md#recorded) |

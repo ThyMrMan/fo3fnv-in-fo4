@@ -268,6 +268,7 @@ def test_an_armor_fnv_gives_no_world_model_lies_on_the_ground_as_its_worn_mesh(m
     eq = E.Equipment.__new__(E.Equipment)
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire_armor=lambda fnv, fid, subs, fields: subs)
+    eq.weight_speed = SimpleNamespace(on=False)
     eq.builder = SimpleNamespace(counts=collections.Counter(), writer=SimpleNamespace(
         derive_formid=lambda site, key: 0x0300F00D, add_record=lambda sig, rec: written.append(rec)),
         type_keywords=SimpleNamespace(slots=lambda flags: []), ground_mesh=lambda model: made, data_dir=tmp_path)

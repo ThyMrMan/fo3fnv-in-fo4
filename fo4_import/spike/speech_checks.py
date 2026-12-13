@@ -5,7 +5,8 @@ global; right after it, a copy of each failure line answering it (FAILED, conver
 it. Every challenge and failure line's End fragment rolls the thresholds again (the shared script stage). Said from
 a menu, a won challenge gives FO3's XP for its level and a Speech Success, another tagged line with a GetActorValue
 condition counts a Speech Success or Failure by the player's value against its number, and a failure copy counts a
-Speech Failure and, for a Say Once challenge, marks the challenge said (it leaves the list, as in FO3).
+Speech Failure, lowers the speaker's disposition toward the player as FO3 does and, for a Say Once challenge, marks
+the challenge said (it leaves the list, as in FO3).
 
 See: docs/fork/fo4_pipeline.md#speech-challenges
 """
@@ -14,12 +15,13 @@ import functools
 import json
 import struct
 
-from fo4_import.pipeline.export_index import setting
+from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.challenges import counting_quest
+from fo4_import.spike.standings import quest_id as standings_quest
 from tes5_import.character_data_falloutnv import ENGINE_SETTINGS, game_of
-from tes5_import.dialogue.speech_chance_falloutnv import NEED_GLOBALS, XP_SETTINGS
+from tes5_import.dialogue.speech_chance_falloutnv import NEED_GLOBALS, XP_SETTINGS, chance_settings, difficulties
 
 #: Hub line keys: a challenge line followed by failure copies; a failure copy's challenge line.
 ROLLS, FAILED = '_rolls', '_failed'
@@ -66,6 +68,12 @@ def challenge_xp(export_dir: str) -> tuple:
     return (0, *(int(setting(export_dir, name, float(defaults.get(name, 0)))) for name in XP_SETTINGS))
 
 
+@functools.cache
+def difficulty(export_dir: str, rank: int) -> float:
+    """DNAM level `rank`'s difficulty, from the game's settings or its exe's."""
+    return difficulties(chance_settings(export_records(export_dir, 'GMST')))[rank]
+
+
 def helpers(builder, rec: dict, tag, form_map: dict, once) -> list:
     """The scripts answer line `rec` (its `tag`, skill_tags.Tags.of) carries for what saying it counts.
     See: docs/reference/fallout_dialogue_checks.md#the-tag-both-games
@@ -75,7 +83,8 @@ def helpers(builder, rec: dict, tag, form_map: dict, once) -> list:
     challenge = rec.get(FAILED)
     if challenge:
         marks = [once.script(challenge['FormID'])] if says_once(challenge) else []
-        return marks + [(FAILED_SCRIPT, counter, {})]
+        lost = {'Difficulty': ('float', difficulty(str(builder.export_dir), level(challenge)))}
+        return marks + [(FAILED_SCRIPT, {**counter, 'Standings': standings_quest(builder)}, lost)]
     if tag is None:
         return []
     if tag.challenge:

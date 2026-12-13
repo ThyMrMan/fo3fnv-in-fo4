@@ -2676,6 +2676,18 @@ inventory category and opens an empty page on every click.
 The two log errors from the holder re-arm at the top of `OnEquipped` remain;
 they are harmless.
 
+**A carried item's poll gate never tests the item itself** (2026-12-09). The
+gate is `TES4_Holder == None && SafeGameModeGate(Self) || Self != None &&
+SafeGameModeGate(TES4_Holder)`. FO3's GECK (`MQ08GECKScript`, picked up in
+MQ08) logged `Unable to call GetParentCell - no native object bound` from
+`SafeGameModeGate(Self)` on every 0.1 s tick while carried: 3,236 errors in
+the f3nv-0.28 FO3 story run. A carried item's own gate could only fail
+anyway, because it has no parent cell. The holder is set by
+`OnContainerChanged` (None once dropped) and `OnEquipped`, so a reference
+lying in the world gates as before. 253 FO3 and 307 FNV converted scripts
+carry the gate. One error is still logged at `OnInit` for an item created
+straight into an inventory, before any holder event.
+
 ### <a id="message-rewrites-one-line"></a>`Message` rewrites one HUD line (2026-09-27)
 
 **Code:** `commands._message_function`, `assemble.notify_helper`.
@@ -4291,6 +4303,32 @@ toggled a jukebox off and straight back on, so it could not be turned off
 top-level bare `activate`; a consuming body keeps it, as `DefaultActivate` after
 `BlockActivation`.
 
+<a id="block-before-load"></a>**Fallout 4 blocks activation in `OnInit` as well
+as `OnLoad`** (found difference D64; not built, not played). An `OnActivate`
+block replaces the default activation, and vanilla's
+`defaultBlockActivation.psc` blocks it in `OnLoad`, which never runs for a
+reference whose cell has not loaded. A script can still activate that
+reference from another cell, and then the default activation ran too:
+
+- The default activation activates the reference's activate children
+  (`0x1405144b0` calls `0x1405650f0`, FO4 1.11), and FO4 has no guard against
+  a loop. Only a blocked reference stops one. FNV runs a scripted reference's
+  script in place of the default and caps the nesting at 5 (`0x00573170`,
+  `g_iActRecursion`).
+- Broken Steel authors four loops, each a force field panel and its dummy that
+  are each other's activate parent (`4C57`/`5791`, `4C41`/`5790`,
+  `285D`/`9AD6`, `7CD8`/`7CE2`). The other 15 FO3/FNV plugins have none.
+- `setstage DLC03EnclaveBase 50` with the player in Vault 101 activated
+  `4C57`. The two activated each other until the dummy was freed while still in
+  use, and the game crashed calling through it. A reference count is 10 bits
+  (`& 0x3ff`) and each pass holds one more, so the count most likely
+  overflowed; the crash log's 4 KB of stack is too short to count the passes.
+
+The FO4 CK wiki has `OnInit` run at game start for a persistent reference (all
+eight are) and other scripts' calls wait for it. `OnLoad` keeps its call for
+saves made before this, whose `OnInit` has already run. Skyrim output is
+unchanged.
+
 **`TES4Polyfill.EnterOblivionGate` was never emitted.** The gate's identity is
 known only on the authored line that discards it (`set MQ00.nearOblivionGate
 to 0`), so the capture must precede the body. Re-added as
@@ -4921,6 +4959,11 @@ every poll -- the first attempt, same day -- put `PlayerIsInDialogue` on ~210
 quest polls at 0.1 s and the VM starved: End fragments ran 11-17 s late and
 "Yessir" played twice. A poll that never speaks cannot cut a line, so it does
 not need the gate.
+
+That holds for the Skyrim target only. On Fallout 4 every poll holds, as
+FO3/FNV's GameMode stops in the dialogue menu, on a test that reads one stored
+answer instead of `PlayerIsInDialogue` each pass
+([dialogue hold](../reference/fallout_script_timing.md#dialogue-hold)).
 
 ### A worldspace property must use the CONVERTED EditorID
 <a id="worldspace-property-rename"></a>

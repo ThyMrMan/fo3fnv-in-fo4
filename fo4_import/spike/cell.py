@@ -267,7 +267,7 @@ class CellBuilder:
         self.swaps, self.imods, self.poses, self.parts, self.weapons = None, None, None, None, set()
         self.equipment, self.load_doors, self.imagespaces = None, {}, set()
         self.weather_ids, self.weather_templates, self.weather_regions, self.acoustics = {}, {}, None, None
-        self.world_imagespace, self.weather_imagespaces, self.built_worlds = 0, {}, frozenset()
+        self.world_imagespace, self.weather_imagespaces, self.built_worlds, self.queued_weathers = 0, {}, frozenset(), set()
         self.hazards, self.music, self.decals, self.perks, self.water_spells, self.forms = *[None] * 5, {}
         self.radio, self.land_textures, self.region_watch, self.master_held, self.leveling = None, {}, None, None, None
         self.type_keywords, self.package_types = TypeKeywords(self.writer), PackageTypes(self)
@@ -499,10 +499,8 @@ class CellBuilder:
         return fid
 
     def _activator(self, fid: int, rec: dict, model: str, bounds: tuple) -> tuple:
-        """(signature, record) of FNV activator `rec`: a crafting station, a static when it only loops its mesh
-        (Activators.ambient), else an ACTI."""
-        if self.crafting.station_of(rec):
-            return 'FURN', self.crafting.station(fid, rec, model, bounds)
+        """(signature, record) of FNV activator `rec`: a static when it only loops its mesh (Activators.ambient),
+        else an ACTI."""
         dest = self.destruction.of(int(rec['FormID'], 16))
         if self.activators.ambient(rec, world_model(rec)):
             return _static('STAT', fid, f'FNV_{rec["EditorID"]}', model, bounds, self.sounds.field(rec, 'SNAM'),
@@ -641,7 +639,7 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
         if base is None:
             builder.counts[f'skipped {_base_type(builder, int(ref["NAME"], 16))}'] += 1
             continue
-        base = builder.radio.base_of(ref, builder.shadows.base_of(ref, builder.crafting.base_of(ref, base), shadowed))
+        base = builder.radio.base_of(ref, builder.shadows.base_of(ref, base, shadowed))
         if int(ref['FormID'], 16) in open_rooms():
             builder.counts['rooms and portals left out (a portal to no room)'] += 1
             continue
@@ -955,9 +953,9 @@ def _object_makers(builder: CellBuilder, export_dir: Path, scripts_dir: 'Path | 
     builder.scripts.named[STANDINGS_PROPERTY] = standings_quest(builder)
     reputations, builder.reputation_slots = write_reputations(builder, export_dir)
     builder.challenges = Challenges(builder, export_dir)
+    builder.activators, builder.crafting = Activators(builder, export_dir), Crafting(builder, export_dir, HELPER_INDEX)
     builder.scripts.named.update({**reputations, **builder.perks.named(), **builder.challenges.named(),
-                                  **builder.hardcore.named(), **builder.casino.named()})
-    builder.activators, builder.crafting = Activators(builder, export_dir), Crafting(builder, export_dir, HELPER_INDEX, every)
+                                  **builder.hardcore.named(), **builder.casino.named(), **builder.crafting.named()})
     builder.radio, builder.talkers = Radio(builder, export_dir), Talkers(builder, export_dir)
     builder.region_watch = RegionWatch(builder, export_dir)
     builder.patrols = PatrolTopics(builder, export_dir)

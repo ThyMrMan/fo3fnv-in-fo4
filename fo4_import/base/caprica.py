@@ -91,10 +91,19 @@ def build_tag() -> str:
     return hashlib.sha1(CAPRICA.read_bytes()).hexdigest() if CAPRICA.is_file() else ''
 
 
-def safe_headers(folder: Path) -> Path:
-    """A copy of header folder `folder` with PATCHES applied, made once per content (HEADER_CACHE; each file's hash
-    kept by stamp, file_stamps); older copies of it are deleted."""
-    files, stamps = sorted(folder.rglob('*.psc')), Stamps(HEADER_CACHE / f'stamps_{folder.name}.json')
+def _names(folder: Path) -> set:
+    """The lower-case paths of `folder`'s .psc files, relative to it."""
+    return {str(p.relative_to(folder)).lower() for p in folder.rglob('*.psc')}
+
+
+def safe_headers(folder: Path, shadowed: frozenset = frozenset()) -> Path:
+    """A copy of header folder `folder` with PATCHES applied and without the `shadowed` files (lower-case relative
+    paths), made once per content (HEADER_CACHE; each file's hash kept by stamp, file_stamps); older copies of it
+    are deleted.
+    See: docs/fork/fo4_pipeline.md#caprica-import-order
+    """
+    files = [p for p in sorted(folder.rglob('*.psc')) if str(p.relative_to(folder)).lower() not in shadowed]
+    stamps = Stamps(HEADER_CACHE / f'stamps_{folder.name}.json')
     digest = hashlib.sha1(repr(PATCHES).encode())
     for path in files:
         digest.update(str(path.relative_to(folder)).lower().encode() + b'\0'
@@ -109,15 +118,23 @@ def safe_headers(folder: Path) -> Path:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(_patched(path.read_text(encoding='utf-8', errors='surrogateescape')),
                               encoding='utf-8', errors='surrogateescape', newline='')
+        copy.mkdir(parents=True, exist_ok=True)
         (copy / '.done').write_text('', encoding='utf-8')
     return copy
 
 
 def caprica_imports(imports: str) -> str:
-    """Import list `imports`, each HEADER_FOLDERS entry as its safe_headers."""
+    """Import list `imports`, each HEADER_FOLDERS entry as its safe_headers without the scripts an earlier one has
+    (FO4's compiler takes the first; Caprica's choice between two copies is not the list order).
+    See: docs/fork/fo4_pipeline.md#caprica-import-order
+    """
     known = {str(f.resolve()).lower(): f for f in HEADER_FOLDERS}
-    return ';'.join(str(safe_headers(known[str(Path(d).resolve()).lower()])) if str(Path(d).resolve()).lower()
-                    in known else d for d in imports.split(';') if d)
+    out, seen = [], frozenset()
+    for entry in filter(None, imports.split(';')):
+        folder = known.get(str(Path(entry).resolve()).lower())
+        out.append(str(safe_headers(folder, seen)) if folder else entry)
+        seen |= _names(folder) if folder else frozenset()
+    return ';'.join(out)
 
 
 def _run(folder: Path, out_dir: Path, imports: str) -> tuple:

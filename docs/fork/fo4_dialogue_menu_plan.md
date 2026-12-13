@@ -587,7 +587,11 @@ should be 2–3× faster, plus less to write, voice and pack.
   answer INFO `INFO <line> <part> at answer`, menu topics
   `DIAL <step> options|answers`, option `INFO option <step> <FNV topic>`,
   where `<step>` names the FNV Choices topics (or `menu hub`). A DLC that
-  derives the same key reuses its master's record in place.
+  derives the same key reuses its master's record in place. A menu other
+  than a challenge topic's first menu, whose failure copies go back to it,
+  gets its own answer topic, `DIAL answer <FNV topic> from <step>`, lines
+  `... at answer from <step>`
+  ([after a loss](../reference/fallout_dialogue_checks.md#ours-after-the-roll)).
 - **Folded in:** tool-audit F2 (holotape copies keyed by their note), F3
   (no split options any more), F5 (Say Once stages numbered in FormID order
   before use); see [fo4_tool_audit.md](fo4_tool_audit.md#formids).

@@ -178,6 +178,12 @@ def choose(rest: str, src: Source) -> tuple:
     return 'choose', '%g %s' % (seconds, ','.join(found + [T.NOTHING] * (T.NOTHING in alts)))
 
 
+def steer(rest: str, src: Source) -> tuple:
+    """`steer` as `choose` on its wanted prompts: the driver has no guides to follow."""
+    seconds, text = C.timed(rest)
+    return choose('%g %s' % (seconds, text.partition(' ')[2].partition(T.GUIDES)[0]), src)
+
+
 def console(text: str, src: Source) -> str:
     """A `run` line in source names; `coc`/`cow` keep the bare EditorID."""
     return PREFIX.sub(r'\1', text) if text.split(' ', 1)[0].lower() in PLACE_COMMANDS else names(text, src)
@@ -262,8 +268,10 @@ def step(verb: str, rest: str, src: Source) -> tuple:
         'menu': lambda: menu('menu', rest), 'closed': lambda: menu('closed', rest),
         'walk': lambda: toward('walk', rest, src), 'look': lambda: toward('look', rest, src), 'activate': lambda: ('activate', ref_of(rest, src)),
         'talk': lambda: ('talk', '%g %s' % (seconds if text != rest else TALK_SECONDS, ref_of(rest, src))),
-        'choose': lambda: choose(rest, src), 'answer': lambda: answer(rest, src), 'shoot': lambda: shoot(rest, src),
+        'choose': lambda: choose(rest, src), 'steer': lambda: steer(rest, src),
+        'answer': lambda: answer(rest, src), 'shoot': lambda: shoot(rest, src),
         'bye': lambda: ('bye', '%g' % (float(rest) if rest else BYE_SECONDS)), 'settle': lambda: ('wait', rest),
+        'gunfire': lambda: ('wait', rest.split()[0]),
     }
     if verb == 'run':
         return verb, console(rest, src)
@@ -292,13 +300,26 @@ def loaded(name: str) -> list:
     return ['case load_%s' % name, '0 load %s' % name, '0 wait 5', '0 ready 120', 'end'] if name else []
 
 
+def toggled(numbered: list) -> list:
+    """A case's (line number, verb, rest) steps with each `detection off|on` as the console's toggle, only where it
+    changes the state; a case that ends with detection off turns it back on."""
+    out, state = [], 'on'
+    for number, verb, rest in [*numbered, (numbered[-1][0] if numbered else 0, 'detection', 'on')]:
+        if verb != 'detection':
+            out.append((number, verb, rest))
+        elif rest != state:
+            state = rest
+            out.append((number, 'run', 'tdetect'))
+    return out
+
+
 def convert(cases: list, src: Source, game: str, values: dict = None, start: str = '') -> str:
     """The driver's step file for the parsed cases; with `values` each case saves its checkpoint; `start` is
     the save loaded first."""
     out = loaded(start)
     for case in cases:
         out.append('case %s' % case.name)
-        out += ['%d %s %s' % (number, v, r) for number, verb, rest in case.steps
+        out += ['%d %s %s' % (number, v, r) for number, verb, rest in toggled(case.steps)
                 for v, r in steps(verb, rest, src, game)]
         out += saved(case, values) if values is not None else []
         out.append('end')

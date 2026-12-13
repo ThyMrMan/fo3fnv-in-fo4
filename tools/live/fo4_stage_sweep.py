@@ -136,6 +136,17 @@ def fresh_start(quest: dict, save: str, opening: tuple, game: str, before: set) 
     return lines
 
 
+def catch_up(quest: dict, earlier: list, before: set) -> list:
+    """After the start save is loaded again: sets each of `earlier`'s stages that doesn't stop the quest, so the
+    next stage meets the quest where the run left it, and adds them to `before`'s done stages.
+    See: docs/fork/fo4_test_layers_plan.md#stopped-quest-catch-up
+    """
+    kept = [entry['stage'] for entry in earlier if not entry.get('stops')]
+    before |= {(quest['source'].lower(), stage) for stage in kept}
+    lines = ['run setstage %s %d' % (quest['fo4'], stage) for stage in kept]
+    return lines + ['check errors | %s stages set again' % quest['fo4']] * bool(kept)
+
+
 def case_lines(quest: dict, stages: list, save: str, game: str = '', before: 'set | None' = None,
                opening: tuple = ()) -> list:
     """One quest's case: load `save` (when given) and take the `opening` lines, start the quest if the source
@@ -150,7 +161,7 @@ def case_lines(quest: dict, stages: list, save: str, game: str = '', before: 'se
         if save and index and stages[index - 1].get('stops'):
             before -= {done for done in before if done[0] == quest['source'].lower()}
             lines += ['# the stage before stopped the quest: from the start save again']
-            lines += fresh_start(quest, save, opening, game, before)
+            lines += fresh_start(quest, save, opening, game, before) + catch_up(quest, stages[:index], before)
         lines += route_steps.stage_lines(game, quest, entry, before) if game else stage_steps(quest, entry, before)
         before.add((quest['source'].lower(), entry['stage']))
     if chained and game and quest.get('completes'):

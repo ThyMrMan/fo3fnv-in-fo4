@@ -9,13 +9,20 @@ from tools.live import fo4_quest_routes as R
 from tools.live import fo4_route_steps as S
 from tools.live import fo4_stage_sweep as W
 from tools.live import fo4_story_cases as C
-from tools.validate.preflight.quest_source import (Setter, SourceInfo, decode_condition, find_fighting,
+from tools.validate.preflight.quest_source import (SourceGame, Setter, SourceInfo, decode_condition, find_fighting,
                                                     find_objectives, find_says, find_variables, line_needs)
 
 #: Topics: greeting, a choice of it, top-level, the greeting's follow-up's, its choice, a choice followed by greeting.
 GREET, ASK, TOP, MORE, END, PICK = 0x100, 0x200, 0x300, 0x400, 0x500, 0x600
 #: The speaker's base and its placed reference.
 SUNNY, SUNNY_REF = 0x50, 0x51
+
+
+def stub(**fields) -> SimpleNamespace:
+    """A source model of `fields`, with SourceGame's `switch`."""
+    source = SimpleNamespace(**{'parents': {}, **fields})
+    source.switch = lambda ref: SourceGame.switch(source, ref)
+    return source
 
 
 def is_sunny() -> tuple:
@@ -39,7 +46,7 @@ def routes(monkeypatch) -> R.Routes:
              3: SourceInfo(3, TOP, 0, [is_sunny()], [], []),
              4: SourceInfo(4, MORE, 0, [is_sunny()], [END], []),
              5: SourceInfo(5, END, 0, [is_sunny()], [], [])}
-    source = SimpleNamespace(
+    source = stub(
         infos=infos, dials={GREET: ('GREETING', 0, 0), ASK: ('Ask', 0, 0), TOP: ('Top', 0, R.TOP_LEVEL),
                             MORE: ('More', 0, 0), END: ('End', 0, 0), PICK: ('Pick', 0, 0)},
         external_topics=set(), disabled={0x72}, prompts={2: 'Teach me.', 5: 'Sure.', 7: 'Enough.'},
@@ -58,7 +65,7 @@ def test_a_line_is_reached_by_its_speaker_and_the_prompts_from_the_greeting(monk
     its topic's name; each with the speaker its GetIsID allows."""
     found = routes(monkeypatch)
     assert found.line('00000001') == {'refs': ['00000051'], 'disabled': False, 'name': 'Sunny Smiles',
-                                      'prompts': [], 'needs': [('completed', 'q', 10)], 'more': []}
+                                      'prompts': [], 'needs': [('completed', 'q', 10)], 'near': []}
     assert found.line('00000002')['prompts'] == ['Teach me.']
     assert found.line('00000003')['prompts'] == ['Anything new?']
 
@@ -119,12 +126,12 @@ def test_an_objective_a_talk_needs_is_set_first_by_its_site_else_from_the_consol
 def test_a_line_an_objective_needs_is_said_in_a_talk_of_its_own_first():
     """Sunny's "Enough." sets the objective her "Teach me." greeting wants: two talks, "Enough." first, skipped
     once the objective is done."""
-    first = dict(TALK, info='00000007', live=True, route=dict(TALK['route'], prompts=['Enough.']))
+    first = dict(TALK, info='00000007', live=True, route=dict(TALK['route'], prompts=['Enough.'], near=[['Enough.']]))
     talk = dict(TALK, live=True, route=dict(TALK['route'], needs=[{'need': 'completed Q 10', 'by': [first]}]))
     guard = 'unless GetGlobalValue TES4ObjDone_Q_10 == 1 | check '
     steps = [s.removeprefix(guard) for s in talk_steps([talk])]
-    assert [s for s in steps if s.startswith('choose')] == ['choose 20 Enough.', 'choose 20 Teach me.']
-    assert steps.count('bye') == 2 and guard + 'choose 20 Enough.' in talk_steps([talk])
+    assert [s for s in steps if s.startswith('steer')] == [STEER + 'Enough.', STEER + 'Teach me.']
+    assert steps.count('bye') == 2 and guard + STEER + 'Enough.' in talk_steps([talk])
 
 
 def test_a_follow_up_is_said_on_from_the_line_it_follows(monkeypatch):
@@ -136,30 +143,80 @@ def test_a_follow_up_is_said_on_from_the_line_it_follows(monkeypatch):
 def test_a_greeting_line_said_as_a_follow_up_is_reached_both_ways(monkeypatch):
     """A greeting line some line follows up: greeted, else that line picked."""
     route = routes(monkeypatch).line('00000006')
-    assert (route['prompts'], route['more']) == ([], [['Enough.']])
+    assert (route['prompts'], route['near'][0]) == ([], ['Enough.'])
 
 
-def test_a_first_meeting_greeting_is_got_through_before_the_topic_list(monkeypatch):
-    """Ringo's Say Once greeting offers only its own choices; its answer with none brings back the topic list."""
-    infos = {1: SourceInfo(1, GREET, 0, [is_sunny()], [ASK], [], flags=R.SAY_ONCE),
+def test_a_line_is_near_the_prompts_that_bring_back_the_topic_list(monkeypatch):
+    """Ringo's first greeting offers only its own choices; its answer with none brings back the topic list, where the
+    wanted prompt is: the answer is one pick from it. A Goodbye answer ends the talk, so it isn't near."""
+    infos = {1: SourceInfo(1, GREET, 0, [is_sunny()], [ASK, PICK], []),
+             4: SourceInfo(4, PICK, 0, [is_sunny()], [], [], flags=R.INFO_GOODBYE),
              2: SourceInfo(2, ASK, 0, [is_sunny()], [], []), 3: SourceInfo(3, TOP, 0, [is_sunny()], [], [])}
-    source = SimpleNamespace(
-        infos=infos, dials={GREET: ('GREETING', 0, 0), ASK: ('Ask', 0, 0), TOP: ('Top', 0, R.TOP_LEVEL)},
-        external_topics=set(), disabled=set(), prompts={2: 'Not an enemy.'}, topic_names={TOP: 'Anything new?'},
+    source = stub(
+        infos=infos, dials={GREET: ('GREETING', 0, 0), ASK: ('Ask', 0, 0), TOP: ('Top', 0, R.TOP_LEVEL),
+                            PICK: ('Pick', 0, 0)},
+        external_topics=set(), disabled=set(), prompts={2: 'Not an enemy.', 4: 'Bye.'}, topic_names={TOP: 'Anything new?'},
         display_names={}, placed={SUNNY: [SUNNY_REF]}, quest_fids={}, script_fids={}, variables={})
     monkeypatch.setattr(R, 'script_bases', lambda export_dir: {})
     route = R.Routes(source, 'export').line('00000003')
-    assert (route['prompts'], route['more']) == (['Anything new?'], [['Not an enemy.', 'Anything new?']])
+    assert (route['prompts'], route['near']) == (['Anything new?'], [['Anything new?'], ['Not an enemy.']])
 
 
-def test_a_talk_takes_whichever_way_is_listed_in_one_conversation():
-    """Three ways, one talk: each depth's choose lists every way's prompt there, and `-` (nothing to pick) once a
-    shorter way has ended (the greeting's before any pick)."""
-    setter = dict(TALK, route=dict(TALK['route'], prompts=[], more=[['Enough.'], ['Sure.', 'Okay.']]))
+def test_a_conditioned_prompt_also_offers_its_topics_other_lines(monkeypatch):
+    """Three Dog's "Whatever you say." prompt shows only past MQ03; before, the topic's unprompted line lists the
+    topic's name, so a choice step takes either. Another speaker's line of the topic adds nothing.
+    See: docs/fork/fo4_test_layers_plan.md#shown-prompts
+    """
+    other = decode_condition(struct.pack('<B3xfH2xIII', 0, 1.0, 72, 0x99, 0, 0))
+    infos = {1: SourceInfo(1, TOP, 0, [is_sunny()], [ASK], []), 2: SourceInfo(2, ASK, 0, [is_sunny()], [], []),
+             3: SourceInfo(3, ASK, 0, [is_sunny()], [], []), 4: SourceInfo(4, ASK, 0, [other], [], [])}
+    source = stub(
+        infos=infos, dials={ASK: ('Ask', 0, 0), TOP: ('Top', 0, R.TOP_LEVEL)}, external_topics=set(),
+        disabled=set(), prompts={2: 'Whatever you say.', 4: 'Not mine.'},
+        topic_names={TOP: 'Hi.', ASK: 'Whatever you want.'}, display_names={}, placed={SUNNY: [SUNNY_REF]},
+        quest_fids={}, script_fids={}, variables={})
+    monkeypatch.setattr(R, 'script_bases', lambda export_dir: {})
+    assert R.Routes(source, 'export').line('00000002')['prompts'] == ['Hi.', 'Whatever you say. || Whatever you want.']
+
+
+def test_the_switch_of_a_speaker_is_what_starts_disabled_above_it():
+    """Itself, its parent's parent, or nothing; parents naming each other end."""
+    source = stub(disabled={0x10, 0x23}, parents={0x21: 0x22, 0x22: 0x23, 0x31: 0x32, 0x32: 0x31})
+    assert [source.switch(ref) for ref in (0x10, 0x21, 0x31, 0x40)] == [0x10, 0x23, 0, 0]
+
+
+def test_a_speaker_that_starts_off_is_switched_on_before_the_talk():
+    """By the stage the story does it with, then by the console on its enable parent; each only while off.
+    See: docs/fork/fo4_test_layers_plan.md#speakers-off
+    """
+    stage = {'kind': 'stage', 'live': True, 'quest': 'MS08', 'stage': 4}
+    route = dict(TALK['route'], disabled=True, enable='00000072', enabled_by=[stage])
+    steps = talk_steps([dict(TALK, live=True, route=route)])
+    on = 'unless {FalloutNV.esm:00000051}.GetDisabled == 0 | '
+    assert steps[:4] == [on + 'check run setstage FNV_MS08 4', on + 'check wait %d' % S.SETTLE_SECONDS,
+                         on + 'check run {FalloutNV.esm:00000072}.enable', 'run player.moveto {FalloutNV.esm:00000051}']
+
+
+def test_a_topic_named_as_its_editor_id_is_never_picked(monkeypatch):
+    """MQ01LyonsPrideA2's name is its EditorID, the editor's placeholder: no way picks it; a named sibling stays.
+    See: docs/fork/fo4_test_layers_plan.md#placeholder-topics
+    """
+    infos = {1: SourceInfo(1, TOP, 0, [is_sunny()], [], []), 2: SourceInfo(2, ASK, 0, [is_sunny()], [], [])}
+    source = stub(
+        infos=infos, dials={TOP: ('Placeholder', 0, R.TOP_LEVEL), ASK: ('Named', 0, R.TOP_LEVEL)},
+        external_topics=set(), disabled=set(), prompts={}, topic_names={TOP: 'Placeholder', ASK: 'Hello there.'},
+        display_names={}, placed={SUNNY: [SUNNY_REF]}, quest_fids={}, script_fids={}, variables={})
+    monkeypatch.setattr(R, 'script_bases', lambda export_dir: {})
+    found = R.Routes(source, 'export')
+    assert (found.line('00000001')['prompts'], found.line('00000002')['prompts']) == (None, ['Hello there.'])
+
+
+def test_a_talk_steers_to_its_line_by_the_nearest_prompts():
+    """One steer: the prompts saying the line, and `-` as its greeting says it too, then the guides, nearest first."""
+    setter = dict(TALK, route=dict(TALK['route'], prompts=[], near=[['Enough.'], ['Sure.', 'Enough.'], ['Okay.']]))
     steps = S.route_steps('FalloutNV.esm', 'talk', setter)
     assert steps.count('bye') == 1
-    assert [s for s in steps if s.startswith('choose')] == ['choose 20 Enough. || Sure. || -',
-                                                            'choose 20 Okay. || -']
+    assert [s for s in steps if s.startswith('steer')] == [STEER + 'Enough. || - >> Sure. || Okay.']
 
 
 def test_an_object_scripts_route_is_the_players_part_only(monkeypatch):
@@ -219,7 +276,7 @@ def test_a_chain_turns_fighting_on_once_right_after_its_load(tmp_path):
     W.write_sweep({'game': 'FalloutNV.esm', 'quests': [first, second]}, tmp_path, 'f3nvtest_start', ['a', 'b'],
                   False, True, True)
     lines = (tmp_path / 'q_01_A.f4test').read_text(encoding='utf-8').splitlines()
-    assert lines[2:8] == ['load f3nvtest_start', '# controls: TriggerScript OnTriggerEnter player',
+    assert lines[2:10] == ['load f3nvtest_start', W.SURVIVE, W.SETTLE, '# controls: TriggerScript OnTriggerEnter player',
                           'check run cow FNV_WastelandNV -17 1 | controls: TriggerScript',
                           'check wait 2 | controls: TriggerScript', 'check ready 120 | controls: TriggerScript',
                           'check run player.moveto {FalloutNV.esm:00000071} | controls: TriggerScript']
@@ -243,21 +300,24 @@ def quest(setters_by_stage: dict, starts=()) -> dict:
 
 
 TALK = {'kind': 'info', 'info': '00000002',
-        'route': {'refs': ['00000051'], 'name': 'Sunny Smiles', 'prompts': ['Teach me.']}}
+        'route': {'refs': ['00000051'], 'name': 'Sunny Smiles', 'prompts': ['Teach me.'], 'near': [['Teach me.']]}}
+#: A steer step of Sunny's talk, up to its prompts.
+STEER = 'steer 20 {FalloutNV.esm:00000051} '
 
 
 def test_a_stage_set_by_a_line_is_talked_to_then_checked_with_setstage_after():
-    """A line's stage: moveto, look, talk, choose, hear, bye (each soft, skipped once the stage is done), the
+    """A line's stage: moveto, wait, look, talk, steer, hear, bye (each soft, skipped once the stage is done), the
     stage checked, a setstage that keeps the case going; the same line setting a later stage is waited for, a
     stage with no route is a gap."""
     q = quest({10: [TALK], 20: [TALK], 30: [{'kind': 'object script', 'script': 'X', 'route': {'step': None}}]})
     lines = C.parse('\n'.join(['case Q'] + [line for e in q['stages'] for line in
                                             S.stage_lines('FalloutNV.esm', q, e, set())] + ['end']), {})
     guarded = [rest.split(' | ') for _n, verb, rest in lines[0].steps if verb == 'unless']
-    assert {g[0] for g in guarded[:7]} == {'GetStageDone FNV_Q 10 == 1'}
+    assert {g[0] for g in guarded[:8]} == {'GetStageDone FNV_Q 10 == 1'}
     steps = [g[1].removeprefix('check ') for g in guarded]
-    assert steps[:7] == ['run player.moveto {FalloutNV.esm:00000051}', 'look {FalloutNV.esm:00000051}',
-                         'talk 30 {FalloutNV.esm:00000051}', 'look {FalloutNV.esm:00000051}', 'choose 20 Teach me.',
+    assert steps[:8] == ['run player.moveto {FalloutNV.esm:00000051}', 'wait 5',
+                         'look {FalloutNV.esm:00000051}', 'talk 30 {FalloutNV.esm:00000051}',
+                         'look {FalloutNV.esm:00000051}', STEER + 'Teach me.',
                          'heard 60 Sunny Smiles 00000002', 'bye']
     before = set()
     kinds = [S.ROUTE.match(S.stage_lines('FalloutNV.esm', q, e, before)[0]).group(1) for e in q['stages']]
@@ -287,17 +347,17 @@ def test_a_disabled_speaker_is_enabled_first_by_the_line_that_enables_her():
     her."""
     steps = talk_steps([TRUDY, dict(TRUDY, info='00000009')])
     enabled = 'unless {FalloutNV.esm:00000061}.GetDisabled == 0 | check '
-    assert steps[4:7] == [enabled + 'choose 20 Teach me.', enabled + 'heard 60 Sunny Smiles 00000002', enabled + 'bye']
-    assert steps[7:9] == ['until 60 {FalloutNV.esm:00000061}.GetDisabled == 0',
+    assert steps[5:8] == [enabled + STEER + 'Teach me.', enabled + 'heard 60 Sunny Smiles 00000002', enabled + 'bye']
+    assert steps[8:10] == ['until 60 {FalloutNV.esm:00000061}.GetDisabled == 0',
                           'run player.moveto {FalloutNV.esm:00000061}']
     assert steps[-3:] == ['heard 60 Trudy 00000003,00000009', 'bye', 'until 10 GetQuestCompleted FNV_Q == 1']
 
 
 def test_lines_of_one_speaker_share_one_conversation():
     """Two of Sunny's lines: one talk, either prompt, either line heard."""
-    other = dict(TALK, info='00000004', live=True, route=dict(TALK['route'], prompts=['Enough.']))
+    other = dict(TALK, info='00000004', live=True, route=dict(TALK['route'], prompts=['Enough.'], near=[['Enough.']]))
     steps = talk_steps([dict(TALK, live=True), other])
-    assert steps.count('bye') == 1 and 'choose 20 Teach me. || Enough.' in steps
+    assert steps.count('bye') == 1 and STEER + 'Teach me. || Enough.' in steps
     assert 'heard 60 Sunny Smiles 00000002,00000004' in steps
 
 

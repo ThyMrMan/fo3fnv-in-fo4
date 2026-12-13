@@ -13,7 +13,7 @@ run stopquest {BrokenSteel.esm:000801}
 run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
 run player.setav health 100000
-run tdetect
+detection off
 run coc FNV_zBoatsAndBait
 wait 2
 ready 120
@@ -24,7 +24,7 @@ run player.setpos x 81
 run player.setpos y 262
 run player.setpos z 40
 wait 2
-run tdetect
+detection on
 wait 4
 check expect {Fallout3.esm:00054DEE}.IsInCombat == 0 | D3 no attack within 4 s at 200 of its 256 radius
 check until 60 {Fallout3.esm:00054DEE}.IsInCombat == 1 | D3 it attacks after its warnings

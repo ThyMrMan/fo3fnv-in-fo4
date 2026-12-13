@@ -1,0 +1,125 @@
+# FNV_MS11 (source MS11): 9 stages
+case MS11
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS11 == 1 | run startquest FNV_MS11
+check until 10 GetQuestRunning FNV_MS11 == 1 | FNV_MS11 start
+check errors | FNV_MS11 start
+# stage 10 route talk: info 0001E367
+# stage 10 else talk: info 0001E366
+# stage 10 else talk: info 0001E363
+unless GetStageDone FNV_MS11 10 == 1 | check run player.moveto {Fallout3.esm:00003B46} | FNV_MS11 stage 10: talk 1 with Lucas Simms
+unless GetStageDone FNV_MS11 10 == 1 | check wait 5 | FNV_MS11 stage 10: talk 1 with Lucas Simms
+unless GetStageDone FNV_MS11 10 == 1 | check look {Fallout3.esm:00003B46} | FNV_MS11 stage 10: talk 1 with Lucas Simms
+unless GetStageDone FNV_MS11 10 == 1 | check talk 30 {Fallout3.esm:00003B46} | FNV_MS11 stage 10: talk 1 with Lucas Simms
+unless GetStageDone FNV_MS11 10 == 1 | check look {Fallout3.esm:00003B46} | FNV_MS11 stage 10: talk 1 with Lucas Simms
+unless GetStageDone FNV_MS11 10 == 1 | check steer 20 {Fallout3.esm:00003B46} 100 caps? All right, I'll take a look at it. || I don't need a reward. I couldn't sleep at night knowing you could all die. || Demolition expertise doesn't come cheap. I want 500 caps. >> I can see about disarming that bomb for you. || One day, that thing's going to go off. You're living on borrowed time. || Who would build a town around a bomb? That's crazy! || Don't you think someone should disarm that thing? || Let's discuss this bomb. || Why is the town called Megaton? || Tell me more about your town. || Know where I can get a drink? || Does the town have a doctor? || StartCombat || Know anything about the area outside Megaton? || Now that I'm helping you, maybe you can help me. I'm looking for my dad... || I'm looking for my father. Middle-aged guy. Maybe you've seen him? || Let's talk about something else. || I'm not sure I can disarm the bomb. || That's all I needed to know. || Not my problem. Good luck, Sheriff. || He gave me this Fusion Pulse Charge to rig to the bomb. Here, take it. || What if he asks someone else to explode the bomb? You should do something. || If that bomb ever explodes, it would be doing the world a favor... || Whatever. I don't plan on sticking around very long, anyway. || I'm just messing with you. Relax! || Ha! I'm just messing with you. || <Say nothing.> || Right. Message received. || Is there a bar in town? || I need some equipment. Where's the nearest general store? || Where's the closest clinic? || I could use some directions around town. || Is there a weapons dealer around here? || Where can I rent a bed? || I met a man named Burke. He said he'd pay me to rig the bomb to explode. || Actually, Burke really does want to blow up Megaton. || I want that hat. What do you think about that? || You don't scare me. || Pffft. Nice hat, Calamity Jane. || Nice town you got here, sheriff. It's a pleasure to meet you. | FNV_MS11 stage 10: talk 1 with Lucas Simms
+unless GetStageDone FNV_MS11 10 == 1 | check heard 60 Lucas Simms 0001E367,0001E366,0001E363 | FNV_MS11 stage 10: talk 1 with Lucas Simms
+unless GetStageDone FNV_MS11 10 == 1 | check bye | FNV_MS11 stage 10: talk 1 with Lucas Simms
+unless GetStageDone FNV_MS11 10 == 1 | check until 10 GetStageDone FNV_MS11 10 == 1 | FNV_MS11 stage 10: the route
+unless GetStageDone FNV_MS11 10 == 1 | run setstage FNV_MS11 10
+check until 10 GetStageDone FNV_MS11 10 == 1 | FNV_MS11 stage 10
+check errors | FNV_MS11 stage 10
+# stage 15 route talk: info 00015028
+# stage 15 else talk: info 00014F00
+# stage 15 else talk: info 0003DA01
+unless GetStageDone FNV_MS11 15 == 1 | check run player.moveto {Fallout3.esm:00014F77} | FNV_MS11 stage 15: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 15 == 1 | check wait 5 | FNV_MS11 stage 15: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 15 == 1 | check look {Fallout3.esm:00014F77} | FNV_MS11 stage 15: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 15 == 1 | check talk 30 {Fallout3.esm:00014F77} | FNV_MS11 stage 15: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 15 == 1 | check look {Fallout3.esm:00014F77} | FNV_MS11 stage 15: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 15 == 1 | check steer 20 {Fallout3.esm:00014F77} All right, Mister Burke. I'll do it. Megaton will burn. || Throw in an extra 500 caps, and you've got yourself a deal. || Burke, you silly man. You'll pay me 500 extra caps... and like it. >> Wait... You're going to destroy the town? || Go on. I'm listening. || Too many lives are at stake, Burke! I'm going to defuse that bomb. || All right. Say I decide to help you. What's in it for me? || I have a "proposition" of my own. Would you like to hear it, Mister Burke? || If you've got a point, make it. || It does? || Mister Burke, is it? Please, continue. I find myself... enthralled. || Simms wants me to disarm the bomb... || PLAYER IN IRON SITES || I've heard this place has a basement. How do I get to it? || What's it like living at Tenpenny Tower? || Whatever. || Ghouls are disgusting, aren't they? || Tenpenny seems rather heartless. || Forget I mentioned it. || Have you ever heard of a Mister Crowley? || How would you feel about having a few Ghoul neighbors? || Are you doing something about those Ghouls? | FNV_MS11 stage 15: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 15 == 1 | check heard 60 Mister Burke 00015028,00014F00,0003DA01 | FNV_MS11 stage 15: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 15 == 1 | check bye | FNV_MS11 stage 15: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 15 == 1 | check until 10 GetStageDone FNV_MS11 15 == 1 | FNV_MS11 stage 15: the route
+unless GetStageDone FNV_MS11 15 == 1 | run setstage FNV_MS11 15
+check until 10 GetStageDone FNV_MS11 15 == 1 | FNV_MS11 stage 15
+check errors | FNV_MS11 stage 15
+# stage 30 route gap: no route
+unless GetStageDone FNV_MS11 30 == 1 | run setstage FNV_MS11 30
+check until 10 GetStageDone FNV_MS11 30 == 1 | FNV_MS11 stage 30
+check errors | FNV_MS11 stage 30
+# stage 40 route gap: no route
+unless GetStageDone FNV_MS11 40 == 1 | run setstage FNV_MS11 40
+check until 10 GetStageDone FNV_MS11 40 == 1 | FNV_MS11 stage 40
+check errors | FNV_MS11 stage 40
+# stage 50 route wait: stage MS11
+unless GetStageDone FNV_MS11 50 == 1 | check until 10 GetStageDone FNV_MS11 50 == 1 | FNV_MS11 stage 50: the route
+unless GetStageDone FNV_MS11 50 == 1 | run setstage FNV_MS11 50
+check until 10 GetStageDone FNV_MS11 50 == 1 | FNV_MS11 stage 50
+check errors | FNV_MS11 stage 50
+# stage 60 route gap: no route
+unless GetStageDone FNV_MS11 60 == 1 | run setstage FNV_MS11 60
+check until 10 GetStageDone FNV_MS11 60 == 1 | FNV_MS11 stage 60
+check errors | FNV_MS11 stage 60
+# stage 200 route talk: info 00014EF9
+# stage 200 else talk: info 0007E113
+unless GetStageDone FNV_MS11 200 == 1 | check run player.moveto {Fallout3.esm:00014F77} | FNV_MS11 stage 200: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 200 == 1 | check wait 5 | FNV_MS11 stage 200: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 200 == 1 | check look {Fallout3.esm:00014F77} | FNV_MS11 stage 200: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 200 == 1 | check talk 30 {Fallout3.esm:00014F77} | FNV_MS11 stage 200: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 200 == 1 | check look {Fallout3.esm:00014F77} | FNV_MS11 stage 200: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 200 == 1 | check heard 60 Mister Burke 00014EF9,0007E113 | FNV_MS11 stage 200: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 200 == 1 | check bye | FNV_MS11 stage 200: talk 1 with Mister Burke
+unless GetStageDone FNV_MS11 200 == 1 | check until 10 GetStageDone FNV_MS11 200 == 1 | FNV_MS11 stage 200: the route
+unless GetStageDone FNV_MS11 200 == 1 | run setstage FNV_MS11 200
+check until 10 GetStageDone FNV_MS11 200 == 1 | FNV_MS11 stage 200
+check errors | FNV_MS11 stage 200
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS11 == 1 | run startquest FNV_MS11
+check until 10 GetQuestRunning FNV_MS11 == 1 | FNV_MS11 start
+check errors | FNV_MS11 start
+run setstage FNV_MS11 10
+run setstage FNV_MS11 15
+run setstage FNV_MS11 30
+run setstage FNV_MS11 40
+run setstage FNV_MS11 50
+run setstage FNV_MS11 60
+check errors | FNV_MS11 stages set again
+# stage 210 route talk: info 000911A0
+# stage 210 else talk: info 0001501D
+# stage 210 else talk: info 00095AA4
+unless GetStageDone FNV_MS11 210 == 1 | check run player.moveto {Fallout3.esm:00003B45} | FNV_MS11 stage 210: talk 1 with Harden Simms
+unless GetStageDone FNV_MS11 210 == 1 | check wait 5 | FNV_MS11 stage 210: talk 1 with Harden Simms
+unless GetStageDone FNV_MS11 210 == 1 | check look {Fallout3.esm:00003B45} | FNV_MS11 stage 210: talk 1 with Harden Simms
+unless GetStageDone FNV_MS11 210 == 1 | check talk 30 {Fallout3.esm:00003B45} | FNV_MS11 stage 210: talk 1 with Harden Simms
+unless GetStageDone FNV_MS11 210 == 1 | check look {Fallout3.esm:00003B45} | FNV_MS11 stage 210: talk 1 with Harden Simms
+unless GetStageDone FNV_MS11 210 == 1 | check heard 60 Harden Simms 000911A0 | FNV_MS11 stage 210: talk 1 with Harden Simms
+unless GetStageDone FNV_MS11 210 == 1 | check bye | FNV_MS11 stage 210: talk 1 with Harden Simms
+unless GetStageDone FNV_MS11 210 == 1 | check run player.moveto {Fallout3.esm:00003B46} | FNV_MS11 stage 210: talk 2 with Lucas Simms
+unless GetStageDone FNV_MS11 210 == 1 | check wait 5 | FNV_MS11 stage 210: talk 2 with Lucas Simms
+unless GetStageDone FNV_MS11 210 == 1 | check look {Fallout3.esm:00003B46} | FNV_MS11 stage 210: talk 2 with Lucas Simms
+unless GetStageDone FNV_MS11 210 == 1 | check talk 30 {Fallout3.esm:00003B46} | FNV_MS11 stage 210: talk 2 with Lucas Simms
+unless GetStageDone FNV_MS11 210 == 1 | check look {Fallout3.esm:00003B46} | FNV_MS11 stage 210: talk 2 with Lucas Simms
+unless GetStageDone FNV_MS11 210 == 1 | check heard 60 Lucas Simms 0001501D,00095AA4 | FNV_MS11 stage 210: talk 2 with Lucas Simms
+unless GetStageDone FNV_MS11 210 == 1 | check bye | FNV_MS11 stage 210: talk 2 with Lucas Simms
+unless GetStageDone FNV_MS11 210 == 1 | check until 10 GetStageDone FNV_MS11 210 == 1 | FNV_MS11 stage 210: the route
+unless GetStageDone FNV_MS11 210 == 1 | run setstage FNV_MS11 210
+check until 10 GetStageDone FNV_MS11 210 == 1 | FNV_MS11 stage 210
+check errors | FNV_MS11 stage 210
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS11 == 1 | run startquest FNV_MS11
+check until 10 GetQuestRunning FNV_MS11 == 1 | FNV_MS11 start
+check errors | FNV_MS11 start
+run setstage FNV_MS11 10
+run setstage FNV_MS11 15
+run setstage FNV_MS11 30
+run setstage FNV_MS11 40
+run setstage FNV_MS11 50
+run setstage FNV_MS11 60
+check errors | FNV_MS11 stages set again
+# stage 255 route gap: no route
+unless GetStageDone FNV_MS11 255 == 1 | run setstage FNV_MS11 255
+check until 10 GetStageDone FNV_MS11 255 == 1 | FNV_MS11 stage 255
+check errors | FNV_MS11 stage 255
+end

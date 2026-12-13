@@ -72,7 +72,8 @@ teammates stay passive ✔ data. FO3 companions (Fawkes, Charon …) die (Fallou
 ### What a teammate is
 
 `SetPlayerTeammate(abTeammate, abCanDoFavor, abGivePlayerXP)` → 0xc93070 ✔:
-Actor+0x2D0 bit 26 (teammate), bit 27 (give XP), +0x43C bit 7 (can do
+Actor+0x2D0 bit 26 (teammate), bit 27 (give XP; no reader found ◇,
+[companion kills](fallout_leveling.md#companion-kills)), +0x43C bit 7 (can do
 favor), a count at player+0xCB0. Per the CK wiki ◇: it sneaks and draws with
 the player (drawing only with keyword **`TeammateReadyWeapon_DO`** 001D03E1),
 wears its best armor, its crimes count as the player's, it can be commanded

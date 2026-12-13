@@ -16,6 +16,7 @@ from fo4_import.spike import script_effects as SE
 from fo4_import.spike.weapon_routes import WeaponRoutes
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
+from script_convert.target import STANDINGS_PROPERTY
 from tes5_import.base.tes5_reader import subrecords
 
 
@@ -42,6 +43,7 @@ def test_an_outfit_copy_carries_fnv_s_own_script_after_its_editor_id():
     eq.table = {'WeapScripted': RP.Replacement('Fallout4.esm', 'BaseballBat', 'stats')}
     eq.routes = WeaponRoutes(eq.table, (), collections.Counter())
     eq.weapon_mods = eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
+    eq.weight_speed = SimpleNamespace(on=False, keywords=lambda weight: [])
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
     eq.fired, eq.reach_scale, eq.enchantments = {}, 1.0, {}
     eq.melee = SimpleNamespace(keywords=lambda rec, template: {})
@@ -155,6 +157,22 @@ def test_a_sniffers_assault_alarm_keeps_its_victim_and_its_faction():
     assert f'TES4AssaultAlarm(KimREF, KimREF, None, {lists}' in out
     assert 'Faction Property NCRFactionNV' in out and 'FormList Property TES4PlayerEnemyFactions' in out
     assert 'FormList Property TES4TrackCrimeFactions' in out
+
+
+def test_fallout4_assault_alarms_record_their_crime_and_the_players_alarm_stop_clears_enmity(monkeypatch):
+    """On Fallout 4 SendAssaultAlarm goes through the standings quest, which records the crime's length;
+    player.StopCombatAlarmOnActor clears the player-enemy list too, another actor's only its alarms.
+    See: docs/reference/fallout_crime_and_aggression.md#how-long
+    """
+    monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+    src = ('scn T\nbegin OnStartCombat Player\n  sendAssaultAlarm Player NCRFactionNV\n'
+           '  player.StopCombatAlarmOnActor\n  KimREF.StopCombatAlarmOnActor\nend\n')
+    out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Actor', 'T')
+    assert f'{STANDINGS_PROPERTY}.AssaultAlarm(Self, Game.GetPlayer(), NCRFactionNV)' in out
+    assert f'F3NV_FalloutStandings Property {STANDINGS_PROPERTY}' in out
+    assert 'TES4_FalloutCrime.TES4StopAlarm(Game.GetPlayer(), TES4PlayerEnemyFactions)' in out
+    assert 'TES4_FalloutCrime.TES4StopAlarm(KimREF, TES4PlayerEnemyFactions)' in out
+    assert 'FormList Property TES4PlayerEnemyFactions' in out and 'TODO' not in out
 
 
 def test_dropme_drops_the_scripted_item():

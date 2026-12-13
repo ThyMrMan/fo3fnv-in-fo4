@@ -117,15 +117,21 @@ def test_a_quest_case_waits_for_stages_that_follow_on_their_own(plan):
 
 
 def test_a_stage_that_stops_its_quest_sends_the_next_back_to_the_start_save():
-    """An alternative ending after one whose script stops the quest starts from the start save again, and the
-    stopped run's stages no longer count as done; without a save nothing reloads."""
+    """An alternative ending after one whose script stops the quest starts from the start save again with the
+    stages before it that don't stop the quest set again (Three Dog's dish deal needs MQ01 at 150), and the
+    stopped run's other stages no longer count as done; without a save nothing reloads.
+    See: docs/fork/fo4_test_layers_plan.md#stopped-quest-catch-up
+    """
     quest = {'fo4': 'FNV_MS03', 'source': 'MS03', 'start_enabled': False, 'started': True, 'stages': []}
     stages = [{'stage': s, 'setters': [], 'stops': s == 210} for s in (100, 210, 215)]
     before = {('ms03', 5)}
     steps = [s[1:] for s in C.parse('\n'.join(W.case_lines(quest, stages, 'start', before=before)), {})[0].steps]
     loads = [i for i, step in enumerate(steps) if step == ('load', 'start')]
     assert len(loads) == 2 and loads[1] > steps.index(('run', 'setstage FNV_MS03 210'))
-    assert steps[loads[1] + 1] == ('run', 'startquest FNV_MS03') and ('ms03', 5) not in before
+    again = steps[loads[1] + 1:]
+    assert again[0] == ('run', 'startquest FNV_MS03') and again.index(('run', 'setstage FNV_MS03 100')) < again.index(
+        ('run', 'setstage FNV_MS03 215'))
+    assert ('ms03', 5) not in before and ('ms03', 100) in before
     assert ('load', 'start') not in [s[1:] for s in C.parse('\n'.join(W.case_lines(quest, stages, '')), {})[0].steps]
 
 
@@ -336,6 +342,7 @@ def test_alone_leaves_a_talk_that_holds_the_wait(monkeypatch):
     """A force greet's talk holds the quest's poll; `alone` leaves it with Tab and the stage then comes."""
     bridge = Talker()
     monkeypatch.setattr(C.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(C.talk, 'options', lambda b: ['[Leave]'])
     monkeypatch.setattr(C.talk.hidden_launch, 'tap_key', lambda scan: bridge.menus.clear())
     monkeypatch.setattr(C, 'query', lambda b, text: 0.0 if b.menus else 1.0)
     C.alone(C.Game(bridge, None, lambda: None, None), '5 GetStageDone FNV_CG04 141 == 1')

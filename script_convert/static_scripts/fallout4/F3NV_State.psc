@@ -25,10 +25,24 @@ ObjectReference Property Talker Auto Hidden
 Scene Property Opened Auto Hidden
 {The scene the last conversation start opened (TES4Polyfill.OpenConversation), and its speaker (Opener).}
 ObjectReference Property Opener Auto Hidden
+Float CheckedAt = -1.0
+Bool Held
 
 Function Talked(ObjectReference akSpeaker)
-  {A line in the player's dialogue began, said by akSpeaker.}
+  {A line in the player's dialogue began, said by akSpeaker; StillTalking asks again.}
   Talker = akSpeaker
+  CheckedAt = -1.0
+EndFunction
+
+Bool Function StillTalking()
+  {Whether the player's dialogue goes on (TES4Polyfill.PlayerIsInDialogue), asked again only 0.1 s after the last asking or once a new line began (Talked): the polls' dialogue hold (TES4Polyfill.PlayerTalks).}
+  Float now = Utility.GetCurrentRealTime()
+  If now >= CheckedAt && now - CheckedAt < 0.1
+    Return Held
+  EndIf
+  CheckedAt = now
+  Held = TES4Polyfill.PlayerIsInDialogue()
+  Return Held
 EndFunction
 
 Bool Function TalkOver(ObjectReference akSpeaker)

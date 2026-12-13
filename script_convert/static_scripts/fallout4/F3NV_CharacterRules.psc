@@ -42,6 +42,9 @@ Event OnInit()
   RegisterForMenuOpenCloseEvent("SPECIALMenu")
   RegisterForMenuOpenCloseEvent("LevelUpMenu")
   LastLevel = Game.GetPlayer().GetLevel()
+  If TES4Polyfill.Tracing()
+    TES4Polyfill.TraceWrite("levelgain", "start at level " + LastLevel)
+  EndIf
   LevelUp().Announce()
 EndEvent
 
@@ -104,28 +107,25 @@ Function LevelGained()
   {F3NV_LevelUpEvent, as the player's level rises: the new levels' points, then our menu once no menu or
   conversation is open, as FO3/FNV open their level-up by themselves. Nothing when TopUp already counted the level
   (two rises at once send two events). See docs/reference/fallout_leveling.md#a-level-up}
-  If !TopUp()
-    Return
+  If TopUp()
+    ShowOurs(LevelUp().LevelUpMode, 0, 0)
   EndIf
-  While UI.IsMenuOpen("DialogueMenu")
-    Utility.Wait(0.5)
-  EndWhile
-  ShowOurs(LevelUp().LevelUpMode, 0, 0)
 EndFunction
 
 Function ShowOurs(Int aiMode, Int aiCount, Int aiBonus)
   {Our menu in mode aiMode (CRUI_LevelUp.Open) once no menu is open, LevelUpMenuEx's state moved over first. Its data
-  is gathered (Prepare, which registers the menu with F4SE before we listen for it) while the Pip-Boy closes, and it
-  opens as soon as no menu is open, without the settling a message box needs.
+  is gathered (Prepare) while the Pip-Boy closes; the menu is registered again (Register) right before we listen for
+  it and it opens, as a load in between drops F4SE's registration, without the settling a message box needs.
   See docs/fork/fo4_level_up_plan.md#open-delay}
   Float asked = Utility.GetCurrentRealTime()
   MovePrkf()
   LevelUp().Prepare(aiMode, aiCount, aiBonus)
   Float prepared = Utility.GetCurrentRealTime()
-  RegisterForMenuOpenCloseEvent(LevelUp().MenuName)
   String held = MenusHeld()
   WaitOutOfMenus(False)
   Float free = Utility.GetCurrentRealTime()
+  LevelUp().Register()
+  RegisterForMenuOpenCloseEvent(LevelUp().MenuName)
   LevelUp().Open(aiMode, aiCount, aiBonus)
   If TES4Polyfill.Tracing()
     TES4Polyfill.TraceWrite("levelup", "mode " + aiMode + "|asked " + asked + "|prepared +" + (prepared - asked) \
@@ -365,13 +365,17 @@ Function AddSpecialPoints(Int aiPoints)
 EndFunction
 
 Function WaitOutOfMenus(Bool abSettle = True)
-  {Returns once no menu is open, our level-up menu named too, and the Pip-Boy has finished closing, then (abSettle)
-  0.5 s of game time more: a box shown while the Pip-Boy closes never appears.
+  {Returns once no menu or conversation is open (FO4's dialogue is not menu mode), our level-up menu named too, and
+  the Pip-Boy has finished closing, then 0.5 s of game time more when abSettle or a conversation was waited out: a
+  box shown while the Pip-Boy closes never appears, and a menu opened as the dialogue menu is torn down crashes.
   See docs/fork/fo4_pipeline.md#intense-training}
-  While Utility.IsInMenuMode() || UI.IsMenuOpen("PipboyMenu") || UI.IsMenuOpen(LevelUp().MenuName)
+  Bool talked = False
+  While Utility.IsInMenuMode() || UI.IsMenuOpen("PipboyMenu") || UI.IsMenuOpen(LevelUp().MenuName) \
+      || UI.IsMenuOpen("DialogueMenu")
+    talked = talked || UI.IsMenuOpen("DialogueMenu")
     Utility.WaitMenuMode(0.25)
   EndWhile
-  If abSettle
+  If abSettle || talked
     Utility.Wait(0.5)
   EndIf
 EndFunction
@@ -435,6 +439,10 @@ Bool Function TopUp()
   EndIf
   Int l = LastLevel + 1
   LastLevel = level
+  If TES4Polyfill.Tracing()
+    ActorValue xp = Game.GetFormFromFile(0x2C9, "Fallout4.esm") as ActorValue
+    TES4Polyfill.TraceWrite("levelgain", "level " + level + "|from " + (l - 1) + "|xp " + player.GetValue(xp))
+  EndIf
   Float bonus = 0.0
   If SkillPointsBonus
     bonus = player.GetValue(SkillPointsBonus)

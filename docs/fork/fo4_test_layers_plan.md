@@ -493,6 +493,15 @@ stage whose source script runs `StopQuest` on its own quest (`stops`,
 from `quest_source`; 54 in FO3), and with `--save` the stage after one
 loads the start save again and restarts the quest.
 
+<a id="stopped-quest-catch-up"></a>**After that reload, the stages before
+are set again** (`fo4_stage_sweep.catch_up`): each earlier swept stage that
+doesn't stop the quest, in order, then a `check errors`. Without it the
+next stage met the quest as the start save left it. In the f3nv-0.28 FO3
+story run, MQ01 stage 175 (Three Dog's bailout) stops MQ01. Stage 200
+(the dish deal) then loaded the vault-exit save, and Three Dog offered
+only his first-meeting choices ("What's with the flashy introduction?"),
+because MQ01 was back before stage 10.
+
 **Second FO3 run (2026-11-20, laptop, start save
 `f3nvtest_fo4_character_creation_male`):** all 189 loads worked, 166 cases.
 Leaving out the start save's own two errors (below), 66 checks failed
@@ -652,8 +661,8 @@ cut out:
    - a script block (an activation, a trigger, an item picked up, a kill);
    - another stage, or a timer.
 2. Turn the route into steps:
-   - **A line:** `moveto` beside the speaker, `talk`, `choose` along the
-     topic path, `heard` the INFO, `until` the stage.
+   - **A line:** `moveto` beside the speaker, `talk`, [`steer`](#steer) to
+     its prompt, `heard` the INFO, `until` the stage.
    - **An activation:** `moveto` beside it, then `activate`.
    - **A trigger:** `moveto` just outside it, then `walk` into it, so the
      trigger itself is tested.
@@ -705,6 +714,27 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
     line's topic through the choices of lines that speaker may say, up to
     the greeting (said, not picked), a top-level topic or an added topic.
     Each prompt is the line's own, else its topic's name.
+  - <a id="shown-prompts"></a>A step offers every prompt the topic can
+    list (`Routes.shown`): the line's own first, then its topic's other
+    lines' that speaker may say, as `A || B`. The menu lists a topic by
+    the first line whose conditions hold, which the route cannot
+    evaluate. FO3 Three Dog's "You know my father?" answer offers topic
+    `MQ01ThreeDogGoodFight02`; its line `0003E5B1` carries the prompt
+    "Whatever you say. You have your problems, I have mine." but holds
+    only once MQ03 or MQ04 has started. Before that, the unprompted
+    `000BC714` answers and the menu lists the topic's name, "Whatever you
+    want. I'm just looking for my Dad." The f3nv-0.28 story run listed
+    exactly that, and the case, which knew only the first prompt, gave up.
+  - <a id="placeholder-topics"></a>A topic named as its own EditorID
+    (`FULL=MQ01LyonsPrideA2`) carries the editor's placeholder name, which
+    no player is shown: an NPC opens its lines (a force greet, a
+    conversation). Such a name gives no prompt, and a way with a step
+    nobody can pick is dropped, so the line falls to the routes for lines
+    nobody picks (`said_by`, a script, a wait, else a gap). FNV has 2,832
+    such topics and FO3 1,736. Before this rule the plans used them as
+    prompts 2,866 times (FNV) and 51 times (FO3). The f3nv-0.28 story run
+    failed MQ01 stage 58 on `choose MQ01LyonsPrideA2` (Paladin Vargas,
+    `no option ... in []`).
   - An object script: its step by block (`trigger`, `activate`, `kill`,
     `take`) and the placed references whose base carries it. A block
     another actor must run (`OnTrigger SunnyREF`) gets no step.
@@ -719,8 +749,8 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   1. waited for, alone: an earlier stage of the run, the quest's timer, or
      a line the run already played;
   2. the lines, as **one conversation per speaker**: `moveto` the speaker,
-     `look`, `talk`, `look`, at each depth `choose A || B` over every way's
-     prompt there, `heard` any of the lines (`heard 60 Sunny Smiles
+     `look`, `talk`, `look`, [`steer`](#steer) to a prompt that says one of
+     them, `heard` any of the lines (`heard 60 Sunny Smiles
      0015D97E,0015F8B6`), `bye`. Trying the lines, or the ways to one line,
      in separate talks fails: a Say Once greeting the first talk used up
      no longer offers its choices to the second (run 3: Sunny's "See?
@@ -872,7 +902,40 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   input (`hidden_launch.tap_key`). The old `game_input` path never reached
   the dialogue movie for rows past the first: run 11's "[END TUTORIAL]"
   (row 2) logged no `picked` in the dialogue DLL's log.
-- **`-` in a `choose`** means nothing is to be picked at that depth. It is
+- <a id="steer"></a>**`steer` replaced the `choose` steps of a route talk
+  (2026-12-12).** The planner used to merge up to three ways to a line into
+  one `choose A || B` per depth. Picks from different ways don't combine, and
+  a way starts at one greeting, so any other greeting broke the talk: 65 of
+  the 262 talks of FO3's side quests and DLC opened and then lacked the wanted
+  prompt. Of those, 34 could have been reached from the replies that were
+  listed, and 11 had been ended by a one-line Goodbye greeting.
+  `steer <seconds> <ref> <wanted || ...> >> <guides || ...>` carries the
+  source's prompts ordered by how many picks they are from the line
+  (`Routes.near`). It picks the first one listed, each guide once, until a
+  wanted one is picked, and talks to the NPC again (at most twice) when the
+  talk ends before that.
+- <a id="presses"></a>**`talk` presses E properly (2026-12-12).** MS08's
+  trial run lost three talks to living people this way. A message box opened
+  on the press at Moira and paused the game; the test walked into her counter
+  for 47 s, then gave its last press no wait, and her menu (with the wanted
+  prompt) opened 3 s after it gave up. Seagrave and Victoria Watts were
+  pressed during a passing hello, which FO4 ignored until
+  [F3NV.dll cut it](fo4_pipeline.md#hello-cut),
+  and no time was left for another press. Now a box is accepted at once, the
+  player walks only when there was no prompt, every press gets its full 6 s,
+  and there are at least three. An `activate` route waits the same 5 s after
+  its teleport as a talk: MS08's holotape ignored four presses made within a
+  second of it, and took the first one after the wait.
+- <a id="speakers-off"></a>**A speaker that starts switched off is switched
+  on first (2026-12-12).** Some speakers start disabled, or under an enable
+  parent that does, until a stage or a script turns them on: Victoria Watts
+  (MS08 stage 4), Griffon (DLC03WQFunctions stage 0), Bigsley and Lepelletier
+  (one shared parent), Hoss (trigger scripts). A route whose
+  speakers all start off runs the first live stage that enables them, then,
+  if the speaker is still off, the console's `enable` on the reference that
+  keeps it off. Both are skipped once `GetDisabled` says 0. A talk that
+  opens no menu now also says when its speaker is dead or disabled.
+- **`-` in a `steer` or `choose`** means nothing needs to be picked. It is
   written when one of the talk's ways has already ended there (a greeting
   way ends before any pick). Run 11's VCG02 start failed with an empty
   list.

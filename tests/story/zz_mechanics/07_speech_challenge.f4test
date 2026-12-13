@@ -39,10 +39,13 @@ check choose 20 Did I miss something? What's your problem with me? | D31 win: ta
 check heard 60 Jericho 0001E084 | D31 win: Speech 100 says the challenge's success line
 check until 10 player.GetAV Experience >= 10 | D31 win: the challenge gives Easy's 10 XP
 check expect player.GetAV Experience <= 15 | D31 win: about 10 XP, not a harder level's 20-50
+check choose 20 What do you know about the Wasteland? || Know anything about the area outside Megaton? | D86 win: the challenge line has no Choices, so the topic list comes back
 bye
 end
 # The same challenge with Speech 0: every roll needs at least 0.42 at Easy, so the challenge line cannot pass and a
-# failure copy answers; no XP.
+# failure copy answers; no XP. D86: the failure lines have no Choices or Goodbye, so FO3 shows the menu the challenge
+# was chosen from again (0001E089's Choices), without the Say Once challenge: "Never mind..." (MegJerichoPersuadeEnd,
+# line 0001E085, needs only Jericho) is offered only there, not on the topic list.
 case speech_challenge_fail
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -71,5 +74,7 @@ check heard 60 Jericho 0001E089,00040837 | D31 fail: Jericho's "None of your bus
 check choose 20 Did I miss something? What's your problem with me? | D31 fail: take the Speech challenge
 check heard 60 Jericho 00069B87,00067566,00069B84,0003848F | D31 fail: Speech 0 says a failure line
 check expect player.GetAV Experience < 1 | D31 fail: a lost challenge gives no XP
+check choose 20 Never mind... | D86 fail: the menu the challenge was chosen from comes back
+check heard 60 Jericho 0001E085 | D86 fail: Jericho answers from that menu
 bye
 end
