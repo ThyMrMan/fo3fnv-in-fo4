@@ -7,12 +7,14 @@ NVNM version 15. A triangle's Height (the clearance above it) is FLT_MAX, as
 vanilla writes for an unbounded one; its cover becomes cover edges (nav_cover)
 and waypoints are empty. An edge
 link gains the edge of the linked triangle that faces back (`facing`); a link
-to a navmesh outside the build is dropped (the edge left open). The navmeshes
+to a navmesh neither in the build nor in its masters is dropped (the edge left
+open). The navmeshes
 are registered in an override of Fallout4.esm's NAVI singleton, which carries
 vanilla's precomputed paths.
 
 See: docs/fork/fo4_spikes.md#spike-2-navmesh
 See: docs/fork/fo4_pipeline.md#exterior-navmesh
+See: docs/fork/fo4_pipeline.md#navmesh-master-links
 See: docs/fork/fo4_pipeline.md#navmesh-cover
 """
 
@@ -23,6 +25,7 @@ import numpy as np
 
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.nav_cover import cover
+from fo4_import.spike.nav_islands import IS_ISLAND
 from tes5_import.base.tes5_reader import first_sub, walk
 from tes5_import.base.text_reader import get_hex_bytes
 from tes5_import.base.writer import pack_subrecord
@@ -83,17 +86,18 @@ def facing(edge: tuple, verts: list, tri: list) -> int:
     return min(range(3), key=lambda s: _seg_dist(mid, verts[tri[s]], verts[tri[(s + 1) % 3]]))
 
 
-def linked(meshes: dict) -> dict:
-    """{FNV navmesh: (vertices, triangles, edge links)} with each link kept when it reaches a navmesh in `meshes`.
+def linked(meshes: dict, around: 'dict | None' = None) -> dict:
+    """{FNV navmesh: (vertices, triangles, edge links)} of `meshes`, each link kept when it reaches a navmesh in
+    `meshes` or `around` (the masters' beside them).
 
-    `meshes` is read()'s output by FNV navmesh FormID. A kept link is
+    Both are read()'s output by FNV navmesh FormID. A kept link is
     (type, FNV navmesh, triangle, facing edge); a triangle's linked edge holds
     its index in the new list. Any other link is dropped and its edge opened.
     """
-    out = {}
+    out, reach = {}, {**(around or {}), **meshes}
     for fid, (verts, tris, targets) in meshes.items():
         links = []
-        out[fid] = verts, [_relink(list(tri), verts, meshes, targets, links) for tri in tris], links
+        out[fid] = verts, [_relink(list(tri), verts, reach, targets, links) for tri in tris], links
     return out
 
 
@@ -188,15 +192,18 @@ def pack_nvnm(pathing: tuple, verts: list, tris: list, links: list, doors: list,
     return out + struct.pack('<I', 0) + _grid(verts, tris)
 
 
-def navmeshes(recs: list, pathing: dict, ids: dict, fid_of) -> tuple:
+def navmeshes(recs: list, beyond: list, pathing: dict, ids: dict, fid_of, outlines: dict) -> tuple:
     """({FNV cell: NAVM records}, NVMI subrecords, {FO4 door: (navmesh, triangle)}) of FNV navmeshes `recs`,
-    linked among themselves; each door's link is the inverse of its navmesh's (vanilla's XNDP).
+    linked among themselves and to the masters' `beyond` them; each door's link is the inverse of its navmesh's
+    (vanilla's XNDP).
 
     `pathing` gives each FNV cell's pathing cell (world, parent), `ids` the
-    FO4 door references, `fid_of(FNV FormID)` each navmesh's FormID.
+    FO4 door references, `fid_of(FNV FormID)` each navmesh's FormID, `outlines` its island (nav_islands).
     """
     recs = {r['FormID']: r for r in recs}
-    meshes = linked({fid: m for fid, m in ((fid, read(r)) for fid, r in recs.items()) if m[0] and m[1]})
+    meshes = {fid: m for fid, m in ((fid, read(r)) for fid, r in recs.items()) if m[0] and m[1]}
+    wanted = {link[1] for mesh in meshes.values() for link in mesh[2]}
+    meshes = linked(meshes, {r['FormID']: read(r) for r in beyond if r['FormID'] in wanted})
     records, infos, at_door, cells = {}, b'', {}, {}
     for fnv in meshes:
         cells.setdefault(recs[fnv]['DATA.Cell'], []).append(fnv)
@@ -212,16 +219,19 @@ def navmeshes(recs: list, pathing: dict, ids: dict, fid_of) -> tuple:
         records[rec['DATA.Cell']] = records.get(rec['DATA.Cell'], b'') + pack_fo4_record(
             'NAVM', fid, 0, pack_subrecord('NVNM', nvnm) + pack_subrecord('MNAM', b''))
         reached = sorted({link[1] for link in fo4_links} - {fid})
-        infos += pack_subrecord('NVMI', _info(fid, cell, verts, reached, sorted({d for _, d in doors})))
+        infos += pack_subrecord('NVMI', _info(fid, cell, verts, reached, sorted({d for _, d in doors}),
+                                               outlines.get(fnv, b'')))
     return records, infos, at_door
 
 
-def _info(fid: int, pathing: tuple, verts: list, reached: list, doors: list) -> bytes:
-    """An NVMI body: navmesh, flags, centre, the navmeshes it links to, its door refs, no island, pathing cell."""
+def _info(fid: int, pathing: tuple, verts: list, reached: list, doors: list, island: bytes) -> bytes:
+    """An NVMI body: navmesh, flags, centre, the navmeshes it links to, its door refs, its outline when an
+    `island`, pathing cell."""
     centre = [sum(v[i] for v in verts) / len(verts) for i in range(3)]
-    out = struct.pack('<2I4fI', fid, 0, *centre, 0.0, len(reached)) + struct.pack(f'<{len(reached)}I', *reached)
+    out = struct.pack('<2I4fI', fid, IS_ISLAND if island else 0, *centre, 0.0, len(reached))
+    out += struct.pack(f'<{len(reached)}I', *reached)
     out += struct.pack('<2I', 0, len(doors)) + b''.join(struct.pack('<II', PATHING_DOOR_CRC, d) for d in doors)
-    return out + struct.pack('<B3I', 0, PATHING_CELL_CRC, *pathing)
+    return out + bytes([bool(island)]) + island + struct.pack('<3I', PATHING_CELL_CRC, *pathing)
 
 
 def navi(fo4: bytes, infos: bytes) -> bytes:

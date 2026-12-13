@@ -260,8 +260,8 @@ Fallout4.esm's 283,269 links:
 
 `facing()` uses that nearest-edge rule. Link types (portal, ledge up,
 ledge down) are the same in both games and carry over. A link to a
-navmesh outside the build is dropped and its edge left open, as
-before. A NAVI entry lists the navmeshes its navmesh links to; vanilla's
+navmesh neither in the build nor in its [masters](#navmesh-master-links) is
+dropped and its edge left open, as before. A NAVI entry lists the navmeshes its navmesh links to; vanilla's
 do in 5,882 of its 7,113 exterior entries (962 of the rest also list
 preferred links, which FNV doesn't author).
 
@@ -274,10 +274,60 @@ preferred links, which FNV doesn't author).
   with 340 links, all to navmeshes in the plugin. Against the previous
   build only the NAVI record changed; nothing else moved.
 
-**Not done yet.** Door references carry no XNDP (the navmesh triangle at
-the door), on the interior or outside; FNV has none to copy, and the
-interior worked without it. NVMI island data and the Is Island flag are
-not written.
+### <a id="navmesh-master-links"></a>Links into the masters' navmeshes (2026-12-13, not built)
+
+An add-on's build writes only the cells its plugin touches, and `linked()`
+kept a link only to a navmesh in the same build. So each navmesh at the rim of
+those cells lost its links to the game's own navmeshes beside it. Its changed
+bytes also kept it from being pruned as the game's own copy, and its NAVI entry
+replaced the game's: FO4's loader (0x782310) overwrites an earlier plugin's
+entry whole. NPCs could no longer path from those cells into the next ones,
+near or far. `_navmesh` now passes the built masters' navmeshes beside the
+build too, read for their triangles and never written.
+
+Links cut per add-on before the fix, counted over the cells each edits:
+
+| Add-on | Links cut | Navmeshes | Of them unchanged from the game's |
+|---|---|---|---|
+| Broken Steel | 4,932 | 310 | 197 |
+| Old World Blues | 1,013 | 48 | 48 |
+| The Pitt | 286 | 42 | 25 |
+| Lonesome Road | 197 | 9 | 9 |
+| Point Lookout | 143 | 9 | 1 |
+| Zeta | 63 | 1 | 1 |
+| Anchorage | 57 | 7 | 1 |
+| Honest Hearts | 20 | 1 | 1 |
+| Dead Money | 15 | 3 | 3 |
+
+FalloutNV.esm and Fallout3.esm lose none but 96 of FNV's own that name a
+triangle the linked navmesh doesn't have. Bethesda's add-ons keep such links:
+Far Harbor's 33 changed game navmeshes hold 1,554 into the game's, and its
+NAVI lists 2,645 entries, only its own and those it changes.
+
+### <a id="navmesh-islands"></a>Island outlines (2026-12-13, not built)
+
+Each game's data marks at most one navmesh of a cell as its main one; the
+others are islands, and their NVMI carries a simplified outline (bounds,
+triangles, vertices). FO4 needs it to place an NPC in a cell that isn't loaded
+(0x1df0cc0): the island whose outline holds the position, else the nearest
+island close by, else the last navmesh in the cell's list that isn't an island
+and has a link. We wrote no outline and no Is Island flag, so every position in
+such a cell fell to that last one, wherever it was, and a far-off NPC's path
+started or ended on the wrong navmesh. `nav_islands.py` copies FNV's outlines
+(the same data, triangles before vertices in FO4), each navmesh's from the
+newest plugin that lists it.
+
+| | Cells with navmeshes | With several linked ones | Islands |
+|---|---|---|---|
+| FalloutNV.esm | 3,085 | 949 | 1,687 |
+| Fallout3.esm | 3,572 | 1,377 | 3,626 |
+| HonestHearts.esm | 226 | 151 | 359 |
+| OldWorldBlues.esm | 157 | 83 | 189 |
+
+No cell has two linked navmeshes that aren't islands. 363 of FNV's outlines
+are bounds alone, which the engine takes as a box. FO4 keeps 255 vertices and
+255 triangles of an outline; the largest has 220 and 243. Vanilla: 4,484 of
+Fallout4.esm's 7,799 entries are islands.
 
 ### <a id="navmesh-cover"></a>Navmesh cover (built 2026-11-30, not played)
 
