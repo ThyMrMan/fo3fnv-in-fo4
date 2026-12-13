@@ -354,6 +354,7 @@ project. Their last status is in the [development log](dev_log.md#character).
 | [fo4_test_layers_plan.md](fo4_test_layers_plan.md) | Testing in layers |
 | [fo4_source_recording_plan.md](fo4_source_recording_plan.md) | Recording Fallout 3 and New Vegas: what, in which format, and how |
 | [fo4_found_differences.md](fo4_found_differences.md) | The queue of differences automated runs find between the original games and our build, measured over repeats, each with its status and the page that explains it |
+| [fo4_test_round_plan.md](fo4_test_round_plan.md) | The test round for the 2026-12-12 build: the laptop queue in order with stop rules, the new cases to write, and two sittings by hand |
 | [fo4_handoff.md](fo4_handoff.md) | Where the found-differences work stands for the next session: the last batch's results, the next batch's candidates, what the runs taught, and the uncommitted work |
 | [fo4_regression.md](fo4_regression.md) | Catching regressions |
 | [fo4_autoplay.md](fo4_autoplay.md) | Unattended play-test runs |
