@@ -1459,6 +1459,27 @@ class TestPlaceAtMeBindsABaseForm:
         assert 'Self.PlaceAtMe(NQRatte02, 1)' in '\n'.join(out)
         assert conv.get_property_refs()['NQRatte02'] == ptype
 
+    def test_a_scripted_weapon_a_block_filter_names_stays_a_weapon(self):
+        """`begin OnHitWith <weapon>` compares the weapon's base: the SCRO never types it as its own script."""
+        from script_convert.blocks import block_filter_guard
+        from script_convert.scro_refs import add_scro_ref
+        x = self._xref('WEAP', 'SonicDetonator', '001AB066')
+        conv = ScriptConverter(x)
+        add_scro_ref(conv, '001AB066', x)
+        assert block_filter_guard(conv, 'onhitwith', 'SonicDetonator') == 'SonicDetonator && akSource == SonicDetonator'
+        assert conv.get_property_refs()['SonicDetonator'] == 'Weapon'
+
+    def test_a_base_getisid_tests_stays_a_base(self):
+        """A scripted, once-placed activator a GetIsID tests keeps its base type when the script then stores it."""
+        x = self._xref('ACTI', 'FFHamRadio01', '001AB066')
+        x.record_base['001AB067'] = '001AB066'
+        conv = ScriptConverter(x)
+        conv.convert_fragment('if GetIsID ffhamradio01\nset radio to FFHamRadio01\nendif', 'ObjectReference')
+        assert conv.get_property_refs()['FFHamRadio01'] == 'Activator' and 'ffhamradio01' not in conv.get_property_refs()
+        other = ScriptConverter(x)
+        other.convert_fragment('set radio to FFHamRadio01', 'ObjectReference')
+        assert other.get_property_refs()['FFHamRadio01'] == x.get_record_script_type('FFHamRadio01')
+
 
 # ===========================================================================
 # Stale source names recovered from the SCRO table

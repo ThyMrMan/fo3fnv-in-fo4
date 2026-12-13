@@ -1591,23 +1591,8 @@ class ScriptConverter:
             return ''
         prop = formid_property_name(fid)
         self.xref.edid_to_formid.setdefault(prop.lower(), fid)
-        self.sc.property_refs[prop] = self._record_property_type(fid, prop)
+        self.sc.property_refs[prop] = _resolve_name.record_property_type(self, fid, prop)
         return prop
-
-    def _record_property_type(self, fid: str, canon_edid: str) -> str:
-        """Property type for record `fid`: its attached script class when that binds, else its record type.
-
-        The script is found by the CANONICAL EditorID, so a leading-digit record
-        named by its stripped spelling still gets its class.  Base objects
-        (Armor/Weapon/...) keep the record type: the VM will not bind an
-        ObjectReference-derived class to one, except a unique-placed ACTI/LIGH.
-        """
-        ptype = _resolve_name.papyrus_type_for(
-            self.xref, fid, self.xref.record_type.get(fid, ''))
-        script_type = self.xref.get_record_script_type(canon_edid)
-        if script_type and _resolve_name.script_type_binds(self.xref, ptype, fid):
-            return script_type
-        return ptype
 
     def arg_srcs(self) -> list:
         """Every argument as AUTHORED source text."""
@@ -2151,13 +2136,17 @@ class ScriptConverter:
 
         Used by base-object comparisons (GetIsID), whose operand is the base
         record itself: an NPC_ is an ActorBase, a MISC is a MiscObject.  Falls
-        back to Form, which compares against every base type.
+        back to Form, which compares against every base type. The name keeps that
+        type for the whole script (base_operands).
         """
         rtype = ''
         if self.xref:
-            fid = self.xref.edid_to_formid.get(name.lower(), '')
+            fid, name = _resolve_name.record_formid(self, name)
+            name = self.xref.formid_to_edid.get(fid, name)
             rtype = self.xref.record_type.get(fid, '') if fid else ''
-        self.sc.property_refs[name] = _record_type_to_base_papyrus(rtype)
+        safe = safe_property_name(name)
+        self.sc.base_operands.add(safe)
+        self.sc.property_refs[safe] = _record_type_to_base_papyrus(rtype)
 
     def _dangling_cross_script_target(self, raw_target: str) -> str:
         """Return a reason string when `Owner.Var` names an undeclared variable.

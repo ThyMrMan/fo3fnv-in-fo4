@@ -24,6 +24,8 @@ class ScriptContext:
     # --- Symbols -----------------------------------------------------------
     #: Papyrus property name -> Papyrus type, the script's property table.
     property_refs: dict = field(default_factory=dict)
+    #: Properties a GetIsID names: they stay typed as the base record, never as its script.
+    base_operands: set = field(default_factory=set)
     #: Lowercased local variable names, for expression disambiguation.
     local_vars: set = field(default_factory=set)
     #: Lowercased variable name -> Papyrus type.
