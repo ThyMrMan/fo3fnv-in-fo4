@@ -53,7 +53,7 @@ Spread + Spread × c1)° + S × **fNPCMaxGunWobbleAngle 15 (5)**° + the
 process's spread. S is the spread sum 0x646910 (`combatformulas.cpp:1644`):
 standing 0.1, walking 0.1 or running 0.2, unaimed 0.2, crippled arms
 0.2–0.6, the strength and skill requirement terms, all × (1 − skill × 0.005),
-at least 0.01 ✔ (that c2 is S ◇; what writes c1 was not found). Moving
+at least 0.01 ✔ (that c2 is S ◇). c1 is 0 for every actor (`GetCachedSpeed(1)` 0x8b0dd0 stores and returns 0), so **WEAP Spread adds nothing in FNV either** ✔. Moving
 targets are led by 10 iterations of intercept time, out to 8192 units
 (`GetProjectedPointForTarget` 0x9a8f00) ✔.
 
@@ -69,7 +69,7 @@ The NPC cone (fire 0x770880) is Min Spread + Spread ×
 fWeaponConditionSpread[condition bucket] + S × fNPCMaxGunWobbleAngle **15
 (5)**° ✔. Fallout3.esm sets fWeaponConditionSpread1–9 to **0** (10 has
 no override, exe 0), so **WEAP Spread adds nothing in FO3**: the cone is Min
-Spread + S × 15° ✔. That table is FNV's c1 ◇ (FNV's values not checked).
+Spread + S × 15° ✔. FalloutNV.esm sets the same nine to 0 ✔.
 
 ### Movement
 
