@@ -20,6 +20,7 @@ from collections import Counter
 from pathlib import Path
 
 from tools.live import fo4_route_steps as route_steps
+from tools.live.fo4_route_gates import kept
 
 #: Seconds a stage set from the console has to report done.
 STAGE_SECONDS = 10
@@ -147,21 +148,62 @@ def catch_up(quest: dict, earlier: list, before: set) -> list:
     return lines + ['check errors | %s stages set again' % quest['fo4']] * bool(kept)
 
 
+def people(tries: list) -> tuple:
+    """({refs `tries` kill}, {refs they, and what they need, talk to or use})."""
+    killed, used = set(), set()
+    for kind, setter in route_steps.needed(tries) + tries:
+        refs = (setter.get('route') or {}).get('refs', [])
+        killed |= set(refs) if kind == 'kill' else set()
+        used |= set(refs[:1]) if kind in ('talk', 'activate') else set()
+    return killed, used
+
+
+def barred(quest: dict, entry: dict, before: set, killed: dict) -> set:
+    """The stages already set (`before`) that route-run stage `entry` excludes: those its first route's gates leave
+    out (fo4_route_gates.kept), and those whose own route killed (`killed`, {ref: stages}) someone it talks to or uses.
+    See: docs/fork/fo4_test_layers_plan.md#fresh-save
+    """
+    own = quest['source'].lower()
+    tries = route_steps.candidates(quest, entry['setters'], before)
+    done = {stage for name, stage in before if name == own}
+    gates = [gate for kind, setter in tries[:1] if kind != 'wait' for gate in setter.get('gates', ())]
+    return done - kept(gates, own, done) | done & {s for ref in people(tries)[1] for s in killed.get(ref, ())}
+
+
+def again(quest: dict, stages: list, index: int, before: set, killed: dict) -> tuple:
+    """(why stage `index` of `stages` must start from the save again, the earlier stages to set after it); ('', [])
+    when it need not: the stage before stopped the quest, or it excludes one already set (barred())."""
+    earlier, entry = stages[:index], stages[index]
+    if not index:
+        return '', []
+    out = barred(quest, entry, before, killed) if killed is not None else set()
+    if not (out or stages[index - 1].get('stops')):
+        return '', []
+    full = before | {(quest['source'].lower(), e['stage']) for e in earlier}
+    never = barred(quest, entry, full, killed) if killed is not None else set()
+    why = 'the stage before stopped the quest' if not out else 'stage %d excludes %s' % (
+        entry['stage'], ', '.join(map(str, sorted(out))))
+    return why, [e for e in earlier if e['stage'] not in never]
+
+
 def case_lines(quest: dict, stages: list, save: str, game: str = '', before: 'set | None' = None,
                opening: tuple = ()) -> list:
-    """One quest's case: load `save` (when given) and take the `opening` lines, start the quest if the source
-    does, then each of `stages`; with `game` (the source plugin) each by its layer 2 route (fo4_route_steps), else
-    by setstage. After a stage whose source script stops the quest, the next starts from `save` again. `before`,
-    the run's done stages and played lines, is shared by a chain's cases, and a chained route case ends by
-    completing the quest the way the source does."""
+    """One quest's case: load `save` (when given), take the `opening` lines, start the quest if the source does,
+    then each of `stages`, from `save` again where it must (again()); with `game` (the source plugin) each by its
+    layer 2 route (fo4_route_steps), else by setstage. `before`, the run's done stages and played lines, is shared
+    by a chain's cases, and a chained route case ends by completing the quest the way the source does."""
     lines = ['# %s (source %s): %d stages' % (quest['fo4'], quest['source'], len(stages)), 'case %s' % quest['source']]
     chained, before = before is not None, set() if before is None else before
     lines += fresh_start(quest, save, opening, game, before)
+    killed = {}
     for index, entry in enumerate(stages):
-        if save and index and stages[index - 1].get('stops'):
-            before -= {done for done in before if done[0] == quest['source'].lower()}
-            lines += ['# the stage before stopped the quest: from the start save again']
-            lines += fresh_start(quest, save, opening, game, before) + catch_up(quest, stages[:index], before)
+        why, earlier = again(quest, stages, index, before, killed if game else None) if save else ('', [])
+        if why:
+            before -= {done for done in before if done[0] == quest['source'].lower() or done[0] == 'info'}
+            lines += ['# %s: from the start save again' % why, *fresh_start(quest, save, opening, game, before)]
+            lines += catch_up(quest, earlier, before)
+        for ref in people(route_steps.candidates(quest, entry['setters'], before))[0] if game else ():
+            killed.setdefault(ref, set()).add(entry['stage'])
         lines += route_steps.stage_lines(game, quest, entry, before) if game else stage_steps(quest, entry, before)
         before.add((quest['source'].lower(), entry['stage']))
     if chained and game and quest.get('completes'):
@@ -193,7 +235,9 @@ def write_sweep(plan: dict, out: Path, save: str, wanted: list, all_stages: bool
     quests = stages = waits = 0
     kinds, before, game = Counter(), set(), plan['game'] if routes else ''
     picked = chosen_quests(plan, wanted, chain)
+    before |= {(route_steps.LATER, quest['source'].lower()) for quest in picked}
     for quest in picked:
+        before.discard((route_steps.LATER, quest['source'].lower()))
         chosen = swept(quest, all_stages, chain)
         if quest['built'] is False or not (chosen or starts(quest)):
             continue

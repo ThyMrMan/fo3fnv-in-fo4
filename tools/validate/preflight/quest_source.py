@@ -84,11 +84,15 @@ PLAYER = (0x14, 0x07)
 _NO_SCRIPT_FILES = frozenset({'REFR', 'ACHR', 'ACRE', 'LAND', 'NAVM', 'NAVI', 'CELL', 'PGRE',
                               'SCPT', 'INFO', 'DIAL'})
 
+#: Record types the player can carry (an OnAdd block runs on them alone).
+CARRIED = ('ALCH', 'AMMO', 'ARMO', 'BOOK', 'CCRD', 'CHIP', 'CMNY', 'IMOD', 'INGR', 'KEYM', 'MISC', 'NOTE', 'WEAP')
+
 #: A `Key=0001ABCD` export line, whose value may be a script's FormID.
 _FID_VALUE = re.compile(rb'^[^=\r\n]+=([0-9A-Fa-f]{8})\r?$', re.M)
-#: A base record's FormID and, before its record ends, its SCRI (the script it runs).
-_SCRIPTED = re.compile(rb'^FormID=([0-9A-Fa-f]{8})\r?$(?:(?!---RECORD_END).)*?^SCRI=([0-9A-Fa-f]{8})\r?$',
-                       re.M | re.S)
+#: A base record's FormID, then its fields when one is SCRI (the script it runs); its FULL.
+_SCRIPTED = re.compile(rb'^FormID=([0-9A-Fa-f]{8})\r?$((?:(?!---RECORD_END).)*?^SCRI=([0-9A-Fa-f]{8})\r?$'
+                       rb'(?:(?!---RECORD_END).)*)', re.M | re.S)
+_FULL = re.compile(rb'^FULL=([^\r\n]+)', re.M)
 
 
 def referenced_fids(export_dir: str) -> set:
@@ -101,12 +105,14 @@ def referenced_fids(export_dir: str) -> set:
 
 
 def script_bases(export_dir: str) -> dict:
-    """{script FormID: [base record FormIDs running it]} over the export's base records (their SCRI)."""
-    out = defaultdict(list)
+    """{script FormID: {base record running it: (record type, name)}} over the export's base records."""
+    out = defaultdict(dict)
     for path in Path(export_dir).glob('*.txt'):
         if path.stem not in _NO_SCRIPT_FILES:
-            for base, script in _SCRIPTED.findall(path.read_bytes()):
-                out[int(script, 16)].append(int(base, 16))
+            for base, fields, script in _SCRIPTED.findall(path.read_bytes()):
+                full = _FULL.search(fields)
+                name = full.group(1).decode('utf-8', 'replace') if full else ''
+                out[int(script, 16)][int(base, 16)] = (path.stem, name)
     return dict(out)
 
 

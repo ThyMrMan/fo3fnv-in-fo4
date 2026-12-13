@@ -18,10 +18,11 @@ check errors | FNV_MS10 stage 10
 # stage 20 route talk: info 0003E45E
 # stage 20 else talk: info 0003E432
 # stage 20 else talk: info 0003E486
+unless GetStageDone FNV_MS10 20 == 1 | unless GetStage FNV_MS10 >= 10 | check run setstage FNV_MS10 10 | FNV_MS10 stage 20: the route
 unless GetStageDone FNV_MS10 20 == 1 | check run player.moveto {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check wait 5 | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check look {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
-unless GetStageDone FNV_MS10 20 == 1 | check talk 30 {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check talk 30 {Fallout3.esm:0002A2C3} Leaf Mother Laurel | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check look {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check steer 20 {Fallout3.esm:0002A2C3} I give up. Just let me know what you want now. || Uh oh... I see where this is going... || How can I possibly help? >> This is a waste of my time. || Why don't any of you listen to Harold? || Doesn't anybody care what your god thinks? | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check heard 60 Leaf Mother Laurel 0003E45E,0003E432,0003E486 | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel

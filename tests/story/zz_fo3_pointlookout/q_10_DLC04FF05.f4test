@@ -29,6 +29,7 @@ unless GetStageDone FNV_DLC04FF05 85 == 1 | run setstage FNV_DLC04FF05 85
 check until 10 GetStageDone FNV_DLC04FF05 85 == 1 | FNV_DLC04FF05 stage 85
 check errors | FNV_DLC04FF05 stage 85
 # stage 100 route trigger: object script DLC04FF05escapeTrigSCRIPT
+unless GetStageDone FNV_DLC04FF05 100 == 1 | unless GetStageDone FNV_DLC04FF05 90 == 1 | check run setstage FNV_DLC04FF05 90 | FNV_DLC04FF05 stage 100: the route
 unless GetStageDone FNV_DLC04FF05 100 == 1 | check run coc FNV_DLC04SpyTunnel | FNV_DLC04FF05 stage 100: the route
 unless GetStageDone FNV_DLC04FF05 100 == 1 | check wait 2 | FNV_DLC04FF05 stage 100: the route
 unless GetStageDone FNV_DLC04FF05 100 == 1 | check ready 120 | FNV_DLC04FF05 stage 100: the route

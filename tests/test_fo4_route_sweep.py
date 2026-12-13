@@ -20,7 +20,7 @@ SUNNY, SUNNY_REF = 0x50, 0x51
 
 def stub(**fields) -> SimpleNamespace:
     """A source model of `fields`, with SourceGame's `switch`."""
-    source = SimpleNamespace(**{'parents': {}, **fields})
+    source = SimpleNamespace(**{'parents': {}, 'ref_ids': {}, 'texts': [], 'stages': {}, **fields})
     source.switch = lambda ref: SourceGame.switch(source, ref)
     return source
 
@@ -56,7 +56,8 @@ def routes(monkeypatch) -> R.Routes:
                                          0x75: (0x80, 0x82, -68000.0, 5900.0, False)},
         space_ids={0x80: 'WastelandNV'}, parents={0x71: 0x72}, script_fids={'triggerscript': 0x60, 'targetscript': 0x61},
         fighting_sites=[Setter('script', 'TriggerScript', 'OnTriggerEnter player', '', 'fighting')], variables={})
-    monkeypatch.setattr(R, 'script_bases', lambda export_dir: {0x60: [0x70], 0x61: [0x74]})
+    monkeypatch.setattr(R, 'script_bases', lambda export_dir: {0x60: {0x70: ('ACTI', '')},
+                                                             0x61: {0x74: ('MISC', 'Bottle')}})
     return R.Routes(source, 'export')
 
 
@@ -65,7 +66,8 @@ def test_a_line_is_reached_by_its_speaker_and_the_prompts_from_the_greeting(monk
     its topic's name; each with the speaker its GetIsID allows."""
     found = routes(monkeypatch)
     assert found.line('00000001') == {'refs': ['00000051'], 'disabled': False, 'name': 'Sunny Smiles',
-                                      'prompts': [], 'needs': [('completed', 'q', 10)], 'near': []}
+                                      'prompts': [], 'needs': [('completed', 'q', 10)], 'near': [],
+                                      'path': ['00000001']}
     assert found.line('00000002')['prompts'] == ['Teach me.']
     assert found.line('00000003')['prompts'] == ['Anything new?']
 
@@ -89,7 +91,7 @@ def test_of_the_ways_as_short_the_one_needing_least_is_taken(monkeypatch):
                   3: SourceInfo(3, PICK, 0, [is_sunny()], [ASK], [], raw=(b'',)),
                   4: SourceInfo(4, ASK, 0, [is_sunny()], [], [], raw=(b'',))})
     found.source.prompts.update({2: 'The food.', 3: 'The rads.', 4: 'It hurts.'})
-    prompts, needs = R.Routes(found.source, 'export').way(infos[4], {SUNNY})
+    prompts, needs, _path = R.Routes(found.source, 'export').way(infos[4], {SUNNY})
     assert needs == [] and prompts == ['The rads. || The food.', 'It hurts.']
 
 
@@ -241,10 +243,10 @@ def test_an_object_scripts_route_is_the_players_part_only(monkeypatch):
     persistent) and the disabled enable parent to enable; one another actor must enter gets no step, its actor."""
     found = routes(monkeypatch)
     assert found.script('TriggerScript', 'OnTriggerEnter player') == {
-        'step': 'trigger', 'refs': ['00000071'], 'bases': ['00000070'],
+        'step': 'trigger', 'refs': ['00000071'], 'bases': ['00000070'], 'name': '',
         'goto': {'world': 'FNV_WastelandNV', 'x': -17, 'y': 1}, 'enable': '00000072'}
     assert found.script('TriggerScript', 'OnTrigger SunnyREF') == {'step': None, 'refs': ['00000071'],
-                                                                  'bases': ['00000070'], 'actor': 'SunnyREF'}
+                                                                  'bases': ['00000070'], 'name': '', 'actor': 'SunnyREF'}
 
 
 def test_the_bottles_wait_for_their_enabler_said_in_a_trigger():
@@ -277,7 +279,7 @@ def test_a_shot_needs_the_nearest_trigger_turning_fighting_on(monkeypatch):
     """The bottles' route keeps the route of the trigger enabling fighting in their world; another world's is
     none."""
     controls = routes(monkeypatch).script('TargetScript', 'OnHitWith')['controls']
-    assert controls == {'step': 'trigger', 'refs': ['00000071'], 'bases': ['00000070'],
+    assert controls == {'step': 'trigger', 'refs': ['00000071'], 'bases': ['00000070'], 'name': '',
                         'goto': {'world': 'FNV_WastelandNV', 'x': -17, 'y': 1}, 'enable': '00000072',
                         'script': 'TriggerScript', 'block': 'OnTriggerEnter player'}
     assert R.gap((0x80, 1, 0.0, 0.0, False), (0x83, 1, 0.0, 0.0, False)) == float('inf')
@@ -333,7 +335,7 @@ def test_a_stage_set_by_a_line_is_talked_to_then_checked_with_setstage_after():
     assert {g[0] for g in guarded[:8]} == {'GetStageDone FNV_Q 10 == 1'}
     steps = [g[1].removeprefix('check ') for g in guarded]
     assert steps[:8] == ['run player.moveto {FalloutNV.esm:00000051}', 'wait 5',
-                         'look {FalloutNV.esm:00000051}', 'talk 30 {FalloutNV.esm:00000051}',
+                         'look {FalloutNV.esm:00000051}', 'talk 30 {FalloutNV.esm:00000051} Sunny Smiles',
                          'look {FalloutNV.esm:00000051}', STEER + 'Teach me.',
                          'heard 60 Sunny Smiles 00000002', 'bye']
     before = set()
@@ -379,10 +381,78 @@ def test_lines_of_one_speaker_share_one_conversation():
 
 
 def test_a_kill_route_kills_every_carrier():
-    """A death count (VCG02's three geckos) wants every carrier dead."""
+    """A death count (VCG02's three geckos) wants every carrier dead, each killed with the player beside it and no
+    box open: killed from another cell, MS02's AntAgonizer never ran its OnDeath.
+    See: docs/fork/fo4_test_layers_plan.md#kill-near
+    """
     setter = {'kind': 'object script', 'route': {'step': 'kill', 'refs': ['00000071', '00000072']}}
-    assert S.route_steps('FalloutNV.esm', 'kill', setter) == ['run {FalloutNV.esm:00000071}.kill',
-                                                              'run {FalloutNV.esm:00000072}.kill']
+    one, two = '{FalloutNV.esm:00000071}', '{FalloutNV.esm:00000072}'
+    assert S.route_steps('FalloutNV.esm', 'kill', setter) == [
+        'run player.moveto ' + one, 'settle 5', 'run %s.kill' % one,
+        'run player.moveto ' + two, 'settle 5', 'run %s.kill' % two]
+
+
+def test_a_talks_need_is_never_met_by_a_kill():
+    """MS18's BrickDead: Brick stays alive, the console sets the variable.
+    See: docs/fork/fo4_test_layers_plan.md#kill-near
+    """
+    brick = {'kind': 'object script', 'script': 'BrickScript', 'live': True,
+             'route': {'step': 'kill', 'refs': ['00000071']}}
+    talk = dict(TALK, live=True, route=dict(TALK['route'], needs=[{'need': 'variable Q BrickDead 1', 'by': [brick]}]))
+    steps = talk_steps([talk])
+    assert not any('.kill' in step for step in steps)
+    assert any(step.endswith('run set TES4QVar_Q_BrickDead to 1') for step in steps)
+
+
+def test_a_variable_two_lines_want_apart_is_set_for_the_first():
+    """MS16 190's lines want AmataKilled 0, then 1: only 0 is set."""
+    lines = [dict(TALK, live=True, route=dict(TALK['route'], needs=[{'need': 'variable Q AmataKilled %d' % n,
+                                                                     'by': []}])) for n in (0, 1)]
+    steps = S.need_steps([('talk', line) for line in lines])
+    assert steps == ['until 10 GetGlobalValue TES4QVar_Q_AmataKilled == 0',
+                     'unless GetGlobalValue TES4QVar_Q_AmataKilled == 0 | check run set TES4QVar_Q_AmataKilled to 0']
+
+
+def test_the_reference_a_script_names_and_the_base_that_can_be_carried_come_first(monkeypatch):
+    """MS16 20's pods: a script arms the second one placed. MS17 50's violin: the activator on its script can't be
+    taken.
+    See: docs/fork/fo4_test_layers_plan.md#named-refs
+    """
+    found = routes(monkeypatch)
+    found.source.placed.update({0x70: [0x71, 0x73], 0x78: [], 0x79: [0x7A]})
+    found.source.ref_ids, found.source.texts = {'armedpod': 0x73, 'otherpod': 0x71}, ['ArmedPod.Activate ; OtherPod']
+    found.source.script_fids['violinscript'] = 0x62
+    bases = {0x60: {0x70: ('ACTI', 'Pod')}, 0x62: {0x77: ('ACTI', ''), 0x78: ('MISC', ''), 0x79: ('MISC', 'Violin')}}
+    monkeypatch.setattr(R, 'script_bases', lambda export_dir: bases)
+    found = R.Routes(found.source, 'export')
+    assert found.script('TriggerScript', 'OnActivate')['refs'] == ['00000073', '00000071']
+    assert found.script('TriggerScript', 'OnActivate')['name'] == 'Pod'
+    assert found.script('ViolinScript', 'OnAdd player')['bases'] == ['00000079', '00000078']
+    assert R.Routes.prompt_name('DOOR', 'Door to Rivet City') == ''
+
+
+def stage_test(op: int, value: float) -> bytes:
+    """CTDA `GetStage Q <op> value` (quest Q is 0x90), `op` its type byte."""
+    return struct.pack('<B3xfH2xIII', op, value, R.GET_STAGE, 0x90, 0, 0)
+
+
+def test_a_way_wanting_two_stages_at_once_is_taken_last(monkeypatch):
+    """MS16 190: the line wants stage 160; the greeting for stages under 100 leads there in one pick, the greeting
+    for 160 in two, and is taken.
+    See: docs/fork/fo4_test_layers_plan.md#fresh-save
+    """
+    found = routes(monkeypatch)
+    below, at = stage_test(0x80, 100.0), stage_test(0x00, 160.0)
+    found.source.infos.clear()
+    found.source.infos.update({
+        1: SourceInfo(1, GREET, 0, [decode_condition(below)], [ASK], [], raw=(below,)),
+        2: SourceInfo(2, GREET, 0, [decode_condition(at)], [PICK], [], raw=(at,)),
+        3: SourceInfo(3, PICK, 0, [is_sunny()], [ASK], [], raw=(b'',)),
+        4: SourceInfo(4, ASK, 0, [decode_condition(at)], [], [], raw=(at,))})
+    found.source.prompts.update({3: 'On.', 4: 'Goodbye.'})
+    found.source.stages = {'q': [10, 90, 160]}
+    _prompts, _needs, path = R.Routes(found.source, 'export').way(found.source.infos[4], {SUNNY})
+    assert [info.fid for info in path] == [2, 3, 4]
 
 
 def test_a_chain_runs_its_quests_in_story_order_in_one_game(tmp_path):

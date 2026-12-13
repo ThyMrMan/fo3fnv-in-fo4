@@ -6,13 +6,14 @@ unless GetStageDone FNV_DLC01FFLD 10 == 1 | run setstage FNV_DLC01FFLD 10
 check until 10 GetStageDone FNV_DLC01FFLD 10 == 1 | FNV_DLC01FFLD stage 10
 check errors | FNV_DLC01FFLD stage 10
 # stage 20 route talk: info 0100A37F
+unless GetStageDone FNV_DLC01FFLD 20 == 1 | unless GetStage FNV_DLC01FFLD >= 10 | check run setstage FNV_DLC01FFLD 10 | FNV_DLC01FFLD stage 20: the route
 unless GetStageDone FNV_DLC01FFLD 20 == 1 | unless {ThePitt.esm:0100A34F}.GetDisabled == 0 | check run setstage FNV_DLC01FFLD 10 | FNV_DLC01FFLD stage 20: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 20 == 1 | unless {ThePitt.esm:0100A34F}.GetDisabled == 0 | check wait 2 | FNV_DLC01FFLD stage 20: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 20 == 1 | unless {ThePitt.esm:0100A34F}.GetDisabled == 0 | check run {ThePitt.esm:0100A34F}.enable | FNV_DLC01FFLD stage 20: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 20 == 1 | check run player.moveto {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 20: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 20 == 1 | check wait 5 | FNV_DLC01FFLD stage 20: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 20 == 1 | check look {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 20: talk 1 with Milly
-unless GetStageDone FNV_DLC01FFLD 20 == 1 | check talk 30 {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 20: talk 1 with Milly
+unless GetStageDone FNV_DLC01FFLD 20 == 1 | check talk 30 {ThePitt.esm:0100A34F} Milly | FNV_DLC01FFLD stage 20: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 20 == 1 | check look {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 20: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 20 == 1 | check steer 20 {ThePitt.esm:0100A34F} No, I don't want to help. >> Who's Wild Bill? || No, I haven't seen him. | FNV_DLC01FFLD stage 20: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 20 == 1 | check heard 60 Milly 0100A37F | FNV_DLC01FFLD stage 20: talk 1 with Milly
@@ -22,13 +23,14 @@ unless GetStageDone FNV_DLC01FFLD 20 == 1 | run setstage FNV_DLC01FFLD 20
 check until 10 GetStageDone FNV_DLC01FFLD 20 == 1 | FNV_DLC01FFLD stage 20
 check errors | FNV_DLC01FFLD stage 20
 # stage 25 route talk: info 0100A380
+unless GetStageDone FNV_DLC01FFLD 25 == 1 | unless GetStage FNV_DLC01FFLD >= 20 | check run setstage FNV_DLC01FFLD 20 | FNV_DLC01FFLD stage 25: the route
 unless GetStageDone FNV_DLC01FFLD 25 == 1 | unless {ThePitt.esm:0100A34F}.GetDisabled == 0 | check run setstage FNV_DLC01FFLD 10 | FNV_DLC01FFLD stage 25: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 25 == 1 | unless {ThePitt.esm:0100A34F}.GetDisabled == 0 | check wait 2 | FNV_DLC01FFLD stage 25: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 25 == 1 | unless {ThePitt.esm:0100A34F}.GetDisabled == 0 | check run {ThePitt.esm:0100A34F}.enable | FNV_DLC01FFLD stage 25: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 25 == 1 | check run player.moveto {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 25: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 25 == 1 | check wait 5 | FNV_DLC01FFLD stage 25: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 25 == 1 | check look {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 25: talk 1 with Milly
-unless GetStageDone FNV_DLC01FFLD 25 == 1 | check talk 30 {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 25: talk 1 with Milly
+unless GetStageDone FNV_DLC01FFLD 25 == 1 | check talk 30 {ThePitt.esm:0100A34F} Milly | FNV_DLC01FFLD stage 25: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 25 == 1 | check look {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 25: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 25 == 1 | check steer 20 {ThePitt.esm:0100A34F} Yes, I'll help out. >> Who's Wild Bill? || No, I haven't seen him. | FNV_DLC01FFLD stage 25: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 25 == 1 | check heard 60 Milly 0100A380 | FNV_DLC01FFLD stage 25: talk 1 with Milly
@@ -40,6 +42,8 @@ check errors | FNV_DLC01FFLD stage 25
 # stage 50 route talk: info 0100A600
 # stage 50 else talk: info 0100A605
 # stage 50 else talk: info 0100A619
+unless GetStageDone FNV_DLC01FFLD 50 == 1 | unless GetStage FNV_DLC01FFLD >= 20 | check run setstage FNV_DLC01FFLD 20 | FNV_DLC01FFLD stage 50: the route
+unless GetStageDone FNV_DLC01FFLD 50 == 1 | check run player.setav TES4Speech 100 | FNV_DLC01FFLD stage 50: the route
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01FFLD_billFound == 1 | FNV_DLC01FFLD stage 50: the route
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | unless GetGlobalValue TES4QVar_DLC01FFLD_billFound == 1 | check run set TES4QVar_DLC01FFLD_billFound to 1 | FNV_DLC01FFLD stage 50: the route
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | unless {ThePitt.esm:0100A34F}.GetDisabled == 0 | check run setstage FNV_DLC01FFLD 10 | FNV_DLC01FFLD stage 50: talk 1 with Milly
@@ -48,7 +52,7 @@ unless GetStageDone FNV_DLC01FFLD 50 == 1 | unless {ThePitt.esm:0100A34F}.GetDis
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | check run player.moveto {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 50: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | check wait 5 | FNV_DLC01FFLD stage 50: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | check look {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 50: talk 1 with Milly
-unless GetStageDone FNV_DLC01FFLD 50 == 1 | check talk 30 {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 50: talk 1 with Milly
+unless GetStageDone FNV_DLC01FFLD 50 == 1 | check talk 30 {ThePitt.esm:0100A34F} Milly | FNV_DLC01FFLD stage 50: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | check look {ThePitt.esm:0100A34F} | FNV_DLC01FFLD stage 50: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | check steer 20 {ThePitt.esm:0100A34F} Bill said to let you know he's OK, but he can't come back anytime soon. <Lie.> || Bill's dead. I found his body in the Steelyard.  I'm sorry, Milly. || I'm just kidding, I found Bill dead in the Steelyard. >> Yes, I found him in the Steelyard. || He's one tough bastard. Took every shot of my pistol... <Lie.> || Barely. He was calling for you. I had to put him out of his misery... <Lie.> || I scared off the Trogs and ran to Bill.  He was still alive... <Lie.> || I saw multiple Trogs clawing, tearing, chewing on his limbs... <Lie.> || I heard Bill's blood-curdling screams and I knew I was too late... <Lie.> | FNV_DLC01FFLD stage 50: talk 1 with Milly
 unless GetStageDone FNV_DLC01FFLD 50 == 1 | check heard 60 Milly 0100A600,0100A605,0100A619 | FNV_DLC01FFLD stage 50: talk 1 with Milly

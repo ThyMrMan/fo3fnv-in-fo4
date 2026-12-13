@@ -10,9 +10,11 @@ none is a `gap`, set with setstage as in layer 1. Every step is a soft check ski
 
 See: docs/fork/fo4_test_layers_plan.md#l2
 """
+import math
 import re
 from itertools import zip_longest
 
+from tools.live.fo4_route_gates import set_up
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
 from tools.validate.preflight.quest_source import VARIABLE
 
@@ -32,6 +34,8 @@ SHOOT_RANGE = 600
 TRIES = 3
 #: Setter kinds a stage waits for: their own code runs once the stages before them are done.
 WAITED = ('timer', 'quest script', 'package')
+#: The entry kind in a chain's `before` of a quest it plays later: (LATER, quest lower).
+LATER = 'later'
 #: A route's comment line, naming its kind (counted for the sweep's coverage).
 ROUTE = re.compile(r'^# (?:stage \d+|start|complete) route (\w+)')
 #: A needed objective's state -> the word in its mirror global's EditorID (tes5_import objectives_falloutnv).
@@ -119,14 +123,17 @@ def need_done(need: str) -> str:
 def needed(tries: list, guards: 'dict | None' = None, guard: str = '') -> list:
     """[(route kind, setter)] to run before a block's routes, each once, its own needs before it: per need of a
     talk's way (`needs`: an objective or quest variable) and per step's disabled reference (`enabled_by`), the
-    first usable live site. `guards` gets, by id of each site run for a need (and what it needs), need_done()."""
+    first usable live site, for a talk's need none that kills. `guards` gets, by id of each site run for a need
+    (and what it needs), need_done().
+    See: docs/fork/fo4_test_layers_plan.md#kill-near
+    """
     found, guards = [], {} if guards is None else guards
     for kind, setter in tries:
         route = setter.get('route') or {}
         groups = ([(need['by'], need_done(need['need'])) for need in route.get('needs', ())]
                   if kind == 'talk' else [(route.get('enabled_by', []), guard)])
         for first, skip in ((first_action(group), skip) for group, skip in groups):
-            if first:
+            if first and not (kind == 'talk' and first[0] == 'kill'):
                 guards.update({id(first[1]): skip} if skip else {})
                 found += [item for item in needed([first], guards, skip) + [first] if item not in found]
     return found
@@ -185,7 +192,7 @@ def conversation_steps(game: str, talk: dict) -> list:
     heard = ['heard %d %s %s' % (HEAR_SECONDS, talk['name'], ','.join(talk['infos']))] if talk['name'] else []
     steps = (talk['enable'] + ['until %d %s' % (WAIT_SECONDS, talk['needs'])] * bool(talk['needs'])
              + ['run player.moveto %s' % ref, 'wait %d' % ARRIVE_SECONDS, 'look %s' % ref,
-                'talk %d %s' % (TALK_SECONDS, ref), 'look %s' % ref]
+                ('talk %d %s %s' % (TALK_SECONDS, ref, talk['name'])).strip(), 'look %s' % ref]
              + steering(ref, talk) + heard + ['bye'])
     return ['unless %s | check %s' % (talk['skip'], step) for step in steps] if talk['skip'] else steps
 
@@ -213,9 +220,11 @@ def object_steps(game: str, kind: str, route: dict) -> list:
     if kind == 'trigger':
         return ['run player.moveto %s' % ref, 'walk 30 %s' % ref]
     if kind == 'activate':
-        return ['run player.moveto %s' % ref, 'wait %d' % ARRIVE_SECONDS, 'look %s' % ref, 'activate %s' % ref]
+        return ['run player.moveto %s' % ref, 'wait %d' % ARRIVE_SECONDS, 'look %s' % ref,
+                ('activate %s %s' % (ref, route.get('name', ''))).strip()]
     if kind == 'kill':
-        return ['run %s.kill' % source_ref(game, fid) for fid in route['refs']]
+        return [step for target in (source_ref(game, fid) for fid in route['refs'])
+                for step in ('run player.moveto %s' % target, 'settle %d' % ARRIVE_SECONDS, 'run %s.kill' % target)]
     if kind == 'shoot':
         return ['walk 30 %s %d' % (ref, SHOOT_RANGE)] + ['shoot 1 %s' % source_ref(game, fid) for fid in route['refs']]
     if kind == 'take':
@@ -257,13 +266,16 @@ def heading(head: str, tries: list) -> list:
 
 def need_steps(tries: list) -> list:
     """Per need of a block's talks: check its mirror global (need_done()) holds, else set it from the console (an
-    objective's own too), so the talk is still tested when the sites that should set it failed.
+    objective's own too), so the talk is still tested when the sites that should set it failed. A variable two
+    lines want at different values gets the first line's.
     See: docs/fork/fo4_test_layers_plan.md#objective-fallback
     """
-    found = dict.fromkeys(need['need'] for kind, setter in tries if kind == 'talk'
-                          for need in (setter.get('route') or {}).get('needs', ()))
+    found = {}
+    for need in (need['need'] for kind, setter in tries if kind == 'talk'
+                 for need in (setter.get('route') or {}).get('needs', ())):
+        found.setdefault(' '.join(need.split()[:3]), need)
     steps = []
-    for need in found:
+    for need in found.values():
         how, quest, index = need.split()[:3]
         done = need_done(need)
         unset = 'unless %s | check run ' % done
@@ -272,33 +284,42 @@ def need_steps(tries: list) -> list:
     return steps
 
 
-def block_steps(game: str, tries: list) -> list:
-    """[(step, part)] of a block's routes: what its talks need (needed(); a line in a talk of its own, before) and
-    the fallbacks for their needs (need_steps), its candidates' talks (one conversation per speaker; part `talk N
-    with <name>`, so a talk that breaks is cut short alone), then their other routes (part `the route`)."""
+def block_steps(game: str, tries: list, own: str = '', stage: float = math.inf,
+                later: frozenset = frozenset()) -> list:
+    """[(step, part)] of a block's routes: what their gates want set (set_up(), for `stage` of `own`, `later`), what
+    its talks need (needed(); a line in a talk of its own, before) and the fallbacks for their needs (need_steps),
+    its candidates' talks (one conversation per speaker; part `talk N with <name>`, so a talk that breaks is cut
+    short alone), their other routes (part `the route`), then the cell a waited setter wants the player in."""
     guards = {}
     first = needed(tries, guards)
+    gates = [gate for _kind, setter in first + tries for gate in setter.get('gates', ())]
     early = conversations(game, [p for p in first if p[0] == 'talk'], guards)
     talks = list(enumerate(early + conversations(game, tries), 1))
-    steps = [('unless %s | check %s' % (guards[id(setter)], step) if id(setter) in guards else step, 'the route')
-             for kind, setter in first if kind != 'talk' for step in route_steps(game, kind, setter)]
+    steps = [(step, 'the route') for step in set_up(game, gates, own, stage, later)]
+    steps += [('unless %s | check %s' % (guards[id(setter)], step) if id(setter) in guards else step, 'the route')
+              for kind, setter in first if kind != 'talk' for step in route_steps(game, kind, setter)]
     said = [[(step, 'talk %d with %s' % (number, talk['name'] or talk['ref']))
              for step in conversation_steps(game, talk)] for number, talk in talks]
     steps += [step for group in said[:len(early)] for step in group]
     steps += [(step, 'the route') for step in need_steps(tries)]
     steps += [step for group in said[len(early):] for step in group]
+    cells = [gate for kind, setter in tries if kind == 'wait' for gate in setter.get('gates', ())
+             if gate['test'] == 'cell'][:1]
     return steps + [(step, 'the route') for kind, setter in tries if kind != 'talk'
-                    for step in route_steps(game, kind, setter)]
+                    for step in route_steps(game, kind, setter)] + [
+                        (step, 'the route') for gate in cells
+                        for step in goto_steps({'cell': RECORD_PREFIX + gate['cell']})]
 
 
 def block(game: str, quest: dict, head: str, setters: list, before: set, done: tuple) -> list:
     """The lines of one route block: its routes (block_steps), then the wait for `done`'s condition, each a soft
     check skipped once it holds; then the command that sets it when no route did, the check that it holds, and
-    the Papyrus errors meanwhile."""
-    condition, fallback, note = done
+    the Papyrus errors meanwhile. `done`: (condition, command, note, the stage it is for)."""
+    condition, fallback, note, stage = done
     tries = candidates(quest, setters, before)
     seconds = WAIT_SECONDS if any(waits(setter) for _, setter in tries) else DONE_SECONDS
-    steps = block_steps(game, tries) + [('until %d %s' % (seconds, condition), 'the route')] * bool(tries)
+    later = frozenset(name for kind, name in before if kind == LATER)
+    steps = block_steps(game, tries, quest['source'], stage, later) + [('until %d %s' % (seconds, condition), 'the route')] * bool(tries)
     lines = heading(head, tries) or ['# %s route gap: no route' % head]
     lines += ['unless %s | %s | %s: %s' % (condition, step if step.startswith('unless ') else 'check ' + step,
                                            note, part) for step, part in steps]
@@ -311,19 +332,20 @@ def block(game: str, quest: dict, head: str, setters: list, before: set, done: t
 def stage_lines(game: str, quest: dict, entry: dict, before: set) -> list:
     """One stage's route block; its stage joins `before`'s done stages after."""
     fo4, stage = quest['fo4'], entry['stage']
-    done = ('GetStageDone %s %d == 1' % (fo4, stage), 'setstage %s %d' % (fo4, stage), '%s stage %d' % (fo4, stage))
+    done = ('GetStageDone %s %d == 1' % (fo4, stage), 'setstage %s %d' % (fo4, stage), '%s stage %d' % (fo4, stage),
+            stage)
     return block(game, quest, 'stage %d' % stage, entry['setters'], before, done)
 
 
 def complete_lines(game: str, quest: dict, before: set) -> list:
     """The completion route block, by the source's CompleteQuest sites."""
     fo4 = quest['fo4']
-    done = ('GetQuestCompleted %s == 1' % fo4, 'completequest %s' % fo4, '%s complete' % fo4)
+    done = ('GetQuestCompleted %s == 1' % fo4, 'completequest %s' % fo4, '%s complete' % fo4, math.inf)
     return block(game, quest, 'complete', quest['completes'], before, done)
 
 
 def start_lines(game: str, quest: dict, before: set) -> list:
     """The quest start's route block, by the setters the source starts it with."""
     fo4 = quest['fo4']
-    done = ('GetQuestRunning %s == 1' % fo4, 'startquest %s' % fo4, '%s start' % fo4)
+    done = ('GetQuestRunning %s == 1' % fo4, 'startquest %s' % fo4, '%s start' % fo4, 0)
     return block(game, quest, 'start', quest['starts'], before, done)

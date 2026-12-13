@@ -16,7 +16,7 @@ check errors | FNV_DLC04MQ04 stage 10
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check wait 5 | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
-unless GetStageDone FNV_DLC04MQ04 20 == 1 | check talk 30 {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check heard 60 Desmond 01006640,0100B3C4,0100849D | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ04 20 == 1 | check bye | FNV_DLC04MQ04 stage 20: talk 1 with Desmond

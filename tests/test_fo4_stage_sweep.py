@@ -357,3 +357,59 @@ def test_run_sends_again_a_command_the_console_ignored_between_cells(monkeypatch
     monkeypatch.setattr(C.T, 'send', lambda b, text: sent.append(text) or replies.pop(0))
     C.run(None, 'setstage FNV_CG01 10')
     assert sent == ['setstage FNV_CG01 10'] * 3 and "-> ''" in capsys.readouterr().out
+
+
+def test_a_late_timer_tick_is_no_error_but_any_other_lost_object_is(tmp_path, monkeypatch):
+    """SafeGameModeGate's IsAttached on a cell that is gone is left out; the same error elsewhere is counted.
+    See: docs/fork/fo4_test_layers_plan.md#late-ticks
+    """
+    monkeypatch.setattr(S.time, 'sleep', lambda s: None)
+    game, log = game_with_log(tmp_path)
+    lost = ('[12/13/2026 - 08:43:10AM] error: Unable to call IsAttached - no native object bound to the script object, '
+            'or object is of incorrect type\nstack:\n\t[<nullptr form> (0801C644)].Cell.IsAttached() - "<native>" Line ?\n')
+    gate = '\t<unknown self>.tES4Polyfill.SafeGameModeGate() - "TES4Polyfill.psc" Line 80\n'
+    timer = '\t[ (08D67974)].fALLOUT3_MQ01SarahLyonsSCRIPT.OnTimer() - "FALLOUT3_MQ01SarahLyonsSCRIPT.psc" Line 46\n'
+    with open(log, 'a', encoding='utf-8') as f:
+        f.write(lost + gate + timer)
+    S.errors(game, '0')
+    with open(log, 'a', encoding='utf-8') as f:
+        f.write(lost + timer)
+    with pytest.raises(C.CaseFailed, match='1 Papyrus error'):
+        S.errors(game, '0')
+
+
+def stage_gate(op: str, value: int, wanted: int = 0) -> dict:
+    """A gate on quest MS16's stage."""
+    return {'test': 'stage', 'quest': 'MS16', 'op': op, 'value': float(value), 'set': wanted}
+
+
+def excluding(later_route: dict, gates: list, earlier: dict) -> list:
+    """The lines of a routed MS16 case of stages 90, 140 (set by `earlier`) and 160 (a line of `later_route`)."""
+    quest = {'fo4': 'FNV_MS16', 'source': 'MS16', 'start_enabled': False, 'started': False, 'stages': []}
+    line = {'kind': 'info', 'info': '0002E3DE', 'live': True, 'gates': gates,
+            'route': {'refs': ['000282D4'], 'name': 'Amata', 'prompts': [], 'near': []} | later_route}
+    stages = [{'stage': 90, 'setters': []}, {'stage': 140, 'setters': [earlier] if earlier else []},
+              {'stage': 160, 'setters': [line]}]
+    return W.case_lines(quest, stages, 'start', game='Fallout3.esm')
+
+
+def test_a_stage_that_excludes_an_earlier_one_starts_from_the_save_again():
+    """MS16 160's line wants the quest under 100: the save again, 90 set again, 140 not; a line any stage allows
+    loads nothing.
+    See: docs/fork/fo4_test_layers_plan.md#fresh-save
+    """
+    lines = excluding({}, [stage_gate('<', 100)], {})
+    assert lines.count('load start') == 2 and '# stage 160 excludes 140: from the start save again' in lines
+    again = lines[len(lines) - lines[::-1].index('load start'):]
+    assert 'run setstage FNV_MS16 90' in again and 'run setstage FNV_MS16 140' not in again
+    assert excluding({}, [stage_gate('>=', 20, 20)], {}).count('load start') == 1
+
+
+def test_a_stage_talking_to_someone_an_earlier_one_killed_starts_from_the_save_again():
+    """The Overseer killed for 140 is talked to for 160; another speaker needs no reload.
+    See: docs/fork/fo4_test_layers_plan.md#fresh-save
+    """
+    kill = {'kind': 'object script', 'script': 'OverseerSCRIPT', 'block': 'OnDeath', 'live': True,
+            'route': {'step': 'kill', 'refs': ['0002D4BC']}}
+    assert excluding({'refs': ['0002D4BC']}, [], kill).count('load start') == 2
+    assert excluding({}, [], kill).count('load start') == 1

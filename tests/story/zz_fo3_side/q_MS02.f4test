@@ -9,10 +9,11 @@ check until 10 GetQuestRunning FNV_MS02 == 1 | FNV_MS02 start
 check errors | FNV_MS02 start
 # stage 20 route talk: info 00037350
 # stage 20 else talk: info 000B8962
+unless GetStageDone FNV_MS02 20 == 1 | check run player.setav TES4Speech 100 | FNV_MS02 stage 20: the route
 unless GetStageDone FNV_MS02 20 == 1 | check run player.moveto {Fallout3.esm:00036F73} | FNV_MS02 stage 20: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 20 == 1 | check wait 5 | FNV_MS02 stage 20: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 20 == 1 | check look {Fallout3.esm:00036F73} | FNV_MS02 stage 20: talk 1 with Uncle Roe
-unless GetStageDone FNV_MS02 20 == 1 | check talk 30 {Fallout3.esm:00036F73} | FNV_MS02 stage 20: talk 1 with Uncle Roe
+unless GetStageDone FNV_MS02 20 == 1 | check talk 30 {Fallout3.esm:00036F73} Uncle Roe | FNV_MS02 stage 20: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 20 == 1 | check look {Fallout3.esm:00036F73} | FNV_MS02 stage 20: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 20 == 1 | check steer 20 {Fallout3.esm:00036F73} I'll do it. || Double that, and you've got yourself a deal. >> How much would a solution be worth to you? || I might be able to help. || You still offering that job? || I took care of the Mechanist. There won't be any more fighting in the streets. || I took care of the AntAgonizer. There won't be any more fighting in the streets. || I took care of both of them. There won't be any more fighting in the streets. || I'm just passing through. Don't bug me with your problems. || You seem to be pretty calm, considering there was just war in your streets. || What was all that about? Who were those people? || Can you repair something for me? || Maybe later. I've got things to attend to. || I suppose you're right. Best to let them stay independent. || Couldn't they make more money if they worked together? || Under my organization, they'd see better profits and more bargaining power. || Working together would allow specialization in sales, for more reliable profits. || Oh, I'm sure a charismatic fellow like you can get them to follow your lead. || That's a real shame. I have all these caps, and nowhere to spend them... || Anything to trade around here? || Neither. Just wandering through, Roe. || My business and pleasure are the same. And you're not going to like either. || Pleasure's hard to come by out here. What's on tap? || Business. My business. So mind your own. || I'm all business. What types have you got to offer? || That's all I need to know. || That's enough about the traders. || I think I get the picture. || That's enough about them. || I have to go now. || I don't have time to deal with this. || I'll be on my way. || I'll talk to you later. || I need to get going. || Time for me to go. || Goodbye. || See you later. || Have you thought about organizing the traders into a unified group? || Let's talk about the trade caravans. || Where do the caravans set up? || Where can I get some food? || Can I get some directions around town? || Let's talk about armor. || Let's talk about weapons. || Not worth it. I'll pass. || Take my advice -- it can be done with only 100 caps. || That's a good investment. Here's 200 caps. || That's a good investment. || With my guidance, it can be done with only 250 caps. || That's a good investment. Here's 500 caps. || He should expand his inventory. || He should expand his wares further. || Can he offer a wider variety of junk? || He should offer even more junk. || Enough about that. || Let's talk about odds and ends. || Do you have any traders that deal with miscellaneous goods? || Let's talk about food and chems. || How organized are the traders? || Why do the traders come here? || What can you tell me about Canterbury Commons? || Know anything else that could help me stop them? || What can you tell me about the AntAgonizer? || What can you tell me about the Mechanist? || Can I ask you more about the AntAgonizer and the Mechanist? || HelloResponse || CitTalk6 || He should expand his inventory further. || Take my advice, it can be done with only 100 caps. || LLConversation2 || CitTalk4 || CitTalk5 || LLConversation1 | FNV_MS02 stage 20: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 20 == 1 | check heard 60 Uncle Roe 00037350,000B8962 | FNV_MS02 stage 20: talk 1 with Uncle Roe
@@ -22,6 +23,9 @@ unless GetStageDone FNV_MS02 20 == 1 | run setstage FNV_MS02 20
 check until 10 GetStageDone FNV_MS02 20 == 1 | FNV_MS02 stage 20
 check errors | FNV_MS02 stage 20
 # stage 50 route kill: object script UncleRoeSCRIPT
+unless GetStageDone FNV_MS02 50 == 1 | unless GetStage FNV_MS02 >= 20 | check run setstage FNV_MS02 20 | FNV_MS02 stage 50: the route
+unless GetStageDone FNV_MS02 50 == 1 | check run player.moveto {Fallout3.esm:00036F73} | FNV_MS02 stage 50: the route
+unless GetStageDone FNV_MS02 50 == 1 | check settle 5 | FNV_MS02 stage 50: the route
 unless GetStageDone FNV_MS02 50 == 1 | check run {Fallout3.esm:00036F73}.kill | FNV_MS02 stage 50: the route
 unless GetStageDone FNV_MS02 50 == 1 | check until 10 GetStageDone FNV_MS02 50 == 1 | FNV_MS02 stage 50: the route
 unless GetStageDone FNV_MS02 50 == 1 | run setstage FNV_MS02 50
@@ -32,7 +36,7 @@ check errors | FNV_MS02 stage 50
 unless GetStageDone FNV_MS02 70 == 1 | check run player.moveto {Fallout3.esm:00037225} | FNV_MS02 stage 70: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 70 == 1 | check wait 5 | FNV_MS02 stage 70: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 70 == 1 | check look {Fallout3.esm:00037225} | FNV_MS02 stage 70: talk 1 with The AntAgonizer
-unless GetStageDone FNV_MS02 70 == 1 | check talk 30 {Fallout3.esm:00037225} | FNV_MS02 stage 70: talk 1 with The AntAgonizer
+unless GetStageDone FNV_MS02 70 == 1 | check talk 30 {Fallout3.esm:00037225} The AntAgonizer | FNV_MS02 stage 70: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 70 == 1 | check look {Fallout3.esm:00037225} | FNV_MS02 stage 70: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 70 == 1 | check steer 20 {Fallout3.esm:00037225} I don't give a damn about your court. I just want the Mechanist dead. || I swear, we will destroy the Mechanist and his pitiful toys! >> Maybe you're right. Maybe I should join your side. || Relax. I'm here to help you get rid of that Mechanist character. || Without your suit, you're just a normal human like anyone else. || MS02Confrontation || Your days of terrorizing the town are over. Give up and you won't get hurt. | FNV_MS02 stage 70: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 70 == 1 | check heard 60 The AntAgonizer 0003C8CA,0003C8C3 | FNV_MS02 stage 70: talk 1 with The AntAgonizer
@@ -46,7 +50,7 @@ check errors | FNV_MS02 stage 70
 unless GetStageDone FNV_MS02 75 == 1 | check run player.moveto {Fallout3.esm:00037224} | FNV_MS02 stage 75: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 75 == 1 | check wait 5 | FNV_MS02 stage 75: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 75 == 1 | check look {Fallout3.esm:00037224} | FNV_MS02 stage 75: talk 1 with The Mechanist
-unless GetStageDone FNV_MS02 75 == 1 | check talk 30 {Fallout3.esm:00037224} | FNV_MS02 stage 75: talk 1 with The Mechanist
+unless GetStageDone FNV_MS02 75 == 1 | check talk 30 {Fallout3.esm:00037224} The Mechanist | FNV_MS02 stage 75: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 75 == 1 | check look {Fallout3.esm:00037224} | FNV_MS02 stage 75: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 75 == 1 | check steer 20 {Fallout3.esm:00037224} Whatever. I just want her dead so I can get paid. || Let's go put an end to the AntAgonizer once and for all! >> I suppose you're right. Maybe we can work together. || I've come to help you get rid of the AntAgonizer. || Why did you decide to become the Mechanist? || MS02Confrontation || I'm just here to talk. We can find a peaceful way to stop this fighting. || Wait! I'm not a secret agent! I'm here to help! | FNV_MS02 stage 75: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 75 == 1 | check heard 60 The Mechanist 0003C93B,0003C93C | FNV_MS02 stage 75: talk 1 with The Mechanist
@@ -61,7 +65,7 @@ unless GetStageDone FNV_MS02 80 == 1 | unless GetGlobalValue TES4QVar_MS02_antAg
 unless GetStageDone FNV_MS02 80 == 1 | check run player.moveto {Fallout3.esm:00037225} | FNV_MS02 stage 80: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 80 == 1 | check wait 5 | FNV_MS02 stage 80: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 80 == 1 | check look {Fallout3.esm:00037225} | FNV_MS02 stage 80: talk 1 with The AntAgonizer
-unless GetStageDone FNV_MS02 80 == 1 | check talk 30 {Fallout3.esm:00037225} | FNV_MS02 stage 80: talk 1 with The AntAgonizer
+unless GetStageDone FNV_MS02 80 == 1 | check talk 30 {Fallout3.esm:00037225} The AntAgonizer | FNV_MS02 stage 80: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 80 == 1 | check look {Fallout3.esm:00037225} | FNV_MS02 stage 80: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 80 == 1 | check steer 20 {Fallout3.esm:00037225} Certainly. Good luck in your new life. >> We all make mistakes, but there's still a chance for us. I believe in you. || Humanity's made mistakes, but there's still a chance for us. And for you, Tanya. || Humanity's made mistakes, but there's still a chance for us. || Now that I have your suit, I'd say you don't have a chance at all. Time to die. || I read that the AntAgonizer was an orphaned girl who could still be redeemed. || Maybe you're right. Maybe I should join your side. || Without your suit, you're just a normal human like anyone else. || Relax. I'm here to help you get rid of that Mechanist character. || Wait. First, let's talk about what you've been doing. || You got this "AntAgonizer" idea from a comic, didn't you? || MS02Confrontation || Your days of terrorizing the town are over. Give up and you won't get hurt. || My apologies, Ant Queen. Please, continue. || Why do you want the suit? | FNV_MS02 stage 80: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 80 == 1 | check heard 60 The AntAgonizer 000AC042 | FNV_MS02 stage 80: talk 1 with The AntAgonizer
@@ -72,10 +76,11 @@ check until 10 GetStageDone FNV_MS02 80 == 1 | FNV_MS02 stage 80
 check errors | FNV_MS02 stage 80
 # stage 81 route talk: info 00098CCD
 # stage 81 else talk: info 000B29A4
+unless GetStageDone FNV_MS02 81 == 1 | unless player.GetItemCount {Fallout3.esm:0003411E} >= 1 | check run player.additem {Fallout3.esm:0003411E} 1 | FNV_MS02 stage 81: the route
 unless GetStageDone FNV_MS02 81 == 1 | check run player.moveto {Fallout3.esm:00037225} | FNV_MS02 stage 81: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 81 == 1 | check wait 5 | FNV_MS02 stage 81: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 81 == 1 | check look {Fallout3.esm:00037225} | FNV_MS02 stage 81: talk 1 with The AntAgonizer
-unless GetStageDone FNV_MS02 81 == 1 | check talk 30 {Fallout3.esm:00037225} | FNV_MS02 stage 81: talk 1 with The AntAgonizer
+unless GetStageDone FNV_MS02 81 == 1 | check talk 30 {Fallout3.esm:00037225} The AntAgonizer | FNV_MS02 stage 81: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 81 == 1 | check look {Fallout3.esm:00037225} | FNV_MS02 stage 81: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 81 == 1 | check steer 20 {Fallout3.esm:00037225} Here, you can have it. Just move on and leave Canterbury alone. || Don't waste your time with this suit. It isn't worthy of your attention. >> My apologies, Ant Queen. Please, continue. || Why do you want the suit? || Wait. First, let's talk about what you've been doing. | FNV_MS02 stage 81: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 81 == 1 | check heard 60 The AntAgonizer 00098CCD,000B29A4 | FNV_MS02 stage 81: talk 1 with The AntAgonizer
@@ -86,12 +91,13 @@ check until 10 GetStageDone FNV_MS02 81 == 1 | FNV_MS02 stage 81
 check errors | FNV_MS02 stage 81
 # stage 85 route talk: info 00038A86
 # stage 85 else talk: info 000AE021
+unless GetStageDone FNV_MS02 85 == 1 | check run player.setav TES4Speech 100 | FNV_MS02 stage 85: the route
 unless GetStageDone FNV_MS02 85 == 1 | check until 10 GetGlobalValue TES4QVar_MS02_mechanistRetired == 0 | FNV_MS02 stage 85: the route
 unless GetStageDone FNV_MS02 85 == 1 | unless GetGlobalValue TES4QVar_MS02_mechanistRetired == 0 | check run set TES4QVar_MS02_mechanistRetired to 0 | FNV_MS02 stage 85: the route
 unless GetStageDone FNV_MS02 85 == 1 | check run player.moveto {Fallout3.esm:00037224} | FNV_MS02 stage 85: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 85 == 1 | check wait 5 | FNV_MS02 stage 85: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 85 == 1 | check look {Fallout3.esm:00037224} | FNV_MS02 stage 85: talk 1 with The Mechanist
-unless GetStageDone FNV_MS02 85 == 1 | check talk 30 {Fallout3.esm:00037224} | FNV_MS02 stage 85: talk 1 with The Mechanist
+unless GetStageDone FNV_MS02 85 == 1 | check talk 30 {Fallout3.esm:00037224} The Mechanist | FNV_MS02 stage 85: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 85 == 1 | check look {Fallout3.esm:00037224} | FNV_MS02 stage 85: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 85 == 1 | check steer 20 {Fallout3.esm:00037224} Darling, your fighting is scaring the whole town. Won't you stop for me? || Your fighting is scaring people in town, and it might hurt little Derek. || The fighting is causing more trouble for the town than the AntAgonizer ever did. >> I suppose you're right. Maybe we can work together. || Why did you decide to become the Mechanist? || I've come to help you get rid of the AntAgonizer. || Wait. First, let's talk about what you've been doing. || MS02Confrontation || I'm just here to talk. We can find a peaceful way to stop this fighting. || Wait! I'm not a secret agent! I'm here to help! || My mistake. Never mind. || Why do you want the suit? | FNV_MS02 stage 85: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 85 == 1 | check heard 60 The Mechanist 00038A86,000AE021 | FNV_MS02 stage 85: talk 1 with The Mechanist
@@ -103,10 +109,11 @@ check errors | FNV_MS02 stage 85
 # stage 86 route talk: info 00098CCE
 # stage 86 else talk: info 000B29A5
 # stage 86 else talk: info 000CB5ED
+unless GetStageDone FNV_MS02 86 == 1 | unless player.GetItemCount {Fallout3.esm:0003411D} >= 1 | check run player.additem {Fallout3.esm:0003411D} 1 | FNV_MS02 stage 86: the route
 unless GetStageDone FNV_MS02 86 == 1 | check run player.moveto {Fallout3.esm:00037224} | FNV_MS02 stage 86: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 86 == 1 | check wait 5 | FNV_MS02 stage 86: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 86 == 1 | check look {Fallout3.esm:00037224} | FNV_MS02 stage 86: talk 1 with The Mechanist
-unless GetStageDone FNV_MS02 86 == 1 | check talk 30 {Fallout3.esm:00037224} | FNV_MS02 stage 86: talk 1 with The Mechanist
+unless GetStageDone FNV_MS02 86 == 1 | check talk 30 {Fallout3.esm:00037224} The Mechanist | FNV_MS02 stage 86: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 86 == 1 | check look {Fallout3.esm:00037224} | FNV_MS02 stage 86: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 86 == 1 | check steer 20 {Fallout3.esm:00037224} Here, you can have it. Just move on and leave Canterbury alone. || You don't need to worry about this suit. There are other threats out there. >> My mistake. Never mind. || Why do you want the suit? || Wait! I'm not a secret agent! I'm here to help! || Wait. First, let's talk about what you've been doing. | FNV_MS02 stage 86: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 86 == 1 | check heard 60 The Mechanist 00098CCE,000B29A5,000CB5ED | FNV_MS02 stage 86: talk 1 with The Mechanist
@@ -116,12 +123,18 @@ unless GetStageDone FNV_MS02 86 == 1 | run setstage FNV_MS02 86
 check until 10 GetStageDone FNV_MS02 86 == 1 | FNV_MS02 stage 86
 check errors | FNV_MS02 stage 86
 # stage 90 route kill: object script AntAgonizerScript
+unless GetStageDone FNV_MS02 90 == 1 | unless GetStage FNV_MS02 >= 20 | check run setstage FNV_MS02 20 | FNV_MS02 stage 90: the route
+unless GetStageDone FNV_MS02 90 == 1 | check run player.moveto {Fallout3.esm:00037225} | FNV_MS02 stage 90: the route
+unless GetStageDone FNV_MS02 90 == 1 | check settle 5 | FNV_MS02 stage 90: the route
 unless GetStageDone FNV_MS02 90 == 1 | check run {Fallout3.esm:00037225}.kill | FNV_MS02 stage 90: the route
 unless GetStageDone FNV_MS02 90 == 1 | check until 10 GetStageDone FNV_MS02 90 == 1 | FNV_MS02 stage 90: the route
 unless GetStageDone FNV_MS02 90 == 1 | run setstage FNV_MS02 90
 check until 10 GetStageDone FNV_MS02 90 == 1 | FNV_MS02 stage 90
 check errors | FNV_MS02 stage 90
 # stage 95 route kill: object script MechanistScript
+unless GetStageDone FNV_MS02 95 == 1 | unless GetStage FNV_MS02 >= 20 | check run setstage FNV_MS02 20 | FNV_MS02 stage 95: the route
+unless GetStageDone FNV_MS02 95 == 1 | check run player.moveto {Fallout3.esm:00037224} | FNV_MS02 stage 95: the route
+unless GetStageDone FNV_MS02 95 == 1 | check settle 5 | FNV_MS02 stage 95: the route
 unless GetStageDone FNV_MS02 95 == 1 | check run {Fallout3.esm:00037224}.kill | FNV_MS02 stage 95: the route
 unless GetStageDone FNV_MS02 95 == 1 | check until 10 GetStageDone FNV_MS02 95 == 1 | FNV_MS02 stage 95: the route
 unless GetStageDone FNV_MS02 95 == 1 | run setstage FNV_MS02 95
@@ -137,13 +150,33 @@ unless GetStageDone FNV_MS02 120 == 1 | check until 10 GetStageDone FNV_MS02 120
 unless GetStageDone FNV_MS02 120 == 1 | run setstage FNV_MS02 120
 check until 10 GetStageDone FNV_MS02 120 == 1 | FNV_MS02 stage 120
 check errors | FNV_MS02 stage 120
+# stage 200 excludes 50, 120: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS02 == 1 | run startquest FNV_MS02
+check until 10 GetQuestRunning FNV_MS02 == 1 | FNV_MS02 start
+check errors | FNV_MS02 start
+run setstage FNV_MS02 20
+run setstage FNV_MS02 70
+run setstage FNV_MS02 75
+run setstage FNV_MS02 80
+run setstage FNV_MS02 81
+run setstage FNV_MS02 85
+run setstage FNV_MS02 86
+run setstage FNV_MS02 90
+run setstage FNV_MS02 95
+run setstage FNV_MS02 100
+check errors | FNV_MS02 stages set again
 # stage 200 route talk: info 000C20C2
 # stage 200 else talk: info 000A9D65
 # stage 200 else talk: info 000AE828
+unless GetStageDone FNV_MS02 200 == 1 | unless GetStage FNV_MS02 >= 100 | check run setstage FNV_MS02 100 | FNV_MS02 stage 200: the route
 unless GetStageDone FNV_MS02 200 == 1 | check run player.moveto {Fallout3.esm:00036F73} | FNV_MS02 stage 200: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 200 == 1 | check wait 5 | FNV_MS02 stage 200: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 200 == 1 | check look {Fallout3.esm:00036F73} | FNV_MS02 stage 200: talk 1 with Uncle Roe
-unless GetStageDone FNV_MS02 200 == 1 | check talk 30 {Fallout3.esm:00036F73} | FNV_MS02 stage 200: talk 1 with Uncle Roe
+unless GetStageDone FNV_MS02 200 == 1 | check talk 30 {Fallout3.esm:00036F73} Uncle Roe | FNV_MS02 stage 200: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 200 == 1 | check look {Fallout3.esm:00036F73} | FNV_MS02 stage 200: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 200 == 1 | check steer 20 {Fallout3.esm:00036F73} I took care of the Mechanist. There won't be any more fighting in the streets. || You still offering that job? || I took care of the AntAgonizer. There won't be any more fighting in the streets. || I took care of both of them. There won't be any more fighting in the streets. >> Can you repair something for me? || Maybe later. I've got things to attend to. || I'll do it. || Double that, and you've got yourself a deal. || I suppose you're right. Best to let them stay independent. || Couldn't they make more money if they worked together? || Under my organization, they'd see better profits and more bargaining power. || Working together would allow specialization in sales, for more reliable profits. || Oh, I'm sure a charismatic fellow like you can get them to follow your lead. || That's a real shame. I have all these caps, and nowhere to spend them... || Anything to trade around here? || Neither. Just wandering through, Roe. || My business and pleasure are the same. And you're not going to like either. || Pleasure's hard to come by out here. What's on tap? || Business. My business. So mind your own. || I'm all business. What types have you got to offer? || That's all I need to know. || That's enough about the traders. || I think I get the picture. || That's enough about them. || I have to go now. || I don't have time to deal with this. || I'll be on my way. || I'll talk to you later. || I need to get going. || Time for me to go. || Goodbye. || See you later. || How much would a solution be worth to you? || I might be able to help. || Have you thought about organizing the traders into a unified group? || Let's talk about the trade caravans. || Where do the caravans set up? || Where can I get some food? || Can I get some directions around town? || Let's talk about armor. || Let's talk about weapons. || Not worth it. I'll pass. || Take my advice -- it can be done with only 100 caps. || That's a good investment. Here's 200 caps. || That's a good investment. || With my guidance, it can be done with only 250 caps. || That's a good investment. Here's 500 caps. || He should expand his inventory. || He should expand his wares further. || Can he offer a wider variety of junk? || He should offer even more junk. || Enough about that. || Let's talk about odds and ends. || Do you have any traders that deal with miscellaneous goods? || Let's talk about food and chems. || How organized are the traders? || Why do the traders come here? || What can you tell me about Canterbury Commons? || Know anything else that could help me stop them? || What can you tell me about the AntAgonizer? || What can you tell me about the Mechanist? || Can I ask you more about the AntAgonizer and the Mechanist? || HelloResponse || CitTalk6 || I'm just passing through. Don't bug me with your problems. || You seem to be pretty calm, considering there was just war in your streets. || What was all that about? Who were those people? || He should expand his inventory further. || Take my advice, it can be done with only 100 caps. || LLConversation2 || CitTalk4 || CitTalk5 || LLConversation1 | FNV_MS02 stage 200: talk 1 with Uncle Roe
 unless GetStageDone FNV_MS02 200 == 1 | check heard 60 Uncle Roe 000C20C2,000A9D65,000AE828 | FNV_MS02 stage 200: talk 1 with Uncle Roe

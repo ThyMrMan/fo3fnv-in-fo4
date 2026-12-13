@@ -22,12 +22,14 @@ check errors | FNV_DLC02OA1 stage 15
 # stage 20 route talk: info 0100189B
 # stage 20 else talk: info 010036B9
 # stage 20 else talk: info 01001897
+unless GetStageDone FNV_DLC02OA1 20 == 1 | unless GetStage FNV_DLC02OA1 >= 15 | check run setstage FNV_DLC02OA1 15 | FNV_DLC02OA1 stage 20: the route
+unless GetStageDone FNV_DLC02OA1 20 == 1 | check run player.setav TES4Speech 100 | FNV_DLC02OA1 stage 20: the route
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC02OA1_PlayerHelped == 1 | FNV_DLC02OA1 stage 20: the route
 unless GetStageDone FNV_DLC02OA1 20 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_PlayerHelped == 1 | check run set TES4QVar_DLC02OA1_PlayerHelped to 1 | FNV_DLC02OA1 stage 20: the route
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check run player.moveto {Anchorage.esm:01002234} | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check wait 5 | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check look {Anchorage.esm:01002234} | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
-unless GetStageDone FNV_DLC02OA1 20 == 1 | check talk 30 {Anchorage.esm:01002234} | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
+unless GetStageDone FNV_DLC02OA1 20 == 1 | check talk 30 {Anchorage.esm:01002234} Defender Morrill | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check look {Anchorage.esm:01002234} | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check steer 20 {Anchorage.esm:01002234} Can it, soldier! Who's in charge of this mess? I want his head on a platter! || Uhh, the rest of the guys should be here any second now. <Lie> | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check heard 60 Defender Morrill 0100189B,010036B9,01001897 | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
@@ -44,10 +46,11 @@ check errors | FNV_DLC02OA1 stage 30
 # stage 40 route talk: info 01001895
 # stage 40 else talk: info 01001898
 # stage 40 else talk: info 0100C3E1
+unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_MorrillFooled >= 1 | check run set TES4QVar_DLC02OA1_MorrillFooled to 1 | FNV_DLC02OA1 stage 40: the route
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check run player.moveto {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check wait 5 | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check look {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
-unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check talk 30 {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
+unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check talk 30 {Anchorage.esm:01001401} Protector McGraw | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check look {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check heard 60 Protector McGraw 0100A79F | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check bye | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
@@ -56,7 +59,7 @@ unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02O
 unless GetStageDone FNV_DLC02OA1 40 == 1 | check run player.moveto {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | check wait 5 | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | check look {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw
-unless GetStageDone FNV_DLC02OA1 40 == 1 | check talk 30 {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw
+unless GetStageDone FNV_DLC02OA1 40 == 1 | check talk 30 {Anchorage.esm:01001401} Protector McGraw | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | check look {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | check steer 20 {Anchorage.esm:01001401} Maybe later. I just remembered I have somewhere else to be. || Okay, sure. I'll do it. || Oh, great. Let me guess, more psychotic little girls... >> First let's talk about what I get out of this. || Well, what do you want me to do? || If you've got a paying job, I'm in. What's the situation? || You guys treat outsiders like shit, but you still beg for help. Typical. || Spit it out, McGraw. I ain't got all day. || I've dealt with your group before. Fort Independence, right? || Guilty as charged. But it looks like you need help just the same. || I'd be happy to help, provided there's something in it for me. || How did you know? || Sure, who wouldn't want to help out the surly guys in scary armor? || I hope we're talking "helpful" useful, and not "tasty" useful. || What? No, of course I'm one of you... uhh, sir. <Lie> || I must have something you want, so let's cut to the chase. || So, my Pip-Boy makes me unique, and you need my help because of that... || Hey, I'm just here to help. I heard your radio broadcast. || I was just exploring. I didn't mean to intrude. | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | check heard 60 Protector McGraw 01001895,01001898,0100C3E1 | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw
@@ -71,6 +74,7 @@ unless GetStageDone FNV_DLC02OA1 45 == 1 | run setstage FNV_DLC02OA1 45
 check until 10 GetStageDone FNV_DLC02OA1 45 == 1 | FNV_DLC02OA1 stage 45
 check errors | FNV_DLC02OA1 stage 45
 # stage 50 route wait: timer DLC02OA1QuestScript
+unless GetStageDone FNV_DLC02OA1 50 == 1 | unless GetStage FNV_DLC02OA1 >= 45 | check run setstage FNV_DLC02OA1 45 | FNV_DLC02OA1 stage 50: the route
 unless GetStageDone FNV_DLC02OA1 50 == 1 | check until 60 GetStageDone FNV_DLC02OA1 50 == 1 | FNV_DLC02OA1 stage 50: the route
 unless GetStageDone FNV_DLC02OA1 50 == 1 | run setstage FNV_DLC02OA1 50
 check until 10 GetStageDone FNV_DLC02OA1 50 == 1 | FNV_DLC02OA1 stage 50

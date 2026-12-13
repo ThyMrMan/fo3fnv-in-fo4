@@ -12,6 +12,7 @@ unless GetStageDone FNV_DLC03BS1 1 == 1 | run setstage FNV_DLC03BS1 1
 check until 10 GetStageDone FNV_DLC03BS1 1 == 1 | FNV_DLC03BS1 stage 1
 check errors | FNV_DLC03BS1 stage 1
 # stage 2 route wait: timer DLC03BS1QuestScript
+unless GetStageDone FNV_DLC03BS1 2 == 1 | unless GetStage FNV_DLC03BS1 >= 1 | check run setstage FNV_DLC03BS1 1 | FNV_DLC03BS1 stage 2: the route
 unless GetStageDone FNV_DLC03BS1 2 == 1 | check until 60 GetStageDone FNV_DLC03BS1 2 == 1 | FNV_DLC03BS1 stage 2: the route
 unless GetStageDone FNV_DLC03BS1 2 == 1 | run setstage FNV_DLC03BS1 2
 check until 10 GetStageDone FNV_DLC03BS1 2 == 1 | FNV_DLC03BS1 stage 2
@@ -25,7 +26,7 @@ unless GetStageDone FNV_DLC03BS1 30 == 1 | unless {BrokenSteel.esm:01005689}.Get
 unless GetStageDone FNV_DLC03BS1 30 == 1 | check run player.moveto {BrokenSteel.esm:01005689} | FNV_DLC03BS1 stage 30: talk 1 with Paladin Tristan
 unless GetStageDone FNV_DLC03BS1 30 == 1 | check wait 5 | FNV_DLC03BS1 stage 30: talk 1 with Paladin Tristan
 unless GetStageDone FNV_DLC03BS1 30 == 1 | check look {BrokenSteel.esm:01005689} | FNV_DLC03BS1 stage 30: talk 1 with Paladin Tristan
-unless GetStageDone FNV_DLC03BS1 30 == 1 | check talk 30 {BrokenSteel.esm:01005689} | FNV_DLC03BS1 stage 30: talk 1 with Paladin Tristan
+unless GetStageDone FNV_DLC03BS1 30 == 1 | check talk 30 {BrokenSteel.esm:01005689} Paladin Tristan | FNV_DLC03BS1 stage 30: talk 1 with Paladin Tristan
 unless GetStageDone FNV_DLC03BS1 30 == 1 | check look {BrokenSteel.esm:01005689} | FNV_DLC03BS1 stage 30: talk 1 with Paladin Tristan
 unless GetStageDone FNV_DLC03BS1 30 == 1 | check heard 60 Paladin Tristan 01003209 | FNV_DLC03BS1 stage 30: talk 1 with Paladin Tristan
 unless GetStageDone FNV_DLC03BS1 30 == 1 | check bye | FNV_DLC03BS1 stage 30: talk 1 with Paladin Tristan

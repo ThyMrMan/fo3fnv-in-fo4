@@ -10,13 +10,18 @@ See: docs/fork/fo4_test_layers_plan.md#l2
 """
 import heapq
 import math
+import re
 from collections import defaultdict
 
+from tools.live.fo4_setter_needs import CTDA_OPS, OPS
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
-from tools.validate.preflight.quest_source import INFO_GOODBYE, line_needs, required_speakers, script_bases
+from tools.validate.preflight.quest_source import (CARRIED, INFO_GOODBYE, line_needs, or_groups, required_speakers, script_bases,
+                                                   script_lines, strip_comment)
 
 #: DIAL flag Top-level: the topic is listed in every talk with a speaker its lines allow.
 TOP_LEVEL = 0x02
+#: The CTDA function GetStage (FO3 and FNV).
+GET_STAGE = 58
 #: The topic a talk opens with: its line is said, not picked.
 GREETING = 'GREETING'
 #: The most lines a choice chain holds, from the first pick to the setter's line.
@@ -67,6 +72,9 @@ class Routes:
             for line in info.follow_ups:
                 self.followed[line].append(info)
         self.bases = script_bases(str(export_dir))
+        words = {w.lower() for text in source.texts for line in script_lines(text)
+                 for w in re.findall(r'\w+', strip_comment(line))}
+        self.named = {ref for name, ref in source.ref_ids.items() if name in words}
 
     def says(self, info, speakers: set) -> bool:
         """Whether one of `speakers` (any when empty) may say `info`."""
@@ -74,28 +82,44 @@ class Routes:
         return allowed is None or not speakers or bool(speakers & set(allowed))
 
     def way(self, info, speakers: set):
-        """(prompts, what its lines need set first (needs_of)): the shortest picks from the start of a talk to `info`
+        """(prompts, what its lines need set first (needs_of), its lines): the shortest picks from a talk's start to `info`
         ([] for a greeting line), of those the ones needing least, along choices of lines `speakers` may say (a
-        greeting is said, never picked) and from a follow-up line to the line it follows; None when MAX_DEPTH lines
-        don't reach it.
+        greeting is said, never picked) and from a follow-up line to the line it follows; one whose lines clash()
+        only when no other does; None when MAX_DEPTH lines don't reach it.
         See: docs/fork/fo4_test_layers_plan.md#fewest-needs
         """
-        queue, seen = [(0, len(self.needs_of([info])), 0, [info])], {info.fid}
+        queue, seen, order = [(0, 0, len(self.needs_of([info])), 0, [info])], set(), 0
         while queue:
-            turn, _count, _order, path = heapq.heappop(queue)
+            _clash, turn, _count, _order, path = heapq.heappop(queue)
+            if path[0].fid in seen:
+                continue
+            seen.add(path[0].fid)
             greeting = self.greets(path[0])
             way = [self.shown(i, speakers) for i in (path[1:] if greeting else path)]
             flags = self.source.dials.get(path[0].dial, ('', 0, 0))[2]
             if (greeting or flags & TOP_LEVEL or path[0].dial in self.source.external_topics) and all(way):
-                return way, self.needs_of(path)
+                return way, self.needs_of(path), path
             picked = len(path) < MAX_DEPTH and not greeting
             steps = [[p] + path for p in self.offered.get(path[0].dial, ())] if picked else []
             steps += [[p] + path[1:] for p in self.followed.get(path[0].fid, ())]
             for step in steps:
                 if step[0].fid not in seen and self.says(step[0], speakers):
-                    seen.add(step[0].fid)
-                    heapq.heappush(queue, (turn + 1, len(self.needs_of(step)), len(seen), step))
+                    order += 1
+                    heapq.heappush(queue, (self.clash(step), turn + 1, len(self.needs_of(step)), order, step))
         return None
+
+    def clash(self, path: list) -> int:
+        """How many quests the lone GetStage tests of `path`'s lines want at stages no one stage meets.
+        See: docs/fork/fo4_test_layers_plan.md#fresh-save
+        """
+        tests = defaultdict(list)
+        for info in path:
+            for ctype, value, func, quest, _run_on in (g[0] for g in or_groups(info.conditions) if len(g) == 1):
+                if func == GET_STAGE and quest in self.source.quest_fids:
+                    tests[quest].append((OPS[CTDA_OPS[min(ctype >> 5, 5)]], value))
+        return sum(not any(all(op(stage, value) for op, value in wants)
+                           for stage in (0, *self.source.stages.get(self.source.quest_fids[quest].lower(), ())))
+                   for quest, wants in tests.items() if len(wants) > 1)
 
     def needs_of(self, path: list) -> list:
         """What the lines of `path` need set first (line_needs), each once."""
@@ -168,32 +192,42 @@ class Routes:
         """The route to line `owner` (hex): the placed speakers, whether every one starts disabled (the first one's
         switch, itself or an enable parent, in `enable`), the speaker's
         display name, the prompts to pick (None when no chain reaches its topic), the objectives that way's lines
-        need (`needs`) and the prompts by how near they bring a talk to it (`near`); {} for an unknown line."""
+        need (`needs`), that way's lines (`path`) and the prompts by how near they bring a talk to it (`near`); {}
+        for an unknown line."""
         info = self.source.infos.get(int(owner, 16))
         if info is None:
             return {}
         bases = required_speakers(info.conditions) or []
-        prompts, needs = self.way(info, set(bases)) or (None, [])
-        names = [self.source.display_names.get(b) for b in bases if self.source.display_names.get(b)]
+        prompts, needs, path = self.way(info, set(bases)) or (None, [], [])
         refs = [r for b in bases for r in self.source.placed.get(b, ())]
+        first = [b for b in bases if self.source.placed.get(b)][:1]
+        names = [name for name in map(self.source.display_names.get, first or bases) if name]
         off = [self.source.switch(r) for r in refs]
-        return {'refs': hexes(refs), 'disabled': bool(refs) and all(off), 'name': names[0] if names else '', 'prompts': prompts, 'needs': needs,
+        return {'refs': hexes(refs), 'disabled': bool(refs) and all(off), 'name': names[0] if names else '',
+                'prompts': prompts, 'needs': needs, 'path': hexes([i.fid for i in path], None),
                 'near': [] if prompts is None else self.near(info, set(bases))} | (
                     {'enable': hexes(off[:1])[0]} if refs and all(off) else {})
 
     def script_route(self, script: str, block: str) -> dict:
         """The route of object script `script`'s `block`: its step (None when a player can't run that block; the
-        `actor` it names when another runs it) and the placed references whose base runs it (all of them to kill
-        or shoot: a count may want every one), with those bases; for a step, where to go first (`goto`), the
-        reference to enable first (`enable`: the first one, or its enable parent, starting disabled) and, for a
-        fight, the route turning the player's fighting on (`controls`)."""
+        `actor` it names when another runs it), the placed references whose base runs it, those a script names
+        first (all to kill or shoot), those bases (to take: what can be carried, placed first) and the first
+        reference's `name`; for a step, the `goto` before it, the reference to `enable` first (or its enable
+        parent) and, for a fight, the `controls` route turning it on.
+        See: docs/fork/fo4_test_layers_plan.md#named-refs
+        """
         word, _, rest = block.strip().partition(' ')
         player = rest.strip().lower() in PLAYER_WORDS
         step = BLOCK_STEPS.get(word.lower()) if player else None
-        bases = self.bases.get(self.source.script_fids.get(script.lower()), [])
-        refs = [r for b in bases for r in self.source.placed.get(b, ())]
+        facts = self.bases.get(self.source.script_fids.get(script.lower()), {})
+        bases = list(facts)
+        if step == 'take':
+            bases = sorted((b for b in facts if facts[b][0] in CARRIED), key=lambda b: not self.source.placed.get(b))
+        placed = [(r, b) for b in bases for r in self.source.placed.get(b, ())]
+        placed.sort(key=lambda pair: pair[0] not in self.named)
+        refs = [r for r, _base in placed]
         route = {'step': step, 'refs': hexes(refs, None if step in EVERY_CARRIER else SHOWN_REFS),
-                 'bases': hexes(bases)}
+                 'bases': hexes(bases), 'name': self.prompt_name(*facts[placed[0][1]]) if placed else ''}
         route |= {'actor': rest.strip()} if word.lower() in BLOCK_STEPS and not player else {}
         if step and refs:
             off = self.source.switch(refs[0])
@@ -201,6 +235,11 @@ class Routes:
             route |= ({'goto': goto} if goto else {}) | ({'enable': hexes([off])[0]} if off else {})
             route |= {'controls': controls} if controls else {}
         return route
+
+    @staticmethod
+    def prompt_name(kind: str, name: str) -> str:
+        """A `kind` record's prompt; '' for a door, which shows where it leads."""
+        return '' if kind == 'DOOR' else name
 
     def fighting(self, ref: int) -> dict:
         """The route, with its `script` and `block`, of the script nearest placed `ref` (same world or cell) that

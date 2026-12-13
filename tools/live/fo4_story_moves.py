@@ -70,6 +70,8 @@ SPOTS = (0.5, 0.2, 0.8)
 HUD_PATHS = ('CenterGroup_mc.RolloverWidget_mc.visible', 'CenterGroup_mc.RolloverWidget_mc.RolloverName_tf.text')
 #: hud()'s state over something the player can activate (the prompt shows), and over anything else.
 ACTIVATE, NO_PROMPT = 'Activate', 'None'
+#: sight()'s reading when every prompt it found names something else than the wanted target: no E goes there.
+OTHERS = NO_PROMPT + ', only of others:'
 #: Console line moving the player onto the nearest navmesh (ObjectReference.MoveToNearestNavmeshLocation).
 STAND = 'player.cf "ObjectReference.MoveToNearestNavmeshLocation"'
 #: Seconds the HUD is given to follow a new aim before it is read.
@@ -142,16 +144,19 @@ def where(bridge: Bridge, ref: str = '') -> dict:
 
 
 def activate(bridge: Bridge, rest: str, front, hold=lambda: False) -> str:
-    """`<ref>`: the player looks at it until the HUD shows the activate prompt (sight; with none, from the nearest
-    navmesh: stand) and presses E in the game window (brought to the front), so it takes the prompt and reach a
-    player needs. No E once `hold()` holds after the aim (a menu E would answer opened meanwhile). The hud() read.
-    See: docs/fork/fo4_test_layers_plan.md#tutorial-harness
+    """`<ref> [name]`: the player looks at it until the HUD shows the activate prompt, with its `name` when given
+    (sight; with none, from the nearest navmesh: stand), and presses E in the game window (brought to the front).
+    No E when only OTHERS show, or once `hold()` holds after the aim (a menu E would answer). The hud() read.
     See: docs/fork/fo4_story_tests.md#greeted-while-aiming
+    See: docs/fork/fo4_story_tests.md#named-prompt
     """
-    target = rest.split()[0]
-    seen = sight(bridge, target)
+    target, _, name = rest.strip().partition(' ')
+    seen = sight(bridge, target, name)
     if seen.startswith(NO_PROMPT):
-        seen = stand(bridge, target, seen)
+        seen = stand(bridge, target, seen, name)
+    if seen.startswith(OTHERS):
+        print('    no E at %s (%s): crosshair %s' % (target, name, seen), flush=True)
+        return seen
     if hold():
         print('    no E at %s: a menu opened while aiming' % target, flush=True)
         return seen
@@ -170,27 +175,30 @@ def hud(bridge: Bridge) -> 'tuple[bool, str]':
     return True, '%s %r' % (ACTIVATE if shown is True else NO_PROMPT, name)
 
 
-def sight(bridge: Bridge, target: str) -> str:
-    """Aims at points inside `target`'s bounds (SPOTS each axis, the middle first) until the crosshair is in its
-    Activate state; the last hud() reading. An unreadable HUD keeps the first aim; no prompt at any spot aims at the
-    middle again, not the last corner tried.
+def sight(bridge: Bridge, target: str, name: str = '') -> str:
+    """Aims at points inside `target`'s bounds (SPOTS each axis, the middle first) until the HUD shows the activate
+    prompt, one holding `name` (any when ''); the last hud() reading, or OTHERS and the last other's prompt. An
+    unreadable HUD keeps the first aim; no prompt at any spot aims at the middle again, not the last corner tried.
     See: docs/fork/fo4_story_tests.md#stand-on-navmesh
+    See: docs/fork/fo4_story_tests.md#named-prompt
     """
     me, there = where(bridge), where(bridge, target)
-    seen = ''
+    seen = others = ''
     for share in sorted(itertools.product(SPOTS, repeat=3), key=lambda s: sum(abs(v - 0.5) for v in s)):
         look(bridge, me, inside(there, share))
         time.sleep(HUD_SECONDS)
         read, seen = hud(bridge)
-        if not read or seen.startswith(ACTIVATE):
+        shown = seen.startswith(ACTIVATE)
+        if not read or shown and name.lower() in seen.lower():
             return seen
+        others = '%s %s' % (OTHERS, seen) if shown else others
     look(bridge, me, inside(there))
-    return seen
+    return others or seen
 
 
-def stand(bridge: Bridge, target: str, seen: str) -> str:
+def stand(bridge: Bridge, target: str, seen: str, name: str = '') -> str:
     """With no prompt from where the case put the player (moveto onto or behind a wall intercom), the player moves to
-    the nearest navmesh (STAND), where a player stands, and looks again (sight) if that moved them; the reading.
+    the nearest navmesh (STAND), where a player stands, and looks again for `name` (sight) if that moved them.
     See: docs/fork/fo4_story_tests.md#stand-on-navmesh
     """
     before = where(bridge)
@@ -202,7 +210,7 @@ def stand(bridge: Bridge, target: str, seen: str) -> str:
         return seen
     print('    no prompt: stood on the navmesh %.0f units away, at (%.0f, %.0f, %.0f)' % (
         moved, after['x'], after['y'], after.get('z', 0.0)), flush=True)
-    return sight(bridge, target)
+    return sight(bridge, target, name)
 
 
 def gap(me: dict, there: dict) -> float:

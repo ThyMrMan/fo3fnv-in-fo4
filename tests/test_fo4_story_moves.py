@@ -18,17 +18,17 @@ class World:
     def __init__(self, refs: dict, wall: float = math.inf):
         """`refs`: {FormID hex: (x, y)}; the player starts at 0, 0 facing north."""
         self.me, self.angle, self.refs, self.wall, self.lines, self.track = [0.0, 0.0], 0.0, refs, wall, [], []
-        self.crosshair, self.menus = lambda: True, lambda: []
+        self.crosshair, self.menus, self.prompt = lambda: True, lambda: [], lambda: 'Desk'
 
     def status(self) -> dict:
         """The open menus, as `menus` gives them now."""
         return {'menus': self.menus()}
 
     def request(self, cmd: str, text: str = '', command: str = '') -> dict:
-        """`form`, `where`, `invoke` (the HUD: whether `crosshair` shows the prompt, name 'Desk') and `console` as
-        the test DLL answers them."""
+        """`form`, `where`, `invoke` (the HUD: whether `crosshair` shows the prompt, its name `prompt`) and `console`
+        as the test DLL answers them."""
         if cmd == 'invoke':
-            return {'result': self.crosshair() if text.endswith('visible') else 'Desk'}
+            return {'result': self.crosshair() if text.endswith('visible') else self.prompt()}
         if cmd == 'form':
             plugin, oid = text.split()
             return {'form': '%02X%06X' % (0x0B, int(oid, 16)), 'type': 'REFR'}
@@ -442,3 +442,18 @@ def test_every_attack_redraws_aims_inside_the_target_and_waits_out_a_box(no_cons
     assert len(clicks) == len(pitches) == M.MOST_SHOTS
     assert world.lines.count('player.cf "Actor.DrawWeapon"') == M.MOST_SHOTS
     assert all(abs(pitch) < 70 for pitch in pitches)
+
+
+def test_a_named_targets_e_waits_for_its_own_prompt(monkeypatch, no_console):
+    """Reilly lies in a bed: the middle shows BED, a spot beside it her name, where E goes; with only the bed's
+    prompt anywhere, no E at all.
+    See: docs/fork/fo4_story_tests.md#named-prompt
+    """
+    world, pressed = World({'0B02A9FC': (100.0, 0.0)}), []
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    world.prompt = lambda: 'REILLY' if sum('setangle x' in line for line in world.lines) >= 4 else 'BED'
+    assert M.activate(world, '0B02A9FC Reilly', lambda: None) == "Activate 'REILLY'"
+    assert pressed == [hidden_launch.SCANCODES['e']] and sum('setangle x' in line for line in world.lines) == 4
+    world.prompt = lambda: 'BED'
+    assert M.activate(world, '0B02A9FC Reilly', lambda: None).startswith(M.OTHERS)
+    assert len(pressed) == 1 and M.OTHERS.startswith(M.NO_PROMPT)

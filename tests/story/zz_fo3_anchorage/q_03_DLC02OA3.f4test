@@ -6,6 +6,9 @@ unless GetQuestRunning FNV_DLC02OA3 == 1 | run startquest FNV_DLC02OA3
 check until 10 GetQuestRunning FNV_DLC02OA3 == 1 | FNV_DLC02OA3 start
 check errors | FNV_DLC02OA3 start
 # stage 200 route wait: timer DLC02OA3QuestScript
+unless GetStageDone FNV_DLC02OA3 200 == 1 | check run coc FNV_DLC02CommandTent | FNV_DLC02OA3 stage 200: the route
+unless GetStageDone FNV_DLC02OA3 200 == 1 | check wait 2 | FNV_DLC02OA3 stage 200: the route
+unless GetStageDone FNV_DLC02OA3 200 == 1 | check ready 120 | FNV_DLC02OA3 stage 200: the route
 unless GetStageDone FNV_DLC02OA3 200 == 1 | check until 60 GetStageDone FNV_DLC02OA3 200 == 1 | FNV_DLC02OA3 stage 200: the route
 unless GetStageDone FNV_DLC02OA3 200 == 1 | run setstage FNV_DLC02OA3 200
 check until 10 GetStageDone FNV_DLC02OA3 200 == 1 | FNV_DLC02OA3 stage 200

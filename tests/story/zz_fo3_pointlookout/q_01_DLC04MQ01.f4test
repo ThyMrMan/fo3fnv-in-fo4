@@ -18,7 +18,7 @@ check errors | FNV_DLC04MQ01 stage 10
 unless GetStageDone FNV_DLC04MQ01 20 == 1 | check run player.moveto {PointLookout.esm:01008461} | FNV_DLC04MQ01 stage 20: talk 1 with Catherine
 unless GetStageDone FNV_DLC04MQ01 20 == 1 | check wait 5 | FNV_DLC04MQ01 stage 20: talk 1 with Catherine
 unless GetStageDone FNV_DLC04MQ01 20 == 1 | check look {PointLookout.esm:01008461} | FNV_DLC04MQ01 stage 20: talk 1 with Catherine
-unless GetStageDone FNV_DLC04MQ01 20 == 1 | check talk 30 {PointLookout.esm:01008461} | FNV_DLC04MQ01 stage 20: talk 1 with Catherine
+unless GetStageDone FNV_DLC04MQ01 20 == 1 | check talk 30 {PointLookout.esm:01008461} Catherine | FNV_DLC04MQ01 stage 20: talk 1 with Catherine
 unless GetStageDone FNV_DLC04MQ01 20 == 1 | check look {PointLookout.esm:01008461} | FNV_DLC04MQ01 stage 20: talk 1 with Catherine
 unless GetStageDone FNV_DLC04MQ01 20 == 1 | check steer 20 {PointLookout.esm:01008461} I'm kind of busy. Find her on your own. || I can't promise anything, but I'll look for her. || How about I save us both the effort and say she's probably dead? | FNV_DLC04MQ01 stage 20: talk 1 with Catherine
 unless GetStageDone FNV_DLC04MQ01 20 == 1 | check heard 60 Catherine 010072EF,010072EA,01010F06 | FNV_DLC04MQ01 stage 20: talk 1 with Catherine
@@ -33,7 +33,7 @@ check errors | FNV_DLC04MQ01 stage 20
 unless GetStageDone FNV_DLC04MQ01 30 == 1 | check run player.moveto {PointLookout.esm:01008462} | FNV_DLC04MQ01 stage 30: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 30 == 1 | check wait 5 | FNV_DLC04MQ01 stage 30: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 30 == 1 | check look {PointLookout.esm:01008462} | FNV_DLC04MQ01 stage 30: talk 1 with Tobar the Ferryman
-unless GetStageDone FNV_DLC04MQ01 30 == 1 | check talk 30 {PointLookout.esm:01008462} | FNV_DLC04MQ01 stage 30: talk 1 with Tobar the Ferryman
+unless GetStageDone FNV_DLC04MQ01 30 == 1 | check talk 30 {PointLookout.esm:01008462} Tobar the Ferryman | FNV_DLC04MQ01 stage 30: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 30 == 1 | check look {PointLookout.esm:01008462} | FNV_DLC04MQ01 stage 30: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 30 == 1 | check steer 20 {PointLookout.esm:01008462} Nice boat. You must have seen a lot of places with it. || Tell me more about Point Lookout. >> Dad taught me never to accept rides from strangers. || I might be. What's so special about Point Lookout? || A girl named Nadine caught a ride on your ship. Any idea where she is? || Where did the Punga Fruit come from? || So? It's smoke. Things burn down all the time. Especially around me. || Should I be worried? What's over there? || I'm here to buy. || I'd like to buy a ticket. || Any place you recommend in Point Lookout? || On second thought, maybe I'll pass for now. || How will I get back afterwards? || Do I need anything else? || I'm not scared of anything. Let's do it! | FNV_DLC04MQ01 stage 30: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 30 == 1 | check heard 60 Tobar the Ferryman 010072EC,010072E9,0100B5E1 | FNV_DLC04MQ01 stage 30: talk 1 with Tobar the Ferryman
@@ -43,6 +43,7 @@ unless GetStageDone FNV_DLC04MQ01 30 == 1 | run setstage FNV_DLC04MQ01 30
 check until 10 GetStageDone FNV_DLC04MQ01 30 == 1 | FNV_DLC04MQ01 stage 30
 check errors | FNV_DLC04MQ01 stage 30
 # stage 50 route wait: timer DLC04MQ01SCRIPT
+unless GetStageDone FNV_DLC04MQ01 50 == 1 | unless player.GetItemCount {PointLookout.esm:0100B5E8} >= 1 | check run player.additem {PointLookout.esm:0100B5E8} 1 | FNV_DLC04MQ01 stage 50: the route
 unless GetStageDone FNV_DLC04MQ01 50 == 1 | check until 60 GetStageDone FNV_DLC04MQ01 50 == 1 | FNV_DLC04MQ01 stage 50: the route
 unless GetStageDone FNV_DLC04MQ01 50 == 1 | run setstage FNV_DLC04MQ01 50
 check until 10 GetStageDone FNV_DLC04MQ01 50 == 1 | FNV_DLC04MQ01 stage 50
@@ -53,10 +54,11 @@ check until 10 GetStageDone FNV_DLC04MQ01 100 == 1 | FNV_DLC04MQ01 stage 100
 check errors | FNV_DLC04MQ01 stage 100
 # stage 120 route talk: info 010080F8
 # stage 120 else talk: info 010080F6
+unless GetStageDone FNV_DLC04MQ01 120 == 1 | unless GetStage FNV_DLC04MQ01 >= 100 | check run setstage FNV_DLC04MQ01 100 | FNV_DLC04MQ01 stage 120: the route
 unless GetStageDone FNV_DLC04MQ01 120 == 1 | check run player.moveto {PointLookout.esm:01008462} | FNV_DLC04MQ01 stage 120: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 120 == 1 | check wait 5 | FNV_DLC04MQ01 stage 120: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 120 == 1 | check look {PointLookout.esm:01008462} | FNV_DLC04MQ01 stage 120: talk 1 with Tobar the Ferryman
-unless GetStageDone FNV_DLC04MQ01 120 == 1 | check talk 30 {PointLookout.esm:01008462} | FNV_DLC04MQ01 stage 120: talk 1 with Tobar the Ferryman
+unless GetStageDone FNV_DLC04MQ01 120 == 1 | check talk 30 {PointLookout.esm:01008462} Tobar the Ferryman | FNV_DLC04MQ01 stage 120: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 120 == 1 | check look {PointLookout.esm:01008462} | FNV_DLC04MQ01 stage 120: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 120 == 1 | check steer 20 {PointLookout.esm:01008462} So? It's smoke. Things burn down all the time. Especially around me. || Should I be worried? What's over there? | FNV_DLC04MQ01 stage 120: talk 1 with Tobar the Ferryman
 unless GetStageDone FNV_DLC04MQ01 120 == 1 | check heard 60 Tobar the Ferryman 010080F8,010080F6 | FNV_DLC04MQ01 stage 120: talk 1 with Tobar the Ferryman
@@ -97,10 +99,12 @@ check until 10 GetStageDone FNV_DLC04MQ01 190 == 1 | FNV_DLC04MQ01 stage 190
 check errors | FNV_DLC04MQ01 stage 190
 # stage 200 route talk: info 01008446
 # stage 200 else talk: info 0100844F
+unless GetStageDone FNV_DLC04MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ01_NadineSearch >= 1 | check run set TES4QVar_DLC04MQ01_NadineSearch to 1 | FNV_DLC04MQ01 stage 200: the route
+unless GetStageDone FNV_DLC04MQ01 200 == 1 | unless GetStage FNV_DLC04MQ01 >= 190 | check run setstage FNV_DLC04MQ01 190 | FNV_DLC04MQ01 stage 200: the route
 unless GetStageDone FNV_DLC04MQ01 200 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ01 stage 200: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ01 200 == 1 | check wait 5 | FNV_DLC04MQ01 stage 200: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ01 200 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ01 stage 200: talk 1 with Desmond
-unless GetStageDone FNV_DLC04MQ01 200 == 1 | check talk 30 {PointLookout.esm:010035B3} | FNV_DLC04MQ01 stage 200: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ01 200 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ01 stage 200: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ01 200 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ01 stage 200: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ01 200 == 1 | check steer 20 {PointLookout.esm:010035B3} I have to go now. || Any chance of getting more training? >> Have you seen a woman named Nadine? || Tell me more about Point Lookout. || Why would they want to attack the mansion? || What do you know about the Tribals? || Do you know why the Tribals were attacking? || I'm pretty sure I just saved your life, you know. || What kind of failsafe are you talking about? || I had something I wanted to ask you... || You really think they'll just let me in like that? || Become a tribal? No way. || No, not interested. || The Tribals want me to do some ritual before they'll let me in. || What do you want me to do about the Tribals? || I haven't decided. I'll let you know. || Why would I do that? We're buddies, you and me! || Nope. Nothing at all. || That's all. || DLC04MQ05aDemondTalkPlayer || Those idiots let me in with open arms. I have the location of their leader. || I'm in. I found out where their leader is hiding. || Why should I work with you, again? || What's your story? || DesmondLabChatter || What will you do now that he's dead? || What are you doing down here? || Okay, but how can I infiltrate them? || What sort of reward are you offering? || That brain contacted me. He wants me to destroy the Jammer. || How does Professor Calvert control the Tribals? || What does the Cogwave Jammer do? || What do you need me to do again? || I have some questions about what I'm supposed to be doing. | FNV_DLC04MQ01 stage 200: talk 1 with Desmond
 unless GetStageDone FNV_DLC04MQ01 200 == 1 | check heard 60 Desmond 01008446,0100844F | FNV_DLC04MQ01 stage 200: talk 1 with Desmond
