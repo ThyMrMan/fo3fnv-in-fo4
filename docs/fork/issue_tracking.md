@@ -40,6 +40,9 @@ status is kept.
 game goes back to `status:open` with what the run showed. Something that turns
 out not to differ is closed as "not planned" with the evidence.
 
+An [`area:testing`](#testing) issue needs no build or in-game pass: close it
+once the fix is merged and a test run shows it works.
+
 Planned features also carry `enhancement`. Don't start one on your own, however
 many votes it has. When the user picks one, open a `status:ready` issue for each
 piece that can be merged alone, and link it from the feature's list.
@@ -47,12 +50,23 @@ piece that can be merged alone, and link it from the feature's list.
 ## <a id="labels"></a>Other labels
 
 - **Game:** `fo3`, `fnv`, or both.
-- **Area:** one `area:` label, the part of the game it shows up in.
+- **Area:** one `area:` label, the part of the game it shows up in, or
+  `area:testing` ([below](#testing)).
 - **Build it needs:** `build:plugin`, `build:scripts`, `build:dll`,
   `build:helpers`, `build:faces`, from the table in
   [CLAUDE.md](../../CLAUDE.md#build-every-file). Set them when the fix is
   committed. The game labels say which plugins.
 - **`priority`:** the user wants it next. Only set it when they say so.
+
+### <a id="testing"></a>Testing faults and game bugs
+
+`area:testing` means a fault in our tests or tools, which a player would never
+run into.
+
+- **Label what is broken, not how it was found.** A game bug a test run caught
+  gets its game area, such as `area:ai`.
+- **Not sure which? It is a game bug.** Keep it `status:lead` with its game area
+  until the test is shown to be at fault, then switch it to `area:testing`.
 
 ## <a id="roles"></a>Who does what
 
@@ -101,6 +115,8 @@ file in your scratchpad and pass it with `--body-file`.
 | See what the next build brings | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:merged` |
 | See what to test | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:built` |
 | Search everything | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 --state all --search "<words>"` |
+| See the game bugs only | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 --search "-label:area:testing -label:status:planned"` |
+| See the testing faults | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l area:testing` |
 | Read one | `gh issue view -R ThyMrMan/fo3fnv-in-fo4 <n> --comments` |
 | Move one | `gh issue edit -R ThyMrMan/fo3fnv-in-fo4 <n> --remove-label status:ready --add-label status:in-progress` |
 | Open one | `gh issue create -R ThyMrMan/fo3fnv-in-fo4 --title "<title>" --body-file <file> --label status:lead,fo3,area:combat` |
