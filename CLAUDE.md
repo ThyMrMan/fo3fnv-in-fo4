@@ -124,6 +124,8 @@ One GitHub issue per piece of work
 ([how it runs](docs/fork/issue_tracking.md)). You may open, comment on and
 relabel issues without asking.
 
+- 🛑 **Always pass `-R ThyMrMan/fo3fnv-in-fo4` to `gh`.** Without it, it can act
+  on the upstream repo, which is someone else's and public.
 - **Take an issue before working on it:** set `status:in-progress` and comment
   with your session and branch. Leave one that is already taken.
 - **Exactly one `status:` label,** changed as the work moves. A merge doesn't
