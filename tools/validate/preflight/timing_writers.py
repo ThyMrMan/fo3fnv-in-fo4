@@ -15,6 +15,7 @@ from pathlib import Path
 
 from fo4_import.pipeline.export_index import export_records
 from script_convert.constants import papyrus_script_name
+from script_convert.record_names import record_script
 from script_convert.package_events import function_name
 from script_convert.weapon_hits import EFFECT
 from tools.validate.preflight.quest_converted import strip_papyrus_comment
@@ -122,8 +123,9 @@ def find_writes(text: str, quests: dict, topics: set) -> list:
 class SourceWrites:
     """Every write in an FNV export, and every container that can hold one (by converted script name)."""
 
-    def __init__(self, export_dir, source, prefix: str):
-        """Read SourceGame `source`'s writes; `prefix` heads converted script names."""
+    def __init__(self, export_dir, source, prefix: str, plugins: tuple = ()):
+        """Read SourceGame `source`'s writes; `prefix` heads converted script names (converted_name's `plugins`)."""
+        self.plugins = plugins
         self.source, self.prefix, self.writes, self.containers, self.texts = source, prefix, [], {}, {}
         self.objectives = {}
         self.topics = {edid.lower() for edid, _t, _f in source.dials.values() if edid}
@@ -186,10 +188,10 @@ class SourceWrites:
     def script(self, write: Write) -> str:
         """The converted script (lower) that holds a write's container."""
         if write.kind == 'terminal':
-            return f'{self.prefix}TM__{write.owner}'.lower()
+            return record_script(self.prefix + 'TM__', write.owner, self.plugins).lower()
         if write.kind == 'script':
             return papyrus_script_name(write.owner, self.prefix).lower()
-        return converted_name(write, self.prefix)
+        return converted_name(write, self.prefix, self.plugins)
 
 
 def _count(rec: dict, prefix: str, field: str) -> int:

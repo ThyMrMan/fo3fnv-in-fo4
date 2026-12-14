@@ -11,6 +11,7 @@ See: docs/commentary/script_convert.md#package-fragments
 from script_convert.constants import script_prefix
 from script_convert.converter import ScriptConverter
 from script_convert.package_events import chat_arrival, day_done, walk_up
+from script_convert.record_names import record_script
 from script_convert.say_to_done import fragment_calls, held_says
 from script_convert.scro_refs import add_scro_ref, resolve_scro_aliases, scro_list
 from script_convert.symbols import property_declarations
@@ -21,7 +22,7 @@ from tes5_import.packages.scripts_falloutnv import chat_topic, folds_change, pac
 
 def package_fragment_name(formid: str) -> str:
     """The PF_ script name of the package with source FormID `formid`."""
-    return f'{script_prefix("_PF__")}{formid.upper()}'
+    return record_script(script_prefix('_PF__'), formid)
 
 
 def _walk_up(rec: dict, section: str, conv, sections: list) -> list:

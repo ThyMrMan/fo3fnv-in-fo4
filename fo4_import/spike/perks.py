@@ -27,7 +27,7 @@ from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECO
 from fo4_import.spike.gun_spread import HIP, RUNNING, WALKING
 from fo4_import.spike.healing_skills import RECOVERED_HEALTH, item_healing
 from fo4_import.spike.say_topics import conditions_of
-from fo4_import.spike.script import PERK, QUEST, prefix
+from fo4_import.spike.script import PERK, QUEST, prefix, record_name
 from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
 from fo4_import.spike.weapon_skills import SPREAD_TABS, not_fixed
@@ -440,7 +440,7 @@ class Perks:
 
     def _fragments(self, rec: dict) -> 'str | None':
         """FNV perk `rec`'s converted activate script; None when there is none."""
-        scripts, name = self.builder.scripts, prefix(PERK) + rec['FormID'].upper()
+        scripts, name = self.builder.scripts, record_name(PERK, rec['FormID'])
         return name if scripts.dir and (scripts.dir / f'{name}.psc').exists() else None
 
     def _vmad(self, rec: dict) -> bytes:

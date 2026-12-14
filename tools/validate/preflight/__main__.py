@@ -27,6 +27,7 @@ from tools.validate.preflight import menus
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.base.ledger import ledger_path
 from fo4_import.spike.readiness import report_path
+from script_convert.record_names import plugins_of
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX as FO4_EDID_PREFIX
 from tools.validate.preflight.fo4_dialogue import Fo4Dialogue, left_out, line_copies, line_parts
 from tools.validate.preflight.plugin_index import load_plugin
@@ -111,7 +112,8 @@ class Fo4Game(Game):
             self.parts = line_parts(self.index, ledger_path(self.plugin), source.infos)
             self._ctx = quest_progression.QuestContext(self.name, source, scripts, self.index,
                                                        dialogue=self.dialogue(), copies=line_copies(self.parts),
-                                                       left_out=left_out(report_path(self.plugin)))
+                                                       left_out=left_out(report_path(self.plugin)),
+                                                       plugins=plugins_of(self.args.export / self.source))
         return self._ctx
 
 

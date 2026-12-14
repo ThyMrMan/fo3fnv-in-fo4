@@ -16,7 +16,7 @@ from fo4_import.base.vmad import info_fragments, quest_fragments
 from fo4_import.base.writer import pack_quest, pack_topic
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
-from fo4_import.spike.script import PATROL, prefix
+from fo4_import.spike.script import PATROL, record_name
 from tes5_import.packages.scripts_falloutnv import has_code
 
 #: Ledger site of the arrival topics, their lines and their quest (keys: the FNV patrol point).
@@ -50,7 +50,7 @@ class PatrolTopics:
         """(script, object properties) the arrival line of patrol point `rec` runs; None when it has nothing to run
         (its script was not converted, its topic was not built)."""
         scripts = self.builder.scripts
-        name = f'{prefix(PATROL)}{rec["FormID"].upper()}'
+        name = record_name(PATROL, rec['FormID'])
         if scripts.dir and (scripts.dir / f'{name}.psc').exists():
             scripts.used.append(name)
             return name, scripts.properties(name)

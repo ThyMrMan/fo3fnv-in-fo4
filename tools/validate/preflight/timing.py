@@ -36,9 +36,6 @@ TOPIC_TYPE, TOP_LEVEL = 0, 0x02
 #: A quest stage fragment's function: its stage.
 _STAGE_FRAGMENT = re.compile(r'^fragment_stage_(\d+)_')
 
-#: A converted line script and the FNV line it holds.
-_LINE_SCRIPT = re.compile(r'^\w+_tif__([0-9a-f]{8})$')
-
 #: Facts whose loss the quest audit already reports, so a missing write of one is left to it.
 QUEST_AUDIT_FACTS = ('stage', 'start')
 
@@ -111,8 +108,8 @@ class TopicKnown:
         quest = self.ctx.context_quest(script)
         if stage and quest:
             return stage_reached(('form', quest), int(stage.group(1)))
-        line = _LINE_SCRIPT.match(script)
-        fids = self.parts.get(int(line.group(1), 16), {}).get(1, []) if line else self.ctx.index.attached.get(script, ())
+        line = self.ctx.line_scripts.get(script)
+        fids = self.parts.get(line, {}).get(1, []) if line else self.ctx.index.attached.get(script, ())
         copies = [self.ctx.index.by_fid[f] for f in fids if self.ctx.index.by_fid[f].type == 'INFO']
         return common([prerequisites(built_conditions(r), lambda c: built_fact(c, self.names)) for r in copies])
 
@@ -158,7 +155,7 @@ def judge_topic(known: TopicKnown, topic: int, counts: Counter) -> list:
     soon = [n for n in missing(fnv, built) if any(not implied(n, line) for line in lines)]
     late = [n for n in missing(built, fnv) if any(not implied(n, line) for line in lines)]
     reveals = known.revealers.get(edid.lower(), [])
-    choice = any((m := _LINE_SCRIPT.match(s)) and _is_choice(known.ctx, m.group(1).upper(), edid.lower())
+    choice = any((line := known.ctx.line_scripts.get(s)) and _is_choice(known.ctx, f'{line:08X}', edid.lower())
                  for s, _f in reveals)
     detail = (f'FNV adders: {_sites(known.adders.get(edid.lower(), []))}',
               f'build unlock writes: {", ".join(f"{s} {f}" for s, f in reveals[:SHOWN])}') + \
@@ -276,7 +273,7 @@ def dropped_blocks(ctx, writes: SourceWrites, built: BuildWrites) -> list:
 def audit(ctx, parts: dict, export_dir, ledger, scripts_dir) -> list:
     """The timing findings for one Fallout 4 build; prints what was compared."""
     names = Names(ctx.index, export_dir, ledger)
-    writes = SourceWrites(export_dir, ctx.source, ctx.prefix)
+    writes = SourceWrites(export_dir, ctx.source, ctx.prefix, ctx.plugins)
     known = TopicKnown(ctx, names, ledger, writes, parts)
     built = BuildWrites(ctx, scripts_dir, known.gates)
     known.revealers = built.topic_writers()

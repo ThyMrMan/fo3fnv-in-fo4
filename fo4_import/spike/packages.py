@@ -28,7 +28,7 @@ from fo4_import.spike.conditions import ABSENT_ZERO, ENGINE_FORMS, PARKED
 from fo4_import.spike.say_topics import blocker, conditions_of, parsed
 from fo4_import.spike.readiness import PACKAGE_LEFT_OUT
 from fo4_import.spike.records import pack_ctda, pack_flst, with_sub
-from fo4_import.spike.script import PACKAGE, QUEST, declared_properties, prefix
+from fo4_import.spike.script import PACKAGE, QUEST, declared_properties, prefix, record_name
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS, FALLOUT4_CHAT_PREFIX, FALLOUT4_WALK_PREFIX
 from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, CHAT_TARGET, DAY_DONE, ONCE_PER_DAY,
                                            WALK_DONE, WALK_FILE, WALK_PLACE, WALK_REACH, WALK_SCENE, WALK_TRIGGER, daily,
@@ -557,7 +557,7 @@ class Packages:
         """VMAD binding FNV package `rec`'s converted PF_ script, filled (a SayTo to the player's walk_up properties:
         its GreetOnce `number`, its trigger_area, place -1 without one); a cower's (cowers()) COWER_SCRIPT; a _chat's
         DIALOGUE_SCRIPT, its topic's chat scene, target and, when daily, its day_faction; b'' without any."""
-        flags, name = package_flags(rec, self.hooks.get(rec['FormID'].upper(), {})), prefix(PACKAGE) + rec['FormID'].upper()
+        flags, name = package_flags(rec, self.hooks.get(rec['FormID'].upper(), {})), record_name(PACKAGE, rec['FormID'])
         scripts = self.builder.scripts
         if cowers(rec) and not flags:
             self.builder.counts['cower package'] += 1

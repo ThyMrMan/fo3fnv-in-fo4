@@ -34,7 +34,7 @@ from fo4_import.spike.npcs import USE_FACTIONS, USE_INVENTORY, USE_TRAITS
 from fo4_import.spike.packages import talking_packs
 from fo4_import.spike.records import RUN_SUBJECT
 from fo4_import.spike.say_topics import CONVERSATION, GREETING, TOPIC_TYPE, raws
-from fo4_import.spike.script import FRAGMENT, PACKAGE, QUEST, declared_properties, prefix
+from fo4_import.spike.script import FRAGMENT, PACKAGE, QUEST, declared_properties, prefix, record_name
 from script_convert.constants import FALLOUT4_WALK_PREFIX, papyrus_script_name
 
 #: FNV records that hold others (_holds): actors, containers, leveled lists.
@@ -206,7 +206,7 @@ class QuestScope:
         out = self._script(rec.get('SCRI'))[0]
         for i in range(int(rec.get('AIPackageCount', 0) or 0)):
             pack = int(rec[f'AIPackage[{i}]'], 16)
-            out |= self._file(f'{prefix(PACKAGE)}{pack:08X}')[0] | (_params(self.packs.get(pack, {})) & self.quests.keys())
+            out |= self._file(record_name(PACKAGE, f'{pack:08X}'))[0] | (_params(self.packs.get(pack, {})) & self.quests.keys())
         return out
 
     def _starts(self, quest: dict) -> set:
@@ -217,7 +217,7 @@ class QuestScope:
         """_file() over a quest's script, stage and line results, joined."""
         files = [self._script(quest.get('SCRI')), self._file(f'{prefix(QUEST)}{quest["EditorID"]}')]
         lines = self.lines[int(quest['FormID'], 16)]
-        files += [self._file(f'{prefix(FRAGMENT)}{line["FormID"].upper()}') for line in lines]
+        files += [self._file(record_name(FRAGMENT, line['FormID'])) for line in lines]
         return set().union(*(f[0] for f in files)), set().union(*(f[1] for f in files))
 
     def _script(self, scri: 'str | None') -> tuple:

@@ -14,6 +14,7 @@ from script_convert import target
 from script_convert.constants import script_prefix
 from script_convert.context_setup import load_records
 from script_convert.converter import ScriptConverter
+from script_convert.record_names import record_script
 from script_convert.symbols import property_declarations
 from script_convert.trace_points import items
 from tes5_import.record_types.world_falloutnv import export_is_fallout
@@ -24,7 +25,7 @@ ACTIVATE = 27
 
 def perk_script_name(formid: str) -> str:
     """The PK_ fragment script name of the perk with source FormID `formid`."""
-    return f'{script_prefix("_PK__")}{formid.upper()}'
+    return record_script(script_prefix('_PK__'), formid)
 
 
 def fragment_name(effect: int) -> str:
