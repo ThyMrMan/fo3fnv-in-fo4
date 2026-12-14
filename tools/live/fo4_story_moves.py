@@ -249,9 +249,21 @@ def path(bridge: Bridge, target: str, near: float, deadline: float) -> None:
         print('    path: %.0f units from %s, then %.0f; by %s' % (begun, target, best, steps), flush=True)
 
 
-def face(bridge: Bridge, me: dict, there: dict) -> None:
-    """Turns the player toward `there` (FO4 heading: 0 north, clockwise)."""
-    T.send(bridge, 'player.setangle z %.1f' % (math.degrees(math.atan2(there['x'] - me['x'], there['y'] - me['y'])) % 360))
+def face(bridge: Bridge, me: dict, there: dict, who: str = 'player') -> None:
+    """Turns `who`, standing at `me`, toward `there` (FO4 heading: 0 north, clockwise)."""
+    heading = math.degrees(math.atan2(there['x'] - me['x'], there['y'] - me['y'])) % 360
+    T.send(bridge, '%s.setangle z %.1f' % (who, heading))
+
+
+def turn(bridge: Bridge, rest: str) -> None:
+    """`<ref> <ref|player>`: turns the first toward the second, so a detection check asks about sight.
+    See: docs/fork/fo4_story_tests.md#turn
+    """
+    who, target = rest.split()
+    me, there = where(bridge, who), where(bridge, '' if target.lower() == 'player' else target)
+    face(bridge, me, there, who)
+    print('    %s turned to %s, %.0f units away' % (
+        who, target, math.hypot(there['x'] - me['x'], there['y'] - me['y'])), flush=True)
 
 
 def step_out(bridge: Bridge, target: str) -> None:

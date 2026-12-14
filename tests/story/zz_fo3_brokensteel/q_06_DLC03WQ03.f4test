@@ -55,7 +55,7 @@ unless GetStageDone FNV_DLC03WQ03 56 == 1 | run setstage FNV_DLC03WQ03 56
 check until 10 GetStageDone FNV_DLC03WQ03 56 == 1 | FNV_DLC03WQ03 stage 56
 check errors | FNV_DLC03WQ03 stage 56
 # stage 57 route talk: info 0100B36B
-unless GetStageDone FNV_DLC03WQ03 57 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | FNV_DLC03WQ03 stage 57: the route
+unless GetStageDone FNV_DLC03WQ03 57 == 1 | unmet expect GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | FNV_DLC03WQ03 stage 57: the route
 unless GetStageDone FNV_DLC03WQ03 57 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | check run setpqv FNV_DLC03WQ03 WaitingForDrink 2 | FNV_DLC03WQ03 stage 57: the route
 unless GetStageDone FNV_DLC03WQ03 57 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | check run set TES4QVar_DLC03WQ03_WaitingForDrink to 2 | FNV_DLC03WQ03 stage 57: the route
 unless GetStageDone FNV_DLC03WQ03 57 == 1 | unless {BrokenSteel.esm:01004C79}.GetDisabled == 0 | check run setstage FNV_DLC03WQ03 10 | FNV_DLC03WQ03 stage 57: talk 1 with Brother Gerard
@@ -75,7 +75,7 @@ check errors | FNV_DLC03WQ03 stage 57
 # stage 60 route talk: info 01007E1E
 # stage 60 else talk: info 01007E21
 # stage 60 else talk: info 01007E22
-unless GetStageDone FNV_DLC03WQ03 60 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | FNV_DLC03WQ03 stage 60: the route
+unless GetStageDone FNV_DLC03WQ03 60 == 1 | unmet expect GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | FNV_DLC03WQ03 stage 60: the route
 unless GetStageDone FNV_DLC03WQ03 60 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | check run setpqv FNV_DLC03WQ03 WaitingForDrink 2 | FNV_DLC03WQ03 stage 60: the route
 unless GetStageDone FNV_DLC03WQ03 60 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ03_WaitingForDrink == 2 | check run set TES4QVar_DLC03WQ03_WaitingForDrink to 2 | FNV_DLC03WQ03 stage 60: the route
 unless GetStageDone FNV_DLC03WQ03 60 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ_FEV == 1 | FNV_DLC03WQ03 stage 60: the route

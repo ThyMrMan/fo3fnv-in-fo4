@@ -365,8 +365,25 @@ through.
 - The other talks (Desmond, Nadine, Obadiah, Marguerite, Kenny) fail as in round
   2; not read yet.
 
-**Next:** correct the routes of MS03 and DLC04FF06, and read Point Lookout's
-talks.
+**Next:** [the corrected tests](#next-run).
+
+## <a id="next-run"></a>Next run: what changed in the tests (2026-12-14)
+
+None of this has run yet. It needs the 16 plugins rebuilt without `convert.py`
+and `F3NV.dll` 15.
+
+| Case | What was wrong | Now |
+|---|---|---|
+| The route cases of 18 quests and DLC quests | [held states, the talk reopened without its guides, two conditions on one variable read as one](fo4_test_layers_plan.md#held-states) | made again by the corrected generator |
+| MQ04, MQ05, MQ11, DLC03WQ01, DLC01Quest01 | still an older generator's output | made again |
+| MS03 | radiation and injury were set as variables, which the quest script undoes | the player is irradiated and hurt |
+| Plik (DLC04FF06) | no 1,000 caps: they come from Fallout3.esm | the player gets them |
+| Desmond (DLC04MQ02) | a message box closed the talk after the right choice, which was then never offered again | [offered again, last](fo4_test_layers_plan.md#steer-again) |
+| Marguerite (DLC04FF03) | `brewReady` never set, no ingredients | both given |
+| Kenny (DLC04FF04) | `movedIn` missing | set; he may still run off mid-talk |
+| `companion_charisma` (D72) | a teammate fights only who fights the player or them, so Boone ignored Doc Mitchell | Doc attacks the player first |
+| `stealth_boy`, `sneaking` (D54, D57) | Trudy faced away from the player | held in place and [turned](fo4_story_tests.md#turn) to them; the Stealth Boy is used standing |
+| `mine_disarm`, both games (D73) | no case | new: a live mine pays 5 XP, the player's own pays none |
 
 ## <a id="round-3"></a>Round 3: by hand (two sittings)
 

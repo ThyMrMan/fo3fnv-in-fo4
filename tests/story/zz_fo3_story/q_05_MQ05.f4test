@@ -13,13 +13,14 @@ check errors | FNV_MQ05 stage 10
 # stage 20 route talk: info 00019F92
 # stage 20 else talk: info 00019FBC
 # stage 20 else talk: info 00019FE7
+unless GetStageDone FNV_MQ05 20 == 1 | unless GetStage FNV_MQ05 >= 10 | check run setstage FNV_MQ05 10 | FNV_MQ05 stage 20: the route
 unless GetStageDone FNV_MQ05 20 == 1 | check until 10 GetGlobalValue TES4QVar_MQ05_DadLiConv == 17 | FNV_MQ05 stage 20: the route
 unless GetStageDone FNV_MQ05 20 == 1 | unless GetGlobalValue TES4QVar_MQ05_DadLiConv == 17 | check run setpqv FNV_MQ05 DadLiConv 17 | FNV_MQ05 stage 20: the route
 unless GetStageDone FNV_MQ05 20 == 1 | unless GetGlobalValue TES4QVar_MQ05_DadLiConv == 17 | check run set TES4QVar_MQ05_DadLiConv to 17 | FNV_MQ05 stage 20: the route
 unless GetStageDone FNV_MQ05 20 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 20: talk 1 with Dad
 unless GetStageDone FNV_MQ05 20 == 1 | check wait 5 | FNV_MQ05 stage 20: talk 1 with Dad
 unless GetStageDone FNV_MQ05 20 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 20: talk 1 with Dad
-unless GetStageDone FNV_MQ05 20 == 1 | check talk 30 {Fallout3.esm:00019D09} | FNV_MQ05 stage 20: talk 1 with Dad
+unless GetStageDone FNV_MQ05 20 == 1 | check talk 30 {Fallout3.esm:00019D09} Dad | FNV_MQ05 stage 20: talk 1 with Dad
 unless GetStageDone FNV_MQ05 20 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 20: talk 1 with Dad
 unless GetStageDone FNV_MQ05 20 == 1 | check steer 20 {Fallout3.esm:00019D09} I'm not going with you. || All right. Let's get going. >> Won't that be dangerous? || You have to go now? Can't this wait? | FNV_MQ05 stage 20: talk 1 with Dad
 unless GetStageDone FNV_MQ05 20 == 1 | check heard 60 Dad 00019F92,00019FBC,00019FE7 | FNV_MQ05 stage 20: talk 1 with Dad
@@ -29,10 +30,11 @@ unless GetStageDone FNV_MQ05 20 == 1 | run setstage FNV_MQ05 20
 check until 10 GetStageDone FNV_MQ05 20 == 1 | FNV_MQ05 stage 20
 check errors | FNV_MQ05 stage 20
 # stage 25 route talk: info 00098F35
+unless GetStageDone FNV_MQ05 25 == 1 | unless GetStage FNV_MQ05 >= 20 | check run setstage FNV_MQ05 20 | FNV_MQ05 stage 25: the route
 unless GetStageDone FNV_MQ05 25 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 25: talk 1 with Dad
 unless GetStageDone FNV_MQ05 25 == 1 | check wait 5 | FNV_MQ05 stage 25: talk 1 with Dad
 unless GetStageDone FNV_MQ05 25 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 25: talk 1 with Dad
-unless GetStageDone FNV_MQ05 25 == 1 | check talk 30 {Fallout3.esm:00019D09} | FNV_MQ05 stage 25: talk 1 with Dad
+unless GetStageDone FNV_MQ05 25 == 1 | check talk 30 {Fallout3.esm:00019D09} Dad | FNV_MQ05 stage 25: talk 1 with Dad
 unless GetStageDone FNV_MQ05 25 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 25: talk 1 with Dad
 unless GetStageDone FNV_MQ05 25 == 1 | check heard 60 Dad 00098F35 | FNV_MQ05 stage 25: talk 1 with Dad
 unless GetStageDone FNV_MQ05 25 == 1 | check bye | FNV_MQ05 stage 25: talk 1 with Dad
@@ -41,16 +43,20 @@ unless GetStageDone FNV_MQ05 25 == 1 | run setstage FNV_MQ05 25
 check until 10 GetStageDone FNV_MQ05 25 == 1 | FNV_MQ05 stage 25
 check errors | FNV_MQ05 stage 25
 # stage 26 route wait: quest script MQ05Script
+unless GetStageDone FNV_MQ05 26 == 1 | unless GetStage FNV_MQ05 >= 25 | check run setstage FNV_MQ05 25 | FNV_MQ05 stage 26: the route
 unless GetStageDone FNV_MQ05 26 == 1 | check until 60 GetStageDone FNV_MQ05 26 == 1 | FNV_MQ05 stage 26: the route
 unless GetStageDone FNV_MQ05 26 == 1 | run setstage FNV_MQ05 26
 check until 10 GetStageDone FNV_MQ05 26 == 1 | FNV_MQ05 stage 26
 check errors | FNV_MQ05 stage 26
 # stage 27 route talk: info 00098F32
 # stage 27 else talk: info 000BAC5F
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetStage FNV_MQ05 >= 25 | check run setstage FNV_MQ05 25 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | check run setpqv FNV_MQ03 bodyCount 14 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | check run set TES4QVar_MQ03_bodyCount to 14 | FNV_MQ05 stage 27: the route
 unless GetStageDone FNV_MQ05 27 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 27: talk 1 with Dad
 unless GetStageDone FNV_MQ05 27 == 1 | check wait 5 | FNV_MQ05 stage 27: talk 1 with Dad
 unless GetStageDone FNV_MQ05 27 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 27: talk 1 with Dad
-unless GetStageDone FNV_MQ05 27 == 1 | check talk 30 {Fallout3.esm:00019D09} | FNV_MQ05 stage 27: talk 1 with Dad
+unless GetStageDone FNV_MQ05 27 == 1 | check talk 30 {Fallout3.esm:00019D09} Dad | FNV_MQ05 stage 27: talk 1 with Dad
 unless GetStageDone FNV_MQ05 27 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 27: talk 1 with Dad
 unless GetStageDone FNV_MQ05 27 == 1 | check steer 20 {Fallout3.esm:00019D09} Everything in there is dead. || Yeah, it's taken care of. Should be safe now. | FNV_MQ05 stage 27: talk 1 with Dad
 unless GetStageDone FNV_MQ05 27 == 1 | check heard 60 Dad 00098F32,000BAC5F | FNV_MQ05 stage 27: talk 1 with Dad
@@ -60,30 +66,21 @@ unless GetStageDone FNV_MQ05 27 == 1 | run setstage FNV_MQ05 27
 check until 10 GetStageDone FNV_MQ05 27 == 1 | FNV_MQ05 stage 27
 check errors | FNV_MQ05 stage 27
 # stage 30 route talk: info 0001A160
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check wait 5 | FNV_MQ05 stage 30: talk 1 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check talk 30 {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check steer 20 {Fallout3.esm:00019D09} No way. I'm not doing this. || I said I'm not doing this, and I meant it. >> Why me? Can't someone else do it? || What do we need to do right now? || What should I be doing now? || You said something about fuses? || What's our goal here? || Never mind. Let's just get back to work. || I think I understand. I'm glad we talked. || Just forget it. Let's get this over with. || You know what? Fuck you, Dad. || Dad... I'm not going with you. I have other things to take care of. || Okay, let's head for Rivet City. || Despite what you put me through, I'm trying to make the best of it. || Well, you taught me everything I know. || I'm just trying to find a place for myself out here. || Thanks, Dad. That means a lot. || I'm just trying to survive out here. I do whatever I have to. || Because you're such a saint yourself, right? || I'm in the real world now. I can be whoever I want, do whatever I want. || I've done some things I'm not proud of, but I'm trying to do better. || What do you care? || Sure, I did it. But only because it paid well. || Yes, I disarmed the bomb. || Look, it's complicated. I'm not proud of it, but it needed to be done. || What I do in the world is my business, not yours. || Nope. Nothing to do with me. <Lie.> || Oh, so now the father who walked out on me is going to give me a lecture? || Everything in there is dead. || So what happened to Project Purity? || How did mom really die? || What's the big deal about water, anyway? || What exactly is this "Project Purity"? || I changed my mind. I'm not going to go with you right now. || I changed my mind. I'll go with you to Rivet City. || Can we just talk for a minute? || I wanted to talk to you about some things. || Helpling people? What about helping your own daughter? || Helping people? What about helping your own son? || Is this about mom? Are you trying so hard because of what happened to her? || You could have told me you were leaving. || You really think you can do this? Make this thing work? || Why is this so important? || I guess it just runs in the family. || Can't we just go back to the Vault, back to the way things were? || Why would you put yourself at risk like this? You have some sort of death wish? || Just what are you trying to do here? || So you just disappear without saying a word? || Why would you throw away the life we had? || How could abandoning me be the right choice? || Screw the Vault. I didn't need that place. || You left me there without saying goodbye. What was I supposed to do? || So you're going back to Rivet City right now? || You've got to be kidding me... || How could you leave me like that? What the hell were you thinking? || What about me? What am I supposed to do? || Don't you want to take a break, after what you've been through? || What did you learn? || "I'm sorry" isn't good enough. || Yeah, well... Don't do it again. || You need to go back to Rivet City? || Can we get out of here now? || Did you get the information you needed? || "Your responsibility"? What does that mean? || Good thing I showed up to save you. || What, you didn't like being a dog? || What are you doing here? || So you've been lying to me all this time? || What are YOU doing here? You could've been killed! || What the hell is wrong with you? Why did you just leave me like that? || I came here to find you. || I want answers from you. | FNV_MQ05 stage 30: talk 1 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check heard 60 Dad 0001A000 | FNV_MQ05 stage 30: talk 1 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check bye | FNV_MQ05 stage 30: talk 1 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | check until 10 GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | FNV_MQ05 stage 30: the route
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check run setpqv FNV_MQ05 NoWay20 1 | FNV_MQ05 stage 30: the route
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check run set TES4QVar_MQ05_NoWay20 to 1 | FNV_MQ05 stage 30: the route
-unless GetStageDone FNV_MQ05 30 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 2 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | check wait 5 | FNV_MQ05 stage 30: talk 2 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 2 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | check talk 30 {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 2 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 2 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | check steer 20 {Fallout3.esm:00019D09} Okay. Where do I need to go? >> What do we need to do right now? || What should I be doing now? || You said something about fuses? || Why me? Can't someone else do it? || What's our goal here? || Never mind. Let's just get back to work. || I think I understand. I'm glad we talked. || Just forget it. Let's get this over with. || You know what? Fuck you, Dad. || Dad... I'm not going with you. I have other things to take care of. || Okay, let's head for Rivet City. || Despite what you put me through, I'm trying to make the best of it. || Well, you taught me everything I know. || I'm just trying to find a place for myself out here. || Thanks, Dad. That means a lot. || I'm just trying to survive out here. I do whatever I have to. || Because you're such a saint yourself, right? || I'm in the real world now. I can be whoever I want, do whatever I want. || I've done some things I'm not proud of, but I'm trying to do better. || What do you care? || Sure, I did it. But only because it paid well. || Yes, I disarmed the bomb. || Look, it's complicated. I'm not proud of it, but it needed to be done. || What I do in the world is my business, not yours. || Nope. Nothing to do with me. <Lie.> || Oh, so now the father who walked out on me is going to give me a lecture? || Everything in there is dead. || So what happened to Project Purity? || How did mom really die? || What's the big deal about water, anyway? || What exactly is this "Project Purity"? || I changed my mind. I'm not going to go with you right now. || I changed my mind. I'll go with you to Rivet City. || Can we just talk for a minute? || I wanted to talk to you about some things. || Helpling people? What about helping your own daughter? || Helping people? What about helping your own son? || Is this about mom? Are you trying so hard because of what happened to her? || You could have told me you were leaving. || You really think you can do this? Make this thing work? || Why is this so important? || I guess it just runs in the family. || Can't we just go back to the Vault, back to the way things were? || Why would you put yourself at risk like this? You have some sort of death wish? || Just what are you trying to do here? || So you just disappear without saying a word? || Why would you throw away the life we had? || How could abandoning me be the right choice? || Screw the Vault. I didn't need that place. || You left me there without saying goodbye. What was I supposed to do? || So you're going back to Rivet City right now? || You've got to be kidding me... || How could you leave me like that? What the hell were you thinking? || What about me? What am I supposed to do? || Don't you want to take a break, after what you've been through? || What did you learn? || "I'm sorry" isn't good enough. || Yeah, well... Don't do it again. || You need to go back to Rivet City? || Can we get out of here now? || Did you get the information you needed? || "Your responsibility"? What does that mean? || Good thing I showed up to save you. || What, you didn't like being a dog? || What are you doing here? || So you've been lying to me all this time? || What are YOU doing here? You could've been killed! || What the hell is wrong with you? Why did you just leave me like that? || I came here to find you. || I want answers from you. | FNV_MQ05 stage 30: talk 2 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | check heard 60 Dad 0001A160 | FNV_MQ05 stage 30: talk 2 with Dad
-unless GetStageDone FNV_MQ05 30 == 1 | check bye | FNV_MQ05 stage 30: talk 2 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | unless GetStage FNV_MQ05 >= 20 | check run setstage FNV_MQ05 20 | FNV_MQ05 stage 30: the route
+unless GetStageDone FNV_MQ05 30 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check wait 5 | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check talk 30 {Fallout3.esm:00019D09} Dad | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check steer 20 {Fallout3.esm:00019D09} Okay. Where do I need to go? >> What do we need to do right now? || What should I be doing now? || You said something about fuses? || Why me? Can't someone else do it? || What's our goal here? || Never mind. Let's just get back to work. || I think I understand. I'm glad we talked. || Just forget it. Let's get this over with. || You know what? Fuck you, Dad. || Dad... I'm not going with you. I have other things to take care of. || Okay, let's head for Rivet City. || Despite what you put me through, I'm trying to make the best of it. || Well, you taught me everything I know. || I'm just trying to find a place for myself out here. || Thanks, Dad. That means a lot. || I'm just trying to survive out here. I do whatever I have to. || Because you're such a saint yourself, right? || I'm in the real world now. I can be whoever I want, do whatever I want. || I've done some things I'm not proud of, but I'm trying to do better. || What do you care? || Sure, I did it. But only because it paid well. || Yes, I disarmed the bomb. || Look, it's complicated. I'm not proud of it, but it needed to be done. || What I do in the world is my business, not yours. || Nope. Nothing to do with me. <Lie.> || Oh, so now the father who walked out on me is going to give me a lecture? || Everything in there is dead. || So what happened to Project Purity? || How did mom really die? || What's the big deal about water, anyway? || What exactly is this "Project Purity"? || I changed my mind. I'm not going to go with you right now. || I changed my mind. I'll go with you to Rivet City. || Can we just talk for a minute? || I wanted to talk to you about some things. || Helpling people? What about helping your own daughter? || Helping people? What about helping your own son? || Is this about mom? Are you trying so hard because of what happened to her? || You could have told me you were leaving. || You really think you can do this? Make this thing work? || Why is this so important? || I guess it just runs in the family. || Can't we just go back to the Vault, back to the way things were? || Why would you put yourself at risk like this? You have some sort of death wish? || Just what are you trying to do here? || So you just disappear without saying a word? || Why would you throw away the life we had? || How could abandoning me be the right choice? || Screw the Vault. I didn't need that place. || You left me there without saying goodbye. What was I supposed to do? || So you're going back to Rivet City right now? || You've got to be kidding me... || How could you leave me like that? What the hell were you thinking? || What about me? What am I supposed to do? || Don't you want to take a break, after what you've been through? || What did you learn? || "I'm sorry" isn't good enough. || Yeah, well... Don't do it again. || You need to go back to Rivet City? || Can we get out of here now? || Did you get the information you needed? || "Your responsibility"? What does that mean? || Good thing I showed up to save you. || What, you didn't like being a dog? || What are you doing here? || So you've been lying to me all this time? || What are YOU doing here? You could've been killed! || What the hell is wrong with you? Why did you just leave me like that? || I came here to find you. || I want answers from you. | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check heard 60 Dad 0001A160 | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check bye | FNV_MQ05 stage 30: talk 1 with Dad
 unless GetStageDone FNV_MQ05 30 == 1 | check until 10 GetStageDone FNV_MQ05 30 == 1 | FNV_MQ05 stage 30: the route
 unless GetStageDone FNV_MQ05 30 == 1 | run setstage FNV_MQ05 30
 check until 10 GetStageDone FNV_MQ05 30 == 1 | FNV_MQ05 stage 30
 check errors | FNV_MQ05 stage 30
 # stage 40 route talk: info 0001E859
+unless GetStageDone FNV_MQ05 40 == 1 | unless GetStage FNV_MQ05 >= 30 | check run setstage FNV_MQ05 30 | FNV_MQ05 stage 40: the route
 unless GetStageDone FNV_MQ05 40 == 1 | check run player.moveto {Fallout3.esm:0008536F} | FNV_MQ05 stage 40: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 40 == 1 | check wait 5 | FNV_MQ05 stage 40: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 40 == 1 | check look {Fallout3.esm:0008536F} | FNV_MQ05 stage 40: talk 1 with 0008536F
@@ -96,10 +93,11 @@ check until 10 GetStageDone FNV_MQ05 40 == 1 | FNV_MQ05 stage 40
 check errors | FNV_MQ05 stage 40
 # stage 50 route talk: info 0001A162
 # stage 50 else talk: info 0008B5B5
+unless GetStageDone FNV_MQ05 50 == 1 | unless GetStage FNV_MQ05 >= 40 | check run setstage FNV_MQ05 40 | FNV_MQ05 stage 50: the route
 unless GetStageDone FNV_MQ05 50 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 50: talk 1 with Dad
 unless GetStageDone FNV_MQ05 50 == 1 | check wait 5 | FNV_MQ05 stage 50: talk 1 with Dad
 unless GetStageDone FNV_MQ05 50 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 50: talk 1 with Dad
-unless GetStageDone FNV_MQ05 50 == 1 | check talk 30 {Fallout3.esm:00019D09} | FNV_MQ05 stage 50: talk 1 with Dad
+unless GetStageDone FNV_MQ05 50 == 1 | check talk 30 {Fallout3.esm:00019D09} Dad | FNV_MQ05 stage 50: talk 1 with Dad
 unless GetStageDone FNV_MQ05 50 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 50: talk 1 with Dad
 unless GetStageDone FNV_MQ05 50 == 1 | check steer 20 {Fallout3.esm:00019D09} You said something about fuses? || What should I be doing now? || What do we need to do right now? || - >> What's our goal here? || Never mind. Let's just get back to work. || I think I understand. I'm glad we talked. || Just forget it. Let's get this over with. || You know what? Fuck you, Dad. || Dad... I'm not going with you. I have other things to take care of. || Okay, let's head for Rivet City. || Despite what you put me through, I'm trying to make the best of it. || Well, you taught me everything I know. || I'm just trying to find a place for myself out here. || Thanks, Dad. That means a lot. || I'm just trying to survive out here. I do whatever I have to. || Because you're such a saint yourself, right? || I'm in the real world now. I can be whoever I want, do whatever I want. || I've done some things I'm not proud of, but I'm trying to do better. || What do you care? || Sure, I did it. But only because it paid well. || Yes, I disarmed the bomb. || Look, it's complicated. I'm not proud of it, but it needed to be done. || What I do in the world is my business, not yours. || Nope. Nothing to do with me. <Lie.> || Oh, so now the father who walked out on me is going to give me a lecture? || Everything in there is dead. || So what happened to Project Purity? || How did mom really die? || What's the big deal about water, anyway? || What exactly is this "Project Purity"? || I changed my mind. I'm not going to go with you right now. || I changed my mind. I'll go with you to Rivet City. || Can we just talk for a minute? || I wanted to talk to you about some things. || Helpling people? What about helping your own daughter? || Helping people? What about helping your own son? || Is this about mom? Are you trying so hard because of what happened to her? || You could have told me you were leaving. || You really think you can do this? Make this thing work? || Why is this so important? || I guess it just runs in the family. || Can't we just go back to the Vault, back to the way things were? || Why would you put yourself at risk like this? You have some sort of death wish? || Just what are you trying to do here? || So you just disappear without saying a word? || Why would you throw away the life we had? || How could abandoning me be the right choice? || Screw the Vault. I didn't need that place. || You left me there without saying goodbye. What was I supposed to do? || So you're going back to Rivet City right now? || You've got to be kidding me... || How could you leave me like that? What the hell were you thinking? || What about me? What am I supposed to do? || Don't you want to take a break, after what you've been through? || What did you learn? || "I'm sorry" isn't good enough. || Yeah, well... Don't do it again. || You need to go back to Rivet City? || Can we get out of here now? || Did you get the information you needed? || "Your responsibility"? What does that mean? || Good thing I showed up to save you. || What, you didn't like being a dog? || What are you doing here? || So you've been lying to me all this time? || What are YOU doing here? You could've been killed! || What the hell is wrong with you? Why did you just leave me like that? || I came here to find you. || I want answers from you. | FNV_MQ05 stage 50: talk 1 with Dad
 unless GetStageDone FNV_MQ05 50 == 1 | check heard 60 Dad 0001A162,0008B5B5 | FNV_MQ05 stage 50: talk 1 with Dad
@@ -109,6 +107,7 @@ unless GetStageDone FNV_MQ05 50 == 1 | run setstage FNV_MQ05 50
 check until 10 GetStageDone FNV_MQ05 50 == 1 | FNV_MQ05 stage 50
 check errors | FNV_MQ05 stage 50
 # stage 60 route talk: info 0001FC67
+unless GetStageDone FNV_MQ05 60 == 1 | unless GetStage FNV_MQ05 >= 50 | check run setstage FNV_MQ05 50 | FNV_MQ05 stage 60: the route
 unless GetStageDone FNV_MQ05 60 == 1 | check run player.moveto {Fallout3.esm:0008536F} | FNV_MQ05 stage 60: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 60 == 1 | check wait 5 | FNV_MQ05 stage 60: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 60 == 1 | check look {Fallout3.esm:0008536F} | FNV_MQ05 stage 60: talk 1 with 0008536F
@@ -120,6 +119,7 @@ unless GetStageDone FNV_MQ05 60 == 1 | run setstage FNV_MQ05 60
 check until 10 GetStageDone FNV_MQ05 60 == 1 | FNV_MQ05 stage 60
 check errors | FNV_MQ05 stage 60
 # stage 65 route talk: info 0001FC66
+unless GetStageDone FNV_MQ05 65 == 1 | unless GetStage FNV_MQ05 >= 60 | check run setstage FNV_MQ05 60 | FNV_MQ05 stage 65: the route
 unless GetStageDone FNV_MQ05 65 == 1 | check run player.moveto {Fallout3.esm:0008536F} | FNV_MQ05 stage 65: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 65 == 1 | check wait 5 | FNV_MQ05 stage 65: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 65 == 1 | check look {Fallout3.esm:0008536F} | FNV_MQ05 stage 65: talk 1 with 0008536F
@@ -133,6 +133,7 @@ check errors | FNV_MQ05 stage 65
 # stage 70 route talk: info 0001E773
 # stage 70 else talk: info 0001FC65
 # stage 70 else talk: info 0007C250
+unless GetStageDone FNV_MQ05 70 == 1 | unless GetStage FNV_MQ05 >= 65 | check run setstage FNV_MQ05 65 | FNV_MQ05 stage 70: the route
 unless GetStageDone FNV_MQ05 70 == 1 | check run player.moveto {Fallout3.esm:0008536F} | FNV_MQ05 stage 70: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 70 == 1 | check wait 5 | FNV_MQ05 stage 70: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 70 == 1 | check look {Fallout3.esm:0008536F} | FNV_MQ05 stage 70: talk 1 with 0008536F
@@ -149,10 +150,13 @@ check until 10 GetStageDone FNV_MQ05 75 == 1 | FNV_MQ05 stage 75
 check errors | FNV_MQ05 stage 75
 # stage 80 route talk: info 0001CC79
 # stage 80 else talk: info 0001CC77
+unless GetStageDone FNV_MQ05 80 == 1 | unless GetGlobalValue TES4QVar_MQ05_LiGreet >= 1 | check run setpqv FNV_MQ05 LiGreet 1 | FNV_MQ05 stage 80: the route
+unless GetStageDone FNV_MQ05 80 == 1 | unless GetGlobalValue TES4QVar_MQ05_LiGreet >= 1 | check run set TES4QVar_MQ05_LiGreet to 1 | FNV_MQ05 stage 80: the route
+unless GetStageDone FNV_MQ05 80 == 1 | unless GetStage FNV_MQ05 >= 75 | check run setstage FNV_MQ05 75 | FNV_MQ05 stage 80: the route
 unless GetStageDone FNV_MQ05 80 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ05 stage 80: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 80 == 1 | check wait 5 | FNV_MQ05 stage 80: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 80 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 80: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 80 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ05 stage 80: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ05 80 == 1 | check talk 30 {Fallout3.esm:00019FC5} Doctor Li | FNV_MQ05 stage 80: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 80 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 80: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 80 == 1 | check steer 20 {Fallout3.esm:00019FC5} Lead the way. Let's not waste any time. || How do we get out of here? >> I'm not leaving my father in there! || What the hell just happened? | FNV_MQ05 stage 80: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 80 == 1 | check heard 60 Doctor Li 0001CC79,0001CC77 | FNV_MQ05 stage 80: talk 1 with Doctor Li
@@ -163,10 +167,11 @@ check until 10 GetStageDone FNV_MQ05 80 == 1 | FNV_MQ05 stage 80
 check errors | FNV_MQ05 stage 80
 # stage 85 route talk: info 0001CDCA
 # stage 85 else talk: info 0001CDC9
+unless GetStageDone FNV_MQ05 85 == 1 | unless GetStage FNV_MQ05 >= 80 | check run setstage FNV_MQ05 80 | FNV_MQ05 stage 85: the route
 unless GetStageDone FNV_MQ05 85 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ05 stage 85: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 85 == 1 | check wait 5 | FNV_MQ05 stage 85: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 85 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 85: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 85 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ05 stage 85: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ05 85 == 1 | check talk 30 {Fallout3.esm:00019FC5} Doctor Li | FNV_MQ05 stage 85: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 85 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 85: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 85 == 1 | check steer 20 {Fallout3.esm:00019FC5} You're right. What do you need me to do? || You have a plan? >> You're not in charge here. || Excuse me? || What's up ahead? You seem nervous. || Where to now? | FNV_MQ05 stage 85: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 85 == 1 | check heard 60 Doctor Li 0001CDCA,0001CDC9 | FNV_MQ05 stage 85: talk 1 with Doctor Li
@@ -177,10 +182,13 @@ check until 10 GetStageDone FNV_MQ05 85 == 1 | FNV_MQ05 stage 85
 check errors | FNV_MQ05 stage 85
 # stage 90 route talk: info 0001D270
 # stage 90 else talk: info 0001D278
+unless GetStageDone FNV_MQ05 90 == 1 | unless GetStage FNV_MQ05 >= 85 | check run setstage FNV_MQ05 85 | FNV_MQ05 stage 90: the route
+unless GetStageDone FNV_MQ05 90 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit >= 1 | check run setpqv FNV_MQ05 GarzaSit 1 | FNV_MQ05 stage 90: the route
+unless GetStageDone FNV_MQ05 90 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit >= 1 | check run set TES4QVar_MQ05_GarzaSit to 1 | FNV_MQ05 stage 90: the route
 unless GetStageDone FNV_MQ05 90 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ05 stage 90: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 90 == 1 | check wait 5 | FNV_MQ05 stage 90: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 90 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 90: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 90 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ05 stage 90: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ05 90 == 1 | check talk 30 {Fallout3.esm:00019FC5} Doctor Li | FNV_MQ05 stage 90: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 90 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 90: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 90 == 1 | check steer 20 {Fallout3.esm:00019FC5} What can I do to help? || We don't have time for this shit. Let's go! >> Stop here? Are you crazy? || Why would we stop now? | FNV_MQ05 stage 90: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 90 == 1 | check heard 60 Doctor Li 0001D270,0001D278 | FNV_MQ05 stage 90: talk 1 with Doctor Li
@@ -192,14 +200,14 @@ check errors | FNV_MQ05 stage 90
 # stage 100 route talk: info 0001DCB9
 # stage 100 else talk: info 0001DCBA
 # stage 100 else talk: info 0001DCB8
-unless GetStageDone FNV_MQ05 100 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit == 100 | check run {Fallout3.esm:0001E764}.kill | FNV_MQ05 stage 100: the route
+unless GetStageDone FNV_MQ05 100 == 1 | unless GetStage FNV_MQ05 >= 90 | check run setstage FNV_MQ05 90 | FNV_MQ05 stage 100: the route
 unless GetStageDone FNV_MQ05 100 == 1 | check until 10 GetGlobalValue TES4QVar_MQ05_GarzaSit == 100 | FNV_MQ05 stage 100: the route
 unless GetStageDone FNV_MQ05 100 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit == 100 | check run setpqv FNV_MQ05 GarzaSit 100 | FNV_MQ05 stage 100: the route
 unless GetStageDone FNV_MQ05 100 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit == 100 | check run set TES4QVar_MQ05_GarzaSit to 100 | FNV_MQ05 stage 100: the route
 unless GetStageDone FNV_MQ05 100 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 100 == 1 | check wait 5 | FNV_MQ05 stage 100: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 100 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 100 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ05 100 == 1 | check talk 30 {Fallout3.esm:00019FC5} Doctor Li | FNV_MQ05 stage 100: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 100 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 100 == 1 | check steer 20 {Fallout3.esm:00019FC5} I'm sorry, but it's for the good of everyone. Now let's go. || No reason to hang around now, is there? Move it. | FNV_MQ05 stage 100: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 100 == 1 | check heard 60 Doctor Li 0001DCB9,0001DCBA,0001DCB8 | FNV_MQ05 stage 100: talk 1 with Doctor Li
@@ -209,6 +217,7 @@ unless GetStageDone FNV_MQ05 100 == 1 | run setstage FNV_MQ05 100
 check until 10 GetStageDone FNV_MQ05 100 == 1 | FNV_MQ05 stage 100
 check errors | FNV_MQ05 stage 100
 # stage 200 route trigger: object script MQ05CitadelUpdateTriggerScript
+unless GetStageDone FNV_MQ05 200 == 1 | unless GetStage FNV_MQ05 >= 85 | check run setstage FNV_MQ05 85 | FNV_MQ05 stage 200: the route
 unless GetStageDone FNV_MQ05 200 == 1 | check run player.moveto {Fallout3.esm:0005AE3F} | FNV_MQ05 stage 200: the route
 unless GetStageDone FNV_MQ05 200 == 1 | check walk 30 {Fallout3.esm:0005AE3F} | FNV_MQ05 stage 200: the route
 unless GetStageDone FNV_MQ05 200 == 1 | check until 10 GetStageDone FNV_MQ05 200 == 1 | FNV_MQ05 stage 200: the route

@@ -107,11 +107,25 @@ class Needs:
         self.source, self.texts = source, texts
         self.funcs = xedit_table(GAMES.get(game.split('.')[0].lower(), 'fnv'))
         self.functions = {name.lower() for name in self.funcs.names.values()}
-        self.sets = {}
+        self.sets, self.by_stage = {}, {}
         for (owner, _log), (text, _conditions) in source.stage_logs.items():
             numbers_set(text, owner.split('|')[0], self.sets)
+            self._stage_sets(text, *owner.lower().split('|'))
         for info in source.infos.values():
             numbers_set(info.result, source.quest_fids.get(info.quest, ''), self.sets)
+
+    def _stage_sets(self, text: str, quest: str, stage: str) -> None:
+        """Adds the numbers the result `text` of `quest`'s `stage` sets variables to into `by_stage`: {(owner, var):
+        [(quest, stage, number)]}, lower names."""
+        found = {}
+        numbers_set(text, quest, found)
+        for key, numbers in found.items():
+            self.by_stage.setdefault(key, []).extend((quest, int(stage), number) for number in numbers)
+
+    def moved(self, quest: str, variable: str, value: float) -> list:
+        """[[quest lower, stage]] whose results set `quest`'s `variable` to another number."""
+        rows = self.by_stage.get((quest.lower(), variable.lower()), ())
+        return sorted([owner, stage] for owner, stage in {(q, s) for q, s, number in rows if number != value})
 
     def of(self, site) -> list:
         """What setter `site` (quest_source.Setter) needs that the sweep cannot give, in words; [] for nothing."""

@@ -58,7 +58,7 @@ check errors | FNV_MS16 stage 30
 # stage 40 route talk: info 00024817
 # stage 40 else talk: info 000C09BE
 # stage 40 else talk: info 00024818
-unless GetStageDone FNV_MS16 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 40: the route
+unless GetStageDone FNV_MS16 40 == 1 | unmet expect GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 40: the route
 unless GetStageDone FNV_MS16 40 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run setpqv FNV_MS16 AllenOverseer 0 | FNV_MS16 stage 40: the route
 unless GetStageDone FNV_MS16 40 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 40: the route
 unless GetStageDone FNV_MS16 40 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 40: talk 1 with Amata
@@ -113,7 +113,7 @@ check errors | FNV_MS16 stage 80
 # stage 90 route talk: info 00024838
 # stage 90 else talk: info 000C09B2
 # stage 90 else talk: info 00024839
-unless GetStageDone FNV_MS16 90 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 90: the route
+unless GetStageDone FNV_MS16 90 == 1 | unmet expect GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 90: the route
 unless GetStageDone FNV_MS16 90 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run setpqv FNV_MS16 AllenOverseer 0 | FNV_MS16 stage 90: the route
 unless GetStageDone FNV_MS16 90 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 90: the route
 unless GetStageDone FNV_MS16 90 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 90: talk 1 with Amata
@@ -180,7 +180,7 @@ check errors | FNV_MS16 stages set again
 # stage 160 else talk: info 000C09B4
 # stage 160 else talk: info 0002E3CD
 unless GetStageDone FNV_MS16 160 == 1 | check run player.setav TES4Speech 100 | FNV_MS16 stage 160: the route
-unless GetStageDone FNV_MS16 160 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | unmet expect GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 160: the route
 unless GetStageDone FNV_MS16 160 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run setpqv FNV_MS16 AllenOverseer 0 | FNV_MS16 stage 160: the route
 unless GetStageDone FNV_MS16 160 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 160: the route
 unless GetStageDone FNV_MS16 160 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 160: talk 1 with Amata

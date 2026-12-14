@@ -15,21 +15,21 @@ check errors | FNV_MQ04 stage 5
 unless GetStageDone FNV_MQ04 10 == 1 | check run player.moveto {Fallout3.esm:0002508F} | FNV_MQ04 stage 10: talk 1 with Old Lady Dithers
 unless GetStageDone FNV_MQ04 10 == 1 | check wait 5 | FNV_MQ04 stage 10: talk 1 with Old Lady Dithers
 unless GetStageDone FNV_MQ04 10 == 1 | check look {Fallout3.esm:0002508F} | FNV_MQ04 stage 10: talk 1 with Old Lady Dithers
-unless GetStageDone FNV_MQ04 10 == 1 | check talk 30 {Fallout3.esm:0002508F} | FNV_MQ04 stage 10: talk 1 with Old Lady Dithers
+unless GetStageDone FNV_MQ04 10 == 1 | check talk 30 {Fallout3.esm:0002508F} Old Lady Dithers | FNV_MQ04 stage 10: talk 1 with Old Lady Dithers
 unless GetStageDone FNV_MQ04 10 == 1 | check look {Fallout3.esm:0002508F} | FNV_MQ04 stage 10: talk 1 with Old Lady Dithers
 unless GetStageDone FNV_MQ04 10 == 1 | check heard 60 Old Lady Dithers 00035E65 | FNV_MQ04 stage 10: talk 1 with Old Lady Dithers
 unless GetStageDone FNV_MQ04 10 == 1 | check bye | FNV_MQ04 stage 10: talk 1 with Old Lady Dithers
 unless GetStageDone FNV_MQ04 10 == 1 | check run player.moveto {Fallout3.esm:00095B4A} | FNV_MQ04 stage 10: talk 2 with Bill Foster
 unless GetStageDone FNV_MQ04 10 == 1 | check wait 5 | FNV_MQ04 stage 10: talk 2 with Bill Foster
 unless GetStageDone FNV_MQ04 10 == 1 | check look {Fallout3.esm:00095B4A} | FNV_MQ04 stage 10: talk 2 with Bill Foster
-unless GetStageDone FNV_MQ04 10 == 1 | check talk 30 {Fallout3.esm:00095B4A} | FNV_MQ04 stage 10: talk 2 with Bill Foster
+unless GetStageDone FNV_MQ04 10 == 1 | check talk 30 {Fallout3.esm:00095B4A} Bill Foster | FNV_MQ04 stage 10: talk 2 with Bill Foster
 unless GetStageDone FNV_MQ04 10 == 1 | check look {Fallout3.esm:00095B4A} | FNV_MQ04 stage 10: talk 2 with Bill Foster
 unless GetStageDone FNV_MQ04 10 == 1 | check heard 60 Bill Foster 00035E61 | FNV_MQ04 stage 10: talk 2 with Bill Foster
 unless GetStageDone FNV_MQ04 10 == 1 | check bye | FNV_MQ04 stage 10: talk 2 with Bill Foster
 unless GetStageDone FNV_MQ04 10 == 1 | check run player.moveto {Fallout3.esm:00025092} | FNV_MQ04 stage 10: talk 3 with Pat Neusbaum
 unless GetStageDone FNV_MQ04 10 == 1 | check wait 5 | FNV_MQ04 stage 10: talk 3 with Pat Neusbaum
 unless GetStageDone FNV_MQ04 10 == 1 | check look {Fallout3.esm:00025092} | FNV_MQ04 stage 10: talk 3 with Pat Neusbaum
-unless GetStageDone FNV_MQ04 10 == 1 | check talk 30 {Fallout3.esm:00025092} | FNV_MQ04 stage 10: talk 3 with Pat Neusbaum
+unless GetStageDone FNV_MQ04 10 == 1 | check talk 30 {Fallout3.esm:00025092} Pat Neusbaum | FNV_MQ04 stage 10: talk 3 with Pat Neusbaum
 unless GetStageDone FNV_MQ04 10 == 1 | check look {Fallout3.esm:00025092} | FNV_MQ04 stage 10: talk 3 with Pat Neusbaum
 unless GetStageDone FNV_MQ04 10 == 1 | check heard 60 Pat Neusbaum 00095B3C | FNV_MQ04 stage 10: talk 3 with Pat Neusbaum
 unless GetStageDone FNV_MQ04 10 == 1 | check bye | FNV_MQ04 stage 10: talk 3 with Pat Neusbaum
@@ -40,10 +40,12 @@ check errors | FNV_MQ04 stage 10
 # stage 15 route talk: info 00025A0C
 # stage 15 else talk: info 000289B1
 # stage 15 else talk: info 00025A08
+unless GetStageDone FNV_MQ04 15 == 1 | unless GetStageDone FNV_MQ03 60 == 1 | check run setstage FNV_MQ03 60 | FNV_MQ04 stage 15: the route
+unless GetStageDone FNV_MQ04 15 == 1 | check run player.setav TES4Speech 100 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 1 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check wait 5 | FNV_MQ04 stage 15: talk 1 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 1 with Betty
-unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check talk 30 {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 1 with Betty
+unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check talk 30 {Fallout3.esm:00025098} Betty | FNV_MQ04 stage 15: talk 1 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 1 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check steer 20 {Fallout3.esm:00025098} Look, I know he's in here. I mean, in the Vault. >> I'm looking for my father. Have you seen him? || Where's my father? || What the hell's going on here? || What? I don't live here. || Is this some kind of a game? || And you are...? || Sure, kid. Whatever you say. || Where am I? | FNV_MQ04 stage 15: talk 1 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check heard 60 Betty 000269DD | FNV_MQ04 stage 15: talk 1 with Betty
@@ -51,13 +53,10 @@ unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadIn
 unless GetStageDone FNV_MQ04 15 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check run setpqv FNV_MQ04 DadInfo 1 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check run set TES4QVar_MQ04_DadInfo to 1 | FNV_MQ04 stage 15: the route
-unless GetStageDone FNV_MQ04 15 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_DadInfo == 0 | FNV_MQ04 stage 15: the route
-unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 0 | check run setpqv FNV_MQ04 DadInfo 0 | FNV_MQ04 stage 15: the route
-unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 0 | check run set TES4QVar_MQ04_DadInfo to 0 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 2 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | check wait 5 | FNV_MQ04 stage 15: talk 2 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 2 with Betty
-unless GetStageDone FNV_MQ04 15 == 1 | check talk 30 {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 2 with Betty
+unless GetStageDone FNV_MQ04 15 == 1 | check talk 30 {Fallout3.esm:00025098} Betty | FNV_MQ04 stage 15: talk 2 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 2 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | check steer 20 {Fallout3.esm:00025098} Look, kid. I'm not interested in playing games. || What kind of a game is this? >> No thanks. No games for me. || No games. You tell me where my father is. Now, you little brat. || A game? Okay, I guess... || Look, I know he's in here. I mean, in the Vault. || He's an older guy, around 50 or so. || He looks like me, but older. He's got to be here. || He's a scientist. He's looking for Doctor Braun. || What the hell's going on here? || What? I don't live here. || Is this some kind of a game? || And you are...? || Sure, kid. Whatever you say. || I'm looking for my father. Have you seen him? || Where's my father? || Where am I? | FNV_MQ04 stage 15: talk 2 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | check heard 60 Betty 00025A0C,000289B1,00025A08 | FNV_MQ04 stage 15: talk 2 with Betty
@@ -69,10 +68,12 @@ check errors | FNV_MQ04 stage 15
 # stage 20 route talk: info 00025A0B
 # stage 20 else talk: info 00025A06
 # stage 20 else talk: info 00025A0A
+unless GetStageDone FNV_MQ04 20 == 1 | unless GetStage FNV_MQ04 >= 15 | check run setstage FNV_MQ04 15 | FNV_MQ04 stage 20: the route
+unless GetStageDone FNV_MQ04 20 == 1 | check run player.setav TES4Speech 100 | FNV_MQ04 stage 20: the route
 unless GetStageDone FNV_MQ04 20 == 1 | check run player.moveto {Fallout3.esm:00025094} | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
 unless GetStageDone FNV_MQ04 20 == 1 | check wait 5 | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
 unless GetStageDone FNV_MQ04 20 == 1 | check look {Fallout3.esm:00025094} | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
-unless GetStageDone FNV_MQ04 20 == 1 | check talk 30 {Fallout3.esm:00025094} | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
+unless GetStageDone FNV_MQ04 20 == 1 | check talk 30 {Fallout3.esm:00025094} Timmy Neusbaum | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
 unless GetStageDone FNV_MQ04 20 == 1 | check look {Fallout3.esm:00025094} | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
 unless GetStageDone FNV_MQ04 20 == 1 | check steer 20 {Fallout3.esm:00025094} They've never loved you. In fact, they both hate you and wish you were dead. || They know what you did, and they're leaving you here all alone. || Sorry, Timmy. I just thought you should know. >> Hey, I heard your parents are getting a divorce because of you. || Nah, I'm just kidding. || Betty says I should make you cry. || None of this is real. It's all some crazy experiment. || What can you tell me about the neighborhood? || Have you seen my dad? || Hey, look what I found. You're getting sent to military school. <Lie.> | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
 unless GetStageDone FNV_MQ04 20 == 1 | check heard 60 Timmy Neusbaum 00025A0B,00025A06,00025A0A | FNV_MQ04 stage 20: talk 1 with Timmy Neusbaum
@@ -84,10 +85,11 @@ check errors | FNV_MQ04 stage 20
 # stage 25 route talk: info 0002618F
 # stage 25 else talk: info 0002618E
 # stage 25 else talk: info 00026DB6
+unless GetStageDone FNV_MQ04 25 == 1 | unless GetStage FNV_MQ04 >= 20 | check run setstage FNV_MQ04 20 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 25: talk 1 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check wait 5 | FNV_MQ04 stage 25: talk 1 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 25: talk 1 with Betty
-unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check talk 30 {Fallout3.esm:00025098} | FNV_MQ04 stage 25: talk 1 with Betty
+unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check talk 30 {Fallout3.esm:00025098} Betty | FNV_MQ04 stage 25: talk 1 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 25: talk 1 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check steer 20 {Fallout3.esm:00025098} A game? Okay, I guess... || I'm not playing anymore of your games. >> Look, I know he's in here. I mean, in the Vault. || He's an older guy, around 50 or so. || He looks like me, but older. He's got to be here. || He's a scientist. He's looking for Doctor Braun. || What the hell's going on here? || No thanks. No games for me. || What? I don't live here. || Is this some kind of a game? || And you are...? || Sure, kid. Whatever you say. || No games. You tell me where my father is. Now, you little brat. || I'm looking for my father. Have you seen him? || Where's my father? || Where am I? | FNV_MQ04 stage 25: talk 1 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check heard 60 Betty 00025973,00026191 | FNV_MQ04 stage 25: talk 1 with Betty
@@ -98,13 +100,13 @@ unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task1
 unless GetStageDone FNV_MQ04 25 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_Task1Complete == 5 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task1Complete == 5 | check run setpqv FNV_MQ04 Task1Complete 5 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task1Complete == 5 | check run set TES4QVar_MQ04_Task1Complete to 5 | FNV_MQ04 stage 25: the route
-unless GetStageDone FNV_MQ04 25 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | FNV_MQ04 stage 25: the route
+unless GetStageDone FNV_MQ04 25 == 1 | unmet expect GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run setpqv FNV_MQ04 BettyRefuse 1 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run set TES4QVar_MQ04_BettyRefuse to 1 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 25: talk 2 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | check wait 5 | FNV_MQ04 stage 25: talk 2 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 25: talk 2 with Betty
-unless GetStageDone FNV_MQ04 25 == 1 | check talk 30 {Fallout3.esm:00025098} | FNV_MQ04 stage 25: talk 2 with Betty
+unless GetStageDone FNV_MQ04 25 == 1 | check talk 30 {Fallout3.esm:00025098} Betty | FNV_MQ04 stage 25: talk 2 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 25: talk 2 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | check steer 20 {Fallout3.esm:00025098} What else do I have to do? || You can't do this to me! || Ha! That's it? No problem. >> How do I get out of here? || What do you want me to do? || Let's just get this over with. || If you're in charge, get me the hell out of here! || So you're in charge here... || What kind of benefits? || What do I have to do to see him? || What have you done to him? || I want to see him. Now! || You're out of your goddamn mind. You know that, right? || If you're in control here, can you please help me? || Why the hell would you want to look like a little girl? || Fine, I'll do it. || I don't really have a choice, do I? || What is this place? || Look, I know he's in here. I mean, in the Vault. || He looks like me, but older. He's got to be here. || He's an older guy, around 50 or so. || He's a scientist. He's looking for Doctor Braun. || Where's my father? || Just who are you? || I'm looking for my father. Have you seen him? || What the hell's going on here? || What? I don't live here. || Is this some kind of a game? || And you are...? || Sure, kid. Whatever you say. || Where am I? | FNV_MQ04 stage 25: talk 2 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | check heard 60 Betty 0002618F,0002618E,00026DB6 | FNV_MQ04 stage 25: talk 2 with Betty
@@ -120,41 +122,32 @@ check errors | FNV_MQ04 stage 30
 # stage 35 route talk: info 00028043
 # stage 35 else talk: info 00028136
 # stage 35 else talk: info 000AB43E
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check run player.moveto {Fallout3.esm:00025096} | FNV_MQ04 stage 35: talk 1 with Roger Rockwell
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check wait 5 | FNV_MQ04 stage 35: talk 1 with Roger Rockwell
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check look {Fallout3.esm:00025096} | FNV_MQ04 stage 35: talk 1 with Roger Rockwell
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check talk 30 {Fallout3.esm:00025096} | FNV_MQ04 stage 35: talk 1 with Roger Rockwell
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check look {Fallout3.esm:00025096} | FNV_MQ04 stage 35: talk 1 with Roger Rockwell
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check steer 20 {Fallout3.esm:00025096} Janet snapped. She killed Martha in cold blood. Look at this rolling pin. >> Bad news, Roger. Your wife is a psychopath. || Betty wants me to break up your marriage. || Anything you want to tell me about your marriage? || None of this is real. It's all some crazy experiment. || What can you tell me about the neighborhood? || Nice day, isn't it? || Have you seen my dad? | FNV_MQ04 stage 35: talk 1 with Roger Rockwell
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check heard 60 Roger Rockwell 0002A807 | FNV_MQ04 stage 35: talk 1 with Roger Rockwell
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check bye | FNV_MQ04 stage 35: talk 1 with Roger Rockwell
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 2 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check wait 5 | FNV_MQ04 stage 35: talk 2 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 2 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check talk 30 {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 2 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 2 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check steer 20 {Fallout3.esm:00025098} A game? Okay, I guess... || I'm not playing anymore of your games. >> Look, I know he's in here. I mean, in the Vault. || He's an older guy, around 50 or so. || He looks like me, but older. He's got to be here. || He's a scientist. He's looking for Doctor Braun. || What the hell's going on here? || No thanks. No games for me. || What? I don't live here. || Is this some kind of a game? || And you are...? || Sure, kid. Whatever you say. || No games. You tell me where my father is. Now, you little brat. || I'm looking for my father. Have you seen him? || Where's my father? || Where am I? | FNV_MQ04 stage 35: talk 2 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check heard 60 Betty 00025973,00026191 | FNV_MQ04 stage 35: talk 2 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check bye | FNV_MQ04 stage 35: talk 2 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | FNV_MQ04 stage 35: the route
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check run setpqv FNV_MQ04 Task2Complete 4 | FNV_MQ04 stage 35: the route
-unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check run set TES4QVar_MQ04_Task2Complete to 4 | FNV_MQ04 stage 35: the route
-unless GetStageDone FNV_MQ04 35 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | FNV_MQ04 stage 35: the route
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetStage FNV_MQ04 >= 20 | check run setstage FNV_MQ04 20 | FNV_MQ04 stage 35: the route
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 1 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check wait 5 | FNV_MQ04 stage 35: talk 1 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 1 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check talk 30 {Fallout3.esm:00025098} Betty | FNV_MQ04 stage 35: talk 1 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 1 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check steer 20 {Fallout3.esm:00025098} A game? Okay, I guess... || I'm not playing anymore of your games. >> Look, I know he's in here. I mean, in the Vault. || He's an older guy, around 50 or so. || He looks like me, but older. He's got to be here. || He's a scientist. He's looking for Doctor Braun. || What the hell's going on here? || No thanks. No games for me. || What? I don't live here. || Is this some kind of a game? || And you are...? || Sure, kid. Whatever you say. || No games. You tell me where my father is. Now, you little brat. || I'm looking for my father. Have you seen him? || Where's my father? || Where am I? | FNV_MQ04 stage 35: talk 1 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check heard 60 Betty 00025973,00026191 | FNV_MQ04 stage 35: talk 1 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check bye | FNV_MQ04 stage 35: talk 1 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | unmet expect GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run setpqv FNV_MQ04 BettyRefuse 1 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run set TES4QVar_MQ04_BettyRefuse to 1 | FNV_MQ04 stage 35: the route
-unless GetStageDone FNV_MQ04 35 == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 3 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | check wait 5 | FNV_MQ04 stage 35: talk 3 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 3 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | check talk 30 {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 3 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 3 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | check steer 20 {Fallout3.esm:00025098} Now what? || I've got to admit, this is kind of fun. What can I do next? || All right, fine. I'll do it. || She'll never see it coming. >> Nothing, never mind. || I'm not agreeing to anything before you tell me what it is. || Fine. Let's just get this over with. || Oh, great. I'm really looking forward to doing more for your amusement. || It's about time! What do I get to do? || I did what you wanted. Now you have some explaining to do. || Let these people go. There's no reason to keep them here. || You don't need to stay here. You can live in the real world again. || Why haven't you left after all this time? || How do I know you're not lying to me? Maybe you haven't seen him at all. || Enough games! Take me to him now! || I want to see him. Where is he? || What... is this place? || What did my father want from you? || Where's my father now? | FNV_MQ04 stage 35: talk 3 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | check heard 60 Betty 00028043,00028136,000AB43E | FNV_MQ04 stage 35: talk 3 with Betty
-unless GetStageDone FNV_MQ04 35 == 1 | check bye | FNV_MQ04 stage 35: talk 3 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 2 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | check wait 5 | FNV_MQ04 stage 35: talk 2 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 2 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | check talk 30 {Fallout3.esm:00025098} Betty | FNV_MQ04 stage 35: talk 2 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 2 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | check steer 20 {Fallout3.esm:00025098} Now what? || I've got to admit, this is kind of fun. What can I do next? || All right, fine. I'll do it. || She'll never see it coming. >> Nothing, never mind. || I'm not agreeing to anything before you tell me what it is. || Fine. Let's just get this over with. || Oh, great. I'm really looking forward to doing more for your amusement. || It's about time! What do I get to do? || I did what you wanted. Now you have some explaining to do. || Let these people go. There's no reason to keep them here. || You don't need to stay here. You can live in the real world again. || Why haven't you left after all this time? || How do I know you're not lying to me? Maybe you haven't seen him at all. || Enough games! Take me to him now! || I want to see him. Where is he? || What... is this place? || What did my father want from you? || Where's my father now? | FNV_MQ04 stage 35: talk 2 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | check heard 60 Betty 00028043,00028136,000AB43E | FNV_MQ04 stage 35: talk 2 with Betty
+unless GetStageDone FNV_MQ04 35 == 1 | check bye | FNV_MQ04 stage 35: talk 2 with Betty
 unless GetStageDone FNV_MQ04 35 == 1 | check until 10 GetStageDone FNV_MQ04 35 == 1 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | run setstage FNV_MQ04 35
 check until 10 GetStageDone FNV_MQ04 35 == 1 | FNV_MQ04 stage 35
 check errors | FNV_MQ04 stage 35
 # stage 40 route wait: timer MQ04Script
+unless GetStageDone FNV_MQ04 40 == 1 | unless GetStage FNV_MQ04 >= 35 | check run setstage FNV_MQ04 35 | FNV_MQ04 stage 40: the route
 unless GetStageDone FNV_MQ04 40 == 1 | check until 60 GetStageDone FNV_MQ04 40 == 1 | FNV_MQ04 stage 40: the route
 unless GetStageDone FNV_MQ04 40 == 1 | run setstage FNV_MQ04 40
 check until 10 GetStageDone FNV_MQ04 40 == 1 | FNV_MQ04 stage 40
@@ -162,13 +155,11 @@ check errors | FNV_MQ04 stage 40
 # stage 45 route talk: info 00028696
 # stage 45 else talk: info 00028698
 # stage 45 else talk: info 0002C231
-unless GetStageDone FNV_MQ04 45 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_Task3Complete == 1 | FNV_MQ04 stage 45: the route
-unless GetStageDone FNV_MQ04 45 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task3Complete == 1 | check run setpqv FNV_MQ04 Task3Complete 1 | FNV_MQ04 stage 45: the route
-unless GetStageDone FNV_MQ04 45 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task3Complete == 1 | check run set TES4QVar_MQ04_Task3Complete to 1 | FNV_MQ04 stage 45: the route
+unless GetStageDone FNV_MQ04 45 == 1 | unless GetStage FNV_MQ04 >= 40 | check run setstage FNV_MQ04 40 | FNV_MQ04 stage 45: the route
 unless GetStageDone FNV_MQ04 45 == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 45: talk 1 with Betty
 unless GetStageDone FNV_MQ04 45 == 1 | check wait 5 | FNV_MQ04 stage 45: talk 1 with Betty
 unless GetStageDone FNV_MQ04 45 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 45: talk 1 with Betty
-unless GetStageDone FNV_MQ04 45 == 1 | check talk 30 {Fallout3.esm:00025098} | FNV_MQ04 stage 45: talk 1 with Betty
+unless GetStageDone FNV_MQ04 45 == 1 | check talk 30 {Fallout3.esm:00025098} Betty | FNV_MQ04 stage 45: talk 1 with Betty
 unless GetStageDone FNV_MQ04 45 == 1 | check look {Fallout3.esm:00025098} | FNV_MQ04 stage 45: talk 1 with Betty
 unless GetStageDone FNV_MQ04 45 == 1 | check steer 20 {Fallout3.esm:00025098} Sounds like fun. || Who the hell is the Pint-Sized Slasher? || But you could leave the Vault, find somewhere else to live. >> How do I know you're being honest with me? || You're forcing me to do things against my nature, and I hate you for it. || I can't wait. What do you want me to do? || Why are you doing all of this? | FNV_MQ04 stage 45: talk 1 with Betty
 unless GetStageDone FNV_MQ04 45 == 1 | check heard 60 Betty 00028696,00028698,0002C231 | FNV_MQ04 stage 45: talk 1 with Betty
@@ -178,11 +169,15 @@ unless GetStageDone FNV_MQ04 45 == 1 | run setstage FNV_MQ04 45
 check until 10 GetStageDone FNV_MQ04 45 == 1 | FNV_MQ04 stage 45
 check errors | FNV_MQ04 stage 45
 # stage 50 route wait: timer MQ04Script
+unless GetStageDone FNV_MQ04 50 == 1 | unless GetStage FNV_MQ04 >= 45 | check run setstage FNV_MQ04 45 | FNV_MQ04 stage 50: the route
+unless GetStageDone FNV_MQ04 50 == 1 | unless player.GetItemCount {Fallout3.esm:000340FC} >= 1 | check run player.additem {Fallout3.esm:000340FC} 1 | FNV_MQ04 stage 50: the route
+unless GetStageDone FNV_MQ04 50 == 1 | unless player.GetItemCount {Fallout3.esm:0002869C} >= 1 | check run player.additem {Fallout3.esm:0002869C} 1 | FNV_MQ04 stage 50: the route
 unless GetStageDone FNV_MQ04 50 == 1 | check until 60 GetStageDone FNV_MQ04 50 == 1 | FNV_MQ04 stage 50: the route
 unless GetStageDone FNV_MQ04 50 == 1 | run setstage FNV_MQ04 50
 check until 10 GetStageDone FNV_MQ04 50 == 1 | FNV_MQ04 stage 50
 check errors | FNV_MQ04 stage 50
 # stage 60 route wait: timer MQ04Script
+unless GetStageDone FNV_MQ04 60 == 1 | unless GetStage FNV_MQ04 >= 50 | check run setstage FNV_MQ04 50 | FNV_MQ04 stage 60: the route
 unless GetStageDone FNV_MQ04 60 == 1 | check until 60 GetStageDone FNV_MQ04 60 == 1 | FNV_MQ04 stage 60: the route
 unless GetStageDone FNV_MQ04 60 == 1 | run setstage FNV_MQ04 60
 check until 10 GetStageDone FNV_MQ04 60 == 1 | FNV_MQ04 stage 60
@@ -193,6 +188,10 @@ unless GetStageDone FNV_MQ04 70 == 1 | run setstage FNV_MQ04 70
 check until 10 GetStageDone FNV_MQ04 70 == 1 | FNV_MQ04 stage 70
 check errors | FNV_MQ04 stage 70
 # stage 75 route wait: timer MQ04Script
+unless GetStageDone FNV_MQ04 75 == 1 | unless GetStage FNV_MQ04 >= 70 | check run setstage FNV_MQ04 70 | FNV_MQ04 stage 75: the route
+unless GetStageDone FNV_MQ04 75 == 1 | check run coc FNV_Vault112a | FNV_MQ04 stage 75: the route
+unless GetStageDone FNV_MQ04 75 == 1 | check wait 2 | FNV_MQ04 stage 75: the route
+unless GetStageDone FNV_MQ04 75 == 1 | check ready 120 | FNV_MQ04 stage 75: the route
 unless GetStageDone FNV_MQ04 75 == 1 | check until 60 GetStageDone FNV_MQ04 75 == 1 | FNV_MQ04 stage 75: the route
 unless GetStageDone FNV_MQ04 75 == 1 | run setstage FNV_MQ04 75
 check until 10 GetStageDone FNV_MQ04 75 == 1 | FNV_MQ04 stage 75
@@ -200,10 +199,11 @@ check errors | FNV_MQ04 stage 75
 # stage 200 route talk: info 0001F3C8
 # stage 200 else talk: info 0001F3C9
 # stage 200 else talk: info 0001F3C2
+unless GetStageDone FNV_MQ04 200 == 1 | unless GetStage FNV_MQ04 >= 70 | check run setstage FNV_MQ04 70 | FNV_MQ04 stage 200: the route
 unless GetStageDone FNV_MQ04 200 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ04 stage 200: talk 1 with Dad
 unless GetStageDone FNV_MQ04 200 == 1 | check wait 5 | FNV_MQ04 stage 200: talk 1 with Dad
 unless GetStageDone FNV_MQ04 200 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ04 stage 200: talk 1 with Dad
-unless GetStageDone FNV_MQ04 200 == 1 | check talk 30 {Fallout3.esm:00019D09} | FNV_MQ04 stage 200: talk 1 with Dad
+unless GetStageDone FNV_MQ04 200 == 1 | check talk 30 {Fallout3.esm:00019D09} Dad | FNV_MQ04 stage 200: talk 1 with Dad
 unless GetStageDone FNV_MQ04 200 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ04 stage 200: talk 1 with Dad
 unless GetStageDone FNV_MQ04 200 == 1 | check steer 20 {Fallout3.esm:00019D09} Dad... I'm not going with you. I have other things to take care of. || Okay, let's head for Rivet City. >> Screw the Vault. I didn't need that place. || You left me there without saying goodbye. What was I supposed to do? || So you're going back to Rivet City right now? || You've got to be kidding me... || What about me? What am I supposed to do? || Don't you want to take a break, after what you've been through? || What did you learn? || "I'm sorry" isn't good enough. || Yeah, well... Don't do it again. || You need to go back to Rivet City? || Can we get out of here now? || Did you get the information you needed? || "Your responsibility"? What does that mean? || Good thing I showed up to save you. || What, you didn't like being a dog? || What are you doing here? || So you've been lying to me all this time? || What are YOU doing here? You could've been killed! || What the hell is wrong with you? Why did you just leave me like that? || I came here to find you. || I want answers from you. | FNV_MQ04 stage 200: talk 1 with Dad
 unless GetStageDone FNV_MQ04 200 == 1 | check heard 60 Dad 0001F3C8,0001F3C9,0001F3C2 | FNV_MQ04 stage 200: talk 1 with Dad

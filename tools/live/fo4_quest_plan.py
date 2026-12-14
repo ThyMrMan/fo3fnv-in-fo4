@@ -22,6 +22,7 @@ from types import SimpleNamespace
 
 from tes5_import.base.tes5_reader import records, subrecords, zstr
 from tes5_import.base.text_reader import get_str, parse_export_file
+from tools.live.fo4_need_states import held_state
 from tools.live.fo4_quest_routes import Routes
 from tools.live.fo4_route_gates import Gates
 from tools.live.fo4_setter_needs import COUNTED, ELSEIF, ENDIF, IF, NUMBER_SET, Needs
@@ -180,8 +181,24 @@ def setter(site, source, texts: dict, live, routes, depth: int = DEPTH, lengths:
     if 'route' in entry:
         prerequisites(entry, lambda sites: [setter(s, source, texts, live, routes, depth - 1, lengths, needs, gates)
                                             for s in sites], source, depth)
+        for need in entry['route'].get('needs', ()):
+            need.update(need_facts(need['need'], source, texts, needs))
     tests = gates.of(site, (entry.get('route') or {}).get('path', ())) if gates else []
     return entry | ({'gates': tests} if tests else {})
+
+
+def need_facts(need: str, source, texts: dict, needs: 'Needs | None') -> dict:
+    """What else the plan says of a variable `need` (need_text()): the player's state its quest script holds it by
+    (`held`, held_state()) and the stages that set it to another number (`moved`); only what there is.
+    See: docs/fork/fo4_test_layers_plan.md#held-states
+    """
+    how, quest, *rest = need.split()
+    if how != VARIABLE:
+        return {}
+    script = next((name for name, owner in source.quest_script_of.items() if owner == quest.lower()), '')
+    held = held_state(texts.get(script, ''), rest[0], float(rest[1]))
+    moved = needs.moved(quest, rest[0], float(rest[1])) if needs else []
+    return ({'held': held} if held else {}) | ({'moved': moved} if moved else {})
 
 
 def prerequisites(entry: dict, plan, source, depth: int) -> None:

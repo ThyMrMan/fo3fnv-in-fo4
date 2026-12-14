@@ -39,6 +39,14 @@ unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | check until 10 GetStageDone
 unless GetStageDone FNV_FreeformPowerArmor 10 == 1 | run setstage FNV_FreeformPowerArmor 10
 check until 10 GetStageDone FNV_FreeformPowerArmor 10 == 1 | FNV_FreeformPowerArmor stage 10
 check errors | FNV_FreeformPowerArmor stage 10
+# stage 20 excludes 10: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_FreeformPowerArmor == 1 | run startquest FNV_FreeformPowerArmor
+check until 10 GetQuestRunning FNV_FreeformPowerArmor == 1 | FNV_FreeformPowerArmor start
+check errors | FNV_FreeformPowerArmor start
 # stage 20 route talk: info 000612DA
 unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check run player.moveto {Fallout3.esm:000210E6} | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons
 unless GetStageDone FNV_FreeformPowerArmor 20 == 1 | check wait 5 | FNV_FreeformPowerArmor stage 20: talk 1 with Elder Lyons

@@ -289,6 +289,18 @@ def test_steer_talks_again_after_a_goodbye_greeting(monkeypatch):
     assert (talks.again, talks.picked) == (['0A1'], ['I CAN HELP.'])
 
 
+def test_steer_picks_a_guide_again_in_the_next_talk(monkeypatch):
+    """Desmond: a notice box ended the talk right after the right pick; opened again, that guide is still there, tried
+    after the others."""
+    talks = Talks(monkeypatch, {'': ['THE TRIBALS?', 'YOUR STORY?'], 'THE TRIBALS?': None,
+                                'again': ['THE TRIBALS?', 'YOUR STORY?'], 'YOUR STORY?': ['THE TRIBALS?']})
+    talks.lists['again'] = ['THE TRIBALS?', 'YOUR STORY?']
+    reopen = talks.reopen
+    talks.reopen = lambda ref: (talks.lists.update({'THE TRIBALS?': ['NO WAY.']}), reopen(ref))
+    talks.steer('20 0A1 No way. >> The Tribals? || Your story?')
+    assert talks.picked == ['THE TRIBALS?', 'YOUR STORY?', 'THE TRIBALS?', 'NO WAY.']
+
+
 def test_steer_gives_up_naming_the_last_list(monkeypatch):
     """Nothing near the wanted prompt listed: fails with the rows; a talk that keeps ending, after TALK_AGAIN more;
     with `-` wanted too, an ended talk is fine."""

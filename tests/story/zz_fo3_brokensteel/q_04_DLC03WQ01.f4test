@@ -12,7 +12,7 @@ unless GetStageDone FNV_DLC03WQ01 1 == 1 | unless {BrokenSteel.esm:01003846}.Get
 unless GetStageDone FNV_DLC03WQ01 1 == 1 | check run player.moveto {BrokenSteel.esm:01003846} | FNV_DLC03WQ01 stage 1: talk 1 with Scribe Bigsley
 unless GetStageDone FNV_DLC03WQ01 1 == 1 | check wait 5 | FNV_DLC03WQ01 stage 1: talk 1 with Scribe Bigsley
 unless GetStageDone FNV_DLC03WQ01 1 == 1 | check look {BrokenSteel.esm:01003846} | FNV_DLC03WQ01 stage 1: talk 1 with Scribe Bigsley
-unless GetStageDone FNV_DLC03WQ01 1 == 1 | check talk 30 {BrokenSteel.esm:01003846} | FNV_DLC03WQ01 stage 1: talk 1 with Scribe Bigsley
+unless GetStageDone FNV_DLC03WQ01 1 == 1 | check talk 30 {BrokenSteel.esm:01003846} Scribe Bigsley | FNV_DLC03WQ01 stage 1: talk 1 with Scribe Bigsley
 unless GetStageDone FNV_DLC03WQ01 1 == 1 | check look {BrokenSteel.esm:01003846} | FNV_DLC03WQ01 stage 1: talk 1 with Scribe Bigsley
 unless GetStageDone FNV_DLC03WQ01 1 == 1 | check steer 20 {BrokenSteel.esm:01003846} I'll lend Officer Lepelletier a hand, but fees may be incurred. || I'll see what assistance I can offer Rivet City security. >> So what's the deal with Rivet City's caravans? || Officer Lepelletier is dead. || Maybe I'll help you out after all. What's the deal with Rivet City's caravans? || Remind me what I'm supposed to do at Rivet City again. || PLAYER KNOCK OVER OBJECTS || StartCombat || So you guys have something set up on the side? || Seems like a lot of trouble giving it away. Why don't you just sell the water? || I think I've found where the Aqua Pura went. || What was this problem with Megaton you were having? || You think maybe Megaton is trying to con you out of more water? || Tell me about this job at Megaton again. Perhaps I'll help you afterall. || What was that thing at Megaton you wanted me to do? || If I get paid, I might lend a hand. What's the job? || How can I help? || Griffon's up to something with the Aqua Pura. What do you know about it? || Did you know Griffon's stashing the Aqua Pura and selling irradiated water? || Thought you'd like to know. Griffon's dead. || As long as I get paid, you'll get your problem solved. || I'll see what I can do about Megaton. || That's all I was curious about. || Let's discuss some other matters. || I know you've got something set up. Don't worry, I won't tell your superiors. || Megaton's destroyed. I suppose their water shipment isn't much of concern now. || I've stopped the cult that was stealing Megaton's water. || I wish I could help. But, I don't work for free. || Is there anything I can do to lend a hand? || Mind if I ask some questions about your role in all of this? || I'm not in the mood for a long story. Never mind. || I'm interested. Continue... || What's your take on Elder Lyons? || You look pretty tired. || So how'd you get stuck with this job? || I have some questions about the Project Purity operation. || Where's Doctor Li? || Is it hard bottling all that water? Or is it all done by machines? || Ever think about letting people bring in empty bottles to fill up? || How long do you think it'll take to purify the basin? || So do you know why they call it Aqua Pura? || You're not the only one with problems. || Sounds like you have your hands full. || So what Order of Scribes are you part of? || I don't know what you're talking about. What's this about a purifier? <Lie.> || And a hearty "hello" to you too, jerk. || I'm sorry? Who are you? | FNV_DLC03WQ01 stage 1: talk 1 with Scribe Bigsley
 unless GetStageDone FNV_DLC03WQ01 1 == 1 | check heard 60 Scribe Bigsley 01009530,01009531 | FNV_DLC03WQ01 stage 1: talk 1 with Scribe Bigsley
@@ -22,31 +22,17 @@ unless GetStageDone FNV_DLC03WQ01 1 == 1 | run setstage FNV_DLC03WQ01 1
 check until 10 GetStageDone FNV_DLC03WQ01 1 == 1 | FNV_DLC03WQ01 stage 1
 check errors | FNV_DLC03WQ01 stage 1
 # stage 2 route talk: info 01003B09
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run {BrokenSteel.esm:01008BF2}.enable | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check run player.moveto {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check wait 5 | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check talk 30 {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check steer 20 {BrokenSteel.esm:01003B53} I'm going to pass on this one. Find someone else. >> Sounds like you could use some help. What do you need? || Hire me and your problems are as good as gone. || You sound pretty certain this particular caravan will be attacked. || If we do get attacked, and I do find a ringleader, then what? || Where do I find the caravan again? || All right, I'll protect the caravan and track down the attackers. || Is that a Plasma Rifle you've got there? I could use that on the mission. || Understood. || I have some questions about my mission. || That's why I'm here, actually. Bigsley sent me. || I'm a decent shot. Need another hired gun? || I thought Rivet City security was a police force, not a military organization. || I'm getting paid, right? || I'm afraid I'm going to need to get paid up front. || Can you at least tell me what I'll be getting? || I still don't understand why the Brotherhood isn't just selling the water. || What's Rivet City getting out of helping the Brotherhood? || Thanks. That's all for now. | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check heard 60 Officer Lepelletier 01003B30 | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check bye | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | FNV_DLC03WQ01 stage 2: the route
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check run setpqv FNV_DLC03WQ01 LepelletierUpset 3 | FNV_DLC03WQ01 stage 2: the route
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check run set TES4QVar_DLC03WQ01_LepelletierUpset to 3 | FNV_DLC03WQ01 stage 2: the route
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run {BrokenSteel.esm:01008BF2}.enable | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | check run player.moveto {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | check wait 5 | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | check talk 30 {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | check steer 20 {BrokenSteel.esm:01003B53} All right, I'll protect the caravan and track down the attackers. || Where do I find the caravan again? >> Sounds like you could use some help. What do you need? || Hire me and your problems are as good as gone. || You sound pretty certain this particular caravan will be attacked. || If we do get attacked, and I do find a ringleader, then what? || Is that a Plasma Rifle you've got there? I could use that on the mission. || Understood. || I have some questions about my mission. || That's why I'm here, actually. Bigsley sent me. || I'm a decent shot. Need another hired gun? || I thought Rivet City security was a police force, not a military organization. || I'm getting paid, right? || I'm afraid I'm going to need to get paid up front. || Can you at least tell me what I'll be getting? || I still don't understand why the Brotherhood isn't just selling the water. || What's Rivet City getting out of helping the Brotherhood? || Thanks. That's all for now. | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | check heard 60 Officer Lepelletier 01003B09 | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 2 == 1 | check bye | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run {BrokenSteel.esm:01008BF2}.enable | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | check run player.moveto {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | check wait 5 | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | check talk 30 {BrokenSteel.esm:01003B53} Officer Lepelletier | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | check steer 20 {BrokenSteel.esm:01003B53} All right, I'll protect the caravan and track down the attackers. || Where do I find the caravan again? >> Sounds like you could use some help. What do you need? || Hire me and your problems are as good as gone. || You sound pretty certain this particular caravan will be attacked. || If we do get attacked, and I do find a ringleader, then what? || Is that a Plasma Rifle you've got there? I could use that on the mission. || Understood. || I have some questions about my mission. || That's why I'm here, actually. Bigsley sent me. || I'm a decent shot. Need another hired gun? || I thought Rivet City security was a police force, not a military organization. || I'm getting paid, right? || I'm afraid I'm going to need to get paid up front. || Can you at least tell me what I'll be getting? || I still don't understand why the Brotherhood isn't just selling the water. || What's Rivet City getting out of helping the Brotherhood? || Thanks. That's all for now. | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | check heard 60 Officer Lepelletier 01003B09 | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | check bye | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 2 == 1 | check until 10 GetStageDone FNV_DLC03WQ01 2 == 1 | FNV_DLC03WQ01 stage 2: the route
 unless GetStageDone FNV_DLC03WQ01 2 == 1 | run setstage FNV_DLC03WQ01 2
 check until 10 GetStageDone FNV_DLC03WQ01 2 == 1 | FNV_DLC03WQ01 stage 2
@@ -55,7 +41,7 @@ check errors | FNV_DLC03WQ01 stage 2
 unless GetStageDone FNV_DLC03WQ01 3 == 1 | check run player.moveto {BrokenSteel.esm:01003B4E} | FNV_DLC03WQ01 stage 3: the route
 unless GetStageDone FNV_DLC03WQ01 3 == 1 | check wait 5 | FNV_DLC03WQ01 stage 3: the route
 unless GetStageDone FNV_DLC03WQ01 3 == 1 | check look {BrokenSteel.esm:01003B4E} | FNV_DLC03WQ01 stage 3: the route
-unless GetStageDone FNV_DLC03WQ01 3 == 1 | check activate {BrokenSteel.esm:01003B4E} | FNV_DLC03WQ01 stage 3: the route
+unless GetStageDone FNV_DLC03WQ01 3 == 1 | check activate {BrokenSteel.esm:01003B4E} Officer Davis | FNV_DLC03WQ01 stage 3: the route
 unless GetStageDone FNV_DLC03WQ01 3 == 1 | check until 10 GetStageDone FNV_DLC03WQ01 3 == 1 | FNV_DLC03WQ01 stage 3: the route
 unless GetStageDone FNV_DLC03WQ01 3 == 1 | run setstage FNV_DLC03WQ01 3
 check until 10 GetStageDone FNV_DLC03WQ01 3 == 1 | FNV_DLC03WQ01 stage 3
@@ -69,7 +55,7 @@ unless GetStageDone FNV_DLC03WQ01 11 == 1 | unless {BrokenSteel.esm:01003B49}.Ge
 unless GetStageDone FNV_DLC03WQ01 11 == 1 | check run player.moveto {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 11: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 11 == 1 | check wait 5 | FNV_DLC03WQ01 stage 11: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 11 == 1 | check look {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 11: talk 1 with Split Jack
-unless GetStageDone FNV_DLC03WQ01 11 == 1 | check talk 30 {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 11: talk 1 with Split Jack
+unless GetStageDone FNV_DLC03WQ01 11 == 1 | check talk 30 {BrokenSteel.esm:01003B49} Split Jack | FNV_DLC03WQ01 stage 11: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 11 == 1 | check look {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 11: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 11 == 1 | check steer 20 {BrokenSteel.esm:01003B49} Boards. || Pipes. || Knives. >> It's time for someone else to take charge. You and me. Right now. Time to die. || Guns. || So what's the score? | FNV_DLC03WQ01 stage 11: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 11 == 1 | check heard 60 Split Jack 01006735,01006739,01006737 | FNV_DLC03WQ01 stage 11: talk 1 with Split Jack
@@ -86,19 +72,22 @@ unless GetStageDone FNV_DLC03WQ01 12 == 1 | run setstage FNV_DLC03WQ01 12
 check until 10 GetStageDone FNV_DLC03WQ01 12 == 1 | FNV_DLC03WQ01 stage 12
 check errors | FNV_DLC03WQ01 stage 12
 # stage 13 route kill: object script DLC03SplitJackScript
+unless GetStageDone FNV_DLC03WQ01 13 == 1 | check run player.moveto {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 13: the route
+unless GetStageDone FNV_DLC03WQ01 13 == 1 | check settle 5 | FNV_DLC03WQ01 stage 13: the route
 unless GetStageDone FNV_DLC03WQ01 13 == 1 | check run {BrokenSteel.esm:01003B49}.kill | FNV_DLC03WQ01 stage 13: the route
 unless GetStageDone FNV_DLC03WQ01 13 == 1 | check until 10 GetStageDone FNV_DLC03WQ01 13 == 1 | FNV_DLC03WQ01 stage 13: the route
 unless GetStageDone FNV_DLC03WQ01 13 == 1 | run setstage FNV_DLC03WQ01 13
 check until 10 GetStageDone FNV_DLC03WQ01 13 == 1 | FNV_DLC03WQ01 stage 13
 check errors | FNV_DLC03WQ01 stage 13
 # stage 99 route talk: info 010062F5
+unless GetStageDone FNV_DLC03WQ01 99 == 1 | check run player.setav TES4Speech 100 | FNV_DLC03WQ01 stage 99: the route
 unless GetStageDone FNV_DLC03WQ01 99 == 1 | unless {BrokenSteel.esm:01003B49}.GetDisabled == 0 | check run setstage FNV_DLC03WQ01 3 | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 99 == 1 | unless {BrokenSteel.esm:01003B49}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 99 == 1 | unless {BrokenSteel.esm:01003B49}.GetDisabled == 0 | check run {BrokenSteel.esm:01003B49}.enable | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 99 == 1 | check run player.moveto {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 99 == 1 | check wait 5 | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 99 == 1 | check look {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
-unless GetStageDone FNV_DLC03WQ01 99 == 1 | check talk 30 {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
+unless GetStageDone FNV_DLC03WQ01 99 == 1 | check talk 30 {BrokenSteel.esm:01003B49} Split Jack | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 99 == 1 | check look {BrokenSteel.esm:01003B49} | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 99 == 1 | check steer 20 {BrokenSteel.esm:01003B49} They're not going to pay you to protect something they're giving away for free. | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
 unless GetStageDone FNV_DLC03WQ01 99 == 1 | check heard 60 Split Jack 010062F5 | FNV_DLC03WQ01 stage 99: talk 1 with Split Jack
@@ -119,13 +108,14 @@ check errors | FNV_DLC03WQ01 stage 101
 # stage 150 route talk: info 01003B27
 # stage 150 else talk: info 01003B23
 # stage 150 else talk: info 01003B18
+unless GetStageDone FNV_DLC03WQ01 150 == 1 | unless GetStageDone FNV_DLC03WQ01 100 == 1 | check run setstage FNV_DLC03WQ01 100 | FNV_DLC03WQ01 stage 150: the route
 unless GetStageDone FNV_DLC03WQ01 150 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 150 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 150 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run {BrokenSteel.esm:01008BF2}.enable | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 150 == 1 | check run player.moveto {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 150 == 1 | check wait 5 | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 150 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 150 == 1 | check talk 30 {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 150 == 1 | check talk 30 {BrokenSteel.esm:01003B53} Officer Lepelletier | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 150 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 150 == 1 | check steer 20 {BrokenSteel.esm:01003B53} What do you mean you'll make "arrangements"? || I want my money, and I want it now. || You're not trying to stiff me, are you? >> A guy named Split Jack. Not to worry. He's dead now. || A guy named Split Jack. Not to worry. I sent him and his gang packing. || I killed the ringleader. You owe me big time, lady. || I dealt with the ringleader. They're gone now. You owe me big time, lady. | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 150 == 1 | check heard 60 Officer Lepelletier 01003B27,01003B23,01003B18 | FNV_DLC03WQ01 stage 150: talk 1 with Officer Lepelletier
@@ -135,13 +125,15 @@ unless GetStageDone FNV_DLC03WQ01 150 == 1 | run setstage FNV_DLC03WQ01 150
 check until 10 GetStageDone FNV_DLC03WQ01 150 == 1 | FNV_DLC03WQ01 stage 150
 check errors | FNV_DLC03WQ01 stage 150
 # stage 160 route talk: info 01006B21
+unless GetStageDone FNV_DLC03WQ01 160 == 1 | unless GetStageDone FNV_DLC03WQ01 100 == 1 | check run setstage FNV_DLC03WQ01 100 | FNV_DLC03WQ01 stage 160: the route
+unless GetStageDone FNV_DLC03WQ01 160 == 1 | unless GetStageDone FNV_DLC03WQ01 101 == 1 | check run setstage FNV_DLC03WQ01 101 | FNV_DLC03WQ01 stage 160: the route
 unless GetStageDone FNV_DLC03WQ01 160 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 160 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 160 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run {BrokenSteel.esm:01008BF2}.enable | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 160 == 1 | check run player.moveto {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 160 == 1 | check wait 5 | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 160 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 160 == 1 | check talk 30 {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 160 == 1 | check talk 30 {BrokenSteel.esm:01003B53} Officer Lepelletier | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 160 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 160 == 1 | check steer 20 {BrokenSteel.esm:01003B53} The protection contract costs a mere 200 caps per week. >> Yeah, I killed him. But I'm here to set up a "protection" deal with the gang. | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 160 == 1 | check heard 60 Officer Lepelletier 01006B21 | FNV_DLC03WQ01 stage 160: talk 1 with Officer Lepelletier
@@ -152,13 +144,16 @@ check until 10 GetStageDone FNV_DLC03WQ01 160 == 1 | FNV_DLC03WQ01 stage 160
 check errors | FNV_DLC03WQ01 stage 160
 # stage 170 route talk: info 01006B25
 # stage 170 else talk: info 01006B22
+unless GetStageDone FNV_DLC03WQ01 170 == 1 | unless GetStageDone FNV_DLC03WQ01 100 == 1 | check run setstage FNV_DLC03WQ01 100 | FNV_DLC03WQ01 stage 170: the route
+unless GetStageDone FNV_DLC03WQ01 170 == 1 | unless GetStageDone FNV_DLC03WQ01 101 == 1 | check run setstage FNV_DLC03WQ01 101 | FNV_DLC03WQ01 stage 170: the route
+unless GetStageDone FNV_DLC03WQ01 170 == 1 | check run player.setav TES4Speech 100 | FNV_DLC03WQ01 stage 170: the route
 unless GetStageDone FNV_DLC03WQ01 170 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 170 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 170 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run {BrokenSteel.esm:01008BF2}.enable | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 170 == 1 | check run player.moveto {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 170 == 1 | check wait 5 | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 170 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
-unless GetStageDone FNV_DLC03WQ01 170 == 1 | check talk 30 {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
+unless GetStageDone FNV_DLC03WQ01 170 == 1 | check talk 30 {BrokenSteel.esm:01003B53} Officer Lepelletier | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 170 == 1 | check look {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 170 == 1 | check steer 20 {BrokenSteel.esm:01003B53} Not good enough. 500 caps now, and more when I say it's time for more. || It's a deal. I'll call off the attacks. >> Pay 500 caps now, and I'll call off the attacks. || Yeah, I killed him. But I'm here to set up a "protection" deal with the gang. | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 170 == 1 | check heard 60 Officer Lepelletier 01006B25,01006B22 | FNV_DLC03WQ01 stage 170: talk 1 with Officer Lepelletier
@@ -173,6 +168,8 @@ unless GetStageDone FNV_DLC03WQ01 200 == 1 | run setstage FNV_DLC03WQ01 200
 check until 10 GetStageDone FNV_DLC03WQ01 200 == 1 | FNV_DLC03WQ01 stage 200
 check errors | FNV_DLC03WQ01 stage 200
 # stage 255 route kill: object script DLC03LepelletierScript
+unless GetStageDone FNV_DLC03WQ01 255 == 1 | check run player.moveto {BrokenSteel.esm:01003B53} | FNV_DLC03WQ01 stage 255: the route
+unless GetStageDone FNV_DLC03WQ01 255 == 1 | check settle 5 | FNV_DLC03WQ01 stage 255: the route
 unless GetStageDone FNV_DLC03WQ01 255 == 1 | check run {BrokenSteel.esm:01003B53}.kill | FNV_DLC03WQ01 stage 255: the route
 unless GetStageDone FNV_DLC03WQ01 255 == 1 | check until 10 GetStageDone FNV_DLC03WQ01 255 == 1 | FNV_DLC03WQ01 stage 255: the route
 unless GetStageDone FNV_DLC03WQ01 255 == 1 | run setstage FNV_DLC03WQ01 255

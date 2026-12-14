@@ -86,6 +86,12 @@ unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Orde
 unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_BrickDead == 1 | FNV_MS18 stage 100: the route
 unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_BrickDead == 1 | check run setpqv FNV_MS18 BrickDead 1 | FNV_MS18 stage 100: the route
 unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_BrickDead == 1 | check run set TES4QVar_MS18_BrickDead to 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_ButcherDead == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_ButcherDead == 1 | check run setpqv FNV_MS18 ButcherDead 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_ButcherDead == 1 | check run set TES4QVar_MS18_ButcherDead to 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_DonDead == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_DonDead == 1 | check run setpqv FNV_MS18 DonDead 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_DonDead == 1 | check run set TES4QVar_MS18_DonDead to 1 | FNV_MS18 stage 100: the route
 unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_Order == 1 | FNV_MS18 stage 100: the route
 unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check run setpqv FNV_MS18 Order 1 | FNV_MS18 stage 100: the route
 unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check run set TES4QVar_MS18_Order to 1 | FNV_MS18 stage 100: the route

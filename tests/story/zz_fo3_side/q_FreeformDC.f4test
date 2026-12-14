@@ -88,6 +88,7 @@ check errors | FNV_FreeformDC stage 18
 # stage 19 else talk: info 0002528C
 # stage 19 else talk: info 0002528D
 unless GetStageDone FNV_FreeformDC 19 == 1 | unless GetStageDone FNV_FreeformDC 11 == 1 | check run setstage FNV_FreeformDC 11 | FNV_FreeformDC stage 19: the route
+unless GetStageDone FNV_FreeformDC 19 == 1 | unless GetStageDone FNV_FreeformDC 13 == 1 | check run setstage FNV_FreeformDC 13 | FNV_FreeformDC stage 19: the route
 unless GetStageDone FNV_FreeformDC 19 == 1 | unless GetStageDone FNV_FreeformDC 18 == 1 | check run setstage FNV_FreeformDC 18 | FNV_FreeformDC stage 19: the route
 unless GetStageDone FNV_FreeformDC 19 == 1 | unless GetStageDone FNV_FreeformDC 15 == 1 | check run setstage FNV_FreeformDC 15 | FNV_FreeformDC stage 19: the route
 unless GetStageDone FNV_FreeformDC 19 == 1 | unless {Fallout3.esm:00015501}.GetDisabled == 0 | check run {Fallout3.esm:00015501}.enable | FNV_FreeformDC stage 19: talk 1 with Paladin Hoss

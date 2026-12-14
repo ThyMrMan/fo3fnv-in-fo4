@@ -5,6 +5,7 @@ unless GetQuestRunning FNV_DLC04FF06 == 1 | run startquest FNV_DLC04FF06
 check until 10 GetQuestRunning FNV_DLC04FF06 == 1 | FNV_DLC04FF06 start
 check errors | FNV_DLC04FF06 start
 # stage 50 route talk: info 01009B51
+unless GetStageDone FNV_DLC04FF06 50 == 1 | unless player.GetItemCount 0000000F >= 1000 | check run player.additem 0000000F 1000 | FNV_DLC04FF06 stage 50: the route
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check run player.moveto {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check wait 5 | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check look {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 50: talk 1 with Plik

@@ -340,15 +340,15 @@ def rows_now(bridge: Bridge) -> tuple:
 
 def steer(bridge: Bridge, rest: str, timed, each, again) -> None:
     """`[seconds] <ref> <wanted || ...> >> <guides || ...>`: picks a wanted prompt once one is listed, else the first
-    listed guide (nearest first), each once, until a wanted one is picked; a talk that ends before that is opened
-    again (`again(ref)`, TALK_AGAIN times). The seconds count, as `choose`'s, from each list shown. With NOTHING
+    listed guide (nearest first), each once a talk, until a wanted one is picked; a talk that ends before that is
+    opened again (`again(ref)`, TALK_AGAIN times), the guide picked last now tried last. The seconds count, as `choose`'s, from each list shown. With NOTHING
     wanted too, an ended talk or a list offering none is fine.
     See: docs/fork/fo4_test_layers_plan.md#steer
     """
     seconds, text = timed(rest)
     target, _, text = text.partition(' ')
     goals, guides = ([p for p in part.split(' || ') if p] for part in (text + GUIDES).split(GUIDES)[:2])
-    optional, goals = NOTHING in goals, [p for p in goals if p != NOTHING]
+    optional, goals, every, last = NOTHING in goals, [p for p in goals if p != NOTHING], guides, ''
     start = seen = time.time()
     deadline, listed, talks = start + seconds, [], TALK_AGAIN
     while time.time() <= deadline:
@@ -359,7 +359,7 @@ def steer(bridge: Bridge, rest: str, timed, each, again) -> None:
         if row >= 0 and pick(bridge, row - int(read(bridge, ROWS + '.top')), rows):
             if words in goals:
                 return
-            guides = [p for p in guides if plain(p) != plain(words)]
+            guides, last = [p for p in guides if plain(p) != plain(words)], words
             start = now
         if row >= 0 or not rows and now < start + EMPTY_WAIT:
             deadline = now + seconds
@@ -370,6 +370,7 @@ def steer(bridge: Bridge, rest: str, timed, each, again) -> None:
             print('    the talk ended first: talking again', flush=True)
             again(target)
             talks, start = talks - 1, time.time()
+            guides = sorted(every, key=lambda p: plain(p) == plain(last))
             seen, deadline = start, start + seconds
         time.sleep(0.5)
     if optional:

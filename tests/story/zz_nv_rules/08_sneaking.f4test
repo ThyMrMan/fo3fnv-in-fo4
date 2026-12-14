@@ -1,8 +1,35 @@
 # D54 (fo4_found_differences.md): FalloutNV.exe hides a cloaked actor fully at any magnitude, Fallout4.exe only at
-# 100, so the Stealth Boy (043E94) gives 100. D57: the player hides on the Sneak skill, not on 5 x Agility.
-# Trudy (104C6D) watches the player sneaking beside her. The Sneak 100 answer depends on light and distance, so it
-# is printed, not checked. Controls: she sees the player standing, and sneaking at Sneak 0; if either fails, the
-# Stealth Boy check says nothing.
+# 100, so the Stealth Boy (043E94) gives 100. Trudy (104C6D) watches the player, standing a step away. She is held in
+# place and turned to face them: an actor sees only inside a 190 degree cone, and in two runs she faced away
+# (fallout_detection.md#ours). Control: she sees the player before the Stealth Boy; if that fails, the rest says
+# nothing. The `run ... GetDetected` lines print her sight and sound values.
+case stealth_boy
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 100000
+run player.restoreav health 100000
+run player.moveto {FalloutNV.esm:104C6D}
+wait 3
+ready 120
+run {FalloutNV.esm:104C6D}.cf "Actor.SetRestrained" true
+press 0.4 S
+wait 1
+turn {FalloutNV.esm:104C6D} player
+check until 20 {FalloutNV.esm:104C6D}.GetDetected player == 1 | D54 control: Trudy sees the player standing
+run {FalloutNV.esm:104C6D}.GetDetected player
+run player.additem {FalloutNV.esm:043E94} 1
+run player.equipitem {FalloutNV.esm:043E94}
+wait 3
+check expect player.GetAV Invisibility >= 100 | D54 a Stealth Boy hides fully (its own 75 would not)
+turn {FalloutNV.esm:104C6D} player
+check until 20 {FalloutNV.esm:104C6D}.GetDetected player == 0 | D54 Trudy loses the cloaked player
+run {FalloutNV.esm:104C6D}.GetDetected player
+end
+
+# D57: the player hides on the Sneak skill, not on 5 x Agility. At Sneak 0 nothing is taken off what Trudy sees, so
+# she keeps seeing the sneaking player. Sneak 100 takes off up to 50, but only as far as it is dark, so that answer is
+# printed, not checked: her sight value should be lower than at Sneak 0.
 case sneaking
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -12,21 +39,23 @@ run player.restoreav health 100000
 run player.moveto {FalloutNV.esm:104C6D}
 wait 3
 ready 120
+run {FalloutNV.esm:104C6D}.cf "Actor.SetRestrained" true
+press 0.4 S
+wait 1
+turn {FalloutNV.esm:104C6D} player
 run player.setav TES4Sneak 0
 check until 10 player.GetAV TES4Sneak == 0 | D57 control: Sneak 0
-check until 20 {FalloutNV.esm:104C6D}.GetDetected player == 1 | D54 control: Trudy sees the player standing
+check until 20 {FalloutNV.esm:104C6D}.GetDetected player == 1 | D57 control: Trudy sees the player standing
 run player.cf "Actor.StartSneaking"
-check until 10 player.IsSneaking == 1 | D54 control: the player sneaks
+check until 10 player.IsSneaking == 1 | D57 control: the player sneaks
 wait 5
-check expect {FalloutNV.esm:104C6D}.GetDetected player == 1 | D57 control: at Sneak 0 beside her she still sees the player
+turn {FalloutNV.esm:104C6D} player
+check until 10 {FalloutNV.esm:104C6D}.GetDetected player == 1 | D57 at Sneak 0 she still sees the player
+run {FalloutNV.esm:104C6D}.GetDetected player
 run player.setav TES4Sneak 100
 wait 10
-unmet expect {FalloutNV.esm:104C6D}.GetDetected player < 0 | measured: seen at Sneak 100 beside her (1 seen, 0 hidden)
+run {FalloutNV.esm:104C6D}.GetDetected player
+unmet expect {FalloutNV.esm:104C6D}.GetDetected player < 0 | measured: seen at Sneak 100 (1 seen, 0 hidden)
 run player.setav TES4Sneak 0
-check until 15 {FalloutNV.esm:104C6D}.GetDetected player == 1 | D54 control: seen again at Sneak 0
-run player.additem {FalloutNV.esm:043E94} 1
-run player.equipitem {FalloutNV.esm:043E94}
-wait 3
-check expect player.GetAV Invisibility >= 100 | D54 a Stealth Boy hides fully (its own 75 would not)
-check until 20 {FalloutNV.esm:104C6D}.GetDetected player == 0 | D54 Trudy loses the cloaked player
+check until 15 {FalloutNV.esm:104C6D}.GetDetected player == 1 | D57 control: seen again at Sneak 0
 end

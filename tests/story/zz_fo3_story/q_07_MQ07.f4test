@@ -192,6 +192,8 @@ check errors | FNV_MQ07 stage 90
 # stage 155 route talk: info 00071678
 # stage 155 else talk: info 0007167B
 unless GetStageDone FNV_MQ07 155 == 1 | unless GetStage FNV_MQ07 >= 40 | check run setstage FNV_MQ07 40 | FNV_MQ07 stage 155: the route
+unless GetStageDone FNV_MQ07 155 == 1 | unless GetGlobalValue TES4QVar_MQ07_SlaverNear >= 1 | check run setpqv FNV_MQ07 SlaverNear 1 | FNV_MQ07 stage 155: the route
+unless GetStageDone FNV_MQ07 155 == 1 | unless GetGlobalValue TES4QVar_MQ07_SlaverNear >= 1 | check run set TES4QVar_MQ07_SlaverNear to 1 | FNV_MQ07 stage 155: the route
 unless GetStageDone FNV_MQ07 155 == 1 | check run player.setav TES4Speech 100 | FNV_MQ07 stage 155: the route
 unless GetStageDone FNV_MQ07 155 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check run player.moveto {Fallout3.esm:00030D0A} | FNV_MQ07 stage 155: talk 1 with Forty
 unless GetStageDone FNV_MQ07 155 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check wait 5 | FNV_MQ07 stage 155: talk 1 with Forty
@@ -232,6 +234,8 @@ check until 10 GetStageDone FNV_MQ07 160 == 1 | FNV_MQ07 stage 160
 check errors | FNV_MQ07 stage 160
 # stage 170 route wait: info 0003318E
 unless GetStageDone FNV_MQ07 170 == 1 | unless GetStage FNV_MQ07 >= 45 | check run setstage FNV_MQ07 45 | FNV_MQ07 stage 170: the route
+unless GetStageDone FNV_MQ07 170 == 1 | unless GetGlobalValue TES4QVar_MQ07_SlaverNear >= 1 | check run setpqv FNV_MQ07 SlaverNear 1 | FNV_MQ07 stage 170: the route
+unless GetStageDone FNV_MQ07 170 == 1 | unless GetGlobalValue TES4QVar_MQ07_SlaverNear >= 1 | check run set TES4QVar_MQ07_SlaverNear to 1 | FNV_MQ07 stage 170: the route
 unless GetStageDone FNV_MQ07 170 == 1 | check until 10 GetStageDone FNV_MQ07 170 == 1 | FNV_MQ07 stage 170: the route
 unless GetStageDone FNV_MQ07 170 == 1 | run setstage FNV_MQ07 170
 check until 10 GetStageDone FNV_MQ07 170 == 1 | FNV_MQ07 stage 170
