@@ -3404,8 +3404,10 @@ challenge leave the list
 `07_speech_challenge`):** after the loss the menu that offered the challenge
 came back without it, and "Never mind..." could be picked.
 
-Open: Jericho never said that choice's line (0001E085) in 60 s; cause not
-known.
+Jericho does answer it (2026-12-14, `fo3_mechanics` of `2026-12-14_154505`):
+CleanroomDialogue.log has his slot answering "Never mind..." and him talking for
+about 2 s, then the topic list. The check failed because his line (0001E085) has
+no script and so writes no trace; it now checks the list that follows.
 
 The change: a lost FO3 challenge whose failure line has no Follow Ups, Choices
 or Goodbye goes back to the menu that offered it, the Say Once challenge gone;
