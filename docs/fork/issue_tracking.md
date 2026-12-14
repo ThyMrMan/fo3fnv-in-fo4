@@ -26,6 +26,7 @@ status is kept.
 
 | Label | Means | Who moves it on |
 |---|---|---|
+| `status:planned` | A bigger feature, not started | The user, by asking for it |
 | `status:lead` | Suspected, not seen in game | Whoever confirms or rules it out |
 | `status:open` | Confirmed, cause unknown | Whoever finds the cause |
 | `status:ready` | Cause known, can be fixed | The session that takes it |
@@ -38,6 +39,10 @@ status is kept.
 **Merging doesn't close an issue; an in-game pass does.** A fix that fails in
 game goes back to `status:open` with what the run showed. Something that turns
 out not to differ is closed as "not planned" with the evidence.
+
+Planned features also carry `enhancement`. Don't start one on your own, however
+many votes it has. When the user picks one, open a `status:ready` issue for each
+piece that can be merged alone, and link it from the feature's list.
 
 ## <a id="labels"></a>Other labels
 
@@ -91,6 +96,7 @@ file in your scratchpad and pass it with `--body-file`.
 | To | Run |
 |---|---|
 | See what can be taken | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:ready` |
+| See the planned features | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:planned` |
 | See what waits on the user | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:needs-you` |
 | See what the next build brings | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:merged` |
 | See what to test | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:built` |
