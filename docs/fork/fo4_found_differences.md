@@ -1827,7 +1827,7 @@ console; reading in combat has no case
 **What differs:** FO3 skill books give 3 points in ours, 1 in Fallout 3:
 Fallout3.esm sets no `fBookPerkBonus` (checked in the export), so
 `readables.py:61` falls back to 3.0. Reading in combat works in ours; FNV
-refuses and keeps the book. No "Speech increased by 3" message, no Books Read
+and FO3 refuse and keep the book. No "Speech increased by 3" message, no Books Read
 count. Doc note: `fo4_spikes.md` (HasPerk read as without the perk) is stale,
 `fo4_pipeline.md` has the current rule
 
@@ -1837,8 +1837,9 @@ count. Doc note: `fo4_spikes.md` (HasPerk read as without the perk) is stale,
 
 **Status on 2026-12-13:** points fixed and built, `skill_book` passed in game
 on FO3 after its case fix (`export_index.setting`, falls back to 1.0: FO3's 16
-skill books give 1, FNV's 17 keep 3; [pipeline](fo4_pipeline.md#skill-books));
-combat reading, message and count open
+skill books give 1, FNV's 17 keep 3; [pipeline](fo4_pipeline.md#skill-books)).
+Combat refusal, message and Books Read count fixed in code 2026-12-14
+(`F3NV_SkillBook`, not built or played; [ours](../reference/fallout_skill_books.md#ours))
 
 **Mechanism and levers:** Lever: —
 

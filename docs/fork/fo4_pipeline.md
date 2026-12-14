@@ -5668,7 +5668,10 @@ vanilla's 327 books, every magazine; Advance Actor Value and Add Spell are
 on none. A perk is added once per book record, so it cannot count copies:
 not a true equivalent. A skill book instead runs `F3NV_SkillBook`
 (ObjectReference's OnRead, raised on every read): the helper
-plugin's skill actor value + 3, and the copy removed. Comprehension (built, not played): each FNV perk with an Adjust Book Skill Points (11) Add Value effect is a `BonusPerks` entry on its own converted perk, adding its value when the player has it.
+plugin's skill actor value + 3, and the copy removed. In combat it refuses
+and keeps the book, as both games do, and a read shows "Speech increased by
+3" and counts towards Books Read ([rules](../reference/fallout_skill_books.md#ours),
+in code 2026-12-14, not built or played). Comprehension (built, not played): each FNV perk with an Adjust Book Skill Points (11) Add Value effect is a `BonusPerks` entry on its own converted perk, adding its value when the player has it.
 
 <a id="talking-activators"></a>**Talking activators** (`spike/talking_activators.py`,
 built 2026-10-31, not yet played). FNV's intercoms, loudspeakers and
