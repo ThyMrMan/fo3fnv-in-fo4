@@ -383,7 +383,7 @@ and `F3NV.dll` 15.
 | Nadine (DLC04MQ03), Obadiah (DLC04FF02) | they open with a greeting the test had no reply to | [replies to greetings](fo4_test_layers_plan.md#greeting-replies), tried last; 202 talks in 50 cases get them |
 | Kenny (DLC04FF04) | `movedIn` missing | set; he may still run off mid-talk |
 | `companion_charisma` (D72) | a teammate fights only who fights the player or them, so Boone ignored Doc Mitchell | Doc attacks the player first |
-| `stealth_boy`, `sneaking` (D54, D57) | Trudy faced away from the player | held in place and [turned](fo4_story_tests.md#turn) to them; the Stealth Boy is used standing |
+| `stealth_boy`, `sneaking` (D54, D57) | Trudy had walked out of the saloon | held, brought to the player and [turned](fo4_story_tests.md#turn) to them; the Stealth Boy is used standing |
 | `mine_disarm`, both games (D73) | no case | new: a live mine pays 5 XP, the player's own pays none |
 
 ## <a id="round-3"></a>Round 3: by hand (two sittings)

@@ -1,7 +1,7 @@
 # D54 (fo4_found_differences.md): FalloutNV.exe hides a cloaked actor fully at any magnitude, Fallout4.exe only at
-# 100, so the Stealth Boy (043E94) gives 100. Trudy (104C6D) watches the player, standing a step away. She is held in
-# place and turned to face them: an actor sees only inside a 190 degree cone, and in two runs she faced away
-# (fallout_detection.md#ours). Control: she sees the player before the Stealth Boy; if that fails, the rest says
+# 100, so the Stealth Boy (043E94) gives 100. Trudy (104C6D) watches the player. In two runs she had walked out of the
+# saloon, so she is held first, then brought to the player and turned to face them: an actor sees only inside a 190
+# degree cone (fallout_detection.md#ours). Control: she sees the player before the Stealth Boy; if not, the rest says
 # nothing. The `run ... GetDetected` lines print her sight and sound values.
 case stealth_boy
 load f3nvtest_vcg02_trudy_male
@@ -13,8 +13,8 @@ run player.moveto {FalloutNV.esm:104C6D}
 wait 3
 ready 120
 run {FalloutNV.esm:104C6D}.cf "Actor.SetRestrained" true
-press 0.4 S
-wait 1
+run {FalloutNV.esm:104C6D}.moveto player
+wait 3
 turn {FalloutNV.esm:104C6D} player
 check until 20 {FalloutNV.esm:104C6D}.GetDetected player == 1 | D54 control: Trudy sees the player standing
 run {FalloutNV.esm:104C6D}.GetDetected player
@@ -29,7 +29,7 @@ end
 
 # D57: the player hides on the Sneak skill, not on 5 x Agility. At Sneak 0 nothing is taken off what Trudy sees, so
 # she keeps seeing the sneaking player. Sneak 100 takes off up to 50, but only as far as it is dark, so that answer is
-# printed, not checked: her sight value should be lower than at Sneak 0.
+# printed, not checked: the saloon is bright, so her sight value barely moves and her sound value drops (-10 to -20).
 case sneaking
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -40,8 +40,8 @@ run player.moveto {FalloutNV.esm:104C6D}
 wait 3
 ready 120
 run {FalloutNV.esm:104C6D}.cf "Actor.SetRestrained" true
-press 0.4 S
-wait 1
+run {FalloutNV.esm:104C6D}.moveto player
+wait 3
 turn {FalloutNV.esm:104C6D} player
 run player.setav TES4Sneak 0
 check until 10 player.GetAV TES4Sneak == 0 | D57 control: Sneak 0
