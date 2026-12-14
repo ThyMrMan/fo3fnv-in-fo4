@@ -119,11 +119,14 @@ wait 3                                                # Fallout 4 Tab on its "Op
 end
 
 case cg04_control_pod
+run player.modav health 1000                          # the guards and radroaches on the way, as in cg04_hall
 run player.moveto {Fallout3.esm:0B7E80}               # down the stairs his desk opened (the walk from the terminal
 wait 2                                                # stops at the desk's edge; placed here, the player lands below)
 walk 60 {Fallout3.esm:05396D} 80                      # the tunnel's hinged door (open already if cg04_atrium opened it)
 unless {Fallout3.esm:05396D}.GetOpenState == 1 | activate {Fallout3.esm:05396D}
 wait 2
+run {Fallout3.esm:060C8E}.kill player                 # the tunnel's radroach, which a player shoots: it can stand in the
+wait 1                                                # narrow hall and hold the walk until it has killed them (2026-12-14)
 walk 120 {Fallout3.esm:052196} 80                     # along the hall to its load door into Vault101a
 activate {Fallout3.esm:052196}
 wait 3
@@ -139,6 +142,8 @@ walk 120 {Fallout3.esm:0230E4} 100                    # to her: CG04AmataSayGood
 menu 120 DialogueMenu                                 # Amata's force greet
 until 60 GetStageDone FNV_CG04 145 == 1               # her GREETING's end: the exit unlocks
 bye
+run player.restoreav health 2000
+run player.modav health -1000
 end
 
 case cg04_exit
