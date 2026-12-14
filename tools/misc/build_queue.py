@@ -37,16 +37,12 @@ def render() -> Table:
     table.add_column("PID", justify="right", no_wrap=True)
     table.add_column("Command")
     if running:
-        replaced = running.get("replaced_by")
-        state = f"[yellow]replaced by {replaced}" if replaced else "[bold green]running"
-        table.add_row("", state, _since(running.get("started")),
+        table.add_row("", "[bold green]running", _since(running.get("started")),
                       str(running["pid"]), running.get("label", "?"))
     else:
         table.add_row("", "[dim]idle", "", "", "[dim]nothing running")
     for n, ticket in enumerate(queued, 1):
-        replaced = ticket.get("replaced_by")
-        state = f"[yellow]replaced by {replaced}" if replaced else "waiting"
-        table.add_row(str(n), state, _since(ticket.get("queued")),
+        table.add_row(str(n), "waiting", _since(ticket.get("queued")),
                       str(ticket["pid"]), ticket.get("label", "?"))
     return table
 

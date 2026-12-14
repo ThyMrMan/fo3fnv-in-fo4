@@ -1,6 +1,6 @@
 """The source game's files behind an export: its Data folder and plugin, as asset_convert's source registry knows
 them (export/FalloutNV.esm: the New Vegas install's Data; export/Fallout3.esm: Fallout 3's; export/<mod>: a mod
-`convert.py --import-mod` imported, its plugin under the mod's _source).
+`tes4_export --import-mod` imported, its plugin under the mod's _source).
 
 See: docs/fork/fo4_pipeline.md#source-plugin
 """

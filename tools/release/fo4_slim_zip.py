@@ -24,8 +24,8 @@ from fo4_import import crit_meter
 from fo4_import.casino import movie
 from fo4_import.pipeline.code_tag import ROOT, imported, module_file
 
-#: The app, convert.py, and the modules fo4_import.app.stages runs with -m.
-ENTRIES = ('fo4_app', 'convert', 'fo4_import.helpers_plugin', 'fo4_import.spike.facegen',
+#: The app and the modules fo4_import.app.stages runs with -m.
+ENTRIES = ('fo4_app', 'tes4_export.__main__', 'fo4_import.helpers_plugin', 'fo4_import.spike.facegen',
            'fo4_import.pipeline.build_plan', 'fo4_import.app.runtime_dll', 'fo4_import.classic_look',
            'fo4_import.pipeline.run', 'tools.validate.fo4_ref_check', 'tools.validate.fo4_check',
            'tools.validate.fo4_install_check', 'tools.release.machine_benchmark')
