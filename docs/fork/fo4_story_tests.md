@@ -222,6 +222,11 @@ laptop over SSH with `tools/live/fo4_laptop.py`:
   it). After that neither command could start, and no push could repair it.
   Sending needs only the laptop's `tar`. If a checkout is ever left like that
   again, `send(..., fresh=True)` sends all of it without asking.
+- <a id="push-list"></a>**Each push has its own file list (2026-12-14,
+  #130).** `tar` reads the list while it sends. It was one fixed file in the
+  temp folder, and `tests/test_fo4_laptop.py` wrote it too: run during a mod
+  copy, it ended the push with "Couldn't visit directory" and the queue with
+  it. The list now has a temp folder of its own, deleted after the push.
 
 ### <a id="relaunch"></a>Runs that stop themselves (built 2026-11-30)
 

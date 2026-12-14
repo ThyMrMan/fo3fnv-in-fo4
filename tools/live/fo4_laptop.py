@@ -29,6 +29,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -136,6 +137,22 @@ def has_checkout(cfg: dict) -> bool:
     return b'yes' in done.stdout
 
 
+def send_files(cfg: dict, local_root: Path, remote_root: str, rels: list) -> None:
+    """Sends `rels` under `local_root` as one tar stream, from a file list of this push's own.
+    See: docs/fork/fo4_story_tests.md#push-list
+    """
+    with tempfile.TemporaryDirectory(prefix='f3nv_push_') as folder:
+        listing = Path(folder) / 'files.txt'
+        listing.write_text('\n'.join(rels) + '\n', encoding='utf-8')
+        pack = subprocess.Popen([TAR, '-c', '-f', '-', '-C', str(local_root), '-T', str(listing)],
+                                stdout=subprocess.PIPE)
+        unpack = subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], '(if not exist "%s" mkdir "%s") & %s -x -f - -C "%s"'
+                                 % (remote_root, remote_root, REMOTE_TAR, remote_root)], stdin=pack.stdout)
+        pack.stdout.close()
+        if pack.wait() or unpack.returncode:
+            raise SystemExit('sending %s failed' % local_root)
+
+
 def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple = (), fresh: bool = False,
          earlier: list = ()) -> None:
     """Sends the `rels` under `local_root` that differ on the test machine (all of them when `fresh`),
@@ -148,15 +165,7 @@ def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple
     changed = [r for r in local if r not in there or there[r][0] != local[r][0] or there[r][1] < local[r][1]]
     stale = [r for r in there if r not in local]
     if changed:
-        listing = Path(os.environ.get('TEMP', '.')) / 'f3nv_push.txt'
-        listing.write_text('\n'.join(changed) + '\n', encoding='utf-8')
-        pack = subprocess.Popen([TAR, '-c', '-f', '-', '-C', str(local_root), '-T', str(listing)],
-                                stdout=subprocess.PIPE)
-        unpack = subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], '(if not exist "%s" mkdir "%s") & %s -x -f - -C "%s"'
-                                 % (remote_root, remote_root, REMOTE_TAR, remote_root)], stdin=pack.stdout)
-        pack.stdout.close()
-        if pack.wait() or unpack.returncode:
-            raise SystemExit('sending %s failed' % local_root)
+        send_files(cfg, local_root, remote_root, changed)
     if stale:
         ask(cfg, stale, 'remove', '--root', remote_root)
     size = sum(local[r][0] for r in changed)
