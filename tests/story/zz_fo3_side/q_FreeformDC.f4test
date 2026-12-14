@@ -15,7 +15,7 @@ unless GetStageDone FNV_FreeformDC 11 == 1 | check wait 5 | FNV_FreeformDC stage
 unless GetStageDone FNV_FreeformDC 11 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 11 == 1 | check talk 30 {Fallout3.esm:00015501} Paladin Hoss | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 11 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
-unless GetStageDone FNV_FreeformDC 11 == 1 | check steer 20 {Fallout3.esm:00015501} I've heard enough. Let's go get your man. >> 100 caps? How much is really in it for me? || What's in it for me? || What sort of exercise were you doing out here? || Is the initiate still alive? || What's happening here? | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 11 == 1 | check steer 20 {Fallout3.esm:00015501} I've heard enough. Let's go get your man. >> 100 caps? How much is really in it for me? || What's in it for me? || What sort of exercise were you doing out here? || Is the initiate still alive? || What's happening here? || Fuck off, boy scout. I'm not here to help you. || I'm sorry, I can't help you. | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 11 == 1 | check heard 60 Paladin Hoss 0002527C,0002527D | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 11 == 1 | check bye | FNV_FreeformDC stage 11: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 11 == 1 | check until 10 GetStageDone FNV_FreeformDC 11 == 1 | FNV_FreeformDC stage 11: the route
@@ -29,7 +29,7 @@ unless GetStageDone FNV_FreeformDC 12 == 1 | check wait 5 | FNV_FreeformDC stage
 unless GetStageDone FNV_FreeformDC 12 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 12 == 1 | check talk 30 {Fallout3.esm:00015501} Paladin Hoss | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 12 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
-unless GetStageDone FNV_FreeformDC 12 == 1 | check steer 20 {Fallout3.esm:00015501} I'm sorry, I can't help you. >> 100 caps? How much is really in it for me? || What's in it for me? || What sort of exercise were you doing out here? || Is the initiate still alive? || What's happening here? | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 12 == 1 | check steer 20 {Fallout3.esm:00015501} I'm sorry, I can't help you. >> 100 caps? How much is really in it for me? || What's in it for me? || What sort of exercise were you doing out here? || Is the initiate still alive? || What's happening here? || Fuck off, boy scout. I'm not here to help you. || I've heard enough. Let's go get your man. | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 12 == 1 | check heard 60 Paladin Hoss 00025270 | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 12 == 1 | check bye | FNV_FreeformDC stage 12: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 12 == 1 | check until 10 GetStageDone FNV_FreeformDC 12 == 1 | FNV_FreeformDC stage 12: the route
@@ -44,7 +44,7 @@ unless GetStageDone FNV_FreeformDC 13 == 1 | check wait 5 | FNV_FreeformDC stage
 unless GetStageDone FNV_FreeformDC 13 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 13 == 1 | check talk 30 {Fallout3.esm:00015501} Paladin Hoss | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 13 == 1 | check look {Fallout3.esm:00015501} | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
-unless GetStageDone FNV_FreeformDC 13 == 1 | check steer 20 {Fallout3.esm:00015501} 100 caps? How much is really in it for me? || What's in it for me? >> What sort of exercise were you doing out here? || Is the initiate still alive? || What's happening here? | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
+unless GetStageDone FNV_FreeformDC 13 == 1 | check steer 20 {Fallout3.esm:00015501} 100 caps? How much is really in it for me? || What's in it for me? >> What sort of exercise were you doing out here? || Is the initiate still alive? || What's happening here? || Fuck off, boy scout. I'm not here to help you. || I'm sorry, I can't help you. || I've heard enough. Let's go get your man. | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 13 == 1 | check heard 60 Paladin Hoss 0002527A,0002527B | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 13 == 1 | check bye | FNV_FreeformDC stage 13: talk 1 with Paladin Hoss
 unless GetStageDone FNV_FreeformDC 13 == 1 | check until 10 GetStageDone FNV_FreeformDC 13 == 1 | FNV_FreeformDC stage 13: the route
@@ -62,7 +62,7 @@ unless GetStageDone FNV_FreeformDC 14 == 1 | check wait 5 | FNV_FreeformDC stage
 unless GetStageDone FNV_FreeformDC 14 == 1 | check look {Fallout3.esm:0001993B} | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
 unless GetStageDone FNV_FreeformDC 14 == 1 | check talk 30 {Fallout3.esm:0001993B} Initiate Pek | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
 unless GetStageDone FNV_FreeformDC 14 == 1 | check look {Fallout3.esm:0001993B} | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
-unless GetStageDone FNV_FreeformDC 14 == 1 | check steer 20 {Fallout3.esm:0001993B} All right then, let's go. || Sure can. Here, just pull this back to clear the chamber. || Yeah, it's jammed good. I can't help you. >> No, I just wanted to look at it. || So, you're a representative of the mighty Brotherhood? Please. || Don't worry about that gun. Take one of mine. || Your gun is jammed? Can I take a look at it? || Calm down. I'm here to help. | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
+unless GetStageDone FNV_FreeformDC 14 == 1 | check steer 20 {Fallout3.esm:0001993B} All right then, let's go. || Sure can. Here, just pull this back to clear the chamber. || Yeah, it's jammed good. I can't help you. >> No, I just wanted to look at it. || So, you're a representative of the mighty Brotherhood? Please. || Don't worry about that gun. Take one of mine. || Your gun is jammed? Can I take a look at it? || Calm down. I'm here to help. || Don't worry about it. Just keep your head down and let's get out of here. || Let's get out of here, I don't have all day. | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
 unless GetStageDone FNV_FreeformDC 14 == 1 | check heard 60 Initiate Pek 00025275,0002527F,00025280 | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
 unless GetStageDone FNV_FreeformDC 14 == 1 | check bye | FNV_FreeformDC stage 14: talk 1 with Initiate Pek
 unless GetStageDone FNV_FreeformDC 14 == 1 | check until 10 GetStageDone FNV_FreeformDC 14 == 1 | FNV_FreeformDC stage 14: the route

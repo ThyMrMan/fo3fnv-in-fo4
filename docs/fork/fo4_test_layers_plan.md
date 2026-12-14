@@ -979,6 +979,13 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   (2026-12-14), the last one picked tried last: a notice box ended Desmond's
   talk (DLC04MQ02 10) right after the right pick, and the second talk could
   not pick it again.
+- <a id="greeting-replies"></a>**The replies to a greeting are the last guides**
+  (2026-12-14). Nadine (DLC04MQ03 50) and Obadiah Blackhall (DLC04FF02 10)
+  open with a greeting that has choices of its own, and the topic list comes
+  only after one is picked. No pick there leads to the wanted line by the
+  source's links, so the test had no guide for it and stopped. `Routes.intros`
+  adds them, and they are tried only when nothing nearer is listed. A talk
+  whose greeting alone may say the line gets none.
 - <a id="steer"></a>**`steer` replaced the `choose` steps of a route talk
   (2026-12-12).** The planner used to merge up to three ways to a line into
   one `choose A || B` per depth. Picks from different ways don't combine, and

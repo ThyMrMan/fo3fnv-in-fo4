@@ -112,10 +112,11 @@ def join(groups: dict, setter: dict, needs: str = '', skip: str = '') -> None:
     pointless (an enabler's, once its speaker is enabled), dropped when a line without one joins."""
     route = setter['route']
     talk = groups.setdefault(route['refs'][0], {'ref': route['refs'][0], 'name': route.get('name', ''),
-                                                'near': [], 'greeted': False, 'infos': [], 'needs': needs,
+                                                'near': [], 'intros': [], 'greeted': False, 'infos': [], 'needs': needs,
                                                 'skip': skip, 'enable': []})
     talk['skip'] = talk['skip'] and skip
     talk['near'] = [a + b for a, b in zip_longest(talk['near'], route.get('near', ()), fillvalue=[])]
+    talk['intros'] += route.get('intros', ())
     talk['greeted'] |= not route['prompts']
     talk['infos'] += [setter['info']] * (setter['info'] not in talk['infos'])
 
@@ -189,13 +190,15 @@ def enabling(game: str, route: dict) -> list:
 
 def steering(ref: str, talk: dict) -> list:
     """The `steer` step of `talk`: its wanted prompts (and `-`, nothing to pick, when a greeting may say a line),
-    then `>>` and the GUIDES nearest prompts leading to them; [] when its lines need no pick.
+    then `>>` and the GUIDES nearest prompts leading to them, last the replies to the speaker's greetings unless
+    nothing need be picked; [] when its lines need no pick.
     See: docs/fork/fo4_test_layers_plan.md#steer
     """
     if not talk['near']:
         return []
     goals = list(dict.fromkeys(talk['near'][0] + ['-'] * talk['greeted']))
-    guides = [p for p in dict.fromkeys(p for level in talk['near'][1:] for p in level) if p not in goals][:GUIDES]
+    levels = [*talk['near'][1:], [] if talk['greeted'] else talk['intros']]
+    guides = [p for p in dict.fromkeys(p for level in levels for p in level) if p not in goals][:GUIDES]
     return ['steer %d %s %s' % (CHOOSE_SECONDS, ref, ' >> '.join(' || '.join(p) for p in (goals, guides) if p))]
 
 

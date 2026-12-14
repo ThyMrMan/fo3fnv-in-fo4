@@ -380,6 +380,7 @@ and `F3NV.dll` 15.
 | Plik (DLC04FF06) | no 1,000 caps: they come from Fallout3.esm | the player gets them |
 | Desmond (DLC04MQ02) | a message box closed the talk after the right choice, which was then never offered again | [offered again, last](fo4_test_layers_plan.md#steer-again) |
 | Marguerite (DLC04FF03) | `brewReady` never set, no ingredients | both given |
+| Nadine (DLC04MQ03), Obadiah (DLC04FF02) | they open with a greeting the test had no reply to | [replies to greetings](fo4_test_layers_plan.md#greeting-replies), tried last; 202 talks in 50 cases get them |
 | Kenny (DLC04FF04) | `movedIn` missing | set; he may still run off mid-talk |
 | `companion_charisma` (D72) | a teammate fights only who fights the player or them, so Boone ignored Doc Mitchell | Doc attacks the player first |
 | `stealth_boy`, `sneaking` (D54, D57) | Trudy faced away from the player | held in place and [turned](fo4_story_tests.md#turn) to them; the Stealth Boy is used standing |

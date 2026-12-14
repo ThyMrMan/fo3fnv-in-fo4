@@ -64,7 +64,7 @@ class Routes:
         """Index which lines offer each topic as a choice, which line each follows up, and which bases run each
         script, once."""
         self.source, self.offered, self.followed = source, defaultdict(list), defaultdict(list)
-        self.lines_of, self.found, self.ends = defaultdict(list), {}, {}
+        self.lines_of, self.found, self.ends, self.replies = defaultdict(list), {}, {}, {}
         for info in source.infos.values():
             self.lines_of[info.dial].append(info)
             for topic in info.choices:
@@ -138,6 +138,26 @@ class Routes:
                 and speakers & set(required_speakers(i.conditions) or ())]
         return self.ends[tuple(speakers)]
 
+    def intros(self, speakers: set) -> list:
+        """The prompts that answer a greeting only `speakers` say, and what those lead on to, the first picks first
+        but a Goodbye (it ends the talk) last; worked out once.
+        See: docs/fork/fo4_test_layers_plan.md#greeting-replies
+        """
+        if tuple(speakers) in self.replies:
+            return self.replies[tuple(speakers)]
+        lines = [i for i in self.source.infos.values()
+                 if i.choices and self.greets(i) and speakers & set(required_speakers(i.conditions) or ())]
+        answers, topics = [], set()
+        for line in lines:
+            fresh = [t for t in line.choices if t not in topics]
+            topics |= set(fresh)
+            said = [i for t in fresh for i in self.lines_of[t] if self.says(i, speakers)]
+            answers += said
+            lines += [i for i in said if i.choices]
+        answers.sort(key=lambda i: bool(i.flags & INFO_GOODBYE))
+        self.replies[tuple(speakers)] = list(dict.fromkeys(text for text in map(self.prompt, answers) if text))
+        return self.replies[tuple(speakers)]
+
     def near(self, info, speakers: set) -> list:
         """[[prompts]] by picks left to `info`: the prompts that say it (or a line it follows), then those whose
         line offers one of these (a top-level topic: any of enders()), up to NEAR_DEPTH deep; each prompt once.
@@ -192,8 +212,8 @@ class Routes:
         """The route to line `owner` (hex): the placed speakers, whether every one starts disabled (the first one's
         switch, itself or an enable parent, in `enable`), the speaker's
         display name, the prompts to pick (None when no chain reaches its topic), the objectives that way's lines
-        need (`needs`), that way's lines (`path`) and the prompts by how near they bring a talk to it (`near`); {}
-        for an unknown line."""
+        need (`needs`), that way's lines (`path`), the prompts by how near they bring a talk to it (`near`) and the
+        replies to its greetings (`intros`); {} for an unknown line."""
         info = self.source.infos.get(int(owner, 16))
         if info is None:
             return {}
@@ -205,7 +225,7 @@ class Routes:
         off = [self.source.switch(r) for r in refs]
         return {'refs': hexes(refs), 'disabled': bool(refs) and all(off), 'name': names[0] if names else '',
                 'prompts': prompts, 'needs': needs, 'path': hexes([i.fid for i in path], None),
-                'near': [] if prompts is None else self.near(info, set(bases))} | (
+                'near': [] if prompts is None else self.near(info, set(bases)), 'intros': self.intros(set(bases))} | (
                     {'enable': hexes(off[:1])[0]} if refs and all(off) else {})
 
     def script_route(self, script: str, block: str) -> dict:
