@@ -1,5 +1,5 @@
-"""Tests for tools/release/release_notes.py -- the path->GUI-step map used to annotate
-each auto-tag (.github/workflows/tag-on-push.yml).
+"""Tests for tools/release/release_notes.py -- the path->GUI-step map used to write
+a release's notes.
 
 The bug these guard against: the notes told the user to re-run every step for
 changes that only touched one stage, or touched no conversion output at all.
@@ -95,9 +95,8 @@ def test_export_also_implies_import():
     "docs/reference/pipeline.md",
     "tests/test_import.py",
     "tools/release/release_notes.py",
-    "TODO.txt",
     "CLAUDE.md",
-    ".github/workflows/tag-on-push.yml",
+    ".github/ISSUE_TEMPLATE/work.md",
     "external/bsarch/bsarch.exe",
     "TESConversion.code-workspace",
     "requirements.txt",

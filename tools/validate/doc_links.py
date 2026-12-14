@@ -50,7 +50,7 @@ KIND_SUFFIX = {'audits': ('_audit', '_audits'),
 CODE_LINE = '**Code:**'
 
 #: Files outside docs/ that link into it and must be rewritten on a move.
-EXTRA_SOURCES = ('CLAUDE.md', 'README.md', 'TODO.txt')
+EXTRA_SOURCES = ('CLAUDE.md', 'README.md')
 
 
 def _real(path: Path) -> bool:

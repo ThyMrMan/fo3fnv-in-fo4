@@ -2,8 +2,7 @@
 """Build release-tag notes: commits since the previous tag plus the GUI
 pipeline steps those commits require the user to re-run.
 
-Used by .github/workflows/tag-on-push.yml to annotate each auto-tag; runs
-standalone from the repo root (it imports version.STEP_KEYS):
+Runs standalone from the repo root (it imports version.STEP_KEYS):
 
     python -m tools.release.release_notes                  # last tag -> HEAD
     python -m tools.release.release_notes --from 1.07 --to HEAD
@@ -101,7 +100,7 @@ RULES: list[tuple[str, list[str]]] = [
     (r"^preflight\.py$|^convert_cli\.py$|^source_paths\.py$", []),
     (r"^requirements\.txt$",      []),
     (r"^version\.py$|^VERSION$",  []),
-    (r"^CLAUDE\.md$|^README\.md$|^CHANGELOG\.md$|^TODO\.txt$|^CK_WARNINGS", []),
+    (r"^CLAUDE\.md$|^README\.md$|^CHANGELOG\.md$|^CK_WARNINGS", []),
     (r"^conversion_config\.json$|^pyproject\.toml$|^\.git\w+$", []),
     (r"^[^/]+\.code-workspace$", []),
 ]
