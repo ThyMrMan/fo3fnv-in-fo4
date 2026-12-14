@@ -1,7 +1,7 @@
 # Plan: converting a whole FO3/FNV modlist (2026-11-25)
 
 Status: planned, nothing built. Builds on
-[converting one mod against a built game](fo4_mod_builds.md), whose open
+[converting one mod against a built game](../fork/fo4_mod_builds.md), whose open
 parts a modlist meets all at once, and on the
 [load order plan](fo4_load_order.md) (mirroring the order, the conflict
 report, the converter's merged patch, LOOT rules, light plugins), which this
@@ -30,21 +30,21 @@ their authors' assets.
 - **One mod folder at a time.** The app imports a mod folder
   (`convert.py --import-mod`), exports it and builds it as an add-on into
   its own `F3NV - <mod>` folder beside the game's output
-  ([DLC and mods](fo4_gui.md#addons)). An asset-only mod is a pseudo-plugin
+  ([DLC and mods](../fork/fo4_gui.md#addons)). An asset-only mod is a pseudo-plugin
   and runs the asset stages alone.
 - **MO2 profiles are read.** `core/mod_sources.py` reads an instance's
   `ModOrganizer.ini` and a profile's `modlist.txt` (`enabled_mods`: enabled,
   highest priority first). Today that serves only Fallout 4 side replacement
-  lookups ([mod sources](fo4_gui.md#mod-sources)).
+  lookups ([mod sources](../fork/fo4_gui.md#mod-sources)).
 - **Ordering and resuming.** `build_plan --run` builds masters first and
-  rebuilds only what changed ([rebuild](fo4_gui.md#rebuild)); a build stamp
+  rebuilds only what changed ([rebuild](../fork/fo4_gui.md#rebuild)); a build stamp
   says whether each plugin finished. The developer chain's `others` step
   already rebuilds the 30 or so FNV mods in the developer's MO2 setup this
   way (`tools/release/fo4_chain.py`).
 - **A queue of targets** (f3nv-0.12): the app converts several queued
-  targets one after another ([queue](fo4_gui.md#queue)).
-- **Light plugins** are a per-mod opt-in ([light](fo4_gui.md#light)).
-- **Not built yet** ([mod builds order](fo4_mod_builds.md#order)): the census
+  targets one after another ([queue](../fork/fo4_gui.md#queue)).
+- **Light plugins** are a per-mod opt-in ([light](../fork/fo4_gui.md#light)).
+- **Not built yet** ([mod builds order](../fork/fo4_mod_builds.md#order)): the census
   of overrides that only add, the master kit, the shared-file guard,
   Creation Kit steps without MO2, and mods that need other mods.
 
@@ -79,7 +79,7 @@ result before anything runs:
 | UI mod | Vanilla UI Plus, MCM menus | Skipped: Fallout 4's interface is separate |
 | Engine, ini or ENB | the 4GB patch, ENB presets | Skipped, listed |
 | Merged or bashed patch | an FNVEdit merged patch, a Wrye Bash bashed patch | Skipped: the converter writes its own [merged patch](fo4_load_order.md#merged-patch) from the converted plugins |
-| Body or animation replacer | body replacers, kNVSE animation packs | Later, with the [body plan](fo4_bodies_cbbe.md) |
+| Body or animation replacer | body replacers, kNVSE animation packs | Later, with the [body plan](../fork/fo4_bodies_cbbe.md) |
 
 A mod can be several kinds (a plugin with a DLL beside it): its parts are
 handled each by its kind, and the report says which part was left out. The
@@ -129,7 +129,7 @@ one broken mod could not be switched off.
 In FNV many mods add to the same game record; in Fallout 4 the last one
 loaded wins and the others' additions are lost. Form lists, perks,
 conditions and DLC dialogue are already handled
-([Part 2](fo4_mod_builds.md#stacking)). A full list meets every remaining
+([Part 2](../fork/fo4_mod_builds.md#stacking)). A full list meets every remaining
 kind at once, so the census in Part 2 runs on a real list first: for each
 kind of record the list's plugins override, how many plugins touch it and
 whether they only add. Each "adds only" kind gets a mechanism like the

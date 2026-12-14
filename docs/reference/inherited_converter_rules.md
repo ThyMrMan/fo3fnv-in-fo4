@@ -46,8 +46,10 @@ ordinary fixes the edit gate is enough.
 
 ## <a id="upstream"></a>Merges and upstream
 
-- **Don't delete inherited files** while the Skyrim fork's `standalone`
-  branch is still merged in: each deletion conflicts on every merge.
+- **Nothing merges in any more** (decided 2026-12-13). This repo converts only
+  to Fallout 4, and the Skyrim-only code is coming out in steps
+  ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)). Copy a single
+  fix over from the Skyrim fork or upstream when it helps Fallout 4.
 - 🛑 **No heuristics in an upstream PR.** Every value must come from a record
   field, mesh data or an engine table. A measured offset, a shape rule or a
   rule that only fits the tested cases does not qualify. A fix shared across
@@ -147,8 +149,7 @@ user's deployment statements.
 ## <a id="sources"></a>Sources for a Skyrim bug
 
 In the order of [verifying your work](../../CLAUDE.md#verifying-your-work),
-which came from 46 Skyrim bugs
-([diagnosis_sources.md](../audits/diagnosis_sources.md)). The Skyrim-only
+which came from 46 Skyrim bugs. The Skyrim-only
 references are in the Skyrim fork's `references\`
 (`D:\Coding\tes4skyrim\tes4skyrim_main\references`), not this repo's. One
 missing there too must be fetched again.

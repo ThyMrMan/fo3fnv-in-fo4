@@ -17,14 +17,15 @@ their DLC and mods, into **Fallout 4** plugins and assets.
   [pipeline](docs/fork/fo4_pipeline.md), all docs in
   [docs/README.md](docs/README.md).
 - **Inherited code.** The repo was copied from an Oblivion/Morrowind → Skyrim
-  converter. `tes5_import/` and much of `asset_convert/` and `tes_runtime/`
-  still serve it, and `fo4_import/` imports heavily from them, so a change there
-  can reach both targets. Put FO4 code beside it, don't delete inherited files,
-  and read the
-  [inherited rules](docs/reference/inherited_converter_rules.md) before
-  changing the Skyrim side or sending a fix upstream.
-- **Remotes:** `origin` (this repo), `tes4skyrim` (the Skyrim fork), `upstream`
-  (bryantmh).
+  converter. It converts only to Fallout 4 now, and the Skyrim-only code is
+  coming out in steps ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)).
+  `fo4_import/` still imports heavily from `tes5_import/`, `asset_convert/` and
+  `script_convert/`, so check what uses a module before changing or deleting
+  it. The old Skyrim rules are in
+  [inherited rules](docs/reference/inherited_converter_rules.md).
+- **Remotes:** `origin` is this repo. Nothing merges in from `tes4skyrim` (the
+  Skyrim fork) or `upstream` (bryantmh) any more; copy a single fix over when
+  it helps Fallout 4.
 
 ## <a id="no-stopping"></a>Questions and tasks
 
@@ -261,8 +262,7 @@ report. `py -3.14 -m fo4_import.pipeline.build_plan <built plugins>` (without
 - 🛑 <a id="static-scripts-rebuild-all"></a>**A change to
   `script_convert/static_scripts/` reaches every game.** FO3 and FNV ship
   scripts of the same names, so both need it, or a stale copy breaks newer
-  calls. The shared (non-`fallout4/`) scripts also go to the
-  [Skyrim builds](docs/reference/inherited_converter_rules.md#static-scripts-rebuild-all).
+  calls.
 - <a id="shared-navmesh-cache"></a>**Any edit to a top-level
   `tes5_import/navmesh/*.py`, whitespace included, invalidates everyone's
   published navmesh cache.** Read the

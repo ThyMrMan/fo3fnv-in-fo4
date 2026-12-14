@@ -20,7 +20,7 @@ Fallout 3 and its DLC except Zeta (0.25 fixes its build), and not played: that i
 healing, damage, staggering, Speech, prices, vendors, quests, radio, music, weather) are built on the
 test machines and checked by the automated story runs where a case covers them, not played by hand;
 each one's status is in its [issue](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues). [What can still be done without the
-game](fo4_issue_plan.md#no-game).
+game](done/fo4_issue_plan.md#no-game).
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
   story DLC, five add-on packs and about 20 mods. Nearly every system is
@@ -111,7 +111,7 @@ Most of what is left is play-testing and fixing what testers find.
 
 | Feature | State | What's left | Doc |
 |---|---|---|---|
-| Conversation menu | Works | Cleanroom UI's dialogue menu; Extended Dialogue Interface must be off | [menu](dialogue_menu_mod.md) |
+| Conversation menu | Works | Cleanroom UI's dialogue menu; Extended Dialogue Interface must be off | [menu](../plans/dialogue_menu_mod.md) |
 | Dialogue lines | Partial | 92 lines left out by a condition (61 a GetIsID of an actor never placed) | [census](fo4_dialogue_gaps.md#census-2026-11-23) |
 | Shared-answer choices | Partial | 13 choices without a line, 9 for actors never placed | [census](fo4_dialogue_gaps.md#census-2026-11-23) |
 | Say Once, skill checks, voices | Works | | [voice types](fo4_pipeline.md#voice-types) |
@@ -259,7 +259,7 @@ Please report what you find in
 ## <a id="fo4-next"></a><a id="parked"></a>Planned work
 
 The bigger features still to come, beyond fixing what play-testing finds
-(the [issue plan](fo4_issue_plan.md) sizes and orders those fixes). Each
+(those fixes are [GitHub issues](issue_tracking.md)). Each
 links its plan or research; one without a link is an idea not yet
 designed.
 
@@ -273,11 +273,11 @@ designed.
 - **Any New Vegas or Fallout 3 mod:** mods that need other mods, overrides
   that stack, and a load order that mirrors the old game's, with a conflict
   report and LOOT rules ([mod builds](fo4_mod_builds.md#order),
-  [load order](fo4_load_order.md#order)).
+  [load order](../plans/fo4_load_order.md#order)).
 - **Whole modlists:** point the app at an FNV or FO3 MO2 profile; each mod
   is sorted (converted, or skipped with the reason), converted in load
   order, and mirrored as a Fallout 4 MO2 profile
-  ([modlists](fo4_modlists.md#order)).
+  ([modlists](../plans/fo4_modlists.md#order)).
 - **The last script commands** with no Fallout 4 counterpart yet
   ([decision table](fo4_plan_script_functions.md#decision-table)).
 - **Melee animation:** New Vegas's own melee and unarmed moves
@@ -295,10 +295,10 @@ designed.
   body ([plan](fo4_bodies_cbbe.md#plan)).
 - **Better faces and textures as options:** higher resolution, unique faces
   for generic NPCs, and an "old game look" setting
-  ([ideas](fo4_after_ck_ideas.md#faces)).
+  ([ideas](../plans/fo4_after_ck_ideas.md#faces)).
 - **More graphics options** ([research](research/graphics_options.md)).
 - **Side-by-side screenshots** of the old game and the conversion, to
-  catch where the look drifts ([plan](appearance_compare_tool.md)).
+  catch where the look drifts ([plan](../plans/appearance_compare_tool.md)).
 - **Faster builds and scripts:** the build's hot spots in native code, and
   lighter converted scripts; the clip codec's array reader and writer are
   built, and a journal that replays only changed units is groundwork behind
@@ -328,15 +328,15 @@ designed.
 - **Other languages,** movies included ([Bink](bink_movies.md)).
 - **Spin-off mods** released on their own: f3ui, our level-up menu, the
   casino games, and collision that changes size while playing
-  ([spin-offs](spin_offs.md), [dynamic collision](dynamic_collision_mod.md)).
+  ([spin-offs](spin_offs.md), [dynamic collision](../plans/dynamic_collision_mod.md)).
 
 ## <a id="inherited"></a>The inherited Skyrim converter
 
 <a id="character"></a><a id="stability"></a><a id="performance"></a><a id="standalone-play"></a>This
-repository started as a copy of a Morrowind and Oblivion → Skyrim converter,
-and that code is still here. Its plans (character systems, stability,
-performance, standalone play) are about the Skyrim target, not this
-project. Their last status is in the [development log](dev_log.md#character).
+repository started as a copy of a Morrowind and Oblivion → Skyrim converter.
+It converts only to Fallout 4 now, and the Skyrim-only code is coming out in
+steps ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)). The last
+status of its plans is in the [development log](dev_log.md#character).
 
 ## Where the details live
 
@@ -344,7 +344,7 @@ project. Their last status is in the [development log](dev_log.md#character).
 |---|---|
 | [issue_tracking.md](issue_tracking.md) | How work is tracked in GitHub issues: statuses, labels, who does what, the commands |
 | [dev_log.md](dev_log.md) | The history, and the detail this page no longer carries |
-| [fo4_issue_plan.md](fo4_issue_plan.md) | The open issues, sized and in working order, and the group plans (`fo4_plan_*.md`) |
+| [fo4_issue_plan.md](done/fo4_issue_plan.md) | Replaced by GitHub issues: the open work of 2026-11-08, sized |
 | [fo4_pipeline.md](fo4_pipeline.md) | How the build works, and each system built on it |
 | [fo4_drift.md](fo4_drift.md) | Where play differs from New Vegas |
 | [fo4_gui.md](fo4_gui.md) | The conversion app |
@@ -357,10 +357,10 @@ project. Their last status is in the [development log](dev_log.md#character).
 | [fo4_found_differences.md](fo4_found_differences.md) | Archive (2026-12-13; the work left is in GitHub issues): the differences automated runs found between the original games and our build, measured over repeats, each with its status and the page that explains it |
 | [fo4_test_round_plan.md](fo4_test_round_plan.md) | The test round for the 2026-12-12 build: the laptop queue in order with stop rules, the new cases to write, and two sittings by hand |
 | [fo4_handoff.md](fo4_handoff.md) | Where the found-differences work stands for the next session: the last batch's results, the next batch's candidates, what the runs taught, and the uncommitted work |
-| [fo4_regression.md](fo4_regression.md) | Catching regressions |
-| [fo4_autoplay.md](fo4_autoplay.md) | Unattended play-test runs |
+| [fo4_regression.md](../plans/fo4_regression.md) | Catching regressions |
+| [fo4_autoplay.md](../plans/fo4_autoplay.md) | Unattended play-test runs |
 | [fo4_preflight.md](fo4_preflight.md) | The checks run on every build |
-| [fo4_menu_audit.md](fo4_menu_audit.md) | The dialogue menu audit |
+| [fo4_menu_audit.md](done/fo4_menu_audit.md) | Replaced 2026-11-11: the audit of the XDI dialogue menus |
 | [fo4_timing_audit.md](fo4_timing_audit.md) | The progress timing audit |
 | [fo4_build_resources.md](fo4_build_resources.md) | How much of the PC a build uses, and its time estimate |
 | [fo4_idle_review.md](fo4_idle_review.md) | Idles from every authored place |
@@ -389,28 +389,26 @@ project. Their last status is in the [development log](dev_log.md#character).
 | [fo4_gun_hold_viewer.md](fo4_gun_hold_viewer.md) | The gun hold viewer: any converted gun held by a posed body, measured and drawn, without a build |
 | [fo4_hotfix.md](fo4_hotfix.md) | Script hotfixes between builds |
 | [nvse_script_language.md](nvse_script_language.md) | NVSE's script language in converted scripts |
-| [kill_cams.md](kill_cams.md) | Kill cams and killmoves |
+| [kill_cams.md](../plans/kill_cams.md) | Kill cams and killmoves |
 | [spin_offs.md](spin_offs.md) | Parts of the project released as mods |
-| [dialogue_menu_mod.md](dialogue_menu_mod.md) | The dialogue menu as a standalone mod |
+| [dialogue_menu_mod.md](../plans/dialogue_menu_mod.md) | The dialogue menu as a standalone mod |
 | [swf_framework.md](swf_framework.md) | Our Flash menu toolkit |
-| [dynamic_collision_mod.md](dynamic_collision_mod.md) | Collision that changes size while playing |
+| [dynamic_collision_mod.md](../plans/dynamic_collision_mod.md) | Collision that changes size while playing |
 | [fo4_tool_audit.md](fo4_tool_audit.md) | The converter audit before the whole-map build |
 
-Group plans from the [issue plan](fo4_issue_plan.md):
+Group plans:
 [animation](fo4_plan_animation.md),
 [dialogue reach](fo4_plan_dialogue_reach.md),
 [our own dialogue menu](fo4_dialogue_menu_plan.md),
-[effects](fo4_plan_effects.md),
+[effects](../plans/fo4_plan_effects.md),
 [NPC behavior](fo4_plan_npc_behavior.md),
 [closing the drift](fo4_plan_closing_drift.md) (every gap, in groups, and what is left),
 [aim and sway](fo4_plan_aim_sway.md),
 [release](fo4_plan_release.md),
-[stand-in leftovers](fo4_plan_standin_leftovers.md),
+[stand-in leftovers](../plans/fo4_plan_standin_leftovers.md),
 [world look](fo4_plan_world_look.md).
 
-Inherited from the Skyrim fork: [character.md](character.md),
-[standalone_play.md](standalone_play.md),
-[preflight audits design](done/preflight_audits.md).
+Inherited from the Skyrim fork: [character.md](character.md).
 
 Research: [Fallout 4 as the target](research/fo4_target.md),
 [the FNV decompilation](research/fnv_decomp.md),

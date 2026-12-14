@@ -1,8 +1,8 @@
 # Plan: catching regressions in the Fallout 4 build (2026-11-15)
 
-Status: planned, nothing built. Status lives in [ROADMAP.md](ROADMAP.md).
-Builds on the [preflight build audits](fo4_preflight.md#previous-build), the
-[build chain](fo4_chain.md) and the [autoplay plan](fo4_autoplay.md).
+Status: planned, nothing built. Status lives in [ROADMAP.md](../fork/ROADMAP.md).
+Builds on the [preflight build audits](../fork/fo4_preflight.md#previous-build), the
+[build chain](../fork/fo4_chain.md) and the [autoplay plan](fo4_autoplay.md).
 
 **Goal.** When something that worked stops working, find out from the build
 itself, before anyone plays it, and name the commit and the code that broke

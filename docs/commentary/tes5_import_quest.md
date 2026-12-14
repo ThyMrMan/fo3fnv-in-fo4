@@ -1,6 +1,6 @@
 # tes5_import/base/object_scripts.py - quests and quest scripts
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim quests), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim quests), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Code:** `tes5_import/dialogue/quest.py`, `script_convert/converter.py`, `tes5_import/dialogue/converter.py`, `tes5_import/base/object_scripts.py`, `script_convert/constants.py`
 

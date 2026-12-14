@@ -133,7 +133,7 @@ consistent with the no-redistribution constraint.
   silhouettes, script-extender dependencies).
 - A list should be a manifest (names, links, order, flags) the user downloads themselves, never a bundle.
 - Needs an order, tested combinations, an optional downscale, and re-testing per converter version. The
-  preflight audits ([preflight_audits.md](../done/preflight_audits.md)) are the natural home for that.
+  preflight audits ([tools_preflight.md](../../commentary/tools_preflight.md#overview)) are the natural home for that.
 - Handcrafted first, AI upscale only for what is left.
 
 ## 8. RTX Remix (web)

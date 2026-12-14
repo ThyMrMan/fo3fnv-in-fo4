@@ -3,19 +3,19 @@
 **Replaced 2026-11-11** (`9c8f374a`): the build no longer writes XDI menus
 (pads, answers by position, option gates), so checks 1 to 3 below were
 removed. `--audit menus` now checks the links file instead
-([tools_preflight.md](../commentary/tools_preflight.md#xdi-menus),
-[converter switch](fo4_dialogue_menu_plan.md#converter)). The rest of this
+([tools_preflight.md](../../commentary/tools_preflight.md#xdi-menus),
+[converter switch](../fo4_dialogue_menu_plan.md#converter)). The rest of this
 page is the XDI-era record.
 
 **Status:** planned 2026-10-25. Phase 2 (checks 1 and 2) built 2026-11-08 as
 `--audit menus` ([built](#built)); check 3 built 2026-11-09 ([check 3](#built-gates)); check 4 is partly built
-(2026-10-29) as the [timing audit's writers](fo4_timing_audit.md#built), which do not
+(2026-10-29) as the [timing audit's writers](../fo4_timing_audit.md#built), which do not
 yet read quest variables, globals, items or factions; revised the same day after an
 audit of the plan: exact checks on the pieces the build adds, in place of
 trying every state; a per-line effect check in place of conversation walks;
 skill checks and reputation paired first; FO4's rules from XDI's source and
 the exe; the play log built on `fo4_trace`. Status goes in
-[ROADMAP.md](ROADMAP.md).
+[ROADMAP.md](../ROADMAP.md).
 
 **Goal.** For any NPC and any game state, check that the player sees the same
 dialogue options in the FO4 build as in FNV, with the same prompts, the same
@@ -25,7 +25,7 @@ quest stage too early, or a topic that never unlocks, looks normal unless the
 tester plays with a guide open.
 
 The existing audits stop short of this
-([fo4_preflight.md](fo4_preflight.md#running)): the quest and dialogue audits
+([fo4_preflight.md](../fo4_preflight.md#running)): the quest and dialogue audits
 ask whether a line can *ever* play, and the condition differential compares
 one line's conditions with its FNV line's. Neither looks at a menu as a whole,
 which is where most menu bugs come from: the build assembles each menu from
@@ -59,7 +59,7 @@ can be right on its own while the menu comes out wrong.
 ## <a id="catches"></a>What it catches
 
 Bugs of each kind have already reached play-tests
-([fo4_pipeline.md](fo4_pipeline.md#dialogue-conditions)), or are in the
+([fo4_pipeline.md](../fo4_pipeline.md#dialogue-conditions)), or are in the
 current build's records:
 
 | Kind | Example |
@@ -67,9 +67,9 @@ current build's records:
 | Option shows with no answer that can play | Johnson Nash's "How can I bring rule of law back to Primm?" after Beagle's rescue; choosing it stalled the talk |
 | Option shows too early | Tommy Torini's "Let's talk about the acts I recruited." as soon as the quest ran |
 | Option shows on the wrong NPC | Doctor topics on every NPC before quest conditions were added |
-| Blank or duplicate option | Cliff Briscoe's "dialogueentry" choice ([blank choices](fo4_pipeline.md#blank-choices)); "Goodbye." seven times ([tool audit #6](fo4_tool_audit.md#fix-first)) |
-| Option stays after it should drop | Sunny's Say Once topic in a second menu ([say once](fo4_pipeline.md#say-once)) |
-| One FNV topic shown as two options | Found in the records 2026-10-25, fixed 2026-10-26, Jason Bright's pair played ([one option per topic](fo4_pipeline.md#one-option-per-topic)): before the fix, Jason Bright offered "Sorry. Not interested." and "Like I said, not interested." together before the first was said; Doc Mitchell offered "Okay, fix me. Here's 100 caps." beside "Sorry, I don't have 100 caps." to a player holding 100 caps ([check 2](#exclusion)) |
+| Blank or duplicate option | Cliff Briscoe's "dialogueentry" choice ([blank choices](../fo4_pipeline.md#blank-choices)); "Goodbye." seven times ([tool audit #6](../fo4_tool_audit.md#fix-first)) |
+| Option stays after it should drop | Sunny's Say Once topic in a second menu ([say once](../fo4_pipeline.md#say-once)) |
+| One FNV topic shown as two options | Found in the records 2026-10-25, fixed 2026-10-26, Jason Bright's pair played ([one option per topic](../fo4_pipeline.md#one-option-per-topic)): before the fix, Jason Bright offered "Sorry. Not interested." and "Like I said, not interested." together before the first was said; Doc Mitchell offered "Okay, fix me. Here's 100 caps." beside "Sorry, I don't have 100 caps." to a player holding 100 caps ([check 2](#exclusion)) |
 
 Plus kinds no play-test has caught yet, because they look normal:
 
@@ -90,7 +90,7 @@ source:
 | Cause | Example | Trusted source |
 |---|---|---|
 | **Translation:** a condition, flag, choice, priority or unlock lost or changed on the way to FO4 | An option's "some answer passes" test missing | The FNV records themselves (`export/FalloutNV.esm`), compared against the built records |
-| **FNV's rules:** how FNV builds a menu from its records | Order across quests, which line wins, Say Once per actor | The FNV engine: `FalloutNV.exe` (GOG, DRM-free), read in the [source decompilation](research/fnv_decomp.md) first, then by disassembly |
+| **FNV's rules:** how FNV builds a menu from its records | Order across quests, which line wins, Say Once per actor | The FNV engine: `FalloutNV.exe` (GOG, DRM-free), read in the [source decompilation](../research/fnv_decomp.md) first, then by disassembly |
 | **FO4's rules:** how XDI and Fallout 4 play the built records | Which INFO of a range shows, when a Say Once mark lands | XDI's source (`reg2k/xdi`), `Fallout4.exe.unpacked.exe`, then the [play log](#play-log) |
 
 Sources checked and ruled out (2026-10-25), because each re-reads the same
@@ -174,7 +174,7 @@ The spike's generator (`dialogue.py`) gave each later prompt of a topic "no
 earlier option could be chosen" (`exclusivity`); the whole-map path lost it,
 which is the two-options bug in the table [above](#catches), and got it back
 as `_earlier` on 2026-10-26
-([one option per topic](fo4_pipeline.md#one-option-per-topic)). GOODBYE's
+([one option per topic](../fo4_pipeline.md#one-option-per-topic)). GOODBYE's
 options hit the 16-group cap, so some still show beside another.
 
 ## <a id="vocabulary"></a>Step 0: skill checks and reputation
@@ -205,15 +205,15 @@ vocabulary pairs them before any menu check:
   the pairing reads the masters' AVIF EditorIDs, which `Names.built_form`
   marks unjudged today.
 - **Karma**: FNV's Karma actor value pairs with the `TES4Karma` global
-  ([karma](fo4_pipeline.md#karma-page)).
+  ([karma](../fo4_pipeline.md#karma-page)).
 - **Reputation** by name: each faction's values are globals
-  `TES4Rep<slot>_<REPU EditorID>` ([reputation](fo4_pipeline.md#reputation)).
+  `TES4Rep<slot>_<REPU EditorID>` ([reputation](../fo4_pipeline.md#reputation)).
   GetReputation's second parameter picks fame (1) or infamy (0) (GECK wiki,
   `GetReputation`). GetReputationThreshold's meaning is not in the offline
   wiki, so it is settled from the exe with the other [rules](#rules), never
   from the converter's slot table.
 - **GetHasNote** pairs with GetItemCount of the note on the player, as the
-  build converts it ([dialogue conditions](fo4_pipeline.md#dialogue-conditions)).
+  build converts it ([dialogue conditions](../fo4_pipeline.md#dialogue-conditions)).
 
 Script variables by index, packages and regions stay unpaired
 ([limits](#limits)). The conditions audit gains these pairs too, so its
@@ -297,7 +297,7 @@ sampling and marked review, with the count reported.
 
 ## <a id="effects"></a>Check 4: effects
 
-Built as the line rows of the [timing audit's writers](fo4_timing_audit.md#writers),
+Built as the line rows of the [timing audit's writers](../fo4_timing_audit.md#writers),
 which compare every writer of a fact, not only lines. No state. For each FNV line, what its result scripts write, against what each
 of its copies writes, half by half (FNV's begin and end scripts; FO4's
 `Fragment_1` on begin and `Fragment_0` on end):
@@ -364,7 +364,7 @@ relies on it.
    *Verify:* the order.
 2. **A line can play** when its quest runs, its quest's own conditions pass
    and its own conditions pass (converter notes, `with_quest`;
-   [dialogue conditions](fo4_pipeline.md#dialogue-conditions)).
+   [dialogue conditions](../fo4_pipeline.md#dialogue-conditions)).
 3. **Topic list.** Every topic the player knows (Top-level, or added by
    AddTopic; GECK: "Top-level: this topic will be included in the list of
    default topics") with at least one line that can play for this speaker.
@@ -385,9 +385,9 @@ relies on it.
    *Verify:* Follow Ups.
 8. **Say Once.** Once said, never said again *by that actor* (GECK: "a
    different actor that qualifies may say it"). The build marks a line said
-   for everyone ([say once](fo4_pipeline.md#say-once)), so this differs by
+   for everyone ([say once](../fo4_pipeline.md#say-once)), so this differs by
    design on lines more than one NPC can say: check 1 counts them, and they
-   go to the [drift doc](fo4_drift.md) or get fixed. *Verify:* per actor.
+   go to the [drift doc](../fo4_drift.md) or get fixed. *Verify:* per actor.
 9. **Say Once a Day** (12 game hours, `fSayOncePerDayInfoTimer`): treated as
    Say Once.
 10. **Speech challenges.** The option shows with its skill; the answer is the
@@ -398,7 +398,7 @@ relies on it.
 ## <a id="fo4-side"></a>The FO4 side
 
 How the built plugin plays. These were read from XDI's source in
-[spike 1](fo4_spikes.md#spike-1-design) and from play; one reading has
+[spike 1](../fo4_spikes.md#spike-1-design) and from play; one reading has
 already been wrong (empty INFOs were taken as always hidden, until Cliff
 Briscoe's pad showed as "dialogueentry"), so each is a *verify* rule until
 settled from its source ([rules](#rules)), the same as FNV's.
@@ -417,7 +417,7 @@ settled from its source ([rules](#rules)), the same as FNV's.
    (tested with the player as Subject, the NPC as Target); a pad is never
    listed, and a menu with no option left shows "dialogueentry" (settled from
    XDI 1.4.4 on 2026-11-01:
-   [XDI menus](../commentary/tools_preflight.md#xdi-menus)); the option's answer is the first passing NPC
+   [XDI menus](../../commentary/tools_preflight.md#xdi-menus)); the option's answer is the first passing NPC
    INFO in its range; XDI lists an option without testing its answers; Say
    Once player and NPC INFOs drop once said. *Verify:* each part except the pads
    and the blank menu, which are settled.
@@ -445,7 +445,7 @@ checks 2 and 3 read them as facts:
 ## <a id="play-log"></a>Check 5: menus logged in play
 
 The only check of FO4's rules and of timing, at no extra game time. Half of
-it exists: `fo4_trace` ([trace](fo4_pipeline.md#trace)) already reads the
+it exists: `fo4_trace` ([trace](../fo4_pipeline.md#trace)) already reads the
 Papyrus log for each FNV line begun and ended (`line`: speaker, FNV INFO),
 every stage, quest variable and global a converted script sets, and every
 conversation scene a script starts. Two parts are missing:
@@ -567,7 +567,7 @@ review (`, too many states`). Gates repeated across menus are solved once.
 Not built from check 1: line order of greeting and Follow Up steps, the
 topic list's contents and unlock gates, Random chains, `[Leave]`, Link From
 as a Choice, and Say Once lines more than one NPC says. The cause summary
-([dialogue reach](fo4_plan_dialogue_reach.md#phases) phase 1) is not built
+([dialogue reach](../fo4_plan_dialogue_reach.md#phases) phase 1) is not built
 yet, so the report has no cause section.
 
 Runs (2026-11-08, about a minute each including the plugin read):
@@ -596,7 +596,7 @@ in 17 topics to 34 in 3, all FNV's own pairs of one speaker's topics with
 one text (Old Ben's Black Widow and Confirmed Bachelor lines, Caesar's
 "Why did the Legion lose the first battle?", Benny's "Give me one good
 reason not to kill you."). The `answer repeated` rows are fixed in the
-converter, not built ([dialogue reach](fo4_plan_dialogue_reach.md#done-1109)).
+converter, not built ([dialogue reach](../fo4_plan_dialogue_reach.md#done-1109)).
 
 ## <a id="built-gates"></a>Built: check 3 (2026-11-09)
 
@@ -607,7 +607,7 @@ option's side: subject and target swap, and a quest test drops its run-on
 (`UNACTORED`). For each option of an aligned menu:
 
 - *empty:* the option's gate passes and every answer fails. This is the
-  Vulpes bug ([say once](fo4_pipeline.md#say-once-either)). An option whose
+  Vulpes bug ([say once](../fo4_pipeline.md#say-once-either)). An option whose
   answers' extra groups pass `MAX_CLAUSES` picks is gated by `one_each` on
   purpose; it is marked `(one_each gate)` and is a review.
 - *hidden:* an answer passes for a speaker the option names (its lone
@@ -684,7 +684,7 @@ FNV's side, settled from the exe ([rules](#rules)):
   counts the lines more than one NPC can say, then fix or record as drift.
 - Follow Ups: their exact FNV rule (first passing Follow Up, before or instead
   of returning to the topic list) and how the `TES4FollowUp` globals mirror it
-  ([VCG01 notes](fo4_spikes.md#spike-2-vcg01)).
+  ([VCG01 notes](../fo4_spikes.md#spike-2-vcg01)).
 - Speech challenge prompts: FNV adds `[Speech 50]`-style text in the engine;
   does the build put it in the prompt?
 - What GetReputationThreshold returns, for [step 0](#vocabulary).

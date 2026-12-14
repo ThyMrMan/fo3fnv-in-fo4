@@ -4,9 +4,9 @@ A stand-alone tool that loads two load orders, for example the same game
 with two different character replacement mods, and shows every NPC either
 one changes side by side. Separate from the FNV conversion; it reuses the
 conversion's FO4 readers and face code. Part of the
-[spin-off plan](spin_offs.md#strategy); grew out of the
+[spin-off plan](../fork/spin_offs.md#strategy); grew out of the
 [comparison gallery idea](fo4_after_ck_ideas.md#gallery). Status lives in
-the [roadmap](ROADMAP.md). Ideas only, no code yet. Name to pick.
+the [roadmap](../fork/ROADMAP.md). Ideas only, no code yet. Name to pick.
 
 **Why.** Today the only way to compare character replacers is to install
 one, walk around the game, swap, and remember. Nothing shows two load
@@ -34,7 +34,7 @@ modes:
 3. **Show what the game loads.** The game reads each NPC's pre-baked
    FaceGen (FaceGeom NIF, FaceCustomization `_d`/`_msn`/`_s`) from disk, so
    the viewer shows those files, not a fresh bake. Beside it, optionally,
-   our own bake of the winning records ([own FaceGen](fo4_facegen_plan.md#own-stage)).
+   our own bake of the winning records ([own FaceGen](../fork/fo4_facegen_plan.md#own-stage)).
    When the two differ, the NPC is flagged as a dark-face mismatch, which
    ties into the [dark-face fixer](fo4_after_ck_ideas.md#dark-face).
 4. **Render.** Head, hair, beard, eyes, brows and body meshes with their
@@ -85,7 +85,7 @@ the real shaders, the user's ENB, LooksMenu overlays and physics.
 
 - **Mod managers.** MO2's virtual file system means reading its profiles
   and mod folders; Vortex mostly links files into Data. The
-  [conversion app's](fo4_gui.md) mod-manager-neutral design covers the
+  [conversion app's](../fork/fo4_gui.md) mod-manager-neutral design covers the
   same ground.
 - **Mods needing F4SE plugins** for their look only show right in capture.
 - **Scale.** The viewer handles hundreds of NPCs; capture wants a short
@@ -93,7 +93,7 @@ the real shaders, the user's ENB, LooksMenu overlays and physics.
 - **Assets stay local.** It reads only the user's own installed files and
   writes nothing into their game. Sharing screenshots of other people's
   mods is up to the user and the mod authors.
-- **License:** like the other spin-offs ([license](spin_offs.md#license)).
+- **License:** like the other spin-offs ([license](../fork/spin_offs.md#license)).
 
 ## <a id="order"></a>Order
 

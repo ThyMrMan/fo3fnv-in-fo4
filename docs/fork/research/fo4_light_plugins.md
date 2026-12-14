@@ -2,7 +2,7 @@
 
 **Question:** can converted FO3/FNV plugins be built as Fallout 4 light plugins (ESL-flagged), so a large or
 Tale of Two Wastelands–sized load order fits under FO4's 254 full plugins? Asked from
-[the load order plan](../fo4_load_order.md#light). Research and design; the opt-in was built 2026-11-12
+[the load order plan](../../plans/fo4_load_order.md#light). Research and design; the opt-in was built 2026-11-12
 (`fabeec51`, `fo4_import/pipeline/light_choice.py`; [light builds](../fo4_pipeline.md#light-builds)).
 
 **Answer:** yes, as an opt-in. A converted plugin keeps its name and extension (`.esm` or `.esp`) and gains the ESL
@@ -141,7 +141,7 @@ in `tools/`); rerun with the [preflight](#size) addition below.
    rule, with the count shown).
 4. **The converter reads light plugins either way** ([reading](#reading)): a light master of a converted mod, and
    light FO4 or Creation Club plugins in the load order.
-5. **Override-only plugins are light automatically:** the [merged patch](../fo4_load_order.md#merged-patch),
+5. **Override-only plugins are light automatically:** the [merged patch](../../plans/fo4_load_order.md#merged-patch),
    replacement patches, and any converted plugin that makes no new records. They place no ids, so the flag moves
    nothing ([override-only](#override-only)).
 
@@ -233,7 +233,7 @@ for a light master as for a full one. What changes:
   The master's light flag comes from its header (`0x200`), not its extension.
 - **Light FO4 and Creation Club plugins in the load order** (the nine CC files, FalloutHelpers.esl, users' own ESL
   mods): they take no full slot. Load-order code (`fo4_import/app/mo2_setup.py`, the [conflict
-  report](../fo4_load_order.md#conflicts), slot counts) must count only unflagged plugins against 254 and must not
+  report](../../plans/fo4_load_order.md#conflicts), slot counts) must count only unflagged plugins against 254 and must not
   treat `.esl` as the only light marker (an ESL-flagged `.esp` or `.esm` is light too). Records are keyed by plugin
   name plus object id (`fo4_import/app/catalog.py` already keys `plugin|id`), which needs no change.
 

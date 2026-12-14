@@ -1,6 +1,6 @@
 # tes5_import/base/conditions.py — CTDA translation
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim conditions; Fallout 4 reuses only `conditions_falloutnv.OBJECTIVE_FUNCS`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim conditions; Fallout 4 reuses only `conditions_falloutnv.OBJECTIVE_FUNCS`), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Code:** `tes5_import/base/conditions.py`
 

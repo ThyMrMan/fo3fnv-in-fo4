@@ -6,10 +6,10 @@ for swimming, scaled actors and power armor. The Skyrim model is
 [Dynamic Collision Adjustment](https://github.com/ersh1/DynamicCollisionAdjustment)
 (DCA, GPL-3.0). No FO4 equivalent exists (searched 2026-10-08). Separate
 from the FNV conversion; it only reuses what the conversion learned about
-the engine. Part of the [spin-off plan](spin_offs.md). Engine findings:
-[dynamic collision research](research/fo4_dynamic_collision.md) and
-[player collision](research/fo4_target.md#player-collision). Status lives
-in the [roadmap](ROADMAP.md#parked).
+the engine. Part of the [spin-off plan](../fork/spin_offs.md). Engine findings:
+[dynamic collision research](../fork/research/fo4_dynamic_collision.md) and
+[player collision](../fork/research/fo4_target.md#player-collision). Status lives
+in the [roadmap](../fork/ROADMAP.md#parked).
 **P** = played, **R** = read in the exe (1.11.240 RVAs), **I** = inferred.
 
 ## <a id="dca"></a>How DCA does it in Skyrim
@@ -50,7 +50,7 @@ Skyrim's physics is Havok 2010 (`hkp*`); FO4's is Havok 2014's new physics
 
 1. ~~What the second shape slot is for.~~ Read: the engine can hold two
    shapes and switch, but fills and switches only at controller creation;
-   slot 1 is free for us ([the read](research/fo4_dynamic_collision.md#the-second-shape-slot-read-2026-11-11)).
+   slot 1 is free for us ([the read](../fork/research/fo4_dynamic_collision.md#the-second-shape-slot-read-2026-11-11)).
    Still open: what the switch's scratch buffer and `0xd4b6f0` are.
 2. **Changing a shape while playing:** whether the controller's own swap is
    safe at any time, and what the physics world needs (locking, contact
@@ -76,7 +76,7 @@ Each is one change, played or measured.
 2. **Read the second slot:** find what writes slot 2 and what asks for
    index 1 (disassembly from `0x1899320` and the setup at `0xcbfdb0`);
    name the trigger. Read 2026-11-11: nothing does while playing
-   ([the read](research/fo4_dynamic_collision.md#the-second-shape-slot-read-2026-11-11)).
+   ([the read](../fork/research/fo4_dynamic_collision.md#the-second-shape-slot-read-2026-11-11)).
 3. **Swap by hand:** a test DLL that, on a hotkey, gives the player's
    controller a smaller second shape (three capsules built with the game's
    own `0x189ee10`) and switches the index. Measured on the step map: does
@@ -88,7 +88,7 @@ Each is one change, played or measured.
 
 Spikes 1 and 2 need no DLL. Spikes 3–5 can run on a throwaway test DLL
 with raw 1.11.240 addresses; the release moves to the
-[shared base](spin_offs.md#runtime).
+[shared base](../fork/spin_offs.md#runtime).
 
 ## <a id="build-out"></a>Build-out
 
@@ -98,7 +98,7 @@ builds, so it runs beside the FO4 sessions without colliding.
 ### Phase 0: repo and a plugin that loads
 
 1. **Repo** (name to pick) with `LICENSE`, `EXCEPTIONS` and a short
-   `NOTICE` ([license](spin_offs.md#license)), README, `.gitignore`.
+   `NOTICE` ([license](../fork/spin_offs.md#license)), README, `.gitignore`.
 2. **Build:** CMake + vcpkg, LucaDotGit CommonLibF4 "AV" as a submodule or
    vcpkg port, Visual Studio 2022 (Community's `vcvars64`, as the converter's
    DLLs need). One command builds `<Name>.dll`.
@@ -137,7 +137,7 @@ Swimming, power armor, the Papyrus API and events, MCM page, debug view.
 ### Phase 4: further
 
 NPCs (rigid body controllers), the scale fix, VR with the
-[VR build](spin_offs.md#platforms).
+[VR build](../fork/spin_offs.md#platforms).
 
 ## <a id="design"></a>Design
 
@@ -189,17 +189,17 @@ graph work; this mod only shrinks collision for poses FO4 already has.
 - **Third-person camera and sneak mods** may move the camera; test with the
   common ones.
 - **Power armor** has its own skeleton and box; test enter and exit.
-- **VR:** later, with the [VR build](spin_offs.md#platforms).
+- **VR:** later, with the [VR build](../fork/spin_offs.md#platforms).
 
 ## <a id="release"></a>Release
 
 - Its own repo, **GPL-3.0 with the modding exception**
-  ([license](spin_offs.md#license)), the same as DCA, so we can follow DCA's
+  ([license](../fork/spin_offs.md#license)), the same as DCA, so we can follow DCA's
   logic openly and credit it. The FO4 physics code is ours either way.
 - Nexus page with requirements (F4SE, Address Library), settings, and a
   test cell with marked openings (the step map, cleaned up as a demo).
-- Played on the PC game versions ([platforms](spin_offs.md#platforms)) and
-  once with a [controller](swf_framework.md#controller) (crouch toggle on a
+- Played on the PC game versions ([platforms](../fork/spin_offs.md#platforms)) and
+  once with a [controller](../fork/swf_framework.md#controller) (crouch toggle on a
   pad).
 
 ## <a id="decisions"></a>Open decisions

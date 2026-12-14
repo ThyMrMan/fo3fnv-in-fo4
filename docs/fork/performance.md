@@ -267,7 +267,7 @@ exterior cities lose their occlusion planes. The cost in play is unmeasured.
    refs point at multibound nodes.
 5. Measure in game or by frame capture before and after on one dense interior.
 6. Add a preflight check: rooms, portals and planes in the source cell against the
-   converted cell (see [preflight_audits.md](done/preflight_audits.md)).
+   converted cell (see [the preflight](../commentary/tools_preflight.md#overview)).
 
 ### Open questions
 

@@ -1,6 +1,6 @@
 # Object scripts on the Morrowind interpreter
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind runtime in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind runtime in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 Status: **BUILT and CONFIRMED IN GAME** (2026-09-18). Object scripts run on the
 interpreter; the TES3 Papyrus path is deleted. Remaining gaps are individual
@@ -592,9 +592,8 @@ not safe to run both.
 **DONE.** `script_convert/blocks_morrowind.py` and
 `assemble.py:_retype_implicit_blocks` are deleted; nothing in `script_convert/`
 mentions TES3 any more (the remaining `Morrowind_ob` hits are the TES4
-Morroblivion plugin, which keeps the Papyrus path). The measurement that
-justified the cutover is kept in
-[script_convert_morrowind.md](../commentary/script_convert_morrowind.md).
+Morroblivion plugin, which keeps the Papyrus path). The
+measurement that justified the cutover is in this file's history.
 
 ## Order
 

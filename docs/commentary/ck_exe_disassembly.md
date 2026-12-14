@@ -1,6 +1,6 @@
 # tools/disasm/ - CreationKit.exe as a source
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's CreationKit.exe), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's CreationKit.exe), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Code:** `tools/disasm/ck_srcpaths.py`, `tools/disasm/ck_strref.py`, `tools/disasm/skyrim_disasm.py`
 
@@ -116,8 +116,8 @@ Unable to find location ref type %08X. Ref type data will be removed.
 Counts by area: **408** navmesh, **180** LAND/landscape, **146** topic/dialogue.
 
 `Bad portal navmesh ID … needs to be refinalized` resolves to **3 code sites**
-via `tools/disasm/ck_strref.py`, and is the same check behind bucket 13 of
-[ck_warnings.md](../audits/ck_warnings.md).
+via `tools/disasm/ck_strref.py`, and is the same check that raises
+the portal navmesh warnings.
 
 ## 5. RTTI: fewer classes, but the RIGHT extra ones
 <a id="5-rtti-fewer-classes-but"></a>

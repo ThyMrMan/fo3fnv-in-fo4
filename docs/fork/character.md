@@ -1,6 +1,6 @@
 # Character systems: attributes, skills, leveling, perks and the menu
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim character systems), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim character systems), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 Design only. What is built, played and next lives in
 [ROADMAP.md](ROADMAP.md#character); measurements and in-game checks live in
@@ -171,7 +171,7 @@ threshold) belong to `FalloutRuntime`.
 ### <a id="profiles"></a>Per-world and all-worlds profiles
 
 Players set up converted worlds in one of two ways, or both, and every piece
-works in either ([standalone play](standalone_play.md) offers both as MO2 profiles):
+works in either (both as MO2 profiles):
 
 - **A per-world profile** loads `Skyrim.esm`, one world's plugins and the
   runtime DLLs. Only that world's rules plugin is present.
@@ -257,7 +257,7 @@ health, Intelligence to magicka, and so on. Nothing is recalculated per frame.
 
 The rules ship as their own generated plugin per game, beside the converted
 one, as the vanilla creature swap plan does
-([vanilla_creature_swap.md](../plans/vanilla_creature_swap.md)):
+(dropped):
 
 - mastery bonuses, birthsign and racial abilities as abilities or perks;
 - FO3/FNV `PERK` records converted to Skyrim perks, in the converted plugin

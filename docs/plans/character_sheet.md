@@ -1,6 +1,6 @@
 # Character sheet: attributes, legacy skills and Nehrim leveling
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim runtime plan), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Skyrim runtime plan), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 Status: PLAN
 
