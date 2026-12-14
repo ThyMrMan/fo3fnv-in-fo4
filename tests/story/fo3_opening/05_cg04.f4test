@@ -35,6 +35,7 @@ closed 60 DialogueMenu
 end
 
 case cg04_hall
+run player.modav health 1000                          # once Kendall is dead the radroaches bite the player, who stands
 walk 120 {Fallout3.esm:064912} 300                    # out of the apartment toward Officer Kendall
 until 60 GetStageDone FNV_CG04 12 == 1                # his bark "There she is! Hold it right there!" (0002D4B3)
 check until 5 {Fallout3.esm:064912}.GetEquipped {Fallout3.esm:01CBDD} == 1    # he wears his ArmorVault101Security
@@ -44,6 +45,8 @@ unless GetStageDone FNV_CG04 15 == 1 | run {Fallout3.esm:02D4CA}.kill player    
 unless GetStageDone FNV_CG04 15 == 1 | run {Fallout3.esm:02D4C8}.kill player    # the player finishes them, as one would
 until 30 GetStageDone FNV_CG04 15 == 1
 unless {Fallout3.esm:064912}.GetDead == 1 | run {Fallout3.esm:064912}.kill player    # 15 turns him on the player
+run player.restoreav health 2000                      # still: 180 health lasted 27 to 56 s, and the death loaded the
+run player.modav health -1000                         # checkpoint before, stage 12 undone (2026-12-14)
 end
 
 case cg04_butch
