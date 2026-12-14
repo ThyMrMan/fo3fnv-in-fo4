@@ -1,12 +1,16 @@
 # docs/ — where documentation goes
 
-> **Most docs outside `fork/` are inherited.** This repo (FO3/FNV → Fallout 4)
-> was copied from an Oblivion/Morrowind → Skyrim converter. A row marked
-> **Skyrim (inherited)** describes that converter, not the Fallout 4 path;
-> **Partly Skyrim (inherited)** marks a doc about code both paths use, and its
-> banner says which parts still apply. Unmarked docs describe shared code. They
-> stay in place because deleting them would conflict on every merge from
-> `standalone`. The Fallout 4 docs are in [fork/](fork/ROADMAP.md).
+> **Some docs here are inherited.** This repo (FO3/FNV → Fallout 4) was copied
+> from an Oblivion/Morrowind → Skyrim converter. A row marked **Skyrim
+> (inherited)** explains code from it that is still here, and goes when that
+> code does ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)). Some
+> of these also name `game_bridge/`, `TESGameSelect/`, `character_rules/`,
+> `external/openmw/` or a Skyrim runtime under `tes_runtime/`; those are gone,
+> and the tag [`skyrim-last`](https://github.com/ThyMrMan/fo3fnv-in-fo4/tree/skyrim-last)
+> is the last commit with them.
+> **Partly Skyrim (inherited)** marks a doc about code the Fallout 4 path uses
+> too, and its banner says which parts still apply. Unmarked docs describe
+> Fallout 4 or shared code. Status is in [fork/ROADMAP.md](fork/ROADMAP.md).
 
 Sorted by KIND, not by subject: the big files all span several subjects, but an
 agent always knows which KIND it just produced.
@@ -21,7 +25,7 @@ agent always knows which KIND it just produced.
 
 **Naming:** `lower_snake_case.md`, named for its SUBJECT only. No ALLCAPS, no
 `Title_Case`, no dates, and **no kind suffix** — the folder already states the
-kind. `audits/aggression_faction.md`, not `..._audit.md`;
+kind. `audits/edit_gate_refusals.md`, not `..._audit.md`;
 `commentary/asset_convert_nif.md`, not `..._notes.md`;
 `reference/pipeline.md`, not `..._reference.md`.
 
@@ -39,7 +43,6 @@ What a format or contract IS. Stable; no dates, no status.
 | Doc | Covers |
 |---|---|
 | [address_library_formats.md](reference/address_library_formats.md) | **Skyrim (inherited).** Address Library database formats 1/2/5, and why VR resolves by signature |
-| [creature_bug_reports.md](reference/creature_bug_reports.md) | **Skyrim (inherited).** User-filed creature bug reports, verbatim |
 | [creature_race_equivalence.md](reference/creature_race_equivalence.md) | **Skyrim (inherited).** Skyrim ↔ Oblivion Creature Equivalence Map |
 | [dialogue_engine_contracts.md](reference/dialogue_engine_contracts.md) | **Skyrim (inherited).** Dialogue contracts read out of SkyrimSE.exe |
 | [fallout_ai_packages.md](reference/fallout_ai_packages.md) | AI packages in FO3/FNV against Fallout 4: when a package is picked, which one, the flags, start and end, interrupts, the fallback; what our converter does |
@@ -88,25 +91,18 @@ What a format or contract IS. Stable; no dates, no status.
 | [fallout_challenges.md](reference/fallout_challenges.md) | FNV challenges (CHAL): types, what each engine event counts, filters and rewards, a 184-record census, and which ones our build never counts |
 | [fallout_music.md](reference/fallout_music.md) | Music types, media location controllers and sets, combat music triggers, day and night, cell and worldspace music in FO3/FNV against Fallout 4; what our converter does |
 | [fallout_weather.md](reference/fallout_weather.md) | Weather picks, volatility and transitions, climate and region lists, weather classes and script overrides in FO3/FNV against Fallout 4 and its rad storms; what our converter does |
-| [havok_contact_hook.md](reference/havok_contact_hook.md) | **Skyrim (inherited).** The engine's contact callback: classes, slot 8, stable IDs |
 | [inherited_converter_rules.md](reference/inherited_converter_rules.md) | **Skyrim (inherited).** Working rules for the Skyrim converter, moved out of CLAUDE.md: game modes, build stages, installs, sources, assets, the navmesh cache, upstream PRs |
-| [item_swap_table.md](reference/item_swap_table.md) | **Skyrim (inherited).** Oblivion → Skyrim Item Swap Table (MISC + Ingredients/Food) |
 | [morrowind_dialogue_format.md](reference/morrowind_dialogue_format.md) | **Skyrim (inherited).** TES3 DIAL/INFO export vocabulary the Morrowind runtime reads |
 | [navmesh_engine_contracts.md](reference/navmesh_engine_contracts.md) | **Partly Skyrim (inherited).** How the pathfinder reads NVNM: neighbour slots, point lookup, lookup grid, clearance |
 | [package_ai_contracts.md](reference/package_ai_contracts.md) | **Skyrim (inherited).** PACK / AI Package & CTDA Engine Contracts |
 | [pipeline.md](reference/pipeline.md) | **Partly Skyrim (inherited).** Pipeline Reference — orchestration, caching, layout, export format |
-| [prior_art_php_scriptconverter.md](reference/prior_art_php_scriptconverter.md) | **Skyrim (inherited).** PHP ScriptConverter (Skyblivion) — Comprehensive Analysis |
 | [python_tools.md](reference/python_tools.md) | Python Tools Reference |
 | [record_mapping.md](reference/record_mapping.md) | **Skyrim (inherited).** TES4 → TES5 Record Mapping Reference |
 | [script_convert_architecture.md](reference/script_convert_architecture.md) | **Partly Skyrim (inherited).** `script_convert/` architecture — read this BEFORE writing any code here |
-| [skyrim_commands.md](reference/skyrim_commands.md) | **Skyrim (inherited).** Oblivion's script command table: IDs, names and arguments |
-| [skyrim_mountable_actor.md](reference/skyrim_mountable_actor.md) | **Skyrim (inherited).** What makes a Skyrim actor mountable |
 | [swf_as2_bytecode.md](reference/swf_as2_bytecode.md) | **Skyrim (inherited).** SWF tag stream and AVM1 actions; how to trace a UI data path |
-| [tes4_record_definitions.md](reference/tes4_record_definitions.md) | **Skyrim (inherited).** TES4 (Oblivion) Complete Binary Record Definitions |
 | [tes5_import_architecture.md](reference/tes5_import_architecture.md) | **Partly Skyrim (inherited).** `tes5_import/` architecture — read this BEFORE writing any code here |
 | [tes5_binary_format.md](reference/tes5_binary_format.md) | **Partly Skyrim (inherited).** Skyrim SE (TES5/SSE) Binary File Format — Exact Layout |
 | [tes_runtime_fragments.md](reference/tes_runtime_fragments.md) | **Skyrim (inherited).** CreatureRuntime animation cache fragments — the schema any mod emits |
-| [xedit_scripting.md](reference/xedit_scripting.md) | **Skyrim (inherited).** xEdit Scripting Reference (historical) |
 
 ## `commentary/`
 
@@ -138,11 +134,9 @@ Why the SHIPPED code is the way it is. Named after the code it explains; opens w
 | [ck_warnings.md](commentary/ck_warnings.md) | **Skyrim (inherited).** tes5_import/ - what the CK complains about |
 | [core_run_log.md](commentary/core_run_log.md) | core/run_log.py - per-run logs and their profiling timestamps |
 | [core_setup_check.md](commentary/core_setup_check.md) | TES Auto-Convert.cmd, core/setup_check.py - the launcher and its install checks |
-| [ingame_testing.md](commentary/ingame_testing.md) | **Skyrim (inherited).** tools/dialog/ - in-game test methodology |
 | [morrowind_runtime.md](commentary/morrowind_runtime.md) | **Skyrim (inherited).** tes_runtime/morrowind/, external/openmw/ - Morrowind dialogue and MWScript in-engine |
 | [performance.md](commentary/performance.md) | **Partly Skyrim (inherited).** the whole pipeline - performance and parallelism |
 | [script_convert.md](commentary/script_convert.md) | **Partly Skyrim (inherited).** script_convert/ - TES4 script to Papyrus |
-| [script_convert_morrowind.md](commentary/script_convert_morrowind.md) | **Skyrim (inherited).** script_convert/ - what TES3 scripts do differently |
 | [tes4_export_falloutnv.md](commentary/tes4_export_falloutnv.md) | **Partly Skyrim (inherited).** tes4_export/record_types/falloutnv.py - FO3/FNV export deltas |
 | [tes4_export_morrowind.md](commentary/tes4_export_morrowind.md) | **Skyrim (inherited).** tes4_export/tes3_reader.py, export_morrowind.py - TES3 export and Morroblivion compatibility |
 | [tes5_import_character_data.md](commentary/tes5_import_character_data.md) | **Partly Skyrim (inherited).** tes5_import/character_data.py - the character data file |
@@ -161,34 +155,51 @@ Why the SHIPPED code is the way it is. Named after the code it explains; opens w
 | [tes5_import_sound.md](commentary/tes5_import_sound.md) | **Skyrim (inherited).** tes5_import/record_types/sound.py - SOUN, SNDR and SOPM |
 | [tes5_import_world.md](commentary/tes5_import_world.md) | **Skyrim (inherited).** tes5_import/record_types/world.py - CELL, WRLD and placed references |
 | [tes5_import_weather.md](commentary/tes5_import_weather.md) | **Skyrim (inherited).** tes5_import/record_types/world.py - weather and climate |
-| [tesgameselect.md](commentary/tesgameselect.md) | **Skyrim (inherited).** tools/release/make_game_select_esp.py, TESGameSelect/ - the new-game menu, held openings, starting gear and the Elder Scroll travel item |
 | [tes_runtime_alchemy.md](commentary/tes_runtime_alchemy.md) | **Skyrim (inherited).** tes_runtime/tes/alchemy*.cpp, tes_runtime/tes/crafting.cpp, tes5_import/record_types/apparatus.py - alchemy apparatus open Skyrim's menu and scale the potion; the shared crafting bench |
-| [tes_runtime_character.md](commentary/tes_runtime_character.md) | **Skyrim (inherited).** tes_runtime/tes/character_*.cpp - Skyrim's skill rates and leveling under a converted game's rules |
 | [tes_runtime_crime.md](commentary/tes_runtime_crime.md) | **Skyrim (inherited).** tes_runtime/tes/crime.cpp, tes5_import/record_types/crime.py - bounty realms, jails and the arrest |
 | [tes_runtime_guns.md](commentary/tes_runtime_guns.md) | **Skyrim (inherited).** tes_runtime/fallout/fire.cpp - the gun shot, reload key and ammo restriction in FalloutRuntime |
-| [tes_runtime_journal.md](commentary/tes_runtime_journal.md) | **Skyrim (inherited).** tes_runtime/tes/journal_objectives.cpp, asset_convert/ui/journal_patch.py - a clicked quest objective shows its stage's text |
-| [tools_live_session_report.md](commentary/tools_live_session_report.md) | **Skyrim (inherited).** tools/live/session_report + the F7 mark key - a play-test session checked against the source game's packages, quests and dialogue |
 | [tools_preflight.md](commentary/tools_preflight.md) | **Partly Skyrim (inherited).** tools/validate/preflight - stuck quest stages, red error markers and FormID drift, found before play |
 | [version_upgrade_planning.md](commentary/version_upgrade_planning.md) | **Skyrim (inherited).** version.py - which steps a new release owes |
 
 ## `plans/`
 
-Designed, NOT yet built. Opens with `Status: PLAN`. Becomes commentary when built.
+Designed, NOT yet built, Fallout 4 plans included. Opens with `Status: PLAN`. When it is built, its doc
+moves beside the others that explain code. Status is kept in [fork/ROADMAP.md](fork/ROADMAP.md).
 
 | Doc | Covers |
 |---|---|
+| [appearance_compare_tool.md](plans/appearance_compare_tool.md) | A stand-alone tool that shows every NPC two load orders change, side by side |
+| [dialogue_menu_mod.md](plans/dialogue_menu_mod.md) | Our dialogue menu as a mod for any Fallout 4 load order |
+| [dynamic_collision_mod.md](plans/dynamic_collision_mod.md) | An F4SE mod: an actor's collision that changes with its pose |
+| [fo4_after_ck_ideas.md](plans/fo4_after_ck_ideas.md) | Ideas opened up by building without the Creation Kit; a few are built |
+| [fo4_autoplay.md](plans/fo4_autoplay.md) | Unattended play-test runs; the quest check was built another way |
+| [fo4_load_order.md](plans/fo4_load_order.md) | Ordering and patching converted mods against each other |
+| [fo4_modlists.md](plans/fo4_modlists.md) | Converting a whole FO3 or FNV modlist |
+| [fo4_plan_effects.md](plans/fo4_plan_effects.md) | Perks, challenges and effects that need combat-hit events |
+| [fo4_plan_standin_leftovers.md](plans/fo4_plan_standin_leftovers.md) | What converted items still inherit from their Fallout 4 template; phases 1 and 3 built another way |
+| [fo4_regression.md](plans/fo4_regression.md) | Finding from the build itself what stopped working |
+| [kill_cams.md](plans/kill_cams.md) | Kill cams on converted weapons: Skyrim's problem, and a play-test check for Fallout 4 |
 | [character_sheet.md](plans/character_sheet.md) | **Skyrim (inherited).** Character sheet in TESRuntime: attributes, legacy skills, Nehrim leveling takeover; converter bugs found on the way |
-| [horse_rideability.md](plans/horse_rideability.md) | **Skyrim (inherited).** Rideable Horse Conversion: Oblivion CREA → Skyrim Mountable Actor |
 | [navmesh_lattice.md](plans/navmesh_lattice.md) | **Skyrim (inherited).** Lattice navmesh generator: collision columns grown from the pathgrid (experimental, opt-in via `--navmesh-generator lattice`) |
 | [morrowind_object_scripts.md](plans/morrowind_object_scripts.md) | **Skyrim (inherited).** Move TES3 object scripts off the lossy Papyrus path onto the vendored interpreter |
 | [in_app_update.md](plans/in_app_update.md) | **Skyrim (inherited).** In-app update: download only what changed — design plan |
-| [vanilla_creature_swap.md](plans/vanilla_creature_swap.md) | **Skyrim (inherited).** Plan — "Vanilla Creature Swap" ESP generator + GUI |
-| [vanilla_item_swap.md](plans/vanilla_item_swap.md) | **Skyrim (inherited).** Plan — "Vanilla Item Swap" (ingredients, food, clutter) + preview renderer |
 
 ## `fork/`
 
-This fork's own plans, research and finished designs. [fork/ROADMAP.md](fork/ROADMAP.md)
-is the index and the only place their status is kept; a new fork plan goes there, not in `plans/`.
+How the Fallout 4 converter works: one page per system, cited by its code.
+[fork/ROADMAP.md](fork/ROADMAP.md) lists them all and is the only place a
+feature's status is kept; bugs are in
+[GitHub issues](fork/issue_tracking.md).
+
+| Where | Holds |
+|---|---|
+| `fork/*.md` | Pages the code cites, and the working pages: the roadmap, handoff, test round, drift list and development log. Several still have `plan` in the name: the code cites them, so they kept it |
+| `fork/research/` | What was found out before building, or about other people's tools |
+| `fork/done/` | Replaced pages, kept as a record. Don't update them |
+| `plans/` | A plan no code cites yet |
+
+Moving a page that code cites changes the bytes of that code, which makes the
+build caches keyed by it rebuild. Move one only along with a code change there.
 
 - [fork/fo4_furniture_viewer.md](fork/fo4_furniture_viewer.md): the furniture and idle viewer, which shows where a converted NPC's body lands on each FNV furniture and in each FNV idle beside FNV's own, among what stands around, without a build
 - [fork/fo4_creature_viewer.md](fork/fo4_creature_viewer.md): the creature viewer, which shows and checks any converted own-rig creature beside FNV's original, clip by clip, without a build
@@ -201,29 +212,14 @@ A dated sweep over a corpus, with counts. Frozen once written; a re-audit is a N
 
 | Doc | Covers |
 |---|---|
-| [aggression_faction.md](audits/aggression_faction.md) | **Skyrim (inherited).** Aggression / Ally / Enemy Conversion Audit |
-| [ck_warnings.md](audits/ck_warnings.md) | **Skyrim (inherited).** CK Warnings Audit — Oblivion.esm |
 | [edit_gate_refusals.md](audits/edit_gate_refusals.md) | What agents hit at the code-rules and shell gates, the four shell holes closed, and a replay of the fix |
-| [diagnosis_sources.md](audits/diagnosis_sources.md) | **Skyrim (inherited).** Which sources actually solved bugs, from 46 fixes across 35 sessions — the evidence for CLAUDE.md's source order |
-| [fallout_nv_quests.md](audits/fallout_nv_quests.md) | **Skyrim (inherited).** Quest completability audit of FalloutNV.esm: the walkthrough's Fallout fixes, and five bug classes with counts |
 | [fo4_build_speed_day_2026-11-10.md](audits/fo4_build_speed_day_2026-11-10.md) | The build-speed work and queue rerun of 2026-11-10: times before and after, six defects fixed, what is open, deployed and untested |
 | [fo4_overnight_build_2026-11-10.md](audits/fo4_overnight_build_2026-11-10.md) | One night's FO4 queue (base game and 12 mods): each failure, and which stages and caches the 6 hours went to |
-| [fallout_nv_mesh_conversion.md](audits/fallout_nv_mesh_conversion.md) | **Skyrim (inherited).** Fallout NV / FO3 mesh conversion — what already works, and the particle-NIF defect |
 | [morroblivion_mesh_axis_rotation.md](audits/morroblivion_mesh_axis_rotation.md) | **Skyrim (inherited).** Morroblivion's hand-authored pitch and Z re-seat fixes, and which a dependent plugin must re-apply |
-| [morrowind_opcode_testplan.md](audits/morrowind_opcode_testplan.md) | **Skyrim (inherited).** The fewest TR_Mainland quests that exercise every MWScript opcode, with quest giver and `coc` target |
-| [morrowind_opcode_testplan_morrowind.md](audits/morrowind_opcode_testplan_morrowind.md) | **Skyrim (inherited).** The same opcode test plan over Morrowind.esm's journal quests |
-| [morrowind_opcode_testplan_merged.md](audits/morrowind_opcode_testplan_merged.md) | **Skyrim (inherited).** One opcode test plan over Morrowind.esm and TR_Mainland.esm's quests together |
-| [mwscript_opcodes.md](audits/mwscript_opcodes.md) | **Skyrim (inherited).** Which of MWScript's 298 commands MorrowindRuntime implements, by call-site cost |
-| [oblivion_native_script_runtime.md](audits/oblivion_native_script_runtime.md) | **Skyrim (inherited).** TES4 commands a native script runtime would need beyond MorrowindRuntime, by call-site cost |
-| [package_conversion.md](audits/package_conversion.md) | **Skyrim (inherited).** PACK Conversion Audit — 2026-08-17 |
-| [preexisting_test_failures.md](audits/preexisting_test_failures.md) | **Skyrim (inherited).** 50 tests failing on clean `master`, and why |
-| [quest.md](audits/quest.md) | **Skyrim (inherited).** Quest Completability Audit — Oblivion.esm conversion |
 | [quest_script_conversion.md](audits/quest_script_conversion.md) | **Skyrim (inherited).** Quest Script Conversion Audit |
 | [fo4_fo3_preflight_2026-11-19.md](audits/fo4_fo3_preflight_2026-11-19.md) | First preflight triage of the FO3 whole-map FO4 build: counts before and after, ten confirmed bug classes, three audit fixes, what is still open |
 | [fo4_redo_audit_2026-11-23.md](audits/fo4_redo_audit_2026-11-23.md) | Early FO4 work that newer machinery now does better, ranked: script natives, Elric and CK FaceGen fallbacks, Caprica's misses, off-Windows blockers |
 | [fo4_fnv_stage_sweep.md](audits/fo4_fnv_stage_sweep.md) | FNV stage sweep on Fallout 4 (2026-11-18): 350 cases, 85 failed checks sorted into bugs, faithful errors and sweep limits |
-| [skse_conversion.md](audits/skse_conversion.md) | **Skyrim (inherited).** SKSE / OBSE Convertibility Audit — Grounded in the Original Nehrim Scripts |
-| [worldspace_havok_range.md](audits/worldspace_havok_range.md) | **Skyrim (inherited).** Worldspace extents vs the Havok ±64-cell band; why recentering does not help |
 
 ## `assets/`
 

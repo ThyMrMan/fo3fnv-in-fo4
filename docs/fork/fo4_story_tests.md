@@ -1,8 +1,8 @@
 # Plan: story runs that catch scene bugs before anyone plays (2026-11-17)
 
 Status: built and running on the test laptop: FO3 into CG02 and FNV through the Vit-o-matic pass for both sexes ([progression plan](fo4_opening_progression_plan.md#order)). Status lives in [ROADMAP.md](ROADMAP.md).
-Expands the [autoplay plan](fo4_autoplay.md) and the
-[regression plan](fo4_regression.md) with what upstream's harness already
+Expands the [autoplay plan](../plans/fo4_autoplay.md) and the
+[regression plan](../plans/fo4_regression.md) with what upstream's harness already
 does for Morrowind and Oblivion.
 
 **Goal.** A converted opening (FO3's Vault 101, FNV's Goodsprings) plays
@@ -41,7 +41,7 @@ FO3 opening's scripted scenes, and all about timing and behavior:
 | 2026-11-17 | Dad facing away at the surprise | FO3's `Look` turns the body, FO4's `SetLookAt` the head |
 | 2026-11-17 | Guests standing after the Overseer, sitting again elsewhere | lead: 469 nearby re-evaluations in the session, 22 to 36 actors each |
 
-The [autoplay plan](fo4_autoplay.md#check-quests) sets each stage
+The [autoplay plan](../plans/fo4_autoplay.md#check-quests) sets each stage
 directly and proves "this stage's machinery works". That skips exactly
 the part that broke: the stage is reached, but by the wrong line, late,
 or with actors doing the wrong thing. Its dialogue check `Say`s each topic
@@ -1435,9 +1435,9 @@ records are correct and the engine does something else with them.
 | + recorder | Same runs | Facing, idles, seating, greet placement, churn | Whether it matches FO3 when our rule is wrong |
 | + source baseline | One recording per source game per opening, redone only when a case changes | Everything above, judged against the real game | Look and feel |
 | Main quests | Nightly, with checkpoints, from upstream's quest-run shape | Story-breaking bugs across the game | Side content the cases don't name |
-| The [autoplay sweep](fo4_autoplay.md) | Nightly on the same instance | Crashes, Papyrus errors, falling actors, navmesh | Story order |
+| The [autoplay sweep](../plans/fo4_autoplay.md) | Nightly on the same instance | Crashes, Papyrus errors, falling actors, navmesh | Story order |
 
-What stays manual is unchanged from the [autoplay plan](fo4_autoplay.md#manual):
+What stays manual is unchanged from the [autoplay plan](../plans/fo4_autoplay.md#manual):
 the look, animation quality, combat feel, voice and sound, story choices.
 
 ## <a id="order"></a>Order and effort
@@ -1454,7 +1454,7 @@ Effort is agent working days.
 | 6 | Behavior recorder and its rules | M, 3 to 4 days | step 3 |
 | 7 | NVSE recorder for the FNV baseline; timeline diff | L, 1 to 2 weeks | step 6 |
 | 8 | FOSE spike, then the FO3 baseline | M to L | |
-| 9 | Main quests nightly; the [autoplay](fo4_autoplay.md#order) cell sweep moved onto the instance | as in that plan | step 3 |
+| 9 | Main quests nightly; the [autoplay](../plans/fo4_autoplay.md#order) cell sweep moved onto the instance | as in that plan | step 3 |
 
 Steps 1 to 5 give a run that would have caught today's intercom bug and
 the BB gun stall: about 2 weeks. Step 6 adds today's facing, idle and
@@ -1473,4 +1473,4 @@ that quest.
   stays usable. Whether the user's own Fallout 4 can run beside it (Steam
   may allow one copy) is measured in step 2.
 - The user still plays to judge the look and feel, and marks a build
-  good ([regression plan](fo4_regression.md#good-build)).
+  good ([regression plan](../plans/fo4_regression.md#good-build)).

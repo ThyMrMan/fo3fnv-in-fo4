@@ -6,8 +6,8 @@ full build of 2026-12-12 (all 16 plugins) with the Tab fix and `F3NV.dll` 12
 rows of [the found differences](fo4_found_differences.md).
 
 **Rounds 1 and 2 are done (2026-12-13): [round 1](#round-1-results),
-[round 2](#round-2-results).** Next are the nine story add-ons' rebuild, which
-the user starts, and the reruns named there.
+[round 2](#round-2-results). So are the rebuild and the reruns they asked for:
+[night run](#night-results).**
 
 ## Contents
 
@@ -17,6 +17,7 @@ the user starts, and the reruns named there.
 - [Stop rules](#stop)
 - [Round 2: new cases](#round-2)
 - [Round 2: results](#round-2-results)
+- [Night run: results](#night-results)
 - [Round 3: by hand](#round-3)
 - [After each round](#after)
 
@@ -263,24 +264,25 @@ and D55, and ten teleports to Point Lookout's bad spot (D65, D83).
 - D3: the warned radroach never attacks.
 - D35: 2.56 rads where about 20 are due; a drift out of the water is not ruled
   out.
-- D73: the player's own mine did nothing (one run).
+- D73: the player's own mine did nothing (one run). Since found
+  [right](#night-results).
 
 **The round could not tell:** D23's addiction (both cases asked `HasSpell`, which
-cannot see one; fixed, not run yet: [the right check](../reference/fallout_chems_radiation.md#addiction-check)),
+cannot see one; it [passes](#night-results) since: [the right check](../reference/fallout_chems_radiation.md#addiction-check)),
 D54's and D57's hiding, D72 (its control failed,
 and Boone never fired), D75's 10 s (between 5 and about 10 s), D3 up close.
 
 **New:** [D94](fo4_found_differences.md#d94) (add-ons share script names; fixed
 in code) and [D95](fo4_found_differences.md#d95) (some new Fallout 3
-games lose a few quests' scripts). This round's Point Lookout game had lost four:
-FollowersHireFawkes, FreeformTenpenny, DialogueMSMini and DialogueTheFamily.
+games lose a few quests' scripts). The log that showed it was the start-up check
+before the Point Lookout job; the job itself loaded a save, so it was not hit.
 
 <a id="quest-variables"></a>**Sorted: the test set the wrong variable.** A
 route's fallback set only the global that conditions read, not the quest
 script's own variable, so the scripts still saw 0: MS03's food storage never
-counted. It explains much of MS03 and probably parts of MS17, DLC04FF03 and
-DLC04FF04. Fixed ([quest variables](fo4_test_layers_plan.md#quest-variable-fallback)),
-210 steps in 44 cases; not run yet.
+counted. Fixed ([quest variables](fo4_test_layers_plan.md#quest-variable-fallback)),
+210 steps in 44 cases. It explained less than first thought: with the fix,
+MS03 failed more checks, not fewer ([why](#ms03-route)).
 
 **Also sorted, the tests' own:**
 
@@ -303,8 +305,68 @@ about 130 s at the main menu); the replies of `GetDetected`, `IsSneaking` and
 uses the marker. The first is confirmed by the New Vegas rerun, and
 `GetDetected` and `IsSneaking` by the Fallout 3 one; the other two have not run.
 
-**Next:** build the nine story add-ons with scripts (D94; the user starts it),
-then rerun the side quests, Point Lookout and `nv_rules`.
+**Next:** done in the [night run](#night-results).
+
+## <a id="night-results"></a>Night run: results (2026-12-14)
+
+Played on the 11 plugins rebuilt on 2026-12-13 (build code 1356545c; the other
+five were unchanged), `F3NV.dll` 14, `CleanroomUI.dll` 18. Runs:
+`temp/test_queue/2026-12-13_night`. No game crashed or froze.
+
+| Job | Cases | Failed checks, round 2 to now |
+|---|---|---|
+| addiction, both games | all passed | the round 2 check was wrong |
+| 30 new Fallout 3 games | 30 of 30 clean | - |
+| `fo3_side` | 5 of 5 | 112 to 127: MS01 30 to 30, MS03 53 to 67, MS09 14 to 15, MS16 11 to 8, MS17 4 to 7 |
+| `fo3_pointlookout` | 11 of 11 quests | 83 to 87: 29 Papyrus errors, 33 route steps, 25 talks |
+| `nv_rules` | 11 of 11 | 14 to 7 |
+
+`zz_report` is marked failed whenever any check before it failed.
+
+**Confirmed in game:**
+
+- D23's addiction, both games: none after two Jets, addicted after six.
+- D95: 30 new Fallout 3 games, none lost a quest's scripts. The same check finds
+  the four lost quests in the round 2 log. The main menu took 9.6 s (median),
+  against 10.6 s over 72 earlier starts.
+- D94: Plik's line on the rules ends with `set DLC04FF06.basicsTop to 1`. It now
+  runs, and the two topics it opens appear; in round 2 they never did.
+- D83: ten teleports to New Vegas's bad spot, WastelandNV 23,9.
+- D75: Trudy is still down after 5 s and up within the next 10 s, so not Fallout
+  4's 20 s.
+- D72, hiding: Trudy loses Boone while the player sneaks, finds him once he is no
+  teammate, and loses him again as a teammate.
+
+**Not a difference:** D73, the player's own mine did nothing, as in round 2. That
+is right: the check expected the wrong thing. No game lets a shooter's mine hurt
+an ally, and `PlayerFaction` is its own ally in Fallout3.esm and FalloutNV.esm.
+
+**Could not tell:** D72's Charisma (Boone never fired); D54 and D57 in New Vegas
+(Trudy did not see the player even standing, so the hiding checks prove nothing).
+
+**The side quests:** no quest failed to reach a stage in the end, but 59 of the
+127 are route steps that did not happen by themselves, after which the test may
+set the variable or stage. So these runs do not show the quests can be played
+through.
+
+- <a id="ms03-route"></a>MS03, read for stages 10 to 30 only: there the quest
+  works and the test plays it wrong. The quest moves its variables by itself, and talking to
+  Moira gave stages 10 and 14. The test wants an exact value the quest has
+  already passed (`MS03a1` is 4, it waits for 3 and sets it back), and hands in
+  the radiation job without taking it or being irradiated. Later stages not read.
+- MS17 stage 10 is new: the player got stuck 230 units from Agatha, so no talk
+  opened. The same talk worked in round 2.
+- MS01, MS09 and MS16 fail as [before](#round-2-results).
+
+**Point Lookout:**
+
+- Plik's payment line needs 1,000 caps on the player, and the test gives none.
+- DLC04FF03 stage 101 (Marguerite's second batch) is new; not read yet.
+- The other talks (Desmond, Nadine, Obadiah, Marguerite, Kenny) fail as in round
+  2; not read yet.
+
+**Next:** correct the routes of MS03 and DLC04FF06, and read Point Lookout's
+talks.
 
 ## <a id="round-3"></a>Round 3: by hand (two sittings)
 

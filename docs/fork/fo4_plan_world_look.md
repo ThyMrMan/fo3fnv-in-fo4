@@ -17,7 +17,7 @@ smoothly in its densest places. One frame-rate run decides whether
 precombines and room culling are needed for the alpha; one fixed set of
 comparison spots judges every visual change against FNV.
 
-Issue-plan rows covered ([issue plan](fo4_issue_plan.md)):
+Issue-plan rows covered ([issue plan](done/fo4_issue_plan.md)):
 
 | Row | Size | Doc |
 |---|---|---|

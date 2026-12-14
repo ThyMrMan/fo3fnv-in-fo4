@@ -1,6 +1,6 @@
 # CreatureRuntime animation cache fragments
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (CreatureRuntime, the Skyrim creature runtime), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (CreatureRuntime, the Skyrim creature runtime), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 Skyrim registers every animation project in two global text databases,
 `meshes\animationdatasinglefile.txt` and `meshes\animationsetdatasinglefile.txt`,
@@ -131,9 +131,7 @@ no root-motion simplification; it only splices lines and rewrites counts.
    untouched.
 
 `asset_convert.havok.animation_data.compose_animationdata` /
-`compose_animationsetdata` are the reference implementation of these rules;
-`tools/validate/animcache_validate.py --plugin X` runs them offline and
-validates the result. Why the runtime design exists and the engine facts it
+`compose_animationsetdata` are the reference implementation of these rules. Why the runtime design exists and the engine facts it
 rests on: [asset_convert_creature.md#runtime-animation-cache-composition](../commentary/asset_convert_creature.md#runtime-animation-cache-composition).
 
 ## <a id="registry-keys"></a>Registry keys — by name, not by index
@@ -152,7 +150,7 @@ removed once this was read; appending is correct.
 
 `tes_runtime/creature/build.bat` builds `tes_runtime/dist/CreatureRuntime.dll` (standalone MSVC,
 no SKSE source tree). One copy serves every converted mod, so it ships as its
-own SKSE mod (`tools/release/package_runtime_dll.py`) rather than per plugin;
+own SKSE mod rather than per plugin;
 it is never packed into a BSA because SKSE loads DLLs from loose files only —
 the same constraint that keeps fragments loose ([never packed](#never-packed)). It resolves every engine
 address through the Address Library (`versionlib-*.bin`) and refuses to hook

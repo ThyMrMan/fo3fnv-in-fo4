@@ -1,5 +1,5 @@
-"""Tests for tools/release/release_notes.py -- the path->GUI-step map used to annotate
-each auto-tag (.github/workflows/tag-on-push.yml).
+"""Tests for tools/release/release_notes.py -- the path->GUI-step map used to write
+a release's notes.
 
 The bug these guard against: the notes told the user to re-run every step for
 changes that only touched one stage, or touched no conversion output at all.
@@ -95,15 +95,14 @@ def test_export_also_implies_import():
     "docs/reference/pipeline.md",
     "tests/test_import.py",
     "tools/release/release_notes.py",
-    "TODO.txt",
     "CLAUDE.md",
-    ".github/workflows/tag-on-push.yml",
+    ".github/ISSUE_TEMPLATE/work.md",
     "external/bsarch/bsarch.exe",
     "TESConversion.code-workspace",
     "requirements.txt",
     "convert_cli.py",
     "source_paths.py",
-    "game_bridge/TESGameBridge.dll",
+    "tes_runtime/dist/F3NV.dll",
     "navmesh_cache/README.md",
 ])
 def test_non_pipeline_paths_need_no_rerun(path):
@@ -144,26 +143,6 @@ def test_packaging_follows_a_producing_step():
 def test_patch_skyrim_alone_does_not_drag_in_packaging():
     """Body Slot Patch writes a standalone patch zip that BSA/zip never read."""
     assert steps("tools/creature/patch_body_slots.py") == ["Body Slot Patch"]
-
-
-@pytest.mark.parametrize("path", [
-    "TESGameSelect/scripts/source/TESGameSelectQuest.psc",
-    "TESGameSelect/scripts/source/TESGameSelectMQ101.psc",
-])
-def test_starter_mod_repackages_itself_only(path):
-    """Standing outside the pipeline, it re-runs only the packaging action."""
-    assert steps(path) == ["Package Start Mod"]
-
-
-@pytest.mark.parametrize("path", [
-    "tes_runtime/dist/MorrowindRuntime.dll",
-    "tes_runtime/morrowind/plugin/game_calls.cpp",
-    "tes_runtime/morrowind/plugin/ids.h",
-    "tes_runtime/morrowind/build.bat",
-])
-def test_skse_runtime_repackages_itself_only(path):
-    """The committed SKSE plugin re-runs only its own packaging action."""
-    assert steps(path) == ["Package SKSE Mod"]
 
 
 # ---------------------------------------------------------------------------

@@ -6,9 +6,9 @@
 
 `--sections` prints each `## ` heading with its line span and the module it
 names most often, which is what decides a split without reading the file.
-`--map` takes `{"old/path.md": "new/path.md"}` and rewrites every markdown
-link, bare `docs/...` citation and relative `../kind/name.md` across `docs/`,
-`CLAUDE.md`, `README.md`, `TODO.txt` and every first-party `.py`.
+`--map` takes `{"old/path.md": "new/path.md"}`, moves each file, and rewrites
+every markdown link and bare `docs/...` citation across `docs/`, `CLAUDE.md`,
+`README.md` and every first-party `.py`, the moved files' own links included.
 
 Splitting carves line ranges with `--carve`, which takes
 `{"new/path.md": ["src.md", [start, end], [start, end]]}` and keeps the
@@ -20,6 +20,7 @@ See: docs/README.md
 import argparse
 import collections
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -33,7 +34,13 @@ DOCS = ROOT / 'docs'
 MODULE = re.compile(r'\b(?:[a-z0-9_]+/)*([a-z0-9_]+)\.py\b')
 
 #: Files outside `docs/` that cite it and must be rewritten on a move.
-EXTRA = ('CLAUDE.md', 'README.md', 'TODO.txt')
+EXTRA = ('CLAUDE.md', 'README.md')
+
+#: The opening of a markdown link up to the end of its target (group 1).
+LINK = re.compile(r'\]\(([^)\s]+)')
+
+#: Link targets read from the repo root or not repo files, so never relative.
+LITERAL = ('docs/', 'http://', 'https://', 'mailto:', '/')
 
 
 def sections(doc: Path) -> list:
@@ -57,34 +64,46 @@ def _sources() -> list:
     return found + CR.repo_files()
 
 
-def _swaps(moves: dict) -> list:
-    """`(pattern, replacement)` pairs covering every way a doc is cited."""
-    out = []
+def repoint(text: str, source: str, moves: dict) -> str:
+    """`text` of the repo file `source` with its links and `docs/...` citations right after `moves`."""
+    here = posixpath.dirname(source)
+    there = posixpath.dirname(moves.get(source, source))
+
+    def link(hit):
+        """One markdown link, resolved from the old folder and written from the new one."""
+        path, mark, anchor = hit.group(1).partition('#')
+        if not path or path.startswith(LITERAL):
+            return hit.group(0)
+        old = posixpath.normpath(posixpath.join(here, path))
+        new = moves.get(old, old)
+        if new == old and here == there:
+            return hit.group(0)
+        tail = '/' if path.endswith('/') else ''
+        return '](%s%s%s%s' % (posixpath.relpath(new, there or '.'), tail, mark, anchor)
+
+    if source.endswith('.md'):
+        text = LINK.sub(link, text)
     for old, new in moves.items():
-        out.append((re.escape(old), new))
-        out.append((re.escape(old.replace('docs/', '', 1)),
-                    new.replace('docs/', '', 1)))
-        out.append((re.escape('../' + old.replace('docs/', '', 1)),
-                    '../' + new.replace('docs/', '', 1)))
-    return sorted(out, key=lambda p: -len(p[0]))
+        text = re.sub(r'(?<![\w/.-])' + re.escape(old), new, text)
+    return text
 
 
 def rewrite(moves: dict, apply: bool) -> int:
-    """Repoint every citation; returns the number of files changed."""
-    swaps = _swaps(moves)
+    """Repoint every citation, then move the files; returns the number of files whose text changed."""
     changed = 0
     for source in _sources():
         try:
-            text = source.read_text(encoding='utf-8')
+            text = source.read_bytes().decode('utf-8')
         except (OSError, UnicodeDecodeError):
             continue
-        fixed = text
-        for pattern, into in swaps:
-            fixed = re.sub(pattern, into.replace('\\', '/'), fixed)
+        fixed = repoint(text, source.relative_to(ROOT).as_posix(), moves)
         if fixed != text:
             changed += 1
             if apply:
-                source.write_text(fixed, encoding='utf-8', newline='')
+                source.write_bytes(fixed.encode('utf-8'))
+    for old, new in moves.items() if apply else ():
+        (ROOT / new).parent.mkdir(parents=True, exist_ok=True)
+        (ROOT / old).rename(ROOT / new)
     return changed
 
 

@@ -1395,7 +1395,7 @@ Only a script that shows its own button box gets the hook; a 1001 block in a
 script that shows none keeps the comment treatment. Commented out, the
 blocks held quest stages nothing else sets: `FortHowitzerScript` (VMS32 30),
 `VMS51BottleCapPressScript` (VMS51 20), `SLRemnantsBunkerPanelScript` (VMS54
-30) ([the audit](../audits/fallout_nv_quests.md)). 21 FalloutNV scripts have a
+30). 21 FalloutNV scripts have a
 1001 block.
 
 **The map holds only ids whose body is safe to run on a close**, which is why it
@@ -2295,7 +2295,7 @@ into a few generic causes, all fixed in the converter rather than per-script:
   here promoted it to the RECEIVER, which the bytecode later disproved: the
   statement form now DISCARDS it
   ([why](#comma-argument-is-discarded)). `_ZERO_ARG_REF_FUNCTIONS` (derived from
-  the empty-argument `ref.` rows of `docs/reference/skyrim_commands.md`) names
+  the empty-argument `ref.` rows of Oblivion's command table) names
   the commands. **When widening the
   bool-comparison regex, keep the `\b` and the mandatory separator** — without
   them `GetDead` matched the prefix of `GetDeadCount` and split off `Count` as an
@@ -4445,8 +4445,7 @@ same reason.
 the block with `IsPluginInstalled "AddActorValues" == 0 / return`, so the body
 is dead by construction and only needed to stop failing the checker.
 
-Some neutralised names are reachable through SKSE
-(`docs/audits/skse_conversion.md`); nothing here targets SKSE today, so this is
+Some neutralised names are reachable through SKSE; nothing here targets SKSE today, so this is
 the current behaviour rather than a judgement that SKSE is off the table.
 
 ## Zero-argument reads need a `FUNCTION_MAP` entry to be seen at all
@@ -5501,7 +5500,7 @@ receiver follow a comma instead of a dot — `StopCombat, Player` and
 Generic comma-stripping treats what follows as an argument, so these emitted
 `IsInCombat(Player)` ("function takes 0 parameters not 1") or dropped the token
 and acted on the wrong actor. The set is derived from the `ref.` rows with an
-empty argument column in `docs/reference/skyrim_commands.md`, intersected with
+empty argument column in Oblivion's command table, intersected with
 `FUNCTION_MAP`; `IsInCombat`'s "Integer" column there is its RETURN type, not a
 parameter.
 

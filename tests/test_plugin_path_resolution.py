@@ -66,7 +66,7 @@ PLUGIN_NAMES -= FILENAME_HINTS
 # Directories that are not shipped pipeline code.
 SKIP_DIRS = {'__pycache__', 'references', '.git', 'temp', 'external',
              'node_modules', 'navmesh_cache', 'build', 'dist', 'tests',
-             'output', 'export', 'TESGameSelect'}
+             'output', 'export'}
 
 #: {(file, symbol): why the plain join is correct there}
 ALLOWED = {

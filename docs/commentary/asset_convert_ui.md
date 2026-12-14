@@ -1,6 +1,6 @@
 # asset_convert/ui/ui_menus.py - Oblivion UI in Skyrim
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion menus in Skyrim; `fo4_import/base/mxmlc.py` reuses only the `Swf` reader), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion menus in Skyrim; `fo4_import/base/mxmlc.py` reuses only the `Swf` reader), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Code:** `asset_convert/ui/swf.py`, `asset_convert/ui/ui_cursor.py`, `asset_convert/ui/ui_menus.py`, `tests/test_ui_convert.py`
 
@@ -757,6 +757,5 @@ vs a 3D terrain render).
 * **Lockpicking** and the **persuasion wheel** — different minigames,
   engine-side.
 
-Anything past a reskin needs SKSE, which
-[skse_conversion.md](../audits/skse_conversion.md) deliberately declines as
-a hard dependency.
+Anything past a reskin needs SKSE, which the Skyrim converter declined as a
+hard dependency.

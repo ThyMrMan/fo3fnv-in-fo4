@@ -6,27 +6,23 @@ status.** The current state of every feature is in [ROADMAP.md](ROADMAP.md);
 the detail it no longer carries moves here as a dated section, newest first
 ([2026-11-23](#roadmap-2026-11-23)).
 
-**Focus:** standalone play of each converted world, stability, performance.
-Staying equivalent to upstream is not a goal; staying mergeable with it is, so
-the fork's docs live in `docs/fork/` and upstream's plans stay in
-`docs/plans/`, unedited.
+Feature pages live in `docs/fork/`, plans in `docs/plans/`.
 
 | File | Holds |
 |---|---|
 | [character.md](character.md) | Attributes, skills, leveling, perks, standings and the stats menu, for all four games |
-| [standalone_play.md](standalone_play.md) | Setup, MO2 integration, per-world profiles, launcher, world picker |
 | [performance.md](performance.md) | Rules for new systems, Papyrus runtime cost, FO3/FNV occlusion |
-| [kill_cams.md](kill_cams.md) | Kill cams and killmoves on converted weapons in Skyrim; a play-test check for Fallout 4 |
+| [kill_cams.md](../plans/kill_cams.md) | Kill cams and killmoves on converted weapons in Skyrim; a play-test check for Fallout 4 |
 | [bink_movies.md](bink_movies.md) | Source-game Bink 1 movies on Fallout 4: census (36 movies), playback, plan, play test |
 | [script_markers.md](script_markers.md) | FNV functions the script converter left as `;NE:` markers: census (2,156 markers, 134 functions), ranking by gameplay effect, the 19 now converted (built 2026-10-31, not played), what is left |
 | [research/](research/) | Findings and notes that are not plans: [character findings](research/character_findings.md), [graphics options](research/graphics_options.md), [Fallout 4 as the target](research/fo4_target.md), [dynamic collision for FO4 (parked mod idea)](research/fo4_dynamic_collision.md), [NVSE features for FO4](research/nvse_port.md), [FO4 creature rig prior art](research/fo4_creature_rig_prior_art.md), [Damage Threshold reference (Zoltanite)](research/fo4_damage_threshold_reference.md) |
-| [done/](done/) | Plans that are built, kept as their design record: [preflight audits](done/preflight_audits.md) |
+| [done/](done/) | Replaced pages, kept as a record: the [issue plan](done/fo4_issue_plan.md) and the [menu audit](done/fo4_menu_audit.md) |
 | [fo4_spikes.md](fo4_spikes.md) | The spikes that showed FO3/FNV on Fallout 4 buildable (done), and the findings they made |
 | [fo4_pipeline.md](fo4_pipeline.md) | The pipeline from the spike to the whole of FNV, and the record of each system built on it: what it does, measurements, play results |
 | [fo4_tool_audit.md](fo4_tool_audit.md) | The converter audit before the whole-map build (2026-10-15): bugs, speed, overlooked issues, with counts |
 | [fo4_preflight.md](fo4_preflight.md) | The preflight audits on the FO4 build (`--fo4`): scene dialogue model, assets, the condition differential, first results |
 | [fo4_timing_audit.md](fo4_timing_audit.md) | The progress timing audit (phases 1 and 2 built) (each fact's start value, writers and prerequisites against FNV's, so quests, stages, topics and options unlock no sooner or later than in FNV; first measurements) |
-| [fo4_menu_audit.md](fo4_menu_audit.md) | Plan: the dialogue menu audit (exact checks on the pieces the build adds to make menus: structure, one option per topic, option gates, effects; both games' rules from XDI and the exes; menus logged in play) |
+| [fo4_menu_audit.md](done/fo4_menu_audit.md) | Plan: the dialogue menu audit (exact checks on the pieces the build adds to make menus: structure, one option per topic, option gates, effects; both games' rules from XDI and the exes; menus logged in play) |
 | [fo4_creature_audit.md](fo4_creature_audit.md) | Every FNV creature field through the export and each converter path into FO4: what is carried, dropped or left over from the cloned stand-in (audit 2026-10-27; void list entries, scripts on bases and the Unique leak fixed, built in F3NV Rig Test and played; template slots built and played; inventories built and played; placed-actor scale, No AI Acquire and actor links built, not played; template actors' own speed and size built and played; Base Data and death item chains, Invulnerable and Is Ghost built, not played; the stand-in leftover check built; ghouls: glowing ones on FO4 glowing ones, ghoul radiation healing and script-effect abilities built and played; refraction surfaces built, not played; FNV attack spells (EITM) built, deathclaw knockdown as a player stagger played; the whole map not rebuilt) |
 | [fo4_replacements.md](fo4_replacements.md) | The user-editable replacement table (items, then creatures: FO4 records, FNV stats, FNV meshes on FO4 rigs, other mods' records), its profiles and GUI, and the Wabbajack modlist as a soft requirement for the full experience |
 | [fo4_idles.md](fo4_idles.md) | FNV idle animations on Fallout 4: `.kf` clips retargeted to FO4's skeleton, IDLE records as dynamic idles, idle trees, seated idles |
@@ -43,7 +39,7 @@ the fork's docs live in `docs/fork/` and upstream's plans stay in
 | [fo4_regions.md](fo4_regions.md) | Plan: FNV region tests (the NCR support area, the reputation events' "wasteland only" area, scripts' map-region tests) as a polygon watch quest setting one global per region |
 | [fo4_thrown_weapons.md](fo4_thrown_weapons.md) | FNV grenades, mines, placed explosives and thrown melee as real items on FO4 grenade and mine templates, with FNV's explosions, fuses and effects (built 2026-11-06) |
 | [fo4_mod_builds.md](fo4_mod_builds.md) | Plan: converting one FNV mod against an already-built game (MO2 answers not files, overrides that don't stack, the master kit, Creation Kit steps without MO2); step 1 built |
-| [fo4_modlists.md](fo4_modlists.md) | Plan (2026-11-25, nothing built): converting a whole FO3/FNV modlist from its MO2 profile: sorting mods into kinds, one converted mod per source mod in the same order, a per-mod report, the census on a reference list first |
+| [fo4_modlists.md](../plans/fo4_modlists.md) | Plan (2026-11-25, nothing built): converting a whole FO3/FNV modlist from its MO2 profile: sorting mods into kinds, one converted mod per source mod in the same order, a per-mod report, the census on a reference list first |
 | [fo4_combat_feel.md](fo4_combat_feel.md) | FNV's aim cone, health, run speed and V.A.T.S. on Fallout 4 (first pass built 2026-10-29) |
 | [fo4_gun_animation.md](fo4_gun_animation.md) | Plan: converted guns' grip, third-person clips and FNV feel |
 | [fo4_own_rig.md](fo4_own_rig.md) | FNV creatures on their own Havok 2014 rigs: skeleton, clips, ragdoll, behavior, the rig table |
@@ -318,7 +314,7 @@ every face is made by our own FaceGen. Since then:
 - **Unattended play-test runs:** a harness that starts the game under its
   own MO2 profile and visits every cell, quest stage, NPC line and item by
   itself, reporting crashes, Papyrus errors and stuck quests into the
-  preflight ([plan](fo4_autoplay.md#order)). The stage sweep (every quest
+  preflight ([plan](../plans/fo4_autoplay.md#order)). The stage sweep (every quest
   stage set from a start save, its waits and errors checked) is built and
   has run five times on Fallout 3 ([layer 1](fo4_test_layers_plan.md#l1-built)).
 - **Story runs:** the openings played by themselves in a hidden, muted copy
@@ -332,7 +328,7 @@ every face is made by our own FaceGen. Since then:
 - **Regression checks:** compare each build with the last one the user
   played and called good (records, scripts, meshes, faces, voice), keep each
   fixed bug as a small test, and bisect a break to its commit with scoped
-  rebuilds; planned ([plan](fo4_regression.md#order)).
+  rebuilds; planned ([plan](../plans/fo4_regression.md#order)).
 - **Casino games and Caravan:** all built; Caravan not yet played
   ([plan](fo4_casino_plan.md)).
 - **Our own FaceGen as the default:** play the DLC and mod faces, then drop
@@ -342,7 +338,7 @@ every face is made by our own FaceGen. Since then:
 - **Fallout 3's child player:** play the child-race test, then build the age
   10 and Tranquility Lane race ([plan](fo4_fo3_child_player.md#spike-test)).
 - **Fixes for the known bugs** above, in the order of the
-  [issue plan](fo4_issue_plan.md): play tests first, then by size.
+  [issue plan](done/fo4_issue_plan.md): play tests first, then by size.
 - **Gun animation:** New Vegas's third-person clips and grip
   ([plan](fo4_gun_animation.md#order)).
 - **Creatures:** play the own rigs' crippled-limb reactions and backward
@@ -364,7 +360,7 @@ every face is made by our own FaceGen. Since then:
 - **The app:** Mod Organizer setup, Play, and the DLC, DLL, movie and face
   steps ([phases](fo4_gui.md#phases)).
 - **Build checks:** the dialogue menu audit and the rest of the timing audit
-  ([menu](fo4_menu_audit.md), [timing](fo4_timing_audit.md)).
+  ([menu](done/fo4_menu_audit.md), [timing](fo4_timing_audit.md)).
 - **Mod builds:** about 20 New Vegas mods (YUP, NVMIM, Willow, the New Vegas
   Bounties series, JSawyer Ultimate and others) convert against the built game
   and rebuild through `build_plan` in their own MO2 folders; played only in
@@ -376,7 +372,7 @@ every face is made by our own FaceGen. Since then:
   references their masters own), and a mod that built before its masters
   in one run. Its Papyrus log shows the mod bugs under Known bugs.
 - **Load order:** converted mods in the user's FNV order, a conflict report,
-  a merged patch and LOOT rules ([plan](fo4_load_order.md)).
+  a merged patch and LOOT rules ([plan](../plans/fo4_load_order.md)).
 - **Build time:** with warm caches the game builds in about 9 minutes and
   its faces in about 15. Converted voice lines, finished meshes, face fits,
   faces and the land texture step are cached; a build that writes the same
@@ -428,14 +424,14 @@ every face is made by our own FaceGen. Since then:
 | [f3ui as a menu library](spin_offs.md) (our AS3 menu toolkit for other mods, no DLL) | Every planned class is built; the release is not started |
 | [Our level-up menu as its own mod](spin_offs.md#level-up) (LevelUpMenuEx replacement, with an API for other mods) | Built for the conversion and no longer needs LevelUpMenuEx, not played; reading LevelUpMenuEx's INI lists and perk tables for any load order not started |
 | [Casino games and Caravan as a content mod](spin_offs.md#casino) | Idea; all four games are built for the conversion |
-| [Modder tools from the replaced CK steps](spin_offs.md#tools) (dark-face fixer, AnimTextData, lips, archive check, collision, Caprica fixes) | Ideas only ([picks](fo4_after_ck_ideas.md#picks)) |
+| [Modder tools from the replaced CK steps](spin_offs.md#tools) (dark-face fixer, AnimTextData, lips, archive check, collision, Caprica fixes) | Ideas only ([picks](../plans/fo4_after_ck_ideas.md#picks)) |
 | [Write-ups for the community](spin_offs.md#write-ups) (first: how the CK bakes faces) | Findings written in our docs; no public page yet |
-| [Dialogue menu as its own mod](dialogue_menu_mod.md) (XDI replacement) | Phase 1 done (our own movie, played); phase 2 partly (the list on `mxmlc` with a hint bar and gamepad input through f3ui, not played); the standalone DLL is Cleanroom UI's `CleanroomDialogue.dll`, which the converter ships since 2026-11-13 (not played); later phases not started |
+| [Dialogue menu as its own mod](../plans/dialogue_menu_mod.md) (XDI replacement) | Phase 1 done (our own movie, played); phase 2 partly (the list on `mxmlc` with a hint bar and gamepad input through f3ui, not played); the standalone DLL is Cleanroom UI's `CleanroomDialogue.dll`, which the converter ships since 2026-11-13 (not played); later phases not started |
 | [Our own Flash menu framework](swf_framework.md) (dialogue, casino, Pip-Boy) | **Played:** spikes 1-5: the casino on `mxmlc` and `f3ui`, the HUD color in our own menu, the dialogue menu on its own movie, our movie in the vanilla Pip-Boy, translation files. **Built, not played:** the Pip-Boy framework (CND line, repair and ammo lists, F3NV_ItemCard.SetLine), FallUI support, the dialogue menu on `mxmlc`, our words as `$F3NV_` keys with English under every language, the level-up images and their spike, PRKF.dll's state in Papyrus (Cleanroom UI's CRUI_LevelUp, older saves' F3NV_LevelUp state moved over once), our own level-up menu (skills, perks, taken) opened from Papyrus in place of LevelUpMenu, Input and HintBar with the casino and dialogue menu moved onto them (keys, controls and hints the same on keyboard and gamepad), ScrollList and Modal with the dialogue list and the Pip-Boy's repair and ammo lists moved onto them, Images (texture paths, a missing file caught by F3NV.dll's new TextureExists) with the casino on it: every planned library class is built. **Not started:** gamepad play, the level-up menu's traits and tags, the HUD widget, the container and barter on a movie, the release. Piece by piece: [where each piece stands](swf_framework.md#where); order: [next](swf_framework.md#next) |
-| [Dynamic collision](dynamic_collision_mod.md) (smaller collision when crouching, like Skyrim's DCA) | Planned. Second shape slot read (free for us); next: the vanilla sneak test and a repo with a plugin that loads ([build-out](dynamic_collision_mod.md#build-out)) |
+| [Dynamic collision](../plans/dynamic_collision_mod.md) (smaller collision when crouching, like Skyrim's DCA) | Planned. Second shape slot read (free for us); next: the vanilla sneak test and a repo with a plugin that loads ([build-out](../plans/dynamic_collision_mod.md#build-out)) |
 | [The build without the Creation Kit](fo4_ck_replacements.md) (own BA2, Caprica only, AnimTextData, FaceGen, collision) | In progress. Built: our own texture BA2 writer, loudness lips, and AnimTextData (in every build since 2026-11-12; the first run filled its cache). Every New Vegas script compiles in our patched Caprica. Our own collision writer runs ahead of Elric for convex shapes, triangle meshes on still or keyframed bodies, spheres, capsules and list shapes; ragdoll joints and flat shapes still go to Elric. First played 2026-11-14: a triangle naming one corner twice crashed the game (the game reads it as another kind of shape), and mesh sections now number their triangles as Elric does; both fixed, every build rebuilt. Our own FaceGen made every face of the 2026-11-13 build with no Creation Kit run (see Own FaceGen heads above); it is still behind `--own-facegen`, with the Creation Kit as fallback. Precombines researched: ours look doable, previs stays the Creation Kit's |
-| [Ideas the build without the CK makes possible](fo4_after_ck_ideas.md) (a dark-face fixer for any load order, rebuilding only what changed, a face comparison gallery, Caprica fixes upstream, an archive check, AnimTextData for any mod, and ideas for every replaced step) | Ideas only, nothing built |
-| [Appearance comparison](appearance_compare_tool.md) (two load orders' NPCs side by side, such as two character replacers, plus a dark-face check) | Plan only, no code |
+| [Ideas the build without the CK makes possible](../plans/fo4_after_ck_ideas.md) (a dark-face fixer for any load order, rebuilding only what changed, a face comparison gallery, Caprica fixes upstream, an archive check, AnimTextData for any mod, and ideas for every replaced step) | Ideas only, nothing built |
+| [Appearance comparison](../plans/appearance_compare_tool.md) (two load orders' NPCs side by side, such as two character replacers, plus a dark-face check) | Plan only, no code |
 
 ## <a id="fo4-state"></a>Fallout 4: current state (2026-11-08)
 
@@ -496,7 +492,7 @@ last deployed 2026-11-05, and rebuilt on 1107i on 2026-11-08.
 | Items | Caravan cards, NCR and Legion money and casino chips convert as MISC items since 2026-11-06, not played (the 281 `item skipped (not exported)`; [items built](fo4_casino_plan.md#items-built)); 321 creature items left out; 550 statics skipped; 9 weapon mod effects with no FO4 effect | build log |
 | World | Lucky38Penthouse (no door leads in); maps of Freeside, the Strip and other worldspaces; LOD water; tree LOD; FNV's weather imagespace modifiers; damage stages and smoke add-ons; the bear trap's trigger; 806 portals to no room (29 interiors lose room culling) | [world map](fo4_pipeline.md#world-map), [terrain LOD](fo4_pipeline.md#terrain-lod), [parked](fo4_pipeline.md#parked), [rooms](fo4_pipeline.md#rooms) |
 | Look | Grass color and sway, grass shards, FNV's cloud layers, the night horizon glow, Strip neon, the overall tone | [look](fo4_look.md) |
-| Audits | Menu audit phases 1 to 6; timing audit phases 3 to 6; preflight and tool-audit findings not acted on | [menu](fo4_menu_audit.md), [timing](fo4_timing_audit.md), [preflight](fo4_preflight.md#results), [tool audit](fo4_tool_audit.md) |
+| Audits | Menu audit phases 1 to 6; timing audit phases 3 to 6; preflight and tool-audit findings not acted on | [menu](done/fo4_menu_audit.md), [timing](fo4_timing_audit.md), [preflight](fo4_preflight.md#results), [tool audit](fo4_tool_audit.md) |
 | Build and app | Builds of only what changed (Part E: step 1 built); converting one mod against the built game (steps 2 to 7); the rules plugin; the app's phase 7 (MO2 setup, Play) and its DLL, Bink and FaceGen stages | [plugin layout](fo4_plugin_layout.md#which-builds), [mod builds](fo4_mod_builds.md#order), [app](fo4_gui.md#phases) |
 | Performance | Papyrus cost 2 to 4; frame rate in Freeside, the Strip and Novac not measured (precombines open) | [performance](performance.md#papyrus), [before](fo4_pipeline.md#before) |
 
@@ -600,10 +596,10 @@ not yet seen in play:** the nightkin's re-cloak between shots.
 | FO4-only robot, deathclaw, behemoth and mirelurk king behavior | S | **Built 2026-11-07, not built into the game or played:** converted robots, deathclaws, behemoths and mirelurk/lakelurk kings carry `F3NV_FalloutCreature`; `FalloutHelpers.esl` gates FO4's robot self-destruct, deathclaw fear roar, behemoth slam explosions and king blur off for it, and runs FNV's robot frenzy in place of the robot script ([race abilities](fo4_creature_audit.md#race-abilities)). A stand-in's ranged gear stays only on a creature with a ranged weapon of its own: FNV deathclaws (56) and behemoths (6) lose the dirt throw and boulder ([deathclaws](fo4_creature_audit.md#deathclaws)). Needs the helper plugin rebuilt (`python -m fo4_import.helpers_plugin --out .../FalloutHelpers.esl`) beside the game build |
 | Game style choice | M | Idea 2026-11-07, not planned: let the user pick FNV or FO4 combat, in the converter or the mod. The game-wide changes it would switch: approach sprinting, the DT/DR damage hook, the hidden vanilla perks (`PRKF` `disableVanillaPerks`), the five settings (`uSPECIALPoints`, the health pair, the V.A.T.S. pair), the lowered human collision box. A per-actor sprint fix is in [combat sprint](fo4_pipeline.md#combat-sprint) |
 | FNV Hardcore in place of FO4 Survival | M-L | **Built 2026-11-07, not built into the game or played** ([as built](fo4_hardcore.md#built), [plan](fo4_hardcore.md#plan)): FNV's own switch (Doc Mitchell's `SetHardcore`, then a Hardcore Mode aid item showing the needs), needs as helper actor values at FNV's rates, 12 stage potions from FNV's DEHY/HUNG/SLPD records, `IsHardcore` as the `F3NV_Hardcore` global (stimpak and RadAway over time and the Doctor's Bag kept), ammo weight and the HUD's H2O/FOD/SLP from F3NV.dll (DLL approved by the user for both; it compiles, not deployed), sleep keeps limbs; the Survival feed removed. Taken by default, changeable: an FNV character picking Survival gets Hardcore, FO3 food has no needs, TimeScale stays 20. Needs: the helper plugin, `--scripts-only`, the base and DLC imports, and F3NV.dll deployed. Not built: teammates essential outside Hardcore, the ending's reward, a settings-menu switch |
-| Dialogue menu audit phase 2, timing audit phases 3 to 6 | M | Planned ([menu](fo4_menu_audit.md), [timing](fo4_timing_audit.md)) |
+| Dialogue menu audit phase 2, timing audit phases 3 to 6 | M | Planned ([menu](done/fo4_menu_audit.md), [timing](fo4_timing_audit.md)) |
 | Preflight findings | M | First run on the 2026-10-25 build: 801 errors and 128 to review. 2026-11-07 rerun: DLC identical overrides fixed, dialogue 153 → 70 errors, script properties 2,001 → 138 errors and 583 reviews, targets clean, timing 0 errors (OnHit → OnEffectStart now read). Dialogue 59 errors after audit fixes (radio talking activators, lines FNV never passes, per-station radio topics, speech challenge outcomes); Cato's, Big Sal's and Vault 11's 32 lines fixed in the converter, not yet built; the Tops stage acts' 8 radio lines get a quest per act ([stage acts](fo4_radio.md#stage-acts)), and `StartRadioConversation` now starts a station's program, the acts' and Hanlon's and Lily's recordings on demand ([programs a script starts](fo4_radio.md#start-radio-conversation)), not yet built; 3 radio lines are silent in FNV but still counted (the export lacks a response's sound); the rest known gaps or not looked at (~25 single lines). Open: VCG00 stage 14, 3 unbuilt start quests, 7 missing textures; the build audit no longer reads renumbered scene EditorIDs as moved FormIDs (none moved). Removed records (83,370 INFO, 91 DIAL, 19 SCEN from menu speakers, 8 thrown-weapon STAT) accepted as the baseline on 2026-11-07 ([preflight](fo4_preflight.md#results), [2026-11-02](fo4_preflight.md#results-2026-11-02), [2026-11-07](fo4_preflight.md#results-2026-11-07)) |
 | Casino games and Caravan | L | Not started; planned 2026-11-04: 2D tables in our own F4SE menu, rules in the menu, Papyrus as the bank ([casino plan](fo4_casino_plan.md)) |
-| Kill cams and finishers | — | Nothing planned: [kill_cams.md](kill_cams.md) is Skyrim-only. For FO4, a play-test check that converted weapons get FO4's kill cam and V.A.T.S. finishers as FNV did ([check](kill_cams.md#fallout4)) |
+| Kill cams and finishers | — | Nothing planned: [kill_cams.md](../plans/kill_cams.md) is Skyrim-only. For FO4, a play-test check that converted weapons get FO4's kill cam and V.A.T.S. finishers as FNV did ([check](../plans/kill_cams.md#fallout4)) |
 | The rest of the look pass | M | Grass shards, FNV's horizon glow at night, neon on the Strip ([fo4_look.md](fo4_look.md)) |
 | Papyrus cost 2 to 4 | M | GameMode loops, dialogue state, patrol checks ([performance](performance.md#papyrus)) |
 | Conversion app phase 7 | M | MO2 setup, Play, modlist status ([phases](fo4_gui.md#phases)) |
@@ -654,9 +650,8 @@ parked as future work rather than ground on
 
 The sections below are the `standalone` branch's status for the Skyrim
 target, carried over as they were; they say nothing about the Fallout 4
-build. Its docs (`character.md`, `standalone_play.md`, `kill_cams.md`,
-`done/`, `research/character_findings.md`, `research/graphics_options.md`)
-stay unedited so merges from `standalone` stay clean.
+build. Nothing merges in from `standalone` any more (2026-12-13); some of the
+docs this section names were deleted that day.
 
 ## <a id="phases"></a>Phases
 
@@ -703,7 +698,7 @@ Carried over from the character plan's own status notes of 2026-09-28.
   in the Preflight findings row ([results](fo4_preflight.md#results)), and
   `--audit properties` (built 2026-11-04) checks unfilled script properties.
   Script health and log triage stay Skyrim-only.
-- **[Dialogue menu audit](fo4_menu_audit.md):** planned 2026-10-25, not
+- **[Dialogue menu audit](done/fo4_menu_audit.md):** planned 2026-10-25, not
   started. Revised the same day: exact checks on what the build adds to make
   menus (structure, one option per topic, option gates, per-line effects) in
   place of trying every state and walking conversations; skill checks and
@@ -748,11 +743,11 @@ Carried over from the character plan's own status notes of 2026-09-28.
     emulators;
   - audit 6 doesn't check that quest actors have a package bringing them to
     their scenes.
-- **[Kill cams and killmoves](kill_cams.md) (Skyrim target):** not started.
+- **[Kill cams and killmoves](../plans/kill_cams.md) (Skyrim target):** not started.
   Skyrim's killmoves misfire on converted weapons (FO3/FNV's baton plays a
   sword killmove). Options recorded; the first step is the census of the
   vanilla killmove conditions. Fallout 4 has no such issue known, only a
-  play-test check ([Fallout 4](kill_cams.md#fallout4)).
+  play-test check ([Fallout 4](../plans/kill_cams.md#fallout4)).
 
 ## <a id="performance"></a>Performance
 
@@ -785,16 +780,14 @@ Carried over from the character plan's own status notes of 2026-09-28.
 
 ## <a id="upstream"></a>Upstream plans, not followed
 
-These stay in `docs/plans/` as upstream wrote them.
+Kept in `docs/plans/` until the code they describe is removed.
 
 | Plan | Why not |
 |---|---|
 | [character_sheet.md](../plans/character_sheet.md) | Conflicts with [character.md](character.md#sources) on leveling, layout and governing stats; its menu plumbing, stat store and Statistics tab are reused |
-| [horse_rideability.md](../plans/horse_rideability.md) | Outside the focus |
 | [in_app_update.md](../plans/in_app_update.md) | Outside the focus |
 | [morrowind_object_scripts.md](../plans/morrowind_object_scripts.md) | Built and confirmed upstream; nothing left to follow |
 | [navmesh_lattice.md](../plans/navmesh_lattice.md) | Upstream's experiment, opt-in |
-| [vanilla_creature_swap.md](../plans/vanilla_creature_swap.md), [vanilla_item_swap.md](../plans/vanilla_item_swap.md) | Optional add-ons, outside the focus |
 
 ## <a id="elsewhere"></a>Notes kept elsewhere
 

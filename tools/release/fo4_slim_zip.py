@@ -38,7 +38,7 @@ EXTRA_FILES = ('Convert to Fallout 4.cmd', 'TES Auto-Convert.cmd', 'README.md', 
 EXTRA_FOLDERS = ('native/dist/',)
 #: Path prefixes the Fallout 4 path never runs or reads: Skyrim's and Morrowind's tools, DLLs and quest text tables.
 SKIPPED = ('external/hkxcmd/', 'external/hkxconv/', 'external/mopp_bridge/', 'external/papyrus-compiler/',
-           'external/bsarch/', 'external/openmw/', 'native/dist/spt_engine_dump.exe', 'tes_runtime/', 'game_bridge/',
+           'external/bsarch/', 'native/dist/spt_engine_dump.exe', 'tes_runtime/',
            'tes5_import/generated/objective_short_text.json', 'tes5_import/generated/morrowind_quest_names')
 #: A line naming references/ as a path part.
 REFS = re.compile(r"""['"/\\]references['"/\\]""")

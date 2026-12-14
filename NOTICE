@@ -18,7 +18,7 @@ WHAT EACH LICENSE COVERS
 
 - Our code (GPL-3.0 with the exceptions): every change and addition made in
   this repository and its parent fork, ThyMrMan/tes4skyrim, from 2026-09-26 on,
-  including fo4_import/, the FO4 parts of tes_runtime/ (F3NV.dll), the fork's
+  including fo4_import/, tes_runtime/ (F3NV.dll), the fork's
   tools and docs/fork/.
 
 - Upstream code (MIT): this project started as a copy of tes4skyrim
@@ -29,7 +29,7 @@ WHAT EACH LICENSE COVERS
 
 - Third-party code under external/: each component keeps its own license, as
   listed in README.md ("Credits & License"). Parts of it are GPL-3.0
-  (PyNifly's Havok reader, OpenMW), LGPL (FFmpeg), MIT, BSD or unstated; the
+  (PyNifly's Havok reader), LGPL (FFmpeg), MIT, BSD or unstated; the
   tools are separate programs run by the converter.
 
 - Game data: converted plugins, meshes, textures, sounds and other output

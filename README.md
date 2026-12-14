@@ -368,18 +368,14 @@ Fallout 4 conversion doesn't use these, but they ship with the source:
 | Zilav's Oblivion → Skyrim xEdit conversion scripts | The original inspiration and the information needed to get started | Reference only, not redistributed |
 | [Ormin — NIFConverter](https://github.com/Ormin/skyblivion-NIFConverter) and [ScriptConverter](https://github.com/Ormin/skyblivion-ScriptConverter) | Mesh and OBScript → Papyrus conversion reference | Reference only, not redistributed |
 | [russo-2025 — papyrus-compiler](https://github.com/russo-2025/papyrus-compiler) | Skyrim Papyrus compiler, `external/papyrus-compiler/papyrus.exe` | **MIT** (© 2025 russo-2025); redistributed, license text in `external/papyrus-compiler/LICENSE` |
-| [OpenMW](https://openmw.org/) | The Morrowind dialogue engine and MWScript interpreter, vendored into `external/openmw/` and linked into `MorrowindRuntime.dll` | **GPL-3.0**; see the GPL note below. License text in `external/openmw/LICENSE` |
 | [figment — hkxcmd](https://github.com/figment/hkxcmd) | Havok packfile XML ↔ binary, `external/hkxcmd/hkxcmd.exe` | **BSD-3-Clause** for its own sources (text in `external/hkxcmd/LICENSE.TXT`). **Statically links Havok**; see the Havok note below |
 | [Monitor221hz — HKX2-Enhanced-Library](https://github.com/Monitor221hz/HKX2-Enhanced-Library) | Skyrim SE 64-bit Havok packfile ↔ XML, `external/hkxconv/hkxconv.exe`. Forked from [ret2end](https://github.com/ret2end/HKX2Library), in turn from [katalash](https://github.com/katalash/DSMapStudio) / [krenyy](https://gitlab.com/HKX2/HKX2Library); bundles `BinaryReaderEx` from [JKAnderson — SoulsFormats](https://github.com/JKAnderson/SoulsFormats) | **No stated license** anywhere in that chain; a community project, publicly distributed and freely forked, redistributed here on that basis. Details in `external/hkxconv/README.md` |
 | [LvxMagick — DovahNifWorkbench](https://www.nexusmods.com/skyrimspecialedition/mods/183399) | Mopp Bridge, `external/mopp_bridge/dovah_hkp_mesh_mopp_bridge.exe` | No stated license (Nexus only, no public source). **Statically links Havok**; see the Havok note below |
 | Oblivion banner font ([dafont](https://www.dafont.com/oblivion.font)) | The Skyrim converter's banner | *Free for personal use only*, based on Bethesda's trademarked logo. **Not** bundled; the banner ships as pre-rendered vector outlines |
 
-> **Note on GPL-3.0:** `external/pynifly_hkx/` (animation conversion for both
-> converters) and `external/openmw/` (linked into the Skyrim converter's
-> `MorrowindRuntime.dll`) are GPL-3.0, as is this project's own code. If you
-> redistribute a build that includes either, the GPL's terms apply to that
-> distribution. `TESRuntime.dll` carries a line-for-line port of OpenMW's alchemy
-> apparatus formula (`tes_runtime/tes/alchemy.cpp`), so it is GPL-3.0 as well.
+> **Note on GPL-3.0:** `external/pynifly_hkx/` (animation conversion) is GPL-3.0,
+> as is this project's own code. If you redistribute a build that includes it,
+> the GPL's terms apply to that distribution.
 
 > **Note on LGPL (FFmpeg):** `external/ffmpeg/ffmpeg.exe` is built from **unmodified**
 > FFmpeg 7.1.2 sources under LGPL v2.1, with no GPL components (`--enable-gpl` and

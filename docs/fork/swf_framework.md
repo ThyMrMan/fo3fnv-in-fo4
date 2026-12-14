@@ -9,7 +9,7 @@ the `f3ui` copy in `fo4_import/base/as3/f3ui/`.
 
 A plan for one shared Scaleform (Flash) toolkit, containing nothing of
 Bethesda's, used by three things: the
-[dialogue menu](dialogue_menu_mod.md), the [casino](fo4_casino_plan.md)
+[dialogue menu](../plans/dialogue_menu_mod.md), the [casino](fo4_casino_plan.md)
 menus and a Pip-Boy framework. Part of the [spin-off plan](spin_offs.md).
 Status lives in the [roadmap](ROADMAP.md).
 **V** = read in source or code, **P** = played in game, **S** = from search
@@ -377,7 +377,7 @@ log, instead of an empty mount.
 | Mode | Used by | How |
 |---|---|---|
 | **Own menu** | Casino, settings screens | Registered by our DLL through CommonLibF4 (`GameMenuBase`), not Papyrus, so flags, depth and HUD color are set in one place and need no restart |
-| **Replace a vanilla movie** | Dialogue menu | Our movie at `Interface\DialogueMenu.swf`, implementing the engine's calls ([contract](dialogue_menu_mod.md#swf)). Only where the engine owns a menu we must take over completely |
+| **Replace a vanilla movie** | Dialogue menu | Our movie at `Interface\DialogueMenu.swf`, implementing the engine's calls ([contract](../plans/dialogue_menu_mod.md#swf)). Only where the engine owns a menu we must take over completely |
 | **Inject into a vanilla menu** | Pip-Boy, container, barter | The DLL loads our small movie into the open menu with a `Loader` and gives it a native API object. No vanilla file is shipped, so DEF_UI, FallUI and the rest keep working |
 | **HUD widget** | HUD elements (our Hardcore needs) | Hosted by HUDFramework when installed, else injected by our DLL ([how](#hud)) |
 | **Holotape program** | Possibly casino games, later | An SWF in `Data\Programs` played on the Pip-Boy screen; the same library, with a native bridge. Research only |
@@ -568,7 +568,7 @@ release changes to unlicensed code:
 - **A license.** Asking costs nothing; with one, we could depend on it fully.
 
 The Nexus author is registrator2000, very likely reg2k (XDI, MCM). If so,
-one conversation covers this, the [`XDI.esm` stand-in](dialogue_menu_mod.md#decisions)
+one conversation covers this, the [`XDI.esm` stand-in](../plans/dialogue_menu_mod.md#decisions)
 and MCM. Neanka (XDI co-author, DEF_UI, PipboyTabs) is the other person to
 ask.
 

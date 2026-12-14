@@ -32,16 +32,17 @@ No crash and no freeze.
 
 | Row | State | Next |
 |---|---|---|
-| [D23](fo4_found_differences.md#d23) addiction | not known: the cases asked `HasSpell`, which cannot see an addiction ([fixed](../reference/fallout_chems_radiation.md#addiction-check)) | rerun both cases |
-| [D3](fo4_found_differences.md#d3) warned creature | never attacks after its warnings | read the warn count in play |
+| [D23](fo4_found_differences.md#d23) addiction | passes in both games, 2026-12-14: none after two Jets, addicted after six | none |
+| [D3](fo4_found_differences.md#d3) warned creature | never attacked after its warnings; fixed in code, merged 2026-12-14 (#8) | a script build of both games, DLC and mods, then `zz_mechanics/01_aggro_warns` |
 | [D35](fo4_found_differences.md#d35) water rads | 2.56 in 10 s, about 20 due | check the player stays in the water, then the spell |
-| [D73](fo4_found_differences.md#d73) own mine | no damage, one run | check the player crosses the mine |
-| [D94](fo4_found_differences.md#d94) shared script names | fixed in code, merged | records and scripts of Anchorage, BrokenSteel, PointLookout, ThePitt, Zeta, DeadMoney, HonestHearts, OldWorldBlues and LonesomeRoad |
-| [D95](fo4_found_differences.md#d95) quests without scripts | 14 of 130 new Fallout 3 test games lose 1 to 35 quests' scripts; harmless at a load. Likely cause: scripts attached on a background thread. Fixed in code on `ThyMrMan/Found-Difs` (2926c1b8), not merged | merge, build Fallout3 and FalloutNV, then about 30 new Fallout 3 games; until then check the log before saving one |
+| [D73](fo4_found_differences.md#d73) own mine | not a difference: the player is their own ally, so no game lets their mine hurt them | none |
+| [D94](fo4_found_differences.md#d94) shared script names | passes 2026-12-14: Plik's script runs and opens his two topics | none |
+| [D95](fo4_found_differences.md#d95) quests without scripts | 14 of 130 new Fallout 3 test games lose 1 to 35 quests' scripts; harmless at a load. Likely cause: scripts attached on a background thread. Passes with that off, 2026-12-14: 30 of 30 new games clean | none |
 
 Many of the side quests' failed checks were the test's: it never set the quest
-script's own variable ([fixed](fo4_test_round_plan.md#quest-variables)). Rerun
-them before reading more into those.
+script's own variable ([fixed](fo4_test_round_plan.md#quest-variables)). The
+rerun with that fixed failed no fewer; the test plays MS03's early stages wrong
+([night run](fo4_test_round_plan.md#night-results)).
 
 ## <a id="found-difs-2026-12-13"></a>The Found-Difs branch, 2026-12-13
 
@@ -70,7 +71,7 @@ Rows built earlier that failed in game, checked against the run
 | [D5](fo4_found_differences.md#d5) | the test: Broken Steel's "has been loaded" box was open and stopped the clock. `ExpireCrimes` reads right; passes in round 2 |
 | [D3](fo4_found_differences.md#d3) | the test could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Rewritten as `aggro_warns` and `aggro_attacks`; round 2: it warns and never attacks |
 | [D23](fo4_found_differences.md#d23) max Health | the test: 170 is FO3's own value at Endurance 3, level 2 |
-| [D23](fo4_found_differences.md#d23) addiction | a real fault, read in Fallout4.exe: FO4 never adds up the doses, so without the fix our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). Fixed in code in `F3NV.dll` 13 (97e696ee); 14, which contains it, is installed. Round 2 could not tell: the case's check was wrong |
+| [D23](fo4_found_differences.md#d23) addiction | a real fault, read in Fallout4.exe: FO4 never adds up the doses, so without the fix our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). Fixed in code in `F3NV.dll` 13 (97e696ee); 14, which contains it, is installed. Passes in both games since 2026-12-14 |
 
 ## <a id="runs-2026-12-11"></a>Runs of 2026-12-11: a clean FO3 base (batches 10–11c)
 
@@ -175,7 +176,7 @@ D4's dropped-then-retaken item. D81 and D82 are open for investigation.
 | [D1](fo4_found_differences.md#d1) Kendall vs radroaches | Closed as accepted. TTW's Kendall wins because `TaleOfTwoWastelands.esm` gives his armor DT 3; FO3 keeps Fallout3.esm's data ([cripple](fo4_d1_kendall_plan.md#cripple)). | Two D1 trials are still in the code, uncommitted: animation-driven delay 0 (`combat_feel`) and weighting toward the plain swing (`attack_races`). Keep them or revert them. |
 | [D3](fo4_found_differences.md#d3) aggro radius | Fixed and built. Neither game attacks at once at 200 units of a 256 radius; the old build did. | Warn-then-attack wasn't shown in either game: TTW attacked in 1 of 2 runs. TTW's roach sat ~100 units away for 14 s without attacking, against the FNV guard rule as read ([aggro radius](../commentary/tes5_import_falloutnv_actors.md#aggro-radius)). FO4's warn path is read since, and our case could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Vanilla FO4 radroaches are Unaggressive with radii 1050 / 881 / 305. |
 | [D71](fo4_found_differences.md#d71) hit barks | Carrying FO3's 0.01 chance and threshold made it worse: 5 and 4 Hit lines a fight, against 2.1 on FO4's values and TTW's 2, 2, 0. The two settings are taken back out of `combat_feel.CARRIED` (in code, not yet built). | The real fix is FNV's shared 2–4 s hit-bark timer ([hit barks](fo4_combat_feel.md#hit-barks)). The user put it off. |
-| [D73](fo4_found_differences.md#d73) own mines | Built (`iProjectileMineShooterCanTrigger` 1). | No case and no in-game check yet. |
+| [D73](fo4_found_differences.md#d73) own mines | Not a difference: the player is their own ally, so no game lets their mine hurt them. | None. |
 
 **Waiting on the next import of Fallout3.esm:** the D71 revert. The user
 will build it with the next batch.

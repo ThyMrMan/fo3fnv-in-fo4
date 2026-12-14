@@ -1,7 +1,7 @@
 # NPC behavior and navigation (plan)
 
 A plan for the medium and large NPC behavior rows of the
-[issue plan](fo4_issue_plan.md): daily routines, holding a routine through
+[issue plan](done/fo4_issue_plan.md): daily routines, holding a routine through
 combat, navmesh cover and islands, the deathclaw's charge, stairs and idle
 markers. It is design only. Status lives in [ROADMAP](ROADMAP.md) only.
 

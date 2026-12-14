@@ -2,8 +2,7 @@
 """Build release-tag notes: commits since the previous tag plus the GUI
 pipeline steps those commits require the user to re-run.
 
-Used by .github/workflows/tag-on-push.yml to annotate each auto-tag; runs
-standalone from the repo root (it imports version.STEP_KEYS):
+Runs standalone from the repo root (it imports version.STEP_KEYS):
 
     python -m tools.release.release_notes                  # last tag -> HEAD
     python -m tools.release.release_notes --from 1.07 --to HEAD
@@ -80,28 +79,23 @@ RULES: list[tuple[str, list[str]]] = [
     (r"^core/(?:run_log|plugin_masters)\.py$", []),
     (r"^gui\.py$|^gui\.pyw$|^core/gui/|^core/", ["GUI"]),
 
-    (r"^character_rules/",        ["8. Scripts"]),
     (r"^fo4_import/|^fo4_app\.py$|^Convert to Fallout 4\.cmd$|^TES Auto-Convert\.cmd$", []),
     (r"^LICENSE$|^NOTICE$|^EXCEPTIONS$", []),
     (r"^docs/",                   []),
     (r"^tests/",                  []),
     (r"^tools/release/create_lod\.py$",       ["Create LOD"]),
     (r"^tools/release/pack_lod\.py$",         ["Pack LOD"]),
-    (r"^tools/release/package_start_mod\.py$", ["Package Start Mod"]),
-    (r"^tools/release/package_runtime_dll\.py$", ["Package SKSE Mod"]),
     (r"^tools/misc/convert_ui\.py$",          ["Convert Oblivion UI"]),
     (r"^tools/",                  []),
     (r"^references/",             []),
     (r"^external/",               []),
-    (r"^game_bridge/|^navmesh_cache/", []),
+    (r"^navmesh_cache/|^tes_runtime/", []),
     (r"^\.github/",               []),
     (r"^\.claude/|^\.vscode/",    []),
-    (r"^TESGameSelect/",          ["Package Start Mod"]),
-    (r"^tes_runtime/",            ["Package SKSE Mod"]),
     (r"^preflight\.py$|^convert_cli\.py$|^source_paths\.py$", []),
     (r"^requirements\.txt$",      []),
     (r"^version\.py$|^VERSION$",  []),
-    (r"^CLAUDE\.md$|^README\.md$|^CHANGELOG\.md$|^TODO\.txt$|^CK_WARNINGS", []),
+    (r"^CLAUDE\.md$|^README\.md$|^CHANGELOG\.md$|^CK_WARNINGS", []),
     (r"^conversion_config\.json$|^pyproject\.toml$|^\.git\w+$", []),
     (r"^[^/]+\.code-workspace$", []),
 ]

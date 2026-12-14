@@ -3,7 +3,7 @@
 A plan to release parts of the converter's runtime as Fallout 4 mods that
 anyone can use, with or without the FNV conversion. Status lives in the
 [roadmap](ROADMAP.md#parked). The dialogue menu has its own plan:
-[dialogue menu mod](dialogue_menu_mod.md).
+[dialogue menu mod](../plans/dialogue_menu_mod.md).
 
 ## <a id="why"></a>Why
 
@@ -71,11 +71,11 @@ raw F4SE 0.7.9 with no Address Library.
 | **Level-up menu** | Our level-up menu on f3ui ([plan](fo4_level_up_plan.md)): skill, perk, tag and trait pages, PRKF.dll's work in Papyrus, opened in place of `LevelUpMenu` without replacing its movie, an API for other mods ([API](fo4_level_up_plan.md#api)) | Players and perk-overhaul authors replacing LevelUpMenuEx ([below](#level-up)) |
 | **Casino games and Caravan** (content mod) | The casino menus on f3ui ([plan](fo4_casino_plan.md)): slots, roulette, blackjack, Caravan and Lucky Horseshoes built | Players who want the games anywhere in FO4, such as a settlement bar ([below](#casino)) |
 | **Modder tools** | Stand-alone tools from the replaced CK steps ([below](#tools)) | Mod authors. No DLL |
-| **Dialogue menu** | `dialogue.cpp` and its menu file, separate DLL | Players replacing XDI. No framework needed. See [its plan](dialogue_menu_mod.md) |
+| **Dialogue menu** | `dialogue.cpp` and its menu file, separate DLL | Players replacing XDI. No framework needed. See [its plan](../plans/dialogue_menu_mod.md) |
 | **NV Weapon Condition & Repair** (content mod) | ESP + scripts that track weapons and armor, repair lists, vendors | Players. Requires the framework |
 | **NV Ammo Switching** (content mod, optional) | ESP + scripts for the ammo list | Players. Requires the framework. Many alternatives exist; low priority |
-| **Dynamic collision** | New DLL ([plan](dynamic_collision_mod.md)), from [the research](research/fo4_dynamic_collision.md) | Players and mod authors. No FO4 equivalent exists. No code yet |
-| **Appearance comparison** | Stand-alone tool, no DLL for its viewer ([plan](appearance_compare_tool.md)): two load orders' NPCs side by side, plus a dark-face check | Players choosing between character replacers, and mod authors. No code yet |
+| **Dynamic collision** | New DLL ([plan](../plans/dynamic_collision_mod.md)), from [the research](research/fo4_dynamic_collision.md) | Players and mod authors. No FO4 equivalent exists. No code yet |
+| **Appearance comparison** | Stand-alone tool, no DLL for its viewer ([plan](../plans/appearance_compare_tool.md)): two load orders' NPCs side by side, plus a dark-face check | Players choosing between character replacers, and mod authors. No code yet |
 | **F3NV.dll** | The converter's own rules: Damage Threshold, Hardcore, combat sprint, spawn condition | The FNV build only. Requires the framework and the dialogue menu |
 
 Not released on their own:
@@ -321,7 +321,7 @@ each moved runtime file keeps the [end-user rule](../../CLAUDE.md#end-user-state
 1. **Dialogue menu**: the most wanted. XDI still gets Nexus builds, but its
    source has no license and stops in 2020, it pairs answers by position,
    and each game update waits on its authors
-   ([its plan](dialogue_menu_mod.md#xdi-today)).
+   ([its plan](../plans/dialogue_menu_mod.md#xdi-today)).
 2. **Shared base**: CommonLibF4 (Dear-Modding), Address Library, xmake. The dialogue menu
    is the first DLL on it.
 3. **Framework**: carve out the condition, Pip-Boy and tabs APIs; F3NV.dll
@@ -357,7 +357,7 @@ framework at a time, the way Open Animation Replacer took over from Dynamic
 Animation Replacer in Skyrim:
 1. **Drop-in on day one:** read the old mod's config files and offer its
    Papyrus script names and functions, so mods built for it keep working.
-2. **Clearly better**, not only open ([what we add](dialogue_menu_mod.md#beyond-xdi)).
+2. **Clearly better**, not only open ([what we add](../plans/dialogue_menu_mod.md#beyond-xdi)).
 3. **Not hostile:** credit the original, present ours as an alternative or
    successor.
 
@@ -365,7 +365,7 @@ Animation Replacer in Skyrim:
 
 | | Why this place | Effort |
 |---|---|---|
-| 1. XDI → our [dialogue menu](dialogue_menu_mod.md) | We need it anyway; the most to add | Large, half built |
+| 1. XDI → our [dialogue menu](../plans/dialogue_menu_mod.md) | We need it anyway; the most to add | Large, half built |
 | 2. Pip-Boy framework ([plan](swf_framework.md#pipboy)) | No incumbent to replace; builds the injection code the HUD needs | Medium |
 | 3. HUDFramework → HUD on the same injection ([plan](swf_framework.md#hud)) | Ends the `HUDMenu.swf` conflict; instant messages on PC; about 25 Papyrus functions and one widget method to match | Medium once 2 exists |
 | 3b. DEF_HUD layouts on the same HUD host ([plan](swf_framework.md#hud-layout)) | Move, scale, recolor and hide the game's own HUD parts without replacing `HUDMenu.swf`; reads `DEF_HUD.xml`; ends the DEF_UI + HUDFramework merge patch | Small on top of 3 |
@@ -416,17 +416,17 @@ The build now does much of what the Creation Kit, Elric, Archive2 and
 LipGenerator did ([replacements](fo4_ck_replacements.md#today)). Several of
 those pieces are useful to any FO4 mod author as stand-alone tools, no DLL,
 on any OS. The full list, sizes and order are in
-[the ideas doc](fo4_after_ck_ideas.md#picks); in short:
+[the ideas doc](../plans/fo4_after_ck_ideas.md#picks); in short:
 
-- [a dark-face fixer](fo4_after_ck_ideas.md#dark-face) that rebuilds only
+- [a dark-face fixer](../plans/fo4_after_ck_ideas.md#dark-face) that rebuilds only
   the NPCs whose FaceGen no longer matches the load order, without the CK;
-- [AnimTextData for any mod](fo4_after_ck_ideas.md#anim-text-tool);
-- [lips for voice mods](fo4_after_ck_ideas.md#lip-tool) from the audio
+- [AnimTextData for any mod](../plans/fo4_after_ck_ideas.md#anim-text-tool);
+- [lips for voice mods](../plans/fo4_after_ck_ideas.md#lip-tool) from the audio
   alone;
-- [an archive check](fo4_after_ck_ideas.md#ba2-check) for the textures
+- [an archive check](../plans/fo4_after_ck_ideas.md#ba2-check) for the textures
   Archive2 silently drops;
-- [collision for modders](fo4_after_ck_ideas.md#collision-tool);
-- [our Caprica fixes upstream](fo4_after_ck_ideas.md#caprica-upstream),
+- [collision for modders](../plans/fo4_after_ck_ideas.md#collision-tool);
+- [our Caprica fixes upstream](../plans/fo4_after_ck_ideas.md#caprica-upstream),
   including the temp-reuse miscompile every Caprica user has.
 
 They share the release rules above: GPL-3.0 with the modding exception,

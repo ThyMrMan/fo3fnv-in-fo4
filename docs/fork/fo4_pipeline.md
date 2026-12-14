@@ -1501,7 +1501,7 @@ makes an option per prompt and quest (`Conversations._option`), and the
 whole-map path had dropped the spike's "no earlier option could be chosen"
 test (`dialogue.exclusivity`), so a topic whose lines carry two prompts
 showed both whenever both could pass. Found in the records while auditing
-the [menu audit plan](fo4_menu_audit.md#exclusion): Jason Bright offered
+the [menu audit plan](done/fo4_menu_audit.md#exclusion): Jason Bright offered
 "Sorry. Not interested." and "Like I said, not interested." together before
 the first (Say Once) was said; Doc Mitchell offered "Okay, fix me. Here's
 100 caps." beside "Sorry, I don't have 100 caps." to a player holding 100
@@ -1748,7 +1748,7 @@ drops out of every menu.
     held for either speaker on the other's line. Examples: Big Sal's "Tell
     me about the plan." (Nero's answer has no test) and Rex's "All right,
     you're good." (Arcade's has none). Menu audit check 3: empty options
-    233 → 10 ([check 3](fo4_menu_audit.md#built-gates)).
+    233 → 10 ([check 3](done/fo4_menu_audit.md#built-gates)).
   - One marker per line, so a line with copies in two quests (the greeting
     quest and VFreeformGoodsprings) hides in both once said.
 - **Why not the line's own quest (the first build, played 2026-10-19).**
@@ -6023,7 +6023,7 @@ each limb by 100).
   placeholder; 47 consumables changed; 6 MGEF copies added (Hydra), no
   FormID moved; FO4Edit 31 errors → 0.
 
-<a id="chem-addiction"></a>**Chem addiction (built 2026-10-29, not yet played).**
+<a id="chem-addiction"></a>**Chem addiction (built 2026-10-29; Jet passes in both games, 2026-12-14).**
 `spike/addiction.py`. FNV's ALCH `ENIT` names a withdrawal spell and an
 addiction chance (the export drops both; read from FalloutNV.esm). FO4's
 chems carry three parts of one addiction: `ENIT`'s addiction spell
@@ -6050,7 +6050,7 @@ actor value and nothing sets one, so the test reads 0 and is left out
 (`Addictions.write_spells`). New FormIDs, four per withdrawal, site
 `FNV addiction` keyed on the withdrawal's EditorID. `ALCH addiction left
 out` now counts only a withdrawal naming no FNV addiction spell.
-Since 2026-12-09 (D23; whether it works in play is [not known](../reference/fallout_chems_radiation.md#addiction-check)): the chems carry FNV's usage monitor as
+Since 2026-12-09 (D23; [passes in game](../reference/fallout_chems_radiation.md#addiction-check)): the chems carry FNV's usage monitor as
 Fallout4.esm's `UMON` and no odds effect or addiction keyword, and alcohol
 no `ObjectTypeAlcohol`, so the roll is FNV's
 ([addiction](../reference/fallout_chems_radiation.md#addiction-ours)); an
@@ -6062,7 +6062,7 @@ and drops it, reads the running effect's own value (the call at 0xb8cb27) and
 stores that back (0xb8cb2c). One dose is at most 30, under the roll's 70, so none of
 our 24 monitored chems ever addicts. The roll (0xb8be00) sums only effects of that
 one effect item, so further effects on the chem don't help, and no record setting we
-found does. `F3NV.dll` 13 (`addiction.cpp`, loaded 2026-12-13, its effect not shown)
+found does. `F3NV.dll` 13 (`addiction.cpp`, confirmed in game 2026-12-14)
 redirects that call to add the new dose to the old value, for converted chems only
 ([fix](../reference/fallout_chems_radiation.md#monitor-no-sum)).
 
@@ -6248,9 +6248,8 @@ are stock zlib's, chunks recompressed on 3.14 are zlib-ng's.
   0.67 s (zlib-ng 0.26 s). That is about 6 s more for a full repack of
   about 2.5 GB of textures; unchanged textures are copied, not recompressed.
 
-**Not yet pinned:** the Skyrim side's compressors are inherited code and
-would conflict on every `standalone` merge, so they belong in the
-tes4skyrim fork: `asset_convert/ui/swf.py` (CWS movies, DefineBitsLossless)
+**Not yet pinned:** the Skyrim side's compressors: `asset_convert/ui/swf.py`
+(CWS movies, DefineBitsLossless)
 and `tes5_import/navmesh/from_pgrd.py` (NAVM records; it feeds the shared
 navmesh cache tag, so changing it means republishing). The collision cache
 (`collision_extract._serialize`) is local, and its content hash already
@@ -8223,7 +8222,7 @@ played).
   stopped: the source game's own bed script gives Well Rested
   ([Well Rested](../reference/fallout_sleep_wait_travel.md#well-rested)).
 
-## <a id="script-attach"></a>Scripts attach as records load (`FalloutHelpers.ini`, not yet built or played)
+## <a id="script-attach"></a>Scripts attach as records load (`FalloutHelpers.ini`, confirmed in game 2026-12-14)
 
 **Seen (D95).** In 14 of 128 logged new games of Fallout 3, quests of
 Fallout3.esm had no script of their own for the whole session: their stages
@@ -8249,13 +8248,13 @@ Loading a save attaches them all again.
 **What is built.** `fo4_import/base/plugin_ini.py` writes `FalloutHelpers.ini`
 with the setting off. As it starts, Fallout 4 reads `Data/<plugin>.ini` for
 every plugin active in plugins.txt (0xC3D540), after Fallout4.ini and
-Fallout4Custom.ini and before any record loads. Loading to the main menu may
-take a little longer, since the work no longer overlaps; not measured.
+Fallout4Custom.ini and before any record loads. Loading to the main menu is
+no slower: 9.6 s (median of 30), against 10.6 s over 72 earlier starts.
 
-**To confirm:** several dozen new games of Fallout 3 with no "is not the
+**Confirmed 2026-12-14:** 30 of 30 new games of Fallout 3 had no "is not the
 right type" line naming a Fallout 3 quest, RadioGalaxyNewsQuest and
 DLC04TheBrainNPC aside (they log it in clean games too). At 14 in 128, 30 clean
-games would be chance about 1 time in 32.
+games would be chance about 1 time in 32. In game the setting reads 0.
 
 ## <a id="opening-hold"></a>Add-ons wait for the opening (built 2026-11-30, passed on the test laptop)
 

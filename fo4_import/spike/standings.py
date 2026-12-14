@@ -1,7 +1,7 @@
 """FNV karma and infamy from the player's kills and crimes, on Fallout 4, for the cell spike.
 
-FNV's engine scores these itself (read from FalloutNV.exe for the Skyrim
-build's character rules, character_rules.md#fallout-karma-and-infamy): a
+FNV's engine scores these itself (read from FalloutNV.exe,
+character_rules.md#fallout-karma-and-infamy): a
 kill's karma by the victim's alignment when a crime-tracking faction claims
 it, a theft's unless the owner is evil, and infamy with a reputation for a
 reported murder (major) or a kill in a fight or reported theft (minor). The
@@ -33,13 +33,13 @@ from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import records as R
 from fo4_import.spike.combat_styles import fnv_settings
+from fo4_import.spike.karma_amounts import ALIGNMENT_LISTS, amount_table
 from fo4_import.spike.reputation import KARMA_KEY
 from fo4_import.spike.type_tests import MINOR_CRIME
 from tes5_import.base.tes5_reader import first_sub, walk
 from tes5_import.character_data_falloutnv import character_data, game_of
 from tes5_import.dialogue.speech_chance_falloutnv import chance_settings
 from tes5_import.record_types.crime_falloutnv import ENEMY_LIST_EDID
-from tools.release.character_rules_standings import ALIGNMENT_LISTS, amount_table
 
 #: derive_formid site of this module's records (key: what each is).
 SITE = 'FNV standings'

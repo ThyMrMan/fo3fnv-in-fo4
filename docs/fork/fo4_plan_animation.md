@@ -25,7 +25,7 @@ graph clip each FNV clip fills and which FO4 clips still fall through to
 vanilla, so each item below becomes a list of rows plus the converter that
 already writes that kind of clip.
 
-Issue-plan rows covered ([issue plan](fo4_issue_plan.md)):
+Issue-plan rows covered ([issue plan](done/fo4_issue_plan.md)):
 
 | Row | Size | Doc |
 |---|---|---|
