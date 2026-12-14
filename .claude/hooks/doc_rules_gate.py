@@ -94,7 +94,7 @@ def gate(path, candidate=None, defer=True):
     own exit code, is absolved.
     See: docs/reference/script_convert_architecture.md#what-the-gate-must-see
     """
-    argv = [sys.executable, GATE, '--gate-diff', path]
+    argv = [sys.executable, '-m', 'tools.validate.code_rules', '--gate-diff', path]
     if candidate:
         argv += ['--candidate', candidate]
     if defer:
@@ -127,7 +127,7 @@ def gate_docs():
     """(exit code, report) for the doc tree: links, anchors, index, bindings."""
     try:
         got = subprocess.run(
-            [sys.executable, LINKS, '--index'], cwd=ROOT,
+            [sys.executable, '-m', 'tools.validate.doc_links', '--index'], cwd=ROOT,
             capture_output=True, text=True, encoding='utf-8',
             errors='replace', timeout=60)
     except Exception as exc:

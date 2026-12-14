@@ -519,6 +519,7 @@ wrong once steps 1 to 7 are played, consider these, in this order:
    license file, newest hooks not yet validated in game);
 2. a small hook in `tes_runtime`.
 
-Either one needs the user's OK first (the DLL rule in CLAUDE.md). An edited
+A new DLL needs the user's OK first; a hook added to F3NV.dll does not
+([DLL rule](../../CLAUDE.md#dlls)). An edited
 `GunBehavior.hkx` is not on this list: it overrides a base-game file and
 conflicts with other weapon mods.

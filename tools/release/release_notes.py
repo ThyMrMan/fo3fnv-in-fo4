@@ -101,7 +101,7 @@ RULES: list[tuple[str, list[str]]] = [
     (r"^preflight\.py$|^convert_cli\.py$|^source_paths\.py$", []),
     (r"^requirements\.txt$",      []),
     (r"^version\.py$|^VERSION$",  []),
-    (r"^CLAUDE\.md$|^README\.md$|^TODO\.txt$|^CK_WARNINGS", []),
+    (r"^CLAUDE\.md$|^README\.md$|^CHANGELOG\.md$|^TODO\.txt$|^CK_WARNINGS", []),
     (r"^conversion_config\.json$|^pyproject\.toml$|^\.git\w+$", []),
     (r"^[^/]+\.code-workspace$", []),
 ]

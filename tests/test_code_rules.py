@@ -586,6 +586,12 @@ def test_the_command_runs_in_the_callers_directory(tmp_path):
     assert not (ROOT / 'marker.txt').exists()
 
 
+def test_the_command_imports_this_checkout(tmp_path):
+    """A worktree's command loads its own modules, not the pip-installed checkout's."""
+    got = _wrapped(sys.executable, '-c', 'import tools; print(tools.__file__)', cwd=tmp_path)
+    assert Path(got.stdout.strip()).resolve() == ROOT / 'tools' / '__init__.py'
+
+
 def test_a_missing_program_says_to_use_dash_c():
     """A builtin has no executable; the hint names the form that runs it."""
     got = _wrapped('no_such_program_xyz')
