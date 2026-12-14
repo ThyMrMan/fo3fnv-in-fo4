@@ -1,7 +1,7 @@
 # 7-Zip — bundled console binary
 
 Used by `asset_convert/sources/archive.py` to read mod archives (`.zip`, `.7z`, `.rar`)
-during **Mods ▸ Import Mod Archive…** / `convert.py --import-mod`.
+for `py -3.14 -m tes4_export --import-mod`.
 
 | File | Size | Purpose |
 |---|---|---|

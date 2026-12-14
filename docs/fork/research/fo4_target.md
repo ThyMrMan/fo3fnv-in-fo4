@@ -774,7 +774,7 @@ reviewed through the GitHub API, without cloning.
    [fo3fnv-in-fo4](https://github.com/ThyMrMan/fo3fnv-in-fo4) (private for
    now). It is a new repo, not a GitHub fork, carrying `standalone`'s history.
    Decided 2026-12-13: nothing merges in from the Skyrim fork or upstream any
-   more, so the inherited Skyrim code comes out in steps ([rules](../../reference/inherited_converter_rules.md#upstream)).
+   more, so the inherited Skyrim code comes out in steps.
 3. **Freeze the Skyrim Fallout path?** What happens to Fallout work in Skyrim
    (FalloutRuntime, phase B, character rules for Fallout) while the FO4 spikes
    run. Upstream fixes already in flight (#69 to #71) are unaffected.

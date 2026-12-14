@@ -16,8 +16,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.game_dirs import exe_version
 from core.mod_sources import ModSource, data_dirs, find_file, mo2_layout, read_mo2_ini
-from core.setup_check import exe_version
 from fo4_import.app import settings as S
 from fo4_import.base.build_files import all_moved_in
 from fo4_import.base.source import GAME_PLUGINS

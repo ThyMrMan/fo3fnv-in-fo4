@@ -3,7 +3,6 @@
 Each test here pins a bug that actually shipped a wrong mesh during
 development.  They are cheap; the byte-equality runs that found them are not.
 """
-from asset_convert.nif import morphs
 import io
 import os
 import sys
@@ -148,21 +147,6 @@ def test_get_size_matches_pyffi():
     assert b.vertices.get_size(d) == 9 * 12
     assert b.normals.get_size(d) == 9 * 12
     assert b.tangents.get_size(d) == 0
-
-
-def test_clone_does_not_alias_the_source():
-    """_copy_block_fields clones a shape; emulate_morphs then does v.x += d.x.
-
-    If the clone aliases the source array those += land on the ORIGINAL
-    vertices and accumulate across morph targets.
-    """
-    src = _shape(n=5)
-    dst = src.__class__()
-    morphs._copy_block_fields(src, dst)
-    assert [(v.x, v.y, v.z) for v in dst.vertices] == \
-           [(v.x, v.y, v.z) for v in src.vertices]
-    dst.vertices[0].x = 999.0
-    assert src.vertices[0].x != 999.0, 'clone aliases the source array'
 
 
 def test_non_backed_arrays_are_untouched():

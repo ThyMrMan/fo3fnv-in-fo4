@@ -153,14 +153,6 @@ class Skeleton:
         return out
 
 
-def load_pose_deltas(path: str) -> dict:
-    """{bone: 4x4} from a best_animation_pose*.json delta cache."""
-    with open(path) as f:
-        raw = json.load(f)
-    return {b: np.array(m, dtype=np.float64).reshape(4, 4)
-            for b, m in raw.get('delta_matrices', {}).items()}
-
-
 def posed_world(skel: Skeleton, deltas: dict) -> np.ndarray:
     """The source's matched pose: rest_world @ delta per bone."""
     world = skel.world.copy()
@@ -205,67 +197,9 @@ TRANSLATED_BONES = ('NPC COM [COM ]',)
 VERBATIM_BONES = ('Weapon',)
 
 
-def fill_missing_tracks(clip: DecodedClip, base: DecodedClip) -> int:
-    """Add `base`'s first-frame pose for every bone `clip` has no track for.
-
-    A partial FNV clip is an overlay: the bones it leaves out hold the
-    higher-priority clip (the aim pose), where a Havok clip would play the
-    rest pose. Returns the number of tracks added.
-    See: docs/commentary/asset_convert_falloutnv.md#first-person-rig
-    """
-    have = {t.bone for t in clip.tracks}
-    n = len(clip.times)
-    added = 0
-    for tr in base.tracks:
-        if tr.bone in have:
-            continue
-        clip.tracks.append(BoneTrack(
-            bone=tr.bone,
-            translations=(None if tr.translations is None
-                          else np.tile(tr.translations[0], (n, 1))),
-            rotations=(None if tr.rotations is None
-                       else np.tile(tr.rotations[0], (n, 1)))))
-        added += 1
-    return added
-
-
-def first_frame_pose(clip: DecodedClip, fps: float = 30.0) -> DecodedClip:
-    """`clip`'s first frame as a looping two-frame pose clip with no keys.
-    See: docs/commentary/asset_convert_falloutnv.md#level-aim-from-the-fire-clip
-    """
-    tracks = [BoneTrack(
-        bone=tr.bone,
-        translations=(None if tr.translations is None
-                      else np.tile(tr.translations[0], (2, 1))),
-        rotations=(None if tr.rotations is None
-                   else np.tile(tr.rotations[0], (2, 1))))
-        for tr in clip.tracks]
-    return DecodedClip(name=clip.name, duration=1.0 / fps, cycle_type=0,
-                       frequency=clip.frequency,
-                       times=np.array([0.0, 1.0 / fps]), tracks=tracks)
-
-
 def world_positions(clip: DecodedClip, skel: Skeleton, frame: int) -> np.ndarray:
     """World matrices of `skel` posed by `clip` (its own bone names)."""
     return skel.fk(_source_locals(clip, skel, frame))
-
-
-def retarget_error(src_clip, dst_clip, src: Skeleton, dst: Skeleton,
-                   bone_map: dict, bones, frame: int = 0) -> dict:
-    """{source bone: world distance to its retargeted target} at `frame`.
-
-    The offline retarget check: a mapped bone must land where the source
-    skeleton put it, up to the two skeletons' own proportion differences.
-    """
-    sw = world_positions(src_clip, src, frame)
-    dw = world_positions(dst_clip, dst, frame)
-    out = {}
-    for s in bones:
-        d = bone_map.get(s)
-        if s in src.index and d in dst.index:
-            out[s] = float(np.linalg.norm(sw[src.index[s]][3, :3]
-                                          - dw[dst.index[d]][3, :3]))
-    return out
 
 
 def _anchor_shift(src: Skeleton, dst: Skeleton, src_pose, mapped: dict,

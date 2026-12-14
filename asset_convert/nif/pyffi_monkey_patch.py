@@ -1015,7 +1015,7 @@ def _install_no_op_struct_logging():
     if getattr(StructBase, '_tesconv_nolog', False):
         return
     if os.environ.get('TESCONV_PYFFI_NO_PERF_PATCH'):
-        return                      # A/B escape hatch (tools/nif/nif_perf.py)
+        return
     if logging.getLogger("pyffi.nif.data.struct").isEnabledFor(logging.DEBUG):
         return                      # someone wants the debug output; leave it
 

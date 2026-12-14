@@ -724,8 +724,8 @@ Measured 2026-10-05:
   and F4SE).
 - **FO3 and FNV in one Data folder:** the games share many EditorIDs, so
   each game's scripts carry its prefix (`FALLOUTNV_`, `FALLOUT3_`), as in the
-  Skyrim fork. `script_convert.pipeline`'s command line now sets it as
-  `convert.py` does (it used the generic `TES4_`), so the gate compiles the
+  Skyrim fork. `script_convert.pipeline`'s command line sets it
+  (it used the generic `TES4_`), so the gate compiles the
   names that ship. Once FO3 is converted, compiling both corpora into one
   folder checks the two games against each other.
 - The shared helpers ship once; every game's build must carry the same
@@ -738,7 +738,7 @@ hashed short names (`..._CB26`); decided with VMAD, which records the names.
 
 ```bash
 py -3.14 -m script_convert.pipeline export/FalloutNV.esm -o temp/fo4_scripts/FalloutNV.esm --target fallout4
-py -3.14 tools/script/compile_papyrus.py --game fallout4 --src temp/fo4_scripts/FalloutNV.esm --out temp/fo4_pex --baseline tools/script/fo4_compile_baseline.json
+py -3.14 tools/script/compile_papyrus.py --src temp/fo4_scripts/FalloutNV.esm --out temp/fo4_pex --baseline tools/script/fo4_compile_baseline.json
 ```
 
 The pipeline converts every FNV script for Fallout 4 (the FO4 helper set:

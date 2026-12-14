@@ -1,9 +1,11 @@
 """Where a game is installed, on Windows, macOS or Linux: the Windows registry (source_paths), then Steam's
-libraries on any OS (Proton installs on Linux included). Returns the game folder, the one holding `Data`.
+libraries on any OS (Proton installs on Linux included). find() returns the game folder, the one holding
+`Data`; exe_version() reads an exe's version.
 
 See: docs/fork/fo4_gui.md#cross-platform
 """
 
+import ctypes
 import os
 import re
 import sys
@@ -92,3 +94,47 @@ def _unique(paths) -> list:
             seen.add(key)
             out.append(Path(path))
     return out
+
+
+def _query_version_block(api, buf, block: str):
+    """(pointer, length) of `block` in a loaded version resource, or (None, 0)."""
+    ptr, length = ctypes.c_void_p(), ctypes.c_uint()
+    if not api.VerQueryValueW(buf, block, ctypes.byref(ptr), ctypes.byref(length)):
+        return None, 0
+    return (ptr, length.value) if ptr.value else (None, 0)
+
+
+def _string_file_version(api, buf) -> tuple:
+    """The numbers of the FileVersion string, or ()."""
+    ptr, length = _query_version_block(api, buf, "\\VarFileInfo\\Translation")
+    if ptr is None or length < 4:
+        return ()
+    lang, codepage = ctypes.cast(ptr, ctypes.POINTER(ctypes.c_uint16 * 2)).contents
+    ptr, _ = _query_version_block(
+        api, buf, f"\\StringFileInfo\\{lang:04x}{codepage:04x}\\FileVersion")
+    if ptr is None:
+        return ()
+    return tuple(int(n) for n in re.findall(r"\d+", ctypes.wstring_at(ptr))[:4])
+
+
+def _fixed_file_version(api, buf) -> tuple:
+    """The numeric file version from VS_FIXEDFILEINFO, or ()."""
+    ptr, _ = _query_version_block(api, buf, "\\")
+    if ptr is None:
+        return ()
+    fixed = ctypes.cast(ptr, ctypes.POINTER(ctypes.c_uint32 * 4)).contents
+    ms, ls = fixed[2], fixed[3]
+    return (ms >> 16, ms & 0xFFFF, ls >> 16, ls & 0xFFFF)
+
+
+def exe_version(path) -> tuple:
+    """`(major, minor, build, sub)` of an exe, or () when unreadable; its FileVersion string wins over the
+    numeric field, which some games leave at 1.0.0.0."""
+    if sys.platform != "win32" or not os.path.isfile(path):
+        return ()
+    api = ctypes.windll.version
+    size = api.GetFileVersionInfoSizeW(str(path), None)
+    buf = ctypes.create_string_buffer(size)
+    if not size or not api.GetFileVersionInfoW(str(path), 0, size, buf):
+        return ()
+    return _string_file_version(api, buf) or _fixed_file_version(api, buf)

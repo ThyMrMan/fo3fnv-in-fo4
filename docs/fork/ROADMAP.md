@@ -334,8 +334,10 @@ designed.
 
 <a id="character"></a><a id="stability"></a><a id="performance"></a><a id="standalone-play"></a>This
 repository started as a copy of a Morrowind and Oblivion → Skyrim converter.
-It converts only to Fallout 4 now, and the Skyrim-only code is coming out in
-steps ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)). The last
+It converts only to Fallout 4 now, and the Skyrim pipeline is gone; the tag
+`skyrim-pipeline-last` is the last commit with it. Skyrim names and branches
+inside shared code are still coming out
+([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)). The last
 status of its plans is in the [development log](dev_log.md#character).
 
 ## Where the details live

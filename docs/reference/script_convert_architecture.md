@@ -1,13 +1,13 @@
 # `script_convert/` architecture — read this BEFORE writing any code here
 
-> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the layers and the decision procedure; `script_convert/` also converts FO3/FNV scripts for Fallout 4 (`--target fallout4`, `script_convert/target.py`). Skyrim only: the Oblivion examples and Skyrim-only output.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 > **The decision procedure is §3. If you are about to add or change something,
 > start there — it routes any change to exactly one file.**
 >
 > Score every change: `python tools/script/arch_fitness.py --fail-on-regression`
 > (per-file rules: `python tools/validate/code_rules.py --gate-file <path>`)
-> (0.6s). Correctness is `psc_semantic_diff.py`, never pytest — see §6.
+> (0.6s). Correctness is a diff of the converted scripts, never pytest — see §6.
 
 `script_convert/` converts TES4 (Oblivion) script source to Papyrus. It grew as
 a line-by-line regex rewriter: it never built a representation of the script, so
@@ -301,27 +301,17 @@ and ask.
 
 ## 6. Verification
 
-**The semantic diff is the test of correctness. Not pytest.**
+**A diff of the converted scripts is the test of correctness. Not pytest.**
 
 ```bash
 # every edit -- 0.6s, no build
 python tools/script/arch_fitness.py --fail-on-regression
 
-# at every stage boundary -- one build at a time
-python convert.py -f Oblivion.esm     --scripts-only
-python convert.py -f Nehrim.esm       --scripts-only     # standalone, OBSE-heavy
-python convert.py -f Knights.esp      --scripts-only
-python convert.py -f Morrowind_ob.esm --scripts-only     # masters, largest corpus
-
-python tools/script/psc_semantic_diff.py compare \
-    -f Oblivion.esm -f Nehrim.esm -f Morrowind_ob.esm -f Knights.esp --show 0
+# convert a plugin with the old code and the new, then compare the folders
+py -3.14 -m script_convert.pipeline export/FalloutNV.esm -o <scratch>/new --target fallout4
+diff -rq <scratch>/old <scratch>/new
 python -m tools.validate.vmad_property_typecheck
 ```
-
-`psc_semantic_diff` compares what each script **does** — properties, locals,
-events, calls-with-arity, literals, writes, `extends` — and ignores spacing,
-temp names, declaration order and parenthesisation. That is what makes it usable
-as the safety net for a rewrite: text is expected to change, behaviour is not.
 
 ### Why `long-functions` is 60, not 80
 
@@ -363,8 +353,8 @@ rather than describing it: **7 files sat at 900-999 code lines and none at
 1000-1099**, a gap that only forced splits produce. Only 4 files were over 1000
 (`quest_labtest.py` 1,319, `converter.py` 1,169, `dialog_emulator.py` 1,168,
 `tes5_esm_reader.py` 1,114). At 1200 three of those pass and the 14 files at
-800-999 get room to grow without splitting coherent modules like `convert.py`
-(989) and `collision.py` (975). The cap still counts code lines only, so 1200 is
+800-999 get room to grow without splitting coherent modules like
+`collision.py` (975). The cap still counts code lines only, so 1200 is
 a real limit.
 
 ### A tiny function needs no docstring

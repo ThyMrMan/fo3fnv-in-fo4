@@ -106,18 +106,6 @@ def test_existing_logs_is_newest_first(tmp_path):
         ["20260911", "20260905", "20260901"]
 
 
-def test_latest_log_picks_the_newest_whatever_the_plugin(tmp_path):
-    """Recency wins: the plugin name must not influence the ordering."""
-    _run(tmp_path, "20260911-090000", "Zzz.esm")
-    newest = _run(tmp_path, "20260911-100000", "Aaa.esm")
-    assert run_log.latest_log(tmp_path).name == newest
-
-
-def test_latest_log_when_empty(tmp_path):
-    """No logs yet is None, not a crash."""
-    assert run_log.latest_log(tmp_path) is None
-
-
 def test_existing_logs_ignores_foreign_files(tmp_path):
     """Only run logs count -- logs/ holds other files too."""
     _write(tmp_path, "notes.txt", "x")
@@ -186,49 +174,6 @@ def test_prune_of_empty_dir(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# Plugin from argv
-# ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("argv,expected", [
-    (["-f", "Oblivion.esm", "--export-only"], "Oblivion.esm"),
-    (["--file", "Nehrim.esm"], "Nehrim.esm"),
-    (["--file=Nehrim.esm"], "Nehrim.esm"),
-    (["-f=Nehrim.esm"], "Nehrim.esm"),
-    (["--meshes-only"], None),
-    (["-f"], None),
-    ([], None),
-])
-def test_plugin_from_argv(argv, expected):
-    """A dangling -f with no value names no plugin rather than crashing."""
-    assert run_log.plugin_from_argv(argv) == expected
-
-
-# ---------------------------------------------------------------------------
-# Configuration
-# ---------------------------------------------------------------------------
-
-_DEFAULT = run_log.DEFAULT_RUNS_KEPT
-
-
-@pytest.mark.parametrize("cfg,expected", [
-    (None, _DEFAULT),
-    ({}, _DEFAULT),
-    ({"logRunsKept": 5}, 5),
-    ({"logRunsKept": 0}, 0),               # explicit opt-out is honoured
-    ({"logRunsKept": "7"}, 7),             # JSON string coerces
-    ({"logRunsKept": 200}, 200),           # the ceiling itself is allowed
-    ({"logRunsKept": -1}, _DEFAULT),       # out of range -> default
-    ({"logRunsKept": 5000}, _DEFAULT),     # absurd -> default, never hoard
-    ({"logRunsKept": "abc"}, _DEFAULT),    # malformed -> default
-    ({"logRunsKept": None}, _DEFAULT),
-    ({"logRunsKept": True}, _DEFAULT),     # bool is not a count
-])
-def test_runs_kept(cfg, expected):
-    """A bad value falls back rather than costing the user their logs."""
-    assert run_log.runs_kept(cfg) == expected
-
-
-# ---------------------------------------------------------------------------
 # File contents
 # ---------------------------------------------------------------------------
 
@@ -283,125 +228,6 @@ def test_unwritable_path_degrades(tmp_path):
     assert log.active is False
     log.write_line("ignored")
     log.close("EXIT: OK")
-
-
-# ---------------------------------------------------------------------------
-# Tee
-# ---------------------------------------------------------------------------
-
-class _FakeStream:
-    def __init__(self):
-        self.text = ""
-
-    def write(self, s):
-        self.text += s
-        return len(s)
-
-    def flush(self):
-        pass
-
-
-def test_tee_mirrors_and_passes_through(tmp_path):
-    path = _path(tmp_path)
-    log = run_log.RunLog(path, {})
-    stream = _FakeStream()
-    tee = run_log.Tee(stream, log)
-
-    tee.write("alpha\nbeta\n")
-    assert stream.text == "alpha\nbeta\n"      # console unaffected
-    body = path.read_text(encoding="utf-8")
-    assert "alpha" in body and "beta" in body
-    log.close()
-
-
-def test_tee_buffers_partial_lines(tmp_path):
-    """print(..., end="") fragments must land as ONE log line."""
-    path = _path(tmp_path)
-    log = run_log.RunLog(path, {})
-    tee = run_log.Tee(_FakeStream(), log)
-
-    tee.write("Converting ")
-    tee.write("mesh 5/10")
-    assert "Converting" not in path.read_text(encoding="utf-8")  # still buffered
-    tee.write("\n")
-    assert "Converting mesh 5/10" in path.read_text(encoding="utf-8")
-    log.close()
-
-
-def test_tee_flushes_trailing_partial_on_finish(tmp_path):
-    path = _path(tmp_path)
-    log = run_log.RunLog(path, {})
-    real_out = sys.stdout
-    sys.stdout = run_log.Tee(_FakeStream(), log)
-    sys.stdout.write("no trailing newline")
-    try:
-        run_log.finish_cli_run(log, "EXIT: OK")
-    finally:
-        sys.stdout = real_out
-    assert "no trailing newline" in path.read_text(encoding="utf-8")
-
-
-def test_tee_forwards_unknown_attributes():
-    stream = _FakeStream()
-    stream.encoding = "utf-8"
-    assert run_log.Tee(stream, None).encoding == "utf-8"
-
-
-# ---------------------------------------------------------------------------
-# Ownership
-# ---------------------------------------------------------------------------
-
-def test_child_process_does_not_open_its_own_log(tmp_path, monkeypatch):
-    """TESCONV_RUN_LOG set => a parent owns the run; the child must not write."""
-    monkeypatch.setenv(run_log.RUN_LOG_ENV_VAR, str(tmp_path / "run-1.log"))
-    assert run_log.start_cli_run(tmp_path, {"logRunsKept": 3}) is None
-    assert list(tmp_path.glob("run-*.log")) == []
-
-
-def test_start_cli_run_opens_and_tees(tmp_path, monkeypatch):
-    """The new log is named from argv's -f, and the prior run survives."""
-    monkeypatch.delenv(run_log.RUN_LOG_ENV_VAR, raising=False)
-    monkeypatch.setattr(sys, "argv", ["convert.py", "-f", "Nehrim.esm"])
-    previous = _run(tmp_path, "20260101-120000", text="previous run")
-    real_out, real_err = sys.stdout, sys.stderr
-    try:
-        log = run_log.start_cli_run(tmp_path, {"logRunsKept": 3},
-                                    {"Command": "convert.py"})
-        assert log is not None
-        assert isinstance(sys.stdout, run_log.Tee)
-        print("captured line")
-        run_log.finish_cli_run(log, "EXIT: OK")
-    finally:
-        sys.stdout, sys.stderr = real_out, real_err
-
-    assert sys.stdout is real_out                     # streams restored
-    assert log.path.name.endswith("-Nehrim.esm.log")
-    assert (tmp_path / previous).read_text(encoding="utf-8") == "previous run"
-    assert "captured line" in log.path.read_text(encoding="utf-8")
-
-
-def test_start_cli_run_names_a_pluginless_run(tmp_path, monkeypatch):
-    """A global run (no -f in argv) still gets a log."""
-    monkeypatch.delenv(run_log.RUN_LOG_ENV_VAR, raising=False)
-    monkeypatch.setattr(sys, "argv", ["convert.py", "--lod-only"])
-    real_out, real_err = sys.stdout, sys.stderr
-    try:
-        log = run_log.start_cli_run(tmp_path, {"logRunsKept": 3})
-        run_log.finish_cli_run(log, "EXIT: OK")
-    finally:
-        sys.stdout, sys.stderr = real_out, real_err
-    assert log.path.name.endswith(f"-{run_log.NO_PLUGIN}.log")
-
-
-def test_start_cli_run_disabled_returns_none(tmp_path, monkeypatch):
-    """`logRunsKept: 0` opts out without teeing the streams."""
-    monkeypatch.delenv(run_log.RUN_LOG_ENV_VAR, raising=False)
-    assert run_log.start_cli_run(tmp_path, {"logRunsKept": 0}) is None
-    assert not isinstance(sys.stdout, run_log.Tee)
-
-
-def test_finish_cli_run_accepts_none():
-    run_log.finish_cli_run(None)  # must not raise
 
 
 # ---------------------------------------------------------------------------
@@ -470,9 +296,3 @@ def test_gap_measures_since_previous_line(monkeypatch):
         log.write_line("x")
     assert "+5.0" in stamps[0] and "+2.0" in stamps[1]
     assert "0:05" in stamps[0] and "0:07" in stamps[1]
-
-
-def test_format_size():
-    assert run_log.format_size(512) == "512 B"
-    assert run_log.format_size(2048) == "2.0 KB"
-    assert run_log.format_size(5 * 1024 * 1024) == "5.0 MB"

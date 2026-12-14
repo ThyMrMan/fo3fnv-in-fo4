@@ -8,7 +8,7 @@ output/
 logs/
 temp/
 /references/
-# Private Python environment made by "TES Auto-Convert.cmd".
+# Private Python environment made by "Convert to Fallout 4.cmd".
 /.venv/
 
 *_log.txt
@@ -24,9 +24,6 @@ temp/
 tools/*.txt
 external/lodgen/*.txt
 
-# Non-redistributable external tool — user supplies this (see README)
-external/xwmaencode/xWMAEncode.exe
-
 # Bethesda game data: plugins and archives are the user's own copies and are
 # never redistributed.
 *.esm
@@ -34,10 +31,6 @@ external/xwmaencode/xWMAEncode.exe
 *.esl
 *.bsa
 *.ba2
-# ...but not folders named after a plugin (tests/navmesh_fixed/Oblivion.esm/).
-!*.esm/
-!*.esp/
-!*.esl/
 
 # Assets extracted or converted from game data, wherever they land outside
 # export/ and output/. None of these types is part of the source tree.
@@ -55,7 +48,7 @@ external/xwmaencode/xWMAEncode.exe
 *.bik
 *.pex
 
-# Save games from any of the source games or Skyrim, and script-extender co-saves.
+# Save games and script-extender co-saves.
 *.ess
 *.fos
 *.skse
@@ -67,38 +60,23 @@ external/xwmaencode/xWMAEncode.exe
 .claude/settings.local.json
 CLAUDE.local.md
 
-# Native navmesh extension: the built .pyd in native/dist/ IS committed (the
-# pipeline requires it and most machines have no compiler), but the link-time
-# artifacts and object files are not — nothing links against the extension.
+# native/dist/ holds built modules on purpose; the linker's leftovers are not wanted.
 native/build/
 native/dist/*.lib
 native/dist/*.exp
 native/dist/*.pdb
 native/dist/*.obj
-# Navmesh cache drop-in: keep the folder and its README, ignore the zips.
-navmesh_cache/*
-!navmesh_cache/README.md
-# A user's own navmesh pins (the GUI editor's default save folder).
-my_navmesh_pins/
 
-# Per-install record of which version last ran each pipeline step.  Local
-# history, not source: committing it would ship one machine's conversion state
-# to every user and make their upgrade check lie.
+# Settings and state the removed Skyrim app left in an older checkout.
 .conversion_state.json
-
-# Per-install settings, and the only file the running app rewrites.  Same
-# rationale: committing it ships one machine's data paths and worker count to
-# every user, and an updater that overwrote it would wipe the real ones.
-# Defaults live in core/gui/config.py: DEFAULT_CONFIG.
 conversion_config.json
+navmesh_cache/
+my_navmesh_pins/
+external/xwmaencode/
 
 # Renames the gate saw before they were staged.  Bridges a local write to a
 # local stage, after which git's own rename detection takes over.
 .claude/renames.json
-
-# Hand-editing artifacts from tools/cellview (local ground truth, not shipped)
-tests/navmesh_authored/
-tests/navmesh_fixed/
 
 # The FO4 app's portable settings and replacement files (fo4_import/app/settings.py)
 /fo4_app.json

@@ -50,8 +50,3 @@ def patrol_psc(rec: dict, xref) -> str:
     end = ['Function Fragment_0(ObjectReference akSpeakerRef)',
            '  TES4Polyfill.LineEnded(akSpeakerRef, 0.0)'] + body + ['EndFunction', '']
     return '\n'.join(head + props + [''] + begin + end + conv.get_cell_family_helpers())
-
-
-def patrol_property_refs(rec: dict, xref) -> dict:
-    """{property: Papyrus type} the marker's fragment declares from its body."""
-    return dict(_convert_patrol(rec, xref)[0].sc.property_refs)

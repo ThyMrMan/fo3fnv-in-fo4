@@ -9,7 +9,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from asset_convert.sources import bsa_extract, source_registry
-from convert_cli import build_parser, selected_steps
 from output_layout import asset_root, plugin_out_root, record_dir
 
 
@@ -22,14 +21,21 @@ def _install(tmp_path, name, files):
     return data
 
 
+def _register(export, folder):
+    """Add a game's Data folder to the registry file."""
+    data = source_registry.load(export)
+    data.setdefault('directories', []).append({'path': str(folder), 'label': folder.parent.name})
+    source_registry.save(export, data)
+
+
 def _two_copies(tmp_path):
     """An export root with New Vegas registered BEFORE Fallout 3, both holding Fallout3.esm."""
     export = tmp_path / 'export'
     export.mkdir()
     nv = _install(tmp_path, 'Fallout New Vegas', ['Fallout3.esm', 'FalloutNV.esm'])
     fo3 = _install(tmp_path, 'Fallout 3 goty', ['Fallout3.esm'])
-    source_registry.add_directory(export, str(nv))
-    source_registry.add_directory(export, str(fo3))
+    _register(export, nv)
+    _register(export, fo3)
     return export, nv, fo3
 
 
@@ -113,7 +119,7 @@ def test_copies_lists_every_folder_home_first(tmp_path):
 
 def test_same_named_archive_from_another_folder_re_extracts(tmp_path, monkeypatch):
     """A cached archive is only reused when it came from the same path."""
-    monkeypatch.setattr(bsa_extract, '_open_archive',
+    monkeypatch.setattr(bsa_extract, 'iter_bsa',
                         lambda _path: iter([('meshes\\a.nif', b'x')]))
     first = _install(tmp_path, 'A', ['Fallout - Meshes.bsa']) / 'Fallout - Meshes.bsa'
     second = _install(tmp_path, 'B', ['Fallout - Meshes.bsa']) / 'Fallout - Meshes.bsa'
@@ -135,14 +141,3 @@ def test_mixed_sources_are_named(tmp_path):
     got = bsa_extract.extracted_from(base, [Path('C:/FO3/Data/Fallout - Meshes.bsa')])
     assert got == [str(Path('C:/NV/Data')),
                    'Fallout3 - Meshes.bsa (folder not recorded)']
-
-
-def test_selected_steps():
-    """The default run leaves out zip packing; an --*-only flag runs just that step."""
-    assert 'pack_zip' not in selected_steps(build_parser().parse_args([]))
-    assert selected_steps(build_parser().parse_args(['--meshes-only'])) == ['meshes']
-    assert selected_steps(build_parser().parse_args(
-        ['--build-morrowind-patch', 'D:/MW/Data Files'])) == [
-            'export', 'meshes', 'creatures', 'import', 'sounds', 'scripts']
-    args = build_parser().parse_args(['--data-dir', 'D:/X/Data', '-f', 'A.esm'])
-    assert args.data_dir == 'D:/X/Data'

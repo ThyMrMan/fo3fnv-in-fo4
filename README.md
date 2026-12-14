@@ -296,9 +296,8 @@ Auto-Convert), by way of
 [ThyMrMan/tes4skyrim](https://github.com/ThyMrMan/tes4skyrim), which
 converts Morrowind and Oblivion to Skyrim. The Fallouts moved to Fallout 4
 because it already has guns, V.A.T.S., crippled limbs, radiation, terminals,
-the Pip-Boy and radio. The inherited Skyrim converter is still in this
-repository (`TES Auto-Convert.cmd` opens it); use ThyMrMan/tes4skyrim for
-it.
+the Pip-Boy and radio. The Skyrim converter itself is no longer here; use
+ThyMrMan/tes4skyrim for it.
 
 ## For developers
 
@@ -355,23 +354,12 @@ cover them.
 | Bethesda — Fallout 4 Creation Kit | The Fallout 4 script sources converted scripts compile against, unpacked from your install | Bethesda's terms; installed by you from Steam, not redistributed |
 | xNVSE, JIP LN NVSE and FOSE sources; the GECK, Fallout and Fallout 4 Creation Kit wikis; [NifSkope](https://github.com/niftools/nifskope); Neanka's LevelUpMenuEx and HUDFramework | What the old games' functions, records and meshes really do, and how Fallout 4's menus are built | Reference only, not redistributed |
 
-### Inherited from the Skyrim converter
+### What the project it grew from used
 
-The Morrowind and Oblivion to Skyrim converter this project grew from is still
-in the repository (`TES Auto-Convert.cmd`; use
-[ThyMrMan/tes4skyrim](https://github.com/ThyMrMan/tes4skyrim) for it). The
-Fallout 4 conversion doesn't use these, but they ship with the source:
-
-| Contributor / Component | Used for (by the Skyrim converter) | License / Terms |
+| Contributor / Component | Used for | License / Terms |
 |--------------------------|----------|-----------------|
-| [xEdit](https://github.com/TES5Edit/TES5Edit) | `BSArch.exe` (BSA packing) in `external/bsarch/` | MPL-2.0 / GPL-2.0; redistributed |
 | Zilav's Oblivion → Skyrim xEdit conversion scripts | The original inspiration and the information needed to get started | Reference only, not redistributed |
 | [Ormin — NIFConverter](https://github.com/Ormin/skyblivion-NIFConverter) and [ScriptConverter](https://github.com/Ormin/skyblivion-ScriptConverter) | Mesh and OBScript → Papyrus conversion reference | Reference only, not redistributed |
-| [russo-2025 — papyrus-compiler](https://github.com/russo-2025/papyrus-compiler) | Skyrim Papyrus compiler, `external/papyrus-compiler/papyrus.exe` | **MIT** (© 2025 russo-2025); redistributed, license text in `external/papyrus-compiler/LICENSE` |
-| [figment — hkxcmd](https://github.com/figment/hkxcmd) | Havok packfile XML ↔ binary, `external/hkxcmd/hkxcmd.exe` | **BSD-3-Clause** for its own sources (text in `external/hkxcmd/LICENSE.TXT`). **Statically links Havok**; see the Havok note below |
-| [Monitor221hz — HKX2-Enhanced-Library](https://github.com/Monitor221hz/HKX2-Enhanced-Library) | Skyrim SE 64-bit Havok packfile ↔ XML, `external/hkxconv/hkxconv.exe`. Forked from [ret2end](https://github.com/ret2end/HKX2Library), in turn from [katalash](https://github.com/katalash/DSMapStudio) / [krenyy](https://gitlab.com/HKX2/HKX2Library); bundles `BinaryReaderEx` from [JKAnderson — SoulsFormats](https://github.com/JKAnderson/SoulsFormats) | **No stated license** anywhere in that chain; a community project, publicly distributed and freely forked, redistributed here on that basis. Details in `external/hkxconv/README.md` |
-| [LvxMagick — DovahNifWorkbench](https://www.nexusmods.com/skyrimspecialedition/mods/183399) | Mopp Bridge, `external/mopp_bridge/dovah_hkp_mesh_mopp_bridge.exe` | No stated license (Nexus only, no public source). **Statically links Havok**; see the Havok note below |
-| Oblivion banner font ([dafont](https://www.dafont.com/oblivion.font)) | The Skyrim converter's banner | *Free for personal use only*, based on Bethesda's trademarked logo. **Not** bundled; the banner ships as pre-rendered vector outlines |
 
 > **Note on GPL-3.0:** `external/pynifly_hkx/` (animation conversion) is GPL-3.0,
 > as is this project's own code. If you redistribute a build that includes it,
@@ -384,15 +372,5 @@ Fallout 4 conversion doesn't use these, but they ship with the source:
 > `tools/generators/build_ffmpeg.py`, which pins the exact upstream tarball and records every
 > configure flag used to produce the shipped binary.
 
-> ### ⚠️ Note on Havok
->
-> Two binaries the Skyrim converter bundles, `hkxcmd.exe` and
-> `dovah_hkp_mesh_mopp_bridge.exe`, statically link the **proprietary Havok SDK**.
-> Both embed the notice:
->
-> > *Copyright 1999-2011 Havok.com Inc. (and its Licensors). All Rights Reserved.
-> > See www.havok.com for details.*
->
-> **Neither author's license grants any rights to the Havok code inside.** These two
-> binaries are redistributed here as-is. The Fallout 4 conversion uses neither: it
-> writes Fallout 4's Havok physics with its own code.
+> **Note on Havok:** nothing here contains Havok code. Fallout 4's Havok physics
+> and animation files are written by this project's own code.

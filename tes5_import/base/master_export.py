@@ -42,8 +42,3 @@ def records_of(master_export, *sigs) -> list:
     if not isinstance(master_export, MasterExport):
         master_export = MasterExport(master_export)
     return master_export.of(sigs)
-
-
-def values_of(master_export, *sigs) -> list:
-    """The records of `sigs` in `master_export`, as `records_of` orders them."""
-    return [rec for _key, rec in records_of(master_export, *sigs)]

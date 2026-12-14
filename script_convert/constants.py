@@ -35,9 +35,6 @@ TES4_MISC_STAT_NAMES = (
     'Murders', 'Horses Stolen',
 )
 
-#: TES4 skills Skyrim split in two; a read takes the higher. See: docs/plans/character_sheet.md#bug-blade-blunt
-SPLIT_SKILLS = {name: ('OneHanded', 'TwoHanded') for name in ('blade', 'blunt', 'meleeweapons')}
-
 #: Misc stats Oblivion content writes; its engine keeps the rest. See: docs/commentary/script_convert.md#pc-misc-stat-names
 TES4_SCRIPT_OWNED_MISC_STATS = frozenset({14, 15, 16, 19, 27})
 
@@ -572,27 +569,6 @@ def script_type_may_override(record_ptype: str) -> bool:
     return record_ptype not in _BASE_OBJECT_PAPYRUS
 
 
-def wants_placed_reference(ptype: str) -> bool:
-    """Whether a VMAD property of this Papyrus type must bind a PLACED
-    reference rather than an actor BASE record.
-
-    Oblivion resolves a unique actor's BASE EditorID to its placed instance
-    (`ArenaMouth.Say ...` works even though ArenaMouth is the NPC_ record), so
-    TES4 scripts name bases and mean references constantly. Skyrim's VM
-    type-checks the binding: an NPC_/CREA base does NOT satisfy an
-    Actor/ObjectReference(-derived) property, the bind is refused, and the
-    property reads None for the whole session — measured live in the Papyrus
-    log across 69 scripts (every Daedric statue voice, the Arena's ArenaMouth
-    chain, the house-furnisher merchants). A TES4_* script class extends
-    Actor/ObjectReference when it resolves to an actor base, so it needs the
-    same treatment; script classes with other extends (Quest,
-    ActiveMagicEffect) never resolve to an NPC_/CREA and fall out at the
-    caller's record-type gate.
-    """
-    return (ptype in ('Actor', 'ObjectReference')
-            or is_generated_script_type(ptype))
-
-
 def _record_type_to_base_papyrus(rtype: str) -> str:
     """Map a TES4 record type to the Papyrus type of its BASE form.
 
@@ -661,12 +637,6 @@ FORCE_FLEE_QUEST = 'TES4ForceFlees'
 
 #: The importer's combat-approach alias quest, which StartCombat and StopCombat's Quest property names.
 COMBAT_APPROACH_QUEST = 'TES4CombatApproaches'
-
-#: The static script on that quest that queues and carries out StartCombat and StopCombat.
-COMBAT_QUEUE_SCRIPT = 'TES4_CombatQueue'
-
-#: The static alias script that re-checks its actor's AI packages when its quest's stage is set.
-STAGE_PACKAGE_ALIAS_SCRIPT = 'TES4_StagePackageAlias'
 
 #: The importer's fall-damage spell, which ResetFallDamageTimer's Spell property names.
 FALL_DAMAGE_SPELL = 'TES4NoFallDamage'

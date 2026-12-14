@@ -84,7 +84,6 @@ ASSIGN_OPS = frozenset({'=', ':=', '+=', '-=', '*=', '/=', '^='})
 LAMBDA_PREFIX, LAMBDA_BLOCK = 'TES4Lambda', 'lambda'
 
 
-
 # Operators that bind their two operands into ONE argument in the OBSE `Call`
 # grammar.  `-` is deliberately absent: it is far more often a unary sign on a
 # separate argument (`Call Foo 1 -1`) than a spaced-out subtraction, and the
@@ -804,42 +803,6 @@ def _raw_expr_stmt(text: str, line: int, comment: str) -> Stmt:
     return ExprStmt(expr=Raw(text, line=line), line=line, comment=comment)
 
 
-def split_call_args(rest: str) -> list[str]:
-    """Split the argument tail of an OBSE `Call <Script> ...` into SOURCE text.
-
-    The tree-based replacement for the hand-rolled scanner that used to track
-    quote state, bracket depth and operator context by character.  The lexer
-    already knows where a string ends and the parser already knows where an
-    argument ends, so this just records the token span of each argument and
-    slices the original text -- callers still receive strings, which keeps the
-    emitted output identical while the scanning logic disappears.
-    """
-    toks = tokenize(rest)
-    p = Parser(toks)
-    out: list[str] = []
-    while True:
-        tok = p.cur
-        if tok.kind in (T.NEWLINE, T.EOF, T.COMMENT):
-            break
-        if tok.is_op(','):
-            p.advance()
-            continue
-        start = p.i
-        p._parse_operand(arithmetic=True)
-        if p.i == start:            # no progress: bail rather than spin
-            break
-        # Slice the ORIGINAL text spanned by this argument's tokens, so the
-        # caller sees exactly what the author wrote (columns are 1-based, and
-        # an argument tail is always a single line).
-        last = toks[p.i - 1]
-        lo = toks[start].col - 1
-        hi = last.col - 1 + len(last.text)
-        arg = rest[lo:hi].strip()
-        if arg:
-            out.append(arg)
-    return out
-
-
 def split_trailing_comment(line: str) -> tuple[str, str]:
     """Split a source line into (code, trailing `;` comment).
 
@@ -983,34 +946,3 @@ def _hoist(script: Script, seen_vars: set, decl: VarDecl) -> None:
         if name.lower() not in seen_vars:
             seen_vars.add(name.lower())
             script.variables.append(VarDecl(vtype=decl.vtype, name=name, line=decl.line, comment=decl.comment))
-
-
-def is_self_contained(expr: str) -> bool:
-    """Is `expr` a complete expression -- balanced, not ending on an operator?
-
-    Used to tell a condition that a mid-expression comment TRUNCATED from one
-    that merely carries an ordinary trailing comment.  Counting brackets by
-    character mistakes a parenthesis inside a string for a real one, and a
-    regex for a dangling operator has to re-enumerate every operator spelling;
-    the lexer already classifies both.
-    """
-    depth = 0
-    last = None
-    for tok in tokenize(expr):
-        if tok.kind in (T.NEWLINE, T.EOF, T.COMMENT):
-            break
-        if tok.is_op('(', '['):
-            depth += 1
-        elif tok.is_op(')', ']'):
-            depth -= 1
-        last = tok
-    if last is None:
-        return False
-    if depth != 0:
-        return False
-    # A trailing operator means the right-hand operand was cut off.  `)`/`]`
-    # are operators too but legitimately end an expression.
-    if last.kind is T.OP:
-        return last.text in (')', ']')
-    # TES4 also spells three operators as words.
-    return not last.is_ident('and', 'or', 'not')

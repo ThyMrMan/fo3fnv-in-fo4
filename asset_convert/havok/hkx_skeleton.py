@@ -1,38 +1,15 @@
-"""Generate a Skyrim LE skeleton.hkx (hkaSkeleton) from an Oblivion skeleton.nif.
+"""The bones of a skeleton.nif: names, parents and local transforms, parents before children.
 
-Stage 1 of the creature behavior pipeline: emits the minimal packfile a
-character project needs — hkRootLevelContainer → hkaAnimationContainer →
-hkaSkeleton(name, parentIndices, bones, referencePose). Bone names and local
-transforms are taken verbatim from the NIF's NiNode tree (faithful port — the
-converted skeleton.nif keeps Oblivion bone names, so animations need no
-retargeting).
-
-The ragdoll stage (second hkaSkeleton + hkaSkeletonMappers + hkpPhysicsData +
-hkaRagdollInstance, as in vanilla skeleton.hkx) is generated from the
-Oblivion skeleton.nif's bhkBlendCollisionObject bodies + constraints by
-asset_convert/havok/hkx_ragdoll.py and merged into the same packfile.
-
-Conventions (validated against vanilla deer skeleton.hkx via hkxcmd XML dump):
-  - referencePose entries are LOCAL transforms `(t)(q)(s)` with quaternions in
-    Havok x,y,z,w order (NIF matrices are row-vector convention w-first —
-    converted here).
-  - Root bone has parentIndex -1; bones are emitted parent-before-child (DFS).
-  - lockTranslation: false for the root + accumulation bones, true elsewhere
-    (mirrors vanilla: only root/COM are unlocked).
+Transforms are `(t)(q)(s)` local to the parent, quaternions in Havok's x, y, z,
+w order (a NIF matrix is row-vector). The root bone's parent is -1.
 """
 
 import math
-import os
-import sys
 from dataclasses import dataclass
 
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
 apply_patches()
-from asset_convert.havok.hkx_xml import (HkxPackfile, compile_hkx, decompile_hkx,
-                                   fmt_vec)
 from pyffi.formats.nif import NifFormat
-
-UNLOCKED_BONES = {'Bip01', 'Bip01 NonAccum', 'Root Bone NonAccum'}
 
 #: Root node name the engine binds the behavior graph through; a rig that keeps its authored root never binds.
 ROOT_BONE_NAME = 'NPC Root [Root]'
@@ -41,21 +18,7 @@ ROOT_BONE_NAME = 'NPC Root [Root]'
 BONE_RENAMES = {'Bip01': ROOT_BONE_NAME, 'Bip02': ROOT_BONE_NAME,
                 'Root Bone': ROOT_BONE_NAME}
 
-# Equipment attachment nodes.  The engine finds an actor's equip points by
-# HARD-CODED NODE NAME (strings in SkyrimSE.exe: 'WEAPON', 'SHIELD', 'QUIVER',
-# 'WeaponBack', 'WeaponSword', ...) and Oblivion spells them differently, so a
-# converted creature rig had no node the engine recognised: armed creatures
-# (goblins, dremora, skeletons) carried weapons they could never draw.
-#
-# Oblivion's rig already has the right STRUCTURE — 'Weapon' parented to the
-# right hand, 'Torch' to the left, 'Quiver' to the spine (goblin skeleton.nif)
-# — so renaming in place preserves parenting and bind transforms; only the
-# label the engine looks up changes.
-#
-# Skyrim carries the torch on the off-hand SHIELD node (the same remap
-# nif_converter._PRN_REMAP already applies to Oblivion torch/shield meshes, so
-# the mesh's Prn and the skeleton node agree).  Humanoid NPCs are unaffected:
-# they are retargeted onto Skyrim's own skeleton, which already has these nodes.
+#: Equip nodes, source spelling -> the name our creature rigs give them. See: docs/commentary/asset_convert_creature.md
 ATTACH_RENAMES = {
     'Weapon': 'WEAPON',
     'Torch': 'SHIELD',
@@ -111,16 +74,6 @@ def mat33_to_quat_xyzw(m) -> tuple:
         z = 0.25 * s
     n = math.sqrt(w * w + x * x + y * y + z * z)
     return (x / n, y / n, z / n, w / n)
-
-
-def quat_xyzw_to_mat33(q) -> list:
-    """Inverse of mat33_to_quat_xyzw (row-convention 3x3), for validation."""
-    x, y, z, w = q
-    return [
-        [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)],
-        [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)],
-        [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)],
-    ]
 
 
 def _node_name(node) -> str:
@@ -179,132 +132,3 @@ def load_skeleton_bones(skeleton_nif_path: str) -> list:
     with open(skeleton_nif_path, 'rb') as f:
         data.read(f)
     return collect_bones(find_skeleton_root(data))
-
-
-def build_skeleton_xml(bones: list, skeleton_nif_path: str = None) -> str:
-    """Render the skeleton packfile XML: anim hkaSkeleton, plus the full
-    ragdoll stage (ragdoll skeleton, mappers, physics, ragdoll instance —
-    see hkx_ragdoll.py) when the source nif carries one."""
-    # vanilla convention: referenced objects defined BEFORE referencers,
-    # root container last (hkxcmd's parser crashes on forward references)
-    pf = HkxPackfile(first_id=8)
-
-    # The ragdoll must be extracted BEFORE the anim skeleton is emitted: the
-    # bone its ROOT part maps to has to ship lockTranslation=false (see below),
-    # and that bone is only known once the ragdoll tree is built.
-    parts = None
-    if skeleton_nif_path:
-        from asset_convert.havok.hkx_ragdoll import extract_ragdoll
-        parts = extract_ragdoll(skeleton_nif_path, bones)
-
-    # **THE TELEPORT-ON-DEATH ROOT CAUSE (2026-08-08).**  `lockTranslation` on
-    # an anim bone tells the engine "this bone's translation never changes —
-    # use the reference pose".  The ragdoll's ROOT body drives its mapped anim
-    # bone's TRANSLATION (that is how a corpse moves as one rigid unit), so if
-    # that bone is LOCKED the translation is discarded and snapped back to
-    # bind — displacing the corpse by exactly the bone's offset the frame
-    # physics takes over.  Vanilla ships `Canine_COM`, the dog ragdoll's root
-    # bone, with lockTranslation **false** for precisely this reason (its
-    # bone 0 `NPC Root [Root]` is unlocked too).
-    #
-    # Our `UNLOCKED_BONES` only covered `Bip01`/`Bip01 NonAccum`, so rigs whose
-    # ragdoll roots at `Bip01 Spine0`/`Bip01 Pelvis` shipped a LOCKED root.
-    # In-game census (2026-08-08, 15/15 match):
-    #   root = NonAccum (unlocked): scamp, rat, zombie, minotaur, skeleton
-    #       -> NO teleport
-    #   root = Spine0/Pelvis (locked): spriggan 0.29, lich 0.72, mudcrab 10.3,
-    #       boar 45, dog 55.8, goblin 66, lion 67, troll 74.8, deer 78,
-    #       horse 106 -> teleport BY EXACTLY THAT OFFSET
-    unlocked = set(UNLOCKED_BONES)
-    if parts:
-        unlocked.add(bones[parts[0].anim_index].name)
-
-    skel = pf.add('hkaSkeleton')
-    skel.param('name', bones[0].name)
-    skel.param_array('parentIndices', [b.parent for b in bones])
-    skel.param_structs('bones', [
-        [('name', b.name),
-         ('lockTranslation', b.name not in unlocked and b.parent != -1)]
-        for b in bones])
-    pose_lines = [
-        fmt_vec(*b.translation) + fmt_vec(*b.quat_xyzw)
-        + fmt_vec(b.scale, b.scale, b.scale)
-        for b in bones]
-    skel.param_raw('referencePose', '\n'.join(pose_lines),
-                   numelements=len(bones))
-    skel.param_array('referenceFloats', [])
-    skel.param_raw('floatSlots', '', numelements=0)
-    skel.param_raw('localFrames', '', numelements=0)
-
-    ragdoll_skel = None
-    extra_variants = []
-    if parts:                       # extracted above, before the anim skeleton
-        from asset_convert.havok.hkx_ragdoll import emit_ragdoll
-        ragdoll_skel, extra_variants = emit_ragdoll(pf, bones, parts,
-                                                    skel.ref)
-
-    anim_container = pf.add('hkaAnimationContainer')
-    top = pf.add('hkRootLevelContainer')
-
-    skeletons = [skel.ref] + ([ragdoll_skel.ref] if ragdoll_skel else [])
-    anim_container.param_array('skeletons', skeletons)
-    anim_container.param_array('animations', [])
-    anim_container.param_array('bindings', [])
-    anim_container.param_array('attachments', [])
-    anim_container.param_array('skins', [])
-
-    top.param_structs('namedVariants', [
-        [('name', 'Merged Animation Container'),
-         ('className', 'hkaAnimationContainer'),
-         ('variant', anim_container.ref)],
-    ] + extra_variants)
-    return pf.render(top)
-
-
-def generate_skeleton_hkx(skeleton_nif_path: str, out_hkx_path: str,
-                          keep_xml: bool = False) -> list:
-    """skeleton.nif → skeleton.hkx (LE 32-bit, incl. ragdoll stage when the
-    nif has one). Returns the Bone list."""
-    bones = load_skeleton_bones(skeleton_nif_path)
-    try:
-        xml = build_skeleton_xml(bones, skeleton_nif_path=skeleton_nif_path)
-    except Exception as e:
-        # ragdoll stage is best-effort — never block the whole project
-        print(f'  [warn] ragdoll stage failed for {skeleton_nif_path}: '
-              f'{type(e).__name__}: {e}; emitting anim skeleton only')
-        xml = build_skeleton_xml(bones)
-    xml_path = os.path.splitext(out_hkx_path)[0] + '.hkx.xml'
-    os.makedirs(os.path.dirname(os.path.abspath(out_hkx_path)), exist_ok=True)
-    with open(xml_path, 'w', encoding='ascii', errors='replace',
-              newline='\n') as f:
-        f.write(xml)
-    compile_hkx(xml_path, out_hkx_path)
-    if not keep_xml:
-        os.remove(xml_path)
-    return bones
-
-
-if __name__ == '__main__':
-    import argparse
-    ap = argparse.ArgumentParser(
-        description='Generate Skyrim LE skeleton.hkx from Oblivion skeleton.nif')
-    ap.add_argument('skeleton_nif')
-    ap.add_argument('out_hkx')
-    ap.add_argument('--keep-xml', action='store_true')
-    ap.add_argument('--verify', action='store_true',
-                    help='round-trip the output through hkxcmd and report')
-    args = ap.parse_args()
-
-    bones = generate_skeleton_hkx(args.skeleton_nif, args.out_hkx,
-                                  keep_xml=args.keep_xml)
-    print(f'{args.out_hkx}: {len(bones)} bones, root {bones[0].name!r}')
-    for b in bones[:8]:
-        print(f'  [{bones.index(b):2d}] parent={b.parent:3d} {b.name}')
-    if args.verify:
-        back = args.out_hkx + '.roundtrip.xml'
-        decompile_hkx(args.out_hkx, back)
-        with open(back, encoding='ascii', errors='replace') as f:
-            txt = f.read()
-        ok = all(b.name in txt for b in bones)
-        print(f'round-trip XML: {os.path.getsize(back)} bytes, '
-              f'all bone names present: {ok}')

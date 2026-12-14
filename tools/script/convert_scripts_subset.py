@@ -1,25 +1,12 @@
 #!/usr/bin/env python3
-"""Rebuild a SUBSET of converted Papyrus scripts, exactly as the pipeline would.
+"""Convert a few named scripts to Papyrus exactly as the full script stage would.
 
-Why: `convert.py --scripts-only` regenerates ~16,000 scripts (minutes).  While
-iterating on one quest's conversation machinery you want to see the emitted
-Papyrus for a handful of scripts NOW.  This runs the SAME context build the
-pipeline runs (`pipeline.build_script_context`: measured line durations,
-unlock plan, menu plans ...) and then converts only the
-records you name -- so what it emits is byte-identical to what the full stage
-would emit for those files, never an approximation.
+It runs the same context build (`pipeline.build_script_context`), then only the records named.
 
-    python tools/script/convert_scripts_subset.py -f Oblivion.esm \\
-        --scpt CharGenQuest CGEmperorScript BaurusScript \\
-        --info 00032B0B 0004F791 --qust Charactergen \\
-        --out temp/subset_out [--compile]
+    py -3.14 tools/script/convert_scripts_subset.py -f FalloutNV.esm --scpt VFreeformGoodspringsScript
+        [--info FORMID...] [--qust EDID...] [--quest EDID] [--out DIR] [--compile]
 
-    --quest Charactergen   convenience: every SCPT the quest's speakers carry,
-                           every INFO of the quest, and the QUST itself.
-
---out defaults to temp/subset_scripts/<plugin>.  Written .psc files carry the
-usual TES4_ names; nothing under output/ is touched unless you point --out
-there.  --compile runs tools/script/compile_papyrus.py on the result.
+--quest takes the quest with every INFO it owns and every script its speakers carry.
 """
 
 import argparse
@@ -106,17 +93,15 @@ def _parse_args(argv):
     """The command line, with the Papyrus target already set."""
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('-f', '--plugin', default='Oblivion.esm')
+    ap.add_argument('-f', '--plugin', default='FalloutNV.esm')
     ap.add_argument('--scpt', nargs='*', default=[], help='SCPT EditorIDs')
     ap.add_argument('--info', nargs='*', default=[], help='INFO FormIDs (8 hex)')
     ap.add_argument('--qust', nargs='*', default=[], help='QUST EditorIDs')
     ap.add_argument('--quest', help='expand to the whole quest (scripts+INFOs+QUST)')
     ap.add_argument('--out', default=None)
     ap.add_argument('--compile', action='store_true')
-    ap.add_argument('--target', choices=(target.SKYRIM, target.FALLOUT4), default=target.SKYRIM,
-                    help='game to emit Papyrus for')
     args = ap.parse_args(argv)
-    target.set_target(args.target)
+    target.set_target(target.FALLOUT4)
     return args
 
 

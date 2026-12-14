@@ -1,17 +1,11 @@
-"""
-TES4 Export — Pure binary dump of Oblivion ESM/ESP files to KEY=VALUE text.
+"""One plugin's records as KEY=VALUE text, one file per record type.
 
-Reads TES4 binary files directly (no xEdit dependency) and outputs one text
-file per record group. No transformations are applied — this is a faithful
-representation of the TES4 data.
+Reads Oblivion, Fallout 3 and New Vegas plugins directly and changes nothing
+on the way. `python -m tes4_export` is the command.
 
-Usage:
-    python -m tes4_export.export <input_file> [--outdir export/<name>] [--types STAT NPC_ ...]
-    python -m tes4_export.export "C:/path/to/Oblivion.esm"
-    python -m tes4_export.export "C:/path/to/Knights.esp" --types WEAP ARMO
+See: docs/reference/pipeline.md#export
 """
 
-import argparse
 import mmap
 import struct
 import os
@@ -430,58 +424,12 @@ def export_header(header: Record, output_dir: str):
     print(f"    Wrote {filepath}")
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="TES4 Export — Pure binary dump of Oblivion ESM/ESP to text"
-    )
-    parser.add_argument("input", help="Path to TES4 ESM/ESP file")
-    parser.add_argument("--outdir", "-o", help="Output directory (default: export/<filename>/)")
-    parser.add_argument("--types", "-t", nargs="+", help="Only export these record types")
-    parser.add_argument("--list-types", action="store_true",
-                        help="Just list record types and counts, don't export")
-
-    args = parser.parse_args()
-
-    if not os.path.isfile(args.input):
-        print(f"Error: File not found: {args.input}", file=sys.stderr)
-        sys.exit(1)
-
-    basename = os.path.basename(args.input)
-
-    if args.outdir:
-        output_dir = args.outdir
-    else:
-        output_dir = os.path.join("export", basename)
-
-    type_filter = set(args.types) if args.types else None
-
-    if args.list_types:
-        header, all_records = read_file(args.input, parse_subs=False)
-        by_type = defaultdict(int)
-        for rec in all_records:
-            by_type[rec.type] += 1
-        print(f"Record types in {basename}:")
-        for sig in sorted(by_type.keys()):
-            handler = "✓" if sig in EXPORT_DISPATCH else "?"
-            print(f"  {handler} {sig}: {by_type[sig]}")
-        print(f"\nTotal: {len(all_records)} records, {len(by_type)} types")
-        print(f"Handled: {sum(1 for s in by_type if s in EXPORT_DISPATCH)}/{len(by_type)} types")
-        return
-
-    # Full export. Subrecord parsing is skipped here — the format workers
-    # re-read record data from their own mmap of the input file.
-    print(f"Reading {basename}...")
-    t0 = time.time()
-    header, all_records = read_file(args.input, parse_subs=False)
-    t1 = time.time()
-    print(f"  Scanned {len(all_records)} records in {t1-t0:.2f}s")
-
+def export_plugin(source: str, output_dir: str) -> None:
+    """Dump every record of the plugin binary `source` into `output_dir`, with its `_HEADER.txt`."""
+    started = time.time()
+    header, records = read_file(source, parse_subs=False)
+    print(f"  Scanned {len(records)} records in {time.time() - started:.2f}s")
     os.makedirs(output_dir, exist_ok=True)
     export_header(header, output_dir)
-    export_file(all_records, output_dir, type_filter,
-                source_path=args.input,
+    export_file(records, output_dir, source_path=source,
                 own_index=sum(1 for s in header.subrecords if s.type == "MAST"))
-
-
-if __name__ == "__main__":
-    main()

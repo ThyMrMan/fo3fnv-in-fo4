@@ -519,8 +519,6 @@ Status of each is in the [roadmap](ROADMAP.md#character).
 - **One branch per piece**, each useful alone; no output without a reader.
 - **Generic.** Every rule comes from the plugin's own records and GMSTs, never
   from a table naming one plugin.
-- **New modules, one-line hooks.** `import_main.py`, `convert.py` and `gui.py`
-  get a call, not a feature.
 - **Saves survive.** Co-save records are versioned; a missing or older data
   file degrades to today's behavior
   ([end-user state](../../CLAUDE.md#end-user-state)).

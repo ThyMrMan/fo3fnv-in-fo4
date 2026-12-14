@@ -7497,7 +7497,7 @@ Fallout 3's Data folder), and `build()` hands it to `install.use_source`,
 which `install.source_esm()` reads (once a run). One build converts one
 plugin, so the readers' run caches hold one plugin's records.
 
-**Imported mods (2026-11-10).** A mod `convert.py --import-mod` brought in
+**Imported mods (2026-11-10).** A mod `tes4_export --import-mod` brought in
 exports to `export/<mod folder>` (one plugin) or
 `export/<mod folder>/<plugin>` (several, its assets in the mod folder),
 its plugin kept under `_source`. `source.plugin_name` names the plugin
@@ -9322,8 +9322,7 @@ building and dialogue are above ([ledger](#formid-ledger),
 A face fit costs about 2.6 s of wall time in the worker pool, so the game's
 ~2,247 distinct faces take an estimated 1.5–2 h on a 16-core machine, once
 per user and again after any edit to the 34 files in the fit's code tag.
-The fits are small numbers, so like the [navmesh cache](../../CLAUDE.md#shared-navmesh-cache)
-they can be computed once and installed (`fo4_import/spike/face_fits.py`):
+The fits are small numbers, so they can be computed once and installed (`fo4_import/spike/face_fits.py`):
 
 ```bash
 py -3.14 -m fo4_import.spike.face_fits export --export export/FalloutNV.esm --out face_fits.json.gz

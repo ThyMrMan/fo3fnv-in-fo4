@@ -342,34 +342,6 @@ def test_derived_ids_leave_runtime_headroom():
         f'the engine allocates runtime forms from there')
 
 
-def test_fixed_id_windows_are_reserved_before_hashing():
-    """Ids minted OUTSIDE derive_formid must still be reserved.
-
-    The synthesized NPC-conversation topics take FormIDs from a fixed high
-    base (dialog_converter.CONV_FAKE_FID_BASE) instead of the hash. Nothing
-    else knows they exist, so unless import_plugin reserves the window: the
-    header is written BELOW them (15 DIALs shipped above HEDR at 0xF40000),
-    and a derived record can hash straight onto one.
-    """
-    from tes5_import.base.writer import PluginWriter
-    from tes5_import.dialogue.converter import (CONV_FAKE_FID_BASE,
-                                              CONV_FAKE_FID_COUNT)
-
-    w = PluginWriter(masters=['Skyrim.esm'], is_esm=True)
-    window = {(1 << 24) | (CONV_FAKE_FID_BASE + k)
-              for k in range(CONV_FAKE_FID_COUNT)}
-    w.reserve_source_ids({(1 << 24) | i for i in range(0, 0x100000, 4)}
-                         | window)
-
-    got = {w.derive_formid('X', i) for i in range(4000)}
-    assert not (got & window), 'a derived id landed on a reserved fixed id'
-
-    highest = max(f & 0x00FFFFFF for f in window)
-    assert (w._high_water_id() & 0x00FFFFFF) > highest, (
-        'HEDR is below the fixed-id window, so the engine would mint a '
-        'runtime form onto one of those records')
-
-
 def test_scheme_version_is_declared():
     """Bumping this is how a deliberate id-layout change gets recorded."""
     from tes5_import.base.writer import FORMID_SCHEME_VERSION

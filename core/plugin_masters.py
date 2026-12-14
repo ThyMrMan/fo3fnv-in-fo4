@@ -132,18 +132,6 @@ def master_chain(record_dir) -> list:
     return ordered
 
 
-def is_master_export(record_dir: str) -> bool:
-    """Whether the export's `_HEADER.txt` Flags carry the source's ESM bit."""
-    return any(key == 'Flags' and int(value or 0) & 1
-               for key, value in _export_header(record_dir))
-
-
-def export_source(record_dir: str) -> str:
-    """The `Source=` game an export's `_HEADER.txt` names; '' for a TES4 dump."""
-    return next((value for key, value in _export_header(record_dir)
-                 if key == 'Source'), '')
-
-
 def _export_header(record_dir: str) -> list:
     """(key, value) for every line of an export's `_HEADER.txt`; [] if none."""
     header = os.path.join(record_dir, '_HEADER.txt')
@@ -188,22 +176,6 @@ def topological_order(files: list, resolve) -> list:
     for name in names:
         _visit(name, deps, visited, order)
     return order
-
-
-def binary_master_chain(names: list, resolve) -> list:
-    """Every master the plugins `names` inherit, transitively, read from their binaries.
-
-    `resolve` maps a plugin name to its binary path, as for `topological_order`.
-    """
-    seen, todo = set(), list(names)
-    while todo:
-        source = resolve(todo.pop())
-        for master in (get_masters_from_binary(source)
-                       if source and os.path.isfile(source) else []):
-            if master.lower() not in seen:
-                seen.add(master.lower())
-                todo.append(master)
-    return sorted(seen)
 
 
 def _visit(name: str, deps: dict, visited: set, order: list) -> None:

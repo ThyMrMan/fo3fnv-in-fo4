@@ -1,6 +1,6 @@
 # asset_convert/lod/terrain_lod.py — terrain and LOD
 
-> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): LODGen (`lod_gen.run_lodgen`), far LOD meshes (`lod_far_gen`) and DDS encoding (`dds_codec`), which Fallout 4's LOD reuses. Skyrim only: Skyrim terrain LOD, grass and land conversion.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `asset_convert/lod/terrain_lod.py`, `asset_convert/texture/dds_codec.py`, `asset_convert/lod/lod_gen.py`, `asset_convert/lod/lod_far_gen.py`, `asset_convert/lava_surface.py`
 
@@ -200,7 +200,7 @@ confirms SW is REAL, not centered, and that `maxLOD` is not always 32. Guarded b
 - Landscape textures extracted from BSA are DXT1 BC1 512x512 — fully supported by SSELodGen
 - If terrain LOD appears purple after correct data install: ensure OLD LOD tiles are deleted before regenerating
 
-### Distant LOD generation (one-click, rebuilt 2026-07-06) — `convert.py` Phase 8 `phase_lod`
+### Distant LOD generation (one-click, rebuilt 2026-07-06)
 Two pieces, both native, both re-enabled in the pipeline (`generate_lod` + `generate_terrain_lod`).
 
 **Terrain LOD** (`asset_convert/lod/terrain_lod.py` + `terrain_lod_textures.py`): per-tile `.btr` heightmap NIF + composited diffuse `.dds` + heightmap-derived BC5 normal `.dds`, LOD levels 4/8/16/32. TES4Tamriel = 1301 tiles.
@@ -1085,7 +1085,7 @@ Level 16 is the world-map ring. It used to be gated on record flag
 `0x10000000`, which the import set on every STAT/TREE over 1024 units as
 "Show in World Map". That flag does not exist (Skyrim.esm sets it on 143 FURN
 and 1 STAT of 9,720 — see
-[ck_vs_game_missing_objects.md](ck_vs_game_missing_objects.md#no-show-in-world-map-flag)),
+ck_vs_game_missing_objects.md),
 so the import stopped writing it. The LOD stage kept gating on it, and from
 that commit on every worldspace baked all-empty level-16 tiles: WrldMorrowind
 produced 87 tiles of 236 bytes each, and the LODGen input carried zero level-16

@@ -528,8 +528,7 @@ Caravan, Classic, Mercenary and Tribal: 5 to 19 records each, built as
 four plugins in their own folders (`temp/profile_data_<pack>`):
 
 ```bash
-py -3.14 convert.py --export-only -f CaravanPack.esm --data-dir <FNV>/Data
-py -3.14 -c "from asset_convert.sources.bsa_extract import extract_assets_for_file; extract_assets_for_file('CaravanPack.esm', '<FNV>/Data', 'export')"
+py -3.14 -m tes4_export -f CaravanPack.esm --data-dir <FNV>/Data
 py -3.14 -m script_convert.pipeline export/CaravanPack.esm -o temp/fo4_scripts/CaravanPack.esm --target fallout4
 py -3.14 -m fo4_import.pipeline.run --export export/CaravanPack.esm --out <pack data>/CaravanPack.esm --data <pack data> --scripts temp/fo4_scripts/CaravanPack.esm --plugin-dirs <game data> --mod-sources <app settings> --no-test-cell --replacements <table>
 ```

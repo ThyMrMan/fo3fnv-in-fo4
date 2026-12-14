@@ -785,9 +785,9 @@ Kept in `docs/plans/` until the code they describe is removed.
 | Plan | Why not |
 |---|---|
 | [character_sheet.md](../plans/character_sheet.md) | Conflicts with [character.md](character.md#sources) on leveling, layout and governing stats; its menu plumbing, stat store and Statistics tab are reused |
-| [in_app_update.md](../plans/in_app_update.md) | Outside the focus |
-| [morrowind_object_scripts.md](../plans/morrowind_object_scripts.md) | Built and confirmed upstream; nothing left to follow |
-| [navmesh_lattice.md](../plans/navmesh_lattice.md) | Upstream's experiment, opt-in |
+| in_app_update.md | Outside the focus |
+| morrowind_object_scripts.md | Built and confirmed upstream; nothing left to follow |
+| navmesh_lattice.md | Upstream's experiment, opt-in |
 
 ## <a id="elsewhere"></a>Notes kept elsewhere
 

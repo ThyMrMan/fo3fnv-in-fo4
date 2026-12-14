@@ -10,15 +10,7 @@ are all wrong for them. The correct answers come from three resolvers:
     output_layout.plugin_esm(out_root, plugin, export_dir)
     output_layout.master_record_dir(export_dir, master)
 
-This rule was learned the hard way. The group layout landed, and the same
-`root / name` idiom kept surfacing in module after module -- the CLI's missing
--master check, then the GUI's import dialog, then the importer's own master
-loader, then LOD, books and half a dozen tools. Each one reported a master that
-WAS converted as missing, and the importer's copy silently diffed every
-override against nothing. Three separate rounds of user-visible breakage, all
-one idiom.
-
-So the ban is enforced here rather than remembered. A new call site that joins
+A new call site that joins
 a plugin name onto a root fails this test with the file and line, and the fix
 is always the same: call the resolver.
 
@@ -28,7 +20,6 @@ short reason saying why the plain join is correct there.
 import ast
 import os
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -41,10 +32,6 @@ ROOT_NAMES = {
     'export_dir', 'export_root', 'EXPORT_DIR', 'extract_dir', 'export',
     'out_root', 'output_dir', 'OUTPUT_DIR', 'out_dir', 'output_root',
     'output', 'export_base', 'out_base',
-    # `root` was missing, and three real defects hid behind that one omission
-    # (import_main._master_export_dirs, creature_races._load_projects,
-    # overrides.OverrideContext). It is the commonest name for exactly this
-    # variable, so it is the LAST one that should have been left out.
     'root', 'export_dir_root', 'exp_root',
 }
 
@@ -65,7 +52,7 @@ PLUGIN_NAMES -= FILENAME_HINTS
 
 # Directories that are not shipped pipeline code.
 SKIP_DIRS = {'__pycache__', 'references', '.git', 'temp', 'external',
-             'node_modules', 'navmesh_cache', 'build', 'dist', 'tests',
+             'node_modules', 'build', 'dist', 'tests',
              'output', 'export'}
 
 #: {(file, symbol): why the plain join is correct there}
@@ -77,39 +64,13 @@ ALLOWED = {
     ('asset_convert/sources/source_registry.py', 'record_dir'): 'resolver',
     ('asset_convert/sources/source_registry.py', 'source_dir'): 'resolver',
     ('asset_convert/sources/source_registry.py', 'plugin_binary'): 'resolver',
-    ('asset_convert/lod/sibling_lod.py', 'record_dir'): 'resolver fallback',
-    ('asset_convert/lod/sibling_lod.py', '_out_root'): 'resolver fallback',
-    ('asset_convert/asset_pipeline.py', '_asset_root'): 'resolver fallback',
-    ('asset_convert/asset_pipeline.py', 'record_dir'): 'resolver fallback',
-    ('asset_convert/asset_pipeline.py', 'out_root'): 'resolver fallback',
-    ('asset_convert/audio/audio_converter.py', '_asset_root'): 'resolver fallback',
-    ('asset_convert/audio/audio_converter.py', 'out_root'): 'resolver fallback',
-    ('asset_convert/ui/book_inam.py', 'record_dir'): 'resolver fallback',
-    ('asset_convert/ui/book_inam.py', '_asset_root'): 'resolver fallback',
-    ('asset_convert/ui/book_inam.py', '_out_root'): 'resolver fallback',
-    ('asset_convert/sources/bsa_pack.py', '_out_root'): 'resolver fallback',
     ('core/plugin_masters.py', 'master_export_dir'): 'resolver fallback',
-    ('convert.py', 'record_dir'): 'resolver fallback',
-    ('convert.py', 'plugin_out_root'): 'resolver fallback',
     ('asset_convert/sources/mod_ingest.py', 'ingest'): 'builds the group folder',
     ('asset_convert/sources/mod_ingest.py', 'remove'): 'builds the group folder',
-    ('convert.py', '_write_base_plugins'): 'builds the group folder',
     ('asset_convert/sources/mod_ingest.py', 'seed_from_export'):
         'both sides are group folder names it was handed',
-    ('tools/esm/migrate_group_layout.py', 'migrate'):
-        'its job is walking the OLD per-plugin folders',
-    ('asset_convert/sources/base_plugins.py', 'export_dirs'):
-        'name came OUT of the root, so the folder exists',
-    ('tools/validate/objective_completion_audit.py', 'sweep'):
-        'name came OUT of the root, so the folder exists',
     ('script_convert/context_setup.py', 'deploy_static_scripts'):
         'root is already one plugin folder; name is a .psc filename',
-    ('tes4_export/export_morrowind.py', 'write_export'):
-        'root is already one plugin folder; name is a .txt filename',
-    ('tes4_export/morroblivion.py', '_index_models'):
-        'caller resolved via record_dir; name is a .txt filename',
-    ('asset_convert/lod/lod_gen.py', '_overlays_by_asset_dir'):
-        'dirs came from record_dir; name is OVERLAY_MANIFEST_NAME',
 }
 
 
@@ -405,21 +366,6 @@ def test_a_plugin_name_joined_onto_a_parent_is_flagged(tmp_path):
     assert sorted(v[2] for v in found) == ['by_attr', 'by_dirname']
 
 
-def test_the_resolvers_agree_on_a_plugin_with_no_registry_entry(tmp_path):
-    """A game-Data plugin must resolve exactly as it always did."""
-    from output_layout import (asset_root, record_dir, plugin_out_root,
-                               plugin_esm)
-
-    exp = tmp_path / 'export'
-    exp.mkdir()
-    assert record_dir(exp, 'Oblivion.esm') == exp / 'Oblivion.esm'
-    assert asset_root(exp, 'Oblivion.esm') == exp / 'Oblivion.esm'
-    out = tmp_path / 'output'
-    assert plugin_out_root(out, 'Oblivion.esm', exp) == out / 'Oblivion.esm'
-    assert (plugin_esm(out, 'Oblivion.esm', exp)
-            == out / 'Oblivion.esm' / 'Oblivion.esm')
-
-
 # ---------------------------------------------------------------------------
 #  Asset files must not be looked up inside a RECORD directory
 # ---------------------------------------------------------------------------
@@ -516,104 +462,6 @@ def test_no_asset_is_looked_up_inside_a_record_directory():
 # ---------------------------------------------------------------------------
 #  A plugin's IDENTITY never comes from a folder name
 # ---------------------------------------------------------------------------
-
-def test_manifest_source_is_the_plugin_not_the_mod(tmp_path):
-    """`<plugin>.manifest.json` must record the PLUGIN, not its mod.
-
-    The writer took `os.path.basename(export_dir)`. For a single-plugin
-    imported mod the records live in the MOD's folder, so the manifest claimed
-    a plugin named "Black Marsh" -- and the GUI, which trusts that field,
-    offered a plugin that does not exist and cannot be re-run.
-    """
-    import json
-    from tes5_import.overrides.manifest import write_manifest, manifest_path
-
-    out = tmp_path / 'Black Marsh'
-    out.mkdir()
-    esm = out / 'TWMP_BlackMarsh.esp'
-    esm.write_bytes(b'x')
-
-    write_manifest(str(esm), os.path.basename(str(esm)), {})
-    got = json.loads(open(manifest_path(str(esm)), encoding='utf-8').read())
-    assert got['source'] == 'TWMP_BlackMarsh.esp'
-
-
-def test_the_two_output_scanners_agree(tmp_path):
-    """`converted_plugins` and `gui.scan_converted` must return the same set.
-
-    They read the same folders by different rules -- one looks for the plugin
-    file, the other trusts the manifest's `source` -- so a wrong identity in
-    either makes the GUI and the LOD load-order disagree about what exists.
-    """
-    import json
-    import gui
-    from asset_convert.lod.sibling_lod import converted_plugins
-
-    out = tmp_path / 'output'
-    # A group folder holding two plugins, plus a solo conversion.
-    grp = out / 'Some Mod'
-    grp.mkdir(parents=True)
-    for n in ('A.esp', 'B.esp'):
-        (grp / n).write_bytes(b'x')
-        (grp / f'{n}.manifest.json').write_text(
-            json.dumps({'source': n}), encoding='utf-8')
-    solo = out / 'Oblivion.esm'
-    solo.mkdir()
-    (solo / 'Oblivion.esm').write_bytes(b'x')
-    (solo / 'Oblivion.esm.manifest.json').write_text(
-        json.dumps({'source': 'Oblivion.esm'}), encoding='utf-8')
-
-    assert set(converted_plugins(out)) == set(gui.scan_converted(str(out)))
-
-
-def test_texture_manifests_live_beside_the_meshes_they_describe(tmp_path):
-    """`textures_used.txt` is ASSET-scoped.
-
-    They list textures the SHARED meshes reference, and asset_pipeline writes
-    them beside those meshes. Treating them as per-plugin records stranded them
-    in a folder nothing reads, which left the LOD stage without the overlay
-    diffuses it needs.
-    """
-    from asset_convert.texture import texture_prune
-    from output_layout import assets_for
-
-    # A record dir nested inside a mod folder.
-    root = tmp_path / 'export'
-    mod = root / 'Some Mod'
-    rec = mod / 'A.esp'
-    rec.mkdir(parents=True)
-    (root / 'sources.json').write_text('{}', encoding='utf-8')
-
-    texture_prune.write_manifest(assets_for(rec), {'tex/a.dds'})
-    # Written at the MOD root, not in the record dir.
-    assert (mod / texture_prune.MANIFEST_NAME).is_file()
-    assert not (rec / texture_prune.MANIFEST_NAME).exists()
-    assert texture_prune.read_manifest(assets_for(rec)) == {'tex/a.dds'}
-
-
-def test_migration_treats_texture_manifests_as_shared():
-    """The migration must not file them as per-plugin leftovers."""
-    import sys
-    sys.path.insert(0, str(Path(ROOT)))
-    import tools.esm.migrate_group_layout as mig
-
-    assert 'textures_used.txt' in mig.SHARED_CACHES
-
-
-def test_one_mod_one_zip_named_for_the_mod(tmp_path):
-    """A mod imported as ONE archive ships as ONE archive.
-
-    Every plugin of an imported mod converts into that mod's folder, so the
-    zip is named for the MOD. Naming it after whichever plugin was the -f
-    argument produced N identical archives under N different names.
-    """
-    import inspect
-    import convert
-
-    src = inspect.getsource(convert.phase_pack_zip)
-    # The zip name comes from the resolved folder, not the -f argument.
-    assert 'src_root.name' in src, 'zip is not named for the mod folder'
-    assert 'f"{file_name}.zip"' not in src, 'zip still named per plugin'
 
 
 def test_every_plugin_of_a_mod_lands_in_one_folder(tmp_path):

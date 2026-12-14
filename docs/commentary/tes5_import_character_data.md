@@ -1,6 +1,6 @@
 # The character data file
 
-> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): `character_data_falloutnv.py`, which `fo4_import/` imports. Skyrim only: the rest.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `tes5_import/character_data.py`, `tes5_import/character_data_falloutnv.py`,
 `tes4_export/record_types/actors.py` (`export_SKIL`),
@@ -25,11 +25,11 @@ when a rebuild stops writing it. FO3/FNV plugins write their own shape
 | Key | Holds |
 |---|---|
 | `version`, `plugin`, `rules` | schema version 1, the plugin, and the rule set: `skill-use` for TES4 |
-| `skills` | each `SKIL`: name, actor value, governing attribute, specialization, its two use values, and the [Skyrim skills](#skyrim-skills) its increases can be credited from |
+| `skills` | each `SKIL`: name, actor value, governing attribute, specialization, its two use values, and the Skyrim skills its increases can be credited from |
 | `classes` | each `CLAS`: its two primary attributes, specialization, seven major skills, and whether chargen offers it |
 | `races` | each `RACE`: skill bonuses, base attributes for each sex, the spells it grants, and whether chargen offers it |
 | `signs` | each `BSGN` and the spells it grants |
-| `folds` | the Blunt weapons (`WEAP` type 2 or 3) and Mysticism spells (first effect's `MGEF` school 4, found in the master chain) whose use credits a [folded skill](#skyrim-skills) |
+| `folds` | the Blunt weapons (`WEAP` type 2 or 3) and Mysticism spells (first effect's `MGEF` school 4, found in the master chain) whose use credits a folded skill |
 | `books` | each skill's books, by `BOOK DATA.Teaches` |
 | `settings` | the [leveling settings](#engine-defaults), and the texts the level-up shows: `sMeditate`, `sLevelUp2` to `sLevelUp20`, the eight `sAttributeName`s |
 | `attributes`, `standings` | a masterless plugin only: the engine's eight attributes, and Fame and Infamy with the Skyrim actor values that already carry them |
@@ -68,43 +68,6 @@ identical, so it is the same build as the Nehrim install's.
 | `fSkillUseMajorMult`, `fSkillUseMinorMult`, `fSkillUseSpecMult` | 0.75, 1.25, 0.75 | |
 | `fPCBaseHealthMult`, `fPCBaseMagickaMult` | 2.0, 0.5 | `fPCBaseMagickaMult` 1.0 |
 | `iTrainingSkills` | 5 | |
-
-## <a id="skyrim-skills"></a>Which Skyrim skills a source skill is credited from
-
-Skyrim reports a skill increase by its own skill's name, so the rules need to
-know which source skill each Skyrim skill can stand for. Several fold
-together, and the rules pick between them from what the player was doing (the
-weapon in hand, the spell last cast, whether the barter menu was open):
-
-| Source skill | Skyrim skills |
-|---|---|
-| Blade, Blunt | One-Handed, Two-Handed |
-| Mysticism | Alteration, Conjuration, the schools converted Mysticism effects land in (`magic.py` `SCHOOL_TO_AV`) |
-| Mercantile, Speechcraft | Speech |
-| Armorer | Smithing |
-| Marksman | Archery (`Marksman`) |
-| Security | Lockpicking |
-| Athletics, Acrobatics, Hand to Hand | none: Skyrim has no counterpart, so the rules raise them themselves |
-| the others | the Skyrim skill of the same name |
-
-This is deliberately not `TES4_SKILL_TO_TES5` (`base/constants.py`), which
-picks the one Skyrim skill an NPC's authored value is written to and puts
-Mercantile on Pickpocket. That table answers where a value goes; this one
-answers where a player's increase can come from.
-
-## <a id="skil-export"></a>The SKIL export read every field one slot early
-
-`SKIL`'s `DATA` is action, attribute, specialization and two use values, 20
-bytes (xEdit `wbDefinitionsTES4`), with the skill itself in `INDX`. The
-exporter read it as four fields from offset 0 and skipped `INDX`, so
-`DATA.Attribute` held the action, `DATA.Specialization` the attribute,
-`DATA.UseValue1` the specialization's integer read as a float
-(`1.401298464324817e-45` for Alchemy's 1), `DATA.UseValue2` the first use
-value, and the second was never written. Nothing read it: `SKIL` is in
-`SKIP_TYPES`. It now exports `INDX.Skill`, `DATA.Action`, `DATA.Attribute`,
-`DATA.Specialization`, `DATA.UseValue1` and `DATA.UseValue2`; Athletics reads
-0.03 and 0.04, Speechcraft 2.4 and 1.0. An export made before the fix has no
-`INDX.Skill`, so its skills are left out of the file until it is re-exported.
 
 ## <a id="fallout"></a>Fallout 3 and New Vegas
 

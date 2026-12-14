@@ -9,18 +9,8 @@ import math
 import mmap
 import os
 import sys
-from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from core.worker_budget import worker_count
-
-_WORKER_COUNT = worker_count()
-
-# Byte size of one parse job. Big files (LAND.txt is ~1.4 GB) are split into
-# ranges of this size so parsing spreads across every worker instead of one
-# worker owning one whole file.
-_PARSE_CHUNK_BYTES = 16 * 1024 * 1024
 
 
 def unescape_value(value: str) -> str:
@@ -156,102 +146,6 @@ def info_result_script(rec: dict) -> str:
     return '\n'.join(p for p in parts if p)
 
 
-def _export_files(export_dir: str, type_filter: set, exclude: set) -> list:
-    """The per-type export files to parse, in sorted order.
-
-    `exclude` names signatures never to READ: a record whose id is not a hex
-    FormID cannot enter the pipeline at all, so dropping it later is too late.
-    """
-    tasks = []
-    for txt_file in sorted(os.listdir(export_dir)):
-        if not txt_file.endswith('.txt') or txt_file == '_HEADER.txt':
-            continue
-        sig = txt_file.replace('.txt', '').replace('_SKIP', '')
-        if type_filter and sig not in type_filter:
-            continue
-        if exclude and sig in exclude:
-            continue
-        tasks.append(os.path.join(export_dir, txt_file))
-    return tasks
-
-
-def parse_export_directory(export_dir: str, type_filter: set = None,
-                           exclude: set = None) -> list:
-    """Parse all per-type export files from a directory in parallel.
-
-    Returns a list of record dicts, optionally filtered by type.
-    Deduplicates records by FormID (keeps the last occurrence).
-
-    Parsing is pure-Python string work that holds the GIL, so a *process*
-    pool is used (threads serialise on one core here). Files are split into
-    byte ranges so huge files (LAND.txt ~1.4 GB) spread across all workers;
-    results are concatenated in job order, which keeps the record order
-    identical to a serial whole-file parse.
-    """
-    all_records = []
-    if not os.path.isdir(export_dir):
-        return all_records
-
-    tasks = _export_files(export_dir, type_filter, exclude)
-
-    # Build (file, start, end) range jobs
-    jobs = []
-    for fp in tasks:
-        try:
-            size = os.path.getsize(fp)
-        except OSError:
-            continue
-        if size == 0:
-            continue
-        for start in range(0, size, _PARSE_CHUNK_BYTES):
-            jobs.append((fp, start, min(start + _PARSE_CHUNK_BYTES, size)))
-
-    workers = min(_WORKER_COUNT, len(jobs))
-    if workers <= 1:
-        chunk_results = [parse_file_range(job) for job in jobs]
-    else:
-        with ProcessPoolExecutor(max_workers=workers) as ex:
-            # ex.map preserves job order -> deterministic record order.
-            chunk_results = list(ex.map(parse_file_range, jobs))
-
-    for chunk in chunk_results:
-        all_records.extend(chunk)
-
-    # Deduplicate by FormID (keep last occurrence).
-    #
-    # A FormID of all zeros is NOT an identity and must never be deduplicated
-    # on: real plugins ship records with one. ElsweyrAnequina.esp has 7 LAND
-    # records whose FormID is literally 0x00000000 (confirmed by reading the
-    # original Oblivion .esp — the mod's own data, not an export defect), and
-    # collapsing them onto the single key '00000000' discarded 6 of the 7.
-    # Their cells then shipped a children group of references with no LAND in
-    # it, and since a plugin's child GRUP REPLACES the master's, the terrain
-    # under them vanished in-game while the placed clutter still rendered.
-    # Keyed by identity instead so each survives as its own record.
-    seen = {}
-    for i, rec in enumerate(all_records):
-        fid = rec.get('FormID')
-        if fid and fid.strip('0'):
-            seen[fid] = i
-        else:
-            seen[('\0null', i)] = i
-    if len(seen) < len(all_records):
-        keep = set(seen.values())
-        all_records = [rec for i, rec in enumerate(all_records) if i in keep]
-
-    return all_records
-
-
-def group_records_by_type(records: list) -> dict:
-    """Group record dicts by their Signature field."""
-    by_type = defaultdict(list)
-    for rec in records:
-        sig = rec.get('Signature', '')
-        if sig:
-            by_type[sig].append(rec)
-    return dict(by_type)
-
-
 def get_int(record: dict, key: str, default: int = 0) -> int:
     """Get an integer value from a record dict."""
     val = record.get(key)
@@ -346,16 +240,6 @@ _ENGINE_FIXED_FORMIDS = frozenset({PLAYER_REF_FID, PLAYER_BASE_FID})
 _injected_formids = {}
 
 
-def set_injected_formids(mapping: dict):
-    """Register raw-FormID -> our-space-FormID redirects for injected records."""
-    _injected_formids.clear()
-    _injected_formids.update(mapping)
-
-
-def get_injected_formids() -> dict:
-    return dict(_injected_formids)
-
-
 def remap_formid(fid: int, offset: int = None,
                  is_own_id: bool = False) -> int:
     """Shift a TES4 FormID's load-order index into the output plugin's space.
@@ -416,15 +300,6 @@ def get_formid(record: dict, key: str, default: int = 0) -> int:
 # Module-level FormID remapping: when converting TES4→TES5, the file's load
 # order index changes because new masters (e.g., Skyrim.esm) are prepended.
 _formid_index_offset = 0
-
-def set_formid_index_offset(offset: int):
-    """Set the load order index offset for FormID remapping.
-
-    For Oblivion.esm with Skyrim.esm added as master: offset=1
-    (all 0x00XXXXXX become 0x01XXXXXX).
-    """
-    global _formid_index_offset
-    _formid_index_offset = offset
 
 
 def get_formid_index_offset() -> int:

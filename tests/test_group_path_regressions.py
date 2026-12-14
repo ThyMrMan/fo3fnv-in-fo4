@@ -1,24 +1,10 @@
-"""The group-layout resolvers must be REACHED, not merely exist.
-
-`test_plugin_path_resolution.py` is a static ban on building a plugin's folder
-by joining its name onto a root. It cannot see the other half of the problem:
-a call site that holds the right value and passes the WRONG ONE -- a RECORD dir
-where an ASSET root was meant, or a record dir where the export ROOT was meant.
-Every defect pinned here was exactly that shape, found by review after the
-group layout and its lint had both landed, and each one failed silently.
-
-Fixtures build a registry by hand rather than running an import: the rule under
-test is how a path is DERIVED from the registry, so writing the registry
-directly is both faster and a sharper statement of the contract.
-"""
+"""Every stage finds a plugin that sits in a mod group: its records, its assets and its masters."""
 import json
 import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-
-BS = chr(92)
 
 
 def _fake_group(tmp_path, plugins, label='My Pack'):
@@ -123,21 +109,6 @@ def test_adding_a_plugin_member_still_reimports(tmp_path):
 #  Output-side resolution
 # ---------------------------------------------------------------------------
 
-def test_pack_bsas_resolves_the_output_folder_from_the_export_root(tmp_path):
-    """`export_dir` is a RECORD dir and carries no registry.
-
-    Feeding it to the output resolver made it fall back to `output/<plugin>/`
-    and abort the pack with "output directory not found" for every plugin of
-    a multi-plugin mod -- the very failure the resolver was added to prevent.
-    """
-    from asset_convert.sources.bsa_pack import _out_root
-
-    exp = _fake_group(tmp_path, ['A.esm', 'B.esp'])
-    out = tmp_path / 'output'
-    assert _out_root(out, 'A.esm', exp).name == 'My Pack'
-    # A record dir must NOT be accepted as the root it is not.
-    assert _out_root(out, 'A.esm', exp / 'My Pack' / 'A.esm').name != 'My Pack'
-
 
 def _headers(exp, masters_of):
     """Write `_HEADER.txt` for each {plugin: [masters]} at its record dir."""
@@ -148,112 +119,6 @@ def _headers(exp, masters_of):
         (rec / '_HEADER.txt').write_text(''.join(
             f'Master[{i}]={m}\n' for i, m in enumerate(masters)),
             encoding='utf-8')
-
-
-def test_one_archive_stem_for_every_plugin_of_a_mod(tmp_path):
-    """Packing Morrowind_ob.esp overwrote the ESM's same-named archives.
-
-    A member that masters no other member keeps its own name, even beside a
-    registered one that was never converted (Aesthesia's grass plugins).
-    """
-    from asset_convert.sources.bsa_pack import archive_stem
-
-    exp = _fake_group(tmp_path, ['Mod.esm', 'Mod.esp', 'Addon.esp',
-                                 'Solo.esp', 'Unconverted.esp'])
-    _headers(exp, {'Mod.esm': ['Oblivion.esm'],
-                   'Mod.esp': ['Oblivion.esm', 'Mod.esm'],
-                   'Addon.esp': ['Mod.esm'],
-                   'Solo.esp': ['Oblivion.esm']})
-    assert {archive_stem(p, exp)
-            for p in ('Mod.esm', 'Mod.esp', 'Addon.esp')} == {'Mod'}
-    assert archive_stem('Solo.esp', exp) == 'Solo'
-    assert archive_stem('Oblivion.esm', exp) == 'Oblivion'
-
-
-def test_pack_sweeps_a_sibling_stems_old_archives(tmp_path):
-    """An older build packed each plugin under its own stem; those copies go."""
-    from asset_convert.sources.bsa_pack import _sweep_stale
-
-    out = tmp_path / 'My Pack'
-    out.mkdir()
-    for name in ('Mod.bsa', 'Addon.bsa', 'Addon - Textures.bsa',
-                 'Addon_loader.esl', 'Other.bsa'):
-        (out / name).write_bytes(b'x')
-    _sweep_stale(out, 'Mod', ['Addon'],
-                 {'packed': [str(out / 'Mod.bsa')], 'loaders': []})
-    assert sorted(p.name for p in out.iterdir()) == ['Mod.bsa', 'Other.bsa']
-
-
-# ---------------------------------------------------------------------------
-#  Assets vs records
-# ---------------------------------------------------------------------------
-
-def test_book_ownership_is_decided_on_the_asset_root(tmp_path):
-    """A grouped mod's own books must not be deferred to a master.
-
-    Ownership follows the SOURCE MESH, and a record dir holds no meshes -- so
-    passing one made the own-mesh probe always miss AND promoted the plugin's
-    own asset root to a "master" root (it no longer equalled the dir being
-    compared). Every book a grouped mod ships was deferred to a master that
-    never bakes it, reported only as "N model(s) left to the master".
-    """
-    from asset_convert.ui.book_inam import split_master_owned
-
-    mod = tmp_path / 'export' / 'My Pack'
-    (mod / 'meshes' / 'clutter' / 'books').mkdir(parents=True)
-    (mod / 'meshes' / 'clutter' / 'books' / 'mine.nif').write_bytes(b'x')
-    mine = BS.join(['clutter', 'books', 'mine.nif'])
-
-    own, deferred = split_master_owned([mine], str(mod), [str(mod)], set())
-    assert deferred == 0 and len(own) == 1
-
-    # A master's book is still correctly deferred to that master.
-    master = tmp_path / 'export' / 'Master.esm'
-    (master / 'meshes' / 'clutter' / 'books').mkdir(parents=True)
-    (master / 'meshes' / 'clutter' / 'books' / 'theirs.nif').write_bytes(b'x')
-    theirs = BS.join(['clutter', 'books', 'theirs.nif'])
-    own2, deferred2 = split_master_owned([theirs], str(mod),
-                                          [str(mod), str(master)], {theirs})
-    assert deferred2 == 1 and own2 == []
-
-
-def test_a_master_mesh_no_master_book_uses_is_baked_here(tmp_path):
-    """A master bakes only its own BOOKs' models, so an unused mesh it ships is ours."""
-    from asset_convert.ui.book_inam import split_master_owned
-
-    mod = tmp_path / 'export' / 'My Pack'
-    mod.mkdir(parents=True)
-    master = tmp_path / 'export' / 'Master.esm'
-    (master / 'meshes' / 'clutter' / 'books').mkdir(parents=True)
-    (master / 'meshes' / 'clutter' / 'books' / 'theirs.nif').write_bytes(b'x')
-    theirs = BS.join(['clutter', 'books', 'theirs.nif'])
-    own, deferred = split_master_owned([theirs], str(mod),
-                                       [str(mod), str(master)], set())
-    assert deferred == 0 and own == [theirs]
-
-
-def test_sound_source_dir_is_the_asset_root(tmp_path):
-    """A directory-valued SOUN FNAM enumerates from the SHARED sound tree.
-
-    Pointed at the record dir the listdir failed and the ANAM was written as a
-    bare directory path with a trailing separator -- naming no playable file,
-    and losing the random-variant behaviour entirely.
-    """
-    from tes5_import.record_types import sound as D
-
-    mod = tmp_path / 'export' / 'My Pack'
-    d = mod / 'sound' / 'fx' / 'critter'
-    d.mkdir(parents=True)
-    (d / 'a.wav').write_bytes(b'x')
-    (d / 'b.wav').write_bytes(b'x')
-
-    try:
-        D.set_sound_source_dir(str(mod))
-        got = D._sound_anam_paths(BS.join(['fx', 'critter']) + BS)
-        assert len(got) == 2, got
-        assert all(p.lower().endswith('.wav') for p in got)
-    finally:
-        D.set_sound_source_dir(None)
 
 
 # ---------------------------------------------------------------------------
@@ -302,104 +167,3 @@ def test_script_stage_finds_a_master_outside_the_mod_folder(tmp_path):
     assert master_chain(esp) == ['Oblivion.esm', 'Mod.esm']
     assert export_dirs_with_masters(esp) == [
         str(exp / 'Oblivion.esm'), str(exp / 'My Pack' / 'Mod.esm'), esp]
-
-
-def test_import_main_master_dirs_match_load_master_export(tmp_path):
-    """`master_export_dirs` exists to mirror `load_master_export` exactly.
-
-    Its own docstring says so, and it stopped being true: it returned [] for
-    every grouped plugin, so the voice-type adoption loop never ran and every
-    actor fell through to the Imperial default.
-    """
-    from tes5_import.pipeline import master_export_dirs
-    from core.plugin_masters import export_root, master_export_dir
-
-    exp = _fake_group(tmp_path, ['A.esm', 'B.esp'])
-    rec = exp / 'My Pack' / 'A.esm'
-    rec.mkdir(parents=True)
-    (rec / '_HEADER.txt').write_text('Master[0]=Oblivion.esm' + chr(10),
-                                     encoding='utf-8')
-    (exp / 'Oblivion.esm').mkdir()
-
-    class _Ctx:
-        export_dir = str(rec)
-
-    got = master_export_dirs(_Ctx())
-    assert got == [master_export_dir(export_root(str(rec)), 'Oblivion.esm')]
-    assert got != []
-
-
-def test_creature_projects_are_inherited_from_a_master(tmp_path):
-    """A grouped plugin must still inherit its master's creature projects.
-
-    Without them the CREA records reusing a master's creature folders fall
-    through to `resolve_creature_race` and ship as BASE SKYRIM creatures.
-    """
-    from tes5_import.actors.creature_projects import (
-        folders_built_by_master, load_projects)
-
-    exp = _fake_group(tmp_path, ['A.esm', 'B.esp'])
-    rec = exp / 'My Pack' / 'A.esm'
-    rec.mkdir(parents=True)
-    (rec / '_HEADER.txt').write_text('Master[0]=Oblivion.esm' + chr(10),
-                                     encoding='utf-8')
-    master = exp / 'Oblivion.esm'
-    master.mkdir()
-    from tes5_import.base.artifact_schema import write_artifact
-    write_artifact(str(master / 'creature_projects.json'), 'Oblivion.esm',
-                   {'rat': {'project_hkx': 'Actors\TES4\rat\p.hkx',
-                            'behavior_hkx': 'Actors\TES4\rat\b.hkx',
-                            'body_dir': 'Actors\TES4\rat',
-                            'skeleton_nif': 'actors\rat\skeleton.nif',
-                            'bodies': ['rat.nif']}})
-
-    got, owner_slot = load_projects(str(rec))
-    assert 'rat' in got, got
-    assert owner_slot == {'rat': 0}
-
-    crea = {'Signature': 'CREA', 'Model.MODL': 'Creatures\\Rat\\Skeleton.NIF'}
-    assert folders_built_by_master({'00012345': crea}, got,
-                                   owner_slot) == {'rat'}
-    assert folders_built_by_master({'01012345': crea}, got,
-                                   owner_slot) == set()
-
-
-# ---------------------------------------------------------------------------
-#  CALL SITES, not just helpers
-# ---------------------------------------------------------------------------
-
-def test_pack_bsas_is_called_with_the_export_root_not_a_record_dir():
-    """`phase_pack` holds both roots; it must pass each to its own slot."""
-    import inspect
-    import convert
-
-    src = inspect.getsource(convert.phase_pack)
-    assert 'export_root=export_root' in src, (
-        'phase_pack no longer passes the export ROOT; the output folder '
-        'will resolve from a record dir and the pack will abort')
-    assert 'export_dir=str(export_dir)' in src, (
-        'phase_pack must still pass the RECORD dir for the texture '
-        'keep-set -- the two roots are not interchangeable')
-
-
-def test_book_inam_passes_the_asset_root_to_the_ownership_split():
-    """`generate_book_inams` holds both; ownership needs the ASSET root."""
-    import inspect
-    from asset_convert.ui import book_inam
-
-    src = inspect.getsource(book_inam.generate_book_inams)
-    assert 'split_master_owned(models, asset_subdir' in src, (
-        'book ownership is being decided on the record dir again -- it '
-        'holds no meshes, so every book defers to a master that never '
-        'bakes it')
-
-
-def test_import_main_points_the_soun_converter_at_the_asset_root():
-    """The SOUN directory expansion reads `sound/`, which is asset-side."""
-    import inspect
-    from tes5_import import pipeline as import_main
-
-    src = inspect.getsource(import_main)
-    assert 'set_sound_source_dir(str(assets_for(export_dir)))' in src, (
-        'set_sound_source_dir is being handed a record dir again -- every '
-        'directory-valued SOUN ANAM becomes an unplayable bare path')

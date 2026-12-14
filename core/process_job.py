@@ -1,83 +1,28 @@
-"""Windows Job Object containment for the pipeline's process pools.
+"""Windows job objects for process pools: when the parent dies, however it dies, its workers die too.
 
-Two failure modes this fixes, both of which surface only as an opaque
-``BrokenProcessPool`` (or, worse, as a machine that needs a reboot):
+The job closes with the parent's last handle, so a worker must close its own
+handle after joining; a worker holding one keeps every other alive.
+TESCONV_JOB_MEM_GB caps the memory all of them may commit together, off by
+default. Off Windows, and on any failure, nothing here does anything.
 
-1. **Orphaned workers.** When the parent dies *without* running any cleanup —
-   a hard crash, Task Manager "End task", the console window closed, a kill
-   from outside — no Python code in the parent gets a chance to run.
-   ``kill_process_tree`` only covers a deliberate kill (the GUI's Cancel button);
-   it cannot help here, because the process that would call it is already gone.
-   The pool's workers survive as detached ``pythonw.exe`` processes (see
-   ``subprocess_flags.configure_multiprocessing`` — they are console-less, so
-   they are near-invisible in Task Manager), still holding the multi-GB export
-   index and open handles on ``output/`` files. The next run then has less RAM
-   and hits file-permission errors, which is what makes a reboot look necessary.
-
-   A Job Object with ``JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`` fixes this at the
-   kernel level: when the last handle to the job closes — which happens
-   automatically when the parent process dies, *however* it dies — the OS
-   terminates every process in the job. No cleanup code has to run.
-
-2. **Runaway memory (OPT-IN, off by default).** ``JobMemoryLimit`` caps
-   committed memory across every process in the job at once. An allocation that
-   would exceed the cap fails in the allocating worker as a normal, catchable
-   ``MemoryError``. This is **disabled unless ``TESCONV_JOB_MEM_GB`` is set** —
-   the cap is job-wide, so it divides across ~29 workers and a "sensible"
-   ceiling strangles normal runs. See :func:`job_memory_limit_bytes` for the
-   measurement that established this.
-
-Usage — parent, once, before any pool is created::
-
-    from process_job import create_pool_job, job_env
-    create_pool_job()
-    # pass job_env() into any child you spawn via subprocess
-
-Usage — worker, in the pool initializer::
-
-    from process_job import join_pool_job
-    join_pool_job()
-
-Everything here no-ops off Windows and never raises: containment is a safety
-net, and failing to establish it must never take down a conversion that would
-otherwise have succeeded.
-
-MEASURED CONTRACT (verified 2026-07-29, Win11 / Python 3.14, by hard-killing a
-parent with a live pool and checking for survivors): a worker MUST close its own
-handle to the job after assigning itself. ``KILL_ON_JOB_CLOSE`` fires only when
-the *last* handle closes, so a worker that holds one keeps the job — and
-therefore itself and all its siblings — alive after the parent dies. That single
-``CloseHandle`` is the difference between this module working and silently doing
-nothing.  Full findings: docs/commentary/performance.md.
+See: docs/commentary/performance.md
 """
 import os
-import queue
 import signal
 import subprocess
 import sys
-import threading
 
 from core.subprocess_flags import POPEN_FLAGS
 
 __all__ = [
     "create_pool_job",
     "join_pool_job",
-    "job_env",
     "job_memory_limit_bytes",
     "kill_process_tree",
     "limit_own_memory",
-    "run_process",
     "total_memory",
     "JOB_ENV_VAR",
-    "RC_CANCELLED",
-    "RC_FAILED",
 ]
-
-#: Returned by `run_process` when its cancel event fired.
-RC_CANCELLED = -2
-
-#: Returned when the process could not be started or streamed at all.
-RC_FAILED = -1
 
 # Name of the job object is passed to children through the environment; a
 # spawned worker cannot inherit a Python-level handle, so it re-opens by name.
@@ -367,26 +312,11 @@ def limit_own_memory(limit: int) -> bool:
         return False
 
 
-def job_env() -> dict:
-    """Env vars that let an explicitly-spawned child join the job.
-
-    Merge into the environment of any ``subprocess`` the pipeline launches that
-    will itself create pools (e.g. the GUI launching ``convert.py``).
-    """
-    env = {}
-    if _JOB_NAME:
-        env[JOB_ENV_VAR] = _JOB_NAME
-        limit = os.environ.get(JOB_LIMIT_ENV_VAR, "")
-        if limit:
-            env[JOB_LIMIT_ENV_VAR] = limit
-    return env
-
-
 def kill_process_tree(pid: int) -> None:
     """Forcibly kill process `pid` and every descendant it spawned.
 
     Killing only the parent leaves its pool workers and helper .exes (ffmpeg,
-    hkxcmd, BSArch, LODGen) running and holding its stdout pipe open.
+    ffmpeg, LODGen) running and holding its stdout pipe open.
     `taskkill /T` walks the tree by PID.
     """
     if _IS_WIN:
@@ -400,108 +330,6 @@ def kill_process_tree(pid: int) -> None:
         os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))
     except OSError:
         pass
-
-
-def _split_lines(buf: bytearray) -> list:
-    """Pop every complete line out of `buf`, decoded and newline-stripped."""
-    lines = []
-    while True:
-        nl = buf.find(b"\n")
-        if nl == -1:
-            return lines
-        line = bytes(buf[:nl + 1])
-        del buf[:nl + 1]
-        lines.append(line.decode("utf-8", errors="replace").rstrip("\r\n"))
-
-
-def _pipe_reader(out, line_q) -> None:
-    """Drain `out` into `line_q` a line at a time, then push a None sentinel."""
-    buf = bytearray()
-    try:
-        while True:
-            chunk = out.read(1024)
-            if not chunk:
-                break
-            buf.extend(chunk)
-            for line in _split_lines(buf):
-                line_q.put(line)
-    except (OSError, ValueError):
-        pass
-    finally:
-        text = bytes(buf).decode("utf-8", errors="replace").rstrip("\r\n")
-        if text:
-            line_q.put(text)
-        line_q.put(None)
-
-
-def _pump(line_q, log_cb, cancel_event, proc) -> bool:
-    """Feed queued lines to `log_cb` until the pipe closes; True if cancelled.
-
-    Polls on a short interval so a cancel takes effect even while the child is
-    silent or blocked deep inside a long step -- a blocking pipe read must
-    never be what stands between the cancel and the process dying.
-    """
-    while True:
-        if cancel_event is not None and cancel_event.is_set():
-            kill_process_tree(proc.pid)
-            return True
-        try:
-            item = line_q.get(timeout=0.1)
-        except queue.Empty:
-            continue
-        if item is None:
-            return False
-        log_cb(item)
-
-
-def run_process(cmd, log_cb, env=None, cancel_event=None, cwd=None) -> int:
-    """Run `cmd`, streaming its output to `log_cb` as bytes arrive.
-
-    Returns the child's exit code, `RC_CANCELLED` if `cancel_event` fired (the
-    child's whole tree is killed), or `RC_FAILED` if it could not be run at all.
-    """
-    try:
-        full_env = os.environ.copy()
-        full_env["PYTHONUNBUFFERED"] = "1"
-        if env:
-            full_env.update(env)
-
-        proc = subprocess.Popen(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            bufsize=0, cwd=cwd, env=full_env, **POPEN_FLAGS,
-        )
-        line_q: queue.Queue = queue.Queue()
-        threading.Thread(target=_pipe_reader, args=(proc.stdout, line_q),
-                         daemon=True).start()
-
-        if _pump(line_q, log_cb, cancel_event, proc):
-            try:
-                proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                pass
-            return RC_CANCELLED
-        proc.wait()
-        return proc.returncode
-    except Exception as exc:
-        try:
-            log_cb(f"ERROR: {exc}")
-        except Exception:
-            pass
-        return RC_FAILED
-
-
-def describe_limit() -> str:
-    """Human-readable summary of the active containment, for the console."""
-    if not _IS_WIN or _JOB_HANDLE is None:
-        return "Process containment: off"
-    limit = os.environ.get(JOB_LIMIT_ENV_VAR, "")
-    if limit:
-        try:
-            return "Process containment: on (memory limit %.1f GB)" % (
-                int(limit) / 1024 ** 3)
-        except ValueError:
-            pass
-    return "Process containment: on"
 
 
 #: QueryInformationJobObject's JobObjectBasicAccountingInformation class.

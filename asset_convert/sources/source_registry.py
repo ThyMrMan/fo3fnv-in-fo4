@@ -1,46 +1,11 @@
-"""Every place plugins come from — `export/sources.json`.
+"""Every place plugins come from: `export/sources.json`.
 
-A **source** is one place plugins come from. There are two kinds and they are
-deliberately the same concept:
+A source is a game's Data folder (`kind: "directory"`, its plugins read in
+place) or an imported mod (`"archive"` or `"folder"`, its plugin kept under
+`export/<mod>/<plugin>/_source/` and its assets under `export/<mod>/`). A
+plugin in no source resolves to the game folder it was asked for in.
 
-  * `kind: "directory"` — a game Data folder (Oblivion, Nehrim, a second
-    install...). Plugins are read in place; assets come from the BSAs beside
-    them.
-  * `kind: "archive"` / `"folder"` — a mod imported from a `.zip`/`.7z`/`.rar`
-    or an extracted mod folder. The plugin binary lives at
-    `export/<plugin>/_source/<plugin>` and its assets under `export/<plugin>/`,
-    exactly where the BSA extractor would have put them.
-
-This unification matters because the pipeline originally assumed ONE global
-Oblivion directory (`conversion_config.json: tes4DataPath`), and anyone with
-both Oblivion and Nehrim was silently rewriting that single field. Whichever
-directory happened to be in the box when a conversion ran got stamped as that
-plugin's origin, so `Oblivion.esm` could end up recorded against the Nehrim
-folder. Listing directories here, per plugin, is what fixes that.
-
-**A plugin in no source still resolves exactly as it always did** — `tes4Data
-Path` remains the fallback, so an absent or empty registry reproduces the
-original behaviour byte for byte.
-
-Entry shape (see `docs/commentary/asset_convert_mod_ingest.md`):
-
-    {
-      "version": 1,
-      "sources": {
-        "ElsweyrAnequina.esp": {
-          "kind": "archive",              # "archive" | "folder"
-          "archive_original": "C:/.../Elsweyr Anequina.rar",
-          "archive_retained": "export/ElsweyrAnequina.esp/_source/....rar",
-          "archive_sha1": "...", "archive_size": 418100265,
-          "plugin_member": "ElsweyrAnequina.esp",
-          "payload_root": "",             # "" = archive root
-          "group_id": "elsweyr-anequina-3f2a",
-          "group_plugins": ["ElsweyrAnequina.esp"],
-          "group_label": "Elsweyr Anequina",
-          "counts": {...}, "ingested_utc": "..."
-        }
-      }
-    }
+See: docs/commentary/asset_convert_mod_ingest.md
 """
 import copy
 import json
@@ -214,38 +179,6 @@ def label_for_directory(path) -> str:
     return p.name or str(path)
 
 
-def add_directory(export_dir, path, label=None) -> bool:
-    """Register a Data directory. True if it was newly added."""
-    path = str(path).strip()
-    if not path:
-        return False
-    data = load(export_dir)
-    rows = data.setdefault('directories', [])
-    key = os.path.normcase(os.path.normpath(path))
-    for row in rows:
-        existing = row.get('path') if isinstance(row, dict) else row
-        if os.path.normcase(os.path.normpath(str(existing))) == key:
-            return False
-    rows.append({'path': path, 'label': label or label_for_directory(path)})
-    save(export_dir, data)
-    return True
-
-
-def remove_directory(export_dir, path) -> bool:
-    """Unregister a Data directory. The folder itself is never touched."""
-    data = load(export_dir)
-    rows = data.get('directories') or []
-    key = os.path.normcase(os.path.normpath(str(path)))
-    kept = [r for r in rows
-            if os.path.normcase(os.path.normpath(
-                str(r.get('path') if isinstance(r, dict) else r))) != key]
-    if len(kept) == len(rows):
-        return False
-    data['directories'] = kept
-    save(export_dir, data)
-    return True
-
-
 def _norm(path) -> str:
     """`path` in the form two spellings of one folder compare equal in."""
     return os.path.normcase(os.path.normpath(str(path)))
@@ -327,86 +260,8 @@ def copies(export_dir, plugin: str) -> list:
     return sorted(out, key=lambda row: row[1] != plugin)
 
 
-def migrate_known_directories(export_dir, extra_dirs=(),
-                              include_history=True) -> int:
-    """Seed the directory list from paths the project already knows about.
-
-    Before sources were unified there was ONE `tes4DataPath` plus a per-plugin
-    record of the folder each conversion ran from (`.conversion_state.json`
-    "sources"). Someone with both Oblivion and Nehrim had been retyping that
-    single field, so their second install is only discoverable through that
-    history. Registering both up front means the dropdown is correct on first
-    launch instead of after the user re-adds a folder by hand.
-
-    Returns how many directories were newly registered.
-    """
-    candidates = [str(p) for p in extra_dirs if p]
-    # `include_history` reads the project-wide conversion state, which lives
-    # outside export_dir -- so it is opt-out, or a caller working against a
-    # throwaway export dir (a test) would silently pick up the real machine's
-    # folders.
-    if include_history:
-        try:
-            import version as version_info
-            state = version_info._load_state()
-            recorded = state.get('sources')
-            if isinstance(recorded, dict):
-                candidates += [v for v in recorded.values()
-                               if isinstance(v, str)]
-        except Exception:
-            pass
-
-    added = 0
-    for path in candidates:
-        path = path.strip()
-        # Only register folders that still exist AND hold plugins: a stale
-        # entry from a moved install would otherwise sit in the list forever.
-        if not path or not os.path.isdir(path):
-            continue
-        try:
-            has_plugin = any(n.lower().endswith(('.esm', '.esp'))
-                             for n in os.listdir(path))
-        except OSError:
-            continue
-        if has_plugin and add_directory(export_dir, path):
-            added += 1
-    return added
-
-
-def all_sources(export_dir, extra_dirs=()) -> list:
-    """Every source, as [{'id', 'kind', 'label', 'path'|'plugins'}].
-
-    Directories first (in registration order), then imported mods newest
-    first. `extra_dirs` are paths to include even if unregistered -- the
-    configured tes4DataPath, so a fresh install with an empty registry still
-    shows its game folder.
-    """
-    out = []
-    seen = set()
-    for path in list(extra_dirs) + [r['path'] for r in directories(export_dir)]:
-        path = str(path or '').strip()
-        if not path:
-            continue
-        key = os.path.normcase(os.path.normpath(path))
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append({'id': f'dir:{key}', 'kind': 'directory',
-                    'label': label_for_directory(path), 'path': path})
-    for gid, label, plugs in groups(export_dir):
-        # An asset-only mod registers under its own name with no plugin, so
-        # "1 plugin" would misdescribe it.
-        entry = get(export_dir, plugs[0]) if plugs else None
-        asset_only = bool(entry and not entry.get('plugin'))
-        out.append({'id': f'mod:{gid}', 'kind': 'mod', 'label': label,
-                    'plugins': plugs, 'asset_only': asset_only})
-    return out
-
-
 def _key(plugin: str) -> str:
-    """Case-insensitive key: the GUI's combo and the CLI's -f differ in case
-    for the same file often enough that keying on the raw string would split
-    one plugin's history in two (same rule as version.py's _plugin_key)."""
+    """`plugin`'s key: callers spell one file's name in different cases."""
     return (plugin or '').strip().lower()
 
 
@@ -468,16 +323,11 @@ def remove(export_dir, plugin: str) -> bool:
     return bool(hit)
 
 
-def plugins(export_dir) -> list:
-    """Every imported plugin name, sorted case-insensitively."""
-    return sorted(load(export_dir).get('sources', {}), key=str.lower)
-
-
 def groups(export_dir) -> list:
     """Imported mods as [(group_id, label, [plugin, ...])], newest first.
 
     One archive can contain several plugins (both TWMP archives ship two); they
-    share a group_id so the GUI can offer "the mod you just imported" as a
+    share a group_id so the app can offer "the mod you just imported" as a
     single source scope.
     """
     sources = _sources(export_dir)
