@@ -15,6 +15,7 @@ from fo4_import.spike import npcs as NP
 from fo4_import.spike import package_fallback as FB
 from fo4_import.spike import packages as PK
 from fo4_import.spike import script_use_weapon as UW
+from script_convert import package_end_idles as EI
 from tes5_import.base.tes5_reader import subrecords
 from tes5_import.base.writer import pack_subrecord
 
@@ -261,7 +262,7 @@ def test_must_reach_location_holds_a_travel_and_an_hour_without_a_length_lasts_o
     See: docs/fork/fo4_pipeline.md#package-holds
     """
     vanilla = struct.pack('<I4BHH', 0, 18, 0, 0, 0, 0, 0)
-    rec = {'PKDT.Type': PK.FNV_TRAVEL, 'PKDT.Flags': str(PK.MUST_REACH | 0x200)}
+    rec = {'PKDT.Type': PK.FNV_TRAVEL, 'PKDT.Flags': str(EI.MUST_REACH | 0x200)}
     flags = [struct.unpack_from('<I', PK._pkdt(PK.held_on_the_way({**rec, **more}), vanilla, 0))[0]
              for more in ({}, {'PSDT.Duration': '2'}, {'PKDT.Type': PK.FNV_DIALOGUE})]
     assert flags == [PK.MUST_COMPLETE | 0x200, 0x200, 0x200]

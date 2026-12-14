@@ -302,7 +302,7 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
     scpt_work = [r for r in by_type['SCPT'] if r.get('SCTX', '').strip()]
     info_work = [r for r in by_type['INFO'] if r.get('FormID')]
     qust_work = [r for r in by_type['QUST'] if r.get('EditorID', '')]
-    pack_work = package_work(by_type)
+    pack_work = package_work(by_type, export_dir)
     by_type['REFR'] = load_patrol_points(export_dir) if export_is_fallout(export_dir) else []
     patrol_work = [r for r in by_type['REFR'] if has_patrol_script(r)]
     term_work = terminal_work(export_dir)

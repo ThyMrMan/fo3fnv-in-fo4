@@ -33,6 +33,7 @@ from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS, FALLOUT4_CHAT_PRE
 from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, CHAT_TARGET, DAY_DONE, ONCE_PER_DAY,
                                            WALK_DONE, WALK_FILE, WALK_PLACE, WALK_REACH, WALK_SCENE, WALK_TRIGGER, daily,
                                            day_marked, package_hooks, quest_gated)
+from script_convert.package_end_idles import MUST_COMPLETE, minutes, reaches
 from fo4_import.pipeline.export_index import export_records
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.packages.scripts_falloutnv import (chat_topic, find_talks, package_flags, says_to_player,
@@ -129,8 +130,6 @@ NEAR_SELF, FNV_LOADED_REACH = 12, 8192
 ACTIVATE_DISTANCE = 150
 #: The farthest a force greeter stops: 122 of vanilla's 217 use 225, inside fAIInDialogueModeWithPlayerDistance 250.
 TALK_REACH = 225
-#: FNV general flag Must Reach Location, which FO4's re-pick ignores, and Must Complete, which holds a Travel alike.
-MUST_REACH, MUST_COMPLETE = 0x2, 0x4
 #: PKDT general flags FNV and FO4 define alike (xEdit wbPackageFlags), e.g. Continue If PC Near 0x200.
 SHARED_FLAGS = 0x1 | MUST_COMPLETE | 0x40 | 0x80 | 0x200 | 0x400 | 0x20000 | 0x40000 | 0x200000 | 0x800000 | 0x8000000
 #: The tags vanilla's ECOR (all 1,339) comes right before.
@@ -954,20 +953,10 @@ def fnv_flags(rec: dict) -> int:
 
 
 def held_on_the_way(rec: dict) -> dict:
-    """FNV package `rec` whose copy travels, Must Complete added when it must reach its place and has no duration:
-    FO4 then holds it until it arrives, as FNV does.
+    """FNV package `rec` whose copy travels, Must Complete added when it reaches().
     See: docs/fork/fo4_pipeline.md#package-holds
     """
-    flags = int(rec.get('PKDT.Flags', 0) or 0)
-    holds = rec.get('PKDT.Type') != FNV_DIALOGUE and flags & MUST_REACH and not minutes(rec)
-    return {**rec, 'PKDT.Flags': str(flags | MUST_COMPLETE)} if holds else rec
-
-
-def minutes(rec: dict) -> int:
-    """`rec`'s duration; 60 for a set hour with none, which FO4 never runs.
-    See: docs/fork/fo4_pipeline.md#package-holds
-    """
-    return (int(rec.get('PSDT.Duration', 0)) or int(rec.get('PSDT.Time', -1)) != -1) * 60
+    return {**rec, 'PKDT.Flags': str(int(rec['PKDT.Flags']) | MUST_COMPLETE)} if reaches(rec) else rec
 
 
 def schedule(rec: dict) -> bytes:

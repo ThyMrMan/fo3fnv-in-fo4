@@ -7120,7 +7120,7 @@ and stood idle.
   (`npcs.def_packs`), so the list follows the packages; until then it
   followed Traits.
 
-<a id="package-holds"></a>**What holds a package (D56, 2026-12-13, built that day, not played).**
+<a id="package-holds"></a>**What holds a package (D56, 2026-12-13, built that day, played 2026-12-14).**
 Read in FO4's re-pick, 0xcf6620, against FNV's `CheckforNewPackage`.
 - *Must Complete (0x4)* works as in FNV and was already copied.
 - *Must Reach Location (0x2)* does nothing in FO4: the test is still there
@@ -7136,12 +7136,56 @@ Read in FO4's re-pick, 0xcf6620, against FNV's `CheckforNewPackage`.
   no Fallout4.esm package sets it: a different pick is put back while the
   player is in the actor's cell. Now copied: FNV 364, FO3 89. As in FNV each
   refused switch starts the kept package over; whether that shows on an NPC
-  sandboxing next to the player is untested.
+  sandboxing next to the player is untested. Even a forced EvaluatePackage
+  is refused; only [ResetAI](#reset-ai) gets an actor out, which the first
+  play of this build showed on Sunny Smiles.
 - *A set hour with duration 0* means that hour alone in FNV
   (`IsHourInRange`). FO4's test (0x75e770) wants start <= hour < start +
   duration and never passes, so the package never ran. `minutes()` writes
   60: FNV 12 packages, FO3 34 (`MS09MidnightMeeting`...), Anchorage and
   Zeta 1 each.
+
+<a id="reset-ai"></a>**ResetAI drops the running package first (#135, 2026-12-14, not built).**
+Sunny Smiles stayed at the well after the first geckos. Her sneak package
+(0010A217) has Continue If PC Near, so with the player beside her every other
+pick is put back. New Vegas does the same, and its script says so:
+`VCG02GeckoDeathSCRIPT` calls `SunnyREF.ResetAI ; She tends to get stuck in
+the sneak to the well package otherwise`.
+- We wrote ResetAI as a plain `EvaluatePackage()`, which the near rule
+  refuses. It did no harm until the flag was copied: in 13 runs from 12-05 to
+  12-13 she moved on 0.6-1.9 s after the package ended, most without a pulse of
+  `EvaluateNearby`. So the pulse #8 removed was not what moved her.
+- In FO3/FNV both commands are one routine with a reset flag (FO3 0x7d8cd0).
+  FO4's `EvaluatePackage(abResetAI)` (0xc695d0) has the same shape: with the
+  flag it clears the current package (0xcf16d0) before it picks, so there is
+  nothing to put back. Fallout 4's own scripts pass True 23 times.
+- `TES4Polyfill.ResetAI` calls it. The reset also ends a talk with the player
+  (0xc745d0), and 114 of FNV's calls are in a goodbye line, so during such a
+  talk it evaluates plainly and resets once the talk is over.
+- Calls: FNV 382, DeadMoney 92, OldWorldBlues 88, HonestHearts 55, LonesomeRoad
+  29, BrokenSteel 12, FO3 10, Anchorage 4, PointLookout 4, Zeta 1, ThePitt 0.
+
+<a id="end-idle-hold"></a>**A package waiting for its end idle (#135, 2026-12-14, not built).**
+Dad closed the playpen gate (`CG01DadCloseGate`) and never went on to the door.
+When a Must Complete package with an end idle finishes, both engines mark the
+actor as waiting for that idle (FO4 0xd0a110, high process +0x4a4) and refuse
+every timed pick while the mark is set (0xd3a200).
+- FNV clears the mark when the idle stops (`highprocess.cpp:729, 762`). FO4
+  clears it only at process setup, on load and in a forced evaluation
+  (0xd39880), never when the idle ends. Vanilla never meets this: two
+  Fallout4.esm packages have an end idle and neither is Must Complete.
+- The 5-second pulse #8 removed was such a forced evaluation, which hid it
+  from 12-09 to 12-13.
+- Now the package's OnEnd fragment ends with `TES4Polyfill.EndIdleOver`: it
+  waits the idle's length (its KF, times its loops) and, if the actor is alive
+  and still on that package, evaluates it (`package_end_idles.py`).
+- It covers packages that are Must Complete, or Must Reach Location and so
+  [held](#package-holds), with no duration. One with a duration is held by the
+  clock in FNV too, and an idle that loops forever never lets go there either.
+- Counts, as packages that get the line and how many of those already had an
+  OnEnd fragment: FO3 12 (10), Zeta 8 (7), Anchorage 3 (3), BrokenSteel 1 (0),
+  FNV 5 (4), HonestHearts 2 (0), the other DLC none. A script hotfix reaches
+  those with a fragment; the other 7 need a plugin build, which attaches one.
 
 <a id="greet-once"></a>**Force greets talk once per run (built 2026-11-09, not played).**
 Benny grabbed the player three more times after his Tops talk ended. Meyers,

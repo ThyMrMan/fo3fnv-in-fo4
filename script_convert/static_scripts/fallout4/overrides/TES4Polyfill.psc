@@ -666,16 +666,60 @@ Function EvaluateAfterScene(Scene akScene, Actor akSpeaker, Actor akListener) Gl
   EndIf
 EndFunction
 
+; fallout4: new
+Function ResetAI(Actor akActor) Global
+  {FO3/FNV ResetAI: EvaluatePackage with Fallout 4's own AI reset, which drops the package the actor runs first. A plain one keeps a Continue If PC Near package while the player is in its cell (Sunny Smiles at the well). While the actor talks with the player it waits for the talk to end.
+  See: docs/fork/fo4_pipeline.md#reset-ai}
+  If akActor && akActor.IsInDialogueWithPlayer()
+    EvaluatePackage(akActor)
+    Var[] args = new Var[1]
+    args[0] = akActor
+    Utility.CallGlobalFunctionNoWait("TES4Polyfill", "ResetAfterTalk", args)
+  Else
+    Reevaluate(akActor, True)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function ResetAfterTalk(Actor akActor) Global
+  {ResetAI once akActor's talk with the player is over (10 minutes at most).}
+  Int tries = 0
+  While akActor.IsInDialogueWithPlayer() && tries < 1200
+    Utility.Wait(0.5)
+    tries += 1
+  EndWhile
+  Reevaluate(akActor, True)
+EndFunction
+
+; fallout4: new
+Function EndIdleOver(Actor akActor, Package akPackage, Float afSeconds) Global
+  {The end of an OnEnd fragment whose finished package waits for its end idle, afSeconds long: Fallout 4 never sees that idle end and keeps akActor on akPackage, so after that time its packages are evaluated again, as FO3/FNV do once the idle is over.
+  See: docs/fork/fo4_pipeline.md#end-idle-hold}
+  Utility.Wait(afSeconds)
+  If akActor && !akActor.IsDead() && akActor.GetCurrentPackage() == akPackage
+    EvaluatePackage(akActor)
+    If Tracing()
+      TraceWrite("endidle", TraceName(akActor) + "|" + akPackage + "|over after " + afSeconds + " s")
+    EndIf
+  EndIf
+EndFunction
+
 ; fallout4: replaces EvaluatePackage ba89cdc2c092d9ad43701c327df7a47fa69051ca
 Function EvaluatePackage(Actor akActor) Global
-  {FO3/FNV EvaluatePackage (evp): the actor's packages are evaluated again, and an NPC chat it is in (NpcChat) stops if that moves it to another package (EndChatOnNewPackage), as FO3/FNV keep a conversation in its actors' Dialogue package and end it with that package.
+  {FO3/FNV EvaluatePackage (evp).}
+  Reevaluate(akActor, False)
+EndFunction
+
+; fallout4: new
+Function Reevaluate(Actor akActor, Bool abResetAI) Global
+  {FO3/FNV EvaluatePackage, or ResetAI with abResetAI: the actor's packages are evaluated again, and an NPC chat it is in (NpcChat) stops if that moves it to another package (EndChatOnNewPackage), as FO3/FNV keep a conversation in its actors' Dialogue package and end it with that package.
   See: docs/fork/fo4_pipeline.md#evp-ends-npc-chats}
   If !akActor
     Return
   EndIf
   Scene chat = NpcChat(akActor)
   Package before = akActor.GetCurrentPackage()
-  akActor.EvaluatePackage()
+  akActor.EvaluatePackage(abResetAI)
   If chat
     Var[] args = new Var[3]
     args[0] = chat
