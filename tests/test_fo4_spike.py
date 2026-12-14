@@ -1890,8 +1890,8 @@ def test_say_once_markers_live_in_their_own_quest_and_ride_on_the_line():
     assert struct.pack('<II', 0x0300ABCD, stage) in ctda
     vmad = VM.info_fragments('FALLOUTNV_TIF__00104BEE', {}, begin='Fragment_1', end='Fragment_0',
                              scripts=[once.script('00104BEE')])
-    assert [s for s, _ in AU.vmad_scripts(b'INFO', vmad)] == ['F3NV_SayOnce', 'FALLOUTNV_TIF__00104BEE']
-    assert dict(AU.vmad_scripts(b'INFO', vmad))['F3NV_SayOnce'] == {'Marks': 0x0300ABCD}
+    assert AU.vmad_scripts(b'INFO', vmad) == [('F3NV_SayOnce', {'Marks': 0x0300ABCD}, {'Stage': ('int', stage)}),
+                                              ('FALLOUTNV_TIF__00104BEE', {}, {})]
 
 
 def test_placeable_water_tiles_cover_a_strip_with_squares_of_its_width():

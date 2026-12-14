@@ -1,0 +1,100 @@
+"""Topics converted Fallout 4 scripts name: declared as an id and a file, looked up when used (topic_lookup).
+
+See: docs/fork/fo4_pipeline.md#topic-lookup
+"""
+
+from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+
+from fo4_import.base.vmad import info_fragments, object_scripts, read_entry
+from fo4_import.spike.attach import NameMap, ObjectScripts
+from fo4_import.spike.radio_program import PLAYLIST_SCRIPT, Program
+from fo4_import.spike.script import declared_properties
+from script_convert.symbols import form_property
+from script_convert.target import FALLOUT4, SKYRIM, TARGET_ENV
+from script_convert.topic_lookup import TopicForm, named_topics
+from tools.release.fo4_hotfix import needs_build
+from tools.validate.fo4_audit import attachments
+
+#: The helper scripts Fallout 4 builds ship.
+STATICS = Path(__file__).parent.parent / 'script_convert' / 'static_scripts' / 'fallout4'
+
+
+def test_a_fallout4_topic_is_looked_up_by_id_and_file(monkeypatch):
+    """On Fallout 4 the script holds an id and a file, and the topic's name reads the form they give; readers of
+    the declarations still see a Topic. The Skyrim target is unchanged."""
+    monkeypatch.setenv(TARGET_ENV, FALLOUT4)
+    text = form_property('Topic', 'DesmondStage01')
+    assert declared_properties(text) == [('Int', 'DesmondStage01__Id'), ('String', 'DesmondStage01__File'),
+                                         ('Topic', 'DesmondStage01')]
+    assert 'Return Game.GetFormFromFile(DesmondStage01__Id, DesmondStage01__File) as Topic' in text
+    monkeypatch.setenv(TARGET_ENV, SKYRIM)
+    assert form_property('Topic', 'DesmondStage01') == 'Topic Property DesmondStage01 Auto'
+
+
+def _scripts(tmp_path, named: dict) -> ObjectScripts:
+    """ObjectScripts of a DLC (PointLookout.esm on Fallout4.esm and Fallout3.esm) knowing the forms `named`."""
+    scripts = object.__new__(ObjectScripts)
+    scripts.builder = SimpleNamespace(writer=SimpleNamespace(masters=['Fallout4.esm', 'Fallout3.esm']),
+                                      plugin_file='PointLookout.esm', items=SimpleNamespace(by_name=lambda name: None))
+    scripts.dir, scripts.forms, scripts.messages, scripts.helper_index = tmp_path, {}, {}, 3
+    scripts.named, scripts.unique_actors = NameMap(named), {}
+    return scripts
+
+
+def test_a_topic_property_is_filled_with_its_id_and_owning_file(tmp_path, monkeypatch):
+    """A DLC script's own topic is found in the DLC, the base game's in its file, and an unknown one stays
+    unfilled; other forms stay object properties."""
+    monkeypatch.setenv(TARGET_ENV, FALLOUT4)
+    text = '\n'.join(form_property(kind, name) for kind, name in (
+        ('Topic', 'Chatter'), ('Topic', 'GREETING'), ('Topic', 'Missing'), ('Quest', 'DLC04MQ02')))
+    (tmp_path / 'X.psc').write_text(f'ScriptName X\n{text}\n', encoding='utf-8')
+    scripts = _scripts(tmp_path, {'CHATTER': 0x0200359F, 'GREETING': 0x01ABCDEF, 'DLC04MQ02': 0x02000010})
+    props = scripts.properties('X')
+    assert props == {'Chatter': 0x0200359F, 'GREETING': 0x01ABCDEF, 'DLC04MQ02': 0x02000010}
+    _, objects, values = read_entry(object_scripts([('X', props, {})]), 6)[0]
+    assert objects == {'DLC04MQ02': 0x02000010}
+    assert values == {'Chatter__Id': ('int', 0x359F), 'Chatter__File': ('string', 'PointLookout.esm'),
+                      'GREETING__Id': ('int', 0xABCDEF), 'GREETING__File': ('string', 'Fallout3.esm')}
+    assert named_topics(values) == {'Chatter': (0x359F, 'PointLookout.esm'), 'GREETING': (0xABCDEF, 'Fallout3.esm')}
+
+
+def test_the_audit_counts_a_looked_up_topic_as_its_property():
+    """The plugin audit reads the id and file back as the topic's FormID, in a master or the plugin itself."""
+    vmad = info_fragments('X', {'Own': TopicForm(0x0200359F, 'PointLookout.esm'),
+                                'Base': TopicForm(0x01ABCDEF, 'Fallout3.esm')})
+    plugin = SimpleNamespace(records={5: (b'INFO', 0, [(b'VMAD', vmad)])}, index=2,
+                             files={'fallout4.esm': 0, 'fallout3.esm': 1})
+    assert list(attachments(plugin)) == [(5, 'X', {'Own': 0x0200359F, 'Base': 0x01ABCDEF})]
+
+
+def test_a_hotfix_of_a_newly_looked_up_topic_is_refused(tmp_path, monkeypatch):
+    """The built plugin fills no topic id yet, so the script alone would say nothing."""
+    monkeypatch.setenv(TARGET_ENV, FALLOUT4)
+    scripts, stage = tmp_path / 'scripts', tmp_path / 'stage'
+    scripts.mkdir()
+    stage.mkdir()
+    (stage / 'Q.psc').write_text('ScriptName Q\nTopic Property Hello Auto Const\n')
+    (scripts / 'Q.psc').write_text(f'ScriptName Q\n{form_property("Topic", "Hello")}\n')
+    assert needs_build([scripts / 'Q.psc'], stage) == ['Q: property hello__file (string) added',
+                                                       'Q: property hello__id (int) added']
+    assert needs_build([scripts / 'Q.psc'], scripts) == []
+
+
+def test_a_radio_playlist_gets_its_step_scenes_as_ids(monkeypatch):
+    """The playlist of a station not yet started looks its step scenes up too: it declares no scene, and the build
+    fills their ids in step order and the plugin's name."""
+    declared = declared_properties((STATICS / f'{PLAYLIST_SCRIPT}.psc').read_text())
+    assert 'scene' not in {kind.lower() for kind, _ in declared} and ('String', 'StepFile') in declared
+    program, ids = Program.__new__(Program), iter((0x02000801, 0x02000802))
+    program.builder = SimpleNamespace(new_id=lambda key: next(ids), scripts=SimpleNamespace(used=[]), counts=Counter(),
+                                      say=SimpleNamespace(dials={}), plugin_file='DeadMoney.esm')
+    program.steps, program.on_demand, program.rec = [('A',), ('B',)], False, {'FormID': '1'}
+    program.speakers = SimpleNamespace(voices=lambda: 0)
+    for name, value in (('_topic', (b'', 1)), ('_scene', b''), ('_display', 0)):
+        monkeypatch.setattr(Program, name, lambda *_, value=value: value)
+    _, _, _, [(script, objects, values)] = program.build({}, 7, {}, ((), 9))
+    assert (script, objects) == (PLAYLIST_SCRIPT, {'NPCReceiver': 9})
+    assert values == {'StepIds': ('ints', [0x801, 0x802]), 'StepFile': ('string', 'DeadMoney.esm'),
+                      'StepTopics': ('strings', ['A', 'B'])}

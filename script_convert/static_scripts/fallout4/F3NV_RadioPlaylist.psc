@@ -5,10 +5,10 @@ Int Property CurrentSong Auto Conditional
 {The song the last line played; each song phase's start condition reads it.}
 Int Property Said Auto Conditional
 {1 once a line of the current step is said; a step's later topics are tried only while it is 0.}
-Scene Property Program Auto Const
-{The first step's scene (RadioHello).}
-Scene[] Property Steps Auto Const
-{Every step's scene, in step order (Program first).}
+Int[] Property StepIds Auto Const
+{The id in StepFile of every step's scene, in step order, the first step (RadioHello) first.}
+String Property StepFile Auto Const
+{The plugin that holds the step scenes.}
 String[] Property StepTopics Auto Const
 {The FO3/FNV EditorID of each step's first topic, in step order: where StartRadioConversation starts.}
 Bool Property OnDemand Auto Const
@@ -45,24 +45,29 @@ EndEvent
 
 Event OnTimer(int aiTimerID)
   If !Playing() && Heard()
-    Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|restart|" + Program)
+    Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|restart|" + Step(0))
     Begin()
   EndIf
   StartTimer(Restart)
 EndEvent
 
+Scene Function Step(Int aiStep)
+  {The scene of step aiStep (from 0), looked up as it is used: Fallout 4 holds a quest's scenes only while the quest runs, so a scene property of a station not yet started reads None once a save is loaded.}
+  Return Game.GetFormFromFile(StepIds[aiStep], StepFile) as Scene
+EndFunction
+
 Function Begin()
   {Start the program at its first step.}
   Said = 0
   CurrentSong = 0
-  Program.Start()
+  Step(0).Start()
 EndFunction
 
 Function StartAt(String asTopic)
   {Start the program at the step whose first topic is asTopic (StartRadioConversation), stopping any step running; an on-demand program switches its receivers on first.}
-  int step = StepTopics.Find(asTopic)
-  If step < 0
-    Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|no step|" + asTopic + "|" + Program)
+  int first = StepTopics.Find(asTopic)
+  If first < 0
+    Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|no step|" + asTopic + "|" + Step(0))
     Return
   EndIf
   int i = 0
@@ -71,13 +76,13 @@ Function StartAt(String asTopic)
     i += 1
   EndWhile
   i = 0
-  While i < Steps.Length
-    Steps[i].Stop()
+  While i < StepIds.Length
+    Step(i).Stop()
     i += 1
   EndWhile
   Said = 0
   CurrentSong = 0
-  Steps[step].Start()
+  Step(first).Start()
 EndFunction
 
 Function SetNPCRadio(Actor akActor, Bool abOn)
@@ -92,14 +97,14 @@ Function SetNPCRadio(Actor akActor, Bool abOn)
   EndIf
   NPCRadio = akActor.PlaceAtMe(NPCReceiver)
   NPCRadio.SetRadioOn(True)
-  Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|npc radio|" + akActor + "|" + Program)
+  Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|npc radio|" + akActor + "|" + Step(0))
 EndFunction
 
 Bool Function Playing()
   {Whether any step's scene is running.}
   int i = 0
-  While i < Steps.Length
-    If Steps[i].IsPlaying()
+  While i < StepIds.Length
+    If Step(i).IsPlaying()
       Return True
     EndIf
     i += 1
@@ -123,14 +128,14 @@ Function SceneEnded()
   Said = 0
   CurrentSong = 0
   If Utility.GetCurrentRealTime() - LineStart < MinStep
-    Debug.Trace("TES4Radio|" + LineStart + "|short step|" + Program)
+    Debug.Trace("TES4Radio|" + LineStart + "|short step|" + Step(0))
     Return
   EndIf
   If !OnDemand && !Heard()
     Return
   EndIf
-  If NextStep > 0 && NextStep <= Steps.Length
-    Steps[NextStep - 1].Start()
+  If NextStep > 0 && NextStep <= StepIds.Length
+    Step(NextStep - 1).Start()
   EndIf
 EndFunction
 

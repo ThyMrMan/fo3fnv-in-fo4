@@ -33,6 +33,7 @@ from fo4_import.base.install import FALLOUT4_DIR, file_masters
 from fo4_import.base.vmad import Unsupported, read_entry, read_wstring
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.script import FRAGMENT, declared_properties, prefix, use_prefix
+from script_convert.topic_lookup import named_topics
 from script_convert.atomic_adds import PREFIX as ADD_PREFIX
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.packages.scripts_falloutnv import package_flags
@@ -81,6 +82,7 @@ class Plugin:
         none holds (XDI.esm, which the build only names) is `unread`, its FormIDs taken as defined."""
         names = file_masters(path)
         self.index, self.records, self.defined, self.unread = len(names), {}, set(range(ENGINE_FORMS)), set()
+        self.files = {name.lower(): i for i, name in enumerate(names)}
         for i, name in enumerate(names):
             try:
                 raw = find(name, [FALLOUT4_DIR / 'Data', path.parent, *dirs]).read_bytes()
@@ -113,21 +115,19 @@ class Plugin:
 # ---------------------------------------------------------------------------
 
 def vmad_scripts(sig: bytes, vmad: bytes) -> list:
-    """[(script, {property: FormID})] of a VMAD: attached scripts, and the fragment script of an INFO, PACK or
-    QUST (alias scripts are not read)."""
+    """[(script, {property: FormID}, {property: (kind, value)})] of a VMAD: attached scripts, and the fragment
+    script of an INFO, PACK or QUST (alias scripts are not read)."""
     _, _, count = struct.unpack_from('<hhH', vmad)
     out, pos = [], 6
     for _ in range(count):
-        (name, objects, _), pos = read_entry(vmad, pos)
-        out.append((name, objects))
+        entry, pos = read_entry(vmad, pos)
+        out.append(entry)
     if sig in (b'INFO', b'PACK') and pos < len(vmad):
-        (name, objects, _), _ = read_entry(vmad, pos + 2)
-        out.append((name, objects))
+        out.append(read_entry(vmad, pos + 2)[0])
     elif sig == b'QUST' and pos < len(vmad):
         name, _ = read_wstring(vmad, pos + 3)
         if name:
-            (name, objects, _), _ = read_entry(vmad, pos + 3)
-            out.append((name, objects))
+            out.append(read_entry(vmad, pos + 3)[0])
     return out
 
 
@@ -146,15 +146,18 @@ def fnv_names(export: Path) -> set:
 
 
 def attachments(plugin: Plugin):
-    """(FormID, script, {property: FormID}) of every script a VMAD of the plugin attaches."""
+    """(FormID, script, {property: FormID}) of every script a VMAD of the plugin attaches; a topic the script looks
+    up by id and file (topic_lookup) counts as its property."""
     for fid, (sig, _, subs) in plugin.records.items():
         vmad = dict(subs).get(b'VMAD')
         try:
             attached = vmad_scripts(sig, vmad) if vmad else []
         except (Unsupported, struct.error):
             continue
-        for script, objects in attached:
-            yield fid, script, objects
+        for script, objects, values in attached:
+            topics = {prop: plugin.files.get(file.lower(), plugin.index) << 24 | oid
+                      for prop, (oid, file) in named_topics(values).items()}
+            yield fid, script, {**objects, **topics}
 
 
 def source(scripts: Path, script: str) -> str:

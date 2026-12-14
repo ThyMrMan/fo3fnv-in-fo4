@@ -197,11 +197,12 @@ class Program:
         self.builder.counts['radio programs'] += 1
         host_alias = (HOST_ALIAS, 'Host', host, None, self._display(station), self.speakers.voices())
         names = [self.builder.say.dials.get(step[0], {}).get('EditorID', step[0]) for step in self.steps]
-        values = {'Steps': ('objects', ids), 'StepTopics': ('strings', names)}
+        values = {'StepIds': ('ints', [fid & 0xFFFFFF for fid in ids]),
+                  'StepFile': ('string', self.builder.plugin_file), 'StepTopics': ('strings', names)}
         placed, npc = receivers
         values.update({'OnDemand': ('bool', True)} if self.on_demand else {})
         values.update({'Receivers': ('objects', list(placed))} if placed else {})
-        runner = (PLAYLIST_SCRIPT, {'Program': ids[0], **({'NPCReceiver': npc} if npc else {})}, values)
+        runner = (PLAYLIST_SCRIPT, {'NPCReceiver': npc} if npc else {}, values)
         return [host_alias], [blob for blob, _ in made.values()], scenes, [runner]
 
     def _scene_key(self, step: tuple) -> str:

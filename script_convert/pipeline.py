@@ -68,6 +68,7 @@ from script_convert.say_to_done import (fragment_calls, held_says, say_to_done_h
 from script_convert.scro_refs import (preload_scro_refs, resolve_scro_aliases,
                                       scro_list)
 from script_convert.symbols import form_property, property_declarations, IMPLICIT_NAMES
+from script_convert.topic_lookup import split_topics
 from script_convert.tes5.blocks import Kind, classify
 from tes5_import.base.objectives_falloutnv import objective_script_globals
 from script_convert import anim_store_falloutnv as _anim_store, atomic_adds as _adds
@@ -1391,11 +1392,11 @@ def script_entry(script_name: str, object_props: dict = None,
                   value_props: dict = None) -> bytes:
     """One attached script: its name, flags 0, then its properties (status Edited). An empty array is left
     unset, as the engine rejects one written empty ("cannot be initialized because the value is the incorrect
-    type") and leaves it unset anyway.
+    type") and leaves it unset anyway. A TopicForm fills its property's id and file (topic_lookup).
     See: docs/fork/fo4_pipeline.md#empty-array-properties
     """
-    object_props = object_props or {}
-    value_props = {name: (kind, value) for name, (kind, value) in (value_props or {}).items()
+    object_props, topics = split_topics(object_props or {})
+    value_props = {name: (kind, value) for name, (kind, value) in {**topics, **(value_props or {})}.items()
                    if kind not in ARRAY_KINDS or len(value)}
     out = pack_wstring(script_name) + struct.pack('<BH', 0, len(object_props) + len(value_props))
     for pname, fid in object_props.items():

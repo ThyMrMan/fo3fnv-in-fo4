@@ -6523,6 +6523,48 @@ Three FNV reads dropped out of `&&` guards, so the guard passed early
   Racket lines): reads the `TalkedToPC` helper value
   ([first-meeting greetings](#talked-to-pc)).
 
+## <a id="topic-lookup"></a>Topics are looked up when a line is said (2026-12-14, not yet played)
+
+Fallout 4 holds a quest's topics, lines and scenes only while the quest runs.
+They are loaded from the plugin as the quest starts (`0x673430`, called by
+`0x66a950`, `0x66d470` and `0x681c10`) and dropped when it stops
+(`0x673900`). A first load still has them all, so every property binds; each
+later load drops and reloads only those of running quests. A script property
+naming a topic of any other quest then logs `cannot be bound because <nullptr
+form>` and reads None.
+
+Some came back once their quest ran (`NarratorScript.VEndingIntro`, MQ05's
+`MQ05LiScream`). Others stayed None: in Point Lookout's mansion battle
+`FALLOUT3_DLC04ManMasterSCRIPT` lost Desmond's three lines at the second
+load, DLC04MQ02 started 100 s later, and he said nothing ("cannot speak a
+None topic info"). The narrators of Dead Money's and Old World Blues'
+opening slides lost theirs the same way.
+
+Every property lost in the logs names a quest that is not Start Game Enabled:
+125 topics in the Fallout 3 profile and 200 topics and 4 radio scenes in the
+New Vegas one. Quest flag 0x10, which keeps a quest's topics loaded, is no way
+out: the engine starts every quest that has it with the game (`0x800130`,
+`0x800230`), and Fallout4.esm sets it on 274 quests, always with 0x1.
+
+So a converted script no longer holds a topic. `topic_lookup.topic_property`
+declares `X__Id` and `X__File` (both `Auto Const`), and `X` as a read-only
+property that returns `Game.GetFormFromFile(X__Id, X__File)`, as the
+[walk-up scenes](#walk-up-before-quest) already do; code that uses `X` is
+unchanged. `ObjectScripts.properties` returns such a topic as a `TopicForm`
+(its FormID and the plugin that owns it, a master for a DLC script naming the
+base game's topic), and `script_entry` writes the id and the file for it.
+While the quest is not running the lookup gives None, as before. The topics
+helper scripts hold (`F3NV_CompanionBarks`, `F3NV_PatrolSay`) and every talk
+and chat scene belong to quests that start with the game, so they stay bound.
+
+A radio station's program is the one scene list on a quest that may not run:
+1 in FalloutNV.esm, 3 in Dead Money, 1 in Old World Blues.
+`F3NV_RadioPlaylist` now takes `StepIds` and `StepFile` and looks each step's
+scene up the same way.
+
+Both need a plugin build: a script hotfix alone would find the ids empty, so
+the hotfix [refuses](fo4_hotfix.md#needs-a-build) them.
+
 ## <a id="const-properties"></a>Form properties are Auto Const (built 2026-11-04, not yet played)
 
 Fallout 4 stores an `Auto` property's value in the save once a script
@@ -6658,9 +6700,9 @@ every save load in run 9 (fresh save; run 8 with an older save logged the
 same set, so the save is not the cause). Each is in the plugin, unique, with
 the same fields, group and branch as topics that bind, and the same ids
 resolve once their quest runs: `FNV_CG04Interrogation` is null 2,057 times,
-then the Overseer says it by name after CG04 starts. FO3 says nothing for a
-topic of a quest that is not running either, so these binds lose nothing;
-they are log noise the sweep does not count.
+then the Overseer says it by name after CG04 starts. Not every property
+recovers, though: some lines were lost until scripts
+[looked their topics up](#topic-lookup).
 
 ## <a id="script-casts"></a>DLC scripts that did not compile (fixed 2026-11-04, not yet played)
 

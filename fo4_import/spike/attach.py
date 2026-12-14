@@ -48,6 +48,7 @@ from script_convert.constants import (FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREF
                                       FALLOUT4_SCREEN_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_SWAP_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_USE_WEAPON_PREFIX,
                                       FALLOUT4_WALK_PREFIX, TALKING_LISTS_PROPERTY, papyrus_script_name,
                                       source_names)
+from script_convert.topic_lookup import TopicForm
 
 #: The player reference, which converted scripts name `Player`.
 PLAYER = ('Player', 0x14)
@@ -165,6 +166,7 @@ class ObjectScripts:
         A `TES4Talk_<topic>` scene (TALK_PREFIXES) gets its FormID here, kept in `talks` for the conversation builder;
         material swaps, imagespace modifiers and poses are made on demand (_made). A name matches the build's
         forms ignoring case (SunnyREF is the reference SunnyRef) and under a renamed word's source (source_names).
+        A topic is a TopicForm.
         """
         declared = [(kind, prop) for kind, prop in declared_properties(
             (self.dir / f'{script}.psc').read_text(encoding='utf-8')) if only is None or prop in only]
@@ -176,7 +178,14 @@ class ObjectScripts:
         named = {prop: _first(names[prop], lambda name: self.named_lower().get(name.lower())) for _, prop in declared}
         placed = {prop: _first(names[prop], lambda name: self.unique_actors.get(name.lower()))
                   for kind, prop in declared if _is_reference_type(kind)}
-        return {**props, **talks, **{p: f for found in (made, named, placed) for p, f in found.items() if f}}
+        filled = {**props, **talks, **{p: f for found in (made, named, placed) for p, f in found.items() if f}}
+        topics = {prop for kind, prop in declared if kind == 'Topic'}
+        return {p: TopicForm(f, self._owner(f)) if p in topics else f for p, f in filled.items()}
+
+    def _owner(self, fid: int) -> str:
+        """The name of the plugin that owns `fid`: a master's, else the build's."""
+        masters = self.builder.writer.masters
+        return masters[fid >> 24] if fid >> 24 < len(masters) else self.builder.plugin_file
 
     def named_lower(self) -> dict:
         """`named` keyed by lower-case name (NameMap.lower; read only)."""
