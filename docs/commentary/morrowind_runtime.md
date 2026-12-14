@@ -7,7 +7,7 @@
 MorrowindRuntime: its own source folder and its own DLL, beside the other
 runtimes under `tes_runtime/`, shipping in the same `TESRuntime.zip`. Journal
 stage text, which used to live here, works on every quest and moved to
-TESRuntime: [tes_runtime_journal.md](tes_runtime_journal.md#journal-stage-text).
+TESRuntime: tes_runtime_journal.md.
 
 Morrowind's dialogue, topics and journal run natively in Skyrim by porting
 OpenMW's own dialogue engine and MWScript VM into an SKSE plugin, rather than
@@ -1438,7 +1438,7 @@ Two covers are produced, because they answer different questions. The
 **ported** cover proves the 326 implemented commands really work. The
 **stubbed** cover is the opposite: it deliberately routes the user through the
 45 commands that are registered but do nothing, so the log shows exactly which
-silent no-op broke which stage. See [the audit](../audits/mwscript_opcodes.md#ported).
+silent no-op broke which stage. See the audit.
 
 What the run's log has to carry for any of this to be diagnosable is
 [the next section](#logging-names-the-script).
@@ -1596,7 +1596,7 @@ command families register in a LOOP over a name array with a COMPUTED name
 registrations where there are **487**, and called every dynamic-stat command
 unregistered while it was ported. `tools/script/mwscript_opcode_audit.py` now
 reads both corpora and expands the loops;
-[mwscript_opcodes.md](../audits/mwscript_opcodes.md) is the current table.
+mwscript_opcodes.md is the current table.
 
 ### <a id="opcode-audit-strings"></a>🛑 A quoted string is PROSE, not a call
 
@@ -3152,7 +3152,7 @@ the rest resolve to `Morrowind_ob.esm`, which is why the table is built through
 the LOADED plugins and never from this plugin's export alone.
 
 🛑 **The earlier audit said this was blocked on the export, and it was wrong.**
-`docs/audits/mwscript_opcodes.md` listed 978 `addspell`/`removespell`/
+The opcode audit listed 978 `addspell`/`removespell`/
 `getspell`/`hasspell` sites and 673 effect sites as "no `SPEL.txt` is
 exported". `tes4_export/record_types/morrowind_magic.py` has exported all
 three types for as long as the file has existed. Nothing needed building on

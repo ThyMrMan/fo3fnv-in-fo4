@@ -321,7 +321,7 @@ one copy. See [the menu must render itself](../commentary/morrowind_runtime.md#t
   - NPCs start from their authored record: Oblivion/Nehrim `NPC_` `DATA` attributes (`tes4_export/record_types/actors.py:142`) and `CREA` `DATA` attributes (`:187`); Morrowind from the runtime's existing `ActorDef`.
   - The player starts from the chosen game's race attributes (`RACE` `ATTR`, male/female, `actors.py:370`).
 - **Morrowind:** `script_ops_stats.cpp`'s own `stat|` store moves under this one. The Morrowind runtime reads and writes through TESRuntime, so there is one store and one read.
-- **Player values** are mirrored into TESGameSelect globals (a new hand-assigned block; see [TESGameSelect records](../commentary/tesgameselect.md#records)) so dialogue conditions can read them with `GetGlobalValue` and saves carry them.
+- **Player values** are mirrored into TESGameSelect globals (a new hand-assigned block; see TESGameSelect records) so dialogue conditions can read them with `GetGlobalValue` and saves carry them.
 - **NPC values** live in the TESRuntime co-save. The co-save already exists for the journal: `tes_runtime/tes/journal_log.*`, `plugin.cpp`.
 - **A mid-game install** reconstructs the player's attributes: each skill's gain over its race start counts as increases for its governing attribute, then past level-ups are replayed taking the best three multipliers each time.
 
@@ -413,7 +413,7 @@ Each item names where to look first, following the
 | L5 | Whether actor values 60 and 61 are Skyrim's Fame and Infamy, and whether the engine touches them ([B5](#bug-fame)) | xEdit TES5 actor value enum; a vanilla census of `references/Skyrim.esm` conditions |
 | L6 | Whether `ModActorValue("Level", 1)` levels the player ([B8](#bug-advancepclevel)) | the engine's actor value table; a vanilla census |
 | L7 | Whether Nehrim shows Oblivion's attribute screen after `AdvancePCLevel`; decides whether Nehrim had attribute growth at all | `Oblivion.exe` in the Nehrim install: the command's handler |
-| L8 | Whether TESGameSelect's `TESGS_CurrentGame` is right at every moment the sheet needs it (new game, travel, loading an old save) | `TESGameSelect/scripts/source`; [tesgameselect.md](../commentary/tesgameselect.md) |
+| L8 | Whether TESGameSelect's `TESGS_CurrentGame` is right at every moment the sheet needs it (new game, travel, loading an old save) | `TESGameSelect/scripts/source`; tesgameselect.md |
 | L9 | Adding an entry to the Tween menu, and the default hotkeys | 1.6.1170 TweenMenu; Skyrim's `controlmap.txt` |
 | L10 | The stats window's exact layout and textures | `references/openmw/files/data/mygui/openmw_stats_window.layout`; `Morrowind.bsa` |
 | L11 | How the Morrowind runtime's player and NPC stat reads route through TESRuntime without a load-order dependency between the two DLLs | `tes_runtime/common`; how the DLLs already share code |

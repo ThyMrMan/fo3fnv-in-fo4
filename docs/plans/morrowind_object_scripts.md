@@ -572,7 +572,7 @@ to a local slot and emits a load, not a call.
 
 **Largely DONE.** These shipped once `refs_formid.txt` gave the runtime an id ->
 placed-reference index, since almost all of them name a reference. The current
-audit (`docs/audits/mwscript_opcodes.md`) measures **82 ported commands over
+audit measured **82 ported commands over
 74,322 call sites; 400 stubbed over 14,644** — and 207 of the stubs have zero
 call sites in either corpus, so the real remainder is 193 commands.
 

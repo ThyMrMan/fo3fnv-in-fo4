@@ -5,8 +5,8 @@ Morrowind into Skyrim. These are the working rules that apply only to that
 code, moved here from [CLAUDE.md](../../CLAUDE.md), which holds the rules for
 every change. Read this before you:
 
-- change `tes5_import/`, `asset_convert/`, `script_convert/` or
-  `tes_runtime/` for a Skyrim target;
+- change `tes5_import/`, `asset_convert/` or `script_convert/` for a Skyrim
+  target;
 - change navmesh code, which both targets use ([cache](#shared-navmesh-cache));
 - send a fix upstream ([rule](#upstream)).
 
@@ -50,6 +50,10 @@ ordinary fixes the edit gate is enough.
   to Fallout 4, and the Skyrim-only code is coming out in steps
   ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)). Copy a single
   fix over from the Skyrim fork or upstream when it helps Fallout 4.
+- The Skyrim runtimes (`tes_runtime/`), `game_bridge/`, `TESGameSelect/`,
+  `character_rules/` and `external/openmw/` are gone; the tag
+  [`skyrim-last`](https://github.com/ThyMrMan/fo3fnv-in-fo4/tree/skyrim-last)
+  is the last commit with them.
 - 🛑 **No heuristics in an upstream PR.** Every value must come from a record
   field, mesh data or an engine table. A measured offset, a shape rule or a
   rule that only fits the tested cases does not qualify. A fix shared across
@@ -74,11 +78,6 @@ ordinary fixes the edit gate is enough.
   - Tamriel_Data and TR_Mainland are built in Morroblivion mode. Never convert
     Tribunal.esm or Bloodmoon.esm; a TR export that demands them means the
     wrong mode was picked.
-- **Use the vendored OpenMW (`external/openmw`) instead of hand-rolling what
-  it already does** (e.g. `ESM::InfoOrder` for dialogue order), so our
-  behavior can't drift from OpenMW's. Hand-roll only when calling it would
-  make the code more complex; vendor a missing header from OpenMW's source
-  first.
 
 ## <a id="builds"></a>Which builds a change needs
 

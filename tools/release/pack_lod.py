@@ -6,7 +6,7 @@ folder — meshes/terrain/, textures/terrain/ — so shipping it needs no
 generation, only wrapping.
 
 The archive mirrors what `convert.py --pack-zip-only` produces for a converted
-plugin and what `tools/release/package_start_mod.py` produces for the starter mod:
+plugin:
 output/Finished Mods/<name>.zip with the contents rooted as a Data folder, so a
 user installs it exactly the same way and a mod manager sees the same shape.
 Unlike the plugin zip, this one packs the whole tree rather than a handful of
