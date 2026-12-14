@@ -81,20 +81,24 @@ What we learned still goes in `docs/`; the issue links to it.
 
 ## <a id="commands"></a>Commands
 
+🛑 **Always pass `-R ThyMrMan/fo3fnv-in-fo4`.** Without it `gh` picks the
+`upstream` remote, so the command acts on bryantmh/tes4skyrim, someone else's
+public repo.
+
 Run each through `python tools/validate/safe_run.py`. Write a long body to a
 file in your scratchpad and pass it with `--body-file`.
 
 | To | Run |
 |---|---|
-| See what can be taken | `gh issue list -l status:ready` |
-| See what waits on the user | `gh issue list -l status:needs-you` |
-| See what the next build brings | `gh issue list -l status:merged` |
-| See what to test | `gh issue list -l status:built` |
-| Search everything | `gh issue list --state all --search "<words>"` |
-| Read one | `gh issue view <n> --comments` |
-| Move one | `gh issue edit <n> --remove-label status:ready --add-label status:in-progress` |
-| Open one | `gh issue create --title "<title>" --body-file <file> --label status:lead,fo3,area:combat` |
-| Open the pull request | `gh pr create --base fo4-testing --title "<title>" --body-file <file>` |
+| See what can be taken | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:ready` |
+| See what waits on the user | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:needs-you` |
+| See what the next build brings | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:merged` |
+| See what to test | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 -l status:built` |
+| Search everything | `gh issue list -R ThyMrMan/fo3fnv-in-fo4 --state all --search "<words>"` |
+| Read one | `gh issue view -R ThyMrMan/fo3fnv-in-fo4 <n> --comments` |
+| Move one | `gh issue edit -R ThyMrMan/fo3fnv-in-fo4 <n> --remove-label status:ready --add-label status:in-progress` |
+| Open one | `gh issue create -R ThyMrMan/fo3fnv-in-fo4 --title "<title>" --body-file <file> --label status:lead,fo3,area:combat` |
+| Open the pull request | `gh pr create -R ThyMrMan/fo3fnv-in-fo4 --base fo4-testing --title "<title>" --body-file <file>` |
 
 Start the body from
 [the work template](../../.github/ISSUE_TEMPLATE/work.md). An issue moved from
