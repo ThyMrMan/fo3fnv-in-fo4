@@ -7,12 +7,14 @@ load, and a line cannot name a quest the build leaves out. So every quest
 variable a package or line condition tests gets a global
 (`TES4QVar_<quest>_<variable>`): each converted write of the variable also
 sets the global, and the converted condition reads the global. An unset
-global reads 0, as FNV reads a variable of a quest that has not run.
+global reads 0, as FNV reads a variable of a quest that has not run. Only a
+variable a package tests re-evaluates nearby actors when it changes.
 
 See: docs/fork/fo4_pipeline.md#packages
 """
 
 import struct
+from typing import NamedTuple
 
 from script_convert.atomic_adds import rewritten
 from script_convert.trace_points import global_line
@@ -20,8 +22,14 @@ from script_convert.emit.expr import emit_source
 from tes5_import.base.conditions import GET_QUEST_VARIABLE
 
 PREFIX = 'TES4QVar_'
-#: (quest or quest script EditorID lower, variable lower) -> mirror global: this worker's quest_var_mirrors().
+#: (quest or quest script EditorID lower, variable lower) -> Mirror: this worker's quest_var_mirrors().
 GLOBALS = {}
+
+
+class Mirror(NamedTuple):
+    """A quest variable's mirror global, and whether a package tests it (else only lines do)."""
+    name: str
+    in_package: bool
 
 
 def quest_var_global_name(quest_edid: str, variable: str) -> str:
@@ -40,11 +48,11 @@ def mirrored(conv, stmt, target: str, line: str) -> str:
         return line
     parts = emit_source(stmt.target).lower().split('.')
     key = tuple(parts) if len(parts) == 2 else ((conv.sc.edid or '').lower(), parts[0])
-    name = GLOBALS.get(key)
-    if not name:
+    mirror = GLOBALS.get(key)
+    if not mirror:
         return line
-    conv.sc.property_refs.setdefault(name, 'GlobalVariable')
-    return f'{line}\n  {global_line(name, target)}'
+    conv.sc.property_refs.setdefault(mirror.name, 'GlobalVariable')
+    return f'{line}\n  {global_line(*mirror, target)}'
 
 
 def tested_quest_vars(recs) -> set:
@@ -61,21 +69,21 @@ def tested_quest_vars(recs) -> set:
 
 
 def quest_var_mirrors(by_type: dict, script_vars: dict) -> dict:
-    """{(quest EditorID or its script's, lower; variable lower): global name} of every variable a package or a
-    line tests.
+    """{(quest EditorID or its script's, lower; variable lower): Mirror} of every variable a package or a line
+    tests.
 
     `script_vars` is {quest FormID low 24: {variable index: name}} (pipeline.build_quest_script_vars).
     """
     scripts = {int(r['FormID'], 16) & 0xFFFFFF: r.get('EditorID', '') for r in by_type.get('SCPT', ())}
     quests = {int(q['FormID'], 16) & 0xFFFFFF: q for q in by_type.get('QUST', ()) if q.get('EditorID')}
-    out = {}
-    for quest, index in sorted(tested_quest_vars([*by_type.get('PACK', ()), *by_type.get('INFO', ())])):
+    out, in_packages = {}, tested_quest_vars(by_type.get('PACK', ()))
+    for quest, index in sorted(in_packages | tested_quest_vars(by_type.get('INFO', ()))):
         rec, variable = quests.get(quest), script_vars.get(quest, {}).get(index)
         if rec is None or variable is None:
             continue
-        name = quest_var_global_name(rec['EditorID'], variable)
-        out[(rec['EditorID'].lower(), variable.lower())] = name
+        mirror = Mirror(quest_var_global_name(rec['EditorID'], variable), (quest, index) in in_packages)
+        out[(rec['EditorID'].lower(), variable.lower())] = mirror
         script = scripts.get(int(rec.get('SCRI', '0'), 16) & 0xFFFFFF)
         if script:
-            out[(script.lower(), variable.lower())] = name
+            out[(script.lower(), variable.lower())] = mirror
     return out
