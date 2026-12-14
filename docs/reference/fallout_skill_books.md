@@ -18,7 +18,7 @@ from the activate / equip switch, BOOK case (`actor.cpp:57981–57995`) ✔:
 | Skill from BOOK Teaches (0xFF: none) | ✔ |
 | **Points = fBookPerkBonus, FalloutNV.esm 3 (exe 1); FO3 has no such setting: its read handler hard-codes 1** (0x73cea0); then perk entry 11 (Comprehension: Add 1, the only such perk in either game) | ✔ |
 | `ModActorValue` on the skill: permanent, the modifier not the base ◇ | ✔ call |
-| **Refused in combat** ("You cannot read a book during combat!"); the book is kept | ✔ |
+| **Refused in combat** ("You cannot read a book during combat!"), in FO3 too (0x73cea0); the book is kept | ✔ |
 | Skipped at a base value of 200 or more ◇ (staging unit); books can push past 100 | ◇ |
 | Used up only when read; "%s increased by %d"; misc stat Books Read (FO3 stat 0xf, beside Locks Picked 4 and Computers Hacked 5) | ✔ |
 | No tie to level-up points or Educated | ◇ |
@@ -35,19 +35,15 @@ Comprehension: +10 for 60 s, +10 for 180 s (Retention), +20 for 60 s
 | Rule | Ours |
 |---|---|
 | Books | `spike/readables.py`: VMAD on `F3NV_SkillBook` with the skill, points and the entry-11 perks; 17 FNV, 16 FO3 books |
-| **Points** | **the plugin's fBookPerkBonus, else 3.0** (`readables.py:61`) ✔: **FO3 books give 3 (4), FO3's 1 (2)**; FNV DLCs come out right only because the fallback equals FalloutNV.esm's value |
-| Script | `F3NV_SkillBook.OnRead`: adds the points, removes one copy; **no combat refusal, no cap, no message** |
+| Points | fBookPerkBonus through the masters, else 1 (`export_index.setting`): FNV 3, FO3 1 ✔ |
+| Script | `F3NV_SkillBook.OnRead`: refuses in combat and keeps the book; else adds the points, counts, shows "Speech increased by 3" under the source's skill name, closes the page and removes one copy (in code 2026-12-14, not built or played). No cap at a base of 200 |
 | Magazines | `consumable_effects.py`: Increase Skill → a FortifyStrength copy on the skill, HasPerk conditions kept: all four variants match ✔ |
-| Books Read stat | not incremented ◇ (the challenge may never count our books) |
+| Books Read stat | FO4's `Skill Books Read`, the one our [challenges](../fork/fo4_pipeline.md#challenges) count. The engine raises it (0xc516a0) only for a book with its magazine keyword, and shows it in the Pip-Boy as Magazines Found ✔ |
+| Page | Neither game shows one; FO4 opens its BookMenu. The script closes it with the message its own Cancel sends (0x1033ab0). A book refused where it lies keeps its page, so Take still works |
 
-## Summary for the run session
+## What still differs
 
-1. **FO3 skill books give 3 points (FO3: 1).** Fallback in `readables.py:61`
-   should be the exe default 1.0, read from the masters' GMST first (a DLC
-   has none of its own).
-2. Reading in combat works in ours; FNV refuses and keeps the book.
-3. No "Speech increased by 3" message, no Books Read count.
-4. Magazines need nothing. `fo4_spikes.md` (HasPerk read as without the perk)
-   is stale; `fo4_pipeline.md` has the current rule.
-5. Changes to `script_convert/static_scripts/` rebuild `--scripts-only` for
-   every masterless plugin.
+1. A skill book activated in the world is read there; FO3/FNV only take it,
+   and read it from the Pip-Boy.
+2. The message shows on the HUD, so after a read from the Pip-Boy it waits
+   until that closes ◇.
