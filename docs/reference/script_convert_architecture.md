@@ -622,6 +622,15 @@ instead of the scratchpad. Gating does not need the repo root, because it hashes
 files by absolute path. A command that `cd`s away and still uses repo-relative
 paths now fails with "file not found" instead of writing into the repo.
 
+#### The wrapper loads its own checkout
+
+The repo is pip-installed editable from one checkout, so in a git worktree
+`python tools/x/y.py` imported `tools.*` and `core.*` from that other checkout:
+the link checker read the worktree's docs against the main checkout's code and
+reported 21 links broken that were not. `safe_run.py` puts its own checkout
+first on `PYTHONPATH`, and the edit hook starts its checkers with `-m` from the
+repo root, so each worktree runs its own code.
+
 #### Every command runs inside the wrapper
 
 The hook used to pass any command whose text contained the wrapper's path, so in

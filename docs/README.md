@@ -89,6 +89,7 @@ What a format or contract IS. Stable; no dates, no status.
 | [fallout_music.md](reference/fallout_music.md) | Music types, media location controllers and sets, combat music triggers, day and night, cell and worldspace music in FO3/FNV against Fallout 4; what our converter does |
 | [fallout_weather.md](reference/fallout_weather.md) | Weather picks, volatility and transitions, climate and region lists, weather classes and script overrides in FO3/FNV against Fallout 4 and its rad storms; what our converter does |
 | [havok_contact_hook.md](reference/havok_contact_hook.md) | **Skyrim (inherited).** The engine's contact callback: classes, slot 8, stable IDs |
+| [inherited_converter_rules.md](reference/inherited_converter_rules.md) | **Skyrim (inherited).** Working rules for the Skyrim converter, moved out of CLAUDE.md: game modes, build stages, installs, sources, assets, the navmesh cache, upstream PRs |
 | [item_swap_table.md](reference/item_swap_table.md) | **Skyrim (inherited).** Oblivion → Skyrim Item Swap Table (MISC + Ingredients/Food) |
 | [morrowind_dialogue_format.md](reference/morrowind_dialogue_format.md) | **Skyrim (inherited).** TES3 DIAL/INFO export vocabulary the Morrowind runtime reads |
 | [navmesh_engine_contracts.md](reference/navmesh_engine_contracts.md) | **Partly Skyrim (inherited).** How the pathfinder reads NVNM: neighbour slots, point lookup, lookup grid, clearance |

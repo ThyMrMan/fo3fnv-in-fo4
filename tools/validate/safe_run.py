@@ -21,8 +21,10 @@ import os
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(
-    os.path.dirname(os.path.abspath(__file__)))))
+#: This checkout, which a worktree must load ahead of the pip-installed one.
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+sys.path.insert(0, ROOT)
 
 from tools.validate import code_rules as CR
 
@@ -76,11 +78,20 @@ def gate_paths(paths: list) -> int:
     return worst
 
 
+def child_env() -> dict:
+    """The environment with this checkout first on the child's Python path.
+
+    See: docs/reference/script_convert_architecture.md#the-wrapper-loads-its-own-checkout
+    """
+    paths = [ROOT, os.environ.get('PYTHONPATH')]
+    return {**os.environ, 'PYTHONPATH': os.pathsep.join(filter(None, paths))}
+
+
 def run(spawn) -> int:
     """The child's exit code; NOT_FOUND, with a hint, for a missing program."""
     args, shell = spawn
     try:
-        return subprocess.run(args, shell=shell).returncode
+        return subprocess.run(args, shell=shell, env=child_env()).returncode
     except FileNotFoundError:
         print('safe_run: no program %r -- a shell builtin, pipe or chain '
               'needs -c "<command>"' % args[0], file=sys.stderr)
