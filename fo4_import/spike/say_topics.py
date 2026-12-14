@@ -40,7 +40,7 @@ from fo4_import.spike.reputation import KARMA_KEY, SLOT_KEY as REPUTATION_KEY
 from tes5_import.record_types.reputation_falloutnv import KARMA_AV
 from fo4_import.pipeline.export_index import Layered, export_masters, export_records, master_records, own_records
 from script_convert.constants import FALLOUT4_HELPER_SAY_TARGET_KEYWORD, papyrus_script_name, safe_property_name
-from fo4_import.spike.script import FRAGMENT, record_name
+from fo4_import.spike.script import FRAGMENT, prefix, record_name
 from tes5_import.base.conditions_falloutnv import OBJECTIVE_FUNCS
 
 #: FNV DIAL type of the topics scripts Say: Conversation; of player topics (Topic).

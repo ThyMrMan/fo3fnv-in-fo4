@@ -1,7 +1,7 @@
 """Converted script names of records without one of their own (script_convert.record_names): add-ons never share one."""
 import pytest
 
-from fo4_import.spike import script as spike_script
+from fo4_import.spike import say_topics, script as spike_script
 from script_convert import package_fragments, record_names, target
 from script_convert.constants import PAPYRUS_MAX_SCRIPT_NAME
 from script_convert.record_names import record_script
@@ -56,3 +56,15 @@ def test_the_converter_and_the_build_name_one_record_alike(tmp_path, monkeypatch
     spike_script.use_prefix(export)
     built = spike_script.record_name(spike_script.PACKAGE, '0100e16c')
     assert package_fragments.package_fragment_name('0100E16C') == built == 'FALLOUT3_PF__00E16C_PointLookout'
+
+
+def test_a_quests_variables_name_its_converted_script(tmp_path, monkeypatch):
+    """GetQuestVariable finds the quest's script under the game's prefix, by its variable's converted name."""
+    records = {'SCPT': [{'FormID': '00001000', 'EditorID': 'MS03Script', 'Variable[0].Index': '1',
+                         'Variable[0].Name': 'foodCount'}],
+               'QUST': [{'FormID': '00002000', 'SCRI': '00001000'}]}
+    monkeypatch.setattr(say_topics, 'export_records', lambda folder, sig: records.get(sig, []))
+    monkeypatch.setitem(spike_script._PREFIX, 'run', '')
+    spike_script.use_prefix(tmp_path / 'Fallout3.esm')
+    name, variables = say_topics.script_vars(tmp_path)[0x2000]
+    assert name == spike_script.prefix() + 'MS03Script' and variables[1].lower().startswith('foodcount')
