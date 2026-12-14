@@ -59,12 +59,20 @@ ABSENT = (('dead', 'GetDead'), ('disabled', 'GetDisabled'))
 SENTENCES = ((' is not in combat', 0.0), (' is in combat', 1.0),
              (' is not in dialogue state', 0.0), (' is in dialogue state', 1.0),
              ('PC is not an enemy of this faction', 0.0), ('PC Is an Enemy of the faction', 1.0))
+#: What GetDetected prints: its answer (Fallout4.exe 0x59ba80) is yes when the sight or the sound value is above 0.
+DETECTED = re.compile(r'>> visual (-?\d+) sound (-?\d+)')
+#: The number a query prints right after `>>`.
+NUMBER = re.compile(r'>>\s*(-?\d+(?:\.\d+)?)')
 
 
 def console_value(said: str):
-    """A console answer's number after `>>`, or its sentence's (SENTENCES); None."""
-    if '>>' in said:
-        return float(said.rsplit('>>', 1)[1].split()[0])
+    """A console answer's number (the last NUMBER), GetDetected's 0 or 1 (DETECTED), or its sentence's (SENTENCES);
+    None."""
+    seen, numbers = DETECTED.search(said), NUMBER.findall(said)
+    if seen:
+        return float(max(map(int, seen.groups())) > 0)
+    if numbers:
+        return float(numbers[-1])
     return next((value for words, value in SENTENCES if words in said), None)
 
 

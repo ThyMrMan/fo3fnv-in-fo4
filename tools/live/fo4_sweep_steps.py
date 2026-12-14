@@ -30,8 +30,8 @@ from tools.validate.preflight.log_triage import classify, strip_stamp
 CONVERTED = ('FALLOUTNV_', 'FALLOUT3_', 'F3NV_', 'TES4Polyfill', 'TES4_')
 #: Seconds `errors` waits by default for the log to catch up before it reads.
 SETTLE_SECONDS = 1.0
-#: Seconds a `load` has to finish loading the save (the test DLL's `loads` count rises).
-LOAD_START_SECONDS = 120
+#: Seconds a `load` has to finish; at the main menu New Vegas first takes 130 s to load its data.
+LOAD_START_SECONDS = 300
 #: Seconds before a `load` the game has not taken is queued again (a script's autosave can drop the queued load).
 LOAD_REQUEUE_SECONDS = 30
 #: Seconds after a load whose errors are the save's background (start-up, other quests' timers), not the case's.

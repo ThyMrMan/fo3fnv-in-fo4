@@ -393,7 +393,11 @@ def test_no_prompt_holds_the_words():
 
 @pytest.mark.parametrize('said, value', [('PC Is an Enemy of the faction.', 1.0),
                                          ('PC is not an enemy of this faction.', 0.0),
-                                         ('GetActorValue Health >> 520.00', 520.0), ('nothing here', None)])
+                                         ('GetActorValue Health >> 520.00', 520.0), ('nothing here', None),
+                                         ('GetDetected >> visual 35 sound -20 and light value 50', 1.0),
+                                         ('GetDetected >> visual 0 sound 12 and light value 0', 1.0),
+                                         ('GetDetected >> visual 0 sound -7 and light value 90', 0.0),
+                                         ('GetCombatTarget >> (00000014)', None)])
 def test_console_value_reads_numbers_and_sentences(said, value):
-    """A number after >>, or a known sentence (GetPCEnemyofFaction's); else None."""
+    """A number after >>, GetDetected's answer, or a known sentence; else None."""
     assert talk.console_value(said) == value
