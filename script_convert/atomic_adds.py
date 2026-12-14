@@ -122,8 +122,8 @@ def adders(conv, mirrors: dict) -> list:
                 f'  {var} = {SUM}', value_line(var)]
         mirror = mirrors.get((edid, var))
         if mirror:
-            conv.sc.property_refs.setdefault(mirror, 'GlobalVariable')
-            out.append(f'  {global_line(mirror, SUM)}')
+            conv.sc.property_refs.setdefault(mirror.name, 'GlobalVariable')
+            out.append(f'  {global_line(*mirror, SUM)}')
         out += [f'  Return {SUM}', 'EndFunction', '']
     return out
 

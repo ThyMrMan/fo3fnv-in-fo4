@@ -591,16 +591,24 @@ Function TraceValue(ScriptObject akOwner, String asVar, Float afValue) Global
 EndFunction
 
 ; fallout4: new
-Function SetMirror(GlobalVariable akGlobal, Float afValue) Global
-  {A converted write of a quest variable's mirror global: when the value changes it is set and traced, and the actors near the player re-evaluate their packages, whose conditions may read it (FNV re-checks packages as they run; FO4 on EvaluatePackage).}
+Bool Function SetLineMirror(GlobalVariable akGlobal, Float afValue) Global
+  {A converted write of the mirror global of a quest variable only lines test: when the value changes it is set and traced. True when it changed. No package reads it, so no actor re-evaluates: that would end a creature's warning (its temporary Guard package) and start it over.}
   If !akGlobal || akGlobal.GetValue() == afValue
-    Return
+    Return False
   EndIf
   akGlobal.SetValue(afValue)
   If Tracing()
     TraceWrite("global", "" + akGlobal + "|" + akGlobal.GetValue())
   EndIf
-  Utility.CallGlobalFunctionNoWait("TES4Polyfill", "EvaluateNearby", new Var[0])
+  Return True
+EndFunction
+
+; fallout4: new
+Function SetMirror(GlobalVariable akGlobal, Float afValue) Global
+  {SetLineMirror of a quest variable a package tests: when it changes, the actors near the player re-evaluate their packages, whose conditions may read it, instead of waiting for their next check (fEvaluatePackageTimer, 15 s).}
+  If SetLineMirror(akGlobal, afValue)
+    Utility.CallGlobalFunctionNoWait("TES4Polyfill", "EvaluateNearby", new Var[0])
+  EndIf
 EndFunction
 
 ; fallout4: new

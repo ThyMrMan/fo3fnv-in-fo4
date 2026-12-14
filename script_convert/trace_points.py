@@ -151,9 +151,10 @@ def _opened(lines: list, added: dict, opened: dict) -> list:
     return lines
 
 
-def global_line(name: str, value: str) -> str:
-    """Write `value` to mirror global `name` (FO4: traced, packages re-checked)."""
-    return f'TES4Polyfill.SetMirror({name}, {value})' if is_fallout4() else f'{name}.SetValue({value})'
+def global_line(name: str, in_package: bool, value: str) -> str:
+    """Write `value` to mirror global `name`; FO4 re-checks packages `in_package`."""
+    setter = 'SetMirror' if in_package else 'SetLineMirror'
+    return f'TES4Polyfill.{setter}({name}, {value})' if is_fallout4() else f'{name}.SetValue({value})'
 
 
 def value_line(var: str) -> str:
