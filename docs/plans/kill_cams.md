@@ -1,6 +1,6 @@
 # Kill cams and killmoves for converted weapons
 
-Design only; status is in the [roadmap](ROADMAP.md#stability).
+Design only; status is in the [roadmap](../fork/ROADMAP.md#stability).
 
 **Target: the Skyrim converter only.** Everything below is about Skyrim:
 `Skyrim.esm`'s killmove idles, Skyrim's kill cam settings, SKSE and the
@@ -55,7 +55,7 @@ UESP and the 1.6.1170 exe before building.
 
 Game settings are global. A GMST record in a converted plugin would apply to
 every world in the all-worlds profile, so per-game control has to happen at
-run time ([both profiles](ROADMAP.md); no base-game overrides).
+run time ([both profiles](../fork/ROADMAP.md); no base-game overrides).
 
 ## <a id="options"></a>Options
 

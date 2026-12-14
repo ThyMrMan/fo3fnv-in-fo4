@@ -24,11 +24,11 @@ because they change the same generated code.
 
 | Issue-plan row | Size | Doc |
 |---|---|---|
-| [Unconverted script functions](fo4_issue_plan.md#large) | L | [not built](script_markers.md#not-built) |
-| [Scripts waiting on object animations](fo4_issue_plan.md#medium) | M | [census](fo4_idles.md#census) |
-| [Companion status barks (91)](fo4_issue_plan.md#medium) | M | [barks](fo4_pipeline.md#companion-barks) |
-| [Crime infamy](fo4_issue_plan.md#medium) | M | [standings](fo4_pipeline.md#standings) |
-| [Papyrus cost 2 to 4](fo4_issue_plan.md#medium) | M | [performance](performance.md#papyrus) |
+| [Unconverted script functions](done/fo4_issue_plan.md#large) | L | [not built](script_markers.md#not-built) |
+| [Scripts waiting on object animations](done/fo4_issue_plan.md#medium) | M | [census](fo4_idles.md#census) |
+| [Companion status barks (91)](done/fo4_issue_plan.md#medium) | M | [barks](fo4_pipeline.md#companion-barks) |
+| [Crime infamy](done/fo4_issue_plan.md#medium) | M | [standings](fo4_pipeline.md#standings) |
+| [Papyrus cost 2 to 4](done/fo4_issue_plan.md#medium) | M | [performance](performance.md#papyrus) |
 
 ## <a id="exists"></a>2. What exists
 

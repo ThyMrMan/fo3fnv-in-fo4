@@ -3,7 +3,7 @@
 What converted items, armor, weapons and projectiles still inherit from the
 Fallout 4 record they are copied from, and how to measure and fix it field by
 field. Design only: building any phase needs the go-ahead. Status lives in
-[ROADMAP](ROADMAP.md) only.
+[ROADMAP](../fork/ROADMAP.md) only.
 
 **Since written (checked 2026-11-28):** phases 1 and 3 were built another
 way on 2026-11-10 (commit `a73fd8ec`): `Equipment._enchant` drops every
@@ -11,7 +11,7 @@ template's EITM on an armor copy (counted `ARMO template enchantment
 dropped`) and writes FNV's own DR and armor effects as one enchantment;
 `_resist` is gone. The per-signature leftover check (phase 2) is not built;
 `stand_in_fields` still covers NPC_ only. Phase 6 is superseded by the
-[outfit rework plan](fo4_outfit_rework_plan.md). Section 2 describes the
+[outfit rework plan](../fork/fo4_outfit_rework_plan.md). Section 2 describes the
 code of 2026-11-08.
 
 ## Contents
@@ -32,14 +32,14 @@ what each converted record still inherits. The fixes then go field by field.
 
 | Issue-plan row | Size | Doc |
 |---|---|---|
-| Aid item and armor models | M | [drift](fo4_drift.md#recorded) |
-| Stand-in clothing bonuses | M | [damage threshold](fo4_pipeline.md#damage-threshold) |
-| Outfits on FO4's body | M | [human clothing](fo4_build_next.md#human-clothing) |
-| Projectile looks and sounds | L | [projectile copies](fo4_pipeline.md#projectile-copies) |
-| Body choice: CBBE and BodySlide | L | [body plan](fo4_bodies_cbbe.md), kept as is |
+| Aid item and armor models | M | [drift](../fork/fo4_drift.md#recorded) |
+| Stand-in clothing bonuses | M | [damage threshold](../fork/fo4_pipeline.md#damage-threshold) |
+| Outfits on FO4's body | M | [human clothing](../fork/fo4_build_next.md#human-clothing) |
+| Projectile looks and sounds | L | [projectile copies](../fork/fo4_pipeline.md#projectile-copies) |
+| Body choice: CBBE and BodySlide | L | [body plan](../fork/fo4_bodies_cbbe.md), kept as is |
 
-The rows come from the [issue plan](fo4_issue_plan.md#medium) and its
-[large](fo4_issue_plan.md#large) section.
+The rows come from the [issue plan](../fork/done/fo4_issue_plan.md#medium) and its
+[large](../fork/done/fo4_issue_plan.md#large) section.
 
 ## <a id="exists"></a>2. What exists
 
@@ -53,7 +53,7 @@ with a value that survived. It raises ValueError on a field with no mark.
 `stand-in leftover <mark> <tag>`. It runs in the `Creatures` writers
 (`creatures.py`, four call sites) and `Npcs._template_actor` (`npcs.py`).
 Tests: `tests/test_fo4_stand_in_fields.py`. The marks and their reasons are
-in the [leftover check](fo4_creature_audit.md#leftover-check).
+in the [leftover check](../fork/fo4_creature_audit.md#leftover-check).
 
 **Armor and weapons.** `fo4_import/spike/equipment.py`:
 - `Equipment._copy` copies the template's subrecords, replaces those it is
@@ -146,7 +146,7 @@ clothing; MODL and MOD2 on `item` and template-model pieces; PROJ models,
 lights and sounds. The list gives each row its measured size and closes it
 when the count reaches zero. Outfit fit and CBBE are mesh data, not record
 fields. The list only names which addons wear FO4-weighted meshes; their
-measure is edge stretch, as in [human clothing](fo4_build_next.md#human-clothing).
+measure is edge stretch, as in [human clothing](../fork/fo4_build_next.md#human-clothing).
 
 ### <a id="dll"></a>DLL decisions
 
@@ -177,7 +177,7 @@ None. Every row is record or mesh data the engine reads as written.
    - Depends on: phase 1. How FNV's 186 effects map to FO4 actor values is
      not yet known.
 4. **Projectile looks and sounds (M).** Built 2026-11-30, not played, but for
-   muzzle flashes and flight sounds ([as built](fo4_pipeline.md#projectile-looks)). On each PROJ copy: FNV's model
+   muzzle flashes and flight sounds ([as built](../fork/fo4_pipeline.md#projectile-looks)). On each PROJ copy: FNV's model
    through `CellBuilder.mesh` and `with_model`, its muzzle flash model,
    lights through the cell's LIGH conversion, its sound through
    `Sounds.descriptor`. Per stand-in type, as phase 2's list shows; a
@@ -187,8 +187,8 @@ None. Every row is record or mesh data the engine reads as written.
      look and sound like FNV's.
    - Depends on: phase 2.
 5. **Aid items and the last armor models (M).** Built 2026-11-30, not played
-   ([aid items](fo4_replacements.md#engine-items),
-   [armor](fo4_replacements.md#ground-models)). For each `item` row:
+   ([aid items](../fork/fo4_replacements.md#engine-items),
+   [armor](../fork/fo4_replacements.md#ground-models)). For each `item` row:
    census what Fallout4.esm ties to the record (perks, form lists, scripts,
    the stimpak keyword). Where nothing would break, move it to FNV's own
    record; where it would, a `stats` copy on FNV's model. Pieces left on
@@ -197,13 +197,13 @@ None. Every row is record or mesh data the engine reads as written.
      heals, Med-X works, and both show FNV's models.
    - Depends on: phase 2. See [open questions](#questions).
 6. **Outfit fit (M).** Steps 1 to 3 of
-   [human clothing](fo4_build_next.md#human-clothing): FNV's own weights,
+   [human clothing](../fork/fo4_build_next.md#human-clothing): FNV's own weights,
    sharing `creature._targets` with the super mutants; the wrist taper;
    dismemberment segments. Step 1 is played on its own.
    - Check: edge stretch with an arm raised and a leg forward on the dress,
      `BountyHunterDuster`, leather armor and a vault suit, old against new.
    - Depends on: nothing in this plan; can run beside phases 2 to 5.
-7. **Body choice (L).** The [body plan](fo4_bodies_cbbe.md#plan), unchanged.
+7. **Body choice (L).** The [body plan](../fork/fo4_bodies_cbbe.md#plan), unchanged.
    - Depends on: phase 6 step 1, as that plan says.
 
 ## <a id="play-test"></a>5. What the play test should tell us first
@@ -226,9 +226,9 @@ None. Every row is record or mesh data the engine reads as written.
   kept as a feature? This plan drops it.
 - Which Fallout4.esm systems name the Stimpak and the other `item` aid
   records directly, rather than by keyword? Answered 2026-11-30: default
-  objects ([engine items](fo4_replacements.md#engine-items)).
+  objects ([engine items](../fork/fo4_replacements.md#engine-items)).
 - Do FNV models render on FO4's hitscan beam projectiles? They stretch by a
-  node named `BeamEnd` ([beams](fo4_pipeline.md#projectile-looks)); not played.
+  node named `BeamEnd` ([beams](../fork/fo4_pipeline.md#projectile-looks)); not played.
 - The status page says "many aid items" show FO4 models; the table names 7.
   Phase 2's list settles the count.
 - Should the three weapon template enchantments (the Alien Blaster's

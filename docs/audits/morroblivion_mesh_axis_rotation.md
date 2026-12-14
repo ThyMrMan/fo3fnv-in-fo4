@@ -1,6 +1,6 @@
 # Morroblivion's hand-authored placement fixes (2026-09-17)
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Morroblivion audit), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (a Morroblivion audit), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 The original Morroblivion converter shipped meshes on the wrong axis, re-seated
 others, and in places repointed a record at a different object outright. It then

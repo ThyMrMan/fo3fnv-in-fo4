@@ -387,7 +387,7 @@ Two additions from today:
 
 ## <a id="l1"></a>Layer 1: the stage sweep
 
-This is the [autoplay plan's quest check](fo4_autoplay.md#check-quests), moved
+This is the [autoplay plan's quest check](../plans/fo4_autoplay.md#check-quests), moved
 onto the test instance and the case runner. For each quest group, from its
 start save (S3):
 
@@ -693,7 +693,7 @@ menu already (`fo4_story_talk`: `talk`, `choose`, `heard`, `bye`), but only
 along a route to a quest stage: 299 of New Vegas's 643 reached stages. A
 sweep over every speaker would open each menu, read its options, and try each
 in turn: an option that answers nothing, the wrong line or a line cut short,
-a menu that never closes. [The autoplay plan](fo4_autoplay.md#check-dialogue)
+a menu that never closes. [The autoplay plan](../plans/fo4_autoplay.md#check-dialogue)
 has the design. The offline twin is a fresh-state list of each speaker's
 options from the records of both games (the links audit checks the pieces,
 not a whole menu); it needs no game, so it goes first, and its result is the

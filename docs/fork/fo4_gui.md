@@ -80,8 +80,7 @@ what exists. Not played in game yet.
 ## <a id="app-shape"></a>App shape
 
 - **Files:** a new launcher `fo4_app.py` and a package `fo4_import/app/`. The
-  inherited `gui.py` and `core/gui/` stay untouched, because they conflict on
-  every merge from `standalone`.
+  inherited `gui.py` and `core/gui/` are the Skyrim converter's app.
 - **Toolkit: PySide6 (Qt 6).** It uses the LGPL and ships unmodified pip
   wheels for Windows, macOS and Linux, which is fine for an MIT tool. Why it
   replaces tkinter here:

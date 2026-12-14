@@ -1,6 +1,6 @@
 # Skyrim ↔ Oblivion Creature Equivalence Map
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion creatures mapped to Skyrim races), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion creatures mapped to Skyrim races), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Close-to-exact matches only.** A row exists here only when the Skyrim race is
 the *same creature* — same body plan, same locomotion class, same combat idiom —
@@ -106,7 +106,7 @@ equivalent for animation donation, keyword assignment, and sound routing.
 | `bear` | Black / Brown Bear | `BearBlackRace` / `BearBrownRace` | `000131E8` / `000131E7` | Direct color-for-color match. `BearSnowRace` `000131E9` has no Oblivion counterpart. |
 | `dog` | Dog | `DogRace` | `000131EE` | Same quadruped canine rig; Skyrim's dog is the pipeline's template creature. |
 | `dog` | Wolf / Timber Wolf | `WolfRace` | `0001320A` | Oblivion shares one folder for dog+wolf; Skyrim splits them. Match is per-CREA, not per-folder. |
-| `horse` | Horse (all coats) | `HorseRace` | `000131FD` | Same rig, same mount role. See [horse_rideability_plan.md](../plans/horse_rideability.md). |
+| `horse` | Horse (all coats) | `HorseRace` | `000131FD` | Same rig, same mount role. |
 | `deer` | Deer Buck / Doe | `DeerRace` | `000CF89B` | `DeerRace` is the true match. `ElkRace` `000131ED` is the *antlered male* and is a closer visual fit for Buck specifically. |
 | `mudcrab` | Mud Crab | `MudcrabRace` | `000BA545` | Same creature, same name, both games. |
 | `slaughterfish` | Slaughterfish | `SlaughterfishRace` | `00013203` | Same creature, same name, both games. |

@@ -1,6 +1,6 @@
 # MWScript opcodes in MorrowindRuntime
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind runtime in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind runtime in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Tool:** `python tools/script/mwscript_opcode_audit.py --export "export/Tamriel Rebuilt 25.08.12" --markdown <this file>`
 

@@ -1,6 +1,6 @@
 # asset_convert/nif/magic_art.py - spell effect meshes
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim spell art), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim spell art), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Code:** `asset_convert/nif/magic_art.py`, `asset_convert/asset_pipeline.py` (`_split_magic_art`), `tes5_import/record_types/magic_art.py`
 

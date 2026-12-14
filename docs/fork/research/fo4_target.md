@@ -277,7 +277,7 @@ is:
 
 **What a required dependency costs:**
 
-1. **Setup without hand work** ([standalone play](../standalone_play.md)).
+1. **Setup without hand work.**
    Nexus files can't be fetched automatically for most users, and these
    authors forbid re-uploading. Each dependency is a manual download outside
    the converter, and the portable package can't be self-contained. XDI is
@@ -772,9 +772,9 @@ reviewed through the GitHub API, without cloning.
    one all-worlds profile, and that FO3 + FNV share an FO4 one instead.
 2. **Where the work lives.** Decided 2026-10-05: a separate repo,
    [fo3fnv-in-fo4](https://github.com/ThyMrMan/fo3fnv-in-fo4) (private for
-   now). It is a new repo, not a GitHub fork, carrying `standalone`'s history
-   so upstream and `standalone` still merge in. FO4 code goes beside the
-   inherited Skyrim code; nothing is deleted while merges continue.
+   now). It is a new repo, not a GitHub fork, carrying `standalone`'s history.
+   Decided 2026-12-13: nothing merges in from the Skyrim fork or upstream any
+   more, so the inherited Skyrim code comes out in steps ([rules](../../reference/inherited_converter_rules.md#upstream)).
 3. **Freeze the Skyrim Fallout path?** What happens to Fallout work in Skyrim
    (FalloutRuntime, phase B, character rules for Fallout) while the FO4 spikes
    run. Upstream fixes already in flight (#69 to #71) are unaffected.

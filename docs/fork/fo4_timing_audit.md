@@ -33,10 +33,10 @@ The game plays the same on both sides when four things match:
 
 | Part | Question | Covered by |
 |---|---|---|
-| Guards | Do the same facts let each line, option and stage setter run? | [Condition differential](fo4_preflight.md#condition-diff) (built, 0 findings); [menu audit](fo4_menu_audit.md) (now a links-file check) |
+| Guards | Do the same facts let each line, option and stage setter run? | [Condition differential](fo4_preflight.md#condition-diff) (built, 0 findings); [menu audit](done/fo4_menu_audit.md) (now a links-file check) |
 | Starting state | Does each fact start at the same value in a new game? | This plan, [part A](#start) |
 | Writers | Does each fact change at the same event, under the same test, and nowhere else? | This plan, [part B](#writers) |
-| Rules | Does the engine turn facts into play the same way? | Menu audit [rules](fo4_menu_audit.md#rules); this plan, [part D](#rules) |
+| Rules | Does the engine turn facts into play the same way? | Menu audit [rules](done/fo4_menu_audit.md#rules); this plan, [part D](#rules) |
 
 The condition differential proves that the same facts give the same answer.
 It takes the facts as given: a topic's `TES4Unlock_` global counts as true,
@@ -166,7 +166,7 @@ reveal it, and no prerequisite is common to all of them.
 ## <a id="rules"></a>Part D: rules
 
 Each rule is settled from the exe, the data or a play log, as the menu
-audit's [rules](fo4_menu_audit.md#rules) are, and gets a fixture.
+audit's [rules](done/fo4_menu_audit.md#rules) are, and gets a fixture.
 
 | # | Rule | Why it matters | Settle from |
 |---|---|---|---|
@@ -186,7 +186,7 @@ logged writes against part C: a stage set, topic unlocked or quest started
 while one of its FNV prerequisites is still false is a finding, and so is a
 write that lands after a menu that needed it ([rule 3](#rules)). This is the
 only part that sees timing no record shows. It costs no extra game time and
-shares its log points with the [menu audit's check 5](fo4_menu_audit.md#play-log).
+shares its log points with the [menu audit's check 5](done/fo4_menu_audit.md#play-log).
 
 ## <a id="findings"></a>Findings
 
@@ -228,7 +228,7 @@ needs nothing`.
 | 6 | Part E replay, with menu audit phase 6 | One session replayed with no false findings |
 
 Phases 1 and 2 are independent. The menu audit's
-[check 4](fo4_menu_audit.md#effects) (each line's writes, half by half)
+[check 4](done/fo4_menu_audit.md#effects) (each line's writes, half by half)
 becomes part B's line rows, so it is built once, here.
 
 ## <a id="built"></a>What was built (phases 1 and 2)

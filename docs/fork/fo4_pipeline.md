@@ -1501,7 +1501,7 @@ makes an option per prompt and quest (`Conversations._option`), and the
 whole-map path had dropped the spike's "no earlier option could be chosen"
 test (`dialogue.exclusivity`), so a topic whose lines carry two prompts
 showed both whenever both could pass. Found in the records while auditing
-the [menu audit plan](fo4_menu_audit.md#exclusion): Jason Bright offered
+the [menu audit plan](done/fo4_menu_audit.md#exclusion): Jason Bright offered
 "Sorry. Not interested." and "Like I said, not interested." together before
 the first (Say Once) was said; Doc Mitchell offered "Okay, fix me. Here's
 100 caps." beside "Sorry, I don't have 100 caps." to a player holding 100
@@ -1748,7 +1748,7 @@ drops out of every menu.
     held for either speaker on the other's line. Examples: Big Sal's "Tell
     me about the plan." (Nero's answer has no test) and Rex's "All right,
     you're good." (Arcade's has none). Menu audit check 3: empty options
-    233 → 10 ([check 3](fo4_menu_audit.md#built-gates)).
+    233 → 10 ([check 3](done/fo4_menu_audit.md#built-gates)).
   - One marker per line, so a line with copies in two quests (the greeting
     quest and VFreeformGoodsprings) hides in both once said.
 - **Why not the line's own quest (the first build, played 2026-10-19).**
@@ -6248,9 +6248,8 @@ are stock zlib's, chunks recompressed on 3.14 are zlib-ng's.
   0.67 s (zlib-ng 0.26 s). That is about 6 s more for a full repack of
   about 2.5 GB of textures; unchanged textures are copied, not recompressed.
 
-**Not yet pinned:** the Skyrim side's compressors are inherited code and
-would conflict on every `standalone` merge, so they belong in the
-tes4skyrim fork: `asset_convert/ui/swf.py` (CWS movies, DefineBitsLossless)
+**Not yet pinned:** the Skyrim side's compressors: `asset_convert/ui/swf.py`
+(CWS movies, DefineBitsLossless)
 and `tes5_import/navmesh/from_pgrd.py` (NAVM records; it feeds the shared
 navmesh cache tag, so changing it means republishing). The collision cache
 (`collision_extract._serialize`) is local, and its content hash already

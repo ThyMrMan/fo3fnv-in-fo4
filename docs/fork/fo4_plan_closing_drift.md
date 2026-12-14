@@ -101,7 +101,7 @@ unconfirmed). The last column is the [group](#groups) that closes it.
 | Radiation zones snapped to 3 grades (FNV has 59 rate-and-radius pairs); water radiation 2 grades of 5, cells' and worldspaces' own water (all built 2026-11-30, not played) | built; FNV's water colors are not converted | [G15](#g15) |
 | Hoover Dam's 7 C4 charges left out | built 2026-11-29, not played | [G1](#g1) |
 | FNV HDR imagespace values (target luminance, bloom and sunlight scale) | not converted | a look decision beside [fo4_look.md](fo4_look.md) |
-| Room culling off in 29 interiors (944 references) | FO4's | measure frame rate first ([issue plan](fo4_issue_plan.md)) |
+| Room culling off in 29 interiors (944 references) | FO4's | measure frame rate first ([issue plan](done/fo4_issue_plan.md)) |
 | `TriggerScreenSplatter` (8 sites, VCG00 burial stages the game never reaches) | not converted | left as drift |
 
 ### Scripts and dialogue

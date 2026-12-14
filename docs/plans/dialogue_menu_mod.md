@@ -1,12 +1,12 @@
 # Dialogue menu as a standalone mod (XDI replacement)
 
 A plan to turn the converter's dialogue menu
-([test-build plan](fo4_dialogue_menu_plan.md)) into a Nexus mod that can
+([test-build plan](../fork/fo4_dialogue_menu_plan.md)) into a Nexus mod that can
 take XDI's place in any Fallout 4 load order. Part of the
-[spin-off plan](spin_offs.md). Status lives in the [roadmap](ROADMAP.md).
+[spin-off plan](../fork/spin_offs.md). Status lives in the [roadmap](../fork/ROADMAP.md).
 Since 2026-11-13 the menu lives in Cleanroom UI (`CleanroomDialogue.dll`
 and its movie, a separate repo), and the converter installs that release
-([move](spin_offs.md#move), `6de7be12`).
+([move](../fork/spin_offs.md#move), `6de7be12`).
 **V** = read in source or code, **S** = from search results only.
 
 ## <a id="goal"></a>Goal
@@ -29,7 +29,7 @@ configured and themed without editing Flash.
   maintains these, and whether 1.11.240 is covered, is unknown.
 - **Why ours is still worth it:** no license, so nobody can fix or port it;
   options and answers are paired by position, which breaks when a mod
-  shifts a menu ([robustness research](research/fo4_dialogue_robustness.md));
+  shifts a menu ([robustness research](../fork/research/fo4_dialogue_robustness.md));
   every game update waits on one person's rebuild; it ships its own
   `DialogueMenu.swf`, so it fights FDI and other UI mods.
 - **Its rules (V, from the GitHub source; read for understanding, never
@@ -58,7 +58,7 @@ configured and themed without editing Flash.
 
 The menu is played in parts: HUD color, scrolling, the shaded backdrop and
 skill-check tags were checked in game on 2026-11-10/11
-([as built](fo4_dialogue_menu_plan.md#as-built)). It works like this:
+([as built](../fork/fo4_dialogue_menu_plan.md#as-built)). It works like this:
 
 - **Links files** `Data\F4SE\Plugins\CleanroomDialogue\*.txt`, tab-separated:
   option INFO → answer topic, plus optional skill checks
@@ -70,7 +70,7 @@ skill-check tags were checked in game on 2026-11-10/11
 - **Steps aside** when `XDI.dll` is loaded. It reads nothing of XDI's, so a
   mod built for XDI shows only vanilla's four options.
 - **The movie** is our own (since 2026-11-11): only our AS3
-  ([own movie](fo4_dialogue_menu_plan.md#own-movie)), now built in
+  ([own movie](../fork/fo4_dialogue_menu_plan.md#own-movie)), now built in
   Cleanroom UI. It can be shipped.
 - **Settings:** `CleanroomDialogue.ini` has `bLeaveRow` and
   `bPauseWhileChoosing`; rows, width, font and keys are fixed in the AS3.
@@ -80,7 +80,7 @@ skill-check tags were checked in game on 2026-11-10/11
 
 Not built yet: speech challenges (text and odds), text replacement in
 prompts, the engine's `IsPlayerTalking` fix
-([open items](fo4_dialogue_menu_plan.md#as-built)).
+([open items](../fork/fo4_dialogue_menu_plan.md#as-built)).
 
 ## <a id="swf"></a>Front 1: our own movie, nothing of Bethesda's
 
@@ -121,13 +121,13 @@ The five clips can be empty Sprites our code builds and draws into.
   it ships too. **Pick mxmlc** for the mod: it's the standard compiler,
   reports errors properly, and needs no skeleton. Its output carries a build
   date, stripped after the build; the full comparison is in the
-  [Flash framework plan](swf_framework.md#toolchain), which this menu is
+  [Flash framework plan](../fork/swf_framework.md#toolchain), which this menu is
   built on.
 
 ### The spike that decides it
 
 The casino's movie is an F4SE custom menu and lost the HUD tint
-([casino notes](fo4_casino_plan.md)). Untested: a from-scratch movie
+([casino notes](../fork/fo4_casino_plan.md)). Untested: a from-scratch movie
 loaded **as** `DialogueMenu`, where the engine itself calls
 `registerObjects` and tints. Test that first: a minimal movie with five
 empty holders and a text list, installed as a loose
@@ -223,7 +223,7 @@ never reads files itself.
   name, row spacing) so UI packs like FallUI can ship a matching look.
   Strings (`[Leave]`, tags) come from `Interface\Translations\<Mod>_<lang>.txt`;
   the whole approach, fallback, fonts and checks are in the
-  [Flash framework plan](swf_framework.md#translations).
+  [Flash framework plan](../fork/swf_framework.md#translations).
 
 ### For mod authors
 
@@ -281,12 +281,12 @@ losing their mods. It is not the reason to install it.
   1.11.x line. `F4SEMenuFramework` and the FO4 OAR port already ship one
   DLL across those on it. Chosen 2026-11-11 over LucaDotGit's "AV" fork,
   with a local fix so an unknown newer game version doesn't terminate the
-  game ([comparison](research/commonlibf4_forks.md);
-  [plan](spin_offs.md#runtime)). Not `libxse/commonlibf4` (one runtime per
+  game ([comparison](../fork/research/commonlibf4_forks.md);
+  [plan](../fork/spin_offs.md#runtime)). Not `libxse/commonlibf4` (one runtime per
   build) or `alandtse/CommonLibF4` (stops at 1.10.984, but has VR:
-  [platforms](spin_offs.md#platforms)).
+  [platforms](../fork/spin_offs.md#platforms)).
 - Turn the 19 dialogue addresses into Address Library IDs (7 are already
-  known, in [the engine table](fo4_dialogue_menu_plan.md#engine)), then
+  known, in [the engine table](../fork/fo4_dialogue_menu_plan.md#engine)), then
   match each function in the 1.10.163 exe.
 - Keep the existing check: when a call site doesn't hold the vanilla call,
   log it and leave dialogue to the game.
@@ -302,7 +302,7 @@ losing their mods. It is not the reason to install it.
 | Papyrus `XDI` script | No | Same four functions |
 | Icons (question, door, barter, inventory) | No | Yes, replaceable DDS |
 | Option numbers, 1–9 keys | Keys only | Both, switchable |
-| Gamepad (D-pad, A, B, correct glyphs) | Wired, never played with a pad | Played start to finish on a pad ([controller support](swf_framework.md#controller)) |
+| Gamepad (D-pad, A, B, correct glyphs) | Wired, never played with a pad | Played start to finish on a pad ([controller support](../fork/swf_framework.md#controller)) |
 | Dim said | Yes | Switchable |
 | Shaded background | Yes | Switchable, opacity |
 | Subtitle position | No | Yes |
@@ -317,16 +317,16 @@ losing their mods. It is not the reason to install it.
 
 1. **Movie spike:** the five-holder movie as `DialogueMenu.swf`; does the
    engine tint it? (Front 1.) **Done:** played 2026-11-11, the engine tints
-   it ([spike 3](swf_framework.md#spikes)).
+   it ([spike 3](../fork/swf_framework.md#spikes)).
 2. **Own movie:** the list, hint bar, speech animation and safe rect, built
    by `mxmlc`, replacing the FFDec patch in the FNV build too. **Partly
    done:** the list and safe rect on our own movie (played 2026-11-12), on
    `mxmlc` and `f3ui` (built, not played); keys, controls and the hint bar
    through the library's `Input` and `HintBar`
-   ([input](swf_framework.md#input), built, not played). Not built: a
+   ([input](../fork/swf_framework.md#input), built, not played). Not built: a
    speech animation.
 3. **Shared base and its own DLL:** CommonLibF4 (Dear-Modding), Address Library, xmake;
-   `dialogue.cpp` moves out of F3NV.dll ([spin-off plan](spin_offs.md#runtime)).
+   `dialogue.cpp` moves out of F3NV.dll ([spin-off plan](../fork/spin_offs.md#runtime)).
    **Done:** Cleanroom UI's `dll/dialogue/dialogue.cpp`, both generations
    by Address Library ID.
 4. **Modes:** XDI mode, vanilla expanded, per-option flags, Leave rules.
@@ -338,7 +338,7 @@ losing their mods. It is not the reason to install it.
 7. **Compatibility pass:** FallUI, DEF_UI, Ultra Wide Interface, dialogue
    camera mods, FDI (refuse to load beside it, with a message).
 8. **Release:** FOMOD, example plugin, author docs, GPL-3.0 with the
-   modding exception ([license](spin_offs.md#license)), Nexus page.
+   modding exception ([license](../fork/spin_offs.md#license)), Nexus page.
    A first release can stop after phase 5 plus the topic list, if XDI
    parity and one clear new feature are enough to launch on.
 

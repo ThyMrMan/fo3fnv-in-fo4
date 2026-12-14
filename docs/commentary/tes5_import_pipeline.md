@@ -1,6 +1,6 @@
 # tes5_import/pipeline*.py — phase ordering and the finalize pass
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Skyrim import pipeline), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Skyrim import pipeline), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Code:** `tes5_import/pipeline.py`, `pipeline_records.py`, `pipeline_finalize.py`
 

@@ -217,7 +217,7 @@ Each has its plan; pick up here:
   (Mr. House, Arcade, Caesar by GetIsID; HELLO/GOODBYE as custom topics),
   assets (8). The two converter leaks it found (a left-out line's responses
   still written; readiness gaps) first.
-- **Menu audit** ([fo4_menu_audit.md](fo4_menu_audit.md#phases)): phases 1
+- **Menu audit** ([fo4_menu_audit.md](done/fo4_menu_audit.md#phases)): phases 1
   to 3 run in parallel; phase 2 gives the first whole-map report.
 - **Timing audit** ([fo4_timing_audit.md](fo4_timing_audit.md#phases)):
   phases 1 and 2 built; phase 3 (the whole stage graph) next. Euclid's
@@ -353,7 +353,7 @@ should copy no staging (the build now keeps it in `output/fo4_cache/ba2`).
 
 ## <a id="kill-cams"></a>12. Kill cams on Fallout 4
 
-[kill_cams.md](kill_cams.md) was written for Skyrim (its census reads
+[kill_cams.md](../plans/kill_cams.md) was written for Skyrim (its census reads
 `Skyrim.esm`). For Fallout 4 the first step is the same census on
 Fallout4.esm: V.A.T.S. kill cam settings and the melee killmove idles with
 their `WeaponType*` and animation keyword conditions, against what the build

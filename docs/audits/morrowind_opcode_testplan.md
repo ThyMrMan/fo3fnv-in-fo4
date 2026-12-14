@@ -1,6 +1,6 @@
 # MorrowindRuntime opcode test plan — TR_Mainland.esm
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind runtime in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Morrowind runtime in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Tool:** `python -m tools.dialog.morrowind_opcode_testplan --plugin TR_Mainland.esm --stubs --markdown <this file>`
 

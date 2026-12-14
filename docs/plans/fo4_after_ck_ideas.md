@@ -3,17 +3,17 @@
 Status: ideas, written 2026-11-12. Built since: [incremental faces](#incremental),
 our own face-texture encoder ([anywhere](#anywhere)), the
 [graph checker](#graph-check) and the open voice encoder
-([later steps](#later-steps)). Status lives in [ROADMAP.md](ROADMAP.md).
+([later steps](#later-steps)). Status lives in [ROADMAP.md](../fork/ROADMAP.md).
 
 **Why now.** The build has taken over most of what the Creation Kit, Elric
-and Bethesda's other tools did ([CK replacements](fo4_ck_replacements.md#today)):
+and Bethesda's other tools did ([CK replacements](../fork/fo4_ck_replacements.md#today)):
 BA2 packing, Caprica-only scripts, AnimTextData, lips, our own FaceGen heads
-and face textures ([own stage](fo4_facegen_plan.md#own-stage)), and an hknp
-collision writer ([plan](fo4_hknp_writer.md)). These steps now run as
+and face textures ([own stage](../fork/fo4_facegen_plan.md#own-stage)), and an hknp
+collision writer ([plan](../fork/fo4_hknp_writer.md)). These steps now run as
 ordinary Python: per record or per mesh, in a process pool, with no CK
 window, no MO2 round trip, and the same bytes every run. A face takes
 0.29 s, and all 2,382 FalloutNV.esm faces take 11 minutes
-([speed](fo4_facegen_plan.md#own-stage-speed)). That makes things possible
+([speed](../fork/fo4_facegen_plan.md#own-stage-speed)). That makes things possible
 that the CK made impractical. Some are for the conversion, some stand on
 their own.
 
@@ -27,7 +27,7 @@ The CK exports every NPC's FaceGen on every run. Our own faces now keep
 each NPC's files in the work cache, keyed by its record and checked
 against every other record and file it read, so a build redraws only the
 faces whose inputs changed
-([own-cache](fo4_facegen_plan.md#own-cache)). Collision already had its
+([own-cache](../fork/fo4_facegen_plan.md#own-cache)). Collision already had its
 own per-mesh caches (`elric_cache`, `mesh_cache`).
 
 - **Built:** faces (2026-11-12). Kept faces take 0.02–0.05 s each against
@@ -40,7 +40,7 @@ own per-mesh caches (`elric_cache`, `mesh_cache`).
 With the CK and Elric gone, texconv is the last Windows-only tool in the
 face and collision steps. A BC1/BC5/BC7 encoder in our own code (or an
 open library) would let both run on Linux and the Steam Deck, which the
-[app](fo4_gui.md) needs anyway.
+[app](../fork/fo4_gui.md) needs anyway.
 
 - **Need:** an encoder whose output the game accepts. It doesn't have to
   match texconv's bytes, but the faces census
@@ -50,7 +50,7 @@ open library) would let both run on Linux and the Steam Deck, which the
   speed against texconv on the face set.
 - **Built since (f3nv-0.7):** face textures are compressed by our own
   BC1/BC3/BC5 encoder (`fo4_import/base/dds_encode.py`,
-  [own encoder](fo4_facegen_plan.md#own-dds-encoder)).
+  [own encoder](../fork/fo4_facegen_plan.md#own-dds-encoder)).
 
 ### <a id="regression"></a>Standing byte checks
 
@@ -69,7 +69,7 @@ change to a face or a collision mesh would then be seen, not guessed at.
 We now choose each face texture's size and format instead of taking the
 CK's. A user option could write `_d` at 2048, or BC7 instead of BC1 for
 less color banding on skin. Vanilla stays the default
-([vanilla formats](fo4_pipeline.md#audit-fixes)).
+([vanilla formats](../fork/fo4_pipeline.md#audit-fixes)).
 
 - **Unknown:** the game's memory and load cost at 2048 for every NPC in a
   crowded cell.
@@ -125,9 +125,9 @@ every FO4 player who uses mods.
   records), a "does this match" check that doesn't just rebuild everything,
   and a check on vanilla FO4 NPCs. So far we've only proven it on our own
   FNV NPCs.
-- **Fits:** [the spin-off strategy](spin_offs.md#strategy), open and
+- **Fits:** [the spin-off strategy](../fork/spin_offs.md#strategy), open and
   drop-in. No open FO4 FaceGen baker exists
-  ([survey](research/fo4_open_landscape.md#tools)).
+  ([survey](../fork/research/fo4_open_landscape.md#tools)).
 - **Size:** medium. Most of it is built; the vanilla-FO4 check decides it.
 
 ### <a id="replacers"></a>Faces rebuilt for head and skin replacers
@@ -145,19 +145,19 @@ collision, with no CK or Elric. Useful for mod assets that ship without
 collision, or with broken collision.
 
 - **Size:** small once the writer covers spheres, capsules and ragdolls
-  ([writer plan](fo4_hknp_writer.md)).
+  ([writer plan](../fork/fo4_hknp_writer.md)).
 
 ## <a id="by-step"></a>Ideas from the other replaced steps
 
-Each step in [the replacements table](fo4_ck_replacements.md#today) gives
+Each step in [the replacements table](../fork/fo4_ck_replacements.md#today) gives
 something beyond the conversion. Faces and collision are covered above.
 
 ### <a id="ba2-ideas"></a>Archives (our BA2 writer)
 
 Open BA2 libraries already exist
-([survey](research/fo4_open_landscape.md#tools)), so a packer alone is not
+([survey](../fork/research/fo4_open_landscape.md#tools)), so a packer alone is not
 new. What we learned while replacing Archive2 is
-([texture BA2](fo4_ck_replacements.md#ba2)).
+([texture BA2](../fork/fo4_ck_replacements.md#ba2)).
 
 - **<a id="ba2-check"></a>An archive check for modders.** Archive2 left out
   every 24-bit BGR texture and still exited 0: an ending slide in
@@ -184,10 +184,10 @@ new. What we learned while replacing Archive2 is
 ### <a id="caprica-ideas"></a>Scripts (Caprica only)
 
 - **<a id="caprica-upstream"></a>Our Caprica fixes upstream.** Caprica has
-  been quiet since 2024 ([survey](research/fo4_open_landscape.md#tools)).
+  been quiet since 2024 ([survey](../fork/research/fo4_open_landscape.md#tools)).
   Our build adds relational operators on strings and fixes a temp-reuse bug
   that silently miscompiled 59 FalloutNV scripts
-  ([our Caprica](fo4_pipeline.md#caprica-ours)). Every FO4 modder who
+  ([our Caprica](../fork/fo4_pipeline.md#caprica-ours)). Every FO4 modder who
   compiles with Caprica has that bug too. Offer both as pull requests, or
   publish our build if upstream stays quiet.
   - **Size:** small; the fixes exist.
@@ -212,10 +212,10 @@ missing entry shows in game as a frozen or wrong animation.
 - **<a id="anim-text-tool"></a>AnimTextData for any mod.** Point it at a
   mod's behavior graphs and clips, get the AnimTextData files, without the
   CK. Ours writes every file the conversion needs, with the offsets' root
-  keys bit for bit the CK's ([ours](research/anim_text_data.md#ours)).
+  keys bit for bit the CK's ([ours](../fork/research/anim_text_data.md#ours)).
   - **Need:** a check on vanilla FO4 animation mods, not just converted
     FNV content.
-  - **Fits:** [the spin-off strategy](spin_offs.md#strategy).
+  - **Fits:** [the spin-off strategy](../fork/spin_offs.md#strategy).
   - **Size:** small to medium.
 - **A missing-animation finder.** The same code can list, for a load order,
   the behavior graphs and clips that have no AnimTextData entry, before
@@ -239,7 +239,7 @@ missing entry shows in game as a frozen or wrong animation.
   F4-OpenAnimationReplacer does this at runtime but needs F4SE and has no
   license.
   - **Why new entries:** the game keeps the first loaded offsets record per
-    clip path ([game use](research/anim_text_data.md#game-use)), so a set
+    clip path ([game use](../fork/research/anim_text_data.md#game-use)), so a set
     can't override vanilla's data for a vanilla clip; its own entry
     sidesteps that.
   - **Have:** the subgraph entries we write for FNV guns, and the offsets
@@ -252,7 +252,7 @@ missing entry shows in game as a frozen or wrong animation.
   graph, and missing per-entry dynamic idle files. The missing-animation
   finder above is one of its checks.
   - **Built 2026-11-13:** `tools.validate.fo4_graph_check`
-    ([checker](fo4_own_rig.md#graph-check)).
+    ([checker](../fork/fo4_own_rig.md#graph-check)).
 - **<a id="annotation-edit"></a>Annotation editing that stays in sync.**
   Changing a clip's `WeaponFire` or footstep timing today means rerunning
   the CK, or the offsets' event times and the clip generator triggers keep
@@ -306,20 +306,20 @@ missing entry shows in game as a frozen or wrong animation.
   content (we write the empty `Version 1` form), and the speed file's node
   index (the game doesn't read it). Not done: FNV third-person gun clips, and
   a run on vanilla FO4 animation mods
-  ([ours](research/anim_text_data.md#ours)).
+  ([ours](../fork/research/anim_text_data.md#ours)).
 
 ### <a id="lip-ideas"></a>Lip files (no LipGenerator)
 
 LipGenerator only runs on Windows, sometimes isn't installed, and gave 1,746
 and 1,758 bytes for the same line on two runs. Our loudness lips need only
-the audio ([lips](fo4_ck_replacements.md#lips)).
+the audio ([lips](../fork/fo4_ck_replacements.md#lips)).
 
 - **<a id="lip-tool"></a>Lips for voice mods.** New voiced-line mods
   (recorded or generated voices) need a `.lip` per line. A tool that makes
   them from the audio alone, the same every run and on any OS, would help
   every one of them.
   - **Have:** `lip.from_loudness`, and the converter from FNV's `.lip`
-    format ([lips](research/lip_format.md#built)).
+    format ([lips](../fork/research/lip_format.md#built)).
   - **Unknown:** how a loudness lip reads in game next to LipGenerator's.
     That check is already on the replacements list.
   - **Size:** small.
@@ -336,12 +336,12 @@ the audio ([lips](fo4_ck_replacements.md#lips)).
   `.fuz`, voice mods could be built on any OS, and a tool could re-encode
   oversized voice packs. That depended on the spike; since 2026-11-24 the
   build encodes with an open xWMA encoder (`native/dist/xwma_enc.exe`;
-  a Linux build is left, [table](fo4_ck_replacements.md#today)).
+  a Linux build is left, [table](../fork/fo4_ck_replacements.md#today)).
 - **Precombines and previs (8).** Today a mod that edits a precombined
   cell breaks its precombines, and the fix is a CK rebuild. Our own baker
   would make "rebuild the precombines this load order broke" possible
   without the CK. Since the
-  [research](research/fo4_precombines_previs.md#own-precombines): our own
+  [research](../fork/research/fo4_precombines_previs.md#own-precombines): our own
   precombines look feasible (every format decoded; embedded geometry needs
   no `.csg`), so this is large, not very large. Previs is an Umbra 3 file
   only the CK writes, so that half stays the CK's.
@@ -392,7 +392,7 @@ character-creation preset.
 
 We have each finished head mesh and its textures, so portraits can be
 rendered offline. Uses: a dialogue menu with the speaker's portrait (our
-own [Flex menus](fo4_dialogue_menu_plan.md)), a "people you've met"
+own [Flex menus](../fork/fo4_dialogue_menu_plan.md)), a "people you've met"
 holotape, or a gallery page.
 
 - **Size:** medium. The renderer is the work; Blender is one route.
@@ -401,7 +401,7 @@ holotape, or a gallery page.
 
 The CK's face, ours and FNV's original, side by side for every NPC. It
 would make problems visible at a glance, such as the faces the census still
-ranks worst after the [shader port](fo4_facegen_plan.md#ck-face-shader).
+ranks worst after the [shader port](../fork/fo4_facegen_plan.md#ck-face-shader).
 
 - **Size:** small if it shows the textures flat; medium with rendered
   heads (it shares a renderer with [portraits](#portraits)).

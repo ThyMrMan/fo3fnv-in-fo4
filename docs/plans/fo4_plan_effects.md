@@ -3,8 +3,8 @@
 **Status:** planned, not built (no `combat_hits.py`, no `F3NV_CombatHit`),
 except explosive kills for challenges: built in f3nv-0.8 through the
 explosion's object effect ([explosives](#framework),
-[challenges](fo4_pipeline.md#challenges-explosives)). Status lines live only in
-[ROADMAP.md](ROADMAP.md#fo4-next). This plan is design only; each phase
+[challenges](../fork/fo4_pipeline.md#challenges-explosives)). Status lines live only in
+[ROADMAP.md](../fork/ROADMAP.md#fo4-next). This plan is design only; each phase
 starts after the next play test, and each DLL item waits for the user's
 decision.
 
@@ -16,22 +16,22 @@ player lands a hit: with which weapon, on which body part, for how much, and
 whether it crippled or knocked down. One combat-hit event gives that once,
 and challenges, perks and weapon mods all read it.
 
-Issue-plan rows covered ([issue plan](fo4_issue_plan.md)):
+Issue-plan rows covered ([issue plan](../fork/done/fo4_issue_plan.md)):
 
 | Row | Size | Doc |
 |---|---|---|
-| Perk effects with no FO4 match | XL | [census](fo4_perks.md#census) |
-| Challenges left out (44), with the "3/10" display | L | [challenges](fo4_pipeline.md#challenges-left-out), [tab](fo4_pipboy_tabs.md#data) |
-| Chem addiction | M | [addiction](fo4_pipeline.md#chem-addiction) |
-| Hardcore leftovers | M | [Hardcore](fo4_hardcore.md#built) |
-| Weapon mods that do nothing (9) | M | [mods](fo4_pipeline.md#weapon-mods) |
-| NPCs firing a gun's first ammo | M | [ammo](fo4_pipeline.md#ammo-switch) |
+| Perk effects with no FO4 match | XL | [census](../fork/fo4_perks.md#census) |
+| Challenges left out (44), with the "3/10" display | L | [challenges](../fork/fo4_pipeline.md#challenges-left-out), [tab](../fork/fo4_pipboy_tabs.md#data) |
+| Chem addiction | M | [addiction](../fork/fo4_pipeline.md#chem-addiction) |
+| Hardcore leftovers | M | [Hardcore](../fork/fo4_hardcore.md#built) |
+| Weapon mods that do nothing (9) | M | [mods](../fork/fo4_pipeline.md#weapon-mods) |
+| NPCs firing a gun's first ammo | M | [ammo](../fork/fo4_pipeline.md#ammo-switch) |
 
 The census's "no FO4 counterpart" list is out of date in one way: item
 condition (entry point 68), Jury Rigging (48) and the casing perks Hand
 Loader and Vigilant Recycler (57) are now covered by the
-[condition system](fo4_condition.md#jury-rigging) and the
-[casings script](fo4_pipeline.md#nv-ammo). That leaves 23 of the 29
+[condition system](../fork/fo4_condition.md#jury-rigging) and the
+[casings script](../fork/fo4_pipeline.md#nv-ammo). That leaves 23 of the 29
 effects: attack speed (8), equip speed (1), aiming move speed (1), unarmed
 specials (5), Miss Fortune (1), Long Haul (1), detection and spotting (3),
 V.A.T.S. helper chance (1), and two that need nothing (See Enemy Health,
@@ -78,12 +78,12 @@ says explosions do not set it), `GetLastHitCritical` (508),
   matches a row's weapon, victim and item lists and adds progress.
   A kill check through `IsKillerObject` was tried and removed: the engine
   reads the killer data without a null check and crashed on a dynamite kill
-  ([challenges](fo4_pipeline.md#challenges-left-out)). Never use it.
+  ([challenges](../fork/fo4_pipeline.md#challenges-left-out)). Never use it.
 - `F3NV_ChallengesPlayer` hears kills, potions and the player's own
   cripples (`OnCripple`).
 
 **The Pip-Boy tab** (Cleanroom UI's `dll/framework/pages.cpp`, in
-`CleanroomUI.dll` since 2026-11-13; [move](spin_offs.md#move)):
+`CleanroomUI.dll` since 2026-11-13; [move](../fork/spin_offs.md#move)):
 `SetTab` takes rows, one string list shared by the whole tab, and shown
 globals. A row shows a number or one of those strings, so "3/10" cannot be
 drawn per row today; the goal is in the row's description.
@@ -115,7 +115,7 @@ the gun's default being its first. Vanilla's 11 ammo OMODs each set
 **Addiction** (`fo4_import/spike/addiction.py`): `COUNTERPARTS` maps seven
 FNV withdrawals onto FO4 chems' addiction spell, odds effect and keyword;
 every other withdrawal gets an FO4-style addiction of its own (fixed
-2026-11-09, not built: [addiction](fo4_pipeline.md#chem-addiction)).
+2026-11-09, not built: [addiction](../fork/fo4_pipeline.md#chem-addiction)).
 
 **Hardcore** (`fo4_import/spike/hardcore.py`, `F3NV_Hardcore.psc`):
 `SetHardcore` and `IsOn` exist. `SetPlayerTeammate` converts as a plain
@@ -165,10 +165,10 @@ applied to actors in the blast). Vanilla uses it on 24 of 238 EXPLs
 (`cryoMineExplosion`, `plasmaGrenadeExplosion`). `projectile_copies` already
 writes FNV's enchantment there. It needs its own probe after phase 1: who
 the caster is, and whether it fires on a kill. Never use the killer
-conditions for it ([challenges](fo4_pipeline.md#challenges-left-out)).
+conditions for it ([challenges](../fork/fo4_pipeline.md#challenges-left-out)).
 Built 2026-11-25 for kill challenges without a probe
 (`fo4_import/spike/explosive_kills.py`, [explosive
-kills](fo4_pipeline.md#challenges-explosives)).
+kills](../fork/fo4_pipeline.md#challenges-explosives)).
 
 **Why it covers the rows:**
 - Challenges: the 18 damage and 11 hit challenges become a `HIT` event
@@ -193,7 +193,7 @@ answer is no.
 | D1 | Attack speed (entry 43: Fast Shot, Loose Cannon, Slayer, challenge perks; teammates Old Vaquero, Causeless Rebel) | Scale the weapon speed the engine reads for the attacker | F4SE Papyrus `InstanceData.SetSpeed` / `SetAttackDelay` on the equipped instance while the perk holds, reset on unequip (unverified: whether it applies without a re-equip and stays on that copy only); else drift |
 | D2 | Equip speed (38, Quick Draw) | Scale the draw and holster animation rate | The `weaponSpeedMult` graph variable through `SetAnimationVariableFloat` (unverified; the engine may overwrite it each frame); else drift |
 | D3 | "3/10" on the CHALLENGES tab | `SetTab` takes a second list, a goal per row, and draws "progress/goal" | Keep "Goal: n" in the row's description (built) |
-| D4 | Hip-fire and iron-sight sway by skill | Scale FO4's wobble by the weapon skill | Scoped sway is built on entry 102 ([sway](fo4_build_next.md#sway)); the rest stays drift |
+| D4 | Hip-fire and iron-sight sway by skill | Scale FO4's wobble by the weapon skill | Scoped sway is built on entry 102 ([sway](../fork/fo4_build_next.md#sway)); the rest stays drift |
 | D5 | Exact hit damage | A native `LastHitDamage(target)` fed by `FalloutDamage` in `damage.cpp` | The health drop or the instance damage (above) |
 
 ## <a id="phases"></a>4. Phases
@@ -205,7 +205,7 @@ answer is no.
 | 3 | M | Hit and damage challenges: `counting` keeps type 8 and every hit kind; body part and kind columns in `F3NV_ChallengeSource` | Build count of challenges left out goes from 44 to 15; in game, a "Challenge Progress" line for a damage challenge | 2 |
 | 4 | M | Hit perks: Super Slam, Meltdown, Miss Fortune on the hit spell; Run 'n Gun as an ability under `GetInIronSights`; Long Haul as a CarryWeight raise while the Pip-Boy map is open | `perk effect left out` counts for entry points 41, 46, 52, 54 and 51 reach 0; in game, a Super Slam knockdown and a fast travel while overencumbered | 2 |
 | 5 | S | Weapon mods: ammo regeneration from `Fired` and a timer; projectile speed as an `OverrideProjectile` copy; max condition read by the condition script | `weapon mod with no FO4 effect` reaches 0; `tests/test_fo4_weapon_mods.py`; in game, the recharger pistol's mod | 2 |
-| 6 | S | Misc stats: Disintegrations, Dismembered Limbs, Miss Fortunate Occurrences from `F3NV_Combat`; Doctor Bags Used, Health From Stimpaks, Health From Food from `OnItemEquipped`; Items Repaired from the repair calls | Challenges left out goes from 15 to 8 (casino and caravan 6 wait on the [casino plan](fo4_casino_plan.md)); Barter Amount Traded and Speech Failures stay open | 3 |
+| 6 | S | Misc stats: Disintegrations, Dismembered Limbs, Miss Fortunate Occurrences from `F3NV_Combat`; Doctor Bags Used, Health From Stimpaks, Health From Food from `OnItemEquipped`; Items Repaired from the repair calls | Challenges left out goes from 15 to 8 (casino and caravan 6 wait on the [casino plan](../fork/fo4_casino_plan.md)); Barter Amount Traded and Speech Failures stay open | 3 |
 | 7 | M | Chem addiction: Hydra, Turbo, Steady, tobacco, ant nectar and Quantum as FO4-style addictions (own actor value, odds effect, keyword, withdrawal ability), after reading how vanilla rolls an addiction | `ALCH addiction left out` reaches 0; in game, Turbo addiction and a doctor's cure | Play-test result for Jet |
 | 8 | S | Hardcore leftovers: converted `SetPlayerTeammate` goes through `F3NV_Hardcore`, which sets a teammate protected outside Hardcore (FNV builds only, not FO3) | A unit test on the converted call; in game, a companion outside Hardcore goes down and gets up | The companion check |
 | 9 | S | NPC ammo: census of how FNV picks an NPC's round, then `NPCAmmoList` on our ammo OMODs and, if FNV varies it, object-template combinations | A test on the OMOD properties; in game, an NPC with hollow points in inventory | None |
@@ -274,7 +274,7 @@ disassembly scripts are not kept; the addresses below are enough to redo it.
 
 ### <a id="probe"></a>Phase 1, part 2: the probe
 
-Built right after the current rebuild, as the [condition spike](fo4_condition.md#spike)
+Built right after the current rebuild, as the [condition spike](../fork/fo4_condition.md#spike)
 was: a separate light test plugin in its own MO2 mod, so the built
 plugin is untouched and one checkbox removes it. The one variable is the
 probe perk on the player. Enable `F3NV - Hit Probe` last, play, then
@@ -416,8 +416,8 @@ Goodsprings, Papyrus.0.log afterwards):
 - Long Haul through a CarryWeight raise while the map is open is
   unverified: FO4 may test encumbrance after the map closes.
 - Unarmed specials (61 to 66) need their attack animations and stay with
-  the [melee row](fo4_spikes.md#spike-4-melee). Detection and spotting
+  the [melee row](../fork/fo4_spikes.md#spike-4-melee). Detection and spotting
   (69 to 71) and V.A.T.S. helper chance (67) have no plan here.
 - Barter Amount Traded and Speech Failures have no FO4 stat or event; they
-  stay left out unless the DLL's barter code ([transfer menus](fo4_condition.md#transfer-menu))
+  stay left out unless the DLL's barter code ([transfer menus](../fork/fo4_condition.md#transfer-menu))
   reports trades.

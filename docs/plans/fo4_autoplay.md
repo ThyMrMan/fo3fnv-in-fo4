@@ -2,11 +2,11 @@
 
 Status: the cell sweep and the kit are not built. The quest check was
 built another way, as the stage sweep of the
-[layers plan](fo4_test_layers_plan.md#l1-built) (`quest_plan.json` from
-`tools/live/fo4_quest_plan.py`), on the [story test](fo4_story_tests.md)
-instance. Status lives in [ROADMAP.md](ROADMAP.md).
-Builds on the [build chain](fo4_chain.md), the [session trace](fo4_pipeline.md#trace)
-and the [preflight audits](fo4_preflight.md).
+[layers plan](../fork/fo4_test_layers_plan.md#l1-built) (`quest_plan.json` from
+`tools/live/fo4_quest_plan.py`), on the [story test](../fork/fo4_story_tests.md)
+instance. Status lives in [ROADMAP.md](../fork/ROADMAP.md).
+Builds on the [build chain](../fork/fo4_chain.md), the [session trace](../fork/fo4_pipeline.md#trace)
+and the [preflight audits](../fork/fo4_preflight.md).
 
 **Goal.** One run with nobody at the keyboard finds dozens of in-game bugs,
 and replaces most of the user's two-hour manual play tests. A small fix gets
@@ -30,17 +30,17 @@ don't advance.
 
 | Piece | What it gives the harness | Where |
 |---|---|---|
-| Build chain test-plugin step | Copies a test plugin into its own MO2 mod folder, unticked, after every step passed (`--kit`, `--kit-mod`) | [fo4_chain.md](fo4_chain.md#steps), `tools/release/fo4_chain.py` `copy_kit` |
+| Build chain test-plugin step | Copies a test plugin into its own MO2 mod folder, unticked, after every step passed (`--kit`, `--kit-mod`) | [fo4_chain.md](../fork/fo4_chain.md#steps), `tools/release/fo4_chain.py` `copy_kit` |
 | Play command | Starts F4SE through MO2's F4SE executable for a named profile: `ModOrganizer.exe -p <profile> run -e <title>` | `fo4_import/app/mo2_setup.py` `play_command` |
 | Profile editing | Enables a mod and its plugins in a profile's `modlist.txt`, `plugins.txt`, `loadorder.txt` | `mo2_setup.set_up`, `enable_mod`, `enable_plugins` |
 | Startup checks | Game, MO2 or CK already running; paths missing | `fo4_chain` startup checks |
-| Session trace | `TES4TRACE\|time\|kind\|...` lines in `Papyrus.0.log` for every converted SetStage, line begin/end, Say, package fragment, death, scripted actor load and fall, hit, scene, rep, karma, item; on while `F3NV_Trace.esl` (MO2 mod `F3NV - Trace`) is enabled | [trace](fo4_pipeline.md#trace), `script_convert/trace_points.py` |
+| Session trace | `TES4TRACE\|time\|kind\|...` lines in `Papyrus.0.log` for every converted SetStage, line begin/end, Say, package fragment, death, scripted actor load and fall, hit, scene, rep, karma, item; on while `F3NV_Trace.esl` (MO2 mod `F3NV - Trace`) is enabled | [trace](../fork/fo4_pipeline.md#trace), `script_convert/trace_points.py` |
 | Trace reader | Turns the log into a timeline and flags: a SetStage that did not set, a stage going back, a Say or scene that never started, a line said twice, a counter skipping, an actor falling 100+ units in 5 s after load, the VM's suspended-stacks warning | `tools/validate/fo4_trace.py` |
 | Preflight findings and ledger | `Finding(audit, key, severity, summary)`, a committed review ledger (`ok`, `skip`, `bug`, key patterns), "new since last run" marks | `tools/validate/preflight/findings.py`, `review_ledger.json` |
 | Offline audits | Quest-stage reachability (setter graph per SetStage site), quest start, dialogue, menus (one option per FNV topic), packages, behavior, assets, world links | `tools/validate/preflight/*.py` |
-| Skyrim game bridge | A named-pipe control channel into the running game: console commands with their output, batches in one main-thread trip, Papyrus VM log capture, memory probes. Lessons kept in its README (the console dispatcher, the TLS print gate, the allocator) | `game_bridge/` (SKSE). Ported 2026-11-17 as `F3NVTest.dll` (`tes_runtime/fo4_test/`, [story tests](fo4_story_tests.md#instance)) |
-| F3NV.dll | FNV rules on F4SE 0.7.9 (`tes_runtime/fo4_condition/`); no test hooks | [fo4_condition.md](fo4_condition.md) |
-| Cleanroom UI | Our own menus on CommonLibF4 (`CleanroomUI.dll`, `CleanroomDialogue.dll`, level-up menu, Pip-Boy, dialogue menu movie), built from source we own | `cleanroom_ui/`, [spin_offs.md](spin_offs.md#move) |
+| Skyrim game bridge | A named-pipe control channel into the running game: console commands with their output, batches in one main-thread trip, Papyrus VM log capture, memory probes. Lessons kept in its README (the console dispatcher, the TLS print gate, the allocator) | `game_bridge/` (SKSE). Ported 2026-11-17 as `F3NVTest.dll` (`tes_runtime/fo4_test/`, [story tests](../fork/fo4_story_tests.md#instance)) |
+| F3NV.dll | FNV rules on F4SE 0.7.9 (`tes_runtime/fo4_condition/`); no test hooks | [fo4_condition.md](../fork/fo4_condition.md) |
+| Cleanroom UI | Our own menus on CommonLibF4 (`CleanroomUI.dll`, `CleanroomDialogue.dll`, level-up menu, Pip-Boy, dialogue menu movie), built from source we own | `cleanroom_ui/`, [spin_offs.md](../fork/spin_offs.md#move) |
 | Papyrus helpers | 66 `F3NV_*` scripts: radio stations and playlists, level-up, new game, talk, packages, Say Once, trace scenes | `script_convert/static_scripts/fallout4/` |
 
 Facts checked for this plan (2026-11-14), in the installed Fallout 4 1.11.240
@@ -114,7 +114,7 @@ bFull Screen=0
 starts with it. Whether our new-game scripts (`F3NV_NewGame*`) need a step
 there, and how long the main-menu `coc` takes, is measured in phase 0: a
 main-menu `set` once froze the game for 85 s
-([trace switch](fo4_pipeline.md#trace)). A save-based start
+([trace switch](../fork/fo4_pipeline.md#trace)). A save-based start
 (`sStartingConsoleCommand=load <save>`) is the fallback, and is also what
 quest checks use when a stage needs a state no fresh game has.
 
@@ -179,8 +179,8 @@ window in focus and breaks the moment anyone touches the PC. The story
 cases now run on a dedicated test laptop, where neither holds, and they use
 real keys where the player's own input is what is tested: `press`, `type`,
 `answer`'s Enter and `choose`'s number key
-([story tests](fo4_story_tests.md#cases)). Story cases never set a stage;
-only the [stage sweep](fo4_test_layers_plan.md#l1) does.
+([story tests](../fork/fo4_story_tests.md#cases)). Story cases never set a stage;
+only the [stage sweep](../fork/fo4_test_layers_plan.md#l1) does.
 
 ## <a id="checks"></a>Checks per run
 
@@ -233,13 +233,13 @@ worth a tool.** A one-off compared every placed FNV reference with the
 | Moved or turned on purpose | 219 terminals, 235 guns |
 | Actors | 6,301 in FNV's, 6,301 in the build (own ids, so a compare by id calls them missing) |
 | No record of their id | 1,125 STATs, 1,084 SCOLs, 97 placeable waters, 49 acoustic spaces, 37 activators, 445 portal and other engine markers, 3 others |
-| Start disabled in one game only | 38 [glow cards](fo4_look.md) |
+| Start disabled in one game only | 38 [glow cards](../fork/fo4_look.md) |
 
 Scale differs nowhere. Of those with no record, every SCOL has something at its spot (a
 collection is placed as its parts); the STATs are audio, room and
-collision markers and [imposters](fo4_pipeline.md#imposters). Not looked at one by
+collision markers and [imposters](../fork/fo4_pipeline.md#imposters). Not looked at one by
 one: 5 activators and 19 waters with nothing at their spot. `fo4_coverage`
-([audit](fo4_pipeline.md#audit)) repeats the by-id half on any build.
+([audit](../fork/fo4_pipeline.md#audit)) repeats the by-id half on any build.
 
 What a cell compare would not see is how a placed thing looks or behaves (a
 wrong material, collision, an effect, a script), and those are per model or
@@ -265,7 +265,7 @@ Stages are run on a fresh start per quest group (a quest line), from a save
 made after its first stage, so one broken quest does not poison the next.
 The result is "this stage's machinery works", not "a player can get
 there". Playing a quest's route as a player does, with its lines and the
-actors' behavior checked, is the [story runs plan](fo4_story_tests.md#gap),
+actors' behavior checked, is the [story runs plan](../fork/fo4_story_tests.md#gap),
 which also moves these runs onto a hidden test instance.
 
 ### <a id="check-dialogue"></a>Dialogue
@@ -370,7 +370,7 @@ FO4 log rather than written again.
 harness turns those into stops (cells holding changed references, quests
 whose scripts or stages changed, NPCs whose packages changed) and runs
 only those, with `--only changed`. This is the 10-to-20-minute loop the
-[iteration goal](fo4_build_speed.md) needs; the whole sweep is for nights.
+[iteration goal](../fork/fo4_build_speed.md) needs; the whole sweep is for nights.
 
 **Regressions.** Must-pass checks, and comparing a run with the run on the
 last build the user called good, are in the

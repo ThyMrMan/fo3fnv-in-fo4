@@ -7,7 +7,7 @@ against each other yet.
 FNV players sort their load order with LOOT (its FNV masterlist), by hand, or both, and patch the rest with Wrye
 Flash's Bashed Patch. None of that reaches a converted load order: LOOT's FO4 masterlist knows nothing about
 converted plugins, and the FNV tools don't read FO4 plugins. This plan makes the converter order and patch its own
-output, without depending on any one mod manager ([app](fo4_gui.md)).
+output, without depending on any one mod manager ([app](../fork/fo4_gui.md)).
 
 ## Contents
 
@@ -33,7 +33,7 @@ output, without depending on any one mod manager ([app](fo4_gui.md)).
 
 The app reads the FNV order from where the user keeps it:
 - the FNV MO2 profile's `loadorder.txt` and `plugins.txt` (the app already knows the FNV instance from the
-  [mod sources](fo4_mod_builds.md#mo2-answers));
+  [mod sources](../fork/fo4_mod_builds.md#mo2-answers));
 - otherwise FNV's own `plugins.txt` (`%LOCALAPPDATA%\FalloutNV\plugins.txt`), with file dates for the order, as
   FNV loads.
 
@@ -55,7 +55,7 @@ master's record). The app joins these across every converted plugin in the order
 more plugins change:
 - which plugin wins under the current order;
 - what each losing plugin changed that the winner doesn't carry (by field, as the export text compares);
-- whether it is an "adds only" kind that [part 2 of the mod-builds plan](fo4_mod_builds.md#stacking) makes stack
+- whether it is an "adds only" kind that [part 2 of the mod-builds plan](../fork/fo4_mod_builds.md#stacking) makes stack
   at run time, in which case it isn't a conflict at all.
 
 This is xEdit's conflict view, made by the build. It also finds the cases ordering can't fix, which part 3 handles.
@@ -75,7 +75,7 @@ converted plugins, but the converter builds records anyway, so it can write one 
 - **Rebuilt** whenever the order or a converted plugin changes. It's small, so building it is seconds.
 
 Wrye Flash's source is GPL; read it for which fields it merges and how, and credit it if any code is used
-(see [license](spin_offs.md#license)).
+(see [license](../fork/spin_offs.md#license)).
 
 ## <a id="loot"></a>4. LOOT rules for people who use LOOT
 
@@ -91,13 +91,13 @@ per-user rules file, `userlist.yaml` (in LOOT's `Fallout 4` folder), with `after
 
 FO4 allows 254 full plugins but 4,096 light (ESL) ones, each with up to 4,095 new records. A Tale of Two
 Wastelands–sized conversion with a large FNV mod list would hit the full-plugin limit. Decided (2026-11-11), with
-the design and the engine evidence in [research/fo4_light_plugins.md](research/fo4_light_plugins.md#policy).
-Built 2026-11-12 (`fabeec51`: `--light`, `fo4_import/app/light_plugins.py`; [app opt-in](fo4_gui.md#light),
-[build](fo4_pipeline.md#light-builds)). Steps 1-4 below are not built.
+the design and the engine evidence in [research/fo4_light_plugins.md](../fork/research/fo4_light_plugins.md#policy).
+Built 2026-11-12 (`fabeec51`: `--light`, `fo4_import/app/light_plugins.py`; [app opt-in](../fork/fo4_gui.md#light),
+[build](../fork/fo4_pipeline.md#light-builds)). Steps 1-4 below are not built.
 
 - **Full plugins by default** for every converted plugin.
 - **A per-mod "build as light" opt-in in the app**, before that mod's first build. The app shows whether the mod fits
-  and warns about [light-only problems](research/fo4_light_plugins.md#problems) (precombines and previs on the
+  and warns about [light-only problems](../fork/research/fo4_light_plugins.md#problems) (precombines and previs on the
   plugin's own cells; new cells in an ESM+ESL plugin that others override). An opted-in mod gets light-range ids
   from its ledger, stable across rebuilds; dependent converted mods find its records through that ledger.
 - **Locked after the first build:** switching moves FormIDs, so it needs an explicit "breaks saves that use this
@@ -116,5 +116,5 @@ Built 2026-11-12 (`fabeec51`: `--light`, `fo4_import/app/light_plugins.py`; [app
 | 3 | [Merged patch](#merged-patch) | M |
 | 4 | [LOOT rules](#loot) | S |
 
-Steps 1 and 2 go with the app's mod-build work ([mod builds](fo4_mod_builds.md#order)); 3 follows once the
+Steps 1 and 2 go with the app's mod-build work ([mod builds](../fork/fo4_mod_builds.md#order)); 3 follows once the
 conflict report shows which kinds are worth merging.

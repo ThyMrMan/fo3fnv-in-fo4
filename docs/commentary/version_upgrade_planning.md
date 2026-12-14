@@ -1,6 +1,6 @@
 # Upgrade planning: which steps a new release owes
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Skyrim converter's release steps; `version.py` itself is shared), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (the Skyrim converter's release steps; `version.py` itself is shared), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
 **Code:** `version.py` — `GLOBAL_STEPS`, `GROUP_STEPS`, `upgrade_plan()`
 
@@ -61,8 +61,8 @@ still works, it just never stops being offered.
 
 ## <a id="what-a-release-owes"></a>What a release owes: `tools/release/release_notes.py`
 
-The tag-on-push workflow writes each release's "Steps to re-run in the GUI"
-checklist, and that checklist is the ONLY input the app's upgrade planner reads.
+The Skyrim converter's release workflow (not in this repo) writes each release's
+"Steps to re-run in the GUI" checklist with this tool, and that checklist is the ONLY input the app's upgrade planner reads.
 An over-wide checklist is not cosmetic noise: it tells every user to redo a
 multi-hour reconversion. Measured over the 30 releases 0.642–0.671 with the
 hunk-header attribution this replaced: 7 asked for all 17 steps, every one

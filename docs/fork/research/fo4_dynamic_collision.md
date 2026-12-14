@@ -4,7 +4,7 @@ Status: **parked for future development** (2026-10-08). Not needed for the
 FNV conversion, which uses a fixed smaller skeleton box instead
 ([player collision](fo4_target.md#player-collision)). Kept because the
 engine findings make a general Fallout 4 mod practical. The mod plan,
-with spikes, is [dynamic_collision_mod.md](../dynamic_collision_mod.md).
+with spikes, is [dynamic_collision_mod.md](../../plans/dynamic_collision_mod.md).
 
 ## The idea
 
@@ -76,7 +76,7 @@ From `Fallout4.exe.unpacked.exe` 1.11.240 (RVAs):
 - **So:** each build fills one slot, and the switch runs only when a setup is
   applied, at controller creation. No other caller of the switch was found
   (direct calls and stored pointers scanned). Vanilla almost certainly never
-  fills or uses slot 1 while playing; [spike 1](../dynamic_collision_mod.md#spikes)
+  fills or uses slot 1 while playing; [spike 1](../../plans/dynamic_collision_mod.md#spikes)
   confirms in game.
 - **For the mod:** give the controller a second shape in slot 1 and switch
   with the same two virtuals the engine uses. What the scratch buffer and
