@@ -35,7 +35,7 @@ No crash and no freeze.
 | [D35](fo4_found_differences.md#d35) water rads | 2.56 in 10 s, about 20 due | check the player stays in the water, then the spell |
 | [D73](fo4_found_differences.md#d73) own mine | no damage, one run | check the player crosses the mine |
 | [D94](fo4_found_differences.md#d94) shared script names | fixed in code, merged | records and scripts of Anchorage, BrokenSteel, PointLookout, ThePitt, Zeta, DeadMoney, HonestHearts, OldWorldBlues and LonesomeRoad |
-| [D95](fo4_found_differences.md#d95) quests without scripts | 14 of 130 new Fallout 3 test games lose 1 to 35 quests' scripts; harmless at a load; cause unknown | compare a good and a bad new game; check the log before saving one |
+| [D95](fo4_found_differences.md#d95) quests without scripts | 14 of 130 new Fallout 3 test games lose 1 to 35 quests' scripts; harmless at a load. Likely cause: scripts attached on a background thread. Fixed in code on `ThyMrMan/Found-Difs` (2926c1b8), not merged | merge, build Fallout3 and FalloutNV, then about 30 new Fallout 3 games; until then check the log before saving one |
 
 Many of the side quests' failed checks were the test's: it never set the quest
 script's own variable ([fixed](fo4_test_round_plan.md#quest-variables)). Rerun
