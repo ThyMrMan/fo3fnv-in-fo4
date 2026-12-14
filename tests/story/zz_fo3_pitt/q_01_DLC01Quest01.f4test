@@ -14,31 +14,37 @@ check until 10 GetStageDone FNV_DLC01Quest01 10 == 1 | FNV_DLC01Quest01 stage 10
 check errors | FNV_DLC01Quest01 stage 10
 # stage 50 route talk: info 0100A821
 # stage 50 else talk: info 0100A824
-unless GetStageDone FNV_DLC01Quest01 50 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | FNV_DLC01Quest01 stage 50: the route
-unless GetStageDone FNV_DLC01Quest01 50 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | check run setpqv FNV_DLC01Quest01 PlayerHitRaiders 1 | FNV_DLC01Quest01 stage 50: the route
-unless GetStageDone FNV_DLC01Quest01 50 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | check run set TES4QVar_DLC01Quest01_PlayerHitRaiders to 1 | FNV_DLC01Quest01 stage 50: the route
+unless GetStageDone FNV_DLC01Quest01 50 == 1 | unless GetStage FNV_DLC01Quest01 >= 10 | check run setstage FNV_DLC01Quest01 10 | FNV_DLC01Quest01 stage 50: the route
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check wait 5 | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
-unless GetStageDone FNV_DLC01Quest01 50 == 1 | check talk 30 {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest01 50 == 1 | check talk 30 {ThePitt.esm:01001081} Wernher | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
-unless GetStageDone FNV_DLC01Quest01 50 == 1 | check steer 20 {ThePitt.esm:01001081} Disguise or not, I should rescue those slaves. || Yeah, a disguise is a good idea. I'll do that. >> What do we need to do first? || What am I trying to get? || Why can't you do it? || What's your goal? || Weren't you in a hurry? Storytime is over. || A cure? You're sick? Agh! Get away! || Wait, slow down. Cure for what? || If your people need you, what are you doing here? || Did you escape or something? || I remember hearing about The Pitt from a guy in the Citadel. || The radio message said something about a reward. Let's skip to that part. || I came because of the radio message. What's the problem? || What's wrong with your people? || What? It's not my fault you can't shoot straight. || Yeah, fine. I was just kidding. || I'm a better fighter than you, that's who. Can't you handle a couple Raiders? | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest01 50 == 1 | check steer 20 {ThePitt.esm:01001081} Disguise or not, I should rescue those slaves. || Yeah, a disguise is a good idea. I'll do that. >> What do we need to do first? || What am I trying to get? || Why can't you do it? || What's your goal? || Weren't you in a hurry? Storytime is over. || A cure? You're sick? Agh! Get away! || Wait, slow down. Cure for what? || If your people need you, what are you doing here? || Did you escape or something? || I remember hearing about The Pitt from a guy in the Citadel. || The radio message said something about a reward. Let's skip to that part. || I came because of the radio message. What's the problem? || What's wrong with your people? || What? It's not my fault you can't shoot straight. || Yeah, fine. I was just kidding. || I'm a better fighter than you, that's who. Can't you handle a couple Raiders? || Ah! Where did you come from? || I had a couple of questions first. || You sure I can't sneak a weapon in? || Oh, good. I love surprises. What is it? || This doesn't sound good. || As long as the slaves are free and Marie is safe. || I expect my reward, now. || That leaves me as the new Lord of The Pitt. || Your plans are over, Wernher. Ashur knows everything. || You never told me it meant kidnapping! || She's here, but you never told me this meant kidnapping. || It's here and safe. How's this going to put me in charge of The Pitt? || The baby's here, and she's safe. How will this help the slaves? || I've got it here, safe and sound. Now, where's my reward? || I'll take the gun. || Gimme the knife. || Nevermind. I'm fine without it. || So, what do I do, now? || So I freed the slaves. Why isn't everyone cheering? || Sounds good. Let's finish this. || That wasn't the deal, Wernher. I'm having second thoughts about all of this. || How am I supposed to do that? || Sounds like fun. Let me at 'em! || Sure, fine, whatever. Let's get this over with. || I guess you're right, since I already killed his wife. || He'd forgive me if I put an end to you. And I intend to. || I wiped out a lot of them, already. Isn't the job already done? || All right, I'll meet you over by the tunnel. || Get in. Find Midea. Got it. || Yeah, but I don't think I trust you. || If that's how it has to be, I understand. || You're sure she can't come? || You're sure he can't come? || Wernher, how about saving us both a lot of trouble and leaving quietly? || One chance, Wernher. Leave now, and never come back. || Seriously, I don't want to have to kill you. || I guess there's no other option. Goodbye, Wernher. || Sounds dangerous. How about helping a lady out? || And how am I supposed to get out of there? || Sounds like a plan. How do I kill the lights? || I don't need a disguise. I'll find a way in. | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check heard 60 Wernher 0100A821,0100A824 | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check bye | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check until 10 GetStageDone FNV_DLC01Quest01 50 == 1 | FNV_DLC01Quest01 stage 50: the route
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | run setstage FNV_DLC01Quest01 50
 check until 10 GetStageDone FNV_DLC01Quest01 50 == 1 | FNV_DLC01Quest01 stage 50
 check errors | FNV_DLC01Quest01 stage 50
+# stage 51 excludes 50: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_DLC01Quest01 == 1 | run startquest FNV_DLC01Quest01
+check until 10 GetQuestRunning FNV_DLC01Quest01 == 1 | FNV_DLC01Quest01 start
+check errors | FNV_DLC01Quest01 start
+run setstage FNV_DLC01Quest01 10
+check errors | FNV_DLC01Quest01 stages set again
 # stage 51 route talk: info 0100A81F
-unless GetStageDone FNV_DLC01Quest01 51 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | FNV_DLC01Quest01 stage 51: the route
-unless GetStageDone FNV_DLC01Quest01 51 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | check run setpqv FNV_DLC01Quest01 PlayerHitRaiders 1 | FNV_DLC01Quest01 stage 51: the route
-unless GetStageDone FNV_DLC01Quest01 51 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | check run set TES4QVar_DLC01Quest01_PlayerHitRaiders to 1 | FNV_DLC01Quest01 stage 51: the route
+unless GetStageDone FNV_DLC01Quest01 51 == 1 | unless GetStage FNV_DLC01Quest01 >= 10 | check run setstage FNV_DLC01Quest01 10 | FNV_DLC01Quest01 stage 51: the route
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check wait 5 | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
-unless GetStageDone FNV_DLC01Quest01 51 == 1 | check talk 30 {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest01 51 == 1 | check talk 30 {ThePitt.esm:01001081} Wernher | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
-unless GetStageDone FNV_DLC01Quest01 51 == 1 | check steer 20 {ThePitt.esm:01001081} I don't need a disguise. I'll find a way in. >> What do we need to do first? || What am I trying to get? || Why can't you do it? || What's your goal? || Weren't you in a hurry? Storytime is over. || A cure? You're sick? Agh! Get away! || Wait, slow down. Cure for what? || If your people need you, what are you doing here? || Did you escape or something? || I remember hearing about The Pitt from a guy in the Citadel. || The radio message said something about a reward. Let's skip to that part. || I came because of the radio message. What's the problem? || What's wrong with your people? || What? It's not my fault you can't shoot straight. || Yeah, fine. I was just kidding. || I'm a better fighter than you, that's who. Can't you handle a couple Raiders? | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest01 51 == 1 | check steer 20 {ThePitt.esm:01001081} I don't need a disguise. I'll find a way in. >> What do we need to do first? || What am I trying to get? || Why can't you do it? || What's your goal? || Weren't you in a hurry? Storytime is over. || A cure? You're sick? Agh! Get away! || Wait, slow down. Cure for what? || If your people need you, what are you doing here? || Did you escape or something? || I remember hearing about The Pitt from a guy in the Citadel. || The radio message said something about a reward. Let's skip to that part. || I came because of the radio message. What's the problem? || What's wrong with your people? || What? It's not my fault you can't shoot straight. || Yeah, fine. I was just kidding. || I'm a better fighter than you, that's who. Can't you handle a couple Raiders? || Ah! Where did you come from? || I had a couple of questions first. || You sure I can't sneak a weapon in? || Oh, good. I love surprises. What is it? || This doesn't sound good. || As long as the slaves are free and Marie is safe. || I expect my reward, now. || That leaves me as the new Lord of The Pitt. || Your plans are over, Wernher. Ashur knows everything. || You never told me it meant kidnapping! || She's here, but you never told me this meant kidnapping. || It's here and safe. How's this going to put me in charge of The Pitt? || The baby's here, and she's safe. How will this help the slaves? || I've got it here, safe and sound. Now, where's my reward? || I'll take the gun. || Gimme the knife. || Nevermind. I'm fine without it. || So, what do I do, now? || So I freed the slaves. Why isn't everyone cheering? || Sounds good. Let's finish this. || That wasn't the deal, Wernher. I'm having second thoughts about all of this. || How am I supposed to do that? || Sounds like fun. Let me at 'em! || Sure, fine, whatever. Let's get this over with. || I guess you're right, since I already killed his wife. || He'd forgive me if I put an end to you. And I intend to. || I wiped out a lot of them, already. Isn't the job already done? || All right, I'll meet you over by the tunnel. || Get in. Find Midea. Got it. || Yeah, but I don't think I trust you. || If that's how it has to be, I understand. || You're sure she can't come? || You're sure he can't come? || Wernher, how about saving us both a lot of trouble and leaving quietly? || One chance, Wernher. Leave now, and never come back. || Seriously, I don't want to have to kill you. || I guess there's no other option. Goodbye, Wernher. || Sounds dangerous. How about helping a lady out? || And how am I supposed to get out of there? || Sounds like a plan. How do I kill the lights? || Yeah, a disguise is a good idea. I'll do that. || Disguise or not, I should rescue those slaves. | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check heard 60 Wernher 0100A81F | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check bye | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check until 10 GetStageDone FNV_DLC01Quest01 51 == 1 | FNV_DLC01Quest01 stage 51: the route
@@ -46,28 +52,33 @@ unless GetStageDone FNV_DLC01Quest01 51 == 1 | run setstage FNV_DLC01Quest01 51
 check until 10 GetStageDone FNV_DLC01Quest01 51 == 1 | FNV_DLC01Quest01 stage 51
 check errors | FNV_DLC01Quest01 stage 51
 # stage 90 route take: object script DLC01SlaveOutfitSCRIPT
+unless GetStageDone FNV_DLC01Quest01 90 == 1 | unless GetStageDone FNV_DLC01Quest01 50 == 1 | check run setstage FNV_DLC01Quest01 50 | FNV_DLC01Quest01 stage 90: the route
 unless GetStageDone FNV_DLC01Quest01 90 == 1 | check run player.additem {ThePitt.esm:0100B4B2} 1 | FNV_DLC01Quest01 stage 90: the route
 unless GetStageDone FNV_DLC01Quest01 90 == 1 | check until 10 GetStageDone FNV_DLC01Quest01 90 == 1 | FNV_DLC01Quest01 stage 90: the route
 unless GetStageDone FNV_DLC01Quest01 90 == 1 | run setstage FNV_DLC01Quest01 90
 check until 10 GetStageDone FNV_DLC01Quest01 90 == 1 | FNV_DLC01Quest01 stage 90
 check errors | FNV_DLC01Quest01 stage 90
 # stage 91 route take: object script DLC01SlaveOutfitSCRIPT
+unless GetStageDone FNV_DLC01Quest01 91 == 1 | unless GetStageDone FNV_DLC01Quest01 51 == 1 | check run setstage FNV_DLC01Quest01 51 | FNV_DLC01Quest01 stage 91: the route
 unless GetStageDone FNV_DLC01Quest01 91 == 1 | check run player.additem {ThePitt.esm:0100B4B2} 1 | FNV_DLC01Quest01 stage 91: the route
 unless GetStageDone FNV_DLC01Quest01 91 == 1 | check until 10 GetStageDone FNV_DLC01Quest01 91 == 1 | FNV_DLC01Quest01 stage 91: the route
 unless GetStageDone FNV_DLC01Quest01 91 == 1 | run setstage FNV_DLC01Quest01 91
 check until 10 GetStageDone FNV_DLC01Quest01 91 == 1 | FNV_DLC01Quest01 stage 91
 check errors | FNV_DLC01Quest01 stage 91
 # stage 100 route wait: info 0100A81F
+unless GetStageDone FNV_DLC01Quest01 100 == 1 | unless GetStage FNV_DLC01Quest01 >= 10 | check run setstage FNV_DLC01Quest01 10 | FNV_DLC01Quest01 stage 100: the route
 unless GetStageDone FNV_DLC01Quest01 100 == 1 | check until 10 GetStageDone FNV_DLC01Quest01 100 == 1 | FNV_DLC01Quest01 stage 100: the route
 unless GetStageDone FNV_DLC01Quest01 100 == 1 | run setstage FNV_DLC01Quest01 100
 check until 10 GetStageDone FNV_DLC01Quest01 100 == 1 | FNV_DLC01Quest01 stage 100
 check errors | FNV_DLC01Quest01 stage 100
 # stage 150 route talk: info 01002E3E
 # stage 150 else talk: info 0100A826
+unless GetStageDone FNV_DLC01Quest01 150 == 1 | unless GetStage FNV_DLC01Quest01 >= 100 | check run setstage FNV_DLC01Quest01 100 | FNV_DLC01Quest01 stage 150: the route
+unless GetStageDone FNV_DLC01Quest01 150 == 1 | unless player.GetItemCount {ThePitt.esm:0100087A} >= 1 | check run player.additem {ThePitt.esm:0100087A} 1 | FNV_DLC01Quest01 stage 150: the route
 unless GetStageDone FNV_DLC01Quest01 150 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 150: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 150 == 1 | check wait 5 | FNV_DLC01Quest01 stage 150: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 150 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 150: talk 1 with Wernher
-unless GetStageDone FNV_DLC01Quest01 150 == 1 | check talk 30 {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 150: talk 1 with Wernher
+unless GetStageDone FNV_DLC01Quest01 150 == 1 | check talk 30 {ThePitt.esm:01001081} Wernher | FNV_DLC01Quest01 stage 150: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 150 == 1 | check look {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 150: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 150 == 1 | check heard 60 Wernher 01002E3E,0100A826 | FNV_DLC01Quest01 stage 150: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 150 == 1 | check bye | FNV_DLC01Quest01 stage 150: talk 1 with Wernher

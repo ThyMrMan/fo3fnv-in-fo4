@@ -276,6 +276,14 @@ def test_a_walk_held_at_a_triggers_edge_has_arrived(monkeypatch, no_console):
     assert world.me[1] == 320.0
 
 
+def test_turn_faces_one_ref_to_another_or_to_the_player(no_console):
+    """The first ref turns toward the second; `player` is the player."""
+    world = World({'0B104C6D': (100.0, 0.0), '0B096BCE': (100.0, 50.0)})
+    M.turn(world, '0B104C6D player')
+    M.turn(world, '0B104C6D 0B096BCE')
+    assert world.lines == ['0B104C6D.setangle z 270.0', '0B104C6D.setangle z 0.0']
+
+
 def test_activate_looks_at_the_ref_and_presses_e(monkeypatch, no_console):
     """The player faces the ref and presses E, as a player would; no console activation."""
     world = World({'0B047803': (100.0, 0.0)})

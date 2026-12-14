@@ -24,7 +24,7 @@ unless GetStageDone FNV_MS10 20 == 1 | check wait 5 | FNV_MS10 stage 20: talk 1 
 unless GetStageDone FNV_MS10 20 == 1 | check look {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check talk 30 {Fallout3.esm:0002A2C3} Leaf Mother Laurel | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check look {Fallout3.esm:0002A2C3} | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
-unless GetStageDone FNV_MS10 20 == 1 | check steer 20 {Fallout3.esm:0002A2C3} I give up. Just let me know what you want now. || Uh oh... I see where this is going... || How can I possibly help? >> This is a waste of my time. || Why don't any of you listen to Harold? || Doesn't anybody care what your god thinks? | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
+unless GetStageDone FNV_MS10 20 == 1 | check steer 20 {Fallout3.esm:0002A2C3} I give up. Just let me know what you want now. || Uh oh... I see where this is going... || How can I possibly help? >> This is a waste of my time. || Why don't any of you listen to Harold? || Doesn't anybody care what your god thinks? || I was glad to do it. Oasis needs to be shared with the world. || Sure, I guess. || I could have used a pile of caps instead, but whatever. | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check heard 60 Leaf Mother Laurel 0003E45E,0003E432,0003E486 | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check bye | FNV_MS10 stage 20: talk 1 with Leaf Mother Laurel
 unless GetStageDone FNV_MS10 20 == 1 | check until 10 GetStageDone FNV_MS10 20 == 1 | FNV_MS10 stage 20: the route

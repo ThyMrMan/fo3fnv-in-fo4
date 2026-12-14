@@ -67,7 +67,7 @@ def test_a_line_is_reached_by_its_speaker_and_the_prompts_from_the_greeting(monk
     found = routes(monkeypatch)
     assert found.line('00000001') == {'refs': ['00000051'], 'disabled': False, 'name': 'Sunny Smiles',
                                       'prompts': [], 'needs': [('completed', 'q', 10)], 'near': [],
-                                      'path': ['00000001']}
+                                      'path': ['00000001'], 'intros': ['Teach me.', 'Enough.']}
     assert found.line('00000002')['prompts'] == ['Teach me.']
     assert found.line('00000003')['prompts'] == ['Anything new?']
 
@@ -180,6 +180,7 @@ def test_a_line_is_near_the_prompts_that_bring_back_the_topic_list(monkeypatch):
     monkeypatch.setattr(R, 'script_bases', lambda export_dir: {})
     route = R.Routes(source, 'export').line('00000003')
     assert (route['prompts'], route['near']) == (['Anything new?'], [['Anything new?'], ['Not an enemy.']])
+    assert route['intros'] == ['Not an enemy.', 'Bye.']
 
 
 def test_a_conditioned_prompt_also_offers_its_topics_other_lines(monkeypatch):
@@ -237,6 +238,16 @@ def test_a_talk_steers_to_its_line_by_the_nearest_prompts():
     steps = S.route_steps('FalloutNV.esm', 'talk', setter)
     assert steps.count('bye') == 1
     assert [s for s in steps if s.startswith('steer')] == [STEER + 'Enough. || - >> Sure. || Okay.']
+
+
+def test_the_replies_to_a_greeting_are_the_last_guides():
+    """Tried after the prompts leading to the line; none when a greeting may say the line itself.
+    See: docs/fork/fo4_test_layers_plan.md#greeting-replies
+    """
+    near = {'near': [['Enough.'], ['Sure.']], 'intros': ['Nice curtains.', 'Sure.']}
+    for prompts, guides in ((['Enough.'], 'Enough. >> Sure. || Nice curtains.'), ([], 'Enough. || - >> Sure.')):
+        steps = S.route_steps('FalloutNV.esm', 'talk', dict(TALK, route=dict(TALK['route'], prompts=prompts, **near)))
+        assert [s for s in steps if s.startswith('steer')] == [STEER + guides]
 
 
 def test_an_object_scripts_route_is_the_players_part_only(monkeypatch):

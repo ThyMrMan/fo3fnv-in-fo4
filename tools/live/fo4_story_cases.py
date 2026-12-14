@@ -22,6 +22,7 @@ A case file holds cases in order; each passing case can be checkpointed
     walk {Fallout3.esm:02EA54}             # face that source ref and walk to it ([seconds] ref [radius])
     activate {Fallout3.esm:047803}         # the player activates that source ref
     look {FalloutNV.esm:104C0F}            # turn the player toward it: FO4 lists a talk's choices only then
+    turn {FalloutNV.esm:104C6D} player     # turn the first ref toward the second, or the player
     talk 60 {Fallout3.esm:0309A8}          # ... again until its dialogue menu opens (a name after it: E only there)
     choose 60 Yes, ma'am.                  # pick the listed line holding those words
     bye                                    # leave the talk (Tab) until the dialogue menu closes
@@ -52,7 +53,7 @@ from tools.live import fo4_story_talk as talk
 from tools.live import fo4_sweep_steps as sweep
 from tools.live import fo4_test_instance as T
 from tools.live import hidden_launch
-from tools.live.fo4_story_moves import CaseFailed, Refs, activate, aim, shoot, swing, walk
+from tools.live.fo4_story_moves import CaseFailed, Refs, activate, aim, shoot, swing, turn, walk
 from tools.live.game_bridge import Bridge, BridgeError
 
 OPS = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge,
@@ -642,6 +643,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'bye': lambda: talk.bye(bridge, rest, front),
              'press': lambda: press(rest, front),
              'activate': lambda: activate(bridge, rest, front), 'look': lambda: look_at(game, rest),
+             'turn': lambda: turn(bridge, rest),
              'walk': lambda: walk(bridge, rest, front, step_boxes.poll),
              'shoot': lambda: shoot(bridge, rest, front, game.trace.hits_on, step_boxes.poll),
              'swing': lambda: swing(bridge, rest, front, game.trace.hits_on, step_boxes.poll),

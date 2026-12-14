@@ -15,9 +15,9 @@ from pathlib import Path
 from fo4_import.helpers_plugin import fallout4_actor_values
 from fo4_import.spike.conditions import ENGINE_FORMS, av_names
 from tools.dialog.tes4_ctda_dump import xedit_table
-from tools.live.fo4_setter_needs import CTDA_OPS, GAMES, OPS, TEST, branch, split_top, unwrap
+from tools.live.fo4_setter_needs import CTDA_OPS, GAMES, OPS, TEST, branch, numbers_set, split_top, unwrap
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
-from tools.validate.preflight.quest_source import CARRIED, PLAYER, or_groups
+from tools.validate.preflight.quest_source import CARRIED, PLAYER, lone_conditions
 
 #: CTDA type flags: run on the target (old form), the comparison value is a global; run-on values: target, reference.
 ON_TARGET, USE_GLOBAL, RUN_TARGET, RUN_REFERENCE = 0x02, 0x04, 1, 2
@@ -27,6 +27,8 @@ SPECIAL, SKILLS = slice(5, 12), slice(32, 46)
 MOST_SKILL, MOST_SPECIAL = 100, 10
 #: A record's FormID and EditorID in an export file.
 NAMED = re.compile(rb'^FormID=([0-9A-Fa-f]{8})\r?$(?:(?!---RECORD_END).)*?^EditorID=(\w+)', re.M | re.S)
+#: An export header's masters, in load order.
+MASTERS = re.compile(r'^Master\[\d+\]=(.+?)\s*$', re.M)
 #: The console's name of a quest variable's mirror global.
 MIRROR = 'TES4QVar_%s_%s'
 
@@ -60,13 +62,17 @@ class Gates:
                       for path in [Path(export_dir) / (sig + '.txt')] if path.is_file()
                       for fid, edid in NAMED.findall(path.read_bytes())}
         self.carried = {fid for fid in self.items.values() if fid >> 24 == self.own}
+        header = Path(export_dir) / '_HEADER.txt'
+        self.masters = MASTERS.findall(header.read_text('utf-8', 'replace')) if header.is_file() else []
         self.cells = {edid.lower(): edid for edid in source.space_ids.values()}
 
     def of(self, site, path: list) -> list:
         """The gates of setter `site`, each once: of the lines `path` (hex) says on the way, or of the branch its
         script line sits in."""
         if site.kind == 'info':
+            said = self.source.infos.get(int(site.owner, 16))
             found = [gate for fid in path for gate in self.line(self.source.infos[int(fid, 16)])]
+            found += self.resulted(said.result, site.raw) if said else []
         else:
             text = self.texts.get(site.owner.lower(), '') if site.kind == 'script' else ''
             found = [self.scripted(part) for cond in branch(text, site.raw) for part in split_top(unwrap(cond), '&&')]
@@ -74,9 +80,22 @@ class Gates:
 
     def line(self, info) -> list:
         """The gates of one line: its speech challenge, its conditions no OR joins."""
-        lone = [self.tested(cond, info.raw[info.conditions.index(cond)] + bytes(28))
-                for (cond,) in (g for g in or_groups(info.conditions) if len(g) == 1)]
+        lone = [self.tested(cond, raw + bytes(28)) for cond, raw in lone_conditions(info)]
         return [{'test': 'skill', 'name': skill('Speech'), 'least': MOST_SKILL}] * bool(info.challenge) + lone
+
+    def resulted(self, text: str, raw: str) -> list:
+        """The variable gates of the `if`s around line `raw` of a line's result `text`, without those on a variable
+        the result sets itself (Marguerite's fruit wants the yeast and batteries handed in too)."""
+        own, found = {}, []
+        numbers_set(text, '', own)
+        for part in (p for cond in branch(text, raw) for p in split_top(unwrap(cond), '&&')):
+            test = TEST.match(unwrap(part))
+            owner, name, words, op, number = test.groups() if test and '||' not in part else ('', '', '', '', '')
+            quest = self.source.quests.get((owner or '').lower(), '')
+            wanted = least(op or '!=', float(number or 0)) if quest and not words.strip() else 0
+            if wanted and (quest.lower(), name.lower()) not in own:
+                found.append({'test': 'variable', 'quest': quest, 'name': name, 'least': wanted})
+        return found
 
     def tested(self, cond: tuple, raw: bytes) -> dict:
         """The gate CTDA `cond` (decoded; `raw` its bytes) makes, {} for none this models."""
@@ -125,9 +144,11 @@ class Gates:
                 'set': next(meets, 0) if least(op, value) else 0}
 
     def item(self, fid: int, op: str, value: float) -> dict:
-        """The gate of a count of item `fid`, one this export makes."""
-        count = least(op, value) if fid in self.carried else 0
-        return {'test': 'item', 'base': '%08X' % fid, 'least': count} if count else {}
+        """The gate of a count of item `fid`: one this export makes, or a master's (`plugin` names it)."""
+        master = self.masters[fid >> 24] if fid >> 24 < len(self.masters) else ''
+        count = least(op, value) if fid and (master or fid in self.carried) else 0
+        plugin = {'plugin': master} if master else {}
+        return {'test': 'item', 'base': '%08X' % fid, 'least': count} | plugin if count else {}
 
     def skilled(self, name: str, op: str, value: float) -> dict:
         """The gate of a test of the player's SPECIAL or skill `name`."""
@@ -152,7 +173,7 @@ def raising(game: str, gate: dict) -> tuple:
     quest = RECORD_PREFIX + gate.get('quest', '')
     if gate['test'] == 'item':
         own = int(gate['base'], 16) >= ENGINE_FORMS
-        ref = '{%s:%s}' % (game, gate['base']) if own else gate['base']
+        ref = '{%s:%s}' % (gate.get('plugin', game), gate['base']) if own else gate['base']
         return 'player.GetItemCount %s >= %d' % (ref, gate['least']), ['player.additem %s %d' % (ref, gate['least'])]
     if gate['test'] == 'variable':
         return ('GetGlobalValue %s >= %d' % (MIRROR % (gate['quest'], gate['name']), gate['least']),

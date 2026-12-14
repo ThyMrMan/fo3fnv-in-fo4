@@ -12,6 +12,7 @@ import re
 import struct
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import zip_longest
 from pathlib import Path
 
 from tes5_import.base.text_reader import get_int, get_str, info_result_script, parse_export_file
@@ -250,6 +251,12 @@ def or_groups(conditions: list) -> list:
     return groups + ([current] if current else [])
 
 
+def lone_conditions(info: SourceInfo) -> list:
+    """[(condition, its CTDA bytes)] of `info`'s conditions no OR joins."""
+    rows = [(cond[0], cond, raw) for cond, raw in zip_longest(info.conditions, info.raw, fillvalue=b'')]
+    return [group[0][1:] for group in or_groups(rows) if len(group) == 1]
+
+
 def required_speakers(conditions: list, side: int = SUBJECT):
     """Bases the GetIsID chains on `side` allow, or None for anyone.
 
@@ -298,11 +305,11 @@ def line_needs(info: SourceInfo, quest_fids: dict, variables: dict) -> list:
     objective), `GetQuestVariable == N` as (VARIABLE, quest lower, variable lower, N). `quest_fids` maps a quest's
     FormID to its EditorID; `variables`, (quest lower, index) to the variable's name."""
     found = []
-    for (cond,) in (g for g in or_groups(info.conditions) if len(g) == 1):
+    for cond, raw in lone_conditions(info):
         quest = quest_fids.get(cond[3], '').lower()
         if not quest or cond[2] not in (*OBJECTIVE_TESTS, GET_QUEST_VARIABLE):
             continue
-        second = struct.unpack_from('<I', info.raw[info.conditions.index(cond)] + bytes(24), 16)[0]
+        second = struct.unpack_from('<I', raw + bytes(24), 16)[0]
         if cond[2] in OBJECTIVE_TESTS and _truth(cond):
             found.append((OBJECTIVE_TESTS[cond[2]], quest, second))
         name = variables.get((quest, second), '') if cond[2] == GET_QUEST_VARIABLE and cond[0] >> 5 == 0 else ''

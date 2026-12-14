@@ -62,6 +62,20 @@ def test_a_scripts_branch_gives_its_gates(gates):
                                   {'test': 'cell', 'cell': 'OurLadyHope01'}]
 
 
+def test_a_masters_item_and_what_a_result_tests_are_gates(gates):
+    """Plik's 1,000 caps come from Fallout3.esm. A result's `if` on another quest's variable counts unless the result
+    sets it."""
+    gates.masters, gates.source.quests = ['Fallout3.esm'], {'q': 'Q'}
+    caps = ctda(0x60, 1000.0, ITEM, 0x0F, 0, 1)
+    assert gates.line(line(caps)) == [{'test': 'item', 'base': '0000000F', 'least': 1000, 'plugin': 'Fallout3.esm'}]
+    batteries = {'test': 'item', 'base': '00033BC6', 'least': 6, 'plugin': 'Fallout3.esm'}
+    assert 'additem {Fallout3.esm:00033BC6} 6' in G.set_up('PointLookout.esm', [batteries], 'Q', 1)[0]
+    result = ('set Q.fruit to 1\r\nif Q.active && Q.done == 0\r\nif Q.fruit == 1\r\nif Q.yeast == 1\r\n'
+              'setStage Q 90\r\nendif\r\nendif\r\nendif')
+    assert gates.resulted(result, 'setStage Q 90') == [
+        {'test': 'variable', 'quest': 'Q', 'name': name, 'least': 1} for name in ('active', 'yeast')]
+
+
 def test_the_steps_set_what_does_not_hold_and_never_this_stage_or_a_later_one():
     """Another quest's stage, the first of two; an own earlier stage; an item; the highest of two skill wants."""
     own = {'test': 'stage', 'quest': 'MS16', 'op': '>=', 'value': 20.0}

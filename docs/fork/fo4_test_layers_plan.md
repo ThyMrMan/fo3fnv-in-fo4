@@ -945,6 +945,29 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
     going to do about the Powder Gangers?" (VMS16 10) wants
     `VFreeformGoodsprings.bKnowRingoHiding == 1`; in run 12 it was offered,
     and VMS16 10 was set by its own route.
+  - <a id="held-states"></a>**A state the quest script checks is really met**
+    (`fo4_need_states`, 2026-12-14). MS03's script moves `MS03a2` from 1 to 2 at
+    200 rads and back below 150, and `MS03b3` from 1 to 2 at half health and
+    back above it. Once the fallback set the script's own variable, the script
+    undid it, and 14 more checks of MS03 failed in the night run. The plan now
+    reads the tests around each `set <var> to N` of the quest's own script. When
+    one reads the player's rads or health, the need carries the state (`held`):
+    the test puts the player in it (225 rads, 625 for the bonus, 40 % health),
+    sets the variable to where the script moves it from, waits for the script
+    to move it, and undoes the state after the talk.
+  - **A variable an earlier stage moved on is unmet, not failed** (`moved`).
+    MS03 10 and 14 are two ways to hand in one job: stage 10's result sets
+    `MS03a1` to 4, and 14's line wants 3. The test still sets it back for 14.
+  - **A condition is read with its own bytes** (`lone_conditions`). Two tests of
+    one quest for the same number decode alike; the variable is only in the
+    bytes. The planner took the first one's for both, so Marguerite's
+    `batchActive == 1` and `brewReady == 1` (DLC04FF03 101) were one need and
+    `brewReady` was never set.
+  - **What a line's own result tests is set too**, unless that result sets it:
+    Marguerite's last ingredient sets DLC04FF03 90 only with the other two handed
+    in. A second line needing such a variable lower is left out of the try.
+  - **An item of a master counts as carried**, named by its plugin: Plik's 1,000
+    caps and Marguerite's six fission batteries are Fallout3.esm's.
   - A talk run only for a need is skipped once the need holds (run 12:
     Ringo's "Sunny's with us." was looked for after `bSunnyHelp` was
     already 1).
@@ -952,6 +975,17 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   input (`hidden_launch.tap_key`). The old `game_input` path never reached
   the dialogue movie for rows past the first: run 11's "[END TUTORIAL]"
   (row 2) logged no `picked` in the dialogue DLL's log.
+- <a id="steer-again"></a>**A talk opened again gets its guides back**
+  (2026-12-14), the last one picked tried last: a notice box ended Desmond's
+  talk (DLC04MQ02 10) right after the right pick, and the second talk could
+  not pick it again.
+- <a id="greeting-replies"></a>**The replies to a greeting are the last guides**
+  (2026-12-14). Nadine (DLC04MQ03 50) and Obadiah Blackhall (DLC04FF02 10)
+  open with a greeting that has choices of its own, and the topic list comes
+  only after one is picked. No pick there leads to the wanted line by the
+  source's links, so the test had no guide for it and stopped. `Routes.intros`
+  adds them, and they are tried only when nothing nearer is listed. A talk
+  whose greeting alone may say the line gets none.
 - <a id="steer"></a>**`steer` replaced the `choose` steps of a route talk
   (2026-12-12).** The planner used to merge up to three ways to a line into
   one `choose A || B` per depth. Picks from different ways don't combine, and

@@ -38,7 +38,7 @@ unless GetStageDone FNV_DLC02OA4 50 == 1 | check wait 5 | FNV_DLC02OA4 stage 50:
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check look {Anchorage.esm:010019A7} | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check talk 30 {Anchorage.esm:010019A7} General Chase | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check look {Anchorage.esm:010019A7} | FNV_DLC02OA4 stage 50: talk 1 with General Chase
-unless GetStageDone FNV_DLC02OA4 50 == 1 | check steer 20 {Anchorage.esm:010019A7} Am I done? Is the simulation over? || What, that's it? I was just starting to have fun! | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check steer 20 {Anchorage.esm:010019A7} Am I done? Is the simulation over? || What, that's it? I was just starting to have fun! >> <Allow the General to continue.> || Thank you, sir. || We sure sent those Red Chinese packing! || Yeah, yeah... make with the next objective so I can finish the simulation. || Anything I can do to assist, sir? || That's a shame, sir. || They knew the drill when they signed up, sir. || Yes sir, understood perfectly sir! || Very clear. Sorry, sir. || Pfft... this isn't even real. || Sir, Yes Sir! || What are my orders, sir? || I'm not sure I'm ready, sir. | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check heard 60 General Chase 0100766E,0100BF6D,01007671 | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check bye | FNV_DLC02OA4 stage 50: talk 1 with General Chase
 unless GetStageDone FNV_DLC02OA4 50 == 1 | check until 10 GetStageDone FNV_DLC02OA4 50 == 1 | FNV_DLC02OA4 stage 50: the route

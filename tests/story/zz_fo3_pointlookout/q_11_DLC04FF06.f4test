@@ -5,12 +5,13 @@ unless GetQuestRunning FNV_DLC04FF06 == 1 | run startquest FNV_DLC04FF06
 check until 10 GetQuestRunning FNV_DLC04FF06 == 1 | FNV_DLC04FF06 start
 check errors | FNV_DLC04FF06 start
 # stage 50 route talk: info 01009B51
+unless GetStageDone FNV_DLC04FF06 50 == 1 | unless player.GetItemCount 0000000F >= 1000 | check run player.additem 0000000F 1000 | FNV_DLC04FF06 stage 50: the route
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check run player.moveto {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check wait 5 | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check look {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check talk 30 {PointLookout.esm:01009B5B} Plik | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check look {PointLookout.esm:01009B5B} | FNV_DLC04FF06 stage 50: talk 1 with Plik
-unless GetStageDone FNV_DLC04FF06 50 == 1 | check steer 20 {PointLookout.esm:01009B5B} Here's 1,000 caps. Let's get this show on the road. >> Let's talk about something else. || You round up Ghouls for slaughter? Isn't that... unethical of you? || I'm short on caps at the moment... || Never mind. || That was fun! Can we do it again? || I'd like to do the Safari again. || A thousand caps? That's outrageous! || Registered for what, exactly? || What if we get overwhelmed? How do I get out? || What's the basic idea? || Do you have weapons for me to use? || Tell me more about the Safari. || Let's go over the Safari again. | FNV_DLC04FF06 stage 50: talk 1 with Plik
+unless GetStageDone FNV_DLC04FF06 50 == 1 | check steer 20 {PointLookout.esm:01009B5B} Here's 1,000 caps. Let's get this show on the road. >> Let's talk about something else. || You round up Ghouls for slaughter? Isn't that... unethical of you? || I'm short on caps at the moment... || Never mind. || That was fun! Can we do it again? || I'd like to do the Safari again. || A thousand caps? That's outrageous! || Registered for what, exactly? || What if we get overwhelmed? How do I get out? || What's the basic idea? || Do you have weapons for me to use? || Tell me more about the Safari. || Let's go over the Safari again. || I don't like the sound of this. I'm out of here. | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check heard 60 Plik 01009B51 | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check bye | FNV_DLC04FF06 stage 50: talk 1 with Plik
 unless GetStageDone FNV_DLC04FF06 50 == 1 | check until 10 GetStageDone FNV_DLC04FF06 50 == 1 | FNV_DLC04FF06 stage 50: the route

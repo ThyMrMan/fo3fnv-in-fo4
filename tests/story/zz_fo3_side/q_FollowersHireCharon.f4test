@@ -39,7 +39,7 @@ unless GetStageDone FNV_FollowersHireCharon 15 == 1 | check until 10 GetStageDon
 unless GetStageDone FNV_FollowersHireCharon 15 == 1 | run setstage FNV_FollowersHireCharon 15
 check until 10 GetStageDone FNV_FollowersHireCharon 15 == 1 | FNV_FollowersHireCharon stage 15
 check errors | FNV_FollowersHireCharon stage 15
-# stage 20 excludes 15: from the start save again
+# stage 20 excludes 10, 15: from the start save again
 load f3nvtest_cg04_exit_male
 run player.setav health 100000
 settle 60
@@ -47,8 +47,6 @@ settle 60
 unless GetQuestRunning FNV_FollowersHireCharon == 1 | run startquest FNV_FollowersHireCharon
 check until 10 GetQuestRunning FNV_FollowersHireCharon == 1 | FNV_FollowersHireCharon start
 check errors | FNV_FollowersHireCharon start
-run setstage FNV_FollowersHireCharon 10
-check errors | FNV_FollowersHireCharon stages set again
 # stage 20 route talk: info 000370C0
 unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
 unless GetStageDone FNV_FollowersHireCharon 20 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check wait 5 | FNV_FollowersHireCharon stage 20: talk 1 with Ahzrukhal
@@ -80,6 +78,7 @@ unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetStageDone FNV_F
 unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless player.GetItemCount 0000000F >= 2000 | check run player.additem 0000000F 2000 | FNV_FollowersHireCharon stage 100: the route
 unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless player.GetItemCount 0000000F >= 1000 | check run player.additem 0000000F 1000 | FNV_FollowersHireCharon stage 100: the route
 unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetStageDone FNV_FollowersHireCharon 10 == 1 | check run setstage FNV_FollowersHireCharon 10 | FNV_FollowersHireCharon stage 100: the route
+unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetStageDone FNV_FollowersHireCharon 15 == 1 | check run setstage FNV_FollowersHireCharon 15 | FNV_FollowersHireCharon stage 100: the route
 unless GetStageDone FNV_FollowersHireCharon 100 == 1 | check run player.setav TES4Barter 50 | FNV_FollowersHireCharon stage 100: the route
 unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check run player.moveto {Fallout3.esm:0002B8E2} | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal
 unless GetStageDone FNV_FollowersHireCharon 100 == 1 | unless GetGlobalValue TES4QVar_DialogueUnderworld_PlayerKnowsAboutCharonsDeal == 1 | check wait 5 | FNV_FollowersHireCharon stage 100: talk 1 with Ahzrukhal

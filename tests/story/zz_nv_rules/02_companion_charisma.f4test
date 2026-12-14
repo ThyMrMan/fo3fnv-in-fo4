@@ -1,8 +1,10 @@
 # D72 (fo4_found_differences.md): a New Vegas companion's damage is x (1 + 0.05 x the player's Charisma): 1.05 at
 # Charisma 1, 1.50 at 10, so the same gun's mean damage a hit should grow by 1.43
 # (fallout_followers.md#companion-rules). Boone (096BCE) shoots Doc Mitchell (104C0F, whose script traces his hits)
-# for 20 s at each Charisma. `gunfire` prints the hits and the `unmet` lines print Doc's Health after: mean damage =
-# (100000 - Health) / hits. Where a shot lands changes its damage, so the ratio is read by a person, not checked.
+# for 20 s at each Charisma. A teammate fights only who fights the player or them (Fallout4.exe 0xC7B260), so Doc
+# attacks the player first: told only to attack Doc, Boone fired nothing in two runs (2026-12-13). `gunfire` prints the
+# hits and the `unmet` lines print Doc's Health after: mean damage = (100000 - Health) / hits. Where a shot lands
+# changes its damage, so the ratio is read by a person, not checked.
 case companion_charisma
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -20,8 +22,13 @@ run {FalloutNV.esm:104C0F}.restoreav health 100000
 wait 3
 run player.forceav charisma 1
 check until 10 player.GetAV Charisma == 1 | D72 control: Charisma 1
-run {FalloutNV.esm:096BCE}.startcombat {FalloutNV.esm:104C0F}
-check until 20 {FalloutNV.esm:104C0F}.GetAV Health < 100000 | D72 control: Boone hurts Doc Mitchell
+run {FalloutNV.esm:104C0F}.setav aggression 2
+run {FalloutNV.esm:104C0F}.startcombat player
+wait 3
+unless {FalloutNV.esm:104C0F}.IsInCombat == 1 | check swing 1 {FalloutNV.esm:104C0F} | D72 control: a punch makes Doc Mitchell fight
+check until 20 {FalloutNV.esm:104C0F}.IsInCombat == 1 | D72 control: Doc Mitchell fights the player
+check until 20 {FalloutNV.esm:096BCE}.IsInCombat == 1 | D72 control: Boone joins the fight
+check until 30 {FalloutNV.esm:104C0F}.GetAV Health < 100000 | D72 control: Boone hurts Doc Mitchell
 run {FalloutNV.esm:104C0F}.restoreav health 100000
 check gunfire 20 {FalloutNV.esm:096BCE} {FalloutNV.esm:104C0F} | D72 Boone's hits at Charisma 1
 unmet expect {FalloutNV.esm:104C0F}.GetAV Health < 0 | measured: Doc's Health after the hits at Charisma 1
