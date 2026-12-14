@@ -1,7 +1,9 @@
 # Handoff: found differences, 2026-12-09
 
 Where the work on [fo4_found_differences.md](fo4_found_differences.md) stands,
-for the next session. That page is the source of truth: one row per
+for the next session. Since 2026-12-13 each row's status
+is in its [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues) instead ([how](issue_tracking.md)); the
+page keeps the evidence: one row per
 difference between our Fallout 4 build and the original games. Every row
 has its case, its lever and its status.
 

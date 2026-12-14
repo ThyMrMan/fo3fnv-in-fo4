@@ -4,9 +4,9 @@ Work lives in [GitHub issues](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues),
 one issue per piece of work. `docs/` keeps what we learned; an issue keeps what
 is left to do.
 
-**Moving over:** the rows in
-[found differences](fo4_found_differences.md) are still tracked there until each
-one has an issue. New work gets an issue, not a row.
+The rows of [found differences](fo4_found_differences.md) moved here on
+2026-12-13. That page is now an archive of what was measured; each unfinished
+row links to its issue.
 
 ## <a id="public"></a>Issues are public
 
@@ -102,4 +102,5 @@ file in your scratchpad and pass it with `--body-file`.
 
 Start the body from
 [the work template](../../.github/ISSUE_TEMPLATE/work.md). An issue moved from
-the found differences page keeps its number in the title: `D95: <title>`.
+the found differences page keeps its number in the title (`D95: <title>`); a new
+issue needs no D number.

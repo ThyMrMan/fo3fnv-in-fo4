@@ -11,7 +11,7 @@ their DLC and mods, into **Fallout 4** plugins and assets.
 | Runtime | `tes_runtime/fo4_condition` | `F3NV.dll`, our F4SE plugin |
 
 - **Start here:** status in [ROADMAP](docs/fork/ROADMAP.md), work to do in
-  [GitHub issues](#issues) (older bugs are still in
+  [GitHub issues](#issues) (measurements behind the older ones are in
   [found differences](docs/fork/fo4_found_differences.md)), current work in the
   [handoff](docs/fork/fo4_handoff.md), design in the
   [pipeline](docs/fork/fo4_pipeline.md), all docs in
