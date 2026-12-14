@@ -22,11 +22,30 @@ has its case, its lever and its status.
 5. Read the results against TTW's, then record them in the row and in the
    docs it links.
 
+## <a id="round-2-2026-12-13"></a>Where it stands after round 2, 2026-12-13
+
+The full rebuild (all 16 plugins, commit 47e537b3) finished, with no existing
+FormID moved, and round 2 ran on it: [results](fo4_test_round_plan.md#round-2-results).
+No crash and no freeze.
+
+| Row | State | Next |
+|---|---|---|
+| [D23](fo4_found_differences.md#d23) addiction | not known: the cases asked `HasSpell`, which cannot see an addiction ([fixed](../reference/fallout_chems_radiation.md#addiction-check)) | rerun both cases |
+| [D3](fo4_found_differences.md#d3) warned creature | never attacks after its warnings | read the warn count in play |
+| [D35](fo4_found_differences.md#d35) water rads | 2.56 in 10 s, about 20 due | check the player stays in the water, then the spell |
+| [D73](fo4_found_differences.md#d73) own mine | no damage, one run | check the player crosses the mine |
+| [D94](fo4_found_differences.md#d94) shared script names | fixed in code, merged | records and scripts of Anchorage, BrokenSteel, PointLookout, ThePitt, Zeta, DeadMoney, HonestHearts, OldWorldBlues and LonesomeRoad |
+| [D95](fo4_found_differences.md#d95) quests without scripts | 14 of 130 new Fallout 3 test games lose 1 to 35 quests' scripts; harmless at a load; cause unknown | compare a good and a bad new game; check the log before saving one |
+
+Many of the side quests' failed checks were the test's: it never set the quest
+script's own variable ([fixed](fo4_test_round_plan.md#quest-variables)). Rerun
+them before reading more into those.
+
 ## <a id="found-difs-2026-12-13"></a>The Found-Difs branch, 2026-12-13
 
 Merged into `fo4-testing` (09894e43; D90 in 46c257ab, D27 in 48ffb998,
-D91 and D92 in 111ad0d0), not built or played. One full build covers it, scripts included: FalloutNV and
-Fallout3 first, then the add-ons. No existing FormID moves. All of round 1:
+D91 and D92 in 111ad0d0), built 2026-12-13. The states below are from before that build; what has
+been played since is [above](#round-2-2026-12-13). No existing FormID moved. All of round 1:
 [results](fo4_test_round_plan.md#round-1-results).
 
 | Row | State | What changed |
@@ -46,10 +65,10 @@ Rows built earlier that failed in game, checked against the run
 | Row | Finding |
 |---|---|
 | [D18](fo4_found_differences.md#d18) | passes: cap 30, no XP at the cap, the level-up menu opens |
-| [D5](fo4_found_differences.md#d5) | the test: Broken Steel's "has been loaded" box was open and stopped the clock. `ExpireCrimes` reads right; needs a rerun |
-| [D3](fo4_found_differences.md#d3) | the test could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Rewritten as `aggro_warns` and `aggro_attacks`; not run |
+| [D5](fo4_found_differences.md#d5) | the test: Broken Steel's "has been loaded" box was open and stopped the clock. `ExpireCrimes` reads right; passes in round 2 |
+| [D3](fo4_found_differences.md#d3) | the test could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Rewritten as `aggro_warns` and `aggro_attacks`; round 2: it warns and never attacks |
 | [D23](fo4_found_differences.md#d23) max Health | the test: 170 is FO3's own value at Endurance 3, level 2 |
-| [D23](fo4_found_differences.md#d23) addiction | a real fault: FO4 never adds up the doses, so our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). Fixed in code in `F3NV.dll` 13 (97e696ee); 14, which contains it, is installed. Not played |
+| [D23](fo4_found_differences.md#d23) addiction | a real fault, read in Fallout4.exe: FO4 never adds up the doses, so without the fix our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). Fixed in code in `F3NV.dll` 13 (97e696ee); 14, which contains it, is installed. Round 2 could not tell: the case's check was wrong |
 
 ## <a id="runs-2026-12-11"></a>Runs of 2026-12-11: a clean FO3 base (batches 10–11c)
 

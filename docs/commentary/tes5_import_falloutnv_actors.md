@@ -167,7 +167,7 @@ attacked with no warning, [D3](../fork/fo4_found_differences.md#d3)):
   (2 by default).
 - The multiplier is 0.25 in both exes and **0.5 in Fallout3.esm and
   FalloutNV.esm**.
-- <a id="aggro-case"></a>**Not settled in game.** `zz_mechanics/01_aggro_warns`
+- <a id="aggro-case"></a>**It warns and never attacks.** `zz_mechanics/01_aggro_warns`
   failed in every run of ours up to 2026-12-13, before and after the fix
   below, but it could not tell. `player.setpos` never moved the player in our
   game: the traces hold them at (15, −14) for the whole check while the roach
@@ -176,8 +176,10 @@ attacked with no warning, [D3](../fork/fo4_found_differences.md#d3)):
   fight, it searched for 12 s with the player standing still 36 units away.
   TTW's roach, about 100 units away for 14 s without attacking, fits that too.
   The case now places the roach in view and checks `GetDetected` first, and
-  `aggro_attacks` tests the attack at once inside radius × multiplier. Neither
-  has run.
+  `aggro_attacks` tests the attack at once inside radius × multiplier. Run
+  2026-12-13 on the build with the fix below: the roach saw the player from 188
+  units, did not attack at once (right), and did not attack in the next 60 s
+  (wrong). From 80 units it never saw the player, so that case showed nothing.
 
 `aggro_radius` writes **Warn = Attack = the radius × that setting, and
 Warn/Attack = the radius**, the setting read as the game reads it

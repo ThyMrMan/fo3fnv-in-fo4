@@ -274,7 +274,7 @@ preferred links, which FNV doesn't author).
   with 340 links, all to navmeshes in the plugin. Against the previous
   build only the NAVI record changed; nothing else moved.
 
-### <a id="navmesh-master-links"></a>Links into the masters' navmeshes (2026-12-13, not built)
+### <a id="navmesh-master-links"></a>Links into the masters' navmeshes (2026-12-13, built that day, not played)
 
 An add-on's build writes only the cells its plugin touches, and `linked()`
 kept a link only to a navmesh in the same build. So each navmesh at the rim of
@@ -304,7 +304,7 @@ triangle the linked navmesh doesn't have. Bethesda's add-ons keep such links:
 Far Harbor's 33 changed game navmeshes hold 1,554 into the game's, and its
 NAVI lists 2,645 entries, only its own and those it changes.
 
-### <a id="navmesh-islands"></a>Island outlines (2026-12-13, not built)
+### <a id="navmesh-islands"></a>Island outlines (2026-12-13, built that day, not played)
 
 Each game's data marks at most one navmesh of a cell as its main one; the
 others are islands, and their NVMI carries a simplified outline (bounds,
@@ -6050,7 +6050,7 @@ actor value and nothing sets one, so the test reads 0 and is left out
 (`Addictions.write_spells`). New FormIDs, four per withdrawal, site
 `FNV addiction` keyed on the withdrawal's EditorID. `ALCH addiction left
 out` now counts only a withdrawal naming no FNV addiction spell.
-Since 2026-12-09 (D23; played 2026-12-13: never addicts, see below): the chems carry FNV's usage monitor as
+Since 2026-12-09 (D23; whether it works in play is [not known](../reference/fallout_chems_radiation.md#addiction-check)): the chems carry FNV's usage monitor as
 Fallout4.esm's `UMON` and no odds effect or addiction keyword, and alcohol
 no `ObjectTypeAlcohol`, so the roll is FNV's
 ([addiction](../reference/fallout_chems_radiation.md#addiction-ours)); an
@@ -6062,7 +6062,7 @@ and drops it, reads the running effect's own value (the call at 0xb8cb27) and
 stores that back (0xb8cb2c). One dose is at most 30, under the roll's 70, so none of
 our 24 monitored chems ever addicts. The roll (0xb8be00) sums only effects of that
 one effect item, so further effects on the chem don't help, and no record setting we
-found does. `F3NV.dll` 13 (`addiction.cpp`, compiled 2026-12-13, not played)
+found does. `F3NV.dll` 13 (`addiction.cpp`, loaded 2026-12-13, its effect not shown)
 redirects that call to add the new dose to the old value, for converted chems only
 ([fix](../reference/fallout_chems_radiation.md#monitor-no-sum)).
 
@@ -7082,7 +7082,7 @@ We wrote her no PKID and no default package list, so FO4 chose her behavior.
 - An NPC whose listed packages all fail to convert keeps an empty list.
   Those packages are already counted as left out.
 
-<a id="package-fallback"></a>**An actor with no valid package keeps its last one (D56, 2026-12-13, not built).**
+<a id="package-fallback"></a>**An actor with no valid package keeps its last one (D56, 2026-12-13, built that day, not played).**
 FNV's pick returns the running package when no listed one is valid
 (`packagelist.cpp:158`). FO4's picker (0xc57a20) asks the Default Package
 List first and returns the running package only when that fails too. The
@@ -7104,7 +7104,7 @@ and stood idle.
   (`npcs.def_packs`), so the list follows the packages; until then it
   followed Traits.
 
-<a id="package-holds"></a>**What holds a package (D56, 2026-12-13, not built).**
+<a id="package-holds"></a>**What holds a package (D56, 2026-12-13, built that day, not played).**
 Read in FO4's re-pick, 0xcf6620, against FNV's `CheckforNewPackage`.
 - *Must Complete (0x4)* works as in FNV and was already copied.
 - *Must Reach Location (0x2)* does nothing in FO4: the test is still there
@@ -11410,7 +11410,7 @@ stools and Nero's couch, whose `OnActivate` adds Big Sal's force greet
 the converted script blocks activation and calls `Activate` itself, as FNV's
 does.
 
-<a id="consumable-scripts"></a>**Consumables keep their script (2026-12-13, not built or played).**
+<a id="consumable-scripts"></a>**Consumables keep their script (2026-12-13, built that day, not played).**
 `Consumables.alch` wrote no VMAD, so a scripted ALCH lost its script: the
 birthday sweetroll (`CG02Sweetroll`, both games' files), the drugged wine of
 "How Little We Know" (`VMS18DruggedWine`) and Lonesome Road's bedroll kit. It

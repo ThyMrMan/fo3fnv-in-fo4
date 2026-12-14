@@ -5,8 +5,9 @@ full build of 2026-12-12 (all 16 plugins) with the Tab fix and `F3NV.dll` 12
 (companion rules, [D72](fo4_found_differences.md#d72)). The `D` numbers are
 rows of [the found differences](fo4_found_differences.md).
 
-**Round 1 is done (2026-12-13): [results](#round-1-results).** Next is the full
-rebuild, which the user starts, then [round 2](#round-2).
+**Rounds 1 and 2 are done (2026-12-13): [round 1](#round-1-results),
+[round 2](#round-2-results).** Next are the nine story add-ons' rebuild, which
+the user starts, and the reruns named there.
 
 ## Contents
 
@@ -15,6 +16,7 @@ rebuild, which the user starts, then [round 2](#round-2).
 - [Round 1: results](#round-1-results)
 - [Stop rules](#stop)
 - [Round 2: new cases](#round-2)
+- [Round 2: results](#round-2-results)
 - [Round 3: by hand](#round-3)
 - [After each round](#after)
 
@@ -147,7 +149,7 @@ another reason: both are essential, in Fallout 3's records too, until a script
 calls `SetEssential 0`, so `.kill` can't kill them.
 
 <a id="route-tool-faults"></a>**Test tool faults behind these, fixed
-2026-12-13, not yet run in the game:**
+2026-12-13 and used in [round 2](#round-2-results):**
 
 - E goes only on a prompt holding the target's name
   ([named prompt](fo4_story_tests.md#named-prompt)).
@@ -191,7 +193,8 @@ Look in after each job. Stop the queue and fix first when:
 
 Each case covers several rows at once. Ordered by rows answered for the work.
 
-Written 2026-12-13, not run (queue `temp/queue_round2_2026-12-13.json`):
+Written and run 2026-12-13 ([results](#round-2-results); queue
+`temp/queue_round2_2026-12-13.json`):
 
 - `zz_nv_rules`: a companion hidden while the player sneaks, the Charisma
   bonus (hits and Health printed, the ratio read by a person), rounds per
@@ -234,6 +237,74 @@ and five DLCs; New Vegas stops at the Tops. `fo4_quest_plan` and
 `fo4_stage_sweep --routes --chain` write the cases the same way, in this order:
 the main quest from the Tops on, Dead Money, Honest Hearts, Old World Blues,
 Lonesome Road, then the side quests.
+
+## <a id="round-2-results"></a>Round 2: results (2026-12-13)
+
+Played on the full build of 2026-12-13 (commit 47e537b3, all 16 plugins,
+`F3NV.dll` 14, `CleanroomUI.dll` 18). Runs: `temp/test_queue/2026-12-13_174321`
+(Point Lookout, the side quests) and `2026-12-13_211653` (the two rules jobs
+again; their first tries were lost to test tool faults). No game crashed or
+froze.
+
+| Job | Cases that ran | Failed checks |
+|---|---|---|
+| `nv_rules` | 11 of 12 and the report; `teleport_soak` stopped at its first step | 14 of 92 |
+| `fo3_rules` | 8 of 8 | 5 of 41 |
+| `fo3_pointlookout` | 11 of 11 quests, the first full pass | 83 of 515 |
+| `fo3_side` (MS01, MS03, MS09, MS16, MS17) | 5 of 5 | 112: MS01 30, MS03 53, MS09 14, MS16 11, MS17 4 |
+
+**Confirmed in game:** D5 (forgiven after three days), D23's sickness in both
+games, D36 with Better Healing, D45's Gauss Rifle, D52's food vendor, D75's
+limbs in New Vegas, the recipe menu (list, cook, Tab), the settings of D13, D14
+and D55, and ten teleports to Point Lookout's bad spot (D65, D83).
+
+**Fails in game:**
+
+- D3: the warned radroach never attacks.
+- D35: 2.56 rads where about 20 are due; a drift out of the water is not ruled
+  out.
+- D73: the player's own mine did nothing (one run).
+
+**The round could not tell:** D23's addiction (both cases asked `HasSpell`, which
+cannot see one; fixed, not run yet: [the right check](../reference/fallout_chems_radiation.md#addiction-check)),
+D54's and D57's hiding, D72 (its control failed,
+and Boone never fired), D75's 10 s (between 5 and about 10 s), D3 up close.
+
+**New:** [D94](fo4_found_differences.md#d94) (add-ons share script names; fixed
+in code) and [D95](fo4_found_differences.md#d95) (some new Fallout 3
+games lose a few quests' scripts). This round's Point Lookout game had lost four:
+FollowersHireFawkes, FreeformTenpenny, DialogueMSMini and DialogueTheFamily.
+
+<a id="quest-variables"></a>**Sorted: the test set the wrong variable.** A
+route's fallback set only the global that conditions read, not the quest
+script's own variable, so the scripts still saw 0: MS03's food storage never
+counted. It explains much of MS03 and probably parts of MS17, DLC04FF03 and
+DLC04FF04. Fixed ([quest variables](fo4_test_layers_plan.md#quest-variable-fallback)),
+210 steps in 44 cases; not run yet.
+
+**Also sorted, the tests' own:**
+
+- MS01: the test drops the player into the mutants' den, and Red dies in the
+  fight before the later talks.
+- MS09: entering Meresti without Robert's permission turns the Family hostile,
+  as in the source, and Ian's lines follow from that.
+- MS16: Overseer Mack is disabled while the Overseer lives, and 210, 215 and 240
+  need `MS16.Finish` (both [known](#ms16-ms18)).
+- Point Lookout: 26 of the 83 are Papyrus errors. Most come from
+  `DLC04LvlManTribalRunBySCRIPT.OnTimer` on None and the refused
+  `DLC04TheBrainNPC` binding; both look harmless.
+
+**Still to sort:** Point Lookout's failed talks and routes (Desmond, Nadine,
+Marguerite, Plik), and the side quests once rerun with the variable fix.
+
+**Test tool faults, fixed 2026-12-13:** a load may take 300 s (New Vegas needs
+about 130 s at the main menu); the replies of `GetDetected`, `IsSneaking` and
+`IsBleedingOut` are read; the New Vegas `teleport_soak` loads the cell before it
+uses the marker. The first is confirmed by the New Vegas rerun, and
+`GetDetected` and `IsSneaking` by the Fallout 3 one; the other two have not run.
+
+**Next:** build the nine story add-ons with scripts (D94; the user starts it),
+then rerun the side quests, Point Lookout and `nv_rules`.
 
 ## <a id="round-3"></a>Round 3: by hand (two sittings)
 
