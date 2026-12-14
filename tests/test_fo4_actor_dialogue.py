@@ -11,7 +11,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.conversation import GOODBYE, hub
 from fo4_import.spike.quest import LISTENER_ALIAS, SPEAKER_ALIAS
 from fo4_import.spike.say_once import SayOnce
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: FNV forms: Cass, a voice type, the Kings' faction; FNV's GOODBYE topic and Cass's answer topic.
 CASS, VOICE, KINGS = 0x133FDD, 0x0717E1, 0x13FB6A

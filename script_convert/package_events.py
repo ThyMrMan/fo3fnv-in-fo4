@@ -15,7 +15,7 @@ from script_convert.constants import FALLOUT4_CHAT_PREFIX, FALLOUT4_WALK_PREFIX
 from script_convert.say_to_done import script_name
 from script_convert.target import is_fallout4
 from fo4_import.spike.conditions import parse, raws
-from tes5_import.packages.scripts_falloutnv import (DIALOGUE_TYPE, package_flags, package_sections, says_to_player,
+from record_convert.packages.scripts_falloutnv import (DIALOGUE_TYPE, package_flags, package_sections, says_to_player,
                                                     talks_to_npc)
 
 #: The Int property holding a SayTo package's number (GreetOnce), its DialogueDone mark once its walk-up starts.

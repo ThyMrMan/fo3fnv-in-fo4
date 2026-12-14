@@ -6,7 +6,7 @@ from fo4_import.base import install as I
 from fo4_import.base.writer import pack_fo4_header, pack_fo4_record
 from fo4_import.pipeline import export_index as X
 from fo4_import.spike.say_topics import dlc_lines
-from tes5_import.base.writer import pack_group, pack_subrecord
+from record_convert.base.writer import pack_group, pack_subrecord
 from tools.validate.export_master_refs import check
 
 PISTOL, RIFLE, AMMO, MISSING, GUN = 0x1000, 0x1001, 0x1002, 0x2000, 0x01000800

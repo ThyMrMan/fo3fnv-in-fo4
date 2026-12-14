@@ -30,12 +30,12 @@ Text flows one way. Nothing ever reads back what was emitted.
 
 ```
     TES4 source
-        |  tes4/lexer.py          characters -> tokens
+        |  source/lexer.py          characters -> tokens
         v
      tokens
-        |  tes4/parser.py         tokens -> AST   (never raises; degrades to Raw)
+        |  source/parser.py         tokens -> AST   (never raises; degrades to Raw)
         v
-      AST  (tes4/nodes.py)
+      AST  (source/nodes.py)
         |  facts.py               tree -> ScriptFacts   (what this script needs)
         |  symbols.py             tree -> types, UDF signatures, ref classes
         v
@@ -55,8 +55,8 @@ Text flows one way. Nothing ever reads back what was emitted.
 ```
 L0  naming.py                      stdlib only
 L1  constants.py                   L0
-L2  tes4/{lexer,parser,nodes}      stdlib only
-    tes5/blocks.py                 stdlib only
+L2  source/{lexer,parser,nodes}      stdlib only
+    emit/papyrus_blocks.py                 stdlib only
     cross_ref.py                   L0, L1
 L3  symbols.py, facts.py           L0-L2
     context.py                     L0, L1          (dataclasses only)
@@ -79,10 +79,10 @@ design is wrong — pass a value in, do not import upward.
 |---|---|
 | `naming.py` | Pure name/type functions: `papyrus_script_name`, `_safe_property_name`, record-type maps. No package imports. |
 | `constants.py` | **Data only.** `COMMAND_ROWS` and the TES4/Papyrus vocabulary tables. |
-| `tes4/lexer.py` | TES4 source → tokens. Column fidelity is load-bearing (see §2). |
-| `tes4/parser.py` | Tokens → AST. **Never raises**; degrades to `Raw`. |
-| `tes4/nodes.py` | The AST dataclasses — the contract every emitter reads. |
-| `tes5/blocks.py` | The single Papyrus-surface classifier (`classify`/`Kind`/`scan`). |
+| `source/lexer.py` | TES4 source → tokens. Column fidelity is load-bearing (see §2). |
+| `source/parser.py` | Tokens → AST. **Never raises**; degrades to `Raw`. |
+| `source/nodes.py` | The AST dataclasses — the contract every emitter reads. |
+| `emit/papyrus_blocks.py` | The single Papyrus-surface classifier (`classify`/`Kind`/`scan`). |
 | `cross_ref.py` | The FormID/EditorID/script graph over exported records. |
 | `symbols.py` | Node-based type inference. **Pure; the model to copy.** |
 | `facts.py` | `ScriptFacts` derived from the **tree** — never from raw source. |
@@ -169,7 +169,7 @@ Run this before writing code. It terminates at exactly one file.
    1c. No Papyrus equivalent?  -> a row with note=.  Still 1a.
 
 2. A new STATEMENT kind the parser must recognise?
-     -> tes4/nodes.py + tes4/parser.py + emit/stmt.py.
+     -> source/nodes.py + source/parser.py + emit/stmt.py.
         EXACTLY three files.  A fourth means you got it wrong.
 
 3. An EXPRESSION rule (operators, comparisons, casts, null-tests)?
@@ -201,7 +201,7 @@ Run this before writing code. It terminates at exactly one file.
         A module-private tuning value used by exactly ONE function may sit
         beside it.  Used twice = a constants.py entry.
         NEVER rebuilt inside a function body.
-        EXCEPTION, and the layer table outranks this step: `tes4/*` is
+        EXCEPTION, and the layer table outranks this step: `source/*` is
         stdlib-only, so a table it shares with a HIGHER layer goes in the
         LOWEST module both legally reach -- never in constants.py.
         `lexer.PRECEDENCE` is the worked case (bugs ledger 18).
@@ -273,7 +273,7 @@ Measured from every importer, tool and test that touches this package.
   editor_id)` and `convert_fragment(source, extends) -> list[str]`, which
   **must preserve `_property_refs` across calls**; `get_property_refs()`;
   `get_cell_family_helpers()`; `set_scro_aliases()`; `set_music_cues()`.
-- **`._property_refs` is a LIVE attribute.** `tes5_import/dialogue/converter.py`
+- **`._property_refs` is a LIVE attribute.** `record_convert/dialogue/converter.py`
   reads the private directly (`:222`, `:1352`) and `pipeline._add_scro_ref`
   both reads and writes it (`:1652`, `:1661`). Implement it as a property over
   `Resolver.property_refs`.
@@ -288,7 +288,7 @@ Measured from every importer, tool and test that touches this package.
   `Fragment_1` per INFO; `Fragment_Stage_NNNN_Item_M`; `TES4Polyfill.<Fn>`
   matching the hand-written polyfill; `papyrus_script_name(edid)` as ScriptName
   **and** filename **and** VMAD name.
-- `pipeline.py`'s surface used by `tes5_import/` and
+- `pipeline.py`'s surface used by `record_convert/` and
   `tools/script/convert_scripts_subset.py` (which also reaches six private
   names).
 
@@ -352,7 +352,7 @@ A census of 633 non-test files on 2026-09-23 found the cap was shaping the tree
 rather than describing it: **7 files sat at 900-999 code lines and none at
 1000-1099**, a gap that only forced splits produce. Only 4 files were over 1000
 (`quest_labtest.py` 1,319, `converter.py` 1,169, `dialog_emulator.py` 1,168,
-`tes5_esm_reader.py` 1,114). At 1200 three of those pass and the 14 files at
+`esm_reader.py` 1,114). At 1200 three of those pass and the 14 files at
 800-999 get room to grow without splitting coherent modules like
 `collision.py` (975). The cap still counts code lines only, so 1200 is
 a real limit.
@@ -399,7 +399,7 @@ the old 60-physical-line cap fired on, so the pressure is unchanged while the
 metric stops being gameable. 60 statements would have dropped it to 225 (2.9%).
 
 This also stops charging data tables as complex code: `_init_dispatch` in
-`tes5_import/base/constants.py` is 185 physical lines but **12 statements**.
+`record_convert/base/constants.py` is 185 physical lines but **12 statements**.
 
 `oversized-files` still counts `code_lines()`: line and statement counts
 already agree there (20 files vs 22), so it needs no re-baseline.
@@ -441,7 +441,7 @@ A citation naming only a `.md` path, with no `#anchor`, is a violation in a
 function or class docstring. `dead-citations` already checks that an anchor
 *resolves*; `anchorless-citations` requires that one is *present*.
 
-A bare path points at a whole file. `tes5_import_weather.md` is 2,346 lines, so
+A bare path points at a whole file. `record_convert_weather.md` is 2,346 lines, so
 a citation to it names no fact and the reader is no better off than with no
 citation at all. This rule exists because a bulk docstring trim once replaced 25
 contracts with a one-line summary plus a bare path, and the loss was invisible

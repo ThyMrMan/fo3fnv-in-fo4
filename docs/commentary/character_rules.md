@@ -33,7 +33,7 @@ A character who starts in a converted TES4 game levels by that game's rules:
   grant becomes Skyrim's, which leveled lists scale by.
 
 Everything is data: the numbers and texts come from the game's own records and
-settings through its [character data file](tes5_import_character_data.md), so
+settings through its [character data file](record_convert_character_data.md), so
 another TES4 game with its own classes or settings needs no code change.
 
 ## <a id="the-rules-plugin"></a>The rules plugin
@@ -235,7 +235,7 @@ Two vanilla kill nodes come first and can take a kill without sharing it:
 rules ([whose rules](#whose-rules)); the rules begin at once, with no class
 menu. S.P.E.C.I.A.L. starts from the class of the player's own record ("Vault
 Dweller", 5 in every stat, in New Vegas); each skill from its
-[formula](tes5_import_character_data.md#fallout-governing-stats), plus
+[formula](record_convert_character_data.md#fallout-governing-stats), plus
 `fAVDTagSkillBonus` for the class's tags (none). A Skyrim skill already higher
 raises the source skills it carries, as the TES4 rules do.
 
@@ -326,7 +326,7 @@ carries everything a first play needs to check, so no probe plugin is needed:
   each point spent, and the source and Skyrim skills afterwards.
 
 <a id="fallout-perks"></a>**Perks and traits.** The perks are records of the
-converted plugin ([converted](tes5_import_character_data.md#fallout-perks)),
+converted plugin ([converted](record_convert_character_data.md#fallout-perks)),
 so a script or a dialogue condition naming one finds it; the rules plugin
 holds only the menus. Every `iLevelsPerPerk` levels (2 in New Vegas; Fallout 3
 has no setting, so every level) the level-up ends with a perk; the trait menu
@@ -366,9 +366,9 @@ them all to 1.0), and Health and carry weight from Endurance and Strength.
 ## <a id="fallout-karma-and-infamy"></a>Fallout: karma and infamy from kills and crimes
 
 Karma and each New Vegas reputation are globals of the converted plugin
-([reputation](tes5_import_character_data.md#fallout-reputation)); the rules
+([reputation](record_convert_character_data.md#fallout-reputation)); the rules
 change them when the player kills or is caught stealing, from the
-[factions and alignments](tes5_import_character_data.md#fallout-kill-karma)
+[factions and alignments](record_convert_character_data.md#fallout-kill-karma)
 in the character data (`tools/release/character_rules_standings.py`). The
 rules find the karma global by EditorID (`TES4Karma`) in the converted
 plugin, so the converted plugin is built first. Their script calls
@@ -381,7 +381,7 @@ unencrypted) and New Vegas's GOG `FalloutNV.exe`, which has no DRM wrapper
 value's address finds nothing; search for the object instead.
 
 **Karma for a kill**, for the player's kills only, by the victim's alignment
-([how it is sorted](tes5_import_character_data.md#fallout-kill-karma)).
+([how it is sorted](record_convert_character_data.md#fallout-kill-karma)).
 `KILL_KARMA` holds each game's table:
 
 - **New Vegas** (death handler `0x89e2f9` to `0x89e3fc`): nothing unless one

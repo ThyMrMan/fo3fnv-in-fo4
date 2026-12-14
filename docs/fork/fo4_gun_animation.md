@@ -517,7 +517,7 @@ wrong once steps 1 to 7 are played, consider these, in this order:
 1. an F4 Open Animation Replacer config
    ([DCCStudios](https://github.com/DCCStudios/F4-OpenAnimationReplacer); no
    license file, newest hooks not yet validated in game);
-2. a small hook in `tes_runtime`.
+2. a small hook in `fo4_runtime`.
 
 A new DLL needs the user's OK first; a hook added to F3NV.dll does not
 ([DLL rule](../../CLAUDE.md#dlls)). An edited

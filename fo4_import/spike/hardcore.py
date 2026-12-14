@@ -30,8 +30,8 @@ from fo4_import.spike.consumable_effects import COMPARE, LIMBS, NEEDS, effect_pa
 from fo4_import.spike.healing_skills import FOOD, skill_terms
 from fo4_import.spike.hotkey_items import NO_AUTO_CALC, hotkey_effect, hotkey_item
 from fo4_import.spike.say_topics import HARDCORE_KEY
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: derive_formid sites: the mode's records (key: EditorID); need effects (key: FNV effect and amount; kept from before).
 SITE, NEED_SITE = 'FNV hardcore', 'FNV survival need'

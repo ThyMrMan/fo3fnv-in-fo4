@@ -9,8 +9,8 @@ import pytest
 
 from fo4_import.spike import creature_attacks as CA
 from fo4_import.spike.attack_races import fnv_attacks, needs_pacing
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: A style that power attacks in every direction and rushes.
 STYLE = {'CSTD.PowerAttackChance': '50', 'CSTD.RushingAttackChance': '50', 'CSTD.FalloutFlags': '0'}

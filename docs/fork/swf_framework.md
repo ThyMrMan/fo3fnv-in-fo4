@@ -31,7 +31,7 @@ licensed way to build menus without starting from decompiled Bethesda files.
 |---|---|---|
 | Casino (`fo4_import/casino/`) | Our own AS3 on the `f3ui` library, compiled by `mxmlc` (since 2026-11-11, [spike 1](#spikes)). Opened as an F4SE custom menu from Papyrus (`F3NV_Casino.psc`) | FFDec build played (slots in the HUD color). `mxmlc` build played: slots and roulette work |
 | Dialogue menu (`fo4_import/dialogue_menu/`) | Our own AS3 only (since 2026-11-11, [spike 3](#spikes)). Since 2026-11-12 on `f3ui` (`Bridge`, `Text`), compiled by `mxmlc` like the casino's. Nothing read from the game | The patched-movie version played; our own movie (FFDec build) played 2026-11-12, looks the same. `mxmlc` build not played |
-| Pip-Boy, container, barter, HUD (`tes_runtime/fo4_condition/`) | The Pip-Boy's CND line, repair and ammo lists, and other mods' item-card lines are drawn by our injected movie from the DLL's data ([framework](#pipboy)). The container and barter CND line is Cleanroom UI's transfer movie ([installed 0.21](fo4_condition.md#transfer-movie)); our HUD movie hides FO4's critical meter ([crit meter](fo4_pipeline.md#crit-meter)). The rest is drawn by the DLL into the open vanilla menus from C++: REPAIR and AMMO hints, STAT tabs, HUD needs | CND, repair and tabs played from C++; the movie's versions built, not played. Ammo list and HUD needs built, not played |
+| Pip-Boy, container, barter, HUD (`fo4_runtime/fo4_condition/`) | The Pip-Boy's CND line, repair and ammo lists, and other mods' item-card lines are drawn by our injected movie from the DLL's data ([framework](#pipboy)). The container and barter CND line is Cleanroom UI's transfer movie ([installed 0.21](fo4_condition.md#transfer-movie)); our HUD movie hides FO4's critical meter ([crit meter](fo4_pipeline.md#crit-meter)). The rest is drawn by the DLL into the open vanilla menus from C++: REPAIR and AMMO hints, STAT tabs, HUD needs | CND, repair and tabs played from C++; the movie's versions built, not played. Ammo list and HUD needs built, not played |
 | Level-up (`fo4_import/level_up/`, `fo4_import/spike/level_up*.py`, `CRUI_LevelUp.psc`) | Our own menu on f3ui ([level-up](#level-up)), opened by the character rules in place of `LevelUpMenu`, with skill, perk and taken pages, and as the tag-skill and trait menus, every DLC's perks and traits included; PRKF.dll's points, tags, perk list and requirement rows rebuilt in Papyrus | Built 2026-11-12, none played |
 
 ### <a id="where"></a>Where each piece stands (2026-11-12)
@@ -846,7 +846,7 @@ text is what showed before, word for word.
 
 **Built 2026-11-12:** `translations.check()` reads every `"$KEY"` string
 (or a template's `"$KEY\t`) in our movies' AS3 (each `as3/` folder under
-`fo4_import/`) and F3NV.dll's C++ (`tes_runtime/fo4_condition/*.cpp`),
+`fo4_import/`) and F3NV.dll's C++ (`fo4_runtime/fo4_condition/*.cpp`),
 `//` comment lines and the font names `$MAIN_Font`/`$MAIN_Font_Bold` left
 out, and finds:
 - keys the English file lacks (error: the game shows them raw);

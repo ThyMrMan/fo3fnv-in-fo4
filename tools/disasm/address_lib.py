@@ -256,7 +256,7 @@ def translate_log(path: Path, src: str, dst: str, extra_dir: str | None) -> int:
 
     print(
         "\ndisassemble any of the above with:\n"
-        "  python tools/disasm/skyrim_disasm.py "
+        "  python tools/disasm/x64_disasm.py "
         f'--exe "{DISASM_EXE}" '
         "--disasm <RVA> --count 200"
     )
@@ -361,7 +361,7 @@ def lookup(args) -> int:
         base = dst_db[sid]
         print(f"{args.dst}  ID {sid} -> RVA {base:#x} (+{args.offset:#x} = "
               f"{base + args.offset:#x})")
-        print(f"\ndisassemble with:\n  python tools/disasm/skyrim_disasm.py "
+        print(f"\ndisassemble with:\n  python tools/disasm/x64_disasm.py "
               f'--exe "{DISASM_EXE}" '
               f"--disasm {base:#x} --count 200")
 

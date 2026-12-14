@@ -16,7 +16,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.base.tes5_reader import walk, zstr
+from record_convert.base.plugin_reader import walk, zstr
 from tools.validate.preflight.condition_diff import FO4, decode
 from tools.validate.preflight.findings import Finding
 from tools.validate.preflight.plugin_index import every, u32

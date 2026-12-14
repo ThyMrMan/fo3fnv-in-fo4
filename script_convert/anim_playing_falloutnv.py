@@ -18,8 +18,8 @@ from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.pipeline.export_index import export_file
 from script_convert import anim_store_falloutnv as anim_store
+from script_convert.source import nodes as N
 from script_convert.target import is_fallout4
-from script_convert.tes4 import nodes as N
 
 #: The read the call converts to.
 READ = 'TES4_AnimPlaying'

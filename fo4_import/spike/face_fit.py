@@ -18,7 +18,7 @@ from fo4_import.face.bake import face_shape
 from fo4_import.face.texture import face_colours
 from fo4_import.spike import fnv_npc
 from fo4_import.spike.fnv_npc import fnv_face, npc_head
-from tes5_import.base.tes5_reader import REC_HDR, SUB_HDR
+from record_convert.base.plugin_reader import REC_HDR, SUB_HDR
 
 
 def record_subrecords(raw: bytearray, offset: int, size: int) -> list:

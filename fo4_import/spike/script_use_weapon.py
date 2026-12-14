@@ -21,7 +21,7 @@ from fo4_import.spike.packages import NEAR_REFERENCE, NEAR_SELF, SHOT_INPUT, TAR
     WEAPON_INPUT, pack_package
 from fo4_import.spike.script_packages import quest_id
 from script_convert.constants import FALLOUT4_HELPER_USE_WEAPON_TARGET, FALLOUT4_USE_WEAPON_PREFIX
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site of a call's package (key: its property name).
 SITE = 'FNV script UseWeapon'

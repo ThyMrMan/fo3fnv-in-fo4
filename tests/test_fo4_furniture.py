@@ -12,7 +12,7 @@ import numpy as np
 
 from asset_convert.havok.kf_decode import BoneTrack, DecodedClip
 from fo4_import.spike import furniture as F
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 
 def _furn(marks: list, idles: tuple = (), motions: dict = None) -> dict:

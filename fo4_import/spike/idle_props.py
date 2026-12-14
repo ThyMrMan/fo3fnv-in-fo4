@@ -19,7 +19,7 @@ from fo4_import.havok.fnv_props import ConvertedProp, hand_turns, prop_bone
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.outfit import fnv_nif, prn_bone
 from fo4_import.pipeline.export_index import export_file, export_records
-from tes5_import.base.writer import pack_string_subrecord
+from record_convert.base.writer import pack_string_subrecord
 
 #: Record flags of all 145 Fallout4.esm ANIO records.
 ANIO_FLAGS = 0x200

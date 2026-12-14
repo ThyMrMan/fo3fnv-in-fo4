@@ -3,9 +3,9 @@
 import struct
 from types import SimpleNamespace
 
+from fo3fnv_export.plugin_reader import Record, Subrecord
+from fo3fnv_export.record_types.falloutnv import _emit_weap_crit
 from fo4_import.spike.weapon_vats import CRDT, DNAM_AP, WeaponVats, ap_cost, critical_data
-from tes4_export.record_types.falloutnv import _emit_weap_crit
-from tes4_export.tes4_reader import Record, Subrecord
 
 SETTINGS = {'fActionPointsAttackPistol': 20.0, 'fActionPointsAttackRifle': 25.0}
 

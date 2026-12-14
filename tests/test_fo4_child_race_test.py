@@ -9,7 +9,7 @@ import pytest
 
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.spike import child_race_test as T
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: Fallout4.esm's vanilla Pip-Boy armor.
 PIPBOY = 0x21B3B

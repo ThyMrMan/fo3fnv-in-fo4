@@ -11,8 +11,8 @@ from fo4_import.spike import derived_stats as D
 from fo4_import.spike import healing_skills as HS
 from fo4_import.spike.perks import SPELL_TEMPLATE
 from fo4_import.spike.weapon_skills import scaled
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: FalloutNV.esm's values (fnv_settings): Medicine and Survival x 2 / 100, melee Strength x 0.5, the move penalties.
 FNV = {'fMagicMedicineSkillBase': 1.0, 'fMagicMedicineSkillMult': 2.0, 'fMagicSurvivalSkillBase': 1.0,

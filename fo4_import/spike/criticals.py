@@ -24,7 +24,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.perks import CRIT_CHANCE, FLOAT_PARAM
 from fo4_import.spike.sneak_attacks import in_vats, sneaking
 from fo4_import.spike.type_tests import FACTORED, crit_factor
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: The critical chance entry point's tabs (owner, weapon, target), the owner's and the weapon's.
 CRIT_TABS, OWNER_TAB, WEAPON_TAB = 3, 0, 1

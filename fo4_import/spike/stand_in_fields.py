@@ -17,7 +17,7 @@ See: docs/fork/fo4_creature_audit.md#leftover-check
 import struct
 
 from fo4_import.spike.actor_data import ACBS_TEMPLATE
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 KEEP, FNV, DROP, OPEN = 'keep', 'fnv', 'drop', 'open'
 #: FO4 ACBS template flags, one per TPTA slot.

@@ -8,7 +8,7 @@ difference between our Fallout 4 build and the original games. Every row
 has its case, its lever and its status.
 
 The old stage names in the tables below: `--export-only` is now
-`py -3.14 -m tes4_export -f <plugin>`, `--import-only` is a plugin build, and
+`py -3.14 -m fo3fnv_export -f <plugin>`, `--import-only` is a plugin build, and
 `--scripts-only` a [script hotfix](fo4_hotfix.md) or a plugin build.
 
 ## How the work runs
@@ -73,7 +73,7 @@ Rows built earlier that failed in game, checked against the run
 |---|---|
 | [D18](fo4_found_differences.md#d18) | passes: cap 30, no XP at the cap, the level-up menu opens |
 | [D5](fo4_found_differences.md#d5) | the test: Broken Steel's "has been loaded" box was open and stopped the clock. `ExpireCrimes` reads right; passes in round 2 |
-| [D3](fo4_found_differences.md#d3) | the test could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Rewritten as `aggro_warns` and `aggro_attacks`; round 2: it warns and never attacks |
+| [D3](fo4_found_differences.md#d3) | the test could not tell ([why](../commentary/record_convert_falloutnv_actors.md#aggro-case)). Rewritten as `aggro_warns` and `aggro_attacks`; round 2: it warns and never attacks |
 | [D23](fo4_found_differences.md#d23) max Health | the test: 170 is FO3's own value at Endurance 3, level 2 |
 | [D23](fo4_found_differences.md#d23) addiction | a real fault, read in Fallout4.exe: FO4 never adds up the doses, so without the fix our 24 monitored chems never addict ([addiction](fo4_pipeline.md#chem-addiction)). Fixed in code in `F3NV.dll` 13 (97e696ee); 14, which contains it, is installed. Passes in both games since 2026-12-14 |
 
@@ -129,7 +129,7 @@ in the main checkout, uncommitted. No existing FormID moved.
 |---|---|---|
 | [D59](fo4_found_differences.md#d59) GRA victims | the 6 empty GRA kill lists resolve FalloutNV.esm's actors (`Npcs.built`) | `--import-only` GRA |
 | [D80](fo4_found_differences.md#d80) Dad at cg03 | `enable` writes `EnableNoWait`; `PlayGroup`/`Sound` wait only for 3D that can load | `--scripts-only` every plugin |
-| [D25](fo4_found_differences.md#d25) Scaleform crash, [D78](fo4_found_differences.md#d78) empty player choice | `cleanroom_ui` working tree: the freeze reads a UI-thread menu flag, `AddRef` made atomic, the menu shows its own list after 600 ms | done: `cleanroom_ui` aef5bd6 (D25 9308c8e, D78 aef5bd6), both DLLs in `tes_runtime/dist`, pinned in `cleanroom_ui.txt` |
+| [D25](fo4_found_differences.md#d25) Scaleform crash, [D78](fo4_found_differences.md#d78) empty player choice | `cleanroom_ui` working tree: the freeze reads a UI-thread menu flag, `AddRef` made atomic, the menu shows its own list after 600 ms | done: `cleanroom_ui` aef5bd6 (D25 9308c8e, D78 aef5bd6), both DLLs in `fo4_runtime/dist`, pinned in `cleanroom_ui.txt` |
 | [D79](fo4_found_differences.md#d79) the playpen | F3NV.dll sizes the player's collision by their scale | F3NV.dll |
 | [D20](fo4_found_differences.md#d20) prices | FNV/FO3's Barter formula; `ShowBarterMenu N` kept (`BarterShift`) | FalloutHelpers.esl, `--scripts-only`, `--import-only` |
 | [D4](fo4_found_differences.md#d4) steal karma | −5 by the owner; a world item's owner from F3NV.dll's pickup hook (plugin version 5, `F3NV_Theft`) | F3NV.dll, `--scripts-only` every masterless plugin |
@@ -178,7 +178,7 @@ D4's dropped-then-retaken item. D81 and D82 are open for investigation.
 | Row | State | Next |
 |---|---|---|
 | [D1](fo4_found_differences.md#d1) Kendall vs radroaches | Closed as accepted. TTW's Kendall wins because `TaleOfTwoWastelands.esm` gives his armor DT 3; FO3 keeps Fallout3.esm's data ([cripple](fo4_d1_kendall_plan.md#cripple)). | Two D1 trials are still in the code, uncommitted: animation-driven delay 0 (`combat_feel`) and weighting toward the plain swing (`attack_races`). Keep them or revert them. |
-| [D3](fo4_found_differences.md#d3) aggro radius | Fixed and built. Neither game attacks at once at 200 units of a 256 radius; the old build did. | Warn-then-attack wasn't shown in either game: TTW attacked in 1 of 2 runs. TTW's roach sat ~100 units away for 14 s without attacking, against the FNV guard rule as read ([aggro radius](../commentary/tes5_import_falloutnv_actors.md#aggro-radius)). FO4's warn path is read since, and our case could not tell ([why](../commentary/tes5_import_falloutnv_actors.md#aggro-case)). Vanilla FO4 radroaches are Unaggressive with radii 1050 / 881 / 305. |
+| [D3](fo4_found_differences.md#d3) aggro radius | Fixed and built. Neither game attacks at once at 200 units of a 256 radius; the old build did. | Warn-then-attack wasn't shown in either game: TTW attacked in 1 of 2 runs. TTW's roach sat ~100 units away for 14 s without attacking, against the FNV guard rule as read ([aggro radius](../commentary/record_convert_falloutnv_actors.md#aggro-radius)). FO4's warn path is read since, and our case could not tell ([why](../commentary/record_convert_falloutnv_actors.md#aggro-case)). Vanilla FO4 radroaches are Unaggressive with radii 1050 / 881 / 305. |
 | [D71](fo4_found_differences.md#d71) hit barks | Carrying FO3's 0.01 chance and threshold made it worse: 5 and 4 Hit lines a fight, against 2.1 on FO4's values and TTW's 2, 2, 0. The two settings are taken back out of `combat_feel.CARRIED` (in code, not yet built). | The real fix is FNV's shared 2–4 s hit-bark timer ([hit barks](fo4_combat_feel.md#hit-barks)). The user put it off. |
 | [D73](fo4_found_differences.md#d73) own mines | Not a difference: the player is their own ally, so no game lets their mine hurt them. | None. |
 
@@ -257,7 +257,7 @@ built or played.
 | [D2](fo4_found_differences.md#d2), [D34](fo4_found_differences.md#d34) crime | CRIF on every actor (the second pass above replaced the hostility rule) | import, `--scripts-only` every masterless plugin |
 | [D36](fo4_found_differences.md#d36), [D28](fo4_found_differences.md#d28) stats | Medicine and Survival scale healing (entry 29); melee + STR ÷ 2; poison resistance; FNV speed penalties; Hardcore sleep | import, `--scripts-only` |
 | [D18](fo4_found_differences.md#d18) leveling | kill XP tiers, level cap, INT clamp, level-up menu at once | import (FO3, FNV, Broken Steel), `--scripts-only` |
-| [D29](fo4_found_differences.md#d29) damage | FNV multipliers after DT, block DT | F3NV.dll (`tes_runtime/fo4_condition/build.bat`), FNV import, `--scripts-only` |
+| [D29](fo4_found_differences.md#d29) damage | FNV multipliers after DT, block DT | F3NV.dll (`fo4_runtime/fo4_condition/build.bat`), FNV import, `--scripts-only` |
 | [D33](fo4_found_differences.md#d33) leveled spawns | LVLG, XLCM, XEZN exported and written; FO4's level-modifier mults set to the source's | `--export-only` then import, every FO3/FNV plugin but OWB and GRA |
 | [D27](fo4_found_differences.md#d27), [D19](fo4_found_differences.md#d19) | no call on an unbinding scene; FO4's own Well Rested stopped | `--scripts-only`, import (new-game quest) |
 | [D81](fo4_found_differences.md#d81), [D82](fo4_found_differences.md#d82) harness | a checkout push removes deleted files; `cg04_exit` adds 1000 health (the guards killed the player); `bye` waits while Butch's failure line plays | next `fo4_laptop push` |
@@ -307,7 +307,7 @@ fixes are confirmed.
 | creatures | [D49](fo4_found_differences.md#d49) doors, swimming, fire geckos |
 | greetings | [D55](fo4_found_differences.md#d55) sneaking past a greeting |
 | DLC overrides | [D27](fo4_found_differences.md#d27) Point Lookout mirelurks, the FNV profile's Nuka-World radio errors |
-| runs | FO3 player attacks never land, the radroach that never fights ([D3](fo4_found_differences.md#d3); the case [could not tell](../commentary/tes5_import_falloutnv_actors.md#aggro-case)), the VMQ02 hang at Legate Lanius |
+| runs | FO3 player attacks never land, the radroach that never fights ([D3](fo4_found_differences.md#d3); the case [could not tell](../commentary/record_convert_falloutnv_actors.md#aggro-case)), the VMQ02 hang at Legate Lanius |
 
 What was known before this batch about the settings rows:
 

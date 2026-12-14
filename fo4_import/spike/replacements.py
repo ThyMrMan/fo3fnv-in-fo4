@@ -30,7 +30,7 @@ from pathlib import Path
 
 from fo4_import.base.install import file_masters, masters_of
 from fo4_import.pipeline.mod_dirs import find
-from tes5_import.base.tes5_reader import first_sub, walk
+from record_convert.base.plugin_reader import first_sub, walk
 
 BASE = 'Fallout4.esm'
 #: Fallout 4's official add-ons in the game's load order; as masters they come before any mod's plugin.

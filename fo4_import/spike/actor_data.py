@@ -7,7 +7,7 @@ Essential, both Unaggressive. The copy takes FNV's instead: the flags both
 games define alike (Essential, Respawn, PC Level Mult; an NPC's Female and
 Auto-calc too), the level band, and FNV's aggression, confidence, energy,
 morality (from responsibility), assistance and aggro radius as the Skyrim
-side reads them (tes5_import actors_falloutnv). FNV loads an NPC or
+side reads them (record_convert actors_falloutnv). FNV loads an NPC or
 creature of base health 0 dead (is_dead_base); FO4 marks the placed
 actor (STARTS_DEAD). An actor whose FNV script resets its health when hit
 (hit_proof_scripts) is Protected: FO4's hit lands before a script's reset.
@@ -24,11 +24,11 @@ from pathlib import Path
 from typing import NamedTuple
 
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.actors.starts_dead import is_dead_base
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
-from tes5_import.record_types.actor_common import morality
-from tes5_import.record_types.actors_falloutnv import aggro_radius, aidt_tiers, assistance
+from record_convert.actors.starts_dead import is_dead_base
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
+from record_convert.record_types.actor_common import morality
+from record_convert.record_types.actors_falloutnv import aggro_radius, aidt_tiers, assistance
 
 #: FNV creature ACBS Is Ghost and Invulnerable (bits 29, 31; xEdit's FNV list repeats bit 27): FO4's same bits.
 IS_GHOST, INVULNERABLE = 0x20000000, 0x80000000

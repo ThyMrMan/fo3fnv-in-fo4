@@ -2,7 +2,7 @@
 
 See: docs/fork/fo4_pipeline.md#fallout-detection
 """
-from tes5_import.record_types.world_falloutnv import export_is_fallout
+from record_convert.record_types.world_falloutnv import export_is_fallout
 
 
 def _export(root, name: str, masters: tuple = (), sigs: tuple = ('QUST',)) -> str:

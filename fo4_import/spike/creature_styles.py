@@ -13,7 +13,7 @@ import struct
 from collections import Counter
 
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.base.tes5_reader import first_sub
+from record_convert.base.plugin_reader import first_sub
 
 #: The creature modes fighting on their stand-in's own body.
 BODY_MODES = ('stats', 'fnv')

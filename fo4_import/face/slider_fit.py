@@ -15,7 +15,7 @@ from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.face import facegeom, presets, proportions, sculpt, tint
 from fo4_import.face.bake import face_moves, face_shape
 from fo4_import.nif import file as nif_file
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: The HDPT part type of the eyes.
 EYES_PART = 2

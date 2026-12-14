@@ -25,11 +25,11 @@ record of their time.
 | Piece | What |
 |---|---|
 | FO4 plugin writer | `fo4_import/base/writer.py`: `FO4PluginWriter` (form version 131, FO4 header with HEDR 1.0, INTV and INCC, FO4 top-level group order), plus `pack_quest()` / `pack_topic()` for FO4's nesting. Dialogue has no top-level group: each QUST is followed by a quest-children group (type 10) holding DLBR, then DIAL with its INFO group (type 7), then SCEN, in vanilla's order. Tests: `tests/test_fo4_writer.py` |
-| Vanilla dump | `references/Fallout4.esm/`: all 138 record types, 558 MB, from `tools/esm/tes5_esm_reader.py --generic`. The `--generic` switch skips the tool's Skyrim field layouts and condition names, so FO4 fields show as raw FormID/uint/float/hex rather than mislabelled Skyrim fields. FO4-specific decoders get added as spikes need them |
+| Vanilla dump | `references/Fallout4.esm/`: all 138 record types, 558 MB, from `tools/esm/esm_reader.py --generic`. The `--generic` switch skips the tool's Skyrim field layouts and condition names, so FO4 fields show as raw FormID/uint/float/hex rather than mislabelled Skyrim fields. FO4-specific decoders get added as spikes need them |
 | Script sources | `output/fo4_cache/fo4_headers/Base` (Base, the six DLC and Creation Club zips the Creation Kit installs under `Data\Scripts\Source`, 10,258 files, with `Institute_Papyrus_Flags.flg`) and `.../F4SE` (F4SE's 29 loose `.psc` in `Data\Scripts\Source`), unpacked once from the install by `papyrus.unpack_headers`: neither may be redistributed. Import order: F4SE first, then Base. The install check flags either missing. `references/fo4_scripts` holds the same files for reading |
 | Compiler | Fallout 4's own `Papyrus Compiler\PapyrusCompiler.exe` (today the fallback after Caprica, `fo4_import/base/caprica.py`: [caprica](fo4_pipeline.md#caprica)). A smoke script with a struct, a timer and F4SE's `Form.GetEditorID` compiles. The vendored `external/papyrus-compiler/papyrus.exe` is Skyrim-only: it stops at the first `Struct` |
 
-Known gap: `tes5_import.base.tes5_reader.walk(raw, b'DIAL')` (a *filtered*
+Known gap: `record_convert.base.plugin_reader.walk(raw, b'DIAL')` (a *filtered*
 walk) prunes group type 10 as Skyrim cell children, so it misses every FO4
 topic. Unfiltered walks, and the dump tool, see them. An FO4 reader needs its
 own child-group table.
@@ -56,7 +56,7 @@ Generated from the FNV export by code, not built by hand in the CK.
 ### <a id="spike-1-design"></a>1a as built (text only)
 
 Generator: `py -3.14 -m fo4_import.spike.dialogue --export <FNV export> --out <esp>`
-(`fo4_import/spike/`). Source view: `tools/dialog/tes4_ctda_dump.py --names fnv --npc DocMitchell`.
+(`fo4_import/spike/`). Source view: `tools/dialog/ctda_dump.py --names fnv --npc DocMitchell`.
 
 **Source.** Doc's menu conversation is the `VFreeformGoodSpringsDocMitchell*`
 topics plus the shared doctor services. His very first lines (waking up) are
@@ -1361,7 +1361,7 @@ Fallout4.esm's 781 interior navmeshes:
 - **NAVI.** Vanilla registers every navmesh in the singleton `0x00000FF1`
   (NVER 15, 7,799 NVMI, a 26,840-byte NVPP of precomputed paths), whose
   NVMI layout is Skyrim's. The plugin overrides it with its own NVMI and a
-  copy of vanilla's NVPP, as `tes5_import/navmesh/navi.py` does for Skyrim.
+  copy of vanilla's NVPP, as `record_convert/navmesh/navi.py` does for Skyrim.
 
 Doc's house: one navmesh, 118 vertices and 123 triangles, its door link on
 triangle 77 to the interior door (`GSDocMitchellHouseIntDoorREF`, flags
@@ -1603,7 +1603,7 @@ with no topic (FNV: the GREETING), force-greets at the exit marker.
 - **Objective conditions.** FO4 has no objective condition function, as
   Skyrim's are script-only; the Skyrim build mirrors each state in a
   global (`TES4ObjDone_<quest>_<n>`, `TES4ObjShown_<quest>_<n>`,
-  `tes5_import/base/objectives_falloutnv.py`) that converted
+  `record_convert/base/objectives_falloutnv.py`) that converted
   `SetObjective*` calls set. The cell writes them for its quests (8 for
   VCG01 and VCG01Test), fills the scripts' properties (the couch script's
   were None), and `GetObjectiveDisplayed`/`GetObjectiveCompleted` become
@@ -2890,7 +2890,7 @@ distinct part lists, nightkin included) on
   built):** FNV gives 22 dead actors no XRGD (counted with the old dead
   rule: the Freeside vagrant `VMS49VagrantREF`, who stood in an A-pose, and
   the ED-Es are alive in FNV, [corrected
-  2026-12-12](../commentary/tes5_import_actors.md#fallout-starts-dead)). Each now takes the XRGD and XRGB
+  2026-12-12](../commentary/record_convert_actors.md#fallout-starts-dead)). Each now takes the XRGD and XRGB
   of Fallout4.esm's flattest posed Starts Dead corpse on the same FO4
   skeleton: placed upright (DATA x and y angles 0), entries in the
   skeleton's part order, least height between its highest and lowest body

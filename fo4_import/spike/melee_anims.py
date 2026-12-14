@@ -15,8 +15,8 @@ from fo4_import.havok.melee_clips import ANIMS, MeleeClips, traded
 from fo4_import.spike.mutant_subgraphs import additive_race
 from fo4_import.spike.records import pack_kywd
 from fo4_import.spike.weapon_routes import anim_type
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: FNV's one-handed melee animation type, and the AttackAnim values playing its default swings (default, AttackLeft).
 ONE_HANDED, DEFAULT_SWINGS = 1, (255, 26)

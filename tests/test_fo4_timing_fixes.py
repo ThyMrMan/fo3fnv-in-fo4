@@ -9,9 +9,9 @@ from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.quest_fragments import stage_fragments
 from script_convert.quest_fragments_falloutnv import aged_first
-from tes5_import.dialogue.quest import quest_stage_fragments
-from tes5_import.dialogue.unlocks import build_unlock_plan
-from tes5_import.dialogue.unlock_prerequisites_falloutnv import waits_longer
+from record_convert.dialogue.quest import quest_stage_fragments
+from record_convert.dialogue.unlocks import build_unlock_plan
+from record_convert.dialogue.unlock_prerequisites_falloutnv import waits_longer
 
 
 def test_a_stage_whose_only_content_is_complete_quest_gets_a_fragment():

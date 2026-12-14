@@ -13,9 +13,9 @@ from script_convert.symbols import command_return_type
 from script_convert.command_rows import (
     ACTOR_ONLY_FUNCTIONS, OBJREF_SHARED_FUNCTIONS
 )
-from tes5_import.base.mesh_bounds import get_mesh_physics_flags
-from tes5_import.base.text_reader import parse_export_file, unescape_value
-from tes5_import.record_types.world_falloutnv import FALLOUT_ONLY_SIGS
+from record_convert.base.mesh_bounds import get_mesh_physics_flags
+from record_convert.base.text_reader import parse_export_file, unescape_value
+from record_convert.record_types.world_falloutnv import FALLOUT_ONLY_SIGS
 from asset_convert.game_paths import current_namespace
 from core.plugin_masters import chain_index_maps, master_chain, master_dir
 from core.worker_budget import worker_count
@@ -181,7 +181,7 @@ def index_record_details(tables: dict, sig: str, formid: str, edid: str,
     `tables` maps table name -> dict/set (a scan result, or a graph's `vars()`), so the
     CLI scan and the importer's hand-built graph index these identically; `rekey`
     corrects a master record's id fields.
-    See: docs/commentary/tes5_import_pipeline.md#phase-0-xref-mirrors-cli-scan
+    See: docs/commentary/record_convert_pipeline.md#phase-0-xref-mirrors-cli-scan
     """
     model = rec.get('Model.MODL')
     if model:
@@ -358,7 +358,7 @@ def _scan_range(args: tuple) -> dict:
     ProcessPoolExecutor; boundary rule matches text_reader.parse_file_range.
     """
 
-    from tes5_import.base.text_reader import (DELIM_BEGIN, DELIM_END,
+    from record_convert.base.text_reader import (DELIM_BEGIN, DELIM_END,
                                               find_delim_line)
 
     fpath, sig, start, end = args

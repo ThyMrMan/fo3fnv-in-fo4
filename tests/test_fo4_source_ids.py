@@ -17,8 +17,8 @@ from fo4_import.spike.cell import COPY_SITE, CellBuilder, held_content
 from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE
 from fo4_import.spike.say_once import SayOnce
 from script_convert.pipeline import pack_wstring
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_group, pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_group, pack_subrecord
 
 FO4_MASTERS = ['Fallout4.esm', 'FalloutHelpers.esl', 'XDI.esm', 'FalloutNV.esm']
 SITE, KEY = 'FNV type keyword', 'FNV_WeaponSkillGuns'

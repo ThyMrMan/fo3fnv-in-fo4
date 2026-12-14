@@ -24,7 +24,7 @@ import numpy as np
 
 from fo4_import.base.master_overrides import KEPT
 from fo4_import.pipeline.export_index import held_types, master_names, master_records, own_records
-from tes5_import.base.tes5_reader import walk
+from record_convert.base.plugin_reader import walk
 
 SUFFIX = '.reads'
 #: Field names the recorder logs for a read of some field (records-only mode) and of every field.

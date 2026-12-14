@@ -38,8 +38,8 @@ from fo4_import.rig.assets import patch_motion
 from fo4_import.spike import records as R
 from fo4_import.spike.furniture import furniture_idles
 from fo4_import.spike.mutant_subgraphs import additive_race
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: The graph vanilla's single-play furniture names (LibertyPrimeStepUp), its one clip, and its entries' SRAF.
 GRAPH, CLIP = 'Actors\\Character\\Behaviors\\SingleAnimFurniture.hkx', 'Activate.hkx'

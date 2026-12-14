@@ -11,7 +11,7 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import locks as L
 from fo4_import.spike import records as R
 from fo4_import.spike.terminals import Terminals
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 HELPER = 2
 NOTE, NOTE_FO4 = 0xBEEF, 0x0300BEEF

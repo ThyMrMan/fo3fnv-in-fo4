@@ -8,8 +8,8 @@ import pytest
 
 from fo4_import.spike import addiction as A
 from fo4_import.spike import consumable_effects as E
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 JET_SPELL, ODDS, KEYWORD, OTHER = 0x4BAE1, 0x245F06, 0x245F04, 0x96720
 CA_EFFECT, COUNT, AGILITY = 0x2A74C, 0x1EB997, 0x17E601

@@ -14,10 +14,10 @@ from fo4_import.spike import quest_scope as QS
 from fo4_import.spike import replacements as RP
 from fo4_import.spike import script_effects as SE
 from fo4_import.spike.weapon_routes import WeaponRoutes
+from record_convert.base.plugin_reader import subrecords
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import STANDINGS_PROPERTY
-from tes5_import.base.tes5_reader import subrecords
 
 
 def _writer(written: list) -> SimpleNamespace:

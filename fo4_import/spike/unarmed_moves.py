@@ -13,8 +13,8 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.type_tests import FORM_KEY, skill_keyword
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: FO4 entry point Apply Combat Hit Spell, function Select Spell, its tabs (owner, weapon, target), EPFT of a spell.
 HIT_SPELL, SELECT_SPELL, HIT_TABS, WEAPON_TAB, SPELL_PARAM = 51, 10, 3, 1, 5

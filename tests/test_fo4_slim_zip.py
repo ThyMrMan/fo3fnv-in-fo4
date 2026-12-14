@@ -13,7 +13,7 @@ def test_data_files_follow_their_code_folder():
     """A data file comes when the nearest folder above it holding .py files holds a traced module; SKIPPED and the
     root's own data stay out, EXTRA_FOLDERS and EXTRA_FILES come."""
     files = ['pkg/__init__.py', 'pkg/a.py', 'pkg/table.json', 'pkg/movies/x.swf', 'other/__init__.py',
-             'other/b.json', 'notes.txt', 'external/__init__.py', 'tes_runtime/common/json.cpp',
+             'other/b.json', 'notes.txt', 'external/__init__.py', 'fo4_runtime/common/json.cpp',
              'external/ffmpeg/ffmpeg.exe', 'native/build.py', 'native/dist/f3_zlib.dll', 'README.md']
     modules = {'pkg/__init__.py', 'pkg/a.py', 'external/__init__.py'}
     assert Z.slim_files(files, modules) == ['README.md', 'external/__init__.py', 'external/ffmpeg/ffmpeg.exe',

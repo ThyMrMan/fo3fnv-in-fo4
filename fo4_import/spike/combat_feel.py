@@ -32,8 +32,8 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike.perks import SPELL_TEMPLATE, pack_spell
 from fo4_import.spike.sneak_skill import DETECTION, LIGHT_LEVEL
 from fo4_import.spike.weapon_skills import av_param
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.character_data_falloutnv import game_of
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.character_data_falloutnv import game_of
 
 #: FO4 health settings -> the FNV setting giving its value (None: 0, the level term's Endurance part).
 HEALTH_SETTINGS = {'fAVDHealthStartEndMult': 'fAVDHealthEnduranceMult', 'fHealthEnduranceMult': None,

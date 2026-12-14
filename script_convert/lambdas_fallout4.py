@@ -1,6 +1,6 @@
 """xNVSE lambdas and event handlers on Fallout 4, on a script that has an instance (its blocks, not a Function).
 
-A lambda is a `lambda` block of its script (tes4.parser), named where it was written. A converted command that
+A lambda is a `lambda` block of its script (source.parser), named where it was written. A converted command that
 takes one hoists it into a function of that name on the script, so the variables it captures are the script's
 own: CallAfterSeconds, CallAfterFrames and CallWhen start it on its own thread, waiting first. SetEventHandler
 registers for the reference's remote event, and the script handles it, calling the lambda or user function with
@@ -15,8 +15,8 @@ import re
 from script_convert.constants import papyrus_script_name, safe_property_name
 from script_convert.emit import expr as _expr, script as _script
 from script_convert.target import is_fallout4
-from script_convert.tes4 import nodes as N
-from script_convert.tes4.parser import LAMBDA_BLOCK, LAMBDA_PREFIX, split_param_names
+from script_convert.source import nodes as N
+from script_convert.source.parser import LAMBDA_BLOCK, LAMBDA_PREFIX, split_param_names
 
 #: A filter's xNVSE keys: the event's first and second form.
 FILTERS = {'first': 0, '1': 0, 'second': 1, '2': 1}

@@ -39,7 +39,7 @@ from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import clocked
 from fo4_import.spike import facegen
-from tes5_import.base.tes5_reader import walk
+from record_convert.base.plugin_reader import walk
 
 CURRENT, BUILD, AFTER = 'current', 'build', 'after'
 #: run()'s own exit codes (its docstring): rebuilt plugin still BUILD, hidden input leaked, scratch master.

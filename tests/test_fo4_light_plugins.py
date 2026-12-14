@@ -13,7 +13,7 @@ from fo4_import.base.source_ids import SourceIds, is_light, key_light, master_le
 from fo4_import.base.writer import FLAG_ESL, FO4PluginWriter, pack_fo4_record
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.pipeline.light_choice import STAMP_KEY, Choice, choose, finish_flag, own_ids
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 MASTERS = ['Fallout4.esm', 'FalloutHelpers.esl', 'FalloutNV.esm']
 KEYS = [('FNV type keyword', f'FNV_Key{n}') for n in range(300)]

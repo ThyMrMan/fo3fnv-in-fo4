@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import consumables as CS
 from fo4_import.spike import equipment as EQ
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 
 def _source(sig: bytes, tag: str, data: bytes) -> SimpleNamespace:

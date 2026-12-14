@@ -42,8 +42,8 @@ from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.factions import ENGINE_FACTIONS
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: FO4 MUST track types (CNAM).
 SINGLE, SILENT = 0x6ED7E048, 0xA1A9C4D5

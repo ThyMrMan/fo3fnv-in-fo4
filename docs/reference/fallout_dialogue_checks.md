@@ -10,7 +10,7 @@ dialogue menu is in [fo4_dialogue_menu_plan.md](../fork/fo4_dialogue_menu_plan.m
 (`references/fnv_decomp/src/`); FNV still carries FO3's roll. Settings are
 written **plugin value (exe default)**; Fallout3.esm and FalloutNV.esm set the
 same values. `Fallout3.exe` 1.7.0.4 addresses are read with
-`ghidra_decompile.py --game fo3` and `oblivion_exe_probe.py`; the FO3 roll
+`ghidra_decompile.py --game fo3` and `exe_probe.py`; the FO3 roll
 below is read in both exes and they match.
 
 ## The FO3 roll
@@ -108,7 +108,7 @@ from the masters, as `--export-only` now writes it.
 
 | Rule | Ours | Gap |
 |---|---|---|
-| Tag | INFO KNAM is exported (`KNAM.ActorValuePerk`, `tes4_export/record_types/falloutnv.py`); `spike/skill_tags.py` tags each answer line from its own KNAM, the name its AVIF or PERK FULL | Lines with a skill condition but no KNAM lose the tag (FNV 55, FO3 16), as in the engine; perk tags appear (FNV `[Black Widow]` …). FNV 1,090 tagged answer lines (1,012 before), FO3 529 (51). A prompt that already starts with `[` is tagged too, as the engine does (20 FNV lines, `[Repair 35] [Repair/Speech] …`) |
+| Tag | INFO KNAM is exported (`KNAM.ActorValuePerk`, `fo3fnv_export/record_types/falloutnv.py`); `spike/skill_tags.py` tags each answer line from its own KNAM, the name its AVIF or PERK FULL | Lines with a skill condition but no KNAM lose the tag (FNV 55, FO3 16), as in the engine; perk tags appear (FNV `[Black Widow]` …). FNV 1,090 tagged answer lines (1,012 before), FO3 529 (51). A prompt that already starts with `[` is tagged too, as the engine does (20 FNV lines, `[Repair 35] [Repair/Speech] …`) |
 | Number | int(value) of the first GetActorValue, whatever the operator; the DLL's row carries it, so `[Speech 50/50]` never shows for `> 50` at 50, as in FNV | 14 FNV tags changed (`[Speech 26]` → `[Speech 25]`) |
 | FO3 tag | `[Science]`, no number, no DLL row | — |
 | Challenge tag | `[Speech]` in both games | **Open:** the live `, N%` needs a CleanroomDialogue row type (another repo, a DLL change) |

@@ -34,12 +34,12 @@ from script_convert.package_events import (CHAT_REACH, CHAT_SEATED, CHAT_SPEED, 
                                            WALK_DONE, WALK_FILE, WALK_PLACE, WALK_REACH, WALK_SCENE, WALK_TRIGGER, daily,
                                            day_marked, package_hooks, quest_gated)
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.packages.scripts_falloutnv import (chat_topic, find_talks, package_flags, says_to_player,
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.packages.scripts_falloutnv import (chat_topic, find_talks, package_flags, says_to_player,
                                                     talks_to_npc)
-from tes5_import.base.writer import pack_subrecord
-from tes5_import.base.text_reader import get_hex_bytes
-from tes5_import.record_types.navm_falloutnv import parse_vertices
+from record_convert.base.writer import pack_subrecord
+from record_convert.base.text_reader import get_hex_bytes
+from record_convert.record_types.navm_falloutnv import parse_vertices
 
 #: Vanilla instances copied per template, inputs in its order at its defaults; their conditions give way to FNV's.
 INSTANCES = {'Travel': 0x248982, 'Sit': 0x2471DB, 'Sandbox': 0x24674E, 'ForceGreet': 0x1BEAD3, 'Sleep': 0x1B9EB0,

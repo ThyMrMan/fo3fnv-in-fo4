@@ -1,7 +1,7 @@
 # Item condition on Fallout 4
 
 **Status:** built 2026-10-22/23 in the F3NV F4SE plugin
-(`tes_runtime/fo4_condition/`); each part's play state is in its heading.
+(`fo4_runtime/fo4_condition/`); each part's play state is in its heading.
 Since 2026-11-13 the natives, the Pip-Boy, repair, vendor repair, the ammo
 list and the transfer menus' CND line are Cleanroom UI's `CleanroomUI.dll`
 (its `dll/framework/`, the same code) and our scripts call `CRUI_Condition`;
@@ -115,7 +115,7 @@ re-equip saw a stale tier and attached again. The script now records the tier
 it attached per weapon before attaching, and a whole weapon gets no mod.
 Untested: a weapon breaking at 0, wear perks, and ammo with a condition effect.
 
-- **The plugin** (`tes_runtime/fo4_condition`, `F3NV.dll`) adds
+- **The plugin** (`fo4_runtime/fo4_condition`, `F3NV.dll`) adds
   four natives to `F3NV_Condition`:
   - `GetHealth` and `SetHealth` read and set an item's health. They work on
     its equipped stack, else its first, and add `ExtraHealth` when the item
@@ -156,7 +156,7 @@ Untested: a weapon breaking at 0, wear perks, and ammo with a condition effect.
   condition, plus 5, plus 0.15 per Repair point, plus 0.05 of the worse, in
   percent.
 
-<a id="plugin-build"></a>**Building the plugin.** `tes_runtime/fo4_condition/build.bat` links against
+<a id="plugin-build"></a>**Building the plugin.** `fo4_runtime/fo4_condition/build.bat` links against
 F4SE 0.7.9's source (`Fallout 4\src\f4se-0.7.9.tar.gz`, unpacked) and
 ianpatt's `common`, both built as static libraries with CMake as F4SE's README
 gives (`-DF4SE_STATIC_LIB=ON`), under `TOOLS_EXT`

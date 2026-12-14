@@ -926,7 +926,7 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   to the console.** After the sites that should set it, the block checks
   the objective's mirror global (`TES4ObjDone_<quest>_<n>` or
   `TES4ObjShown_…`, which the converted line condition reads;
-  [objective conditions](../commentary/tes5_import_conditions.md#fallout-objective-conditions))
+  [objective conditions](../commentary/record_convert_conditions.md#fallout-objective-conditions))
   for 10 s. A failed check is reported as usual. Then, only while the
   global is still 0, it runs `setobjectivecompleted FNV_<quest> <n> 1`
   (or `…displayed`) and `set <global> to 1`. So a route that can't set

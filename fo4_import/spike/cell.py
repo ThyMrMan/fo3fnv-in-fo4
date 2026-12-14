@@ -122,9 +122,9 @@ from fo4_import.pipeline.export_index import (Layered, asset_root, export_file, 
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN, PLACED_REF_SIGS, formid_property_name
 from script_convert.context_setup import load_records
 from script_convert.target import STANDINGS_PROPERTY
-from tes5_import.base.tes5_reader import first_sub, sub_map, walk
-from tes5_import.base.writer import pack_subrecord
-from tes5_import.dialogue.unlocks import build_unlock_plan
+from record_convert.base.plugin_reader import first_sub, sub_map, walk
+from record_convert.base.writer import pack_subrecord
+from record_convert.dialogue.unlocks import build_unlock_plan
 
 MASTERS = ['Fallout4.esm', FALLOUT4_HELPER_PLUGIN]
 #: Master index of the helper plugin (FalloutHelpers.esl).

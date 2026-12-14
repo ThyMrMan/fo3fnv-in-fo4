@@ -13,7 +13,7 @@ import re
 import struct
 from functools import cache
 
-from tools.dialog.tes4_ctda_dump import xedit_table
+from tools.dialog.ctda_dump import xedit_table
 
 #: Comparison operators by a condition's type byte (>> 5).
 OPS = ('==', '!=', '>', '>=', '<', '<=')

@@ -5,9 +5,9 @@ Tests parse actual Oblivion.esm records and validate the export output
 for correctness, field presence, and data integrity.
 
 Usage:
-    python -m pytest tes4_export/tests/test_export.py -v
-    python -m pytest tes4_export/tests/test_export.py -v -k "test_STAT"
-    python -m tes4_export/tests/test_export.py   (standalone)
+    py -3.14 -m pytest tests/test_export.py -v
+    py -3.14 -m pytest tests/test_export.py -v -k "test_STAT"
+    py -3.14 tests/test_export.py   (standalone)
 """
 
 import os
@@ -32,7 +32,7 @@ _cache = {}
 def get_records():
     """Parse Oblivion.esm once and cache result."""
     if "records" not in _cache:
-        from tes4_export.tes4_reader import read_file
+        from fo3fnv_export.plugin_reader import read_file
         header, records = read_file(OBLIVION_ESM)
         _cache["header"] = header
         _cache["records"] = records
@@ -53,7 +53,7 @@ def get_by_type(sig: str) -> list:
 
 def find_record(sig: str, edid: str = None, form_id: int = None):
     """Find a specific record by EditorID or FormID."""
-    from tes4_export.tes4_reader import get_string, get_subrecord
+    from fo3fnv_export.plugin_reader import get_string, get_subrecord
     recs = get_by_type(sig)
     for rec in recs:
         if edid:
@@ -67,7 +67,7 @@ def find_record(sig: str, edid: str = None, form_id: int = None):
 
 def export_record(rec) -> dict:
     """Export a record and parse the output lines into a dict."""
-    from tes4_export.export import format_record
+    from fo3fnv_export.export import format_record
     text = format_record(rec)
     result = {}
     for line in text.split("\n"):
@@ -627,8 +627,8 @@ class TestSkillData:
 
     def test_fields_land_on_their_own_names(self):
         """Alchemy: Action 19, Intelligence, Magic, use values 5.0 and 0.5."""
-        from tes4_export.tes4_reader import Record, Subrecord
-        from tes4_export.record_types.actors import export_SKIL
+        from fo3fnv_export.plugin_reader import Record, Subrecord
+        from fo3fnv_export.record_types.actors import export_SKIL
         rec = Record(type='SKIL', data_size=0, flags=0, form_id=0x44,
                      subrecords=[Subrecord('EDID', b'SkillAlchemy\x00'), Subrecord('DATA', self.RAW)])
         got = dict(line.partition('=')[::2] for line in export_SKIL(rec))
@@ -642,7 +642,7 @@ class TestSkillData:
 class TestFalloutActorAcbs:
     """FO3/FNV ACBS drops TES4's SpellPoints, shifting every later field.
 
-    See docs/commentary/tes4_export_falloutnv.md#acbs-lost-its-spellpoints.
+    See docs/commentary/fo3fnv_export_records.md#acbs-lost-its-spellpoints.
     """
 
     #: VSpawnTier3GiantRadscorpionMed (FalloutNV.esm CREA 00156782), verbatim.
@@ -650,13 +650,13 @@ class TestFalloutActorAcbs:
 
     def _rec(self, *subs):
         """A CREA Record carrying the given (signature, bytes) subrecords."""
-        from tes4_export.tes4_reader import Record, Subrecord
+        from fo3fnv_export.plugin_reader import Record, Subrecord
         return Record(type='CREA', data_size=0, flags=0, form_id=0x00156782,
                       subrecords=[Subrecord(t, d) for t, d in subs])
 
     def _lines(self, *subs):
         """The FO3/FNV delta lines for that record, as a key -> value dict."""
-        from tes4_export.record_types.falloutnv import export_deltas
+        from fo3fnv_export.record_types.falloutnv import export_deltas
         out = {}
         for line in export_deltas(self._rec(*subs)):
             key, _, value = line.partition('=')
@@ -700,8 +700,8 @@ def test_a_fallout_weapons_object_effect_is_exported():
     """FO3/FNV WEAP EITM (WeapNVLegateSword's VLegateSwordEffect) is dumped as EITM; none without one.
     See: docs/reference/fallout_hit_reactions.md#ours
     """
-    from tes4_export.record_types.falloutnv import export_deltas
-    from tes4_export.tes4_reader import Record, Subrecord
+    from fo3fnv_export.record_types.falloutnv import export_deltas
+    from fo3fnv_export.plugin_reader import Record, Subrecord
     weapon = lambda *subs: Record(type='WEAP', data_size=0, flags=0, form_id=0x0013E4DE,
                                   subrecords=[Subrecord(t, d) for t, d in subs])
     assert 'EITM=00143FB6' in export_deltas(weapon(('EITM', (0x00143FB6).to_bytes(4, 'little'))))
@@ -711,7 +711,7 @@ def test_a_fallout_weapons_object_effect_is_exported():
 class TestFalloutQuestDeltas:
     """FO3/FNV QUST: the 8-byte DATA delay and the QOBJ/NNAM objectives.
 
-    See docs/commentary/tes4_export_falloutnv.md#quest-delay-and-objectives.
+    See docs/commentary/fo3fnv_export_records.md#quest-delay-and-objectives.
     """
 
     #: PreordVault13CanteenQuest DATA (FalloutNV.esm 00174095): flags 0x11, priority 50, delay 300.
@@ -723,8 +723,8 @@ class TestFalloutQuestDeltas:
 
     def _lines(self, *subs):
         """The FO3/FNV delta lines of a QUST built from (signature, bytes)."""
-        from tes4_export.tes4_reader import Record, Subrecord
-        from tes4_export.record_types.falloutnv import export_deltas
+        from fo3fnv_export.plugin_reader import Record, Subrecord
+        from fo3fnv_export.record_types.falloutnv import export_deltas
         rec = Record(type='QUST', data_size=0, flags=0, form_id=0x00174095,
                      subrecords=[Subrecord(t, d) for t, d in subs])
         out = {}
@@ -762,8 +762,8 @@ class TestFalloutQuestDeltas:
 
     def test_flat_target_lines_are_superseded_for_quests(self):
         """The TES4 walker's flat Target[] lines are dropped for an FNV QUST."""
-        from tes4_export.export_falloutnv import superseded_keys
-        from tes4_export.tes4_reader import Record
+        from fo3fnv_export.export_falloutnv import superseded_keys
+        from fo3fnv_export.plugin_reader import Record
         rec = Record(type='QUST', data_size=0, flags=0, form_id=1)
         assert 'Target[' in superseded_keys(rec)
         assert 'TargetCount=' in superseded_keys(rec)
@@ -772,7 +772,7 @@ class TestFalloutQuestDeltas:
 class TestFalloutIdle(unittest.TestCase):
     """FO3/FNV IDLE keeps its Parent/Previous in ANAM and its anim data in DATA, the reverse of TES4.
 
-    See docs/commentary/tes4_export_falloutnv.md#idle-anam-data-swapped.
+    See docs/commentary/fo3fnv_export_records.md#idle-anam-data-swapped.
     """
 
     #: SitDownStool (FalloutNV.esm 00027980): parent StoolSitting, previous DefaultSitIdleStool.
@@ -780,8 +780,8 @@ class TestFalloutIdle(unittest.TestCase):
 
     def test_anam_carries_parent_and_previous(self):
         """The parent link survives whole instead of as its low two bytes."""
-        from tes4_export.tes4_reader import Record, Subrecord
-        from tes4_export.record_types.falloutnv import export_deltas
+        from fo3fnv_export.plugin_reader import Record, Subrecord
+        from fo3fnv_export.record_types.falloutnv import export_deltas
         rec = Record(type='IDLE', data_size=0, flags=0, form_id=0x00027980,
                      subrecords=[Subrecord('ANAM', self.ANAM),
                                  Subrecord('DATA', bytes([20, 1, 3, 0, 0xF6, 0xFF, 1, 0]))])
@@ -792,8 +792,8 @@ class TestFalloutIdle(unittest.TestCase):
 
     def test_tes4_layout_lines_are_superseded(self):
         """The TES4 exporter's ANAM/DATA reading is dropped for an FNV IDLE."""
-        from tes4_export.export_falloutnv import superseded_keys
-        from tes4_export.tes4_reader import Record
+        from fo3fnv_export.export_falloutnv import superseded_keys
+        from fo3fnv_export.plugin_reader import Record
         assert superseded_keys(Record(type='IDLE', data_size=0, flags=0, form_id=1)) == ('ANAM.', 'DATA.')
 
 
@@ -802,8 +802,8 @@ class TestFalloutRaceAge(unittest.TestCase):
 
     def test_older_and_younger_races(self):
         """CaucasianOld (Fallout3.esm 000042C3) names only its younger race, Caucasian (00000019)."""
-        from tes4_export.tes4_reader import Record, Subrecord
-        from tes4_export.record_types.falloutnv import export_deltas
+        from fo3fnv_export.plugin_reader import Record, Subrecord
+        from fo3fnv_export.record_types.falloutnv import export_deltas
         old = Record(type='RACE', data_size=0, flags=0, form_id=0x42C3,
                      subrecords=[Subrecord('YNAM', bytes.fromhex('19000000'))])
         adult = Record(type='RACE', data_size=0, flags=0, form_id=0x19,
@@ -816,39 +816,39 @@ class TestFalloutRaceAge(unittest.TestCase):
 class TestINFOResultScripts(unittest.TestCase):
     """FO3/FNV INFOs embed a Begin and an End script split by NEXT; TES4 one.
 
-    See docs/commentary/tes4_export_falloutnv.md#info-end-script.
+    See docs/commentary/fo3fnv_export_records.md#info-end-script.
     """
 
     @staticmethod
     def _rec(*subs):
         """An INFO Record whose subrecords are the given (type, bytes) pairs."""
-        from tes4_export.tes4_reader import Record, Subrecord
+        from fo3fnv_export.plugin_reader import Record, Subrecord
         return Record(type='INFO', data_size=0, flags=0, form_id=1,
                       subrecords=[Subrecord(t, d) for t, d in subs])
 
     def test_begin_and_end_are_split_at_next(self):
         """The SCTX before NEXT is Begin, the one after it End."""
-        from tes4_export.record_types.falloutnv import info_result_scripts
+        from fo3fnv_export.record_types.falloutnv import info_result_scripts
         rec = self._rec(('SCHR', b''), ('SCTX', b'set x to 1'), ('NEXT', b''),
                         ('SCHR', b''), ('SCDA', b''), ('SCTX', b'SetStage VCG01 85'))
         self.assertEqual(info_result_scripts(rec), ('set x to 1', 'SetStage VCG01 85'))
 
     def test_empty_begin_keeps_end_text_as_end(self):
         """The first SCTX in the stream is NOT the Begin script when Begin is empty."""
-        from tes4_export.record_types.falloutnv import info_result_scripts
+        from fo3fnv_export.record_types.falloutnv import info_result_scripts
         rec = self._rec(('SCHR', b''), ('NEXT', b''), ('SCHR', b''),
                         ('SCTX', b'SetStage VCG01 36'))
         self.assertEqual(info_result_scripts(rec), ('', 'SetStage VCG01 36'))
 
     def test_tes4_single_script_is_begin(self):
         """No NEXT marker: the only script is the Begin script."""
-        from tes4_export.record_types.falloutnv import info_result_scripts
+        from fo3fnv_export.record_types.falloutnv import info_result_scripts
         rec = self._rec(('SCHR', b''), ('SCTX', b'setstage q 5'))
         self.assertEqual(info_result_scripts(rec), ('setstage q 5', ''))
 
     def test_consumers_read_both_halves_in_order(self):
         """info_result_script joins Begin then End; absent halves vanish."""
-        from tes5_import.base.text_reader import info_result_script
+        from record_convert.base.text_reader import info_result_script
         rec = {'ResultScript': 'set x to 1', 'ResultScriptEnd': 'SetStage VCG01 85'}
         self.assertEqual(info_result_script(rec), 'set x to 1\nSetStage VCG01 85')
         self.assertEqual(info_result_script({'ResultScriptEnd': 'a'}), 'a')
@@ -858,13 +858,13 @@ class TestINFOResultScripts(unittest.TestCase):
 class TestFalloutPackageScripts(unittest.TestCase):
     """FO3/FNV PACK sections: an idle, an embedded script and a topic each.
 
-    See docs/commentary/tes4_export_falloutnv.md#package-scripts.
+    See docs/commentary/fo3fnv_export_records.md#package-scripts.
     """
 
     def _lines(self, *subs):
         """The package delta lines of a PACK built from (type, bytes) pairs."""
-        from tes4_export.tes4_reader import Record, Subrecord
-        from tes4_export.record_types.package_falloutnv import emit_package_deltas
+        from fo3fnv_export.plugin_reader import Record, Subrecord
+        from fo3fnv_export.record_types.package_falloutnv import emit_package_deltas
         rec = Record(type='PACK', data_size=0, flags=0, form_id=1,
                      subrecords=[Subrecord(t, d) for t, d in subs])
         lines = []
@@ -899,10 +899,10 @@ class TestFalloutPackageScripts(unittest.TestCase):
 
     def test_idle_list_keeps_flags_count_timer_and_every_idle(self):
         """IDLF/IDLC/IDLT/IDLA (FO3's count padded to 4 bytes); an IDLM writes the same after its bounds.
-        See: docs/commentary/tes4_export_falloutnv.md#idle-lists
+        See: docs/commentary/fo3fnv_export_records.md#idle-lists
         """
-        from tes4_export.tes4_reader import Record, Subrecord
-        from tes4_export.record_types.falloutnv import export_IDLE_MARKER
+        from fo3fnv_export.plugin_reader import Record, Subrecord
+        from fo3fnv_export.record_types.falloutnv import export_IDLE_MARKER
         idles = [('IDLF', b'\x05'), ('IDLC', b'\x02\0\0\0'), ('IDLT', struct.pack('<f', 2.5)),
                  ('IDLA', struct.pack('<2I', 0x1F2AA, 0x1F2AB))]
         expected = ['IDLF.Flags=5', 'IDLC.Count=2', 'IDLT.Timer=2.5', 'IDLA.Idle[0]=0001F2AA',
@@ -916,26 +916,26 @@ class TestFalloutPackageScripts(unittest.TestCase):
 class TestFalloutTopicLinks(unittest.TestCase):
     """FO3/FNV DIAL flags and the INFO prompt are dumped.
 
-    See docs/commentary/tes5_import_dialogue.md#fallout-topic-links.
+    See docs/commentary/record_convert_dialogue.md#fallout-topic-links.
     """
 
     @staticmethod
     def _record(sig, *subs):
         """A Record built from (type, bytes) pairs."""
-        from tes4_export.tes4_reader import Record, Subrecord
+        from fo3fnv_export.plugin_reader import Record, Subrecord
         return Record(type=sig, data_size=0, flags=0, form_id=1,
                       subrecords=[Subrecord(t, d) for t, d in subs])
 
     def test_dial_flags_follow_the_type(self):
         """FO3/FNV DATA is Type + Flags; Oblivion's one byte has no Flags line."""
-        from tes4_export.record_types.dialog_misc import export_DIAL
+        from fo3fnv_export.record_types.dialog_misc import export_DIAL
         self.assertIn('DATA.Flags=2', export_DIAL(self._record('DIAL', ('DATA', b'\x00\x02'))))
         self.assertNotIn('DATA.Flags', ''.join(export_DIAL(self._record('DIAL', ('DATA', b'\x00')))))
 
     def test_dial_shared_infos_keep_their_quest(self):
         """Each INFC (and its INFX) is dumped under the QSTI before it; an INFC after the quests (xEdit's
         unused ones) is not."""
-        from tes4_export.record_types.dialog_misc import export_DIAL
+        from fo3fnv_export.record_types.dialog_misc import export_DIAL
         u32 = lambda v: struct.pack('<I', v)
         lines = export_DIAL(self._record('DIAL', ('QSTI', u32(0x10)), ('QSTI', u32(0x20)), ('INFC', u32(0x99)),
                                          ('INFX', u32(3)), ('INFC', u32(0x98)), ('FULL', b'Hi\0'),
@@ -947,13 +947,13 @@ class TestFalloutTopicLinks(unittest.TestCase):
 
     def test_info_prompt(self):
         """INFO RNAM becomes Prompt."""
-        from tes4_export.record_types.dialog_misc import export_INFO
+        from fo3fnv_export.record_types.dialog_misc import export_INFO
         lines = export_INFO(self._record('INFO', ('RNAM', b'Who rescued me?\0')))
         self.assertIn('Prompt=Who rescued me?', lines)
 
     def test_info_response_idles(self):
         """FNV SNAM / LNAM belong to the response whose TRDT they follow."""
-        from tes4_export.record_types.dialog_misc import export_INFO
+        from fo3fnv_export.record_types.dialog_misc import export_INFO
         trdt = ('TRDT', bytes(24))
         lines = export_INFO(self._record('INFO', trdt, ('NAM1', b'a\0'), trdt, ('NAM1', b'b\0'),
                                          ('SNAM', b'\x8c\x65\x10\x00'), ('LNAM', b'\x01\x00\x00\x00')))
@@ -965,13 +965,13 @@ class TestFalloutTopicLinks(unittest.TestCase):
 class TestFalloutTriggerPrimitive(unittest.TestCase):
     """An FO3/FNV REFR's XPRM is dumped raw so the importer can copy it.
 
-    See docs/commentary/tes4_export_falloutnv.md#trigger-primitives.
+    See docs/commentary/fo3fnv_export_records.md#trigger-primitives.
     """
 
     def test_xprm_raw_is_the_whole_subrecord(self):
         """Bounds stay for readers; XPRM.Raw carries all 32 bytes."""
-        from tes4_export.tes4_reader import Record, Subrecord
-        from tes4_export.record_types.falloutnv import _emit_refr_deltas
+        from fo3fnv_export.plugin_reader import Record, Subrecord
+        from fo3fnv_export.record_types.falloutnv import _emit_refr_deltas
         raw = bytes.fromhex('80A69A4288A5A4430000E0420000803F0000803F8180003F9A99193E01000000')
         rec = Record(type='REFR', data_size=0, flags=0, form_id=1,
                      subrecords=[Subrecord('XPRM', raw)])
@@ -984,14 +984,14 @@ class TestFalloutTriggerPrimitive(unittest.TestCase):
 class TestPGRDInterCell(unittest.TestCase):
     """PGRI local point is U16; the 2 bytes after it are CS garbage.
 
-    See: docs/commentary/tes5_import_navmesh.md#-corridor-redesign-regressed-edge-links--the-ribbons-never-reach-the-seam-found-2026-07-23
+    See: docs/commentary/record_convert_navmesh.md#-corridor-redesign-regressed-edge-links--the-ribbons-never-reach-the-seam-found-2026-07-23
     """
 
     def test_local_point_ignores_unused_high_bytes(self):
         """Nehrim (-16,-9) node 1 was written 0x2F620001 and dropped as out of range."""
         import struct
-        from tes4_export.tes4_reader import Record, Subrecord
-        from tes4_export.record_types.world import export_PGRD
+        from fo3fnv_export.plugin_reader import Record, Subrecord
+        from fo3fnv_export.record_types.world import export_PGRD
         pgri = struct.pack('<HHfff', 1, 0x2F62, -61342.2265625, -34966.16015625, 2254.0)
         rec = Record(type='PGRD', data_size=0, flags=0, form_id=1,
                      subrecords=[Subrecord('PGRI', pgri)])

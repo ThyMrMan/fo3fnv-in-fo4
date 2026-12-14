@@ -87,7 +87,7 @@ DLCs 2–12, FalloutNV.esm 0.
 
 The export dumps `LVLG.Global` (LVLI, LVLN, LVLC), `XEZN.EncounterZone` and
 `XLCM.LevelModifier` (ACHR, ACRE, REFR, PGRE) and a worldspace's
-`XEZN.EncounterZone` (`tes4_export/record_types/falloutnv.py`).
+`XEZN.EncounterZone` (`fo3fnv_export/record_types/falloutnv.py`).
 
 | Gap | Note |
 |---|---|

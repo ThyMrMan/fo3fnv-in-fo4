@@ -17,7 +17,7 @@ from pathlib import Path
 
 from fo4_import.base.dangling_scripts import Unreadable, object_offsets
 from fo4_import.pipeline.master_space import UNCLASSIFIED, condition_bytes, renumber
-from tes5_import.base.tes5_reader import FLAG_COMPRESSED, decompress, header_end
+from record_convert.base.plugin_reader import FLAG_COMPRESSED, decompress, header_end
 
 DATA = Path(__file__).resolve().parents[1] / 'data'
 #: A record or group header's size.

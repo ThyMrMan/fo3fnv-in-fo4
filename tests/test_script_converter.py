@@ -33,17 +33,17 @@ from script_convert.constants import (
 )
 from asset_convert.game_paths import (current_namespace,
                                       set_namespace)
-from script_convert.tes4 import nodes as N
+from script_convert.source import nodes as N
 from script_convert.emit import expr as _E
 from script_convert.emit import script as _S
-from script_convert.tes5.blocks import (
+from script_convert.emit.papyrus_blocks import (
     Kind,
     classify,
     hoist_quest_start_above_writes,
     scan,
 )
-from script_convert.tes4.lexer import T, tokenize
-from script_convert.tes4.parser import Mode, parse, split_param_names, split_trailing_comment
+from script_convert.source.lexer import T, tokenize
+from script_convert.source.parser import Mode, parse, split_param_names, split_trailing_comment
 from script_convert.objective_completion import (
     _target_closes,
     objective_lines,
@@ -115,7 +115,7 @@ def conv_lines(converter, source, extends='ObjectReference'):
 
 
 def _parse(source):
-    from script_convert.tes4.parser import Mode, parse as _p
+    from script_convert.source.parser import Mode, parse as _p
     return _p(source, Mode.FRAGMENT)
 
 
@@ -393,8 +393,8 @@ class TestLineConversion:
 
 def convert_args(conv, args_src, func_name, extends):
     """`_convert_args` with `args_src` parsed into argument NODES."""
-    from script_convert.tes4.lexer import tokenize
-    from script_convert.tes4.parser import Parser
+    from script_convert.source.lexer import tokenize
+    from script_convert.source.parser import Parser
     call = Parser(tokenize('%s %s' % (func_name, args_src))).parse_expression()
     conv._arg_nodes = tuple(getattr(call, 'args', ()) or ())
     return emit_command(conv, None, func_name, extends, args=conv._arg_nodes)
@@ -402,8 +402,8 @@ def convert_args(conv, args_src, func_name, extends):
 
 def emit_function(conv, ref_name, func_name, args_src, extends):
     """`_emit_function` with `args_src` parsed into argument NODES."""
-    from script_convert.tes4.lexer import tokenize
-    from script_convert.tes4.parser import Parser
+    from script_convert.source.lexer import tokenize
+    from script_convert.source.parser import Parser
     args = ()
     if args_src.strip():
         call = Parser(tokenize(f'{func_name} {args_src}')).parse_expression()
@@ -2860,7 +2860,7 @@ class TestSayTimerConversion:
         The Arena announcer sets CityAnnounced = 1 right after speaking, and the
         welcome INFO requires it to be 0 (confirmed in game: without the wait
         the scene picked the next line).  An engine callback must not block.
-        See: docs/commentary/tes5_import_dialogue.md#speaker-activator-construction
+        See: docs/commentary/record_convert_dialogue.md#speaker-activator-construction
         """
         x = converter.xref
         x.edid_to_formid.update(arenamouth='00046653', announcer='00046652')
@@ -2880,9 +2880,9 @@ class TestSayTimerConversion:
     def test_startconversation_player_joins_its_force_greet_pool(self, converter):
         """`StartConversation Player <topic>` fills a slot of that topic's pool.
 
-        See: docs/commentary/tes5_import_dialogue.md#startconversation-player-force-greet
+        See: docs/commentary/record_convert_dialogue.md#startconversation-player-force-greet
         """
-        from tes5_import.dialogue.say_topics import build_force_greet_slots
+        from record_convert.dialogue.say_topics import build_force_greet_slots
         by_type = {'SCPT': [{'SCTX': 'begin GameMode\nGaiusRef.StartConversation Player'
                                      ' SE01GaiusForceGreet\nFooRef.StartConversation '
                                      'player\nBarRef.StartConversation Baz Topic\nend'}]}
@@ -2903,7 +2903,7 @@ class TestSayTimerConversion:
 
         See: docs/commentary/script_convert.md#forceflee-is-a-package
         """
-        from tes5_import.dialogue.say_topics import build_force_flee_slots
+        from record_convert.dialogue.say_topics import build_force_flee_slots
         by_type = {'INFO': [{'ResultScript': 'forceflee ParadiseGrotto01, MQ15ResurrectPad3'}],
                    'SCPT': [{'SCTX': 'begin GameMode\nKimballRef.ForceFlee\n'
                                      'set Flee to 1\nif Flee == 1\nendif\nend'}]}
@@ -5040,7 +5040,7 @@ class TestInfoFragmentSkipping:
     def test_an_unlock_lands_when_the_line_begins(self, tmp_path):
         """The SetValue is in Fragment_1 (OnBegin), before the line's own choice menu.
 
-        See: docs/commentary/tes5_import_dialogue.md#unlocks-land-when-the-line-begins
+        See: docs/commentary/record_convert_dialogue.md#unlocks-land-when-the-line-begins
         """
         self._emit(tmp_path, {'FormID': '00005555', 'ParentDIAL': '000000BB'},
                    info_reveals={0x005555: ['TES4Unlock_Topic']})
@@ -5293,7 +5293,7 @@ class TestQuestStartDoesNotClobberSeededWrites:
 
 
 # ===========================================================================
-# TES4 lexer  (script_convert/tes4/lexer.py)
+# TES4 lexer  (script_convert/source/lexer.py)
 # ===========================================================================
 
 class TestTes4Lexer:
@@ -5357,7 +5357,7 @@ class TestTes4Lexer:
         assert sum(1 for t in toks if t.kind is T.NEWLINE) == 1
 
 # ===========================================================================
-# TES4 parser  (script_convert/tes4/parser.py)
+# TES4 parser  (script_convert/source/parser.py)
 # ===========================================================================
 
 class TestTes4Parser:
@@ -5809,7 +5809,7 @@ class TestFalloutObjectiveCommands:
                                                             monkeypatch):
         """Completing a condition-tested objective sets its Done and Shown globals.
 
-        See docs/commentary/tes5_import_conditions.md#fallout-objective-conditions.
+        See docs/commentary/record_convert_conditions.md#fallout-objective-conditions.
         """
         monkeypatch.setattr(ScriptConverter, 'objective_globals', {
             ('mq01', 20): {'Done': 'TES4ObjDone_MQ01_20', 'Shown': 'TES4ObjShown_MQ01_20'}})
@@ -6189,7 +6189,7 @@ class TestPackageFragments:
 
     def test_a_section_needs_code_or_a_topic(self):
         """A comment-only script is no fragment; a topic alone is one."""
-        from tes5_import.packages.scripts_falloutnv import package_flags, package_sections
+        from record_convert.packages.scripts_falloutnv import package_flags, package_sections
         assert [s for s, _f in package_sections(self._rec())] == ['OnBegin', 'OnChange']
         assert package_flags(self._rec()) == 0x05
 
@@ -6221,7 +6221,7 @@ class TestPackageFragments:
 
     def test_the_importer_keeps_a_package_topic(self):
         """The importer's own scan sees the section, so the topic is not dropped."""
-        from tes5_import.dialogue.say_topics import build_say_topic_dispositions
+        from record_convert.dialogue.say_topics import build_say_topic_dispositions
         by_type = {'DIAL': [{'FormID': '00118A5C', 'EditorID': 'VFSOrrisCursesThug'}],
                    'PACK': [self._rec()]}
         assert 0x118A5C in build_say_topic_dispositions(by_type)
@@ -6258,7 +6258,7 @@ class TestRunOncePackageChange:
     def test_the_end_fragment_runs_the_change_then_reevaluates(self):
         """OnEnd exists for the fold; its fragment sets the stage, then EVPs."""
         from script_convert.package_fragments import package_psc
-        from tes5_import.packages.scripts_falloutnv import package_sections
+        from record_convert.packages.scripts_falloutnv import package_sections
         assert [s for s, _f in package_sections(self._rec())] == ['OnEnd', 'OnChange']
         end = package_psc(self._rec(), self._xref()).split('Fragment_0', 1)[1].split('EndFunction')[0]
         assert '16)' in end and end.index('16)') < end.index('EvaluatePackage')

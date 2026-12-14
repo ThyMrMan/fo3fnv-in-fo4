@@ -13,7 +13,7 @@ from fo4_import.spike import cell_families as CF
 from fo4_import.spike import conditions as C
 from fo4_import.spike import locations as LO
 from fo4_import.spike import say_topics as SAY
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: FO3's BigTown dummy interior, a BigTown interior, and a built and an unbuilt BigTown exterior.
 BIG_TOWN, CLINIC, NE, SW = 0x2ADC4, 0x2ADC5, 0x2ADC6, 0x2ADC7

@@ -95,7 +95,7 @@ MeleeDamage = STR × fAVDMeleeDamageMult **0.1 (0.01)** (0x6c9a00) ✔, a
 | Rule | Ours |
 |---|---|
 | Skill scaling | `spike/weapon_skills.py`: entry 35 Mod Weapon Attack Damage on `FNV_CombatRules`, NPCs and the player; creatures by Combat skill |
-| DT then DR, floor, cap | `tes_runtime/fo4_condition/damage.cpp` `FalloutDamage` replaces both calls to 0x6cb2e0; DT once per pellet (not played) |
+| DT then DR, floor, cap | `fo4_runtime/fo4_condition/damage.cpp` `FalloutDamage` replaces both calls to 0x6cb2e0; DT once per pellet (not played) |
 | Ammo DT | `spike/ammo_mods.py`: Mod Target Damage Resistance |
 | Ammo damage, damage perks | On attack damage, before DT (FNV entry 0 → FO4 35, `perks.ENTRY_POINTS`); for FNV, `FalloutDamage` multiplies physical DT by the same factor (read from copies on Mod Ricochet Damage, 45) and divides the floor by it, which is FNV's order ([after-threshold](../fork/fo4_pipeline.md#after-threshold)) |
 | Ammo DR | Not built; no FO3 or FNV ammo has a DR effect ([ammo](fallout_ammo_and_mods.md)) |

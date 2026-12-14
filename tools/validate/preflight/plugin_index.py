@@ -10,7 +10,7 @@ import math
 import struct
 from collections import defaultdict
 
-from tools.esm.tes5_esm_reader import read_tes5_file
+from tools.esm.esm_reader import read_tes5_file
 
 #: Record flag of a worldspace's persistent cell, whose references stand in grid cells of their own.
 _PERSISTENT = 0x400

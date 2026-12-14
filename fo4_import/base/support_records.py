@@ -8,7 +8,7 @@ See: docs/fork/fo4_spikes.md#spike-3-helper-plugin
 import struct
 
 from fo4_import.base.writer import pack_fo4_record
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 
 #: A notification's default seconds on screen (MESG TNAM).

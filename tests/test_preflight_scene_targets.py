@@ -5,9 +5,9 @@ import struct
 from fo4_import.base.vmad import package_fragments
 from fo4_import.spike.packages import DIALOGUE_FRAGMENTS, DIALOGUE_SCRIPT
 from fo4_import.spike.records import RUN_QUEST_ALIAS, pack_ctda
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 from tests.test_preflight_audits import zs
-from tools.esm.tes5_esm_reader import Sub, TES5Record
+from tools.esm.esm_reader import Sub, TES5Record
 from tools.validate.preflight import scene_targets
 from tools.validate.preflight.condition_diff import FO4
 from tools.validate.preflight.plugin_index import PluginIndex

@@ -68,8 +68,8 @@ the engine does something else with them. Only a run can see them.
 
 `bryantmh/tes4skyrim` master, read 2026-11-17: its headless testing
 commentary (`headless_testing.md`), `tools/live/test_instance.py`, `tools/live/hidden_launch.py`,
-`game_bridge/sandbox/`, `tes_runtime/common/test_runner.{h,cpp}`, and 184
-case files under `tes_runtime/*/testdata/quests/` (Morrowind main, Temple,
+`game_bridge/sandbox/`, `fo4_runtime/common/test_runner.{h,cpp}`, and 184
+case files under `fo4_runtime/*/testdata/quests/` (Morrowind main, Temple,
 Tribunal, Bloodmoon, Tamriel Rebuilt, Oblivion main, Nehrim main).
 
 - **A hidden, isolated instance.** Hard links to only the vanilla files
@@ -129,7 +129,7 @@ and imports `SHGetFolderPath` (the call upstream's sandbox answers);
   skips (Esc does nothing).
 - `tools/live/hidden_launch.py`: upstream's launcher. F4SE starts the same
   way SKSE does: `f4se_loader`'s stub and `StartF4SE` at ordinal 1.
-- `tes_runtime/fo4_test/`: `TESSandbox.dll` (upstream's, unchanged) and
+- `fo4_runtime/fo4_test/`: `TESSandbox.dll` (upstream's, unchanged) and
   `F3NVTest.dll`, a CommonLibF4 plugin with a pipe.
   - The pipe speaks `game_bridge.py`'s protocol (`ping`, `status` with the
     open menus, whether the player exists, and the player's cell;
@@ -1099,7 +1099,7 @@ same order, same stages, same sitters, same facing.
 
 **Built and run (2026-11-17): the Fallout 3 recorder spike.** Since
 2026-12-02 it records New Vegas too ([below](#source-recorder)):
-`tes_runtime/source_test/recorder.cpp` builds (`build.bat`, MSVC x86) into
+`fo4_runtime/source_test/recorder.cpp` builds (`build.bat`, MSVC x86) into
 `SourceRecorder.dll`, one plugin that FOSE and NVSE both load.
 `tools/live/source_record.py --game fallout3|falloutnv` installs it,
 starts the game, prints the timeline and closes the game; `fo4_laptop
@@ -1267,7 +1267,7 @@ What the first runs (2026-12-02, GOG New Vegas, xNVSE 6.4.2) showed:
 [recording plan](fo4_source_recording_plan.md#order). `source_record
 --case <files>` (or a queue `record` job's `case`, `repeat`, `sex`) has
 `source_case` turn Fallout 4 story cases into a `.srcase` step file, and
-the recorder's case driver (`tes_runtime/source_test/case.cpp`) runs it
+the recorder's case driver (`fo4_runtime/source_test/case.cpp`) runs it
 from the main menu. `source_timeline` turns a timeline, or our Fallout 4
 trace, into the [shared format](fo4_source_recording_plan.md#format). New
 lines:

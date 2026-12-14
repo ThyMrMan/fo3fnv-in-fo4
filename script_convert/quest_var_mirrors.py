@@ -19,7 +19,7 @@ from typing import NamedTuple
 from script_convert.atomic_adds import rewritten
 from script_convert.trace_points import global_line
 from script_convert.emit.expr import emit_source
-from tes5_import.base.conditions import GET_QUEST_VARIABLE
+from record_convert.base.conditions import GET_QUEST_VARIABLE
 
 PREFIX = 'TES4QVar_'
 #: (quest or quest script EditorID lower, variable lower) -> Mirror: this worker's quest_var_mirrors().

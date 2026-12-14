@@ -6,14 +6,14 @@ pipeline: TES4 and FO3/FNV differ by four header bytes, and Morrowind's header
 is a different shape again. Both callers -- export ordering and the import
 stage's master list -- want the same answer, so it lives in one place.
 
-See: docs/commentary/tes4_export_morrowind.md#the-tes3-container
+See: docs/commentary/fo3fnv_export_morrowind.md#the-tes3-container
 """
 
 import os
 import struct
 
 import output_layout
-from tes4_export.tes3_reader import read_masters as _tes3_masters
+from fo3fnv_export.tes3_reader import read_masters as _tes3_masters
 
 #: Where the TES4 header record ends; FO3/FNV push HEDR four bytes later.
 _TES4_HEADER_SIZES = (20, 24)
@@ -86,7 +86,7 @@ def master_index_map(master_folder, slot: int, header: list) -> dict:
     `header` is the dependent's master list and `slot` this master's place in
     it. The master's own records sit at its master count; each of ITS masters
     is matched by name.
-    See: docs/commentary/tes5_import_override.md#re-keying-the-masters-ids
+    See: docs/commentary/record_convert_override.md#re-keying-the-masters-ids
     """
     own = masters_from_export_header(str(master_folder))
     slot_of = {n.lower(): i for i, n in enumerate(header)}

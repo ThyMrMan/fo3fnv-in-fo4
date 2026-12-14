@@ -47,7 +47,7 @@ face attachments (GECK wiki). `SetPCToddler 1` picks the toddler walk
 animation set. No stage changes the camera, collision or the playpen
 beyond the gate's open state.
 
-**Export gap:** `tes4_export` writes no RACE `ONAM`/`YNAM` (older/younger
+**Export gap:** `fo3fnv_export` writes no RACE `ONAM`/`YNAM` (older/younger
 race), so `AgeRace`'s authored links are missing from the export.
 
 ## <a id="today"></a>What we convert today

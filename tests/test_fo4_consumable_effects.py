@@ -8,7 +8,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import consumable_effects as CE
 from fo4_import.spike import consumables as CS
 from fo4_import.spike import script_effects as SE
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: FO4 AVIF FormIDs the tests' actor values resolve to.
 FO4_AVS = {'Health': 0x2D4, 'Guns': 0x0B000900}

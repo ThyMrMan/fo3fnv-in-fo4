@@ -29,7 +29,7 @@ from fo4_import.nif.blocks import NONE
 from fo4_import.nif.collision import GAME_PER_HAVOK
 from fo4_import.nif.convert_static import PREFIX, convert
 from fo4_import.nif.hknp import PhysicsSystem
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 apply_patches()
 from pyffi.formats.nif import NifFormat

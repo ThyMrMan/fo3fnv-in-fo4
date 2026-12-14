@@ -7,7 +7,7 @@ second, which turns the object on its own tick instead of per Papyrus pass.
 See: docs/commentary/script_convert.md#gamemode-steps-are-rates
 """
 
-from script_convert.tes4 import nodes as N
+from script_convert.source import nodes as N
 
 #: The frame rate a per-frame TES4 step is taken to have run at.
 TES4_FRAME_RATE = 30.0

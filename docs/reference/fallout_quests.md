@@ -21,7 +21,7 @@ Fallout4.esm 1,336.
 | 0x01 Start Game Enabled | 281 / 141 | runs from a new game (`tesquest.cpp:189`, `:480`) | FO4 0x11 (Start Game Enabled + Starts Enabled, as 274 vanilla quests); not for the three hand-started VCG00, VCG01, CGTutorial (`cell.py`) | ✔ |
 | 0x04 Allow Repeated Conversation Topics | 94 / 96 | a topic may be said twice in one conversation ▫ | dropped (FO4's 0x04 is a different flag) | ▫ / ◇ effect |
 | 0x08 Allow Repeated Stages | 34 / 26 | a done stage runs again only with the flag (`tesqueststage.cpp:271`); FO4 the same (0x683340) | carried (`quest.py`) | ✔ |
-| 0x10 script delay | 282 / 125 | [quest delay](../commentary/tes4_export_falloutnv.md#quest-delay) | | ✔ |
+| 0x10 script delay | 282 / 125 | [quest delay](../commentary/fo3fnv_export_records.md#quest-delay) | | ✔ |
 
 Quest conditions gate every line of the quest's dialogue (92 FNV quests);
 ours folds them into each line's conditions (`dialogue.py`) ✔.
@@ -70,7 +70,7 @@ get none**; objective changes on a stopped quest are ignored (0x629BC0).
    read in the exe): let `quest.py:149` keep `& 3` and write it per entry.
    An entry with both bits ends completed, not failed, in FO4.
 2. **Next Quest is not exported**: the follow-on quest never becomes active
-   (count unmeasured; `tes4_export` skips QUST NAM0).
+   (count unmeasured; `fo3fnv_export` skips QUST NAM0).
 3. **A stopped quest that starts again forgets its stages in FO4** (read in
    the exe): GetStage, GetStageDone and the completed flag go back to 0, and
    Stop() empties its aliases. FNV keeps them. Our restart wrappers keep

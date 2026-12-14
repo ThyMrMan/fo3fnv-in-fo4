@@ -19,8 +19,8 @@ from fo4_import.face.bake import positions, triangles, uvs
 from fo4_import.face.memo import digest
 from fo4_import.nif import file as nif_file
 from fo4_import.spike import fnv_npc
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: FNV ACBS flag Female.
 FEMALE = 0x1

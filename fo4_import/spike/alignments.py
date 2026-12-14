@@ -18,8 +18,8 @@ from pathlib import Path
 from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import conditions as C
 from fo4_import.spike.records import RUN_REFERENCE, RUN_TARGET
-from tes5_import.character_data_falloutnv import ALIGNMENTS, ENGINE_SETTINGS, actor_alignments, game_of
-from tes5_import.record_types.reputation_falloutnv import KARMA_AV
+from record_convert.character_data_falloutnv import ALIGNMENTS, ENGINE_SETTINGS, actor_alignments, game_of
+from record_convert.record_types.reputation_falloutnv import KARMA_AV
 
 #: form_map key of the build's Alignments (say_topics.conditions_of).
 FORM_KEY = 'alignments'

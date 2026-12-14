@@ -1,6 +1,6 @@
 """FO3/FNV package scripts written as a Skyrim package's fragment script.
 
-Which sections exist is `tes5_import.packages.scripts_falloutnv`, the contract
+Which sections exist is `record_convert.packages.scripts_falloutnv`, the contract
 the importer's VMAD reads too; this writes the `PF_` script those name, and
 hands the importer the properties it declares. On Fallout 4 a section also runs
 the actor scripts' package blocks that name the package (`package_events`).
@@ -8,6 +8,7 @@ the actor scripts' package blocks that name the package (`package_events`).
 See: docs/commentary/script_convert.md#package-fragments
 """
 
+from record_convert.packages.scripts_falloutnv import chat_topic, folds_change, package_sections, section_source
 from script_convert.constants import script_prefix
 from script_convert.converter import ScriptConverter
 from script_convert.package_events import chat_arrival, day_done, walk_up
@@ -17,7 +18,6 @@ from script_convert.scro_refs import add_scro_ref, resolve_scro_aliases, scro_li
 from script_convert.symbols import property_declarations
 from script_convert.target import is_fallout4
 from script_convert.trace_points import items, package
-from tes5_import.packages.scripts_falloutnv import chat_topic, folds_change, package_sections, section_source
 
 
 def package_fragment_name(formid: str) -> str:

@@ -18,8 +18,8 @@ from fo4_import.spike.conditions import AUTHORED
 from fo4_import.spike.readiness import TARGET_NOT_BUILT
 from fo4_import.spike.say_topics import conditions_of, conditions_under
 from fo4_import.spike.script import QUEST, prefix, stage_fragments
-from tes5_import.base.conditions_falloutnv import OBJECTIVE_FUNCS
-from tes5_import.base.objectives_falloutnv import objective_global_name
+from record_convert.base.conditions_falloutnv import OBJECTIVE_FUNCS
+from record_convert.base.objectives_falloutnv import objective_global_name
 from script_convert.quest_var_mirrors import quest_var_global_name, tested_quest_vars
 
 #: The alias a quest's conversation scenes play on; TES4Polyfill.StartConversation fills it.

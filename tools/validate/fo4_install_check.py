@@ -349,7 +349,7 @@ def output_checks(mods: Mods) -> list:
     for name in RUNTIME_DLLS:
         dll = holder(PLUGINS / name, mods.dirs)
         out.append(Check(name, 'OK', f'in "{dll.name}"') if dll else
-                   Check(name, 'MISSING', f'copy tes_runtime/dist/{name} into F4SE/Plugins in the mod '
+                   Check(name, 'MISSING', f'copy fo4_runtime/dist/{name} into F4SE/Plugins in the mod '
                          f'holding {BASE_PLUGIN}'))
     return out
 

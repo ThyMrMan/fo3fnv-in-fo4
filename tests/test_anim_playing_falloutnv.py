@@ -6,7 +6,7 @@ See: docs/fork/fo4_plan_script_functions.md#phases
 from types import SimpleNamespace
 
 from script_convert import anim_playing_falloutnv as A, anim_store_falloutnv as S
-from script_convert.tes4 import nodes as N
+from script_convert.source import nodes as N
 
 
 def test_only_a_bare_get_linked_ref_marks_a_variable():

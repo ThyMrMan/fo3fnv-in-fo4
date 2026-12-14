@@ -3,7 +3,7 @@ ScriptName TES4_ConfidenceFlee extends ActiveMagicEffect Hidden
 owner's health falls under the line its flee margin (rank in
 TES4FleeMarginFaction) sets and ends when the owner heals above it; either way
 TES4Polyfill.ApplyConfidence re-reads margin and health and picks Cowardly or
-Foolhardy. See docs/commentary/tes5_import_actors.md#flee-margin}
+Foolhardy. See docs/commentary/record_convert_actors.md#flee-margin}
 
 Faction Property TES4FleeMarginFaction Auto
 GlobalVariable Property TES4FleeHealthScale Auto

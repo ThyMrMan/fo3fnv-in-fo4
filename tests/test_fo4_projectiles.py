@@ -14,8 +14,8 @@ from fo4_import.spike import guns, projectiles as P
 from fo4_import.spike import impacts as I
 from fo4_import.spike import projectile_copies as C
 from fo4_import.spike.attack_spells import ENIT_EXPLOSION, pack_explosion_ench
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: FalloutNV.esm and the DLCs whose projectiles the table names.
 SOURCE_PLUGINS = ('FalloutNV', 'GunRunnersArsenal', 'DeadMoney', 'HonestHearts', 'OldWorldBlues', 'LonesomeRoad',

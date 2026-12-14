@@ -8,8 +8,8 @@ import struct
 from types import SimpleNamespace
 
 from fo4_import.spike import npcs as N
-from tes5_import.base.tes5_reader import first_sub
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub
+from record_convert.base.writer import pack_subrecord
 
 
 def _npcs() -> N.Npcs:

@@ -34,7 +34,7 @@ from fo4_import.pipeline.mesh_cache import cached_files
 from fo4_import.pipeline.object_lod import list_path
 from fo4_import.pipeline.work_cache import cached
 from fo4_import.spike.statics import write_files
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 apply_patches()
 from pyffi.formats.nif import NifFormat

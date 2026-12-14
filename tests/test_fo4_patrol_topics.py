@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import patrol_topics as PT
 from fo4_import.spike import placement as PL
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 
 def test_a_patrol_point_names_its_arrival_topic_in_pdto_and_others_write_none(monkeypatch):

@@ -10,8 +10,8 @@ import struct
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike import records as R
 from fo4_import.spike.ammo_mods import ADD, FORM, FORM_VALUE2, omod_data, prop
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 SITE = 'FNV RIG gun'
 #: Actor object mod property ForcedInventory (xEdit's wbActorPropertyEnum); keyword type Attach Point.

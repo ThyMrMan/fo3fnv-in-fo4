@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 from fo4_import.spike import records as R
 from fo4_import.spike import talking_machines as TM
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 
 def test_the_look_is_each_part_placed_with_the_speaker_and_enable_parented_to_it():

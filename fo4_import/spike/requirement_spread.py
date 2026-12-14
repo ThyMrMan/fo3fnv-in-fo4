@@ -22,7 +22,7 @@ from fo4_import.spike.gun_spread import AIMED, HIP
 from fo4_import.spike.type_tests import DNAM_SKILL, SKILL_REQ, STRENGTH_REQ, requirements, skill_keyword
 from fo4_import.spike.weapon_skills import (FLOAT_PARAM, MULTIPLY, SPREAD, SPREAD_TABS, WEAPON_TAB, not_fixed,
                                                 not_player, player, swaying)
-from tes5_import.base.tes5_reader import first_sub
+from record_convert.base.plugin_reader import first_sub
 
 #: CTDA operators: equal, at least, less than.
 EQUAL, AT_LEAST, LESS = 0x00, 0x60, 0x80

@@ -23,9 +23,9 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import script as script_spike
 from fo4_import.spike import voice
+from record_convert.base.plugin_reader import walk
+from record_convert.base.text_reader import parse_export_file
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN
-from tes5_import.base.tes5_reader import walk
-from tes5_import.base.text_reader import parse_export_file
 
 #: (label, FNV NPC_ or None for a faction-only speaker, FO4 stand-in base, position, rotation).
 SPEAKERS = (

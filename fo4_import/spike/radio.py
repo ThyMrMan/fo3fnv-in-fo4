@@ -40,8 +40,8 @@ from fo4_import.spike import records as R
 from fo4_import.spike.activators import fnv_links
 from fo4_import.spike.quest import START_GAME
 from fo4_import.spike.radio_program import Program, ends_run, radio_lines
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: FNV TACT record flags: Radio Station, and Non-Pipboy (a station only its placed radios play); FNV persistent.
 RADIO_STATION, NON_PIPBOY, PERSISTENT = 0x20000, 0x10000000, 0x400

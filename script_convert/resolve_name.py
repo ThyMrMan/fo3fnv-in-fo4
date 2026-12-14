@@ -45,8 +45,8 @@ from script_convert.target import is_fallout4
 _FORMID_RE = re.compile(r'[0-9A-Fa-f]{6,8}')
 
 #: The engine function tables extracted from Oblivion.exe and SkyrimSE.exe (which keeps FO3's functions).
-ENGINE_TABLES = ('tes4_export/oblivion_engine_tables.json',
-                 'tes5_import/generated/dialog_engine_tables.json')
+ENGINE_TABLES = ('fo3fnv_export/oblivion_engine_tables.json',
+                 'record_convert/generated/dialog_engine_tables.json')
 
 
 def _engine_functions() -> frozenset:

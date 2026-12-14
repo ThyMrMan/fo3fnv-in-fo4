@@ -48,8 +48,8 @@ from fo4_import.pipeline.export_index import export_masters, own_records
 from fo4_import.spike import fnv_npc
 from fo4_import.spike import records as R
 from fo4_import.spike.void_actors import copy_record
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site of the records made here; folder (under Meshes, Materials, Textures) of their assets.
 SITE, FOLDER = 'FNV own head', 'fnv\\own\\'

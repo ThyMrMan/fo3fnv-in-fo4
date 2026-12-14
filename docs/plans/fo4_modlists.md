@@ -28,7 +28,7 @@ their authors' assets.
 ## <a id="exists"></a>What exists
 
 - **One mod folder at a time.** The app imports a mod folder
-  (`tes4_export --import-mod`), exports it and builds it as an add-on into
+  (`fo3fnv_export --import-mod`), exports it and builds it as an add-on into
   its own `F3NV - <mod>` folder beside the game's output
   ([DLC and mods](../fork/fo4_gui.md#addons)). An asset-only mod is a pseudo-plugin
   and runs the asset stages alone.

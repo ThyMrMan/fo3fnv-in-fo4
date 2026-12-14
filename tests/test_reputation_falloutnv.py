@@ -1,6 +1,6 @@
 """FO3/FNV reputation and karma: FormLists of globals, commands on them, conditions reading them.
 
-See: docs/commentary/tes5_import_character_data.md#fallout-reputation
+See: docs/commentary/record_convert_character_data.md#fallout-reputation
 """
 
 from script_convert.converter import ScriptConverter

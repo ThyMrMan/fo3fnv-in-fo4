@@ -15,7 +15,7 @@ from fo4_import.havok.gun_view import WIDE, homogeneous
 from fo4_import.nif.gun import SIGHTING
 from fo4_import.spike.gun_choice import PROP_ZOOM, properties
 from fo4_import.spike.weapon_mods import ZOOM_Z
-from tes5_import.base.tes5_reader import first_sub, walk
+from record_convert.base.plugin_reader import first_sub, walk
 
 #: The actor (trial.ACTORS) shown in first person.
 FIRST = 'First person'

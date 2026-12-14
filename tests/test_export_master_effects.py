@@ -1,13 +1,13 @@
 """FO3/FNV export: a DLC's effects name its master's MGEF by EditorID, read from the master beside it.
 
-See: docs/commentary/tes4_export_falloutnv.md#master-effects
+See: docs/commentary/fo3fnv_export_records.md#master-effects
 """
 
 import mmap
 import struct
 
-from tes4_export import export_falloutnv as EF
-from tes4_export.record_types.falloutnv import MGEF_EDITOR_IDS
+from fo3fnv_export import export_falloutnv as EF
+from fo3fnv_export.record_types.falloutnv import MGEF_EDITOR_IDS
 
 
 def _sub(sig: bytes, data: bytes) -> bytes:

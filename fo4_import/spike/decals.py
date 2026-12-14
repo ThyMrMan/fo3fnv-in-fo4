@@ -21,8 +21,8 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif.convert_static import fo4_texture
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.spike.statics import copy_texture
-from tes5_import.base.tes5_reader import first_sub
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub
+from record_convert.base.writer import pack_subrecord
 
 #: DODT: FO4's shininess, the flags kept (alpha blending, alpha testing, no subtextures).
 SHININESS, KEPT_FLAGS = 1.0, 0x0E

@@ -10,7 +10,7 @@ from collections import Counter
 from dataclasses import dataclass, replace
 
 from fo4_import.base.install import source_walk
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: FNV BPND: flags, type, health %, AV, to-hit, explode %, explosion debris count, debris, explosion, angle, scale.
 FNV_HEAD = struct.Struct('<BbBbBBHIIff')

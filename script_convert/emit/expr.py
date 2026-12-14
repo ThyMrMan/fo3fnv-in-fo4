@@ -30,8 +30,8 @@ from script_convert.emit.commands import (
 from script_convert import resolve_name as _resolve
 from script_convert import symbols as _symbols
 from script_convert.target import is_fallout4, self_as_actor
-from script_convert.tes4 import lexer as L, nodes as N
-from script_convert.tes4.parser import LAMBDA_PREFIX
+from script_convert.source import lexer as L, nodes as N
+from script_convert.source.parser import LAMBDA_PREFIX
 
 # Papyrus binds `as` tighter than the arithmetic operators, so a cast applied
 # to one operand does not type the whole expression.  These are the operators

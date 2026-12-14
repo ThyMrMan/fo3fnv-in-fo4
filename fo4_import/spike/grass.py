@@ -21,7 +21,7 @@ from pathlib import Path
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.elric_cache import mesh_bytes, write_new
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site of a converted grass (key: FNV GRAS FormID).
 SITE = 'FNV GRAS'

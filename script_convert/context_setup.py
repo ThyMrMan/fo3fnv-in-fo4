@@ -21,10 +21,10 @@ from script_convert.message_menus import build_chargen_menus
 from script_convert.ownership import read_owned, sibling_owned
 from script_convert.target import is_fallout4
 from script_convert.helpers_fallout4 import fallout4_helper, is_unused
-from tes5_import.base.mesh_bounds import load_mesh_bounds
-from tes5_import.base.text_reader import parse_export_file
-from tes5_import.dialogue.converter import service_menu_kind
-from tes5_import.packages.scripts_falloutnv import find_talks
+from record_convert.base.mesh_bounds import load_mesh_bounds
+from record_convert.base.text_reader import parse_export_file
+from record_convert.dialogue.converter import service_menu_kind
+from record_convert.packages.scripts_falloutnv import find_talks
 
 #: The export files of placed actors.
 PLACED_ACTORS = ('ACHR', 'ACRE')

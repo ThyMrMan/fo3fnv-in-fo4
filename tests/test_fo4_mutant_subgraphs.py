@@ -7,7 +7,7 @@ import pytest
 from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.gun_clips import HUMAN_SUBGRAPHS, ROLE_WEAPON, subgraph_entries
 from fo4_import.spike import mutant_subgraphs as M
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
 
 FALLOUT4_ESM = FALLOUT4_DIR / 'Data' / 'Fallout4.esm'
 WEAPON = struct.pack('<HH', ROLE_WEAPON, 0)

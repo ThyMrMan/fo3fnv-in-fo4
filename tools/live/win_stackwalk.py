@@ -13,7 +13,7 @@ frames; exported names (`ntdll!NtWaitForAlertByThreadId`,
 usually enough to name the blocking primitive outright.
 
 Every frame is printed as `module+0xRVA`, ready to paste straight into
-`tools/disasm/skyrim_disasm.py --exe <module> --func 0x<rva>`.
+`tools/disasm/x64_disasm.py --exe <module> --func 0x<rva>`.
 
 `--windows` dumps the process's whole window tree.  A CK "hang" is often a
 modal dialog that never became visible (a warning MessageBox behind the

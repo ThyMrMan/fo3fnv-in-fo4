@@ -13,8 +13,8 @@ from fo4_import.spike import perks as P
 from fo4_import.spike import records as R
 from fo4_import.spike import teammates as T
 from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: FNV NPC RoseofSharonCassidy, and the FO4 NPC the stand-in build gives her.
 CASS, CASS_FO4 = 0x133FDD, 0x0B000001

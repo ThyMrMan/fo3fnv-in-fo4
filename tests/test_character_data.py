@@ -1,10 +1,10 @@
 """The character data file TESRuntime's leveling rules read.
 
-See: docs/commentary/tes5_import_character_data.md#the-character-data-file
+See: docs/commentary/record_convert_character_data.md#the-character-data-file
 """
 
-from tes4_export.record_types.actors import export_SKIL
-from tes4_export.tes4_reader import Record, Subrecord
+from fo3fnv_export.plugin_reader import Record, Subrecord
+from fo3fnv_export.record_types.actors import export_SKIL
 
 #: SkillAthletics (Oblivion.esm SKIL 0000003E), INDX and DATA verbatim.
 ATHLETICS_INDX = bytes.fromhex('0d000000')

@@ -11,8 +11,8 @@ from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import effect_shaders as E
 from fo4_import.spike.attach import ObjectScripts
-from tes5_import.base.tes5_reader import first_sub, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub, walk
+from record_convert.base.writer import pack_subrecord
 
 STEALTH, SHOCK = 0x102B7E, 0x6F122
 TABLE = {'NightkinCloakFXShader': 'StealthBoyInvisibilityEffect', 'PulseDisableFXShader': 'ShockDamageFXS'}

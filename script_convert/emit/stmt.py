@@ -22,7 +22,7 @@ import dataclasses
 
 from script_convert import nvse_falloutnv as nvse
 from script_convert.emit import expr as E
-from script_convert.tes4 import nodes as N
+from script_convert.source import nodes as N
 
 
 def emit(conv, stmt: N.Stmt, extends: str) -> str:

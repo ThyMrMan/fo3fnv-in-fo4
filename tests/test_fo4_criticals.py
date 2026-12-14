@@ -20,8 +20,8 @@ from fo4_import.spike import equipment as EQ
 from fo4_import.spike import derived_stats as DS
 from script_convert.target import fallout4_actor_values
 from fo4_import.spike.type_tests import FACTORED, crit_factor, requirement_names, weapon_names
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 
 def _weapon(mult: float, flags1: int = 0, rate: float = 8.0) -> dict:

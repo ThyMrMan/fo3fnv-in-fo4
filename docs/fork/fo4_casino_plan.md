@@ -827,7 +827,7 @@ is **FFDec** (open question 1 taken as recommended; no Flex SDK needed).
 ### <a id="phase-1"></a>Phase 1. Records and the bank (M)
 
 - **Export:** decode CSNO, CHIP, CMNY, CCRD and CDCK in
-  `tes4_export/export_falloutnv.py` (pure dump of every field, per the
+  `fo3fnv_export/export_falloutnv.py` (pure dump of every field, per the
   xEdit layout), then re-export FalloutNV.esm and DeadMoney.esm.
 - **Import:** the forms in [4.4](#design-forms) under `fo4_import/`
   (FNV-specific code in its own module); copy the card, symbol, felt and
@@ -855,7 +855,7 @@ is **FFDec** (open question 1 taken as recommended; no Flex SDK needed).
 `F3NV_Casino.psc`, `F3NV_CasinoData.psc`, `F3NV_CasinoPlayer.psc`):
 - **No re-export.** CSNO, CDCK and CCRD are read from the plugin with
   `source_walk`, as the chip, money and card items already are
-  ([items built](#items-built)); `tes4_export` stays a pure dump. Counts
+  ([items built](#items-built)); `fo3fnv_export` stays a pure dump. Counts
   from FalloutNV.esm match [1.1](#inv-records): 5 CSNO, 13 CDCK, 270 CCRD
   (tests). DATA unpacks as `<ff7IIIIII` (56 bytes).
 - **Per casino:** a start-game quest `FNV_<edid>` running `F3NV_CasinoData`
@@ -900,7 +900,7 @@ is **FFDec** (open question 1 taken as recommended; no Flex SDK needed).
   on Fallout 4 yet." Caravan refuses under 30 cards (`sCardCountText`), then
   shows the same. `Settle(casino, net)` moves chips and adds the earnings;
   a new level closes the menu.
-- **Texts** are FalloutNV.exe's (GOG exe, `oblivion_engine_extract.py
+- **Texts** are FalloutNV.exe's (GOG exe, `engine_extract.py
   --settings`, run under Python 3.13): `sGamblingBannedText`,
   `sGamblingBrokeText`, `sGamblingMinWinText`, `sCardCountText`,
   `sAntiCheatTimeRemainingText`, `s{Blackjack,Roulette,Slot}AntiCheatText`,

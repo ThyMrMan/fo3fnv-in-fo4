@@ -16,7 +16,7 @@ from typing import NamedTuple
 
 from fo4_import.spike.conditions import FO4
 from fo4_import.spike.records import RUN_REFERENCE, RUN_SUBJECT
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: FO4 condition function -> the row code F3NV_RecipeTable.Test checks it by (its Papyrus call in the comment there).
 CODES = {'GetValue': 1, 'HasPerk': 2, 'HasMagicEffect': 3, 'GetItemCount': 4, 'GetEquipped': 5, 'GetInCell': 6,

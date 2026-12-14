@@ -15,9 +15,9 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from record_convert.packages.scripts_falloutnv import folds_change, package_sections
 from script_convert.constants import papyrus_script_name
 from script_convert.record_names import record_script
-from tes5_import.packages.scripts_falloutnv import folds_change, package_sections
 from tools.validate.preflight.findings import Finding
 from tools.validate.preflight.quest_converted import SELF_QUEST, ConvertedDialogue
 from tools.validate.preflight.quest_source import START, speakable

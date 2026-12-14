@@ -33,7 +33,7 @@ from fo4_import.pipeline import work_cache
 from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.havok.gun_clips import fo4_skeleton, subgraph_entries
 from fo4_import.rig.behavior import FIRE_START
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: An entry's dynamic idle data when it has no dynamic idles: vanilla's text.
 DYNAMIC_IDLE = b'Version 1\n'
