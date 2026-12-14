@@ -1273,11 +1273,11 @@ EndFunction
 
 ; fallout4: new
 Int Function LockState(ObjectReference akRef) Global
-  {FO3/FNV GetLocked: 0 unlocked, 1 locked at a level a skill opens, 2 locked above Master (FO4 levels 251 to 255, Requires Key among them). FO4's hacking lockout is a short timer Papyrus cannot read, so it never counts as 2.
+  {FO3/FNV GetLocked: 0 unlocked, 1 locked, 2 a lock that is broken, or a terminal that locked the player out (F3NV.dll counts that as broken) or that no skill opens.
   See: docs/fork/fo4_pipeline.md#getlocked-states}
   If !akRef || !akRef.IsLocked()
     Return 0
-  ElseIf akRef.GetLockLevel() > 100
+  ElseIf akRef.IsLockBroken() || (akRef.GetLockLevel() > 100 && akRef.GetBaseObject() is Terminal)
     Return 2
   EndIf
   Return 1

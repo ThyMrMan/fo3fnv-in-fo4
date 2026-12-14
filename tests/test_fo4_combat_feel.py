@@ -54,10 +54,10 @@ def test_respawn_jitter_discovery_breath_pickpocket_and_lock_xp_carry_the_source
     assert out['fPickPocketWeightMult'] == 0.0 and out['fCombatActionPointsRegenRateMult'] == 1.0
     assert out['fAIMinGreetingDistance'] == 150.0 and out['fAIGreetingTimer'] == 20.0
     plugin = F.fo4_settings({'fPickPocketMaxChance': 85.0, 'fPickPocketActorSkillBase': 40.0,
-                             'iXPRewardPickLockEasy': 30.0, 'iXPRewardPickLockVeryHard': 60.0})
+                             'fPickPocketTargetSkillMult': -0.6, 'iXPRewardPickLockEasy': 30.0, 'iXPRewardPickLockVeryHard': 60.0})
     assert plugin['fPickPocketMaxChance'] == 85.0 and plugin['fPickPocketActorSkillBase'] == 40.0
     assert plugin['fLockpickXPRewardEasy'] == 30.0 and plugin['fLockpickXPRewardVeryHard'] == 60.0
-    assert 'fPickPocketActorSkillMult' not in out and 'fLeveledLockMult' not in out
+    assert plugin['fPickPocketTargetSkillMult'] == -0.6 and 'fLeveledLockMult' not in out
 
 
 def test_detection_runs_on_the_source_games_interval_range_and_movement_terms():

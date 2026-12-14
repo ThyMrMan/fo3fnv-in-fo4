@@ -853,13 +853,15 @@ temporary perk while the menu is open
 **Case:** data and code (the mechanics session's lockpick, hacking and
 pickpocket page)
 
-**What differs:** Skill past a lock's level no longer helps: FNV widens the
-sweet spot and toughens pins with every point, FO4 fixes both per tier, and
-there is no force lock. A hacking lockout is a 10 s timer in FO4 but permanent
-in FNV, and FNV's word count falls from 20 to 5 as Science passes the
-requirement. Pickpocketing reads FO4's actor values, not our Sneak, charges 4
-points per unit of weight, and caps at 0–90 against FNV's 5–85. Locks pay 5–20
-XP against 20–60. Picking an owned lock costs no karma (FNV −5; see D4)
+**What differs:** The lock's sweet spot is FO4's 16° to 4° on four tiers
+against 43.7° to 2.7° on five levels, a pin doesn't last longer with Lockpick
+(FNV only), and there is no force lock. A hacking lockout is a 10 s timer in
+FO4 but permanent in FNV, and FNV's word count falls from 20 to 5 as Science
+passes the requirement. Pickpocketing reads FO4's actor values, not our Sneak,
+charges 4 points per unit of weight, and caps at 0–90 against FNV's 5–85. Locks
+pay 5–20 XP against 20–60. Picking an owned lock or a pocket costs no karma
+(−5 in both games). The sweet spot growing with skill, as this row first said,
+was wrong: both games' lengths are equal at either end of the skill range
 
 **Evidence:** lockpick, hacking and pickpocket page (same branch)
 
@@ -870,17 +872,18 @@ XP against 20–60. Picking an owned lock costs no karma (FNV −5; see D4)
 `temp/test_queue/2026-12-09_032433`): pickpocket ActorSkillBase 40,
 TargetSkillBase 0, AmountMult −0.5, Min 5, Max 85, WeightMult 0 (Fallout4.exe
 0x6c9630 sums the same terms as Fallout3.exe 0x57e0a0); lock XP
-fLockpickXPReward Easy–VeryHard 30/40/50/60 (a Very Easy lock pays 30, FNV 20:
-FO4's Novice tier holds both) ([carried
-settings](fo4_combat_feel.md#carried-settings)).
+fLockpickXPReward Easy–VeryHard 30/40/50/60 ([carried
+settings](fo4_combat_feel.md#carried-settings)). The rest is fixed in code
+2026-12-14, not built or played: the sweet spot, pin time, word count and
+length, hacking lockout, lock and hacking XP by the five levels, both actors'
+Sneak in the pickpocket chance, Force Lock, and −5 karma for an owned lock, an
+FO3 terminal hack and a picked pocket ([ours](../reference/fallout_lock_hack_pickpocket.md#ours)).
+Needs `F3NV.dll` version 16. `GetLocked` is 2 again for a broken lock or a
+terminal that locked the player out, and 1 for a key-only door
+([states](fo4_pipeline.md#getlocked-states))
 
-Open: the skill mults (Sneak against Agility and Perception; lever: entry
-0x38), hacking XP (FO4 has only fHackingExperienceBase × a difficulty table),
-the sweet spot, force lock, hacking lockout and words, owned-lock karma
-
-**Mechanism and levers:** Levers: write FNV's pickpocket settings and a perk on
-entry 0x38 scaled by our Sneak; the lock XP and the karma are settings and
-Papyrus
+**Mechanism and levers:** `locks.cpp` redirects the calls where FO4 reads each
+number, for converted references; Force Lock is a perk Activate choice
 
 ### <a id="d22"></a>D22: Explosions fall off from the center
 
@@ -2704,8 +2707,8 @@ unseen)
 for both games. FO3 kill karma: +100 only for a very evil victim, 0 for an evil
 one, −100 / −25 for anyone else in a Track Crime faction. Picking an owned lock
 is a theft in FO3: the steal alarm if the owner is around, else −5 karma
-unseen; FO4's own lockpick crime covers the alarm (not confirmed), and the
-unseen −5 is not written (FNV's version: [D21](#d21))
+unseen; FO4's own lockpick crime covers the alarm (read: 0x106d870), and the
+unseen −5 is charged since 2026-12-14 ([D21](#d21))
 
 **Evidence:** crime page (mechanics branch), read in Fallout3.exe
 
@@ -2717,7 +2720,7 @@ gives Fallout3.esm and its DLCs FO3's kill karma (very evil +100, evil 0,
 others in a Track Crime faction −100 for an NPC, −25 for a creature). The row's
 "follows FNV for both" was wrong.
 
-Open: the unseen −5 for picking an owned lock (FNV's: [D21](#d21))
+The unseen −5 for picking an owned lock: [D21](#d21)
 
 **Mechanism and levers:** Lever: our karma story events branch by game when
 they read the victim's alignment

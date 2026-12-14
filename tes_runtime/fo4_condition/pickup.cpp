@@ -36,12 +36,6 @@ std::mutex g_pickLock;
 // Each base form the player picked up from the world and not yet asked about: its owner's form ID (0: none).
 std::unordered_map<UInt32, UInt32> g_picked;
 
-// The owner of world item `ref`: its own, else its cell's; null when neither has one.
-TESForm *WorldOwner(TESObjectREFR *ref) {
-    TESForm *owner = RefOwner(ref);
-    return owner || !ref->parentCell ? owner : CellOwner(ref->parentCell);
-}
-
 // PlayerCharacter's PickUpObject: note the item's owner by its base, then the game's own pickup.
 void PickUp(TESObjectREFR *player, TESObjectREFR *ref, SInt32 count, bool sounds) {
     if (ref && ref->baseForm) {
@@ -67,6 +61,11 @@ TESForm *PickedUpOwner(StaticFunctionTag *, TESForm *base) {
 }
 
 }  // namespace
+
+TESForm *WorldOwner(TESObjectREFR *ref) {
+    TESForm *owner = RefOwner(ref);
+    return owner || !ref->parentCell ? owner : CellOwner(ref->parentCell);
+}
 
 bool HookPickUp() {
     uintptr_t slot = PLAYER_VTABLE.GetUIntPtr() + PICK_UP_SLOT * sizeof(void *);

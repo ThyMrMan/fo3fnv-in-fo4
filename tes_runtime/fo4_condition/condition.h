@@ -5,8 +5,8 @@
 // cap and cloak term (vats.cpp), a talk cutting the NPC's passing hello (hello.cpp), only the player's assaults
 // being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
 // player sneaks and stronger by the player's Charisma (companion.cpp), a converted chem's doses adding up
-// towards addiction (addiction.cpp), the player's perk list out of sight during a load (perk_list.cpp), and XP for
-// disarming a mine (mine_xp.cpp). The item condition API, the Pip-Boy, the
+// towards addiction (addiction.cpp), the player's perk list out of sight during a load (perk_list.cpp), XP for
+// disarming a mine (mine_xp.cpp), and lockpicking, hacking and pickpocketing by skill (locks.cpp). The item condition API, the Pip-Boy, the
 // transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
@@ -199,6 +199,18 @@ bool HookPickUp();
 
 // Register F3NV_Theft's native PickedUpOwner.
 void RegisterPickUp(VirtualMachine *vm);
+
+// The owner of world reference `ref`: its own, else its cell's; null when neither has one.
+TESForm *WorldOwner(TESObjectREFR *ref);
+
+// ---- Lockpicking, hacking and pickpocketing (locks.cpp; docs/reference/fallout_lock_hack_pickpocket.md#ours) ----
+
+// Run the three by FO3/FNV's rules for converted locks, terminals and people (off until F3NV_Locks.SetRules), through
+// g_branchTrampoline (set up); false when not all of it.
+bool HookLocks();
+
+// Register F3NV_Locks' natives SetRules, Caught and Break, and F3NV_Theft's Wronged.
+void RegisterLocks(VirtualMachine *vm);
 
 // ---- FNV Hardcore (hardcore.cpp; docs/fork/fo4_hardcore.md#dll) ----
 

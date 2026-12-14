@@ -242,14 +242,16 @@ After the play test:
     → 40, `TargetSkillBase` 20 → 0 (the two bases still add to 40),
     `AmountMult` −0.1 → −0.5, `MinChance` 0 → 5, `MaxChance` 90 → 85,
     `AmountBase` 0; `fPickPocketWeightMult` −4 → 0, since the source has no
-    weight term. Not carried: `ActorSkillMult` / `TargetSkillMult` (0.6 / −0.6
-    of Sneak in FO3/FNV; FO4's stats are Agility and Perception, 1–10);
+    weight term. `ActorSkillMult` 1 → 0.6 and `TargetSkillMult` −0.25 → −0.6
+    multiply Sneak, which `F3NV.dll` puts in place of FO4's Agility and
+    Perception ([ours](../reference/fallout_lock_hack_pickpocket.md#ours));
   - lock XP (D21): `fLockpickXPReward` Easy / Average / Hard / VeryHard 5 / 10 /
     15 / 20 → 30 / 40 / 50 / 60 from `iXPRewardPickLock` of the same name (both
     source ESMs; Fallout4.exe's own defaults are the same numbers). FO4's Novice
-    tier holds FNV's levels 0 and 25, so a Very Easy lock pays Easy's 30 (FNV
-    20). Hacking XP is not carried: FO4 has no per-tier setting, only
-    `fHackingExperienceBase` × a difficulty table (0xb125bf → 0x6ced10);
+    tier holds FNV's levels 0 and 25, so `F3NV.dll` pays a converted lock by
+    its own five levels (Very Easy 20). It pays hacking XP too: FO4 has no
+    per-tier setting, only `fHackingExperienceBase` × a difficulty table
+    (0xb125bf → 0x6ced10);
   - AP regen (D15): `fCombatActionPointsRegenRateMult` 0.75 → 1 (exe only):
     neither source game slows regen in combat (Fallout3.exe 0x7f1ce0).
     FO3's flat 4 AP a second does not convert: FO4's regen is ActionPointsRate
