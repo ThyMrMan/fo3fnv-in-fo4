@@ -77,6 +77,16 @@ def test_the_steps_set_what_does_not_hold_and_never_this_stage_or_a_later_one():
                      'check run player.additem {Fallout3.esm:000033FF} 1', 'run player.setav TES4Speech 100']
 
 
+def test_a_variable_gate_sets_the_scripts_property_and_the_global():
+    """MS03's food storage reads the property, its lines the global: both, the global (the test) last.
+    See: docs/fork/fo4_test_layers_plan.md#quest-variable-fallback
+    """
+    gate = {'test': 'variable', 'quest': 'MS03', 'name': 'MS03a1', 'least': 1}
+    unset = 'unless GetGlobalValue TES4QVar_MS03_MS03a1 >= 1 | check run '
+    assert G.set_up('Fallout3.esm', [gate], 'MS03', 10) == [unset + 'setpqv FNV_MS03 MS03a1 1',
+                                                           unset + 'set TES4QVar_MS03_MS03a1 to 1']
+
+
 def test_a_waiting_script_gets_the_player_into_its_cell_last():
     """MS18 20's timer wants the player in OurLadyHope01: coc there right before the wait."""
     timer = {'kind': 'timer', 'script': 'MS18QuestScript', 'live': True, 'quest': 'MS18',

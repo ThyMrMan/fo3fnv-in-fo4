@@ -10,8 +10,10 @@ unless GetStageDone FNV_MQ02 10 == 1 | unless GetGlobalValue TES4QVar_DialogueGN
 unless GetStageDone FNV_MQ02 10 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check heard 60 Three Dog 0003E5BF | FNV_MQ02 stage 10: talk 1 with Three Dog
 unless GetStageDone FNV_MQ02 10 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check bye | FNV_MQ02 stage 10: talk 1 with Three Dog
 unless GetStageDone FNV_MQ02 10 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | FNV_MQ02 stage 10: the route
+unless GetStageDone FNV_MQ02 10 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check run setpqv FNV_DialogueGNR QuestDecide 1 | FNV_MQ02 stage 10: the route
 unless GetStageDone FNV_MQ02 10 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check run set TES4QVar_DialogueGNR_QuestDecide to 1 | FNV_MQ02 stage 10: the route
 unless GetStageDone FNV_MQ02 10 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueGNR_Complete == 0 | FNV_MQ02 stage 10: the route
+unless GetStageDone FNV_MQ02 10 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_Complete == 0 | check run setpqv FNV_DialogueGNR Complete 0 | FNV_MQ02 stage 10: the route
 unless GetStageDone FNV_MQ02 10 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_Complete == 0 | check run set TES4QVar_DialogueGNR_Complete to 0 | FNV_MQ02 stage 10: the route
 unless GetStageDone FNV_MQ02 10 == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ02 stage 10: talk 2 with Three Dog
 unless GetStageDone FNV_MQ02 10 == 1 | check wait 5 | FNV_MQ02 stage 10: talk 2 with Three Dog
@@ -62,6 +64,7 @@ unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueG
 unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check heard 60 Three Dog 0003E5BF,0003E5B6 | FNV_MQ02 stage 200: talk 1 with Three Dog
 unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check bye | FNV_MQ02 stage 200: talk 1 with Three Dog
 unless GetStageDone FNV_MQ02 200 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | FNV_MQ02 stage 200: the route
+unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check run setpqv FNV_DialogueGNR SecondStage 1 | FNV_MQ02 stage 200: the route
 unless GetStageDone FNV_MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_SecondStage == 1 | check run set TES4QVar_DialogueGNR_SecondStage to 1 | FNV_MQ02 stage 200: the route
 unless GetStageDone FNV_MQ02 200 == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ02 stage 200: talk 2 with Three Dog
 unless GetStageDone FNV_MQ02 200 == 1 | check wait 5 | FNV_MQ02 stage 200: talk 2 with Three Dog

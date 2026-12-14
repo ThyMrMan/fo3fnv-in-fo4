@@ -25,6 +25,7 @@ check errors | FNV_DLC02OA1 stage 15
 unless GetStageDone FNV_DLC02OA1 20 == 1 | unless GetStage FNV_DLC02OA1 >= 15 | check run setstage FNV_DLC02OA1 15 | FNV_DLC02OA1 stage 20: the route
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check run player.setav TES4Speech 100 | FNV_DLC02OA1 stage 20: the route
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC02OA1_PlayerHelped == 1 | FNV_DLC02OA1 stage 20: the route
+unless GetStageDone FNV_DLC02OA1 20 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_PlayerHelped == 1 | check run setpqv FNV_DLC02OA1 PlayerHelped 1 | FNV_DLC02OA1 stage 20: the route
 unless GetStageDone FNV_DLC02OA1 20 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_PlayerHelped == 1 | check run set TES4QVar_DLC02OA1_PlayerHelped to 1 | FNV_DLC02OA1 stage 20: the route
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check run player.moveto {Anchorage.esm:01002234} | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
 unless GetStageDone FNV_DLC02OA1 20 == 1 | check wait 5 | FNV_DLC02OA1 stage 20: talk 1 with Defender Morrill
@@ -46,6 +47,7 @@ check errors | FNV_DLC02OA1 stage 30
 # stage 40 route talk: info 01001895
 # stage 40 else talk: info 01001898
 # stage 40 else talk: info 0100C3E1
+unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_MorrillFooled >= 1 | check run setpqv FNV_DLC02OA1 MorrillFooled 1 | FNV_DLC02OA1 stage 40: the route
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_MorrillFooled >= 1 | check run set TES4QVar_DLC02OA1_MorrillFooled to 1 | FNV_DLC02OA1 stage 40: the route
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check run player.moveto {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check wait 5 | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
@@ -55,6 +57,7 @@ unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02O
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check heard 60 Protector McGraw 0100A79F | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check bye | FNV_DLC02OA1 stage 40: talk 1 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | check until 10 GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | FNV_DLC02OA1 stage 40: the route
+unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check run setpqv FNV_DLC02OA1 McGrawTalked 1 | FNV_DLC02OA1 stage 40: the route
 unless GetStageDone FNV_DLC02OA1 40 == 1 | unless GetGlobalValue TES4QVar_DLC02OA1_McGrawTalked == 1 | check run set TES4QVar_DLC02OA1_McGrawTalked to 1 | FNV_DLC02OA1 stage 40: the route
 unless GetStageDone FNV_DLC02OA1 40 == 1 | check run player.moveto {Anchorage.esm:01001401} | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw
 unless GetStageDone FNV_DLC02OA1 40 == 1 | check wait 5 | FNV_DLC02OA1 stage 40: talk 2 with Protector McGraw

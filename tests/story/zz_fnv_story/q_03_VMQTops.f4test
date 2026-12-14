@@ -36,6 +36,7 @@ unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops
 unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check heard 60 Benny 0011984B | FNV_VMQTops stage 15: talk 1 with Benny
 unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check bye | FNV_VMQTops stage 15: talk 1 with Benny
 unless GetStageDone FNV_VMQTops 15 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | FNV_VMQTops stage 15: the route
+unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check run setpqv FNV_VMQTops BennyGoToSuite 0 | FNV_VMQTops stage 15: the route
 unless GetStageDone FNV_VMQTops 15 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check run set TES4QVar_VMQTops_BennyGoToSuite to 0 | FNV_VMQTops stage 15: the route
 unless GetStageDone FNV_VMQTops 15 == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMQTops stage 15: talk 2 with Swank
 unless GetStageDone FNV_VMQTops 15 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 15: talk 2 with Swank
@@ -71,10 +72,13 @@ unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops
 unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check heard 60 Swank 00115EE3 | FNV_VMQTops stage 18: talk 2 with Swank
 unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check bye | FNV_VMQTops stage 18: talk 2 with Swank
 unless GetStageDone FNV_VMQTops 18 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check run setpqv FNV_VMQTops BennyGoToSuite 0 | FNV_VMQTops stage 18: the route
 unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_BennyGoToSuite == 0 | check run set TES4QVar_VMQTops_BennyGoToSuite to 0 | FNV_VMQTops stage 18: the route
 unless GetStageDone FNV_VMQTops 18 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | check run setpqv FNV_VMQTops bSwankGuns 0 | FNV_VMQTops stage 18: the route
 unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | check run set TES4QVar_VMQTops_bSwankGuns to 0 | FNV_VMQTops stage 18: the route
 unless GetStageDone FNV_VMQTops 18 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | FNV_VMQTops stage 18: the route
+unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check run setpqv FNV_VMQTops bSwankGuns 1 | FNV_VMQTops stage 18: the route
 unless GetStageDone FNV_VMQTops 18 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check run set TES4QVar_VMQTops_bSwankGuns to 1 | FNV_VMQTops stage 18: the route
 unless GetStageDone FNV_VMQTops 18 == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 3 with Swank
 unless GetStageDone FNV_VMQTops 18 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 18: talk 3 with Swank
@@ -133,8 +137,10 @@ unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops
 unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check heard 60 Swank 00115EE3 | FNV_VMQTops stage 40: talk 1 with Swank
 unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check bye | FNV_VMQTops stage 40: talk 1 with Swank
 unless GetStageDone FNV_VMQTops 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | check run setpqv FNV_VMQTops bSwankGuns 0 | FNV_VMQTops stage 40: the route
 unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 0 | check run set TES4QVar_VMQTops_bSwankGuns to 0 | FNV_VMQTops stage 40: the route
 unless GetStageDone FNV_VMQTops 40 == 1 | check until 10 GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | FNV_VMQTops stage 40: the route
+unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check run setpqv FNV_VMQTops bSwankGuns 1 | FNV_VMQTops stage 40: the route
 unless GetStageDone FNV_VMQTops 40 == 1 | unless GetGlobalValue TES4QVar_VMQTops_bSwankGuns == 1 | check run set TES4QVar_VMQTops_bSwankGuns to 1 | FNV_VMQTops stage 40: the route
 unless GetStageDone FNV_VMQTops 40 == 1 | check run player.moveto {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 2 with Swank
 unless GetStageDone FNV_VMQTops 40 == 1 | check look {FalloutNV.esm:00115F07} | FNV_VMQTops stage 40: talk 2 with Swank

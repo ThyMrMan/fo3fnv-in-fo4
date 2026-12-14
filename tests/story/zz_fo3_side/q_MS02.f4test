@@ -61,6 +61,7 @@ check until 10 GetStageDone FNV_MS02 75 == 1 | FNV_MS02 stage 75
 check errors | FNV_MS02 stage 75
 # stage 80 route talk: info 000AC042
 unless GetStageDone FNV_MS02 80 == 1 | check until 10 GetGlobalValue TES4QVar_MS02_antAgonizerRetired == 0 | FNV_MS02 stage 80: the route
+unless GetStageDone FNV_MS02 80 == 1 | unless GetGlobalValue TES4QVar_MS02_antAgonizerRetired == 0 | check run setpqv FNV_MS02 antAgonizerRetired 0 | FNV_MS02 stage 80: the route
 unless GetStageDone FNV_MS02 80 == 1 | unless GetGlobalValue TES4QVar_MS02_antAgonizerRetired == 0 | check run set TES4QVar_MS02_antAgonizerRetired to 0 | FNV_MS02 stage 80: the route
 unless GetStageDone FNV_MS02 80 == 1 | check run player.moveto {Fallout3.esm:00037225} | FNV_MS02 stage 80: talk 1 with The AntAgonizer
 unless GetStageDone FNV_MS02 80 == 1 | check wait 5 | FNV_MS02 stage 80: talk 1 with The AntAgonizer
@@ -93,6 +94,7 @@ check errors | FNV_MS02 stage 81
 # stage 85 else talk: info 000AE021
 unless GetStageDone FNV_MS02 85 == 1 | check run player.setav TES4Speech 100 | FNV_MS02 stage 85: the route
 unless GetStageDone FNV_MS02 85 == 1 | check until 10 GetGlobalValue TES4QVar_MS02_mechanistRetired == 0 | FNV_MS02 stage 85: the route
+unless GetStageDone FNV_MS02 85 == 1 | unless GetGlobalValue TES4QVar_MS02_mechanistRetired == 0 | check run setpqv FNV_MS02 mechanistRetired 0 | FNV_MS02 stage 85: the route
 unless GetStageDone FNV_MS02 85 == 1 | unless GetGlobalValue TES4QVar_MS02_mechanistRetired == 0 | check run set TES4QVar_MS02_mechanistRetired to 0 | FNV_MS02 stage 85: the route
 unless GetStageDone FNV_MS02 85 == 1 | check run player.moveto {Fallout3.esm:00037224} | FNV_MS02 stage 85: talk 1 with The Mechanist
 unless GetStageDone FNV_MS02 85 == 1 | check wait 5 | FNV_MS02 stage 85: talk 1 with The Mechanist

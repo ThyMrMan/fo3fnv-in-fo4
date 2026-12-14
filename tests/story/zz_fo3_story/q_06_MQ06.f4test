@@ -53,6 +53,7 @@ check errors | FNV_MQ06 stage 30
 # stage 40 route talk: info 00020ED5
 # stage 40 else talk: info 00020ED4
 unless GetStageDone FNV_MQ06 40 == 1 | unless GetStage FNV_MQ06 >= 30 | check run setstage FNV_MQ06 30 | FNV_MQ06 stage 40: the route
+unless GetStageDone FNV_MQ06 40 == 1 | unless GetGlobalValue TES4QVar_MQ06_RothMap >= 1 | check run setpqv FNV_MQ06 RothMap 1 | FNV_MQ06 stage 40: the route
 unless GetStageDone FNV_MQ06 40 == 1 | unless GetGlobalValue TES4QVar_MQ06_RothMap >= 1 | check run set TES4QVar_MQ06_RothMap to 1 | FNV_MQ06 stage 40: the route
 unless GetStageDone FNV_MQ06 40 == 1 | check run player.moveto {Fallout3.esm:0001F0C7} | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild
 unless GetStageDone FNV_MQ06 40 == 1 | check wait 5 | FNV_MQ06 stage 40: talk 1 with Scribe Rothchild

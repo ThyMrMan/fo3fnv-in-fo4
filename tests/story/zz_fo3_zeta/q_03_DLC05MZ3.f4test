@@ -24,6 +24,7 @@ check errors | FNV_DLC05MZ3 stage 10
 # stage 20 else talk: info 010076BB
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | unless GetStage FNV_DLC05MZ3 >= 10 | check run setstage FNV_DLC05MZ3 10 | FNV_DLC05MZ3 stage 20: the route
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep == -4 | FNV_DLC05MZ3 stage 20: the route
+unless GetStageDone FNV_DLC05MZ3 20 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep == -4 | check run setpqv FNV_DLC05MZ3 DLC05MZ3ViewscreenSpeechStep -4 | FNV_DLC05MZ3 stage 20: the route
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep == -4 | check run set TES4QVar_DLC05MZ3_DLC05MZ3ViewscreenSpeechStep to -4 | FNV_DLC05MZ3 stage 20: the route
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check run player.moveto {Zeta.esm:01000987} | FNV_DLC05MZ3 stage 20: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ3 20 == 1 | check wait 5 | FNV_DLC05MZ3 stage 20: talk 1 with Sally

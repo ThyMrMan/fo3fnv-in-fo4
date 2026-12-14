@@ -932,10 +932,16 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   (or `…displayed`) and `set <global> to 1`. So a route that can't set
   the objective (the bottles above) doesn't stop the talk behind it from
   being tested: VCG02 25's "Okay, I'm in." is still offered.
-  - **Quest variables too.** A lone `GetQuestVariable <quest> <n> == N`
+  - <a id="quest-variable-fallback"></a>**Quest variables too.** A lone `GetQuestVariable <quest> <n> == N`
     on a way's line is a need like an objective. Its sites are the
     `set <quest>.<var> to N` lines of result and object scripts, and its
-    fallback is `set TES4QVar_<quest>_<var> to N`. Ringo's "What are you
+    fallback is `setpqv FNV_<quest> <var> N`, then
+    `set TES4QVar_<quest>_<var> to N`. Scripts read the property and
+    conditions read the global, so both are set: with the global alone,
+    MS03's food storage still saw `MS03a1` at 0 and never moved it to 2
+    (2026-12-13). `setpqv` (Fallout4.exe 0x1405ef170) sets the property on
+    every script of the quest, turning the number into the property's own
+    type (0x140609c40); it cuts a name at `_var`. Ringo's "What are you
     going to do about the Powder Gangers?" (VMS16 10) wants
     `VFreeformGoodsprings.bKnowRingoHiding == 1`; in run 12 it was offered,
     and VMS16 10 was set by its own route.

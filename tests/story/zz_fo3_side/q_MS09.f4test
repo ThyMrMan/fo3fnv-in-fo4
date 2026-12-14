@@ -50,6 +50,7 @@ unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyB
 unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check look {Fallout3.esm:000384B0} | FNV_MS09 stage 30: the route
 unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check activate {Fallout3.esm:000384B0} Matilda West | FNV_MS09 stage 30: the route
 unless GetStageDone FNV_MS09 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | FNV_MS09 stage 30: the route
+unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check run setpqv FNV_MS09 BodyBeenExam 1 | FNV_MS09 stage 30: the route
 unless GetStageDone FNV_MS09 30 == 1 | unless GetGlobalValue TES4QVar_MS09_BodyBeenExam == 1 | check run set TES4QVar_MS09_BodyBeenExam to 1 | FNV_MS09 stage 30: the route
 unless GetStageDone FNV_MS09 30 == 1 | check run player.moveto {Fallout3.esm:0001D70F} | FNV_MS09 stage 30: talk 1 with Evan King
 unless GetStageDone FNV_MS09 30 == 1 | check wait 5 | FNV_MS09 stage 30: talk 1 with Evan King
@@ -79,6 +80,7 @@ unless GetStageDone FNV_MS09 50 == 1 | unless GetStage FNV_MS09 >= 30 | check ru
 unless GetStageDone FNV_MS09 50 == 1 | unless player.GetItemCount {Fallout3.esm:0001890A} >= 1 | check run player.additem {Fallout3.esm:0001890A} 1 | FNV_MS09 stage 50: the route
 unless GetStageDone FNV_MS09 50 == 1 | check run player.setav TES4Speech 100 | FNV_MS09 stage 50: the route
 unless GetStageDone FNV_MS09 50 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_Resolution == 0 | FNV_MS09 stage 50: the route
+unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_Resolution == 0 | check run setpqv FNV_MS09 Resolution 0 | FNV_MS09 stage 50: the route
 unless GetStageDone FNV_MS09 50 == 1 | unless GetGlobalValue TES4QVar_MS09_Resolution == 0 | check run set TES4QVar_MS09_Resolution to 0 | FNV_MS09 stage 50: the route
 unless GetStageDone FNV_MS09 50 == 1 | unless {Fallout3.esm:0001941E}.GetDisabled == 0 | check run setstage FNV_MS09 30 | FNV_MS09 stage 50: talk 1 with Ian West
 unless GetStageDone FNV_MS09 50 == 1 | unless {Fallout3.esm:0001941E}.GetDisabled == 0 | check wait 2 | FNV_MS09 stage 50: talk 1 with Ian West
@@ -112,8 +114,10 @@ unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHa
 unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check heard 60 Ian West 0009263F,0001DAE8 | FNV_MS09 stage 60: talk 1 with Ian West
 unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check bye | FNV_MS09 stage 60: talk 1 with Ian West
 unless GetStageDone FNV_MS09 60 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_IanStays == 1 | FNV_MS09 stage 60: the route
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check run setpqv FNV_MS09 IanStays 1 | FNV_MS09 stage 60: the route
 unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanStays == 1 | check run set TES4QVar_MS09_IanStays to 1 | FNV_MS09 stage 60: the route
 unless GetStageDone FNV_MS09 60 == 1 | check until 10 GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | FNV_MS09 stage 60: the route
+unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check run setpqv FNV_MS09 IanHatesMe 1 | FNV_MS09 stage 60: the route
 unless GetStageDone FNV_MS09 60 == 1 | unless GetGlobalValue TES4QVar_MS09_IanHatesMe == 1 | check run set TES4QVar_MS09_IanHatesMe to 1 | FNV_MS09 stage 60: the route
 unless GetStageDone FNV_MS09 60 == 1 | check run player.moveto {Fallout3.esm:0001941D} | FNV_MS09 stage 60: talk 2 with Vance
 unless GetStageDone FNV_MS09 60 == 1 | check wait 5 | FNV_MS09 stage 60: talk 2 with Vance

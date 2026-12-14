@@ -88,6 +88,7 @@ check errors | FNV_MS11 stages set again
 # stage 210 route talk: info 000911A0
 # stage 210 else talk: info 0001501D
 # stage 210 else talk: info 00095AA4
+unless GetStageDone FNV_MS11 210 == 1 | unless GetGlobalValue TES4QVar_MS11_SimmsBonus >= 1 | check run setpqv FNV_MS11 SimmsBonus 1 | FNV_MS11 stage 210: the route
 unless GetStageDone FNV_MS11 210 == 1 | unless GetGlobalValue TES4QVar_MS11_SimmsBonus >= 1 | check run set TES4QVar_MS11_SimmsBonus to 1 | FNV_MS11 stage 210: the route
 unless GetStageDone FNV_MS11 210 == 1 | check run player.moveto {Fallout3.esm:00003B45} | FNV_MS11 stage 210: talk 1 with Harden Simms
 unless GetStageDone FNV_MS11 210 == 1 | check wait 5 | FNV_MS11 stage 210: talk 1 with Harden Simms

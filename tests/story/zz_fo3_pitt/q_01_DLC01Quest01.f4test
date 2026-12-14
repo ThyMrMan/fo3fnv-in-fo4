@@ -15,6 +15,7 @@ check errors | FNV_DLC01Quest01 stage 10
 # stage 50 route talk: info 0100A821
 # stage 50 else talk: info 0100A824
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | FNV_DLC01Quest01 stage 50: the route
+unless GetStageDone FNV_DLC01Quest01 50 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | check run setpqv FNV_DLC01Quest01 PlayerHitRaiders 1 | FNV_DLC01Quest01 stage 50: the route
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | check run set TES4QVar_DLC01Quest01_PlayerHitRaiders to 1 | FNV_DLC01Quest01 stage 50: the route
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 50 == 1 | check wait 5 | FNV_DLC01Quest01 stage 50: talk 1 with Wernher
@@ -30,6 +31,7 @@ check until 10 GetStageDone FNV_DLC01Quest01 50 == 1 | FNV_DLC01Quest01 stage 50
 check errors | FNV_DLC01Quest01 stage 50
 # stage 51 route talk: info 0100A81F
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | FNV_DLC01Quest01 stage 51: the route
+unless GetStageDone FNV_DLC01Quest01 51 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | check run setpqv FNV_DLC01Quest01 PlayerHitRaiders 1 | FNV_DLC01Quest01 stage 51: the route
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest01_PlayerHitRaiders == 1 | check run set TES4QVar_DLC01Quest01_PlayerHitRaiders to 1 | FNV_DLC01Quest01 stage 51: the route
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check run player.moveto {ThePitt.esm:01001081} | FNV_DLC01Quest01 stage 51: talk 1 with Wernher
 unless GetStageDone FNV_DLC01Quest01 51 == 1 | check wait 5 | FNV_DLC01Quest01 stage 51: talk 1 with Wernher

@@ -20,8 +20,10 @@ unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Anger
 unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check heard 60 Bryan Wilks 00031690,0003166E,0003168A | FNV_MS04 stage 10: talk 1 with Bryan Wilks
 unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check bye | FNV_MS04 stage 10: talk 1 with Bryan Wilks
 unless GetStageDone FNV_MS04 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS04_Asked == 1 | FNV_MS04 stage 10: the route
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Asked == 1 | check run setpqv FNV_MS04 Asked 1 | FNV_MS04 stage 10: the route
 unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Asked == 1 | check run set TES4QVar_MS04_Asked to 1 | FNV_MS04 stage 10: the route
 unless GetStageDone FNV_MS04 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS04_Angered == 0 | FNV_MS04 stage 10: the route
+unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check run setpqv FNV_MS04 Angered 0 | FNV_MS04 stage 10: the route
 unless GetStageDone FNV_MS04 10 == 1 | unless GetGlobalValue TES4QVar_MS04_Angered == 0 | check run set TES4QVar_MS04_Angered to 0 | FNV_MS04 stage 10: the route
 unless GetStageDone FNV_MS04 10 == 1 | check run player.moveto {Fallout3.esm:00033096} | FNV_MS04 stage 10: talk 2 with Bryan Wilks
 unless GetStageDone FNV_MS04 10 == 1 | check wait 5 | FNV_MS04 stage 10: talk 2 with Bryan Wilks
@@ -53,6 +55,7 @@ unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_Lesko
 unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check heard 60 Doctor Lesko 0003A64D | FNV_MS04 stage 40: talk 1 with Doctor Lesko
 unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check bye | FNV_MS04 stage 40: talk 1 with Doctor Lesko
 unless GetStageDone FNV_MS04 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | FNV_MS04 stage 40: the route
+unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check run setpqv FNV_MS04 LeskoQuestTold 1 | FNV_MS04 stage 40: the route
 unless GetStageDone FNV_MS04 40 == 1 | unless GetGlobalValue TES4QVar_MS04_LeskoQuestTold == 1 | check run set TES4QVar_MS04_LeskoQuestTold to 1 | FNV_MS04 stage 40: the route
 unless GetStageDone FNV_MS04 40 == 1 | check run player.moveto {Fallout3.esm:000393EB} | FNV_MS04 stage 40: talk 2 with Doctor Lesko
 unless GetStageDone FNV_MS04 40 == 1 | check wait 5 | FNV_MS04 stage 40: talk 2 with Doctor Lesko
@@ -106,6 +109,7 @@ unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adop
 unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check heard 60 Eulogy Jones 0003BC7C | FNV_MS04 stage 100: talk 1 with Eulogy Jones
 unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check bye | FNV_MS04 stage 100: talk 1 with Eulogy Jones
 unless GetStageDone FNV_MS04 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS04_Adoption == 1 | FNV_MS04 stage 100: the route
+unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check run setpqv FNV_MS04 Adoption 1 | FNV_MS04 stage 100: the route
 unless GetStageDone FNV_MS04 100 == 1 | unless GetGlobalValue TES4QVar_MS04_Adoption == 1 | check run set TES4QVar_MS04_Adoption to 1 | FNV_MS04 stage 100: the route
 unless GetStageDone FNV_MS04 100 == 1 | check run player.moveto {Fallout3.esm:00033096} | FNV_MS04 stage 100: talk 2 with Bryan Wilks
 unless GetStageDone FNV_MS04 100 == 1 | check wait 5 | FNV_MS04 stage 100: talk 2 with Bryan Wilks

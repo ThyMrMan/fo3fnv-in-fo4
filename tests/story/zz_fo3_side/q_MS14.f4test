@@ -10,6 +10,7 @@ check errors | FNV_MS14 start
 # stage 10 route talk: info 0002B863
 # stage 10 else talk: info 0002BF3F
 # stage 10 else talk: info 0005C68E
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer >= 1 | check run setpqv FNV_MS14 CrowleyOffer 1 | FNV_MS14 stage 10: the route
 unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer >= 1 | check run set TES4QVar_MS14_CrowleyOffer to 1 | FNV_MS14 stage 10: the route
 unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check run player.moveto {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 1 with Mister Crowley
 unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check wait 5 | FNV_MS14 stage 10: talk 1 with Mister Crowley
@@ -20,6 +21,7 @@ unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_Crowl
 unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check heard 60 Mister Crowley 0002B880 | FNV_MS14 stage 10: talk 1 with Mister Crowley
 unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check bye | FNV_MS14 stage 10: talk 1 with Mister Crowley
 unless GetStageDone FNV_MS14 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | FNV_MS14 stage 10: the route
+unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check run setpqv FNV_MS14 CrowleyOffer 1 | FNV_MS14 stage 10: the route
 unless GetStageDone FNV_MS14 10 == 1 | unless GetGlobalValue TES4QVar_MS14_CrowleyOffer == 1 | check run set TES4QVar_MS14_CrowleyOffer to 1 | FNV_MS14 stage 10: the route
 unless GetStageDone FNV_MS14 10 == 1 | check run player.moveto {Fallout3.esm:0002B8E0} | FNV_MS14 stage 10: talk 2 with Mister Crowley
 unless GetStageDone FNV_MS14 10 == 1 | check wait 5 | FNV_MS14 stage 10: talk 2 with Mister Crowley
@@ -54,6 +56,7 @@ unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewD
 unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check heard 60 Mister Crowley 0002C879 | FNV_MS14 stage 100: talk 2 with Mister Crowley
 unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check bye | FNV_MS14 stage 100: talk 2 with Mister Crowley
 unless GetStageDone FNV_MS14 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS14_NewDeal == 1 | FNV_MS14 stage 100: the route
+unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check run setpqv FNV_MS14 NewDeal 1 | FNV_MS14 stage 100: the route
 unless GetStageDone FNV_MS14 100 == 1 | unless GetGlobalValue TES4QVar_MS14_NewDeal == 1 | check run set TES4QVar_MS14_NewDeal to 1 | FNV_MS14 stage 100: the route
 unless GetStageDone FNV_MS14 100 == 1 | check run player.moveto {Fallout3.esm:0002B8E0} | FNV_MS14 stage 100: talk 3 with Mister Crowley
 unless GetStageDone FNV_MS14 100 == 1 | check wait 5 | FNV_MS14 stage 100: talk 3 with Mister Crowley

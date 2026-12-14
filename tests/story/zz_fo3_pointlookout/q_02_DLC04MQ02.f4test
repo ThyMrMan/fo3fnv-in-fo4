@@ -76,6 +76,7 @@ unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC0
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check steer 20 {PointLookout.esm:01009280} Sure. Do some crazy ritual. Whatever. || Seriously? "The threshold of transcendence"? Just let me in, already. | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 1 | check bye | FNV_DLC04MQ02 stage 200: talk 1 with 01009280
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 0 | FNV_DLC04MQ02 stage 200: the route
+unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 0 | check run setpqv FNV_DLC04MQ02 GateSpeech 0 | FNV_DLC04MQ02 stage 200: the route
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ02_GateSpeech == 0 | check run set TES4QVar_DLC04MQ02_GateSpeech to 0 | FNV_DLC04MQ02 stage 200: the route
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | check run player.moveto {PointLookout.esm:0100927E} | FNV_DLC04MQ02 stage 200: talk 2 with Jimson
 unless GetStageDone FNV_DLC04MQ02 200 == 1 | check wait 5 | FNV_DLC04MQ02 stage 200: talk 2 with Jimson

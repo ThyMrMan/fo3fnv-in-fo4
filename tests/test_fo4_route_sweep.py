@@ -104,7 +104,7 @@ def test_an_objective_is_set_by_a_setobjective_without_a_zero_flag():
 
 def test_a_quest_variable_a_line_tests_is_a_need_set_by_its_set_lines():
     """Ringo's Powder Gangers line wants `GetQuestVariable VFreeformGoodsprings 17 == 1` (bKnowRingoHiding); Trudy's
-    `set VFreeformGoodsprings.bKnowRingoHiding to 1` sets it; the case checks the mirror global, else sets it."""
+    `set VFreeformGoodsprings.bKnowRingoHiding to 1` sets it; the case checks the mirror global, else sets the script's property and the global."""
     raw = struct.pack('<B3xfH2xIII', 0, 1.0, 79, 0x90, 17, 0)
     info = SourceInfo(9, TOP, 0, [decode_condition(raw)], [], [], raw=(raw,))
     need = ('variable', 'q', 'bknowringohiding', 1.0)
@@ -115,6 +115,7 @@ def test_a_quest_variable_a_line_tests_is_a_need_set_by_its_set_lines():
                                                                    'by': []}]))
     done = 'GetGlobalValue TES4QVar_Q_bKnowRingoHiding == 1'
     assert S.need_steps([('talk', talk)]) == ['until 10 ' + done,
+                                              'unless %s | check run setpqv FNV_Q bKnowRingoHiding 1' % done,
                                               'unless %s | check run set TES4QVar_Q_bKnowRingoHiding to 1' % done]
 
 
@@ -410,6 +411,7 @@ def test_a_variable_two_lines_want_apart_is_set_for_the_first():
                                                                      'by': []}])) for n in (0, 1)]
     steps = S.need_steps([('talk', line) for line in lines])
     assert steps == ['until 10 GetGlobalValue TES4QVar_Q_AmataKilled == 0',
+                     'unless GetGlobalValue TES4QVar_Q_AmataKilled == 0 | check run setpqv FNV_Q AmataKilled 0',
                      'unless GetGlobalValue TES4QVar_Q_AmataKilled == 0 | check run set TES4QVar_Q_AmataKilled to 0']
 
 

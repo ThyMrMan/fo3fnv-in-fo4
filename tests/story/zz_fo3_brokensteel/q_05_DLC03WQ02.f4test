@@ -28,6 +28,7 @@ check errors | FNV_DLC03WQ02 stage 10
 # stage 20 else talk: info 010056D3
 unless GetStageDone FNV_DLC03WQ02 20 == 1 | check run player.setav TES4Speech 100 | FNV_DLC03WQ02 stage 20: the route
 unless GetStageDone FNV_DLC03WQ02 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ02_receivedAquaCura == 1 | FNV_DLC03WQ02 stage 20: the route
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_receivedAquaCura == 1 | check run setpqv FNV_DLC03WQ02 receivedAquaCura 1 | FNV_DLC03WQ02 stage 20: the route
 unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_receivedAquaCura == 1 | check run set TES4QVar_DLC03WQ02_receivedAquaCura to 1 | FNV_DLC03WQ02 stage 20: the route
 unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
 unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
@@ -55,6 +56,7 @@ check until 10 GetStageDone FNV_DLC03WQ02 40 == 1 | FNV_DLC03WQ02 stage 40
 check errors | FNV_DLC03WQ02 stage 40
 # stage 200 route talk: info 010056E3
 unless GetStageDone FNV_DLC03WQ02 200 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ02_discoveredHidehout == 1 | FNV_DLC03WQ02 stage 200: the route
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_discoveredHidehout == 1 | check run setpqv FNV_DLC03WQ02 discoveredHidehout 1 | FNV_DLC03WQ02 stage 200: the route
 unless GetStageDone FNV_DLC03WQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_discoveredHidehout == 1 | check run set TES4QVar_DLC03WQ02_discoveredHidehout to 1 | FNV_DLC03WQ02 stage 200: the route
 unless GetStageDone FNV_DLC03WQ02 200 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
 unless GetStageDone FNV_DLC03WQ02 200 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ02 stage 200: talk 1 with Griffon

@@ -20,6 +20,7 @@ check errors | FNV_MQ03 stage 10
 unless GetStageDone FNV_MQ03 20 == 1 | unless GetStage FNV_MQ03 >= 10 | check run setstage FNV_MQ03 10 | FNV_MQ03 stage 20: the route
 unless GetStageDone FNV_MQ03 20 == 1 | check run player.setav Charisma 8 | FNV_MQ03 stage 20: the route
 unless GetStageDone FNV_MQ03 20 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_HarknessInfo == 0 | FNV_MQ03 stage 20: the route
+unless GetStageDone FNV_MQ03 20 == 1 | unless GetGlobalValue TES4QVar_MQ03_HarknessInfo == 0 | check run setpqv FNV_MQ03 HarknessInfo 0 | FNV_MQ03 stage 20: the route
 unless GetStageDone FNV_MQ03 20 == 1 | unless GetGlobalValue TES4QVar_MQ03_HarknessInfo == 0 | check run set TES4QVar_MQ03_HarknessInfo to 0 | FNV_MQ03 stage 20: the route
 unless GetStageDone FNV_MQ03 20 == 1 | check run player.moveto {Fallout3.esm:0001DB54} | FNV_MQ03 stage 20: talk 1 with Harkness
 unless GetStageDone FNV_MQ03 20 == 1 | check wait 5 | FNV_MQ03 stage 20: talk 1 with Harkness
@@ -37,6 +38,7 @@ check errors | FNV_MQ03 stage 20
 # stage 30 else talk: info 00044930
 # stage 30 else talk: info 0004492E
 unless GetStageDone FNV_MQ03 30 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_PurityVisit == 0 | FNV_MQ03 stage 30: the route
+unless GetStageDone FNV_MQ03 30 == 1 | unless GetGlobalValue TES4QVar_MQ03_PurityVisit == 0 | check run setpqv FNV_MQ03 PurityVisit 0 | FNV_MQ03 stage 30: the route
 unless GetStageDone FNV_MQ03 30 == 1 | unless GetGlobalValue TES4QVar_MQ03_PurityVisit == 0 | check run set TES4QVar_MQ03_PurityVisit to 0 | FNV_MQ03 stage 30: the route
 unless GetStageDone FNV_MQ03 30 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ03 stage 30: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ03 30 == 1 | check wait 5 | FNV_MQ03 stage 30: talk 1 with Doctor Li
@@ -54,6 +56,7 @@ check errors | FNV_MQ03 stage 30
 # stage 40 else wait: quest script MQ03Script
 unless GetStageDone FNV_MQ03 40 == 1 | unless GetStage FNV_MQ03 >= 30 | check run setstage FNV_MQ03 30 | FNV_MQ03 stage 40: the route
 unless GetStageDone FNV_MQ03 40 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_PurityVisit == 1 | FNV_MQ03 stage 40: the route
+unless GetStageDone FNV_MQ03 40 == 1 | unless GetGlobalValue TES4QVar_MQ03_PurityVisit == 1 | check run setpqv FNV_MQ03 PurityVisit 1 | FNV_MQ03 stage 40: the route
 unless GetStageDone FNV_MQ03 40 == 1 | unless GetGlobalValue TES4QVar_MQ03_PurityVisit == 1 | check run set TES4QVar_MQ03_PurityVisit to 1 | FNV_MQ03 stage 40: the route
 unless GetStageDone FNV_MQ03 40 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ03 stage 40: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ03 40 == 1 | check wait 5 | FNV_MQ03 stage 40: talk 1 with Doctor Li
@@ -69,6 +72,7 @@ check until 10 GetStageDone FNV_MQ03 40 == 1 | FNV_MQ03 stage 40
 check errors | FNV_MQ03 stage 40
 # stage 50 route talk: info 0009DEF1
 unless GetStageDone FNV_MQ03 50 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | FNV_MQ03 stage 50: the route
+unless GetStageDone FNV_MQ03 50 == 1 | unless GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | check run setpqv FNV_MQ03 HoloRead 1 | FNV_MQ03 stage 50: the route
 unless GetStageDone FNV_MQ03 50 == 1 | unless GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | check run set TES4QVar_MQ03_HoloRead to 1 | FNV_MQ03 stage 50: the route
 unless GetStageDone FNV_MQ03 50 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ03 stage 50: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ03 50 == 1 | check wait 5 | FNV_MQ03 stage 50: talk 1 with Doctor Li
@@ -86,6 +90,7 @@ check errors | FNV_MQ03 stage 50
 # stage 60 else talk: info 00047415
 # stage 60 else talk: info 00047418
 unless GetStageDone FNV_MQ03 60 == 1 | check until 10 GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | FNV_MQ03 stage 60: the route
+unless GetStageDone FNV_MQ03 60 == 1 | unless GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | check run setpqv FNV_MQ03 HoloRead 1 | FNV_MQ03 stage 60: the route
 unless GetStageDone FNV_MQ03 60 == 1 | unless GetGlobalValue TES4QVar_MQ03_HoloRead == 1 | check run set TES4QVar_MQ03_HoloRead to 1 | FNV_MQ03 stage 60: the route
 unless GetStageDone FNV_MQ03 60 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ03 stage 60: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ03 60 == 1 | check wait 5 | FNV_MQ03 stage 60: talk 1 with Doctor Li

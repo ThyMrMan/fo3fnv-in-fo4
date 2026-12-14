@@ -14,6 +14,7 @@ unless GetStageDone FNV_DLC04FF03 15 == 1 | unless GetGlobalValue TES4QVar_DLC04
 unless GetStageDone FNV_DLC04FF03 15 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check heard 60 Marguerite 01003F65 | FNV_DLC04FF03 stage 15: talk 1 with Marguerite
 unless GetStageDone FNV_DLC04FF03 15 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check bye | FNV_DLC04FF03 stage 15: talk 1 with Marguerite
 unless GetStageDone FNV_DLC04FF03 15 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | FNV_DLC04FF03 stage 15: the route
+unless GetStageDone FNV_DLC04FF03 15 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check run setpqv FNV_DLC04FF03 tonicTop 1 | FNV_DLC04FF03 stage 15: the route
 unless GetStageDone FNV_DLC04FF03 15 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_tonicTop == 1 | check run set TES4QVar_DLC04FF03_tonicTop to 1 | FNV_DLC04FF03 stage 15: the route
 unless GetStageDone FNV_DLC04FF03 15 == 1 | check run player.moveto {PointLookout.esm:01003F6F} | FNV_DLC04FF03 stage 15: talk 2 with Marguerite
 unless GetStageDone FNV_DLC04FF03 15 == 1 | check wait 5 | FNV_DLC04FF03 stage 15: talk 2 with Marguerite
@@ -31,12 +32,16 @@ check errors | FNV_DLC04FF03 stage 15
 # stage 90 else talk: info 01003FB6
 # stage 90 else talk: info 01003FBF
 unless GetStageDone FNV_DLC04FF03 90 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF03_willBrewAgain == 1 | FNV_DLC04FF03 stage 90: the route
+unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_willBrewAgain == 1 | check run setpqv FNV_DLC04FF03 willBrewAgain 1 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03_willBrewAgain == 1 | check run set TES4QVar_DLC04FF03_willBrewAgain to 1 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF03a_batchActive == 0 | FNV_DLC04FF03 stage 90: the route
+unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batchActive == 0 | check run setpqv FNV_DLC04FF03a batchActive 0 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batchActive == 0 | check run set TES4QVar_DLC04FF03a_batchActive to 0 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF03a_fruitDone == 0 | FNV_DLC04FF03 stage 90: the route
+unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_fruitDone == 0 | check run setpqv FNV_DLC04FF03a fruitDone 0 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_fruitDone == 0 | check run set TES4QVar_DLC04FF03a_fruitDone to 0 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF03a_batteriesDone == 0 | FNV_DLC04FF03 stage 90: the route
+unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batteriesDone == 0 | check run setpqv FNV_DLC04FF03a batteriesDone 0 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batteriesDone == 0 | check run set TES4QVar_DLC04FF03a_batteriesDone to 0 | FNV_DLC04FF03 stage 90: the route
 unless GetStageDone FNV_DLC04FF03 90 == 1 | check run player.moveto {PointLookout.esm:01003F6F} | FNV_DLC04FF03 stage 90: talk 1 with Marguerite
 unless GetStageDone FNV_DLC04FF03 90 == 1 | check wait 5 | FNV_DLC04FF03 stage 90: talk 1 with Marguerite
@@ -64,6 +69,7 @@ unless GetStageDone FNV_DLC04FF03 101 == 1 | unless GetGlobalValue TES4QVar_DLC0
 unless GetStageDone FNV_DLC04FF03 101 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batchActive == 1 | check heard 60 Marguerite 0100B466 | FNV_DLC04FF03 stage 101: talk 1 with Marguerite
 unless GetStageDone FNV_DLC04FF03 101 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batchActive == 1 | check bye | FNV_DLC04FF03 stage 101: talk 1 with Marguerite
 unless GetStageDone FNV_DLC04FF03 101 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF03a_batchActive == 1 | FNV_DLC04FF03 stage 101: the route
+unless GetStageDone FNV_DLC04FF03 101 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batchActive == 1 | check run setpqv FNV_DLC04FF03a batchActive 1 | FNV_DLC04FF03 stage 101: the route
 unless GetStageDone FNV_DLC04FF03 101 == 1 | unless GetGlobalValue TES4QVar_DLC04FF03a_batchActive == 1 | check run set TES4QVar_DLC04FF03a_batchActive to 1 | FNV_DLC04FF03 stage 101: the route
 unless GetStageDone FNV_DLC04FF03 101 == 1 | check run player.moveto {PointLookout.esm:01003F6F} | FNV_DLC04FF03 stage 101: talk 2 with Marguerite
 unless GetStageDone FNV_DLC04FF03 101 == 1 | check wait 5 | FNV_DLC04FF03 stage 101: talk 2 with Marguerite

@@ -53,6 +53,7 @@ check errors | FNV_MS12 stages set again
 # stage 100 else talk: info 0001FBC7
 # stage 100 else talk: info 0001FBD5
 unless GetStageDone FNV_MS12 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS12_GhoulsOk == 0 | FNV_MS12 stage 100: the route
+unless GetStageDone FNV_MS12 100 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 0 | check run setpqv FNV_MS12 GhoulsOk 0 | FNV_MS12 stage 100: the route
 unless GetStageDone FNV_MS12 100 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 0 | check run set TES4QVar_MS12_GhoulsOk to 0 | FNV_MS12 stage 100: the route
 unless GetStageDone FNV_MS12 100 == 1 | check run player.moveto {Fallout3.esm:0001F983} | FNV_MS12 stage 100: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 100 == 1 | check wait 5 | FNV_MS12 stage 100: talk 1 with Roy Phillips
@@ -74,10 +75,13 @@ check errors | FNV_MS12 stage 120
 # stage 200 route talk: info 0001FBD8
 # stage 200 else talk: info 000031DA
 # stage 200 else talk: info 0001FBD3
+unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_FeralsReleased >= 1 | check run setpqv FNV_MS12 FeralsReleased 1 | FNV_MS12 stage 200: the route
 unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_FeralsReleased >= 1 | check run set TES4QVar_MS12_FeralsReleased to 1 | FNV_MS12 stage 200: the route
+unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_countGhoulsDead >= 3 | check run setpqv FNV_MS12 countGhoulsDead 3 | FNV_MS12 stage 200: the route
 unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_countGhoulsDead >= 3 | check run set TES4QVar_MS12_countGhoulsDead to 3 | FNV_MS12 stage 200: the route
 unless GetStageDone FNV_MS12 200 == 1 | unless GetStageDone FNV_MS12 100 == 1 | check run setstage FNV_MS12 100 | FNV_MS12 stage 200: the route
 unless GetStageDone FNV_MS12 200 == 1 | check until 10 GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | FNV_MS12 stage 200: the route
+unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | check run setpqv FNV_MS12 GhoulsOk 1 | FNV_MS12 stage 200: the route
 unless GetStageDone FNV_MS12 200 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | check run set TES4QVar_MS12_GhoulsOk to 1 | FNV_MS12 stage 200: the route
 unless GetStageDone FNV_MS12 200 == 1 | check run player.moveto {Fallout3.esm:0001F983} | FNV_MS12 stage 200: talk 1 with Roy Phillips
 unless GetStageDone FNV_MS12 200 == 1 | check wait 5 | FNV_MS12 stage 200: talk 1 with Roy Phillips
@@ -101,9 +105,11 @@ check errors | FNV_MS12 stage 200
 # stage 250 route talk: info 000031DA
 # stage 250 else talk: info 0001FBD3
 # stage 250 else wait: quest script MS12QuestScript
+unless GetStageDone FNV_MS12 250 == 1 | unless GetGlobalValue TES4QVar_MS12_countGhoulsDead >= 3 | check run setpqv FNV_MS12 countGhoulsDead 3 | FNV_MS12 stage 250: the route
 unless GetStageDone FNV_MS12 250 == 1 | unless GetGlobalValue TES4QVar_MS12_countGhoulsDead >= 3 | check run set TES4QVar_MS12_countGhoulsDead to 3 | FNV_MS12 stage 250: the route
 unless GetStageDone FNV_MS12 250 == 1 | unless GetStageDone FNV_MS12 100 == 1 | check run setstage FNV_MS12 100 | FNV_MS12 stage 250: the route
 unless GetStageDone FNV_MS12 250 == 1 | check until 10 GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | FNV_MS12 stage 250: the route
+unless GetStageDone FNV_MS12 250 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | check run setpqv FNV_MS12 GhoulsOk 1 | FNV_MS12 stage 250: the route
 unless GetStageDone FNV_MS12 250 == 1 | unless GetGlobalValue TES4QVar_MS12_GhoulsOk == 1 | check run set TES4QVar_MS12_GhoulsOk to 1 | FNV_MS12 stage 250: the route
 unless GetStageDone FNV_MS12 250 == 1 | check run player.moveto {Fallout3.esm:00020680} | FNV_MS12 stage 250: talk 1 with Chief Gustavo
 unless GetStageDone FNV_MS12 250 == 1 | check wait 5 | FNV_MS12 stage 250: talk 1 with Chief Gustavo

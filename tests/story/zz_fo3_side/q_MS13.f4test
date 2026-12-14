@@ -19,6 +19,7 @@ unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_player
 unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check heard 60 Grouse 0008C761 | FNV_MS13 stage 1: talk 1 with Grouse
 unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check bye | FNV_MS13 stage 1: talk 1 with Grouse
 unless GetStageDone FNV_MS13 1 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_playerRefused == 10 | FNV_MS13 stage 1: the route
+unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check run setpqv FNV_MS13 playerRefused 10 | FNV_MS13 stage 1: the route
 unless GetStageDone FNV_MS13 1 == 1 | unless GetGlobalValue TES4QVar_MS13_playerRefused == 10 | check run set TES4QVar_MS13_playerRefused to 10 | FNV_MS13 stage 1: the route
 unless GetStageDone FNV_MS13 1 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 1: talk 2 with Grouse
 unless GetStageDone FNV_MS13 1 == 1 | check wait 5 | FNV_MS13 stage 1: talk 2 with Grouse
@@ -34,6 +35,7 @@ check until 10 GetStageDone FNV_MS13 1 == 1 | FNV_MS13 stage 1
 check errors | FNV_MS13 stage 1
 # stage 10 route talk: info 0001DC3B
 unless GetStageDone FNV_MS13 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_ArkansasArrived == 1 | FNV_MS13 stage 10: the route
+unless GetStageDone FNV_MS13 10 == 1 | unless GetGlobalValue TES4QVar_MS13_ArkansasArrived == 1 | check run setpqv FNV_MS13 ArkansasArrived 1 | FNV_MS13 stage 10: the route
 unless GetStageDone FNV_MS13 10 == 1 | unless GetGlobalValue TES4QVar_MS13_ArkansasArrived == 1 | check run set TES4QVar_MS13_ArkansasArrived to 1 | FNV_MS13 stage 10: the route
 unless GetStageDone FNV_MS13 10 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 10: talk 1 with Grouse
 unless GetStageDone FNV_MS13 10 == 1 | check wait 5 | FNV_MS13 stage 10: talk 1 with Grouse
@@ -61,6 +63,7 @@ check until 10 GetStageDone FNV_MS13 15 == 1 | FNV_MS13 stage 15
 check errors | FNV_MS13 stage 15
 # stage 20 route talk: info 00022FD0
 unless GetStageDone FNV_MS13 20 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_SusanArrived == 1 | FNV_MS13 stage 20: the route
+unless GetStageDone FNV_MS13 20 == 1 | unless GetGlobalValue TES4QVar_MS13_SusanArrived == 1 | check run setpqv FNV_MS13 SusanArrived 1 | FNV_MS13 stage 20: the route
 unless GetStageDone FNV_MS13 20 == 1 | unless GetGlobalValue TES4QVar_MS13_SusanArrived == 1 | check run set TES4QVar_MS13_SusanArrived to 1 | FNV_MS13 stage 20: the route
 unless GetStageDone FNV_MS13 20 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 20: talk 1 with Grouse
 unless GetStageDone FNV_MS13 20 == 1 | check wait 5 | FNV_MS13 stage 20: talk 1 with Grouse
@@ -88,6 +91,7 @@ check until 10 GetStageDone FNV_MS13 25 == 1 | FNV_MS13 stage 25
 check errors | FNV_MS13 stage 25
 # stage 30 route talk: info 00022FCF
 unless GetStageDone FNV_MS13 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_RedArrived == 1 | FNV_MS13 stage 30: the route
+unless GetStageDone FNV_MS13 30 == 1 | unless GetGlobalValue TES4QVar_MS13_RedArrived == 1 | check run setpqv FNV_MS13 RedArrived 1 | FNV_MS13 stage 30: the route
 unless GetStageDone FNV_MS13 30 == 1 | unless GetGlobalValue TES4QVar_MS13_RedArrived == 1 | check run set TES4QVar_MS13_RedArrived to 1 | FNV_MS13 stage 30: the route
 unless GetStageDone FNV_MS13 30 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 30: talk 1 with Grouse
 unless GetStageDone FNV_MS13 30 == 1 | check wait 5 | FNV_MS13 stage 30: talk 1 with Grouse
@@ -115,6 +119,7 @@ check until 10 GetStageDone FNV_MS13 35 == 1 | FNV_MS13 stage 35
 check errors | FNV_MS13 stage 35
 # stage 40 route talk: info 00022FCE
 unless GetStageDone FNV_MS13 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS13_FlakArrived == 1 | FNV_MS13 stage 40: the route
+unless GetStageDone FNV_MS13 40 == 1 | unless GetGlobalValue TES4QVar_MS13_FlakArrived == 1 | check run setpqv FNV_MS13 FlakArrived 1 | FNV_MS13 stage 40: the route
 unless GetStageDone FNV_MS13 40 == 1 | unless GetGlobalValue TES4QVar_MS13_FlakArrived == 1 | check run set TES4QVar_MS13_FlakArrived to 1 | FNV_MS13 stage 40: the route
 unless GetStageDone FNV_MS13 40 == 1 | check run player.moveto {Fallout3.esm:00033174} | FNV_MS13 stage 40: talk 1 with Grouse
 unless GetStageDone FNV_MS13 40 == 1 | check wait 5 | FNV_MS13 stage 40: talk 1 with Grouse

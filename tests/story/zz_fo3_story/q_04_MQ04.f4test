@@ -49,8 +49,10 @@ unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadIn
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check heard 60 Betty 000269DD | FNV_MQ04 stage 15: talk 1 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check bye | FNV_MQ04 stage 15: talk 1 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | FNV_MQ04 stage 15: the route
+unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check run setpqv FNV_MQ04 DadInfo 1 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 1 | check run set TES4QVar_MQ04_DadInfo to 1 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_DadInfo == 0 | FNV_MQ04 stage 15: the route
+unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 0 | check run setpqv FNV_MQ04 DadInfo 0 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | unless GetGlobalValue TES4QVar_MQ04_DadInfo == 0 | check run set TES4QVar_MQ04_DadInfo to 0 | FNV_MQ04 stage 15: the route
 unless GetStageDone FNV_MQ04 15 == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 15: talk 2 with Betty
 unless GetStageDone FNV_MQ04 15 == 1 | check wait 5 | FNV_MQ04 stage 15: talk 2 with Betty
@@ -91,10 +93,13 @@ unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_Betty
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check heard 60 Betty 00025973,00026191 | FNV_MQ04 stage 25: talk 1 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check bye | FNV_MQ04 stage 25: talk 1 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_Task1 == 1 | FNV_MQ04 stage 25: the route
+unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task1 == 1 | check run setpqv FNV_MQ04 Task1 1 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task1 == 1 | check run set TES4QVar_MQ04_Task1 to 1 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_Task1Complete == 5 | FNV_MQ04 stage 25: the route
+unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task1Complete == 5 | check run setpqv FNV_MQ04 Task1Complete 5 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task1Complete == 5 | check run set TES4QVar_MQ04_Task1Complete to 5 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | FNV_MQ04 stage 25: the route
+unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run setpqv FNV_MQ04 BettyRefuse 1 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run set TES4QVar_MQ04_BettyRefuse to 1 | FNV_MQ04 stage 25: the route
 unless GetStageDone FNV_MQ04 25 == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 25: talk 2 with Betty
 unless GetStageDone FNV_MQ04 25 == 1 | check wait 5 | FNV_MQ04 stage 25: talk 2 with Betty
@@ -132,8 +137,10 @@ unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Betty
 unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check heard 60 Betty 00025973,00026191 | FNV_MQ04 stage 35: talk 2 with Betty
 unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check bye | FNV_MQ04 stage 35: talk 2 with Betty
 unless GetStageDone FNV_MQ04 35 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | FNV_MQ04 stage 35: the route
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check run setpqv FNV_MQ04 Task2Complete 4 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task2Complete == 4 | check run set TES4QVar_MQ04_Task2Complete to 4 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | FNV_MQ04 stage 35: the route
+unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run setpqv FNV_MQ04 BettyRefuse 1 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | unless GetGlobalValue TES4QVar_MQ04_BettyRefuse == 1 | check run set TES4QVar_MQ04_BettyRefuse to 1 | FNV_MQ04 stage 35: the route
 unless GetStageDone FNV_MQ04 35 == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 35: talk 3 with Betty
 unless GetStageDone FNV_MQ04 35 == 1 | check wait 5 | FNV_MQ04 stage 35: talk 3 with Betty
@@ -156,6 +163,7 @@ check errors | FNV_MQ04 stage 40
 # stage 45 else talk: info 00028698
 # stage 45 else talk: info 0002C231
 unless GetStageDone FNV_MQ04 45 == 1 | check until 10 GetGlobalValue TES4QVar_MQ04_Task3Complete == 1 | FNV_MQ04 stage 45: the route
+unless GetStageDone FNV_MQ04 45 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task3Complete == 1 | check run setpqv FNV_MQ04 Task3Complete 1 | FNV_MQ04 stage 45: the route
 unless GetStageDone FNV_MQ04 45 == 1 | unless GetGlobalValue TES4QVar_MQ04_Task3Complete == 1 | check run set TES4QVar_MQ04_Task3Complete to 1 | FNV_MQ04 stage 45: the route
 unless GetStageDone FNV_MQ04 45 == 1 | check run player.moveto {Fallout3.esm:00025098} | FNV_MQ04 stage 45: talk 1 with Betty
 unless GetStageDone FNV_MQ04 45 == 1 | check wait 5 | FNV_MQ04 stage 45: talk 1 with Betty

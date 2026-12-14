@@ -17,6 +17,7 @@ unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTal
 unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check heard 60 Abraham Washington 0001D5BB | FNV_MS15 stage 10: talk 1 with Abraham Washington
 unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check bye | FNV_MS15 stage 10: talk 1 with Abraham Washington
 unless GetStageDone FNV_MS15 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS15_WeTalked == 1 | FNV_MS15 stage 10: the route
+unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check run setpqv FNV_MS15 WeTalked 1 | FNV_MS15 stage 10: the route
 unless GetStageDone FNV_MS15 10 == 1 | unless GetGlobalValue TES4QVar_MS15_WeTalked == 1 | check run set TES4QVar_MS15_WeTalked to 1 | FNV_MS15 stage 10: the route
 unless GetStageDone FNV_MS15 10 == 1 | check run player.moveto {Fallout3.esm:0001E769} | FNV_MS15 stage 10: talk 2 with Abraham Washington
 unless GetStageDone FNV_MS15 10 == 1 | check wait 5 | FNV_MS15 stage 10: talk 2 with Abraham Washington
@@ -65,6 +66,7 @@ unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_Sydn
 unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check heard 60 Sydney 0001D5C7,0001D5CD | FNV_MS15 stage 100: talk 1 with Sydney
 unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 1 | check bye | FNV_MS15 stage 100: talk 1 with Sydney
 unless GetStageDone FNV_MS15 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS15_SydneyJoin == 2 | FNV_MS15 stage 100: the route
+unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 2 | check run setpqv FNV_MS15 SydneyJoin 2 | FNV_MS15 stage 100: the route
 unless GetStageDone FNV_MS15 100 == 1 | unless GetGlobalValue TES4QVar_MS15_SydneyJoin == 2 | check run set TES4QVar_MS15_SydneyJoin to 2 | FNV_MS15 stage 100: the route
 unless GetStageDone FNV_MS15 100 == 1 | check run player.moveto {Fallout3.esm:0001E769} | FNV_MS15 stage 100: talk 2 with Abraham Washington
 unless GetStageDone FNV_MS15 100 == 1 | check wait 5 | FNV_MS15 stage 100: talk 2 with Abraham Washington

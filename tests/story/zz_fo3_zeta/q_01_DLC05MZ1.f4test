@@ -15,8 +15,10 @@ check errors | FNV_DLC05MZ1 stage 10
 # stage 20 route talk: info 010039A9
 # stage 20 else talk: info 01002930
 unless GetStageDone FNV_DLC05MZ1 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1ClawFlag == -1 | FNV_DLC05MZ1 stage 20: the route
+unless GetStageDone FNV_DLC05MZ1 20 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1ClawFlag == -1 | check run setpqv FNV_DLC05MZ1 DLC05MZ1ClawFlag -1 | FNV_DLC05MZ1 stage 20: the route
 unless GetStageDone FNV_DLC05MZ1 20 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1ClawFlag == -1 | check run set TES4QVar_DLC05MZ1_DLC05MZ1ClawFlag to -1 | FNV_DLC05MZ1 stage 20: the route
 unless GetStageDone FNV_DLC05MZ1 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SomahName == 0 | FNV_DLC05MZ1 stage 20: the route
+unless GetStageDone FNV_DLC05MZ1 20 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SomahName == 0 | check run setpqv FNV_DLC05MZ1 DLC05MZ1SomahName 0 | FNV_DLC05MZ1 stage 20: the route
 unless GetStageDone FNV_DLC05MZ1 20 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SomahName == 0 | check run set TES4QVar_DLC05MZ1_DLC05MZ1SomahName to 0 | FNV_DLC05MZ1 stage 20: the route
 unless GetStageDone FNV_DLC05MZ1 20 == 1 | check run player.moveto {Zeta.esm:01000988} | FNV_DLC05MZ1 stage 20: talk 1 with Somah
 unless GetStageDone FNV_DLC05MZ1 20 == 1 | check wait 5 | FNV_DLC05MZ1 stage 20: talk 1 with Somah
@@ -51,6 +53,7 @@ check errors | FNV_DLC05MZ1 stage 40
 # stage 50 route talk: info 01006DE1
 # stage 50 else talk: info 01006DDF
 # stage 50 else talk: info 01006DE0
+unless GetStageDone FNV_DLC05MZ1 50 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyDoor >= 4 | check run setpqv FNV_DLC05MZ1 DLC05MZ1SallyDoor 4 | FNV_DLC05MZ1 stage 50: the route
 unless GetStageDone FNV_DLC05MZ1 50 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyDoor >= 4 | check run set TES4QVar_DLC05MZ1_DLC05MZ1SallyDoor to 4 | FNV_DLC05MZ1 stage 50: the route
 unless GetStageDone FNV_DLC05MZ1 50 == 1 | check run player.moveto {Zeta.esm:01000987} | FNV_DLC05MZ1 stage 50: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ1 50 == 1 | check wait 5 | FNV_DLC05MZ1 stage 50: talk 1 with Sally
@@ -75,6 +78,7 @@ unless GetStageDone FNV_DLC05MZ1 200 == 1 | unless GetGlobalValue TES4QVar_DLC05
 unless GetStageDone FNV_DLC05MZ1 200 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyCoreUpdate == 3 | check heard 60 Sally 01007063,01007061 | FNV_DLC05MZ1 stage 200: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ1 200 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyCoreUpdate == 3 | check bye | FNV_DLC05MZ1 stage 200: talk 1 with Sally
 unless GetStageDone FNV_DLC05MZ1 200 == 1 | check until 10 GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyCoreUpdate == 3 | FNV_DLC05MZ1 stage 200: the route
+unless GetStageDone FNV_DLC05MZ1 200 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyCoreUpdate == 3 | check run setpqv FNV_DLC05MZ1 DLC05MZ1SallyCoreUpdate 3 | FNV_DLC05MZ1 stage 200: the route
 unless GetStageDone FNV_DLC05MZ1 200 == 1 | unless GetGlobalValue TES4QVar_DLC05MZ1_DLC05MZ1SallyCoreUpdate == 3 | check run set TES4QVar_DLC05MZ1_DLC05MZ1SallyCoreUpdate to 3 | FNV_DLC05MZ1 stage 200: the route
 unless GetStageDone FNV_DLC05MZ1 200 == 1 | check run player.moveto {Zeta.esm:01000987} | FNV_DLC05MZ1 stage 200: talk 2 with Sally
 unless GetStageDone FNV_DLC05MZ1 200 == 1 | check wait 5 | FNV_DLC05MZ1 stage 200: talk 2 with Sally

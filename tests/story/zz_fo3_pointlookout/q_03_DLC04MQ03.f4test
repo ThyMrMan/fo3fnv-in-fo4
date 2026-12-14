@@ -106,6 +106,7 @@ check errors | FNV_DLC04MQ03 stage 155
 # stage 200 route talk: info 0100AE4B
 # stage 200 else talk: info 0100AE37
 unless GetStageDone FNV_DLC04MQ03 200 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04MQ03_BrainResponse == 1 | FNV_DLC04MQ03 stage 200: the route
+unless GetStageDone FNV_DLC04MQ03 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ03_BrainResponse == 1 | check run setpqv FNV_DLC04MQ03 BrainResponse 1 | FNV_DLC04MQ03 stage 200: the route
 unless GetStageDone FNV_DLC04MQ03 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ03_BrainResponse == 1 | check run set TES4QVar_DLC04MQ03_BrainResponse to 1 | FNV_DLC04MQ03 stage 200: the route
 unless GetStageDone FNV_DLC04MQ03 200 == 1 | check run player.moveto {PointLookout.esm:0100A861} | FNV_DLC04MQ03 stage 200: talk 1 with 0100A861
 unless GetStageDone FNV_DLC04MQ03 200 == 1 | check wait 5 | FNV_DLC04MQ03 stage 200: talk 1 with 0100A861
