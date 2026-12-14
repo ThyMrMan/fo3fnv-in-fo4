@@ -112,7 +112,7 @@ Scratch census of `export/<plugin>/RCPE.txt`, `RCCT.txt`, `SCPT.txt`,
   recipes.
 - **Conditions:** FalloutNV.esm 25 recipes, `HasPerk` 17 (Hand Loader,
   Junk Rounds, Vigilant Recycler...), `GetHasNote` 9. DLC conditions as in
-  the [gaps](#today). No recipe tests Hardcore: Hardcore changes no bench
+  the gaps. No recipe tests Hardcore: Hardcore changes no bench
   or recipe, only what the made items do ([Hardcore](fo4_hardcore.md)).
 - **Stations:** every one is an activator whose script calls
   `ShowRecipeMenu <category>`. FalloutNV.esm: `WorkBench` (41 placed),

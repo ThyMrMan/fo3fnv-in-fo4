@@ -190,7 +190,7 @@ extends ObjectReference. `ScriptConverter._cast` now uses `self_as_actor()`
 
 Checked on the full corpus (scratch output, not `temp/fo4_scripts`):
 
-- **Compile** (`tools/script/compile_papyrus.py --game fallout4`): 16 of 17,482
+- **Compile** (`tools/script/compile_papyrus.py`): 16 of 17,482
   scripts fail, down from 17. All 16 are older error kinds (native-only events,
   an Enchantment cast).
 - **Blast radius:** 445 scripts change. Every changed line is one of the calls

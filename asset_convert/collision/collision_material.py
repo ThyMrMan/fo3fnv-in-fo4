@@ -42,54 +42,9 @@ OB_TO_SK_MATERIAL = {
 }
 
 
-def set_havok_material(hm, value):
-    """Write `value` raw into every material item of a HavokMaterial.
-
-    See: docs/commentary/asset_convert_collision.md#havok-material-crc
-    """
-    for it in getattr(hm, '_items', []):
-        if it.__class__.__name__.endswith('HavokMaterial'):
-            it._value = int(value)
-
-
 def get_havok_material(hm):
     """Return the raw material int stored in a HavokMaterial struct."""
     for it in getattr(hm, '_items', []):
         if it.__class__.__name__.endswith('HavokMaterial'):
             return int(it.get_value())
     return 0
-
-
-def convert_materials(shape, _seen=None):
-    """Recursively map Oblivion material enums to Skyrim CRC values.
-
-    Idempotent: a value over 31 is already a CRC and is left alone.
-    See: docs/commentary/asset_convert_collision.md#havok-material-crc
-    """
-    if shape is None:
-        return
-    if _seen is None:
-        _seen = set()
-    if id(shape) in _seen:
-        return
-    _seen.add(id(shape))
-
-    hm = getattr(shape, 'material', None)
-    if hm is not None and hasattr(hm, '_items'):
-        cur = get_havok_material(hm)
-        if 0 <= cur <= 31:
-            set_havok_material(hm, OB_TO_SK_MATERIAL.get(cur, 3741512247))
-
-    for attr in ('shape',):
-        convert_materials(getattr(shape, attr, None), _seen)
-    for list_attr in ('sub_shapes',):
-        subs = getattr(shape, list_attr, None)
-        if subs is not None:
-            for s in subs:
-                convert_materials(s, _seen)
-    data = getattr(shape, 'data', None)
-    if data is not None:
-        subs = getattr(data, 'sub_shapes', None)
-        if subs is not None:
-            for s in subs:
-                convert_materials(s, _seen)

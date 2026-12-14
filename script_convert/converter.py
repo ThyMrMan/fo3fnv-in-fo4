@@ -553,7 +553,6 @@ class ScriptConverter:
         return [_script.fragment_local(self, v) for v in tree.variables] + body
 
 
-
     def get_cell_family_helpers(self) -> list:
         """Helper functions for the GetInCell families used so far.
 
@@ -1230,8 +1229,6 @@ class ScriptConverter:
     # -----------------------------------------------------------------------
 
 
-
-
     # The condition under which a placed reference's TES4 `begin GameMode` body
     # would run, used at every site that arms the OnUpdate poll for an
     # object/actor script.
@@ -1406,8 +1403,6 @@ class ScriptConverter:
         return consumes
 
 
-
-
     #: Statement kinds the node path owns.  Everything else -- the OBSE
     #: ref-walk, `foreach`, an array element write -- still needs converter
     #: state the tree does not carry, so it falls through to the chain.
@@ -1523,7 +1518,6 @@ class ScriptConverter:
         r'GetItemInSlot|GetCombatTarget)\s*\(', re.IGNORECASE)
 
 
-
     def _convert_ref(self, name: str, extends: str, as_receiver: bool = False) -> str:
         """Convert an Oblivion reference name to Papyrus.
 
@@ -1616,7 +1610,6 @@ class ScriptConverter:
         if n >= len(nodes):
             return default
         return _expr.emit(self, nodes[n], extends)
-
 
 
     # Actor values that TES4 stores on a 0-100 scale but TES5 defines as a small
@@ -2322,28 +2315,6 @@ class ScriptConverter:
             # If there are more quoted strings (button labels), strip them
             return first_str
         return f'"{s}"'
-
-
-
-
-_ONACTIVATE_BLOCK_RE = re.compile(
-    r'^[ \t]*begin[ \t]+onactivate\b[^\r\n]*\r?\n(.*?)^[ \t]*end\b',
-    re.IGNORECASE | re.MULTILINE | re.DOTALL)
-
-
-def sctx_onactivate_consumes(sctx: str) -> bool:
-    """True when a raw TES4 script source has a consuming OnActivate block.
-
-    Text-level twin of ScriptConverter._onactivate_consumes for callers that
-    hold the SCTX source rather than parsed blocks (tes5_import uses it to
-    spot barrier doors whose lock level must stay AI-passable).  A script
-    with no OnActivate block at all consumes nothing.
-    """
-    blocks = [('onactivate', '', m.group(1).splitlines())
-              for m in _ONACTIVATE_BLOCK_RE.finditer(sctx or '')]
-    if not blocks:
-        return False
-    return ScriptConverter._onactivate_consumes(blocks)
 
 
 # ---------------------------------------------------------------------------

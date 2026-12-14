@@ -1,6 +1,6 @@
 # Character rules: a converted game's leveling for the player
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim leveling under a converted game's rules), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `character_rules/scripts/source/TES4Rules_Main.psc`,
 `TES4Rules_Player.psc`, `TES4Rules_SkillEvent.psc`, the `FalloutRules_*.psc`

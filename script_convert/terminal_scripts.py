@@ -103,8 +103,3 @@ def terminal_psc(menus: list, xref) -> str:
     for k, body in sorted(bodies.items()):
         out += [f'Function TES4Item{k}()'] + body + ['EndFunction', '']
     return '\n'.join(out + conv.get_cell_family_helpers())
-
-
-def terminal_property_refs(menus: list, xref) -> dict:
-    """{property: Papyrus type} the terminal's script declares from its item scripts."""
-    return dict(_convert_items(menus, xref)[0].sc.property_refs)

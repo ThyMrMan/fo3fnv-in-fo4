@@ -1,27 +1,22 @@
 # docs/ — where documentation goes
 
 > **Some docs here are inherited.** This repo (FO3/FNV → Fallout 4) was copied
-> from an Oblivion/Morrowind → Skyrim converter. A row marked **Skyrim
-> (inherited)** explains code from it that is still here, and goes when that
-> code does ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)). Some
-> of these also name `game_bridge/`, `TESGameSelect/`, `character_rules/`,
-> `external/openmw/` or a Skyrim runtime under `tes_runtime/`; those are gone,
-> and the tag [`skyrim-last`](https://github.com/ThyMrMan/fo3fnv-in-fo4/tree/skyrim-last)
-> is the last commit with them.
-> **Partly Skyrim (inherited)** marks a doc about code the Fallout 4 path uses
-> too, and its banner says which parts still apply. Unmarked docs describe
-> Fallout 4 or shared code. Status is in [fork/ROADMAP.md](fork/ROADMAP.md).
+> from an Oblivion/Morrowind → Skyrim converter. That converter is gone; the
+> tag [`skyrim-pipeline-last`](https://github.com/ThyMrMan/fo3fnv-in-fo4/tree/skyrim-pipeline-last)
+> is the last commit with it and its docs. A row marked **Inherited** explains
+> shared code the Fallout 4 build still uses, so it may use Skyrim names and
+> Oblivion examples and name modules that are gone. Unmarked docs describe
+> Fallout 4. Status is in [fork/ROADMAP.md](fork/ROADMAP.md).
 
 Sorted by KIND, not by subject: the big files all span several subjects, but an
 agent always knows which KIND it just produced.
 
 ## Where does my new document go?
 
-1. Not prose (image, icon, data table)? → `assets/`
-2. Describes a format or contract that exists independent of our code? → `reference/`
-3. Describes work not yet done? → `plans/`, with `Status: PLAN` on line 2
-4. A dated count over a corpus? → `audits/`
-5. Explains code that EXISTS? → `commentary/`, named `<package>_<subsystem>.md`
+1. Describes a format or contract that exists independent of our code? → `reference/`
+2. Describes work not yet done? → `plans/`, with `Status: PLAN` on line 2
+3. A dated count over a corpus? → `audits/`
+4. Explains code that EXISTS? → `commentary/`, named `<package>_<subsystem>.md`
 
 **Naming:** `lower_snake_case.md`, named for its SUBJECT only. No ALLCAPS, no
 `Title_Case`, no dates, and **no kind suffix** — the folder already states the
@@ -42,9 +37,7 @@ What a format or contract IS. Stable; no dates, no status.
 
 | Doc | Covers |
 |---|---|
-| [address_library_formats.md](reference/address_library_formats.md) | **Skyrim (inherited).** Address Library database formats 1/2/5, and why VR resolves by signature |
-| [creature_race_equivalence.md](reference/creature_race_equivalence.md) | **Skyrim (inherited).** Skyrim ↔ Oblivion Creature Equivalence Map |
-| [dialogue_engine_contracts.md](reference/dialogue_engine_contracts.md) | **Skyrim (inherited).** Dialogue contracts read out of SkyrimSE.exe |
+| [address_library_formats.md](reference/address_library_formats.md) | **Inherited.** Address Library database formats 1/2/5, and why VR resolves by signature |
 | [fallout_ai_packages.md](reference/fallout_ai_packages.md) | AI packages in FO3/FNV against Fallout 4: when a package is picked, which one, the flags, start and end, interrupts, the fallback; what our converter does |
 | [fallout_crime_and_aggression.md](reference/fallout_crime_and_aggression.md) | Crime, alarms and aggression in FO3/FNV against Fallout 4: who commits and witnesses, karma, reputation and hostility, friendly fire, who attacks on sight, aggro radii; what our converter does |
 | [fallout_detection.md](reference/fallout_detection.md) | Sneak and detection in FO3/FNV against Fallout 4: the loop, the score, what detection starts and what reads it; what our converter does |
@@ -91,18 +84,13 @@ What a format or contract IS. Stable; no dates, no status.
 | [fallout_challenges.md](reference/fallout_challenges.md) | FNV challenges (CHAL): types, what each engine event counts, filters and rewards, a 184-record census, and which ones our build never counts |
 | [fallout_music.md](reference/fallout_music.md) | Music types, media location controllers and sets, combat music triggers, day and night, cell and worldspace music in FO3/FNV against Fallout 4; what our converter does |
 | [fallout_weather.md](reference/fallout_weather.md) | Weather picks, volatility and transitions, climate and region lists, weather classes and script overrides in FO3/FNV against Fallout 4 and its rad storms; what our converter does |
-| [inherited_converter_rules.md](reference/inherited_converter_rules.md) | **Skyrim (inherited).** Working rules for the Skyrim converter, moved out of CLAUDE.md: game modes, build stages, installs, sources, assets, the navmesh cache, upstream PRs |
-| [morrowind_dialogue_format.md](reference/morrowind_dialogue_format.md) | **Skyrim (inherited).** TES3 DIAL/INFO export vocabulary the Morrowind runtime reads |
-| [navmesh_engine_contracts.md](reference/navmesh_engine_contracts.md) | **Partly Skyrim (inherited).** How the pathfinder reads NVNM: neighbour slots, point lookup, lookup grid, clearance |
-| [package_ai_contracts.md](reference/package_ai_contracts.md) | **Skyrim (inherited).** PACK / AI Package & CTDA Engine Contracts |
-| [pipeline.md](reference/pipeline.md) | **Partly Skyrim (inherited).** Pipeline Reference — orchestration, caching, layout, export format |
+| [navmesh_engine_contracts.md](reference/navmesh_engine_contracts.md) | **Inherited.** How the pathfinder reads NVNM: neighbour slots, point lookup, lookup grid, clearance |
+| [pipeline.md](reference/pipeline.md) | The export: its commands, where plugins are found, the text format, the `export/` folders |
 | [python_tools.md](reference/python_tools.md) | Python Tools Reference |
-| [record_mapping.md](reference/record_mapping.md) | **Skyrim (inherited).** TES4 → TES5 Record Mapping Reference |
-| [script_convert_architecture.md](reference/script_convert_architecture.md) | **Partly Skyrim (inherited).** `script_convert/` architecture — read this BEFORE writing any code here |
-| [swf_as2_bytecode.md](reference/swf_as2_bytecode.md) | **Skyrim (inherited).** SWF tag stream and AVM1 actions; how to trace a UI data path |
-| [tes5_import_architecture.md](reference/tes5_import_architecture.md) | **Partly Skyrim (inherited).** `tes5_import/` architecture — read this BEFORE writing any code here |
-| [tes5_binary_format.md](reference/tes5_binary_format.md) | **Partly Skyrim (inherited).** Skyrim SE (TES5/SSE) Binary File Format — Exact Layout |
-| [tes_runtime_fragments.md](reference/tes_runtime_fragments.md) | **Skyrim (inherited).** CreatureRuntime animation cache fragments — the schema any mod emits |
+| [script_convert_architecture.md](reference/script_convert_architecture.md) | **Inherited.** `script_convert/` architecture — read this BEFORE writing any code here |
+| [swf_as2_bytecode.md](reference/swf_as2_bytecode.md) | **Inherited.** SWF tag stream and AVM1 actions; how to trace a UI data path |
+| [tes5_binary_format.md](reference/tes5_binary_format.md) | **Inherited.** Skyrim SE (TES5/SSE) Binary File Format — Exact Layout |
+| [tes_runtime_fragments.md](reference/tes_runtime_fragments.md) | **Inherited.** CreatureRuntime animation cache fragments — the schema any mod emits |
 
 ## `commentary/`
 
@@ -110,56 +98,46 @@ Why the SHIPPED code is the way it is. Named after the code it explains; opens w
 
 | Doc | Covers |
 |---|---|
-| [asset_convert_animation.md](commentary/asset_convert_animation.md) | **Partly Skyrim (inherited).** asset_convert/havok/hkx_anim.py — animation and behaviour graphs |
-| [asset_convert_armor.md](commentary/asset_convert_armor.md) | **Skyrim (inherited).** asset_convert/character/body_wrap.py — worn armor, skin and fitting |
-| [asset_convert_audio.md](commentary/asset_convert_audio.md) | **Partly Skyrim (inherited).** asset_convert/audio/audio_converter.py - sound and music |
-| [asset_convert_bsa.md](commentary/asset_convert_bsa.md) | **Skyrim (inherited).** asset_convert/sources/bsa_pack.py — BSA packing and staging |
-| [asset_convert_collision.md](commentary/asset_convert_collision.md) | **Partly Skyrim (inherited).** asset_convert/collision/collision.py — Havok collision |
-| [asset_convert_creature.md](commentary/asset_convert_creature.md) | **Skyrim (inherited).** asset_convert/havok/creature_pipeline.py - creature conversion |
-| [asset_convert_facegen.md](commentary/asset_convert_facegen.md) | **Skyrim (inherited).** asset_convert/character/facegen_tri.py - faces, skin tone and tints |
-| [asset_convert_falloutnv.md](commentary/asset_convert_falloutnv.md) | **Skyrim (inherited).** asset_convert/collision/collision_material_falloutnv.py — FO3/FNV meshes |
-| [asset_convert_magic_art.md](commentary/asset_convert_magic_art.md) | **Skyrim (inherited).** asset_convert/nif/magic_art.py - spell effect meshes per phase and hand loops |
-| [asset_convert_mod_ingest.md](commentary/asset_convert_mod_ingest.md) | **Partly Skyrim (inherited).** asset_convert/sources/mod_ingest.py - mod archive ingest |
-| [asset_convert_nif.md](commentary/asset_convert_nif.md) | **Partly Skyrim (inherited).** asset_convert/nif/nif_converter.py — NIF conversion |
-| [asset_convert_shader.md](commentary/asset_convert_shader.md) | **Skyrim (inherited).** asset_convert/nif/nif_converter.py - shader values |
-| [asset_convert_speedtree.md](commentary/asset_convert_speedtree.md) | **Partly Skyrim (inherited).** asset_convert/speedtree/spt_generator.py - SpeedTree conversion |
-| [asset_convert_terrain.md](commentary/asset_convert_terrain.md) | **Partly Skyrim (inherited).** asset_convert/lod/terrain_lod.py — terrain, LOD and grass |
-| [asset_convert_texture.md](commentary/asset_convert_texture.md) | **Partly Skyrim (inherited).** asset_convert/texture/parallax.py — textures, shaders and parallax |
-| [asset_convert_ui.md](commentary/asset_convert_ui.md) | **Skyrim (inherited).** asset_convert/ui/ui_menus.py - Oblivion UI in Skyrim |
-| [character_rules.md](commentary/character_rules.md) | **Skyrim (inherited).** character_rules/, tools/release/make_character_rules_esp.py - a converted game's leveling for the player |
-| [ck_exe_disassembly.md](commentary/ck_exe_disassembly.md) | **Skyrim (inherited).** tools/disasm/ - CreationKit.exe as a source |
-| [ck_navmesh_generation.md](commentary/ck_navmesh_generation.md) | **Skyrim (inherited).** tools/navmesh/ - how the CK generates navmesh |
-| [ck_reference_init_hang.md](commentary/ck_reference_init_hang.md) | **Skyrim (inherited).** tes5_import/base/writer.py - the CK reference-init hang |
-| [ck_vs_game_missing_objects.md](commentary/ck_vs_game_missing_objects.md) | **Skyrim (inherited).** tes5_import/ - objects in the CK, missing in game |
-| [ck_warnings.md](commentary/ck_warnings.md) | **Skyrim (inherited).** tes5_import/ - what the CK complains about |
+| [asset_convert_animation.md](commentary/asset_convert_animation.md) | **Inherited.** asset_convert/havok/hkx_anim.py — animation and behaviour graphs |
+| [asset_convert_armor.md](commentary/asset_convert_armor.md) | **Inherited.** asset_convert/character/body_wrap.py — worn armor, skin and fitting |
+| [asset_convert_audio.md](commentary/asset_convert_audio.md) | **Inherited.** asset_convert/audio/audio_converter.py - sound and music |
+| [asset_convert_collision.md](commentary/asset_convert_collision.md) | **Inherited.** asset_convert/collision/collision.py — Havok collision |
+| [asset_convert_creature.md](commentary/asset_convert_creature.md) | **Inherited.** asset_convert/havok/creature_pipeline.py - creature conversion |
+| [asset_convert_facegen.md](commentary/asset_convert_facegen.md) | **Inherited.** asset_convert/character/facegen_tri.py - faces, skin tone and tints |
+| [asset_convert_falloutnv.md](commentary/asset_convert_falloutnv.md) | **Inherited.** asset_convert/collision/collision_material_falloutnv.py — FO3/FNV meshes |
+| [asset_convert_mod_ingest.md](commentary/asset_convert_mod_ingest.md) | **Inherited.** asset_convert/sources/mod_ingest.py - mod archive ingest |
+| [asset_convert_nif.md](commentary/asset_convert_nif.md) | **Inherited.** asset_convert/nif/nif_converter.py — NIF conversion |
+| [asset_convert_shader.md](commentary/asset_convert_shader.md) | **Inherited.** asset_convert/nif/nif_converter.py - shader values |
+| [asset_convert_speedtree.md](commentary/asset_convert_speedtree.md) | **Inherited.** asset_convert/speedtree/spt_generator.py - SpeedTree conversion |
+| [asset_convert_terrain.md](commentary/asset_convert_terrain.md) | **Inherited.** asset_convert/lod/terrain_lod.py — terrain, LOD and grass |
+| [asset_convert_texture.md](commentary/asset_convert_texture.md) | **Inherited.** asset_convert/texture/parallax.py — textures, shaders and parallax |
+| [asset_convert_ui.md](commentary/asset_convert_ui.md) | **Inherited.** asset_convert/ui/ui_menus.py - Oblivion UI in Skyrim |
+| [character_rules.md](commentary/character_rules.md) | **Inherited.** character_rules/, tools/release/make_character_rules_esp.py - a converted game's leveling for the player |
+| [ck_reference_init_hang.md](commentary/ck_reference_init_hang.md) | **Inherited.** tes5_import/base/writer.py - the CK reference-init hang |
+| [ck_warnings.md](commentary/ck_warnings.md) | **Inherited.** tes5_import/ - what the CK complains about |
 | [core_run_log.md](commentary/core_run_log.md) | core/run_log.py - per-run logs and their profiling timestamps |
-| [core_setup_check.md](commentary/core_setup_check.md) | TES Auto-Convert.cmd, core/setup_check.py - the launcher and its install checks |
-| [morrowind_runtime.md](commentary/morrowind_runtime.md) | **Skyrim (inherited).** tes_runtime/morrowind/, external/openmw/ - Morrowind dialogue and MWScript in-engine |
-| [performance.md](commentary/performance.md) | **Partly Skyrim (inherited).** the whole pipeline - performance and parallelism |
-| [script_convert.md](commentary/script_convert.md) | **Partly Skyrim (inherited).** script_convert/ - TES4 script to Papyrus |
-| [tes4_export_falloutnv.md](commentary/tes4_export_falloutnv.md) | **Partly Skyrim (inherited).** tes4_export/record_types/falloutnv.py - FO3/FNV export deltas |
-| [tes4_export_morrowind.md](commentary/tes4_export_morrowind.md) | **Skyrim (inherited).** tes4_export/tes3_reader.py, export_morrowind.py - TES3 export and Morroblivion compatibility |
-| [tes5_import_character_data.md](commentary/tes5_import_character_data.md) | **Partly Skyrim (inherited).** tes5_import/character_data.py - the character data file |
-| [tes5_import_conditions.md](commentary/tes5_import_conditions.md) | **Skyrim (inherited).** tes5_import/base/conditions.py - CTDA translation |
-| [tes5_import_dialogue.md](commentary/tes5_import_dialogue.md) | **Skyrim (inherited).** tes5_import/dialogue/converter.py - dialogue and voice |
-| [tes5_import_actors.md](commentary/tes5_import_actors.md) | **Skyrim (inherited).** tes5_import/record_types/actor_common.py, npc.py, creature.py - actor conversion |
-| [tes5_import_falloutnv_actors.md](commentary/tes5_import_falloutnv_actors.md) | **Partly Skyrim (inherited).** tes5_import/record_types/actors_falloutnv.py - FO3/FNV actor templates |
-| [tes5_import_landscape.md](commentary/tes5_import_landscape.md) | **Skyrim (inherited).** tes5_import/record_types/region.py - REGN, LSCR and WATR |
-| [tes5_import_magic.md](commentary/tes5_import_magic.md) | **Skyrim (inherited).** tes5_import/record_types/magic.py - magic conversion |
-| [tes5_import_mod_merge.md](commentary/tes5_import_mod_merge.md) | **Skyrim (inherited).** tes5_import/overrides/manifest.py - merging a mod stack |
-| [tes5_import_navmesh.md](commentary/tes5_import_navmesh.md) | **Skyrim (inherited).** tes5_import/navmesh/ - PGRD to NAVM, LAND and worldspace |
-| [tes5_import_override.md](commentary/tes5_import_override.md) | **Skyrim (inherited).** tes5_import/overrides/nested.py - plugins with masters |
-| [tes5_import_pipeline.md](commentary/tes5_import_pipeline.md) | **Skyrim (inherited).** tes5_import/pipeline*.py - phase ordering and the finalize pass |
-| [tes5_import_package.md](commentary/tes5_import_package.md) | **Skyrim (inherited).** tes5_import/packages/converter.py - AI packages |
-| [tes5_import_quest.md](commentary/tes5_import_quest.md) | **Skyrim (inherited).** tes5_import/base/object_scripts.py - quests and quest scripts |
-| [tes5_import_sound.md](commentary/tes5_import_sound.md) | **Skyrim (inherited).** tes5_import/record_types/sound.py - SOUN, SNDR and SOPM |
-| [tes5_import_world.md](commentary/tes5_import_world.md) | **Skyrim (inherited).** tes5_import/record_types/world.py - CELL, WRLD and placed references |
-| [tes5_import_weather.md](commentary/tes5_import_weather.md) | **Skyrim (inherited).** tes5_import/record_types/world.py - weather and climate |
-| [tes_runtime_alchemy.md](commentary/tes_runtime_alchemy.md) | **Skyrim (inherited).** tes_runtime/tes/alchemy*.cpp, tes_runtime/tes/crafting.cpp, tes5_import/record_types/apparatus.py - alchemy apparatus open Skyrim's menu and scale the potion; the shared crafting bench |
-| [tes_runtime_crime.md](commentary/tes_runtime_crime.md) | **Skyrim (inherited).** tes_runtime/tes/crime.cpp, tes5_import/record_types/crime.py - bounty realms, jails and the arrest |
-| [tes_runtime_guns.md](commentary/tes_runtime_guns.md) | **Skyrim (inherited).** tes_runtime/fallout/fire.cpp - the gun shot, reload key and ammo restriction in FalloutRuntime |
-| [tools_preflight.md](commentary/tools_preflight.md) | **Partly Skyrim (inherited).** tools/validate/preflight - stuck quest stages, red error markers and FormID drift, found before play |
-| [version_upgrade_planning.md](commentary/version_upgrade_planning.md) | **Skyrim (inherited).** version.py - which steps a new release owes |
+| [morrowind_runtime.md](commentary/morrowind_runtime.md) | **Inherited.** tes_runtime/morrowind/, external/openmw/ - Morrowind dialogue and MWScript in-engine |
+| [performance.md](commentary/performance.md) | **Inherited.** the whole pipeline - performance and parallelism |
+| [script_convert.md](commentary/script_convert.md) | **Inherited.** script_convert/ - TES4 script to Papyrus |
+| [tes4_export_falloutnv.md](commentary/tes4_export_falloutnv.md) | **Inherited.** tes4_export/record_types/falloutnv.py - FO3/FNV export deltas |
+| [tes4_export_morrowind.md](commentary/tes4_export_morrowind.md) | **Inherited.** tes4_export/tes3_reader.py, export_morrowind.py - TES3 export and Morroblivion compatibility |
+| [tes5_import_character_data.md](commentary/tes5_import_character_data.md) | **Inherited.** tes5_import/character_data.py - the character data file |
+| [tes5_import_conditions.md](commentary/tes5_import_conditions.md) | **Inherited.** tes5_import/base/conditions.py - CTDA translation |
+| [tes5_import_dialogue.md](commentary/tes5_import_dialogue.md) | **Inherited.** tes5_import/dialogue/converter.py - dialogue and voice |
+| [tes5_import_actors.md](commentary/tes5_import_actors.md) | **Inherited.** tes5_import/record_types/actor_common.py, npc.py, creature.py - actor conversion |
+| [tes5_import_falloutnv_actors.md](commentary/tes5_import_falloutnv_actors.md) | **Inherited.** tes5_import/record_types/actors_falloutnv.py - FO3/FNV actor templates |
+| [tes5_import_landscape.md](commentary/tes5_import_landscape.md) | **Inherited.** tes5_import/record_types/region.py - REGN, LSCR and WATR |
+| [tes5_import_magic.md](commentary/tes5_import_magic.md) | **Inherited.** tes5_import/record_types/magic.py - magic conversion |
+| [tes5_import_navmesh.md](commentary/tes5_import_navmesh.md) | **Inherited.** tes5_import/navmesh/ - PGRD to NAVM, LAND and worldspace |
+| [tes5_import_override.md](commentary/tes5_import_override.md) | **Inherited.** tes5_import/overrides/nested.py - plugins with masters |
+| [tes5_import_pipeline.md](commentary/tes5_import_pipeline.md) | **Inherited.** tes5_import/pipeline*.py - phase ordering and the finalize pass |
+| [tes5_import_package.md](commentary/tes5_import_package.md) | **Inherited.** tes5_import/packages/converter.py - AI packages |
+| [tes5_import_quest.md](commentary/tes5_import_quest.md) | **Inherited.** tes5_import/base/object_scripts.py - quests and quest scripts |
+| [tes5_import_world.md](commentary/tes5_import_world.md) | **Inherited.** tes5_import/record_types/world.py - CELL, WRLD and placed references |
+| [tes5_import_weather.md](commentary/tes5_import_weather.md) | **Inherited.** tes5_import/record_types/world.py - weather and climate |
+| [tes_runtime_crime.md](commentary/tes_runtime_crime.md) | **Inherited.** tes_runtime/tes/crime.cpp, tes5_import/record_types/crime.py - bounty realms, jails and the arrest |
+| [tes_runtime_guns.md](commentary/tes_runtime_guns.md) | **Inherited.** tes_runtime/fallout/fire.cpp - the gun shot, reload key and ammo restriction in FalloutRuntime |
+| [tools_preflight.md](commentary/tools_preflight.md) | **Inherited.** tools/validate/preflight - stuck quest stages, red error markers and FormID drift, found before play |
 
 ## `plans/`
 
@@ -179,10 +157,7 @@ moves beside the others that explain code. Status is kept in [fork/ROADMAP.md](f
 | [fo4_plan_standin_leftovers.md](plans/fo4_plan_standin_leftovers.md) | What converted items still inherit from their Fallout 4 template; phases 1 and 3 built another way |
 | [fo4_regression.md](plans/fo4_regression.md) | Finding from the build itself what stopped working |
 | [kill_cams.md](plans/kill_cams.md) | Kill cams on converted weapons: Skyrim's problem, and a play-test check for Fallout 4 |
-| [character_sheet.md](plans/character_sheet.md) | **Skyrim (inherited).** Character sheet in TESRuntime: attributes, legacy skills, Nehrim leveling takeover; converter bugs found on the way |
-| [navmesh_lattice.md](plans/navmesh_lattice.md) | **Skyrim (inherited).** Lattice navmesh generator: collision columns grown from the pathgrid (experimental, opt-in via `--navmesh-generator lattice`) |
-| [morrowind_object_scripts.md](plans/morrowind_object_scripts.md) | **Skyrim (inherited).** Move TES3 object scripts off the lossy Papyrus path onto the vendored interpreter |
-| [in_app_update.md](plans/in_app_update.md) | **Skyrim (inherited).** In-app update: download only what changed — design plan |
+| [character_sheet.md](plans/character_sheet.md) | **Inherited.** Character sheet in TESRuntime: attributes, legacy skills, Nehrim leveling takeover; converter bugs found on the way |
 
 ## `fork/`
 
@@ -215,12 +190,6 @@ A dated sweep over a corpus, with counts. Frozen once written; a re-audit is a N
 | [edit_gate_refusals.md](audits/edit_gate_refusals.md) | What agents hit at the code-rules and shell gates, the four shell holes closed, and a replay of the fix |
 | [fo4_build_speed_day_2026-11-10.md](audits/fo4_build_speed_day_2026-11-10.md) | The build-speed work and queue rerun of 2026-11-10: times before and after, six defects fixed, what is open, deployed and untested |
 | [fo4_overnight_build_2026-11-10.md](audits/fo4_overnight_build_2026-11-10.md) | One night's FO4 queue (base game and 12 mods): each failure, and which stages and caches the 6 hours went to |
-| [morroblivion_mesh_axis_rotation.md](audits/morroblivion_mesh_axis_rotation.md) | **Skyrim (inherited).** Morroblivion's hand-authored pitch and Z re-seat fixes, and which a dependent plugin must re-apply |
-| [quest_script_conversion.md](audits/quest_script_conversion.md) | **Skyrim (inherited).** Quest Script Conversion Audit |
 | [fo4_fo3_preflight_2026-11-19.md](audits/fo4_fo3_preflight_2026-11-19.md) | First preflight triage of the FO3 whole-map FO4 build: counts before and after, ten confirmed bug classes, three audit fixes, what is still open |
 | [fo4_redo_audit_2026-11-23.md](audits/fo4_redo_audit_2026-11-23.md) | Early FO4 work that newer machinery now does better, ranked: script natives, Elric and CK FaceGen fallbacks, Caprica's misses, off-Windows blockers |
 | [fo4_fnv_stage_sweep.md](audits/fo4_fnv_stage_sweep.md) | FNV stage sweep on Fallout 4 (2026-11-18): 350 cases, 85 failed checks sorted into bugs, faithful errors and sweep limits |
-
-## `assets/`
-
-Non-prose files. `banner.png` and `favicon.ico` are loaded at RUNTIME by `gui.py`.

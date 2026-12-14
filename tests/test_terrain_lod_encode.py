@@ -16,49 +16,7 @@ import struct
 import numpy as np
 import pytest
 
-from asset_convert.texture.dds_codec import (c565_to_rgb, encode_bc4_channel,
-                                         encode_dxt1_quality, rgb_to_565)
-from asset_convert.lod.terrain_lod import fill_missing
-
-
-def _dxt1_reference(img: np.ndarray) -> bytes:
-    """The original per-4x4-block DXT1 encoder (pre-vectorisation)."""
-    h, w = img.shape[:2]
-    ph = (h + 3) & ~3
-    pw = (w + 3) & ~3
-    padded = np.zeros((ph, pw, 3), dtype=np.uint8)
-    padded[:h, :w] = img
-
-    out = bytearray()
-    for by in range(0, ph, 4):
-        for bx in range(0, pw, 4):
-            block = padded[by:by + 4, bx:bx + 4].reshape(16, 3).astype(np.int32)
-            cmin = block.min(axis=0)
-            cmax = block.max(axis=0)
-            c0 = rgb_to_565(cmax.astype(np.uint8))
-            c1 = rgb_to_565(cmin.astype(np.uint8))
-            if c0 < c1:
-                c0, c1 = c1, c0
-            elif c0 == c1:
-                if c0 == 0:
-                    c0 = 1
-                else:
-                    c1 = c0 - 1
-            palette = np.array([
-                c565_to_rgb(c0),
-                c565_to_rgb(c1),
-                ((2 * c565_to_rgb(c0).astype(np.int32)
-                  + c565_to_rgb(c1).astype(np.int32)) // 3).astype(np.uint8),
-                ((c565_to_rgb(c0).astype(np.int32)
-                  + 2 * c565_to_rgb(c1).astype(np.int32)) // 3).astype(np.uint8),
-            ], dtype=np.int32)
-            diffs = block[:, None, :] - palette[None, :, :]
-            codes = (diffs * diffs).sum(axis=2).argmin(axis=1)
-            packed = 0
-            for i, code in enumerate(codes):
-                packed |= (int(code) & 3) << (i * 2)
-            out += struct.pack('<HHI', c0, c1, packed)
-    return bytes(out)
+from asset_convert.texture.dds_codec import encode_bc4_channel
 
 
 def _bc4_block_reference(vals16: np.ndarray) -> bytes:
@@ -75,72 +33,6 @@ def _bc4_block_reference(vals16: np.ndarray) -> bytes:
     for i, code in enumerate(idx):
         bits |= (int(code) & 7) << (3 * i)
     return struct.pack('BB', r0, r1) + bits.to_bytes(6, 'little')
-
-
-def _fill_missing_reference(h: np.ndarray, c: np.ndarray):
-    """The original row/column-loop NaN fill (pre-vectorisation)."""
-    tv = h.shape[0]
-    for col in range(tv):
-        col_h = h[:, col]
-        valid = ~np.isnan(col_h)
-        if valid.all() or not valid.any():
-            continue
-        last_val = last_col_c = None
-        for row in range(tv):
-            if valid[row]:
-                last_val = col_h[row]
-                last_col_c = c[row, col].copy()
-            elif last_val is not None:
-                h[row, col] = last_val
-                c[row, col] = last_col_c
-        first_val = first_col_c = None
-        for row in range(tv - 1, -1, -1):
-            if not np.isnan(h[row, col]):
-                first_val = h[row, col]
-                first_col_c = c[row, col].copy()
-            elif first_val is not None:
-                h[row, col] = first_val
-                c[row, col] = first_col_c
-    for col in range(tv):
-        if not np.any(np.isnan(h[:, col])):
-            continue
-        src = None
-        for d in range(1, tv):
-            if col - d >= 0 and not np.any(np.isnan(h[:, col - d])):
-                src = col - d
-                break
-            if col + d < tv and not np.any(np.isnan(h[:, col + d])):
-                src = col + d
-                break
-        if src is not None:
-            nan_rows = np.isnan(h[:, col])
-            h[nan_rows, col] = h[nan_rows, src]
-            c[nan_rows, col] = c[nan_rows, src]
-    nan_mask = np.isnan(h)
-    if nan_mask.any():
-        h[nan_mask] = 0.0
-
-
-class TestDXT1Encoder:
-    @pytest.mark.parametrize('size', [4, 16, 64, 128])
-    def test_matches_per_block_reference(self, size):
-        rng = np.random.default_rng(size)
-        img = rng.integers(0, 256, (size, size, 3), dtype=np.uint8)
-        assert encode_dxt1_quality(img) == _dxt1_reference(img)
-
-    def test_flat_block_endpoints(self):
-        """A uniform block hits the c0 == c1 branch; both endpoints must still
-        encode a valid opaque (4-color) block."""
-        for value in (0, 1, 128, 255):
-            img = np.full((4, 4, 3), value, dtype=np.uint8)
-            assert encode_dxt1_quality(img) == _dxt1_reference(img)
-
-    def test_non_multiple_of_four_is_padded(self):
-        rng = np.random.default_rng(0)
-        img = rng.integers(0, 256, (13, 7, 3), dtype=np.uint8)
-        out = encode_dxt1_quality(img)
-        assert out == _dxt1_reference(img)
-        assert len(out) == (16 // 4) * (8 // 4) * 8   # padded to 16x8, 8B/block
 
 
 class TestBC4Encoder:
@@ -162,46 +54,3 @@ class TestBC4Encoder:
         for blk in out:
             assert blk[0] == 200 and blk[1] == 200
             assert bytes(blk[2:]) == b'\x00' * 6
-
-
-class TestFillMissing:
-    @pytest.mark.parametrize('tv,frac', [(33, 0.1), (129, 0.3), (129, 0.9)])
-    def test_matches_loop_reference(self, tv, frac):
-        rng = np.random.default_rng(tv)
-        h = (rng.random((tv, tv)).astype(np.float32) * 1000)
-        c = rng.integers(0, 256, (tv, tv, 3), dtype=np.uint8)
-        h[rng.random((tv, tv)) < frac] = np.nan
-
-        h_new, c_new = h.copy(), c.copy()
-        h_ref, c_ref = h.copy(), c.copy()
-        fill_missing(h_new, c_new)
-        _fill_missing_reference(h_ref, c_ref)
-
-        assert np.array_equal(h_new, h_ref)
-        assert np.array_equal(c_new, c_ref)
-        assert not np.isnan(h_new).any()
-
-    def test_all_nan_grid_becomes_zero(self):
-        h = np.full((33, 33), np.nan, dtype=np.float32)
-        c = np.zeros((33, 33, 3), dtype=np.uint8)
-        fill_missing(h, c)
-        assert (h == 0.0).all()
-
-    def test_fully_valid_grid_is_untouched(self):
-        rng = np.random.default_rng(5)
-        h = rng.random((33, 33)).astype(np.float32)
-        c = rng.integers(0, 256, (33, 33, 3), dtype=np.uint8)
-        h0, c0 = h.copy(), c.copy()
-        fill_missing(h, c)
-        assert np.array_equal(h, h0) and np.array_equal(c, c0)
-
-    def test_empty_column_takes_nearest_valid(self):
-        """A wholly-NaN column copies the nearest valid column (ties go left)."""
-        h = np.zeros((8, 8), dtype=np.float32)
-        for col in range(8):
-            h[:, col] = col
-        h[:, 3] = np.nan
-        c = np.zeros((8, 8, 3), dtype=np.uint8)
-        c[:, :, 0] = np.arange(8, dtype=np.uint8)[None, :]
-        fill_missing(h, c)
-        assert (h[:, 3] == 2.0).all()          # column 2, not 4

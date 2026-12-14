@@ -39,14 +39,6 @@ def change_stages(rec: dict) -> list:
     return [(m.group(1), int(m.group(2))) for m in map(_SETSTAGE.match, lines) if m]
 
 
-def section_refs(rec: dict, section: str) -> list:
-    """The SCRO FormIDs a section's script names, in table order."""
-    out = []
-    while (fid := rec.get(f'{section}.SCRO[{len(out)}]')) is not None:
-        out.append(fid)
-    return out
-
-
 def folds_change(rec: dict) -> bool:
     """Whether a run-once package's OnChange runs at its end, since Skyrim stays in it.
 

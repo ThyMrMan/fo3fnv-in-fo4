@@ -102,7 +102,7 @@ def remove(name: str, export_dir: str) -> int:
 def missing_masters(results: dict, export_dir: str) -> dict:
     """{master with no export: the imported plugins needing it}, resolved through the registry.
 
-    See: docs/commentary/tes5_import_mod_merge.md#master-export-resolution
+    See: docs/reference/pipeline.md#master-resolution
     """
     missing = {}
     for name in results:

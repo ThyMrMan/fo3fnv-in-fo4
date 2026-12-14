@@ -34,10 +34,7 @@ DATA = ROOT / 'fo4_import' / 'data'
 #: The file name ending of a native extension this interpreter loads.
 EXT_SUFFIX = sysconfig.get_config_var('EXT_SUFFIX') or '.pyd'
 #: {(importer, imported): the importer's only function using it}: edges code_tag does not follow (module notes).
-IGNORED = {('asset_convert.texture.parallax', 'asset_convert.game_paths'): 'strip_diffuse_alpha',
-           ('tes5_import.base.text_reader', 'tes5_import.base.equivalents'): 'get_formid',
-           ('asset_convert.sources.source_registry', 'version'): 'migrate_known_directories',
-           ('asset_convert.texture.image_transcode', 'asset_convert.nif.tex_paths'): 'run'}
+IGNORED = {('tes5_import.base.text_reader', 'tes5_import.base.equivalents'): 'get_formid'}
 
 
 def module_file(name: str) -> 'Path | None':

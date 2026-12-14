@@ -30,16 +30,13 @@ ENTRIES = ('fo4_app', 'tes4_export.__main__', 'fo4_import.helpers_plugin', 'fo4_
            'fo4_import.pipeline.run', 'tools.validate.fo4_ref_check', 'tools.validate.fo4_check',
            'tools.validate.fo4_install_check', 'tools.release.machine_benchmark')
 #: Tracked files every zip carries beside the traced code: launchers, docs, the F4SE plugins the output ships.
-EXTRA_FILES = ('Convert to Fallout 4.cmd', 'TES Auto-Convert.cmd', 'README.md', 'CHANGELOG.md', 'LICENSE',
-               'requirements.txt',
+EXTRA_FILES = ('Convert to Fallout 4.cmd', 'README.md', 'CHANGELOG.md', 'LICENSE', 'requirements.txt',
                'native/src/f3_zlib/zlib/LICENSE', 'tes_runtime/dist/F3NV.dll', 'tes_runtime/dist/CleanroomUI.dll',
                'tes_runtime/dist/CleanroomDialogue.dll', 'tes_runtime/dist/cleanroom_ui.txt')
 #: Folders of tracked files every zip carries (minus SKIPPED): the native extensions and zlib build.
 EXTRA_FOLDERS = ('native/dist/',)
-#: Path prefixes the Fallout 4 path never runs or reads: Skyrim's and Morrowind's tools, DLLs and quest text tables.
-SKIPPED = ('external/hkxcmd/', 'external/hkxconv/', 'external/mopp_bridge/', 'external/papyrus-compiler/',
-           'external/bsarch/', 'native/dist/spt_engine_dump.exe', 'tes_runtime/',
-           'tes5_import/generated/objective_short_text.json', 'tes5_import/generated/morrowind_quest_names')
+#: Path prefixes the app never runs or reads: the plugins' sources (EXTRA_FILES names the DLLs it ships).
+SKIPPED = ('tes_runtime/',)
 #: A line naming references/ as a path part.
 REFS = re.compile(r"""['"/\\]references['"/\\]""")
 #: Our own movies (modules with SOURCES, DOCUMENT, CACHE, MOVIE): the casino and the critical meter's.

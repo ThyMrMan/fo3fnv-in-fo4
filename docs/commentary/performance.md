@@ -1,6 +1,6 @@
 # the whole pipeline - performance and parallelism
 
-> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): the parallelism rules, FormID determinism (`fo4_import/base/ledger.py` subclasses `derive_formid`), one heavy job at a time and process containment. Skyrim only: the measurements and navmesh generation.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `asset_convert/nif/pyffi_monkey_patch.py`, `tes5_import/base/writer.py`, `asset_convert/ui/book_inam.py`, `asset_convert/nif/nif_geom_array.py`
 
@@ -12,8 +12,6 @@
 - [FormID determinism — the save-game contract (rewritten 2026-08-17)](#formid-determinism-save-game-contract)
 - [One heavy job at a time](#one-heavy-job-at-a-time)
 - [Process containment — orphaned workers (learned 2026-07-29)](#process-containment-orphaned-workers)
-- [Navmesh generation (learned 2026-07-25)](#navmesh-generation)
-- [Measured throughput](#measured-throughput)
 
 Linked from [CLAUDE.md](../../CLAUDE.md). Measured optimisation results and the
 rules that keep the output byte-reproducible.
@@ -28,125 +26,6 @@ machine pays in full.
 
 The default worker count is `cpu_total() - 3` (`worker_budget.py`), so a 4-core
 machine runs **1 worker**. Anything not parallel therefore dominates there.
-
-### 1. Papyrus compile — one process per script (the biggest low-core win)
-
-`phase_compile` spawned **one `papyrus.exe` per .psc file**: 15,961 processes
-for Oblivion.esm, each re-parsing the ~3,000 Skyrim `Data\Source\Scripts`
-headers from scratch.
-
-| | measured |
-|---|---|
-| per-file, serial | 82 ms/script -> **~1,316 s of CPU** |
-| per-file @ 4 cores (1 worker) | **~22 minutes** |
-| per-file @ 32 cores (29 workers) | ~45 s (why it was invisible here) |
-| **batch `-i <dir>`, one process** | 200 scripts in 1.08 s; **2.37 ms/script marginal**, ~40 s for the whole plugin |
-
-`papyrus.exe compile -i` accepts a **directory**. The catch — and the reason
-the original code deliberately used per-file — is that **the compiler aborts
-the whole batch on the first bad file and writes ZERO .pex** (measured: 1
-broken script of 201 -> 0 .pex).
-
-So `phase_compile` is now **batch-first with quarantine-and-retry**: compile the
-directory; parse the failing filenames out of the error lines; copy everything
-except those into a staging dir; retry. Error-reporting shape (measured):
-
-- **Scanner/parser** errors surface **one file at a time**, each aborting.
-- **Checker** (semantic) errors surface for **every** bad file in one pass
-  (`failed to compile files, N errors`).
-- Every error line is `<path>\Foo.psc:LINE:COL: <Kind> error: <msg>`, so the
-  failing file is always recoverable from stdout.
-
-Quarantined scripts are then re-tried individually (a file can be dragged into
-a batch failure by a dependency), and if the batch cannot make progress at all
-the original per-file path still runs as a fallback. A healthy build spawns
-**one** compiler process instead of 15,961.
-
-Measured end-to-end on Oblivion.esm with every `.pex` deleted first:
-
-- **Clean build: 15,961/15,961 succeeded in 10.0 s** (one compiler process).
-- **With 2 deliberately-broken scripts injected**: quarantined both over two
-  retries, still compiled **15,961 of 15,963**, and reported each failure with
-  its exact compiler error. Plain batch mode would have emitted **zero** .pex.
-
-The staging directory is built **once and maintained incrementally** (each
-retry only deletes the newly-quarantined file). Re-copying all ~16k scripts per
-retry cost 129 s for the two-failure case — far more than the compiles.
-
-### 2. `build_edge_links` — 60-93 s single-threaded (4.25x, byte-identical)
-
-The largest serial block in `--import-only`: 93.2 s cold / 60.3 s warm, versus
-**21.7 s** for generating all 8,228 navmeshes across 29 workers.
-
-The cause was **not** algorithmic. Real seams are tiny — mean |A| = 5.7,
-median 5, max 33; 262k total inner-loop iterations across every seam — so
-`_match_seam`'s O(A x B) greedy pairing is only **1%** of the pass. The cost was
-per-element `struct` work:
-
-| | share |
-|---|---|
-| `NavMeshView.__init__` (per-vertex/per-tri `unpack_from`) | 39% |
-| `_border_edges` (Python triangle scan, 24k calls) | 28% |
-| `zlib.compress` | 11% |
-| `pack()` (per-element `struct.pack`) | 6% |
-
-numpy vectorisation of the decode, the pack, and the border-edge scan gives
-**4.25x (35.9 s -> 8.4 s), byte-identical output and an identical link count**
-(258,872). Two traps, both of which silently changed the link count:
-
-- **Vertices must stay float64.** The original computed seam midpoints from
-  Python floats (doubles). Doing it in float32 shifts midpoints by ~1e-2 units,
-  which reorders near-ties in the greedy pairing — **4 extra links**.
-- **Keep `verts`/`tris` as numpy arrays; do NOT `.tolist()` them.** `add_link`
-  mutates a triangle in place, so a list form has to be re-converted with
-  `np.asarray` on every seam scan: 103k calls costing **11.9 s**, more than the
-  decode it was meant to save. That version measured only 1.15x. Arrays are
-  mutated directly (`self.tris[i]` is a row view) and need no cache at all.
-- `np.frombuffer` returns a **read-only** array; the `.astype()` that widens
-  i2 -> i4 is what makes it writable (and restores the two unsigned columns
-  with `&= 0xFFFF`).
-
-Profile it in isolation without paying for a full import: set
-`TESCONV_DUMP_NAVM_CACHE=<path>` on an import run to pickle the precomputed
-navmesh cache, then profile `build_edge_links` against it.
-
-### 0b. The ESM was NON-DETERMINISTIC too (fixed 2026-08-21)
-
-Same root cause as the NIF case below, in a different file: an override built
-twice from unchanged inputs emitted its subrecords in a different ORDER.
-Measured on `Morrowind_ob - Chargen and Transport Mod.esp`, REFR
-`CATShipCabinDoorExteriorREF` (70 bytes differing, record size identical):
-
-```
-run A:  NAME XLOC XSCL XNDP DATA EDID XTEL XLCN
-run B:  NAME XLOC XSCL XNDP DATA XTEL EDID XLCN
-```
-
-Cause, in `export_diff.diff_records`:
-
-```python
-for key in set(m_scalars) | set(p_scalars):   # <- per-process order
-```
-
-`set` over **str**, randomised per process (PEP 456). That dict becomes
-`pending` in `override_builder.build_override_record`, whose insert loop puts
-every newly-inserted subrecord at the SAME index — so dict order decided which
-of EDID/XTEL landed first. Verified directly: under `PYTHONHASHSEED` 1 / 999 /
-12345 / 777 the pre-fix `diff_records` returned four different key orders; the
-fixed version returns one.
-
-Two changes, both needed:
-* `diff_records` iterates `sorted(...)` — the actual cause.
-* The insert loop splices the pending subrecords in as a BLOCK
-  (`out[pos:pos] = insertable`) instead of one at a time, which had silently
-  REVERSED them relative to `pending`.
-
-Guarded by `tests/test_export_diff_determinism.py` (both tests fail against
-the pre-fix code). The end-to-end check is two `--import-only` runs under
-opposed `PYTHONHASHSEED` values: they must be byte-identical.
-
-🛑 **Any `set` of strings/bytes whose ITERATION ORDER reaches the output is
-this bug.** Membership tests are fine; iteration is not.
 
 ### 0. NIF output was NON-DETERMINISTIC (fixed — read this first)
 
@@ -759,71 +638,24 @@ randomised `hash()` never reaches an id.
 ## One heavy job at a time
 <a id="one-heavy-job-at-a-time"></a>
 
-**Code:** `core/heavy_lock.py`, called from `convert.py:_run_steps` (and the patch
-build) and `tools/release/create_lod.py:main`.
-
-Two pooled stages at once exhaust RAM on a 32 GB box. On 2026-09-26 a
-Morrowind_ob navmesh pool (29 workers) died as `BrokenProcessPool` beside
-another session's Nehrim import. A TR_Mainland import then lost 33 ENCH
-records to bare `MemoryError`s (an empty message in the log) and its pool died
-the same way. The written rule ("check load first") did not stop agents from
-launching blind, so the check is now mechanical.
-
-`hold_heavy_lock` takes the named mutex `Local\TESConversionHeavyJob` for the
-rest of the process. A second `convert.py` or LOD bake WAITS instead of
-failing. It prints the holder, recorded in `logs/heavy_job.txt`, at once and
-again every 5 minutes. The holder writes that file as
-`{pid, label, work, queued, started}` and deletes it on exit.
-`python -m tools.misc.build_queue` shows the running build and the whole queue
-live.
+Two pooled stages at once exhaust memory and die as `BrokenProcessPool` or a
+bare `MemoryError`, and neither finishes faster. So `hold_heavy_lock`
+(`core/heavy_lock.py`) takes the named mutex `Local\TESConversionHeavyJob` for
+the rest of the process, and a second build or export WAITS instead of racing.
+It prints the holder, recorded in `logs/heavy_job.txt`, at once and again every
+5 minutes. `python -m tools.misc.build_queue` shows the running job and the
+queue live.
 
 - **Strict arrival order.** Every job leaves a ticket in
-  `logs/heavy_queue/<pid>.json` naming its work (plugins, steps, `--only` and
-  `--mesh-subdirs` scopes, the settings that change output) and its place in
-  line, `queued`. Only the earliest live, unreplaced ticket may take the mutex;
-  the rest poll. Agents queue dependent builds back to back (Nehrim import,
-  then its scripts), so letting the kernel pick a waiter would run them out of
-  order.
-- **No work queued twice.** A newer job whose work covers a queued or running
-  job's (`covers`) marks that job replaced and takes the EARLIEST place among
-  the jobs it replaces, so it still runs before anything queued after them.
-  It never moves ahead of a job it `needs`: pipeline order (`STEP_FLAGS`)
-  decides, so a new import may jump queued scripts, but new scripts replace
-  only the scripts queued behind the last import, and an unknown step (the
-  Morroblivion patch build) is needed by and needs everything. Only jobs on
-  the run's own plugins or their masters count (`convert.py` lists the
-  transitive masters from the binaries as `masters`): a plugin-blind check
-  let any other plugin's import, queued between a duplicate and its
-  replacement, block the replace. Work without `masters` (`create_lod.py`)
-  still counts every plugin as related. A job that was
-  first in line when a replacement took an earlier place hands the lock back
-  if it gets it.
-  A replaced queued job stops waiting, follows its replacement, and exits with
-  that job's exit code, so its launcher still learns the result. A job
-  replaced in the instant it gets the lock hands the lock on. Dead tickets are
-  swept by the next arrival.
-- **The holder works in a child, so it can be replaced too.** A job with work
-  reruns its own command (`sys.orig_argv`) as a child with
-  `TESCONV_HEAVY_LOCK_SUPERVISED` set, via the GUI's `run_process`, and
-  forwards the child's output. The child prints a marker on reaching the lock;
-  the holder drops everything before it, which repeats its own banner and plan
-  (unless the child exits first). `convert.py` opens no run log in the child;
-  the holder's log records the forwarded lines. When the holder file is marked
-  replaced, the holder kills the child's tree with `kill_process_tree` (the
-  GUI's Cancel), releases the mutex, follows the replacement, and exits with its
-  code. A killed import leaves nothing half-written that a later run trusts:
-  the ESM and navmesh cells are temp-then-rename, the collision/bounds caches
-  fail their decode and rescan, and sidecars are rewritten.
+  `logs/heavy_queue/<pid>.json` with its label and the time it queued, and only
+  the earliest live ticket may take the mutex; the rest poll. Dependent builds
+  are queued back to back, so letting the kernel pick a waiter would run them
+  out of order. Dead tickets are swept by the next arrival.
 - **No stale locks.** The kernel releases a mutex whose owner dies, however it
   dies; the next waiter gets `WAIT_ABANDONED`, which counts as acquired.
-- **No self-deadlock.** The holder sets `TESCONV_HEAVY_LOCK_HELD`, so a child
-  it spawns, such as a nested `convert.py`, skips the wait. Pool workers never
-  run `main`.
-- **Not in `create_pool_job`.** The GUI calls that at import, and would hold
-  the lock for its whole life. The GUI's per-step `convert.py` processes each
-  take it instead.
-- Only runs that convert take it. `--help`, `--list-mods`, the mod commands and
-  `--dry-run` never wait.
+- **No self-deadlock.** The holder sets `TESCONV_HEAVY_LOCK_HELD`, so a child it
+  spawns skips the wait.
+- Only work that converts takes it. `--help` and the mod commands never wait.
 - It is a courtesy, never a failure: off Windows, or if the mutex cannot be
   made, the run proceeds unlocked.
 
@@ -874,12 +706,12 @@ permission errors — which is what made a reboot look necessary. It never was:
   Measured both ways: handle leaked → orphans survive a parent kill; handle
   closed → terminated immediately. This is the whole mechanism.
 - **Job membership is inherited automatically.** A process spawned by a job
-  member joins the same job, so `create_pool_job()` in `convert.py` covers all
+  member joins the same job, so one `create_pool_job()` in the parent covers all
   ~25 pool sites *and* the helper .exes (ffmpeg, hkxcmd, BSArch, LODGen) with no
   per-site changes. Verified with a pool that has no initializer at all. The
   explicit `join_pool_job()` calls in the initializers cover only the case of a
   worker whose parent chain was re-parented.
-- **Nested jobs work.** GUI job → `convert.py` job → workers: killing the GUI
+- **Nested jobs work.** GUI job → stage job → workers: killing the GUI
   still takes the entire tree down (Win8+ allows nesting).
 - **`AssignProcessToJobObject` rejects the `GetCurrentProcess()` pseudo-handle**
   with ERROR_INVALID_HANDLE; a real handle from `OpenProcess` is required.
@@ -975,54 +807,6 @@ Both cells now build (8 KB and 80 KB of navmesh).
 **Result:** 2,929/2,929 navmeshes, 0 failures, and the full Nehrim import
 completes — 26,865 records, 197 MB.
 
-## Navmesh generation (learned 2026-07-25)
-<a id="navmesh-generation"></a>
-
-Corridor navmesh generation was **9.8x** faster after four fixes, all
-**byte-identical output** (13 cells A/B'd on (verts, tris) hashes; large
-interiors 11-14x, small cells 1.3-2.5x). Profile with
-`python tools/navmesh/perf.py --cells <A,B> --stages` (its stage timers now
-wrap the CORRIDOR path; they used to wrap the deleted voxel/region/spanmesh and
-so reported everything as "(other)"). Sub-stage rows are INDENTED because they
-nest inside `build_union_mesh` — only top-level rows may be subtracted, or
-"(other)" goes negative.
-
-- **Never recompute a whole-mesh property inside a per-node loop.**
-  `_merge_at_pathgrid_nodes` called `_tri_components` (full-mesh union-find) once
-  per pathgrid node — 831 x ~4000 tris, ~60% of a large cell. It is only stale
-  after an ACTUAL weld, and most nodes weld nothing, so memoise it and clear the
-  memo only when a weld happens (61% -> 0.5% of build time).
-- **All-pairs shapely predicates are the default hotspot.** `pa.intersects(pb)`
-  over N ribbons was 7.4M scalar calls (~33%). `shapely.STRtree(polys)` +
-  `tree.query(polys, predicate='intersects')` does the same box filter in bulk C.
-  Same in `_same_surface_region`. **Sort the candidate pairs** — the union-find
-  that consumes them must see the old nested-loop order or output shifts.
-- **Memoise `_ribbon_polygon`** (pure function of the strip, called 379,250x for
-  a few thousand strips; the invalid-outline buffer/union repair re-ran every
-  time). Keyed on `id(strip)` while holding a reference to the strip, cleared per
-  `build_union_mesh` so a worker converting thousands of cells cannot leak.
-- **Set-membership beats rebuilding tuples in a loop:**
-  `any((min(i,j),max(i,j)) in cset for j in sub)` over sub-sheet members was
-  17.8M min/max calls; per-ribbon adjacency sets + `set.isdisjoint` replace it.
-- **Batch scalar shapely into vectorised calls only where the work is Python
-  overhead, not GEOS.** 9 grid samples per `_overlap_height_gap` built 274k
-  `Point` objects; `shapely.points(list)` + `shapely.intersects` in one call won.
-  But batching the pairwise `intersection`/`area` was **SLOWER** (17.0 -> 17.9s):
-  GEOS clipping dominates and the bulk form materialises an intersection for
-  every candidate instead of discarding most on a cheap area test. Measure.
-- **C++ is NOT warranted here (measured).** After the above, 46% of remaining
-  tottime is inside shapely/GEOS (robust boolean ops + triangulation) and only
-  30% is our Python; a perfect union rewrite is Amdahl-capped at 5.3x and would
-  mean reimplementing GEOS against a byte-exact output contract. `grow.cpp`
-  (`_navgrow_native`) stays. `decimate.cpp`/`_navmesh_native` was DELETED — it
-  served only spanmesh.
-- **DELETED with the old generator:** `navmesh/voxel.py`, `region.py`,
-  `spanmesh.py`, `native/src/decimate.cpp`, and their tests/fixtures in
-  `tests/test_pgrd_navm.py` (which asserted collision-discovery rules the
-  corridor model does not have — it derives the mesh from the pathgrid).
-  Corridor geometry is verified against real cells by `tools/navmesh/check.py`,
-  `navmesh_reach.py`, `navmesh_slope_check.py`.
-
 ### <a id="cache-keys-must-be-machine-independent"></a>Cache keys must be machine-independent (2026-08-09)
 
 The navmesh geometry cache is now **published as a release asset**
@@ -1070,11 +854,3 @@ a failure-free generation pass** — never by `_navmesh_geom_cache` itself, or
 merely *reading* the tag would stamp a stale cache as fresh. Comparison is
 stamp-vs-tag, deliberately not mtime: a checkout or unzip rewrites mtimes and
 would reject perfectly valid caches.
-
-## Measured throughput
-<a id="measured-throughput"></a>
-
-- Export: ~8s to parse 1.17M records from Oblivion.esm, ~36s total with write.
-- Import: ~28K records from Oblivion.esm, 413 MB output.
-- NIF conversion: 8032 source NIFs; 7380 v20 converted (91.9%), 650 v10/v4
-  copied as-is.

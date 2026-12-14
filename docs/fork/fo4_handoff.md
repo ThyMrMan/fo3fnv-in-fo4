@@ -7,6 +7,10 @@ page keeps the evidence: one row per
 difference between our Fallout 4 build and the original games. Every row
 has its case, its lever and its status.
 
+The old stage names in the tables below: `--export-only` is now
+`py -3.14 -m tes4_export -f <plugin>`, `--import-only` is a plugin build, and
+`--scripts-only` a [script hotfix](fo4_hotfix.md) or a plugin build.
+
 ## How the work runs
 
 1. Pick a few open rows whose fixes can be tested side by side.
@@ -159,7 +163,7 @@ New runner steps: `price` (a barter menu row's price), `staggers` (test DLL coun
 
 Build order: `--export-only` (Fallout3.esm, FalloutNV.esm and DLCs), then
 FalloutHelpers.esl, then `--scripts-only` for every masterless plugin
-(Oblivion.esm, Nehrim.esm, FalloutNV.esm, Fallout3.esm) and the DLCs, then
+(FalloutNV.esm, Fallout3.esm) and the DLCs, then
 the imports. The agents' worktrees in `.claude/worktrees/` are kept until
 the fixes are confirmed in game; unlink their junctions before removing
 them. Still open in these rows: D20's Caravan money and stolen goods;

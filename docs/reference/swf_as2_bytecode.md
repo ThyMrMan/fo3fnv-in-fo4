@@ -1,6 +1,6 @@
 # SWF ActionScript 2 bytecode
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Oblivion and Skyrim AS2 menus; Fallout 4 menus are AS3 ([swf_framework.md](../fork/swf_framework.md))), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 What a SWF's AVM1 action stream IS, and how to read a data path out of one.
 

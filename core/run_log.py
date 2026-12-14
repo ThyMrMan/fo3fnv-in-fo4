@@ -1,60 +1,26 @@
-"""Rotating per-run log files.
+"""One log file per run: logs/run-<date>-<time>-<plugin>.log.
 
-A conversion run's output used to exist only in the GUI's scrollback, so
-closing the window -- or starting the next run, which clears the widget --
-destroyed the record of the run the user had just played in game.  That is
-exactly the evidence that costs a full build-and-play cycle to recreate.
+The app opens it, writes every line its steps print, and deletes the oldest
+beyond DEFAULT_RUNS_KEPT; it names the file in TESCONV_RUN_LOG for the steps.
+Nothing here may fail a conversion: every file error means no log.
 
-Each run gets its OWN file, named for when it ran and what it ran on::
-
-    logs/run-20260911-143002-Oblivion.esm.log
-    logs/run-20260911-101755-Nehrim.esm.log
-    logs/run-20260908-224410-global.log      (a run with no plugin selected)
-
-The timestamp leads so a plain lexical sort is newest-last, and the plugin is
-in the name so the log for the build the user just played is identifiable
-without opening every file.  How many are kept comes from ``logRunsKept`` in
-conversion_config.json; a new run PRUNES the surplus oldest rather than
-renaming anything, so an existing log's name never changes under a reader.
-
-WHO PRUNES
-----------
-The run's OWNER prunes, never each process: a GUI pipeline run is usually
-several ``convert.py`` invocations (one per step, see gui.py's step loop), so
-opening a log per process would leave the retained set holding the last N STEPS
-of one run.  The GUI opens one log per run and writes every line through its
-own log sink; it sets ``TESCONV_RUN_LOG`` in the child environment, which tells
-``convert.py`` a run log already exists so it neither prunes nor writes.  A
-bare ``python convert.py`` sees no such variable, so there the process IS the
-run and it opens one for itself.
-
-Nothing here may ever fail a conversion.  Every filesystem operation is
-individually guarded and degrades to "no logging" rather than raising.
+See: docs/commentary/core_run_log.md
 """
 
 from __future__ import annotations
 
 import os
-import sys
 import time
 from pathlib import Path
 
-# Set by a run owner (the GUI) to the absolute path of the run log it already
-# opened.  Its presence means "a run log exists for this run" -- a child must
-# not rotate, and must not write.
+#: Names the run log the app opened, for the steps it starts.
 RUN_LOG_ENV_VAR = "TESCONV_RUN_LOG"
 
 #: Overrides the logs/ directory, so a test never writes beside a live run.
 LOGS_DIR_ENV_VAR = "TESCONV_LOGS_DIR"
 
-#: Runs kept when conversion_config.json has no `logRunsKept`.
+#: How many runs' logs are kept.
 DEFAULT_RUNS_KEPT = 20
-
-#: Explicit opt-out: `logRunsKept: 0` disables run logging entirely.
-MIN_RUNS_KEPT = 0
-
-#: Ceiling on the configured value, so a typo (300 vs 30) cannot hoard gigabytes.
-MAX_RUNS_KEPT = 200
 
 #: Stands in for the plugin in a name when a run converts no plugin.
 NO_PLUGIN = "global"
@@ -89,27 +55,6 @@ def format_stamp(elapsed: float, delta: float) -> str:
     gap = f"+{max(0.0, delta):.1f}"
     mark = SLOW_MARK if delta >= SLOW_GAP_SECONDS else " "
     return f"[{clock:>{_ELAPSED_WIDTH}} {gap:>{_DELTA_WIDTH}}{mark}] "
-
-
-def runs_kept(config: dict | None) -> int:
-    """How many run logs to keep, from `logRunsKept`, clamped to sane bounds.
-
-    A missing, malformed or out-of-range value falls back to the default
-    rather than disabling logging -- a bad config entry should not silently
-    cost the user their logs.
-    """
-    if not config:
-        return DEFAULT_RUNS_KEPT
-    raw = config.get("logRunsKept", DEFAULT_RUNS_KEPT)
-    if isinstance(raw, bool):  # bools are ints; `true` is not a count
-        return DEFAULT_RUNS_KEPT
-    try:
-        n = int(raw)
-    except (TypeError, ValueError):
-        return DEFAULT_RUNS_KEPT
-    if n < MIN_RUNS_KEPT or n > MAX_RUNS_KEPT:
-        return DEFAULT_RUNS_KEPT
-    return n
 
 
 def logs_root(default) -> Path:
@@ -167,12 +112,6 @@ def existing_logs(logs_dir) -> list[Path]:
                       reverse=True)
     except OSError:
         return []
-
-
-def latest_log(logs_dir) -> Path | None:
-    """The most recent run log, or None when none exist."""
-    logs = existing_logs(logs_dir)
-    return logs[0] if logs else None
 
 
 def prune(logs_dir, keep: int = DEFAULT_RUNS_KEPT) -> bool:
@@ -300,106 +239,3 @@ def format_elapsed(seconds: float) -> str:
     if m:
         return f"{m}m {s:02d}s"
     return f"{s}s"
-
-
-def format_size(num_bytes: int) -> str:
-    size = float(num_bytes)
-    for unit in ("B", "KB", "MB", "GB"):
-        if size < 1024 or unit == "GB":
-            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
-        size /= 1024
-    return f"{size:.1f} GB"
-
-
-class Tee:
-    """Mirror a text stream into a RunLog, line by line.
-
-    Wraps sys.stdout/sys.stderr for the CLI path, where there is no GUI sink
-    to hook.  Partial writes are buffered until a newline so a progress line
-    built from several `print(..., end="")` calls lands as one log line.
-    """
-
-    def __init__(self, stream, run_log: RunLog):
-        self._stream = stream
-        self._log = run_log
-        self._buf = ""
-
-    def write(self, text):
-        try:
-            n = self._stream.write(text)
-        except (OSError, ValueError):
-            n = len(text)
-        if self._log is not None and text:
-            self._buf += text
-            if "\n" in self._buf:
-                *lines, self._buf = self._buf.split("\n")
-                for line in lines:
-                    self._log.write_line(line)
-        return n
-
-    def flush(self):
-        try:
-            self._stream.flush()
-        except (OSError, ValueError):
-            pass
-
-    def close_buffer(self):
-        """Flush a trailing partial line (no newline) into the log."""
-        if self._log is not None and self._buf:
-            self._log.write_line(self._buf)
-            self._buf = ""
-
-    # Anything else -- isatty, encoding, fileno, buffer -- passes through, so
-    # the wrapper stays transparent to code that inspects the stream.
-    def __getattr__(self, name):
-        return getattr(self._stream, name)
-
-
-def plugin_from_argv(argv=None) -> str | None:
-    """The plugin `-f`/`--file` names in `argv`, or None when it names none."""
-    args = list(sys.argv[1:] if argv is None else argv)
-    for i, arg in enumerate(args):
-        if arg in ("-f", "--file") and i + 1 < len(args):
-            return args[i + 1]
-        for prefix in ("--file=", "-f="):
-            if arg.startswith(prefix):
-                return arg.split("=", 1)[1]
-    return None
-
-
-def start_cli_run(logs_dir, config: dict | None, header: dict | None = None):
-    """Prune and begin a run log for a standalone CLI run, teeing stdout.
-
-    The log is named for the plugin `-f` selects, read from argv here so the
-    caller needs no second copy of that parsing.
-
-    Returns the RunLog, or None when logging is disabled (`logRunsKept: 0`),
-    unavailable, or when a run owner already opened one (the GUI case, flagged
-    by TESCONV_RUN_LOG).  Callers must pair a non-None result with `finish`.
-    """
-    if os.environ.get(RUN_LOG_ENV_VAR):
-        return None  # a parent owns this run's log
-    keep = runs_kept(config)
-    if keep <= 0:
-        return None
-    logs_dir = logs_root(logs_dir)
-    if not prune(logs_dir, keep):
-        return None
-    run_log = RunLog(free_log_path(logs_dir, plugin_from_argv()), header)
-    if not run_log.active:
-        return None
-    sys.stdout = Tee(sys.stdout, run_log)
-    sys.stderr = Tee(sys.stderr, run_log)
-    return run_log
-
-
-def finish_cli_run(run_log, status: str | None = None):
-    """Unwrap the teed streams and close the run log.  Never raises."""
-    if run_log is None:
-        return
-    for name in ("stdout", "stderr"):
-        stream = getattr(sys, name, None)
-        if isinstance(stream, Tee):
-            stream.close_buffer()
-            setattr(sys, name, stream._stream)
-    run_log.close(status)

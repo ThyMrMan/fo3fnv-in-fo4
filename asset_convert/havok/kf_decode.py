@@ -16,8 +16,6 @@ Output is a DecodedClip of per-bone tracks sampled at a fixed fps, ready for
 retarget-free HKX writing (the converted skeleton keeps Oblivion bone names).
 """
 
-import os
-import sys
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -30,11 +28,6 @@ from pyffi.formats.nif import NifFormat
 SENTINEL = -3.0e38          # NIF "no static value" marker (-FLT_MAX)
 SPLINE_DEGREE = 3
 DEFAULT_FPS = 30.0
-
-# NiControllerSequence cycle types
-CYCLE_LOOP = 0
-CYCLE_REVERSE = 1
-CYCLE_CLAMP = 2
 
 
 @dataclass
@@ -100,11 +93,6 @@ def basis_matrix(n_ctrl: int, v: np.ndarray, u: np.ndarray, degree: int = SPLINE
         b = np.zeros_like(b)
         b[:, :len(k)] = left + right
     return b[:, :n_ctrl]
-
-
-def basis_weights(n_ctrl: int, v: float, u: np.ndarray, degree: int = SPLINE_DEGREE) -> np.ndarray:
-    """basis_matrix() at the one parameter `v`."""
-    return basis_matrix(n_ctrl, np.array([v]), u, degree)[0]
 
 
 def eval_bspline(ctrl: np.ndarray, v_params: np.ndarray,
@@ -566,53 +554,3 @@ def _quat_mul(a, b):
         aw * by - ax * bz + ay * bw + az * bx,
         aw * bz + ax * by - ay * bx + az * bw,
     ])
-
-
-# ---------------------------------------------------------------------------
-# CLI: summarize decoded clips (validation aid)
-# ---------------------------------------------------------------------------
-
-def _summarize(path: str, fps: float):
-    for clip in decode_kf(path, fps):
-        print(f"=== {os.path.basename(path)}: '{clip.name}' "
-              f"dur={clip.duration:.3f}s cycle={clip.cycle_type} "
-              f"samples={len(clip.times)} tracks={len(clip.tracks)} "
-              f"skipped={len(clip.skipped_blocks)}")
-        for t, s in clip.text_keys:
-            print(f"  key {t:7.3f}  {s!r}")
-        for tr in clip.tracks:
-            parts = []
-            if tr.translations is not None:
-                lo = tr.translations.min(axis=0)
-                hi = tr.translations.max(axis=0)
-                parts.append(f"T[{lo[0]:.1f},{lo[1]:.1f},{lo[2]:.1f}.."
-                             f"{hi[0]:.1f},{hi[1]:.1f},{hi[2]:.1f}]")
-            if tr.rotations is not None:
-                nrm = np.linalg.norm(tr.rotations, axis=1)
-                parts.append(f"R(norm {nrm.min():.4f}..{nrm.max():.4f})")
-            if tr.scales is not None:
-                parts.append(f"S({tr.scales.min():.3f}..{tr.scales.max():.3f})")
-            print(f"  {tr.bone:32s} {' '.join(parts)}")
-        for bone, why in clip.skipped_blocks:
-            print(f"  [skip] {bone}: {why}")
-
-
-if __name__ == '__main__':
-    import argparse
-    ap = argparse.ArgumentParser(description='Decode Oblivion .kf files '
-                                 '(incl. B-spline compressed) to sampled tracks')
-    ap.add_argument('paths', nargs='+', help='.kf file(s) or directory')
-    ap.add_argument('--fps', type=float, default=DEFAULT_FPS)
-    ap.add_argument('--max', type=int, default=10, help='max files from a dir')
-    args = ap.parse_args()
-
-    files = []
-    for p in args.paths:
-        if os.path.isdir(p):
-            for rootdir, _dirs, names in os.walk(p):
-                files.extend(os.path.join(rootdir, n) for n in names
-                             if n.lower().endswith('.kf'))
-        else:
-            files.append(p)
-    for f in files[:args.max]:
-        _summarize(f, args.fps)

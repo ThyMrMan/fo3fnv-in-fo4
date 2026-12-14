@@ -174,7 +174,7 @@ do; exit code 1 when any check needs attention.
 
 | Check | Read from | Problem words |
 |---|---|---|
-| Fallout 4, its version, the CK, F4SE | `game_dirs` via settings; `Fallout4.exe`'s file version (`core.setup_check.exe_version`); `CreationKit.exe`, `f4se_loader.exe`, `f4se_1_11_240.dll` in the game folder | MISSING, WRONG VERSION |
+| Fallout 4, its version, the CK, F4SE | `game_dirs` via settings; `Fallout4.exe`'s file version (`core.game_dirs.exe_version`); `CreationKit.exe`, `f4se_loader.exe`, `f4se_1_11_240.dll` in the game folder | MISSING, WRONG VERSION |
 | New Vegas and its DLC | `FalloutNV.esm` and the nine DLC/pack masters in its `Data` | MISSING (DLC are listed, never a failure) |
 | MO2 | `ModOrganizer.ini`, the profile's `modlist.txt`, `gamePath`, the executables titled "Creation Kit" and the one running `f4se_loader.exe` (its title is the Play entry) | MISSING, WRONG |
 | The README mods | each mod's file in an enabled folder (`mod_sources.data_dirs`): `version-1-11-240-0.bin`, `PRKF.dll`, `mcm.dll`, `BlackLandscapeFixRD.dll` under `F4SE/Plugins`; else in a mod the profile leaves off | MISSING, NOT ENABLED |
@@ -202,7 +202,7 @@ Skyrim fork's (`tes4skyrim` remote): on 2026-11-23 `origin` had no tags or
 releases, and `version.current_version()` answered the Skyrim fork's
 `0.689+g3122364`. Tags live in one namespace per clone, so reusing plain
 numbers would show the wrong project's release and could collide with a
-later Skyrim tag. `version.py` stays untouched.
+later Skyrim tag.
 
 **Where it is read.** `fo4_import/base/release.py`: `current()` is the tag in
 `VERSION` (an `export-subst` template: GitHub's "Source code (zip)" for a tag
@@ -239,7 +239,7 @@ the tests, and can't build without a Cleanroom UI checkout and the Flex SDK
 (below).
 
 **What goes in:**
-- Every repo module the app, `convert.py` and each `-m` stage module import,
+- Every repo module the app and each `-m` stage module import,
   traced through `code_tag`'s import reader with every edge followed, plus
   the packages above each (880 modules on 2026-11-23).
 - The tracked data files whose nearest code folder holds a traced module
@@ -331,8 +331,7 @@ file.
 - The MO2 executable name for Play (an F4SE entry) is not fixed anywhere
   yet; MO2 names it at install. Phase 1 reads it from the instance (the
   executable whose binary is `f4se_loader.exe`); `F4SE` on the dev machine.
-- Should face fits ship as a release asset, as the navmesh cache does
-  ([cache](../../CLAUDE.md#shared-navmesh-cache))? The cold `people` stage
+- Should face fits ship as a release asset? The cold `people` stage
   took 4,239 to 4,365 s ([measured](fo4_plugin_layout.md#which-builds)).
 - Can a Wabbajack modlist leave the converted files to the app, since they
   can never be in it? Not checked against Wabbajack's own docs.

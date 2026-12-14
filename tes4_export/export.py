@@ -1,14 +1,9 @@
-"""
-TES4 Export — Pure binary dump of Oblivion ESM/ESP files to KEY=VALUE text.
+"""One plugin's records as KEY=VALUE text, one file per record type.
 
-Reads TES4 binary files directly (no xEdit dependency) and outputs one text
-file per record group. No transformations are applied — this is a faithful
-representation of the TES4 data.
+Reads Oblivion, Fallout 3 and New Vegas plugins directly and changes nothing
+on the way. `python -m tes4_export` is the command.
 
-Usage:
-    python -m tes4_export.export <input_file> [--outdir export/<name>] [--types STAT NPC_ ...]
-    python -m tes4_export.export "C:/path/to/Oblivion.esm"
-    python -m tes4_export.export "C:/path/to/Knights.esp" --types WEAP ARMO
+See: docs/reference/pipeline.md#export
 """
 
 import mmap

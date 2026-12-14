@@ -1,6 +1,6 @@
 # Run logs
 
-**Code:** `core/run_log.py`, `core/gui/runner.py`
+**Code:** `core/run_log.py`, `fo4_import/app/runner.py`
 
 Each conversion run writes one file under `logs/`, named for when it ran and
 what it ran on. `core/run_log.py` documents the naming, retention and
@@ -33,7 +33,7 @@ at write time, and the `*` mark makes the expensive steps greppable:
 grep '\*\]' logs/run-20260911-203028-Oblivion.esm.log     # every slow step
 ```
 
-This is deliberately NOT a substitute for the `Phase:` lines the import stage
+This is deliberately NOT a substitute for the time lines a stage
 already prints. Those measure a stage from the inside and are authoritative;
 the gap column covers everything BETWEEN them, which is where an unattributed
 minute hides. The two disagreeing is itself informative -- it means time went
@@ -49,21 +49,16 @@ keeping the last N runs.
 
 ### Why it is stamped in `RunLog.write_line`
 
-Both writers converge there -- the CLI's `Tee` over stdout/stderr, and the
-GUI's sink in `core/gui/runner.py`, which owns the log for a multi-process
-pipeline run. Stamping at that single point means:
+The app owns the log and writes every line its steps print. Stamping there means:
 
-- every line is stamped regardless of which path produced it, including the
-  GUI's own header and error-summary lines, which are in no child's stdout;
-- the timestamps are the LOG's, not the child processes' -- a GUI pipeline run
-  is several `convert.py` invocations, and per-process elapsed would restart
-  at zero on each step, making the run unprofilable exactly where it is
-  slowest;
-- the terminal and GUI scrollback stay unstamped. The prefix is for reading
+- every line is stamped, the app's own header and error lines included;
+- the timestamps are the LOG's, not the steps': a run is several processes, and
+  per-process elapsed would restart at zero on each;
+- the app's own log view stays unstamped. The prefix is for reading
   the file afterwards; live output is already time-ordered on screen.
 
 ### Continuation lines
 
-A line the GUI indents as a continuation of a progress block still gets its
+A line the app indents as a continuation of a progress block still gets its
 own stamp. That is intentional: a progress line printed every 10% of a
 download is exactly the signal that shows where a transfer stalled.

@@ -265,8 +265,7 @@ A mod's build writes no LOD for a worldspace it does not own
 ([DLC LOD](fo4_plugin_layout.md#dlc-lod)): two builds writing the same tile
 names would replace each other's whole tiles. So a mod that reshapes
 WastelandNV changes no distant land, and its placed objects get no object
-LOD. The Skyrim side solved the same with one bake per worldspace
-(`tools/release/create_lod.py --worldspaces`): records from the plugin that
+LOD. The old Skyrim converter solved the same with one bake per worldspace: records from the plugin that
 owns it, every other enabled plugin applied as an overlay in load order,
 written once into a standalone LOD folder installed after the plugins.
 

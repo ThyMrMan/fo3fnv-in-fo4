@@ -43,14 +43,7 @@ from script_convert.tes5.blocks import (
     scan,
 )
 from script_convert.tes4.lexer import T, tokenize
-from script_convert.tes4.parser import (
-    Mode,
-    is_self_contained,
-    parse,
-    split_call_args,
-    split_param_names,
-    split_trailing_comment,
-)
+from script_convert.tes4.parser import Mode, parse, split_param_names, split_trailing_comment
 from script_convert.objective_completion import (
     _target_closes,
     objective_lines,
@@ -396,8 +389,6 @@ class TestLineConversion:
     def test_float_declaration(self, converter):
         result = conv_line(converter, 'float timer', 'ObjectReference')
         assert result == ''
-
-
 
 
 def convert_args(conv, args_src, func_name, extends):
@@ -3783,13 +3774,6 @@ class TestStartCombatIsForced:
         adds = adds[:adds.index('EndFunction')]
         assert 'HeldTargets[n].IsDead()' in adds and 'HeldAt[n] < 1.0' in adds
 
-    def test_queue_pair_count_matches_the_importer(self):
-        """The queue's fixed pair count is the number of alias pairs the importer writes."""
-        from tes5_import.actors.combat_approach import PAIRS
-        src = open('script_convert/static_scripts/TES4_CombatQueue.psc', encoding='utf-8').read()
-        assert f'Int Property Pairs = {PAIRS} AutoReadOnly' in src
-        assert f'new Actor[{PAIRS}]' in src
-
     def test_forcecombat_never_puts_the_player_in_the_shared_pair(self):
         """A player in TES4ForceCombatVictims makes every forced Attacker (Nehrim's
         ally Celebro, set on the elevator trolls) hostile to them; a fight with
@@ -4424,7 +4408,6 @@ class TestPlayerIsNeverAScriptTypedProperty:
         xref.script_formid_to_edid['00004E1A'] = 'GlobalplayerScript'
         assert xref.get_record_script_type('Player') == ''
         assert xref.get_record_script_type('PlayerRef') == ''
-
 
 
 class TestGetIsClassReadsTheActorBase:
@@ -5531,38 +5514,6 @@ class TestSymbols:
     statements, with ZERO disagreements against the two whole-tree grep
     passes it replaces."""
 
-    def test_obse_call_args_join_across_an_operator(self):
-        # `Call GlobalScriptExpGained 30 * ( x - y ), 1, 1, -1` is FOUR
-        # arguments; the first is spelled with spaces around the operator.
-        # Naive whitespace splitting emitted `TES4Call(30, *, (...), ...)`
-        # and a bare `*` is not an expression.
-        assert split_call_args('30 * ( x - y ), 1, 1, -1') == [
-            '30 * ( x - y )', '1', '1', '-1']
-
-    def test_obse_call_args_keep_a_quoted_filename_whole(self):
-        # `IsModLoaded "Voice Overs V002.esp"` became three arguments once and
-        # emitted `IsModLoaded("Voice, Overs, V002.esp(")`, which converted to
-        # a bare `If True` and fired a warning unconditionally.
-        assert split_call_args('"Voice Overs V002.esp"') == [
-            '"Voice Overs V002.esp"']
-
-    def test_obse_call_args_treat_a_sign_as_a_new_argument(self):
-        # `-` introduces the next argument far more often than it continues
-        # this one; the comma form covers subtraction unambiguously.
-        assert split_call_args('Foo 1 -1') == ['Foo', '1', '-1']
-        assert split_call_args('10, 1, -1') == ['10', '1', '-1']
-
-    def test_obse_call_args_stop_at_a_comment(self):
-        assert split_call_args('KnightFollow ; set to 1 to follow') == [
-            'KnightFollow']
-
-    def test_digit_leading_editor_id_is_one_identifier(self):
-        # `01FlayerBladeScript`, `1TrapFireMineWorldRef` -- splitting the digit
-        # run off turned one argument into two on 709 Nehrim argument tails.
-        assert split_call_args('01FlayerBladeScript') == ['01FlayerBladeScript']
-        assert [t.text for t in tokenize('1TrapFireMineWorldRef')
-                if t.kind is T.IDENT] == ['1TrapFireMineWorldRef']
-
     def test_number_is_still_a_number(self):
         assert [t.kind.name for t in tokenize('100') if t.kind is not T.EOF] \
             == ['NUMBER']
@@ -5587,15 +5538,6 @@ class TestSymbols:
         assert split_trailing_comment('MessageBox "a ; b"') == (
             'MessageBox "a ; b"', '')
 
-    def test_is_self_contained_detects_a_truncated_condition(self):
-        # This is what tells a condition EATEN by a mid-expression comment
-        # from one that merely carries an ordinary trailing comment.
-        # Blanket-rewriting the latter to `True` silently deleted real guards.
-        assert is_self_contained('(x == 1)')
-        assert is_self_contained('a && b')
-        assert not is_self_contained('(False ')      # unbalanced
-        assert not is_self_contained('x == ')        # dangling operator
-        assert not is_self_contained('a and')        # TES4 spells some as words
 
 class TestTes5Blocks:
     """The single structural classifier the post-emit passes share.
@@ -5659,9 +5601,6 @@ class TestTes5Blocks:
     def test_scan_tolerates_an_orphan_closer(self):
         lines = list(scan(['Event A()', 'EndIf', 'foo', 'EndEvent']))
         assert lines[2].stack == ()
-
-class TestDeadCodeAfterReturn:
-    """`If(x)` used to hide a Return's real depth, deleting live code."""
 
 class TestTypeOf:
     """The one property/local type lookup the coercion passes share."""
@@ -6021,31 +5960,6 @@ end
         assert 'TES4_MessageBoxClosed' not in out
         assert 'NOT executed' in out
 
-    def test_importer_writes_no_record_for_an_authored_site(self):
-        """The MESG record is converted by convert_MESG; a synthesized twin
-        would collide on the EDID."""
-        from tes5_import.base.owned_records import create_message_menu_records
-
-        class Writer:
-            def __init__(self):
-                """Record the signatures written."""
-                self.added = []
-
-            def derive_formid(self, site, key):
-                """A fixed id; the test only counts records."""
-                return 0x01000001
-
-            def add_record(self, sig, blob):
-                """Remember that a record of `sig` was written."""
-                self.added.append(sig)
-
-        plan = build_message_plan(*[[r] for r in self._records()])
-        plan['other'] = [('TES4Msg_Other_01', 'Pick one', ['A', 'B'])]
-        writer = Writer()
-        out = create_message_menu_records(writer, plan)
-        assert list(out) == ['TES4Msg_Other_01']
-        assert writer.added == ['MESG']
-
 
 class TestFurnitureUse:
     """IsCurrentFurnitureRef/Obj read SKSE's GetFurnitureReference through the
@@ -6298,11 +6212,6 @@ class TestPackageFragments:
         assert vmad.index(b'Fragment_0') < vmad.index(b'Fragment_1')
         assert b'\x02\x05' in vmad
 
-    def test_no_section_no_vmad(self):
-        """A package whose scripts are all comments carries no fragment."""
-        from tes5_import.packages.fragments_falloutnv import package_vmad
-        assert package_vmad({'FormID': '1', 'OnEnd.Script': ';x'}, self._xref()) == b''
-
     def test_a_topic_only_a_package_says_is_script_driven(self):
         """Its lines keep the fragments the Say depends on, and are not dropped."""
         from script_convert.pipeline import scan_say_topics
@@ -6353,16 +6262,6 @@ class TestRunOncePackageChange:
         assert [s for s, _f in package_sections(self._rec())] == ['OnEnd', 'OnChange']
         end = package_psc(self._rec(), self._xref()).split('Fragment_0', 1)[1].split('EndFunction')[0]
         assert '16)' in end and end.index('16)') < end.index('EvaluatePackage')
-
-    def test_the_package_ends_once_the_stage_is_done(self):
-        """GetStageDone CG02 16 == 0 joins the conditions; no flag, no condition."""
-        from tes5_import.packages.converter import PackContext, _run_once_guard
-        ctx = PackContext()
-        ctx.xref = self._xref()
-        ctda = _run_once_guard(self._rec(), ctx)
-        assert ctda[:4] == b'CTDA'
-        assert struct.unpack_from('<HHII', ctda, 6 + 8) == (59, 0, 0x14E84, 16)
-        assert _run_once_guard(self._rec('4'), ctx) == b''
 
 
 def test_fallout_barter_opens_the_speakers_menu():

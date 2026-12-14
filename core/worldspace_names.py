@@ -1,11 +1,4 @@
-"""The EditorID and display name a source worldspace carries once CONVERTED.
-
-One table for every stage that names a worldspace: the WRLD writer, its
-persistent cell, its Location, the cloud-bank mesh and script property
-binding. An import run calls `set_worldspace_plugins` with the plugin and its
-masters once, and every later lookup without an explicit table uses that
-chain. Anything that crosses into a worker process carries its own table from
-`renames_for`.
+"""The EditorID and display name a source worldspace carries once converted.
 
 See: docs/commentary/script_convert.md#worldspace-property-rename
 """
@@ -53,23 +46,10 @@ def renames_for(plugins=None) -> dict:
     return _edids(_entries_for(plugins))
 
 
-def set_worldspace_plugins(plugins) -> None:
-    """Make `plugins` (the converting plugin and its masters) the active chain."""
-    global _active, _active_entries
-    _active_entries = _entries_for(plugins)
-    _active = _edids(_active_entries)
-
-
 def converted_worldspace_edid(edid: str, renames: dict = None) -> str:
     """`edid` as the converted plugin names it; unchanged when not renamed."""
     table = _active if renames is None else renames
     return table.get(edid.lower(), edid) if edid else edid
-
-
-def converted_worldspace_name(edid: str, full: str) -> str:
-    """The display name for worldspace `edid`: the active chain's, else `full`."""
-    entry = _active_entries.get((edid or '').lower())
-    return entry[1] if entry and entry[1] else full
 
 
 def source_worldspace_edid(edid: str, renames: dict = None) -> str:

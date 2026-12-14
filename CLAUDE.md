@@ -17,12 +17,10 @@ their DLC and mods, into **Fallout 4** plugins and assets.
   [pipeline](docs/fork/fo4_pipeline.md), all docs in
   [docs/README.md](docs/README.md).
 - **Inherited code.** The repo was copied from an Oblivion/Morrowind → Skyrim
-  converter. It converts only to Fallout 4 now, and the Skyrim-only code is
-  coming out in steps ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)).
-  `fo4_import/` still imports heavily from `tes5_import/`, `asset_convert/` and
-  `script_convert/`, so check what uses a module before changing or deleting
-  it. The old Skyrim rules are in
-  [inherited rules](docs/reference/inherited_converter_rules.md).
+  converter. That pipeline is gone (tag `skyrim-pipeline-last`); what is left of
+  `tes5_import/`, `asset_convert/` and `script_convert/` is the part
+  `fo4_import/` uses, and some names and branches inside it still say Skyrim
+  ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)).
 - **Remotes:** `origin` is this repo. Nothing merges in from `tes4skyrim` (the
   Skyrim fork) or `upstream` (bryantmh) any more; copy a single fix over when
   it helps Fallout 4.
@@ -250,7 +248,7 @@ report. `py -3.14 -m fo4_import.pipeline.build_plan <built plugins>` (without
 
 | Changed | Needs |
 |---|---|
-| `tes4_export/` | `convert.py -f <plugin> --export-only`, then a plugin build |
+| `tes4_export/` | `py -3.14 -m tes4_export -f <plugin>`, then a plugin build |
 | `fo4_import/` records, meshes, sounds | A plugin build, the game before its DLC and mods ([chain](docs/fork/fo4_chain.md)) |
 | Only collision, object LOD or archive packing | A replay of those [parts](docs/fork/fo4_plugin_layout.md#build-parts); `build_plan` says when that is enough |
 | `script_convert/` | A [script hotfix](docs/fork/fo4_hotfix.md), unless it adds a property a record fills; then a plugin build |
@@ -263,11 +261,6 @@ report. `py -3.14 -m fo4_import.pipeline.build_plan <built plugins>` (without
   `script_convert/static_scripts/` reaches every game.** FO3 and FNV ship
   scripts of the same names, so both need it, or a stale copy breaks newer
   calls.
-- <a id="shared-navmesh-cache"></a>**Any edit to a top-level
-  `tes5_import/navmesh/*.py`, whitespace included, invalidates everyone's
-  published navmesh cache.** Read the
-  [cache rules](docs/reference/inherited_converter_rules.md#shared-navmesh-cache)
-  first, and never ship `collision_cache.bin`.
 
 ## Writing code
 
@@ -346,9 +339,8 @@ over a limit is charged to your edit, so plan the split.
 - When compressing text, keep every measured count, script name and mechanism;
   drop the narration and dates.
 - **Keep this file short.** Each rule in one place, at most a one-clause reason;
-  examples, history and measurements go in `docs/`. Skyrim-only rules go in the
-  [inherited rules](docs/reference/inherited_converter_rules.md). Docs link to
-  the anchors here, so keep them when you move text.
+  examples, history and measurements go in `docs/`. Docs link to the anchors
+  here, so keep them when you move text.
 
 ## <a id="code-review"></a>Code review: run the claim, don't read it
 

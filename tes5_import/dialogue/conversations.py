@@ -33,10 +33,7 @@ conversation already) can replay them from a generated driver script:
     setstage payloads) fire exactly as they do for every other Say().
 
 Only QUEST-ADVANCING chains are restored (a chain whose closure carries a
-setstage/startquest/quest-variable result).  Pure flavor chatter stays
-dropped per the "better absent than wrong" decision in
-docs/commentary/tes5_import_dialogue.md — restoring it wholesale is still
-TODO.txt Later-Issues #16.
+setstage/startquest/quest-variable result); flavor chatter stays dropped.
 
 This module is the SHARED analysis both stages must agree on (the
 message_menus / dialog_unlocks mirroring contract): tes5_import builds the
@@ -585,42 +582,6 @@ _CONVERSE_DISTANCE = 500.0
 _POLL_SECONDS = 4.0
 _FALLBACK_LINE_SECONDS = 4.0
 _LINE_BEAT = 0.6            # breath between lines, like Oblivion's scheduler
-
-
-def chain_property_bindings(chain, remap, resolve_hop_topic):
-    """(property_name, output fid) pairs for one chain's VMAD.
-
-    `remap` maps a RAW TES4 FormID to the output plugin space.
-    `resolve_hop_topic(hop)` returns the OUTPUT DIAL FormID a hop's Say must
-    target — the caller owns the mapping because bark topics (GOODBYE) are
-    regrouped per quest and hello-hops point at another chain's synthesized
-    head topic.  The chain's own head topic is bound separately.
-    A resolver returning 0 leaves the property unbound; the generated script
-    guards every topic against None and skips the chain.
-    """
-    i = chain['index']
-    props = {f'Conv{i}A': remap(chain['subj']['ref_fid']),
-             f'Conv{i}B': remap(chain['tgt']['ref_fid'])}
-    for k, hop in enumerate(chain['hops']):
-        fid = resolve_hop_topic(hop)
-        if fid:
-            props[f'Conv{i}T{k + 1}'] = fid
-    seen_q = []
-    n_item = n_var = 0
-    for g in chain['gates']:
-        if g['kind'] == 'itemcount':
-            props[f'Conv{i}I{n_item}'] = remap(g['item_fid'])
-            n_item += 1
-        elif g['kind'] == 'var':
-            # Script-typed property; the VMAD object is still the QUEST record
-            # (the VM resolves the attached script instance from it).
-            props[f'Conv{i}V{n_var}'] = remap(g['quest_fid'])
-            n_var += 1
-        elif g['quest_fid'] not in seen_q:
-            seen_q.append(g['quest_fid'])
-    for j, qfid in enumerate(seen_q):
-        props[f'Conv{i}Q{j}'] = remap(qfid)
-    return props
 
 
 def _gate_exprs(chain):

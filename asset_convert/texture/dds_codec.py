@@ -1,59 +1,16 @@
-"""DXT1 / BC4 / BC5 block encoding and the DDS headers around it.
+"""BC1, BC4 and BC5 block encoding, and the DDS headers around it.
 
-Split out of terrain_lod.py.  Nothing here knows about terrain: every entry
-point takes a pixel array and returns bytes, which is why the encoder tests
-import it as a unit.
-
-The encoders are vectorised over 4x4 blocks with numpy rather than looped in
-Python -- the terrain LOD bake writes thousands of textures per worldspace.
+Every entry point takes a pixel array and returns bytes, working on all 4x4
+blocks at once with numpy.
 """
 
 import struct
-from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-#: Fallback tile texture side in pixels; terrain_lod picks per LOD level.
-TEX_SIZE = 512
-
 
 # ---------------------------------------------------------------------------
-
-def write_dds_dxt1(colors_rgb: np.ndarray, path: Path, size: int = TEX_SIZE):
-    """Write a DXT1 DDS with a full mipmap chain from an RGB ndarray.
-
-    See: docs/commentary/asset_convert_terrain.md#one-dds-header-builder
-    """
-    img = Image.fromarray(colors_rgb, 'RGB')
-    img = img.resize((size, size), Image.LANCZOS)
-
-    mip_levels = []
-    mip_img = img
-    while True:
-        mip_arr = np.array(mip_img)
-        mip_levels.append(encode_dxt1_quality(mip_arr))
-        mip_w, mip_h = mip_img.size
-        if mip_w == 1 and mip_h == 1:
-            break
-        mip_img = mip_img.resize((max(1, mip_w // 2), max(1, mip_h // 2)), Image.LANCZOS)
-
-    mip_count = len(mip_levels)
-    all_data = b''.join(mip_levels)
-    hdr = make_dds_header_dxt1(size, size, len(mip_levels[0]), mip_count=mip_count)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(hdr + all_data)
-
-
-def _mip_count(size):
-    """How many mip levels a square texture of `size` has, down to 1x1."""
-    n, s = 0, size
-    while s >= 1:
-        n += 1
-        if s == 1:
-            break
-        s //= 2
-    return n
 
 
 def _bc_linear_size(size, bytes_per_block):
@@ -93,12 +50,6 @@ def dds_header(size, linear_size, fourcc, mip_count=1, width=None):
     hdr += struct.pack('<5I', caps, 0, 0, 0, 0)
     assert len(hdr) == 128
     return hdr
-
-
-def make_dds_header_dxt1(w, h, linear_size, mip_count=1):
-    """The DDS header for a square DXT1 texture; `w` and `h` must match."""
-    assert w == h, 'terrain LOD textures are square'
-    return dds_header(h, linear_size, b'DXT1', mip_count)
 
 
 def blocks_4x4(a: np.ndarray) -> np.ndarray:
@@ -195,47 +146,6 @@ def c565_to_rgb_vec(c565: np.ndarray) -> np.ndarray:
                      (b << 3) | (b >> 2)], axis=-1).astype(np.int32)
 
 
-def rgb_to_565(rgb):
-    """Pack one RGB triple into a 16-bit 565 value."""
-    r, g, b = int(rgb[0]), int(rgb[1]), int(rgb[2])
-    return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
-
-
-def c565_to_rgb(c565):
-    """Expand one 16-bit 565 value back to an RGB triple."""
-    r = (c565 >> 11) & 0x1F
-    g = (c565 >> 5)  & 0x3F
-    b =  c565        & 0x1F
-    return np.array([(r << 3) | (r >> 2),
-                     (g << 2) | (g >> 4),
-                     (b << 3) | (b >> 2)], dtype=np.uint8)
-
-
-def encode_bc5_flat_block() -> bytes:
-    """One 16-byte BC5 block encoding a flat normal (X=128, Y=128)."""
-    #: Two BC4 channels of 8 bytes: endpoints 128, then six zero index bytes.
-    channel = struct.pack('BB', 128, 128) + b'\x00' * 6
-    return channel + channel
-
-
-def make_flat_bc5_dds(size: int) -> bytes:
-    """A BC5 DDS whose every block encodes the flat normal, with mipmaps."""
-    mip_count = _mip_count(size)
-    hdr = make_bc5_dds_header(size, mip_count)
-
-    flat_block = encode_bc5_flat_block()
-    pixel_data = bytearray()
-    s = size
-    while s >= 1:
-        n_blocks = max(1, s // 4) * max(1, s // 4)
-        pixel_data += flat_block * n_blocks
-        if s == 1:
-            break
-        s //= 2
-
-    return bytes(hdr) + bytes(pixel_data)
-
-
 def make_bc5_dds_header(size: int, mip_count: int) -> bytes:
     """The DDS header for a square BC5 texture (ATI2 FourCC)."""
     return dds_header(size, _bc_linear_size(size, 16), b'ATI2', mip_count)
@@ -274,12 +184,6 @@ def encode_bc4_channel(chan: np.ndarray) -> np.ndarray:
     return out
 
 
-def write_normal_dds(normal_rgb: np.ndarray, path: Path):
-    """Write normal_dds(`normal_rgb`) to `path`."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(normal_dds(normal_rgb))
-
-
 def normal_dds(normal_rgb: np.ndarray) -> bytes:
     """A BC5/ATI2 normal map DDS, mipmapped, from an RGB normal image.
 
@@ -305,4 +209,3 @@ def normal_dds(normal_rgb: np.ndarray) -> bytes:
         s //= 2
 
     return make_bc5_dds_header(size, mip_count) + bytes(mip_data)
-

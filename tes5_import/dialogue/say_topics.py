@@ -11,10 +11,9 @@ See: docs/commentary/tes5_import_dialogue.md#script-driven-type-1-topics
 import re
 from collections import defaultdict
 
-from ..base.text_reader import info_result_script
+from ..base.text_reader import get_formid, get_str, info_result_script
 from ..packages.patrol_falloutnv import is_patrol_point, patrol_scan_source
 from ..packages.scripts_falloutnv import package_source, edids_by_formid
-from ..record_types.common import get_formid, get_str
 from .say_morrowind import say_topic_fids
 
 #: The player reference, which a `player` target token names.
@@ -34,9 +33,6 @@ ENGINE_TARGET = ('target', None)
 
 #: Disposition of an engine-fired topic every script call names a target for: its RunOn=Target tests all stay.
 ENGINE_KEEP = ('keep', None)
-
-#: build_force_greet_slots' answer for the plugin being imported.
-FORCE_GREET_SLOTS: dict = {}
 
 _SAYTO_RE = re.compile(r'\bsayto[\s,]+(\w+)[\s,]+(\w+)', re.IGNORECASE)
 _SAY_RE = re.compile(r'\bsay[\s,]+(\w+)', re.IGNORECASE)

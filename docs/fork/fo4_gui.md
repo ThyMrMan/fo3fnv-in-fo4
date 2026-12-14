@@ -47,8 +47,6 @@ what exists. Not played in game yet.
   (`app/mo2_setup.py`); a developer checkout falls back to a fixed folder.
   `install.FALLOUT4_DIR` is detected (`core/game_dirs.py`) with Steam's
   folder as the fallback.
-- **The inherited GUI** (`gui.py`, `core/gui/`, tkinter) is untouched and
-  still converts to Skyrim only.
 - **The whole map** builds from the command line
   ([whole map](fo4_pipeline.md#whole-map)): 1,036 placed creatures of 121
   kinds still have no FO4 base, the Replacements screen's red rows.
@@ -69,7 +67,7 @@ what exists. Not played in game yet.
 - **Windows, macOS and Linux.** Only cross-platform libraries. Windows-only
   tools are run through Wine or Proton where possible; otherwise their stage is
   marked unavailable ([cross-platform](#cross-platform)).
-- **One app for FO3 and FNV.** It is separate from the inherited Skyrim GUI.
+- **One app for FO3 and FNV.**
 - **The replacement rules stay as they are** ([direction](fo4_replacements.md#direction)):
   - a mod is never required to run, and a missing one falls back to the
     default;
@@ -79,8 +77,7 @@ what exists. Not played in game yet.
 
 ## <a id="app-shape"></a>App shape
 
-- **Files:** a new launcher `fo4_app.py` and a package `fo4_import/app/`. The
-  inherited `gui.py` and `core/gui/` are the Skyrim converter's app.
+- **Files:** a new launcher `fo4_app.py` and a package `fo4_import/app/`.
 - **Toolkit: PySide6 (Qt 6).** It uses the LGPL and ships unmodified pip
   wheels for Windows, macOS and Linux, which is fine for an MIT tool. Why it
   replaces tkinter here:
@@ -91,17 +88,12 @@ what exists. Not played in game yet.
 
   If Qt is ruled out, the fallback is tkinter with moderngl drawing
   off-screen into a `PhotoImage`.
-- **Reuse, don't copy:** the settings load/save pattern and `run_process` from
-  `core/gui/config.py` (no Tk import), `classify` from `core/gui/runner.py`,
-  and the update check from `version.py`.
 - **Run logs:** each Convert run writes every line it shows to one
   `logs/run-<stamp>-<plugin>.log` in the [work folder](#work-folder) (`runner.open_log`, through
-  `core/run_log.py`, which keeps the last 20). The stages get
-  `TESCONV_RUN_LOG`, so `convert.py` doesn't write a second log. Before 0.3 a
+  `core/run_log.py`, which keeps the last 20). Before 0.3 a
   stage's output lived only in the window, so a user's warnings were lost once
   it closed.
-- **Imports without a display:** Qt is imported inside functions, checked by a
-  startup test like `tests/test_gui_startup.py`.
+- **Imports without a display:** Qt is imported inside functions.
 - **Source game: FNV or FO3.** Both build now (`stages.GAMES`; Fallout 3
   marked experimental). Each source has its own settings block, export, output
   folder and replacement file.
@@ -128,7 +120,7 @@ what exists. Not played in game yet.
     Open folder, and install notes for MO2, Vortex and manual installs.
 - **Stages** (`stages.py`, no Qt) build the existing command lines from the
   settings:
-  - Export: `convert.py --export-only -f <master> --data-dir <game>/Data`.
+  - Export: `python -m tes4_export -f <master> --data-dir <game>/Data`.
   - Helper plugin and Build: into the output folder, which is the build's
     Data. The build gets `--mod-sources <settings file>`, the profile, and
     the replacement file when it exists.
@@ -150,8 +142,8 @@ what exists. Not played in game yet.
   folder on a QThread, streams each line to the log, and stops at the first
   failure or on Stop. With zip output, the folder is zipped beside itself
   afterwards.
-- **Not yet chosen by the user:** the export folder (convert.py fixes it to
-  the repo's `export/`) and a Wine prefix.
+- **Not yet chosen by the user:** the export folder (it is `export/` in the
+  work folder) and a Wine prefix.
 - **Since phase 7** ([extra stages](#extra-stages)): the F4SE plugin and the
   faces (our own FaceGen since 2026-11-15) are stages. The source movies were never missing:
   every build writes them (`build_finish`, `base.bink.write_movies`;
@@ -281,10 +273,9 @@ and `target_box.py`.
   Its masters' built plugins are
   read from their outputs (`--plugin-dirs`), so a master not built yet blocks
   the Build stage with its name.
-- **Stages.** A mod adds **Import the mod folder** (`convert.py
-  --import-mod`). Export runs `--export-only --extract-only` for the game
-  and DLC, so their archives reach the export too (the game's Export stage
-  did not extract before this); a mod's import already extracted its files.
+- **Stages.** A mod adds **Import the mod folder** (`tes4_export
+  --import-mod`). Export dumps the records and extracts the archives of the
+  game and DLC; a mod's import already extracted its files.
   The helper plugin and the Classic Look are the game's only. Scripts go
   beside the game's scripts folder, under the plugin's name.
 - **Scope** (`addons.build_scope`), from the add-on's own export when its
@@ -437,8 +428,8 @@ script caches), `logs/`, `replacements/` and `scripts/`.
 
 - **One switch.** `asset_convert/paths.py` reads `F3NV_DATA`
   (`DATA_ENV`); `EXPORT`, `OUTPUT`, `LOGS` and `FO4_CACHE` sit under it,
-  and every export, output and cache path in `convert.py`,
-  `papyrus_compile.py`, `source_paths.py`, `output_layout.py` and
+  and every export, output and cache path in `tes4_export`,
+  `source_paths.py`, `output_layout.py` and
   `fo4_import` reads them. Unset (a developer checkout, the command line),
   it is the checkout itself, as before.
 - **The app sets it** for itself at start and on Save (`workspace.use`)

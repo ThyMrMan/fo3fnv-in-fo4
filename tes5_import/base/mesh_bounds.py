@@ -1,29 +1,12 @@
-"""
-Axis-aligned bounding boxes (AABB) for converted NIF meshes.
+"""Axis-aligned bounds (OBND) of converted meshes, read from the cache the mesh stage writes.
 
-Used by the import pipeline to set accurate OBND values on records instead of
-type-based defaults.
-
-This module is the READER half only.  The cache is produced by
-`asset_convert.collision.collision_extract.scan_mesh_data`, which computes bounds and
-collision from a SINGLE NIF parse — parsing dominates both analyses, so the
-bounds scan used to re-read every mesh the collision scan had just read.  See
-that function for the details.
-
-    scan_mesh_data(mesh_dir, collision_cache, bounds_cache)  — after mesh
-                                                               conversion
-    load_mesh_bounds(cache_path)                             — import_main.py
-
-Path keys are normalized: lowercase, forward slashes, relative to the mesh
-output directory root.  Example: "tes4/furniture/chairnoble01.nif".
-
-Records store raw TES4 model paths like "Furniture\\ChairNoble01.NIF"; after
-prefix_path() and normalization these map to the same key.
+`asset_convert.collision.collision_extract.scan_mesh_data` writes the cache from the same NIF parse as the
+collision. Keys are lowercase, forward slashes, relative to the mesh output folder.
 """
 
 import json
 import os
-from typing import Dict, Optional, Tuple
+from typing import Dict, Tuple
 
 OBNDTuple = Tuple[int, int, int, int, int, int]
 
@@ -79,15 +62,6 @@ def load_mesh_bounds(cache_path, quiet: bool = False) -> int:
         print(f"  Mesh bounds: loaded {len(_MESH_BOUNDS)} entries "
               f"from {len(paths)} cache(s)")
     return len(_MESH_BOUNDS)
-
-
-def get_mesh_obnd(path_key: str) -> Optional[OBNDTuple]:
-    """Return cached OBND tuple for *path_key*, or ``None`` if not found.
-
-    *path_key* must be lowercase with forward slashes, relative to the mesh
-    output directory root (e.g. ``"tes4/furniture/chairnoble01.nif"``).
-    """
-    return _MESH_BOUNDS.get(path_key)
 
 
 def get_mesh_physics_flags(path_key: str) -> int:

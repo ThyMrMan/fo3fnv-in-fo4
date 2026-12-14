@@ -78,11 +78,6 @@ def package_psc(rec: dict, xref, hooks=None) -> str:
     return '\n'.join(head + props + _end_arrays(rec, hooks) + [''] + bodies + conv.get_cell_family_helpers())
 
 
-def package_property_refs(rec: dict, xref) -> dict:
-    """{property: Papyrus type} the package's fragment script declares."""
-    return dict(_convert_package(rec, xref, {})[0].sc.property_refs)
-
-
 def _end_call(i: int) -> str:
     """TES4Polyfill.PackageEndRepeats on fragment `i`'s actor arrays."""
     return f'TES4Polyfill.PackageEndRepeats(Self, akActor, TES4Ended_{i}, TES4EndedAt_{i})'
