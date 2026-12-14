@@ -9,9 +9,9 @@ Hardcore mode.
 > [!WARNING]
 > **Alpha.** New Vegas is playable from Doc Mitchell's house onward, and
 > nearly every system is built, but much of it has never been played start
-> to finish. **Fallout 3 is experimental:** only its opening in Vault 101
-> has been tested ([below](#fallout-3)). Expect bugs. Expect some updates to
-> need a new game. Back up your saves.
+> to finish. **Fallout 3 is experimental:** past Vault 101, only our
+> automated test runs have played it ([below](#fallout-3)). Expect bugs.
+> Expect some updates to need a new game. Back up your saves.
 
 > [!NOTE]
 > **⚠ AI-Led Development Notice.** This project was developed entirely with
@@ -53,8 +53,8 @@ Hardcore mode.
   condition and repair, critical hits, sneak attacks, grenades and mines,
   and V.A.T.S. tuned toward the old games'. New Vegas adds its weapon mods
   and Damage Threshold.
-- **Also:** the radio stations, terminals, and lockpicking and hacking by
-  skill. New Vegas adds its casino games, Caravan and its intro movie.
+- **Also:** the radio stations, terminals, crafting in our own recipe menu,
+  the original prices and vendors, and lockpicking and hacking by skill. New Vegas adds its casino games, Caravan and its intro movie.
 
 **Mods:** about 20 New Vegas mods convert on top of the game, for example
 YUP, NVMIM, Willow, JSawyer Ultimate, the New Vegas Bounties series, Russell,
@@ -207,9 +207,9 @@ the game's plugin.
 ## <a id="fallout-3"></a>Fallout 3
 
 Fallout 3 converts the same way as New Vegas, with a few differences. It is
-experimental: so far only its opening in Vault 101 has been built and
-played, by our automated test runs. The rest of the Capital Wasteland and
-the DLC convert the same way but are untested.
+experimental. Our automated test runs go through its opening, most of its
+main quest, 26 side quests and quests in all five DLC, but many of their
+checks still fail, and nobody has played it by hand past the vault door.
 
 **Set it up apart from New Vegas.** Both games' plugins carry the
 new-game quest, so with both loaded, both openings start at once.
@@ -229,17 +229,19 @@ until it is built, and each converts into its own folder, such as
 `F3NV FO3 - BrokenSteel`. Then click **Set up in MO2** on the Finished screen.
 
 **What to expect in game:**
-- Fallout 4's own intro movie plays first; Fallout 3's isn't converted yet.
+- Fallout 4's intro and character creation come first, then Fallout 3's own
+  intro movie.
 - You are born in Vault 101 and play the opening as in Fallout 3: birth,
   Baby Steps, the 10th birthday, the G.O.A.T. and the escape. The race and
   SPECIAL menus open where Fallout 3 opens them.
-- The child years play on the adult body, and the child jumpsuit doesn't
-  show on it yet.
+- The 10th birthday plays on a child's body. Its height was wrong at first;
+  the fix hasn't been checked by hand.
 - A level you gain inside the vault arrives at once; Fallout 3 held it until
   you left.
 - New Vegas's systems stay off: no reputation, challenges, Hardcore mode,
   casino or Classic Look plugin.
-- Past the vault door is unplayed. Please [report](#problems) what you find.
+- Past the vault door, expect quests that stall. Please
+  [report](#problems) what you find.
 
 ## Updating
 
@@ -277,11 +279,11 @@ reach, the weather, glowing signs and neon.
 
 - **Install status** (Finished screen) checks every requirement and says
   what to do about each problem.
-- Known bugs are listed in the
-  [roadmap](docs/fork/ROADMAP.md#known-bugs).
-- Please report what you find in
-  [the issues](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues). Name the
-  release (shown in the app's title bar) and attach the conversion's run log
+- The bugs you are most likely to meet are in the
+  [roadmap](docs/fork/ROADMAP.md#known-bugs); everything being worked on is in
+  [the issues](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues).
+- Please [open an issue](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/new)
+  for what you find. Name the release (shown in the app's title bar) and attach the conversion's run log
   or your Papyrus log. Each conversion writes everything it printed to
   `logs\run-<date>-<time>-<plugin>.log` in the work folder; the last 20 are
   kept.
@@ -305,6 +307,7 @@ The pipeline, every system's design and its measurements are in
 [docs/fork/](docs/fork/). Start with:
 - [fo4_pipeline.md](docs/fork/fo4_pipeline.md): how the build works;
 - [ROADMAP.md](docs/fork/ROADMAP.md): status;
+- [issue_tracking.md](docs/fork/issue_tracking.md): how work is tracked in GitHub issues;
 - [fo4_gui.md](docs/fork/fo4_gui.md): the app;
 - [fo4_plan_release.md](docs/fork/fo4_plan_release.md#release-identity):
   releases (`f3nv-<major>.<minor>` tags).
