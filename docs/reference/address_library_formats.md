@@ -2,9 +2,9 @@
 
 > **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim's Address Library, read by the Skyrim runtimes and `game_bridge/`), not the Fallout 4 path (`fo4_import/`). Kept only until the code it explains is removed.
 
-**Code:** `tes_runtime/morrowind/plugin/addresses.cpp`,
-`tes_runtime/common/addresses.cpp`, `game_bridge/plugin/addresses.cpp`,
-`tools/disasm/address_lib.py`.
+**Code:** `tools/disasm/address_lib.py`. The Skyrim runtimes this page also
+describes were removed; the tag [`skyrim-last`](https://github.com/ThyMrMan/fo3fnv-in-fo4/tree/skyrim-last)
+is the last commit with them.
 
 The Address Library maps SKSE **stable ids** to per-build RVAs, so one id table
 serves every Skyrim build. Three on-disk formats exist, and the format number is

@@ -10,7 +10,7 @@
 `tes4_export/falloutnv_engine_settings.json`, `tes4_export/fallout3_engine_settings.json`.
 
 TESRuntime reads it for Skyrim's skill rates while a game's rules are on
-([tes_runtime_character.md](tes_runtime_character.md#skill-rates)), and the
+(tes_runtime_character.md), and the
 rules plugin is built from it ([character_rules.md](character_rules.md#the-rules-plugin)).
 
 ## <a id="the-character-data-file"></a>What it holds

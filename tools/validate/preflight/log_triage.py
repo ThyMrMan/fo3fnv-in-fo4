@@ -1,14 +1,8 @@
-"""After a play-test: the Papyrus errors this game's scripts raised, and where each touched quest stopped.
+"""After a play-test: the Papyrus errors this game's scripts raised.
 
-Papyrus text comes from the newest `Papyrus.0.log` and from the flight
-recorder's `papyrus` events, which keep arriving after the log stops flushing.
-Only lines naming this game's generated scripts (or the shared TES4 ones) are
+Papyrus text comes from the newest `Papyrus.0.log`. Only lines naming this game's generated scripts (or the shared TES4 ones) are
 kept. They are grouped by cause and compared with the previous session
-(`Papyrus.1.log` and recorder run 1), so the report tags what is new.
-
-For every quest the recorder saw change stage, a review names its last stage,
-the next authored stage, and each source setter of that stage with the quest
-audit's verdict on it.
+(`Papyrus.1.log`), so the report tags what is new.
 
 See: docs/commentary/tools_preflight.md#log-triage
 """
@@ -17,11 +11,9 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from tools.live.flight_log import events_path, read_events
 from tools.script.papyrus_tail import log_dir
 from tools.validate.preflight.findings import Finding
 from tools.validate.preflight.script_health import attach_mismatches
-from tools.validate.preflight.quest_progression import describe, judge
 from tools.validate.vmad_property_typecheck import (MasterTables, cross_master_problems, declared_properties,
                                                     script_extends, unbound_properties)
 
@@ -58,13 +50,11 @@ def strip_stamp(line: str) -> str:
     return re.sub(r'^\[[^\]]*\]\s*', '', line.rstrip('\n'))
 
 
-def session_lines(papyrus: Path, run: int) -> list:
-    """The Papyrus lines of one session: the log's, then recorder lines the log lacks."""
-    lines = [strip_stamp(line) for line in papyrus.read_text(encoding='utf-8', errors='replace').splitlines()] \
-        if papyrus.is_file() else []
-    events = read_events(events_path(run)) if events_path(run).is_file() else []
-    seen = set(lines)
-    return lines + [e['text'] for e in events if e.get('ev') == 'papyrus' and e.get('text') not in seen]
+def session_lines(papyrus: Path) -> list:
+    """The lines of one session's Papyrus log, none when it is missing."""
+    if not papyrus.is_file():
+        return []
+    return [strip_stamp(line) for line in papyrus.read_text(encoding='utf-8', errors='replace').splitlines()]
 
 
 def classify(lines: list) -> list:
@@ -160,62 +150,10 @@ def papyrus_findings(game: str, prefix: str, current: list, predicted: set = fro
     return out
 
 
-def detect_prefix(index, quest_ids: set):
-    """The load-order byte under which the recorder's quest ids are this plugin's quests, or None."""
-    own = len(index.masters)
-    votes = defaultdict(int)
-    for rid in quest_ids:
-        rec = index.by_fid.get((own << 24) | (rid & 0xFFFFFF))
-        if rec is not None and rec.type == 'QUST' and rid >> 24 not in (0, 0xFE, 0xFF):
-            votes[rid >> 24] += 1
-    return max(votes, key=votes.get) if votes else None
-
-
-def stages_seen(index, events: list) -> list:
-    """[(quest EditorID lower, stage)] in the order the recorder saw this plugin's quests change stage."""
-    stages = [(int(e['quest'], 16), e.get('stage')) for e in events if e.get('ev') == 'quest_stage' and 'quest' in e]
-    prefix = detect_prefix(index, {q for q, _s in stages})
-    own = len(index.masters)
-    return [(index.edid((own << 24) | (rid & 0xFFFFFF)).lower(), stage) for rid, stage in stages
-            if prefix is not None and rid >> 24 == prefix and isinstance(stage, int)]
-
-
-def setter_line(site, ctx, verdicts: dict, seen: set) -> str:
-    """One setter of a quest's next stage, its verdict, and whether its own stage ran this session."""
-    if site not in verdicts:
-        return f'{describe(site, ctx)}: not live in the source'
-    status, reason = verdicts[site]
-    line = f'{describe(site, ctx)}: {status}' + (f' - {reason}' if reason else '')
-    owner = site.owner.split('|')
-    if site.kind == 'stage' and (owner[0].lower(), int(owner[1])) not in seen:
-        line += f'; stage {owner[1]} did not run this session'
-    return line
-
-
-def quest_findings(ctx, events: list) -> list:
-    """One review per touched quest: its last stage, the next one, and that stage's setters."""
-    verdicts, order = judge(ctx), stages_seen(ctx.index, events)
-    seen, last = set(order), dict(order)
-    out = []
-    for quest, stage in sorted(last.items()):
-        later = sorted(s for s in ctx.source.stages.get(quest, ()) if s > stage)
-        if not later:
-            continue
-        name = ctx.source.quests.get(quest, quest)
-        sites = [s for s in ctx.source.setters if (s.quest.lower(), s.stage) == (quest, later[0])]
-        detail = [setter_line(s, ctx, verdicts, seen) for s in sites[:SAMPLES]]
-        detail = detail or ['no setter of it in the source that the audit models']
-        out.append(Finding('logs', f'logs|{ctx.game}|quest|{name}|{stage}', 'review',
-                           f'{name} was left at stage {stage}; next is {later[0]}', tuple(detail)))
-    return out
-
-
 def audit(ctx, output: Path, logs: Path = None) -> tuple:
     """(the play-test findings for one game, the previous session's finding keys)."""
     folder = Path(logs) if logs else log_dir()
     predicted = predicted_bindings(ctx, output)
-    current = classify(session_lines(folder / 'Papyrus.0.log', 0))
-    previous = papyrus_findings(ctx.game, ctx.prefix, classify(session_lines(folder / 'Papyrus.1.log', 1)), predicted)
-    events = read_events(events_path(0)) if events_path(0).is_file() else []
-    found = papyrus_findings(ctx.game, ctx.prefix, current, predicted) + quest_findings(ctx, events)
-    return found, {f.key for f in previous}
+    current = classify(session_lines(folder / 'Papyrus.0.log'))
+    previous = papyrus_findings(ctx.game, ctx.prefix, classify(session_lines(folder / 'Papyrus.1.log')), predicted)
+    return papyrus_findings(ctx.game, ctx.prefix, current, predicted), {f.key for f in previous}

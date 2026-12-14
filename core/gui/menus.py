@@ -23,7 +23,6 @@ from tkinter import ttk
 
 import version as version_info
 from core.collision_options import WINDING_FIX_DEFAULT_PLUGINS
-from core.gui import journal as gui_journal
 from core.gui import mods as gui_mods
 from core.gui.config import (
     CLR,
@@ -340,14 +339,12 @@ def _build_plugins_menu(app, menubutton, menu_opts, mods_ui) -> None:
 
 
 def _build_build_menu(app, menubutton, _menu_opts) -> None:
-    """Build: every action that makes a mod in output/, and the journal patch."""
+    """Build: every action that makes a mod in output/."""
     build_menu = menubutton("Build")
     enable_tips(build_menu)
     for key, *_rest in GLOBAL_ACTIONS:
         if key != MAKE_MASTER:
             _add_global_action(app, build_menu, key)
-    add_tipped_command(build_menu, gui_journal.MOD_NAME,
-                       lambda: gui_journal.run_patch(app), gui_journal.TIP)
 
 
 # ---------------------------------------------------------------------------

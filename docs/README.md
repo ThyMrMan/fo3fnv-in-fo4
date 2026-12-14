@@ -3,7 +3,11 @@
 > **Some docs here are inherited.** This repo (FO3/FNV → Fallout 4) was copied
 > from an Oblivion/Morrowind → Skyrim converter. A row marked **Skyrim
 > (inherited)** explains code from it that is still here, and goes when that
-> code does ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)).
+> code does ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)). Some
+> of these also name `game_bridge/`, `TESGameSelect/`, `character_rules/`,
+> `external/openmw/` or a Skyrim runtime under `tes_runtime/`; those are gone,
+> and the tag [`skyrim-last`](https://github.com/ThyMrMan/fo3fnv-in-fo4/tree/skyrim-last)
+> is the last commit with them.
 > **Partly Skyrim (inherited)** marks a doc about code the Fallout 4 path uses
 > too, and its banner says which parts still apply. Unmarked docs describe
 > Fallout 4 or shared code. Status is in [fork/ROADMAP.md](fork/ROADMAP.md).
@@ -130,7 +134,6 @@ Why the SHIPPED code is the way it is. Named after the code it explains; opens w
 | [ck_warnings.md](commentary/ck_warnings.md) | **Skyrim (inherited).** tes5_import/ - what the CK complains about |
 | [core_run_log.md](commentary/core_run_log.md) | core/run_log.py - per-run logs and their profiling timestamps |
 | [core_setup_check.md](commentary/core_setup_check.md) | TES Auto-Convert.cmd, core/setup_check.py - the launcher and its install checks |
-| [ingame_testing.md](commentary/ingame_testing.md) | **Skyrim (inherited).** tools/dialog/ - in-game test methodology |
 | [morrowind_runtime.md](commentary/morrowind_runtime.md) | **Skyrim (inherited).** tes_runtime/morrowind/, external/openmw/ - Morrowind dialogue and MWScript in-engine |
 | [performance.md](commentary/performance.md) | **Partly Skyrim (inherited).** the whole pipeline - performance and parallelism |
 | [script_convert.md](commentary/script_convert.md) | **Partly Skyrim (inherited).** script_convert/ - TES4 script to Papyrus |
@@ -152,13 +155,9 @@ Why the SHIPPED code is the way it is. Named after the code it explains; opens w
 | [tes5_import_sound.md](commentary/tes5_import_sound.md) | **Skyrim (inherited).** tes5_import/record_types/sound.py - SOUN, SNDR and SOPM |
 | [tes5_import_world.md](commentary/tes5_import_world.md) | **Skyrim (inherited).** tes5_import/record_types/world.py - CELL, WRLD and placed references |
 | [tes5_import_weather.md](commentary/tes5_import_weather.md) | **Skyrim (inherited).** tes5_import/record_types/world.py - weather and climate |
-| [tesgameselect.md](commentary/tesgameselect.md) | **Skyrim (inherited).** tools/release/make_game_select_esp.py, TESGameSelect/ - the new-game menu, held openings, starting gear and the Elder Scroll travel item |
 | [tes_runtime_alchemy.md](commentary/tes_runtime_alchemy.md) | **Skyrim (inherited).** tes_runtime/tes/alchemy*.cpp, tes_runtime/tes/crafting.cpp, tes5_import/record_types/apparatus.py - alchemy apparatus open Skyrim's menu and scale the potion; the shared crafting bench |
-| [tes_runtime_character.md](commentary/tes_runtime_character.md) | **Skyrim (inherited).** tes_runtime/tes/character_*.cpp - Skyrim's skill rates and leveling under a converted game's rules |
 | [tes_runtime_crime.md](commentary/tes_runtime_crime.md) | **Skyrim (inherited).** tes_runtime/tes/crime.cpp, tes5_import/record_types/crime.py - bounty realms, jails and the arrest |
 | [tes_runtime_guns.md](commentary/tes_runtime_guns.md) | **Skyrim (inherited).** tes_runtime/fallout/fire.cpp - the gun shot, reload key and ammo restriction in FalloutRuntime |
-| [tes_runtime_journal.md](commentary/tes_runtime_journal.md) | **Skyrim (inherited).** tes_runtime/tes/journal_objectives.cpp, asset_convert/ui/journal_patch.py - a clicked quest objective shows its stage's text |
-| [tools_live_session_report.md](commentary/tools_live_session_report.md) | **Skyrim (inherited).** tools/live/session_report + the F7 mark key - a play-test session checked against the source game's packages, quests and dialogue |
 | [tools_preflight.md](commentary/tools_preflight.md) | **Partly Skyrim (inherited).** tools/validate/preflight - stuck quest stages, red error markers and FormID drift, found before play |
 | [version_upgrade_planning.md](commentary/version_upgrade_planning.md) | **Skyrim (inherited).** version.py - which steps a new release owes |
 
@@ -217,13 +216,10 @@ A dated sweep over a corpus, with counts. Frozen once written; a re-audit is a N
 | [fo4_build_speed_day_2026-11-10.md](audits/fo4_build_speed_day_2026-11-10.md) | The build-speed work and queue rerun of 2026-11-10: times before and after, six defects fixed, what is open, deployed and untested |
 | [fo4_overnight_build_2026-11-10.md](audits/fo4_overnight_build_2026-11-10.md) | One night's FO4 queue (base game and 12 mods): each failure, and which stages and caches the 6 hours went to |
 | [morroblivion_mesh_axis_rotation.md](audits/morroblivion_mesh_axis_rotation.md) | **Skyrim (inherited).** Morroblivion's hand-authored pitch and Z re-seat fixes, and which a dependent plugin must re-apply |
-| [morrowind_opcode_testplan.md](audits/morrowind_opcode_testplan.md) | **Skyrim (inherited).** The fewest TR_Mainland quests that exercise every MWScript opcode, with quest giver and `coc` target |
-| [mwscript_opcodes.md](audits/mwscript_opcodes.md) | **Skyrim (inherited).** Which of MWScript's 298 commands MorrowindRuntime implements, by call-site cost |
 | [quest_script_conversion.md](audits/quest_script_conversion.md) | **Skyrim (inherited).** Quest Script Conversion Audit |
 | [fo4_fo3_preflight_2026-11-19.md](audits/fo4_fo3_preflight_2026-11-19.md) | First preflight triage of the FO3 whole-map FO4 build: counts before and after, ten confirmed bug classes, three audit fixes, what is still open |
 | [fo4_redo_audit_2026-11-23.md](audits/fo4_redo_audit_2026-11-23.md) | Early FO4 work that newer machinery now does better, ranked: script natives, Elric and CK FaceGen fallbacks, Caprica's misses, off-Windows blockers |
 | [fo4_fnv_stage_sweep.md](audits/fo4_fnv_stage_sweep.md) | FNV stage sweep on Fallout 4 (2026-11-18): 350 cases, 85 failed checks sorted into bugs, faithful errors and sweep limits |
-| [worldspace_havok_range.md](audits/worldspace_havok_range.md) | **Skyrim (inherited).** Worldspace extents vs the Havok ±64-cell band; why recentering does not help |
 
 ## `assets/`
 

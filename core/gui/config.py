@@ -181,20 +181,9 @@ GLOBAL_ACTIONS = [
      "caps those at 1,048,576 — past that the game hangs on the main menu with "
      "no crash and no log. Applies to a whole master chain at once",
      "To Master", 1),
-    ("package_start_mod", "Package Start Mod",
-     "Build the TESGameSelect starter mod (the new-game world selector) and "
-     "zip it into output/Finished Mods, ready to install like any "
-     "converted plugin. Needs Skyrim installed: the MQ101 override is "
-     "spliced from its Skyrim.esm",
-     "Pack Start Mod", 1),
     ("modify_body_meshes", "Body Slot Patch",
      "Build the ARMA slot-44 body patch for your Skyrim load order",
      "Body Slot Patch", 2),
-    ("package_runtime_dll", "Package SKSE Mod",
-     "Zip the built runtime DLLs (TESRuntime, CreatureRuntime, FalloutRuntime, "
-     "HavokWorldSize and MorrowindRuntime, from tes_runtime/dist) into "
-     "output/Finished Mods, ready to install like any converted plugin",
-     "Pack SKSE Mod", 2),
     ("convert_ui", "Convert Oblivion UI",
      "Build the standalone Oblivion UI mod: Skyrim's message boxes and menu "
      "cursor reskinned with Oblivion's own art, read from your Oblivion "
@@ -374,9 +363,8 @@ def scan_converted(output_path: str) -> list:
     """Plugins already converted into `output_path`, sorted.
 
     Keyed on the manifests `phase_import` writes, never on directory names:
-    `output/` also accumulates the `Finished Mods` folder, the
-    `TESGameSelect` folder and `<plugin>.zip` archives, none of which can be
-    re-run.
+    `output/` also accumulates the `Finished Mods` folder and `<plugin>.zip`
+    archives, none of which can be re-run.
     """
     if not output_path or not os.path.isdir(output_path):
         return []

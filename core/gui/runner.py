@@ -56,7 +56,6 @@ import time
 from pathlib import Path
 
 import version as version_info
-from asset_convert.sources import source_registry
 from core import run_log
 from core.gui.config import (
     CLR,
@@ -593,17 +592,6 @@ def _with_out(cmd: list, out_dir: str) -> list:
     return cmd + (["--output-dir", out_dir] if out_dir else [])
 
 
-def _cmd_start_mod(app, out_dir: str) -> list:
-    """Zip the prebuilt starter mod."""
-    return _with_out(_tool("tools", "release", "package_start_mod.py"), out_dir)
-
-
-def _cmd_runtime_dll(app, out_dir: str) -> list:
-    """Zip the built runtime DLLs as one SKSE mod."""
-    return _with_out(_tool("tools", "release", "package_runtime_dll.py"),
-                     out_dir)
-
-
 def _cmd_pack_lod(app, out_dir: str) -> list:
     """Zip the baked AutoConvertLOD folder."""
     return _with_out(_tool("tools", "release", "pack_lod.py"), out_dir)
@@ -657,8 +645,6 @@ def _cmd_body_patch(app, out_dir: str) -> list:
 
 #: Global action -> the function building its argv.
 _CMD_FNS = {
-    "package_start_mod": _cmd_start_mod,
-    "package_runtime_dll": _cmd_runtime_dll,
     "pack_lod": _cmd_pack_lod,
     "convert_ui": _cmd_convert_ui,
     "make_master": _cmd_make_master,
@@ -669,11 +655,6 @@ _CMD_FNS = {
 def global_cmd(app, key: str, out_dir: str) -> list:
     """The argv for one global action."""
     return _CMD_FNS.get(key, _cmd_body_patch)(app, out_dir)
-
-
-def _artifact_start_mod():
-    """The starter mod's zip name."""
-    return "TESGameSelect.zip"
 
 
 def _artifact_convert_ui():
@@ -692,8 +673,6 @@ def _artifact_pack_lod():
 
 #: Global action -> the file under Finished Mods that proves it ran.
 _ARTIFACTS = {
-    "package_start_mod": _artifact_start_mod,
-    "package_runtime_dll": lambda: "TESRuntime.zip",
     "convert_ui": _artifact_convert_ui,
     "pack_lod": _artifact_pack_lod,
     "modify_body_meshes": lambda: f"{BODY_SLOTS_PATCH}.zip",
@@ -770,22 +749,6 @@ def _stat_part(path: Path, label: str, missing: str) -> str:
         return f"{label}:{st.st_size}:{int(st.st_mtime)}"
     except (OSError, TypeError):
         return f"{label}:{missing}"
-
-
-def _stamp_start_mod(app) -> str:
-    """The starter mod's SOURCES: packaging builds from them."""
-    return (_tree_stamp(REPO_ROOT / "TESGameSelect" / "scripts" / "source")
-            + _stat_part(REPO_ROOT / "tools" / "release"
-                         / "make_game_select_esp.py", "gen", "missing"))
-
-
-def _stamp_runtime_dll(app) -> str:
-    """The built DLL, not the tree (obj/ churns on every compile), and
-    whether a Morrowind install is registered, since packaging composes the
-    Morrowind menu from it."""
-    morrowind = bool(source_registry.directory_for(EXPORT_DIR, "Morrowind.esm"))
-    return (_stat_part(REPO_ROOT / "tes_runtime" / "dist" / "TESRuntime.dll",
-                       "dll", "missing") + f"|morrowind:{int(morrowind)}")
 
 
 def _convert_ui_wanted(ui, cur, ob_dir, sk_dir) -> list:
@@ -900,8 +863,6 @@ def _stamp_converted_set(app, key: str, plugin_esm) -> str:
 
 #: Actions whose inputs are NOT the converted plugin set.
 _STAMP_FNS = {
-    "package_start_mod": _stamp_start_mod,
-    "package_runtime_dll": _stamp_runtime_dll,
     "convert_ui": _stamp_convert_ui,
     "pack_lod": _stamp_pack_lod,
     "make_master": _stamp_make_master,
