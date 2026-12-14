@@ -91,7 +91,7 @@ and our Fallout 4 build, found by repeated automated runs and compared with
 | [D70](#d70) | How quickly people notice the player | ai | [#70](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/70) |
 | [D71](#d71) | People talk too much in fights and in towns | dialogue | [#71](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/71) |
 | [D72](#d72) | Companions: hidden while the player sneaks, stronger with Charisma | ai | [#72](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/72) |
-| [D73](#d73) | The player's own mine does not hurt them | combat | [#73](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/73) |
+| [D73](#d73) | Disarming a mine gives no XP | combat | [#73](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/73) |
 | [D74](#d74) | Small V.A.T.S. and aim differences | combat | Finished: no difference |
 | [D75](#d75) | Limb healing and bleedout | player | [#74](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/74) |
 | [D76](#d76) | Leveled locks and lock XP | items | Finished: no difference |
@@ -2827,34 +2827,30 @@ In play, F3NV.log should say "companions hidden while sneaking: hooked".
 Open: the bonus also raises a companion's explosion damage, not confirmed for
 FNV. Wheel and essential: [D6](#d6), aggression: [D51](#d51)
 
-### <a id="d73"></a>D73: The player's own mine does not hurt them
+### <a id="d73"></a>D73: Disarming a mine gives no XP
 
 **Issue:** [#73](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/73)
 
-**Case:** none yet (lay a mine and walk on it; disarm one; V.A.T.S. on a
-tripwire)
+**Case:** `own_mine`; none for the XP
 
-**What differs:** The player can no longer set off their own mines:
-iProjectileMineShooterCanTrigger is 1 in FalloutNV.esm and Fallout3.esm, 0 in
-Fallout4.esm (checked in the exports). Disarming a mine gives no XP (FNV 5);
-FO4 still counts Mines Disarmed (one reading). Trapped tripwires, bouquets and
+**What differs:** Disarming a mine gives no XP (FNV 5), and FO4 counts the
+player's own mines as Mines Disarmed. Trapped tripwires, bouquets and
 mailboxes are no longer V.A.T.S. targets (`setVatsTarget` dropped)
+
+**Not a difference (2026-12-14):** the player's own mine does not hurt them in
+FO3 or FNV either ([why](../reference/fallout_explosives.md#own-mines)). This
+row said it did, from the setting's name and value.
 
 **Evidence:** explosives page (mechanics branch)
 
 **Area:** explosives
 
-**Status on 2026-12-13:** **Round 2 (2026-12-13): the player's own mine did not
-hurt them** (`own_mine`), though iProjectileMineShooterCanTrigger reads 1 in
-game. One run; whether the player walked over the mine is not checked.
+**Status on 2026-12-14:** disarm XP fixed in `F3NV.dll` 15, not played
+([disarm XP](../reference/fallout_explosives.md#disarm-xp)). V.A.T.S. targets
+open: FO4 has no object targets at all
+([why](../reference/fallout_explosives.md#vats-objects)).
 
-Before that: own mines fixed and built (2026-12-06; plugin checked 2026-12-08),
-not tested in game: iProjectileMineShooterCanTrigger carries the source's 1
-([carried settings](fo4_combat_feel.md#carried-settings)); no automated case
-yet. Disarm XP and V.A.T.S. targets open
-
-**Mechanism and levers:** Lever: the GMST at 1 in our plugin. Falloff, flags
-and the mine delay: [D22](#d22)
+**Mechanism and levers:** Falloff, flags and the mine delay: [D22](#d22)
 
 ### <a id="d74"></a>D74: Small V.A.T.S. and aim differences
 

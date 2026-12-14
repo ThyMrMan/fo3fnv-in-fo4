@@ -39,8 +39,9 @@ version 12, [companion rules](../reference/fallout_followers.md#companion-rules)
 version 13, [doses](../reference/fallout_chems_radiation.md#monitor-no-sum)),
 `perk_list.cpp` (the player's perk list out of sight while a load frees or
 fills it, plugin version 14,
-[the race](../reference/fallout_chems_radiation.md#perk-list-race))
-and `runlog.cpp`
+[the race](../reference/fallout_chems_radiation.md#perk-list-race)),
+`mine_xp.cpp` (XP for disarming a mine, plugin version 15,
+[the rule](../reference/fallout_explosives.md#disarm-xp)) and `runlog.cpp`
 (the [run archive](fo4_condition.md#run-archive)); the rest is Cleanroom
 UI's. The table below is the state before the move.
 
