@@ -23,6 +23,7 @@ def _convert(monkeypatch, source: str, target: str, extends: str = 'Quest') -> s
     ('CG04AmataREF.evp', 'Quest', 'TES4Polyfill.EvaluatePackage(CG04AmataREF)'),
     ('CG04OverseerREF.EvaluatePackage', 'Quest', 'TES4Polyfill.EvaluatePackage(CG04OverseerREF)'),
     ('evp', 'Actor', 'TES4Polyfill.EvaluatePackage(Self)'),
+    ('SunnyREF.ResetAI', 'Quest', 'TES4Polyfill.ResetAI(SunnyREF)'),
 ])
 def test_evp_calls_the_polyfill_on_fallout4(monkeypatch, source, extends, out):
     """Both spellings, on a named actor or Self, call the polyfill."""
@@ -39,6 +40,6 @@ def test_the_fallout4_polyfill_replaces_the_shared_wrapper():
     with open('script_convert/static_scripts/TES4Polyfill.psc', encoding='utf-8') as src:
         out = H.fallout4_helper('TES4Polyfill', src.read())
     assert out.count('Function EvaluatePackage(Actor akActor) Global') == 1
-    body = out.split('Function EvaluatePackage(Actor akActor) Global', 1)[1].split('EndFunction', 1)[0]
-    assert body.index('NpcChat(akActor)') < body.index('akActor.EvaluatePackage()') < body.index('"EndChatOnNewPackage"')
+    body = out.split('Function Reevaluate(Actor akActor, Bool abResetAI) Global', 1)[1].split('EndFunction', 1)[0]
+    assert body.index('NpcChat(akActor)') < body.index('akActor.EvaluatePackage(abResetAI)') < body.index('"EndChatOnNewPackage"')
     assert 'Scene Function NpcChat(Actor akActor) Global' in out

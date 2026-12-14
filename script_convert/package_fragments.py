@@ -10,7 +10,7 @@ See: docs/commentary/script_convert.md#package-fragments
 
 from script_convert.constants import script_prefix
 from script_convert.converter import ScriptConverter
-from script_convert.package_events import chat_arrival, day_done, walk_up
+from script_convert.package_events import chat_arrival, day_done, end_idle, walk_up
 from script_convert.record_names import record_script
 from script_convert.say_to_done import fragment_calls, held_says
 from script_convert.scro_refs import add_scro_ref, resolve_scro_aliases, scro_list
@@ -64,7 +64,8 @@ def _convert_package(rec: dict, xref, hooks: dict) -> tuple:
         chat = _chat(rec, section, conv, xref)
         opening, closing = ([], chat) if section == 'OnBegin' else (chat, [])
         bodies += opening + conv.convert_fragment(source, 'TopicInfo') + fragment_calls(hooks.get(section, ()), 'akActor')
-        bodies += closing + _walk_up(rec, section, conv, sections) + guard[-1:] + ['EndFunction', '']
+        bodies += closing + _walk_up(rec, section, conv, sections) + guard[-1:]
+        bodies += end_idle(rec, section) + ['EndFunction', '']
     return conv, bodies
 
 

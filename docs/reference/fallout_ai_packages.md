@@ -184,9 +184,9 @@ flags and speed (PFO2) ✔.
 | Order | Own list, first valid | Overrides, aliases, own list | PKID in FNV order (`records` clone edit); `AddScriptPackage` → script packages |
 | **None valid** | **Keep the current package** | **DPLT: DefaultMasterPackage** | Kept, by a DPLT of the actor's own whose last package fails while one of its packages runs ([package-fallback](../fork/fo4_pipeline.md#package-fallback)); an actor with an always-valid package keeps the stand-in's. 1,874 of 3,015 Fallout4.esm NPCs carry one (1,685 `DefaultMasterPackageList`), no RACE does, and the exe has a "Default Pack List" default object ✔. The picker (0xc57a20) tries the override, the own list, then DPLT or the default object (getter 0x654f80), then **keeps the current package**, then alias override lists ✔ |
 | Schedule | Hour window; duration 0 = that hour only | PSDT with minutes; duration 0 never | `schedule()`: Month + 1, minute −1, duration × 60, and 60 for a set hour with none |
-| Must Complete | Held until DONE or the duration ends | Bit 2 | Copied (`SHARED_FLAGS` 0x4) |
+| Must Complete | Held until DONE or the duration ends | Bit 2; one with an end idle is never let go ([end-idle hold](../fork/fo4_pipeline.md#end-idle-hold)) | Copied (`SHARED_FLAGS` 0x4) |
 | **Must Reach Location** | Held until there (1,050 FNV packages) | No effect | Must Complete on Travel copies with no duration ([package-holds](../fork/fo4_pipeline.md#package-holds)); else dropped |
-| **Continue If PC Near** | Old package stays while the player is in the cell (364) | Bit 9, works alike, unused by vanilla | Copied |
+| **Continue If PC Near** | Old package stays while the player is in the cell (364) | Bit 9, works alike, unused by vanilla | Copied; ResetAI gets out of it ([reset](../fork/fo4_pipeline.md#reset-ai)) |
 | Once Per Day | Recorded at DONE | Bit 10 | Copied, unless a quest test gates it (`day_marked`) |
 | Always Run | Run flag | Preferred speed | Speed byte Run (`_pkdt`) |
 | Behavior flags | Behavior word when Skip Fallout Behavior (0x1000) is set | Interrupt flags | Copied bit for bit under 0x1000; Aggro Radius cleared under No Warn/Attack |

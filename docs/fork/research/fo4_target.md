@@ -549,7 +549,7 @@ the same.
 | R1 keep the winner | `0xcf4810`, called twice by the low-process update `0xcf6620`: winner from `0xc57a20`, `cmp` with the AI's current package `[ai+0x20]`, return when equal. FO4 adds an override branch before the compare (actor `+0x2d0` bit 26, a distance test, `0xc6b8d0`) | All three |
 | R2 Once Per Day | `ExtraRunOncePacks` present | Skyrim (not read further) |
 | R3 periodic check | `fEvaluatePackageTimer` 15.0 | Skyrim's value (code not read) |
-| R3 `EvaluatePackage` | Native `0x10f8b00` → `Actor::EvaluatePackage` `0xc695d0(actor, 0, abResetAI)`. FO4's Papyrus adds `abResetAI` (default false). The deferred call sets actor `+0x2d0` bit 16, plus bit 17 for a reset, and moves the AI's last-processed hour back one. The per-actor update `0xc63bc0` (at `0xc6427c`) then runs the immediate call. **Without a reset** it still calls `0xd39880`, the AI state clear (Skyrim's `0x713ce0`, 22 callers to Skyrim's 21), then a forced update (`0xcefe60`). Same guards as Skyrim: actor state 0, 3 or 7 (mask `0x89`) | **Skyrim.** An unchanged package restarts: the students-stand-up bug (census R3-5) carries over. The reset flag only adds a deeper reset |
+| R3 `EvaluatePackage` | Native `0x10f8b00` → `Actor::EvaluatePackage` `0xc695d0(actor, 0, abResetAI)`. FO4's Papyrus adds `abResetAI` (default false). The deferred call sets actor `+0x2d0` bit 16, plus bit 17 for a reset, and moves the AI's last-processed hour back one. The per-actor update `0xc63bc0` (at `0xc6427c`) then runs the immediate call. **Without a reset** it still calls `0xd39880`, the AI state clear (Skyrim's `0x713ce0`, 22 callers to Skyrim's 21), then a forced update (`0xcefe60`). Same guards as Skyrim: actor state 0, 3 or 7 (mask `0x89`) | **Skyrim.** An unchanged package restarts: the students-stand-up bug (census R3-5) carries over. The reset flag also clears the current package, so [ResetAI](../fo4_pipeline.md#reset-ai) uses it |
 | R5 world pause | `DialogueMenu`'s constructor ORs `0x18800` into the menu flags (`+0x58`, F4SE `GameMenus.h`): allow saving, custom rendering, assign cursor. Not `kFlag_PausesGame` | **Skyrim**: no pause; FO4 talks happen in the world |
 | R8 IgnoreCrime | Command table entry `0x2eed690`, handler `0x5d71b0` is `mov al, 1; ret` | **Skyrim**: a stub |
 | R10 force greet end | `BGSProcedureForceGreet` (vtable `0x2510b00`), update slot 12 `0x72c970` → `0x719660`. Unlike Skyrim's greet step, a player greeting creates a conversation object (`proc+0x30`). The procedure is marked done (`0x757bc0`, Skyrim's `0x48f0c0` byte for byte) only when `0x718100` → `0x7183e0` reports it finished. That happens when either actor is gone, or when a timer runs out while the speaker has no dialogue extra (Actor slot 92 `0xc5c370`, extra `0x92`) | **Probably FO3**: the greet seems to last until the talk ends, not until the menu opens. **Not confirmed**; needs a play-test or a read of extra `0x92`'s writer |
@@ -591,9 +591,9 @@ the same.
 - **Not read:**
   - the line picker and greeting chooser (R9; FO4's `DIAL`/`INFO` follow
     Skyrim's layout, so it's likely the same);
-  - the Must Complete test in `0xcf6620`;
-  - the periodic check's code;
-  - what `abResetAI` resets beyond the AI state.
+  - nothing more of the package code: the re-pick `0xcf6620`, the periodic check
+    (`0xd1b260`) and `abResetAI` are read in
+    [package holds](../fo4_pipeline.md#package-holds) and below it.
 
 ## <a id="player-collision"></a>Player collision in Fallout4.exe
 
