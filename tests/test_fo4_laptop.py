@@ -15,6 +15,13 @@ def _files(root, names):
         path.write_text(name, encoding='utf-8')
 
 
+def _unpack(popen, stream, folder):
+    """The test machine's side of a push, here: tar unpacking `stream` into `folder`."""
+    done = popen([L.TAR, '-x', '-f', '-', '-C', str(folder)], stdin=stream)
+    done.wait()
+    return done
+
+
 def test_send_sends_changed_then_removes_stale(tmp_path, monkeypatch):
     """A file the test machine lacks or holds older is sent; then one only it has, under a pushed folder, goes."""
     _files(tmp_path, ['Mod/a.esm', 'Mod/b.ba2'])
@@ -44,6 +51,24 @@ def test_send_sends_changed_then_removes_stale(tmp_path, monkeypatch):
     L.send({'host': 'h'}, tmp_path, 'D:\\mods', L.tree(tmp_path, ['Mod']), ('Mod',))
     assert steps[1:] == [('unpack', []), ('remove', ['Mod/gone.txt'])]
     assert sent == [['Mod/a.esm']]
+
+
+def test_each_push_has_its_own_file_list(tmp_path, monkeypatch):
+    """Two pushes never share the list tar reads as it goes, and neither leaves its list behind (real tar, no ssh)."""
+    _files(tmp_path, ['from/a.esm', 'to/kept.txt'])
+    lists, popen = [], L.subprocess.Popen
+
+    def local_tar(cmd, **kwargs):
+        """The real tar, its list noted."""
+        lists.append(cmd[-1])
+        return popen(cmd, **kwargs)
+
+    monkeypatch.setattr(L.subprocess, 'run', lambda _cmd, stdin: _unpack(popen, stdin, tmp_path / 'to'))
+    monkeypatch.setattr(L.subprocess, 'Popen', local_tar)
+    for _ in range(2):
+        L.send({'host': 'h'}, tmp_path / 'from', 'D:\\mods', ['a.esm'], fresh=True)
+    assert (tmp_path / 'to/a.esm').read_text(encoding='utf-8') == 'from/a.esm'
+    assert lists[0] != lists[1] and not any(os.path.exists(path) for path in lists)
 
 
 def test_push_checkout_removes_what_it_pushed_before_and_nothing_else(tmp_path, monkeypatch):
