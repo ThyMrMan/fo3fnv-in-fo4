@@ -8223,6 +8223,40 @@ played).
   stopped: the source game's own bed script gives Well Rested
   ([Well Rested](../reference/fallout_sleep_wait_travel.md#well-rested)).
 
+## <a id="script-attach"></a>Scripts attach as records load (`FalloutHelpers.ini`, not yet built or played)
+
+**Seen (D95).** In 14 of 128 logged new games of Fallout 3, quests of
+Fallout3.esm had no script of their own for the whole session: their stages
+and timers never ran, and other scripts' properties naming them logged "is
+not the right type". The lost quests of a session were one stretch of the
+quest group, 1 to about 57 quests long, a different one each time. None of
+about 52 New Vegas logs had it (472 quests there, 1,427 in Fallout 3). The
+same files attach every quest in the other games, so it depends on timing.
+Loading a save attaches them all again.
+
+**What the engine does** (Fallout4.exe 1.11.240):
+- Reading a record's `VMAD` (0x312FC0) while plugins load, with
+  `bBackgroundLoadVMData:General` on (the default) the data is copied and
+  queued for the I/O thread, which reads it and attaches the scripts
+  (0x315C10). With the setting off the same function (0x20E3F80) runs at
+  once, on the thread loading the record.
+- The attach (0x10BAA60) can skip a script with no log line, and tries only
+  once. Reverting for a save load goes over every record again (0x10B8EF0).
+- Which check fails on the background thread is not known. The setting is
+  the cause by elimination: it is the one step that attaches scripts beside
+  other work while the plugins load.
+
+**What is built.** `fo4_import/base/plugin_ini.py` writes `FalloutHelpers.ini`
+with the setting off. As it starts, Fallout 4 reads `Data/<plugin>.ini` for
+every plugin active in plugins.txt (0xC3D540), after Fallout4.ini and
+Fallout4Custom.ini and before any record loads. Loading to the main menu may
+take a little longer, since the work no longer overlaps; not measured.
+
+**To confirm:** several dozen new games of Fallout 3 with no "is not the
+right type" line naming a Fallout 3 quest, RadioGalaxyNewsQuest and
+DLC04TheBrainNPC aside (they log it in clean games too). At 14 in 128, 30 clean
+games would be chance about 1 time in 32.
+
 ## <a id="opening-hold"></a>Add-ons wait for the opening (built 2026-11-30, passed on the test laptop)
 
 **What FO3 and FNV do.** An add-on's startup quest runs from the first frame.
