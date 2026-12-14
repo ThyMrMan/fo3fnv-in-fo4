@@ -42,7 +42,7 @@ instead ✔.
 |---|---|---|---|
 | Effect of rads | **Sickness stages** (RADS records): 200 END −1; 400 END −2, AGI −1; 600 END −3, AGI −2, STR −1; 800 END −3, STR −2, AGI −2; 1000 death; FO3's RADS and spells carry the same stages ✔. FNV also a `Regen` effect of 2–8 under `HasPerk RadChild` (Rad Child's health regeneration; Value Modifier on Health, no Recover flag) ✔; FO3 has none ✔ | **max Health × (1000 − rads') ÷ 1000** (0x6c9fd0: fRadiationHealthMin 0, fRadiationHealthCurve 1, fLethalRads 1000), where rads' is rads after perk entry 106 (Mod Rads for Rad Health Max), which Fallout4.esm's `ImmuneToRadiation` Sets to 0 | ✔ |
 | Rad Resistance | (END − 1) × 2 (`blk_00640000_od.cpp:3576`; FO3 the same settings, 0x57dbe8) | **not derived**: RadResistExposure and RadResistIngestion are registered with no derivation function (0x6fa021, 0x6fa063), so no Endurance term, only base plus effects ✔ | ✔ |
-| How resistance cuts rads | percent: rads × (1 − resist ÷ 100) ◇ (not read in either exe) | **a curve**, not a percent (0x6cb2e0, its result multiplies the effect's magnitude at 0xcdec7f): with resist > 0, × clamp(((fRadsDamageFactor 1 × rads + fRadsDamageBase 0) ÷ (fRadsArmorFactor 1 × resist + fRadsArmorBase 0)) ^ fRadsArmorDmgReductionExp 0.5, fRadsMinDamageReduction 0.01, fRadsMaxDamageReduction 0.85); with none, × 1. So any resist lets at most 85 % through | ✔ FO4 |
+| How resistance cuts rads | percent: rads × (1 − resist ÷ 100), resist held to 0–**fPlayerMaxResistance 85** for the player, 0–100 for others (FO3 0x7fe4a0, five callers; no plugin sets the cap) ✔ FO3, ◇ FNV | **a curve**, not a percent (0x6cb2e0, its result multiplies the effect's magnitude at 0xcdec7f): with resist > 0, × clamp(((fRadsDamageFactor **0.15 (1)** × rads + fRadsDamageBase 0) ÷ (fRadsArmorFactor 1 × resist + fRadsArmorBase 0)) ^ fRadsArmorDmgReductionExp **0.365 (0.5)**, fRadsMinDamageReduction 0.01, fRadsMaxDamageReduction **0.99 (0.85)**); with none, × 1. So resist 8 lets 30 % of 2 rads through and 54 % of 10 | ✔ FO4 |
 | Who sickens | the player only: `OnActorValueStageChange` (0x8c5350) returns for anyone else, casts the new stage's spell and removes the old one | everyone FO4's cut reaches | ✔ |
 | Death | the top stage (1000, `Radiation1000`: Damage Health 10000) | max Health reaches 0 at fLethalRads 1000; nothing else reads fLethalRads to kill (its other readers, 0xb09193, 0xb092a2 and 0x10519f5, are HUD and status flags) | ✔ |
 | Sources | water × 0.1 wading or swimming (`actor.cpp:134382`); food on perk entry 44. FO3 explosions give rads over a second falloff, **to the player only** (0x841cd5) | | ✔; ◇ FO3's EXPL field |
@@ -61,16 +61,21 @@ instead ✔.
 <a id="sickness-ours"></a>**Radiation sickness (built 2026-12-09, not
 played; `spike/radiation_sickness.py`, `spike/derived_stats.py`).** The
 combat rules perk (every actor) carries entry 106 Set 0 under `GetValue
-Rads < ` the top RADS threshold (1000 in both games), so FO4 cuts no max
-Health below it and kills at it, as the top stage does. The ability
+Rads < ` the top RADS threshold (1000 in both games) **or** `GetIsID Player`
+0, so FO4 cuts no max Health below it and kills the player at it, as the top
+stage does, and no one else: before, an NPC in irradiated water would have
+died after some minutes. The ability
 `FNV_RadiationSickness` it lends holds each lower stage's spell effects
 (`Perks.constant_effect`, as perk abilities and withdrawals convert) to
 `Rads` from its threshold to under the next, and to `GetIsID Player`. The
 derived stats ability adds RadResistExposure (END − 1) × 2 beside poison's
-(END − 1) × 5. **Still different:** FO4 applies resistance as its curve
-(above), so against an effect of magnitude 10 Endurance 5's 8 lets 85 %
-through where FNV lets 92 %, and Rad-X's 25 lets 63 % through where FNV
-lets 75 %. Whether FO4's HUD still draws its red rads span is not checked. Checks: `zz_mechanics/16_radiation`,
+(END − 1) × 5. FO4's curve (above) is set to FNV's percent by its own seven
+settings, which nothing else reads (`combat_feel.RAD_PERCENT`, not played):
+damage factor 0, damage base 100, armor factor −1, armor base 100, exponent
+−1, most 1, least 1 − fPlayerMaxResistance ÷ 100 = 0.15, so a dose is
+multiplied by (100 − resist) ÷ 100 whatever its size. The cap is one value for
+all, so an NPC past 85 is held to 85 where FNV allows 100, and the
+Commonwealth's rad gear follows the same rule. Whether FO4's HUD still draws its red rads span is not checked. Checks: `zz_mechanics/16_radiation`,
 `zz_nv_mechanics/05_radiation`.
 
 <a id="perk-list-race"></a>**The range is tested before the spell's own
