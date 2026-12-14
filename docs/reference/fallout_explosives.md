@@ -29,7 +29,7 @@ where a row says FO3.
 | Trigger | Within PROJ Alt. Trigger Proximity (× fMineExteriorRadiusMult **1.6 (1)** outdoors), any living actor the owner may fight; **the owner's allies never trigger it**; sneaking is not checked (0x9c39e0, `projectile.cpp:11916–11980`) | the same (0xe51597–0xe5173b) | ✔ |
 | The player | Perk entry 4 rolled once (from 100); a miss means the player never triggers that mine | perk entry 3, the same once-only roll | ✔ |
 | Delay | **fMinesDelayMin 0.2 (0.1) + PROJ timer × Explosives ÷ 100** for the player and creatures; NPCs the minimum; FO3 the same, and the same once-only perk roll (0x84c1d2–0x84c266) | 0.2 + PROJ timer for the player, **no Explosives term** | ✔ |
-| Own mines | the shooter triggers its own when iProjectileMineShooterCanTrigger **1 (0)**; a faction owner's (XOWN) members never do (0x9c3930) | **0**: never ([inbox](../fork/fo4_found_differences.md)) | ✔ |
+| Own mines | iProjectileMineShooterCanTrigger **1 (0)** lets an NPC set off its own; **the player never does** ([below](#own-mines)); a faction owner's (XOWN) members never do (0x9c3930) | the same test (0xe48440), the setting **0** | ✔ |
 | Beeps | every 0.25 s until 2 s remain, then down to 0.1 s (fMinesBlinkSlow / Max / Fast) | the same (0xe50ba3) | ✔ |
 | Lifetime | Mines never expire; grenades after fGrenadeAgeMax 90 s | fMineAgeMax 0 = never, unless the PROJ has a lifetime (0xe31ca3) | ✔ |
 | Disarming | PROJ Can Be Disabled; **no Explosives check**; gives iMineDisarmExperience **5 (0)** XP and the Mines Disarmed stat when the countdown had started or the mine was hostile (0x9c43e0) ✔; that activating calls it ◇ | iMineDisarmExperience has **no reader**: no XP ✔; a disarm by the player (0xe471f0, player test 0xe4727e) sends a MineDisarmed event (0xd51b60) ✔, whose handler (0xc524d0) adds to the Mines Disarmed stat ◇ one reading; no countdown or hostility condition | ✔ |
@@ -38,6 +38,40 @@ Placed mines: FalloutNV.esm 174 (frag 131, Powder Ganger 33), 108 owned
 (Powder Gangers 33, Fiends 29); Fallout3.esm 350, 225 owned (Raiders 75);
 DLCs Dead Money 8, Honest Hearts 12, Lonesome Road 29, Old World Blues 74,
 The Pitt 53, Point Lookout 5, Broken Steel 2 ✔.
+
+<a id="own-mines"></a>**The player's own mine never hurts them, in any of the
+three games.** The trigger test (FNV 0x9c3930, FO3 0x84bef0, FO4 0xe48440) asks
+the setting first, then needs the shooter's reaction to the victim to be
+neutral or enemy. For the player as both it is **ally**: their faction,
+`PlayerFaction`, has an ally relation to itself in FalloutNV.esm, Fallout3.esm
+and Fallout4.esm, it is the only relation among the player's 22 factions, and
+no game treats an actor against itself apart (FNV 0x8b87a0, FO3 0x7dbf30, FO4
+0xc8e510) ✔. The FNV wiki's explosives page says the same. The setting
+matters for a shooter whose factions are not allied with themselves (343 of
+FalloutNV.esm's 682 factions have no such row). `own_mine` (2026-12-13) read no
+damage on our build, as it should.
+
+<a id="disarm-xp"></a>**Disarm XP (`F3NV.dll` 15, not played;
+`tes_runtime/fo4_condition/mine_xp.cpp`).** FO3 (0x852db0) and FNV (0x9c43e0)
+pay and count a disarm only when the mine's countdown runs (the timer is
+FLT_MAX until then) or the trigger test above passes for the player, so a
+player's own mine pays nothing. FO4's disarm (0xe471f0, one call at 0xe3241d)
+counts every mine. The call is redirected: for a mine whose projectile a
+converted plugin holds, the player's disarm pays `iMineDisarmExperience`
+(through the engine's reward, 0xca71b0, as `RewardPlayerXP` does) and is
+counted by the source's rule; vanilla's mines keep FO4's.
+
+<a id="vats-objects"></a>**Objects as V.A.T.S. targets are missing in FO4.** FO3
+(0x97ced0) sweeps the area for references whose destruction data is V.A.T.S.
+Targetable (DEST flags bit 0, flipped per reference by `SetVatsTarget`; the
+test 0x75e390) and adds them to its target list: 23 bases in FalloutNV.esm and
+25 in Fallout3.esm carry the flag (cars, trucks, generators, electric boxes,
+fire extinguishers, dynamite), and seven scripts in FNV and six in FO3 turn it
+on once the player has activated the trap (tripwire, grenade bunch, mailbox,
+baby carriage, rigged terminal, laser tripwire). FO4 keeps the flag, the
+console command (0x5d6c40) and the test (0x509d90), but **nothing calls the
+test**, so writing the flag or restoring the command would change nothing ✔.
+It needs FO4's target list extended, for all these objects at once.
 
 ## Traps
 
@@ -80,12 +114,12 @@ weapons (not grenades) fly × (1 + (STR − requirement) × 0.05) for the player
    (the same bit values in both).
 3. **Mine delay ignores Explosives** in FO4; FNV's delay grows with the
    victim's ◇ Explosives skill. Not fixable by data.
-4. Mine triggering (allies safe, once-only perk roll) matches; the player
-   can no longer set off their own mines (iProjectileMineShooterCanTrigger).
+4. Mine triggering (allies and the player's own safe, once-only perk roll)
+   matches.
 5. Mine owner factions lack Can Be Owner (`factions.owners` skips PGRE),
    but FO4's owner test never reads the flag (read in the exe): members
    still own their mines. Nothing to fix.
-6. **Disarming a mine gives no XP** (FNV 5); FO4 still counts the
-   player's disarms in Mines Disarmed (◇ one reading).
+6. Disarming a mine gives no XP in FO4 (FNV 5): `F3NV.dll` pays it
+   ([disarm XP](#disarm-xp)).
 7. Trapped tripwires, bouquets and mailboxes are no longer V.A.T.S. targets
    (`setVatsTarget` dropped).

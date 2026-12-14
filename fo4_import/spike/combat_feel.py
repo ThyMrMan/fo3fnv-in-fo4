@@ -52,7 +52,8 @@ FLEE_BOOST_RADIUS = 'fCombatFleeBoostConfidenceTargetRadius'
 CARRIED = {**{name: name for name in ('iCombatDismemberPartChance', 'iMessTorsoExplodeChance',
                                        'fCombatPlayerLimbDamageMult', 'fAVDActionPointsBase', 'fAVDActionPointsMult',
                                        'iXPBumpBase', 'fJumpHeightMin', 'fAITrespassWarningTimer',
-                                       'iProjectileMineShooterCanTrigger', 'iHoursToRespawnCell', 'iCalcLevelAdjustUp',
+                                       'iProjectileMineShooterCanTrigger', 'iMineDisarmExperience',
+                                       'iHoursToRespawnCell', 'iCalcLevelAdjustUp',
                                        'iCalcLevelAdjustDown', 'iXPRewardDiscoverMapMarker',
                                        'fAIMinGreetingDistance', 'fAIGreetingTimer', 'fLeveledActorMultEasy',
                                        'fLeveledActorMultMedium', 'fLeveledActorMultHard',
@@ -78,9 +79,16 @@ HOURS_CARRIED = {'iCrimeEnemyCoolDownTimer': 'iCoolDownTimerSetting'}
 COMPLEMENT_CARRIED = {'fMoveWeightFactorSpeedPercentageMin': 'fMoveEncumEffect'}
 #: FO4 setting <- the source's percent read alike (docs/reference/fallout_leveling.md#where-xp-comes-from).
 PERCENT_CARRIED = {'fXPDeathRewardHealthThreshold': 'iXPDeathRewardHealthThreshold'}
+#: FO4's least dose let through <- the source's percent cap on resistance.
+PERCENT_LEFT = {'fRadsMinDamageReduction': 'fPlayerMaxResistance'}
+#: FO4's rad resistance curve ((factor x dose + base) / (armor factor x resist + armor base)) ^ exp, (100 - resist) / 100.
+RAD_PERCENT = {'fRadsDamageFactor': 0.0, 'fRadsDamageBase': 100.0, 'fRadsArmorFactor': -1.0, 'fRadsArmorBase': 100.0,
+               'fRadsArmorDmgReductionExp': -1.0, 'fRadsMaxDamageReduction': 1.0}
+#: The depth / height at which the source's exes count an actor as in water, where its rads start (Fallout4.esm 0.4).
+WATER_DEPTH = {'fFeetUnderwaterThreshold': 0.01}
 #: FO4 terms the source games lack: pickpocket weight, combat AP regen cut, XP per INT, melee x STR (derived_stats).
 SOURCE_RULES = {'fPickPocketWeightMult': 0.0, 'fCombatActionPointsRegenRateMult': 1.0, 'fXPModMult': 0.0,
-                'fAVDMeleeDamageMult': 0.0, **LIGHT_LEVEL}
+                'fAVDMeleeDamageMult': 0.0, **WATER_DEPTH, **RAD_PERCENT, **LIGHT_LEVEL}
 #: FO4 entry point Mod Breath Timer, Add Actor Value Mult, the owner's tab (no vanilla perk uses it).
 BREATH_TIMER, ADD_AV, BREATH_TABS = 0, 5, 1
 #: FO4 actor value Health; the least gap the ability carries.
@@ -98,6 +106,7 @@ def fo4_settings(fnv: dict) -> dict:
     carried = {fo4: int(fnv[name]) if fo4[0] == 'i' else float(fnv[name]) for fo4, name in CARRIED.items() if name in fnv}
     carried.update({fo4: float(fnv[name]) / 100.0 for fo4, name in PERCENT_CARRIED.items() if name in fnv})
     carried.update({fo4: 1.0 - float(fnv[name]) for fo4, name in COMPLEMENT_CARRIED.items() if name in fnv})
+    carried.update({fo4: 1.0 - float(fnv[name]) / 100.0 for fo4, name in PERCENT_LEFT.items() if name in fnv})
     carried.update({fo4: int(fnv[name]) * 24 for fo4, name in HOURS_CARRIED.items() if name in fnv})
     return {**out, VATS_DAMAGE: float(fnv.get(VATS_DAMAGE, 0.1)), **CRIT_CHARGE, **START_CONE,
             **BARTER_SETTINGS, **SOURCE_RULES, **gunfire_settings(fnv), **carried}

@@ -2,10 +2,10 @@
 
 FalloutNV.exe (0x8c5350) casts on the player alone the spell of the highest RADS stage its rads reach and removes
 the last; the top stage (1000) kills. Fallout4.exe (0x6c9fd0) instead cuts max Health by rads / fLethalRads, which
-reaches 0 at fLethalRads. The combat rules perk carries Mod Rads for Rad Health Max (entry 106) Set 0 while rads are
-under the top stage, as Fallout4.esm's ImmuneToRadiation does always, so FO4's cut kills there and nowhere before,
-and an ability with each lower stage's spell effects (perks.constant_effect) held to its range of rads, the
-player's alone.
+reaches 0 at fLethalRads, for every actor. The combat rules perk carries Mod Rads for Rad Health Max (entry 106) Set 0
+while rads are under the top stage or the owner is not the player, as Fallout4.esm's ImmuneToRadiation does always, so
+FO4's cut kills the player there and nowhere before, and nobody else, and an ability with each lower stage's spell
+effects (perks.constant_effect) held to its range of rads, the player's alone.
 
 See: docs/reference/fallout_chems_radiation.md#sickness-ours
 """
@@ -42,11 +42,13 @@ class RadiationSickness:
         self.builder, self.stages, self.rads = builder, stages(), actor_value_form('Rads', helper_index)
 
     def entries(self) -> list:
-        """[(DATA, tabs, parameters)]: rads count 0 against max Health while under the top stage."""
+        """[(DATA, tabs, parameters)]: rads count 0 against max Health under the top stage, and for all but the
+        player."""
         if not self.stages:
             return []
-        below = R.pack_ctda(BELOW, float(self.stages[-1][0]), C.FO4.index('GetValue'), self.rads)
-        return [(bytes([RAD_HEALTH, SET_VALUE, OWNER_TABS]), {OWNER_TAB: below}, float_param(0.0))]
+        spared = (R.pack_ctda(BELOW | C.OR_NEXT, float(self.stages[-1][0]), C.FO4.index('GetValue'), self.rads)
+                  + R.pack_ctda(EQUAL, 0.0, C.FO4.index('GetIsID'), PLAYER))
+        return [(bytes([RAD_HEALTH, SET_VALUE, OWNER_TABS]), {OWNER_TAB: spared}, float_param(0.0))]
 
     def ability(self) -> 'int | None':
         """Write the sickness ability: each stage below the top one, its spell's effects held to its range and the

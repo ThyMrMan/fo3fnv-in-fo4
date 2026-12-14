@@ -46,13 +46,14 @@ def _ctdas(record: bytes) -> list:
 
 
 def test_rads_cost_no_max_health_below_the_top_stage(monkeypatch):
-    """Mod Rads for Rad Health Max (106) Set 0 while GetValue Rads < 1000, so FO4's cut kills at 1000 only.
+    """Mod Rads for Rad Health Max (106) Set 0 while GetValue Rads < 1000 or (OR flag 1) the owner is not the player,
+    so FO4's cut kills at 1000 only, and the player alone.
     See: docs/reference/fallout_chems_radiation.md#sickness-ours
     """
     (data, tabs, params), = _sickness(monkeypatch).entries()
     rads = actor_value_form('Rads', 1)
     assert data == bytes([106, 1, 1]) and struct.unpack('<f', params[1][1]) == (0.0,)
-    assert _ctdas(tabs[0]) == [(0x80, 1000.0, C.FO4.index('GetValue'), rads)]
+    assert _ctdas(tabs[0]) == [(0x81, 1000.0, C.FO4.index('GetValue'), rads), (0, 0.0, C.FO4.index('GetIsID'), 7)]
 
 
 def test_each_stage_below_the_top_holds_its_spells_effects_to_its_range_on_the_player(monkeypatch):

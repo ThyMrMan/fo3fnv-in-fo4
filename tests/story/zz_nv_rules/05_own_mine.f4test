@@ -1,7 +1,7 @@
-# D73 (fo4_found_differences.md): the player sets off their own mines (iProjectileMineShooterCanTrigger 1 in both
-# source games, 0 in Fallout4.esm). A Frag Mine (00433C) is laid with Left Alt, the player walks off and back over
-# it: its explosion (MineFragExplosion 07078B, 100 damage, radius 192, proximity 100) must hurt the player.
-# Control: the mine left the inventory; if not, no mine was laid and the last check says nothing.
+# D73 (docs/reference/fallout_explosives.md#own-mines): the player's own mine ignores them, as in FO3 and FNV, whose
+# trigger test skips a shooter allied with the victim: PlayerFaction is its own ally in all three games. A Frag Mine
+# (00433C) is laid with Left Alt, the player walks off and back over it: its explosion (MineFragExplosion 07078B, 100
+# damage, radius 192, proximity 100) must not come. Control: the mine left the inventory.
 case own_mine
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -22,5 +22,6 @@ check until 5 player.GetItemCount {FalloutNV.esm:00433C} == 1 | D73 control: a m
 press 1 S
 wait 2
 press 2 W
-check until 15 player.GetAV Health < 100000 | D73 the player's own mine hurts them
+wait 8
+check expect player.GetAV Health >= 100000 | D73 the player's own mine leaves them alone
 end

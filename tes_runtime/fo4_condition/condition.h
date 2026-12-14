@@ -5,7 +5,8 @@
 // cap and cloak term (vats.cpp), a talk cutting the NPC's passing hello (hello.cpp), only the player's assaults
 // being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
 // player sneaks and stronger by the player's Charisma (companion.cpp), a converted chem's doses adding up
-// towards addiction (addiction.cpp), and the player's perk list out of sight during a load (perk_list.cpp). The item condition API, the Pip-Boy, the
+// towards addiction (addiction.cpp), the player's perk list out of sight during a load (perk_list.cpp), and XP for
+// disarming a mine (mine_xp.cpp). The item condition API, the Pip-Boy, the
 // transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
@@ -170,6 +171,12 @@ bool HookAddiction();
 // Keep the player's perk list empty to readers while the game frees or fills it, through g_branchTrampoline (set
 // up); false when not both.
 bool HookPerkList();
+
+// ---- XP for disarming a mine (mine_xp.cpp; docs/reference/fallout_explosives.md#disarm-xp) ----
+
+// Pay and count the player's disarm of a converted mine by FO3/FNV's rule, through g_branchTrampoline (set up); false
+// when not.
+bool HookMineXP();
 
 // ---- A scripted child fight (child_combat.cpp; docs/fork/fo4_pipeline.md#child-flee) ----
 

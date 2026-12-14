@@ -40,6 +40,7 @@ from fo4_import.spike.reputation import write_page
 from fo4_import.spike.script import compile_into
 from fo4_import.spike.script_packages import write_script_packages
 from fo4_import.spike.sounds import FOLDER as SOUND_FOLDER
+from fo4_import.spike.water_spells import spare_waders
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN
 
 #: Voice recordings no built line uses, kept under the sound staging folder outside what is packed (voice-cache).
@@ -308,6 +309,7 @@ def _lists(builder, data_dir: Path) -> None:
     builder.furniture_poses.write(data_dir)
     builder.combat.write()
     write_settings(builder, builder.combat.settings)
+    spare_waders(builder)
 
 
 def drop_game_copies(data_dir: Path, built: list) -> list:

@@ -13,13 +13,20 @@ when it irradiates, a contact spell at its rads × the wading setting.
 See: docs/fork/fo4_pipeline.md#water-spells
 """
 
+from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records, setting
+from fo4_import.spike import conditions as C
+from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import NEEDS
+from fo4_import.spike.derived_stats import PLAYER
 from fo4_import.spike.radiation import named, spell_at
+from tes5_import.base.writer import pack_subrecord
 
 #: Fallout4.esm's drinking spells of clean and irradiated water and its contact spell.
 CLEAN, IRRADIATED, CONTACT = 'WaterFountainCleanDrinking', 'WaterRadiationDrinking', 'WaterRadiationHazard'
+#: Fallout4.esm's effect every water contact spell there, in the DLC and here holds.
+CONTACT_EFFECT = 'WaterRadiationHazardEffect'
 #: The FNV effects of a water spell FO4's drinking spells hold first and second.
 HEALTH, RADIATION = 'RestoreHealth', 'DamageRadiationLevel'
 #: The game's share of a water spell's rads a second in the water (GMST, FalloutNV.exe's default).
@@ -32,6 +39,17 @@ def water_spells_of(builder) -> 'WaterSpells':
     """`builder`'s WaterSpells, made on first use and shared."""
     builder.water_spells = builder.water_spells or WaterSpells(builder)
     return builder.water_spells
+
+
+def spare_waders(builder) -> None:
+    """Override CONTACT_EFFECT to reach the player, or anyone swimming: rads start at the source's depth
+    (combat_feel.WATER_DEPTH), and would kill the Commonwealth's NPCs standing in shallow water.
+    See: docs/reference/fallout_water.md#water-depth-ours
+    """
+    fid, subs = named(builder.fo4, b'MGEF', CONTACT_EFFECT)
+    body = b''.join(pack_subrecord(tag.decode(), as_text(tag, data)) for tag, data in subs)
+    body += R.pack_ctda(C.OR_NEXT, 1.0, C.FO4.index('GetIsID'), PLAYER) + R.pack_ctda(0, 1.0, C.FO4.index('IsSwimming'))
+    builder.writer.add_record('MGEF', pack_fo4_record('MGEF', fid, 0, body))
 
 
 def magnitude(spell: dict, effect: str) -> tuple:

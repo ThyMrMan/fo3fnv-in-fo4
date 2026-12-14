@@ -201,11 +201,13 @@ After the play test:
     - So the values stay FO4's until the shared timer is rebuilt.
     - The attack bark (`fCombatSpeakAttackChance`, 0.6 against 0.01) is not
     carried: its reader was found in neither exe.
-  - own mines (D73, built, no case yet):
-    `iProjectileMineShooterCanTrigger` 0 → 1. ✔ Fallout4.exe 0xe48440 lets
-    the mine's own shooter trigger it only when the setting is above 0.
-    ◇ FNV's reader was not read; the setting's name and the source plugins'
-    1 are the evidence.
+  - own mines (D73): `iProjectileMineShooterCanTrigger` 0 → 1, read alike by
+    Fallout4.exe (0xe48440), FNV (0x9c3930) and FO3 (0x84bef0). It does not
+    make the player's mines hurt them in any of the three:
+    [own mines](../reference/fallout_explosives.md#own-mines);
+  - disarming a mine (D73): `iMineDisarmExperience` 5 in all three plugins;
+    Fallout4.exe never reads it, `F3NV.dll` does
+    ([disarm XP](../reference/fallout_explosives.md#disarm-xp));
   - respawn (D33, in code 2026-12-09, not built): `iHoursToRespawnCell`
     168 → 72 and `iHoursToRespawnCellCleared` 480 → 72. FO3 and FNV have one
     timer for every cell (FalloutNV.exe default 72,
