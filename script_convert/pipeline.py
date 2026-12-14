@@ -54,6 +54,7 @@ from script_convert.perk_fragments import perk_fragments_psc, perk_script_name, 
 from script_convert.poll_interval import quest_script_delays
 from script_convert.quest_fragments import (quest_fragment_psc,
                                             scripted_count, stage_fragments)
+from script_convert.record_names import plugins_of, record_script, set_plugins
 from script_convert.say_durations import scan_voice_durations
 from script_convert.script_helpers import with_helpers
 from script_convert.speech_challenges_falloutnv import reroll_line, speech_helper
@@ -882,7 +883,7 @@ def _info_psc(rec: dict, xref: CrossRefGraph, reveals: list, service_kind: str,
         body_lines = in_menu_only(body_lines)
     seq_gate = sequence_gate(rec, _WORKER_CTX.get('quest_script_vars') or {},
                              _WORKER_CTX.get('quest_edid_by_fid') or {})
-    script_name = f'{script_prefix("_TIF__")}{rec["FormID"]}'
+    script_name = record_script(script_prefix('_TIF__'), rec['FormID'])
     out_lines = [f'ScriptName {script_name} extends TopicInfo Hidden', '']
     globals_set = list(reveals) + (list(NEED_GLOBALS) if speech else [])
     declared = {gname.lower() for gname in globals_set}
@@ -1271,7 +1272,7 @@ def build_vmad_info_fragment(info_formid: str, property_values: dict = None,
 
     Returns VMAD binary data.
     """
-    script_name = script_name or f'{script_prefix("_TIF__")}{info_formid}'
+    script_name = script_name or record_script(script_prefix('_TIF__'), info_formid)
     buf = bytearray()
 
     # VMAD header
@@ -1445,6 +1446,7 @@ def main():
     args = parser.parse_args()
     target.set_target(args.target)
     set_namespace(namespace_for(args.export_dir))
+    set_plugins(plugins_of(args.export_dir) if target.is_fallout4() else ())
 
     output_dir = args.output
     if output_dir is None:

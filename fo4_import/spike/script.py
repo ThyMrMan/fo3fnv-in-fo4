@@ -32,6 +32,7 @@ from fo4_import.base.install import fallout4_esm
 from tes5_import.base.tes5_reader import first_sub, walk, zstr
 from fo4_import.pipeline.code_tag import ROOT
 from output_layout import record_dir
+from script_convert.record_names import plugins_of, record_script
 from script_convert.target import AV_PROPERTY_PREFIX
 from tools.script.compile_papyrus import compile_fallout4
 from asset_convert import paths as data_paths
@@ -41,6 +42,8 @@ DOC_SCRIPT = 'FALLOUTNV_GSDocMitchellScript'
 QUEST, FRAGMENT, PACKAGE, TERMINAL, PATROL, PERK = 'QF_', 'TIF__', 'PF__', 'TM__', 'PM__', 'PK__'
 #: The converted-script prefix of the game this run builds (use_prefix); New Vegas's until set.
 _PREFIX = {'run': 'FALLOUTNV_'}
+#: The plugins that game's FormIDs count (use_prefix), which record_name names an add-on's records by.
+_PLUGINS = {'run': ()}
 #: FNV quests the spike converts -> their object id, outside the spike's sequential ids so no line moves.
 QUESTS = {'VDoctors': 0x1000}
 _STAGE_FRAGMENT = re.compile(r'^Function (Fragment_Stage_(\d+)_Item_(\d+))\(', re.I | re.M)
@@ -62,11 +65,19 @@ def use_prefix(export_dir) -> None:
     See: docs/fork/fo4_fo3_plan.md#script-prefix
     """
     _PREFIX['run'] = namespace_for(export_dir).upper() + '_'
+    _PLUGINS['run'] = plugins_of(export_dir)
 
 
 def prefix(kind: str = '') -> str:
     """This run's converted-script prefix (use_prefix), then `kind`."""
     return _PREFIX['run'] + kind
+
+
+def record_name(kind: str, formid: str) -> str:
+    """The converted script of the `kind` (FRAGMENT, PACKAGE, TERMINAL, PATROL, PERK) record `formid` (hex).
+    See: docs/fork/fo4_fo3_plan.md#record-script-names
+    """
+    return record_script(prefix(kind), formid, _PLUGINS['run'])
 
 
 def stage_fragments(psc: str) -> list:
@@ -145,7 +156,7 @@ class Fragments:
 
     def vmad(self, fnv_info: str) -> bytes:
         """The INFO VMAD for FNV INFO `fnv_info` (hex FormID); b'' with no fragment script."""
-        name = f'{prefix(FRAGMENT)}{fnv_info}'
+        name = record_name(FRAGMENT, fnv_info)
         path = self.dir / f'{name}.psc'
         if not path.exists():
             return b''

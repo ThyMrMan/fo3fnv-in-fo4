@@ -24,7 +24,7 @@ from pathlib import Path
 
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import readiness as R
-from fo4_import.spike.script import FRAGMENT, QUEST, prefix, use_prefix
+from fo4_import.spike.script import FRAGMENT, QUEST, prefix, record_name, use_prefix
 from script_convert.constants import papyrus_script_name
 from tools.validate.fo4_audit import Plugin, check_properties, fnv_names
 
@@ -52,7 +52,7 @@ class Quests:
         self.speakers = collections.defaultdict(set)
         for info in export_records(export, 'INFO'):
             quest = self.by_fid.get(info.get('QSTI.Quest', '').upper())
-            self.owner[f'{prefix(FRAGMENT)}{info["FormID"].upper()}'] = quest
+            self.owner[record_name(FRAGMENT, info['FormID'])] = quest
             self.speakers[quest] |= _speakers(info)
         self.npc_names = {r['FormID'].upper(): r.get('EditorID', r['FormID'])
                           for sig in ('NPC_', 'CREA') for r in export_records(export, sig)}

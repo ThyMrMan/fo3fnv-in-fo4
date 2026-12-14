@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from script_convert.constants import papyrus_script_name
+from script_convert.record_names import record_script
 from tes5_import.packages.scripts_falloutnv import folds_change, package_sections
 from tools.validate.preflight.findings import Finding
 from tools.validate.preflight.quest_converted import SELF_QUEST, ConvertedDialogue
@@ -39,13 +40,15 @@ class QuestContext:
     dialogue: object = None
     copies: dict = None
     left_out: dict = field(default_factory=dict)
+    plugins: tuple = ()
 
     def __post_init__(self):
         """Derive the prefix, FormID shift, both dialogue models and the converted setter map.
 
         `dialogue` defaults to Skyrim's model; `copies` ({source INFO FormID: [built INFO FormIDs]})
         is given when the build splits a source line into several, as the Fallout 4 build does;
-        `left_out` ({source INFO hex: why}) is the build's own reason for a line it did not write.
+        `left_out` ({source INFO hex: why}) is the build's own reason for a line it did not write; `plugins`
+        (record_names.plugins_of) is what a Fallout 4 build names an add-on's record scripts by.
         """
         self.prefix = self.prefix or script_prefix_of(self.scripts)
         self.offset = self.offset or fid_offset(self.source, self.index)
@@ -53,6 +56,8 @@ class QuestContext:
         self.source_topics = self.source.reachable_topics()
         self.qf_owner = {papyrus_script_name(edid, self.prefix + 'QF_').lower(): edid.lower()
                          for edid in self.source.quests.values()}
+        self.line_scripts = {record_script(self.prefix + 'TIF__', f'{fid:08X}', self.plugins).lower(): fid
+                             for fid in self.source.infos}
         self.setters_at = self._setters_by_stage()
 
     def built_fid(self, owner: str) -> int:
@@ -87,10 +92,8 @@ class QuestContext:
         """The quest a script's `Self` or `GetOwningQuest()` means, lower, or ''."""
         if script in self.qf_owner:
             return self.qf_owner[script]
-        tif = self.prefix.lower() + 'tif__'
-        if script.startswith(tif):
-            info = self.source.infos.get(int(script[len(tif):], 16))
-            return self.source.quest_fids.get(info.quest, '').lower() if info else ''
+        if script in self.line_scripts:
+            return self.source.quest_fids.get(self.source.infos[self.line_scripts[script]].quest, '').lower()
         quests = [f for f in self.index.attached.get(script, ())
                   if self.index.by_fid[f].type == 'QUST']
         return self.index.edid(quests[0]).lower() if quests else ''
@@ -137,14 +140,14 @@ def load_manifest(path: Path) -> dict:
     return {k.upper(): v['fid'] for k, v in records.items() if isinstance(v, dict) and 'fid' in v}
 
 
-def converted_name(site, prefix: str) -> str:
-    """The generated script (lower) that should hold a source site's SetStage."""
+def converted_name(site, prefix: str, plugins: tuple = ()) -> str:
+    """The generated script (lower) that should hold a source site's SetStage, record scripts named by `plugins`."""
     if site.kind == 'stage':
         return papyrus_script_name(site.owner.split('|')[0], prefix + 'QF_').lower()
     if site.kind == 'info':
-        return f'{prefix}TIF__{site.owner}'.lower()
+        return record_script(prefix + 'TIF__', site.owner, plugins).lower()
     if site.kind == 'package':
-        return f'{prefix}PF__{site.owner}'.lower()
+        return record_script(prefix + 'PF__', site.owner, plugins).lower()
     return papyrus_script_name(site.owner, prefix).lower()
 
 
@@ -176,7 +179,7 @@ def _package_change_only(site, ctx, hits: list):
 
 def check_setter(site, ctx) -> tuple:
     """(ok | review | lost, reason) for whether the build still sets a source site's stage."""
-    name = converted_name(site, ctx.prefix)
+    name = converted_name(site, ctx.prefix, ctx.plugins)
     script = ctx.scripts.get(name)
     quest = site.quest.lower()
     command = 'StartQuest' if site.stage == START else 'SetStage'
@@ -207,7 +210,7 @@ def check_setter(site, ctx) -> tuple:
 
 def check_runs(site, ctx) -> str:
     """'' when the site's container runs in the build, else why it does not."""
-    name = converted_name(site, ctx.prefix)
+    name = converted_name(site, ctx.prefix, ctx.plugins)
     if site.kind == 'info':
         return ctx.info_reason(site.owner, name)
     if site.kind in ('script', 'package') and not ctx.index.attached.get(name):

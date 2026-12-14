@@ -203,6 +203,29 @@ dropped), so they are not edited here. FO3 needs one change there:
 - Any new dialogue code naming a converted script takes `script.prefix()`
   the same way.
 
+## <a id="record-script-names"></a>Scripts named by FormID
+
+A converted line, package, terminal, patrol point or perk has no script name
+of its own, so its script is named by its FormID: `FALLOUT3_TIF__00024140`. A
+FormID's first byte counts the plugin's own masters, so every add-on's own
+records start `01`, and Fallout 4 finds a script by its name alone. With
+several add-ons installed, the one loaded last gave its script to the others'
+lines too. Found in round 2 (2026-12-13): Plik's line 01009B42 (Point Lookout,
+DLC04FF06) ran The Pitt's script, which lacks its properties.
+
+Counted over the converted scripts: 87 names held by two Fallout 3 add-ons
+with different text, and 52 by two New Vegas ones, all of them lines. 25 more
+are lines an add-on changes in its game, which must replace the game's script.
+
+So a Fallout 4 build names an add-on's record by its object id and the plugin
+that owns it: `FALLOUT3_TIF__009B42_PointLookout`
+(`script_convert.record_names.record_script`, asked by the script stage, the
+build, preflight and the marker census). The owner comes from the plugin's
+master list, so a mod that changes an add-on's line names the same script as
+the add-on. The base game's records keep their name. Past Papyrus's 38
+characters the name is cut and ends in a hash, as other long names are. A
+Skyrim build sets no plugin list and keeps its names.
+
 ## <a id="ttw"></a>Tale of Two Wastelands
 
 TTW 3.4 is installed on the test laptop, as a source game the recorder plays
