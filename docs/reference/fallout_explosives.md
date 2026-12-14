@@ -52,7 +52,7 @@ FalloutNV.esm's 682 factions have no such row). `own_mine` (2026-12-13) read no
 damage on our build, as it should.
 
 <a id="disarm-xp"></a>**Disarm XP (`F3NV.dll` 15, not played;
-`tes_runtime/fo4_condition/mine_xp.cpp`).** FO3 (0x852db0) and FNV (0x9c43e0)
+`fo4_runtime/fo4_condition/mine_xp.cpp`).** FO3 (0x852db0) and FNV (0x9c43e0)
 pay and count a disarm only when the mine's countdown runs (the timer is
 FLT_MAX until then) or the trigger test above passes for the player, so a
 player's own mine pays nothing. FO4's disarm (0xe471f0, one call at 0xe3241d)

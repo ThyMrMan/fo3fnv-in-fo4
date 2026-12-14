@@ -13,8 +13,8 @@ from fo4_import.spike.ammo_mods import (ACTOR_VALUES, AMMO, ATTACK_DAMAGE, ENCHA
                                         NUM_PROJECTILES, OVERRIDE_PROJECTILE, PROPERTY, KEYWORDS, AmmoMods,
                                         with_point)
 from fo4_import.spike.gun_choice import includes, includes_at
-from tes4_export.record_types.ammo_falloutnv import emit_ammo_deltas, export_AMMO_EFFECT
-from tes4_export.tes4_reader import Record, Subrecord
+from fo3fnv_export.record_types.ammo_falloutnv import emit_ammo_deltas, export_AMMO_EFFECT
+from fo3fnv_export.plugin_reader import Record, Subrecord
 
 LIST, PLAIN, HOLLOW, HAND = 0x1537E6, 0x4241, 0x13E43B, 0x140AA8
 CASE, HP_DAMAGE, HP_DT, JHP_CONDITION, SLUG = 0x140AA7, 0x157B54, 0x157B56, 0x17BA45, 0x157B59

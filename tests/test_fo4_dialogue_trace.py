@@ -7,9 +7,9 @@ import struct
 
 from fo4_import.spike import records as R
 from fo4_import.spike.dialogue_trace import CHOICE_SCRIPT, SCENE_SCRIPT, TRACED_PHASES, scene_vmad
+from record_convert.base.plugin_reader import subrecords
 from script_convert import trace_points
 from script_convert.target import FALLOUT4, TARGET_ENV
-from tes5_import.base.tes5_reader import subrecords
 
 
 def _wstring(data: bytes, pos: int) -> tuple:

@@ -20,7 +20,7 @@ from fo4_import.base.install import source_walk
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
 from fo4_import.base.vmad import quest_fragments
-from tes5_import.base.tes5_reader import first_sub
+from record_convert.base.plugin_reader import first_sub
 
 SITE, SCRIPT, PLAYER = 'FNV ammo casings', 'F3NV_AmmoCasings', 0x14
 #: FNV WEAP DNAM offset of its skill (xEdit's FNV WEAP DNAM); FNV entry point Modify Chance for Ammo Item, Multiply.

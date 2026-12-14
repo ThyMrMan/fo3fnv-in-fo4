@@ -26,8 +26,8 @@ from fo4_import.spike import records as R
 from fo4_import.spike import conditions as C
 from fo4_import.spike.say_topics import raws, settled_on
 from fo4_import.spike.voice_types import with_voice
-from tes5_import.base.tes5_reader import walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.plugin_reader import walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: Vanilla holotapes' preview transform, model, bounds, pickup and drop sounds (DN150_HolotapeBonnie 00225D7B).
 PREVIEW, MODEL, BOUNDS, PICKUP, DROP = 0x0995A5, 'Props\\Holotape_Prop.nif', (-3, -3, 0, 3, 3, 1), 0x0BBFA8, 0x0BBFA9

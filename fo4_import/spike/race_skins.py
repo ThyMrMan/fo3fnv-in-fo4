@@ -26,8 +26,8 @@ from fo4_import.face.tint import skin_tone_layers
 from fo4_import.nif import bgsm
 from fo4_import.spike.fnv_npc import asset, body_shade
 from fo4_import.spike.void_actors import copy_record
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site of a look race's skin records (key: its FNV texture paths and the vanilla record copied).
 SITE = 'FNV RACE SKIN'

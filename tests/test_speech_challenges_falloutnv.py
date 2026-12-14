@@ -1,7 +1,7 @@
 """FO3/FNV speech challenges: the rolled threshold, the failure plan and the shared copies."""
 
+from record_convert.dialogue import speech_chance_falloutnv as chance
 from script_convert.speech_challenges_falloutnv import reroll_line, speech_helper_psc, speech_script_name
-from tes5_import.dialogue import speech_chance_falloutnv as chance
 
 #: Fallout 3's own settings (Fallout3.esm GMSTs, the Speech base from Fallout3.exe).
 FO3 = [{'EditorID': name, 'DATA.Value': value} for name, value in (

@@ -15,8 +15,8 @@ from fo4_import.spike import npcs as NP
 from fo4_import.spike import package_fallback as FB
 from fo4_import.spike import packages as PK
 from fo4_import.spike import script_use_weapon as UW
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 
 def _procedures(body: bytes) -> list:

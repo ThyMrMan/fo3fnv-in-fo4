@@ -17,7 +17,7 @@ from pathlib import Path
 
 from fo4_import.base.dangling_scripts import Unreadable, object_offsets
 from fo4_import.base.install import FALLOUT4_DIR
-from tes5_import.base.tes5_reader import masters, subrecords, walk, zstr
+from record_convert.base.plugin_reader import masters, subrecords, walk, zstr
 
 #: Engine forms in Fallout4.esm's space (inclusive): PlayerRef 00000014 + xEdit's Core/Hardcoded/Fallout4.esp.
 HARDCODED_RANGES = (

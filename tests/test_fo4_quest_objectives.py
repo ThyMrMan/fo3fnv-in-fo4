@@ -46,8 +46,8 @@ def test_a_mod_plugin_mirrors_what_its_masters_conditions_test(monkeypatch):
 
     See: docs/fork/fo4_pipeline.md#master-mirrors
     """
+    from record_convert.base.conditions import GET_QUEST_VARIABLE
     from script_convert import context_setup, pipeline, target
-    from tes5_import.base.conditions import GET_QUEST_VARIABLE
     done = struct.pack('<B3xfHHIIII', 0, 1.0, 420, 0, 0x0E5123, 10, 0, 0).hex()
     by_line, by_package = (struct.pack('<B3xfHHIIII', 0, 1.0, GET_QUEST_VARIABLE, 0, 0x0E5123, index, 0, 0).hex()
                            for index in (0, 1))

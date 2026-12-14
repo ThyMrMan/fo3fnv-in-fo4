@@ -17,7 +17,7 @@ from fo4_import.base.writer import pack_quest, pack_topic
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
 from fo4_import.spike.script import PATROL, record_name
-from tes5_import.packages.scripts_falloutnv import has_code
+from record_convert.packages.scripts_falloutnv import has_code
 
 #: Ledger site of the arrival topics, their lines and their quest (keys: the FNV patrol point).
 SITE = 'FNV patrol topic'

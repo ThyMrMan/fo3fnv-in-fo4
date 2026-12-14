@@ -15,7 +15,7 @@ from pathlib import Path
 
 from fo4_import.base.install import source_walk
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: (LNAM bit, XCLL export keys, DATA offset, struct format) of each inheritable field.
 FIELDS = ((0x1, ('AmbientR', 'AmbientG', 'AmbientB'), 0, '3B'),

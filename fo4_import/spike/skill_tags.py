@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from fo4_import.pipeline.export_index import export_records, source_game
 from fo4_import.spike import conditions as C
-from tes5_import.dialogue.speech_chance_falloutnv import is_challenge
+from record_convert.dialogue.speech_chance_falloutnv import is_challenge
 
 #: The export's INFO KNAM key; the record types it names.
 KNAM, NAMED = 'KNAM.ActorValuePerk', ('AVIF', 'PERK')

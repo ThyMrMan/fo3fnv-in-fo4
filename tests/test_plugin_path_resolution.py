@@ -391,8 +391,8 @@ ASSET_ALLOWED = {
     ('output_layout.py', 'assets_for'),
     # These receive an already-resolved asset root, not a record dir.
     ('asset_convert/collision/collision_extract.py', 'scan_mesh_data'),
-    ('tes5_import/navmesh/from_pgrd.py', '_door_axis_map'),
-    ('tes5_import/navmesh/from_pgrd.py', '_bounds_map'),
+    ('record_convert/navmesh/from_pgrd.py', '_door_axis_map'),
+    ('record_convert/navmesh/from_pgrd.py', '_bounds_map'),
     # animdata_base is a PER-PLUGIN cache and correctly sits in the record dir.
     ('asset_convert/havok/creature_pipeline.py', 'merge_animdata_singlefiles'),
 }

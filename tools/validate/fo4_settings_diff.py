@@ -21,8 +21,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from tes5_import.base.text_reader import get_str, parse_export_file
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.text_reader import get_str, parse_export_file
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: The EditorID prefixes of numeric settings and how each packs in DATA.
 FORMATS = {'f': '<f', 'i': '<i', 'u': '<I', 'b': '<I'}

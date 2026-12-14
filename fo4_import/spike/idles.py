@@ -36,7 +36,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.creature_furniture import convert, stand_in
 from fo4_import.spike.idle_props import IdleProps
 from fo4_import.spike.say_topics import conditions_of, parsed
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: Encoder probe (fo4_idles.md#encoder-test), {FNV idle: (vanilla clip, re-encoded, seconds kept)}; empty when off.
 PROBE = {}

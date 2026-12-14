@@ -14,9 +14,9 @@ import re
 
 from script_convert.constants import papyrus_quoted
 from script_convert.emit import expr as E
+from script_convert.source import nodes as N
 from script_convert.symbols import needs_actor, type_of_expr
 from script_convert.target import ARRAY_TYPE, is_fallout4
-from script_convert.tes4 import nodes as N
 
 #: The Papyrus script holding the array functions (Cleanroom UI's papyrus/CRUI_Array.psc, fo4_import.cleanroom).
 ARRAY = 'CRUI_Array'

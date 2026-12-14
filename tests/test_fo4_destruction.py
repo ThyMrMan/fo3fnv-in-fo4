@@ -15,8 +15,8 @@ from fo4_import.spike import destruction as D
 from fo4_import.spike import explosion_routes as X
 from fo4_import.spike import records as R
 from fo4_import.spike.cell import _static
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 CAR03 = 0x17790
 

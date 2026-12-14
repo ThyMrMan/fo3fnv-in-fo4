@@ -20,7 +20,7 @@ from fo4_import.havok.graph import LOCAL_WILDCARD
 from fo4_import.havok.gun_anim_text import ANIM_TEXT, FIRST_PERSON, crc, entry_id
 from fo4_import.havok.gun_clips import subgraph_entries
 from fo4_import.spike.creature_speed import ISTATE, PROJECT_MARK
-from tes5_import.base.tes5_reader import masters, walk
+from record_convert.base.plugin_reader import masters, walk
 
 #: Names every vanilla root graph carries; a root without them never attaches its subgraphs.
 ROOT_EVENTS = ('PickNewIdle', 'Ragdoll', 'SoundPlay', 'weapEquip', 'weaponDraw', 'weaponSheathe')

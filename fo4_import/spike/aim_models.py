@@ -15,8 +15,8 @@ import struct
 from fo4_import.base.install import plugin_walk
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.gun_spread import GunSpread, gun_spread
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: FO4 AMDL DNAM offsets: cone min and max angle, increase per shot, sneak mult, iron sights mult (floats).
 CONE_MIN, CONE_MAX, CONE_INCREASE, CONE_SNEAK, CONE_IRON = 0, 4, 8, 20, 56

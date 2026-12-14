@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import conditions as C
 from fo4_import.spike.talking_activators import Talkers, faction_members, pack_tact, speakers_of
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 RAMOS, BENNY, INTERCOM, LIST = 0x100, 0x200, 0x300, 0x900
 

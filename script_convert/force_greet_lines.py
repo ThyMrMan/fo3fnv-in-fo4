@@ -9,7 +9,7 @@ stage the line sets is not yet set) is wrapped in `UI.IsMenuOpen("Dialogue
 Menu")`: an early bark leaves the package running, and the line said again
 in the menu sets the stage as the source did.
 
-See: docs/commentary/tes5_import_dialogue.md#force-greet-menu-stage
+See: docs/commentary/record_convert_dialogue.md#force-greet-menu-stage
 """
 
 import re

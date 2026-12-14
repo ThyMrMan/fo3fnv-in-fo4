@@ -12,9 +12,9 @@ from script_convert.constants import papyrus_script_name
 from script_convert.emit import script as _S
 from script_convert import symbols as _symbols
 from script_convert import udf_fallout4 as _udf4
-from script_convert.tes4 import nodes as N
-from script_convert.tes4.lexer import T as TokenKind, tokenize
-from script_convert.tes4.parser import Mode, parse
+from script_convert.source import nodes as N
+from script_convert.source.lexer import T as TokenKind, tokenize
+from script_convert.source.parser import Mode, parse
 
 
 @pytest.fixture

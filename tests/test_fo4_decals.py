@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from fo4_import.spike import decals as D
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 
 def test_a_decal_texture_in_no_archive_is_left_out_and_counted(tmp_path, monkeypatch):

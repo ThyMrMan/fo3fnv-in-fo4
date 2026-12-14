@@ -26,7 +26,7 @@ from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.helpers_fallout4 import fallout4_helper
 from script_convert.target import FALLOUT4, TARGET_ENV
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 from tests.casino import model
 from tests.casino import roulette
 
@@ -118,7 +118,7 @@ def test_the_menu_events_match_what_as3_sends():
         assert f'Bridge.plain({array})' in document, array
 
 
-RUNTIME = Path(__file__).resolve().parents[1] / 'tes_runtime' / 'fo4_condition'
+RUNTIME = Path(__file__).resolve().parents[1] / 'fo4_runtime' / 'fo4_condition'
 LIBRARY = mxmlc.LIBRARY / 'f3ui'
 
 

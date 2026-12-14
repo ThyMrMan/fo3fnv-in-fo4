@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 
 from fo4_import.base.install import FALLOUT4_ESM, file_masters
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: Distinct values above which a vanilla word is a FormID, float or text, not a flag or enum field.
 WORD_VALUES = 64

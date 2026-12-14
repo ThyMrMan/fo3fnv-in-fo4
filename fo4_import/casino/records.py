@@ -26,7 +26,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.challenges import counting_quest
 from fo4_import.spike.say_topics import CASINO_KEY
 from fo4_import.spike.statics import copy_texture
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: derive_formid site of the casino's records (key: EditorID).
 SITE = 'FNV casino'
@@ -43,7 +43,7 @@ PLAYER = 0x14
 #: CSNO DATA: reshuffle share, blackjack payout, 7 reel stops, decks, max winnings, chip, winnings quest, flags.
 CSNO_DATA = struct.Struct('<ff7IIIIII')
 STAYS_ON_SOFT_17 = 0x1
-#: FalloutNV.exe's texts (GOG exe, oblivion_engine_extract --settings), by the bank's property; a GMST overrides.
+#: FalloutNV.exe's texts (GOG exe, engine_extract --settings), by the bank's property; a GMST overrides.
 TEXTS = {
     'BannedText': ('sGamblingBannedText', 'You have been banned from gambling at this casino.'),
     'BrokeText': ('sGamblingBrokeText', 'You must purchase chips before you can play this game.'),

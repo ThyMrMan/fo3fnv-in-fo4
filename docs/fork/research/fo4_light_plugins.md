@@ -51,7 +51,7 @@ support arrived with FO4 1.10, so all three runtimes have it. Nothing found exte
 - **1:1 records keep FNV's object id** (`CellBuilder.fnv_id` → `SourceIds.fo4`, `fo4_import/base/source_ids.py`):
   the FNV FormID's master byte picks the FO4 plugin, and the low 24 bits pass through unchanged. FNV mods put
   their records anywhere from 0x000800 up, mostly far above 0xFFF.
-- **Generated records hash an authored key.** `derive_formid(site, key)` (`tes5_import/base/writer.py`): md5 of
+- **Generated records hash an authored key.** `derive_formid(site, key)` (`record_convert/base/writer.py`): md5 of
   `site\0repr(key)`, mod the plugin's hash window; on a collision, a salted rehash (up to 64). The window is the
   longest run of 64K blocks under 1% full, below a 1M runtime headroom (`_RUNTIME_HEADROOM`), so generated ids land
   in 0x000800–0xEFFFFF (most built plugins' highest new id is 0xE9F0C4–0xEFFFF7). `FORMID_SCHEME_VERSION = 1`.

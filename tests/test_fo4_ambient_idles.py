@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import conditions as C
 from fo4_import.spike import idles as ID
-from tes5_import.base.tes5_reader import sub_map
+from record_convert.base.plugin_reader import sub_map
 
 ROOT, NO_WEAPON, WEAPON, SMOKE, SCRATCH, ARMORED = 0x10, 0x11, 0x12, 0x13, 0x14, 0x15
 

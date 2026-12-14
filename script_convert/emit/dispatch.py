@@ -27,7 +27,7 @@ from script_convert.command_rows import (
 from script_convert.emit.commands import emit_row, target_row
 from script_convert.implicit_subject import stage_subject as implicit_stage_subject
 from script_convert.target import script_as_actor, self_as_actor
-from script_convert.tes4 import nodes as N
+from script_convert.source import nodes as N
 
 #: A mapped name that is already a GLOBAL call has nowhere to put a receiver.
 _GLOBAL_CALL_RE = re.compile(r'^(?:Game|Utility|Debug|Math)\.')

@@ -18,7 +18,7 @@ import re
 import struct
 from pathlib import Path
 
-from tools.dialog.tes4_ctda_dump import xedit_table
+from tools.dialog.ctda_dump import xedit_table
 
 TABLE = Path(__file__).resolve().parents[1] / 'data' / 'export_formid_keys.json'
 HEX = re.compile(r'^[0-9A-Fa-f]{8}$')

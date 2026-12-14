@@ -82,7 +82,7 @@ From `Fallout4.exe.unpacked.exe` 1.11.240 (RVAs):
   with the same two virtuals the engine uses. What the scratch buffer and
   `0xd4b6f0` are (likely the physics world, for the shape change) is the
   next read, before spike 3.
-- Tool note: `tools/disasm/skyrim_xref.py` returned no callers on the FO4 exe
+- Tool note: `tools/disasm/x64_xref.py` returned no callers on the FO4 exe
   even for a call visible in the disassembly; a plain scan for `E8`/`E9`
   calls and stored pointers found them.
 

@@ -16,8 +16,8 @@ from itertools import count, takewhile
 
 from fo4_import.pipeline.export_index import source_game
 from fo4_import.spike.records import RUN_REFERENCE, RUN_SUBJECT, RUN_TARGET, pack_ctda
-from tes5_import.base.conditions_falloutnv import OBJECTIVE_FUNCS
-from tools.dialog.tes4_ctda_dump import XEDIT_DEFS, XEDIT_DIR, xedit_table
+from record_convert.base.conditions_falloutnv import OBJECTIVE_FUNCS
+from tools.dialog.ctda_dump import XEDIT_DEFS, XEDIT_DIR, xedit_table
 
 FNV = xedit_table('fnv')
 FO4 = xedit_table('fo4')

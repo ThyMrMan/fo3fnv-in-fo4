@@ -34,7 +34,7 @@ from pathlib import Path
 from tools.live import source_case
 
 REPO = Path(__file__).resolve().parents[2]
-PLUGIN = REPO / 'tes_runtime' / 'source_test' / 'bin' / 'SourceRecorder.dll'
+PLUGIN = REPO / 'fo4_runtime' / 'source_test' / 'bin' / 'SourceRecorder.dll'
 #: The timeline schema the recorder writes (recorder.h kSchema).
 SCHEMA = 4
 #: The line the case driver writes once every case has run.

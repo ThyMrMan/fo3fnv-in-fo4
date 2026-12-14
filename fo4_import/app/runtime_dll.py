@@ -1,4 +1,4 @@
-"""The F4SE plugins installed into the game's output: the committed builds in tes_runtime/dist (F3NV.dll and Cleanroom
+"""The F4SE plugins installed into the game's output: the committed builds in fo4_runtime/dist (F3NV.dll and Cleanroom
 UI's CleanroomDialogue.dll and CleanroomUI.dll) copied to F4SE/Plugins, so the output folder is a complete MO2 mod.
 
     py -3.14 -m fo4_import.app.runtime_dll --out <the game's output folder>

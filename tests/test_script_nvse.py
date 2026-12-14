@@ -9,7 +9,7 @@ from script_convert import udf_fallout4
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import FALLOUT4, TARGET_ENV
-from script_convert.tes4.parser import parse
+from script_convert.source.parser import parse
 
 
 # ---------------------------------------------------------------------------

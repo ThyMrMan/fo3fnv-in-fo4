@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fo4_import.base.writer import FO4PluginWriter
 
-RUNTIME = Path(__file__).resolve().parents[1] / 'tes_runtime' / 'fo4_condition'
+RUNTIME = Path(__file__).resolve().parents[1] / 'fo4_runtime' / 'fo4_condition'
 CONVERTED, PLUGIN, BUILD = ((RUNTIME / name).read_text() for name in ('converted.cpp', 'plugin.cpp', 'build.bat'))
 
 

@@ -13,7 +13,7 @@ from fo4_import.face.facegeom import Rec
 from fo4_import.pipeline import work_cache
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.spike import facegen, facegen_inherit, facegen_own, facegen_skin
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 
 def _npc(template: bool, traits: bool) -> Rec:

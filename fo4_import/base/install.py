@@ -15,7 +15,7 @@ from pathlib import Path
 from core.game_dirs import find
 from fo4_import.pipeline.master_plugin import renumbered
 from fo4_import.pipeline.master_space import identity
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: Steam's default Windows library, used when detection finds nothing.
 STEAM_COMMON = Path(r'C:\Program Files (x86)\Steam\steamapps\common')

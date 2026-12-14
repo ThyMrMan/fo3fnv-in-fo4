@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fo4_import.spike.creatures import STATS
 
-RUNTIME = Path(__file__).resolve().parents[1] / 'tes_runtime' / 'fo4_condition'
+RUNTIME = Path(__file__).resolve().parents[1] / 'fo4_runtime' / 'fo4_condition'
 RULES, DAMAGE, PLUGIN, BUILD = ((RUNTIME / name).read_text()
                                 for name in ('companion.cpp', 'damage.cpp', 'plugin.cpp', 'build.bat'))
 

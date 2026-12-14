@@ -26,8 +26,8 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.factions import CAN_BE_OWNER, CRIME_VALUES
 from fo4_import.spike.interiors import INTERIOR
 from fo4_import.spike.npcs import USE_AI_DATA, template_source
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: Vanilla general vendors' buy/sell list (61 of 92): what they do not trade, with Everything Not In List.
 GENERAL_LIST = 'VendorItemsMisc'

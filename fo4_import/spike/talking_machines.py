@@ -34,7 +34,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.statics import write_converted
 from fo4_import.spike.void_actors import invisible_race
 from fo4_import.pipeline.export_index import export_file
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: The talkable race the speaker copies; FO4 RACE flag Immobile.
 SPEAKER_RACE, IMMOBILE = 'ProtectronRace', 0x200

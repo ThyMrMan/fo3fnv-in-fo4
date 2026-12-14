@@ -1,7 +1,7 @@
 """Fallout 4 plugin writer.
 
 FO4 keeps Skyrim's framing (24-byte record and GRUP headers, 6-byte
-subrecords, XXXX for long subrecords), so this reuses tes5_import's packers and
+subrecords, XXXX for long subrecords), so this reuses record_convert's packers and
 PluginWriter. What differs is the form version (131), the file header (HEDR
 1.0, INTV, a required INCC) and the top-level group order. Dialogue does not
 get a top-level group: each quest is followed by its own quest-children group
@@ -14,7 +14,7 @@ import struct
 
 from fo4_import.base.record_compression import compress_group
 from fo4_import.base.text_encoding import encode_group
-from tes5_import.base.writer import (
+from record_convert.base.writer import (
     PluginWriter, pack_group, pack_record, pack_string_subrecord, pack_subrecord,
 )
 

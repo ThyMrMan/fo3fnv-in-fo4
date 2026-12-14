@@ -144,7 +144,7 @@ and it scales damage (0x644E66 → 0x644E97, the same formula as NPCs, skipped
 with no weapon) and NPC-style gun spread (0x646910 via mode 2). 381 of
 1,578 creatures carry a weapon; Combat skill clusters at 50 to 59.
 
-The build reads none of it (exported at `tes4_export/record_types/actors.py`),
+The build reads none of it (exported at `fo3fnv_export/record_types/actors.py`),
 so creature weapon skills are 0, the weapon-skill entries' owner tests fail,
 and creatures keep full damage and spread.
 

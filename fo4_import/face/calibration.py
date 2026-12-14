@@ -20,8 +20,8 @@ import numpy as np
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.face import face_tint, facegeom, presets, sculpt, tint
 from fo4_import.face.tint import HUMAN_RACE, TEMPLATES
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: The calibration plugin's file name in its scratch folder.
 PLUGIN = 'FNVFaceCalib.esp'

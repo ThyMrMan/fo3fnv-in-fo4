@@ -18,7 +18,7 @@ import struct
 import numpy as np
 
 from fo4_import.base.install import source_walk
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: derive_formid site of a part reference (key: SCOL reference FormID, part index).
 PART_SITE = 'FNV SCOL part'

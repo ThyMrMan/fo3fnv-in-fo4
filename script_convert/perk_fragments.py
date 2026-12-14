@@ -10,6 +10,7 @@ subject is the activated reference (`akSpeakerRef`, as terminal items).
 See: docs/fork/fo4_perks.md#activate
 """
 
+from record_convert.record_types.world_falloutnv import export_is_fallout
 from script_convert import target
 from script_convert.constants import script_prefix
 from script_convert.context_setup import load_records
@@ -17,7 +18,6 @@ from script_convert.converter import ScriptConverter
 from script_convert.record_names import record_script
 from script_convert.symbols import property_declarations
 from script_convert.trace_points import items
-from tes5_import.record_types.world_falloutnv import export_is_fallout
 
 #: FNV's Activate entry point.
 ACTIVATE = 27

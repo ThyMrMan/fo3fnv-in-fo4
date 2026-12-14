@@ -24,7 +24,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from asset_convert.havok.gun_vocabulary_falloutnv import FNV_AUTOMATIC
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
 
 #: FNV WEAP animation type -> stance: one-handed pistols, two-handed rifles (xEdit's wbWeaponAnimTypeEnum).
 STANCES = {3: 'pistol', 4: 'pistol', 5: 'rifle', 6: 'rifle', 7: 'rifle'}

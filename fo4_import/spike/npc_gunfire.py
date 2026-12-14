@@ -20,7 +20,7 @@ from fo4_import.spike.gun_choice import GUN_TYPES
 from fo4_import.spike.gun_spread import WOBBLE
 from fo4_import.spike.type_tests import anim_keyword
 from fo4_import.spike.weapon_skills import EQUAL, MULTIPLY, SPREAD, SPREAD_TABS, WEAPON_TAB, not_fixed, not_player
-from tes5_import.base.tes5_reader import first_sub
+from record_convert.base.plugin_reader import first_sub
 
 #: FNV settings: an automatic's burst and pause (FalloutNV.exe 0x9d0a30), an NPC's wobble at S = 1 (0x523150).
 BURST, PAUSE, NPC_WOBBLE = 'fAutomaticWeaponBurstFireTime', 'fAutomaticWeaponBurstCooldownTime', 'fNPCMaxGunWobbleAngle'

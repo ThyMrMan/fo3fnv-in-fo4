@@ -229,7 +229,7 @@ An expression that none of these resolves makes the site a review.
 The scope a source site's SetStage must sit in depends on its kind:
 - a quest stage site needs a `Fragment_Stage_NNNN_*` function of its stage;
 - a package site needs the fragment of its section, using the index order of
-  `tes5_import.packages.scripts_falloutnv.package_sections`. A folded OnChange
+  `record_convert.packages.scripts_falloutnv.package_sections`. A folded OnChange
   may sit in OnEnd
   ([run-once packages](script_convert.md#run-once-package-change)). One that
   survives only in the OnChange fragment is marked for review, because Skyrim
@@ -257,7 +257,7 @@ reachable:
 
 That last rule is the one CG02 needed: a Hello line closes the conversation
 before its replies show
-([Blocking greeting](tes5_import_dialogue.md#greeting-choices-block)).
+([Blocking greeting](record_convert_dialogue.md#greeting-choices-block)).
 
 ## Quest start and alias fill
 <a id="quest-start"></a>
@@ -309,7 +309,7 @@ check is a guard against regressions and against other plugins' aliases.
 log text is designer notes that the Pip-Boy never showed. Built as journal
 text, it listed control quests in the journal; FO3's G.O.A.T. test quest,
 `CG03Test`, stayed there
-([Fallout stage log text](tes5_import_quest.md#fallout-stage-log-text)).
+([Fallout stage log text](record_convert_quest.md#fallout-stage-log-text)).
 
 ## Dialogue loss
 <a id="dialogue-loss"></a>
@@ -390,7 +390,7 @@ Losses are grouped by speaker, one error each, most lines first:
 
 **One bark topic per quest.** Skyrim honors only one topic of each bark
 subtype per owning quest
-([bark rule](tes5_import_dialogue.md#qust-records-journal)). The audit
+([bark rule](record_convert_dialogue.md#qust-records-journal)). The audit
 reports every (quest, subtype) that owns two or more topics, for any subtype
 other than CUST, SCEN and SCCH (a scene's player choice). A census of vanilla
 Skyrim.esm found no quest owning two topics of the same subtype, across all 70
@@ -446,13 +446,13 @@ Where each rule comes from:
   its original sat in a Goodbye topic. Vanilla holds all 727 of its scene
   originals in Shared Info. The intercom scene played in full with two
   originals in a custom topic, so CUST passes too
-  ([scenes](tes5_import_dialogue.md#fallout-conversation-scenes)).
+  ([scenes](record_convert_dialogue.md#fallout-conversation-scenes)).
 - **Greeting gate:** Dad repeated his lines whenever the player stood close
-  ([greetings only open a talk](tes5_import_dialogue.md#greetings-only-open-a-talk)).
+  ([greetings only open a talk](record_convert_dialogue.md#greetings-only-open-a-talk)).
 - **Reply topics:** lines from Dad's BB gun talk and Amata's talk showed out
-  of order ([Fallout topic links](tes5_import_dialogue.md#fallout-topic-links)).
+  of order ([Fallout topic links](record_convert_dialogue.md#fallout-topic-links)).
 - **Say Once:** backing out of Stanley's Pip-Boy talk lost stage 23
-  ([Say Once reply trees](tes5_import_dialogue.md#say-once-reply-trees)). The
+  ([Say Once reply trees](record_convert_dialogue.md#say-once-reply-trees)). The
   converter drops Say Once only when the line's own script is safe to run
   again. So the lines this rule lists pay caps, XP or items, and deciding
   them is a manual call.
@@ -582,7 +582,7 @@ the plugin holds its packages for an actor known only at runtime.
 | An NPC_ or alias holds a run-once package (GetInFaction `TES4RunOnce_*` == 0), but no quest holds it in an alias whose VMAD names both the package and its faction | error: nothing adds the faction, so the package reruns forever |
 
 The run-once check guards the
-[run-once quest packages](tes5_import_package.md#run-once-quest-packages).
+[run-once quest packages](record_convert_package.md#run-once-quest-packages).
 Without that rule, FO3's Dad kept walking back to the speech marker instead of
 going to the intercom. A guarded package that nothing holds is skipped: it
 runs only through a script, if at all. On 2026-09-30, 12 FO3, 7 FNV and 3
@@ -692,7 +692,7 @@ Every model path on those records (MODL to MOD5) is checked:
   same way as a missing mesh.
 - **Embedded weapons.** A WEAP whose DNAM flags carry 0x20 (Embedded) and that
   has no NNAM is an error
-  ([embedded weapons](tes4_export_falloutnv.md#embedded-weapons)).
+  ([embedded weapons](fo3fnv_export_records.md#embedded-weapons)).
 
 ## Build diff
 <a id="build-diff"></a>
@@ -793,7 +793,7 @@ for each, so the totals slightly overcount lines.
 | Player-topic lines unreachable, almost all `SpeechChallengeFailure`, a topic the source reaches through LinkFrom | about 180 | 7 |
 | No placed actor passes the built GetIsID | 145 | 44 |
 
-The `SpeechChallengeFailure` losses were Fallout 3's speech challenges, which never failed; they now do ([speech challenges](tes5_import_dialogue.md#fallout-speech-challenges)), and the audit counts a line reached when a shared INFO (DNAM) in a reachable topic names it. Ten remain: lines linked only from topics with no challenge line, which Fallout 3 cannot reach either, since it looks for a failure line only after a lost roll. `decode_condition` also reads a short Fallout CTDA ([short CTDAs](tes5_import_conditions.md#fallout-short-ctda)) instead of zeros, so lines whose GetIsID sits in a 20-byte condition now name their speaker.
+The `SpeechChallengeFailure` losses were Fallout 3's speech challenges, which never failed; they now do ([speech challenges](record_convert_dialogue.md#fallout-speech-challenges)), and the audit counts a line reached when a shared INFO (DNAM) in a reachable topic names it. Ten remain: lines linked only from topics with no challenge line, which Fallout 3 cannot reach either, since it looks for a failure line only after a lost roll. `decode_condition` also reads a short Fallout CTDA ([short CTDAs](record_convert_conditions.md#fallout-short-ctda)) instead of zeros, so lines whose GetIsID sits in a 20-byte condition now name their speaker.
 
 The Fallout 3 ambient conversations aren't in the build at all: for example,
 `UnderworldTalkGretaDrink3` and its lines are absent, and the plugin holds 7

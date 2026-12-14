@@ -14,7 +14,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from tes5_import.base.text_reader import get_int, get_str, info_result_script, parse_export_file
+from record_convert.base.text_reader import get_int, get_str, info_result_script, parse_export_file
 from tools.validate.preflight.plugin_index import TALKERS
 
 #: `SetStage Quest Stage`, with the space or comma separators FO3 allows.
@@ -224,7 +224,7 @@ def find_fighting(text: str) -> list:
 def decode_condition(data: bytes) -> tuple:
     """(type, comparison value, function, parameter 1, run-on) of a CTDA; a short one reads zeros past its end.
 
-    See: docs/commentary/tes5_import_conditions.md#fallout-short-ctda
+    See: docs/commentary/record_convert_conditions.md#fallout-short-ctda
     """
     data = data + bytes(max(0, 24 - len(data)))
     ctype, comp = data[0], struct.unpack_from('<f', data, 4)[0]

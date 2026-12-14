@@ -95,7 +95,7 @@ picks ([creature attacks](fo4_pipeline.md#creature-attacks)).
 - FNV's NAVI holds the island data: 1,687 of its 4,772 NVMI entries have
   Is Island (0x20) set (`export/FalloutNV.esm/NAVI.txt`).
 - FNV's cover triangles (NVCA) are **not exported**:
-  `tes4_export/record_types/falloutnv.py:_emit_navm_deltas` dumps NVVX,
+  `fo3fnv_export/record_types/falloutnv.py:_emit_navm_deltas` dumps NVVX,
   NVTR, NVDP and NVEX only, though 1,659 of 4,771 FNV navmeshes have a
   nonzero `DATA.CoverTriangleCount`.
 

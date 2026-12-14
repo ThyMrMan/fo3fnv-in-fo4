@@ -9,7 +9,7 @@ writes no `XCRI`, `XPRI`, `PCMB`, `VISI` or `RVIS`, `spike/exterior.py`
 **Sources.** `references/xEdit/Core/wbDefinitionsFO4.pas`,
 `references/NifSkope/nif.xml`, the offline FO4 CK wiki
 (`Precombined_References.html`, `Editor_Interface.html`), the real plugins
-and BA2s in the game's Data folder (read with `tes5_reader.walk` and
+and BA2s in the game's Data folder (read with `plugin_reader.walk` and
 `ba2.Archive`), and a static read of `Fallout4.exe.unpacked.exe` 1.11.240
 and `CreationKit.exe`. **V** = read in a definition, file or the
 disassembly; **I** = inferred or community-reported. Scratch scripts:

@@ -64,7 +64,7 @@ The fork no longer aims to stay equivalent to upstream.
 1. **The runtimes own what Papyrus cannot.** `TESRuntime`,
    `MorrowindRuntime` and `FalloutRuntime` carry their game's parts, as
    `FalloutRuntime` already carries Fallout's.
-2. **The Morrowind stat store moves into `tes_runtime/common`**, keyed by stat
+2. **The Morrowind stat store moves into `fo4_runtime/common`**, keyed by stat
    name, and becomes the store for every game's per-actor stats.
 3. **The rules are a separate generated plugin per game** (as built).
 4. **Rules follow the character's starting world**, read from
@@ -99,7 +99,7 @@ The fork no longer aims to stay equivalent to upstream.
 ### Data: one file per plugin
 
 Import writes `<plugin>.character.json` beside the other runtime sidecars
-([tes_runtime_fragments.md](../reference/tes_runtime_fragments.md)). One schema
+([fo4_runtime_fragments.md](../reference/fo4_runtime_fragments.md)). One schema
 for all four games:
 
 - **stats**: name, the Skyrim actor value that carries it or none, range.
@@ -208,7 +208,7 @@ plan works with either way of recording the choice.
 
 Per-actor stats Skyrim lacks (an NPC's Strength, Morrowind's scripts reading
 any actor's stats) do need the DLL. The Morrowind store moves into
-`tes_runtime/common`, keyed by stat name rather than TES3 index:
+`fo4_runtime/common`, keyed by stat name rather than TES3 index:
 
 - A stat Skyrim has stays Skyrim's actor value; a stat it lacks is the DLL's
   own number per actor, in a versioned co-save record (as `JRNL` is), starting
@@ -441,7 +441,7 @@ menu shell with two layouts, both read from the skill table, so the shell
 holds no per-skill code:
 
 - **Plumbing:** the working custom `IMenu` moves from
-  `tes_runtime/morrowind/plugin/menu.cpp` into `tes_runtime/common/`
+  `tes_runtime/morrowind/plugin/menu.cpp` into `fo4_runtime/common/`
   (upstream's [M1](../plans/character_sheet.md#m1-menu)).
 - **Art:** each family's art from that game's own install, as the Morrowind
   dialogue menu is built (upstream's [M2](../plans/character_sheet.md#m2-swf)).
@@ -477,17 +477,17 @@ Status of each is in the [roadmap](ROADMAP.md#character).
 
 | # | Piece | Where | Depends on |
 |---|---|---|---|
-| A | Character data, all four games, engine defaults merged under each plugin's GMSTs | `tes5_import/character_data*.py`, `tes4_export/record_types/character_falloutnv.py` | nothing |
+| A | Character data, all four games, engine defaults merged under each plugin's GMSTs | `record_convert/character_data*.py`, `fo3fnv_export/record_types/character_falloutnv.py` | nothing |
 | I | Skyrim's behavior while a game's rules are on: source XP rates, Skyrim's level-up and perk point withheld, a mod event that sets the level | `tes_runtime/tes/character_rules.cpp` | A |
 | D | Skill-use leveling: rules quest on story events, player stats as globals, level-up | `tools/release/make_character_rules_esp.py`, `character_rules/` | A, I |
-| E | Fallout XP leveling, perks and traits, karma and reputation | `tools/release/character_rules_falloutnv.py`, `tes5_import/*_falloutnv.py` | A, I |
-| B | Shared per-actor stat store; Morrowind switched over with identical behavior | `tes_runtime/common/` | A |
+| E | Fallout XP leveling, perks and traits, karma and reputation | `tools/release/character_rules_falloutnv.py`, `record_convert/*_falloutnv.py` | A, I |
+| B | Shared per-actor stat store; Morrowind switched over with identical behavior | `fo4_runtime/common/` | A |
 | C | Papyrus natives over B for NPC stats | `tes_runtime/tes/`, `script_convert/` | B |
-| T | The skill table's new columns (store, drives, group) in the character data, plus Morrowind's rows | `tes5_import/character_data*.py` | A |
-| G1 | Read-only stats sheet: shell, Oblivion layout, then Fallout's | `tes_runtime/common/`, `tools/generators/` | T |
+| T | The skill table's new columns (store, drives, group) in the character data, plus Morrowind's rows | `record_convert/character_data*.py` | A |
+| G1 | Read-only stats sheet: shell, Oblivion layout, then Fallout's | `fo4_runtime/common/`, `tools/generators/` | T |
 | F | Own-store skills and [the active skill](#active-skill) | rules plugin | T, and the checks below |
-| G2 | Level-up and chargen moved into the sheet | `tes_runtime/`, rules plugin | G1, F |
-| H | Item condition and repair | `tes_runtime/`, import | B |
+| G2 | Level-up and chargen moved into the sheet | `fo4_runtime/`, rules plugin | G1, F |
+| H | Item condition and repair | `fo4_runtime/`, import | B |
 | J | Skill effects, each with its system (terminals, healing items, mines, recipes, movement) | per system | F |
 
 **Checks before F** (none needs the user's game time until the last):
@@ -495,7 +495,7 @@ Status of each is in the [roadmap](ROADMAP.md#character).
 | # | Question | Where to look |
 |---|---|---|
 | S1 | Does writing a skill value fire perk entry points or other events that loop back? | `probes\skill_event_probe` |
-| S2 | What in 1.6.1170 reads each skill's actor value? Decides which `Drives` matter | `skyrim_disasm.py` on the unpacked exe |
+| S2 | What in 1.6.1170 reads each skill's actor value? Decides which `Drives` matter | `x64_disasm.py` on the unpacked exe |
 | S3 | Is `UnarmedDamage` a writable per-actor value? | the same probe |
 | S4 | Does swapping the active skill on equip keep up with fast weapon switches? | in game, after S1 |
 

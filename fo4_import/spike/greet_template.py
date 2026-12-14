@@ -15,8 +15,8 @@ import struct
 
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike import conditions as C
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site and EditorID of the template copy.
 SITE, EDID = 'F3NV ForceGreet template', 'F3NV_ForceGreetInTrigger'

@@ -682,13 +682,13 @@ why FO4's player needs 141–145 units of headroom where FNV's fitted 139
 
 ## <a id="pipeline"></a>How the pipeline would split
 
-Stages run `tes4_export` → `tes5_import` → `asset_convert` → `script_convert`.
+Stages run `fo3fnv_export` → `record_convert` → `asset_convert` → `script_convert`.
 
 | Layer | Fate under an FO4 target |
 |---|---|
-| `tes4_export` (export text) | Shared unchanged. It is the only neutral layer |
-| `tes5_import/base/writer.py` record framing, `derive_formid` | Shared; FO4 uses form version 131, HEDR 1.0 |
-| Record converters (`tes5_import` about 64k lines) | A new sibling package, `fo4_import`, reading the same text. Many FO3/FNV records sit closer to FO4 than to TES5: TERM, NOTE, AMMO, PERK, LGTM, IMGS, IMAD, ECZN |
+| `fo3fnv_export` (export text) | Shared unchanged. It is the only neutral layer |
+| `record_convert/base/writer.py` record framing, `derive_formid` | Shared; FO4 uses form version 131, HEDR 1.0 |
+| Record converters (`record_convert` about 64k lines) | A new sibling package, `fo4_import`, reading the same text. Many FO3/FNV records sit closer to FO4 than to TES5: TERM, NOTE, AMMO, PERK, LGTM, IMGS, IMAD, ECZN |
 | Conditions | Regenerate `ctda_fnv_remap.py` against `wbDefinitionsFO4.pas` (generator: `tools/generators/gen_ctda_fnv_remap.py`) |
 | Navmesh | FO3/FNV navmesh is authored and only repacked, so FO4 needs just a new NVNM serializer |
 | NIF, materials | New writer: 20.2.0.7 / BSVER 130, BSTriShape, BSSkin, plus BGSM/BGEM per shape. pyffi can't write FO4 |

@@ -89,7 +89,7 @@ dialogue skill checks, karma, reputation and perks dominate.
 conditions were translated with Oblivion's table.**
 `fallout_function` remaps a FO3/FNV condition's function, but its actor-value
 parameter then goes through `_TES4_AV_TO_TES5` in `_convert_params`
-(`tes5_import/base/conditions.py`), and Fallout numbers its actor values
+(`record_convert/base/conditions.py`), and Fallout numbers its actor values
 differently. Run through `convert_ctda` on the exports' real conditions:
 
 | Condition tests | New Vegas | Fallout 3 | Converts to |

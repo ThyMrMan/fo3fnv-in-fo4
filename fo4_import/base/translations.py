@@ -24,7 +24,7 @@ LANGUAGES = ('cn', 'de', 'en', 'es', 'esmx', 'fr', 'it', 'ja', 'pl', 'ptbr', 'ru
 #: The repo root, under which our code's sources are found.
 REPO = Path(__file__).resolve().parents[2]
 #: Our code that shows keys: (folder, glob) — the movies' AS3, F3NV.dll's C++ and our MCM pages' templates.
-CODE = ((REPO / 'fo4_import', '**/as3/**/*.as'), (REPO / 'tes_runtime' / 'fo4_condition', '*.cpp'),
+CODE = ((REPO / 'fo4_import', '**/as3/**/*.as'), (REPO / 'fo4_runtime' / 'fo4_condition', '*.cpp'),
         (REPO / 'fo4_import', '**/mcm/*.json'))
 #: `"$..."` strings that are the game's font names (fontconfig.txt), not translation keys.
 FONTS = frozenset({'$MAIN_Font', '$MAIN_Font_Bold', '$Controller_Buttons'})

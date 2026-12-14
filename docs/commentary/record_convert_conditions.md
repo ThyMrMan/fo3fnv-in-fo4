@@ -1,0 +1,436 @@
+# record_convert/base/conditions.py — CTDA translation
+
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
+
+**Code:** `record_convert/base/conditions.py`
+
+CTDA is Bethesda's engine-wide condition record, not a dialogue one: it is read
+by `creature_idles`, `packages/converter`, `record_types/music`, magic, region
+and world. The translation service lives in `base/` for that reason.
+
+Parameter remapping and the crash rule are in
+package_ai_contracts.md.
+
+## Contents
+
+- [Actor-value indices diverge from the BOOK skill table](#actor-value-vs-book-skill-table)
+- [Fallout actor values use Fallout's own table](#fallout-actor-values)
+- [Short Fallout CTDAs: the source decides, not the length](#fallout-short-ctda)
+- [Which functions carry an actor value](#av-param-funcs)
+- [GetInCell names a prefix family, not a cell](#getincell-prefix-family)
+- [Condition order: cheapest OR group first](#condition-order)
+- [Engine-fixed FormID parameters](#engine-fixed-params)
+- [GameDaysPassed reads a whole-day copy](#whole-days)
+- [GetIsVoiceType names the VTYP as written](#authored-voice-types)
+- [Only the speaker's own GetIsID names who speaks](#speaker-identity)
+
+## <a id="engine-fixed-params"></a>Engine-fixed FormID parameters
+
+**Code:** `_remap_formid` in `record_convert/base/conditions.py`
+
+A condition parameter is remapped like a record field (`text_reader.remap_formid`),
+with two exceptions for forms the engine owns.
+
+**Player forms and engine globals pass through unchanged.** Both games define
+the player base 0x07, PlayerRef 0x14 and the six clock globals (GameYear 0x35 ..
+TimeScale 0x3A) at the same ids, and a condition reads the runtime copy.
+Shifting the player rewrote `GetIsID(Player) [Target]` on 3,761 INFOs to
+0x01000007, which never passes: stage-gated reveal greetings died and NPCs kept
+only "Rumors" (Pinarus Inventius). Shifting the globals cost 119 CK warnings on
+`GetGlobalValue` against 0x01000038/0x01000037. The set is enumerated, not
+"everything below 0x100": Oblivion.esm defines 127 records of its own there
+(Tamriel WRLD 0x3C, 57 DIALs from 0xAA, 21 SKILs, 27 marker STATs), and passing
+those through would name an unrelated Skyrim form.
+
+**Engine-fixed items become the Skyrim record** (`TES4_ITEM_FORMID_TO_SKYRIM`:
+Gold001 0xF -> 0xF, lockpick 0xA -> 0xA, DASkeletonKey 0xB -> TG08SkeletonKey
+0x3A070). `get_formid` substitutes them for every item reference, so the gold
+and keys the player carries are Skyrim's. A condition that remapped them to our
+own copies asked `GetItemCount(0x0100000F)`, which is always 0: Penniless
+Olvus's "Have a coin, beggar." topic never showed, and the two MQ08 skeleton-key
+INFOs could never pass either.
+
+## <a id="whole-days"></a>GameDaysPassed reads a whole-day copy
+
+**Code:** `_remap_global` in `record_convert/base/conditions.py`,
+`create_day_clock` in `record_convert/base/owned_records.py`,
+`script_convert/static_scripts/TES4_DayClock.psc`
+
+The one engine global that does NOT pass through. Oblivion declares
+`GameDaysPassed` Short (`GLOB 00000039`, `FNAM.Type=s`) and counts whole days;
+Skyrim declares it Float (`FNAM=102`) and carries the fraction of the current
+day. Converted scripts store the day as `GameDaysPassed.GetValue() as Int`
+(see record_convert_quest.md), so a
+condition comparing that stored day against Skyrim's global passes at once:
+Jayred Ice-Veins (SE02) gated "The arrows are ready" (INFO 00012063) on
+`ArrowMakingFinishHour < GameHour OR ArrowMakingStartDay < GameDaysPassed`, and
+at day 12.4 the stored 12 was already less, so he handed over the bone arrows
+instead of making the player wait.
+
+A condition cannot floor a global, so the converter owns one that is already
+floored: `TES4GameDaysPassed`, held at the whole part of Skyrim's by the
+start-game quest `TES4DayClock`, whose `TES4_DayClock` script sets it on start
+and re-registers `RegisterForSingleUpdateGameTime` for just past each midnight.
+Every Use Global comparison value and every `GetGlobalValue` parameter naming
+0x39 reads it instead. In Oblivion.esm that is 16 INFO and 3 PACK conditions.
+
+The authored indicator is the source's own declaration: the clock is built only
+when the plugin or a master exports `GameDaysPassed` as Short. FalloutNV.esm
+declares it Float (`FNAM.Type=f`), so FO3/FNV conditions keep reading Skyrim's.
+A dependent plugin adopts its master's global by EditorID.
+
+## <a id="condition-order"></a>Condition order: cheapest OR group first
+
+**Code:** `order_condition_groups` in `record_convert/base/conditions.py`, applied
+to every INFO's full list in `dialogue/converter.py:_info_conditions`.
+
+Skyrim evaluates a record's conditions in order and stops at the first
+failure. It also walks a topic's INFOs this way every time it builds the topic
+list or picks a `Say` line.
+
+The unit that can move is the **OR group**: a run of conditions chained by the
+Or flag (bit 0). Groups are AND-joined, so their order never changes which lines
+pass. Within a group nothing moves. The ordering is stable and sorts groups by:
+
+1. **Groups that read a Papyrus variable go last.** Every
+   `GetVMQuestVariable`(629) or `GetVMScriptVariable`(630) evaluation crosses
+   from the main thread into the Papyrus VM (lock plus a lookup by mangled
+   name); every other condition is a plain field read. CharGenMain had 59 INFOs
+   whose `convCount` VM read came before their `GetIsID`, and its four escort
+   speakers share one voice type, so every `Say` paid about 59 VM round-trips.
+2. **Then smallest group first.** The prefix-family rewrite
+   ([above](#getincell-prefix-family)) produces OR groups of up to about 360
+   `GetInCell` checks (IC). The gates injected by the dialogue builder (the
+   speaker's `GetIsID`, `GetIsVoiceType`, the AddTopic unlock global) are small
+   and reject most speakers. Placed first, they reject a wrong speaker in a
+   couple of checks instead of after the whole chain.
+
+On the build before this ordering, Oblivion.esm's INFOs carried 311,739
+conditions (mean 18, max 753), 204,470 of them in family chains. Vanilla
+Skyrim.esm carries 55,641 over 31,465 INFOs (mean 1.8, max 22).
+
+The injected gates arrive as packed bytes, so `_info_conditions` unpacks them
+into (CTDA, CIS2) pairs and orders the combined list once. The list must not
+end on an Or flag; both builders clear a trailing one.
+
+## <a id="getincell-prefix-family"></a>GetInCell names a prefix family, not a cell
+
+**Code:** `tes5_import/base/cell_family.py`, `tes5_import/base/locations.py`
+(`_build_family_locations`).
+
+TES4 matches the `GetInCell` argument as an EditorID **prefix**:
+`GetInCell Anvil` is true in `AnvilTheCountsArms` and in the exterior
+`AnvilBayWest01`. The named cell is often an empty dummy that exists only to
+anchor the family. The script-side fix for the same semantics is
+[record_convert_quest.md](record_convert_quest.md#1-getincell-matched-one-cell-instead-of-the-whole-prefix-family).
+
+TES5 tests one exact cell. The condition handler (1.6.659 RVA `0x2ED0E0`)
+requires the param to be a CELL (form type `0x3C`) and compares it with the
+subject's parent cell (`+0x60`). There is no name comparison. Converted
+verbatim, every family condition passed only in the empty dummy cell, so
+"Anvil" and the other city topics vanished. On Oblivion.esm that affected
+2,879 dialogue conditions: 692 on the INFOs themselves, and 2,187 copied from
+10 `NQD<City>` quests. 95 families were affected; the largest are IC (431
+cells), Anvil (91) and Chorrol (86).
+
+**An exterior cell cannot be a condition parameter.** It is not a form until
+its grid loads. Measured live with `TESForm::LookupByID`: the interior
+`AnvilTheCountsArms` resolved to a CELL, but the exteriors `AnvilBayWest01` and
+`AnvilExteriorLighthouse02` returned null. Vanilla agrees: all 919 of
+Skyrim.esm's `GetInCell` params are interiors. The family's exterior cells are
+never whole worldspaces either (0 of 61 family/worldspace pairs), so
+`GetInWorldspace` cannot stand in for them.
+
+**Re-expression.**
+
+- Each interior member gets an exact `GetInCell(member)`.
+- The exterior members are tested with `LocationHasKeyword(TES4InCell_<anchor>)`.
+  That handler (`0x2F3EC0`) checks only the subject's *current* location, with
+  no parent walk. For an actor, the current location comes from its parent
+  cell's own XLCN before any worldspace fallback (`0x275840`).
+- So every exterior member gets its own Location
+  (`TES4<Cell>CellLocation`). It is a child of the square's former location,
+  with that location's name, marker and radius, so the load-door name and map
+  discovery are unchanged. Vanilla shares MNAM between a place and its child 24
+  times. The child owns the square's LCEC exclusively, and its KWDA lists every
+  family keyword the cell belongs to.
+- Interiors keep their ordinary Location, because the child locations are
+  built after the door pass.
+
+"In the family" becomes an OR over those tests, and "not in the family" an AND.
+The rewrite runs per OR group in conjunctive form: `X OR not-in-F` becomes the
+AND over members m of `X OR not-in-m`, so an existing OR group keeps its
+meaning.
+
+A keyword is created only for an anchor that some condition in the plugin
+names and whose family holds one of this plugin's own exterior cells. A
+dependent plugin adopts its master's keyword by EditorID. That plugin's own
+exterior family cells are tagged only when it builds Locations (i.e. when it
+owns a new worldspace).
+
+## <a id="actor-value-vs-book-skill-table"></a>Actor-value indices diverge from the BOOK skill table
+
+`_TES4_AV_TO_TES5` maps a TES4 actor-value index to its TES5 index; FO3/FNV
+conditions use [their own table](#fallout-actor-values). The two games' tables
+share no entry: TES4 0 is Strength, TES5 0 Aggression; TES4 5 Endurance, TES5 5
+Assistance. Passed through unchanged, Morroblivion's Fighters Guild gate
+`Strength >= 30 AND Endurance >= 30` became `Aggression >= 30 AND Assistance >=
+30` (0-3 enums), so every guild refused the player, as did ~600 conditions
+across the exports.
+
+**Skyrim has no attributes**, and no actor value is a faithful stand-in (every
+candidate is on a different scale), so an attribute gate has no key in the
+table and drops, failing open. Oblivion's attribute gates keep an
+under-developed character out; a Skyrim character can never satisfy one, so
+enforcing it would lock the content away for good. Skills, and derived values
+both games have, translate and keep their threshold (both games score skills
+0-100).
+
+The BOOK
+table `base.equivalents.TES4_SKILL_TO_TES5_INDEX` is keyed by BOOK
+`DATA.Teaches`, a 0-20 skill index (xEdit `wbSkillEnum`), so a skill's actor
+value is its book index + 12. Until 2026-09-28 that table was keyed by actor
+value, and all 110 Oblivion skill books taught nothing or the wrong skill
+(a Mysticism book taught Smithing). Skills follow the BOOK table, except **one entry that
+deliberately differs**, because the two tables answer different questions: the
+BOOK table must name a real *trainable* skill, while a CONDITION only has to
+read a comparable number.
+
+| TES4 value | BOOK table | Condition table | Why |
+|---|---|---|---|
+| Athletics, Acrobatics | — | **Stamina (26)** | Neither has a Skyrim skill at all; Stamina is the athletic-capacity value the engine actually tracks. |
+
+Mercantile used to differ (Pickpocket in the BOOK, NPC and trainer tables,
+Speech here). A book's Teaches field is only a skill index, so nothing forced
+Pickpocket; every table now reads Speech, and Mysticism reads Alteration
+everywhere, the school its spells convert to. See
+[the character sheet plan](../plans/character_sheet.md#bug-mysticism).
+
+### <a id="fame-infamy-global"></a>A player Fame/Infamy test reads the scripts' global
+
+Converted scripts keep Fame and Infamy in the conversion-owned `TES4Fame` and
+`TES4Infamy` globals (`ModPCFame` → `TES4Fame.Mod`). Skyrim's own Fame and
+Infamy actor values (60, 61) exist, but nothing in vanilla reads or writes them
+(0 of Skyrim.esm's conditions), so a condition mapped onto them always read 0.
+A **run-on-target** `GetActorValue Fame/Infamy` (the player, 10 of Oblivion.esm's
+14) becomes `GetGlobalValue` on the global (`_fame_global`). A **subject** test
+stays on the actor value: those 4 are guard greetings testing the guard's own
+Infamy, which read 0 in Oblivion too. FO3/FNV conditions are left alone; their
+indices 38 and 39 are Melee Weapons and Repair
+([Fallout's table](#fallout-actor-values)).
+
+### <a id="av-param-funcs"></a>Which functions carry an actor value
+
+**Code:** `conditions.py` `_AV_PARAM_FUNCTIONS`.
+
+Every Skyrim condition function whose param1 is an actor value (xEdit
+`wbDefinitionsTES5.pas`, `ParamType1: ptActorValue`) needs that index
+translated, or dropped when the source value has no Skyrim counterpart:
+`GetActorValue` (14), `IsWeaponSkillType` (109), `GetBaseActorValue` (277),
+`GetPermanentActorValue` (494) and `GetActorValuePercent` (640). Before, only
+14 and 277 were listed, so a New Vegas `GetPermanentActorValue` (2 in
+FalloutNV.esm) passed Fallout's raw index straight through. TES4's own
+`GetWeaponSkillType` (109) is dropped earlier (`_FUNC_DROP`, semantics
+changed), and TES4-only functions (2571 GetBaseAV3, 2577 IsMajorRef, 1124
+IsClassSkill) are in `_FUNC_DROP` or have no TES5 counterpart, so neither
+reaches this table. `EPMagic_IsAdvanceSkill` (681) and
+`EPMagic_SpellHasSkill` (696) also take one, but only perk entry-point
+conditions use them and no source perk is converted yet.
+
+## <a id="fallout-ctda"></a>A Fallout CTDA is 28 bytes and numbers its functions differently
+
+**Code:** `record_convert/base/conditions_falloutnv.py`, applied by `convert_ctda`;
+table: `tes5_import/generated/ctda_fnv_remap.py` from
+`tools/generators/gen_ctda_fnv_remap.py`.
+
+FO3/FNV write TES4's 20 shared bytes, then an explicit **Run On** u32 and a
+**Reference** u32 where TES4 has 4 unused bytes (xEdit `wbDefinitionsFNV.pas`
+`wbConditions`). A 28-byte raw is always Fallout, but a shorter one is not
+always TES4: see [short Fallout CTDAs](#fallout-short-ctda).
+
+Census over FalloutNV.esm's 59,664 INFO conditions: Run On 0 (Subject) 55,872,
+1 (Target) 2,905, 2 (Reference) 821, 3 (Combat Target) 66. TES4's type-byte
+bit `0x02` (run on target) is set on **none** of them, so Run On = Target is
+translated onto that bit and takes the same Say-topic retargeting/drop path
+TES4 conditions get; the other values pass through with the reference
+load-order remapped.
+
+### Function indices
+
+Skyrim's table (402 functions) and Fallout's (452) agree only up to the point
+where the games diverged. Joined by name: **58 functions moved slot, 237 have
+no Skyrim function** (a slot Skyrim reuses for another name counts as absent).
+Before the remap every Fallout index passed through unchanged, so
+`GetIsVoiceType` (427) invoked Skyrim's 427 `GetPlantedExplosive`.
+
+Measured over the export (function, count):
+
+| Record | Conditions | Same slot | Moved | Absent |
+|---|---|---|---|---|
+| INFO | 59,664 | 38,665 | 17,573 (GetIsVoiceType 16,833; GetQuestCompleted 324; HasPerk 123) | 3,426 (GetReputationThreshold 1,565; GetObjectiveCompleted 966; GetObjectiveDisplayed 745) |
+| PACK | 2,992 | 2,861 | 37 | 94 |
+| QUST | 1,501 | 1,254 | 169 | 78 |
+| ALCH | 341 | 11 | 151 (HasPerk 147) | 179 (IsHardcore) |
+
+Absent functions are dropped, failing open, the way TES4's `_FUNC_DROP` does.
+`GetDisposition` (76) is absent in Skyrim but is kept on the Fallout path too so
+the disposition-tier evaluation applies. `GetScriptVariable` (53) and
+`GetQuestVariable` (79) keep TES4's treatment: the strings path rewrites them
+to the VM reads, every other path drops them.
+
+### <a id="fallout-short-ctda"></a>Short Fallout CTDAs: the source decides, not the length
+
+**Code:** `conditions_falloutnv.py` `fallout_ctda`, applied first in `convert_ctda`.
+
+xEdit marks everything from Run On onward optional (`wbConditions`
+`.SetOptionalFrom(7)`), and the masters use it. Census of the exports' INFO,
+QUST, PACK and IDLE conditions:
+
+| Master | 20 bytes | 24 bytes | 28 bytes |
+|---|---|---|---|
+| Fallout3.esm | 2,370 | 52 | 47,701 |
+| FalloutNV.esm | 123 | 2 | 65,830 |
+
+A 20-byte CTDA omits Run On and Reference, a 24-byte one Reference. Judged
+by length alone they took the TES4 path, which reads the function through
+TES4's numbering: of those 2,547, **90** (53 Fallout 3, 37 New Vegas) got the
+wrong function, among them `GetHitLocation` as `IsPC1stPerson` (68),
+`HasFriendDisposition` as `GetRelationshipRank` (6) and one `GetIsVoiceType`
+as `GetPlantedExplosive`. (`GetQuestVariable` and `GetScriptVariable` count
+too but are treated the same on both paths.)
+
+So a CTDA shorter than 28 bytes is Fallout's whenever the source plugin is
+(`is_fallout_source`, set once per plugin at import start), and is zero-padded
+to 28: Run On 0 is Subject, the omitted fields' meaning. A TES4 source keeps
+the length rule.
+
+### <a id="fallout-actor-values"></a>Actor values: Fallout's own table
+
+**Code:** `FALLOUT_AV_TO_TES5` in `conditions_falloutnv.py`, chosen by CTDA size in
+`convert_ctda`.
+
+An actor-value parameter is a raw index into each game's own table, and the
+three tables share no numbering (TES4 0 Strength, FNV 0 Aggression, TES5 0
+Aggression). A Fallout condition used to go through the TES4 table, so the
+FalloutNV.esm census of `GetActorValue`/`GetBaseActorValue` conditions read:
+
+| FNV value | Conditions | Read as |
+|---|---|---|
+| Speech (43) | 540 | dropped (no TES4 43), so every Speech check passed |
+| Barter (32) | 209 | Speech, by accident (TES4 32 Speechcraft) |
+| SPECIAL (5-11) | 133 | dropped, or Health, Magicka, Stamina, Carry Weight |
+| Medicine (37) | 63 | dropped (TES4 37 is Bounty) |
+| Karma (23) | 44 | Illusion |
+| Limb conditions (25-31) | 274 | Stamina and assorted skills |
+| Melee Weapons (38), Repair (39) | 16 | Fame, Infamy |
+| Variable01-10 (62-71) | 48 | resistances, or dropped |
+
+The table maps a value to its Skyrim counterpart where one exists. The Fallout
+skills fold where converted content makes them: Guns, Energy Weapons and Big
+Guns to Archery (guns convert to crossbows), Melee Weapons to One-Handed (and
+Two-Handed, [split](../plans/character_sheet.md#bug-blade-blunt)), Unarmed to
+One-Handed like TES4 Hand to Hand, Barter and Speech to Speech, Lockpick to
+Lockpicking, Repair to Smithing, Medicine to Restoration. SPECIAL, Karma,
+Action Points, XP, limb condition, rads, Explosives, Science and Survival have
+none and drop (fail open), for the reason TES4 attributes do (below).
+`Variable01`-`10` keep their names, as the converted FNV scripts do.
+
+### <a id="authored-voice-types"></a>GetIsVoiceType names the VTYP as written
+
+**Code:** `owned_records.py` `_emit_authored_vtyps` (fills
+`FALLOUT_VTYP_BY_SOURCE`), `conditions.py` `_convert_params` and
+`authors_voice_type`, `dialogue/groups.py` `_build_injected_ctdas`,
+`actors_falloutnv.py` `inherited_voice`, `creature_races.py`
+`patch_creature_voices`, and the exporter's `_emit_crea_deltas`.
+
+New Vegas authors `GetIsVoiceType` itself: 16,833 conditions on 2,880 INFOs,
+plus quest conditions (`GenericIdleChatter`). Most are generic lines
+(`FemaleAdult01`–`12`) and exclusion lists ("not these voices"). Four faults
+kept those lines from matching the voices actors actually carry:
+
+| Fault | Fix |
+|---|---|
+| VTYPs are written at derived FormIDs, and a condition's parameter was remapped like any FormID, landing on the source id: 32,224 dangling parameters. An exclusion naming a missing VTYP was also always true | the parameter goes through the source-to-written map; any other id keeps the plain remap |
+| The exporter never wrote a CREA's `VTCK`, so every robot and creature (`RobotProtectron`, `CreatureSmartSM`, Rex) fell back to a race voice, then to the generated `TES4Cr<folder>Voice` | `VTCK.Voice` exported for CREA (1,045 of 1,578); a creature naming an authored VTYP keeps it through `patch_creature_voices` |
+| 473 creature stubs take their voice from a template, but template flattening keys Traits on `RNAM.Race`, which no CREA has | `inherited_voice` walks the template chain for the voice map |
+| The importer's injected voice gate (voices of NPCs named elsewhere in the topic) was ANDed onto lines that state their own, e.g. children's lines gated to the adults' voices | no injected voice gate when the INFO, or the quest conditions it inherits, already tests `GetIsVoiceType` |
+| The injected identity gate (a `GetIsID` OR-list of the NPCs a topic's other lines name) was ANDed onto lines whose only audience is their voice type, because `has_audience_condition` did not count `GetIsVoiceType`. Fallout 3's birth scene stalled on it: CG00's Mom lines test `FemaleUniqueMom` and got her husband's list, so she never spoke and Dad waited for her turn | an authored voice type counts as an audience: lines with an authored voice test and an injected list went from 64 to 25 in Fallout 3 and 67 to 6 in New Vegas. All 25 and 5 of the 6 author their own `GetIsID`; the sixth is New Vegas's "{Placeholder for toplevel topics}" line. No FormID moved |
+
+Measured on FalloutNV.esm over the voice-only OR groups, against every voice
+type an NPC_ carries: INFOs no actor can speak went from 2,147 to 18, and
+creatures on a generated voice from 1,729 to 311, with no FormID moved
+(470,813 records). The 18 left are contradictions New Vegas authors itself:
+`GenericIdleChatter`'s `FemaleAdult07 == 1` and `== 0` (15 lines), and single
+lines such as `RobotEDE == 0` with `RobotEDE == 1`.
+
+Only the plugin's own VTYPs are in the map. A dependent plugin naming its
+master's voice types would need the master's map too; no Fallout DLC is
+converted yet.
+
+### <a id="fallout-objective-conditions"></a>Objective conditions read mirror globals
+
+**Code:** `base/objectives_falloutnv.py`, `conditions_falloutnv.py`
+`objective_ctda`, `script_convert/commands_falloutnv.py` `_objective_mirror`.
+
+FO3/FNV test quest objectives in conditions: `GetObjectiveCompleted` (420)
+and `GetObjectiveDisplayed` (421) appear 1,809 times in FalloutNV.esm (1,711
+INFO, 73 PACK, 25 QUST), on 623 objective states of 70 quests. Skyrim has
+functions of the same names, but they are script-only: in SkyrimSE.exe's
+script-function table the condition-routine slot is null for both (as for
+`SetObjectiveCompleted`), while `GetStage`, `GetIsID`, `GetQuestCompleted`
+and `GetVMQuestVariable` fill it. `dialog_engine_tables.json` lists a CTDA
+index for them only because the extractor derives one from every opcode.
+xEdit's TES5 table omits them.
+
+The conditions were dropped, which broke Doc Mitchell's farewell (VCG01):
+his "It's important that you're relaxed for this next test. Please, have a
+seat." greeting (a Goodbye line, 00107223) is gated on
+`GetObjectiveCompleted VCG01 40 == 0` and `bGiveTest == 0`. Without the
+objective test it passed again after the psych test, so at the door he
+repeated it and ended the conversation, and "Here. These are yours." never
+played.
+
+Each objective state a condition tests now gets a short global,
+`TES4ObjDone_<quest>_<n>` / `TES4ObjShown_<quest>_<n>`, and the condition
+becomes `GetGlobalValue` with the same comparison. The script converter
+follows every literal-index `SetObjectiveCompleted Q n f` with
+`TES4ObjDone_<quest>_<n>.SetValue(f)` (and `Shown` to 1 when `f` is non-zero), and
+`SetObjectiveDisplayed Q n f` with the `Shown` global, for exactly the pairs
+the conditions test, so the engine's objective state and the global move
+together. Only the plugin's own quests are mirrored; an objective set with a
+computed index, or a master's quest, keeps the old drop.
+
+## <a id="convert-ctda-phases"></a>`convert_ctda`: the three phases and why each is shaped as it is
+
+**Code:** `record_convert/base/conditions.py` `convert_ctda`, `_disposition_fields`,
+`_convert_params`, `_target_run_on`.
+
+### <a id="formid-params"></a>Only FormID parameters are load-order remapped
+
+Most functions take a plain integer, enum or float, and the engine uses
+several as a RAW ARRAY INDEX: `GetBaseActorValue(Speechcraft=32)` remapped to
+`0x01000020` indexed 16.7M entries off the actor-value table and crashed the
+dialogue menu on every NPC. `CTDA_FORMID_PARAMS` is keyed by the POST-remap
+(TES5) index because that is the function the output invokes. Actor-value
+parameters are a raw index into each game's own table, which do not align:
+attributes have no Skyrim equivalent and drop (fail open); skills and shared
+derived values translate through `_TES4_AV_TO_TES5` for a TES4 source and
+`fallout_actor_value` for FO3/FNV ([Fallout actor values](#fallout-actor-values)). Race parameters translate
+to the Skyrim race the converted NPCs actually use (`_map_race_param`), except
+a plugin-authored race in `GetIsRace` (below).
+
+## <a id="speaker-identity"></a>Only the speaker's own GetIsID names who speaks
+
+`read_getisid_fids`, `required_speaker_ids` and the origin-gate test read a
+GetIsID as naming the speaker only when it runs on the subject. TES4 marks
+another run-on with type bit 0x02; a Fallout CTDA carries Run On at offset 20
+(0 subject, 1 target, 2 reference, 3 combat target, 4 linked reference). The
+readers used to ignore the Fallout field. In Fallout 3's GenericRaider quest,
+three `DeathResponse` lines test `GetIsID Player` on the combat target ("my
+target died"). The bark sibling gate, which gives a conditionless bark line
+its siblings' speakers, read that as the raider's own identity, so the battle
+cry "Yeaaaaaaaaah!" (`000853C1`) was built with `GetIsID(Player) == 1`: only
+the player could say it. The preflight dialogue audit counted such lines in
+its 145 Fallout 3 lines no placed actor could say. A target-run GetIsID
+also stops counting as a speaker pin for the origin gate
+([origin faction](record_convert_actors.md#origin-faction)).

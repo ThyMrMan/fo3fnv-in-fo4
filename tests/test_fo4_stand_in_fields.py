@@ -9,7 +9,7 @@ import pytest
 
 from fo4_import.spike.actor_data import ACBS_TEMPLATE
 from fo4_import.spike.stand_in_fields import FACTIONS, checked, leftovers
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 
 def _acbs(template_flags: int = 0) -> bytes:

@@ -5,8 +5,8 @@ See: docs/fork/fo4_perks.md#alignment
 
 from fo4_import.spike import alignments as A
 from fo4_import.spike import conditions as C
-from tes5_import.character_data_falloutnv import actor_alignments
-from tes5_import.record_types.reputation_falloutnv import KARMA_AV
+from record_convert.character_data_falloutnv import actor_alignments
+from record_convert.record_types.reputation_falloutnv import KARMA_AV
 
 SETTINGS = {'fAlignVeryEvilMaxKarma': -750.0, 'fAlignEvilMaxKarma': -250.0, 'fAlignGoodMinKarma': 250.0,
             'fAlignVeryGoodMinKarma': 750.0}

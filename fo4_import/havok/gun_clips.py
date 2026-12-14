@@ -94,7 +94,7 @@ from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.gun import SIGHTING, bone_for, part_bone, spare_bones
 from fo4_import.pipeline.elric_cache import write_new, write_stored
 from fo4_import.pipeline.work_cache import lookup_versioned, store_bytes, store_versioned, stored_bytes
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
 
 ANIMATIONS = 'Fallout4 - Animations.ba2'
 ANIM_TEXT = 'meshes\\animtextdata\\animationfiledata\\'

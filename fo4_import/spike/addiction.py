@@ -16,7 +16,7 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import conditions as C
 from fo4_import.spike.perks import pack_spell
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: FNV withdrawal spell -> the Fallout4.esm chem whose addiction it becomes.
 COUNTERPARTS = {'WithdrawalAlcohol': 'BeerGwinnettStout_Cold', 'WithdrawalPsycho': 'Psycho', 'WithdrawalJet': 'Jet',

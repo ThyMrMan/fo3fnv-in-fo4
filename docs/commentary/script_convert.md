@@ -2,7 +2,7 @@
 
 > **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
-**Code:** `script_convert/converter.py`, `tes5_import/base/constants.py`, `script_convert/tes5/blocks.py`, `tes5_import/record_types/actors.py`
+**Code:** `script_convert/converter.py`, `record_convert/base/constants.py`, `script_convert/emit/papyrus_blocks.py`, `tes5_import/record_types/actors.py`
 
 ## Contents
 
@@ -180,7 +180,7 @@ still dispels the spell early through `RestoreFallDamage`.
 The effect must NOT carry No Magnitude. The engine turns that into magnitude
 1.0, so every cast healed 1 HP/s for 10 s, and an every-tick caller stacked
 about 27 of them
-([no-magnitude-forces-one](tes5_import_magic.md#no-magnitude-forces-one)).
+([no-magnitude-forces-one](record_convert_magic.md#no-magnitude-forces-one)).
 
 ## Skyrim has GMST readers but no GMST writer (2026-07-31)
 <a id="skyrim-has-gmst-readers-but"></a>
@@ -265,13 +265,13 @@ played.
 ## FO3/FNV package scripts become package fragments
 <a id="package-fragments"></a>
 
-**Code:** `tes5_import/packages/scripts_falloutnv.py` (which sections exist),
+**Code:** `record_convert/packages/scripts_falloutnv.py` (which sections exist),
 `script_convert/package_fragments.py` (the script),
 `tes5_import/packages/fragments_falloutnv.py` (the VMAD)
 
 A FO3/FNV package has three sections, OnBegin, OnEnd and OnChange, each with
 an embedded script and a topic the actor says
-([export](tes4_export_falloutnv.md#package-scripts)). FalloutNV.esm has 480
+([export](fo3fnv_export_records.md#package-scripts)). FalloutNV.esm has 480
 section scripts: 171 advance a quest, 27 speak a line. A Skyrim package has
 the same three fragments natively (xEdit `wbVMADFragmentedPACK`: flags bit0
 OnBegin, bit1 OnEnd, bit2 OnChange, and one entry per set bit, in that order).
@@ -312,7 +312,7 @@ only when the actor leaves the package.
 In FO3/FNV, Once Per Day makes the actor leave the package as soon as it
 completes, and some packages rely on that to reach their OnChange. The
 importer drops that flag from quest-owned packages
-([Once Per Day](../commentary/tes5_import_package.md)). Take
+([Once Per Day](../commentary/record_convert_package.md)). Take
 `CG02AndyCutCake`, gated on `GetStage CG02 >= 15`: Andy reached the cake,
 its OnEnd ran, and he stayed in the package. His OnChange, `setstage CG02
 16`, never ran, so the birthday party stalled. His script also refuses to be
@@ -1748,7 +1748,7 @@ no way to raise an attribute, so enforcing it would lock the content away
 *permanently* rather than merely early.
 
 Three places must agree, and a change to one needs the same change in the others:
-`tes5_import/base/conditions.py` (`_TES4_AV_ATTRIBUTES` / `_TES4_AV_TO_TES5`,
+`record_convert/base/conditions.py` (`_TES4_AV_ATTRIBUTES` / `_TES4_AV_TO_TES5`,
 applied in `convert_ctda` for functions 14 `GetActorValue` and 277
 `GetBaseActorValue`), `script_convert/constants.py` (`TES4_ATTRIBUTES`, `ACTOR_VALUE_MAP`), and
 `script_convert/static_scripts/TES4Polyfill.psc` (`IsTES4Attribute`,
@@ -1782,7 +1782,7 @@ silently did nothing. 160 such writes in Nehrim alone (94 of them `Aggression
 100`), 509 enum-AV writes across both plugins.
 
 `_scale_enum_av()` buckets Aggression literals onto the same thresholds the
-record-side converter uses (`tes5_import/record_types/actor_common.py`), so a
+record-side converter uses (`record_convert/record_types/actor_common.py`), so a
 scripted change lands on the tier the NPC's AIDT was converted to. Values already
 inside the enum range pass through untouched; non-literals are left alone.
 Confidence is no longer one of these: see
@@ -1860,7 +1860,7 @@ and diff it against the no-op sets before assuming a command was dropped for a
 good reason.
 
 Losses that ARE correct and should not be re-litigated: `AddTopic` (223 `;NE:`)
-is deliberate — `tes5_import/dialogue/unlocks.py` re-expresses topic visibility as
+is deliberate — `record_convert/dialogue/unlocks.py` re-expresses topic visibility as
 `TES4Unlock_*` GLOB gates and scans SCPT sources *because* script_convert leaves
 an inert comment. `ModDisposition` (414) is a genuine engine removal, with the
 `<= -100` hostility case already converting to `StartCombat`.
@@ -1873,7 +1873,7 @@ an inert comment. `ModDisposition` (414) is a genuine engine removal, with the
 
 A converted actor is only ever Cowardly or Foolhardy; its authored confidence
 is its rank in `TES4ConfidenceFaction` and its flee margin its rank in
-`TES4FleeMarginFaction` ([why](tes5_import_actors.md#flee-margin)). A script
+`TES4FleeMarginFaction` ([why](record_convert_actors.md#flee-margin)). A script
 therefore cannot write or read the Confidence actor value directly any more:
 
 | TES4 | Papyrus |
@@ -2097,7 +2097,7 @@ engine.**
 * Bare `Say`/`SayTo` (no assignment) stay plain fire-and-forget `Say()`
   (Nehrim's 727 hand-timed speech state machines). The measure-then-deliver
   pair (`set L to ref.Say T` / `ref.Say T`) collapses to the SayLine alone.
-* The NPC-to-NPC driver (`tes5_import/dialogue/conversations.py`) uses the same
+* The NPC-to-NPC driver (`record_convert/dialogue/conversations.py`) uses the same
   primitive: `Utility.Wait(TES4Polyfill.SayLine(A, T, fallback) + 0.6)`.
 
 #### Why results stay in the END fragment
@@ -2275,7 +2275,7 @@ assignment to a field whose name says it selects the next talker.
   and `IsSpellTarget S` → the same test on S's first effect with an MGEF
   record: the converted spell carries a copy of the effect, and only the
   family keyword is shared
-  ([effect families](tes5_import_magic.md#effect-families)).
+  ([effect families](record_convert_magic.md#effect-families)).
 
 ## Reaching 100% compile (2026-07-28, 42 → 0 failures)
 <a id="reaching-100-compile"></a>
@@ -2720,7 +2720,7 @@ keep a plain `Debug.Notification`, since they run once.
 
 ### <a id="stray-elseif-starts-a-chain"></a>A stray `elseif` starts a new chain (2026-09-27, confirmed in game)
 
-**Code:** `tes4/parser.Parser.parse_statement`.
+**Code:** `source/parser.Parser.parse_statement`.
 
 Translation.esp's English `GlobaltagebuchScript` has one extra `endif`, so its
 `elseif (Step == -10)` … `(Step == -60)` sub-menus follow a closed chain. The
@@ -3210,7 +3210,7 @@ tick. It never made the Gatekeeper invincible, never put him in
 <a id="setstage-re-evaluates-alias-packages"></a>
 
 **Code:** `TES4Polyfill.StageSet`, `static_scripts/TES4_StagePackageAlias.psc`,
-`_quest_vmad` in `tes5_import/dialogue/quest.py`
+`_quest_vmad` in `record_convert/dialogue/quest.py`
 
 Oblivion picked up a package gated on a quest stage on its own once the stage
 was set. Skyrim re-checks an actor's packages only on `EvaluatePackage` (vanilla
@@ -3309,7 +3309,7 @@ re-establishing the invariant on that pass's own output.
 was called a second time, from a fabricated `ScriptConverter.__new__(...)`
 instance (it never touched `self` — only three class-level regexes). Nothing
 proved the two reordering passes could not ping-pong. It is now
-`tes5.blocks.hoist_quest_start_above_writes`, a module function
+`emit.papyrus_blocks.hoist_quest_start_above_writes`, a module function
 `_state_writes_before_setstage` calls on its own result as an ordinary fixup
 — the same emitted lines, but a pass repairing what it just did rather than
 two passes iterating to agreement.
@@ -3475,7 +3475,7 @@ absent from the CK wiki's ObjectReference member list.
 The CTDA route is not usable either, and not worth building: **0 of 134,748
 conditions** across all 16 exported plugins use function 203.
 
-**This conversion never writes a DEST subrecord** (grep `tes5_import/` — the
+**This conversion never writes a DEST subrecord** (grep `record_convert/` — the
 signature appears only in comments), so `GetCurrentDestructionStage()` returns
 0 for *every* converted record. Both spellings of `getdestroyed` were
 therefore dead reads that could never become true, and every quest advancing
@@ -3754,7 +3754,7 @@ begin `If(`, `While(` or `ElseIf(`; the emitter always writes a space. The
 pass also missed `While(` openers and typed `Int Function` headers (which
 `_balance_if_endif` did handle), both harmless for the same reason.
 
-**Fixed** — `script_convert/tes5/blocks.py` classifies an emitted line once
+**Fixed** — `script_convert/emit/papyrus_blocks.py` classifies an emitted line once
 (`classify`) and resolves depth/stack once (`scan`); the passes consume `Line`
 records and no longer mention a keyword. A future emitter change to `If(` now
 lands on every pass at once instead of on one of them. Verified: the
@@ -4169,7 +4169,7 @@ and the text scan disagreed, and the tree was right.
 ## 18. Operator precedence encoded twice, and the copies disagreed — LATENT (2026-08-29)
 <a id="18-operator-precedence-encoded-twice"></a>
 
-`tes4/parser._PRECEDENCE` (six tiers, which the parser BINDS by) and
+`source/parser._PRECEDENCE` (six tiers, which the parser BINDS by) and
 `emit/expr._PRECEDENCE_RANK` (five ranks, which the emitter PARENTHESISES by)
 were written out separately and did not match: the parser gives `==` and `<`
 their own tiers, the emitter collapsed both to rank 2.
@@ -4184,8 +4184,8 @@ parenthesisation once the tables were unified.
 of which use a relational operator: **zero** occurrences of the shape. It cannot
 change current output, which is why the semantic diff is unmoved.
 
-Fixed by deriving both from `tes4/lexer.PRECEDENCE` — the lowest layer the
-parser and the emitter both reach (`tes4/*` is stdlib-only, so `constants.py`
+Fixed by deriving both from `source/lexer.PRECEDENCE` — the lowest layer the
+parser and the emitter both reach (`source/*` is stdlib-only, so `constants.py`
 was not available).
 
 ---
@@ -4675,7 +4675,7 @@ Vegas's 1,062 named a value Skyrim lacks.
 
 | Fallout name | Before | Now |
 |---|---|---|
-| Repair, Speech, Barter, Lockpick | unknown name, read 0 | `Smithing`, `Speechcraft`, `Speechcraft`, `Lockpicking`, as the condition side maps them ([conditions](tes5_import_conditions.md#fallout-actor-values)) |
+| Repair, Speech, Barter, Lockpick | unknown name, read 0 | `Smithing`, `Speechcraft`, `Speechcraft`, `Lockpicking`, as the condition side maps them ([conditions](record_convert_conditions.md#fallout-actor-values)) |
 | Perception, Charisma | unknown name, read 0 | `100.0`, write dropped, like the five S.P.E.C.I.A.L. stats that share a name with an Oblivion attribute |
 | Karma, XP, Medicine, Science, Explosives, the weapon skills, Survival, Unarmed, RadiationRads, ActionPoints, BloodyMess, RadResist, EnergyResist, EmpResist, Turbo, DamageThreshold, the hardcore needs | unknown name, read 0 | inert read (`note`), write dropped |
 
@@ -4692,7 +4692,7 @@ keep it.
 Names Skyrim has pass through unchanged, including some the conditions drop:
 the limb conditions (`PerceptionCondition` … `BrainCondition`), whose writes
 (`RestoreAV` after healing) a script reads back itself; `HealRate` and
-`DamageResist`, whose scale differs ([conditions](tes5_import_conditions.md#fallout-actor-values));
+`DamageResist`, whose scale differs ([conditions](record_convert_conditions.md#fallout-actor-values));
 and `Variable01`-`Variable10`, which scripts use as their own flags.
 
 Converted with `convert_standalone` over every `SCPT` in the exports, before
@@ -5511,8 +5511,8 @@ parameter.
 - **Count lines, not branches.** "98 of 197 branches are identical" sounds like
   thousands; it was 356.
 - **A metric that cries wolf gets deleted.** The naive form of invariant 2 fires
-  32 times and flags `tes4/parser.py` (which legitimately takes TES4 source) and
-  `tes5/blocks.py` (which legitimately is the Papyrus classifier). Scope it, and
+  32 times and flags `source/parser.py` (which legitimately takes TES4 source) and
+  `emit/papyrus_blocks.py` (which legitimately is the Papyrus classifier). Scope it, and
   give every exemption a comment saying why.
 - **Comment volume is not comment value.** The comment-to-code ratio correlates
   *inversely* with code quality here: `converter.py` sits at 0.59 and the clean
@@ -5699,7 +5699,7 @@ docs/commentary/script_convert.md.
 
 **Code:** `script_convert/objective_completion.py`;
 `script_convert/data/parallel_objectives.json`;
-`tes4_export/record_types/dialog_misc.py` (`export_QUST`).
+`fo3fnv_export/record_types/dialog_misc.py` (`export_QUST`).
 **Audit:** `tools/validate/objective_completion_audit.py`.
 
 Oblivion's journal is an append-only log; Skyrim's is a set of objectives each
@@ -5833,11 +5833,11 @@ what caught the 51 and the 109 above, neither of which appears in the residue.
 ## <a id="property-names-go-through-safe-property-name"></a>Every property name goes through `safe_property_name`
 
 **Code:** `script_convert/constants.py`, `script_convert/converter.py`,
-`script_convert/pipeline.py`, `tes5_import/dialogue/quest.py`
+`script_convert/pipeline.py`, `record_convert/dialogue/quest.py`
 
 `safe_property_name` (and `sanitize_name` / `record_type_to_papyrus` beside it)
 are the cross-package spelling contract for Papyrus identifiers. They carry no
-leading underscore precisely because `tes5_import` imports them across the
+leading underscore precisely because `record_convert` imports them across the
 package boundary -- 66 call sites in 13 files.
 
 The rule is that a name reaches Papyrus through this function on **every** path,
@@ -5873,7 +5873,7 @@ cross-script variables.
 **Code:** `script_convert/pipeline.py:info_needs_fragment`
 
 🛑 **`info_needs_fragment` is the single source of truth.** The fragment
-EMITTER (`_info_batch`) and the VMAD WRITER (`tes5_import.dialogue.converter`)
+EMITTER (`_info_batch`) and the VMAD WRITER (`record_convert.dialogue.converter`)
 must agree exactly: a VMAD flag bit with no function behind it makes the engine
 bind a missing function, and a `.pex` nothing attaches is dead weight. Both
 call it.
@@ -5919,7 +5919,7 @@ the Begin/End hooks.
 `assemble.lifecycle` and the `GetSecondsPassed` constant in `resolve_name`.
 
 An authored quest delay wins. FNV writes one per quest
-([export](tes4_export_falloutnv.md#quest-delay)); the pipeline maps each
+([export](fo3fnv_export_records.md#quest-delay)); the pipeline maps each
 quest's SCRI to it and `_scpt_batch` seeds `ScriptContext.quest_delay` before
 `convert_standalone`, so the OnUpdate re-arm and the `OnInit` start both use
 it. Values below 0.1 s floor at 0.1: `RegisterForSingleUpdate(0.01)` is every
@@ -5995,7 +5995,7 @@ Oblivion Barter topic's fragment already does. Its optional argument, a price
 percentage (Chet's 75 and 50 for a good reputation), has no Skyrim form and is
 dropped. The menu needs the merchant in a vendor faction: FNV NPCs with vendor
 `AIDT.Services` and a placed ref linking a merchant container (`XMRC`) get
-their own, as Oblivion's do ([vendor factions](tes5_import_actors.md#vendor-factions)).
+their own, as Oblivion's do ([vendor factions](record_convert_actors.md#vendor-factions)).
 
 ### <a id="fallout-quest-completed"></a>FO3/FNV `GetQuestCompleted`, `GetQC` and `GetQR`
 
@@ -6021,7 +6021,7 @@ Before the fix FalloutNV's scripts dropped 81 `GetQuestCompleted`/`GetQC` and
 Hand to Hand, 1-2 Melee, 3-4 Pistol, 5-7 Rifle, 8 Handle, 9 Launcher, 10-13
 thrown and mines. It was converted to Skyrim's `GetEquippedItemType(1)`, which
 numbers weapons its own way (1 sword ... 7 bow, 12 crossbow), and a converted
-gun is a crossbow ([guns become crossbows](tes4_export_falloutnv.md#weapons-guns-become-crossbows)).
+gun is a crossbow ([guns become crossbows](fo3fnv_export_records.md#weapons-guns-become-crossbows)).
 So Back in the Saddle could not finish: each of Sunny's target bottles
 (`VCG02TargetSCRIPT`, on the MISC `VCG02Bottle`) counts a hit only when
 `Player.GetWeaponAnimType > 3 && < 9`, and the varmint rifle (type 5) read 12.
@@ -6041,7 +6041,7 @@ mines.
 ### <a id="fnv-objective-commands"></a>FO3/FNV objective commands
 
 FNV drives the journal through objectives rather than log entries
-([export](tes4_export_falloutnv.md#objectives)). Sites in FalloutNV.esm:
+([export](fo3fnv_export_records.md#objectives)). Sites in FalloutNV.esm:
 
 | Command | Sites (SCPT / INFO / QUST) | Papyrus |
 |---|---|---|
@@ -6113,7 +6113,7 @@ They carry only the speaker, so no property is bound and no INFO can be missed.
 ### <a id="fallout-begin-scripts"></a>An FO3/FNV Begin script runs when the line starts
 
 An FO3/FNV INFO carries a Begin script and an End script
-([the export](tes4_export_falloutnv.md#info-end-script)). The GECK runs Begin
+([the export](fo3fnv_export_records.md#info-end-script)). The GECK runs Begin
 when the line starts and End when it finishes. For a Fallout export
 (`export_is_fallout`: a record type only FO3/FNV write), `_info_bodies`
 converts the two separately, Begin into Fragment_1 after `LineBegan`, End into
@@ -6248,7 +6248,7 @@ A master numbered the same way as the plugin (the game, or a DLC seen from a
 plugin whose only masters are the game and that DLC) is not touched, so the
 game's and the DLCs' own conversions take the same path as before. The
 importer's hand-built graph already re-keys
-([Phase 0](tes5_import_pipeline.md#phase-0-xref-mirrors-cli-scan)); the CLI
+([Phase 0](record_convert_pipeline.md#phase-0-xref-mirrors-cli-scan)); the CLI
 scan did not.
 
 Measured 2026-11-10 with Caprica on the mods' own sources. The bug was hidden
@@ -6350,7 +6350,7 @@ fallback). Nehrim's rat-hole spawners (`NQ00RattenSpawn01-03`) had
 attached Actor script's type — so every spawn logged "cannot be bound" and
 `Cannot place a None object`. A spawned actor also needs the script on its
 BASE record; see
-[tes5_import_quest.md](tes5_import_quest.md#actor-script-relocation).
+[record_convert_quest.md](record_convert_quest.md#actor-script-relocation).
 
 ### <a id="unlock-globals-declared-once"></a>Unlock globals are declared once
 
@@ -6432,8 +6432,8 @@ Drift: a frozen player can activate what is in reach.
 - `script_convert/terminal_scripts.py`: the TM_ script;
 - `script_convert/static_scripts/TES4_Terminal.psc`: the runtime;
 - `tes5_import/record_types/terminal_falloutnv.py`: messages and the VMAD;
-- the export is in `tes4_export/record_types/terminal_falloutnv.py`
-  ([export](tes4_export_falloutnv.md#terminals)).
+- the export is in `fo3fnv_export/record_types/terminal_falloutnv.py`
+  ([export](fo3fnv_export_records.md#terminals)).
 
 A Fallout terminal is a menu of items. Each item can:
 - run a result script;
@@ -6613,7 +6613,7 @@ AAGeneralUpdateQuest; Morrowind_ob 2 OnKnockout scripts. Everything compiles.
 
 ### <a id="dangling-operator"></a>An operator with no right operand is dropped
 
-**Code:** `script_convert/tes4/parser.py:_operand_missing`
+**Code:** `script_convert/source/parser.py:_operand_missing`
 
 A binary operator followed by nothing is authored damage the source engine
 ignored. At a line end (`if x <= 256 && `, Morroblivion's

@@ -25,8 +25,8 @@ from pathlib import Path
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
+from record_convert.packages.aliases import build_script_assigned_packages
 from script_convert.target import SCRIPT_PACKAGES_SCRIPT
-from tes5_import.packages.aliases import build_script_assigned_packages
 
 #: The quest's EditorID (its FormID is hashed from it); its script and property are script_convert.target's.
 EDID = 'FNV_TES4ScriptPackages'

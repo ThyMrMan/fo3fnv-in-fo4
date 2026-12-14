@@ -25,7 +25,7 @@ from fo4_import.spike.fists import Fists
 from fo4_import.spike.gun_choice import OBTS_DEFAULT, includes, weapon_model
 from fo4_import.spike.statics import write_assets
 from fo4_import.spike.weapon_routes import WeaponRoutes, anim_type, attack_gear
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk, zstr
+from record_convert.base.plugin_reader import first_sub, subrecords, walk, zstr
 
 #: FNV WEAP animation types -> the viewer's class of the weapon.
 CLASSES = {0: 'h2h', 1: '1hm', 2: '2hm'}

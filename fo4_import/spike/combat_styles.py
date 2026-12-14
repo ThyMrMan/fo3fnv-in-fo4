@@ -21,9 +21,9 @@ from pathlib import Path
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
-from tes5_import.character_data_falloutnv import ENGINE_SETTINGS, game_of
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.character_data_falloutnv import ENGINE_SETTINGS, game_of
 
 #: derive_formid site of a converted style (key: the FNV style's FormID).
 SITE = 'FNV CSTY'

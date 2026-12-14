@@ -9,7 +9,7 @@ import struct
 from types import SimpleNamespace
 
 from fo4_import.dialogue_menu import LINKS, rows, write_links
-from tools.esm.tes5_esm_reader import Sub, TES5Record
+from tools.esm.esm_reader import Sub, TES5Record
 from tools.validate.preflight import menus as M
 from tools.validate.preflight.dialogue_rules import tsce_greetings
 from tools.validate.preflight.plugin_index import PluginIndex

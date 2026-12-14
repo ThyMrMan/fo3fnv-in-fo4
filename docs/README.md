@@ -5,8 +5,10 @@
 > tag [`skyrim-pipeline-last`](https://github.com/ThyMrMan/fo3fnv-in-fo4/tree/skyrim-pipeline-last)
 > is the last commit with it and its docs. A row marked **Inherited** explains
 > shared code the Fallout 4 build still uses, so it may use Skyrim names and
-> Oblivion examples and name modules that are gone. Unmarked docs describe
-> Fallout 4. Status is in [fork/ROADMAP.md](fork/ROADMAP.md).
+> Oblivion examples and name modules that are gone. A path under `tes4_export/`,
+> `tes5_import/` or `tes_runtime/` is one of those: look in the tag. What was
+> kept moved to `fo3fnv_export/`, `record_convert/` and `fo4_runtime/`. Unmarked
+> docs describe Fallout 4. Status is in [fork/ROADMAP.md](fork/ROADMAP.md).
 
 Sorted by KIND, not by subject: the big files all span several subjects, but an
 agent always knows which KIND it just produced.
@@ -90,7 +92,7 @@ What a format or contract IS. Stable; no dates, no status.
 | [script_convert_architecture.md](reference/script_convert_architecture.md) | **Inherited.** `script_convert/` architecture — read this BEFORE writing any code here |
 | [swf_as2_bytecode.md](reference/swf_as2_bytecode.md) | **Inherited.** SWF tag stream and AVM1 actions; how to trace a UI data path |
 | [tes5_binary_format.md](reference/tes5_binary_format.md) | **Inherited.** Skyrim SE (TES5/SSE) Binary File Format — Exact Layout |
-| [tes_runtime_fragments.md](reference/tes_runtime_fragments.md) | **Inherited.** CreatureRuntime animation cache fragments — the schema any mod emits |
+| [fo4_runtime_fragments.md](reference/fo4_runtime_fragments.md) | **Inherited.** CreatureRuntime animation cache fragments — the schema any mod emits |
 
 ## `commentary/`
 
@@ -113,30 +115,30 @@ Why the SHIPPED code is the way it is. Named after the code it explains; opens w
 | [asset_convert_texture.md](commentary/asset_convert_texture.md) | **Inherited.** asset_convert/texture/parallax.py — textures, shaders and parallax |
 | [asset_convert_ui.md](commentary/asset_convert_ui.md) | **Inherited.** asset_convert/ui/ui_menus.py - Oblivion UI in Skyrim |
 | [character_rules.md](commentary/character_rules.md) | **Inherited.** character_rules/, tools/release/make_character_rules_esp.py - a converted game's leveling for the player |
-| [ck_reference_init_hang.md](commentary/ck_reference_init_hang.md) | **Inherited.** tes5_import/base/writer.py - the CK reference-init hang |
-| [ck_warnings.md](commentary/ck_warnings.md) | **Inherited.** tes5_import/ - what the CK complains about |
+| [ck_reference_init_hang.md](commentary/ck_reference_init_hang.md) | **Inherited.** record_convert/base/writer.py - the CK reference-init hang |
+| [ck_warnings.md](commentary/ck_warnings.md) | **Inherited.** record_convert/ - what the CK complains about |
 | [core_run_log.md](commentary/core_run_log.md) | core/run_log.py - per-run logs and their profiling timestamps |
 | [morrowind_runtime.md](commentary/morrowind_runtime.md) | **Inherited.** tes_runtime/morrowind/, external/openmw/ - Morrowind dialogue and MWScript in-engine |
 | [performance.md](commentary/performance.md) | **Inherited.** the whole pipeline - performance and parallelism |
 | [script_convert.md](commentary/script_convert.md) | **Inherited.** script_convert/ - TES4 script to Papyrus |
-| [tes4_export_falloutnv.md](commentary/tes4_export_falloutnv.md) | **Inherited.** tes4_export/record_types/falloutnv.py - FO3/FNV export deltas |
-| [tes4_export_morrowind.md](commentary/tes4_export_morrowind.md) | **Inherited.** tes4_export/tes3_reader.py, export_morrowind.py - TES3 export and Morroblivion compatibility |
-| [tes5_import_character_data.md](commentary/tes5_import_character_data.md) | **Inherited.** tes5_import/character_data.py - the character data file |
-| [tes5_import_conditions.md](commentary/tes5_import_conditions.md) | **Inherited.** tes5_import/base/conditions.py - CTDA translation |
-| [tes5_import_dialogue.md](commentary/tes5_import_dialogue.md) | **Inherited.** tes5_import/dialogue/converter.py - dialogue and voice |
-| [tes5_import_actors.md](commentary/tes5_import_actors.md) | **Inherited.** tes5_import/record_types/actor_common.py, npc.py, creature.py - actor conversion |
-| [tes5_import_falloutnv_actors.md](commentary/tes5_import_falloutnv_actors.md) | **Inherited.** tes5_import/record_types/actors_falloutnv.py - FO3/FNV actor templates |
-| [tes5_import_landscape.md](commentary/tes5_import_landscape.md) | **Inherited.** tes5_import/record_types/region.py - REGN, LSCR and WATR |
-| [tes5_import_magic.md](commentary/tes5_import_magic.md) | **Inherited.** tes5_import/record_types/magic.py - magic conversion |
-| [tes5_import_navmesh.md](commentary/tes5_import_navmesh.md) | **Inherited.** tes5_import/navmesh/ - PGRD to NAVM, LAND and worldspace |
-| [tes5_import_override.md](commentary/tes5_import_override.md) | **Inherited.** tes5_import/overrides/nested.py - plugins with masters |
-| [tes5_import_pipeline.md](commentary/tes5_import_pipeline.md) | **Inherited.** tes5_import/pipeline*.py - phase ordering and the finalize pass |
-| [tes5_import_package.md](commentary/tes5_import_package.md) | **Inherited.** tes5_import/packages/converter.py - AI packages |
-| [tes5_import_quest.md](commentary/tes5_import_quest.md) | **Inherited.** tes5_import/base/object_scripts.py - quests and quest scripts |
-| [tes5_import_world.md](commentary/tes5_import_world.md) | **Inherited.** tes5_import/record_types/world.py - CELL, WRLD and placed references |
-| [tes5_import_weather.md](commentary/tes5_import_weather.md) | **Inherited.** tes5_import/record_types/world.py - weather and climate |
-| [tes_runtime_crime.md](commentary/tes_runtime_crime.md) | **Inherited.** tes_runtime/tes/crime.cpp, tes5_import/record_types/crime.py - bounty realms, jails and the arrest |
-| [tes_runtime_guns.md](commentary/tes_runtime_guns.md) | **Inherited.** tes_runtime/fallout/fire.cpp - the gun shot, reload key and ammo restriction in FalloutRuntime |
+| [fo3fnv_export_records.md](commentary/fo3fnv_export_records.md) | **Inherited.** fo3fnv_export/record_types/falloutnv.py - FO3/FNV export deltas |
+| [fo3fnv_export_morrowind.md](commentary/fo3fnv_export_morrowind.md) | **Inherited.** fo3fnv_export/tes3_reader.py, export_morrowind.py - TES3 export and Morroblivion compatibility |
+| [record_convert_character_data.md](commentary/record_convert_character_data.md) | **Inherited.** tes5_import/character_data.py - the character data file |
+| [record_convert_conditions.md](commentary/record_convert_conditions.md) | **Inherited.** record_convert/base/conditions.py - CTDA translation |
+| [record_convert_dialogue.md](commentary/record_convert_dialogue.md) | **Inherited.** record_convert/dialogue/converter.py - dialogue and voice |
+| [record_convert_actors.md](commentary/record_convert_actors.md) | **Inherited.** record_convert/record_types/actor_common.py, npc.py, creature.py - actor conversion |
+| [record_convert_falloutnv_actors.md](commentary/record_convert_falloutnv_actors.md) | **Inherited.** record_convert/record_types/actors_falloutnv.py - FO3/FNV actor templates |
+| [record_convert_landscape.md](commentary/record_convert_landscape.md) | **Inherited.** tes5_import/record_types/region.py - REGN, LSCR and WATR |
+| [record_convert_magic.md](commentary/record_convert_magic.md) | **Inherited.** tes5_import/record_types/magic.py - magic conversion |
+| [record_convert_navmesh.md](commentary/record_convert_navmesh.md) | **Inherited.** record_convert/navmesh/ - PGRD to NAVM, LAND and worldspace |
+| [record_convert_override.md](commentary/record_convert_override.md) | **Inherited.** tes5_import/overrides/nested.py - plugins with masters |
+| [record_convert_pipeline.md](commentary/record_convert_pipeline.md) | **Inherited.** record_convert/pipeline*.py - phase ordering and the finalize pass |
+| [record_convert_package.md](commentary/record_convert_package.md) | **Inherited.** tes5_import/packages/converter.py - AI packages |
+| [record_convert_quest.md](commentary/record_convert_quest.md) | **Inherited.** tes5_import/base/object_scripts.py - quests and quest scripts |
+| [record_convert_world.md](commentary/record_convert_world.md) | **Inherited.** tes5_import/record_types/world.py - CELL, WRLD and placed references |
+| [record_convert_weather.md](commentary/record_convert_weather.md) | **Inherited.** tes5_import/record_types/world.py - weather and climate |
+| [fo4_runtime_crime.md](commentary/fo4_runtime_crime.md) | **Inherited.** tes_runtime/tes/crime.cpp, tes5_import/record_types/crime.py - bounty realms, jails and the arrest |
+| [fo4_runtime_guns.md](commentary/fo4_runtime_guns.md) | **Inherited.** tes_runtime/fallout/fire.cpp - the gun shot, reload key and ammo restriction in FalloutRuntime |
 | [tools_preflight.md](commentary/tools_preflight.md) | **Inherited.** tools/validate/preflight - stuck quest stages, red error markers and FormID drift, found before play |
 
 ## `plans/`

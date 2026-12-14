@@ -33,7 +33,7 @@ from fo4_import.pipeline.stage_timer import charged, report
 from fo4_import.spike import script_view
 from fo4_import.spike.build_finish import (compile_scripts, compiled_names, faces_and_textures, finish_meshes,
                                            script_folders)
-from tes5_import.base.tes5_reader import walk
+from record_convert.base.plugin_reader import walk
 
 
 def master_dirs(rec: dict, data_dir: Path) -> list:

@@ -30,8 +30,8 @@ from fo4_import.base.source import plugin_stem
 from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.havok.gun_clips import HEAD, HUMAN_SUBGRAPHS, ROLE_WEAPON, entry_subrecords, subgraph_entries
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: Fallout4.esm's SuperMutantRace, which the entries are added to (SADD).
 SUPER_MUTANT = 0x1A009

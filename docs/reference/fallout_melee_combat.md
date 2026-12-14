@@ -16,9 +16,9 @@ named.
 | Source | Use |
 |---|---|
 | `references/fnv_decomp`, `py -3.14 -m tools.disasm.fnv_names` | FNV functions by address and name |
-| `tes4_export/falloutnv_engine_settings.json`, `fallout3_engine_settings.json` | FNV and FO3 setting defaults (from each GECK) |
+| `fo3fnv_export/falloutnv_engine_settings.json`, `fallout3_engine_settings.json` | FNV and FO3 setting defaults (from each GECK) |
 | `tools/disasm/ck_settings_dump.py --exe Fallout4.exe.unpacked.exe --pattern "fCombat\w*"` | FO4 setting defaults compiled into the exe |
-| `tools/disasm/skyrim_disasm.py --exe`, `skyrim_xref.py --exe` (`--setting-xref`, `--calls`), `ck_strref.py --exe` | FO4 disassembly, setting readers, callers, string users |
+| `tools/disasm/x64_disasm.py --exe`, `x64_xref.py --exe` (`--setting-xref`, `--calls`), `ck_strref.py --exe` | FO4 disassembly, setting readers, callers, string users |
 | `ck_settings_dump.py --exe CreationKit.exe` | FO4 settings the game-exe dump leaves `no-thunk` (e.g. fCombatAttackStrikeAngleMult 0.67) |
 | `D:\SteamLibrary\steamapps\common\Fallout 4\Data\Fallout4.esm` | FO4 records (the `references/Fallout4.esm` text dump cuts binary fields at 100 bytes) |
 | `D:\F3NV Work\export\Fallout3.esm`, `FalloutNV.esm` | the source records |
@@ -95,7 +95,7 @@ exe's (`ck_settings_dump.py` on the CK); Fallout4.esm overrides
 | **One attack roll per pass**: attack when `chance ≥ rand01()`, else idle 0.25 s and loop. | 0x85feb0 | ✔ |
 | Chance = lerp(fCombatAttackChanceMin 0.025, Max 1.0, CSGD Offensive × a group factor 0x101b1e0); × max(CSME Attack Staggered, Power Attack Staggered) when the target is staggered; × fCombatAttackChanceBlockingSwingMult 0 or lerp(BlockingMultMin 0.2, Max 0.67) when the target blocks; × CSME +0x74 within fCombatAttackWhenIncapacitatedTimeLimit 1 s of the attacker's own incapacitation; × 0.25 / 0.125 for crippled limbs; × a ramp from 1 to fCombatAttackChanceLastAttackBonus 1.5 over 5 s since the last attack. | 0x101c700 | ✔ lerp and settings; ◇ the group factor |
 | CombatBehaviorAttack runs only when the actor is ready (attack state 0 or 4, 0xcd2470); it calls the chooser, starts a combat line, and finishes when the attack state returns to 0 or 4, stamping the last-attack time. | Enter 0xf7da50, Update 0xf7dd50 | ✔ |
-| fAIPowerAttackNPCChance (20) and the other fAIPowerAttack* have no readers. | `skyrim_xref.py --setting-xref` | ✔ |
+| fAIPowerAttackNPCChance (20) and the other fAIPowerAttack* have no readers. | `x64_xref.py --setting-xref` | ✔ |
 
 ### Which attack
 

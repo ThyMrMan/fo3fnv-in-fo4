@@ -267,9 +267,9 @@ ranged accuracy field, so FO4's stays.
 
 ### <a id="g5"></a>G5. Navmesh cover (built 2026-11-30, not played; no DLL)
 
-Export FNV's NVCA cover triangles (`tes4_export/record_types/falloutnv.py`),
+Export FNV's NVCA cover triangles (`fo3fnv_export/record_types/falloutnv.py`),
 census FO4's NVNM cover array, write it in `spike/navmesh.py` `pack_nvnm`.
-Navmesh ids don't move; `tes5_import/navmesh` is not touched, so the shared
+Navmesh ids don't move; `record_convert/navmesh` is not touched, so the shared
 navmesh cache is safe.
 
 **Built 2026-11-30, not played** ([navmesh cover](fo4_pipeline.md#navmesh-cover)).
@@ -383,7 +383,7 @@ HitData, whose weapon's skill picks one of 5 helper actor values
 
 Stonewall and Hit the Deck need the attacker's weapon, which only the hit
 has: wrap every resistance call the way the shot one already is
-(`tes_runtime` `damage.cpp`), keep the hit's weapon and explosion, add the
+(`fo4_runtime` `damage.cpp`), keep the hit's weapon and explosion, add the
 bonus DT. Extends F3NV.dll's existing hook; no new DLL dependency.
 
 ### <a id="g11"></a>G11. One hit-event sink (built 2026-11-30, not played; new code in F3NV.dll, approved)

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import light_roles as LR
 from fo4_import.spike import records as R
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 
 def test_key_is_a_word_of_the_editor_id():

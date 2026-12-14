@@ -9,11 +9,11 @@ from types import SimpleNamespace
 
 from fo4_import.spike import perks as P
 from fo4_import.spike.script import PERK, prefix
+from record_convert.base.plugin_reader import subrecords
 from script_convert import pipeline
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.perk_fragments import perk_fragments_psc, perk_script_name
 from script_convert.target import FALLOUT4, TARGET_ENV
-from tes5_import.base.tes5_reader import subrecords
 
 #: FNV IsSneaking == 1 (owner tab) and GetDead == 1 (target tab), as Cannibal's.
 SNEAKING = '000000000000803f6d01000000000000000000000000000000000000'

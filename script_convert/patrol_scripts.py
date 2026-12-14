@@ -8,7 +8,7 @@ topic of its own whose INFO runs `<NS>_PM__<FormID>`, a TopicInfo fragment:
 the converted body as the silent line ends (a Say inside it is not lost to
 the line still playing), then the marker's own topic, if it had one.
 
-See: docs/commentary/tes5_import_package.md#patrol-points
+See: docs/commentary/record_convert_package.md#patrol-points
 """
 
 from script_convert.constants import script_prefix

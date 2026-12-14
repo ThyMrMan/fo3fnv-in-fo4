@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 from fo4_import.spike import explosive_kills as K
 from fo4_import.spike.attack_spells import ENIT_EXPLOSION
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 
 def _kills(written: list, vanilla: 'dict | None' = None) -> K.ExplosiveKills:

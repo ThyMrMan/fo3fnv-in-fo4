@@ -22,7 +22,7 @@ from pathlib import Path
 
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.talking_activators import LIST_PREFIX
-from tools.dialog.tes4_ctda_dump import xedit_table
+from tools.dialog.ctda_dump import xedit_table
 from tools.validate.preflight.findings import Finding
 from tools.validate.preflight.fo4_dialogue import scene_actions
 from tools.validate.preflight.plugin_index import first, u32, zstring

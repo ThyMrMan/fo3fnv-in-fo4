@@ -34,7 +34,7 @@ from fo4_import.face.texture import shared_texel_points
 from fo4_import.nif import bgsm
 from fo4_import.nif import file as nif_file
 from fo4_import.nif import fnv_file
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: HDPT PNAM part types, and DATA flag bits.
 EYES, HAIR, FACIAL_HAIR = 2, 3, 4

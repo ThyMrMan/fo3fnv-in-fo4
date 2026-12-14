@@ -2,7 +2,7 @@
 
 > **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
-**Code:** `asset_convert/nif/pyffi_monkey_patch.py`, `tes5_import/base/writer.py`, `asset_convert/ui/book_inam.py`, `asset_convert/nif/nif_geom_array.py`
+**Code:** `asset_convert/nif/pyffi_monkey_patch.py`, `record_convert/base/writer.py`, `asset_convert/ui/book_inam.py`, `asset_convert/nif/nif_geom_array.py`
 
 ## Contents
 
@@ -490,7 +490,7 @@ byte-identical (ESMs and every sidecar table).
   EMISSION serial — derived ids no longer depend on call order, but group order
   still does. Verify with `tools/esm/esm_diff.py A.esm B.esm` (distinguishes real
   diffs from reorders).
-- **Export format workers re-read from mmap**: `tes4_export` scans record
+- **Export format workers re-read from mmap**: `fo3fnv_export` scans record
   offsets only (`read_file(..., parse_subs=False)`) and workers re-read/format
   from their own mmap — never pickle `Record` objects across process boundaries.
 - **`unescape_value` fast path matters**: a `'\\' not in value` check made text
@@ -505,7 +505,7 @@ byte-identical (ESMs and every sidecar table).
 - <a id="blas-threads-commit"></a>**One BLAS thread per process (WinError 1450).**
   numpy's and scipy's OpenBLAS each reserve per-thread buffers at import,
   sized by core count: on a 32-thread machine one process importing
-  `tes5_import.overrides.nested` commits 1,607 MB before doing any work, and
+  `record_convert.overrides.nested` commits 1,607 MB before doing any work, and
   128 MB with `OPENBLAS_NUM_THREADS=1`. With 29 pool workers, that is about 46 GB
   of commit (RAM plus page file) reserved and never touched. ElsweyrPelletine's
   import, whose parent also holds four masters' exports, drove available commit
@@ -547,7 +547,7 @@ is what lets converted mods interoperate: a patch written against Oblivion's
 `0001A2B3` still resolves.
 
 **Generated records derive their id from their source**, via
-`PluginWriter.derive_formid(site, key)` (`tes5_import/base/writer.py`). `site` names
+`PluginWriter.derive_formid(site, key)` (`record_convert/base/writer.py`). `site` names
 the kind of record ('OTFT', 'ARMA', 'NAVM'), `key` identifies what it was
 generated FROM — normally the source TES4 FormID. The id is
 `md5(site, key)` mapped into `DERIVED_ID_BASE`.. and is therefore a pure

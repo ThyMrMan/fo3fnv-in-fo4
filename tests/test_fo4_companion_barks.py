@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from fo4_import.spike import companion_barks as CB
-from tes5_import.base.tes5_reader import sub_map
+from record_convert.base.plugin_reader import sub_map
 
 SCRIPT_DIR = Path(__file__).resolve().parents[1] / 'script_convert/static_scripts/fallout4'
 

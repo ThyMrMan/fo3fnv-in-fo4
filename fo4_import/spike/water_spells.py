@@ -21,7 +21,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import NEEDS
 from fo4_import.spike.derived_stats import PLAYER
 from fo4_import.spike.radiation import named, spell_at
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: Fallout4.esm's drinking spells of clean and irradiated water and its contact spell.
 CLEAN, IRRADIATED, CONTACT = 'WaterFountainCleanDrinking', 'WaterRadiationDrinking', 'WaterRadiationHazard'

@@ -8,7 +8,7 @@ crime infamy are in
 
 **Marks.** ✔ read in code or data. ◇ inferred. `FalloutNV.exe` 1.4.0.525
 (`references/fnv_decomp/src/`). Setting defaults from the GECK's list
-(`tes4_export/falloutnv_engine_settings.json`); plugin overrides noted.
+(`fo3fnv_export/falloutnv_engine_settings.json`); plugin overrides noted.
 `Fallout3.exe` 1.7.0.4 has the same karma change (0x8c2b30: ±1000 clamp,
 major message at ±250, sound even at the cap), alignment bands
 (0x6e65b0), 3 × 30 titles (0x6e66e0) and disposition karma term

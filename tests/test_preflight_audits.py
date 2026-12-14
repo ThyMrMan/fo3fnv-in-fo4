@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tools.esm.tes5_esm_reader import Sub, TES5Record
+from tools.esm.esm_reader import Sub, TES5Record
 from tools.validate.preflight import (asset_load, build_diff, dialogue_loss, dialogue_rules, findings,
                                       greeting_replies, log_triage, package_ai, quest_progression, quest_start,
                                       script_health, world_links)

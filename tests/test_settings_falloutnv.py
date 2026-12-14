@@ -1,6 +1,6 @@
 """FO3/FNV game settings: the exe's defaults, overridden by the plugin's GMSTs, read by NPC health."""
 
-from tes5_import.record_types.actors_falloutnv import npc_health
+from record_convert.record_types.actors_falloutnv import npc_health
 
 
 def test_npc_health_matches_the_exe():

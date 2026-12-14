@@ -167,7 +167,7 @@ The settings both engines read at the same place in the score are carried
 from the source game (`sneak_skill.DETECTION`, written by
 `combat_feel.CARRIED`; values from FalloutNV.exe and the master, the same in
 Fallout3.esm and FalloutNV.esm). Each FO4 reader below was found with
-`skyrim_xref.py --setting-xref`: all sit in the detection functions
+`x64_xref.py --setting-xref`: all sit in the detection functions
 0x6c8350, 0x6c8580, 0x6c8770 and the scheduler 0xd12a01 ✔.
 
 | Setting (FO4) | Source | FNV / FO3 | FO4 | Where both read it |

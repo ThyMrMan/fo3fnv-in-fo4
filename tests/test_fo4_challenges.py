@@ -15,13 +15,13 @@ from fo4_import.spike import challenge_totals as T9
 from fo4_import.spike import challenges as C
 from fo4_import.spike import pipboy_tabs as T
 from fo4_import.spike import script_effects as SE
+from record_convert.base.plugin_reader import subrecords
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.pipeline import pack_wstring
-from tes5_import.base.tes5_reader import subrecords
 
 STATIC = Path(__file__).resolve().parents[1] / 'script_convert' / 'static_scripts' / 'fallout4'
-DLL = Path(__file__).resolve().parents[1] / 'tes_runtime' / 'fo4_condition'
+DLL = Path(__file__).resolve().parents[1] / 'fo4_runtime' / 'fo4_condition'
 EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'
 
 

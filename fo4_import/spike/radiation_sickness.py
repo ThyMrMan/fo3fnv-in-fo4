@@ -21,7 +21,7 @@ from fo4_import.spike.derived_stats import PLAYER, float_param
 from fo4_import.spike.hardcore import range_tests
 from fo4_import.spike.perks import SPELL_TEMPLATE, pack_spell
 from fo4_import.spike.weapon_skills import EQUAL
-from tes5_import.base.tes5_reader import first_sub
+from record_convert.base.plugin_reader import first_sub
 
 #: FO4 entry point Mod Rads for Rad Health Max, function Set Value, its one (owner) tab; CTDA less-than.
 RAD_HEALTH, SET_VALUE, OWNER_TABS, OWNER_TAB, BELOW = 106, 1, 1, 0, 0x80

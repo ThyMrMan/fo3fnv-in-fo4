@@ -25,8 +25,8 @@ from fo4_import.spike.gun_choice import NON_PLAYABLE_RECORD
 from fo4_import.spike.healing_skills import flag_keywords
 from fo4_import.spike.records import pack_keywords
 from fo4_import.spike.weapon_poisons import WeaponPoisons
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: Per category: the Fallout4.esm record its preview, sounds and consume sound come from, and its keyword (addiction).
 CATEGORIES = {'food': ('Mutfruit', 'ObjectTypeFood'), 'drink': ('NukaCola', 'ObjectTypeDrink'),

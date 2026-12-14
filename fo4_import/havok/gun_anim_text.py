@@ -16,7 +16,7 @@ from fo4_import.base.ba2 import Archive
 from fo4_import.base.ba2_pack import data_file
 from fo4_import.havok.gun_clips import subgraph_entries
 from fo4_import.pipeline.elric_cache import write_new
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: The AnimTextData folder under a data folder.
 ANIM_TEXT = Path('Meshes') / 'AnimTextData'

@@ -33,9 +33,9 @@ from fo4_import.base.install import FALLOUT4_DIR, file_masters
 from fo4_import.base.vmad import Unsupported, read_entry, read_wstring
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.script import FRAGMENT, declared_properties, prefix, use_prefix
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.packages.scripts_falloutnv import package_flags
 from script_convert.atomic_adds import PREFIX as ADD_PREFIX
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.packages.scripts_falloutnv import package_flags
 from tools.validate.fo4_check import find
 
 #: Fallout4.esm forms the checks name: HumanRace, MoleratRace, TurretTripodClass, Health, S.P.E.C.I.A.L.

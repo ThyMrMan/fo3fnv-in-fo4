@@ -7,13 +7,13 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
+from fo3fnv_export.plugin_reader import Record, Subrecord
+from fo3fnv_export.record_types.falloutnv import export_MESSAGE
 from fo4_import.base.support_records import pack_mesg
 from fo4_import.spike import conditions as C
 from fo4_import.spike.attach import NEVER_SHOWN, ObjectScripts
 from fo4_import.spike.say_topics import HARDCORE_KEY, conditions_under
-from tes4_export.record_types.falloutnv import export_MESSAGE
-from tes4_export.tes4_reader import Record, Subrecord
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: FNV BisonElevatorMessage's Repair button condition: GetActorValue Repair (39) >= 35, as FalloutNV.esm stores it.
 REPAIR_35 = bytes.fromhex('6000000000000c420e00000027000000000000000000000000000000')

@@ -24,7 +24,7 @@ from fo4_import.spike.creature_speed import SPEED_MULT, forward_run
 from fo4_import.spike.perks import ABILITY, SPELL_TEMPLATE, pack_effect, pack_spell
 from fo4_import.spike.type_tests import ANIM_TYPES, anim_keyword
 from fo4_import.spike.weapon_skills import EQUAL, OR_NEXT, av_param
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: FO4 entry points Mod Weapon Attack Damage (owner, weapon, target tabs) and Mod Drawn Weapon Weight Speed Effect.
 WEAPON_DAMAGE, DAMAGE_TABS, WEAPON_TAB, WEIGHT_SPEED, OWNER_TABS = 35, 3, 1, 97, 1

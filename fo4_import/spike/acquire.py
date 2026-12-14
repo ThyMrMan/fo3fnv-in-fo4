@@ -13,7 +13,7 @@ See: docs/fork/fo4_pipeline.md#follow-found
 
 import struct
 
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: FNV object type codes of carried things as FO4's (xEdit wbObjectTypeEnum of each game; the same in FO3 and FNV).
 OBJECT_TYPES = {'2': 2, '3': 3, '4': 16, '7': 6, '8': 7, '9': 8, '12': 11, '13': 12, '16': 13, '17': 14, '18': 15,

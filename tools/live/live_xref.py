@@ -7,7 +7,7 @@
 Why this exists (2026-08-18): the question "does ANYTHING tick a non-actor
 speaker's line?" is answered by listing every call site of TESObjectREFR
 vtable slot 0x40 in the image and reading each -- there were 24, and the only
-non-actor drivers were the scene action.  `skyrim_disasm.py` finds classes and
+non-actor drivers were the scene action.  `x64_disasm.py` finds classes and
 disassembles; this finds CALLERS, which it cannot.  Reads the live process via
 LiveBinary (ReadProcessMemory), so it works on the Steam build and reports the
 RVAs of the build actually running.
@@ -17,7 +17,7 @@ site does `lea r8, "<Name>"; lea rdx, "<Class>"` back to back, and the
 NativeFunction constructor stores the callback right after (see the SCEN
 finding in the dialogue code).  `calls` and `vslot` report the
 enclosing function start (previous `cc cc` padding) so a hit can be handed
-straight to `skyrim_disasm.py --live --disasm <start>`.
+straight to `x64_disasm.py --live --disasm <start>`.
 """
 
 import argparse
@@ -27,7 +27,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from tools.disasm.skyrim_disasm import LiveBinary
+from tools.disasm.x64_disasm import LiveBinary
 
 _LEA = re.compile(rb'[\x48\x4c]\x8d[\x05\x0d\x15\x1d\x25\x2d\x35\x3d]')
 

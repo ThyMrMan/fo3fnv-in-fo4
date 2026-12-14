@@ -69,9 +69,9 @@ from fo4_import.spike.replacements import Replacement, Rules
 from fo4_import.spike import records as R
 from fo4_import.spike.statics import swapped_material, write_assets
 from fo4_import.pipeline.export_index import export_file, export_records
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
-from tes5_import.record_types.equipment_falloutnv import WEAPON_ANIM_LISTS
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.record_types.equipment_falloutnv import WEAPON_ANIM_LISTS
 
 #: derive_formid sites (key: FNV FormID).
 SITES = {'WEAP': 'FNV WEAP', 'ARMO': 'FNV ARMO', 'ARMA': 'FNV ARMA', 'MSWP': 'FNV MSWP'}

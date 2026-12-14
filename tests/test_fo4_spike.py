@@ -59,7 +59,7 @@ from fo4_import.spike import idles as ID
 from fo4_import.spike import packages as PK
 from fo4_import.spike import acquire as AQ
 from fo4_import.spike.greet_once import GreetOnce
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 from fo4_import.spike import readiness as RD
 from fo4_import.spike import npcs as N
 from fo4_import.spike import placement as PL
@@ -75,9 +75,8 @@ from fo4_import.spike import condition_forms as CF
 from fo4_import.spike.cell import CellBuilder
 from fo4_import import record_routes as RT
 from tools.esm import fo4_record_census as C
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
-from tes5_import.packages import scripts_falloutnv as SF
+from record_convert.base.writer import pack_subrecord
+from record_convert.packages import scripts_falloutnv as SF
 
 
 def _flags(value: int) -> dict:
@@ -1912,7 +1911,7 @@ def test_an_older_water_type_keeps_its_visual_data_in_data():
 def test_two_fnv_items_may_share_one_item_replacement():
     """Every FNV entry naming the same Fallout4.esm record gets it (frag mines and powder charges: fragMine)."""
     from fo4_import.base.writer import pack_fo4_record
-    from tes5_import.base.writer import pack_string_subrecord
+    from record_convert.base.writer import pack_string_subrecord
     weap = pack_fo4_record('WEAP', 0xE56C2, 0, pack_string_subrecord('EDID', 'fragMine'))
     plugin = pack_fo4_record('TES4', 0, 0, b'') + b'GRUP' + struct.pack('<I4sIII', 24 + len(weap), b'WEAP', 0, 0, 0) + weap
     table = {fnv: RP.Replacement(RP.BASE, 'fragMine', 'item') for fnv in ('WeapMineFrag', 'WeapNVMinePowderCharge')}
@@ -1922,7 +1921,7 @@ def test_two_fnv_items_may_share_one_item_replacement():
 def test_a_weather_region_keeps_its_areas_in_order_and_only_its_weather_entries(monkeypatch):
     """FNV's areas stay RPLI/RPLD pairs in order; a map entry is dropped; the weather and worldspace convert."""
     from fo4_import.spike import regions as RG
-    from tes5_import.base.tes5_reader import subrecords
+    from record_convert.base.plugin_reader import subrecords
     monkeypatch.setattr(RG, 'fnv_weather', lambda builder, fnv: 0x03000000 | fnv & 0xFFFFFF)
     builder = SimpleNamespace(globals={}, counts=Counter(), fnv_id=lambda f: 0x03000000 | f & 0xFFFFFF,
                               writer=SimpleNamespace(derive_formid=lambda site, key: 0x03ABCDEF, records=[]))
@@ -2137,7 +2136,7 @@ def test_a_station_an_npc_plays_gets_one_invisible_receiver_on_its_frequency():
     """A live `SetNPCRadio <flag> <station>` (Lily's recording; not a commented one) gives the station one receiver
     activator, written once on vanilla's dummy-radio marker model and the station's frequency; others get none."""
     from fo4_import.spike import radio as RA
-    from tes5_import.base.tes5_reader import subrecords
+    from record_convert.base.plugin_reader import subrecords
     text = '  ;EDE.SetNPCRadio 1 QuietREF\n  LilyREF.SetNPCRadio 1 VLilyGrandkidsRecordingREF\n'
     assert RA.NPC_RADIO_CALL.findall(text) == ['VLilyGrandkidsRecordingREF']
     radio, written = RA.Radio.__new__(RA.Radio), []
@@ -2156,7 +2155,7 @@ def test_a_radio_placed_open_by_default_places_a_copy_that_starts_on():
     RADR Starts Active; that reference places it, its other references and plain activators keep their base."""
     from fo4_import.spike import radio as RA
     from fo4_import.spike import records as R
-    from tes5_import.base.tes5_reader import subrecords
+    from record_convert.base.plugin_reader import subrecords
     radio, written = RA.Radio.__new__(RA.Radio), []
     radio.builder = SimpleNamespace(counts=Counter(), writer=SimpleNamespace(
         derive_formid=lambda site, key: 0x900, add_record=lambda sig, data: written.append((sig, data))))
@@ -2213,7 +2212,7 @@ def test_a_step_scene_plays_each_song_on_its_own_gated_phase():
     from fo4_import.spike import radio_program as RP
     from fo4_import.base.vmad import scene_fragments
     from fo4_import.spike.holotapes import pack_scene
-    from tes5_import.base.tes5_reader import subrecords
+    from record_convert.base.plugin_reader import subrecords
     gates = [b'', RP.quest_var(0x0100, RP.SAID, 0), RP.quest_var(0x0100, RP.CURRENT_SONG, 1)]
     record = pack_scene(0x0200, 'Step', 0x0100, [0x0300, 0x0301, 0], RP.PLAYLIST_FLAGS, RP.HOST_ALIAS, 0,
                         sounds=[0, 0, 0x0401], conditions=gates, vmad=scene_fragments(RP.SCENE_SCRIPT, RP.SCENE_END))
@@ -2253,7 +2252,7 @@ def test_a_radio_activator_becomes_a_receiver_on_its_stations_frequency():
     and FNAM Is a Radio; a Non-Pipboy (lounge) station's frequency is outside the Pip-Boy's band; one naming no
     placed station stays a plain activator."""
     from fo4_import.spike import radio as RA
-    from tes5_import.base.tes5_reader import subrecords
+    from record_convert.base.plugin_reader import subrecords
     radio = RA.Radio.__new__(RA.Radio)
     lounge = {'RecordFlags': str(RA.RADIO_STATION | RA.NON_PIPBOY)}
     radio.builder, radio.refs, radio.stations_of = SimpleNamespace(counts=Counter()), {5: ['a'], 9: ['b'], 3: ['c']}, \
@@ -2272,7 +2271,7 @@ def test_standings_quests_hang_off_vanillas_event_nodes_after_their_last_child()
     from fo4_import.base.support_records import SHARES_EVENT, pack_story_node
     from fo4_import.spike import standings as ST
     from script_convert.pipeline import script_entry
-    from tes5_import.base.tes5_reader import subrecords
+    from record_convert.base.plugin_reader import subrecords
 
     def node(fid, parent, previous):
         return pack_story_node(fid, f'N{fid}', parent, previous, (0x99,))

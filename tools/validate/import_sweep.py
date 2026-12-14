@@ -22,7 +22,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 
 #: First-party packages, swept when no package is named on the command line.
-DEFAULT_PACKAGES = ('asset_convert', 'tes4_export', 'tes5_import',
+DEFAULT_PACKAGES = ('asset_convert', 'fo3fnv_export', 'record_convert',
                     'script_convert')
 
 #: Modules a sweep must skip: importing one has a side effect or needs a GPU.

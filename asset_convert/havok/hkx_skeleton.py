@@ -87,7 +87,7 @@ def find_skeleton_root(nif_data):
 
     Morrowind authors some rigs with no scene node, so the file root IS the
     bone.
-    See: docs/commentary/tes4_export_morrowind.md#rig-root-is-the-file-root
+    See: docs/commentary/fo3fnv_export_morrowind.md#rig-root-is-the-file-root
     """
     for root in nif_data.roots:
         if not isinstance(root, NifFormat.NiNode):

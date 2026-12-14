@@ -15,7 +15,7 @@ from collections import deque
 import numpy as np
 
 from fo4_import.base.dds_encode import resized
-from tes5_import.navmesh.world import decode_vhgt
+from record_convert.navmesh.world import decode_vhgt
 
 #: World units a cell spans, and land points per cell side less one.
 CELL, CELL_POINTS = 4096, 32

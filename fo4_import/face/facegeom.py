@@ -25,7 +25,7 @@ from fo4_import.nif import bgem, bgsm
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.blocks import SHADER_DEFAULT, SHADER_ENVMAP, SHADER_FACEGEN, SHADER_GLOW, SHADER_HAIR_TINT
 from fo4_import.nif.blocks import SHADER_SKIN_TINT, Reader, pack_av, pack_tri_shape, read_av
-from tes5_import.base.tes5_reader import masters, subrecords, walk
+from record_convert.base.plugin_reader import masters, subrecords, walk
 
 #: Record types a FaceGeom draws on.
 SIGS = (b'NPC_', b'RACE', b'HDPT', b'TXST', b'CLFM', b'ARMO', b'ARMA')

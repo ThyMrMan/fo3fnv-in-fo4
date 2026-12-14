@@ -29,7 +29,7 @@ from script_convert.message_menus import authored_site
 from script_convert.target import (CHARACTER_PROPERTY, CHARACTER_SCRIPT, CONTROLS_PROPERTY, CONTROLS_SCRIPT,
                                    SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, arm_update, av_property,
                                    fallout4_av_name, is_fallout4)
-from tes5_import.record_types.equipment_falloutnv import WEAPON_ANIM_LISTS
+from record_convert.record_types.equipment_falloutnv import WEAPON_ANIM_LISTS
 
 #: The source a rendered PlaySound3D plays at: `Sound.Play(<source>)`.
 PLAY_SOURCE = re.compile(r'\.Play\((.+)\)\s*$')
@@ -212,7 +212,7 @@ def _mirror_values(name: str, flag: str, value: str) -> dict:
 def _objective_mirror(ctx, call, quest_edid: str, parts: list) -> str:
     """The SetValue lines keeping this objective's condition globals in step, or ''.
 
-    See: docs/commentary/tes5_import_conditions.md#fallout-objective-conditions
+    See: docs/commentary/record_convert_conditions.md#fallout-objective-conditions
     """
     index = parts[1].strip()
     if call.name not in ('setobjectivecompleted', 'setobjectivedisplayed') or not index.isdigit():

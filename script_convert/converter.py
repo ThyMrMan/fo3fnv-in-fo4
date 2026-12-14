@@ -4,7 +4,7 @@ import re
 
 from script_convert.emit import expr as _expr
 from script_convert.emit import script as _script
-from script_convert.tes4 import nodes as _tes4_nodes
+from script_convert.source import nodes as _tes4_nodes
 from script_convert.blocks import BLOCK_FILTER_PARAM
 from script_convert.constants import (
     COMBAT_APPROACH_QUEST, FALL_DAMAGE_SPELL, KNOWN_GLOBALS, LAST_ACTIVATOR_VAR, LOOSE_OPS, UDF_RESULT_VAR, PAPYRUS_BOOL_FUNCTIONS, PLACED_REF_SIGS,
@@ -35,7 +35,7 @@ from script_convert.target import av_call, is_fallout4, script_as_actor, self_as
 from script_convert import nvse_falloutnv as nvse, package_types_falloutnv as _package_types
 from script_convert.emit import dispatch as _dispatch
 from script_convert.cross_ref import CrossRefGraph
-from script_convert.tes4.parser import (
+from script_convert.source.parser import (
     Mode, parse, split_trailing_comment,
 )
 from script_convert import symbols as _symbols
@@ -1126,7 +1126,7 @@ class ScriptConverter:
         emitter and a one-action scene per topic, registered under the SAME
         name derived here (tes5_import/dialogue/speak_as.py). On Fallout 4 a
         talker in its own voice says the topic itself (SayWhenFree).
-        See: docs/commentary/tes5_import_dialogue.md#speaker-activator-construction
+        See: docs/commentary/record_convert_dialogue.md#speaker-activator-construction
         See: docs/fork/fo4_pipeline.md#talker-says
         """
         parsed = _speak_as_tokens(pparts, fname_low) if ref_name else None
@@ -1146,7 +1146,7 @@ class ScriptConverter:
         """(topic, talking activator EditorID) when a placed FO3/FNV TACT says a topic in its own voice, else None.
 
         Mirrors tes5_import/dialogue/speak_as.py `scan_talker_calls`.
-        See: docs/commentary/tes5_import_dialogue.md#fallout-talking-activators
+        See: docs/commentary/record_convert_dialogue.md#fallout-talking-activators
         """
         tokens = [t for part in pparts for t in str(part).split()][fname_low == 'sayto':]
         xref = self.xref
@@ -1285,7 +1285,7 @@ class ScriptConverter:
 
         The parser already owns the body, so it is handed over directly.
         """
-        from script_convert.tes4.parser import Mode, parse
+        from script_convert.source.parser import Mode, parse
         try:
             tree = parse(source, Mode.SCRIPT, not (self.xref and self.xref.is_fallout()))
         except Exception:
@@ -1679,9 +1679,6 @@ class ScriptConverter:
             return str(int(raw))
         if raw < 0:
             return '0'
-        # Mirror the record-side thresholds in tes5_import/record_types/
-        # actors.py so a scripted change lands on the same tier the NPC's AIDT
-        # was converted to: <=5 never initiates, >=106 attacks everyone.
         ladder = ENUM_AV_LADDERS.get(sk_av.lower())
         if ladder is None:
             # Generic 0-100 → 0..max_tier proportional bucket.
