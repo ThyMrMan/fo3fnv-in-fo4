@@ -4,7 +4,9 @@
 # nobody.
 # The player is put 110 units from it on open navmesh, just outside its trigger radius (100), so E reaches it before
 # it can go off; a mine already counting down pays too, and its fuse is 3 s. The first E disarms it and leaves it lying there; a
-# second one, if it is needed, takes it. Then the player lays that mine at their feet, in an empty shack where no creature can set it off
+# second one, if it is needed, takes it. With nothing paid after 3 s, E is pressed once more before the XP check:
+# an E that missed then pays, and a mine disarmed for nothing is taken with no XP (2026-12-14, Fallout 3: neither
+# XP nor mine after two presses, and the logs could not say which). Then the player lays that mine at their feet, in an empty shack where no creature can set it off
 # (2026-12-14: it blew up among bark scorpions), and takes it back: E is tried at five
 # angles down, since where it comes to rest is not fixed. XP is zeroed before each, and the top is loose because
 # Fallout 4 may add its Intelligence bonus.
@@ -31,6 +33,8 @@ check expect player.GetPos y > 1000 | D73 control: setpos put the player beside 
 run player.setav Experience 0
 check until 5 player.GetAV Experience < 1 | D73 control: no XP before
 activate {Fallout3.esm:0523E8}
+wait 3
+unless player.GetAV Experience >= 5 | press E
 check until 5 player.GetAV Experience >= 5 | D73 a live mine pays 5 XP
 check expect player.GetAV Experience <= 8 | D73 and about 5, not more
 wait 2
