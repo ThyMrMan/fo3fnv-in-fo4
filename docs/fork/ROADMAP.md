@@ -19,7 +19,7 @@ Fallout 3 and its DLC except Zeta (0.25 fixes its build), and not played: that i
 0.26's party, eating, smoking and long-idle fixes and 0.27's game-rule fixes (crime, karma, leveling,
 healing, damage, staggering, Speech, prices, vendors, quests, radio, music, weather) are built on the
 test machines and checked by the automated story runs where a case covers them, not played by hand;
-each one's status is in [the found differences](fo4_found_differences.md). [What can still be done without the
+each one's status is in its [issue](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues). [What can still be done without the
 game](fo4_issue_plan.md#no-game).
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
@@ -354,7 +354,7 @@ project. Their last status is in the [development log](dev_log.md#character).
 | [fo4_story_tests.md](fo4_story_tests.md) | Story runs and the test machine |
 | [fo4_test_layers_plan.md](fo4_test_layers_plan.md) | Testing in layers |
 | [fo4_source_recording_plan.md](fo4_source_recording_plan.md) | Recording Fallout 3 and New Vegas: what, in which format, and how |
-| [fo4_found_differences.md](fo4_found_differences.md) | The queue of differences automated runs find between the original games and our build, measured over repeats, each with its status and the page that explains it |
+| [fo4_found_differences.md](fo4_found_differences.md) | Archive (2026-12-13; the work left is in GitHub issues): the differences automated runs found between the original games and our build, measured over repeats, each with its status and the page that explains it |
 | [fo4_test_round_plan.md](fo4_test_round_plan.md) | The test round for the 2026-12-12 build: the laptop queue in order with stop rules, the new cases to write, and two sittings by hand |
 | [fo4_handoff.md](fo4_handoff.md) | Where the found-differences work stands for the next session: the last batch's results, the next batch's candidates, what the runs taught, and the uncommitted work |
 | [fo4_regression.md](fo4_regression.md) | Catching regressions |
