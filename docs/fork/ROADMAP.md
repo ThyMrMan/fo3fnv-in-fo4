@@ -15,12 +15,12 @@ reuses its work folder ([work folder](fo4_gui.md#work-folder)). What each
 release changed is in the [changelog](../../CHANGELOG.md).
 
 **Since 0.28, not released yet** (branch `fo4-testing`): our own recipe menu
-for crafting, and fixes for the crashes
-and freezes the test runs found (our menus opening, loads, teleports), chem
-addiction, dismemberment for creatures on their own rigs, radio that fades at
-the edge of its range, how people notice a sneaking player, people with
-nowhere to go, add-ons running each other's scripts, and quests that lost
-their scripts in some new Fallout 3 games.
+for crafting, dismemberment for creatures on their own rigs, radio that fades
+at the edge of its range, and light counting when you sneak. Fixed: the
+crashes and freezes the test runs found (our menus opening, loads,
+teleports), chem addiction, people with nowhere to go, add-ons running each
+other's scripts, and quests that lost their scripts in some new Fallout 3
+games.
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
   story DLC, five add-on packs and about 20 mods. Nearly every system is
@@ -60,7 +60,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Worldspaces and exteriors | Partial | Traps, smoke and burning-car damage not played | [whole map](fo4_pipeline.md#whole-map) |
 | Interiors | Works | | [interiors](fo4_pipeline.md#interiors) |
 | Room culling | Partial | 29 interiors draw everything at once | [rooms](fo4_pipeline.md#rooms) |
-| Water | Partial | Each lake's own water built, not played; rads too low in the test runs [#36](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/36); FNV's water colors not converted | [water](fo4_pipeline.md#cell-water) |
+| Water | Partial | Each lake's own water built, not played; rads too low in the test runs, fixed in code, not built [#36](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/36); FNV's water colors not converted | [water](fo4_pipeline.md#cell-water) |
 | Navmesh | Partial | Cover data built, not played; NPCs sometimes catch on steps; walks get stuck in Vault 101 [#77](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/77) | [navmesh](fo4_pipeline.md#exterior-navmesh) |
 | Weathers | Partial | Clouds are Fallout 4's, recolored; not seen in game: the amber tint, FNV's weather classes, rain [#62](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/62) and the Moon [#63](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/63) ([weather data](fo4_pipeline.md#weather-data)) | [weathers](fo4_pipeline.md#weathers) |
 | Grass | Built, not played | | [grass](fo4_look.md#grass) |
@@ -244,8 +244,9 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
   ([quiet load](fo4_story_tests.md#quiet-load)).
 - Some conversations open with no choices; seen in Fallout 3 ([#75](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/75)).
 - People talk too much in fights and in towns ([#71](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/71)).
-- Water gives too few rads ([#36](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/36)); a warned creature never attacks ([#8](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/8),
-  fixed, not built).
+- Shallow water gives too few rads ([#36](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/36)), and a creature that
+  warns you never attacks ([#8](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/8)). Both are fixed in code and wait
+  for a build.
 - In 0.28 and older, fixed since: the game can crash when the level-up
   menu opens ([#81](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/81)), and crash or freeze after traveling near a few
   all-water parts of the map ([#66](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/66)).
