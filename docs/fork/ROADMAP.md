@@ -342,6 +342,7 @@ project. Their last status is in the [development log](dev_log.md#character).
 
 | Doc | Holds |
 |---|---|
+| [issue_tracking.md](issue_tracking.md) | How work is tracked in GitHub issues: statuses, labels, who does what, the commands |
 | [dev_log.md](dev_log.md) | The history, and the detail this page no longer carries |
 | [fo4_issue_plan.md](fo4_issue_plan.md) | The open issues, sized and in working order, and the group plans (`fo4_plan_*.md`) |
 | [fo4_pipeline.md](fo4_pipeline.md) | How the build works, and each system built on it |
