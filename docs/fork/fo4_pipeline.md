@@ -6023,7 +6023,7 @@ each limb by 100).
   placeholder; 47 consumables changed; 6 MGEF copies added (Hydra), no
   FormID moved; FO4Edit 31 errors → 0.
 
-<a id="chem-addiction"></a>**Chem addiction (built 2026-10-29, not yet played).**
+<a id="chem-addiction"></a>**Chem addiction (built 2026-10-29; Jet passes in both games, 2026-12-14).**
 `spike/addiction.py`. FNV's ALCH `ENIT` names a withdrawal spell and an
 addiction chance (the export drops both; read from FalloutNV.esm). FO4's
 chems carry three parts of one addiction: `ENIT`'s addiction spell
@@ -6050,7 +6050,7 @@ actor value and nothing sets one, so the test reads 0 and is left out
 (`Addictions.write_spells`). New FormIDs, four per withdrawal, site
 `FNV addiction` keyed on the withdrawal's EditorID. `ALCH addiction left
 out` now counts only a withdrawal naming no FNV addiction spell.
-Since 2026-12-09 (D23; whether it works in play is [not known](../reference/fallout_chems_radiation.md#addiction-check)): the chems carry FNV's usage monitor as
+Since 2026-12-09 (D23; [passes in game](../reference/fallout_chems_radiation.md#addiction-check)): the chems carry FNV's usage monitor as
 Fallout4.esm's `UMON` and no odds effect or addiction keyword, and alcohol
 no `ObjectTypeAlcohol`, so the roll is FNV's
 ([addiction](../reference/fallout_chems_radiation.md#addiction-ours)); an
@@ -6062,7 +6062,7 @@ and drops it, reads the running effect's own value (the call at 0xb8cb27) and
 stores that back (0xb8cb2c). One dose is at most 30, under the roll's 70, so none of
 our 24 monitored chems ever addicts. The roll (0xb8be00) sums only effects of that
 one effect item, so further effects on the chem don't help, and no record setting we
-found does. `F3NV.dll` 13 (`addiction.cpp`, loaded 2026-12-13, its effect not shown)
+found does. `F3NV.dll` 13 (`addiction.cpp`, confirmed in game 2026-12-14)
 redirects that call to add the new dose to the old value, for converted chems only
 ([fix](../reference/fallout_chems_radiation.md#monitor-no-sum)).
 
@@ -8222,7 +8222,7 @@ played).
   stopped: the source game's own bed script gives Well Rested
   ([Well Rested](../reference/fallout_sleep_wait_travel.md#well-rested)).
 
-## <a id="script-attach"></a>Scripts attach as records load (`FalloutHelpers.ini`, not yet built or played)
+## <a id="script-attach"></a>Scripts attach as records load (`FalloutHelpers.ini`, confirmed in game 2026-12-14)
 
 **Seen (D95).** In 14 of 128 logged new games of Fallout 3, quests of
 Fallout3.esm had no script of their own for the whole session: their stages
@@ -8248,13 +8248,13 @@ Loading a save attaches them all again.
 **What is built.** `fo4_import/base/plugin_ini.py` writes `FalloutHelpers.ini`
 with the setting off. As it starts, Fallout 4 reads `Data/<plugin>.ini` for
 every plugin active in plugins.txt (0xC3D540), after Fallout4.ini and
-Fallout4Custom.ini and before any record loads. Loading to the main menu may
-take a little longer, since the work no longer overlaps; not measured.
+Fallout4Custom.ini and before any record loads. Loading to the main menu is
+no slower: 9.6 s (median of 30), against 10.6 s over 72 earlier starts.
 
-**To confirm:** several dozen new games of Fallout 3 with no "is not the
+**Confirmed 2026-12-14:** 30 of 30 new games of Fallout 3 had no "is not the
 right type" line naming a Fallout 3 quest, RadioGalaxyNewsQuest and
 DLC04TheBrainNPC aside (they log it in clean games too). At 14 in 128, 30 clean
-games would be chance about 1 time in 32.
+games would be chance about 1 time in 32. In game the setting reads 0.
 
 ## <a id="opening-hold"></a>Add-ons wait for the opening (built 2026-11-30, passed on the test laptop)
 

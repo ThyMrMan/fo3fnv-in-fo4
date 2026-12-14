@@ -104,8 +104,8 @@ again under the lock, so a reader meanwhile finds no perks. This covers every
 effect, vanilla's too; other actors' lists keep the game's calls. The log
 line is `perk list hidden during a load: hooked`.
 
-<a id="addiction-ours"></a>**Addiction (built 2026-12-09; whether it
-works in play is [not known](#addiction-check)).**
+<a id="addiction-ours"></a>**Addiction (built 2026-12-09; Jet
+[passes in both games](#addiction-check)).**
 FNV's usage monitor maps to Fallout4.esm's `UMON` at FNV's magnitude and
 duration, so FO4's roll is FNV's: (Σ − 70) ÷ 100 per chem, though its Σ
 is not. The chems carry
@@ -129,7 +129,7 @@ reads the running effect's magnitude and 0xb8cb2c stores it back. So Σ is alway
 only Nuka-Cola Quantum carries `UMON`.
 
 **The fix** (`tes_runtime/fo4_condition/addiction.cpp`, F3NV.dll 13;
-loaded and hooked 2026-12-13, its effect [not known](#addiction-check)): the call at 0xb8cb27 goes through a stub that also
+[confirmed in game](#addiction-check)): the call at 0xb8cb27 goes through a stub that also
 passes the new dose (the add's data, rsi), and a chem from a converted plugin
 gets old + new. Vanilla chems keep FO4's rule. The log line is `chem doses
 add up: hooked`.
@@ -142,7 +142,8 @@ addiction cases asked `HasSpell` for AbAddictionJet (04BAE1), so their
 six-Jet check always failed and their two-Jet check always passed: the runs up
 to 2026-12-13 say nothing about addiction. They now ask `HasMagicEffect` for
 `abAddictionCount` (1EB997), which that spell carries with no condition, as it
-does `CA_AddictionEffect` (02A74C): 0 after two Jets, 1 after six. Not run yet.
+does `CA_AddictionEffect` (02A74C): 0 after two Jets, 1 after six.
+Both pass in both games (2026-12-14, `F3NV.dll` 14).
 
 ## Summary for the run session
 
