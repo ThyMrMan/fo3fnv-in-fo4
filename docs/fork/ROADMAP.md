@@ -235,10 +235,10 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
 ## <a id="known-bugs"></a>Known bugs a player will see
 
 - With CBBE installed, bare skin in converted outfits looks scrambled
-  ([body plan](fo4_bodies_cbbe.md#bare-skin)).
+  ([body plan](fo4_bodies_cbbe.md#bare-skin), [#112](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/112)).
 - With both `Fallout3.esm` and `FalloutNV.esm` on, both openings start and
   you get stuck in Vault 101. Keep each game in its own MO2 profile
-  ([TTW](fo4_fo3_plan.md#ttw)).
+  ([TTW](fo4_fo3_plan.md#ttw), [#105](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/105)).
 - The first load into a cell can stand still for over a minute, with the menu
   still showing (seen on the test laptop, 0.23; cause not known)
   ([quiet load](fo4_story_tests.md#quiet-load)).
@@ -277,77 +277,13 @@ Please report what you find in
 
 ## <a id="fo4-next"></a><a id="parked"></a>Planned work
 
-The bigger features still to come, beyond fixing what play-testing finds
-(those fixes are [GitHub issues](issue_tracking.md)). Each
-links its plan or research; one without a link is an idea not yet
-designed.
-
-### Finishing the conversion
-
-- **Fallout 3 past Vault 101:** the Capital Wasteland and its DLC played
-  through by hand ([next](fo4_fo3_plan.md#next)).
-- **Tale of Two Wastelands, or our own version:** both games in one load
-  order, with travel between them and one opening that asks which game to
-  start ([TTW](fo4_fo3_plan.md#ttw)).
-- **Any New Vegas or Fallout 3 mod:** mods that need other mods, overrides
-  that stack, and a load order that mirrors the old game's, with a conflict
-  report and LOOT rules ([mod builds](fo4_mod_builds.md#order),
-  [load order](../plans/fo4_load_order.md#order)).
-- **Whole modlists:** point the app at an FNV or FO3 MO2 profile; each mod
-  is sorted (converted, or skipped with the reason), converted in load
-  order, and mirrored as a Fallout 4 MO2 profile
-  ([modlists](../plans/fo4_modlists.md#order)).
-- **The last script commands** with no Fallout 4 counterpart yet
-  ([decision table](fo4_plan_script_functions.md#decision-table)).
-- **Melee animation:** New Vegas's own melee and unarmed moves; one-handed
-  swings and power attacks are done ([guns](fo4_gun_animation.md#order), [melee](fo4_spikes.md#spike-4-melee)).
-
-### Looks and performance
-
-- **Precombines and previs,** so dense places like Freeside and the Strip
-  draw faster ([research](research/fo4_precombines_previs.md#own-precombines)).
-- **Distant terrain of our own,** built from the land itself: shapes and
-  normal maps built behind `F3NV_TERRAIN_FROM_LAND=1`, not played; the
-  diffuse and mods' land in a master's world still to do
-  ([plan](fo4_terrain_lod_plan.md#phases)).
-- **Body choice: CBBE and BodySlide,** with outfits fitted to the chosen
-  body ([plan](fo4_bodies_cbbe.md#plan)).
-- **Better faces and textures as options:** higher resolution, unique faces
-  for generic NPCs, and an "old game look" setting
-  ([ideas](../plans/fo4_after_ck_ideas.md#faces)).
-- **More graphics options** ([research](research/graphics_options.md)).
-- **Side-by-side screenshots** of the old game and the conversion, to
-  catch where the look drifts ([plan](../plans/appearance_compare_tool.md)).
-- **Faster builds and scripts:** the build's hot spots in native code, and
-  lighter converted scripts; the clip codec's array reader and writer are
-  built, and a journal that replays only changed units is groundwork behind
-  `F3NV_JOURNAL=1` ([build speed](fo4_build_speed.md),
-  [script speed](performance.md#papyrus)).
-
-### Fallout 4 features, as options
-
-- **Fallout 4 style combat:** a choice between the old games' combat and
-  Fallout 4's own (damage, V.A.T.S., sprinting). Today's build follows the
-  old games ([combat feel](fo4_combat_feel.md#built)).
-- **Weapon and armor customization** on Fallout 4's mod system, with our
-  own recipe menu for crafting ([crafting](fo4_crafting_plan.md#weapon-mods)).
-- **Settlement building** at places in the Mojave and the Capital
-  Wasteland.
-- **Power armor** as Fallout 4's frame and pieces, instead of worn armor.
-- **Companion affinity and the companion command wheel.**
-- **Fallout 4's Survival** as an alternative to Hardcore mode
-  ([Hardcore](fo4_hardcore.md#approach)).
-
-### Reaching more players
-
-- **A Wabbajack modlist** with the required mods, set up and ready
-  ([release plan](fo4_plan_release.md)).
-- **Linux and macOS** builds
-  ([blockers](../audits/fo4_redo_audit_2026-11-23.md#off-windows)).
-- **Other languages,** movies included ([Bink](bink_movies.md)).
-- **Spin-off mods** released on their own: f3ui, our level-up menu, the
-  casino games, and collision that changes size while playing
-  ([spin-offs](spin_offs.md), [dynamic collision](../plans/dynamic_collision_mod.md)).
+The bigger features still to come are GitHub issues labeled
+[`status:planned`](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues?q=is%3Aissue+is%3Aopen+label%3Astatus%3Aplanned),
+one per feature, each with what it is, where it stands and its plan. They cover
+finishing the conversion (Fallout 3 by hand, both games together, any mod or
+whole modlist), looks and frame rate, Fallout 4 features as options, and more
+platforms and languages. Comment on one, or give it a thumbs up, to say you
+want it.
 
 ## <a id="inherited"></a>The inherited Skyrim converter
 
@@ -384,6 +320,8 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_menu_audit.md](done/fo4_menu_audit.md) | Replaced 2026-11-11: the audit of the XDI dialogue menus |
 | [fo4_timing_audit.md](fo4_timing_audit.md) | The progress timing audit |
 | [fo4_build_resources.md](fo4_build_resources.md) | How much of the PC a build uses, and its time estimate |
+| [fo4_build_speed.md](fo4_build_speed.md) | Build time: what is slow, what was made faster, and what is left |
+| [performance.md](performance.md) | What the converted scripts cost while playing |
 | [fo4_idle_review.md](fo4_idle_review.md) | Idles from every authored place |
 | [fo4_regions.md](fo4_regions.md) | Region tests |
 | [fo4_scene_driving_plan.md](fo4_scene_driving_plan.md) | Scenes on Fallout 4's engine |
@@ -397,6 +335,7 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_radio.md](fo4_radio.md) | Radio |
 | [fo4_pipboy_tabs.md](fo4_pipboy_tabs.md) | The Pip-Boy tabs |
 | [fo4_look.md](fo4_look.md) | Grass, lighting and color |
+| [fo4_terrain_lod_plan.md](fo4_terrain_lod_plan.md) | Distant land built from the land itself |
 | [fo4_casino_plan.md](fo4_casino_plan.md) | The casino games and Caravan |
 | [fo4_level_up_plan.md](fo4_level_up_plan.md) | Our own level-up menu |
 | [fo4_crafting_plan.md](fo4_crafting_plan.md) | Crafting |
@@ -452,5 +391,6 @@ Research: [Fallout 4 as the target](research/fo4_target.md),
 [open frameworks and tools survey](research/fo4_open_landscape.md),
 [CommonLibF4 forks](research/commonlibf4_forks.md),
 [terrain and object LOD](research/fo4_lod_research.md),
+[graphics options](research/graphics_options.md),
 [NifSkope Wild Wasteland Edition against Elric](research/nifskope_wwe_test.md),
 [nv-rs as the FNV timeline recorder](research/nv_rs.md).

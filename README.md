@@ -63,7 +63,8 @@ same steps, but none has been tested yet.
 
 Known problems are listed in the
 [roadmap](docs/fork/ROADMAP.md#known-bugs); where play
-differs from the original games is in [fo4_drift.md](docs/fork/fo4_drift.md).
+differs from the original games is in [fo4_drift.md](docs/fork/fo4_drift.md). What is
+planned next is in the [planned features](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues?q=is%3Aissue+is%3Aopen+label%3Astatus%3Aplanned).
 
 ---
 
