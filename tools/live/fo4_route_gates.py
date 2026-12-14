@@ -140,18 +140,25 @@ class Gates:
 #  Writing
 # ---------------------------------------------------------------------------
 
+def set_variable(quest: str, name: str, value) -> list:
+    """Console lines setting a quest variable: its script's property, then its global.
+    See: docs/fork/fo4_test_layers_plan.md#quest-variable-fallback
+    """
+    return ['setpqv %s%s %s %s' % (RECORD_PREFIX, quest, name, value), 'set %s to %s' % (MIRROR % (quest, name), value)]
+
+
 def raising(game: str, gate: dict) -> tuple:
-    """(the condition that `gate` holds, the console line making it) for a stage, item or variable gate."""
+    """(the condition that `gate` holds, the console lines making it) for a stage, item or variable gate."""
     quest = RECORD_PREFIX + gate.get('quest', '')
     if gate['test'] == 'item':
         own = int(gate['base'], 16) >= ENGINE_FORMS
         ref = '{%s:%s}' % (game, gate['base']) if own else gate['base']
-        return 'player.GetItemCount %s >= %d' % (ref, gate['least']), 'player.additem %s %d' % (ref, gate['least'])
+        return 'player.GetItemCount %s >= %d' % (ref, gate['least']), ['player.additem %s %d' % (ref, gate['least'])]
     if gate['test'] == 'variable':
-        mirror = MIRROR % (gate['quest'], gate['name'])
-        return 'GetGlobalValue %s >= %d' % (mirror, gate['least']), 'set %s to %d' % (mirror, gate['least'])
+        return ('GetGlobalValue %s >= %d' % (MIRROR % (gate['quest'], gate['name']), gate['least']),
+                set_variable(gate['quest'], gate['name'], gate['least']))
     held = 'GetStage %s >= %d' if gate['test'] == 'stage' else 'GetStageDone %s %d == 1'
-    return held % (quest, gate['set']), 'setstage %s %d' % (quest, gate['set'])
+    return held % (quest, gate['set']), ['setstage %s %d' % (quest, gate['set'])]
 
 
 def set_up(game: str, gates: list, own: str, stage: float, later: frozenset = frozenset()) -> list:
@@ -169,7 +176,8 @@ def set_up(game: str, gates: list, own: str, stage: float, later: frozenset = fr
                 continue
             staged |= {quest} if gate['test'] == 'stage' else set()
         if gate['test'] not in ('skill', 'cell'):
-            steps['unless %s | check run %s' % raising(game, gate)] = True
+            held, lines = raising(game, gate)
+            steps.update(dict.fromkeys('unless %s | check run %s' % (held, line) for line in lines))
     return list(steps) + ['run player.setav %s %d' % pair for pair in skills.items()]
 
 

@@ -25,6 +25,7 @@ unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_Sarah
 unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check heard 60 Sentinel Lyons 0002E2AD | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check bye | FNV_MQ11 stage 25: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ11 25 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | FNV_MQ11 stage 25: the route
+unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check run setpqv FNV_MQ11 SarahMoreTime 1 | FNV_MQ11 stage 25: the route
 unless GetStageDone FNV_MQ11 25 == 1 | unless GetGlobalValue TES4QVar_MQ11_SarahMoreTime == 1 | check run set TES4QVar_MQ11_SarahMoreTime to 1 | FNV_MQ11 stage 25: the route
 unless GetStageDone FNV_MQ11 25 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
 unless GetStageDone FNV_MQ11 25 == 1 | check wait 5 | FNV_MQ11 stage 25: talk 2 with Sentinel Lyons
@@ -71,10 +72,13 @@ unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code 
 unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check heard 60 Sentinel Lyons 0003781F,00037810,00037816 | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check bye | FNV_MQ11 stage 60: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ11 60 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_Code == 3 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check run setpqv FNV_MQ11 Code 3 | FNV_MQ11 stage 60: the route
 unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check run set TES4QVar_MQ11_Code to 3 | FNV_MQ11 stage 60: the route
 unless GetStageDone FNV_MQ11 60 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_Code == 2 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 2 | check run setpqv FNV_MQ11 Code 2 | FNV_MQ11 stage 60: the route
 unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 2 | check run set TES4QVar_MQ11_Code to 2 | FNV_MQ11 stage 60: the route
 unless GetStageDone FNV_MQ11 60 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_Code == 1 | FNV_MQ11 stage 60: the route
+unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check run setpqv FNV_MQ11 Code 1 | FNV_MQ11 stage 60: the route
 unless GetStageDone FNV_MQ11 60 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 1 | check run set TES4QVar_MQ11_Code to 1 | FNV_MQ11 stage 60: the route
 unless GetStageDone FNV_MQ11 60 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
 unless GetStageDone FNV_MQ11 60 == 1 | check wait 5 | FNV_MQ11 stage 60: talk 2 with Sentinel Lyons
@@ -100,6 +104,7 @@ unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code 
 unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check heard 60 Sentinel Lyons 0003781F,00037810 | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check bye | FNV_MQ11 stage 61: talk 1 with Sentinel Lyons
 unless GetStageDone FNV_MQ11 61 == 1 | check until 10 GetGlobalValue TES4QVar_MQ11_Code == 3 | FNV_MQ11 stage 61: the route
+unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check run setpqv FNV_MQ11 Code 3 | FNV_MQ11 stage 61: the route
 unless GetStageDone FNV_MQ11 61 == 1 | unless GetGlobalValue TES4QVar_MQ11_Code == 3 | check run set TES4QVar_MQ11_Code to 3 | FNV_MQ11 stage 61: the route
 unless GetStageDone FNV_MQ11 61 == 1 | check run player.moveto {Fallout3.esm:0001D44F} | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons
 unless GetStageDone FNV_MQ11 61 == 1 | check wait 5 | FNV_MQ11 stage 61: talk 2 with Sentinel Lyons

@@ -10,6 +10,7 @@ check errors | FNV_MS06 start
 # stage 5 route talk: info 00027F86
 # stage 5 else talk: info 00027F91
 unless GetStageDone FNV_MS06 5 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_Picture == 0 | FNV_MS06 stage 5: the route
+unless GetStageDone FNV_MS06 5 == 1 | unless GetGlobalValue TES4QVar_MS06_Picture == 0 | check run setpqv FNV_MS06 Picture 0 | FNV_MS06 stage 5: the route
 unless GetStageDone FNV_MS06 5 == 1 | unless GetGlobalValue TES4QVar_MS06_Picture == 0 | check run set TES4QVar_MS06_Picture to 0 | FNV_MS06 stage 5: the route
 unless GetStageDone FNV_MS06 5 == 1 | check run player.moveto {Fallout3.esm:000278E0} | FNV_MS06 stage 5: talk 1 with Caleb Smith
 unless GetStageDone FNV_MS06 5 == 1 | check wait 5 | FNV_MS06 stage 5: talk 1 with Caleb Smith
@@ -47,8 +48,10 @@ unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSo
 unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check heard 60 Silas 00028ED3 | FNV_MS06 stage 12: talk 1 with Silas
 unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check bye | FNV_MS06 stage 12: talk 1 with Silas
 unless GetStageDone FNV_MS06 12 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | FNV_MS06 stage 12: the route
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | check run setpqv FNV_MS06 HannibalAsked 0 | FNV_MS06 stage 12: the route
 unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | check run set TES4QVar_MS06_HannibalAsked to 0 | FNV_MS06 stage 12: the route
 unless GetStageDone FNV_MS06 12 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | FNV_MS06 stage 12: the route
+unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check run setpqv FNV_MS06 MetSoldiers 1 | FNV_MS06 stage 12: the route
 unless GetStageDone FNV_MS06 12 == 1 | unless GetGlobalValue TES4QVar_MS06_MetSoldiers == 1 | check run set TES4QVar_MS06_MetSoldiers to 1 | FNV_MS06 stage 12: the route
 unless GetStageDone FNV_MS06 12 == 1 | check run player.moveto {Fallout3.esm:000239DD} | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
 unless GetStageDone FNV_MS06 12 == 1 | check wait 5 | FNV_MS06 stage 12: talk 2 with Hannibal Hamlin
@@ -64,6 +67,7 @@ check until 10 GetStageDone FNV_MS06 12 == 1 | FNV_MS06 stage 12
 check errors | FNV_MS06 stage 12
 # stage 15 route talk: info 00027F85
 unless GetStageDone FNV_MS06 15 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | FNV_MS06 stage 15: the route
+unless GetStageDone FNV_MS06 15 == 1 | unless GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | check run setpqv FNV_MS06 HannibalAsked 0 | FNV_MS06 stage 15: the route
 unless GetStageDone FNV_MS06 15 == 1 | unless GetGlobalValue TES4QVar_MS06_HannibalAsked == 0 | check run set TES4QVar_MS06_HannibalAsked to 0 | FNV_MS06 stage 15: the route
 unless GetStageDone FNV_MS06 15 == 1 | check run player.moveto {Fallout3.esm:000239DD} | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
 unless GetStageDone FNV_MS06 15 == 1 | check wait 5 | FNV_MS06 stage 15: talk 1 with Hannibal Hamlin
@@ -94,6 +98,7 @@ check errors | FNV_MS06 stage 25
 # stage 30 else talk: info 00028ECF
 # stage 30 else talk: info 0005CBC1
 unless GetStageDone FNV_MS06 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | FNV_MS06 stage 30: the route
+unless GetStageDone FNV_MS06 30 == 1 | unless GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | check run setpqv FNV_MS06 SlaversDead 99 | FNV_MS06 stage 30: the route
 unless GetStageDone FNV_MS06 30 == 1 | unless GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | check run set TES4QVar_MS06_SlaversDead to 99 | FNV_MS06 stage 30: the route
 unless GetStageDone FNV_MS06 30 == 1 | check run player.moveto {Fallout3.esm:000239DD} | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
 unless GetStageDone FNV_MS06 30 == 1 | check wait 5 | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
@@ -110,8 +115,10 @@ check errors | FNV_MS06 stage 30
 # stage 50 route talk: info 00028EC0
 # stage 50 else talk: info 0002DD01
 # stage 50 else talk: info 0005CBB7
+unless GetStageDone FNV_MS06 50 == 1 | unless GetGlobalValue TES4QVar_MS06_FindHannibal >= 1 | check run setpqv FNV_MS06 FindHannibal 1 | FNV_MS06 stage 50: the route
 unless GetStageDone FNV_MS06 50 == 1 | unless GetGlobalValue TES4QVar_MS06_FindHannibal >= 1 | check run set TES4QVar_MS06_FindHannibal to 1 | FNV_MS06 stage 50: the route
 unless GetStageDone FNV_MS06 50 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | FNV_MS06 stage 50: the route
+unless GetStageDone FNV_MS06 50 == 1 | unless GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | check run setpqv FNV_MS06 WalkerTrust 0 | FNV_MS06 stage 50: the route
 unless GetStageDone FNV_MS06 50 == 1 | unless GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | check run set TES4QVar_MS06_WalkerTrust to 0 | FNV_MS06 stage 50: the route
 unless GetStageDone FNV_MS06 50 == 1 | check run player.moveto {Fallout3.esm:00027FBA} | FNV_MS06 stage 50: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 50 == 1 | check wait 5 | FNV_MS06 stage 50: talk 1 with Leroy Walker
@@ -149,10 +156,13 @@ check errors | FNV_MS06 stages set again
 # stage 110 route talk: info 0002418D
 # stage 110 else talk: info 0002A7DF
 # stage 110 else talk: info 0002DD01
+unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_FindHannibal >= 1 | check run setpqv FNV_MS06 FindHannibal 1 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_FindHannibal >= 1 | check run set TES4QVar_MS06_FindHannibal to 1 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_TempleBetrayed == 3 | FNV_MS06 stage 110: the route
+unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_TempleBetrayed == 3 | check run setpqv FNV_MS06 TempleBetrayed 3 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_TempleBetrayed == 3 | check run set TES4QVar_MS06_TempleBetrayed to 3 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | FNV_MS06 stage 110: the route
+unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | check run setpqv FNV_MS06 WalkerTrust 0 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | check run set TES4QVar_MS06_WalkerTrust to 0 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | check run player.moveto {Fallout3.esm:00027FBA} | FNV_MS06 stage 110: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 110 == 1 | check wait 5 | FNV_MS06 stage 110: talk 1 with Leroy Walker

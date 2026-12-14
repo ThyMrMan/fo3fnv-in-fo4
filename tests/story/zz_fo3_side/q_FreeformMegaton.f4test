@@ -9,6 +9,7 @@ check until 10 GetQuestRunning FNV_FreeformMegaton == 1 | FNV_FreeformMegaton st
 check errors | FNV_FreeformMegaton start
 # stage 100 route talk: info 00038986
 unless GetStageDone FNV_FreeformMegaton 100 == 1 | check until 10 GetGlobalValue TES4QVar_FreeformMegaton_AllPipesRepaired == 1 | FNV_FreeformMegaton stage 100: the route
+unless GetStageDone FNV_FreeformMegaton 100 == 1 | unless GetGlobalValue TES4QVar_FreeformMegaton_AllPipesRepaired == 1 | check run setpqv FNV_FreeformMegaton AllPipesRepaired 1 | FNV_FreeformMegaton stage 100: the route
 unless GetStageDone FNV_FreeformMegaton 100 == 1 | unless GetGlobalValue TES4QVar_FreeformMegaton_AllPipesRepaired == 1 | check run set TES4QVar_FreeformMegaton_AllPipesRepaired to 1 | FNV_FreeformMegaton stage 100: the route
 unless GetStageDone FNV_FreeformMegaton 100 == 1 | check run player.moveto {Fallout3.esm:00003B59} | FNV_FreeformMegaton stage 100: talk 1 with Walter
 unless GetStageDone FNV_FreeformMegaton 100 == 1 | check wait 5 | FNV_FreeformMegaton stage 100: talk 1 with Walter

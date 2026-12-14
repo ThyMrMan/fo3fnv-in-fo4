@@ -14,8 +14,10 @@ check errors | FNV_DLC04FF04 stage 50
 unless GetStageDone FNV_DLC04FF04 100 == 1 | check run player.setav TES4Speech 100 | FNV_DLC04FF04 stage 100: the route
 unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_fetchTeddy == 2 | check run player.additem {PointLookout.esm:01008868} 1 | FNV_DLC04FF04 stage 100: the route
 unless GetStageDone FNV_DLC04FF04 100 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_movedIn == 1 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_movedIn == 1 | check run setpqv FNV_DLC04FF04 movedIn 1 | FNV_DLC04FF04 stage 100: the route
 unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_movedIn == 1 | check run set TES4QVar_DLC04FF04_movedIn to 1 | FNV_DLC04FF04 stage 100: the route
 unless GetStageDone FNV_DLC04FF04 100 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_fetchTeddy == 2 | FNV_DLC04FF04 stage 100: the route
+unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_fetchTeddy == 2 | check run setpqv FNV_DLC04FF04 fetchTeddy 2 | FNV_DLC04FF04 stage 100: the route
 unless GetStageDone FNV_DLC04FF04 100 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_fetchTeddy == 2 | check run set TES4QVar_DLC04FF04_fetchTeddy to 2 | FNV_DLC04FF04 stage 100: the route
 unless GetStageDone FNV_DLC04FF04 100 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 100: talk 1 with Kenny
 unless GetStageDone FNV_DLC04FF04 100 == 1 | check wait 5 | FNV_DLC04FF04 stage 100: talk 1 with Kenny
@@ -33,10 +35,13 @@ check errors | FNV_DLC04FF04 stage 100
 # stage 150 else talk: info 01010070
 # stage 150 else talk: info 01010071
 unless GetStageDone FNV_DLC04FF04 150 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run setpqv FNV_DLC04FF04 playingHideAndSeek 1 | FNV_DLC04FF04 stage 150: the route
 unless GetStageDone FNV_DLC04FF04 150 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run set TES4QVar_DLC04FF04_playingHideAndSeek to 1 | FNV_DLC04FF04 stage 150: the route
 unless GetStageDone FNV_DLC04FF04 150 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | check run setpqv FNV_DLC04FF04 playingTag 1 | FNV_DLC04FF04 stage 150: the route
 unless GetStageDone FNV_DLC04FF04 150 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | check run set TES4QVar_DLC04FF04_playingTag to 1 | FNV_DLC04FF04 stage 150: the route
 unless GetStageDone FNV_DLC04FF04 150 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | FNV_DLC04FF04 stage 150: the route
+unless GetStageDone FNV_DLC04FF04 150 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | check run setpqv FNV_DLC04FF04 whosIt 2 | FNV_DLC04FF04 stage 150: the route
 unless GetStageDone FNV_DLC04FF04 150 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | check run set TES4QVar_DLC04FF04_whosIt to 2 | FNV_DLC04FF04 stage 150: the route
 unless GetStageDone FNV_DLC04FF04 150 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 150: talk 1 with Kenny
 unless GetStageDone FNV_DLC04FF04 150 == 1 | check wait 5 | FNV_DLC04FF04 stage 150: talk 1 with Kenny
@@ -54,8 +59,10 @@ check errors | FNV_DLC04FF04 stage 150
 # stage 151 else talk: info 01010066
 # stage 151 else talk: info 01010067
 unless GetStageDone FNV_DLC04FF04 151 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | FNV_DLC04FF04 stage 151: the route
+unless GetStageDone FNV_DLC04FF04 151 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | check run setpqv FNV_DLC04FF04 playingTag 1 | FNV_DLC04FF04 stage 151: the route
 unless GetStageDone FNV_DLC04FF04 151 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingTag == 1 | check run set TES4QVar_DLC04FF04_playingTag to 1 | FNV_DLC04FF04 stage 151: the route
 unless GetStageDone FNV_DLC04FF04 151 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | FNV_DLC04FF04 stage 151: the route
+unless GetStageDone FNV_DLC04FF04 151 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | check run setpqv FNV_DLC04FF04 whosIt 2 | FNV_DLC04FF04 stage 151: the route
 unless GetStageDone FNV_DLC04FF04 151 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_whosIt == 2 | check run set TES4QVar_DLC04FF04_whosIt to 2 | FNV_DLC04FF04 stage 151: the route
 unless GetStageDone FNV_DLC04FF04 151 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 151: talk 1 with Kenny
 unless GetStageDone FNV_DLC04FF04 151 == 1 | check wait 5 | FNV_DLC04FF04 stage 151: talk 1 with Kenny
@@ -71,6 +78,7 @@ check until 10 GetStageDone FNV_DLC04FF04 151 == 1 | FNV_DLC04FF04 stage 151
 check errors | FNV_DLC04FF04 stage 151
 # stage 152 route talk: info 0100F913
 unless GetStageDone FNV_DLC04FF04 152 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | FNV_DLC04FF04 stage 152: the route
+unless GetStageDone FNV_DLC04FF04 152 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run setpqv FNV_DLC04FF04 playingHideAndSeek 1 | FNV_DLC04FF04 stage 152: the route
 unless GetStageDone FNV_DLC04FF04 152 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run set TES4QVar_DLC04FF04_playingHideAndSeek to 1 | FNV_DLC04FF04 stage 152: the route
 unless GetStageDone FNV_DLC04FF04 152 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 152: talk 1 with Kenny
 unless GetStageDone FNV_DLC04FF04 152 == 1 | check wait 5 | FNV_DLC04FF04 stage 152: talk 1 with Kenny
@@ -91,6 +99,7 @@ check until 10 GetStageDone FNV_DLC04FF04 160 == 1 | FNV_DLC04FF04 stage 160
 check errors | FNV_DLC04FF04 stage 160
 # stage 161 route talk: info 0100F917
 unless GetStageDone FNV_DLC04FF04 161 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | FNV_DLC04FF04 stage 161: the route
+unless GetStageDone FNV_DLC04FF04 161 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run setpqv FNV_DLC04FF04 playingHideAndSeek 1 | FNV_DLC04FF04 stage 161: the route
 unless GetStageDone FNV_DLC04FF04 161 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run set TES4QVar_DLC04FF04_playingHideAndSeek to 1 | FNV_DLC04FF04 stage 161: the route
 unless GetStageDone FNV_DLC04FF04 161 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 161: talk 1 with Kenny
 unless GetStageDone FNV_DLC04FF04 161 == 1 | check wait 5 | FNV_DLC04FF04 stage 161: talk 1 with Kenny
@@ -108,8 +117,10 @@ check errors | FNV_DLC04FF04 stage 161
 # stage 162 else talk: info 0101006B
 # stage 162 else talk: info 0101006C
 unless GetStageDone FNV_DLC04FF04 162 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | FNV_DLC04FF04 stage 162: the route
+unless GetStageDone FNV_DLC04FF04 162 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run setpqv FNV_DLC04FF04 playingHideAndSeek 1 | FNV_DLC04FF04 stage 162: the route
 unless GetStageDone FNV_DLC04FF04 162 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_playingHideAndSeek == 1 | check run set TES4QVar_DLC04FF04_playingHideAndSeek to 1 | FNV_DLC04FF04 stage 162: the route
 unless GetStageDone FNV_DLC04FF04 162 == 1 | check until 10 GetGlobalValue TES4QVar_DLC04FF04_whosSeeking == 2 | FNV_DLC04FF04 stage 162: the route
+unless GetStageDone FNV_DLC04FF04 162 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_whosSeeking == 2 | check run setpqv FNV_DLC04FF04 whosSeeking 2 | FNV_DLC04FF04 stage 162: the route
 unless GetStageDone FNV_DLC04FF04 162 == 1 | unless GetGlobalValue TES4QVar_DLC04FF04_whosSeeking == 2 | check run set TES4QVar_DLC04FF04_whosSeeking to 2 | FNV_DLC04FF04 stage 162: the route
 unless GetStageDone FNV_DLC04FF04 162 == 1 | check run player.moveto {PointLookout.esm:0100818C} | FNV_DLC04FF04 stage 162: talk 1 with Kenny
 unless GetStageDone FNV_DLC04FF04 162 == 1 | check wait 5 | FNV_DLC04FF04 stage 162: talk 1 with Kenny

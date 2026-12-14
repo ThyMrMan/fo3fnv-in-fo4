@@ -33,6 +33,7 @@ check errors | FNV_MS16 stage 20
 # stage 30 else talk: info 0002FA57
 unless GetStageDone FNV_MS16 30 == 1 | unless GetStage FNV_MS16 >= 20 | check run setstage FNV_MS16 20 | FNV_MS16 stage 30: the route
 unless GetStageDone FNV_MS16 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_GomezGreet == 0 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | unless GetGlobalValue TES4QVar_MS16_GomezGreet == 0 | check run setpqv FNV_MS16 GomezGreet 0 | FNV_MS16 stage 30: the route
 unless GetStageDone FNV_MS16 30 == 1 | unless GetGlobalValue TES4QVar_MS16_GomezGreet == 0 | check run set TES4QVar_MS16_GomezGreet to 0 | FNV_MS16 stage 30: the route
 unless GetStageDone FNV_MS16 30 == 1 | check run player.moveto {Fallout3.esm:0003A901} | FNV_MS16 stage 30: talk 1 with Officer Gomez
 unless GetStageDone FNV_MS16 30 == 1 | check wait 5 | FNV_MS16 stage 30: talk 1 with Officer Gomez
@@ -58,6 +59,7 @@ check errors | FNV_MS16 stage 30
 # stage 40 else talk: info 000C09BE
 # stage 40 else talk: info 00024818
 unless GetStageDone FNV_MS16 40 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 40: the route
+unless GetStageDone FNV_MS16 40 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run setpqv FNV_MS16 AllenOverseer 0 | FNV_MS16 stage 40: the route
 unless GetStageDone FNV_MS16 40 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 40: the route
 unless GetStageDone FNV_MS16 40 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 40: talk 1 with Amata
 unless GetStageDone FNV_MS16 40 == 1 | check wait 5 | FNV_MS16 stage 40: talk 1 with Amata
@@ -112,6 +114,7 @@ check errors | FNV_MS16 stage 80
 # stage 90 else talk: info 000C09B2
 # stage 90 else talk: info 00024839
 unless GetStageDone FNV_MS16 90 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 90: the route
+unless GetStageDone FNV_MS16 90 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run setpqv FNV_MS16 AllenOverseer 0 | FNV_MS16 stage 90: the route
 unless GetStageDone FNV_MS16 90 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 90: the route
 unless GetStageDone FNV_MS16 90 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 90: talk 1 with Amata
 unless GetStageDone FNV_MS16 90 == 1 | check wait 5 | FNV_MS16 stage 90: talk 1 with Amata
@@ -178,6 +181,7 @@ check errors | FNV_MS16 stages set again
 # stage 160 else talk: info 0002E3CD
 unless GetStageDone FNV_MS16 160 == 1 | check run player.setav TES4Speech 100 | FNV_MS16 stage 160: the route
 unless GetStageDone FNV_MS16 160 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run setpqv FNV_MS16 AllenOverseer 0 | FNV_MS16 stage 160: the route
 unless GetStageDone FNV_MS16 160 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 160: the route
 unless GetStageDone FNV_MS16 160 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 160: talk 1 with Amata
 unless GetStageDone FNV_MS16 160 == 1 | check wait 5 | FNV_MS16 stage 160: talk 1 with Amata
@@ -197,6 +201,7 @@ check errors | FNV_MS16 stage 160
 unless GetStageDone FNV_MS16 190 == 1 | unless GetStage FNV_MS16 >= 160 | check run setstage FNV_MS16 160 | FNV_MS16 stage 190: the route
 unless GetStageDone FNV_MS16 190 == 1 | unless GetStage FNV_MQ06 >= 20 | check run setstage FNV_MQ06 20 | FNV_MS16 stage 190: the route
 unless GetStageDone FNV_MS16 190 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AmataKilled == 0 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | unless GetGlobalValue TES4QVar_MS16_AmataKilled == 0 | check run setpqv FNV_MS16 AmataKilled 0 | FNV_MS16 stage 190: the route
 unless GetStageDone FNV_MS16 190 == 1 | unless GetGlobalValue TES4QVar_MS16_AmataKilled == 0 | check run set TES4QVar_MS16_AmataKilled to 0 | FNV_MS16 stage 190: the route
 unless GetStageDone FNV_MS16 190 == 1 | check run player.moveto {Fallout3.esm:0002D4BC} | FNV_MS16 stage 190: talk 1 with The Overseer
 unless GetStageDone FNV_MS16 190 == 1 | check wait 5 | FNV_MS16 stage 190: talk 1 with The Overseer

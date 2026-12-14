@@ -14,7 +14,7 @@ import math
 import re
 from itertools import zip_longest
 
-from tools.live.fo4_route_gates import set_up
+from tools.live.fo4_route_gates import set_up, set_variable
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
 from tools.validate.preflight.quest_source import VARIABLE
 
@@ -278,9 +278,10 @@ def need_steps(tries: list) -> list:
     for need in found.values():
         how, quest, index = need.split()[:3]
         done = need_done(need)
-        unset = 'unless %s | check run ' % done
-        objective = [unset + 'setobjective%s %s%s %s 1' % (how, RECORD_PREFIX, quest, index)] * (how != VARIABLE)
-        steps += ['until %d %s' % (DONE_SECONDS, done)] + objective + [unset + 'set %s to %s' % tuple(done.split()[1::2])]
+        mirror, value = done.split()[1::2]
+        lines = (set_variable(quest, index, value) if how == VARIABLE else
+                 ['setobjective%s %s%s %s 1' % (how, RECORD_PREFIX, quest, index), 'set %s to %s' % (mirror, value)])
+        steps += ['until %d %s' % (DONE_SECONDS, done)] + ['unless %s | check run %s' % (done, line) for line in lines]
     return steps
 
 

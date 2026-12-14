@@ -45,6 +45,7 @@ unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_Moria
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check heard 60 Colin Moriarty 000221AC | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 1 | check bye | FNV_MQ01 stage 40: talk 1 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | check until 10 GetGlobalValue TES4QVar_MQ01_MoriartyDad == 0 | FNV_MQ01 stage 40: the route
+unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 0 | check run setpqv FNV_MQ01 MoriartyDad 0 | FNV_MQ01 stage 40: the route
 unless GetStageDone FNV_MQ01 40 == 1 | unless GetGlobalValue TES4QVar_MQ01_MoriartyDad == 0 | check run set TES4QVar_MQ01_MoriartyDad to 0 | FNV_MQ01 stage 40: the route
 unless GetStageDone FNV_MQ01 40 == 1 | check run player.moveto {Fallout3.esm:00003B3C} | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
 unless GetStageDone FNV_MQ01 40 == 1 | check wait 5 | FNV_MQ01 stage 40: talk 2 with Colin Moriarty
@@ -147,6 +148,7 @@ check until 10 GetStageDone FNV_MQ01 90 == 1 | FNV_MQ01 stage 90
 check errors | FNV_MQ01 stage 90
 # stage 95 route talk: info 0001F14C
 unless GetStageDone FNV_MQ01 95 == 1 | check until 10 GetGlobalValue TES4QVar_MQ01_LPSceneC1 == 7 | FNV_MQ01 stage 95: the route
+unless GetStageDone FNV_MQ01 95 == 1 | unless GetGlobalValue TES4QVar_MQ01_LPSceneC1 == 7 | check run setpqv FNV_MQ01 LPSceneC1 7 | FNV_MQ01 stage 95: the route
 unless GetStageDone FNV_MQ01 95 == 1 | unless GetGlobalValue TES4QVar_MQ01_LPSceneC1 == 7 | check run set TES4QVar_MQ01_LPSceneC1 to 7 | FNV_MQ01 stage 95: the route
 unless GetStageDone FNV_MQ01 95 == 1 | check run player.moveto {Fallout3.esm:0002029C} | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
 unless GetStageDone FNV_MQ01 95 == 1 | check wait 5 | FNV_MQ01 stage 95: talk 1 with Brotherhood of Steel Paladin
@@ -262,8 +264,10 @@ unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bail
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check heard 60 Three Dog 0002417F | FNV_MQ01 stage 175: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check bye | FNV_MQ01 stage 175: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | check until 10 GetGlobalValue TES4QVar_MQ01_Bailout == 1 | FNV_MQ01 stage 175: the route
+unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check run setpqv FNV_MQ01 Bailout 1 | FNV_MQ01 stage 175: the route
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_MQ01_Bailout == 1 | check run set TES4QVar_MQ01_Bailout to 1 | FNV_MQ01 stage 175: the route
 unless GetStageDone FNV_MQ01 175 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueGNR_Complete == 0 | FNV_MQ01 stage 175: the route
+unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_Complete == 0 | check run setpqv FNV_DialogueGNR Complete 0 | FNV_MQ01 stage 175: the route
 unless GetStageDone FNV_MQ01 175 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_Complete == 0 | check run set TES4QVar_DialogueGNR_Complete to 0 | FNV_MQ01 stage 175: the route
 unless GetStageDone FNV_MQ01 175 == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ01 stage 175: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 175 == 1 | check wait 5 | FNV_MQ01 stage 175: talk 2 with Three Dog
@@ -331,8 +335,10 @@ unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueG
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check heard 60 Three Dog 0003E5BF | FNV_MQ01 stage 200: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check bye | FNV_MQ01 stage 200: talk 1 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | FNV_MQ01 stage 200: the route
+unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check run setpqv FNV_DialogueGNR QuestDecide 1 | FNV_MQ01 stage 200: the route
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_QuestDecide == 1 | check run set TES4QVar_DialogueGNR_QuestDecide to 1 | FNV_MQ01 stage 200: the route
 unless GetStageDone FNV_MQ01 200 == 1 | check until 10 GetGlobalValue TES4QVar_DialogueGNR_Complete == 0 | FNV_MQ01 stage 200: the route
+unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_Complete == 0 | check run setpqv FNV_DialogueGNR Complete 0 | FNV_MQ01 stage 200: the route
 unless GetStageDone FNV_MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DialogueGNR_Complete == 0 | check run set TES4QVar_DialogueGNR_Complete to 0 | FNV_MQ01 stage 200: the route
 unless GetStageDone FNV_MQ01 200 == 1 | check run player.moveto {Fallout3.esm:00023943} | FNV_MQ01 stage 200: talk 2 with Three Dog
 unless GetStageDone FNV_MQ01 200 == 1 | check wait 5 | FNV_MQ01 stage 200: talk 2 with Three Dog

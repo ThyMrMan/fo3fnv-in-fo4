@@ -99,6 +99,7 @@ check until 10 GetStageDone FNV_DLC04MQ01 190 == 1 | FNV_DLC04MQ01 stage 190
 check errors | FNV_DLC04MQ01 stage 190
 # stage 200 route talk: info 01008446
 # stage 200 else talk: info 0100844F
+unless GetStageDone FNV_DLC04MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ01_NadineSearch >= 1 | check run setpqv FNV_DLC04MQ01 NadineSearch 1 | FNV_DLC04MQ01 stage 200: the route
 unless GetStageDone FNV_DLC04MQ01 200 == 1 | unless GetGlobalValue TES4QVar_DLC04MQ01_NadineSearch >= 1 | check run set TES4QVar_DLC04MQ01_NadineSearch to 1 | FNV_DLC04MQ01 stage 200: the route
 unless GetStageDone FNV_DLC04MQ01 200 == 1 | unless GetStage FNV_DLC04MQ01 >= 190 | check run setstage FNV_DLC04MQ01 190 | FNV_DLC04MQ01 stage 200: the route
 unless GetStageDone FNV_DLC04MQ01 200 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ01 stage 200: talk 1 with Desmond

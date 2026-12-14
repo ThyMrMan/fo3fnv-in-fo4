@@ -34,6 +34,7 @@ unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03W
 unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check heard 60 Officer Lepelletier 01003B30 | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check bye | FNV_DLC03WQ01 stage 2: talk 1 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 2 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | FNV_DLC03WQ01 stage 2: the route
+unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check run setpqv FNV_DLC03WQ01 LepelletierUpset 3 | FNV_DLC03WQ01 stage 2: the route
 unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ01_LepelletierUpset == 3 | check run set TES4QVar_DLC03WQ01_LepelletierUpset to 3 | FNV_DLC03WQ01 stage 2: the route
 unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
 unless GetStageDone FNV_DLC03WQ01 2 == 1 | unless {BrokenSteel.esm:01003B53}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ01 stage 2: talk 2 with Officer Lepelletier
