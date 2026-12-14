@@ -3689,8 +3689,9 @@ games' names do not change
 
 **Issue:** [#87](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/87)
 
-**Case:** Fallout 3 test games started without loading a save; e.g.
-`zz_fo3_pointlookout`, run 2026-12-13
+**Case:** Fallout 3 test games started without loading a save; e.g. the
+start-up check (`coc QASmoke`) before `zz_fo3_pointlookout`, 2026-12-13. The
+run itself loaded a save and was clean
 
 **What differs:** In some new Fallout 3 games a few quests never get their
 scripts: "Property … cannot be bound because FNV_FollowersHireFawkes (…) is not
