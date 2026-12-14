@@ -11,7 +11,7 @@ from pathlib import Path
 from fo4_import import cleanroom, crit_meter
 from fo4_import import dialogue_menu as menu_links
 from fo4_import import level_up as level_up_menu, pipboy_overlay
-from fo4_import.base import translations
+from fo4_import.base import plugin_ini, translations
 from fo4_import.classic_look import CLASSIC_FOLDER
 from fo4_import.base.ba2_pack import pack_main, pack_textures, prune_staging, sound_root, stage_loose_sounds
 from fo4_import.base.bink import write_movies
@@ -290,6 +290,7 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
         builder.counts['critical meter files installed (hidden)'] = crit_meter.install(data_dir)
         builder.counts['level-up menu files installed (Cleanroom UI)'] = level_up_menu.install(data_dir)
         builder.counts['menu translation files installed'] = translations.install(data_dir)
+        builder.counts['engine settings installed (INI)'] = plugin_ini.install(data_dir)
         builder.counts['HUD host files installed (Cleanroom UI)'] = len(cleanroom.install(data_dir,
                                                                                             cleanroom.HUD_FILES))
 
