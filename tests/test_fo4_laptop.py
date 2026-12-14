@@ -15,15 +15,15 @@ def _files(root, names):
         path.write_text(name, encoding='utf-8')
 
 
-def test_send_sends_changed_and_removes_stale(tmp_path, monkeypatch):
-    """A file the test machine lacks or holds older is sent; one only it has, under a pushed folder, goes."""
+def test_send_sends_changed_then_removes_stale(tmp_path, monkeypatch):
+    """A file the test machine lacks or holds older is sent; then one only it has, under a pushed folder, goes."""
     _files(tmp_path, ['Mod/a.esm', 'Mod/b.ba2'])
     os.utime(tmp_path / 'Mod/a.esm', (2_000_000_000, 2_000_000_000))
-    asked, sent = [], []
+    steps, sent = [], []
 
     def fake_ask(_cfg, payload, *args):
         """The test machine: a.esm older there, b.ba2 the same, gone.txt only there."""
-        asked.append((args[0], payload))
+        steps.append((args[0], payload))
         same = L.stats(tmp_path, ['Mod/b.ba2'])['Mod/b.ba2']
         return {'Mod/a.esm': [9, 1], 'Mod/b.ba2': same, 'Mod/gone.txt': [1, 1]} if args[0] == 'stat' else 1
 
@@ -39,9 +39,10 @@ def test_send_sends_changed_and_removes_stale(tmp_path, monkeypatch):
 
     monkeypatch.setattr(L, 'ask', fake_ask)
     monkeypatch.setattr(L.subprocess, 'Popen', FakePopen)
-    monkeypatch.setattr(L.subprocess, 'run', lambda *a, **k: type('Done', (), {'returncode': 0})())
+    monkeypatch.setattr(L.subprocess, 'run',
+                        lambda *a, **k: steps.append(('unpack', [])) or type('Done', (), {'returncode': 0})())
     L.send({'host': 'h'}, tmp_path, 'D:\\mods', L.tree(tmp_path, ['Mod']), ('Mod',))
-    assert asked[1] == ('remove', ['Mod/gone.txt'])
+    assert steps[1:] == [('unpack', []), ('remove', ['Mod/gone.txt'])]
     assert sent == [['Mod/a.esm']]
 
 

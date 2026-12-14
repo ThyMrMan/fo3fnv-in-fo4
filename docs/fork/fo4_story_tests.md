@@ -214,6 +214,14 @@ laptop over SSH with `tools/live/fo4_laptop.py`:
   existed goes too. Nothing else is touched: the laptop's logs, saves,
   evidence and recordings were never pushed, so they are on no list. The
   removal is the mods' (`send`'s `stat` and `remove`).
+- <a id="push-order"></a>**A push sends first and removes last
+  (2026-12-14, #127).** The laptop's own checkout runs `stat` and `remove`.
+  Removing came first, so after the Skyrim pipeline went (728 files) the old
+  code deleted modules it still imports, then stopped at
+  `_navgrow_native.cp314-win_amd64.pyd` (access denied; no other process held
+  it). After that neither command could start, and no push could repair it.
+  Sending needs only the laptop's `tar`. If a checkout is ever left like that
+  again, `send(..., fresh=True)` sends all of it without asking.
 
 ### <a id="relaunch"></a>Runs that stop themselves (built 2026-11-30)
 

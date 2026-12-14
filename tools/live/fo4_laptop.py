@@ -139,14 +139,14 @@ def has_checkout(cfg: dict) -> bool:
 def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple = (), fresh: bool = False,
          earlier: list = ()) -> None:
     """Sends the `rels` under `local_root` that differ on the test machine (all of them when `fresh`),
-    and removes there what `prune` folders hold, and the `earlier` pushed files, that `rels` does not."""
+    then removes there what `prune` folders hold, and the `earlier` pushed files, that `rels` does not.
+    See: docs/fork/fo4_story_tests.md#push-order
+    """
     local = stats(local_root, rels)
     asked = {'files': list(local) + [r for r in earlier if r not in local], 'under': list(prune)}
     there = {} if fresh else ask(cfg, asked, 'stat', '--root', remote_root)
     changed = [r for r in local if r not in there or there[r][0] != local[r][0] or there[r][1] < local[r][1]]
     stale = [r for r in there if r not in local]
-    if stale:
-        ask(cfg, stale, 'remove', '--root', remote_root)
     if changed:
         listing = Path(os.environ.get('TEMP', '.')) / 'f3nv_push.txt'
         listing.write_text('\n'.join(changed) + '\n', encoding='utf-8')
@@ -157,6 +157,8 @@ def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple
         pack.stdout.close()
         if pack.wait() or unpack.returncode:
             raise SystemExit('sending %s failed' % local_root)
+    if stale:
+        ask(cfg, stale, 'remove', '--root', remote_root)
     size = sum(local[r][0] for r in changed)
     print('%s: %d sent (%.1f MB), %d removed, %d unchanged' % (
         local_root, len(changed), size / 2 ** 20, len(stale), len(local) - len(changed)))
