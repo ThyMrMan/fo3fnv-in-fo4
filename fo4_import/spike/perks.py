@@ -209,9 +209,10 @@ class Perks:
         """{FNV perk EditorID: first-rank FO4 perk}, for scripts' Perk properties."""
         return {r['EditorID']: self.ids[int(r['FormID'], 16)][0] for r in self.records if r.get('EditorID')}
 
-    def write(self, form_map: dict, script_vars: dict, gate_extras: bytes = b'') -> None:
+    def write(self, form_map: dict, script_vars: dict, gate_extras: bytes = b'', gate_vmad: bytes = b'') -> None:
         """Write every perk's rank records; their conditions see `form_map` and `script_vars` (conditions_of). The
-        skill gates perk also carries `gate_extras` (leveling's, entry ids from GATE_ENTRIES)."""
+        skill gates perk also carries `gate_extras` (lock_rules' and leveling's, entry ids from GATE_ENTRIES) and
+        `gate_vmad` (its Force Lock script's)."""
         self.forms, self.script_vars = form_map, script_vars
         for rec in self.records:
             ids = self.ids[int(rec['FormID'], 16)]
@@ -234,7 +235,7 @@ class Perks:
             if teammates:
                 self._companion_perk(rec, ids[0], teammates)
         self.builder.writer.add_record('PERK', pack_perk(self.gates, (GATES_EDID, '', ''), b'', GATES_DATA, 0,
-                                                         gate_effects(self.helper_index) + gate_extras))
+                                                         gate_effects(self.helper_index) + gate_extras, gate_vmad))
         for fnv in sorted(self.pending):
             self._ability(fnv, b'', '') or self._empty(fnv)
 

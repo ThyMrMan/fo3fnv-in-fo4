@@ -72,6 +72,17 @@ ActorValue Property Invisibility Auto Const
 {FO4's Invisibility, which its Chameleon and Invisibility effects both raise: a cloaked target's.}
 ActorValue Property VatsSeesCloaked Auto Const
 {Raised on the player by FNV's Enhanced Sensors (perk entry 0x45): no cloak multiplier.}
+ActorValue Property LockpickSkill Auto Const
+{The source game's Lockpick, Science and Sneak, which its lock, terminal and pickpocket rules read (F3NV_Locks.SetRules).}
+ActorValue Property ScienceSkill Auto Const
+ActorValue Property SneakSkill Auto Const
+Float Property PinBonus = 0.0 Auto Const
+{fLockpickBonusHealth: the seconds a bobby pin lasts per point of Lockpick (none in Fallout 3).}
+Bool Property HackKarma = False Auto Const
+{Fallout 3: starting to hack an owned terminal costs karma.}
+Float[] Property PickLockXP Auto Const
+{iXPRewardPickLock* and iXPRewardHackComputer*, Very Easy to Very Hard.}
+Float[] Property HackXP Auto Const
 Spell Property PlayerRules Auto Const
 {The source game's base health and run speed against Fallout 4's, as an ability.}
 Spell Property AttackSpeed Auto Const
@@ -252,12 +263,15 @@ Event OnPlayerSleepStop(Bool abInterrupted, ObjectReference akBed)
 EndEvent
 
 Function GivePerks(Actor akPlayer)
-  {The player's always-on perks (SkillGates, CombatRules) and ability (PlayerRules), given when this quest starts and on every load, so a save from before a perk existed gets it; and the source game's damage and flee rules handed to the F3NV plugin, which forgets them each session; then the level cap (SetLevelCap).}
+  {The player's always-on perks (SkillGates, CombatRules) and ability (PlayerRules), given when this quest starts and on every load, so a save from before a perk existed gets it; and the source game's damage, flee, V.A.T.S. and lock rules handed to the F3NV plugin, which forgets them each session; then the level cap (SetLevelCap).}
   If FleeBoostRadius >= 0.0 && F4SE.GetPluginVersion("F3NV") >= 6
     F3NV_Combat.SetFleeRules(FleeBoostRadius)
   EndIf
   If VatsMaxChance >= 0.0 && F4SE.GetPluginVersion("F3NV") >= 7
     F3NV_Combat.SetVatsRules(VatsMaxChance, VatsStealthMult, Invisibility, VatsSeesCloaked)
+  EndIf
+  If LockpickSkill && F4SE.GetPluginVersion("F3NV") >= 16
+    F3NV_Locks.SetRules(LockpickSkill, ScienceSkill, SneakSkill, PinBonus, HackKarma, PickLockXP, HackXP)
   EndIf
   If DamageThreshold
     F3NV_Damage.SetRules(MinDamage, MaxResist, DamageResist, DamageThreshold, EnergyResist)

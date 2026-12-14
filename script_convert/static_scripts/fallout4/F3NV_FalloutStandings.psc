@@ -480,6 +480,21 @@ Bool Function Theft(Form owner)
   Return !(EvilFactions.HasForm(owner) || EvilActors.HasForm(owner) || VeryEvilActors.HasForm(owner))
 EndFunction
 
+Function ChargeWronged()
+  {KarmaTheft for each one the player wronged (F3NV_Theft.Wronged) who is not evil: a lock picked or forced unseen, in FO3 a hack of an owned terminal begun, and each try at a pocket, caught or not. See: docs/fork/fo4_pipeline.md#steal-karma}
+  If F4SE.GetPluginVersion("F3NV") < 16
+    Return
+  EndIf
+  Form wronged = F3NV_Theft.Wronged()
+  While wronged
+    Actor picked = wronged as Actor
+    If picked && Alignment(picked) != EVIL && Alignment(picked) != VERY_EVIL || !picked && Theft(wronged)
+      ModKarma(KarmaTheft)
+    EndIf
+    wronged = F3NV_Theft.Wronged()
+  EndWhile
+EndFunction
+
 Function MenuChanged(Bool open)
   {The container menu opened or closed: a visit to a container ends.}
   If !open

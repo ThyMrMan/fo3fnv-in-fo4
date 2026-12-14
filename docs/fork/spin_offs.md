@@ -41,7 +41,10 @@ version 13, [doses](../reference/fallout_chems_radiation.md#monitor-no-sum)),
 fills it, plugin version 14,
 [the race](../reference/fallout_chems_radiation.md#perk-list-race)),
 `mine_xp.cpp` (XP for disarming a mine, plugin version 15,
-[the rule](../reference/fallout_explosives.md#disarm-xp)) and `runlog.cpp`
+[the rule](../reference/fallout_explosives.md#disarm-xp)), `locks.cpp`
+(lockpicking, hacking and pickpocketing by FO3/FNV's numbers, plugin
+version 16, [the rules](../reference/fallout_lock_hack_pickpocket.md#ours))
+and `runlog.cpp`
 (the [run archive](fo4_condition.md#run-archive)); the rest is Cleanroom
 UI's. The table below is the state before the move.
 

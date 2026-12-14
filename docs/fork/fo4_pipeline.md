@@ -1929,6 +1929,15 @@ and the FO4 build ports them; FO4 has all the events they need:
     matches (FO3 804, FNV 2,811). Megaton: 642 chargeable pickups and
     containers, all but 24 owned through their cell (Craterside Supply
     93, the Brass Lantern 84).
+  - <a id="wronged"></a>**Locks, hacks and pockets** (in code 2026-12-14,
+    not built or played; plugin version 16). `F3NV.dll` (`locks.cpp`)
+    notes whom the player wronged: the owner of a lock picked or forced
+    unseen, the owner of a terminal as its hack starts (FO3 only), and each
+    person whose pocket is picked, caught or not. As the lock, terminal or
+    container menu closes, `ChargeWronged` takes the notes
+    (`F3NV_Theft.Wronged`) and charges `KarmaTheft` for each that is not
+    evil and not the player's own
+    ([rules](../reference/fallout_lock_hack_pickpocket.md#ours)).
   - **Open**: an item the player drops and picks back up in an owned
     cell is charged to the cell's owner unless FO4 marks a dropped item
     the player's; neither game's drop was read.
@@ -5493,7 +5502,8 @@ could not be taken).
 <a id="lock-script"></a>**Skill gates and the lock script (built 2026-10-22; a locked
 terminal played 2026-11-05 and fixed below, not replayed; locks not played).** FNV opens a lock of level L (0 to 100) at Lockpick L and
 a terminal at Science L. FO4's lockpicking and hacking keep their own
-minigames; their tiers are held by the hidden `FNV_SkillGates` perk
+minigames, on the source's numbers since 2026-12-14
+([ours](../reference/fallout_lock_hack_pickpocket.md#ours)); their tiers are held by the hidden `FNV_SkillGates` perk
 ([fo4_perks.md](fo4_perks.md#skill-gates)): Advanced (50), Expert (75) and
 Master (100) open at the FNV skill of the same number, read live. That
 leaves two things FO4's tiers cannot say:
@@ -5547,15 +5557,19 @@ impossible"). The script stage mapped it to FO4's Bool `IsLocked()`, so
 CG04Script's `CG04OverseersTerminalREF.getLocked == 2` became `IsLocked() ==
 2`, true for the still-locked terminal, and at CG04 stage 0 the tutorial
 message "You are now locked out of the terminal" opened before the player
-had touched it. Now `GetLocked` is `TES4Polyfill.LockState(ref)`: 0, 1, or 2
-when locked above Master (FO4 levels 251 to 255; FO3/FNV write 255 Requires
-Key, copied through). Its FO4 row carries the `number` flag, so `== 1` and
-`== 0` stay comparisons instead of folding into a Bool. Scripts comparing
-with 2: FO3 1 (that tutorial line), FNV 5 (3 `== 2`, 2 `!= 2`).
+had touched it. Now `GetLocked` is `TES4Polyfill.LockState(ref)`. Its FO4 row
+carries the `number` flag, so `== 1` and `== 0` stay comparisons instead of
+folding into a Bool. Scripts comparing with 2: FO3 1 (that tutorial line),
+FNV 5 (3 `== 2`, 2 `!= 2`).
 
-Drift: FO4's hacking lockout is a short timer with no Papyrus read, so a
-terminal is never 2 for a failed hack; FO4 shows its own lockout screen,
-and the FO3 tutorial's lockout message does not appear.
+**What 2 means (corrected in code 2026-12-14, not built or played).** For a
+lock, 2 is its break count (0x59d010 asks the count, not the level), so a
+key-only door is 1. Only a terminal is 2 at the key-only level. Ours
+returned 2 for every key-only lock, which 19 checks of `== 1` or `!= 1` on
+doors read (FO3 6, FNV 4, Dead Money 6, Lonesome Road 1, Broken Steel 2).
+`F3NV.dll` counts a hacking lockout on the terminal's lock, as a broken
+lock is counted, so `IsLockBroken` answers both and the FO3 tutorial's
+lockout message appears again.
 
 <a id="message-buttons"></a>**Message box buttons keep their conditions (built 2026-11-05, not yet
 played).** The Bison Steve Hotel's broken elevator asks to be repaired

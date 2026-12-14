@@ -96,6 +96,7 @@ from fo4_import.base.vmad import quest_fragments
 from fo4_import.spike.quest_scope import QuestScope
 from fo4_import.spike.named_refs import enable_parents, named_markers
 from fo4_import.spike.condition_forms import condition_map
+from fo4_import.spike.lock_rules import force_lock
 from fo4_import.spike.locks import lock_vmad
 from fo4_import.spike.readiness import Readiness
 from fo4_import.spike.reputation import write_reputations
@@ -1402,9 +1403,11 @@ def _interior(builder: CellBuilder, export_dir: Path, cell: dict, vanilla: dict)
 
 @timed('perks and character')
 def _rules(builder: CellBuilder, export_dir: Path, data_dir: Path, out: Path) -> None:
-    """Perks, the character system (leveling's kill XP and cap on the skill gates perk) and the standings."""
+    """Perks, the character system (leveling's kill XP and cap, and Force Lock, on the skill gates perk) and the
+    standings."""
     builder.leveling = Leveling(builder, builder.combat.settings)
-    builder.perks.write(builder.forms, builder.say.script_vars, builder.leveling.effects(GATE_ENTRIES))
+    forced, vmad = force_lock(builder, GATE_ENTRIES, HELPER_INDEX)
+    builder.perks.write(builder.forms, builder.say.script_vars, forced + builder.leveling.effects(GATE_ENTRIES + 1), vmad)
     builder.equipment.write_enchantments()
     builder.consumables.addictions.write_spells()
     builder.scripts.write_gated_messages(builder.forms, builder.say.script_vars)
