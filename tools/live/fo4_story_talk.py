@@ -55,8 +55,10 @@ ENDED_SECONDS = 3
 STRAY = ('ContainerMenu',)
 #: What keeps a speaker from answering at all, and the console query telling it.
 ABSENT = (('dead', 'GetDead'), ('disabled', 'GetDisabled'))
-#: Console sentences of queries printing no `>> value` (IsInCombat, IsInDialogueWithPlayer, GetPCEnemyofFaction).
+#: Console sentences of queries printing no `>> value` (IsInCombat, IsSneaking, GetPCEnemyofFaction...).
 SENTENCES = ((' is not in combat', 0.0), (' is in combat', 1.0),
+             ('is not sneaking', 0.0), ('is sneaking', 1.0),
+             (' is NOT bleeding out', 0.0), (' is bleeding out', 1.0),
              (' is not in dialogue state', 0.0), (' is in dialogue state', 1.0),
              ('PC is not an enemy of this faction', 0.0), ('PC Is an Enemy of the faction', 1.0))
 #: What GetDetected prints: its answer (Fallout4.exe 0x59ba80) is yes when the sight or the sound value is above 0.
