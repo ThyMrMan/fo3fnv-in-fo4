@@ -150,13 +150,11 @@ def catch_up(quest: dict, earlier: list, before: set) -> list:
 
 
 def people(tries: list) -> tuple:
-    """({refs `tries` kill}, {refs they, and what they need, talk to or use})."""
-    killed, used = set(), set()
-    for kind, setter in route_steps.needed(tries) + tries:
-        refs = (setter.get('route') or {}).get('refs', [])
-        killed |= set(refs) if kind == 'kill' else set()
-        used |= set(refs[:1]) if kind in ('talk', 'activate') else set()
-    return killed, used
+    """({refs `tries` kill, by their route or a body count's gate}, {refs they, and what they need, talk to or use})."""
+    both = route_steps.needed(tries) + tries
+    killed = {ref for kind, setter in both if kind == 'kill' for ref in (setter.get('route') or {}).get('refs', [])}
+    killed |= {ref for gate in route_steps.tried_gates(both) for ref in gate.get('kill', ())}
+    return killed, route_steps.talked_to(both)
 
 
 def barred(quest: dict, entry: dict, before: set, killed: dict) -> set:

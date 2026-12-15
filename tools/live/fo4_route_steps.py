@@ -15,7 +15,7 @@ import re
 from itertools import zip_longest
 
 from tools.live.fo4_need_states import enter_steps, leave_steps
-from tools.live.fo4_route_gates import MIRROR, set_up, set_variable
+from tools.live.fo4_route_gates import ARRIVE_SECONDS, MIRROR, kill_steps, set_up, set_variable, source_ref
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
 from tools.validate.preflight.quest_source import VARIABLE
 
@@ -23,8 +23,6 @@ from tools.validate.preflight.quest_source import VARIABLE
 TALK_SECONDS, CHOOSE_SECONDS, HEAR_SECONDS = 30, 20, 60
 #: The most prompts a `steer` step names besides the wanted ones, the nearest first.
 GUIDES = 250
-#: Seconds at a speaker before `talk`: one whose cell just loaded, or who greets the arriving player, drops the E.
-ARRIVE_SECONDS = 5
 #: Seconds a route's own effect has to set the stage; a waited setter's (a package walks somewhere first).
 DONE_SECONDS, WAIT_SECONDS = 10, 60
 #: Seconds before `ready` after a `coc`/`cow` (the loading menu is not up at once); seconds `ready` waits for it.
@@ -41,11 +39,6 @@ LATER = 'later'
 ROUTE = re.compile(r'^# (?:stage \d+|start|complete) route (\w+)')
 #: A needed objective's state -> the word in its mirror global's EditorID (tes5_import objectives_falloutnv).
 OBJECTIVE_MIRRORS = {'completed': 'Done', 'displayed': 'Shown'}
-
-
-def source_ref(game: str, fid: str) -> str:
-    """Source record `fid` (hex) of plugin `game` as a story case names it."""
-    return '{%s:%s}' % (game, fid)
 
 
 def usable(setter: dict, kind: str) -> bool:
@@ -254,8 +247,7 @@ def object_steps(game: str, kind: str, route: dict) -> list:
         return ['run player.moveto %s' % ref, 'wait %d' % ARRIVE_SECONDS, 'look %s' % ref,
                 ('activate %s %s' % (ref, route.get('name', ''))).strip()]
     if kind == 'kill':
-        return [step for target in (source_ref(game, fid) for fid in route['refs'])
-                for step in ('run player.moveto %s' % target, 'settle %d' % ARRIVE_SECONDS, 'run %s.kill' % target)]
+        return kill_steps(game, route['refs'])
     if kind == 'shoot':
         return ['walk 30 %s %d' % (ref, SHOOT_RANGE)] + ['shoot 1 %s' % source_ref(game, fid) for fid in route['refs']]
     if kind == 'take':
@@ -333,10 +325,25 @@ def need_steps(tries: list, before: frozenset = frozenset()) -> list:
     return steps
 
 
+def talked_to(tries: list) -> set:
+    """The references `tries` talk to or use: each such route's first."""
+    return {route['refs'][0] for kind, setter in tries for route in [setter.get('route') or {}]
+            if kind in ('talk', 'activate') and route.get('refs')}
+
+
+def tried_gates(tries: list) -> list:
+    """The gates of `tries`; a body count's `kill` is left out when a try talks to or uses one it would kill.
+    See: docs/fork/fo4_test_layers_plan.md#body-counts
+    """
+    alive = talked_to(tries)
+    return [{key: value for key, value in gate.items() if key != 'kill' or not alive & set(value)}
+            for _kind, setter in tries for gate in setter.get('gates', ())]
+
+
 def opening(game: str, tries: list, own: str, stage: float, before: frozenset) -> list:
     """set_up() for the gates of `tries`, but for the quests a chain plays later."""
     later = frozenset(name for kind, name in before if kind == LATER)
-    return set_up(game, [gate for _kind, setter in tries for gate in setter.get('gates', ())], own, stage, later)
+    return set_up(game, tried_gates(tries), own, stage, later)
 
 
 def waiting_cell(tries: list) -> list:

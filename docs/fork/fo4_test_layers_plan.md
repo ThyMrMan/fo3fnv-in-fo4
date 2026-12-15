@@ -861,6 +861,32 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   quest it plays later (MQ06 50's line wants MQ07 at 200). Not set: variables of a script of
   its own (MS16's `Finish`, MS18's `AmbushCounter`), perks, distances, and
   anything joined by OR.
+- <a id="body-counts"></a>**A body count is met by killing (2026-12-15,
+  [#158](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/158)).** A
+  variable gate whose quest variable an object script's OnDeath raises by 1
+  (`set MQ03.bodyCount to (MQ03.bodyCount + 1)`, a block the player can run)
+  carries `kill`: that script's placed carriers, persistent and on at the
+  start. The set-up kills them in turn (moveto, settle, kill, each skipped
+  once the target is dead), stops once the variable's mirror global holds,
+  and only then sets it from the console. Before, the console set the count
+  and the actors lived. FO3's Jefferson Memorial holds 14 `MQ03Mutant`
+  super mutants (`MQ03purityMutantsSCRIPT`): 2 in `PPurity01`, 6 in
+  `PPurity02`, 6 in `PPurity03`. `MQ05Script` sets stage 26 only at
+  `MQ03.BodyCount >= 14` ("scientists won't enter until they're all
+  dead"), and Dad's "Everything in there is dead." (`00098F32`) wants the
+  same; MQ05's debug stage 0 kills them too. With the count forced, Dad's
+  group walked in on live mutants and Dad fought them, so his stage 30 and
+  50 talks opened no menu (2026-12-15 run). A talk's `needs` are still
+  never met by a kill ([kill-near](#kill-near)): a body count is a gate,
+  not a need. A block whose tries talk to or use one of the actors to kill
+  keeps the console set alone (`tried_gates`): MS12 200 tries Roy
+  Phillips' own line first, and Chief Gustavo's line, which wants the three
+  ghouls dead, only second. Killed ones count as killed for
+  [fresh-save](#fresh-save). Fallout3.esm's plan has three body counts
+  (`MQ03.bodyCount`, 14 mutants; `MQ04.SlasherKills`, 8 Tranquility Lane
+  residents; `MS12.countGhoulsDead`, 3 ghouls); only MQ05 27's case kills.
+  Not modeled: a quest script's own `if Q.v >= N` (MQ05 26 is still
+  waited for, then forced, before stage 27's kills).
 - <a id="late-ticks"></a>**A late timer tick is no error.** A GameMode timer
   ticks once more after the player left its cell; `SafeGameModeGate` then
   calls `IsAttached` on a cell that is gone, gets False, and the timer stops

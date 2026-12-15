@@ -101,6 +101,44 @@ def test_a_variable_gate_sets_the_scripts_property_and_the_global():
                                                            unset + 'set TES4QVar_MS03_MS03a1 to 1']
 
 
+def test_a_body_count_kills_its_carriers_before_the_console_sets_it(tmp_path):
+    """MQ03's mutants raise bodyCount on death: Dad's "Everything in there is dead." line wants 14. The gate kills the
+    persistent carriers that start on (not the plain or disabled one), then sets the count.
+    See: docs/fork/fo4_test_layers_plan.md#body-counts
+    """
+    places = {0x9AF53: (0, 1, 0.0, 0.0, True), 0x9AF54: (0, 1, 0.0, 0.0, True), 0x111: (0, 1, 0.0, 0.0, False),
+              0x222: (0, 1, 0.0, 0.0, True)}
+    source = SimpleNamespace(quest_fids={0x14E89: 'MQ03'}, quests={'mq03': 'MQ03'}, stages={}, space_ids={},
+                             infos={}, variables={('mq03', 4): 'bodyCount'}, quest_script_of={'mq03script': 'mq03'},
+                             places=places, switch=lambda ref: ref if ref == 0x222 else 0)
+    routes = SimpleNamespace(script=lambda script, block: {'step': 'kill', 'refs': ['00111', '0009AF53', '0009AF54',
+                                                                                   '00000222']})
+    text = 'scn MQ03purityMutantsSCRIPT\r\nbegin onDeath\r\n\tset MQ03.bodyCount to (MQ03.bodyCount + 1)\r\nend'
+    gates = G.Gates(source, {'mq03puritymutantsscript': text, 'mq03script': 'set MQ03.bodyCount to MQ03.bodyCount + 1'},
+                    tmp_path, routes)
+    gate = gates.line(line(ctda(0x60, 14.0, 79, 0x14E89, 4)))[0]
+    assert gate == {'test': 'variable', 'quest': 'MQ03', 'name': 'bodyCount', 'least': 14,
+                    'kill': ['0009AF53', '0009AF54']}
+    held = 'unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | '
+    first = held + 'unless {Fallout3.esm:0009AF53}.GetDead == 1 | check '
+    steps = G.set_up('Fallout3.esm', [gate], 'MQ05', 27)
+    assert steps[:3] == [first + 'run player.moveto {Fallout3.esm:0009AF53}', first + 'settle 5',
+                         first + 'run {Fallout3.esm:0009AF53}.kill']
+    assert len(steps) == 8 and steps[-1] == held + 'check run set TES4QVar_MQ03_bodyCount to 14'
+
+
+def test_a_body_count_spares_someone_the_block_talks_to():
+    """MS12 200 tries Roy's own line first and Gustavo's (the ghouls dead) second: Roy stays alive, the console sets
+    the count. Gustavo alone gets the kills.
+    See: docs/fork/fo4_test_layers_plan.md#body-counts
+    """
+    gate = {'test': 'variable', 'quest': 'MS12', 'name': 'countGhoulsDead', 'least': 3, 'kill': ['0001F983', '0001F981']}
+    roy = {'kind': 'info', 'route': {'refs': ['0001F983']}}
+    gustavo = {'kind': 'info', 'route': {'refs': ['00020680']}, 'gates': [gate]}
+    assert S.tried_gates([('talk', roy), ('talk', gustavo)]) == [{k: v for k, v in gate.items() if k != 'kill'}]
+    assert S.tried_gates([('talk', gustavo)]) == [gate]
+
+
 def test_a_waiting_script_gets_the_player_into_its_cell_last():
     """MS18 20's timer wants the player in OurLadyHope01: coc there right before the wait."""
     timer = {'kind': 'timer', 'script': 'MS18QuestScript', 'live': True, 'quest': 'MS18',
