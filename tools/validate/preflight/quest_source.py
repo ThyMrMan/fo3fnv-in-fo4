@@ -74,6 +74,8 @@ CHALLENGE_OUTCOMES = frozenset({'SPEECHCHALLENGESUCCESS', 'SPEECHCHALLENGEFAILUR
 
 #: CTDA function index of GetIsID, the same in every game.
 GET_IS_ID = 72
+#: CTDA function index of GetInCell (FO3 and FNV).
+GET_IN_CELL = 67
 
 #: CTDA run-on values: the speaker, and whom the line is said to.
 SUBJECT, TARGET = 0, 1
@@ -315,6 +317,12 @@ def line_needs(info: SourceInfo, quest_fids: dict, variables: dict) -> list:
         name = variables.get((quest, second), '') if cond[2] == GET_QUEST_VARIABLE and cond[0] >> 5 == 0 else ''
         found += [(VARIABLE, quest, name.lower(), cond[1])] if name else []
     return found
+
+
+def line_cell(info: SourceInfo) -> 'int | None':
+    """The cell a lone `GetInCell X == 1` on the speaker wants `info` in, else None."""
+    return next((cond[3] for (cond,) in (g for g in or_groups(info.conditions) if len(g) == 1)
+                 if cond[2] == GET_IN_CELL and cond[4] == SUBJECT and _truth(cond)), None)
 
 
 def speakable(conditions: list, present: set) -> bool:

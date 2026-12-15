@@ -854,6 +854,15 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   calls `IsAttached` on a cell that is gone, gets False, and the timer stops
   until the cell loads again. `check errors` leaves out exactly that stack,
   and no other "no native object bound".
+- <a id="talk-cell"></a>**A cell a line's way needs.** A lone `GetInCell X
+  == 1` on the speaker (CTDA 67) in a way's lines means the talk only
+  works there. The route keeps that way's cell (`cell`, its FO4
+  EditorID), and the talk then runs `coc <cell>`, waits for the load and
+  calls `<speaker>.moveto player` in place of `player.moveto <speaker>`.
+  Doctor Li at MQ05 stage 80: in `TaftTunnel02` her greeting 0001CDC2
+  offers "Excuse me?" / "Where to now?", which lead to the stage 85
+  lines; anywhere else she says 0008F7DC, which has no choices, so the
+  talk at the Jefferson Memorial got only `[LEAVE]`.
 - **A first meeting.** A speaker's Say Once greeting conditioned on the
   speaker alone is said before anything else, and offers only its own
   choices (Ringo's "I'm not an enemy…", Jessup's "Well, I'm not, and I

@@ -107,14 +107,15 @@ def agreeing(tries: list) -> list:
 
 
 def join(groups: dict, setter: dict, needs: str = '', skip: str = '') -> None:
-    """Adds line `setter` to its speaker's conversation in `groups` (by first ref): its prompts, its line. `needs`
-    is a console condition to wait for before that talk (the speaker enabled); `skip`, one that makes the talk
-    pointless (an enabler's, once its speaker is enabled), dropped when a line without one joins."""
+    """Adds line `setter` to its speaker's conversation in `groups` (by first ref): its prompts, its line, the cell
+    it wants the talk in (the first line's with one). `needs` is a console condition to wait for before that talk
+    (the speaker enabled); `skip`, one that makes the talk pointless (an enabler's, once its speaker is enabled),
+    dropped when a line without one joins."""
     route = setter['route']
-    talk = groups.setdefault(route['refs'][0], {'ref': route['refs'][0], 'name': route.get('name', ''),
+    talk = groups.setdefault(route['refs'][0], {'ref': route['refs'][0], 'name': route.get('name', ''), 'cell': '',
                                                 'near': [], 'intros': [], 'greeted': False, 'infos': [], 'needs': needs,
                                                 'skip': skip, 'enable': []})
-    talk['skip'] = talk['skip'] and skip
+    talk['skip'], talk['cell'] = talk['skip'] and skip, talk['cell'] or route.get('cell', '')
     talk['near'] = [a + b for a, b in zip_longest(talk['near'], route.get('near', ()), fillvalue=[])]
     talk['intros'] += route.get('intros', ())
     talk['greeted'] |= not route['prompts']
@@ -203,12 +204,16 @@ def steering(ref: str, talk: dict) -> list:
 
 
 def conversation_steps(game: str, talk: dict) -> list:
-    """One talk: turn the speaker on (enabling), wait for what it needs, moveto, wait, look, talk, look,
-    `steer` to a prompt that says one of its lines (steering), hear any of them, bye; each step behind `unless <skip> | check` when it has one."""
-    ref = source_ref(game, talk['ref'])
+    """One talk: turn the speaker on (enabling), wait for what it needs, moveto (in its `cell`, when one: go
+    there, bring the speaker), wait, look, talk, look, `steer` to a prompt that says one of its lines (steering),
+    hear any of them, bye; each step behind `unless <skip> | check` when it has one.
+    See: docs/fork/fo4_test_layers_plan.md#talk-cell
+    """
+    ref, cell = source_ref(game, talk['ref']), talk.get('cell')
     heard = ['heard %d %s %s' % (HEAR_SECONDS, talk['name'], ','.join(talk['infos']))] if talk['name'] else []
+    meet = goto_steps({'cell': cell}) + ['run %s.moveto player' % ref] if cell else ['run player.moveto %s' % ref]
     steps = (talk['enable'] + ['until %d %s' % (WAIT_SECONDS, talk['needs'])] * bool(talk['needs'])
-             + ['run player.moveto %s' % ref, 'wait %d' % ARRIVE_SECONDS, 'look %s' % ref,
+             + meet + ['wait %d' % ARRIVE_SECONDS, 'look %s' % ref,
                 ('talk %d %s %s' % (TALK_SECONDS, ref, talk['name'])).strip(), 'look %s' % ref]
              + steering(ref, talk) + heard + ['bye'])
     return ['unless %s | check %s' % (talk['skip'], step) for step in steps] if talk['skip'] else steps

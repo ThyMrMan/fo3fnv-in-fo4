@@ -20,7 +20,7 @@ SUNNY, SUNNY_REF = 0x50, 0x51
 
 def stub(**fields) -> SimpleNamespace:
     """A source model of `fields`, with SourceGame's `switch`."""
-    source = SimpleNamespace(**{'parents': {}, 'ref_ids': {}, 'texts': [], 'stages': {}, **fields})
+    source = SimpleNamespace(**{'parents': {}, 'ref_ids': {}, 'texts': [], 'stages': {}, 'space_ids': {}, **fields})
     source.switch = lambda ref: SourceGame.switch(source, ref)
     return source
 
@@ -230,6 +230,32 @@ def test_a_topic_named_as_its_editor_id_is_never_picked(monkeypatch):
     monkeypatch.setattr(R, 'script_bases', lambda export_dir: {})
     found = R.Routes(source, 'export')
     assert (found.line('00000001')['prompts'], found.line('00000002')['prompts']) == (None, ['Hello there.'])
+
+
+def in_cell(cell: int, comparison: float = 1.0) -> tuple:
+    """A decoded `GetInCell <cell> == comparison` condition on the speaker."""
+    return decode_condition(struct.pack('<B3xfH2xIII', 0, comparison, 67, cell, 0, 0))
+
+
+def test_a_way_whose_greeting_wants_a_cell_is_talked_in_that_cell(monkeypatch):
+    """Doctor Li at MQ05 80: her greeting with choices wants `GetInCell TaftTunnel02 == 1`; the one elsewhere
+    (`== 0`) has none. The route keeps the cell; the talk goes there and brings her to the player.
+    See: docs/fork/fo4_test_layers_plan.md#talk-cell
+    """
+    infos = {1: SourceInfo(1, GREET, 0, [in_cell(0x99), is_sunny()], [ASK], []),
+             9: SourceInfo(9, GREET, 0, [in_cell(0x99, 0.0), is_sunny()], [], []),
+             2: SourceInfo(2, ASK, 0, [is_sunny()], [], [])}
+    source = stub(
+        infos=infos, dials={GREET: ('GREETING', 0, 0), ASK: ('Ask', 0, 0)}, external_topics=set(), disabled=set(),
+        prompts={2: 'Excuse me?'}, topic_names={}, display_names={SUNNY: 'Doctor Li'}, placed={SUNNY: [SUNNY_REF]},
+        quest_fids={}, script_fids={}, variables={}, space_ids={0x99: 'TaftTunnel02'})
+    monkeypatch.setattr(R, 'script_bases', lambda export_dir: {})
+    found = R.Routes(source, 'export')
+    route = found.line('00000002')
+    assert (route['prompts'], route['cell']) == (['Excuse me?'], 'FNV_TaftTunnel02')
+    assert 'cell' not in found.line('00000009')
+    steps = S.route_steps('Fallout3.esm', 'talk', {'info': '00000002', 'route': route})
+    assert steps[:4] == ['run coc FNV_TaftTunnel02', 'wait 2', 'ready 120', 'run {Fallout3.esm:00000051}.moveto player']
 
 
 def test_a_talk_steers_to_its_line_by_the_nearest_prompts():

@@ -15,8 +15,8 @@ from collections import defaultdict
 
 from tools.live.fo4_setter_needs import CTDA_OPS, OPS
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
-from tools.validate.preflight.quest_source import (CARRIED, INFO_GOODBYE, line_needs, or_groups, required_speakers, script_bases,
-                                                   script_lines, strip_comment)
+from tools.validate.preflight.quest_source import (CARRIED, INFO_GOODBYE, line_cell, line_needs, or_groups,
+                                                   required_speakers, script_bases, script_lines, strip_comment)
 
 #: DIAL flag Top-level: the topic is listed in every talk with a speaker its lines allow.
 TOP_LEVEL = 0x02
@@ -209,11 +209,11 @@ class Routes:
         return dict(self.found[script, block])
 
     def line_route(self, owner: str) -> dict:
-        """The route to line `owner` (hex): the placed speakers, whether every one starts disabled (the first one's
-        switch, itself or an enable parent, in `enable`), the speaker's
-        display name, the prompts to pick (None when no chain reaches its topic), the objectives that way's lines
-        need (`needs`), that way's lines (`path`), the prompts by how near they bring a talk to it (`near`) and the
-        replies to its greetings (`intros`); {} for an unknown line."""
+        """The route to line `owner` (hex): the placed speakers, whether all start disabled (the first one's switch,
+        itself or an enable parent, in `enable`), the speaker's display name, the prompts to pick (None when no
+        chain reaches its topic), that way's needs (`needs`), lines (`path`) and cell (`cell`, cell()), the prompts
+        by how near they bring a talk to it (`near`) and the replies to its greetings (`intros`); {} for an unknown
+        line."""
         info = self.source.infos.get(int(owner, 16))
         if info is None:
             return {}
@@ -222,11 +222,18 @@ class Routes:
         refs = [r for b in bases for r in self.source.placed.get(b, ())]
         first = [b for b in bases if self.source.placed.get(b)][:1]
         names = [name for name in map(self.source.display_names.get, first or bases) if name]
-        off = [self.source.switch(r) for r in refs]
+        off, cell = [self.source.switch(r) for r in refs], self.cell(path)
         return {'refs': hexes(refs), 'disabled': bool(refs) and all(off), 'name': names[0] if names else '',
                 'prompts': prompts, 'needs': needs, 'path': hexes([i.fid for i in path], None),
                 'near': [] if prompts is None else self.near(info, set(bases)), 'intros': self.intros(set(bases))} | (
-                    {'enable': hexes(off[:1])[0]} if refs and all(off) else {})
+                    {'enable': hexes(off[:1])[0]} if refs and all(off) else {}) | ({'cell': cell} if cell else {})
+
+    def cell(self, path: list) -> str:
+        """FO4 EditorID of the first cell `path`'s lines want (line_cell), else ''.
+        See: docs/fork/fo4_test_layers_plan.md#talk-cell
+        """
+        cells = (self.source.space_ids.get(line_cell(i)) for i in path)
+        return next((RECORD_PREFIX + edid for edid in cells if edid), '')
 
     def script_route(self, script: str, block: str) -> dict:
         """The route of object script `script`'s `block`: its step (None when a player can't run that block; the
