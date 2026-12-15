@@ -7,7 +7,8 @@ rows of [the found differences](fo4_found_differences.md).
 
 **Rounds 1 and 2 are done (2026-12-13): [round 1](#round-1-results),
 [round 2](#round-2-results). So are the rebuild and the reruns they asked for:
-[night run](#night-results).**
+[night run](#night-results). Round 4 ran on 2026-12-14:
+[results](#round-4-results).**
 
 ## Contents
 
@@ -18,6 +19,8 @@ rows of [the found differences](fo4_found_differences.md).
 - [Round 2: new cases](#round-2)
 - [Round 2: results](#round-2-results)
 - [Night run: results](#night-results)
+- [Round 4: results](#round-4-results)
+- [Next run: what changed in the tests](#next-run)
 - [Round 3: by hand](#round-3)
 - [After each round](#after)
 
@@ -367,10 +370,76 @@ through.
 
 **Next:** [the corrected tests](#next-run).
 
+## <a id="round-4-results"></a>Round 4: results (2026-12-14)
+
+Two runs, no crash and no freeze:
+
+- `temp/test_queue/2026-12-14_154505` on the full build of 27e5022d with the
+  [corrected tests](#next-run). Stopped during `fo3_story` to rebuild.
+- `temp/test_queue/2026-12-14_202404` on the full rebuild of d70a685f (#141 and
+  #143 fixed, all 16 plugins, no existing FormID moved), then the #144 script
+  hotfix.
+
+| Job | Run | Cases | Failed checks |
+|---|---|---|---|
+| `fo3_mechanics` | first | 26 of 27 | 6 of 164 |
+| `fo3_side` | first | 5 of 5 | 179 to 97: MS03 95 to 47, MS01 31 to 28, MS09 19 to 7, MS16 18 to 8, MS17 16 to 7 |
+| `fo3_pointlookout` | first | 11 of 11 | 57 of 518 |
+| `nv_mine`; `fo3_checks` (speech challenge, mine) | second | all passed | 0 |
+| `fo3_pointlookout` | second | 11 of 11 | 63 of 516 |
+| `fo3_story` | second | 10 of 10 | 140 of 977 (163 of 918 on 2026-12-13) |
+
+`fo3_story` by quest, 2026-12-13 to now: MQ01 19 to 14, MQ02 9 to 14, MQ03 15
+to 12, MQ04 33 to 31, MQ05 29 to 20, MQ06 10 to 7, MQ07 20 to 23, MQ08 3 to 3,
+MQ09 8 to 8, MQ11 17 to 8.
+
+**Confirmed in game:**
+
+- D73, both games: a live mine pays 5 XP when disarmed, the player's own pays
+  none. The first E press sometimes misses, so the case presses again when no
+  XP came.
+- D86: a lost Speech challenge with Jericho returns to his topic list; a won one
+  gets his answer.
+- D3, D35 and D23's two failures in the first run are gone.
+
+<a id="topics-second-load"></a>**Topics lost from the second load (#141):** Fallout 4
+holds a quest's topics and scenes only while the quest runs. From the second
+save load in a session, a script's Topic property on a quest that is not
+running binds to None. In the built Fallout3.esm the 55 lost topics were all on
+quests that don't start with the game; of the 124 never lost, 122 were on
+start-game quests. Fixed by looking the topic up by id when it is used
+(`script_convert/topic_lookup.py`). Binding errors, before to after:
+`fo3_story` 6,595 over 6 loads to 121 over 10 loads, none a converted topic;
+Point Lookout 315 to 46. "Cannot speak a None topic" 3 to 0 in Point Lookout,
+1 in the story.
+
+**Point Lookout's `mySelf` (#144):** the tribals' `mySelf` is set only in a
+guarded OnLoad, so while they are disabled it stays None, as in Fallout 3, and
+every call through it failed: 713 errors in the second run. The fix skips such
+a call while the ref is None (`script_convert/load_set_refs.py`). It went out
+as a hotfix of 41 scripts after the run; not played.
+
+**Not a fault:** "Failed to find variable `::X_var` … using version from save"
+after the rebuild. A test save made before a script changed holds one
+suspended frame per script; it aborts once and the script runs on.
+
+**A test's fault:** `heard` needs a trace line, and a dialogue line writes one
+only when it has a fragment script. Jericho's 0001E089 and 0001E085 have none;
+the earlier passes heard an unrelated bark. The case now checks the menu each
+line leads to.
+
+**Still failing:**
+
+- `fo3_mechanics`: Lucas Simms holds his 10mm and never fires (D7, D8).
+- Point Lookout, new in the second run: DLC04FF04 stage 152, Kenny opens no
+  menu; DLC04MQ02 Papyrus errors at its start and stage 5; DLC04MQ03 stage 80,
+  Desmond is in combat with the player, so no menu.
+- `fo3_story`: 140 checks, not sorted yet.
+
 ## <a id="next-run"></a>Next run: what changed in the tests (2026-12-14)
 
-None of this has run yet. It needs the 16 plugins rebuilt without `convert.py`
-and `F3NV.dll` 15.
+Its Fallout 3 cases and both mine cases ran in [round 4](#round-4-results);
+the New Vegas companion and sneaking cases were not in it.
 
 | Case | What was wrong | Now |
 |---|---|---|

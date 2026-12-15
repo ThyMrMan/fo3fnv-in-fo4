@@ -28,6 +28,23 @@ The old stage names in the tables below: `--export-only` is now
 5. Read the results against TTW's, then record them in the row and in the
    docs it links.
 
+## <a id="round-4-2026-12-14"></a>Where it stands after round 4, 2026-12-14
+
+The full rebuild of d70a685f (all 16 plugins) finished with no existing FormID
+moved; the #144 fix went out after it as a script hotfix (41 scripts).
+[Results](fo4_test_round_plan.md#round-4-results). No crash and no freeze.
+
+| Row or issue | State | Next |
+|---|---|---|
+| [D73](fo4_found_differences.md#d73) mines | passes in both games: a live mine pays 5 XP, the player's own none | none |
+| [D86](fo4_found_differences.md#d86) Speech challenge | passes: lost goes back to the topic list, won gets the answer | none |
+| #141 topics from the second load | binding errors 6,595 to 121 in `fo3_story` | sort the 121 left |
+| #143 Say on Self | merged; Happy Trails guards not fixed | the issue's owner |
+| #144 tribals' `mySelf` | hotfix shipped, not played | rerun `fo3_pointlookout` |
+| [D7](fo4_found_differences.md#d7), [D8](fo4_found_differences.md#d8) Lucas Simms | holds the 10mm, never fires | open |
+| Point Lookout | 63 of 516 checks fail; new: Kenny no menu, DLC04MQ02 errors, Desmond in combat with the player | read them |
+| `fo3_story` | 140 of 977 checks fail | sort them |
+
 ## <a id="round-2-2026-12-13"></a>Where it stands after round 2, 2026-12-13
 
 The full rebuild (all 16 plugins, commit 47e537b3) finished, with no existing
@@ -39,7 +56,7 @@ No crash and no freeze.
 | [D23](fo4_found_differences.md#d23) addiction | passes in both games, 2026-12-14: none after two Jets, addicted after six | none |
 | [D3](fo4_found_differences.md#d3) warned creature | never attacked after its warnings; fixed in code, merged 2026-12-14 (#8) | a script build of both games, DLC and mods, then `zz_mechanics/01_aggro_warns` |
 | [D35](fo4_found_differences.md#d35) water rads | 2.56 in 10 s, about 20 due | check the player stays in the water, then the spell |
-| [D73](fo4_found_differences.md#d73) own mine | not a difference: the player is their own ally, so no game lets their mine hurt them | none |
+| [D73](fo4_found_differences.md#d73) own mine | not a difference: the player is their own ally, so no game lets their mine hurt them. The new disarm case passes, [round 4](#round-4-2026-12-14) | none |
 | [D94](fo4_found_differences.md#d94) shared script names | passes 2026-12-14: Plik's script runs and opens his two topics | none |
 | [D95](fo4_found_differences.md#d95) quests without scripts | 14 of 130 new Fallout 3 test games lose 1 to 35 quests' scripts; harmless at a load. Likely cause: scripts attached on a background thread. Passes with that off, 2026-12-14: 30 of 30 new games clean | none |
 

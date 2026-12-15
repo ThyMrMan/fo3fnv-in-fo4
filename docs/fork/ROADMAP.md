@@ -30,7 +30,7 @@ games.
   Our automated runs go through the opening, most of the main quest, 26 side
   quests and quests in all five DLC. They jump between quest stages, and many
   of their checks still fail, some through the tests' own faults
-  ([results](fo4_test_round_plan.md#round-1-results)).
+  ([latest results](fo4_test_round_plan.md#round-4-results)).
 - **The app** converts either game, its DLC and mods, and queues several
   conversions. It runs no Creation Kit tool, but still needs the CK's script
   sources ([CK replacements](fo4_ck_replacements.md)).
@@ -119,7 +119,8 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Conversation menu | Works | Cleanroom UI's dialogue menu; Extended Dialogue Interface must be off; some talks open with no choices [#75](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/75) | [menu](../plans/dialogue_menu_mod.md) |
 | Dialogue lines | Partial | 92 lines left out by a condition (61 a GetIsID of an actor never placed) | [census](fo4_dialogue_gaps.md#census-2026-11-23) |
 | Shared-answer choices | Partial | 13 choices without a line, 9 for actors never placed | [census](fo4_dialogue_gaps.md#census-2026-11-23) |
-| Say Once, skill checks, voices | Works | A lost Speech challenge's penalty not checked [#32](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/32) | [voice types](fo4_pipeline.md#voice-types) |
+| Say Once, skill checks, voices | Works | A lost Speech challenge's penalty not checked [#32](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/32); its return to the topic list passes in test runs | [voice types](fo4_pipeline.md#voice-types) |
+| Topics and scenes of quests not running | Passes in test runs | Lost from the second save load in a session until 2026-12-14; now looked up when used [#141](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/141) | [round 4](fo4_test_round_plan.md#topics-second-load) |
 | Silent player, lip sync, greetings | Built, not played | | [lips](research/lip_format.md#built) |
 | Force greets | Partial | Only Ringo and the Primm trooper tested | [greet trigger](fo4_pipeline.md#greet-trigger) |
 | The world pauses while you choose | Built, not played | | [built](fo4_talk_in_combat_plan.md#built) |
@@ -132,7 +133,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Feature | State | What's left | Doc |
 |---|---|---|---|
 | New game | Works | Two timing fixes at Doc Mitchell's not played. DLC and mods wait for the opening to end (0.23): passed on the test laptop, not played by hand ([hold](fo4_pipeline.md#opening-hold)) | [seated](fo4_pipeline.md#furniture-seated) |
-| Quests | Partial | Played by hand from Goodsprings to Primm only; the test runs reach the Tops in New Vegas, and most of Fallout 3's main quest. Failing a quest not seen in game [#49](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/49) | [preflight](fo4_preflight.md#results-2026-11-07) |
+| Quests | Partial | Played by hand from Goodsprings to Primm only; the test runs reach the Tops in New Vegas, and most of Fallout 3's main quest. Failing a quest not seen in game [#49](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/49); Point Lookout's tribals' calls through an unset `mySelf` skipped, as in FO3, not played [#144](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/144) | [preflight](fo4_preflight.md#results-2026-11-07) |
 | Script converter | Partial | 510 calls do nothing; most have no Fallout 4 counterpart ([decision table](fo4_plan_script_functions.md#decision-table)) | [scripts](fo4_spikes.md#spike-3-gate) |
 | Unconverted functions | Partial | Package timers, music cues, container resets and aimed UseWeapon shots built, not played; `EnterTrigger` on a variable and `GetFurnitureMarkerID` need research | [decision table](fo4_plan_script_functions.md#decision-table) |
 | Condition reads, triggers, region tests | Built, not played | | [reads](script_markers.md#native-read-follow-ups) |
