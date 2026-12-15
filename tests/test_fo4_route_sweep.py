@@ -146,10 +146,34 @@ def test_a_first_meeting_greeting_is_got_through_before_the_topic_list(monkeypat
     source = SimpleNamespace(
         infos=infos, dials={GREET: ('GREETING', 0, 0), ASK: ('Ask', 0, 0), TOP: ('Top', 0, R.TOP_LEVEL)},
         external_topics=set(), disabled=set(), prompts={2: 'Not an enemy.'}, topic_names={TOP: 'Anything new?'},
-        display_names={}, placed={SUNNY: [SUNNY_REF]}, quest_fids={}, script_fids={}, variables={})
+        display_names={}, placed={SUNNY: [SUNNY_REF]}, quest_fids={}, script_fids={}, variables={}, space_ids={})
     monkeypatch.setattr(R, 'script_bases', lambda export_dir: {})
     route = R.Routes(source, 'export').line('00000003')
     assert (route['prompts'], route['more']) == (['Anything new?'], [['Not an enemy.', 'Anything new?']])
+
+
+def in_cell(cell: int, comparison: float = 1.0) -> tuple:
+    """A decoded `GetInCell <cell> == comparison` condition on the speaker."""
+    return decode_condition(struct.pack('<B3xfH2xIII', 0, comparison, 67, cell, 0, 0))
+
+
+def test_a_way_whose_greeting_wants_a_cell_is_talked_in_that_cell(monkeypatch):
+    """Doctor Li at MQ05 80: her greeting with choices wants `GetInCell TaftTunnel02 == 1`; the one elsewhere
+    (`== 0`) has none. The route keeps the cell; the talk goes there and brings her to the player."""
+    infos = {1: SourceInfo(1, GREET, 0, [in_cell(0x99), is_sunny()], [ASK], []),
+             9: SourceInfo(9, GREET, 0, [in_cell(0x99, 0.0), is_sunny()], [], []),
+             2: SourceInfo(2, ASK, 0, [is_sunny()], [], [])}
+    source = SimpleNamespace(
+        infos=infos, dials={GREET: ('GREETING', 0, 0), ASK: ('Ask', 0, 0)}, external_topics=set(), disabled=set(),
+        prompts={2: 'Excuse me?'}, topic_names={}, display_names={SUNNY: 'Doctor Li'}, placed={SUNNY: [SUNNY_REF]},
+        quest_fids={}, script_fids={}, variables={}, space_ids={0x99: 'TaftTunnel02'})
+    monkeypatch.setattr(R, 'script_bases', lambda export_dir: {})
+    route = R.Routes(source, 'export').line('00000002')
+    assert (route['prompts'], route['cell']) == (['Excuse me?'], 'FNV_TaftTunnel02')
+    assert 'cell' not in R.Routes(source, 'export').line('00000009')
+    steps = S.route_steps('Fallout3.esm', 'talk', {'info': '00000002', 'route': route})
+    assert steps[:6] == ['run coc FNV_TaftTunnel02', 'wait 2', 'ready 120', 'run {Fallout3.esm:00000051}.moveto player',
+                         'look {Fallout3.esm:00000051}', 'talk 30 {Fallout3.esm:00000051}']
 
 
 def test_a_talk_takes_whichever_way_is_listed_in_one_conversation():

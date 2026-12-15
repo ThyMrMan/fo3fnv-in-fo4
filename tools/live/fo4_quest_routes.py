@@ -12,8 +12,8 @@ import math
 from collections import defaultdict
 
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
-from tools.validate.preflight.quest_source import (GET_IS_ID, INFO_GOODBYE, line_needs, required_speakers,
-                                                    script_bases)
+from tools.validate.preflight.quest_source import (GET_IS_ID, INFO_GOODBYE, line_cell, line_needs,
+                                                    required_speakers, script_bases)
 
 #: DIAL flag Top-level: the topic is listed in every talk with a speaker its lines allow.
 TOP_LEVEL = 0x02
@@ -77,9 +77,10 @@ class Routes:
 
     def ways(self, info, speakers: set) -> list:
         """Up to WAYS distinct (prompt list, what its lines need set first (line_needs), whether it starts at a
-        greeting), shortest first, a player picks from the start of a talk to `info` ([] for a greeting line):
-        along choices of lines `speakers` may say (a greeting is said, never picked), and from a follow-up line to
-        the line it follows (said on, nothing picked); [] when none of MAX_DEPTH reaches it."""
+        greeting, the cell its lines want the talk in (cell())), shortest first, a player picks from the start of
+        a talk to `info` ([] for a greeting line): along choices of lines `speakers` may say (a greeting is said,
+        never picked), and from a follow-up line to the line it follows (said on, nothing picked); [] when none
+        of MAX_DEPTH reaches it."""
         queue, seen, found = [[info]], {info.fid}, []
         while queue and len(found) < WAYS:
             path = queue.pop(0)
@@ -87,9 +88,9 @@ class Routes:
             greeting = edid.upper() == GREETING
             way = [self.prompt(i) for i in (path[1:] if greeting else path)]
             if (greeting or flags & TOP_LEVEL or path[0].dial in self.source.external_topics) and way not in (
-                    w for w, _n, _g in found):
+                    w[0] for w in found):
                 needs = (n for i in path for n in line_needs(i, self.source.quest_fids, self.source.variables))
-                found.append((way, list(dict.fromkeys(needs)), greeting))
+                found.append((way, list(dict.fromkeys(needs)), greeting, self.cell(path)))
             picked = len(path) < MAX_DEPTH and not greeting
             steps = [[p] + path for p in self.offered.get(path[0].dial, ())] if picked else []
             steps += [[p] + path[1:] for p in self.followed.get(path[0].fid, ())]
@@ -115,6 +116,13 @@ class Routes:
                 queue += [(said, prompts + [self.prompt(said)])] * (len(prompts) < MAX_DEPTH)
         return []
 
+    def cell(self, path: list) -> str:
+        """FO4 EditorID of the first cell `path`'s lines want (line_cell), else ''.
+        See: docs/fork/fo4_test_layers_plan.md#talk-cell
+        """
+        cells = (self.source.space_ids.get(line_cell(i)) for i in path)
+        return next((RECORD_PREFIX + edid for edid in cells if edid), '')
+
     def prompt(self, info) -> str:
         """What a player picks to hear `info`: its own prompt, else its topic's name."""
         return self.source.prompts.get(info.fid) or self.source.topic_names.get(info.dial, '')
@@ -134,7 +142,8 @@ class Routes:
     def line_route(self, owner: str) -> dict:
         """The route to line `owner` (hex): the placed speakers, whether every one starts disabled, the speaker's
         display name, the prompts to pick (None when no chain reaches its topic), the objectives that way's lines
-        need (`needs`) and the other ways' prompts (`more`); {} for an unknown line."""
+        need (`needs`), the cell they want the talk in (`cell`, when one) and the other ways' prompts (`more`);
+        {} for an unknown line."""
         info = self.source.infos.get(int(owner, 16))
         if info is None:
             return {}
@@ -142,11 +151,12 @@ class Routes:
         ways, opened = self.ways(info, set(bases)), self.opening(set(bases))
         names = [self.source.display_names.get(b) for b in bases if self.source.display_names.get(b)]
         refs = [r for b in bases for r in self.source.placed.get(b, ())]
-        more = [way for way, _n, _g in ways[1:]] + [opened + way for way, _n, greeting in ways
-                                                     if opened and not greeting and way[:len(opened)] != opened]
+        more = [w[0] for w in ways[1:]] + [opened + way for way, _n, greeting, _c in ways
+                                           if opened and not greeting and way[:len(opened)] != opened]
+        cell = ways[0][3] if ways else ''
         return {'refs': hexes(refs), 'disabled': bool(refs) and all(r in self.source.disabled for r in refs),
                 'name': names[0] if names else '', 'prompts': ways[0][0] if ways else None,
-                'needs': ways[0][1] if ways else [], 'more': more}
+                'needs': ways[0][1] if ways else [], 'more': more} | ({'cell': cell} if cell else {})
 
     def script_route(self, script: str, block: str) -> dict:
         """The route of object script `script`'s `block`: its step (None when a player can't run that block; the

@@ -1,6 +1,8 @@
 # FNV_MQ05 (source MQ05): 18 stages
 case MQ05
 load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
 # stage 1 route gap: no route
 unless GetStageDone FNV_MQ05 1 == 1 | run setstage FNV_MQ05 1
 check until 10 GetStageDone FNV_MQ05 1 == 1 | FNV_MQ05 stage 1
@@ -55,7 +57,10 @@ unless GetStageDone FNV_MQ05 27 == 1 | run setstage FNV_MQ05 27
 check until 10 GetStageDone FNV_MQ05 27 == 1 | FNV_MQ05 stage 27
 check errors | FNV_MQ05 stage 27
 # stage 30 route talk: info 0001A160
-unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check run coc FNV_PPurity01 | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check wait 2 | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check ready 120 | FNV_MQ05 stage 30: talk 1 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check run {Fallout3.esm:00019D09}.moveto player | FNV_MQ05 stage 30: talk 1 with Dad
 unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
 unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check talk 30 {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
 unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 1 with Dad
@@ -66,7 +71,10 @@ unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay
 unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check bye | FNV_MQ05 stage 30: talk 1 with Dad
 unless GetStageDone FNV_MQ05 30 == 1 | check until 10 GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | FNV_MQ05 stage 30: the route
 unless GetStageDone FNV_MQ05 30 == 1 | unless GetGlobalValue TES4QVar_MQ05_NoWay20 == 1 | check run set TES4QVar_MQ05_NoWay20 to 1 | FNV_MQ05 stage 30: the route
-unless GetStageDone FNV_MQ05 30 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 2 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check run coc FNV_PPurity01 | FNV_MQ05 stage 30: talk 2 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check wait 2 | FNV_MQ05 stage 30: talk 2 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check ready 120 | FNV_MQ05 stage 30: talk 2 with Dad
+unless GetStageDone FNV_MQ05 30 == 1 | check run {Fallout3.esm:00019D09}.moveto player | FNV_MQ05 stage 30: talk 2 with Dad
 unless GetStageDone FNV_MQ05 30 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 2 with Dad
 unless GetStageDone FNV_MQ05 30 == 1 | check talk 30 {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 2 with Dad
 unless GetStageDone FNV_MQ05 30 == 1 | check look {Fallout3.esm:00019D09} | FNV_MQ05 stage 30: talk 2 with Dad
@@ -124,7 +132,10 @@ check errors | FNV_MQ05 stage 65
 # stage 70 route talk: info 0001E773
 # stage 70 else talk: info 0001FC65
 # stage 70 else talk: info 0007C250
-unless GetStageDone FNV_MQ05 70 == 1 | check run player.moveto {Fallout3.esm:0008536F} | FNV_MQ05 stage 70: talk 1 with 0008536F
+unless GetStageDone FNV_MQ05 70 == 1 | check run coc FNV_PPurity02 | FNV_MQ05 stage 70: talk 1 with 0008536F
+unless GetStageDone FNV_MQ05 70 == 1 | check wait 2 | FNV_MQ05 stage 70: talk 1 with 0008536F
+unless GetStageDone FNV_MQ05 70 == 1 | check ready 120 | FNV_MQ05 stage 70: talk 1 with 0008536F
+unless GetStageDone FNV_MQ05 70 == 1 | check run {Fallout3.esm:0008536F}.moveto player | FNV_MQ05 stage 70: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 70 == 1 | check look {Fallout3.esm:0008536F} | FNV_MQ05 stage 70: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 70 == 1 | check talk 30 {Fallout3.esm:0008536F} | FNV_MQ05 stage 70: talk 1 with 0008536F
 unless GetStageDone FNV_MQ05 70 == 1 | check look {Fallout3.esm:0008536F} | FNV_MQ05 stage 70: talk 1 with 0008536F
@@ -152,7 +163,10 @@ check until 10 GetStageDone FNV_MQ05 80 == 1 | FNV_MQ05 stage 80
 check errors | FNV_MQ05 stage 80
 # stage 85 route talk: info 0001CDCA
 # stage 85 else talk: info 0001CDC9
-unless GetStageDone FNV_MQ05 85 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ05 stage 85: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ05 85 == 1 | check run coc FNV_TaftTunnel02 | FNV_MQ05 stage 85: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ05 85 == 1 | check wait 2 | FNV_MQ05 stage 85: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ05 85 == 1 | check ready 120 | FNV_MQ05 stage 85: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ05 85 == 1 | check run {Fallout3.esm:00019FC5}.moveto player | FNV_MQ05 stage 85: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 85 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 85: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 85 == 1 | check talk 30 {Fallout3.esm:00019FC5} | FNV_MQ05 stage 85: talk 1 with Doctor Li
 unless GetStageDone FNV_MQ05 85 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 85: talk 1 with Doctor Li

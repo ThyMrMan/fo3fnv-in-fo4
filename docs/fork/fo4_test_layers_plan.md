@@ -780,6 +780,15 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   `shoot` route). "Couldn't hurt." wants objective 60 shown: the other
   wells' geckos killed. 195 of 1,126 FNV lines carry needs (96 met by a
   talk, 19 kill, 5 activate, 3 trigger, 1 shoot; 94 by none usable).
+- <a id="talk-cell"></a>**A cell a line's way needs.** A lone `GetInCell X
+  == 1` on the speaker (CTDA 67) in a way's lines means the talk only
+  works there. The route keeps the first way's cell (`cell`, its FO4
+  EditorID), and the talk then runs `coc <cell>`, waits for the load and
+  calls `<speaker>.moveto player` in place of `player.moveto <speaker>`.
+  Doctor Li at MQ05 stage 80: in `TaftTunnel02` her greeting 0001CDC2
+  offers "Excuse me?" / "Where to now?", which lead to the stage 85
+  lines; anywhere else she says 0008F7DC, which has no choices, so the
+  talk at the Jefferson Memorial got only `[LEAVE]`.
 - **A first meeting.** A speaker's Say Once greeting conditioned on the
   speaker alone is said before anything else, and offers only its own
   choices (Ringo's "I'm not an enemy…", Jessup's "Well, I'm not, and I
