@@ -51,6 +51,48 @@ check errors | FNV_MQ05 stage 26
 # stage 27 route talk: info 00098F32
 # stage 27 else talk: info 000BAC5F
 unless GetStageDone FNV_MQ05 27 == 1 | unless GetStage FNV_MQ05 >= 25 | check run setstage FNV_MQ05 25 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF5A}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF5A} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF5A}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF5A}.GetDead == 1 | check run {Fallout3.esm:0009AF5A}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF59}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF59} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF59}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF59}.GetDead == 1 | check run {Fallout3.esm:0009AF59}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF58}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF58} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF58}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF58}.GetDead == 1 | check run {Fallout3.esm:0009AF58}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF57}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF57} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF57}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF57}.GetDead == 1 | check run {Fallout3.esm:0009AF57}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF56}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF56} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF56}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF56}.GetDead == 1 | check run {Fallout3.esm:0009AF56}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF55}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF55} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF55}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF55}.GetDead == 1 | check run {Fallout3.esm:0009AF55}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF54}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF54} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF54}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF54}.GetDead == 1 | check run {Fallout3.esm:0009AF54}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF53}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF53} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF53}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF53}.GetDead == 1 | check run {Fallout3.esm:0009AF53}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF52}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF52} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF52}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF52}.GetDead == 1 | check run {Fallout3.esm:0009AF52}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF51}.GetDead == 1 | check run player.moveto {Fallout3.esm:0009AF51} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF51}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:0009AF51}.GetDead == 1 | check run {Fallout3.esm:0009AF51}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078806}.GetDead == 1 | check run player.moveto {Fallout3.esm:00078806} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078806}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078806}.GetDead == 1 | check run {Fallout3.esm:00078806}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078805}.GetDead == 1 | check run player.moveto {Fallout3.esm:00078805} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078805}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078805}.GetDead == 1 | check run {Fallout3.esm:00078805}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078804}.GetDead == 1 | check run player.moveto {Fallout3.esm:00078804} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078804}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078804}.GetDead == 1 | check run {Fallout3.esm:00078804}.kill | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078801}.GetDead == 1 | check run player.moveto {Fallout3.esm:00078801} | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078801}.GetDead == 1 | check settle 5 | FNV_MQ05 stage 27: the route
+unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | unless {Fallout3.esm:00078801}.GetDead == 1 | check run {Fallout3.esm:00078801}.kill | FNV_MQ05 stage 27: the route
 unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | check run setpqv FNV_MQ03 bodyCount 14 | FNV_MQ05 stage 27: the route
 unless GetStageDone FNV_MQ05 27 == 1 | unless GetGlobalValue TES4QVar_MQ03_bodyCount >= 14 | check run set TES4QVar_MQ03_bodyCount to 14 | FNV_MQ05 stage 27: the route
 unless GetStageDone FNV_MQ05 27 == 1 | check run player.moveto {Fallout3.esm:00019D09} | FNV_MQ05 stage 27: talk 1 with Dad

@@ -244,7 +244,7 @@ def build_plan(export_dir: Path, built: 'dict | None') -> dict:
     source = SourceGame(str(export_dir))
     reached, live = source_reached(source)
     texts, routes, lengths = script_texts(export_dir), Routes(source, export_dir), timer_lengths(source)
-    needs, gates = Needs(source, texts, Path(export_dir).name), Gates(source, texts, export_dir)
+    needs, gates = Needs(source, texts, Path(export_dir).name), Gates(source, texts, export_dir, routes)
     by_quest = {}
     for site in [*source.setters, *source.completers]:
         by_quest.setdefault(site.quest.lower(), {}).setdefault(site.stage, []).append(site)
