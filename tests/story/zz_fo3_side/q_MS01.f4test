@@ -1,7 +1,7 @@
 # FNV_MS01 (source MS01): 21 stages
 case MS01
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS01 == 1 | run startquest FNV_MS01
@@ -77,7 +77,7 @@ check until 10 GetStageDone FNV_MS01 30 == 1 | FNV_MS01 stage 30
 check errors | FNV_MS01 stage 30
 # stage 40 excludes 30: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS01 == 1 | run startquest FNV_MS01
@@ -246,7 +246,7 @@ check until 10 GetStageDone FNV_MS01 180 == 1 | FNV_MS01 stage 180
 check errors | FNV_MS01 stage 180
 # the stage before stopped the quest: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS01 == 1 | run startquest FNV_MS01

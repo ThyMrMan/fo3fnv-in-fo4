@@ -1,7 +1,7 @@
 # FNV_FollowersHireCharon (source FollowersHireCharon): 4 stages
 case FollowersHireCharon
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_FollowersHireCharon == 1 | run startquest FNV_FollowersHireCharon
@@ -41,7 +41,7 @@ check until 10 GetStageDone FNV_FollowersHireCharon 15 == 1 | FNV_FollowersHireC
 check errors | FNV_FollowersHireCharon stage 15
 # stage 20 excludes 10, 15: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_FollowersHireCharon == 1 | run startquest FNV_FollowersHireCharon

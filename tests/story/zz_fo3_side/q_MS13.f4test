@@ -1,7 +1,7 @@
 # FNV_MS13 (source MS13): 17 stages
 case MS13
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS13 == 1 | run startquest FNV_MS13
