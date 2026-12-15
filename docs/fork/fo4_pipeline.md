@@ -6623,6 +6623,25 @@ disabled ones, 3 of them triggers (two vertibird landings and
 `MQ11Vertibird01DummySCRIPT`); FNV has 641, 1 a trigger
 (`VNelsonBattlefieldSCRIPT`).
 
+<a id="onload-self-unset"></a>**A ref set only in OnLoad stays None while
+disabled; FO3 does the same, silently.** `DLC04LvlManTribalRunBySCRIPT`
+sets `mySelf` to `GetSelf` in OnLoad and calls `myself.getav Variable05` in
+GameMode. Its four placed tribals start disabled (RecordFlags 0x800), so the
+guard skips the assignment and the GameMode timer logs "Cannot call
+GetValue() on a None object" about every pass (1,112 in one Point Lookout
+run). FO3 runs scripts on disabled references ("Scripts will run on
+disabled references", GECK wiki, Disable), its OnLoad hasn't run either, and
+a call on an unset ref stops the block without a message. When the ref is
+enabled, FO4's own OnLoad fires (FO4 CK wiki), so `mySelf` is filled as in
+FO3. Play is the same; only the log differs, and Papyrus also carries on
+past the failed call where FO3 stops the block. Census of converted scripts
+that set a ref only in a guarded OnLoad and call through it in the timer:
+32 (Fallout3.esm 4, FalloutNV.esm 5, Anchorage 5, Broken Steel 3, Dead Money
+3, Point Lookout 1, The Pitt 1, Zeta 10). Of their placed references whose
+base is in the same plugin, 31 start disabled: Anchorage 26 (the
+`mySelf = Self` ambushers), Point Lookout 4, FalloutNV.esm 1
+(`VHDChumScript`).
+
 The same sweep's other start-up error: a bare `Activate` with no action
 ref. The GECK's Activate uses the caller's own action ref, and "if the
 calling reference doesn't have an ActionRef, the object won't be
