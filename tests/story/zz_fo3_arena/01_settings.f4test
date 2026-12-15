@@ -1,0 +1,27 @@
+# Combat arena, Fallout 3 (fo4_found_differences.md D11, D12, D37; issues #15, #16, #38): the combat settings carry
+# Fallout3.esm's own values (fo4_combat_feel.md#carried-settings). Every expected number is Fallout3.esm's GMST
+# (export\Fallout3.esm\GMST.txt); Fallout4.esm's is in brackets.
+# D11: iCombatDismemberPartChance 50 (20), iMessTorsoExplodeChance 10 (25). iCombatExplodePartChance 75 is no
+# setting of ours any more: FO4 rolls it flat, so it is written into each own-rig body part (fo4_own_rig.md#gore) and
+# has no one value to read. The gore rate is not measured: no step picks the body part a killing hit lands on, and
+# FO4's death roll never explodes a human part (fallout_injury.md, death: dismember and explode), so no rate seen in
+# Fallout 4 has a single source-game value to compare with.
+# D12: fCombatPlayerLimbDamageMult 0.5 (1.0).
+# D37: fConfidenceAverage 0.1875 (0.15) and fCombatThreatRatioUpdateTime 7.5 (5). Cautious 0.375 and Brave 0.0375
+# equal Fallout 4's and are not checked. 0.1875 is compared as a range: the console may print it rounded.
+# Fleeing itself (F3NV.dll flee.cpp) is not measured: a flee depends on the fight's strength ratio, which no step reads.
+case arena_settings
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+check expect getgs iCombatDismemberPartChance == 50 | D11 a killing hit severs a limb at 50 % (FO4 20)
+check expect getgs iMessTorsoExplodeChance == 10 | D11 Bloody Mess explodes a torso at 10 % (FO4 25)
+check expect getgs fCombatPlayerLimbDamageMult == 0.5 | D12 the player's limbs take half damage (FO4 1.0)
+check expect getgs fConfidenceAverage >= 0.18 | D37 an Average actor flees below 0.1875 (FO4 0.15)
+check expect getgs fConfidenceAverage <= 0.19 | D37 and not at FO4's higher table
+check expect getgs fCombatThreatRatioUpdateTime == 7.5 | D37 the strength ratio is updated every 7.5 s (FO4 5)
+end

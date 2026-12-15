@@ -1,0 +1,34 @@
+# D32 (fo4_found_differences.md, issue #33): which guns use up an NPC's rounds. Fallout 3 takes a round from an
+# NPC's inventory only for a weapon with DNAM Flags2 0x2 (NPCs Use Ammo) or a playable weapon in a teammate's hands;
+# everyone else reloads from any stack of one round or more (fallout_npc_inventory.md, ammo: CanRemove 0x8a8dd0;
+# Fallout3.exe the same). Fallout 3's 10mm pistol (Weap10mmPistol 00434F) has Flags2 8, no 0x2, and loads Ammo10mm
+# 004241 (export\Fallout3.esm WEAP), so Lucas Simms (003B46, no teammate) fires it without using one round.
+# The fight is 18_npc_gunfire's semi-automatic one: the player's one shot starts it, `gunfire` proves Lucas fired.
+# Lucas's 10mm rounds are set to exactly 300 first (removeitem takes what he has).
+case npc_ammo
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {Fallout3.esm:00434F} 1
+run player.additem {Fallout3.esm:004241} 50
+run player.equipitem {Fallout3.esm:00434F}
+run {Fallout3.esm:003B46}.removeitem {Fallout3.esm:00080B} 1
+run {Fallout3.esm:003B46}.removeitem {Fallout3.esm:004241} 10000
+run {Fallout3.esm:003B46}.additem {Fallout3.esm:00434F} 1
+run {Fallout3.esm:003B46}.additem {Fallout3.esm:004241} 300
+run {Fallout3.esm:003B46}.equipitem {Fallout3.esm:00434F}
+run player.moveto {Fallout3.esm:003B46}
+wait 3
+check until 10 {Fallout3.esm:003B46}.GetEquipped {Fallout3.esm:00434F} == 1 | D32 control: Lucas holds the 10mm pistol
+check expect {Fallout3.esm:003B46}.GetItemCount {Fallout3.esm:004241} == 300 | D32 control: Lucas carries 300 10mm rounds
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:00434F} | D32 control: one shot starts the fight
+check until 20 {Fallout3.esm:003B46}.IsInCombat == 1 | D32 control: Lucas fights back
+check gunfire 20 {Fallout3.esm:003B46} player | D32 control: Lucas fires the 10mm pistol
+check expect {Fallout3.esm:003B46}.GetItemCount {Fallout3.esm:004241} == 300 | D32 a gun without NPCs Use Ammo takes none of Lucas's rounds
+end
