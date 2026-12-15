@@ -127,6 +127,8 @@ class ScriptContext:
     uses_anim_playing: bool = False
     #: Variables (lower case) set from the script's own GetLinkedRef: PlayGroup and IsAnimPlaying see their linked refs.
     linked_vars: frozenset = frozenset()
+    #: {id(statement): (statement, ref names)}: statements emitted inside `If <ref>` (load_set_refs.none_guards).
+    none_guards: dict = field(default_factory=dict)
 
     #: Chargen-menu call sites converted here, and whether the re-entrancy
     #: latch declaration is due.

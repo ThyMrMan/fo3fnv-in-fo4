@@ -27,6 +27,7 @@ from script_convert import anim_action_falloutnv as _anim, anim_playing_falloutn
     atomic_adds as _adds, opening_hold as _opening, quest_var_mirrors as _quest_vars, symbols as _symbols, trace_points as _trace, \
     udf_fallout4 as _udf4
 from script_convert import lambdas_fallout4 as _lambdas
+from script_convert.load_set_refs import none_guards
 from script_convert.poll_motion import relative_sets
 from script_convert.poll_interval import MIN_INTERVAL, QUEST_DEFAULT, QUEST_DELAY_VAR, float_literal
 from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGISTRATION, REMOTE_DEATH, arm_update,
@@ -271,6 +272,7 @@ def _load_facts(conv, tree) -> None:
     sc.uses_say = bool(called & {'say', 'sayto', 'startconversation'})
     sc.uses_anim_playing = 'isanimplaying' in called
     sc.linked_vars = _anim_playing.linked_vars(bodies)
+    sc.none_guards = none_guards(tree) if is_fallout4() else {}
     sc.uses_say_timer = any(
         isinstance(st, N.Assign)
         and any(e.called in ('say', 'sayto')

@@ -31,10 +31,15 @@ def graph(tmp_path, *refs: list) -> CrossRefGraph:
     return xref
 
 
-def converted(monkeypatch, xref: CrossRefGraph) -> str:
-    """SOURCE converted for Fallout 4 against `xref`."""
+def converted(monkeypatch, xref: CrossRefGraph, source: str = SOURCE) -> str:
+    """`source` converted for Fallout 4 against `xref`."""
     monkeypatch.setenv(target.TARGET_ENV, target.FALLOUT4)
-    return ScriptConverter(xref).convert_standalone('T', SOURCE, 'ObjectReference', 'T')
+    return ScriptConverter(xref).convert_standalone('T', source, 'ObjectReference', 'T')
+
+
+def lines(text: str) -> list:
+    """The non-blank lines of `text`, stripped."""
+    return [line.strip() for line in text.splitlines() if line.strip()]
 
 
 def test_a_placed_primitive_marks_its_base_a_trigger_box(tmp_path):
@@ -53,3 +58,32 @@ def test_a_trigger_boxs_onload_runs_disabled_too(monkeypatch, tmp_path):
     """A disabled trigger box runs its OnLoad in the source, so it keeps no guard."""
     out = converted(monkeypatch, graph(tmp_path, placed('00000A00', '00000900', trigger=True)))
     assert 'IsDisabled()' not in out
+
+
+SELF_SET = ('scn T\nref mySelf\nbegin OnLoad\n  set mySelf to GetSelf\nend\n'
+            'begin GameMode\n  if mySelf.GetDisabled == 0\n    mySelf.Disable\n  endif\nend\n')
+
+
+def test_a_call_through_a_ref_only_onload_sets_waits_for_it(monkeypatch, tmp_path):
+    """The GameMode If calling through mySelf is wrapped once in `If mySelf`; its body is not wrapped again.
+
+    See: docs/fork/fo4_pipeline.md#onload-self-unset
+    """
+    out = lines(converted(monkeypatch, graph(tmp_path), SELF_SET))
+    at = out.index('If mySelf')
+    assert out.count('If mySelf') == 1
+    assert out[at + 1].startswith('If') and 'mySelf' in out[at + 1]
+    assert out[at + 2] == 'mySelf.Disable()'
+
+
+def test_a_ref_set_outside_onload_too_is_not_guarded(monkeypatch, tmp_path):
+    """A ref GameMode sets too may be set before OnLoad: its calls stay as is."""
+    source = SELF_SET.replace('begin GameMode\n', 'begin GameMode\n  set mySelf to GetSelf\n')
+    assert 'If mySelf' not in lines(converted(monkeypatch, graph(tmp_path), source))
+
+
+def test_a_call_only_in_an_elseif_is_not_guarded(monkeypatch, tmp_path):
+    """Guarding the whole If for its ElseIf would skip the branches before it."""
+    source = SELF_SET.replace('if mySelf.GetDisabled == 0\n    mySelf.Disable\n',
+                              'if GetDisabled\n    Enable\n  elseif mySelf.GetDisabled == 0\n')
+    assert 'If mySelf' not in lines(converted(monkeypatch, graph(tmp_path), source))

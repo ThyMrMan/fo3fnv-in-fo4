@@ -60,7 +60,7 @@ def emit_body(conv, body, extends: str, depth: int = 0) -> list[str]:
     open_walk = conv.sc.refwalk_var
     conv.sc.refwalk_var = ''
     for st in body:
-        out += _deferred_destroy(emit_stmt(conv, st, extends, depth), animated)
+        out += _deferred_destroy(none_guarded(conv, st, extends, depth), animated)
     # An OBSE ref-walk's `While` is opened by a `Label` mid-body and its `Goto`
     # cannot close it in place (the Goto sits inside the loop's own `if` nest,
     # and `EndWhile` there would cross those blocks).  The walk therefore ends
@@ -70,6 +70,22 @@ def emit_body(conv, body, extends: str, depth: int = 0) -> list[str]:
         conv.sc.refwalk_labels = set()
     conv.sc.refwalk_var = open_walk
     return hoist_quest_start_above_writes(out)
+
+
+def none_guarded(conv, st: N.Stmt, extends: str, depth: int) -> list[str]:
+    """`emit_stmt`, inside `If <ref>` when the statement calls through a ref only OnLoad sets.
+
+    See: docs/fork/fo4_pipeline.md#onload-self-unset
+    """
+    entry = conv.sc.none_guards.get(id(st))
+    if entry is None or entry[0] is not st:
+        return emit_stmt(conv, st, extends, depth)
+    lines = emit_stmt(conv, st, extends, depth + 1)
+    if not any(line.strip() and not line.lstrip().startswith(';') for line in lines):
+        return [line.removeprefix(INDENT) for line in lines]
+    names = [conv.sc.var_renames.get(name.lower(), name) for name in entry[1]]
+    pad = INDENT * depth
+    return [pad + 'If ' + ' && '.join(names)] + lines + [pad + 'EndIf']
 
 
 def emit_stmt(conv, st: N.Stmt, extends: str, depth: int) -> list[str]:

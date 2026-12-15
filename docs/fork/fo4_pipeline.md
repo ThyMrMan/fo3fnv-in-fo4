@@ -6633,8 +6633,20 @@ run). FO3 runs scripts on disabled references ("Scripts will run on
 disabled references", GECK wiki, Disable), its OnLoad hasn't run either, and
 a call on an unset ref stops the block without a message. When the ref is
 enabled, FO4's own OnLoad fires (FO4 CK wiki), so `mySelf` is filled as in
-FO3. Play is the same; only the log differs, and Papyrus also carries on
-past the failed call where FO3 stops the block. Census of converted scripts
+FO3. Play is the same; only the log differed, and Papyrus also carried on
+past the failed call where FO3 stops the block.
+
+`load_set_refs.none_guards` now finds each `ref` variable that only OnLoad
+blocks assign. Outside OnLoad, a statement whose own expression calls
+through one (an `If`'s condition, an assignment, a command) is wrapped in
+`If <var>`, so it is skipped while the variable is None, as FO3 skips it.
+The guard covers the whole `If`, its body and else included; a call only in
+an `ElseIf` is left alone, since the guard would skip the branches before
+it. A guard is per statement: the statements after it still run, as they
+did before. It wraps 163 statements in 50 scripts: Fallout3.esm 6/18,
+FalloutNV.esm 9/22, Anchorage 9/29, Broken Steel 4/20, Point Lookout 3/6,
+The Pitt 1/1, Zeta 10/28, Dead Money 7/37, Old World Blues 1/2; none in
+Honest Hearts, Lonesome Road or the packs. Census of converted scripts
 that set a ref only in a guarded OnLoad and call through it in the timer:
 32 (Fallout3.esm 4, FalloutNV.esm 5, Anchorage 5, Broken Steel 3, Dead Money
 3, Point Lookout 1, The Pitt 1, Zeta 10). Of their placed references whose
