@@ -1,0 +1,47 @@
+# D67 (docs/fork/fo4_found_differences.md#d67): The Pitt's riot slaves are switched on by the riot triggers and off by
+# DLC01Quest03 stage 155.
+# Source, ThePitt.esm: the nine DLC01RiotSlave1AREF..3CREF (0100A9C3, C5, C7, C9, CA, CB, D0, D1, D2; base
+# DLC01LvlSlaveCombatMove) are placed disabled. DLC01RiotTrigger1Script (the trigger 0100A9C6) enables 1A, 1B and 1C
+# when the player enters it while GetStage DLC01Quest03 is 55 or 50; triggers 2 and 3 (DLC01RiotTrigger2Script,
+# DLC01RiotTrigger3Script) do the same for sets 2 and 3 elsewhere in Haven. Stage 155 ("Player has deactivated the
+# lights") disables all nine. Path B (stage 55) is used: it makes the slaves the player's allies.
+# Sets 2 and 3 are enabled from the console, standing in for their triggers, so stage 155 is checked on all nine.
+case pitt_riot_slaves
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+unless GetQuestRunning FNV_DLC01Quest03 == 1 | run startquest FNV_DLC01Quest03
+run setstage FNV_DLC01Quest03 55
+check until 10 GetStage FNV_DLC01Quest03 == 55 | D67 control: stage 55, which the riot triggers wait for
+check expect {ThePitt.esm:0100A9C3}.GetDisabled == 1 | D67 control: the riot slaves start disabled
+run player.moveto {ThePitt.esm:0100A9C6}
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check walk 60 {ThePitt.esm:0100A9C6} | D67 control: the player enters the first riot trigger
+check until 10 {ThePitt.esm:0100A9C3}.GetDisabled == 0 | D67 the first riot trigger enables slave 1A
+check until 10 {ThePitt.esm:0100A9C5}.GetDisabled == 0 | D67 the first riot trigger enables slave 1B
+check until 10 {ThePitt.esm:0100A9C7}.GetDisabled == 0 | D67 the first riot trigger enables slave 1C
+unless {ThePitt.esm:0100A9C3}.GetDisabled == 0 | run {ThePitt.esm:0100A9C3}.enable
+unless {ThePitt.esm:0100A9C5}.GetDisabled == 0 | run {ThePitt.esm:0100A9C5}.enable
+unless {ThePitt.esm:0100A9C7}.GetDisabled == 0 | run {ThePitt.esm:0100A9C7}.enable
+run {ThePitt.esm:0100A9C9}.enable
+run {ThePitt.esm:0100A9CA}.enable
+run {ThePitt.esm:0100A9CB}.enable
+run {ThePitt.esm:0100A9D0}.enable
+run {ThePitt.esm:0100A9D1}.enable
+run {ThePitt.esm:0100A9D2}.enable
+check until 10 {ThePitt.esm:0100A9D2}.GetDisabled == 0 | D67 control: all nine riot slaves are enabled
+run setstage FNV_DLC01Quest03 155
+check until 10 GetStageDone FNV_DLC01Quest03 155 == 1 | D67 control: stage 155 is set
+check until 10 {ThePitt.esm:0100A9C3}.GetDisabled == 1 | D67 stage 155 disables riot slave 1A
+check until 10 {ThePitt.esm:0100A9C5}.GetDisabled == 1 | D67 stage 155 disables riot slave 1B
+check until 10 {ThePitt.esm:0100A9C7}.GetDisabled == 1 | D67 stage 155 disables riot slave 1C
+check until 10 {ThePitt.esm:0100A9C9}.GetDisabled == 1 | D67 stage 155 disables riot slave 2A
+check until 10 {ThePitt.esm:0100A9CA}.GetDisabled == 1 | D67 stage 155 disables riot slave 2B
+check until 10 {ThePitt.esm:0100A9CB}.GetDisabled == 1 | D67 stage 155 disables riot slave 2C
+check until 10 {ThePitt.esm:0100A9D0}.GetDisabled == 1 | D67 stage 155 disables riot slave 3A
+check until 10 {ThePitt.esm:0100A9D1}.GetDisabled == 1 | D67 stage 155 disables riot slave 3B
+check until 10 {ThePitt.esm:0100A9D2}.GetDisabled == 1 | D67 stage 155 disables riot slave 3C
+end
