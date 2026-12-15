@@ -1,0 +1,39 @@
+# D61 (fo4_found_differences.md#d61, fallout_weather.md): a converted weather keeps New Vegas's class, rain and
+# transition (weathers.weather_data, weathers.fnv_weather). WTHR DATA (export/FalloutNV.esm, HonestHearts.esm):
+# - HonestHearts.esm NVDLC02ZionValleyWeather 0100EEB0 (Zion's climate): class 2 cloudy, transition 255;
+# - HonestHearts.esm NVDLC02TheNarrowsRainWeather 0100EDE8 (the Narrows region): class 4 rainy, rain fade-in 52;
+#   the game's only rain, on CommonwealthRain's precipitation in ours;
+# - FalloutNV.esm NVWastelandClear 0FFC88 (NVDefaultClimate): class 1 pleasant, transition 255;
+# - FalloutNV.esm HVDustStorm 0E3792 (a script's weather): transition 0.
+# FNV blends a weather in over 0.01 + byte / 255 x 0.24 h (FalloutNV.exe fWeatherTransMin 0.01, Max 0.25): 0.01 h
+# for 0, about 1 s at TimeScale 30; 0.25 h, 30 s, for 255. Before the fix every weather was CommonwealthClear's:
+# pleasant, dry, 0.30 h. Not checked here: the climate's night weather share (VNight, about 1 % of night rolls:
+# no step can roll the climate often enough), weather sounds (not converted, no step reads a sound) and the
+# scripts' override flag (fo4_pipeline.md#weather-override).
+case world_weather
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run cow FNV_WastelandNV -18 0
+ready 120
+run set timescale to 30
+run fw {HonestHearts.esm:0100EEB0}
+check until 10 GetIsCurrentWeather {HonestHearts.esm:0100EEB0} == 1 | control: Zion's weather is forced
+check expect IsCloudy == 1 | D61 Zion's weather is cloudy (class 2)
+check expect IsPleasant == 0 | D61 and not pleasant
+run fw {HonestHearts.esm:0100EDE8}
+check until 10 GetIsCurrentWeather {HonestHearts.esm:0100EDE8} == 1 | control: the Narrows rain is forced
+check until 30 IsRaining == 1 | D61 Honest Hearts' rain falls (class 4)
+run fw {FalloutNV.esm:0FFC88}
+check until 10 GetIsCurrentWeather {FalloutNV.esm:0FFC88} == 1 | control: NVWastelandClear is forced
+check until 30 IsRaining == 0 | D61 the Mojave's clear weather is dry
+check expect IsPleasant == 1 | D61 and pleasant (class 1)
+run sw {FalloutNV.esm:0E3792}
+check until 10 GetIsCurrentWeather {FalloutNV.esm:0E3792} == 1 | control: HVDustStorm is set
+check until 6 GetCurrentWeatherPercent >= 1 | D61 HVDustStorm blends in within seconds (transition 0)
+run sw {FalloutNV.esm:0FFC88}
+check until 10 GetIsCurrentWeather {FalloutNV.esm:0FFC88} == 1 | control: NVWastelandClear is set again
+wait 5
+check expect GetCurrentWeatherPercent < 0.9 | control: NVWastelandClear (transition 255) still blends after 5 s, so the percent is read
+check until 60 GetCurrentWeatherPercent >= 1 | control: and is in within about FNV's 0.25 h, 30 s
+end

@@ -1,0 +1,4 @@
+# The world cases' verdict: fails listing every check that failed before it; lists the open settings (unmet).
+case zz_report
+report
+end

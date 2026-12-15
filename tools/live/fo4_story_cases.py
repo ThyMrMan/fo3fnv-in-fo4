@@ -574,6 +574,8 @@ class Game:
     facing: str = ''
     #: {ref: the name its prompt shows} of the speakers `talk` was given with one, for a talk opened again.
     names: dict = dataclasses.field(default_factory=dict)
+    #: Saves the game window under a name (fo4_evidence.Evidence.picture); None keeps no picture.
+    picture: object = None
 
 
 def look_at(game: Game, rest: str) -> None:
@@ -664,6 +666,16 @@ def alone(game: Game, rest: str) -> None:
     until(game.bridge, rest, leave)
 
 
+def shot(game: Game, rest: str) -> None:
+    """`shot <name>`: the game window as `<name>.png` in the run's evidence, judged by eye: it checks nothing.
+    See: docs/fork/fo4_story_tests.md#cases
+    """
+    if not re.fullmatch(r'\w+', rest):
+        raise CaseFailed('a picture needs a name of letters, digits and _, got %r' % rest)
+    if game.picture:
+        game.picture(rest)
+
+
 def run_step(game: Game, verb: str, rest: str) -> None:
     """Runs one step, its source records (`{Plugin.esm:id}`) filled in; raises CaseFailed when it does not hold."""
     if verb in case_menus.VERBS:
@@ -690,7 +702,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'choose': lambda: pick_facing(game, rest), 'steer': lambda: steer_facing(game, rest),
              'talk': lambda: talk_to(game, rest),
              'bye': lambda: talk.bye(bridge, rest, front),
-             'press': lambda: press(rest, front),
+             'press': lambda: press(rest, front), 'shot': lambda: shot(game, rest),
              'activate': lambda: activate(bridge, rest, front), 'look': lambda: look_at(game, rest),
              'turn': lambda: turn(bridge, rest),
              'walk': lambda: walk(bridge, rest, front, step_boxes.poll),
@@ -848,7 +860,8 @@ def run_game(run: Run, cases: list, load: str, carried) -> tuple:
     run.evidence.started()
     try:
         with T.connect(run.inst, 240) as bridge:
-            game = Game(bridge, trace, lambda: T.focus(run.inst), Refs(bridge, run.inst.data), run.speed, run.saves)
+            game = Game(bridge, trace, lambda: T.focus(run.inst), Refs(bridge, run.inst.data), run.speed, run.saves,
+                        picture=run.evidence.picture)
             if carried:
                 game.sweep = sweep.resume(carried, trace)
             start(run, bridge, load)

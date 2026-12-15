@@ -1,0 +1,52 @@
+# D24 and D42 (fo4_found_differences.md, fo4_radio.md#transmitters): where a station is heard, read by FO4's own
+# IsPlayerListening <frequency> (Pip-Boy radio on, tuned to it, in range) after Game.TurnPlayerRadioOn and
+# SetPlayerRadioFrequency. Frequencies are the build's slots (radio.FREQUENCIES in station FormID order, computed from
+# export/Fallout3.esm and ThePitt.esm): Galaxy News 81, Vault 101 PA 109, Ashur's broadcast 113. Reach is the source
+# reference's XRDO (Fallout3.esm / ThePitt.esm REFR, read by radio.radio_data):
+# - RadioGalaxyNewsRef01 00022488 at (63395, -38834): Radius 80,000, static 40 %; the only GNR reference enabled
+#   before MQ02's relay. Wasteland cell (8, -6) is 32,900 from it, (-20, 0) 149,000.
+# - RadioVault101REF 0007161F in Vault101d: Linked Interiors, heard only inside (enabled by CG02 stage 6).
+# - DLC01AshurBroadcastREF 0100B12F in DLC01MarketSquare: Worldspace, heard only in its own world.
+# Not checked: D42's fade itself (the static over a station's outer share): no step reads signal strength.
+case world_radio
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run cgf "Game.TurnPlayerRadioOn" 1
+wait 2
+run cgf "Game.SetPlayerRadioFrequency" 81.0
+wait 2
+check until 10 IsPlayerRadioOn == 1 | control: the Pip-Boy radio is on
+check until 10 GetPlayerRadioFrequency == 81 | control: tuned to Galaxy News
+run cow FNV_Wasteland 8 -6
+ready 120
+check until 20 IsPlayerListening 81 == 1 | D42 Galaxy News is heard 32,900 from its transmitter, inside its 80,000
+run cow FNV_Wasteland -20 0
+ready 120
+wait 10
+check expect IsPlayerListening 81 == 0 | D42 and gone 149,000 away, past its 80,000
+run cgf "Game.SetPlayerRadioFrequency" 113.0
+wait 2
+check until 10 GetPlayerRadioFrequency == 113 | control: tuned to Ashur's broadcast
+wait 10
+check expect IsPlayerListening 113 == 0 | D42 The Pitt's Worldspace station is not heard in the Capital Wasteland
+run cow FNV_DLC01MarketSquare 0 0
+ready 120
+check until 20 IsPlayerListening 113 == 1 | control: Ashur's broadcast is heard in its own world
+run cgf "Game.SetPlayerRadioFrequency" 109.0
+wait 2
+check until 10 GetPlayerRadioFrequency == 109 | control: tuned to the Vault 101 PA
+run coc FNV_Vault101d
+ready 120
+run {Fallout3.esm:07161F}.enable
+check until 20 IsPlayerListening 109 == 1 | control: the Vault 101 PA is heard in its vault
+run cow FNV_Wasteland -20 0
+ready 120
+wait 10
+check expect IsPlayerListening 109 == 0 | D24 the Vault 101 PA stays in its vault (Linked Interiors), not out in the Wasteland
+run cgf "Game.TurnPlayerRadioOn" 0
+end

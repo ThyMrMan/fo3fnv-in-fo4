@@ -1,0 +1,35 @@
+# D62 (fo4_found_differences.md#d62, fallout_weather.md): judged by eye, no check. Fallout3.esm's WastelandClimate
+# (CLMT 017907, export/Fallout3.esm/CLMT.txt) has moons byte 131 (0x83): Masser's bit with a 3-day phase, which FO4
+# draws as a red Mars-like planet; weathers.moons writes it as FO4's Moon (Secunda, 0x43). Fallout 3's night sky shows
+# the Moon. Four pictures at 23:00 under WastelandClear (064609, the climate's weather), looking 50 degrees up to the
+# north, east, south and west: each should show a grey Moon (some phases are thin or dark), never a red planet.
+case world_night_sky
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run cow FNV_Wasteland 0 0
+ready 120
+run set gamehour to 23
+run fw {Fallout3.esm:064609}
+wait 5
+run tm
+run player.setangle x -50
+run player.setangle z 0
+wait 2
+shot fo3_night_north
+run player.setangle z 90
+wait 2
+shot fo3_night_east
+run player.setangle z 180
+wait 2
+shot fo3_night_south
+run player.setangle z 270
+wait 2
+shot fo3_night_west
+run tm
+run player.setangle x 0
+end

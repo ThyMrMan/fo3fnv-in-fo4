@@ -1,0 +1,31 @@
+# D61 (fo4_found_differences.md#d61, fallout_weather.md): a converted weather keeps Fallout 3's class and transition
+# (weathers.weather_data). Fallout3.esm WTHR DATA (export/Fallout3.esm/WTHR.txt): UrbanDeepInner 06CA4E, the weather
+# of UrbanClimate (17 DC worldspaces), class 2 cloudy, transition 255; TranquilityClear 02BF97 (TranquilityClimate)
+# class 1 pleasant, transition 0. FO3 blends a weather in over 0.01 + byte / 255 x 0.24 h (fWeatherTransMin 0.01,
+# Max 0.25, GECK.exe defaults): 0.01 h for 0, about 1 s at TimeScale 30; 0.25 h, 30 s, for 255. Before the fix every
+# weather was CommonwealthClear's: pleasant, 0.30 h. Not checked here: weather sounds (not converted, no step reads a
+# sound), the scripts' override flag (fo4_pipeline.md#weather-override).
+case world_weather
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run set timescale to 30
+run fw {Fallout3.esm:06CA4E}
+check until 10 GetIsCurrentWeather {Fallout3.esm:06CA4E} == 1 | control: UrbanDeepInner is forced
+check expect IsCloudy == 1 | D61 UrbanDeepInner is cloudy (class 2)
+check expect IsPleasant == 0 | D61 and not pleasant
+check expect IsRaining == 0 | D61 and dry
+run sw {Fallout3.esm:02BF97}
+check until 10 GetIsCurrentWeather {Fallout3.esm:02BF97} == 1 | control: TranquilityClear is set
+check until 6 GetCurrentWeatherPercent >= 1 | D61 TranquilityClear blends in within seconds (transition 0)
+check expect IsPleasant == 1 | D61 TranquilityClear is pleasant (class 1)
+run sw {Fallout3.esm:06CA4E}
+check until 10 GetIsCurrentWeather {Fallout3.esm:06CA4E} == 1 | control: UrbanDeepInner is set again
+wait 5
+check expect GetCurrentWeatherPercent < 0.9 | control: UrbanDeepInner (transition 255) still blends after 5 s, so the percent is read
+check until 60 GetCurrentWeatherPercent >= 1 | control: and is in within about FO3's 0.25 h, 30 s
+end

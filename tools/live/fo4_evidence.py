@@ -94,10 +94,15 @@ class Evidence:
         if state.get('box'):
             print('    message box: %s' % json.dumps(state['box'], ensure_ascii=True), flush=True)
         (self.game / 'failure.json').write_text(json.dumps(state, indent=1), encoding='utf-8')
+        self.picture('shot')
+
+    def picture(self, name: str) -> None:
+        """Saves the game window as `<name>.png` in the current game's folder; says so when it cannot."""
         try:
             image = hidden_launch.capture(self.inst.desktop, T.WINDOW_CLASS)
             if image is not None:
-                image.save(self.game / 'shot.png')
+                image.save(self.game / ('%s.png' % name))
+                print('    picture %s.png' % name, flush=True)
         except OSError as err:
             print('    no screenshot: %s' % err, flush=True)
 

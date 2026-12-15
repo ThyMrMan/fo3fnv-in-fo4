@@ -720,7 +720,10 @@ FO4's
 
 **Issue:** [#20](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/20)
 
-**Case:** data, 2026-12-04: `fo4_settings_diff`
+**Case:** data, 2026-12-04: `fo4_settings_diff`; `zz_fo3_world/01_settings`
+and `zz_nv_world/01_settings` (not run yet): the carried settings no other case
+reads, at the source's value (`check`), and the open groups (`unmet`, listed
+by the report until carried)
 
 **What differs:** Of the numeric settings the original master sets, Fallout 4's
 own value runs for 71 in Fallout 3 and 76 in New Vegas, and 266 / 297 fall to
@@ -987,7 +990,10 @@ per-chem addiction odds
 
 **Issue:** [#26](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/26)
 
-**Case:** run, 2026-12-04: FO3 quest sweep (`fo3_wide_run.log`)
+**Case:** run, 2026-12-04: FO3 quest sweep (`fo3_wide_run.log`);
+`zz_fo3_world/03_radio` and `zz_nv_world/03_radio` (not run yet): tuned to the
+Vault 101 PA or the Ultra-Luxe lounge, `IsPlayerListening` is 1 inside and 0
+out in the Wasteland
 
 **What differs:** The Vault 101 PA system's lines play in every quest across
 the Capital Wasteland. FO3 authors its two references Linked Interiors (the
@@ -1822,7 +1828,10 @@ since the row is shared)
 
 **Issue:** [#43](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/43)
 
-**Case:** none yet (walk away from the Vault 101 external radio, both games)
+**Case:** `zz_fo3_world/03_radio`, `zz_nv_world/03_radio` (not run yet): reach
+only, by `IsPlayerListening` inside and past a station's radius (Galaxy News,
+Black Mountain) and Ashur's broadcast outside The Pitt. The fade itself has no
+case: no step reads signal strength
 
 **What differs:** Ten station references play at the weakest signal (5 %)
 everywhere in range and cut off hard at the edge: FO4's signal is (distance -
@@ -2463,8 +2472,9 @@ plugin, for the static scripts)
 
 **Issue:** [#61](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/61)
 
-**Case:** none yet (FO3: walk the Wasteland, enter a dungeon; FNV: start a
-fight)
+**Case:** the combat music settings only, `unmet` in
+`zz_fo3_world/01_settings` and `zz_nv_world/01_settings` (not run yet). What
+plays has no case: no step reads the current music
 
 **What differs:** FO3 loses most of its music: 237 interiors with folder music
 (DefaultDungeon, Public, Base) play silence (`music.py:152`, right for FNV,
@@ -2496,8 +2506,10 @@ object `SMTD`
 
 **Issue:** [#62](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/62)
 
-**Case:** none yet (FNV: the Mojave at night outside weather regions; Honest
-Hearts in rain)
+**Case:** `zz_fo3_world/02_weather`, `zz_nv_world/02_weather` (not run yet):
+class (`IsCloudy`, `IsPleasant`, `IsRaining` with Honest Hearts' rain) and a
+transition-0 weather blending in within seconds. The night weather's share and
+weather sounds have no case
 
 **What differs:** Climate globals are dropped (`weathers.py:86`), so
 NVDefaultClimate rolls its night-sky weather half the time instead of about 1 %
@@ -2530,7 +2542,8 @@ fog open
 
 **Issue:** [#63](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/63)
 
-**Case:** none yet (look at the night sky, both games)
+**Case:** `zz_fo3_world/04_night_sky`, `zz_nv_world/04_night_sky` (not run
+yet): four `shot` pictures of the sky at 23:00, judged by eye
 
 **What differs:** The night sky shows a red, Mars-like planet instead of the
 Moon: `weathers.climate` copies FNV's TNAM whole, and its moon byte 0x83 sets
