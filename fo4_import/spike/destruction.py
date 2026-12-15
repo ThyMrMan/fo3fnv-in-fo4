@@ -141,7 +141,12 @@ class Destruction:
 
     def _model(self, model: str) -> 'bytes | None':
         """A stage's FNV `model` converted, as its DMDL; None (the stage keeps its look) when no export holds it."""
-        if not self._in_export(model):
+        path = self.static_model(model)
+        if not path:
             self.builder.counts['destruction stage model left out (in no archive)'] += 1
             return None
-        return f'{self.builder.mesh(model)[0]}\0'.encode('cp1252')
+        return f'{path}\0'.encode('cp1252')
+
+    def static_model(self, model: str) -> str:
+        """FNV `model` converted; '' when no export holds it."""
+        return self.builder.mesh(model)[0] if self._in_export(model) else ''

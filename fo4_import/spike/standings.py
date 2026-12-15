@@ -1,7 +1,7 @@
 """FNV karma and infamy from the player's kills and crimes, on Fallout 4, for the cell spike.
 
-FNV's engine scores these itself (read from FalloutNV.exe for the Skyrim
-build's character rules, character_rules.md#fallout-karma-and-infamy): a
+FNV's engine scores these itself (read from FalloutNV.exe,
+character_rules.md#fallout-karma-and-infamy): a
 kill's karma by the victim's alignment when a crime-tracking faction claims
 it, a theft's unless the owner is evil, and infamy with a reputation for a
 reported murder (major) or a kill in a fight or reported theft (minor). The
@@ -32,12 +32,14 @@ from fo4_import.base.support_records import pack_event_quest, pack_global, pack_
 from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import records as R
+from fo4_import.spike.combat_styles import fnv_settings
+from fo4_import.spike.karma_amounts import ALIGNMENT_LISTS, amount_table
 from fo4_import.spike.reputation import KARMA_KEY
 from fo4_import.spike.type_tests import MINOR_CRIME
 from tes5_import.base.tes5_reader import first_sub, walk
 from tes5_import.character_data_falloutnv import character_data, game_of
+from tes5_import.dialogue.speech_chance_falloutnv import chance_settings
 from tes5_import.record_types.crime_falloutnv import ENEMY_LIST_EDID
-from tools.release.character_rules_standings import ALIGNMENT_LISTS, amount_table
 
 #: derive_formid site of this module's records (key: what each is).
 SITE = 'FNV standings'
@@ -59,11 +61,20 @@ DATA_TYPES = ('NPC_', 'CREA', 'LVLN', 'LVLC', 'FACT', 'REPU', 'GMST')
 #: F3NV_FalloutStandings' disposition properties -> the game settings they hold (fo4_pipeline.md#disposition).
 DISPOSITION_SETTINGS = {'DispositionBase': 'fDispActorCharBase', 'DispositionActorMult': 'fDispActorCharMult',
                         'DispositionPlayerMult': 'fDispTargetCharMult'}
+#: F3NV_FalloutStandings' Speech challenge properties -> the settings they hold (speech_chance_falloutnv.chance_settings).
+SPEECH_SETTINGS = {'SpeechBase': 'fSpeechChallengeSpeechBase', 'SpeechMult': 'fSpeechChallengeMultiplier',
+                   'SpeechAutoSuccess': 'fSpeechAutoSuccessThreshold',
+                   'SpeechDispositionBase': 'fSpeechChallengeDispositionBase',
+                   'SpeechDispositionMult': 'fSpeechChallengeDispositionMultiplier',
+                   'SpeechFailureBase': 'fSpeechChallengeFailureBase',
+                   'SpeechFailureMult': 'fSpeechChallengeFailureMultiplier'}
 #: F3NV_FalloutStandings' karma change texts -> the game settings they hold.
 KARMA_TEXTS = {prop: f's{prop}' for prop in ('KarmaMajorGained', 'KarmaMajorLost', 'KarmaMinorGained', 'KarmaMinorLost')}
 #: The change past which karma is major (iKarmaChangeThreshold, the engine's default); the sounds a change plays.
 KARMA_MAJOR = ('iKarmaChangeThreshold', 250)
 KARMA_SOUNDS = {'KarmaUp': 'UIKarmaUp', 'KarmaDown': 'UIKarmaDown'}
+#: F3NV_FalloutStandings' CrimeDays <- the game's setting: the days a crime keeps its factions hostile.
+CRIME_DAYS = ('CrimeDays', 'iCoolDownTimerSetting')
 
 
 def quest_id(builder) -> int:
@@ -98,7 +109,8 @@ class Standings:
         self.builder, self.game, self.export_dir = builder, game_of(str(export_dir)), export_dir
         by_type = {sig: list(export_records(export_dir, sig)) for sig in DATA_TYPES}
         self.doc = character_data(by_type, [], plugin_name(export_dir), self.game)
-        self.settings = {r.get('EditorID'): r.get('DATA.Value') for r in by_type['GMST']}
+        self.gmsts = by_type['GMST']
+        self.settings = {r.get('EditorID'): r.get('DATA.Value') for r in self.gmsts}
 
     def build(self) -> None:
         """Write the lists, the rules quest and its player alias, the event quests and their Story Manager nodes."""
@@ -167,13 +179,16 @@ class Standings:
 
     def _amounts(self) -> dict:
         """The script's value properties: the amounts (amount_table), the disposition settings the game has
-        (DISPOSITION_SETTINGS) and the reputation lists."""
+        (DISPOSITION_SETTINGS), the Speech challenge settings (SPEECH_SETTINGS), CRIME_DAYS and the reputation lists."""
         table, out = amount_table(self.doc.get('settings', {}), self.game), {}
         for prop, value in table.items():
             out[prop] = ('floats', value) if prop.startswith('KillKarma') else ('ints', value) if isinstance(value, list) \
                 else ('float', value)
         out.update({prop: ('float', float(self.settings[edid])) for prop, edid in DISPOSITION_SETTINGS.items()
                     if self.settings.get(edid) is not None})
+        speech = chance_settings(self.gmsts)
+        out.update({prop: ('float', speech[edid]) for prop, edid in SPEECH_SETTINGS.items()})
+        out[CRIME_DAYS[0]] = ('int', int(fnv_settings(self.export_dir)[CRIME_DAYS[1]]))
         reputations, answering = self.reputations
         out.update(Reputations=('objects', reputations), ReputationFactions=('objects', answering))
         return out

@@ -2,13 +2,18 @@
 # 2.0 and a food by 1 + Survival / 100 x fMagicSurvivalSkillMult 2.0 (FalloutNV.esm), every effect but Rad Level
 # (magiccaster.cpp 4607-4626; fo4_combat_feel.md#healing-skills). Outside Hardcore: Stimpak (015169) heals 30 at
 # once, 90 at Medicine 100; NVBrahminWellington (161F18, food) 5 a second for 10 s, 150 at Survival 100; DogSteak
-# (1613C2, food) gives 3 rads at any Survival. D28: poison resistance (Endurance - 1) x 5, 20 at Endurance 5.
+# (1613C2, food) gives 3 rads at any Survival (fo4_combat_feel.md#food-rads). D28: poison resistance (Endurance - 1)
+# x 5, 20 at Endurance 5. Base Health 980 makes the bar 1000: the player rules ability's +20 (FNV's base 100 over
+# FO4's 80) stays on top of a set base (fo4_combat_feel.md#set-health). D75: the stimpak (Value and Parts) gives each
+# limb 30 x fMagicVACNoPartTargetedMult 0.1, the Doctor's Bag (0CB05C) outside Hardcore mends every limb, and an
+# essential NPC downed in a fight with the player is up after 10 s (fallout_injury.md#limb-healing, #essential-ours).
 case healing
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
-run player.setav health 1000
+run player.setav health 980
 run player.restoreav health 1000
+check expect player.GetAV Health == 1000 | D36 control: full Health is 1000
 run player.additem {FalloutNV.esm:015169} 2
 run player.additem {FalloutNV.esm:161F18} 2
 run player.additem {FalloutNV.esm:1613C2} 1
@@ -29,6 +34,22 @@ run player.equipitem {FalloutNV.esm:015169}
 wait 2
 check expect player.GetAV Health >= 580 | D36 a stimpak at Medicine 100 heals about 90 (x 3)
 check expect player.GetAV Health <= 600 | D36 and no more
+run player.additem {FalloutNV.esm:015169} 1
+run player.additem {FalloutNV.esm:0CB05C} 1
+run player.setav TES4Medicine 0
+run player.damageav leftmobilitycondition 100
+wait 1
+check expect player.GetAV LeftMobilityCondition <= 0 | D75 control: the left leg is crippled
+run player.equipitem {FalloutNV.esm:015169}
+wait 2
+check expect player.GetAV LeftMobilityCondition >= 2 | D75 a stimpak gives each limb 30 x fMagicVACNoPartTargetedMult 0.1
+check expect player.GetAV LeftMobilityCondition <= 4 | D75 and no more (Fallout 4's own stimpak mends every limb)
+run player.damageav rightattackcondition 100
+wait 1
+run player.equipitem {FalloutNV.esm:0CB05C}
+wait 2
+check expect player.GetAV RightAttackCondition >= 99 | D75 the Doctor's Bag outside Hardcore mends every limb
+check expect player.GetAV LeftMobilityCondition >= 99 | D75 the leg too
 run player.restoreav health 1000
 run player.damageav health 500
 wait 1
@@ -53,4 +74,37 @@ check expect player.GetAV Rads >= 2 | D36 a dog steak's rads are kept
 check expect player.GetAV Rads <= 5 | D36 and not scaled by Survival (3, not 9)
 run player.forceav endurance 5
 check until 10 player.GetAV PoisonResist == 20 | D28 poison resistance (5 - 1) x 5
+run setessential {FalloutNV.esm:104C6C} 1
+run {FalloutNV.esm:104C6D}.startcombat player
+wait 2
+run {FalloutNV.esm:104C6D}.damageav health 10000
+check until 5 {FalloutNV.esm:104C6D}.IsBleedingOut == 1 | D75 control: essential Trudy at 0 Health goes down
+wait 5
+check expect {FalloutNV.esm:104C6D}.IsBleedingOut == 1 | D75 still down after 5 s
+check until 10 {FalloutNV.esm:104C6D}.IsBleedingOut == 0 | D75 up at FNV's fEssentialDeathTime 10 s, not FO4's 20 in a fight
+run {FalloutNV.esm:104C6D}.stopcombat
+run setessential {FalloutNV.esm:104C6C} 0
+run {FalloutNV.esm:104C6D}.resethealth
+# D36 Better Healing (15C60B, x1.2 on a Medicine or food item's Health effects, after the skill scale;
+# fo4_combat_feel.md#better-healing): a stimpak at Medicine 100 heals 30 x 3 x 1.2 = 108, the Brahmin
+# Wellington at Survival 100 150 x 1.2 = 180.
+run player.addperk {FalloutNV.esm:15C60B}
+run player.additem {FalloutNV.esm:015169} 1
+run player.additem {FalloutNV.esm:161F18} 1
+run player.setav TES4Medicine 100
+run player.setav TES4Survival 100
+run player.restoreav health 1000
+run player.damageav health 500
+wait 1
+run player.equipitem {FalloutNV.esm:015169}
+wait 2
+check expect player.GetAV Health >= 600 | D36 a stimpak at Medicine 100 with Better Healing heals about 108
+check expect player.GetAV Health <= 620 | D36 and no more
+run player.restoreav health 1000
+run player.damageav health 500
+wait 1
+run player.equipitem {FalloutNV.esm:161F18}
+wait 12
+check expect player.GetAV Health >= 665 | D36 food at Survival 100 with Better Healing heals about 180
+check expect player.GetAV Health <= 690 | D36 and no more
 end

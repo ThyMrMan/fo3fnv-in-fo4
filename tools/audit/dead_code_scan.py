@@ -33,7 +33,7 @@ from pathlib import Path
 
 DEFAULT_EXCLUDES = {
     "references", "temp", "export", "output", "logs", "__pycache__",
-    ".git", "external", "navmesh_cache", "build", "dist", ".venv", "venv",
+    ".git", "external", "build", "dist", ".venv", "venv",
     "site-packages",
 }
 

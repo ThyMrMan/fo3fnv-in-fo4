@@ -15,6 +15,7 @@ walk {Fallout3.esm:0300F2} 100                        # her greet's trigger: the
 menu 120 DialogueMenu                                 # her greeting 000319BD: "Happy birthday! We really surprised you..."
 check choose 60 Great party, Amata! | D78 Amata       # CG02AmataPresentA2; set aside: the choice can stay empty (D78)
 check choose 60 I really have no idea | D78 Amata     # CG02AmataPresentB1: the Grognak book (21)
+check until 90 GetStageDone FNV_CG02 21 == 1 | D78 Amata   # her answer 0784C3: three responses (scenes 2263, 2264, about 35 s), a goodbye whose end sets 21
 unless GetStageDone FNV_CG02 21 == 1 | check close 10 DialogueMenu | D78 Amata   # Tab can't leave the stuck talk, so hide its menu (it may have closed empty),
 unless GetStageDone FNV_CG02 21 == 1 | wait 3
 unless {Fallout3.esm:0300F2}.IsInDialogueWithPlayer == 0 | run stopquest FNV_Greetings   # end its scene (in FNV_Greetings),
@@ -28,6 +29,7 @@ case cg02_mrs_palmer
 walk {Fallout3.esm:0309A8} 64                         # up to her: from 150 the Overseer stands in the way and takes E
 talk 60 {Fallout3.esm:0309A8}                         # talk to her (again while she finishes a bark)
 check choose 60 Yes, ma'am. | D78 Palmer              # CG02OldLadyPalmerA1: the sweetroll (20); set aside as Amata's
+check until 60 GetStageDone FNV_CG02 20 == 1 | D78 Palmer  # her answer 030A14/030A15: two responses, a goodbye whose end sets 20
 unless GetStageDone FNV_CG02 20 == 1 | check close 10 DialogueMenu | D78 Palmer
 unless GetStageDone FNV_CG02 20 == 1 | wait 3
 unless {Fallout3.esm:0309A8}.IsInDialogueWithPlayer == 0 | run stopquest FNV_Greetings
@@ -47,21 +49,22 @@ closed 60 DialogueMenu
 end
 
 # CG02SCRIPT's failsafe: 60 s of game time (CG02FailsafeTimer, from the cake, 16) without all three presents sets 35,
-# the intercom, as in FO3 for a slow player; the D78 fallbacks make the run that slow. Steps past it are skipped.
+# the intercom, as in FO3 for a slow player; the D78 fallbacks make the run that slow. Steps past it are skipped, but
+# a talk already open is finished: Dad's intercom package waits while the player is in dialogue (cg02-failsafe-talk).
 case cg02_amata_after_butch
 unless GetStage FNV_CG02 >= 35 | menu 120 DialogueMenu           # her second force greet (000319BC): "What happened with Butch?" (32)
-unless GetStage FNV_CG02 >= 35 | choose 60 I don't want to talk about it.   # CG02AmataA6
+unless {Fallout3.esm:0300F2}.IsInDialogueWithPlayer == 0 | choose 60 I don't want to talk about it.   # CG02AmataA6
 unless GetStage FNV_CG02 >= 35 | until 60 GetStageDone FNV_CG02 32 == 1
-unless GetStage FNV_CG02 >= 35 | closed 60 DialogueMenu
+closed 60 DialogueMenu
 end
 
 case cg02_stanley
 unless GetStage FNV_CG02 >= 35 | walk {Fallout3.esm:031649} 100  # around the party table: E reaches about 150 (the path stops 256-356 out)
 unless GetStage FNV_CG02 >= 35 | talk 60 {Fallout3.esm:031649}
-unless GetStage FNV_CG02 >= 35 | choose 60 It's really cool. Did you fix it up for me?  # CG02StanleyA1
-unless GetStage FNV_CG02 >= 35 | choose 60 Thanks, Stanley.      # CG02StanleyB1: the cap (23)
+unless {Fallout3.esm:031649}.IsInDialogueWithPlayer == 0 | choose 60 It's really cool. Did you fix it up for me?  # CG02StanleyA1
+unless {Fallout3.esm:031649}.IsInDialogueWithPlayer == 0 | choose 60 Thanks, Stanley.      # CG02StanleyB1: the cap (23)
 unless GetStage FNV_CG02 >= 35 | until 60 GetStageDone FNV_CG02 23 == 1
-unless GetStage FNV_CG02 >= 35 | closed 60 DialogueMenu
+closed 60 DialogueMenu
 unless GetStage FNV_CG02 >= 35 | until 30 GetStageDone FNV_CG02 34 == 1   # all three presents: 34
 end
 
@@ -84,8 +87,9 @@ closed 60 DialogueMenu
 end
 
 case cg02_jonas
-walk 180 {Fallout3.esm:075335} 400                    # down to the Reactor Level (3,000 units: 60 s reached 408), into Jonas's greet trigger (500)
-menu 120 DialogueMenu                                 # CG02JonasGreetPlayer: "What are you doing down here...?"
+check walk 180 {Fallout3.esm:075335} 400              # down to the Reactor Level (3,000 units: 60 s reached 408), into Jonas's greet trigger (500);
+unless player.GetDistance {Fallout3.esm:075335} < 450 | run player.moveto {Fallout3.esm:075335}   # set aside: from the party table the engine's path can fail every try (fo3-cg02-jonas-path)
+menu 120 DialogueMenu                                # CG02JonasGreetPlayer: "What are you doing down here...?"
 choose 60 Oh... But Dad told me it was okay           # CG02JonasA3
 until 60 GetStageDone FNV_CG02 42 == 1                # his answer is a goodbye, but Dad's greet follows 0.5 s after it: the menu stays up
 end

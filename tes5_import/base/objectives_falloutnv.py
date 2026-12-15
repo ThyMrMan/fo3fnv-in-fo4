@@ -12,9 +12,7 @@ See: docs/commentary/tes5_import_conditions.md#fallout-objective-conditions
 
 import struct
 
-from .conditions_falloutnv import OBJECTIVE_FUNCS, OBJECTIVE_GLOBALS
-from .owned_records import emit_global
-from ..record_types.world_falloutnv import is_fallout_source, register_fallout_source
+from .conditions_falloutnv import OBJECTIVE_FUNCS
 
 #: Record types whose conditions can test an objective.
 _CONDITION_SIGS = ('INFO', 'PACK', 'QUST')
@@ -54,19 +52,3 @@ def objective_script_globals(by_type: dict) -> dict:
     for _q, edid, index, state in _mirrored(by_type):
         out.setdefault((edid.lower(), index), {})[state] = objective_global_name(edid, index, state)
     return out
-
-
-def create_objective_globals(writer, by_type: dict, converter_cls) -> None:
-    """Write every mirror global, bound by name; fill OBJECTIVE_GLOBALS and the converter's map.
-
-    Runs before any condition or script VMAD is built; a no-op for other games.
-    """
-    OBJECTIVE_GLOBALS.clear()
-    register_fallout_source(by_type)
-    if not is_fallout_source():
-        return
-    for q, edid, index, state in _mirrored(by_type):
-        OBJECTIVE_GLOBALS[(q, index, state)] = emit_global(
-            writer, objective_global_name(edid, index, state), 's')
-    converter_cls.objective_globals = objective_script_globals(by_type)
-    print(f"  Objective globals: {len(OBJECTIVE_GLOBALS)} objective states FO3/FNV conditions test")

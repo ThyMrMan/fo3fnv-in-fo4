@@ -25,7 +25,7 @@ from pathlib import Path
 
 from script_convert.constants import (
     FAME_GLOBALS, KNOWN_GLOBALS, TES4_MURDER_BOUNTY, _FORM_TYPE_TESTS,
-    _canonical_global, is_player, record_type_to_papyrus, safe_property_name,
+    _canonical_global, _record_type_to_base_papyrus, is_player, record_type_to_papyrus, safe_property_name,
     script_type_may_override
 )
 from script_convert.command_rows import (
@@ -345,6 +345,24 @@ def script_type_binds(xref, ptype: str, fid: str) -> bool:
             and bool(xref.unique_placed_ref(fid)))
 
 
+def record_property_type(conv, fid: str, canon_edid: str) -> str:
+    """Property type for record `fid`: its attached script class when that binds, else its record type; the base type
+    for a name a GetIsID tests (base_operands).
+
+    The script is found by the CANONICAL EditorID, so a leading-digit record
+    named by its stripped spelling still gets its class.  Base objects
+    (Armor/Weapon/...) keep the record type: the VM will not bind an
+    ObjectReference-derived class to one, except a unique-placed ACTI/LIGH.
+    See: docs/commentary/script_convert.md#script-type-property-binding
+    """
+    rtype = conv.xref.record_type.get(fid, '')
+    if safe_property_name(canon_edid) in conv.sc.base_operands:
+        return _record_type_to_base_papyrus(rtype)
+    ptype = papyrus_type_for(conv.xref, fid, rtype)
+    script_type = conv.xref.get_record_script_type(canon_edid)
+    return script_type if script_type and script_type_binds(conv.xref, ptype, fid) else ptype
+
+
 def record_formid(conv, name: str) -> tuple:
     """(FormID, the EditorID it was found under) of the record `name` names; ('', name) when none does.
 
@@ -369,7 +387,7 @@ def record_property(conv, name: str) -> str:
     if not fid:
         return ''
     canon = conv.xref.formid_to_edid.get(fid, name)
-    ptype = conv._record_property_type(fid, canon)
+    ptype = record_property_type(conv, fid, canon)
     safe = safe_property_name(canon)
     current, generic = conv.sc.property_refs.get(safe, ''), ('', 'ObjectReference')
     if not current or ptype not in generic or current in generic:
@@ -394,13 +412,6 @@ def _record(conv, expr: str):
     if not fid:
         return None
 
-    rtype = xref.record_type.get(fid, '')
-    ptype = papyrus_type_for(xref, fid, rtype)
-    # Prefer the attached script type for cross-script property access -- but
-    # never on a base-object type, where it cannot bind.
-    script_type = xref.get_record_script_type(expr)
-    if script_type and script_type_binds(xref, ptype, fid):
-        ptype = script_type
     # Key the property on the CANONICAL EditorID, not the spelling this script
     # happened to use.  TES4 name lookup is case-insensitive, so keying on the
     # local spelling created a SECOND entry differing only in case -- and since
@@ -408,5 +419,5 @@ def _record(conv, expr: str):
     # caller's type lost, and the call became "undefined function".
     canon = xref.formid_to_edid.get(fid, expr)
     safe = safe_property_name(canon)
-    conv.sc.property_refs[safe] = ptype
+    ptype = conv.sc.property_refs[safe] = record_property_type(conv, fid, canon)
     return conv._global_read(safe) if ptype == 'GlobalVariable' else safe

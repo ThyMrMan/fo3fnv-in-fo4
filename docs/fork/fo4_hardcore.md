@@ -132,7 +132,9 @@ records carry a weight in every mode, for example `Ammo223` 0.026 and
 ### <a id="fnv-limbs"></a>Crippled limbs
 
 - **Doctor's Bag.** `NVDoctorBag` gives `NVRestoreLimbs` 36 in Hardcore (45
-  with Fast Metabolism), and `RestoreAllLimbs` otherwise.
+  with Fast Metabolism), and `RestoreAllLimbs` otherwise. Used from the
+  inventory, `NVRestoreLimbs` (Limb Condition) gives each limb a tenth of
+  that ([limb healing](../reference/fallout_injury.md#limb-healing)).
 - **Sleep.** At the end of sleep the engine heals health and the limb
   condition values (0x008A0960, actor values 0x19–0x1F) only when Hardcore is
   off. In Hardcore, sleep does not mend limbs.

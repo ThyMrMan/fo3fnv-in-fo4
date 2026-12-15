@@ -262,9 +262,8 @@ def test_registry_records_and_resolves(tmp_path):
     assert entry['payload_root'] == []
     binary = source_registry.plugin_binary(export, 'MyMod.esp')
     assert binary and binary.is_file()
-    # Case-insensitive lookup: the CLI's -f and the GUI's combo differ in case.
     assert source_registry.get(export, 'mymod.esp') is not None
-    assert source_registry.plugins(export) == ['MyMod.esp']
+    assert list(source_registry.load(export)['sources']) == ['MyMod.esp']
 
 
 def test_unregistered_plugin_resolves_to_none(tmp_path):
@@ -273,7 +272,7 @@ def test_unregistered_plugin_resolves_to_none(tmp_path):
     export.mkdir()
     assert source_registry.get(export, 'Oblivion.esm') is None
     assert source_registry.plugin_binary(export, 'Oblivion.esm') is None
-    assert source_registry.plugins(export) == []
+    assert not source_registry.load(export).get('sources')
 
 
 def test_ingest_is_idempotent(tmp_path):
@@ -314,7 +313,6 @@ def test_multiple_plugins_share_one_payload(tmp_path):
         assert (root / '_source' / name).is_file()
         assert source_registry.record_dir(export, name) == root / name
 
-    # Both share one group so the GUI can offer them as one source.
     gids = {source_registry.get(export, n)['group_id']
             for n in ('MyMod.esp', 'MapMarkers.esp')}
     assert len(gids) == 1
@@ -467,22 +465,6 @@ def test_remove_deletes_tree_and_entry(tmp_path):
     assert source_registry.get(export, 'MyMod.esp') is None
 
 
-def test_masters_detected_from_imported_plugin(tmp_path):
-    """A mod mastering Oblivion.esm must be reported, so the import can block
-    on a missing master export rather than silently converting to nothing."""
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from convert import get_masters_from_binary
-
-    entries = _mod_entries()
-    entries['MyMod.esp'] = _tes4_plugin_bytes(masters=['Oblivion.esm'])
-    arc = _zip(tmp_path / 'mod.zip', entries)
-    export = tmp_path / 'export'
-    mod_ingest.ingest(arc, export, log=lambda *a: None)
-
-    binary = source_registry.plugin_binary(export, 'MyMod.esp')
-    assert get_masters_from_binary(str(binary)) == ['Oblivion.esm']
-
-
 # ---------------------------------------------------------------------------
 #  Asset-only mods (texture/mesh replacers, resource packs -- no plugin)
 # ---------------------------------------------------------------------------
@@ -533,63 +515,6 @@ def test_asset_only_bsa_only_archive(tmp_path):
     assert sum(source_registry.get(export, name)['counts'].values()) == 2
 
 
-def test_asset_only_available_steps(tmp_path):
-    """Export/Import/Scripts/Creatures need a plugin; asset steps do not."""
-    arc = _zip(tmp_path / 'pack.zip', _asset_only_entries())
-    export = tmp_path / 'export'
-    res = mod_ingest.ingest(arc, export, log=lambda *a: None)
-    caps = res[next(iter(res))]['capabilities']
-
-    usable = mod_ingest.available_steps(caps)
-    for step in ('export', 'import_', 'scripts', 'creatures', 'sounds'):
-        assert step not in usable, step
-    for step in ('meshes', 'speedtrees', 'pack', 'pack_zip'):
-        assert step in usable, step
-
-
-def test_capabilities_recomputed_for_legacy_entry(tmp_path):
-    """A mod imported before capabilities were recorded must still be gated:
-    treating a missing field as 'allow everything' offered steps it cannot
-    run (a real case -- an earlier import kept showing Extract)."""
-    arc = _zip(tmp_path / 'mod.zip', _asset_only_entries())
-    export = tmp_path / 'export'
-    res = mod_ingest.ingest(arc, export, log=lambda *a: None)
-    name = next(iter(res))
-
-    # Strip the field, as an entry written by the older code would be.
-    entry = source_registry.get(export, name)
-    entry.pop('capabilities', None)
-    source_registry.put(export, name, entry)
-    assert source_registry.get(export, name).get('capabilities') is None
-
-    caps = mod_ingest.capabilities_for(export / name,
-                                       has_plugin=bool(entry.get('plugin')))
-    assert caps['plugin'] is False
-    assert caps['meshes'] is True
-    assert 'export' not in mod_ingest.available_steps(caps)
-
-
-def test_extract_never_offered_for_an_imported_mod(tmp_path):
-    """Ingest already unpacked the mod's BSAs into export/, so Extract would
-    only re-check its cache and print 'already imported, skipping'."""
-    arc = _zip(tmp_path / 'mod.zip', _mod_entries())
-    export = tmp_path / 'export'
-    res = mod_ingest.ingest(arc, export, log=lambda *a: None)
-    caps = res['MyMod.esp']['capabilities']
-    assert 'extract' not in mod_ingest.available_steps(caps)
-    # ...even though everything else this mod can do is still offered.
-    assert 'export' in mod_ingest.available_steps(caps)
-
-
-def test_normal_mod_keeps_every_step(tmp_path):
-    arc = _zip(tmp_path / 'mod.zip', _mod_entries())
-    export = tmp_path / 'export'
-    res = mod_ingest.ingest(arc, export, log=lambda *a: None)
-    caps = res['MyMod.esp']['capabilities']
-    usable = mod_ingest.available_steps(caps)
-    assert {'export', 'import_', 'scripts', 'creatures', 'meshes'} <= usable
-
-
 def test_asset_only_reingest(tmp_path):
     arc = _zip(tmp_path / 'pack.zip', _asset_only_entries())
     export = tmp_path / 'export'
@@ -607,15 +532,6 @@ def test_truly_empty_archive_still_rejected(tmp_path):
         mod_ingest.inspect(arc)
 
 
-def test_asset_only_flagged_in_source_list(tmp_path):
-    arc = _zip(tmp_path / 'pack.zip', _asset_only_entries())
-    export = tmp_path / 'export'
-    mod_ingest.ingest(arc, export, log=lambda *a: None)
-    row = next(r for r in source_registry.all_sources(export)
-               if r['kind'] == 'mod')
-    assert row['asset_only'] is True
-
-
 def test_label_drops_packaging_suffix(tmp_path):
     """'Tamriel Landscape Pack bsa -36887-1.rar' -> 'Tamriel Landscape Pack'."""
     arc = _zip(tmp_path / 'Tamriel Landscape Pack bsa -36887-1.zip',
@@ -627,13 +543,6 @@ def test_label_drops_packaging_suffix(tmp_path):
 #  Unified sources: game folders and imported mods are the same concept
 # ---------------------------------------------------------------------------
 
-def _fake_install(root, name, plugins):
-    d = root / name / 'Data'
-    d.mkdir(parents=True, exist_ok=True)
-    for p in plugins:
-        (d / p).write_bytes(_tes4_plugin_bytes())
-    return d
-
 
 def test_directory_label_names_the_install_not_data(tmp_path):
     """Two folders both called 'Data' must not both read as 'Data'."""
@@ -643,76 +552,6 @@ def test_directory_label_names_the_install_not_data(tmp_path):
         'C:/Steam/common/Oblivion/Data') == 'Oblivion'
     assert source_registry.label_for_directory(
         'D:/Games/Oblivion/Data/') == 'Oblivion'
-
-
-def test_add_remove_directory_sources(tmp_path):
-    export = tmp_path / 'export'
-    ob = _fake_install(tmp_path, 'Oblivion', ['Oblivion.esm'])
-    ne = _fake_install(tmp_path, 'Nehrim', ['Nehrim.esm'])
-
-    assert source_registry.add_directory(export, str(ob)) is True
-    assert source_registry.add_directory(export, str(ne)) is True
-    # Re-adding is a no-op rather than a duplicate row.
-    assert source_registry.add_directory(export, str(ob)) is False
-    assert [r['label'] for r in source_registry.directories(export)] == [
-        'Oblivion', 'Nehrim']
-
-    assert source_registry.remove_directory(export, str(ob)) is True
-    assert [r['label'] for r in source_registry.directories(export)] == ['Nehrim']
-    # Removing only unregisters -- the folder and its plugins stay on disk.
-    assert (ob / 'Oblivion.esm').is_file()
-
-
-def test_directory_for_resolves_plugin_to_its_own_install(tmp_path):
-    """The bug this replaced: whichever path was in the box got recorded, so
-    Oblivion.esm ended up stamped against the Nehrim folder."""
-    export = tmp_path / 'export'
-    ob = _fake_install(tmp_path, 'Oblivion', ['Oblivion.esm', 'Shared.esp'])
-    ne = _fake_install(tmp_path, 'Nehrim', ['Nehrim.esm'])
-    source_registry.add_directory(export, str(ob))
-    source_registry.add_directory(export, str(ne))
-
-    assert source_registry.directory_for(export, 'Oblivion.esm') == str(ob)
-    assert source_registry.directory_for(export, 'Nehrim.esm') == str(ne)
-    assert source_registry.directory_for(export, 'Missing.esp') is None
-
-
-def test_all_sources_lists_directories_then_mods(tmp_path):
-    export = tmp_path / 'export'
-    ob = _fake_install(tmp_path, 'Oblivion', ['Oblivion.esm'])
-    source_registry.add_directory(export, str(ob))
-    arc = _zip(tmp_path / 'mod.zip', _mod_entries())
-    mod_ingest.ingest(arc, export, log=lambda *a: None)
-
-    rows = source_registry.all_sources(export)
-    assert [r['kind'] for r in rows] == ['directory', 'mod']
-    assert rows[0]['label'] == 'Oblivion'
-    assert rows[1]['plugins'] == ['MyMod.esp']
-
-
-def test_all_sources_includes_unregistered_configured_dir(tmp_path):
-    """A fresh install with an empty registry still shows its game folder."""
-    export = tmp_path / 'export'
-    ob = _fake_install(tmp_path, 'Oblivion', ['Oblivion.esm'])
-    rows = source_registry.all_sources(export, extra_dirs=[str(ob)])
-    assert [r['label'] for r in rows] == ['Oblivion']
-    # ...and is not duplicated once it is also registered.
-    source_registry.add_directory(export, str(ob))
-    rows = source_registry.all_sources(export, extra_dirs=[str(ob)])
-    assert len(rows) == 1
-
-
-def test_migrate_skips_missing_and_pluginless_dirs(tmp_path):
-    export = tmp_path / 'export'
-    ob = _fake_install(tmp_path, 'Oblivion', ['Oblivion.esm'])
-    empty = tmp_path / 'Empty' / 'Data'
-    empty.mkdir(parents=True)
-    added = source_registry.migrate_known_directories(
-        export, extra_dirs=[str(ob), str(empty),
-                            str(tmp_path / 'Gone' / 'Data')],
-        include_history=False)
-    assert added == 1
-    assert [r['label'] for r in source_registry.directories(export)] == ['Oblivion']
 
 
 # ---------------------------------------------------------------------------
@@ -785,49 +624,6 @@ def test_iter_bsa_reads_every_version(tmp_path, version, compress):
 #  Group folders and the output-side scanners
 # ---------------------------------------------------------------------------
 
-def test_converted_plugins_finds_plugins_inside_a_group_folder(tmp_path):
-    """A mod folder is named for the MOD, so `<folder>/<folder>` misses it.
-
-    Both scanners key off `<plugin>.manifest.json` instead. Getting this wrong
-    drops the plugin out of load-order resolution silently.
-    """
-    from asset_convert.lod.sibling_lod import converted_plugins
-
-    out = tmp_path / 'output'
-    # A single-plugin conversion: folder named for the plugin.
-    solo = out / 'Oblivion.esm'
-    solo.mkdir(parents=True)
-    (solo / 'Oblivion.esm').write_bytes(b'x')
-
-    # A mod group: folder named for the mod, three plugins inside.
-    grp = out / 'Tamriel Resource Pack Full 2.0'
-    grp.mkdir(parents=True)
-    for n in ('TamRes.esm', 'TamRes.esp', 'TamRes_LandscapeResource.esm'):
-        (grp / n).write_bytes(b'x')
-        (grp / f'{n}.manifest.json').write_text('{}', encoding='utf-8')
-
-    # A manifest with no plugin beside it is NOT a converted plugin.
-    (grp / 'Ghost.esp.manifest.json').write_text('{}', encoding='utf-8')
-
-    assert converted_plugins(out) == [
-        'Oblivion.esm', 'TamRes.esm', 'TamRes.esp',
-        'TamRes_LandscapeResource.esm']
-
-
-def test_gui_scan_converted_finds_group_members(tmp_path):
-    import json as _json
-    import gui
-
-    out = tmp_path / 'output'
-    grp = out / 'Some Mod 1.0'
-    grp.mkdir(parents=True)
-    for n in ('A.esp', 'B.esp'):
-        (grp / n).write_bytes(b'x')
-        (grp / f'{n}.manifest.json').write_text(
-            _json.dumps({'source': n}), encoding='utf-8')
-
-    assert gui.scan_converted(str(out)) == ['A.esp', 'B.esp']
-
 
 def test_removing_one_plugin_keeps_the_shared_assets(tmp_path):
     """Deleting one of three plugins must not delete the other two's meshes."""
@@ -853,56 +649,6 @@ def test_removing_one_plugin_keeps_the_shared_assets(tmp_path):
 #  The migration tool agrees with the resolver
 # ---------------------------------------------------------------------------
 
-def _legacy_layout(tmp_path, label, plugs):
-    """An export/ tree in the OLD one-folder-per-plugin shape."""
-    import json as _json
-    exp = tmp_path / 'export'
-    for n in plugs:
-        (exp / n / 'meshes').mkdir(parents=True)
-        (exp / n / '_source').mkdir(parents=True)
-        (exp / n / 'meshes' / 'm.nif').write_bytes(b'M')
-        (exp / n / '_source' / n).write_bytes(b'P')
-        (exp / n / 'STAT.txt').write_text('recs ' + n, encoding='utf-8')
-    reg = {'version': 1, 'sources': {
-        n: {'kind': 'archive', 'plugin': n, 'group_id': 'g',
-            'group_label': label, 'group_plugins': list(plugs)} for n in plugs}}
-    (exp / 'sources.json').write_text(_json.dumps(reg), encoding='utf-8')
-    return exp
-
-
-@pytest.mark.parametrize('label,plugs', [
-    ('My Pack', ('A.esm', 'B.esp')),   # ordinary multi-plugin mod
-    ('A.esm',   ('A.esm', 'B.esp')),   # label == a member's name (A.esm.zip)
-    ('Solo',    ('A.esm',)),           # one plugin, label differs
-    ('A.esm',   ('A.esm',)),           # one plugin, label == its name
-])
-def test_migration_puts_records_where_the_resolver_looks(tmp_path, label, plugs):
-    """The migration and `record_dir` must agree on the nesting rule.
-
-    They disagreed twice: the tool nested unconditionally while `record_dir`
-    nests only for multi-plugin mods, and a self-named group folder left one
-    member's records loose in the root. Either way the records end up
-    somewhere the pipeline never looks and the export silently reads as
-    missing -- no error, just an empty export.
-    """
-    import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from tools.esm.migrate_group_layout import migrate
-
-    exp = _legacy_layout(tmp_path, label, plugs)
-    migrate(exp, apply=True, log=lambda *a: None)
-
-    for n in plugs:
-        rec = source_registry.record_dir(exp, n)
-        assert (rec / 'STAT.txt').is_file(), f'{n}: records not at {rec}'
-        assert (rec / 'STAT.txt').read_text(encoding='utf-8') == 'recs ' + n
-
-    # One shared payload, and running it again changes nothing.
-    assert len(list(exp.rglob('meshes/m.nif'))) == 1
-    migrate(exp, apply=True, log=lambda *a: None)
-    for n in plugs:
-        assert (source_registry.record_dir(exp, n) / 'STAT.txt').is_file()
-
 
 def test_shared_counts_land_on_every_group_member(tmp_path):
     """`counts` describes the shared tree, so a partial import must not leave
@@ -918,39 +664,6 @@ def test_shared_counts_land_on_every_group_member(tmp_path):
               for n in ('MyMod.esp', 'MapMarkers.esp')}
     assert totals['MyMod.esp'] > 0
     assert totals['MyMod.esp'] == totals['MapMarkers.esp']
-
-
-def test_capabilities_are_shared_across_group_members(tmp_path):
-    """Every plugin from one archive draws on the SAME meshes/textures, so the
-    GUI must offer the same steps for all of them.
-
-    Two separate defects made a resource pack look empty: siblings imported
-    before the field existed stored `capabilities: None`, and the GUI's
-    fallback measured `export/<plugin>/` -- a path that stops existing once the
-    mod shares one group folder -- so it reported no meshes at all.
-    """
-    entries = _mod_entries('TWMP/Data/')
-    entries['TWMP/Data/MapMarkers.esp'] = _tes4_plugin_bytes()
-    arc = _zip(tmp_path / 'twmp.zip', entries)
-    export = tmp_path / 'export'
-    mod_ingest.ingest(arc, export, log=lambda *a: None)
-
-    caps = {n: (source_registry.get(export, n) or {}).get('capabilities')
-            for n in ('MyMod.esp', 'MapMarkers.esp')}
-    assert caps['MyMod.esp'] == caps['MapMarkers.esp']
-    assert caps['MyMod.esp']['meshes'] is True
-    assert caps['MyMod.esp']['textures'] is True
-
-    steps = {n: mod_ingest.available_steps(c) for n, c in caps.items()}
-    assert steps['MyMod.esp'] == steps['MapMarkers.esp']
-    assert 'meshes' in steps['MyMod.esp']
-
-    # The measured-on-demand path (an entry with no stored capabilities) must
-    # look at the shared tree, not the vanished per-plugin folder.
-    measured = mod_ingest.capabilities_for(
-        source_registry.asset_root(export, 'MapMarkers.esp'), has_plugin=True)
-    assert measured['meshes'] is True
-    assert measured['textures'] is True
 
 
 def test_a_master_inside_a_group_folder_still_resolves(tmp_path):
@@ -985,48 +698,3 @@ def test_a_master_inside_a_group_folder_still_resolves(tmp_path):
         assert os.path.isfile(os.path.join(root, 'sources.json')), start
         found = master_export_dir(root, 'MyMod.esp')
         assert os.path.isdir(found), f'{start}: master not found at {found}'
-
-
-def test_missing_master_check_sees_group_folder_masters(tmp_path, monkeypatch):
-    """convert._missing_master_exports must not report a converted master."""
-    import convert
-
-    entries = _mod_entries('TWMP/Data/')
-    entries['TWMP/Data/MapMarkers.esp'] = _tes4_plugin_bytes()
-    arc = _zip(tmp_path / 'twmp.zip', entries)
-    export = tmp_path / 'export'
-    mod_ingest.ingest(arc, export, log=lambda *a: None)
-
-    rec = source_registry.record_dir(export, 'MyMod.esp')
-    rec.mkdir(parents=True, exist_ok=True)
-
-    monkeypatch.setattr(convert, 'get_masters_from_binary',
-                        lambda _p: ['MyMod.esp'])
-    missing = convert._missing_master_exports(
-        ['MapMarkers.esp'], str(export), '')
-    assert missing == {}, f'falsely reported missing: {missing}'
-
-
-def test_mod_name_is_refused_as_a_plugin(tmp_path):
-    """-f with a mod's folder name builds a phantom plugin, so it is refused.
-
-    See: docs/reference/pipeline.md#-f-takes-the-plugin
-    """
-    import convert
-
-    export = tmp_path / 'export'
-    source_registry.put(export, 'TR_Mainland.esm', {
-        'plugin': 'TR_Mainland.esm', 'group_dir': 'Tamriel Rebuilt 25.08.12',
-        'group_label': 'Tamriel Rebuilt 25.08.12'})
-    source_registry.put(export, 'Tamriel Landscape Pack', {
-        'group_dir': 'Tamriel Landscape Pack',
-        'group_label': 'Tamriel Landscape Pack'})
-
-    assert source_registry.mod_plugins(
-        export, 'tamriel rebuilt 25.08.12') == ['TR_Mainland.esm']
-    assert source_registry.mod_plugins(export, 'TR_Mainland.esm') == []
-    assert source_registry.mod_plugins(export, 'Tamriel Landscape Pack') == []
-
-    args = type('Args', (), {'files': ['Tamriel Rebuilt 25.08.12']})()
-    with pytest.raises(SystemExit, match='-f TR_Mainland.esm'):
-        convert._plugins_to_convert(args, {}, '', str(export))

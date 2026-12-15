@@ -14,7 +14,7 @@ Event OnBegin(ObjectReference akSpeakerRef, Bool abHasBeenSaid)
     Return
   EndIf
   If Xp > 0
-    Game.RewardPlayerXP(Xp)
+    TES4Polyfill.RewardXP(Xp)
   EndIf
   Game.IncrementStat("Speech Successes")
 EndEvent

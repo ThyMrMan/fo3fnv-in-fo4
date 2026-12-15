@@ -43,14 +43,7 @@ from script_convert.tes5.blocks import (
     scan,
 )
 from script_convert.tes4.lexer import T, tokenize
-from script_convert.tes4.parser import (
-    Mode,
-    is_self_contained,
-    parse,
-    split_call_args,
-    split_param_names,
-    split_trailing_comment,
-)
+from script_convert.tes4.parser import Mode, parse, split_param_names, split_trailing_comment
 from script_convert.objective_completion import (
     _target_closes,
     objective_lines,
@@ -398,8 +391,6 @@ class TestLineConversion:
         assert result == ''
 
 
-
-
 def convert_args(conv, args_src, func_name, extends):
     """`_convert_args` with `args_src` parsed into argument NODES."""
     from script_convert.tes4.lexer import tokenize
@@ -680,7 +671,7 @@ End
         assert 'Event OnUpdate()' in result
         assert 'RegisterForSingleUpdate' in result
         assert 'Event OnCellAttach()' in result
-        assert 'If (TES4Polyfill.SafeGameModeGate(Self)' in result
+        assert 'If (TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self)' in result
         assert 'If (Is3DLoaded())' not in result
         assert 'UnregisterForUpdate()' not in result
         body = result.split('Event OnUpdate()', 1)[1].split('EndEvent', 1)[0]
@@ -715,7 +706,7 @@ End
         assert 'Event OnInit()' in result, \
             'a GameMode poll must also start for an already-loaded reference'
         init = result.split('Event OnInit()', 1)[1].split('EndEvent', 1)[0]
-        assert 'If (TES4Polyfill.SafeGameModeGate(Self)' in init, \
+        assert 'If (TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self)' in init, \
             'OnInit registration must stay gated (anti-storm)'
         assert 'RegisterForSingleUpdate' in init
 
@@ -750,7 +741,7 @@ End
         result = converter.convert_standalone('EnableScript', source,
                                               'ObjectReference', 'EnableScript')
         init = result.split('Event OnInit()', 1)[1].split('EndEvent', 1)[0]
-        assert 'If (TES4Polyfill.SafeGameModeGate(Self)' in init
+        assert 'If (TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self)' in init
         assert 'Is3DLoaded()' not in result, \
             'the gate must go through the polyfill, never a bare 3D test'
 
@@ -764,10 +755,9 @@ End
             'self-disable deadlock (Nehrim MQ00, controls never re-enabled)'
 
     def test_carried_item_poll_follows_its_holder(self, converter):
-        """A GameMode item keeps polling while carried: OnContainerChanged
-        records the holder and the gate also accepts a loaded holder.
+        """A carried GameMode item polls through its recorded holder and never gates on itself.
 
-        See: docs/commentary/script_convert.md#carried-items-and-read-books
+        See: docs/commentary/script_convert.md#carried-menumode-runs-in-event
         """
         source = """ScriptName ItemScript
 Begin GameMode
@@ -780,7 +770,7 @@ End
             'EndEvent', 1)[0]
         assert 'TES4_Holder = akNewContainer' in changed
         assert 'RegisterForSingleUpdate' in changed
-        assert ('TES4Polyfill.SafeGameModeGate(Self) || '
+        assert ('TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self) || '
                 'Self != None && TES4Polyfill.SafeGameModeGate(TES4_Holder)') in result
 
     def test_carried_menumode_runs_from_the_equip_event(self, converter):
@@ -971,6 +961,19 @@ End
         result = converter.convert_standalone('GateScript', source, 'ObjectReference', 'GateScript')
         assert ('GetBaseObject() as Door' in result) is not fallout
         assert ('Event OnClose' in result) is not fallout
+
+    @pytest.mark.parametrize('extra', ['', 'Begin GameMode\n  set used to 0\nEnd\n',
+                                       'Begin OnLoad\n  set used to 0\nEnd\n'])
+    @pytest.mark.parametrize('papyrus, blocked', [('fallout4', ('OnLoad', 'OnInit')), ('skyrim', ('OnLoad',))])
+    def test_fallout4_blocks_activation_before_the_cell_loads(self, converter, monkeypatch, papyrus, blocked, extra):
+        """A panel activated from another cell must already be blocked, or a pair of activate parents loops (D64)."""
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', papyrus)
+        converter.xref._is_fallout = True
+        source = f'ScriptName PanelScript\nshort used\nBegin OnActivate\n  set used to 1\nEnd\n{extra}'
+        lines = converter.convert_standalone('PanelScript', source, 'ObjectReference', 'PanelScript').split('\n')
+        first = [lines[i - 1] for i, line in enumerate(lines) if line.strip() == 'BlockActivation(true)']
+        assert sorted(first) == sorted(f'Event {event}()' for event in blocked)
+        assert all(lines.count(f'Event {event}()') == 1 for event in blocked)
 
     def test_a_talkers_activation_opens_its_greeting_on_fallout4(self, converter, monkeypatch):
         """An intercom's bare Activate and a trigger's `<intercom>.activate player` open the GREETING talk scene."""
@@ -1446,6 +1449,27 @@ class TestPlaceAtMeBindsABaseForm:
         out = conv.convert_fragment('PlaceAtMe NQRatte02 1,1,1', 'ObjectReference')
         assert 'Self.PlaceAtMe(NQRatte02, 1)' in '\n'.join(out)
         assert conv.get_property_refs()['NQRatte02'] == ptype
+
+    def test_a_scripted_weapon_a_block_filter_names_stays_a_weapon(self):
+        """`begin OnHitWith <weapon>` compares the weapon's base: the SCRO never types it as its own script."""
+        from script_convert.blocks import block_filter_guard
+        from script_convert.scro_refs import add_scro_ref
+        x = self._xref('WEAP', 'SonicDetonator', '001AB066')
+        conv = ScriptConverter(x)
+        add_scro_ref(conv, '001AB066', x)
+        assert block_filter_guard(conv, 'onhitwith', 'SonicDetonator') == 'SonicDetonator && akSource == SonicDetonator'
+        assert conv.get_property_refs()['SonicDetonator'] == 'Weapon'
+
+    def test_a_base_getisid_tests_stays_a_base(self):
+        """A scripted, once-placed activator a GetIsID tests keeps its base type when the script then stores it."""
+        x = self._xref('ACTI', 'FFHamRadio01', '001AB066')
+        x.record_base['001AB067'] = '001AB066'
+        conv = ScriptConverter(x)
+        conv.convert_fragment('if GetIsID ffhamradio01\nset radio to FFHamRadio01\nendif', 'ObjectReference')
+        assert conv.get_property_refs()['FFHamRadio01'] == 'Activator' and 'ffhamradio01' not in conv.get_property_refs()
+        other = ScriptConverter(x)
+        other.convert_fragment('set radio to FFHamRadio01', 'ObjectReference')
+        assert other.get_property_refs()['FFHamRadio01'] == x.get_record_script_type('FFHamRadio01')
 
 
 # ===========================================================================
@@ -3460,7 +3484,7 @@ End
         body = out.split('Event OnUpdate()')[1].split('EndEvent')[0]
         idx = body.index('Return')
         before = body[:idx]
-        assert before.count('If (TES4Polyfill.SafeGameModeGate(Self)') == 2
+        assert before.count('If (TES4_Holder == None && TES4Polyfill.SafeGameModeGate(Self)') == 2
         assert 'RegisterForSingleUpdate(5.0)' in before
         assert 'RegisterForSingleUpdate(0.5)' in before
 
@@ -3749,13 +3773,6 @@ class TestStartCombatIsForced:
         adds = drain[drain.index('Bool Function AddsTarget('):]
         adds = adds[:adds.index('EndFunction')]
         assert 'HeldTargets[n].IsDead()' in adds and 'HeldAt[n] < 1.0' in adds
-
-    def test_queue_pair_count_matches_the_importer(self):
-        """The queue's fixed pair count is the number of alias pairs the importer writes."""
-        from tes5_import.actors.combat_approach import PAIRS
-        src = open('script_convert/static_scripts/TES4_CombatQueue.psc', encoding='utf-8').read()
-        assert f'Int Property Pairs = {PAIRS} AutoReadOnly' in src
-        assert f'new Actor[{PAIRS}]' in src
 
     def test_forcecombat_never_puts_the_player_in_the_shared_pair(self):
         """A player in TES4ForceCombatVictims makes every forced Attacker (Nehrim's
@@ -4391,7 +4408,6 @@ class TestPlayerIsNeverAScriptTypedProperty:
         xref.script_formid_to_edid['00004E1A'] = 'GlobalplayerScript'
         assert xref.get_record_script_type('Player') == ''
         assert xref.get_record_script_type('PlayerRef') == ''
-
 
 
 class TestGetIsClassReadsTheActorBase:
@@ -5498,38 +5514,6 @@ class TestSymbols:
     statements, with ZERO disagreements against the two whole-tree grep
     passes it replaces."""
 
-    def test_obse_call_args_join_across_an_operator(self):
-        # `Call GlobalScriptExpGained 30 * ( x - y ), 1, 1, -1` is FOUR
-        # arguments; the first is spelled with spaces around the operator.
-        # Naive whitespace splitting emitted `TES4Call(30, *, (...), ...)`
-        # and a bare `*` is not an expression.
-        assert split_call_args('30 * ( x - y ), 1, 1, -1') == [
-            '30 * ( x - y )', '1', '1', '-1']
-
-    def test_obse_call_args_keep_a_quoted_filename_whole(self):
-        # `IsModLoaded "Voice Overs V002.esp"` became three arguments once and
-        # emitted `IsModLoaded("Voice, Overs, V002.esp(")`, which converted to
-        # a bare `If True` and fired a warning unconditionally.
-        assert split_call_args('"Voice Overs V002.esp"') == [
-            '"Voice Overs V002.esp"']
-
-    def test_obse_call_args_treat_a_sign_as_a_new_argument(self):
-        # `-` introduces the next argument far more often than it continues
-        # this one; the comma form covers subtraction unambiguously.
-        assert split_call_args('Foo 1 -1') == ['Foo', '1', '-1']
-        assert split_call_args('10, 1, -1') == ['10', '1', '-1']
-
-    def test_obse_call_args_stop_at_a_comment(self):
-        assert split_call_args('KnightFollow ; set to 1 to follow') == [
-            'KnightFollow']
-
-    def test_digit_leading_editor_id_is_one_identifier(self):
-        # `01FlayerBladeScript`, `1TrapFireMineWorldRef` -- splitting the digit
-        # run off turned one argument into two on 709 Nehrim argument tails.
-        assert split_call_args('01FlayerBladeScript') == ['01FlayerBladeScript']
-        assert [t.text for t in tokenize('1TrapFireMineWorldRef')
-                if t.kind is T.IDENT] == ['1TrapFireMineWorldRef']
-
     def test_number_is_still_a_number(self):
         assert [t.kind.name for t in tokenize('100') if t.kind is not T.EOF] \
             == ['NUMBER']
@@ -5554,15 +5538,6 @@ class TestSymbols:
         assert split_trailing_comment('MessageBox "a ; b"') == (
             'MessageBox "a ; b"', '')
 
-    def test_is_self_contained_detects_a_truncated_condition(self):
-        # This is what tells a condition EATEN by a mid-expression comment
-        # from one that merely carries an ordinary trailing comment.
-        # Blanket-rewriting the latter to `True` silently deleted real guards.
-        assert is_self_contained('(x == 1)')
-        assert is_self_contained('a && b')
-        assert not is_self_contained('(False ')      # unbalanced
-        assert not is_self_contained('x == ')        # dangling operator
-        assert not is_self_contained('a and')        # TES4 spells some as words
 
 class TestTes5Blocks:
     """The single structural classifier the post-emit passes share.
@@ -5626,9 +5601,6 @@ class TestTes5Blocks:
     def test_scan_tolerates_an_orphan_closer(self):
         lines = list(scan(['Event A()', 'EndIf', 'foo', 'EndEvent']))
         assert lines[2].stack == ()
-
-class TestDeadCodeAfterReturn:
-    """`If(x)` used to hide a Return's real depth, deleting live code."""
 
 class TestTypeOf:
     """The one property/local type lookup the coercion passes share."""
@@ -5988,31 +5960,6 @@ end
         assert 'TES4_MessageBoxClosed' not in out
         assert 'NOT executed' in out
 
-    def test_importer_writes_no_record_for_an_authored_site(self):
-        """The MESG record is converted by convert_MESG; a synthesized twin
-        would collide on the EDID."""
-        from tes5_import.base.owned_records import create_message_menu_records
-
-        class Writer:
-            def __init__(self):
-                """Record the signatures written."""
-                self.added = []
-
-            def derive_formid(self, site, key):
-                """A fixed id; the test only counts records."""
-                return 0x01000001
-
-            def add_record(self, sig, blob):
-                """Remember that a record of `sig` was written."""
-                self.added.append(sig)
-
-        plan = build_message_plan(*[[r] for r in self._records()])
-        plan['other'] = [('TES4Msg_Other_01', 'Pick one', ['A', 'B'])]
-        writer = Writer()
-        out = create_message_menu_records(writer, plan)
-        assert list(out) == ['TES4Msg_Other_01']
-        assert writer.added == ['MESG']
-
 
 class TestFurnitureUse:
     """IsCurrentFurnitureRef/Obj read SKSE's GetFurnitureReference through the
@@ -6265,11 +6212,6 @@ class TestPackageFragments:
         assert vmad.index(b'Fragment_0') < vmad.index(b'Fragment_1')
         assert b'\x02\x05' in vmad
 
-    def test_no_section_no_vmad(self):
-        """A package whose scripts are all comments carries no fragment."""
-        from tes5_import.packages.fragments_falloutnv import package_vmad
-        assert package_vmad({'FormID': '1', 'OnEnd.Script': ';x'}, self._xref()) == b''
-
     def test_a_topic_only_a_package_says_is_script_driven(self):
         """Its lines keep the fragments the Say depends on, and are not dropped."""
         from script_convert.pipeline import scan_say_topics
@@ -6320,16 +6262,6 @@ class TestRunOncePackageChange:
         assert [s for s, _f in package_sections(self._rec())] == ['OnEnd', 'OnChange']
         end = package_psc(self._rec(), self._xref()).split('Fragment_0', 1)[1].split('EndFunction')[0]
         assert '16)' in end and end.index('16)') < end.index('EvaluatePackage')
-
-    def test_the_package_ends_once_the_stage_is_done(self):
-        """GetStageDone CG02 16 == 0 joins the conditions; no flag, no condition."""
-        from tes5_import.packages.converter import PackContext, _run_once_guard
-        ctx = PackContext()
-        ctx.xref = self._xref()
-        ctda = _run_once_guard(self._rec(), ctx)
-        assert ctda[:4] == b'CTDA'
-        assert struct.unpack_from('<HHII', ctda, 6 + 8) == (59, 0, 0x14E84, 16)
-        assert _run_once_guard(self._rec('4'), ctx) == b''
 
 
 def test_fallout_barter_opens_the_speakers_menu():
@@ -6529,6 +6461,17 @@ class TestFalloutQuestStageSubject:
         assert 'F3NV_ConditionCalls.ModWeaponPercent(Game.GetPlayer(), -100' in broken
         given = conv_lines(converter, 'player.AddItemHealthPercent ArmorLeather 1 0.50', 'Quest')
         assert 'F3NV_ConditionCalls.AddWithHealth(Game.GetPlayer(), ArmorLeather, 1, 0.50' in given
+
+    def test_show_recipe_menu_opens_our_recipe_menu_on_the_categorys_keyword(self, converter, monkeypatch):
+        """ShowRecipeMenu <category> is the recipe menu quest's Show of the category, a Keyword property.
+        See: docs/fork/fo4_crafting_plan.md#built
+        """
+        monkeypatch.setenv('TES4SKYRIM_PAPYRUS_TARGET', 'fallout4')
+        converter.xref._is_fallout = True
+        out = conv_lines(converter, 'Player.ShowRecipeMenu WorkbenchRecipes', 'TopicInfo')
+        assert out.strip() == 'TES4RecipeMenu.Show(WorkbenchRecipes)'
+        assert converter._property_refs.get('WorkbenchRecipes') == 'Keyword'
+        assert converter._property_refs.get('TES4RecipeMenu') == 'F3NV_RecipeMenu'
 
 
 class TestFallout4PlayerPackage:

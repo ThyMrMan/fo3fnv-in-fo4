@@ -1,1 +1,1 @@
-# TES4 Export Tool - Pure binary dump of Oblivion ESM/ESP files
+"""The export stage: a source plugin's records as text, and its archives' files."""

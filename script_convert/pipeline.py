@@ -54,6 +54,7 @@ from script_convert.perk_fragments import perk_fragments_psc, perk_script_name, 
 from script_convert.poll_interval import quest_script_delays
 from script_convert.quest_fragments import (quest_fragment_psc,
                                             scripted_count, stage_fragments)
+from script_convert.record_names import plugins_of, record_script, set_plugins
 from script_convert.say_durations import scan_voice_durations
 from script_convert.script_helpers import with_helpers
 from script_convert.speech_challenges_falloutnv import reroll_line, speech_helper
@@ -67,6 +68,7 @@ from script_convert.say_to_done import (fragment_calls, held_says, say_to_done_h
 from script_convert.scro_refs import (preload_scro_refs, resolve_scro_aliases,
                                       scro_list)
 from script_convert.symbols import form_property, property_declarations, IMPLICIT_NAMES
+from script_convert.topic_lookup import split_topics
 from script_convert.tes5.blocks import Kind, classify
 from tes5_import.base.objectives_falloutnv import objective_script_globals
 from script_convert import anim_store_falloutnv as _anim_store, atomic_adds as _adds
@@ -301,7 +303,7 @@ def build_script_context(export_dir: str, output_dir: str) -> dict:
     scpt_work = [r for r in by_type['SCPT'] if r.get('SCTX', '').strip()]
     info_work = [r for r in by_type['INFO'] if r.get('FormID')]
     qust_work = [r for r in by_type['QUST'] if r.get('EditorID', '')]
-    pack_work = package_work(by_type)
+    pack_work = package_work(by_type, export_dir)
     by_type['REFR'] = load_patrol_points(export_dir) if export_is_fallout(export_dir) else []
     patrol_work = [r for r in by_type['REFR'] if has_patrol_script(r)]
     term_work = terminal_work(export_dir)
@@ -352,7 +354,7 @@ def _fallout4_plans(export_dir: str, by_type: dict, chain: dict, xref: CrossRefG
     if not (target.is_fallout4() and export_is_fallout(export_dir)):
         return None, None
     terminals = load_records(export_dir, ('TERM',))
-    return _adds.find_adds(by_type, xref), _anim_store.find_shared({**chain, **terminals}, xref)
+    return _adds.find_adds(by_type, xref, chain), _anim_store.find_shared({**chain, **terminals}, xref)
 
 
 def _voice_durations(export_dir: str) -> dict:
@@ -882,7 +884,7 @@ def _info_psc(rec: dict, xref: CrossRefGraph, reveals: list, service_kind: str,
         body_lines = in_menu_only(body_lines)
     seq_gate = sequence_gate(rec, _WORKER_CTX.get('quest_script_vars') or {},
                              _WORKER_CTX.get('quest_edid_by_fid') or {})
-    script_name = f'{script_prefix("_TIF__")}{rec["FormID"]}'
+    script_name = record_script(script_prefix('_TIF__'), rec['FormID'])
     out_lines = [f'ScriptName {script_name} extends TopicInfo Hidden', '']
     globals_set = list(reveals) + (list(NEED_GLOBALS) if speech else [])
     declared = {gname.lower() for gname in globals_set}
@@ -1271,7 +1273,7 @@ def build_vmad_info_fragment(info_formid: str, property_values: dict = None,
 
     Returns VMAD binary data.
     """
-    script_name = script_name or f'{script_prefix("_TIF__")}{info_formid}'
+    script_name = script_name or record_script(script_prefix('_TIF__'), info_formid)
     buf = bytearray()
 
     # VMAD header
@@ -1390,11 +1392,11 @@ def script_entry(script_name: str, object_props: dict = None,
                   value_props: dict = None) -> bytes:
     """One attached script: its name, flags 0, then its properties (status Edited). An empty array is left
     unset, as the engine rejects one written empty ("cannot be initialized because the value is the incorrect
-    type") and leaves it unset anyway.
+    type") and leaves it unset anyway. A TopicForm fills its property's id and file (topic_lookup).
     See: docs/fork/fo4_pipeline.md#empty-array-properties
     """
-    object_props = object_props or {}
-    value_props = {name: (kind, value) for name, (kind, value) in (value_props or {}).items()
+    object_props, topics = split_topics(object_props or {})
+    value_props = {name: (kind, value) for name, (kind, value) in {**topics, **(value_props or {})}.items()
                    if kind not in ARRAY_KINDS or len(value)}
     out = pack_wstring(script_name) + struct.pack('<BH', 0, len(object_props) + len(value_props))
     for pname, fid in object_props.items():
@@ -1445,6 +1447,7 @@ def main():
     args = parser.parse_args()
     target.set_target(args.target)
     set_namespace(namespace_for(args.export_dir))
+    set_plugins(plugins_of(args.export_dir) if target.is_fallout4() else ())
 
     output_dir = args.output
     if output_dir is None:

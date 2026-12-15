@@ -1,7 +1,7 @@
 """The Convert screen's stages as the command lines they run, from the app's settings. No Qt here.
 
 Each stage is an existing command (docs/fork/fo4_pipeline.md): a mod folder's import and the export with its
-archives (convert.py), the helper plugin, the build (fo4_import.pipeline.run, converting the scripts first), the
+archives (tes4_export), the helper plugin, the build (fo4_import.pipeline.run, converting the scripts first), the
 reference check and, optional, FO4Edit's full check. They convert the chosen target (fo4_import.app.addons): the
 game, or a DLC or imported mod into its own output folder with its masters' outputs as plugin folders and its
 scope from its export, computed when the build starts. found() says what earlier runs left; a stage that cannot
@@ -75,7 +75,7 @@ def target(settings: dict, source: str) -> addons.Target:
 
 
 def export_dir(settings: dict, source: str) -> Path:
-    """Where the target's export lives (convert.py's export folder; an imported mod's by the registry)."""
+    """Where the target's export lives (tes4_export's folder; an imported mod's by the registry)."""
     chosen = target(settings, source)
     if chosen.mod and source_registry.get(S.export_root(settings), chosen.plugin):
         return Path(source_registry.record_dir(S.export_root(settings), chosen.plugin))
@@ -273,10 +273,10 @@ def command(settings: dict, source: str, stage: str, scope: Scope, settings_file
     sources); an add-on's build is a function giving it when the stage starts, after its export."""
     py, chosen, out = sys.executable, target(settings, source), target(settings, source).output
     if stage == 'import':
-        return [py, str(REPO / 'convert.py'), '--import-mod', chosen.mod]
+        return [py, '-m', 'tes4_export', '--import-mod', chosen.mod]
     if stage == 'export':
-        game = [] if chosen.mod else ['--extract-only', '--data-dir', str(S.game_dir(settings, source) / 'Data')]
-        return [py, str(REPO / 'convert.py'), '--export-only', *game, '-f', chosen.plugin]
+        part = ['--records-only'] if chosen.mod else ['--data-dir', str(S.game_dir(settings, source) / 'Data')]
+        return [py, '-m', 'tes4_export', *part, '-f', chosen.plugin]
     if stage == 'helpers':
         return [py, '-m', 'fo4_import.helpers_plugin', '--out', str(out / FALLOUT4_HELPER_PLUGIN)]
     if stage == 'faces':

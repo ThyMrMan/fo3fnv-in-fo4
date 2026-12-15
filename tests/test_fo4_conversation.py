@@ -49,8 +49,8 @@ def _say(lines: list, dials: dict, challenges: 'dict | None' = None) -> SimpleNa
     """A SayTopics stand-in over Q1's `lines` (`challenges` its failure plan): its info() packs each line as an INFO
     keyed by line and place."""
     ids = {}
-    builder = SimpleNamespace(counts=Counter(), readiness=SimpleNamespace(add=lambda *a: None),
-                              new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
+    builder = SimpleNamespace(counts=Counter(), readiness=SimpleNamespace(add=lambda *a: None), export_dir='X',
+                              writer=WRITER, new_id=lambda owner, key=None: ids.setdefault(key or owner, 0x0A000800 + len(ids)))
     say = SimpleNamespace(challenges=challenges or {}, infos={'Q1': lines}, dials=dials, script_vars={}, once=SayOnce(),
                           silent=[], links=[], checks=[], builder=builder, tags=TAGS)
 
@@ -287,6 +287,7 @@ def test_a_speech_challenge_answers_with_its_failure_lines_after_it(monkeypatch)
     each as a line of C1's topic and prompt ('F1 via C1'), passing on C1's conditions then its own; the answer
     topic holds all three, each tagged [Speech] with no number and no check row."""
     monkeypatch.setattr(SC, 'challenge_xp', lambda export_dir: (0, 5, 10, 20, 30, 50))
+    monkeypatch.setattr(SC, 'difficulty', lambda export_dir, rank: 55.0)
     mine = _test('GetIsID', DOC)
     challenge = _said('C1', 'D1', 'Give me the caps.', [mine], **{KNAM: SPEECH_AVIF, 'DATA.Flags': str(0x80),
                                                                      'DNAM.SpeechChallenge': '3'})
@@ -300,6 +301,31 @@ def test_a_speech_challenge_answers_with_its_failure_lines_after_it(monkeypatch)
     talk.scene(('menu', ('D1',)))
     found = [subs for blob in talk.topics for sig, fid, subs in _records(blob) if sig == 'INFO']
     assert [s['RNAM'] for s in found] == [b'[Speech] Give me the caps.\0'] * 4 and say.checks == []
+
+
+def test_a_lost_challenge_goes_back_to_the_menu_offering_it(monkeypatch):
+    """FO3 (D86): FO3 challenge C1 (topic D1, failure line F1 with no Choices) offered by Choices menus M1 and M2:
+    a loss goes back to the menu the challenge was chosen from, not the topic list. M1 (first in repr order) keeps
+    the shared answer topic and keys; M2 gets its own, keyed by it, its failure copy starting M2's scene.
+    See: docs/reference/fallout_dialogue_checks.md#after-the-roll
+    """
+    monkeypatch.setattr(SC, 'difficulty', lambda export_dir, rank: 10.0)
+    choices = lambda fid, *dials: _said(fid, 'D0', 'Go.', ChoiceCount=str(len(dials)),
+                                        **{f'Choice[{i}]': d for i, d in enumerate(dials)})
+    challenge = _said('C1', 'D1', 'Trust me.', **{'DATA.Flags': str(0x80), 'DNAM.SpeechChallenge': '1'})
+    lines = [choices('A', 'D1', 'D2'), choices('B', 'D1', 'D3'), challenge, _said('L2', 'D2', ''), _said('L3', 'D3', '')]
+    say = _say(lines, {'D0': {}, 'D1': {}, 'D2': {}, 'D3': {}}, {'C1': [_said('F1', '000000FD', '')]})
+    talk = _quest(say)
+    first, second = ('menu', ('D1', 'D2')), ('menu', ('D1', 'D3'))
+    assert talk.hub.first_menus['D1'] == first
+    for menu in (second, first):
+        talk.scene(menu)
+    shared, own = talk.hub.answers['D1'], talk.hub.answers[('D1', second)]
+    starts = {fid: [subs.get('TSCE') for sig, _, subs in _records(blob) if sig == 'INFO']
+              for blob in talk.topics for sig, fid, _ in _records(blob)[:1] if fid in (shared, own)}
+    scene_of = lambda menu: struct.pack('<I', talk.hub.placed[menu][0])
+    assert shared != own and starts[shared][1] == scene_of(first) and starts[own][1] == scene_of(second)
+    assert talk._next(talk.hub.lines['F1 via C1']) == first and talk._next(challenge) is None
 
 
 def test_an_answer_topic_is_built_once_for_every_menu():
@@ -424,3 +450,10 @@ def test_a_choice_fnv_never_answers_is_counted_and_others_name_their_cause():
         talk._unanswered(dial)
     assert say.builder.counts['choice FNV never answers (no line)'] == 1
     assert entries == ['TopicD1 (D1): condition', 'TopicD2 (D2): not built']
+
+
+def test_only_a_walk_up_chat_opens_its_scene_with_a_walk():
+    """A failure copy's later part (four items, a menu last) gets no Walk phase."""
+    walk = Conversations._walk_phase(('chat', SPEAKER_ALIAS, ('line', ('A1',)), (0x800, 128)))
+    assert walk[0] == ['Walk']
+    assert Conversations._walk_phase(('part', 'A1', 1, ('menu', ('D1',)))) == ([], [], {})

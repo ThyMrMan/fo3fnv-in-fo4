@@ -1,6 +1,6 @@
 # FO3/FNV mesh conversion
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (FO3/FNV meshes for the Skyrim target; Fallout 4 reuses only `collision_falloutnv.latch_source`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 ## <a id="fnv-skeleton-bones"></a>FNV skeleton bones
 

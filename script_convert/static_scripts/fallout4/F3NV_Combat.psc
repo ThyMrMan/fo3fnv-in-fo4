@@ -1,8 +1,11 @@
 ScriptName F3NV_Combat Native Hidden
-{FO3/FNV combat rules in the F3NV F4SE plugin: a child a script sent into a fight keeps fighting (version 4 and up), as FO3/FNV never make a child flee (docs/fork/fo4_pipeline.md#child-flee); NPCs flee by FO3/FNV's rule (version 6 and up, docs/fork/fo4_combat_feel.md#flee-rule).}
+{FO3/FNV combat rules in the F3NV F4SE plugin: a child a script sent into a fight keeps fighting (version 4 and up), as FO3/FNV never make a child flee (docs/fork/fo4_pipeline.md#child-flee); NPCs flee by FO3/FNV's rule (version 6 and up, docs/fork/fo4_combat_feel.md#flee-rule); V.A.T.S. caps and cloaks by FO3/FNV's rule (version 7 and up, docs/reference/fallout_vats.md#vats-ours).}
 
 Function KeepFighting(Actor akActor, Bool abOn) Global Native
 {Mark (abOn) or unmark akActor; a marked child fights instead of fleeing. The mark lasts this session only.}
 
 Function SetFleeRules(Float afBoostRadius) Global Native
 {Flee by FO3/FNV's rule: while the strength ratio is under the confidence tier's threshold minus the fight's modifier; a fleeing actor steps one tier up when hit, or when its target is within afBoostRadius (fCombatFleeBoostConfidenceTargetRadius) at a threat update. Until called, FO4's rule applies. Lasts this session only.}
+
+Function SetVatsRules(Float afMaxChance, Float afStealthMult, ActorValue akCloak, ActorValue akSeesCloaked) Global Native
+{V.A.T.S. by FO3/FNV's rule: a part's hit chance times afStealthMult (fVATSStealthMult) while the target's akCloak is above 0 and the player's akSeesCloaked is not, then capped at afMaxChance (fVATSMaxChance / 100), before Mod VATS Hit Chance perks. Until called, FO4's chance applies. Lasts this session only.}

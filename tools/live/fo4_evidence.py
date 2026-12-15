@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from tools.live import fo4_test_instance as T
-from tools.live import hidden_launch
+from tools.live import hidden_launch, thread_sample
 from tools.live.game_bridge import BridgeError
 
 #: The runs' folders, inside the instance's profile, and how many are kept.
@@ -20,6 +20,8 @@ LOG_BYTES = 32 << 20
 LOGS = ('Logs/Script/Papyrus.0.log', 'F4SE/F3NV.log', 'F4SE/F3NVTest.log', 'F4SE/f4se.log', 'F4SE/CleanroomUI.log',
         'F4SE/CleanroomDialogue.log')
 CRASH_LOGS = 'F4SE/crash-*.log'
+#: The bridge's codes for a game that runs but does not answer.
+FROZEN = ('E_LOADING', 'E_TIMEOUT')
 RESULTS = 'results.json'
 
 
@@ -87,6 +89,8 @@ class Evidence:
                 state['box'] = message_box(bridge)
         except BridgeError as err:
             state['bridge'] = str(err)
+            if err.code in FROZEN:
+                self.frozen()
         if state.get('box'):
             print('    message box: %s' % json.dumps(state['box'], ensure_ascii=True), flush=True)
         (self.game / 'failure.json').write_text(json.dumps(state, indent=1), encoding='utf-8')
@@ -96,6 +100,18 @@ class Evidence:
                 image.save(self.game / 'shot.png')
         except OSError as err:
             print('    no screenshot: %s' % err, flush=True)
+
+    def frozen(self) -> None:
+        """Writes where every thread of a game that does not answer is (`hang.txt`).
+        See: docs/fork/fo4_story_tests.md#hang
+        """
+        try:
+            threads = thread_sample.sample(T.running_pid(self.inst))
+        except OSError as err:
+            print('    no thread sample: %s' % err, flush=True)
+            return
+        (self.game / 'hang.txt').write_text(thread_sample.report(threads), encoding='utf-8')
+        print('    the game does not answer: its threads are in hang.txt', flush=True)
 
     def ended(self) -> None:
         """Copies the game's logs and its crash logs into its folder."""

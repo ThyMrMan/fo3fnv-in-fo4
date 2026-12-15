@@ -3,28 +3,7 @@
 See: docs/commentary/script_convert.md#worldspace-property-rename
 """
 
-from core.worldspace_names import (converted_worldspace_edid,
-                                   converted_worldspace_name, renames_for,
-                                   set_worldspace_plugins,
-                                   source_worldspace_edid)
-
-
-def test_arktwend_persistent_cell_and_map_name_follow():
-    """The persistent cell and display name change with the worldspace."""
-    table = renames_for(['Arktwend_English.esm'])
-    assert converted_worldspace_edid('WrldMorrowindPersistent', table) == \
-        'WrldArktwendPersistent'
-    try:
-        set_worldspace_plugins(['Arktwend_English.esm'])
-        assert converted_worldspace_name('WrldMorrowind',
-                                         'Morrowind') == 'Arktwend'
-        set_worldspace_plugins(['Morrowind.esm'])
-        assert converted_worldspace_name('WrldMorrowind',
-                                         'Morrowind') == 'Morrowind'
-        assert converted_worldspace_edid('WrldMorrowindPersistent') == \
-            'WrldMorrowindPersistent'
-    finally:
-        set_worldspace_plugins([])
+from core.worldspace_names import converted_worldspace_edid, renames_for, source_worldspace_edid
 
 
 def test_tamriel_renamed_for_every_plugin():

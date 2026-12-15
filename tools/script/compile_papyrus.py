@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
 """Compile converted Papyrus .psc scripts and report categorized error statistics.
 
-Usage:
-    python tools/script/compile_papyrus.py [--src DIR] [--out DIR] [--headers DIR]
-    python tools/script/compile_papyrus.py --errors-detail  # first failing file per error category
-
-    # Fallout 4 (the corpus from `script_convert.pipeline --target fallout4`):
-    python tools/script/compile_papyrus.py --game fallout4 --src temp/fo4_scripts/FalloutNV.esm \\
+Usage (the corpus from `script_convert.pipeline --target fallout4`):
+    python tools/script/compile_papyrus.py --src temp/fo4_scripts/FalloutNV.esm \\
         --out temp/fo4_pex --baseline tools/script/fo4_compile_baseline.json
+    (--errors-detail: the first failing file per error category)
 
-Fallout 4 compiles with the game's own PapyrusCompiler.exe against F4SE then
+Compiles with Caprica, then the game's own PapyrusCompiler.exe, against F4SE then
 Base, in one `-all` batch per worker over chunk folders, and reports each
 failing file's own errors apart from files that fail only through a script
 they use. `--baseline` makes it a gate: more failing files, or any error kind
@@ -25,13 +22,11 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(_PROJECT_ROOT))
-from core.subprocess_flags import windows_cmd
 from core.memory_budget import memory_workers
 from fo4_import.base import caprica
 from fo4_import.base.build_files import moved_in
@@ -68,78 +63,6 @@ _SOURCE_STAMPS, _OLD_HEADER_STAMPS = 'sources.json', 'headers.json'
 _STAMPS_CACHE = _PROJECT_ROOT / 'output' / 'fo4_cache' / 'compile_stamps'
 #: Stamp memos of the header folders' file hashes, one per folder for every plugin importing it; this machine's only.
 _HEADER_MEMOS = _STAMPS_CACHE / 'headers'
-
-
-def find_compiler():
-    """The vendored Skyrim papyrus.exe."""
-    p = _PROJECT_ROOT / 'external' / 'papyrus-compiler' / 'papyrus.exe'
-    if p.exists():
-        return str(p)
-    raise FileNotFoundError('papyrus.exe not found')
-
-
-def find_skyrim_headers():
-    """The vanilla .psc headers, via the pipeline's own lookup.
-
-    Shared with the compile phase so this tool cannot disagree with a real
-    build about where the headers are; off Windows it resolves the install
-    from conversion_config.json's tes5DataPath.
-    """
-    from convert import load_config
-    from papyrus_compile import find_skyrim_source_scripts
-    try:
-        cfg = load_config()
-    except (FileNotFoundError, OSError):
-        cfg = {}
-    headers = find_skyrim_source_scripts(cfg)
-    if headers:
-        return headers
-    p = Path(r'C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition\Data\Source\Scripts')
-    if (p / 'Debug.psc').exists():
-        return str(p)
-    raise FileNotFoundError('Cannot find Skyrim papyrus headers')
-
-
-def compile_one(args):
-    """('ok'|'err', error key, raw error, file name) for one file with the Skyrim compiler."""
-    f, compiler, out_dir, headers, polyfill_dir = args
-    cmd = [compiler, 'compile', '-i', str(f), '-o', str(out_dir), '-h', headers]
-    for extra in (polyfill_dir or '').split(';'):
-        if extra:
-            cmd.extend(['-h', extra])
-    r = subprocess.run(windows_cmd(cmd), capture_output=True, text=True, timeout=15)
-    if r.returncode == 0:
-        return ('ok', None, None, f.name)
-    combined = r.stdout + '\n' + r.stderr
-    for line in combined.split('\n'):
-        m = re.search(r'error:\s*(.+)', line)
-        if m:
-            raw = m.group(1).strip()
-            key = re.sub(r"'[^']*'", 'X', re.sub(r'\d+', 'N', raw))
-            return ('err', key, raw, f.name)
-    return ('err', 'UNKNOWN', combined[:200], f.name)
-
-
-def compile_skyrim(args) -> tuple:
-    """(ok count, total, Counter of error keys, {key: (raw, file)}) for the Skyrim compiler."""
-    compiler = find_compiler()
-    headers = args.headers or find_skyrim_headers()
-    src_dir = Path(args.src)
-    polyfill_dir = str(src_dir) if (src_dir / 'TES4Polyfill.psc').exists() else None
-    if args.extra_headers:
-        polyfill_dir = f'{polyfill_dir};{args.extra_headers}' if polyfill_dir else args.extra_headers
-    files = sorted(src_dir.glob('*.psc'))
-    print(f'Compiling {len(files)} files with {args.workers} workers...')
-    errors, samples, ok = collections.Counter(), {}, 0
-    work = [(f, compiler, str(args.out), headers, polyfill_dir) for f in files]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as ex:
-        for status, key, raw, fname in ex.map(compile_one, work):
-            if status == 'ok':
-                ok += 1
-            else:
-                errors[key] += 1
-                samples.setdefault(key, (raw, fname))
-    return ok, len(files), errors, samples
 
 
 def fo4_key(message: str) -> str:
@@ -453,41 +376,24 @@ def report_fallout4(args) -> int:
     return 1 if worse else 0
 
 
-def report_skyrim(args) -> int:
-    """Compile with the vendored Skyrim compiler and print the summary; 0."""
-    ok, total, errors, samples = compile_skyrim(args)
-    print(f'\nOK: {ok}/{total} ({ok * 100 / max(total, 1):.1f}%)')
-    print(f'Failed: {total - ok}\n')
-    for key, count in errors.most_common(args.top):
-        print(f'{count:5d}  {key}')
-        if args.errors_detail:
-            raw, fname = samples[key]
-            print(f'       -> {fname}: {raw}')
-    return 0
-
-
 def main():
-    """Parse the command line and run the compile for the chosen game."""
+    """Parse the command line and run the compile."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--game', choices=('skyrim', 'fallout4'), default='skyrim')
-    parser.add_argument('--src', default=str(_PROJECT_ROOT / 'output' / 'oblivion.esm' / 'scripts' / 'source'))
+    parser.add_argument('--src', required=True, help='folder of converted .psc files')
     parser.add_argument('--out', default=str(_PROJECT_ROOT / 'temp' / 'pex'))
-    parser.add_argument('--headers', default=None, help='header dirs (Fallout 4: F4SE;Base by default)')
-    parser.add_argument('--extra-headers', default=None,
-                        help='Skyrim: additional header dir (e.g. output/<plugin>/scripts/source '
-                             'when compiling a subset that names other converted types)')
+    parser.add_argument('--headers', default=None, help='header dirs (default: F4SE;Base)')
     parser.add_argument('--errors-detail', action='store_true', help='Show sample file per error category')
     parser.add_argument('--top', type=int, default=40, help='error kinds to print')
     parser.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 4) - 1))
-    parser.add_argument('--baseline', help='Fallout 4: fail when worse than this baseline JSON')
-    parser.add_argument('--write-baseline', help='Fallout 4: record this run as the baseline JSON')
+    parser.add_argument('--baseline', help='fail when worse than this baseline JSON')
+    parser.add_argument('--write-baseline', help='record this run as the baseline JSON')
     parser.add_argument('--full', action='store_true',
-                        help='Fallout 4: compile every script, not only those changed since the last run')
+                        help='compile every script, not only those changed since the last run')
     parser.add_argument('--no-caprica', dest='caprica', action='store_false',
-                        help="Fallout 4: FO4's own compiler only (default: Caprica first, FO4's for what it fails)")
+                        help="FO4's own compiler only (default: Caprica first, FO4's for what it fails)")
     args = parser.parse_args()
     Path(args.out).mkdir(parents=True, exist_ok=True)
-    sys.exit(report_fallout4(args) if args.game == 'fallout4' else report_skyrim(args))
+    sys.exit(report_fallout4(args))
 
 
 if __name__ == '__main__':

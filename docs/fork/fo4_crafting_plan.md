@@ -6,51 +6,86 @@ FNV's and FO4's crafting, three routes and a recommendation. Status lives
 in the [roadmap](ROADMAP.md). **V** = read in data, code or a decompiled
 movie, **P** = played, **S** = from the wiki or other text only.
 
-## <a id="today"></a>What we build today (V)
+## <a id="built"></a>What we build (V, compiled; not played)
 
-`fo4_import/spike/crafting.py` (wired in `spike/cell.py`: `Crafting(...)`,
-`station`, `base_of`, and `_gameplay` → `crafting.build()`):
+Route b ([our own recipe menu](#route-b)), built 2026-12-11 in place of
+route a's workbench copies:
 
-- **Stations.** An FNV activator whose script runs `ShowRecipeMenu` on a
-  category (any RCCT, a mod's own too) becomes a copy of a vanilla workbench FURN with
-  FNV's name, model and bounds. Campfires copy `WorkbenchCookingFire`; every
-  other category copies `WorkbenchChemistryA` ([mod categories](fo4_pipeline.md#mod-recipe-categories)). The copy's
-  workbench keyword is swapped for the category's own keyword
-  (`FNV_<category>`), so each bench lists only its own recipes and vanilla's
-  are untouched. The activator's script is dropped.
-- **Recipes.** Each RCPE of a station category becomes a COBJ on FNV's
-  FormID: ingredients as components, the bench keyword, the sub-category as
-  a recipe filter keyword (the menu tab, FNV's name), and conditions on the
-  player: the skill as `GetValue <skill AV> >= level`, `GetHasNote` as
-  holding the note's book, `HasPerk` as the converted perk. A recipe with
-  any other condition is skipped and counted.
-- **Several outputs.** A COBJ makes one item, so such a recipe makes a
-  token, and a start-game quest's player alias (`F3NV_RecipeOutputs`) swaps
-  it for a Use-All leveled list as it arrives.
-- **Where the player stands.** FO4 walks the player to the furniture's
-  marker. Three play rounds (2026-11-07 to 11-09) moved it, and each open
-  side is now its own record (`FNV_<EditorID>_<Side>`); fixed in a73fd8ec
-  (2026-11-10), not played ([station entry](fo4_pipeline.md#station-entry)). FNV never had this:
-  `ShowRecipeMenu` opens the menu where the player stands.
-- **Weapon mods** are FO4 object mods at FO4's weapons workbench, built
-  2026-10-22 and merged (`fo4-weapon-mods` is in `fo4-2026-10-31`)
+- **Stations stay FNV's activators** with their converted scripts: the 5
+  station scripts, Dead Money's vending machine (its first-use message and
+  repair gate included) and the 5 dialogue results. `ShowRecipeMenu
+  <category>` converts to `TES4RecipeMenu.Show(<category keyword>)`
+  (`command_rows_fallout4.py`); each RCCT is a keyword on its FNV FormID
+  (`FNV_<EditorID>`), filled into converted scripts by name
+  (`Crafting.named`). The player never moves.
+- **Recipe tables** (`fo4_import/spike/crafting.py`): each plugin's own
+  RCPE (`own_records`) become start-game quests running
+  `F3NV_RecipeTable`, keyed by their first recipe's FNV FormID: name,
+  station ("Made at"), sub-category, category keyword, skill AV, its
+  "Name level" text and level, ingredients and outputs with FNV's names,
+  and the conditions as [rows](#rows). No array passes 128 entries
+  (`chunks`). Each table adds itself to the FormList `FNV_RecipeTables`
+  in `OnInit`, so DLC tables stack on the base game's.
+- **The menu** (game plugin only): quest `FNV_RecipeMenu` running
+  `F3NV_RecipeMenu`, with a player alias (`F3NV_RecipeMenuPlayer`) that
+  re-registers the menu on each load, and FNV's menu texts (`sRecipes`,
+  `sMadeAt`, `sSkillRequirement`, `sIngredients`, `sAccept`, `sExit`,
+  `sHowMany`, `sCancel`: the plugin's GMST, else the exe's default). On
+  open it gathers every table's recipes of the category, counts the
+  ingredients held and checks the rows over 8 stacks, then fills our
+  movie `F3NV_RecipeMenu.swf` (`fo4_import/crafting/`, built as the
+  casino's): the recipe list with left and right cycling the
+  sub-category (or all), "Made at", "Skill Requirement" (dimmed when
+  short), ingredients as `name (held/needed)` (dimmed when short), and a
+  quantity pop-up on Accept when more than one can be made. A recipe whose
+  rows fail is hidden, as FNV hides one behind a perk or note.
+- **Crafting** in Papyrus (`F3NV_RecipeTable.Craft`): limits the count by
+  what is held, removes the ingredients and adds every output, so several
+  outputs need no token.
+- **Weapon mods** stay FO4 object mods at FO4's weapons workbench
   ([weapon mods](fo4_pipeline.md#weapon-mods)).
+- **Removed:** the workbench FURN copies and their side records
+  (`station_spot.py`), the COBJs, the output tokens and leveled lists, the
+  `F3NV_RecipeOutputs` quest and script, the invisible menu benches.
 
-So a player at an FNV bench in the Mojave sees FNV's model and name; on
-use the player is walked to a marker and FO4's crafting menu
-(`ExamineMenu` in cooking mode) opens with FNV's recipes under FNV's
-sub-category tabs, components counted, `$COOK` as the build button.
-Neither the skill requirement nor a quantity choice is shown (see
-[FO4's menu](#fo4-menu)).
+Not built (drift, [drift](fo4_drift.md#recorded)): FNV's item stats pane and
+icon beside the recipe, the craft sound, and the "Items Crafted" stat.
 
-Gaps in today's build (V, from the census below):
+A recipe is left out, counted as `recipe skipped (<why>)` in the build log,
+when it has no category, an ingredient or output the build lacks, no
+output, a skill the build lacks, or a condition no row can check.
 
-| Gap | Recipes or placements | Why |
+### <a id="rows"></a>Condition rows (V)
+
+`fo4_import/spike/recipe_rows.py`. FO4 has no condition record Papyrus can
+ask about (CNDF is Fallout 76's), so the menu checks each condition itself.
+The conditions first convert as dialogue's
+([recipe conditions](fo4_pipeline.md#recipe-conditions)), then each FO4
+CTDA becomes a row: a code, its form, an int parameter, the reference it
+runs on (0: the player), the comparison with an OR-with-next flag (8), the
+value, and for a quest variable the script and property (from CIS2
+`::Name_var`). `F3NV_RecipeTable.Allowed` ANDs the OR groups.
+
+| Code | FO4 function | Papyrus |
 |---|---|---|
-| Dead Money's vending machines | 49 recipes, 22 placed machines | Built as chem copies since 2026-11-26 (not played); the machine's script also shows a first-use message and the broken one's repair gate, which a dropped script loses |
-| Conditions other than skill, note, perk | Lonesome Road 14 with `GetItemCount`, 2 `GetDeadCount`; Honest Hearts 4 `GetStage`, 3 `GetMapMarkerVisible`; Dead Money 3 `GetInCell`, 1 each `GetEquipped`, `GetItemCount`, `GetQuestVariable` | `_condition` converts only `HasPerk` and `GetHasNote` |
-| `ShowRecipeMenu` from dialogue | Veronica and ED-E as mobile workbenches (1 FNV INFO), Lonesome Road's 4 INFOs | the [script functions plan](fo4_plan_script_functions.md) gives it a hidden placed workbench; not built |
-| DLC builds | every DLC recipe | `export_records` layers the masters, so a DLC build also walks FalloutNV.esm's 105 recipes; whether it rewrites them as overrides is unchecked (the level-up tables solved the same thing with `builder.ids.is_own`) |
+| 1 | GetValue | `GetValue(av)` |
+| 2 | HasPerk | `Actor.HasPerk` |
+| 3 | HasMagicEffect | `Actor.HasMagicEffect` |
+| 4 | GetItemCount | `GetItemCount` |
+| 5 | GetEquipped | `Actor.IsEquipped` |
+| 6 | GetInCell | `GetParentCell() ==` |
+| 7 | LocationHasKeyword | `GetCurrentLocation().HasKeyword` |
+| 8, 9 | GetStage, GetStageDone | `Quest.GetStage`, `IsStageDone` |
+| 10 | GetDeadCount | `ActorBase.GetDeadCount` |
+| 11 | GetVMQuestVariable | `CastAs(script).GetPropertyValue(property)` |
+| 12 | GetGlobalValue | `GlobalVariable.GetValue` |
+| 13 | GetMapMarkerVisible | `IsMapMarkerVisible` |
+| 14, 15 | GetQuestCompleted, GetQuestRunning | `IsCompleted`, `IsRunning` |
+
+A row is refused (the recipe skipped) for any other function, a value that
+is a global, a run-on other than subject or reference, a quest variable
+whose quest has no converted script, or a script variable on a reference
+(CIS1).
 
 ## <a id="census"></a>Census
 
@@ -77,7 +112,7 @@ Scratch census of `export/<plugin>/RCPE.txt`, `RCCT.txt`, `SCPT.txt`,
   recipes.
 - **Conditions:** FalloutNV.esm 25 recipes, `HasPerk` 17 (Hand Loader,
   Junk Rounds, Vigilant Recycler...), `GetHasNote` 9. DLC conditions as in
-  the [gaps](#today). No recipe tests Hardcore: Hardcore changes no bench
+  the gaps. No recipe tests Hardcore: Hardcore changes no bench
   or recipe, only what the made items do ([Hardcore](fo4_hardcore.md)).
 - **Stations:** every one is an activator whose script calls
   `ShowRecipeMenu <category>`. FalloutNV.esm: `WorkBench` (41 placed),
@@ -139,16 +174,14 @@ it (S, the game's loading screen quoted in the wiki).
 
 ## <a id="routes"></a>Routes
 
-### <a id="route-a"></a>a. FO4 workbench furniture (built)
+### <a id="route-a"></a>a. FO4 workbench furniture (built, then replaced by route b)
 
 FNV's meshes as FO4 type-5 furniture, FNV's recipes as COBJ under our own
-keywords: what we build today. To finish it:
+keywords: built until 2026-12-11. Its steps:
 
 1. ~~Dead Money's vending machine as a chem copy~~ (built: every category, [mod categories](fo4_pipeline.md#mod-recipe-categories)).
-2. Convert the missing conditions to their FO4 functions (`GetItemCount`,
-   `GetStage`, `GetInCell`, `GetEquipped`, `GetDeadCount`, map marker,
-   quest variable as the converted script's property).
-3. A DLC build writes only its own recipes (`builder.ids.is_own`).
+2. ~~Convert the missing conditions~~ (built: [recipe conditions](fo4_pipeline.md#recipe-conditions)).
+3. ~~A DLC build writes only its own recipes~~ (built: `own_records`).
 4. Optional, to show skills: each of the 68 (skill, level) pairs as a hidden
    perk named "Repair 50", added and removed by Papyrus when the skill
    changes, and the COBJ tests `HasPerk` on it instead of `GetValue`. The
@@ -163,7 +196,7 @@ keywords: what we build today. To finish it:
 | Size | S for 1-3, S-M for 4 |
 | DLL | No. No F4SE |
 
-### <a id="route-b"></a>b. Our own recipe menu
+### <a id="route-b"></a>b. Our own recipe menu (built, [what we build](#built))
 
 FNV's stations stay activators running their converted FNV script, and
 `ShowRecipeMenu <category>` becomes a Papyrus call that opens our own menu
@@ -192,10 +225,10 @@ moves, as in FNV.
   Lonesome Road). The hidden-workbench row in the
   [script functions plan](fo4_plan_script_functions.md) goes away.
 - **Deleted:** the FURN copies, `station_spot`'s use for stations, the side
-  records, the token quest and `F3NV_RecipeOutputs`. Their FormIDs
-  (`FNV station side`, the tokens, the outputs quest) must be checked for
-  [FormID drift](../../CLAUDE.md#formid-drift) before deleting; the
-  stations themselves keep FNV's FormIDs as ACTI.
+  records, the token quest and `F3NV_RecipeOutputs`. No existing FormID
+  moves: the stations keep FNV's FormIDs as ACTI, and the deleted records'
+  FormIDs (`FNV station side`, the tokens, the outputs quest) are not
+  reused.
 
 | | |
 |---|---|
@@ -234,13 +267,15 @@ none of the first three, and its furniture walk has cost three play rounds.
 Our menu framework already runs two menus of this shape with no DLL. Weapon
 mods stay at FO4's weapons workbench.
 
-Order:
-1. Route a's steps 1-3 (S), so the current benches cover every DLC recipe
-   until the menu lands.
-2. The recipe table in the build, per plugin (`is_own`), with condition
-   rows; tests on the census counts above.
-3. `ShowRecipeMenu` as a Papyrus function, the stations as activators
-   keeping their FNV scripts.
-4. The movie on f3ui, then the quantity modal.
-5. Remove the FURN copies, side records and token quest after the FormID
-   check, and record the drift.
+Order (all built 2026-12-11, compiled, not played):
+1. ~~Route a's steps 1-3 (S), so the current benches cover every DLC recipe
+   until the menu lands.~~
+2. ~~The recipe table in the build, per plugin (`is_own`), with condition
+   rows.~~
+3. ~~`ShowRecipeMenu` as a Papyrus function, the stations as activators
+   keeping their FNV scripts.~~
+4. ~~The movie on f3ui, then the quantity modal.~~
+5. ~~Remove the FURN copies, side records and token quest, and record the
+   drift.~~ No existing FormID moves: the stations keep FNV's FormIDs (now
+   ACTI, as FNV's), the recipe category keywords keep theirs; the removed
+   records' FormIDs are simply gone.

@@ -117,15 +117,21 @@ def test_a_quest_case_waits_for_stages_that_follow_on_their_own(plan):
 
 
 def test_a_stage_that_stops_its_quest_sends_the_next_back_to_the_start_save():
-    """An alternative ending after one whose script stops the quest starts from the start save again, and the
-    stopped run's stages no longer count as done; without a save nothing reloads."""
+    """An alternative ending after one whose script stops the quest starts from the start save again with the
+    stages before it that don't stop the quest set again (Three Dog's dish deal needs MQ01 at 150), and the
+    stopped run's other stages no longer count as done; without a save nothing reloads.
+    See: docs/fork/fo4_test_layers_plan.md#stopped-quest-catch-up
+    """
     quest = {'fo4': 'FNV_MS03', 'source': 'MS03', 'start_enabled': False, 'started': True, 'stages': []}
     stages = [{'stage': s, 'setters': [], 'stops': s == 210} for s in (100, 210, 215)]
     before = {('ms03', 5)}
     steps = [s[1:] for s in C.parse('\n'.join(W.case_lines(quest, stages, 'start', before=before)), {})[0].steps]
     loads = [i for i, step in enumerate(steps) if step == ('load', 'start')]
     assert len(loads) == 2 and loads[1] > steps.index(('run', 'setstage FNV_MS03 210'))
-    assert steps[loads[1] + 1] == ('run', 'startquest FNV_MS03') and ('ms03', 5) not in before
+    again = steps[loads[1] + 1:]
+    assert again[0] == ('run', 'startquest FNV_MS03') and again.index(('run', 'setstage FNV_MS03 100')) < again.index(
+        ('run', 'setstage FNV_MS03 215'))
+    assert ('ms03', 5) not in before and ('ms03', 100) in before
     assert ('load', 'start') not in [s[1:] for s in C.parse('\n'.join(W.case_lines(quest, stages, '')), {})[0].steps]
 
 
@@ -336,6 +342,7 @@ def test_alone_leaves_a_talk_that_holds_the_wait(monkeypatch):
     """A force greet's talk holds the quest's poll; `alone` leaves it with Tab and the stage then comes."""
     bridge = Talker()
     monkeypatch.setattr(C.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(C.talk, 'options', lambda b: ['[Leave]'])
     monkeypatch.setattr(C.talk.hidden_launch, 'tap_key', lambda scan: bridge.menus.clear())
     monkeypatch.setattr(C, 'query', lambda b, text: 0.0 if b.menus else 1.0)
     C.alone(C.Game(bridge, None, lambda: None, None), '5 GetStageDone FNV_CG04 141 == 1')
@@ -350,3 +357,59 @@ def test_run_sends_again_a_command_the_console_ignored_between_cells(monkeypatch
     monkeypatch.setattr(C.T, 'send', lambda b, text: sent.append(text) or replies.pop(0))
     C.run(None, 'setstage FNV_CG01 10')
     assert sent == ['setstage FNV_CG01 10'] * 3 and "-> ''" in capsys.readouterr().out
+
+
+def test_a_late_timer_tick_is_no_error_but_any_other_lost_object_is(tmp_path, monkeypatch):
+    """SafeGameModeGate's IsAttached on a cell that is gone is left out; the same error elsewhere is counted.
+    See: docs/fork/fo4_test_layers_plan.md#late-ticks
+    """
+    monkeypatch.setattr(S.time, 'sleep', lambda s: None)
+    game, log = game_with_log(tmp_path)
+    lost = ('[12/13/2026 - 08:43:10AM] error: Unable to call IsAttached - no native object bound to the script object, '
+            'or object is of incorrect type\nstack:\n\t[<nullptr form> (0801C644)].Cell.IsAttached() - "<native>" Line ?\n')
+    gate = '\t<unknown self>.tES4Polyfill.SafeGameModeGate() - "TES4Polyfill.psc" Line 80\n'
+    timer = '\t[ (08D67974)].fALLOUT3_MQ01SarahLyonsSCRIPT.OnTimer() - "FALLOUT3_MQ01SarahLyonsSCRIPT.psc" Line 46\n'
+    with open(log, 'a', encoding='utf-8') as f:
+        f.write(lost + gate + timer)
+    S.errors(game, '0')
+    with open(log, 'a', encoding='utf-8') as f:
+        f.write(lost + timer)
+    with pytest.raises(C.CaseFailed, match='1 Papyrus error'):
+        S.errors(game, '0')
+
+
+def stage_gate(op: str, value: int, wanted: int = 0) -> dict:
+    """A gate on quest MS16's stage."""
+    return {'test': 'stage', 'quest': 'MS16', 'op': op, 'value': float(value), 'set': wanted}
+
+
+def excluding(later_route: dict, gates: list, earlier: dict) -> list:
+    """The lines of a routed MS16 case of stages 90, 140 (set by `earlier`) and 160 (a line of `later_route`)."""
+    quest = {'fo4': 'FNV_MS16', 'source': 'MS16', 'start_enabled': False, 'started': False, 'stages': []}
+    line = {'kind': 'info', 'info': '0002E3DE', 'live': True, 'gates': gates,
+            'route': {'refs': ['000282D4'], 'name': 'Amata', 'prompts': [], 'near': []} | later_route}
+    stages = [{'stage': 90, 'setters': []}, {'stage': 140, 'setters': [earlier] if earlier else []},
+              {'stage': 160, 'setters': [line]}]
+    return W.case_lines(quest, stages, 'start', game='Fallout3.esm')
+
+
+def test_a_stage_that_excludes_an_earlier_one_starts_from_the_save_again():
+    """MS16 160's line wants the quest under 100: the save again, 90 set again, 140 not; a line any stage allows
+    loads nothing.
+    See: docs/fork/fo4_test_layers_plan.md#fresh-save
+    """
+    lines = excluding({}, [stage_gate('<', 100)], {})
+    assert lines.count('load start') == 2 and '# stage 160 excludes 140: from the start save again' in lines
+    again = lines[len(lines) - lines[::-1].index('load start'):]
+    assert 'run setstage FNV_MS16 90' in again and 'run setstage FNV_MS16 140' not in again
+    assert excluding({}, [stage_gate('>=', 20, 20)], {}).count('load start') == 1
+
+
+def test_a_stage_talking_to_someone_an_earlier_one_killed_starts_from_the_save_again():
+    """The Overseer killed for 140 is talked to for 160; another speaker needs no reload.
+    See: docs/fork/fo4_test_layers_plan.md#fresh-save
+    """
+    kill = {'kind': 'object script', 'script': 'OverseerSCRIPT', 'block': 'OnDeath', 'live': True,
+            'route': {'step': 'kill', 'refs': ['0002D4BC']}}
+    assert excluding({'refs': ['0002D4BC']}, [], kill).count('load start') == 2
+    assert excluding({}, [], kill).count('load start') == 1

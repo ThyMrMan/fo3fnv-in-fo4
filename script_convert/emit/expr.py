@@ -82,7 +82,7 @@ def is_ref_typed(conv, node: N.Expr) -> bool:
 def _record_type(conv, name: str) -> str:
     """The property type of the record `name` names, or '' when none does."""
     fid, canon = _resolve.record_formid(conv, name) if conv.xref is not None else ('', name)
-    return conv._record_property_type(fid, conv.xref.formid_to_edid.get(fid, canon)) if fid else ''
+    return _resolve.record_property_type(conv, fid, conv.xref.formid_to_edid.get(fid, canon)) if fid else ''
 
 
 def _member_is_ref(conv, node: N.Member) -> bool:

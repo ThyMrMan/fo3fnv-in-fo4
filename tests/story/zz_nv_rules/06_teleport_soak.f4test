@@ -1,0 +1,131 @@
+# D83, D85 (fo4_found_differences.md): the game crashed or froze after `player.moveto` to 131F98 (WastelandNV 23,9,
+# near terrain LOD tile 28,12, one of 23 tiles that asked for 0-byte index buffers) and to Legate Lanius's tent soon
+# after. Both came once in several runs, so one pass proves little: ten rounds here, an interior between. The tiles
+# were rebuilt 2026-12-12 (D65). A crash or freeze ends the run; hang.txt then shows whether it is the same fault.
+# The marker is not persistent: the game knows it once its cell is loaded (cow), as VMQ02 does.
+case teleport_soak
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 1000000
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 1 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 2 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 3 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 4 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 5 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 6 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 7 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 8 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 9 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+run cow FNV_WastelandNV 23 9
+wait 2
+ready 120
+run player.moveto {FalloutNV.esm:00131F98}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D83 teleport 10 to WastelandNV 23,9: the game still answers
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+wait 3
+end

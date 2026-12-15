@@ -1,0 +1,29 @@
+# D23 (fo4_found_differences.md): FalloutNV.exe's ApplyAddiction (0x824e70) sums the chem's usage monitor (Jet: 30
+# a dose for 108000 s) less fAddictionUsageMonitorThreshold 70, so two doses never addict and the sixth always does
+# (fallout_chems_radiation.md#addiction-ours). Fallout4.exe runs the same roll on its UMON effect (Fallout4.esm
+# 00014B); vanilla's AddictionOddsJet (raising AddictionJet from -70) stays off. The roll casts AbAddictionJet (04BAE1), which HasSpell
+# cannot see, so the checks ask for its effect abAddictionCount, 1EB997 (fallout_chems_radiation.md#addiction-check).
+# The six-Jet check fails before F3NV.dll 13, which adds up the doses: Fallout4.exe keeps the monitor at one dose
+# (fallout_chems_radiation.md#monitor-no-sum).
+case addiction
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.additem {FalloutNV.esm:015164} 6
+run player.equipitem {FalloutNV.esm:015164}
+wait 2
+check expect player.HasMagicEffect {Fallout4.esm:00014B} == 1 | D23 Jet carries the usage monitor
+check expect player.GetAV AddictionJet <= -69 | D23 and no FO4 odds effect
+run player.equipitem {FalloutNV.esm:015164}
+wait 2
+check expect player.HasMagicEffect {Fallout4.esm:1EB997} == 0 | D23 two Jets never addict (60 < 70)
+run player.equipitem {FalloutNV.esm:015164}
+wait 1
+run player.equipitem {FalloutNV.esm:015164}
+wait 1
+run player.equipitem {FalloutNV.esm:015164}
+wait 1
+run player.equipitem {FalloutNV.esm:015164}
+wait 2
+check until 10 player.HasMagicEffect {Fallout4.esm:1EB997} == 1 | D23 six Jets always addict (180 - 70 > 100)
+end

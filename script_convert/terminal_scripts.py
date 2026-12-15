@@ -11,6 +11,7 @@ See: docs/commentary/script_convert.md#terminals
 
 from script_convert.constants import script_prefix
 from script_convert.converter import ScriptConverter
+from script_convert.record_names import record_script
 from script_convert.scro_refs import add_scro_ref, resolve_scro_aliases, scro_list
 from script_convert.symbols import property_declarations
 from script_convert.terminal_plan import plan_items, sub_menu, terminal_pages
@@ -27,7 +28,7 @@ _TAKEN = {'tes4pages', 'tes4password', 'tes4difficulty', 'tes4locked'}
 
 def terminal_script_name(formid: str) -> str:
     """The TM_ script name of the terminal with source FormID `formid`."""
-    return f'{script_prefix("_TM__")}{formid.upper()}'
+    return record_script(script_prefix('_TM__'), formid)
 
 
 def _convert_items(menus: list, xref) -> tuple:
@@ -102,8 +103,3 @@ def terminal_psc(menus: list, xref) -> str:
     for k, body in sorted(bodies.items()):
         out += [f'Function TES4Item{k}()'] + body + ['EndFunction', '']
     return '\n'.join(out + conv.get_cell_family_helpers())
-
-
-def terminal_property_refs(menus: list, xref) -> dict:
-    """{property: Papyrus type} the terminal's script declares from its item scripts."""
-    return dict(_convert_items(menus, xref)[0].sc.property_refs)

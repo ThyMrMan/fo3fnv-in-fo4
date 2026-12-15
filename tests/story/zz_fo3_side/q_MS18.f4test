@@ -1,0 +1,129 @@
+# FNV_MS18 (source MS18): 8 stages
+case MS18
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS18 == 1 | run startquest FNV_MS18
+check until 10 GetQuestRunning FNV_MS18 == 1 | FNV_MS18 start
+check errors | FNV_MS18 start
+# stage 5 route gap: no route
+unless GetStageDone FNV_MS18 5 == 1 | run setstage FNV_MS18 5
+check until 10 GetStageDone FNV_MS18 5 == 1 | FNV_MS18 stage 5
+check errors | FNV_MS18 stage 5
+# stage 10 route talk: info 0002B149
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check run player.moveto {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check wait 5 | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check talk 30 {Fallout3.esm:0002A9FC} Reilly | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check steer 20 {Fallout3.esm:0002A9FC} I don't cut anyone slack. Deal with it. || Look, I could care less about your stories. >> I don't think you're in any condition to make threats. || Get a grip, lady. || Oh, not the mighty Reilly's Rangers! Oooh, scary... || Trapped yourself at the top of a tall building. Brilliant. || Oh, it's been centuries. The planet is a lush, green paradise once again. || What difference does it make? || Not long, fortunately. || Whoa, whoa. Calm down! Who are you? || Hey, relax, you were badly wounded. Now... who are you? || I don't think you're in any condition to be up and about. || Not a very smart move, if you ask me. || Let me guess, more Super Mutants inside? || So, what's this about needing help? Tell me the whole story. || Start from the beginning. || Tell me what's going on and I'll see if I can help. || Reilly's Rangers, huh? Never heard of you. || My apologies. I didn't know who you were. || You look terrible. Maybe I shouldn't have woken you up so quickly. || I'm not going to bug you anymore. || Sorry about being such a jerk, Reilly. || Wow, Reilly. You look like shit. || I've heard of you guys. You pack some serious firepower. || Your team's still alive... I heard their distress signal! || Okay, okay. Sorry. || Nah. It was all in a day's work. || Yeah. That was a tough run. || Are you kidding me? Hell would have been a damn picnic! || It went extremely well, as you can see. We didn't lose anyone. || I'm sorry Reilly... None of them made it. I did the best I could. || I'm sorry we lost Brick. || I'm sorry we lost Brick and Butcher. || I'm sorry we lost Brick and Donavan. || I'm sorry we lost Butcher. || I'm sorry we lost Butcher and Donavan. || I'm sorry we lost Donovan. || Before we talk about that, do you have my reward? || Give me the reward first. Then we'll talk. || What did you need from me? || Why don't you attempt a rescue? Your legs broken or something? || No, please continue... Your men are more important than my reward. || Yeah, please. I have much to do. || You're damn right I do! || Let's skip all the story and get to the point. What do you need? || Actually, I get the point. || All right. I'll do it. || I don't know, Reilly. This sounds like suicide. || What's in it for me if I risk my neck for you? || You've been in a coma... chances are the Rangers are already dead. || I'll go for the armor. || The Minigun is more my speed. || Got anything else? || Bad move, I'm guessing. || Did you set any kinds of traps or mines? || Last stand? || So that leaves them up there. How come you're here? || You don't scare me. || I have to be on my way. || Look, I've got someplace I need to be... || What about my reward? || Hey, what about my damn reward? || Forget it. I may as well shoot myself in the head and save the trouble. || Sorry, sounds like suicide. Be my guest. || I need some time to think about it. | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check heard 60 Reilly 00028105,0002B156 | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check bye | FNV_MS18 stage 10: talk 1 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | FNV_MS18 stage 10: the route
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check run setpqv FNV_MS18 ProposalDone 1 | FNV_MS18 stage 10: the route
+unless GetStageDone FNV_MS18 10 == 1 | unless GetGlobalValue TES4QVar_MS18_ProposalDone == 1 | check run set TES4QVar_MS18_ProposalDone to 1 | FNV_MS18 stage 10: the route
+unless GetStageDone FNV_MS18 10 == 1 | check run player.moveto {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check wait 5 | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check talk 30 {Fallout3.esm:0002A9FC} Reilly | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check steer 20 {Fallout3.esm:0002A9FC} All right. I'll do it. >> What's in it for me if I risk my neck for you? || I don't know, Reilly. This sounds like suicide. || What did you need from me? || Let's skip all the story and get to the point. What do you need? || Actually, I get the point. || So that leaves them up there. How come you're here? || Look, I could care less about your stories. || Last stand? || You've been in a coma... chances are the Rangers are already dead. || Why don't you attempt a rescue? Your legs broken or something? || Did you set any kinds of traps or mines? || Reilly's Rangers, huh? Never heard of you. || Okay, okay. Sorry. || My apologies. I didn't know who you were. || Trapped yourself at the top of a tall building. Brilliant. || Bad move, I'm guessing. || Not a very smart move, if you ask me. || Let me guess, more Super Mutants inside? || So, what's this about needing help? Tell me the whole story. || You look terrible. Maybe I shouldn't have woken you up so quickly. || I'm not going to bug you anymore. || Sorry about being such a jerk, Reilly. || Wow, Reilly. You look like shit. || I've heard of you guys. You pack some serious firepower. || Start from the beginning. || Tell me what's going on and I'll see if I can help. || Whoa, whoa. Calm down! Who are you? || Hey, relax, you were badly wounded. Now... who are you? || I don't think you're in any condition to be up and about. || I don't think you're in any condition to make threats. || Get a grip, lady. || Oh, not the mighty Reilly's Rangers! Oooh, scary... || Your team's still alive... I heard their distress signal! || Oh, it's been centuries. The planet is a lush, green paradise once again. || What difference does it make? || Not long, fortunately. || Nah. It was all in a day's work. || Yeah. That was a tough run. || Are you kidding me? Hell would have been a damn picnic! || It went extremely well, as you can see. We didn't lose anyone. || I'm sorry Reilly... None of them made it. I did the best I could. || I'm sorry we lost Brick. || I'm sorry we lost Brick and Butcher. || I'm sorry we lost Brick and Donavan. || I'm sorry we lost Butcher. || I'm sorry we lost Butcher and Donavan. || I'm sorry we lost Donovan. || Before we talk about that, do you have my reward? || Give me the reward first. Then we'll talk. || No, please continue... Your men are more important than my reward. || Yeah, please. I have much to do. || You're damn right I do! || I'll go for the armor. || The Minigun is more my speed. || Got anything else? || You don't scare me. || I have to be on my way. || Look, I've got someplace I need to be... || What about my reward? || Hey, what about my damn reward? || Forget it. I may as well shoot myself in the head and save the trouble. || Sorry, sounds like suicide. Be my guest. || I don't cut anyone slack. Deal with it. || I need some time to think about it. | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check heard 60 Reilly 0002B149 | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check bye | FNV_MS18 stage 10: talk 2 with Reilly
+unless GetStageDone FNV_MS18 10 == 1 | check until 10 GetStageDone FNV_MS18 10 == 1 | FNV_MS18 stage 10: the route
+unless GetStageDone FNV_MS18 10 == 1 | run setstage FNV_MS18 10
+check until 10 GetStageDone FNV_MS18 10 == 1 | FNV_MS18 stage 10
+check errors | FNV_MS18 stage 10
+# stage 20 route wait: timer MS18QuestScript
+unless GetStageDone FNV_MS18 20 == 1 | unless GetStage FNV_MS18 >= 10 | check run setstage FNV_MS18 10 | FNV_MS18 stage 20: the route
+unless GetStageDone FNV_MS18 20 == 1 | check run coc FNV_OurLadyHope01 | FNV_MS18 stage 20: the route
+unless GetStageDone FNV_MS18 20 == 1 | check wait 2 | FNV_MS18 stage 20: the route
+unless GetStageDone FNV_MS18 20 == 1 | check ready 120 | FNV_MS18 stage 20: the route
+unless GetStageDone FNV_MS18 20 == 1 | check until 60 GetStageDone FNV_MS18 20 == 1 | FNV_MS18 stage 20: the route
+unless GetStageDone FNV_MS18 20 == 1 | run setstage FNV_MS18 20
+check until 10 GetStageDone FNV_MS18 20 == 1 | FNV_MS18 stage 20
+check errors | FNV_MS18 stage 20
+# stage 30 route talk: info 0002B938
+# stage 30 else talk: info 0002B934
+# stage 30 else talk: info 0002B93C
+unless GetStageDone FNV_MS18 30 == 1 | unless player.GetItemCount {Fallout3.esm:00033BC6} >= 1 | check run player.additem {Fallout3.esm:00033BC6} 1 | FNV_MS18 stage 30: the route
+unless GetStageDone FNV_MS18 30 == 1 | unless GetStage FNV_MS18 >= 10 | check run setstage FNV_MS18 10 | FNV_MS18 stage 30: the route
+unless GetStageDone FNV_MS18 30 == 1 | check run player.moveto {Fallout3.esm:0002B832} | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check wait 5 | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check look {Fallout3.esm:0002B832} | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check talk 30 {Fallout3.esm:0002B832} Butcher | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check look {Fallout3.esm:0002B832} | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check steer 20 {Fallout3.esm:0002B832} I have a Fission Battery that will fix that express elevator. || Why don't one of you come with me? || Okay, I'll go back and look for the Fission Battery. >> Doesn't look like the elevator works anymore. || Maybe I can fix the elevator. || Tell me how this all happened. || Tell me more about Reilly's Rangers. || What can you tell me about Vernon Square? || Any clue where I can find a Fission Battery? || How have you guys survived up here? || Here, I brought you some ammo. || What's been happening since you've been back? || Yeah, I think I'm hurt. || Got anything for these injuries? || I'd like to help, but nothing's free. || Yeah, let's do it. || Yeah, she's fine. They patched her up and she's resting in Underworld. || Are there any other ways off this roof? || Okay, fine. Yes, she's alive. She's safe in Underworld. Satisfied? || Look, let's get out of here and I promise I'll take you to her. || I'll call the shots from here. || Screw this. I'm out of here. || I don't know a Reilly, and I'm out of here. || I don't know any Reilly, but I do know we need to get the hell off this roof. || Reilly? Who's that? Never heard of her. || No time for chatter. I'm here to get you guys out. || I'm afraid this is it. || We'll chat about stuff later. We have to get out of here, right now! || Who put you in charge? || Well, looks like you got yourselves into a mess. Nice work. || A medic, huh? Can you patch me up? || The shit's about to hit the fan up here, and you're asking questions? | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check heard 60 Butcher 0002B938,0002B934,0002B93C | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check bye | FNV_MS18 stage 30: talk 1 with Butcher
+unless GetStageDone FNV_MS18 30 == 1 | check until 10 GetStageDone FNV_MS18 30 == 1 | FNV_MS18 stage 30: the route
+unless GetStageDone FNV_MS18 30 == 1 | run setstage FNV_MS18 30
+check until 10 GetStageDone FNV_MS18 30 == 1 | FNV_MS18 stage 30
+check errors | FNV_MS18 stage 30
+# stage 40 route wait: timer MS18QuestScript
+unless GetStageDone FNV_MS18 40 == 1 | check until 60 GetStageDone FNV_MS18 40 == 1 | FNV_MS18 stage 40: the route
+unless GetStageDone FNV_MS18 40 == 1 | run setstage FNV_MS18 40
+check until 10 GetStageDone FNV_MS18 40 == 1 | FNV_MS18 stage 40
+check errors | FNV_MS18 stage 40
+# stage 50 route wait: timer MS18QuestScript
+unless GetStageDone FNV_MS18 50 == 1 | check until 60 GetStageDone FNV_MS18 50 == 1 | FNV_MS18 stage 50: the route
+unless GetStageDone FNV_MS18 50 == 1 | run setstage FNV_MS18 50
+check until 10 GetStageDone FNV_MS18 50 == 1 | FNV_MS18 stage 50
+check errors | FNV_MS18 stage 50
+# stage 100 route talk: info 0002CCA0
+# stage 100 else talk: info 00023029
+# stage 100 else talk: info 0002CC9D
+unless GetStageDone FNV_MS18 100 == 1 | unless GetStage FNV_MS18 >= 50 | check run setstage FNV_MS18 50 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check run player.moveto {Fallout3.esm:0002B832} | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check wait 5 | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check look {Fallout3.esm:0002B832} | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check talk 30 {Fallout3.esm:0002B832} Butcher | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check look {Fallout3.esm:0002B832} | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check steer 20 {Fallout3.esm:0002B832} I don't know a Reilly, and I'm out of here. >> No time for chatter. I'm here to get you guys out. || I'm afraid this is it. || Well, looks like you got yourselves into a mess. Nice work. || A medic, huh? Can you patch me up? || Yeah, she's fine. They patched her up and she's resting in Underworld. || Who put you in charge? || The shit's about to hit the fan up here, and you're asking questions? || Reilly? Who's that? Never heard of her. || I don't know any Reilly, but I do know we need to get the hell off this roof. || Doesn't look like the elevator works anymore. || Are there any other ways off this roof? || I'll call the shots from here. || We'll chat about stuff later. We have to get out of here, right now! || Okay, fine. Yes, she's alive. She's safe in Underworld. Satisfied? || Look, let's get out of here and I promise I'll take you to her. || Yeah, let's do it. || I'd like to help, but nothing's free. || Screw this. I'm out of here. || Maybe I can fix the elevator. || I have a Fission Battery that will fix that express elevator. || Okay, I'll go back and look for the Fission Battery. || Why don't one of you come with me? | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check heard 60 Butcher 00020B93 | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check bye | FNV_MS18 stage 100: talk 1 with Butcher
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_BrickDead == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_BrickDead == 1 | check run setpqv FNV_MS18 BrickDead 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_BrickDead == 1 | check run set TES4QVar_MS18_BrickDead to 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_ButcherDead == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_ButcherDead == 1 | check run setpqv FNV_MS18 ButcherDead 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_ButcherDead == 1 | check run set TES4QVar_MS18_ButcherDead to 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_DonDead == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_DonDead == 1 | check run setpqv FNV_MS18 DonDead 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_DonDead == 1 | check run set TES4QVar_MS18_DonDead to 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS18_Order == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check run setpqv FNV_MS18 Order 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | unless GetGlobalValue TES4QVar_MS18_Order == 1 | check run set TES4QVar_MS18_Order to 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | check run player.moveto {Fallout3.esm:0002A9FC} | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check wait 5 | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check talk 30 {Fallout3.esm:0002A9FC} Reilly | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check look {Fallout3.esm:0002A9FC} | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check steer 20 {Fallout3.esm:0002A9FC} Hey, what about my damn reward? || What about my reward? >> I'm sorry Reilly... None of them made it. I did the best I could. || Yeah. That was a tough run. || Nah. It was all in a day's work. || Are you kidding me? Hell would have been a damn picnic! || Before we talk about that, do you have my reward? || Give me the reward first. Then we'll talk. || It went extremely well, as you can see. We didn't lose anyone. || I'm sorry we lost Brick. || I'm sorry we lost Brick and Butcher. || I'm sorry we lost Brick and Donavan. || I'm sorry we lost Butcher. || I'm sorry we lost Butcher and Donavan. || I'm sorry we lost Donovan. || Sorry about being such a jerk, Reilly. || I'm not going to bug you anymore. || Not long, fortunately. || What difference does it make? || Oh, it's been centuries. The planet is a lush, green paradise once again. || What did you need from me? || Why don't you attempt a rescue? Your legs broken or something? || No, please continue... Your men are more important than my reward. || Yeah, please. I have much to do. || You're damn right I do! || So, what's this about needing help? Tell me the whole story. || You look terrible. Maybe I shouldn't have woken you up so quickly. || Wow, Reilly. You look like shit. || Let's skip all the story and get to the point. What do you need? || Actually, I get the point. || Your team's still alive... I heard their distress signal! || I don't think you're in any condition to be up and about. || Hey, relax, you were badly wounded. Now... who are you? || Whoa, whoa. Calm down! Who are you? || Get a grip, lady. || All right. I'll do it. || I don't know, Reilly. This sounds like suicide. || What's in it for me if I risk my neck for you? || You've been in a coma... chances are the Rangers are already dead. || I'll go for the armor. || The Minigun is more my speed. || Got anything else? || Let me guess, more Super Mutants inside? || Not a very smart move, if you ask me. || Tell me what's going on and I'll see if I can help. || Start from the beginning. || I've heard of you guys. You pack some serious firepower. || My apologies. I didn't know who you were. || Reilly's Rangers, huh? Never heard of you. || Oh, not the mighty Reilly's Rangers! Oooh, scary... || I don't think you're in any condition to make threats. || Okay, okay. Sorry. || Bad move, I'm guessing. || Trapped yourself at the top of a tall building. Brilliant. || Did you set any kinds of traps or mines? || Last stand? || So that leaves them up there. How come you're here? || Look, I could care less about your stories. || You don't scare me. || I have to be on my way. || Look, I've got someplace I need to be... || Forget it. I may as well shoot myself in the head and save the trouble. || Sorry, sounds like suicide. Be my guest. || I don't cut anyone slack. Deal with it. || I need some time to think about it. | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check heard 60 Reilly 0002CCA0,00023029,0002CC9D | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check bye | FNV_MS18 stage 100: talk 2 with Reilly
+unless GetStageDone FNV_MS18 100 == 1 | check until 10 GetStageDone FNV_MS18 100 == 1 | FNV_MS18 stage 100: the route
+unless GetStageDone FNV_MS18 100 == 1 | run setstage FNV_MS18 100
+check until 10 GetStageDone FNV_MS18 100 == 1 | FNV_MS18 stage 100
+check errors | FNV_MS18 stage 100
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS18 == 1 | run startquest FNV_MS18
+check until 10 GetQuestRunning FNV_MS18 == 1 | FNV_MS18 start
+check errors | FNV_MS18 start
+run setstage FNV_MS18 5
+run setstage FNV_MS18 10
+run setstage FNV_MS18 20
+run setstage FNV_MS18 30
+run setstage FNV_MS18 40
+run setstage FNV_MS18 50
+check errors | FNV_MS18 stages set again
+# stage 150 route gap: no route
+unless GetStageDone FNV_MS18 150 == 1 | run setstage FNV_MS18 150
+check until 10 GetStageDone FNV_MS18 150 == 1 | FNV_MS18 stage 150
+check errors | FNV_MS18 stage 150
+end

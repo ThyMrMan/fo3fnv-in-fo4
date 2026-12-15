@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in the converted game, or the converter app, is wrong.
+labels: ["bug", "status:lead"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Issues are public. Please remove your name, email and folder paths from
+        anything you paste, and don't attach game files.
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - Fallout 3
+        - New Vegas
+        - Both
+        - The converter app
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Release you converted with
+      placeholder: f3nv-0.28
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Where you were, what you did, and what went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What the original game does
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: DLC and mods you converted, a screenshot, or the log lines around the problem.

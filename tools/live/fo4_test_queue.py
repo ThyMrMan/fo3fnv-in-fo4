@@ -174,13 +174,23 @@ def run_job(cfg: dict, job: dict, folder: Path, save: str) -> dict:
 #  The queue
 # ---------------------------------------------------------------------------
 
+def loaded_saves(job: dict) -> set:
+    """The saves `job`'s cases load (`load <save>` steps)."""
+    cases = C.parse(C.case_text([REPO / path for path in job['cases']]), job.get('set', {})) if 'cases' in job else []
+    return {rest.split()[0] for case in cases for _, verb, rest in case.steps if verb == 'load' and rest}
+
+
 def blocked(job: dict, done: dict, smoked: dict) -> str:
-    """Why `job` is skipped ('' when it runs): its profile's smoke failed, or the job it waits on gave nothing."""
+    """Why `job` is skipped ('' when it runs): its profile's smoke failed, or the job it waits on failed and saved
+    nothing, or not every save `job` loads, which would then be an older run's.
+    See: docs/fork/fo4_story_tests.md#after-needs-its-saves
+    """
     if not smoked.get(job.get('profile'), True):
         return "the profile's smoke run failed"
     before = done.get(job.get('after'), {'status': PASSED, 'saved': []})
-    if before['status'] != PASSED and not before['saved']:
-        return '%s %s' % (job['after'], before['status'])
+    missing = sorted(loaded_saves(job) - set(before['saved'])) if before['status'] != PASSED else []
+    if before['status'] != PASSED and (missing or not before['saved']):
+        return '%s %s%s' % (job['after'], before['status'], ' without %s' % ', '.join(missing) if missing else '')
     if 'save' in job and not done[job['save']]['saved']:
         return '%s made no checkpoint' % job['save']
     return ''

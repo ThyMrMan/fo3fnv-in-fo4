@@ -35,9 +35,6 @@ TES4_MISC_STAT_NAMES = (
     'Murders', 'Horses Stolen',
 )
 
-#: TES4 skills Skyrim split in two; a read takes the higher. See: docs/plans/character_sheet.md#bug-blade-blunt
-SPLIT_SKILLS = {name: ('OneHanded', 'TwoHanded') for name in ('blade', 'blunt', 'meleeweapons')}
-
 #: Misc stats Oblivion content writes; its engine keeps the rest. See: docs/commentary/script_convert.md#pc-misc-stat-names
 TES4_SCRIPT_OWNED_MISC_STATS = frozenset({14, 15, 16, 19, 27})
 
@@ -318,7 +315,7 @@ _RECORD_TYPE_PAPYRUS = {
     'WEAP': 'Weapon', 'ARMO': 'Armor', 'BOOK': 'Book',
     'ALCH': 'Potion', 'INGR': 'Ingredient', 'LIGH': 'Light',
     'MISC': 'MiscObject', 'KEYM': 'Key', 'AMMO': 'Ammo', 'NOTE': 'Book', 'REPU': 'FormList',
-    'CHIP': 'MiscObject', 'CMNY': 'MiscObject', 'CCRD': 'MiscObject',
+    'CHIP': 'MiscObject', 'CMNY': 'MiscObject', 'CCRD': 'MiscObject', 'IMOD': 'MiscObject',
     # TES4-only item types, typed by what the IMPORTER writes them as (measured
     # over Morrowind_ob: 565 CLOT -> ARMO, 22 APPA -> MISC).  Leaving them
     # unmapped fell through to the 'ObjectReference' default, which is not a
@@ -507,6 +504,11 @@ def source_name(prop: str, fallout4: bool = None) -> str:
     return prop[2:] if prop.startswith('my') and prop[2:].lower() in papyrus_reserved(fallout4) else prop
 
 
+def source_names(prop: str, fallout4: bool = None) -> tuple:
+    """The names `prop` may stand for, in order: `d1EX` is d1EX, else 1EX."""
+    return (source_name(prop, fallout4), *((prop[1:],) if re.match(r'd\d', prop) else ()))
+
+
 def mgef_family_keyword_name(effect_edid: str) -> str:
     """EditorID and script property name of the KYWD every copy of one MGEF carries.
 
@@ -565,27 +567,6 @@ def script_type_may_override(record_ptype: str) -> bool:
     variables. Base-object types may NOT -- see _BASE_OBJECT_PAPYRUS.
     """
     return record_ptype not in _BASE_OBJECT_PAPYRUS
-
-
-def wants_placed_reference(ptype: str) -> bool:
-    """Whether a VMAD property of this Papyrus type must bind a PLACED
-    reference rather than an actor BASE record.
-
-    Oblivion resolves a unique actor's BASE EditorID to its placed instance
-    (`ArenaMouth.Say ...` works even though ArenaMouth is the NPC_ record), so
-    TES4 scripts name bases and mean references constantly. Skyrim's VM
-    type-checks the binding: an NPC_/CREA base does NOT satisfy an
-    Actor/ObjectReference(-derived) property, the bind is refused, and the
-    property reads None for the whole session — measured live in the Papyrus
-    log across 69 scripts (every Daedric statue voice, the Arena's ArenaMouth
-    chain, the house-furnisher merchants). A TES4_* script class extends
-    Actor/ObjectReference when it resolves to an actor base, so it needs the
-    same treatment; script classes with other extends (Quest,
-    ActiveMagicEffect) never resolve to an NPC_/CREA and fall out at the
-    caller's record-type gate.
-    """
-    return (ptype in ('Actor', 'ObjectReference')
-            or is_generated_script_type(ptype))
 
 
 def _record_type_to_base_papyrus(rtype: str) -> str:
@@ -656,12 +637,6 @@ FORCE_FLEE_QUEST = 'TES4ForceFlees'
 
 #: The importer's combat-approach alias quest, which StartCombat and StopCombat's Quest property names.
 COMBAT_APPROACH_QUEST = 'TES4CombatApproaches'
-
-#: The static script on that quest that queues and carries out StartCombat and StopCombat.
-COMBAT_QUEUE_SCRIPT = 'TES4_CombatQueue'
-
-#: The static alias script that re-checks its actor's AI packages when its quest's stage is set.
-STAGE_PACKAGE_ALIAS_SCRIPT = 'TES4_StagePackageAlias'
 
 #: The importer's fall-damage spell, which ResetFallDamageTimer's Spell property names.
 FALL_DAMAGE_SPELL = 'TES4NoFallDamage'
@@ -799,7 +774,7 @@ FALLOUT4_HELPER_AVS = {
     'Dehydration': 0x823, 'Hunger': 0x824, 'SleepDeprivation': 0x825, 'DialogueDone': 0x826,
     'MajorCrimes': 0x827, 'MinorCrimes': 0x828, 'Disposition': 0x829, 'DispositionMod': 0x82A, 'BarterShift': 0x82B,
     'DTExplosives': 0x840, 'DTMeleeWeapons': 0x841, 'DTUnarmed': 0x842, 'DTGuns': 0x843, 'DTEnergyWeapons': 0x844,
-    'SkillPointsBonus': 0x845,
+    'SkillPointsBonus': 0x845, 'VatsSeesCloaked': 0x846,
 }
 #: Helper actor values whose default is not 0: Fatigue, an average FNV NPC's (docs/fork/fo4_pipeline.md#fatigue).
 FALLOUT4_HELPER_AV_DEFAULTS = {'Fatigue': 200.0}
@@ -845,6 +820,8 @@ FALLOUT4_WALK_PREFIX = 'TES4Walk_'
 FALLOUT4_USE_WEAPON_PREFIX = 'TES4UseWeapon_'
 #: A MagicEffect property of the FO4 effect that FNV's consumables' effect of this EditorID becomes.
 FALLOUT4_EFFECT_PREFIX = 'TES4Effect_'
+#: A Form property of the sound marker placing the FNV sound of this EditorID (Fallout 4 `PlaceAtMe <sound>`).
+FALLOUT4_SOUND_PREFIX = 'TES4SoundMarker_'
 #: Prefix of the MatSwap property a Fallout 4 `SwapTexture` applies (fallout4_swap_property).
 FALLOUT4_SWAP_PREFIX = 'TES4Swap_'
 #: Prefix of the seat (ObjectReference) the player's Fallout 4 `AddScriptPackage <package>` seats them in.

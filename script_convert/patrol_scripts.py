@@ -13,13 +13,14 @@ See: docs/commentary/tes5_import_package.md#patrol-points
 
 from script_convert.constants import script_prefix
 from script_convert.converter import ScriptConverter
+from script_convert.record_names import record_script
 from script_convert.scro_refs import add_scro_ref, resolve_scro_aliases, scro_list
 from script_convert.symbols import property_declarations
 
 
 def patrol_script_name(formid: str) -> str:
     """The PM_ script name of the patrol marker with source FormID `formid`."""
-    return f'{script_prefix("_PM__")}{formid.upper()}'
+    return record_script(script_prefix('_PM__'), formid)
 
 
 def _source(rec: dict, xref) -> str:
@@ -49,8 +50,3 @@ def patrol_psc(rec: dict, xref) -> str:
     end = ['Function Fragment_0(ObjectReference akSpeakerRef)',
            '  TES4Polyfill.LineEnded(akSpeakerRef, 0.0)'] + body + ['EndFunction', '']
     return '\n'.join(head + props + [''] + begin + end + conv.get_cell_family_helpers())
-
-
-def patrol_property_refs(rec: dict, xref) -> dict:
-    """{property: Papyrus type} the marker's fragment declares from its body."""
-    return dict(_convert_patrol(rec, xref)[0].sc.property_refs)

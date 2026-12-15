@@ -1,6 +1,6 @@
 # Character rules: a converted game's leveling for the player
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim leveling under a converted game's rules), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `character_rules/scripts/source/TES4Rules_Main.psc`,
 `TES4Rules_Player.psc`, `TES4Rules_SkillEvent.psc`, the `FalloutRules_*.psc`
@@ -13,7 +13,7 @@ scripts, `tools/release/make_character_rules_esp.py`, its shared records in
 `tools/release/make_game_select_esp.py`.
 
 It builds on TESRuntime's character rules
-([tes_runtime_character.md](tes_runtime_character.md)), which change
+(tes_runtime_character.md), which change
 Skyrim's own skill rates and leveling while these rules are on. Played in game
 with `Oblivion.esm` under MO2: rules on at the Cyrodiil choice, the class taken
 at the tutorial's class menu, and a level-up at rest that set the player's
@@ -178,7 +178,7 @@ Converted scripts read and write attributes through `TES4Polyfill`
 Skyrim actor value ([why](script_convert.md#skyrim-has-no-attributes)). The
 player's values live in `TESGameSelect.esp`, one global per attribute
 (`TESGS_PlayerStrength` at `0xAF0` to `TESGS_PlayerLuck` at `0xAF7`,
-[below the travel menus](tesgameselect.md#records)): the one
+below the travel menus): the one
 plugin every converted world shares, so whichever game's rules a character
 plays by, the same globals hold its attributes, and a script in any world reads
 them. A value of 0 means no rules keep it, and the read falls open at 100 as
@@ -205,7 +205,7 @@ kills (two Bloatflies) counted while a convict's kill did not. S.P.E.C.I.A.L.
 stayed at the class's 5s, which led to the character creation menus below.
 No quest in that run pays XP from a stage. Fallout 3's rules build the same
 way (`--plugin Fallout3.esm`, game 7, `GAME_FALLOUT3`, which
-[TESGameSelect](tesgameselect.md#id-migration) now offers as the Capital
+TESGameSelect now offers as the Capital
 Wasteland): 13 skills with Big Guns and no Survival, level cap 20, skill points
 10 + Intelligence, no traits, no reputations and no infamy. Built on
 2026-09-28; not yet played.
@@ -263,13 +263,13 @@ still up.
 Strength, Intelligence, Agility, Endurance and Luck share the TES4 attribute
 of the same name, which `TES4Polyfill` already reads, and Perception and
 Charisma have their own at `0xAF8` and `0xAF9`
-([ranges](tesgameselect.md#records)), which the polyfill's attribute index
+(ranges), which the polyfill's attribute index
 gives as 8 and 9. A character plays one game's rules, so the shared five never
 hold two games' values. Skills live in the rules
 script; each Skyrim skill carries the best of its source skills (Marksman:
 Guns and Energy Weapons; Speech: Barter and Speech), set by the rules after
 every level-up. TESRuntime keeps Skyrim's skills from rising by use while an
-XP game's rules are on ([XP rules](tes_runtime_character.md#what-it-changes)).
+XP game's rules are on (XP rules).
 
 **Experience**, each amount as the game's own settings give it:
 

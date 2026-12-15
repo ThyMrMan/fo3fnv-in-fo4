@@ -724,8 +724,8 @@ Measured 2026-10-05:
   and F4SE).
 - **FO3 and FNV in one Data folder:** the games share many EditorIDs, so
   each game's scripts carry its prefix (`FALLOUTNV_`, `FALLOUT3_`), as in the
-  Skyrim fork. `script_convert.pipeline`'s command line now sets it as
-  `convert.py` does (it used the generic `TES4_`), so the gate compiles the
+  Skyrim fork. `script_convert.pipeline`'s command line sets it
+  (it used the generic `TES4_`), so the gate compiles the
   names that ship. Once FO3 is converted, compiling both corpora into one
   folder checks the two games against each other.
 - The shared helpers ship once; every game's build must carry the same
@@ -738,7 +738,7 @@ hashed short names (`..._CB26`); decided with VMAD, which records the names.
 
 ```bash
 py -3.14 -m script_convert.pipeline export/FalloutNV.esm -o temp/fo4_scripts/FalloutNV.esm --target fallout4
-py -3.14 tools/script/compile_papyrus.py --game fallout4 --src temp/fo4_scripts/FalloutNV.esm --out temp/fo4_pex --baseline tools/script/fo4_compile_baseline.json
+py -3.14 tools/script/compile_papyrus.py --src temp/fo4_scripts/FalloutNV.esm --out temp/fo4_pex --baseline tools/script/fo4_compile_baseline.json
 ```
 
 The pipeline converts every FNV script for Fallout 4 (the FO4 helper set:
@@ -2829,8 +2829,8 @@ distinct part lists, nightkin included) on
   seconds", "Stealth Field for <dur> seconds") carry no sneak condition.
 - **Dead nightkin and ghouls T-posing are not the mesh.** The REPCON
   corpses (`RocketLabMid`: three `FeralGhoulDEAD2`, two
-  `NightkinMeleeDEAD`) are placed Starts Dead (FNV's record flag 0x80000 on
-  FO4's ACHR 0x200), and the ghouls' `DeadGhoulGib` also calls `Kill()` in
+  `NightkinMeleeDEAD`) are placed Starts Dead (health 0; FO4's ACHR
+  0x200), and the ghouls' `DeadGhoulGib` also calls `Kill()` in
   `OnLoad`. The nightkin mesh skins only to bones FO4's super mutant
   skeleton has (21 of them), and that skeleton carries its
   `bhkRagdollSystem`. Weights only follow the bones; a T-pose is bones the
@@ -2887,8 +2887,10 @@ distinct part lists, nightkin included) on
   radroach, eyebot, mirelurk king and radscorpion (one or two each) stay
   out.
   <a id="fallback-pose"></a>**No FNV pose: a vanilla corpse's (2026-11-08, not
-  built):** FNV gives 22 dead actors no XRGD (the Freeside vagrant
-  `VMS49VagrantREF` stood in an A-pose). Each now takes the XRGD and XRGB
+  built):** FNV gives 22 dead actors no XRGD (counted with the old dead
+  rule: the Freeside vagrant `VMS49VagrantREF`, who stood in an A-pose, and
+  the ED-Es are alive in FNV, [corrected
+  2026-12-12](../commentary/tes5_import_actors.md#fallout-starts-dead)). Each now takes the XRGD and XRGB
   of Fallout4.esm's flattest posed Starts Dead corpse on the same FO4
   skeleton: placed upright (DATA x and y angles 0), entries in the
   skeleton's part order, least height between its highest and lowest body

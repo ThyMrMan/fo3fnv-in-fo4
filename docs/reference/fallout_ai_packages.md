@@ -129,8 +129,8 @@ Steps ✔ (exe table); what each step does ◇. Settings equal in FO3 and FNV.
 |---|---|
 | In a state with an override list, its first valid package: Spectator (SPOR), Observe Dead Body (OCOR), Guard Warn (GWOR), **Combat (ECOR)**, Follower Command (FCPL), on the NPC or a quest alias. PKDT byte 5 says which list a package serves. Fallout4.esm: 164 combat-override packages, 1,339 NPCs with ECOR. | ✔ records; ◇ order |
 | Quest alias packages (2,939 ALPC), by quest priority; then the actor's own list (PKID), first valid wins. | ◇ (Skyrim model) |
-| **Nothing valid: the Default Package List (DPLT).** 1,874 NPCs set one, 1,685 of them `DefaultMasterPackageList` 00022B33: EMSystemLinkToSleepWithAmbushPackage, DMPTargetPracticePackage, EMSystemLinkToSleepPackage, **DefaultMasterPackage** 00042A1C, whose template is a Stacked tree of Sit, Sandbox, Patrol and Follow, each gated on the linked reference. So an actor with no valid package still runs the "near linked reference" DMP. | ✔ |
-| Schedule (PSDT, with minutes) and conditions; only 252 of 3,720 packages set an hour. | ✔ |
+| **Nothing valid: the Default Package List (DPLT), then the running package.** 1,874 NPCs set one, 1,685 of them `DefaultMasterPackageList` 00022B33: EMSystemLinkToSleepWithAmbushPackage, DMPTargetPracticePackage, EMSystemLinkToSleepPackage, **DefaultMasterPackage** 00042A1C, whose template is a Stacked tree of Sit, Sandbox, Patrol and Follow, each gated on the linked reference. The package itself has no condition, so it always wins and the running one is never kept. | ✔ |
+| Schedule (PSDT, with minutes) and conditions; only 252 of 3,720 packages set an hour. The hour must lie in [start, start + duration), so a set hour with **duration 0 never runs** (0x75e770). | ✔ |
 
 ### The flags
 
@@ -139,10 +139,10 @@ counts over 3,720 packages ✔.
 
 | Bit | FO4 flag | Count | FNV's bit there |
 |---|---|---|---|
-| 1 | — | — | Must Reach Location |
+| 1 | — (still tested at 0xcf6b40, but both outcomes re-pick: **no effect**) | — | Must Reach Location |
 | 2 | Must Complete | 28 | Must Complete |
 | 3–5 | Maintain Speed At Goal, Treat As Player Follower, — | 21, 15 | Lock doors |
-| 9 | Continue If PC Near | **0** | Continue If PC Near |
+| 9 | Continue If PC Near (honored: 0xcf69ba puts the old package back while the player is in the cell) | **0** | Continue If PC Near |
 | 10 | Once Per Day | 28 | Once Per Day |
 | 12 | Skip Load Into Furniture | 246 | Skip Fallout Behavior |
 | 13 | Preferred Speed (PKDT byte 6: 0 walk, 1 jog, 2 run, 3 fast walk) | 1,261 | Always Run |
@@ -162,7 +162,7 @@ flags and speed (PFO2) ✔.
 |---|---|
 | A PACK names a template (PKCU) whose tree of Sequence, Stacked, Random and Simultaneous nodes runs procedures. Sequence, Stacked and Random run one child at a time (their exec states derive from `BGSProcedureTreeOneChildExecState`); Simultaneous runs all. | ✔ classes; ◇ child order |
 | A Procedure with **Success Completes Package** (FNAM bit 0) ends the package. Travel, Patrol, UseIdleMarker, Activate, UseWeapon, FollowTo complete; **Sandbox and HoldPosition never do**. | ✔ data; ◇ flow |
-| A finished package stays current (the Done procedure) until the next pick, and is picked again if still first valid: within 15 s, or at once on `EvaluatePackage`. Only Once Per Day stops the re-run. This is why a ForceGreet copy greets again as soon as its talk ends. | ◇ |
+| A finished package stays current, parked on the Done procedure (0x37), and **picking it again does nothing** (0xcf4810 returns at once when the pick is the running package), as in FNV. It runs again only after another package came between; a ForceGreet greets again because its own talk is one. | ✔ |
 | Package fragments: OnBegin, OnEnd (normal end only), OnChange (preempted or ended); each may play an idle and say a topic (POBA/POEA/POCA with INAM/PDTO). | ✔ layout; ◇ wiki semantics |
 | Template use in Fallout4.esm: Travel 1,383, Sandbox 505, Sit 419, ForceGreet 217, Patrol 148, HoldPosition 128. | ✔ |
 | Sandbox: fSandboxDurationBase **0.1 (0.02)**, fSandBoxRadiusHysteresis 250. ForceGreet: fAIForceGreetingTimer 3. | ✔ |
@@ -182,11 +182,11 @@ flags and speed (PFO2) ✔.
 | Package shape | One type with fixed steps | A template instance | A copy of a vanilla instance of the matching template (`PLANS`, `INSTANCES`): Wander and Sandbox → Sandbox, Guard/Ambush → a stay, Dialogue → ForceGreet ([greet_template](../fork/fo4_pipeline.md#greet-trigger)), Find/Follow/Escort → authored templates (`acquire.py`) |
 | Re-pick timer | 20 s, hour change | 15 s, hour change | Engine's |
 | Order | Own list, first valid | Overrides, aliases, own list | PKID in FNV order (`records` clone edit); `AddScriptPackage` → script packages |
-| **None valid** | **Keep the current package** | **DPLT: DefaultMasterPackage** | The stand-in's DPLT is kept (`stand_in_fields`: `DPLT` KEEP); 1,874 of 3,015 Fallout4.esm NPCs carry one (1,685 `DefaultMasterPackageList`), no RACE does, and the exe has a "Default Pack List" default object ✔. The picker (0xc57a20) tries the override, the own list, then DPLT or the default object (getter 0x654f80), then **keeps the current package**, then alias override lists ✔ |
-| Schedule | Hour window; duration 0 = that hour only | PSDT with minutes | `schedule()`: Month + 1, minute −1, duration × 60 |
-| Must Complete | Held until DONE or the duration ends | Bit 2 | Copied (`SHARED_FLAGS` 0x4) |
-| **Must Reach Location** | Held until there (1,050 FNV packages) | No bit | **Dropped** |
-| **Continue If PC Near** | Old package stays while the player is in the cell (364) | Bit 9, unused by vanilla | **Dropped** (`SHARED_FLAGS` lacks 0x200); the Skyrim path keeps it (`tes5_import/packages/converter.py:164`) |
+| **None valid** | **Keep the current package** | **DPLT: DefaultMasterPackage** | Kept, by a DPLT of the actor's own whose last package fails while one of its packages runs ([package-fallback](../fork/fo4_pipeline.md#package-fallback)); an actor with an always-valid package keeps the stand-in's. 1,874 of 3,015 Fallout4.esm NPCs carry one (1,685 `DefaultMasterPackageList`), no RACE does, and the exe has a "Default Pack List" default object ✔. The picker (0xc57a20) tries the override, the own list, then DPLT or the default object (getter 0x654f80), then **keeps the current package**, then alias override lists ✔ |
+| Schedule | Hour window; duration 0 = that hour only | PSDT with minutes; duration 0 never | `schedule()`: Month + 1, minute −1, duration × 60, and 60 for a set hour with none |
+| Must Complete | Held until DONE or the duration ends | Bit 2; one with an end idle is never let go ([end-idle hold](../fork/fo4_pipeline.md#end-idle-hold)) | Copied (`SHARED_FLAGS` 0x4) |
+| **Must Reach Location** | Held until there (1,050 FNV packages) | No effect | Must Complete on Travel copies with no duration ([package-holds](../fork/fo4_pipeline.md#package-holds)); else dropped |
+| **Continue If PC Near** | Old package stays while the player is in the cell (364) | Bit 9, works alike, unused by vanilla | Copied; ResetAI gets out of it ([reset](../fork/fo4_pipeline.md#reset-ai)) |
 | Once Per Day | Recorded at DONE | Bit 10 | Copied, unless a quest test gates it (`day_marked`) |
 | Always Run | Run flag | Preferred speed | Speed byte Run (`_pkdt`) |
 | Behavior flags | Behavior word when Skip Fallout Behavior (0x1000) is set | Interrupt flags | Copied bit for bit under 0x1000; Aggro Radius cleared under No Warn/Attack |
@@ -196,23 +196,13 @@ flags and speed (PFO2) ✔.
 
 ## Summary for the run session
 
-1. **Fallback differs.** FNV keeps the current package when none is valid;
-   FO4 falls to the NPC's Default Package List. Ours keeps the stand-in's
-   `DefaultMasterPackageList`, so an NPC whose FNV packages all fail their
-   schedule or conditions sandboxes, sits or patrols near its linked
-   reference instead of continuing. Watch for NPCs leaving a post between
-   scheduled packages. Lever (read in the exe, picker 0xc57a20): FO4 keeps
-   the current package only after the default list also fails, and a
-   missing DPLT falls to the engine's Default Pack List, so FNV's rule needs
-   a DPLT that points at an **empty** form list.
-2. **Duration-0 schedules are valid only in their start hour** in FNV; FO4
-   reads PSDT duration 0 the same way only if it shares the rule ◇.
-3. **Must Reach Location (1,050 FNV packages) and Continue If PC Near (364)
-   are dropped.** An NPC re-picks mid-walk at FO4's 15 s timer or an hour
-   change, and an NPC the player is talking near switches package. FO4's
-   bit 9 exists; whether its engine honors it is ◇ (vanilla never sets it).
-4. **A finished package re-runs** in FO4 within 15 s unless Once Per Day;
-   FNV parks it on DONE until the list changes. A completed Travel or
-   ForceGreet copy can therefore repeat.
+1. **Fallback matched** (2026-12-13): an actor with none of its packages
+   valid keeps the last one, by a Default Package List of its own.
+2. **Duration-0 schedules matched**: FO4 would never run them, so they get
+   the hour FNV gives them.
+3. **Must Reach Location** has no effect in FO4; Travel copies without a
+   duration are held by Must Complete instead, the rest can still be
+   re-picked mid-walk. **Continue If PC Near** works and is copied.
+4. **A finished package does not re-run** on the timer in either game.
 5. **Procedure tree timer 0.5 s, package timer 15 s** (FNV 20 s): no lever
    needed.

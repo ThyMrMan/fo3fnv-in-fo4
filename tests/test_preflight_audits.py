@@ -478,15 +478,6 @@ def test_papyrus_lines_group_by_cause_and_fold_predicted_bindings():
                      'error')}
 
 
-def test_recorder_stages_map_to_this_plugins_quests():
-    """The load-order byte is found from the events, and stages come back by quest EditorID."""
-    index = PluginIndex([rec('QUST', 0x01001000, [('EDID', zs('TestQ'))])], masters=('Skyrim.esm',))
-    events = [{'ev': 'quest_stage', 'quest': '0F001000', 'stage': 10},
-              {'ev': 'quest_stage', 'quest': '0F001000', 'stage': 20},
-              {'ev': 'quest_stage', 'quest': '00012345', 'stage': 5}]
-    assert log_triage.stages_seen(index, events) == [('testq', 10), ('testq', 20)]
-
-
 def test_an_actor_script_on_a_container_cannot_attach():
     """A script whose chain ends in Actor attaches only to an ACHR or NPC_."""
     index = PluginIndex([rec('CONT', 1, [('EDID', zs('Box')), ('VMAD', vmad('X_Loot'))]),

@@ -1,9 +1,13 @@
 // F3NV.dll: FNV's own rules on Fallout 4 (docs/fork/spin_offs.md#move): the weapons' starting condition and no
 // combat sprint (plugin.cpp), Damage Threshold (damage.cpp), Hardcore (hardcore.cpp), a Goodbye ending the talk
 // (talk.cpp), the natives the casino's movie calls (gfx.cpp), the player's scale sizing their collision
-// (player_scale.cpp), a picked-up item's owner (pickup.cpp), and FO3/FNV's flee rule (flee.cpp). The item condition
-// API, the Pip-Boy, the transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll,
-// CleanroomDialogue.dll).
+// (player_scale.cpp), a picked-up item's owner (pickup.cpp), FO3/FNV's flee rule (flee.cpp), their V.A.T.S.
+// cap and cloak term (vats.cpp), a talk cutting the NPC's passing hello (hello.cpp), only the player's assaults
+// being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
+// player sneaks and stronger by the player's Charisma (companion.cpp), a converted chem's doses adding up
+// towards addiction (addiction.cpp), the player's perk list out of sight during a load (perk_list.cpp), XP for
+// disarming a mine (mine_xp.cpp), and lockpicking, hacking and pickpocketing by skill (locks.cpp). The item condition API, the Pip-Boy, the
+// transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
 #include "f4se/GameForms.h"
@@ -16,6 +20,8 @@
 
 #include <mutex>
 #include <string>
+
+struct ModInfo;
 
 namespace condition {
 
@@ -101,6 +107,77 @@ bool HookFlee();
 // Register F3NV_Combat's native SetFleeRules.
 void RegisterFlee(VirtualMachine *vm);
 
+// ---- FO3/FNV's V.A.T.S. cap and cloak term (vats.cpp; docs/reference/fallout_vats.md#vats-ours) ----
+
+// Point FO4's V.A.T.S. hit chance and its Mod VATS Hit Chance call at FNV's cap and cloak term (off until
+// F3NV_Combat.SetVatsRules), through g_branchTrampoline (set up); false when not both.
+bool HookVats();
+
+// Register F3NV_Combat's native SetVatsRules.
+void RegisterVats(VirtualMachine *vm);
+
+// ---- A talk cuts the NPC's passing hello (hello.cpp; docs/fork/fo4_pipeline.md#hello-cut) ----
+
+// Let the player's activation talk to an NPC saying a passing hello, through g_branchTrampoline (set up); false when
+// not.
+bool HookHello();
+
+// ---- Converted plugins (converted.cpp) ----
+
+// An actor's crime faction; null without one.
+TESForm *CrimeFaction(Actor *actor);
+
+// The plugin `form` comes from when the converter wrote it (its header's author); else null.
+ModInfo *ConvertedPlugin(const TESForm *form);
+
+// The converted plugin `actor` comes from: its reference's, else (one made in play) its base's, crime faction's or
+// race's; else null.
+ModInfo *ConvertedActor(Actor *actor);
+
+// Whether `actor` comes from converted FalloutNV.esm or a converted plugin with it as a master.
+bool NewVegas(Actor *actor);
+
+// Whether `actor` is a player teammate (SetPlayerTeammate).
+bool Teammate(Actor *actor);
+
+// ---- New Vegas companions (companion.cpp; docs/reference/fallout_followers.md#companion-rules) ----
+
+// Let nobody detect a New Vegas companion while the player sneaks and neither is in combat, through
+// g_branchTrampoline (set up); false when not.
+bool HookCompanionHiding();
+
+// The factor on the damage, DR and DT of `ref`: 1 + 0.05 x the player's Charisma for a New Vegas companion, else 1.
+float CompanionBonus(TESObjectREFR *ref);
+
+// ---- A companion's share of a kill (kill_xp.cpp; docs/reference/fallout_leveling.md#companion-kills) ----
+
+// Count companions' damage to New Vegas victims for kill XP, and pay converted victims' own XP whoever lands the last
+// blow, through g_branchTrampoline (set up); false when not both.
+bool HookKillXP();
+
+// ---- Only the player assaults (crime.cpp; docs/fork/fo4_pipeline.md#player-crimes) ----
+
+// Make an assault on a converted person no crime unless the player's, through g_branchTrampoline (set up); false when
+// not.
+bool HookAssault();
+
+// ---- A chem's doses add up (addiction.cpp; docs/reference/fallout_chems_radiation.md#monitor-no-sum) ----
+
+// Add a converted chem's new dose to its running usage monitor, through g_branchTrampoline (set up); false when not.
+bool HookAddiction();
+
+// ---- The player's perk list during a load (perk_list.cpp; docs/reference/fallout_chems_radiation.md#perk-list-race) ----
+
+// Keep the player's perk list empty to readers while the game frees or fills it, through g_branchTrampoline (set
+// up); false when not both.
+bool HookPerkList();
+
+// ---- XP for disarming a mine (mine_xp.cpp; docs/reference/fallout_explosives.md#disarm-xp) ----
+
+// Pay and count the player's disarm of a converted mine by FO3/FNV's rule, through g_branchTrampoline (set up); false
+// when not.
+bool HookMineXP();
+
 // ---- A scripted child fight (child_combat.cpp; docs/fork/fo4_pipeline.md#child-flee) ----
 
 // Let a child F3NV_Combat.KeepFighting marked skip FO4's child flee, through g_branchTrampoline (set up).
@@ -122,6 +199,18 @@ bool HookPickUp();
 
 // Register F3NV_Theft's native PickedUpOwner.
 void RegisterPickUp(VirtualMachine *vm);
+
+// The owner of world reference `ref`: its own, else its cell's; null when neither has one.
+TESForm *WorldOwner(TESObjectREFR *ref);
+
+// ---- Lockpicking, hacking and pickpocketing (locks.cpp; docs/reference/fallout_lock_hack_pickpocket.md#ours) ----
+
+// Run the three by FO3/FNV's rules for converted locks, terminals and people (off until F3NV_Locks.SetRules), through
+// g_branchTrampoline (set up); false when not all of it.
+bool HookLocks();
+
+// Register F3NV_Locks' natives SetRules, Caught and Break, and F3NV_Theft's Wronged.
+void RegisterLocks(VirtualMachine *vm);
 
 // ---- FNV Hardcore (hardcore.cpp; docs/fork/fo4_hardcore.md#dll) ----
 

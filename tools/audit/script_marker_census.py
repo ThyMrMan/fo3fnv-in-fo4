@@ -18,6 +18,7 @@ from pathlib import Path
 
 from asset_convert.audio.voice_races import iter_records
 from asset_convert.game_paths import namespace_for
+from script_convert.record_names import plugins_of, record_script
 
 #: Base record types whose SCRI names an object script.
 OBJECT_SIGS = ('ACTI', 'NPC_', 'CREA', 'CONT', 'DOOR', 'MISC', 'ARMO', 'WEAP', 'ALCH',
@@ -33,7 +34,6 @@ OP_PREFIX = re.compile(r'^(?:&&|\|\||==|!=|<=|>=|<|>|\+|-|\*|/|!)\s*')
 CALL = re.compile(r'([A-Za-z_][A-Za-z0-9_]*)(?:\.([A-Za-z_][A-Za-z0-9_]*))?')
 CONDITION = re.compile(r'(?i)(If|ElseIf|While)\b')
 QF = re.compile(r'QF_(.+)')
-TIF = re.compile(r'TIF__([0-9A-F]{8})')
 
 
 class Owners:
@@ -51,8 +51,10 @@ class Owners:
             quest_edid[r['FormID']] = r.get('EditorID', r['FormID'])
             if 'SCRI' in r:
                 self.script_quests[r['SCRI']].add(r.get('EditorID'))
-        self.info_quest = {r['FormID']: quest_edid.get(r['QSTI.Quest'], r['QSTI.Quest'])
+        info_quest = {r['FormID']: quest_edid.get(r['QSTI.Quest'], r['QSTI.Quest'])
                            for r in rec('INFO') if 'QSTI.Quest' in r}
+        self.line_quest = {record_script(self.prefix + 'TIF__', fid, plugins): quest for fid, quest in info_quest.items()
+                           for plugins in ((), plugins_of(export_dir))}
         self.users = collections.defaultdict(list)
         for sig in OBJECT_SIGS:
             for r in rec(sig):
@@ -66,8 +68,8 @@ class Owners:
         rest = stem[len(self.prefix):]
         if m := QF.match(rest):
             return 'quest-stage', [m.group(1)]
-        if m := TIF.match(rest):
-            quest = self.info_quest.get(m.group(1))
+        if rest.startswith('TIF__'):
+            quest = self.line_quest.get(stem)
             return 'topic-info', [quest] if quest else []
         for opener, kind in FRAGMENT_KINDS:
             if rest.startswith(opener):

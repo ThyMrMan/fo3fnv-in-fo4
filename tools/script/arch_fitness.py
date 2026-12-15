@@ -39,14 +39,14 @@ them dead weight here: `stray-comments` read 26,952 with only 2,857 of them in
 `script_convert/`, so no amount of work on this package could move the number.
 
 This is a FITNESS FUNCTION, not the correctness gate.  It says the code is
-SHAPED right; only `psc_semantic_diff.py` says it still DOES the same thing,
+SHAPED right; only a diff of the converted scripts says it still DOES the same thing,
 and only that tool protects the play-tested CharacterGen scripts.  Both are
 required and neither substitutes for the other.
 
 🛑 THE SUITE IS BUILD-FREE AND MUST STAY UNDER A SECOND.  A conversion-fidelity
 metric (counting `;NE:` markers over generated output) was prototyped and
 deliberately left out: it needs a build to exist and takes ~2.8s to scan 40,586
-scripts.  That job belongs to `psc_semantic_diff.py`, which runs on the same
+scripts.  That job belongs to a diff of the converted scripts, which runs on the same
 artifact.  Sampling to make it cheap was tested and rejected too -- 500/1500/
 3000-script samples gave 0.184/0.125/0.154 markers per script, noise that
 swamps any real regression.

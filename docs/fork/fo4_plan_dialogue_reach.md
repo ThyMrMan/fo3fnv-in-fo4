@@ -17,10 +17,10 @@ permission to build. Status lives in [ROADMAP](ROADMAP.md) only.
 
 Every dialogue gap the build leaves gets one cause from a short, fixed list,
 and the fixes go in batches by cause, not line by line. The tool that sorts
-them is the [dialogue menu audit](fo4_menu_audit.md), built out so that
+them is the [dialogue menu audit](done/fo4_menu_audit.md), built out so that
 "why can't the player reach this?" is one report.
 
-Rows of the [issue plan](fo4_issue_plan.md#medium) this covers:
+Rows of the [issue plan](done/fo4_issue_plan.md#medium) this covers:
 
 | Row | Size | Doc |
 |---|---|---|
@@ -28,7 +28,7 @@ Rows of the [issue plan](fo4_issue_plan.md#medium) this covers:
 | Choices with no line (236), and 62 Choice topics unanswered | M | [shared infos](fo4_pipeline.md#shared-infos) |
 | Dialogue lines left out (~350; 163 for actors FNV never places) | M | [conditions](fo4_pipeline.md#dialogue-conditions) |
 | Companion status barks (91) | M | [barks](fo4_pipeline.md#companion-barks) |
-| Build checks: menu audit phase 2, timing audit phases 3 to 6 | M | [menu](fo4_menu_audit.md#phases), [timing](fo4_timing_audit.md#phases) |
+| Build checks: menu audit phase 2, timing audit phases 3 to 6 | M | [menu](done/fo4_menu_audit.md#phases), [timing](fo4_timing_audit.md#phases) |
 
 The counts come from the [dev log](dev_log.md) and the ROADMAP. The 62 is
 what was left of 1,686 unanswered Choice topics after shared infos answered
@@ -86,7 +86,7 @@ audit. The `menu-rule` cause below names XDI-era functions.
 - `preflight/condition_diff.py`: the line-by-line differential. Its
   `UNPAIRED` set still lists GetActorValue, GetReputation,
   GetReputationThreshold and GetHasNote, so the menu audit's
-  [step 0](fo4_menu_audit.md#vocabulary) (its phase 1) is not in the code.
+  [step 0](done/fo4_menu_audit.md#vocabulary) (its phase 1) is not in the code.
 - `preflight/timing.py`, `timing_writers.py`, `timing_prereqs.py`: timing
   phases 1 and 2 ([built](fo4_timing_audit.md#built)). `timing.py` already
   reads hub options from the ledger (`_HUB_OPTION`, keys
@@ -138,7 +138,7 @@ Every fix uses records or Papyrus. Two items could reach for the DLL:
 
 | Candidate | What it would do | Alternative without a new DLL feature |
 |---|---|---|
-| Log the options an XDI menu shows (menu [check 5](fo4_menu_audit.md#play-log), timing [part E](fo4_timing_audit.md#play-log)) | Hook XDI's option list while `TES4Trace` is on | First read XDI's source for an event it sends to Papyrus. Otherwise rebuild the shown menu offline from the logged state with checks 1 to 3, and compare only the chosen option, which `F3NV_TraceTopicInfo` already logs |
+| Log the options an XDI menu shows (menu [check 5](done/fo4_menu_audit.md#play-log), timing [part E](fo4_timing_audit.md#play-log)) | Hook XDI's option list while `TES4Trace` is on | First read XDI's source for an event it sends to Papyrus. Otherwise rebuild the shown menu offline from the logged state with checks 1 to 3, and compare only the chosen option, which `F3NV_TraceTopicInfo` already logs |
 | `WeaponBroke` for companions (17 lines) | Wear on followers' guns | Run the existing `F3NV_Condition` natives on the follower's gun from `F3NV_CompanionBarks` (unverified that `GetHealth`/`SetHealth` work on an NPC's inventory). If they don't, leave the 17 lines as drift |
 
 Both need the user's approval before any DLL work starts.
@@ -149,13 +149,13 @@ Both need the user's approval before any DLL work starts.
 |---|---|---|---|---|
 | 1 | S | The cause in each entry: `_option` writes why no option converted (`speaker-filter`, `condition`, none in the Hub), `_sayable` writes its drops per menu as entries, not a total. `fo4_quest_readiness.py` gains a by-cause summary, and tags `source-dead` lines with `quest_source.speakable` | A unit test per cause in the readiness tests; on the next build, the 236 and ~350 split with no `unknown` left | The play test (so its build is the baseline) |
 | 2 | M | Follower options: the "Let's go", "Keep close" and firing copies in other quests' `VNPCFollowers` menus, diffed against a working copy with phase 1's causes. The fix goes where the cause points (`menu_speakers`, `_can_say`'s faction facts, or the (prompt, quest) key) | Readiness: 0 follower choices unanswered; in game: Cass and Boone each show all three | 1 |
-| 3 | M | Menu audit phase 2: checks [1](fo4_menu_audit.md#structure) and [2](fo4_menu_audit.md#exclusion) as `preflight/menus.py`, `--audit menus`, ledger keys `menus|<plugin>|...`, with the cause summary as its first section. **Built 2026-11-08** ([menu audit, built](fo4_menu_audit.md#built)) without the cause summary, which waits for phase 1 | Jason Bright's and Doc Mitchell's pairs found on a build before 2026-10-26, none after; whole map under a minute. Met: 1,178 pair menus on the 2026-10-25 build, both pairs among them; 145 on 2026-11-08, neither; about a minute with the plugin read | 1 |
+| 3 | M | Menu audit phase 2: checks [1](done/fo4_menu_audit.md#structure) and [2](done/fo4_menu_audit.md#exclusion) as `preflight/menus.py`, `--audit menus`, ledger keys `menus|<plugin>|...`, with the cause summary as its first section. **Built 2026-11-08** ([menu audit, built](done/fo4_menu_audit.md#built)) without the cause summary, which waits for phase 1 | Jason Bright's and Doc Mitchell's pairs found on a build before 2026-10-26, none after; whole map under a minute. Met: 1,178 pair menus on the 2026-10-25 build, both pairs among them; 145 on 2026-11-08, neither; about a minute with the plugin read | 1 |
 | 4 | M | Choices with no line, by cause: `speaker-filter` and `menu-rule` in `Conversations`; for the 62 topics, whether INFX order or a missing quest is the cause | `CHOICE_UNANSWERED` count per cause; the `menus` audit's check 1 findings | 1, 3 |
 | 5 | M | Lines left out, by cause: `source-dead` (163) leaves the count; GetIsClass and GetDisposition get a rule each (see [open](#open)); the 86 casino lines (49 GetItemCount, 37 GetCasinoWinningStage) move to the casino session's list | `LINE_LEFT_OUT` per cause; the preflight `dialogue` audit's loss count | 1 |
 | 6 | M | Status barks with a Papyrus stand-in in `F3NV_CompanionBarks`: `Poisoned`, `OnFire`, `UsedDoctorBag`; `WeaponBroke` per its [DLL decision](#dll). The rest (`WeaponIneffective`, `ArmorIneffective`, `Regenerating`, `Frenzy`, `KnockedBack`) recorded as drift unless a stand-in is found | A test of `companion_barks.write` with the new properties; in game: a poisoned or burning Cass barks | Play test result on the 77 built barks |
-| 7 | M | Menu audit phases 1 and 4: step 0's pairs in `condition_diff.py`, then [check 3](fo4_menu_audit.md#gates) (hidden, empty, wrong-prompt options) | Nash and Torini mutations found; the count of gates past the exact limit | 3 |
+| 7 | M | Menu audit phases 1 and 4: step 0's pairs in `condition_diff.py`, then [check 3](done/fo4_menu_audit.md#gates) (hidden, empty, wrong-prompt options) | Nash and Torini mutations found; the count of gates past the exact limit | 3 |
 | 8 | L | Timing phases 3 and 4: [part C](fo4_timing_audit.md#prereqs) over the whole stage graph, then [part B](fo4_timing_audit.md#writers) guards | First whole-map report; mutation catch rate above 95% | 3 |
-| 9 | L | Rules: menu audit phase 3 and timing phase 5, from `FalloutNV.exe`, XDI's source and `Fallout4.exe` ([menu rules](fo4_menu_audit.md#rules), [timing rules](fo4_timing_audit.md#rules)). Rule 1 (does a Choice make its topic known) settles the 89 Choice-unlock reviews | Each rule with its address or source line and a fixture | Can run beside 3 to 8 |
+| 9 | L | Rules: menu audit phase 3 and timing phase 5, from `FalloutNV.exe`, XDI's source and `Fallout4.exe` ([menu rules](done/fo4_menu_audit.md#rules), [timing rules](fo4_timing_audit.md#rules)). Rule 1 (does a Choice make its topic known) settles the 89 Choice-unlock reviews | Each rule with its address or source line and a fixture | Can run beside 3 to 8 |
 | 10 | L | Replay: menu audit phase 6 and timing phase 6, on `fo4_trace` logs | One session replayed with no false findings | 9; the first [DLL decision](#dll) |
 
 Phases 2, 4, 5 and 6 are the fix batches; each is re-run against phase 1's

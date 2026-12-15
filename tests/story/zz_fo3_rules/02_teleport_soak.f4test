@@ -1,0 +1,104 @@
+# D65, D83 (fo4_found_differences.md): the game crashed once and froze twice after `player.moveto` to 0101205F, 247
+# units from one of Point Lookout's 19 terrain LOD tiles that asked for 0-byte index buffers (rebuilt 2026-12-12).
+# One pass proves little: ten rounds, an interior between. The DLC start quests are stopped: their boxes would pause
+# the game. A crash or freeze ends the run; hang.txt then shows whether it is the same fault.
+case teleport_soak
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run player.setav health 1000000
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 1 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 2 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 3 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 4 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 5 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 6 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 7 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 8 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 9 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+run player.moveto {PointLookout.esm:0101205F}
+wait 2
+ready 120
+wait 6
+check expect player.GetAV Health > 0 | D65 teleport 10 to Point Lookout: the game still answers
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+wait 3
+end

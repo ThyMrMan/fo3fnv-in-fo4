@@ -1,5 +1,5 @@
 ScriptName F3NV_FalloutStandingsPlayer extends ReferenceAlias Hidden
-{On the player: tells F3NV_FalloutStandings about every item taken (a theft costs karma), the container menu opening and closing, every load, and every change of location (the NPCs there get their dispositions and crime counts, as they also do on each load).}
+{On the player: tells F3NV_FalloutStandings about every item taken (a theft costs karma), the container menu opening and closing, the lock, terminal and container menus closing (a lock, terminal or pocket picked costs it too), every load, and every change of location (the NPCs there get their dispositions and crime counts, as they also do on each load).}
 
 Event OnAliasInit()
   Listen()
@@ -10,9 +10,11 @@ Event OnPlayerLoadGame()
 EndEvent
 
 Function Listen()
-  {Hear every item and the container menu; no container visit is under way after a load.}
+  {Hear every item and the container, lock and terminal menus; no container visit is under way after a load.}
   AddInventoryEventFilter(None)
   RegisterForMenuOpenCloseEvent("ContainerMenu")
+  RegisterForMenuOpenCloseEvent("LockpickingMenu")
+  RegisterForMenuOpenCloseEvent("TerminalMenu")
   Standings().MenuChanged(False)
   Standings().Refresh()
 EndFunction
@@ -23,9 +25,12 @@ EndEvent
 
 Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)
   If !abOpening
+    Standings().ChargeWronged()
     Utility.Wait(0.5)
   EndIf
-  Standings().MenuChanged(abOpening || UI.IsMenuOpen(asMenuName))
+  If asMenuName == "ContainerMenu"
+    Standings().MenuChanged(abOpening || UI.IsMenuOpen(asMenuName))
+  EndIf
 EndEvent
 
 Event OnItemAdded(Form akBaseItem, int aiItemCount, ObjectReference akItemReference, ObjectReference akSourceContainer)

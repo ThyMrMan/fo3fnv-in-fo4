@@ -15,12 +15,6 @@ from tes5_import.base.text_reader import get_int
 #: Buttons one message can show: Show() returns 0 to 9.
 MAX_BUTTONS = 10
 
-#: The leave button on the terminal's first page, and on every other page.
-EXIT, BACK = 'Exit', 'Back'
-
-#: The button that turns to a menu's next page.
-MORE = 'More'
-
 
 @dataclass(frozen=True)
 class Page:
@@ -69,23 +63,3 @@ def terminal_pages(menus: list) -> list:
 def plan_items(menus: list) -> list:
     """[(record, item index)] of a terminal's items; an item's number is its position."""
     return [(rec, i) for rec in menus for i in range(item_count(rec))]
-
-
-def sub_menus(terms) -> set:
-    """FormIDs (upper hex) of the TERMs another TERM's item opens."""
-    return {sub_menu(rec, i) for rec in terms for i in range(item_count(rec))} - {''}
-
-
-def page_edid(rec: dict, page: Page) -> str:
-    """The MESG EditorID of one page of a TERM."""
-    return f"TES4Term_{rec.get('EditorID') or rec['FormID']}_{page.items[0] if page.items else 0:02d}"
-
-
-def result_edid(rec: dict, item: int) -> str:
-    """The MESG EditorID showing one item's result text."""
-    return f"TES4TermResult_{rec.get('EditorID') or rec['FormID']}_{item:02d}"
-
-
-def item_text(rec: dict, item: int) -> str:
-    """An item's button text: its item text, else its result text."""
-    return rec.get(f'Item[{item}].Text') or rec.get(f'Item[{item}].Result') or '...'

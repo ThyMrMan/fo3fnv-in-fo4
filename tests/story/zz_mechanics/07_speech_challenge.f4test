@@ -10,6 +10,8 @@
 # A won Easy challenge gives iXPRewardSpeechChallengeEasy, the exe's 10 (F3NV_SpeechCheck.OnBegin, RewardPlayerXP);
 # FO4 reads the player's XP as the Experience actor value (vanilla CompanionActorScript). XP is zeroed after the
 # move (a discovery could add some) and before the talk; FO4 may add its Intelligence bonus, so the top is loose.
+# His lines 0001E089 and 0001E085 have no script, so they write no trace and `heard` cannot wait for them: the menu
+# each one leads to is checked instead (CleanroomDialogue.log of 2026-12-14 has him saying both).
 case speech_challenge_win
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -34,15 +36,17 @@ look {Fallout3.esm:00003B5D}
 check talk 30 {Fallout3.esm:00003B5D} | D31 win: talk to Jericho
 look {Fallout3.esm:00003B5D}
 check choose 20 What do you know about the Wasteland? || Know anything about the area outside Megaton? | D31 win: ask Jericho about the Wasteland
-check heard 60 Jericho 0001E089,00040837 | D31 win: Jericho's "None of your business" offers the challenge
 check choose 20 Did I miss something? What's your problem with me? | D31 win: take the Speech challenge
 check heard 60 Jericho 0001E084 | D31 win: Speech 100 says the challenge's success line
 check until 10 player.GetAV Experience >= 10 | D31 win: the challenge gives Easy's 10 XP
 check expect player.GetAV Experience <= 15 | D31 win: about 10 XP, not a harder level's 20-50
+check choose 20 What do you know about the Wasteland? || Know anything about the area outside Megaton? | D86 win: the challenge line has no Choices, so the topic list comes back
 bye
 end
 # The same challenge with Speech 0: every roll needs at least 0.42 at Easy, so the challenge line cannot pass and a
-# failure copy answers; no XP.
+# failure copy answers; no XP. D86: the failure lines have no Choices or Goodbye, so FO3 shows the menu the challenge
+# was chosen from again (0001E089's Choices), without the Say Once challenge: "Never mind..." (MegJerichoPersuadeEnd,
+# line 0001E085, needs only Jericho) is offered only there, not on the topic list.
 case speech_challenge_fail
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -67,9 +71,10 @@ look {Fallout3.esm:00003B5D}
 check talk 30 {Fallout3.esm:00003B5D} | D31 fail: talk to Jericho
 look {Fallout3.esm:00003B5D}
 check choose 20 What do you know about the Wasteland? || Know anything about the area outside Megaton? | D31 fail: ask Jericho about the Wasteland
-check heard 60 Jericho 0001E089,00040837 | D31 fail: Jericho's "None of your business" offers the challenge
 check choose 20 Did I miss something? What's your problem with me? | D31 fail: take the Speech challenge
 check heard 60 Jericho 00069B87,00067566,00069B84,0003848F | D31 fail: Speech 0 says a failure line
 check expect player.GetAV Experience < 1 | D31 fail: a lost challenge gives no XP
+check choose 20 Never mind... | D86 fail: the menu the challenge was chosen from comes back
+check choose 20 What do you know about the Wasteland? || Know anything about the area outside Megaton? | D86 fail: after his answer the topic list comes back
 bye
 end

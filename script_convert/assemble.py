@@ -27,6 +27,7 @@ from script_convert import anim_action_falloutnv as _anim, anim_playing_falloutn
     atomic_adds as _adds, opening_hold as _opening, quest_var_mirrors as _quest_vars, symbols as _symbols, trace_points as _trace, \
     udf_fallout4 as _udf4
 from script_convert import lambdas_fallout4 as _lambdas
+from script_convert.load_set_refs import none_guards
 from script_convert.poll_motion import relative_sets
 from script_convert.poll_interval import MIN_INTERVAL, QUEST_DEFAULT, QUEST_DELAY_VAR, float_literal
 from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGISTRATION, REMOTE_DEATH, arm_update,
@@ -37,6 +38,7 @@ from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGIS
                                    target_menu_name, variable_type)
 from script_convert.emit import script as _script
 from script_convert.say_to_done import held_says
+from script_convert.topic_lookup import topic_property
 from script_convert.tes4 import nodes as N
 
 
@@ -270,6 +272,7 @@ def _load_facts(conv, tree) -> None:
     sc.uses_say = bool(called & {'say', 'sayto', 'startconversation'})
     sc.uses_anim_playing = 'isanimplaying' in called
     sc.linked_vars = _anim_playing.linked_vars(bodies)
+    sc.none_guards = none_guards(tree) if is_fallout4() else {}
     sc.uses_say_timer = any(
         isinstance(st, N.Assign)
         and any(e.called in ('say', 'sayto')
@@ -470,9 +473,12 @@ def _quest_delay(conv, script: str) -> list:
 
 
 def _declare(name: str, ptype: str, const: bool = False) -> str:
-    """One auto-property: value types Conditional, a Float at 0.0, a form `Auto Const` with `const`.
+    """One auto-property: value types Conditional, a Float at 0.0, a form `Auto Const` with `const`, a topic then
+    a lookup (topic_lookup).
     See: docs/fork/fo4_pipeline.md#const-properties
     """
+    if const and ptype == 'Topic':
+        return topic_property(name)
     value = ptype in ('Int', 'Float', 'Bool', 'String')
     flag = ' Conditional' if ptype in ('Int', 'Float', 'Bool') else ' Const' if const and not value else ''
     init = ' = 0.0' if ptype == 'Float' else ''
@@ -1017,7 +1023,7 @@ def _poll_body(conv, tree, extends: str, interval: str, load_gated: bool) -> lis
 
     out += _opening.lines(conv, extends)
     out += _menu_hold(conv, tree, extends)
-    out += _dialogue_gate(conv, extends, load_gated, _dialogue_bodies(conv, tree, extends))
+    out += _dialogue_gate(conv, tree, extends, load_gated)
     out += _trace.pass_line(extends, 'ran', '  ')
     out += _elapsed_prologue(conv, interval)
     out += _glide_prologue(sc)
@@ -1040,13 +1046,15 @@ def _poll_body(conv, tree, extends: str, interval: str, load_gated: bool) -> lis
 
 
 def _menu_gated(conv, block, extends: str, split: bool) -> list:
-    """A polled block's body; with `split`, MenuMode runs on FO3/FNV's menu frames (MenuFrame), the rest outside menus.
+    """A polled block's body; with `split`, MenuMode runs on FO3/FNV's menu frames (MenuFrame), the rest outside
+    menus and dialogue.
 
     See: docs/commentary/script_convert.md#bare-menumode-on-fallout-4
     """
     if not split:
         return _script.emit_body(conv, block.body, extends, 1)
-    test = 'TES4Polyfill.MenuFrame()' if block.btype.lower() == 'menumode' else '!TES4Polyfill.InMenuMode()'
+    menu = block.btype.lower() == 'menumode'
+    test = 'TES4Polyfill.MenuFrame()' if menu else f'!TES4Polyfill.InMenuMode() && !{_TALKING}'
     return [f'  If {test}'] + _script.emit_body(conv, block.body, extends, 2) + ['  EndIf']
 
 
@@ -1102,12 +1110,14 @@ def _carried(conv) -> bool:
 
 
 def _gate(conv) -> str:
-    """The poll gate: the reference is live, or a carried one still exists and its holder is live.
-    See: docs/fork/fo4_pipeline.md#remove-me
+    """The poll gate: a reference in the world is live, or a carried one still exists and its holder is live.
+
+    A carried item never tests itself: one without a native object errors on every native call.
+    See: docs/commentary/script_convert.md#carried-menumode-runs-in-event
     """
     if not _carried(conv):
         return conv._GAMEMODE_GATE
-    return (f'{conv._GAMEMODE_GATE} || '
+    return (f'{_HOLDER_VAR} == None && {conv._GAMEMODE_GATE} || '
             f'Self != None && TES4Polyfill.SafeGameModeGate({_HOLDER_VAR})')
 
 
@@ -1127,22 +1137,37 @@ def _arm(conv, secs: str, load_gated: bool, indent: str = '  ') -> list:
             f'{indent}EndIf']
 
 
-def _dialogue_gate(conv, extends: str, load_gated: bool, bodies: list = ()) -> list:
-    """Skip this pass while the player is in a dialogue menu, running the dialogue-menu MenuMode `bodies` instead.
+#: Fallout 4: a poll pass's test for the player's dialogue, one stored answer outside a talk.
+_TALKING = 'TES4Polyfill.PlayerTalks()'
 
-    TES4 GameMode never ran while a menu was open, and `begin MenuMode 1009`
-    ran on exactly those frames.  Only scripts that SPEAK or have such a block
-    carry the gate; a poll that never speaks cannot cut a line.
 
+def _dialogue_gate(conv, tree, extends: str, load_gated: bool) -> list:
+    """Skip this pass while the player is in dialogue, running the `MenuMode 1009` bodies instead.
+
+    FO3/FNV's GameMode stops in every menu, dialogue included: on Fallout 4
+    every poll the menu hold covers is held (the rest hold their GameMode
+    bodies, `_menu_gated`). Skyrim holds only an Actor or Quest poll that speaks.
+    See: docs/reference/fallout_script_timing.md#dialogue-hold
+    """
+    bodies = _dialogue_bodies(conv, tree, extends)
+    speaks = bool(conv.sc.uses_say or bodies) and extends in ('Actor', 'Quest')
+    if not is_fallout4():
+        return _speaker_gate(conv, extends, load_gated) if speaks else []
+    if not (speaks or _menu_hold(conv, tree, extends)):
+        return []
+    test = f'IsInDialogueWithPlayer() || {_TALKING}' if speaks and extends == 'Actor' else _TALKING
+    return _opening.hold(conv, extends, test, 'dialogue', bodies if speaks else ())
+
+
+def _speaker_gate(conv, extends: str, load_gated: bool) -> list:
+    """Skyrim: a speaking poll skips its pass while the player is in a dialogue menu.
     See: docs/commentary/script_convert.md#the-dialogue-poll-gate
     """
-    if not (conv.sc.uses_say or bodies) or extends not in ('Actor', 'Quest'):
-        return []
     test = ('IsInDialogueWithPlayer() || TES4Polyfill.PlayerIsInDialogue()'
             if extends == 'Actor' else 'TES4Polyfill.PlayerIsInDialogue()')
     return ([f'  If {test}  '
-             '; TES4 GameMode did not run while a menu was open'] + list(bodies)
-            + _trace.pass_line(extends, 'held: dialogue', '    ') + _pass_clear('    ') + _arm(conv, '0.5', load_gated, indent='    ')
+             '; TES4 GameMode did not run while a menu was open']
+            + _trace.pass_line(extends, 'held: dialogue', '    ') + _arm(conv, '0.5', load_gated, indent='    ')
             + ['    Return', '  EndIf'])
 
 
@@ -1396,24 +1421,25 @@ def fall_damage(conv, extends: str, body: list) -> list:
 def block_activation(conv, tree, extends: str, body: list) -> list:
     """Block default activation for a script whose OnActivate CONSUMES it.
 
-    TES4's contract: the PRESENCE of an OnActivate block REPLACES the default
-    activation.  Papyrus runs both unless the script says otherwise, so a door
-    with a consuming OnActivate would open AND run its script.
-
-    Vanilla defaultBlockActivation.psc applies the call from OnLoad ("block
-    activation upon loading"), so it rides an existing OnLoad when the
-    lifecycle phase emitted one -- inserted before any gating If, since
-    blocking must be unconditional -- and otherwise gets an OnLoad of its own.
+    TES4's contract: an OnActivate block REPLACES the default activation, and
+    Papyrus runs both unless told otherwise. The call comes first in OnLoad,
+    ahead of any gate, as vanilla's defaultBlockActivation.psc. Fallout 4 also
+    blocks in OnInit, before the cell has ever loaded.
+    See: docs/commentary/script_convert.md#block-before-load
     """
-    if extends not in ('ObjectReference', 'Actor'):
+    if extends not in ('ObjectReference', 'Actor') or not _consumes_activation(conv, tree):
         return body
-    if not _consumes_activation(conv, tree):
-        return body
-    for i, line in enumerate(body):
-        if line.strip() == 'Event OnLoad()':
-            return body[:i + 1] + ['  BlockActivation(true)'] + body[i + 1:]
-    return body + ['Event OnLoad()', '  BlockActivation(true)', 'EndEvent', '']
+    for opener in ('Event OnLoad()', 'Event OnInit()') if is_fallout4() else ('Event OnLoad()',):
+        body = _first_in_event(body, opener, '  BlockActivation(true)')
+    return body
 
+
+def _first_in_event(body: list, opener: str, line: str) -> list:
+    """`line` as the first statement of the event `opener` starts, added when the script has none."""
+    for i, have in enumerate(body):
+        if have.strip() == opener:
+            return body[:i + 1] + [line] + body[i + 1:]
+    return body + [opener, line, 'EndEvent', '']
 
 
 def _guarded(conv, block, body: list) -> list:

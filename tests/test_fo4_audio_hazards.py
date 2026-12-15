@@ -90,6 +90,18 @@ def test_water_spells_take_the_fnv_spells_own_numbers(monkeypatch):
     assert rows == [[(5.0, 1), (20.0, 0), (0.0, 0)], [(10.0, 0)], [(2.0, 5)]]
 
 
+def test_only_the_player_and_swimmers_take_rads_from_water(monkeypatch):
+    """The vanilla effect keeps its id, data and conditions, then asks for the player or (flag 1) a swimmer."""
+    vanilla = [(b'EDID', b'T\0'), (b'DATA', bytes(152)), (b'CTDA', bytes(32))]
+    monkeypatch.setattr(WS, 'named', lambda fo4, sig, edid: (0x23F16, vanilla))
+    builder = stub(fo4=b'')
+    WS.spare_waders(builder)
+    (sig, subs), = builder.writer.records
+    added = [struct.unpack_from('<B3xfH', d) for _, d in subs[3:]]
+    assert sig == 'MGEF' and subs[:3] == vanilla and not builder.writer.ids
+    assert added == [(1, 1.0, C.FO4.index('GetIsID')), (0, 1.0, C.FO4.index('IsSwimming'))]
+
+
 def test_a_terminal_hum_hangs_on_a_persistent_terminal_only(monkeypatch):
     """A persistent terminal is its marker's enable parent; a temporary one passes on its own parent, if any."""
     own = {0x10: [(b'XESP', struct.pack('<II', 0x99, 1))]}

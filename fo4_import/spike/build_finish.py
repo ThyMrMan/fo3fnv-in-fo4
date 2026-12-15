@@ -11,7 +11,7 @@ from pathlib import Path
 from fo4_import import cleanroom, crit_meter
 from fo4_import import dialogue_menu as menu_links
 from fo4_import import level_up as level_up_menu, pipboy_overlay
-from fo4_import.base import translations
+from fo4_import.base import plugin_ini, translations
 from fo4_import.classic_look import CLASSIC_FOLDER
 from fo4_import.base.ba2_pack import pack_main, pack_textures, prune_staging, sound_root, stage_loose_sounds
 from fo4_import.base.bink import write_movies
@@ -31,7 +31,7 @@ from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import timed
 from fo4_import.spike.challenge_totals import heal_values
 from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds,
-                               script_overrides, script_view, skeleton, voice)
+                               script_overrides, script_view, skeleton, voice, weathers)
 from fo4_import.spike.combat_feel import write_settings
 from fo4_import.spike.imagespace import LUT_FOLDER
 from fo4_import.spike.karma_page import write_karma_page
@@ -40,6 +40,7 @@ from fo4_import.spike.reputation import write_page
 from fo4_import.spike.script import compile_into
 from fo4_import.spike.script_packages import write_script_packages
 from fo4_import.spike.sounds import FOLDER as SOUND_FOLDER
+from fo4_import.spike.water_spells import spare_waders
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN
 
 #: Voice recordings no built line uses, kept under the sound staging folder outside what is packed (voice-cache).
@@ -290,6 +291,7 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
         builder.counts['critical meter files installed (hidden)'] = crit_meter.install(data_dir)
         builder.counts['level-up menu files installed (Cleanroom UI)'] = level_up_menu.install(data_dir)
         builder.counts['menu translation files installed'] = translations.install(data_dir)
+        builder.counts['engine settings installed (INI)'] = plugin_ini.install(data_dir)
         builder.counts['HUD host files installed (Cleanroom UI)'] = len(cleanroom.install(data_dir,
                                                                                             cleanroom.HUD_FILES))
 
@@ -307,6 +309,7 @@ def _lists(builder, data_dir: Path) -> None:
     builder.furniture_poses.write(data_dir)
     builder.combat.write()
     write_settings(builder, builder.combat.settings)
+    spare_waders(builder)
 
 
 def drop_game_copies(data_dir: Path, built: list) -> list:
@@ -346,6 +349,7 @@ def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, he
     _assets(builder, export_dir, data_dir, out)
     _closing_records(builder, export_dir, data_dir, out, helper)
     script_overrides.plan(builder, export_dir, scripts_dir)
+    weathers.write_queued(builder)
     _compile(builder, data_dir, scripts_dir)
     _lists(builder, data_dir)
     builder.counts['weapons in the route report'] = builder.equipment.routes.write(out)

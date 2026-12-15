@@ -23,7 +23,7 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
-from tes5_import.character_data_falloutnv import ENGINE_SETTINGS
+from tes5_import.character_data_falloutnv import ENGINE_SETTINGS, game_of
 
 #: derive_formid site of a converted style (key: the FNV style's FormID).
 SITE = 'FNV CSTY'
@@ -54,9 +54,15 @@ SIZES = {b'CSME': (10, 1.0), b'CSLR': (5, 0.5)}
 
 
 def fnv_settings(export_dir: Path) -> dict:
-    """FalloutNV.exe's numeric settings with the plugin's own GMSTs over them."""
-    with open(ENGINE_SETTINGS['falloutnv'], encoding='utf-8') as handle:
-        out = dict(json.load(handle)['settings'])
+    """FalloutNV.exe's numeric settings, the plugin's game's exe's over them (Fallout3.exe's adds those FNV lacks),
+    then the plugin's own GMSTs; FNV's alone for an export with no header.
+    See: docs/reference/fallout_player_stats.md#speed-ours
+    """
+    header = Path(export_dir) / '_HEADER.txt'
+    out = {}
+    for game in ('falloutnv', game_of(str(export_dir)) if header.exists() else 'falloutnv'):
+        with open(ENGINE_SETTINGS[game], encoding='utf-8') as handle:
+            out.update(json.load(handle)['settings'])
     for rec in export_records(export_dir, 'GMST'):
         if rec.get('EditorID', '')[:1] in ('f', 'i') and 'DATA.Value' in rec:
             out[rec['EditorID']] = float(rec['DATA.Value'])

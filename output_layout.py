@@ -1,94 +1,18 @@
-"""Where finished, installable artefacts land inside the output directory.
+"""Where a plugin's export and converted output live.
 
-`output/` is a WORKSPACE, not a delivery folder. It holds one working folder per
-converted plugin (`output/Oblivion.esm/`), the baked LOD mod
-(`output/AutoConvertLOD/`), export caches and manifests — all of it intermediate,
-none of it what the user installs. The things they DO install were mixed in at
-the same level, so finding the four files that actually ship meant knowing which
-of a dozen entries were products and which were scaffolding.
-
-Everything installable is collected here instead: every mod zip
-(`<plugin>.zip`, `TESGameSelect.zip`, `AutoConvertLOD.zip`, and
-`Body Slots Patch.zip`, the Skyrim load-order patch with its split skin meshes).
-
-Deliberately its own tiny module: independent producers write here —
-convert.py's zip and body-patch phases, the tools/release packagers,
-tools/misc/convert_ui.py and the GUI's journal patch — all through
-`write_mod_zip`, and they must not import the whole pipeline to learn one
-folder name.
-
-The name has a SPACE in it and is user-facing, so it is spelled exactly once,
-here. Note for scanners: nothing in here is a converted plugin. `output/` is
-scanned for plugin folders by `sibling_lod.converted_plugins` and
-`gui.scan_converted`; both now accept EITHER `<folder>/<folder>` or a
-`<plugin>.manifest.json` inside the folder, because an imported mod's folder is
-named for the MOD rather than for any one plugin. `Finished Mods/` holds zips
-and a loose .esp but no manifest, so it still satisfies neither test and is
-never mistaken for a converted plugin.
+Plugins imported from one mod share a folder named for the mod: its assets at
+the top, each plugin's records in a folder of their own below. A plugin from a
+game folder has both in one. Every join of a plugin name onto the export or
+output folder goes through here.
 """
 
-import zipfile
 from pathlib import Path
 
 from asset_convert import paths as data_paths
 
-FINISHED_DIR_NAME = "Finished Mods"
-
-#: The Skyrim body-slot patch: its plugin, and the zip shipping it with the split skin meshes.
-BODY_SLOTS_PATCH = "Body Slots Patch"
-
 # Marks the export ROOT. Used to tell `export/<mod>/<plugin>/`
 # (records nested inside a mod) from a plain `export/<plugin>/`.
 REGISTRY_FILENAME = "sources.json"
-
-
-def finished_dir(out_root) -> Path:
-    """`out_root`'s finished-mods folder, created if it does not exist.
-
-    Created on demand rather than up front: a run that packages nothing should
-    not leave an empty folder promising deliverables it never made.
-    """
-    d = Path(out_root) / FINISHED_DIR_NAME
-    d.mkdir(parents=True, exist_ok=True)
-    return d
-
-
-# ---------------------------------------------------------------------------
-#  Writing a mod zip
-# ---------------------------------------------------------------------------
-
-def tree_members(root) -> list:
-    """[(archive name, file)] for every file under `root`, relative to it."""
-    root = Path(root)
-    return [(str(p.relative_to(root)), p)
-            for p in sorted(root.rglob("*")) if p.is_file()]
-
-
-def write_mod_zip(zip_path, members, on_file=None) -> int:
-    """Zip `members` -- (archive name, file path or bytes) -- to `zip_path`.
-
-    Written under a temporary name and swapped in, so an interrupted run never
-    leaves a truncated archive where the GUI looks for a finished one.
-    `on_file(count, archive name)` runs after each member. Returns the count.
-    """
-    zip_path = Path(zip_path)
-    tmp = zip_path.with_name(zip_path.name + ".part")
-    count = 0
-    try:
-        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
-            for arcname, source in members:
-                if isinstance(source, bytes):
-                    zf.writestr(arcname, source)
-                else:
-                    zf.write(source, arcname=arcname)
-                count += 1
-                if on_file is not None:
-                    on_file(count, arcname)
-        tmp.replace(zip_path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
-    return count
 
 
 # --- Shared-folder resolution ----------------------------------------------
@@ -136,55 +60,12 @@ def plugin_out_root(out_root, plugin: str, export_dir=None) -> Path:
     return Path(out_root) / name
 
 
-def plugin_esm(out_root, plugin: str, export_dir=None) -> Path:
-    """The converted plugin file itself: `output/<group-or-plugin>/<plugin>`.
-
-    `out_root / plugin / plugin` was the idiom in a dozen places. It is wrong
-    for an imported mod, whose plugins share one folder named for the MOD, and
-    every copy of it had to be found and fixed by hand. Call this instead.
-    """
-    return plugin_out_root(out_root, plugin, export_dir) / plugin
-
-
-def master_record_dir(export_dir, master: str) -> Path:
-    """Where MASTER `master`'s exported records live.
-
-    Identical to `record_dir`, named for the calling context: master lookups
-    are where joining a name onto `export/` silently returns a path that does
-    not exist, the importer then diffs overrides against nothing, and the
-    plugin converts wrong with only a warning. Always resolve a master here.
-    """
-    return record_dir(export_dir, master)
-
-
 # ---------------------------------------------------------------------------
 #  One handle per plugin
 # ---------------------------------------------------------------------------
 
-REPO_ROOT = Path(__file__).resolve().parent
 DEFAULT_EXPORT = data_paths.EXPORT
 DEFAULT_OUTPUT = data_paths.OUTPUT
-
-
-def configured_output(saved) -> Path:
-    """The output root a saved `outputDir` names; a relative one is in this install.
-
-    See: docs/reference/pipeline.md#the-config-file-is-per-install
-    """
-    return REPO_ROOT / saved if saved else DEFAULT_OUTPUT
-
-
-def output_setting(out_root) -> str:
-    """`out_root` as the config saves it: relative when inside this install, else in full.
-
-    A relative path follows the install when the config is copied into a new one.
-    See: docs/reference/pipeline.md#the-config-file-is-per-install
-    """
-    path = configured_output(out_root)
-    try:
-        return str(path.resolve().relative_to(REPO_ROOT))
-    except ValueError:
-        return str(path)
 
 
 class PluginPaths:
@@ -246,30 +127,6 @@ def paths(plugin: str, export_root=None, out_root=None) -> PluginPaths:
     return PluginPaths(plugin, export_root, out_root)
 
 
-def asset_cache_chain(export_subdir, filename: str) -> tuple:
-    """Every copy of asset cache `filename` this plugin needs, MASTERS FIRST.
-
-    A child plugin caches only the assets it ships, so a master-owned mesh
-    resolves to nothing: its collision, bounds and door panels all go
-    missing at once.  Reading the masters' copies first and the plugin's
-    own last lets an override win a shared key.  A masterless plugin yields
-    a one-element chain.
-
-    The import is local: `core.plugin_masters` imports this module.
-    See: docs/commentary/tes5_import_navmesh.md#master-owned-cells
-    """
-    from core.plugin_masters import master_dir, masters_from_export_header
-    chain = []
-    for name in masters_from_export_header(str(export_subdir)):
-        path = str(assets_for(master_dir(export_subdir, name)) / filename)
-        if path not in chain:
-            chain.append(path)
-    own = str(assets_for(export_subdir) / filename)
-    if own not in chain:
-        chain.append(own)
-    return tuple(chain)
-
-
 def assets_for(export_subdir) -> Path:
     """The SHARED asset tree that `export_subdir`'s records belong to.
 
@@ -295,4 +152,3 @@ def assets_for(export_subdir) -> Path:
             return d          # d is directly under the root: not nested
         return parent
     return d
-

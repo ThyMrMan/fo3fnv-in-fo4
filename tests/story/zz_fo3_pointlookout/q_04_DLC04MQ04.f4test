@@ -1,0 +1,47 @@
+# FNV_DLC04MQ04 (source DLC04MQ04): 7 stages
+case DLC04MQ04
+# start route wait: stage DLC04MQ03
+unless GetQuestRunning FNV_DLC04MQ04 == 1 | check until 10 GetQuestRunning FNV_DLC04MQ04 == 1 | FNV_DLC04MQ04 start: the route
+unless GetQuestRunning FNV_DLC04MQ04 == 1 | run startquest FNV_DLC04MQ04
+check until 10 GetQuestRunning FNV_DLC04MQ04 == 1 | FNV_DLC04MQ04 start
+check errors | FNV_DLC04MQ04 start
+# stage 10 route wait: stage DLC04MQ03
+unless GetStageDone FNV_DLC04MQ04 10 == 1 | check until 10 GetStageDone FNV_DLC04MQ04 10 == 1 | FNV_DLC04MQ04 stage 10: the route
+unless GetStageDone FNV_DLC04MQ04 10 == 1 | run setstage FNV_DLC04MQ04 10
+check until 10 GetStageDone FNV_DLC04MQ04 10 == 1 | FNV_DLC04MQ04 stage 10
+check errors | FNV_DLC04MQ04 stage 10
+# stage 20 route talk: info 01006640
+# stage 20 else talk: info 0100B3C4
+# stage 20 else talk: info 0100849D
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check wait 5 | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check heard 60 Desmond 01006640,0100B3C4,0100849D | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check bye | FNV_DLC04MQ04 stage 20: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | check until 10 GetStageDone FNV_DLC04MQ04 20 == 1 | FNV_DLC04MQ04 stage 20: the route
+unless GetStageDone FNV_DLC04MQ04 20 == 1 | run setstage FNV_DLC04MQ04 20
+check until 10 GetStageDone FNV_DLC04MQ04 20 == 1 | FNV_DLC04MQ04 stage 20
+check errors | FNV_DLC04MQ04 stage 20
+# stage 25 route gap: no route
+unless GetStageDone FNV_DLC04MQ04 25 == 1 | run setstage FNV_DLC04MQ04 25
+check until 10 GetStageDone FNV_DLC04MQ04 25 == 1 | FNV_DLC04MQ04 stage 25
+check errors | FNV_DLC04MQ04 stage 25
+# stage 99 route gap: no route
+unless GetStageDone FNV_DLC04MQ04 99 == 1 | run setstage FNV_DLC04MQ04 99
+check until 10 GetStageDone FNV_DLC04MQ04 99 == 1 | FNV_DLC04MQ04 stage 99
+check errors | FNV_DLC04MQ04 stage 99
+# stage 100 route gap: no route
+unless GetStageDone FNV_DLC04MQ04 100 == 1 | run setstage FNV_DLC04MQ04 100
+check until 10 GetStageDone FNV_DLC04MQ04 100 == 1 | FNV_DLC04MQ04 stage 100
+check errors | FNV_DLC04MQ04 stage 100
+# stage 101 route gap: no route
+unless GetStageDone FNV_DLC04MQ04 101 == 1 | run setstage FNV_DLC04MQ04 101
+check until 10 GetStageDone FNV_DLC04MQ04 101 == 1 | FNV_DLC04MQ04 stage 101
+check errors | FNV_DLC04MQ04 stage 101
+# stage 200 route gap: no route
+unless GetStageDone FNV_DLC04MQ04 200 == 1 | run setstage FNV_DLC04MQ04 200
+check until 10 GetStageDone FNV_DLC04MQ04 200 == 1 | FNV_DLC04MQ04 stage 200
+check errors | FNV_DLC04MQ04 stage 200
+end

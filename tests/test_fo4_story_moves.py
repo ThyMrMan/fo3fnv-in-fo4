@@ -5,7 +5,7 @@ import pytest
 
 from fo4_import.base.ledger import ID, Ledger, ledger_path
 from fo4_import.spike.cell import MADE_SITE
-from fo4_import.spike.npcs import ACHR_KEY
+from fo4_import.spike.npcs import ACHR_KEY, NPC_KEY
 from tools.live import fo4_story_moves as M
 from tools.live import hidden_launch
 from tools.live.game_bridge import BridgeError
@@ -18,13 +18,17 @@ class World:
     def __init__(self, refs: dict, wall: float = math.inf):
         """`refs`: {FormID hex: (x, y)}; the player starts at 0, 0 facing north."""
         self.me, self.angle, self.refs, self.wall, self.lines, self.track = [0.0, 0.0], 0.0, refs, wall, [], []
-        self.crosshair = lambda: True
+        self.crosshair, self.menus, self.prompt = lambda: True, lambda: [], lambda: 'Desk'
+
+    def status(self) -> dict:
+        """The open menus, as `menus` gives them now."""
+        return {'menus': self.menus()}
 
     def request(self, cmd: str, text: str = '', command: str = '') -> dict:
-        """`form`, `where`, `invoke` (the HUD: whether `crosshair` shows the prompt, name 'Desk') and `console` as
-        the test DLL answers them."""
+        """`form`, `where`, `invoke` (the HUD: whether `crosshair` shows the prompt, its name `prompt`) and `console`
+        as the test DLL answers them."""
         if cmd == 'invoke':
-            return {'result': self.crosshair() if text.endswith('visible') else 'Desk'}
+            return {'result': self.crosshair() if text.endswith('visible') else self.prompt()}
         if cmd == 'form':
             plugin, oid = text.split()
             return {'form': '%02X%06X' % (0x0B, int(oid, 16)), 'type': 'REFR'}
@@ -98,6 +102,23 @@ def test_a_placed_actor_is_found_through_the_build_ledger(tmp_path):
     assert M.Refs(Bridge(), tmp_path).fill('{Fallout3.esm:0309A8} {Fallout3.esm:02EA54}') == '0B2BF4F0 0B02EA54'
 
 
+def test_an_npcs_base_record_is_found_through_the_ledger(tmp_path):
+    """An NPC's own record has a made id too: GSTrudy (104C6C), which `setessential` takes."""
+    (tmp_path / 'FalloutNV.esm').write_bytes(b'TES4' + bytes(20))
+    ledger = Ledger(None)
+    ledger.put(ID, MADE_SITE, NPC_KEY.format(0x104C6C), 0x7A1234)
+    assert M.local_id(tmp_path / 'FalloutNV.esm', ledger, 0x104C6C) == 0x7A1234
+
+
+def test_a_dlcs_made_ids_are_kept_under_its_own_index(tmp_path):
+    """Point Lookout's Desmond (010035B3) is found by his whole id or without its 01; a kept record stays itself."""
+    ledger = Ledger(None)
+    ledger.put(ID, MADE_SITE, ACHR_KEY.format('010035B3'), 0x67AE7A)
+    ledger.put(ID, 'FNV WEAP', 0x01009280, 0xA51C02)
+    found = [M.local_id(tmp_path / 'PointLookout.esm', ledger, oid) for oid in (0x010035B3, 0x35B3, 0x01009280, 0x0101205F)]
+    assert found == [0x67AE7A, 0x67AE7A, 0xA51C02, 0x1205F]
+
+
 def test_a_record_the_game_lacks_fails_the_step(tmp_path):
     """E_NOFORM from the DLL is a case failure."""
 
@@ -128,6 +149,15 @@ def test_walk_has_the_engine_path_the_player_first(monkeypatch, no_console):
     M.walk(world, '0B000001', lambda: None)
     assert world.lines[:3] == ['cgf "Game.SetPlayerAIDriven" 1', 'player.cf "Actor.PathToReference" 0B000001 1.0',
                                'cgf "Game.SetPlayerAIDriven" 0']
+
+
+def test_a_greet_reaching_the_player_mid_walk_ends_it(monkeypatch, no_console):
+    """Butch greets from 150 while the walk aims for 100: once the dialogue menu is up the walk stops, no failure."""
+    world = World({'0B000001': (0.0, 400.0)}, wall=250.0)
+    world.menus = lambda: ['HUDMenu', 'DialogueMenu'] if world.me[1] >= 240 else ['HUDMenu']
+    monkeypatch.setattr(hidden_launch, 'tap_key', world.stride)
+    M.walk(world, '0B000001 100', lambda: None)
+    assert 240 <= world.me[1] < 300
 
 
 def test_an_all_digit_formid_is_the_walks_target_not_its_seconds(monkeypatch, no_console):
@@ -246,6 +276,14 @@ def test_a_walk_held_at_a_triggers_edge_has_arrived(monkeypatch, no_console):
     assert world.me[1] == 320.0
 
 
+def test_turn_faces_one_ref_to_another_or_to_the_player(no_console):
+    """The first ref turns toward the second; `player` is the player."""
+    world = World({'0B104C6D': (100.0, 0.0), '0B096BCE': (100.0, 50.0)})
+    M.turn(world, '0B104C6D player')
+    M.turn(world, '0B104C6D 0B096BCE')
+    assert world.lines == ['0B104C6D.setangle z 270.0', '0B104C6D.setangle z 0.0']
+
+
 def test_activate_looks_at_the_ref_and_presses_e(monkeypatch, no_console):
     """The player faces the ref and presses E, as a player would; no console activation."""
     world = World({'0B047803': (100.0, 0.0)})
@@ -255,6 +293,18 @@ def test_activate_looks_at_the_ref_and_presses_e(monkeypatch, no_console):
     assert pressed == [hidden_launch.SCANCODES['e']]
     assert 'player.setangle z 90.0' in world.lines
     assert not any('.activate' in line for line in world.lines)
+
+
+def test_activate_presses_no_e_into_a_menu_opened_while_aiming(monkeypatch, no_console):
+    """Harkness force-greets while the player aims at him (FO3 MQ03, 2026-12-09): E would answer his menu's first
+    row, so none is pressed.
+    See: docs/fork/fo4_story_tests.md#greeted-while-aiming
+    """
+    world = World({'0B047803': (100.0, 0.0)})
+    pressed = []
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    M.activate(world, '0B047803', lambda: None, lambda: True)
+    assert pressed == [] and 'player.setangle z 90.0' in world.lines
 
 
 def test_activate_looks_across_the_bounds_until_the_prompt_shows(monkeypatch, no_console):
@@ -287,6 +337,38 @@ def test_activate_keeps_the_middle_when_the_hud_cannot_be_read(monkeypatch, no_c
     monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: None)
     M.activate(world, '0B000001', lambda: None)
     assert sum('setangle x' in line for line in world.lines) == 1
+
+
+def test_no_prompt_anywhere_presses_e_at_the_middle_not_the_last_corner(monkeypatch, no_console):
+    """No spot shows the prompt and the player is on the navmesh already: the last aim is the middle's again, and
+    the player is not moved."""
+    world = World({'0B000001': (100.0, 0.0)})
+    world.crosshair = lambda: False
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: None)
+    M.activate(world, '0B000001', lambda: None)
+    aims = [line for line in world.lines if 'setangle x' in line]
+    assert len(aims) == 28 and aims[-1] == aims[0] and world.me == [0.0, 0.0]
+
+
+def test_no_prompt_stands_on_the_navmesh_and_looks_again(monkeypatch, no_console):
+    """MQ05's intercom: moveto leaves the player on top of it; the prompt shows once the player is on the navmesh
+    below, so E goes from there."""
+    world = World({'0B08536F': (100.0, 0.0)})
+    inner = world.request
+
+    def request(cmd, text='', command=''):
+        """The navmesh move puts the player 50 units south of the intercom."""
+        if command == M.STAND:
+            world.me = [100.0, -50.0]
+        return inner(cmd, text, command)
+
+    world.request = request
+    world.crosshair = lambda: M.STAND in world.lines
+    pressed = []
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    M.activate(world, '0B08536F', lambda: None)
+    assert world.lines.count(M.STAND) == 1 and pressed == [hidden_launch.SCANCODES['e']]
+    assert world.angle == 0.0
 
 
 def test_the_middle_of_a_box_is_turned_by_its_heading():
@@ -368,3 +450,18 @@ def test_every_attack_redraws_aims_inside_the_target_and_waits_out_a_box(no_cons
     assert len(clicks) == len(pitches) == M.MOST_SHOTS
     assert world.lines.count('player.cf "Actor.DrawWeapon"') == M.MOST_SHOTS
     assert all(abs(pitch) < 70 for pitch in pitches)
+
+
+def test_a_named_targets_e_waits_for_its_own_prompt(monkeypatch, no_console):
+    """Reilly lies in a bed: the middle shows BED, a spot beside it her name, where E goes; with only the bed's
+    prompt anywhere, no E at all.
+    See: docs/fork/fo4_story_tests.md#named-prompt
+    """
+    world, pressed = World({'0B02A9FC': (100.0, 0.0)}), []
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    world.prompt = lambda: 'REILLY' if sum('setangle x' in line for line in world.lines) >= 4 else 'BED'
+    assert M.activate(world, '0B02A9FC Reilly', lambda: None) == "Activate 'REILLY'"
+    assert pressed == [hidden_launch.SCANCODES['e']] and sum('setangle x' in line for line in world.lines) == 4
+    world.prompt = lambda: 'BED'
+    assert M.activate(world, '0B02A9FC Reilly', lambda: None).startswith(M.OTHERS)
+    assert len(pressed) == 1 and M.OTHERS.startswith(M.NO_PROMPT)

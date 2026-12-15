@@ -21,3 +21,19 @@ Actor[] Function TES4Witnesses() Global
   EndWhile
   Return found
 EndFunction
+
+; fallout4: new
+Function TES4StopAlarm(Actor akActor, FormList akEnemies) Global
+  {[akActor.]StopCombatAlarmOnActor: every alarm aimed at akActor stops; for the player, every faction's player-enemy flag (akEnemies) clears too, as FalloutNV.exe 0x972840 does. See: docs/reference/fallout_crime_and_aggression.md#how-long}
+  If !akActor
+    Return
+  EndIf
+  akActor.StopCombatAlarm()
+  If akActor == Game.GetPlayer() && akEnemies
+    Int i = akEnemies.GetSize()
+    While i > 0
+      i -= 1
+      TES4SetEnemy(akEnemies.GetAt(i) as Faction, False, akEnemies)
+    EndWhile
+  EndIf
+EndFunction

@@ -25,9 +25,6 @@ from .world import export_REFR
 from .common import (emit_float, emit_formid, emit_model, emit_raw_hex,
                      emit_s32, emit_script, emit_string, emit_u8, emit_u16, emit_u32)
 
-#: HEDR.Version reported by FO3/FNV plugins; Oblivion reports 0.8 or 1.0.
-FALLOUT_HEDR_MIN = 1.2
-
 
 def info_result_scripts(rec: Record) -> tuple:
     """(Begin, End) result-script text of an INFO.
@@ -44,11 +41,6 @@ def info_result_scripts(rec: Record) -> tuple:
         elif sub.type == 'SCTX':
             texts[slot] = get_string(sub)
     return tuple(texts)
-
-
-def is_fallout(hedr_version: float) -> bool:
-    """True when a plugin's HEDR version marks it FO3/FNV rather than TES4."""
-    return hedr_version >= FALLOUT_HEDR_MIN
 
 
 def _emit_obnd(lines: list, rec: Record):
@@ -153,10 +145,6 @@ _FALLOUT_WEAPON_TYPE = {
     0: 0, 1: 0, 2: 1, 3: 5, 4: 5, 5: 5, 6: 5,
     7: 5, 8: 1, 9: 5, 10: 5, 11: 5, 12: 5, 13: 5,
 }
-
-#: FO3/FNV anim types that are firearms rather than melee, by hand count.
-FALLOUT_PISTOL_TYPES = frozenset({3, 4, 10, 11, 12, 13})
-FALLOUT_LONGARM_TYPES = frozenset({5, 6, 7, 9})
 
 
 def _emit_weap_deltas(lines: list, rec: Record):
@@ -345,9 +333,6 @@ SUPERSEDED_ACTOR_KEYS = (
 
 #: FO3/FNV ACBS is 24 bytes and drops TES4's SpellPoints; TES4's is 16.
 _FALLOUT_ACBS_SIZE = 24
-
-#: Template Flags bit 6, 'Model/Animation' (wbDefinitionsCommon.pas:7715).
-TEMPLATE_USE_MODEL = 1 << 6
 
 #: FO3/FNV actor DATA attribute order; TES4's CREA DATA has none of these.
 _CREA_ATTRIBUTES = ("Strength", "Perception", "Endurance", "Charisma",

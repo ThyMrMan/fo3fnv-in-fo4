@@ -1,0 +1,68 @@
+# FNV_DLC02OA4 (source DLC02OA4): 8 stages
+case DLC02OA4
+# stage 10 route wait: stage DLC02OA3
+unless GetStageDone FNV_DLC02OA4 10 == 1 | check until 10 GetStageDone FNV_DLC02OA4 10 == 1 | FNV_DLC02OA4 stage 10: the route
+unless GetStageDone FNV_DLC02OA4 10 == 1 | run setstage FNV_DLC02OA4 10
+check until 10 GetStageDone FNV_DLC02OA4 10 == 1 | FNV_DLC02OA4 stage 10
+check errors | FNV_DLC02OA4 stage 10
+# stage 20 route wait: timer DLC02OA4QuestScript
+unless GetStageDone FNV_DLC02OA4 20 == 1 | check until 60 GetStageDone FNV_DLC02OA4 20 == 1 | FNV_DLC02OA4 stage 20: the route
+unless GetStageDone FNV_DLC02OA4 20 == 1 | run setstage FNV_DLC02OA4 20
+check until 10 GetStageDone FNV_DLC02OA4 20 == 1 | FNV_DLC02OA4 stage 20
+check errors | FNV_DLC02OA4 stage 20
+# stage 30 route trigger: object script DLC02ChineseHQEndBattleSpawnSCRIPT
+unless GetStageDone FNV_DLC02OA4 30 == 1 | check run player.moveto {Anchorage.esm:01002981} | FNV_DLC02OA4 stage 30: the route
+unless GetStageDone FNV_DLC02OA4 30 == 1 | check walk 30 {Anchorage.esm:01002981} | FNV_DLC02OA4 stage 30: the route
+unless GetStageDone FNV_DLC02OA4 30 == 1 | check until 10 GetStageDone FNV_DLC02OA4 30 == 1 | FNV_DLC02OA4 stage 30: the route
+unless GetStageDone FNV_DLC02OA4 30 == 1 | run setstage FNV_DLC02OA4 30
+check until 10 GetStageDone FNV_DLC02OA4 30 == 1 | FNV_DLC02OA4 stage 30
+check errors | FNV_DLC02OA4 stage 30
+# stage 40 route kill: object script DLC02GeneralJingweiScript
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check run player.moveto {Anchorage.esm:01001098} | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check wait 5 | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check look {Anchorage.esm:01001098} | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check activate {Anchorage.esm:01001098} | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check run player.moveto {Anchorage.esm:010018D3} | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check settle 5 | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check run {Anchorage.esm:010018D3}.kill | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | check until 10 GetStageDone FNV_DLC02OA4 40 == 1 | FNV_DLC02OA4 stage 40: the route
+unless GetStageDone FNV_DLC02OA4 40 == 1 | run setstage FNV_DLC02OA4 40
+check until 10 GetStageDone FNV_DLC02OA4 40 == 1 | FNV_DLC02OA4 stage 40
+check errors | FNV_DLC02OA4 stage 40
+# stage 50 route talk: info 0100766E
+# stage 50 else talk: info 0100BF6D
+# stage 50 else talk: info 01007671
+unless GetStageDone FNV_DLC02OA4 50 == 1 | unless GetStage FNV_DLC02OA4 >= 40 | check run setstage FNV_DLC02OA4 40 | FNV_DLC02OA4 stage 50: the route
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check run player.moveto {Anchorage.esm:010019A7} | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check wait 5 | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check look {Anchorage.esm:010019A7} | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check talk 30 {Anchorage.esm:010019A7} General Chase | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check look {Anchorage.esm:010019A7} | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check steer 20 {Anchorage.esm:010019A7} Am I done? Is the simulation over? || What, that's it? I was just starting to have fun! >> <Allow the General to continue.> || Thank you, sir. || We sure sent those Red Chinese packing! || Yeah, yeah... make with the next objective so I can finish the simulation. || Anything I can do to assist, sir? || That's a shame, sir. || They knew the drill when they signed up, sir. || Yes sir, understood perfectly sir! || Very clear. Sorry, sir. || Pfft... this isn't even real. || Sir, Yes Sir! || What are my orders, sir? || I'm not sure I'm ready, sir. | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check heard 60 General Chase 0100766E,0100BF6D,01007671 | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check bye | FNV_DLC02OA4 stage 50: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA4 50 == 1 | check until 10 GetStageDone FNV_DLC02OA4 50 == 1 | FNV_DLC02OA4 stage 50: the route
+unless GetStageDone FNV_DLC02OA4 50 == 1 | run setstage FNV_DLC02OA4 50
+check until 10 GetStageDone FNV_DLC02OA4 50 == 1 | FNV_DLC02OA4 stage 50
+check errors | FNV_DLC02OA4 stage 50
+# stage 60 route wait: timer DLC02OA4QuestScript
+unless GetStageDone FNV_DLC02OA4 60 == 1 | unless GetStage FNV_DLC02OA4 >= 40 | check run setstage FNV_DLC02OA4 40 | FNV_DLC02OA4 stage 60: the route
+unless GetStageDone FNV_DLC02OA4 60 == 1 | check run coc FNV_DLC02VSS01 | FNV_DLC02OA4 stage 60: the route
+unless GetStageDone FNV_DLC02OA4 60 == 1 | check wait 2 | FNV_DLC02OA4 stage 60: the route
+unless GetStageDone FNV_DLC02OA4 60 == 1 | check ready 120 | FNV_DLC02OA4 stage 60: the route
+unless GetStageDone FNV_DLC02OA4 60 == 1 | check until 60 GetStageDone FNV_DLC02OA4 60 == 1 | FNV_DLC02OA4 stage 60: the route
+unless GetStageDone FNV_DLC02OA4 60 == 1 | run setstage FNV_DLC02OA4 60
+check until 10 GetStageDone FNV_DLC02OA4 60 == 1 | FNV_DLC02OA4 stage 60
+check errors | FNV_DLC02OA4 stage 60
+# stage 70 route gap: no route
+unless GetStageDone FNV_DLC02OA4 70 == 1 | run setstage FNV_DLC02OA4 70
+check until 10 GetStageDone FNV_DLC02OA4 70 == 1 | FNV_DLC02OA4 stage 70
+check errors | FNV_DLC02OA4 stage 70
+# stage 200 route trigger: object script DLC02OA4EndStep3TriggerScript
+unless GetStageDone FNV_DLC02OA4 200 == 1 | check run player.moveto {Anchorage.esm:01009F02} | FNV_DLC02OA4 stage 200: the route
+unless GetStageDone FNV_DLC02OA4 200 == 1 | check walk 30 {Anchorage.esm:01009F02} | FNV_DLC02OA4 stage 200: the route
+unless GetStageDone FNV_DLC02OA4 200 == 1 | check until 10 GetStageDone FNV_DLC02OA4 200 == 1 | FNV_DLC02OA4 stage 200: the route
+unless GetStageDone FNV_DLC02OA4 200 == 1 | run setstage FNV_DLC02OA4 200
+check until 10 GetStageDone FNV_DLC02OA4 200 == 1 | FNV_DLC02OA4 stage 200
+check errors | FNV_DLC02OA4 stage 200
+end

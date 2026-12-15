@@ -1,0 +1,76 @@
+# FNV_DLC03WQ02 (source DLC03WQ02): 6 stages
+case DLC03WQ02
+# start route gap: no route
+unless GetQuestRunning FNV_DLC03WQ02 == 1 | run startquest FNV_DLC03WQ02
+check until 10 GetQuestRunning FNV_DLC03WQ02 == 1 | FNV_DLC03WQ02 start
+check errors | FNV_DLC03WQ02 start
+# stage 5 route talk: info 01003B7C
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check run {BrokenSteel.esm:01005702}.enable | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | check run player.moveto {BrokenSteel.esm:01005702} | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | check wait 5 | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | check look {BrokenSteel.esm:01005702} | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | check talk 30 {BrokenSteel.esm:01005702} Griffon | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | check look {BrokenSteel.esm:01005702} | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | check heard 60 Griffon 01003B7C | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | check bye | FNV_DLC03WQ02 stage 5: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | check until 10 GetStageDone FNV_DLC03WQ02 5 == 1 | FNV_DLC03WQ02 stage 5: the route
+unless GetStageDone FNV_DLC03WQ02 5 == 1 | run setstage FNV_DLC03WQ02 5
+check until 10 GetStageDone FNV_DLC03WQ02 5 == 1 | FNV_DLC03WQ02 stage 5
+check errors | FNV_DLC03WQ02 stage 5
+# stage 10 route gap: no route
+unless GetStageDone FNV_DLC03WQ02 10 == 1 | run setstage FNV_DLC03WQ02 10
+check until 10 GetStageDone FNV_DLC03WQ02 10 == 1 | FNV_DLC03WQ02 stage 10
+check errors | FNV_DLC03WQ02 stage 10
+# stage 20 route talk: info 010056EE
+# stage 20 else talk: info 010056E6
+# stage 20 else talk: info 010056D3
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check run player.setav TES4Speech 100 | FNV_DLC03WQ02 stage 20: the route
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ02_receivedAquaCura == 1 | FNV_DLC03WQ02 stage 20: the route
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_receivedAquaCura == 1 | check run setpqv FNV_DLC03WQ02 receivedAquaCura 1 | FNV_DLC03WQ02 stage 20: the route
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_receivedAquaCura == 1 | check run set TES4QVar_DLC03WQ02_receivedAquaCura to 1 | FNV_DLC03WQ02 stage 20: the route
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check run {BrokenSteel.esm:01005702}.enable | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check run player.moveto {BrokenSteel.esm:01005702} | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check wait 5 | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check look {BrokenSteel.esm:01005702} | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check talk 30 {BrokenSteel.esm:01005702} Griffon | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check look {BrokenSteel.esm:01005702} | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check steer 20 {BrokenSteel.esm:01005702} Relax. I don't care. Take these morons for all their worth. I'm just curious. || You're clearly up to something. There's no denying it. Talk. Now! || I'm not interested in making trouble. I'm just curious where you got the water. >> Pip-Boy analysis shows that your Aqua Cura is irradiated. Interesting... || I'm curious. Where'd you get all this Aqua Pura? || Look, I'm not really interested in buying your Aqua Cura. || Just making conversation. I really don't care where you got the stuff. || Who does your hair? It looks rather similar to mine, doesn't it? || Is that any different from regular Aqua Pura? || You got a nice head of hair. For a Ghoul, I mean. || Tell you what. I'll trade you a piece of blue sky for a bottle. || I might like a bottle of Aqua Cura. How much are you selling them for? || No. I mean, you just changed the name? Or did you do something to it? || You can get Aqua Pura for free. Why pay for yours? || How much are you selling them for? || I don't know, 40 caps? || 30 caps? || 20 caps? || 10 caps? || Do I really have to guess? || Look, just tell me the price or I'm leaving. || I don't quite have 10 caps. || Sure. Here's 10 caps. Give me a bottle of the "Amazing" Aqua Cura. || Got a free sample I could try? || Here's 10 caps. I'll take a bottle. || Well, if I had 10 caps, I might buy a bottle. || I think I'll pass. Thanks anyway. || Fine. Take my 10 caps already. || I'm done playing your guessing game. | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check heard 60 Griffon 010056EE,010056E6,010056D3 | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check bye | FNV_DLC03WQ02 stage 20: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | check until 10 GetStageDone FNV_DLC03WQ02 20 == 1 | FNV_DLC03WQ02 stage 20: the route
+unless GetStageDone FNV_DLC03WQ02 20 == 1 | run setstage FNV_DLC03WQ02 20
+check until 10 GetStageDone FNV_DLC03WQ02 20 == 1 | FNV_DLC03WQ02 stage 20
+check errors | FNV_DLC03WQ02 stage 20
+# stage 30 route wait: info 010056EE
+unless GetStageDone FNV_DLC03WQ02 30 == 1 | check until 10 GetStageDone FNV_DLC03WQ02 30 == 1 | FNV_DLC03WQ02 stage 30: the route
+unless GetStageDone FNV_DLC03WQ02 30 == 1 | run setstage FNV_DLC03WQ02 30
+check until 10 GetStageDone FNV_DLC03WQ02 30 == 1 | FNV_DLC03WQ02 stage 30
+check errors | FNV_DLC03WQ02 stage 30
+# stage 40 route gap: no route
+unless GetStageDone FNV_DLC03WQ02 40 == 1 | run setstage FNV_DLC03WQ02 40
+check until 10 GetStageDone FNV_DLC03WQ02 40 == 1 | FNV_DLC03WQ02 stage 40
+check errors | FNV_DLC03WQ02 stage 40
+# stage 200 route talk: info 010056E3
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check until 10 GetGlobalValue TES4QVar_DLC03WQ02_discoveredHidehout == 1 | FNV_DLC03WQ02 stage 200: the route
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_discoveredHidehout == 1 | check run setpqv FNV_DLC03WQ02 discoveredHidehout 1 | FNV_DLC03WQ02 stage 200: the route
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | unless GetGlobalValue TES4QVar_DLC03WQ02_discoveredHidehout == 1 | check run set TES4QVar_DLC03WQ02_discoveredHidehout to 1 | FNV_DLC03WQ02 stage 200: the route
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check run setstage FNV_DLC03WQFunctions 0 | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check wait 2 | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | unless {BrokenSteel.esm:01005702}.GetDisabled == 0 | check run {BrokenSteel.esm:01005702}.enable | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check run player.moveto {BrokenSteel.esm:01005702} | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check wait 5 | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check look {BrokenSteel.esm:01005702} | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check talk 30 {BrokenSteel.esm:01005702} Griffon | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check look {BrokenSteel.esm:01005702} | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check steer 20 {BrokenSteel.esm:01005702} I've seen your bottling operation. The jig is up. >> Look, I'm not really interested in buying your Aqua Cura. || You're clearly up to something. There's no denying it. Talk. Now! || Just making conversation. I really don't care where you got the stuff. || I'm not interested in making trouble. I'm just curious where you got the water. || Who does your hair? It looks rather similar to mine, doesn't it? || Pip-Boy analysis shows that your Aqua Cura is irradiated. Interesting... || I'm curious. Where'd you get all this Aqua Pura? || Is that any different from regular Aqua Pura? || You got a nice head of hair. For a Ghoul, I mean. || Tell you what. I'll trade you a piece of blue sky for a bottle. || I might like a bottle of Aqua Cura. How much are you selling them for? || No. I mean, you just changed the name? Or did you do something to it? || You can get Aqua Pura for free. Why pay for yours? || How much are you selling them for? || I don't know, 40 caps? || 30 caps? || 20 caps? || 10 caps? || Do I really have to guess? || Look, just tell me the price or I'm leaving. || I don't quite have 10 caps. || Sure. Here's 10 caps. Give me a bottle of the "Amazing" Aqua Cura. || Got a free sample I could try? || Here's 10 caps. I'll take a bottle. || Well, if I had 10 caps, I might buy a bottle. || I think I'll pass. Thanks anyway. || Fine. Take my 10 caps already. || I'm done playing your guessing game. | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check heard 60 Griffon 010056E3 | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check bye | FNV_DLC03WQ02 stage 200: talk 1 with Griffon
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | check until 10 GetStageDone FNV_DLC03WQ02 200 == 1 | FNV_DLC03WQ02 stage 200: the route
+unless GetStageDone FNV_DLC03WQ02 200 == 1 | run setstage FNV_DLC03WQ02 200
+check until 10 GetStageDone FNV_DLC03WQ02 200 == 1 | FNV_DLC03WQ02 stage 200
+check errors | FNV_DLC03WQ02 stage 200
+end

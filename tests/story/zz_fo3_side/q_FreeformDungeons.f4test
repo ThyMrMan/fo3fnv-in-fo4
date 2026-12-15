@@ -1,0 +1,10 @@
+# FNV_FreeformDungeons (source FreeformDungeons): 0 stages
+case FreeformDungeons
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_FreeformDungeons == 1 | run startquest FNV_FreeformDungeons
+check until 10 GetQuestRunning FNV_FreeformDungeons == 1 | FNV_FreeformDungeons start
+check errors | FNV_FreeformDungeons start
+end

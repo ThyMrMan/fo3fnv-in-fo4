@@ -8,9 +8,11 @@ from tools.live.game_bridge import BridgeError
 
 
 def test_talk_activates_again_until_the_dialogue_menu_opens(monkeypatch):
-    """No menu open first; a first activation the NPC ignores (busy with a bark) is followed by another, which opens
-    the menu."""
-    sent, states = [], iter([[], [], ['DialogueMenu']])
+    """An E with no prompt is followed by a walk nearer, one the NPC ignores (busy with a bark) by another E from
+    the same spot, which opens the menu: at least PRESSES, past the step's seconds.
+    See: docs/fork/fo4_test_layers_plan.md#presses
+    """
+    sent, states = [], iter([[], [], [], ['DialogueMenu']])
 
     def waited(bridge, ready, seconds):
         """The fake status wait: the next status, or a timeout when it is not the one waited for."""
@@ -19,15 +21,39 @@ def test_talk_activates_again_until_the_dialogue_menu_opens(monkeypatch):
             raise BridgeError('timed out waiting', 'E_TIMEOUT')
         return state
 
-    monkeypatch.setattr(talk, 'activate', lambda bridge, ref, front: sent.append(ref))
+    prompts = iter(['None', 'Activate', 'Activate'])
+    monkeypatch.setattr(talk, 'activate', lambda bridge, ref, front, hold: sent.append(ref) or next(prompts))
     monkeypatch.setattr(talk, 'aim', lambda bridge, ref: sent.append('look ' + ref))
     monkeypatch.setattr(talk, 'wait_status', waited)
     monkeypatch.setattr(talk, 'accept_boxes', lambda bridge, front: None)
     monkeypatch.setattr(talk, 'in_dialogue', lambda bridge, ref: True)
     monkeypatch.setattr(talk, 'approach', lambda bridge, ref, near, front: sent.append('walk %s %d' % (ref, near)))
-    talk.talk(SimpleNamespace(status=lambda: {'menus': []}), '60 0002BF4F0', lambda rest: (60.0, rest.split()[1]),
+    talk.talk(SimpleNamespace(status=lambda: {'menus': []}), '0 0002BF4F0', lambda rest: (0.0, rest.split()[1]),
               lambda: None)
-    assert sent == ['0002BF4F0', 'walk 0002BF4F0 64', '0002BF4F0', 'look 0002BF4F0']
+    assert sent == ['0002BF4F0', 'walk 0002BF4F0 64', '0002BF4F0', '0002BF4F0', 'look 0002BF4F0']
+
+
+def test_a_box_that_comes_up_on_the_press_is_accepted_and_the_talk_still_awaited(monkeypatch):
+    """Moira (FO3 MS08, 2026-12-12): a message box paused the game as E was pressed; her menu opens once it is
+    gone, with no further E.
+    See: docs/fork/fo4_test_layers_plan.md#presses
+    """
+    done, states = [], iter([[talk.BOX], ['DialogueMenu']])
+    monkeypatch.setattr(talk, 'wait_status', lambda bridge, ready, seconds: {'menus': next(states)})
+    monkeypatch.setattr(talk, 'accept_boxes', lambda bridge, front: done.append('accepted'))
+    talk.await_menu(None, None)
+    assert (done, list(states)) == (['accepted'], [])
+
+
+def test_a_container_an_earlier_e_opened_is_closed_before_the_next(monkeypatch):
+    """Sentinel Lyons' talk (FO3 MQ09, 2026-12-09): a missed E opened a ContainerMenu and every later E went into it.
+    See: docs/fork/fo4_story_tests.md#greeted-while-aiming
+    """
+    sent = []
+    bridge = SimpleNamespace(status=lambda: {'menus': ['HUDMenu', 'ContainerMenu']},
+                             request=lambda cmd, text: sent.append((cmd, text)))
+    talk.close_stray(bridge)
+    assert sent == [('close', 'ContainerMenu')]
 
 
 def test_in_dialogue_reads_the_consoles_text_answer(monkeypatch):
@@ -40,10 +66,10 @@ def test_in_dialogue_reads_the_consoles_text_answer(monkeypatch):
 def test_someone_in_the_way_who_answers_is_left_and_the_player_steps_nearer(monkeypatch):
     """E opens the Overseer's talk (he stands between the player and Mrs. Palmer): the player leaves it, walks
     within TALK_NEAR of her, and presses E again, which opens hers."""
-    sent, speakers = [], iter([False] * talk.SPEAKER_CHECKS + [True])
-    monkeypatch.setattr(talk, 'activate', lambda bridge, ref, front: sent.append(ref))
+    sent, speakers, first = [], iter([False] * talk.SPEAKER_CHECKS + [True]), iter([[]])
+    monkeypatch.setattr(talk, 'activate', lambda bridge, ref, front, hold: sent.append(ref) or 'Activate')
     monkeypatch.setattr(talk, 'aim', lambda bridge, ref: sent.append('look ' + ref))
-    monkeypatch.setattr(talk, 'wait_status', lambda bridge, ready, seconds: None)
+    monkeypatch.setattr(talk, 'wait_status', lambda bridge, ready, seconds: {'menus': next(first, ['DialogueMenu'])})
     monkeypatch.setattr(talk, 'accept_boxes', lambda bridge, front: None)
     monkeypatch.setattr(talk, 'in_dialogue', lambda bridge, ref: next(speakers))
     monkeypatch.setattr(talk, 'bye', lambda bridge, rest, front: sent.append('bye'))
@@ -66,12 +92,69 @@ def test_a_wrong_speakers_talk_tab_cannot_leave_is_hidden(monkeypatch):
 
     monkeypatch.setattr(talk, 'in_dialogue', lambda bridge, ref: False)
     monkeypatch.setattr(talk, 'bye', bye)
+    monkeypatch.setattr(talk, 'options', lambda bridge: [])
     monkeypatch.setattr(talk, 'wait_status', lambda bridge, ready, seconds: sent.append('closed'))
     monkeypatch.setattr(talk, 'approach', lambda bridge, ref, near, front: sent.append('walk %s' % ref))
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: None)
     bridge = SimpleNamespace(request=lambda cmd, text: sent.append('%s %s' % (cmd, text)))
     assert not talk.answered(bridge, '082BF4F0', lambda: None)
     assert sent == ['bye %d' % talk.LEAVE_SECONDS, 'close DialogueMenu', 'closed', 'walk 082BF4F0']
+
+
+def test_a_wrong_speakers_choices_tab_cannot_leave_are_answered(monkeypatch):
+    """George Neusbaum's force greet (FO3 MQ04, 2026-12-09) opens in Betty's place with three choices and no
+    [Leave]: Tab leaves nothing, so its last row is picked ("Who is Betty?", a Goodbye) and the talk ends; a talk
+    still open after the bridge hid it fails the step instead of the case.
+    See: docs/fork/fo4_story_tests.md#force-greet-elsewhere
+    """
+    rows, picked, byes = ['Where am I?', 'And you are...?', 'Who is Betty?'], [], iter([False, True])
+
+    def bye(bridge, rest, front):
+        """Tab, closing the menu only after a row was picked."""
+        if not next(byes):
+            raise talk.CaseFailed('the dialogue menu stayed open')
+
+    monkeypatch.setattr(talk, 'bye', bye)
+    monkeypatch.setattr(talk, 'options', lambda bridge: rows)
+    monkeypatch.setattr(talk, 'pick', lambda bridge, row, listed: picked.append(listed[row]))
+    talk.leave_other(None, lambda: None)
+    assert picked == ['Who is Betty?']
+
+    def stays(bridge, ready, seconds):
+        """A hidden menu its scene opens again."""
+        raise BridgeError('timed out waiting', 'E_TIMEOUT')
+
+    monkeypatch.setattr(talk, 'bye', lambda bridge, rest, front: (_ for _ in ()).throw(talk.CaseFailed('open')))
+    monkeypatch.setattr(talk, 'wait_status', stays)
+    with pytest.raises(talk.CaseFailed):
+        talk.leave_other(SimpleNamespace(request=lambda cmd, text: None), lambda: None)
+    assert len(picked) == 1 + talk.ANSWERS
+
+
+def test_a_box_over_an_open_talk_is_accepted_while_waiting_for_it_to_end(monkeypatch):
+    """Broken Steel's start notice (FO3 story, 2026-12-09) came up over Confessor Cromwell's talk and paused it for
+    ten minutes: the next talk's wait accepts it, and the paused talk then ends.
+    See: docs/fork/fo4_story_tests.md#box-in-talk
+    """
+    states = iter([['DialogueMenu'], []])
+    state = [['DialogueMenu', 'MessageBoxMenu']]
+    accepted = []
+
+    def accept(bridge, front):
+        """The box taken up: the talk under it goes on."""
+        accepted.append(True)
+        state[0] = next(states)
+
+    def waited(bridge, ready, seconds):
+        """The next status that holds."""
+        while not ready({'menus': state[0]}):
+            state[0] = next(states)
+        return {'menus': state[0]}
+
+    monkeypatch.setattr(talk, 'accept_boxes', accept)
+    monkeypatch.setattr(talk, 'wait_status', waited)
+    talk.wait_closed(None, lambda: None, 30)
+    assert accepted == [True] and state[0] == []
 
 
 def test_a_dialogue_the_speaker_opened_is_the_talk(monkeypatch):
@@ -88,7 +171,7 @@ def test_a_dialogue_the_speaker_opened_is_the_talk(monkeypatch):
 
 def test_an_open_notice_box_is_accepted_before_talking(monkeypatch):
     """A reputation notice left open (VMS16 stage 100) takes Enter, as a player accepts it."""
-    states, keys = iter([['MessageBoxMenu'], []]), []
+    states, keys = iter([['MessageBoxMenu'], ['MessageBoxMenu'], []]), []
     bridge = SimpleNamespace(status=lambda: {'menus': next(states)})
     monkeypatch.setattr(talk.hidden_launch, 'tap_key', keys.append)
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: None)
@@ -136,9 +219,13 @@ def test_choose_passes_on_nothing_to_pick_when_a_way_already_ended(monkeypatch):
     assert keys == [] and talk.row_of(['Well - maybe.'], '-') == -1
 
 
-@pytest.mark.parametrize('empty_for, picked', [(25, True), (90, False)])
-def test_choose_counts_from_when_the_menu_lists(monkeypatch, empty_for, picked):
-    """A menu empty for 25 s (a long greeting) still gets its 20 s once it lists; one empty past EMPTY_WAIT fails."""
+@pytest.mark.parametrize('empty_for, picked, words', [(25, True, 'Yes.'), (90, False, 'Yes.'),
+                                                      (25, True, 'Yes. || -')])
+def test_choose_counts_from_when_the_menu_lists(monkeypatch, empty_for, picked, words):
+    """A menu empty for 25 s (a long greeting) still gets its 20 s once it lists; one empty past EMPTY_WAIT fails.
+    A `-` alternative waits as long: Three Dog's answer ran 20 s before "Rivet City? Where's that?" listed (FO3
+    MQ02, 2026-12-09), and the step had already given up.
+    """
     clock = [0.0]
     menu = Menu(refusals=0, top=0)
     monkeypatch.setattr(talk, 'read', menu.read)
@@ -146,11 +233,103 @@ def test_choose_counts_from_when_the_menu_lists(monkeypatch, empty_for, picked):
     monkeypatch.setattr(talk.time, 'time', lambda: clock[0])
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: clock.__setitem__(0, clock[0] + seconds))
     if picked:
-        talk.choose(None, '20 Yes.', lambda rest: (20.0, rest.split(' ', 1)[1]))
+        talk.choose(None, '20 ' + words, lambda rest: (20.0, rest.split(' ', 1)[1]))
         assert menu.picked == [0]
     else:
         with pytest.raises(talk.CaseFailed):
-            talk.choose(None, '20 Yes.', lambda rest: (20.0, rest.split(' ', 1)[1]))
+            talk.choose(None, '20 ' + words, lambda rest: (20.0, rest.split(' ', 1)[1]))
+
+
+class Talks:
+    """A fake dialogue menu: `lists` by prompt picked ('' first), each pick's rows; a list of None ends the talk."""
+
+    def __init__(self, monkeypatch, lists: dict):
+        """Patches the talk's reads, picks and clock."""
+        self.lists, self.now, self.clock, self.picked, self.again = lists, '', 0.0, [], []
+        monkeypatch.setattr(talk, 'rows_now', lambda bridge: (lists[self.now] or [], lists[self.now] is not None))
+        monkeypatch.setattr(talk, 'read', lambda bridge, path: 0)
+        monkeypatch.setattr(talk, 'pick', self.pick)
+        monkeypatch.setattr(talk.time, 'time', lambda: self.clock)
+        monkeypatch.setattr(talk.time, 'sleep', self.sleep)
+
+    def sleep(self, seconds: float) -> None:
+        """Time passes."""
+        self.clock += seconds
+
+    def pick(self, bridge, row: int, rows: list) -> bool:
+        """The row taken: its list comes next."""
+        self.now = rows[row]
+        self.picked.append(rows[row])
+        return True
+
+    def reopen(self, ref: str) -> None:
+        """The talk opened again."""
+        self.again.append(ref)
+        self.now = 'again'
+
+    def steer(self, rest: str) -> None:
+        """One steer step."""
+        talk.steer(None, rest, lambda text: (20.0, text.split(' ', 1)[1]), lambda: None, self.reopen)
+
+
+def test_steer_walks_an_unexpected_greeting_to_the_wanted_prompt(monkeypatch):
+    """Faydra (The Pitt): her first greeting doesn't offer "I want to fight", but a listed reply leads to it. The
+    nearest listed guide is picked, each once, though its list comes back."""
+    talks = Talks(monkeypatch, {'': ['WHAT GOES ON?', 'WHERE DO I SIGN UP?'],
+                                'WHERE DO I SIGN UP?': ['WHAT GOES ON?', 'WHERE DO I SIGN UP?'],
+                                'WHAT GOES ON?': ['I WANT TO FIGHT.']})
+    talks.steer('20 0A1 I want to fight. >> Where do I sign up? || What goes on?')
+    assert talks.picked == ['WHERE DO I SIGN UP?', 'WHAT GOES ON?', 'I WANT TO FIGHT.'] and not talks.again
+
+
+def test_steer_talks_again_after_a_goodbye_greeting(monkeypatch):
+    """Gustavo only says "Welcome to Tenpenny Tower!": the next talk lists it."""
+    talks = Talks(monkeypatch, {'': None, 'again': ['I CAN HELP.']})
+    talks.steer('20 0A1 I can help.')
+    assert (talks.again, talks.picked) == (['0A1'], ['I CAN HELP.'])
+
+
+def test_steer_picks_a_guide_again_in_the_next_talk(monkeypatch):
+    """Desmond: a notice box ended the talk right after the right pick; opened again, that guide is still there, tried
+    after the others."""
+    talks = Talks(monkeypatch, {'': ['THE TRIBALS?', 'YOUR STORY?'], 'THE TRIBALS?': None,
+                                'again': ['THE TRIBALS?', 'YOUR STORY?'], 'YOUR STORY?': ['THE TRIBALS?']})
+    talks.lists['again'] = ['THE TRIBALS?', 'YOUR STORY?']
+    reopen = talks.reopen
+    talks.reopen = lambda ref: (talks.lists.update({'THE TRIBALS?': ['NO WAY.']}), reopen(ref))
+    talks.steer('20 0A1 No way. >> The Tribals? || Your story?')
+    assert talks.picked == ['THE TRIBALS?', 'YOUR STORY?', 'THE TRIBALS?', 'NO WAY.']
+
+
+def test_steer_gives_up_naming_the_last_list(monkeypatch):
+    """Nothing near the wanted prompt listed: fails with the rows; a talk that keeps ending, after TALK_AGAIN more;
+    with `-` wanted too, an ended talk is fine."""
+    with pytest.raises(talk.CaseFailed, match='no option "Yes." in .*NO PARTS'):
+        Talks(monkeypatch, {'': ['NO PARTS.']}).steer('20 0A1 Yes. >> Maybe.')
+    ended = Talks(monkeypatch, {'': None, 'again': None})
+    with pytest.raises(talk.CaseFailed):
+        ended.steer('20 0A1 Yes.')
+    assert len(ended.again) == talk.TALK_AGAIN
+    Talks(monkeypatch, {'': None}).steer('20 0A1 Yes. || -')
+
+
+def test_every_row_pages_through_a_long_list(monkeypatch):
+    """Twelve rows, five shown: all twelve, in order."""
+    box = {'at': 0, 'top': 0}
+
+    def read(bridge, path):
+        """The list's numbers and rows; `.move N` moves the selection, the window as far as it must."""
+        key, _, number = path.rpartition(' ')
+        if key.endswith('.move'):
+            box['at'] = (box['at'] + int(number)) % 12
+            box['top'] = min(box['top'], box['at']) if box['at'] < box['top'] + 5 else box['at'] - 4
+            return None
+        known = {'.0.visible': True, '.count': 12, '.top': box['top'], '.selected': box['at']}
+        return next((v for end, v in known.items() if path.endswith(end)),
+                    'row %d' % (box['top'] + int(path.split('.')[-2] if path.endswith('.text') else 0)))
+
+    monkeypatch.setattr(talk, 'read', read)
+    assert talk.every_row(None) == ['row %d' % i for i in range(12)]
 
 
 @pytest.mark.parametrize('closes_at, left', [(12.0, True), (1000.0, False)])
@@ -172,6 +351,19 @@ def test_bye_counts_from_when_the_menu_lists(monkeypatch, closes_at, left):
         with pytest.raises(talk.CaseFailed):
             talk.bye(bridge, '', lambda: None)
         assert clock[0] < talk.EMPTY_WAIT + 2 * talk.TALK_RETRY
+
+
+def test_tab_only_while_the_talk_lists(monkeypatch):
+    """Amata's present scene (2026-12-09) lists nothing for 27 s and every Tab opened or shut the Pip-Boy: a talk
+    listing nothing gets no Tab, one listing its choices gets one; both count as open.
+    See: docs/fork/fo4_story_tests.md#tab-pipboy
+    """
+    keys, listed = [], iter([[], ['[Leave]']])
+    bridge = SimpleNamespace(status=lambda: {'menus': ['DialogueMenu']})
+    monkeypatch.setattr(talk, 'options', lambda bridge: next(listed))
+    monkeypatch.setattr(talk.hidden_launch, 'tap_key', keys.append)
+    assert talk.leave(bridge, lambda: None) and keys == []
+    assert talk.leave(bridge, lambda: None) and keys == [talk.hidden_launch.SCANCODES['tab']]
 
 
 def test_words_match_a_prompt_plainly():
@@ -213,7 +405,14 @@ def test_no_prompt_holds_the_words():
 
 @pytest.mark.parametrize('said, value', [('PC Is an Enemy of the faction.', 1.0),
                                          ('PC is not an enemy of this faction.', 0.0),
-                                         ('GetActorValue Health >> 520.00', 520.0), ('nothing here', None)])
+                                         ('GetActorValue Health >> 520.00', 520.0), ('nothing here', None),
+                                         ('GetDetected >> visual 35 sound -20 and light value 50', 1.0),
+                                         ('GetDetected >> visual 0 sound 12 and light value 0', 1.0),
+                                         ('GetDetected >> visual 0 sound -7 and light value 90', 0.0),
+                                         ('is sneaking', 1.0), ('is not sneaking', 0.0),
+                                         ('Trudy is bleeding out.', 1.0),
+                                         ('Trudy is NOT bleeding out.', 0.0),
+                                         ('GetCombatTarget >> (00000014)', None)])
 def test_console_value_reads_numbers_and_sentences(said, value):
-    """A number after >>, or a known sentence (GetPCEnemyofFaction's); else None."""
+    """A number after >>, GetDetected's answer, or a known sentence; else None."""
     assert talk.console_value(said) == value

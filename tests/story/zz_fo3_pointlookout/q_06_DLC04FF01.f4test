@@ -1,0 +1,27 @@
+# FNV_DLC04FF01 (source DLC04FF01): 2 stages
+case DLC04FF01
+# start route gap: no route
+unless GetQuestRunning FNV_DLC04FF01 == 1 | run startquest FNV_DLC04FF01
+check until 10 GetQuestRunning FNV_DLC04FF01 == 1 | FNV_DLC04FF01 start
+check errors | FNV_DLC04FF01 start
+# stage 10 route trigger: object script DLC04FF01CaptureHoloAcquireSCRIPT
+unless GetStageDone FNV_DLC04FF01 10 == 1 | check run coc FNV_DLC04surveyHole03 | FNV_DLC04FF01 stage 10: the route
+unless GetStageDone FNV_DLC04FF01 10 == 1 | check wait 2 | FNV_DLC04FF01 stage 10: the route
+unless GetStageDone FNV_DLC04FF01 10 == 1 | check ready 120 | FNV_DLC04FF01 stage 10: the route
+unless GetStageDone FNV_DLC04FF01 10 == 1 | check run player.moveto {PointLookout.esm:0100E766} | FNV_DLC04FF01 stage 10: the route
+unless GetStageDone FNV_DLC04FF01 10 == 1 | check walk 30 {PointLookout.esm:0100E766} | FNV_DLC04FF01 stage 10: the route
+unless GetStageDone FNV_DLC04FF01 10 == 1 | check until 10 GetStageDone FNV_DLC04FF01 10 == 1 | FNV_DLC04FF01 stage 10: the route
+unless GetStageDone FNV_DLC04FF01 10 == 1 | run setstage FNV_DLC04FF01 10
+check until 10 GetStageDone FNV_DLC04FF01 10 == 1 | FNV_DLC04FF01 stage 10
+check errors | FNV_DLC04FF01 stage 10
+# stage 50 route trigger: object script DLC04FF01CaptureHoloAcquireSCRIPT
+unless GetStageDone FNV_DLC04FF01 50 == 1 | check run coc FNV_DLC04surveyHole03 | FNV_DLC04FF01 stage 50: the route
+unless GetStageDone FNV_DLC04FF01 50 == 1 | check wait 2 | FNV_DLC04FF01 stage 50: the route
+unless GetStageDone FNV_DLC04FF01 50 == 1 | check ready 120 | FNV_DLC04FF01 stage 50: the route
+unless GetStageDone FNV_DLC04FF01 50 == 1 | check run player.moveto {PointLookout.esm:0100E766} | FNV_DLC04FF01 stage 50: the route
+unless GetStageDone FNV_DLC04FF01 50 == 1 | check walk 30 {PointLookout.esm:0100E766} | FNV_DLC04FF01 stage 50: the route
+unless GetStageDone FNV_DLC04FF01 50 == 1 | check until 10 GetStageDone FNV_DLC04FF01 50 == 1 | FNV_DLC04FF01 stage 50: the route
+unless GetStageDone FNV_DLC04FF01 50 == 1 | run setstage FNV_DLC04FF01 50
+check until 10 GetStageDone FNV_DLC04FF01 50 == 1 | FNV_DLC04FF01 stage 50
+check errors | FNV_DLC04FF01 stage 50
+end

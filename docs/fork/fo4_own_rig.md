@@ -68,7 +68,7 @@ name was the bone's (`Bip01 Head`): the template's is a Fallout4.esm string
 ID. Now each part takes the name of FNV's part covering its bone: FNV's
 BPTD on the rig's skeleton folder (its MODL) names each part (BPTN) and the
 node it starts at (BPNN), and a part covers that node's subtree, so the
-bone and its ancestors are searched nearest first (`records.covering`; the gecko's
+bone and its ancestors are searched nearest first (`limbs.covering`; the gecko's
 Head sits on `Bip01 Neck1`). A bone no FNV part covers (Root, a pelvis
 above FNV's parts, all of the raven's and spore carrier's) takes the
 template's own name through Fallout4.esm's strings.
@@ -83,12 +83,72 @@ rat's head is 1, torso 2, legs 3 to 6, and its ankles and root are 0. Played
 2026-11-29: on the gecko and the mantis, only the head showed a chance (43%).
 Every other part showed 0, because its segment did not exist.
 
-Each triangle now goes to the segment of the template part covering the bone
-its corners are weighted to. `records.bone_segments` finds that part, nearest
-ancestor first (`covering`); `assets.by_segment` sums the three corners'
-weights per segment. A part on segment 0 covers nothing, as vanilla leaves it
+Each triangle now goes to the segment of the part covering the bone its
+corners are weighted to ([a limb FNV cuts](#gore) goes by FNV's partition
+first). `limbs.mesh_segments` finds that part, nearest ancestor first
+(`covering`), the torso first on a bone two parts share; `assets.by_weight`
+sums the three corners' weights per segment. A part on segment 0 covers nothing, as vanilla leaves it
 empty. A bone no part covers (Root, WEAPON) takes the segment covering the
 rig's `default_part`. The segment map is part of the body's cache key.
+
+### <a id="gore"></a>Severed limbs and gore (D10; fixed in code 2026-12-13, not built)
+
+**Code:** `fo4_import/rig/limbs.py`, `records.body_parts`,
+`assets.in_segments`, `outfit.cap_segments`.
+
+Until now `body_parts` kept only the template's two hit-reaction flags and
+`assets` dropped FNV's dismemberment caps, so no own-rig creature lost a limb
+or blew up. FNV's own data holds all of it: each body part's flags, explode
+chance, debris, explosion, impact sets and limb model (BPTD), and in each
+body NIF one skin partition per limb plus the caps of both wounds.
+
+**How FO4 does it** (read in Fallout4.exe and measured on `RadRoach.nif`).
+A cut part hides the mesh segment its BPND names and shows that segment's cap
+sub-segments: user index 100 is the cap on the limb, 101 the cap on the body.
+Both are hidden until then. The flag 0x10 (Meat Cap Sever) cuts on the segment
+alone, without the cut planes a `.ssf` file gives. A sub-segment also names its
+bone by the CRC-32 of its lower-case name (`limbs.bone_hash`); the engine does
+not compare it.
+
+**What we write:**
+
+- *Which part.* `limbs.matched` pairs each template limb with the FNV part on
+  or below its bone and moves it to FNV's node. A part FNV cuts that no
+  template limb stands for (middle legs, wings, antennae, tongues, a
+  securitron's antenna) becomes a new part on segment 7 + its FNV type, with a
+  BPTD type no other part has: FO4 keeps one part per type.
+- *Which triangles.* A triangle in a limb's FNV partition goes to that limb's
+  segment, any other by bone weight, never to a limb that has a partition.
+  FNV's caps (100 + type on the limb, 200 + type on the body) become
+  sub-segments 100 and 101. FNV's 1000 + type partitions stay on the body: the
+  body caps sit on their border with the limb, not behind them.
+- *Which numbers.* `limbs.Gore.bpnd`: Severable and Explodable from FNV, with
+  debris, explosions and impact sets made by the same makers as destructible
+  objects and thrown weapons. The explode chance is
+  `iCombatExplodePartChance` 75 x the part's percent, or the part's percent
+  alone when FNV marks it Absolute. A part that always explodes is not
+  Severable. FO4's chance to cut a living creature's limb is 0.
+
+**Reach.** 21 own rigs; FNV cuts or blows up 102 limbs on 17 of them, 24 of
+those on parts only FNV has. The raven and the spore plant have no such limb,
+nor have Anchorage's Chimera and spider mine. The Think Tank's bodies have no
+caps in FNV either.
+
+**V.A.T.S. changes with it.** Parts now sit on FNV's nodes (a gecko's leg
+starts at the calf, its head at `Neck1`) and take its names where the template
+bone was above FNV's, and the added parts can be targeted, as in FNV.
+
+**The explode setting stays FO4's 0.** D11 carried `iCombatExplodePartChance`
+75, but FO4 rolls it flat for any crippled Explodable part (0xcb5350) after
+the part's own chance, so every such part blew up at 75 % or more against
+FNV's 75 % x part. The percent is now in each part and the setting is left
+alone, which also puts FO4's own humans and creatures back on their parts' own
+chances.
+
+**Drift left:** FO4 rolls `iCombatDismemberPartChance` for intact limbs too
+(FNV only for crippled ones); its torso never explodes from this roll (FNV's
+raven and centaur torsos can); a securitron's face screen stays when its
+head goes, being a shape of its own.
 
 ### <a id="model-names"></a>Body model file names
 

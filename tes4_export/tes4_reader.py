@@ -14,8 +14,6 @@ from dataclasses import dataclass, field
 
 #: TES4 record header; FO3/FNV use 24, resolved per file by detect_header_size.
 RECORD_HEADER_SIZE = 20
-#: GRUP header size; 24 for FO3/FNV, resolved per file alongside the record header.
-GROUP_HEADER_SIZE = 20
 SUBRECORD_HEADER_SIZE = 6
 FLAG_COMPRESSED = 0x00040000
 

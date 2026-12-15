@@ -30,8 +30,8 @@ from tools.validate.preflight.log_triage import classify, strip_stamp
 CONVERTED = ('FALLOUTNV_', 'FALLOUT3_', 'F3NV_', 'TES4Polyfill', 'TES4_')
 #: Seconds `errors` waits by default for the log to catch up before it reads.
 SETTLE_SECONDS = 1.0
-#: Seconds a `load` has to finish loading the save (the test DLL's `loads` count rises).
-LOAD_START_SECONDS = 120
+#: Seconds a `load` has to finish; at the main menu New Vegas first takes 130 s to load its data.
+LOAD_START_SECONDS = 300
 #: Seconds before a `load` the game has not taken is queued again (a script's autosave can drop the queued load).
 LOAD_REQUEUE_SECONDS = 30
 #: Seconds after a load whose errors are the save's background (start-up, other quests' timers), not the case's.
@@ -39,13 +39,16 @@ LOAD_SETTLE_SECONDS = 6.0
 #: What separates a `check` step from its note.
 NOTE = ' | '
 #: Steps whose failure, after their own full wait, breaks the talk their note names.
-GATES = ('talk', 'choose')
+GATES = ('talk', 'choose', 'steer')
 #: Steps of a broken talk that are skipped; `heard` still looks briefly, and `bye` always runs.
-SKIPPED = ('look', 'talk', 'choose')
+SKIPPED = ('look', 'talk', 'choose', 'steer')
 #: Seconds a broken talk's `heard` looks for a wanted line already said on its own (a greeting line).
 BROKEN_HEAR_SECONDS = 5
 #: A stack frame: `[owner].Script.Function() - "file" Line N`, giving the script.
 FRAME = re.compile(r'\]\.(\w+)\.\w+\(\)')
+#: A GameMode timer's last tick after the player left its cell, harmless: the error, then its stack's two frames.
+LATE_TICK = re.compile(r'error: Unable to call IsAttached - no native object bound.*\n'
+                       r'stack:\n\t\[<nullptr form> .*\.Cell\.IsAttached\(\).*\n\t.*\.SafeGameModeGate\(\)', re.I)
 
 
 # ---------------------------------------------------------------------------
@@ -91,8 +94,11 @@ class ErrorWindow:
         return [strip_stamp(line) for line in chunk[:complete].decode('utf-8', 'replace').splitlines()]
 
     def causes(self, prefixes: tuple) -> Counter:
-        """{cause: count} of the errors `prefixes` scripts raised since the last look."""
-        return Counter(key for key, script, _detail in classify(ours_first(self.lines(), prefixes))
+        """{cause: count} of the errors `prefixes` scripts raised since the last look, LATE_TICKs left out.
+        See: docs/fork/fo4_test_layers_plan.md#late-ticks
+        """
+        lines = LATE_TICK.sub('', '\n'.join(self.lines())).split('\n')
+        return Counter(key for key, script, _detail in classify(ours_first(lines, prefixes))
                        if converted(script, prefixes))
 
 

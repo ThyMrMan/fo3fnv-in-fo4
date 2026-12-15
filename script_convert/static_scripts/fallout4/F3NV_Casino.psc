@@ -97,7 +97,7 @@ EndFunction
 Function ShowHud(Bool abShow)
   {Show or hide the game's HUD (HUDMenu's root clip) behind the casino menu, as FO4's own menus do; the menu flags stay as they are (changing them kept the menu from opening, spike 2a). See docs/fork/fo4_casino_plan.md#hud-hidden}
   If UI.IsMenuOpen("HUDMenu")
-    UI.Set("HUDMenu", "root1.visible", abShow)
+    CRUI_Framework.Set("HUDMenu", "root1.visible", abShow)
   EndIf
 EndFunction
 
@@ -174,7 +174,7 @@ Function OpenSlots()
   args[7] = IntsAsVar(playing.ReelStops)
   args[8] = StringsAsVar(playing.Symbols)
   args[9] = StringsAsVar(SlotTexts)
-  UI.Invoke(MenuName, "root1.OpenSlots", args)
+  CRUI_Framework.Invoke(MenuName, "root1.OpenSlots", args)
 EndFunction
 
 Function OpenRoulette()
@@ -189,7 +189,7 @@ Function OpenRoulette()
   args[5] = player.GetValue(Game.GetLuckAV()) as Int
   args[6] = Utility.RandomInt(1, 2147483647)
   args[7] = StringsAsVar(RouletteTexts)
-  UI.Invoke(MenuName, "root1.OpenRoulette", args)
+  CRUI_Framework.Invoke(MenuName, "root1.OpenRoulette", args)
 EndFunction
 
 Function OpenBlackjack()
@@ -209,11 +209,11 @@ Function OpenBlackjack()
   args[10] = playing.DealerStaysOnSoft17
   args[11] = StringsAsVar(playing.CardBacks)
   args[12] = StringsAsVar(BlackjackTexts)
-  UI.Invoke(MenuName, "root1.OpenBlackjack", args)
+  CRUI_Framework.Invoke(MenuName, "root1.OpenBlackjack", args)
 EndFunction
 
 Var Function IntsAsVar(Int[] aiValues)
-  {An Int array as one Var for UI.Invoke.}
+  {An Int array as one Var for CRUI_Framework.Invoke.}
   Var[] out = new Var[aiValues.Length]
   Int i = 0
   While i < aiValues.Length
@@ -224,7 +224,7 @@ Var Function IntsAsVar(Int[] aiValues)
 EndFunction
 
 Var Function StringsAsVar(String[] asValues)
-  {A String array as one Var for UI.Invoke.}
+  {A String array as one Var for CRUI_Framework.Invoke.}
   Var[] out = new Var[asValues.Length]
   Int i = 0
   While i < asValues.Length
@@ -299,7 +299,7 @@ Function OpenCaravanMenu()
   args[10] = IntsAsVar(Places(opponentDeck))
   args[11] = IntsAsVar(results)
   args[12] = StringsAsVar(CaravanTexts)
-  UI.Invoke(MenuName, "root1.OpenCaravan", args)
+  CRUI_Framework.Invoke(MenuName, "root1.OpenCaravan", args)
 EndFunction
 
 Int Function Funds(ObjectReference akWho)
@@ -465,7 +465,7 @@ Function OpenHorseshoesMenu()
   args[0] = opponent.GetDisplayName()
   args[1] = Utility.RandomInt(1, 2147483647)
   args[2] = StringsAsVar(HorseshoesTexts)
-  UI.Invoke(MenuName, "root1.OpenHorseshoes", args)
+  CRUI_Framework.Invoke(MenuName, "root1.OpenHorseshoes", args)
 EndFunction
 
 Function OnHorseshoesResult(Bool abWon)
@@ -560,7 +560,7 @@ Function RunSelfTest()
   args[1] = 20
   args[2] = selfTestLuck
   selfTestLuck = 0
-  UI.Invoke(MenuName, "root1.SelfTest", args)
+  CRUI_Framework.Invoke(MenuName, "root1.SelfTest", args)
 EndFunction
 
 Function OnMenuSelfTest(String asTrace)
@@ -585,7 +585,7 @@ Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)
     Var[] args = new Var[2]
     args[0] = spikeTitle
     args[1] = Utility.VarArrayToVar(paths)
-    UI.Invoke(MenuName, "root1.Spike", args)
+    CRUI_Framework.Invoke(MenuName, "root1.Spike", args)
   ElseIf abOpening && playing && playingGame == Slots
     OpenSlots()
   ElseIf abOpening && playing && playingGame == Roulette

@@ -352,8 +352,12 @@ def sphere_bound(points) -> tuple:
 
 
 def pack_tri_shape(b: dict) -> bytes:
-    """BSTriShape's bytes; the data size is recomputed, `counts` kept for a shape with no data (particles)."""
-    desc, verts, tris = b['vertex_desc'], b['vertices'], b['triangles']
+    """BSTriShape's bytes; the data size is recomputed, `counts` kept for a shape with no data (particles). A shape
+    with no triangles gets no vertices: the engine skips a shape's buffers only when its data size is 0.
+    See: docs/fork/fo4_pipeline.md#all-water-tiles
+    """
+    desc, tris = b['vertex_desc'], b['triangles']
+    verts = b['vertices'] if tris else []
     size = (desc & 0xF) * len(verts) * 4 + len(tris) * 6
     n_tris, n_verts = b.get('counts', (len(tris), len(verts)))
     out = pack_av(b) + struct.pack('<4f3iQIHI', *b['bound'], b['skin'], b['shader'], b['alpha_property'],

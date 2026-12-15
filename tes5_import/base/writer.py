@@ -17,8 +17,7 @@ import hashlib
 import struct
 import threading
 
-from .tes5_reader import (GRP_HDR, GRP_TEMPORARY_CHILDREN, REC_HDR,
-                          SUB_HDR, walk)
+from .tes5_reader import GRP_HDR, GRP_TEMPORARY_CHILDREN, walk
 
 # --- Derived FormID region -------------------------------------------------
 # Generated records (ARMA, OTFT, NAVM, ...) get ids hashed from their SOURCE
@@ -56,15 +55,10 @@ _DERIVED_ID_FLOOR = 0x000800
 # 1M reserved is ~6% of the space and still leaves ~15M for hashing.
 _RUNTIME_HEADROOM = 0x100000
 
-# Bumping this deliberately renumbers every derived record. It exists so a
-# future id-layout change is an explicit, visible decision rather than an
-# accident: changing the hash input or the region silently breaks every
-# existing save, so the version is what documents that it was intended.
+#: Raise this when the hash input or the id region changes: either renumbers every derived record.
 FORMID_SCHEME_VERSION = 1
 
-RECORD_HEADER_SIZE = REC_HDR
 GROUP_HEADER_SIZE = GRP_HDR
-SUBRECORD_HEADER_SIZE = SUB_HDR
 FORM_VERSION_SSE = 44
 HEDR_VERSION_SSE = 1.7100000381469727  # float32 representation of 1.71
 
@@ -205,15 +199,10 @@ def pack_tes4_header(masters: list, num_records: int = 0,
     return pack_record('TES4', 0, flags, subs, FORM_VERSION_SSE)
 
 
-# GRUP types whose label is the FormID of the record that OWNS the group.
-# There may be at most ONE of each per owner: World Children (1), Cell Children
-# (6) and Topic Children (7).
+#: GRUP types labelled by their owner's FormID, at most one per owner: World, Cell and Topic Children.
 _OWNED_GROUP_TYPES = (1, 6, 7)
 
-# Exterior block (4) and sub-block (5) groups. Their label packs the grid as
-# `struct.pack('<hh', Y, X)` -- Y in the LOW word -- and the engine requires
-# the siblings to ascend by UNSIGNED (X, Y), X major. See
-# import_main._grid_sort_key for the Skyrim.esm census.
+#: Exterior block and sub-block groups; the engine wants siblings ascending by unsigned (X, Y).
 _GRID_GROUP_TYPES = (4, 5)
 
 
@@ -733,46 +722,9 @@ def _merge_owned_groups(blob: bytes) -> bytes:
     return bytes(out)
 
 
-#: OBND stores each bound as a signed 16-bit int; a huge mesh overflows it.
-_OBND_MIN, _OBND_MAX = -32768, 32767
-
-
-def pack_obnd(x1: int = 0, y1: int = 0, z1: int = 0,
-              x2: int = 0, y2: int = 0, z2: int = 0) -> bytes:
-    """Pack OBND (Object Bounds) subrecord — required on most TES5 records.
-
-    Bounds are clamped to int16: a mesh larger than 32767 units otherwise
-    raises struct.error and the whole record is dropped, leaving every
-    reference to it pointing at nothing.
-    """
-    data = struct.pack('<6h', *(min(_OBND_MAX, max(_OBND_MIN, int(v)))
-                                for v in (x1, y1, z1, x2, y2, z2)))
-    return pack_subrecord('OBND', data)
-
-
 def pack_formid_subrecord(sig: str, form_id: int) -> bytes:
     """Pack a FormID subrecord."""
     return pack_subrecord(sig, struct.pack('<I', form_id))
-
-
-def pack_float_subrecord(sig: str, value: float) -> bytes:
-    """Pack a float32 subrecord."""
-    return pack_subrecord(sig, struct.pack('<f', value))
-
-
-def pack_uint32_subrecord(sig: str, value: int) -> bytes:
-    """Pack a uint32 subrecord."""
-    return pack_subrecord(sig, struct.pack('<I', value))
-
-
-def pack_uint16_subrecord(sig: str, value: int) -> bytes:
-    """Pack a uint16 subrecord."""
-    return pack_subrecord(sig, struct.pack('<H', value))
-
-
-def pack_uint8_subrecord(sig: str, value: int) -> bytes:
-    """Pack a uint8 subrecord."""
-    return pack_subrecord(sig, struct.pack('<B', value))
 
 
 class PluginWriter:

@@ -50,9 +50,6 @@ FLAG_COMPRESSED = 0x00040000
 #: Record flag: the record is deleted; an override carrying it removes it.
 FLAG_DELETED = 0x00000020
 
-#: Record flag set on REFR for a persistent reference.
-FLAG_PERSISTENT = 0x00000400
-
 #: GRUP type 0 labels are a 4-char record signature, not a FormID.
 GRP_TOP = 0
 
@@ -64,10 +61,6 @@ GRP_CELL_CHILDREN = (6, 8, 9, 10)
 
 #: The cell-children GRUP the engine loads ON DEMAND, not at plugin load.
 GRP_TEMPORARY_CHILDREN = 9
-
-#: GRUP types for an exterior cell block and sub-block.
-GRP_EXT_BLOCK = 4
-GRP_EXT_SUBBLOCK = 5
 
 
 def zstr(data: bytes) -> str:
@@ -274,35 +267,6 @@ class GroupStack:
         if self._path is None:
             self._path = tuple((g.type, g.label) for g in self.groups)
         return self._path
-
-
-def read_record(raw, pos: int, end: int = None, bodies: bool = True):
-    """`(Record, next_pos)` at `pos`, or `(None, pos)` when unreadable.
-
-    `bodies=False` leaves `body` empty and skips the slice and any inflate,
-    for scans that only read signatures and FormIDs.
-    """
-    end = len(raw) if end is None else end
-    if pos + REC_HDR > end:
-        return None, pos
-    (sig, size, flags, form_id,
-     _vcs1, form_version, _vcs2) = _REC.unpack_from(raw, pos)
-    stop = pos + REC_HDR + size
-    if stop > end:
-        return None, pos
-    body = (decompress(bytes(raw[pos + REC_HDR:stop]), flags) if bodies
-            else b'')
-    return Record(sig, flags, form_id, form_version, body, pos, size), stop
-
-
-def read_group(raw, pos: int):
-    """`Group` header at `pos`, or None when it is not a GRUP."""
-    if pos + GRP_HDR > len(raw):
-        return None
-    sig, size, label, gtype = _GRP.unpack_from(raw, pos)
-    if sig != b'GRUP':
-        return None
-    return Group(gtype, label, pos, pos + size)
 
 
 def header_end(raw) -> int:

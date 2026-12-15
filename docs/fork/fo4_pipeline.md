@@ -260,8 +260,8 @@ Fallout4.esm's 283,269 links:
 
 `facing()` uses that nearest-edge rule. Link types (portal, ledge up,
 ledge down) are the same in both games and carry over. A link to a
-navmesh outside the build is dropped and its edge left open, as
-before. A NAVI entry lists the navmeshes its navmesh links to; vanilla's
+navmesh neither in the build nor in its [masters](#navmesh-master-links) is
+dropped and its edge left open, as before. A NAVI entry lists the navmeshes its navmesh links to; vanilla's
 do in 5,882 of its 7,113 exterior entries (962 of the rest also list
 preferred links, which FNV doesn't author).
 
@@ -274,10 +274,60 @@ preferred links, which FNV doesn't author).
   with 340 links, all to navmeshes in the plugin. Against the previous
   build only the NAVI record changed; nothing else moved.
 
-**Not done yet.** Door references carry no XNDP (the navmesh triangle at
-the door), on the interior or outside; FNV has none to copy, and the
-interior worked without it. NVMI island data and the Is Island flag are
-not written.
+### <a id="navmesh-master-links"></a>Links into the masters' navmeshes (2026-12-13, built that day, not played)
+
+An add-on's build writes only the cells its plugin touches, and `linked()`
+kept a link only to a navmesh in the same build. So each navmesh at the rim of
+those cells lost its links to the game's own navmeshes beside it. Its changed
+bytes also kept it from being pruned as the game's own copy, and its NAVI entry
+replaced the game's: FO4's loader (0x782310) overwrites an earlier plugin's
+entry whole. NPCs could no longer path from those cells into the next ones,
+near or far. `_navmesh` now passes the built masters' navmeshes beside the
+build too, read for their triangles and never written.
+
+Links cut per add-on before the fix, counted over the cells each edits:
+
+| Add-on | Links cut | Navmeshes | Of them unchanged from the game's |
+|---|---|---|---|
+| Broken Steel | 4,932 | 310 | 197 |
+| Old World Blues | 1,013 | 48 | 48 |
+| The Pitt | 286 | 42 | 25 |
+| Lonesome Road | 197 | 9 | 9 |
+| Point Lookout | 143 | 9 | 1 |
+| Zeta | 63 | 1 | 1 |
+| Anchorage | 57 | 7 | 1 |
+| Honest Hearts | 20 | 1 | 1 |
+| Dead Money | 15 | 3 | 3 |
+
+FalloutNV.esm and Fallout3.esm lose none but 96 of FNV's own that name a
+triangle the linked navmesh doesn't have. Bethesda's add-ons keep such links:
+Far Harbor's 33 changed game navmeshes hold 1,554 into the game's, and its
+NAVI lists 2,645 entries, only its own and those it changes.
+
+### <a id="navmesh-islands"></a>Island outlines (2026-12-13, built that day, not played)
+
+Each game's data marks at most one navmesh of a cell as its main one; the
+others are islands, and their NVMI carries a simplified outline (bounds,
+triangles, vertices). FO4 needs it to place an NPC in a cell that isn't loaded
+(0x1df0cc0): the island whose outline holds the position, else the nearest
+island close by, else the last navmesh in the cell's list that isn't an island
+and has a link. We wrote no outline and no Is Island flag, so every position in
+such a cell fell to that last one, wherever it was, and a far-off NPC's path
+started or ended on the wrong navmesh. `nav_islands.py` copies FNV's outlines
+(the same data, triangles before vertices in FO4), each navmesh's from the
+newest plugin that lists it.
+
+| | Cells with navmeshes | With several linked ones | Islands |
+|---|---|---|---|
+| FalloutNV.esm | 3,085 | 949 | 1,687 |
+| Fallout3.esm | 3,572 | 1,377 | 3,626 |
+| HonestHearts.esm | 226 | 151 | 359 |
+| OldWorldBlues.esm | 157 | 83 | 189 |
+
+No cell has two linked navmeshes that aren't islands. 363 of FNV's outlines
+are bounds alone, which the engine takes as a box. FO4 keeps 255 vertices and
+255 triangles of an outline; the largest has 220 and 243. Vanilla: 4,484 of
+Fallout4.esm's 7,799 entries are islands.
 
 ### <a id="navmesh-cover"></a>Navmesh cover (built 2026-11-30, not played)
 
@@ -447,7 +497,13 @@ out of both rules: FO4's greeting topic only opens the greeting scene
 on activation, and a scripted copy would duplicate every voiced greeting
 line. A `Say GREETING` now gets copies of only its speakers' lines
 ([said-greeting](#said-greeting)). Topics with no lines in FNV either
-(`vHDNCRBattleAdvance00`, `MegDocChurchMedicalChatter`) stay empty.
+(`vHDNCRBattleAdvance00`, `MegDocChurchMedicalChatter`) stay empty. So do
+11 more topics scripts say that have no line in any FO3 or FNV plugin, so
+the original says nothing either: `RCMotion`, `RCVote1`, `RCVote2`,
+`MQ05TaftDialogue`, `LLZipFollowsPlayer2`, Anchorage's
+`DLC02GaryInterrogation`, Point Lookout's `DLC04MQ05aDesmondConfrontBrain1`,
+`vDialogueMrHouseRoomBreach`, and Dead Money's `NVDLC01ElijahAct1Intro`,
+`NVDLC01ElijahAct2Intro`, `NVDLC01ElijahBarkDetonateCollar`.
 
 <a id="say-target"></a>**A scripted line's Target (2026-11-16, not yet played).**
 FO3/FNV's `SayTo <target> <topic>` let a line test the one it is said to
@@ -657,6 +713,39 @@ HELLO (`barks.replies`), which sit in the same topic, get it too. A script's
 `Say HELLO` (FO3 8, FNV 11 calls in scripts and result scripts) plays the same
 topic, so it is now refused while the player sneaks, which FNV does not do.
 Actor Dialogue chats (`actor_dialogue`) build their own lines and are unchanged.
+
+<a id="hello-cut"></a>**The player's E press cuts a passing hello (2026-12-12; DLL, run on the laptop, not yet played by hand).**
+In FO3 and FNV, activating an NPC who is saying a passing HELLO cuts the line
+and opens the talk. In FO4 the press did nothing until the line ended.
+Fallout4.exe 1.11.240:
+- `TESNPC::Activate` (0x655D60) asks whether the NPC can talk (0xC81000, one
+  call, at 0x655DFE). The answer is no while the NPC is talking (vtable
+  +0x270) with bit 0 of Actor +0x440 set.
+- 0xC67F20, which starts any line to the player, sets that bit for a passing
+  hello (0xD1171D) as well as for a real talk.
+- When the answer is yes, the same activation stops the line under way
+  (0xC95A00) and picks the greeting (0x4F4F60). So the engine can already cut
+  a line; it did so for Gob's scripted `Say`, which does not set the bit.
+
+F3NV.dll (`tes_runtime/fo4_condition/hello.cpp`) takes the call at 0x655DFE.
+When the engine refuses, the bit is set and the line's topic subtype is Hello
+(0x58), it clears the bit and asks the engine again. The engine's other
+refusals stay, and a second no puts the bit back. A greeting (0x76) is left
+alone, so a second press does not restart the talk. It covers every NPC, so
+FO4's own NPCs too. F3NV.log says `hello cut by a talk hooked` at load and
+`hello of <id>: the player may talk over it` per press let through.
+
+Measured on the laptop in FO3, pressing E at Megaton's NPCs (Nova, Gob, Jenny
+Stahl, Doc Church, Leo Stahl) with a logging DLL:
+- Without the fix, all 11 presses that reached the engine during a hello
+  were refused.
+- With it, 18 of 20 opened the talk. A second E 0.4 s later left the talk
+  running.
+- The other 2 met an NPC standing up from furniture (sit state 4). Later in
+  the same activation FO4 returns silently unless the sit state is 0, 3 or 7,
+  hello or not. FNV likewise refuses an NPC with queued furniture
+  ([the player talks](../reference/fallout_dialogue_start.md)), so this is
+  left as it is: press again once they have moved.
 
 <a id="barks"></a>**Engine topics as FO4 barks (2026-10-31).** FNV's engine
 plays its reserved topics itself, from every running quest's lines: Combat
@@ -1418,7 +1507,7 @@ makes an option per prompt and quest (`Conversations._option`), and the
 whole-map path had dropped the spike's "no earlier option could be chosen"
 test (`dialogue.exclusivity`), so a topic whose lines carry two prompts
 showed both whenever both could pass. Found in the records while auditing
-the [menu audit plan](fo4_menu_audit.md#exclusion): Jason Bright offered
+the [menu audit plan](done/fo4_menu_audit.md#exclusion): Jason Bright offered
 "Sorry. Not interested." and "Like I said, not interested." together before
 the first (Say Once) was said; Doc Mitchell offered "Okay, fix me. Here's
 100 caps." beside "Sorry, I don't have 100 caps." to a player holding 100
@@ -1665,7 +1754,7 @@ drops out of every menu.
     held for either speaker on the other's line. Examples: Big Sal's "Tell
     me about the plan." (Nero's answer has no test) and Rex's "All right,
     you're good." (Arcade's has none). Menu audit check 3: empty options
-    233 → 10 ([check 3](fo4_menu_audit.md#built-gates)).
+    233 → 10 ([check 3](done/fo4_menu_audit.md#built-gates)).
   - One marker per line, so a line with copies in two quests (the greeting
     quest and VFreeformGoodsprings) hides in both once said.
 - **Why not the line's own quest (the first build, played 2026-10-19).**
@@ -1846,6 +1935,15 @@ and the FO4 build ports them; FO4 has all the events they need:
     matches (FO3 804, FNV 2,811). Megaton: 642 chargeable pickups and
     containers, all but 24 owned through their cell (Craterside Supply
     93, the Brass Lantern 84).
+  - <a id="wronged"></a>**Locks, hacks and pockets** (in code 2026-12-14,
+    not built or played; plugin version 16). `F3NV.dll` (`locks.cpp`)
+    notes whom the player wronged: the owner of a lock picked or forced
+    unseen, the owner of a terminal as its hack starts (FO3 only), and each
+    person whose pocket is picked, caught or not. As the lock, terminal or
+    container menu closes, `ChargeWronged` takes the notes
+    (`F3NV_Theft.Wronged`) and charges `KarmaTheft` for each that is not
+    evil and not the player's own
+    ([rules](../reference/fallout_lock_hack_pickpocket.md#ours)).
   - **Open**: an item the player drops and picks back up in an owned
     cell is charged to the cell's owner unless FO4 marks a dropped item
     the player's; neither game's drop was read.
@@ -2221,9 +2319,15 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
     thresholds are the plugin's globals the reroll fragment already sets
     (`attach.speech_need`; every challenge and failure line's End fragment
     calls `FALLOUT3_SpeechChallenge.Reroll`);
-  - saying a copy counts a Speech Failure and, for a Say Once challenge (216
-    of 249), marks the challenge said, so it leaves the list as in FO3; a
-    copy of a Say Once challenge also needs the challenge unsaid;
+  - saying a copy counts a Speech Failure, lowers the speaker's disposition
+    toward the player by FO3's penalty
+    ([failure penalty](../reference/fallout_dialogue_checks.md#failure-penalty))
+    and, for a Say Once challenge (216 of 249), marks the challenge said, so
+    it leaves the list as in FO3; a copy of a Say Once challenge also needs
+    the challenge unsaid;
+  - a copy with no Follow Ups, Choices or Goodbye goes back to the menu that
+    offered the challenge, not the topic list
+    ([after a loss](../reference/fallout_dialogue_checks.md#ours-after-the-roll));
   - saying a won challenge gives its level's XP (`iXPRewardSpeechChallenge*`:
     Fallout3.esm's Very Easy 5, the exe's 10 / 20 / 30 / 50) and a Speech
     Success (`F3NV_SpeechCheck`).
@@ -2359,7 +2463,33 @@ Track Crime faction of the victim.
     (`VNCRSnifferFaction` and others) and `VTopsBennysGoonFaction`. Those
     used to flag only that faction; now the caller's own crime factions
     (`NCRFactionNV` for an NCR sniffer) turn hostile, as in FNV.
+    On FO4 the row calls `F3NV_FalloutStandings.AssaultAlarm`, which picks
+    the victim through `TES4AlarmVictim`, raises the alarm and records the
+    crime as an assault does.
   - Theft, pickpocketing and trespass turn no faction hostile.
+- <a id="crime-cooldown"></a>**How long it lasts** (D5,
+  [how long](../reference/fallout_crime_and_aggression.md#how-long)). FNV/FO3
+  keep each crime until iCoolDownTimerSetting 3 calendar days pass or all its
+  people (victim and caring witnesses) are dead, then clear the factions it
+  named; a script's `SetPCEnemyofFaction` lasts. FO4 clears every enemy flag
+  after 24 h. Ours:
+  - GMSTs (`combat_feel.CARRIED`, `HOURS_CARRIED`):
+    iAINumberDaysToStayAngryforCrime 3, iCrimeEnemyCoolDownTimer 72.
+  - `F3NV_FalloutStandings` keeps a record per murder and assault (its day,
+    `Floor(GameDaysPassed)`; the factions it named; the victim and the
+    witnesses in those factions). A 10 s timer (`ExpireCrimes`) ends crimes
+    `CrimeDays` old (the standings quest's property, filled from
+    iCoolDownTimerSetting) or whose people are all dead, and clears each
+    faction no live crime still names. An unseen murder's only person is the
+    dead victim, so its flag clears at the next tick, as in FNV.
+  - `KeepEnemies` sets again any faction in `TES4PlayerEnemyFactions` that
+    FO4's cooldown dropped, so a script's enmity stays.
+  - The player's `StopCombatAlarmOnActor` (FO4 row, `TES4StopAlarm`) clears
+    every listed faction.
+  - No FormID moves: a GMST reuses Fallout4.esm's id, else its id is hashed
+    from its EDID.
+  - Not yet shown in game: `zz_crime/04_cooldown` failed on 2026-12-13, but Broken
+    Steel's start box was open, which stops the clock; the main checkout's case now closes it.
 - **Crime values**: FNV's FACT has no CRVA. The converted Track Crime
   factions keep vanilla's crime-faction values (no arrest, attack on sight,
   no gold; 116 of Fallout4.esm's 134 Track Crime factions). All 804 vanilla
@@ -2377,6 +2507,34 @@ Track Crime faction of the victim.
   FO3/FNV give the faction only a minor crime count for a theft.
 - **Open**: FO4's alarm still reaches only the CRIF's members within 4000
   units at once; the other factions turn hostile through the flag.
+
+<a id="player-crimes"></a>**Only the player's assaults are crimes
+(F3NV.dll 11, in code 2026-12-12, not played; D87).** Writing CRIF brought a Fallout 4 rule
+with it that FO3/FNV lack: `0xc6dab0` makes a crime of any actor's hit on a
+person who is not hostile to the attacker, and the alarm (`0xd29880`) puts
+every member of the victim's crime faction within 4000 units into the fight,
+whatever its Assistance. An Aggression 0 victim is hostile to no one
+(`0xc7b260`), so every creature that bites one sets it off.
+- **Seen in** `cg04_butch`: radroaches bite Ellen (Aggression 0); Butch
+  (Assistance 0) shares her crime faction `CG04ButchFamilyFaction`, draws his
+  weapon 0.34 s after the first bite on the roach that landed it, and never
+  force greets. On 2026-12-08, before CRIF, he stood through more than 20
+  bites once his greeting was over.
+- **Who it reaches:** FalloutNV.esm 2,139 built NPC_ records with a CRIF, 630
+  of them Aggression 0 and 485 Assistance 0; Fallout3.esm 734, 295 and 92.
+- **No data lever:** the ignore-crime flags and CRVA don't tell the player
+  from a creature, and `iCrimeAlarmRecDistance` would change vanilla's crimes
+  and the player's too. Without CRIF the assault event is never sent, so the
+  player's crimes would go uncounted.
+- **The fix** (`tes_runtime/fo4_condition/crime.cpp`): the function's one call
+  asking whether the victim is already hostile to the attacker (`0xc6db4f`;
+  yes: no crime) also answers yes when the attacker is not the player and the
+  victim's crime faction comes from a plugin whose header names the author
+  `fo3fnv-in-fo4`, as every converted one does. Vanilla people keep Fallout
+  4's rule. The murder alarm (`0xc6e170`) asks for the player itself. Allies
+  still join by Assistance, as in FNV. Without the DLL it is Fallout 4's rule.
+- **Check:** `cg04_butch` and `zz_crime/02_assault`; `F3NV.log` says
+  `only the player assaults: hooked`.
 
 <a id="vendors"></a>**Vendors (built 2026-10-15, played 2026-10-21).**
 Barter worked on the vanilla stand-in vendors, which brought their own FO4
@@ -4353,7 +4511,10 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
       - *Left out:* the camera shakes, as above: `CameraShake` wants a duration
         FO3's key does not give.
   - <a id="station-entry"></a>*Crafting stations enter from every side
-    (2026-11-07, after play; not built).* The reloading bench could not
+    (2026-11-07, after play; not built).* **Superseded 2026-12-11:** the
+    stations are FNV's activators again and open our own recipe menu where
+    the player stands ([recipe menu](#recipe-menu)); `station_spot.py` and
+    the side records below are gone. History: the reloading bench could not
     be used: the player went to the wrong spot. A converted station
     (`crafting.py`, a copy of vanilla's `WorkbenchChemistryA` or
     `WorkbenchCookingFire`) gets one SNAM marker outside the FNV model on
@@ -4409,7 +4570,10 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     keeps the front marker for its 36 front-open placements, and Gun
     Runners' gets `FNV_ReloadingBench_Back`. No existing FormID moves.
   - <a id="mod-recipe-categories"></a>*A mod's own recipe categories
-    (2026-11-26; not built, not played).* Only three FNV categories
+    (2026-11-26; not built, not played).* **The workbench copies and
+    COBJs below were replaced 2026-12-11 by the recipe menu
+    ([recipe menu](#recipe-menu)); every category is still a keyword and
+    every own recipe still converts.** Only three FNV categories
     (Campfire, Workbench, Reloading Bench) were converted; any other
     category's recipes got no COBJ and its stations stayed activators.
     Now every RCCT a recipe names as its `DATA.Category` gets its keyword
@@ -4434,10 +4598,51 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     skipped (no category)`; Dead Money has 6, category 0, which no menu
     lists in FNV either). Counted but built: `recipes of a category no
     station opens` (only dialogue opens it, e.g. Lonesome Road's
-    `ShowRecipeMenu` in INFO result scripts, which are not converted).
+    `ShowRecipeMenu` in INFO result scripts: [recipe menu](#recipe-menu)).
     Not converted: a station script's other work, such as Dead Money's
     repair-50 gate on the broken vending machine
     (`NVDLC01CraftingMachineRecipeOFFScript`); the station opens at once.
+  - <a id="recipe-conditions"></a>*Recipe conditions as dialogue's
+    (2026-12-11; not built, not played).* `crafting._condition` knew only
+    `HasPerk` and `GetHasNote == 1` and skipped any other recipe, and it
+    dropped the OR flag. A recipe's conditions now go through
+    `say_topics.conditions_of`, after the skill test. Its forms are
+    `builder.forms` plus the items and actors the recipes test, made on
+    demand as a line's are. A perk "not held" keeps its own rule through
+    `conditions_of(own=)`: HasMagicEffect of the perk's held marker, since
+    FO4's crafting menu shows any HasPerk as a requirement
+    ([held-marker](fo4_perks.md#held-marker)). Census against the old code,
+    forms stubbed: 34 recipes that were skipped now build (Dead Money 13:
+    `GetEquipped`, `GetItemCount`, `GetInCell`, `GetQuestVariable`,
+    `GetHasNote >= 1`; Honest Hearts 5: `GetStage`, `GetMapMarkerVisible`;
+    Lonesome Road 16: `GetItemCount`, `GetDeadCount`). FalloutNV's
+    `Recipe44MagnumHandLoad` is Hand Loader OR its note; it had needed
+    both. The other 100 base-game recipes, and every other DLC recipe,
+    are unchanged. (Since the recipe menu, the converted CTDAs become
+    Papyrus [rows](fo4_crafting_plan.md#rows), and a perk not held is plain
+    `HasPerk != 1` again: our menu shows no perk requirement.)
+    A skipped recipe is counted under the test that blocked it (`blocker`).
+    Shared fix: `GetHasNote` becomes `GetItemCount >= 1` (passes held) or
+    `< 1` (passes not held), not `GetItemCount == 1`. A note is an item
+    in FO4, so the player can hold two and fail `== 1`. This covers all
+    337 GetHasNote tests in INFO, MESG, QUST, TERM and PACK across FO3 and
+    FNV with its DLC (all `==`/`!=` 0 or 1, or `>= 1`).
+    A build now converts only the recipes its own plugin holds
+    (`own_records`). A DLC export layers FalloutNV's 105 recipes beneath its
+    own, and each DLC build re-made them. `master_overrides` dropped those
+    copies, but only as long as they matched. No DLC overrides a base
+    recipe (all six exports checked).
+  - <a id="recipe-menu"></a>*ShowRecipeMenu opens our own recipe menu
+    (2026-12-11; compiled, not built, not played).* Every `ShowRecipeMenu
+    <category>` (the station scripts, Dead Money's vending machines, and
+    five dialogue lines: Veronica's `WorkbenchRecipes` and Lonesome Road's
+    four) converts to `TES4RecipeMenu.Show(<category>)`: a quest property
+    filled with `FNV_RecipeMenu` and a `Keyword` property named after the
+    category, filled with its keyword (`Crafting.named`). The stations stay
+    activators with their scripts, so nothing walks the player anywhere.
+    An earlier same-day version placed an invisible furniture bench at the
+    player; it is gone with the workbench copies. Design, tables and rows:
+    [crafting plan](fo4_crafting_plan.md#built).
 
 <a id="voice-types"></a>**Voice types (played 2026-10-12: NPCs speak in
 their FNV voices).** `spike/voice_types.py` writes each FNV voice type an
@@ -4702,6 +4907,16 @@ ambient 87, 105, 138) and differ only in fog.
     weather's 200,000 (power 0.6);
   - FNV's HDR bloom also softens the image (see [color drift](#color-drift)).
   The tint is a candidate for a player option (an "FNV filter").
+
+<a id="script-weathers"></a>**Weathers only a script names.** Only climate
+and region weathers were written, so a `Weather` property naming any other
+was None. Batch 8's VCG01 Doc Mitchell trigger called
+`NVWastelandClearWindy.ForceActive` on None, along with the Hidden Valley
+dust storm scripts' `HVDustStorm` and VCG00's `NVCemeteryIntro`. Such a
+property now reserves the weather's FormID (`weathers.named`), and the
+weather is written after the worldspaces, which set the imagespace it is
+graded under (`write_queued`). FNV has 4 such weathers across 7 scripts;
+3 are new records, and `NVWastelandClear` keeps its climate id.
 
 <a id="emittance"></a>**Light brightness and emittance** (played 2026-10-10).
 - FO4's tiled light shader (`shaders011.fxp`, compute shader 3584) uses
@@ -5293,7 +5508,8 @@ could not be taken).
 <a id="lock-script"></a>**Skill gates and the lock script (built 2026-10-22; a locked
 terminal played 2026-11-05 and fixed below, not replayed; locks not played).** FNV opens a lock of level L (0 to 100) at Lockpick L and
 a terminal at Science L. FO4's lockpicking and hacking keep their own
-minigames; their tiers are held by the hidden `FNV_SkillGates` perk
+minigames, on the source's numbers since 2026-12-14
+([ours](../reference/fallout_lock_hack_pickpocket.md#ours)); their tiers are held by the hidden `FNV_SkillGates` perk
 ([fo4_perks.md](fo4_perks.md#skill-gates)): Advanced (50), Expert (75) and
 Master (100) open at the FNV skill of the same number, read live. That
 leaves two things FO4's tiers cannot say:
@@ -5347,15 +5563,19 @@ impossible"). The script stage mapped it to FO4's Bool `IsLocked()`, so
 CG04Script's `CG04OverseersTerminalREF.getLocked == 2` became `IsLocked() ==
 2`, true for the still-locked terminal, and at CG04 stage 0 the tutorial
 message "You are now locked out of the terminal" opened before the player
-had touched it. Now `GetLocked` is `TES4Polyfill.LockState(ref)`: 0, 1, or 2
-when locked above Master (FO4 levels 251 to 255; FO3/FNV write 255 Requires
-Key, copied through). Its FO4 row carries the `number` flag, so `== 1` and
-`== 0` stay comparisons instead of folding into a Bool. Scripts comparing
-with 2: FO3 1 (that tutorial line), FNV 5 (3 `== 2`, 2 `!= 2`).
+had touched it. Now `GetLocked` is `TES4Polyfill.LockState(ref)`. Its FO4 row
+carries the `number` flag, so `== 1` and `== 0` stay comparisons instead of
+folding into a Bool. Scripts comparing with 2: FO3 1 (that tutorial line),
+FNV 5 (3 `== 2`, 2 `!= 2`).
 
-Drift: FO4's hacking lockout is a short timer with no Papyrus read, so a
-terminal is never 2 for a failed hack; FO4 shows its own lockout screen,
-and the FO3 tutorial's lockout message does not appear.
+**What 2 means (corrected in code 2026-12-14, not built or played).** For a
+lock, 2 is its break count (0x59d010 asks the count, not the level), so a
+key-only door is 1. Only a terminal is 2 at the key-only level. Ours
+returned 2 for every key-only lock, which 19 checks of `== 1` or `!= 1` on
+doors read (FO3 6, FNV 4, Dead Money 6, Lonesome Road 1, Broken Steel 2).
+`F3NV.dll` counts a hacking lockout on the terminal's lock, as a broken
+lock is counted, so `IsLockBroken` answers both and the FO3 tutorial's
+lockout message appears again.
 
 <a id="message-buttons"></a>**Message box buttons keep their conditions (built 2026-11-05, not yet
 played).** The Bison Steve Hotel's broken elevator asks to be repaired
@@ -5468,7 +5688,10 @@ vanilla's 327 books, every magazine; Advance Actor Value and Add Spell are
 on none. A perk is added once per book record, so it cannot count copies:
 not a true equivalent. A skill book instead runs `F3NV_SkillBook`
 (ObjectReference's OnRead, raised on every read): the helper
-plugin's skill actor value + 3, and the copy removed. Comprehension (built, not played): each FNV perk with an Adjust Book Skill Points (11) Add Value effect is a `BonusPerks` entry on its own converted perk, adding its value when the player has it.
+plugin's skill actor value + 3, and the copy removed. In combat it refuses
+and keeps the book, as both games do, and a read shows "Speech increased by
+3" and counts towards Books Read ([rules](../reference/fallout_skill_books.md#ours),
+in code 2026-12-14, not built or played). Comprehension (built, not played): each FNV perk with an Adjust Book Skill Points (11) Add Value effect is a `BonusPerks` entry on its own converted perk, adding its value when the player has it.
 
 <a id="talking-activators"></a>**Talking activators** (`spike/talking_activators.py`,
 built 2026-10-31, not yet played). FNV's intercoms, loudspeakers and
@@ -5823,7 +6046,7 @@ each limb by 100).
   placeholder; 47 consumables changed; 6 MGEF copies added (Hydra), no
   FormID moved; FO4Edit 31 errors → 0.
 
-<a id="chem-addiction"></a>**Chem addiction (built 2026-10-29, not yet played).**
+<a id="chem-addiction"></a>**Chem addiction (built 2026-10-29; Jet passes in both games, 2026-12-14).**
 `spike/addiction.py`. FNV's ALCH `ENIT` names a withdrawal spell and an
 addiction chance (the export drops both; read from FalloutNV.esm). FO4's
 chems carry three parts of one addiction: `ENIT`'s addiction spell
@@ -5848,12 +6071,24 @@ IgnoreCrippledLimbs == 0` (all 21 withdrawal effects); FO4 has no such
 actor value and nothing sets one, so the test reads 0 and is left out
 (`Addictions._settled`); without that every stat loss would be dropped. The spells are written after `perks.write`
 (`Addictions.write_spells`). New FormIDs, four per withdrawal, site
-`FNV addiction` keyed on the withdrawal's EditorID. Drift: vanilla's
-`AddictionManager` perk scales a chem's chance by its addiction actor value
-through one entry per keyword; it has none for ours (an override of a
-base-game perk), so these chems roll FNV's flat ENIT chance, as FNV does.
-`ALCH addiction left out` now counts only a withdrawal naming no FNV
-addiction spell.
+`FNV addiction` keyed on the withdrawal's EditorID. `ALCH addiction left
+out` now counts only a withdrawal naming no FNV addiction spell.
+Since 2026-12-09 (D23; [passes in game](../reference/fallout_chems_radiation.md#addiction-check)): the chems carry FNV's usage monitor as
+Fallout4.esm's `UMON` and no odds effect or addiction keyword, and alcohol
+no `ObjectTypeAlcohol`, so the roll is FNV's
+([addiction](../reference/fallout_chems_radiation.md#addiction-ours)); an
+own addiction is its spell alone (the actor value, odds effect and keyword
+above are no longer written; the spell keeps its `SPEL <withdrawal>` key).
+<a id="doses-never-add"></a>**FO4 never adds up the doses** ✔ (fixed in code). A chem taken while its monitor still
+runs should raise the monitor's magnitude. FO4 works out the new magnitude from 0
+and drops it, reads the running effect's own value (the call at 0xb8cb27) and
+stores that back (0xb8cb2c). One dose is at most 30, under the roll's 70, so none of
+our 24 monitored chems ever addicts. The roll (0xb8be00) sums only effects of that
+one effect item, so further effects on the chem don't help, and no record setting we
+found does. `F3NV.dll` 13 (`addiction.cpp`, confirmed in game 2026-12-14)
+redirects that call to add the new dose to the old value, for converted chems only
+([fix](../reference/fallout_chems_radiation.md#monitor-no-sum)).
+
 Since 2026-11-06 (not played): a converted script's `Spell` property
 named after one of those withdrawals is filled with its FO4 addiction
 spell (`Addictions.spell`), so `AddictionRemovalEffectSCRIPT` (doctors and
@@ -6036,9 +6271,8 @@ are stock zlib's, chunks recompressed on 3.14 are zlib-ng's.
   0.67 s (zlib-ng 0.26 s). That is about 6 s more for a full repack of
   about 2.5 GB of textures; unchanged textures are copied, not recompressed.
 
-**Not yet pinned:** the Skyrim side's compressors are inherited code and
-would conflict on every `standalone` merge, so they belong in the
-tes4skyrim fork: `asset_convert/ui/swf.py` (CWS movies, DefineBitsLossless)
+**Not yet pinned:** the Skyrim side's compressors: `asset_convert/ui/swf.py`
+(CWS movies, DefineBitsLossless)
 and `tes5_import/navmesh/from_pgrd.py` (NAVM records; it feeds the shared
 navmesh cache tag, so changing it means republishing). The collision cache
 (`collision_extract._serialize`) is local, and its content hash already
@@ -6295,6 +6529,48 @@ Three FNV reads dropped out of `&&` guards, so the guard passed early
   Racket lines): reads the `TalkedToPC` helper value
   ([first-meeting greetings](#talked-to-pc)).
 
+## <a id="topic-lookup"></a>Topics are looked up when a line is said (2026-12-14, not yet played)
+
+Fallout 4 holds a quest's topics, lines and scenes only while the quest runs.
+They are loaded from the plugin as the quest starts (`0x673430`, called by
+`0x66a950`, `0x66d470` and `0x681c10`) and dropped when it stops
+(`0x673900`). A first load still has them all, so every property binds; each
+later load drops and reloads only those of running quests. A script property
+naming a topic of any other quest then logs `cannot be bound because <nullptr
+form>` and reads None.
+
+Some came back once their quest ran (`NarratorScript.VEndingIntro`, MQ05's
+`MQ05LiScream`). Others stayed None: in Point Lookout's mansion battle
+`FALLOUT3_DLC04ManMasterSCRIPT` lost Desmond's three lines at the second
+load, DLC04MQ02 started 100 s later, and he said nothing ("cannot speak a
+None topic info"). The narrators of Dead Money's and Old World Blues'
+opening slides lost theirs the same way.
+
+Every property lost in the logs names a quest that is not Start Game Enabled:
+125 topics in the Fallout 3 profile and 200 topics and 4 radio scenes in the
+New Vegas one. Quest flag 0x10, which keeps a quest's topics loaded, is no way
+out: the engine starts every quest that has it with the game (`0x800130`,
+`0x800230`), and Fallout4.esm sets it on 274 quests, always with 0x1.
+
+So a converted script no longer holds a topic. `topic_lookup.topic_property`
+declares `X__Id` and `X__File` (both `Auto Const`), and `X` as a read-only
+property that returns `Game.GetFormFromFile(X__Id, X__File)`, as the
+[walk-up scenes](#walk-up-before-quest) already do; code that uses `X` is
+unchanged. `ObjectScripts.properties` returns such a topic as a `TopicForm`
+(its FormID and the plugin that owns it, a master for a DLC script naming the
+base game's topic), and `script_entry` writes the id and the file for it.
+While the quest is not running the lookup gives None, as before. The topics
+helper scripts hold (`F3NV_CompanionBarks`, `F3NV_PatrolSay`) and every talk
+and chat scene belong to quests that start with the game, so they stay bound.
+
+A radio station's program is the one scene list on a quest that may not run:
+1 in FalloutNV.esm, 3 in Dead Money, 1 in Old World Blues.
+`F3NV_RadioPlaylist` now takes `StepIds` and `StepFile` and looks each step's
+scene up the same way.
+
+Both need a plugin build: a script hotfix alone would find the ids empty, so
+the hotfix [refuses](fo4_hotfix.md#needs-a-build) them.
+
 ## <a id="const-properties"></a>Form properties are Auto Const (built 2026-11-04, not yet played)
 
 Fallout 4 stores an `Auto` property's value in the save once a script
@@ -6346,6 +6622,37 @@ Census of the placed references whose script has an `OnLoad`: FO3 has 21
 disabled ones, 3 of them triggers (two vertibird landings and
 `MQ11Vertibird01DummySCRIPT`); FNV has 641, 1 a trigger
 (`VNelsonBattlefieldSCRIPT`).
+
+<a id="onload-self-unset"></a>**A ref set only in OnLoad stays None while
+disabled; FO3 does the same, silently.** `DLC04LvlManTribalRunBySCRIPT`
+sets `mySelf` to `GetSelf` in OnLoad and calls `myself.getav Variable05` in
+GameMode. Its four placed tribals start disabled (RecordFlags 0x800), so the
+guard skips the assignment and the GameMode timer logs "Cannot call
+GetValue() on a None object" about every pass (1,112 in one Point Lookout
+run). FO3 runs scripts on disabled references ("Scripts will run on
+disabled references", GECK wiki, Disable), its OnLoad hasn't run either, and
+a call on an unset ref stops the block without a message. When the ref is
+enabled, FO4's own OnLoad fires (FO4 CK wiki), so `mySelf` is filled as in
+FO3. Play is the same; only the log differed, and Papyrus also carried on
+past the failed call where FO3 stops the block.
+
+`load_set_refs.none_guards` now finds each `ref` variable that only OnLoad
+blocks assign. Outside OnLoad, a statement whose own expression calls
+through one (an `If`'s condition, an assignment, a command) is wrapped in
+`If <var>`, so it is skipped while the variable is None, as FO3 skips it.
+The guard covers the whole `If`, its body and else included; a call only in
+an `ElseIf` is left alone, since the guard would skip the branches before
+it. A guard is per statement: the statements after it still run, as they
+did before. It wraps 163 statements in 50 scripts: Fallout3.esm 6/18,
+FalloutNV.esm 9/22, Anchorage 9/29, Broken Steel 4/20, Point Lookout 3/6,
+The Pitt 1/1, Zeta 10/28, Dead Money 7/37, Old World Blues 1/2; none in
+Honest Hearts, Lonesome Road or the packs. Census of converted scripts
+that set a ref only in a guarded OnLoad and call through it in the timer:
+32 (Fallout3.esm 4, FalloutNV.esm 5, Anchorage 5, Broken Steel 3, Dead Money
+3, Point Lookout 1, The Pitt 1, Zeta 10). Of their placed references whose
+base is in the same plugin, 31 start disabled: Anchorage 26 (the
+`mySelf = Self` ambushers), Point Lookout 4, FalloutNV.esm 1
+(`VHDChumScript`).
 
 The same sweep's other start-up error: a bare `Activate` with no action
 ref. The GECK's Activate uses the caller's own action ref, and "if the
@@ -6418,7 +6725,15 @@ now copies the GREETING lines whose `GetIsID == 1` names a speaker such a
 `FNV_GREETING_Said`, in the generated Greetings quest, and fills
 `GREETING` with it. It copies only those lines, not the whole topic (the
 earlier objection: [said topics](#said-topics)). A generic greeting
-with no `GetIsID` is not copied.
+with no `GetIsID` is not copied. A `Say GREETING` on the script's own
+actor (`SayWhenFree(Self, GREETING, …)`, the source's bare `SayTo player
+GREETING`) names the bases that carry the script (SCRI): Broken Steel's
+Lepelletier has 11 such lines, Point Lookout's Brain 13, and 10 New Vegas
+speakers (hostages, Forlorn Hope's injured troopers) 18. Honest Hearts' Happy Trails guards say
+GREETING when the player sneaks up on them, but none of their 5,367
+GREETING lines names them (907 stay possible once their base, voice and
+factions are settled), so their property stays empty and they stay
+silent where New Vegas plays a generic greeting.
 
 **Topics and scenes bound before their quest runs.** CG03 stage 40's
 error was `TES4Walk_0002D4C5` on the ambush package `CG04Security02Ambush`,
@@ -6430,9 +6745,9 @@ every save load in run 9 (fresh save; run 8 with an older save logged the
 same set, so the save is not the cause). Each is in the plugin, unique, with
 the same fields, group and branch as topics that bind, and the same ids
 resolve once their quest runs: `FNV_CG04Interrogation` is null 2,057 times,
-then the Overseer says it by name after CG04 starts. FO3 says nothing for a
-topic of a quest that is not running either, so these binds lose nothing;
-they are log noise the sweep does not count.
+then the Overseer says it by name after CG04 starts. Not every property
+recovers, though: some lines were lost until scripts
+[looked their topics up](#topic-lookup).
 
 ## <a id="script-casts"></a>DLC scripts that did not compile (fixed 2026-11-04, not yet played)
 
@@ -6870,6 +7185,95 @@ We wrote her no PKID and no default package list, so FO4 chose her behavior.
 - An NPC whose listed packages all fail to convert keeps an empty list.
   Those packages are already counted as left out.
 
+<a id="package-fallback"></a>**An actor with no valid package keeps its last one (D56, 2026-12-13, built that day, not played).**
+FNV's pick returns the running package when no listed one is valid
+(`packagelist.cpp:158`). FO4's picker (0xc57a20) asks the Default Package
+List first and returns the running package only when that fails too. The
+list's last entry, `DefaultMasterPackage` (0x42A1C), has no condition, so it
+always won: an NPC between two scheduled packages stopped what it was doing
+and stood idle.
+- An actor whose own packages can all be invalid (`always_valid` false for
+  each) now gets its own DPLT: FO4's `DefaultMasterPackageList` with that
+  last entry as a copy that needs `GetIsCurrentPackage == 0` for every one
+  of the actor's packages (`package_fallback.py`).
+- So with one of its own packages running the list fails and FO4's own
+  "keep the running one" does the rest. With none running (at load, or after
+  a script or scene package ends) the copy is valid and the actor falls back
+  as before. A plain empty list would leave a fresh actor with no package at
+  all, and would keep an ended script package running.
+- Counts (actors with their own package list): FNV 783 NPCs and 138
+  creatures, FO3 85 and 27; most packages on one, 48 (Zeta).
+- Every template actor taking AI Packages takes the Def Pack List slot too
+  (`npcs.def_packs`), so the list follows the packages; until then it
+  followed Traits.
+
+<a id="package-holds"></a>**What holds a package (D56, 2026-12-13, built that day, played 2026-12-14).**
+Read in FO4's re-pick, 0xcf6620, against FNV's `CheckforNewPackage`.
+- *Must Complete (0x4)* works as in FNV and was already copied.
+- *Must Reach Location (0x2)* does nothing in FO4: the test is still there
+  (0xcf6b40-0xcf6b97), but both its outcomes go on to the same re-pick
+  (0xcf6948). In FNV the package is held until the actor arrives. A copy
+  that travels ends when it arrives, so Must Complete says the same: a
+  package with the flag, no duration and a Travel copy now gets it
+  (`held_on_the_way`). FNV 197 packages (167 Travels, 28 Guards, 2
+  Ambushes), FO3 133. With a duration Must Complete would hold until the
+  window ends, past the arrival, so those stay without it, as do Sandbox,
+  Sleep and the like, which never end.
+- *Continue If PC Near (0x200)* works as in FNV (0xcf69ba-0xcf69fd), though
+  no Fallout4.esm package sets it: a different pick is put back while the
+  player is in the actor's cell. Now copied: FNV 364, FO3 89. As in FNV each
+  refused switch starts the kept package over; whether that shows on an NPC
+  sandboxing next to the player is untested. Even a forced EvaluatePackage
+  is refused; only [ResetAI](#reset-ai) gets an actor out, which the first
+  play of this build showed on Sunny Smiles.
+- *A set hour with duration 0* means that hour alone in FNV
+  (`IsHourInRange`). FO4's test (0x75e770) wants start <= hour < start +
+  duration and never passes, so the package never ran. `minutes()` writes
+  60: FNV 12 packages, FO3 34 (`MS09MidnightMeeting`...), Anchorage and
+  Zeta 1 each.
+
+<a id="reset-ai"></a>**ResetAI drops the running package first (#135, 2026-12-14, not built).**
+Sunny Smiles stayed at the well after the first geckos. Her sneak package
+(0010A217) has Continue If PC Near, so with the player beside her every other
+pick is put back. New Vegas does the same, and its script says so:
+`VCG02GeckoDeathSCRIPT` calls `SunnyREF.ResetAI ; She tends to get stuck in
+the sneak to the well package otherwise`.
+- We wrote ResetAI as a plain `EvaluatePackage()`, which the near rule
+  refuses. It did no harm until the flag was copied: in 13 runs from 12-05 to
+  12-13 she moved on 0.6-1.9 s after the package ended, most without a pulse of
+  `EvaluateNearby`. So the pulse #8 removed was not what moved her.
+- In FO3/FNV both commands are one routine with a reset flag (FO3 0x7d8cd0).
+  FO4's `EvaluatePackage(abResetAI)` (0xc695d0) has the same shape: with the
+  flag it clears the current package (0xcf16d0) before it picks, so there is
+  nothing to put back. Fallout 4's own scripts pass True 23 times.
+- `TES4Polyfill.ResetAI` calls it. The reset also ends a talk with the player
+  (0xc745d0), and 114 of FNV's calls are in a goodbye line, so during such a
+  talk it evaluates plainly and resets once the talk is over.
+- Calls: FNV 382, DeadMoney 92, OldWorldBlues 88, HonestHearts 55, LonesomeRoad
+  29, BrokenSteel 12, FO3 10, Anchorage 4, PointLookout 4, Zeta 1, ThePitt 0.
+
+<a id="end-idle-hold"></a>**A package waiting for its end idle (#135, 2026-12-14, not built).**
+Dad closed the playpen gate (`CG01DadCloseGate`) and never went on to the door.
+When a Must Complete package with an end idle finishes, both engines mark the
+actor as waiting for that idle (FO4 0xd0a110, high process +0x4a4) and refuse
+every timed pick while the mark is set (0xd3a200).
+- FNV clears the mark when the idle stops (`highprocess.cpp:729, 762`). FO4
+  clears it only at process setup, on load and in a forced evaluation
+  (0xd39880), never when the idle ends. Vanilla never meets this: two
+  Fallout4.esm packages have an end idle and neither is Must Complete.
+- The 5-second pulse #8 removed was such a forced evaluation, which hid it
+  from 12-09 to 12-13.
+- Now the package's OnEnd fragment ends with `TES4Polyfill.EndIdleOver`: it
+  waits the idle's length (its KF, times its loops) and, if the actor is alive
+  and still on that package, evaluates it (`package_end_idles.py`).
+- It covers packages that are Must Complete, or Must Reach Location and so
+  [held](#package-holds), with no duration. One with a duration is held by the
+  clock in FNV too, and an idle that loops forever never lets go there either.
+- Counts, as packages that get the line and how many of those already had an
+  OnEnd fragment: FO3 12 (10), Zeta 8 (7), Anchorage 3 (3), BrokenSteel 1 (0),
+  FNV 5 (4), HonestHearts 2 (0), the other DLC none. A script hotfix reaches
+  those with a fragment; the other 7 need a plugin build, which attaches one.
+
 <a id="greet-once"></a>**Force greets talk once per run (built 2026-11-09, not played).**
 Benny grabbed the player three more times after his Tops talk ended. Meyers,
 Dawes and others did the same. FNV's `VBennyTopsWander` (001190B2), a Dialogue
@@ -7241,7 +7645,7 @@ Fallout 3's Data folder), and `build()` hands it to `install.use_source`,
 which `install.source_esm()` reads (once a run). One build converts one
 plugin, so the readers' run caches hold one plugin's records.
 
-**Imported mods (2026-11-10).** A mod `convert.py --import-mod` brought in
+**Imported mods (2026-11-10).** A mod `tes4_export --import-mod` brought in
 exports to `export/<mod folder>` (one plugin) or
 `export/<mod folder>/<plugin>` (several, its assets in the mod folder),
 its plugin kept under `_source`. `source.plugin_name` names the plugin
@@ -7965,6 +8369,40 @@ played).
   way, Fallout 4's `PlayerSleepQuest` (0x1C53CB, property `SleepBonus`) is
   stopped: the source game's own bed script gives Well Rested
   ([Well Rested](../reference/fallout_sleep_wait_travel.md#well-rested)).
+
+## <a id="script-attach"></a>Scripts attach as records load (`FalloutHelpers.ini`, confirmed in game 2026-12-14)
+
+**Seen (D95).** In 14 of 128 logged new games of Fallout 3, quests of
+Fallout3.esm had no script of their own for the whole session: their stages
+and timers never ran, and other scripts' properties naming them logged "is
+not the right type". The lost quests of a session were one stretch of the
+quest group, 1 to about 57 quests long, a different one each time. None of
+about 52 New Vegas logs had it (472 quests there, 1,427 in Fallout 3). The
+same files attach every quest in the other games, so it depends on timing.
+Loading a save attaches them all again.
+
+**What the engine does** (Fallout4.exe 1.11.240):
+- Reading a record's `VMAD` (0x312FC0) while plugins load, with
+  `bBackgroundLoadVMData:General` on (the default) the data is copied and
+  queued for the I/O thread, which reads it and attaches the scripts
+  (0x315C10). With the setting off the same function (0x20E3F80) runs at
+  once, on the thread loading the record.
+- The attach (0x10BAA60) can skip a script with no log line, and tries only
+  once. Reverting for a save load goes over every record again (0x10B8EF0).
+- Which check fails on the background thread is not known. The setting is
+  the cause by elimination: it is the one step that attaches scripts beside
+  other work while the plugins load.
+
+**What is built.** `fo4_import/base/plugin_ini.py` writes `FalloutHelpers.ini`
+with the setting off. As it starts, Fallout 4 reads `Data/<plugin>.ini` for
+every plugin active in plugins.txt (0xC3D540), after Fallout4.ini and
+Fallout4Custom.ini and before any record loads. Loading to the main menu is
+no slower: 9.6 s (median of 30), against 10.6 s over 72 earlier starts.
+
+**Confirmed 2026-12-14:** 30 of 30 new games of Fallout 3 had no "is not the
+right type" line naming a Fallout 3 quest, RadioGalaxyNewsQuest and
+DLC04TheBrainNPC aside (they log it in clean games too). At 14 in 128, 30 clean
+games would be chance about 1 time in 32. In game the setting reads 0.
 
 ## <a id="opening-hold"></a>Add-ons wait for the opening (built 2026-11-30, passed on the test laptop)
 
@@ -9032,8 +9470,7 @@ building and dialogue are above ([ledger](#formid-ledger),
 A face fit costs about 2.6 s of wall time in the worker pool, so the game's
 ~2,247 distinct faces take an estimated 1.5–2 h on a 16-core machine, once
 per user and again after any edit to the 34 files in the fit's code tag.
-The fits are small numbers, so like the [navmesh cache](../../CLAUDE.md#shared-navmesh-cache)
-they can be computed once and installed (`fo4_import/spike/face_fits.py`):
+The fits are small numbers, so they can be computed once and installed (`fo4_import/spike/face_fits.py`):
 
 ```bash
 py -3.14 -m fo4_import.spike.face_fits export --export export/FalloutNV.esm --out face_fits.json.gz
@@ -9423,6 +9860,19 @@ once more. FalloutNV.esm's 17,507 scripts have none (no Base, F4SE or
 LevelUpMenuEx script shares a name); DeadMoney.esm's 1,405 have 6 and
 HonestHearts.esm's 827 have 3, each a FalloutNV.esm script the DLC
 replaces.
+
+<a id="caprica-import-order"></a>**Two header copies of one script (fixed
+2026-12-11).** FO4's compiler takes a script from the first import folder
+that has it. Caprica does not follow the list order: F4SE and Base share 19
+scripts (`Actor`, `Form`, `ObjectReference`, …), and with F4SE first,
+`F3NV_PlayerControls` (calling F4SE's `GetFurnitureReference`) compiled
+with `-i <own>;F4SE;Base` but failed with the hotfix's
+`-i <batch>;<shared>;<own>;F4SE;Base` ("Unresolved function name"), while
+`…;Base;F4SE` compiled. The hotfix shipped nothing for it, and the full
+build kept a cached .pex from before the call was added.
+`caprica.caprica_imports` now gives Caprica each header copy without the
+scripts an earlier header folder has (`safe_headers(folder, shadowed)`), so
+there is one copy of each and the order no longer matters.
 
 **Header hashes.** `header_digest` kept its stamp memo
 (`compile_stamps/<output folder>/headers.json`) per output folder, so each
@@ -10147,6 +10597,46 @@ thread, cached after that. The land stand-in under Lake Mead lies at
 2600, the same height as the water. If the two flicker from afar, the
 fix is to lower that land, not the water. Checked by
 `test_fo4_terrain_lod.py`'s Lake Mead test.
+
+<a id="all-water-tiles"></a>**All-water tiles need land (D65, D83, not built or played).**
+Where a tile is all water, FNV collapses its land: every triangle sits on
+one point of the water's surface. Dropping triangles with no area then left
+a land shape with 0 triangles, 1 vertex and 12 bytes of data. The 16 built
+`Main.ba2` hold 23 of them: 19 in Point Lookout, 4 in WastelandNV (20,-48;
+20,-52; 28,12; 32,8). No vanilla `.btr` (8,271) has one.
+
+Fallout 4 does not survive such a shape (decompiled, RVAs of the unpacked
+exe). `BSTriShape`'s loader (`0x16da0f0`) skips a shape's buffers only when
+its **data size** is 0, so 12 bytes of vertices with no triangles reach
+`0x1818910`, which asks for a vertex buffer and a 0-byte index buffer. The
+vertex side swaps a 0-byte request for a shared dummy (`0x181a4a0`); the
+index side does not. The buffer heap (`0x18530c0`) then gives the 0-byte
+block and the free block after it the same offset, and its tree of blocks
+by offset refuses the second. From then on freeing a nearby buffer can free
+the wrong block or erase a node the tree never held, on the one thread that
+serves every buffer request.
+
+Checked by running the exe's own allocate (`0x1854f10`) and free
+(`0x1855100`) in an emulator on one heap, 10,000 random allocations and
+frees a run: 275 runs without a 0-byte buffer had no fault. With 2 of them,
+331 of 462 runs gave two live buffers the same memory, 19 crashed and 20
+looped forever; with 19, 5 of 60 crashed and 20 looped. Three of the crashes
+were at `0x1854ad4`, the Point Lookout crash log's address (D83). The other
+log's, `0x1854cc0` in the same function, did not come up.
+
+In the test runs, every such crash or freeze came with a bad tile in range.
+Both D83 crashes and the 12-04 (D65), 12-08 (D85) and 12-12 freezes followed
+a move to WastelandNV cell 23,9 (`00131F98`, 21,900 units from tile 28,12;
+not the Strip) or a visit to Point Lookout (`0101205F` is 247 units from
+tile 7,0). Seven other runs through cell 23,9 finished, as damage to the
+heap shows only when a later free meets it. No dump of a hung game exists.
+
+Vanilla keeps land under open water: a flat sheet with skirts, 450 under
+the surface in Far Harbor (land 0, water 450), 802 off the Commonwealth.
+`sea_floor` writes the same, 450 under the height FNV gave the collapsed
+triangles. `pack_tri_shape` also drops the vertices of any shape with no
+triangles, so its data size is 0. The empty shapes in converted guns were
+already written that way and are harmless.
 
 <a id="imposters"></a>**FNV's imposters are left out (built 2026-10-24, not yet played).**
 Playing the whole map showed grey, low-detail copies of the Freeside
@@ -11100,6 +11590,16 @@ stools and Nero's couch, whose `OnActivate` adds Big Sal's force greet
 the converted script blocks activation and calls `Activate` itself, as FNV's
 does.
 
+<a id="consumable-scripts"></a>**Consumables keep their script (2026-12-13, built that day, not played).**
+`Consumables.alch` wrote no VMAD, so a scripted ALCH lost its script: the
+birthday sweetroll (`CG02Sweetroll`, both games' files), the drugged wine of
+"How Little We Know" (`VMS18DruggedWine`) and Lonesome Road's bedroll kit. It
+also left every property typed as that script empty ("is not the right
+type"), so `VMS18WineSCRIPT` could not enable the drugged bottle. A census of
+every scripted base in the installed plugins found no other type losing its
+script: weapons' on-hit scripts ride their hit effect, challenges' the
+challenge quest, and a templated actor takes its template's.
+
 <a id="talker-says"></a>**A talking activator says its topic itself (2026-11-07, not yet built).**
 A placed TACT's `Say`/`SayTo` in its own voice converted to
 `TES4Polyfill.SpeakAs(topic, TES4Scene_...)`, the Skyrim path, whose scene
@@ -11133,6 +11633,14 @@ barrel and shotgun trap MSTTs), was missed: the name index read only
 (`converters.base_records`), and a base found that way joins
 `builder.bases` before it is made (2026-11-19 preflight: 12 timer
 properties).
+
+<a id="placed-sounds"></a>**A sound a script places (2026-12-13, not built or
+played).** `PlaceAtMe` of a SOUN named the sound's descriptor, which Fallout 4
+does not place: the call returned None and the script's later Enable and
+Disable failed (Zeta's teleporter hum and healing arch, 3 calls in 2
+scripts; no other converted script places a sound). It now names a
+`TES4SoundMarker_<sound>` property, filled with the sound's marker as a
+placed reference of it gets (`Sounds.marker_named`).
 
 Build 1107e made 15 bases this way. Preflight's unfilled-property errors
 fell from 128 to 125, and the Nero couch property is no longer reported.

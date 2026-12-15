@@ -29,6 +29,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -136,20 +137,13 @@ def has_checkout(cfg: dict) -> bool:
     return b'yes' in done.stdout
 
 
-def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple = (), fresh: bool = False,
-         earlier: list = ()) -> None:
-    """Sends the `rels` under `local_root` that differ on the test machine (all of them when `fresh`),
-    and removes there what `prune` folders hold, and the `earlier` pushed files, that `rels` does not."""
-    local = stats(local_root, rels)
-    asked = {'files': list(local) + [r for r in earlier if r not in local], 'under': list(prune)}
-    there = {} if fresh else ask(cfg, asked, 'stat', '--root', remote_root)
-    changed = [r for r in local if r not in there or there[r][0] != local[r][0] or there[r][1] < local[r][1]]
-    stale = [r for r in there if r not in local]
-    if stale:
-        ask(cfg, stale, 'remove', '--root', remote_root)
-    if changed:
-        listing = Path(os.environ.get('TEMP', '.')) / 'f3nv_push.txt'
-        listing.write_text('\n'.join(changed) + '\n', encoding='utf-8')
+def send_files(cfg: dict, local_root: Path, remote_root: str, rels: list) -> None:
+    """Sends `rels` under `local_root` as one tar stream, from a file list of this push's own.
+    See: docs/fork/fo4_story_tests.md#push-list
+    """
+    with tempfile.TemporaryDirectory(prefix='f3nv_push_') as folder:
+        listing = Path(folder) / 'files.txt'
+        listing.write_text('\n'.join(rels) + '\n', encoding='utf-8')
         pack = subprocess.Popen([TAR, '-c', '-f', '-', '-C', str(local_root), '-T', str(listing)],
                                 stdout=subprocess.PIPE)
         unpack = subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], '(if not exist "%s" mkdir "%s") & %s -x -f - -C "%s"'
@@ -157,6 +151,23 @@ def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple
         pack.stdout.close()
         if pack.wait() or unpack.returncode:
             raise SystemExit('sending %s failed' % local_root)
+
+
+def send(cfg: dict, local_root: Path, remote_root: str, rels: list, prune: tuple = (), fresh: bool = False,
+         earlier: list = ()) -> None:
+    """Sends the `rels` under `local_root` that differ on the test machine (all of them when `fresh`),
+    then removes there what `prune` folders hold, and the `earlier` pushed files, that `rels` does not.
+    See: docs/fork/fo4_story_tests.md#push-order
+    """
+    local = stats(local_root, rels)
+    asked = {'files': list(local) + [r for r in earlier if r not in local], 'under': list(prune)}
+    there = {} if fresh else ask(cfg, asked, 'stat', '--root', remote_root)
+    changed = [r for r in local if r not in there or there[r][0] != local[r][0] or there[r][1] < local[r][1]]
+    stale = [r for r in there if r not in local]
+    if changed:
+        send_files(cfg, local_root, remote_root, changed)
+    if stale:
+        ask(cfg, stale, 'remove', '--root', remote_root)
     size = sum(local[r][0] for r in changed)
     print('%s: %d sent (%.1f MB), %d removed, %d unchanged' % (
         local_root, len(changed), size / 2 ** 20, len(stale), len(local) - len(changed)))

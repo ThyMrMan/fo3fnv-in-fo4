@@ -1,7 +1,10 @@
 # D35 (fo4_found_differences.md): standing in irradiated water costs the source's rads. MegatonPlaza's water
 # (MegatonBombWater, surface z 11674) casts WaterHeal5Terrible, 20 rads; Fallout 3 applies it x fWadeRadiationDamageMult
 # 0.1, 2 rads a second, where the old build applied all 20. The player stands 145 units past the bomb, away from
-# MegatonBombRadationMarker (radius 300): about 390 units from it, so only the water irradiates. 10 s: about 20.
+# MegatonBombRadationMarker (radius 300): about 390 units from it, so only the water irradiates. The rads are cleared
+# there, since arriving beside the bomb costs some (2.56 on every run). The pool is knee deep at most, 10-20 % of the
+# player's height: Fallout 3 irradiates from 1 %, Fallout4.esm from 40 % (fFeetUnderwaterThreshold). Endurance 5 resists
+# 8 %, so 10 s give about 18.
 case water_rads
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -10,7 +13,7 @@ run stopquest {BrokenSteel.esm:000801}
 run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
 run player.setav health 100000
-run tdetect
+detection off
 run player.moveto {Fallout3.esm:014BC8}
 wait 2
 ready 120
@@ -18,9 +21,15 @@ run player.setpos x -2560   # pool floor about z 11648 here (LAND of MegatonPlaz
 run player.setpos y -26176
 run player.setpos z 11662
 wait 2
+check expect player.GetPos x > -2620 | control: setpos moved the player off the bomb (x -2760, y -25876)
+check expect player.GetPos y < -26100 | control: setpos moved the player off the bomb
 check expect player.GetPos z < 11674 | D35 standing in the pool, below its surface
-check expect player.GetAV Rads < 3 | D35 no rads on arrival
+check expect getgs fFeetUnderwaterThreshold < 0.02 | D35 water counts from the ankles (FO4 0.4)
+run player.forceav endurance 5
+run player.restoreav rads 1000
+check expect player.GetAV Rads < 5 | D35 no rads at the start
 wait 10
-check expect player.GetAV Rads >= 8 | D35 the water irradiates
+check expect player.GetPos z < 11674 | control: still in the pool after 10 s
+check expect player.GetAV Rads >= 12 | D35 the water irradiates
 check expect player.GetAV Rads <= 40 | D35 about 2 rads a second, not 20
 end

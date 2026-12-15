@@ -3,8 +3,9 @@
 A consumable keeps its name, model, value, weight and kind (food, medicine),
 the effects FO4 has (consumable_effects) and its Hardcore needs (hardcore). Its category (food, drink, stimpak,
 chem, alcohol, magazine), from FNV's equipment type and consume sound, gives
-it a vanilla item's Pip-Boy preview, sounds and keyword (CATEGORIES). Ammunition keeps its name, model,
-value, weight (F3NV.dll weighs it in Hardcore) and short name on FO4's 5.56 round (its casing); ammo a creature's
+it a vanilla item's Pip-Boy preview, sounds and keyword (CATEGORIES; alcohol none, as Fallout4.esm's
+AddictionManager adds AddictionAlcohol to the addiction chance of an item with ObjectTypeAlcohol).
+Ammunition keeps its name, model, value, weight (F3NV.dll weighs it in Hardcore) and short name on FO4's 5.56 round (its casing); ammo a creature's
 gun fires takes the projectile of that gun's FO4 template's ammo (the lowest FNV
 weapon FormID's when several do), other ammo the one FNV's data gives it (spike.projectiles),
 so ammunition is written last (write_ammo). FormIDs are
@@ -18,7 +19,7 @@ import struct
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.base.install import source_walk
 from fo4_import.spike.addiction import COUNTERPARTS, SHAPES, Addictions
-from fo4_import.spike.consumable_effects import WANTED, Effects, value_key
+from fo4_import.spike.consumable_effects import WANTED, Effects, effect_value, value_key
 from fo4_import.spike.creatures import FNV_AMMO_NON_PLAYABLE
 from fo4_import.spike.gun_choice import NON_PLAYABLE_RECORD
 from fo4_import.spike.healing_skills import flag_keywords
@@ -27,10 +28,10 @@ from fo4_import.spike.weapon_poisons import WeaponPoisons
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
 from tes5_import.base.writer import pack_subrecord
 
-#: Per category: the Fallout4.esm record its preview, sounds and consume sound come from, and its keyword.
+#: Per category: the Fallout4.esm record its preview, sounds and consume sound come from, and its keyword (addiction).
 CATEGORIES = {'food': ('Mutfruit', 'ObjectTypeFood'), 'drink': ('NukaCola', 'ObjectTypeDrink'),
               'stimpak': ('Stimpak', 'ObjectTypeStimpak'), 'chem': ('Mentats', 'ObjectTypeChem'),
-              'alcohol': ('BeerGwinnettStout_Cold', 'ObjectTypeAlcohol'), 'paper': ('PerkMagTotalHack01', None)}
+              'alcohol': ('BeerGwinnettStout_Cold', None), 'paper': ('PerkMagTotalHack01', None)}
 #: FNV ETYP equipment types of consumables.
 ETYP_CHEM, ETYP_STIMPAK, ETYP_ALCOHOL = 10, 11, 13
 #: Template subrecords a consumable takes, in vanilla's order around its own.
@@ -56,13 +57,15 @@ class Consumables:
                   *(k for _, k in CATEGORIES.values() if k)}
         self.vanilla, self.fnv = {}, _fnv_consumables()
         self.projectiles, self.pending, self.fired_by, chems, names, shapes = {}, {}, {}, {}, {}, {}
-        values, self.defaults = {}, {}
+        values, self.defaults, self.effect_keywords = {}, {}, {}
         for rec, _ in walk(builder.fo4, b'MGEF', b'ALCH', b'AMMO', b'KYWD', b'BOOK', b'GLOB', b'QUST', b'SPEL', b'AVIF',
                            b'DFOB'):
             subs = dict(subrecords(rec.body))
             edid = subs.get(b'EDID', b'').rstrip(b'\0').decode()
             if rec.sig == b'AMMO':
                 self.projectiles[rec.form_id] = subs[b'DNAM'][:PROJECTILE_SIZE]
+            if rec.sig == b'MGEF':
+                self.effect_keywords[rec.form_id] = (effect_value(subs), _keywords(subs))
             if rec.sig == b'MGEF' and value_key(subs):
                 values.setdefault(value_key(subs), rec.form_id)
             if rec.sig == b'DFOB' and edid in DEFAULT_OBJECTS:
@@ -79,7 +82,9 @@ class Consumables:
         self.addictions = Addictions(builder, chems, names, shapes)
 
     def alch(self, fnv: int, rec: dict) -> 'int | None':
-        """The FO4 consumable for FNV ALCH `rec` (FormID `fnv`); None without a model."""
+        """The FO4 consumable for FNV ALCH `rec` (FormID `fnv`), its script kept; None without a model.
+        See: docs/fork/fo4_pipeline.md#consumable-scripts
+        """
         if 'Model.MODL' not in rec:
             return None
         model, bounds = self.builder.mesh(rec['Model.MODL'])
@@ -87,18 +92,21 @@ class Consumables:
         flags = (fnv_flags & 0x3) | (FO4_MEDICINE if fnv_flags & FNV_MEDICINE else 0)
         etyp, sound, withdrawal, chance = self.fnv.get(fnv, (None, '', '', 0.0))
         name, keyword = CATEGORIES[_category(etyp, sound)]
-        addiction = self.addictions.apply(withdrawal, chance) or (bytes(8), None, b'')
+        addiction = self.addictions.apply(withdrawal, chance) or bytes(8)
         template = self.vanilla[name][1]
-        body = pack_subrecord('EDID', f'FNV_{rec["EditorID"]}\0'.encode()) + _obnd(bounds, rec)
+        item = self.builder.writer.derive_formid(SITES['ALCH'], fnv)
+        self.builder.items.writing(fnv, item)
+        script = self.builder.scripts.vmad(int(rec['SCRI'], 16)) if 'SCRI' in rec else b''
+        body = pack_subrecord('EDID', f'FNV_{rec["EditorID"]}\0'.encode())
+        body += (pack_subrecord('VMAD', script) if script else b'') + _obnd(bounds, rec)
         body += _copied(template, PREVIEW) + pack_subrecord('FULL', (rec.get('FULL', '') + '\0').encode())
-        keywords = ([self.vanilla[keyword][0]] if keyword else []) + [addiction[1]] * bool(addiction[1])
+        keywords = [self.vanilla[keyword][0]] if keyword else []
         body += pack_keywords(keywords + [self.builder.type_keywords.keyword(k) for k in flag_keywords(fnv_flags)])
         body += pack_subrecord('MODL', (model + '\0').encode()) + _copied(template, SOUNDS)
         sound = template[b'ENIT'][16:20] if b'ENIT' in template else bytes(4)
         body += pack_subrecord('DATA', struct.pack('<f', float(rec.get('DATA.Weight', 0.0))))
-        body += pack_subrecord('ENIT', struct.pack('<iI', int(rec.get('ENIT.Value', 0)), flags) + addiction[0] + sound)
-        item = self.builder.writer.derive_formid(SITES['ALCH'], fnv)
-        body += (self.poisons.effects(rec, item) or self.effects.subs(rec)) + addiction[2]
+        body += pack_subrecord('ENIT', struct.pack('<iI', int(rec.get('ENIT.Value', 0)), flags) + addiction + sound)
+        body += self.poisons.effects(rec, item) or self.effects.subs(rec)
         return self._write('ALCH', fnv, body)
 
     def ammo(self, fnv: int, rec: dict) -> 'int | None':

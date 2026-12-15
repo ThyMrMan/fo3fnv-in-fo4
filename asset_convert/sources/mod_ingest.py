@@ -175,10 +175,6 @@ DATA_DIRS = frozenset({
 TOP_FILE_EXTS = frozenset({'.bsl', '.ckm', '.csv', '.ini', '.modgroups',
                            '.bsa', *PLUGIN_EXTS})
 
-#: Documentation extensions, allowed at a sub-package's top without demoting it.
-DOC_EXTS = frozenset({'.txt', '.rtf', '.htm', '.html', '.doc', '.docx',
-                      '.odt', '.mht', '.pdf', '.css', '.md', '.rst', '.url'})
-
 
 def _is_payload_dir(name: str) -> bool:
     """Whether one path segment names a plain `Data` folder."""
@@ -435,61 +431,6 @@ def _write_manifest(plugin_dir, data):
         json.dump(data, fh, indent=2, sort_keys=True)
 
 
-def _link_or_copy(src, dst):
-    """Hard-link `src` to `dst`, falling back to a copy across volumes.
-
-    One archive can hold several plugins sharing one asset payload (both TWMP
-    archives do). Linking means a 400 MB mod costs 400 MB, not 400 MB per
-    plugin.
-    """
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.exists():
-        dst.unlink()
-    try:
-        os.link(src, dst)
-    except (OSError, NotImplementedError):
-        shutil.copy2(src, dst)
-
-
-ASSET_DIRS = ('meshes', 'textures', 'sound', 'trees', 'misc')
-
-
-def seed_from_export(export_dir, source_name, target, index=None, log=print):
-    """Lay an EXISTING export tree down as the bottom layer of a merge.
-
-    The base game belongs in the stack, not beside it.  Otherwise its own
-    meshes convert without ever seeing the retextures that will win in game --
-    measured on the author's setup, 3257 of 12437 Nehrim meshes exist in no mod
-    and would have been decided against Nehrim's own textures alone.
-
-    Hard-linked, so seeding a multi-GB base costs no disk and takes seconds.
-    """
-    src_root = Path(export_dir) / source_name
-    dst_root = Path(export_dir) / target
-    if not src_root.is_dir():
-        raise IngestError(f'no such export tree: {src_root}')
-    if src_root.resolve() == dst_root.resolve():
-        raise IngestError(f'{source_name} cannot seed itself')
-
-    placed = 0
-    for cat in ASSET_DIRS:
-        base = src_root / cat
-        if not base.is_dir():
-            continue
-        for dirpath, _dirs, files in os.walk(base):
-            for fn in files:
-                full = Path(dirpath) / fn
-                rel = full.relative_to(src_root).as_posix()
-                _link_or_copy(full, archive.safe_join(dst_root, rel))
-                if index is not None:
-                    index['files'][rel.lower()] = source_name
-                placed += 1
-    if index is not None:
-        index['per_source'][source_name] = placed
-    log(f"  Seeded {placed} files from export/{source_name}")
-    return placed
-
-
 def _place_payload(staged_root, plugin_dir, counts, log, index=None,
                    source=None):
     """Route every staged file into `plugin_dir` by asset category.
@@ -692,11 +633,6 @@ def _resolve_members(requested, man):
     return chosen
 
 
-def new_index():
-    """Provenance record for an ordered import; see `_place_payload`."""
-    return {'files': {}, 'overwrites': [], 'per_source': {}}
-
-
 def _registry_entry(man, path, name, key, group_id, group_name, rel,
                     chosen, retained, counts, caps, primary_dir, export_dir):
     """One plugin's `sources.json` entry.
@@ -876,26 +812,6 @@ def ingest(path, export_dir, plugin_members=None, keep_archive=True,
 #  Capabilities — which pipeline steps this mod can actually run
 # ---------------------------------------------------------------------------
 
-# step key -> what has to be present for it to do anything.
-# Keys match gui.STEPS / convert.py's do_* phases.
-#
-# 'extract' is absent deliberately: it pulls assets out of the BSAs sitting in
-# a game Data folder, and an imported mod HAS NO such folder -- ingest already
-# unpacked its BSAs into export/<name>/. Re-running it only prints "already
-# imported, skipping", so it is offered for directory sources only (see
-# `available_steps`).
-STEP_REQUIREMENTS = {
-    'export':     ('plugin',),
-    'import_':    ('plugin',),
-    'scripts':    ('plugin',),
-    'meshes':     ('meshes', 'textures'),
-    'speedtrees': ('trees',),
-    'creatures':  ('plugin',),
-    'sounds':     ('sound',),
-    'pack':       (),
-    'pack_zip':   (),
-}
-
 
 def _count_tree(plugin_dir) -> dict:
     """{category: file count} for a finished export/<name>/ tree."""
@@ -923,41 +839,6 @@ def capabilities_for(plugin_dir, has_plugin=True) -> dict:
         d = plugin_dir / cat
         caps[cat] = bool(d.is_dir() and any(d.rglob('*')))
     return caps
-
-
-def available_steps(capabilities) -> set:
-    """Step keys runnable for an IMPORTED MOD with these capabilities.
-
-    Note `extract` is never included: ingest already unpacked this mod's BSAs,
-    so the step would only re-check the cache. Directory sources are not gated
-    at all -- their BSAs really do need extracting.
-    """
-    caps = capabilities or {}
-    out = set()
-    for step, needs in STEP_REQUIREMENTS.items():
-        if not needs or any(caps.get(n) for n in needs):
-            out.add(step)
-    return out
-
-
-def known_subpackages(plugin, export_dir) -> list:
-    """Every BAIN sub-package `plugin`'s source offers, backfilling the entry.
-
-    A missing answer is COMPUTED and written back, so a mod imported before
-    sub-packages existed still lists them. Raises `IngestError` when the
-    source is gone, never an empty list.
-    See: docs/commentary/asset_convert_mod_ingest.md#payload-roots
-    """
-    export_dir = Path(export_dir)
-    entry = source_registry.get(export_dir, plugin) or {}
-    if entry.get('subpackages_all') is not None:
-        return entry['subpackages_all']
-    found = inspect(_reimport_source(export_dir, plugin, entry)).all_subpackages
-    entry['subpackages_all'] = found
-    if entry.get('subpackages') is None:
-        entry['subpackages'] = entry.get('payload_root') or found
-    source_registry.put(export_dir, plugin, entry)
-    return found
 
 
 def _reimport_source(export_dir, plugin, entry):

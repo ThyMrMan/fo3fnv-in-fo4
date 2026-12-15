@@ -24,14 +24,18 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.condition_forms import condition_forms
 from fo4_import.spike.controls import fo4_controls
 from fo4_import.spike.music import music_of
+from fo4_import.spike.npcs import reserved_actor
 from fo4_import.spike.quest import QVAR_SITE, objective_key
 from fo4_import.spike.readables import Readables
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.say_topics import blocker, conditions_of, conditions_under, never_true, settled_by
 from script_convert.quest_var_mirrors import PREFIX as QVAR_PREFIX
+from script_convert.player_health_fallout4 import HEALTH_GAP
+from fo4_import.spike.combat_feel import PlayerRules
 from fo4_import.spike.script import base_forms, declared_properties, fill, prefix
 from fo4_import.spike.script_effects import ScriptEffects
+from fo4_import.spike import weathers
 from fo4_import.spike.type_tests import BIPED_SLOT_PREFIX, CREATURE_TYPE_PREFIX
 from fo4_import.pipeline.converters import base_records
 from fo4_import.pipeline.export_index import export_records
@@ -41,9 +45,10 @@ from tes5_import.record_types.crime_falloutnv import CRIME_LIST_EDID, ENEMY_LIST
 from fo4_import.spike.standings import crime_list_id
 from fo4_import.spike.script_use_weapon import use_weapon_package
 from script_convert.constants import (FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_POSE_PREFIX,
-                                      FALLOUT4_SCREEN_PREFIX, FALLOUT4_SWAP_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_USE_WEAPON_PREFIX,
+                                      FALLOUT4_SCREEN_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_SWAP_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_USE_WEAPON_PREFIX,
                                       FALLOUT4_WALK_PREFIX, TALKING_LISTS_PROPERTY, papyrus_script_name,
-                                      source_name)
+                                      source_names)
+from script_convert.topic_lookup import TopicForm
 
 #: The player reference, which converted scripts name `Player`.
 PLAYER = ('Player', 0x14)
@@ -81,10 +86,11 @@ PREFIXED_MAKERS = {('MatSwap', FALLOUT4_SWAP_PREFIX): '_swap', ('Armor', FALLOUT
                    ('ObjectReference', FALLOUT4_POSE_PREFIX): '_pose', ('Keyword', FAMILY_PREFIX): '_family',
                    ('Keyword', CREATURE_TYPE_PREFIX): '_type_keyword', ('Keyword', BIPED_SLOT_PREFIX): '_type_keyword',
                    ('Package', FALLOUT4_USE_WEAPON_PREFIX): '_use_weapon',
-                   ('MagicEffect', FALLOUT4_EFFECT_PREFIX): '_consumed_effect'}
+                   ('MagicEffect', FALLOUT4_EFFECT_PREFIX): '_consumed_effect',
+                   ('Form', FALLOUT4_SOUND_PREFIX): '_sound_marker'}
 #: Papyrus type -> the ObjectScripts method making a property of that type by its name.
 TYPED_MAKERS = {'GlobalVariable': '_global_form', 'FormList': '_list_form', 'Spell': '_spell_form',
-                'ActorBase': 'actor_base', 'MusicType': '_music_type'}
+                'ActorBase': 'actor_base', 'MusicType': '_music_type', 'Weather': '_weather'}
 
 
 class NameMap(dict):
@@ -120,6 +126,11 @@ def _is_reference_type(kind: str) -> bool:
     return kind in ('Actor', 'ObjectReference') or kind.lower().startswith(prefix().lower())
 
 
+def _first(names: tuple, find) -> 'int | None':
+    """The first form `find` gives for one of `names`; None."""
+    return next(filter(None, map(find, names)), None)
+
+
 def _kept(_cond: dict) -> None:
     """No test settled up front: each converts or blocks."""
     return None
@@ -142,7 +153,7 @@ class ObjectScripts:
         self.quest_ids = {r['EditorID'].lower(): r['FormID'] for r in export_records(export_dir, 'QUST')
                           if r.get('EditorID')}
         self.export_dir, self.actor_bases, self.base_names, self.unique_actors = export_dir, None, None, {}
-        self.speech_needs, self.explosion_names = None, None
+        self.speech_needs, self.explosion_names, self.pending_actors = None, None, {}
 
     def name(self, scpt: int) -> 'str | None':
         """The converted script of FNV script `scpt`; None when it was not converted."""
@@ -154,19 +165,27 @@ class ObjectScripts:
 
         A `TES4Talk_<topic>` scene (TALK_PREFIXES) gets its FormID here, kept in `talks` for the conversation builder;
         material swaps, imagespace modifiers and poses are made on demand (_made). A name matches the build's
-        forms ignoring case (SunnyREF is the reference SunnyRef) and under a renamed word's source (source_name).
+        forms ignoring case (SunnyREF is the reference SunnyRef) and under a renamed word's source (source_names).
+        A topic is a TopicForm.
         """
         declared = [(kind, prop) for kind, prop in declared_properties(
             (self.dir / f'{script}.psc').read_text(encoding='utf-8')) if only is None or prop in only]
         messages = {prop: self.message(prop) for kind, prop in declared if kind == 'Message' and prop in self.messages}
         props = fill(declared, {**self.forms, 'Message': messages}, self.helper_index)
         talks = {prop: self.talk(prop) for kind, prop in declared if kind == 'Scene' and prop.startswith(TALK_PREFIXES)}
-        made, named = {prop: self._made(kind, prop) for kind, prop in declared}, self.named_lower()
-        keys = {prop: source_name(prop, fallout4=True).lower() for _, prop in declared}
-        placed = {prop: self.unique_actors[keys[prop]] for kind, prop in declared
-                  if keys[prop] in self.unique_actors and _is_reference_type(kind)}
-        return {**props, **talks, **{p: f for p, f in made.items() if f},
-                **{prop: named[keys[prop]] for _, prop in declared if keys[prop] in named}, **placed}
+        names = {prop: source_names(prop, fallout4=True) for _, prop in declared}
+        made = {prop: _first(names[prop], lambda name, kind=kind: self._made(kind, name)) for kind, prop in declared}
+        named = {prop: _first(names[prop], lambda name: self.named_lower().get(name.lower())) for _, prop in declared}
+        placed = {prop: _first(names[prop], lambda name: self.unique_actors.get(name.lower()))
+                  for kind, prop in declared if _is_reference_type(kind)}
+        filled = {**props, **talks, **{p: f for found in (made, named, placed) for p, f in found.items() if f}}
+        topics = {prop for kind, prop in declared if kind == 'Topic'}
+        return {p: TopicForm(f, self._owner(f)) if p in topics else f for p, f in filled.items()}
+
+    def _owner(self, fid: int) -> str:
+        """The name of the plugin that owns `fid`: a master's, else the build's."""
+        masters = self.builder.writer.masters
+        return masters[fid >> 24] if fid >> 24 < len(masters) else self.builder.plugin_file
 
     def named_lower(self) -> dict:
         """`named` keyed by lower-case name (NameMap.lower; read only)."""
@@ -185,6 +204,10 @@ class ObjectScripts:
         item = self.builder.items.by_name(prop) if kind in ITEM_TYPES or kind == 'Form' else None
         return item or (self._base(prop) if kind in BASE_TYPES else None) or (
             self._explosion(prop) if kind in EXPLOSION_TYPES else None)
+
+    def _weather(self, prop: str) -> 'int | None':
+        """The FO4 weather of the FNV weather named `prop` (weathers.named)."""
+        return weathers.named(self.builder, prop)
 
     def _explosion(self, prop: str) -> 'int | None':
         """The FO4 explosion for the FNV explosion named `prop` (any case): Destruction.explosion's stand-in copy.
@@ -223,7 +246,7 @@ class ObjectScripts:
 
     def _music_type(self, prop: str) -> 'int | None':
         """The music type a script's PlayMusic plays (music.Music.played)."""
-        return music_of(self.builder).played(source_name(prop, fallout4=True))
+        return music_of(self.builder).played(prop)
 
     def _use_weapon(self, prop: str) -> int:
         """A `TES4UseWeapon_` script UseWeapon package (script_use_weapon)."""
@@ -233,6 +256,11 @@ class ObjectScripts:
         """A `TES4Effect_` FO4 effect of a consumable (Effects.named)."""
         consumables = getattr(self.builder, 'consumables', None)
         return consumables and consumables.effects.named(prop[len(FALLOUT4_EFFECT_PREFIX):])
+
+    def _sound_marker(self, prop: str) -> 'int | None':
+        """The marker of a sound a script places (Sounds.marker_named)."""
+        name = prop[len(FALLOUT4_SOUND_PREFIX):]
+        return _first(source_names(name, fallout4=True), self.builder.sounds.marker_named)
 
     def _pose(self, prop: str) -> 'int | None':
         """A `TES4Pose_` player seat (poses.Poses)."""
@@ -248,9 +276,13 @@ class ObjectScripts:
 
     def _global_form(self, prop: str) -> 'int | None':
         """A GlobalVariable property: a dialogue global, a speech challenge threshold (speech_need), a quest-variable
-        or objective mirror, FNV's, else a tested region's watch global (region_watch)."""
+        or objective mirror, FNV's, else a tested region's watch global (region_watch); the player rules ability's
+        Health (HEALTH_GAP)."""
         if prop.startswith(DIALOGUE_GLOBALS):
             return self.global_(prop)
+        if prop == HEALTH_GAP:
+            return self.globals.get(prop) or self.global_(prop, 'f', PlayerRules(
+                self.builder, self.export_dir, self.builder.combat.settings).health())
         if prop in NEED_GLOBALS:
             return self.speech_need(prop)
         mirror = self.mirror_global(prop) if prop.startswith((QVAR_PREFIX, OBJECTIVE_PREFIX)) else None
@@ -272,7 +304,8 @@ class ObjectScripts:
     def actor_base(self, name: str) -> 'int | None':
         """The FO4 base of FNV NPC or creature `name` (EditorID, any case), made on demand by the people stage's
         maker (Npcs.actor_form: a template actor for a templated creature) as a placed one's (a base a script only
-        names: GetDeadCount on a leveled spawn's base); None when it does not convert or names none yet.
+        names: GetDeadCount on a leveled spawn's base), or before that stage reserved for make_pending; None when it
+        does not convert or names none.
         See: docs/fork/fo4_plugin_layout.md#dlc-script-bases
         """
         if name.lower() in self.named_lower():
@@ -282,8 +315,18 @@ class ObjectScripts:
                                 for r in export_records(self.export_dir, sig) if r.get('EditorID')}
         found, npcs = self.actor_bases.get(name.lower()), getattr(self.builder, 'npcs', None)
         if found and npcs is None:
-            self.builder.counts['ActorBase property filled before the people stage (left None)'] += 1
-        return npcs.actor_form(found) if found and npcs else None
+            self.pending_actors[found] = reserved_actor(self.builder, int(found, 16))
+            return self.pending_actors[found]
+        return npcs.actor_form(found) if found else None
+
+    def make_pending(self) -> None:
+        """Make the actor bases actor_base() reserved; count those that do not convert (their properties are cleared
+        with the dangling ones).
+        See: docs/fork/fo4_plugin_layout.md#dlc-script-bases
+        """
+        for found, reserved in sorted(self.pending_actors.items()):
+            made = self.builder.npcs.actor_form(found) == reserved
+            self.builder.counts[f'ActorBase property reserved, {"made" if made else "not made"}'] += 1
 
     def mirror_global(self, name: str) -> 'int | None':
         """A quest-variable or objective mirror global (`TES4QVar_<quest>_<var>`, `TES4Obj<state>_<quest>_<n>`):

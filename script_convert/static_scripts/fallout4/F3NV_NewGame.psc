@@ -25,6 +25,12 @@ Keyword Property AnimArchetypePlayer Auto Const
 Quest Property SleepBonus Auto Const
 {Fallout 4's PlayerSleepQuest, whose Well Rested (PlayerSleepScript) the source game's own bed script gives instead; stopped once the source game is under way, which ends its sleep registration.
 See: docs/reference/fallout_sleep_wait_travel.md#well-rested}
+GlobalVariable Property Hardcore Auto Const
+{FNV's Hardcore global (none in Fallout 3): a sleep that runs its course mends Health and every limb in full only while it is off.
+See: docs/reference/fallout_sleep_wait_travel.md#sleep-heal}
+ActorValue Property Health Auto Const
+ActorValue[] Property Limbs Auto Const
+{The limb conditions that sleep mends.}
 ImageSpaceModifier Property CharGenCameraImod Auto Const
 ImageSpaceModifier Property CharGenMirrorImod Auto Const
 {MQ101 stage 0's mirror camera effects: the camera one holds until removed (as MQ101PlayerScript removes it).}
@@ -58,6 +64,25 @@ Keyword[] Property WeaponAnims Auto Const
 {FNV's weapon animation type keywords, in FNV's order (hand to hand, one-hand melee, two-hand melee, then the rest).}
 Float Property FleeBoostRadius = -1.0 Auto Const
 {fCombatFleeBoostConfidenceTargetRadius: a fleeing actor whose target is this near steps a confidence tier up; below 0 (unset), FO4's flee rule stays.}
+Float Property VatsMaxChance = -1.0 Auto Const
+{fVATSMaxChance / 100: the V.A.T.S. hit chance cap before perks; below 0 (unset), FO4's V.A.T.S. chance stays.}
+Float Property VatsStealthMult = 1.0 Auto Const
+{fVATSStealthMult: a cloaked target's V.A.T.S. hit chance multiplier.}
+ActorValue Property Invisibility Auto Const
+{FO4's Invisibility, which its Chameleon and Invisibility effects both raise: a cloaked target's.}
+ActorValue Property VatsSeesCloaked Auto Const
+{Raised on the player by FNV's Enhanced Sensors (perk entry 0x45): no cloak multiplier.}
+ActorValue Property LockpickSkill Auto Const
+{The source game's Lockpick, Science and Sneak, which its lock, terminal and pickpocket rules read (F3NV_Locks.SetRules).}
+ActorValue Property ScienceSkill Auto Const
+ActorValue Property SneakSkill Auto Const
+Float Property PinBonus = 0.0 Auto Const
+{fLockpickBonusHealth: the seconds a bobby pin lasts per point of Lockpick (none in Fallout 3).}
+Bool Property HackKarma = False Auto Const
+{Fallout 3: starting to hack an owned terminal costs karma.}
+Float[] Property PickLockXP Auto Const
+{iXPRewardPickLock* and iXPRewardHackComputer*, Very Easy to Very Hard.}
+Float[] Property HackXP Auto Const
 Spell Property PlayerRules Auto Const
 {The source game's base health and run speed against Fallout 4's, as an ability.}
 Spell Property AttackSpeed Auto Const
@@ -79,6 +104,7 @@ Event OnQuestInit()
   TracePlayerHits(Game.GetPlayer())
   GivePerks(Game.GetPlayer())
   RegisterForRemoteEvent(Game.GetPlayer(), "OnPlayerLoadGame")
+  RegisterForPlayerSleep()
   If StartQuest.IsRunning() || StartQuest.IsCompleted() || MQ101.IsCompleted() || MQ101.GetStageDone(10)
     Return
   EndIf
@@ -215,16 +241,37 @@ EndFunction
 Event Actor.OnPlayerLoadGame(Actor akSender)
   TracePlayerHits(akSender)
   GivePerks(akSender)
+  RegisterForPlayerSleep()
   If StartQuest.IsRunning() || StartQuest.IsCompleted()
     akSender.ChangeAnimArchetype(AnimArchetypePlayer)
     SleepBonus.Stop()
   EndIf
 EndEvent
 
+Event OnPlayerSleepStop(Bool abInterrupted, ObjectReference akBed)
+  {The source game's end of sleep: outside Hardcore, a sleep not cut short mends Health and every limb in full.}
+  If abInterrupted || !Health || Hardcore && Hardcore.GetValue() != 0.0
+    Return
+  EndIf
+  Actor player = Game.GetPlayer()
+  player.RestoreValue(Health, 1000000.0)
+  Int i = 0
+  While Limbs && i < Limbs.Length
+    player.RestoreValue(Limbs[i], 1000000.0)
+    i += 1
+  EndWhile
+EndEvent
+
 Function GivePerks(Actor akPlayer)
-  {The player's always-on perks (SkillGates, CombatRules) and ability (PlayerRules), given when this quest starts and on every load, so a save from before a perk existed gets it; and the source game's damage and flee rules handed to the F3NV plugin, which forgets them each session; then the level cap (SetLevelCap).}
+  {The player's always-on perks (SkillGates, CombatRules) and ability (PlayerRules), given when this quest starts and on every load, so a save from before a perk existed gets it; and the source game's damage, flee, V.A.T.S. and lock rules handed to the F3NV plugin, which forgets them each session; then the level cap (SetLevelCap).}
   If FleeBoostRadius >= 0.0 && F4SE.GetPluginVersion("F3NV") >= 6
     F3NV_Combat.SetFleeRules(FleeBoostRadius)
+  EndIf
+  If VatsMaxChance >= 0.0 && F4SE.GetPluginVersion("F3NV") >= 7
+    F3NV_Combat.SetVatsRules(VatsMaxChance, VatsStealthMult, Invisibility, VatsSeesCloaked)
+  EndIf
+  If LockpickSkill && F4SE.GetPluginVersion("F3NV") >= 16
+    F3NV_Locks.SetRules(LockpickSkill, ScienceSkill, SneakSkill, PinBonus, HackKarma, PickLockXP, HackXP)
   EndIf
   If DamageThreshold
     F3NV_Damage.SetRules(MinDamage, MaxResist, DamageResist, DamageThreshold, EnergyResist)

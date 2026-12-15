@@ -71,18 +71,31 @@ def _types(rec: dict) -> dict:
     return {name: declared.get(name, 'Int') for name in names}
 
 
-def find_adds(by_type: dict, xref=None) -> tuple:
-    """(CALLS, OWNED) of every cross-script increment whose owner (a quest, or a placed reference `xref` knows)
-    has a script declaring the variable."""
-    owners, variables = _owners(by_type, xref)
-    calls, owned = {}, {}
+def find_adds(by_type: dict, xref=None, chain: dict = None) -> tuple:
+    """(CALLS, OWNED): CALLS the cross-script increments in `by_type` whose owner (a quest, or a placed reference
+    `xref` knows) has a script declaring the variable; OWNED each script's variables that an increment in `chain`
+    (`by_type` after its masters; default `by_type`) adds to, so a plugin's copy of a master's script keeps the
+    adders the master's lines call.
+    See: docs/fork/fo4_pipeline.md#atomic-adds
+    """
+    calls = _increments(by_type, *_owners(by_type, xref))
+    owners, variables = _owners(chain or by_type, xref)
+    owned = {}
+    for owner, var in _increments(chain or by_type, owners, variables):
+        owned.setdefault(owners[owner], set()).add(var)
+    return calls, {k: sorted(v) for k, v in owned.items()}
+
+
+def _increments(by_type: dict, owners: dict, variables: dict) -> dict:
+    """{(owner lower, variable lower): Papyrus type} of the increments in `by_type`'s scripts whose owner's script
+    (`owners`) declares the variable (`variables`)."""
+    found = {}
     for text in _sources(by_type):
         for owner, var in _INCREMENT.findall(text):
             script = owners.get(owner.lower())
             if script and var.lower() in variables.get(script, ()):
-                calls[owner.lower(), var.lower()] = variables[script][var.lower()]
-                owned.setdefault(script, set()).add(var.lower())
-    return calls, {k: sorted(v) for k, v in owned.items()}
+                found[owner.lower(), var.lower()] = variables[script][var.lower()]
+    return found
 
 
 def rewritten(line: str, target: str) -> 'str | None':
@@ -109,8 +122,8 @@ def adders(conv, mirrors: dict) -> list:
                 f'  {var} = {SUM}', value_line(var)]
         mirror = mirrors.get((edid, var))
         if mirror:
-            conv.sc.property_refs.setdefault(mirror, 'GlobalVariable')
-            out.append(f'  {global_line(mirror, SUM)}')
+            conv.sc.property_refs.setdefault(mirror.name, 'GlobalVariable')
+            out.append(f'  {global_line(*mirror, SUM)}')
         out += [f'  Return {SUM}', 'EndFunction', '']
     return out
 

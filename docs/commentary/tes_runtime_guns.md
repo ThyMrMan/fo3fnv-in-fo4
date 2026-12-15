@@ -1,6 +1,6 @@
 # FalloutRuntime: the gun shot
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (FalloutRuntime, the runtime for FNV guns in Skyrim), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `tes_runtime/fallout/fire.cpp`, `tes_runtime/fallout/guns.cpp`,
 `asset_convert/havok/gun_graph_falloutnv.py` (`fire_triggers`,
@@ -96,73 +96,6 @@ graph of the actor (first and third person) on each shot, on the draw, and
 reset on `TES4GunReloadEnd`
 (docs/commentary/asset_convert_falloutnv.md#fire-transitions-are-instant).
 
-## <a id="shot-event-name"></a>The shot trigger must be an engine event name
-
-The first builds compared the wrong field: `BSAnimationGraphEvent` is
-`{tag +0, holder +8, payload +0x10}` (Actor::ProcessEvent, GOG 0x645160,
-reads `[rdx+8]` as the holder and falls back to the sink's actor when it
-is null), and the hook read +8 as the tag, so no event ever matched and
-the "event seen" log printed the actor's vtable bytes. The trigger stays
-`arrowRelease`: the hook consumes it for a gun holder (fires, returns
-without calling the engine's handler), which also suppresses the
-`reloadStart` the crossbow release handler raises after every shot, the
-cause of a reload animation after each click. Bows and crossbows pass
-through. The synthetic zoom event the DLL hands the engine uses the same
-layout.
-
-## <a id="bash-and-reload-events"></a>Bash and reload events the root already routes
-
-Measured on the patched `1HM_Behavior` with `behavior_dump.py`: the
-vanilla root has `bashStart -> BashState if iRightHandType == 7 || 12`,
-and, for the player, `bashStart -> BashState if IsNPC == 0 &&
-iLeftHandType != 7 && != 12`. `GetHandAnimType` answers 13 for either
-hand of a gun, so on `bashStart`/`bashPowerStart` transitions the
-widening rewrites only the `!=` tests (the left-hand exclusion gains
-`!= 13`) and leaves the `== 12` tests alone: right-click (block, which is
-bash for a ranged weapon) neither bashes nor matches the crossbow. The
-same dump showed `reloadStart -> CrossBow_Reload` with
-`FLAG_DISABLE_CONDITION`: the engine raises `reloadStart` when ammo is
-equipped on a drawn crossbow, so equipping rounds (the DLL's own swap
-included) played the crossbow reload. The root now enters a second gun
-state, the attack machine started at Reload, on `reloadStart` and on
-`TES4GunReloadRequest` (hand type 13, magazine not full), and
-`gate_transitions` gives the vanilla `reloadStart` transitions
-`iRightHandType != 13`, since with a full magazine the gun transition
-declines and the unconditioned vanilla one would still fire.
-
-The widening also wrote `\&\&` into every `!= 12` condition it touched
-(`re.sub` keeps an unknown `\&` escape literally), leaving the player's
-`blockStart`/`bashStart` conditions unparsable since the first gun build;
-the replacement is plain `&&` now.
-
-## <a id="own-the-click"></a>The click is the DLL's: no engine attack action reaches a gun
-
-The crossbow path kept failing one piece at a time (the interrupt below,
-then an attack state of 8 through 123 of the user's clicks, because the
-state that clears it belongs to the bow draw sequence a gun never plays,
-and it blocks sheathing until the engine times it out). So the gun no
-longer takes part in it. The action dispatcher hook swallows, for a gun
-holder, the attack press (`crossbowAttackStart`), the release
-(`attackRelease`), the bash (`bashStart`/`bashPowerStart`) and the
-interrupt (`bowEnd`), and turns the press and release into the graph's
-own `TES4GunFire` / `TES4GunFireRelease`, sent with `NotifyAnimationGraph`
-on the main thread inside the same call. The engine's attack state is
-never written for a gun; the shot stays a clip trigger the sink hook
-consumes; `bBowDrawn`, the attack-window initiate flags and the crossbow
-attack-data entry are gone. Zoom is a variable, not an event: the DLL
-writes `iGunZoom` on the actor's `BShkbAnimationGraph` (found as
-`graph_vars.py` finds it: process +8 -> middle-high +0x1a8 -> manager
-+0x40 small array, graph +0x208 unused here) with the same
-`SetVariableInt` the hand-type routing already calls, and every aim pose
-is an `hkbManualSelectorGenerator` bound to it, which a bound selector
-switches live where an event into an inactive nested machine is refused
-(the log showed every zoom event refused). The camera does what the
-console `fov` command does (GOG 0x32ed80): `PlayerCamera` (id 400802)
-+0x13c / +0x140, the render-state setter (id 106461) and its recompute
-(id 105655), plus the two cached defaults (ids 388785 / 388788), with the
-gun's FOV multiplier on the values saved at zoom start and restored at
-stop.
-
 ## <a id="bow-drawn"></a>The button release: bBowDrawn (superseded)
 
 Traced live (`trace:` lines in FalloutRuntime.log): every engine-dispatched
@@ -178,34 +111,6 @@ every click fired and the release resolved to `attackRelease`. The gun
 ready machine now asserts `bBowDrawn = 1` every frame
 (`hkbEvaluateExpressionModifier`), the same contract the loaded crossbow
 keeps.
-
-## <a id="hud"></a>The HUD magazine
-
-Skyrim's HUD shows only the spare count: `HUDMenu::ProcessMessage`
-(id 51612) answers its HUD-data message type 8 by invoking the Scaleform
-`ShowArrowCount(count, show, text)` with a number from the message's
-+0x44, a bool from +0x40 and a string from +0x18 (empty by default). The
-DLL patches that one Invoke call (found by the `lea r9, ShowArrowCount`
-preceding it). A first build filled the text argument with "rounds/size +
-spare": the movie then showed nothing at all, not even the vanilla count
-(what the movie does with a non-empty text is unknown; the Flash source is
-not shipped and the player's HUD movie may be a mod's). The arguments are
-now left as the engine made them and, after the call, while the player
-holds a gun, the counter's text field
-`_root.HUDMovieBaseInstance.ArrowInfoInstance.ArrowCountTextInstance.text`
-is overwritten through `GFxMovieView::SetVariable` (vtable 0x10, GetVariable 0x11, Invoke 0x17, checked against real callers); the view is the first field of the GFxValue ObjectInterface the engine's Invoke wrapper (id 82256) takes as its first argument, not the argument itself (a build that called the wrapper's argument as the view crashed on the first counter update); the
-first call probes that path and its parents with `GetVariable` (0x11) and
-logs `hud: <path> -> found/missing (type N)`, so a HUD movie with another
-layout shows itself in the log. Rounds are the shots since the last reload
-as the DLL counts them (the shot hook increments, `TES4GunReloadEnd` resets),
-the size the gun's DATA Clip Size. A reload changes no ammo count, so the
-fresh magazine shows at the next shot or equip: a re-send of the message
-from a main-thread task with hand-built GFxValues crashed the game on the
-first draw (crash-2026-09-09-21-37-11: Invoke id 82256 +0xe7 jumped to
-null from the DLL's task), so only the engine's own messages are touched.
-Whether the vanilla HUD renders that text argument is not known from any
-sanctioned source; the number stays the spare count so nothing regresses
-if it does not.
 
 ## <a id="quiver"></a>No quiver
 
@@ -249,25 +154,6 @@ event with the converted descriptor's EditorID (`TES4_<edid>_SNDR`) as
 payload. A wrong round is no longer unequipped: leaving it in hand keeps
 the engine's attack button alive, so the dry fire, not silence, answers.
 The reload key answers the same way when no round can be loaded.
-
-## <a id="ammo-natives"></a>Ammo enforcement through the natives
-
-A shot or a reload first runs `EnsureAmmo`: if the current ammo is in the
-gun's list it proceeds; else the first listed round the actor carries
-(`ObjectReference.GetItemCount`) is equipped (`Actor.EquipItem`, silent);
-else the wrong round is unequipped (`Actor.UnequipItem`) so the engine's
-own no-ammo check refuses the attack, and the shot or reload is refused.
-The same check runs on `weaponDraw` and, a frame later, on `reloadStart`
-(the engine's ammo-equipped event), so a wrong round never stays in hand
-long enough for the attack button to start the fire clip.
-The same runs on the `weaponDraw` trigger, so a gun drawn over the wrong
-round swaps it before the first pull. The natives' addresses come from
-their registration sites: each is the `lea r9, fn` (or `lea rax, fn;
-mov [rbx+0x50], rax`) beside the `RegisterFunction("<name>", "Actor", ...)`
-call the name literal cross-references to (`EquipItem` 0x989160,
-`UnequipItem` 0x98c680, `GetItemCount` 0x9ce530, `AddPerk` 0x988870 on
-1.6.659). The reload transitions in the graph carry `iGunShots > 0`, so a
-full magazine ignores the key.
 
 ## <a id="zoom"></a>Iron sights on the zoom key
 

@@ -1,0 +1,37 @@
+# D5 (fo4_found_differences.md): how long an assault's enmity lasts. Fallout 3 and New Vegas keep a crime until
+# iCoolDownTimerSetting (3) calendar days have passed or all its people are dead, then the factions it named calm down;
+# FO4 alone would drop it after one day. See docs/reference/fallout_crime_and_aggression.md#how-long.
+# Time runs at TimeScale 3000 for the waits (55 s is about 46 game hours); `set gamehour` would not move GameDaysPassed.
+# The player waits in Vault 101, away from Megaton, so nobody of the crime dies and ends it early. The add-ons'
+# opening quests are stopped: their "has been loaded" box stopped the clock in every run up to 2026-12-13.
+case crime_cooldown
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+run player.setav health 100000
+run player.additem {Fallout3.esm:0000434F} 1
+run player.additem {Fallout3.esm:00004241} 50
+run player.equipitem {Fallout3.esm:0000434F}
+run player.moveto {Fallout3.esm:00003B46}
+wait 3
+check until 10 {Fallout3.esm:00003B46}.IsInCombat == 0 | D5 Lucas Simms calm first
+check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} | D5 shoot Lucas Simms with the 10mm pistol
+check until 10 GetPCEnemyofFaction {Fallout3.esm:000043F7} == 1 | D5 Megaton's residents turn on the player
+run player.moveto {Fallout3.esm:01D73B}
+ready 120
+run set timescale to 3000
+wait 55
+run set timescale to 30
+check expect GetPCEnemyofFaction {Fallout3.esm:000043F7} == 1 | D5 two days on, Megaton's residents are still hostile
+check expect GetPCEnemyofFaction {Fallout3.esm:0004BB91} == 1 | D5 so is MegatonCrimeFaction
+run set timescale to 3000
+wait 46
+run set timescale to 30
+check until 30 GetPCEnemyofFaction {Fallout3.esm:000043F7} == 0 | D5 after three days Megaton's residents forgive the assault
+check until 30 GetPCEnemyofFaction {Fallout3.esm:0004BB91} == 0 | D5 so does MegatonCrimeFaction
+end

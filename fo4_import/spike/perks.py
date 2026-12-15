@@ -25,8 +25,9 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import AV_AT, DETRIMENTAL, HIDDEN, RECOVER, Effects, effect_pair, fo4_magnitude
 from fo4_import.spike.gun_spread import HIP, RUNNING, WALKING
+from fo4_import.spike.healing_skills import RECOVERED_HEALTH, item_healing
 from fo4_import.spike.say_topics import conditions_of
-from fo4_import.spike.script import PERK, QUEST, prefix
+from fo4_import.spike.script import PERK, QUEST, prefix, record_name
 from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
 from fo4_import.spike.weapon_skills import SPREAD_TABS, not_fixed
@@ -53,12 +54,14 @@ CALCULATE_DAMAGE = 0
 VENDOR_TABS = {17: 1}
 #: FNV DT perks on the attacker (58), whose function 1 is Subtract Value; FO4 Add Value; FNV Subtract Value.
 IGNORED_DT, ADD_VALUE, SUBTRACT_VALUE = 58, 2, 1
+#: The helper actor value Enhanced Sensors (entry 69) sets, which F3NV's V.A.T.S. rule reads (fallout_vats.md).
+SEES_CLOAKED = 'VatsSeesCloaked'
 #: FNV entry point on a stat -> (FO4 actor value, name or FormID; FO4 units per 1.0 of an FNV multiplier).
 STAT_ENTRIES = {37: (0x2D3, 1.0), 39: (0x2D8, 6.0), 42: ('SpeedMult', 100.0), 44: (0x2E9, -100.0),
                 43: ('WeaponSpeedMult', 1.0), 51: ('FastTravelOverEncumbered', 1.0), 56: ('DamageThreshold', 1.0),
-                10: ('SkillPointsBonus', 1.0), 22: ('CarryWeight', 1.0)}
-#: Stat entries whose FNV function is Set Value (Long Haul); those taking only Add Value (Educated, Hoarder).
-SET_STATS, ADD_STATS = frozenset({51}), frozenset({10, 22})
+                10: ('SkillPointsBonus', 1.0), 22: ('CarryWeight', 1.0), 69: (SEES_CLOAKED, 1.0)}
+#: Stat entries whose FNV function is Set Value (Long Haul, Enhanced Sensors); only Add Value (Educated, Hoarder).
+SET_STATS, ADD_STATS = frozenset({51, 69}), frozenset({10, 22})
 #: FNV entry point -> (Fallout4.esm perk, its entry point) whose effect does the same in FO4.
 VANILLA_EFFECTS = {20: ('Hacker04', 127), 29: ('IronFist05', 155), 33: ('ConcentratedFire01', 109),
                    35: ('GrimReaperSprint01', 107)}
@@ -206,9 +209,10 @@ class Perks:
         """{FNV perk EditorID: first-rank FO4 perk}, for scripts' Perk properties."""
         return {r['EditorID']: self.ids[int(r['FormID'], 16)][0] for r in self.records if r.get('EditorID')}
 
-    def write(self, form_map: dict, script_vars: dict, gate_extras: bytes = b'') -> None:
+    def write(self, form_map: dict, script_vars: dict, gate_extras: bytes = b'', gate_vmad: bytes = b'') -> None:
         """Write every perk's rank records; their conditions see `form_map` and `script_vars` (conditions_of). The
-        skill gates perk also carries `gate_extras` (leveling's, entry ids from GATE_ENTRIES)."""
+        skill gates perk also carries `gate_extras` (lock_rules' and leveling's, entry ids from GATE_ENTRIES) and
+        `gate_vmad` (its Force Lock script's)."""
         self.forms, self.script_vars = form_map, script_vars
         for rec in self.records:
             ids = self.ids[int(rec['FormID'], 16)]
@@ -231,7 +235,7 @@ class Perks:
             if teammates:
                 self._companion_perk(rec, ids[0], teammates)
         self.builder.writer.add_record('PERK', pack_perk(self.gates, (GATES_EDID, '', ''), b'', GATES_DATA, 0,
-                                                         gate_effects(self.helper_index) + gate_extras))
+                                                         gate_effects(self.helper_index) + gate_extras, gate_vmad))
         for fnv in sorted(self.pending):
             self._ability(fnv, b'', '') or self._empty(fnv)
 
@@ -345,7 +349,7 @@ class Perks:
         value = struct.unpack('<f', bytes.fromhex(rec[f'{key}.Value']))[0]
         magnitude = STAT_ENTRIES[ep][1] * (value - 1.0) if function == MULTIPLY else value
         magnitude += 1.0 if companion and ep == ATTACK_SPEED else 0.0
-        effects = [self._vanilla_raise(name) if isinstance(name, int) else self.raising(name) for name in names]
+        effects = [self.vanilla_raise(name) if isinstance(name, int) else self.raising(name) for name in names]
         if not all(effects):
             self.builder.counts['perk effect left out (stat entry: no FO4 effect)'] += 1
             return None
@@ -356,13 +360,13 @@ class Perks:
         self.builder.counts['SPEL (perk stat ability)'] += 1
         return fid
 
-    def _vanilla_raise(self, fo4_av: int) -> 'int | None':
+    def vanilla_raise(self, fo4_av: int) -> 'int | None':
         """Fallout4.esm's effect raising AV form `fo4_av` (recovering first), or None."""
         return self.constants.get((fo4_av, False, True)) or self.constants.get((fo4_av, False, False))
 
     def raising(self, name: str) -> int:
         """The effect raising actor value `name`: vanilla's, else a RAISE copy."""
-        return (self._vanilla_raise(actor_value_form(name, self.helper_index))
+        return (self.vanilla_raise(actor_value_form(name, self.helper_index))
                 or self.effects.copy(RAISE, name, 'copy', f'{RAISE} {name}', f'FNV_{RAISE}_{name}'))
 
     def _entry_point(self, rec: dict, key: str) -> 'tuple | None':
@@ -401,9 +405,17 @@ class Perks:
         params = self._params(rec, key, value_type, value)
         if params is None:
             return None
-        made = (bytes([fo4, function, count]), tabs, params)
+        return self._with_copies(ep, (bytes([fo4, function, count]), tabs, params))
+
+    def _with_copies(self, ep: int, made: tuple) -> 'tuple | list':
+        """`made` (DATA, tabs, parameters) of FNV entry point `ep`, and its copies: on AFTER_THRESHOLD for an FNV
+        damage perk's, on Mod Spell Magnitude for Mod Recovered Health's item part (item_healing).
+        See: docs/fork/fo4_combat_feel.md#better-healing
+        """
         after = ep == CALCULATE_DAMAGE and self.after_threshold
-        return [made, (bytes([AFTER_THRESHOLD]) + made[0][1:], tabs, params)] if after else made
+        extra = [(bytes([AFTER_THRESHOLD]) + made[0][1:], *made[1:])] if after else []
+        extra += [item_healing(self.builder.type_keywords, made)] if ep == RECOVERED_HEALTH else []
+        return [made, *extra] if extra else made
 
     def _params(self, rec: dict, key: str, value_type: int, value: bytes) -> 'list | None':
         """EPFT then the parameters of FNV perk `rec`'s effect `key`: its float(s); FO4's leveled list for FNV's; an
@@ -429,7 +441,7 @@ class Perks:
 
     def _fragments(self, rec: dict) -> 'str | None':
         """FNV perk `rec`'s converted activate script; None when there is none."""
-        scripts, name = self.builder.scripts, prefix(PERK) + rec['FormID'].upper()
+        scripts, name = self.builder.scripts, record_name(PERK, rec['FormID'])
         return name if scripts.dir and (scripts.dir / f'{name}.psc').exists() else None
 
     def _vmad(self, rec: dict) -> bytes:

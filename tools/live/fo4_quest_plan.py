@@ -22,7 +22,9 @@ from types import SimpleNamespace
 
 from tes5_import.base.tes5_reader import records, subrecords, zstr
 from tes5_import.base.text_reader import get_str, parse_export_file
+from tools.live.fo4_need_states import held_state
 from tools.live.fo4_quest_routes import Routes
+from tools.live.fo4_route_gates import Gates
 from tools.live.fo4_setter_needs import COUNTED, ELSEIF, ENDIF, IF, NUMBER_SET, Needs
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
 from tools.validate.preflight.quest_progression import reached_stages, source_live
@@ -156,11 +158,11 @@ def script_fields(site, source, texts: dict, lengths: dict) -> dict:
 
 
 def setter(site, source, texts: dict, live, routes, depth: int = DEPTH, lengths: 'dict | None' = None,
-           needs: 'Needs | None' = None) -> dict:
+           needs: 'Needs | None' = None, gates: 'Gates | None' = None) -> dict:
     """One source setter as plan data: its kind, where it sits, its line, whether its container runs, what it
-    needs that the sweep cannot give (`needs`, when any), and for a line or an object script how a player makes it
-    run (`routes`, fo4_quest_routes), with what it waits on (prerequisites()) while `depth` lasts; `lengths`
-    (timer_lengths()) times a timer."""
+    needs that the sweep cannot give (`needs`, when any), for a line or an object script how a player makes it
+    run (`routes`), with what it waits on (prerequisites()) while `depth` lasts, and what its lines or script
+    branch test that the console can set (`gates`, when any); `lengths` (timer_lengths()) times a timer."""
     lengths = {} if lengths is None else lengths
     entry = {'kind': site.kind, 'line': site.raw, 'live': bool(live(site))}
     unmet = needs.of(site) if needs else []
@@ -177,9 +179,26 @@ def setter(site, source, texts: dict, live, routes, depth: int = DEPTH, lengths:
     if entry['kind'] == 'object script':
         entry['route'] = routes.script(site.owner, site.part)
     if 'route' in entry:
-        prerequisites(entry, lambda sites: [setter(s, source, texts, live, routes, depth - 1, lengths, needs)
+        prerequisites(entry, lambda sites: [setter(s, source, texts, live, routes, depth - 1, lengths, needs, gates)
                                             for s in sites], source, depth)
-    return entry
+        for need in entry['route'].get('needs', ()):
+            need.update(need_facts(need['need'], source, texts, needs))
+    tests = gates.of(site, (entry.get('route') or {}).get('path', ())) if gates else []
+    return entry | ({'gates': tests} if tests else {})
+
+
+def need_facts(need: str, source, texts: dict, needs: 'Needs | None') -> dict:
+    """What else the plan says of a variable `need` (need_text()): the player's state its quest script holds it by
+    (`held`, held_state()) and the stages that set it to another number (`moved`); only what there is.
+    See: docs/fork/fo4_test_layers_plan.md#held-states
+    """
+    how, quest, *rest = need.split()
+    if how != VARIABLE:
+        return {}
+    script = next((name for name, owner in source.quest_script_of.items() if owner == quest.lower()), '')
+    held = held_state(texts.get(script, ''), rest[0], float(rest[1]))
+    moved = needs.moved(quest, rest[0], float(rest[1])) if needs else []
+    return ({'held': held} if held else {}) | ({'moved': moved} if moved else {})
 
 
 def prerequisites(entry: dict, plan, source, depth: int) -> None:
@@ -225,7 +244,7 @@ def build_plan(export_dir: Path, built: 'dict | None') -> dict:
     source = SourceGame(str(export_dir))
     reached, live = source_reached(source)
     texts, routes, lengths = script_texts(export_dir), Routes(source, export_dir), timer_lengths(source)
-    needs = Needs(source, texts, Path(export_dir).name)
+    needs, gates = Needs(source, texts, Path(export_dir).name), Gates(source, texts, export_dir)
     by_quest = {}
     for site in [*source.setters, *source.completers]:
         by_quest.setdefault(site.quest.lower(), {}).setdefault(site.stage, []).append(site)
@@ -236,7 +255,7 @@ def build_plan(export_dir: Path, built: 'dict | None') -> dict:
             continue
         entry = quest_entry(edid, stages, sites, reached, built,
                             partial(setter, source=source, texts=texts, live=live, routes=routes, lengths=lengths,
-                                    needs=needs))
+                                    needs=needs, gates=gates))
         entry['start_enabled'] = lower in source.start_enabled
         for stage in entry['stages']:
             stage['ends'] = stage_end(source.stage_flags[(lower, stage['stage'])])

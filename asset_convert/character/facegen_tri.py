@@ -77,7 +77,6 @@ HEADER_SIZE = 0x40
 
 # The one custom-morph slot each engine reserves for head parts.
 OBLIVION_HAIR_MORPH = 'HairMorph'
-SKYRIM_HAIR_MORPH = 'SkinnyMorph'
 
 # i16 quantization headroom.  Deltas are stored as raw*multiplier, so the
 # multiplier must be large enough that max|delta| fits in a signed short.
@@ -290,18 +289,3 @@ def _clamp_i16(value: float) -> int:
     if i < -_I16_MAX - 1:
         return -_I16_MAX - 1
     return i
-
-
-def build_skyrim_hair_tri(vertices, faces, uvs=None, uv_faces=None) -> bytes:
-    """Serialise a Skyrim head-part .tri for already-baked hair geometry.
-
-    Length is baked into `vertices`, so the SkinnyMorph slot the engine reads
-    is emitted with zero deltas -- present and well-formed, deforming nothing.
-    That mirrors vanilla, where SkinnyMorph is a mild build/weight tweak: it
-    moves only 9-36% of vertices with mean |delta| 0.017-0.33, versus
-    Oblivion's HairMorph at 82-100% of vertices and mean 0.38-2.06.
-    """
-    tri = TriFile(list(vertices), list(faces),
-                  list(uvs or []), list(uv_faces or []))
-    tri.morphs[SKYRIM_HAIR_MORPH] = [(0.0, 0.0, 0.0)] * len(tri.vertices)
-    return tri.to_bytes()

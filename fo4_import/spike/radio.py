@@ -19,7 +19,7 @@ outside the Pip-Boy's band (LOUNGE_FREQUENCIES). F3NV_RadioStation names
 the frequency on the base. Everywhere is Ignores Distance Checks, a radius
 a weak signal from where FNV's static begins out to the radius, and a local
 station (Linked Interiors, Current Cell Only) stays in its cell, reaching
-LOCAL_REACH. An FNV
+LOCAL_REACH; a Worldspace one reaches WORLD_REACH in its own worldspace. An FNV
 activator naming a station (RNAM) is a receiver on its frequency. Programs
 are radio_program's.
 
@@ -45,12 +45,18 @@ from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
 #: FNV TACT record flags: Radio Station, and Non-Pipboy (a station only its placed radios play); FNV persistent.
 RADIO_STATION, NON_PIPBOY, PERSISTENT = 0x20000, 0x10000000, 0x400
-#: FNV XRDO broadcast range type Radius; FO4 XRDO flag Ignores Distance Checks.
-RADIUS, IGNORES_DISTANCE = 0, 0x1
+#: FNV XRDO broadcast range types Radius and Worldspace; FO4 XRDO flag Ignores Distance Checks.
+RADIUS, WORLDSPACE, IGNORES_DISTANCE = 0, 2, 0x1
 #: FNV XRDO range types heard only where the station stands: Linked Interiors and Current Cell Only.
 LOCAL = (3, 4)
 #: A local station's reach: the widest radius of Fallout4.esm's interior transmitters that heed distance.
 LOCAL_REACH = 17800.0
+#: A Worldspace station's reach, past the far corner of any worldspace; outside its own, only a way through doors counts.
+WORLD_REACH = 1000000.0
+#: The static % of a Radius station that gives none: both exes' fRadioStaticAtOuterRadiusPct:Audio (0.1).
+OUTER_STATIC = 10.0
+#: How far inside its reach a station without static starts to weaken, as vanilla's 4999 to 5000.
+EDGE = 1.0
 #: Fallout4.esm's transmitter activator each station copies.
 TRANSMITTER = 'RadioTransmitter'
 #: The Pip-Boy band's exe default top, its setting, and the top a past-it station opens (1.0 below vanilla's 117).
@@ -160,13 +166,16 @@ def frequency_of(fnv_station: int, stations: dict, slots: tuple = FREQUENCIES) -
 
 
 def xrdo_data(frequency: float, radio: tuple) -> bytes:
-    """FO4 XRDO of a station reference on `frequency` with FNV `radio` data (radio_data)."""
+    """FO4 XRDO of a station reference on `frequency` with FNV `radio` data (radio_data). The two distances never meet:
+    FO4 gives every listener in reach its weakest signal when they do.
+    See: docs/reference/fallout_radio.md#fo4-signal
+    """
     radius, kind, static, _ = radio
-    if kind in LOCAL:
-        return struct.pack('<3fI', frequency, LOCAL_REACH, LOCAL_REACH, 0)
-    if kind != RADIUS or radius <= 0:
-        return struct.pack('<3fI', frequency, 0.0, 0.0, IGNORES_DISTANCE)
-    return struct.pack('<3fI', frequency, radius * (1.0 - static / 100.0), radius, 0)
+    if kind == RADIUS:
+        return struct.pack('<3fI', frequency, radius * (1.0 - (static or OUTER_STATIC) / 100.0), radius, 0)
+    reach = LOCAL_REACH if kind in LOCAL else WORLD_REACH if kind == WORLDSPACE else 0.0
+    return struct.pack('<3fI', frequency, reach - EDGE, reach, 0) if reach else struct.pack(
+        '<3fI', frequency, 0.0, 0.0, IGNORES_DISTANCE)
 
 
 def _named_stations(rec: dict, stations: dict) -> list:

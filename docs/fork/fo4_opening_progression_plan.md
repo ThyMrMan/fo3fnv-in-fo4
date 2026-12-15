@@ -279,6 +279,40 @@ enabled. Stage 60 needs every student seated, so the G.O.A.T. never started.
 A real player who sits before a student arrives hits this. Not changed: how
 FO3's Find recovers from a taken seat is unconfirmed.
 
+<a id="fo3-cg02-jonas-path"></a>**Harness: no path from the party table to Jonas
+(batch 11b, 2026-12-11).** `cg02_jonas` walks about 3,000 units from the party
+to the Reactor Level. From around (1500, -9830), beside Stanley's seat, the
+player's `PathToReference` moved nothing on all three tries (3180, 2801 and
+3096 units left), with Movement enabled; in batch 9 the first try failed the
+same way and the second, from the same spot, went through. The walk is now
+set aside, and a player not within 450 units is moved to the marker. Open:
+why the path fails from there.
+
+<a id="cg02-failsafe-talk"></a>**Harness: the failsafe's stage 35 left a talk open
+(batch 11c, 2026-12-11).** CG02SCRIPT's failsafe set 35 0.4 s after Stanley's
+greeting opened (`Greetings_Scene1` at 727.56, stage 35 at 727.96). Every
+later step of `cg02_stanley` was skipped at 35, its `closed` too, so the
+menu stayed up. With the player in dialogue our quest passes wait
+(`held: dialogue`, FO3's menu mode), and Dad never started
+`CG02DadToIntercom`; `cg02_intercom` waited 300 s at 35. In the passing run
+(2026-12-08) Dad took that package 6 s after 35 and the intercom talk set
+36 and 38 within 20 s. The choices in `cg02_stanley` and
+`cg02_amata_after_butch` now run while that NPC is in a talk with the player
+(`IsInDialogueWithPlayer`), and `closed` always runs.
+
+<a id="cg04-butch-fights"></a>**Open: Butch joins the radroaches' fight instead
+of greeting (batch 11c, 2026-12-11; [D87](fo4_found_differences.md#d87)).**
+Stage 18 enables the three `CG04ButchRadroach`, whose `OnLoad` starts combat
+on Ellen. On 12-08 Butch's force greet (`CG04ButchWaitForPlayer`) began 2.3 s
+after the trigger, before the first bite on Ellen; on 12-11 the first bite
+came at 1.7 s and Butch drew his weapon at 2.1 s, on a radroach 814 units
+off, and never greeted. FO3's Butch is Assistance 0 (helps nobody),
+Aggression 0, Confidence 4, and ours writes the same AIDT; his
+`CG04ButchFightRoaches` is a Travel gated on stage 22, and no converted
+script starts his combat. `cg04_butch` sets the greet aside after 20 s and
+has the player kill the radroaches (Ellen lives, so stage 30), then stops
+his combat and waits for the greet.
+
 <a id="atrium-path"></a>**Harness: the player's engine path stops at closed
 doors.** `walk` paths the player with `PathToReference`. From the
 apartments, that path never reached the load door to Vault101b (`054285`);
@@ -319,6 +353,21 @@ menu showed no choices for 60 s. A player would kill Mack first, which is
 FO3's intended path (his death only starts the Overseer's calls for help).
 `cg04_overseer` kills both before talking. Any FO3/FNV talk next to a
 hostile has this gap; nothing converts it.
+
+<a id="cg04-overseer-death"></a>**Harness: the player died walking to the
+Overseer (batch 9, 2026-12-10).** Mack's combat starts while the player walks
+up (38), before the case's kills; Chief Hannon's baton landed about three hits
+a second (4 `Hit` traces in 1.4 s) and the player died. Each death reloaded a
+save from before the kills, so the reloads came every 15 s and the next three
+cases walked from the stop box again (the "atrium snap-back"). The case now
+adds 1000 Health for the walk and the talk, as `cg04_exit` does. Open: whether
+Hannon's attack rate matches FO3's.
+
+Taking the 1000 back killed the player too (round 1, 2026-12-13): Hannon had
+landed more than the player's own 180, so `modav health -1000` left less than
+0, the game reloaded a save with Hannon alive, and the checkpoint kept that;
+`cg04_office`, `cg04_terminal` and `cg04_exit` failed behind it. Both cases now
+restore Health first.
 
 <a id="npc-health"></a>**Open: Officer Kendall loses to the ambush
 radroaches.** In `cg04_hall` the three radroaches kill him, so stage 15

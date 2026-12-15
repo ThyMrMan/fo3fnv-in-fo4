@@ -12,6 +12,7 @@ import re
 import struct
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import zip_longest
 from pathlib import Path
 
 from tes5_import.base.text_reader import get_int, get_str, info_result_script, parse_export_file
@@ -45,6 +46,8 @@ COMPLETE = 'complete'
 COMPLETE_QUEST, FAIL_QUEST = 1, 2
 #: A placed reference's record flags: Persistent (loaded wherever the player is), Initially Disabled.
 PERSISTENT, INITIALLY_DISABLED = 0x400, 0x800
+#: XESP flag: the reference is enabled while its parent is disabled.
+OPPOSITE = 1
 #: The pseudo-stage a StartQuest site reaches, so quest starts ride the same graph as stages.
 START = 'start'
 
@@ -84,11 +87,15 @@ PLAYER = (0x14, 0x07)
 _NO_SCRIPT_FILES = frozenset({'REFR', 'ACHR', 'ACRE', 'LAND', 'NAVM', 'NAVI', 'CELL', 'PGRE',
                               'SCPT', 'INFO', 'DIAL'})
 
+#: Record types the player can carry (an OnAdd block runs on them alone).
+CARRIED = ('ALCH', 'AMMO', 'ARMO', 'BOOK', 'CCRD', 'CHIP', 'CMNY', 'IMOD', 'INGR', 'KEYM', 'MISC', 'NOTE', 'WEAP')
+
 #: A `Key=0001ABCD` export line, whose value may be a script's FormID.
 _FID_VALUE = re.compile(rb'^[^=\r\n]+=([0-9A-Fa-f]{8})\r?$', re.M)
-#: A base record's FormID and, before its record ends, its SCRI (the script it runs).
-_SCRIPTED = re.compile(rb'^FormID=([0-9A-Fa-f]{8})\r?$(?:(?!---RECORD_END).)*?^SCRI=([0-9A-Fa-f]{8})\r?$',
-                       re.M | re.S)
+#: A base record's FormID, then its fields when one is SCRI (the script it runs); its FULL.
+_SCRIPTED = re.compile(rb'^FormID=([0-9A-Fa-f]{8})\r?$((?:(?!---RECORD_END).)*?^SCRI=([0-9A-Fa-f]{8})\r?$'
+                       rb'(?:(?!---RECORD_END).)*)', re.M | re.S)
+_FULL = re.compile(rb'^FULL=([^\r\n]+)', re.M)
 
 
 def referenced_fids(export_dir: str) -> set:
@@ -101,12 +108,14 @@ def referenced_fids(export_dir: str) -> set:
 
 
 def script_bases(export_dir: str) -> dict:
-    """{script FormID: [base record FormIDs running it]} over the export's base records (their SCRI)."""
-    out = defaultdict(list)
+    """{script FormID: {base record running it: (record type, name)}} over the export's base records."""
+    out = defaultdict(dict)
     for path in Path(export_dir).glob('*.txt'):
         if path.stem not in _NO_SCRIPT_FILES:
-            for base, script in _SCRIPTED.findall(path.read_bytes()):
-                out[int(script, 16)].append(int(base, 16))
+            for base, fields, script in _SCRIPTED.findall(path.read_bytes()):
+                full = _FULL.search(fields)
+                name = full.group(1).decode('utf-8', 'replace') if full else ''
+                out[int(script, 16)][int(base, 16)] = (path.stem, name)
     return dict(out)
 
 
@@ -244,6 +253,12 @@ def or_groups(conditions: list) -> list:
     return groups + ([current] if current else [])
 
 
+def lone_conditions(info: SourceInfo) -> list:
+    """[(condition, its CTDA bytes)] of `info`'s conditions no OR joins."""
+    rows = [(cond[0], cond, raw) for cond, raw in zip_longest(info.conditions, info.raw, fillvalue=b'')]
+    return [group[0][1:] for group in or_groups(rows) if len(group) == 1]
+
+
 def required_speakers(conditions: list, side: int = SUBJECT):
     """Bases the GetIsID chains on `side` allow, or None for anyone.
 
@@ -292,11 +307,11 @@ def line_needs(info: SourceInfo, quest_fids: dict, variables: dict) -> list:
     objective), `GetQuestVariable == N` as (VARIABLE, quest lower, variable lower, N). `quest_fids` maps a quest's
     FormID to its EditorID; `variables`, (quest lower, index) to the variable's name."""
     found = []
-    for (cond,) in (g for g in or_groups(info.conditions) if len(g) == 1):
+    for cond, raw in lone_conditions(info):
         quest = quest_fids.get(cond[3], '').lower()
         if not quest or cond[2] not in (*OBJECTIVE_TESTS, GET_QUEST_VARIABLE):
             continue
-        second = struct.unpack_from('<I', info.raw[info.conditions.index(cond)] + bytes(24), 16)[0]
+        second = struct.unpack_from('<I', raw + bytes(24), 16)[0]
         if cond[2] in OBJECTIVE_TESTS and _truth(cond):
             found.append((OBJECTIVE_TESTS[cond[2]], quest, second))
         name = variables.get((quest, second), '') if cond[2] == GET_QUEST_VARIABLE and cond[0] >> 5 == 0 else ''
@@ -383,6 +398,14 @@ class SourceGame:
         self.fighting_sites += [Setter(kind, owner, block if kind == 'script' else part, '', 'fighting', raw)
                                 for raw, block in find_fighting(text)]
 
+    def switch(self, ref: int) -> int:
+        """The reference keeping `ref` off at the start: itself, or an enable parent up the chain; 0 for none."""
+        seen = set()
+        while ref and ref not in seen and ref not in self.disabled:
+            seen.add(ref)
+            ref = self.parents.get(ref, 0)
+        return ref if ref in self.disabled else 0
+
     def enablers(self, refs) -> list:
         """The sites enabling one of `refs` (FormIDs); stage holds the ref's EditorID."""
         return [site for site in self.enable_sites if self.ref_ids.get(site.stage) in refs]
@@ -455,9 +478,9 @@ class SourceGame:
 
     def _place(self, rec: dict) -> None:
         """Record placed reference `rec` (REFR, ACHR, ACRE) under its base and its EditorID, whether it starts
-        disabled, its enable parent (`parents`) and where it sits (`places`: world, cell, x, y, persistent)."""
+        disabled, its enable parent unless set opposite to it (`parents`) and where it sits (`places`: world, cell, x, y, persistent)."""
         fid, flags = int(rec['FormID'], 16), get_int(rec, 'RecordFlags')
-        if rec.get('XESP.Reference'):
+        if rec.get('XESP.Reference') and not get_int(rec, 'XESP.Flags') & OPPOSITE:
             self.parents[fid] = int(rec['XESP.Reference'], 16)
         if rec.get('NAME'):
             self.placed[int(rec['NAME'], 16)].append(fid)

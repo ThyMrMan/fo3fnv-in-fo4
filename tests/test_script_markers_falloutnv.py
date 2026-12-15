@@ -33,7 +33,9 @@ def _lines(conv, source, extends='ObjectReference'):
 @pytest.mark.parametrize('source, papyrus', [
     ('BossREF.KillActor', '.Kill()'),
     ('BossREF.ResurrectActor 0', '.Resurrect()'),
-    ('ArcadeREF.SetPlayerTeammate 0', '.SetPlayerTeammate(false)'),
+    ('ArcadeREF.SetPlayerTeammate 0', 'ArcadeREF.SetPlayerTeammate(false, false)'),
+    ('LiREF.SetPlayerTeammate', 'LiREF.SetPlayerTeammate(true, false)'),
+    ('BooneREF.SetPlayerTeammate 1', 'BooneREF.SetPlayerTeammate(true, false)'),
     ('ArcadeREF.MoveToMarkerWithFade WaitMarker', 'ArcadeREF.MoveTo(WaitMarker)'),
     ('NeroREF.RemoveFromAllFactions', '.RemoveFromAllFactions()'),
     ('AddFormToFormList GiftList KidREF', 'GiftList.AddForm(KidREF)'),
@@ -61,6 +63,7 @@ def test_command_is_a_native_call(converter, source, papyrus):
     ('BarrelREF.ClearDestruction', 'Quest', 'BarrelREF.ClearDestruction()'),
     ('SetItemValue 10', 'ObjectReference', 'Self.GetBaseObject().SetGoldValue(10)'),
     ('ShowBarberMenu', 'TopicInfo', 'TES4PlayerControls.ShowBarberMenu()'),
+    ('SetPlayerTeammate', 'TopicInfo', '(akSpeakerRef as Actor).SetPlayerTeammate(true, false)'),
     ('Trap.CreateDetectionEvent player 100 3', 'Quest', 'Trap.CreateDetectionEvent(Game.GetPlayer() as Actor, 100)'),
     ('ExitGame', 'Quest', 'Game.QuitToMainMenu()'),
     ('ShowAllMapMarkers 1 0 0', 'Quest', 'Game.ShowAllMapMarkers()'),
@@ -267,6 +270,15 @@ def test_place_at_me_seven_places_the_players_base(converter):
     converter.xref.formid_to_edid['00000007'] = 'Player'
     out = _lines(converter, 'set Clone to MarkerREF.PlaceAtMe 7', 'Quest')
     assert 'PlaceAtMe(Game.GetPlayer().GetActorBase(), 1)' in out
+
+
+def test_place_at_me_places_a_sounds_marker(converter):
+    """PlaceAtMe of a SOUN names its marker in a Form property: Fallout 4 does not place a sound descriptor."""
+    converter.xref.edid_to_formid['idlelp'] = '0100ABCD'
+    converter.xref.record_type['0100ABCD'] = 'SOUN'
+    out = _lines(converter, 'set sfx to MarkerREF.PlaceAtMe IdleLP', 'Quest')
+    assert 'PlaceAtMe(TES4SoundMarker_IdleLP, 1)' in out
+    assert converter.sc.property_refs['TES4SoundMarker_IdleLP'] == 'Form'
 
 
 def test_a_slash_banner_is_a_comment():

@@ -1,0 +1,77 @@
+# D73 (docs/reference/fallout_explosives.md#disarm-xp): disarming a mine that would have gone off for the player pays
+# iMineDisarmExperience (5) and their own mine pays nothing, as in Fallout 3 and New Vegas; Fallout 4 pays for none.
+# Needs F3NV.dll 15 (F3NV.log: "mine disarm XP: hooked"). The mine is one of the four in Nipton's paranoid
+# resident's house, owned by nobody.
+# The player is put 110 units from it on open navmesh, just outside its trigger radius (100), so E reaches it before
+# it can go off; a mine already counting down pays too, and its fuse is 3 s. The first E disarms it and leaves it lying there; a
+# second one, if it is needed, takes it. With nothing paid after 3 s, E is pressed once more before the XP check:
+# an E that missed then pays, and a mine disarmed for nothing is taken with no XP (2026-12-14, Fallout 3: neither
+# XP nor mine after two presses, and the logs could not say which). Then the player lays that mine at their feet, in an empty shack where no creature can set it off
+# (2026-12-14: it blew up among bark scorpions), and takes it back: E is tried at five
+# angles down, since where it comes to rest is not fixed. XP is zeroed before each, and the top is loose because
+# Fallout 4 may add its Intelligence bonus.
+case mine_disarm
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 100000
+run player.restoreav health 100000
+detection off
+run coc FNV_NiptonHouse8Paranoid
+wait 2
+ready 120
+run player.removeitem {FalloutNV.esm:00433C} 99
+check expect getgs iMineDisarmExperience == 5 | D73 control: the setting the DLL pays from
+run player.setpos x 347
+run player.setpos y -53
+run player.setpos z 4490
+wait 1
+check expect player.GetPos x < 380 | D73 control: setpos put the player beside the mine
+run player.setav Experience 0
+check until 5 player.GetAV Experience < 1 | D73 control: no XP before
+activate {FalloutNV.esm:139552}
+wait 3
+unless player.GetAV Experience >= 5 | press E
+check until 5 player.GetAV Experience >= 5 | D73 a live mine pays 5 XP
+check expect player.GetAV Experience <= 8 | D73 and about 5, not more
+wait 2
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | press E
+check until 5 player.GetItemCount {FalloutNV.esm:00433C} >= 1 | D73 control: the disarmed mine is taken
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+run player.restoreav health 100000
+run player.equipitem {FalloutNV.esm:00433C}
+wait 2
+run player.cf "Actor.DrawWeapon"
+wait 3
+run player.setangle x 70
+press 1 Alt
+check until 5 player.GetItemCount {FalloutNV.esm:00433C} == 0 | D73 control: the player lays the mine
+wait 3
+run player.setav Experience 0
+check until 5 player.GetAV Experience < 1 | D73 control: no XP before
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | run player.setangle x 70
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | press E
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | run player.setangle x 55
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | press E
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | run player.setangle x 80
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | press E
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | run player.setangle x 40
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | press E
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | run player.setangle x 30
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | press E
+unless player.GetItemCount {FalloutNV.esm:00433C} >= 1 | wait 2
+check expect player.GetAV Health >= 100000 | D73 control: the mine has not gone off
+check until 5 player.GetItemCount {FalloutNV.esm:00433C} >= 1 | D73 control: the player takes their own mine back
+check expect player.GetAV Experience < 1 | D73 the player's own mine pays nothing
+end

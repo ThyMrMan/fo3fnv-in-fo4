@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import re
 
+from script_convert.symbols import form_property
 from script_convert.target import is_fallout4
 from script_convert.tes4.parser import LAMBDA_BLOCK
 
@@ -106,7 +107,7 @@ def _declare(text: str, forms: list, is_function: bool) -> str:
     if is_function:
         return re.sub(r'(Function TES4Call\(.*)\) Global', lambda m: m.group(1) + ''.join(
             f', {t} {p}' for p, t in missing) + ') Global', text, count=1)
-    block = '\n'.join(f'{t} Property {p} Auto Const' for p, t in missing)
+    block = '\n'.join(form_property(t, p) for p, t in missing)
     return _DOC_LINE.sub(lambda m: f'{m.group(0)}\n\n{block}', text, count=1)
 
 

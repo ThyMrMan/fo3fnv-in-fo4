@@ -57,7 +57,7 @@ Measured against xEdit's two definitions (`wbDefinitionsFO3.pas`,
 | Tree collision body | `nif/tree.py` copied the body settings of FNV's `nvgreybirch01.nif`, which FO3 lacks | `BODY_TEMPLATES` by source game: FO3's own `treedead01.nif` (the same fixed body, on FO3's Trees layer 9 where the birch has Static 1) |
 | Tree LOD cards | `object_lod.card_nif` copied FNV's lit `treejoshanv_lod.nif`; FO3's 10 billboard trees would have crashed | `CARD_TEMPLATES` by source game: FO3's own `treedead02_lod_flat.nif`, unlit as FO3 draws its LOD trees; `_card_texture` names the billboard on a lit or unlit shader |
 | Creature rules | yao guai, Liberty Prime and ZAX had no rule | [below](#creatures) |
-| A stale export | `export/Fallout3.esm` dated 2026-10-02: its 350 placed grenades (PGRE) carried no base or position, so the exterior pass crashed | Re-exported with today's exporter (`convert.py -f Fallout3.esm --export-only`, 13 s). The 16 types FNV has and FO3 lacks are all FNV-only records |
+| A stale export | `export/Fallout3.esm` dated 2026-10-02: its 350 placed grenades (PGRE) carried no base or position, so the exterior pass crashed | Re-exported with today's exporter (`py -3.14 -m tes4_export -f Fallout3.esm --records-only`, 13 s). The 16 types FNV has and FO3 lacks are all FNV-only records |
 
 Still FNV-shaped, not blocking the spike (drift, listed for later):
 
@@ -130,9 +130,9 @@ Only play can check:
 - The birth to the escape plays in order: CG00 (birth) → CG01 (Baby Steps)
   → CG02 (the birthday) → CG03 (the G.O.A.T.) → CG04 (the escape), stages
   set by 44 of the plugin's dialogue lines and by quest scripts.
-- `AgeRace` is not converted, so the 10th birthday plays on the adult
-  race, and the child jumpsuit does not draw on it; the age-1 scale does
-  convert ([child player plan](fo4_fo3_child_player.md#route)).
+- `AgeRace` converts since 2026-11-16: the 10th birthday plays on a child
+  race. Its height fix is not played
+  ([child height](fo4_fo3_child_player.md#child-height)).
   `SetLocationSpecificLoadScreensOnly` is dropped and
   `PipBoyRadioOff` is not converted yet.
 - **IgnoreCrime** is converted ([how](fo4_plan_script_functions.md#ignore-crime)):
@@ -202,6 +202,29 @@ dropped), so they are not edited here. FO3 needs one change there:
   lines set a CG00-CG04 stage.
 - Any new dialogue code naming a converted script takes `script.prefix()`
   the same way.
+
+## <a id="record-script-names"></a>Scripts named by FormID
+
+A converted line, package, terminal, patrol point or perk has no script name
+of its own, so its script is named by its FormID: `FALLOUT3_TIF__00024140`. A
+FormID's first byte counts the plugin's own masters, so every add-on's own
+records start `01`, and Fallout 4 finds a script by its name alone. With
+several add-ons installed, the one loaded last gave its script to the others'
+lines too. Found in round 2 (2026-12-13): Plik's line 01009B42 (Point Lookout,
+DLC04FF06) ran The Pitt's script, which lacks its properties.
+
+Counted over the converted scripts: 87 names held by two Fallout 3 add-ons
+with different text, and 52 by two New Vegas ones, all of them lines. 25 more
+are lines an add-on changes in its game, which must replace the game's script.
+
+So a Fallout 4 build names an add-on's record by its object id and the plugin
+that owns it: `FALLOUT3_TIF__009B42_PointLookout`
+(`script_convert.record_names.record_script`, asked by the script stage, the
+build, preflight and the marker census). The owner comes from the plugin's
+master list, so a mod that changes an add-on's line names the same script as
+the add-on. The base game's records keep their name. Past Papyrus's 38
+characters the name is cut and ends in a hash, as other long names are. A
+Skyrim build sets no plugin list and keeps its names.
 
 ## <a id="ttw"></a>Tale of Two Wastelands
 

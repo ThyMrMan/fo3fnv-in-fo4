@@ -499,6 +499,15 @@ Function TraceWrite(String asKind, String asText) Global
 EndFunction
 
 ; fallout4: new
+Function RewardXP(Int aiAmount) Global
+  {FO3/FNV RewardXP: aiAmount XP to the player, traced with the script stack that gave it.}
+  If Tracing()
+    Debug.TraceStack("TES4TRACE|" + Utility.GetCurrentRealTime() + "|xp|" + aiAmount)
+  EndIf
+  Game.RewardPlayerXP(aiAmount)
+EndFunction
+
+; fallout4: new
 Function ModKarma(GlobalVariable akKarma, Float afAmount) Global
   {FO3/FNV RewardKarma (and a Karma actor value change): the karma global moved by afAmount, traced as its change and new value.}
   If !akKarma
@@ -582,16 +591,24 @@ Function TraceValue(ScriptObject akOwner, String asVar, Float afValue) Global
 EndFunction
 
 ; fallout4: new
-Function SetMirror(GlobalVariable akGlobal, Float afValue) Global
-  {A converted write of a quest variable's mirror global: when the value changes it is set and traced, and the actors near the player re-evaluate their packages, whose conditions may read it (FNV re-checks packages as they run; FO4 on EvaluatePackage).}
+Bool Function SetLineMirror(GlobalVariable akGlobal, Float afValue) Global
+  {A converted write of the mirror global of a quest variable only lines test: when the value changes it is set and traced. True when it changed. No package reads it, so no actor re-evaluates: that would end a creature's warning (its temporary Guard package) and start it over.}
   If !akGlobal || akGlobal.GetValue() == afValue
-    Return
+    Return False
   EndIf
   akGlobal.SetValue(afValue)
   If Tracing()
     TraceWrite("global", "" + akGlobal + "|" + akGlobal.GetValue())
   EndIf
-  Utility.CallGlobalFunctionNoWait("TES4Polyfill", "EvaluateNearby", new Var[0])
+  Return True
+EndFunction
+
+; fallout4: new
+Function SetMirror(GlobalVariable akGlobal, Float afValue) Global
+  {SetLineMirror of a quest variable a package tests: when it changes, the actors near the player re-evaluate their packages, whose conditions may read it, instead of waiting for their next check (fEvaluatePackageTimer, 15 s).}
+  If SetLineMirror(akGlobal, afValue)
+    Utility.CallGlobalFunctionNoWait("TES4Polyfill", "EvaluateNearby", new Var[0])
+  EndIf
 EndFunction
 
 ; fallout4: new
@@ -649,16 +666,60 @@ Function EvaluateAfterScene(Scene akScene, Actor akSpeaker, Actor akListener) Gl
   EndIf
 EndFunction
 
+; fallout4: new
+Function ResetAI(Actor akActor) Global
+  {FO3/FNV ResetAI: EvaluatePackage with Fallout 4's own AI reset, which drops the package the actor runs first. A plain one keeps a Continue If PC Near package while the player is in its cell (Sunny Smiles at the well). While the actor talks with the player it waits for the talk to end.
+  See: docs/fork/fo4_pipeline.md#reset-ai}
+  If akActor && akActor.IsInDialogueWithPlayer()
+    EvaluatePackage(akActor)
+    Var[] args = new Var[1]
+    args[0] = akActor
+    Utility.CallGlobalFunctionNoWait("TES4Polyfill", "ResetAfterTalk", args)
+  Else
+    Reevaluate(akActor, True)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function ResetAfterTalk(Actor akActor) Global
+  {ResetAI once akActor's talk with the player is over (10 minutes at most).}
+  Int tries = 0
+  While akActor.IsInDialogueWithPlayer() && tries < 1200
+    Utility.Wait(0.5)
+    tries += 1
+  EndWhile
+  Reevaluate(akActor, True)
+EndFunction
+
+; fallout4: new
+Function EndIdleOver(Actor akActor, Package akPackage, Float afSeconds) Global
+  {The end of an OnEnd fragment whose finished package waits for its end idle, afSeconds long: Fallout 4 never sees that idle end and keeps akActor on akPackage, so after that time its packages are evaluated again, as FO3/FNV do once the idle is over.
+  See: docs/fork/fo4_pipeline.md#end-idle-hold}
+  Utility.Wait(afSeconds)
+  If akActor && !akActor.IsDead() && akActor.GetCurrentPackage() == akPackage
+    EvaluatePackage(akActor)
+    If Tracing()
+      TraceWrite("endidle", TraceName(akActor) + "|" + akPackage + "|over after " + afSeconds + " s")
+    EndIf
+  EndIf
+EndFunction
+
 ; fallout4: replaces EvaluatePackage ba89cdc2c092d9ad43701c327df7a47fa69051ca
 Function EvaluatePackage(Actor akActor) Global
-  {FO3/FNV EvaluatePackage (evp): the actor's packages are evaluated again, and an NPC chat it is in (NpcChat) stops if that moves it to another package (EndChatOnNewPackage), as FO3/FNV keep a conversation in its actors' Dialogue package and end it with that package.
+  {FO3/FNV EvaluatePackage (evp).}
+  Reevaluate(akActor, False)
+EndFunction
+
+; fallout4: new
+Function Reevaluate(Actor akActor, Bool abResetAI) Global
+  {FO3/FNV EvaluatePackage, or ResetAI with abResetAI: the actor's packages are evaluated again, and an NPC chat it is in (NpcChat) stops if that moves it to another package (EndChatOnNewPackage), as FO3/FNV keep a conversation in its actors' Dialogue package and end it with that package.
   See: docs/fork/fo4_pipeline.md#evp-ends-npc-chats}
   If !akActor
     Return
   EndIf
   Scene chat = NpcChat(akActor)
   Package before = akActor.GetCurrentPackage()
-  akActor.EvaluatePackage()
+  akActor.EvaluatePackage(abResetAI)
   If chat
     Var[] args = new Var[3]
     args[0] = chat
@@ -670,24 +731,24 @@ EndFunction
 
 ; fallout4: new
 Quest Function PlayingQuest(Scene akScene) Global
-  {The quest owning akScene while it plays, else None: every read of a scene's state goes through here. A converted dialogue scene answers from what its fragments recorded (F3NV_State.PlayingOwner), with no cast or call on it, as its script object unbinds when it ends; any other scene by IsPlaying and GetOwningQuest.
+  {The quest owning akScene while it plays, else None: every read of an actor's scene goes through here. It answers only from what the scene's fragments recorded (F3NV_State.PlayingOwner; every converted dialogue scene records), with no cast or call on it, as its script object unbinds when it ends.
   See: docs/commentary/script_convert.md#unbound-current-scene}
   If !akScene
     Return None
   EndIf
-  Quest traced = SourceState().PlayingOwner(akScene)
-  If traced
-    Return traced
-  ElseIf akScene.IsBoundGameObjectAvailable() && akScene.IsPlaying()
-    Return akScene.GetOwningQuest()
-  EndIf
-  Return None
+  Return SourceState().PlayingOwner(akScene)
 EndFunction
 
 ; fallout4: new
 Scene Function CurrentScene(ObjectReference akRef) Global
-  {akRef's current scene while it plays (PlayingQuest), else None.}
+  {akRef's current scene while it plays (PlayingQuest), else None. A scene not recorded has just ended or is about to begin, and a conversation's next scene may follow it: read again every 0.1 s, up to 0.5 s.}
   Scene current = akRef.GetCurrentScene()
+  Int tries = 0
+  While current && !PlayingQuest(current) && tries < 5
+    Utility.Wait(0.1)
+    current = akRef.GetCurrentScene()
+    tries += 1
+  EndWhile
   If PlayingQuest(current)
     Return current
   EndIf
@@ -697,7 +758,7 @@ EndFunction
 ; fallout4: new
 Scene Function NpcChat(Actor akActor) Global
   {The scene akActor is in when it is an FO3/FNV chat between two NPCs: its quest's Speaker (alias 0) and Listener (alias 1000) both hold an NPC in that scene, akActor one of them. None otherwise.}
-  Scene chat = akActor.GetCurrentScene()
+  Scene chat = CurrentScene(akActor)
   Quest owner = PlayingQuest(chat)
   If !owner
     Return None
@@ -1256,11 +1317,11 @@ EndFunction
 
 ; fallout4: new
 Int Function LockState(ObjectReference akRef) Global
-  {FO3/FNV GetLocked: 0 unlocked, 1 locked at a level a skill opens, 2 locked above Master (FO4 levels 251 to 255, Requires Key among them). FO4's hacking lockout is a short timer Papyrus cannot read, so it never counts as 2.
+  {FO3/FNV GetLocked: 0 unlocked, 1 locked, 2 a lock that is broken, or a terminal that locked the player out (F3NV.dll counts that as broken) or that no skill opens.
   See: docs/fork/fo4_pipeline.md#getlocked-states}
   If !akRef || !akRef.IsLocked()
     Return 0
-  ElseIf akRef.GetLockLevel() > 100
+  ElseIf akRef.IsLockBroken() || (akRef.GetLockLevel() > 100 && akRef.GetBaseObject() is Terminal)
     Return 2
   EndIf
   Return 1
@@ -1539,7 +1600,7 @@ Bool Function Talking(ObjectReference akHolder, ObjectReference akSpeaker, Scene
   If SourceState().Talker == akHolder && PlayerIsInDialogue()
     Return True
   EndIf
-  Scene current = akHolder.GetCurrentScene()
+  Scene current = CurrentScene(akHolder)
   Quest playing = PlayingQuest(current)
   Return playing && current != akScene && playing == akScene.GetOwningQuest()
 EndFunction
@@ -1560,10 +1621,10 @@ EndFunction
 Bool Function InConversation(ObjectReference akSpeaker, Quest akOwner) Global
   {Whether akSpeaker is in a conversation: the scene the last OpenConversation opened for it still plays, it is in a playing scene of akOwner, or it is the dialogue gate's speaker and the talk goes on (PlayerIsInDialogue).}
   F3NV_State kept = SourceState()
-  If kept.Opener == akSpeaker && PlayingQuest(kept.Opened)
+  If kept.Opener == akSpeaker && kept.Opened && kept.Opened.IsPlaying()
     Return True
   EndIf
-  Quest playing = PlayingQuest(akSpeaker.GetCurrentScene())
+  Quest playing = PlayingQuest(CurrentScene(akSpeaker))
   If playing && playing == akOwner
     Return True
   EndIf
@@ -1905,4 +1966,11 @@ EndFunction
 Function _StampTalker(ObjectReference akSpeakerRef) Global
   {The speaker of a line in the player's dialogue, kept on F3NV_State in one write: two halves on the player were read half-written by a poll, which then cleared them, so the gate never held. See docs/fork/fo4_pipeline.md#gate-speaker}
   SourceState().Talked(akSpeakerRef)
+EndFunction
+
+; fallout4: new
+Bool Function PlayerTalks() Global
+  {Every converted poll pass's dialogue hold (FO3/FNV GameMode stops in the dialogue menu): PlayerIsInDialogue, kept 0.1 s on F3NV_State (StillTalking), so outside a talk a pass reads one property. See docs/reference/fallout_script_timing.md#dialogue-hold}
+  F3NV_State kept = SourceState()
+  Return kept.Talker != None && kept.StillTalking()
 EndFunction

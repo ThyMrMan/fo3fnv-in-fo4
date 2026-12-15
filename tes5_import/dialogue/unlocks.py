@@ -44,7 +44,6 @@ import re
 from collections import defaultdict
 from ..base.conditions import read_getisid_fids
 from ..base.text_reader import info_result_script
-from ..overrides.adoption import generated_formid
 from .follow_up_marks_falloutnv import follow_up_marks
 from .unlock_prerequisites_falloutnv import is_fallout, is_top_level, waits_longer
 
@@ -478,21 +477,3 @@ def build_unlock_plan(by_type: dict, own_index: int = 0) -> dict:
             'added': explicit | script_added,
             'follow_up_globals': {n for names in marks.values() for n in names},
             'unreachable': unreachable}
-
-
-def create_unlock_globals(writer, plan: dict) -> dict:
-    """Create one GLOB (float, 0.0) per gated topic and follow-up mark. Returns {name: formid}."""
-    import struct as _struct
-    from ..record_types.common import (pack_record, pack_string_subrecord,
-                                      pack_subrecord)
-    name_to_fid = {}
-    marks = plan.get('follow_up_globals', set())
-    for name in sorted(set(plan['gated'].values()) | marks):
-        site = 'FOLLOWUP_MARK_GLOB' if name in marks else 'UNLOCK_GLOB'
-        fid = generated_formid(writer, 'GLOB', name, site, name)
-        subs = pack_string_subrecord('EDID', name)
-        subs += pack_subrecord('FNAM', b'f')
-        subs += pack_subrecord('FLTV', _struct.pack('<f', 0.0))
-        writer.add_record('GLOB', pack_record('GLOB', fid, 0, subs))
-        name_to_fid[name] = fid
-    return name_to_fid

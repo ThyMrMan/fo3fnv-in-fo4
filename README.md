@@ -9,9 +9,9 @@ Hardcore mode.
 > [!WARNING]
 > **Alpha.** New Vegas is playable from Doc Mitchell's house onward, and
 > nearly every system is built, but much of it has never been played start
-> to finish. **Fallout 3 is experimental:** only its opening in Vault 101
-> has been tested ([below](#fallout-3)). Expect bugs. Expect some updates to
-> need a new game. Back up your saves.
+> to finish. **Fallout 3 is experimental:** past Vault 101, only our
+> automated test runs have played it ([below](#fallout-3)). Expect bugs.
+> Expect some updates to need a new game. Back up your saves.
 
 > [!NOTE]
 > **⚠ AI-Led Development Notice.** This project was developed entirely with
@@ -53,8 +53,8 @@ Hardcore mode.
   condition and repair, critical hits, sneak attacks, grenades and mines,
   and V.A.T.S. tuned toward the old games'. New Vegas adds its weapon mods
   and Damage Threshold.
-- **Also:** the radio stations, terminals, and lockpicking and hacking by
-  skill. New Vegas adds its casino games, Caravan and its intro movie.
+- **Also:** the radio stations, terminals, crafting in our own recipe menu,
+  the original prices and vendors, and lockpicking and hacking by skill. New Vegas adds its casino games, Caravan and its intro movie.
 
 **Mods:** about 20 New Vegas mods convert on top of the game, for example
 YUP, NVMIM, Willow, JSawyer Ultimate, the New Vegas Bounties series, Russell,
@@ -63,7 +63,8 @@ same steps, but none has been tested yet.
 
 Known problems are listed in the
 [roadmap](docs/fork/ROADMAP.md#known-bugs); where play
-differs from the original games is in [fo4_drift.md](docs/fork/fo4_drift.md).
+differs from the original games is in [fo4_drift.md](docs/fork/fo4_drift.md). What is
+planned next is in the [planned features](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues?q=is%3Aissue+is%3Aopen+label%3Astatus%3Aplanned).
 
 ---
 
@@ -207,9 +208,9 @@ the game's plugin.
 ## <a id="fallout-3"></a>Fallout 3
 
 Fallout 3 converts the same way as New Vegas, with a few differences. It is
-experimental: so far only its opening in Vault 101 has been built and
-played, by our automated test runs. The rest of the Capital Wasteland and
-the DLC convert the same way but are untested.
+experimental. Our automated test runs go through its opening, most of its
+main quest, 26 side quests and quests in all five DLC, but many of their
+checks still fail, and nobody has played it by hand past the vault door.
 
 **Set it up apart from New Vegas.** Both games' plugins carry the
 new-game quest, so with both loaded, both openings start at once.
@@ -229,17 +230,19 @@ until it is built, and each converts into its own folder, such as
 `F3NV FO3 - BrokenSteel`. Then click **Set up in MO2** on the Finished screen.
 
 **What to expect in game:**
-- Fallout 4's own intro movie plays first; Fallout 3's isn't converted yet.
+- Fallout 4's intro and character creation come first, then Fallout 3's own
+  intro movie.
 - You are born in Vault 101 and play the opening as in Fallout 3: birth,
   Baby Steps, the 10th birthday, the G.O.A.T. and the escape. The race and
   SPECIAL menus open where Fallout 3 opens them.
-- The child years play on the adult body, and the child jumpsuit doesn't
-  show on it yet.
+- The 10th birthday plays on a child's body. Its height was wrong at first;
+  the fix hasn't been checked by hand.
 - A level you gain inside the vault arrives at once; Fallout 3 held it until
   you left.
 - New Vegas's systems stay off: no reputation, challenges, Hardcore mode,
   casino or Classic Look plugin.
-- Past the vault door is unplayed. Please [report](#problems) what you find.
+- Past the vault door, expect quests that stall. Please
+  [report](#problems) what you find.
 
 ## Updating
 
@@ -277,11 +280,11 @@ reach, the weather, glowing signs and neon.
 
 - **Install status** (Finished screen) checks every requirement and says
   what to do about each problem.
-- Known bugs are listed in the
-  [roadmap](docs/fork/ROADMAP.md#known-bugs).
-- Please report what you find in
-  [the issues](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues). Name the
-  release (shown in the app's title bar) and attach the conversion's run log
+- The bugs you are most likely to meet are in the
+  [roadmap](docs/fork/ROADMAP.md#known-bugs); everything being worked on is in
+  [the issues](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues).
+- Please [open an issue](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/new)
+  for what you find. Name the release (shown in the app's title bar) and attach the conversion's run log
   or your Papyrus log. Each conversion writes everything it printed to
   `logs\run-<date>-<time>-<plugin>.log` in the work folder; the last 20 are
   kept.
@@ -296,9 +299,8 @@ Auto-Convert), by way of
 [ThyMrMan/tes4skyrim](https://github.com/ThyMrMan/tes4skyrim), which
 converts Morrowind and Oblivion to Skyrim. The Fallouts moved to Fallout 4
 because it already has guns, V.A.T.S., crippled limbs, radiation, terminals,
-the Pip-Boy and radio. The inherited Skyrim converter is still in this
-repository (`TES Auto-Convert.cmd` opens it); use ThyMrMan/tes4skyrim for
-it.
+the Pip-Boy and radio. The Skyrim converter itself is no longer here; use
+ThyMrMan/tes4skyrim for it.
 
 ## For developers
 
@@ -306,6 +308,7 @@ The pipeline, every system's design and its measurements are in
 [docs/fork/](docs/fork/). Start with:
 - [fo4_pipeline.md](docs/fork/fo4_pipeline.md): how the build works;
 - [ROADMAP.md](docs/fork/ROADMAP.md): status;
+- [issue_tracking.md](docs/fork/issue_tracking.md): how work is tracked in GitHub issues;
 - [fo4_gui.md](docs/fork/fo4_gui.md): the app;
 - [fo4_plan_release.md](docs/fork/fo4_plan_release.md#release-identity):
   releases (`f3nv-<major>.<minor>` tags).
@@ -355,31 +358,16 @@ cover them.
 | Bethesda — Fallout 4 Creation Kit | The Fallout 4 script sources converted scripts compile against, unpacked from your install | Bethesda's terms; installed by you from Steam, not redistributed |
 | xNVSE, JIP LN NVSE and FOSE sources; the GECK, Fallout and Fallout 4 Creation Kit wikis; [NifSkope](https://github.com/niftools/nifskope); Neanka's LevelUpMenuEx and HUDFramework | What the old games' functions, records and meshes really do, and how Fallout 4's menus are built | Reference only, not redistributed |
 
-### Inherited from the Skyrim converter
+### What the project it grew from used
 
-The Morrowind and Oblivion to Skyrim converter this project grew from is still
-in the repository (`TES Auto-Convert.cmd`; use
-[ThyMrMan/tes4skyrim](https://github.com/ThyMrMan/tes4skyrim) for it). The
-Fallout 4 conversion doesn't use these, but they ship with the source:
-
-| Contributor / Component | Used for (by the Skyrim converter) | License / Terms |
+| Contributor / Component | Used for | License / Terms |
 |--------------------------|----------|-----------------|
-| [xEdit](https://github.com/TES5Edit/TES5Edit) | `BSArch.exe` (BSA packing) in `external/bsarch/` | MPL-2.0 / GPL-2.0; redistributed |
 | Zilav's Oblivion → Skyrim xEdit conversion scripts | The original inspiration and the information needed to get started | Reference only, not redistributed |
 | [Ormin — NIFConverter](https://github.com/Ormin/skyblivion-NIFConverter) and [ScriptConverter](https://github.com/Ormin/skyblivion-ScriptConverter) | Mesh and OBScript → Papyrus conversion reference | Reference only, not redistributed |
-| [russo-2025 — papyrus-compiler](https://github.com/russo-2025/papyrus-compiler) | Skyrim Papyrus compiler, `external/papyrus-compiler/papyrus.exe` | **MIT** (© 2025 russo-2025); redistributed, license text in `external/papyrus-compiler/LICENSE` |
-| [OpenMW](https://openmw.org/) | The Morrowind dialogue engine and MWScript interpreter, vendored into `external/openmw/` and linked into `MorrowindRuntime.dll` | **GPL-3.0**; see the GPL note below. License text in `external/openmw/LICENSE` |
-| [figment — hkxcmd](https://github.com/figment/hkxcmd) | Havok packfile XML ↔ binary, `external/hkxcmd/hkxcmd.exe` | **BSD-3-Clause** for its own sources (text in `external/hkxcmd/LICENSE.TXT`). **Statically links Havok**; see the Havok note below |
-| [Monitor221hz — HKX2-Enhanced-Library](https://github.com/Monitor221hz/HKX2-Enhanced-Library) | Skyrim SE 64-bit Havok packfile ↔ XML, `external/hkxconv/hkxconv.exe`. Forked from [ret2end](https://github.com/ret2end/HKX2Library), in turn from [katalash](https://github.com/katalash/DSMapStudio) / [krenyy](https://gitlab.com/HKX2/HKX2Library); bundles `BinaryReaderEx` from [JKAnderson — SoulsFormats](https://github.com/JKAnderson/SoulsFormats) | **No stated license** anywhere in that chain; a community project, publicly distributed and freely forked, redistributed here on that basis. Details in `external/hkxconv/README.md` |
-| [LvxMagick — DovahNifWorkbench](https://www.nexusmods.com/skyrimspecialedition/mods/183399) | Mopp Bridge, `external/mopp_bridge/dovah_hkp_mesh_mopp_bridge.exe` | No stated license (Nexus only, no public source). **Statically links Havok**; see the Havok note below |
-| Oblivion banner font ([dafont](https://www.dafont.com/oblivion.font)) | The Skyrim converter's banner | *Free for personal use only*, based on Bethesda's trademarked logo. **Not** bundled; the banner ships as pre-rendered vector outlines |
 
-> **Note on GPL-3.0:** `external/pynifly_hkx/` (animation conversion for both
-> converters) and `external/openmw/` (linked into the Skyrim converter's
-> `MorrowindRuntime.dll`) are GPL-3.0, as is this project's own code. If you
-> redistribute a build that includes either, the GPL's terms apply to that
-> distribution. `TESRuntime.dll` carries a line-for-line port of OpenMW's alchemy
-> apparatus formula (`tes_runtime/tes/alchemy.cpp`), so it is GPL-3.0 as well.
+> **Note on GPL-3.0:** `external/pynifly_hkx/` (animation conversion) is GPL-3.0,
+> as is this project's own code. If you redistribute a build that includes it,
+> the GPL's terms apply to that distribution.
 
 > **Note on LGPL (FFmpeg):** `external/ffmpeg/ffmpeg.exe` is built from **unmodified**
 > FFmpeg 7.1.2 sources under LGPL v2.1, with no GPL components (`--enable-gpl` and
@@ -388,15 +376,5 @@ Fallout 4 conversion doesn't use these, but they ship with the source:
 > `tools/generators/build_ffmpeg.py`, which pins the exact upstream tarball and records every
 > configure flag used to produce the shipped binary.
 
-> ### ⚠️ Note on Havok
->
-> Two binaries the Skyrim converter bundles, `hkxcmd.exe` and
-> `dovah_hkp_mesh_mopp_bridge.exe`, statically link the **proprietary Havok SDK**.
-> Both embed the notice:
->
-> > *Copyright 1999-2011 Havok.com Inc. (and its Licensors). All Rights Reserved.
-> > See www.havok.com for details.*
->
-> **Neither author's license grants any rights to the Havok code inside.** These two
-> binaries are redistributed here as-is. The Fallout 4 conversion uses neither: it
-> writes Fallout 4's Havok physics with its own code.
+> **Note on Havok:** nothing here contains Havok code. Fallout 4's Havok physics
+> and animation files are written by this project's own code.

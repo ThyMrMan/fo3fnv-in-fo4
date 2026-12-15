@@ -29,7 +29,7 @@ references/fnv_decomp pull` to update it.
 - **Addresses match our GOG exe.** Checked on two functions we had already
   found by disassembly:
   - `0x61A7D0` is `TESTopic::FindMatchingTopicInfo`, the line picker in
-    [fo4_menu_audit.md](../fo4_menu_audit.md#sources);
+    [fo4_menu_audit.md](../done/fo4_menu_audit.md#sources);
   - `0x60FB60` is `QuestStage::MarkDone`, the stage runner in
     [fo4_spikes.md](../fo4_spikes.md).
 

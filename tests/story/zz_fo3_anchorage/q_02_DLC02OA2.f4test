@@ -1,0 +1,21 @@
+# FNV_DLC02OA2 (source DLC02OA2): 1 stages
+case DLC02OA2
+# start route gap: no route
+unless GetQuestRunning FNV_DLC02OA2 == 1 | run startquest FNV_DLC02OA2
+check until 10 GetQuestRunning FNV_DLC02OA2 == 1 | FNV_DLC02OA2 start
+check errors | FNV_DLC02OA2 start
+# stage 200 route talk: info 01002225
+# stage 200 else talk: info 01002227
+unless GetStageDone FNV_DLC02OA2 200 == 1 | check run player.moveto {Anchorage.esm:010019A7} | FNV_DLC02OA2 stage 200: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA2 200 == 1 | check wait 5 | FNV_DLC02OA2 stage 200: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA2 200 == 1 | check look {Anchorage.esm:010019A7} | FNV_DLC02OA2 stage 200: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA2 200 == 1 | check talk 30 {Anchorage.esm:010019A7} General Chase | FNV_DLC02OA2 stage 200: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA2 200 == 1 | check look {Anchorage.esm:010019A7} | FNV_DLC02OA2 stage 200: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA2 200 == 1 | check steer 20 {Anchorage.esm:010019A7} I'm not sure I'm ready, sir. || What are my orders, sir? >> They knew the drill when they signed up, sir. || That's a shame, sir. || Anything I can do to assist, sir? || Very clear. Sorry, sir. || Yes sir, understood perfectly sir! || Thank you, sir. || <Allow the General to continue.> || Pfft... this isn't even real. || Yeah, yeah... make with the next objective so I can finish the simulation. || We sure sent those Red Chinese packing! || Sir, Yes Sir! || What, that's it? I was just starting to have fun! || Am I done? Is the simulation over? | FNV_DLC02OA2 stage 200: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA2 200 == 1 | check heard 60 General Chase 01002225,01002227 | FNV_DLC02OA2 stage 200: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA2 200 == 1 | check bye | FNV_DLC02OA2 stage 200: talk 1 with General Chase
+unless GetStageDone FNV_DLC02OA2 200 == 1 | check until 10 GetStageDone FNV_DLC02OA2 200 == 1 | FNV_DLC02OA2 stage 200: the route
+unless GetStageDone FNV_DLC02OA2 200 == 1 | run setstage FNV_DLC02OA2 200
+check until 10 GetStageDone FNV_DLC02OA2 200 == 1 | FNV_DLC02OA2 stage 200
+check errors | FNV_DLC02OA2 stage 200
+end

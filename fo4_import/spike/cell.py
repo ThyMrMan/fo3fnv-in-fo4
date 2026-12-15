@@ -55,6 +55,7 @@ from fo4_import.spike.attach import ObjectScripts
 from fo4_import.spike.conversation import Conversations, Hub, hub, opener_forms, outside_lines
 from fo4_import.spike.furniture import enter_motions, furniture, furniture_idles, markers
 from fo4_import.spike.furniture_poses import FurniturePoses
+from fo4_import.spike.nav_islands import islands
 from fo4_import.spike.navmesh import navi, navmeshes
 from fo4_import.spike.exterior import Exterior, drop_land
 from fo4_import.spike.idles import Idles
@@ -95,6 +96,7 @@ from fo4_import.base.vmad import quest_fragments
 from fo4_import.spike.quest_scope import QuestScope
 from fo4_import.spike.named_refs import enable_parents, named_markers
 from fo4_import.spike.condition_forms import condition_map
+from fo4_import.spike.lock_rules import force_lock
 from fo4_import.spike.locks import lock_vmad
 from fo4_import.spike.readiness import Readiness
 from fo4_import.spike.reputation import write_reputations
@@ -267,7 +269,7 @@ class CellBuilder:
         self.swaps, self.imods, self.poses, self.parts, self.weapons = None, None, None, None, set()
         self.equipment, self.load_doors, self.imagespaces = None, {}, set()
         self.weather_ids, self.weather_templates, self.weather_regions, self.acoustics = {}, {}, None, None
-        self.world_imagespace, self.weather_imagespaces, self.built_worlds = 0, {}, frozenset()
+        self.world_imagespace, self.weather_imagespaces, self.built_worlds, self.queued_weathers = 0, {}, frozenset(), set()
         self.hazards, self.music, self.decals, self.perks, self.water_spells, self.forms = *[None] * 5, {}
         self.radio, self.land_textures, self.region_watch, self.master_held, self.leveling = None, {}, None, None, None
         self.type_keywords, self.package_types = TypeKeywords(self.writer), PackageTypes(self)
@@ -499,10 +501,8 @@ class CellBuilder:
         return fid
 
     def _activator(self, fid: int, rec: dict, model: str, bounds: tuple) -> tuple:
-        """(signature, record) of FNV activator `rec`: a crafting station, a static when it only loops its mesh
-        (Activators.ambient), else an ACTI."""
-        if self.crafting.station_of(rec):
-            return 'FURN', self.crafting.station(fid, rec, model, bounds)
+        """(signature, record) of FNV activator `rec`: a static when it only loops its mesh (Activators.ambient),
+        else an ACTI."""
         dest = self.destruction.of(int(rec['FormID'], 16))
         if self.activators.ambient(rec, world_model(rec)):
             return _static('STAT', fid, f'FNV_{rec["EditorID"]}', model, bounds, self.sounds.field(rec, 'SNAM'),
@@ -641,7 +641,7 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
         if base is None:
             builder.counts[f'skipped {_base_type(builder, int(ref["NAME"], 16))}'] += 1
             continue
-        base = builder.radio.base_of(ref, builder.shadows.base_of(ref, builder.crafting.base_of(ref, base), shadowed))
+        base = builder.radio.base_of(ref, builder.shadows.base_of(ref, base, shadowed))
         if int(ref['FormID'], 16) in open_rooms():
             builder.counts['rooms and portals left out (a portal to no room)'] += 1
             continue
@@ -763,10 +763,17 @@ def _imagespace(builder: CellBuilder, export_dir: Path, cell: dict, base_body: b
 
 @timed('navmesh')
 def _navmesh(builder: CellBuilder, export_dir: Path, pathing: dict, ids: dict) -> dict:
-    """{FNV cell: FO4 NAVM records} of the FNV navmeshes in `pathing`'s cells, linked and registered in NAVI;
-    each door's navmesh triangle in `builder.door_links`."""
-    recs = [r for r in export_records(export_dir, 'NAVM') if r.get('DATA.Cell') in pathing]
-    records, infos, builder.door_links = navmeshes(recs, pathing, ids, builder.fnv_id)
+    """{FNV cell: FO4 NAVM records} of the FNV navmeshes in `pathing`'s cells, linked (to the built masters' beside
+    them too) and registered in NAVI; each door's navmesh triangle in `builder.door_links`.
+    See: docs/fork/fo4_pipeline.md#navmesh-master-links
+    """
+    recs, beyond = [], []
+    for rec in export_records(export_dir, 'NAVM'):
+        (recs if rec.get('DATA.Cell') in pathing else beyond).append(rec)
+    held = builder.in_masters or ()
+    beyond = [r for r in beyond if builder.ids.held(int(r['FormID'], 16)) in held]
+    records, infos, builder.door_links = navmeshes(recs, beyond, pathing, ids, builder.fnv_id,
+                                                   islands(export_dir))
     if infos:
         builder.writer.add_record('NAVI', navi(builder.fo4, infos))
         builder.counts['NAVM'] += len(recs)
@@ -955,9 +962,9 @@ def _object_makers(builder: CellBuilder, export_dir: Path, scripts_dir: 'Path | 
     builder.scripts.named[STANDINGS_PROPERTY] = standings_quest(builder)
     reputations, builder.reputation_slots = write_reputations(builder, export_dir)
     builder.challenges = Challenges(builder, export_dir)
+    builder.activators, builder.crafting = Activators(builder, export_dir), Crafting(builder, export_dir, HELPER_INDEX)
     builder.scripts.named.update({**reputations, **builder.perks.named(), **builder.challenges.named(),
-                                  **builder.hardcore.named(), **builder.casino.named()})
-    builder.activators, builder.crafting = Activators(builder, export_dir), Crafting(builder, export_dir, HELPER_INDEX, every)
+                                  **builder.hardcore.named(), **builder.casino.named(), **builder.crafting.named()})
     builder.radio, builder.talkers = Radio(builder, export_dir), Talkers(builder, export_dir)
     builder.region_watch = RegionWatch(builder, export_dir)
     builder.patrols = PatrolTopics(builder, export_dir)
@@ -1001,8 +1008,8 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     actors.update({r['EditorID']: builder.actor_refs[int(r['FormID'], 16)] for r in export_records(export_dir, 'NPC_')
                    if r.get('EditorID') and int(r['FormID'], 16) in builder.actor_refs})
     say = builder.say = SayTopics(builder, export_dir)
-    topics = {say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}') for r in quest_recs
-              for d in say.topics(r)}
+    topics = {**_master_topics(builder, say), **{say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}')
+                                                 for r in quest_recs for d in say.topics(r)}}
     if say.greeting_said:
         topics[SAID_GREETING_PROPERTY] = builder.first_id(f'DIAL {SAID_GREETING_KEY}')
     builder.scripts.named.update({**cells, **placed, **actors, **builder.faction_names, **topics, **quests})
@@ -1010,6 +1017,19 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     builder.objectives = objective_globals(builder, quest_recs)
     builder.quest_vars = quest_var_globals(builder, export_dir, quest_recs)
     return quest_recs, quests
+
+
+def _master_topics(builder: CellBuilder, say: SayTopics) -> dict:
+    """{FNV EditorID: FO4 FormID} of the game topics the build's scripts name (SayTopics.master_said) that a built
+    master holds, the first quest's when several do.
+    See: docs/fork/fo4_plugin_layout.md#dlc-master-topics
+    """
+    out = {}
+    for quest, dial in say.master_said:
+        fid = builder.writer.from_master(MADE_SITE, f'DIAL {quest} {dial}')
+        if fid is not None:
+            out.setdefault(say.dials[dial]['EditorID'], fid)
+    return out
 
 
 @timed('rest of the build')
@@ -1312,8 +1332,8 @@ def _cells(builder: CellBuilder, interiors: list, worlds: list) -> dict:
 
 @timed('people')
 def _people(builder: CellBuilder, export_dir: Path, scoped: tuple, form_map: dict, ids: dict) -> dict:
-    """{FNV cell: (persistent, temporary)} actors in built cells `scoped` (_in_build); then the packages script
-    properties reserved before the NPCs' forms were known."""
+    """{FNV cell: (persistent, temporary)} actors in built cells `scoped` (_in_build); then the packages and
+    actor bases script properties reserved before the NPCs' forms were known."""
     builder.npcs = Npcs(builder, export_dir, form_map, builder.creatures)
     actors, cell_of = export_records(export_dir, 'ACHR') + export_records(export_dir, 'ACRE'), _in_build(*scoped)
     theirs = ((r['FormID'], builder.master_ref(r)) for r in actors if cell_of(r) and not builder.placing(r))
@@ -1321,6 +1341,7 @@ def _people(builder: CellBuilder, export_dir: Path, scoped: tuple, form_map: dic
     placed = builder.npcs.placed(list(filter(builder.placing, actors)), cell_of, ids,
                                  builder.owner_ids(), _on_ground(scoped[1]) if scoped[1] else None)
     builder.packages.write_pending(builder.npcs.form_map)
+    builder.scripts.make_pending()
     return placed
 
 
@@ -1395,9 +1416,11 @@ def _interior(builder: CellBuilder, export_dir: Path, cell: dict, vanilla: dict)
 
 @timed('perks and character')
 def _rules(builder: CellBuilder, export_dir: Path, data_dir: Path, out: Path) -> None:
-    """Perks, the character system (leveling's kill XP and cap on the skill gates perk) and the standings."""
+    """Perks, the character system (leveling's kill XP and cap, and Force Lock, on the skill gates perk) and the
+    standings."""
     builder.leveling = Leveling(builder, builder.combat.settings)
-    builder.perks.write(builder.forms, builder.say.script_vars, builder.leveling.effects(GATE_ENTRIES))
+    forced, vmad = force_lock(builder, GATE_ENTRIES, HELPER_INDEX)
+    builder.perks.write(builder.forms, builder.say.script_vars, forced + builder.leveling.effects(GATE_ENTRIES + 1), vmad)
     builder.equipment.write_enchantments()
     builder.consumables.addictions.write_spells()
     builder.scripts.write_gated_messages(builder.forms, builder.say.script_vars)

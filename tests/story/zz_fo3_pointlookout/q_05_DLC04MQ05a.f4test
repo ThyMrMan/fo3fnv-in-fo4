@@ -1,0 +1,114 @@
+# FNV_DLC04MQ05a (source DLC04MQ05a): 11 stages
+case DLC04MQ05a
+# stage 10 route wait: stage DLC04MQ04
+unless GetStageDone FNV_DLC04MQ05a 10 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 10 == 1 | FNV_DLC04MQ05a stage 10: the route
+unless GetStageDone FNV_DLC04MQ05a 10 == 1 | run setstage FNV_DLC04MQ05a 10
+check until 10 GetStageDone FNV_DLC04MQ05a 10 == 1 | FNV_DLC04MQ05a stage 10
+check errors | FNV_DLC04MQ05a stage 10
+# stage 15 route talk: info 0100B840
+# stage 15 else talk: info 0100B83C
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | unless GetStage FNV_DLC04MQ05a >= 10 | check run setstage FNV_DLC04MQ05a 10 | FNV_DLC04MQ05a stage 15: the route
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check wait 5 | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check steer 20 {PointLookout.esm:010035B3} I'm done with you. || I need some time to get ready. >> It's great to see you alive! I was worried. || So where is he? || I'm really tired of being a pawn in this game, Desmond. || Calm down, there. You'll make a mess. || What's so great about his stuff? || What kind of failsafe are you talking about? || I'm pretty sure I just saved your life, you know. || Yes, I am. Let's go. || I had something I wanted to ask you... || I'm in. I found out where their leader is hiding. || Those idiots let me in with open arms. I have the location of their leader. || I'm tired of you pushing me around, Desmond. || I've been looking for you. I'm not going to side with this crazy brain thing. || So, who is this brain thing, anyway? || You know this guy? What's going on here? || So, now you want me to do something else, right? || That brain contacted me. He wants me to destroy the Jammer. || Nope. Nothing at all. || Do you know why the Tribals were attacking? || Any chance of getting more training? || I don't take orders from anyone. || I figured it was the best way to get him to drop his guard. || Maybe you should watch your tone, old man. || Right, right. You're mean, we get it. || There'd better be something good at the end of this. || I might be. Motivate me not to. || Why would I do that? We're buddies, you and me! || I haven't decided. I'll let you know. || Why would they want to attack the mansion? || Have you seen a woman named Nadine? || Tell me more about Point Lookout. || What do you know about the Tribals? || I have to go now. || And I'm supposed to help you for free? || What do you want me to do? || Oh, I can't wait to hear this. || What's your plan, old man? || So, how do we shut him down? || I'm not ready yet. || I just wanted to see you up close when I told you I was going to kill you. || So, where's my cut? || Neat! I want some of it. || Wait... game? || Let's get this over with. || Then let's go in there and do this. || And now you'll pay for it with your life. || Because I'm done taking orders from you. After this, we're through. || Because I wanted to. Just like I want to kill you now. || That'll do. Let's go. || Very nice. Now can you say "please don't kill me?" || It happens to us all. Let's go. || No. You were right not to trust me. Die. || Pleasure doing business with you. || That might do. We'll see. || That big wheel down by the docks, right? || I'm afraid of heights. | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check heard 60 Desmond 0100B840,0100B83C | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check bye | FNV_DLC04MQ05a stage 15: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 15 == 1 | FNV_DLC04MQ05a stage 15: the route
+unless GetStageDone FNV_DLC04MQ05a 15 == 1 | run setstage FNV_DLC04MQ05a 15
+check until 10 GetStageDone FNV_DLC04MQ05a 15 == 1 | FNV_DLC04MQ05a stage 15
+check errors | FNV_DLC04MQ05a stage 15
+# stage 50 route talk: info 0100831F
+# stage 50 else talk: info 0100B836
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | unless GetStage FNV_DLC04MQ05a >= 15 | check run setstage FNV_DLC04MQ05a 15 | FNV_DLC04MQ05a stage 50: the route
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check wait 5 | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check talk 30 {PointLookout.esm:010035B3} Desmond | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check look {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check steer 20 {PointLookout.esm:010035B3} Yes, I am. Let's go. || Then let's go in there and do this. >> It's great to see you alive! I was worried. || So where is he? || I'm really tired of being a pawn in this game, Desmond. || Calm down, there. You'll make a mess. || What's so great about his stuff? || What kind of failsafe are you talking about? || I'm pretty sure I just saved your life, you know. || I had something I wanted to ask you... || I'm in. I found out where their leader is hiding. || Those idiots let me in with open arms. I have the location of their leader. || I'm tired of you pushing me around, Desmond. || I've been looking for you. I'm not going to side with this crazy brain thing. || So, who is this brain thing, anyway? || You know this guy? What's going on here? || So, now you want me to do something else, right? || That brain contacted me. He wants me to destroy the Jammer. || Nope. Nothing at all. || Do you know why the Tribals were attacking? || Any chance of getting more training? || I don't take orders from anyone. || I figured it was the best way to get him to drop his guard. || Maybe you should watch your tone, old man. || Right, right. You're mean, we get it. || There'd better be something good at the end of this. || I might be. Motivate me not to. || Why would I do that? We're buddies, you and me! || I haven't decided. I'll let you know. || Why would they want to attack the mansion? || Have you seen a woman named Nadine? || Tell me more about Point Lookout. || What do you know about the Tribals? || I have to go now. || And I'm supposed to help you for free? || What do you want me to do? || Oh, I can't wait to hear this. || What's your plan, old man? || So, how do we shut him down? || I'm not ready yet. || I just wanted to see you up close when I told you I was going to kill you. || So, where's my cut? || Neat! I want some of it. || Wait... game? || Let's get this over with. || I need some time to get ready. || I'm done with you. || And now you'll pay for it with your life. || Because I'm done taking orders from you. After this, we're through. || Because I wanted to. Just like I want to kill you now. || That'll do. Let's go. || Very nice. Now can you say "please don't kill me?" || It happens to us all. Let's go. || No. You were right not to trust me. Die. || Pleasure doing business with you. || That might do. We'll see. || That big wheel down by the docks, right? || I'm afraid of heights. | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check heard 60 Desmond 0100831F,0100B836 | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check bye | FNV_DLC04MQ05a stage 50: talk 1 with Desmond
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 50 == 1 | FNV_DLC04MQ05a stage 50: the route
+unless GetStageDone FNV_DLC04MQ05a 50 == 1 | run setstage FNV_DLC04MQ05a 50
+check until 10 GetStageDone FNV_DLC04MQ05a 50 == 1 | FNV_DLC04MQ05a stage 50
+check errors | FNV_DLC04MQ05a stage 50
+# stage 75 route trigger: object script DLC04MQ05DoorTrigger02SCRIPT
+unless GetStageDone FNV_DLC04MQ05a 75 == 1 | check run coc FNV_DLC04Lab01 | FNV_DLC04MQ05a stage 75: the route
+unless GetStageDone FNV_DLC04MQ05a 75 == 1 | check wait 2 | FNV_DLC04MQ05a stage 75: the route
+unless GetStageDone FNV_DLC04MQ05a 75 == 1 | check ready 120 | FNV_DLC04MQ05a stage 75: the route
+unless GetStageDone FNV_DLC04MQ05a 75 == 1 | check run player.moveto {PointLookout.esm:01008328} | FNV_DLC04MQ05a stage 75: the route
+unless GetStageDone FNV_DLC04MQ05a 75 == 1 | check walk 30 {PointLookout.esm:01008328} | FNV_DLC04MQ05a stage 75: the route
+unless GetStageDone FNV_DLC04MQ05a 75 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 75 == 1 | FNV_DLC04MQ05a stage 75: the route
+unless GetStageDone FNV_DLC04MQ05a 75 == 1 | run setstage FNV_DLC04MQ05a 75
+check until 10 GetStageDone FNV_DLC04MQ05a 75 == 1 | FNV_DLC04MQ05a stage 75
+check errors | FNV_DLC04MQ05a stage 75
+# stage 100 route talk: info 01008323
+unless GetStageDone FNV_DLC04MQ05a 100 == 1 | check run player.moveto {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 100: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 100 == 1 | check wait 5 | FNV_DLC04MQ05a stage 100: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 100 == 1 | check look {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 100: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 100 == 1 | check talk 30 {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 100: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 100 == 1 | check look {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 100: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 100 == 1 | check bye | FNV_DLC04MQ05a stage 100: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 100 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 100 == 1 | FNV_DLC04MQ05a stage 100: the route
+unless GetStageDone FNV_DLC04MQ05a 100 == 1 | run setstage FNV_DLC04MQ05a 100
+check until 10 GetStageDone FNV_DLC04MQ05a 100 == 1 | FNV_DLC04MQ05a stage 100
+check errors | FNV_DLC04MQ05a stage 100
+# stage 101 route talk: info 0100E494
+unless GetStageDone FNV_DLC04MQ05a 101 == 1 | check run player.moveto {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 101: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 101 == 1 | check wait 5 | FNV_DLC04MQ05a stage 101: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 101 == 1 | check look {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 101: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 101 == 1 | check talk 30 {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 101: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 101 == 1 | check look {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 101: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 101 == 1 | check steer 20 {PointLookout.esm:01006BE9} Fine. I'll do it. Desmond will die. >> Or, I could just leave. || What is with you two anyway? || What sort of reward are we talking about here? || Why don't you two just talk it over? || I'm so sick of you. Both of you. || Why would I do that? || That's right. And what do I get for it? || Now Desmond knows that no one pushes me around. || All in a day's work. Now, share your wisdom with me! || That's right. So, what do I get for it? || I wanted to show Desmond that no one pushes me around. || All in a day's work. Now share your wisdom with me! || What? You're betraying me?! || I guess I should have seen this coming. || How about I kill you instead? || I'll do it. Desmond will die. || I'll let you know when I decide what to do. || Oh, you've got to be kidding me. || Can't we talk through this? || My dad always said, "Never trust a disembodied brain." || Nah. I think I'll kill you. || You both give me a headache. I need to think about it. || Well, let's do this. || Killing you is going to be more fun than killing Desmond. | FNV_DLC04MQ05a stage 101: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 101 == 1 | check bye | FNV_DLC04MQ05a stage 101: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 101 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 101 == 1 | FNV_DLC04MQ05a stage 101: the route
+unless GetStageDone FNV_DLC04MQ05a 101 == 1 | run setstage FNV_DLC04MQ05a 101
+check until 10 GetStageDone FNV_DLC04MQ05a 101 == 1 | FNV_DLC04MQ05a stage 101
+check errors | FNV_DLC04MQ05a stage 101
+# stage 102 route talk: info 0100E49A
+unless GetStageDone FNV_DLC04MQ05a 102 == 1 | check run player.moveto {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 102: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 102 == 1 | check wait 5 | FNV_DLC04MQ05a stage 102: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 102 == 1 | check look {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 102: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 102 == 1 | check talk 30 {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 102: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 102 == 1 | check look {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 102: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 102 == 1 | check steer 20 {PointLookout.esm:01006BE9} Nah. I think I'll kill you. >> Or, I could just leave. || What is with you two anyway? || What sort of reward are we talking about here? || Why don't you two just talk it over? || I'm so sick of you. Both of you. || Why would I do that? || That's right. And what do I get for it? || Now Desmond knows that no one pushes me around. || All in a day's work. Now, share your wisdom with me! || That's right. So, what do I get for it? || I wanted to show Desmond that no one pushes me around. || All in a day's work. Now share your wisdom with me! || What? You're betraying me?! || I guess I should have seen this coming. || How about I kill you instead? || I'll do it. Desmond will die. || I'll let you know when I decide what to do. || Oh, you've got to be kidding me. || Can't we talk through this? || My dad always said, "Never trust a disembodied brain." || Fine. I'll do it. Desmond will die. || You both give me a headache. I need to think about it. || Well, let's do this. || Killing you is going to be more fun than killing Desmond. | FNV_DLC04MQ05a stage 102: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 102 == 1 | check bye | FNV_DLC04MQ05a stage 102: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 102 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 102 == 1 | FNV_DLC04MQ05a stage 102: the route
+unless GetStageDone FNV_DLC04MQ05a 102 == 1 | run setstage FNV_DLC04MQ05a 102
+check until 10 GetStageDone FNV_DLC04MQ05a 102 == 1 | FNV_DLC04MQ05a stage 102
+check errors | FNV_DLC04MQ05a stage 102
+# stage 150 route kill: object script DLC04DesmondSCRIPT
+unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check run player.moveto {PointLookout.esm:010035B3} | FNV_DLC04MQ05a stage 150: the route
+unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check settle 5 | FNV_DLC04MQ05a stage 150: the route
+unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check run {PointLookout.esm:010035B3}.kill | FNV_DLC04MQ05a stage 150: the route
+unless GetStageDone FNV_DLC04MQ05a 150 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 150 == 1 | FNV_DLC04MQ05a stage 150: the route
+unless GetStageDone FNV_DLC04MQ05a 150 == 1 | run setstage FNV_DLC04MQ05a 150
+check until 10 GetStageDone FNV_DLC04MQ05a 150 == 1 | FNV_DLC04MQ05a stage 150
+check errors | FNV_DLC04MQ05a stage 150
+# stage 175 route talk: info 0100E493
+# stage 175 else talk: info 0100E4A3
+# stage 175 else talk: info 0100E491
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | unless GetStage FNV_DLC04MQ05a >= 150 | check run setstage FNV_DLC04MQ05a 150 | FNV_DLC04MQ05a stage 175: the route
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check run player.moveto {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check wait 5 | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check look {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check talk 30 {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check look {PointLookout.esm:01006BE9} | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check steer 20 {PointLookout.esm:01006BE9} My dad always said, "Never trust a disembodied brain." || Can't we talk through this? || Oh, you've got to be kidding me. >> That's right. And what do I get for it? || Now Desmond knows that no one pushes me around. || All in a day's work. Now, share your wisdom with me! || Why would I do that? || I'm so sick of you. Both of you. || Why don't you two just talk it over? || That's right. So, what do I get for it? || I wanted to show Desmond that no one pushes me around. || All in a day's work. Now share your wisdom with me! || What sort of reward are we talking about here? || What is with you two anyway? || Or, I could just leave. || What? You're betraying me?! || I guess I should have seen this coming. || How about I kill you instead? || I'll do it. Desmond will die. || I'll let you know when I decide what to do. || Fine. I'll do it. Desmond will die. || Nah. I think I'll kill you. || You both give me a headache. I need to think about it. || Well, let's do this. || Killing you is going to be more fun than killing Desmond. | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check bye | FNV_DLC04MQ05a stage 175: talk 1 with 01006BE9
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | check until 10 GetStageDone FNV_DLC04MQ05a 175 == 1 | FNV_DLC04MQ05a stage 175: the route
+unless GetStageDone FNV_DLC04MQ05a 175 == 1 | run setstage FNV_DLC04MQ05a 175
+check until 10 GetStageDone FNV_DLC04MQ05a 175 == 1 | FNV_DLC04MQ05a stage 175
+check errors | FNV_DLC04MQ05a stage 175
+# stage 200 route gap: no route
+unless GetStageDone FNV_DLC04MQ05a 200 == 1 | run setstage FNV_DLC04MQ05a 200
+check until 10 GetStageDone FNV_DLC04MQ05a 200 == 1 | FNV_DLC04MQ05a stage 200
+check errors | FNV_DLC04MQ05a stage 200
+# stage 201 route gap: no route
+unless GetStageDone FNV_DLC04MQ05a 201 == 1 | run setstage FNV_DLC04MQ05a 201
+check until 10 GetStageDone FNV_DLC04MQ05a 201 == 1 | FNV_DLC04MQ05a stage 201
+check errors | FNV_DLC04MQ05a stage 201
+end

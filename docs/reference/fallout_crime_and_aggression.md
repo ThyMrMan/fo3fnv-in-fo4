@@ -52,12 +52,50 @@ iNumberGuardsCrimeResponse 4 caps the actors running an Alarm package
 against one criminal; iCrimeAlarmRecDistance 10000 is the victim's yell
 range (`SendActorsYellAlarm` 0x9711e0) ✔.
 
-**How long it lasts.** The victim keeps a player crime list and is angry
-while it is not empty (`IsAngryWithPlayer` 0x8bffc0); a crime expires after
-**iCoolDownTimerSetting 3 days** (`Crime::ShouldCrimeBeRemoved` 0x9eb8a0).
 A Track Crime faction gets "PC is an enemy", which makes its reaction to the
 player Enemy (`actor.cpp:81927`) ✔. Which factions get it is not "major
 spreads, minor stays" (the GECK wiki's wording) but the rule below ✔.
+
+### <a id="how-long"></a>How long it lasts
+
+Read in FNV 0x9723f0, 0x9eb8a0, 0x9eba30, 0x8c0460, 0x8c09e0, 0x972840 and
+FO3 0x8db350, 0x803280, 0x801f50, 0x8d5250, 0x8d7e10, 0x7a5fa0 (Ghidra);
+the two games agree.
+
+| Rule | Mark |
+|---|---|
+| **A crime is a record** in one of five lists by type (process lists +0x44…+0x54: steal, pickpocket, trespass, attack, murder) with a day stamp (+0x30), its people (+0x1c, count +0) and the factions it made the player's enemy (+0x38). The assault alarm adds the victim and each witness that cared (shared a Track Crime faction with it); the murder alarm adds the dead victim and each witness that cared. The alarm adds the record whether or not anyone cared. | ✔ |
+| **The update** (FNV 0x9723f0, FO3 inside 0x8db350) walks the five lists every 10 s plus the mobile actor count (FO3: the same countdown). | ✔ |
+| **A crime ends** (`ShouldCrimeBeRemoved`, FNV 0x9eb8a0, FO3 0x803280) when the day stamp is **iCoolDownTimerSetting 3** or more behind today, or it has no people, or **every one of its people is dead** (vtable +0x22c, `IsDead`). The stamp packs year, month and day (`year << 13 \| month << 9 \| day`), so 3 means three calendar day changes (48–72 h), and a change of month ends every older crime at once. No plugin overrides the setting (FalloutNV.esm, Fallout3.esm). | ✔ |
+| **When it ends** (FO3 0x801f50) it leaves every actor's crime list (FNV 0x9eba30), so the victim and witnesses stop being angry, and each faction it named loses "PC is an enemy" unless a live **assault** crime still names it (0x8d5250 walks list +0x50 only). | ✔ |
+| So an **unseen murder** sets the victim's factions' flag and the next update (≤ about 10 s) clears it: the crime's only person is the dead victim. Killing every witness of a crime ends it the same way. Shooting a lone NPC dead ends both its assault and murder crimes once it dies. | ✔ (read; not seen in a run) |
+| **Nothing else ends it.** Waiting, sleeping and leaving the cell only pass time. `SetPCEnemyofFaction` (FO3 0x7a5fa0) sets or clears the flag directly with no crime, so a script's enmity lasts until a script clears it or a crime naming that faction ends. `[player.]StopCombatAlarmOnActor` (FNV 0x972840) clears the player crime list of every actor in the process lists and the flag of each of their factions. Resetting an actor (FO3 0x7f2290 → 0x8d7e10) ends the crimes it is in. Reputation (`AddReputation`) never touches the flag. | ✔ |
+| **No bounty.** No crime gold, jail or pay-off reader exists; iCrimeGold\* are Oblivion leftovers. | ✔ (absence, both exes) |
+
+FO4, by contrast (0x6474c0, 0x647400): `SetPlayerEnemy` stamps the faction
+with the time, and `IsPlayerEnemy` drops the flag once **iCrimeEnemyCoolDownTimer
+24** game hours have passed, for every set, a script's included; a crime
+record ends after iAINumberDaysToStayAngryforCrime 1 day or when no witness
+lives ([what follows](#fallout-4)). The bounty stays.
+
+**Ours** ([crime faction](../fork/fo4_pipeline.md#crime-faction)):
+iAINumberDaysToStayAngryforCrime = iCoolDownTimerSetting and
+iCrimeEnemyCoolDownTimer = 24 × it (`combat_feel.CARRIED`, `HOURS_CARRIED`),
+so FO4's own crime records and flags last 3 days.
+`F3NV_FalloutStandings` keeps each assault and murder as FNV does (its day,
+the factions it named, the victim and the witnesses in those factions) and
+every 10 s ends those 3 days old or whose people are all dead, clearing each
+named faction no live crime still names (`ExpireCrimes`). It also sets
+again every faction left in `TES4PlayerEnemyFactions` that FO4's cooldown
+dropped (`KeepEnemies`), so a script's enmity lasts as in FNV, and the
+player's `StopCombatAlarmOnActor` clears that list (`TES4StopAlarm`).
+Differences kept: the day is `Floor(GameDaysPassed)`, not FNV's packed date
+(no early end at a month's change); any live crime, not only an assault,
+keeps a faction; the player's `StopCombatAlarmOnActor` clears every listed
+faction, not only those of actors in the process lists. On FO4,
+`SendAssaultAlarm` converts to `F3NV_FalloutStandings.AssaultAlarm`, which
+picks the victim as `TES4AssaultAlarm` does, raises FO4's alarm and records
+the crime the same way. Story case: `tests/story/zz_crime/04_cooldown.f4test`.
 
 ### <a id="faction-enmity"></a>Which factions turn hostile
 
@@ -140,7 +178,7 @@ attacks at once inside 128. The code gives two ways: the roach drifted beyond
 256 earlier, which ends the package (d ≥ R), and the radius is tested again
 only when a fresh detection record forms; or it first detected the player
 while outside 256. Either way it waits until its detection of the player
-lapses and returns, which fits TTW attacking in 1 of 2 runs, after 28 s ◇
+lapses and returns, or it had not detected the player at all ([our case](../commentary/tes5_import_falloutnv_actors.md#aggro-case)), which fits TTW attacking in 1 of 2 runs, after 28 s ◇
 (read rule; which case happened was not seen).
 
 
@@ -184,8 +222,8 @@ lapses and returns, which fits TTW attacking in 1 of 2 runs, after 28 s ◇
 |---|---|
 | XNAM reaction 0 Neutral, 1 Enemy, 2 Ally, 3 Friend; Aggression 1 attacks Enemies, 2 also Neutrals, 3 everyone (CK wiki; FNV's rule). `SetAttackActorOnSight` sets actor+0x43c bit 0x8000 (0xc932f0): every actor that detects it attacks. | ✔ layout, native; ◇ the decision code |
 | **Aggro block (AIDT):** Aggro Radius Behavior, then **three radii: Warn, Warn/Attack, Attack** (u16 at the AI data +0xc/+0xe/+0x10, getter 0x30c7d0). Of 497 vanilla NPCs with the behavior: (0, 0, 1500) 65, (0, 0, 1536) 44, (0, 3000, 1024) 34, (0, 0, 512) 29, (1024, 512, 128) 28, (0, 0, 0) 23; nested sets such as (2000, 1500, 1000) and (1500, 1250, 750). | ✔ |
-| **Start** (0xd2c3c0, 0xd2d922): out of combat the largest radius is tested (3-D, `<`, a 0 radius never matches, 0xc99290 mode 3). **Inside the Attack radius: combat at once.** Otherwise a Guard package runs with zones from the radii. The start calls the hostility check 0xc7b260 in **mode 1, which never reads Aggression**: it passes when the reaction is not Ally or Friend (or 0xc8eb70 of the target is 3 ◇). So as in FNV, an Aggression 0 actor takes the aggro path for Neutral and Enemy targets. It is tried after 0xd2c4e0's combat start ◇ (the Aggression-based test, not read). | ✔ |
-| **Guard** (0xd236c0): approach to fGuardWarnApproachDistance 450; every fWarningTimer 5 s, if detected, face and speak subtype 57 ◇ Trespass; a warning inside the Warn/Attack zone counts after fWarningWarnTimer 1 s; attack when the count passes the guard package data's limit (+0xc, filled from iGuardWarnings **2** by its constructor 0xde9fa0; **3** when there is no data, 0xd239f6–0xd239fc) or the target enters Attack; on attack, combat start 0xd00f80 and the angry-with-player flag (0xd23c1a); no fAggroRadius*Timer setting exists; in the outer warn-only ring it warns without counting. The code tests the three spheres (package data +0x18 Warn, +0x20 Warn/Attack, +0x28 Attack, each at least fAIMinLocationHeight 100, 0xdea670): a warning given **inside the Warn sphere** re-arms the timer, one outside it sets package flag +0x41 instead (0xd23b01–0xd23b8d) ✔; that with Warn ≥ Warn/Attack, as in (1024, 512, 128), only the Attack sphere starts the fight is ◇ (what +0x41 gates was not settled). | ✔ flow; ◇ zone edges |
+| **Start** (0xd2c3c0, 0xd2d922): out of combat the largest radius is tested (3-D, `<`, a 0 radius never matches, 0xc99290 mode 3). **Inside the Attack radius: combat at once.** Otherwise a Guard package runs with zones from the radii. The start calls the hostility check 0xc7b260 in **mode 1, which never reads Aggression**: it passes when the reaction is not Ally or Friend (or 0xc8eb70 of the target is 3 ◇). So as in FNV, an Aggression 0 actor takes the aggro path for Neutral and Enemy targets. It is tried after 0xd2c4e0's combat start ◇ (the Aggression-based test, not read). It runs when a detection of the target comes in, and only if the actor's current package has the interrupt flag Aggro Radius Behavior (0x40, read at 0xc99290) ✔. | ✔ |
+| **Guard** (0xd236c0): approach to fGuardWarnApproachDistance 450; every fWarningTimer 5 s, if detected, face and speak subtype 57 ◇ Trespass; the package ends once the target has gone undetected that long (0xd0df10) ✔; a warning inside the Warn/Attack zone counts after fWarningWarnTimer 1 s; attack when the count passes the guard package data's limit (+0xc, filled from iGuardWarnings **2** by its constructor 0xde9fa0; **3** when there is no data, 0xd239f6–0xd239fc) or the target enters Attack; on attack, combat start 0xd00f80 and the angry-with-player flag (0xd23c1a) when Aggression or Confidence is above 0, else a flee (0xd01270); no fAggroRadius*Timer setting exists. The code tests the three spheres (package data +0x18 Warn, +0x20 Warn/Attack, +0x28 Attack, built by 0xc6a140 from radii 0, 1, 2; a radius under 25 becomes 100, 0x21f670): a warning given **inside the Warn sphere** sets the timer to −1 s and never counts; one outside it sets flag +0x41, and the function's first lines add 1 to the count fWarningWarnTimer 1 s later ✔. So only the ring inside Warn/Attack and outside Warn counts, and with Warn ≥ Warn/Attack, as in (1024, 512, 128), only the Attack sphere starts the fight ✔ ([ours](../commentary/tes5_import_falloutnv_actors.md#warn-sphere-never-counts)). | ✔ |
 | **Violation** (0xd11d20): the player firing inside Attack × fAggroRadiusViolatedAttackRadiusMult 0.67 (or Warn/Attack × 0.33), or a projectile within min(384, that radius): attack or flee. fGuardPackageAttackRadiusMult exists (0x2f0e7b8, exe 0.25; **Fallout4.esm 0.5**) but no direct reader was found ◇ (the xref tool misses pointer-table reads). | ✔ |
 
 ### Papyrus natives
@@ -202,13 +240,14 @@ cooldown (checked in `IsPlayerEnemy` 0x647400) ✔.
 | Rule | FNV / FO3 | FO4 | Ours |
 |---|---|---|---|
 | Who hears a crime | Counts: every Track Crime faction of the victim. Hostility ([rule](#faction-enmity)): murder, all of the victim's, seen or not; assault, those a member detecting the player shares; theft, pickpocket, trespass, none | One faction: the victim's CRIF, else the owner's; never by Track Crime | Factions keep Track Crime (`spike/factions.py`); each actor's CRIF is its first Track Crime faction with a reputation, else its first; `F3NV_FalloutStandings` follows this rule: a person's murder flags all of the victim's, seen or not; an assault those the victim or a loaded member detecting the player shares; a Minor Crime weapon's assault is minor and flags none (keyword `FNV_MinorCrime`) ([crime faction](../fork/fo4_pipeline.md#crime-faction), in code, not built). **Gap:** a creature's NPC owner is not read (its owning faction is) |
-| `SendAssaultAlarm` | Picks the victim; the faction only through the assault rule ([command](#send-assault-alarm)) | — | `TES4AssaultAlarm` picks the victim the same way and runs the assault rule on it (in code, not built) |
-| Result | Victim angry 3 days; faction PC-enemy; no bounty | Crime faction attacks on sight, 24 h; no gold in vanilla | Factions take vanilla's no-gold values ([factions](../fork/fo4_pipeline.md#factions)) |
+| `SendAssaultAlarm` | Picks the victim; the faction only through the assault rule ([command](#send-assault-alarm)) | — | `TES4AssaultAlarm` picks the victim the same way and runs the assault rule on it; on FO4 `F3NV_FalloutStandings.AssaultAlarm` also records the crime (in code, not built) |
+| Who commits an assault | The player only | Anyone: a creature's hit on a person not hostile to it alarms the person's crime faction, and its members within 4000 fight whatever their Assistance (0xc6dab0 → 0xd29880) ✔; the murder alarm (0xc6e170) is the player only ✔ | F3NV.dll 11 (`crime.cpp`): on a converted person, only the player's ([player crimes](../fork/fo4_pipeline.md#player-crimes), not played) |
+| Result | Crime lasts 3 days or until all its people die; faction PC-enemy until then; a script's enmity stays; no bounty | Crime faction attacks on sight, 24 h, a script's too; no gold in vanilla | Factions take vanilla's no-gold values ([factions](../fork/fo4_pipeline.md#factions)); crimes and script enmity last as in FNV ([how long](#how-long), in code, not built) |
 | Karma and infamy | Engine | — | `spike/standings.py` (Kill and CrimeGold story events) ([standings](../fork/fo4_pipeline.md#standings)) |
 | Steal karma | −5 seen or not, by the owner | — | −5 by the owner when taken: the container's, else the item's own (read by F3NV.dll as the player picks it up), else the cell's ([steal karma](../fork/fo4_pipeline.md#steal-karma)) |
 | Friendly fire | Friend 4 / 0, Ally never / 3 | The same settings and values | Engine's: matches |
 | Aggression, Confidence, Assistance | Tiers 0–3, 0–4, 0–2 | The same enums | Copied (`actor_data.aidt`, `aidt_tiers`, `assistance`) |
-| Aggro radius | One radius R, only for targets the actor is not hostile to (Neutral/Enemy): 3 warnings 5 s apart, attack at ~20 s or at once within R × 0.5 ✔ ([aggro radius](#aggro-radius)) | Warn / Warn-Attack / Attack radii; start ignores Aggression | Warn R, Warn/Attack R, Attack R × fGuardPackageAttackRadiusMult (the plugin's 0.5) (`aggro_radius`): matches. Aggression copied: matches |
+| Aggro radius | One radius R, only for targets the actor is not hostile to (Neutral/Enemy): 3 warnings 5 s apart, attack at ~20 s or at once within R × 0.5 ✔ ([aggro radius](#aggro-radius)) | Warn / Warn-Attack / Attack radii; start ignores Aggression; only warnings outside Warn count | Warn R × fGuardPackageAttackRadiusMult (the plugin's 0.5), Warn/Attack R, Attack R × 0.5 (`aggro_radius`): matches. Aggression copied: matches |
 | Trespass warnings | Guard package count (2) | iTrespassWarnings 0 | Engine's |
 
 ## Summary for the run session
@@ -254,12 +293,13 @@ cooldown (checked in `IsPlayerEnemy` 0x647400) ✔.
    Crime factions (the loop `TES4VictimFactions` runs; `TES4AssaultAlarm`
    is Global, so the Track Crime FormList becomes one more argument), not
    the named one by itself.
-2. **Aggro radius: our values are right** ✔. FNV and FO3 warn a target
+2. **Aggro radius** ✔. FNV and FO3 warn a target
    they are not hostile to (Aggression 0 and 1 against Neutrals, 0 against
    Enemies) 3 times, 5 s apart, and attack at about 20 s, or at once within
    R × fGuardPackageAttackRadiusMult (0.5 in both plugins)
-   ([aggro radius](#aggro-radius)). Ours writes Warn = R, Warn/Attack = R,
-   Attack = R × 0.5 (`aggro_radius`) and copies Aggression; FO4's start
+   ([aggro radius](#aggro-radius)). Ours writes Warn = R × 0.5, Warn/Attack
+   = R, Attack = R × 0.5 (`aggro_radius`; Warn = R counted no warning, D3)
+   and copies Aggression; FO4's start
    ignores Aggression the same way. Affects 398 FNV creatures and 10 NPCs,
    FO3 120 and 81. The source games test the radius only when detection
    first starts, so an actor that already sees the player does not warn as
@@ -271,9 +311,13 @@ cooldown (checked in `IsPlayerEnemy` 0x647400) ✔.
    taken, comes from F3NV.dll's pickup hook
    ([steal karma](../fork/fo4_pipeline.md#steal-karma)).
 4. **Friendly fire matches**: the same settings and values in both engines.
-5. **Cooldown differs**: FNV's victim stays angry 3 days; FO4's faction
-   enmity clears after 24 h (the bounty stays) and its crime records after
-   1 day.
+5. **Cooldown differs** (D5): FNV's crime lasts iCoolDownTimerSetting 3
+   days or until all its people die, then its factions calm down; a
+   script's `SetPCEnemyofFaction` lasts. FO4's faction enmity clears after
+   24 h, a script's too, and its crime records after 1 day. In code, not
+   built: the FO4 settings carry 3 days and 72 h, and
+   `F3NV_FalloutStandings` keeps and ends crimes as FNV does
+   ([how long](#how-long)).
 6. **Fallout 3 kill karma is its own rule**: +100 only for a very evil
    victim, 0 for an evil one, −100 / −25 for anyone else in a Track Crime
    faction. Our karma story events should branch by game when they read

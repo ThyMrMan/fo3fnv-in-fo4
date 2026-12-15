@@ -1,0 +1,8 @@
+# FNV_DLC01FFCollection (source DLC01FFCollection): 1 stages
+case DLC01FFCollection
+# stage 10 route wait: stage DLC01Quest02
+unless GetStageDone FNV_DLC01FFCollection 10 == 1 | check until 10 GetStageDone FNV_DLC01FFCollection 10 == 1 | FNV_DLC01FFCollection stage 10: the route
+unless GetStageDone FNV_DLC01FFCollection 10 == 1 | run setstage FNV_DLC01FFCollection 10
+check until 10 GetStageDone FNV_DLC01FFCollection 10 == 1 | FNV_DLC01FFCollection stage 10
+check errors | FNV_DLC01FFCollection stage 10
+end

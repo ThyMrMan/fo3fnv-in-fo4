@@ -322,6 +322,7 @@ class Equipment:
         self.reach_scale = self.vats.settings[REACH_SETTING] / fo4_setting(builder.fo4, REACH_SETTING)
         self.enchantments = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'ENCH')}
         self.unwritten, self.hits, self.spells, self.perks_written = [], [], None, False
+        self.weight_speed = builder.combat.weight_speed
 
     def _entry(self, rec: dict):
         """FNV `rec`'s Fallout4.esm-copy entry (a weapon's route's), or None."""
@@ -509,7 +510,8 @@ class Equipment:
         if is_gun and paced(dnam, rec):
             self.builder.counts['guns paced to FNV fire rate'] += 1
         data, own = self._gun(fnv, rec, template, dnam) if is_gun else (self._thrown(rec, template, dnam), None)
-        data[b'DNAM'], data[b'CRDT'], marks = bytes(dnam), crdt, self.builder.type_keywords.of(fnv)
+        marks = self.builder.type_keywords.of(fnv) + self.weight_speed.keywords(float(rec.get('DATA.Weight', 0) or 0))
+        data[b'DNAM'], data[b'CRDT'] = bytes(dnam), crdt
         data.update(self.melee.keywords(rec, template))
         if dnam[DNAM_ANIM] == ANIM_GUN and len(template.get(b'WAMD', b'')) == 4:
             aim = self.aims.of(fnv, rec['EditorID'], struct.unpack('<I', template[b'WAMD'])[0])
@@ -629,7 +631,8 @@ class Equipment:
     def _enchant(self, fnv: int, rec: dict, subs: list) -> list:
         """Armor copy `subs` with FNV ARMO `rec`'s own object effect (EITM) in place of the template's, which is
         always dropped: an enchantment raising FNV_DR by its DR plus its FNV enchantment's effects FO4 has
-        (perks.constant_target), written by write_enchantments; no EITM with neither.
+        (perks.constant_target) and FO3's slowdown by its weight (WeightSpeed), written by write_enchantments; no
+        EITM with none of them.
         See: docs/fork/fo4_pipeline.md#damage-threshold
         """
         if any(sig == b'EITM' for sig, _ in subs):
@@ -638,11 +641,11 @@ class Equipment:
         fields = self.fnv.get(fnv, {})
         spell = self.enchantments.get(fields.get('ench', 0))
         keys = [f'Effect[{i}]' for i in range(int(spell.get('EffectCount', 0) or 0))] if spell else []
-        resist = fields.get('resist', 0.0)
-        if not resist and not any(self.builder.perks.constant_target(spell, k) for k in keys):
+        resist, weight = fields.get('resist', 0.0), fields.get('weight', 0.0) if self.weight_speed.on else 0.0
+        if not resist and weight <= 0 and not any(self.builder.perks.constant_target(spell, k) for k in keys):
             return subs
         ench = self.builder.writer.derive_formid(RESIST_SITE if resist else EFFECT_SITE, fnv)
-        self.unwritten.append((ench, f'FNV_{rec["EditorID"]}Ench', resist, spell))
+        self.unwritten.append((ench, f'FNV_{rec["EditorID"]}Ench', resist, spell, weight))
         if self.perks_written:
             self.write_enchantments()
         at = next((i for i, (sig, _) in enumerate(subs) if sig not in BEFORE_EITM), len(subs))
@@ -657,8 +660,9 @@ class Equipment:
             self.builder.writer.add_record('ENCH', pack_explosion_ench(ench, edid, pair + made, ENIT_WEAPON))
             self.builder.counts['weapon on-hit enchantment'] += 1
         self.hits.clear()
-        for ench, edid, resist, spell in self.unwritten:
+        for ench, edid, resist, spell, weight in self.unwritten:
             pairs = effect_pair(perks.raising(FNV_DR), resist, 0, 0) if resist else b''
+            pairs += self.weight_speed.armor_pairs(weight)
             for i in range(int(spell.get('EffectCount', 0) or 0) if spell else 0):
                 made = perks.constant_effect(spell, f'Effect[{i}]')
                 left_out = f'armor effect left out ({spell[f"Effect[{i}].EFID"]})'

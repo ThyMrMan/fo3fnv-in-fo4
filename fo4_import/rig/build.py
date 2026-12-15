@@ -16,16 +16,18 @@ from fo4_import.pipeline.elric_cache import write_new
 from fo4_import.pipeline.master_copies import master_dirs
 from fo4_import.pipeline.mesh_cache import mesh_files
 from fo4_import.pipeline.work_cache import cached
-from fo4_import.rig import assets, behavior, reactions, records
+from fo4_import.rig import assets, behavior, limbs, reactions, records
 from fo4_import.spike.creature_attacks import power_share, with_attacks, with_spell
 from fo4_import.spike.statics import stage_files
-from fo4_import.pipeline.export_index import asset_root, export_file, export_records
+from fo4_import.pipeline.export_index import asset_root, export_file, export_records, setting
 from fo4_import.rig.table import rigs
 
 #: AnimTextData's project file data folder (the Creation Kit does not write a project's list).
 FILE_DATA = Path('Meshes') / 'AnimTextData' / 'AnimationFileData'
 #: The work cache sites of an own-rig body (its NIF and staged files) and of its skeleton.nif (and ragdoll bones).
 BODY_SITE, SKELETON_SITE = 'rig_body', 'rig_skeleton_nif'
+#: The source setting every part's explode chance is scaled by.
+EXPLODE_CHANCE = 'iCombatExplodePartChance'
 
 
 def project_file_data(rig) -> bytes:
@@ -56,7 +58,7 @@ class Rigs:
         self.builder, self.export_dir, self.data_dir = builder, export_dir, data_dir
         self.templates = records.Templates(builder.fo4)
         self.game = Archives(FALLOUT4_DIR / 'Data')
-        self.races, self.skins, self.bones, self.sounds, self.armors = {}, {}, {}, {}, {}
+        self.races, self.skins, self.bones, self.sounds, self.armors, self.parts = {}, {}, {}, {}, {}, {}
         self.masters = master_dirs(builder)
 
     def out(self, rig, *parts: str) -> Path:
@@ -92,7 +94,7 @@ class Rigs:
                 'share': power_share(style),
                 'footsteps': not sounds.feet, 'flags': flags, 'kind': int(rec.get('DATA.CreatureType', 0) or 0),
                 'parents': {b.name: bones[b.parent].name for b in bones if b.parent >= 0},
-                'strings': self.builder.equipment.strings,
+                'strings': self.builder.equipment.strings, **self.gore(rig, body),
                 'speeds': (maker.root_speed('WalkForward'), maker.root_speed('RunForward'),
                            maker.root_speed(behavior.BACK) if behavior.BACK in rig.clips else 0.0)}
         self.races[rig.folder] = race = records.write(self.builder.writer, rig, self.templates, made)
@@ -234,9 +236,31 @@ class Rigs:
                                        (next(iter(idle_clip(rig, fnv_dir)), None), textures), self.segments(rig))
         return target.read_bytes(), [mesh_files(static) for static in statics]
 
-    def segments(self, rig) -> list:
-        """records.bone_segments of `rig`'s bones, by bone index."""
-        return records.bone_segments(rig, self.templates, self.rig_bones(rig))
+    def fnv_parts(self, rig) -> list:
+        """limbs.fnv_parts of `rig`'s folder, read once."""
+        if rig.folder not in self.parts:
+            self.parts[rig.folder] = limbs.fnv_parts(rig.folder)
+        return self.parts[rig.folder]
+
+    def limbs_of(self, rig) -> tuple:
+        """(limbs.Limbs of `rig`, its bone names, {bone: its parent's name})."""
+        bones = self.rig_bones(rig)
+        parents = {b.name: bones[b.parent].name for b in bones if b.parent >= 0}
+        names = [b.name for b in bones]
+        return limbs.matched(records.template_parts(rig, self.templates), self.fnv_parts(rig), parents, names), names, parents
+
+    def segments(self, rig) -> limbs.Segments:
+        """limbs.mesh_segments of `rig`'s bodies."""
+        found, names, parents = self.limbs_of(rig)
+        return limbs.mesh_segments(found, rig.default_part, parents, names)
+
+    def gore(self, rig, body: str) -> dict:
+        """What records.body_parts needs for `rig`'s severing and exploding: its FNV Parts, Limbs, the Gore maker and
+        the FNV part types FNV body `body` has sections for."""
+        fnv_dir = asset_root(self.export_dir, 'meshes', rig.folder)
+        explode = limbs.Gore(self.builder, setting(self.export_dir, EXPLODE_CHANCE, 75.0))
+        return {'fnv': self.fnv_parts(rig), 'limbs': self.limbs_of(rig)[0], 'gore': explode,
+                'sections': assets.sections([fnv_dir / part for part in body_parts(body)])}
 
     def skin(self, rig, rec: dict) -> int:
         """The skin showing FNV creature `rec`'s body (and face screen) on its race, written once per body; its addon

@@ -15,8 +15,6 @@ Usage:
     # SSE graphs come back as LE NiTriShape graphs, uv2 already set to 83.
 """
 
-import io
-
 import numpy as np
 
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
@@ -25,18 +23,6 @@ from pyffi.formats.nif import NifFormat
 
 _LE_UV2 = 83
 _SSE_UV2 = 100
-
-
-def read_nif(source):
-    """Read a NIF from bytes or a path; convert SSE geometry to LE in place."""
-    data = NifFormat.Data()
-    if isinstance(source, (bytes, bytearray)):
-        data.read(io.BytesIO(source))
-    else:
-        with open(source, 'rb') as f:
-            data.read(f)
-    sse_to_le(data)
-    return data
 
 
 def sse_to_le(data):

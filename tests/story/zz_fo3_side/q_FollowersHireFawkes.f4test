@@ -1,0 +1,14 @@
+# FNV_FollowersHireFawkes (source FollowersHireFawkes): 1 stages
+case FollowersHireFawkes
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_FollowersHireFawkes == 1 | run startquest FNV_FollowersHireFawkes
+check until 10 GetQuestRunning FNV_FollowersHireFawkes == 1 | FNV_FollowersHireFawkes start
+check errors | FNV_FollowersHireFawkes start
+# stage 10 route gap: no route
+unless GetStageDone FNV_FollowersHireFawkes 10 == 1 | run setstage FNV_FollowersHireFawkes 10
+check until 10 GetStageDone FNV_FollowersHireFawkes 10 == 1 | FNV_FollowersHireFawkes stage 10
+check errors | FNV_FollowersHireFawkes stage 10
+end

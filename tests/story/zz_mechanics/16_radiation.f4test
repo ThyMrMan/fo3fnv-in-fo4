@@ -1,0 +1,34 @@
+# D23 (fo4_found_differences.md): Fallout3.exe derives rad resistance (Endurance - 1) x fAVDRadResistEnduranceMult 2,
+# 18 at Endurance 10 (fallout_chems_radiation.md#sickness-ours). Its RADS stages cost SPECIAL: 400-599 rads END -2,
+# AGI -1 (Radiation400), and rads never cut max Health below 1000; FO4 alone would leave 55 % Health at 450 rads.
+# Health 1000 as in 13_healing (base 980 plus the player rules ability's +20).
+case radiation
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+detection off
+wait 2
+ready 120
+run player.setav rads 0
+run player.forceav endurance 10
+check until 10 player.GetAV RadResistExposure >= 18 | D23 rad resistance (10 - 1) x 2 from Endurance
+run player.forceav endurance 5
+run player.forceav agility 6
+run player.setav health 980
+run player.restoreav health 1000
+wait 1
+check expect player.GetAV Health == 1000 | D23 control: full Health is 1000
+run player.setav rads 450
+wait 3
+check until 10 player.GetAV Endurance == 3 | D23 450 rads: Endurance 5 - 2
+check expect player.GetAV Agility == 5 | D23 450 rads: Agility 6 - 1
+run player.setav health 980      # the Endurance lost rewrote the base set above (170 left, 2026-12-13)
+run player.restoreav health 1000
+wait 1
+check expect player.GetAV Health >= 900 | D23 450 rads cut no max Health (FO4 alone: 550)
+run player.setav rads 0
+check until 10 player.GetAV Endurance == 5 | D23 the sickness lifts with the rads
+end

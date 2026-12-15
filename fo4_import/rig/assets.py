@@ -29,7 +29,7 @@ from fo4_import.nif.collision import character_controller
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.headgear import shape_arrays
 from fo4_import.rig.table import WEAPON, weapon_node
-from fo4_import.nif.outfit import bone_skin, copy_material, fnv_nif, fnv_skin, is_cap, originals, paired, prn_bone, segments, skinned_shape
+from fo4_import.nif.outfit import BODY_CAP, CAP_USERS, LIMB_CAP, bone_skin, cap_segments, copy_material, fnv_nif, fnv_skin, is_cap, originals, paired, prn_bone, segments, skinned_shape
 from fo4_import.nif.clip_shaders import clip_channels
 from fo4_import.nif.shader_anim import add_running, emit_multi, free_controllers, free_running, shape_entry
 
@@ -44,6 +44,8 @@ SKYRIM_ROOT = 'NPC Root [Root]'
 UNLOCKED = {ROOT, 'Bip01 NonAccum'}
 #: The clip roles the graph plays round and round; every other plays once, in combat.
 LOOPED = ('Idle', 'TurnLeft', 'TurnRight', 'WalkForward', 'RunForward', 'WalkBackward', 'CombatIdle', 'Talk')
+#: Decimals FNV vertices are welded at when a converted triangle is looked up among its partitions'.
+WELD_DECIMALS = 3
 #: Bone weights kept per vertex (FO4's skinned shapes take four).
 WEIGHTS = 4
 #: Vanilla creature skeleton.nif BSXFlags (Havok, Ragdoll, Dynamic, Articulated): 28 of 33 actor skeletons.
@@ -343,9 +345,9 @@ def retextured(static, name: str, texture: str) -> None:
 
 
 def write_body(fnv_parts: list, fnv_skeleton: Path, bones: list, path: Path, export_dir: Path, looks: tuple = (),
-               segments_of: list = None):
-    """The FNV body parts `fnv_parts` as one body on their own bones (add_part), caps left out, its triangles in
-    segments by bone (`segments_of`, by_segment). `looks` is (idle clip, {shape name: FNV texture}): its shapes loop
+               segments_of=None):
+    """The FNV body parts `fnv_parts` as one body on their own bones (add_part), its triangles and dismemberment caps
+    in segments by `segments_of` (limbs.Segments). `looks` is (idle clip, {shape name: FNV texture}): its shapes loop
     the idle's shader channels, and the named ones show those textures (retextured). The static conversions
     (convert_static: their materials and textures, for the caller to stage) and a per-shape summary."""
     idle, textures = (tuple(looks) + (None, None))[:2]
@@ -355,7 +357,7 @@ def write_body(fnv_parts: list, fnv_skeleton: Path, bones: list, path: Path, exp
                                   'flags': CS.NODE_FLAGS, 'translation': (0.0, 0.0, 0.0), 'rotation': CS.IDENTITY,
                                   'scale': 1.0, 'collision': NONE, 'children': []}))
     fit, nodes = body_skeleton(nif, fnv_skeleton, bones)
-    rig = (fit, nodes, {b.name: i for i, b in enumerate(bones)}, segments_of)
+    rig = (fit, nodes, {b.name: i for i, b in enumerate(bones)}, (segments_of, sections(fnv_parts)))
     statics, summary = [], {}
     for part in fnv_parts:
         static = CS.convert(str(part), export_dir)
@@ -381,8 +383,10 @@ def add_part(nif, static, fnv_root, rig: tuple, looks: tuple) -> dict:
     summary, made = {}, {}
     for shape, geom in paired(static.nif, fnv_root):
         name = static.nif.strings[shape['name']]
-        if geom is not None and not is_cap(geom) and (geom.skin_instance or rigid):
-            summary[name], made[name] = add_skinned(nif, static, shape, (geom, fnv_root, rigid), rig)
+        if geom is not None and (geom.skin_instance or rigid):
+            added = add_skinned(nif, static, shape, (geom, fnv_root, rigid), rig)
+            if added:
+                summary[name], made[name] = added
     animate(nif, fnv_root, made, looks)
     return summary
 
@@ -410,20 +414,22 @@ def animate(nif, fnv_root, made: dict, looks: tuple) -> None:
         add_running(nif, at, (name, entry, source), (fnv_type, when, emit_multi(material)))
 
 
-def add_skinned(nif, static, shape: dict, fnv: tuple, rig: tuple) -> tuple:
+def add_skinned(nif, static, shape: dict, fnv: tuple, rig: tuple) -> 'tuple | None':
     """Append converted `shape` as a skinned BSSubIndexTriShape on the body's bones: FNV `fnv` (geometry, its
     root, the bone a rigid geometry is weighted to) gives rest positions and weights, `rig` is (skin fit, bone
-    nodes, bone index). (A summary, its shape_entry)."""
+    nodes, bone index, in_segments' `held`). (A summary, its shape_entry); None for caps no limb is cut at."""
     geom, fnv_root, rigid = fnv
-    fit, nodes, index, segments_of = rig
+    fit, nodes, index, held = rig
     pos, uv, nrm, tris = shape_arrays(shape)
     own = fnv_skin(geom, fnv_root, '' if geom.skin_instance else rigid)
     near = originals((pos, uv, nrm), (own[0], own[3], own[1]))
     rest, rest_nrm, bind = own_bind(geom, fit.frames) if geom.skin_instance else \
         (*attached(own[0], own[1], fit.frames[fo4_name(rigid)]), fit.bind)
     skin = skin_arrays([own[2][i] for i in near], index)
-    tris, counts = by_segment(np.asarray(tris), skin, segments_of)
-    made = skinned_shape((rest[near], rest_nrm[near], uv), tris, skin, counts)
+    tris, trailer = in_segments(np.asarray(tris), skin, (geom, near), held)
+    if not len(tris):
+        return None
+    made = skinned_shape((rest[near], rest_nrm[near], uv), tris, skin, [])
     at = len(nif.blocks)
     nif.blocks.append(None)
     shader, alpha = copy_material(nif, static.nif, shape)
@@ -431,27 +437,84 @@ def add_skinned(nif, static, shape: dict, fnv: tuple, rig: tuple) -> tuple:
     skin = bone_skin(nif, [(nodes[b], *bind[fit.names[b]]) for b in made.used], made.points, made.local, made.weights)
     fields = dict(shape, **made.fields, name=nif.string(static.nif.strings[shape['name']]), shader=shader,
                   alpha_property=alpha, skin=skin)
-    nif.blocks[at] = ('BSSubIndexTriShape', pack_tri_shape(fields) + segments(made.counts))
+    nif.blocks[at] = ('BSSubIndexTriShape', pack_tri_shape(fields) + trailer)
     nif.blocks[0][1]['children'].append(at)
     return ({'vertices': len(made.points), 'triangles': len(tris), 'bones': len(made.used)},
             shape_entry(nif, at, shader, alpha))
 
 
-def by_segment(tris: np.ndarray, skin: tuple, segments_of) -> tuple:
-    """(`tris` grouped by body mesh segment, triangles per segment): each triangle in the segment its corners'
-    weights (`skin`) favor, by bone index (`segments_of`); one segment after an empty one without `segments_of`.
+def dismembered(geom) -> list:
+    """[(partition, its triangles as vertex indices)] of `geom`'s dismemberment partitions; [] without any."""
+    skin = geom.skin_instance
+    if not isinstance(skin, NifFormat.BSDismemberSkinInstance):
+        return []
+    blocks = (skin.skin_partition or skin.data.skin_partition).skin_partition_blocks
+    return [(info.body_part, np.asarray(block.vertex_map)[np.array(list(block.get_triangles()), int).reshape(-1, 3)])
+            for info, block in zip(skin.partitions, blocks) if block.num_triangles]
+
+
+def sections(fnv_parts: list) -> set:
+    """The FNV body part types body files `fnv_parts` have their own section for."""
+    return {info.body_part for part in fnv_parts for geom in fnv_nif(part).tree()
+            if isinstance(geom, NifFormat.NiTriBasedGeom) for info in getattr(geom.skin_instance, 'partitions', ())
+            if info.body_part < LIMB_CAP}
+
+
+def partitions_of(geom, corners: np.ndarray) -> np.ndarray:
+    """The dismemberment partition of each triangle `corners` (FNV vertex indices), by its corners' places; -1 for one
+    no partition holds."""
+    places = np.round([(v.x, v.y, v.z) for v in geom.data.vertices], WELD_DECIMALS)
+    weld = np.unique(places, axis=0, return_inverse=True)[1].reshape(-1)
+    found = {tuple(sorted(tri)): kind for kind, tris in dismembered(geom) for tri in weld[tris].tolist()}
+    return np.array([found.get(tuple(sorted(tri)), -1) for tri in weld[corners].tolist()], int)
+
+
+def in_segments(tris: np.ndarray, skin: tuple, fnv: tuple, held: tuple) -> tuple:
+    """(`tris` grouped by body mesh segment, their trailer): `skin` is its (weights, bone indices), `fnv` its (FNV
+    geometry, FNV vertex per vertex), `held` (limbs.Segments or None, the body's sections). A triangle in a gory limb's
+    section goes to that limb's segment, any other by weight (by_weight) but never to a limb with a section; caps go
+    to their limb's sub-segments, those of no gory limb left out.
+    See: docs/fork/fo4_own_rig.md#gore
+    """
+    (geom, near), (where, cut) = fnv, held
+    if where is None:
+        return tris, segments([0, len(tris)])
+    kinds = partitions_of(geom, near[tris]) if dismembered(geom) else None
+    if kinds is None:
+        chosen = by_weight(tris, skin, where.of_bones)
+    elif is_cap(geom):
+        return in_caps(tris, kinds, where)
+    else:
+        chosen = by_weight(tris, skin, where.kept(cut))
+        for kind, (segment, _, _) in where.cut.items():
+            chosen[kinds == kind] = segment
+    return tris[np.argsort(chosen, kind='stable')], segments(np.bincount(chosen, minlength=where.count).tolist())
+
+
+def in_caps(tris: np.ndarray, kinds: np.ndarray, where) -> tuple:
+    """(cap triangles `tris` in limbs.Segments `where`'s order, their trailer), by their partitions `kinds`."""
+    groups, order = [[] for _ in range(where.count)], []
+    for part, (segment, limb, body) in sorted(where.cut.items(), key=lambda c: c[1][0]):
+        for base, bone in ((LIMB_CAP, limb), (BODY_CAP, body)):
+            mine = tris[kinds == base + part]
+            if len(mine):
+                groups[segment].append((CAP_USERS[base], bone, len(mine)))
+                order.append(mine)
+    return np.concatenate(order) if order else tris[:0], cap_segments(groups)
+
+
+def by_weight(tris: np.ndarray, skin: tuple, of_bones) -> np.ndarray:
+    """The body mesh segment of each of `tris`: the one its corners' weights (`skin`) favor, by bone index
+    (`of_bones`).
     See: docs/fork/fo4_own_rig.md#segments
     """
-    if segments_of is None:
-        return tris, [0, len(tris)]
     weights, bones = skin
-    per_vertex, count = np.asarray(segments_of)[bones], max(segments_of) + 1
+    per_vertex, count = np.asarray(of_bones)[bones], max(of_bones) + 1
     totals = np.zeros((len(tris), count))
     rows = np.arange(len(tris))[:, None]
     for corner in tris.T:
         np.add.at(totals, (rows, per_vertex[corner]), weights[corner])
-    chosen = totals.argmax(1)
-    return tris[np.argsort(chosen, kind='stable')], np.bincount(chosen, minlength=count).tolist()
+    return totals.argmax(1)
 
 
 def own_bind(geom, frames: dict) -> tuple:

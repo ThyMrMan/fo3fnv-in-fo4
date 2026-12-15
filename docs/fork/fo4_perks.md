@@ -219,6 +219,10 @@ FNV's Easy tier (25) needs Lockpick or Science 25, but FO4's Novice tier
 has no gate. Those locks run `F3NV_FalloutLock`, which refuses the player
 below the skill ([fo4_pipeline.md](fo4_pipeline.md#lock-script)).
 
+The same perk carries the [Force Lock](../reference/fallout_lock_hack_pickpocket.md#force-lock)
+choice (`lock_rules.force_lock`, built in code 2026-12-14, not played): an
+Activate entry (14) on a lock, with the fragment script `F3NV_ForceLock`.
+
 ## <a id="teammate-perks"></a>Teammate perks (companion side built 2026-10-22, not yet played)
 
 FNV's `AddPerk <perk> 1` and `RemovePerk <perk> 1` (the teammates flag) put
@@ -421,7 +425,9 @@ MysteriousStranger01` by script); Lead Belly's water (26;
 `RadResistIngestion` covers food too); Meltdown (46) and Super Slam (52)
 need a designed spell and chance on Apply Combat Hit Spell (51); Pack Rat
 (55) and Heavyweight (73), FO4 has no item-weight entry we have verified;
-weapon strength requirement (53) is never read; detection (69-71).
+weapon strength requirement (53) is never read; detection (70-71). Entry 69
+(Enhanced Sensors) sets the helper's VatsSeesCloaked, which F3NV.dll's
+V.A.T.S. rule reads ([V.A.T.S.](../reference/fallout_vats.md#vats-ours)).
 
 ## <a id="alignment"></a>Alignment tests (GetIsAlignment; built 2026-12-09, not yet played)
 

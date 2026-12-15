@@ -15,6 +15,14 @@ from fo4_import.spike.weapon_skills import av_param
 SNEAK_SKILL, SNEAK_TABS, ADD_AV = 57, 2, 5
 #: FO4's Agility term per point, (fSneakAgilitySkillMax 50 - fSneakAgilitySkillMin 0) x 0.1 (Fallout4.exe).
 AGILITY_TERM = 5.0
+#: FO4 detection setting <- the source's read alike: pass interval, range, sound without sight, movement (combat_feel).
+DETECTION = {'fDetectionUpdateTimeMin': 'fDetectionTimerSetting', 'fDetectionUpdateTimeMax': 'fDetectionTimerSetting',
+             **{name: name for name in ('fSneakMaxDistance', 'fSneakExteriorDistanceMult', 'fSneakSoundLosMult',
+                                        'fSneakRunningMult', 'fSneakLightMoveMult', 'fSneakLightRunMult',
+                                        'fSneakLightMult', 'fDetectionSneakLightMod')},
+             'fSneakLightExteriorMult': 'fSneakLightMult'}
+#: The light level as the source's exe takes it: at most 100, an interior's ambient light counted whole.
+LIGHT_LEVEL = {'iLightLevelMax': 100, 'iLightLevelInteriorMod': 0}
 
 
 class SneakSkill:

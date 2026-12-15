@@ -182,6 +182,8 @@ branch conditions stop holding and the package falls to the wait branch ◇.
 | Rule | Mark |
 |---|---|
 | Refused: the NPC is already the dialogue target (0xd73010), 0xc73e70 holds, or it cannot talk (0xc72960 `CanTalkToPlayer`: the `AllowPCDialogue` extra, else the race's Allow PC Dialogue flag 0x200000); dead, life states 3/4/7 with exceptions. | ✔ |
+| Refused while the NPC is speaking with bit 0 of Actor +0x440 set (0xc81000, called at 0x655dfe). 0xc67f20 sets it for every line to the player, a passing hello included; FO3/FNV cut the hello instead ([ours](../fork/fo4_pipeline.md#hello-cut)). A line said without it is stopped (0xc95a00) and the talk opens. | ✔ |
+| Nothing happens unless the NPC's sit state (ActorState vtable +0x120) is 0, 3 or 7: not while they sit down or stand up. Seen in game at state 4. | ✔ code; ◇ the other states' names |
 | **The player speaks first** (their Greeting, or Hello) when this is another actor than last time or **fPlayerGreetingSameActorTimer 15 (2)** has run out; then the NPC's line through 0xc67f20 with "player activated", which skips the ForceGreet Hello test. | ✔ |
 
 ### Scenes

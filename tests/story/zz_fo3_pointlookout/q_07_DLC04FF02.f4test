@@ -1,0 +1,59 @@
+# FNV_DLC04FF02 (source DLC04FF02): 5 stages
+case DLC04FF02
+# start route gap: no route
+unless GetQuestRunning FNV_DLC04FF02 == 1 | run startquest FNV_DLC04FF02
+check until 10 GetQuestRunning FNV_DLC04FF02 == 1 | FNV_DLC04FF02 start
+check errors | FNV_DLC04FF02 start
+# stage 10 route talk: info 01002EF8
+unless GetStageDone FNV_DLC04FF02 10 == 1 | check run player.moveto {PointLookout.esm:01002F3F} | FNV_DLC04FF02 stage 10: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 10 == 1 | check wait 5 | FNV_DLC04FF02 stage 10: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 10 == 1 | check look {PointLookout.esm:01002F3F} | FNV_DLC04FF02 stage 10: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 10 == 1 | check talk 30 {PointLookout.esm:01002F3F} Obadiah Blackhall | FNV_DLC04FF02 stage 10: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 10 == 1 | check look {PointLookout.esm:01002F3F} | FNV_DLC04FF02 stage 10: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 10 == 1 | check steer 20 {PointLookout.esm:01002F3F} Okay. I'll get your book. >> I couldn't agree more. || Not really, I usually bludgeon first and ask questions never. || What do I get in the bargain? || So, you wanted help getting your book back? || What should I be doing? || Let's talk about something else. || Not interested. || I'll do it, Obadiah.  There's no reason for you to die. || What are you talking about? || I'm sorry, Obadiah, but it's true. The book is here, with me. || <Show him the Book.> || The Krvibi had it, I took it, and now she's dead. || Marcella said something about the Krivbeknih. I'm supposed to go look for it. || They killed her, Obadiah.  I'm sorry. || I haven't seen her yet. || A woman named Marcella told me to bring her the book. || Do you mean those people living in the old Cathedral? || Are they dangerous? || Why did they take your book? || You really seem to hate the swampfolk. || Tell me about Blackhall Manor. || How old is this place? || Your family is named after this place? || That can't be the only way to destroy it. || She asked me to steal the Krivbeknih. When I returned, she was dead. || There must be something we can do.  We have the book. || Wait, what? You're going to kill yourself? || They may have killed her twice. It was pretty messy. || I haven't decided what I'm going to do with it yet. || I usually hide my bodies in the river, but this is nice, too. || I thought this occult nonsense was below you. || Shouldn't be here. Roger that, I'm out of here. || The house looked abandoned, I just wandered in. || I was just admiring the architecture. I didn't mean any offense. || Nice curtains. Could you try not to bleed on them when I kill you? || You have the caps, you get the book. || Marcella's dead, actually. I figured you had something to do with that. || Marcella's dead, you callous prick. | FNV_DLC04FF02 stage 10: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 10 == 1 | check heard 60 Obadiah Blackhall 01002EF8 | FNV_DLC04FF02 stage 10: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 10 == 1 | check bye | FNV_DLC04FF02 stage 10: talk 1 with Obadiah Blackhall
+unless GetStageDone FNV_DLC04FF02 10 == 1 | check until 10 GetStageDone FNV_DLC04FF02 10 == 1 | FNV_DLC04FF02 stage 10: the route
+unless GetStageDone FNV_DLC04FF02 10 == 1 | run setstage FNV_DLC04FF02 10
+check until 10 GetStageDone FNV_DLC04FF02 10 == 1 | FNV_DLC04FF02 stage 10
+check errors | FNV_DLC04FF02 stage 10
+# stage 20 route talk: info 010030C6
+# stage 20 else talk: info 0100FBE4
+unless GetStageDone FNV_DLC04FF02 20 == 1 | unless GetStageDone FNV_DLC04FF02 10 == 1 | check run setstage FNV_DLC04FF02 10 | FNV_DLC04FF02 stage 20: the route
+unless GetStageDone FNV_DLC04FF02 20 == 1 | unless GetStage FNV_DLC04FF02 >= 10 | check run setstage FNV_DLC04FF02 10 | FNV_DLC04FF02 stage 20: the route
+unless GetStageDone FNV_DLC04FF02 20 == 1 | check run player.moveto {PointLookout.esm:01002F43} | FNV_DLC04FF02 stage 20: talk 1 with Marcella
+unless GetStageDone FNV_DLC04FF02 20 == 1 | check wait 5 | FNV_DLC04FF02 stage 20: talk 1 with Marcella
+unless GetStageDone FNV_DLC04FF02 20 == 1 | check look {PointLookout.esm:01002F43} | FNV_DLC04FF02 stage 20: talk 1 with Marcella
+unless GetStageDone FNV_DLC04FF02 20 == 1 | check talk 30 {PointLookout.esm:01002F43} Marcella | FNV_DLC04FF02 stage 20: talk 1 with Marcella
+unless GetStageDone FNV_DLC04FF02 20 == 1 | check look {PointLookout.esm:01002F43} | FNV_DLC04FF02 stage 20: talk 1 with Marcella
+unless GetStageDone FNV_DLC04FF02 20 == 1 | check steer 20 {PointLookout.esm:01002F43} What do you expect me to do? || If I recover the book, I'll consider bringing it to you. >> What's wrong?  What did the letter say? || Krivbeknih? What are you on about? || Obadiah's paying. How about you? || Why do you want it so badly? || I don't know what you're talking about, woman. Step aside. || Obadiah Blackhall sent me. I have a letter. || He has, as a matter of fact. || Maybe. So what if he has? || Pleased to meet you, Marcella. || The Faith? Let me guess - another doomsday cult? || Shouldn't you be at the Cathedral with the Tribals? | FNV_DLC04FF02 stage 20: talk 1 with Marcella
+unless GetStageDone FNV_DLC04FF02 20 == 1 | check heard 60 Marcella 010030C6,0100FBE4 | FNV_DLC04FF02 stage 20: talk 1 with Marcella
+unless GetStageDone FNV_DLC04FF02 20 == 1 | check bye | FNV_DLC04FF02 stage 20: talk 1 with Marcella
+unless GetStageDone FNV_DLC04FF02 20 == 1 | check until 10 GetStageDone FNV_DLC04FF02 20 == 1 | FNV_DLC04FF02 stage 20: the route
+unless GetStageDone FNV_DLC04FF02 20 == 1 | run setstage FNV_DLC04FF02 20
+check until 10 GetStageDone FNV_DLC04FF02 20 == 1 | FNV_DLC04FF02 stage 20
+check errors | FNV_DLC04FF02 stage 20
+# stage 30 route activate: object script DLC04FF02LecternSCRIPT
+unless GetStageDone FNV_DLC04FF02 30 == 1 | check run player.moveto {PointLookout.esm:01003147} | FNV_DLC04FF02 stage 30: the route
+unless GetStageDone FNV_DLC04FF02 30 == 1 | check wait 5 | FNV_DLC04FF02 stage 30: the route
+unless GetStageDone FNV_DLC04FF02 30 == 1 | check look {PointLookout.esm:01003147} | FNV_DLC04FF02 stage 30: the route
+unless GetStageDone FNV_DLC04FF02 30 == 1 | check activate {PointLookout.esm:01003147} Ceremonial Lectern | FNV_DLC04FF02 stage 30: the route
+unless GetStageDone FNV_DLC04FF02 30 == 1 | check until 10 GetStageDone FNV_DLC04FF02 30 == 1 | FNV_DLC04FF02 stage 30: the route
+unless GetStageDone FNV_DLC04FF02 30 == 1 | run setstage FNV_DLC04FF02 30
+check until 10 GetStageDone FNV_DLC04FF02 30 == 1 | FNV_DLC04FF02 stage 30
+check errors | FNV_DLC04FF02 stage 30
+# stage 40 route trigger: object script DLC04FF02MarcellaMurderSceneSCRIPT
+unless GetStageDone FNV_DLC04FF02 40 == 1 | check run coc FNV_DLC04MedicalTent01 | FNV_DLC04FF02 stage 40: the route
+unless GetStageDone FNV_DLC04FF02 40 == 1 | check wait 2 | FNV_DLC04FF02 stage 40: the route
+unless GetStageDone FNV_DLC04FF02 40 == 1 | check ready 120 | FNV_DLC04FF02 stage 40: the route
+unless GetStageDone FNV_DLC04FF02 40 == 1 | check run player.moveto {PointLookout.esm:010030F2} | FNV_DLC04FF02 stage 40: the route
+unless GetStageDone FNV_DLC04FF02 40 == 1 | check walk 30 {PointLookout.esm:010030F2} | FNV_DLC04FF02 stage 40: the route
+unless GetStageDone FNV_DLC04FF02 40 == 1 | check until 10 GetStageDone FNV_DLC04FF02 40 == 1 | FNV_DLC04FF02 stage 40: the route
+unless GetStageDone FNV_DLC04FF02 40 == 1 | run setstage FNV_DLC04FF02 40
+check until 10 GetStageDone FNV_DLC04FF02 40 == 1 | FNV_DLC04FF02 stage 40
+check errors | FNV_DLC04FF02 stage 40
+# stage 255 route gap: no route
+unless GetStageDone FNV_DLC04FF02 255 == 1 | run setstage FNV_DLC04FF02 255
+check until 10 GetStageDone FNV_DLC04FF02 255 == 1 | FNV_DLC04FF02 stage 255
+check errors | FNV_DLC04FF02 stage 255
+end

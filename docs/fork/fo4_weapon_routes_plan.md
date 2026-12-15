@@ -147,7 +147,7 @@ only new weapon is `LibertyPrimeWeapBomb` (thrown, on the frag grenade).
 
 ## <a id="later"></a>Later: an automatic firing test
 
-The autoplay harness ([autoplay](fo4_autoplay.md)) could equip each new weapon
+The autoplay harness ([autoplay](../plans/fo4_autoplay.md)) could equip each new weapon
 in a test cell, fire it once, and log that a projectile spawned and the ammo
 count dropped.
 

@@ -1,6 +1,6 @@
 # FO3/FNV actor templates
 
-> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): `aggro_radius`, `aidt_tiers` and `assistance` from `actors_falloutnv.py`, which the Fallout 4 actor data reuses. Skyrim only: the Skyrim actor templates.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `tes5_import/record_types/actors_falloutnv.py`
 
@@ -167,21 +167,56 @@ attacked with no warning, [D3](../fork/fo4_found_differences.md#d3)):
   (2 by default).
 - The multiplier is 0.25 in both exes and **0.5 in Fallout3.esm and
   FalloutNV.esm**.
-- In game (2026-12-06, `zz_mechanics/01_aggro_warns`, a radroach 200 units
-  from the player): neither TTW nor ours attacks at once. TTW's roach also
-  sat about 100 units away for 14 s without attacking, so the "attacks at
-  once inside radius × multiplier" step above is not confirmed.
+- <a id="aggro-case"></a>**It warns and never attacks.** `zz_mechanics/01_aggro_warns`
+  failed in every run of ours up to 2026-12-13, before and after the fix
+  below, but it could not tell. `player.setpos` never moved the player in our
+  game: the traces hold them at (15, −14) for the whole check while the roach
+  wandered 150 to 315 units off. And nothing checked that the roach saw the
+  player, which starts the warnings in both games. It often does not: told to
+  fight, it searched for 12 s with the player standing still 36 units away.
+  TTW's roach, about 100 units away for 14 s without attacking, fits that too.
+  The case now places the roach in view and checks `GetDetected` first, and
+  `aggro_attacks` tests the attack at once inside radius × multiplier. Run
+  2026-12-13 on the build with the fix below: the roach saw the player from 188
+  units, did not attack at once (right), and did not attack in the next 60 s
+  (wrong). From 80 units it never saw the player, so that case showed nothing.
 
-`aggro_radius` now writes Warn = Warn/Attack = the radius and Attack = the
-radius × that setting, read as the game reads it
+`aggro_radius` writes **Warn = Attack = the radius × that setting, and
+Warn/Attack = the radius**, the setting read as the game reads it
 ([game settings](#game-settings)). For the Fallout 4 path:
 
-- FO4 starts combat at once inside Attack. Between Warn and Attack it runs its
-  own Guard package: a warning every 5 s, and an attack after iGuardWarnings 2
-  (the crime and aggression reference page on the mechanics branch
-  `claude/mechanics-docs-c3db69`, not merged yet).
-- This matches vanilla FO4's nesting (Warn ≥ Warn/Attack ≥ Attack, for
-  example 2000/1500/1000).
+- FO4 starts combat at once inside Attack. Otherwise it runs its own Guard
+  package with three spheres around the actor, one per radius (0x140c6a140;
+  each radius under fAIDistanceRadiusForceToMinLocation 25 becomes
+  fAIDistanceRadiusMinLocation 100, 0x14021f670). Each sphere is as high as
+  its radius, at least fAIMinLocationHeight 100. The start (0x140d2c3c0) runs
+  when a detection of the target comes in, and fails unless the actor's
+  current package has the interrupt flag Aggro Radius Behavior (0x40, read at
+  0x140c99290); `_pkdt` keeps it ([behavior flags](../fork/fo4_pipeline.md)),
+  and both of `CrRadroach`'s built packages have it ✔. The Guard package ends
+  once the target has gone undetected for fWarningTimer 5 s (0x140d0df10).
+- <a id="warn-sphere-never-counts"></a>✔ In the Guard rule (0x140d236c0)
+  only a warning given **outside the Warn sphere** counts: it sets a flag,
+  and the count goes up fWarningWarnTimer 1 s later. A warning inside the
+  Warn sphere sets the timer to −1 s and never counts. Every fWarningTimer
+  5 s, if the actor detects the target, it warns; once the count passes the
+  limit (the guard data's, else 3), or the target enters Attack, it fights.
+  So the counting ring is Warn/Attack minus Warn, and Warn must not reach
+  past Attack.
+- The first version (2026-12-06) wrote Warn = Warn/Attack = the radius: every
+  warning landed inside Warn, nothing counted, and the radroach of
+  `zz_mechanics/01_aggro_warns` never attacked
+  ([D3](../fork/fo4_found_differences.md#d3)), though [that case could not
+  tell](#aggro-case). Warn = 0 like
+  vanilla's 34 (0, 3000, 1024) NPCs would still leave a ring that never
+  counts between Attack and the 100-unit floor for radii under 200 (FO3 3
+  actors, FNV 28); Warn = Attack builds the same sphere as Attack, so none.
+- After the count, Aggression > 0 or Confidence > 0 attacks; Aggression 0
+  with Confidence 0 flees (0x140d01270) ✔. FO3 has 2 and FNV 3 aggro actors
+  like that; whether FNV flees there too was not read.
+- Vanilla FO4's own nested sets (Warn ≥ Warn/Attack, e.g. 1024 / 512 / 128,
+  radroaches 1050 / 881 / 305) therefore only warn until the target reaches
+  Attack.
 - It reaches 408 FNV actors (10 NPCs, 398 creatures) and 201 FO3 actors (81
   NPCs, 120 creatures).
 

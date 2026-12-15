@@ -8,6 +8,7 @@ import struct
 import pytest
 
 from fo4_import.spike import quest as Q
+from script_convert.quest_var_mirrors import Mirror
 
 #: Two objectives: the first targets A then B, the second B again then C.
 QUEST = {'FormID': '00012345', 'Objective[0].Index': '10', 'Objective[0].Text': 'Find A',
@@ -40,18 +41,21 @@ def test_a_target_keeps_compass_marker_ignores_locks():
 
 
 def test_a_mod_plugin_mirrors_what_its_masters_conditions_test(monkeypatch):
-    """A master's line tests objective 10 and variable 0 of its quest: the mod's copy of the script mirrors both.
+    """A master's line tests objective 10 and variable 0 of its quest, its package variable 1: the mod's copy of the
+    script mirrors all three, and only the package's re-evaluates packages.
 
     See: docs/fork/fo4_pipeline.md#master-mirrors
     """
     from script_convert import context_setup, pipeline, target
     from tes5_import.base.conditions import GET_QUEST_VARIABLE
     done = struct.pack('<B3xfHHIIII', 0, 1.0, 420, 0, 0x0E5123, 10, 0, 0).hex()
-    qvar = struct.pack('<B3xfHHIIII', 0, 1.0, GET_QUEST_VARIABLE, 0, 0x0E5123, 0, 0, 0).hex()
+    by_line, by_package = (struct.pack('<B3xfHHIIII', 0, 1.0, GET_QUEST_VARIABLE, 0, 0x0E5123, index, 0, 0).hex()
+                           for index in (0, 1))
     master = {'QUST': [{'FormID': '000E5123', 'EditorID': 'VMQTops', 'SCRI': '000E5124'}],
               'SCPT': [{'FormID': '000E5124', 'EditorID': 'VMQTopsScript', 'Variable[0].Index': '0',
-                        'Variable[0].Name': 'bMet'}],
-              'INFO': [{'Condition[0].Raw': done, 'Condition[1].Raw': qvar}], 'PACK': []}
+                        'Variable[0].Name': 'bMet', 'Variable[1].Index': '1', 'Variable[1].Name': 'bSit'}],
+              'INFO': [{'Condition[0].Raw': done, 'Condition[1].Raw': by_line}],
+              'PACK': [{'Condition[0].Raw': by_package}]}
     monkeypatch.setattr(context_setup, 'export_dirs_with_masters', lambda d: ['master', d])
     monkeypatch.setattr(context_setup, 'load_records', lambda d, sigs: {s: master.get(s, []) for s in sigs})
     monkeypatch.setattr(pipeline, 'export_is_fallout', lambda d: True)
@@ -59,7 +63,9 @@ def test_a_mod_plugin_mirrors_what_its_masters_conditions_test(monkeypatch):
     own = {'INFO': [], 'QUST': []}
     objectives, quest_vars = pipeline._mirrors('mod', own, pipeline._master_chain('mod', own))
     assert objectives == {('vmqtops', 10): {'Done': 'TES4ObjDone_VMQTops_10'}}
-    assert quest_vars == {('vmqtops', 'bmet'): 'TES4QVar_VMQTops_bMet', ('vmqtopsscript', 'bmet'): 'TES4QVar_VMQTops_bMet'}
+    met, sit = Mirror('TES4QVar_VMQTops_bMet', False), Mirror('TES4QVar_VMQTops_bSit', True)
+    assert quest_vars == {('vmqtops', 'bmet'): met, ('vmqtopsscript', 'bmet'): met,
+                          ('vmqtops', 'bsit'): sit, ('vmqtopsscript', 'bsit'): sit}
 
 
 @pytest.mark.parametrize('target', ['fallout4', 'skyrim'])

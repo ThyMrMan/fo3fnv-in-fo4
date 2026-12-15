@@ -1,44 +1,16 @@
 # asset_convert/sources/mod_ingest.py - mod archive ingest
 
-> **Partly inherited from the Skyrim converter.** Written for the Skyrim converter this repo was copied from. Still true for the Fallout 4 path (`fo4_import/`): archive ingest (`convert.py --import-mod`, `mod_ingest.py`, `source_registry.py`), which the Fallout 4 app runs for mods. Skyrim only: the `gui.py` section and the `tes5_import/overrides` merge.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
-**Code:** `asset_convert/sources/bsa_extract.py`, `asset_convert/sources/mod_ingest.py`, `asset_convert/sources/source_registry.py`, `tes5_import/overrides/nested.py`
+**Code:** `asset_convert/sources/bsa_extract.py`, `asset_convert/sources/mod_ingest.py`, `asset_convert/sources/source_registry.py`, `tes4_export/mods.py`
 
-## Contents
-
-- [0. Validated against three real mod archives](#0-validated-against-three-real)
-- [1. Dependencies — nothing may be assumed present](#1-dependencies-nothing-may-be)
-- [2. What the current pipeline assumes](#2-what-current-pipeline-assumes)
-- [3. Design](#3-design)
-- [4. GUI ([gui.py](../../gui.py))](#4-gui)
-- [5. CLI ([convert.py](../../convert.py))](#5-cli)
-- [6. Files touched](#6-files-touched)
-- [7. Tests](#7-tests)
-- [8. Risks and decisions](#8-risks-decisions)
-- [9. Build order](#9-build-order)
-
-**Status:** IMPLEMENTED 2026-08-14 (FOMOD deferred — see §4).
-
-Shipped: `asset_convert/{archive,source_registry,mod_ingest}.py`,
-`convert.py::resolve_plugin_path` + `--import-mod`/`--list-mods`/`--remove-mod`,
-the GUI `Mods` menu, source-scope selector and sidebar drop zone,
-`external/7zip/`, and `tests/test_mod_ingest.py` (43 tests).
-FOMOD option dialogs are NOT built: an archive carrying `fomod/ModuleConfig.xml`
-imports its whole payload root, which is correct for every mod that does not
-gate files behind installer options.
-
-Today the pipeline can only convert a plugin that already sits in the Oblivion
-`Data` directory, and it only sources that plugin's assets from `.bsa` archives
-found next to it. Most Nexus-style mods ship as a `.zip` / `.7z` / `.rar`
-containing loose `Meshes\` / `Textures\` folders, or BSAs, or both, plus one or
-more `.esp`/`.esm`.
-
-This feature makes such an archive a first-class conversion source. It is
-**purely additive**: the existing "pick a plugin from the Oblivion Data
-directory" path is untouched, and ingest is a *new source* for the extract
-phase, never a replacement for it.
-
----
+A `.zip`, `.7z` or `.rar` (or a folder) of loose `Meshes\` / `Textures\`, BSAs
+and plugins is a source like any game's Data folder:
+`py -3.14 -m tes4_export --import-mod <archive|folder>`
+([commands](../reference/pipeline.md#export)). FOMOD option dialogs are not
+built: an archive carrying `fomod/ModuleConfig.xml` imports its whole payload
+root, which is right for every mod that does not gate files behind installer
+options.
 
 ## 0. Validated against three real mod archives
 <a id="0-validated-against-three-real"></a>
@@ -69,8 +41,7 @@ that happens to be on a developer's machine.
 
 **`.zip`, `.7z`, and `.rar` are all handled by one bundled `7za.exe`.** This
 project already ships eight executables under `external/` — `ffmpeg.exe`,
-`BSArch.exe`, `hkxcmd.exe`, the MOPP bridge — with `_bundled_exe()`
-([preflight.py:150](../../preflight.py#L150)) built for exactly this: binaries
+`BSArch.exe`, `hkxcmd.exe`, the MOPP bridge: binaries
 committed to the repo, where absence means an incomplete checkout, not a
 missing user install.
 
@@ -128,38 +99,6 @@ window appears under `pythonw`.
 streaming member-by-member. Extraction targets a temp dir under `export/`,
 then files are routed into place, so the layout rule and `_safe_join` still
 apply to every path — the archive is never trusted to write where it likes.
-
-### The only new pip dependency
-
-| Package | Purpose | Install |
-|---|---|---|
-| `tkinterdnd2` | Drag-and-drop onto the GUI. **Optional** — without it the window still opens and **Plugins ▸ Import…** still works | `pip install tkinterdnd2` |
-
-Registered via the existing `_pip` helper ([preflight.py:114](../../preflight.py#L114))
-and `7za.exe` via `_bundled_exe`, so **Help ▸ Check Dependencies** reports both
-like everything else. Add the `tkinterdnd2` row to the README's optional table
-([README.md:78-85](../../README.md#L78-L85)) and its `pip install` line
-([README.md:70](../../README.md#L70)).
-
----
-
-## 2. What the current pipeline assumes
-<a id="2-what-current-pipeline-assumes"></a>
-
-| # | Assumption | Where | Why an archive breaks it |
-|---|---|---|---|
-| A1 | Plugin binary is at `<tes4DataPath>/<file_name>` | `phase_export` ([convert.py:209](../../convert.py#L209)), `topological_order` ([convert.py:173](../../convert.py#L173)) | An archive's ESP is not in `Data`, and must never be copied there |
-| A2 | Assets come from BSAs found by plugin name | `get_bsa_files` ([asset_convert/sources/bsa_extract.py:150](../../asset_convert/sources/bsa_extract.py#L150)) | Loose-file mods have no BSA; Elsweyr's BSAs live in an archive, not `Data` |
-| A3 | `tes4DataPath` is one global path per run | `get_paths` ([convert.py:129](../../convert.py#L129)) | Mixing `Oblivion.esm` with an imported mod needs two sources |
-
-Everything downstream is already safe. The BSA extractor writes to
-`export/<plugin>/{meshes,textures,sound,trees,misc}`
-([bsa_extract.py:378-390](../../asset_convert/sources/bsa_extract.py#L378-L390)) — exactly the
-shape a loose-file mod has. Masters resolve as **sibling directories under
-`export/`** ([overrides.py:73-80](../../tes5_import/overrides/nested.py#L73-L80)).
-
-**The architectural win: ingest only has to produce the same `export/<plugin>/`
-tree the BSA extractor already produces. Nothing after Phase 2 changes.**
 
 ---
 
@@ -293,32 +232,6 @@ Anything **not** listed keeps today's behaviour exactly. The file may be absent
 entirely and nothing changes — that is the additive guarantee, and test 9
 asserts it.
 
-### 3.6 Plugin binary resolution
-
-```python
-def resolve_plugin_path(file_name: str, tes4_data: str,
-                        export_dir: str) -> str | None:
-    """Absolute path to a plugin's TES4 binary.
-
-    Registry-registered plugins keep their binary at
-    export/<plugin>/_source/<plugin>; everything else lives in the Oblivion
-    Data directory, as before.
-    """
-```
-
-Route **every** `os.path.join(tes4_data, name)` through it — all of them, or the
-feature half-works:
-
-| Call site | File | Purpose |
-|---|---|---|
-| `topological_order` | [convert.py:173](../../convert.py#L173) | master graph from headers |
-| `phase_export` | [convert.py:209](../../convert.py#L209) | the export source |
-| dependency preflight | `convert.py` / `preflight.py` | existence check |
-| GUI plugin validation | [gui.py:2553](../../gui.py#L2553) | the "not a plugin in the Oblivion data directory" guard |
-
-`_source/` cannot collide with an asset category, and keeps
-`parse_export_directory` from ever seeing a stray `.esp`.
-
 ### 3.7 Ingest module
 
 **`asset_convert/sources/mod_ingest.py`**
@@ -354,276 +267,6 @@ where the filesystem allows (same volume, NTFS) and copied otherwise, so a
 400 MB mod is not duplicated per plugin. All plugins from one import share a
 `group_id`, which drives the plugin-selector scoping in §4.
 
-### 3.9 `phase_extract` — additive branch
-
-```python
-def phase_extract(file_name, tes4_data, config, output_dir=None):
-    src = source_registry.get(file_name)
-    if src:                                   # imported mod
-        return mod_ingest.reingest(file_name, ...)    # cached no-op if unchanged
-    return extract_bsas(...)                  # UNCHANGED existing path
-```
-
-A Data-directory plugin never reaches the new branch. `--extract-only` re-runs
-ingest for an imported mod, so the step name users know works for both kinds.
-
-### 3.10 Masters
-
-An imported mod almost always masters `Oblivion.esm`. Per CLAUDE.md's
-master-blindness rule, a missing master export silently produces a broken
-plugin. So ingest reads MAST entries via `get_masters_from_binary`, and any
-master lacking `export/<master>/` **hard-blocks** the run with a message naming
-it and offering to queue its conversion first. A warning is not enough — this is
-the project's most common way to ship something that looks converted and is
-dead.
-
----
-
-## 4. GUI ([gui.py](../../gui.py))
-<a id="4-gui"></a>
-
-### 4.1 Plugin selector — scoped to the last import
-
-Per spec, after an import the selector shows **that mod's plugins**, with a way
-back to the Data directory. Implemented as a **scope selector** directly above
-the plugin combobox:
-
-```
-Source:  [ Oblivion Data Directory        ▾ ]     <- new, one row
-Plugin:  [ ElsweyrAnequina.esp            ▾ ]
-```
-
-The Source dropdown lists:
-
-- `Oblivion Data Directory  (247 plugins)` — the existing behaviour, always first
-- one entry per imported mod group, newest first —
-  `Elsweyr Anequina  (1 plugin)`, `TWMP High Rock  (2 plugins)`
-
-Selecting a scope repopulates `all_plugins` from that scope alone. After an
-import the scope **switches automatically to the new mod**, which is the
-requested behaviour, and one click returns to the Data directory. Because scope
-is explicit, `_on_tes4_change` ([gui.py:1255](../../gui.py#L1255)) keeps replacing
-`all_plugins` exactly as it does now — it just only fires while the Data scope
-is active, so an imported mod can no longer be wiped by touching the data dir.
-
-The validation guard at [gui.py:2553](../../gui.py#L2553) widens to accept registry
-plugins, and its message becomes scope-aware.
-
-### 4.2 Whole-sidebar drop zone
-
-The drop target is the **entire sidebar** ([gui.py:1099](../../gui.py#L1099)).
-
-- Register the sidebar frame; let events bubble from children so dropping
-  anywhere works, including on the combobox.
-- **Cursor change on drag-enter** to a copy/hand cursor, plus an accent border
-  and a "Drop mod archive" overlay, reverted on leave/drop. Tk cursors are
-  per-widget: set on the sidebar, inherited by children, with explicit
-  save/restore for children that override it (Entry's `xterm`).
-- **Drag-leave is unreliable** in tkdnd across child boundaries — guard with an
-  enter/leave counter plus a safety reset on `<Drop>` and window focus-out, or
-  the sidebar sticks in highlight state.
-- Non-archive drops are rejected with a brief inline message, not a modal.
-- A dropped **folder** routes to folder import.
-
-`tkinterdnd2` requires `TkinterDnD.Tk()` as the root class — the one change
-touching GUI startup, guarded to fall back to plain `tk.Tk()`. If it is absent
-the window still opens, drag-and-drop is inert, **Plugins ▸ Import…** still works,
-and a one-line hint names the package.
-
-### 4.3 Toolbar — `Mods` menu, and re-running imported plugins
-
-New menubutton beside `Settings` / `Converted`
-([gui.py:716-732](../../gui.py#L716-L732)):
-
-```
-Plugins ▸ Import Mod Archive…       (.zip / .7z / .rar)
-     ▸ Import Mod Folder…
-     ▸ Manage Imported Mods…     (list, retained size, re-import, remove)
-```
-
-**The `Converted` menu must keep working for imported plugins** — this is the
-re-run requirement. Today `_select_converted` ([gui.py:767](../../gui.py#L767))
-restores the plugin's Data directory via `version_info.source_path_for`
-([version.py:460](../../version.py#L460)) and then fails the "is this a real plugin"
-check if it is not found there. For an imported plugin it instead:
-
-1. looks the name up in `sources.json`;
-2. switches the **Source scope** to that mod's group rather than a data dir;
-3. proceeds to the existing `_commit(name)` + step-planning path unchanged.
-
-Because the archive is retained (§3.3) and the payload stays under `export/`,
-every step re-runs indefinitely — including `--extract-only`, which re-ingests
-from the retained copy. That closes the gap where an imported plugin appeared in
-`Converted` but could not actually be re-selected.
-
-`scan_converted` ([gui.py:207](../../gui.py#L207)) needs no change: it keys on
-`<name>.manifest.json`, which `phase_import` writes for imported plugins too.
-
-### 4.4 Import dialog
-
-Both entry points converge on one dialog in the existing `_dialog` card style:
-
-1. `inspect` runs on a **worker thread** — a 400 MB archive must not freeze the
-   UI — with a spinner.
-2. Shows detected layout (`Data folder: TWMP_HighRock\Data` or `archive root`),
-   plugin checkboxes, asset counts by category, BSAs found, nested archives,
-   detected masters flagged red if missing, the archive-size + keep-a-copy
-   checkbox, and FOMOD/BAIN sections if present.
-3. OK ingests with progress into the existing log pane, then switches the
-   Source scope to the new mod.
-
-### 4.5 FOMOD dialog
-
-A FOMOD is `fomod/ModuleConfig.xml`, a declarative XML installer. The subset
-covering nearly every real mod is small:
-
-| Element | Meaning | Widget |
-|---|---|---|
-| `<requiredInstallFiles>` | always installed | none — just apply |
-| `<installStep>` | a wizard page | a section |
-| `<group type="SelectExactlyOne">` | pick one | radio buttons |
-| `<group type="SelectAny">` | pick any | checkboxes |
-| `<group type="SelectAtLeastOne">` | pick ≥1 | checkboxes + validation |
-| `<plugin>` | one option: name, description | a labelled row |
-| `<files>` `<file>`/`<folder>` | source→destination mapping | applied on OK |
-
-**Roughly a day**, because we need only the *file mapping*, not a faithful
-installer UX: every `installStep` renders as **one scrolling page with a section
-per group** instead of a Next/Back wizard. Parse is ~150 lines of stdlib
-`ElementTree`; apply walks the selected plugins' `<files>` honoring `priority`,
-feeding the same copy routine.
-
-Out of scope (and why a real mod manager is much harder): cross-step
-`flagDependency` flags, and `<conditionalFileInstalls>` / `<dependencies>`
-predicated on *other mods* or game version — we have no load order to evaluate
-against. Any unevaluable condition is skipped and **logged by name**, never
-silently dropped; if a mod uses flags, fall back to required-files-plus-defaults
-and say so in the log.
-
-**Nearly free addition:** the BAIN convention of numbered top-level folders as
-sub-packages — Elsweyr's `00 ElsweyrAnequina-ReadMe-Quests-Guide\` and the
-Nehrim install's `10 Optional - …` / `20 Patch - …`. A filename-pattern check
-plus the same checkbox list, ~1 hour on top.
-
-Choices are stored in `sources.json` (`fomod_choices`) and **replayed on
-re-import**, so a re-run never re-asks. **Never fail the ingest over FOMOD**:
-any parse error falls back to plain payload-root copy with a logged reason.
-
----
-
-## 5. CLI ([convert.py](../../convert.py))
-<a id="5-cli"></a>
-
-```
-python convert.py --import-mod <archive|folder> [--plugin-member <path>]…
-                  [--fomod-defaults | --fomod-option "Group=Choice"]…
-                  [--no-keep-archive]
-python convert.py --list-mods
-python convert.py --remove-mod <plugin.esp>
-python convert.py -f ElsweyrAnequina.esp        # converts like any plugin
-```
-
-`--import-mod` ingests and exits, so it composes with everything else.
-
----
-
-## 6. Files touched
-<a id="6-files-touched"></a>
-
-| File | Change |
-|---|---|
-| `asset_convert/sources/mod_ingest.py` | **New.** Inspect, layout rule, nested archives, safe extraction, routing, archive retention, manifest |
-| `asset_convert/fomod.py` | **New.** `ModuleConfig.xml` → option tree → file mapping; BAIN numbered folders |
-| `asset_convert/sources/source_registry.py` | **New.** Read/write `export/sources.json` |
-| `convert.py` | `resolve_plugin_path`; route `topological_order` + `phase_export`; `phase_extract` branch; `--import-mod` / `--list-mods` / `--remove-mod` |
-| `gui.py` | Source-scope selector, sidebar drop zone + cursor, optional `tkinterdnd2` root, `Mods` menu, import + FOMOD dialogs, `_select_converted` registry branch, validation widening |
-| `asset_convert/sources/bsa_extract.py` | Extract `should_extract_file` + the category-routing split into reusable helpers (currently inline in `extract_bsa`) so ingest cannot drift from it |
-| `preflight.py` | `_pip` entries for `py7zr` / `rarfile` / `tkinterdnd2` |
-| `README.md` | Optional-dependency table rows + the `pip install` line |
-| `docs/reference/python_tools.md` | New modules + flags (**required same pass**, per CLAUDE.md) |
-| `docs/reference/pipeline.md` | Ingest as an additional extract-phase source |
-| `tests/test_mod_ingest.py`, `tests/test_fomod.py` | **New** — §7 |
-
-Untouched by design: `tes5_import/`, `script_convert/`, every asset stage after
-Phase 2. If ingest is correct they cannot tell the difference.
-
----
-
-## 7. Tests
-<a id="7-tests"></a>
-
-Synthetic in-memory zips, well under the 120 s limit.
-
-1. **Layout rule** — root payload (Elsweyr shape), nested `X\Data\` (TWMP
-   shape), deeply nested `A\B\Data\`; shallowest `Data` wins.
-2. **Path traversal** — `../../evil.dll`, `C:/evil.dll`,
-   `foo/../../evil.dll` rejected; nothing written outside the destination.
-3. **Category routing parity** — a zip and a BSA with identical file lists
-   produce identical `export/<plugin>/` trees (guards the drift this design
-   depends on).
-4. **Loose-over-BSA precedence** — loose bytes win.
-5. **Nested archive** — zip-in-zip ingested; depth cap enforced.
-6. **Multiple plugins** — a two-ESP archive registers both against one shared
-   payload with a common `group_id`.
-7. **`.lip` exclusion** parity with `should_extract_file`.
-8. **Idempotence** — re-ingest of an unchanged archive writes nothing.
-9. **Additive guarantee** — with an empty registry, `resolve_plugin_path` and
-   `phase_extract` reproduce today's behaviour exactly.
-10. **Re-import from retained archive** — deleting the *original* download
-    still allows a full re-ingest.
-11. **Master detection** — a plugin mastering `Oblivion.esm` with no
-    `export/Oblivion.esm/` is reported blocked.
-12. **FOMOD** — required files always install; `SelectExactlyOne` /
-    `SelectAny` produce the right mapping; stored choices replay; an
-    unparseable config falls back to plain copy without raising.
-
----
-
-## 8. Risks and decisions
-<a id="8-risks-decisions"></a>
-
-- **FormID drift: none.** Ingest mints no records at all; it only moves bytes
-  into `export/`.
-- **Determinism.** Members iterate in **sorted order**, not archive order, so
-  equivalent archives produce identical trees.
-- **Case.** Elsweyr ships `Meshes\`/`Textures\` capitalised; all matching is
-  lower-cased, as the BSA path already does.
-- **Disk.** Elsweyr costs ~980 MB extracted + 399 MB retained. Surfaced in the
-  dialog, with an opt-out and a "free space" action in Manage.
-- **Memory.** Members stream, never fully buffered — hard project rule.
-  `inspect` reads only the member list.
-- **Nothing is written outside `export/`.** The source archive is never
-  modified and the Oblivion `Data` directory is never written to.
-- **`.rar` is honestly conditional** (§1) — all three sample archives are
-  `.rar`, so the folder-import path must be genuinely good, not a token
-  fallback.
-- **`tkinterdnd2` changes the Tk root class** — the one startup-touching change;
-  guarded.
-
----
-
-## 9. Build order
-<a id="9-build-order"></a>
-
-Steps 1–3 make the feature real CLI-first; each step leaves the tree working.
-
-1. `source_registry.py` + `resolve_plugin_path` + call-site routing. No
-   behaviour change (empty registry); `--list-mods` works.
-2. `mod_ingest.py`: `.zip`, layout rule, path safety, routing, BSA extraction,
-   multi-plugin, archive retention (tests 1–4, 6, 7, 9).
-3. `phase_extract` branch + idempotence + master block + re-import (tests 8,
-   10, 11). Full CLI conversion of an imported mod, end to end.
-4. Folder import + `.7z`, nested archives (test 5); `.rar` behind its guard.
-5. GUI: `Mods` menu, import dialog, **Source-scope selector**, `Converted`
-   re-run branch, manage/remove.
-6. GUI: whole-sidebar drop zone + cursor feedback.
-7. `fomod.py` + FOMOD dialog + BAIN numbered folders (test 12).
-8. README + docs pass.
-
-Step 6 lands after step 5 deliberately: the toolbar makes the feature usable,
-and the drop zone is presentation over an already-working import.
-
-
 ## BSA naming per game
 
 **Code:** `get_bsa_files` and `_EXTRA_BSA_BASES` in
@@ -657,14 +300,12 @@ New Vegas folder, which leave out every file New Vegas already ships.
 
 ### <a id="bsa-formats"></a>One reader for every BSA version
 
-**Code:** `read_bsa_directory`, `iter_bsa` and `_open_archive` in
+**Code:** `read_bsa_directory` and `iter_bsa` in
 `asset_convert/sources/bsa_extract.py`
 
 `read_bsa_directory` is the only parser for v103 (Oblivion), v104 (FO3/FNV,
 Skyrim LE) and v105 (Skyrim SE). Extraction, `read_bsa_files` and
-`tools/misc/bsa_list_names.py` all go through it. Morrowind's archive shares no
-structure with these (flat path list, no folders, no compression), so
-`_open_archive` routes it to `bsa_extract_morrowind` by its first four bytes.
+`tools/misc/bsa_list_names.py` all go through it.
 
 There used to be two copies. The extractor's copy only knew v103/104's 16-byte
 folder records, while v105's are 24 bytes (64-bit offset) and compress with LZ4
@@ -676,8 +317,7 @@ loading the whole archive (that one was 1.5 GB).
 ### <a id="same-named-plugins"></a>Same-named plugins from different Data folders
 
 **Code:** `home_directory`, `claim_home`, `directory_for`, `variant_folder`,
-`copies` in `asset_convert/sources/source_registry.py`; `_announce` and
-`_list_sources` in `convert.py`; `extracted_from` in `bsa_extract.py`
+`copies` in `asset_convert/sources/source_registry.py`; `extracted_from` in `bsa_extract.py`
 
 A plugin name is not unique across installs. Tale of Two Wastelands puts its
 own `Fallout3.esm` in the New Vegas Data folder: 347 MB, HEDR 1.34, 792,785
@@ -685,8 +325,7 @@ records, against the real Fallout 3 GOTY file's 289 MB, HEDR 0.94, 808,699
 records. They are different plugins that share a name.
 
 - **Which copy converts** is the selected Data folder (`--data-dir`, else
-  `tes4DataPath`, which the GUI's Source dropdown sets). `convert.py` exports
-  it as `TESCONV_SOURCE_DIR` so every phase process and pool worker resolves the
+  `tes4DataPath`). `core/game_dirs.py` exports it as `TESCONV_SOURCE_DIR` so every phase process and pool worker resolves the
   same copy. A master not in the selected folder resolves to its home.
 - **The home** is the first folder a run read the plugin from, pinned in
   `sources.json` under `homes`. It keeps the plain `export/<plugin>/` and
@@ -705,7 +344,7 @@ records. They are different plugins that share a name.
   already holds files from another folder. It never deletes them; clearing the
   folder is left to the user.
 
-A tool run outside `convert.py` has no selected folder, so it resolves every
+A tool run on its own has no selected folder, so it resolves every
 plugin to its home copy.
 
 <a id="update-bsa"></a>**`Update.bsa` is FNV's official patch archive** and

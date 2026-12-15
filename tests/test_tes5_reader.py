@@ -1,10 +1,12 @@
 """The shared TES5 binary reader: headers, subrecords, GRUP context."""
 import struct
-import zlib
 
 import pytest
 
 from tes5_import.base import tes5_reader as R
+
+#: GRUP types of an exterior block and sub-block.
+GRP_EXT_BLOCK, GRP_EXT_SUBBLOCK = 4, 5
 
 
 def sub(tag: bytes, data: bytes) -> bytes:
@@ -64,45 +66,6 @@ class TestSubrecords:
         assert R.zstr(b'meshes\\x.nif\x00junk') == 'meshes\\x.nif'
 
 
-class TestRecord:
-    """Header fields, the compressed body, and accessors."""
-
-    def test_header_fields_are_read(self):
-        """Signature, FormID and the next offset come off the header."""
-        built = rec(b'STAT', sub(b'EDID', b'e\x00'), fid=7)
-        got, nxt = R.read_record(built, 0)
-        assert (got.sig, got.form_id) == (b'STAT', 7)
-        assert nxt == len(built)
-
-    def test_a_compressed_body_is_inflated(self):
-        """A flagged body is transparently decompressed."""
-        inner = sub(b'EDID', b'zipped\x00')
-        packed = struct.pack('<I', len(inner)) + zlib.compress(inner)
-        got, _ = R.read_record(rec(b'STAT', packed, R.FLAG_COMPRESSED), 0)
-        assert got.string(b'EDID') == 'zipped'
-
-    def test_a_corrupt_deflate_stream_yields_an_empty_body(self):
-        """One bad record must not abort a whole-plugin scan."""
-        packed = struct.pack('<I', 40) + b'not really deflate'
-        got, _ = R.read_record(rec(b'STAT', packed, R.FLAG_COMPRESSED), 0)
-        assert got.body == b''
-
-    def test_a_record_running_past_the_end_is_refused(self):
-        """A truncated record reads as None rather than short data."""
-        raw = rec(b'STAT', sub(b'EDID', b'e\x00'))[:-4]
-        assert R.read_record(raw, 0) == (None, 0)
-
-    def test_the_deleted_flag_is_exposed(self):
-        """An override's delete flag drives removal downstream."""
-        got, _ = R.read_record(rec(b'REFR', b'', R.FLAG_DELETED), 0)
-        assert got.deleted
-
-    def test_string_falls_back_when_the_tag_is_absent(self):
-        """A missing string subrecord yields the supplied default."""
-        got, _ = R.read_record(rec(b'STAT', b''), 0)
-        assert got.string(b'EDID', 'fallback') == 'fallback'
-
-
 class TestMasters:
     """The MAST list drives cross-plugin FormID identity."""
 
@@ -134,7 +97,7 @@ class TestGroupContext:
         refr = rec(b'REFR', sub(b'NAME', struct.pack('<I', 0x123)), fid=0x30)
         cell_kids = grup(struct.pack('<I', 0x20), 9, refr)
         cell = rec(b'CELL', sub(b'XCLC', struct.pack('<2i', 4, -5)), fid=0x20)
-        block = grup(struct.pack('<2h', -5, 4), R.GRP_EXT_BLOCK,
+        block = grup(struct.pack('<2h', -5, 4), GRP_EXT_BLOCK,
                      cell + cell_kids)
         world_kids = grup(struct.pack('<I', 0x10), R.GRP_WORLD_CHILDREN, block)
         wrld = rec(b'WRLD', sub(b'EDID', b'Tamriel\x00'), fid=0x10)
@@ -170,7 +133,7 @@ class TestGroupContext:
                                                        worldspace_plugin):
         """Exterior block labels pack Y before X."""
         for _, stack in R.walk(worldspace_plugin):
-            block = stack.of_type(R.GRP_EXT_BLOCK)
+            block = stack.of_type(GRP_EXT_BLOCK)
             if block is not None:
                 assert block.label_grid == (-5, 4)
                 return

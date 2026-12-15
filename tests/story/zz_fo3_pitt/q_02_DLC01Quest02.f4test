@@ -1,0 +1,157 @@
+# FNV_DLC01Quest02 (source DLC01Quest02): 16 stages
+case DLC01Quest02
+# stage 10 route wait: stage DLC01Quest01
+unless GetStageDone FNV_DLC01Quest02 10 == 1 | check until 10 GetStageDone FNV_DLC01Quest02 10 == 1 | FNV_DLC01Quest02 stage 10: the route
+unless GetStageDone FNV_DLC01Quest02 10 == 1 | run setstage FNV_DLC01Quest02 10
+check until 10 GetStageDone FNV_DLC01Quest02 10 == 1 | FNV_DLC01Quest02 stage 10
+check errors | FNV_DLC01Quest02 stage 10
+# stage 15 route talk: info 010035C4
+# stage 15 else talk: info 0100A7F7
+# stage 15 else talk: info 0100A7F8
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetStage FNV_DLC01Quest02 >= 10 | check run setstage FNV_DLC01Quest02 10 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest02_PlayerHasBeenAmbushed == 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest02_PlayerHasBeenAmbushed == 1 | check run setpqv FNV_DLC01Quest02 PlayerHasBeenAmbushed 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest02_PlayerHasBeenAmbushed == 1 | check run set TES4QVar_DLC01Quest02_PlayerHasBeenAmbushed to 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest02_PlayerFoughtGateGuards == 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest02_PlayerFoughtGateGuards == 1 | check run setpqv FNV_DLC01Quest02 PlayerFoughtGateGuards 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest02_PlayerFoughtGateGuards == 1 | check run set TES4QVar_DLC01Quest02_PlayerFoughtGateGuards to 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check until 10 GetGlobalValue TES4QVar_DLC01Quest02_PlayerFooledGateGuards == 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest02_PlayerFooledGateGuards == 1 | check run setpqv FNV_DLC01Quest02 PlayerFooledGateGuards 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | unless GetGlobalValue TES4QVar_DLC01Quest02_PlayerFooledGateGuards == 1 | check run set TES4QVar_DLC01Quest02_PlayerFooledGateGuards to 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check run player.moveto {ThePitt.esm:01003099} | FNV_DLC01Quest02 stage 15: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check wait 5 | FNV_DLC01Quest02 stage 15: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check look {ThePitt.esm:01003099} | FNV_DLC01Quest02 stage 15: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check talk 30 {ThePitt.esm:01003099} Midea | FNV_DLC01Quest02 stage 15: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check look {ThePitt.esm:01003099} | FNV_DLC01Quest02 stage 15: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check heard 60 Midea 010035C4,0100A7F7,0100A7F8 | FNV_DLC01Quest02 stage 15: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check bye | FNV_DLC01Quest02 stage 15: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | check until 10 GetStageDone FNV_DLC01Quest02 15 == 1 | FNV_DLC01Quest02 stage 15: the route
+unless GetStageDone FNV_DLC01Quest02 15 == 1 | run setstage FNV_DLC01Quest02 15
+check until 10 GetStageDone FNV_DLC01Quest02 15 == 1 | FNV_DLC01Quest02 stage 15
+check errors | FNV_DLC01Quest02 stage 15
+# stage 50 route talk: info 010035A7
+# stage 50 else talk: info 010035B0
+# stage 50 else talk: info 0100359D
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | unless GetStage FNV_DLC01Quest02 >= 15 | check run setstage FNV_DLC01Quest02 15 | FNV_DLC01Quest02 stage 50: the route
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | check run player.moveto {ThePitt.esm:01003099} | FNV_DLC01Quest02 stage 50: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | check wait 5 | FNV_DLC01Quest02 stage 50: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | check look {ThePitt.esm:01003099} | FNV_DLC01Quest02 stage 50: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | check talk 30 {ThePitt.esm:01003099} Midea | FNV_DLC01Quest02 stage 50: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | check look {ThePitt.esm:01003099} | FNV_DLC01Quest02 stage 50: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | check steer 20 {ThePitt.esm:01003099} I'm not happy about it, but since I'm stuck here: whatever. || I see your point. What do you need me to do? || Sounds dangerous. What will I be doing? >> I didn't come here to work, I came to save you all! || You're right. What can I do so I don't stand out? || Whoa, whoa! Slow down! What's going on here? || Thanks for helping me out back there. || This place is a nightmare! || Arena? Before I go anywhere, you're going to explain this plan to me. || An arena? Interesting. So, that's part of your plan? || Sorry, but I just couldn't kidnap an innocent baby, even for your freedom. || You didn't really expect me to steal a baby, did you? || I joined with the winning side. Now shut your mouth, slave. || Did you know the cure is actually a baby? || I don't feel right about kidnapping. She's going to be safe, right? || I'm not so sure this was the right thing to do. || Seems like an awful lot of fuss over one little baby. || Do I have to kill him to get it? || Whatever it is, I can handle it. So... what is it? || The reward better be worth all of this. What do I need to do? || Actually, that doesn't sound very dangerous. || And let me guess: the area is full of Super Mutants? || So, what's the catch? || What the hell is a Trog? || What is that, some kind of fish? || That's not so bad. || Let me guess, the area is full of Super Mutants. || And he'll just give it to me? || As long as the kid's all right. Take her. || Whatever. I've done my part, now where's my reward? || So where can I get some weapons? || So, I'm just supposed to strangle them with my bare hands if I meet one? || I think I can handle it. | FNV_DLC01Quest02 stage 50: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | check heard 60 Midea 010035A7,010035B0,0100359D | FNV_DLC01Quest02 stage 50: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | check bye | FNV_DLC01Quest02 stage 50: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | check until 10 GetStageDone FNV_DLC01Quest02 50 == 1 | FNV_DLC01Quest02 stage 50: the route
+unless GetStageDone FNV_DLC01Quest02 50 == 1 | run setstage FNV_DLC01Quest02 50
+check until 10 GetStageDone FNV_DLC01Quest02 50 == 1 | FNV_DLC01Quest02 stage 50
+check errors | FNV_DLC01Quest02 stage 50
+# stage 75 route wait: quest script DLC01Quest02SCRIPT
+unless GetStageDone FNV_DLC01Quest02 75 == 1 | unless GetStage FNV_DLC01Quest02 >= 50 | check run setstage FNV_DLC01Quest02 50 | FNV_DLC01Quest02 stage 75: the route
+unless GetStageDone FNV_DLC01Quest02 75 == 1 | unless player.GetItemCount {ThePitt.esm:010032DE} >= 10 | check run player.additem {ThePitt.esm:010032DE} 10 | FNV_DLC01Quest02 stage 75: the route
+unless GetStageDone FNV_DLC01Quest02 75 == 1 | check until 60 GetStageDone FNV_DLC01Quest02 75 == 1 | FNV_DLC01Quest02 stage 75: the route
+unless GetStageDone FNV_DLC01Quest02 75 == 1 | run setstage FNV_DLC01Quest02 75
+check until 10 GetStageDone FNV_DLC01Quest02 75 == 1 | FNV_DLC01Quest02 stage 75
+check errors | FNV_DLC01Quest02 stage 75
+# stage 100 route talk: info 010035A5
+# stage 100 else talk: info 010035B1
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | unless GetStage FNV_DLC01Quest02 >= 75 | check run setstage FNV_DLC01Quest02 75 | FNV_DLC01Quest02 stage 100: the route
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | check run player.moveto {ThePitt.esm:01003099} | FNV_DLC01Quest02 stage 100: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | check wait 5 | FNV_DLC01Quest02 stage 100: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | check look {ThePitt.esm:01003099} | FNV_DLC01Quest02 stage 100: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | check talk 30 {ThePitt.esm:01003099} Midea | FNV_DLC01Quest02 stage 100: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | check look {ThePitt.esm:01003099} | FNV_DLC01Quest02 stage 100: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | check steer 20 {ThePitt.esm:01003099} Do I have to kill him to get it? || And he'll just give it to me? >> An arena? Interesting. So, that's part of your plan? || Arena? Before I go anywhere, you're going to explain this plan to me. || Thanks for helping me out back there. || Whoa, whoa! Slow down! What's going on here? || You're right. What can I do so I don't stand out? || This place is a nightmare! || Sorry, but I just couldn't kidnap an innocent baby, even for your freedom. || You didn't really expect me to steal a baby, did you? || I joined with the winning side. Now shut your mouth, slave. || Did you know the cure is actually a baby? || I don't feel right about kidnapping. She's going to be safe, right? || I'm not so sure this was the right thing to do. || Seems like an awful lot of fuss over one little baby. || Whatever it is, I can handle it. So... what is it? || Sounds dangerous. What will I be doing? || I didn't come here to work, I came to save you all! || The reward better be worth all of this. What do I need to do? || Actually, that doesn't sound very dangerous. || And let me guess: the area is full of Super Mutants? || I see your point. What do you need me to do? || I'm not happy about it, but since I'm stuck here: whatever. || So, what's the catch? || What the hell is a Trog? || What is that, some kind of fish? || That's not so bad. || Let me guess, the area is full of Super Mutants. || As long as the kid's all right. Take her. || Whatever. I've done my part, now where's my reward? || So where can I get some weapons? || So, I'm just supposed to strangle them with my bare hands if I meet one? || I think I can handle it. | FNV_DLC01Quest02 stage 100: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | check heard 60 Midea 010035A5,010035B1 | FNV_DLC01Quest02 stage 100: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | check bye | FNV_DLC01Quest02 stage 100: talk 1 with Midea
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | check until 10 GetStageDone FNV_DLC01Quest02 100 == 1 | FNV_DLC01Quest02 stage 100: the route
+unless GetStageDone FNV_DLC01Quest02 100 == 1 | run setstage FNV_DLC01Quest02 100
+check until 10 GetStageDone FNV_DLC01Quest02 100 == 1 | FNV_DLC01Quest02 stage 100
+check errors | FNV_DLC01Quest02 stage 100
+# stage 120 route gap: no route
+unless GetStageDone FNV_DLC01Quest02 120 == 1 | run setstage FNV_DLC01Quest02 120
+check until 10 GetStageDone FNV_DLC01Quest02 120 == 1 | FNV_DLC01Quest02 stage 120
+check errors | FNV_DLC01Quest02 stage 120
+# stage 125 route talk: info 010038A0
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | unless GetStage FNV_DLC01Quest02 >= 120 | check run setstage FNV_DLC01Quest02 120 | FNV_DLC01Quest02 stage 125: the route
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | check run player.moveto {ThePitt.esm:010032ED} | FNV_DLC01Quest02 stage 125: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | check wait 5 | FNV_DLC01Quest02 stage 125: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | check look {ThePitt.esm:010032ED} | FNV_DLC01Quest02 stage 125: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | check talk 30 {ThePitt.esm:010032ED} Faydra | FNV_DLC01Quest02 stage 125: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | check look {ThePitt.esm:010032ED} | FNV_DLC01Quest02 stage 125: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | check steer 20 {ThePitt.esm:010032ED} Yes. Put me down for a fight. >> I want to fight in the Arena. || Tell me about other slaves who have fought in the Arena. || What are the Arena Rules? || What goes on down here? || Where do I sign up? || Do I get any weapons? | FNV_DLC01Quest02 stage 125: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | check heard 60 Faydra 010038A0 | FNV_DLC01Quest02 stage 125: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | check bye | FNV_DLC01Quest02 stage 125: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | check until 10 GetStageDone FNV_DLC01Quest02 125 == 1 | FNV_DLC01Quest02 stage 125: the route
+unless GetStageDone FNV_DLC01Quest02 125 == 1 | run setstage FNV_DLC01Quest02 125
+check until 10 GetStageDone FNV_DLC01Quest02 125 == 1 | FNV_DLC01Quest02 stage 125
+check errors | FNV_DLC01Quest02 stage 125
+# stage 130 route gap: no route
+unless GetStageDone FNV_DLC01Quest02 130 == 1 | run setstage FNV_DLC01Quest02 130
+check until 10 GetStageDone FNV_DLC01Quest02 130 == 1 | FNV_DLC01Quest02 stage 130
+check errors | FNV_DLC01Quest02 stage 130
+# stage 135 route wait: quest script DLC01Quest02SCRIPT
+unless GetStageDone FNV_DLC01Quest02 135 == 1 | unless GetStage FNV_DLC01Quest02 >= 130 | check run setstage FNV_DLC01Quest02 130 | FNV_DLC01Quest02 stage 135: the route
+unless GetStageDone FNV_DLC01Quest02 135 == 1 | check until 60 GetStageDone FNV_DLC01Quest02 135 == 1 | FNV_DLC01Quest02 stage 135: the route
+unless GetStageDone FNV_DLC01Quest02 135 == 1 | run setstage FNV_DLC01Quest02 135
+check until 10 GetStageDone FNV_DLC01Quest02 135 == 1 | FNV_DLC01Quest02 stage 135
+check errors | FNV_DLC01Quest02 stage 135
+# stage 140 route talk: info 01007148
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | unless GetStage FNV_DLC01Quest02 >= 135 | check run setstage FNV_DLC01Quest02 135 | FNV_DLC01Quest02 stage 140: the route
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | check run player.moveto {ThePitt.esm:010032ED} | FNV_DLC01Quest02 stage 140: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | check wait 5 | FNV_DLC01Quest02 stage 140: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | check look {ThePitt.esm:010032ED} | FNV_DLC01Quest02 stage 140: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | check talk 30 {ThePitt.esm:010032ED} Faydra | FNV_DLC01Quest02 stage 140: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | check look {ThePitt.esm:010032ED} | FNV_DLC01Quest02 stage 140: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | check heard 60 Faydra 01007148 | FNV_DLC01Quest02 stage 140: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | check bye | FNV_DLC01Quest02 stage 140: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | check until 10 GetStageDone FNV_DLC01Quest02 140 == 1 | FNV_DLC01Quest02 stage 140: the route
+unless GetStageDone FNV_DLC01Quest02 140 == 1 | run setstage FNV_DLC01Quest02 140
+check until 10 GetStageDone FNV_DLC01Quest02 140 == 1 | FNV_DLC01Quest02 stage 140
+check errors | FNV_DLC01Quest02 stage 140
+# stage 145 route gap: no route
+unless GetStageDone FNV_DLC01Quest02 145 == 1 | run setstage FNV_DLC01Quest02 145
+check until 10 GetStageDone FNV_DLC01Quest02 145 == 1 | FNV_DLC01Quest02 stage 145
+check errors | FNV_DLC01Quest02 stage 145
+# stage 150 route wait: quest script DLC01Quest02SCRIPT
+unless GetStageDone FNV_DLC01Quest02 150 == 1 | unless GetStage FNV_DLC01Quest02 >= 145 | check run setstage FNV_DLC01Quest02 145 | FNV_DLC01Quest02 stage 150: the route
+unless GetStageDone FNV_DLC01Quest02 150 == 1 | check until 60 GetStageDone FNV_DLC01Quest02 150 == 1 | FNV_DLC01Quest02 stage 150: the route
+unless GetStageDone FNV_DLC01Quest02 150 == 1 | run setstage FNV_DLC01Quest02 150
+check until 10 GetStageDone FNV_DLC01Quest02 150 == 1 | FNV_DLC01Quest02 stage 150
+check errors | FNV_DLC01Quest02 stage 150
+# stage 160 route talk: info 010032D5
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | unless GetStage FNV_DLC01Quest02 >= 150 | check run setstage FNV_DLC01Quest02 150 | FNV_DLC01Quest02 stage 160: the route
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | check run player.moveto {ThePitt.esm:010032ED} | FNV_DLC01Quest02 stage 160: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | check wait 5 | FNV_DLC01Quest02 stage 160: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | check look {ThePitt.esm:010032ED} | FNV_DLC01Quest02 stage 160: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | check talk 30 {ThePitt.esm:010032ED} Faydra | FNV_DLC01Quest02 stage 160: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | check look {ThePitt.esm:010032ED} | FNV_DLC01Quest02 stage 160: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | check heard 60 Faydra 010032D5 | FNV_DLC01Quest02 stage 160: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | check bye | FNV_DLC01Quest02 stage 160: talk 1 with Faydra
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | check until 10 GetStageDone FNV_DLC01Quest02 160 == 1 | FNV_DLC01Quest02 stage 160: the route
+unless GetStageDone FNV_DLC01Quest02 160 == 1 | run setstage FNV_DLC01Quest02 160
+check until 10 GetStageDone FNV_DLC01Quest02 160 == 1 | FNV_DLC01Quest02 stage 160
+check errors | FNV_DLC01Quest02 stage 160
+# stage 165 route gap: no route
+unless GetStageDone FNV_DLC01Quest02 165 == 1 | run setstage FNV_DLC01Quest02 165
+check until 10 GetStageDone FNV_DLC01Quest02 165 == 1 | FNV_DLC01Quest02 stage 165
+check errors | FNV_DLC01Quest02 stage 165
+# stage 170 route wait: quest script DLC01Quest02SCRIPT
+unless GetStageDone FNV_DLC01Quest02 170 == 1 | unless GetStage FNV_DLC01Quest02 >= 165 | check run setstage FNV_DLC01Quest02 165 | FNV_DLC01Quest02 stage 170: the route
+unless GetStageDone FNV_DLC01Quest02 170 == 1 | check until 60 GetStageDone FNV_DLC01Quest02 170 == 1 | FNV_DLC01Quest02 stage 170: the route
+unless GetStageDone FNV_DLC01Quest02 170 == 1 | run setstage FNV_DLC01Quest02 170
+check until 10 GetStageDone FNV_DLC01Quest02 170 == 1 | FNV_DLC01Quest02 stage 170
+check errors | FNV_DLC01Quest02 stage 170
+# stage 200 route talk: info 010032CF
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | unless GetStage FNV_DLC01Quest02 >= 170 | check run setstage FNV_DLC01Quest02 170 | FNV_DLC01Quest02 stage 200: the route
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | check run player.moveto {ThePitt.esm:01003301} | FNV_DLC01Quest02 stage 200: talk 1 with Krenshaw
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | check wait 5 | FNV_DLC01Quest02 stage 200: talk 1 with Krenshaw
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | check look {ThePitt.esm:01003301} | FNV_DLC01Quest02 stage 200: talk 1 with Krenshaw
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | check talk 30 {ThePitt.esm:01003301} Krenshaw | FNV_DLC01Quest02 stage 200: talk 1 with Krenshaw
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | check look {ThePitt.esm:01003301} | FNV_DLC01Quest02 stage 200: talk 1 with Krenshaw
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | check heard 60 Krenshaw 010032CF | FNV_DLC01Quest02 stage 200: talk 1 with Krenshaw
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | check bye | FNV_DLC01Quest02 stage 200: talk 1 with Krenshaw
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | check until 10 GetStageDone FNV_DLC01Quest02 200 == 1 | FNV_DLC01Quest02 stage 200: the route
+unless GetStageDone FNV_DLC01Quest02 200 == 1 | run setstage FNV_DLC01Quest02 200
+check until 10 GetStageDone FNV_DLC01Quest02 200 == 1 | FNV_DLC01Quest02 stage 200
+check errors | FNV_DLC01Quest02 stage 200
+end

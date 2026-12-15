@@ -1,7 +1,8 @@
 # D2 (fo4_found_differences.md): a murder makes every crime-tracking faction of the victim the player's enemy,
 # seen or not (Fallout 3's murder alarm flags the victim's own factions before it looks for witnesses).
 # Moira Brown is killed by the player from the console in her shop; her crime-tracking factions are
-# MegatonCrimeFaction and MegatonResidentFaction.
+# MegatonCrimeFaction and MegatonResidentFaction. With no witness who cares, the crime's only person is the dead
+# victim, so (D5) the flag clears again at the next crime update, about 10 s later; the checks run before that.
 case crime_murder
 load f3nvtest_cg04_exit_male
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1

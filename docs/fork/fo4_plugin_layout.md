@@ -294,6 +294,15 @@ built. The cell argument is the DLC's own interior.
   only game quests answer is not copied, since the copy would hold the game's
   line under its game id. Honest Hearts has 6 such barks (3 Flee →
   FleeResponse, 3 AvoidThreat → AvoidThreatResponse).
+- <a id="dlc-master-topics"></a>**A DLC script fills a game topic from the
+  game build.** A DLC build names only the topics of its own lines, so a
+  DLC script naming a game topic stayed empty: Broken Steel's `MQ11Script`
+  says `MQ11PrimeActivationLine` ("Liberty Prime is online"), whose one line
+  is Fallout3.esm's. A Topic property of the build's scripts that names a
+  game topic now takes the game build's topic, found under the game build's
+  own key (`DIAL <quest> <topic>`) in its ledger (`cell._master_topics`). A
+  topic the game build did not write stays empty: the DLC build adds no
+  game lines.
 - <a id="dlc-greeting"></a>**A dependent plugin opens the greeting with its
   own line** (2026-11-10, not yet played). Every talk starts from one silent
   Greeting line ([greeting scene](fo4_pipeline.md#greeting-scene)), which
@@ -460,9 +469,26 @@ built. The cell argument is the DLC's own interior.
   - **Now.** It makes the base through `Npcs.actor_form`, as a template
     does: an NPC's base, a creature's (a templated creature's template
     actor) or a leveled list's. A base that is already made keeps its
-    FormID. A property filled before the people stage makes its Npcs stays
-    None, counted in the build log (`ActorBase property filled before the
-    people stage`).
+    FormID.
+  - **Before the people stage (2026-12-13, not built or played).** An
+    activator, door or container is written while the references get their
+    ids, before the build makes its Npcs, so an `ActorBase` its script names
+    stayed None and whatever it spawns never came. In the installed plugins
+    that was 35 properties on 25 bases (FO3 5, FNV 17, Anchorage 1, Broken
+    Steel 3, Point Lookout 2, Zeta 7): the radroaches on the vault guards
+    (`CG04RadroachSpawn`, 53 "Cannot place a None object" in one test run),
+    the Enclave waves and Taft ghouls of "The Waters of Life", the Nellis
+    ants, the Legate's camp, Freeside's thugs. `actor_base` now reserves the
+    FormID the actor will be made on (`npcs.reserved_actor`) and
+    `make_pending` makes it once the people stage has run, as packages
+    already did. The build log counts `ActorBase property reserved, made`
+    and `... not made`; one not made is cleared with the dangling ones.
+  - **A name starting with a digit (same date).** Papyrus spells 1ECookCook
+    `d1ECookCook`, and the lookups never took the `d` off again, so about 25
+    properties stayed None: the three fiends "Three-Card Bounty" counts
+    dead, the 40mm and 25mm grenade explosions, cells, `188MapMarker`.
+    `constants.source_names` gives the spellings to try, the name as it is
+    first (`d1PurifiedWater0r30h` is authored with its d).
   - `NVDLC02MS01`'s `GhostOfSheREF` and duplicates stay None while HH's yao
     guai creatures (`nvdlc02\creatures\yaoguai`) have no FO4 base: that is
     creature coverage.
@@ -511,8 +537,7 @@ Caravan, Classic, Mercenary and Tribal: 5 to 19 records each, built as
 four plugins in their own folders (`temp/profile_data_<pack>`):
 
 ```bash
-py -3.14 convert.py --export-only -f CaravanPack.esm --data-dir <FNV>/Data
-py -3.14 -c "from asset_convert.sources.bsa_extract import extract_assets_for_file; extract_assets_for_file('CaravanPack.esm', '<FNV>/Data', 'export')"
+py -3.14 -m tes4_export -f CaravanPack.esm --data-dir <FNV>/Data
 py -3.14 -m script_convert.pipeline export/CaravanPack.esm -o temp/fo4_scripts/CaravanPack.esm --target fallout4
 py -3.14 -m fo4_import.pipeline.run --export export/CaravanPack.esm --out <pack data>/CaravanPack.esm --data <pack data> --scripts temp/fo4_scripts/CaravanPack.esm --plugin-dirs <game data> --mod-sources <app settings> --no-test-cell --replacements <table>
 ```

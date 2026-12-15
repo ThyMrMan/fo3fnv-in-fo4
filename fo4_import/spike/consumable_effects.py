@@ -53,19 +53,18 @@ EFFECTS = {
     'ReduceEndurance': ('ReduceEndurance',), 'ReduceCharisma': ('ReduceCharisma',),
     'ReduceIntelligence': ('ReduceIntelligence',), 'ReduceAgility': ('ReduceAgility',),
     'StealthBoyInvis': ('ChameleonEffectStealthBoy',), 'TurboEffect': ('SlowTimeJet',),
-    'PsychoMagicEffect': ('ExtraDamage25Psycho',), 'RestoreAllLimbs': RESTORE_LIMBS,
+    'PsychoMagicEffect': ('ExtraDamage25Psycho',), 'RestoreAllLimbs': RESTORE_LIMBS, 'UMON': ('UMON',),
 }
 #: FNV effect -> FO4 magnitude: Turbo's is an on/off flag (FO4 Jet's time scale), Psycho's and the limb script's.
 MAGNITUDES = {'TurboEffect': 0.3, 'PsychoMagicEffect': 25.0, 'RestoreAllLimbs': 100.0}
 #: FNV's Chameleon effect (hides fully at any magnitude) and the FO4 cloak percentage that hides fully.
 CLOAK, FULL_CLOAK = 'StealthBoyInvis', 100.0
 #: FNV effect -> (Fallout4.esm effect copied, the FO4 actor values its copies change); FNV's DR is FalloutDamageResist.
-RETARGETED = {'NVRestoreLimbs': ('RestoreHealthFood', LIMBS),
-              'IncreaseDamageResistance': ('FortifyDamageResist', ('FalloutDamageResist',)),
+RETARGETED = {'IncreaseDamageResistance': ('FortifyDamageResist', ('FalloutDamageResist',)),
               'ChemIncDmgResistPsycho': ('FortifyDamageResistPsycho', ('FalloutDamageResist',)),
               'IncreaseCritChance': ('FortifyStrength', ('CritChance',))}
 SKILL_EFFECT_PREFIX, SKILL_TEMPLATE = 'IncreaseSkill', 'FortifyStrength'
-#: FNV engine effects the export cannot name (EFID ''): FalloutNV.esm uses only 0x14F, the addiction usage monitor.
+#: FNV engine effects the export cannot name (EFID ''): only 0x14F, the usage monitor, Fallout4.esm's UMON (0x14B).
 UNNAMED = 'UMON'
 #: FNV's Hardcore test, written as a read of the Hardcore global (hardcore.Hardcore.test). HasPerk is written as FO4's.
 HARDCORE = 'IsHardcore'
@@ -86,6 +85,12 @@ AV_AT = 0x44
 SITES = {'skill': 'FNV skill boost', 'copy': 'FNV effect copy'}
 #: FNV's Value Modifier archetype, routed by actor value (by_value); FNV's and FO4's Recover and Detrimental flags.
 VALUE_MODIFIER, RECOVER, DETRIMENTAL = 0, 0x2, 0x4
+#: FNV archetypes Value and Parts (its own actor value, then each part) and Limb Condition (each part alone).
+VALUE_AND_PARTS, LIMB_CONDITION = 34, 35
+#: The FNV actor values those give a share to when no part is picked: Perception through Brain Condition.
+PART_VALUES = range(25, 32)
+#: That share of the magnitude, FNV's setting and its exe default.
+NO_PART = ('fMagicVACNoPartTargetedMult', 0.1)
 #: MGEF DATA offset of the archetype, the actor value after it (both games); FO4's casting type and delivery.
 ARCHETYPE_AT, CAST_AT = 0x40, 0x50
 #: Fallout4.esm's plain value effects: archetypes Value Modifier and Peak Value Modifier, cast as a consumable is.
@@ -95,10 +100,10 @@ HIDDEN, NOT_PLAIN = 0x8000, (b'VMAD', b'CTDA', b'KWDA')
 #: The copied template by (lowers, recovers) where Fallout4.esm has no plain effect of that kind on the actor value.
 VALUE_TEMPLATES = {(False, True): SKILL_TEMPLATE, (True, True): 'ReduceStrength',
                    (False, False): 'RestoreHealthFood', (True, False): 'DamageHealth'}
-#: Why an effect has no FO4 effect, by FNV archetype (None: no MGEF record, as UMON); others name their number.
+#: Why an effect has no FO4 effect, by FNV archetype (None: no MGEF record); others name their number.
 DROP_REASONS = {None: 'no record', 1: 'script did not convert', VALUE_MODIFIER: 'actor value FO4 lacks'}
-#: FNV's Rad Level actor value, which its engine never scales on food (healing_skills).
-RAD_LEVEL = 54
+#: FNV's Rad Level actor value, which its engine never scales on food, and Health, the one Better Healing scales.
+RAD_LEVEL, FNV_HEALTH = 54, 16
 #: Every Fallout4.esm magic effect this module reads.
 WANTED = {*(e for fo4 in EFFECTS.values() for e in fo4), *(t for t, _ in RETARGETED.values()),
           *VALUE_TEMPLATES.values(), NO_EFFECT}
@@ -131,6 +136,12 @@ def value_key(subs: dict) -> 'tuple | None':
     return av, bool(flags & DETRIMENTAL), bool(flags & RECOVER)
 
 
+def effect_value(subs: dict) -> 'int | None':
+    """The actor value FO4 effect `subs` ({tag: data}) changes, else None."""
+    data = subs.get(b'DATA', b'')
+    return struct.unpack_from('<I', data, AV_AT)[0] if len(data) >= AV_AT + 4 else None
+
+
 def fnv_value_effects() -> dict:
     """{FNV effect EditorID: (archetype, actor value, flags)} of the source stack's MGEF DATA, the source's first
     (the export drops the archetype and actor value)."""
@@ -150,7 +161,7 @@ class Effects:
     def __init__(self, builder, helper_index: int, vanilla: dict, hardcore=None, values: 'dict | None' = None):
         """`vanilla`: {EditorID: (FormID, data)}; `values`: {value_key(): FormID}."""
         self.builder, self.helper_index, self.vanilla, self.hardcore = builder, helper_index, vanilla, hardcore
-        self.copies, self.values, self.fnv_values, self.rads = {}, values or {}, None, set()
+        self.copies, self.values, self.fnv_values, self.rads, self.health = {}, values or {}, None, set(), set()
 
     def subs(self, rec: dict) -> bytes:
         """EFID/EFIT pairs for FNV consumable `rec`; NO_EFFECT at magnitude 0 when none carries."""
@@ -163,14 +174,14 @@ class Effects:
     def pairs(self, rec: dict, only=None) -> bytes:
         """EFID/EFIT pairs (with Hardcore and perk tests) of the effects of FNV `rec` (a consumable, a spell) FO4
         carries; b'' when none does. `only`: the FNV effects to read, of EditorIDs. The FO4 effects of FNV effects
-        on Rad Level gather in `rads` (healing_skills leaves them unscaled on food)."""
+        on Rad Level gather in `rads` (healing_skills leaves them unscaled on food), those on Health in `health`."""
         out, food = b'', rec.get('Signature') == 'ALCH' and bool(int(rec.get('ENIT.Flags', 0)) & FOOD)
+        gathered = {RAD_LEVEL: self.rads, FNV_HEALTH: self.health}
         for edid, magnitude, area, duration, av, perks, hardcore, values in fnv_effects(rec):
             if only and edid not in only:
                 continue
             fo4 = self.targets(edid, av, magnitude, food)
-            if (av if av >= 0 else self._fnv_value(edid)[1]) == RAD_LEVEL:
-                self.rads.update(fid for fid, _ in fo4)
+            gathered.get(av if av >= 0 else self._fnv_value(edid)[1], set()).update(fid for fid, _ in fo4)
             if not fo4:
                 self.builder.counts[f'effect dropped ({edid}: {self.drop_reason(edid)})'] += 1
             tests = self._hardcore_tests(hardcore)
@@ -224,7 +235,25 @@ class Effects:
         """[(FO4 effect FormID, magnitude)] for FNV effect `edid` (a `food`'s)."""
         if edid in NEEDS:
             return self.hardcore.need_effects(edid, magnitude, food) if self.hardcore and self.hardcore.on else []
-        return [(fid, fo4_magnitude(edid, magnitude)) for fid in self._fo4(edid, av)]
+        parts = [(fid, magnitude * self._no_part()) for fid in self._parts(edid)]
+        return [(fid, fo4_magnitude(edid, magnitude)) for fid in self._fo4(edid, av)] + parts
+
+    def _parts(self, edid: str) -> list:
+        """FormIDs of the part restores FNV Value and Parts or Limb Condition effect `edid` gives with no part picked:
+        a copy of its kind's template on each PART_VALUES actor value FO4 has; [] for another archetype.
+        See: docs/reference/fallout_injury.md#limb-healing
+        """
+        archetype, _, flags = self._fnv_value(edid)
+        if archetype not in (VALUE_AND_PARTS, LIMB_CONDITION):
+            return []
+        template = VALUE_TEMPLATES[(bool(flags & DETRIMENTAL), bool(flags & RECOVER))]
+        names = [C.fnv_av_name(i) for i in PART_VALUES]
+        return [self.copy(template, name, 'copy', f'{edid} {name}', f'FNV_{edid}_{name}') for name in names
+                if actor_value_form(name, self.helper_index) is not None]
+
+    def _no_part(self) -> float:
+        """Each part's share of the magnitude with none picked (NO_PART)."""
+        return float(getattr(getattr(self.builder, 'combat', None), 'settings', {}).get(*NO_PART))
 
     def _fo4(self, edid: str, av: int) -> list:
         """FormIDs of the FO4 effects for FNV effect `edid` (on FNV actor value index `av`): a mapped, retargeted or
@@ -254,7 +283,8 @@ class Effects:
         """
         archetype, own, flags = self._fnv_value(edid)
         av = av if av >= 0 else own
-        name = C.fnv_av_name(av) if archetype == VALUE_MODIFIER and 0 <= av < len(C.FNV_AV_NAMES) else ''
+        valued = archetype in (VALUE_MODIFIER, VALUE_AND_PARTS)
+        name = C.fnv_av_name(av) if valued and 0 <= av < len(C.FNV_AV_NAMES) else ''
         fo4_av = actor_value_form(name, self.helper_index) if name else None
         if fo4_av is None:
             return []

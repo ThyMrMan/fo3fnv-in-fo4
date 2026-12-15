@@ -22,7 +22,8 @@ A case file holds cases in order; each passing case can be checkpointed
     walk {Fallout3.esm:02EA54}             # face that source ref and walk to it ([seconds] ref [radius])
     activate {Fallout3.esm:047803}         # the player activates that source ref
     look {FalloutNV.esm:104C0F}            # turn the player toward it: FO4 lists a talk's choices only then
-    talk 60 {Fallout3.esm:0309A8}          # ... again until its dialogue menu opens
+    turn {FalloutNV.esm:104C6D} player     # turn the first ref toward the second, or the player
+    talk 60 {Fallout3.esm:0309A8}          # ... again until its dialogue menu opens (a name after it: E only there)
     choose 60 Yes, ma'am.                  # pick the listed line holding those words
     bye                                    # leave the talk (Tab) until the dialogue menu closes
     ready 120                              # in a cell, nothing loading
@@ -52,7 +53,7 @@ from tools.live import fo4_story_talk as talk
 from tools.live import fo4_sweep_steps as sweep
 from tools.live import fo4_test_instance as T
 from tools.live import hidden_launch
-from tools.live.fo4_story_moves import CaseFailed, Refs, activate, aim, shoot, swing, walk
+from tools.live.fo4_story_moves import CaseFailed, Refs, activate, aim, shoot, swing, turn, walk
 from tools.live.game_bridge import Bridge, BridgeError
 
 OPS = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge,
@@ -61,6 +62,8 @@ OPS = {'<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge,
 HEAR_SECONDS = 300
 #: The console's reply to a command it ignores while the player is in no cell; seconds `run` retries it.
 IGNORED, RUN_SECONDS = 'please start the game or go into a cell first', 30
+#: How `tdetect` names the state it left detection in ('AI Detection is  Off'), and how often `detection` sends it.
+DETECTION, DETECTION_TRIES = 'AI Detection is', 5
 #: Seconds a message box has to close after each key `answer` presses.
 PRESS_SECONDS = 3
 #: The keys `answer` accepts a box with, in turn: Fallout 4's Accept is Enter and E.
@@ -77,6 +80,8 @@ AT_MENU = ' [at the main menu]'
 BOX_SECONDS = 10
 #: ... and during a `choose` or `walk`, whose own steps never wait for a box.
 STEP_BOX_SECONDS = 1
+#: Seconds `steer` gives a talk it opens again.
+STEER_TALK_SECONDS = 30
 #: What the results say of a case no game ran.
 NOT_RUN = 'not run: '
 #: Failures in a row that end a `--keep-going` run: of one kind, or of cases that each go on from the one before.
@@ -86,8 +91,12 @@ FILL = re.compile(r'\$\{(\w+)(?:=([^}]*))?\}')
 
 #: `TES4TRACE|time|line|[script < (ref)>] 'Name'|INFO|Begin|...` -> name, INFO, phase (an FNV Goodbye ends `end goodbye`).
 LINE = re.compile(r"TES4TRACE\|[^|]*\|line\|[^|]*'([^'|]*)'\|([0-9A-Fa-f]{8})\|(Begin|End|end goodbye)")
-#: `TES4TRACE|time|Hit|[script < (ref)>] 'Name'|attacker|...`, a traced OnHit -> the ref hit.
-HIT = re.compile(r"TES4TRACE\|[^|]*\|Hit\|\[[^|]*\(([0-9A-Fa-f]{8})\)>\]")
+#: `TES4TRACE|time|Hit|[script < (ref)>] 'Name'|[attacker (ref)>]...`, a traced OnHit -> the ref hit, its attacker.
+HIT = re.compile(r"TES4TRACE\|[^|]*\|hit\|\[[^|]*\(([0-9A-F]{8})\)>\][^|]*(?:\|\[[^|]*\(([0-9A-F]{8})\)>\])?", re.I)
+#: `TES4TRACE|time|Anim|[script < (ref)>] 'Name'|weaponFire`, a traced shot -> the ref firing.
+FIRE = re.compile(r"TES4TRACE\|[^|]*\|anim\|\[[^|]*\(([0-9A-F]{8})\)>\][^|]*\|weaponFire\b", re.I)
+#: The player's FormID, which `gunfire` takes as `player`.
+PLAYER = '00000014'
 
 
 # ---------------------------------------------------------------------------
@@ -165,16 +174,21 @@ class Trace:
         self.offset = path.stat().st_size if path.is_file() else 0
         self.heard = []
         self.cursor = 0
-        self.hits = collections.Counter()
+        self.hits, self.hits_by, self.fires = collections.Counter(), collections.Counter(), collections.Counter()
 
     def hits_on(self, ref: str) -> int:
         """Traced hits on `ref` (FormID hex) so far."""
         self.read()
         return self.hits[ref.upper()]
 
+    def gunfire(self, shooter: str, target: str) -> tuple:
+        """(traced shots by `shooter`, its traced hits on `target`) so far."""
+        self.read()
+        return self.fires[shooter.upper()], self.hits_by[target.upper(), shooter.upper()]
+
     def read(self) -> list:
         """The (name, INFO, phase) line entries written since the last read, also kept in `heard`; `hits` counts
-        the traced hits by ref."""
+        the traced hits by ref, `hits_by` by (ref, attacker), `fires` the traced shots by ref."""
         if not self.path.is_file():
             return []
         if self.path.stat().st_size < self.offset:
@@ -185,7 +199,10 @@ class Trace:
         complete = chunk.rfind(b'\n') + 1
         self.offset += complete
         text = chunk[:complete].decode('utf-8', 'replace')
-        self.hits.update(ref.upper() for ref in HIT.findall(text))
+        found_hits = [(ref.upper(), by.upper()) for ref, by in HIT.findall(text)]
+        self.hits.update(ref for ref, _ in found_hits)
+        self.hits_by.update(found_hits)
+        self.fires.update(ref.upper() for ref in FIRE.findall(text))
         found = [(name, info, 'Begin' if phase == 'Begin' else 'End') for name, info, phase in LINE.findall(text)]
         self.heard += found
         return found
@@ -257,12 +274,33 @@ def staggers(bridge: Bridge, rest: str) -> None:
         raise CaseFailed('%s staggered %d times' % (ref, seen['staggers']))
 
 
+def gunfire(trace: Trace, rest: str) -> None:
+    """`<seconds> <shooter> <target|player>`: waits that long, then prints the shooter's traced shots and its traced
+    hits on the target, per second and per shot; fails when it fired none (nothing was measured).
+    See: docs/reference/fallout_ranged_combat.md#measured
+    """
+    seconds, shooter, target = rest.split()
+    target = PLAYER if target.lower() == 'player' else target
+    before = trace.gunfire(shooter, target)
+    time.sleep(float(seconds))
+    shots, hits = (now - then for now, then in zip(trace.gunfire(shooter, target), before))
+    print('    gunfire %s -> %s: %d shots (%.2f/s), %d hits (%.2f a shot)'
+          % (shooter, target, shots, shots / float(seconds), hits, hits / shots if shots else 0.0), flush=True)
+    if not shots:
+        raise CaseFailed('%s fired no traced shot in %s s' % (shooter, seconds))
+
+
 def unless(game, rest: str, step) -> None:
     """`<query> <op> <value> | <step>`: runs the case step (`run <console line>`, `check talk ...`) with `step`
-    (run_step) only when the condition does not hold now."""
+    (run_step) only when the condition does not hold now (a query the game can't answer doesn't)."""
     held, _, line = (part.strip() for part in rest.partition(' | '))
-    text, compare, value = condition(game.refs.fill(held))
-    if not compare(query(game.bridge, text), value):
+    try:
+        text, compare, value = condition(game.refs.fill(held))
+        holds = compare(query(game.bridge, text), value)
+    except CaseFailed as err:
+        print('    not known to hold: %s' % err, flush=True)
+        holds = False
+    if not holds:
         verb, _, more = line.partition(' ')
         step(game, verb, more)
 
@@ -443,6 +481,30 @@ def run(bridge: Bridge, rest: str) -> None:
     print('    %s -> %r' % (rest, reply.strip()), flush=True)
 
 
+def detection(bridge: Bridge, rest: str) -> None:
+    """`detection off|on`: sends the console's toggle `tdetect` until its reply names the wanted state (none while a
+    load holds the main thread). The runner turns it back on after the case (`detection_back`).
+    See: docs/fork/fo4_story_tests.md#detection
+    """
+    for _ in range(DETECTION_TRIES):
+        reply = T.send(bridge, 'tdetect').strip()
+        print('    tdetect -> %r' % reply, flush=True)
+        if DETECTION in reply and reply.lower().split()[-1] == rest:
+            return
+        time.sleep(1)
+    raise CaseFailed('detection is not %s: %s' % (rest, reply or 'no reply'))
+
+
+def detection_back(game, case: 'Case') -> None:
+    """Turns AI detection back on after a `case` that set it, passed or failed: the toggle outlives a load. A game
+    that no longer answers is left, as its relaunch starts with detection on."""
+    if any(verb == 'detection' for _, verb, _ in case.steps):
+        try:
+            detection(game.bridge, 'on')
+        except (CaseFailed, BridgeError) as err:
+            print('    detection not restored: %s' % err, flush=True)
+
+
 def ready(bridge: Bridge, rest: str) -> None:
     """Waits up to `[seconds]` (default 180) for a loaded cell with no loading menu."""
     T.wait_status(bridge, lambda s: s['cell'] and 'LoadingMenu' not in s['menus'], float(rest or 180))
@@ -462,6 +524,8 @@ class Game:
     saves: object = None
     #: The ref the last `look` turned to, until a `closed` step: `choose` keeps facing it (pick_facing).
     facing: str = ''
+    #: {ref: the name its prompt shows} of the speakers `talk` was given with one, for a talk opened again.
+    names: dict = dataclasses.field(default_factory=dict)
 
 
 def look_at(game: Game, rest: str) -> None:
@@ -470,9 +534,10 @@ def look_at(game: Game, rest: str) -> None:
     aim(game.bridge, game.facing)
 
 
-def pick_facing(game: Game, rest: str) -> None:
-    """`choose`, taking up boxes and turning back to `game.facing` every PRESS_WAIT seconds: Fallout 4 lists a
-    talk's choices only while the player faces the speaker, who may still be moving when `look` ran.
+def facing(game: Game):
+    """What `choose` and `steer` do between looks at the list: take up boxes and turn back to `game.facing` every
+    PRESS_WAIT seconds, as Fallout 4 lists a talk's choices only while the player faces the speaker, who may still
+    be moving when `look` ran.
     See: docs/fork/fo4_pipeline.md#psych-test-no-choices
     """
     boxes, last = Boxes(game.bridge, game.front, after=STEP_BOX_SECONDS), [time.time()]
@@ -484,7 +549,25 @@ def pick_facing(game: Game, rest: str) -> None:
             aim(game.bridge, game.facing)
             last[0] = time.time()
 
-    talk.choose(game.bridge, rest, timed, each)
+    return each
+
+
+def pick_facing(game: Game, rest: str) -> None:
+    """`choose`, between its looks facing()."""
+    talk.choose(game.bridge, rest, timed, facing(game))
+
+
+def talk_to(game: Game, rest: str) -> None:
+    """`talk`, its speaker's name kept for steer_facing()."""
+    ref, _, name = timed(rest)[1].partition(' ')
+    game.names[ref] = name
+    talk.talk(game.bridge, rest, timed, game.front)
+
+
+def steer_facing(game: Game, rest: str) -> None:
+    """`steer`, between its looks facing(), opening an ended talk with `talk`."""
+    talk.steer(game.bridge, rest, timed, facing(game), lambda ref: talk_to(
+        game, ('%d %s %s' % (STEER_TALK_SECONDS, ref, game.names.get(ref, ''))).strip()))
 
 
 def closed(game: Game, rest: str) -> None:
@@ -542,10 +625,11 @@ def run_step(game: Game, verb: str, rest: str) -> None:
     bridge, front = game.bridge, game.front
     rest = rest if verb in WRAPPERS else game.refs.fill(rest)
     step_boxes = Boxes(bridge, front, after=STEP_BOX_SECONDS)
-    steps = {'run': lambda: run(bridge, rest),
+    steps = {'run': lambda: run(bridge, rest), 'detection': lambda: detection(bridge, rest),
              'wait': lambda: time.sleep(float(rest)), 'settle': lambda: settle(game, rest),
              'until': lambda: paced_until(game, rest), 'alone': lambda: alone(game, rest),
              'expect': lambda: expect(bridge, rest), 'staggers': lambda: staggers(bridge, rest),
+             'gunfire': lambda: gunfire(game.trace, rest),
              'unless': lambda: unless(game, rest, run_step),
              'hear': lambda: hear(game.trace, rest, 'Begin', Boxes(bridge, front).poll),
              'heard': lambda: hear(game.trace, rest, 'End', Boxes(bridge, front).poll),
@@ -554,11 +638,12 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'call': lambda: on_menu(bridge, 'call', rest), 'invoke': lambda: on_menu(bridge, 'invoke', rest),
              'price': lambda: price(bridge, rest),
              'menu': lambda: menu(game, rest), 'closed': lambda: closed(game, rest),
-             'choose': lambda: pick_facing(game, rest),
-             'talk': lambda: talk.talk(bridge, rest, timed, front),
+             'choose': lambda: pick_facing(game, rest), 'steer': lambda: steer_facing(game, rest),
+             'talk': lambda: talk_to(game, rest),
              'bye': lambda: talk.bye(bridge, rest, front),
              'press': lambda: press(rest, front),
              'activate': lambda: activate(bridge, rest, front), 'look': lambda: look_at(game, rest),
+             'turn': lambda: turn(bridge, rest),
              'walk': lambda: walk(bridge, rest, front, step_boxes.poll),
              'shoot': lambda: shoot(bridge, rest, front, game.trace.hits_on, step_boxes.poll),
              'swing': lambda: swing(bridge, rest, front, game.trace.hits_on, step_boxes.poll),
@@ -753,6 +838,7 @@ def play(run: Run, game: Game, case: Case, results: list) -> bool:
     began = time.time()
     failure = run_case(game, case)
     failure += AT_MENU if failure and at_menu(game) else ''
+    detection_back(game, case)
     results.append((case.name, failure))
     print('%s  %s  (%.0f s)%s' % ('FAIL' if failure else 'ok  ', case.name, time.time() - began,
                                   '\n      ' + failure if failure else ''), flush=True)

@@ -1,61 +1,8 @@
 # tes5_import/dialogue/converter.py - dialogue and voice
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim dialogue; Fallout 4 reuses only `dialogue/unlocks.py`, `talking_lists_falloutnv.py` and `speech_chance_falloutnv.py`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `tes5_import/dialogue/converter.py`, `script_convert/converter.py`, `tes5_import/dialogue/conversations.py`, `tes5_import/base/object_scripts.py`
-
-## Contents
-
-- [Dialogue / Quest Conversion Notes (DIAL / INFO / QUST / DLBR / DLVW)](#dialogue-quest-conversion-notes)
-- [DIAL / INFO record structure](#dial-info-record-structure)
-- [Branches, views and topic ownership](#branches-views-topic-ownership)
-- [Voice types and conditions](#voice-types-conditions)
-- [QUST records and journal](#qust-records-journal)
-- [Voice files, lip sync and audio](#voice-files-lip-sync-audio)
-- [Known gaps and defects](#known-gaps-defects)
-- [Ambient dialogue channels: diagnosis and plan of attack](#ambient-dialogue-channels-diagnosis-plan)
-- [The three channels](#three-channels)
-- [Problem 1 — GREETING lines are on the ambient channel](#problem-1-greeting-lines-are)
-- [Problem 2 — NPC-to-NPC conversation is in the player's menu](#problem-2-npc-npc-conversation)
-- [Plan of attack — ordered by ease of fixing](#plan-attack-ordered-ease-fixing)
-- [The NPC-to-NPC conversation scheduler](#npc-npc-conversation-scheduler)
-- [psc-declared Conv* properties must equal the VMAD-bound set, exactly](#psc-declared-conv-properties-must)
-- [Verification](#verification)
-- [What Oblivion dialogue does not transfer to Skyrim, and what to do about it](#what-oblivion-dialogue-does-not)
-- [1. Disposition — 1,451 INFOs — *translate, do not drop*](#1-disposition-1451-infos-translate)
-- [2. AddTopic — 586 gated topics](#2-addtopic-586-gated-topics)
-- [3. Persuasion — 39 DIALs, 130 INFOs](#3-persuasion-39-dials-130)
-- [4. Reply-only topics — 1,955 topics](#4-reply-only-topics-1955)
-- [5. Smaller gaps, with verdicts](#5-smaller-gaps-with-verdicts)
-- [How to check any of this yourself](#how-check-any-this-yourself)
-- [Speak-as lines: what works and what was reverted](#speak-as-lines-what-works)
-- [Speak-as lines: Say() on a voiced stand-in, with the in-head flag (2026-08-19)](#speak-as-lines-say-voiced)
-
-## Dialogue / Quest Conversion Notes (DIAL / INFO / QUST / DLBR / DLVW)
-<a id="dialogue-quest-conversion-notes"></a>
-
-Linked from [CLAUDE.md](../../CLAUDE.md). Narrative implementation notes from the
-DIAL/INFO/QUST/voice conversion work. For the underlying record systems in each
-game, see the `oblivion-dialog-system`, `skyrim-dialog-system`, and
-`oblivion-to-skyrim-dialog` skills.
-
-
-## DIAL / INFO record structure
-<a id="dial-info-record-structure"></a>
-
-- **Skyrim dialogue architecture**: QUST owns DIAL topics → DLBR branches link DIAL to QUST → INFO records have GetIsVoiceType conditions → engine routes dialogue by voice type
-- **Per-quest topic ownership (2026-07 design)**: Single-quest topics → owned by their original quest (remapped QNAM); Skyrim then only evaluates their INFOs while that quest runs = Oblivion's QSTI gating, natively. Shared (multi-QSTI) or quest-less topics → always-running `TES4DialogueGeneric` quest, and each INFO whose own QSTI.Quest is non-SGE gets an injected GetQuestRunning(own quest) gate (Oblivion evaluates INFOs per-INFO-quest; vanilla Skyrim models shared subjects as one DIAL per quest — 288 separate HELO topics).
-- **TES5 DIAL subrecord order**: EDID FULL PNAM(float priority=50.0) [BNAM(branch FID)] QNAM(quest) DATA(4B) SNAM(4-char code U32) TIFC(info count U32)
-- **DIAL DATA** = TopicFlags(U8) + Category(U8) + Subtype(U16 LE) = 4 bytes total. **CRASH WARNING (verified 2026-07)**: writing subtype in byte1/category in the U16 puts an out-of-range value where the engine reads category → it indexes per-category topic tables out of bounds → EXCEPTION_ACCESS_VIOLATION at startup while initializing topics (crash log shows the TESTopic* + owning TESQuest*). Verified vs vanilla: Hello = `00 07 49 00` (cat 7, subtype 73).
-- **DIAL subtype NUMBERS**: take from real Skyrim.esm data, NOT xEdit's display enum (which is shifted ~+6; the field is cpIgnore in xEdit and synced from SNAM). Real: Hello=73 GBYE=72 IDLE=88 ATCK=20 HIT_=23 FLEE=24 BLED=25 BLOC=29 TAUT=30 STEA=32 ASSA=36 MURD=37 TRES=43 NOTA=51 LOTN=57 OBCO=69 NOTI=70 TITG=71 IDAT=84. SNAM is what the engine keys subtype behavior on.
-- **DIAL SNAM** = 4-char subtype code stored as raw ASCII bytes (e.g. b'HELO', b'CUST')
-- **TES4→TES5 CTDA function reconciliation (data-verified 2026-07)**: joined both xEdit function tables — same-index-same-name functions pass through (incl. 50 GetTalkedToPC, which IS in TES5; an older drop of it was wrong). Renames at same index (128 GetFatigue→GetStaminaPercentage, 215, 327, 339 Horse→Mount) pass through. Remap: 101→263 IsWeaponOut, 116→459 GetCrimeGold, 127→497 CanPayCrimeGold. Vanilla CTDA tail = runOn 0, reference 0, param3 -1. TES4 type-bit 0x02 (Run on Target) → TES5 RunOn field =1 + CLEAR the bit (in TES5 that bit means "use aliases").
-- **DIAL Category**: Bark topics → 7(Misc) or 3(Combat) or 5(Detection); all conversation topics → 0(Topic). Old TES4 type-based mapping removed.
-- **DIAL BNAM**: Present on ALL non-bark conversation topics (links to DLBR). Bark topics must NOT have BNAM. TCLT target topics ALSO get BNAM — vanilla Skyrim requires BNAM on ALL CUST topics for the engine to route dialog to them.
-- **Branch level (DNAM) rule (2026-07)**: a TCLT-target topic that is NEVER explicitly AddTopic'd is choice-only in Oblivion (nothing ever adds it to the menu) → Normal branch (DNAM=0), e.g. Azzan's "Yes. Sign me up."/"I'm not interested." and FGC01Choice1 "It was a mountain lion." — top-level branches on these leak player choice lines into the topic menu. TCLT targets that ARE explicitly added stay top-level + unlock-gated, with their TCLT-parent INFOs as revealers.
-- **INFO order within a topic = quest priority (2026-07)**: Oblivion picks the first passing INFO in QUEST PRIORITY order (desc), not file order; Skyrim walks the topic's physical INFO list. Converted topics must sort children by their own QSTI quest's DATA.Priority (stable). Without this, Azzan's priority-11 first-meeting intro greeting outranks the priority-60 FG-ad greeting that reveals jointheFightersGuild/FightersGuildTopic → the join topics never unlock.
-- **Quest journal visibility / markers (2026-07)**: QUST DNAM Type=0 (None) is Skyrim's journal-INVISIBLE control-quest type — the quest never lists in the journal, can't be tracked, and objective targets never produce compass/map markers even when objectives+QSTA+aliases are perfect (vanilla: only 16/~396 objective-bearing quests are Type 0). Converted quests with journal stage text get Type=8 (Side Quest).
-- **TES4 DIAL DATA.Type classification**: Type 0=Topic (top-level, gets DLBR DNAM=1), Type 1=Conversation (chain topic, reachable via TCLT links, gets DLBR DNAM=0/Normal), Type 2=Combat (bark), Type 3=Persuasion (skipped), Type 4=Detection (bark), Type 5=Service (skipped), Type 6=Misc (bark). Type 1 is NOT excluded from DLBR — they need Normal branches for TCLT routing.
 
 ## Branches, views and topic ownership
 <a id="branches-views-topic-ownership"></a>
@@ -164,7 +111,7 @@ game, see the `oblivion-dialog-system`, `skyrim-dialog-system`, and
     AIPackage lists) are among the speakers the leading lines name, else the
     Hello topic, since a ForceGreet with nothing to say leaves the actor
     standing
-    ([package contracts](../reference/package_ai_contracts.md#force-greet-is-a-package-not-a-papyrus-call)).
+    (package contracts).
     Copies of the other lines gated on `GetIsCurrentPackage(<force greet>)`
     (an earlier layout) made the engine say them one after another after
     Amata's line instead of her replies.
@@ -312,13 +259,6 @@ game, see the `oblivion-dialog-system`, `skyrim-dialog-system`, and
   DLBRs still moved (approved), since the first claim on an id keeps it.
 - **Service-menu gate (`_service_gate`)**: Barter/Training topics carry two ANDed CTDAs — who offers the service (merchant marker / trainer faction, `GetInFaction`) AND `GetOffersServicesNow` (func 255). Faction membership is permanent, so the faction condition alone left shopkeepers offering "What have you got for sale?" in the street at any hour; TES4 gated this implicitly through its service menu, which has no converted equivalent. Only ONE faction condition either way: an OR-chain over every vendor faction put 25-30 CTDAs on each INFO (vanilla max 22, max OR-run 20) and the engine silently dropped every gated line. Func 255 is vanilla-legal and measured — 165 vanilla Skyrim INFO CTDAs use it, all with run-on 0, operator `==`, params 0. The gate is prepended per-INFO, so it covers all 57 Barter and 10 Training INFOs from one site. Repair/Recharge/Travel remain dropped upstream in `SERVICE_MENU_TOPICS` (26 more INFOs); each needs its own Papyrus menu fragment and Skyrim has no direct Travel equivalent.
 
-## Voice types and conditions
-<a id="voice-types-conditions"></a>
-
-- **GetIsVoiceType (func 426)**: Every Skyrim INFO must have this condition. Routes dialogue to the correct voice type. OR'd for multiple voice types. NPC-specific INFOs use GetIsID(npc_fid) from TES4 + GetIsVoiceType for the NPC's voice type. Generic fallback INFOs (no GetIsID) inherit voice types from NPC-specific siblings in the same topic — this prevents conditionless INFOs from making topics appear for ALL NPCs.
-- **CTDA OR flag**: bit 0 of type byte. Voice type chain: VT1(OR)|VT2(OR)|...|VTn(AND) → evaluates as (any voice type matches) AND (remaining TES4 conditions). LAST voice type CTDA must NOT have OR flag.
-- **Voice type injection order**: Voice type CTDAs are injected BEFORE TES4-converted conditions in INFO. This isolates the OR chain from any trailing OR flags in TES4 data.
-
 ## QUST records and journal
 <a id="qust-records-journal"></a>
 
@@ -460,27 +400,8 @@ game, see the `oblivion-dialog-system`, `skyrim-dialog-system`, and
   - **Do NOT "complete every lower-numbered objective"** (the obvious-looking fix). Quests legitimately hold several objectives open at once and have side branches that a higher-numbered stage does not supersede — a blanket sweep force-ticks them. Corpus check over the 262 quests with fragments: **1030 fragments display an objective while closing nothing** (it stays open in parallel) and **149 fragments close >1 objective at once** (parallel threads converging), across **98 quests**. FGC01Rats stages 40 and 50 are both open together (Pinarus's marker spans 40–50) and close together at 55.
   - **TES4 has no fail bit.** QSDT flag values across all of Oblivion are only 0 and 1 (histogram: 2605×0, 378×1), and 0x01 means "complete the **QUEST**", not "complete this objective" — 89 of 390 quests have several such stages (FGC01Rats: 100 success, 110 success-variant, 200 failure, all flag 1). So a complete-flagged stage emits `CompleteAllObjectives()` + `CompleteQuest()`: the engine closes whatever is still displayed on whichever branch the player actually took, and leaves the never-shown entries of the skipped branch alone. A static per-index sweep can't know the branch; `CompleteAllObjectives`/`IsObjectiveDisplayed` are both real natives (verified in vanilla `Quest.psc`, and the generated calls compile clean against the Skyrim SE headers).
 - **Say-driven scenes: the timer estimate is GONE (2026-08-16)**: every previous design (2026-07-25 park/release, per-owner thresholds, race-safe decrement, quest-scoped release, OnBegin re-charge) tried to reconstruct the length TES4's synchronous `Say` returned, and each had an edge where a line was cut, repeated, dropped or held. The rewrite gets the number from the engine: `set T to Say topic` → `T = TES4Polyfill.SayLine(speaker, topic, fallback)`, which blocks until the INFO's OnBegin fragment reports the selected line's measured length and returns it (+1s tail); every INFO carries a Begin/End fragment pair whose only fixed job is `LineBegan`/`LineEnded` on the speaker (state in script Actor Values, no owner analysis, no property binding); fragments never write a timer; the countdown is a plain `T = T - dt` again. Full contract, evidence and traps: [papyrus_conversion_notes.md — Say() timers](script_convert.md#polled-conversations).
-- **Oblivion has an NPC-to-NPC conversation SCHEDULER; Skyrim has none (SOLVED 2026-08-07)**: symptom — CharacterGen reaches stage 26 with the assassins dead and everyone in position, then stalls forever; the guards never start talking, and `setstage charactergen 27` from the console resumes it normally. The stage-26 result script only calls `evp` — **nothing in the plugin starts the conversation**. Oblivion's engine picks two nearby idle NPCs, has the initiator speak a `HELLO` line whose conditions name BOTH actors (`GetIsID(speaker)` subject-side + `GetIsID(listener)` **Run-on-Target**), then walks the `TCLT` chain alternating speakers per `DATA.NextSpeaker` until a `GOODBYE`, running each INFO's result script — and the quest payload rides that last result (`setstage charactergen 27`). No record conversion substitutes for the scheduler: on `HELO` Skyrim only ever evaluates against the PLAYER, so the target-side identity can never pass. **`ACAC` (subtype 92) is NOT the destination — it is "ActorCollidewithActor", the bump bark** (xEdit `f4se_plugin_xEdit` subtype table); routing heads there was tried 2026-08-07 and is still silent in-game, do not retry. Fix: `tes5_import/dialogue/conversations.py` replays the **quest-advancing** chains through the proven `Actor.Say()` path — head INFOs reparented onto synthesized hidden `TES4NPCConv<plugin>Topic<N>` topics, driven by a generated start-game-enabled `TES4NPCConv<plugin>` quest that polls each chain's compiled gate plus the scheduler's own preconditions (both loaded/alive/not-fighting/within 500u). Line selection stays with the engine (per-INFO CTDAs), so End fragments fire normally. 15 chains restored in Oblivion.esm (CharacterGen, MQ04, MQ15, **MQ16 endgame ×3**, MQConversations/MQ13, MS91 ×3, TG01, TG03, SEConversations ×3), 2 skipped, 99 VMAD properties. Flavor chatter stays dropped (TODO.txt #16). Full design, selection rules and traps: [ambient_dialogue_channel_plan.md](tes5_import_dialogue.md#the-npc-to-npc-conversation-scheduler). Regression: `tests/test_dialog.py::TestNpcConversationChains`.
+- **Oblivion has an NPC-to-NPC conversation SCHEDULER; Skyrim has none (SOLVED 2026-08-07)**: symptom — CharacterGen reaches stage 26 with the assassins dead and everyone in position, then stalls forever; the guards never start talking, and `setstage charactergen 27` from the console resumes it normally. The stage-26 result script only calls `evp` — **nothing in the plugin starts the conversation**. Oblivion's engine picks two nearby idle NPCs, has the initiator speak a `HELLO` line whose conditions name BOTH actors (`GetIsID(speaker)` subject-side + `GetIsID(listener)` **Run-on-Target**), then walks the `TCLT` chain alternating speakers per `DATA.NextSpeaker` until a `GOODBYE`, running each INFO's result script — and the quest payload rides that last result (`setstage charactergen 27`). No record conversion substitutes for the scheduler: on `HELO` Skyrim only ever evaluates against the PLAYER, so the target-side identity can never pass. **`ACAC` (subtype 92) is NOT the destination — it is "ActorCollidewithActor", the bump bark** (xEdit `f4se_plugin_xEdit` subtype table); routing heads there was tried 2026-08-07 and is still silent in-game, do not retry. Fix: `tes5_import/dialogue/conversations.py` replays the **quest-advancing** chains through the proven `Actor.Say()` path — head INFOs reparented onto synthesized hidden `TES4NPCConv<plugin>Topic<N>` topics, driven by a generated start-game-enabled `TES4NPCConv<plugin>` quest that polls each chain's compiled gate plus the scheduler's own preconditions (both loaded/alive/not-fighting/within 500u). Line selection stays with the engine (per-INFO CTDAs), so End fragments fire normally. 15 chains restored in Oblivion.esm (CharacterGen, MQ04, MQ15, **MQ16 endgame ×3**, MQConversations/MQ13, MS91 ×3, TG01, TG03, SEConversations ×3), 2 skipped, 99 VMAD properties. Flavor chatter stays dropped (the Skyrim fork's to-do list, item 16). Full design, selection rules and traps: [ambient_dialogue_channel_plan.md](tes5_import_dialogue.md#the-npc-to-npc-conversation-scheduler). Regression: `tests/test_dialog.py::TestNpcConversationChains`.
 
-
-## Ambient dialogue channels: diagnosis and plan of attack
-<a id="ambient-dialogue-channels-diagnosis-plan"></a>
-
-**Symptom (reported 2026-07-25):** converted NPCs speak a random quip every few
-seconds, unprompted. Vanilla Oblivion NPCs do not talk to themselves — they
-greet the player on approach, and they occasionally hold conversations *with
-each other*.
-
-**Root cause:** Oblivion routes dialogue through three distinct delivery
-channels that the converter collapses into two Skyrim ones. Two thirds of what
-now plays as ambient chatter was never ambient in Oblivion, and 39% of the
-player's dialogue menu is NPC-to-NPC chatter that was never player-selectable.
-
-All numbers below are measured against the current build
-(`output/Oblivion.esm/Oblivion.esm`, 2026-07-25) with
-`tools/audit/ambient_bark_audit.py`.
-
----
 
 ## The three channels
 <a id="three-channels"></a>
@@ -558,96 +479,6 @@ Sample of what currently plays as a walk-past bark:
 
 That is a conversation opener, not a bark.
 
-### ⚠ A previous fix moved the wrong channel
-
-Memory (`project_hello_channel_split`, 2026-07-19) records a fix setting
-`_EDID_SUBTYPE['HELLO'] = (88, b'IDLE', 7)`. **That mapping is not in the
-current code** — `git log -S` finds no trace of it, and both entries read
-`HELO` today. It was reverted or never landed.
-
-It also moved the wrong channel: HELLO *is* genuinely Oblivion's ambient
-approach line and belongs on an ambient Skyrim channel. GREETING is the one
-that does not belong there at all. Do not re-apply that mapping.
-
-**Load-hang corollary (still binding):** that attempt hung the game before the
-main menu because it carried **TCLT links onto IDLE-subtype INFOs**. Vanilla
-Skyrim has TCLT on HELO barks but on **zero** of its 576 IDLE INFOs; the
-engine's topic-link init cannot take links from IDLE. Any reroute must census
-whether vanilla ever pairs a subrecord with the destination subtype before
-emitting it.
-
----
-
-## Problem 2 — NPC-to-NPC conversation is in the player's menu
-<a id="problem-2-npc-npc-conversation"></a>
-
-Oblivion `Type=1` Conversation topics are the lines NPCs trade with *each
-other*. 534 such topics (4,260 INFOs, after skips) convert to `CUST` —
-player-selectable menu topics — and **all 423 purely-conversation topics carry a
-`BNAM` branch**, so they genuinely render in the menu.
-
-Because these topics never had a player-facing prompt, `FULL` fell back to the
-EditorID. The player literally sees menu entries reading:
-
-```
-SEMiscQuestResponses
-SkingradNQDResponses
-ICAllNQDQuestionResponses
-FGD02Insults
-DASheogorathSpeech
-SE
-```
-
-Vanilla's structural contrast is unambiguous:
-
-```
-VANILLA:    SCEN topics = 7426, with BNAM = 0      <- never selectable
-            CUST topics = 6503, with BNAM = 6503   <- always selectable
-CONVERTED:  SCEN topics = 0
-```
-
-Skyrim puts all NPC-to-NPC dialogue on the `SCEN` subtype with **zero**
-branches; that absence of a branch is exactly what makes it non-selectable.
-We emit **no SCEN records at all**, so these lines had nowhere to go but the
-menu.
-
-`INFOGENERAL` is the one correct case: it maps to `Rumors` (subtype `RUMO`),
-which Skyrim does have as a real player topic, and is deliberately special-cased.
-It must stay as-is.
-
-### How much source structure survives
-
-Oblivion gives us real pairing signal to work with:
-
-```
-Conversation-type INFOs: 7772
-  NextSpeaker: Target 7590 / Either 131 / Self 51
-  with Choice(TCLT) chaining: 4007
-
-core NPC-to-NPC (excl. HELLO/GOODBYE/INFOGENERAL): 2881
-  with Choice(TCLT) chaining: 1753 (61%)
-```
-
-So 61% of the core response lines already carry the thread structure a scene
-needs. What Oblivion does **not** provide is *which two actors* hold the
-conversation — Oblivion picks the pair at runtime from proximity + AI packages.
-Vanilla Skyrim scenes are authored against **quest alias actors** (2–7 `ALID`
-per scene across 1,706 SCEN records). That gap is the reason a faithful port is
-expensive, and it is a genuine design decision, not a mechanical translation.
-
-**Resolution: drop these lines rather than convert them wrong** (Step 1). There
-is no cheap correct destination — a topic in the player menu is wrong, and a
-solo ambient bark is the very "NPCs talking to themselves" defect being fixed.
-Absence is the only honest intermediate state. The content is recorded in
-TODO.txt #16.
-
-**Update 2026-08-07:** the *quest-advancing* subset of these conversations is
-no longer absent — 15 chains are replayed by a generated driver quest. See
-[The NPC-to-NPC conversation scheduler](#the-npc-to-npc-conversation-scheduler).
-The flavor families below remain dropped.
-
----
-
 ## Plan of attack — ordered by ease of fixing
 <a id="plan-attack-ordered-ease-fixing"></a>
 
@@ -681,7 +512,7 @@ That leaves the ~423 pure NPC-to-NPC response families to drop.
 output — so routing the drop through that same path gets the cleanup for free.
 This is the reason to skip properly rather than to suppress `BNAM`.
 
-**Do not lose the content.** Recorded as TODO.txt "Later Issues" #16 so the
+**Do not lose the content.** Recorded as the Skyrim fork's to-do list, item 16 so the
 dropped families can be restored via Step 4.
 
 #### ⚠ The trap that nearly broke CharacterGen
@@ -711,37 +542,6 @@ first `should_skip_dial` call. It is now built in the `build_dialog_groups`
 pre-scan. `dialog_unlocks.build_unlock_plan` also calls `should_skip_dial`, and
 runs much earlier (`import_main.py:332` vs `:801`), so the predicate **fails
 safe**: an empty map keeps every topic rather than dropping all 293.
-
-#### The script-driven topics still needed unlisting
-
-Keeping them is necessary but not sufficient. They were still emitted with a
-**top-level `BNAM` branch** and an EditorID `FULL`, so `CharGenVoice`,
-`Dark18TraitorTalk`, `SE11SheogorathFarewell2` … sat in the player's menu —
-the same defect, on a different set of topics. Fix: force a **Normal
-(non-top-level) branch** for script-driven Type-1 topics. `Actor.Say()` reaches
-an INFO through its topic regardless of branch visibility and TCLT links still
-resolve, so the scripted lines play exactly as before while the topic leaves the
-menu. `INFOGENERAL` is exempt — it is genuinely player-selectable.
-
-#### Measured result
-
-```
-Type-1 named-keep    :   3 topics  4891 INFOs   (INFOGENERAL/HELLO/GOODBYE)
-Type-1 script-driven : 293 topics  1266 INFOs   <- KEPT, unlisted
-Type-1 droppable     : 242 topics  1157 INFOs   <- dropped
-
-converted DIAL 3461 -> 3330
-NPC-to-NPC conversation topics dropped: 258
-Type-1-sourced CUST topics: TOP-LEVEL(menu)=1 (INFOGENERAL), NORMAL(hidden)=292
-dangling TCLT in output: 0
-```
-
-(258 > 242 because the count includes topics whose INFOs were already skipped
-for other reasons.)
-
-**Verify:** `tools/audit/ambient_bark_audit.py --by-source`; regression tests in
-`tests/test_import.py::TestNpcToNpcConversationDrop` (5 tests, incl. the
-fail-safe and the CharGen keep).
 
 #### <a id="engine-fired-say-topics"></a>A script `Say` must not strip an engine topic's target tests
 
@@ -789,81 +589,6 @@ have no changed lines. Known compromise: a script `Say` of these topics can't
 pass the kept target tests, so Baurus and Glenroy shout the untargeted combat
 lines. Confirmed in game.
 Tests: `tests/test_dialog.py::TestCTDAConversion::test_engine_fired_say_topic_*`.
-
----
-
-### Step 2 — Take GREETING off the ambient channel
-
-**Change:** route `GREETING`-sourced INFOs to a player-activated topic instead
-of `HELO`. `HELLO` stays on `HELO` (it is correct).
-
-**Effect:** removes ~3,743 INFOs (66%) from the 5-second ambient timer,
-leaving the 1,893 genuinely-ambient HELLO lines. This is the direct fix for
-the reported symptom.
-
-**Cost:** moderate. The destination needs deciding (see below) and ~3,743
-records re-parent, which moves group structure.
-
-**Risk:** moderate, with a known trap — re-read the load-hang corollary above
-before choosing a destination subtype, and census vanilla for every
-subrecord/subtype pairing emitted.
-
-**Open decision — where GREETING lands.** Two candidates:
-
-- **(a) A top-level `CUST` topic entered on activation.** Faithful to
-  Oblivion's "opening line when you click them", and Skyrim's natural shape.
-  Costs a branch + prompt per quest, and risks cluttering the menu if the
-  prompt is wrong — Problem 2 is precisely what that failure looks like, so
-  prompts must come from real `FULL` text, never an EditorID fallback.
-- **(b) Drop the ones that duplicate a HELLO line, keep the rest as HELO.**
-  Much cheaper, no structural change, but discards Oblivion's on-activate
-  greeting entirely and leaves NPCs opening dialogue silently.
-
-Recommendation: **(a)**, because it preserves content, and (b)'s silence was
-already an accepted-but-disliked trade-off in the reverted 2026-07-19 attempt.
-
----
-
-### Step 3 — Thin the ambient pool to vanilla density (optional, do after 2)
-
-**Change:** after Step 2, re-measure. If 1,893 HELLO lines across quest-scoped
-topics still feel too frequent, consolidate toward vanilla's shape — fewer,
-broader topics of short lines, rather than many narrow quest-scoped ones.
-
-**Effect:** brings perceived cadence in line with vanilla even where the channel
-routing is now correct.
-
-**Cost:** low-to-moderate, and purely additive tuning.
-
-**Risk:** low. Defer until Steps 1–2 are in-game — the cadence may already be
-acceptable once two thirds of the pool is gone, which would make this
-unnecessary.
-
----
-
-### Step 4 — Restore NPC-to-NPC conversations (partially done 2026-08-07)
-
-Step 1 drops these lines; this step is how they come back. Still tracked as
-**TODO.txt "Later Issues" #16** for the *flavor* families. The
-**quest-advancing** subset is now restored — not via SCEN, but by a generated
-driver quest. See
-[**The NPC-to-NPC conversation scheduler**](#the-npc-to-npc-conversation-scheduler)
-below, which is the implemented design and supersedes the SCEN sketch that
-used to sit here.
-
-**Still deferred (the flavor families):** synthesize `SCEN` records for the
-~240 dropped `*NQDResponses` / `*RumorResponses` chatter families, using the
-surviving `TCLT` chains (1,753 of 2,881 core INFOs) as phase structure. Cost is
-high — vanilla scenes bind 2–7 quest **alias** actors each (1,706 SCEN records)
-whereas Oblivion picks the pair at runtime from proximity + AI packages, so
-this needs invented actor pairing plus aliases, phases/actions and per-scene
-conditions. Every partial version is worse than absence — which is exactly how
-these lines came to be labelled `SE` and `FGD02Insults` in the player's menu.
-Do not ship a half-version of it.
-
-The driver below does **not** generalize to these: it works precisely because
-quest-advancing chains name both actors with `GetIsID`, which the flavor
-families do not.
 
 ---
 
@@ -927,48 +652,6 @@ all, and no record conversion can substitute for it.** This is the mechanism
 behind the dropped families, and it is also why several main-quest chains
 stalled.
 
-### How Oblivion runs one
-
-When two NPCs idle near each other, the engine may start a conversation
-between them:
-
-1. It picks the pair from proximity + AI packages.
-2. The initiator speaks a **`HELLO`** line whose conditions name BOTH actors —
-   `GetIsID(<speaker>)` on the subject side and `GetIsID(<listener>)` with the
-   **Run-on-Target** bit on the target side. The target-side identity is what
-   makes the line mean "say this *to that specific NPC*".
-3. The engine then walks the line's **`Choice`/`TCLT`** links, alternating
-   speakers per each INFO's `DATA.NextSpeaker`, until a `GOODBYE` ends it.
-4. Each INFO's result script runs as it plays — which is where the quest
-   payload lives.
-
-Quest authors lean on this. **CharacterGen stage 26→27 IS such a chain:**
-
-```
-Baurus  HELLO   0004EA44  "Are you all right, sire? We're clear, for now."
-        conditions: GetIsID(Baurus) + GetIsID(UrielSeptim)[Target]
-                    + GetStage(CharacterGen)==26
-   -> TCLT
-Emperor CharGenVoice 0004EA45  "Captain Renault?"
-   -> TCLT
-Baurus  GOODBYE 0005144A  "She's dead. I'm sorry, sire, but we have to keep
-                           moving."          result: setstage charactergen 27
-```
-
-The stage-26 result script itself only calls `evp` — **nothing in the plugin
-starts this conversation.** The scheduler does. So on Skyrim the three lines
-were never spoken, stage 27 never fired, and the intro stopped dead with
-everyone standing in position. (`setstage 27` from the console resumed it
-normally, which is what isolated the chain as the only broken link.)
-
-### Why the obvious destinations don't work
-
-| Tried | Why it fails |
-|---|---|
-| Leave the head on `HELO` | Skyrim evaluates HELO **only when greeting the PLAYER**, so `GetIsID(<other NPC>)[Target]` can never pass. Silent. |
-| Route the head to `ACAC` (subtype 92) | ❌ **Wrong — do not retry.** `ACAC` is **"ActorCollidewithActor"**, the bump-into-someone bark. It is not a conversation channel. Tried 2026-08-07; still silent in-game. Source: the engine subtype table in `references/xEdit/Tools/xSE/f4se_plugin_xEdit/f4se_plugin_xEdit-20180628.txt` — `108;"ActorCollidewithActor";108;"ACAC";7;0;0`. **Its presence in Skyrim.esm (3 topics) was mistaken for evidence it was the ambient-conversation channel; that inference was wrong.** |
-| Full `SCEN` synthesis | Correct in principle but needs actor pairing Oblivion never records — see the deferred Step 4 above. |
-
 ### What is implemented: `tes5_import/dialogue/conversations.py`
 
 These chains are **identity-pinned** — the head names both actors — so the
@@ -997,257 +680,6 @@ sequence, each hop's speaker, and the expected line length; which INFO plays
 within a topic is decided by that INFO's own converted conditions — exactly
 Oblivion's rule. So per-line CTDA fidelity is preserved and the INFO End
 fragments (the `setstage` payloads) fire as they do for any other `Say()`.
-
-### The MQ04 gate conversation: what actually stalled it
-<a id="chain-atomicity"></a>
-
-The driver latches `_done<N>` after the last line, so an interrupted chain
-retries on a later poll. That is all this section's original theory left
-behind; the rest of it was WRONG and is recorded here so it is not rebuilt.
-
-**Disproven:** "the MQ04 poll advances 35 -> 40 during Cyrus's line because
-`convTimer <= 0 && speaker == 0` is already true". Stage 35's own result script
-sets `convTimer` to 30, so that guard is closed for 30 s. A poll hold built on
-the theory (`ConversationInProgress()` in the dialogue gate) changed 152
-scripts, lengthened the pause between lines, and was reverted. So was a driver
-retry for "refused" lines: no refusal was ever observed.
-
-**The two real causes, both measured in the running game:**
-
-1. **Cyrus never walked out.** `MQ04CyrusGreetJauffre` is a TES4 Ambush on an
-   actor. It converted to Follow using `PLDT.Radius` (1800, the watch area) as
-   the follow distance, so at 1,560 units Cyrus was already "in range" and the
-   driver's 500-unit `CanConverse` never passed. The approach distance is
-   `PTDT.Count` (210). Across all 80 Oblivion Ambush packages Count is a
-   100-250 talking distance; only two target an NPC, this one and
-   `MQ13NarinaCarvainToMartin`, and both open a restored chain. Fixed in
-   `tes5_import/packages/converter.py:_pick_ambush`, which also stopped giving
-   a walk-up to a named reference the weapon-drawn / sneak ambush flags.
-
-2. **Jauffre read as "still speaking" for ten minutes.**
-   `Utility.GetCurrentRealTime()` restarts at zero with the process, but the
-   SayLine stamps are actor values and persist in the save. His `Variable03`
-   ("last line ended") held 3,455 from a longer earlier session; in a fresh
-   session `now - 3455` is negative, which passed `< SAY_GRACE`, and `SayLine`
-   sat in its 600 s wait. `_IsSpeaking` now requires `since >= 0`, and
-   `_OtherLineInProgress` treats a deadline over 120 s ahead as stale. This
-   affects ANY speaker whose last line was in a longer earlier session.
-
-Diagnostic that settled it: the console `say <topic>` on a selected actor
-prints every condition it evaluates, and `getav variable03/07/08/09` on the
-speaker shows a live claim token being renewed.
-
-### The selection rules (and why each exists)
-
-Restored only when ALL hold:
-
-| Rule | Why |
-|---|---|
-| Head is a `HELLO` INFO whose **every** target-side `GetIsID` names a non-player actor | That is the scheduler's signature. |
-| The identity is **positive** (`== 1`, operator `==`) | `GetIsID(x)[Target] == 0` is an *exclusion* on a player greeting, not an address. |
-| The chain's TCLT closure carries a quest-advancing result (`setstage`/`startquest`/`stopquest`/`set X.y to`) | Pure flavor stays dropped per "better absent than wrong". |
-| Exactly one subject identity, and both actors have a **unique** placed ref | The driver needs concrete `Actor` properties. |
-| Every non-identity head condition compiles to a poll gate | See below. |
-
-Supported gates: `GetStage` (58), `GetQuestVariable` (79 → the converted quest
-script's property), `GetItemCount` (47 → `Conv<i>A.GetItemCount`). **Anything
-else SKIPS the chain** rather than firing it on a looser trigger — a
-conversation firing EARLY is worse than one that stays absent. Skips are
-logged, not silent.
-
-### Traps this hit, all still live
-
-* **`GOODBYE` hops are bark-grouped.** The bark pass emits one topic per
-  (owning quest, subtype), so a chain's GOODBYE line does NOT live at the
-  source `GOODBYE` DIAL's FormID. `_build_bark_pass` publishes
-  `ctx['bark_topic_fids'][(quest, subtype)]` and the driver binds through that.
-* **Hops that ride `HELLO` itself** (MS91 Weebam-Na → Mazoga) must point at the
-  *other chain's* synthesized head topic, since the raw HELLO DIAL doesn't
-  survive as one record. Chains whose HELLO hop has no restored head are
-  dropped.
-* **Chain indices name Papyrus properties**, so after any filtering pass the
-  chains are **renumbered gapless** — both pipelines must agree on the numbering
-  or every property binds to the wrong thing.
-* **Overlapping chains are mutually exclusive.** Two heads can open the same
-  authored talk (MS91: Weebam-Na's "You want to speak to me?" and Mazoga's
-  "You are Weebam-Na?" both walk the MazogaTalk lines). Whichever fires sets
-  the other's `_done` flag, or the whole conversation replays.
-* **Member topics must be un-dropped.** A chain routing through a Type-1 topic
-  the NPC-to-NPC drop would remove registers it say-driven so it survives.
-
-### The mirroring contract
-
-`build_conversation_plan()` is **shared analysis**, in the same family as
-`message_menus` and `dialog_unlocks`: `tes5_import` builds the head topics and
-the quest VMAD from it, `script_convert.pipeline` generates the matching
-`.psc` from it. **Any divergence leaves VMAD properties unbound** — the
-generated script guards every property against `None` and disables that chain
-rather than aborting the whole poll function (see
-`project_unbound_vmad_property_aborts`), but it cannot repair the binding.
-Both sides gate on masterless plugins only.
-
-Verify the contract holds after any change:
-
-```bash
-## psc-declared Conv* properties must equal the VMAD-bound set, exactly
-<a id="psc-declared-conv-properties-must"></a>
-python temp/verify_conv_vmad.py     # 99/99, dangling: 0
-```
-
-### Measured result (Oblivion.esm, 2026-08-07)
-
-```
-NPC-to-NPC conversation topics dropped: 243 (TODO.txt #16)
-quest-advancing chains restored: 15
-NPC conversations: 15 chains on TES4NPCConvOblivion (2 skipped), 99 bound properties
-```
-
-By OWNING quest (note this is the QSTI owner, not the quest a chain's gate
-tests — MQConversations holds the MQ13 Narina/Martin exchange, whose gate is
-`GetStage(MQ13)==20`):
-
-```
-Charactergen 1   MQ04 1   MQ15 1   MQ16 3   MQConversations 1
-MS91 3           SEConversations 3         TG01BestThief 1   TG03Elven 1
-```
-
-All were stalled the same way, not just the reported one — **MQ16's three are
-the endgame Ocato/messenger conversations**. The 2 skips are heads whose
-speaker cannot be statically resolved (0 or 2 subject identities).
-
-### Known compromise
-
-`_done` latches are script state, so an overlapping *flavor* pair (the SE
-spouse chats) plays once per save rather than recurring. The quest-critical
-chains all self-terminate via their own `setstage`, so this costs nothing
-there.
-
----
-
-## Verification
-<a id="verification"></a>
-
-- `python tools/audit/ambient_bark_audit.py output/Oblivion.esm/Oblivion.esm --by-source export/Oblivion.esm`
-  — per-subtype ambient INFO counts attributed to the originating Oblivion channel.
-- `--compare "<SSE>/Data/Skyrim.esm"` — side-by-side against vanilla density.
-- `--topics HELO` — largest ambient topics, with conditionless counts.
-
-Target end state after Steps 1–2:
-
-| Metric | Now | Target |
-|---|---|---|
-| HELO INFOs from GREETING | 3,743 (66%) | 0 |
-| HELO INFOs total | 5,636 | ~1,893 |
-| Conversation-sourced topics in the player MENU | 423 | 1 (`INFOGENERAL`/Rumors) ✅ |
-| Pure NPC-to-NPC topics emitted | 242 | 0 (dropped) ✅ |
-| Script-driven Type-1 topics kept | 293 | 293, unlisted ✅ |
-| Dangling TCLT after the drop | — | 0 ✅ |
-| SCEN records | 0 | 0 (flavor families still deferred) |
-| Quest-advancing chains restored | 0 | 15, via the driver quest ✅ |
-
-Ground truth is in-game: the fix is confirmed when NPCs stop quipping
-unprompted and their menus no longer list EditorIDs.
-
-For the conversation driver specifically, the in-game check is that
-CharacterGen advances 26→27 on its own (Baurus and the Emperor speak the
-three-line exchange while the player stands in the ambush room) — and the
-equivalent beats in MQ16, MS91 and TG03.
-
-
-## What Oblivion dialogue does not transfer to Skyrim, and what to do about it
-<a id="what-oblivion-dialogue-does-not"></a>
-
-Every number below comes from running the two emulators over real data —
-`tools/dialog/oblivion_dialog_emulator.py` against `export/Oblivion.esm` and
-`tools/dialog/dialog_emulator.py` against the converted ESM — with the condition tables
-read out of both game executables (see
-[dialogue_engine_contracts.md](../reference/dialogue_engine_contracts.md)). Counts are for
-vanilla Oblivion.esm: 3,817 DIALs, 19,278 INFOs, 2,482 NPCs.
-
-The two engines agree on more than expected. Condition functions use the same
-opcode numbering in both games (`GetIsID` is 0x1048 either side), and of the
-370 condition functions Oblivion defines, only **78 share an index with a
-different Skyrim function** — of which only **2 actually occur in vanilla
-Oblivion data**, and both are harmless renames. The real problems are not the
-conditions. They are the four mechanics Skyrim simply does not have.
-
-## 1. Disposition — 1,451 INFOs — *translate, do not drop*
-<a id="1-disposition-1451-infos-translate"></a>
-
-**Skyrim has a disposition system.** It is not called disposition and it is not
-a 0–100 scale, which is why searching the engine for the word finds nothing.
-An NPC's friendliness is a **Relationship Rank from −4 to +4** — Archnemesis,
-Enemy, Foe, Rival, Acquaintance, Friend, Confidant, Ally, Lover — default 0,
-read by condition function **419 `GetRelationshipRank`** and settable from
-Papyrus through the native `Actor.SetRelationshipRank`
-([UESP](https://en.uesp.net/wiki/Skyrim:Disposition)).
-
-Oblivion uses `GetDisposition` on 1,751 conditions across 1,451 INFOs, tiering
-dialogue overwhelmingly at 30 and 70:
-
-| Threshold | Conditions |
-|---|---|
-| 30 | 646 |
-| 70 | 564 |
-| 40 | 146 |
-| 50 | 128 |
-| 20 | 107 |
-| 60 | 80 |
-
-**Implemented: the 0–100 disposition maps onto the −4..+4 rank**, in
-`dialog_conditions.disposition_to_rank`. A full Oblivion.esm conversion emits
-1,724 `GetRelationshipRank` conditions and leaks zero `FastTravel`:
-
-| Oblivion disposition | Skyrim rank |
-|---|---|
-| 0–19 | −2 Foe |
-| 20–39 | −1 Rival |
-| 40–60 | 0 Acquaintance *(both games' default)* |
-| 61–79 | 1 Friend |
-| 80–100 | 2 Confidant |
-
-Ally (3) and Lover (4) are left unused: Oblivion has no equivalent relationship,
-and reserving them keeps quest-granted ranks meaningful.
-
-This preserves the **ordering** of the tiers, which is the part that matters. A
-line Oblivion gated behind high disposition stays gated more tightly than a
-neutral one, so a stranger does not get intimate-friend greetings. The previous
-behaviour — dropping the condition — made all three tiers unconditional and
-fired them at the same NPC at once.
-
-Two details the translation must get right, both covered by
-`test_disposition_becomes_relationship_rank`:
-
-* The condition must be **rewritten, not passed through**. CTDA index 76 is
-  `FastTravel` in Skyrim, so an untouched condition invokes an unrelated
-  function.
-* `GetRelationshipRank` compares against an actor, which in dialogue is always
-  the player — base form `0x00000007`, the engine-fixed id, never our converted
-  copy of the TES4 Player record.
-
-A `Use Global` disposition comparison is still dropped: it names a GLOB holding
-a 0–100 value that cannot be rescaled at conversion time, and comparing a rank
-against it would be meaningless.
-
-Note that vanilla Skyrim itself never uses function 419 in a dialogue condition
-— it drives relationship rank from Papyrus and gates dialogue on
-`IsInFriendStatewithPlayer` / `HasParentRelationship` instead. Using 419
-directly is therefore unusual but well-formed; the function, its parameter type
-(Actor) and its Papyrus counterpart are all present in the engine.
-
-The tiers now behave, where before conversion they collapsed. Pinarus
-Inventius's greeting pool by relationship rank, from
-`tools/dialog/dialog_emulator.py --relationship-rank`:
-
-| Rank | Greetings |
-|---|---|
-| −2 Foe | 23 |
-| 0 Acquaintance | 49 |
-| 2 Confidant | 50 |
-
-Previously all 98 fired at every rank. Oblivion's own numbers for the same NPC
-(`--disposition 10 / 50 / 90`) show the same shape — a markedly smaller hostile
-pool widening as regard improves.
 
 ## 2. AddTopic — 586 gated topics
 <a id="2-addtopic-586-gated-topics"></a>
@@ -1279,76 +711,6 @@ The one thing to watch is over-gating. A topic mentioned by name in a bark is
 auto-added by Oblivion, and treating that as a reveal previously stripped gates
 from 162 topics — see the note in
 [dialogue_conversion_notes.md](tes5_import_dialogue.md).
-
-## 3. Persuasion — 39 DIALs, 130 INFOs
-<a id="3-persuasion-39-dials-130"></a>
-
-**The gap.** The whole persuasion minigame is gone. Oblivion's 39 persuasion
-topics are the wheel's outcomes — `ADMIRE_HATE`, `ADMIRE_LOVE`, `COERCE_*`,
-`BOAST_*`, `JOKE_*`, `BRIBE`, `DEMAND*` — each a response to a wheel wedge
-played at a disposition tier. Skyrim replaced all of it with Speech-checked
-individual lines and persuade/bribe/intimidate *branches* on specific quests.
-
-**Recommendation: skip entirely.** These 130 INFOs have no target to convert
-into: there is no wheel to trigger them, no disposition to tier them, and the
-Skyrim subtypes named `Intimidate`/`Bribe`/`Flatter` are per-quest favour
-dialogue, not a general minigame. Converting them produces topics that can never
-fire. This is the one family where dropping is clearly right — and it is cheap,
-being 0.7% of INFOs.
-
-## 4. Reply-only topics — 1,955 topics
-<a id="4-reply-only-topics-1955"></a>
-
-**The gap.** Oblivion reaches follow-up lines through an INFO's `Choice` list;
-the target is a topic that must never sit in the menu on its own. Skyrim
-expresses the same idea as a DLBR branch flag: Top-Level (DNAM bit 0) means "in
-the menu", clear means "reachable only by following a link".
-
-**Recommendation: keep mapping Choice targets to Normal branches, and only
-promote when the revealer is itself gated.** 1,955 topics are Choice targets.
-This was a real bug: the Skyrim emulator originally listed every branch as a
-menu topic and showed Pinarus offering 12 permanent topics — `SadGeneral`,
-`AngerReceive`, `AnswerPositive` and the rest of the emotional-response family —
-when he offers exactly one, "I would like some training." The emulator now
-checks the Top-Level flag and nests Choice targets under the line that offers
-them.
-
-## 5. Smaller gaps, with verdicts
-<a id="5-smaller-gaps-with-verdicts"></a>
-
-| Oblivion mechanic | Size | Recommendation |
-|---|---|---|
-| `GetQuestVariable` / `GetScriptVariable` | 4,429 conditions | **Translate, do not drop.** The legacy VM is gone but the live equivalents `GetVMQuestVariable` (629) / `GetVMScriptVariable` (630) exist; the property name travels in a CIS2 subrecord. Dropping these kills most quest package gating. |
-| `GetCrimeGold` | 48 conditions | **Already remapped to 459 — keep it.** Index 116 is `IsIntimidatedbyPlayer` in Skyrim, so leaving it alone would call the wrong function. `_FUNC_REMAP` handles this correctly. |
-| `IsRidingHorse` (327), `IsPlayersLastRiddenHorse` (339) | 25 conditions | **Pass through.** Renamed to `IsRidingMount` / `IsPlayersLastRiddenMount` at the same index; semantics unchanged. |
-| Combat / Detection / Service barks | 945 INFOs | **Convert; the subtypes exist.** Both engines carry the same families (Attack, Hit, Flee, Yield, Noticed/Seen/Unseen/Lost, Barter/Repair/Training). |
-| `Say Once` (1,162), `Goodbye` (1,908) | flags | **Convert.** Both flags exist in Skyrim's INFO response flags at the same bit positions (0 Goodbye, 2 Say Once). |
-| Fixed-FormID channels | 4 | **Handle by FormID, not type.** `GREETING` (0x0000C8) is `DATA.Type=0`, the same value ordinary topics use, so it can only be told apart by its hardcoded id. Classifying by type alone turns the greeting channel into a menu topic. |
-| Result scripts | 5,694 INFOs | **Convert to Papyrus fragments.** Already done; this is where AddTopic reveals and stage advances live, so failures here silently break gating. |
-
-## How to check any of this yourself
-<a id="how-check-any-this-yourself"></a>
-
-    # what Oblivion gives an NPC
-    python tools/dialog/oblivion_dialog_emulator.py export/Oblivion.esm \
-        --npc PinarusInventius --stage FGC01Rats:40
-
-    # what the conversion gives the same NPC
-    python tools/dialog/dialog_emulator.py output/Oblivion.esm/Oblivion.esm \
-        --npc PinarusInventius --stage FGC01Rats:40
-
-    # the engines' own condition tables, side by side
-    python tools/disasm/oblivion_engine_extract.py --functions GetDisposition
-    python tools/disasm/dialog_engine_extract.py --functions FastTravel
-
-A topic present on one side and absent on the other is a conversion bug unless
-it falls into one of the five categories above.
-
-
-## Speak-as lines: what works and what was reverted
-<a id="speak-as-lines-what-works"></a>
-
-Measured in-game. Two alternatives were built and both killed the audio.
 
 ## Speak-as lines: `Say()` on a voiced stand-in, with the in-head flag (2026-08-19)
 <a id="speak-as-lines-say-voiced"></a>
@@ -1473,35 +835,6 @@ does two things `ForceStart` alone does not:
   and engine-callback sites stay non-waiting: 134 waiting and 3 non-waiting on
   Oblivion.esm.
 
-### <a id="speak-as-quest-in-the-seq"></a>`TES4SpeakAs` must be in the `.seq` (measured 2026-09-25)
-
-In a new game every speak-as scene ended 0.1s after `ForceStart` with no line,
-while a save+reload made all of them play. Live on 1.6.1170: the scene topics
-had **0 INFOs in memory** (`TESTopic+0x50`), Gaius's topics had theirs, and
-`TES4SpeakAs` was running with no pending promote task (`TESQuest+0x248` = 0).
-
-A quest's topic INFOs are loaded by one of two routines:
-
-* `0x3d3310`, run when the quest's `QueuedPromoteQuestTask` finishes. It returns
-  at once when the quest's in-memory flag `0x10` is set, and every Start Game
-  Enabled quest has it (DNAM `0x0011`, as on 256 vanilla quests).
-* `0x3d2e90`, which loads every listed quest's topics. Its only caller (via
-  `0x533a80`) is on the save-load path, so a reload filled the topics in.
-
-`TES4SpeakAs` was missing from `Oblivion.seq` (211 entries, `SE01Door` and
-`TES4ForceGreets` among them). `SE01Door`, which is listed, had its topics
-loaded in the same new game. That is the CK's purpose for the `.seq`: it lists
-start-game quests with dialogue. A synthesized quest had to be added to the list
-by hand, and this one never was. The `.seq` is now built from the written QUST
-records (`_own_sge_quests`): every quest this file defines whose DNAM has
-bit 0 set.
-
-Related engine facts: the scene system treats a quest as running only when flag
-bit 0 is set, bit 7 (Stage Wait) is clear, and `+0x248` is null. Line pick
-(`0x3e82f0`), `Scene.ForceStart` (logs "cannot force start scene because its
-parent quest was not running") and the per-frame scene update (`0x3a05f0`) all
-apply this rule. `sqv`'s "State: Running" reads only the flag.
-
 ### <a id="startconversation-player-force-greet"></a>`StartConversation Player` is a real force greet (confirmed in game 2026-09-25)
 
 Papyrus cannot open the dialogue menu, so `X.StartConversation Player [topic]`
@@ -1527,48 +860,6 @@ optional reference aliases per topic:
   longer shows in the menu on its own.
 
 Any other `StartConversation` target still takes the `Say` path.
-
-### Speak-as INFOs silently lost their quest-inherited conditions (fixed 2026-08-25)
-
-A speak-as INFO whose owning QUST carries conditions runs its inherited
-condition block through `_drop_non_actor_speaker_ctdas` (dialog_converter),
-which strips subject-run actor-identity CTDAs -- the speaker is a TACT, not an
-actor, so `GetIsID`-family conditions can never pass.
-
-That function walks the PACKED buffer, so its `sig` is a 4-byte `bytes` slice,
-but `pack_subrecord` takes a `str` and calls `sig.encode('ascii')`. Every call
-that kept at least one condition therefore raised
-`AttributeError: 'bytes' object has no attribute 'encode'`.
-
-The failure was invisible because `_convert_topic_infos`' per-INFO handler is a
-blanket `except Exception` that prints `ERROR info under <topic>` and moves on
--- so the INFO was **dropped from the output entirely**.
-Fix: `pack_subrecord(sig.decode('ascii'), data)`.
-
-**Blast radius, measured 2026-08-25** by instrumenting the call site and running
-both plugins through `--import-only`. An INFO is lost only when the drop leaves
-at least one condition standing; when it strips them ALL, the function returns
-`b''` at its `if not kept` early exit and never reaches the broken line.
-
-* **Morrowind_ob.esm: 35 INFOs across 7 Daedric-prince topics** --
-  mwDAMolagBalSpeech 8, mwDAMalacathSpeech 6, mwDAAzuraSpeech 6,
-  mwDAMehrunesDagonSpeech 5, mwDASheogorathSpeech 4, mwDABoethiahSpeech 4,
-  mwDAMephalaSpeech 2. Every one had `KEPT38` (one surviving condition).
-* **Oblivion.esm: ZERO.** 390 speak-as INFOs reach the call site and 320 carry
-  quest conditions, but all 320 measured `KEPT0` -- Oblivion's speak-as quests
-  condition exclusively on funcs in `_NON_ACTOR_SPEAKER_DROP` (`{72, 254}`), so
-  the block always empties and the bug is a near-miss there. This includes
-  ArenaAnnouncer/Announcer (30), ICAnnouncer (34), DASheogorathSpeech (38) and
-  the 13 other Daedric shrines.
-
-🛑 **Do not estimate this statically from the export.** A first pass replaying
-the drop against the QUST's RAW TES4 conditions predicted 353 lost INFOs in
-Oblivion.esm; the real input is the CONVERTED block, whose TES4->TES5 function
-remap changes which funcs fall in the drop set. Instrument the call site.
-
-**Lesson:** that handler converts any bug in the INFO path into silent data
-loss. When a topic reports `ERROR info under ...`, the INFOs under it are gone,
-not degraded -- get the traceback before theorising.
 
 ### How a speaker activator is built
 <a id="speaker-activator-construction"></a>
@@ -1766,37 +1057,6 @@ its counter to be below the value after its last line
 (`conversations_falloutnv.count_guard`), so a spent talk stops restarting its
 scene: Dad's restarted every half second after his talk with Jonas.
 
-## <a id="adopting-a-masters-synthesized-records"></a>Adopting a master's synthesized records
-
-**Code:** `tes5_import/import_main.py` (`_adopt_master_special_records`),
-`tes5_import/base/owned_records.py`
-
-The conversion synthesizes records TES4 has no source for — globals, factions,
-menus, formlists, and one VTYP per voiced race. A **root master** creates them;
-a **dependent plugin** must adopt the master's FormIDs rather than create its
-own, or its VMAD properties point at records in the wrong file.
-
-### The voice-type case, which is the loud one
-
-`create_vtyp_records` is master-only, and it is what calls `set_voice_type`. A
-dependent plugin therefore left `VOICE_TYPE_MAP` EMPTY,
-`build_npc_to_vtyp_map` returned `{}` — "0 NPC->VTYP" in the build log — and
-`convert_NPC_`/`convert_CREA` wrote **no VTCK on any of Morroblivion's 3,607
-actors**.
-
-An actor with no voice type matches no dialogue, so EVERY line in the plugin
-was silent, including Jiub's: the prison-ship intro played out mutely. For
-contrast, Oblivion.esm as a root master has VTCK on 3,396 of 3,838 actors.
-
-The master already wrote these VTYPs, so the fix is to adopt its FormIDs.
-
-### Why the registry is cleared per plugin
-
-`WELL_KNOWN_PROPERTIES` is a module global, and `convert.py` imports several
-plugins in ONE process. Without the reset, a previous plugin's synthesized
-FormIDs would be adopted by the next one. Each run repopulates it — created for
-a root master, adopted from the master's output for a dependent plugin.
-
 ## <a id="script-addtopic-and-the-unlock-globals"></a>Script AddTopic and the unlock globals
 
 **Code:** `tes5_import/import_main.py` (the `ScriptConverter.topic_unlock_globals`
@@ -1815,13 +1075,6 @@ Two things must hold or that property binds to nothing:
 - **The global must be resolvable by name.** `WELL_KNOWN_PROPERTIES` does that
   for synthesized records with no TES4 counterpart, following the
   `TES4Fame`/`TES4GoldFenced` pattern.
-
-## <a id="the-synthesized-record-id-window"></a>The synthesized-record id window
-
-Writer ids start well above the highest source FormID so synthesized companion
-records cannot collide with converted ones: real records stop at or below
-`max_formid`, companions start at `+0x1000`, and the chargen menu MESGs take a
-fixed window in the middle of the reserved gap, ahead of the null-LAND repair.
 
 ## <a id="the-conversion-owned-globals"></a>The conversion-owned globals
 
@@ -1903,128 +1156,6 @@ reads it back for `GetIsPlayerBirthsign` / `GetPCIsClass` (see
 `dialog_conditions.set_chargen_choice`). This is what makes the Emperor's
 post-birthsign line match the sign the player actually picked.
 
-### The force-combat faction pair
-
-`TES4 StartCombat` forces a fight regardless of aggression, disposition or
-faction state; Skyrim's combat AI drops a target it has no hostile reaction to.
-So the conversion owns a faction pair with a mutual Enemy reaction, and
-`TES4Polyfill.ForceCombat` puts the two actors on opposite sides.
-
-XNAM is (Faction, Modifier 0, Group Combat Reaction 1 = Enemy); DATA bit 0 is
-Hidden From PC. **REVERTED:** relationship rank -4 was tried as the hostile
-reaction and did not work.
-
-A plugin whose masters (at any depth, see
-[support records](tes5_import_pipeline.md#phase-0-dependent-skips-support-records))
-already define the pair adopts it by EditorID instead of writing its own, and
-likewise `TES4DestroyedRefs`; a second pair would split ForceCombat's two sides
-across plugins. The pair is adopted only whole, since each faction names the
-other in its XNAM.
-
-### The GetDestroyed formlist
-
-TES4 keeps a per-reference "destroyed" flag: `SetDestroyed` writes it,
-`getdestroyed` reads it, and the engine's `CloseCurrentOblivionGate` sets it on
-the gate it closes. Skyrim kept only the SETTER — `ObjectReference.psc` has no
-matching getter — so the conversion backs the read with a FormList that
-converted scripts add to and test membership in.
-
-### Message menus
-
-One MESG per button-`MessageBox` call site. The layout matches vanilla
-script-shown boxes (`dunMiddenNamesMenuMSG`): DESC is the message text, INAM is
-a null required leftover, DNAM bit 0 marks Message Box (a modal with buttons,
-not a corner notification), one ITXT per button, and no conditions. `Show()`
-returns the clicked ITXT's index — the same number the TES4 `GetButtonPressed`
-poll compared against.
-
-### <a id="ambient-dialogue-pacing"></a>Ambient-dialogue pacing
-
-Oblivion has no per-package chatter control: its package flags concern doors,
-speed, sneak, equipment and combat, nothing about dialogue (xEdit
-wbPackageFlags; UESP "Oblivion Mod:Mod File Format/PACK"). Pacing lives
-entirely in game settings, and Skyrim runs far faster -- greeting retry 5s vs
-Oblivion's 20s, idle chatter 10s vs Oblivion's authored 100s.
-
-Because GMST is in SKIP_TYPES none of that carried over, so converted NPCs ran
-Skyrim's clock over Oblivion's much larger line pool: the constant-quipping
-defect. The TES4 export's own value wins where the record exists, since that is
-what Oblivion.esm shipped; otherwise the Oblivion.exe engine default recorded in
-AMBIENT_GMST_OVERRIDES is used.
-
-### Force-combat faction ids are fixed
-
-base+0x42 and +0x43 in the reserved gap. Allocating them would shift every
-later id and corrupt saves. Relationship rank -4 was tried as the hostile
-reaction first and silently no-ops between non-unique actors (the CharacterGen
-final assassin); runtime AddToFaction into a record-side Enemy pair is the
-vanilla hostility idiom and works for ANY actors.
-
-### <a id="voice-types-are-created-from-scratch"></a>Voice types are created from scratch
-
-`create_vtyp_records` never references Skyrim.esm VTYPs. Voice files live in
-`Sound/Voice/<plugin>/<EditorID>/` and must match the EditorIDs created here
-(`TES4Male*`, `TES4Female*`). DNAM bit 0 is Allow Default Dialogue and bit 1 is
-Female; male voices write DNAM=0 and female DNAM=2.
-
-Allow Default Dialogue stays CLEAR. With it set, a voice type may say any line
-whose conditions don't exclude it (CK wiki, Voice_Type), and Skyrim.esm has 446
-non-scene lines in Start Game Enabled quests with no identity condition at all
-(155 CUST, 44 IDLE, 26 GBYE, 22 HELO, 110 combat barks), all of which converted
-NPCs could say. Clear, the engine only allows scene lines, linked lines, and
-lines naming the speaker (GetIsID, GetInFaction, GetIsVoiceType, ...). Every
-converted line carries one of those or the plugin-origin gate
-([origin faction](tes5_import_actors.md#origin-faction)). All 42 vanilla creature
-voice types clear it too.
-
-Two sources, in order:
-
-1. **The fixed Oblivion set** (`CUSTOM_VTYP_EDIDS`), emitted first so its
-   FormIDs never move, and so the `('Imperial', gender)` fallback in
-   `build_npc_to_vtyp_map` always resolves whatever races the plugin ships.
-2. **The plugin's OWN races**, identified by the display name that also names
-   the voice folder on disk.
-
-Oblivion's voice layout is `sound\voice\<plugin>\<RACE FULL>\<gender>\`, and
-in a localised plugin FULL and EditorID diverge: Nehrim's seven `Alemanne*`
-races all read `FULL=Alemanne`, and its `HighElf` race reads `FULL=Hochelf`.
-Keying on the EditorID alone left those folders pointing at voice types no
-record declared, so the lines were unreachable. See `asset_convert.audio.voice_races`,
-which the sound stage resolves through too.
-
-Iteration is sorted because the output ESM must stay byte-reproducible.
-
-## <a id="adopting-a-masters-synthesized-records"></a>Adopting a master's synthesized records
-
-**Code:** `tes5_import/import_main.py` (`_adopt_master_special_records`),
-`tes5_import/base/owned_records.py`
-
-The conversion synthesizes records TES4 has no source for — globals, factions,
-menus, formlists, and one VTYP per voiced race. A **root master** creates them;
-a **dependent plugin** must adopt the master's FormIDs rather than create its
-own, or its VMAD properties point at records in the wrong file.
-
-### The voice-type case, which is the loud one
-
-`create_vtyp_records` is master-only, and it is what calls `set_voice_type`. A
-dependent plugin therefore left `VOICE_TYPE_MAP` EMPTY,
-`build_npc_to_vtyp_map` returned `{}` — "0 NPC->VTYP" in the build log — and
-`convert_NPC_`/`convert_CREA` wrote **no VTCK on any of Morroblivion's 3,607
-actors**.
-
-An actor with no voice type matches no dialogue, so EVERY line in the plugin
-was silent, including Jiub's: the prison-ship intro played out mutely. For
-contrast, Oblivion.esm as a root master has VTCK on 3,396 of 3,838 actors.
-
-The master already wrote these VTYPs, so the fix is to adopt its FormIDs.
-
-### Why the registry is cleared per plugin
-
-`WELL_KNOWN_PROPERTIES` is a module global, and `convert.py` imports several
-plugins in ONE process. Without the reset, a previous plugin's synthesized
-FormIDs would be adopted by the next one. Each run repopulates it — created for
-a root master, adopted from the master's output for a dependent plugin.
-
 ## <a id="script-addtopic-and-the-unlock-globals"></a>Script AddTopic and the unlock globals
 
 **Code:** `tes5_import/import_main.py` (the `ScriptConverter.topic_unlock_globals`
@@ -2044,56 +1175,9 @@ Two things must hold or that property binds to nothing:
   for synthesized records with no TES4 counterpart, following the
   `TES4Fame`/`TES4GoldFenced` pattern.
 
-## <a id="the-synthesized-record-id-window"></a>The synthesized-record id window
-
-Writer ids start well above the highest source FormID so synthesized companion
-records cannot collide with converted ones: real records stop at or below
-`max_formid`, companions start at `+0x1000`, and the chargen menu MESGs take a
-fixed window in the middle of the reserved gap, ahead of the null-LAND repair.
-
-### Which synthesized records every plugin needs
-
-The ForceCombat enemy-faction pair and the destroyed-reference FormList are
-emitted unconditionally, chargen menus or not: ANY plugin that scripts a
-StartCombat needs the first, and every converted getdestroyed reads the second.
-
-The MESG menus are conditional on a plan, but their registration in
-WELL_KNOWN_PROPERTIES is what resolves the TES4Msg_* Message properties the
-converted .psc files declare -- the same TES4Fame/TES4Unlock binding pattern.
-
 ## <a id="addtopic-unlock-gates"></a>AddTopic unlock gates: what reveals a topic
 
 **Code:** `tes5_import/dialogue/unlocks.py`
-
-### Explicit reveals versus mentions
-
-EXPLICIT reveals (an `AddTopic` data list, an `AddTopic` script command, a Choice
-link) make the target reachable the instant the revealing line plays, independent
-of the target's own conditions.
-
-MENTION reveals -- the target's FULL name appearing in prose -- are tracked
-separately. An Oblivion greeting saying "you're ready for advancement" only
-auto-adds the topic WHEN THAT LINE FIRES, which is itself stage-gated, so a
-mention in a bark line must NOT count as "revealed on first contact". Treating
-it as one wrongly ungated 162 topics, e.g. Azzan's "Advancement" showing before
-the guild is joined.
-
-A choice link to a gated topic also reveals it: in Oblivion, offering a choice
-makes the target reachable regardless of its added state, and once taken it stays
-known. Speaking a line of topic T already requires T unlocked, so self-reveals
-are meaningless and would only bloat the fragment count.
-
-### Bark-revealed topics are not gated
-
-A GREETING/HELLO revealer fires the moment the player contacts the NPC, so in
-Oblivion the topic is effectively visible on first talk. A gate there only adds
-the risk of the reveal fragment racing the menu -- or a different greeting
-playing -- and locking the topic. Their own GetIsID/faction/stage conditions do
-the real filtering. Gates stay only on topics revealed exclusively by
-conversation lines or quest stages (e.g. "Rats" after Azzan's contract line).
-
-Only an EXPLICIT bark reveal (AddTopic/Choice) counts; a prose mention rides the
-bark line's own conditions and keeps the gate.
 
 ### <a id="unlocks-land-when-the-line-begins"></a>Unlocks land when the line begins
 
@@ -2106,45 +1190,6 @@ offers "I'm a courier with the Mojave Express", the only way into the
 "One of those men shot me" line that completes VMQ01 objective 30. A user run
 reported that none of Nash's options advanced the quest. An OnBegin unlock has
 the whole spoken line to land.
-
-### Why quest stages are the robust anchor
-
-A dialogue reveal is only as reliable as the line firing again, and an INFO's
-OnEnd fragment fires ONCE, while you are still in the menu. If a topic's only
-revealer for a given NPC is that one line and no post-reveal greeting re-fires
-it, a single missed or raced `SetValue` leaves the gate shut forever -- globals
-persist, so a reload does not help.
-
-This is the Azzan vs Burz split. Burz has a member greeting ("Maybe you want a
-contract?") that re-reveals `contract` on every talk, so his gate is continually
-re-armed. Azzan's post-join greetings are all gated to LATER stages, so once you
-join him nothing re-reveals it and the fragile one-shot is the whole story.
-
-The robust anchor is the QUEST STAGE the same result script sets: a stage
-fragment is guaranteed to run when the stage is reached, independent of dialogue
-timing, and it too persists. So any reveal whose result script also does
-`SetStage QUEST N` is additionally emitted as a stage reveal for (QUEST, N) --
-the Fighters Guild join line's `SetStage FGD00JoinFG 100` makes the JoinFG
-stage-100 fragment set `TES4Unlock_contract`, giving Azzan the same always-armed
-guarantee Burz gets from his greeting. This covers 806 reveals game-wide, not a
-special case.
-
-A reveal can only be anchored to a stage that ACTUALLY emits a fragment: the QUST
-VMAD fragment list (`tes5_import`) and the generated `.psc` functions
-(`script_convert`) must match exactly, so binding a `SetValue` to a stage with no
-fragment would either be dropped or create a dangling VMAD entry.
-
-### The invariant: a gate with no revealer is an unopenable door
-
-The gate (`GetGlobalValue` in the ESM) and the thing that opens it (a `SetValue`
-in a generated Papyrus fragment) are built from THIS plan by two different
-pipelines -- `tes5_import` writes the condition, `script_convert` writes the
-fragment body. If a topic is gated but nothing anywhere sets its global, the
-topic can NEVER appear: quest-blocking, and invisible to every record-level check
-because the ESM looks perfect.
-
-An ungated topic that shows a little early is a cosmetic bug; a gated topic with
-no revealer is a dead quest. So when the two disagree, drop the gate.
 
 ### The bark-ungating exception
 
@@ -2179,54 +1224,6 @@ has one "Greymarch" DIAL per main quest (SE03, SE04, SE06-SE10); the name map
 used to keep one global per name, so a mention opened only whichever topic was
 written last.
 
-### <a id="never-added-topics"></a>A topic nothing adds never lists
-
-**Code:** `tes5_import/dialogue/unlocks.py:_unreachable_topics`,
-`groups.py:_branch_is_linked`
-
-Oblivion lists a regular (Type-0) topic only after something adds it: an Add-Topics
-list, an `AddTopic` in any script, a choice link, or a spoken line naming it. A
-topic with none of those never reaches the menu. Nehrim authors its scripted
-shouts this way (`SayTo Player NQ00Soldat01`, `SoldatenStehenBleiben`,
-`FuerDieFreiheit`), and some topics nothing uses at all (`FuerTaranor`). Skyrim has
-no "not yet added" state, so they all sat in every NPC's menu. They now get a
-Normal branch; `Say` still reaches them. The name match is by word sequence,
-punctuation ignored, so an ambiguous name errs toward listing.
-
-Only this plugin's own topics are judged (raw index byte `>= num_tes4_masters`): a
-dependent plugin's overrides were added by its master, whose scripts are not in
-this export. Counts: Nehrim.esm 622 topics, Oblivion.esm 39 topics / 146 lines
-(Martin's and Mankar's speeches, SE09Ceremony, `GlenmorilWitches`,
-`TGDirectGiveCoin`), Translation.esp 0. Confirmed in-game.
-
-**The same fix's second half:** `_quest_npc_sets` credited every line to its
-topic's `Quest[0]`. GREETING serves dozens of quests, so a quest whose NPCs are
-named only in its greeting lines got no NPCs, and a condition-free reply behind
-that greeting's choice (Nehrim `NQHeleneWorumGehts`, the bottles line) had no
-speaker fallback: Sentry Morten offered it. Each line now counts toward its own
-`QSTI.Quest`. On Oblivion.esm this widens the fallback on 3 topics / 4 lines
-(`Dark08Choice2A`/`3A` 5 -> 13 NPCs, `MS45Mother` 9 -> 11) and opens none.
-
-## <a id="info-fragment-emission"></a>INFO fragment emission: one decision function
-
-**Code:** `tes5_import/dialogue/converter.py:_info_vmad`
-
-Whether an INFO gets a `TES4_TIF__<fid>` fragment is decided by
-`info_needs_fragment` -- the SAME function `script_convert`'s emitter calls. The
-two used to each decide it independently and disagreed more than once: a flag bit
-with no `.pex` function behind it, or a function nothing attaches. It must never
-be re-derived locally.
-
-Emission is not unconditional. The engine BINDS an INFO's fragment when it
-SELECTS that line -- load and link the `.pex`, resolve properties -- before
-anything is spoken, so a fragment with no behaviour is a cost paid on the
-dialogue path itself.
-
-`reveal_props` and `service_menu` are the caller's already-resolved answers to
-the "reveals unlock globals?" and "opens a service menu?" questions that
-`info_needs_fragment` otherwise looks up in its maps, so they are handed over as
-single-entry maps rather than recomputed.
-
 ## <a id="info-enam-reset-timer"></a>INFO ENAM: the re-play lockout timer
 
 **Code:** `tes5_import/dialogue/converter.py:_info_enam`
@@ -2244,8 +1241,7 @@ pool on each greeting attempt, and NPCs quip on repeat. All 5,636 converted HELO
 lines had reset=0, where vanilla sets a real value on 65% of its greetings.
 
 Units: the engine reads the second field as trunc(days * 65535)
-(`docs/reference/dialogue_engine_contracts.md` -- `TESTopicInfo::LoadForm` mulss
-by 65535.0), so the CK's "hours until reset" H is stored as H/24 * 65535.
+(`TESTopicInfo::LoadForm` in SkyrimSE.exe multiplies by 65535.0), so the CK's "hours until reset" H is stored as H/24 * 65535.
 Vanilla's values decode to clean hours: 1365=0.5h (its most common, 2809 of 5287
 HELO lines = 53%), 2730=1h, 10922=4h, 32767=12h, 65535=24h.
 
@@ -2301,25 +1297,27 @@ tenth ("Until next time."), so the first conversation offered nothing else.
 A bark now keeps every choice when any one targets a topic with no top-level
 branch, and none when all are menu topics.
 
+## <a id="snam-decides-the-subtype"></a>DIAL subtype: SNAM decides, the number does not
+
+**Code:** `_EDID_SUBTYPE` in `tes5_import/dialogue/converter.py`
+
+Skyrim's `TESTopic::LoadForm` (SkyrimSE.exe RVA 0x3a6fa8) looks SNAM's
+4-character tag up in the engine's subtype table and writes both the runtime
+subtype and the category from the matching row, overwriting what DATA held. SNAM
+is stored after DATA in all 15,037 vanilla DIALs, so it always wins.
+
+The subtype numbers only have to be well formed. They are the values
+Skyrim.esm stores (Hello 73, GoodBye 72, Idle 88, Attack 20); the engine's own
+table numbers the same tags six higher (HELO 79, GBYE 78, IDLE 94, ATCK 26), and
+vanilla carries both (288 HELO records say 73, 9 say 79). When a topic lands in
+the wrong place, check its SNAM, not the number.
+
+Categories: 0 Topic, 3 Combat, 5 Detection, 6 Service, 7 Misc. On disk DATA is
+flags U8, subtype U8, category U16: vanilla HELO reads `00 49 07 00`.
+
 ## <a id="bark-pass"></a>The bark pass: one topic per quest and subtype
 
 **Code:** `tes5_import/dialogue/groups.py:_build_bark_pass`
-
-### <a id="bark-topic-ids"></a>Which group keeps the source DIAL's FormID
-
-Each group tries to reuse the original FormID of its donor source DIAL, but a
-DIAL FormID can be claimed by only one group -- and only when this plugin OWNS
-the donor. A dependent plugin's bark INFOs point at its MASTER's shared
-GREETING/HELLO record; reusing that fid emits an OVERRIDE of the master's topic,
-re-keyed to this plugin's quest. Morrowind_ob shipped Oblivion's
-GREETING_0102466E re-keyed to its own chargen quest (twice), which clobbered the
-CharacterGen Emperor's greeting topic -- his choices vanished and only 'Rumors'
-survived whenever Morrowind_ob was loaded.
-
-A quest's GREETING topic is remembered so a ForceGreet package can open it, and
-every (owner quest, subtype) -> output DIAL is recorded so the NPC-conversation
-driver can Say a bark-grouped hop (a chain's GOODBYE line lives in its quest's
-GBYE group, not at the source GOODBYE DIAL's FormID).
 
 ### <a id="bark-group-context"></a>Per-group INFO context
 
@@ -2349,26 +1347,6 @@ the player stood near him ("5382FC" four times in 10 s), the
 [Problem 1](#problem-1-greeting-lines-are) symptom: the source said GREETING
 only when the player opened the talk. HELLO-sourced lines still bark. The
 Blocking copies of leading lines inherit the gate from their originals.
-
-### <a id="bark-pnam-stays-default"></a>PNAM stays at the vanilla 50.0
-
-Quest arbitration rides on QUST.DNAM.Priority (see `compute_quest_priorities`),
-never on the topic. Skyrim.esm leaves PNAM at 50.0 on 659 of 664 Misc/greeting
-topics and 5375 of 6535 player topics; greetings are NEVER ranked above the
-topic list. Writing the quest priority here instead put FGC01Rats' GREETING at
-PNAM 161 against its player topics' 50.0, and Pinarus lost every topic he owned
-(mountain-lion AND training) -- two unrelated topics on one NPC, which no
-per-topic condition bug could explain.
-
-### <a id="arrest-force-greet"></a>The arrest force-greet (PFGT)
-
-**Code:** `tes5_import/dialogue/arrest.py`
-
-A quest's guard-only GREETING INFOs (an AND-ed `IsGuard == 1`) are also offered
-under a ForceGreet-subtype topic, the channel Skyrim's pursuing guard opens
-(vanilla `DGCrimeForcegreetTopic`, SNAM `PFGT`). Each copy is a shared INFO
-(`DNAM` = the converted greeting): vanilla carries 3,411 DNAM INFOs and none of
-them has TRDT or NAM1. Copies carry no replay lockout.
 
 ## <a id="fallout-dialogue-pause"></a>FO3/FNV dialogue pauses the world (2026-09-30, untested in game)
 

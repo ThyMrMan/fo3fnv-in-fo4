@@ -387,7 +387,7 @@ Two additions from today:
 
 ## <a id="l1"></a>Layer 1: the stage sweep
 
-This is the [autoplay plan's quest check](fo4_autoplay.md#check-quests), moved
+This is the [autoplay plan's quest check](../plans/fo4_autoplay.md#check-quests), moved
 onto the test instance and the case runner. For each quest group, from its
 start save (S3):
 
@@ -492,6 +492,15 @@ properties, is not known. The sweep goes around it: the plan marks each
 stage whose source script runs `StopQuest` on its own quest (`stops`,
 from `quest_source`; 54 in FO3), and with `--save` the stage after one
 loads the start save again and restarts the quest.
+
+<a id="stopped-quest-catch-up"></a>**After that reload, the stages before
+are set again** (`fo4_stage_sweep.catch_up`): each earlier swept stage that
+doesn't stop the quest, in order, then a `check errors`. Without it the
+next stage met the quest as the start save left it. In the f3nv-0.28 FO3
+story run, MQ01 stage 175 (Three Dog's bailout) stops MQ01. Stage 200
+(the dish deal) then loaded the vault-exit save, and Three Dog offered
+only his first-meeting choices ("What's with the flashy introduction?"),
+because MQ01 was back before stage 10.
 
 **Second FO3 run (2026-11-20, laptop, start save
 `f3nvtest_fo4_character_creation_male`):** all 189 loads worked, 166 cases.
@@ -652,8 +661,8 @@ cut out:
    - a script block (an activation, a trigger, an item picked up, a kill);
    - another stage, or a timer.
 2. Turn the route into steps:
-   - **A line:** `moveto` beside the speaker, `talk`, `choose` along the
-     topic path, `heard` the INFO, `until` the stage.
+   - **A line:** `moveto` beside the speaker, `talk`, [`steer`](#steer) to
+     its prompt, `heard` the INFO, `until` the stage.
    - **An activation:** `moveto` beside it, then `activate`.
    - **A trigger:** `moveto` just outside it, then `walk` into it, so the
      trigger itself is tested.
@@ -684,7 +693,7 @@ menu already (`fo4_story_talk`: `talk`, `choose`, `heard`, `bye`), but only
 along a route to a quest stage: 299 of New Vegas's 643 reached stages. A
 sweep over every speaker would open each menu, read its options, and try each
 in turn: an option that answers nothing, the wrong line or a line cut short,
-a menu that never closes. [The autoplay plan](fo4_autoplay.md#check-dialogue)
+a menu that never closes. [The autoplay plan](../plans/fo4_autoplay.md#check-dialogue)
 has the design. The offline twin is a fresh-state list of each speaker's
 options from the records of both games (the links audit checks the pieces,
 not a whole menu); it needs no game, so it goes first, and its result is the
@@ -705,6 +714,27 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
     line's topic through the choices of lines that speaker may say, up to
     the greeting (said, not picked), a top-level topic or an added topic.
     Each prompt is the line's own, else its topic's name.
+  - <a id="shown-prompts"></a>A step offers every prompt the topic can
+    list (`Routes.shown`): the line's own first, then its topic's other
+    lines' that speaker may say, as `A || B`. The menu lists a topic by
+    the first line whose conditions hold, which the route cannot
+    evaluate. FO3 Three Dog's "You know my father?" answer offers topic
+    `MQ01ThreeDogGoodFight02`; its line `0003E5B1` carries the prompt
+    "Whatever you say. You have your problems, I have mine." but holds
+    only once MQ03 or MQ04 has started. Before that, the unprompted
+    `000BC714` answers and the menu lists the topic's name, "Whatever you
+    want. I'm just looking for my Dad." The f3nv-0.28 story run listed
+    exactly that, and the case, which knew only the first prompt, gave up.
+  - <a id="placeholder-topics"></a>A topic named as its own EditorID
+    (`FULL=MQ01LyonsPrideA2`) carries the editor's placeholder name, which
+    no player is shown: an NPC opens its lines (a force greet, a
+    conversation). Such a name gives no prompt, and a way with a step
+    nobody can pick is dropped, so the line falls to the routes for lines
+    nobody picks (`said_by`, a script, a wait, else a gap). FNV has 2,832
+    such topics and FO3 1,736. Before this rule the plans used them as
+    prompts 2,866 times (FNV) and 51 times (FO3). The f3nv-0.28 story run
+    failed MQ01 stage 58 on `choose MQ01LyonsPrideA2` (Paladin Vargas,
+    `no option ... in []`).
   - An object script: its step by block (`trigger`, `activate`, `kill`,
     `take`) and the placed references whose base carries it. A block
     another actor must run (`OnTrigger SunnyREF`) gets no step.
@@ -719,8 +749,8 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   1. waited for, alone: an earlier stage of the run, the quest's timer, or
      a line the run already played;
   2. the lines, as **one conversation per speaker**: `moveto` the speaker,
-     `look`, `talk`, `look`, at each depth `choose A || B` over every way's
-     prompt there, `heard` any of the lines (`heard 60 Sunny Smiles
+     `look`, `talk`, `look`, [`steer`](#steer) to a prompt that says one of
+     them, `heard` any of the lines (`heard 60 Sunny Smiles
      0015D97E,0015F8B6`), `bye`. Trying the lines, or the ways to one line,
      in separate talks fails: a Say Once greeting the first talk used up
      no longer offers its choices to the second (run 3: Sunny's "See?
@@ -780,9 +810,53 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   `shoot` route). "Couldn't hurt." wants objective 60 shown: the other
   wells' geckos killed. 195 of 1,126 FNV lines carry needs (96 met by a
   talk, 19 kill, 5 activate, 3 trigger, 1 shoot; 94 by none usable).
+- <a id="fewest-needs"></a>**The way that needs least (2026-12-13).** Of
+  the ways with the same number of steps, `Routes.way` takes the one whose
+  lines need the fewest things set. It took the first before. All nine of
+  Moira's MS03 reports are one topic's lines, which every report opener
+  offers, so each route opened with the food report and first set
+  `MS03a1` back to 2 ("ready to report"). She then answered about food
+  again (0002F061), and the stage never came: most of MS03's failed checks
+  in the 2026-12-13 run are this fault of the test's.
+- <a id="named-refs"></a>**The right one of several (2026-12-13).** When an
+  object script sits on several placed references, the route takes first those
+  a source script names (MS16 20: the script arms tranquility pod `000B5544`,
+  not the first one placed). Of a `take` route's bases only what can be
+  carried counts, the placed ones first: MS17 50's script sits on the violin
+  (MISC `000033FF`) and on an unplaced activator.
+- <a id="kill-near"></a>**A kill goes to its target.** The route moves the
+  player to the target and takes up any open box before `.kill`. Killed from
+  another cell, an actor's OnDeath did not run (MS02 stage 90,
+  [round 1](fo4_test_round_plan.md#kill-from-afar)). A talk's need is never met
+  by a kill: the console sets it instead (MS18: killing Brick for a variable
+  turned the Rangers hostile).
+- <a id="fresh-save"></a>**Stages that exclude an earlier one.** A stage starts
+  from the start save again, as after a stage that stops the quest, when its
+  line wants the quest below a stage already set (MS16 160 wants
+  `GetStage MS16 < 100`), or when its route talks to or uses someone an
+  earlier route killed. The stages set again leave out those it excludes. A
+  chain has one save and never does this. For the same reason `Routes.way`
+  takes a way whose lines want one quest at two stages at once only when
+  there is no other: MS16 190's lines want stage 160, and the shortest way
+  to them opened with the Overseer's greeting for stages under 100.
+- <a id="stage-setup"></a>**What else a route needs is set first**
+  (`fo4_route_gates`). A line's lone conditions and the `if`s around a
+  script's setter are read for: another quest's stage (MS16 starts once CG04
+  and MQ05 are at 200), an item the player carries, a skill, a speech
+  challenge (Speech 100), a quest variable at least at a number, and the cell
+  a waiting script wants the player in. Each gets its console command before
+  the route, skipped when it already holds. A chain never sets a stage of a
+  quest it plays later (MQ06 50's line wants MQ07 at 200). Not set: variables of a script of
+  its own (MS16's `Finish`, MS18's `AmbushCounter`), perks, distances, and
+  anything joined by OR.
+- <a id="late-ticks"></a>**A late timer tick is no error.** A GameMode timer
+  ticks once more after the player left its cell; `SafeGameModeGate` then
+  calls `IsAttached` on a cell that is gone, gets False, and the timer stops
+  until the cell loads again. `check errors` leaves out exactly that stack,
+  and no other "no native object bound".
 - <a id="talk-cell"></a>**A cell a line's way needs.** A lone `GetInCell X
   == 1` on the speaker (CTDA 67) in a way's lines means the talk only
-  works there. The route keeps the first way's cell (`cell`, its FO4
+  works there. The route keeps that way's cell (`cell`, its FO4
   EditorID), and the talk then runs `coc <cell>`, waits for the load and
   calls `<speaker>.moveto player` in place of `player.moveto <speaker>`.
   Doctor Li at MQ05 stage 80: in `TaftTunnel02` her greeting 0001CDC2
@@ -867,13 +941,42 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   (or `…displayed`) and `set <global> to 1`. So a route that can't set
   the objective (the bottles above) doesn't stop the talk behind it from
   being tested: VCG02 25's "Okay, I'm in." is still offered.
-  - **Quest variables too.** A lone `GetQuestVariable <quest> <n> == N`
+  - <a id="quest-variable-fallback"></a>**Quest variables too.** A lone `GetQuestVariable <quest> <n> == N`
     on a way's line is a need like an objective. Its sites are the
     `set <quest>.<var> to N` lines of result and object scripts, and its
-    fallback is `set TES4QVar_<quest>_<var> to N`. Ringo's "What are you
+    fallback is `setpqv FNV_<quest> <var> N`, then
+    `set TES4QVar_<quest>_<var> to N`. Scripts read the property and
+    conditions read the global, so both are set: with the global alone,
+    MS03's food storage still saw `MS03a1` at 0 and never moved it to 2
+    (2026-12-13). `setpqv` (Fallout4.exe 0x1405ef170) sets the property on
+    every script of the quest, turning the number into the property's own
+    type (0x140609c40); it cuts a name at `_var`. Ringo's "What are you
     going to do about the Powder Gangers?" (VMS16 10) wants
     `VFreeformGoodsprings.bKnowRingoHiding == 1`; in run 12 it was offered,
     and VMS16 10 was set by its own route.
+  - <a id="held-states"></a>**A state the quest script checks is really met**
+    (`fo4_need_states`, 2026-12-14). MS03's script moves `MS03a2` from 1 to 2 at
+    200 rads and back below 150, and `MS03b3` from 1 to 2 at half health and
+    back above it. Once the fallback set the script's own variable, the script
+    undid it, and 14 more checks of MS03 failed in the night run. The plan now
+    reads the tests around each `set <var> to N` of the quest's own script. When
+    one reads the player's rads or health, the need carries the state (`held`):
+    the test puts the player in it (225 rads, 625 for the bonus, 40 % health),
+    sets the variable to where the script moves it from, waits for the script
+    to move it, and undoes the state after the talk.
+  - **A variable an earlier stage moved on is unmet, not failed** (`moved`).
+    MS03 10 and 14 are two ways to hand in one job: stage 10's result sets
+    `MS03a1` to 4, and 14's line wants 3. The test still sets it back for 14.
+  - **A condition is read with its own bytes** (`lone_conditions`). Two tests of
+    one quest for the same number decode alike; the variable is only in the
+    bytes. The planner took the first one's for both, so Marguerite's
+    `batchActive == 1` and `brewReady == 1` (DLC04FF03 101) were one need and
+    `brewReady` was never set.
+  - **What a line's own result tests is set too**, unless that result sets it:
+    Marguerite's last ingredient sets DLC04FF03 90 only with the other two handed
+    in. A second line needing such a variable lower is left out of the try.
+  - **An item of a master counts as carried**, named by its plugin: Plik's 1,000
+    caps and Marguerite's six fission batteries are Fallout3.esm's.
   - A talk run only for a need is skipped once the need holds (run 12:
     Ringo's "Sunny's with us." was looked for after `bSunnyHelp` was
     already 1).
@@ -881,7 +984,51 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   input (`hidden_launch.tap_key`). The old `game_input` path never reached
   the dialogue movie for rows past the first: run 11's "[END TUTORIAL]"
   (row 2) logged no `picked` in the dialogue DLL's log.
-- **`-` in a `choose`** means nothing is to be picked at that depth. It is
+- <a id="steer-again"></a>**A talk opened again gets its guides back**
+  (2026-12-14), the last one picked tried last: a notice box ended Desmond's
+  talk (DLC04MQ02 10) right after the right pick, and the second talk could
+  not pick it again.
+- <a id="greeting-replies"></a>**The replies to a greeting are the last guides**
+  (2026-12-14). Nadine (DLC04MQ03 50) and Obadiah Blackhall (DLC04FF02 10)
+  open with a greeting that has choices of its own, and the topic list comes
+  only after one is picked. No pick there leads to the wanted line by the
+  source's links, so the test had no guide for it and stopped. `Routes.intros`
+  adds them, and they are tried only when nothing nearer is listed. A talk
+  whose greeting alone may say the line gets none.
+- <a id="steer"></a>**`steer` replaced the `choose` steps of a route talk
+  (2026-12-12).** The planner used to merge up to three ways to a line into
+  one `choose A || B` per depth. Picks from different ways don't combine, and
+  a way starts at one greeting, so any other greeting broke the talk: 65 of
+  the 262 talks of FO3's side quests and DLC opened and then lacked the wanted
+  prompt. Of those, 34 could have been reached from the replies that were
+  listed, and 11 had been ended by a one-line Goodbye greeting.
+  `steer <seconds> <ref> <wanted || ...> >> <guides || ...>` carries the
+  source's prompts ordered by how many picks they are from the line
+  (`Routes.near`). It picks the first one listed, each guide once, until a
+  wanted one is picked, and talks to the NPC again (at most twice) when the
+  talk ends before that.
+- <a id="presses"></a>**`talk` presses E properly (2026-12-12).** MS08's
+  trial run lost three talks to living people this way. A message box opened
+  on the press at Moira and paused the game; the test walked into her counter
+  for 47 s, then gave its last press no wait, and her menu (with the wanted
+  prompt) opened 3 s after it gave up. Seagrave and Victoria Watts were
+  pressed during a passing hello, which FO4 ignored until
+  [F3NV.dll cut it](fo4_pipeline.md#hello-cut),
+  and no time was left for another press. Now a box is accepted at once, the
+  player walks only when there was no prompt, every press gets its full 6 s,
+  and there are at least three. An `activate` route waits the same 5 s after
+  its teleport as a talk: MS08's holotape ignored four presses made within a
+  second of it, and took the first one after the wait.
+- <a id="speakers-off"></a>**A speaker that starts switched off is switched
+  on first (2026-12-12).** Some speakers start disabled, or under an enable
+  parent that does, until a stage or a script turns them on: Victoria Watts
+  (MS08 stage 4), Griffon (DLC03WQFunctions stage 0), Bigsley and Lepelletier
+  (one shared parent), Hoss (trigger scripts). A route whose
+  speakers all start off runs the first live stage that enables them, then,
+  if the speaker is still off, the console's `enable` on the reference that
+  keeps it off. Both are skipped once `GetDisabled` says 0. A talk that
+  opens no menu now also says when its speaker is dead or disabled.
+- **`-` in a `steer` or `choose`** means nothing needs to be picked. It is
   written when one of the talk's ways has already ended there (a greeting
   way ends before any pick). Run 11's VCG02 start failed with an empty
   list.

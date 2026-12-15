@@ -139,13 +139,25 @@ After the play test:
   master over FalloutNV.exe's defaults, `fnv_settings`) for the settings
   the mechanics session found read by the same formula in both games
   ([found differences](fo4_found_differences.md#settings)):
-  - gore: `iCombatDismemberPartChance` 20 → 50, `iCombatExplodePartChance`
-    0 → 75, `iMessTorsoExplodeChance` 25 → 10 (D11);
+  - gore: `iCombatDismemberPartChance` 20 → 50, `iMessTorsoExplodeChance`
+    25 → 10 (D11). `iCombatExplodePartChance` is no longer carried: FO4 rolls
+    it flat, so own rigs have it in each part ([gore](fo4_own_rig.md#gore));
   - `fCombatPlayerLimbDamageMult` 1 → 0.5 (D12);
   - AP: `fAVDActionPointsBase` 60 → 65, `fAVDActionPointsMult` 10 → 3 (FNV)
     or 2 (FO3) (D15). FNV's `fActionPointsRestoreRate` is not carried: FO4
     reads its own differently, and its regen already matches FNV's (D28);
   - `iXPBumpBase` 75 → 150 (D18);
+  - detection (D70, fixed in code, not built): the pass interval
+    `fDetectionUpdateTimeMin`/`Max` 1 / 2 → 0.3 / 0.3 from FNV's
+    `fDetectionTimerSetting`, and `fSneakMaxDistance` 4096 → 2500,
+    `fSneakExteriorDistanceMult` 1.25 → 2, `fSneakSoundLosMult` 0.4 → 0.1,
+    `fSneakRunningMult` 2 → 1.5, `fSneakLightMoveMult`/`RunMult` 0.2 / 0.4 →
+    0.01 / 0.2 (`sneak_skill.DETECTION`;
+    [what we convert](../reference/fallout_detection.md#ours)); light
+    (2026-12-13): `fSneakLightMult` 0.33 and `fSneakLightExteriorMult` 0.5 →
+    1.4, `fDetectionSneakLightMod` 15 → 0, `iLightLevelMax` 150 → 100 and
+    `iLightLevelInteriorMod` 25 → 0 (`sneak_skill.LIGHT_LEVEL`;
+    [light](../reference/fallout_detection.md#light));
   - kills (D18, built 2026-12-09, not played): `fXPDeathRewardHealthThreshold`
     0.25 → 0.40 from `iXPDeathRewardHealthThreshold` 40 (a percent,
     `PERCENT_CARRIED`), and `fXPModMult` 0.03 → 0 (`SOURCE_RULES`: FO3/FNV
@@ -157,6 +169,10 @@ After the play test:
     ([barter prices](fo4_pipeline.md#barter-prices));
   - `fAVDCarryWeightBase` (FO4's name) ← `fAVDCarryWeightsBase` 150, FO4's
     exe 200 (D28);
+  - essential down time (D75, fixed in code, not built): `fEssentialDeathTime`
+    20 → 10 and `fEssentialCompanionDeathTime` ← the source's
+    `fEssentialDeathTime` 10, so an essential actor is down 10 s in a fight
+    with the player too ([essential](../reference/fallout_injury.md#essential-ours));
   - falls: `fJumpFallHeightMult` 0.025, `Exponent` 1.65, `Min` 600, each on
     FO4's player setting and its `NPC` twin (FNV uses one formula for every
     actor); `fJumpHeightMin` 64 (FO4 90) (D28);
@@ -185,11 +201,13 @@ After the play test:
     - So the values stay FO4's until the shared timer is rebuilt.
     - The attack bark (`fCombatSpeakAttackChance`, 0.6 against 0.01) is not
     carried: its reader was found in neither exe.
-  - own mines (D73, built, no case yet):
-    `iProjectileMineShooterCanTrigger` 0 → 1. ✔ Fallout4.exe 0xe48440 lets
-    the mine's own shooter trigger it only when the setting is above 0.
-    ◇ FNV's reader was not read; the setting's name and the source plugins'
-    1 are the evidence.
+  - own mines (D73): `iProjectileMineShooterCanTrigger` 0 → 1, read alike by
+    Fallout4.exe (0xe48440), FNV (0x9c3930) and FO3 (0x84bef0). It does not
+    make the player's mines hurt them in any of the three:
+    [own mines](../reference/fallout_explosives.md#own-mines);
+  - disarming a mine (D73): `iMineDisarmExperience` 5 in all three plugins;
+    Fallout4.exe never reads it, `F3NV.dll` does
+    ([disarm XP](../reference/fallout_explosives.md#disarm-xp));
   - respawn (D33, in code 2026-12-09, not built): `iHoursToRespawnCell`
     168 → 72 and `iHoursToRespawnCellCleared` 480 → 72. FO3 and FNV have one
     timer for every cell (FalloutNV.exe default 72,
@@ -224,14 +242,16 @@ After the play test:
     → 40, `TargetSkillBase` 20 → 0 (the two bases still add to 40),
     `AmountMult` −0.1 → −0.5, `MinChance` 0 → 5, `MaxChance` 90 → 85,
     `AmountBase` 0; `fPickPocketWeightMult` −4 → 0, since the source has no
-    weight term. Not carried: `ActorSkillMult` / `TargetSkillMult` (0.6 / −0.6
-    of Sneak in FO3/FNV; FO4's stats are Agility and Perception, 1–10);
+    weight term. `ActorSkillMult` 1 → 0.6 and `TargetSkillMult` −0.25 → −0.6
+    multiply Sneak, which `F3NV.dll` puts in place of FO4's Agility and
+    Perception ([ours](../reference/fallout_lock_hack_pickpocket.md#ours));
   - lock XP (D21): `fLockpickXPReward` Easy / Average / Hard / VeryHard 5 / 10 /
     15 / 20 → 30 / 40 / 50 / 60 from `iXPRewardPickLock` of the same name (both
     source ESMs; Fallout4.exe's own defaults are the same numbers). FO4's Novice
-    tier holds FNV's levels 0 and 25, so a Very Easy lock pays Easy's 30 (FNV
-    20). Hacking XP is not carried: FO4 has no per-tier setting, only
-    `fHackingExperienceBase` × a difficulty table (0xb125bf → 0x6ced10);
+    tier holds FNV's levels 0 and 25, so `F3NV.dll` pays a converted lock by
+    its own five levels (Very Easy 20). It pays hacking XP too: FO4 has no
+    per-tier setting, only `fHackingExperienceBase` × a difficulty table
+    (0xb125bf → 0x6ced10);
   - AP regen (D15): `fCombatActionPointsRegenRateMult` 0.75 → 1 (exe only):
     neither source game slows regen in combat (Fallout3.exe 0x7f1ce0).
     FO3's flat 4 AP a second does not convert: FO4's regen is ActionPointsRate
@@ -304,6 +324,39 @@ After the play test:
   (0x1406C9E10). Written: 20, 0, 5. FNV's player record has base 100 and
   FO4's player and race PRPS 80, so the `FNV_PlayerRules` ability adds +20
   Health: 200 at Endurance 5, level 1; 345 at level 30, as FNV.
+  - <a id="set-health"></a>**Setting the base: scripts take the +20 off
+    (built 2026-12-09, not played; D36).** The +20 is an ability modifier,
+    not part of the base, so a bare `SetValue(Health, n)` gives a maximum of
+    n + 20 where FO3/FNV give n. In the healing cases of 2026-12-09
+    (`zz_mechanics/13_healing`, `zz_nv_mechanics/04_healing`) the console's
+    `setav health 1000` read as healing (Health 520 after `damageav health
+    500`, every later check 20 over); the cases set 980 for that reason.
+    Converted scripts now write and read the player's base net of the gap
+    (`script_convert/player_health_fallout4.py`): `Player.SetAV Health n`
+    and `ForceAV` (both `SetValue` on FO4) write n − `TES4PlayerHealthGap`;
+    `GetBaseAV` and `GetPermAV` read the base + it. The import writes that
+    global per plugin naming it, at the ability's Health
+    (`PlayerRules.health()`, 0 when the ability carries none;
+    `attach._global_form`). Only a subject that is the player by name
+    (`Player`, `PlayerREF`); other actors and current-value or Mod calls are
+    unchanged. The console's `setav` keeps the +20.
+    - Census (every `SetAV/ForceAV/ModAV/GetBaseAV/GetPermAV Health` in both
+      exports, SCPT, QUST, INFO, PACK text): on the player by name,
+      Fallout3.esm `ColonelAutumnScript` (`Player.SetAV Health 1`, MQ09);
+      DeadMoney `NVDLC01KitchenGasDamage` and `NVDLC01ToxicCloudTrigger`
+      (`GetBaseAV Health ÷ 200`, `÷ 40`, damage read 20 short before);
+      Zeta's healing arch quest (`getPermAV health`, 20 short before).
+      FalloutNV.esm's `CalmHeartScript` (effect script, its own target)
+      reads `GetBaseAV` + 50 and writes it back, consistent either way. No
+      condition reads GetBaseActorValue Health.
+    - **Why not the base.** Overriding Fallout4.esm's Player NPC_ PRPS (40,
+      the race's 40 beside it) would make the base 100 for a new game only:
+      FO4 keeps the player's base actor values in the save, so an existing
+      save would keep 80 and, with the ability's Health gone, lose 20. A
+      migration by `SetValue` on load would fix the derived Health at that
+      number (a set base replaces the Endurance and level terms: the 1000
+      above stayed 1000 at any Endurance). The script route changes nothing
+      in a save.
 - **Movement.** FNV runs at `fMoveBaseSpeed` 77 × `fMoveRunMult` 4 = 308
   (0x647D10, 0x647F00); FO4's `Player_Default_MT` at 372.98. The ability's
   SpeedMult −17.4 matches walk and run with a weapon drawn. Drift: FNV is
@@ -442,21 +495,53 @@ After the play test:
     nothing else; its only vanilla user is `DogmeatSuppressRegen`. It never
     touches an item.
   - **FO4's own route is entry 29 (Mod Spell Magnitude), as Medic and Party
-    Girl use.** Tabs: owner, spell, effect. Tab 1 tests
-    `EPMagic_SpellHasKeyword` (693), which matches the item's own KWDA
-    (Party Girl's `ObjectTypeAlcohol`) as well as its effects' keywords.
+    Girl use.** Tabs: owner, spell, target. There is no effect tab: tab 2 is
+    the target actor (vanilla's tab 2 tests are GetDead, GetSleeping,
+    IsChild, HasKeyword). Tab 1 tests `EPMagic_SpellHasKeyword` (693),
+    which matches the item's own KWDA (Party Girl's `ObjectTypeAlcohol`,
+    on 23 ALCH and no MGEF) and the effect's (Medic's `ChemTypeStimpack`,
+    on 2 MGEF and no ALCH), so a keyword test there picks single effects.
   - Built: consumables carry `FNV_MedicineItem` / `FNV_FoodItem` by their
     ENIT flag. The player's perk gets, per scaled flag, Multiply Value base
     (left out at 1.0), then Multiply 1 + Actor Value Mult on the skill
-    (`TES4Medicine`, `TES4Survival`) with mult ÷ (100 × base). The food entry
-    adds tab 2 `GetIsID != <each Rad Level effect>`. FNV gets both entries,
-    FO3 Medicine only. The scaling sits on the perk, so it is the player's
-    alone (FNV scales any caster).
+    (`TES4Medicine`, `TES4Survival`) with mult ÷ (100 × base). FNV gets both
+    entries, FO3 Medicine only. The scaling sits on the perk, so it is the
+    player's alone (FNV scales any caster).
+  - <a id="food-rads"></a>**Food rads stay unscaled.** The food entry's tab 1
+    also requires `EPMagic_SpellHasKeyword == 0` for each keyword that only
+    Rads effects carry in Fallout4.esm, taken from the FO4 effects FNV's
+    Rad Level effects map to: `HC_IngestedRads` (on DamageRadiationChem
+    alone) and `ChemTypeRadaway` (on RestoreRadsChem alone). `ChemEffect`
+    is on 62 effects, so it is not used. FalloutNV.esm's food has 81
+    DamageRadiationLevel and 1 RestoreRadiationLevel effects; no other food
+    effect FO4 maps carries either keyword. A Rads effect with no keyword of
+    its own is counted (`food Rads effect scaled (no keyword of its own)`).
+    Before (built 2026-12-09): a tab 2 `GetIsID == 0` per rad effect, which
+    tested the target actor and always passed, so a DogSteak (3 rads) gave
+    9 at Survival 100 (`zz_nv_mechanics/04_healing`).
   - Hardcore need amounts are script properties, which Mod Spell Magnitude
     cannot reach: [Hardcore survival](fo4_hardcore.md#survival).
-  - **Left wrong:** FNV entry 12 (Mod Recovered Health) converts to FO4 entry
-    6, but FNV's also scales item healing (Better Healing, ×1.2 "from all
-    sources"). The item part is lost.
+  - <a id="better-healing"></a>**Better Healing on items (built 2026-12-09,
+    not played; D36).** FNV entry 12 (Mod Recovered Health) has two uses.
+    Natural regeneration: FO4 entry 6, as before. Items: `magiccaster.cpp`
+    4608–4620 runs entry 12 on the magnitude (after the Medicine or Survival
+    scale) of each effect on actor value 16 (Health) of a Medicine (0x4) or
+    food (0x2) item, when the caster is a Character. Perks using it:
+    FalloutNV.esm `BetterHealing` (×1.2, no conditions) and OldWorldBlues.esm
+    `NVDLC03CardiacArrestMirrorPerk` (×1.25, an owner test); Fallout 3 has
+    none. Built (`perks._with_copies`, `healing_skills.item_healing`): each
+    entry 12 also becomes FO4 entry 29 with FNV's function, value and owner
+    tests, its spell tab (`FNV_MedicineItem` OR `FNV_FoodItem`) AND
+    `FNV_HealthEffect`. That keyword is an effect keyword: Fallout4.esm's
+    `RestoreHealthFood` and `RestoreHealthGeneric`, which FNV's
+    `RestoreHealth` and `RestoreHealthStimpak` become, carry no keyword
+    (`FortifyHealthBuff` has `ChemEffect`, on 62 effects), so the build
+    overrides the Fallout4.esm effects its FNV Health effects became
+    (`Effects.health`) with the keyword added, once a perk wrote it
+    (`mark_health_effects`, at the combat perk's write, all items made).
+    FNV's flagged items with a Health effect: 107 foods and 5 Medicine items
+    (117 `RestoreHealth`, 4 `RestoreHealthStimpak` effects). A stimpak at
+    Medicine 100 with Better Healing heals 30 × 3 × 1.2 = 108.
 - <a id="derived-stats"></a>**Strength melee damage, Endurance poison
   resistance, armor and gun speed (built 2026-12-09, not played; D28).**
   Code: `spike/derived_stats.py`.
@@ -470,7 +555,9 @@ After the play test:
   - **Poison resistance.** (END + `fAVDPoisonResistEnduranceOffset` −1) ×
     `fAVDPoisonResistEnduranceMult` 5, the same in both exes. Built: the
     perk carries the ability `FNV_DerivedStats`, one PoisonResist +5 effect
-    per Endurance step `GetValue Endurance >= n`, n 2–10.
+    per Endurance step `GetValue Endurance >= n`, n 2–10. Rad resistance
+    the same way, (END − 1) × 2 on RadResistExposure (D23,
+    [sickness](../reference/fallout_chems_radiation.md#sickness-ours)).
   - **Speed (FNV only).** `gameplayformulas.cpp` FUN_00647d10: the item in
     slot 2 (UpperBody) slows by `fMoveHeavyArmorPenalty` 0.15 (BMDT general
     flag 0x80) or `fMoveMediumArmorPenalty` 0.075 (0x08). A drawn
@@ -482,11 +569,17 @@ After the play test:
     Entry 97 (Mod Drawn Weapon Weight Speed Effect) is Set 0, which turns
     off FO4's weight slowdown (Fallout4.exe 0xcb2638:
     f' = (1 − f)(1 − v ÷ 100) + f; `PowerArmorPerk` uses it the same way).
-  - **Not built:** NPC speed (each actor has its own SpeedMult base); sneak
-    speed (FNV ×0.57 against FO4's movement types); crippled legs (the
-    player's are two FO4 settings); FO3's speed rule, now read: equipped
-    weight, not armor class (Fallout3.exe 0x6017a0; what to write:
+  - **Speed (FO3, built 2026-12-09, not played).** Fallout3.exe 0x6017a0
+    slows every actor by the weight of everything equipped: worn items on
+    each armor's enchantment, a drawn weapon by FO4's own weight rule
+    (fMoveWeightMax 150), a holstered one by weight-digit keywords on the
+    derived stats ability (`WeightSpeed`;
     [ours against it](../reference/fallout_player_stats.md#speed-ours)).
+  - **Crippled legs (both games, built):** the player's
+    fPlayerMobility…CrippledSpeedMult 0.85 / 0.75 (`CARRIED`).
+  - **Not built:** FNV NPC speed (each actor has its own SpeedMult base);
+    sneak speed (×0.57 against FO4's movement types); NPC crippled legs
+    (FO4 limps or knocks down instead).
 
 ## <a id="questions"></a>Open questions
 

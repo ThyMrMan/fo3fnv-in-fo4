@@ -38,7 +38,9 @@ helpers), so one shared mod put one game's copy into the other's profile, and cl
 files the other had listed. Each game's MO2 profile enables its own: the "Fallout 3" profile has
 `F3NV - Fallout 3 Hotfix` where `F3NV - Hotfix` was, and `F3NV - Hotfix` off.
 
-**One-time setup (by hand in MO2):** enable the game's hotfix mod and place it last, below every `F3NV - ` mod. Loose
+**One-time setup (by hand in MO2):** enable the game's hotfix mod and place it last, below every `F3NV - ` mod.
+The test profiles `FO3` and `FNV` (the ones the test queue sends to the laptop) had neither enabled until
+2026-12-11, so no hotfix reached a test run before then; each now lists its game's hotfix mod first. Loose
 files already win over BA2 archives, where the builds pack their scripts since 2026-11-11
 ([main archive](fo4_pipeline.md#main-archive)); being last makes it win over any loose script a mod still has.
 
@@ -51,8 +53,9 @@ files already win over BA2 archives, where the builds pack their scripts since 2
   an object property with no default, or changes such a property's type, would see None until a build fills it
   from the records: a quest fragment's every value empty looks like a converter bug and sends a test run chasing
   it. So `fo4_hotfix` refuses with exit 2 and names each such property ("needs a full build"). Value properties
-  (`Int`, `Float`, `Bool`, `String`, `Var` and their arrays: the converted scripts' variables) and properties with
-  a `=` default are never filled by a record, so they ship.
+  (`Int`, `Float`, `Bool`, `String`, `Var` and their arrays) are the converted scripts' variables, never filled by
+  a record, so they ship, as do properties with a `=` default. A `Const` value with no default is filled by a
+  record (a [topic's id](fo4_pipeline.md#topic-lookup)), so it is refused too.
 - **A changed function signature.** Unchanged callers keep the compiled call they had. Papyrus binds by name at
   run time, so a call with the wrong arguments fails until the build recompiles them.
 - **Saves.** Scripts only: no FormID is involved, so a save made with a hotfix carries over to the build.

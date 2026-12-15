@@ -1,6 +1,6 @@
 # tes5_import/record_types/world.py — CELL, WRLD and placed references
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim cells, worldspaces and references), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `tes5_import/record_types/world.py`
 
@@ -10,129 +10,8 @@ owns it, and what it is linked to. Region decoration (REGN, LSCR, WATR) lives in
 
 ## Contents
 
-- [XLKR — the enable parent becomes the linked ref](#xlkr-enable-parent-becomes-linked-ref)
-- [ACHR VMAD — scripts relocated onto the placed reference](#achr-vmad-relocated-actor-scripts)
-- [Exclusive LCEC cell ownership](#exclusive-lcec-cell-ownership)
-- [Teleport doors bucketed by worldspace](#teleport-doors-by-worldspace)
-- [TES3 exit-only door locks](#tes3-exit-only-door-locks)
 - [Fallout lock levels: 255 needs the key](#fallout-lock-levels)
-- [TES3 refs ship Don't Havok Settle](#tes3-dont-havok-settle)
-- [Nested interiors inherit a location](#nested-interiors-inherit-location)
-- [LAND DATA flags pass through VERBATIM](#land-data-flags-verbatim)
 - [WRLD land and water defaults](#wrld-land-and-water-defaults)
-
-## <a id="xlkr-enable-parent-becomes-linked-ref"></a>XLKR — the enable parent becomes the linked ref
-
-TES4 has no Linked Reference field. Its `GetParentRef` returns the **enable
-parent** instead — xEdit names XESP "Enable Parent", and the UESP modding guide
-states the idiom directly: "make the container its Parent Ref", then
-`set rCont to GetParentRef`. Skyrim exposes no getter for the enable parent, so
-`script_convert` maps `GetParentRef` → `GetLinkedRef()`, which reads XLKR.
-
-Nothing wrote XLKR, so every converted `GetParentRef` resolved to None. That is
-why the Vilverin pressure plate did nothing when stepped on: its body ran, but
-`target = GetLinkedRef()` was None, so `target.Activate()` never reached the mace
-and the trap hung in the air. Mirroring the enable parent into XLKR restores the
-link the script expects.
-
-**Layout** (xEdit plus a real Skyrim.esm dump, 11287 vanilla uses): 8 bytes,
-`{Keyword/Ref, Ref}` with the keyword slot NULL for a plain link — vanilla writes
-`00000000` there in the general case.
-
-It is emitted **only** when the base record's script actually calls
-`GetParentRef`. XESP is ordinary enable-parenting on 9157 Oblivion refs, and
-turning all of those into linked refs would invent links the game never had.
-
-## <a id="achr-vmad-relocated-actor-scripts"></a>ACHR VMAD — scripts relocated onto the placed reference
-
-A converted actor script is relocated onto the placed reference so a
-`GetVMScriptVariable` package condition can pass and the quest package can win.
-That condition reads the property off the **ref named in its param1**, not off
-the base actor, so a script left on the base record is invisible to it. The
-relocation itself is `object_scripts.relocate_actor_scripts_to_refs`.
-
-Skyrim's ACHR subrecord order is `EDID VMAD NAME ...`, so the VMAD is emitted
-immediately after EDID and before NAME.
-
-## <a id="exclusive-lcec-cell-ownership"></a>Exclusive LCEC cell ownership
-
-**A location's LCEC cell list must be EXCLUSIVE.** A cell carries a single
-XLCN, so when two locations both list it the CK reports the losers with
-"Exterior cell (x, y) in world 'W' is no longer tagged to this location".
-Vanilla never overlaps: all **948** LCEC cells in `Skyrim.esm` are claimed by
-exactly one location. Ours overlapped on **873** squares (**762** claimed
-twice, **106** three times, **5** four times) because every marker takes a 3x3
-block and neighbouring markers collide — the count matched the warning exactly.
-
-`_resolve_cell_ownership` resolves this before any LCTN is written, in two
-passes over markers sorted by FormID:
-
-1. **Own square first.** The marker standing IN a square always beats one that
-   merely spills into it.
-2. **Then the ring.** The surrounding 3x3 fills only squares still unowned.
-
-Ties break by marker FormID so the output stays byte-reproducible; the marker's
-LCEC and the cell's XLCN are written from the same resolved set, which is what
-keeps them pointing at each other.
-
-## <a id="teleport-doors-by-worldspace"></a>Teleport doors bucketed by worldspace
-
-`_bucket_teleport_doors` returns `(doors_by_world, cell_of_door)`. XTEL names
-the *destination door*, and that door's parent cell is the interior being
-entered, so `cell_of_door` is built over every REFR, not only the teleporting
-ones.
-
-**Only INTERIOR cells may be claimed by a location through a door.** A teleport
-door can just as well lead OUT to an exterior (city gate → Tamriel, Oblivion
-gate exit → the wilds), and exterior destinations are poison: XTEL destination
-doors are persistent, and a worldspace stores every persistent ref in one dummy
-cell (Tamriel's `00023777`), so a single exterior entry hands its location to
-EVERY persistent ref in that worldspace. That was the CK's "Ref is not in its
-persistence location 'TES4SkingradWestGateLocation'" spam across the whole map.
-
-## <a id="tes3-exit-only-door-locks"></a>TES3 exit-only door locks
-
-**Code:** `tes5_import/record_types/world_morrowind.py`
-
-TES3 locks the door face the player activates. OpenMW's `Door::activate` tests
-`ptr.getCellRef().isLocked()` on that reference alone and never consults the
-teleport partner, so a Morrowind pair can be open inward and locked outward.
-
-TES4 and TES5 lock the DOORWAY: one `XLOC` on either face seals both
-directions. Vanilla Skyrim's *With Friends Like These* is the proof — the
-Abandoned Shack pair carries no `XLOC` on the interior ref `00050F28` and lock
-level 255 with key `0002E3F8` on the EXTERIOR ref `00050F1F`, and that single
-exterior lock is what holds the player inside. Across Skyrim.esm no teleport
-pair is locked on both faces; all 239 locked pairs carry exactly one `XLOC`.
-
-So copying a TES3 lock faithfully converts a one-way lock into a sealed
-doorway. In Morrowind.esm the Seyda Neen census office is the visible casualty:
-`00D9C433`, the office's inside face, is locked at level 100 with no key, which
-in Morrowind only stops the player leaving. Converted, it stops them entering,
-and the chargen dock guard repeats "Head on in" at a door that reports Requires
-Key. The ref has no EditorID, so no script can name it — nothing ever unlocks
-it.
-
-`register_tes3_locks` drops a lock when its pair is locked on ONE face, that
-face stands in an interior cell, and it has no key. A keyed lock opens from
-either side, so doorway-wide semantics leave it intact; a keyless lock on the
-exit face can only be picked or scripted.
-
-Of Morrowind.esm's 108 one-sided pairs, 27 lock the interior face and 19 of
-those are keyed. The rule matches 9 references: the census office `00D9C433`,
-plus Chun-Ook Upper Level, Falensarano Upper Level, Murberius Harmevus' House,
-Tel Naga Upper Tower, Vivec Arena Storage, Vivec Office of the Watch, Simine
-Fralinie Bookseller, and St. Olms Haunted Manor.
-
-The gate is `is_tes3_export`. TES4 sources are untouched: Oblivion.esm authors
-680 interior-only locks under doorway semantics already, and the number is an
-editing habit, not a different mechanic.
-
-Morroblivion hit this same wall and solved it by hand, not by a transform. Its
-census-office pair (`0181D2D9` / `0181BCE5`) carries no lock at all, and it
-re-authored locks throughout — 232 locked pairs against Morrowind's 108, with
-the interior/exterior balance inverted. There is no algorithm in its data to
-copy.
 
 ## <a id="fallout-lock-levels"></a>Fallout lock levels: 255 needs the key
 
@@ -146,80 +25,6 @@ locks are 121 at 50, 103 at 255, 73 at 25, 58 at 75, 39 at 0 and 32 at 100, so
 those 32 Very Hard locks converted as unpickable. The source's key level is now
 a parameter: 100 for TES4, 255 for a Fallout source, whose 100 becomes a Master
 lock.
-
-## <a id="tes3-dont-havok-settle"></a>TES3 refs ship Don't Havok Settle
-
-**Code:** `tes5_import/record_types/world_morrowind.py:tes3_refr_flags`
-
-The flag goes on every REFR of a TES3-sourced plugin, whatever plugin defines
-the base — a TR ref to a `Morrowind_ob.esm` sword gets it. "TES3-sourced" is
-the `Source=TES3` line the Morrowind exporter writes to `_HEADER.txt`
-(`is_tes3_export`). It used to be the presence of `MWDI.txt`/`MWIN.txt`,
-which missed every dialogue-less plugin: groundcover, `Sky_Main.esm`. The
-Morroblivion gap patch writes no `Source=` line.
-
-Morrowind simulates no physics, so every placed item holds exactly the pose its
-author gave it: books overlapping a shelf, a cup floating a unit above a table.
-Converted items are dynamic Havok clutter, and Skyrim settles dynamic refs when
-their cell loads, so those poses fall, slide and get pushed out of whatever
-they overlap.
-
-Skyrim has an authored, per-reference answer: REFR record flag `0x20000000`,
-*Don't Havok Settle* (xEdit `wbDefinitionsTES5.pas`; the Creation Kit's
-reference dialog carries the checkbox). The CK wiki's Reference page:
-*"This object, if havokable, doesn't initially settle itself when the cell is
-finished loading. Note that if any objects near the object settle, this object
-will settle regardless of this flag. (For Arrows in targets, etc...)"*
-Bethesda's clutter tutorial recommends it for making objects look mounted on
-walls, and the Unofficial Patch fixed a dead goat stuck in Glenmoril Coven's
-table by ticking it.
-
-Vanilla census, Skyrim.esm REFRs carrying it: MISC 724 of 33,570, WEAP 321 of
-2,597, ALCH 245 of 15,941, ARMO 159 of 2,080, AMMO 141 of 468, BOOK 87 of
-4,682 -- a per-ref placement choice, used where the pose matters.
-
-Every TES3 placement is by construction an unsettled pose, so `convert_REFR`
-sets the flag on all of them (`is_tes3_source`). Setting it on every ref also
-removes the caveat above: no neighbor settles to drag a flagged item along. On
-a non-havok base it does nothing. The item stays an ordinary dynamic body; per
-the CK wiki the flag only skips the settle at cell load.
-
-Not verified: the game-side code that reads the bit. A scan of the 1.6.1170
-exe for `test`/`bt`/`shr` of bit 29 at `TESForm+0x10` found no site, so the
-read is compiled some other way; the evidence above is the CK's and the
-community's, not a disassembly.
-
-Morroblivion mode is untouched: `Morrowind_ob.esm` is a TES4 source whose
-placements its authors made under Oblivion's own settling.
-
-## <a id="nested-interiors-inherit-location"></a>Nested interiors inherit a location
-
-A basement, upper floor, or back room reached ONLY from another interior
-inherits the location of the interior it opens off. A quest target in Arvena's
-basement needs a marker just as much as one in her front room, and vanilla
-gives the whole building one location.
-
-`_propagate_nested_interiors` builds the interior→interior door graph (only
-doors that themselves live inside an interior — a door with a ParentWRLD is an
-exterior entrance and is handled by the door fallback) and propagates to a
-fixed point. Iteration is over `sorted(interior_links)` and each
-`sorted(interior_links[src])`, and the first writer wins, so the marker links
-established earlier are never overwritten and the output stays
-byte-reproducible.
-
-## <a id="land-data-flags-verbatim"></a>LAND DATA flags pass through VERBATIM
-
-🛑 **Verified vanilla-legal — do NOT "normalize" these.** Bit 0 (`0x01`) is
-"Has Vertex Normals/Height Map" and bit 4 (`0x10`) is "Auto-Calc Normals".
-
-A LAND with no VNML/VHGT is the author DELETING that cell's terrain — the
-"water only, no landscape" case — and it is legal with or without the
-auto-calc bit. Skyrim.esm's records that CLEAR bit 0: **149 at flags 28, 3 at
-flags 30** (these carry VCLR), **and 2 at flags 12** — which is exactly the
-value `TWMP_ValenwoodImproved` uses.
-
-Rewriting the flags-12 pair to 28 looked like a fix only because a PARTIAL
-census missed it. `convert_LAND` writes `DATA.Flags` through unchanged.
 
 ## <a id="wrld-land-and-water-defaults"></a>WRLD land and water defaults
 
@@ -273,7 +78,7 @@ fallback on every cell put it on all 5,333 Arktwend exteriors, which then
 rendered extremely bright.
 
 That bites hardest on a Morrowind quasi exterior
-([Show Sky](tes4_export_morrowind.md#quasi-exterior-interiors)): those cells
+(Show Sky): those cells
 carry no `AMBI`, so they reached the engine with no XCLL, and their water did
 not appear even with Has Water and a valid height set.
 

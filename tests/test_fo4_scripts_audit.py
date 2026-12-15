@@ -14,6 +14,7 @@ from fo4_import.spike import script as spike_script
 from script_convert import atomic_adds
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
+from script_convert.quest_var_mirrors import Mirror
 from script_convert.target import FALLOUT4, TARGET_ENV
 from tools.script import compile_papyrus as CP
 
@@ -50,7 +51,7 @@ def test_an_adder_mirrors_and_returns_its_own_sum(monkeypatch, fallout4):
     """S7: the new value lives in a local; the trace reads the counter before any call out."""
     monkeypatch.setattr(atomic_adds, 'OWNED', {'qscript': ['v']})
     conv = SimpleNamespace(sc=SimpleNamespace(edid='QScript', var_types={'v': 'Int'}, property_refs={}))
-    assert atomic_adds.adders(conv, {('qscript', 'v'): 'TES4QVar_Q_v'}) == [
+    assert atomic_adds.adders(conv, {('qscript', 'v'): Mirror('TES4QVar_Q_v', True)}) == [
         'Int Function TES4Add_v(Float afBy)', '  Int TES4_Sum = (v + afBy) as Int', '  v = TES4_Sum',
         '  TES4Polyfill.TraceValue(Self, "v", v)', '  TES4Polyfill.SetMirror(TES4QVar_Q_v, TES4_Sum)',
         '  Return TES4_Sum', 'EndFunction', '']
@@ -83,12 +84,12 @@ def test_a_fallout4_quest_poll_counts_its_live_delay_after_a_pause(fallout4):
 
 def test_a_poll_pass_skips_while_the_last_runs_and_every_return_ends_it(fallout4):
     """A pass that starts while the last still runs returns after the insurance arm; the body's return and the
-    menu hold and the end of the pass all clear the mark. See docs/fork/performance.md#poll-overlap."""
+    menu and dialogue holds and the end of the pass all clear the mark. See docs/fork/performance.md#poll-overlap."""
     src = 'scn T\nshort b\nbegin GameMode\n  if b\n    return\n  endif\n  set b to 1\nend\n'
     out = ScriptConverter(CrossRefGraph()).convert_standalone('T', src, 'Quest', 'T')
     event = out.split('Event OnTimer(')[1].split('EndEvent')[0]
     assert event.index('StartTimer(5.0)') < event.index('If TES4_PassStarted > 0.0') < event.index('b = 1')
-    assert event.count('TES4_PassStarted = 0.0') == 3
+    assert event.count('TES4_PassStarted = 0.0') == 4
     assert 'Float TES4_PassStarted = 0.0' in out
 
 

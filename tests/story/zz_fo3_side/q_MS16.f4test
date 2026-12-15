@@ -1,0 +1,351 @@
+# FNV_MS16 (source MS16): 15 stages
+case MS16
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+# stage 0 route wait: quest script MS16script
+unless GetStageDone FNV_MS16 0 == 1 | unless GetStage FNV_CG04 >= 200 | check run setstage FNV_CG04 200 | FNV_MS16 stage 0: the route
+unless GetStageDone FNV_MS16 0 == 1 | unless GetStage FNV_MQ05 >= 200 | check run setstage FNV_MQ05 200 | FNV_MS16 stage 0: the route
+unless GetStageDone FNV_MS16 0 == 1 | check until 60 GetStageDone FNV_MS16 0 == 1 | FNV_MS16 stage 0: the route
+unless GetStageDone FNV_MS16 0 == 1 | run setstage FNV_MS16 0
+check until 10 GetStageDone FNV_MS16 0 == 1 | FNV_MS16 stage 0
+check errors | FNV_MS16 stage 0
+# stage 10 route gap: no route
+unless GetStageDone FNV_MS16 10 == 1 | run setstage FNV_MS16 10
+check until 10 GetStageDone FNV_MS16 10 == 1 | FNV_MS16 stage 10
+check errors | FNV_MS16 stage 10
+# stage 20 route activate: object script MS16Vault101ControlPodScript
+unless GetStageDone FNV_MS16 20 == 1 | unless GetStage FNV_MS16 >= 10 | check run setstage FNV_MS16 10 | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | check run player.moveto {Fallout3.esm:000B5544} | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | check wait 5 | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | check look {Fallout3.esm:000B5544} | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | check activate {Fallout3.esm:000B5544} Vault Door Control Pod | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | check until 10 GetStageDone FNV_MS16 20 == 1 | FNV_MS16 stage 20: the route
+unless GetStageDone FNV_MS16 20 == 1 | run setstage FNV_MS16 20
+check until 10 GetStageDone FNV_MS16 20 == 1 | FNV_MS16 stage 20
+check errors | FNV_MS16 stage 20
+# stage 30 route talk: info 00024810
+# stage 30 else talk: info 00024823
+# stage 30 else talk: info 0002FA57
+unless GetStageDone FNV_MS16 30 == 1 | unless GetStage FNV_MS16 >= 20 | check run setstage FNV_MS16 20 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_GomezGreet == 0 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | unless GetGlobalValue TES4QVar_MS16_GomezGreet == 0 | check run setpqv FNV_MS16 GomezGreet 0 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | unless GetGlobalValue TES4QVar_MS16_GomezGreet == 0 | check run set TES4QVar_MS16_GomezGreet to 0 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | check run player.moveto {Fallout3.esm:0003A901} | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check wait 5 | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check look {Fallout3.esm:0003A901} | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check talk 30 {Fallout3.esm:0003A901} Officer Gomez | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check look {Fallout3.esm:0003A901} | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check steer 20 {Fallout3.esm:0003A901} Well, let me through. I've got work to do. || So what now? >> Yeah, Dad screwed up all of our lives that day, didn't he? || Dad would be horrified to know all that... if he were still alive. || That was never supposed to happen! That was the Overseer's fault! || That was the Overseer's fault, and he paid for it that night. || I always knew something would go wrong down here... || What's happened down here since I left? || What sort of trouble do you mean? || It wasn't a message from her. I just had a hunch she was in trouble. <Lie> || Just report in that I'm here for one last visit. I'm sure security won't mind. || That's a risk I'm willing to take. || I mean, I just had a hunch she was in trouble. || Don't mind me. I'm just here to pick up some stuff I left behind. || I just thought I'd stop back home for a bit. How's the old Vault? || Where the hell is Amata? So help me, if you've hurt her... || I need to talk with Amata. I got her message. || On second thought, I'm not leaving this place to its fate. || I need to see Amata. Lead me to her. || Actually, could you escort me to Amata? I need to talk to her about all this. || Could you escort me to Amata? I need to talk to her about all this. || I think I'd like to have a talk with the Overseer. Take me to him. || I think it's time to have a talk with the Overseer. Take me to him. || I can take it from here. || Never mind. || I can't solve your problems for you. You're on your own. | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check heard 60 Officer Gomez 00024810,00024823 | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check bye | FNV_MS16 stage 30: talk 1 with Officer Gomez
+unless GetStageDone FNV_MS16 30 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check wait 5 | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check talk 30 {Fallout3.esm:000282D4} Amata | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check steer 20 {Fallout3.esm:000282D4} What happened that night? >> I've been across this Wasteland, and nowhere's safer than this Vault. Trust me. || The Overseer's insane and thought no one would leave if they all died. <Lie> || This Vault is the safest place I've ever seen. It's insane to give that up. || I'll find a way to convince you, just wait. || I still say it's insane to give up the safety of the Vault. || Isolation keeps the Vault safe. It's insane to give that up. || It's a dead world out there. You're better off down here, even with a madman. || There's more out there than we ever imagined. Good, bad, and in-between. || There are other survivors -- some are even doing better than the Vault. || I'm trying to stop the Overseer. Just be patient. || I swear, I'll stop your father and his guards. Just watch. || I swear, I'll stop the Overseer. Just watch. || I'm not leaving you or the Vault to its fate. Just give me some more time. || Actually, this is my Dad's fault for leaving. He started this whole mess. || They say you're threatening the entire Vault's safety. || Why is the Overseer doing this? || Can you hurry up? I've got lots to do. || Can you make this quick? I've got lots to do. || So why don't you just leave? It's not difficult, especially now. || Sounds like he's gone crazy with power and needs to be stopped. || Actually, I need to think about this some more. || Why don't you just leave? There's not much security. || You need to understand the dangers outside, and why you should stay here. || You have no idea how good you've got it down here... || I hear some of you have been hoping to go outside. That's pretty crazy, too. || I think I have a solution for the Vault's troubles. || When I was a kid, I never was able to research my family tree... || Yeah, I found out about that when I left. I guess I should have told you. || That explains why I found an old Vault 101 suit outside. || What? How did you find that out? || Don't flatter yourself, Amata. I'm just here to take care of a few loose ends. || He didn't even realize how wrong he was. But I set him straight. || It shouldn't be a surprise. I said I'd kill him, and I did. || I just happened to be in the neighborhood, so I thought I'd stop by. || You both care about the Vault's residents. But in different ways... || That's the way these things go. Now do the right thing for your Vault. || Let's not be hasty. I need to know more before I make any decisions. || I may have left, but this is still where I grew up. I can't leave it in chaos. || I've got a bad feeling about this. What is it? || I've got a bad feeling I know where this is going. || You saved my life back then, Amata. The least I can do is help out now. || Whatever it is, I'm glad to help. || I did what had to be done. And I'd do it again if necessary. || Oh, nice job. I'm gone for a bit and you screw the whole place up. || I came as soon as I heard you were in trouble. || I just had a little talk with him and explained a few things. All quite civil. || I'm sorry about your father, but now the Vault can have a real leader. || I'm sorry it had to end that way, but now the Vault can have a real leader. || Your father started this. He said no one would leave if they all died. <Lie> || The Overseer started this. He said no one would leave if they all died. <Lie> || I caused the evacuation. Now everyone has to leave the Vault. || I just wanted to say goodbye before I left. || I understand. Goodbye, Amata. || I saved the Vault, and now you're kicking me out? | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check heard 60 Amata 0002FA57 | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check bye | FNV_MS16 stage 30: talk 2 with Amata
+unless GetStageDone FNV_MS16 30 == 1 | check until 10 GetStageDone FNV_MS16 30 == 1 | FNV_MS16 stage 30: the route
+unless GetStageDone FNV_MS16 30 == 1 | run setstage FNV_MS16 30
+check until 10 GetStageDone FNV_MS16 30 == 1 | FNV_MS16 stage 30
+check errors | FNV_MS16 stage 30
+# stage 40 route talk: info 00024817
+# stage 40 else talk: info 000C09BE
+# stage 40 else talk: info 00024818
+unless GetStageDone FNV_MS16 40 == 1 | unmet expect GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 40: the route
+unless GetStageDone FNV_MS16 40 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run setpqv FNV_MS16 AllenOverseer 0 | FNV_MS16 stage 40: the route
+unless GetStageDone FNV_MS16 40 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 40: the route
+unless GetStageDone FNV_MS16 40 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check wait 5 | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check talk 30 {Fallout3.esm:000282D4} Amata | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check steer 20 {Fallout3.esm:000282D4} I swear, I'll stop your father and his guards. Just watch. || I swear, I'll stop the Overseer. Just watch. || I'm trying to stop the Overseer. Just be patient. >> I think I have a solution for the Vault's troubles. || I've been across this Wasteland, and nowhere's safer than this Vault. Trust me. || The Overseer's insane and thought no one would leave if they all died. <Lie> || This Vault is the safest place I've ever seen. It's insane to give that up. || I'll find a way to convince you, just wait. || I still say it's insane to give up the safety of the Vault. || Isolation keeps the Vault safe. It's insane to give that up. || It's a dead world out there. You're better off down here, even with a madman. || There's more out there than we ever imagined. Good, bad, and in-between. || There are other survivors -- some are even doing better than the Vault. || I'm not leaving you or the Vault to its fate. Just give me some more time. || What happened that night? || Actually, this is my Dad's fault for leaving. He started this whole mess. || They say you're threatening the entire Vault's safety. || Why is the Overseer doing this? || Can you hurry up? I've got lots to do. || Can you make this quick? I've got lots to do. || So why don't you just leave? It's not difficult, especially now. || Sounds like he's gone crazy with power and needs to be stopped. || Actually, I need to think about this some more. || Why don't you just leave? There's not much security. || You need to understand the dangers outside, and why you should stay here. || You have no idea how good you've got it down here... || I hear some of you have been hoping to go outside. That's pretty crazy, too. || When I was a kid, I never was able to research my family tree... || Yeah, I found out about that when I left. I guess I should have told you. || That explains why I found an old Vault 101 suit outside. || What? How did you find that out? || Don't flatter yourself, Amata. I'm just here to take care of a few loose ends. || He didn't even realize how wrong he was. But I set him straight. || It shouldn't be a surprise. I said I'd kill him, and I did. || I just happened to be in the neighborhood, so I thought I'd stop by. || You both care about the Vault's residents. But in different ways... || That's the way these things go. Now do the right thing for your Vault. || Let's not be hasty. I need to know more before I make any decisions. || I may have left, but this is still where I grew up. I can't leave it in chaos. || I've got a bad feeling about this. What is it? || I've got a bad feeling I know where this is going. || You saved my life back then, Amata. The least I can do is help out now. || Whatever it is, I'm glad to help. || I did what had to be done. And I'd do it again if necessary. || Oh, nice job. I'm gone for a bit and you screw the whole place up. || I came as soon as I heard you were in trouble. || I just had a little talk with him and explained a few things. All quite civil. || I'm sorry about your father, but now the Vault can have a real leader. || I'm sorry it had to end that way, but now the Vault can have a real leader. || Your father started this. He said no one would leave if they all died. <Lie> || The Overseer started this. He said no one would leave if they all died. <Lie> || I caused the evacuation. Now everyone has to leave the Vault. || I just wanted to say goodbye before I left. || I understand. Goodbye, Amata. || I saved the Vault, and now you're kicking me out? | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check heard 60 Amata 00024817,000C09BE,00024818 | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check bye | FNV_MS16 stage 40: talk 1 with Amata
+unless GetStageDone FNV_MS16 40 == 1 | check until 10 GetStageDone FNV_MS16 40 == 1 | FNV_MS16 stage 40: the route
+unless GetStageDone FNV_MS16 40 == 1 | run setstage FNV_MS16 40
+check until 10 GetStageDone FNV_MS16 40 == 1 | FNV_MS16 stage 40
+check errors | FNV_MS16 stage 40
+# stage 60 route talk: info 00024819
+# stage 60 else talk: info 000C09BF
+# stage 60 else talk: info 00025C58
+unless GetStageDone FNV_MS16 60 == 1 | check run player.moveto {Fallout3.esm:00029079} | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check wait 5 | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check look {Fallout3.esm:00029079} | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check talk 30 {Fallout3.esm:00029079} Overseer Mack | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check look {Fallout3.esm:00029079} | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check steer 20 {Fallout3.esm:00029079} I agree with you. Let me get the rebels to stop. || I'm working on stopping the rebels. Give me a little more time. >> You shut up about my dad! Just shut up! || I'll take your G.E.C.K., and whatever technology you can spare. || I'll take scientific equipment. That's one thing you've got plenty of. || Hold on, I'm here to talk. || I'll take my payment in food and ammo. || You're the one who's been holding his people hostage! || Returning to stay in the safety of the Vault is reward enough. || I just want to know why you won't open the Vault. || I believe I have the solution to the Vault's problems. || And you're dead. || Be reasonable. You need to open the Vault. || I think I'll just kill you, now. || You know, I just don't care anymore. Let me leave and I'll never come back. | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check heard 60 Overseer Mack 00024819,00025C58 | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check bye | FNV_MS16 stage 60: talk 1 with Overseer Mack
+unless GetStageDone FNV_MS16 60 == 1 | check run player.moveto {Fallout3.esm:0002D4BC} | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check wait 5 | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check talk 30 {Fallout3.esm:0002D4BC} The Overseer | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check steer 20 {Fallout3.esm:0002D4BC} I'll put a stop to the rebels. Just let me have a word with them. || I'm working on stopping the rebels. Give me a little more time. >> I believe I have the solution to the Vault's problems. || I know that the vault's been open before, and that you lied about its isolation. || One of the rebels did it to force everyone to leave. <Lie> || You simply don't have enough people to stay isolated down here forever. || I had no idea Vault 101 was so important. I just thought it was a fancy bunker. || I think you've got a good point. But things still need to change down here. || Yeah, he was an asshole, all right. We're all better off without him. || At least my father didn't hide from the outside his whole life. || The Vault doesn't have to be isolated in order to keep its residents safe. || You're not protecting your people, you're destroying them. Can't you see that? || It won't ever be pure while you're in charge. || I'll find a way to convince you, just wait. || You'll never survive down here, isolated from the rest of the world. || The rebels are upset because you lied to them about the outside. || Why are they rebelling? || On second thought, I'm not sure. || What do you mean by the Vault's "future success"? || Fine. You bastards can rot and die down here. || Don't try to justify your murders and lies. They were never threats. || Please, pass along my farewell to everyone in the Vault. || Do you have any idea why my father left the Vault in the first place? || I'm sick of your lies! You murdered Jonas in cold blood! || I'll never leave Vault 101 again in my life. || The rebels are right. You need to open the Vault. || Lay off the evil banter. I'm just curious about your side of all this. || I'll take your G.E.C.K., and whatever technology you can spare. || I'll take scientific equipment. That's one thing you've got plenty of. || With your leadership, no one in this Vault has much of a future. || I'll take my payment in food and ammo. || Tainted? You're the crazy bastard who murdered Jonas! || Returning to stay in the safety of the Vault is reward enough. || And you're dead. || One of the rebels did it to force everyone to leave. I tried to stop them. <Lie.> || Now you don't have the option to stay hidden in the Vault. || I've changed my mind. I'm staying here, and you can't stop me. || I'm going, I'm going. | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check heard 60 The Overseer 000C09BF | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check bye | FNV_MS16 stage 60: talk 2 with The Overseer
+unless GetStageDone FNV_MS16 60 == 1 | check until 10 GetStageDone FNV_MS16 60 == 1 | FNV_MS16 stage 60: the route
+unless GetStageDone FNV_MS16 60 == 1 | run setstage FNV_MS16 60
+check until 10 GetStageDone FNV_MS16 60 == 1 | FNV_MS16 stage 60
+check errors | FNV_MS16 stage 60
+# stage 80 route talk: info 0002FA56
+unless GetStageDone FNV_MS16 80 == 1 | unless GetStage FNV_MS16 >= 10 | check run setstage FNV_MS16 10 | FNV_MS16 stage 80: the route
+unless GetStageDone FNV_MS16 80 == 1 | check run player.moveto {Fallout3.esm:0002A4E8} | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check wait 5 | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check look {Fallout3.esm:0002A4E8} | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check talk 30 {Fallout3.esm:0002A4E8} Butch | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check look {Fallout3.esm:0002A4E8} | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check steer 20 {Fallout3.esm:0002A4E8} What happened that night? >> Idle Chatter || Why do you need to get out of here so badly? || Dont worry, I'm trying to help the entire Vault. || Why should I help you, Butch? || I bet you're Mole Rat chow before you make it one day out there. || You have no idea how many gangs of idiot Raiders are out there... || Hey, I'm already in the Tunnel Snakes. You gave me the jacket and everything! || What makes you think I'd want to join? || Let's trade equipment. || Enough about tactics. || Your distance is good. Let's talk about something else. || Let's talk about something else. || Not just yet. I wanted to talk to you about something. || Let's get going. || Want to head back outside, Butch? || Oh great. I thought I was rid of you. || I thought the Overseer closed the Vault. How did you get out? || How did you get all the way down here? || Sounds like a deal. Good to see you on the outside, Butch! || Butch, I need you to go into that chamber and turn on the purifier. || Yeah... shame you're too much of a coward to start it yourself. || You could join forces with me, if you'd like. || Ride with me, and we can rampage across the Wasteland. || Come along with me, and we'll make an awesome gang. || Butch, what do you do in the Vault? || Can you give me a haircut? || On second thought, stay with me. || What makes you think I came back to help you? || Oh look, Butch is begging for my help. How'd that work out for you last time? || Help? What kind of help? || What do you think you're going to do outside, Butch? || Let's talk about your tactics. || Keep hanging back. || Keep your distance. Try to flank them. || You're good where you are. || Stay close to me. || Let's talk about how close you're following me. || You're not bad with a ranged weapon. Keep it up. || I want you to use ranged weapons. || I like what you're doing. Stick with the melee. || Switch to a melee weapon. || I want you to change your combat style. || Still want to start that gang, Butch? || Get lost, Butch. You're fired. || I just wanted to make sure you were still here. Goodbye. | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check heard 60 Butch 0002FA56 | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check bye | FNV_MS16 stage 80: talk 1 with Butch
+unless GetStageDone FNV_MS16 80 == 1 | check until 10 GetStageDone FNV_MS16 80 == 1 | FNV_MS16 stage 80: the route
+unless GetStageDone FNV_MS16 80 == 1 | run setstage FNV_MS16 80
+check until 10 GetStageDone FNV_MS16 80 == 1 | FNV_MS16 stage 80
+check errors | FNV_MS16 stage 80
+# stage 90 route talk: info 00024838
+# stage 90 else talk: info 000C09B2
+# stage 90 else talk: info 00024839
+unless GetStageDone FNV_MS16 90 == 1 | unmet expect GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 90: the route
+unless GetStageDone FNV_MS16 90 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run setpqv FNV_MS16 AllenOverseer 0 | FNV_MS16 stage 90: the route
+unless GetStageDone FNV_MS16 90 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 90: the route
+unless GetStageDone FNV_MS16 90 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check wait 5 | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check talk 30 {Fallout3.esm:000282D4} Amata | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check steer 20 {Fallout3.esm:000282D4} The more I hear, the less I want to be involved at all. I'm leaving, forever. >> I've been across this Wasteland, and nowhere's safer than this Vault. Trust me. || The Overseer's insane and thought no one would leave if they all died. <Lie> || This Vault is the safest place I've ever seen. It's insane to give that up. || I'll find a way to convince you, just wait. || I still say it's insane to give up the safety of the Vault. || Isolation keeps the Vault safe. It's insane to give that up. || It's a dead world out there. You're better off down here, even with a madman. || There's more out there than we ever imagined. Good, bad, and in-between. || There are other survivors -- some are even doing better than the Vault. || I'm trying to stop the Overseer. Just be patient. || I swear, I'll stop your father and his guards. Just watch. || I swear, I'll stop the Overseer. Just watch. || I'm not leaving you or the Vault to its fate. Just give me some more time. || What happened that night? || Actually, this is my Dad's fault for leaving. He started this whole mess. || They say you're threatening the entire Vault's safety. || Why is the Overseer doing this? || Can you hurry up? I've got lots to do. || Can you make this quick? I've got lots to do. || So why don't you just leave? It's not difficult, especially now. || Sounds like he's gone crazy with power and needs to be stopped. || Actually, I need to think about this some more. || Why don't you just leave? There's not much security. || You need to understand the dangers outside, and why you should stay here. || You have no idea how good you've got it down here... || I hear some of you have been hoping to go outside. That's pretty crazy, too. || I think I have a solution for the Vault's troubles. || When I was a kid, I never was able to research my family tree... || Yeah, I found out about that when I left. I guess I should have told you. || That explains why I found an old Vault 101 suit outside. || What? How did you find that out? || Don't flatter yourself, Amata. I'm just here to take care of a few loose ends. || He didn't even realize how wrong he was. But I set him straight. || It shouldn't be a surprise. I said I'd kill him, and I did. || I just happened to be in the neighborhood, so I thought I'd stop by. || You both care about the Vault's residents. But in different ways... || That's the way these things go. Now do the right thing for your Vault. || Let's not be hasty. I need to know more before I make any decisions. || I may have left, but this is still where I grew up. I can't leave it in chaos. || I've got a bad feeling about this. What is it? || I've got a bad feeling I know where this is going. || You saved my life back then, Amata. The least I can do is help out now. || Whatever it is, I'm glad to help. || I did what had to be done. And I'd do it again if necessary. || Oh, nice job. I'm gone for a bit and you screw the whole place up. || I came as soon as I heard you were in trouble. || I just had a little talk with him and explained a few things. All quite civil. || I'm sorry about your father, but now the Vault can have a real leader. || I'm sorry it had to end that way, but now the Vault can have a real leader. || Your father started this. He said no one would leave if they all died. <Lie> || The Overseer started this. He said no one would leave if they all died. <Lie> || I caused the evacuation. Now everyone has to leave the Vault. || I just wanted to say goodbye before I left. || I understand. Goodbye, Amata. || I saved the Vault, and now you're kicking me out? | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check heard 60 Amata 00024838,000C09B2 | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check bye | FNV_MS16 stage 90: talk 1 with Amata
+unless GetStageDone FNV_MS16 90 == 1 | check run player.moveto {Fallout3.esm:00029079} | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check wait 5 | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check look {Fallout3.esm:00029079} | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check talk 30 {Fallout3.esm:00029079} Overseer Mack | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check look {Fallout3.esm:00029079} | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check steer 20 {Fallout3.esm:00029079} You know, I just don't care anymore. Let me leave and I'll never come back. >> You shut up about my dad! Just shut up! || I'll take your G.E.C.K., and whatever technology you can spare. || I'll take scientific equipment. That's one thing you've got plenty of. || Hold on, I'm here to talk. || I'll take my payment in food and ammo. || You're the one who's been holding his people hostage! || Returning to stay in the safety of the Vault is reward enough. || I just want to know why you won't open the Vault. || And you're dead. || I agree with you. Let me get the rebels to stop. || I'm working on stopping the rebels. Give me a little more time. || Be reasonable. You need to open the Vault. || I think I'll just kill you, now. | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check heard 60 Overseer Mack 00024839 | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check bye | FNV_MS16 stage 90: talk 2 with Overseer Mack
+unless GetStageDone FNV_MS16 90 == 1 | check until 10 GetStageDone FNV_MS16 90 == 1 | FNV_MS16 stage 90: the route
+unless GetStageDone FNV_MS16 90 == 1 | run setstage FNV_MS16 90
+check until 10 GetStageDone FNV_MS16 90 == 1 | FNV_MS16 stage 90
+check errors | FNV_MS16 stage 90
+# stage 140 route talk: info 0002E42D
+# stage 140 else talk: info 0002E3CE
+# stage 140 else kill: object script OverseerSCRIPT
+unless GetStageDone FNV_MS16 140 == 1 | unless GetStage FNV_MS16 >= 20 | check run setstage FNV_MS16 20 | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check run player.setav TES4Speech 100 | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check run player.moveto {Fallout3.esm:0002D4BC} | FNV_MS16 stage 140: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check wait 5 | FNV_MS16 stage 140: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 140: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check talk 30 {Fallout3.esm:0002D4BC} The Overseer | FNV_MS16 stage 140: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 140: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check steer 20 {Fallout3.esm:0002D4BC} The only mission your Vault ever had was keeping its residents alive. || Humanity isn't about pure genetics. It's about never giving up hope, even now. >> You can't even keep your security in line. They're planning to raid the rebels. || You simply don't have enough people to stay isolated down here forever. || You'll never survive down here, isolated from the rest of the world. || One of the rebels did it to force everyone to leave. <Lie> || I know that the vault's been open before, and that you lied about its isolation. || The rebels are right. You need to open the Vault. || I believe I have the solution to the Vault's problems. || I had no idea Vault 101 was so important. I just thought it was a fancy bunker. || I think you've got a good point. But things still need to change down here. || Yeah, he was an asshole, all right. We're all better off without him. || At least my father didn't hide from the outside his whole life. || The Vault doesn't have to be isolated in order to keep its residents safe. || You're not protecting your people, you're destroying them. Can't you see that? || It won't ever be pure while you're in charge. || I'll find a way to convince you, just wait. || The rebels are upset because you lied to them about the outside. || Why are they rebelling? || On second thought, I'm not sure. || What do you mean by the Vault's "future success"? || Fine. You bastards can rot and die down here. || Don't try to justify your murders and lies. They were never threats. || Please, pass along my farewell to everyone in the Vault. || Do you have any idea why my father left the Vault in the first place? || I'm sick of your lies! You murdered Jonas in cold blood! || I'll never leave Vault 101 again in my life. || Lay off the evil banter. I'm just curious about your side of all this. || I'll take your G.E.C.K., and whatever technology you can spare. || I'll take scientific equipment. That's one thing you've got plenty of. || With your leadership, no one in this Vault has much of a future. || I'll take my payment in food and ammo. || Tainted? You're the crazy bastard who murdered Jonas! || Returning to stay in the safety of the Vault is reward enough. || And you're dead. || One of the rebels did it to force everyone to leave. I tried to stop them. <Lie.> || Now you don't have the option to stay hidden in the Vault. || I've changed my mind. I'm staying here, and you can't stop me. || I'm going, I'm going. | FNV_MS16 stage 140: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check heard 60 The Overseer 0002E42D,0002E3CE | FNV_MS16 stage 140: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check bye | FNV_MS16 stage 140: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 140 == 1 | check run player.moveto {Fallout3.esm:00029079} | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check settle 5 | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check run {Fallout3.esm:00029079}.kill | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check run player.moveto {Fallout3.esm:0002D4BC} | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check settle 5 | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check run {Fallout3.esm:0002D4BC}.kill | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | check until 10 GetStageDone FNV_MS16 140 == 1 | FNV_MS16 stage 140: the route
+unless GetStageDone FNV_MS16 140 == 1 | run setstage FNV_MS16 140
+check until 10 GetStageDone FNV_MS16 140 == 1 | FNV_MS16 stage 140
+check errors | FNV_MS16 stage 140
+# stage 160 excludes 140: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+run setstage FNV_MS16 0
+run setstage FNV_MS16 10
+run setstage FNV_MS16 20
+run setstage FNV_MS16 30
+run setstage FNV_MS16 40
+run setstage FNV_MS16 60
+run setstage FNV_MS16 80
+run setstage FNV_MS16 90
+check errors | FNV_MS16 stages set again
+# stage 160 route talk: info 0002E3DE
+# stage 160 else talk: info 000C09B4
+# stage 160 else talk: info 0002E3CD
+unless GetStageDone FNV_MS16 160 == 1 | check run player.setav TES4Speech 100 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | unmet expect GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run setpqv FNV_MS16 AllenOverseer 0 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | unless GetGlobalValue TES4QVar_MS16_AllenOverseer == 0 | check run set TES4QVar_MS16_AllenOverseer to 0 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check wait 5 | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check talk 30 {Fallout3.esm:000282D4} Amata | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check look {Fallout3.esm:000282D4} | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check steer 20 {Fallout3.esm:000282D4} Don't be an idiot. Stay here where you're safe! || I can't let you go and die out there in the Wastes... >> The Overseer's actually protecting you from a deadly group called the Enclave. || Isolation keeps the Vault safe. It's insane to give that up. || I still say it's insane to give up the safety of the Vault. || You need to understand the dangers outside, and why you should stay here. || I think I have a solution for the Vault's troubles. || I've been across this Wasteland, and nowhere's safer than this Vault. Trust me. || The Overseer's insane and thought no one would leave if they all died. <Lie> || This Vault is the safest place I've ever seen. It's insane to give that up. || I'll find a way to convince you, just wait. || It's a dead world out there. You're better off down here, even with a madman. || There's more out there than we ever imagined. Good, bad, and in-between. || There are other survivors -- some are even doing better than the Vault. || I'm trying to stop the Overseer. Just be patient. || I swear, I'll stop your father and his guards. Just watch. || I swear, I'll stop the Overseer. Just watch. || I'm not leaving you or the Vault to its fate. Just give me some more time. || What happened that night? || Actually, this is my Dad's fault for leaving. He started this whole mess. || They say you're threatening the entire Vault's safety. || Why is the Overseer doing this? || Can you hurry up? I've got lots to do. || Can you make this quick? I've got lots to do. || So why don't you just leave? It's not difficult, especially now. || Sounds like he's gone crazy with power and needs to be stopped. || Actually, I need to think about this some more. || Why don't you just leave? There's not much security. || You have no idea how good you've got it down here... || I hear some of you have been hoping to go outside. That's pretty crazy, too. || When I was a kid, I never was able to research my family tree... || Yeah, I found out about that when I left. I guess I should have told you. || That explains why I found an old Vault 101 suit outside. || What? How did you find that out? || Don't flatter yourself, Amata. I'm just here to take care of a few loose ends. || He didn't even realize how wrong he was. But I set him straight. || It shouldn't be a surprise. I said I'd kill him, and I did. || I just happened to be in the neighborhood, so I thought I'd stop by. || You both care about the Vault's residents. But in different ways... || That's the way these things go. Now do the right thing for your Vault. || Let's not be hasty. I need to know more before I make any decisions. || I may have left, but this is still where I grew up. I can't leave it in chaos. || I've got a bad feeling about this. What is it? || I've got a bad feeling I know where this is going. || You saved my life back then, Amata. The least I can do is help out now. || Whatever it is, I'm glad to help. || I did what had to be done. And I'd do it again if necessary. || Oh, nice job. I'm gone for a bit and you screw the whole place up. || I came as soon as I heard you were in trouble. || I just had a little talk with him and explained a few things. All quite civil. || I'm sorry about your father, but now the Vault can have a real leader. || I'm sorry it had to end that way, but now the Vault can have a real leader. || Your father started this. He said no one would leave if they all died. <Lie> || The Overseer started this. He said no one would leave if they all died. <Lie> || I caused the evacuation. Now everyone has to leave the Vault. || I just wanted to say goodbye before I left. || I understand. Goodbye, Amata. || I saved the Vault, and now you're kicking me out? | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check heard 60 Amata 0002E3DE,000C09B4,0002E3CD | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check bye | FNV_MS16 stage 160: talk 1 with Amata
+unless GetStageDone FNV_MS16 160 == 1 | check until 10 GetStageDone FNV_MS16 160 == 1 | FNV_MS16 stage 160: the route
+unless GetStageDone FNV_MS16 160 == 1 | run setstage FNV_MS16 160
+check until 10 GetStageDone FNV_MS16 160 == 1 | FNV_MS16 stage 160
+check errors | FNV_MS16 stage 160
+# stage 190 route talk: info 0002E3C5
+# stage 190 else talk: info 0002E3C3
+# stage 190 else talk: info 0002E3DA
+unless GetStageDone FNV_MS16 190 == 1 | unless GetStage FNV_MS16 >= 160 | check run setstage FNV_MS16 160 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | unless GetStage FNV_MQ06 >= 20 | check run setstage FNV_MQ06 20 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | check until 10 GetGlobalValue TES4QVar_MS16_AmataKilled == 0 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | unless GetGlobalValue TES4QVar_MS16_AmataKilled == 0 | check run setpqv FNV_MS16 AmataKilled 0 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | unless GetGlobalValue TES4QVar_MS16_AmataKilled == 0 | check run set TES4QVar_MS16_AmataKilled to 0 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | check run player.moveto {Fallout3.esm:0002D4BC} | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check wait 5 | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check talk 30 {Fallout3.esm:0002D4BC} The Overseer | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check look {Fallout3.esm:0002D4BC} | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check steer 20 {Fallout3.esm:0002D4BC} Fine. You bastards can rot and die down here. || What do you mean by the Vault's "future success"? || Please, pass along my farewell to everyone in the Vault. || Don't try to justify your murders and lies. They were never threats. || I'll never leave Vault 101 again in my life. || I'm sick of your lies! You murdered Jonas in cold blood! >> Lay off the evil banter. I'm just curious about your side of all this. || I'll take your G.E.C.K., and whatever technology you can spare. || I'll take scientific equipment. That's one thing you've got plenty of. || With your leadership, no one in this Vault has much of a future. || I'll take my payment in food and ammo. || Tainted? You're the crazy bastard who murdered Jonas! || Returning to stay in the safety of the Vault is reward enough. || Do you have any idea why my father left the Vault in the first place? || It won't ever be pure while you're in charge. || You're not protecting your people, you're destroying them. Can't you see that? || The Vault doesn't have to be isolated in order to keep its residents safe. || I think you've got a good point. But things still need to change down here. || I had no idea Vault 101 was so important. I just thought it was a fancy bunker. || At least my father didn't hide from the outside his whole life. || Yeah, he was an asshole, all right. We're all better off without him. || And you're dead. || One of the rebels did it to force everyone to leave. I tried to stop them. <Lie.> || Now you don't have the option to stay hidden in the Vault. || I've changed my mind. I'm staying here, and you can't stop me. || I'm going, I'm going. | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check heard 60 The Overseer 0002E3C5,0002E3C3,0002E3DA | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check bye | FNV_MS16 stage 190: talk 1 with The Overseer
+unless GetStageDone FNV_MS16 190 == 1 | check until 10 GetStageDone FNV_MS16 190 == 1 | FNV_MS16 stage 190: the route
+unless GetStageDone FNV_MS16 190 == 1 | run setstage FNV_MS16 190
+check until 10 GetStageDone FNV_MS16 190 == 1 | FNV_MS16 stage 190
+check errors | FNV_MS16 stage 190
+# stage 200 excludes 190: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+run setstage FNV_MS16 0
+run setstage FNV_MS16 10
+run setstage FNV_MS16 20
+run setstage FNV_MS16 30
+run setstage FNV_MS16 40
+run setstage FNV_MS16 60
+run setstage FNV_MS16 80
+run setstage FNV_MS16 90
+run setstage FNV_MS16 140
+run setstage FNV_MS16 160
+check errors | FNV_MS16 stages set again
+# stage 200 route kill: object script OverseerSCRIPT
+# stage 200 else kill: object script AmataSCRIPT
+# stage 200 else wait: quest script MS16script
+unless GetStageDone FNV_MS16 200 == 1 | unless GetStage FNV_MS16 >= 160 | check run setstage FNV_MS16 160 | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check run player.moveto {Fallout3.esm:00029079} | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check settle 5 | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check run {Fallout3.esm:00029079}.kill | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check run player.moveto {Fallout3.esm:0002D4BC} | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check settle 5 | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check run {Fallout3.esm:0002D4BC}.kill | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check run player.moveto {Fallout3.esm:000282D4} | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check settle 5 | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check run {Fallout3.esm:000282D4}.kill | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | check until 60 GetStageDone FNV_MS16 200 == 1 | FNV_MS16 stage 200: the route
+unless GetStageDone FNV_MS16 200 == 1 | run setstage FNV_MS16 200
+check until 10 GetStageDone FNV_MS16 200 == 1 | FNV_MS16 stage 200
+check errors | FNV_MS16 stage 200
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+run setstage FNV_MS16 0
+run setstage FNV_MS16 10
+run setstage FNV_MS16 20
+run setstage FNV_MS16 30
+run setstage FNV_MS16 40
+run setstage FNV_MS16 60
+run setstage FNV_MS16 80
+run setstage FNV_MS16 90
+run setstage FNV_MS16 140
+run setstage FNV_MS16 160
+run setstage FNV_MS16 190
+check errors | FNV_MS16 stages set again
+# stage 210 route trigger: object script MS16VaultDoorCloseTrigScript
+unless GetStageDone FNV_MS16 210 == 1 | check run coc FNV_Vault101aMS16 | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check wait 2 | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check ready 120 | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check run player.moveto {Fallout3.esm:000C09DA} | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check walk 30 {Fallout3.esm:000C09DA} | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | check until 10 GetStageDone FNV_MS16 210 == 1 | FNV_MS16 stage 210: the route
+unless GetStageDone FNV_MS16 210 == 1 | run setstage FNV_MS16 210
+check until 10 GetStageDone FNV_MS16 210 == 1 | FNV_MS16 stage 210
+check errors | FNV_MS16 stage 210
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+run setstage FNV_MS16 0
+run setstage FNV_MS16 10
+run setstage FNV_MS16 20
+run setstage FNV_MS16 30
+run setstage FNV_MS16 40
+run setstage FNV_MS16 60
+run setstage FNV_MS16 80
+run setstage FNV_MS16 90
+run setstage FNV_MS16 140
+run setstage FNV_MS16 160
+run setstage FNV_MS16 190
+check errors | FNV_MS16 stages set again
+# stage 215 route trigger: object script MS16VaultDoorCloseTrigScript
+unless GetStageDone FNV_MS16 215 == 1 | check run coc FNV_Vault101aMS16 | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check wait 2 | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check ready 120 | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check run player.moveto {Fallout3.esm:000C09DA} | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check walk 30 {Fallout3.esm:000C09DA} | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | check until 10 GetStageDone FNV_MS16 215 == 1 | FNV_MS16 stage 215: the route
+unless GetStageDone FNV_MS16 215 == 1 | run setstage FNV_MS16 215
+check until 10 GetStageDone FNV_MS16 215 == 1 | FNV_MS16 stage 215
+check errors | FNV_MS16 stage 215
+# the stage before stopped the quest: from the start save again
+load f3nvtest_cg04_exit_male
+run player.setav health 100000
+settle 60
+# start route gap: no route
+unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
+check until 10 GetQuestRunning FNV_MS16 == 1 | FNV_MS16 start
+check errors | FNV_MS16 start
+run setstage FNV_MS16 0
+run setstage FNV_MS16 10
+run setstage FNV_MS16 20
+run setstage FNV_MS16 30
+run setstage FNV_MS16 40
+run setstage FNV_MS16 60
+run setstage FNV_MS16 80
+run setstage FNV_MS16 90
+run setstage FNV_MS16 140
+run setstage FNV_MS16 160
+run setstage FNV_MS16 190
+check errors | FNV_MS16 stages set again
+# stage 240 route trigger: object script MS16VaultDoorCloseTrigScript
+# stage 240 else trigger: object script MS16VaultDoorCloseTrigScript
+unless GetStageDone FNV_MS16 240 == 1 | unless GetStage FNV_MS16 >= 180 | check run setstage FNV_MS16 180 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check run coc FNV_Vault101aMS16 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check wait 2 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check ready 120 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check run player.moveto {Fallout3.esm:000C09DA} | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check walk 30 {Fallout3.esm:000C09DA} | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check run coc FNV_Vault101aMS16 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check wait 2 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check ready 120 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check run player.moveto {Fallout3.esm:000C09DA} | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check walk 30 {Fallout3.esm:000C09DA} | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | check until 10 GetStageDone FNV_MS16 240 == 1 | FNV_MS16 stage 240: the route
+unless GetStageDone FNV_MS16 240 == 1 | run setstage FNV_MS16 240
+check until 10 GetStageDone FNV_MS16 240 == 1 | FNV_MS16 stage 240
+check errors | FNV_MS16 stage 240
+end

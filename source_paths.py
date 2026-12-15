@@ -1,35 +1,13 @@
-"""Where a plugin's files come from: game paths and plugin resolution.
-
-Split out of convert.py.  Everything here answers "where does this source
-live", independent of any pipeline stage.
+"""Where a plugin's files come from: the installed games' Data folders, and one plugin's path.
 
 See: docs/reference/pipeline.md#plugin-source-resolution
 """
 
-import json
 import os
-from pathlib import Path
 from asset_convert import paths as data_paths
-
-SCRIPT_DIR = Path(__file__).resolve().parent
-
-#: Game -> the conversion_config.json key overriding its auto-detected path.
-_CONFIG_PATH_KEYS = {"oblivion": "tes4DataPath", "skyrimse": "tes5DataPath"}
 
 #: Game -> registry subkeys holding its install path, most specific first.
 _REGISTRY_KEYS = {
-    "oblivion": (
-        r"SOFTWARE\WOW6432Node\Bethesda Softworks\Oblivion",
-        r"SOFTWARE\Bethesda Softworks\Oblivion",
-    ),
-    "skyrimse": (
-        r"SOFTWARE\WOW6432Node\Bethesda Softworks\Skyrim Special Edition",
-        r"SOFTWARE\Bethesda Softworks\Skyrim Special Edition",
-    ),
-    "skyrimvr": (
-        r"SOFTWARE\WOW6432Node\Bethesda Softworks\Skyrim VR",
-        r"SOFTWARE\Bethesda Softworks\Skyrim VR",
-    ),
     "fallout4": (
         r"SOFTWARE\WOW6432Node\Bethesda Softworks\Fallout4",
         r"SOFTWARE\Bethesda Softworks\Fallout4",
@@ -45,17 +23,11 @@ _REGISTRY_KEYS = {
 }
 
 
-def _configured_path(game: str, config: dict) -> str:
-    """The Data path this config pins for `game`, if it names a real one."""
-    if not config:
-        return ""
-    key = _CONFIG_PATH_KEYS.get(game)
-    configured = config.get(key, "") or "" if key else ""
-    return configured if configured and os.path.isdir(configured) else ""
+def find_game_path(game: str) -> str:
+    """The Data folder Windows records for `game`; "" off Windows or when absent.
 
-
-def _registry_path(game: str) -> str:
-    """The Data path Windows records for `game`; "" off Windows or if absent."""
+    See: docs/reference/pipeline.md#game-data-path-detection
+    """
     try:
         import winreg
     except ImportError:
@@ -70,38 +42,6 @@ def _registry_path(game: str) -> str:
         if os.path.isdir(data):
             return data
     return ""
-
-
-def find_game_path(game: str, config: dict = None) -> str:
-    """A game's Data path: the config key if set, else the registry.
-
-    See: docs/reference/pipeline.md#game-data-path-detection
-    """
-    return _configured_path(game, config) or _registry_path(game)
-
-
-def get_paths(config: dict) -> tuple:
-    """The (TES4, TES5) Data paths for this run."""
-    return find_game_path("oblivion", config), find_game_path("skyrimse", config)
-
-
-def load_config(config_path: str = None) -> dict:
-    """Read conversion_config.json, or the file at `config_path`.
-
-    The default file is per-install and untracked, so its absence is normal and
-    reads as {}; every key it can hold has an in-code default. An explicit
-    `config_path` still raises, because naming a file that is not there is a typo.
-
-    See: docs/reference/pipeline.md#the-config-file-is-per-install
-    """
-    if config_path:
-        with open(config_path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    try:
-        with open(SCRIPT_DIR / "conversion_config.json", "r", encoding="utf-8") as f:
-            return json.load(f)
-    except FileNotFoundError:
-        return {}
 
 
 def _registered_source(export_dir: str, file_name: str,
@@ -123,18 +63,17 @@ def _registered_source(export_dir: str, file_name: str,
     return os.path.join(owner, file_name) if owner else ""
 
 
-def resolve_plugin_path(file_name: str, tes4_data: str,
+def resolve_plugin_path(file_name: str, data_dir: str,
                         export_dir: str = None) -> str:
-    """Absolute path to a plugin's TES4 binary.
+    """Absolute path to a source plugin.
 
-    Tries an imported mod's retained binary, then the selected Data directory
-    `tes4_data`, then the first registered directory holding the plugin.
-    EVERY `os.path.join(tes4_data, name)` must go through here.
+    Tries an imported mod's retained binary, then the selected Data folder
+    `data_dir`, then the first registered folder holding the plugin.
     See: docs/reference/pipeline.md#plugin-source-resolution
     """
     export_dir = export_dir or str(data_paths.EXPORT)
-    selected = os.path.join(tes4_data or "", file_name)
-    in_selected = bool(tes4_data) and os.path.isfile(selected)
+    selected = os.path.join(data_dir or "", file_name)
+    in_selected = bool(data_dir) and os.path.isfile(selected)
     return (_registered_source(export_dir, file_name, not in_selected)
             or selected)
 

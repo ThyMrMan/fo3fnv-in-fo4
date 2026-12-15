@@ -19,13 +19,15 @@ from fo4_import.base.source_ids import is_light
 from fo4_import.spike.cell import MADE_SITE
 from fo4_import.spike.consumables import SITES as CONSUMABLE_SITES
 from fo4_import.spike.equipment import SITES
-from fo4_import.spike.npcs import ACHR_KEY
+from fo4_import.spike.npcs import ACHR_KEY, NPC_KEY
 from tools.live import fo4_test_instance as T
 from tools.live import game_input, hidden_launch
 from tools.live.game_bridge import Bridge, BridgeError
 
 #: `{<plugin>:<object id>}`: a source record by the plugin it comes from and its object id (hex).
 SOURCE_REF = re.compile(r'\{([^{}:]+\.es[mpl]):([0-9A-Fa-f]{1,8})\}', re.I)
+#: The load index a DLC's own records have in its source file (its one master, the game, is 00).
+DLC_INDEX = 0x01000000
 #: Seconds a `walk` may take when the case names none.
 WALK_SECONDS = 60
 #: How near (units, gap()) counts as arrived when the case names no radius.
@@ -68,6 +70,10 @@ SPOTS = (0.5, 0.2, 0.8)
 HUD_PATHS = ('CenterGroup_mc.RolloverWidget_mc.visible', 'CenterGroup_mc.RolloverWidget_mc.RolloverName_tf.text')
 #: hud()'s state over something the player can activate (the prompt shows), and over anything else.
 ACTIVATE, NO_PROMPT = 'Activate', 'None'
+#: sight()'s reading when every prompt it found names something else than the wanted target: no E goes there.
+OTHERS = NO_PROMPT + ', only of others:'
+#: Console line moving the player onto the nearest navmesh (ObjectReference.MoveToNearestNavmeshLocation).
+STAND = 'player.cf "ObjectReference.MoveToNearestNavmeshLocation"'
 #: Seconds the HUD is given to follow a new aim before it is read.
 HUD_SECONDS = 0.2
 #: The current scale in the console's `GetScale` answer: `( REF * BASE = CURRENT ) ( 0.40 * 1.00 = 0.40 )`.
@@ -79,19 +85,23 @@ class CaseFailed(Exception):
 
 
 def local_id(plugin: Path, ledger: Ledger, oid: int) -> int:
-    """`plugin`'s own object id for source record `oid`: a placed actor's, converted gear's (equipment.SITES) or a
-    chem's or ammo's (consumables.SITES) from the ledger (its id is made, not kept), a light plugin's through the
-    ledger, else itself."""
-    sites = [*SITES.values(), *CONSUMABLE_SITES.values()]
-    made = [ledger.get(ID, MADE_SITE, ACHR_KEY.format(f'{oid:08X}'))] + [ledger.get(ID, s, oid) for s in sites]
+    """`plugin`'s own object id for source record `oid`: a placed actor's, an NPC's, converted gear's or a chem's or
+    ammo's (SITES) from the ledger (its id is made, not kept; keyed by the whole source id, so a DLC's starts 01,
+    tried too for a case that leaves it off), a light plugin's through the ledger, else itself.
+    See: docs/fork/fo4_story_tests.md#dlc-made-ids
+    """
+    sites, low = [*SITES.values(), *CONSUMABLE_SITES.values()], oid & 0xFFFFFF
+    made = [fid for whole in (oid, DLC_INDEX | low) for fid in
+            (ledger.get(ID, MADE_SITE, ACHR_KEY.format(f'{whole:08X}')),
+             ledger.get(ID, MADE_SITE, NPC_KEY.format(whole)), *(ledger.get(ID, s, whole) for s in sites))]
     found = next((fid for fid in made if fid is not None), None)
     if found is not None:
         return found
     if not plugin.is_file() or not is_light(plugin):
-        return oid
-    kept = ledger.get(ID, ONE_TO_ONE, f'{oid:06X}')
+        return low
+    kept = ledger.get(ID, ONE_TO_ONE, f'{low:06X}')
     if kept is None:
-        raise CaseFailed(f'{plugin.name} is light and its ledger has no id for {oid:06X}')
+        raise CaseFailed(f'{plugin.name} is light and its ledger has no id for {low:06X}')
     return kept
 
 
@@ -110,7 +120,7 @@ class Refs:
 
     def fill(self, text: str) -> str:
         """`text` with each source record replaced by its FormID (hex)."""
-        return SOURCE_REF.sub(lambda m: self.runtime(m.group(1), int(m.group(2), 16) & 0xFFFFFF), text)
+        return SOURCE_REF.sub(lambda m: self.runtime(m.group(1), int(m.group(2), 16)), text)
 
     def runtime(self, plugin: str, oid: int) -> str:
         """The running game's FormID of `plugin`'s source record `oid`."""
@@ -133,17 +143,27 @@ def where(bridge: Bridge, ref: str = '') -> dict:
         raise CaseFailed(str(err)) from err
 
 
-def activate(bridge: Bridge, rest: str, front) -> None:
-    """`<ref>`: the player looks at it until the HUD shows the activate prompt (sight) and presses E in the game
-    window (brought to the front), so it takes the prompt and reach a player needs; `run <ref>.activate player` is
-    the console's way.
-    See: docs/fork/fo4_test_layers_plan.md#tutorial-harness
+def activate(bridge: Bridge, rest: str, front, hold=lambda: False) -> str:
+    """`<ref> [name]`: the player looks at it until the HUD shows the activate prompt, with its `name` when given
+    (sight; with none, from the nearest navmesh: stand), and presses E in the game window (brought to the front).
+    No E when only OTHERS show, or once `hold()` holds after the aim (a menu E would answer). The hud() read.
+    See: docs/fork/fo4_story_tests.md#greeted-while-aiming
+    See: docs/fork/fo4_story_tests.md#named-prompt
     """
-    target = rest.split()[0]
-    seen = sight(bridge, target)
+    target, _, name = rest.strip().partition(' ')
+    seen = sight(bridge, target, name)
+    if seen.startswith(NO_PROMPT):
+        seen = stand(bridge, target, seen, name)
+    if seen.startswith(OTHERS):
+        print('    no E at %s (%s): crosshair %s' % (target, name, seen), flush=True)
+        return seen
+    if hold():
+        print('    no E at %s: a menu opened while aiming' % target, flush=True)
+        return seen
     front()
     hidden_launch.tap_key(hidden_launch.SCANCODES['e'])
-    print('    E at %s (crosshair: %s)' % (target, seen), flush=True)
+    print('    E at %s (crosshair: %s) %s' % (target, seen, time.strftime('%H:%M:%S')), flush=True)
+    return seen
 
 
 def hud(bridge: Bridge) -> 'tuple[bool, str]':
@@ -155,20 +175,42 @@ def hud(bridge: Bridge) -> 'tuple[bool, str]':
     return True, '%s %r' % (ACTIVATE if shown is True else NO_PROMPT, name)
 
 
-def sight(bridge: Bridge, target: str) -> str:
-    """Aims at points inside `target`'s bounds (SPOTS each axis, the middle first) until the crosshair is in its
-    Activate state; the last hud() reading. An unreadable HUD keeps the first aim.
-    See: docs/fork/fo4_test_layers_plan.md#tutorial-harness
+def sight(bridge: Bridge, target: str, name: str = '') -> str:
+    """Aims at points inside `target`'s bounds (SPOTS each axis, the middle first) until the HUD shows the activate
+    prompt, one holding `name` (any when ''); the last hud() reading, or OTHERS and the last other's prompt. An
+    unreadable HUD keeps the first aim; no prompt at any spot aims at the middle again, not the last corner tried.
+    See: docs/fork/fo4_story_tests.md#stand-on-navmesh
+    See: docs/fork/fo4_story_tests.md#named-prompt
     """
     me, there = where(bridge), where(bridge, target)
-    seen = ''
+    seen = others = ''
     for share in sorted(itertools.product(SPOTS, repeat=3), key=lambda s: sum(abs(v - 0.5) for v in s)):
         look(bridge, me, inside(there, share))
         time.sleep(HUD_SECONDS)
         read, seen = hud(bridge)
-        if not read or seen.startswith(ACTIVATE):
-            break
-    return seen
+        shown = seen.startswith(ACTIVATE)
+        if not read or shown and name.lower() in seen.lower():
+            return seen
+        others = '%s %s' % (OTHERS, seen) if shown else others
+    look(bridge, me, inside(there))
+    return others or seen
+
+
+def stand(bridge: Bridge, target: str, seen: str, name: str = '') -> str:
+    """With no prompt from where the case put the player (moveto onto or behind a wall intercom), the player moves to
+    the nearest navmesh (STAND), where a player stands, and looks again for `name` (sight) if that moved them.
+    See: docs/fork/fo4_story_tests.md#stand-on-navmesh
+    """
+    before = where(bridge)
+    T.send(bridge, STAND)
+    time.sleep(HUD_SECONDS)
+    after = where(bridge)
+    moved = math.dist(*((p['x'], p['y'], p.get('z', 0.0)) for p in (before, after)))
+    if moved < 1:
+        return seen
+    print('    no prompt: stood on the navmesh %.0f units away, at (%.0f, %.0f, %.0f)' % (
+        moved, after['x'], after['y'], after.get('z', 0.0)), flush=True)
+    return sight(bridge, target, name)
 
 
 def gap(me: dict, there: dict) -> float:
@@ -207,9 +249,21 @@ def path(bridge: Bridge, target: str, near: float, deadline: float) -> None:
         print('    path: %.0f units from %s, then %.0f; by %s' % (begun, target, best, steps), flush=True)
 
 
-def face(bridge: Bridge, me: dict, there: dict) -> None:
-    """Turns the player toward `there` (FO4 heading: 0 north, clockwise)."""
-    T.send(bridge, 'player.setangle z %.1f' % (math.degrees(math.atan2(there['x'] - me['x'], there['y'] - me['y'])) % 360))
+def face(bridge: Bridge, me: dict, there: dict, who: str = 'player') -> None:
+    """Turns `who`, standing at `me`, toward `there` (FO4 heading: 0 north, clockwise)."""
+    heading = math.degrees(math.atan2(there['x'] - me['x'], there['y'] - me['y'])) % 360
+    T.send(bridge, '%s.setangle z %.1f' % (who, heading))
+
+
+def turn(bridge: Bridge, rest: str) -> None:
+    """`<ref> <ref|player>`: turns the first toward the second, so a detection check asks about sight.
+    See: docs/fork/fo4_story_tests.md#turn
+    """
+    who, target = rest.split()
+    me, there = where(bridge, who), where(bridge, '' if target.lower() == 'player' else target)
+    face(bridge, me, there, who)
+    print('    %s turned to %s, %.0f units away' % (
+        who, target, math.hypot(there['x'] - me['x'], there['y'] - me['y'])), flush=True)
 
 
 def step_out(bridge: Bridge, target: str) -> None:
@@ -227,7 +281,9 @@ def walk(bridge: Bridge, rest: str, front, boxes=lambda: False) -> None:
     """`[seconds] <ref> [radius]`: the engine paths the player to the ref (path), then it faces the ref and holds
     W, stride by stride, until within radius of its bounds or position (default: inside a trigger's primitive, or
     held at its edge by whoever stands in it, else ARRIVE_UNITS); stuck, it tries UNSTICK (unstick), then fails.
-    While `boxes` says a message box is up (it holds the player), it waits a stride instead."""
+    While `boxes` says a message box is up it waits a stride; a dialogue menu (a greet came first) ends it.
+    See: docs/fork/fo4_story_tests.md#walk-ends-in-dialogue
+    """
     words = rest.split()
     seconds = float(words.pop(0)) if len(words[0]) < 8 and words[0].replace('.', '', 1).isdigit() else WALK_SECONDS
     target, radius = words[0], float(words[1]) if len(words) > 1 else None
@@ -240,7 +296,7 @@ def walk(bridge: Bridge, rest: str, front, boxes=lambda: False) -> None:
     while True:
         me, there = where(bridge), where(bridge, target)
         distance = gap(me, there)
-        if distance <= near:
+        if distance <= near or 'DialogueMenu' in bridge.status()['menus']:
             return
         if time.time() >= deadline:
             raise CaseFailed('still %.0f units from %s after %g s' % (distance, target, seconds))

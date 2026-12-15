@@ -1,6 +1,6 @@
 # tes5_import/base/conditions.py — CTDA translation
 
-> **Inherited from the Skyrim converter; out of date for this repo.** It describes the Oblivion/Morrowind to Skyrim converter this repo was copied from (Skyrim conditions; Fallout 4 reuses only `conditions_falloutnv.OBJECTIVE_FUNCS`), not the Fallout 4 path (`fo4_import/`). Kept so merges from `standalone` stay clean.
+> **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
 **Code:** `tes5_import/base/conditions.py`
 
@@ -9,7 +9,7 @@ by `creature_idles`, `packages/converter`, `record_types/music`, magic, region
 and world. The translation service lives in `base/` for that reason.
 
 Parameter remapping and the crash rule are in
-[package_ai_contracts.md](../reference/package_ai_contracts.md#ctda-parameter-remapping--the-crash-rule).
+package_ai_contracts.md.
 
 ## Contents
 
@@ -17,14 +17,10 @@ Parameter remapping and the crash rule are in
 - [Fallout actor values use Fallout's own table](#fallout-actor-values)
 - [Short Fallout CTDAs: the source decides, not the length](#fallout-short-ctda)
 - [Which functions carry an actor value](#av-param-funcs)
-- [Chargen-identity conditions become menu-choice globals](#chargen-identity-to-menu-globals)
-- [Speak-as topics drop the actor-interrogating conditions](#non-actor-speaker-drop)
 - [GetInCell names a prefix family, not a cell](#getincell-prefix-family)
 - [Condition order: cheapest OR group first](#condition-order)
-- [How the engine evaluates conditions and builds the topic list](#engine-evaluation)
 - [Engine-fixed FormID parameters](#engine-fixed-params)
 - [GameDaysPassed reads a whole-day copy](#whole-days)
-- [GetIsRace on a plugin-authored race becomes a faction test](#plugin-authored-races)
 - [GetIsVoiceType names the VTYP as written](#authored-voice-types)
 - [Only the speaker's own GetIsID names who speaks](#speaker-identity)
 
@@ -64,7 +60,7 @@ The one engine global that does NOT pass through. Oblivion declares
 `GameDaysPassed` Short (`GLOB 00000039`, `FNAM.Type=s`) and counts whole days;
 Skyrim declares it Float (`FNAM=102`) and carries the fraction of the current
 day. Converted scripts store the day as `GameDaysPassed.GetValue() as Int`
-(see [tes5_import_quest.md](tes5_import_quest.md#section-2-2-2-2-2-2-2-2)), so a
+(see tes5_import_quest.md), so a
 condition comparing that stored day against Skyrim's global passes at once:
 Jayred Ice-Veins (SE02) gated "The arrows are ready" (INFO 00012063) on
 `ArrowMakingFinishHour < GameHour OR ArrowMakingStartDay < GameDaysPassed`, and
@@ -82,66 +78,6 @@ The authored indicator is the source's own declaration: the clock is built only
 when the plugin or a master exports `GameDaysPassed` as Short. FalloutNV.esm
 declares it Float (`FNAM.Type=f`), so FO3/FNV conditions keep reading Skyrim's.
 A dependent plugin adopts its master's global by EditorID.
-
-## <a id="engine-evaluation"></a>How the engine evaluates conditions and builds the topic list
-
-Read from SkyrimSE 1.6.1170 (unpacked). Stable ids are Address Library ids.
-
-| Function | id | rva 1.6.1170 |
-|---|---|---|
-| `TESConditionItem::IsTrue` (one CTDA; dispatches the handler at table row +0x40) | 29924 | 0x4a05e0 |
-| `TESCondition::IsTrue` (walks the list) | 29895 | 0x49fa70 |
-| Pick a topic's line (quest gate, then each INFO in order) | 25544 | 0x3e82f0 |
-| One INFO's check (deleted, said-once, then its conditions) | — | 0x3eba10 |
-| Add one topic to the dialogue menu | — | 0x5e28e0 |
-| Build the top-level topic list (two branch lists on MenuTopicManager) | 35276 | 0x5e0190 |
-
-The script-function table is at rva 0x1fdba10, stride 0x50; condition id N is
-row N. Id 21971 also indexes it but is the script compiler, not the evaluator.
-
-**The list walk is AND over OR groups, evaluated in order.** A failing AND stops
-the walk, and an OR group stops at its first passing member. There is no time
-budget and no retry. Beside the result it returns a "not settled" flag, but only
-nested walks set it. So condition order changes cost, never the result.
-
-**The line picker drops a quest's whole topic while `Quest.IsStarting` is
-true.** That is the running flag plus either flag 0x80 ("stage wait") or a
-pending start job (+0x248). The same test backs the Papyrus native
-(rva 0xa49a30). It skips every topic in that quest, so it cannot explain one
-topic vanishing while another from the same quest stays.
-
-**Four handlers keep an unlocked single-entry "last answer" cache in globals.**
-They can hold wrong answers in play (measured below). This is vanilla engine
-behavior and we leave it alone: bypassing all four in TESRuntime changed nothing
-visible in game.
-
-| Handler | rva | Cache (key → value) |
-|---|---|---|
-| `GetIsID` | 0x32d770 | 0x3137ec0 ref → 0x3137eb8 base |
-| `GetIsVoiceType` | 0x32d850 | 0x3137ed0 ref → 0x3137ec8 voice type |
-| `GetInFaction` | 0x32d390 | 0x3137ea8 ref, 0x3137ea0 faction → 0x3137eb0 rank |
-| `GetIsPlayableRace` | 0x32d2c0 | 0x3137ed8 ref → 0x3137eb4 result |
-
-On a miss each handler stores the key and the value as separate writes, and on
-a hit it returns the stored value without recomputing it. `GetIsRace` and
-`GetIsSex` keep no cache. Conditions run on more than one thread: the walker
-keeps its context in thread-local slots, and a crash during a dialogue open had
-the topic-list build (id 35276) on a `BSJobs::JobThread`.
-
-Measured live on 1.6.1170 by reading the caches from outside the process and
-recomputing each cached actor's answer the handler's way (`ExtraLeveledCreature`
-original base, else the reference's base): cached pairs that were wrong and
-still held on the next read, e.g. actor 130653B0 held with base 13C5457C
-(another actor's) and, in another window, 00000007 (the player's), where its
-own is 13464733. Any `GetIsID` on that actor answers wrongly until another
-actor overwrites the entry. This was NOT why NPCs showed only "Rumors"; that was
-a greeting choice link replacing the topic list
-([tes5_import_dialogue.md](tes5_import_dialogue.md#info-tclt-choice-filter)).
-
-A dialogue open cost 1.1 and 2.0 million CTDA evaluations (two opens, counted on
-id 29924), against about 40,000 for one pass over every converted INFO with her
-as the subject. The bridge's generic hook on id 35304 (the branch loop) crashed
-the game at +0x44 on the next dialogue open.
 
 ## <a id="condition-order"></a>Condition order: cheapest OR group first
 
@@ -231,40 +167,6 @@ names and whose family holds one of this plugin's own exterior cells. A
 dependent plugin adopts its master's keyword by EditorID. That plugin's own
 exterior family cells are tagged only when it builds Locations (i.e. when it
 owns a new worldspace).
-
-## <a id="chargen-identity-to-menu-globals"></a>Chargen-identity conditions become menu-choice globals
-
-`CHARGEN_CHOICE` maps a TES4 function index to
-`(choice GLOB output FormID, {param fid24 -> menu index})`.
-
-Two TES4 chargen conditions cannot survive as themselves:
-`GetIsPlayerBirthsign` (224) is **dead in Skyrim** — that index is reused for
-`GetVATSMode` — and `GetPCIsClass` (129) **can never be true**, because the
-player never has a TES4 CLAS.
-
-The converted `ShowBirthsignMenu` / `ShowClassMenu` write the picked menu index
-+ 1 into a GLOB (0 = not chosen), so these conditions become
-`GetGlobalValue(<choice>) ==/!= index+1`.
-
-**Why it matters:** the Emperor's "Your stars are not mine. Today the
-&lt;sign&gt;…" lines are **13 INFOs each gated on one sign**. Without this
-translation the first INFO always won regardless of what the player picked.
-
-The table is populated per plugin by the import pipeline and is empty when the
-plugin ships no BSGN/CLAS records — 224 then falls through to `_FUNC_DROP` as
-before.
-
-## <a id="non-actor-speaker-drop"></a>Speak-as topics drop the actor-interrogating conditions
-
-`NON_ACTOR_SPEAKER_DROP` lists conditions that interrogate the SPEAKER as an
-actor. A speak-as topic is spoken by a **non-actor reference**, which has no
-base NPC, no voice type and no race, so each of these is unsatisfiable there —
-and only there.
-
-| Index | Function | Why it cannot pass |
-|---|---|---|
-| 72 | `GetIsID` | compares the speaker's base form |
-| 254 | `GetIsPlayableRace` | rides in from the QUST-level condition copy |
 
 ## <a id="actor-value-vs-book-skill-table"></a>Actor-value indices diverge from the BOOK skill table
 
@@ -503,45 +405,6 @@ computed index, or a master's quest, keeps the old drop.
 **Code:** `tes5_import/base/conditions.py` `convert_ctda`, `_disposition_fields`,
 `_convert_params`, `_target_run_on`.
 
-### <a id="say-driven-topics"></a>Why a condition needs `run_on_target_ref` and `in_speak_as_topic`
-
-Skyrim's `Actor.Say()` has no dialogue target, so in a SCRIPT-DRIVEN (Say/SayTo)
-topic a Run On = Target condition evaluates against nothing and can never pass
-(CharacterGen: every Valen Dreth taunt is race-of-target gated, and the whole
-intro froze). When the script's SayTo target is known and unique the condition
-is retargeted to Run On = Reference on that ref, which is equivalent, for menu
-dialogue too, where the target IS the player. When the topic's targets are
-mixed or unknown, `drop_run_on_target` discards the condition: Oblivion's call
-sites already pick speaker and topic, so auto-pass is closer to intent than
-never-pass.
-
-`in_speak_as_topic` marks an INFO whose topic is reached ONLY through a TES4
-`Say <topic> <flag> <speak-as NPC> <flag>` (`ArenaMatchPlayerRef.Say Announcer
-1 ArenaMouth 1`). Oblivion resolves the speaker's identity to that NPC even
-though an XMarker emits the sound, so the INFO's subject-run `GetIsID
-<thatNPC>` passes. Skyrim's Say has no such argument, the subject is the
-emitting marker, and the condition can never pass: no INFO is selected and the
-line is silent while the caller's timers run on. That is the same never-pass
-shape `drop_run_on_target` handles on the target side, so it gets the same
-treatment. It is keyed on the TOPIC, never on the NPC: an NPC is not "a voice".
-SEThadon is a real placed actor who speaks his own dialogue AND lends his
-identity to a marker-spoken shout, and keying on him stripped the authored
-`GetIsID(SEThadon)` from lines he delivers himself (53 INFOs name both a voice
-identity and a real speaker). A dedicated topic is the authored fact; see
-`talking_activators.py`.
-
-### <a id="disposition-param"></a>GetDisposition becomes GetRelationshipRank on PlayerRef
-
-The 0-100 disposition is translated onto Skyrim's relationship rank
-(`disposition_to_rank`). A Use Global comparison names a GLOB holding a
-disposition that cannot be rescaled, so that gate is dropped rather than
-compared against a rank on the wrong scale. The parameter is an ACTOR (engine
-param type 0x06), a placed REFERENCE, so the player is PlayerRef `0x14`, NOT
-the player base NPC `0x07`. `0x07` is what GetIsID takes (param type 0x15,
-ObjectID); reusing it handed the engine a TESNPC where it dereferenced an
-Actor: EXCEPTION_ACCESS_VIOLATION on the first GREETING with the player TESNPC
-in RSI. All 234 vanilla Skyrim.esm uses of the function pass `0x14` or 0.
-
 ### <a id="formid-params"></a>Only FormID parameters are load-order remapped
 
 Most functions take a plain integer, enum or float, and the engine uses
@@ -555,65 +418,6 @@ derived values translate through `_TES4_AV_TO_TES5` for a TES4 source and
 `fallout_actor_value` for FO3/FNV ([Fallout actor values](#fallout-actor-values)). Race parameters translate
 to the Skyrim race the converted NPCs actually use (`_map_race_param`), except
 a plugin-authored race in `GetIsRace` (below).
-
-### <a id="plugin-authored-races"></a>GetIsRace on a plugin-authored race becomes a faction test
-
-**Code:** `tes5_import/base/race_factions.py`, `_authored_race_faction` in
-`conditions.py`, `_npc_snams` in `record_types/npc.py`
-
-`TES4_RACE_FID_TO_EDID` knows only the 15 vanilla Oblivion races. An NPC of any
-other race (Morroblivion's `mwBMRieklingRace`, Nehrim's `Aeterna1`) converts
-onto a stand-in vanilla Skyrim race, so no race test can pick out that race
-again: whatever vanilla race the condition names, every actor of that race
-passes too. Measured on the Morroblivion build before this fix: Rieklings
-converted as Imperials, while `_map_race_param` sent `GetIsRace(Riekling)` to
-`DEFAULT_RACE` (Nord). So `mwGenericRieklingGreeting` ("What is it, human?")
-greeted as every Nord (Ergnir) and never as a Riekling. Pointing both at the
-same race would have handed the lines to every Imperial instead.
-
-Dropping the condition is no better: a dropped condition fails OPEN, and the
-Riekling greetings then outranked `fbmwMSGreetings` for every actor in the
-plugin (Fargoth lost his "ring" topic that way).
-
-Instead each plugin-authored race in reach (the plugin's own plus its masters')
-gets a bare marker FACT, `TES4RaceFaction_<race EditorID>`. Every NPC of that
-race joins it, and `GetIsRace(race)` is written as `GetInFaction(fact)`, which
-compares the same 1/0 value, so operator, comparison value and OR flag carry
-over unchanged. A dependent plugin adopts its master's FACT by EditorID.
-`GetPCIsRace` keeps the race fallback, since the player's race is always a
-Skyrim one.
-
-Counted in the exports: Morroblivion has 1 such quest condition (Riekling) and
-2 INFO conditions (ash ghoul races), Nehrim 8 INFO conditions (`Aeterna1`), and
-Oblivion none.
-
-### <a id="run-on-target"></a>Run On = Target under a script-driven topic
-
-TES4's run-on-target flag bit becomes TES5 Run On = 1 (Target) and the bit is
-cleared so it is not double-counted.
-
-The bounty tests are the exception (`_PLAYER_BOUNTY_FUNCS`). Oblivion's arrest
-greetings ask `GetCrimeGold` / `CanPayCrimeGold` of the TARGET, the player,
-whose bounty is global; Skyrim's versions answer "the player's bounty in the
-SUBJECT's crime faction", so run on the player -- who has none -- they are
-always 0 and no arrest line could pass. They run on the subject, as vanilla's
-`DialogueCrimeGuards` lines do. In a Say-driven topic there is no
-dialogue target, so a target-run condition can never pass. With a resolved,
-unique listener the condition is retargeted to Run On = Reference on that ref,
-EXCEPT for identity functions (`_NO_TARGET_RETARGET_FUNCS`): a GetIsID pinned
-to a reference compares the wrong base form and can never pass, the
-667-GREETING regression. Dropping is different from retargeting and the
-identity veto must NOT block it: this is what stalled CharacterGen at stage 26.
-The 26 to 27 bridge is a single GOODBYE INFO (`0005144A`, "She's dead. I'm
-sorry, sire, but we have to keep moving.") conditioned on GetIsID(Baurus) AND
-GetIsID(UrielSeptim)[RunOnTarget] AND GetStage(CharacterGen)==26. Baurus
-delivers it from his poll via Actor.Say(), so the target-run GetIsID never
-passed, `setstage charactergen 27` never ran, and the intro stopped in
-silence; `setstage 27` from the console resumed it. A resolved listener with
-an identity function is likewise dropped: the listener IS the NPC the call
-site addresses, so the authored check is statically satisfied (first hit: the
-restored NPC-conversation head topics, whose GetIsID(listener)[Target]
-otherwise survived as a dead Run On = Target).
 
 ## <a id="speaker-identity"></a>Only the speaker's own GetIsID names who speaks
 
