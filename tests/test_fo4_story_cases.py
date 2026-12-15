@@ -470,3 +470,60 @@ def test_unless_runs_its_step_when_its_query_cannot_be_answered():
     C.unless(C.Game(None, None, None, SimpleNamespace(fill=fill)), 'player.GetItemCount {X} >= 1 | check run y',
              lambda g, verb, more: ran.append((verb, more)))
     assert ran == [('check', 'run y')]
+
+
+class Clock:
+    """A clock that moves only when a step sleeps."""
+
+    def __init__(self):
+        """Starts at 0."""
+        self.now = 0.0
+
+    def time(self):
+        """The time now."""
+        return self.now
+
+    def sleep(self, seconds):
+        """Moves the clock on by `seconds`."""
+        self.now += seconds
+
+
+def test_talking_counts_each_rise_of_istalking_as_a_line(monkeypatch):
+    """Two rises of A's IsTalking in 1.25 s are 96 lines a minute; B never answers and counts none."""
+    clock, said = Clock(), {'A': iter([0, 1, 1, 0, 1]), 'B': iter([])}
+
+    def query(bridge, text):
+        """A's IsTalking in turn; B prints no value."""
+        ref = text.split('.')[0]
+        try:
+            return float(next(said[ref]))
+        except StopIteration:
+            raise C.CaseFailed('printed no value') from None
+    monkeypatch.setattr(C, 'query', query)
+    monkeypatch.setattr(C.time, 'time', clock.time)
+    monkeypatch.setattr(C.time, 'sleep', clock.sleep)
+    C.talking(None, '1.25 A B <= 100')
+    said['A'] = iter([1, 1, 1, 1, 1])
+    with pytest.raises(C.CaseFailed, match='48.00 lines a minute'):
+        C.talking(None, '1.25 A B <= 47')
+
+
+def test_talking_fails_when_no_actor_answers(monkeypatch):
+    """Nothing measured is a failure, not zero lines."""
+    clock = Clock()
+    monkeypatch.setattr(C, 'query', lambda bridge, text: (_ for _ in ()).throw(C.CaseFailed('no value')))
+    monkeypatch.setattr(C.time, 'time', clock.time)
+    monkeypatch.setattr(C.time, 'sleep', clock.sleep)
+    with pytest.raises(C.CaseFailed, match='answered IsTalking'):
+        C.talking(None, '1 A')
+
+
+def test_box_waits_for_a_message_box_holding_the_words(monkeypatch):
+    """`box` passes once a box's text holds the words, in any case and spacing; else it fails with the last text."""
+    clock, shown = Clock(), iter([None, {'body': 'You currently have: Paint Gun: 1,  Toy Car: 2'}])
+    monkeypatch.setattr(C.fo4_evidence, 'message_box', lambda bridge: next(shown, None))
+    monkeypatch.setattr(C.time, 'time', clock.time)
+    monkeypatch.setattr(C.time, 'sleep', clock.sleep)
+    C.box(None, '5 paint gun: 1, toy car: 2')
+    with pytest.raises(C.CaseFailed, match='no message box held'):
+        C.box(None, '2 Surgical Tubing: 3')

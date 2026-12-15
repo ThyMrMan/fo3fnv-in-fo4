@@ -213,6 +213,12 @@ def test_settle_is_a_plain_wait_in_the_source_game():
     assert SC.step('settle', '60', SRC) == ('wait', '60')
 
 
+def test_talking_is_a_plain_wait_and_a_box_check_is_skipped_in_the_source_game():
+    """`talking` waits its seconds in the source game; `box` is skipped."""
+    assert SC.step('talking', '120 {FalloutNV.esm:104C6D} <= 18', SRC) == ('wait', '120')
+    assert SC.step('box', '20 Paint Gun: 1', SRC)[0] == 'skip'
+
+
 def test_detection_is_the_toggle_where_it_changes_and_ends_on():
     """`detection off` alone toggles off, then back on at the case's end; off and on make two toggles, no more."""
     alone, pair = [(3, 'detection', 'off'), (4, 'wait', '1')], [(3, 'detection', 'off'), (4, 'detection', 'on')]

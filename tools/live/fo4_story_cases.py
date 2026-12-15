@@ -97,6 +97,8 @@ HIT = re.compile(r"TES4TRACE\|[^|]*\|hit\|\[[^|]*\(([0-9A-F]{8})\)>\][^|]*(?:\|\
 FIRE = re.compile(r"TES4TRACE\|[^|]*\|anim\|\[[^|]*\(([0-9A-F]{8})\)>\][^|]*\|weaponFire\b", re.I)
 #: The player's FormID, which `gunfire` takes as `player`.
 PLAYER = '00000014'
+#: Seconds between `talking`'s rounds of IsTalking asks over its actors.
+TALK_POLL = 0.25
 
 
 # ---------------------------------------------------------------------------
@@ -288,6 +290,52 @@ def gunfire(trace: Trace, rest: str) -> None:
           % (shooter, target, shots, shots / float(seconds), hits, hits / shots if shots else 0.0), flush=True)
     if not shots:
         raise CaseFailed('%s fired no traced shot in %s s' % (shooter, seconds))
+
+
+def speaking(bridge: Bridge, ref: str) -> 'bool | None':
+    """Whether actor `ref` is talking now (the IsTalking condition); None when the game gives no answer."""
+    try:
+        return query(bridge, '%s.IsTalking' % ref) > 0
+    except CaseFailed:
+        return None
+
+
+def talking(bridge: Bridge, rest: str) -> None:
+    """`<seconds> <ref>... [<op> <lines a minute>]`: asks each actor's IsTalking every TALK_POLL s for that long, a
+    rise counting as a line begun; prints each actor's count and the lines a minute of them all, which a comparison
+    then checks. Fails when no actor answered. Two lines with no gap between polls count once.
+    See: docs/fork/fo4_story_tests.md#cases
+    """
+    words = rest.split()
+    compared = words[-2:] if len(words) > 3 and words[-2] in OPS else []
+    seconds, refs = float(words[0]), words[1:len(words) - len(compared)]
+    lines, was, answered = dict.fromkeys(refs, 0), dict.fromkeys(refs, False), set()
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        for ref in refs:
+            now = speaking(bridge, ref)
+            answered |= {ref} if now is not None else set()
+            lines[ref] += bool(now) and not was[ref]
+            was[ref] = bool(now)
+        time.sleep(TALK_POLL)
+    rate = sum(lines.values()) * 60.0 / seconds
+    print('    talking %g s: %s; %.2f lines a minute' % (seconds, lines, rate), flush=True)
+    if not answered:
+        raise CaseFailed('no actor of %s answered IsTalking' % ' '.join(refs))
+    if compared and not OPS[compared[0]](rate, float(compared[1])):
+        raise CaseFailed('%.2f lines a minute, not %s %s' % (rate, *compared))
+
+
+def box(bridge: Bridge, rest: str) -> None:
+    """`[seconds] <words>`: waits for a message box whose text holds the words (compared plain), leaving it open."""
+    seconds, words = timed(rest)
+    deadline, seen = time.time() + seconds, None
+    while time.time() < deadline:
+        seen = (fo4_evidence.message_box(bridge) or {}).get('body') or seen
+        if seen and talk.plain(words) in talk.plain(seen):
+            return
+        time.sleep(0.5)
+    raise CaseFailed('no message box held %r in %g s; the last said %r' % (words, seconds, seen))
 
 
 def unless(game, rest: str, step) -> None:
@@ -629,7 +677,8 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'wait': lambda: time.sleep(float(rest)), 'settle': lambda: settle(game, rest),
              'until': lambda: paced_until(game, rest), 'alone': lambda: alone(game, rest),
              'expect': lambda: expect(bridge, rest), 'staggers': lambda: staggers(bridge, rest),
-             'gunfire': lambda: gunfire(game.trace, rest),
+             'gunfire': lambda: gunfire(game.trace, rest), 'talking': lambda: talking(bridge, rest),
+             'box': lambda: box(bridge, rest),
              'unless': lambda: unless(game, rest, run_step),
              'hear': lambda: hear(game.trace, rest, 'Begin', Boxes(bridge, front).poll),
              'heard': lambda: hear(game.trace, rest, 'End', Boxes(bridge, front).poll),

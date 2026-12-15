@@ -1,0 +1,38 @@
+# D71 (fo4_found_differences.md, still open): a measurement. `talking` counts the lines people begin (each rise of
+# IsTalking) and prints them; the check compares with a rate made from FalloutNV.esm's own timers, with a tolerance of
+# twice that rate. Each threshold is a model: the New Vegas recording of this file (queue job fnv_chatter, the
+# recorder's `talk` lines over the same waits) is the source game's measured answer. Timers: fallout_dialogue_start.md.
+#
+# Town: the Prospector Saloon, Trudy (104C6D), Joe Cobb (104C68), a settler (104F08) and Sunny Smiles (104E85). The
+# player stands on the marker 15F9C3, about 480 units from where they are placed, beyond greeting range.
+# Source a person a minute: idle chatter every fIdleChatterCommentTimer 15 .. Max 60 s (mean 37.5 s: 1.6 lines), and
+# a chat begun at fAISocialchanceForConversationInterior 25 % every fAISocialTimerForConversationsMin/Max 30 .. 60 s
+# (mean 45 s: 0.33 a minute), a line as starter and one as partner (0.67): 2.3 lines. Four people, twice: 18.4.
+case chatter_town
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {FalloutNV.esm:15F9C3}
+wait 2
+ready 120
+settle 10
+check talking 180 {FalloutNV.esm:104C6D} {FalloutNV.esm:104C68} {FalloutNV.esm:104F08} {FalloutNV.esm:104E85} <= 18.4 | D71 lines a minute in the Prospector Saloon, four people
+end
+
+# Fight: Sunny Smiles (104E85) attacks the player, who never strikes back, so she says no Hit lines; her first 10 s
+# (the detection and combat-start lines) are left out. Source: an attack bark at most every
+# fCombatDialogueAttackMinElapsedTime 5 .. MaxElapsedTime 30 s (mean 17.5 s: 3.4 a minute) at fCombatSpeakAttackChance
+# 0.01, a chance whose reader was found in neither exe (fo4_combat_feel.md#hit-barks), so 3.4 is the most. Twice: 6.9.
+case chatter_fight
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run {FalloutNV.esm:104E85}.moveto player
+wait 3
+run {FalloutNV.esm:104E85}.startcombat player
+check until 10 {FalloutNV.esm:104E85}.IsInCombat == 1 | D71 control: Sunny Smiles fights the player
+wait 10
+check talking 60 {FalloutNV.esm:104E85} <= 6.9 | D71 Sunny Smiles' lines a minute while attacking
+end

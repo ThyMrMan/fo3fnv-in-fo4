@@ -1,0 +1,42 @@
+# D38 (fo4_found_differences.md): a message keeps every number its script passes. FO3's workbench
+# (SchematicsWorkbenchScript on WorkBench 075005; Craterside Supply's is 0BB001) answers a Dart Gun without its parts
+# with ShowMessage SchematicsWorkbenchFailureDartGunMsg, item1, item2, item3, item4: "You currently have: Paint Gun: %.0f,
+# Radscorpion Poison Gland: %.0f, Toy Car: %.0f, Surgical Tubing: %.0f" (Fallout3.esm SCPT 01B01E, MESG). Before the
+# fix the third and fourth showed 0. With every part it makes the gun: one WeapDartGun with the first schematic
+# (AddItemHealthPercent WeapDartGun 1) and one of each part taken (RemoveItem ... 1 1).
+# Not checked: the Weapons Created stat (ModPCMiscStat; no step reads a misc stat) and FO3's repair cap (D38 has only
+# a wiki source for it, fallout_crafting.md#repair, no authored value).
+case workbench
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+run player.additem {Fallout3.esm:033BC7} 1
+run player.additem {Fallout3.esm:02210E} 1
+run player.additem {Fallout3.esm:022110} 2
+run player.additem {Fallout3.esm:022111} 3
+check expect player.GetItemCount {Fallout3.esm:02210F} == 0 | D38 control: no Radscorpion Poison Gland yet
+run player.moveto {Fallout3.esm:0BB001}
+wait 2
+activate {Fallout3.esm:0BB001}
+answer 20 Dart Gun
+check box 20 Paint Gun: 1, Radscorpion Poison Gland: 0, Toy Car: 2, Surgical Tubing: 3 | D38 the failure message shows all four numbers
+answer 20 OK
+answer 20 None
+closed 20 MessageBoxMenu
+run player.additem {Fallout3.esm:02210F} 1
+activate {Fallout3.esm:0BB001}
+answer 20 Dart Gun
+settle 5
+check expect player.GetItemCount {Fallout3.esm:00432A} == 1 | D38 the first schematic makes one Dart Gun
+check expect player.GetItemCount {Fallout3.esm:022110} == 1 | D38 it takes one Toy Car of two
+check expect player.GetItemCount {Fallout3.esm:022111} == 2 | D38 and one Surgical Tubing of three
+end

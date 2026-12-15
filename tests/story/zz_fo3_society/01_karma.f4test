@@ -1,0 +1,28 @@
+# D30 (fo4_found_differences.md): every karma change goes through one function that keeps karma within -1000..1000,
+# RewardKarma included (Fallout3.exe 0x8c2b30; fallout_karma_reputation.md#karma). The converted RewardKarma calls
+# FNV_Standings' F3NV_FalloutStandings.ModKarma (script_convert/command_rows_fallout4.py), called here as a script does.
+# Not checked: the "You've gained / lost Karma!" line and the UIKarmaUp/Down sound; no step reads a HUD notification
+# or a sound.
+case karma_clamp
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | D30 control: karma set to 0
+run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" 25
+check until 10 GetGlobalValue TES4Karma == 25 | D30 control: RewardKarma 25 inside the range moves karma by 25
+run set TES4Karma to 990
+run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" 50
+check until 10 GetGlobalValue TES4Karma == 1000 | D30 RewardKarma 50 at 990 stops at 1000
+run set TES4Karma to -990
+run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" -50
+check until 10 GetGlobalValue TES4Karma == -1000 | D30 RewardKarma -50 at -990 stops at -1000
+run set TES4Karma to 0
+end

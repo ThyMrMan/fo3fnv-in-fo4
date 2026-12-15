@@ -271,7 +271,7 @@ def step(verb: str, rest: str, src: Source) -> tuple:
         'choose': lambda: choose(rest, src), 'steer': lambda: steer(rest, src),
         'answer': lambda: answer(rest, src), 'shoot': lambda: shoot(rest, src),
         'bye': lambda: ('bye', '%g' % (float(rest) if rest else BYE_SECONDS)), 'settle': lambda: ('wait', rest),
-        'gunfire': lambda: ('wait', rest.split()[0]),
+        'gunfire': lambda: ('wait', rest.split()[0]), 'talking': lambda: ('wait', rest.split()[0]),
     }
     if verb == 'run':
         return verb, console(rest, src)
