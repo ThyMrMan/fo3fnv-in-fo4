@@ -13,7 +13,7 @@ RADS, HEALTH = 'rads', 'health'
 MARGIN = {RADS: 25, HEALTH: 0.1}
 #: The script words reading each state off the player: (function lower, argument lower).
 READS = {('getav', 'radiationrads'): RADS, ('getactorvalue', 'radiationrads'): RADS, ('gethealthpercentage', ''): HEALTH}
-#: The Health a route run's player has (fo4_stage_sweep.SURVIVE).
+#: The Health a route run's player has over its own (fo4_stage_sweep.SURVIVE).
 FULL_HEALTH = 100000
 
 

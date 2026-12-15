@@ -1125,11 +1125,25 @@ The whole main quest runs as one chain (`--chain --routes --quest MQ01 …
 MQ11` from the vault exit save) rather than a quest per case from one save,
 so each quest meets the state the one before it left.
 
-Out in the world the player can die, and a death reloads the last save
+<a id="survive"></a>Out in the world the player can die, and a death reloads the last save
 without a word, so the run would silently replay itself. Every load in a route
-case is followed by `player.setav health 100000`. `tgm` is a toggle that no
-condition reads, so a second load could turn it off. Setting health twice
-does nothing more. Fights between NPCs are untouched.
+case is followed by `unless player.GetAV Health >= 50000 | run player.modav
+health 100000`. `tgm` is a toggle that no condition reads, so a second load
+could turn it off. Fights between NPCs are untouched.
+
+- **A modifier, not the base (2026-12-15).** It was `player.setav health
+  100000`, which sets the base, and the engine sets the player's base Health
+  again from the level formula at a level-up. In both 2026-12-15 FO3 story
+  runs the traced player hits (`GetValue/GetBaseValue(Health)`) never read a
+  base above 230: 170 eight minutes after the load, whose pending level-up
+  opened 2 s after it, then 220 and 230. In the 12:01 run a Mole Rat killed
+  the player on the way to Dad at MQ05 stage 27 (Health -5.7), the game
+  reloaded `f3nvtest_MQ04_male`, MQ05 went back to stage 10, and Dad offered
+  his stage-10 greeting instead of the stage 27 choices
+  ([#153](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/153)). `modav`
+  adds to the modifier, which the level-up leaves alone; the guard keeps a
+  save that already has it (a checkpoint) from adding it again. Not yet seen
+  in a run.
 
 Enemies near a talk can still hold the player in combat, which keeps the
 dialogue from opening. That shows up as a failed `talk` and is left as a

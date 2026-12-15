@@ -146,6 +146,14 @@ def test_a_route_case_keeps_the_player_alive_after_each_load():
     assert not {W.SURVIVE, W.SETTLE} & set(W.case_lines(quest, stages, 'start'))
 
 
+def test_survive_adds_a_health_modifier_once_per_save():
+    """SURVIVE is a modav (a level-up resets base Health, not a modifier), skipped while the player has it already."""
+    held, _, step = W.SURVIVE.partition(' | ')
+    query, compare, value = C.condition(held[len('unless '):])
+    assert query == 'player.GetAV Health' and compare(100000.0, value) and not compare(230.0, value)
+    assert step == 'run player.modav health 100000'
+
+
 def test_the_sweep_writes_built_quests_and_the_report_last(plan, tmp_path):
     """Unbuilt quests and stages are left out; the report case sorts after every quest's file."""
     out = tmp_path / 'sweep'

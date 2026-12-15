@@ -1,7 +1,7 @@
 # FNV_DLC03BS1 (source DLC03BS1): 3 stages
 case DLC03BS1
 load f3nvtest_MQ11_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # controls: DLC03CitadelVertibird02TrigSCRIPT onTriggerEnter Player
 check run player.moveto {BrokenSteel.esm:0100570B} | controls: DLC03CitadelVertibird02TrigSCRIPT

@@ -1,7 +1,7 @@
 # FNV_FreeformPowerArmor (source FreeformPowerArmor): 4 stages
 case FreeformPowerArmor
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_FreeformPowerArmor == 1 | run startquest FNV_FreeformPowerArmor
@@ -41,7 +41,7 @@ check until 10 GetStageDone FNV_FreeformPowerArmor 10 == 1 | FNV_FreeformPowerAr
 check errors | FNV_FreeformPowerArmor stage 10
 # stage 20 excludes 10: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_FreeformPowerArmor == 1 | run startquest FNV_FreeformPowerArmor

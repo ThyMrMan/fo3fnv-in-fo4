@@ -1,7 +1,7 @@
 # FNV_MS16 (source MS16): 15 stages
 case MS16
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
@@ -161,7 +161,7 @@ check until 10 GetStageDone FNV_MS16 140 == 1 | FNV_MS16 stage 140
 check errors | FNV_MS16 stage 140
 # stage 160 excludes 140: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
@@ -217,7 +217,7 @@ check until 10 GetStageDone FNV_MS16 190 == 1 | FNV_MS16 stage 190
 check errors | FNV_MS16 stage 190
 # stage 200 excludes 190: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
@@ -253,7 +253,7 @@ check until 10 GetStageDone FNV_MS16 200 == 1 | FNV_MS16 stage 200
 check errors | FNV_MS16 stage 200
 # the stage before stopped the quest: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
@@ -283,7 +283,7 @@ check until 10 GetStageDone FNV_MS16 210 == 1 | FNV_MS16 stage 210
 check errors | FNV_MS16 stage 210
 # the stage before stopped the quest: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16
@@ -313,7 +313,7 @@ check until 10 GetStageDone FNV_MS16 215 == 1 | FNV_MS16 stage 215
 check errors | FNV_MS16 stage 215
 # the stage before stopped the quest: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # start route gap: no route
 unless GetQuestRunning FNV_MS16 == 1 | run startquest FNV_MS16

@@ -1,7 +1,7 @@
 # FNV_MQ01 (source MQ01): 41 stages
 case MQ01
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 # stage 10 route gap: no route
 unless GetStageDone FNV_MQ01 10 == 1 | run setstage FNV_MQ01 10
@@ -283,7 +283,7 @@ check until 10 GetStageDone FNV_MQ01 175 == 1 | FNV_MQ01 stage 175
 check errors | FNV_MQ01 stage 175
 # the stage before stopped the quest: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 run setstage FNV_MQ01 10
 run setstage FNV_MQ01 20
@@ -354,7 +354,7 @@ check until 10 GetStageDone FNV_MQ01 200 == 1 | FNV_MQ01 stage 200
 check errors | FNV_MQ01 stage 200
 # the stage before stopped the quest: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 run setstage FNV_MQ01 10
 run setstage FNV_MQ01 20
@@ -401,7 +401,7 @@ check until 10 GetStageDone FNV_MQ01 210 == 1 | FNV_MQ01 stage 210
 check errors | FNV_MQ01 stage 210
 # the stage before stopped the quest: from the start save again
 load f3nvtest_cg04_exit_male
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 settle 60
 run setstage FNV_MQ01 10
 run setstage FNV_MQ01 20

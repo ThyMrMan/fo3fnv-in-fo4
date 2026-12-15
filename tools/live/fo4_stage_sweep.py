@@ -20,6 +20,7 @@ from collections import Counter
 from pathlib import Path
 
 from tools.live import fo4_route_steps as route_steps
+from tools.live.fo4_need_states import FULL_HEALTH
 from tools.live.fo4_route_gates import kept
 
 #: Seconds a stage set from the console has to report done.
@@ -32,8 +33,8 @@ TIMER_SECONDS = 30
 TIMER_MARGIN = 10
 #: Seconds a started quest has to report running.
 START_SECONDS = 10
-#: A route run's player after each load: health no fight ends, set again harmlessly (tgm toggles; no condition reads it).
-SURVIVE = 'run player.setav health 100000'
+#: A route run's player after each load: Health no fight ends, a modifier a level-up keeps, added once per save.
+SURVIVE = 'unless player.GetAV Health >= %d | run player.modav health %d' % (FULL_HEALTH // 2, FULL_HEALTH)
 #: A route run's wait after each load for the DLC notices its quest timers raise (Point Lookout's comes ~35 s in).
 SETTLE = 'settle 60'
 #: Setters a stage's comment names before the rest are left out.
