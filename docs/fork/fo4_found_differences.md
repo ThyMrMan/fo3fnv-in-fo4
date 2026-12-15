@@ -2616,7 +2616,10 @@ Lookout teleport several times
 
 **Issue:** [#67](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/67)
 
-**Case:** run, 2026-12-04: Zeta and FO3 quest sweeps
+**Case:** run, 2026-12-04: Zeta and FO3 quest sweeps; spot case
+`zz_fo3_spots/03_zeta_klaxon` (not run yet): DLC05Asm stages 7 and 19 run with no
+Papyrus error from the stage or `KlaxonLightScript`, the klaxon sound ref as the
+control. The light's own state is not read: no step reads a script property
 
 **What differs:** A light's script is lost. FO3/FNV lights can carry a script
 (`KlaxonLightScript` on klaxon glows: Zeta's `DLC05ASMKlaxonGlowREF`, MQ11's
@@ -2645,7 +2648,9 @@ Zeta's `DLC05Asm` was not run and nobody has seen a klaxon turn on
 
 **Issue:** [#68](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/68)
 
-**Case:** run, 2026-12-04: The Pitt quest sweep, DLC01Quest03
+**Case:** run, 2026-12-04: The Pitt quest sweep, DLC01Quest03; spot case
+`zz_fo3_spots/02_pitt_riot_slaves` (not run yet): at stage 55 the first riot trigger
+enables slaves 1A–1C, and stage 155 disables all nine
 
 **What differs:** The riot's nine slaves (`DLC01RiotSlave1AREF` to `3CREF`)
 don't bind to the quest script: their property is typed
@@ -2677,7 +2682,9 @@ template's script and carry their own VMAD
 
 **Issue:** [#69](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/69)
 
-**Case:** run, 2026-12-04: Zeta quest sweep, DLC05SamuraiScenes
+**Case:** run, 2026-12-04: Zeta quest sweep, DLC05SamuraiScenes; spot case
+`zz_fo3_spots/01_zeta_samurai` (not run yet): with `DLC05Wake` at 2, stage 10 enables
+the marker and the samurai sits on it (GetSitting 3)
 
 **What differs:** `DLC05SamuraiFloorSitMarkerRef`, a furniture marker the
 samurai is moved to, is typed `Actor` because a stage calls `.evp` on it (an
@@ -3583,7 +3590,8 @@ so every load has the window
 
 **Issue:** [#83](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/83)
 
-**Case:** none yet (switch one off in play)
+**Case:** `zz_fo3_spots/04_distress_radio` (not run yet): signal 01's tower switch
+starts `FFRadioSignals01` and enables its transmitter; its ham radio stops both
 
 **What differs:** Fallout 3's nine distress-signal radios
 (`FFRadioSignalSCRIPT`): the switch does nothing. The script tests `GetIsID` on
@@ -3615,7 +3623,8 @@ copy: [D92](#d92)
 
 **Issue:** [#84](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/84)
 
-**Case:** none yet (Lonesome Road: shoot a warhead with the Laser Detonator)
+**Case:** `zz_nv_spots/01_warhead` (not run yet): 30 Laser Detonator hits on a
+warhead in Ulysses' Temple disable it (`NVDLC04WarheadSCRIPT`)
 
 **What differs:** A scripted weapon, armor, item or NPC base named in a script
 was typed as its own script and stayed None or never matched: Lonesome Road's

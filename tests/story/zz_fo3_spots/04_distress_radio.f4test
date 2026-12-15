@@ -1,0 +1,45 @@
+# D91 (docs/fork/fo4_found_differences.md#d91): Fallout 3's distress-signal radio, switched on at its tower and off at
+# its ham radio. Signal 01 ("Radio Signal Kilo Bravo").
+# Source, Fallout3.esm FFRadioSignalSCRIPT on both ends. Its OnLoad picks its set by GetIsID: FFRadioSignal01Switch01
+# or FFHamRadio01, then FFHamRadioNoPower01 (054EA2), FFRadioSignals01 (06F6BB) and FFRadioSignal01REF (07E4B4, a
+# talking activator placed disabled). Activating the switch (07E5D1, in RadioTowerComplexInterior) while the quest
+# is at stage 0 disables FFHamRadioNoPower01, opens the switch and sets stage 1; once the switch is open its GameMode
+# starts the quest and enables FFRadioSignal01REF. The powered ham radio (08EFCB, in FFRadioCache01) is an enable
+# child of FFHamRadioNoPower01, set opposite, so it appears then. Activating it while the quest runs stops the quest
+# and disables FFRadioSignal01REF ("turn off the signal (for good)").
+# After the tower half, any part it missed is set from the console, so the ham radio half is still checked.
+case distress_radio
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run coc FNV_RadioTowerComplexInterior
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check expect GetStageDone FNV_FFRadioSignals01 1 == 0 | D91 control: the switch was never thrown
+check expect {Fallout3.esm:054EA2}.GetDisabled == 0 | D91 control: the unpowered ham radio stands in the cache
+run player.moveto {Fallout3.esm:07E5D1}
+wait 5
+look {Fallout3.esm:07E5D1}
+check activate {Fallout3.esm:07E5D1} | D91 control: the player throws the tower's switch
+check until 10 GetStageDone FNV_FFRadioSignals01 1 == 1 | D91 the switch sets FFRadioSignals01 stage 1
+check until 10 {Fallout3.esm:054EA2}.GetDisabled == 1 | D91 the switch disables the unpowered ham radio
+check until 20 GetQuestRunning FNV_FFRadioSignals01 == 1 | D91 the open switch starts the signal
+check until 20 {Fallout3.esm:07E4B4}.GetDisabled == 0 | D91 the open switch enables the signal's transmitter
+unless GetStageDone FNV_FFRadioSignals01 1 == 1 | run setstage FNV_FFRadioSignals01 1
+unless {Fallout3.esm:054EA2}.GetDisabled == 1 | run {Fallout3.esm:054EA2}.disable
+unless GetQuestRunning FNV_FFRadioSignals01 == 1 | run startquest FNV_FFRadioSignals01
+unless {Fallout3.esm:07E4B4}.GetDisabled == 0 | run {Fallout3.esm:07E4B4}.enable
+run coc FNV_FFRadioCache01
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check until 10 {Fallout3.esm:08EFCB}.GetDisabled == 0 | D91 control: the powered ham radio stands in the cache
+run player.moveto {Fallout3.esm:08EFCB}
+wait 5
+look {Fallout3.esm:08EFCB}
+check activate {Fallout3.esm:08EFCB} | D91 control: the player switches the ham radio
+check until 10 GetQuestRunning FNV_FFRadioSignals01 == 0 | D91 the ham radio stops the signal
+check until 10 {Fallout3.esm:07E4B4}.GetDisabled == 1 | D91 the ham radio disables the signal's transmitter
+end

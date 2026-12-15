@@ -1,0 +1,29 @@
+# D68 (docs/fork/fo4_found_differences.md#d68): Zeta's samurai sits to meditate.
+# Source, Zeta.esm: DLC05SamuraiScenes (01007D27) stage 10, set by the Living Quarters trigger
+# (DLC05LQSamuraiBloodBathSCRIPT), sets meditate to 1, enables DLC05SamuraiFloorSitMarkerRef (01007D26, furniture
+# DLC05SamuraiSitMarker, placed disabled), enables DLC05SamuraiRef (01003307) and moves him onto it. Its log entry
+# runs only while he is alive and cannot see the player (GetDead 0, GetLineOfSight player 0), so the stage is set
+# while the player is still in the Capital Wasteland.
+# His package DLC05SamuraiMeditate (01007D29) travels to that marker (radius 0) while DLC05Wake (0100C8AA) is 2 and
+# meditate is 1. DLC05Wake becomes 2 when his wake package DLC05SamuraiWake ends, which the case sets instead. A Travel
+# that ends at furniture uses it in Fallout 3 (docs/commentary/tes5_import_package.md#travel-to-furniture): he sits.
+case zeta_samurai_meditates
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run set FNV_DLC05Wake to 2
+check expect GetGlobalValue FNV_DLC05Wake == 2 | D68 control: the samurai is awake (DLC05Wake 2)
+check expect {Zeta.esm:01007D26}.GetDisabled == 1 | D68 control: the sit marker starts disabled
+unless GetQuestRunning FNV_DLC05SamuraiScenes == 1 | run startquest FNV_DLC05SamuraiScenes
+run setstage FNV_DLC05SamuraiScenes 10
+check until 10 GetStageDone FNV_DLC05SamuraiScenes 10 == 1 | D68 control: stage 10 is set
+check until 10 {Zeta.esm:01007D26}.GetDisabled == 0 | D68 stage 10 enables the sit marker
+check until 10 {Zeta.esm:01003307}.GetDisabled == 0 | D68 control: stage 10 enables the samurai
+run coc FNV_DLC05LivingQuarters
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check until 30 {Zeta.esm:01003307}.GetDistance {Zeta.esm:01007D26} < 150 | D68 stage 10 moves the samurai onto the marker
+check until 60 {Zeta.esm:01003307}.GetSitting == 3 | D68 the samurai sits on the marker to meditate
+end

@@ -1,0 +1,31 @@
+# D66 (docs/fork/fo4_found_differences.md#d66): Zeta's assembly alarm turns its klaxon on and off.
+# Source, Zeta.esm: DLC05Asm (01003392) stage 7 ("Alarm Goes Off") activates DLC05ASMKlaxonLightRef (0100A9FA, the
+# DLC05AlienKlaxon activator) and DLC05ASMKlaxonGlowREF (0100AD51, the DLC05KlaxonGlow light), both running
+# KlaxonLightScript, whose OnActivate sets state to 1 (flashing); the same lines enable DLC05ASMKlaxonSoundREF
+# (0100A9FC, placed disabled). Stage 19 activates both again (state back to 0) and disables the sound. Neither stage
+# has a condition.
+# D66 was the light's lost script: the stage called Activate() on None. Not read here: the light's own state
+# (KlaxonLightScript's state, myState in ours). No step reads a script property; the smallest addition would be a
+# query step on the test DLL that reads a property of a ref's script. So the case checks the alarm's stages run
+# without a Papyrus error from the stage or the light's script, with the sound ref as the control that the lines ran.
+case zeta_klaxon
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run coc FNV_DLC05RobotAssembly
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check expect {Zeta.esm:0100A9FC}.GetDisabled == 1 | D66 control: the klaxon sound starts disabled
+unless GetQuestRunning FNV_DLC05Asm == 1 | run startquest FNV_DLC05Asm
+check errors 2 FALLOUT3_QF_DLC05Asm FALLOUT3_KlaxonLightScript | D66 control: no error before the alarm
+run setstage FNV_DLC05Asm 7
+check until 10 GetStageDone FNV_DLC05Asm 7 == 1 | D66 control: stage 7, the alarm
+check until 10 {Zeta.esm:0100A9FC}.GetDisabled == 0 | D66 control: stage 7 enables the klaxon sound
+check errors 5 FALLOUT3_QF_DLC05Asm FALLOUT3_KlaxonLightScript | D66 stage 7 activates the klaxon light and glow without an error
+run setstage FNV_DLC05Asm 19
+check until 10 GetStageDone FNV_DLC05Asm 19 == 1 | D66 control: stage 19, the alarm ends
+check until 10 {Zeta.esm:0100A9FC}.GetDisabled == 1 | D66 control: stage 19 disables the klaxon sound
+check errors 5 FALLOUT3_QF_DLC05Asm FALLOUT3_KlaxonLightScript | D66 stage 19 activates the klaxon light and glow again without an error
+end

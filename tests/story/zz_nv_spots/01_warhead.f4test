@@ -1,0 +1,25 @@
+# D92 (docs/fork/fo4_found_differences.md#d92): the Laser Detonator sets off a warhead.
+# Source, LonesomeRoad.esm NVDLC04WarheadSCRIPT (on NVDLC04Warhead 01007486): each OnHitWith
+# NVDLC04WeapSonicDetonator (01007670, the Laser Detonator: automatic beam, no damage) adds a hit; at 5 it plays
+# Right, at 20 Left, and at 30 it places NVDLC04WarheadExplosion and disables itself. Hits by anything else count
+# nothing. The warhead is 0100BDF9, one of six in Ulysses' Temple (NVDLC04DivideUlyssesTemple).
+# The Laser Detonator fires Microfusion Breeder (AmmoMicroBreeder 121155) and uses none; one is carried for it.
+case warhead
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc FNV_NVDLC04DivideUlyssesTemple
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.additem {LonesomeRoad.esm:01007670} 1
+run player.additem {FalloutNV.esm:121155} 1
+run player.equipitem {LonesomeRoad.esm:01007670}
+wait 2
+check expect player.GetItemCount {LonesomeRoad.esm:01007670} >= 1 | D92 control: the player holds the Laser Detonator
+check expect {LonesomeRoad.esm:0100BDF9}.GetDisabled == 0 | D92 control: the warhead stands
+check shoot 30 {LonesomeRoad.esm:0100BDF9} {LonesomeRoad.esm:01007670} | D92 control: 30 Laser Detonator hits on the warhead
+check until 10 {LonesomeRoad.esm:0100BDF9}.GetDisabled == 1 | D92 the 30th hit sets the warhead off: it disables itself
+end
