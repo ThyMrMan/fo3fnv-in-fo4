@@ -1,0 +1,49 @@
+# D50 (fo4_found_differences.md): Off Limits and Can't Wait cells, and the trespass warnings beside them.
+# Off Limits: FalloutNV.esm CELL 125AAD ULPenthouse has RecordFlags 0x20000, owner VGundersonFaction (129259), not
+# Public. A detecting owner in an Off Limits cell raises the alarm at once, with no warning
+# (fallout_ownership_doors.md#trespassing: read in Fallout4.exe 0xd41a73; for FNV inferred from highprocess.cpp).
+# The watcher is a Gunderson Hired Hand placed there (ACHR 12925E); the player arrives while detection is off.
+# Not checked: the doors a quest keeps locked (D50's open part); no step watches an NPC's path through a door.
+case off_limits
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {FalloutNV.esm:12925E}
+wait 3
+ready 120
+check expect {FalloutNV.esm:12925E}.GetInFaction {FalloutNV.esm:129259} == 1 | D50 control: the hired hand is in VGundersonFaction, the penthouse's owner
+check expect player.IsTrespassing == 1 | D50 control: the player trespasses in the owned penthouse
+check expect {FalloutNV.esm:12925E}.IsInCombat == 0 | D50 control: no fight before he can see the player
+detection on
+check until 10 {FalloutNV.esm:12925E}.GetDetected player == 1 | D50 control: the hired hand sees the player
+check until 8 {FalloutNV.esm:12925E}.IsInCombat == 1 | D50 Off Limits: the owner's man raises the alarm at once, no warning
+end
+
+# Can't Wait: FalloutNV.esm CELL 15A822 FollowersOutpostInterior has RecordFlags 0x80000 and is Public (DATA 0x20), so a
+# refusal there is the flag, not trespassing. Control: Gibson's Shack (0E5745), an unowned interior with no flag,
+# opens the wait menu. FO4's Wait key is T. Settings: a trespasser is warned every fAITrespassWarningTimer 10 s
+# (FalloutNV.exe default; FO4 5), twice (iGuardWarnings, fallback 2; Fallout4.esm 0): fo4_combat_feel.md#carried-settings.
+case cant_wait
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect getgs fAITrespassWarningTimer == 10 | D50 a trespasser is warned every 10 s (FO4 5)
+check expect getgs iTrespassWarnings == 2 | D50 two warnings before the alarm (FO4 0)
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+press T
+check menu 5 SleepWaitMenu | D50 control: Gibson's Shack opens the wait menu
+close 10 SleepWaitMenu
+closed 10 SleepWaitMenu
+run coc FNV_FollowersOutpostInterior
+wait 2
+ready 120
+check expect player.IsTrespassing == 0 | D50 control: the Followers Outpost is public, so nobody refuses the wait for trespassing
+press T
+wait 3
+check closed 1 SleepWaitMenu | D50 Can't Wait: the Followers Outpost refuses the wait menu
+end

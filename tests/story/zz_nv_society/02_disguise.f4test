@@ -1,0 +1,27 @@
+# D34 (fo4_found_differences.md): a sniffer who sees through a disguise raises the alarm for its faction. FalloutNV.esm:
+# NCR Trooper Fatigues (ARMO 10D2CD, in FactionGearNVNCR) carry the outfit script (SCPT 12B03C), whose OnEquip starts
+# DisguiseFactionPulseQuest (1411A8); its spell DisguiseFactionPulseActorEffect (1413D1) touches whoever is near the
+# player. The MPs in the NCR Embassy (2ENCREmbassy01) carry NCRSnifferScript (SCPT 126775): "begin OnStartCombat
+# Player / if GetQR DisguiseFactionPulseQuest == 1 && IsSpellTarget DisguiseFactionPulseActorEffect == 1 /
+# sendAssaultAlarm Player NCRFactionNV". So NCRFactionNV (0A46E7) turns on the player and its members join, not only
+# the sniffer (fallout_disguises.md). Nothing makes a new player NCR's enemy, so the MP is set on the player.
+case sniffer_alarm
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {FalloutNV.esm:10D2CD} 1
+run player.moveto {FalloutNV.esm:116839}
+wait 3
+ready 120
+settle 5
+run player.equipitem {FalloutNV.esm:10D2CD}
+check until 15 GetQuestRunning {FalloutNV.esm:1411A8} == 1 | D34 control: the fatigues start the disguise pulse quest
+check until 15 {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} == 1 | D34 control: the pulse touches the MP
+check expect GetPCEnemyofFaction {FalloutNV.esm:0A46E7} == 0 | D34 control: NCR is not the player's enemy yet
+check expect {FalloutNV.esm:11683C}.IsInCombat == 0 | D34 control: the other MP is not fighting yet
+run {FalloutNV.esm:116839}.startcombat player
+check until 10 {FalloutNV.esm:116839}.IsInCombat == 1 | D34 control: the sniffer fights the player
+check until 10 GetPCEnemyofFaction {FalloutNV.esm:0A46E7} == 1 | D34 the sniffer's alarm turns NCRFactionNV on the player
+check until 10 {FalloutNV.esm:11683C}.IsInCombat == 1 | D34 another MP joins the fight
+end

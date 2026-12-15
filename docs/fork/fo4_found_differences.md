@@ -1344,7 +1344,11 @@ sneak multiplier is 2 ([sneak attacks](fo4_pipeline.md#sneak-attacks))
 **Issue:** [#31](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/31)
 
 **Case:** code (the mechanics session's karma and reputation page, read against
-our scripts)
+our scripts). Story cases (not yet run): `zz_fo3_society/01_karma` and
+`zz_nv_society/01_karma_reputation`: RewardKarma stops at ±1000 in both games;
+AddReputation takes only 1–5 (3 bumps 4), caps at the maximum, SetReputation
+stores past it (Goodsprings, maximum 15). The HUD lines and sounds are not
+checked: no step reads them
 
 **What differs:** Karma changes are silent: no "You've gained Karma!" line,
 icon or sound. `TES4Polyfill.ModKarma` has no clamp, so RewardKarma can push
@@ -1502,7 +1506,9 @@ export first
 
 **Issue:** [#35](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/35)
 
-**Case:** none yet (New Vegas: equip NCR armor near an NCR sniffer, one of 184)
+**Case:** `zz_nv_society/02_disguise` (not yet run): NCR Trooper Fatigues in the
+NCR Embassy start the pulse, which touches an MP (a sniffer); the MP set on the
+player must turn NCRFactionNV hostile and bring another MP into the fight
 
 **What differs:** FNV disguises are content, not engine, and all of it converts
 (armor scripts, the pulse quest, `setally`). One gap: a sniffer's
@@ -1658,7 +1664,11 @@ partial chances can't be written (an earlier "scale CSCV" lever was wrong)
 
 **Issue:** [#39](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/39)
 
-**Case:** none yet (FO3: workbench without parts, repair at low Repair)
+**Case:** `zz_fo3_society/03_workbench` (not yet run): Craterside Supply's
+workbench, a Dart Gun without its gland, must show all four counts in its
+failure message (the new `box` step), then make one gun from one of each part.
+Not checked: the repair cap (a wiki source only) and the Weapons Created stat
+(no step reads a misc stat)
 
 **What differs:** `ShowMessage` keeps two numbers: messages with three or more
 `%` slots (13 SCPT calls, e.g. FO3's workbench "you need X, Y, Z and N caps")
@@ -2052,7 +2062,12 @@ Doors from the CREA flag
 **Issue:** [#51](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/51)
 
 **Case:** story runs: an NPC walking through a door its quest keeps locked;
-sleeping or waiting in an Off Limits cell
+sleeping or waiting in an Off Limits cell. Story cases (not yet run):
+`zz_fo3_society/02_off_limits` and `zz_nv_society/03_off_limits`: an owner
+moved in beside the player in Andale's basement and the Ultra-Luxe penthouse
+must fight within 8 s of seeing them; T must open no wait menu in the Republic
+of Dave's Capitol and the Followers Outpost (controls: an unflagged interior
+opens it); the two trespass settings. The quest-locked doors are not checked
 
 **What differs:** Off Limits and Can't Wait are dropped: `records.pack_cell`
 writes record flags 0 (FNV 1 + 9 cells, FO3 3 + 6). Cell Required Rank (XRNK)
@@ -2767,7 +2782,14 @@ among [D17](#d17)'s open groups
 
 **Issue:** [#71](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/71)
 
-**Case:** none yet (a fight with talking NPCs; a town square, both games)
+**Case:** `zz_fo3_society/04_chatter` and `zz_nv_society/04_chatter` (not yet
+run), a measurement with the [`talking`](fo4_story_tests.md#talking) step: lines
+begun a minute by three or four people in Moriarty's Saloon and the Prospector
+Saloon over 180 s, and by Lucas Simms or Sunny Smiles attacking a player who
+never strikes back over 60 s. Each is checked against twice a rate made from the
+source's timers (town 2.3 a person a minute, fight 3.4), a model until the TTW
+and New Vegas recordings of the same files (`ttw_chatter`, `fnv_chatter`) give
+the source's own count
 
 **What differs:** NPCs talk far more. Combat barks: Fallout4.esm sets
 fCombatSpeakAttackChance 0.6 and fCombatSpeakHitChance 0.3, FalloutNV.esm and

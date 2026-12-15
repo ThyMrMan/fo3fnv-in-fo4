@@ -1,0 +1,52 @@
+# D71 (fo4_found_differences.md, still open): a measurement. `talking` counts the lines people begin (each rise of
+# IsTalking) and prints them; the check compares with a rate made from Fallout3.esm's own timers, with a tolerance of
+# twice that rate. Each threshold is a model: the TTW recording of this file (queue job ttw_chatter, the recorder's
+# `talk` lines over the same waits) is the source game's measured answer. Timers: fallout_dialogue_start.md.
+#
+# Town: Moriarty's Saloon, Gob (003B3D), Moriarty (003B3C) and Nova (003B3F); the customers start disabled. The player
+# stands upstairs on the rental bed (076762), about 590 units from where they are placed, beyond greeting range.
+# Source a person a minute: idle chatter every fIdleChatterCommentTimer 15 .. Max 60 s (mean 37.5 s: 1.6 lines), and
+# a chat begun at fAISocialchanceForConversationInterior 25 % every fAISocialTimerForConversationsMin/Max 30 .. 60 s
+# (mean 45 s: 0.33 a minute), a line as starter and one as partner (0.67): 2.3 lines. Three people, twice: 13.8.
+case chatter_town
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc FNV_MegatonMoriartysSaloon
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:076762}
+wait 2
+ready 120
+settle 10
+check talking 180 {Fallout3.esm:003B3D} {Fallout3.esm:003B3C} {Fallout3.esm:003B3F} <= 13.8 | D71 lines a minute in Moriarty's Saloon, three people
+end
+
+# Fight: Lucas Simms (003B46) attacks the player, who never strikes back, so he says no Hit lines; his first 10 s
+# (the detection and combat-start lines) are left out. Source: an attack bark at most every
+# fCombatDialogueAttackMinElapsedTime 5 .. MaxElapsedTime 30 s (mean 17.5 s: 3.4 a minute) at fCombatSpeakAttackChance
+# 0.01, a chance whose reader was found in neither exe (fo4_combat_feel.md#hit-barks), so 3.4 is the most. Twice: 6.9.
+case chatter_fight
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {Fallout3.esm:003B46}
+wait 3
+ready 120
+run {Fallout3.esm:003B46}.startcombat player
+check until 10 {Fallout3.esm:003B46}.IsInCombat == 1 | D71 control: Lucas Simms fights the player
+wait 10
+check talking 60 {Fallout3.esm:003B46} <= 6.9 | D71 Lucas Simms' lines a minute while attacking
+end

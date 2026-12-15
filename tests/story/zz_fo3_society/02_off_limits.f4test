@@ -1,0 +1,64 @@
+# D50 (fo4_found_differences.md): Off Limits and Can't Wait cells, and the trespass warnings beside them.
+# Off Limits: Fallout3.esm CELL 02DC03 AndaleTheSmithsBasement has RecordFlags 0x20000, owner AndaleResidentFaction
+# (01A32E), not Public. A detecting owner in an Off Limits cell raises the alarm at once, with no warning
+# (fallout_ownership_doors.md#trespassing: read in Fallout4.exe 0xd41a73; for FNV inferred from highprocess.cpp).
+# Jack Smith (02DCA3) is moved in beside the player while detection is off, so the clock starts when he can see.
+# Not checked: the doors a quest keeps locked (D50's open part: an unowned locked door is open to every NPC's path,
+# and FO4 has no Lock-door package flag); no step watches an NPC's path through a door.
+case off_limits
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+detection off
+run player.moveto {Fallout3.esm:02EDAF}
+wait 3
+ready 120
+run {Fallout3.esm:02DCA3}.moveto player
+wait 3
+check expect {Fallout3.esm:02DCA3}.GetInFaction {Fallout3.esm:01A32E} == 1 | D50 control: Jack Smith is in AndaleResidentFaction, the basement's owner
+check expect player.IsTrespassing == 1 | D50 control: the player trespasses in the owned basement
+check expect {Fallout3.esm:02DCA3}.IsInCombat == 0 | D50 control: no fight before he can see the player
+detection on
+check until 10 {Fallout3.esm:02DCA3}.GetDetected player == 1 | D50 control: Jack Smith sees the player
+check until 8 {Fallout3.esm:02DCA3}.IsInCombat == 1 | D50 Off Limits: the owner raises the alarm at once, no warning
+end
+
+# Can't Wait: Fallout3.esm CELL 02B0E1 RepDaveCapitol has RecordFlags 0x80000 and is Public (DATA 0x20), so a refusal
+# there is the flag, not trespassing. Control: Boats and Bait (054DA0), an unowned interior with no flag, opens the
+# wait menu. FO4's Wait key is T. Settings: a trespasser is warned every fAITrespassWarningTimer 10 s (Fallout3.exe
+# default, 0x872ad0; FO4 5), twice (FNV's iGuardWarnings, fallback 2; Fallout4.esm 0): fo4_combat_feel.md#carried-settings.
+case cant_wait
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+check expect getgs fAITrespassWarningTimer == 10 | D50 a trespasser is warned every 10 s (FO4 5)
+check expect getgs iTrespassWarnings == 2 | D50 two warnings before the alarm (FO4 0)
+run coc FNV_zBoatsAndBait
+wait 2
+ready 120
+press T
+check menu 5 SleepWaitMenu | D50 control: Boats and Bait opens the wait menu
+close 10 SleepWaitMenu
+closed 10 SleepWaitMenu
+run coc FNV_RepDaveCapitol
+wait 2
+ready 120
+check expect player.IsTrespassing == 0 | D50 control: the Capitol is public, so nobody refuses the wait for trespassing
+press T
+wait 3
+check closed 1 SleepWaitMenu | D50 Can't Wait: the Republic of Dave's Capitol refuses the wait menu
+end

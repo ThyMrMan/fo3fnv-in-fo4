@@ -1,0 +1,52 @@
+# D30 (fo4_found_differences.md): karma and reputation changes as New Vegas makes them
+# (fallout_karma_reputation.md). Karma: every change, RewardKarma included, kept within -1000..1000
+# (FalloutNV.exe 0x94fd30); the converted RewardKarma calls FNV_Standings' F3NV_FalloutStandings.ModKarma.
+# Not checked: the karma and reputation HUD lines and sounds, and that SetReputation shows none; no step reads a HUD
+# notification or a sound.
+case karma_clamp
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | D30 control: karma set to 0
+run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" 25
+check until 10 GetGlobalValue TES4Karma == 25 | D30 control: RewardKarma 25 inside the range moves karma by 25
+run set TES4Karma to 990
+run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" 50
+check until 10 GetGlobalValue TES4Karma == 1000 | D30 RewardKarma 50 at 990 stops at 1000
+run set TES4Karma to -990
+run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" -50
+check until 10 GetGlobalValue TES4Karma == -1000 | D30 RewardKarma -50 at -990 stops at -1000
+run set TES4Karma to 0
+end
+
+# Reputation, Goodsprings (REPU 104C22, maximum 15): AddReputation takes only 1-5, bumping 1, 2, 4, 7 or 12 points, any
+# other value doing nothing, and caps at the maximum (FalloutNV.exe 0x615c90); SetReputation stores the value raw,
+# unclamped (0x615580). The converted commands call TES4_Reputation.Add and Set with the reputation's form list, which
+# keeps the REPU's id; fame is kind 1, its points the global TES4RepFame_RepNVGoodsprings. A title change shows a
+# box, which `settle` takes.
+case reputation
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect GetGlobalValue TES4RepMax_RepNVGoodsprings == 15 | D30 control: Goodsprings' maximum is FNV's 15
+run set TES4RepFame_RepNVGoodsprings to 0
+run cgf "TES4_Reputation.Add" {FalloutNV.esm:104C22} 1 1
+settle 5
+check until 10 GetGlobalValue TES4RepFame_RepNVGoodsprings == 1 | D30 control: AddReputation 1 gives 1 fame
+run cgf "TES4_Reputation.Add" {FalloutNV.esm:104C22} 1 10
+settle 5
+check expect GetGlobalValue TES4RepFame_RepNVGoodsprings == 1 | D30 AddReputation 10 does nothing
+run cgf "TES4_Reputation.Add" {FalloutNV.esm:104C22} 1 3
+settle 5
+check until 10 GetGlobalValue TES4RepFame_RepNVGoodsprings == 5 | D30 AddReputation 3 bumps 4 points
+run cgf "TES4_Reputation.Add" {FalloutNV.esm:104C22} 1 5
+settle 5
+check until 10 GetGlobalValue TES4RepFame_RepNVGoodsprings == 15 | D30 AddReputation 5 (12 points) stops at the maximum 15
+run cgf "TES4_Reputation.Set" {FalloutNV.esm:104C22} 1 40
+settle 5
+check until 10 GetGlobalValue TES4RepFame_RepNVGoodsprings == 40 | D30 SetReputation 40 stores 40, past the maximum
+run cgf "TES4_Reputation.Set" {FalloutNV.esm:104C22} 1 0
+end
