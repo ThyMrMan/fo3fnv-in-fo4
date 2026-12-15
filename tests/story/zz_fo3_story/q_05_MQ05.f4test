@@ -206,21 +206,30 @@ unless GetStageDone FNV_MQ05 90 == 1 | check until 10 GetStageDone FNV_MQ05 90 =
 unless GetStageDone FNV_MQ05 90 == 1 | run setstage FNV_MQ05 90
 check until 10 GetStageDone FNV_MQ05 90 == 1 | FNV_MQ05 stage 90
 check errors | FNV_MQ05 stage 90
-# stage 100 route talk: info 0001DCB9
-# stage 100 else talk: info 0001DCBA
-# stage 100 else talk: info 0001DCB8
+# stage 100 route talk: info 0001DCB7
+# stage 100 else talk: info 0001E0D6
+# stage 100 else talk: info 0001E0D4
 unless GetStageDone FNV_MQ05 100 == 1 | unless GetStage FNV_MQ05 >= 90 | check run setstage FNV_MQ05 90 | FNV_MQ05 stage 100: the route
-unless GetStageDone FNV_MQ05 100 == 1 | check until 10 GetGlobalValue TES4QVar_MQ05_GarzaSit == 100 | FNV_MQ05 stage 100: the route
-unless GetStageDone FNV_MQ05 100 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit == 100 | check run setpqv FNV_MQ05 GarzaSit 100 | FNV_MQ05 stage 100: the route
-unless GetStageDone FNV_MQ05 100 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit == 100 | check run set TES4QVar_MQ05_GarzaSit to 100 | FNV_MQ05 stage 100: the route
-unless GetStageDone FNV_MQ05 100 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 100 == 1 | check wait 5 | FNV_MQ05 stage 100: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 100 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 100 == 1 | check talk 30 {Fallout3.esm:00019FC5} Doctor Li | FNV_MQ05 stage 100: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 100 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 100 == 1 | check steer 20 {Fallout3.esm:00019FC5} I'm sorry, but it's for the good of everyone. Now let's go. || No reason to hang around now, is there? Move it. >> I know my father came to see you. I need to know where he is right now. || I'm looking for my father. I know he was here. || I've heard my father's notes. Did he come back here? || Wait... How do you know who I am? Have we met? || You know my father? Have you seen him? || Where's my father? Tell me now! || Why would we stop now? || Stop here? Are you crazy? || Excuse me? || Where to now? || What the hell just happened? || I'm not leaving my father in there! || I told you I'd find him. || You seem very happy. Is there anything I should know? || He's not at the lab. He left to go find something called a G.E.C.K. || His notes referenced someone named Dr. Braun. What can you tell me about him? || His notes said something about Vault 112. Do you know where it is? || What can I do to help? || We don't have time for this shit. Let's go! || You're right. What do you need me to do? || You're not in charge here. || What's up ahead? You seem nervous. || You have a plan? || What do you mean, "If we can make it"? || Let's get moving. Follow me. || Wait here. I'll scout ahead. || I don't have any meds on me, but what if we gave him some Buffout? || Maybe we should just leave him behind. He's slowing us down. || Here, take some Stimpaks. That should get him through. || Forget it. I've got nothing. || How do we get out of here? || Lead the way. Let's not waste any time. | FNV_MQ05 stage 100: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 100 == 1 | check heard 60 Doctor Li 0001DCB9,0001DCBA,0001DCB8 | FNV_MQ05 stage 100: talk 1 with Doctor Li
-unless GetStageDone FNV_MQ05 100 == 1 | check bye | FNV_MQ05 stage 100: talk 1 with Doctor Li
+unless GetStageDone FNV_MQ05 100 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit >= 1 | check run setpqv FNV_MQ05 GarzaSit 1 | FNV_MQ05 stage 100: the route
+unless GetStageDone FNV_MQ05 100 == 1 | unless GetGlobalValue TES4QVar_MQ05_GarzaSit >= 1 | check run set TES4QVar_MQ05_GarzaSit to 1 | FNV_MQ05 stage 100: the route
+unless GetStageDone FNV_MQ05 100 == 1 | unless player.GetItemCount {Fallout3.esm:00015163} >= 3 | check run player.additem {Fallout3.esm:00015163} 3 | FNV_MQ05 stage 100: the route
+unless GetStageDone FNV_MQ05 100 == 1 | check run player.setav TES4Speech 100 | FNV_MQ05 stage 100: the route
+unless GetStageDone FNV_MQ05 100 == 1 | check run player.moveto {Fallout3.esm:0001E764} | FNV_MQ05 stage 100: talk 1 with Garza
+unless GetStageDone FNV_MQ05 100 == 1 | check wait 5 | FNV_MQ05 stage 100: talk 1 with Garza
+unless GetStageDone FNV_MQ05 100 == 1 | check look {Fallout3.esm:0001E764} | FNV_MQ05 stage 100: talk 1 with Garza
+unless GetStageDone FNV_MQ05 100 == 1 | check talk 30 {Fallout3.esm:0001E764} Garza | FNV_MQ05 stage 100: talk 1 with Garza
+unless GetStageDone FNV_MQ05 100 == 1 | check look {Fallout3.esm:0001E764} | FNV_MQ05 stage 100: talk 1 with Garza
+unless GetStageDone FNV_MQ05 100 == 1 | check steer 20 {Fallout3.esm:0001E764} You're only going to slow us down. Maybe you should stay behind. >> Hey. Is there anything I can do to help? || Anything I should know about this place? || Do you think Project Purity will ever work again? || What's your story? || Can you help get us through this? || Sorry, I guess there isn't anything I can do right now. || I have some Stimpaks here. || Can I ask you about Rivet City's history? || What do you do around here? || Really? You sure don't look like a scientist. | FNV_MQ05 stage 100: talk 1 with Garza
+unless GetStageDone FNV_MQ05 100 == 1 | check heard 60 Garza 0001DCB7 | FNV_MQ05 stage 100: talk 1 with Garza
+unless GetStageDone FNV_MQ05 100 == 1 | check bye | FNV_MQ05 stage 100: talk 1 with Garza
+unless GetStageDone FNV_MQ05 100 == 1 | check run player.moveto {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 2 with Doctor Li
+unless GetStageDone FNV_MQ05 100 == 1 | check wait 5 | FNV_MQ05 stage 100: talk 2 with Doctor Li
+unless GetStageDone FNV_MQ05 100 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 2 with Doctor Li
+unless GetStageDone FNV_MQ05 100 == 1 | check talk 30 {Fallout3.esm:00019FC5} Doctor Li | FNV_MQ05 stage 100: talk 2 with Doctor Li
+unless GetStageDone FNV_MQ05 100 == 1 | check look {Fallout3.esm:00019FC5} | FNV_MQ05 stage 100: talk 2 with Doctor Li
+unless GetStageDone FNV_MQ05 100 == 1 | check steer 20 {Fallout3.esm:00019FC5} I don't have any meds on me, but what if we gave him some Buffout? || Maybe we should just leave him behind. He's slowing us down. >> What can I do to help? || We don't have time for this shit. Let's go! || Stop here? Are you crazy? || Why would we stop now? || I know my father came to see you. I need to know where he is right now. || I'm looking for my father. I know he was here. || I've heard my father's notes. Did he come back here? || Wait... How do you know who I am? Have we met? || You know my father? Have you seen him? || Where's my father? Tell me now! || Excuse me? || Where to now? || What the hell just happened? || I'm not leaving my father in there! || I told you I'd find him. || You seem very happy. Is there anything I should know? || He's not at the lab. He left to go find something called a G.E.C.K. || His notes referenced someone named Dr. Braun. What can you tell me about him? || His notes said something about Vault 112. Do you know where it is? || You're right. What do you need me to do? || You're not in charge here. || What's up ahead? You seem nervous. || You have a plan? || What do you mean, "If we can make it"? || Let's get moving. Follow me. || Wait here. I'll scout ahead. || I'm sorry, but it's for the good of everyone. Now let's go. || No reason to hang around now, is there? Move it. || Here, take some Stimpaks. That should get him through. || Forget it. I've got nothing. || How do we get out of here? || Lead the way. Let's not waste any time. | FNV_MQ05 stage 100: talk 2 with Doctor Li
+unless GetStageDone FNV_MQ05 100 == 1 | check heard 60 Doctor Li 0001E0D6,0001E0D4 | FNV_MQ05 stage 100: talk 2 with Doctor Li
+unless GetStageDone FNV_MQ05 100 == 1 | check bye | FNV_MQ05 stage 100: talk 2 with Doctor Li
 unless GetStageDone FNV_MQ05 100 == 1 | check until 10 GetStageDone FNV_MQ05 100 == 1 | FNV_MQ05 stage 100: the route
 unless GetStageDone FNV_MQ05 100 == 1 | run setstage FNV_MQ05 100
 check until 10 GetStageDone FNV_MQ05 100 == 1 | FNV_MQ05 stage 100

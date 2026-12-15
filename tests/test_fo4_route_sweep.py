@@ -442,6 +442,19 @@ def test_a_talks_need_is_never_met_by_a_kill():
     assert any(step.endswith('run set TES4QVar_Q_BrickDead to 1') for step in steps)
 
 
+def test_lines_whose_needs_only_the_console_sets_are_tried_last():
+    """MQ05 100: three replies want GarzaSit 100, which only Garza's death sets; the one needing nothing goes first.
+    See: docs/fork/fo4_test_layers_plan.md#playable-first
+    """
+    garza = {'kind': 'object script', 'script': 'GarzaScript', 'live': True,
+             'route': {'step': 'kill', 'refs': ['00000071']}}
+    killed = [dict(TALK, info='0000000%d' % n, live=True,
+                   route=dict(TALK['route'], needs=[{'need': 'variable Q GarzaSit 100', 'by': [garza]}]))
+              for n in (1, 2, 3)]
+    plain = dict(TALK, info='00000009', live=True)
+    assert S.candidates(quest({}), killed + [plain], set()) == [('talk', plain)] + [('talk', s) for s in killed[:2]]
+
+
 def test_a_variable_two_lines_want_apart_is_set_for_the_first():
     """MS16 190's lines want AmataKilled 0, then 1: only 0 is set."""
     lines = [dict(TALK, live=True, route=dict(TALK['route'], needs=[{'need': 'variable Q AmataKilled %d' % n,

@@ -94,9 +94,9 @@ unless GetStageDone FNV_MS06 25 == 1 | check until 10 GetStageDone FNV_MS06 25 =
 unless GetStageDone FNV_MS06 25 == 1 | run setstage FNV_MS06 25
 check until 10 GetStageDone FNV_MS06 25 == 1 | FNV_MS06 stage 25
 check errors | FNV_MS06 stage 25
-# stage 30 route talk: info 0002DD00
-# stage 30 else talk: info 00028ECF
-# stage 30 else talk: info 0005CBC1
+# stage 30 route talk: info 0005CBC1
+# stage 30 else talk: info 0005CBBB
+# stage 30 else talk: info 0002DD00
 unless GetStageDone FNV_MS06 30 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | FNV_MS06 stage 30: the route
 unless GetStageDone FNV_MS06 30 == 1 | unless GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | check run setpqv FNV_MS06 SlaversDead 99 | FNV_MS06 stage 30: the route
 unless GetStageDone FNV_MS06 30 == 1 | unless GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | check run set TES4QVar_MS06_SlaversDead to 99 | FNV_MS06 stage 30: the route
@@ -105,16 +105,16 @@ unless GetStageDone FNV_MS06 30 == 1 | check wait 5 | FNV_MS06 stage 30: talk 1 
 unless GetStageDone FNV_MS06 30 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
 unless GetStageDone FNV_MS06 30 == 1 | check talk 30 {Fallout3.esm:000239DD} Hannibal Hamlin | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
 unless GetStageDone FNV_MS06 30 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
-unless GetStageDone FNV_MS06 30 == 1 | check steer 20 {Fallout3.esm:000239DD} The Slavers are too tough. You haven't got a chance. || - | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
-unless GetStageDone FNV_MS06 30 == 1 | check heard 60 Hannibal Hamlin 0002DD00,00028ECF,0005CBC1 | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 30 == 1 | check steer 20 {Fallout3.esm:000239DD} The Slavers are too tough. You haven't got a chance. || You're going to let a bunch of Slavers scare you? Attack them! || - | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 30 == 1 | check heard 60 Hannibal Hamlin 0005CBC1,0005CBBB,0002DD00 | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
 unless GetStageDone FNV_MS06 30 == 1 | check bye | FNV_MS06 stage 30: talk 1 with Hannibal Hamlin
 unless GetStageDone FNV_MS06 30 == 1 | check until 10 GetStageDone FNV_MS06 30 == 1 | FNV_MS06 stage 30: the route
 unless GetStageDone FNV_MS06 30 == 1 | run setstage FNV_MS06 30
 check until 10 GetStageDone FNV_MS06 30 == 1 | FNV_MS06 stage 30
 check errors | FNV_MS06 stage 30
 # stage 50 route talk: info 00028EC0
-# stage 50 else talk: info 0002DD01
 # stage 50 else talk: info 0005CBB7
+# stage 50 else talk: info 0002DD01
 unless GetStageDone FNV_MS06 50 == 1 | unless GetGlobalValue TES4QVar_MS06_FindHannibal >= 1 | check run setpqv FNV_MS06 FindHannibal 1 | FNV_MS06 stage 50: the route
 unless GetStageDone FNV_MS06 50 == 1 | unless GetGlobalValue TES4QVar_MS06_FindHannibal >= 1 | check run set TES4QVar_MS06_FindHannibal to 1 | FNV_MS06 stage 50: the route
 unless GetStageDone FNV_MS06 50 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | FNV_MS06 stage 50: the route
@@ -125,14 +125,25 @@ unless GetStageDone FNV_MS06 50 == 1 | check wait 5 | FNV_MS06 stage 50: talk 1 
 unless GetStageDone FNV_MS06 50 == 1 | check look {Fallout3.esm:00027FBA} | FNV_MS06 stage 50: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 50 == 1 | check talk 30 {Fallout3.esm:00027FBA} Leroy Walker | FNV_MS06 stage 50: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 50 == 1 | check look {Fallout3.esm:00027FBA} | FNV_MS06 stage 50: talk 1 with Leroy Walker
-unless GetStageDone FNV_MS06 50 == 1 | check steer 20 {Fallout3.esm:00027FBA} Who are you guys? || Hannibal Hamlin is dead. || Looks to me like you're getting ready for war. What are you really doing here? >> Nope. Not really. I think I'll just be on my way. || Maybe. How much is it worth to find these slaves for you? || If I had, I wouldn't tell you. || It's a deal. || Not for that price. I want more. || No way. I need a lot more than that. || You're kidding, right? It's worth twice that. || That price is an insult. You can do better. || In your dreams. It's worth twice that. || You'll have to do better than that. || Not enough. Make me a better offer. || For Lincoln's own hat? Come on. You can do better than that. || This poster is worth more than that. || That price is an insult. You'll have to do better than that. || You can do better than that. This is the Gettysburg Address we're talking about. || Okay. Where is this ruin? || What is this place? || They're up north, near Old Olney. || I'd rather keep it. || I've found Hannibal Hamlin. || If I find them, you'll be the first to know. || Actually, I already know he's up north, near Old Olney. || How about I just kill them all? || Never heard of him. If I find anything, though, I'll be sure to show it to you. || So if I find anything like that, you might buy it from me? || Why are you so interested in Lincoln artifacts? || I ought to kill you for treating people like this. In fact, I think I will. || Um... I seem to be a bit short. But I promise I'll have it by next week. || That's too much. I think I'll pass. || I'm not going to go out of my way to find these slaves for you. || Go get them yourself, then. || How much will you pay for this poster of the Lincoln Memorial? || Are you interested in buying a recording of Lincoln's voice? || Would you like to make an offer on Lincoln's Rifle? || Are you interested in Lincoln's hat? || How much for this war poster? || I have a collection of pennies with Lincoln's face on them. || I found Lincoln's diary. || I've got a wanted poster for Lincoln's assassin. || What will you give me for this toy of Lincoln? || I have a copy of the Emancipation Proclamation to sell. || Are you interested in buying the Gettysburg Address? || I haven't seen any slaves recently. || Not around here, but there is a group of them up north near Old Olney. || Never heard of it. Is it a ruin around here? || How about I buy all the Temple of the Union slaves from you? || I've got no beef with you. Let me go and I won't say a word. || So I'm a prisoner? I don't think so! || I've got a lot going on right now. Maybe later. | FNV_MS06 stage 50: talk 1 with Leroy Walker
-unless GetStageDone FNV_MS06 50 == 1 | check heard 60 Leroy Walker 00028EC0,0002DD01,0005CBB7 | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check steer 20 {Fallout3.esm:00027FBA} Who are you guys? || Looks to me like you're getting ready for war. What are you really doing here? || Hannibal Hamlin is dead. >> Nope. Not really. I think I'll just be on my way. || Maybe. How much is it worth to find these slaves for you? || If I had, I wouldn't tell you. || It's a deal. || Not for that price. I want more. || No way. I need a lot more than that. || You're kidding, right? It's worth twice that. || That price is an insult. You can do better. || In your dreams. It's worth twice that. || You'll have to do better than that. || Not enough. Make me a better offer. || For Lincoln's own hat? Come on. You can do better than that. || This poster is worth more than that. || That price is an insult. You'll have to do better than that. || You can do better than that. This is the Gettysburg Address we're talking about. || Okay. Where is this ruin? || What is this place? || They're up north, near Old Olney. || I'd rather keep it. || I've found Hannibal Hamlin. || If I find them, you'll be the first to know. || Actually, I already know he's up north, near Old Olney. || How about I just kill them all? || Never heard of him. If I find anything, though, I'll be sure to show it to you. || So if I find anything like that, you might buy it from me? || Why are you so interested in Lincoln artifacts? || I ought to kill you for treating people like this. In fact, I think I will. || Um... I seem to be a bit short. But I promise I'll have it by next week. || That's too much. I think I'll pass. || I'm not going to go out of my way to find these slaves for you. || Go get them yourself, then. || How much will you pay for this poster of the Lincoln Memorial? || Are you interested in buying a recording of Lincoln's voice? || Would you like to make an offer on Lincoln's Rifle? || Are you interested in Lincoln's hat? || How much for this war poster? || I have a collection of pennies with Lincoln's face on them. || I found Lincoln's diary. || I've got a wanted poster for Lincoln's assassin. || What will you give me for this toy of Lincoln? || I have a copy of the Emancipation Proclamation to sell. || Are you interested in buying the Gettysburg Address? || I haven't seen any slaves recently. || Not around here, but there is a group of them up north near Old Olney. || Never heard of it. Is it a ruin around here? || How about I buy all the Temple of the Union slaves from you? || I've got no beef with you. Let me go and I won't say a word. || So I'm a prisoner? I don't think so! || I've got a lot going on right now. Maybe later. | FNV_MS06 stage 50: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 50 == 1 | check heard 60 Leroy Walker 00028EC0,0005CBB7,0002DD01 | FNV_MS06 stage 50: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 50 == 1 | check bye | FNV_MS06 stage 50: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 50 == 1 | check until 10 GetStageDone FNV_MS06 50 == 1 | FNV_MS06 stage 50: the route
 unless GetStageDone FNV_MS06 50 == 1 | run setstage FNV_MS06 50
 check until 10 GetStageDone FNV_MS06 50 == 1 | FNV_MS06 stage 50
 check errors | FNV_MS06 stage 50
-# stage 100 route wait: info 0002DD00
+# stage 100 route talk: info 0002DD00
+# stage 100 else talk: info 00028ECF
+unless GetStageDone FNV_MS06 100 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | FNV_MS06 stage 100: the route
+unless GetStageDone FNV_MS06 100 == 1 | unless GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | check run setpqv FNV_MS06 SlaversDead 99 | FNV_MS06 stage 100: the route
+unless GetStageDone FNV_MS06 100 == 1 | unless GetGlobalValue TES4QVar_MS06_SlaversDead == 99 | check run set TES4QVar_MS06_SlaversDead to 99 | FNV_MS06 stage 100: the route
+unless GetStageDone FNV_MS06 100 == 1 | check run player.moveto {Fallout3.esm:000239DD} | FNV_MS06 stage 100: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 100 == 1 | check wait 5 | FNV_MS06 stage 100: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 100 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 100: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 100 == 1 | check talk 30 {Fallout3.esm:000239DD} Hannibal Hamlin | FNV_MS06 stage 100: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 100 == 1 | check look {Fallout3.esm:000239DD} | FNV_MS06 stage 100: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 100 == 1 | check heard 60 Hannibal Hamlin 0002DD00,00028ECF | FNV_MS06 stage 100: talk 1 with Hannibal Hamlin
+unless GetStageDone FNV_MS06 100 == 1 | check bye | FNV_MS06 stage 100: talk 1 with Hannibal Hamlin
 unless GetStageDone FNV_MS06 100 == 1 | check until 10 GetStageDone FNV_MS06 100 == 1 | FNV_MS06 stage 100: the route
 unless GetStageDone FNV_MS06 100 == 1 | run setstage FNV_MS06 100
 check until 10 GetStageDone FNV_MS06 100 == 1 | FNV_MS06 stage 100
@@ -153,24 +164,21 @@ run setstage FNV_MS06 25
 run setstage FNV_MS06 30
 run setstage FNV_MS06 50
 check errors | FNV_MS06 stages set again
-# stage 110 route talk: info 0002418D
+# stage 110 route talk: info 000BC2E3
+# stage 110 else talk: info 0002418D
 # stage 110 else talk: info 0002A7DF
-# stage 110 else talk: info 0002DD01
 unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_FindHannibal >= 1 | check run setpqv FNV_MS06 FindHannibal 1 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_FindHannibal >= 1 | check run set TES4QVar_MS06_FindHannibal to 1 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_TempleBetrayed == 3 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_TempleBetrayed == 3 | check run setpqv FNV_MS06 TempleBetrayed 3 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_TempleBetrayed == 3 | check run set TES4QVar_MS06_TempleBetrayed to 3 | FNV_MS06 stage 110: the route
-unless GetStageDone FNV_MS06 110 == 1 | check until 10 GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | FNV_MS06 stage 110: the route
-unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | check run setpqv FNV_MS06 WalkerTrust 0 | FNV_MS06 stage 110: the route
-unless GetStageDone FNV_MS06 110 == 1 | unless GetGlobalValue TES4QVar_MS06_WalkerTrust == 0 | check run set TES4QVar_MS06_WalkerTrust to 0 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | check run player.moveto {Fallout3.esm:00027FBA} | FNV_MS06 stage 110: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 110 == 1 | check wait 5 | FNV_MS06 stage 110: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 110 == 1 | check look {Fallout3.esm:00027FBA} | FNV_MS06 stage 110: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 110 == 1 | check talk 30 {Fallout3.esm:00027FBA} Leroy Walker | FNV_MS06 stage 110: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 110 == 1 | check look {Fallout3.esm:00027FBA} | FNV_MS06 stage 110: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 110 == 1 | check steer 20 {Fallout3.esm:00027FBA} Hannibal Hamlin is dead. || - >> Nope. Not really. I think I'll just be on my way. || Maybe. How much is it worth to find these slaves for you? || If I had, I wouldn't tell you. || It's a deal. || Not for that price. I want more. || No way. I need a lot more than that. || You're kidding, right? It's worth twice that. || That price is an insult. You can do better. || In your dreams. It's worth twice that. || You'll have to do better than that. || Not enough. Make me a better offer. || For Lincoln's own hat? Come on. You can do better than that. || This poster is worth more than that. || That price is an insult. You'll have to do better than that. || You can do better than that. This is the Gettysburg Address we're talking about. || Okay. Where is this ruin? || What is this place? || They're up north, near Old Olney. || I'd rather keep it. || I've found Hannibal Hamlin. || If I find them, you'll be the first to know. || Actually, I already know he's up north, near Old Olney. || How about I just kill them all? || Never heard of him. If I find anything, though, I'll be sure to show it to you. || So if I find anything like that, you might buy it from me? || Why are you so interested in Lincoln artifacts? || I ought to kill you for treating people like this. In fact, I think I will. || Um... I seem to be a bit short. But I promise I'll have it by next week. || That's too much. I think I'll pass. || I'm not going to go out of my way to find these slaves for you. || Go get them yourself, then. || Who are you guys? || Looks to me like you're getting ready for war. What are you really doing here? || How much will you pay for this poster of the Lincoln Memorial? || Are you interested in buying a recording of Lincoln's voice? || Would you like to make an offer on Lincoln's Rifle? || Are you interested in Lincoln's hat? || How much for this war poster? || I have a collection of pennies with Lincoln's face on them. || I found Lincoln's diary. || I've got a wanted poster for Lincoln's assassin. || What will you give me for this toy of Lincoln? || I have a copy of the Emancipation Proclamation to sell. || Are you interested in buying the Gettysburg Address? || I haven't seen any slaves recently. || Not around here, but there is a group of them up north near Old Olney. || Never heard of it. Is it a ruin around here? || How about I buy all the Temple of the Union slaves from you? | FNV_MS06 stage 110: talk 1 with Leroy Walker
-unless GetStageDone FNV_MS06 110 == 1 | check heard 60 Leroy Walker 0002418D,0002A7DF,0002DD01 | FNV_MS06 stage 110: talk 1 with Leroy Walker
+unless GetStageDone FNV_MS06 110 == 1 | check heard 60 Leroy Walker 000BC2E3,0002418D,0002A7DF | FNV_MS06 stage 110: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 110 == 1 | check bye | FNV_MS06 stage 110: talk 1 with Leroy Walker
 unless GetStageDone FNV_MS06 110 == 1 | check until 10 GetStageDone FNV_MS06 110 == 1 | FNV_MS06 stage 110: the route
 unless GetStageDone FNV_MS06 110 == 1 | run setstage FNV_MS06 110

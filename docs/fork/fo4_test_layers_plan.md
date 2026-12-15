@@ -830,6 +830,18 @@ py -3.14 -m tools.live.fo4_laptop run --profile "New Vegas" temp/route_sweep/Fal
   [round 1](fo4_test_round_plan.md#kill-from-afar)). A talk's need is never met
   by a kill: the console sets it instead (MS18: killing Brick for a variable
   turned the Rangers hostile).
+- <a id="playable-first"></a>**The lines a player can reach go first
+  (2026-12-15).** A block tries at most 3 setters. Of its lines, those with
+  fewer needs only the console sets (no usable site sets them, or only a
+  kill) come first; ties keep the plan's order. A forced need can hide a
+  condition the route does not model. MQ05 100's first three lines were
+  Doctor Li's replies to "You monster!" (`0001D275`). That greeting wants
+  `GarzaSit == 100`, which only Garza's OnDeath sets (player the killer), and
+  also `GetDeadCount Garza >= 1`. The console set the variable, Garza
+  lived, and Li gave her "What is it?" greeting (`0001CDCB`) instead
+  ([#154](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/154)). The
+  Buffout, leave-behind and Stimpak replies (`0001E0D6`, `0001E0D4`,
+  `0001E0D2`) and Garza's own `0001DCB7` need nothing forced.
 - <a id="fresh-save"></a>**Stages that exclude an earlier one.** A stage starts
   from the start save again, as after a stage that stops the quest, when its
   line wants the quest below a stage already set (MS16 160 wants

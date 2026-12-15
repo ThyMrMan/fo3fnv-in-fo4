@@ -68,9 +68,18 @@ def action(setter: dict):
 
 
 def actions(live: list) -> list:
-    """[action()] of the lines (disabled speakers last), then object scripts."""
-    lines = sorted((s for s in live if s['kind'] == 'info'), key=lambda s: bool(s['route'].get('disabled')))
+    """[action()] of the lines (disabled speakers last, then those with more forced() needs), then object scripts.
+    See: docs/fork/fo4_test_layers_plan.md#playable-first
+    """
+    lines = sorted((s for s in live if s['kind'] == 'info'),
+                   key=lambda s: (bool(s['route'].get('disabled')), forced(s)))
     return [found for found in map(action, lines + [s for s in live if s['kind'] == 'object script']) if found]
+
+
+def forced(setter: dict) -> int:
+    """How many of a line's needs only the console sets (no usable site, or a kill)."""
+    firsts = [first_action(need['by']) for need in (setter.get('route') or {}).get('needs', ())]
+    return sum(not first or first[0] == 'kill' for first in firsts)
 
 
 def waits(setter: dict) -> bool:
