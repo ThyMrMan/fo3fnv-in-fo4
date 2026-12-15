@@ -1,0 +1,85 @@
+# D17 (fo4_found_differences.md#settings): game settings where Fallout 4's value ran, against New Vegas's own.
+# zz_mechanics/12_settings checks most carried settings for Fallout 3 only, and zz_nv_rules/09_settings New Vegas's
+# legs, greetings and critical charge; this case reads the rest of combat_feel.CARRIED for New Vegas
+# (fo4_combat_feel.md#carried-settings). Each value is FalloutNV.esm's GMST (export/FalloutNV.esm/GMST.txt), or
+# New Vegas's engine default where the esm sets none (New Vegas GECK.exe, export/falloutnv_engine_settings.json,
+# read by combat_styles.fnv_settings). FO4's own value (references Fallout4.esm GMST dump) is in brackets in each
+# note. A value with more than two decimals is compared one way only, past FO4's, since the console may round it.
+case world_settings
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+check expect getgs iHoursToRespawnCell == 72 | D17 cells respawn after 72 h, engine default (FO4 168)
+check expect getgs iHoursToRespawnCellCleared == 72 | D17 cleared cells too (FO4 480)
+check expect getgs iCalcLevelAdjustUp == 1 | D17 the level cycle goes up 1, engine default (FO4 0)
+check expect getgs iCalcLevelAdjustDown == 1 | D17 and down 1 (FO4 0)
+check expect getgs fLeveledActorMultEasy == 0.5 | D17 an Easy leveled actor is half the level (FO4 0.4)
+check expect getgs fLeveledActorMultMedium == 0.75 | D17 a Medium one 0.75 (FO4 0.7)
+check expect getgs fLeveledActorMultHard == 1.25 | D17 a Hard one 1.25 (FO4 1)
+check expect getgs fLeveledActorMultVeryHard == 2 | D17 the Boss tier doubles it (FO4 1.25)
+check expect getgs iXPRewardDiscoverMapMarker == 10 | D17 a discovery pays 10 XP (FO4 20)
+check expect getgs iXPBumpBase == 150 | D17 level-up base 150 (FO4 75)
+check expect getgs fActorSwimBreathTime == 10 | D17 breath base 10 s, engine default (FO4 35)
+check expect getgs fPickPocketMaxChance == 85 | D17 pickpocket cap 85 (FO4 90)
+check expect getgs fPickPocketMinChance == 5 | D17 pickpocket floor 5, engine default (FO4 0)
+check expect getgs fPickPocketActorSkillBase == 40 | D17 pickpocket base 40 (FO4 20)
+check expect getgs fPickPocketTargetSkillBase == 0 | D17 no target base, engine default (FO4 20)
+check expect getgs fPickPocketActorSkillMult == 0.6 | D17 0.6 of the player's Sneak (FO4 1)
+check expect getgs fPickPocketAmountMult == -0.5 | D17 value term -0.5 (FO4 -0.1)
+check expect getgs fPickPocketTargetSkillMult == -0.6 | D17 less 0.6 of the target's Sneak (FO4 -0.25)
+check expect getgs fPickPocketWeightMult == 0 | D17 no weight term (FO4 -4)
+check expect getgs fLockpickXPRewardEasy == 30 | D17 a Novice lock pays 30 XP (FO4 5)
+check expect getgs fLockpickXPRewardAverage == 40 | D17 an Apprentice lock 40 XP (FO4 10)
+check expect getgs fLockpickXPRewardHard == 50 | D17 an Expert lock 50 XP (FO4 15)
+check expect getgs fLockpickXPRewardVeryHard == 60 | D17 a Master lock 60 XP (FO4 20)
+check expect getgs fCombatActionPointsRegenRateMult == 1 | D17 no AP regen cut in combat (FO4 0.75)
+check expect getgs iCombatDismemberPartChance == 50 | D17 gore: a limb comes off at 50 % (FO4 20)
+check expect getgs iMessTorsoExplodeChance == 10 | D17 gore: a torso bursts at 10 % (FO4 25)
+check expect getgs fCombatPlayerLimbDamageMult == 0.5 | D17 the player's limbs take half damage (FO4 1)
+check expect getgs fAVDActionPointsBase == 65 | D17 AP base 65 (FO4 60)
+check expect getgs fAVDActionPointsMult == 3 | D17 AP 3 per Agility (FO4 10)
+check expect getgs fCombatThreatRatioUpdateTime == 7.5 | D17 threat ratio every 7.5 s (FO4 5)
+check expect getgs fConfidenceAverage > 0.18 | D17 Average confidence 0.1875 (FO4 0.15)
+check expect getgs fJumpFallHeightExponent == 1.65 | D17 fall damage exponent 1.65 (FO4 1.45)
+check expect getgs fJumpFallHeightMinNPC == 600 | D17 NPC fall damage from 600 (FO4 450)
+check expect getgs fJumpFallHeightMult < 0.05 | D17 fall damage mult 0.025, engine default (FO4 0.1)
+check expect getgs fJumpHeightMin == 64 | D17 jump height 64, engine default (FO4 90)
+check expect getgs fAVDCarryWeightBase == 150 | D17 carry weight base 150 (FO4 200)
+check expect getgs fVATSPlayerDamageMult == 0.75 | D17 the player takes 0.75 damage in V.A.T.S. (FO4 0.1)
+end
+
+# D17's open groups, and D60's combat music settings: Fallout 4's value still runs, so each is `unmet` (listed by
+# the report, not a failure) until its group is carried. Left out on purpose: the hit and attack barks
+# (fo4_combat_feel.md#hit-barks), which stay FO4's until the shared bark timer is rebuilt, and Hard and Very Hard XP,
+# which New Vegas leaves at 1 as FO4 does. D60's combat music values (fallout_music.md): FalloutNV.esm sets the
+# targeted ratio, inner and outer radius, stop time and group ratio max; FO4 runs its exe's.
+case world_settings_open
+check expect getgs fJumpFallHeightMin > 0 | control: the settings answer
+unmet expect getgs fAISocialchanceForConversation == 25 | D17 chatter: an NPC starts a talk at 25 % (FO4 100)
+unmet expect getgs fAISocialchanceForConversationInterior == 25 | D17 chatter inside 25 % (FO4 100)
+unmet expect getgs fAISocialTimerForConversationsMin == 30 | D17 chatter timer from 30 s (FO4 45)
+unmet expect getgs fAISocialTimerForConversationsMax == 60 | D17 chatter timer to 60 s (FO4 90)
+unmet expect getgs fAISocialRadiusToTriggerConversationInterior == 1000 | D17 chatter radius inside 1000 (FO4 1500)
+unmet expect getgs fCommentOnPlayerActionsTimer == 60 | D17 comments on the player every 60 s (FO4 20)
+unmet expect getgs fCombatDetectionDialogueIdleMinElapsedTime == 5 | D17 detection idle lines from 5 s (FO4 10)
+unmet expect getgs fCombatDetectionDialogueIdleMaxElapsedTime == 15 | D17 detection idle lines to 15 s (FO4 25)
+unmet expect getgs fCombatDialogueAttackMaxElapsedTime == 30 | D17 attack dialogue gap 30 s (FO4 5)
+unmet expect getgs fDeathForceForceMin == 20 | D17 death force from 20 (FO4 4)
+unmet expect getgs fDeathForceForceMax == 60 | D17 death force to 60 (FO4 12)
+unmet expect getgs fDeathForceDamageMin == 0.1 | D17 death force min damage 0.1 (FO4 1)
+unmet expect getgs fGameplayImpulseMultBiped == 0.04 | D17 impulse on bodies 0.04 (FO4 0.6)
+unmet expect getgs fGameplayImpulseMultProp == 0.1 | D17 impulse on props 0.1 (FO4 1)
+unmet expect getgs fArmorRatingBase == 0.2 | D17 armor rating base 0.2 (FO4 1)
+unmet expect getgs fArmorRatingMax == 1 | D17 armor rating max 1 (FO4 2.5)
+unmet expect getgs fAVDUnarmedDamageMult == 0.05 | D17 unarmed damage 0.05 a point (FO4 0)
+unmet expect getgs fCombatDamageBonusSneakingMult == 2 | D17 sneak attack damage x2 (FO4 1, a perk)
+unmet expect getgs fAutoAimMaxDegrees == 3 | D17 auto-aim 3 degrees (FO4 1)
+unmet expect getgs fAutoAimMaxDistance == 1800 | D17 auto-aim to 1800 (FO4 4000)
+unmet expect getgs fAutoAimScreenPercentage == 10 | D17 auto-aim screen 10 % (FO4 6)
+unmet expect getgs fJumpFallVelocityMin == 2785 | D17 fall velocity min 2785 (FO4 700)
+unmet expect getgs fCombatMusicPlayerTargetedThreatRatio == 100 | D60 combat music when targeted at ratio 100 (FO4 15)
+unmet expect getgs fCombatMusicNearCombatInnerRadius == 500 | D60 a nearby fight starts it within 500 (FO4 2500)
+unmet expect getgs fCombatMusicNearCombatOuterRadius == 2000 | D60 and keeps it within 2000 (FO4 3500)
+unmet expect getgs fCombatMusicStopTime == 3 | D60 it stops 3 s after the fight (FO4 5)
+unmet expect getgs fCombatMusicGroupThreatRatioMax == 4 | D60 group threat ratio max 4 (FO4 its exe's, unread)
+end

@@ -1,0 +1,41 @@
+# D24 and D42 (fo4_found_differences.md, fo4_radio.md#transmitters): where a station is heard, read by FO4's own
+# IsPlayerListening <frequency> (Pip-Boy radio on, tuned to it, in range) after Game.TurnPlayerRadioOn and
+# SetPlayerRadioFrequency. Frequencies are the build's slots (radio.FREQUENCIES / LOUNGE_FREQUENCIES in station
+# FormID order, computed from export/FalloutNV.esm): Black Mountain Radio 80.5, the Ultra-Luxe lounge 8.5 (off the
+# Pip-Boy band: its control shows whether the player's radio takes it). Reach is FalloutNV.esm's REFR XRDO (read by
+# radio.radio_data):
+# - RadioBlackMountainTAREF 000E6188 at (1422, 5301): Radius 50,000, static 5 %; it starts disabled, so the case
+#   enables it and checks reach only. WastelandNV cell (0, 0) is 3,300 from it, (23, 9) by Fort Gate 100,600.
+# - vCasinoUltraLuxeRadio 0016B74B in ULCasino: Linked Interiors, heard only inside.
+# Not checked: D42's fade itself (no step reads signal strength); Repcon's two references (lounge 5.0, one Linked
+# Interiors, one a 1,500 radius outside): the Ultra-Luxe covers the local case.
+case world_radio
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run {FalloutNV.esm:0E6188}.enable
+run cgf "Game.TurnPlayerRadioOn" 1
+wait 2
+run cgf "Game.SetPlayerRadioFrequency" 80.5
+wait 2
+check until 10 IsPlayerRadioOn == 1 | control: the Pip-Boy radio is on
+check until 10 GetPlayerRadioFrequency == 80.5 | control: tuned to Black Mountain
+run cow FNV_WastelandNV 0 0
+ready 120
+check until 20 IsPlayerListening 80.5 == 1 | D42 Black Mountain is heard 3,300 from its transmitter, inside its 50,000
+run cow FNV_WastelandNV 23 9
+ready 120
+wait 10
+check expect IsPlayerListening 80.5 == 0 | D42 and gone 100,600 away, past its 50,000
+run cgf "Game.SetPlayerRadioFrequency" 8.5
+wait 2
+check until 10 GetPlayerRadioFrequency == 8.5 | control: tuned to the Ultra-Luxe lounge
+run coc FNV_ULCasino
+ready 120
+check until 20 IsPlayerListening 8.5 == 1 | control: the Ultra-Luxe lounge is heard in the casino
+run cow FNV_WastelandNV -18 0
+ready 120
+wait 10
+check expect IsPlayerListening 8.5 == 0 | D24 the Ultra-Luxe lounge stays in its casino (Linked Interiors), not in Goodsprings
+run cgf "Game.TurnPlayerRadioOn" 0
+end
