@@ -150,21 +150,37 @@ unless GetStageDone FNV_MQ07 70 == 1 | run setstage FNV_MQ07 70
 check until 10 GetStageDone FNV_MQ07 70 == 1 | FNV_MQ07 stage 70
 check errors | FNV_MQ07 stage 70
 # stage 80 route talk: info 00033165
-# stage 80 else talk: info 00034AEA
-# stage 80 else talk: info 00034AEE
-unless GetStageDone FNV_MQ07 80 == 1 | unless GetStage FNV_MQ07 >= 70 | check run setstage FNV_MQ07 70 | FNV_MQ07 stage 80: the route
+# stage 80 else talk: info 0006CAB3
+# stage 80 else talk: info 00071672
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetStage FNV_MQ07 >= 40 | check run setstage FNV_MQ07 40 | FNV_MQ07 stage 80: the route
 unless GetStageDone FNV_MQ07 80 == 1 | check run player.setav TES4Speech 100 | FNV_MQ07 stage 80: the route
-unless GetStageDone FNV_MQ07 80 == 1 | check until 10 GetGlobalValue TES4QVar_MQ07_RoryDead == 1 | FNV_MQ07 stage 80: the route
-unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_RoryDead == 1 | check run setpqv FNV_MQ07 RoryDead 1 | FNV_MQ07 stage 80: the route
-unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_RoryDead == 1 | check run set TES4QVar_MQ07_RoryDead to 1 | FNV_MQ07 stage 80: the route
-unless GetStageDone FNV_MQ07 80 == 1 | check run player.moveto {Fallout3.esm:00030D0D} | FNV_MQ07 stage 80: talk 1 with Penny
-unless GetStageDone FNV_MQ07 80 == 1 | check wait 5 | FNV_MQ07 stage 80: talk 1 with Penny
-unless GetStageDone FNV_MQ07 80 == 1 | check look {Fallout3.esm:00030D0D} | FNV_MQ07 stage 80: talk 1 with Penny
-unless GetStageDone FNV_MQ07 80 == 1 | check talk 30 {Fallout3.esm:00030D0D} Penny | FNV_MQ07 stage 80: talk 1 with Penny
-unless GetStageDone FNV_MQ07 80 == 1 | check look {Fallout3.esm:00030D0D} | FNV_MQ07 stage 80: talk 1 with Penny
-unless GetStageDone FNV_MQ07 80 == 1 | check steer 20 {Fallout3.esm:00030D0D} Penny, come on. You can't save Rory. It's time to save yourself. || Um... sure. Maybe you'll see him sometime later. Not now, though. <Lie.> || Yes, he's safe. Now get moving! >> Why are you still in here? It's time to go. || Come on, let's go. We need to get you out of here now. || Why do you have the nickname Penny? || What do you think about these classes? || I tried, but he didn't make it. || I got him out, all right. Now it's your turn. | FNV_MQ07 stage 80: talk 1 with Penny
-unless GetStageDone FNV_MQ07 80 == 1 | check heard 60 Penny 00033165,00034AEA,00034AEE | FNV_MQ07 stage 80: talk 1 with Penny
-unless GetStageDone FNV_MQ07 80 == 1 | check bye | FNV_MQ07 stage 80: talk 1 with Penny
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check run player.moveto {Fallout3.esm:00030D0A} | FNV_MQ07 stage 80: talk 1 with Forty
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check wait 5 | FNV_MQ07 stage 80: talk 1 with Forty
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check look {Fallout3.esm:00030D0A} | FNV_MQ07 stage 80: talk 1 with Forty
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check talk 30 {Fallout3.esm:00030D0A} Forty | FNV_MQ07 stage 80: talk 1 with Forty
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check look {Fallout3.esm:00030D0A} | FNV_MQ07 stage 80: talk 1 with Forty
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check steer 20 {Fallout3.esm:00030D0A} Sorry, I don't mean to pry. It just seems like you should be doing more than this. >> They must pay you really well to put up with this boring job. || I have to go now. || I don't have time to deal with this. || I'll talk to you later. || I need to get going. || Time for me to go. || Goodbye. || See you later. || HelloResponse || CitTalk6 || LLConversation2 || CitTalk4 || CitTalk5 || LLConversation1 || Nothing. Nothing at all. || Lucky break there. He almost got away. || How the hell did you make that guy's head explode? || Just stopping by to see how things are going. Tired? Need a break? || I think Eulogy is looking for you. || Sorry, I didn't mean to bother you. || I was just wondering, really. I figure you must make more than the others. || It just seems like you do most of the work around here. | FNV_MQ07 stage 80: talk 1 with Forty
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check heard 60 Forty 00033115 | FNV_MQ07 stage 80: talk 1 with Forty
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check bye | FNV_MQ07 stage 80: talk 1 with Forty
+unless GetStageDone FNV_MQ07 80 == 1 | check until 10 GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | FNV_MQ07 stage 80: the route
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check run setpqv FNV_MQ07 FortyDistract 1 | FNV_MQ07 stage 80: the route
+unless GetStageDone FNV_MQ07 80 == 1 | unless GetGlobalValue TES4QVar_MQ07_FortyDistract == 1 | check run set TES4QVar_MQ07_FortyDistract to 1 | FNV_MQ07 stage 80: the route
+unless GetStageDone FNV_MQ07 80 == 1 | check run player.moveto {Fallout3.esm:00030D0D} | FNV_MQ07 stage 80: talk 2 with Penny
+unless GetStageDone FNV_MQ07 80 == 1 | check wait 5 | FNV_MQ07 stage 80: talk 2 with Penny
+unless GetStageDone FNV_MQ07 80 == 1 | check look {Fallout3.esm:00030D0D} | FNV_MQ07 stage 80: talk 2 with Penny
+unless GetStageDone FNV_MQ07 80 == 1 | check talk 30 {Fallout3.esm:00030D0D} Penny | FNV_MQ07 stage 80: talk 2 with Penny
+unless GetStageDone FNV_MQ07 80 == 1 | check look {Fallout3.esm:00030D0D} | FNV_MQ07 stage 80: talk 2 with Penny
+unless GetStageDone FNV_MQ07 80 == 1 | check steer 20 {Fallout3.esm:00030D0D} Penny, come on. You can't save Rory. It's time to save yourself. || Penny, come on. Rory's a mungo. You've got to stick with your friends. >> Why are you still in here? It's time to go. || Come on, let's go. We need to get you out of here now. || Why do you have the nickname Penny? || What do you think about these classes? || I tried, but he didn't make it. || Um... sure. Maybe you'll see him sometime later. Not now, though. <Lie.> || I got him out, all right. Now it's your turn. || Yes, he's safe. Now get moving! | FNV_MQ07 stage 80: talk 2 with Penny
+unless GetStageDone FNV_MQ07 80 == 1 | check heard 60 Penny 00033165,0006CAB3 | FNV_MQ07 stage 80: talk 2 with Penny
+unless GetStageDone FNV_MQ07 80 == 1 | check bye | FNV_MQ07 stage 80: talk 2 with Penny
+unless GetStageDone FNV_MQ07 80 == 1 | check run player.moveto {Fallout3.esm:00030D0B} | FNV_MQ07 stage 80: talk 3 with Squirrel
+unless GetStageDone FNV_MQ07 80 == 1 | check wait 5 | FNV_MQ07 stage 80: talk 3 with Squirrel
+unless GetStageDone FNV_MQ07 80 == 1 | check look {Fallout3.esm:00030D0B} | FNV_MQ07 stage 80: talk 3 with Squirrel
+unless GetStageDone FNV_MQ07 80 == 1 | check talk 30 {Fallout3.esm:00030D0B} Squirrel | FNV_MQ07 stage 80: talk 3 with Squirrel
+unless GetStageDone FNV_MQ07 80 == 1 | check look {Fallout3.esm:00030D0B} | FNV_MQ07 stage 80: talk 3 with Squirrel
+unless GetStageDone FNV_MQ07 80 == 1 | check steer 20 {Fallout3.esm:00030D0B} If she won't go, maybe it's time to leave her behind. You can't save everyone. >> I did my part. You're on your own now. || I took care of the guard. Is it safe to leave? || Okay, the guard's out of the way. Now get moving! || Let's just say Forty won't be bothering you or anyone else again. || I just need to know what to do right now. || Okay, tell me the whole plan. All of it. || Skip to the point, short stuff. || What? Why won't she leave? || What the hell is her problem? || Maybe I can talk to her. Can you tell me what's going on? || I'm with you so far. Keep going. || Okay, I'm on it. || Forget it. This is ridiculous. || So what do I do? || Why is this my problem? | FNV_MQ07 stage 80: talk 3 with Squirrel
+unless GetStageDone FNV_MQ07 80 == 1 | check heard 60 Squirrel 00071672 | FNV_MQ07 stage 80: talk 3 with Squirrel
+unless GetStageDone FNV_MQ07 80 == 1 | check bye | FNV_MQ07 stage 80: talk 3 with Squirrel
 unless GetStageDone FNV_MQ07 80 == 1 | check until 10 GetStageDone FNV_MQ07 80 == 1 | FNV_MQ07 stage 80: the route
 unless GetStageDone FNV_MQ07 80 == 1 | run setstage FNV_MQ07 80
 check until 10 GetStageDone FNV_MQ07 80 == 1 | FNV_MQ07 stage 80
