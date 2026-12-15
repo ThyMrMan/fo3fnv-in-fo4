@@ -1,0 +1,36 @@
+# D46 (fo4_found_differences.md, issue #47): a PC Level Mult person's health follows its level. Fallout 3's rule:
+# max(0, Base + (END - 1) x fAVDNPCHealthEnduranceMult + (level - 1) x fAVDNPCHealthLevelMult), both mults 5 in
+# Fallout3.esm's GMSTs (fallout_npc_stats.md: Fallout3.exe 0x733df0, FalloutNV.exe tesnpc.cpp:3447); level = player
+# level x the ACBS multiplier within Calc Min and Max (FalloutNV.exe 0x47ded0).
+# Colin Moriarty (ref 003B3C, Moriarty's Saloon; base 000A61 in export\Fallout3.esm NPC_): PC Level Mult, Level 2000
+# (x 2.0), Calc Min 6, Max 10, Base Health 10, Endurance 4. At player level 5 he is min(5 x 2, 10) = 10, so his health
+# is 10 + 3 x 5 + 9 x 5 = 70; ours stopped at level 1's 25 before the fix. Control: his level is 10 (if it is not, the
+# health check says nothing). He is read on arrival, before anyone could hurt him.
+# D32 (issue #33): a person's death item. Gob (ref 003B3D, same room) has INAM DeathItemGob 0B9D84: chance none 0, one
+# entry, Moriarty's Saloon Supply Key (KEYM 020479), so Fallout 3 puts that key on him as he dies (export\Fallout3.esm
+# NPC_ and LVLI). His own inventory (087D86, 0A3045) has no key. Converted by npcs.with_death_item
+# (fo4_pipeline.md#death-items). `kill` names no killer, so the kill is no crime.
+case saloon
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.setlevel 5
+check until 10 player.GetLevel == 5 | D46 control: player level 5
+run player.moveto {Fallout3.esm:003B3C}
+wait 3
+ready 120
+wait 3
+check until 10 {Fallout3.esm:003B3C}.GetLevel == 10 | D46 control: Colin Moriarty is level 10 (5 x 2, at most 10)
+check until 10 {Fallout3.esm:003B3C}.GetAV Health == 70 | D46 Colin has Fallout 3's 70 health at level 10 (level 1: 25)
+check expect {Fallout3.esm:003B3D}.GetItemCount {Fallout3.esm:020479} == 0 | D32 control: Gob carries no supply key
+run {Fallout3.esm:003B3D}.kill
+check until 10 {Fallout3.esm:003B3D}.GetDead == 1 | D32 control: Gob is dead
+check until 10 {Fallout3.esm:003B3D}.GetItemCount {Fallout3.esm:020479} == 1 | D32 his death item puts the supply key on him
+end

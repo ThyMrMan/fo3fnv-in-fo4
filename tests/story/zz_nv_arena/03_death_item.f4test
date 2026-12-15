@@ -1,0 +1,20 @@
+# D32 (fo4_found_differences.md, issue #33): a person's death item. Anderson (ref AndersonREF 0F36EA, persistent,
+# Westside; base WestsideAnderson in export\FalloutNV.esm NPC_) has INAM DeathItemAnderson 17B698: chance none 0, one
+# entry, Anderson's Confession (NOTE 1618E4, LVLI), so New Vegas puts the note on him as he dies. His own inventory
+# (07D41D, 0CB60A, 0236D8, 025B83) has no note. Converted by npcs.with_death_item (fo4_pipeline.md#death-items).
+# He is brought to QASmoke, Fallout 4's empty test cell; `kill` names no killer, so the kill is no crime.
+case death_item
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:0F36EA}.moveto player
+wait 3
+check expect {FalloutNV.esm:0F36EA}.GetItemCount {FalloutNV.esm:1618E4} == 0 | D32 control: Anderson carries no confession
+run {FalloutNV.esm:0F36EA}.kill
+check until 10 {FalloutNV.esm:0F36EA}.GetDead == 1 | D32 control: Anderson is dead
+check until 10 {FalloutNV.esm:0F36EA}.GetItemCount {FalloutNV.esm:1618E4} >= 1 | D32 his death item puts the confession on him
+end

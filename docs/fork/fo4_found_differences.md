@@ -446,8 +446,9 @@ long](../reference/fallout_crime_and_aggression.md#how-long)). Cases
 
 **Issue:** [#10](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/10)
 
-**Case:** none yet (hire Charon or Dogmeat, FNV: Boone; take them into a fight;
-both games)
+**Case:** `zz_fo3_arena/04_companion_kill` (Jericho's unaided kill pays 0 XP)
+and `zz_nv_arena/04_companion_kill` (Boone's kill of a level-14 creature pays
+50 XP); not run yet
 
 **What differs:** Our followers are teammates on FNV's follow packages (FO4's
 FollowNPC template); nothing uses FO4's Followers quest, so they get no
@@ -575,7 +576,11 @@ debris)
 **Issue:** [#15](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/15)
 
 **Case:** data, 2026-12-04: GMSTs of Fallout4.esm, Fallout3.esm and every
-plugin of the FO3 profile
+plugin of the FO3 profile. In game: `zz_fo3_arena/01_settings` and
+`zz_nv_arena/01_settings` read iCombatDismemberPartChance 50 and
+iMessTorsoExplodeChance 10; not run yet. The gore rate has no case: no step
+picks the body part a killing hit lands on, and FO4's death roll never explodes
+a human part, so no rate seen in FO4 has one source value to compare with
 
 **What differs:** FO4's ESM sets iCombatExplodePartChance 0 and
 iCombatDismemberPartChance 20; Fallout3.esm sets 75 and 50 (FNV the same). None
@@ -594,7 +599,9 @@ settings](fo4_combat_feel.md#carried-settings))
 
 **Issue:** [#16](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/16)
 
-**Case:** data, 2026-12-04 (as D11)
+**Case:** data, 2026-12-04 (as D11). In game: the `01_settings` cases of
+`zz_fo3_arena` and `zz_nv_arena` read fCombatPlayerLimbDamageMult 0.5; not run
+yet
 
 **What differs:** fCombatPlayerLimbDamageMult is 1.0 in FO4 and 0.5 in
 Fallout3.esm, and no plugin of ours overrides it, so the player's limbs take
@@ -691,7 +698,9 @@ AP, which gives 4.0–5.1 a second on FO3's pool
 
 **Issue:** [#19](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/19)
 
-**Case:** none yet (V.A.T.S. at long range and sneaking)
+**Case:** none yet (V.A.T.S. at long range and sneaking). No story step can
+read it: no step reads the chance V.A.T.S. shows, and the cap and cloak factor
+reach F3NV.dll as script properties, not settings the console reads
 
 **What differs:** FO4 has no 95 % hit cap and no stealth halving; FNV's
 spread-area model is replaced by FO4's terms plus our skill term
@@ -889,7 +898,10 @@ number, for converted references; Force Lock is a perk Activate choice
 
 **Issue:** [#24](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/24)
 
-**Case:** data and code (the mechanics session's explosives page)
+**Case:** data and code (the mechanics session's explosives page). No story
+case yet: an explosion copy's id is made from FNV's explosion and its stand-in
+together, which `{Plugin.esm:id}` does not look up, so no step can place one at
+a known distance
 
 **What differs:** Explosions hit harder near the center: `blast` keeps a scaled
 inner radius, inside which FO4 deals full damage, while FNV's falloff starts at
@@ -1309,7 +1321,9 @@ need perks or abilities
 **Issue:** [#30](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/30)
 
 **Case:** data and code (the mechanics session's damage page; FNV's armor
-function read)
+function read). No story case yet: no step reads one hit's damage, and a
+hit's body part and critical roll, which no step fixes, change it as much as
+the rule does (7.5 against 15)
 
 **What differs:** Ammo damage effects and damage perks apply before DT in ours,
 after it in FNV, so hollow points and +damage perks gain against armor: 20
@@ -1436,7 +1450,12 @@ builds
 
 **Issue:** [#33](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/33)
 
-**Case:** data and code (the mechanics session's NPC inventory page)
+**Case:** data and code (the mechanics session's NPC inventory page). In
+game, not run yet: death items in `zz_fo3_arena/02_saloon` (Gob's key) and
+`zz_nv_arena/03_death_item` (Anderson's note); ammo in
+`zz_fo3_arena/03_npc_ammo` (Lucas's 10mm, no NPCs Use Ammo: 300 rounds stay
+300) and `zz_nv_arena/04_companion_kill` (Boone's Non-Playable rifle: 12
+rounds stay 12)
 
 **What differs:** NPC death items are missing: 658 FNV and 537 FO3 NPCs carry
 INAM, and only the creature writer (`creatures._death_item`) writes one. The
@@ -1625,7 +1644,10 @@ in `F3NV_Hardcore.OnPlayerSleepStop` (a static script: rebuilds
 
 **Issue:** [#38](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/38)
 
-**Case:** fights (D7–D9 cases): who takes cover, who flees, who joins
+**Case:** fights (D7–D9 cases): who takes cover, who flees, who joins. The
+`01_settings` cases of `zz_fo3_arena` and `zz_nv_arena` read fConfidenceAverage
+0.1875 and fCombatThreatRatioUpdateTime 7.5; not run yet. Fleeing itself has no
+case: it turns on the fight's strength ratio, which no step reads
 
 **What differs:** 6 FNV combat styles with partial cover chances (10, 50, 65 %)
 take cover every time in ours. Fleeing works like FNV's on FO4's thresholds:
@@ -1731,7 +1753,9 @@ verify FO4 entries 31/32
 
 **Issue:** [#41](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/41)
 
-**Case:** gunfights (D7–D9 cases): damage per hit at long range
+**Case:** gunfights (D7–D9 cases): damage per hit at long range. No story
+case yet: `shoot` closes to 300 units, no step holds an NPC shooter at range or
+reads one hit's damage, and nothing reads a gun's Out-of-Range mult in game
 
 **What differs:** Guns lose damage with distance in ours; FNV's never did.
 Every converted gun keeps an FO4 Out-of-Range mult (0.5, shotguns 0.1), so
@@ -1916,7 +1940,8 @@ DT division, regen and projectile-speed mods, the bean bag's fatigue
 **Issue:** [#47](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/47)
 
 **Case:** gunfights (D7–D9 cases): how many hits a leveled creature or NPC
-takes
+takes. In game, not run yet: `zz_fo3_arena/02_saloon` (Colin Moriarty, level
+10: 70) and `zz_nv_arena/02_creature_health` (nightkin sniper, level 14: 140)
 
 **What differs:** Leveled creatures are far too weak: 45 FNV and 10 FO3 PC
 Level Mult creatures keep their level-1 health (nightkin sniper 10, FNV 140 or

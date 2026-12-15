@@ -1,0 +1,34 @@
+# D6 (fo4_found_differences.md, issue #10): XP for a companion's kill. Fallout 3 pays a kill only once the damage the
+# player did reaches iXPDeathRewardHealthThreshold 40 % of the victim's Health; a teammate's damage is not counted
+# (Fallout3.exe 0x880230, death 0x7e53d0: fallout_leveling.md#companion-kills), so a companion's unaided kill pays
+# the player nothing. Ours: F3NV.dll kill_xp.cpp adds a teammate's damage only for a New Vegas victim.
+# Jericho (003B5D, made a teammate by the engine's own call, as zz_fo3_rules/01_companion_control does) kills the
+# radroach of zz_mechanics/10_no_stagger (054DEE, in FNV_zBoatsAndBait); the player draws nothing and never attacks.
+# The player's XP is set to 0 just before the fight, below any level's threshold, so no level-up adds to it.
+# Controls: the XP reads 0, the radroach lives before and is dead after; if a control fails, the XP check says nothing.
+case companion_kill_xp
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc FNV_zBoatsAndBait
+wait 2
+ready 120
+run {Fallout3.esm:003B5D}.cf "Actor.SetPlayerTeammate" 1 0 0
+run {Fallout3.esm:003B5D}.moveto player
+run {Fallout3.esm:054DEE}.moveto player
+wait 3
+check expect {Fallout3.esm:054DEE}.GetDead == 0 | D6 control: the radroach lives
+run player.setav experience 0
+check until 10 player.GetAV Experience == 0 | D6 control: the player's XP is 0
+run {Fallout3.esm:054DEE}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 2
+run {Fallout3.esm:003B5D}.startcombat {Fallout3.esm:054DEE}
+check until 60 {Fallout3.esm:054DEE}.GetDead == 1 | D6 control: Jericho kills the radroach
+wait 3
+check expect player.GetAV Experience == 0 | D6 Fallout 3 pays nothing for a companion's unaided kill
+end

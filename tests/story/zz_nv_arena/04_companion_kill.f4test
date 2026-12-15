@@ -1,0 +1,41 @@
+# D6 (fo4_found_differences.md, issue #10): XP for a companion's kill. New Vegas adds a teammate's damage to the
+# player's tally (FalloutNV.exe 0x9134c0), so a kill a companion makes alone pays once the tally reaches
+# iXPDeathRewardHealthThreshold 40 %, by the victim's level (fallout_leveling.md#companion-kills, #kill-xp). Ours:
+# F3NV.dll kill_xp.cpp, then the skill gates perk's Mod Kill Experience tiers.
+# The victim: the fire gecko of zz_nv_mechanics/03_creatures (v19Gecko11Ref 14112F, persistent; base
+# NVCrV19FireGeckoRanged 1710AA, level 14, no PC Level Mult). A creature above iXPLevelKillCreatureHard 9 is the
+# VeryHard tier: iXPRewardKillOpponentVeryHard 50 XP (FalloutNV.esm GMSTs; leveling.kill_tiers). Boone (096BCE, made a
+# teammate by the engine's own call, as zz_nv_rules/01_companion_hidden does) kills it; the player never attacks.
+# Both are brought to QASmoke, Fallout 4's empty test cell, so no one else lands a blow or dies.
+# The player's XP is set to 0 just before the fight, below any level's threshold, so no level-up adds to it.
+# D32 (issue #33), in the same fight: a companion's own gun is a Non-Playable copy firing AmmoCompanion, and a
+# Non-Playable gun never uses up rounds (fallout_npc_inventory.md, companions). Boone's WeapBooneSniperRifle 0CE549
+# has DNAM Flags1 140 (0x80 Non-Playable) and loads AmmoCompanion 176E54 (export\FalloutNV.esm WEAP), so his 12
+# rounds stay 12. His rounds are set to exactly 12 first (removeitem takes what he has).
+# Controls: the XP reads 0, the gecko is level 14, lives before and is dead after; if one fails, the checks after it
+# say nothing.
+case companion_kill_xp
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:096BCE}.cf "Actor.SetPlayerTeammate" 1 0 0
+run {FalloutNV.esm:096BCE}.moveto player
+run {FalloutNV.esm:096BCE}.removeitem {FalloutNV.esm:176E54} 10000
+run {FalloutNV.esm:096BCE}.additem {FalloutNV.esm:176E54} 12
+run {FalloutNV.esm:14112F}.moveto player
+wait 3
+check expect {FalloutNV.esm:14112F}.GetDead == 0 | D6 control: the fire gecko lives
+check expect {FalloutNV.esm:14112F}.GetLevel == 14 | D6 control: the fire gecko is level 14
+check expect {FalloutNV.esm:096BCE}.GetItemCount {FalloutNV.esm:176E54} == 12 | D32 control: Boone carries 12 companion rounds
+run player.setav experience 0
+check until 10 player.GetAV Experience == 0 | D6 control: the player's XP is 0
+run {FalloutNV.esm:096BCE}.startcombat {FalloutNV.esm:14112F}
+check until 90 {FalloutNV.esm:14112F}.GetDead == 1 | D6 control: Boone kills the fire gecko
+wait 3
+check expect player.GetAV Experience == 50 | D6 New Vegas pays a level-14 creature's 50 XP for a companion's unaided kill
+check expect {FalloutNV.esm:096BCE}.GetItemCount {FalloutNV.esm:176E54} == 12 | D32 Boone's own Non-Playable rifle uses up none of his rounds
+end

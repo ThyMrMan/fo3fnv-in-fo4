@@ -1,0 +1,24 @@
+# D46 (fo4_found_differences.md, issue #47): a PC Level Mult creature's health is its DATA Health x max(1, level)
+# (fallout_npc_stats.md: FalloutNV.exe tescreature.cpp:574-588); its level is player level x the ACBS multiplier
+# within Calc Min and Max (0x47ded0). Ours: a per-level Fortify Health ability under GetLevel
+# (fo4_pipeline.md#creature-stats).
+# The nightkin sniper on Black Mountain (ref BMTowerNightkin 0E79D0, persistent, no XLCM; base CrNightkinSniper
+# 0E794E in export\FalloutNV.esm CREA): ACBS flags 704 (PC Level Mult 0x80), Level 1000 (x 1.0), Calc Min 14, Max 18,
+# DATA Health 10. The save's player is far below level 14, so the sniper is level 14 and has 10 x 14 = 140 health;
+# before the fix ours had 10. Control: its level is 14 (if it is not, the health check says nothing). It is set
+# unaggressive (Aggression 0, Fallout 4's AVIF 0002BC, as zz_mechanics/10_no_stagger sets it) and read on arrival in
+# QASmoke, Fallout 4's empty test cell, before anyone could hurt it.
+case creature_health
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:0E79D0}.moveto player
+run {FalloutNV.esm:0E79D0}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+wait 3
+check until 10 {FalloutNV.esm:0E79D0}.GetLevel == 14 | D46 control: the nightkin sniper is level 14 (its Calc Min)
+check until 10 {FalloutNV.esm:0E79D0}.GetAV Health == 140 | D46 the nightkin sniper has New Vegas's 10 x 14 = 140 health (ours before: 10)
+end
