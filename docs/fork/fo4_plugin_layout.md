@@ -294,6 +294,15 @@ built. The cell argument is the DLC's own interior.
   only game quests answer is not copied, since the copy would hold the game's
   line under its game id. Honest Hearts has 6 such barks (3 Flee →
   FleeResponse, 3 AvoidThreat → AvoidThreatResponse).
+- <a id="dlc-master-topics"></a>**A DLC script fills a game topic from the
+  game build.** A DLC build names only the topics of its own lines, so a
+  DLC script naming a game topic stayed empty: Broken Steel's `MQ11Script`
+  says `MQ11PrimeActivationLine` ("Liberty Prime is online"), whose one line
+  is Fallout3.esm's. A Topic property of the build's scripts that names a
+  game topic now takes the game build's topic, found under the game build's
+  own key (`DIAL <quest> <topic>`) in its ledger (`cell._master_topics`). A
+  topic the game build did not write stays empty: the DLC build adds no
+  game lines.
 - <a id="dlc-greeting"></a>**A dependent plugin opens the greeting with its
   own line** (2026-11-10, not yet played). Every talk starts from one silent
   Greeting line ([greeting scene](fo4_pipeline.md#greeting-scene)), which

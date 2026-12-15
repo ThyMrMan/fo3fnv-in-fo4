@@ -497,7 +497,13 @@ out of both rules: FO4's greeting topic only opens the greeting scene
 on activation, and a scripted copy would duplicate every voiced greeting
 line. A `Say GREETING` now gets copies of only its speakers' lines
 ([said-greeting](#said-greeting)). Topics with no lines in FNV either
-(`vHDNCRBattleAdvance00`, `MegDocChurchMedicalChatter`) stay empty.
+(`vHDNCRBattleAdvance00`, `MegDocChurchMedicalChatter`) stay empty. So do
+11 more topics scripts say that have no line in any FO3 or FNV plugin, so
+the original says nothing either: `RCMotion`, `RCVote1`, `RCVote2`,
+`MQ05TaftDialogue`, `LLZipFollowsPlayer2`, Anchorage's
+`DLC02GaryInterrogation`, Point Lookout's `DLC04MQ05aDesmondConfrontBrain1`,
+`vDialogueMrHouseRoomBreach`, and Dead Money's `NVDLC01ElijahAct1Intro`,
+`NVDLC01ElijahAct2Intro`, `NVDLC01ElijahBarkDetonateCollar`.
 
 <a id="say-target"></a>**A scripted line's Target (2026-11-16, not yet played).**
 FO3/FNV's `SayTo <target> <topic>` let a line test the one it is said to
@@ -6688,7 +6694,15 @@ now copies the GREETING lines whose `GetIsID == 1` names a speaker such a
 `FNV_GREETING_Said`, in the generated Greetings quest, and fills
 `GREETING` with it. It copies only those lines, not the whole topic (the
 earlier objection: [said topics](#said-topics)). A generic greeting
-with no `GetIsID` is not copied.
+with no `GetIsID` is not copied. A `Say GREETING` on the script's own
+actor (`SayWhenFree(Self, GREETING, …)`, the source's bare `SayTo player
+GREETING`) names the bases that carry the script (SCRI): Broken Steel's
+Lepelletier has 11 such lines, Point Lookout's Brain 13, and 10 New Vegas
+speakers (hostages, Forlorn Hope's injured troopers) 18. Honest Hearts' Happy Trails guards say
+GREETING when the player sneaks up on them, but none of their 5,367
+GREETING lines names them (907 stay possible once their base, voice and
+factions are settled), so their property stays empty and they stay
+silent where New Vegas plays a generic greeting.
 
 **Topics and scenes bound before their quest runs.** CG03 stage 40's
 error was `TES4Walk_0002D4C5` on the ambush package `CG04Security02Ambush`,

@@ -14,6 +14,7 @@ from script_convert import target
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.quest_fragments import quest_fragment_psc, stage_fragments
+from script_convert.topic_lookup import topic_property
 
 
 def export_file(folder, sig: str, records: list) -> None:
@@ -101,6 +102,30 @@ def test_say_greeting_plays_the_lines_naming_its_speaker(tmp_path):
     lines = [{'FormID': f'00000C0{n}', 'Condition[0].Raw': raw}
              for n, raw in enumerate([is_id(0xB00), is_id(0xB00, 0.0), is_id(0xB01)])]
     assert [r['FormID'] for r in SAY.said_greetings(tmp_path, texts, lines)] == ['00000C00']
+
+
+def test_say_greeting_on_self_plays_the_lines_naming_the_scripts_actor(tmp_path):
+    """A Say GREETING on Self names the bases carrying the script (SCRI); another base's lines stay out.
+    See: docs/fork/fo4_pipeline.md#said-greeting
+    """
+    export_file(tmp_path, 'REFR', [])
+    export_file(tmp_path, 'SCPT', [['FormID=00000800', 'EditorID=LepScript']])
+    export_file(tmp_path, 'NPC_', [['FormID=00000B00', 'SCRI=00000800'], ['FormID=00000B01']])
+    name = SAY.papyrus_script_name('LepScript', SAY.prefix())
+    texts = [f'ScriptName {name} extends Actor\n  TES4Polyfill.SayWhenFree(Self, GREETING, Player)']
+    lines = [{'FormID': f'00000C0{n}', 'Condition[0].Raw': raw} for n, raw in enumerate([is_id(0xB00), is_id(0xB01)])]
+    assert [r['FormID'] for r in SAY.said_greetings(tmp_path, texts, lines)] == ['00000C00']
+
+
+def test_a_dlc_script_names_the_game_topics_its_properties_name():
+    """master_said lists (quest, topic) of the game's lines whose topic a script's Topic property names.
+    See: docs/fork/fo4_plugin_layout.md#dlc-master-topics
+    """
+    dials = {'00071959': {'EditorID': 'MQ11PrimeActivationLine'}, '00071960': {'EditorID': 'Other'}}
+    outside = [{'QSTI.Quest': '00014E91', 'ParentDIAL': '00071959'}, {'QSTI.Quest': '00014E91', 'ParentDIAL': '00071959'},
+               {'QSTI.Quest': '00014E91', 'ParentDIAL': '00071960'}]
+    texts = ['ScriptName S extends Quest\n' + topic_property('MQ11PrimeActivationLine')]
+    assert SAY.master_said(dials, outside, texts) == [('00014E91', '00071959')]
 
 
 def test_the_radio_band_opens_once_past_its_top():
