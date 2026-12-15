@@ -39,8 +39,9 @@ from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS, aligned
 from fo4_import.spike.reputation import KARMA_KEY, SLOT_KEY as REPUTATION_KEY
 from tes5_import.record_types.reputation_falloutnv import KARMA_AV
 from fo4_import.pipeline.export_index import Layered, export_masters, export_records, master_records, own_records
-from script_convert.constants import FALLOUT4_HELPER_SAY_TARGET_KEYWORD, papyrus_script_name, safe_property_name
-from fo4_import.spike.script import FRAGMENT, prefix, record_name
+from script_convert.constants import (FALLOUT4_HELPER_SAY_TARGET_KEYWORD, papyrus_script_name, safe_property_name,
+                                     source_names)
+from fo4_import.spike.script import FRAGMENT, declared_properties, prefix, record_name
 from tes5_import.base.conditions_falloutnv import OBJECTIVE_FUNCS
 
 #: FNV DIAL type of the topics scripts Say: Conversation; of player topics (Topic).
@@ -53,6 +54,8 @@ GOODBYE_TOPIC = '000000D4'
 SAY_FREE = re.compile(r'SayWhenFree\([^,]+,\s*(\w+)\s*,')
 #: A converted Say GREETING by a named reference: the reference.
 SAY_GREETING = re.compile(r'SayWhenFree\((\w+),\s*greeting\s*,', re.I)
+#: A converted script's name line: the script's name.
+SCRIPT_NAME = re.compile(r'^\s*ScriptName\s+(\w+)', re.I | re.M)
 #: Record key, FO4 EditorID and script property of the topic a script's Say GREETING plays (said_greeting).
 SAID_GREETING_KEY, SAID_GREETING_EDID, SAID_GREETING_PROPERTY = 'said GREETING', 'FNV_GREETING_Said', 'GREETING'
 #: FNV's HELLO topic, the passing greeting.
@@ -126,14 +129,39 @@ def free_said(texts: list) -> set:
 
 def said_greetings(export_dir: Path, texts: list, greetings: list) -> list:
     """The `greetings` lines (FNV GREETING, in topic order) whose GetIsID names the base of a reference converted
-    script `texts` Say GREETING with: the lines such a Say plays.
+    script `texts` Say GREETING with, or a base carrying a script that says it on Self: the lines such a Say plays.
     See: docs/fork/fo4_pipeline.md#said-greeting
     """
     names = {m.group(1).lower() for text in texts for m in SAY_GREETING.finditer(text)}
     bases = {int(r['NAME'], 16) for sig in ('REFR', 'ACHR', 'ACRE') for r in export_records(export_dir, sig)
-             if (r.get('EditorID') or '').lower() in names}
+             if (r.get('EditorID') or '').lower() in names} | self_greeters(export_dir, texts)
     return [rec for rec in greetings if any(c['func'] == 'GetIsID' and c['p1'] in bases and c['value'] == 1
                                             and not c['op_flags'] & COMPARE for c in parsed(rec))]
+
+
+def self_greeters(export_dir: Path, texts: list) -> set:
+    """FNV bases carrying (SCRI) a converted script of `texts` that says GREETING on Self.
+    See: docs/fork/fo4_pipeline.md#said-greeting
+    """
+    scripts = {m.group(1).lower() for text in texts if any(s.group(1).lower() == 'self' for s in SAY_GREETING.finditer(
+        text)) for m in [SCRIPT_NAME.search(text)] if m}
+    if not scripts:
+        return set()
+    ids = {r['FormID'].upper() for r in export_records(export_dir, 'SCPT')
+           if papyrus_script_name(r.get('EditorID', ''), prefix()).lower() in scripts}
+    return {int(r['FormID'], 16) for sig in SCRIPTED_BASES for r in export_records(export_dir, sig)
+            if r.get('SCRI', '').upper() in ids}
+
+
+def master_said(dials: dict, outside: list, texts: list) -> list:
+    """[(FNV quest, topic)] of the masters' lines `outside` whose topic (`dials`) a Topic property of converted
+    script `texts` names: the game topics a DLC build's scripts fill from the game build.
+    See: docs/fork/fo4_plugin_layout.md#dlc-master-topics
+    """
+    names = {name.lower() for text in texts for kind, prop in declared_properties(text) if kind == 'Topic'
+             for name in source_names(prop, fallout4=True)}
+    return list(dict.fromkeys((rec.get('QSTI.Quest', ''), rec['ParentDIAL']) for rec in outside
+                              if (dials.get(rec['ParentDIAL'], {}).get('EditorID') or '').lower() in names))
 
 
 def masters_own(export_dir, sig: str) -> dict:
@@ -217,6 +245,7 @@ class SayTopics:
         texts = script_texts(builder.scripts.dir)
         self.said = script_said(self.dials, free_said(texts)) | status_barks(self.dials)
         self.borrowed = borrowed_lines(self.dials, self.said, by_id)
+        self.master_said = master_said(self.dials, self.outside, texts)
         self.greeting_said = said_greetings(export_dir, texts, [by_id[r['FormID'].upper()] for r in
                                                                 self.by_topic.get(GREETING, ()) if r['FormID'].upper() in by_id])
 

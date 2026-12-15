@@ -1008,8 +1008,8 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     actors.update({r['EditorID']: builder.actor_refs[int(r['FormID'], 16)] for r in export_records(export_dir, 'NPC_')
                    if r.get('EditorID') and int(r['FormID'], 16) in builder.actor_refs})
     say = builder.say = SayTopics(builder, export_dir)
-    topics = {say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}') for r in quest_recs
-              for d in say.topics(r)}
+    topics = {**_master_topics(builder, say), **{say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}')
+                                                 for r in quest_recs for d in say.topics(r)}}
     if say.greeting_said:
         topics[SAID_GREETING_PROPERTY] = builder.first_id(f'DIAL {SAID_GREETING_KEY}')
     builder.scripts.named.update({**cells, **placed, **actors, **builder.faction_names, **topics, **quests})
@@ -1017,6 +1017,19 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     builder.objectives = objective_globals(builder, quest_recs)
     builder.quest_vars = quest_var_globals(builder, export_dir, quest_recs)
     return quest_recs, quests
+
+
+def _master_topics(builder: CellBuilder, say: SayTopics) -> dict:
+    """{FNV EditorID: FO4 FormID} of the game topics the build's scripts name (SayTopics.master_said) that a built
+    master holds, the first quest's when several do.
+    See: docs/fork/fo4_plugin_layout.md#dlc-master-topics
+    """
+    out = {}
+    for quest, dial in say.master_said:
+        fid = builder.writer.from_master(MADE_SITE, f'DIAL {quest} {dial}')
+        if fid is not None:
+            out.setdefault(say.dials[dial]['EditorID'], fid)
+    return out
 
 
 @timed('rest of the build')
