@@ -12,6 +12,7 @@ import struct
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from fo4_import.spike.radio_program import SCENE_SCRIPT
 from tools.validate.preflight.condition_diff import (FO4, OPS, OR_NEXT, PLAYER_REF, REFERENCE, SUBJECT, TARGET,
                                                      USE_GLOBAL, decode)
 from tools.validate.preflight.findings import Finding
@@ -298,8 +299,10 @@ def script_fills(world: World, sources: Sources, rec, script: str, props: dict, 
 
 
 def unknown_starts(index, step_topics: set) -> set:
-    """Scenes started on quest start, by a holotape, or by a line no step says."""
-    out = {r.form_id for r in index.by_type['SCEN'] if u32(first(r, 'FNAM')) & BEGIN_ON_QUEST_START}
+    """Scenes started on quest start, by a holotape, by a line no step says, or by their station's playlist (which
+    holds a step scene's id, not its form)."""
+    out = {r.form_id for r in index.by_type['SCEN'] if u32(first(r, 'FNAM')) & BEGIN_ON_QUEST_START
+           or SCENE_SCRIPT.encode() in first(r, 'VMAD')}
     out |= {u32(first(r, 'SNAM')) for r in index.by_type['NOTE']}
     return out | {u32(d) for r in index.by_type['INFO'] if r.parent_dial not in step_topics for d in every(r, 'TSCE')}
 

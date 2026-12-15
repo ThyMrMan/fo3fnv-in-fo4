@@ -35,7 +35,7 @@ from tools.script.compile_papyrus import compile_fallout4
 BASE = ROOT / 'temp' / 'profile_data' / 'FalloutNV.esm'
 #: The build options a hotfix reads from the stamp's command.
 OPTIONS = ('--export', '--data', '--scripts', '--plugin-dirs')
-#: Value types whose property a record never fills (the converted scripts' variables).
+#: Value types whose property a record fills only when it is Const (else a converted script's variable).
 VALUE_TYPES = frozenset({'int', 'float', 'bool', 'string', 'var'})
 #: `<type> Property <name>`, then whether an `=` default follows on the line.
 PROPERTY = re.compile(r'^\s*([\w:\[\]]+)\s+Property\s+(\w+)([^\n;]*)', re.IGNORECASE | re.MULTILINE)
@@ -70,11 +70,11 @@ def changed_sources(scripts_dir: Path, stage: Path, prefix: str) -> list:
 
 
 def filled_properties(text: str) -> dict:
-    """{name: type} (lower) of the object properties with no default.
+    """{name: type} (lower) of the object and Const properties with no default.
     See: docs/fork/fo4_hotfix.md#needs-a-build
     """
     return {name.lower(): kind.lower() for kind, name, rest in PROPERTY.findall(text)
-            if kind.lower().rstrip('[]') not in VALUE_TYPES and '=' not in rest}
+            if (kind.lower().rstrip('[]') not in VALUE_TYPES or 'const' in rest.lower().split()) and '=' not in rest}
 
 
 def needs_build(sources: list, stage: Path) -> list:

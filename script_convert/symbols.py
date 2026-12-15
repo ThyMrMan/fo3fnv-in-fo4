@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from fo4_import.cleanroom import SCRIPTS as CLEANROOM_SCRIPTS
 from fo4_import.spike.type_tests import WEAPON_SLOT, equipped_slot
 from script_convert.target import is_fallout4
+from script_convert.topic_lookup import topic_property
 
 from script_convert.constants import (
     AXIS_COMMANDS, KNOWN_GLOBALS, NUMERIC_RANK, RETURN_TYPES,
@@ -514,8 +515,10 @@ def property_declarations(property_refs, declared) -> list:
 
 
 def form_property(ptype: str, name: str) -> str:
-    """`Type Property Name Auto`, `Auto Const` for a Fallout 4 form.
+    """`Type Property Name Auto`, `Auto Const` for a Fallout 4 form, a lookup (topic_lookup) for a Fallout 4 topic.
     See: docs/fork/fo4_pipeline.md#const-properties
     """
+    if is_fallout4() and ptype == 'Topic':
+        return topic_property(name)
     const = is_fallout4() and ptype not in ('Int', 'Float', 'Bool', 'String')
     return '%s Property %s Auto%s' % (ptype, name, ' Const' if const else '')

@@ -37,6 +37,7 @@ from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGIS
                                    target_menu_name, variable_type)
 from script_convert.emit import script as _script
 from script_convert.say_to_done import held_says
+from script_convert.topic_lookup import topic_property
 from script_convert.tes4 import nodes as N
 
 
@@ -470,9 +471,12 @@ def _quest_delay(conv, script: str) -> list:
 
 
 def _declare(name: str, ptype: str, const: bool = False) -> str:
-    """One auto-property: value types Conditional, a Float at 0.0, a form `Auto Const` with `const`.
+    """One auto-property: value types Conditional, a Float at 0.0, a form `Auto Const` with `const`, a topic then
+    a lookup (topic_lookup).
     See: docs/fork/fo4_pipeline.md#const-properties
     """
+    if const and ptype == 'Topic':
+        return topic_property(name)
     value = ptype in ('Int', 'Float', 'Bool', 'String')
     flag = ' Conditional' if ptype in ('Int', 'Float', 'Bool') else ' Const' if const and not value else ''
     init = ' = 0.0' if ptype == 'Float' else ''
