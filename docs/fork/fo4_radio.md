@@ -195,6 +195,13 @@ other's masters still number their own stations alone, and an official
 plugin exported later moves a mod's (or a later DLC's) station that took
 its slot.
 
+Story check (not run yet): `zz_fo3_world/03_radio` and `zz_nv_world/03_radio`
+tune to each DLC station of the test profiles (Anchorage 112.5, The Pitt
+113.5, Zeta 114.0; Dead Money 90.0, Honest Hearts 109.0, Old World Blues
+109.5, read back from the built plugins' XRDO), expect `IsPlayerListening`
+1, then stop its program quest and expect 0: nothing else is on that
+frequency ([how the pick works](../reference/fallout_radio.md#fo4-picker)).
+
 ## <a id="programming"></a>Step 2: programming (researched 2026-10-21)
 
 **FNV.** A station's lines are its quest's: the quest's one quest-level

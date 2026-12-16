@@ -59,6 +59,26 @@ City Radio as in [fo4_radio.md](../fork/fo4_radio.md).
 - A step plays only to receivers that hear the scene's speaker
   (0x140bdb190).
 
+<a id="fo4-picker"></a>**One picker for the Pip-Boy and placed radios, with no
+band** (Ghidra, 1.11.240) ✔:
+
+- The picker (0x140bddb90) walks every listed transmitter and keeps one
+  whose frequency is within `fRadioStationFuzzyRange` of the dial
+  (|dial − f| ≤ fuzzy, so a station exactly 0.5 away still counts) and nearer
+  than the best so far, if its signal (0xbe6b30) reaches. Nothing in it reads
+  the band or any Pip-Boy flag; FO4's XRDO has none.
+- It runs for the Pip-Boy (0x140be3870, after `Game.SetPlayerRadioFrequency`,
+  0x140bdaa30 → 0x140be5fe0, which writes the dial unclamped) and for each
+  placed receiver whose pick a change touches (0x140bd9f60). So the Pip-Boy
+  tuned by script to a lounge's 8.5 in the casino picks what a speaker there
+  picks: `IsPlayerListening` measures a Non-Pipboy station's reach too. Only
+  the Pip-Boy's own tuning stays within the band.
+- `IsPlayerListening f` (0x1405addd0 → 0x140bdad90) reads the Pip-Boy's pick
+  (+0x48), not the dial; `GetPlayerRadioFrequency` (0x1405a8710) reads the dial.
+- A transmitter counts its registrations (+0x3c). 0x140bd9f60 takes one away;
+  at zero it unlists the transmitter and picks again for every receiver on
+  it, so a station held by two quests' aliases stays listed until both stop.
+
 **Min and max must differ.** When they are equal the division gives −∞
 within reach, so every listener gets the 0.05 minimum, even beside the
 transmitter. No working vanilla reference has them equal: a sharp edge is

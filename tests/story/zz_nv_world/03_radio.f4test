@@ -1,12 +1,23 @@
 # D24 and D42 (fo4_found_differences.md, fo4_radio.md#transmitters): where a station is heard, read by FO4's own
 # IsPlayerListening <frequency> (Pip-Boy radio on, tuned to it, in range) after Game.TurnPlayerRadioOn and
-# SetPlayerRadioFrequency. Frequencies are the build's slots (radio.FREQUENCIES / LOUNGE_FREQUENCIES in station
-# FormID order, computed from export/FalloutNV.esm): Black Mountain Radio 80.5, the Ultra-Luxe lounge 8.5 (off the
-# Pip-Boy band: its control shows whether the player's radio takes it). Reach is FalloutNV.esm's REFR XRDO (read by
-# radio.radio_data):
+# SetPlayerRadioFrequency. Frequencies are the build's slots (radio.game_frequencies, computed from export/FalloutNV.esm
+# and the DLC exports, and read back from the built plugins' XRDO): Black Mountain Radio 80.5, the Ultra-Luxe lounge
+# 8.5 (off the Pip-Boy band); the DLC's Everywhere stations Dead Money's Sierra Madre broadcast 90.0, Honest Hearts'
+# Jed radio 109.0, Old World Blues' broadcast 109.5. Reach is FalloutNV.esm's REFR XRDO (read by radio.radio_data):
 # - RadioBlackMountainTAREF 000E6188 at (1422, 5301): Radius 50,000, static 5 %; it starts disabled, so the case
 #   enables it and checks reach only. WastelandNV cell (0, 0) is 3,300 from it, (23, 9) by Fort Gate 100,600.
 # - vCasinoUltraLuxeRadio 0016B74B in ULCasino: Linked Interiors, heard only inside.
+# A check that a station is gone after a teleport waits 20 s first: FO4 keeps a station's old reach while a path
+# search runs, every 5 s and 5 s x 4 after a failed one (fallout_radio.md#fo4-signal).
+# The lounge is a Non-Pipboy station, heard in FNV only through the casino's speakers. IsPlayerListening still
+# measures it: FO4 transmitters have no Pip-Boy flag, SetPlayerRadioFrequency sets the Pip-Boy's dial unclamped, and
+# the Pip-Boy and every placed receiver use the same picker and signal (fallout_radio.md#fo4-picker), so the Pip-Boy
+# tuned to 8.5 in the casino picks what its speakers pick. Its program quest must run: its Host alias lists it.
+# #174 (fo4_radio.md#frequencies): each DLC station heard on its own frequency, then silent there once its program
+# quest stops (stopping it drops its alias, which unlists the transmitter): no other station shares the frequency.
+# Honest Hearts (109.0) and Old World Blues (109.5) each read 1 only if the other, 0.5 away, is not the pick. Their
+# references start disabled and the two programs are not start-enabled in the build, so the case enables and starts
+# them.
 # Not checked: D42's fade itself (no step reads signal strength); Repcon's two references (lounge 5.0, one Linked
 # Interiors, one a 1,500 radius outside): the Ultra-Luxe covers the local case.
 case world_radio
@@ -25,17 +36,48 @@ ready 120
 check until 20 IsPlayerListening 80.5 == 1 | D42 Black Mountain is heard 3,300 from its transmitter, inside its 50,000
 run cow FNV_WastelandNV 23 9
 ready 120
-wait 10
-check expect IsPlayerListening 80.5 == 0 | D42 and gone 100,600 away, past its 50,000
+wait 20
+check until 10 IsPlayerListening 80.5 == 0 | D42 and gone 100,600 away, past its 50,000
 run cgf "Game.SetPlayerRadioFrequency" 8.5
 wait 2
 check until 10 GetPlayerRadioFrequency == 8.5 | control: tuned to the Ultra-Luxe lounge
+check until 10 GetQuestRunning FNV_vUltraLuxeRadioQuest == 1 | control: the Ultra-Luxe lounge's program runs
 run coc FNV_ULCasino
 ready 120
 check until 20 IsPlayerListening 8.5 == 1 | control: the Ultra-Luxe lounge is heard in the casino
 run cow FNV_WastelandNV -18 0
 ready 120
-wait 10
-check expect IsPlayerListening 8.5 == 0 | D24 the Ultra-Luxe lounge stays in its casino (Linked Interiors), not in Goodsprings
+wait 20
+check until 10 IsPlayerListening 8.5 == 0 | D24 the Ultra-Luxe lounge stays in its casino (Linked Interiors), not in Goodsprings
+run {DeadMoney.esm:0062B4}.enable
+run {HonestHearts.esm:00E74A}.enable
+run {OldWorldBlues.esm:013654}.enable
+run startquest FNV_NVDLC02RadioMessage
+run startquest FNV_NVDLC03RadioBroadcast
+check until 10 GetQuestRunning FNV_NVDLC01RadioCasino == 1 | control: Dead Money's Sierra Madre broadcast program runs
+check until 10 GetQuestRunning FNV_NVDLC02RadioMessage == 1 | control: Honest Hearts' Jed radio program runs
+check until 10 GetQuestRunning FNV_NVDLC03RadioBroadcast == 1 | control: Old World Blues' broadcast program runs
+run cgf "Game.SetPlayerRadioFrequency" 90.0
+wait 2
+check until 10 GetPlayerRadioFrequency == 90 | control: tuned to Dead Money's Sierra Madre broadcast
+check until 20 IsPlayerListening 90 == 1 | issue 174: Dead Money's Sierra Madre broadcast is heard on its own 90.0
+run cgf "Game.SetPlayerRadioFrequency" 109.0
+wait 2
+check until 10 GetPlayerRadioFrequency == 109 | control: tuned to Honest Hearts' Jed radio
+check until 20 IsPlayerListening 109 == 1 | issue 174: Honest Hearts' Jed radio is heard on its own 109.0, not Old World Blues' 0.5 away
+run cgf "Game.SetPlayerRadioFrequency" 109.5
+wait 2
+check until 10 GetPlayerRadioFrequency == 109.5 | control: tuned to Old World Blues' broadcast
+check until 20 IsPlayerListening 109.5 == 1 | issue 174: Old World Blues' broadcast is heard on its own 109.5, not Honest Hearts' 0.5 away
+run stopquest FNV_NVDLC03RadioBroadcast
+check until 10 IsPlayerListening 109.5 == 0 | issue 174: no other station is on 109.5 once Old World Blues' program stops
+run cgf "Game.SetPlayerRadioFrequency" 109.0
+wait 2
+run stopquest FNV_NVDLC02RadioMessage
+check until 10 IsPlayerListening 109 == 0 | issue 174: no other station is on 109.0 once Honest Hearts' program stops
+run cgf "Game.SetPlayerRadioFrequency" 90.0
+wait 2
+run stopquest FNV_NVDLC01RadioCasino
+check until 10 IsPlayerListening 90 == 0 | issue 174: no other station is on 90.0 once Dead Money's program stops
 run cgf "Game.TurnPlayerRadioOn" 0
 end

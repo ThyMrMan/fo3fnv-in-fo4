@@ -1,12 +1,20 @@
 # D24 and D42 (fo4_found_differences.md, fo4_radio.md#transmitters): where a station is heard, read by FO4's own
 # IsPlayerListening <frequency> (Pip-Boy radio on, tuned to it, in range) after Game.TurnPlayerRadioOn and
-# SetPlayerRadioFrequency. Frequencies are the build's slots (radio.FREQUENCIES in station FormID order, computed from
-# export/Fallout3.esm and ThePitt.esm): Galaxy News 81, Vault 101 PA 109, Ashur's broadcast 113. Reach is the source
-# reference's XRDO (Fallout3.esm / ThePitt.esm REFR, read by radio.radio_data):
+# SetPlayerRadioFrequency. Frequencies are the build's slots (radio.game_frequencies, computed from export/Fallout3.esm
+# and the DLC exports, and read back from the built plugins' XRDO): Galaxy News 81, Vault 101 PA 109, Ashur's
+# broadcast 113; the DLC's Everywhere stations Anchorage's Outcast signal 112.5, The Pitt's broadcast 113.5, Zeta's
+# alien beacon 114.0. Reach is the source reference's XRDO (Fallout3.esm / ThePitt.esm REFR, read by radio.radio_data):
 # - RadioGalaxyNewsRef01 00022488 at (63395, -38834): Radius 80,000, static 40 %; the only GNR reference enabled
 #   before MQ02's relay. Wasteland cell (8, -6) is 32,900 from it, (-20, 0) 149,000.
 # - RadioVault101REF 0007161F in Vault101d: Linked Interiors, heard only inside (enabled by CG02 stage 6).
 # - DLC01AshurBroadcastREF 0100B12F in DLC01MarketSquare: Worldspace, heard only in its own world.
+# A check that a station is gone after a teleport waits 20 s first: FO4 keeps a station's old reach while a path
+# search runs, every 5 s and 5 s x 4 after a failed one (fallout_radio.md#fo4-signal).
+# #174 (fo4_radio.md#frequencies): each DLC station heard on its own frequency, then silent there once its program
+# quest stops (stopping it drops its alias, which unlists the transmitter): no other station shares the frequency.
+# The Pip-Boy takes the nearest station within 0.5 and IsPlayerListening reads that pick to 0.01, so The Pitt (113.5)
+# and Zeta (114.0) each read 1 only if the other, 0.5 away, is not the pick. Their references start disabled in the
+# build, so the case enables them; Ashur's broadcast is checked above.
 # Not checked: D42's fade itself (the static over a station's outer share): no step reads signal strength.
 case world_radio
 load f3nvtest_cg04_exit_male
@@ -27,8 +35,8 @@ ready 120
 check until 20 IsPlayerListening 81 == 1 | D42 Galaxy News is heard 32,900 from its transmitter, inside its 80,000
 run cow FNV_Wasteland -20 0
 ready 120
-wait 10
-check expect IsPlayerListening 81 == 0 | D42 and gone 149,000 away, past its 80,000
+wait 20
+check until 10 IsPlayerListening 81 == 0 | D42 and gone 149,000 away, past its 80,000
 run cgf "Game.SetPlayerRadioFrequency" 113.0
 wait 2
 check until 10 GetPlayerRadioFrequency == 113 | control: tuned to Ashur's broadcast
@@ -46,7 +54,35 @@ run {Fallout3.esm:07161F}.enable
 check until 20 IsPlayerListening 109 == 1 | control: the Vault 101 PA is heard in its vault
 run cow FNV_Wasteland -20 0
 ready 120
-wait 10
-check expect IsPlayerListening 109 == 0 | D24 the Vault 101 PA stays in its vault (Linked Interiors), not out in the Wasteland
+wait 20
+check until 10 IsPlayerListening 109 == 0 | D24 the Vault 101 PA stays in its vault (Linked Interiors), not out in the Wasteland
+run {Anchorage.esm:0013FE}.enable
+run {ThePitt.esm:001657}.enable
+run {Zeta.esm:003F1F}.enable
+check until 10 GetQuestRunning FNV_DLC02RadioOutcast == 1 | control: Anchorage's Outcast signal program runs
+check until 10 GetQuestRunning FNV_DLC01Quest01Radio == 1 | control: The Pitt's broadcast program runs
+check until 10 GetQuestRunning FNV_DLC05AlienBroadcast == 1 | control: Zeta's alien beacon program runs
+run cgf "Game.SetPlayerRadioFrequency" 112.5
+wait 2
+check until 10 GetPlayerRadioFrequency == 112.5 | control: tuned to Anchorage's Outcast signal
+check until 20 IsPlayerListening 112.5 == 1 | issue 174: Anchorage's Outcast signal is heard on its own 112.5
+run cgf "Game.SetPlayerRadioFrequency" 113.5
+wait 2
+check until 10 GetPlayerRadioFrequency == 113.5 | control: tuned to The Pitt's broadcast
+check until 20 IsPlayerListening 113.5 == 1 | issue 174: The Pitt's broadcast is heard on its own 113.5, not Zeta's 0.5 away
+run cgf "Game.SetPlayerRadioFrequency" 114.0
+wait 2
+check until 10 GetPlayerRadioFrequency == 114 | control: tuned to Zeta's alien beacon
+check until 20 IsPlayerListening 114 == 1 | issue 174: Zeta's alien beacon is heard on its own 114.0, not The Pitt's 0.5 away
+run stopquest FNV_DLC05AlienBroadcast
+check until 10 IsPlayerListening 114 == 0 | issue 174: no other station is on 114.0 once Zeta's program stops
+run cgf "Game.SetPlayerRadioFrequency" 113.5
+wait 2
+run stopquest FNV_DLC01Quest01Radio
+check until 10 IsPlayerListening 113.5 == 0 | issue 174: no other station is on 113.5 once The Pitt's program stops
+run cgf "Game.SetPlayerRadioFrequency" 112.5
+wait 2
+run stopquest FNV_DLC02RadioOutcast
+check until 10 IsPlayerListening 112.5 == 0 | issue 174: no other station is on 112.5 once Anchorage's program stops
 run cgf "Game.TurnPlayerRadioOn" 0
 end
