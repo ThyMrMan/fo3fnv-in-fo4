@@ -13,17 +13,35 @@
 # #174 (fo4_radio.md#frequencies): each DLC station heard on its own frequency, then silent there once its program
 # quest stops (stopping it drops its alias, which unlists the transmitter): no other station shares the frequency.
 # The Pip-Boy takes the nearest station within 0.5 and IsPlayerListening reads that pick to 0.01, so The Pitt (113.5)
-# and Zeta (114.0) each read 1 only if the other, 0.5 away, is not the pick. Their references start disabled in the
-# build, so the case enables them; Ashur's broadcast is checked above.
+# and Zeta (114.0) each read 1 only if the other, 0.5 away, is not the pick. Ashur's broadcast is checked above.
+# A new game, no save (transmitter aliases 173, persistent Receivers 184): a station's alias fills, and its transmitter registers, only as its
+# quest starts, and a program binds its Receivers at first init, so a save from an older build may never get them.
+# This case is first in its folder, so the run starts it at the main menu: `coc QASmoke` there begins a new game, on
+# which every start-game quest starts on this build; the folder's other cases load their own saves after it. A coc
+# start runs no opening: Fallout 4's default player (no character creation, F3NV_NewGame's Begin not run: SPECIAL,
+# TimeScale and Well Rested stay Fallout 4's), no CG quest run, so the Vault 101 PA is enabled by hand as before.
+# The DLC stations as Fallout 3 starts them (export/<DLC>.esm): each program quest is Start Game Enabled
+# (DLC02RadioOutcast, DLC01Quest01Radio, DLC05AlienBroadcast, DATA flags 17) and runs from the first frame while its
+# transmitter is still disabled (REFR flags 3072). Each DLC's start quest enables it once the player is out of the
+# vault (RadioEnclaveREF enabled, or MQ09 stage 60): The Pitt's DLC01Quest01SCRIPT after 30 s sets DLC01Quest01
+# stage 10 (DLC01RadioStationREF.enable), Anchorage's DLC02OA1QuestScript after 60 s enables
+# DLC02OutcastRadioSignalREF, Zeta's DLC05MZ1QuestScript after 60 s sets DLC05MZ1 stage 10
+# (DLC05AlienRadioBeaconRef.Enable). So no program is restarted: a transmitter enabled after its program started is
+# what a player's game does, and it must be heard. The case enables Enclave Radio (RadioEnclaveREF 0002248E, which
+# CG04sunBlindSCRIPT enables at the vault door) and lets the DLC's own converted scripts do the rest. Their start
+# boxes are taken up by settle; Broken Steel's and Point Lookout's start quests, not under test, are stopped.
 # Not checked: D42's fade itself (the static over a station's outer share): no step reads signal strength.
 case world_radio
-load f3nvtest_cg04_exit_male
-run stopquest {ThePitt.esm:00108C}
-run stopquest {Anchorage.esm:0009BE}
+run coc QASmoke
+ready 240
 run stopquest {BrokenSteel.esm:000801}
 run stopquest {PointLookout.esm:005846}
-run stopquest {Zeta.esm:000802}
-ready 120
+run {Fallout3.esm:02248E}.enable
+settle 90
+check until 60 {ThePitt.esm:001657}.GetDisabled == 0 | control: The Pitt's start quest enables its broadcast (DLC01Quest01 stage 10)
+check until 60 {Anchorage.esm:0013FE}.GetDisabled == 0 | control: Anchorage's start quest enables its Outcast signal
+check until 60 {Zeta.esm:003F1F}.GetDisabled == 0 | control: Zeta's start quest enables its alien beacon (DLC05MZ1 stage 10)
+settle 10
 run cgf "Game.TurnPlayerRadioOn" 1
 wait 2
 run cgf "Game.SetPlayerRadioFrequency" 81.0
@@ -56,9 +74,6 @@ run cow FNV_Wasteland -20 0
 ready 120
 wait 20
 check until 10 IsPlayerListening 109 == 0 | D24 the Vault 101 PA stays in its vault (Linked Interiors), not out in the Wasteland
-run {Anchorage.esm:0013FE}.enable
-run {ThePitt.esm:001657}.enable
-run {Zeta.esm:003F1F}.enable
 check until 10 GetQuestRunning FNV_DLC02RadioOutcast == 1 | control: Anchorage's Outcast signal program runs
 check until 10 GetQuestRunning FNV_DLC01Quest01Radio == 1 | control: The Pitt's broadcast program runs
 check until 10 GetQuestRunning FNV_DLC05AlienBroadcast == 1 | control: Zeta's alien beacon program runs
