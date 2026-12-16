@@ -1884,6 +1884,26 @@ passed; three checks failed.
   No cause found in the picker; FNV's Pip-Boy does not list a Non-Pipboy
   station either, so the check may measure the wrong thing.
 
+**Case changes after that run** (branch `tests/radio-stations`, not run yet):
+
+- The check measures the right thing: FO4's picker has no band or Pip-Boy
+  flag, and the Pip-Boy and the casino's speakers run the same pick and signal
+  ([one picker](../reference/fallout_radio.md#fo4-picker)), so the Pip-Boy
+  tuned to 8.5 in the casino hears what its speakers hear. A control now
+  checks the lounge's program quest (`FNV_vUltraLuxeRadioQuest`) runs, since
+  its Host alias is what lists the transmitter. The built FalloutNV.esm has
+  the transmitter (8.5, 17,799 / 17,800, ULCasino, held by that quest) and its
+  20 speakers on 8.5 (4 in ULCasino), off until `VintageRadioStartOnSCRIPT`
+  turns them on as they load.
+- Every "gone after a teleport" check (Galaxy News, Black Mountain, the Vault
+  101 PA, the lounge) now waits 20 s, the hold after a failed path search
+  (5 s × 4), then gives the reach 10 s more to drop.
+- [#174](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/174): each DLC
+  Everywhere station is heard on its own frequency (Anchorage 112.5, The Pitt
+  113.5, Zeta 114.0; Dead Money 90.0, Honest Hearts 109.0, Old World Blues
+  109.5, read back from the built plugins), and is silent there once its
+  program quest stops, so no other station shares it.
+
 ### <a id="d43"></a>D43: Skill books
 
 **Issue:** [#44](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/44)
