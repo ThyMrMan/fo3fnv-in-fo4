@@ -1,18 +1,24 @@
 """A source plugin read with its master: the layered export and binary source (export_index, install)."""
 
 import struct
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from fo4_import.base import install as I
 from fo4_import.base.writer import pack_fo4_header, pack_fo4_record
 from fo4_import.pipeline import export_index as X
+from fo4_import.spike import radio as RA
 from fo4_import.spike import radio_program as RP
-from fo4_import.spike.say_topics import SayTopics, dlc_lines
+from fo4_import.spike.conditions import raws
+from fo4_import.spike.say_topics import SayTopics, blocker, dlc_lines, with_quest
 from tes5_import.base.writer import pack_group, pack_subrecord
 from tools.validate.export_master_refs import check
 
 PISTOL, RIFLE, AMMO, MISSING, GUN = 0x1000, 0x1001, 0x1002, 0x2000, 0x01000800
+#: The real exports of Broken Steel and its game, when present.
+BROKEN_STEEL, FALLOUT3 = (Path(__file__).resolve().parents[1] / 'export' / p for p in ('BrokenSteel.esm', 'Fallout3.esm'))
 
 
 def _plugin(path, masters: list, weapons: dict) -> None:
@@ -95,9 +101,60 @@ def test_a_dlc_program_on_its_games_station_reads_the_games_lines_and_keeps_its_
     lines = RP.radio_lines(say, {'FormID': '00000100'})
     assert [r['FormID'] for r in lines] == ['00000A01', '00000A02', '00000A03', '01000A10', '01000A11']
     assert lines[1]['Response[0].ResponseText'] == 'changed' and lines[0]['Condition[0].Raw'] == test
-    assert RP.plugin_steps(game) == [(hello,), (news,), (sports,)]
-    assert RP.plugin_steps(lines) == [(hello,), (news,), (sports,), (extra,)]
+    older = RP.older_lines(say, {'FormID': '00000100'})
+    assert [[r['FormID'] for r in view] for view in older] == [['00000A01', '00000A02', '00000A03']]
+    assert RP.steps(RP.by_topic(lines)) == [(hello,), (news,), (extra,), (sports,)]
+    assert RP.views(older, lines)[-1][1] == [(hello,), (news,), (sports,), (extra,)]
+    assert RP.views([], game)[-1][1] == [(hello,), (news,), (sports,)]
     assert X.oldest_first(tmp_path / 'Game.esm', 'INFO', game[::-1]) == game[::-1]
+
+
+def test_a_dlc_program_keeps_the_games_step_and_song_numbers_when_it_deletes_a_game_line():
+    """A DLC deleting a game song line and making a game line a song: the game's steps keep their places and the
+    game's songs (as the game has them) their numbers; the DLC's new songs are numbered after them.
+    See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+    """
+    hello, news, sports, extra = RP.RADIO_HELLO, '00000900', '00000901', '01000900'
+    game = [_radio_line('00000A01', hello, news), _radio_line('00000A02', news, sports),
+            _radio_line('00000A03', sports, hello), _radio_line('00000A04', sports, hello)]
+    dlc = [game[0], game[1], game[3], _radio_line('01000A10', hello, extra), _radio_line('01000A11', extra)]
+    songs = {1: {'00000A03', '00000A04'}, 0: {'00000A02', '00000A04', '01000A11'}}
+    program = RP.Program.__new__(RP.Program)
+    program.views, program.numbers = RP.views([game], dlc), {}
+    program._voice = lambda line, skip: (1, 0, 'song' if line['FormID'] in songs[skip] else None)
+    program._number()
+    assert program.views[-1][1] == [(hello,), (news,), (sports,), (extra,)]
+    assert program.numbers == {'00000A03': 1, '00000A04': 2, '00000A02': 3, '01000A11': 4}
+
+
+@pytest.mark.skipif(not (BROKEN_STEEL / 'INFO.txt').is_file() or not (FALLOUT3 / 'INFO.txt').is_file(),
+                    reason='needs the BrokenSteel.esm and Fallout3.esm exports')
+def test_broken_steels_galaxy_news_program_hears_the_games_station_and_keeps_the_games_steps():
+    """Broken Steel's build of Galaxy News: the game's transmitter (in the built Fallout3.esm, not this build) maps,
+    so no line falls to its quest's GetIsID test (all did: no program); the game's lines read in the game's order
+    and its steps keep the game build's places, Broken Steel's new ones after.
+    See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+    """
+    X.export_masters.cache_clear()
+    gnr, station = '00022486', 0x00022487
+    radio = RA.Radio.__new__(RA.Radio)
+    radio.stations, radio.made = RA.radio_stations(BROKEN_STEEL), set()
+    radio.builder = SimpleNamespace(in_masters=frozenset({0x02000000 | station}), fnv_id=lambda f: 0x02000000 | f)
+    say = SayTopics.__new__(SayTopics)
+    say.export_dir, own = BROKEN_STEEL, dlc_lines(BROKEN_STEEL)
+    say.dials = {r['FormID'].upper(): r for r in X.export_records(BROKEN_STEEL, 'DIAL')}
+    quest = next(q for q in X.export_records(BROKEN_STEEL, 'QUST') if q['FormID'] == gnr)
+    lines = [r for r in X.export_records(BROKEN_STEEL, 'INFO') if r.get('QSTI.Quest') == gnr]
+    say.infos = {gnr: [with_quest(r, raws(quest)) for r in lines if r['FormID'] in own]}
+    say.theirs, say.quest_conditions = {gnr: [r for r in lines if r['FormID'] not in own]}, {gnr: raws(quest)}
+    lines, older = RP.radio_lines(say, quest), RP.older_lines(say, quest)
+    form_map = {**{int(q['FormID'], 16): 1 for q in X.export_records(BROKEN_STEEL, 'QUST')}, **radio.form_map()}
+    assert station in form_map and not [r for r in lines if blocker(r, form_map, {}).startswith('GetIsID')]
+    game = [r for r in X.export_records(FALLOUT3, 'INFO') if r.get('QSTI.Quest') == gnr
+            and say.dials.get(r['ParentDIAL'].upper(), {}).get('DATA.Type') == RP.RADIO_TOPIC]
+    assert [[r['FormID'] for r in view] for view in older] == [[r['FormID'] for r in game]]
+    built, ours = RP.steps(RP.by_topic(game)), RP.views(older, lines)[-1][1]
+    assert ours[:len(built)] == built and len(ours) > len(built)
 
 
 def test_a_dlc_export_with_its_master_missing_says_so(tmp_path):
@@ -109,13 +166,16 @@ def test_a_dlc_export_with_its_master_missing_says_so(tmp_path):
 
 
 def test_the_binary_source_walks_the_dlc_then_its_masters_records(tmp_path, monkeypatch):
-    """source_walk: the DLC's records (its override first), then the master's it leaves, each FormID once."""
+    """source_walk: the DLC's records (its override first), then the master's it leaves, each FormID once; past
+    the DLC (skip), the master's alone."""
     _plugin(tmp_path / 'Game.esm', [], {PISTOL: 'Pistol', RIFLE: 'Rifle'})
     _plugin(tmp_path / 'Dlc.esm', ['Game.esm'], {RIFLE: 'RifleDlc', GUN: 'Gun'})
     monkeypatch.setitem(I._SOURCE, 'plugin', tmp_path / 'Dlc.esm')
     I._read.cache_clear()
     walked = [(r.form_id, r.body) for r, _ in I.source_walk(b'WEAP')]
     assert [f for f, _ in walked] == [RIFLE, GUN, PISTOL] and b'RifleDlc' in walked[0][1]
+    walked = [(r.form_id, r.body) for r, _ in I.source_walk(b'WEAP', skip=1)]
+    assert [f for f, _ in walked] == [PISTOL, RIFLE] and b'RifleDlc' not in walked[1][1]
     assert [r.form_id for r, _ in I.plugin_walk((tmp_path / 'Game.esm').read_bytes(), b'WEAP')] == [PISTOL, RIFLE]
     assert I.masters_of((tmp_path / 'Dlc.esm').read_bytes()) == ['Game.esm']
 

@@ -90,12 +90,29 @@ def oldest_first(export_dir, sig: str, recs: list) -> list:
     their order, first master first, then the plugin's new ones as given; `recs` itself without masters.
     See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
     """
-    folder, wanted, place = str(export_dir), {r['FormID'].upper() for r in recs}, {}
-    for master in export_masters(folder) if recs else ():
-        for fid in (r['FormID'].upper() for r in master_records(folder, master, sig)):
-            if fid in wanted:
-                place.setdefault(fid, len(place))
-    return sorted(recs, key=lambda r: place.get(r['FormID'].upper(), len(place))) if place else list(recs)
+    folder, wanted = str(export_dir), {r['FormID'].upper() for r in recs}
+    layers = [[r for r in master_records(folder, master, sig) if r['FormID'].upper() in wanted]
+              for master in export_masters(folder)] if recs else []
+    return _by_age(recs, layers)
+
+
+def master_views(export_dir, sig: str, keep):
+    """Yield for each master, oldest first, its `sig` records `keep` passes as its build reads them: its own over the
+    masters before it (_layer), in oldest_first order.
+    See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+    """
+    folder, layers = str(export_dir), []
+    for master in export_masters(folder):
+        layers.append([r for r in master_records(folder, master, sig) if keep(r)])
+        yield _by_age(_layer(sig, tuple(reversed(layers))), layers)
+
+
+def _by_age(recs, layers: list) -> list:
+    """`recs` where the first of `layers` (oldest first) holding each lists it; the others after, as given."""
+    place = {}
+    for fid in (r['FormID'].upper() for layer in layers for r in layer):
+        place.setdefault(fid, len(place))
+    return sorted(recs, key=lambda r: place.get(r['FormID'].upper(), len(place)))
 
 
 def _renumbered(export_dir: str, folder: str, recs: tuple) -> tuple:

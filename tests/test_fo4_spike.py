@@ -2113,7 +2113,7 @@ def test_a_station_a_script_starts_whose_line_ends_the_run_plays_on_demand(monke
         """Records what the program is given."""
 
         def __init__(self, *args):
-            made.append(args[-1])
+            made.append(args[5])
 
         def build(self, *args):
             """'built', recording the receivers and the station's references given."""
@@ -2218,7 +2218,7 @@ def test_a_silent_radio_line_is_kept_only_for_its_result_script(tmp_path, monkey
     program.speakers = SimpleNamespace(station_voice=7, of=lambda voice: 0x0500)
     program.builder = SimpleNamespace(scripts=SimpleNamespace(dir=tmp_path), counts=collections.Counter(),
                                       say=SimpleNamespace(info=lambda *a, **k: b'INFO'))
-    monkeypatch.setattr(RP, 'song_sounds', lambda: {})
+    monkeypatch.setattr(RP, 'song_sounds', lambda skip=0: {})
     bye = {'FormID': '00087288', 'DATA.Flags': '1'}
     assert program._line(bye, {}) == b'INFO'
     assert program._line({**bye, 'FormID': '00087289'}, {}) == b''

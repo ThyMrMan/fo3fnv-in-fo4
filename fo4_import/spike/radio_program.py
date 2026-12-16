@@ -38,7 +38,7 @@ from fo4_import.spike.holotapes import TOPIC, pack_scene, speaker_npc
 from fo4_import.spike.say_topics import VM_QUEST_VARIABLE, line_script
 from fo4_import.spike.voice import fnv_folders, index_recordings
 from fo4_import.spike.voice_types import fnv_voice_types
-from fo4_import.pipeline.export_index import export_file
+from fo4_import.pipeline.export_index import export_file, master_views
 from tes5_import.base.tes5_reader import first_sub
 from tes5_import.base.writer import pack_string_subrecord
 
@@ -83,10 +83,11 @@ def song_file(export_dir: Path, name: str) -> 'str | None':
 
 
 @functools.cache
-def song_sounds() -> dict:
-    """{FNV INFO FormID: its first response's sound (TRDT Sound)} of FalloutNV.esm's lines playing one."""
+def song_sounds(skip: int = 0) -> dict:
+    """{FNV INFO FormID: its first response's sound (TRDT Sound)} of the source's lines playing one, as the source
+    stack after its first `skip` plugins reads them (source_walk)."""
     out = {}
-    for rec, _ in source_walk(b'DIAL', b'INFO', bodies=(b'INFO',)):
+    for rec, _ in source_walk(b'DIAL', b'INFO', bodies=(b'INFO',), skip=skip):
         trdt = first_sub(rec.body, b'TRDT') if rec.sig == b'INFO' else None
         sound = struct.unpack_from('<I', trdt, TRDT_SOUND)[0] if trdt and len(trdt) >= TRDT_SOUND + 4 else 0
         if sound:
@@ -120,9 +121,22 @@ def radio_lines(say, rec: dict) -> list:
             if say.dials.get(r['ParentDIAL'].upper(), {}).get('DATA.Type') == RADIO_TOPIC]
 
 
-def held_by(line: dict) -> int:
-    """The load byte of the plugin whose FNV `line` it is (its FormID's)."""
-    return int(line['FormID'], 16) >> 24
+def older_lines(say, rec: dict) -> list:
+    """radio_lines of FNV quest `rec` as each master's own build read them (master_views), oldest first; [] for
+    a build without masters.
+    See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+    """
+    quest = rec['FormID'].upper()
+    return list(master_views(say.export_dir, 'INFO', lambda r: r.get('QSTI.Quest', '').upper() == quest
+                             and say.dials.get(r['ParentDIAL'].upper(), {}).get('DATA.Type') == RADIO_TOPIC))
+
+
+def by_topic(lines: list) -> dict:
+    """{FNV topic (upper): its `lines`, in order}."""
+    out = {}
+    for line in lines:
+        out.setdefault(line['ParentDIAL'].upper(), []).append(line)
+    return out
 
 
 def ends_run(line: dict) -> bool:
@@ -139,8 +153,8 @@ def choices(line: dict, topics: dict) -> tuple:
 
 def steps(topics: dict, before: tuple = ()) -> list:
     """The station's steps (tuples of FNV topics) along its lines' Choices, first-found order: from RadioHello, then
-    from each topic no line chooses (one only a script starts) in line order; none without RadioHello lines. Steps
-    in `before` (an older plugin's of the station) keep its order, ahead of the new ones.
+    from each topic no line chooses (one only a script starts) in line order; none without RadioHello lines. The
+    steps `before` (a master build's of the station) come first, in their places, then the new ones.
     See: docs/fork/fo4_radio.md#script-topics
     """
     found = []
@@ -151,20 +165,24 @@ def steps(topics: dict, before: tuple = ()) -> list:
             if step not in found:
                 found.append(step)
                 queue.extend(choices(line, topics) for topic in step for line in topics[topic])
-    return [s for s in before if s in found] + [s for s in found if s not in before]
+    return [*before, *(s for s in found if s not in before)]
 
 
-def plugin_steps(lines: list) -> list:
-    """steps() of station `lines`, an older plugin's (held_by) first: a DLC's lines on its game's station add their
-    new steps after the game's, which keep their places.
+def reached_topics(topics: dict, steps_of: list) -> list:
+    """The `topics` (by_topic) the steps `steps_of` name, in their order, each once."""
+    return [t for t in dict.fromkeys(topic for step in steps_of for topic in step) if t in topics]
+
+
+def views(older: list, lines: list) -> list:
+    """[(by_topic of a view's lines, its steps)] of each master build's view (`older`, oldest first) and this
+    build's `lines`, each view's steps after the one before's.
     See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
     """
-    out = []
-    for byte in sorted({held_by(line) for line in lines}):
-        topics = {}
-        for line in (line for line in lines if held_by(line) <= byte):
-            topics.setdefault(line['ParentDIAL'].upper(), []).append(line)
-        out = steps(topics, tuple(out))
+    out, before = [], ()
+    for view in (*older, lines):
+        topics = by_topic(view)
+        before = tuple(steps(topics, before))
+        out.append((topics, list(before)))
     return out
 
 
@@ -196,20 +214,21 @@ class Speakers:
 class Program:
     """One FNV station quest's program on its FO4 quest: topics, lines, songs and step scenes."""
 
-    def __init__(self, radio, rec: dict, quest: int, station: dict, lines: list, on_demand: bool = False):
+    def __init__(self, radio, rec: dict, quest: int, station: dict, lines: list, on_demand: bool = False,
+                 older: list = ()):
         """Station `station`'s (its TACT record) radio `lines` on FO4 `quest`, through `radio` (a radio.Radio);
-        `rec`'s FormID and EditorID name the program's forms; `on_demand`: only a script starts it. Its default
-        voice is the station's VNAM, else its lines' most common recorded one (Black Mountain has none)."""
+        `rec`'s FormID and EditorID name the program's forms; `on_demand`: only a script starts it; `older`: the
+        lines as each master build read them (older_lines), whose steps and songs keep their numbers. Its default
+        voice is the station's VNAM, else the oldest view's most common recorded one (Black Mountain has none)."""
         self.radio, self.builder, self.rec, self.quest = radio, radio.builder, rec, quest
         self.on_demand = on_demand
-        self.speakers, self.songs = Speakers(self.builder, rec, station), {}
-        self.topics = {}
-        for line in lines:
-            self.topics.setdefault(line['ParentDIAL'].upper(), []).append(line)
-        recorded = Counter(v for v in (recorded_voices(radio.export_dir).get(int(r['FormID'], 16)) for r in lines) if v)
+        self.speakers, self.songs, self.numbers = Speakers(self.builder, rec, station), {}, {}
+        recorded = Counter(v for v in (recorded_voices(radio.export_dir).get(int(r['FormID'], 16))
+                                       for r in [*older, lines][0]) if v)
         if not self.speakers.station_voice and recorded:
             self.speakers.station_voice = recorded.most_common(1)[0][0]
-        self.steps = plugin_steps(lines)
+        self.views = views(older, lines)
+        self.topics, self.steps = self.views[-1]
         reached = {topic for step in self.steps for topic in step}
         self.builder.counts['radio line left out (topic not reached from RadioHello)'] += sum(
             len(v) for k, v in self.topics.items() if k not in reached)
@@ -218,13 +237,12 @@ class Program:
         """(aliases, topic blobs, scenes, quest scripts): the Host alias on `hosts`' first (the station's references)
         and transmitter_aliases, a topic per FNV topic reached, a scene per step and F3NV_RadioPlaylist; `receivers`
         is (the station's placed receivers, which it is heard through and an on-demand program switches on; the
-        receiver activator SetNPCRadio places, or 0). None when no line converts; an older plugin's convert first.
-        See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+        receiver activator SetNPCRadio places, or 0). None when no line converts.
         """
         ids = [self.builder.new_id(self._scene_key(step)) for step in self.steps]
-        reached = list(dict.fromkeys(topic for step in self.steps for topic in step))
-        said = sorted((line for topic in reached for line in self.topics[topic]), key=held_by)
-        infos = {line['FormID']: self._line(line, form_map) for line in said}
+        self._number()
+        reached = reached_topics(self.topics, self.steps)
+        infos = {line['FormID']: self._line(line, form_map) for topic in reached for line in self.topics[topic]}
         made = {topic: blob for topic in reached for blob in [self._topic(topic, infos)] if blob}
         if not made:
             return None
@@ -266,35 +284,51 @@ class Program:
         (FO4 ends a line without audio at once, after its script runs), no speaker or a condition not converting.
         See: docs/fork/fo4_radio.md#silent-script-lines
         """
-        recorded = recorded_voices(self.radio.export_dir).get(int(line['FormID'], 16))
-        soun, path = self._song_file(line)
-        if recorded is None and path is None and not line_script(self.builder.scripts, line):
-            self.builder.counts['radio line left out (no recording or song)'] += 1
-            return b''
-        speaker = self.speakers.of(recorded or self.speakers.station_voice)
-        if speaker is None:
-            self.builder.counts['radio line left out (no voice type)'] += 1
+        speaker, soun, path = self._voice(line)
+        if not speaker:
+            self.builder.counts['radio line left out (no voice type)' if speaker is None else
+                                'radio line left out (no recording or song)'] += 1
             return b''
         song = self._song(line, soun, path) if path else 0
         tells = ((LINE_SCRIPT, {}, {'Song': ('int', song), 'NextStep': ('int', self.next_step(line))}),)
         return self.builder.say.info(line, form_map, flags=int(line.get('DATA.Flags', 0)) & RANDOM_FLAGS,
                                      speaker=speaker, owner=self.quest, place=f'radio {line["FormID"]}', helpers=tells)
 
+    def _voice(self, line: dict, skip: int = 0) -> tuple:
+        """(speaker NPC, SOUN, song file or None) of FNV radio `line`; the speaker 0 with no recording, song or
+        result script, None with no voice type; its song as the source stack after `skip` plugins has it."""
+        recorded = recorded_voices(self.radio.export_dir).get(int(line['FormID'], 16))
+        soun, path = self._song_file(line, skip)
+        if recorded is None and path is None and not line_script(self.builder.scripts, line):
+            return 0, soun, path
+        return self.speakers.of(recorded or self.speakers.station_voice), soun, path
+
+    def _number(self) -> None:
+        """Number the songs (`numbers`) in the order each view (oldest first) converts its reached lines, each with
+        its plugin's songs, so a master build's songs keep their numbers and this build's new ones follow.
+        See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+        """
+        for depth, (topics, steps_of) in enumerate(self.views):
+            for line in (line for topic in reached_topics(topics, steps_of) for line in topics[topic]):
+                speaker, _, path = self._voice(line, len(self.views) - 1 - depth)
+                if speaker and path:
+                    self.numbers.setdefault(line['FormID'], len(self.numbers) + 1)
+
     def next_step(self, line: dict) -> int:
         """The 1-based step `line` leads to; 0 for an on-demand Goodbye line."""
         return 0 if self.on_demand and ends_run(line) else self.steps.index(choices(line, self.topics)) + 1
 
-    def _song_file(self, line: dict) -> tuple:
-        """(SOUN, export file) of `line`'s song; the file None when spoken or missing."""
-        soun = song_sounds().get(int(line['FormID'], 16), 0)
+    def _song_file(self, line: dict, skip: int = 0) -> tuple:
+        """(SOUN, export file) of `line`'s song (song_sounds); file None for none."""
+        soun = song_sounds(skip).get(int(line['FormID'], 16), 0)
         return soun, song_file(self.radio.export_dir, self.radio.sounds.get(soun, ''))
 
     def _song(self, line: dict, soun: int, path: Path) -> int:
-        """The station's number of FNV `line`'s song, its SNDR (`songs`) playing `path`."""
-        sndr = self.builder.sounds.song(soun, path)
-        self.songs[line['FormID']] = (len(self.songs) + 1, sndr)
+        """`line`'s song number (`numbers`); its SNDR (`songs`) plays `path`."""
+        number = self.numbers[line['FormID']]
+        self.songs[line['FormID']] = (number, self.builder.sounds.song(soun, path))
         self.builder.counts['radio songs'] += 1
-        return len(self.songs)
+        return number
 
     def _scene(self, fid: int, step: tuple, made: dict) -> bytes:
         """A step's scene: a Radio phase per topic with lines (after the first, only while nothing is said), then a

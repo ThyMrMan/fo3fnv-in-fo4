@@ -316,10 +316,24 @@ built. The cell argument is the DLC's own interior.
   - A station program reads its quest's lines with the masters'
     (`SayTopics.with_masters`), each where the oldest plugin holding it lists
     it (`export_index.oldest_first`); station references and receivers are
-    ordered the same way. Steps keep an older plugin's places, a newer one's
-    new steps follow (`radio_program.plugin_steps`), and lines convert an
-    older plugin's first, so songs keep the game's numbers. Without that, 48
-    of the game's 73 GNR steps moved under Broken Steel's 6 new ones.
+    ordered the same way.
+  - The station's transmitter is the game build's, so the build's condition
+    map names it when a built master holds it (`Radio.form_map`, through
+    `in_masters`). Every GNR line ANDs in its quest's condition, GetIsID of
+    the station: with only this build's transmitters mapped, all 874 Broken
+    Steel GNR lines read "never true in this build", none converted and the
+    program was dropped whole (`radio songs` counted, no `radio programs`).
+  - The game's lines a DLC changes but does not hold are dropped as changed
+    by the build alone (`drop_unchanged`), so the game build's copies, with
+    its NextStep and Song values, play. The DLC build must number steps and
+    songs exactly as the game build did: `radio_program.views` replays each
+    master build's own view of the lines (`export_index.master_views`, its
+    songs from the source stack past the newer plugins), keeps those steps
+    in their places and numbers its songs first; the DLC's new steps and
+    songs follow. From the plugin's view alone, Broken Steel deletes a game
+    line and adds a song to another: 48 of the 73 GNR steps moved and only
+    60 of 204 game songs kept their number; replayed, all of both do
+    (scratch check on the exports, speakers stubbed).
   - Every generated record takes the game build's id under the same key
     (`LedgerWriter.derive_formid`); those unchanged are dropped
     (`drop_unchanged`), the game's lines are voiced by the game build
@@ -335,7 +349,9 @@ built. The cell argument is the DLC's own interior.
     numbers Old World Blues 03 where Old World Blues' own export has 01; the
     ledger keys hold the source FormID, so (by the code, not built) YUP's
     `NVDLC03RadioBroadcast` program gets its own new ids beside the DLC's
-    records instead of overriding them.
+    records instead of overriding them. Outside station programs, only YUP
+    holds lines testing a master's station (9, in `vDialogueLily` and
+    `VCampGolfHanlon`); they now convert as the game build's do.
   - Left open: an override of a game quest with conversation lines loses
     the Speaker and Listener aliases (`MS11` in Broken Steel; `Generic`,
     `GenericFeralGhoul` in Old World Blues), since the DLC build sees no
