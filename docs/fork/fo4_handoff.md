@@ -45,6 +45,13 @@ moved; the #144 fix went out after it as a script hotfix (41 scripts).
 | Point Lookout | 63 of 516 checks fail; new: Kenny no menu, DLC04MQ02 errors, Desmond in combat with the player | read them |
 | `fo3_story` | 140 of 977 checks fail | sort them |
 
+**New sessions, 2026-12-15:** four new case folders for 22 rows that had no
+case ran once ([results](fo4_test_round_plan.md#sessions-results)). Passes:
+D17's carried settings, D11, D12 and D37's settings, D46, D32's death items,
+D30, D61 in New Vegas, D68. Most other failures are case faults, being fixed;
+D34 is not yet known; a new crash is
+[#164](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/164).
+
 ## <a id="round-2-2026-12-13"></a>Where it stands after round 2, 2026-12-13
 
 The full rebuild (all 16 plugins, commit 47e537b3) finished, with no existing

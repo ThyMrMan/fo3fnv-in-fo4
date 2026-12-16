@@ -8,7 +8,8 @@ rows of [the found differences](fo4_found_differences.md).
 **Rounds 1 and 2 are done (2026-12-13): [round 1](#round-1-results),
 [round 2](#round-2-results). So are the rebuild and the reruns they asked for:
 [night run](#night-results). Round 4 ran on 2026-12-14:
-[results](#round-4-results).**
+[results](#round-4-results). The four new sessions first ran on 2026-12-15:
+[results](#sessions-results).**
 
 ## Contents
 
@@ -20,6 +21,7 @@ rows of [the found differences](fo4_found_differences.md).
 - [Round 2: results](#round-2-results)
 - [Night run: results](#night-results)
 - [Round 4: results](#round-4-results)
+- [New sessions: first run](#sessions-results)
 - [Next run: what changed in the tests](#next-run)
 - [Round 3: by hand](#round-3)
 - [After each round](#after)
@@ -435,6 +437,74 @@ line leads to.
   menu; DLC04MQ02 Papyrus errors at its start and stage 5; DLC04MQ03 stage 80,
   Desmond is in combat with the player, so no menu.
 - `fo3_story`: 140 checks, not sorted yet.
+
+## <a id="sessions-results"></a>New sessions: first run (2026-12-15)
+
+Four sessions for rows that had no case: arena (`zz_fo3_arena`, `zz_nv_arena`),
+world (`zz_*_world`), society (`zz_*_society`) and DLC spots (`zz_*_spots`).
+Queues `temp/queue_arena.json`, `queue_world.json`, `queue_society.json`,
+`queue_spots.json`. Runs: `temp/test_queue/2026-12-15_170453` (8 jobs on our
+build; `nv_spots` lost when this PC logged off) and
+`temp/test_queue/2026-12-16_015339` (`nv_spots` and four source recordings).
+
+| Job | Cases | Failed checks |
+|---|---|---|
+| `fo3_arena` | 4 of 5 | 2 of 22, both controls |
+| `nv_arena` | 4 of 5 | the companion case crashed the game ([#164](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/164)) |
+| `fo3_world` | 5 of 6 | 13 of 63; 25 waits unmet |
+| `nv_world` | 5 of 6 | 7 of 85; 27 waits unmet |
+| `fo3_society` | 4 of 7 | 4 of 16 |
+| `nv_society` | 6 of 8 | 7 of 28 |
+| `fo3_spots` | 3 of 5 | 6 of 28 |
+| `nv_spots` | 1 of 2 | 2 |
+| `ttw_chatter`, `fnv_chatter`, `fnv_spots` (source) | recorded | - |
+| `ttw_spots` (source) | stopped | `setstage DLC01Quest03 155` did not convert |
+
+The unmet waits are the setting groups that still run Fallout 4's value
+([D17](fo4_found_differences.md#d17)), listed, not failed.
+
+**Passes:**
+
+- D17: the settings carried so far read the source's values, both games.
+- D11, D12, D37: their settings, both games.
+- D46: Colin Moriarty level 10 with 70 Health at player level 5; the Nightkin
+  sniper 140 Health.
+- D32: Gob's and Anderson's death items.
+- D30: karma stops at 1000 and -1000, both games; New Vegas fame follows its
+  point rules and caps at 15.
+- D61, New Vegas: the forced weathers read their classes.
+- D68: the Zeta samurai sits to meditate. D66: the klaxon stages run without an
+  error (the light itself is not read).
+- D62: night-sky pictures taken, not looked at yet.
+
+**A crash:** `BGSDecalManager::InitializeNonSkinnedDecal` when Boone's rifle
+hit the fire gecko; a converted impact data on the stack. New signature:
+[#164](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/164).
+
+**Case faults, nothing measured:**
+
+| Row | Fault |
+|---|---|
+| D24, D42 radio | `IsPlayerRadioOn`, `GetPlayerRadioFrequency`, `IsPlayerListening` are Papyrus natives, not console commands: every read printed nothing |
+| D50 Can't Wait | T never opened `SleepWaitMenu`, even in the control cells |
+| D50 trespass | the query parser rejects `Is Trespassing Value 1.00` |
+| D50 Off Limits, Fallout 3 | Jack Smith never saw the player in Andale's basement |
+| D71 barks | `talking` counted 0 lines in 3 minutes in both saloons: `IsTalking` is not true for barks |
+| D67 | `{ThePitt.esm:0100A9C6}` is no form |
+| D91 | Broken Steel's "has been loaded" box blocked the switch |
+| D38 | no message box from the workbench |
+| D92 | 0 of 30 hits on the warhead in 180 shots; the Laser Detonator's tutorial box popped |
+| D6 Fallout 3, D32 ammo | controls: the radroach was already dead; Lucas did not hold the 10mm |
+| D61 Fallout 3 | `TranquilityClear` never became current |
+
+**Not known:**
+
+- D34: the disguise pulse quest never started after the NCR fatigues went on;
+  the case or our disguise conversion.
+- D6 in New Vegas: the case crashed the game before Boone's kill.
+
+**Next:** the case fixes and #164 are with sub-sessions; then rerun the four
+sessions.
 
 ## <a id="next-run"></a>Next run: what changed in the tests (2026-12-14)
 
