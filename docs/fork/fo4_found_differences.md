@@ -1904,6 +1904,17 @@ passed; three checks failed.
   109.5, read back from the built plugins), and is silent there once its
   program quest stops, so no other station shares it.
 
+**New-game run on 2026-12-16 17:07:** the lounge still read 0 in its casino,
+but its speakers heard it: its program began 4.4 s after the casino loaded
+(`F3NV_RadioPlaylist.Heard` true through a speaker, since the Pip-Boy check was
+failing) and its first line lasted 4.1 s, not the 17 ms of an unheard station.
+The check was the fault: the case tuned to 8.5 outside, and the Pip-Boy's reach
+of an off-band transmitter is not read again after a teleport, so it held the
+outside reading past the 20 s window
+([off the band](../reference/fallout_radio.md#fo4-off-band)). The case now
+tunes inside the casino (branch `fix/ultraluxe-radio`, not run yet). No
+converter change.
+
 ### <a id="d43"></a>D43: Skill books
 
 **Issue:** [#44](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/44)
