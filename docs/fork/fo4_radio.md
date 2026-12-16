@@ -148,6 +148,28 @@ placed more than once, 4 with a program: FO3's Galaxy News and Vault 101 PA
 (the vault and MS16's copy), FNV's Repcon and Gomorrah; no DLC has its own.
 A station placed once is written as before.
 
+<a id="enabled-later"></a>**A transmitter enabled after its program started (2026-12-16, not yet played;
+[#174](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/174)).** The six
+DLC stations (Anchorage, The Pitt, Zeta, Dead Money, Honest Hearts, Old
+World Blues) are persistent and start disabled; each program quest is Start
+Game Enabled, so Host fills (Allow Disabled) while the reference is
+disabled, and the DLC's start script enables it later. From a new game
+(2026-12-16 17:07 run, `zz_fo3_world`/`zz_nv_world` `00_radio`) none was
+heard on its frequency, although each was enabled and its program ran. On
+an older save, Honest Hearts and Old World Blues were heard once the case
+started their programs after enabling them, and the stations whose alias
+`Speaker()` fills again (Galaxy News, the Vault 101 PA) are heard. The
+registration (0x14062bf70 → 0x140bdcae0) does not test the disabled flag;
+it tells each listener of a new transmitter only if its signal reaches then,
+and a disabled one has none (0x140be6b30). Filling an alias with the
+reference it already holds does nothing (0x14028f7d0), so `ForceRefTo`
+alone cannot list it again.
+
+`F3NV_RadioPlaylist.Relist` (quest start, every 5 s timer, `StartAt`,
+`Revive`) remembers each held reference (Host, Transmitters) seen disabled;
+once it is enabled, it clears every alias on it, then fills them again. A
+program from before this fills each enabled reference again once.
+
 <a id="band"></a>**Past the band's top (2026-11-20, not yet played).** FO3 places 18
 Pip-Boy stations; the 14 slots ran out at `MamaDolceRadioBeacon`, and the
 last four by FormID got no frequency and were left out:
