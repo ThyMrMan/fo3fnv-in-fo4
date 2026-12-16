@@ -303,6 +303,43 @@ built. The cell argument is the DLC's own interior.
   own key (`DIAL <quest> <topic>`) in its ledger (`cell._master_topics`). A
   topic the game build did not write stays empty: the DLC build adds no
   game lines.
+- <a id="dlc-station-quests"></a>**A DLC's override of a game station quest
+  carries the whole radio program.** A later plugin's quest override wins in
+  game, so it must hold everything the game build put on the quest: the
+  `F3NV_RadioPlaylist` script and its properties, the Host and Transmitter
+  aliases. Broken Steel overrides `RadioGalaxyNewsQuest` (Fallout3.esm
+  `00022486`) and adds 98 GNR lines of its own. Its build read only its own
+  lines (`dlc-dialogue`), none of them RadioHello, so the program had no step
+  (`radio line left out (topic not reached from RadioHello)`: 104) and the
+  override kept 2 of the game build's 5 aliases and no playlist; in game GNR
+  was never heard (`no playlist` traced on every load, issue #43).
+  - A station program reads its quest's lines with the masters'
+    (`SayTopics.with_masters`), each where the oldest plugin holding it lists
+    it (`export_index.oldest_first`); station references and receivers are
+    ordered the same way. Steps keep an older plugin's places, a newer one's
+    new steps follow (`radio_program.plugin_steps`), and lines convert an
+    older plugin's first, so songs keep the game's numbers. Without that, 48
+    of the game's 73 GNR steps moved under Broken Steel's 6 new ones.
+  - Every generated record takes the game build's id under the same key
+    (`LedgerWriter.derive_formid`); those unchanged are dropped
+    (`drop_unchanged`), the game's lines are voiced by the game build
+    (`dlc-voice`).
+  - The steps then lie in two plugins, so the playlist names each step's
+    plugin (`StepFiles`) when they differ, else one `StepFile`.
+  - The quests also see the masters' built references (`cell._master_refs`):
+    a station's transmitters and receivers, and an objective's target.
+    Broken Steel's `MQ11` override had lost 2 target aliases this way.
+  - Census (2026-12-16, exports): the only overrides of a game or DLC station
+    quest are Broken Steel's GNR and YUP's `NVDLC01RadioElijah` (27 changed
+    lines) and `NVDLC03RadioBroadcast` (10), neither adding steps. YUP
+    numbers Old World Blues 03 where Old World Blues' own export has 01; the
+    ledger keys hold the source FormID, so (by the code, not built) YUP's
+    `NVDLC03RadioBroadcast` program gets its own new ids beside the DLC's
+    records instead of overriding them.
+  - Left open: an override of a game quest with conversation lines loses
+    the Speaker and Listener aliases (`MS11` in Broken Steel; `Generic`,
+    `GenericFeralGhoul` in Old World Blues), since the DLC build sees no
+    lines of the quest's own.
 - <a id="dlc-greeting"></a>**A dependent plugin opens the greeting with its
   own line** (2026-11-10, not yet played). Every talk starts from one silent
   Greeting line ([greeting scene](fo4_pipeline.md#greeting-scene)), which

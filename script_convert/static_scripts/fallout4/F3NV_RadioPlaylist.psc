@@ -9,6 +9,8 @@ Int[] Property StepIds Auto Const
 {The id in StepFile of every step's scene, in step order, the first step (RadioHello) first.}
 String Property StepFile Auto Const
 {The plugin that holds the step scenes.}
+String[] Property StepFiles Auto Const
+{The plugin of each step's scene, in step order, when they are in several (a DLC's program on its game's station quest keeps the game's steps); StepFile is then unused. See docs/fork/fo4_plugin_layout.md#dlc-station-quests}
 String[] Property StepTopics Auto Const
 {The FO3/FNV EditorID of each step's first topic, in step order: where StartRadioConversation starts.}
 Bool Property OnDemand Auto Const
@@ -61,6 +63,9 @@ EndEvent
 
 Scene Function Step(Int aiStep)
   {The scene of step aiStep (from 0), looked up as it is used: Fallout 4 holds a quest's scenes only while the quest runs, so a scene property of a station not yet started reads None once a save is loaded.}
+  If StepFiles
+    Return Game.GetFormFromFile(StepIds[aiStep], StepFiles[aiStep]) as Scene
+  EndIf
   Return Game.GetFormFromFile(StepIds[aiStep], StepFile) as Scene
 EndFunction
 

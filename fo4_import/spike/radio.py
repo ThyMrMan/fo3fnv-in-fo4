@@ -37,8 +37,8 @@ from fo4_import.base.source import GAME_PLUGINS, export_root, plugin_name
 from fo4_import.base.support_records import pack_gmst
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.base.writer import pack_fo4_record, pack_quest
-from fo4_import.pipeline.export_index import (export_masters, export_records, master_names, own_records,
-                                              source_game)
+from fo4_import.pipeline.export_index import (export_masters, export_records, master_names, oldest_first,
+                                              own_records, source_game)
 from fo4_import.spike import records as R
 from fo4_import.spike.activators import fnv_links
 from fo4_import.spike.quest import START_GAME
@@ -283,13 +283,17 @@ class Radio:
     """
 
     def __init__(self, builder, export_dir: Path):
-        """Stations of `export_dir` and Fallout4.esm's transmitter template, for `builder`."""
+        """Stations of `export_dir` and Fallout4.esm's transmitter template, for `builder`; their references and
+        receivers as the oldest plugin holding each lists them (oldest_first), so a DLC's program on its game's
+        station names them in the game build's order."""
         self.builder, self.stations, self.made, self.programs = builder, radio_stations(export_dir), set(), []
         self.template = next(subrecords(r.body) for r, _ in walk(builder.fo4, b'ACTI')
                              if (first_sub(r.body, b'EDID') or b'').rstrip(b'\0').decode() == TRANSMITTER)
         self.refs, self.receivers, named, self.placed_on, self.on = {}, {}, {}, {}, {}
         self.export_dir, self.stations_of = export_dir, fnv_links(None, b'ACTI', b'RNAM')
-        for ref in export_records(export_dir, 'REFR'):
+        bases = self.stations.keys() | self.stations_of.keys()
+        radios = [r for r in export_records(export_dir, 'REFR') if int(r.get('NAME', '0'), 16) in bases]
+        for ref in oldest_first(export_dir, 'REFR', radios):
             base = int(ref.get('NAME', '0'), 16)
             if base in self.stations:
                 self.refs.setdefault(base, []).append(ref['FormID'])

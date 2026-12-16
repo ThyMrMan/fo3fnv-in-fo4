@@ -180,9 +180,9 @@ class ObjectScripts:
                   for kind, prop in declared if _is_reference_type(kind)}
         filled = {**props, **talks, **{p: f for found in (made, named, placed) for p, f in found.items() if f}}
         topics = {prop for kind, prop in declared if kind == 'Topic'}
-        return {p: TopicForm(f, self._owner(f)) if p in topics else f for p, f in filled.items()}
+        return {p: TopicForm(f, self.owner_file(f)) if p in topics else f for p, f in filled.items()}
 
-    def _owner(self, fid: int) -> str:
+    def owner_file(self, fid: int) -> str:
         """The name of the plugin that owns `fid`: a master's, else the build's."""
         masters = self.builder.writer.masters
         return masters[fid >> 24] if fid >> 24 < len(masters) else self.builder.plugin_file

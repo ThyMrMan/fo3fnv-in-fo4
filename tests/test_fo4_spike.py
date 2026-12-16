@@ -2081,8 +2081,8 @@ def test_a_quest_with_several_stage_acts_gives_each_its_own_quest():
         return {'FormID': fid, 'ParentDIAL': dial, 'DATA.DialogType': kind, 'Condition[0].Raw': raw}
     lines = [line('A1', RP.RADIO_HELLO, 7, '1'), line('A2', '0000D001', 7), line('B1', RP.RADIO_HELLO, 8),
              line('C1', '0000D002', 9)]
-    say = SimpleNamespace(infos={'00000100': lines}, dials={RP.RADIO_HELLO: {'DATA.Type': '7'},
-                                                            '0000D001': {'DATA.Type': '7'}})
+    say = SimpleNamespace(with_masters={'00000100': lines}.get, dials={RP.RADIO_HELLO: {'DATA.Type': '7'},
+                                                                       '0000D001': {'DATA.Type': '7'}})
     rec = {'FormID': '00000100', 'EditorID': 'Shows', 'DATA.Flags': '21'}
     assert [r['FormID'] for r in RP.radio_lines(say, rec)] == ['A1', 'A2', 'B1']
     radio = RA.Radio.__new__(RA.Radio)
