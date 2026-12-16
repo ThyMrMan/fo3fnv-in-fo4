@@ -511,10 +511,14 @@ Mountain at `RadioBMDontTakeMyRaul`. The converter used to leave every call a `T
   (`NextStep` 0) instead of returning to RadioHello. Starting it switches
   its receivers on (`Receivers`, `SetRadioOn`), since an FO4 transmitter is
   heard only through one: the acts' stage markers, Hanlon's Camp Golf
-  loudspeaker. Those receivers are written persistent (`Radio.keeps`): FNV
-  does not flag them, and a temporary reference in the `Receivers` array
-  bound as `<nullptr form>` (the Papyrus log of the 2026-11-14 play test,
-  all four on-demand playlists).
+  loudspeaker. Every receiver of a placed station is written persistent
+  (`Radio.keeps`), since `Receivers` is filled for every program: FNV does
+  not flag most of them, and a temporary reference in the array binds as
+  `<nullptr form>`, logged once per playlist at each load. The 2026-11-14
+  play test showed it on the four on-demand playlists; keeping only those
+  left 246 temporary receivers in 9 always-on playlists (Fallout3.esm 45,
+  all Enclave Radio's; FalloutNV.esm 155, Dead Money 46), the errors of the
+  2026-12 FO3 and FNV runs ([#176](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/176)).
 - <a id="npc-radio"></a>**An NPC as the radio (built 2026-11-08, not played).** Lily's recording has
   no placed radio: after the player rests with her, `LilyMedicineTimerSCRIPT`
   starts it and `LilyREF.SetNPCRadio 1 VLilyGrandkidsRecordingREF` plays it
