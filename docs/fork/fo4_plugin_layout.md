@@ -1463,6 +1463,24 @@ decides.
   `after <master>`. `--run` builds the first plugin needing it, then checks
   again, until none needs a build. `--verify` rebuilds one current plugin and
   compares its plugin and ledger bytes.
+- <a id="plan-dependents"></a>**A master brings its built dependents.** A
+  DLC's override of a master record wins in game, so a change to how the
+  master converts that record needs the DLC rebuilt too, or its older
+  override hides the change (the radio fixes changed Fallout3.esm's
+  `RadioGalaxyNewsQuest`, Broken Steel overrides it, and only Fallout3.esm
+  was rebuilt). The plan and `--run` therefore add every built plugin in the
+  folders beside those named whose last build read one as a master,
+  directly or through another (`with_dependents`); `--only` plans the named
+  ones alone (the chain passes it, as it leaves The Frontier out on purpose).
+  Which dependent is rebuilt is decided per record: a dependent's build logs
+  the SHA-1 of every master record it wrote (its overrides, and the master
+  records it reached and dropped as unchanged), and after the master's
+  rebuild the plan reads them again, so only a DLC whose records changed
+  builds (`master record 02022486: Fallout3.esm changed its QUST, which
+  this overrides or read`). Before the master is rebuilt the plan cannot
+  know which records will change, so each dependent shows `after`.
+  Measured on the MO2 mods folder: Fallout3.esm brings its 5 DLC,
+  FalloutNV.esm its 9.
 - **A rebuild writes the plugin where it is (fixed 2026-11-13).** `--run`
   replays the last build's arguments, from the inputs record or else the
   stamp. Nine plugins had been built in `temp/profile_data_<x>` and then

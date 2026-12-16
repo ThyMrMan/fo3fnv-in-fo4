@@ -8,7 +8,8 @@ masters' builds as they are now.
 A plugin is current, needs a build (with the first changed input), or waits for a master that does. --run also
 runs a plugin's faces stage when due (faces_due: never run, stale, or older than a master's), stops when a build flips a plugin
 that does not depend on it (a hidden input), and refuses a plugin whose master is a scratch copy under temp/. Each
-plugin is rebuilt by the module its stamp names (pipeline.run, or pipeline.overlay for an asset overlay).
+plugin is rebuilt by the module its stamp names (pipeline.run, or pipeline.overlay for an asset overlay). The
+built plugins beside those named that read one as a master are planned too (with_dependents), unless --only.
 
 See: docs/fork/fo4_plugin_layout.md#build-plan
 """
@@ -61,6 +62,8 @@ PATH_FLAGS = frozenset({'--export', '--out', '--data', '--scripts', '--mod-sourc
 MULTI_PATH_FLAGS = frozenset({'--built', '--mods', '--plugin-dirs'})
 #: Flags whose one value is text that may hold spaces (overlay's --name).
 TEXT_FLAGS = frozenset({'--name'})
+#: The file suffixes of a plugin.
+PLUGIN_FILES = ('.esm', '.esp', '.esl')
 
 
 def record(plugin: Path) -> 'dict | None':
@@ -229,7 +232,9 @@ def _masters(log: dict, plugin: Path, scripts: bool = True) -> 'str | None':
     now = _records(plugins, wanted, own) if wanted else {}
     moved = next((fid for fid, kept in log['records'].items() if now.get(int(fid, 16), [kept[0], None]) != kept), None)
     if moved:
-        return f'master record {moved}'
+        index = int(moved, 16) >> 24
+        master = own[index] if index < len(own) else 'a master'
+        return f'master record {moved}: {master} changed its {log["records"][moved][0]}, which this overrides or read'
     return _ledgers(log, found) or _staged(log) or (_scripts(log) if scripts else None)
 
 
@@ -333,7 +338,8 @@ def plan(plugins: list) -> list:
     out, building = [], set()
     for plugin in ordered(plugins):
         waiting = [m for m in masters_of(plugin) if m.resolve() in building]
-        found = (AFTER, waiting[0].name) if waiting else verdict(plugin)
+        found = (AFTER, f'{waiting[0].name} builds first; then checked again, its overrides of it included'
+                 ) if waiting else verdict(plugin)
         if found[0] != CURRENT:
             building.add(plugin.resolve())
         out.append((plugin, *found))
@@ -562,6 +568,25 @@ def dependents(plugin: Path, plugins: list) -> set:
     return out
 
 
+def beside(plugins: list) -> list:
+    """The built plugins (with a record) in the folders beside each of `plugins`' folders, theirs included."""
+    parents = {Path(p).parent.parent for p in plugins}
+    folders = sorted({d for parent in parents if parent.is_dir() for d in parent.iterdir() if d.is_dir()})
+    return [p for d in folders for p in sorted(d.iterdir()) if p.suffix.lower() in PLUGIN_FILES
+            and record(p) is not None]
+
+
+def with_dependents(plugins: list) -> list:
+    """`plugins`, then every built plugin beside them (beside) that reads one as a master, directly or through
+    another.
+    See: docs/fork/fo4_plugin_layout.md#plan-dependents
+    """
+    given = [Path(p) for p in plugins]
+    found = {p.resolve(): p for p in [*beside(given), *given]}
+    deps = set().union(*(dependents(p, list(found.values())) for p in given))
+    return [*given, *(p for key, p in found.items() if key in deps - {g.resolve() for g in given})]
+
+
 def leaked(rows: list, before: dict, built: Path, plugins: list) -> 'tuple | None':
     """(plugin, reason) of a row now BUILD, CURRENT in `before`, not depending on `built`; None if none.
     See: docs/fork/fo4_plugin_layout.md#plan-guards
@@ -700,12 +725,15 @@ def main():
     ap.add_argument('--verify', action='store_true', help='Rebuild the (current) plugin and compare its bytes')
     ap.add_argument('--export-root', help='--run: read each export from this folder, not the recorded one')
     ap.add_argument('--scripts-root', help='--run: convert each plugin\'s scripts into this folder')
+    ap.add_argument('--only', action='store_true', help='Plan these plugins alone, not the built ones beside them '
+                    'that read them as masters')
     args = ap.parse_args()
     if args.verify:
         sys.exit(verify(args.plugins[0]))
+    plugins = args.plugins if args.only else with_dependents(args.plugins)
     if args.run:
-        sys.exit(run(args.plugins, {'--export': args.export_root, '--scripts': args.scripts_root}))
-    for plugin, verdict, reason in plan(args.plugins):
+        sys.exit(run(plugins, {'--export': args.export_root, '--scripts': args.scripts_root}))
+    for plugin, verdict, reason in plan(plugins):
         print(f'{plugin.name}: {verdict}{f" ({reason})" if reason else ""}')
 
 

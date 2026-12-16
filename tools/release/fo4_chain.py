@@ -286,7 +286,7 @@ def chain_steps(cfg: Config, args: argparse.Namespace) -> list:
     """
     py, nv = [sys.executable], cfg.nv
     plugins = [cfg.base, *others(nv)]
-    plan = py + ['-m', 'fo4_import.pipeline.build_plan', *map(str, plugins)]
+    plan = py + ['-m', 'fo4_import.pipeline.build_plan', '--only', *map(str, plugins)]
     env = dict(os.environ, **({'F3NV_PROFILE_STAGES': args.profile_stages} if args.profile_stages else {}))
     base_argv = py + ['-m', 'fo4_import.pipeline.run', '--export', cfg.export, '--out', cfg.base, '--data', nv,
                       '--scripts', cfg.root / 'temp' / 'fo4_scripts' / BASE, '--mod-sources', cfg.app,
@@ -612,7 +612,7 @@ def main() -> None:
         print('startup checks passed')
         return
     if args.plan:
-        sys.exit(subprocess.call([sys.executable, '-m', 'fo4_import.pipeline.build_plan', *map(str, plugins)],
+        sys.exit(subprocess.call([sys.executable, '-m', 'fo4_import.pipeline.build_plan', '--only', *map(str, plugins)],
                                  cwd=cfg.root))
     steps = chain_steps(cfg, args)
     for step in steps:

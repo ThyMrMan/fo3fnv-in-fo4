@@ -434,7 +434,8 @@ def test_a_dlc_is_current_after_a_game_change_it_did_not_read(recording):
                  ('FLST', 0x01000903, b'new')])
     assert BP.check(dlc) == (BP.CURRENT, '')
     _game(game, [('FLST', 0x01000900, b'a'), ('FLST', 0x01000901, pack_subrecord('EDID', b'x\0'))])
-    assert BP.check(dlc) == (BP.BUILD, 'master record 01000901')
+    assert BP.check(dlc) == (BP.BUILD, 'master record 01000901: Game.esm changed its FLST, which this overrides or '
+                                       'read')
     _game(game, [('FLST', 0x01000901, b'b')])
     assert BP.check(dlc)[1] == 'master holds 01000900'
 
@@ -445,6 +446,26 @@ def test_a_dlc_waits_for_a_game_that_needs_a_build(recording):
     dlc = _dlc_asks(game, recording / 'dlc')
     planned = BP.plan([dlc, game])
     assert [(p.name, verdict) for p, verdict, _ in planned] == [('Game.esm', BP.BUILD), ('Dlc.esm', BP.AFTER)]
+
+
+def test_a_game_named_alone_brings_the_built_dlc_beside_it_that_read_it(recording):
+    """Planning the game alone adds the built DLC in a folder beside it whose build read it, after the game, not a
+    built plugin there that did not; once the game is rebuilt with a record the DLC overrides changed, the DLC
+    needs a build naming that record and the game."""
+    game = _game(recording / 'game' / 'Game.esm', [('FLST', 0x01000900, b'a'), ('FLST', 0x01000901, b'b')])
+    dlc = _dlc_asks(game, recording / 'dlc')
+    other = _plugin(recording / 'other' / 'Other.esm', ['Fallout4.esm'], [])
+    _finished(other)
+    BI.MASTERS = BI.MasterLog()
+    BI.write(other, recording / 'other', [])
+    assert BP.with_dependents([game]) == [game, dlc]
+    assert BP.with_dependents([dlc]) == [dlc]
+    rows = BP.plan(BP.with_dependents([game]))
+    assert [(p.name, verdict) for p, verdict, _ in rows] == [('Game.esm', BP.BUILD), ('Dlc.esm', BP.AFTER)]
+    assert rows[1][2].startswith('Game.esm builds first')
+    _game(game, [('FLST', 0x01000900, b'a'), ('FLST', 0x01000901, b'changed')])
+    assert BP.check(dlc) == (BP.BUILD, 'master record 01000901: Game.esm changed its FLST, which this overrides or '
+                                       'read')
 
 
 def test_other_plugins_script_lists_stay_out_of_the_record(monkeypatch, tmp_path):
