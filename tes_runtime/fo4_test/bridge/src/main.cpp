@@ -113,10 +113,18 @@ namespace
                                   : fallback;
     }
 
+    // Whether a message box label is blank: the engine blanks (" ") a button whose
+    // conditions fail, and the movie's list leaves it out.
+    bool Blank(const std::string& label)
+    {
+        return label.find_first_not_of(" \t") == std::string::npos;
+    }
+
     // Selects the open message box's button labeled `text` (any case) in its movie's button
     // list; the caller presses Enter, as a player does. Calling the code-side press directly
     // left the movie mid-press, and it dismissed the next box at once.
-    // Its labels and the list's selection read back, or an "error".
+    // Its shown labels (blank ones left out, as the list holds only those) and the list's
+    // selection read back, or an "error".
     JValue SelectButton(const std::string& text)
     {
         JValue out = JValue::Object();
@@ -131,12 +139,15 @@ namespace
         }
         out.set("body", JValue(Plain(message->bodyText.c_str())));
         JValue labels = JValue::Array();
-        int pick = -1;
+        int pick = -1, shown = 0;
         for (std::uint32_t i = 0; i < message->buttonText.size(); ++i) {
             const std::string label = Plain(message->buttonText[i].c_str());
+            if (Blank(label))
+                continue;
             labels.push(JValue(label));
             if (pick < 0 && _stricmp(label.c_str(), text.c_str()) == 0)
-                pick = static_cast<int>(i);
+                pick = shown;
+            ++shown;
         }
         out.set("buttons", labels);
         if (pick < 0) {

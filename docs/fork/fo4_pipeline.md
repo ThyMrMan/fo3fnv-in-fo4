@@ -5588,8 +5588,12 @@ that. The export kept only button texts, so every button showed. Now
 `Button[i].Condition[j].Raw` by position. The build converts them with
 `say_topics.conditions_of` against the readables' form map, and `pack_mesg`
 writes them after the button's ITXT, FO4's 'Menu Button' layout (xEdit
-`wbRecord(MESG)`). A hidden button keeps its index, so the scripts reading the
-button pressed are unchanged.
+`wbRecord(MESG)`; Fallout4.esm's 72 MESG CTDAs all sit after an ITXT). A hidden button keeps its index, so the scripts reading the
+button pressed are unchanged. Seen in game (2026-12-16): FO3's schematics
+workbench with only the Dart Gun schematic showed two rows, None and Dart
+Gun. The engine blanks a failed button to " " in `MessageBoxData::buttonText`
+and the movie's list leaves it out
+([test bridge](fo4_story_tests.md#instance)).
 
 Scripts make their messages before the dialogue's form map exists (mirror
 globals for quest variables, objectives, reputation and karma), so the first
