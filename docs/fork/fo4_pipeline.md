@@ -8155,6 +8155,21 @@ stayed the stand-in's. A copy now takes FNV's:
   surfaces; FO4 lists (material, impact) pairs, a material left out taking its
   parent's, so each surface writes its FO4 parent material (and Organic and
   Metal FO4's actor parents too).
+- **An impact's decal texture set is always made** (`Impacts._decal`, through
+  `CellBuilder.unplaced_base`), whether or not a reference places it.
+  Before, only placed texture sets were made, so every FNV impact lost its
+  decal (FNV places none of the 14 its impacts name; FO3 places 4), and its
+  body part blood spouts were written with No Decal Data and no `DNAM`
+  ([#164](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/164)). A hit on
+  an actor then crashes: `Actor` hit code (Fallout4.exe 0xC8FDF0) takes the
+  hit part's Severable impact set (else the race's), picks the impact for
+  the part's blood material (else the race's `NAM4`, then its MATT parents),
+  and passes that impact's `DNAM` texture set to
+  `BGSDecalManager::InitializeNonSkinnedDecal` (0x32EE30) without a null
+  check, which reads its `BSTextureSet` vtable at +0x68. In Fallout4.esm all
+  55 race and part lookups reach an impact with a texture set; the FNV build
+  had 40 that reached one without (geckos, ants, mantises, securitrons,
+  centaurs, nightstalkers, giant rats).
 
 Destruction explosions, mines, thrown weapons, scripts and traps reach the
 same `ProjectileCopies.explosion`, so all take these. The FormIDs of the

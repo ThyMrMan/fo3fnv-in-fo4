@@ -40,11 +40,12 @@ class Impacts:
     """The impact sets of one build, each written once through its writer."""
 
     def __init__(self, builder):
-        """Index Fallout4.esm's materials and FNV's impacts and sets."""
+        """Index Fallout4.esm's materials and FNV's impacts, sets and decal texture sets."""
         self.builder, self.made = builder, {}
         self.materials = {(first_sub(r.body, b'EDID') or b'').rstrip(b'\0').decode('cp1252'): r.form_id
                           for r, _ in walk(builder.fo4, b'MATT')}
-        self.records = {sig: {int(r['FormID'], 16): r for r in export_records(builder.export_dir, sig)} for sig in SITES}
+        self.records = {sig: {int(r['FormID'], 16): r for r in export_records(builder.export_dir, sig)}
+                        for sig in (*SITES, 'TXST')}
 
     def data_set(self, fnv: int) -> int:
         """The FO4 IPDS of FNV impact set `fnv`; 0 for none or an empty one."""
@@ -91,6 +92,8 @@ class Impacts:
         return subs
 
     def _decal(self, fnv: int) -> int:
-        """The FO4 texture set of FNV decal `fnv`; 0 for none."""
-        is_decal = self.builder.bases.get(fnv, ('',))[0] == 'TXST'
-        return self.builder.base(fnv) or 0 if is_decal else 0
+        """The FO4 texture set of FNV decal `fnv`, placed or not; 0 for none.
+        See: docs/fork/fo4_pipeline.md#projectile-looks
+        """
+        rec = self.records['TXST'].get(fnv)
+        return self.builder.unplaced_base(fnv, 'TXST', rec) or 0 if rec is not None else 0

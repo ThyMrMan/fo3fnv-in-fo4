@@ -267,12 +267,13 @@ def _impacts(written: dict) -> I.Impacts:
     ipct = {'EditorID': 'Dirt', 'DATA': '8FC2753D' + '01000000' + '00007041' + '00008041' + '02000000' + '01000000',
             'DODT': bytes(36).hex(), 'DNAM': '00000071', 'SNAM': '00000072', 'Model.MODL': 'dirt.nif'}
     made.records = {'IPDS': {1: {'EditorID': 'Set', 'DATA.Dirt': '00000002', 'DATA.Metal': '00000003'}},
-                    'IPCT': {2: ipct, 3: {**ipct, 'EditorID': 'Metal', 'DNAM': '00000000', 'Model.MODL': ''}}}
+                    'IPCT': {2: ipct, 3: {**ipct, 'EditorID': 'Metal', 'DNAM': '00000000', 'Model.MODL': ''}},
+                    'TXST': {0x71: {}}}
     writer = SimpleNamespace(derive_formid=lambda site, key: int(key, 16) + (0x900 if 'IPCT' in site else 0x800),
                              add_record=lambda sig, body: written.setdefault(sig, []).append(
                                  list(subrecords(body[24:]))))
     made.builder = SimpleNamespace(writer=writer, counts=Counter(), mesh=lambda model: ('FNV' + model, None),
-                                   bases={0x71: ('TXST', {})}, base=lambda fid: 0x1000 | fid,
+                                   unplaced_base=lambda fid, sig, rec: 0x1000 | fid,
                                    sounds=SimpleNamespace(descriptor=lambda fid: fid and 0x2000 | fid))
     return made
 

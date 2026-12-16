@@ -232,9 +232,8 @@ class ObjectScripts:
         if prop.lower() not in self.base_names:
             return None
         fid, sig, rec = self.base_names[prop.lower()]
-        self.builder.bases.setdefault(fid, (sig, rec))
         self.builder.counts['base made for a script property'] += fid not in self.builder.made
-        return self.builder.base(fid)
+        return self.builder.unplaced_base(fid, sig, rec)
 
     def _swap(self, prop: str) -> int:
         """A `TES4Swap_` material swap (swaps.Swaps)."""
