@@ -147,7 +147,12 @@ and imports `SHGetFolderPath` (the call upstream's sandbox answers);
   - `button` presses the open message box's button with that label, as its
     Flash button does: `0x107A2A0` (ID 4486575) closes the box and gives
     the callback the index. `currentMessage` is at menu+0xF0 on 1.11
-    (CommonLibF4's header says 0xE8).
+    (CommonLibF4's header says 0xE8). A button whose conditions fail is
+    blank (" ") in `buttonText` and missing from the movie's `List_mc`, so
+    the bridge lists and counts only the shown labels: FO3's schematics
+    workbench (`SchematicsWorkbenchMsg`, 8 buttons) with only the Dart Gun
+    known holds `None, " ", Dart Gun, " " x5` and shows two rows, Dart Gun
+    at list index 1.
   - `coc` from the main menu waits for `status.player`: a `coc` before the
     player exists crashes in `PlayerCharacter::CenterOnCell`.
   - A line that holds the main thread past 20 s (`coc`) answers
