@@ -14,8 +14,9 @@ FormID. A Pip-Boy station's references are placed persistent in the built
 worldspace's persistent cell (one in an interior or past the build too, the
 first world built taking interior ones), at the position reference when
 there is one, on a free Pip-Boy frequency (FREQUENCIES, in station FormID
-order); a Non-Pipboy station's stay where FNV places them, on a frequency
-outside the Pip-Boy's band (LOUNGE_FREQUENCIES). F3NV_RadioStation names
+order, none another plugin of the game holds: allocate); a Non-Pipboy
+station's stay where FNV places them, on a frequency outside the Pip-Boy's
+band (LOUNGE_FREQUENCIES). F3NV_RadioStation names
 the frequency on the base. Everywhere is Ignores Distance Checks, a radius
 a weak signal from where FNV's static begins out to the radius, and a local
 station (Linked Interiors, Current Cell Only) stays in its cell, reaching
@@ -32,10 +33,12 @@ import struct
 from pathlib import Path
 
 from fo4_import.base.install import source_walk
+from fo4_import.base.source import GAME_PLUGINS, export_root, plugin_name
 from fo4_import.base.support_records import pack_gmst
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.base.writer import pack_fo4_record, pack_quest
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import (export_masters, export_records, master_names, own_records,
+                                              source_game)
 from fo4_import.spike import records as R
 from fo4_import.spike.activators import fnv_links
 from fo4_import.spike.quest import START_GAME
@@ -65,7 +68,8 @@ PIPBOY_TOP, TOP_SETTING, OPENED_TOP = 110.0, 'fPipboyRadioMaxFrequency', 116.0
 FREQUENCIES = (80.0, 80.5, 81.0, 84.0, 84.5, 85.0, 90.0, 93.0, 96.0, 101.0, 108.5, 109.0, 109.5, 110.0,
                *(PIPBOY_TOP + 0.5 * n for n in range(1, int((OPENED_TOP - PIPBOY_TOP) * 2) + 1)))
 #: Non-Pipboy frequencies: off the 80-110 band, 1.0 or more from vanilla's (0-4, 11, 22, 31-32, 42-44, 60-77, 303).
-LOUNGE_FREQUENCIES = (5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 13.0, 13.5, 14.0, 14.5)
+LOUNGE_FREQUENCIES = (5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 13.0, 13.5, 14.0, 14.5,
+                      *(15.0 + 0.5 * n for n in range(13)))
 #: The script a transmitter base carries, naming its frequency for F3NV_Radio.Heard.
 STATION_SCRIPT = 'F3NV_RadioStation'
 #: A receiver's volume (RADR), as RadioDiamondCityReceiverOff's.
@@ -159,10 +163,73 @@ def _position_ref(export_dir: Path, all_refs: list, fid: int) -> 'dict | None':
     return {k: found[k] for k in POSITION} if found else None
 
 
-def frequency_of(fnv_station: int, stations: dict, slots: tuple = FREQUENCIES) -> 'float | None':
-    """`fnv_station`'s `slots` entry, in `stations`' FormID order; None past them."""
-    order = sorted(stations).index(fnv_station)
-    return slots[order] if order < len(slots) else None
+def allocate(placed: dict, held: dict, taken: frozenset = frozenset()) -> dict:
+    """{station: frequency} of `placed` ({FormID: whether Pip-Boy}): `held`'s own, else its slot by FormID order
+    among its kind (FREQUENCIES or LOUNGE_FREQUENCIES) when free of `taken` and the others, else the first free one;
+    none past them.
+    See: docs/fork/fo4_radio.md#frequencies
+    """
+    out, used, later = {}, set(taken) | set(held.values()), []
+    for kind, slots in ((True, FREQUENCIES), (False, LOUNGE_FREQUENCIES)):
+        for i, fid in enumerate(sorted(f for f, pip in placed.items() if pip == kind)):
+            want = held.get(fid, slots[i] if i < len(slots) else None)
+            if fid in held or want is not None and want not in used:
+                out[fid] = want
+                used.add(want)
+            else:
+                later.append((fid, slots))
+    for fid, slots in later:
+        free = next((f for f in slots if f not in used), None)
+        if free is not None:
+            out[fid] = free
+            used.add(free)
+    return out
+
+
+def station_view(export_dir) -> dict:
+    """{placed station: whether Pip-Boy} in `export_dir`, masters too."""
+    stations = radio_stations(export_dir)
+    return {base: pipboy(stations[base]) for ref in export_records(export_dir, 'REFR')
+            for base in [int(ref.get('NAME', '0'), 16)] if base in stations}
+
+
+def owner_key(export_dir, fid: int) -> tuple:
+    """(owner plugin, lowercase; object id) of `fid` in `export_dir`."""
+    names = (*master_names(str(export_dir)), plugin_name(export_dir))
+    return names[min(fid >> 24, len(names) - 1)].lower(), fid & 0xFFFFFF
+
+
+def _ahead(export_dir) -> list:
+    """The exports whose stations take their frequencies before `export_dir`'s: its game's own plugins
+    (GAME_PLUGINS) before it, every one of them for a mod, then its masters; only those holding a station.
+    See: docs/fork/fo4_radio.md#frequencies
+    """
+    game, name = GAME_PLUGINS[source_game(export_dir)], plugin_name(export_dir).lower()
+    names = [n.lower() for n in game]
+    own = names[:names.index(name)] if name in names else names
+    found = [export_root(export_dir) / n for n in game if n.lower() in own]
+    folders = dict.fromkeys(str(f) for f in (*found, *export_masters(str(export_dir))) if Path(f).is_dir())
+    return [f for f in folders if any(int(r.get('RecordFlags', 0)) & RADIO_STATION for r in own_records(f, 'TACT'))]
+
+
+@functools.cache
+def game_frequencies(export_dir: str) -> dict:
+    """{owner_key: frequency} of the stations of `export_dir` and of every export _ahead of it, each allocated
+    from its own plugin's records alone, so every build gives a station the same one."""
+    prior = {}
+    for folder in _ahead(export_dir):
+        prior.update(game_frequencies(folder))
+    view = station_view(export_dir)
+    held = {fid: prior[key] for fid in view for key in [owner_key(export_dir, fid)] if key in prior}
+    own = allocate(view, held, frozenset(prior.values()))
+    return {**prior, **{owner_key(export_dir, fid): f for fid, f in own.items()}}
+
+
+def frequencies(export_dir) -> dict:
+    """{placed station: game_frequencies one} in `export_dir`'s numbering."""
+    every = game_frequencies(str(export_dir))
+    return {fid: every[key] for fid in station_view(export_dir)
+            for key in [owner_key(export_dir, fid)] if key in every}
 
 
 def xrdo_data(frequency: float, radio: tuple) -> bytes:
@@ -235,6 +302,7 @@ class Radio:
         self.started, self.npc_radios = ({named[m.lower()] for text in texts for m in call.findall(text)
                                           if m.lower() in named} for call in (START_CALL, NPC_RADIO_CALL))
         self.sounds = {int(r['FormID'], 16): r.get('FNAM.Filename', '') for r in export_records(export_dir, 'SOUN')}
+        self.frequencies = frequencies(export_dir)
 
     def keeps(self, ref: dict) -> bool:
         """Whether FNV `ref` receives a script-started station (kept persistent).
@@ -243,10 +311,8 @@ class Radio:
         return any(ref['FormID'] in self.receivers.get(station, ()) for station in self.started)
 
     def frequency(self, station: int) -> 'float | None':
-        """A placed station's frequency: Pip-Boy slot, or a lounge one off the band."""
-        kind = pipboy(self.stations[station])
-        placed = {fid: refs for fid, refs in self.refs.items() if pipboy(self.stations[fid]) == kind}
-        return frequency_of(station, placed, FREQUENCIES if kind else LOUNGE_FREQUENCIES)
+        """A placed station's frequency (frequencies); None for none."""
+        return self.frequencies.get(station)
 
     def receiver(self, fnv: int) -> bytes:
         """The RADR data of FNV activator `fnv` when it names a placed station (RNAM): a receiver on that station's

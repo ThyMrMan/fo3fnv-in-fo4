@@ -2013,7 +2013,7 @@ def test_radio_station_xrdo_reaches_everywhere_or_weakens_over_fnvs_static_share
     assert struct.unpack('<3fI', RA.xrdo_data(96.0, (0.0, 1, 0.0, 0))) == (96.0, 0.0, 0.0, RA.IGNORES_DISTANCE)
     assert struct.unpack('<3fI', RA.xrdo_data(96.0, (5000.0, RA.RADIUS, 50.0, 0)))[1:] == (2500.0, 5000.0, 0)
     assert [struct.unpack('<3fI', RA.xrdo_data(96.0, (0.0, kind, 0.0, 0)))[3] for kind in RA.LOCAL] == [0, 0]
-    assert [RA.frequency_of(s, {9: 0, 2: 0, 5: 0}) for s in (2, 5, 9)] == list(RA.FREQUENCIES[:3])
+    assert RA.allocate({9: True, 2: True, 5: True}, {}) == dict(zip((2, 5, 9), RA.FREQUENCIES[:3]))
     band = [f for f in RA.FREQUENCIES if f <= RA.PIPBOY_TOP]
     assert RA.FREQUENCIES[:len(band)] == tuple(band) and all(80.0 <= f for f in band) and len(band) == 14
     assert RA.FREQUENCIES[len(band):] == tuple(110.5 + 0.5 * n for n in range(12)) and RA.FREQUENCIES[-1] == 116.0
@@ -2162,6 +2162,7 @@ def test_a_station_an_npc_plays_gets_one_invisible_receiver_on_its_frequency():
                                     writer=SimpleNamespace(add_record=lambda sig, data: written.append(data)))
     lounge = {'RecordFlags': str(RA.RADIO_STATION | RA.NON_PIPBOY), 'EditorID': 'Lily'}
     radio.stations, radio.refs, radio.npc_radios, radio.made = {7: lounge, 8: lounge}, {7: ['a'], 8: ['b']}, {7}, set()
+    radio.frequencies = RA.allocate({7: False, 8: False}, {})
     assert radio.npc_receiver(8) == 0 and radio.npc_receiver(7) == radio.npc_receiver(7) != 0
     subs = dict(subrecords(written[0][24:]))
     assert len(written) == 1 and subs[b'MODL'] == RA.NPC_RECEIVER_MODEL.encode() + b'\0'
@@ -2276,6 +2277,7 @@ def test_a_radio_activator_becomes_a_receiver_on_its_stations_frequency():
     radio.builder, radio.refs, radio.stations_of = SimpleNamespace(counts=Counter()), {5: ['a'], 9: ['b'], 3: ['c']}, \
         {1: 9, 2: 7, 4: 3}
     radio.stations = {5: {'RecordFlags': str(RA.RADIO_STATION)}, 9: {'RecordFlags': str(RA.RADIO_STATION)}, 3: lounge}
+    radio.frequencies = RA.allocate({5: True, 9: True, 3: False}, {})
     data = radio.receiver(1)
     assert struct.unpack('<IffBB', data) == (RA.RECEIVER_OUTPUT, RA.FREQUENCIES[1], RA.RECEIVER_VOLUME, 0, 0) and radio.receiver(2) == b''
     assert struct.unpack('<IffBB', radio.receiver(4))[1] == RA.LOUNGE_FREQUENCIES[0]
@@ -2413,7 +2415,42 @@ def test_a_receiver_of_a_station_past_the_free_frequencies_stays_a_plain_activat
     radio.builder, radio.refs = SimpleNamespace(counts=Counter()), {i: ['r'] for i in range(count)}
     radio.stations = {i: {'RecordFlags': str(RA.RADIO_STATION)} for i in range(count)}
     radio.stations_of = {100: count - 1, 101: 0}
+    radio.frequencies = RA.allocate({i: True for i in range(count)}, {})
     assert radio.receiver(100) == b'' and radio.receiver(101) != b''
+
+
+def test_a_station_whose_slot_another_plugin_holds_takes_the_first_free_one():
+    """The Pitt beside Anchorage: a station keeps its slot by FormID order when no plugin ahead holds it, else
+    takes the first free one; its master's stations keep theirs; the lounge band the same.
+    See: docs/fork/fo4_radio.md#frequencies
+    """
+    from fo4_import.spike import radio as RA
+    held = {1: RA.FREQUENCIES[0], 2: RA.FREQUENCIES[1]}
+    placed = {1: True, 2: True, 0x01000879: True, 0x0100B12E: True, 0x01000900: False}
+    taken = frozenset({RA.FREQUENCIES[2], RA.LOUNGE_FREQUENCIES[0]})
+    assert RA.allocate(placed, held, taken) == {1: RA.FREQUENCIES[0], 2: RA.FREQUENCIES[1],
+                                                0x0100B12E: RA.FREQUENCIES[3], 0x01000879: RA.FREQUENCIES[4],
+                                                0x01000900: RA.LOUNGE_FREQUENCIES[1]}
+
+
+def test_every_build_of_a_game_gives_each_station_one_frequency_none_within_the_fuzzy_range():
+    """Over the exported FO3 and FNV plugins (DLC, packs, mods): a station has the same frequency in every build
+    that places it, and no two of a game's stations are closer than fRadioStationFuzzyRange (0.5).
+    See: docs/fork/fo4_radio.md#frequencies
+    """
+    from fo4_import.base.source import GAME_PLUGINS
+    from fo4_import.spike import radio as RA
+    root = Path('export')
+    for game in GAME_PLUGINS.values():
+        folders = [root / n for n in game if (root / n / '_HEADER.txt').is_file()]
+        if len(folders) < 2:
+            pytest.skip('needs the exports')
+        owned = {}
+        for folder in folders:
+            for fid, frequency in RA.frequencies(folder).items():
+                assert owned.setdefault(RA.owner_key(folder, fid), frequency) == frequency
+        used = sorted(owned.values())
+        assert all(b - a >= 0.5 for a, b in zip(used, used[1:]))
 
 
 def test_an_owner_npc_a_master_made_keeps_its_master_form():
