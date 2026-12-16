@@ -15,15 +15,32 @@
 # tuned to 8.5 in the casino picks what its speakers pick. Its program quest must run: its Host alias lists it.
 # #174 (fo4_radio.md#frequencies): each DLC station heard on its own frequency, then silent there once its program
 # quest stops (stopping it drops its alias, which unlists the transmitter): no other station shares the frequency.
-# Honest Hearts (109.0) and Old World Blues (109.5) each read 1 only if the other, 0.5 away, is not the pick. Their
-# references start disabled and the two programs are not start-enabled in the build, so the case enables and starts
-# them.
+# Honest Hearts (109.0) and Old World Blues (109.5) each read 1 only if the other, 0.5 away, is not the pick.
+# A new game, no save (transmitter aliases 173, persistent Receivers 184): a station's alias fills, and its
+# transmitter registers, only as its quest starts, and a program binds its Receivers at first init, so a save from an
+# older build may never get them. This case is first in its folder, so the run starts it at the main menu: `coc
+# QASmoke` there begins a new game, on which every start-game quest starts on this build; the folder's other cases
+# load their own saves after it. A coc start runs no opening: Fallout 4's default player (no character creation,
+# F3NV_NewGame's Begin not run: SPECIAL, TimeScale and Well Rested stay Fallout 4's), no VCG quest run.
+# The DLC stations as New Vegas starts them (export/<DLC>.esm; all three transmitters are REFR flags 3072, disabled):
+# Honest Hearts' NVDLC02MQ00SCRIPT and Old World Blues' NVDLC03MQ00SCRIPT, once the player is not in Doc Mitchell's
+# house, start their programs (StartQuest NVDLC02RadioMessage, NVDLC03RadioBroadcast; neither is Start Game Enabled)
+# and 5 s later enable NVDLC02JedRadioTAREF and NVDLC03RadioREF. Dead Money's program NVDLC01RadioCasino is Start
+# Game Enabled; NVDLC01MQ00Script enables NVDLC01RadioStationRef 30 s after Radio New Vegas (RNVTARef 0014DF03) is
+# enabled, which VCG01RemoveDocCarebear does as the player leaves Doc Mitchell's. The case enables RNVTARef and lets
+# the DLC's own converted scripts do the rest; settle takes up their boxes and the add-on packs'.
 # Not checked: D42's fade itself (no step reads signal strength); Repcon's two references (lounge 5.0, one Linked
 # Interiors, one a 1,500 radius outside): the Ultra-Luxe covers the local case.
 case world_radio
-load f3nvtest_vcg02_trudy_male
+run coc QASmoke
+ready 240
 settle 15
-ready 120
+run {FalloutNV.esm:14DF03}.enable
+settle 45
+check until 60 {DeadMoney.esm:0062B4}.GetDisabled == 0 | control: Dead Money's start quest enables its Sierra Madre broadcast
+check until 30 {HonestHearts.esm:00E74A}.GetDisabled == 0 | control: Honest Hearts' start quest enables its Jed radio
+check until 30 {OldWorldBlues.esm:013654}.GetDisabled == 0 | control: Old World Blues' start quest enables its broadcast
+settle 10
 run {FalloutNV.esm:0E6188}.enable
 run cgf "Game.TurnPlayerRadioOn" 1
 wait 2
@@ -49,11 +66,6 @@ run cow FNV_WastelandNV -18 0
 ready 120
 wait 20
 check until 10 IsPlayerListening 8.5 == 0 | D24 the Ultra-Luxe lounge stays in its casino (Linked Interiors), not in Goodsprings
-run {DeadMoney.esm:0062B4}.enable
-run {HonestHearts.esm:00E74A}.enable
-run {OldWorldBlues.esm:013654}.enable
-run startquest FNV_NVDLC02RadioMessage
-run startquest FNV_NVDLC03RadioBroadcast
 check until 10 GetQuestRunning FNV_NVDLC01RadioCasino == 1 | control: Dead Money's Sierra Madre broadcast program runs
 check until 10 GetQuestRunning FNV_NVDLC02RadioMessage == 1 | control: Honest Hearts' Jed radio program runs
 check until 10 GetQuestRunning FNV_NVDLC03RadioBroadcast == 1 | control: Old World Blues' broadcast program runs

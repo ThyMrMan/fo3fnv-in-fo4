@@ -991,7 +991,7 @@ per-chem addiction odds
 **Issue:** [#26](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/26)
 
 **Case:** run, 2026-12-04: FO3 quest sweep (`fo3_wide_run.log`);
-`zz_fo3_world/03_radio` and `zz_nv_world/03_radio` (not run yet): tuned to the
+`zz_fo3_world/00_radio` and `zz_nv_world/00_radio` (not run yet): tuned to the
 Vault 101 PA or the Ultra-Luxe lounge, `IsPlayerListening` is 1 inside and 0
 out in the Wasteland
 
@@ -1828,7 +1828,7 @@ since the row is shared)
 
 **Issue:** [#43](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/43)
 
-**Case:** `zz_fo3_world/03_radio`, `zz_nv_world/03_radio` (not run yet): reach
+**Case:** `zz_fo3_world/00_radio`, `zz_nv_world/00_radio` (not run yet): reach
 only, by `IsPlayerListening` inside and past a station's radius (Galaxy News,
 Black Mountain) and Ashur's broadcast outside The Pitt. The fade itself has no
 case: no step reads signal strength

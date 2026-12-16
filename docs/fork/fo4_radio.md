@@ -195,12 +195,36 @@ other's masters still number their own stations alone, and an official
 plugin exported later moves a mod's (or a later DLC's) station that took
 its slot.
 
-Story check (not run yet): `zz_fo3_world/03_radio` and `zz_nv_world/03_radio`
+Story check (not run yet): `zz_fo3_world/00_radio` and `zz_nv_world/00_radio`
 tune to each DLC station of the test profiles (Anchorage 112.5, The Pitt
 113.5, Zeta 114.0; Dead Money 90.0, Honest Hearts 109.0, Old World Blues
 109.5, read back from the built plugins' XRDO), expect `IsPlayerListening`
 1, then stop its program quest and expect 0: nothing else is on that
 frequency ([how the pick works](../reference/fallout_radio.md#fo4-picker)).
+
+<a id="radio-case-new-game"></a>**The radio cases start a new game (2026-12-16).** Aliases fill
+and transmitters register only as a quest starts, and a program binds its
+`Receivers` at first init, so on an older build's save those fixes may never
+apply. Each radio case is first in its folder (`00_radio`): the run starts
+it at the main menu and its `coc QASmoke` begins a new game on the current
+build; the folder's other cases load their saves after it. A coc runs no
+opening (Fallout 4's default player, no CG or VCG quest), so each case
+stands in for the opening's end, the event the DLC start quests wait for:
+Enclave Radio (`RadioEnclaveREF`, enabled by `CG04sunBlindSCRIPT` at the
+vault door) and Radio New Vegas (`RNVTARef`, enabled by
+`VCG01RemoveDocCarebear`). The DLC transmitters are then left to the DLC's
+own scripts, as in the source game (`export/<DLC>.esm`):
+- **Fallout 3.** The three programs (`DLC02RadioOutcast`,
+  `DLC01Quest01Radio`, `DLC05AlienBroadcast`) are Start Game Enabled and
+  run from the first frame; their transmitters start disabled and are
+  enabled later by the start quests: The Pitt's after 30 s (`DLC01Quest01`
+  stage 10), Anchorage's and Zeta's after 60 s (`DLC02OA1QuestScript`,
+  `DLC05MZ1` stage 10). A transmitter enabled after its program started is
+  what a player's game does, so the case restarts no program.
+- **New Vegas.** Honest Hearts' and Old World Blues' start scripts start
+  their programs (`StartQuest`, neither is Start Game Enabled) and enable
+  the transmitter 5 s later; Dead Money's program is Start Game Enabled and
+  its transmitter is enabled 30 s after Radio New Vegas.
 
 ## <a id="programming"></a>Step 2: programming (researched 2026-10-21)
 
