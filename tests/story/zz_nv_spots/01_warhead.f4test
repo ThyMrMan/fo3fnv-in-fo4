@@ -2,8 +2,12 @@
 # Source, LonesomeRoad.esm NVDLC04WarheadSCRIPT (on NVDLC04Warhead 01007486): each OnHitWith
 # NVDLC04WeapSonicDetonator (01007670, the Laser Detonator: automatic beam, no damage) adds a hit; at 5 it plays
 # Right, at 20 Left, and at 30 it places NVDLC04WarheadExplosion and disables itself. Hits by anything else count
-# nothing. The warhead is 0100BDF9, one of six in Ulysses' Temple (NVDLC04DivideUlyssesTemple).
-# The Laser Detonator fires Microfusion Breeder (AmmoMicroBreeder 121155) and uses none; one is carried for it.
+# nothing. The warhead is 0100BDF8, one of six in Ulysses' Temple (NVDLC04DivideUlyssesTemple), one of the two
+# standing upright (no X or Y rotation): `shoot` aims by heading and unrotated bounds, and every aim at the tipped
+# 0100BDF9 of the first run went over it (0 hits in 180 attacks).
+# The Laser Detonator fires Microfusion Breeder (AmmoMicroBreeder 121155) and in FNV uses none (DNAM AmmoUse 0);
+# a Fallout 4 gun with ammo spends a round a shot, so 100 are carried. Taking it shows NVDLC04DetonatorMSG (its OnAdd
+# script) and the cell shows the ED-E notice: `settle` takes both before the shots.
 case warhead
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -15,11 +19,11 @@ ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
 run player.additem {LonesomeRoad.esm:01007670} 1
-run player.additem {FalloutNV.esm:121155} 1
+run player.additem {FalloutNV.esm:121155} 100
 run player.equipitem {LonesomeRoad.esm:01007670}
-wait 2
+settle 15
 check expect player.GetItemCount {LonesomeRoad.esm:01007670} >= 1 | D92 control: the player holds the Laser Detonator
-check expect {LonesomeRoad.esm:0100BDF9}.GetDisabled == 0 | D92 control: the warhead stands
-check shoot 30 {LonesomeRoad.esm:0100BDF9} {LonesomeRoad.esm:01007670} | D92 control: 30 Laser Detonator hits on the warhead
-check until 10 {LonesomeRoad.esm:0100BDF9}.GetDisabled == 1 | D92 the 30th hit sets the warhead off: it disables itself
+check expect {LonesomeRoad.esm:0100BDF8}.GetDisabled == 0 | D92 control: the warhead stands
+check shoot 30 {LonesomeRoad.esm:0100BDF8} {LonesomeRoad.esm:01007670} | D92 control: 30 Laser Detonator hits on the warhead
+check until 10 {LonesomeRoad.esm:0100BDF8}.GetDisabled == 1 | D92 the 30th hit sets the warhead off: it disables itself
 end

@@ -22,8 +22,10 @@ check until 8 {FalloutNV.esm:12925E}.IsInCombat == 1 | D50 Off Limits: the owner
 end
 
 # Can't Wait: FalloutNV.esm CELL 15A822 FollowersOutpostInterior has RecordFlags 0x80000 and is Public (DATA 0x20), so a
-# refusal there is the flag, not trespassing. Control: Gibson's Shack (0E5745), an unowned interior with no flag,
-# opens the wait menu. FO4's Wait key is T. Settings: a trespasser is warned every fAITrespassWarningTimer 10 s
+# refusal there is the flag, not trespassing. Control: a Novac house (NovacGenericHouse01 0B94BC), unowned with no
+# flag, opens the wait menu. Fallout 4 waits only while seated (T on a chair opens SleepWaitMenu; standing, T does
+# nothing and prints nothing), so each cell's test sits the player first: house chair 0CE980, outpost stool 15A82A.
+# Settings: a trespasser is warned every fAITrespassWarningTimer 10 s
 # (FalloutNV.exe default; FO4 5), twice (iGuardWarnings, fallback 2; Fallout4.esm 0): fo4_combat_feel.md#carried-settings.
 case cant_wait
 load f3nvtest_vcg02_trudy_male
@@ -32,17 +34,23 @@ ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 check expect getgs fAITrespassWarningTimer == 10 | D50 a trespasser is warned every 10 s (FO4 5)
 check expect getgs iTrespassWarnings == 2 | D50 two warnings before the alarm (FO4 0)
-run coc FNV_NovacAbandonedShack
+run coc FNV_NovacGenericHouse01
 wait 2
 ready 120
+walk 30 {FalloutNV.esm:0CE980} 100
+activate {FalloutNV.esm:0CE980}
+check until 10 player.GetSitting == 3 | D50 control: the player sits in the Novac house's chair
 press T
-check menu 5 SleepWaitMenu | D50 control: Gibson's Shack opens the wait menu
-close 10 SleepWaitMenu
-closed 10 SleepWaitMenu
+check menu 5 SleepWaitMenu | D50 control: the Novac house opens the wait menu
+check close 10 SleepWaitMenu | D50 control: the wait menu closes
+check closed 10 SleepWaitMenu | D50 control: the wait menu is gone
 run coc FNV_FollowersOutpostInterior
 wait 2
 ready 120
 check expect player.IsTrespassing == 0 | D50 control: the Followers Outpost is public, so nobody refuses the wait for trespassing
+walk 30 {FalloutNV.esm:15A82A} 100
+activate {FalloutNV.esm:15A82A}
+check until 10 player.GetSitting == 3 | D50 control: the player sits on an outpost stool
 press T
 wait 3
 check closed 1 SleepWaitMenu | D50 Can't Wait: the Followers Outpost refuses the wait menu

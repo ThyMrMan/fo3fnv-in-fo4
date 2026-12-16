@@ -404,11 +404,14 @@ bool RunFallout3Line(const char* line) {
 }
 
 // One console line, run on `ref` when given (NVSE's RunScriptLine takes the calling reference; Fallout 3's runs
-// on none).
+// on none). False only when it faulted: RunScriptLine's bool is whatever AL holds when New Vegas's compile-and-run
+// (0x5AC400, void in fnv_decomp tesscript.cpp) returns, so a line that ran can come back false, as
+// `setstage DLC01Quest03 155` did in Tale of Two Wastelands after its stage had disabled all nine riot slaves.
 bool ConsoleLine(const char* line, std::uintptr_t ref = 0) {
     if (!g_nvseConsole) return RunFallout3Line(line);
     __try {
-        return g_nvseConsole->RunScriptLine(line, reinterpret_cast<void*>(ref));
+        g_nvseConsole->RunScriptLine(line, reinterpret_cast<void*>(ref));
+        return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
     }

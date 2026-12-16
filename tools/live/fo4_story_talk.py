@@ -65,12 +65,14 @@ SENTENCES = ((' is not in combat', 0.0), (' is in combat', 1.0),
 DETECTED = re.compile(r'>> visual (-?\d+) sound (-?\d+)')
 #: The number a query prints right after `>>`.
 NUMBER = re.compile(r'>>\s*(-?\d+(?:\.\d+)?)')
+#: The number a query prints as `<words> Value <number>` instead (IsTrespassing: 'Is Trespassing Value 1.00').
+NAMED_VALUE = re.compile(r'\bValue\s+(-?\d+(?:\.\d+)?)\s*$', re.MULTILINE)
 
 
 def console_value(said: str):
-    """A console answer's number (the last NUMBER), GetDetected's 0 or 1 (DETECTED), or its sentence's (SENTENCES);
-    None."""
-    seen, numbers = DETECTED.search(said), NUMBER.findall(said)
+    """A console answer's number (the last NUMBER, else NAMED_VALUE), GetDetected's 0 or 1 (DETECTED), or its
+    sentence's (SENTENCES); None."""
+    seen, numbers = DETECTED.search(said), NUMBER.findall(said) or NAMED_VALUE.findall(said)
     if seen:
         return float(max(map(int, seen.groups())) > 0)
     if numbers:
