@@ -100,6 +100,7 @@ def test_a_radio_playlist_gets_its_step_scenes_as_ids(monkeypatch):
                                       scripts=SimpleNamespace(used=[], owner_file=lambda fid: files[fid >> 24]))
     program.steps, program.on_demand, program.rec = [('A',), ('B',)], False, {'FormID': '1'}
     program.topics = {'A': [], 'B': []}
+    program.views, program.numbers = [(program.topics, program.steps)], {}
     program.speakers = SimpleNamespace(voices=lambda: 0)
     for name, value in (('_topic', (b'', 1)), ('_scene', b''), ('_display', 0)):
         monkeypatch.setattr(Program, name, lambda *_, value=value: value)

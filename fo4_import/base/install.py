@@ -109,10 +109,11 @@ def plugin_walk(plugin: 'bytes | None', *sigs: bytes, bodies=None):
     return walk(plugin, *sigs, bodies=bodies) if plugin is not None else source_walk(*sigs, bodies=bodies)
 
 
-def source_walk(*sigs: bytes, bodies=None):
-    """walk() over the source stack (source_stack): each FormID once, the source's version first."""
+def source_walk(*sigs: bytes, bodies=None, skip: int = 0):
+    """walk() over the source stack (source_stack) after its first `skip` plugins (`skip` 1: as the newest master
+    reads it): each FormID once, the newest version first."""
     seen = set()
-    for raw in source_stack():
+    for raw in source_stack()[skip:]:
         for rec, stack in walk(raw, *sigs, bodies=bodies):
             if rec.form_id not in seen:
                 seen.add(rec.form_id)

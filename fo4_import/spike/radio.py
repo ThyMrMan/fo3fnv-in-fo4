@@ -42,7 +42,7 @@ from fo4_import.pipeline.export_index import (export_masters, export_records, ma
 from fo4_import.spike import records as R
 from fo4_import.spike.activators import fnv_links
 from fo4_import.spike.quest import START_GAME
-from fo4_import.spike.radio_program import Program, ends_run, radio_lines
+from fo4_import.spike.radio_program import Program, ends_run, older_lines, radio_lines
 from tes5_import.base.tes5_reader import first_sub, subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
@@ -365,8 +365,12 @@ class Radio:
         return fid
 
     def form_map(self) -> dict:
-        """{FNV station: its FO4 transmitter base} for the lines' GetIsID on their station."""
-        return {fnv: self.builder.fnv_id(fnv) for fnv in self.stations if self.builder.fnv_id(fnv) in self.made}
+        """{FNV station: its FO4 transmitter, this build's or a built master's}.
+        See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+        """
+        theirs = self.builder.in_masters or frozenset()
+        return {fnv: fid for fnv in self.stations for fid in [self.builder.fnv_id(fnv)]
+                if fid in self.made or fid in theirs}
 
     def program(self, rec: dict, quest: int, form_map: dict, ref_ids: dict) -> 'tuple | None':
         """(aliases, topic blobs, scenes, quest scripts) adding FNV quest `rec`'s radio program (radio_program) to its
@@ -377,13 +381,14 @@ class Radio:
         if station is None:
             self._acts(rec, lines, form_map, ref_ids)
             return None
-        return self._built(rec, quest, station, lines, form_map, ref_ids)
+        return self._built(rec, quest, station, lines, form_map, ref_ids, older_lines(self.builder.say, rec))
 
-    def _built(self, rec: dict, quest: int, station: int, lines: list, form_map: dict, ref_ids: dict):
-        """Program.build of `station`'s `lines` on FO4 `quest`, on all its built references (the first hosts it),
-        with its built receivers; None without one. It is on demand when a script starts the station, the Pip-Boy
-        does not list it and a line ends its run; it has an NPC receiver when a script's SetNPCRadio names it. A
-        built program's quest joins `programs`.
+    def _built(self, rec: dict, quest: int, station: int, lines: list, form_map: dict, ref_ids: dict,
+               older: list = ()):
+        """Program.build of `station`'s `lines` (`older`: older_lines) on FO4 `quest`, on all its built references
+        (the first hosts it), with its built receivers; None without one. It is on demand when a script starts the
+        station, the Pip-Boy does not list it and a line ends its run; it has an NPC receiver when a script's
+        SetNPCRadio names it. A built program's quest joins `programs`.
         See: docs/fork/fo4_radio.md#start-radio-conversation
         """
         hosts = [ref_ids[r] for r in self.refs.get(station, ()) if r in ref_ids]
@@ -393,7 +398,7 @@ class Radio:
                      and any(ends_run(line) for line in lines))
         receivers = [ref_ids[r] for r in self.receivers.get(station, ()) if r in ref_ids]
         self.builder.counts['radio programs on demand'] += on_demand
-        built = Program(self, rec, quest, self.stations[station], lines, on_demand).build(
+        built = Program(self, rec, quest, self.stations[station], lines, on_demand, older).build(
             form_map, hosts, self.stations[station], (receivers, self.npc_receiver(station)))
         self.programs += [quest] if built else []
         return built
