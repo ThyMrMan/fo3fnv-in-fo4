@@ -9,7 +9,9 @@ import pytest
 from fo4_import.base import install as I
 from fo4_import.base.writer import pack_fo4_header, pack_fo4_record
 from fo4_import.pipeline import export_index as X
+from fo4_import.spike import quest as Q
 from fo4_import.spike import radio as RA
+from fo4_import.spike.conversation import Conversations, Hub
 from fo4_import.spike import radio_program as RP
 from fo4_import.spike.conditions import raws
 from fo4_import.spike.say_topics import SayTopics, blocker, dlc_lines, with_quest
@@ -19,6 +21,8 @@ from tools.validate.export_master_refs import check
 PISTOL, RIFLE, AMMO, MISSING, GUN = 0x1000, 0x1001, 0x1002, 0x2000, 0x01000800
 #: The real exports of Broken Steel and its game, when present.
 BROKEN_STEEL, FALLOUT3 = (Path(__file__).resolve().parents[1] / 'export' / p for p in ('BrokenSteel.esm', 'Fallout3.esm'))
+#: The real exports of Old World Blues and its game, when present.
+OLD_WORLD_BLUES, NEW_VEGAS = (BROKEN_STEEL.parent / p for p in ('OldWorldBlues.esm', 'FalloutNV.esm'))
 
 
 def _plugin(path, masters: list, weapons: dict) -> None:
@@ -218,3 +222,43 @@ def test_a_dlcs_lines_are_its_own_and_its_overrides_changing_more_than_their_pla
     _infos(root / 'Dlc.esm', ['Game.esm'], {0x10: (0x01000800, 'Hi'), 0x11: (0x10, 'Later'), 0x01000800: (0, 'New')})
     assert dlc_lines(root / 'Dlc.esm') == {'00000011', '01000800'}
     assert dlc_lines(root / 'Game.esm') is None
+
+
+def _build_say(export_dir) -> SayTopics:
+    """A SayTopics of `export_dir`'s build holding only its lines (dlc_lines), by quest."""
+    say, own = SayTopics.__new__(SayTopics), dlc_lines(export_dir)
+    say.export_dir, say.infos = export_dir, {}
+    for rec in X.export_records(export_dir, 'INFO'):
+        if own is None or rec['FormID'].upper() in own:
+            say.infos.setdefault(rec.get('QSTI.Quest', '').upper(), []).append(rec)
+    return say
+
+
+def _quest_aliases(export_dir, quest: str) -> list:
+    """The alias ids `export_dir`'s build gives FNV quest `quest`: Speaker and Listener when Conversations says it
+    has lines, its objective targets (every one built) after Speaker."""
+    rec = next(q for q in X.own_records(export_dir, 'QUST') if q['FormID'] == quest)
+    speaker = Conversations(_build_say(export_dir), rec, 1, {}, Hub()).has_lines()
+    built = {v.upper(): 1 for k, v in rec.items() if k.startswith('Objective[') and k.endswith('.FormID')}
+    _, targets = Q.objectives(rec, built, int(speaker))
+    return [Q.SPEAKER_ALIAS] * speaker + [alias for alias, _, _ in targets] + [Q.LISTENER_ALIAS] * speaker
+
+
+@pytest.mark.skipif(not all((p / 'INFO.txt').is_file() for p in (BROKEN_STEEL, FALLOUT3, OLD_WORLD_BLUES, NEW_VEGAS)),
+                    reason='needs the Broken Steel, Old World Blues and their games exports')
+def test_a_dlc_override_of_a_game_quest_with_lines_keeps_the_game_builds_speaker_and_alias_ids():
+    """Broken Steel's MS11, Old World Blues' Generic and GenericFeralGhoul hold no line of their own: their override
+    keeps the game build's Speaker and Listener, and its objective targets their ids; a DLC quest without lines
+    gets neither.
+    See: docs/fork/fo4_plugin_layout.md#dlc-quest-speakers
+    """
+    X.export_masters.cache_clear()
+    for dlc, game, quest in ((BROKEN_STEEL, FALLOUT3, '00014E9E'), (OLD_WORLD_BLUES, NEW_VEGAS, '000038B2'),
+                             (OLD_WORLD_BLUES, NEW_VEGAS, '0007AE95')):
+        ours = _quest_aliases(dlc, quest)
+        assert ours == _quest_aliases(game, quest) and ours[0] == Q.SPEAKER_ALIAS, (dlc.name, quest)
+    assert _quest_aliases(BROKEN_STEEL, '00014E9E') == [*range(10), Q.LISTENER_ALIAS]
+    say = _build_say(BROKEN_STEEL)
+    silent = [q['FormID'] for q in X.own_records(BROKEN_STEEL, 'QUST')
+              if q['FormID'].startswith('01') and q['FormID'] not in say.infos]
+    assert silent and not any(say.spoken(q) for q in silent)

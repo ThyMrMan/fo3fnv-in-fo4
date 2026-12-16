@@ -233,8 +233,8 @@ class Conversations:
         self.packaged, self.legacy, self.building, self.chats = {}, {}, 0, []
 
     def has_lines(self) -> bool:
-        """True when the quest has lines (said from its Speaker and Listener)."""
-        return bool(self.lines)
+        """Whether the quest needs its Speaker and Listener (say.spoken)."""
+        return self.say.spoken(self.quest['FormID'])
 
     def talk(self, prop: str, fid: int) -> bool:
         """Build scene `fid` that `prop` (`TES4Talk_<topic>`, `TES4Chat_<topic>`, `TES4Walk_<package>`) starts, if

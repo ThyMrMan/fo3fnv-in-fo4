@@ -352,10 +352,22 @@ built. The cell argument is the DLC's own interior.
     records instead of overriding them. Outside station programs, only YUP
     holds lines testing a master's station (9, in `vDialogueLily` and
     `VCampGolfHanlon`); they now convert as the game build's do.
-  - Left open: an override of a game quest with conversation lines loses
-    the Speaker and Listener aliases (`MS11` in Broken Steel; `Generic`,
-    `GenericFeralGhoul` in Old World Blues), since the DLC build sees no
-    lines of the quest's own.
+- <a id="dlc-quest-speakers"></a>**A DLC's override of a game quest with
+  conversation lines keeps its Speaker and Listener.** The game build gives a
+  quest with lines the empty Speaker alias (0) and Listener (1000), and
+  numbers its objective targets from 1. A DLC build reads only its own lines
+  (`dlc-dialogue`), so an override of a quest whose lines are all the game's
+  had none: it lost both aliases and its targets moved down one, so alias 0
+  became a target and the game build's conversation scenes, which still play
+  on the quest the override replaces, named a Speaker it no longer had
+  (issue #180). `SayTopics.spoken` also asks each master build's view
+  (`export_index.master_views`) for a master's quest.
+  - Census (built plugins and exports): Broken Steel `MS11` (lost 0, 1000;
+    9 targets moved), Old World Blues `Generic` and `GenericFeralGhoul`;
+    from the exports only, YUP `GenericFeralGhoul`, `VMS11` and
+    `VHDHouseBattle`, of 113 quest overrides (Broken Steel 4, Old World
+    Blues 2, the FNV packs 5, YUP 92, four other mods 10). No override has
+    lines its masters' quest lacks.
 - <a id="dlc-greeting"></a>**A dependent plugin opens the greeting with its
   own line** (2026-11-10, not yet played). Every talk starts from one silent
   Greeting line ([greeting scene](fo4_pipeline.md#greeting-scene)), which
