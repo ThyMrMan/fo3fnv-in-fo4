@@ -309,10 +309,15 @@ class Radio:
         self.frequencies = frequencies(export_dir)
 
     def keeps(self, ref: dict) -> bool:
-        """Whether FNV `ref` receives a script-started station (kept persistent).
+        """Whether FNV `ref` receives a placed station (kept persistent).
         See: docs/fork/fo4_radio.md#start-radio-conversation
         """
-        return any(ref['FormID'] in self.receivers.get(station, ()) for station in self.started)
+        return ref['FormID'] in self._kept
+
+    @functools.cached_property
+    def _kept(self) -> frozenset:
+        """FNV references receiving a placed station."""
+        return frozenset(r for station, refs in self.receivers.items() if station in self.refs for r in refs)
 
     def frequency(self, station: int) -> 'float | None':
         """A placed station's frequency (frequencies); None for none."""

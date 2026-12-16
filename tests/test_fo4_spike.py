@@ -2139,6 +2139,18 @@ def test_a_station_a_script_starts_whose_line_ends_the_run_plays_on_demand(monke
     assert radio.builder.counts['radio programs on demand'] == 1
 
 
+def test_every_receiver_a_program_names_is_kept_persistent():
+    """Receivers lists every placed radio of a placed station, started by a script or not (Enclave Radio); each is
+    kept persistent, as a temporary one binds as `<nullptr form>`. A station never placed names none.
+    See: docs/fork/fo4_radio.md#start-radio-conversation
+    """
+    from fo4_import.spike import radio as RA
+    radio = RA.Radio.__new__(RA.Radio)
+    radio.refs, radio.started = {7: ['R7'], 8: ['R8']}, {8}
+    radio.receivers = {7: ['S7'], 8: ['S8'], 9: ['S9']}
+    assert [radio.keeps({'FormID': r}) for r in ('S7', 'S8', 'S9', 'R7')] == [True, True, False, False]
+
+
 def test_a_station_placed_more_than_once_holds_every_reference_in_its_own_alias():
     """Galaxy News (two references): an alias after Host on each, named in the Pip-Boy as Host is, so Fallout 4
     lists every one as a transmitter; a station placed once keeps Host alone.
