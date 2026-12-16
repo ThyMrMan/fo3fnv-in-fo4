@@ -123,6 +123,39 @@ station on one writes `fPipboyRadioMaxFrequency` 116 once
 (`Radio._open_band`). The first 14 slots are unchanged, so no FNV station
 moves, and FNV, with fewer stations, writes no setting.
 
+<a id="frequencies"></a>**One frequency per station across a game's plugins (2026-12-16, not yet played;
+[#174](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/174)).** Each
+plugin used to number the stations its records place (its masters' too) on
+its own, so sibling DLC started on the same slot: Anchorage, The Pitt and
+Zeta all wrote 112.5, Dead Money, Honest Hearts and Old World Blues 90.0.
+All six stations are Everywhere in their ESM, so FO4 hears them in every
+worldspace (Ignores Distance Checks) and the Pip-Boy picks one. A plugin with
+several masters also numbered its masters' stations its own way: YUP,
+Essential DLC Enhancements and The Frontier put Honest Hearts' station on
+109.0 and Old World Blues' on 109.5, while the DLC wrote 90.0 for both. FO3
+and FNV have no frequency; their Pip-Boy lists each station by name.
+
+Now `radio.game_frequencies` allocates each plugin's stations once, from
+its own records, after the plugins ahead of it (`radio._ahead`): the
+game's own plugins (`GAME_PLUGINS`, release order) before it, all of them
+for a mod, then its masters, each only when its TACT holds a station. A
+station keeps its old slot (FormID order within its kind) when no plugin
+ahead holds it, else takes the first free one (`radio.allocate`). Every
+build looks a station up by its owner (plugin, object id), so all builds
+agree. The base games are unchanged and no master needs a rebuild. The
+lounge list gained 15.0 to 21.0 (13 slots).
+
+Census of the exports (6 FO3 plugins, 16 FNV plugins and mods): 24 FO3 and
+36 FNV stations, none closer than 0.5 to another of its game. Six move:
+The Pitt's `DLC01RadioStation` 112.5 → 113.5, Zeta's
+`DLC05AlienRadioBeacon` 112.5 → 114.0, Honest Hearts' `NVDLC02JedRadioTA`
+90.0 → 109.0, Old World Blues' `NVDLC03Radio` 90.0 → 109.5, and NVBII's
+lounge `aaClownSpeaker01` 13.0 → 14.5 and `aaBloodHammerSpeaker` 13.5 → 15.0
+(Dead Money's lounges held those). Limits: two mods that are not each
+other's masters still number their own stations alone, and an official
+plugin exported later moves a mod's (or a later DLC's) station that took
+its slot.
+
 ## <a id="programming"></a>Step 2: programming (researched 2026-10-21)
 
 **FNV.** A station's lines are its quest's: the quest's one quest-level
