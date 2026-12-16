@@ -38,7 +38,8 @@ from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS, translated
 from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS, aligned
 from fo4_import.spike.reputation import KARMA_KEY, SLOT_KEY as REPUTATION_KEY
 from tes5_import.record_types.reputation_falloutnv import KARMA_AV
-from fo4_import.pipeline.export_index import Layered, export_masters, export_records, master_records, own_records
+from fo4_import.pipeline.export_index import (Layered, export_masters, export_records, master_records, oldest_first,
+                                              own_records)
 from script_convert.constants import (FALLOUT4_HELPER_SAY_TARGET_KEYWORD, papyrus_script_name, safe_property_name,
                                      source_names)
 from fo4_import.spike.script import FRAGMENT, declared_properties, prefix, record_name
@@ -225,13 +226,15 @@ class SayTopics:
         self.builder, self.voiced, self.once = builder, [], SayOnce(builder.writer)
         self.silent, self.outside, self.links, self.checks, self.left = [], [], [], [], set()
         self.dials = {r['FormID']: r for r in export_records(export_dir, 'DIAL')}
-        quests = {q['FormID'].upper(): raws(q) for q in export_records(export_dir, 'QUST')}
+        self.export_dir, self.theirs = export_dir, {}
+        self.quest_conditions = quests = {q['FormID'].upper(): raws(q) for q in export_records(export_dir, 'QUST')}
         self.infos, own, by_id, self.by_topic = {}, dlc_lines(export_dir), {}, {}
         for rec in export_records(export_dir, 'INFO'):
+            quest = rec.get('QSTI.Quest', '').upper()
             if own is not None and rec['FormID'].upper() not in own:
                 self.outside.append(rec)
+                self.theirs.setdefault(quest, []).append(rec)
                 continue
-            quest = rec.get('QSTI.Quest', '').upper()
             by_id[rec['FormID'].upper()] = line = with_quest(rec, quests.get(quest, []))
             self.infos.setdefault(quest, []).append(line)
             self.by_topic.setdefault(rec['ParentDIAL'].upper(), []).append(rec)
@@ -259,6 +262,16 @@ class SayTopics:
                 seen.setdefault(dial, None)
             seen.update(dict.fromkeys(t for t in self.replies.get(dial.upper(), ()) if t not in seen))
         return list(seen)
+
+    def with_masters(self, quest: str) -> list:
+        """FNV quest `quest`'s lines (FormID) and its masters' (`outside`, with their quest's conditions), each where
+        the oldest plugin holding it lists it (oldest_first); a build's own program on a master's quest reads them.
+        See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+        """
+        quest = quest.upper()
+        theirs = [with_quest(r, self.quest_conditions.get(quest, [])) for r in self.theirs.get(quest, ())]
+        mine = self.infos.get(quest, [])
+        return oldest_first(self.export_dir, 'INFO', [*mine, *theirs]) if theirs else mine
 
     def build(self, quest: dict, quest_fid: int, topic_ids: dict, form_map: dict) -> tuple:
         """(DLBR record, or None when every topic is the engine's, and [topic blobs]) of `quest`'s topics

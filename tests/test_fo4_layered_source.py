@@ -1,11 +1,14 @@
 """A source plugin read with its master: the layered export and binary source (export_index, install)."""
 
+import struct
+
 import pytest
 
 from fo4_import.base import install as I
 from fo4_import.base.writer import pack_fo4_header, pack_fo4_record
 from fo4_import.pipeline import export_index as X
-from fo4_import.spike.say_topics import dlc_lines
+from fo4_import.spike import radio_program as RP
+from fo4_import.spike.say_topics import SayTopics, dlc_lines
 from tes5_import.base.writer import pack_group, pack_subrecord
 from tools.validate.export_master_refs import check
 
@@ -57,6 +60,44 @@ def test_a_master_reference_the_dlc_deletes_stays_disabled_and_other_deleted_rec
     refs = X.export_records(tmp_path / 'Dlc.esm', 'REFR')
     assert [(r['NAME'], r['RecordFlags']) for r in refs] == [('00001000', str(X.DISABLED))]
     assert X.export_records(tmp_path / 'Dlc.esm', 'WEAP') == ()
+
+
+def _radio_line(fid: str, dial: str, *choices, text: str = '') -> dict:
+    """An exported line of station quest 00000100 in `dial`, choosing `choices`."""
+    return {'FormID': fid, 'ParentDIAL': dial, 'QSTI.Quest': '00000100', 'ChoiceCount': str(len(choices)),
+            **{f'Choice[{i}]': c for i, c in enumerate(choices)}, 'Response[0].ResponseText': text}
+
+
+def test_a_dlc_program_on_its_games_station_reads_the_games_lines_and_keeps_its_steps(tmp_path):
+    """Broken Steel on Galaxy News: a DLC build's program on its game's station quest reads the game's lines (with
+    the quest's conditions) beside its own, in the game's order (its changed game line in the game's place); the
+    game's steps keep their places, its new step follows. Without masters both are as before.
+    See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+    """
+    hello, news, sports, extra = RP.RADIO_HELLO, '00000900', '00000901', '01000900'
+    game = [_radio_line('00000A01', hello, news), _radio_line('00000A02', news, sports),
+            _radio_line('00000A03', sports, hello)]
+    dlc = [_radio_line('01000A10', hello, extra), _radio_line('00000A02', news, sports, text='changed'),
+           _radio_line('01000A11', extra)]
+    _export(tmp_path / 'Game.esm', [], {})
+    _export(tmp_path / 'Dlc.esm', ['Game.esm'], {})
+    _records(tmp_path / 'Game.esm', 'INFO', game)
+    _records(tmp_path / 'Dlc.esm', 'INFO', dlc)
+    X.export_masters.cache_clear()
+    view = X.export_records(tmp_path / 'Dlc.esm', 'INFO')
+    say = SayTopics.__new__(SayTopics)
+    say.export_dir = tmp_path / 'Dlc.esm'
+    say.dials = {d: {'DATA.Type': RP.RADIO_TOPIC} for d in (hello, news, sports, extra)}
+    say.infos = {'00000100': [r for r in view if r['FormID'] in ('01000A10', '00000A02', '01000A11')]}
+    say.theirs = {'00000100': [r for r in view if r['FormID'] in ('00000A01', '00000A03')]}
+    test = (bytes(8) + struct.pack('<II', 72, 7) + bytes(12)).hex()
+    say.quest_conditions = {'00000100': [test]}
+    lines = RP.radio_lines(say, {'FormID': '00000100'})
+    assert [r['FormID'] for r in lines] == ['00000A01', '00000A02', '00000A03', '01000A10', '01000A11']
+    assert lines[1]['Response[0].ResponseText'] == 'changed' and lines[0]['Condition[0].Raw'] == test
+    assert RP.plugin_steps(game) == [(hello,), (news,), (sports,)]
+    assert RP.plugin_steps(lines) == [(hello,), (news,), (sports,), (extra,)]
+    assert X.oldest_first(tmp_path / 'Game.esm', 'INFO', game[::-1]) == game[::-1]
 
 
 def test_a_dlc_export_with_its_master_missing_says_so(tmp_path):

@@ -107,12 +107,22 @@ def transmitter_aliases(refs: list, display: int) -> list:
             for i, ref in enumerate(refs)] if len(refs) > 1 else []
 
 
-def radio_lines(say, rec: dict) -> list:
-    """FNV quest `rec`'s lines (in `say`, a SayTopics) whose topic is a Radio one.
-    See: docs/fork/fo4_radio.md#stage-acts
+def step_files(files: list) -> dict:
+    """StepFile, the plugin of each step scene (`files`); StepFiles if they differ.
+    See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
     """
-    return [r for r in say.infos.get(rec['FormID'].upper(), [])
+    return {'StepFile': ('string', files[0])} if len(set(files)) == 1 else {'StepFiles': ('strings', files)}
+
+
+def radio_lines(say, rec: dict) -> list:
+    """FNV quest `rec`'s Radio lines, its masters' too (`say`: with_masters)."""
+    return [r for r in say.with_masters(rec['FormID'])
             if say.dials.get(r['ParentDIAL'].upper(), {}).get('DATA.Type') == RADIO_TOPIC]
+
+
+def held_by(line: dict) -> int:
+    """The load byte of the plugin whose FNV `line` it is (its FormID's)."""
+    return int(line['FormID'], 16) >> 24
 
 
 def ends_run(line: dict) -> bool:
@@ -127,9 +137,10 @@ def choices(line: dict, topics: dict) -> tuple:
     return picked or (RADIO_HELLO,)
 
 
-def steps(topics: dict) -> list:
+def steps(topics: dict, before: tuple = ()) -> list:
     """The station's steps (tuples of FNV topics) along its lines' Choices, first-found order: from RadioHello, then
-    from each topic no line chooses (one only a script starts) in line order; none without RadioHello lines.
+    from each topic no line chooses (one only a script starts) in line order; none without RadioHello lines. Steps
+    in `before` (an older plugin's of the station) keep its order, ahead of the new ones.
     See: docs/fork/fo4_radio.md#script-topics
     """
     found = []
@@ -140,7 +151,21 @@ def steps(topics: dict) -> list:
             if step not in found:
                 found.append(step)
                 queue.extend(choices(line, topics) for topic in step for line in topics[topic])
-    return found
+    return [s for s in before if s in found] + [s for s in found if s not in before]
+
+
+def plugin_steps(lines: list) -> list:
+    """steps() of station `lines`, an older plugin's (held_by) first: a DLC's lines on its game's station add their
+    new steps after the game's, which keep their places.
+    See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+    """
+    out = []
+    for byte in sorted({held_by(line) for line in lines}):
+        topics = {}
+        for line in (line for line in lines if held_by(line) <= byte):
+            topics.setdefault(line['ParentDIAL'].upper(), []).append(line)
+        out = steps(topics, tuple(out))
+    return out
 
 
 class Speakers:
@@ -184,7 +209,7 @@ class Program:
         recorded = Counter(v for v in (recorded_voices(radio.export_dir).get(int(r['FormID'], 16)) for r in lines) if v)
         if not self.speakers.station_voice and recorded:
             self.speakers.station_voice = recorded.most_common(1)[0][0]
-        self.steps = steps(self.topics)
+        self.steps = plugin_steps(lines)
         reached = {topic for step in self.steps for topic in step}
         self.builder.counts['radio line left out (topic not reached from RadioHello)'] += sum(
             len(v) for k, v in self.topics.items() if k not in reached)
@@ -193,10 +218,14 @@ class Program:
         """(aliases, topic blobs, scenes, quest scripts): the Host alias on `hosts`' first (the station's references)
         and transmitter_aliases, a topic per FNV topic reached, a scene per step and F3NV_RadioPlaylist; `receivers`
         is (the station's placed receivers, which it is heard through and an on-demand program switches on; the
-        receiver activator SetNPCRadio places, or 0). None when no line converts."""
+        receiver activator SetNPCRadio places, or 0). None when no line converts; an older plugin's convert first.
+        See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+        """
         ids = [self.builder.new_id(self._scene_key(step)) for step in self.steps]
         reached = list(dict.fromkeys(topic for step in self.steps for topic in step))
-        made = {topic: blob for topic in reached for blob in [self._topic(topic, form_map)] if blob}
+        said = sorted((line for topic in reached for line in self.topics[topic]), key=held_by)
+        infos = {line['FormID']: self._line(line, form_map) for line in said}
+        made = {topic: blob for topic in reached for blob in [self._topic(topic, infos)] if blob}
         if not made:
             return None
         scenes = [self._scene(fid, step, made) for fid, step in zip(ids, self.steps)]
@@ -208,7 +237,7 @@ class Program:
         own = transmitter_aliases(hosts, display)
         names = [self.builder.say.dials.get(step[0], {}).get('EditorID', step[0]) for step in self.steps]
         values = {'StepIds': ('ints', [fid & 0xFFFFFF for fid in ids]),
-                  'StepFile': ('string', self.builder.plugin_file), 'StepTopics': ('strings', names)}
+                  **step_files([self.builder.scripts.owner_file(fid) for fid in ids]), 'StepTopics': ('strings', names)}
         placed, npc = receivers
         values.update({'OnDemand': ('bool', True)} if self.on_demand else {})
         values.update({'Receivers': ('objects', list(placed))} if placed else {})
@@ -220,10 +249,10 @@ class Program:
         """A step scene's FormID key; the first step keeps the first programs' key."""
         return f'SCEN radio {self.rec["FormID"]}' + ('' if step == (RADIO_HELLO,) else ' ' + ' '.join(step))
 
-    def _topic(self, topic: str, form_map: dict) -> 'tuple | None':
-        """(blob, FO4 topic FormID) of FNV `topic`'s lines; None when none converts. RadioHello keeps the key the
-        first programs gave their topic."""
-        infos = [made for line in self.topics[topic] for made in [self._line(line, form_map)] if made]
+    def _topic(self, topic: str, converted: dict) -> 'tuple | None':
+        """(blob, FO4 topic FormID) of FNV `topic`'s lines (`converted`: {FNV line: its INFO, or b''}); None when
+        none converts. RadioHello keeps the key the first programs gave their topic."""
+        infos = [converted[line['FormID']] for line in self.topics[topic] if converted[line['FormID']]]
         if not infos:
             return None
         key = 'pick' if topic == RADIO_HELLO else topic

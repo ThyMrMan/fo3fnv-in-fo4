@@ -85,15 +85,21 @@ def test_a_hotfix_of_a_newly_looked_up_topic_is_refused(tmp_path, monkeypatch):
 def test_a_radio_playlist_gets_its_step_scenes_as_ids(monkeypatch):
     """The playlist of a station not yet started looks its step scenes up too: it declares no scene, and the build
     fills their ids in step order and the plugin's name. A station placed twice also names both references
-    (Transmitters), each in its own alias after Host.
+    (Transmitters), each in its own alias after Host. Steps in two plugins (a DLC's program on its game's station)
+    name each one's plugin instead (StepFiles).
     See: docs/fork/fo4_radio.md#transmitter-aliases
+    See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
     """
-    declared = declared_properties((STATICS / f'{PLAYLIST_SCRIPT}.psc').read_text())
+    psc = (STATICS / f'{PLAYLIST_SCRIPT}.psc').read_text()
+    declared = declared_properties(psc)
     assert 'scene' not in {kind.lower() for kind, _ in declared} and ('String', 'StepFile') in declared
-    program, ids = Program.__new__(Program), iter((0x02000801, 0x02000802) * 2)
-    program.builder = SimpleNamespace(new_id=lambda key: next(ids), scripts=SimpleNamespace(used=[]), counts=Counter(),
-                                      say=SimpleNamespace(dials={}), plugin_file='DeadMoney.esm')
+    assert 'String[] Property StepFiles Auto Const' in psc
+    program, ids = Program.__new__(Program), iter((0x02000801, 0x02000802) * 2 + (0x01000801, 0x02000802))
+    files = {1: 'FalloutNV.esm', 2: 'DeadMoney.esm'}
+    program.builder = SimpleNamespace(new_id=lambda key: next(ids), counts=Counter(), say=SimpleNamespace(dials={}),
+                                      scripts=SimpleNamespace(used=[], owner_file=lambda fid: files[fid >> 24]))
     program.steps, program.on_demand, program.rec = [('A',), ('B',)], False, {'FormID': '1'}
+    program.topics = {'A': [], 'B': []}
     program.speakers = SimpleNamespace(voices=lambda: 0)
     for name, value in (('_topic', (b'', 1)), ('_scene', b''), ('_display', 0)):
         monkeypatch.setattr(Program, name, lambda *_, value=value: value)
@@ -104,3 +110,5 @@ def test_a_radio_playlist_gets_its_step_scenes_as_ids(monkeypatch):
     aliases, _, _, [(_, _, values)] = program.build({}, [7, 8], {}, ((), 0))
     assert [a[:3] for a in aliases] == [(2000, 'Host', 7), (2001, 'Transmitter1', 7), (2002, 'Transmitter2', 8)]
     assert values['Transmitters'] == ('objects', [7, 8])
+    _, _, _, [(_, _, values)] = program.build({}, [7], {}, ((), 0))
+    assert 'StepFile' not in values and values['StepFiles'] == ('strings', ['FalloutNV.esm', 'DeadMoney.esm'])

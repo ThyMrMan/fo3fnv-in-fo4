@@ -1079,7 +1079,7 @@ def build(export_dir: Path, out: Path, data_dir: Path, cell_edid: str,
     pathing = {c['FormID']: (0, builder.fnv_id(c['FormID'])) for c in interiors}
     navmesh = _navmesh(builder, export_dir, {**pathing, **_world_pathing(builder, worlds)}, {**ids, **ext_ids})
     persistent, temporary = _placed(builder, refs, ids, teleports)
-    _quests(builder, export_dir, quest_recs, quests, {**ids, **ext_ids, **builder.actor_ids})
+    _quests(builder, export_dir, quest_recs, quests, {**_master_refs(builder), **ids, **ext_ids, **builder.actor_ids})
     _rules(builder, export_dir, data_dir, out)
     _gameplay(builder, export_dir, quests)
     rooms = _rooms(builder, (interiors, every), (ids, teleports), navmesh,
@@ -1268,6 +1268,13 @@ def _master_places(builder: CellBuilder, export_dir: Path) -> dict:
     """
     return {_ref_name(r): fid for r, fid in _master_held(builder, export_dir)
             if r.get('EditorID') or r['Signature'] in PLACED_REF_SIGS}
+
+
+def _master_refs(builder: CellBuilder) -> dict:
+    """{FNV ref: FO4 FormID} of _master_held's placed references.
+    See: docs/fork/fo4_plugin_layout.md#dlc-station-quests
+    """
+    return {r['FormID']: fid for r, fid in builder.master_held or () if r['Signature'] in PLACED_REF_SIGS}
 
 
 def _master_held(builder: CellBuilder, export_dir: Path) -> list:
