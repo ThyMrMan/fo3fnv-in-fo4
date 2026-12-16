@@ -38,8 +38,8 @@ from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS, translated
 from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS, aligned
 from fo4_import.spike.reputation import KARMA_KEY, SLOT_KEY as REPUTATION_KEY
 from tes5_import.record_types.reputation_falloutnv import KARMA_AV
-from fo4_import.pipeline.export_index import (Layered, export_masters, export_records, master_records, oldest_first,
-                                              own_records)
+from fo4_import.pipeline.export_index import (Layered, export_masters, export_records, master_records, master_views,
+                                              oldest_first, own_records)
 from script_convert.constants import (FALLOUT4_HELPER_SAY_TARGET_KEYWORD, papyrus_script_name, safe_property_name,
                                      source_names)
 from fo4_import.spike.script import FRAGMENT, declared_properties, prefix, record_name
@@ -272,6 +272,16 @@ class SayTopics:
         theirs = [with_quest(r, self.quest_conditions.get(quest, [])) for r in self.theirs.get(quest, ())]
         mine = self.infos.get(quest, [])
         return oldest_first(self.export_dir, 'INFO', [*mine, *theirs]) if theirs else mine
+
+    def spoken(self, quest: str) -> bool:
+        """Whether FNV quest `quest` (FormID) has lines here or, a master's quest, in a master build's view
+        (master_views): its build gave it the Speaker and Listener aliases, which an override keeps.
+        See: docs/fork/fo4_plugin_layout.md#dlc-quest-speakers
+        """
+        quest = quest.upper()
+        if self.infos.get(quest) or int(quest, 16) >> 24 >= len(export_masters(str(self.export_dir))):
+            return bool(self.infos.get(quest))
+        return any(master_views(self.export_dir, 'INFO', lambda r: r.get('QSTI.Quest', '').upper() == quest))
 
     def build(self, quest: dict, quest_fid: int, topic_ids: dict, form_map: dict) -> tuple:
         """(DLBR record, or None when every topic is the engine's, and [topic blobs]) of `quest`'s topics
