@@ -91,6 +91,8 @@ FILL = re.compile(r'\$\{(\w+)(?:=([^}]*))?\}')
 
 #: `TES4TRACE|time|line|[script < (ref)>] 'Name'|INFO|Begin|...` -> name, INFO, phase (an FNV Goodbye ends `end goodbye`).
 LINE = re.compile(r"TES4TRACE\|[^|]*\|line\|[^|]*'([^'|]*)'\|([0-9A-Fa-f]{8})\|(Begin|End|end goodbye)")
+#: ... a line's Begin -> the speaker's ref, which `talking` counts.
+BEGUN = re.compile(r"TES4TRACE\|[^|]*\|line\|\[[^|]*\(([0-9A-F]{8})\)>\][^|]*\|[0-9A-F]{8}\|Begin\b", re.I)
 #: `TES4TRACE|time|Hit|[script < (ref)>] 'Name'|[attacker (ref)>]...`, a traced OnHit -> the ref hit, its attacker.
 HIT = re.compile(r"TES4TRACE\|[^|]*\|hit\|\[[^|]*\(([0-9A-F]{8})\)>\][^|]*(?:\|\[[^|]*\(([0-9A-F]{8})\)>\])?", re.I)
 #: `TES4TRACE|time|Anim|[script < (ref)>] 'Name'|weaponFire`, a traced shot -> the ref firing.
@@ -177,6 +179,12 @@ class Trace:
         self.heard = []
         self.cursor = 0
         self.hits, self.hits_by, self.fires = collections.Counter(), collections.Counter(), collections.Counter()
+        self.begun = collections.Counter()
+
+    def lines_begun(self, ref: str) -> int:
+        """Traced lines `ref` (FormID hex) began so far."""
+        self.read()
+        return self.begun[ref.upper()]
 
     def hits_on(self, ref: str) -> int:
         """Traced hits on `ref` (FormID hex) so far."""
@@ -190,7 +198,8 @@ class Trace:
 
     def read(self) -> list:
         """The (name, INFO, phase) line entries written since the last read, also kept in `heard`; `hits` counts
-        the traced hits by ref, `hits_by` by (ref, attacker), `fires` the traced shots by ref."""
+        the traced hits by ref, `hits_by` by (ref, attacker), `fires` the traced shots by ref, `begun` lines by
+        speaker ref."""
         if not self.path.is_file():
             return []
         if self.path.stat().st_size < self.offset:
@@ -205,6 +214,7 @@ class Trace:
         self.hits.update(ref for ref, _ in found_hits)
         self.hits_by.update(found_hits)
         self.fires.update(ref.upper() for ref in FIRE.findall(text))
+        self.begun.update(ref.upper() for ref in BEGUN.findall(text))
         found = [(name, info, 'Begin' if phase == 'Begin' else 'End') for name, info, phase in LINE.findall(text)]
         self.heard += found
         return found
@@ -215,9 +225,17 @@ class Trace:
 # ---------------------------------------------------------------------------
 
 def query(bridge: Bridge, text: str) -> float:
-    """The number a console query printed (talk.console_value); fails when it printed none."""
+    """The number a console query printed (talk.console_value); when it printed nothing at all, the test DLL's
+    `condition` value (a condition function with no console handler, such as IsPlayerListening); fails on neither.
+    See: docs/fork/fo4_story_tests.md#cases
+    """
     output = T.send(bridge, text)
     meaning = talk.console_value(output)
+    if meaning is None and not output.strip():
+        try:
+            return float(bridge.request('condition', text=text)['value'])
+        except BridgeError as err:
+            raise CaseFailed('%r printed nothing, and as a condition: %s' % (text, err)) from err
     if meaning is None:
         raise CaseFailed('%r printed no value: %r' % (text, output.strip()))
     return meaning
@@ -300,26 +318,31 @@ def speaking(bridge: Bridge, ref: str) -> 'bool | None':
         return None
 
 
-def talking(bridge: Bridge, rest: str) -> None:
+def talking(bridge: Bridge, rest: str, trace: 'Trace | None' = None) -> None:
     """`<seconds> <ref>... [<op> <lines a minute>]`: asks each actor's IsTalking every TALK_POLL s for that long, a
-    rise counting as a line begun; prints each actor's count and the lines a minute of them all, which a comparison
-    then checks. Fails when no actor answered. Two lines with no gap between polls count once.
-    See: docs/fork/fo4_story_tests.md#cases
+    rise counting as a line begun, and counts the trace's line Begins of each (`trace`); an actor's lines are the
+    larger count. Prints both counts and the lines a minute of them all, which a comparison then checks. Fails when
+    no actor answered. Two lines with no gap between polls count once.
+    See: docs/fork/fo4_story_tests.md#talking
     """
     words = rest.split()
     compared = words[-2:] if len(words) > 3 and words[-2] in OPS else []
     seconds, refs = float(words[0]), words[1:len(words) - len(compared)]
-    lines, was, answered = dict.fromkeys(refs, 0), dict.fromkeys(refs, False), set()
+    rises, was, answered = dict.fromkeys(refs, 0), dict.fromkeys(refs, False), set()
+    traced = {ref: trace.lines_begun(ref) if trace else 0 for ref in refs}
     deadline = time.time() + seconds
     while time.time() < deadline:
         for ref in refs:
             now = speaking(bridge, ref)
             answered |= {ref} if now is not None else set()
-            lines[ref] += bool(now) and not was[ref]
+            rises[ref] += bool(now) and not was[ref]
             was[ref] = bool(now)
         time.sleep(TALK_POLL)
+    traced = {ref: (trace.lines_begun(ref) if trace else 0) - traced[ref] for ref in refs}
+    lines = {ref: max(rises[ref], traced[ref]) for ref in refs}
     rate = sum(lines.values()) * 60.0 / seconds
-    print('    talking %g s: %s; %.2f lines a minute' % (seconds, lines, rate), flush=True)
+    print('    talking %g s: IsTalking rises %s, traced Begins %s; %.2f lines a minute'
+          % (seconds, rises, traced, rate), flush=True)
     if not answered:
         raise CaseFailed('no actor of %s answered IsTalking' % ' '.join(refs))
     if compared and not OPS[compared[0]](rate, float(compared[1])):
@@ -643,7 +666,8 @@ def paced_until(game: Game, rest: str) -> None:
 
 def settle(game: Game, rest: str) -> None:
     """`settle <seconds>`: lets the world's notice boxes come and go that long, taking each up (Boxes), then waits
-    out one still open (at most BOX_SECONDS more): the DLC notices a load starts would cover the next talk.
+    out one still open (at most BOX_SECONDS more): the DLC notices a load starts would cover the next talk. Each
+    `activate` settles 0 s first: an E under a box answers the box, not the object.
     See: docs/fork/fo4_test_layers_plan.md#world-events
     """
     boxes, end = Boxes(game.bridge, game.front, after=STEP_BOX_SECONDS), time.time() + float(rest)
@@ -689,7 +713,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'wait': lambda: time.sleep(float(rest)), 'settle': lambda: settle(game, rest),
              'until': lambda: paced_until(game, rest), 'alone': lambda: alone(game, rest),
              'expect': lambda: expect(bridge, rest), 'staggers': lambda: staggers(bridge, rest),
-             'gunfire': lambda: gunfire(game.trace, rest), 'talking': lambda: talking(bridge, rest),
+             'gunfire': lambda: gunfire(game.trace, rest), 'talking': lambda: talking(bridge, rest, game.trace),
              'box': lambda: box(bridge, rest),
              'unless': lambda: unless(game, rest, run_step),
              'hear': lambda: hear(game.trace, rest, 'Begin', Boxes(bridge, front).poll),
@@ -703,7 +727,8 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'talk': lambda: talk_to(game, rest),
              'bye': lambda: talk.bye(bridge, rest, front),
              'press': lambda: press(rest, front), 'shot': lambda: shot(game, rest),
-             'activate': lambda: activate(bridge, rest, front), 'look': lambda: look_at(game, rest),
+             'activate': lambda: settle(game, '0') or activate(bridge, rest, front),
+             'look': lambda: look_at(game, rest),
              'turn': lambda: turn(bridge, rest),
              'walk': lambda: walk(bridge, rest, front, step_boxes.poll),
              'shoot': lambda: shoot(bridge, rest, front, game.trace.hits_on, step_boxes.poll),

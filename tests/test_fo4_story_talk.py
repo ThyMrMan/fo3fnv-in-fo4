@@ -412,6 +412,7 @@ def test_no_prompt_holds_the_words():
                                          ('is sneaking', 1.0), ('is not sneaking', 0.0),
                                          ('Trudy is bleeding out.', 1.0),
                                          ('Trudy is NOT bleeding out.', 0.0),
+                                         ('Is Trespassing Value 1.00', 1.0), ('Is Trespassing Value 0.00', 0.0),
                                          ('GetCombatTarget >> (00000014)', None)])
 def test_console_value_reads_numbers_and_sentences(said, value):
     """A number after >>, GetDetected's answer, or a known sentence; else None."""

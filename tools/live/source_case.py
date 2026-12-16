@@ -48,6 +48,10 @@ PLAIN, WRAPS = ('wait', 'ready', 'expect', 'save', 'load'), {'check': 'check', '
 PLACE_COMMANDS = ('coc', 'cow')
 #: Our build's mirror global of a source objective (`GetGlobalValue TES4ObjShown_VMQTops_18`).
 MIRROR = re.compile(r'\bGetGlobalValue TES4Obj(Shown|Done)_(\w+)_(\d+)\b')
+#: Fallout 4's quest property set (`setpqv FNV_DialogueAndale PlayerHasBeenInSmithBasement 1`), the source's `set Q.v`.
+SETPQV = re.compile(r'^setpqv FNV_(\w+) (\w+) (\S+)$', re.IGNORECASE)
+#: A set of our quest-variable mirror global, which the source has no counterpart for: skipped.
+SET_QVAR = re.compile(r'^set TES4QVar_\w+ to ', re.IGNORECASE)
 #: The source's own condition each mirror kind stands for.
 OBJECTIVE = {'Shown': 'Displayed', 'Done': 'Completed'}
 #: FO3/FNV actor values in index order (fnv_decomp ActorValue::Index); FO3 names 41 SmallGuns and 44 Throwing.
@@ -185,7 +189,9 @@ def steer(rest: str, src: Source) -> tuple:
 
 
 def console(text: str, src: Source) -> str:
-    """A `run` line in source names; `coc`/`cow` keep the bare EditorID."""
+    """A `run` line in source names; `coc`/`cow` keep the bare EditorID; see SETPQV."""
+    if SETPQV.match(text):
+        return SETPQV.sub(r'set \1.\2 to \3', text)
     return PREFIX.sub(r'\1', text) if text.split(' ', 1)[0].lower() in PLACE_COMMANDS else names(text, src)
 
 
@@ -274,7 +280,7 @@ def step(verb: str, rest: str, src: Source) -> tuple:
         'gunfire': lambda: ('wait', rest.split()[0]), 'talking': lambda: ('wait', rest.split()[0]),
     }
     if verb == 'run':
-        return verb, console(rest, src)
+        return ('skip', 'run ' + rest) if SET_QVAR.match(rest) else (verb, console(rest, src))
     if verb in PLAIN:
         return verb, names(rest, src)
     if verb in simple:

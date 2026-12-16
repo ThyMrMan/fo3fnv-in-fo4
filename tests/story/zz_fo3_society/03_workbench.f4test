@@ -6,6 +6,8 @@
 # (AddItemHealthPercent WeapDartGun 1) and one of each part taken (RemoveItem ... 1 1).
 # Not checked: the Weapons Created stat (ModPCMiscStat; no step reads a misc stat) and FO3's repair cap (D38 has only
 # a wiki source for it, fallout_crafting.md#repair, no authored value).
+# The bench is used from the console (`activate player`, which runs OnActivate as an E does): in the first run an E
+# with the bench's prompt on screen drew no box and no trace of its script, and D38 is about the message, not the key.
 case workbench
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -26,14 +28,14 @@ run player.additem {Fallout3.esm:022111} 3
 check expect player.GetItemCount {Fallout3.esm:02210F} == 0 | D38 control: no Radscorpion Poison Gland yet
 run player.moveto {Fallout3.esm:0BB001}
 wait 2
-activate {Fallout3.esm:0BB001}
+run {Fallout3.esm:0BB001}.activate player
 answer 20 Dart Gun
 check box 20 Paint Gun: 1, Radscorpion Poison Gland: 0, Toy Car: 2, Surgical Tubing: 3 | D38 the failure message shows all four numbers
 answer 20 OK
 answer 20 None
 closed 20 MessageBoxMenu
 run player.additem {Fallout3.esm:02210F} 1
-activate {Fallout3.esm:0BB001}
+run {Fallout3.esm:0BB001}.activate player
 answer 20 Dart Gun
 settle 5
 check expect player.GetItemCount {Fallout3.esm:00432A} == 1 | D38 the first schematic makes one Dart Gun

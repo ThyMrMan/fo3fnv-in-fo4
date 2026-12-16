@@ -5,6 +5,9 @@
 # Player / if GetQR DisguiseFactionPulseQuest == 1 && IsSpellTarget DisguiseFactionPulseActorEffect == 1 /
 # sendAssaultAlarm Player NCRFactionNV". So NCRFactionNV (0A46E7) turns on the player and its members join, not only
 # the sniffer (fallout_disguises.md). Nothing makes a new player NCR's enemy, so the MP is set on the player.
+# The outfit script shows VFactionOutfitTutorial (the first faction outfit) and NCRFactionOutfitWarning before its
+# StartQuest; FO4's Message.Show waits for the box, so the quest starts once both are answered (the first run left
+# them to the runner's 10 s box timeout, and the quest started 26 s after the equip).
 case sniffer_alarm
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -16,6 +19,8 @@ wait 3
 ready 120
 settle 5
 run player.equipitem {FalloutNV.esm:10D2CD}
+answer 30 OK                                           # VFactionOutfitTutorial: faction armor disguises you
+answer 30 OK                                           # NCRFactionOutfitWarning: dressed as a member of the NCR
 check until 15 GetQuestRunning {FalloutNV.esm:1411A8} == 1 | D34 control: the fatigues start the disguise pulse quest
 check until 15 {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} == 1 | D34 control: the pulse touches the MP
 check expect GetPCEnemyofFaction {FalloutNV.esm:0A46E7} == 0 | D34 control: NCR is not the player's enemy yet

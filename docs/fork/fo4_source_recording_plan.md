@@ -604,7 +604,9 @@ py -3.14 -m tools.live.source_case <load case> tests/story/fnv_goodsprings/02_vc
   `coc`/`cow` keep the bare EditorID (neither takes a FormID); our mirror
   globals `TES4ObjShown_Q_N`/`TES4ObjDone_Q_N` become the source's
   `GetObjectiveDisplayed`/`GetObjectiveCompleted`; `answer [s] <label>`
-  clicks the box's button by its text in New Vegas and TTW. Quest-variable
+  clicks the box's button by its text in New Vegas and TTW; `run setpqv
+  FNV_<quest> <var> N` becomes `set <quest>.<var> to N`, and a `run set
+  TES4QVar_…` (our mirror global) is skipped. Quest-variable
   mirrors (`TES4QVar_*`) have no source condition: the `unless` reads
   "unknown name" and runs its step.
 - **Leaving Goodsprings shows VCG04Message.** VCG01 200 starts VCG04; its

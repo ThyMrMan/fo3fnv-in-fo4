@@ -3,6 +3,11 @@
 # (01A32E), not Public. A detecting owner in an Off Limits cell raises the alarm at once, with no warning
 # (fallout_ownership_doors.md#trespassing: read in Fallout4.exe 0xd41a73; for FNV inferred from highprocess.cpp).
 # Jack Smith (02DCA3) is moved in beside the player while detection is off, so the clock starts when he can see.
+# DialogueAndale's GameMode (Fallout3.esm SCPT, as authored) moves him out to AndaleConfWilsonJackMarker the first time
+# the player is in the basement (PlayerHasBeenInSmithBasement == 0 and AndaleConfrontation == 0), which emptied the
+# basement in the first run: that variable is set first, so he stays. Scripts read the quest's property (`setpqv`) and
+# conditions its mirror global TES4QVar_DialogueAndale_PlayerHasBeenInSmithBasement, so both are set
+# (fo4_test_layers_plan.md#quest-variable-fallback); the original game gets `set DialogueAndale.<var> to 1`.
 # Not checked: the doors a quest keeps locked (D50's open part: an unowned locked door is open to every NPC's path,
 # and FO4 has no Lock-door package flag); no step watches an NPC's path through a door.
 case off_limits
@@ -17,6 +22,8 @@ wait 2
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 ready 120
 detection off
+run setpqv FNV_DialogueAndale PlayerHasBeenInSmithBasement 1
+run set TES4QVar_DialogueAndale_PlayerHasBeenInSmithBasement to 1
 run player.moveto {Fallout3.esm:02EDAF}
 wait 3
 ready 120
@@ -31,8 +38,10 @@ check until 8 {Fallout3.esm:02DCA3}.IsInCombat == 1 | D50 Off Limits: the owner 
 end
 
 # Can't Wait: Fallout3.esm CELL 02B0E1 RepDaveCapitol has RecordFlags 0x80000 and is Public (DATA 0x20), so a refusal
-# there is the flag, not trespassing. Control: Boats and Bait (054DA0), an unowned interior with no flag, opens the
-# wait menu. FO4's Wait key is T. Settings: a trespasser is warned every fAITrespassWarningTimer 10 s (Fallout3.exe
+# there is the flag, not trespassing. Control: Megaton's common house (004357), public with no owner and no flag, opens
+# the wait menu. Fallout 4 waits only while seated (T on a chair opens SleepWaitMenu; standing, T does nothing and
+# prints nothing), so each cell's test sits the player in a chair first: common house 01586F, Capitol 02B8AD.
+# Settings: a trespasser is warned every fAITrespassWarningTimer 10 s (Fallout3.exe
 # default, 0x872ad0; FO4 5), twice (FNV's iGuardWarnings, fallback 2; Fallout4.esm 0): fo4_combat_feel.md#carried-settings.
 case cant_wait
 load f3nvtest_cg04_exit_male
@@ -47,17 +56,23 @@ unless player.GetAV Health >= 50000 | run player.modav health 100000
 ready 120
 check expect getgs fAITrespassWarningTimer == 10 | D50 a trespasser is warned every 10 s (FO4 5)
 check expect getgs iTrespassWarnings == 2 | D50 two warnings before the alarm (FO4 0)
-run coc FNV_zBoatsAndBait
+run coc FNV_MegatonCommonHouse
 wait 2
 ready 120
+walk 30 {Fallout3.esm:01586F} 100
+activate {Fallout3.esm:01586F}
+check until 10 player.GetSitting == 3 | D50 control: the player sits in the common house's chair
 press T
-check menu 5 SleepWaitMenu | D50 control: Boats and Bait opens the wait menu
-close 10 SleepWaitMenu
-closed 10 SleepWaitMenu
+check menu 5 SleepWaitMenu | D50 control: the common house opens the wait menu
+check close 10 SleepWaitMenu | D50 control: the wait menu closes
+check closed 10 SleepWaitMenu | D50 control: the wait menu is gone
 run coc FNV_RepDaveCapitol
 wait 2
 ready 120
 check expect player.IsTrespassing == 0 | D50 control: the Capitol is public, so nobody refuses the wait for trespassing
+walk 30 {Fallout3.esm:02B8AD} 100
+activate {Fallout3.esm:02B8AD}
+check until 10 player.GetSitting == 3 | D50 control: the player sits in a Capitol chair
 press T
 wait 3
 check closed 1 SleepWaitMenu | D50 Can't Wait: the Republic of Dave's Capitol refuses the wait menu

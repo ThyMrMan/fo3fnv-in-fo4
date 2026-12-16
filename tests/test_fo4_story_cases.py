@@ -114,6 +114,36 @@ def test_a_query_with_neither_fails(monkeypatch):
         C.query(None, 'x')
 
 
+def test_a_query_printing_nothing_is_read_as_a_condition(monkeypatch):
+    """A console line printing nothing (IsPlayerListening has no console handler) is asked of the test DLL's
+    `condition`; a DLL that refuses it fails the query."""
+    asked = []
+
+    def request(cmd, text):
+        """Answers `condition` once, then refuses as an older DLL does."""
+        asked.append((cmd, text))
+        if len(asked) > 1:
+            raise BridgeError('unknown command condition', 'E_UNKNOWN')
+        return {'value': 1.0}
+
+    monkeypatch.setattr(C.T, 'send', lambda bridge, line: '')
+    bridge = SimpleNamespace(request=request)
+    assert C.query(bridge, 'IsPlayerListening 81') == 1.0
+    assert asked == [('condition', 'IsPlayerListening 81')]
+    with pytest.raises(C.CaseFailed):
+        C.query(bridge, 'IsPlayerRadioOn')
+
+
+def test_activate_takes_up_an_open_box_first(monkeypatch):
+    """`activate` settles 0 s (a one-button box is accepted) before the E, which would otherwise answer the box."""
+    done = []
+    monkeypatch.setattr(C, 'settle', lambda game, rest: done.append(('settle', rest)))
+    monkeypatch.setattr(C, 'activate', lambda bridge, rest, front: done.append(('activate', rest)))
+    game = C.Game(None, None, None, SimpleNamespace(fill=lambda text: text))
+    C.run_step(game, 'activate', '0807E5D1')
+    assert done == [('settle', '0'), ('activate', '0807E5D1')]
+
+
 def test_condition_needs_an_operator():
     """`<query> <op> <value>` splits; a missing operator is a case failure."""
     text, compare, value = C.condition('GetStage FNV_CG02 >= 35')
@@ -506,6 +536,28 @@ def test_talking_counts_each_rise_of_istalking_as_a_line(monkeypatch):
     said['A'] = iter([1, 1, 1, 1, 1])
     with pytest.raises(C.CaseFailed, match='48.00 lines a minute'):
         C.talking(None, '1.25 A B <= 47')
+
+
+def test_talking_counts_traced_line_begins_its_polls_miss(monkeypatch, tmp_path):
+    """A line that begins and ends between two IsTalking asks still counts from the trace; an actor's lines are the
+    larger of its two counts, so a line both see counts once."""
+    log, clock = tmp_path / 'Papyrus.0.log', Clock()
+    log.write_text('', encoding='utf-8')
+    trace = C.Trace(log)
+    said = iter([0, 1, 0, 0, 0])
+
+    def sleep(seconds):
+        """Moves the clock on; the game traces two lines of 087ABB09 and one of another actor meanwhile."""
+        clock.sleep(seconds)
+        if clock.now == 0.25:
+            with open(log, 'a', encoding='utf-8') as f:
+                for ref, info in (('087ABB09', '00012345'), ('087ABB09', '00012346'), ('08454AFE', '00012347')):
+                    f.write("TES4TRACE|1.0|line|[S < (%s)>] 'Gob'|%s|Begin|scene None\n" % (ref, info))
+    monkeypatch.setattr(C, 'query', lambda bridge, text: float(next(said, 0)))
+    monkeypatch.setattr(C.time, 'time', clock.time)
+    monkeypatch.setattr(C.time, 'sleep', sleep)
+    with pytest.raises(C.CaseFailed, match='96.00 lines a minute'):
+        C.talking(None, '1.25 087ABB09 <= 95', trace)
 
 
 def test_talking_fails_when_no_actor_answers(monkeypatch):

@@ -6,6 +6,8 @@
 # DLC01RiotTrigger3Script) do the same for sets 2 and 3 elsewhere in Haven. Stage 155 ("Player has deactivated the
 # lights") disables all nine. Path B (stage 55) is used: it makes the slaves the player's allies.
 # Sets 2 and 3 are enabled from the console, standing in for their triggers, so stage 155 is checked on all nine.
+# The trigger is a temporary reference in exterior cell DLC01Haven (3, 0) (01002366): the game finds it only while
+# that cell is loaded, so the player goes there first.
 case pitt_riot_slaves
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
@@ -14,6 +16,9 @@ unless GetQuestRunning FNV_DLC01Quest03 == 1 | run startquest FNV_DLC01Quest03
 run setstage FNV_DLC01Quest03 55
 check until 10 GetStage FNV_DLC01Quest03 == 55 | D67 control: stage 55, which the riot triggers wait for
 check expect {ThePitt.esm:0100A9C3}.GetDisabled == 1 | D67 control: the riot slaves start disabled
+run cow FNV_DLC01Haven 3 0
+wait 2
+ready 120
 run player.moveto {ThePitt.esm:0100A9C6}
 wait 2
 ready 120

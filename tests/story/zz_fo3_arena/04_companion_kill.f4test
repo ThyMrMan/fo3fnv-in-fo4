@@ -6,6 +6,8 @@
 # radroach of zz_mechanics/10_no_stagger (054DEE, in FNV_zBoatsAndBait); the player draws nothing and never attacks.
 # The player's XP is set to 0 just before the fight, below any level's threshold, so no level-up adds to it.
 # Controls: the XP reads 0, the radroach lives before and is dead after; if a control fails, the XP check says nothing.
+# Jericho comes in only once the radroach is checked alive and the XP zeroed: in the first run, brought in first, he
+# killed it during the 3 s wait, before either control.
 case companion_kill_xp
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -20,13 +22,13 @@ run coc FNV_zBoatsAndBait
 wait 2
 ready 120
 run {Fallout3.esm:003B5D}.cf "Actor.SetPlayerTeammate" 1 0 0
-run {Fallout3.esm:003B5D}.moveto player
 run {Fallout3.esm:054DEE}.moveto player
 wait 3
 check expect {Fallout3.esm:054DEE}.GetDead == 0 | D6 control: the radroach lives
 run player.setav experience 0
 check until 10 player.GetAV Experience == 0 | D6 control: the player's XP is 0
 run {Fallout3.esm:054DEE}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 2
+run {Fallout3.esm:003B5D}.moveto player
 run {Fallout3.esm:003B5D}.startcombat {Fallout3.esm:054DEE}
 check until 60 {Fallout3.esm:054DEE}.GetDead == 1 | D6 control: Jericho kills the radroach
 wait 3

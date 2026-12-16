@@ -5,6 +5,9 @@
 # Max 0.25, GECK.exe defaults): 0.01 h for 0, about 1 s at TimeScale 30; 0.25 h, 30 s, for 255. Before the fix every
 # weather was CommonwealthClear's: pleasant, 0.30 h. Not checked here: weather sounds (not converted, no step reads a
 # sound), the scripts' override flag (fo4_pipeline.md#weather-override).
+# The save starts in Vault 101, an interior: there the sky has no climate and SetWeather (Sky 0x1406bfb60) takes
+# another path, so `sw` never made TranquilityClear current and every percent read 1 at once. The case goes out to
+# the Wasteland (8, -6) first, as the New Vegas case does.
 case world_weather
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -12,6 +15,8 @@ run stopquest {Anchorage.esm:0009BE}
 run stopquest {BrokenSteel.esm:000801}
 run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
+ready 120
+run cow FNV_Wasteland 8 -6
 ready 120
 run set timescale to 30
 run fw {Fallout3.esm:06CA4E}

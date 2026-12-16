@@ -160,6 +160,8 @@ def test_generated_route_steps_drop_their_note_and_read_the_source():
         'check', 'choose 20 {FalloutNV.esm:15EBF1},{FalloutNV.esm:105159},-')
     assert SC.step('run', 'coc FNV_VCG01', SRC) == ('run', 'coc VCG01')
     assert SC.step('run', 'setstage FNV_VCG01 5', SRC) == ('run', 'setstage {FalloutNV.esm:104C0C} 5')
+    assert SC.step('run', 'setpqv FNV_VCG01 bTalked 1', SRC) == ('run', 'set VCG01.bTalked to 1')
+    assert SC.step('run', 'set TES4QVar_VCG01_bTalked to 1', SRC) == ('skip', 'run set TES4QVar_VCG01_bTalked to 1')
     assert SC.step('answer', '60 "OK"', SRC) == ('answer', '60 0')
     clicking = SC.Source(SRC.plugin, SRC.ids, SRC.prompts, SRC.buttons, clicks=True)
     assert SC.step('answer', "I'm not ready yet.", clicking) == ('click', "30 1001 I'm not ready yet.")

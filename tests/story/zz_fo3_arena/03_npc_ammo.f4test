@@ -4,7 +4,9 @@
 # Fallout3.exe the same). Fallout 3's 10mm pistol (Weap10mmPistol 00434F) has Flags2 8, no 0x2, and loads Ammo10mm
 # 004241 (export\Fallout3.esm WEAP), so Lucas Simms (003B46, no teammate) fires it without using one round.
 # The fight is 18_npc_gunfire's semi-automatic one: the player's one shot starts it, `gunfire` proves Lucas fired.
-# Lucas's 10mm rounds are set to exactly 300 first (removeitem takes what he has).
+# Lucas's 10mm rounds are set to exactly 300 first (removeitem takes what he has). His own gun comes from
+# WithAmmoChineseAssaultRifleNPC (0002936B): after taking one Chinese assault rifle the first run still saw him
+# with one (GetEquipped on the 10mm 0, his traced gun the rifle, 3.6 shots a second), so every one is taken.
 case npc_ammo
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -18,13 +20,14 @@ unless player.GetAV Health >= 50000 | run player.modav health 100000
 run player.additem {Fallout3.esm:00434F} 1
 run player.additem {Fallout3.esm:004241} 50
 run player.equipitem {Fallout3.esm:00434F}
-run {Fallout3.esm:003B46}.removeitem {Fallout3.esm:00080B} 1
+run {Fallout3.esm:003B46}.removeitem {Fallout3.esm:00080B} 100
 run {Fallout3.esm:003B46}.removeitem {Fallout3.esm:004241} 10000
 run {Fallout3.esm:003B46}.additem {Fallout3.esm:00434F} 1
 run {Fallout3.esm:003B46}.additem {Fallout3.esm:004241} 300
 run {Fallout3.esm:003B46}.equipitem {Fallout3.esm:00434F}
 run player.moveto {Fallout3.esm:003B46}
 wait 3
+check expect {Fallout3.esm:003B46}.GetItemCount {Fallout3.esm:00080B} == 0 | D32 control: Lucas has no Chinese assault rifle left
 check until 10 {Fallout3.esm:003B46}.GetEquipped {Fallout3.esm:00434F} == 1 | D32 control: Lucas holds the 10mm pistol
 check expect {Fallout3.esm:003B46}.GetItemCount {Fallout3.esm:004241} == 300 | D32 control: Lucas carries 300 10mm rounds
 check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:00434F} | D32 control: one shot starts the fight

@@ -382,6 +382,76 @@ namespace
         return out;
     }
 
+    // ---- `condition`: a condition function's value, for the ones the console cannot run.
+    // Some condition functions have no console handler (SCRIPT_FUNCTION::executeFunction null in
+    // 1.11.240: IsPlayerRadioOn, GetPlayerRadioFrequency, IsPlayerListening), so the console prints
+    // nothing for them. Their conditionFunction is what a CTDA runs: the subject in the params'
+    // actionRef, the first parameter in the 2nd argument register and the second in the 3rd, each
+    // as its 32 raw bits (a float's bits, an int) or a form pointer (read at 0x14059cbc0 GetStageDone,
+    // 0x1405addd0 IsPlayerListening). See: docs/fork/fo4_story_tests.md#cases
+
+    // A reference named "player" or by FormID hex, or null.
+    RE::TESObjectREFR* RefNamed(const std::string& name)
+    {
+        if (_stricmp(name.c_str(), "player") == 0)
+            return RE::PlayerCharacter::GetSingleton();
+        auto* form = RE::TESForm::GetFormByID(static_cast<std::uint32_t>(std::strtoul(name.c_str(), nullptr, 16)));
+        return form ? form->As<RE::TESObjectREFR>() : nullptr;
+    }
+
+    // Parameter `word` as the condition function takes one of type `type`: int, float bits, or a form.
+    void* ConditionParam(const std::string& word, RE::SCRIPT_PARAM_TYPE type)
+    {
+        if (type == RE::SCRIPT_PARAM_TYPE::kInt)
+            return reinterpret_cast<void*>(static_cast<std::uintptr_t>(std::strtol(word.c_str(), nullptr, 10)));
+        if (type == RE::SCRIPT_PARAM_TYPE::kFloat) {
+            const float value = std::strtof(word.c_str(), nullptr);
+            std::uint32_t bits = 0;
+            std::memcpy(&bits, &value, sizeof(bits));
+            return reinterpret_cast<void*>(static_cast<std::uintptr_t>(bits));
+        }
+        if (_stricmp(word.c_str(), "player") == 0)
+            return RE::PlayerCharacter::GetSingleton();
+        return RE::TESForm::GetFormByID(static_cast<std::uint32_t>(std::strtoul(word.c_str(), nullptr, 16)));
+    }
+
+    // `condition` text "[<subject>.]<Function> [<param> [<param>]]" (subject "player" or FormID hex; a form
+    // parameter by FormID hex): {"value"}, the function's value as a condition reads it; E_NOFUNC when no
+    // condition function has that name, E_NOFORM when the subject or a form parameter is missing.
+    JValue Condition(const std::string& text)
+    {
+        JValue out = JValue::Object();
+        std::istringstream words(text);
+        std::string head, word;
+        words >> head;
+        const auto dot = head.find('.');
+        const std::string name = dot == std::string::npos ? head : head.substr(dot + 1);
+        RE::TESObjectREFR* subject = dot == std::string::npos ? nullptr : RefNamed(head.substr(0, dot));
+        if (dot != std::string::npos && !subject) {
+            out.set("error", JValue("E_NOFORM no reference " + head.substr(0, dot)));
+            return out;
+        }
+        const auto* function = RE::SCRIPT_FUNCTION::LocateScriptCommand(name);
+        if (!function || !function->conditionFunction) {
+            out.set("error", JValue("E_NOFUNC no condition function " + name));
+            return out;
+        }
+        void* params[2] = { nullptr, nullptr };
+        for (std::uint16_t i = 0; i < 2 && i < function->paramCount && words >> word; ++i) {
+            params[i] = ConditionParam(word, function->parameters[i].paramType.get());
+            if (!params[i] && function->parameters[i].paramType.get() != RE::SCRIPT_PARAM_TYPE::kInt) {
+                out.set("error", JValue("E_NOFORM no form " + word));
+                return out;
+            }
+        }
+        RE::ConditionCheckParams data;
+        data.actionRef = subject;
+        float value = 0.0F;
+        function->conditionFunction(data, params[0], params[1], value);
+        out.set("value", JValue(static_cast<double>(value)));
+        return out;
+    }
+
     // [x, y, z] as a JSON array.
     JValue Point(const RE::NiPoint3& p)
     {
@@ -580,7 +650,8 @@ namespace
             return result;
         }
         if (cmd != "status" && cmd != "console" && cmd != "button" && cmd != "close" && cmd != "call" &&
-            cmd != "invoke" && cmd != "form" && cmd != "where" && cmd != "load" && cmd != "staggers") {
+            cmd != "invoke" && cmd != "form" && cmd != "where" && cmd != "load" && cmd != "staggers" &&
+            cmd != "condition") {
             error = "E_UNKNOWN unknown command " + cmd;
             return result;
         }
@@ -606,6 +677,8 @@ namespace
                 return QueueLoad(text);
             if (cmd == "staggers")
                 return Staggers(text);
+            if (cmd == "condition")
+                return Condition(text);
             auto* form = ref ? RE::TESForm::GetFormByID(ref) : nullptr;
             JValue out = JValue::Object();
             out.set("output", JValue(RunConsole(command, form ? form->As<RE::TESObjectREFR>() : nullptr)));
