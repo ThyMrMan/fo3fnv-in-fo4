@@ -458,7 +458,10 @@ broadcast and ED-E's. Each becomes a transmitter where FNV places it, on a
 frequency outside the Pip-Boy's band (`LOUNGE_FREQUENCIES`, 5.0 to 14.5,
 1.0 or more from vanilla's out-of-band transmitters). The Pip-Boy never
 lists them; a placed radio naming one (RNAM) is a receiver on its
-frequency. None is in the Goodsprings to Primm region.
+frequency. None is in the Goodsprings to Primm region. Off the band the
+Pip-Boy neither lists them nor reads their reach again after a teleport
+([off the band](../reference/fallout_radio.md#fo4-off-band)); the Ultra-Luxe's
+speakers hear it in its casino (2026-12-16 new-game run).
 
 <a id="silent-script-lines"></a>**Silent lines with a result script (built
 2026-11-19, not played).** A line with no recording and no song was left

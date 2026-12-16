@@ -72,12 +72,39 @@ band** (Ghidra, 1.11.240) ✔:
   placed receiver whose pick a change touches (0x140bd9f60). So the Pip-Boy
   tuned by script to a lounge's 8.5 in the casino picks what a speaker there
   picks: `IsPlayerListening` measures a Non-Pipboy station's reach too. Only
-  the Pip-Boy's own tuning stays within the band.
+  the Pip-Boy's own tuning stays within the band, and its reach of an off-band
+  transmitter lags after a teleport ([below](#fo4-off-band)).
 - `IsPlayerListening f` (0x1405addd0 → 0x140bdad90) reads the Pip-Boy's pick
   (+0x48), not the dial; `GetPlayerRadioFrequency` (0x1405a8710) reads the dial.
 - A transmitter counts its registrations (+0x3c). 0x140bd9f60 takes one away;
   at zero it unlists the transmitter and picks again for every receiver on
   it, so a station held by two quests' aliases stays listed until both stop.
+
+<a id="fo4-off-band"></a>**The band only gates the Pip-Boy's refresh** (Ghidra, 1.11.240) ✔:
+
+- Each listener keeps a reach per transmitter, read again only when its timer
+  runs out: `fRadioRadiusCheckInterval` 0.5 s after a direct reading,
+  `fRadioPathSearchInterval` 5 s after a path search, × 4 after a failed one
+  (0xbe1100 counts the timers down, 0xbe6b30 and 0xbe26e0 set them).
+- For the Pip-Boy only, and only for transmitters from
+  `fPipboyRadioMinFrequency` to `fPipboyRadioMaxFrequency` (0x140828d40,
+  0x140828d50: 80 to 110): every update (0xbdc730 → 0xbdd9a0) adds it to or
+  drops it from the Pip-Boy's list (0xbe23c0, 0xbe5720), and after a load or
+  cell change (0xbd97f0 → 0xbddf20) its timer is zeroed, so the reach is read
+  again at once.
+- An off-band transmitter is read for the Pip-Boy only by the picker, from
+  that cache. After a teleport the Pip-Boy keeps the reach it had before until
+  the timer ends: up to 20 s when it was a failed path search, longer while a
+  search is still running.
+- A receiver has no such refresh either, but stands still: its first reading
+  is made where it plays.
+
+Measured on the 2026-12-16 17:07 new-game run (`zz_nv_world/00_radio`): tuned
+to 8.5 at WastelandNV (23, 9), then `coc FNV_ULCasino`, `IsPlayerListening 8.5`
+stayed 0 for 20 s, while the lounge's program began 4.4 s after the casino
+loaded (Heard through a speaker, the Pip-Boy not listening) and said its first
+line for 4.1 s (an unheard station's line ends in about 17 ms). The case now
+tunes to 8.5 inside the casino.
 
 **Min and max must differ.** When they are equal the division gives −∞
 within reach, so every listener gets the 0.05 minimum, even beside the
