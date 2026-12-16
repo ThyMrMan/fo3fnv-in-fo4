@@ -63,8 +63,6 @@ class Scope:
     workers: int = 0
 
 
-#: Plugin file suffixes a built folder can hold (lower case).
-PLUGIN_FILES = ('.esm', '.esp', '.esl')
 #: Stages only the game itself runs: the helper plugin, the Classic Look and the F4SE plugin go with the game's.
 GAME_ONLY = frozenset({'helpers', 'classic', 'runtime'})
 
@@ -180,9 +178,7 @@ def built_plugins(settings: dict, source: str) -> list:
     master, out = GAMES[source]['master'], S.output_dir(settings, source)
     paths = [out / GAMES[source]['plugin']]
     paths += [addons.output(settings, source, e['plugin'], master) / e['plugin'] for e in addons.entries(settings, source)]
-    beside = sorted(p for d in (out.parent.iterdir() if out.parent.is_dir() else ()) if d.is_dir() and d != out
-                    for p in d.iterdir() if p.suffix.lower() in PLUGIN_FILES)
-    found = [p for p in dict.fromkeys([*paths, *beside]) if build_plan.record(p) is not None]
+    found = [p for p in paths if build_plan.record(p) is not None] + build_plan.beside(paths[:1])
     return list({p.resolve(): p for p in found}.values())
 
 
