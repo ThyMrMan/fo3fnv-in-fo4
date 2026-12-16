@@ -22,6 +22,7 @@ def _quest(monkeypatch, plugin: str, quests: dict, movie: str = '') -> tuple:
                               counts=Counter(), ref_ids={'0014DF03': 0x01001234, '0002248E': 0x01001235},
                               scripts=SimpleNamespace(used=[]),
                               hardcore=SimpleNamespace(health=0x2D4, limbs=[0x370], on=0x01000904),
+                              radio=SimpleNamespace(programs=[0x01000905]),
                               leveling=SimpleNamespace(properties=lambda: ({'LevelCap': 0x01000903}, {})))
     monkeypatch.setattr(new_game, 'start_special', lambda export_dir: [5.0] * 7)
     monkeypatch.setattr(new_game, 'PlayerRules', lambda *args: SimpleNamespace(write=lambda: None))
@@ -48,6 +49,7 @@ def test_the_new_game_quest_has_a_hand_start_stage(monkeypatch):
     assert b'IntroMovie' not in vmad
     assert b'SourceTimeScale' in vmad and struct.pack('<f', 30.0) in vmad
     assert b'OpeningEnd' in vmad and struct.pack('<I', 0x01001234) in vmad and b'OpeningEndQuest' not in vmad
+    assert b'Stations' in vmad and struct.pack('<I', 0x01000905) in vmad
 
 
 def test_fallout3_plays_its_new_game_movie(monkeypatch):

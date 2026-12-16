@@ -125,7 +125,25 @@ as `Transmitters`. A step plays only to receivers that hear its speaker
 run and each step `Speaker()` forces Host to the enabled transmitter
 nearest the player; `Bind()` names the program on each (StartRadioConversation
 and `SetNPCRadio 1 RadioGalaxyNewsRef01` found none before) and fills an
-alias a save from before left empty. Census of the exports: 5 stations are
+alias a save from before left empty.
+
+*On a save from before (not yet played).* The aliases alone do not reach
+such a save: TESQuest's LoadGame (0x14066ca40) writes the saved alias
+slots and leaves a new alias empty, and only quest start fills it.
+`ForceRefTo` registers a transmitter exactly as that fill does
+(0x141116d50 → 0x14066feb0 → 0x14062bf70), so `Bind()` is enough once it
+runs, but on the `zz_fo3_world` save GNR's playlist never ran it (no GNR
+line in the log; the Pip-Boy stayed off 81 for 20 s), while Ashur's and
+the PA's timers did. Why GNR's timer chain is gone there is not known.
+So on every load `F3NV_NewGame.ReviveStations` calls
+`F3NV_RadioPlaylist.Revive()` (Bind, and the restart timer started again)
+on each running program in its `Stations` property: every program quest
+the main plugin builds (`Radio.programs`; 10 in Fallout3.esm, 14 in
+FalloutNV.esm). F3NV_NewGame's load hook is the one already proven on old
+saves. A DLC's programs are not in the list; no DLC places a station more
+than once.
+
+Census of the exports: 5 stations are
 placed more than once, 4 with a program: FO3's Galaxy News and Vault 101 PA
 (the vault and MS16's copy), FNV's Repcon and Gomorrah; no DLC has its own.
 A station placed once is written as before.

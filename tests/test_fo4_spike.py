@@ -2103,7 +2103,7 @@ def test_a_quest_with_several_stage_acts_gives_each_its_own_quest():
 def test_a_station_a_script_starts_whose_line_ends_the_run_plays_on_demand(monkeypatch):
     """A script's live `<ref>.StartRadioConversation` (not a commented one) marks the station; its program is on
     demand only off the Pip-Boy (FO3's Galaxy News is started too) and with a Goodbye line. Every program gets its
-    built receivers, the ones it is heard through."""
+    built receivers, the ones it is heard through; each built one's quest joins `programs`."""
     from fo4_import.spike import radio as RA
     text = 'begin gamemode\n  ;QuietREF.StartRadioConversation RadioHello\n  ShowREF.StartRadioConversation RadioHello\n'
     assert RA.START_CALL.findall(text) == ['ShowREF']
@@ -2128,11 +2128,12 @@ def test_a_station_a_script_starts_whose_line_ends_the_run_plays_on_demand(monke
     radio.stations, radio.started = {7: lounge, 8: lounge, 9: {'RecordFlags': str(RA.RADIO_STATION)}}, {7, 8, 9}
     radio.refs = {7: ['R7'], 8: ['R8'], 9: ['R9', 'unbuilt', 'R9b']}
     radio.receivers = {7: ['S7', 'unbuilt'], 8: ['S8'], 9: ['S9']}
-    radio.npc_radios = set()
+    radio.npc_radios, radio.programs = set(), []
     ref_ids = {'R7': 0x70, 'R8': 0x80, 'R9': 0x90, 'R9b': 0x92, 'S7': 0x71, 'S8': 0x81, 'S9': 0x91}
     assert radio._built({}, 1, 7, [{'DATA.Flags': '1'}], {}, ref_ids) == 'built'
-    assert radio._built({}, 1, 8, [{'DATA.Flags': '2'}], {}, ref_ids) == 'built'
-    assert radio._built({}, 1, 9, [{'DATA.Flags': '1'}], {}, ref_ids) == 'built'
+    assert radio._built({}, 2, 8, [{'DATA.Flags': '2'}], {}, ref_ids) == 'built'
+    assert radio._built({}, 3, 9, [{'DATA.Flags': '1'}], {}, ref_ids) == 'built'
+    assert radio._built({}, 4, 6, [{'DATA.Flags': '1'}], {}, ref_ids) is None and radio.programs == [1, 2, 3]
     assert made == [True, ([0x71], 0), False, ([0x81], 0), False, ([0x91], 0)]
     assert hosts == [[0x70], [0x80], [0x90, 0x92]]
     assert radio.builder.counts['radio programs on demand'] == 1

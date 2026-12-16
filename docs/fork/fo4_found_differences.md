@@ -1866,9 +1866,13 @@ passed; three checks failed.
 
 - Galaxy News not heard 32,900 from `RadioGalaxyNewsRef01`. Cause: FO4 lists
   only a transmitter a running quest's alias holds, and the station quest's
-  Host held `RadioGalaxyNewsRef02` (disabled until MQ02). Fixed on branch
-  `fix/radio-range`: each reference of a station placed more than once gets
-  its own alias ([transmitter aliases](fo4_radio.md#transmitter-aliases)).
+  Host held `RadioGalaxyNewsRef02` (disabled until MQ02). PR #173 gave each
+  reference of a station placed more than once its own alias
+  ([transmitter aliases](fo4_radio.md#transmitter-aliases)). **Not fixed by
+  it:** the rerun on the same save still failed (`IsPlayerListening 81`
+  0.0 after 20 s), because a new alias is filled only at quest start, and
+  GNR's playlist `Bind()` never ran on that save. A load-time revival
+  (`F3NV_NewGame.ReviveStations`) followed; not yet played.
 - Black Mountain still heard 100,600 away, 10 s after `cow`. No converter
   cause found: XRDO 47,500 / 50,000 at FNV's position, the only transmitter on
   80.5. Lead, not verified: a path search started during the teleport fails,

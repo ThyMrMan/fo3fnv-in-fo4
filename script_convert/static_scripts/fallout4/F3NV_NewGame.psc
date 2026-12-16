@@ -96,6 +96,8 @@ GlobalVariable Property LevelCap Auto Const
 String[] Property CapRaisePlugins Auto Const
 {Plugins each raising the cap by CapRaise when installed (FNV's four story DLCs: 5 each).}
 Int Property CapRaise = 0 Auto Const
+Quest[] Property Stations Auto Const
+{The game's radio programs (F3NV_RadioPlaylist): each running one is revived on every load.}
 ; MQ101QuestScript's timer re-disabling directional light, SSR and god rays each second until var_MirrorSequenceDone.
 Int MirrorTimer = 50
 Bool Creating = False
@@ -246,7 +248,22 @@ Event Actor.OnPlayerLoadGame(Actor akSender)
     akSender.ChangeAnimArchetype(AnimArchetypePlayer)
     SleepBonus.Stop()
   EndIf
+  ReviveStations()
 EndEvent
+
+Function ReviveStations()
+  {Every running radio program in Stations revived (F3NV_RadioPlaylist.Revive); a running one without that script is traced (TES4Radio). See docs/fork/fo4_radio.md#transmitter-aliases}
+  Int i = 0
+  While Stations && i < Stations.Length
+    F3NV_RadioPlaylist program = Stations[i] as F3NV_RadioPlaylist
+    If program && program.IsRunning()
+      program.Revive()
+    ElseIf !program && Stations[i] && Stations[i].IsRunning()
+      Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|no playlist|" + Stations[i])
+    EndIf
+    i += 1
+  EndWhile
+EndFunction
 
 Event OnPlayerSleepStop(Bool abInterrupted, ObjectReference akBed)
   {The source game's end of sleep: outside Hardcore, a sleep not cut short mends Health and every limb in full.}

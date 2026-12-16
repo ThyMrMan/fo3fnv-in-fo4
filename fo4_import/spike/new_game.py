@@ -75,7 +75,8 @@ def build(builder, export_dir: Path, quests: dict) -> None:
               **({'IntroMovie': ('string', movie)} if movie else {}),
               'Special': ('objects', [FALLOUT4_ACTOR_VALUE_IDS[s] for s in SPECIAL]),
               'Limbs': ('objects', builder.hardcore.limbs),
-              'SpecialStart': ('floats', start_special(export_dir)), **builder.combat.damage_rules[1], **cap_values}
+              'SpecialStart': ('floats', start_special(export_dir)), **builder.combat.damage_rules[1], **cap_values,
+              **({'Stations': ('objects', builder.radio.programs)} if builder.radio.programs else {})}
     stages = [OPEN_BY_HAND, START_BY_HAND]
     vmad = quest_fragments(FRAGMENTS, [(s, 0, f'Fragment_Stage_{s:04d}_Item_00') for s in stages],
                            aliases=[(PLAYER_ALIAS, fid, [(ALIAS_SCRIPT, {}, {})])], scripts=[(SCRIPT, props, values)])
