@@ -99,6 +99,14 @@ def quest_var(quest: int, variable: str, value: int) -> bytes:
     return R.pack_ctda(0, float(value), C.FO4.index(VM_QUEST_VARIABLE), quest) + pack_string_subrecord('CIS2', variable)
 
 
+def transmitter_aliases(refs: list, display: int) -> list:
+    """An alias after Host on each of `refs` when there are several; none for one.
+    See: docs/fork/fo4_radio.md#transmitter-aliases
+    """
+    return [(HOST_ALIAS + 1 + i, f'Transmitter{i + 1}', ref, None, display)
+            for i, ref in enumerate(refs)] if len(refs) > 1 else []
+
+
 def radio_lines(say, rec: dict) -> list:
     """FNV quest `rec`'s lines (in `say`, a SayTopics) whose topic is a Radio one.
     See: docs/fork/fo4_radio.md#stage-acts
@@ -181,11 +189,11 @@ class Program:
         self.builder.counts['radio line left out (topic not reached from RadioHello)'] += sum(
             len(v) for k, v in self.topics.items() if k not in reached)
 
-    def build(self, form_map: dict, host: int, station: dict, receivers: tuple = ((), 0)) -> 'tuple | None':
-        """(aliases, topic blobs, scenes, quest scripts): the Host alias, a topic per FNV topic reached, a scene per
-        step and F3NV_RadioPlaylist; `receivers` is (the station's placed receivers, which it is heard through and
-        an on-demand program switches on; the receiver activator SetNPCRadio places, or 0). None when no line
-        converts."""
+    def build(self, form_map: dict, hosts: list, station: dict, receivers: tuple = ((), 0)) -> 'tuple | None':
+        """(aliases, topic blobs, scenes, quest scripts): the Host alias on `hosts`' first (the station's references)
+        and transmitter_aliases, a topic per FNV topic reached, a scene per step and F3NV_RadioPlaylist; `receivers`
+        is (the station's placed receivers, which it is heard through and an on-demand program switches on; the
+        receiver activator SetNPCRadio places, or 0). None when no line converts."""
         ids = [self.builder.new_id(self._scene_key(step)) for step in self.steps]
         reached = list(dict.fromkeys(topic for step in self.steps for topic in step))
         made = {topic: blob for topic in reached for blob in [self._topic(topic, form_map)] if blob}
@@ -195,15 +203,18 @@ class Program:
         self.builder.scripts.used += [s for s in (PLAYLIST_SCRIPT, LINE_SCRIPT, SCENE_SCRIPT)
                                       if s not in self.builder.scripts.used]
         self.builder.counts['radio programs'] += 1
-        host_alias = (HOST_ALIAS, 'Host', host, None, self._display(station), self.speakers.voices())
+        display = self._display(station)
+        host_alias = (HOST_ALIAS, 'Host', hosts[0], None, display, self.speakers.voices())
+        own = transmitter_aliases(hosts, display)
         names = [self.builder.say.dials.get(step[0], {}).get('EditorID', step[0]) for step in self.steps]
         values = {'StepIds': ('ints', [fid & 0xFFFFFF for fid in ids]),
                   'StepFile': ('string', self.builder.plugin_file), 'StepTopics': ('strings', names)}
         placed, npc = receivers
         values.update({'OnDemand': ('bool', True)} if self.on_demand else {})
         values.update({'Receivers': ('objects', list(placed))} if placed else {})
+        values.update({'Transmitters': ('objects', list(hosts))} if own else {})
         runner = (PLAYLIST_SCRIPT, {'NPCReceiver': npc} if npc else {}, values)
-        return [host_alias], [blob for blob, _ in made.values()], scenes, [runner]
+        return [host_alias, *own], [blob for blob, _ in made.values()], scenes, [runner]
 
     def _scene_key(self, step: tuple) -> str:
         """A step scene's FormID key; the first step keeps the first programs' key."""

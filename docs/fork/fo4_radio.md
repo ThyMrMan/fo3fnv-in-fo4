@@ -109,6 +109,27 @@ Non-Pipboy (casino and Tops lounges, Hanlon's broadcast, ED-E's): step 3.
   25,000 around the vault door).
 - Every other talking activator is still left out (counted).
 
+<a id="transmitter-aliases"></a>**A station placed more than once (2026-12-16, not yet played).**
+Fallout 4 lists a transmitter only while a running quest's alias holds it:
+alias fill (0x14062bf70) and quest start (0x1402abad0) register it,
+quest stop unregisters it (0x140bdb9d0). Until now only Host held a
+station's first reference, so the others were never transmitters. Galaxy
+News's first reference is `RadioGalaxyNewsRef02` (Everywhere, disabled
+until MQ02's relay), so the enabled `RadioGalaxyNewsRef01` (80,000) was
+never listed and GNR was heard nowhere before the relay (the 2026-12-16
+`zz_fo3_world` run: `IsPlayerListening 81` 0 at 32,900). Now
+`radio_program.transmitter_aliases` puts each reference of such a station
+in its own alias after Host (2001 on), and `F3NV_RadioPlaylist` gets them
+as `Transmitters`. A step plays only to receivers that hear its speaker
+(0x140bdb190 collects them from the speaker's transmitter), so before a
+run and each step `Speaker()` forces Host to the enabled transmitter
+nearest the player; `Bind()` names the program on each (StartRadioConversation
+and `SetNPCRadio 1 RadioGalaxyNewsRef01` found none before) and fills an
+alias a save from before left empty. Census of the exports: 5 stations are
+placed more than once, 4 with a program: FO3's Galaxy News and Vault 101 PA
+(the vault and MS16's copy), FNV's Repcon and Gomorrah; no DLC has its own.
+A station placed once is written as before.
+
 <a id="band"></a>**Past the band's top (2026-11-20, not yet played).** FO3 places 18
 Pip-Boy stations; the 14 slots ran out at `MamaDolceRadioBeacon`, and the
 last four by FormID got no frequency and were left out:

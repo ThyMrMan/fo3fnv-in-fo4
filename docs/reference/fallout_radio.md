@@ -42,6 +42,23 @@ City Radio as in [fo4_radio.md](../fork/fo4_radio.md).
 - Signal = (d − max) ÷ (min − max), kept within 0 and 1; within max it is at
   least fRadioMinSignalLevel **0.05**. Past max it is not heard.
 
+**Which transmitters count, and what the Pip-Boy picks** (Ghidra, 1.11.240) ✔:
+
+- A reference with XRDO is a transmitter only while a running quest's
+  alias holds it (0x14062bf70 alias fill, 0x1402abad0 quest start,
+  0x140bdb9d0 unregisters at quest stop). An unaliased one is never heard.
+- The picker (0x140bddb90) takes, among the transmitters in reach, the one
+  whose frequency is nearest the dial within `fRadioStationFuzzyRange`
+  **0.5**; `IsPlayerListening f` (0x1405addd0) is 1 when that pick is
+  within **0.01** of f.
+- A signal is rechecked every `fRadioRadiusCheckInterval` **0.5 s** when
+  something moved (`fRadioStaleLocInterval` 1 s when nothing did). A path
+  search through doors re-runs every `fRadioPathSearchInterval` **5 s**,
+  ×`fRadioPathSearchFailTimeMult` **4** after a failure, and the old reach
+  is kept meanwhile.
+- A step plays only to receivers that hear the scene's speaker
+  (0x140bdb190).
+
 **Min and max must differ.** When they are equal the division gives −∞
 within reach, so every listener gets the 0.05 minimum, even beside the
 transmitter. No working vanilla reference has them equal: a sharp edge is
