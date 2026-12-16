@@ -132,12 +132,19 @@ def current(site: str, inputs: tuple) -> 'str | None':
     return made_by
 
 
-def mark_used(entry: Path, used: float) -> None:
-    """Mark `entry` and its code record used now, unless `used` (its time) is under MARK_EVERY old.
+def mark_old(path: Path, used: float) -> bool:
+    """Touch `path` unless `used` (its time) is under MARK_EVERY old; whether it was touched.
     See: docs/fork/fo4_build_speed.md#gun-parses
     """
-    if time.time() - used >= MARK_EVERY:
-        os.utime(entry)
+    if time.time() - used < MARK_EVERY:
+        return False
+    os.utime(path)
+    return True
+
+
+def mark_used(entry: Path, used: float) -> None:
+    """mark_old() `entry` and, when touched, its code record."""
+    if mark_old(entry, used):
         os.utime(ran_path(entry))
 
 

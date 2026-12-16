@@ -47,18 +47,19 @@ INPUTS = {}
 
 
 def keep_input(data: bytes) -> str:
-    """Keep pre-Elric NIF `data` in INPUT_STORE (once; a kept one marked used); its SHA-1.
+    """Keep pre-Elric NIF `data` in INPUT_STORE, written only when missing (its name is its SHA-1) and a kept one
+    marked used (mark_old); its SHA-1.
     See: docs/fork/fo4_plugin_layout.md#meshes-replay
     """
     key = hashlib.sha1(data).hexdigest()
     path = INPUT_STORE / key[:2] / key
     try:
-        work_cache.mark_used(path, path.stat().st_mtime)
-    except OSError:
+        used = path.stat().st_mtime
+    except FileNotFoundError:
         path.parent.mkdir(parents=True, exist_ok=True)
-        partial = path.with_suffix(f'.{os.getpid()}.tmp')
-        partial.write_bytes(zlib.compress(data, 1))
-        partial.replace(path)
+        work_cache.replace_with(path, zlib.compress(data, 1))
+        return key
+    work_cache.mark_old(path, used)
     return key
 
 
