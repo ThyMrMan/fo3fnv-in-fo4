@@ -7,7 +7,9 @@ See: docs/fork/fo4_build_speed.md#keys
 import functools
 import hashlib
 import json
+import os
 import threading
+import time
 
 import numpy as np
 import pytest
@@ -204,3 +206,15 @@ def test_prune_drops_unnamed_sites_and_unrecorded_entries(cache):
     assert WC.prune_unnamed(cache) == ['bordered_map', 'normal_dds']
     assert WC.prune_unrecorded((cache, cache / 'missing')) == 2
     assert sorted(p for p in cache.rglob('*') if p.is_file()) == sorted(kept)
+
+
+def test_a_used_entry_and_its_record_are_marked_only_when_old(cache):
+    """mark_used touches an entry and its code record when MARK_EVERY old, and neither when fresh."""
+    entry = cache / 'spec_map' / 'ab' / 'ab01'
+    for path in (entry, WC.ran_path(entry)):
+        _put(path, 'x')
+        os.utime(path, (1.0, 1.0))
+    WC.mark_used(entry, time.time())
+    assert entry.stat().st_mtime == 1.0 == WC.ran_path(entry).stat().st_mtime
+    WC.mark_used(entry, 1.0)
+    assert entry.stat().st_mtime > 1.0 and WC.ran_path(entry).stat().st_mtime > 1.0

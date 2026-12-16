@@ -5,8 +5,11 @@ See: docs/fork/fo4_plugin_layout.md#meshes-replay
 """
 
 import json
+import os
 import sys
 from pathlib import Path
+
+import pytest
 
 from fo4_import.pipeline import build_plan as BP
 from fo4_import.pipeline import elric_cache as EC
@@ -222,3 +225,15 @@ def test_the_pre_elric_store_keeps_each_nif_once_by_its_bytes(tmp_path, monkeypa
     assert EC.keep_input(b'one') == EC.keep_input(b'one') != EC.keep_input(b'two')
     assert EC.kept_input(EC.keep_input(b'one')) == b'one' and EC.kept_input('f' * 40) is None
     assert len([p for p in tmp_path.rglob('*') if p.is_file()]) == 2
+
+
+def test_an_old_pre_elric_entry_is_marked_not_rewritten(tmp_path, monkeypatch):
+    """A kept NIF over MARK_EVERY old (no code record, as the store keeps none) gets a new time; its bytes stay."""
+    monkeypatch.setattr(EC, 'INPUT_STORE', tmp_path)
+    key = EC.keep_input(b'one')
+    entry = tmp_path / key[:2] / key
+    entry.write_bytes(b'kept')
+    os.utime(entry, (1.0, 1.0))
+    monkeypatch.setattr(EC.work_cache, 'replace_with', lambda *a: pytest.fail('rewrote a kept entry'))
+    assert EC.keep_input(b'one') == key
+    assert entry.stat().st_mtime > 1.0 and entry.read_bytes() == b'kept'
