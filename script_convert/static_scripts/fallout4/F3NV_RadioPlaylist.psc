@@ -95,13 +95,22 @@ Function StartAt(String asTopic)
   Step(first).Start()
 EndFunction
 
+Function Revive()
+  {On every load (F3NV_NewGame): Bind, and the restart timer started again, so a program whose timer a save lost still binds its Transmitters and restarts. See docs/fork/fo4_radio.md#transmitter-aliases}
+  Bind()
+  If !OnDemand
+    StartTimer(Restart)
+  EndIf
+EndFunction
+
 Function Bind()
-  {For a station with Transmitters: fills each one's alias still empty (a save from before they existed) and names this program on each, so StartRadioConversation and SetNPCRadio find it from any. See docs/fork/fo4_radio.md#transmitter-aliases}
+  {For a station with Transmitters: fills each one's alias still empty (a save from before they existed; traced) and names this program on each, so StartRadioConversation and SetNPCRadio find it from any. See docs/fork/fo4_radio.md#transmitter-aliases}
   int i = 0
   While Transmitters && i < Transmitters.Length
     ReferenceAlias own = GetAlias(HostAlias + 1 + i) as ReferenceAlias
     If own && !own.GetReference()
       own.ForceRefTo(Transmitters[i])
+      Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|bind|" + Transmitters[i] + "|" + Step(0))
     EndIf
     (Transmitters[i] as F3NV_RadioStation).Playlist = Self
     i += 1

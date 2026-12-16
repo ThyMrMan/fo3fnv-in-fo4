@@ -284,7 +284,7 @@ class Radio:
 
     def __init__(self, builder, export_dir: Path):
         """Stations of `export_dir` and Fallout4.esm's transmitter template, for `builder`."""
-        self.builder, self.stations, self.made = builder, radio_stations(export_dir), set()
+        self.builder, self.stations, self.made, self.programs = builder, radio_stations(export_dir), set(), []
         self.template = next(subrecords(r.body) for r, _ in walk(builder.fo4, b'ACTI')
                              if (first_sub(r.body, b'EDID') or b'').rstrip(b'\0').decode() == TRANSMITTER)
         self.refs, self.receivers, named, self.placed_on, self.on = {}, {}, {}, {}, {}
@@ -378,7 +378,8 @@ class Radio:
     def _built(self, rec: dict, quest: int, station: int, lines: list, form_map: dict, ref_ids: dict):
         """Program.build of `station`'s `lines` on FO4 `quest`, on all its built references (the first hosts it),
         with its built receivers; None without one. It is on demand when a script starts the station, the Pip-Boy
-        does not list it and a line ends its run; it has an NPC receiver when a script's SetNPCRadio names it.
+        does not list it and a line ends its run; it has an NPC receiver when a script's SetNPCRadio names it. A
+        built program's quest joins `programs`.
         See: docs/fork/fo4_radio.md#start-radio-conversation
         """
         hosts = [ref_ids[r] for r in self.refs.get(station, ()) if r in ref_ids]
@@ -388,8 +389,10 @@ class Radio:
                      and any(ends_run(line) for line in lines))
         receivers = [ref_ids[r] for r in self.receivers.get(station, ()) if r in ref_ids]
         self.builder.counts['radio programs on demand'] += on_demand
-        return Program(self, rec, quest, self.stations[station], lines, on_demand).build(
+        built = Program(self, rec, quest, self.stations[station], lines, on_demand).build(
             form_map, hosts, self.stations[station], (receivers, self.npc_receiver(station)))
+        self.programs += [quest] if built else []
+        return built
 
     def _acts(self, rec: dict, lines: list, form_map: dict, ref_ids: dict) -> None:
         """A start-enabled quest per station FNV quest `rec`'s radio `lines` name (the Tops stage acts), its forms
