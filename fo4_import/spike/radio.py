@@ -310,20 +310,20 @@ class Radio:
         return self._built(rec, quest, station, lines, form_map, ref_ids)
 
     def _built(self, rec: dict, quest: int, station: int, lines: list, form_map: dict, ref_ids: dict):
-        """Program.build of `station`'s `lines` on FO4 `quest`, hosted by its built reference, with its built
-        receivers; None without a host. It is on demand when a script starts the station, the Pip-Boy does not list
-        it and a line ends its run; it has an NPC receiver when a script's SetNPCRadio names the station.
+        """Program.build of `station`'s `lines` on FO4 `quest`, on all its built references (the first hosts it),
+        with its built receivers; None without one. It is on demand when a script starts the station, the Pip-Boy
+        does not list it and a line ends its run; it has an NPC receiver when a script's SetNPCRadio names it.
         See: docs/fork/fo4_radio.md#start-radio-conversation
         """
-        host = next((ref_ids[r] for r in self.refs.get(station, ()) if r in ref_ids), None)
-        if host is None:
+        hosts = [ref_ids[r] for r in self.refs.get(station, ()) if r in ref_ids]
+        if not hosts:
             return None
         on_demand = (station in self.started and not pipboy(self.stations[station])
                      and any(ends_run(line) for line in lines))
         receivers = [ref_ids[r] for r in self.receivers.get(station, ()) if r in ref_ids]
         self.builder.counts['radio programs on demand'] += on_demand
         return Program(self, rec, quest, self.stations[station], lines, on_demand).build(
-            form_map, host, self.stations[station], (receivers, self.npc_receiver(station)))
+            form_map, hosts, self.stations[station], (receivers, self.npc_receiver(station)))
 
     def _acts(self, rec: dict, lines: list, form_map: dict, ref_ids: dict) -> None:
         """A start-enabled quest per station FNV quest `rec`'s radio `lines` name (the Tops stage acts), its forms

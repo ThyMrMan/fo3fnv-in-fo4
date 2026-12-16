@@ -1861,6 +1861,25 @@ Open: an indoor-only station can be picked up just outside its door (no record
 setting against it); whether FO4 finds a door route from The Pitt to another
 world
 
+**Run on 2026-12-16** (full build): Ashur's broadcast and the Vault 101 PA
+passed; three checks failed.
+
+- Galaxy News not heard 32,900 from `RadioGalaxyNewsRef01`. Cause: FO4 lists
+  only a transmitter a running quest's alias holds, and the station quest's
+  Host held `RadioGalaxyNewsRef02` (disabled until MQ02). Fixed on branch
+  `fix/radio-range`: each reference of a station placed more than once gets
+  its own alias ([transmitter aliases](fo4_radio.md#transmitter-aliases)).
+- Black Mountain still heard 100,600 away, 10 s after `cow`. No converter
+  cause found: XRDO 47,500 / 50,000 at FNV's position, the only transmitter on
+  80.5. Lead, not verified: a path search started during the teleport fails,
+  and FO4 keeps the old reach for 5 s × 4 = 20 s
+  ([signal](../reference/fallout_radio.md#fo4-signal)).
+- The Ultra-Luxe lounge (8.5) not heard in its casino. Its transmitter is
+  written as the passing Vault 101 PA's (17,799 / 17,800, Host of a
+  start-enabled quest); only the frequency differs, below the Pip-Boy's band.
+  No cause found in the picker; FNV's Pip-Boy does not list a Non-Pipboy
+  station either, so the check may measure the wrong thing.
+
 ### <a id="d43"></a>D43: Skill books
 
 **Issue:** [#44](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/44)

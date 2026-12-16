@@ -17,6 +17,8 @@ ObjectReference[] Property Receivers Auto Const
 {The station's placed receivers: the player hears it through one that is on and within Earshot; an on-demand program switches them on as it starts.}
 Activator Property NPCReceiver Auto Const
 {A receiver on the station's frequency (an invisible marker) that SetNPCRadio places at an actor: FO3/FNV plays a station through an NPC (Lily's recording, ED-E).}
+ObjectReference[] Property Transmitters Auto Const
+{Every reference of a station placed more than once (Galaxy News), each held by its own alias after Host: Fallout 4 lists a transmitter only while a running quest's alias holds it. None for a station placed once. See docs/fork/fo4_radio.md#transmitter-aliases}
 
 ObjectReference NPCRadio = None
 F3NV_RadioStation Station = None
@@ -35,6 +37,8 @@ Event OnQuestInit()
   If Station
     Station.Playlist = Self
   EndIf
+  Bind()
+  Speaker()
   If !OnDemand
     If Heard()
       Begin()
@@ -44,9 +48,13 @@ Event OnQuestInit()
 EndEvent
 
 Event OnTimer(int aiTimerID)
-  If !Playing() && Heard()
-    Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|restart|" + Step(0))
-    Begin()
+  Bind()
+  If !Playing()
+    Speaker()
+    If Heard()
+      Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|restart|" + Step(0))
+      Begin()
+    EndIf
   EndIf
   StartTimer(Restart)
 EndEvent
@@ -80,9 +88,43 @@ Function StartAt(String asTopic)
     Step(i).Stop()
     i += 1
   EndWhile
+  Bind()
+  Speaker()
   Said = 0
   CurrentSong = 0
   Step(first).Start()
+EndFunction
+
+Function Bind()
+  {For a station with Transmitters: fills each one's alias still empty (a save from before they existed) and names this program on each, so StartRadioConversation and SetNPCRadio find it from any. See docs/fork/fo4_radio.md#transmitter-aliases}
+  int i = 0
+  While Transmitters && i < Transmitters.Length
+    ReferenceAlias own = GetAlias(HostAlias + 1 + i) as ReferenceAlias
+    If own && !own.GetReference()
+      own.ForceRefTo(Transmitters[i])
+    EndIf
+    (Transmitters[i] as F3NV_RadioStation).Playlist = Self
+    i += 1
+  EndWhile
+EndFunction
+
+Function Speaker()
+  {For a station with Transmitters, before a step starts: Host, the scene's speaker, moves to the enabled one nearest the player. Fallout 4 plays a step only to receivers that hear its speaker; the others only list the station. See docs/fork/fo4_radio.md#transmitter-aliases}
+  ObjectReference player = Game.GetPlayer()
+  ObjectReference nearest = None
+  Float best = 0.0
+  int i = 0
+  While Transmitters && i < Transmitters.Length
+    If !Transmitters[i].IsDisabled() && (!nearest || Transmitters[i].GetDistance(player) < best)
+      nearest = Transmitters[i]
+      best = nearest.GetDistance(player)
+    EndIf
+    i += 1
+  EndWhile
+  If nearest && nearest != Station
+    (GetAlias(HostAlias) as ReferenceAlias).ForceRefTo(nearest)
+    Station = nearest as F3NV_RadioStation
+  EndIf
 EndFunction
 
 Function SetNPCRadio(Actor akActor, Bool abOn)
@@ -131,6 +173,7 @@ Function SceneEnded()
     Debug.Trace("TES4Radio|" + LineStart + "|short step|" + Step(0))
     Return
   EndIf
+  Speaker()
   If !OnDemand && !Heard()
     Return
   EndIf

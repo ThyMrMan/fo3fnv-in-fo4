@@ -2116,21 +2116,38 @@ def test_a_station_a_script_starts_whose_line_ends_the_run_plays_on_demand(monke
             made.append(args[-1])
 
         def build(self, *args):
+            """'built', recording the receivers and the station's references given."""
             made.append(args[-1])
+            hosts.append(args[1])
             return 'built'
+    hosts = []
     monkeypatch.setattr(RA, 'Program', Fake)
     radio = RA.Radio.__new__(RA.Radio)
     radio.builder = SimpleNamespace(counts=Counter())
     lounge = {'RecordFlags': str(RA.RADIO_STATION | RA.NON_PIPBOY)}
     radio.stations, radio.started = {7: lounge, 8: lounge, 9: {'RecordFlags': str(RA.RADIO_STATION)}}, {7, 8, 9}
-    radio.refs, radio.receivers = {7: ['R7'], 8: ['R8'], 9: ['R9']}, {7: ['S7', 'unbuilt'], 8: ['S8'], 9: ['S9']}
+    radio.refs = {7: ['R7'], 8: ['R8'], 9: ['R9', 'unbuilt', 'R9b']}
+    radio.receivers = {7: ['S7', 'unbuilt'], 8: ['S8'], 9: ['S9']}
     radio.npc_radios = set()
-    ref_ids = {'R7': 0x70, 'R8': 0x80, 'R9': 0x90, 'S7': 0x71, 'S8': 0x81, 'S9': 0x91}
+    ref_ids = {'R7': 0x70, 'R8': 0x80, 'R9': 0x90, 'R9b': 0x92, 'S7': 0x71, 'S8': 0x81, 'S9': 0x91}
     assert radio._built({}, 1, 7, [{'DATA.Flags': '1'}], {}, ref_ids) == 'built'
     assert radio._built({}, 1, 8, [{'DATA.Flags': '2'}], {}, ref_ids) == 'built'
     assert radio._built({}, 1, 9, [{'DATA.Flags': '1'}], {}, ref_ids) == 'built'
     assert made == [True, ([0x71], 0), False, ([0x81], 0), False, ([0x91], 0)]
+    assert hosts == [[0x70], [0x80], [0x90, 0x92]]
     assert radio.builder.counts['radio programs on demand'] == 1
+
+
+def test_a_station_placed_more_than_once_holds_every_reference_in_its_own_alias():
+    """Galaxy News (two references): an alias after Host on each, named in the Pip-Boy as Host is, so Fallout 4
+    lists every one as a transmitter; a station placed once keeps Host alone.
+    See: docs/fork/fo4_radio.md#transmitter-aliases
+    """
+    from fo4_import.spike import radio_program as RP
+    assert RP.transmitter_aliases([0x99360, 0x22488], 0x500) == [
+        (RP.HOST_ALIAS + 1, 'Transmitter1', 0x99360, None, 0x500),
+        (RP.HOST_ALIAS + 2, 'Transmitter2', 0x22488, None, 0x500)]
+    assert RP.transmitter_aliases([0x22488], 0x500) == []
 
 
 def test_a_station_an_npc_plays_gets_one_invisible_receiver_on_its_frequency():
