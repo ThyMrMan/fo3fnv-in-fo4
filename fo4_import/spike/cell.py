@@ -391,6 +391,11 @@ class CellBuilder:
                 if sig in PLACED else None
         return self.made[fnv_fid]
 
+    def unplaced_base(self, fnv_fid: int, sig: str, rec: dict) -> 'int | None':
+        """base() of FNV `sig` base `rec`, placed or not (it joins bases)."""
+        self.bases.setdefault(fnv_fid, (sig, rec))
+        return self.base(fnv_fid)
+
     def _item_base(self, fnv_fid: int) -> tuple:
         """(type, record) of an FNV item base items.item() makes; (None, None) if not."""
         found = self.items.records.get(fnv_fid, (None, None))
@@ -1104,9 +1109,8 @@ def held_content(builder: CellBuilder, export_dir: Path) -> None:
         for rec in own_records(export_dir, sig):
             fid = int(rec['FormID'], 16)
             builder.held.add(builder.ids.fo4(fid) if builder.ids.is_own(fid) else _master_form(builder, sig, rec))
-            if sig in PLACED:
-                builder.bases.setdefault(fid, (sig, rec))
-            made = builder.base(fid) if sig in PLACED else builder.items.item(fid) if sig in ITEM_TYPES else None
+            made = builder.unplaced_base(fid, sig, rec) if sig in PLACED else \
+                builder.items.item(fid) if sig in ITEM_TYPES else None
             builder.held.add(made)
             builder.counts[f'held {sig} {"made" if made else "not made"}'] += sig in PLACED or sig in ITEM_TYPES
 
