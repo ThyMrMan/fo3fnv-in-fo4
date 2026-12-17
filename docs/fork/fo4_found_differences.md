@@ -1908,12 +1908,14 @@ passed; three checks failed.
 but its speakers heard it: its program began 4.4 s after the casino loaded
 (`F3NV_RadioPlaylist.Heard` true through a speaker, since the Pip-Boy check was
 failing) and its first line lasted 4.1 s, not the 17 ms of an unheard station.
-The check was the fault: the case tuned to 8.5 outside, and the Pip-Boy's reach
-of an off-band transmitter is not read again after a teleport, so it held the
-outside reading past the 20 s window
-([off the band](../reference/fallout_radio.md#fo4-off-band)). The case now
-tunes inside the casino (branch `fix/ultraluxe-radio`, not run yet). No
-converter change.
+The check was the fault, but not as first thought. A stale off-band reach
+after the teleport was blamed ([off the band](../reference/fallout_radio.md#fo4-off-band)),
+and #188 moved the tuning inside the casino; the reordered case still failed.
+The Black Mountain "gone" check before it had lost the tuned station, which
+turns Fallout 4's Pip-Boy radio off
+([signal lost](../reference/fallout_radio.md#fo4-signal-lost)), so the lounge
+check listened with the radio off. #189 turns the radio on again after every
+gone check; not yet confirmed by a run. No converter change.
 
 ### <a id="d43"></a>D43: Skill books
 
