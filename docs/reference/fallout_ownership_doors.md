@@ -62,8 +62,11 @@ of 836; XGLB on no reference or cell ✔.
 **Ours**: references copy XOWN and XRNK with the owner remapped
 (`spike/placement.py:144–158`); interior cells keep their owner but no XRNK
 (`records.pack_cell`); DATA `& 0xFF` keeps Public and Hand Changed
-(`cell.py:1383`); **`pack_cell` writes record flags 0, so Off Limits and
-Can't Wait are lost** ✔. SetCellPublicFlag → `Cell.SetPublic`,
+(`spike/cell.py:1418`); `pack_cell` keeps the source CELL's Off Limits
+(0x20000) and Can't Wait (0x80000) record flags (`spike/cell.py:1425`
+passes `RecordFlags`, `spike/records.py:595` masks it with
+`CELL_RULE_FLAGS`, line 29), e.g. Andale's basement 02DC03 and ULPenthouse
+125AAD ✔. SetCellPublicFlag → `Cell.SetPublic`,
 SetCellOwnership → `SetFactionOwner` / `SetActorOwner`, SendTrespassAlarm →
 native ✔.
 
@@ -80,9 +83,9 @@ native ✔.
 
 ## Summary for the run session
 
-1. **Off Limits and Can't Wait are dropped**: `records.pack_cell` writes
-   record flags 0 (FNV 1 + 9 cells, FO3 3 + 6). Lever: pass the CELL
-   `RecordFlags` 0x20000 / 0x80000 through.
+1. **Off Limits and Can't Wait are kept** (FNV 1 + 9 cells, FO3 3 + 6):
+   `records.pack_cell` passes the CELL `RecordFlags` 0x20000 / 0x80000
+   through (`spike/records.py:595`).
 2. **Cell Required Rank (XRNK) is dropped** (FO3 1 cell).
 3. **Package Lock-door flags are dropped** (FNV 50, FO3 34 packages; Unlock
    at location 11 / 13); FO4 has no flag, so a package fragment would have to
