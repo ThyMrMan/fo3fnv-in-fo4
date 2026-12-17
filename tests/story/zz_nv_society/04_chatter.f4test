@@ -24,6 +24,8 @@ end
 # (the detection and combat-start lines) are left out. Source: an attack bark at most every
 # fCombatDialogueAttackMinElapsedTime 5 .. MaxElapsedTime 30 s (mean 17.5 s: 3.4 a minute) at fCombatSpeakAttackChance
 # 0.01, a chance whose reader was found in neither exe (fo4_combat_feel.md#hit-barks), so 3.4 is the most. Twice: 6.9.
+# The D34 reads around startcombat (never failing) compare Sunny, who fights, with the NCR MP in 02_disguise.f4test
+# who does not; they run before the 10 s left out, so `talking` still starts after it.
 case chatter_fight
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -31,8 +33,28 @@ ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 run {FalloutNV.esm:104E85}.moveto player
 wait 3
+unmet expect {FalloutNV.esm:104E85}.IsEssential < -9999 | diagnostic: D34 comparison, before startcombat: Sunny is essential
+unmet expect {FalloutNV.esm:104E85}.IsProtected < -9999 | diagnostic: D34 comparison, before startcombat: Sunny is protected
+unmet expect {FalloutNV.esm:104E85}.GetAV Aggression < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's Aggression
+unmet expect {FalloutNV.esm:104E85}.GetAV Confidence < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's Confidence
+unmet expect {FalloutNV.esm:104E85}.GetRelationshipRank player < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's relationship rank to the player
+unmet expect {FalloutNV.esm:104E85}.GetFactionRelation player < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's factions to the player's
+unmet expect {FalloutNV.esm:104E85}.GetShouldAttack player < -9999 | diagnostic: D34 comparison, before startcombat: Sunny should attack the player
+unmet expect {FalloutNV.esm:104E85}.IsHostileToActor player < -9999 | diagnostic: D34 comparison, before startcombat: Sunny is hostile to the player
+unmet expect {FalloutNV.esm:104E85}.GetCurrentAIPackage < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's package type
+unmet expect {FalloutNV.esm:104E85}.GetCurrentAIProcedure < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's AI procedure
+unmet expect {FalloutNV.esm:104E85}.IsInScene < -9999 | diagnostic: D34 comparison, before startcombat: Sunny is in a scene
+unmet expect {FalloutNV.esm:104E85}.GetCombatState < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's combat state
 run {FalloutNV.esm:104E85}.startcombat player
 check until 10 {FalloutNV.esm:104E85}.IsInCombat == 1 | D71 control: Sunny Smiles fights the player
+unmet expect {FalloutNV.esm:104E85}.GetRelationshipRank player < -9999 | diagnostic: D34 comparison, after startcombat: Sunny's relationship rank to the player
+unmet expect {FalloutNV.esm:104E85}.GetFactionRelation player < -9999 | diagnostic: D34 comparison, after startcombat: Sunny's factions to the player's
+unmet expect {FalloutNV.esm:104E85}.GetShouldAttack player < -9999 | diagnostic: D34 comparison, after startcombat: Sunny should attack the player
+unmet expect {FalloutNV.esm:104E85}.IsHostileToActor player < -9999 | diagnostic: D34 comparison, after startcombat: Sunny is hostile to the player
+unmet expect {FalloutNV.esm:104E85}.GetCurrentAIPackage < -9999 | diagnostic: D34 comparison, after startcombat: Sunny's package type
+unmet expect {FalloutNV.esm:104E85}.GetCurrentAIProcedure < -9999 | diagnostic: D34 comparison, after startcombat: Sunny's AI procedure
+unmet expect {FalloutNV.esm:104E85}.IsInScene < -9999 | diagnostic: D34 comparison, after startcombat: Sunny is in a scene
+unmet expect {FalloutNV.esm:104E85}.GetCombatState < -9999 | diagnostic: D34 comparison, after startcombat: Sunny's combat state
 wait 10
 check talking 60 {FalloutNV.esm:104E85} <= 6.9 | D71 Sunny Smiles' lines a minute while attacking
 end
