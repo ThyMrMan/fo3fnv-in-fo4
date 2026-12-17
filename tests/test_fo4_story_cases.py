@@ -490,6 +490,35 @@ def test_staggers_fails_on_a_stagger_or_an_unwatched_actor():
         C.staggers(Staggers(0, 0), 'player == 0')
 
 
+class Trespass:
+    """The test DLL's `trespass` answer, or its error, and the commands it was asked."""
+
+    def __init__(self, error: 'BridgeError | None' = None):
+        """Answers one line, or raises `error`."""
+        self.asked, self.error = [], error
+
+    def request(self, cmd, **args):
+        """Records `cmd`; the answer, or the error."""
+        self.asked.append((cmd, args))
+        if self.error:
+            raise self.error
+        return {'line': 'trespass cell=00003A33 cached=0 rule=0 mine=0 fired=faction_friend', 'cached': False}
+
+
+def test_trespass_prints_the_line_with_its_label(capsys):
+    """`trespass visit 2` asks with no arguments and prints the label and the DLL's line; it checks nothing."""
+    bridge = Trespass()
+    C.trespass(bridge, 'visit 2')
+    assert bridge.asked == [('trespass', {})]
+    assert 'visit 2: trespass cell=00003A33' in capsys.readouterr().out
+
+
+def test_trespass_fails_when_the_dll_cannot_answer():
+    """No parent cell (E_NOCELL) or an older DLL (E_UNKNOWN) fails the step."""
+    with pytest.raises(C.CaseFailed, match='no parent cell'):
+        C.trespass(Trespass(BridgeError('the player has no parent cell', 'E_NOCELL')), '')
+
+
 def test_unless_runs_its_step_when_its_query_cannot_be_answered():
     """`unless player.GetItemCount {X} >= 1 | check run player.additem ...` with X absent: the case goes on."""
     def fill(text):

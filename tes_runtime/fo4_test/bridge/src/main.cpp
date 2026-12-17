@@ -13,6 +13,7 @@
 
 #include <atomic>
 #include <cstdlib>
+#include <format>
 #include <future>
 #include <iterator>
 #include <sstream>
@@ -640,6 +641,188 @@ namespace
         return out;
     }
 
+    // ---- `trespass`: the player's trespass bit and Fallout 4's own rule behind it, read as the engine reads them.
+    // IsTrespassing (0x1405a0180) reads Actor::boolFlags bit 12 (+0x43C). The player's tracker (0x140c82460) sets
+    // it from the rule 0x1404c52e0(parentCell +0xB8, actor), passing the global at 0x1432DD370 for the actor when
+    // niFlags (+0x2D0) bit 26 is set. Every helper the rule calls is called here by its Address Library ID, the
+    // rule's branches are re-read in its order (1.11.240 disassembly), and the rule itself is called to compare.
+    // Read-only. See: docs/fork/fo4_story_tests.md#trespass
+    constexpr std::uint64_t kTrespassRule = 2200183;    // 0x4C52E0 (cell, actor): nonzero when trespassing
+    constexpr std::uint64_t kCellOwner = 2200236;       // 0x4C9280 TESObjectCELL::GetOwner: cell's, else zone's
+    constexpr std::uint64_t kExtraOwner = 2190213;      // 0x27FD40 an ExtraDataList's ExtraOwnership (0x21) owner
+    constexpr std::uint64_t kExtraRank = 2190220;       // 0x27FF30 an ExtraDataList's ExtraRank (0x23), -1 none
+    constexpr std::uint64_t kRefOwner = 2202616;        // 0x561E20 TESObjectREFR::GetOwner (NPC_, else FACT)
+    constexpr std::uint64_t kFactionRank = 2192898;     // 0x30AA70 rank in a TESActorBaseData's factions, -2 none
+    constexpr std::uint64_t kFriendRank = 2233160;      // 0xD74760 player's friend rank in a Can Be Owner faction
+    constexpr std::uint64_t kRelationship = 2206776;    // 0x632A20 relationship rank between two NPC_s
+    constexpr std::uint64_t kRulePlayer = 2698073;      // 0x32DD370 PlayerCharacter* the rule reads
+    constexpr std::uint32_t kTrespassBit = 1u << 12;    // Actor::BOOL_FLAGS::kIsTresspassing
+    constexpr std::uint32_t kSwapBit = 1u << 26;        // niFlags bit the tracker swaps the actor on
+    constexpr std::uint16_t kCellPublic = 0x20;         // CELL DATA Public Area
+    constexpr std::uint16_t kCellHandChanged = 0x40;    // CELL DATA Hand Changed
+
+    template <class F>
+    F* EngineFn(std::uint64_t id)
+    {
+        return reinterpret_cast<F*>(REL::ID(id).address());
+    }
+
+    // Everything the rule reads for one (cell, actor), each through the engine's own helper.
+    struct TrespassRead
+    {
+        RE::PlayerCharacter* rulePlayer = nullptr;
+        RE::TESObjectCELL* cell = nullptr;
+        RE::Actor* subject = nullptr;
+        RE::TESForm* owner = nullptr;      // GetOwner(cell)
+        RE::TESForm* cellOwner = nullptr;  // the cell's own ExtraOwnership: owner came from the cell when set
+        RE::TESForm* refOwner = nullptr;   // the subject's own ExtraOwnership
+        RE::TESForm* ranked = nullptr;     // whose factions the rank is read from: refOwner when an NPC_, else base
+        std::int32_t needRank = -1;        // raw ExtraRank; the rule uses 0 for -1
+        std::int32_t rank = -2;
+        std::int32_t friendRank = 0;
+        std::int32_t relationship = 0;
+    };
+
+    bool IsType(const RE::TESForm* form, RE::ENUM_FORM_ID type)
+    {
+        return form && form->GetFormType() == type;
+    }
+
+    // The reads of TrespassRead for the player, as the tracker passes it.
+    TrespassRead ReadTrespass(RE::PlayerCharacter* player)
+    {
+        TrespassRead in;
+        in.rulePlayer = *reinterpret_cast<RE::PlayerCharacter**>(REL::ID(kRulePlayer).address());
+        in.cell = player->GetParentCell();
+        const auto niFlags = *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(player) + 0x2D0);
+        in.subject = (niFlags & kSwapBit) ? in.rulePlayer : player;
+        auto* extra = in.cell->extraList.get();
+        in.owner = EngineFn<RE::TESForm*(RE::TESObjectCELL*)>(kCellOwner)(in.cell);
+        in.cellOwner = EngineFn<RE::TESForm*(RE::ExtraDataList*)>(kExtraOwner)(extra);
+        in.needRank = EngineFn<std::int32_t(RE::ExtraDataList*)>(kExtraRank)(extra);
+        auto* base = in.subject ? in.subject->GetObjectReference() : nullptr;
+        in.refOwner = in.subject ? EngineFn<RE::TESForm*(RE::TESObjectREFR*)>(kRefOwner)(in.subject) : nullptr;
+        in.ranked = IsType(in.refOwner, RE::ENUM_FORM_ID::kNPC_) ? in.refOwner : base;
+        auto* rulePlayerBase = in.rulePlayer ? in.rulePlayer->GetObjectReference() : nullptr;
+        if (IsType(in.owner, RE::ENUM_FORM_ID::kFACT) && IsType(in.ranked, RE::ENUM_FORM_ID::kNPC_)) {
+            auto* faction = static_cast<RE::TESFaction*>(in.owner);
+            auto* data = static_cast<RE::TESActorBaseData*>(static_cast<RE::TESNPC*>(in.ranked));
+            in.rank = EngineFn<std::int8_t(RE::TESActorBaseData*, RE::TESFaction*, bool)>(kFactionRank)(
+                data, faction, in.ranked->GetFormID() == 7);
+            if (in.rulePlayer)
+                in.friendRank = EngineFn<std::int32_t(RE::PlayerCharacter*, RE::TESFaction*)>(kFriendRank)(
+                    in.rulePlayer, faction);
+        }
+        if (IsType(in.owner, RE::ENUM_FORM_ID::kNPC_) && IsType(rulePlayerBase, RE::ENUM_FORM_ID::kNPC_))
+            in.relationship = EngineFn<std::int32_t(RE::TESNPC*, RE::TESNPC*)>(kRelationship)(
+                static_cast<RE::TESNPC*>(rulePlayerBase), static_cast<RE::TESNPC*>(in.owner));
+        return in;
+    }
+
+    // The owner checks after the subject's own ownership: an NPC_ owner (0x1404c53dd) or a faction (0x1404c5418).
+    const char* OwnerBranch(const TrespassRead& in, bool& trespassing)
+    {
+        auto* rulePlayerBase = in.rulePlayer ? in.rulePlayer->GetObjectReference() : nullptr;
+        trespassing = false;
+        if (IsType(in.owner, RE::ENUM_FORM_ID::kNPC_)) {
+            if (in.owner == in.ranked)
+                return "npc_owner_is_subject";
+            trespassing = in.ranked != rulePlayerBase || in.relationship <= 0;
+            return in.ranked != rulePlayerBase ? "npc_owner_subject_not_player"
+                   : trespassing               ? "npc_owner_not_friend"
+                                               : "npc_owner_friend";
+        }
+        trespassing = true;
+        if (!IsType(in.owner, RE::ENUM_FORM_ID::kFACT))
+            return "owner_not_npc_or_faction";
+        trespassing = in.rank < (in.needRank == -1 ? 0 : in.needRank);
+        if (!trespassing)
+            return "faction_rank_met";
+        if (in.ranked != rulePlayerBase)
+            return "faction_rank_low_subject_not_player";
+        trespassing = in.friendRank <= 0;
+        return trespassing ? "faction_no_friend" : "faction_friend";
+    }
+
+    // The rule's verdict for `in`, branch by branch in 0x1404c52e0's order: the label of the step that decided.
+    const char* TrespassBranch(const TrespassRead& in, bool& trespassing)
+    {
+        trespassing = false;
+        if (in.subject == RE::PlayerCharacter::GetSingleton() && in.rulePlayer && !in.rulePlayer->crimeReporting)
+            return "crime_reporting_off";
+        if (!in.owner)
+            return "no_owner";
+        if (in.cell->cellFlags.underlying() & kCellPublic)
+            return "public";
+        if (in.cell->cellFlags.underlying() & kCellHandChanged)
+            return "hand_changed";
+        trespassing = true;
+        auto* base = in.subject ? in.subject->GetObjectReference() : nullptr;
+        if (!IsType(base, RE::ENUM_FORM_ID::kNPC_))
+            return "subject_not_npc";
+        if (!in.refOwner || IsType(in.refOwner, RE::ENUM_FORM_ID::kNPC_) || in.refOwner != in.owner)
+            return OwnerBranch(in, trespassing);
+        trespassing = false;
+        return "subject_owns_cell";
+    }
+
+    std::string FormText(const RE::TESForm* form)
+    {
+        return form ? Hex(form->GetFormID()) + ":" + form->GetFormTypeString() : std::string("-");
+    }
+
+    // The player's friend-map entry for `owner` ("a/b/c/d" friend counts, or "-") and the map's size.
+    std::string FriendEntry(RE::PlayerCharacter* player, const RE::TESForm* owner)
+    {
+        if (!player || !IsType(owner, RE::ENUM_FORM_ID::kFACT))
+            return "-";
+        const auto& map = player->factionOwnerFriendsMap;
+        const auto found = map.find(static_cast<const RE::TESFaction*>(owner));
+        if (found == map.end())
+            return "-";
+        const auto& counts = found->second.friendCounts;
+        return std::format("{}/{}/{}/{}", counts[0], counts[1], counts[2], counts[3]);
+    }
+
+    // `trespass`: one line (also printed to the console and this DLL's log) and its main values for the player's
+    // cell: "cached" (the IsTrespassing bit), "rule" (0x1404c52e0 called), "mine" and "fired" (the re-read and its
+    // deciding step). E_NOCELL when the player has no parent cell (the tracker then clears the bit).
+    JValue Trespass()
+    {
+        JValue out = JValue::Object();
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !player->GetParentCell()) {
+            out.set("error", JValue(std::string("E_NOCELL the player has no parent cell")));
+            return out;
+        }
+        const TrespassRead in = ReadTrespass(player);
+        bool mine = false;
+        const char* fired = TrespassBranch(in, mine);
+        const bool rule = EngineFn<std::uint8_t(RE::TESObjectCELL*, RE::Actor*)>(kTrespassRule)(in.cell, in.subject) != 0;
+        const bool cached = (player->boolFlags.underlying() & kTrespassBit) != 0;
+        auto* faction = IsType(in.owner, RE::ENUM_FORM_ID::kFACT) ? static_cast<RE::TESFaction*>(in.owner) : nullptr;
+        const auto* rp = in.rulePlayer;
+        const std::string line = std::format(
+            "trespass cell={} cell_flags=0x{:04X} owner={} owner_from={} need_rank={} subject={} swapped={} "
+            "rule_player_is_player={} crime_reporting={} ref_owner={} ranked={} rank={} faction_flags={} "
+            "friend_entry={} friend_map={} friend_rank={} relationship={} cached={} rule={} mine={} fired={}",
+            Hex(in.cell->GetFormID()), in.cell->cellFlags.underlying(), FormText(in.owner),
+            !in.owner ? "-" : in.cellOwner ? "cell" : "zone", in.needRank, FormText(in.subject),
+            int(in.subject != player), int(rp == player), rp ? int(rp->crimeReporting) : -1, FormText(in.refOwner),
+            FormText(in.ranked), in.rank, faction ? std::format("0x{:08X}", faction->data.flags) : std::string("-"),
+            FriendEntry(in.rulePlayer, in.owner), rp ? rp->factionOwnerFriendsMap.size() : 0, in.friendRank,
+            in.relationship, int(cached), int(rule), int(mine), fired);
+        REX::INFO("{}", line);
+        if (auto* console = RE::ConsoleLog::GetSingleton())
+            console->PrintLine("%s", line.c_str());
+        out.set("line", JValue(line));
+        out.set("cached", JValue(cached));
+        out.set("rule", JValue(rule));
+        out.set("mine", JValue(mine));
+        out.set("fired", JValue(std::string(fired)));
+        return out;
+    }
+
     JValue Status()
     {
         JValue out = JValue::Object();
@@ -662,7 +845,7 @@ namespace
         }
         if (cmd != "status" && cmd != "console" && cmd != "button" && cmd != "close" && cmd != "call" &&
             cmd != "invoke" && cmd != "form" && cmd != "where" && cmd != "load" && cmd != "staggers" &&
-            cmd != "condition") {
+            cmd != "condition" && cmd != "trespass") {
             error = "E_UNKNOWN unknown command " + cmd;
             return result;
         }
@@ -690,6 +873,8 @@ namespace
                 return Staggers(text);
             if (cmd == "condition")
                 return Condition(text);
+            if (cmd == "trespass")
+                return Trespass();
             auto* form = ref ? RE::TESForm::GetFormByID(ref) : nullptr;
             JValue out = JValue::Object();
             out.set("output", JValue(RunConsole(command, form ? form->As<RE::TESObjectREFR>() : nullptr)));

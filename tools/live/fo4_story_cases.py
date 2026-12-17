@@ -294,6 +294,18 @@ def staggers(bridge: Bridge, rest: str) -> None:
         raise CaseFailed('%s staggered %d times' % (ref, seen['staggers']))
 
 
+def trespass(bridge: Bridge, rest: str) -> None:
+    """`trespass [<label>]`: prints the test DLL's trespass line for the player's cell (its IsTrespassing bit, Fallout
+    4's rule called and re-read, each input); checks nothing, fails only when the DLL cannot answer.
+    See: docs/fork/fo4_story_tests.md#trespass
+    """
+    try:
+        line = bridge.request('trespass')['line']
+    except BridgeError as err:
+        raise CaseFailed(str(err)) from err
+    print('    %s%s' % ('%s: ' % rest if rest else '', line), flush=True)
+
+
 def gunfire(trace: Trace, rest: str) -> None:
     """`<seconds> <shooter> <target|player>`: waits that long, then prints the shooter's traced shots and its traced
     hits on the target, per second and per shot; fails when it fired none (nothing was measured).
@@ -713,6 +725,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'wait': lambda: time.sleep(float(rest)), 'settle': lambda: settle(game, rest),
              'until': lambda: paced_until(game, rest), 'alone': lambda: alone(game, rest),
              'expect': lambda: expect(bridge, rest), 'staggers': lambda: staggers(bridge, rest),
+             'trespass': lambda: trespass(bridge, rest),
              'gunfire': lambda: gunfire(game.trace, rest), 'talking': lambda: talking(bridge, rest, game.trace),
              'box': lambda: box(bridge, rest),
              'unless': lambda: unless(game, rest, run_step),

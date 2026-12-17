@@ -38,6 +38,7 @@ ready 120
 run {Fallout3.esm:02DCA3}.cf "Actor.SetRestrained" true   # test-only hold: his packages walk him upstairs
 run {Fallout3.esm:02DCA3}.moveto player
 wait 3
+trespass D50 Andale basement, detection off
 check expect {Fallout3.esm:02DCA3}.GetInFaction {Fallout3.esm:01A32E} == 1 | D50 control: Jack Smith is in AndaleResidentFaction, the basement's owner
 check expect player.IsTrespassing == 1 | D50 control: the player trespasses in the owned basement
 unmet expect player.GetFactionRank {Fallout3.esm:01A32E} < -9999 | diagnostic: D50 the player's rank in AndaleResidentFaction (0 or more: a member, so no trespass)
@@ -120,6 +121,9 @@ end
 # house is read at once, after 5 s, and after a cell reload via the Armory (visits 5, 6), then again with both
 # enabled. Reverse: MegatonArmoryFaction's only member is Deputy Steel (ACRE 044CCC, a robot CREA), so Billy Creel, a
 # non-member, is moved into the Armory (visit 8). 1 with them gone and 0 with them back puts D50 on their presence.
+# Result: Billy's house read 0 with both disabled, so presence is ruled out too. `trespass` (the test DLL's read of
+# the rule, fo4_story_tests.md#trespass) prints at visits 1, 2 and 6 (and in off_limits' basement) the IsTrespassing
+# bit, the rule called and re-read, the step that decided it, and each input: the separating value is runtime state.
 case owned_cells
 load f3nvtest_cg04_exit_male
 settle 15
@@ -138,6 +142,7 @@ wait 2
 ready 120
 wait 3
 unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 1 (first after load): Armory IsTrespassing (faction owner, Track Crime)
+trespass D50 visit 1 Armory
 unmet expect player.GetFactionRank {Fallout3.esm:044CCB} < -9999 | diagnostic: D50 visit 1: the player's rank in MegatonArmoryFaction (0 or more: a member, so no trespass)
 unmet expect {Fallout3.esm:044CCC}.GetInFaction {Fallout3.esm:044CCB} < -9999 | diagnostic: D50 visit 1: Deputy Steel is in MegatonArmoryFaction (1 expected)
 unmet expect {Fallout3.esm:044CCC}.GetRelationshipRank player < -9999 | diagnostic: D50 visit 1: Deputy Steel's relationship rank to the player (1 or more: a friend, so no trespass)
@@ -146,6 +151,7 @@ wait 2
 ready 120
 wait 3
 unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 2: Billy Creel's house IsTrespassing (faction owner, no Track Crime)
+trespass D50 visit 2 Billy Creel's house
 unmet expect player.GetFactionRank {Fallout3.esm:0428CB} < -9999 | diagnostic: D50 visit 2: the player's rank in MegatonBillyCreelFaction (0 or more: a member, so no trespass)
 unmet expect {Fallout3.esm:003B5A}.GetInFaction {Fallout3.esm:0428CB} < -9999 | diagnostic: D50 visit 2: Billy Creel is in MegatonBillyCreelFaction (1 expected)
 unmet expect {Fallout3.esm:003B5A}.GetRelationshipRank player < -9999 | diagnostic: D50 visit 2: Billy Creel's relationship rank to the player (1 or more: a friend, so no trespass)
@@ -180,6 +186,7 @@ wait 3
 unmet expect {Fallout3.esm:003B5A}.GetDisabled < -9999 | diagnostic: D50 visit 6: Billy Creel GetDisabled after the reload (1 expected)
 unmet expect {Fallout3.esm:003B5C}.GetDisabled < -9999 | diagnostic: D50 visit 6: Maggie GetDisabled after the reload (1 expected)
 unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 6 (re-entered): Billy Creel's house IsTrespassing, nobody inside (both disabled)
+trespass D50 visit 6 Billy Creel's house, residents disabled
 run {Fallout3.esm:003B5A}.enable
 run {Fallout3.esm:003B5C}.enable
 wait 3
