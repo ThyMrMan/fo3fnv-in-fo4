@@ -24,9 +24,6 @@ ObjectReference[] Property Transmitters Auto Const
 
 ObjectReference NPCRadio = None
 F3NV_RadioStation Station = None
-; The held transmitters that were disabled when last seen (Relist); Tracked once the first Relist has run.
-ObjectReference[] Unlisted = None
-Bool Tracked = False
 
 Int NextStep = 0
 Float Restart = 5.0
@@ -42,9 +39,6 @@ Event OnQuestInit()
   If Station
     Station.Playlist = Self
   EndIf
-  Unlisted = new ObjectReference[0]
-  Tracked = True
-  Relist()
   Bind()
   Speaker()
   If !OnDemand
@@ -56,7 +50,6 @@ Event OnQuestInit()
 EndEvent
 
 Event OnTimer(int aiTimerID)
-  Relist()
   Bind()
   If !Playing()
     Speaker()
@@ -100,7 +93,6 @@ Function StartAt(String asTopic)
     Step(i).Stop()
     i += 1
   EndWhile
-  Relist()
   Bind()
   Speaker()
   Said = 0
@@ -110,79 +102,10 @@ EndFunction
 
 Function Revive()
   {On every load (F3NV_NewGame): Bind, and the restart timer started again, so a program whose timer a save lost still binds its Transmitters and restarts. See docs/fork/fo4_radio.md#transmitter-aliases}
-  Relist()
   Bind()
   If !OnDemand
     StartTimer(Restart)
   EndIf
-EndFunction
-
-Function Relist()
-  {Fills again each alias (Host, Transmitters) whose reference was disabled when last seen and is enabled now: Fallout 4 lists a transmitter as its alias fills, and one listed while disabled stays unheard once enabled (#174). A program from before this, not yet Tracked, fills again every enabled one once. Every alias on a reference is cleared before any is filled, so its listing count drops to zero. See docs/fork/fo4_radio.md#enabled-later}
-  Bool first = !Tracked
-  If first
-    Unlisted = new ObjectReference[0]
-    Tracked = True
-  EndIf
-  ObjectReference[] held = Held()
-  ObjectReference[] ready = new ObjectReference[0]
-  int i = 0
-  While i < held.Length
-    ObjectReference ref = held[i]
-    If ref && ref.IsDisabled()
-      If Unlisted.Find(ref) < 0
-        Unlisted.Add(ref)
-      EndIf
-    ElseIf ref && (first || Unlisted.Find(ref) >= 0) && ready.Find(ref) < 0
-      ready.Add(ref)
-    EndIf
-    i += 1
-  EndWhile
-  If !ready.Length
-    Return
-  EndIf
-  i = 0
-  While i < held.Length
-    If ready.Find(held[i]) >= 0
-      (GetAlias(HostAlias + i) as ReferenceAlias).Clear()
-    EndIf
-    i += 1
-  EndWhile
-  i = 0
-  While i < held.Length
-    If ready.Find(held[i]) >= 0
-      (GetAlias(HostAlias + i) as ReferenceAlias).ForceRefTo(held[i])
-    EndIf
-    i += 1
-  EndWhile
-  i = 0
-  While i < ready.Length
-    If Unlisted.Find(ready[i]) >= 0
-      Unlisted.Remove(Unlisted.Find(ready[i]))
-    EndIf
-    Debug.Trace("TES4Radio|" + Utility.GetCurrentRealTime() + "|relist|" + ready[i] + "|" + Step(0))
-    i += 1
-  EndWhile
-EndFunction
-
-ObjectReference[] Function Held()
-  {The reference each of Host and the Transmitters' aliases holds, in alias order (None for an empty one).}
-  int count = 1
-  If Transmitters
-    count += Transmitters.Length
-  EndIf
-  ObjectReference[] held = new ObjectReference[0]
-  int i = 0
-  While i < count
-    ReferenceAlias own = GetAlias(HostAlias + i) as ReferenceAlias
-    If own
-      held.Add(own.GetReference())
-    Else
-      held.Add(None)
-    EndIf
-    i += 1
-  EndWhile
-  Return held
 EndFunction
 
 Function Bind()
