@@ -1,0 +1,38 @@
+# D88 (docs/fork/fo4_found_differences.md#d88, issue #80): people who should be alive were corpses from the start.
+# Fallout 3 loads a placed actor dead only when its base health is 0 (Fallout3.exe 0x760ed0 via 0x762120; templates
+# followed: docs/commentary/tes5_import_actors.md#fallout-starts-dead). Our old rule read NPC_ record flag 0x80000,
+# which The Pitt's arena fighters carry with health, so they were corpses; bases with health 0 and no flag stood alive.
+# Alive (ThePitt.esm, flag 0x80000, stats from template DLC01LvlRaiderGun whose chain ends in a leveled list): Bone
+# 01003E5F, Hammer 01003E5E and Spook 010068BC in The Mill (DLC01SteelMill01); Harris 01003E61, Bingo 01003E60,
+# Trouble Man 01003E62 and Friday 010073E2 in the Pitt's world.
+# Dead (Zeta.esm): DLC05CryoDeadNPC01REF 0100B27A, base DLC05CryoDeadNPC01 health 0 with its own stats (template flags
+# 156, no Use Stats), no flag 0x80000: it used to stand alive. The built ACHR now has Starts Dead (0x200).
+# The player stands beside each group first, so the cell is loaded when GetDead is asked.
+case alive_at_start
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+detection off
+run player.moveto {ThePitt.esm:01003E5F}
+wait 3
+ready 120
+check expect {ThePitt.esm:01003E5F}.GetDead == 0 | D88 The Pitt's Bone is alive
+check expect {ThePitt.esm:01003E5E}.GetDead == 0 | D88 The Pitt's Hammer is alive
+check expect {ThePitt.esm:010068BC}.GetDead == 0 | D88 The Pitt's Spook is alive
+run player.moveto {ThePitt.esm:01003E61}
+wait 3
+ready 120
+check expect {ThePitt.esm:01003E61}.GetDead == 0 | D88 The Pitt's Harris is alive
+check expect {ThePitt.esm:01003E60}.GetDead == 0 | D88 The Pitt's Bingo is alive
+check expect {ThePitt.esm:01003E62}.GetDead == 0 | D88 The Pitt's Trouble Man is alive
+check expect {ThePitt.esm:010073E2}.GetDead == 0 | D88 The Pitt's Friday is alive
+run player.moveto {Zeta.esm:0100B27A}
+wait 3
+ready 120
+check expect {Zeta.esm:0100B27A}.GetDead == 1 | D88 Zeta's cryo corpse (base health 0) is dead, not standing
+end

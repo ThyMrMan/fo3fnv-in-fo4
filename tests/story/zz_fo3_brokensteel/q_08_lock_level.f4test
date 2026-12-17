@@ -1,0 +1,24 @@
+# Issue #208 (no D number): a script's `lock <level>` keeps its level. Fallout 3's `Lock [level] [as owner]` locks
+# and sets the level unless it is 0 (GECK `Lock`); Fallout 4's ObjectReference.Lock has no level argument, so the
+# converter mapped `lock 50` to Lock(50), which locked and dropped the level. Ours calls TES4Polyfill.LockAtLevel
+# (Lock, then SetLockLevel when the level is above 0).
+# Source, BrokenSteel.esm QUST DLC03EnclaveBase 01006231 stage 51 ("lock the doors in the enclave tower") runs
+# `DLC03ECVTowerDoor01.lock 50` to `DLC03ECVTowerDoor05.lock 50`. DLC03ECVTowerDoor01 01009486 and
+# DLC03ECVTowerDoor05 0100B04D (base DLC03CrlDoor01, cell 01000805) are placed with no lock (no XLOC).
+case tower_doors_lock_at_50
+load f3nvtest_MQ11_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+run {BrokenSteel.esm:01009486}.unlock
+run {BrokenSteel.esm:0100B04D}.unlock
+check until 10 {BrokenSteel.esm:01009486}.GetLocked == 0 | 208 control: tower door 1 is unlocked
+check until 10 {BrokenSteel.esm:0100B04D}.GetLocked == 0 | 208 control: tower door 5 is unlocked
+unless GetQuestRunning FNV_DLC03EnclaveBase == 1 | run startquest FNV_DLC03EnclaveBase
+run setstage FNV_DLC03EnclaveBase 51
+check until 10 GetStageDone FNV_DLC03EnclaveBase 51 == 1 | 208 control: DLC03EnclaveBase stage 51
+check until 10 {BrokenSteel.esm:01009486}.GetLocked == 1 | 208 stage 51 locks tower door 1
+check until 10 {BrokenSteel.esm:0100B04D}.GetLocked == 1 | 208 stage 51 locks tower door 5
+check expect {BrokenSteel.esm:01009486}.GetLockLevel == 50 | 208 `lock 50` sets tower door 1's level to 50
+check expect {BrokenSteel.esm:0100B04D}.GetLockLevel == 50 | 208 `lock 50` sets tower door 5's level to 50
+check errors | 208 stage 51
+end
