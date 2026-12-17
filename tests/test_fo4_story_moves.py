@@ -176,6 +176,23 @@ def test_walk_fails_when_blocked(monkeypatch, no_console):
         M.walk(world, '0B000001 16', lambda: None)
 
 
+def test_a_stuck_walk_within_reach_of_the_prompt_ends_there(monkeypatch, no_console):
+    """Mrs. Palmer behind a booth table: stuck 100 units off, her prompt shows, so the walk ends without failing."""
+    world = World({'0B000001': (0.0, 400.0)}, wall=300.0)
+    monkeypatch.setattr(hidden_launch, 'tap_key', world.stride)
+    M.walk(world, '0B000001 64', lambda: None)
+    assert world.me[1] == 300.0
+
+
+def test_a_stuck_walk_in_reach_with_no_prompt_still_fails(monkeypatch, no_console):
+    """Within reach, but aiming at the target shows no prompt: the walk fails as before."""
+    world = World({'0B000001': (0.0, 400.0)}, wall=300.0)
+    world.crosshair = lambda: False
+    monkeypatch.setattr(hidden_launch, 'tap_key', world.stride)
+    with pytest.raises(M.CaseFailed, match='stuck 100 units'):
+        M.walk(world, '0B000001 64', lambda: None)
+
+
 class Crowd(World):
     """A room with someone standing at x -30..30 just short of y 100; A and D strafe 40 units left or right."""
 
