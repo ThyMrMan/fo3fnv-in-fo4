@@ -107,3 +107,61 @@ run player.cast {Fallout4.esm:106FBB} player Instant
 wait 1
 unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 probe C: the player casts Fallout4.esm's Self area roar, the MP is its target
 end
+
+# D34 distance probe, diagnostics only. The pulse (1413D1: Touch, Area 25, 550 units in FO4) gathers actors within
+# 550 units of the caster's magic node, then drops those whose kSpellExplosion ray from the center is blocked. MP
+# 116839 in the Embassy (258-364 units away) never read IsSpellTarget 1; 8CB33D beside the player read 1. Here both
+# stand on the Strip's open street (VStripNPCPortToNorthMarker 16ACB9, worldspace 13B308; the street runs north), so
+# no wall can block the ray. The MP is held (SetRestrained), brought beside the player, then put 100, 250 and 450 units
+# north of him by `moveto player 0 <y> 0`. At each spot: distance, line of sight, IsSpellTarget at 2 s and at 7 s (the
+# effect lasts 5 s, so at 7 s only a new pulse reads 1) and ArmorNCRFactionNV (134B6C), which a touch takes him out of.
+case pulse_distance
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {FalloutNV.esm:10D2CD} 1
+run player.moveto {FalloutNV.esm:16ACB9}
+wait 3
+ready 120
+settle 5
+run player.equipitem {FalloutNV.esm:10D2CD}
+answer 30 OK                                           # VFactionOutfitTutorial: faction armor disguises you
+answer 30 OK                                           # NCRFactionOutfitWarning: dressed as a member of the NCR
+check until 15 GetQuestRunning {FalloutNV.esm:1411A8} == 1 | D34 control: the fatigues start the disguise pulse quest
+run {FalloutNV.esm:116839}.cf "Actor.SetRestrained" true   # test-only hold: his packages walk him back to the Embassy
+run {FalloutNV.esm:116839}.moveto player
+wait 3
+check until 15 {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} == 1 | D34 probe: the pulse touches the MP beside the player
+check until 15 {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} == 0 | D34 probe: the touch takes the MP out of ArmorNCRFactionNV
+unmet expect {FalloutNV.esm:116839}.GetDistance player < -9999 | diagnostic: D34 beside: the MP's distance to the player
+unmet expect {FalloutNV.esm:116839}.GetLineOfSight player < -9999 | diagnostic: D34 beside: the MP has line of sight to the player
+run {FalloutNV.esm:116839}.moveto player 0 100 0
+wait 2
+unmet expect {FalloutNV.esm:116839}.GetDistance player < -9999 | diagnostic: D34 at 100: the MP's distance to the player
+unmet expect {FalloutNV.esm:116839}.GetLineOfSight player < -9999 | diagnostic: D34 at 100: the MP has line of sight to the player
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 at 100: the MP is the pulse's target, 2 s on
+unmet expect {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 at 100: the MP is in ArmorNCRFactionNV, 2 s on
+wait 5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 at 100: the MP is the pulse's target, 7 s on
+unmet expect {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 at 100: the MP is in ArmorNCRFactionNV, 7 s on
+run {FalloutNV.esm:116839}.moveto player 0 250 0
+wait 2
+unmet expect {FalloutNV.esm:116839}.GetDistance player < -9999 | diagnostic: D34 at 250: the MP's distance to the player
+unmet expect {FalloutNV.esm:116839}.GetLineOfSight player < -9999 | diagnostic: D34 at 250: the MP has line of sight to the player
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 at 250: the MP is the pulse's target, 2 s on
+unmet expect {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 at 250: the MP is in ArmorNCRFactionNV, 2 s on
+wait 5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 at 250: the MP is the pulse's target, 7 s on
+unmet expect {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 at 250: the MP is in ArmorNCRFactionNV, 7 s on
+run {FalloutNV.esm:116839}.moveto player 0 450 0
+wait 2
+unmet expect {FalloutNV.esm:116839}.GetDistance player < -9999 | diagnostic: D34 at 450: the MP's distance to the player
+unmet expect {FalloutNV.esm:116839}.GetLineOfSight player < -9999 | diagnostic: D34 at 450: the MP has line of sight to the player
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 at 450: the MP is the pulse's target, 2 s on
+unmet expect {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 at 450: the MP is in ArmorNCRFactionNV, 2 s on
+wait 5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 at 450: the MP is the pulse's target, 7 s on
+unmet expect {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 at 450: the MP is in ArmorNCRFactionNV, 7 s on
+run {FalloutNV.esm:116839}.cf "Actor.SetRestrained" false   # end the test-only hold
+end
