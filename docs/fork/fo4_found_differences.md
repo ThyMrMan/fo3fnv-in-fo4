@@ -2159,6 +2159,25 @@ must fight within 8 s of seeing them; T must open no wait menu in the Republic
 of Dave's Capitol and the Followers Outpost (controls: an unflagged interior
 opens it); the two trespass settings. The quest-locked doors are not checked
 
+**Owned cells (diagnostics, not yet run):** FO4 `player.IsTrespassing` reads 0
+in Andale's basement (owner faction with Track Crime) but 1 in Mister Burke's
+house (NPC owner) and the Ultra-Luxe penthouse (VGundersonFaction, no Track
+Crime). Case `owned_cells` in both files reads IsTrespassing, the player's
+faction rank and a member's relationship rank in three faction-owned interiors,
+none Public, Hand Changed or Off Limits, no XRNK:
+
+| Game | Cell | Owner faction | Track Crime | Member read |
+|---|---|---|---|---|
+| FO3 | MegatonBillyCreelsHouse 003A33 | MegatonBillyCreelFaction 0428CB | no | Billy Creel 003B5A, Maggie 003B5C |
+| FO3 | MegatonTheArmory 003A2B | MegatonArmoryFaction 044CCB | yes | Deputy Steel 044CCC |
+| FNV | PrimmGenericHouse01 09A285 | PrimmResidentsFaction 0D7F56 | yes | Ruby Nash 0E2883 |
+
+The house 1 and the Armory 0 ties the fault to Track Crime (FO4 flag 0x40),
+confirmed if Primm House reads 0 too; both Megaton cells 0 with Primm 1 ties it
+to the FO3 save's own state (the friend map a save load fills). FO4 has no
+console read for a faction's Track Crime flag; the flags above are FACT DATA
+Flags2 bit 0 in the export
+
 **What differs:** Off Limits and Can't Wait are dropped: `records.pack_cell`
 writes record flags 0 (FNV 1 + 9 cells, FO3 3 + 6). Cell Required Rank (XRNK)
 is dropped (FO3, 1 cell). Package Lock-door flags are dropped (FNV 50, FO3 34

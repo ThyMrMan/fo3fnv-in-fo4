@@ -60,3 +60,27 @@ press T
 wait 3
 check closed 1 SleepWaitMenu | D50 Can't Wait: the Followers Outpost refuses the wait menu
 end
+
+# D50 owned cells, diagnostics only (`unmet ... < -9999` prints each value and fails nothing). The penthouse passes
+# here, and its owner VGundersonFaction has no Track Crime; in FO3 Andale's basement fails, and its owner faction has
+# Track Crime. Primm House, CELL 09A285 PrimmGenericHouse01, owner PrimmResidentsFaction (0D7F56), Track Crime (FACT
+# DATA Flags2 1), not Public, Hand Changed or Off Limits, no required rank (XRNK), no actor placed inside: 0 here ties
+# the FO3 fault to Track Crime (FO4 flag 0x40); 1 here clears Track Crime and leaves FO3's save (the friend map a
+# save load fills). The member read is Ruby Nash (ref 0E2883, persistent, placed in Primm outside).
+# FO4 has no console read for a faction's Track Crime flag, so it is taken from the export, as above.
+# Detection stays off: IsTrespassing does not need it, and no owner can fight.
+case owned_cells
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_PrimmGenericHouse01
+wait 2
+ready 120
+wait 3
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 the player's IsTrespassing in Primm House (faction owner, Track Crime)
+unmet expect player.GetFactionRank {FalloutNV.esm:0D7F56} < -9999 | diagnostic: D50 the player's rank in PrimmResidentsFaction (0 or more: a member, so no trespass)
+unmet expect {FalloutNV.esm:0E2883}.GetInFaction {FalloutNV.esm:0D7F56} < -9999 | diagnostic: D50 Ruby Nash is in PrimmResidentsFaction (1 expected)
+unmet expect {FalloutNV.esm:0E2883}.GetRelationshipRank player < -9999 | diagnostic: D50 Ruby Nash's relationship rank to the player (1 or more: a friend, so no trespass)
+end
