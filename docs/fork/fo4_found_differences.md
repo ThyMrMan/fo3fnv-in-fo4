@@ -2210,7 +2210,10 @@ above are FACT DATA Flags2 bit 0 in the export. Owners-present probe (FO3
 is read at once, after 5 s and after a cell reload, then with both enabled
 again, and Billy Creel (a non-member) is moved into the Armory: does an
 owner-faction member standing in the cell make FO4 read the player as not
-trespassing?
+trespassing? Billy's house still read 0 with both disabled. Rule probe: the
+test DLL's [`trespass`](fo4_story_tests.md#trespass) step, in the basement and
+at `owned_cells` visits 1, 2 and 6, prints the cached bit, the rule called and
+re-read with the step that decided it, and every input it reads.
 
 **What differs:** Off Limits and Can't Wait are kept: `records.pack_cell`
 writes the CELL's record flags 0x20000 / 0x80000 (`spike/records.py:595`;
