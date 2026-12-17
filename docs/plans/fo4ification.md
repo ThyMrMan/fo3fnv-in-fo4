@@ -19,10 +19,10 @@ gets who does not choose it.
 | Power armor as frame and pieces | [#120](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/120) | Candidate |
 | Companion affinity | [#121](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/121) | Candidate |
 
-**#121 is two things.** Its companion wheel is New Vegas's own and belongs to
-the faithful conversion ([#52](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/52),
-[the wheel](../fork/fo4_plan_closing_drift.md#g13)); only affinity is
-FO4ification.
+**The companion wheel is not FO4ification.** It is New Vegas's own, so it
+belongs to the faithful conversion
+([#213](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/213),
+[the wheel](../fork/fo4_plan_closing_drift.md#g13)). #121 is affinity only.
 
 ## <a id="delivery"></a>How a player gets it
 

@@ -68,7 +68,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Worldspaces and exteriors | Partial | Traps, smoke and burning-car damage not played | [whole map](fo4_pipeline.md#whole-map) |
 | Interiors | Works | | [interiors](fo4_pipeline.md#interiors) |
 | Room culling | Partial | 29 interiors draw everything at once | [rooms](fo4_pipeline.md#rooms) |
-| Water | Partial | Each lake's own water built, not played; rads too low in the test runs, fixed in code, not built [#36](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/36); FNV's water colors not converted | [water](fo4_pipeline.md#cell-water) |
+| Water | Partial | Each lake's own water built, not played; rads were too low in the test runs, fix built, not played [#36](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/36); FNV's water colors not converted | [water](fo4_pipeline.md#cell-water) |
 | Navmesh | Partial | Cover data built, not played; NPCs sometimes catch on steps; walks get stuck in Vault 101 [#77](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/77) | [navmesh](fo4_pipeline.md#exterior-navmesh) |
 | Weathers | Partial | Clouds are Fallout 4's, recolored; not seen in game: the amber tint, FNV's weather classes, rain [#62](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/62) and the Moon [#63](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/63) ([weather data](fo4_pipeline.md#weather-data)) | [weathers](fo4_pipeline.md#weathers) |
 | Grass | Built, not played | | [grass](fo4_look.md#grass) |
@@ -145,7 +145,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Script converter | Partial | 510 calls do nothing; most have no Fallout 4 counterpart ([decision table](fo4_plan_script_functions.md#decision-table)) | [scripts](fo4_spikes.md#spike-3-gate) |
 | Unconverted functions | Partial | Package timers, music cues, container resets and aimed UseWeapon shots built, not played; `EnterTrigger` on a variable and `GetFurnitureMarkerID` need research | [decision table](fo4_plan_script_functions.md#decision-table) |
 | Condition reads, triggers, region tests | Built, not played | | [reads](script_markers.md#native-read-follow-ups) |
-| Companions | Partial | No companion wheel, Aggressive setting or stimpak use [#52](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/52); hiding with a sneaking player passes in test runs, the Charisma bonus not checked [#72](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/72); hiring and gear return untested | [drift](fo4_drift.md#candidates) |
+| Companions | Partial | No companion wheel [#213](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/213), Aggressive setting or stimpak use [#52](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/52); hiding with a sneaking player passes in test runs, the Charisma bonus not checked [#72](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/72); hiring and gear return untested | [drift](fo4_drift.md#candidates) |
 | Terminals, message boxes | Works | | [terminals](fo4_pipeline.md#terminals) |
 | Locks and hacking | Built, not played | | [locks](fo4_pipeline.md#lock-script) |
 
@@ -253,9 +253,6 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
   ([quiet load](fo4_story_tests.md#quiet-load)).
 - Some conversations open with no choices; seen in Fallout 3 ([#75](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/75)).
 - People talk too much in fights and in towns ([#71](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/71)).
-- Shallow water gives too few rads ([#36](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/36)), and a creature that
-  warns you never attacks ([#8](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/8)). Both are fixed in code and wait
-  for a build.
 - In 0.28 and older, fixed since: the game can crash when the level-up
   menu opens ([#81](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/81)), and crash or freeze after traveling near a few
   all-water parts of the map ([#66](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/66)).
@@ -280,6 +277,8 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
   Tunnel Snakes) ([fight ends](fo4_pipeline.md#fight-ends)).
 - The Pip-Boy, companions' gear and slave collars showing up as loot
   ([Non-Playable items](fo4_pipeline.md#non-playable-items)).
+- Shallow water giving too few rads ([#36](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/36)).
+- A creature that warns you never attacking ([#8](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/8)).
 
 Please report what you find in
 [the issues](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues).
