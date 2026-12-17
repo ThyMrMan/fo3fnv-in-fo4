@@ -43,7 +43,16 @@ Bool JamClearing
 Form Noted
 Float NotedAt
 
+Bool Function Owned() Global
+  {Another mod owns item condition (CleanroomUI.dll's ConditionOwner, e.g. Equipment Condition Classic): ours neither wears, repairs nor listens, and Cleanroom UI's condition stays off too.}
+  Return CRUI_Condition.ConditionOwner() != ""
+EndFunction
+
 Event OnAliasInit()
+  If Owned()
+    Debug.Trace("TES4Condition|owned by " + CRUI_Condition.ConditionOwner() + ": FNV condition off")
+    Return
+  EndIf
   Listen()
   ListenHits()
   ListenPipboy()
@@ -53,6 +62,13 @@ Event OnAliasInit()
 EndEvent
 
 Event OnPlayerLoadGame()
+  If Owned()
+    UnregisterForAllEvents()
+    UnregisterForMenuOpenCloseEvent("PipboyMenu")
+    UnregisterForExternalEvent("CRUI_ConditionRepair")
+    UnregisterForKey(RepairKey)
+    Return
+  EndIf
   Listen()
   UnregisterForHitEvent(GetReference())
   ListenHits()
@@ -121,7 +137,10 @@ Function TellJuryRigging()
 EndFunction
 
 Function RepairFromHotkey()
-  {The Repair hotkey: repair the equipped weapon when it is below whole and has a spare, else the worn armor piece in the worst condition that has one.}
+  {The Repair hotkey: repair the equipped weapon when it is below whole and has a spare, else the worn armor piece in the worst condition that has one. Nothing while another mod owns condition.}
+  If Owned()
+    Return
+  EndIf
   TellJuryRigging()
   Actor player = GetActorReference()
   Form item = player.GetEquippedWeapon()
@@ -195,6 +214,9 @@ Function ListenHits()
 EndFunction
 
 Event OnItemEquipped(Form akBaseObject, ObjectReference akReference)
+  If Owned()
+    Return
+  EndIf
   Actor player = GetActorReference()
   Weapon gun = akBaseObject as Weapon
   If gun && WeaponSource(gun)
@@ -216,7 +238,7 @@ EndEvent
 
 Event OnItemUnequipped(Form akBaseObject, ObjectReference akReference)
   {An item that wears coming off: the Pip-Boy redraws its lines' equipped marks.}
-  If WeaponSource(akBaseObject) || ArmorSource(akBaseObject)
+  If !Owned() && (WeaponSource(akBaseObject) || ArmorSource(akBaseObject))
     CRUI_Condition.PipboyRefresh()
   EndIf
 EndEvent

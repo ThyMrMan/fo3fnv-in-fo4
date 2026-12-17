@@ -727,6 +727,35 @@ Next: none for condition. The plugin also draws the Pip-Boy's SKILLS,
 REPUTATION, KARMA and CHALLENGES tabs ([fo4_pipboy_tabs.md](fo4_pipboy_tabs.md)), which
 replaced Pip-Boy Tabs.
 
+## <a id="ecc"></a>Equipment Condition Classic owns condition when loaded (not played)
+
+Equipment Condition Classic (ECC) is an F4SE mod that wears, breaks and
+repairs items by FO3/FNV rules in the same engine health we use. With both,
+items would wear twice and two repair systems would write one value. With
+`EquipmentConditionClassic.esm` loaded, ECC owns condition.
+
+- `F3NV_ConditionPlayer.Owned()` asks CleanroomUI.dll's
+  `CRUI_Condition.ConditionOwner()`, which holds the list of such mods
+  (Cleanroom UI `dll/framework/plugin.cpp` `CONDITION_OWNERS`, in the pinned
+  build since its commit `337f284`).
+- While it is true, the player alias registers for nothing on a new game.
+  On loading a save it drops every registration: the animation and hit
+  events, the Pip-Boy menu, the `CRUI_ConditionRepair` external event and the
+  repair key. That stops our wear, breaking, jams and Pip-Boy repairs. The
+  Repair hotkey item (already carried in older saves) and `ShowRepairMenu`
+  do nothing.
+- Cleanroom UI's `Track`/`TrackRepair` take nothing then, so its CND rows,
+  REPAIR hint, repair lists and CND bar stay off too, including the calls
+  `F3NV_ConditionSource.Register()` makes from `OnQuestInit` (Cleanroom UI's
+  `docs/swf_framework.md#compat-ecc`).
+- The script commands `GetWeaponHealthPerc`, `SetWeaponHealthPerc`,
+  `ModWeaponHealthPerc` and `AddItemHealthPercent` still run. They read and
+  write the same engine health ECC uses, so authored effects such as Miss
+  Fortune breaking a weapon still apply.
+
+FNV's own condition values (health, wear rates) are ECC's then, not ours:
+drift the player chose.
+
 ## <a id="drift"></a>Expected drift
 
 - Repair is a list on the Pip-Boy's item card (G), not FNV's own repair screen.
