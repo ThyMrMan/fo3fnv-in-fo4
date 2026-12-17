@@ -1531,9 +1531,20 @@ export first
 
 **Issue:** [#35](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/35)
 
-**Case:** `zz_nv_society/02_disguise` (not yet run): NCR Trooper Fatigues in the
+**Case:** `zz_nv_society/02_disguise`: NCR Trooper Fatigues in the
 NCR Embassy start the pulse, which touches an MP (a sniffer); the MP set on the
-player must turn NCRFactionNV hostile and bring another MP into the fight
+player must turn NCRFactionNV hostile and bring another MP into the fight.
+Laptop runs since 2026-12-15:
+- The `pulse_probe` casts never ran. FO4's console `cast <spell> <target>
+  <source>` refused each one with "Missing parameter Source", so that first run
+  says nothing about the pulse. The probes now pass `Instant`, the source
+  Papyrus `Spell.Cast` uses.
+- `startcombat` does not take on this MP (116839). It printed nothing, yet
+  IsInCombat stayed 0 for 10 s in all 4 runs, while Sunny Smiles (104E85) fights
+  at once in `04_chatter`. That may be the real D34 cause, not the pulse.
+  Diagnostic reads before and after startcombat in both cases (relationship
+  rank, faction relation and combat reaction, Aggression, Confidence, package,
+  procedure, scene, essential and protected state) compare the MP with Sunny
 
 **What differs:** FNV disguises are content, not engine, and all of it converts
 (armor scripts, the pulse quest, `setally`). One gap: a sniffer's
