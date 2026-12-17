@@ -1,0 +1,42 @@
+# D48 (fo4_found_differences.md, issue 49), fail: a quest fails by its own fail stage. FO3's MQ02 "Galaxy News Radio"
+# (QUST 014E88, built FNV_MQ02) stage 250 is its one entry with Fail Quest (Log Flags 2; "Player killed Three Dog",
+# shows MQ02QuestFailedMessage); the built plugin carries QSDT 0x02 on stage 250 (checked). Stage 10 starts the quest
+# and shows objective 10, so the quest is in the Pip-Boy before it fails.
+# Reading a failed state: Fallout 4 keeps it as QuestFlag kFailed (0x40, CommonLibF4 QuestFlag.h), but no condition
+# function reads it (wbDefinitionsFO4.pas has none), Quest.psc has no IsFailed, and the Pip-Boy's quest entries carry
+# only text, enabled, completed and active (Pipboy_DataPage.swf QuestsListEntry). So the test DLL's `condition` cannot
+# read it either; GetQuestCompleted and GetQuestRunning are printed as diagnostics, and the Pip-Boy's quest list
+# is saved as a picture (`shot`), judged by eye: MQ02 should no longer be the active quest.
+# The Pip-Boy is opened with Tab, then turned to the DATA page (PipboyMenu.swf TryToSetPage 2) and its QUESTS tab
+# (TryToSetTab 0, Pipboy_DataPage.swf's first tab); those two steps are checks, so the picture is taken either way.
+case quest_fail
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+run setstage FNV_MQ02 10
+check until 10 GetStageDone FNV_MQ02 10 == 1 | D48 control: MQ02 stage 10 is done
+check expect GetQuestRunning FNV_MQ02 == 1 | D48 control: MQ02 runs
+settle 5
+run setstage FNV_MQ02 250
+check until 10 GetStageDone FNV_MQ02 250 == 1 | D48 control: MQ02 stage 250, its fail stage, is done
+settle 10
+unmet expect GetQuestCompleted FNV_MQ02 < -9999 | diagnostic: D48 MQ02 GetQuestCompleted after its fail stage
+unmet expect GetQuestRunning FNV_MQ02 < -9999 | diagnostic: D48 MQ02 GetQuestRunning after its fail stage
+press tab
+check menu 10 PipboyMenu | D48 control: the Pip-Boy opens
+wait 2
+check invoke 10 PipboyMenu TryToSetPage 2 | D48 control: the Pip-Boy turns to DATA
+wait 3
+check invoke 10 PipboyMenu TryToSetTab 0 | D48 control: the Pip-Boy turns to QUESTS
+wait 3
+shot d48_fo3_mq02_failed_quests
+press tab
+check closed 10 PipboyMenu | D48 control: the Pip-Boy closes
+end

@@ -1,0 +1,32 @@
+# D47 (fo4_found_differences.md, issue 48): scripts pause during a conversation. FNV runs no GameMode block while the
+# dialogue menu is open (fallout_script_timing.md#menu-mode); ours hold every poll on TES4Polyfill.PlayerTalks()
+# (traced `held: dialogue`), and a poll resuming after a gap over 2 s counts one interval, not the gap
+# (assemble._elapsed_prologue).
+# The timer: VGenericTimer (QUST 168A86, built FNV_VGenericTimer, not Start Game Enabled, delay 0.1) runs
+# VGenericTimerSCRIPT: while fTimer > 0 it counts down by GetSecondsPassed; then event nEvent 1 (the McCarran monorail
+# warning) checks a McCarran trigger, which is far away and false here, and runs StopQuest VGenericTimer. So the quest
+# stops fTimer seconds after it is armed, while nothing pauses it. With nEvent 0 the quest runs and does nothing.
+# The case opens a talk with Trudy (ACHR 104C6D, beside the player in this save) first, then starts the quest and arms a
+# 15 s timer from the console during the talk, holds the talk 30 s, and leaves: the quest must still run at the talk's
+# end, and stop within the 15 s after it.
+case talk_pause
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect GetQuestRunning FNV_VGenericTimer == 0 | D47 control: the generic timer quest is not running
+run player.moveto {FalloutNV.esm:104C6D}
+wait 5
+check talk 30 {FalloutNV.esm:104C6D} | D47 control: the talk with Trudy opens
+look {FalloutNV.esm:104C6D}
+run startquest FNV_VGenericTimer
+check until 10 GetQuestRunning FNV_VGenericTimer == 1 | D47 control: the generic timer quest runs
+run setpqv FNV_VGenericTimer fTimer 15
+run setpqv FNV_VGenericTimer nEvent 1
+wait 30
+check menu 1 DialogueMenu | D47 control: the talk is still open 30 s after the timer was armed
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 a 15 s quest timer has not fired through 30 s of talk
+check bye | D47 control: the talk with Trudy closes
+check expect GetQuestRunning FNV_VGenericTimer == 1 | D47 the timer still has its time left when the talk ends
+check until 40 GetQuestRunning FNV_VGenericTimer == 0 | D47 control: the timer fires once the talk is over
+end

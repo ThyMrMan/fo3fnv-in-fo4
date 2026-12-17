@@ -1,0 +1,36 @@
+# D27 (fo4_found_differences.md, issue 28): Mabel Henderson's chats log no IsPlaying or GetOwningQuest error. All 28
+# such errors in the round of 2026-12-13 came from her package chat: a converted dialogue scene's script object is
+# unbound between two scenes of a chat, and the fallback called it. Now TES4Polyfill.PlayingQuest reads what the
+# scene's begin and end fragments recorded (script_convert.md#unbound-current-scene).
+# Mabel Henderson (ACHR 025090 MabelHendersonRef, CELL 0244AC TLHendersonHouse, Tranquility Lane) chats through
+# MQ04MabelTalktoMartha (PACK 0C31F0, a Dialogue package: GetRandomPercent and MQ04's stage conditions). MQ04
+# "Tranquility Lane" (QUST 014E8A, built FNV_MQ04) is Start Game Enabled; stages 5 and 10 only show objectives (5 also
+# stops MQ01 and moves Sarah), as the route case zz_fo3_story/q_04_MQ04 sets them. The player talks to her, leaves,
+# and stays near her 90 s while her packages run; `errors` reads the polyfill's and the scene tracer's errors only.
+case mabel_chat
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+unless GetQuestRunning FNV_MQ04 == 1 | run startquest FNV_MQ04
+run setstage FNV_MQ04 5
+run setstage FNV_MQ04 10
+check until 10 GetStageDone FNV_MQ04 10 == 1 | D27 control: MQ04 stage 10 is done
+run player.moveto {Fallout3.esm:025090}
+wait 5
+ready 120
+check errors 1 TES4Polyfill F3NV_TraceScene | D27 control: no scene error before the talk
+look {Fallout3.esm:025090}
+check talk 30 {Fallout3.esm:025090} | D27 Mabel: the talk with Mabel Henderson opens
+wait 5
+check bye | D27 Mabel: the talk with Mabel Henderson closes
+check errors 2 TES4Polyfill F3NV_TraceScene | D27 Mabel: her talk logged no IsPlaying or GetOwningQuest error
+settle 90
+check errors 2 TES4Polyfill F3NV_TraceScene | D27 Mabel: 90 s of her package chats logged no IsPlaying or GetOwningQuest error
+end

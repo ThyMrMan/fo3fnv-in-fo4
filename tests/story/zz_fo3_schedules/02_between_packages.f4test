@@ -1,0 +1,75 @@
+# D56 (fo4_found_differences.md, issue 57): someone between two scheduled packages keeps the last one. FNV keeps the
+# running package when none of its list is valid (packagelist.cpp:158); FO4's picker asked the Default Package List
+# first, whose unconditioned DefaultMasterPackage made the actor stop and stand. Built since 1f8777ca: the actor's own
+# DPLT ends in a copy that needs GetIsCurrentPackage 0 for each of its packages (fo4_pipeline.md#package-fallback).
+# Mother Maya (ACHR 003B49 MotherMayaRef, NPC_ 000A70) is the clean case in Fallout3.esm: all six packages are
+# timed and unconditioned, and hours 23 and 4..8 have none (census of every NPC_'s list in the export):
+#   MegMayaPrayBombPackage20x3 (003FDB) Travel to MegMayaPrayBombMarkerRef (003FC1, Megaton exterior) 20:00, 3 h;
+#   MegMayaSleepPackage (003FDC) Sleep at MegMayaBedRef (003D66, CELL 003A2D MegatonChildrenofAtom) 0:00, 4 h;
+#   then MegMayaSandboxChurch9x2 (003FD7) at 9:00. The built plugin keeps those ids and hours (PSDT 20:00 180 min,
+#   0:00 240 min) and gives her a DPLT.
+# Each gap is checked 30 minutes in (23:30, 6:30), each package first inside its own hours (21:30, 3:30). The player
+# waits seated in Megaton's common house (chair 01586F), as in 01_megaton_day. Distances and GetSleeping are
+# diagnostics. Not checked: whether a kept sandbox visibly restarts near the player (D56's other open point).
+case between_packages
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+run coc FNV_MegatonCommonHouse
+wait 2
+ready 120
+walk 30 {Fallout3.esm:01586F} 100
+activate {Fallout3.esm:01586F}
+check until 10 player.GetSitting == 3 | D56 control: the player sits in the common house's chair
+run set gamehour to 19.5
+press T
+check menu 5 SleepWaitMenu | D56 control: the wait menu opens at 19:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D56 control: the wait menu's hours cleared at 19:30
+check invoke 10 SleepWaitMenu ModifyHours 2 | D56 control: the wait menu set to 2 hours at 19:30
+check call 10 SleepWaitMenu Accept | D56 control: the wait to 21:30 starts
+check closed 180 SleepWaitMenu | D56 control: the wait to 21:30 ends
+check expect GetGlobalValue GameHour >= 21.4 | D56 control: the wait reached 21:30
+check expect GetGlobalValue GameHour < 21.6 | D56 control: the wait stopped at 21:30
+check expect {Fallout3.esm:003B49}.GetIsCurrentPackage {Fallout3.esm:003FDB} == 1 | D56 control: 21:30 Mother Maya prays at the bomb
+unless player.GetSitting == 3 | activate {Fallout3.esm:01586F}
+press T
+check menu 5 SleepWaitMenu | D56 control: the wait menu opens at 21:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D56 control: the wait menu's hours cleared at 21:30
+check invoke 10 SleepWaitMenu ModifyHours 2 | D56 control: the wait menu set to 2 hours at 21:30
+check call 10 SleepWaitMenu Accept | D56 control: the wait to 23:30 starts
+check closed 180 SleepWaitMenu | D56 control: the wait to 23:30 ends
+check expect GetGlobalValue GameHour >= 23.4 | D56 control: the wait reached 23:30
+check expect GetGlobalValue GameHour < 23.6 | D56 control: the wait stopped at 23:30
+check expect {Fallout3.esm:003B49}.GetIsCurrentPackage {Fallout3.esm:003FDB} == 1 | D56 23:30, no package valid: Mother Maya keeps praying at the bomb
+unmet expect {Fallout3.esm:003B49}.GetDistance {Fallout3.esm:003FC1} < -9999 | diagnostic: D56 23:30 Mother Maya's distance to the bomb marker
+unless player.GetSitting == 3 | activate {Fallout3.esm:01586F}
+press T
+check menu 5 SleepWaitMenu | D56 control: the wait menu opens at 23:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D56 control: the wait menu's hours cleared at 23:30
+check invoke 10 SleepWaitMenu ModifyHours 4 | D56 control: the wait menu set to 4 hours at 23:30
+check call 10 SleepWaitMenu Accept | D56 control: the wait to 3:30 starts
+check closed 180 SleepWaitMenu | D56 control: the wait to 3:30 ends
+check expect GetGlobalValue GameHour >= 3.4 | D56 control: the wait reached 3:30
+check expect GetGlobalValue GameHour < 3.6 | D56 control: the wait stopped at 3:30
+check expect {Fallout3.esm:003B49}.GetIsCurrentPackage {Fallout3.esm:003FDC} == 1 | D56 control: 3:30 Mother Maya sleeps
+unless player.GetSitting == 3 | activate {Fallout3.esm:01586F}
+press T
+check menu 5 SleepWaitMenu | D56 control: the wait menu opens at 3:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D56 control: the wait menu's hours cleared at 3:30
+check invoke 10 SleepWaitMenu ModifyHours 3 | D56 control: the wait menu set to 3 hours at 3:30
+check call 10 SleepWaitMenu Accept | D56 control: the wait to 6:30 starts
+check closed 180 SleepWaitMenu | D56 control: the wait to 6:30 ends
+check expect GetGlobalValue GameHour >= 6.4 | D56 control: the wait reached 6:30
+check expect GetGlobalValue GameHour < 6.6 | D56 control: the wait stopped at 6:30
+check expect {Fallout3.esm:003B49}.GetIsCurrentPackage {Fallout3.esm:003FDC} == 1 | D56 6:30, no package valid: Mother Maya keeps sleeping
+unmet expect {Fallout3.esm:003B49}.GetInCell {Fallout3.esm:003A2D} < -9999 | diagnostic: D56 6:30 Mother Maya in the Children of Atom church, where her bed is (1; getting there is D44's offscreen travel)
+unmet expect {Fallout3.esm:003B49}.GetDistance {Fallout3.esm:003D66} < -9999 | diagnostic: D56 6:30 Mother Maya's distance to her bed
+unmet expect {Fallout3.esm:003B49}.GetSleeping < -9999 | diagnostic: D56 6:30 Mother Maya's sleep state (3 asleep)
+end

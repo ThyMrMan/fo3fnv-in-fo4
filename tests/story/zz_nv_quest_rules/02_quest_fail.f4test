@@ -1,0 +1,28 @@
+# D48 (fo4_found_differences.md, issue 49) part b, FNV: a failed quest shows as failed. VCG03 "By a Campfire on the
+# Trail" (QUST 15D912, built FNV_VCG03): stage 10 starts it, stage 255 carries the Fail flag (QSDT 02, checked in the
+# built plugin) and a StopQuest. Nothing reads a failed state back: Fallout 4's quest flag kFailed (0x40) has no
+# condition function, Quest.psc has no IsFailed and the console no getpqv, and the Pip-Boy's quest list entries carry
+# text, enabled, completed, active and formID only. So the verdict is by eye: the shot of the Pip-Boy's DATA page,
+# QUESTS tab (PipboyMenu TryToSetPage 2, TryToSetTab 0) must list the quest as failed.
+case quest_fail
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run setstage FNV_VCG03 10
+settle 5
+check expect GetStageDone FNV_VCG03 10 == 1 | D48 fail control: VCG03 reached stage 10
+run setstage FNV_VCG03 255
+settle 10
+check expect GetStageDone FNV_VCG03 255 == 1 | D48 fail control: VCG03 reached its fail stage 255
+unmet expect GetQuestCompleted FNV_VCG03 < -9999 | diagnostic: GetQuestCompleted after the fail stage
+unmet expect GetQuestRunning FNV_VCG03 < -9999 | diagnostic: GetQuestRunning after the fail stage (StopQuest ran)
+press tab
+check menu 10 PipboyMenu | D48 fail: the Pip-Boy opens
+check invoke 10 PipboyMenu TryToSetPage 2 | D48 fail: the Pip-Boy turns to DATA
+check invoke 10 PipboyMenu TryToSetTab 0 | D48 fail: the DATA page turns to QUESTS
+wait 2
+shot d48_fnv_vcg03_failed_quests
+press tab
+check closed 10 PipboyMenu | D48 fail: the Pip-Boy closes
+end
