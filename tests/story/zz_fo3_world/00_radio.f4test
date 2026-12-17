@@ -10,6 +10,8 @@
 # - DLC01AshurBroadcastREF 0100B12F in DLC01MarketSquare: Worldspace, heard only in its own world.
 # A check that a station is gone after a teleport waits 20 s first: FO4 keeps a station's old reach while a path
 # search runs, every 5 s and 5 s x 4 after a failed one (fallout_radio.md#fo4-signal).
+# Losing the station it is tuned to turns FO4's Pip-Boy radio off ("signal lost", 0x140be5720 calls 0x140bdae00(0, 1));
+# only that same station's signal coming back turns it on again. So after each "gone" check the case turns it back on.
 # #174 (fo4_radio.md#frequencies): each DLC station heard on its own frequency, then silent there once its program
 # quest stops (stopping it drops its alias, which unlists the transmitter): no other station shares the frequency.
 # The Pip-Boy takes the nearest station within 0.5 and IsPlayerListening reads that pick to 0.01, so The Pitt (113.5)
@@ -55,6 +57,9 @@ run cow FNV_Wasteland -20 0
 ready 120
 wait 20
 check until 10 IsPlayerListening 81 == 0 | D42 and gone 149,000 away, past its 80,000
+run cgf "Game.TurnPlayerRadioOn" 1
+wait 2
+check until 10 IsPlayerRadioOn == 1 | control: the Pip-Boy radio is back on after Galaxy News' signal was lost
 run cgf "Game.SetPlayerRadioFrequency" 113.0
 wait 2
 check until 10 GetPlayerRadioFrequency == 113 | control: tuned to Ashur's broadcast
@@ -74,6 +79,9 @@ run cow FNV_Wasteland -20 0
 ready 120
 wait 20
 check until 10 IsPlayerListening 109 == 0 | D24 the Vault 101 PA stays in its vault (Linked Interiors), not out in the Wasteland
+run cgf "Game.TurnPlayerRadioOn" 1
+wait 2
+check until 10 IsPlayerRadioOn == 1 | control: the Pip-Boy radio is back on after the Vault 101 PA's signal was lost
 check until 10 GetQuestRunning FNV_DLC02RadioOutcast == 1 | control: Anchorage's Outcast signal program runs
 check until 10 GetQuestRunning FNV_DLC01Quest01Radio == 1 | control: The Pitt's broadcast program runs
 check until 10 GetQuestRunning FNV_DLC05AlienBroadcast == 1 | control: Zeta's alien beacon program runs

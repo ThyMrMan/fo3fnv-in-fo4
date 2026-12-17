@@ -13,8 +13,8 @@
 # measures it: FO4 transmitters have no Pip-Boy flag, SetPlayerRadioFrequency sets the Pip-Boy's dial unclamped, and
 # the Pip-Boy and every placed receiver use the same picker and signal (fallout_radio.md#fo4-picker), so the Pip-Boy
 # tuned to 8.5 in the casino picks what its speakers pick. Its program quest must run: its Host alias lists it.
-# The case tunes to 8.5 only once in the casino: off the band, the Pip-Boy's reach of the lounge is not redone after a
-# teleport, so a reach first read outside (a path search) holds up to 20 s there (fallout_radio.md#fo4-off-band).
+# Losing the station it is tuned to turns FO4's Pip-Boy radio off ("signal lost", 0x140be5720 calls 0x140bdae00(0, 1));
+# only that same station's signal coming back turns it on again. So after each "gone" check the case turns it back on.
 # #174 (fo4_radio.md#frequencies): each DLC station heard on its own frequency, then silent there once its program
 # quest stops (stopping it drops its alias, which unlists the transmitter): no other station shares the frequency.
 # Honest Hearts (109.0) and Old World Blues (109.5) each read 1 only if the other, 0.5 away, is not the pick.
@@ -57,6 +57,9 @@ run cow FNV_WastelandNV 23 9
 ready 120
 wait 20
 check until 10 IsPlayerListening 80.5 == 0 | D42 and gone 100,600 away, past its 50,000
+run cgf "Game.TurnPlayerRadioOn" 1
+wait 2
+check until 10 IsPlayerRadioOn == 1 | control: the Pip-Boy radio is back on after Black Mountain's signal was lost
 check until 10 GetQuestRunning FNV_vUltraLuxeRadioQuest == 1 | control: the Ultra-Luxe lounge's program runs
 run coc FNV_ULCasino
 ready 120
@@ -68,6 +71,9 @@ run cow FNV_WastelandNV -18 0
 ready 120
 wait 20
 check until 10 IsPlayerListening 8.5 == 0 | D24 the Ultra-Luxe lounge stays in its casino (Linked Interiors), not in Goodsprings
+run cgf "Game.TurnPlayerRadioOn" 1
+wait 2
+check until 10 IsPlayerRadioOn == 1 | control: the Pip-Boy radio is back on after the lounge's signal was lost
 check until 10 GetQuestRunning FNV_NVDLC01RadioCasino == 1 | control: Dead Money's Sierra Madre broadcast program runs
 check until 10 GetQuestRunning FNV_NVDLC02RadioMessage == 1 | control: Honest Hearts' Jed radio program runs
 check until 10 GetQuestRunning FNV_NVDLC03RadioBroadcast == 1 | control: Old World Blues' broadcast program runs
