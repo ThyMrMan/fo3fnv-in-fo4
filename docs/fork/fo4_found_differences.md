@@ -111,7 +111,7 @@ and our Fallout 4 build, found by repeated automated runs and compared with
 | [D90](#d90) | Crash at a load, in the perk list | engine | [#82](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/82) |
 | [D91](#d91) | Fallout 3's distress-signal radios switch off | quests | [#83](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/83) |
 | [D92](#d92) | The Laser Detonator sets off warheads | quests | [#84](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/84) |
-| [D93](#d93) | A sleeper cannot be picked, only their bed | testing | [#85](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/85) |
+| [D93](#d93) | A sleeper cannot be picked, only their bed | ai | [#85](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/85) |
 | [D94](#d94) | Add-ons run each other's dialogue scripts | quests | [#86](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/86) |
 | [D95](#d95) | Quests without scripts in some new Fallout 3 games | engine | [#87](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/87) |
 
