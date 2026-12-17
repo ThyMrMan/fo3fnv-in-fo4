@@ -2221,11 +2221,25 @@ test DLL's [`trespass`](fo4_story_tests.md#trespass) step, in the basement and
 at `owned_cells` visits 1, 2 and 6, prints the cached bit, the rule called and
 re-read with the step that decided it, and every input it reads.
 
+**Cause of the 0 readings (DLL probe and decompile):** Andale's basement
+02DC03 and Billy Creel's house 003A33 carried runtime Hand Changed (0x40),
+the Armory not; DATA is 0x0001 in the plugin for all three. FO4 sets Hand
+Changed only when an NPC unlocks its cell's locked doors (teleport-door lock
+code 0x4cb6a0), and every converted Eat did: its vanilla instance's Unlock on
+Arrival? is 1. Sleep's Lock Doors? was 0, so none locked again
+([Hand Changed](../reference/fallout_ownership_doors.md#hand-changed-an-npc-unlocking-a-door-ends-trespassing)).
+Billy Creel unlocks by his own Unlock At Start / End flags, as authored. Fix:
+door inputs from the source's own flags
+([package door inputs](../reference/fallout_ownership_doors.md#package-door-inputs)),
+in PR [#207](https://github.com/ThyMrMan/fo3fnv-in-fo4/pull/207), awaiting a
+build.
+
 **What differs:** Off Limits and Can't Wait are kept: `records.pack_cell`
 writes the CELL's record flags 0x20000 / 0x80000 (`spike/records.py:595`;
 FNV 1 + 9 cells, FO3 3 + 6). Cell Required Rank (XRNK)
-is dropped (FO3, 1 cell). Package Lock-door flags are dropped (FNV 50, FO3 34
-packages; Unlock at location 11 / 13), and FO4 has no such flag. FO4's door
+is dropped (FO3, 1 cell). Package Lock-door flags (FNV 50, FO3 34 packages;
+Unlock at location 11 / 13) reach only the door inputs of Sleep, Eat and
+Sandbox copies (PR #207); FO4 has no such flag. FO4's door
 gate is FNV's (owners, key, guards in alarm, NPC lockpicking all match, read in
 Fallout4.exe) plus one rule: a locked door with no owner on the door or its
 cell is open to every NPC's path (read in Fallout4.exe), so quest barriers kept
@@ -2246,12 +2260,13 @@ Wait kept ([cell rules](fo4_pipeline.md#cell-rules), FNV 10, FO3 9 interiors);
 trespass warnings 2 at 10 s ([carried
 settings](fo4_combat_feel.md#carried-settings), FO4's use of them unverified).
 
-Open: XRNK, Lock-door packages, unowned quest-locked doors
+Open: XRNK, unowned quest-locked doors; Hand Changed from Eat packages
+(PR #207, awaiting a build)
 
 **Mechanism and levers:** `--import-only`.
 
 Levers left: give unowned quest-locked doors an owner; a package fragment that
-locks the door for Lock-door packages
+locks the door for Lock-door flags on package types with no door input
 
 ### <a id="d51"></a>D51: Companions: Aggressive setting, stimpaks and the wheel
 

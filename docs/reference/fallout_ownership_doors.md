@@ -78,8 +78,54 @@ native ✔.
 | AI may unlock | holds the key, or the lock is not Requires Key and it carries the lockpick item (0x502450) | FO4 the same in `CanPassDoor`: the item is default object 4 Lockpick (0x30e7920, read at 0x4440dc), which DOBJ sets to `BobbyPin` 0000000A (LKPK) | ✔ |
 | Leveled lock | level + actor level × fLeveledLockMult 1.5, cap 99. **FO3 truncates the mult to a whole number** (`cvttss2si` at 0x5e9b1b): level + **1 ×** the player's level, cap 99 ✔ | FO4 the same (0x2a35a0) | ✔ |
 | Lock data | FNV 426 locked refs (242 doors), 103 Requires Key, 99 doors with a key; FO3 854, 33 leveled (fLeveledLockMult 1.5), 62 at off-tier levels 7/20/40/80/99 | XLOC level, flags and key (KEYM) copied (`cell.py:697–713`); inaccessible doors 254 | ✔ |
-| Package Lock / Unlock doors | Lock at start / end / location, Unlock at start / end / location: FNV 17/9/24 and 21/18/11, FO3 14/7/13 and 17/17/13 | Unlock start and end kept (`packages.SHARED_FLAGS`); **Lock ×3 and Unlock at location dropped**, FO4 has no such flags | ✔ |
+| Package Lock / Unlock doors | Lock at start / end / location, Unlock at start / end / location: FNV 17/9/24 and 21/18/11, FO3 14/7/13 and 17/17/13 | Unlock start and end kept as PKDT flags (`packages.SHARED_FLAGS`); Lock ×3 and Unlock at location set the copy's door input where its template has one ([below](#package-door-inputs)), else dropped | ✔ |
 | Auto-close | FNV closes a door behind an NPC | `F3NV_DoorCloser` on every DOOR base ([door closer](../fork/fo4_pipeline.md#door-closer)), played | ✔ |
+
+### Hand Changed: an NPC unlocking a door ends trespassing
+
+FO4's only setter of cell flag Hand Changed (0x40) is the teleport-door
+lock code (0x4cb6a0, through 0x2c2640) ✔: an NPC that **unlocks** the
+locked doors of the cell it is in sets Hand Changed on the owned cells on
+both sides; one that **locks** them clears it. `IsTrespassing` (0x4c52e0)
+then reports no trespass in a Hand Changed cell. The NPC unlock or lock
+runs from the package procedures UnlockDoors / LockDoors
+(`BGSProcedureLock`), the PKDT flags Unlock Doors At Package Start (0x40)
+and End (0x80), and `Actor.UnlockOwnedDoorsInCell`. The plugin's CELL DATA
+is unchanged; the flag lives in the save.
+
+Found by an in-game probe (D50): FO3's Andale basement 02DC03 and Billy
+Creel's house 003A33 had runtime Hand Changed, the Megaton Armory not,
+with DATA 0x0001 on all three.
+
+### Package door inputs
+
+FO3/FNV PKDT general flags (xEdit `wbPackageFlags`, `IsTES4FO3`) ✔: Lock
+Doors At Package Start 0x8, End 0x10, At Location 0x20; Unlock Doors At
+Package Start 0x40, End 0x80, At Location 0x100. FO4 keeps only 0x40 and
+0x80 with that meaning. Of the templates our packages copy (`INSTANCES`),
+three have a door input; each is now set from the source's own flags
+(`packages.DOOR_INPUTS`, `Packages._doors`):
+
+| FO4 template (vanilla instance) | Input | Instance value | Set to 1 by |
+|---|---|---|---|
+| Eat (V81CitizenEat7x4 1AE26C) | Unlock on Arrival? | 1 | Unlock At Location 0x100 |
+| Sandbox (24674E) | Unlock on Arrival? | 0 | Unlock At Location 0x100 |
+| Sleep (RailroadTiconSleep24x6 1B9EB0) | Lock Doors? | 0 | Lock At Start, End or Location (0x38) |
+
+Sleep's Warn Before Locking? keeps the instance's 1. Lock flags on other
+types, and Unlock At Location on templates other than Eat and Sandbox, have
+no input and stay dropped. Before this, every Eat copy unlocked on arrival
+(the instance's 1) and no Sleep locked.
+
+Change, counted from the exports (upper bound, keys not checked): FO3 295
+Eat copies stop unlocking, 7 Sandbox and 12 Sleep copies gain their input;
+FNV 315, 4 and 20. Owned non-Public interiors no longer unlocked by an Eat:
+FO3 `MegatonMisterBurkesHouse`, `ArefuKingResidence`,
+`AndaleTheSmithsBasement`, `TUStoreRoom`; FNV none. Newly locked at sleep:
+FO3's Megaton houses of Nathan and Manya, Lucy West, Moira, Billy Creel and
+Lucas Simms; FNV none. Billy Creel's house is still unlocked by his own
+Unlock At Start / End flags by day, as authored, and now locked by his
+Sleep. A save keeps a cell's Hand Changed until an owner locks it again.
 
 ## Summary for the run session
 
@@ -87,9 +133,10 @@ native ✔.
    `records.pack_cell` passes the CELL `RecordFlags` 0x20000 / 0x80000
    through (`spike/records.py:595`).
 2. **Cell Required Rank (XRNK) is dropped** (FO3 1 cell).
-3. **Package Lock-door flags are dropped** (FNV 50, FO3 34 packages; Unlock
-   at location 11 / 13); FO4 has no flag, so a package fragment would have to
-   lock the door.
+3. **Package Lock-door flags reach only a Sleep's Lock Doors?** (FNV 50, FO3
+   34 packages; Unlock at location 11 / 13 reach an Eat's or Sandbox's Unlock
+   on Arrival?); elsewhere FO4 has no flag or input, so they are dropped
+   ([package door inputs](#package-door-inputs)).
 4. **FO4's door gate is FNV's plus one rule**: a locked door with no owner
    on the door or its cell is open to every NPC's path (0x562c90 returns
    its 4th argument inverted when nothing owns the ref; the path gate passes
