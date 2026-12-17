@@ -25,6 +25,8 @@ ObjectReference Property Talker Auto Hidden
 Scene Property Opened Auto Hidden
 {The scene the last conversation start opened (TES4Polyfill.OpenConversation), and its speaker (Opener).}
 ObjectReference Property Opener Auto Hidden
+Quest Property CompanionWheel Auto Hidden
+{The New Vegas game plugin's companion wheel (F3NV_CompanionWheel), set as it starts and on each load; None in Fallout 3.}
 Float CheckedAt = -1.0
 Bool Held
 
