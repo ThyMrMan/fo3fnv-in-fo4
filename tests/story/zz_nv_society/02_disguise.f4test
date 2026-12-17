@@ -19,13 +19,14 @@
 # Fallout4.esm's Self area roar crYaoGuaiRoarFearSpell (106FBB: area 40, 10 s), so vanilla's shape is the control.
 # FO4's console `cast <spell> <target> <source>` refuses a cast with no source ("Missing parameter Source"), so the
 # first run cast nothing. The probes pass Instant, the source Papyrus Spell.Cast uses (no hand, no animation).
-# startcombat does not take on this MP: in every laptop run since 2026-12-15 the sniffer's IsInCombat stayed 0 for 10 s
-# after it, while Sunny Smiles (104E85) fights at once in 04_chatter.f4test. The sniffer_alarm reads around it (the
-# same in chatter_fight) compare the two. Setups differ: Sunny is moved to the player and nobody is disguised; here
-# the player is moved into the Embassy, wears the fatigues (so shares ArmorNCRFactionNV with the MP) and the pulse
-# quest runs. AI data: the MP (VStreetMPCM 116823, all from VStreetMPAAMTemplate 11263F) has Aggression 1,
-# Confidence 3 and three default packages (DefaultPatrolCasual, DefaultTravelToLinkedPackage,
-# DefaultSandboxEditorLocation512); Sunny (104E84) has Aggression 1, Confidence 4 and 14 packages of her own.
+# The flow: equipping the fatigues runs `setally PlayerFaction ArmorNCRFactionNV 1 1` and adds the player to
+# ArmorNCRFactionNVEnemy (134B47); the player never joins ArmorNCRFactionNV (134B6C). The MP is in 134B6C, so he reads
+# GetFactionRelation player 3 (friend) and `startcombat player` does nothing on him; that is FNV's own setally. The
+# pulse's effect script takes a touched VNCRSnifferFaction (12676F) member out of 134B6C and adds him back when it
+# ends; only then can combat start, and OnStartCombat Player (our OnCombatStateChanged) sends the alarm. So the case
+# checks the MP has left 134B6C before startcombat. Laptop runs: MP 116839 never read IsSpellTarget 1, while 8CB33D
+# (the converted FNV ref 11683F, base VStreetMPAAMTemplate 11263F, in 12676F) beside the player read 1 when the player
+# cast it; sniffer_alarm reads 8CB33D too.
 case sniffer_alarm
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -51,12 +52,13 @@ wait 1
 unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 the MP is the pulse's target, 1 s on
 wait 2
 unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 the MP is the pulse's target, 3 s on
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 the other sniffer (8CB33D) is the pulse's target
+unmet expect {FalloutNV.esm:8CB33D}.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 the other sniffer (8CB33D) is in ArmorNCRFactionNV
+unmet expect {FalloutNV.esm:8CB33D}.GetDistance player < -9999 | diagnostic: D34 the other sniffer's (8CB33D) distance to the player
 check expect GetPCEnemyofFaction {FalloutNV.esm:0A46E7} == 0 | D34 control: NCR is not the player's enemy yet
 check expect {FalloutNV.esm:11683C}.IsInCombat == 0 | D34 control: the other MP is not fighting yet
 unmet expect {FalloutNV.esm:116839}.IsEssential < -9999 | diagnostic: D34 before startcombat: the MP is essential
 unmet expect {FalloutNV.esm:116839}.IsProtected < -9999 | diagnostic: D34 before startcombat: the MP is protected
-unmet expect {FalloutNV.esm:116839}.GetAV Aggression < -9999 | diagnostic: D34 before startcombat: the MP's Aggression
-unmet expect {FalloutNV.esm:116839}.GetAV Confidence < -9999 | diagnostic: D34 before startcombat: the MP's Confidence
 unmet expect player.GetInFaction {FalloutNV.esm:0A46E7} < -9999 | diagnostic: D34 before startcombat: the player is in NCRFactionNV
 unmet expect {FalloutNV.esm:116839}.GetRelationshipRank player < -9999 | diagnostic: D34 before startcombat: the MP's relationship rank to the player
 unmet expect {FalloutNV.esm:116839}.GetFactionRelation player < -9999 | diagnostic: D34 before startcombat: the MP's factions to the player's (0 neutral, 1 enemy, 2 ally, 3 friend)
@@ -67,6 +69,8 @@ unmet expect {FalloutNV.esm:116839}.GetCurrentAIPackage < -9999 | diagnostic: D3
 unmet expect {FalloutNV.esm:116839}.GetCurrentAIProcedure < -9999 | diagnostic: D34 before startcombat: the MP's AI procedure
 unmet expect {FalloutNV.esm:116839}.IsInScene < -9999 | diagnostic: D34 before startcombat: the MP is in a scene
 unmet expect {FalloutNV.esm:116839}.GetCombatState < -9999 | diagnostic: D34 before startcombat: the MP's combat state
+check until 15 {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} == 0 | D34 the pulse takes the sniffer out of ArmorNCRFactionNV
+unmet expect {FalloutNV.esm:116839}.GetFactionRelation player < -9999 | diagnostic: D34 right before startcombat: the MP's factions to the player's (3 friend while he is in ArmorNCRFactionNV)
 run {FalloutNV.esm:116839}.startcombat player
 check until 10 {FalloutNV.esm:116839}.IsInCombat == 1 | D34 control: the sniffer fights the player
 unmet expect {FalloutNV.esm:116839}.GetRelationshipRank player < -9999 | diagnostic: D34 after startcombat: the MP's relationship rank to the player

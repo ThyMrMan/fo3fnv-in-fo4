@@ -35,8 +35,6 @@ run {FalloutNV.esm:104E85}.moveto player
 wait 3
 unmet expect {FalloutNV.esm:104E85}.IsEssential < -9999 | diagnostic: D34 comparison, before startcombat: Sunny is essential
 unmet expect {FalloutNV.esm:104E85}.IsProtected < -9999 | diagnostic: D34 comparison, before startcombat: Sunny is protected
-unmet expect {FalloutNV.esm:104E85}.GetAV Aggression < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's Aggression
-unmet expect {FalloutNV.esm:104E85}.GetAV Confidence < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's Confidence
 unmet expect {FalloutNV.esm:104E85}.GetRelationshipRank player < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's relationship rank to the player
 unmet expect {FalloutNV.esm:104E85}.GetFactionRelation player < -9999 | diagnostic: D34 comparison, before startcombat: Sunny's factions to the player's
 unmet expect {FalloutNV.esm:104E85}.GetShouldAttack player < -9999 | diagnostic: D34 comparison, before startcombat: Sunny should attack the player
