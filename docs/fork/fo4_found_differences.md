@@ -3706,8 +3706,19 @@ so every load has the window
 
 **Issue:** [#83](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/83)
 
-**Case:** `zz_fo3_spots/04_distress_radio` (not run yet): signal 01's tower switch
-starts `FFRadioSignals01` and enables its transmitter; its ham radio stops both
+**Case:** `zz_fo3_spots/04_distress_radio`: signal 01's tower switch starts
+`FFRadioSignals01` and enables its transmitter; its ham radio stops both. Failed
+all six effect checks in the spots runs of 2026-12-15 and 2026-12-16, because the
+player's E reached neither object: the HUD read `None ' '` at both (no prompt, no
+name; the same run's chairs read `Activate 'CHAIR'`) and Papyrus logged nothing
+from the script. The case `moveto`'d the player onto each: the switch hangs on
+the wall 104 units over the floor (z 7752, catwalk 7648), its collision 83 to
+125 over the floor, about where a player standing on that spot has the eye (not
+measured in game); the ham radio sits
+on a table among sandbags and clutter. Since 2026-12-16 the case walks up to
+each (`walk ... 64`, as `05_cg04` reaches CG04's switch) and names each prompt.
+Not run yet. Neither the `GetIsID` fix below nor the box take-up before E
+(35dc50b8) touched this
 
 **What differs:** Fallout 3's nine distress-signal radios
 (`FFRadioSignalSCRIPT`): the switch does nothing. The script tests `GetIsID` on
@@ -3724,7 +3735,9 @@ Found-Difs session 2026-12-13
 type for the whole script ([type
 binding](../commentary/script_convert.md#script-type-property-binding)). FO4's
 `SetOpen` and `GetOpenState` take activators (Fallout4.exe 1.11.240, 0x304ad0),
-so the rest of the chain should work (read only).
+so the rest of the chain should work (read only). The 2026-12-16 plugin fills
+all 18 (VMAD of `FFRadioSignal01Switch01` and `FFHamRadio01`); the converted
+meshes keep FO3's collision boxes (`fo4_collision_audit` parts, both meshes)
 
 **Mechanism and levers:** They are bases, but the converter types the
 properties as the placed script (`script_type_binds`, a uniquely placed ACTI),
