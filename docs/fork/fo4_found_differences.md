@@ -1539,12 +1539,26 @@ Laptop runs since 2026-12-15:
   <source>` refused each one with "Missing parameter Source", so that first run
   says nothing about the pulse. The probes now pass `Instant`, the source
   Papyrus `Spell.Cast` uses.
-- `startcombat` does not take on this MP (116839). It printed nothing, yet
-  IsInCombat stayed 0 for 10 s in all 4 runs, while Sunny Smiles (104E85) fights
-  at once in `04_chatter`. That may be the real D34 cause, not the pulse.
-  Diagnostic reads before and after startcombat in both cases (relationship
-  rank, faction relation and combat reaction, Aggression, Confidence, package,
-  procedure, scene, essential and protected state) compare the MP with Sunny
+- `startcombat` does not take on this MP (116839): IsInCombat stayed 0 for 10 s
+  in all 4 runs, while Sunny Smiles (104E85) fights at once in `04_chatter`.
+  That is authored and converts faithfully. The outfit script
+  (NCRFactionOutfitWarningScript) runs `setally PlayerFaction
+  ArmorNCRFactionNV 1 1` on equip (ours: `PlayerFaction.SetAlly(
+  ArmorNCRFactionNV, true, true)`) and adds the player to
+  ArmorNCRFactionNVEnemy (134B47); the player never joins ArmorNCRFactionNV
+  (134B6C). The MP is in 134B6C, so `GetFactionRelation player` reads 3
+  (friend). Only the pulse frees him: its effect script takes a touched
+  VNCRSnifferFaction (12676F) member out of 134B6C and adds him back when the
+  effect ends; combat then fires the sniffer's `SendAssaultAlarm` (FNV's
+  OnStartCombat Player, our OnCombatStateChanged).
+- **The open defect: the pulse does not reach the MP.**
+  DisguiseFactionPulseActorEffect (1413D1, Touch, area 25) is cast by quest
+  1411A8 every second, yet MP 116839 never read IsSpellTarget 1, while sniffer 8CB33D (the converted
+  ref of FNV ACHR 11683F, in 12676F) right beside the player read 1 when the
+  player cast it. The case now checks that 116839 leaves 134B6C before
+  `startcombat`, and reads 8CB33D's target state, membership and distance.
+  `GetAV Aggression` and `GetAV Confidence` are not console actor values in
+  FO4 ("Item 'Aggression' not found"), so those reads are gone
 
 **What differs:** FNV disguises are content, not engine, and all of it converts
 (armor scripts, the pulse quest, `setally`). One gap: a sniffer's
