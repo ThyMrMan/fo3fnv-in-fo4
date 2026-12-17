@@ -1559,6 +1559,12 @@ Laptop runs since 2026-12-15:
   `startcombat`, and reads 8CB33D's target state, membership and distance.
   `GetAV Aggression` and `GetAV Confidence` are not console actor values in
   FO4 ("Item 'Aggression' not found"), so those reads are gone
+- Case `touch_vs_self` asks whether, in FO4, a player-cast Touch spell with an
+  area misses a nearby NPC that a Self spell with an area reaches (the pulse
+  and BloodyMessNearbySpell against crYaoGuaiRoarFearSpell and
+  DetectLifeSpell), before CIOS casts are written as Self. FNV casts the pulse
+  the same way: its quest script runs `Player.CIOS`, and its
+  DisguiseFactionPulseCasterREF `MoveTo`/`Cast` lines are commented out
 
 **What differs:** FNV disguises are content, not engine, and all of it converts
 (armor scripts, the pulse quest, `setally`). One gap: a sniffer's
