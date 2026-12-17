@@ -5,7 +5,8 @@
 # Megaton's settlers join, but their shots and hits are not counted. FNV's rule: an automatic fires 1 s and pauses
 # 1 s; a semi-automatic fires again after its own delay; neither rolls a chance
 # (docs/reference/fallout_ranged_combat.md#measured). The save may carry the opening's controls layer still
-# disabled (D81), so the layer is enabled first.
+# disabled (D81), so the layer is enabled first. Lucas's own rifle comes from a leveled list in his base's
+# inventory, so the semi-automatic case takes it once the player has come to him (D32's case, the same fault).
 case npc_gunfire_automatic
 load f3nvtest_cg04_exit_male
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
@@ -33,12 +34,13 @@ run player.setav health 100000
 run player.additem {Fallout3.esm:0000434F} 1
 run player.additem {Fallout3.esm:00004241} 50
 run player.equipitem {Fallout3.esm:0000434F}
-run {Fallout3.esm:00003B46}.removeitem {Fallout3.esm:0000080B} 1
+run player.moveto {Fallout3.esm:00003B46}
+wait 3
+run {Fallout3.esm:00003B46}.removeitem {Fallout3.esm:0000080B} 100
 run {Fallout3.esm:00003B46}.additem {Fallout3.esm:0000434F} 1
 run {Fallout3.esm:00003B46}.additem {Fallout3.esm:00004241} 300
 run {Fallout3.esm:00003B46}.equipitem {Fallout3.esm:0000434F}
-run player.moveto {Fallout3.esm:00003B46}
-wait 3
+wait 2
 check until 10 {Fallout3.esm:00003B46}.GetEquipped {Fallout3.esm:0000434F} == 1 | D7 Lucas holds the 10mm pistol
 check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} | D7 one shot starts the fight
 check until 20 {Fallout3.esm:00003B46}.IsInCombat == 1 | D7 Lucas fights back
