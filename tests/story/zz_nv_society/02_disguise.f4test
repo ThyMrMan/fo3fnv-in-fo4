@@ -8,6 +8,10 @@
 # The outfit script shows VFactionOutfitTutorial (the first faction outfit) and NCRFactionOutfitWarning before its
 # StartQuest; FO4's Message.Show waits for the box, so the quest starts once both are answered (the first run left
 # them to the runner's 10 s box timeout, and the quest started 26 s after the equip).
+# Diagnostics (`unmet ... < -9999`, never met, so each prints its value and fails nothing): the quest runs and casts
+# the pulse (Touch, Area 25) on the player every second, but the MP never read IsSpellTarget 1. They read whether the
+# player is the target at all, how far the MP stands and whether he sees the player, both sides' ArmorNCRFactionNV
+# (134B6C) membership, and the MP's IsSpellTarget at 0, 1 and 3 s after the control (the effect lasts 5 s).
 case sniffer_alarm
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -23,6 +27,16 @@ answer 30 OK                                           # VFactionOutfitTutorial:
 answer 30 OK                                           # NCRFactionOutfitWarning: dressed as a member of the NCR
 check until 15 GetQuestRunning {FalloutNV.esm:1411A8} == 1 | D34 control: the fatigues start the disguise pulse quest
 check until 15 {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} == 1 | D34 control: the pulse touches the MP
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 the MP is the pulse's target, right after the control
+unmet expect player.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 the player is the pulse's target (the quest casts it on the player)
+unmet expect {FalloutNV.esm:116839}.GetDistance player < -9999 | diagnostic: D34 the MP's distance to the player (the pulse's Area is 25)
+unmet expect {FalloutNV.esm:116839}.GetLineOfSight player < -9999 | diagnostic: D34 the MP has line of sight to the player
+unmet expect {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 the MP is in ArmorNCRFactionNV
+unmet expect player.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 the player is in ArmorNCRFactionNV (the fatigues' faction)
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 the MP is the pulse's target, 1 s on
+wait 2
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 the MP is the pulse's target, 3 s on
 check expect GetPCEnemyofFaction {FalloutNV.esm:0A46E7} == 0 | D34 control: NCR is not the player's enemy yet
 check expect {FalloutNV.esm:11683C}.IsInCombat == 0 | D34 control: the other MP is not fighting yet
 run {FalloutNV.esm:116839}.startcombat player

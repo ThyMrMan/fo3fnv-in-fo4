@@ -10,6 +10,14 @@
 # (fo4_test_layers_plan.md#quest-variable-fallback); the original game gets `set DialogueAndale.<var> to 1`.
 # Not checked: the doors a quest keeps locked (D50's open part: an unowned locked door is open to every NPC's path,
 # and FO4 has no Lock-door package flag); no step watches an NPC's path through a door.
+# Diagnostics (`unmet ... < -9999`, never met, so each prints its value and fails nothing): player.IsTrespassing read
+# 0 in the basement. Fallout4.exe says "not trespassing" only when crime reporting is off, the player is in the owning
+# faction (rank 0 or more), has a friend in it (relationship rank 1 or more), or the cell is Public. Control: Mister
+# Burke's house in Megaton (CELL 003A30, owner NPC_ MisterBurke 000A6A, not Public, no faction): 1 there puts the
+# fault on Andale's cell or faction; 0 there too puts it on the FO3 player's own state (crime reporting). Each cell
+# is read again with detection on, in case `tdetect` itself clears the player's trespass.
+# Jack's packages all point upstairs (cell 024D7B), so he walked out before he could see the player: he is held
+# (SetRestrained) and turned to the player for the detection checks, a test-only hold, released for the alarm check.
 case off_limits
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -27,14 +35,30 @@ run set TES4QVar_DialogueAndale_PlayerHasBeenInSmithBasement to 1
 run player.moveto {Fallout3.esm:02EDAF}
 wait 3
 ready 120
+run {Fallout3.esm:02DCA3}.cf "Actor.SetRestrained" true   # test-only hold: his packages walk him upstairs
 run {Fallout3.esm:02DCA3}.moveto player
 wait 3
 check expect {Fallout3.esm:02DCA3}.GetInFaction {Fallout3.esm:01A32E} == 1 | D50 control: Jack Smith is in AndaleResidentFaction, the basement's owner
 check expect player.IsTrespassing == 1 | D50 control: the player trespasses in the owned basement
+unmet expect player.GetFactionRank {Fallout3.esm:01A32E} < -9999 | diagnostic: D50 the player's rank in AndaleResidentFaction (0 or more: a member, so no trespass)
+unmet expect {Fallout3.esm:02DCA3}.GetRelationshipRank player < -9999 | diagnostic: D50 Jack Smith's relationship rank to the player (1 or more: a friend, so no trespass)
 check expect {Fallout3.esm:02DCA3}.IsInCombat == 0 | D50 control: no fight before he can see the player
+turn {Fallout3.esm:02DCA3} player
 detection on
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 the player's IsTrespassing in the basement with detection back on (tdetect)
 check until 10 {Fallout3.esm:02DCA3}.GetDetected player == 1 | D50 control: Jack Smith sees the player
+run {Fallout3.esm:02DCA3}.cf "Actor.SetRestrained" false   # end the test-only hold, so it cannot mask the alarm
+unmet expect {Fallout3.esm:02DCA3}.GetDistance player < -9999 | diagnostic: D50 Jack Smith's distance to the player when the alarm is checked
 check until 8 {Fallout3.esm:02DCA3}.IsInCombat == 1 | D50 Off Limits: the owner raises the alarm at once, no warning
+detection off
+run coc FNV_MegatonMisterBurkesHouse
+wait 2
+ready 120
+wait 3
+check expect player.IsTrespassing == 1 | diagnostic: D50 control: the player trespasses in Mister Burke's house (NPC-owned, not Public), detection off
+detection on
+wait 3
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 the player's IsTrespassing in Mister Burke's house with detection on
 end
 
 # Can't Wait: Fallout3.esm CELL 02B0E1 RepDaveCapitol has RecordFlags 0x80000 and is Public (DATA 0x20), so a refusal
