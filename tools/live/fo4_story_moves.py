@@ -48,6 +48,8 @@ STALL_STRIDES = 8
 UNSTICK = ('a', 'd', 'd', 'path', 'path')
 #: Seconds a stuck walk waits before pathing again (a talk that just closed holds the player while its NPC finishes).
 PATH_RETRY_SECONDS = 5.0
+#: How near (units, gap()) a stuck walk may end when the target's activate prompt shows there: the player's reach.
+REACH_UNITS = 150
 #: Seconds each sidestep holds its strafe key.
 SIDESTEP_SECONDS = 0.8
 #: Seconds after drawing the weapon and between shots (FO3's BB gun took every other click 1.5 s apart).
@@ -279,10 +281,11 @@ def step_out(bridge: Bridge, target: str) -> None:
 
 def walk(bridge: Bridge, rest: str, front, boxes=lambda: False) -> None:
     """`[seconds] <ref> [radius]`: the engine paths the player to the ref (path), then it faces the ref and holds
-    W, stride by stride, until within radius of its bounds or position (default: inside a trigger's primitive, or
-    held at its edge by whoever stands in it, else ARRIVE_UNITS); stuck, it tries UNSTICK (unstick), then fails.
-    While `boxes` says a message box is up it waits a stride; a dialogue menu (a greet came first) ends it.
+    W, stride by stride, until within radius of its bounds (default: inside a trigger's primitive, or at its edge
+    held by whoever stands in it, else ARRIVE_UNITS); stuck, it tries UNSTICK, ends if in_reach, else fails. A
+    message box waits a stride; a dialogue menu (a greet came first) ends it.
     See: docs/fork/fo4_story_tests.md#walk-ends-in-dialogue
+    See: docs/fork/fo4_story_tests.md#walk-ends-in-reach
     """
     words = rest.split()
     seconds = float(words.pop(0)) if len(words[0]) < 8 and words[0].replace('.', '', 1).isdigit() else WALK_SECONDS
@@ -309,11 +312,27 @@ def walk(bridge: Bridge, rest: str, front, boxes=lambda: False) -> None:
         if stalled >= STALL_STRIDES and unstick(bridge, target, (near, deadline), (me, there), tries):
             best, stalled = math.inf, 0
             continue
+        if stalled >= STALL_STRIDES and in_reach(bridge, target, distance):
+            return
         if stalled >= STALL_STRIDES:
             raise CaseFailed('stuck %.0f units from %s (bounds %s to %s) at %.0f, %.0f' % (
                 distance, target, there.get('min'), there.get('max'), me['x'], me['y']))
         face(bridge, me, there)
         hidden_launch.tap_key(hidden_launch.SCANCODES['w'], STRIDE_SECONDS)
+
+
+def in_reach(bridge: Bridge, target: str, distance: float) -> bool:
+    """Whether the player, `distance` from `target` and stuck, is within REACH_UNITS and aiming inside its bounds
+    shows an activate prompt (sight): a seated NPC behind a table can be talked to from there.
+    See: docs/fork/fo4_story_tests.md#walk-ends-in-reach
+    """
+    if distance > REACH_UNITS:
+        return False
+    seen = sight(bridge, target)
+    if not seen.startswith(ACTIVATE):
+        return False
+    print('    walk: stuck %.0f units from %s, within reach (crosshair: %s)' % (distance, target, seen), flush=True)
+    return True
 
 
 def unstick(bridge: Bridge, target: str, goal: tuple, spot: tuple, tries: list) -> bool:

@@ -460,6 +460,15 @@ greeting already up. The player cannot move in dialogue, so `walk` now returns
 when `DialogueMenu` is open; the case's next step (`menu`, `choose`) checks
 which dialogue it is.
 
+<a id="walk-ends-in-reach"></a>**A stuck walk within reach of its target's prompt
+ends there (2026-12-17).** Mrs. Palmer sits in a booth in CG02: the table held
+the player 109 units off while `walk … 64` went on, and the walk failed "stuck"
+with her `E) TALK` prompt on screen. Walks to the Overseer's office door and
+desk failed the same way the same day. Once a walk is stuck (after its
+sidesteps and paths), it now aims inside the target's bounds from up to
+`REACH_UNITS` (150, the activate reach) and ends when the activate prompt shows;
+the case's next step (`talk`, `activate`) checks the prompt's name.
+
 <a id="stand-on-navmesh"></a>**No prompt: aim at the middle, from the navmesh
 (2026-12-09).** MQ05's four talks with the Project Purity intercom
 (`MQ05MainframeIntercomRef`, FO3 `08536F`, TACT `MQ05Intercom01`) fail in
