@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import sys
 
 from tools.live import fo4_laptop as L
 from tools.live import fo4_test_instance as T
@@ -22,6 +23,25 @@ def _unpack(popen, stream, folder):
     return done
 
 
+class _Done:
+    """A finished local process: empty output, exit 0, usable in `with`."""
+
+    returncode = 0
+
+    def __init__(self):
+        self.stdout = io.BytesIO()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def wait(self, timeout=None):
+        """Exit 0 at once."""
+        return 0
+
+
 def test_send_sends_changed_then_removes_stale(tmp_path, monkeypatch):
     """A file the test machine lacks or holds older is sent; then one only it has, under a pushed folder, goes."""
     _files(tmp_path, ['Mod/a.esm', 'Mod/b.ba2'])
@@ -34,18 +54,13 @@ def test_send_sends_changed_then_removes_stale(tmp_path, monkeypatch):
         same = L.stats(tmp_path, ['Mod/b.ba2'])['Mod/b.ba2']
         return {'Mod/a.esm': [9, 1], 'Mod/b.ba2': same, 'Mod/gone.txt': [1, 1]} if args[0] == 'stat' else 1
 
-    class FakePopen:
+    def fake_tar(cmd, **_kwargs):
         """Stands in for the local tar, recording what it would send."""
-
-        def __init__(self, cmd, stdout):
-            sent.append(open(cmd[-1], encoding='utf-8').read().split())
-            self.stdout = io.BytesIO()
-
-        def wait(self):
-            return 0
+        sent.append(open(cmd[-1], encoding='utf-8').read().split())
+        return _Done()
 
     monkeypatch.setattr(L, 'ask', fake_ask)
-    monkeypatch.setattr(L.subprocess, 'Popen', FakePopen)
+    monkeypatch.setattr(L.subprocess, 'Popen', fake_tar)
     monkeypatch.setattr(L.subprocess, 'run',
                         lambda *a, **k: steps.append(('unpack', [])) or type('Done', (), {'returncode': 0})())
     L.send({'host': 'h'}, tmp_path, 'D:\\mods', L.tree(tmp_path, ['Mod']), ('Mod',))
@@ -63,7 +78,7 @@ def test_each_push_has_its_own_file_list(tmp_path, monkeypatch):
         lists.append(cmd[-1])
         return popen(cmd, **kwargs)
 
-    monkeypatch.setattr(L.subprocess, 'run', lambda _cmd, stdin: _unpack(popen, stdin, tmp_path / 'to'))
+    monkeypatch.setattr(L.subprocess, 'run', lambda _cmd, stdin, **_: _unpack(popen, stdin, tmp_path / 'to'))
     monkeypatch.setattr(L.subprocess, 'Popen', local_tar)
     for _ in range(2):
         L.send({'host': 'h'}, tmp_path / 'from', 'D:\\mods', ['a.esm'], fresh=True)
@@ -93,8 +108,7 @@ def test_push_checkout_removes_what_it_pushed_before_and_nothing_else(tmp_path, 
     monkeypatch.setattr(L, 'checkout_files', lambda: ['tools/kept.py', 'tests/story/zz/11_skill_book.f4test'])
     monkeypatch.setattr(L, 'stats', lambda _root, rels: {r: [1, 1] for r in rels})
     monkeypatch.setattr(L, 'ask', fake_ask)
-    monkeypatch.setattr(L.subprocess, 'Popen', lambda *a, **k: type('P', (), {'stdout': io.BytesIO(),
-                                                                                'wait': lambda self: 0})())
+    monkeypatch.setattr(L.subprocess, 'Popen', lambda *a, **k: _Done())
     monkeypatch.setattr(L.subprocess, 'run', lambda *a, **k: type('Done', (), {'returncode': 0})())
     L.push_checkout(cfg)
     assert sorted(removed) == ['tests/story/zz/06_skill_book.f4test', 'tools/old.py']
@@ -154,8 +168,53 @@ def test_stop_goes_on_past_an_ssh_session_left_open(monkeypatch):
         ran.append(command[-1])
         if len(ran) == 1:
             raise L.subprocess.TimeoutExpired(command, kwargs['timeout'])
+        return L.subprocess.CompletedProcess(command, 0, b'', b'')
 
     monkeypatch.setattr(L.subprocess, 'run', fake_run)
     monkeypatch.setattr(L, 'instance', lambda cfg, args: ran.append(' '.join(args)) or 0)
     assert L.stop({'host': 'laptop'}) == 0
     assert ran == ['schtasks /end /tn %s' % L.TASK, L.RUNNER_KILL, 'stop']
+
+
+def test_a_probe_left_open_is_ended_and_asked_again(monkeypatch):
+    """The probe's first session never closes: it is ended after PROBE_SECONDS and asked again, stdin closed."""
+    calls = []
+
+    def fake_run(command, **kwargs):
+        """The first try hangs; the second answers yes."""
+        calls.append(kwargs)
+        if len(calls) == 1:
+            raise L.subprocess.TimeoutExpired(command, kwargs['timeout'])
+        return L.subprocess.CompletedProcess(command, 0, b'yes\r\n', b'')
+
+    monkeypatch.setattr(L.subprocess, 'run', fake_run)
+    assert L.has_checkout({'host': 'laptop', 'repo': 'C:\\F3NV'})
+    assert [(c['timeout'], c['input']) for c in calls] == [(L.PROBE_SECONDS, b'')] * 2
+
+
+def test_a_probe_that_never_answers_stops_the_push(monkeypatch):
+    """Every try times out: the push stops instead of sending the whole checkout as new."""
+    def hang(command, **kwargs):
+        """A session that never closes."""
+        raise L.subprocess.TimeoutExpired(command, kwargs['timeout'])
+
+    monkeypatch.setattr(L.subprocess, 'run', hang)
+    try:
+        L.has_checkout({'host': 'laptop', 'repo': 'C:\\F3NV'})
+    except SystemExit as err:
+        assert 'probe' in str(err)
+    else:
+        raise AssertionError('a probe with no answer passed')
+
+
+def test_a_silent_session_is_ended_as_lost(monkeypatch):
+    """A silent followed command is killed and reported LOST."""
+    monkeypatch.setattr(L, 'remote', lambda cfg, *args: [sys.executable, '-c', 'import time; time.sleep(60)'])
+    assert L.passing({}, 'local-run', quiet=0.5) == (L.LOST, 0)
+
+
+def test_a_pipe_that_never_ends_is_ended():
+    """A pipe whose head never closes: both ends are ended."""
+    sleeper = [sys.executable, '-c', 'import time; time.sleep(60)']
+    reader = [sys.executable, '-c', 'import sys; sys.stdin.buffer.read()']
+    assert L.piped(sleeper, reader, seconds=1) == (None, None)

@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -49,10 +50,20 @@ SSH_OPTIONS = ('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAl
                '-o', 'ServerAliveCountMax=4')
 #: Seconds a best-effort stop command gets: on 2026-12-07 `schtasks /end` ended there but its ssh session stayed open.
 STOP_SECONDS = 60
+#: A short probe's seconds per try and its tries: on 2026-12-16 an `if exist` probe's session stayed open 53 minutes.
+PROBE_SECONDS, PROBE_TRIES = 60, 3
+#: Seconds a `stat` or `remove` over a whole mod folder gets per try.
+ASK_SECONDS = 600
+#: Seconds a tar stream (a push or a fetch) gets in all.
+TRANSFER_SECONDS = 2 * 3600
 #: ssh exit codes from here up: its connection failed, was lost or it died; how often and how far apart to follow again.
 LOST, RECONNECTS, RECONNECT_SECONDS = 255, 6, 20
 #: Seconds without a new log line after which a run is ended as stalled, and the exit code that says so.
 STALL_SECONDS, STALLED = 25 * 60, 4
+#: Seconds a followed command may print nothing here before its ssh is ended as lost: the far side ends a stall first.
+QUIET_SECONDS = STALL_SECONDS + 5 * 60
+#: Seconds a test-machine instance command (status, console, stop) may print nothing before its ssh is ended.
+INSTANCE_SECONDS = 300
 #: The test machine's tar, by full path for the same reason.
 REMOTE_TAR = r'"%SystemRoot%\System32\tar.exe"'
 CONFIG = S.config_dir() / 'fo4_laptop.json'
@@ -100,17 +111,42 @@ def cmdline(args) -> str:
                     for a in args)
 
 
-def remote(cfg: dict, *args: str) -> list:
-    """The ssh command running this module with `args` on the test machine."""
-    command = 'cd /d "%s" && py -3.14 -u -m tools.live.fo4_laptop %s' % (cfg['repo'], cmdline(args))
+def ssh(cfg: dict, command: str) -> list:
+    """The ssh command running cmd.exe `command` on the test machine."""
     return [SSH, *SSH_OPTIONS, cfg['host'], command]
 
 
+def remote(cfg: dict, *args: str) -> list:
+    """The ssh command running this module with `args` on the test machine."""
+    return ssh(cfg, 'cd /d "%s" && py -3.14 -u -m tools.live.fo4_laptop %s' % (cfg['repo'], cmdline(args)))
+
+
+def ssh_run(command: list, data: bytes = b'', seconds: float = PROBE_SECONDS, tries: int = 1):
+    """Runs ssh `command` with `data` on its stdin, output captured, killed after `seconds`, up to `tries` times while
+    it times out or its connection fails; the last CompletedProcess, None when the last try timed out.
+    See: docs/fork/fo4_story_tests.md#ssh-timeouts
+    """
+    done = None
+    for attempt in range(1, tries + 1):
+        try:
+            done = subprocess.run(command, input=data, capture_output=True, timeout=seconds)
+        except subprocess.TimeoutExpired:
+            print('%s: no end after %d s (try %d of %d): ended' % (command[-1][:120], seconds, attempt, tries),
+                  flush=True)
+            done = None
+            continue
+        if done.returncode < LOST:
+            return done
+    return done
+
+
 def ask(cfg: dict, payload, *args: str):
-    """Runs a test-machine command with `payload` as JSON on its stdin; the JSON it printed last."""
-    done = subprocess.run(remote(cfg, *args), input=json.dumps(payload).encode('utf-8'), capture_output=True)
-    if done.returncode:
-        raise SystemExit('%s failed on %s: %s' % (args[0], cfg['host'], done.stderr.decode('utf-8', 'replace')))
+    """Runs a test-machine command with `payload` as JSON on its stdin (ssh_run, twice at most); the JSON it printed
+    last."""
+    done = ssh_run(remote(cfg, *args), json.dumps(payload).encode('utf-8'), ASK_SECONDS, tries=2)
+    if done is None or done.returncode:
+        why = done.stderr.decode('utf-8', 'replace') if done else 'no answer in %d s' % ASK_SECONDS
+        raise SystemExit('%s failed on %s: %s' % (args[0], cfg['host'], why))
     return json.loads(done.stdout.decode('utf-8').strip().splitlines()[-1])
 
 
@@ -133,23 +169,42 @@ def tree(root: Path, folders) -> list:
 def has_checkout(cfg: dict) -> bool:
     """Whether the test machine holds this tool yet, to answer `stat`."""
     probe = 'if exist "%s\\tools\\live\\fo4_laptop.py" echo yes' % cfg['repo']
-    done = subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], probe], capture_output=True)
+    done = ssh_run(ssh(cfg, probe), tries=PROBE_TRIES)
+    if done is None or done.returncode >= LOST:
+        raise SystemExit('%s did not answer a probe in %d tries' % (cfg['host'], PROBE_TRIES))
     return b'yes' in done.stdout
 
 
+def piped(first: list, second: list, seconds: float = TRANSFER_SECONDS) -> tuple:
+    """Runs `first | second`, both ended after `seconds` in all; their exit codes, None for one that was ended."""
+    with subprocess.Popen(first, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE) as head:
+        start = time.monotonic()
+        try:
+            tail = subprocess.run(second, stdin=head.stdout, timeout=seconds).returncode
+        except subprocess.TimeoutExpired:
+            tail = None
+        head.stdout.close()
+        try:
+            code = head.wait(timeout=max(1, seconds - (time.monotonic() - start)))
+        except subprocess.TimeoutExpired:
+            head.kill()
+            code = None
+    if None in (code, tail):
+        print('%s | %s: no end after %d s: ended' % (first[-1][:60], second[-1][:60], seconds), flush=True)
+    return code, tail
+
+
 def send_files(cfg: dict, local_root: Path, remote_root: str, rels: list) -> None:
-    """Sends `rels` under `local_root` as one tar stream, from a file list of this push's own.
+    """Sends `rels` under `local_root` as one tar stream (piped), from a file list of this push's own.
     See: docs/fork/fo4_story_tests.md#push-list
     """
     with tempfile.TemporaryDirectory(prefix='f3nv_push_') as folder:
         listing = Path(folder) / 'files.txt'
         listing.write_text('\n'.join(rels) + '\n', encoding='utf-8')
-        pack = subprocess.Popen([TAR, '-c', '-f', '-', '-C', str(local_root), '-T', str(listing)],
-                                stdout=subprocess.PIPE)
-        unpack = subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], '(if not exist "%s" mkdir "%s") & %s -x -f - -C "%s"'
-                                 % (remote_root, remote_root, REMOTE_TAR, remote_root)], stdin=pack.stdout)
-        pack.stdout.close()
-        if pack.wait() or unpack.returncode:
+        codes = piped([TAR, '-c', '-f', '-', '-C', str(local_root), '-T', str(listing)],
+                      ssh(cfg, '(if not exist "%s" mkdir "%s") & %s -x -f - -C "%s"'
+                          % (remote_root, remote_root, REMOTE_TAR, remote_root)))
+        if codes != (0, 0):
             raise SystemExit('sending %s failed' % local_root)
 
 
@@ -218,15 +273,30 @@ def push(cfg: dict) -> int:
     return 0
 
 
-def passing(cfg: dict, *args: str) -> tuple:
-    """Runs a test-machine command, passing its output through; (its exit code, the bytes passed)."""
-    seen = 0
-    with subprocess.Popen(remote(cfg, *args), stdout=subprocess.PIPE) as ssh:
-        while chunk := ssh.stdout.read1(65536):
+def end_quiet(proc, heard: dict, seconds: float) -> None:
+    """Kills `proc` once `seconds` pass with no output since `heard['at']`, setting `heard['ended']`."""
+    while proc.poll() is None:
+        if time.monotonic() - heard['at'] > seconds:
+            print('no output for %d s: ssh ended as lost' % seconds, flush=True)
+            heard['ended'] = True
+            proc.kill()
+            return
+        time.sleep(min(5, seconds))
+
+
+def passing(cfg: dict, *args: str, quiet: float = QUIET_SECONDS) -> tuple:
+    """Runs a test-machine command, passing its output through, its ssh ended after `quiet` seconds without output
+    (end_quiet); (its exit code, LOST when ended, the bytes passed).
+    See: docs/fork/fo4_story_tests.md#ssh-timeouts
+    """
+    seen, heard = 0, {'at': time.monotonic(), 'ended': False}
+    with subprocess.Popen(remote(cfg, *args), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE) as proc:
+        threading.Thread(target=end_quiet, args=(proc, heard, quiet), daemon=True).start()
+        while chunk := proc.stdout.read1(65536):
             sys.stdout.buffer.write(chunk)
             sys.stdout.buffer.flush()
-            seen += len(chunk)
-    return ssh.returncode, seen
+            seen, heard['at'] = seen + len(chunk), time.monotonic()
+    return LOST if heard['ended'] else proc.returncode, seen
 
 
 def followed(cfg: dict, *args: str) -> int:
@@ -260,21 +330,17 @@ def record(cfg: dict, game: str, record_args: list) -> int:
     """Records the original `game` on the test machine; the recording's exit code."""
     if not cfg.get(game):
         raise SystemExit('no %s folder set up; run `setup ... --%s DIR`' % (game, game))
-    return subprocess.run(remote(cfg, 'local-record', '--game', game, '--dir', cfg[game], '--',
-                                 *record_args)).returncode
+    return passing(cfg, 'local-record', '--game', game, '--dir', cfg[game], '--', *record_args)[0]
 
 
 def instance(cfg: dict, args: list) -> int:
     """A fo4_test_instance command on the test machine's game; its code."""
-    return subprocess.run(remote(cfg, 'local-instance', '--', *args)).returncode
+    return passing(cfg, 'local-instance', '--', *args, quiet=INSTANCE_SECONDS)[0]
 
 
 def best_effort(cfg: dict, command: str) -> None:
-    """Runs `command` on the test machine, its result unread; an ssh session left open past STOP_SECONDS is ended."""
-    try:
-        subprocess.run([SSH, *SSH_OPTIONS, cfg['host'], command], capture_output=True, timeout=STOP_SECONDS)
-    except subprocess.TimeoutExpired:
-        print('%r still open after %d s: ended' % (command, STOP_SECONDS), flush=True)
+    """Runs `command` on the test machine for STOP_SECONDS at most, unread."""
+    ssh_run(ssh(cfg, command), seconds=STOP_SECONDS)
 
 
 def stop(cfg: dict) -> int:
@@ -287,12 +353,9 @@ def stop(cfg: dict) -> int:
 def fetch(cfg: dict, out: Path) -> int:
     """Copies the last run's logs from the test machine into `out`; 0."""
     out.mkdir(parents=True, exist_ok=True)
-    pack = subprocess.Popen(remote(cfg, 'pack-logs'), stdout=subprocess.PIPE)
-    unpack = subprocess.run([TAR, '-x', '-f', '-', '-C', str(out)], stdin=pack.stdout)
-    pack.stdout.close()
-    pack.wait()
+    unpacked = piped(remote(cfg, 'pack-logs'), [TAR, '-x', '-f', '-', '-C', str(out)])[1]
     print('logs in %s' % out)
-    return unpack.returncode
+    return LOST if unpacked is None else unpacked
 
 
 # ---------------------------------------------------------------------------
