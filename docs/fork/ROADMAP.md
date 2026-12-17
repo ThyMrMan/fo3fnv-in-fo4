@@ -35,6 +35,14 @@ games.
   conversions. It runs no Creation Kit tool, but still needs the CK's script
   sources ([CK replacements](fo4_ck_replacements.md)).
 
+**1.0** is both games played through once by hand, start to finish
+([#211](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/211) New Vegas,
+[#104](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/104) Fallout 3, and
+what blocks them in the
+[`1.0` milestone](https://github.com/ThyMrMan/fo3fnv-in-fo4/milestone/1)).
+A public release comes first, when the automated runs end
+([the way to 1.0](../plans/fo4_release_1_0.md)).
+
 Most of what is left is play-testing by hand and fixing what it finds. Each
 open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues)
 ([how](issue_tracking.md)); the numbers in the tables below link to them.
@@ -284,7 +292,10 @@ one per feature, each with what it is, where it stands and its plan. They cover
 finishing the conversion (Fallout 3 by hand, both games together, any mod or
 whole modlist), looks and frame rate, Fallout 4 features as options, and more
 platforms and languages. Comment on one, or give it a thumbs up, to say you
-want it.
+want it. They come after 1.0, in the tracks of
+[the way to 1.0](../plans/fo4_release_1_0.md#after); Fallout 4's own combat,
+Survival and the like are one optional layer,
+[FO4ification](../plans/fo4ification.md).
 
 ## <a id="inherited"></a>The inherited Skyrim converter
 
