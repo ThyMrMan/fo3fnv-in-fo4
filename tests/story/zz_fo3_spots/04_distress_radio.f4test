@@ -8,6 +8,9 @@
 # child of FFHamRadioNoPower01, set opposite, so it appears then. Activating it while the quest runs stops the quest
 # and disables FFRadioSignal01REF ("turn off the signal (for good)").
 # After the tower half, any part it missed is set from the console, so the ham radio half is still checked.
+# The player walks up to each, as a player does: a moveto onto the switch stood the player in it, its collision
+# 83-125 over the floor, about eye height, and the crosshair read nothing at either (spots runs 2026-12-15, 12-16).
+# The prompt names keep E off the radio table's bobblehead and other clutter.
 case distress_radio
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000
@@ -19,10 +22,8 @@ unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
 check expect GetStageDone FNV_FFRadioSignals01 1 == 0 | D91 control: the switch was never thrown
 check expect {Fallout3.esm:054EA2}.GetDisabled == 0 | D91 control: the unpowered ham radio stands in the cache
-run player.moveto {Fallout3.esm:07E5D1}
-wait 5
-look {Fallout3.esm:07E5D1}
-check activate {Fallout3.esm:07E5D1} | D91 control: the player throws the tower's switch
+check walk 120 {Fallout3.esm:07E5D1} 64 | D91 control: the player walks up to the tower's switch
+check activate {Fallout3.esm:07E5D1} Electrical Switch | D91 control: the player throws the tower's switch
 check until 10 GetStageDone FNV_FFRadioSignals01 1 == 1 | D91 the switch sets FFRadioSignals01 stage 1
 check until 10 {Fallout3.esm:054EA2}.GetDisabled == 1 | D91 the switch disables the unpowered ham radio
 check until 20 GetQuestRunning FNV_FFRadioSignals01 == 1 | D91 the open switch starts the signal
@@ -36,10 +37,8 @@ wait 2
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 check until 10 {Fallout3.esm:08EFCB}.GetDisabled == 0 | D91 control: the powered ham radio stands in the cache
-run player.moveto {Fallout3.esm:08EFCB}
-wait 5
-look {Fallout3.esm:08EFCB}
-check activate {Fallout3.esm:08EFCB} | D91 control: the player switches the ham radio
+check walk 60 {Fallout3.esm:08EFCB} 64 | D91 control: the player walks up to the ham radio
+check activate {Fallout3.esm:08EFCB} Radio Signal Kilo Bravo | D91 control: the player switches the ham radio
 check until 10 GetQuestRunning FNV_FFRadioSignals01 == 0 | D91 the ham radio stops the signal
 check until 10 {Fallout3.esm:07E4B4}.GetDisabled == 1 | D91 the ham radio disables the signal's transmitter
 end
