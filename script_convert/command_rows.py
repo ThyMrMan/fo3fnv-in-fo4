@@ -144,8 +144,9 @@ COMMAND_ROWS = {
     'isactorsaioff': Cmd('(!{ref}.IsAIEnabled())', ACTOR,
                          flags='actor_only bare_bool cmp_bool zero_arg'),
 
-    #: Unlock takes no argument in TES4; Skyrim's Lock(false) is the unlock.
-    'unlock': Cmd('{ref}.Lock(false)', OBJREF),
+    #: Unlock [as owner] and Lock [level] [as owner]. See: docs/fork/fo4_pipeline.md#lock-command
+    'unlock': Cmd('{ref}.Lock(false, {b0})', OBJREF, defaults={0: '0'}),
+    'lock': Cmd('TES4Polyfill.LockAtLevel({ref}, {i0}, {b1})', OBJREF, defaults={0: '0', 1: '0'}),
 
     #: Identity, not an actor read. See: docs/commentary/script_convert.md#getisreference-not-an-actor-test
     'getisreference': Cmd('({ref} as ObjectReference) == {a0}', OBJREF, defaults={0: 'None'}),
@@ -717,7 +718,6 @@ COMMAND_ROWS = {
 
     #: --- Misc ---
     'getparentref': Cmd('GetLinkedRef', MAP, flags='objref_self zero_arg'),
-    'lock': Cmd('Lock', MAP, flags='objref_self'),
     'getlocked': Cmd('IsLocked', MAP, flags='bare_bool cmp_bool objref_self zero_arg'),
     'getlocklevel': Cmd('GetLockLevel', MAP, flags='objref_self zero_arg'),
     'setownership': Cmd('SetActorOwner', MAP), # handled by special handler above

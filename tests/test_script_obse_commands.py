@@ -36,6 +36,20 @@ def test_actor_ai_commands_drive_enable_ai():
         'if actr.IsActorsAIOff\nset n to 1\nendif')
 
 
+def test_lock_carries_level_and_owner():
+    """Lock [level] [as owner] keeps both; Unlock [as owner] is Lock(false, owner)."""
+    out = _convert('item.Lock 75\nitem.Lock 50 1\nitem.Lock\nitem.Lock n\n'
+                   'item.Unlock\nitem.Unlock 1', 'ObjectReference', 'OnLoad')
+    assert 'TES4Polyfill.LockAtLevel(item, 75, false)' in out
+    assert 'TES4Polyfill.LockAtLevel(item, 50, true)' in out
+    assert 'TES4Polyfill.LockAtLevel(item, 0, false)' in out
+    assert 'TES4Polyfill.LockAtLevel(item, n, false)' in out
+    assert 'item.Lock(false, false)' in out
+    assert 'item.Lock(false, true)' in out
+    assert 'TES4Polyfill.LockAtLevel(Self, 100, false)' in _convert(
+        'Lock 100', 'ObjectReference', 'OnLoad')
+
+
 def test_isplayable_reads_the_base_form():
     """IsPlayable2 <obj> and a bare IsPlayable go through the polyfill."""
     assert 'n = TES4Polyfill.IsPlayable(item) as Int' in _convert(
