@@ -160,7 +160,9 @@ transmitter past 110 is at 117 (Fallout4.esm; 135, 140 and 200 in the
 others), so the slots go on from 110.5 to 116 (12 more, `FREQUENCIES`). The first
 station on one writes `fPipboyRadioMaxFrequency` 116 once
 (`Radio._open_band`). The first 14 slots are unchanged, so no FNV station
-moves, and FNV, with fewer stations, writes no setting.
+moves, and FNV, with fewer stations, writes no setting. In game (new FO3
+game, 2026-12-16) `getgs fPipboyRadioMaxFrequency` reads 116, so
+Fallout3.esm's setting takes effect.
 
 <a id="frequencies"></a>**One frequency per station across a game's plugins (2026-12-16, not yet played;
 [#174](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/174)).** Each
@@ -195,12 +197,19 @@ other's masters still number their own stations alone, and an official
 plugin exported later moves a mod's (or a later DLC's) station that took
 its slot.
 
-Story check (not run yet): `zz_fo3_world/00_radio` and `zz_nv_world/00_radio`
+Story check: `zz_fo3_world/00_radio` and `zz_nv_world/00_radio`
 tune to each DLC station of the test profiles (Anchorage 112.5, The Pitt
 113.5, Zeta 114.0; Dead Money 90.0, Honest Hearts 109.0, Old World Blues
 109.5, read back from the built plugins' XRDO), expect `IsPlayerListening`
 1, then stop its program quest and expect 0: nothing else is on that
 frequency ([how the pick works](../reference/fallout_radio.md#fo4-picker)).
+On the 2026-12-16 runs every DLC station read 0. The cause was the cases, not
+the stations: an earlier "gone" check (Galaxy News, the Vault 101 PA, Black
+Mountain, the Ultra-Luxe lounge) lost the tuned station, which turns
+Fallout 4's Pip-Boy radio off ([signal lost](../reference/fallout_radio.md#fo4-signal-lost)),
+and every later check listened with it off. #189 turns the radio on again
+(`Game.TurnPlayerRadioOn`) after every gone check; not yet confirmed by a
+run. New-game probes hear the stations ([probes](#probes)).
 
 <a id="radio-case-new-game"></a>**The radio cases start a new game (2026-12-16).** Aliases fill
 and transmitters register only as a quest starts, and a program binds its
@@ -225,6 +234,25 @@ own scripts, as in the source game (`export/<DLC>.esm`):
   their programs (`StartQuest`, neither is Start Game Enabled) and enable
   the transmitter 5 s later; Dead Money's program is Start Game Enabled and
   its transmitter is enabled 30 s after Radio New Vegas.
+
+Vanilla does the same: Nuka-World's and Automatron's transmitters also start
+disabled, and no vanilla DLC radio quest is Start Game Enabled
+([census](../reference/fallout_radio.md#fo4-census)).
+
+<a id="probes"></a>**New-game probes (2026-12-16).** By hand, each in a new
+game on the current build:
+- **New Vegas.** Radio New Vegas 84.5, Old World Blues 109.5 and Honest
+  Hearts 109.0 heard, and still heard after tuning to 8.5, a trip into the
+  Ultra-Luxe casino and back.
+- **Fallout 3.** `getgs fPipboyRadioMaxFrequency` reads 116; Anchorage
+  112.5, The Pitt 113.5 and Zeta 114.0 heard.
+- So a transmitter enabled after its program quest started is registered
+  and heard with no help. A relist (PR #187: clear the alias and
+  `ForceRefTo` again once the reference is enabled) did re-register, but was
+  not needed and was reverted (#190).
+- **Open:** Dead Money's transmitter was once still disabled 75 s into a new
+  game, though its start script enables it 30 s after `RNVTARef` is
+  enabled. Not looked into.
 
 ## <a id="programming"></a>Step 2: programming (researched 2026-10-21)
 
@@ -437,9 +465,9 @@ frequency outside the Pip-Boy's band (`LOUNGE_FREQUENCIES`, 5.0 to 14.5,
 1.0 or more from vanilla's out-of-band transmitters). The Pip-Boy never
 lists them; a placed radio naming one (RNAM) is a receiver on its
 frequency. None is in the Goodsprings to Primm region. Off the band the
-Pip-Boy neither lists them nor reads their reach again after a teleport
-([off the band](../reference/fallout_radio.md#fo4-off-band)); the Ultra-Luxe's
-speakers hear it in its casino (2026-12-16 new-game run).
+Pip-Boy does not list them, and a lost or found signal does not switch the
+radio for them ([off the band](../reference/fallout_radio.md#fo4-off-band));
+the Ultra-Luxe's speakers hear it in its casino (2026-12-16 new-game run).
 
 <a id="silent-script-lines"></a>**Silent lines with a result script (built
 2026-11-19, not played).** A line with no recording and no song was left

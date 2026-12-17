@@ -28,6 +28,12 @@ Pip-Boy); FO3 49 / 22 (2, 19), 24 placed (21 Pip-Boy) ✔.
 distance, Ignores Distance Checks; 70 vanilla refs ✔. Receivers and Diamond
 City Radio as in [fo4_radio.md](../fork/fo4_radio.md).
 
+<a id="fo4-census"></a>Census of Fallout4.esm and its DLC, as we write ours ✔:
+23 Everywhere transmitters are written (frequency, 0.0, 0.0, flag 1); Nuka-World's
+`DLC04MQ00Transmitter` and Automatron's 0100FDB6 start disabled (record
+flags 0xc00); their quests' aliases use FNAM 0x4080. No vanilla DLC radio
+quest is Start Game Enabled.
+
 ### <a id="fo4-signal"></a>The signal
 
 0xbe6b30 (Ghidra) gives each receiver and transmitter a signal ✔:
@@ -47,6 +53,9 @@ City Radio as in [fo4_radio.md](../fork/fo4_radio.md).
 - A reference with XRDO is a transmitter only while a running quest's
   alias holds it (0x14062bf70 alias fill, 0x1402abad0 quest start,
   0x140bdb9d0 unregisters at quest stop). An unaliased one is never heard.
+  One that starts disabled and is enabled after its quest started is heard
+  too: new-game probes heard every DLC station with no re-fill
+  ([probes](../fork/fo4_radio.md#probes)).
 - The picker (0x140bddb90) takes, among the transmitters in reach, the one
   whose frequency is nearest the dial within `fRadioStationFuzzyRange`
   **0.5**; `IsPlayerListening f` (0x1405addd0) is 1 when that pick is
@@ -72,13 +81,36 @@ band** (Ghidra, 1.11.240) ✔:
   placed receiver whose pick a change touches (0x140bd9f60). So the Pip-Boy
   tuned by script to a lounge's 8.5 in the casino picks what a speaker there
   picks: `IsPlayerListening` measures a Non-Pipboy station's reach too. Only
-  the Pip-Boy's own tuning stays within the band, and its reach of an off-band
-  transmitter lags after a teleport ([below](#fo4-off-band)).
+  the Pip-Boy's own tuning stays within the band, and only an in-band
+  transmitter's reach is read again at once after a teleport
+  ([below](#fo4-off-band)).
 - `IsPlayerListening f` (0x1405addd0 → 0x140bdad90) reads the Pip-Boy's pick
   (+0x48), not the dial; `GetPlayerRadioFrequency` (0x1405a8710) reads the dial.
 - A transmitter counts its registrations (+0x3c). 0x140bd9f60 takes one away;
   at zero it unlists the transmitter and picks again for every receiver on
   it, so a station held by two quests' aliases stays listed until both stop.
+
+<a id="fo4-signal-lost"></a>**Losing the tuned station turns the Pip-Boy radio
+off** (Ghidra, 1.11.240) ✔:
+
+- The signal-lost handler (0x140be5720) calls 0x140bdae00(0, 1), which clears
+  the radio-on byte (+0x5c), plays `UIPipboyRadioOff` and sets
+  `DAT_1432a13fc`.
+- Only the signal-found handler (0x140be23c0), for a station on the dial's
+  frequency, turns it on again. So walking or teleporting out of a station's
+  reach leaves the radio off until that same station is in reach again, or
+  the player (or `Game.TurnPlayerRadioOn`) turns it on.
+- Found and lost changes come only for in-band transmitters
+  ([below](#fo4-off-band)). An off-band one (a lounge at 8.5) or an
+  Everywhere one never gets a found change, so once off, the radio stays off
+  for it.
+- This happens in players' games too, not only in the test cases. Whether
+  FO3 or FNV turn the radio off on a lost signal is not checked yet; if they
+  do not, it is a [drift](../fork/fo4_drift.md#recorded) row to add.
+- The radio cases lost a tuned station in their "gone" checks and listened
+  with the radio off afterwards: the cause of
+  [#174](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/174)'s last
+  failures and the Ultra-Luxe's ([fo4_radio.md](../fork/fo4_radio.md#radio-case-new-game)).
 
 <a id="fo4-off-band"></a>**The band only gates the Pip-Boy's refresh** (Ghidra, 1.11.240) ✔:
 
@@ -93,18 +125,20 @@ band** (Ghidra, 1.11.240) ✔:
   cell change (0xbd97f0 → 0xbddf20) its timer is zeroed, so the reach is read
   again at once.
 - An off-band transmitter is read for the Pip-Boy only by the picker, from
-  that cache. After a teleport the Pip-Boy keeps the reach it had before until
-  the timer ends: up to 20 s when it was a failed path search, longer while a
-  search is still running.
+  that cache, so after a teleport the Pip-Boy can keep the reach it had
+  before until the timer ends (up to 20 s after a failed path search). This
+  is read from the code; no failure has been shown to come from it.
 - A receiver has no such refresh either, but stands still: its first reading
   is made where it plays.
 
-Measured on the 2026-12-16 17:07 new-game run (`zz_nv_world/00_radio`): tuned
-to 8.5 at WastelandNV (23, 9), then `coc FNV_ULCasino`, `IsPlayerListening 8.5`
-stayed 0 for 20 s, while the lounge's program began 4.4 s after the casino
-loaded (Heard through a speaker, the Pip-Boy not listening) and said its first
-line for 4.1 s (an unheard station's line ends in about 17 ms). The case now
-tunes to 8.5 inside the casino.
+On the 2026-12-16 17:07 new-game run (`zz_nv_world/00_radio`),
+`IsPlayerListening 8.5` stayed 0 for 20 s in the Ultra-Luxe casino, while the
+lounge's program began 4.4 s after the casino loaded (Heard through a speaker,
+the Pip-Boy not listening) and said its first line for 4.1 s (an unheard
+station's line ends in about 17 ms). A stale off-band reach was first blamed,
+and #188 moved the tuning inside the casino; the reordered case still failed.
+The cause was the radio itself: the Black Mountain "gone" check earlier in
+the case had turned it off ([signal lost](#fo4-signal-lost)).
 
 **Min and max must differ.** When they are equal the division gives −∞
 within reach, so every listener gets the 0.05 minimum, even beside the
