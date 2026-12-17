@@ -1,0 +1,35 @@
+# Issue #164 (no D number): the game crashed adding a bullet decal when Boone's Scoped Hunting Rifle hit a fire gecko
+# (zz_nv_arena/04_companion_kill, 2026-12-15): BGSDecalManager read a null texture set. Fallout 4's actor-hit code
+# takes the hit body part's blood impact and passes that impact's texture set on unchecked. New Vegas's blood impacts
+# name a decal (FNV_BloodSpoutRedData: DecalBloodSplatter01), but we wrote only the texture sets a reference placed,
+# so geckos, ants, mantises and others had a blood impact with no decal. Ours now writes every impact's own set.
+# The victim: the fire gecko v19Gecko11Ref 14112F (NVCrV19FireGeckoRanged, persistent), brought to QASmoke as in
+# 04_companion_kill; it is held (test-only) and given 1,000 health so it neither fights nor dies. The player fires
+# Boone's rifle WeapBooneSniperRifle 0CE549 (Non-Playable, loads AmmoCompanion 176E54). The gecko's script has no
+# OnHit, so `shoot` may count no traced hits: it is `unmet`, and the gecko's lost health shows the shots landed.
+# The game surviving the hits is the crash check.
+case gecko_decal
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+detection off
+run player.additem {FalloutNV.esm:0CE549} 1
+run player.additem {FalloutNV.esm:176E54} 50
+run player.equipitem {FalloutNV.esm:0CE549}
+wait 3
+check expect player.GetEquipped {FalloutNV.esm:0CE549} == 1 | 164 control: the player holds Boone's rifle
+run {FalloutNV.esm:14112F}.moveto player
+wait 3
+run {FalloutNV.esm:14112F}.cf "Actor.SetRestrained" true   # test-only hold: it must stand and take the hits
+run {FalloutNV.esm:14112F}.setav health 1000
+check expect {FalloutNV.esm:14112F}.GetDead == 0 | 164 control: the fire gecko lives
+check until 10 {FalloutNV.esm:14112F}.GetAV Health == 1000 | 164 control: the fire gecko has 1,000 health
+unmet shoot 3 {FalloutNV.esm:14112F} {FalloutNV.esm:0CE549} | 164 three traced hits on the fire gecko
+check expect {FalloutNV.esm:14112F}.GetAV Health < 1000 | 164 control: a shot of Boone's rifle hit the fire gecko
+wait 5
+check expect player.GetAV Health > 0 | 164 the game still answers after the hits on the fire gecko
+end

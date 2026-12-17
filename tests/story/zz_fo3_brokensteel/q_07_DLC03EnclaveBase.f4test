@@ -1,0 +1,56 @@
+# D64 (docs/fork/fo4_found_differences.md#d64, issue #65): Broken Steel's DLC03EnclaveBase crashed the game at
+# `setstage DLC03EnclaveBase 98`, 4 min after stage 50 ran `DLC03EMB01FieldPanelREF.activate DLC03EMB01FieldPanelREF 1`.
+# The field panel 01004C57 and the dummy 01005791 are each other's activate parent, a cycle Fallout 3 authored; Fallout
+# 3 stops it, Fallout 4's ActivateRef has no loop guard. Ours blocks the default activation in OnInit too, so the loop
+# ends while the Enclave base's cell is not loaded (fixed 1851cd92).
+# Source, BrokenSteel.esm QUST DLC03EnclaveBase 01006231 (Start Game Enabled): stages 1, 10-15, 20, 30-34, 40, 50, 51,
+# 98, 99. Stage 98 only runs `resetai` on DLC03Zone02AREF and DLC03Zone02BREF. The stages are set in order from the
+# MQ11 save, as the sweep that crashed did, with the player far from the base. The game surviving to the last check is
+# the crash check.
+case DLC03EnclaveBase_98
+load f3nvtest_MQ11_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+unless GetQuestRunning FNV_DLC03EnclaveBase == 1 | run startquest FNV_DLC03EnclaveBase
+run setstage FNV_DLC03EnclaveBase 1
+check until 10 GetStageDone FNV_DLC03EnclaveBase 1 == 1 | D64 control: stage 1
+run setstage FNV_DLC03EnclaveBase 10
+check until 10 GetStageDone FNV_DLC03EnclaveBase 10 == 1 | D64 control: stage 10
+run setstage FNV_DLC03EnclaveBase 11
+check until 10 GetStageDone FNV_DLC03EnclaveBase 11 == 1 | D64 control: stage 11
+run setstage FNV_DLC03EnclaveBase 12
+check until 10 GetStageDone FNV_DLC03EnclaveBase 12 == 1 | D64 control: stage 12
+run setstage FNV_DLC03EnclaveBase 13
+check until 10 GetStageDone FNV_DLC03EnclaveBase 13 == 1 | D64 control: stage 13
+run setstage FNV_DLC03EnclaveBase 14
+check until 10 GetStageDone FNV_DLC03EnclaveBase 14 == 1 | D64 control: stage 14
+run setstage FNV_DLC03EnclaveBase 15
+check until 10 GetStageDone FNV_DLC03EnclaveBase 15 == 1 | D64 control: stage 15
+run setstage FNV_DLC03EnclaveBase 20
+check until 10 GetStageDone FNV_DLC03EnclaveBase 20 == 1 | D64 control: stage 20
+run setstage FNV_DLC03EnclaveBase 30
+check until 10 GetStageDone FNV_DLC03EnclaveBase 30 == 1 | D64 control: stage 30
+run setstage FNV_DLC03EnclaveBase 31
+check until 10 GetStageDone FNV_DLC03EnclaveBase 31 == 1 | D64 control: stage 31
+run setstage FNV_DLC03EnclaveBase 32
+check until 10 GetStageDone FNV_DLC03EnclaveBase 32 == 1 | D64 control: stage 32
+run setstage FNV_DLC03EnclaveBase 33
+check until 10 GetStageDone FNV_DLC03EnclaveBase 33 == 1 | D64 control: stage 33
+run setstage FNV_DLC03EnclaveBase 34
+check until 10 GetStageDone FNV_DLC03EnclaveBase 34 == 1 | D64 control: stage 34
+run setstage FNV_DLC03EnclaveBase 40
+check until 10 GetStageDone FNV_DLC03EnclaveBase 40 == 1 | D64 control: stage 40
+run setstage FNV_DLC03EnclaveBase 50
+check until 10 GetStageDone FNV_DLC03EnclaveBase 50 == 1 | D64 stage 50 activates the field panel
+wait 10
+check expect player.GetAV Health > 0 | D64 the game still answers 10 s after the field panel's activation
+run setstage FNV_DLC03EnclaveBase 51
+check until 10 GetStageDone FNV_DLC03EnclaveBase 51 == 1 | D64 control: stage 51
+check errors | D64 stages 1 to 51
+run setstage FNV_DLC03EnclaveBase 98
+check until 10 GetStageDone FNV_DLC03EnclaveBase 98 == 1 | D64 stage 98 is set
+wait 30
+check expect player.GetAV Health > 0 | D64 the game still answers 30 s after stage 98
+check expect GetStageDone FNV_DLC03EnclaveBase 98 == 1 | D64 DLC03EnclaveBase reached stage 98
+check errors | D64 stage 98
+end

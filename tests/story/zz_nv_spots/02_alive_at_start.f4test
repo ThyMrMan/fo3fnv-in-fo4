@@ -1,0 +1,38 @@
+# D88 (docs/fork/fo4_found_differences.md#d88, issue #80): people who should be alive were corpses from the start.
+# New Vegas loads a placed actor dead only when its base health is 0, templates followed (as Fallout 3:
+# docs/commentary/tes5_import_actors.md#fallout-starts-dead). Our old rule read record flag 0x80000, which ED-E,
+# Fisto and Old World Blues' robots carry with health, so they were corpses; bases with health 0 and no flag stood alive.
+# Alive (flag 0x80000, health from their own stats or a template chain ending in a leveled list):
+# - FalloutNV.esm: ED-E EDE1Ref 1732D1 (NVCompanionEdE, health 18, placed disabled in the Hoover Dam dummy cell),
+#   Fisto VFSFistoREF 11ED50 (VFSFisto, health 200, in Cerulean Robotics).
+# - OldWorldBlues.esm: X8SchoolTunnelProtectron01 0100F08C (NVDLC03CrX8ProtectronTunnel, health 150, own stats),
+#   X8SchoolProtectron04REF 0100E172 (placed disabled; template NVDLC03CrProtectronLvl) in X-8 Institutional Test
+#   Facility; X8TunnelProtectron01 0100E178 in X-8 Testing Facility.
+# Dead: the Legion centurion 16474E (base vHDLVLCLCenturionCHUM, health 0 with its own stats, template flags 509, no
+# Use Stats; no flag 0x80000): it used to stand alive. The built ACHR now has Starts Dead (0x200).
+# The player stands beside each first, so the cell is loaded when GetDead is asked.
+case alive_at_start
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check expect {FalloutNV.esm:1732D1}.GetDead == 0 | D88 ED-E is alive (asked where he waits, disabled)
+run player.moveto {FalloutNV.esm:11ED50}
+wait 3
+ready 120
+check expect {FalloutNV.esm:11ED50}.GetDead == 0 | D88 Fisto is alive
+run player.moveto {OldWorldBlues.esm:0100F08C}
+wait 3
+ready 120
+check expect {OldWorldBlues.esm:0100F08C}.GetDead == 0 | D88 Old World Blues' tunnel protectron is alive
+check expect {OldWorldBlues.esm:0100E172}.GetDead == 0 | D88 Old World Blues' X-8 school protectron is alive
+run player.moveto {OldWorldBlues.esm:0100E178}
+wait 3
+ready 120
+check expect {OldWorldBlues.esm:0100E178}.GetDead == 0 | D88 Old World Blues' X-8 testing facility protectron is alive
+run player.moveto {FalloutNV.esm:16474E}
+wait 3
+ready 120
+check expect {FalloutNV.esm:16474E}.GetDead == 1 | D88 the Legion centurion corpse (base health 0) is dead, not standing
+end
