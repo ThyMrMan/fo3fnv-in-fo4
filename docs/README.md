@@ -153,6 +153,8 @@ moves beside the others that explain code. Status is kept in [fork/ROADMAP.md](f
 | [fo4_autoplay.md](plans/fo4_autoplay.md) | Unattended play-test runs; the quest check was built another way |
 | [fo4_load_order.md](plans/fo4_load_order.md) | Ordering and patching converted mods against each other |
 | [fo4_modlists.md](plans/fo4_modlists.md) | Converting a whole FO3 or FNV modlist |
+| [fo4_release_1_0.md](plans/fo4_release_1_0.md) | What 1.0 means (both games played through by hand), the public release before it, and the tracks after it |
+| [fo4ification.md](plans/fo4ification.md) | Fallout 4's own systems (combat, Survival, more) as a later, optional layer over the faithful conversion |
 | [fo4_plan_effects.md](plans/fo4_plan_effects.md) | Perks, challenges and effects that need combat-hit events |
 | [fo4_plan_standin_leftovers.md](plans/fo4_plan_standin_leftovers.md) | What converted items still inherit from their Fallout 4 template; phases 1 and 3 built another way |
 | [fo4_regression.md](plans/fo4_regression.md) | Finding from the build itself what stopped working |

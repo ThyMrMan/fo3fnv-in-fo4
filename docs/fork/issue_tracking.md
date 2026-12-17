@@ -68,6 +68,15 @@ run into.
 - **Not sure which? It is a game bug.** Keep it `status:lead` with its game area
   until the test is shown to be at fault, then switch it to `area:testing`.
 
+## <a id="milestones"></a>Milestones
+
+[`1.0`](https://github.com/ThyMrMan/fo3fnv-in-fo4/milestone/1) holds the two
+playthroughs by hand and every issue that blocks one: a bug that stops the
+run, or makes a quest play differently from the original
+([what 1.0 means](../plans/fo4_release_1_0.md#definition)). Add an issue to
+it when it is found on a playthrough and blocks it; everything else stays
+out.
+
 ## <a id="roles"></a>Who does what
 
 | Session | Does |
