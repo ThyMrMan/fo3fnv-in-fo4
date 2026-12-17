@@ -2059,11 +2059,11 @@ such ([drift](fo4_drift.md#candidates)):
     effect (MGEF DATA.AssocItem is a SCPT), unconditioned, whose script
     converted: an FO4 Script-archetype effect carrying the converted
     `ActiveMagicEffect` script, on the DATA of Fallout4.esm's
-    `BloodyMessNearbyEffect` (Script, fire and forget, Touch, its spell
-    area 25: the same shape as FNV's pulse) with FNV's flags mapped bit by
+    `BloodyMessNearbyEffect` (Script) with FNV's flags mapped bit by
     bit; the spell keeps FNV's FormID, type, magnitude, area and duration,
     fire and forget (an ability: constant), delivered at the effect's
-    range. FalloutNV.esm has 86 script effects; 47 spells are all script
+    range, except a spell FNV casts on its caster ([cast on
+    self](#cast-on-self)). FalloutNV.esm has 86 script effects; 47 spells are all script
     effects with no conditions (11 of them abilities). A spell with another effect or a condition
     is left out, counted.
   - *`DropMe`* converts to `ObjectReference.Drop()` (FO4's and Skyrim's),
@@ -2082,9 +2082,43 @@ such ([drift](fo4_drift.md#candidates)):
   at cell -11,-7, `VES04FactReactPowderGanger01`-`03` at -11,-16) and
   Primm's NCR. Joe Cobb's Goodsprings gang (`GoodspringsPowderGangFaction`)
   and Primm's convicts are not members, so an outfit does not calm them.
-- **To check in play.** FO4 applying a Touch spell's area around the
-  player when a script casts it on the player, and `Actor.IsEquipped` taking a form list (Skyrim's wiki says it
+- **To check in play.** `Actor.IsEquipped` taking a form list (Skyrim's wiki says it
   does; FO4's is silent).
+
+<a id="cast-on-self"></a>**Cast on self (D34).** FNV's
+`DisguiseFactionQuestScript` casts the pulse with `Player.CIOS
+DisguiseFactionPulseActorEffect`. The GECK wiki (`CastImmediateOnSelf`):
+"This function only works with self targeted spells (i.e. the 'Self'
+selection is available under 'Range' for each spell effect)". FNV applies
+such a spell as Self, its area around the caster, whatever range the effect
+names.
+
+- **Measured in FO4 1.11.240** (`touch_vs_self` in
+  `tests/story/zz_nv_society/02_disguise.f4test`; `player.cast <spell>
+  player Instant`, the path of Papyrus `Spell.Cast(player, player)`; an NPC
+  69 units away): Self + area spells reached him (`crYaoGuaiRoarFearSpell`
+  area 40, `DetectLifeSpell`); Touch + area spells never did (our pulse,
+  vanilla `BloodyMessNearbySpell`). FO4 drops a Touch spell's area when the
+  caster is its own target.
+- **The rule** (`ScriptEffects._cast_on_self`): a spell is delivered Self,
+  each Touch effect with it, when a Touch effect has an area, every Touch
+  effect's MGEF allows Self (FNV DATA flag 0x10), and every cast of it in
+  any script text (`export_index.script_texts`: SCPT, INFO and stage
+  results, package, terminal item and perk entry scripts, comments
+  stripped) is `CIOS` / `CastImmediateOnSelf`. A spell also cast with
+  `Cast` stays Touch. The effect's FormID keeps its Touch key as `legacy`,
+  so no id moves.
+- **What it changes.** FalloutNV.esm, 4 spells (each DLC sees the same 4
+  through its master, none of its own): `DisguiseFactionPulseActorEffect`
+  (area 25; its one `Cast` is in a comment), `VEvaluatePackagePulseSpell`
+  (area 1024, `player.cios` at 14 VHD/BMTabitha sites: `evp` on the actors
+  around the player), `LegateKnockdownSpell2` (area 10, `CIOS` in
+  `VLegateScript`: Lanius knocks back those near him; the effect skips
+  him) and `LegionExplorerAura` (area 50, `LegionDude.CIOS` in
+  `LegionExplorerAuraToken`). Left Touch: Honest Hearts'
+  `NVDLC02DarkDaturaAttackSpell` (`CastImmediateOnSelf`, area 5) because
+  its effect allows only Touch (flags 0x20); Zeta's `DLC05CryoParalyzeLONG`
+  is no script effect (area 0). Fallout3.esm and its DLC: none.
 
 <a id="hit-events"></a>**Hit events (built 2026-11-30, not played).**
 F3NV.dll (`tes_runtime/fo4_condition/hits.cpp`) listens to two of the game's

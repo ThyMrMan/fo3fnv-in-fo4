@@ -5,7 +5,8 @@ is a script. It becomes an FO4 Script-archetype effect carrying that script's
 conversion (attach.ObjectScripts.vmad), on the DATA of Fallout4.esm's scripted
 area effect (TEMPLATES) with FNV's flags (FLAGS), cast and delivered as the
 spell uses it: an ability is a constant effect, any other spell fire and
-forget, delivered at the effect's range. The spell keeps FNV's FormID, name,
+forget, delivered at the effect's range (Self for one FNV casts on its caster:
+_cast_on_self). The spell keeps FNV's FormID, name,
 type, magnitudes, areas and durations. A spell with any other effect, an
 effect condition or a script that did not convert is left out, counted.
 Every copy of one FNV effect carries its family keyword (`TES4FX_<effect>`),
@@ -15,11 +16,12 @@ See: docs/fork/fo4_pipeline.md#disguises
 See: docs/commentary/tes5_import_magic.md#effect-families
 """
 
+import re
 import struct
 from pathlib import Path
 
 from fo4_import.base.writer import pack_fo4_record
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, script_texts
 from fo4_import.spike.consumable_effects import CAST_AT, effect_pair
 from fo4_import.spike.destruction import fo4_names
 from fo4_import.spike.perks import pack_spell
@@ -28,7 +30,7 @@ from script_convert.constants import mgef_family_keyword_name
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
-#: Fallout4.esm's scripted area effect and its spell (fire and forget, Touch, area 25): the shape FNV's pulse takes.
+#: Fallout4.esm's scripted area effect and its spell: the DATA of every script effect, the ETYP of every spell.
 TEMPLATES = ('BloodyMessNearbyEffect', 'BloodyMessNearbySpell')
 #: FNV MGEF flag bit -> FO4's (xEdit layouts); FNV's others (allowed ranges, use skill) have no FO4 bit.
 FLAGS = {0: 0, 1: 1, 2: 2, 7: 9, 8: 10, 9: 11, 10: 12, 12: 14, 24: 26, 27: 27, 28: 28}
@@ -36,6 +38,13 @@ FLAGS = {0: 0, 1: 1, 2: 2, 7: 9, 8: 10, 9: 11, 10: 12, 12: 14, 24: 26, 27: 27, 2
 SPELL_FLAGS, MANUAL_COST = {0x10: 0x80000, 0x40: 0x200000}, 0x1
 #: FNV effect range -> FO4 delivery: self, touch, aimed.
 DELIVERY = {'Self': 0, 'Touch': 1, 'Target': 2}
+#: `[<ref>.]<command> <spell>` in FO3/FNV script text: a cast on the caster (SELF_CASTS) or Cast.
+CAST = re.compile(r'(?i)(?<!\w)(cios|castimmediateonself|cast)[ \t]+,?[ \t]*(\w+)')
+SELF_CASTS = frozenset(('cios', 'castimmediateonself'))
+#: A script comment, to the line's end.
+COMMENT = re.compile(r';[^\r\n]*')
+#: FNV MGEF DATA flag: Self is among the effect's allowed ranges (xEdit wbDefinitionsFNV).
+SELF_ALLOWED = 0x10
 #: FNV spell types Ability and Addiction (constant while held, never cast as a consumable's); FO4 casting types.
 ABILITY, ADDICTION, CONSTANT, FIRE_AND_FORGET = 4, 10, 0, 1
 #: FO4 MGEF DATA offset of the flags (casting type and delivery: consumable_effects.CAST_AT).
@@ -67,6 +76,15 @@ def _number(text: str) -> int:
     return int(text or 0)
 
 
+def self_cast_spells(texts) -> frozenset:
+    """Lower-case names of the spells script `texts` cast, and cast only with CIOS / CastImmediateOnSelf."""
+    kinds = {}
+    for text in texts:
+        for command, spell in CAST.findall(COMMENT.sub('', text)):
+            kinds.setdefault(spell.lower(), set()).add(command.lower() in SELF_CASTS)
+    return frozenset(spell for spell, found in kinds.items() if found == {True})
+
+
 class ScriptEffects:
     """FO4 spells of FNV's script effects, each written once through a cell builder (`spell`)."""
 
@@ -81,6 +99,7 @@ class ScriptEffects:
         self.by_family = {mgef_family_keyword_name(edid).lower(): r for edid, r in self.effects.items()}
         self.effect_ids = {int(r['FormID'], 16): edid for edid, r in self.effects.items()}
         self.families, self.stand_in_families = {}, None
+        self.export_dir, self.self_cast = export_dir, None
 
     def spell(self, edid: str) -> 'int | None':
         """The FO4 spell of FNV spell `edid` (any case), written once; None for another name or one left out."""
@@ -152,15 +171,38 @@ class ScriptEffects:
         if not effects or not all(self._converts(e) for e in effects):
             self.builder.counts['SPEL left out (not all unconditioned script effects)'] += 1
             return None
-        kind = _number(rec.get('SPIT.Type'))
-        cast, delivery = CONSTANT if kind == ABILITY else FIRE_AND_FORGET, DELIVERY.get(effects[0][4], 0)
-        pairs = b''.join(effect_pair(self._effect(self.effects[e[0]], cast, DELIVERY.get(e[4], 0)),
-                                     float(e[1] or 0), _number(e[2]), _number(e[3])) for e in effects)
+        kind, ranges = _number(rec.get('SPIT.Type')), self._ranges(rec, effects)
+        cast, delivery = CONSTANT if kind == ABILITY else FIRE_AND_FORGET, ranges[0][0]
+        pairs = b''.join(effect_pair(self._effect(self.effects[e[0]], cast, *r),
+                                     float(e[1] or 0), _number(e[2]), _number(e[3])) for e, r in zip(effects, ranges))
         fnv_flags = _number(rec.get('SPIT.Flags'))
         flags = MANUAL_COST | sum(fo4 for fnv, fo4 in SPELL_FLAGS.items() if fnv_flags & fnv)
         fid = self.builder.fnv_id(rec['FormID'])
         self._write_spell(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), (kind, flags, cast, delivery), pairs)
         return fid
+
+    def _ranges(self, rec: dict, effects: list) -> list:
+        """(FO4 delivery, FNV range's delivery) of each of spell `rec`'s `effects`: Self for a Touch one when FNV
+        applies the spell on its caster (_cast_on_self), else FNV's."""
+        on_self = self._cast_on_self(rec, effects)
+        authored = [DELIVERY.get(e[4], 0) for e in effects]
+        written = [DELIVERY['Self'] if on_self and e[4] == 'Touch' else d for e, d in zip(effects, authored)]
+        return list(zip(written, authored))
+
+    def _cast_on_self(self, rec: dict, effects: list) -> bool:
+        """Whether FNV applies spell `rec` around its caster: a Touch effect has an area, every Touch effect allows
+        Self, and every script cast of it is a CIOS / CastImmediateOnSelf (self_cast_spells).
+        See: docs/fork/fo4_pipeline.md#cast-on-self
+        """
+        touch = [e for e in effects if e[4] == 'Touch']
+        if not any(_number(e[2]) for e in touch) or not all(
+                _number(self.effects[e[0]].get('DATA.Flags')) & SELF_ALLOWED for e in touch):
+            return False
+        if self.self_cast is None:
+            self.self_cast = self_cast_spells(script_texts(self.export_dir))
+        on_self = rec['EditorID'].lower() in self.self_cast
+        self.builder.counts['SPEL delivered Self (cast on self)'] += on_self
+        return on_self
 
     def _plain_spell(self, rec: dict) -> 'int | None':
         """FNV spell `rec` (no ability) as an FO4 fire-and-forget spell on self, its effects a consumable's
@@ -215,11 +257,15 @@ class ScriptEffects:
         self.builder.writer.add_record('SPEL', pack_spell(fid, edid, name, template, pairs))
         self.builder.counts['SPEL (script effects)'] += 1
 
-    def _effect(self, rec: dict, cast: int, delivery: int) -> int:
-        """The FO4 script effect of FNV effect `rec` cast and delivered so, written once on its hashed FormID."""
+    def _effect(self, rec: dict, cast: int, delivery: int, authored: 'int | None' = None) -> int:
+        """The FO4 script effect of FNV effect `rec` cast and delivered so, written once on its hashed FormID; one
+        delivered other than FNV's `authored` range keeps the id of the authored key (legacy)."""
         key = f'{rec["EditorID"]} {cast} {delivery}'
+        legacy = f'{rec["EditorID"]} {cast} {authored}'
         if key not in self.made_effects:
-            fid = self.made_effects[key] = self.builder.writer.derive_formid(SITE, key)
+            derive = self.builder.writer.derive_formid
+            fid = derive(SITE, key) if authored in (None, delivery) else derive(SITE, key, legacy=legacy)
+            self.made_effects[key] = fid
             data = bytearray(self.effect_data(cast, delivery))
             fnv_flags = _number(rec.get('DATA.Flags'))
             struct.pack_into('<I', data, FLAGS_AT, sum(1 << fo4 for fnv, fo4 in FLAGS.items() if fnv_flags >> fnv & 1))

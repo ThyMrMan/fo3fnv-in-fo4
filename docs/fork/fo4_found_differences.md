@@ -1564,7 +1564,10 @@ Laptop runs since 2026-12-15:
   and BloodyMessNearbySpell against crYaoGuaiRoarFearSpell and
   DetectLifeSpell), before CIOS casts are written as Self. FNV casts the pulse
   the same way: its quest script runs `Player.CIOS`, and its
-  DisguiseFactionPulseCasterREF `MoveTo`/`Cast` lines are commented out
+  DisguiseFactionPulseCasterREF `MoveTo`/`Cast` lines are commented out.
+  Measured: Self + area spells reached the MP, Touch + area spells never did.
+  CIOS casts as Self ([cast on self](fo4_pipeline.md#cast-on-self)): fix in
+  PR #210, awaiting a build
 
 **What differs:** FNV disguises are content, not engine, and all of it converts
 (armor scripts, the pulse quest, `setally`). One gap: a sniffer's

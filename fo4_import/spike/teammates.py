@@ -14,10 +14,9 @@ import re
 import struct
 from pathlib import Path
 
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import script_texts
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from fo4_import.spike.swaps import SCRIPT_SOURCES
 
 #: `[<ref>.]AddPerk|RemovePerk <perk> <n>`, n nonzero (FNV's teammates flag), on a line before any comment.
 TEAMMATE_CALL = re.compile(r'(?im)^[^;\r\n]*\b(?:add|remove)perk[ \t]+(\w+)[ \t,]+0*[1-9]')
@@ -31,9 +30,7 @@ COMPANION_KEY = 'PERK {} teammates'
 
 def teammate_edids(export_dir: Path) -> frozenset:
     """Lowercased EditorIDs of perks scripts add or remove with the teammates flag."""
-    texts = (text for sig, fields in SCRIPT_SOURCES.items() for rec in export_records(export_dir, sig)
-             for key, text in rec.items() if key.endswith(fields))
-    return frozenset(edid.lower() for text in texts for edid in TEAMMATE_CALL.findall(text))
+    return frozenset(edid.lower() for text in script_texts(export_dir) for edid in TEAMMATE_CALL.findall(text))
 
 
 def named_companions(rec: dict) -> list:

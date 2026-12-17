@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from fo4_import.base.install import FALLOUT4_ESM
+from fo4_import.pipeline import export_index
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import effect_shaders as E
 from fo4_import.spike.attach import ObjectScripts
@@ -48,7 +49,9 @@ def _shaders(monkeypatch, table: dict = TABLE, export: 'dict | None' = None) -> 
     fo4 = [(SimpleNamespace(form_id=f, body=pack_subrecord('EDID', f'{e}\0'.encode())), None)
            for f, e in ((STEALTH, 'StealthBoyInvisibilityEffect'), (SHOCK, 'ShockDamageFXS'))]
     monkeypatch.setattr(E, 'walk', lambda raw, *sigs: fo4)
-    monkeypatch.setattr(E, 'export_records', lambda folder, sig: (export or {'EFSH': EXPORT}).get(sig, []))
+    records = lambda folder, sig: (export or {'EFSH': EXPORT}).get(sig, [])
+    monkeypatch.setattr(E, 'export_records', records)
+    monkeypatch.setattr(export_index, 'export_records', records)
     return E.EffectShaders(SimpleNamespace(fo4=b'', counts=Counter(), export_dir='x'), table)
 
 
