@@ -21,8 +21,10 @@ blocks 1.0. Everything else found on the way is an ordinary issue. Both
 playthroughs and their blockers carry the GitHub milestone
 [`1.0`](https://github.com/ThyMrMan/fo3fnv-in-fo4/milestone/1).
 
-Not part of 1.0: the add-on packs and mods beyond loading cleanly, every
-ending, every faction route, and anything in [after 1.0](#after).
+One ending per game is enough. Not part of 1.0: the add-on packs (Gun
+Runners' Arsenal, the courier packs) and converted mods, which are tested
+separately; the other endings and faction routes; and anything in
+[after 1.0](#after).
 
 ## <a id="public-release"></a>The public release, before 1.0
 
