@@ -746,8 +746,8 @@ items would wear twice and two repair systems would write one value. With
   do nothing.
 - Cleanroom UI's `Track`/`TrackRepair` take nothing then, so its CND rows,
   REPAIR hint, repair lists and CND bar stay off too, including the calls
-  `F3NV_ConditionSource.Register()` makes from `OnQuestInit` (Cleanroom UI's
-  `docs/swf_framework.md#compat-ecc`).
+  `F3NV_ConditionSource.Register()` makes from `OnQuestInit` (see the
+  "compat-ecc" section of Cleanroom UI's own framework document).
 - The script commands `GetWeaponHealthPerc`, `SetWeaponHealthPerc`,
   `ModWeaponHealthPerc` and `AddItemHealthPercent` still run. They read and
   write the same engine health ECC uses, so authored effects such as Miss
