@@ -26,6 +26,9 @@ DELETED, DISABLED = 0x20, 0x800
 PLACED = frozenset({'REFR', 'ACHR', 'ACRE', 'PGRE', 'PMIS', 'PBEA', 'PFLA', 'PCBE'})
 #: Environment variable naming asset overlay folders (os.pathsep-separated), searched before every export.
 OVERLAY_ENV = 'F3NV_OVERLAYS'
+#: Export type -> the end of each field name holding FO3/FNV script text (stage, terminal item, package, perk entry).
+SCRIPT_FIELDS = {'SCPT': ('SCTX',), 'INFO': ('ResultScript', 'ResultScriptEnd'), 'QUST': ('ResultScript',),
+                 'PACK': ('.Script',), 'TERM': ('.Script',), 'PERK': ('.ScriptText',)}
 
 
 @functools.cache
@@ -160,6 +163,12 @@ def export_records(export_dir, sig: str) -> tuple:
     if export_masters(folder):
         return _layered(folder, sig)
     return _parsed(str(Path(folder) / f'{sig}.txt'))
+
+
+def script_texts(export_dir) -> list:
+    """Every script text (SCRIPT_FIELDS) in `export_dir`, its masters' too."""
+    return [text for sig, ends in SCRIPT_FIELDS.items() for rec in export_records(export_dir, sig)
+            for key, text in rec.items() if key.endswith(ends)]
 
 
 def setting(export_dir, name: str, default):

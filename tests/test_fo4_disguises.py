@@ -20,10 +20,13 @@ from script_convert.target import STANDINGS_PROPERTY
 from tes5_import.base.tes5_reader import subrecords
 
 
-def _writer(written: list) -> SimpleNamespace:
-    """A plugin writer stub keeping (signature, record) in `written`."""
-    return SimpleNamespace(derive_formid=lambda site, key: 0x01000000 + len(str(key)),
-                           add_record=lambda sig, rec: written.append((sig, rec)))
+def _writer(written: list, keys: 'list | None' = None) -> SimpleNamespace:
+    """A plugin writer stub keeping (signature, record) in `written`, (key, legacy) asked for in `keys`."""
+    def derive(site, key, legacy=None):
+        """An id of `legacy`, else `key`, as the ledger hashes it."""
+        (keys if keys is not None else []).append((key, legacy))
+        return 0x01000000 + len(str(legacy or key))
+    return SimpleNamespace(derive_formid=derive, add_record=lambda sig, rec: written.append((sig, rec)))
 
 
 def test_an_outfit_copy_carries_fnv_s_own_script_after_its_editor_id():
@@ -79,13 +82,20 @@ def test_quest_scope_follows_what_actors_and_containers_carry():
     assert scope._held({0x2}) == set()
 
 
-def _effects(builder) -> SE.ScriptEffects:
-    """ScriptEffects over FNV's disguise pulse (DisguiseFactionPulseActorEffect) and a non-script effect."""
+#: FNV's own cast of the pulse, and the caster's cast its comment keeps (DisguiseFactionQuestScript).
+QUEST_SCRIPT = ';DisguiseFactionPulseCasterREF.Cast DisguiseFactionPulseActorEffect Player\r\n' \
+               '\tPlayer.CIOS DisguiseFactionPulseActorEffect\r\n'
+
+
+def _effects(builder, texts: tuple = (QUEST_SCRIPT,)) -> SE.ScriptEffects:
+    """ScriptEffects over FNV's disguise pulse (DisguiseFactionPulseActorEffect; its effect allows Self, Touch and
+    Target, FNV flags 0x70) and a non-script effect, cast by script `texts`."""
     fx = SE.ScriptEffects.__new__(SE.ScriptEffects)
     fx.builder, fx.made, fx.made_effects, fx.families, fx.stand_in_families = builder, {}, {}, {}, None
+    fx.self_cast = SE.self_cast_spells(texts)
     fx.templates = ({b'DATA': bytes(152), b'ETYP': b'\x44\x3f\x01\x00'}, {b'ETYP': b'\x44\x3f\x01\x00'})
     fx.effects = {'DisguiseFactionPulseEffect': {'EditorID': 'DisguiseFactionPulseEffect', 'FormID': '001411A2',
-                                                 'DATA.Flags': '7', 'DATA.AssocItem': '001411A4', 'FULL': 'Pulse'}}
+                                                 'DATA.Flags': '119', 'DATA.AssocItem': '001411A4', 'FULL': 'Pulse'}}
     pulse = {'EditorID': 'DisguiseFactionPulseActorEffect', 'FormID': '001413D1', 'FULL': 'Disguise Faction Pulse',
              'SPIT.Type': '0', 'SPIT.Flags': '96', 'EffectCount': '1', 'Effect[0].EFID': 'DisguiseFactionPulseEffect',
              'Effect[0].Magnitude': '1', 'Effect[0].Area': '25', 'Effect[0].Duration': '5', 'Effect[0].Type': 'Touch',
@@ -96,27 +106,61 @@ def _effects(builder) -> SE.ScriptEffects:
     return fx
 
 
-def test_the_disguise_pulse_becomes_a_fire_and_forget_touch_script_spell():
-    """FNV's pulse (Touch, area 25, 5 s, scripted) takes vanilla BloodyMessNearbySpell's shape: SPIT fire and forget,
-    Touch; one Script effect carrying the converted script; FNV's magnitude, area, duration and flags."""
-    written = []
+def _pulse(texts: tuple = (QUEST_SCRIPT,), area: str = '25') -> tuple:
+    """(effects, records written, derive_formid (key, legacy) asks) after converting the pulse of `area`, cast by
+    `texts`."""
+    written, keys = [], []
     scripts = SimpleNamespace(name=lambda scpt: 'FALLOUTNV_DisguiseFactionPulseScript', vmad=lambda scpt: b'vmad')
-    builder = SimpleNamespace(counts=collections.Counter(), writer=_writer(written), scripts=scripts,
+    builder = SimpleNamespace(counts=collections.Counter(), writer=_writer(written, keys), scripts=scripts,
                               fnv_id=lambda fid: 0x02000000 | int(fid, 16))
-    fx = _effects(builder)
+    fx = _effects(builder, texts)
+    fx.spells['disguisefactionpulseactoreffect']['Effect[0].Area'] = area
     assert fx.spell('DisguiseFactionPulseActorEffect') == 0x021413D1 == fx.spell('disguisefactionpulseactoreffect')
+    return fx, written, keys
+
+
+def _deliveries(written: list) -> tuple:
+    """(effect's, spell's) FO4 delivery of the pulse's records written."""
+    (_, _), (_, mgef), (_, spel) = written
+    return (struct.unpack_from('<I', dict(subrecords(mgef[24:]))[b'DATA'], SE.CAST_AT + 4)[0],
+            struct.unpack_from('<IIIfII', dict(subrecords(spel[24:]))[b'SPIT'])[5])
+
+
+def test_the_disguise_pulse_fnv_casts_on_self_is_a_self_script_spell():
+    """FNV's pulse (Touch, area 25, 5 s, scripted; `Player.CIOS`) is fire and forget, Self, its area around the
+    player; one Script effect carrying the converted script; FNV's magnitude, area, duration and flags; the effect
+    keeps its Touch key's id.
+    See: docs/fork/fo4_pipeline.md#cast-on-self
+    """
+    fx, written, keys = _pulse()
     (_, kywd), (_, mgef), (_, spel) = written
     effect = dict(subrecords(mgef[24:]))
     assert dict(subrecords(kywd[24:]))[b'EDID'] == b'TES4FX_disguisefactionpulseeffect\0'
     assert effect[b'KWDA'] == kywd[12:16] and fx.family_named('TES4FX_DisguiseFactionPulseEffect') == fx.family(
         'DisguiseFactionPulseEffect')
     assert effect[b'VMAD'] == b'vmad' and struct.unpack_from('<I', effect[b'DATA'])[0] == 0x7
-    assert struct.unpack_from('<II', effect[b'DATA'], SE.CAST_AT) == (SE.FIRE_AND_FORGET, SE.DELIVERY['Touch'])
+    assert struct.unpack_from('<II', effect[b'DATA'], SE.CAST_AT) == (SE.FIRE_AND_FORGET, SE.DELIVERY['Self'])
     spell = dict(subrecords(spel[24:]))
     cost, flags, kind, _, cast, delivery = struct.unpack_from('<IIIfII', spell[b'SPIT'])
-    assert (cost, flags, kind, cast, delivery) == (0, SE.MANUAL_COST | 0x200000, 0, SE.FIRE_AND_FORGET, 1)
+    assert (cost, flags, kind, cast, delivery) == (0, SE.MANUAL_COST | 0x200000, 0, SE.FIRE_AND_FORGET, 0)
     assert struct.unpack('<fII', spell[b'EFIT']) == (1.0, 25, 5)
     assert spell[b'EFID'] == mgef[12:16]
+    assert ('DisguiseFactionPulseEffect 1 0', 'DisguiseFactionPulseEffect 1 1') in keys
+
+
+def test_a_pulse_some_script_casts_with_cast_or_without_area_stays_touch():
+    """A spell also cast with Cast at a target, cast only in a comment, or of no area keeps FNV's Touch and key."""
+    assert _deliveries(_pulse((QUEST_SCRIPT, 'MyRef.Cast DisguiseFactionPulseActorEffect Player'))[1]) == (1, 1)
+    assert _deliveries(_pulse(('; Player.CIOS DisguiseFactionPulseActorEffect',))[1]) == (1, 1)
+    _, written, keys = _pulse(area='0')
+    assert _deliveries(written) == (1, 1) and ('DisguiseFactionPulseEffect 1 1', None) in keys
+
+
+def test_self_cast_spells_are_those_every_cast_names_with_cios():
+    """CIOS / CastImmediateOnSelf only; not Cast, a comment, or a word ending in Cast."""
+    texts = ('player.cios A\r\nCastImmediateOnSelf B ; Cast C\r\n', 'X.CIOS C\nRef.Cast D Player\nCIOS D',
+             'set PulseCast E to 1\nCIOS E')
+    assert SE.self_cast_spells(texts) == {'a', 'b', 'c', 'e'}
 
 
 def test_a_spell_with_another_effect_converts_as_a_consumables_unless_an_ability():

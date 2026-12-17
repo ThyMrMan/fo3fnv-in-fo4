@@ -18,7 +18,7 @@ import math
 import re
 from pathlib import Path
 
-from fo4_import.pipeline.export_index import export_records
+from fo4_import.pipeline.export_index import export_records, script_texts
 from tes5_import.base.tes5_reader import first_sub, walk
 
 TABLE = Path(__file__).resolve().parents[1] / 'data' / 'effect_shaders.json'
@@ -64,13 +64,6 @@ def stealth_shaders(texts, hiding: set) -> set:
         if any(spell.lower() in hiding for spell in SPELL_CHANGED.findall(branch)):
             out.update(name.lower() for name in PLAYED.findall(branch))
     return out
-
-
-def script_texts(export_dir) -> list:
-    """Export `export_dir`'s script texts: SCPT, INFO result, PACK event."""
-    texts = [rec.get('SCTX', '') for rec in export_records(export_dir, 'SCPT')]
-    texts += [rec.get('ResultScript', '') for rec in export_records(export_dir, 'INFO')]
-    return texts + [v for rec in export_records(export_dir, 'PACK') for k, v in rec.items() if k.endswith('.Script')]
 
 
 def texture(rec: dict, tag: str) -> str:
