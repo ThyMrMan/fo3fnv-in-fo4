@@ -1,0 +1,65 @@
+# D27 (fo4_found_differences.md, issue 28): scripted spawns come. An ActorBase property on an activator, door or
+# container script was filled before the build made its actors and stayed None (35 properties: FO3 5, FNV 17, DLC
+# 13), so PlaceAtMe placed nothing ("Cannot place a None object", 53 in one run for the radroaches). Fixed in
+# 5d5f614b: the built Fallout3.esm fills CG04RadroachSpawn on ACTI 064919 and MQ05EnclaveWaveLower/Upper on ACTI
+# 06AA2A (VMAD read, checked). Each case checks the spawns attack the player and that the spawning script logged no
+# Papyrus error.
+#
+# CG04's escape radroaches: CG04RadroachSpawnerSCRIPT (SCPT 06490B) on CG04RadroachSpawner triggers; a guard's script
+# activates one and 1..4 CG04RadroachSpawn (CREA 06490C) appear at its linked markers and attack the activator. The
+# trigger REFR 064918 (persistent, CELL 024511 Vault101b, linked ref 06491A) is activated here with the player as the
+# activator, after its GameMode has read its markers. The caps are reset first: the global CG04SpawnCount (total,
+# CG04SpawnMaxTotal 30) and CG04's countCellB (CG04SpawnMax 5) still count the save's own escape, whose spawns may
+# never have come.
+case cg04_radroaches
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+run coc FNV_Vault101b
+wait 2
+ready 120
+settle 5
+run set FNV_CG04SpawnCount to 0
+run setpqv FNV_CG04 countCellB 0
+check expect player.IsInCombat == 0 | D27 control: nothing fights the player in Vault101b before the spawn
+check errors 1 FALLOUT3_CG04RadroachSpawner | D27 control: the spawner logged no error before it is activated
+run {Fallout3.esm:064918}.activate player
+check until 10 GetGlobalValue FNV_CG04SpawnCount >= 1 | D27 control: the spawner rolled and counted its radroaches
+check until 30 player.IsInCombat == 1 | D27 CG04: the spawned radroaches attack the player
+check errors 3 FALLOUT3_CG04RadroachSpawner | D27 CG04: the spawner placed its radroaches with no Papyrus error
+end
+
+# MQ05's Enclave waves: MQ05ldEnclaveWaveSCRIPT (SCPT 06AA1E) on MQ05LDwaveTrig (ACTI 06AA2A). OnTriggerEnter player
+# sets its flag; its next GameMode places 2 MQ05EnclaveWaveLower (NPC_) at MQ05LDWaveSpawnMarker, then a lower or upper
+# soldier for each one killed, for 45 s. The trigger REFR 06B95E (MQ05LDwaveTrigREF, CELL 06A8FF TaftTunnel02) is not
+# persistent, so the case enters its cell before naming it; the script reads no quest stage.
+# Not checked: the replacement waves (they need the dead soldiers' own scripts to count bodies).
+case mq05_enclave_wave
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+run coc FNV_TaftTunnel02
+wait 2
+ready 120
+settle 5
+check expect player.IsInCombat == 0 | D27 control: nothing fights the player in Taft Tunnel before the trigger
+run player.moveto {Fallout3.esm:06B95E}
+wait 2
+walk 30 {Fallout3.esm:06B95E}
+check until 30 player.IsInCombat == 1 | D27 MQ05: the first Enclave wave comes and fights the player
+check errors 3 FALLOUT3_MQ05ldEnclaveWave | D27 MQ05: the wave trigger placed its soldiers with no Papyrus error
+end

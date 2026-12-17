@@ -1,0 +1,45 @@
+# D27 (fo4_found_differences.md, issue 28), FNV: scripts that count spawned or placed creatures by their base
+# (GetDeadCount) run with every property filled and log no error.
+
+# VMS07 (QUST 0E6A83, Start Game Enabled) runs VMS07QuestScript every 5 s: once V03MotorRunner, 1ECookCook,
+# 1EFiendViolet and 1EDriverNephi are all dead it sets the global VStoryEventFiends (132F3E, built
+# FNV_VStoryEventFiends) to 1. Their refs: V03MotorRunnerREF 0EF3AD (Vault 3), FiendVioletRef 0F570B,
+# FiendDriverNephiRef 0F570A and FiendCookCookRef 0F5704 (persistent, in the exterior). Each is brought to the player
+# and killed there.
+case vms07_fiends
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect GetGlobalValue FNV_VStoryEventFiends == 0 | D27 fiends control: the fiends' story event is not set yet
+check errors 1 FALLOUTNV_VMS07 | D27 fiends control: VMS07's script logged nothing before
+run {FalloutNV.esm:0EF3AD}.moveto player
+run {FalloutNV.esm:0F570B}.moveto player
+run {FalloutNV.esm:0F570A}.moveto player
+run {FalloutNV.esm:0F5704}.moveto player
+wait 3
+run {FalloutNV.esm:0EF3AD}.kill
+run {FalloutNV.esm:0F570B}.kill
+run {FalloutNV.esm:0F570A}.kill
+run {FalloutNV.esm:0F5704}.kill
+check until 10 {FalloutNV.esm:0F5704}.GetDead == 1 | D27 fiends control: the four fiends died
+check until 30 GetGlobalValue FNV_VStoryEventFiends == 1 | D27 fiends: VMS07 counted the four dead fiend bosses
+check errors 3 FALLOUTNV_VMS07 | D27 fiends: VMS07's script logged no error
+end
+
+# Nellis: NellisGeneratorDoorScript (SCPT 104181) on the generator doors (REFR 104158, the utility door, and 101A48 in
+# CELL 101A46, built FNV_NellisGenerator) counts dead NellisAntWorkerExplosive and NellisAntSoldierExplosive in
+# OnActivate. With no ant dead the count fails and nothing changes; the case checks only that the activation logs no
+# error (every property filled).
+case nellis_ants
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc FNV_NellisGenerator
+settle 10
+check errors 1 FALLOUTNV_NellisGeneratorDoor | D27 ants control: the door script logged nothing before
+run {FalloutNV.esm:104158}.activate player
+wait 3
+check errors 3 FALLOUTNV_NellisGeneratorDoor | D27 ants: the generator door's dead-ant count logged no error
+end

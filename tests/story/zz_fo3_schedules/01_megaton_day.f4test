@@ -1,0 +1,75 @@
+# D44 (fo4_found_differences.md, issue 45): scheduled people reach their places from another cell, with Broken Steel
+# loaded (its stopquest below fails with `no form` when it is not). Broken Steel used to drop every navmesh link
+# leaving the cells it edits (4,932). The player sits in Megaton's common house (CELL 004357, chair 01586F, as in
+# zz_fo3_society/02_off_limits) and waits; nobody is watched, so only FO4's offscreen movement can bring them.
+# Fallout3.esm packages, no conditions (built Fallout3.esm: same ids, PSDT hour and minutes as below):
+# - Billy Creel (ACHR 003B5A BillyCreelRef, home CELL 003A33 MegatonBillyCreelsHouse):
+#   MegBillyCreelDrinkNukaMoriartys13x4 (003FF0) 13:00 for 4 h, Eat at MegMoriartysBillysChairRef (003B6C) in
+#   CELL 003A35 MegatonMoriartysSaloon; MegBillyCreelBedtimeStory21x3 (003FF7) 21:00 for 3 h at
+#   MegBillyBedtimeStoryChairRef (003FE4, his house); MegBillyCreelSleepPackage3x4 (003FF9) 3:00 for 4 h at
+#   MegBillyaHouseBillyBedRef (003CBF, his house).
+# - Walter (ACHR 003B59 WalterRef, home CELL 003A34 MegatonWaterProcessingPlant):
+#   MegWalterDrinkMoriartys22x4 (003FFA) 22:00 for 4 h, Eat at the same saloon chair 003B6C;
+#   MegWalterSleep2x4 (004004) 2:00 for 4 h at MegWalterBedRef (003DE3, the plant).
+# Each check sits 1.5 h into a package: 14:30, 23:30, 5:30. The wait menu's hours come from its own movie
+# (SleepWaitMenu.swf: ModifyHours clamps to 0..24, BGSCodeObj.Accept starts the wait), checked by GameHour after.
+# GetDistance lines are diagnostics (`unmet ... < -9999` prints the value and fails nothing).
+case megaton_day
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+run coc FNV_MegatonCommonHouse
+wait 2
+ready 120
+walk 30 {Fallout3.esm:01586F} 100
+activate {Fallout3.esm:01586F}
+check until 10 player.GetSitting == 3 | D44 control: the player sits in the common house's chair
+run set gamehour to 10.5
+press T
+check menu 5 SleepWaitMenu | D44 control: the wait menu opens at 10:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D44 control: the wait menu's hours cleared at 10:30
+check invoke 10 SleepWaitMenu ModifyHours 4 | D44 control: the wait menu set to 4 hours
+check call 10 SleepWaitMenu Accept | D44 control: the 4-hour wait starts
+check closed 180 SleepWaitMenu | D44 control: the 4-hour wait ends
+check expect GetGlobalValue GameHour >= 14.4 | D44 control: the wait reached 14:30
+check expect GetGlobalValue GameHour < 14.6 | D44 control: the wait stopped at 14:30
+check expect {Fallout3.esm:003B5A}.GetInCell {Fallout3.esm:003A35} == 1 | D44 14:30 Billy Creel is at Moriarty's Saloon
+unmet expect {Fallout3.esm:003B5A}.GetDistance {Fallout3.esm:003B6C} < -9999 | diagnostic: D44 14:30 Billy Creel's distance to his saloon chair
+unmet expect {Fallout3.esm:003B5A}.GetIsCurrentPackage {Fallout3.esm:003FF0} < -9999 | diagnostic: D44 14:30 Billy Creel runs MegBillyCreelDrinkNukaMoriartys13x4 (1)
+unless player.GetSitting == 3 | activate {Fallout3.esm:01586F}
+check until 10 player.GetSitting == 3 | D44 control: the player still sits at 14:30
+press T
+check menu 5 SleepWaitMenu | D44 control: the wait menu opens at 14:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D44 control: the wait menu's hours cleared at 14:30
+check invoke 10 SleepWaitMenu ModifyHours 9 | D44 control: the wait menu set to 9 hours
+check call 10 SleepWaitMenu Accept | D44 control: the 9-hour wait starts
+check closed 180 SleepWaitMenu | D44 control: the 9-hour wait ends
+check expect GetGlobalValue GameHour >= 23.4 | D44 control: the wait reached 23:30
+check expect GetGlobalValue GameHour < 23.6 | D44 control: the wait stopped at 23:30
+check expect {Fallout3.esm:003B59}.GetInCell {Fallout3.esm:003A35} == 1 | D44 23:30 Walter is at Moriarty's Saloon
+unmet expect {Fallout3.esm:003B59}.GetDistance {Fallout3.esm:003B6C} < -9999 | diagnostic: D44 23:30 Walter's distance to his saloon chair
+unmet expect {Fallout3.esm:003B59}.GetIsCurrentPackage {Fallout3.esm:003FFA} < -9999 | diagnostic: D44 23:30 Walter runs MegWalterDrinkMoriartys22x4 (1)
+check expect {Fallout3.esm:003B5A}.GetInCell {Fallout3.esm:003A33} == 1 | D44 23:30 Billy Creel is home for the bedtime story
+unmet expect {Fallout3.esm:003B5A}.GetDistance {Fallout3.esm:003FE4} < -9999 | diagnostic: D44 23:30 Billy Creel's distance to the bedtime-story chair
+unless player.GetSitting == 3 | activate {Fallout3.esm:01586F}
+check until 10 player.GetSitting == 3 | D44 control: the player still sits at 23:30
+press T
+check menu 5 SleepWaitMenu | D44 control: the wait menu opens at 23:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D44 control: the wait menu's hours cleared at 23:30
+check invoke 10 SleepWaitMenu ModifyHours 6 | D44 control: the wait menu set to 6 hours
+check call 10 SleepWaitMenu Accept | D44 control: the 6-hour wait starts
+check closed 180 SleepWaitMenu | D44 control: the 6-hour wait ends
+check expect GetGlobalValue GameHour >= 5.4 | D44 control: the wait reached 5:30
+check expect GetGlobalValue GameHour < 5.6 | D44 control: the wait stopped at 5:30
+check expect {Fallout3.esm:003B59}.GetInCell {Fallout3.esm:003A34} == 1 | D44 5:30 Walter is home asleep in the water processing plant
+unmet expect {Fallout3.esm:003B59}.GetDistance {Fallout3.esm:003DE3} < -9999 | diagnostic: D44 5:30 Walter's distance to his bed
+check expect {Fallout3.esm:003B5A}.GetInCell {Fallout3.esm:003A33} == 1 | D44 5:30 Billy Creel is home asleep
+unmet expect {Fallout3.esm:003B5A}.GetDistance {Fallout3.esm:003CBF} < -9999 | diagnostic: D44 5:30 Billy Creel's distance to his bed
+end
