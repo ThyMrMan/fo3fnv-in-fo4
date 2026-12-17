@@ -101,3 +101,44 @@ press T
 wait 3
 check closed 1 SleepWaitMenu | D50 Can't Wait: the Republic of Dave's Capitol refuses the wait menu
 end
+
+# D50 owned cells, diagnostics only (`unmet ... < -9999` prints each value and fails nothing). Andale's basement
+# (owner faction with Track Crime) reads IsTrespassing 0; Mister Burke's house (NPC owner) reads 1. Two Megaton
+# interiors owned by a faction, neither Public, Hand Changed nor Off Limits, no required rank (XRNK), split them:
+# - Billy Creel's House, CELL 003A33, owner MegatonBillyCreelFaction (0428CB), no Track Crime (FACT DATA Flags2 0);
+#   members Billy Creel (ref 003B5A) and Maggie (ref 003B5C).
+# - The Armory, CELL 003A2B, owner MegatonArmoryFaction (044CCB), Track Crime (Flags2 1); member Deputy Steel (ref 044CCC).
+# 1 in the house and 0 in the Armory ties the fault to Track Crime (FO4 flag 0x40); 0 in both ties it to faction
+# ownership in this save (the friend map a save load fills); 1 in both puts it on Andale's faction alone.
+# FO4 has no console read for a faction's Track Crime flag, so it is taken from the export, as above.
+# Detection stays off: IsTrespassing does not need it (Burke's house reads 1 with it off), and no owner can fight.
+case owned_cells
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+detection off
+run coc FNV_MegatonBillyCreelsHouse
+wait 2
+ready 120
+wait 3
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 the player's IsTrespassing in Billy Creel's house (faction owner, no Track Crime)
+unmet expect player.GetFactionRank {Fallout3.esm:0428CB} < -9999 | diagnostic: D50 the player's rank in MegatonBillyCreelFaction (0 or more: a member, so no trespass)
+unmet expect {Fallout3.esm:003B5A}.GetInFaction {Fallout3.esm:0428CB} < -9999 | diagnostic: D50 Billy Creel is in MegatonBillyCreelFaction (1 expected)
+unmet expect {Fallout3.esm:003B5A}.GetRelationshipRank player < -9999 | diagnostic: D50 Billy Creel's relationship rank to the player (1 or more: a friend, so no trespass)
+unmet expect {Fallout3.esm:003B5C}.GetRelationshipRank player < -9999 | diagnostic: D50 Maggie's relationship rank to the player (1 or more: a friend, so no trespass)
+run coc FNV_MegatonTheArmory
+wait 2
+ready 120
+wait 3
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 the player's IsTrespassing in the Armory (faction owner, Track Crime)
+unmet expect player.GetFactionRank {Fallout3.esm:044CCB} < -9999 | diagnostic: D50 the player's rank in MegatonArmoryFaction (0 or more: a member, so no trespass)
+unmet expect {Fallout3.esm:044CCC}.GetInFaction {Fallout3.esm:044CCB} < -9999 | diagnostic: D50 Deputy Steel is in MegatonArmoryFaction (1 expected)
+unmet expect {Fallout3.esm:044CCC}.GetRelationshipRank player < -9999 | diagnostic: D50 Deputy Steel's relationship rank to the player (1 or more: a friend, so no trespass)
+end
