@@ -394,7 +394,7 @@ def swung() -> None:
 
 
 def shoot(bridge: Bridge, rest: str, front, hits_on, boxes=lambda: False) -> None:
-    """`[hits] <ref> [weapon]`: attack, down the sights, from SHOOT_FROM.
+    """`[hits] <ref> [weapon] [from <units>]`: attack down the sights.
     See: docs/fork/fo4_story_tests.md#goodsprings
     """
     attack(bridge, rest, (front, hits_on, boxes), (SHOOT_FROM, CLOSEST_SHOT, sighted_shot))
@@ -425,14 +425,22 @@ def ready_weapon(bridge: Bridge, front, boxes, settle: bool) -> str:
     return T.send(bridge, 'player.IsWeaponOut').strip()
 
 
+def stand_off(words: list) -> tuple:
+    """(`words` without a trailing `from <units>`, those units or None)."""
+    if len(words) > 2 and words[-2] == 'from':
+        return words[:-2], float(words[-1])
+    return words, None
+
+
 def attack(bridge: Bridge, rest: str, hooks: tuple, how: tuple) -> None:
-    """`[hits] <ref> [weapon]`, `hooks` = (front, hits_on, boxes), `how` = (first reach, closest reach, one attack):
-    the player walks within reach of the ref (or, blocked, stays), then each time readies (ready_weapon), aims and
-    attacks SHOT_GAP seconds apart until `hits_on(ref)` (its traced hits) grows by `hits` (default 1), a third
-    nearer (to the closest reach) after each miss, aiming at RISES of its height in turn; fails after MOST_SHOTS a
-    hit, as the original game's driver does."""
+    """`[hits] <ref> [weapon] [from <units>]`, `hooks` = (front, hits_on, boxes), `how` = (first reach, closest
+    reach, one attack): the player walks within reach of the ref (or, blocked, stays), then each time readies, aims
+    and attacks SHOT_GAP s apart until `hits_on(ref)` (its traced hits) grows by `hits` (default 1), a third nearer
+    (to the closest reach; both are `from`'s units when given) after each miss, aiming at RISES of its height in
+    turn; fails after MOST_SHOTS a hit."""
     (front, hits_on, boxes), (near, closest, strike) = hooks, how
-    words = rest.split()
+    words, held = stand_off(rest.split())
+    near, closest = (held, held) if held else (near, closest)
     hits = int(words.pop(0)) if len(words[0]) < 8 and words[0].isdigit() else 1
     target, start, free = words[0], hits_on(words[0]), True
     for shot in range(hits * MOST_SHOTS):

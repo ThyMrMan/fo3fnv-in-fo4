@@ -1,0 +1,79 @@
+# D22 (fo4_found_differences.md, issue #24): an explosion falls off from its center, 1 - (d / R)^2 with no inner
+# radius (fallout_explosives.md#explosion-damage), and knocks down by FNV's own flag bits. Every explosion copy writes
+# inner radius 0 and FNV's flags (fo4_pipeline.md#explosion-falloff). The Grenade Rifle (0FF576: 2 damage, Explosives;
+# its 40mm Grenade 07EA26) fires a projectile whose explosion is 40mmGrenadeExplosion (07EA31; both built copies
+# FNV_40mmGrenadeExplosion: damage 100, inner 0, outer 750, flags 0x49 = Knock Down By Formula).
+# Doc Mitchell (104C0F, whose script traces his hits) is shot from 400 units; Trudy (104C6D) stands 375 units (half
+# the radius) to his side on QASmoke's open floor (story tests #damage-cases). Both have 120 health, nothing worn,
+# Aggression 0 and SpeedMult 0 (not restrained, which might hold a knockdown).
+# Expected (Explosives 100: skill term 1.0; DT 0):
+#   Doc, at the blast: 2 + 100 x (1 - (d / 750)^2) with d under about 60 = 101.4 to 102, so 18 to 19 left.
+#   Trudy, at 375: 100 x (1 - 0.25) = 75, so 45 left (39 to 51 allowed for where the grenade bursts on Doc).
+#   Before the fix the copy kept the stand-in's inner radius scaled up (ExplosionBroadsiderBase: 50 of 100, so 375
+#   of 750): Trudy, inside it, would have taken the full 100 (20 left).
+#   Knockdown: the formula knocks down when the hit is over 75 % of base Health (Fallout4.exe uses FNV's formula with
+#   Agility 50: fallout_injury.md#fallout-4): about 100 against 0.75 x 120 = 90, and Doc lives, so he goes down.
+# GetKnockedState is read after `shoot`'s 3 s wait; a knockdown already over by then reads 0 (unverified timing).
+case explosion_falloff
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 100000
+run player.restoreav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run player.setav TES4Explosives 100
+run player.setav TES4CritChance 0
+run player.setav Luck 0
+run player.removeitem {FalloutNV.esm:0FF576} 99
+run player.additem {FalloutNV.esm:0FF576} 1
+run player.additem {FalloutNV.esm:07EA26} 20
+run player.equipitem {FalloutNV.esm:0FF576}
+run {FalloutNV.esm:104C0F}.moveto player
+run {FalloutNV.esm:104C6D}.moveto player
+wait 3
+run {FalloutNV.esm:104C0F}.setav SpeedMult 0
+run {FalloutNV.esm:104C6D}.setav SpeedMult 0
+run {FalloutNV.esm:104C0F}.removeallitems
+run {FalloutNV.esm:104C6D}.removeallitems
+run {FalloutNV.esm:104C0F}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+run {FalloutNV.esm:104C6D}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+run {FalloutNV.esm:104C0F}.setav HealRate 0
+run {FalloutNV.esm:104C6D}.setav HealRate 0
+run {FalloutNV.esm:104C0F}.setav HealRateMult 0
+run {FalloutNV.esm:104C6D}.setav HealRateMult 0
+run {FalloutNV.esm:104C0F}.setav health 120
+run {FalloutNV.esm:104C6D}.setav health 120
+run {FalloutNV.esm:104C0F}.restoreav health 120
+run {FalloutNV.esm:104C6D}.restoreav health 120
+run {FalloutNV.esm:104C0F}.setpos x -2664
+run {FalloutNV.esm:104C0F}.setpos y -1602
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:104C0F}
+wait 2
+run {FalloutNV.esm:104C0F}.setpos x -2627
+run {FalloutNV.esm:104C0F}.setpos y -2000
+run {FalloutNV.esm:104C0F}.setpos z 8
+run {FalloutNV.esm:104C6D}.setpos x -2254
+run {FalloutNV.esm:104C6D}.setpos y -1965
+run {FalloutNV.esm:104C6D}.setpos z 8
+wait 2
+check expect {FalloutNV.esm:104C0F}.GetAV DamageResist == 0 | D22 control: Doc wears no DT
+check expect {FalloutNV.esm:104C6D}.GetAV DamageResist == 0 | D22 control: Trudy wears no DT
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 120 | D22 control: Doc at full health
+check expect {FalloutNV.esm:104C6D}.GetAV Health >= 120 | D22 control: Trudy at full health
+check expect {FalloutNV.esm:104C6D}.GetDistance {FalloutNV.esm:104C0F} > 355 | D22 control: Trudy about half the radius (375) from Doc
+check expect {FalloutNV.esm:104C6D}.GetDistance {FalloutNV.esm:104C0F} < 395 | D22 control: and no farther
+check expect {FalloutNV.esm:104C0F}.GetDistance player < 450 | D22 control: the player about 400 from Doc
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:0FF576} from 450 | D22 control: a 40mm grenade bursts on Doc
+unmet expect {FalloutNV.esm:104C0F}.GetKnockedState < -9999 | diagnostic: D22 Doc's knocked state after the blast (above 0 expected)
+check until 5 {FalloutNV.esm:104C0F}.GetKnockedState > 0 | D22 a blast over 75 % of Doc's base health knocks him down (by formula)
+unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D22 Doc's health after the blast (18 to 19 expected)
+unmet expect {FalloutNV.esm:104C6D}.GetAV Health < -9999 | diagnostic: D22 Trudy's health after the blast (45 expected)
+unmet expect {FalloutNV.esm:104C6D}.GetDistance {FalloutNV.esm:104C0F} < -9999 | diagnostic: D22 Trudy's distance from Doc after the blast
+check expect {FalloutNV.esm:104C0F}.GetAV Health <= 25 | D22 the blast's center takes its full 100
+check expect {FalloutNV.esm:104C6D}.GetAV Health >= 39 | D22 half the radius takes 75, less than the center (the old inner radius: 100)
+check expect {FalloutNV.esm:104C6D}.GetAV Health <= 51 | D22 half the radius still takes 75, not less
+end
