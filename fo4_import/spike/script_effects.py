@@ -5,8 +5,8 @@ is a script. It becomes an FO4 Script-archetype effect carrying that script's
 conversion (attach.ObjectScripts.vmad), on the DATA of Fallout4.esm's scripted
 area effect (TEMPLATES) with FNV's flags (FLAGS), cast and delivered as the
 spell uses it: an ability is a constant effect, any other spell fire and
-forget, delivered at the effect's range (Self for one FNV casts on its caster:
-_cast_on_self). The spell keeps FNV's FormID, name,
+forget, delivered at the effect's range (one FNV casts on its caster around
+it is a cloak: _cast_on_self, _cloak). The spell keeps FNV's FormID, name,
 type, magnitudes, areas and durations. A spell with any other effect, an
 effect condition or a script that did not convert is left out, counted.
 Every copy of one FNV effect carries its family keyword (`TES4FX_<effect>`),
@@ -30,8 +30,8 @@ from script_convert.constants import mgef_family_keyword_name
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
-#: Fallout4.esm's scripted area effect and its spell: the DATA of every script effect, the ETYP of every spell.
-TEMPLATES = ('BloodyMessNearbyEffect', 'BloodyMessNearbySpell')
+#: Fallout4.esm's DATA of every script effect, ETYP of every spell, and DATA of every cloak (DetectLifeSpell's).
+TEMPLATES = ('BloodyMessNearbyEffect', 'BloodyMessNearbySpell', 'DetectLifeChem')
 #: FNV MGEF flag bit -> FO4's (xEdit layouts); FNV's others (allowed ranges, use skill) have no FO4 bit.
 FLAGS = {0: 0, 1: 1, 2: 2, 7: 9, 8: 10, 9: 11, 10: 12, 12: 14, 24: 26, 27: 27, 28: 28}
 #: FNV SPIT flag -> FO4's: area effect ignores LOS, disable absorb/reflect. FO4's Manual Cost Calc (cost 0).
@@ -47,8 +47,12 @@ COMMENT = re.compile(r';[^\r\n]*')
 SELF_ALLOWED = 0x10
 #: FNV spell types Ability and Addiction (constant while held, never cast as a consumable's); FO4 casting types.
 ABILITY, ADDICTION, CONSTANT, FIRE_AND_FORGET = 4, 10, 0, 1
-#: FO4 MGEF DATA offset of the flags (casting type and delivery: consumable_effects.CAST_AT).
-FLAGS_AT = 0x00
+#: FO4 MGEF DATA offsets of the flags and the associated item (casting type and delivery: CAST_AT).
+FLAGS_AT, ASSOC_AT = 0x00, 0x08
+#: FO4 casting type and SPIT flags of a cloak's inner spell (Fallout4.esm's DetectLifeCloakChemSpell's).
+CONCENTRATION, CLOAKED_SPELL_FLAGS = 2, 0x380000
+#: derive_formid site of a cloak's effect and inner spell (key: FNV spell EditorID, `effect` / `spell`).
+CLOAK_SITE = 'FNV cloak'
 #: derive_formid site of an effect (key: FNV EditorID, casting type, delivery).
 SITE = 'FNV script effect'
 #: derive_formid site of an effect's family keyword (key: FNV EditorID, lower case).
@@ -171,23 +175,39 @@ class ScriptEffects:
         if not effects or not all(self._converts(e) for e in effects):
             self.builder.counts['SPEL left out (not all unconditioned script effects)'] += 1
             return None
-        kind, ranges = _number(rec.get('SPIT.Type')), self._ranges(rec, effects)
-        cast, delivery = CONSTANT if kind == ABILITY else FIRE_AND_FORGET, ranges[0][0]
-        pairs = b''.join(effect_pair(self._effect(self.effects[e[0]], cast, *r),
-                                     float(e[1] or 0), _number(e[2]), _number(e[3])) for e, r in zip(effects, ranges))
+        kind = _number(rec.get('SPIT.Type'))
+        cast, delivery = CONSTANT if kind == ABILITY else FIRE_AND_FORGET, DELIVERY.get(effects[0][4], 0)
+        if self._cast_on_self(rec, effects):
+            pairs, delivery = self._cloak(rec, effects, cast), DELIVERY['Self']
+        else:
+            pairs = b''.join(effect_pair(self._effect(self.effects[e[0]], cast, DELIVERY.get(e[4], 0)),
+                                         float(e[1] or 0), _number(e[2]), _number(e[3])) for e in effects)
         fnv_flags = _number(rec.get('SPIT.Flags'))
         flags = MANUAL_COST | sum(fo4 for fnv, fo4 in SPELL_FLAGS.items() if fnv_flags & fnv)
         fid = self.builder.fnv_id(rec['FormID'])
         self._write_spell(fid, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), (kind, flags, cast, delivery), pairs)
         return fid
 
-    def _ranges(self, rec: dict, effects: list) -> list:
-        """(FO4 delivery, FNV range's delivery) of each of spell `rec`'s `effects`: Self for a Touch one when FNV
-        applies the spell on its caster (_cast_on_self), else FNV's."""
-        on_self = self._cast_on_self(rec, effects)
-        authored = [DELIVERY.get(e[4], 0) for e in effects]
-        written = [DELIVERY['Self'] if on_self and e[4] == 'Touch' else d for e, d in zip(effects, authored)]
-        return list(zip(written, authored))
+    def _cloak(self, rec: dict, effects: list, cast: int) -> bytes:
+        """The one effect pair of FNV spell `rec` cast on self around its caster: a cloak (DetectLifeSpell's) of the
+        widest area (as magnitude and area) and longest duration, at least 1 s, whose inner spell (concentration,
+        aimed) carries `effects` with no area, each keeping the id it had cast `cast` at FNV's range, then at Self.
+        Both new records are hashed at CLOAK_SITE.
+        See: docs/fork/fo4_pipeline.md#cast-on-self
+        """
+        edid, derive = rec['EditorID'], self.builder.writer.derive_formid
+        aimed, written = DELIVERY['Target'], lambda e: ((cast, DELIVERY.get(e[4], 0)), (cast, DELIVERY['Self']))
+        pairs = b''.join(effect_pair(self._effect(self.effects[e[0]], CONCENTRATION, aimed, written(e)),
+                                     float(e[1] or 0), 0, _number(e[3])) for e in effects)
+        inner = derive(CLOAK_SITE, f'{edid} spell')
+        self._write_spell(inner, f'FNV_{edid}_Cloaked', '',
+                          (0, MANUAL_COST | CLOAKED_SPELL_FLAGS, CONCENTRATION, aimed), pairs)
+        cloak, data = derive(CLOAK_SITE, f'{edid} effect'), bytearray(self._templates()[2][b'DATA'])
+        struct.pack_into('<I', data, ASSOC_AT, inner)
+        struct.pack_into('<II', data, CAST_AT, cast, DELIVERY['Self'])
+        self._write_effect(cloak, f'FNV_{edid}_Cloak', '', b'', bytes(data))
+        area = max(_number(e[2]) for e in effects)
+        return effect_pair(cloak, float(area), area, max(1, *(_number(e[3]) for e in effects)))
 
     def _cast_on_self(self, rec: dict, effects: list) -> bool:
         """Whether FNV applies spell `rec` around its caster: a Touch effect has an area, every Touch effect allows
@@ -201,7 +221,7 @@ class ScriptEffects:
         if self.self_cast is None:
             self.self_cast = self_cast_spells(script_texts(self.export_dir))
         on_self = rec['EditorID'].lower() in self.self_cast
-        self.builder.counts['SPEL delivered Self (cast on self)'] += on_self
+        self.builder.counts['SPEL made a cloak (cast on self)'] += on_self
         return on_self
 
     def _plain_spell(self, rec: dict) -> 'int | None':
@@ -257,14 +277,13 @@ class ScriptEffects:
         self.builder.writer.add_record('SPEL', pack_spell(fid, edid, name, template, pairs))
         self.builder.counts['SPEL (script effects)'] += 1
 
-    def _effect(self, rec: dict, cast: int, delivery: int, authored: 'int | None' = None) -> int:
-        """The FO4 script effect of FNV effect `rec` cast and delivered so, written once on its hashed FormID; one
-        delivered other than FNV's `authored` range keeps the id of the authored key (legacy)."""
+    def _effect(self, rec: dict, cast: int, delivery: int, written: tuple = ()) -> int:
+        """The FO4 script effect of FNV effect `rec` cast and delivered so, written once on its hashed FormID; it
+        keeps the id of the keys earlier builds wrote it under (`written`: (cast, delivery) pairs, oldest first)."""
         key = f'{rec["EditorID"]} {cast} {delivery}'
-        legacy = f'{rec["EditorID"]} {cast} {authored}'
         if key not in self.made_effects:
-            derive = self.builder.writer.derive_formid
-            fid = derive(SITE, key) if authored in (None, delivery) else derive(SITE, key, legacy=legacy)
+            derive, olds = self.builder.writer.derive_formid, tuple(f'{rec["EditorID"]} {c} {d}' for c, d in written)
+            fid = derive(SITE, key, legacy=olds) if olds else derive(SITE, key)
             self.made_effects[key] = fid
             data = bytearray(self.effect_data(cast, delivery))
             fnv_flags = _number(rec.get('DATA.Flags'))
@@ -275,8 +294,8 @@ class ScriptEffects:
         return self.made_effects[key]
 
     def _write_effect(self, fid: int, edid: str, name: str, vmad: bytes, data: bytes, keywords: tuple = ()) -> None:
-        """Write Script-archetype effect `edid` carrying `vmad` and `keywords`, its DATA `data`."""
-        body = pack_string_subrecord('EDID', edid) + pack_subrecord('VMAD', vmad)
+        """Write effect `edid` carrying `vmad` (none when empty) and `keywords`, its DATA `data`."""
+        body = pack_string_subrecord('EDID', edid) + (pack_subrecord('VMAD', vmad) if vmad else b'')
         body += pack_string_subrecord('FULL', name) + pack_keywords(keywords) + pack_subrecord('DATA', data)
         body += pack_subrecord('SNDD', b'') + pack_subrecord('DNAM', b'\0')
         self.builder.writer.add_record('MGEF', pack_fo4_record('MGEF', fid, 0, body))

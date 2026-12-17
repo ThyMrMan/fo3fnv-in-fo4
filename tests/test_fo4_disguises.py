@@ -93,7 +93,8 @@ def _effects(builder, texts: tuple = (QUEST_SCRIPT,)) -> SE.ScriptEffects:
     fx = SE.ScriptEffects.__new__(SE.ScriptEffects)
     fx.builder, fx.made, fx.made_effects, fx.families, fx.stand_in_families = builder, {}, {}, {}, None
     fx.self_cast = SE.self_cast_spells(texts)
-    fx.templates = ({b'DATA': bytes(152), b'ETYP': b'\x44\x3f\x01\x00'}, {b'ETYP': b'\x44\x3f\x01\x00'})
+    fx.templates = ({b'DATA': bytes(152), b'ETYP': b'\x44\x3f\x01\x00'}, {b'ETYP': b'\x44\x3f\x01\x00'},
+                    {b'DATA': b'\x10\x00\x20\x04' + bytes(148)})
     fx.effects = {'DisguiseFactionPulseEffect': {'EditorID': 'DisguiseFactionPulseEffect', 'FormID': '001411A2',
                                                  'DATA.Flags': '119', 'DATA.AssocItem': '001411A4', 'FULL': 'Pulse'}}
     pulse = {'EditorID': 'DisguiseFactionPulseActorEffect', 'FormID': '001413D1', 'FULL': 'Disguise Faction Pulse',
@@ -126,26 +127,37 @@ def _deliveries(written: list) -> tuple:
             struct.unpack_from('<IIIfII', dict(subrecords(spel[24:]))[b'SPIT'])[5])
 
 
-def test_the_disguise_pulse_fnv_casts_on_self_is_a_self_script_spell():
-    """FNV's pulse (Touch, area 25, 5 s, scripted; `Player.CIOS`) is fire and forget, Self, its area around the
-    player; one Script effect carrying the converted script; FNV's magnitude, area, duration and flags; the effect
-    keeps its Touch key's id.
+def test_the_disguise_pulse_fnv_casts_on_self_is_a_cloak_of_the_script_effect():
+    """FNV's pulse (Touch, area 25, 5 s, scripted; `Player.CIOS`) keeps its id as a fire-and-forget Self spell of one
+    cloak (DetectLifeChem's DATA, area 25, 5 s) whose inner spell (concentration, aimed) carries the Script effect:
+    the converted script, FNV's magnitude, duration and flags, no area; the effect keeps its Touch key's id.
     See: docs/fork/fo4_pipeline.md#cast-on-self
     """
     fx, written, keys = _pulse()
-    (_, kywd), (_, mgef), (_, spel) = written
+    (_, kywd), (_, mgef), (_, inner), (_, cloak), (_, spel) = written
     effect = dict(subrecords(mgef[24:]))
     assert dict(subrecords(kywd[24:]))[b'EDID'] == b'TES4FX_disguisefactionpulseeffect\0'
     assert effect[b'KWDA'] == kywd[12:16] and fx.family_named('TES4FX_DisguiseFactionPulseEffect') == fx.family(
         'DisguiseFactionPulseEffect')
     assert effect[b'VMAD'] == b'vmad' and struct.unpack_from('<I', effect[b'DATA'])[0] == 0x7
-    assert struct.unpack_from('<II', effect[b'DATA'], SE.CAST_AT) == (SE.FIRE_AND_FORGET, SE.DELIVERY['Self'])
+    aimed = (SE.CONCENTRATION, SE.DELIVERY['Target'])
+    assert struct.unpack_from('<II', effect[b'DATA'], SE.CAST_AT) == aimed
+    inner_spell = dict(subrecords(inner[24:]))
+    assert struct.unpack_from('<IIIfII', inner_spell[b'SPIT'])[4:] == aimed
+    assert struct.unpack_from('<I', inner_spell[b'SPIT'], 4)[0] == SE.MANUAL_COST | SE.CLOAKED_SPELL_FLAGS
+    assert inner_spell[b'EFID'] == mgef[12:16] and struct.unpack('<fII', inner_spell[b'EFIT']) == (1.0, 0, 5)
+    cloak_effect = dict(subrecords(cloak[24:]))
+    assert b'VMAD' not in cloak_effect and struct.unpack_from('<II', cloak_effect[b'DATA']) == (0x04200010, 0)
+    assert struct.unpack_from('<I', cloak_effect[b'DATA'], SE.ASSOC_AT)[0] == struct.unpack_from('<I', inner, 12)[0]
+    assert struct.unpack_from('<II', cloak_effect[b'DATA'], SE.CAST_AT) == (SE.FIRE_AND_FORGET, 0)
     spell = dict(subrecords(spel[24:]))
     cost, flags, kind, _, cast, delivery = struct.unpack_from('<IIIfII', spell[b'SPIT'])
     assert (cost, flags, kind, cast, delivery) == (0, SE.MANUAL_COST | 0x200000, 0, SE.FIRE_AND_FORGET, 0)
-    assert struct.unpack('<fII', spell[b'EFIT']) == (1.0, 25, 5)
-    assert spell[b'EFID'] == mgef[12:16]
-    assert ('DisguiseFactionPulseEffect 1 0', 'DisguiseFactionPulseEffect 1 1') in keys
+    assert struct.unpack('<fII', spell[b'EFIT']) == (25.0, 25, 5) and spell[b'EFID'] == cloak[12:16]
+    assert ('DisguiseFactionPulseEffect 2 2', ('DisguiseFactionPulseEffect 1 1', 'DisguiseFactionPulseEffect 1 0')) \
+        in keys
+    assert ('DisguiseFactionPulseActorEffect spell', None) in keys
+    assert ('DisguiseFactionPulseActorEffect effect', None) in keys
 
 
 def test_a_pulse_some_script_casts_with_cast_or_without_area_stays_touch():

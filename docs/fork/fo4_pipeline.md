@@ -2100,14 +2100,24 @@ names.
   area 40, `DetectLifeSpell`); Touch + area spells never did (our pulse,
   vanilla `BloodyMessNearbySpell`). FO4 drops a Touch spell's area when the
   caster is its own target.
-- **The rule** (`ScriptEffects._cast_on_self`): a spell is delivered Self,
-  each Touch effect with it, when a Touch effect has an area, every Touch
-  effect's MGEF allows Self (FNV DATA flag 0x10), and every cast of it in
-  any script text (`export_index.script_texts`: SCPT, INFO and stage
-  results, package, terminal item and perk entry scripts, comments
-  stripped) is `CIOS` / `CastImmediateOnSelf`. A spell also cast with
-  `Cast` stays Touch. The effect's FormID keeps its Touch key as `legacy`,
-  so no id moves.
+- **The rule** (`ScriptEffects._cast_on_self`): a spell is cast on self
+  when a Touch effect has an area, every Touch effect's MGEF allows Self
+  (FNV DATA flag 0x10), and every cast of it in any script text
+  (`export_index.script_texts`: SCPT, INFO and stage results, package,
+  terminal item and perk entry scripts, comments stripped) is `CIOS` /
+  `CastImmediateOnSelf`. A spell also cast with `Cast` stays Touch.
+- **Self alone reaches nobody.** Delivered Self with area 25, the built
+  pulse landed on no NPC at 69-450 units. In Fallout4.esm every area effect
+  on a Self spell (32) reaches others through a cloak (archetype 35) or an
+  explosion, none through its area. So such a spell becomes a cloak
+  (`ScriptEffects._cloak`, built on `DetectLifeSpell`, whose inner spell
+  reached the NPC at 69 units): the spell keeps its id, fire and forget,
+  Self, one cloak effect (`DetectLifeChem`'s DATA, area and magnitude the
+  widest FNV area, the longest duration, at least 1 s) whose inner spell
+  (concentration, aimed, `DetectLifeCloakChemSpell`'s flags) carries the
+  converted effects with no area. The two new records are hashed at
+  `FNV cloak` (`<spell EditorID> effect` / `spell`); each script effect
+  keeps its id through `legacy` (its Touch key, then the Self key).
 - **What it changes.** FalloutNV.esm, 4 spells (each DLC sees the same 4
   through its master, none of its own): `DisguiseFactionPulseActorEffect`
   (area 25; its one `Cast` is in a comment), `VEvaluatePackagePulseSpell`
