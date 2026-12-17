@@ -114,6 +114,12 @@ end
 # order: Armory (visit 1), Billy Creel's house (visit 2), Armory again (visit 3), after a `settle 15`. The Armory 0 on
 # visit 1 and 1 on visit 3, and the house 1 on visit 2, put it on load timing; the old readings again put it on the cell.
 # Detection stays off: IsTrespassing does not need it (Burke's house reads 1 with it off), and no owner can fight.
+# Owners-present probe (visits 4 to 8): the house read 0 in any visit order, and the cells' and factions' inputs to the
+# trespass rule match, so the suspect is the owner-faction members standing inside. Visit 4 is the control (0
+# expected); then Billy Creel (ACHR 003B5A BillyCreelRef) and Maggie (ACHR 003B5C MaggieRef) are disabled and the
+# house is read at once, after 5 s, and after a cell reload via the Armory (visits 5, 6), then again with both
+# enabled. Reverse: MegatonArmoryFaction's only member is Deputy Steel (ACRE 044CCC, a robot CREA), so Billy Creel, a
+# non-member, is moved into the Armory (visit 8). 1 with them gone and 0 with them back puts D50 on their presence.
 case owned_cells
 load f3nvtest_cg04_exit_male
 settle 15
@@ -149,4 +155,44 @@ wait 2
 ready 120
 wait 3
 unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 3 (Armory again): Armory IsTrespassing
+run coc FNV_MegatonBillyCreelsHouse
+wait 2
+ready 120
+wait 3
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 4 (control, 0 expected): Billy Creel's house IsTrespassing, Billy Creel and Maggie present
+run {Fallout3.esm:003B5A}.disable
+run {Fallout3.esm:003B5C}.disable
+unmet expect {Fallout3.esm:003B5A}.GetDisabled < -9999 | diagnostic: D50 visit 4: Billy Creel GetDisabled after disable (1 expected)
+unmet expect {Fallout3.esm:003B5C}.GetDisabled < -9999 | diagnostic: D50 visit 4: Maggie GetDisabled after disable (1 expected)
+wait 3
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 4: Billy Creel's house IsTrespassing, both residents disabled, at once
+wait 5
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 4: Billy Creel's house IsTrespassing, both residents disabled, after 5 s more
+run coc FNV_MegatonTheArmory
+wait 2
+ready 120
+wait 3
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 5: Armory IsTrespassing, Deputy Steel present, Billy Creel and Maggie disabled
+run coc FNV_MegatonBillyCreelsHouse
+wait 2
+ready 120
+wait 3
+unmet expect {Fallout3.esm:003B5A}.GetDisabled < -9999 | diagnostic: D50 visit 6: Billy Creel GetDisabled after the reload (1 expected)
+unmet expect {Fallout3.esm:003B5C}.GetDisabled < -9999 | diagnostic: D50 visit 6: Maggie GetDisabled after the reload (1 expected)
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 6 (re-entered): Billy Creel's house IsTrespassing, nobody inside (both disabled)
+run {Fallout3.esm:003B5A}.enable
+run {Fallout3.esm:003B5C}.enable
+wait 3
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 7: Billy Creel's house IsTrespassing, Billy Creel and Maggie enabled again
+run coc FNV_MegatonTheArmory
+wait 2
+ready 120
+wait 3
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 8: Armory IsTrespassing, only Deputy Steel present, before Billy Creel arrives
+run {Fallout3.esm:003B5A}.moveto player
+wait 3
+unmet expect {Fallout3.esm:003B5A}.GetInFaction {Fallout3.esm:044CCB} < -9999 | diagnostic: D50 visit 8: Billy Creel is in MegatonArmoryFaction (0 expected: a non-member)
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 8: Armory IsTrespassing, a non-member is present (Billy Creel moved in)
+wait 5
+unmet expect player.IsTrespassing < -9999 | diagnostic: D50 visit 8: Armory IsTrespassing, a non-member is present, after 5 s more
 end

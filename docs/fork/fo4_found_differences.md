@@ -2205,7 +2205,12 @@ Can Be Owner factions), never Track Crime, and all six tested cells give it the
 same inputs. Both 0 readings were the first cell after loading the FO3 save, so
 the suspect is session state right after the load: FO3 `owned_cells` now visits
 the Armory, the house, then the Armory again, after `settle 15`. The flags
-above are FACT DATA Flags2 bit 0 in the export
+above are FACT DATA Flags2 bit 0 in the export. Owners-present probe (FO3
+`owned_cells` visits 4 to 8): Billy Creel and Maggie are disabled and the house
+is read at once, after 5 s and after a cell reload, then with both enabled
+again, and Billy Creel (a non-member) is moved into the Armory: does an
+owner-faction member standing in the cell make FO4 read the player as not
+trespassing?
 
 **What differs:** Off Limits and Can't Wait are kept: `records.pack_cell`
 writes the CELL's record flags 0x20000 / 0x80000 (`spike/records.py:595`;
