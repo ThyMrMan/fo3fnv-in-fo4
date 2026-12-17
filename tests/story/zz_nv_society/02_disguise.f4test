@@ -165,3 +165,187 @@ unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999
 unmet expect {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} < -9999 | diagnostic: D34 at 450: the MP is in ArmorNCRFactionNV, 7 s on
 run {FalloutNV.esm:116839}.cf "Actor.SetRestrained" false   # end the test-only hold
 end
+
+# D34 touch_vs_self, diagnostics only. Question: in FO4, does a player-cast Touch spell with an area miss a nearby NPC
+# that a Self spell with an area reaches? FNV's DisguiseFactionQuestScript casts the pulse by `Player.CIOS` (its
+# DisguiseFactionPulseCasterREF MoveTo/Cast lines are commented out), and the proposed fix writes CIOS casts as Self.
+# Spells (SPIT: cast, delivery, flags; EFIT: magnitude, area, duration; MGEF: flags, archetype):
+# - Subject, FalloutNV.esm DisguiseFactionPulseActorEffect 1413D1: Touch, magnitude 1, area 25, 5 s, no conditions;
+#   FNV SPIT flags 0x60 (Script Effect Always Applies, Disable Absorb/Reflect), so line of sight is checked.
+# - Touch, area: Fallout4.esm BloodyMessNearbySpell 1F418F: fire and forget, Touch, flags 0x80001 (Manual Cost Calc,
+#   Area Effect Ignores LOS), area 25, 0 s, no conditions; BloodyMessNearbyEffect 1F418D: Script archetype, Hostile,
+#   Detrimental, No Duration, No Magnitude, so it may read 1 only for a moment.
+# - Self, area: crYaoGuaiRoarFearSpell 106FBB: fire and forget, Self, flags 0, magnitude 25, area 40, 10 s, no
+#   conditions; YaoGuaiRoarFearEffect 106FBA: Demoralize, Hostile, Recover, Detrimental. Every Self area fire-and-forget
+#   spell in Fallout4.esm is hostile except DetectLife and MS09LorenzoTelekinesisSpellFake (1BD153, a Stagger with No
+#   Duration), so the roar is the hostile control and runs last: the MP may resist it or turn on the player.
+# - Self, area, ignoring LOS: DetectLifeSpell 225179: fire and forget, Self, flags 0x380000 (Area Effect Ignores LOS,
+#   Ignore Resistance, No Absorb/Reflect), magnitude 100, area 1000, 480 s, no conditions; DetectLifeChem 225178:
+#   Cloak archetype, not hostile, associated spell DetectLifeCloakChemSpell 2486F8 (concentration, aimed, its own
+#   condition), which the cloak puts on actors near the caster, so the MP is read for both. It lasts 480 s, so each
+#   cast is dispelled (Actor.DispelSpell) before the next.
+# The MP is held (SetRestrained) and moved onto the player on the Strip's open street (16ACB9), about 70 units away.
+# The fatigues stay off, so the quest's own pulse does not run. Each spell is cast twice, from the player with
+# `player.cast <spell> player Instant`, and IsSpellTarget is read about 0.5, 1 and 2 s on (each read takes its own
+# round trip, so the times are lower bounds) on MP 116839 and on sniffer 8CB33D, who is not moved. Then the MP casts
+# the pulse and BloodyMessNearbySpell at the player. The player's own IsSpellTarget on a Self spell reads whether the
+# cast ran; on a Touch spell it reads 0 by design (the caster is skipped).
+case touch_vs_self
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {FalloutNV.esm:16ACB9}
+wait 3
+ready 120
+settle 5
+run {FalloutNV.esm:116839}.cf "Actor.SetRestrained" true   # test-only hold: his packages walk him back to the Embassy
+run {FalloutNV.esm:116839}.moveto player
+wait 3
+unmet expect GetQuestRunning {FalloutNV.esm:1411A8} < -9999 | diagnostic: D34 touch_vs_self: the pulse quest runs (0: no fatigues)
+unmet expect {FalloutNV.esm:116839}.GetDistance player < -9999 | diagnostic: D34 touch_vs_self: MP 116839's distance to the player
+unmet expect {FalloutNV.esm:116839}.GetLineOfSight player < -9999 | diagnostic: D34 touch_vs_self: MP 116839 has line of sight to the player
+unmet expect {FalloutNV.esm:8CB33D}.GetDistance player < -9999 | diagnostic: D34 touch_vs_self: other MP 8CB33D's distance to the player
+unmet expect {FalloutNV.esm:8CB33D}.GetLineOfSight player < -9999 | diagnostic: D34 touch_vs_self: other MP 8CB33D has line of sight to the player
+run player.cast {Fallout4.esm:225179} player Instant
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 0.5 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 0.5 s, other MP 8CB33D
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:2486F8} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 0.5 s, MP 116839 has DetectLifeCloakChemSpell
+unmet expect player.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 0.5 s, the player (Self: 1 when the cast ran)
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 1 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 1 s, other MP 8CB33D
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:2486F8} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 1 s, MP 116839 has DetectLifeCloakChemSpell
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 2 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 2 s, other MP 8CB33D
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:2486F8} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 2 s, MP 116839 has DetectLifeCloakChemSpell
+run player.cf "Actor.DispelSpell" {Fallout4.esm:225179}
+run {FalloutNV.esm:116839}.cf "Actor.DispelSpell" {Fallout4.esm:225179}
+run {FalloutNV.esm:116839}.cf "Actor.DispelSpell" {Fallout4.esm:2486F8}
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 1 dispelled, MP 116839 (0 before the next cast)
+run player.cast {Fallout4.esm:225179} player Instant
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 0.5 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 0.5 s, other MP 8CB33D
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:2486F8} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 0.5 s, MP 116839 has DetectLifeCloakChemSpell
+unmet expect player.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 0.5 s, the player (Self: 1 when the cast ran)
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 1 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 1 s, other MP 8CB33D
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:2486F8} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 1 s, MP 116839 has DetectLifeCloakChemSpell
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 2 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 2 s, other MP 8CB33D
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:2486F8} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 2 s, MP 116839 has DetectLifeCloakChemSpell
+run player.cf "Actor.DispelSpell" {Fallout4.esm:225179}
+run {FalloutNV.esm:116839}.cf "Actor.DispelSpell" {Fallout4.esm:225179}
+run {FalloutNV.esm:116839}.cf "Actor.DispelSpell" {Fallout4.esm:2486F8}
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:225179} < -9999 | diagnostic: D34 touch_vs_self: DetectLifeSpell cast 2 dispelled, MP 116839 (0 before the next cast)
+run player.cast {FalloutNV.esm:1413D1} player Instant
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 1 0.5 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 1 0.5 s, other MP 8CB33D
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 1 1 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 1 1 s, other MP 8CB33D
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 1 2 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 1 2 s, other MP 8CB33D
+wait 4
+run player.cast {FalloutNV.esm:1413D1} player Instant
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 2 0.5 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 2 0.5 s, other MP 8CB33D
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 2 1 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 2 1 s, other MP 8CB33D
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 2 2 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: pulse 1413D1 cast 2 2 s, other MP 8CB33D
+wait 4
+run player.cast {Fallout4.esm:1F418F} player Instant
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 1 0.5 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 1 0.5 s, other MP 8CB33D
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 1 1 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 1 1 s, other MP 8CB33D
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 1 2 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 1 2 s, other MP 8CB33D
+wait 1
+run player.cast {Fallout4.esm:1F418F} player Instant
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 2 0.5 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 2 0.5 s, other MP 8CB33D
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 2 1 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 2 1 s, other MP 8CB33D
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 2 2 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: BloodyMessNearbySpell cast 2 2 s, other MP 8CB33D
+wait 1
+run {FalloutNV.esm:116839}.cast {FalloutNV.esm:1413D1} player Instant
+wait 0.5
+unmet expect player.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: MP casts pulse 1413D1 cast 1 0.5 s, the player
+wait 0.5
+unmet expect player.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: MP casts pulse 1413D1 cast 1 1 s, the player
+wait 1
+unmet expect player.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: MP casts pulse 1413D1 cast 1 2 s, the player
+wait 4
+run {FalloutNV.esm:116839}.cast {FalloutNV.esm:1413D1} player Instant
+wait 0.5
+unmet expect player.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: MP casts pulse 1413D1 cast 2 0.5 s, the player
+wait 0.5
+unmet expect player.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: MP casts pulse 1413D1 cast 2 1 s, the player
+wait 1
+unmet expect player.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 touch_vs_self: MP casts pulse 1413D1 cast 2 2 s, the player
+wait 4
+run {FalloutNV.esm:116839}.cast {Fallout4.esm:1F418F} player Instant
+wait 0.5
+unmet expect player.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: MP casts BloodyMessNearbySpell cast 1 0.5 s, the player
+wait 0.5
+unmet expect player.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: MP casts BloodyMessNearbySpell cast 1 1 s, the player
+wait 1
+unmet expect player.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: MP casts BloodyMessNearbySpell cast 1 2 s, the player
+wait 1
+run {FalloutNV.esm:116839}.cast {Fallout4.esm:1F418F} player Instant
+wait 0.5
+unmet expect player.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: MP casts BloodyMessNearbySpell cast 2 0.5 s, the player
+wait 0.5
+unmet expect player.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: MP casts BloodyMessNearbySpell cast 2 1 s, the player
+wait 1
+unmet expect player.IsSpellTarget {Fallout4.esm:1F418F} < -9999 | diagnostic: D34 touch_vs_self: MP casts BloodyMessNearbySpell cast 2 2 s, the player
+wait 1
+run player.cast {Fallout4.esm:106FBB} player Instant
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 1 0.5 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 1 0.5 s, other MP 8CB33D
+unmet expect player.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 1 0.5 s, the player (Self: 1 when the cast ran)
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 1 1 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 1 1 s, other MP 8CB33D
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 1 2 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 1 2 s, other MP 8CB33D
+wait 9
+run player.cast {Fallout4.esm:106FBB} player Instant
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 2 0.5 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 2 0.5 s, other MP 8CB33D
+unmet expect player.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 2 0.5 s, the player (Self: 1 when the cast ran)
+wait 0.5
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 2 1 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 2 1 s, other MP 8CB33D
+wait 1
+unmet expect {FalloutNV.esm:116839}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 2 2 s, MP 116839
+unmet expect {FalloutNV.esm:8CB33D}.IsSpellTarget {Fallout4.esm:106FBB} < -9999 | diagnostic: D34 touch_vs_self: crYaoGuaiRoarFearSpell cast 2 2 s, other MP 8CB33D
+wait 9
+unmet expect {FalloutNV.esm:116839}.GetDistance player < -9999 | diagnostic: D34 touch_vs_self: at the end, MP 116839's distance to the player
+unmet expect {FalloutNV.esm:116839}.IsInCombat < -9999 | diagnostic: D34 touch_vs_self: at the end, MP 116839 is in combat (after the hostile casts)
+run {FalloutNV.esm:116839}.cf "Actor.SetRestrained" false   # end the test-only hold
+end
