@@ -102,6 +102,11 @@ SANDBOX_TYPES = ('5', '12')
 #: FO4 Sandbox Allow inputs and the FNV type-specific No flag each negates (No Furniture covers both seats).
 ALLOWS = {'Allow Eating': 0x1, 'Allow Sleeping': 0x2, 'Allow Conversation': 0x4, 'Allow Idle Markers': 0x8,
           'Allow Sitting': 0x10, 'Allow Special Furniture': 0x10, 'Allow Wandering': 0x20}
+#: FO3/FNV PKDT flags (xEdit wbPackageFlags): Lock Doors At Package Start, End, Location; Unlock Doors At Location.
+LOCK_DOORS, UNLOCK_AT_LOCATION = 0x8 | 0x10 | 0x20, 0x100
+#: FO4 template door inputs and the FO3/FNV flags setting each; Unlock At Start and End stay PKDT flags (SHARED_FLAGS).
+DOOR_INPUTS = {'Eat': ('Unlock on Arrival?', UNLOCK_AT_LOCATION), 'Sandbox': ('Unlock on Arrival?', UNLOCK_AT_LOCATION),
+               'Sleep': ('Lock Doors?', LOCK_DOORS)}
 #: The No flags of a Guard's Sandbox copy: all but No Wandering, as an FNV Guard with a radius only wanders in it.
 GUARD_NO_FLAGS = 0x1F
 #: FNV PLDT location types near a reference and near the actor's linked reference, as the export writes them.
@@ -206,7 +211,7 @@ class Packages:
             FIND_ACQUIRE: find_acquire(), FIND_ACTIVATE: find_activate(), FIND_FOLLOW: find_follow(),
             FIND_ESCORT: find_escort(), FLEE_VIA: flee_via()}
         self.slots = {name: value_slots(self.vanilla[name], packs)
-                      for name in ('Sandbox', 'FollowNPC', 'UseWeapon', 'EscortPlayer', 'Eat')}
+                      for name in ('Sandbox', 'FollowNPC', 'UseWeapon', 'EscortPlayer', 'Eat', 'Sleep')}
         self.vanilla['ForceGreet'] = greet_template.write(builder, self.vanilla['ForceGreet'], packs)
 
     def named(self, name: str) -> 'int | None':
@@ -426,10 +431,19 @@ class Packages:
         return self.once.park(fnv, number, copy, says_to_player(rec))
 
     def _values(self, rec: dict, template: str) -> dict:
-        """{value slot: CNAM} of `rec`'s `template` copy (Allows, radii, firing)."""
-        return {'Sandbox': self._allows, 'FollowNPC': self._radii, 'UseWeapon': self._firing, 'Eat': self._stay_seated,
-                'EscortPlayer': self._escort_wait, FIND_ACQUIRE: acquire_values, FIND_ACTIVATE: activate_values,
-                FIND_FOLLOW: follow_values}.get(template, lambda _: {})(rec)
+        """{value slot: CNAM} of `rec`'s `template` copy (door input, Allows, radii, firing)."""
+        own = {'Sandbox': self._allows, 'FollowNPC': self._radii, 'UseWeapon': self._firing, 'Eat': self._stay_seated,
+               'EscortPlayer': self._escort_wait, FIND_ACQUIRE: acquire_values, FIND_ACTIVATE: activate_values,
+               FIND_FOLLOW: follow_values}.get(template, lambda _: {})(rec)
+        return {**self._doors(rec, template), **own}
+
+    def _doors(self, rec: dict, template: str) -> dict:
+        """{value slot: Bool} of `rec`'s `template` copy's door input (DOOR_INPUTS), set from its own lock flags.
+        See: docs/reference/fallout_ownership_doors.md#package-door-inputs
+        """
+        name, bits = DOOR_INPUTS.get(template, (None, 0))
+        slot = self.slots[template].get(name) if name else None
+        return {} if slot is None else {slot: bytes([bool(fnv_flags(rec) & bits)])}
 
     def _sought(self, rec: dict, _form_map: dict) -> dict:
         """{input: PTDA} of Find `rec`'s FIND_ACQUIRE copy: its Target Selector."""

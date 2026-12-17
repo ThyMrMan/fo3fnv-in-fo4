@@ -270,6 +270,27 @@ def test_must_reach_location_holds_a_travel_and_an_hour_without_a_length_lasts_o
         60, 0, 120]
 
 
+def test_door_inputs_follow_the_source_packages_own_lock_flags():
+    """An Eat or Sandbox unlocks on arrival only with Unlock At Location (0x100); Unlock At Start (0x40) stays a PKDT
+    flag. A Sleep locks with any Lock flag (0x8, 0x10, 0x20); no flag, no lock. Other templates get no door input.
+    See: docs/reference/fallout_ownership_doors.md#package-door-inputs
+    """
+    packages = _bare_packages(slots={'Eat': {'Unlock on Arrival?': 0}, 'Sandbox': {'Unlock on Arrival?': 0},
+                                     'Sleep': {'Lock Doors?': 0, 'Warn Before Locking?': 1}})
+    eat = {'PKDT.Type': PK.FNV_EAT, 'PKDT.Flags': '1'}
+    assert packages._values(eat, 'Eat') == {0: b'\0'}
+    assert packages._values({**eat, 'PKDT.Flags': str(0x100)}, 'Eat') == {0: b'\1'}
+    assert packages._values({**eat, 'PKDT.Flags': str(0x40)}, 'Eat') == {0: b'\0'}
+    assert struct.unpack_from('<I', PK._pkdt({'PKDT.Flags': str(0x40)}, bytes(12), 0))[0] == 0x40
+    sandbox = {'PKDT.Type': '12', 'PKDT.Flags': str(0x100 | 0x8)}
+    assert packages._values(sandbox, 'Sandbox') == {0: b'\1'}
+    sleep = {'PKDT.Type': PK.FNV_SLEEP, 'PKDT.Flags': '0'}
+    assert packages._values(sleep, 'Sleep') == {0: b'\0'}
+    assert [packages._values({**sleep, 'PKDT.Flags': str(bit)}, 'Sleep') for bit in (0x8, 0x10, 0x20)] == [{0: b'\1'}] * 3
+    assert packages._values({**sleep, 'PKDT.Flags': str(0x100 | 0x80)}, 'Sleep') == {0: b'\0'}
+    assert packages._values({**eat, 'PKDT.Flags': str(0x100)}, 'Travel') == {}
+
+
 def test_a_package_near_the_linked_reference_needs_one():
     """FNV skips a package placed near a linked reference the actor lacks (VCG02's geckos' DefaultPatrolCasual)."""
     test = PK.linked_test({'PKDT.Type': '13', 'PLDT.Type': PK.NEAR_LINKED})
