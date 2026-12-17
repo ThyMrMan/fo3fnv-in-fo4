@@ -901,10 +901,12 @@ number, for converted references; Force Lock is a perk Activate choice
 
 **Issue:** [#24](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/24)
 
-**Case:** data and code (the mechanics session's explosives page). No story
-case yet: an explosion copy's id is made from FNV's explosion and its stand-in
-together, which `{Plugin.esm:id}` does not look up, so no step can place one at
-a known distance
+**Case:** `zz_nv_arena/07_explosion_falloff` (Grenade Rifle: blast center,
+half radius, knockdown) and `zz_fo3_arena/06_explosion_falloff` (Missile
+Launcher: center and half radius), not run yet. An explosion copy's id is made
+from FNV's explosion and its stand-in together, which `{Plugin.esm:id}` does
+not look up, so the cases fire a weapon at one target with a second at half
+the radius ([damage cases](fo4_story_tests.md#damage-cases))
 
 **What differs:** Explosions hit harder near the center: `blast` keeps a scaled
 inner radius, inside which FO4 deals full damage, while FNV's falloff starts at
@@ -1326,10 +1328,10 @@ need perks or abilities
 
 **Issue:** [#30](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/30)
 
-**Case:** data and code (the mechanics session's damage page; FNV's armor
-function read). No story case yet: no step reads one hit's damage, and a
-hit's body part and critical roll, which no step fixes, change it as much as
-the rule does (7.5 against 15)
+**Case:** `zz_nv_arena/06_dt_order`, not run yet: 10mm Round and Hollow Point
+into Leather Armor (DT 6), 16 and 7 expected (the old order 20.5), crits
+pinned and the torso aimed at ([damage cases](fo4_story_tests.md#damage-cases)).
+The block's DT is not measured
 
 **What differs:** Ammo damage effects and damage perks apply before DT in ours,
 after it in FNV, so hollow points and +damage perks gain against armor: 20
@@ -1803,9 +1805,10 @@ verify FO4 entries 31/32
 
 **Issue:** [#41](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/41)
 
-**Case:** gunfights (D7–D9 cases): damage per hit at long range. No story
-case yet: `shoot` closes to 300 units, no step holds an NPC shooter at range or
-reads one hit's damage, and nothing reads a gun's Out-of-Range mult in game
+**Case:** `zz_nv_arena/05_damage_at_range` and `zz_fo3_arena/05_damage_at_range`,
+not run yet: one Hunting Rifle hit from 2, 10 and 60 m (`shoot … from <units>`),
+the same loss expected at each; the built rifle's range is 256 units, so 10 and
+60 m are past it ([damage cases](fo4_story_tests.md#damage-cases))
 
 **What differs:** Guns lose damage with distance in ours; FNV's never did.
 Every converted gun keeps an FO4 Out-of-Range mult (0.5, shotguns 0.1), so

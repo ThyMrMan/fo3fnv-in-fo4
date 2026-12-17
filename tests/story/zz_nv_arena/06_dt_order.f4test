@@ -1,0 +1,74 @@
+# D29 (fo4_found_differences.md, issue #30): New Vegas takes DT off a hit first, then multiplies by the round's damage
+# effect (FalloutNV.exe 0x9B5A30; fallout_damage.md#armor-in-order). Ours: FalloutDamage multiplies DT by the round's
+# factor (Mod Ricochet Damage, entry 45, on the round's mod keyword) and divides the floor by it
+# (fo4_pipeline.md#after-threshold). Doc Mitchell (104C0F, whose script traces his hits) wears Leather Armor (020423:
+# built armor rating 6, FNV's DT) and is shot once with each round of the 10mm Pistol (00434F: 22 damage, export and
+# built DNAM): a 10mm Round (004241, no effect) and a 10mm Hollow Point (13E43B: AmmoEffectHPDamageBonus x1.75 and
+# AmmoEffectHPDTPenalty DT x3, export AMEF). The hollow point is loaded by the Ammo Type hotkey's own Cycle
+# (F3NV_AmmoSwitch), with the JHP hand load (140AA8, the list's third round) not carried.
+# Expected (Guns 100: skill term 1.0; floor fMinDamMultiplier 0.2 x 22 = 4.4):
+#   10mm Round:        22 - 6 = 16, so Doc's 200 health reads 184.
+#   10mm Hollow Point: (22 - 6 x 3) x 1.75 = 7.0, so 193. The old order, 22 x 1.75 - 18 = 20.5, would leave 179.5.
+# Pinned as in 05_damage_at_range: Guns 100, Luck 0, CritChance 0, no regen, a whole new pistol, the torso aimed at,
+# not sneaking; the difficulty (Normal) is assumed. A block's added DT (issue #30's second check) is not measured
+# here: Doc is unarmed and restrained, so nothing blocks.
+case dt_order
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 100000
+run player.restoreav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run player.setav TES4Guns 100
+run player.setav TES4CritChance 0
+run player.setav Luck 0
+run player.removeitem {FalloutNV.esm:00434F} 99
+run player.removeitem {FalloutNV.esm:140AA8} 10000
+run player.removeitem {FalloutNV.esm:004241} 10000
+run player.removeitem {FalloutNV.esm:13E43B} 10000
+run player.additem {FalloutNV.esm:00434F} 1
+run player.additem {FalloutNV.esm:004241} 50
+run player.additem {FalloutNV.esm:13E43B} 50
+run player.equipitem {FalloutNV.esm:00434F}
+run {FalloutNV.esm:104C0F}.moveto player
+wait 3
+run {FalloutNV.esm:104C0F}.removeallitems
+run {FalloutNV.esm:104C0F}.additem {FalloutNV.esm:020423} 1
+run {FalloutNV.esm:104C0F}.equipitem {FalloutNV.esm:020423}
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav HealRate 0
+run {FalloutNV.esm:104C0F}.setav HealRateMult 0
+run {FalloutNV.esm:104C0F}.setav health 200
+run {FalloutNV.esm:104C0F}.restoreav health 200
+run {FalloutNV.esm:104C0F}.setpos x -2515
+run {FalloutNV.esm:104C0F}.setpos y -3141
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:104C0F}
+wait 2
+run {FalloutNV.esm:104C0F}.setpos x -2500
+run {FalloutNV.esm:104C0F}.setpos y -3300
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 2
+check until 10 {FalloutNV.esm:104C0F}.GetAV DamageResist == 6 | D29 control: Doc's DT is Leather Armor's 6
+check expect {FalloutNV.esm:104C0F}.GetAV TES4FalloutDamageResist == 0 | D29 control: Doc has no DR
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 200 | D29 control: Doc at full health
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:00434F} from 240 | D29 control: a 10mm Round lands
+check expect player.GetItemCount {FalloutNV.esm:004241} < 50 | D29 control: that shot fired a 10mm Round
+unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D29 Doc's health after the 10mm Round (184 expected)
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 183 | D29 a 10mm Round against DT 6 takes 16 (184 left)
+check expect {FalloutNV.esm:104C0F}.GetAV Health <= 185 | D29 a 10mm Round against DT 6 takes 16, no more
+run {FalloutNV.esm:104C0F}.restoreav health 200
+run cqf FNV_AmmoSwitch "F3NV_AmmoSwitch.Cycle"
+wait 3
+run player.equipitem {FalloutNV.esm:00434F}
+wait 2
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 200 | D29 control: Doc at full health again
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:00434F} from 240 | D29 control: a 10mm Hollow Point lands
+check expect player.GetItemCount {FalloutNV.esm:13E43B} < 50 | D29 control: that shot fired a Hollow Point
+unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D29 Doc's health after the Hollow Point (193 expected)
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 192 | D29 a Hollow Point takes (22 - 18) x 1.75 = 7 (193 left)
+check expect {FalloutNV.esm:104C0F}.GetAV Health <= 194 | D29 and not the old order's 22 x 1.75 - 18 = 20.5 (179.5 left)
+end

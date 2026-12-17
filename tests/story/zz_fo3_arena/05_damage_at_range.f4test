@@ -1,0 +1,97 @@
+# D40 (fo4_found_differences.md, issue #41): a gun keeps its full damage at any range, as in Fallout 3, which has no
+# damage falloff. zz_nv_arena/05_damage_at_range for Fallout 3: the built Hunting Rifle (FNV_WeapHuntingRifle, from
+# 004333) has Min and Max Range 256 and Out-of-Range mult 1.0 (fo4_pipeline.md#no-falloff). Lucas Simms (003B46,
+# whose script traces his hits) is shot once from about 2 m (160 units), 10 m (700) and 60 m (4200) along the clear
+# line of QASmoke's floor (story tests #damage-cases).
+# Expected, every range: 25 (WEAP DATA Damage, export and built DNAM) x 1.0 (Small Guns 100: fDamageSkillBase 0.5 +
+# fDamageSkillMult 0.5 x 100 / 100) x 1.0 (torso) - DR 0 (nothing worn) = 25, so his 200 health reads 175. Pinned
+# and not pinned as in the New Vegas case: Small Guns 100, Luck 0, CritChance 0, no regen, a whole new rifle (FO3's
+# gun condition term 0.66 + 0.34 x health is 1 at full health), not sneaking; the difficulty (Normal) and the body
+# part (a head hit doubles it) are not. Lucas's own rifle comes from a leveled list at his Load, so his inventory is
+# emptied once he stands in QASmoke. The five DLC start quests are stopped, as in the other arena cases.
+case damage_at_range
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+run player.setav health 100000
+run player.restoreav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run player.setav TES4SmallGuns 100
+run player.setav TES4CritChance 0
+run player.setav Luck 0
+run player.removeitem {Fallout3.esm:004333} 99
+run player.additem {Fallout3.esm:004333} 1
+run player.additem {Fallout3.esm:0207F7} 50
+run player.equipitem {Fallout3.esm:004333}
+run {Fallout3.esm:003B46}.moveto player
+wait 3
+run {Fallout3.esm:003B46}.removeallitems
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.setav HealRate 0
+run {Fallout3.esm:003B46}.setav HealRateMult 0
+run {Fallout3.esm:003B46}.setav health 200
+run {Fallout3.esm:003B46}.restoreav health 200
+wait 1
+check expect {Fallout3.esm:003B46}.GetAV DamageResist == 0 | D40 control: Lucas wears no armor rating
+check expect {Fallout3.esm:003B46}.GetAV TES4FalloutDamageResist == 0 | D40 control: Lucas has no DR
+check expect player.GetAV TES4SmallGuns >= 100 | D40 control: the player's Small Guns is 100
+run {Fallout3.esm:003B46}.setpos x -2515
+run {Fallout3.esm:003B46}.setpos y -3141
+run {Fallout3.esm:003B46}.setpos z 8
+wait 1
+run player.moveto {Fallout3.esm:003B46}
+wait 2
+run {Fallout3.esm:003B46}.setpos x -2500
+run {Fallout3.esm:003B46}.setpos y -3300
+run {Fallout3.esm:003B46}.setpos z 8
+wait 2
+check expect {Fallout3.esm:003B46}.GetAV Health >= 200 | D40 control: Lucas at full health before the near shot
+check expect {Fallout3.esm:003B46}.GetDistance player < 256 | D40 control: the near shot is inside the rifle's 256 range
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004333} from 240 | D40 control: a hit from about 2 m
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: D40 Lucas's health after the 2 m hit (175 expected)
+check expect {Fallout3.esm:003B46}.GetAV Health >= 174 | D40 a 2 m hit takes 25 (175 left)
+check expect {Fallout3.esm:003B46}.GetAV Health <= 176 | D40 a 2 m hit takes 25, no more
+run {Fallout3.esm:003B46}.restoreav health 200
+run {Fallout3.esm:003B46}.setpos x -2565
+run {Fallout3.esm:003B46}.setpos y -2603
+run {Fallout3.esm:003B46}.setpos z 8
+wait 1
+run player.moveto {Fallout3.esm:003B46}
+wait 2
+run {Fallout3.esm:003B46}.setpos x -2500
+run {Fallout3.esm:003B46}.setpos y -3300
+run {Fallout3.esm:003B46}.setpos z 8
+wait 2
+check expect {Fallout3.esm:003B46}.GetAV Health >= 200 | D40 control: Lucas at full health before the 10 m shot
+check expect {Fallout3.esm:003B46}.GetDistance player > 600 | D40 control: the 10 m shot is past the rifle's 256 range
+unmet expect {Fallout3.esm:003B46}.GetDistance player < -9999 | diagnostic: D40 the 10 m shot's distance (700 placed)
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004333} from 800 | D40 control: a hit from about 10 m
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: D40 Lucas's health after the 10 m hit (175 expected)
+check expect {Fallout3.esm:003B46}.GetAV Health >= 174 | D40 a 10 m hit takes the same 25 (Fallout 4's 0.5 would leave 187.5)
+check expect {Fallout3.esm:003B46}.GetAV Health <= 176 | D40 a 10 m hit takes 25, no more
+run {Fallout3.esm:003B46}.restoreav health 200
+run {Fallout3.esm:003B46}.setpos x -2889
+run {Fallout3.esm:003B46}.setpos y 882
+run {Fallout3.esm:003B46}.setpos z 8
+wait 1
+run player.moveto {Fallout3.esm:003B46}
+wait 2
+run {Fallout3.esm:003B46}.setpos x -2500
+run {Fallout3.esm:003B46}.setpos y -3300
+run {Fallout3.esm:003B46}.setpos z 8
+wait 2
+check expect {Fallout3.esm:003B46}.GetAV Health >= 200 | D40 control: Lucas at full health before the 60 m shot
+check expect {Fallout3.esm:003B46}.GetDistance player > 4000 | D40 control: the 60 m shot is about 4200 units off
+unmet expect {Fallout3.esm:003B46}.GetDistance player < -9999 | diagnostic: D40 the 60 m shot's distance (4200 placed)
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004333} from 4300 | D40 control: a hit from about 60 m
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: D40 Lucas's health after the 60 m hit (175 expected)
+check expect {Fallout3.esm:003B46}.GetAV Health >= 174 | D40 a 60 m hit takes the same 25 (Fallout 4's 0.5 would leave 187.5)
+check expect {Fallout3.esm:003B46}.GetAV Health <= 176 | D40 a 60 m hit takes 25, no more
+end

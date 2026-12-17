@@ -1,0 +1,94 @@
+# D40 (fo4_found_differences.md, issue #41): a gun keeps its full damage at any range, as in New Vegas, which has no
+# damage falloff. Every gun copy writes Out-of-Range mult 1.0 (fo4_pipeline.md#no-falloff); the built Hunting Rifle
+# (FNV_WeapHuntingRifle, from 004333) has Min and Max Range 256, so Fallout 4's own 0.5 would have halved every hit
+# past 256 units. Doc Mitchell (104C0F, whose script traces his hits) is shot once from about 2 m (160 units, inside
+# that range), 10 m (700) and 60 m (4200) along the clear line of QASmoke's floor (story tests #damage-cases).
+# Expected, every range: 52 (WEAP DATA Damage, export and built DNAM) x 1.0 (Guns 100: 0.5 + 0.5 x 100 / 100) x 1.0
+# (torso; HumanBodyPartData) - DT 0 (nothing worn) = 52, so Doc's 200 health reads 148. Pinned: Guns 100, Luck 0 and
+# CritChance 0 (FNV's critical chance is Luck x Crit % Mult x fAVDCritLuckMult plus CritChance, fAVDCritLuckBase 0:
+# spike/criticals.py), no health regen, the new rifle whole (no condition penalty), the player not sneaking.
+# Not pinned: the difficulty (Normal assumed, x 1.0) and the body part (a head hit doubles the loss): a uniform
+# shift fails all three ranges alike, and the diagnostic reads show whether the three hits match each other.
+# The player is put on each spot by `moveto` onto Doc, who is then set on his own spot (`player.setpos` did not
+# move the player in another cell: zz_mechanics/01_aggro_warns); each range is checked with GetDistance.
+case damage_at_range
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 100000
+run player.restoreav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run player.setav TES4Guns 100
+run player.setav TES4CritChance 0
+run player.setav Luck 0
+run player.removeitem {FalloutNV.esm:004333} 99
+run player.additem {FalloutNV.esm:004333} 1
+run player.additem {FalloutNV.esm:06B53C} 50
+run player.equipitem {FalloutNV.esm:004333}
+run {FalloutNV.esm:104C0F}.moveto player
+wait 3
+run {FalloutNV.esm:104C0F}.removeallitems
+run {FalloutNV.esm:104C0F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C0F}.setav HealRate 0
+run {FalloutNV.esm:104C0F}.setav HealRateMult 0
+run {FalloutNV.esm:104C0F}.setav health 200
+run {FalloutNV.esm:104C0F}.restoreav health 200
+wait 1
+check expect {FalloutNV.esm:104C0F}.GetAV DamageResist == 0 | D40 control: Doc wears no DT
+check expect {FalloutNV.esm:104C0F}.GetAV TES4FalloutDamageResist == 0 | D40 control: Doc has no DR
+check expect player.GetAV TES4Guns >= 100 | D40 control: the player's Guns is 100
+run {FalloutNV.esm:104C0F}.setpos x -2515
+run {FalloutNV.esm:104C0F}.setpos y -3141
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:104C0F}
+wait 2
+run {FalloutNV.esm:104C0F}.setpos x -2500
+run {FalloutNV.esm:104C0F}.setpos y -3300
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 2
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 200 | D40 control: Doc at full health before the near shot
+check expect {FalloutNV.esm:104C0F}.GetDistance player < 256 | D40 control: the near shot is inside the rifle's 256 range
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:004333} from 240 | D40 control: a hit from about 2 m
+unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D40 Doc's health after the 2 m hit (148 expected)
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 147 | D40 a 2 m hit takes 52 (148 left)
+check expect {FalloutNV.esm:104C0F}.GetAV Health <= 149 | D40 a 2 m hit takes 52, no more
+run {FalloutNV.esm:104C0F}.restoreav health 200
+run {FalloutNV.esm:104C0F}.setpos x -2565
+run {FalloutNV.esm:104C0F}.setpos y -2603
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:104C0F}
+wait 2
+run {FalloutNV.esm:104C0F}.setpos x -2500
+run {FalloutNV.esm:104C0F}.setpos y -3300
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 2
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 200 | D40 control: Doc at full health before the 10 m shot
+check expect {FalloutNV.esm:104C0F}.GetDistance player > 600 | D40 control: the 10 m shot is past the rifle's 256 range
+unmet expect {FalloutNV.esm:104C0F}.GetDistance player < -9999 | diagnostic: D40 the 10 m shot's distance (700 placed)
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:004333} from 800 | D40 control: a hit from about 10 m
+unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D40 Doc's health after the 10 m hit (148 expected)
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 147 | D40 a 10 m hit takes the same 52 (Fallout 4's 0.5 would leave 174)
+check expect {FalloutNV.esm:104C0F}.GetAV Health <= 149 | D40 a 10 m hit takes 52, no more
+run {FalloutNV.esm:104C0F}.restoreav health 200
+run {FalloutNV.esm:104C0F}.setpos x -2889
+run {FalloutNV.esm:104C0F}.setpos y 882
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:104C0F}
+wait 2
+run {FalloutNV.esm:104C0F}.setpos x -2500
+run {FalloutNV.esm:104C0F}.setpos y -3300
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 2
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 200 | D40 control: Doc at full health before the 60 m shot
+check expect {FalloutNV.esm:104C0F}.GetDistance player > 4000 | D40 control: the 60 m shot is about 4200 units off
+unmet expect {FalloutNV.esm:104C0F}.GetDistance player < -9999 | diagnostic: D40 the 60 m shot's distance (4200 placed)
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:004333} from 4300 | D40 control: a hit from about 60 m
+unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D40 Doc's health after the 60 m hit (148 expected)
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 147 | D40 a 60 m hit takes the same 52 (Fallout 4's 0.5 would leave 174)
+check expect {FalloutNV.esm:104C0F}.GetAV Health <= 149 | D40 a 60 m hit takes 52, no more
+end

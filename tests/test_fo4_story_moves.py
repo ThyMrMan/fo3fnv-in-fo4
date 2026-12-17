@@ -420,6 +420,18 @@ def test_shoot_fails_after_its_most_shots_without_a_hit(no_console, monkeypatch)
     assert walks == ["0B000002 %d" % near for near in (M.CLOSEST_SHOT,) * 3]
 
 
+def test_shoot_from_a_range_never_walks_closer(no_console, monkeypatch):
+    """`from 4300`: a target 4200 units off is shot from where the player stands, and a miss walks no closer."""
+    world = World({"0B000002": (4200.0, 0.0)})
+    clicks, walks = [], []
+    monkeypatch.setattr(M.game_input, "send_mouse", lambda button, hold_ms: clicks.append(button))
+    monkeypatch.setattr(M.game_input, "mouse_button", lambda button, down: None)
+    monkeypatch.setattr(M.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(M, "walk", lambda bridge, rest, front, boxes: walks.append(rest))
+    M.shoot(world, "0B000002 0B000009 from 4300", lambda: None, lambda ref: max(clicks.count("left") - 1, 0))
+    assert len(clicks) == 2 and walks == []
+
+
 def test_swing_clicks_without_the_sights_from_arms_length(no_console, monkeypatch):
     """A melee swing is a plain left click (right mouse would block, and a click while blocking bashes), from within
     SWING_FROM of the target: a target 100 units off is walked to first."""
