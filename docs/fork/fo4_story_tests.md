@@ -232,6 +232,21 @@ laptop over SSH with `tools/live/fo4_laptop.py`:
   temp folder, and `tests/test_fo4_laptop.py` wrote it too: run during a mod
   copy, it ended the push with "Couldn't visit directory" and the queue with
   it. The list now has a temp folder of its own, deleted after the push.
+- <a id="ssh-timeouts"></a>**Every ssh call has a time limit (2026-12-16).**
+  Windows' OpenSSH Server sometimes leaves a session open after its command
+  has ended; keepalives don't end it, since the connection is still alive. On
+  2026-12-07 `schtasks /end` did this; on 2026-12-16 the
+  `if exist ...\fo4_laptop.py` probe of a push held a queue for 53 minutes
+  between jobs, until its `ssh.exe` was killed. Now, in `fo4_laptop.py`:
+  - short commands (`ssh_run`) get a closed stdin and are killed after a time
+    limit, which is logged: the probe 60 s and 3 tries, `stat`/`remove`
+    600 s and 2 tries, a stop command 60 s once. A probe that never answers
+    stops the push instead of sending the whole checkout as new;
+  - a push's or fetch's tar stream (`piped`) is ended after 2 hours;
+  - a followed command (`run`, `smoke`, `record`; `passing`) is ended as a
+    lost connection after 30 minutes with no output (the laptop ends a stalled
+    run at 25), so `run` and `smoke` follow it again; `query`, `status` and
+    `stop` after 5 minutes.
 
 ### <a id="relaunch"></a>Runs that stop themselves (built 2026-11-30)
 
