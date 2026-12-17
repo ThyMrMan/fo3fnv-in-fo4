@@ -829,16 +829,18 @@ EndFunction
 
 ; ==========================================================================
 ; Lock Wrappers
-; TES4: Lock 50 → Lock(true, 50)
-; TES4: Unlock → Lock(false)
 ; ==========================================================================
 
-Function LockAtLevel(ObjectReference akRef, Int aiLevel) Global
-  akRef.Lock(true, aiLevel)
-EndFunction
-
-Function Unlock(ObjectReference akRef) Global
-  akRef.Lock(false)
+Function LockAtLevel(ObjectReference akRef, Int aiLevel = 0, Bool abAsOwner = False) Global
+  {FO3/FNV Lock <level> <as owner>: locks, and sets the level unless it is 0; Unlock is Lock(false, abAsOwner).
+  See: docs/fork/fo4_pipeline.md#lock-command}
+  If akRef == None
+    Return
+  EndIf
+  akRef.Lock(true, abAsOwner)
+  If aiLevel > 0
+    akRef.SetLockLevel(aiLevel)
+  EndIf
 EndFunction
 
 ; ==========================================================================

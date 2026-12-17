@@ -5554,6 +5554,24 @@ Drift: a password note opens the terminal on activation rather than showing
 FNV's password menu entry; an Easy lock shows FO4's Novice prompt and is
 refused by a notification, not greyed out.
 
+<a id="lock-command"></a>**Lock and Unlock keep the level and the as-owner flag
+(fixed 2026-12-17, not built or played).** FO3/FNV's `Lock [level] [as owner]`
+locks the reference and, when the level is not 0, sets it (GECK `Lock`: "Lock 0
+(default) will lock it but NOT change the lock level"); `Unlock [as owner]`
+takes the one flag. FNV's handlers read both arguments (`FUN_005cbf80`,
+`FUN_005cc120` in `tesscriptfunctions.cpp`) and, as owner, call the same
+routine with false on lock and true on unlock. FO4's `Lock(abLock, abAsOwner)`
+has no level, so `lock 75` used to become `Lock(75)`: 75 read as "lock", the
+level was dropped and the door kept its placed level; `lock 0` became
+`Lock(0)`, an unlock. Now `lock` is `TES4Polyfill.LockAtLevel(ref, level,
+owner)` (`Lock(true, owner)`, then `SetLockLevel` when the level is above 0)
+and `unlock` is `Lock(false, owner)`. In the converted script stage (newest
+copy of each script, mods included): FO3 117 literal levels in 74 scripts and
+2 variable ones; FNV 347 in 189 and 1 variable; FNV 6 `Lock(0)` in 6 scripts
+(the Lucky 38 elevator in NVCRMrHouseSCRIPT, the McCarran interrogation door,
+the Vault 11 extermination chamber) that unlocked and now lock. No vanilla or
+DLC script passes the as-owner flag as 1.
+
 <a id="getlocked-states"></a>**GetLocked has three values (fixed 2026-11-18, found by
 the FO3 tutorial run).** FO3/FNV's `GetLocked` returns 0 unlocked, 1 locked,
 2 locked beyond skill: the FNV decompilation (`FUN_0059d010`) returns 2 for a
