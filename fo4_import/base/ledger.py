@@ -171,7 +171,7 @@ class LedgerWriter(FO4PluginWriter):
     def derive_formid(self, site: str, key, legacy=None) -> int:
         """The FormID of generated record `key` at `site`: a master's (that record, not made again; the own
         ledger's entry for it dropped), else the own ledger's, else the one it kept for `legacy` (the key this one
-        replaced; that entry moves to `key`), else the hash of `legacy` or `key`; then kept.
+        replaced, or a tuple of them, oldest first: _kept), else the hash of the oldest or `key`; then kept.
         See: docs/fork/fo4_plugin_layout.md#dlc-shadowed-ids
         """
         if (site, key) in self._derived:
@@ -193,13 +193,14 @@ class LedgerWriter(FO4PluginWriter):
         return found if found is not None else self._kept(ONE_TO_ONE, key)
 
     def _kept(self, site: str, key, legacy=None) -> int:
-        """The own ledger's id for `key` at `site`, else the one it kept for `legacy` (that entry moves to `key`),
-        else the hash of `legacy` or `key`; then kept."""
+        """The own ledger's id for `key` at `site`, else the one it kept for `legacy` (a key or a tuple of keys,
+        oldest first; the entry found moves to `key`), else the hash of the oldest `legacy` or `key`; then kept."""
+        olds = legacy if isinstance(legacy, tuple) else () if legacy is None else (legacy,)
         kept = self.ledger.get(ID, site, key)
-        if kept is None and legacy is not None:
-            kept = self.ledger.pop(ID, site, legacy)
+        for old in olds:
+            kept = self.ledger.pop(ID, site, old) if kept is None else kept
         hashed = self._light_id if self.light else super().derive_formid
-        fid = self.own_index << 24 | kept if kept is not None else hashed(site, key if legacy is None else legacy)
+        fid = self.own_index << 24 | kept if kept is not None else hashed(site, olds[0] if olds else key)
         self._derived[site, key] = fid
         self.ledger.put(ID, site, key, fid & 0xFFFFFF)
         return fid
