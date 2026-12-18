@@ -65,7 +65,8 @@ closed 60 DialogueMenu
 end
 
 case cg04_atrium
-walk 120 {Fallout3.esm:09BA40} 150                    # the hall's open door first: from the apartments the engine finds
+run player.modav health 1000                          # the atrium's radroaches bite a player held at a door: 58 bites killed
+walk 120 {Fallout3.esm:09BA40} 150                   # the hall's open door first: from the apartments the engine finds
 walk 120 {Fallout3.esm:054285} 80                     # no path to the load door to Vault101b (a walk stops at one)
 choose 15 Thanks, Officer Gomez. I always liked you. || -    # Officer Gomez (064914) greets the player here when he catches up in time:
 bye                                                   # "You're lucky it was me who found you." (TTW run 21; not run 20)
@@ -80,6 +81,8 @@ unless GetStageDone FNV_CG04 35 == 1 | run player.moveto {Fallout3.esm:02D4B6}
 unless GetStageDone FNV_CG04 35 == 1 | walk 60 {Fallout3.esm:02D4B6}    # a walk into the box fires its trigger
 until 60 GetStageDone FNV_CG04 33 == 1                # CG04Script: the player is in Vault101b (Amata to the office)
 until 60 GetStageDone FNV_CG04 35 == 1                # CG04RadroachStopBoxSCRIPT: the interrogation starts
+run player.restoreav health 2000                      # the player and the death loaded the atrium autosave, mid-case
+run player.modav health -1000                         # (2026-12-17; as in cg04_hall)
 end
 
 case cg04_overseer
