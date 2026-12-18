@@ -906,7 +906,11 @@ half radius, knockdown) and `zz_fo3_arena/06_explosion_falloff` (Missile
 Launcher: center and half radius), not run yet. An explosion copy's id is made
 from FNV's explosion and its stand-in together, which `{Plugin.esm:id}` does
 not look up, so the cases fire a weapon at one target with a second at half
-the radius ([damage cases](fo4_story_tests.md#damage-cases))
+the radius ([damage cases](fo4_story_tests.md#damage-cases)).
+`zz_nv_arena/08_explosion_knockdown` places two of Fallout4.esm's own
+explosions on Doc (Knock Down – Always, then By Formula at 83 % of his base
+Health) to tell whether Fallout 4 checks the formula before or after the hit
+lands
 
 **What differs:** Explosions hit harder near the center: `blast` keeps a scaled
 inner radius, inside which FO4 deals full damage, while FNV's falloff starts at
