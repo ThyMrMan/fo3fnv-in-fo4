@@ -32,6 +32,10 @@ walk 30 {Fallout3.esm:01586F} 100
 activate {Fallout3.esm:01586F}
 check until 10 player.GetSitting == 3 | D44 control: the player sits in the common house's chair
 run set gamehour to 10.5
+unmet expect {Fallout3.esm:003B59}.GetDead < -9999 | diagnostic: D44 10:30 Walter GetDead before waiting
+unmet expect {Fallout3.esm:003B59}.GetDisabled < -9999 | diagnostic: D44 10:30 Walter GetDisabled before waiting
+unmet expect {Fallout3.esm:003B59}.GetInCell {Fallout3.esm:003A34} < -9999 | diagnostic: D44 10:30 Walter in Water Processing Plant before waiting
+unmet expect {Fallout3.esm:003B59}.GetSitting < -9999 | diagnostic: D44 10:30 Walter GetSitting before waiting
 press T
 check menu 5 SleepWaitMenu | D44 control: the wait menu opens at 10:30
 check invoke 10 SleepWaitMenu ModifyHours -24 | D44 control: the wait menu's hours cleared at 10:30
@@ -56,6 +60,11 @@ check expect GetGlobalValue GameHour < 23.6 | D44 control: the wait stopped at 2
 check expect {Fallout3.esm:003B59}.GetInCell {Fallout3.esm:003A35} == 1 | D44 23:30 Walter is at Moriarty's Saloon
 unmet expect {Fallout3.esm:003B59}.GetDistance {Fallout3.esm:003B6C} < -9999 | diagnostic: D44 23:30 Walter's distance to his saloon chair
 unmet expect {Fallout3.esm:003B59}.GetIsCurrentPackage {Fallout3.esm:003FFA} < -9999 | diagnostic: D44 23:30 Walter runs MegWalterDrinkMoriartys22x4 (1)
+unmet expect {Fallout3.esm:003B59}.GetDead < -9999 | diagnostic: D44 23:30 Walter GetDead
+unmet expect {Fallout3.esm:003B59}.GetSitting < -9999 | diagnostic: D44 23:30 Walter GetSitting
+unmet expect {Fallout3.esm:003B59}.GetInCell {Fallout3.esm:003A34} < -9999 | diagnostic: D44 23:30 Walter still in Water Processing Plant
+unmet expect {Fallout3.esm:003B59}.GetInWorldspace {Fallout3.esm:000A74} < -9999 | diagnostic: D44 23:30 Walter in MegatonWorld
+unmet expect {Fallout3.esm:003B59}.GetDistance {Fallout3.esm:052135} < -9999 | diagnostic: D44 23:30 Walter's distance to WallMarker 052135
 check expect {Fallout3.esm:003B5A}.GetInCell {Fallout3.esm:003A33} == 1 | D44 23:30 Billy Creel is home for the bedtime story
 unmet expect {Fallout3.esm:003B5A}.GetDistance {Fallout3.esm:003FE4} < -9999 | diagnostic: D44 23:30 Billy Creel's distance to the bedtime-story chair
 unless player.GetSitting == 3 | activate {Fallout3.esm:01586F}
@@ -70,6 +79,9 @@ check expect GetGlobalValue GameHour >= 5.4 | D44 control: the wait reached 5:30
 check expect GetGlobalValue GameHour < 5.6 | D44 control: the wait stopped at 5:30
 check expect {Fallout3.esm:003B59}.GetInCell {Fallout3.esm:003A34} == 1 | D44 5:30 Walter is home asleep in the water processing plant
 unmet expect {Fallout3.esm:003B59}.GetDistance {Fallout3.esm:003DE3} < -9999 | diagnostic: D44 5:30 Walter's distance to his bed
+unmet expect {Fallout3.esm:003B59}.GetSitting < -9999 | diagnostic: D44 5:30 Walter GetSitting
+unmet expect {Fallout3.esm:003B59}.GetInWorldspace {Fallout3.esm:000A74} < -9999 | diagnostic: D44 5:30 Walter in MegatonWorld
+unmet expect {Fallout3.esm:003B59}.GetDistance {Fallout3.esm:052135} < -9999 | diagnostic: D44 5:30 Walter's distance to WallMarker 052135
 check expect {Fallout3.esm:003B5A}.GetInCell {Fallout3.esm:003A33} == 1 | D44 5:30 Billy Creel is home asleep
 unmet expect {Fallout3.esm:003B5A}.GetDistance {Fallout3.esm:003CBF} < -9999 | diagnostic: D44 5:30 Billy Creel's distance to his bed
 end

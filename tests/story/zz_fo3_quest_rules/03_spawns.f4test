@@ -37,9 +37,12 @@ check errors 3 FALLOUT3_CG04RadroachSpawner | D27 CG04: the spawner placed its r
 end
 
 # MQ05's Enclave waves: MQ05ldEnclaveWaveSCRIPT (SCPT 06AA1E) on MQ05LDwaveTrig (ACTI 06AA2A). OnTriggerEnter player
-# sets its flag; its next GameMode places 2 MQ05EnclaveWaveLower (NPC_) at MQ05LDWaveSpawnMarker, then a lower or upper
-# soldier for each one killed, for 45 s. The trigger REFR 06B95E (MQ05LDwaveTrigREF, CELL 06A8FF TaftTunnel02) is not
-# persistent, so the case enters its cell before naming it; the script reads no quest stage.
+# sets MQ05LD.waveFlag (TES4QVar_MQ05LD_WaveFlag) to 1; its next GameMode places 2 MQ05EnclaveWaveLower (NPC_) at
+# MQ05LDWaveSpawnMarker, then a lower or upper soldier for each one killed, for 45 s. The trigger REFR 06B95E
+# (MQ05LDwaveTrigREF, CELL 06A8FF TaftTunnel02) is not persistent, so the case enters its cell before naming it; the
+# script reads no quest stage. MQ05EnclaveLowerToWaveArenaPKG (0B297E) sends the spawned soldiers to
+# MQ05WaveArenaMarker (0B2977), about 1140 units south of the trigger, so once the trigger fires the player moves to
+# 0B2977 to meet them (all pre-placed actors in TaftTunnel02 start Initially Disabled).
 # Not checked: the replacement waves (they need the dead soldiers' own scripts to count bodies).
 case mq05_enclave_wave
 load f3nvtest_cg04_exit_male
@@ -60,6 +63,8 @@ check expect player.IsInCombat == 0 | D27 control: nothing fights the player in 
 run player.moveto {Fallout3.esm:06B95E}
 wait 2
 walk 30 {Fallout3.esm:06B95E}
+check until 10 GetGlobalValue TES4QVar_MQ05LD_WaveFlag == 1 | D27 control: the wave trigger set MQ05LD.waveFlag
+run player.moveto {Fallout3.esm:0B2977}
 check until 30 player.IsInCombat == 1 | D27 MQ05: the first Enclave wave comes and fights the player
 check errors 3 FALLOUT3_MQ05ldEnclaveWave | D27 MQ05: the wave trigger placed its soldiers with no Papyrus error
 end

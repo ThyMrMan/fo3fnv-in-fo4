@@ -5,7 +5,7 @@
     python tools/validate/doc_links.py --index    # also demand a docs/README row
 
 Checks markdown links and bare `docs/...md#anchor` citations from `docs/`
-itself, `CLAUDE.md`, `README.md` and every first-party `.py`.  Paths resolve
+itself, `CLAUDE.md`, `GEMINI.md`, `README.md` and every first-party `.py`.  Paths resolve
 case-sensitively because Windows does not, which is how a link to a file that
 is really `Script_Conversion_Plan.md` survived unnoticed.
 
@@ -50,7 +50,7 @@ KIND_SUFFIX = {'audits': ('_audit', '_audits'),
 CODE_LINE = '**Code:**'
 
 #: Files outside docs/ that link into it and must be rewritten on a move.
-EXTRA_SOURCES = ('CLAUDE.md', 'README.md')
+EXTRA_SOURCES = ('CLAUDE.md', 'GEMINI.md', 'README.md')
 
 
 def _real(path: Path) -> bool:

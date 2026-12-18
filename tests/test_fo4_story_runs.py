@@ -125,15 +125,41 @@ def test_a_game_that_never_answers_fails_its_case_with_its_logs_kept(monkeypatch
 # ---------------------------------------------------------------------------
 
 def test_a_report_with_no_check_fails_and_each_report_covers_its_own():
-    """No check: failed. A report's failures do not come back in the next one."""
+    """No check: failed. A report's failures do not come back in the next one; cumulative totals stay."""
     game = SimpleNamespace(sweep=S.Sweep(None))
     with pytest.raises(C.CaseFailed, match='nothing was tested'):
         S.report(game)
     game.sweep.failed, game.sweep.checked = [('n', 's', 'w')], 2
+    game.sweep.total_checked, game.sweep.total_failed = 2, 1
     with pytest.raises(C.CaseFailed, match='1 of 2'):
         S.report(game)
-    game.sweep.checked = 1
+    game.sweep.checked, game.sweep.total_checked = 1, 3
     S.report(game)
+    assert S.summary(game.sweep) == {'checked': 3, 'failed': 1, 'unmet': 0}
+
+
+def test_unreported_check_failures_fail_one_round(tmp_path, monkeypatch):
+    """A run with failed `check` steps and no `report` case fails via `unreported_checks` and records totals."""
+    inst = instance(tmp_path, [])
+    args = C.parse_args(['tests/story/fo4_creation.f4test'])
+
+    def fake_run_all(run, picked):
+        """Simulates one case passing while leaving a failed `check` unreported."""
+        st = S.Sweep(None)
+        st.failed.append(('D22', 'expect x == 0', 'x is 7.0'))
+        st.checked, st.total_checked, st.total_failed = 2, 2, 1
+        run.sweep = st
+        return [(picked[0].name, '')]
+
+    monkeypatch.setattr(C, 'run_all', fake_run_all)
+    monkeypatch.setattr(C.T, 'stop', lambda _inst: 0)
+    monkeypatch.setattr(C.T, 'launch', lambda _inst: 1)
+    assert not C.one_round(args, inst, cases('knockdown'), '', {})
+    latest = E.runs(inst)[-1]
+    body = json.loads((latest / E.RESULTS).read_text(encoding='utf-8'))
+    assert [c['case'] for c in body['cases']] == ['knockdown', 'unreported_checks']
+    assert '1 of 2 checks failed' in body['cases'][1]['failure']
+    assert body['checks'] == {'checked': 2, 'failed': 1, 'unmet': 0}
 
 
 def test_missing_case_files_exports_and_quests_stop(tmp_path):
@@ -379,12 +405,46 @@ def test_a_verdict_is_only_read_from_the_runs_own_results(tmp_path):
     assert (got['status'], got['passed'], got['failed'], got['not_run']) == (Q.FAILED, 1, ['2'], 1)
 
 
+def test_verdict_surfaces_crashes_hangs_checks_and_stale_saves(tmp_path):
+    """Crashes, hangs, failed checks and stale-save notes appear in verdict() and line(); old Documents crashes do not."""
+    folder = tmp_path / 'job'
+    results_of(folder, 'now', 'now', [''])
+    (folder / 'run.log').write_text(
+        '    note: save f3nvtest_vcg02_trudy_male was made on another build\n'
+        '    CHECK FAILED D22: x is 7.0\n'
+        'evidence: C:\\x\\evidence\\now\n',
+        encoding='utf-8')
+    (folder / 'logs' / 'evidence' / 'game_1').mkdir(parents=True)
+    (folder / 'logs' / 'evidence' / 'game_1' / 'crash-2026-12-17.log').write_text('c', encoding='utf-8')
+    (folder / 'logs' / 'evidence' / 'game_1' / 'hang.txt').write_text('h', encoding='utf-8')
+    (folder / 'logs' / 'Documents' / 'F4SE').mkdir(parents=True)
+    (folder / 'logs' / 'Documents' / 'F4SE' / 'crash-old.log').write_text('old', encoding='utf-8')
+    got = Q.verdict(folder, 0)
+    assert got['status'] == Q.FAILED
+    assert got['failed_checks'] == 1
+    assert got['crashes'] == ['crash-2026-12-17.log']
+    assert got['hangs'] == ['game_1']
+    assert got['stale_saves'] == ['f3nvtest_vcg02_trudy_male']
+    summary_line = Q.line('job', got)
+    for token in ('1 check(s) failed', '1 crash(es)', '1 hang(s)', '1 stale save(s)'):
+        assert token in summary_line
+
+
 def test_the_queue_smokes_each_profile_once_and_skips_what_depends_on_a_failure(tmp_path, monkeypatch):
     """P's mods are sent and its smoke passes once for its three jobs; B's sweep takes A's last checkpoint; R's smoke
-    fails, so its job is skipped."""
-    smokes, ran, pushed = [], [], []
+    fails, fetches smoke logs, and its job is skipped."""
+    smokes, smoke_fetches, ran, pushed = [], [], [], []
     monkeypatch.setattr(Q.L, 'push', lambda cfg: pushed.append(cfg['profile']))
-    monkeypatch.setattr(Q, 'call', lambda folder, log, *args: smokes.append(args[-1]) or args[-1] == 'R')
+
+    def fake_call(folder, log, *args):
+        """Record smoke runs and failed-smoke log fetches."""
+        if log == 'smoke':
+            smokes.append(args[-1])
+            return 1 if args[-1] == 'R' else 0
+        smoke_fetches.append((folder.name, args))
+        return 0
+
+    monkeypatch.setattr(Q, 'call', fake_call)
 
     def run_job(cfg, job, folder, save):
         """A leaves two checkpoints; D fails with none."""
@@ -397,6 +457,8 @@ def test_the_queue_smokes_each_profile_once_and_skips_what_depends_on_a_failure(
                             {'name': 'D', 'profile': 'P'}, {'name': 'F', 'profile': 'P', 'after': 'D'},
                             {'name': 'G', 'profile': 'R'}], tmp_path)
     assert smokes == pushed == ['P', 'R'] and ran == [('A', ''), ('B', 'two'), ('D', '')]
+    assert len(smoke_fetches) == 1 and smoke_fetches[0][0] == 'R' and '--kind' in smoke_fetches[0][1]
+    assert 'smoke' in smoke_fetches[0][1]
     assert done['F']['status'] == done['G']['status'] == Q.SKIPPED
     assert json.loads((tmp_path / 'summary.json').read_text(encoding='utf-8')) == done
 

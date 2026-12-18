@@ -9,8 +9,11 @@
 # and stays near her 90 s while her packages run; `errors` reads the polyfill's and the scene tracer's errors only.
 # Talking to her alone: her package keeps her beside Martha Simpson (ACHR 025097 MarthaSimpsonRef; 48 units apart on
 # 2026-12-17), so E reached Martha and the talk failed. Martha is disabled before the player comes and enabled after
-# the talk, so the 90 s of chats still have her. This save also opens our level-up menu (CRUI_LevelUp) a few seconds
-# after it loads, which ate the first E (2026-12-17); it is left first, if it opened, by its own X (as `tags` does).
+# the talk, so the 90 s of chats still have her. George Neusbaum (ACHR 025091 GeorgeNeusbaumRef) also runs
+# MQ04GeorgeForceGreetPlayer (PACK 02573B: GetDistance <= 3000, GetStage MQ04 >= 5, GetTalkedToPC == 0) with a
+# 3-choice greeting and no [Leave] row, which intercepted Mabel's talk on 2026-12-18; he is disabled too. This save
+# also opens our level-up menu (CRUI_LevelUp) a few seconds after it loads, which ate the first E (2026-12-17); it is
+# left first, if it opened, by Cancel (XButton is Done and stays disabled until points are spent).
 case mabel_chat
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -27,14 +30,15 @@ run setstage FNV_MQ04 5
 run setstage FNV_MQ04 10
 check until 10 GetStageDone FNV_MQ04 10 == 1 | D27 control: MQ04 stage 10 is done
 run {Fallout3.esm:025097}.disable
+run {Fallout3.esm:025091}.disable
 run player.moveto {Fallout3.esm:025090}
 wait 5
 ready 120
 unmet menu 20 CRUI_LevelUp | diagnostic: D27 the level-up menu this save opens on load (none opened)
 wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent XButton 0 | diagnostic: D27 the level-up menu left by its X (none open)
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: D27 the level-up menu left by Cancel (none open)
 check closed 30 CRUI_LevelUp | D27 control: no level-up menu takes the E
-check expect {Fallout3.esm:025097}.IsDisabled == 1 | D27 control: Martha is out of the way
+check expect {Fallout3.esm:025097}.GetDisabled == 1 | D27 control: Martha is out of the way
 check errors 1 TES4Polyfill F3NV_TraceScene | D27 control: no scene error before the talk
 look {Fallout3.esm:025090}
 check talk 30 {Fallout3.esm:025090} | D27 Mabel: the talk with Mabel Henderson opens

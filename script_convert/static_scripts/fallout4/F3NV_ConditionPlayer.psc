@@ -219,12 +219,20 @@ Event OnItemEquipped(Form akBaseObject, ObjectReference akReference)
   EndIf
   Actor player = GetActorReference()
   Weapon gun = akBaseObject as Weapon
-  If gun && WeaponSource(gun)
+  F3NV_ConditionSource wrows = WeaponSource(gun)
+  If gun && wrows
     Listen()
     Float health = Health(player, gun)
     If health <= 0.0
       Break(player, gun)
       Return
+    EndIf
+    If wrows.RoundsPerShot(gun) == 0
+      Ammo freeRound = gun.GetAmmo()
+      If freeRound && player.GetItemCount(freeRound) == 0
+        player.AddItem(freeRound, 1, True)
+        player.EquipItem(freeRound, False, True)
+      EndIf
     EndIf
     Refresh(gun)
     Note(gun, health)
@@ -289,8 +297,8 @@ Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource
 EndEvent
 
 Function SpendRounds(Actor akPlayer, Weapon akGun, Int aiExtra)
-  {Take a shot's rounds past the first (FNV's Ammo Use) of the round akGun has loaded: its instance's (an ammo mod switches it), else its own. The magazine holds shots, so the first round is the engine's.}
-  If aiExtra <= 0
+  {Adjust a shot's rounds past the first (FNV's Ammo Use - 1): remove extra rounds when above 1, or refund the engine's spent round when Ammo Use is 0 (aiExtra < 0).}
+  If aiExtra == 0
     Return
   EndIf
   Ammo round = InstanceData.GetAmmo(akPlayer.GetInstanceOwner(32 + akPlayer.GetEquippedItemType(0)))
@@ -298,7 +306,11 @@ Function SpendRounds(Actor akPlayer, Weapon akGun, Int aiExtra)
     round = akGun.GetAmmo()
   EndIf
   If round
-    akPlayer.RemoveItem(round, aiExtra, True)
+    If aiExtra > 0
+      akPlayer.RemoveItem(round, aiExtra, True)
+    Else
+      akPlayer.AddItem(round, -aiExtra, True)
+    EndIf
   EndIf
 EndFunction
 

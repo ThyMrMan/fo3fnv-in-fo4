@@ -23,6 +23,21 @@ using CanTalkFn = bool (*)(Actor *);
 RelocAddr<CanTalkFn> CanTalk(0xC81000);
 RelocAddr<uintptr_t> CAN_TALK_CALL(0x655DFE);
 
+// Issue #147 diagnostic: log why PlayerCharacter::ActivatePickRef (0xD69B80, called at 0xD69A3A from
+// PlayerCharacter::Activate 0xD698A0) returned false on an Actor, without changing its behavior.
+using ActivatePickFn = bool (*)(Actor *, TESObjectREFR **);
+using ExtraFlagFn = bool (*)(void *, UInt32);
+using OpenCloseFn = UInt32 *(*)(void *, UInt32 *);
+using CamStateFn = bool (*)(void *, UInt32);
+RelocAddr<ActivatePickFn> ActivatePickRef(0xD69B80);
+RelocAddr<uintptr_t> ACTIVATE_PICK_CALL(0xD69A3A);
+RelocAddr<ExtraFlagFn> HasExtraFlag(0x28EE30);
+RelocAddr<OpenCloseFn> OpenCloseRef(0x284B00);
+RelocAddr<CamStateFn> IsInCameraState(0x102B5C0);
+RelocPtr<void *> PLAYER_CONTROLS(0x31F0B80);
+RelocPtr<void *> PLAYER_CAMERA(0x30E6E58);
+const size_t PLAYER_CMD_ACTOR = 0xB1C, PLAYER_FLAGS_DFE = 0xDFE, CONTROLS_TOGGLE_POV = 0x8A, REF_EXTRA_LIST = 0x100;
+
 // Actor: its AI process and talk flags. The process's high data; that one's line being spoken; the line's topic; the
 // topic's subtype, Hello 0x58 as the engine looks it up (0x4F4F60).
 const size_t ACTOR_PROCESS = 0x300, ACTOR_TALK_FLAGS = 0x440, PROCESS_HIGH = 0x10, HIGH_LINE = 0x438, LINE_TOPIC = 0x20,
@@ -58,6 +73,30 @@ bool CanTalkOverHello(Actor *actor) {
     return talks;
 }
 
+// Diagnostic wrapper for ActivatePickRef: passes through unchanged; when an Actor activation returns false, logs the
+// early-exit gates in ActivatePickRef (0xD69B80) and ActivateRef (0x5144B0) for issue #147.
+bool TraceActivatePick(Actor *player, TESObjectREFR **targetPtr) {
+    TESObjectREFR *target = targetPtr ? *targetPtr : nullptr;
+    bool ok = ActivatePickRef(player, targetPtr);
+    if (!ok && player && target && target->formType == Actor::kTypeID) {
+        UInt32 aiPkg = (Field<UInt8>(player, PLAYER_FLAGS_DFE) >> 1) & 1;
+        void *controls = *PLAYER_CONTROLS;
+        UInt32 togglePOV = controls ? Field<UInt8>(controls, CONTROLS_TOGGLE_POV) : 0;
+        void *camera = *PLAYER_CAMERA;
+        UInt32 cam5 = camera && IsInCameraState(camera, 5) ? 1 : 0;
+        UInt32 cmd = Field<UInt32>(player, PLAYER_CMD_ACTOR);
+        void *extra = Field<void *>(target, REF_EXTRA_LIST);
+        UInt32 f1 = extra && HasExtraFlag(extra, 1) ? 1 : 0;
+        UInt32 f2 = extra && HasExtraFlag(extra, 2) ? 1 : 0;
+        UInt32 f8 = extra && HasExtraFlag(extra, 8) ? 1 : 0;
+        UInt32 openClose = 0;
+        if (extra) OpenCloseRef(extra, &openClose);
+        _MESSAGE("activate refused on %08X: aiPkg=%u togglePOV=%u cam5=%u cmd=%08X flags(1/2/8)=%u/%u/%u openClose=%08X",
+                 target->formID, aiPkg, togglePOV, cam5, cmd, f1, f2, f8, openClose);
+    }
+    return ok;
+}
+
 }  // namespace
 
 bool HookHello() {
@@ -65,6 +104,11 @@ bool HookHello() {
     bool found = CallsTarget(site, CanTalk.GetUIntPtr());
     bool hooked = found && g_branchTrampoline.Write5Call(site, uintptr_t(CanTalkOverHello));
     _MESSAGE("hello cut by a talk %s", hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)");
+    uintptr_t pick = ACTIVATE_PICK_CALL.GetUIntPtr();
+    bool pickFound = CallsTarget(pick, ActivatePickRef.GetUIntPtr());
+    bool pickHooked = pickFound && g_branchTrampoline.Write5Call(pick, uintptr_t(TraceActivatePick));
+    _MESSAGE("activate refusal trace %s",
+             pickHooked ? "hooked" : pickFound ? "not hooked" : "not hooked (call not found)");
     return hooked;
 }
 

@@ -43,8 +43,6 @@ CAST = re.compile(r'(?i)(?<!\w)(cios|castimmediateonself|cast)[ \t]+,?[ \t]*(\w+
 SELF_CASTS = frozenset(('cios', 'castimmediateonself'))
 #: A script comment, to the line's end.
 COMMENT = re.compile(r';[^\r\n]*')
-#: FNV MGEF DATA flag: Self is among the effect's allowed ranges (xEdit wbDefinitionsFNV).
-SELF_ALLOWED = 0x10
 #: FNV spell types Ability and Addiction (constant while held, never cast as a consumable's); FO4 casting types.
 ABILITY, ADDICTION, CONSTANT, FIRE_AND_FORGET = 4, 10, 0, 1
 #: FO4 MGEF DATA offsets of the flags and the associated item (casting type and delivery: CAST_AT).
@@ -210,13 +208,13 @@ class ScriptEffects:
         return effect_pair(cloak, float(area), area, max(1, *(_number(e[3]) for e in effects)))
 
     def _cast_on_self(self, rec: dict, effects: list) -> bool:
-        """Whether FNV applies spell `rec` around its caster: a Touch effect has an area, every Touch effect allows
-        Self, and every script cast of it is a CIOS / CastImmediateOnSelf (self_cast_spells).
+        """Whether FNV applies spell `rec` around its caster: a Touch effect has an area, and every script cast of it
+        is a CIOS / CastImmediateOnSelf (self_cast_spells). FNV's CIOS casts on the caster even without the MGEF's
+        editor Self bit (e.g. Honest Hearts' NVDLC02DarkDaturaAttackSpell).
         See: docs/fork/fo4_pipeline.md#cast-on-self
         """
         touch = [e for e in effects if e[4] == 'Touch']
-        if not any(_number(e[2]) for e in touch) or not all(
-                _number(self.effects[e[0]].get('DATA.Flags')) & SELF_ALLOWED for e in touch):
+        if not any(_number(e[2]) for e in touch):
             return False
         if self.self_cast is None:
             self.self_cast = self_cast_spells(script_texts(self.export_dir))

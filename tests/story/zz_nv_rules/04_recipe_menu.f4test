@@ -10,7 +10,7 @@ ready 120
 run coc FNV_NovacAbandonedShack
 wait 2
 ready 120
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run player.setav TES4Survival 100
 run player.removeitem {FalloutNV.esm:11B9AE} 1000
 run player.removeitem {FalloutNV.esm:0E2F65} 1000

@@ -11,6 +11,7 @@ See: docs/fork/fo4_story_tests.md#queue
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -34,6 +35,10 @@ SOURCE_CASES = REPO / 'temp' / 'source_cases'
 PASSED, FAILED, SKIPPED = 'passed', 'failed', 'skipped'
 #: Where the run's log names its evidence folder.
 EVIDENCE = 'evidence: '
+#: A note printed when a case loaded a save from an older build or before stamping.
+STALE_SAVE = re.compile(r'note: save (\S+) was made (?:on another build|before saves were stamped)')
+#: Marker printed for each failed `check` step in a run's log.
+CHECK_FAILED = 'CHECK FAILED '
 
 
 # ---------------------------------------------------------------------------
@@ -115,9 +120,31 @@ def sweep_cases(job: dict, folder: Path, save: str) -> str:
         out.relative_to(REPO).as_posix())
 
 
+def run_diagnostics(folder: Path, log: str, kept: dict) -> dict:
+    """Per-run `crashes`, `hangs`, `failed_checks` and `stale_saves` from `folder`'s evidence and log."""
+    evidence = folder / 'logs' / 'evidence'
+    crashes = sorted(p.name for p in evidence.glob('game_*/crash-*.log')) if evidence.is_dir() else []
+    hangs = sorted(p.parent.name for p in evidence.glob('game_*/hang.txt')) if evidence.is_dir() else []
+    stale = sorted(set(STALE_SAVE.findall(log)))
+    checks = kept.get('checks')
+    failed_checks = (checks['failed'] if isinstance(checks, dict) and 'failed' in checks
+                     else sum(1 for row in log.splitlines() if CHECK_FAILED in row))
+    out = {}
+    if failed_checks:
+        out['failed_checks'] = failed_checks
+    if crashes:
+        out['crashes'] = crashes
+    if hangs:
+        out['hangs'] = hangs
+    if stale:
+        out['stale_saves'] = stale
+    return out
+
+
 def verdict(folder: Path, code: int) -> dict:
-    """The job's `status`, `passed`, `failed` and `not_run` case names and its checkpoints, from the results its run
-    wrote: those of the evidence folder the run's own log names, so an older run's are never read as this one's."""
+    """The job's `status`, `passed`, `failed` and `not_run` case names, checkpoints and diagnostics, from the results
+    its run wrote: those of the evidence folder the run's own log names, so an older run's are never read as this
+    one's."""
     log = (folder / 'run.log').read_text(encoding='utf-8', errors='replace') if (folder / 'run.log').is_file() else ''
     named = [line[len(EVIDENCE):].strip() for line in log.splitlines() if line.startswith(EVIDENCE)]
     path = folder / 'logs' / 'evidence' / 'results.json'
@@ -127,9 +154,10 @@ def verdict(folder: Path, code: int) -> dict:
     cases = kept['cases']
     not_run = [c['case'] for c in cases if c['failure'].startswith(C.NOT_RUN)]
     failed = [c['case'] for c in cases if c['failure'] and c['case'] not in not_run]
-    good = not code and cases and not failed and not not_run
+    diag = run_diagnostics(folder, log, kept)
+    good = not code and cases and not failed and not not_run and not diag.get('failed_checks')
     return {'status': PASSED if good else FAILED, 'passed': len(cases) - len(failed) - len(not_run), 'failed': failed,
-            'not_run': len(not_run), 'saved': kept['saved'], 'exit': code}
+            'not_run': len(not_run), 'saved': kept['saved'], 'exit': code, **diag}
 
 
 def record_job(cfg: dict, job: dict, folder: Path) -> dict:
@@ -146,7 +174,7 @@ def record_job(cfg: dict, job: dict, folder: Path) -> dict:
         options += ['--case', steps.relative_to(REPO).as_posix(), '--set', 'SEX=%s' % values['SEX']]
     L.push_checkout(cfg)
     code = call(folder, 'run', 'fo4_laptop', 'record', '--game', record['game'], '--', *options)
-    call(folder, 'fetch', 'fo4_laptop', 'fetch', '--out', folder / 'logs')
+    call(folder, 'fetch', 'fo4_laptop', 'fetch', '--kind', 'record', '--out', folder / 'logs')
     timeline = folder / 'logs' / L.RECORD_DIR.name / ('%s_timeline.log' % record['game'])
     lines = len(timeline.read_text(encoding='utf-8', errors='replace').splitlines()) if timeline.is_file() else 0
     return {'status': FAILED if code else PASSED, 'why': '%d timeline lines (exit %d)' % (lines, code), 'saved': []}
@@ -166,7 +194,7 @@ def run_job(cfg: dict, job: dict, folder: Path, save: str) -> dict:
     args += [word for k, v in job.get('set', {}).items() for word in ('--set', '%s=%s' % (k, v))]
     args += ['--minutes', job['minutes']] if 'minutes' in job else []
     code = call(folder, 'run', 'fo4_laptop', 'run', '--profile', job['profile'], *cases, *args)
-    call(folder, 'fetch', 'fo4_laptop', 'fetch', '--out', folder / 'logs')
+    call(folder, 'fetch', 'fo4_laptop', 'fetch', '--kind', 'fo4', '--out', folder / 'logs')
     return verdict(folder, code)
 
 
@@ -199,7 +227,18 @@ def blocked(job: dict, done: dict, smoked: dict) -> str:
 def line(name: str, result: dict) -> str:
     """One job's summary line."""
     why = result.get('why') or '%d passed, %d failed, %d not run' % (result['passed'], len(result['failed']), result['not_run'])
-    return '%-8s %s: %s%s' % (result['status'], name, why, ' (%s)' % ', '.join(result['failed'][:5]) if result.get('failed') else '')
+    extras = []
+    if result.get('failed_checks'):
+        extras.append('%d check(s) failed' % result['failed_checks'])
+    if result.get('crashes'):
+        extras.append('%d crash(es)' % len(result['crashes']))
+    if result.get('hangs'):
+        extras.append('%d hang(s)' % len(result['hangs']))
+    if result.get('stale_saves'):
+        extras.append('%d stale save(s)' % len(result['stale_saves']))
+    tail = (' (%s)' % ', '.join(result['failed'][:5]) if result.get('failed') else '') + (
+        ' [%s]' % ', '.join(extras) if extras else '')
+    return '%-8s %s: %s%s' % (result['status'], name, why, tail)
 
 
 def run_queue(cfg: dict, jobs: list, out: Path) -> dict:
@@ -210,8 +249,10 @@ def run_queue(cfg: dict, jobs: list, out: Path) -> dict:
         profile = job.get('profile')
         if profile and profile not in smoked:
             L.push({**cfg, 'profile': profile})
-            smoked[profile] = not call(out / 'smoke' / profile.replace(' ', '_'), 'smoke', 'fo4_laptop', 'smoke',
-                                       '--profile', profile)
+            smoke_dir = out / 'smoke' / profile.replace(' ', '_')
+            smoked[profile] = not call(smoke_dir, 'smoke', 'fo4_laptop', 'smoke', '--profile', profile)
+            if not smoked[profile]:
+                call(smoke_dir, 'fetch', 'fo4_laptop', 'fetch', '--kind', 'smoke', '--out', smoke_dir / 'logs')
         why = blocked(job, done, smoked)
         save = done[job['save']]['saved'][-1] if 'save' in job and not why else ''
         done[job['name']] = ({'status': SKIPPED, 'why': why, 'saved': []} if why

@@ -17,7 +17,7 @@ See: docs/fork/fo4_pipeline.md#say-once
 
 import zlib
 
-from fo4_import.base.ledger import NUMBER
+from fo4_import.base.ledger import ID, NUMBER
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
@@ -38,10 +38,12 @@ class SayOnce:
     ledger (None: kept for the build only)."""
 
     def __init__(self, writer=None):
-        """No markers yet; a plugin whose master holds the marker quest has one of its own (stages cannot stack).
+        """No markers yet; a plugin whose master holds the marker quest has one of its own (stages cannot stack),
+        while lines a master's ledger already staged keep that master's quest and stage.
         See: docs/fork/fo4_plugin_layout.md#dlc-say-once
         """
         self.stages, self.numbers, self.writer, self.edid = {}, {}, writer, EDID
+        self._master_stages = _master_stages(writer)
         self.quest = writer.derive_formid(SITE, EDID) if writer else 0
         if writer and self.quest >> 24 != writer.own_index:
             self.quest = writer.derive_formid(SITE, f'{EDID} plugin')
@@ -52,7 +54,15 @@ class SayOnce:
         See: docs/fork/fo4_tool_audit.md#formids
         """
         for line in sorted({line.upper() for line in lines}):
-            self._number(line)
+            if line not in self._master_stages:
+                self._number(line)
+
+    def _marker(self, line: str) -> tuple:
+        """(marker quest FormID, stage) for FNV `line`: a master's when already staged there, else this plugin's."""
+        key = line.upper()
+        if key in self._master_stages:
+            return self._master_stages[key]
+        return self.quest, self.stage(key)
 
     def stage(self, line: str) -> int:
         """FNV line `line`'s marker stage, written in the marker quest."""
@@ -79,15 +89,34 @@ class SayOnce:
 
     def unsaid(self, lines: list) -> bytes:
         """CTDAs: one OR-group, true while one of FNV `lines` is unsaid."""
-        stages = [self.stage(line) for line in lines]
-        return b''.join(R.pack_ctda(OR if i < len(stages) - 1 else 0, 0.0, STAGE_DONE, self.quest, stage)
-                        for i, stage in enumerate(stages))
+        markers = [self._marker(line) for line in lines]
+        return b''.join(R.pack_ctda(OR if i < len(markers) - 1 else 0, 0.0, STAGE_DONE, quest, stage)
+                        for i, (quest, stage) in enumerate(markers))
 
     def script(self, line: str) -> tuple:
         """The F3NV_SayOnce script entry setting FNV line `line`'s marker."""
-        return SCRIPT, {'Marks': self.quest}, {'Stage': ('int', self.stage(line))}
+        quest, stage = self._marker(line)
+        return SCRIPT, {'Marks': quest}, {'Stage': ('int', stage)}
 
     def record(self) -> bytes:
         """The marker quest: start game enabled, holding every marker stage made."""
         stages = [(stage, 0) for stage in sorted(self.stages.values())]
         return R.pack_fnv_quest(self.quest, self.edid, '', 0, quest_fragments('', []), stages, [], [], True)
+
+
+def _master_stages(writer) -> dict:
+    """{FNV line upper: (master marker quest FormID, stage)} already staged in `writer`'s master ledgers."""
+    out = {}
+    prefix = f'{SITE} '
+    for index, ledger in sorted(getattr(writer, 'masters_ledgers', {}).items()):
+        quests = {ledger.get(ID, SITE, key) for key in (EDID, f'{EDID} plugin')} - {None}
+        for (kind, site), keys in ledger.sites.items():
+            if kind != NUMBER or not site.startswith(prefix):
+                continue
+            oid = int(site[len(prefix):], 16) & 0xFFFFFF
+            if oid not in quests:
+                continue
+            quest = index << 24 | oid
+            for key, stage in keys.items():
+                out[key.strip("'\"").upper()] = (quest, stage)
+    return out

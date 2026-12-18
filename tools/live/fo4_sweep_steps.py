@@ -112,6 +112,10 @@ class Sweep:
     #: `unmet` steps that did not hold (note, step, why): waits on a need the sweep never meets, reported apart.
     unmet: list = dataclasses.field(default_factory=list)
     checked: int = 0
+    #: Cumulative counts across the whole run, kept after `report` resets per-window counts.
+    total_checked: int = 0
+    total_failed: int = 0
+    total_unmet: int = 0
     background: frozenset = frozenset()
     #: Notes whose talk broke at a gate step (GATES): the rest of that talk is cut short.
     broken: set = dataclasses.field(default_factory=set)
@@ -164,10 +168,15 @@ def check(game, rest: str, run_step, unmet: bool = False) -> None:
         inner = re.sub(r'^\d+(\.\d+)?\s', '', inner.strip())
         inner = '%d %s' % (BROKEN_HEAR_SECONDS, inner)
     state.checked += 1
+    state.total_checked += 1
     try:
         run_step(game, verb, inner.strip())
     except CaseFailed as err:
         (state.unmet if unmet else state.failed).append((note, step, str(err)))
+        if unmet:
+            state.total_unmet += 1
+        else:
+            state.total_failed += 1
         state.broken |= {note} if note and verb in GATES else set()
         print('    %s %s: %s' % ('UNMET' if unmet else 'CHECK FAILED', note or step, err), flush=True)
 
@@ -210,18 +219,37 @@ def queue_load(bridge, save: str) -> None:
                 raise
 
 
-def report(game) -> None:
-    """Lists the `unmet` waits that did not hold, then fails listing every `check` that failed since the last report
-    (note, step, why), or when none ran at all; the next report starts over."""
-    state = sweep_of(game)
+def summary(state: 'Sweep | None') -> 'dict | None':
+    """Cumulative check counts for `results.json`, or None when no checks ran."""
+    if not state or not state.total_checked:
+        return None
+    return {'checked': state.total_checked, 'failed': state.total_failed, 'unmet': state.total_unmet}
+
+
+def flush_report(state: 'Sweep | None') -> str:
+    """Flushes any checks still unreported at run end; failure text when any failed, else ''."""
+    if not state or not (state.failed or state.unmet):
+        return ''
     failed, unmet, checked = state.failed, state.unmet, state.checked
     state.failed, state.unmet, state.checked = [], [], 0
     if unmet:
         print('    %d waits unmet, each on a need the sweep never meets:\n%s' % (len(unmet), '\n'.join(
             '      %s: `%s`: %s' % entry for entry in unmet)), flush=True)
-    if failed:
-        raise CaseFailed('%d of %d checks failed:\n%s' % (len(failed), checked, '\n'.join(
-            '      %s: `%s`: %s' % entry for entry in failed)))
+    if not failed:
+        return ''
+    return '%d of %d checks failed:\n%s' % (len(failed), checked, '\n'.join(
+        '      %s: `%s`: %s' % entry for entry in failed))
+
+
+def report(game) -> None:
+    """Lists the `unmet` waits that did not hold, then fails listing every `check` that failed since the last report
+    (note, step, why), or when none ran at all; the next report starts over."""
+    state = sweep_of(game)
+    checked = state.checked
+    failure = flush_report(state)
+    state.checked = 0
+    if failure:
+        raise CaseFailed(failure)
     if not checked:
         raise CaseFailed('no check ran before this report, so nothing was tested')
     print('    all %d checks passed' % checked, flush=True)

@@ -131,14 +131,24 @@ Function Cycle()
 EndFunction
 
 Function Load(Actor player, Weapon gun, Int m)
-  {Load round m (an index into Rounds) into the player's gun by attaching its mod, and show its name; refused with two copies of the gun (the mod goes on the form, not one copy).}
+  {Load round m (an index into Rounds) into the player's gun by attaching its mod, and show its name; refused with two copies of the gun (the mod goes on the form, not one copy). Unequip first while worn: AttachModToInventoryItem mutates the item before its own unequip/equip, so the unequip subtracts the new mod's Actor Values and nets them to 0.}
   If player.GetItemCount(gun) > 1
     TwoCopies.Show()
-  ElseIf player.AttachModToInventoryItem(gun, Mods[m] as ObjectMod)
-    If player.GetEquippedWeapon() == gun
-      player.EquipItem(Rounds[m], False, True)
+  Else
+    Bool worn = player.GetEquippedWeapon() == gun
+    If worn
+      player.UnequipItem(gun, False, True)
     EndIf
-    (Notes[m] as Message).Show()
+    Bool attached = player.AttachModToInventoryItem(gun, Mods[m] as ObjectMod)
+    If worn
+      player.EquipItem(gun, False, True)
+    EndIf
+    If attached
+      If worn
+        player.EquipItem(Rounds[m], False, True)
+      EndIf
+      (Notes[m] as Message).Show()
+    EndIf
   EndIf
 EndFunction
 

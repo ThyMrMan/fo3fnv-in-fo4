@@ -23,7 +23,7 @@
 case gra_challenge
 load f3nvtest_vcg02_trudy_male
 settle 15
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run player.setav FNV_NVChallengeShootemUpProgress 0
 run player.setav FNV_NVDLC05ChallengeDyinAintMuchOfALivingProgress 0
 run player.setav FNV_NVDLC05ChallengeWhiteLineNightmareProgress 0

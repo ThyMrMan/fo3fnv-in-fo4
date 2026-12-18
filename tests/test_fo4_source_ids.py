@@ -263,6 +263,30 @@ def test_a_dlcs_say_once_lines_mark_a_quest_of_its_own():
     assert once.quest == 0x04000801 and once.edid == 'FNV_TES4SayOnce_000801'
 
 
+def test_a_dlcs_say_once_reuses_a_masters_marker_stage(tmp_path):
+    """A DLC reading its master's ledger reuses a master Say Once line's quest and stage instead of staging it on its
+    own marker quest; a new DLC line still goes on the DLC's own quest."""
+    game = LedgerWriter(masters=['Fallout4.esm'], is_esm=True)
+    game.use_ledger(Ledger(ledger_path(tmp_path / 'FalloutNV.esm')))
+    game_once = SayOnce(game)
+    master_stage = game_once.stage('00123456')
+    game.ledger.save()
+    dlc = LedgerWriter(masters=['Fallout4.esm', 'FalloutNV.esm'], is_esm=True)
+    dlc.use_ledger(Ledger(ledger_path(tmp_path / 'DeadMoney.esm')))
+    dlc.use_master_ledgers(master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,)))
+    dlc_once = SayOnce(dlc)
+    dlc_once.reserve(['00123456', '01000900'])
+    master_quest = (1 << 24) | (game_once.quest & 0xFFFFFF)
+    assert dlc_once.quest >> 24 == dlc.own_index and dlc_once.quest != master_quest
+    assert dlc_once.script('00123456') == ('F3NV_SayOnce', {'Marks': master_quest}, {'Stage': ('int', master_stage)})
+    ctda = dict(subrecords(dlc_once.unsaid(['00123456'])))[b'CTDA']
+    assert struct.unpack_from('<II', ctda, 12) == (master_quest, master_stage)
+    assert dlc_once.stages == {}
+    script, refs, vals = dlc_once.script('01000900')
+    assert script == 'F3NV_SayOnce' and refs == {'Marks': dlc_once.quest}
+    assert dlc_once.stages == {'01000900': vals['Stage'][1]}
+
+
 
 
 def test_a_dlcs_form_list_additions_become_one_quest_adding_them_at_run_time():

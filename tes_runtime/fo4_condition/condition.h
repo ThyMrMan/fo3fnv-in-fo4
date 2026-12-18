@@ -6,7 +6,8 @@
 // being crimes (crime.cpp), companions' share of kill XP (kill_xp.cpp), and New Vegas companions hidden while the
 // player sneaks and stronger by the player's Charisma (companion.cpp), a converted chem's doses adding up
 // towards addiction (addiction.cpp), the player's perk list out of sight during a load (perk_list.cpp), XP for
-// disarming a mine (mine_xp.cpp), and lockpicking, hacking and pickpocketing by skill (locks.cpp). The item condition API, the Pip-Boy, the
+// disarming a mine (mine_xp.cpp), lockpicking, hacking and pickpocketing by skill (locks.cpp), and casino chips and
+// Caravan money skipping the Barter skill factor (barter.cpp). The item condition API, the Pip-Boy, the
 // transfer menus' CND line and the dialogue menu are Cleanroom UI's (CleanroomUI.dll, CleanroomDialogue.dll).
 #pragma once
 
@@ -211,6 +212,12 @@ bool HookLocks();
 
 // Register F3NV_Locks' natives SetRules, Caught and Break, and F3NV_Theft's Wronged.
 void RegisterLocks(VirtualMachine *vm);
+
+// ---- Casino chips and Caravan money barter exemption (barter.cpp; docs/reference/fallout_barter.md) ----
+
+// Keep converted CHIP (F3NV_CasinoChip) and CMNY (F3NV_CaravanMoney) items at 1.0x base value in barter, through
+// g_branchTrampoline (set up); false when not.
+bool HookCurrencyBarter();
 
 // ---- FNV Hardcore (hardcore.cpp; docs/fork/fo4_hardcore.md#dll) ----
 

@@ -7,8 +7,7 @@ case stealth_boy
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
-run player.setav health 100000
-run player.restoreav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run player.moveto {FalloutNV.esm:104C6D}
 wait 3
 ready 120
@@ -34,8 +33,7 @@ case sneaking
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
-run player.setav health 100000
-run player.restoreav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run player.moveto {FalloutNV.esm:104C6D}
 wait 3
 ready 120

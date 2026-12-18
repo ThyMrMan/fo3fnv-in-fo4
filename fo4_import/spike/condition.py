@@ -84,9 +84,15 @@ MESSAGES = (('ConditionNote', 'Condition %.0f%%'), ('BrokenNote', 'This weapon i
 LEGACY_PLUGIN = 'FalloutCondition.dll'
 
 
+def rounds_per_shot(rec: dict) -> int:
+    """FNV WEAP `rec`'s authored DNAM Ammo Use (0 stays 0; blank defaults to 1)."""
+    raw = rec.get('DNAM.AmmoUse')
+    return 1 if raw is None or raw == '' else max(0, int(raw))
+
+
 def ammo_use(rec: dict) -> int:
-    """FNV WEAP `rec`'s rounds per shot (DNAM Ammo Use), at least 1."""
-    return max(1, int(rec.get('DNAM.AmmoUse', 1) or 1))
+    """FNV WEAP `rec`'s rounds per shot for magazine sizing (at least 1)."""
+    return max(1, rounds_per_shot(rec))
 
 
 def damage_factor(health: float) -> float:
@@ -208,7 +214,7 @@ class Condition:
         rec = self.builder.items.records.get(fnv, (None, {}))[1]
         if float(rec.get('DATA.Health', 0) or 0) <= 0 or int(rec.get('DNAM.FalloutAnimType', -1)) in NO_WEAR:
             return subs
-        self.weapons[fid] = (fnv, float(rec['DATA.Health']), ammo_use(rec))
+        self.weapons[fid] = (fnv, float(rec['DATA.Health']), rounds_per_shot(rec))
         return with_point(with_keywords(subs, [self._keyword()]), self._point())
 
     def wire_armor(self, fnv: int, fid: int, subs: list, fields: dict) -> list:

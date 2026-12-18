@@ -8,7 +8,8 @@
 # (F3NV_AmmoSwitch), with the JHP hand load (140AA8, the list's third round) not carried.
 # Expected (Guns 100: skill term 1.0; floor fMinDamMultiplier 0.2 x 22 = 4.4):
 #   10mm Round:        22 - 6 = 16, so Doc's 200 health reads 184.
-#   10mm Hollow Point: (22 - 6 x 3) x 1.75 = 7.0, so 193. The old order, 22 x 1.75 - 18 = 20.5, would leave 179.5.
+#   10mm Hollow Point: (22 - 6 x 3) x 1.75 = 7.0 (with FO4's UInt16 attackDamage truncating 38.5 to 38: 38 - 18 x 1.75
+#     = 6.5, so 193.5 left). The old order, 22 x 1.75 - 18 = 20.5, would leave 179.5.
 # Pinned as in 05_damage_at_range: Guns 100, Luck 0, CritChance 0, no regen, a whole new pistol, the torso aimed at,
 # not sneaking; the difficulty (Normal) is assumed. A block's added DT (issue #30's second check) is not measured
 # here: Doc is unarmed and restrained, so nothing blocks.
@@ -16,8 +17,7 @@ case dt_order
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
-run player.setav health 100000
-run player.restoreav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run coc QASmoke
 wait 2
 ready 120
@@ -65,6 +65,7 @@ run cqf FNV_AmmoSwitch "F3NV_AmmoSwitch.Cycle"
 wait 3
 run player.equipitem {FalloutNV.esm:00434F}
 wait 2
+unmet expect player.GetAV FNV_AmmoDTMultiplier < -9999 | diagnostic: D29 player's FNV_AmmoDTMultiplier after loading Hollow Point (2 expected)
 check expect {FalloutNV.esm:104C0F}.GetAV Health >= 200 | D29 control: Doc at full health again
 check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:00434F} from 240 | D29 control: a 10mm Hollow Point lands
 check expect player.GetItemCount {FalloutNV.esm:13E43B} < 50 | D29 control: that shot fired a Hollow Point

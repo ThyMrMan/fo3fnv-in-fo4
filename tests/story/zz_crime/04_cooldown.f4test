@@ -13,7 +13,7 @@ run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run player.additem {Fallout3.esm:0000434F} 1
 run player.additem {Fallout3.esm:00004241} 50
 run player.equipitem {Fallout3.esm:0000434F}

@@ -9,7 +9,9 @@ See: docs/commentary/tools_preflight.md#the-plugin-index
 import math
 import struct
 from collections import defaultdict
+from pathlib import Path
 
+from script_convert.topic_lookup import FILE as TOPIC_FILE, ID as TOPIC_ID
 from tools.esm.tes5_esm_reader import read_tes5_file
 
 #: Record flag of a worldspace's persistent cell, whose references stand in grid cells of their own.
@@ -35,6 +37,8 @@ _ARRAY_ELEMENT_SIZE = {11: 8, 13: 4, 14: 4, 15: 1}
 
 #: VMAD property type of an object array, whose elements are 8-byte object values.
 _OBJECT_ARRAY = 11
+#: Lowercase suffixes of a topic lookup's id and file properties (`script_convert/topic_lookup.py`).
+_TOPIC_ID, _TOPIC_FILE = TOPIC_ID.lower(), TOPIC_FILE.lower()
 
 
 def first(rec, sig: str) -> bytes:
@@ -68,51 +72,62 @@ def _object_fid(data: bytes, pos: int, obj_format: int) -> int:
     return u32(data, pos + 4) if obj_format == 2 else u32(data, pos)
 
 
-def _property_value(data: bytes, pos: int, ptype: int, obj_format: int) -> tuple:
-    """(FormID, [FormIDs] of an object array, or None; next position) of one VMAD property value."""
+def _raw_property(data: bytes, pos: int, ptype: int, obj_format: int) -> tuple:
+    """((kind, value), next position) of one VMAD property; `kind` is 'object', 'objects', 'string', 'strings',
+    'int', 'ints', or 'other'."""
     if ptype == 1:
-        return _object_fid(data, pos, obj_format), pos + 8
+        return ('object', _object_fid(data, pos, obj_format)), pos + 8
     if ptype == 2:
-        return None, _wstring(data, pos)[1]
+        text, nxt = _wstring(data, pos)
+        return ('string', text), nxt
+    if ptype == 3:
+        return ('int', u32(data, pos)), pos + 4
     if ptype in _FIXED_PROPERTY_SIZE:
-        return None, pos + _FIXED_PROPERTY_SIZE[ptype]
+        return ('other', None), pos + _FIXED_PROPERTY_SIZE[ptype]
     count = u32(data, pos)
     pos += 4
     if ptype == 12:
+        items = []
         for _ in range(count):
-            pos = _wstring(data, pos)[1]
-        return None, pos
+            text, pos = _wstring(data, pos)
+            items.append(text)
+        return ('strings', items), pos
     if ptype == _OBJECT_ARRAY:
-        return [_object_fid(data, pos + 8 * i, obj_format) for i in range(count)], pos + 8 * count
+        return ('objects', [_object_fid(data, pos + 8 * i, obj_format) for i in range(count)]), pos + 8 * count
+    if ptype == 13:
+        return ('ints', [u32(data, pos + 4 * i) for i in range(count)]), pos + 4 * count
     if ptype in _ARRAY_ELEMENT_SIZE:
-        return None, pos + count * _ARRAY_ELEMENT_SIZE[ptype]
+        return ('other', None), pos + count * _ARRAY_ELEMENT_SIZE[ptype]
     raise ValueError(f'VMAD property type {ptype}')
 
 
 def _script_properties(data: bytes, pos: int, version: int, obj_format: int) -> tuple:
-    """({property name lower: FormID or None}, next position) for one VMAD script."""
-    props = {}
+    """(({prop lower: FormID or [FormIDs] or None}, {prop lower: (kind, val)}), next pos) for one VMAD script."""
+    props, values = {}, {}
     count = struct.unpack_from('<H', data, pos)[0]
     pos += 2
     for _ in range(count):
         name, pos = _wstring(data, pos)
         ptype = data[pos]
         pos += 2 if version >= 4 else 1
-        fid, pos = _property_value(data, pos, ptype, obj_format)
-        props[name.lower()] = fid or None
-    return props, pos
+        (kind, val), pos = _raw_property(data, pos, ptype, obj_format)
+        key = name.lower()
+        props[key] = val or None if kind in ('object', 'objects') else None
+        if kind in ('string', 'strings', 'int', 'ints'):
+            values[key] = (kind, val)
+    return (props, values), pos
 
 
 def _script_entry(data: bytes, pos: int, version: int, obj_format: int) -> tuple:
-    """((script name lower, {property: FormID}), next position) of one VMAD script entry."""
+    """((script name lower, object props, scalar/array values), next position) of one VMAD script entry."""
     name, pos = _wstring(data, pos)
     pos += 1 if version >= 4 else 0
-    props, pos = _script_properties(data, pos, version, obj_format)
-    return (name.lower(), props), pos
+    (props, values), pos = _script_properties(data, pos, version, obj_format)
+    return (name.lower(), props, values), pos
 
 
-def vmad_scripts(data: bytes, fragment_at: int = 0) -> list:
-    """[(script name lower, {property lower: FormID, None when not an object})] a VMAD attaches.
+def vmad_entries(data: bytes, fragment_at: int = 0) -> list:
+    """[(script name lower, object props, scalar/array values)] a VMAD attaches.
 
     With `fragment_at`, the Fallout 4 fragment script that many bytes after the
     script list is read too. Parsing stops at the first value it cannot size,
@@ -132,6 +147,31 @@ def vmad_scripts(data: bytes, fragment_at: int = 0) -> list:
     return out
 
 
+def vmad_scripts(data: bytes, fragment_at: int = 0) -> list:
+    """[(script lower, {prop lower: FormID or None})] a VMAD attaches."""
+    return [(name, props) for name, props, _values in vmad_entries(data, fragment_at)]
+
+
+def _file_form_refs(values: dict) -> list:
+    """[(property name lower, local id, file name)] from topic lookup (`__id`/`__file`) and radio playlist
+    (`stepids` + `stepfile`/`stepfiles`) properties."""
+    refs = []
+    for key, (kind, val) in values.items():
+        if kind == 'int' and key.endswith(_TOPIC_ID):
+            stem = key[:-len(_TOPIC_ID)]
+            f_entry = values.get(stem + _TOPIC_FILE)
+            if f_entry and f_entry[0] == 'string' and f_entry[1]:
+                refs.append((stem, val, f_entry[1]))
+    step_ids = values.get('stepids')
+    if step_ids and step_ids[0] == 'ints':
+        s_file, s_files = values.get('stepfile'), values.get('stepfiles')
+        if s_file and s_file[0] == 'string' and s_file[1]:
+            refs += [('stepids', fid, s_file[1]) for fid in step_ids[1]]
+        elif s_files and s_files[0] == 'strings':
+            refs += [('stepids', fid, fname) for fid, fname in zip(step_ids[1], s_files[1]) if fname]
+    return refs
+
+
 class PluginIndex:
     """A built plugin's records by type and FormID, and its script attachments.
 
@@ -140,9 +180,14 @@ class PluginIndex:
     Fallout 4 plugin.
     """
 
-    def __init__(self, records: list, masters: tuple = (), edid_prefix: str = '', fo4: bool = False):
+    def __init__(self, records: list, masters: tuple = (), edid_prefix: str = '', fo4: bool = False,
+                 plugin_name: str = ''):
         """Index `records` by type and FormID, and read every VMAD's scripts."""
         self.masters = tuple(masters)
+        self.plugin_name = plugin_name
+        self._file_slot = {m.lower(): i << 24 for i, m in enumerate(self.masters)}
+        if plugin_name:
+            self._file_slot[plugin_name.lower()] = len(self.masters) << 24
         self.edid_prefix, self.fo4 = edid_prefix, fo4
         self._grid = None
         self.by_type = defaultdict(list)
@@ -156,11 +201,20 @@ class PluginIndex:
             self.by_fid[rec.form_id] = rec
             vmad = first(rec, 'VMAD')
             fragment_at = FO4_FRAGMENT_AT.get(rec.type, 0) if fo4 else 0
-            for name, props in vmad_scripts(vmad, fragment_at) if vmad else ():
-                self._attach(rec.form_id, name, props)
+            for name, props, values in vmad_entries(vmad, fragment_at) if vmad else ():
+                self._attach(rec.form_id, name, props, values)
 
-    def _attach(self, fid: int, script: str, props: dict) -> None:
-        """Record that record `fid` attaches `script` with `props`."""
+    def _resolve_file_form(self, local_id: int, filename: str) -> int:
+        """Resolve `(local_id, filename)` into this plugin's FormID space, or 0 if not in masters/self."""
+        if not local_id:
+            return 0
+        slot = self._file_slot.get(filename.lower())
+        if slot is None:
+            slot = len(self.masters) << 24 if not self.plugin_name else None
+        return 0 if slot is None else slot | (local_id & 0xFFFFFF)
+
+    def _attach(self, fid: int, script: str, props: dict, values: dict = ()) -> None:
+        """Record that record `fid` attaches `script` with `props` and any id/file topic or step references."""
         self.attached[script].append(fid)
         self.bound[script] |= set(props)
         for prop, target in props.items():
@@ -168,6 +222,13 @@ class PluginIndex:
                 self.object_props += [(script, prop, t) for t in target if t]
             elif target:
                 self.script_props[script][prop] = target
+                self.object_props.append((script, prop, target))
+        for prop, local_id, filename in _file_form_refs(values) if values else ():
+            target = self._resolve_file_form(local_id, filename)
+            if target:
+                self.bound[script].add(prop)
+                if prop != 'stepids':
+                    self.script_props[script][prop] = target
                 self.object_props.append((script, prop, target))
 
     def name_of(self, rec) -> str:
@@ -238,4 +299,4 @@ def load_plugin(path: str, edid_prefix: str = '') -> PluginIndex:
     """Read and index the built plugin at `path`; its EditorIDs lose `edid_prefix`."""
     header, records, _localized = read_tes5_file(str(path))
     return PluginIndex(records, [zstring(d) for d in every(header, 'MAST')], edid_prefix,
-                       header.form_version >= FO4_FORM_VERSION)
+                       header.form_version >= FO4_FORM_VERSION, Path(path).name)

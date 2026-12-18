@@ -175,6 +175,20 @@ def test_self_cast_spells_are_those_every_cast_names_with_cios():
     assert SE.self_cast_spells(texts) == {'a', 'b', 'c', 'e'}
 
 
+def test_a_self_cast_area_spell_cloaks_even_without_the_mgef_self_flag():
+    """Honest Hearts' NVDLC02DarkDaturaAttackSpell (Touch, area, MGEF DATA.Flags 0x20 lacking Self) still cloaks when
+    every script cast is CastImmediateOnSelf."""
+    written, keys = [], []
+    scripts = SimpleNamespace(name=lambda scpt: 'FALLOUTNV_Datura', vmad=lambda scpt: b'vmad')
+    builder = SimpleNamespace(counts=collections.Counter(), writer=_writer(written, keys), scripts=scripts,
+                              fnv_id=lambda fid: 0x02000000 | int(fid, 16))
+    fx = _effects(builder, ('Ambusher.CastImmediateOnSelf DisguiseFactionPulseActorEffect',))
+    fx.effects['DisguiseFactionPulseEffect']['DATA.Flags'] = '32'
+    assert fx.spell('DisguiseFactionPulseActorEffect') == 0x021413D1
+    assert [sig for sig, _ in written] == ['KYWD', 'MGEF', 'SPEL', 'MGEF', 'SPEL']
+    assert struct.unpack_from('<IIIfII', dict(subrecords(written[-1][1][24:]))[b'SPIT'])[5] == SE.DELIVERY['Self']
+
+
 def test_a_spell_with_another_effect_converts_as_a_consumables_unless_an_ability():
     """An ability with any other effect is left out; a plain spell takes its effects as a consumable's (fire and
     forget, on self); one none of whose effects converts is counted, not made."""

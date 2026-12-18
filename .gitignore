@@ -56,9 +56,10 @@ external/lodgen/*.txt
 *.fose
 *.nvse
 
-# Per-machine Claude Code settings and notes.
+# Per-machine Claude Code and Gemini settings and notes.
 .claude/settings.local.json
 CLAUDE.local.md
+GEMINI.local.md
 
 # native/dist/ holds built modules on purpose; the linker's leftovers are not wanted.
 native/build/

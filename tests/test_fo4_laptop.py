@@ -218,3 +218,32 @@ def test_a_pipe_that_never_ends_is_ended():
     sleeper = [sys.executable, '-c', 'import time; time.sleep(60)']
     reader = [sys.executable, '-c', 'import sys; sys.stdin.buffer.read()']
     assert L.piped(sleeper, reader, seconds=1) == (None, None)
+
+
+def test_pack_sources_scopes_fo4_record_and_smoke_logs(tmp_path, monkeypatch):
+    """`fo4` skips source_record and old Documents crashes; `record` takes only recordings; `smoke` filters old crashes."""
+    profile = tmp_path / 'profile'
+    my_games = profile / 'Documents' / 'My Games' / 'Fallout4'
+    rec = tmp_path / 'source_record'
+    _files(profile, ['run.log', 'run.cmd', 'smoke.png', 'Documents/TESSandbox.log',
+                     'evidence/2026-12-18_000001/results.json',
+                     'Documents/My Games/Fallout4/Logs/Script/Papyrus.0.log',
+                     'Documents/My Games/Fallout4/F4SE/f4se.log',
+                     'Documents/My Games/Fallout4/F4SE/crash-old.log',
+                     'Documents/My Games/Fallout4/F4SE/crash-new.log'])
+    _files(rec, ['falloutnv_timeline.log'])
+    os.utime(my_games / 'F4SE/crash-old.log', (1, 1))
+    inst = type('Inst', (), {'profile': profile, 'my_games': my_games,
+                             'path': lambda self, name: profile / name})()
+    monkeypatch.setattr(L, 'RECORD_DIR', rec)
+    copy = tmp_path / 'copy'
+    fo4_dsts = [dst.relative_to(copy).as_posix() for _src, dst in L.pack_sources(inst, copy, 'fo4')]
+    assert fo4_dsts == ['run.log', 'evidence']
+    rec_dsts = [dst.relative_to(copy).as_posix() for _src, dst in L.pack_sources(inst, copy, 'record')]
+    assert rec_dsts == ['source_record']
+    smoke_dsts = [dst.relative_to(copy).as_posix() for _src, dst in L.pack_sources(inst, copy, 'smoke')]
+    assert 'smoke.png' in smoke_dsts and 'Documents/TESSandbox.log' in smoke_dsts
+    assert 'Documents/My Games/Fallout4/F4SE/crash-new.log' in smoke_dsts
+    assert 'Documents/My Games/Fallout4/F4SE/crash-old.log' not in smoke_dsts
+    assert L.parse_args(['fetch', '--kind', 'fo4']).kind == 'fo4'
+    assert L.parse_args(['pack-logs', '--kind', 'smoke']).kind == 'smoke'

@@ -9,8 +9,7 @@ ready 120
 run coc FNV_NovacAbandonedShack
 wait 2
 ready 120
-run player.setav health 100000
-run player.restoreav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run player.additem {FalloutNV.esm:00433C} 2
 run player.equipitem {FalloutNV.esm:00433C}
 wait 2

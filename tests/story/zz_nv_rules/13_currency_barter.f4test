@@ -1,0 +1,35 @@
+# D20 (fo4_found_differences.md, issue #22): FNV's Caravan money (CMNY, keyword F3NV_CaravanMoney) and casino chips
+# (CHIP, keyword F3NV_CasinoChip) skip the Barter skill price factor (FalloutNV.exe 0x72ED00, bartermenu.cpp:1742,
+# 1761). F3NV.dll (barter.cpp, hook at 0x34C7ED) returns 1.0x base value for those keywords while normal items keep
+# FNV's Barter formula.
+# Trudy (104C6D, merchant chest 104DF3) at Barter 20:
+#   Control: Stealth Boy (043E94, value 100) buys at 146 and sells at 54.
+#   Currency: Legion Aureus (176AC7, value 100) and $100 NCR (176AC9, value 40) both buy and sell at exact base value.
+case currency_barter
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.setav TES4Barter 20
+check until 10 player.GetAV TES4Barter == 20 | D20 control: Barter set to 20
+run player.additem {FalloutNV.esm:043E94} 1
+run player.additem {FalloutNV.esm:176AC7} 1
+run player.additem {FalloutNV.esm:176AC9} 1
+run cgf "TES4Polyfill.ShowBarterMenu" {FalloutNV.esm:104C6D} 0
+menu 20 BarterMenu
+press Tab
+closed 20 BarterMenu
+run {FalloutNV.esm:104DF3}.additem {FalloutNV.esm:043E94} 1
+run {FalloutNV.esm:104DF3}.additem {FalloutNV.esm:176AC7} 1
+run {FalloutNV.esm:104DF3}.additem {FalloutNV.esm:176AC9} 1
+run cgf "TES4Polyfill.ShowBarterMenu" {FalloutNV.esm:104C6D} 0
+menu 20 BarterMenu
+check price 20 BarterMenu ContainerList_mc Stealth Boy == 146 | D20 control: buying Stealth Boy at Barter 20 costs 146
+check price 20 BarterMenu PlayerInventory_mc.PlayerList_mc Stealth Boy == 54 | D20 control: selling Stealth Boy at Barter 20 pays 54
+check price 20 BarterMenu ContainerList_mc Legion Aureus == 100 | D20 buying Legion Aureus skips the Barter factor (100)
+check price 20 BarterMenu PlayerInventory_mc.PlayerList_mc Legion Aureus == 100 | D20 selling Legion Aureus skips the Barter factor (100)
+check price 20 BarterMenu ContainerList_mc $100 NCR == 40 | D20 buying $100 NCR skips the Barter factor (40)
+check price 20 BarterMenu PlayerInventory_mc.PlayerList_mc $100 NCR == 40 | D20 selling $100 NCR skips the Barter factor (40)
+press Tab
+closed 20 BarterMenu
+end

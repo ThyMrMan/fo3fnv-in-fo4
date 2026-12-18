@@ -16,7 +16,7 @@ run stopquest {Anchorage.esm:0009BE}
 run stopquest {BrokenSteel.esm:000801}
 run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
 run coc FNV_zBoatsAndBait
 wait 2
@@ -39,7 +39,7 @@ run stopquest {Anchorage.esm:0009BE}
 run stopquest {BrokenSteel.esm:000801}
 run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
 run coc FNV_zBoatsAndBait
 wait 2

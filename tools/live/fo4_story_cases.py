@@ -830,6 +830,8 @@ class Run:
     saved: list = dataclasses.field(default_factory=list)
     #: A case has failed: the rest go on from an older save that lacks its effects, so they make no checkpoints.
     strayed: bool = False
+    #: Carried sweep state across relaunches, so `one_round` can flush unreported `check` failures.
+    sweep: object = None
 
     @property
     def resume(self) -> str:
@@ -876,6 +878,7 @@ def run_all(run: Run, cases: list) -> list:
     results, carried = [], None
     while True:
         done, carried = run_game(run, cases[len(results):], run.resume, carried)
+        run.sweep = carried
         results += done
         if not run.keep_going:
             return results
@@ -984,12 +987,16 @@ def one_round(args, inst: T.Instance, picked: list, load: str, values: dict) -> 
     results = []
     try:
         results = run_all(run, picked)
+        unreported = sweep.flush_report(run.sweep)
+        if unreported:
+            results.append(('unreported_checks', unreported))
+            print('FAIL  unreported_checks\n      %s' % unreported, flush=True)
     finally:
         failed = len(results) < len(picked) or any(failure for _, failure in results)
         if not (args.keep or args.keep_on_fail and failed):
             T.stop(inst)
-        run.evidence.results(results, run.saved)
-    print('%d of %d case(s) passed' % (sum(not failure for _, failure in results), len(picked)), flush=True)
+        run.evidence.results(results, run.saved, sweep.summary(run.sweep))
+    print('%d of %d case(s) passed' % (sum(not failure for _, failure in results), len(results)), flush=True)
     return not failed
 
 

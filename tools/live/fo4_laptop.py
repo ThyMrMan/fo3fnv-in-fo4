@@ -74,8 +74,12 @@ RUNNER_KILL = ('powershell -NoProfile -Command "Get-CimInstance Win32_Process | 
                'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"')
 PROFILE_FILES = ('modlist.txt', 'plugins.txt', 'loadorder.txt', 'fallout4.ini', 'fallout4prefs.ini',
                  'fallout4custom.ini')
-#: What `fetch` brings back from the instance profile, with the newest run's evidence.
+#: What `fetch --kind all` brings back from the instance profile, with the newest run's evidence.
 LOG_PATHS = ('Documents/My Games/Fallout4/Logs/Script', 'Documents/My Games/Fallout4/F4SE', 'run.log')
+#: What `fetch --kind smoke` brings back when a profile's smoke run fails.
+SMOKE_PATHS = ('run.log', 'smoke.png', 'Documents/TESSandbox.log', 'Documents/My Games/Fallout4/Logs/Script/Papyrus.0.log')
+#: Log scopes `fetch` and `pack-logs` accept.
+FETCH_KINDS = ('all', 'fo4', 'record', 'smoke')
 #: Where `fetch` copies them first: tar stops at a log the game is still writing.
 SNAPSHOT = 'fetch'
 #: Where a recording of an original game keeps its task files, log and timeline on the test machine.
@@ -350,10 +354,11 @@ def stop(cfg: dict) -> int:
     return instance(cfg, ['stop'])
 
 
-def fetch(cfg: dict, out: Path) -> int:
-    """Copies the last run's logs from the test machine into `out`; 0."""
+def fetch(cfg: dict, out: Path, kind: str = 'all') -> int:
+    """Copies the last run's logs (`kind`: all, fo4, record or smoke) from the test machine into `out`; 0."""
     out.mkdir(parents=True, exist_ok=True)
-    unpacked = piped(remote(cfg, 'pack-logs'), [TAR, '-x', '-f', '-', '-C', str(out)])[1]
+    args = ('pack-logs',) if kind == 'all' else ('pack-logs', '--kind', kind)
+    unpacked = piped(remote(cfg, *args), [TAR, '-x', '-f', '-', '-C', str(out)])[1]
     print('logs in %s' % out)
     return LOST if unpacked is None else unpacked
 
@@ -468,17 +473,39 @@ def local_record(game: str, folder: str, record_args: list) -> int:
                                           ['--game', game, '--dir', folder, '--out', str(out), *record_args])])
 
 
-def pack_logs() -> int:
-    """Writes a copy of the instance profile's logs, the newest run's evidence and the recordings to stdout
-    as a tar stream; tar's exit code."""
+def smoke_sources(inst: T.Instance, copy: Path) -> list:
+    """Files packed for a failed smoke run: its log, shot, sandbox/F4SE logs and crashes since its task began."""
+    sources = [(inst.profile / rel, copy / rel) for rel in SMOKE_PATHS]
+    sources += [(inst.my_games / rel, copy / 'Documents/My Games/Fallout4' / rel)
+                for rel in fo4_evidence.LOGS if rel.startswith('F4SE/')]
+    cmd = inst.profile / 'run.cmd'
+    began = cmd.stat().st_mtime - 5 if cmd.is_file() else time.time() - 600
+    sources += [(p, copy / 'Documents/My Games/Fallout4/F4SE' / p.name)
+                for p in inst.my_games.glob(fo4_evidence.CRASH_LOGS) if p.stat().st_mtime >= began]
+    return sources
+
+
+def pack_sources(inst: T.Instance, copy: Path, kind: str) -> list:
+    """(src, dst) pairs to stage into `copy` for `pack_logs(kind)`."""
+    if kind == 'fo4':
+        return [(inst.profile / 'run.log', copy / 'run.log')] + [
+            (run, copy / fo4_evidence.FOLDER) for run in fo4_evidence.runs(inst)[-1:]]
+    if kind == 'record':
+        return [(RECORD_DIR, copy / RECORD_DIR.name)]
+    if kind == 'smoke':
+        return smoke_sources(inst, copy)
+    return ([(inst.profile / rel, copy / rel) for rel in LOG_PATHS]
+            + [(run, copy / fo4_evidence.FOLDER) for run in fo4_evidence.runs(inst)[-1:]]
+            + [(RECORD_DIR, copy / RECORD_DIR.name)])
+
+
+def pack_logs(kind: str = 'all') -> int:
+    """Writes a copy of the requested log scope (`kind`) to stdout as a tar stream; tar's exit code."""
     inst = T.Instance(1, visible=True)
     copy = inst.path(SNAPSHOT)
     shutil.rmtree(copy, ignore_errors=True)
     copy.mkdir(parents=True)
-    sources = [(inst.profile / rel, copy / rel) for rel in LOG_PATHS]
-    sources += [(run, copy / fo4_evidence.FOLDER) for run in fo4_evidence.runs(inst)[-1:]]
-    sources += [(RECORD_DIR, copy / RECORD_DIR.name)]
-    for src, dst in sources:
+    for src, dst in pack_sources(inst, copy, kind):
         for path in ([src] if src.is_file() else src.rglob('*')):
             if path.is_file():
                 target = dst if path == src else dst / path.relative_to(src)
@@ -516,7 +543,9 @@ def parse_args(argv=None):
         sub.add_parser(name).add_argument('--profile', default='', help='MO2 profile instead of the saved one')
     sub.choices['run'].add_argument('case_args', nargs=argparse.REMAINDER)
     add_record_commands(sub)
-    sub.add_parser('fetch').add_argument('--out', type=Path, default=REPO / 'temp' / 'laptop_logs')
+    fetched = sub.add_parser('fetch')
+    fetched.add_argument('--out', type=Path, default=REPO / 'temp' / 'laptop_logs')
+    fetched.add_argument('--kind', choices=FETCH_KINDS, default='all')
     for name in ('stat', 'remove'):
         sub.add_parser(name).add_argument('--root', type=Path, required=True)
     for name in ('local-run', 'local-smoke'):
@@ -525,7 +554,7 @@ def parse_args(argv=None):
         local.add_argument('--profile', required=True)
     sub.choices['local-run'].add_argument('case_args', nargs=argparse.REMAINDER)
     sub.add_parser('local-follow').add_argument('--offset', type=int, required=True)
-    sub.add_parser('pack-logs')
+    sub.add_parser('pack-logs').add_argument('--kind', choices=FETCH_KINDS, default='all')
     sub.add_parser('query').add_argument('text', help='a console line for the game a run kept (--keep-on-fail)')
     ask = sub.add_parser('ask', help="one bridge command for the kept game, e.g. ask invoke 'SPECIALMenu editingName'")
     ask.add_argument('cmd')
@@ -562,14 +591,14 @@ def main(argv=None) -> int:
         'run': lambda: run(chosen_profile(args), rest),
         'smoke': lambda: smoke(chosen_profile(args)),
         'record': lambda: record(load_config(), args.game, rest),
-        'fetch': lambda: fetch(load_config(), args.out),
+        'fetch': lambda: fetch(load_config(), args.out, args.kind),
         'stat': lambda: stat_command(args.root),
         'remove': lambda: remove_command(args.root),
         'local-run': lambda: local_run(args.mo2, args.profile, rest),
         'local-smoke': lambda: local_smoke(args.mo2, args.profile),
         'local-follow': lambda: local_follow(args.offset),
         'local-record': lambda: local_record(args.game, args.dir, rest),
-        'pack-logs': pack_logs,
+        'pack-logs': lambda: pack_logs(args.kind),
         'query': lambda: instance(load_config(), ['console', args.text]),
         'ask': lambda: instance(load_config(), ['request', args.cmd, args.text]),
         'status': lambda: instance(load_config(), ['status']),

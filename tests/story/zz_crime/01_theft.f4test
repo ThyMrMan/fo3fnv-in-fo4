@@ -6,7 +6,7 @@ case crime_theft
 load f3nvtest_cg04_exit_male
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
-run player.setav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run coc FNV_MegatonCratersideSupply
 wait 2
 ready 120

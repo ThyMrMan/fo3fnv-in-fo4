@@ -7,7 +7,7 @@ case teleport_soak
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
-run player.setav health 1000000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run cow FNV_WastelandNV 23 9
 wait 2
 ready 120

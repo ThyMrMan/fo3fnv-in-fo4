@@ -11,7 +11,7 @@
 # (TryToSetTab 0, Pipboy_DataPage.swf's first tab); those two steps are checks, so the picture is taken either way.
 # This save opens our level-up menu (CRUI_LevelUp) a few seconds after it loads (2026-12-17: at each load, holding
 # the quest scripts until it closed), and the Tab meant for the Pip-Boy closed that menu instead. So the menu is
-# left first, if it opened, by its own X (as `tags` leaves it: its points kept).
+# left first, if it opened, by Cancel (its points kept; XButton is Done and stays disabled until points are spent).
 case quest_fail
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -25,7 +25,7 @@ unless player.GetAV Health >= 50000 | run player.modav health 100000
 ready 120
 unmet menu 20 CRUI_LevelUp | diagnostic: D48 the level-up menu this save opens on load (none opened)
 wait 2
-unmet invoke 10 CRUI_LevelUp ProcessUserEvent XButton 0 | diagnostic: D48 the level-up menu left by its X (none open)
+unmet invoke 10 CRUI_LevelUp ProcessUserEvent Cancel 0 | diagnostic: D48 the level-up menu left by Cancel (none open)
 check closed 30 CRUI_LevelUp | D48 control: no level-up menu takes the Pip-Boy's Tab
 run setstage FNV_MQ02 10
 check until 10 GetStageDone FNV_MQ02 10 == 1 | D48 control: MQ02 stage 10 is done

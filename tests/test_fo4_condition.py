@@ -91,6 +91,27 @@ def test_a_magazine_holds_shots_and_ammo_use_is_at_least_one():
     assert magazine_shots({'DATA.ClipSize': '24', 'DNAM.AmmoUse': '2'}) == 12
 
 
+def test_ammo_use_zero_stays_zero_in_weapon_rows_while_magazine_sizes_at_least_one(monkeypatch):
+    """DNAM.AmmoUse 0 (e.g. Lonesome Road's Laser Detonator) stays 0 in AmmoUse rows so firing refunds its round."""
+    assert C.rounds_per_shot({'DNAM.AmmoUse': '0'}) == 0 and C.rounds_per_shot({}) == 1
+    assert C.rounds_per_shot({'DNAM.AmmoUse': '5'}) == 5
+    assert magazine_shots({'DATA.ClipSize': '1', 'DNAM.AmmoUse': '0'}) == 1
+    monkeypatch.setattr(C, 'export_records', lambda *a: [])
+    for name in ('jam_times', 'jury_groups', 'repair_lists'):
+        monkeypatch.setattr(C, name, dict)
+    records = {1: ('WEAP', {'DATA.Health': '100', 'DNAM.FalloutAnimType': '4', 'DNAM.AmmoUse': '0'})}
+    builder = SimpleNamespace(export_dir=Path('x'), perks=SimpleNamespace(first={}),
+                              items=SimpleNamespace(records=records), counts=Counter(),
+                              writer=SimpleNamespace(derive_formid=lambda site, key: hash((site, key)) & 0xFFFFFF,
+                                                     add_record=lambda sig, rec: None))
+    cond = C.Condition(builder, {})
+    gun = [(b'EDID', b'x\0'), (b'KSIZ', struct.pack('<I', 1)), (b'KWDA', struct.pack('<I', 7)), (b'OBTE', bytes(4))]
+    cond.wire(1, 0x100, list(gun))
+    assert cond.weapons == {0x100: (1, 100.0, 0)}
+    rows = cond._rows(SimpleNamespace(marked=lambda kind: []), lambda fid: fid >> 24 == 0)
+    assert rows['AmmoUse'] == ('ints', [0])
+
+
 def _armor_props(tier: int, rating: int) -> dict:
     """{property: its value 1} of armor condition tier `tier` on armor of `rating` (ints as ints)."""
     out = {}

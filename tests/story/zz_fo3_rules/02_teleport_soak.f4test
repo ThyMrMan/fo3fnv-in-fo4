@@ -10,7 +10,7 @@ run stopquest {BrokenSteel.esm:000801}
 run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
 ready 120
-run player.setav health 1000000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run player.moveto {PointLookout.esm:0101205F}
 wait 2
 ready 120

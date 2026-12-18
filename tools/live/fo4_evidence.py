@@ -125,9 +125,12 @@ class Evidence:
         for src in [*(games / name for name in LOGS), *crashes]:
             keep_end(src, self.game / src.name)
 
-    def results(self, results: list, saved: list) -> None:
-        """Writes the run's results ((case, failure) in order) and the checkpoints it made."""
-        (self.folder / RESULTS).write_text(json.dumps(
-            {'run': self.folder.name, 'cases': [{'case': name, 'failure': failure} for name, failure in results], 'saved': saved}, indent=1),
-            encoding='utf-8')
+    def results(self, results: list, saved: list, checks: 'dict | None' = None) -> None:
+        """Writes the run's results ((case, failure) in order), checkpoints, and optional check totals."""
+        body = {'run': self.folder.name,
+                'cases': [{'case': name, 'failure': failure} for name, failure in results],
+                'saved': saved}
+        if checks:
+            body['checks'] = checks
+        (self.folder / RESULTS).write_text(json.dumps(body, indent=1), encoding='utf-8')
         print('evidence: %s' % self.folder, flush=True)

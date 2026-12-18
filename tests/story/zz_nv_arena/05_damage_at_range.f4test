@@ -15,8 +15,7 @@ case damage_at_range
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
-run player.setav health 100000
-run player.restoreav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run coc QASmoke
 wait 2
 ready 120

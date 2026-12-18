@@ -215,3 +215,28 @@ def test_a_mesh_naming_a_missing_material_is_reported(tmp_path):
     found = asset_fo4.audit('P.esp', index, mod / 'P.esp', tmp_path / 'Data', tmp_path / 'export')
     assert {f.key: f.severity for f in found} == {'assets|P.esp|material|materials\\fnv\\x.bgsm': 'error',
                                                    'assets|P.esp|unreadable|meshes\\a.nif': 'review'}
+
+
+def test_topic_lookup_id_file_pairs_and_radio_steps_seed_fo4_dialogue():
+    """Script `__Id`/`__File` topic lookups (#141, #216) and `F3NV_RadioPlaylist` `StepIds` + `StepFile`/`StepFiles`
+    seed Fo4Dialogue reachability."""
+    talk_vmad = object_scripts([('X_Q', {}, {'Intro__Id': ('int', 0x10), 'Intro__File': ('string', 'FalloutNV.esm')})])
+    radio_vmad = object_scripts([('F3NV_RadioPlaylist', {}, {'StepIds': ('ints', [0x30, 0x31]),
+                                                            'StepFiles': ('strings', ['FalloutNV.esm', 'FalloutNV.esm'])})])
+    records = [
+        rec('QUST', OWN | 1, [('EDID', zs('FNV_Q')), ('VMAD', talk_vmad)]),
+        rec('QUST', OWN | 2, [('EDID', zs('FNV_Radio')), ('VMAD', radio_vmad)]),
+        rec('DIAL', OWN | 0x10, [('SNAM', b'CUST')]),
+        rec('DIAL', OWN | 0x11, [('SNAM', b'SCEN')]),
+        rec('DIAL', OWN | 0x12, [('SNAM', b'SCEN')]),
+        scene(OWN | 0x30, OWN | 0x11, OWN | 2),
+        scene(OWN | 0x31, OWN | 0x12, OWN | 2),
+        rec('INFO', OWN | 0x20, [], OWN | 0x10),
+        rec('INFO', OWN | 0x21, [], OWN | 0x11),
+        rec('INFO', OWN | 0x22, [], OWN | 0x12),
+    ]
+    index = PluginIndex(records, ('Fallout4.esm',), 'FNV_', True, 'FalloutNV.esm')
+    dlg = Fo4Dialogue(index)
+    assert dlg.reachable_info(OWN | 0x20) == ''
+    assert dlg.reachable_info(OWN | 0x21) == ''
+    assert dlg.reachable_info(OWN | 0x22) == ''
