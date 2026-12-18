@@ -4,9 +4,11 @@
 # name a decal (FNV_BloodSpoutRedData: DecalBloodSplatter01), but we wrote only the texture sets a reference placed,
 # so geckos, ants, mantises and others had a blood impact with no decal. Ours now writes every impact's own set.
 # The victim: the fire gecko v19Gecko11Ref 14112F (NVCrV19FireGeckoRanged, persistent), brought to QASmoke as in
-# 04_companion_kill; it is held (test-only) and given 1,000 health so it neither fights nor dies. The player fires
-# Boone's rifle WeapBooneSniperRifle 0CE549 (Non-Playable, loads AmmoCompanion 176E54). The gecko's script has no
-# OnHit, so `shoot` may count no traced hits: it is `unmet`, and the gecko's lost health shows the shots landed.
+# 04_companion_kill; it is held (test-only) and given 1,000 health so it neither fights nor dies. Boone's rifle
+# WeapBooneSniperRifle 0CE549 is Non-Playable (DNAM Flags1 0x80), so the player cannot equip it (GetEquipped 0,
+# 2026-12-17). The player fires WeapHuntingRifle 004333 instead: the same projectile 08F20A and impact set 019083,
+# with its .308 ammo 06B53C. The gecko's script has no OnHit, so `shoot` may count no traced hits: it is `unmet`,
+# and the gecko's lost health shows the shots landed.
 # The game surviving the hits is the crash check.
 case gecko_decal
 load f3nvtest_vcg02_trudy_male
@@ -17,19 +19,20 @@ run coc QASmoke
 wait 2
 ready 120
 detection off
-run player.additem {FalloutNV.esm:0CE549} 1
-run player.additem {FalloutNV.esm:176E54} 50
-run player.equipitem {FalloutNV.esm:0CE549}
+run player.removeitem {FalloutNV.esm:004333} 99
+run player.additem {FalloutNV.esm:004333} 1
+run player.additem {FalloutNV.esm:06B53C} 50
+run player.equipitem {FalloutNV.esm:004333}
 wait 3
-check expect player.GetEquipped {FalloutNV.esm:0CE549} == 1 | 164 control: the player holds Boone's rifle
+check expect player.GetEquipped {FalloutNV.esm:004333} == 1 | 164 control: the player holds the hunting rifle
 run {FalloutNV.esm:14112F}.moveto player
 wait 3
 run {FalloutNV.esm:14112F}.cf "Actor.SetRestrained" true   # test-only hold: it must stand and take the hits
 run {FalloutNV.esm:14112F}.setav health 1000
 check expect {FalloutNV.esm:14112F}.GetDead == 0 | 164 control: the fire gecko lives
 check until 10 {FalloutNV.esm:14112F}.GetAV Health == 1000 | 164 control: the fire gecko has 1,000 health
-unmet shoot 3 {FalloutNV.esm:14112F} {FalloutNV.esm:0CE549} | 164 three traced hits on the fire gecko
-check expect {FalloutNV.esm:14112F}.GetAV Health < 1000 | 164 control: a shot of Boone's rifle hit the fire gecko
+unmet shoot 3 {FalloutNV.esm:14112F} {FalloutNV.esm:004333} | 164 three traced hits on the fire gecko
+check expect {FalloutNV.esm:14112F}.GetAV Health < 1000 | 164 control: a hunting rifle shot hit the fire gecko
 wait 5
 check expect player.GetAV Health > 0 | 164 the game still answers after the hits on the fire gecko
 end
