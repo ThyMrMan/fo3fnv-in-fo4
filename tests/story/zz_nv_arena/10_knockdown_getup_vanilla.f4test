@@ -1,0 +1,69 @@
+# D22 (fo4_found_differences.md, issue #24): the get-up time of 09 on a vanilla Fallout 4 NPC. Preston Garvey
+# (Fallout4.esm ref 01A4D7, base 019FD9) has ACBS.Flag::kIsGhost (1 << 29, 0x20000000) set in Fallout4.esm until MQ102
+# clears it (QF_MQ102_0001CC2A.psc), which is why earlier runs dealt 0 damage. Here both Essential and Ghost are cleared,
+# and Health is set to 200 (70 HP per leg > 50 blast damage) to match 09 without triggering both-legs-crippled kDown.
+case knockdown_getup_vanilla
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run setessential {Fallout4.esm:019FD9} 0
+run {Fallout4.esm:01A4D7}.cf "Actor.SetGhost" false
+run {Fallout4.esm:01A4D7}.moveto player
+wait 3
+run {Fallout4.esm:01A4D7}.removeallitems
+run {Fallout4.esm:01A4D7}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+run {Fallout4.esm:01A4D7}.setav HealRate 0
+run {Fallout4.esm:01A4D7}.setav HealRateMult 0
+run {Fallout4.esm:01A4D7}.setav health 200
+run {Fallout4.esm:01A4D7}.restoreav health 200
+run {Fallout4.esm:01A4D7}.restoreav LeftMobilityCondition 100
+run {Fallout4.esm:01A4D7}.restoreav RightMobilityCondition 100
+run {Fallout4.esm:01A4D7}.setpos x -2664
+run {Fallout4.esm:01A4D7}.setpos y -1602
+run {Fallout4.esm:01A4D7}.setpos z 8
+wait 1
+run player.moveto {Fallout4.esm:01A4D7}
+wait 2
+run {Fallout4.esm:01A4D7}.setpos x -2627
+run {Fallout4.esm:01A4D7}.setpos y -2400
+run {Fallout4.esm:01A4D7}.setpos z 8
+wait 3
+unmet expect {Fallout4.esm:01A4D7}.GetDisabled < -9999 | diagnostic: D22 Preston's GetDisabled
+unmet expect {Fallout4.esm:01A4D7}.Is3DLoaded < -9999 | diagnostic: D22 Preston's Is3DLoaded
+unmet expect {Fallout4.esm:01A4D7}.GetPos Y < -9999 | diagnostic: D22 Preston's Y (-2400 expected)
+check expect {Fallout4.esm:01A4D7}.GetDistance player > 600 | D22 control: the player stands outside the blast
+check expect {Fallout4.esm:01A4D7}.GetDistance player < 1000 | D22 control: Preston is in the same cell, about 800 away
+check expect {Fallout4.esm:01A4D7}.GetAV Health >= 200 | D22 control: Preston at 200 health (legs 70 HP > 50 blast)
+check expect {Fallout4.esm:01A4D7}.IsEssential == 0 | D22 control: Preston is not essential, as Doc
+check expect {Fallout4.esm:01A4D7}.GetIsGhost == 0 | D22 control: Preston is not a ghost
+check expect {Fallout4.esm:01A4D7}.GetKnockStateEnum == 0 | D22 control: Preston stands before the blast
+run {Fallout4.esm:01A4D7}.placeatme {Fallout4.esm:23EC90}
+check until 5 {Fallout4.esm:01A4D7}.GetKnockStateEnum > 0 | D22 control: the Always explosion knocks Preston down
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state, 0 s after going down
+unmet expect {Fallout4.esm:01A4D7}.GetAV LeftMobilityCondition < -9999 | diagnostic: D22 Preston's left leg after blast (> 0 expected)
+unmet expect {Fallout4.esm:01A4D7}.GetAV RightMobilityCondition < -9999 | diagnostic: D22 Preston's right leg after blast (> 0 expected)
+wait 2
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state at 2 s
+wait 2
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state at 4 s
+wait 2
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state at 6 s
+wait 2
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state at 8 s
+wait 2
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state at 10 s
+wait 5
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state at 15 s
+wait 5
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state at 20 s
+wait 5
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state at 25 s
+wait 5
+unmet expect {Fallout4.esm:01A4D7}.GetKnockStateEnum < -9999 | diagnostic: D22 Preston's knock state at 30 s
+unmet expect {Fallout4.esm:01A4D7}.GetAV Health < -9999 | diagnostic: D22 Preston's health at 30 s (150 expected)
+check expect {Fallout4.esm:01A4D7}.GetKnockStateEnum == 0 | D22 Preston is up within 30 s with intact legs
+end

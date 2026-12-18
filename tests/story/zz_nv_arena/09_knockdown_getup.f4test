@@ -1,0 +1,65 @@
+# D22 (fo4_found_differences.md, issue #24): how long Fallout 4 keeps an explosion-knocked-down person down when both
+# legs are NOT crippled. Earlier runs at 120 base health stayed in kDown (7) for 25-30 s because HumanBodyPartData gives
+# each leg 35 % of max Health (42 HP < 50 blast damage): crippling both legs forces non-player actors into kDown
+# (0x140cccd4d / 0x140d3611b) until Fallout 4's limb regen fires after fDamagedConditionRegenDelay (30 s).
+# At 200 base health (70 HP per leg > 50), Doc Mitchell's legs stay intact, measuring explosion recovery directly.
+# GetKnockStateEnum (commonlibf4 KNOCK_STATE_ENUM): 0 normal, 1 explode, 2 explode lead-in, 3 out, 4 out lead-in,
+# 5 queued, 6 get up, 7 down, 8 wait for task queue.
+# Doc as in 08: nothing worn, Aggression 0, no healing, about 800 units from the player.
+case knockdown_getup
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:104C0F}.moveto player
+wait 3
+run {FalloutNV.esm:104C0F}.removeallitems
+run {FalloutNV.esm:104C0F}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+run {FalloutNV.esm:104C0F}.setav HealRate 0
+run {FalloutNV.esm:104C0F}.setav HealRateMult 0
+run {FalloutNV.esm:104C0F}.setav health 200
+run {FalloutNV.esm:104C0F}.restoreav health 200
+run {FalloutNV.esm:104C0F}.restoreav LeftMobilityCondition 100
+run {FalloutNV.esm:104C0F}.restoreav RightMobilityCondition 100
+run {FalloutNV.esm:104C0F}.setpos x -2664
+run {FalloutNV.esm:104C0F}.setpos y -1602
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:104C0F}
+wait 2
+run {FalloutNV.esm:104C0F}.setpos x -2627
+run {FalloutNV.esm:104C0F}.setpos y -2400
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 3
+check expect {FalloutNV.esm:104C0F}.GetDistance player > 600 | D22 control: the player stands outside the blast
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 200 | D22 control: Doc at 200 health (legs 70 HP > 50 blast)
+check expect {FalloutNV.esm:104C0F}.GetKnockStateEnum == 0 | D22 control: Doc stands before the blast
+run {FalloutNV.esm:104C0F}.placeatme {Fallout4.esm:23EC90}
+check until 5 {FalloutNV.esm:104C0F}.GetKnockStateEnum > 0 | D22 control: the Always explosion knocks Doc down
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state, 0 s after going down
+unmet expect {FalloutNV.esm:104C0F}.GetAV LeftMobilityCondition < -9999 | diagnostic: D22 Doc's left leg after blast (> 0 expected)
+unmet expect {FalloutNV.esm:104C0F}.GetAV RightMobilityCondition < -9999 | diagnostic: D22 Doc's right leg after blast (> 0 expected)
+wait 2
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state at 2 s
+wait 2
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state at 4 s
+wait 2
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state at 6 s
+wait 2
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state at 8 s
+wait 2
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state at 10 s
+wait 5
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state at 15 s
+wait 5
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state at 20 s
+wait 5
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state at 25 s
+wait 5
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state at 30 s
+unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D22 Doc's health at 30 s (150 expected)
+check expect {FalloutNV.esm:104C0F}.GetKnockStateEnum == 0 | D22 Doc is up within 30 s with intact legs
+end

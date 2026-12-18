@@ -13,13 +13,14 @@
 #   of 750): Trudy, inside it, would have taken the full 100 (20 left).
 #   Knockdown: the formula knocks down when the hit is over 75 % of base Health (Fallout4.exe uses FNV's formula with
 #   Agility 50: fallout_injury.md#fallout-4): about 100 against 0.75 x 120 = 90, and Doc lives, so he goes down.
-# GetKnockedState is read after `shoot`'s 3 s wait; a knockdown already over by then reads 0 (unverified timing).
+# GetKnockStateEnum (Fallout4.exe 0x14059f350) reads the actor's knock-state enum directly: GetKnockedState
+# (0x14059f2a0) only returns 1 for kOut / kOutLeadIn, so explosion knockdowns (kExplode / kExplodeLeadIn / kGetUp /
+# kDown) read 0 there. Read after `shoot`'s 3 s wait; a knockdown already over by then reads 0.
 case explosion_falloff
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
-run player.setav health 100000
-run player.restoreav health 100000
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 run coc QASmoke
 wait 2
 ready 120
@@ -68,8 +69,8 @@ check expect {FalloutNV.esm:104C6D}.GetDistance {FalloutNV.esm:104C0F} > 355 | D
 check expect {FalloutNV.esm:104C6D}.GetDistance {FalloutNV.esm:104C0F} < 395 | D22 control: and no farther
 check expect {FalloutNV.esm:104C0F}.GetDistance player < 450 | D22 control: the player about 400 from Doc
 check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:0FF576} from 450 | D22 control: a 40mm grenade bursts on Doc
-unmet expect {FalloutNV.esm:104C0F}.GetKnockedState < -9999 | diagnostic: D22 Doc's knocked state after the blast (above 0 expected)
-check until 5 {FalloutNV.esm:104C0F}.GetKnockedState > 0 | D22 a blast over 75 % of Doc's base health knocks him down (by formula)
+unmet expect {FalloutNV.esm:104C0F}.GetKnockStateEnum < -9999 | diagnostic: D22 Doc's knock state enum after the blast (above 0 expected)
+check until 5 {FalloutNV.esm:104C0F}.GetKnockStateEnum > 0 | D22 a blast over 75 % of Doc's base health knocks him down (by formula)
 unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D22 Doc's health after the blast (18 to 19 expected)
 unmet expect {FalloutNV.esm:104C6D}.GetAV Health < -9999 | diagnostic: D22 Trudy's health after the blast (45 expected)
 unmet expect {FalloutNV.esm:104C6D}.GetDistance {FalloutNV.esm:104C0F} < -9999 | diagnostic: D22 Trudy's distance from Doc after the blast
