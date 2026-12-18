@@ -1,0 +1,59 @@
+# D22 (fo4_found_differences.md, issue #24): FNV's 40mm grenade (By Formula, 07_explosion_falloff) took 102 of Doc's
+# 120 health and did not knock him down. Fallout4.exe's explosion hits (0xE27B70) apply the hit first, then run the
+# formula (0x6CBE30), which needs current Health - damage > 0 and damage > 75 % of base Health. If the hit has landed
+# by then, a By Formula hit over 75 % of base can never knock down; FNV checks before the damage lands.
+# Two of Fallout4.esm's own explosions, placed on Doc Mitchell (104C0F) with no attacker, keep our converted copies out:
+#   always: DNPrime_FakeForce500Explosion 23EC90 (Knock Down - Always, 50 damage, outer 512): the knockdown path and the
+#     GetKnockedState read work at all.
+#   formula: MS09PushExplosion 0E5786 (By Formula only, Ignore LOS, 25 damage, inner 100) on Doc at 30 base health:
+#     25 is 83 % of 30 and he lives (5 left). Checked before the damage: 30 - 25 > 0, so he goes down. Checked after:
+#     5 - 25 < 0, so he cannot (the chance branch sits behind the same test).
+# Doc as in 07: nothing worn, Aggression 0, SpeedMult 0, no healing. The player stands about 800 units off, outside
+# both blasts.
+case explosion_knockdown
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.setav health 100000
+run player.restoreav health 100000
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:104C0F}.moveto player
+wait 3
+run {FalloutNV.esm:104C0F}.setav SpeedMult 0
+run {FalloutNV.esm:104C0F}.removeallitems
+run {FalloutNV.esm:104C0F}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+run {FalloutNV.esm:104C0F}.setav HealRate 0
+run {FalloutNV.esm:104C0F}.setav HealRateMult 0
+run {FalloutNV.esm:104C0F}.setav health 120
+run {FalloutNV.esm:104C0F}.restoreav health 120
+run {FalloutNV.esm:104C0F}.setpos x -2664
+run {FalloutNV.esm:104C0F}.setpos y -1602
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:104C0F}
+wait 2
+run {FalloutNV.esm:104C0F}.setpos x -2627
+run {FalloutNV.esm:104C0F}.setpos y -2400
+run {FalloutNV.esm:104C0F}.setpos z 8
+wait 3
+check expect {FalloutNV.esm:104C0F}.GetDistance player > 600 | D22 control: the player stands outside both blasts
+check expect {FalloutNV.esm:104C0F}.GetAV DamageResist == 0 | D22 control: Doc wears no DT
+check expect {FalloutNV.esm:104C0F}.GetAV Health >= 120 | D22 control: Doc at full health
+check expect {FalloutNV.esm:104C0F}.GetKnockedState == 0 | D22 control: Doc stands before the blasts
+check expect {FalloutNV.esm:104C0F}.GetAV IgnoreExplosionKnockdown == 0 | D22 control: Doc's IgnoreExplosionKnockdown is 0
+run {FalloutNV.esm:104C0F}.placeatme {Fallout4.esm:23EC90}
+check until 5 {FalloutNV.esm:104C0F}.GetKnockedState > 0 | D22 control: Fallout 4's Knock Down - Always explosion knocks Doc down
+unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D22 Doc's health after the Always blast (about 70 expected)
+check until 30 {FalloutNV.esm:104C0F}.GetKnockedState == 0 | D22 control: Doc is up again
+wait 3
+run {FalloutNV.esm:104C0F}.setav health 30
+run {FalloutNV.esm:104C0F}.restoreav health 30
+check until 5 {FalloutNV.esm:104C0F}.GetAV Health == 30 | D22 control: Doc at 30 base health
+run {FalloutNV.esm:104C0F}.placeatme {Fallout4.esm:0E5786}
+check until 5 {FalloutNV.esm:104C0F}.GetKnockedState > 0 | D22 Fallout 4's By Formula explosion knocks down a survivor hit for over 75 % of base Health, as FNV
+unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D22 Doc's health after the By Formula blast (5 expected)
+check expect {FalloutNV.esm:104C0F}.GetDead == 0 | D22 control: Doc lives through the By Formula blast
+check expect {FalloutNV.esm:104C0F}.GetAV Health <= 6 | D22 control: the By Formula blast took about 25 (over 75 % of his 30)
+end
