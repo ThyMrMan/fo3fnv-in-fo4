@@ -7,8 +7,10 @@
 # second one, if it is needed, takes it. With nothing paid after 3 s, E is pressed once more before the XP check:
 # an E that missed then pays, and a mine disarmed for nothing is taken with no XP (2026-12-14, Fallout 3: neither
 # XP nor mine after two presses, and the logs could not say which). Then the player lays that mine at their feet, in an empty shack where no creature can set it off
-# (2026-12-14: it blew up among bark scorpions), and takes it back: E is tried at five
-# angles down, since where it comes to rest is not fixed. XP is zeroed before each, and the top is loose because
+# (2026-12-14: it blew up among bark scorpions), and takes it back: E is tried at every
+# 5 degrees down from 89 to 40, then 30, steepest first, since where it comes to rest is not fixed. When it was taken
+# (2026-12-14, 2026-12-17) it was at 80, near the player's feet, where the mine spans about 6 degrees; the old five
+# angles 15 apart (70, 55, 80, 40, 30) missed it on 2026-12-17. XP is zeroed before each, and the top is loose because
 # Fallout 4 may add its Intelligence bonus.
 case mine_disarm
 load f3nvtest_cg04_exit_male
@@ -54,7 +56,31 @@ check until 5 player.GetItemCount {Fallout3.esm:00433C} == 0 | D73 control: the 
 wait 3
 run player.setav Experience 0
 check until 5 player.GetAV Experience < 1 | D73 control: no XP before
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 80
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 85
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 89
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 75
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 70
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 65
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 60
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
@@ -62,7 +88,11 @@ unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 55
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
-unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 80
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 50
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
+unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | run player.setangle x 45
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 1
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | press E
 unless player.GetItemCount {Fallout3.esm:00433C} >= 1 | wait 2
