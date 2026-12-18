@@ -6,12 +6,16 @@
 # (only thrown grenades and mines), so no knockdown is checked here.
 # Lucas Simms (003B46, whose script traces his hits) is shot from 500 units, outside the radius (450); Colin Moriarty
 # (003B3C) stands 225 units (half the radius) to his side on QASmoke's open floor (story tests #damage-cases). Both
-# have 300 health, nothing worn, Aggression 0 and SpeedMult 0.
-# Expected (Big Guns 100: skill term 1.0; DR 0):
-#   Lucas, at the blast: 20 + 150 x (1 - (d / 450)^2) with d under about 60 = 167.3 to 170, so 130 to 133 left.
-#   Moriarty, at 225: 150 x (1 - 0.25) = 112.5, so 187.5 left (180 to 196 allowed for where the missile bursts).
+# have 300 health, Aggression 0 and SpeedMult 0. Each keeps his outfit's DR, which removeallitems leaves on him
+# (read on 2026-12-17): Lucas 6 (Sheriff's Duster 020429 DR 5, Sheriff's Hat 02DD80 DR 1), Moriarty 12 (Merc Cruiser
+# Outfit 0C5D34). DT is 0. FO3 takes DR off as a share, damage x (1 - DR / 100) (fallout_damage.md, damage.cpp).
+# Expected (Big Guns 100: skill term 1.0):
+#   Lucas, at the blast: (20 + 150 x (1 - (d / 450)^2)) x 0.94 with d under about 60 = 157.3 to 159.8, so 140.2 to
+#   142.7 left.
+#   Moriarty, at 225: 150 x (1 - 0.25) x 0.88 = 99, so 201 left (185 to 215 allowed for where the missile bursts:
+#   about 160 to 270 from him).
 #   Before the fix the copy kept the stand-in's inner radius scaled up (ExplosionMissileShell: 150 of 250, so 270 of
-#   450): Moriarty, inside it, would have taken the full 150 (150 left).
+#   450): Moriarty, inside it, would have taken the full 150 x 0.88 = 132 (168 left).
 case explosion_falloff
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -63,18 +67,20 @@ run {Fallout3.esm:003B3C}.setpos x -2403
 run {Fallout3.esm:003B3C}.setpos y -1979
 run {Fallout3.esm:003B3C}.setpos z 8
 wait 2
-check expect {Fallout3.esm:003B46}.GetAV TES4FalloutDamageResist == 0 | D22 control: Lucas has no DR
-check expect {Fallout3.esm:003B3C}.GetAV TES4FalloutDamageResist == 0 | D22 control: Moriarty has no DR
+check expect {Fallout3.esm:003B46}.GetAV TES4FalloutDamageResist == 6 | D22 control: Lucas's DR is his outfit's 6
+check expect {Fallout3.esm:003B3C}.GetAV TES4FalloutDamageResist == 12 | D22 control: Moriarty's DR is his outfit's 12
+check expect {Fallout3.esm:003B46}.GetAV DamageResist == 0 | D22 control: Lucas has no DT
+check expect {Fallout3.esm:003B3C}.GetAV DamageResist == 0 | D22 control: Moriarty has no DT
 check expect {Fallout3.esm:003B46}.GetAV Health >= 300 | D22 control: Lucas at full health
 check expect {Fallout3.esm:003B3C}.GetAV Health >= 300 | D22 control: Moriarty at full health
 check expect {Fallout3.esm:003B3C}.GetDistance {Fallout3.esm:003B46} > 210 | D22 control: Moriarty about half the radius (225) from Lucas
 check expect {Fallout3.esm:003B3C}.GetDistance {Fallout3.esm:003B46} < 240 | D22 control: and no farther
 check expect {Fallout3.esm:003B46}.GetDistance player > 470 | D22 control: the player about 500 from Lucas, outside the radius
 check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004340} from 550 | D22 control: a missile bursts on Lucas
-unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: D22 Lucas's health after the blast (130 to 133 expected)
-unmet expect {Fallout3.esm:003B3C}.GetAV Health < -9999 | diagnostic: D22 Moriarty's health after the blast (187.5 expected)
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: D22 Lucas's health after the blast (140.2 to 142.7 expected)
+unmet expect {Fallout3.esm:003B3C}.GetAV Health < -9999 | diagnostic: D22 Moriarty's health after the blast (201 expected)
 unmet expect {Fallout3.esm:003B3C}.GetDistance {Fallout3.esm:003B46} < -9999 | diagnostic: D22 Moriarty's distance from Lucas after the blast
-check expect {Fallout3.esm:003B46}.GetAV Health <= 140 | D22 the blast's center takes its full 150 (and the missile's 20)
-check expect {Fallout3.esm:003B3C}.GetAV Health >= 180 | D22 half the radius takes 112.5, less than the center (the old inner radius: 150)
-check expect {Fallout3.esm:003B3C}.GetAV Health <= 196 | D22 half the radius still takes 112.5, not less
+check expect {Fallout3.esm:003B46}.GetAV Health <= 144 | D22 the blast's center takes its full 150 (and the missile's 20), less DR 6
+check expect {Fallout3.esm:003B3C}.GetAV Health >= 185 | D22 half the radius takes 99 after DR 12, less than the center (the old inner radius: 132)
+check expect {Fallout3.esm:003B3C}.GetAV Health <= 215 | D22 half the radius still takes 99 after DR 12, not less
 end

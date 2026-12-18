@@ -1053,6 +1053,11 @@ the source records, in `zz_nv_arena` (05–07) and `zz_fo3_arena` (05–06):
   new weapon (whole), the target's Health set, its HealRate and HealRateMult
   0, nothing worn unless the case says so. Gun targets are restrained;
   explosion targets get SpeedMult 0 instead, so a knockdown is not held.
+- **DR stays.** `removeallitems` leaves an FO3 target its outfit's DR
+  (2026-12-17: Lucas Simms 6, his Sheriff's Duster and Hat; Colin Moriarty
+  12, his Merc Cruiser Outfit), so the FO3 cases check that DR and expect
+  damage × (1 − DR / 100), the rule `FalloutDamage` applies; the measured hits
+  matched it to the decimal (23.5 of 25; 159.8 of 170).
 - **Not pinned.** The difficulty (Normal assumed) and a head hit (× 2); each
   case prints its raw reads (`unmet … | diagnostic:`) beside the checks.
 
