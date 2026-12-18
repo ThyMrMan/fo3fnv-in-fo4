@@ -4,9 +4,12 @@
 # opened the same way. New Vegas opens its level-up menu by itself once the XP passes the threshold. Ours opens
 # CRUI_LevelUp on the Story Manager's IncreaseLevel; it and F3NV_Casino now hand their data over through
 # CRUI_Framework.Invoke, on the UI thread (CleanroomUI.dll framework 18).
-# Each round: level 4 with 1,600 XP (level 5 at 1,700: iXPBumpBase 150, as Fallout 3), a teleport, and at once 200 XP,
-# so the menu opens while the new cell loads; then the menu is left with Tab. Three rounds: the Strip (the crash's
-# own teleport), the Novac shack, a Novac house. The game surviving all three is the crash check.
+# Each round: XP 100 short of the next level (iXPBumpBase 150, as Fallout 3: level 5 at 1,700, 6 at 2,500, 7 at
+# 3,450), a teleport, and at once 200 XP, so the menu opens while the new cell loads; then the menu is left with Tab.
+# Three rounds: the Strip (the crash's own teleport), the Novac shack, a Novac house. The game surviving all three is
+# the crash check. `setlevel 4` opens a level-up menu of its own, and a second level-up waits for it to close
+# (2026-12-17: `held ... ours True`, opened right after Tab), so that one is left before round 1. Rounds 2 and 3 set
+# the XP only: `setlevel` never lowers the level.
 case level_up_after_teleport
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -14,6 +17,12 @@ ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 run player.setlevel 4
 check until 10 player.GetLevel == 4 | D89 control: round 1 at level 4
+check menu 60 CRUI_LevelUp | D89 control: setlevel's own level-up menu opens
+wait 3
+press Tab
+check closed 15 CRUI_LevelUp | D89 control: Tab leaves setlevel's level-up menu
+wait 5
+check closed 5 CRUI_LevelUp | D89 control: no other level-up menu waits before round 1
 run player.setav experience 1600
 check until 10 player.GetAV Experience == 1600 | D89 control: round 1 at 1,600 XP
 run cow FNV_TheStripWorldNew 0 0
@@ -24,26 +33,24 @@ check menu 60 CRUI_LevelUp | D89 round 1: the level-up menu opens after the tele
 wait 3
 press Tab
 check closed 15 CRUI_LevelUp | D89 round 1: Tab leaves the level-up menu
-run player.setlevel 4
-check until 10 player.GetLevel == 4 | D89 control: round 2 at level 4
-run player.setav experience 1600
-check until 10 player.GetAV Experience == 1600 | D89 control: round 2 at 1,600 XP
+run player.setav experience 2400
+check until 10 player.GetAV Experience == 2400 | D89 control: round 2 at 2,400 XP
+check expect player.GetLevel == 5 | D89 control: round 2 at level 5
 run coc FNV_NovacAbandonedShack
 run cgf "Game.RewardPlayerXP" 200
 ready 120
-check until 30 player.GetLevel == 5 | D89 round 2: level 5 right after the teleport to the Novac shack
+check until 30 player.GetLevel == 6 | D89 round 2: level 6 right after the teleport to the Novac shack
 check menu 60 CRUI_LevelUp | D89 round 2: the level-up menu opens after the teleport
 wait 3
 press Tab
 check closed 15 CRUI_LevelUp | D89 round 2: Tab leaves the level-up menu
-run player.setlevel 4
-check until 10 player.GetLevel == 4 | D89 control: round 3 at level 4
-run player.setav experience 1600
-check until 10 player.GetAV Experience == 1600 | D89 control: round 3 at 1,600 XP
+run player.setav experience 3350
+check until 10 player.GetAV Experience == 3350 | D89 control: round 3 at 3,350 XP
+check expect player.GetLevel == 6 | D89 control: round 3 at level 6
 run coc FNV_NovacGenericHouse01
 run cgf "Game.RewardPlayerXP" 200
 ready 120
-check until 30 player.GetLevel == 5 | D89 round 3: level 5 right after the teleport to the Novac house
+check until 30 player.GetLevel == 7 | D89 round 3: level 7 right after the teleport to the Novac house
 check menu 60 CRUI_LevelUp | D89 round 3: the level-up menu opens after the teleport
 wait 3
 press Tab
@@ -57,7 +64,9 @@ end
 # `ShowRouletteMenuParams TheTopsCasinoData 1 200 0` (Tops chips, bets 1 to 200). Ref 0011ED93 (persistent) in
 # TOPSCasino. FNV refuses for iAntiCheatDuration (60 s, real time) after a load and with fewer chips than the least bet
 # (F3NV_Casino.Refusal, the same order), so the case waits past the first and gives 100 Tops chips (TheTopsChip
-# 144C3B). Tab (the menu's Cancel) leaves.
+# 144C3B). Tab (the menu's Cancel) leaves. The walk from the door crosses VTopsBennyIntroTrigger1REF 1190A6, whose
+# script sets VMQ01 stage 100 (`RewardXP 1000`): the level-up menu opened mid-walk and stopped the player 2,532
+# units short (2026-12-17). Both Benny intro triggers (1190A6, 1190A7) are disabled first (test-only).
 case casino_table
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -67,6 +76,9 @@ run coc FNV_TOPSCasino
 wait 2
 ready 120
 detection off
+run {FalloutNV.esm:1190A6}.disable
+run {FalloutNV.esm:1190A7}.disable
+check until 10 {FalloutNV.esm:1190A6}.GetDisabled == 1 | D89 control: Benny's intro trigger at the door is off
 run player.additem {FalloutNV.esm:144C3B} 100
 check expect player.GetItemCount {FalloutNV.esm:144C3B} >= 100 | D89 control: 100 Tops chips held
 wait 60
