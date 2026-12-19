@@ -203,10 +203,10 @@ def repair_lists() -> dict:
 class Condition:
     """Item condition through a cell builder: `wire` each converted weapon and armor, then `write` the rest once."""
 
-    def __init__(self, builder, mod_health: dict):
-        """No item wired yet; `mod_health` {keyword: health added} from WeaponMods."""
+    def __init__(self, builder, mod_health: dict, regen_marks: 'dict | None' = None):
+        """No item wired yet; `mod_health` and `regen_marks` from WeaponMods."""
         self.builder, self.weapons, self.armors, self.made = builder, {}, {}, {}
-        self.mod_health = mod_health
+        self.mod_health, self.regen_marks = mod_health, regen_marks or {}
         self.point = self.keyword = None
 
     def wire(self, fnv: int, fid: int, subs: list) -> list:
@@ -302,9 +302,11 @@ class Condition:
         return out
 
     def _mod_values(self, kept) -> dict:
-        """The rows ModMarks and ModHealth of the mod marks `kept` admits."""
+        """The rows ModMarks/ModHealth and RegenMarks/RegenEvery of the mod marks `kept` admits."""
         marks = sorted(k for k in self.mod_health if kept(k))
-        return {'ModMarks': ('objects', marks), 'ModHealth': ('floats', [self.mod_health[k] for k in marks])}
+        regens = sorted(k for k in self.regen_marks if kept(k))
+        return {'ModMarks': ('objects', marks), 'ModHealth': ('floats', [self.mod_health[k] for k in marks]),
+                'RegenMarks': ('objects', regens), 'RegenEvery': ('ints', [self.regen_marks[k] for k in regens])}
 
     def _armor_values(self, kept: list) -> dict:
         """F3NV_ConditionSource's armor rows for armors `kept`: each one's health and tier group, the groups' tiers."""

@@ -204,3 +204,11 @@ def test_a_dlc_whose_master_holds_the_condition_quest_writes_only_its_own_rows(m
     assert pack_wstring(C.SOURCE_SCRIPT) in quests[0] and pack_wstring(C.SCRIPT) not in quests[0]
     assert struct.pack('<I', 0x04000200) in quests[0] and struct.pack('<I', 0x03000100) not in quests[0]
     assert not [sig for sig, _ in written if sig in ('MESG', 'ALCH', 'MGEF', 'FLST')]
+
+
+def test_condition_rows_carry_recycler_regen_marks_filtered_by_plugin():
+    """RegenMarks/RegenEvery carry each plugin's recycler mod marks."""
+    cond = C.Condition(SimpleNamespace(), {0x30: 50.0}, {0x02000040: 4, 0x04000041: 2})
+    rows = cond._mod_values(lambda form: form >> 24 == 4)
+    assert rows['RegenMarks'] == ('objects', [0x04000041]) and rows['RegenEvery'] == ('ints', [2])
+

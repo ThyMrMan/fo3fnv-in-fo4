@@ -494,3 +494,85 @@ def test_a_named_targets_e_waits_for_its_own_prompt(monkeypatch, no_console):
     world.prompt = lambda: 'BED'
     assert M.activate(world, '0B02A9FC Reilly', lambda: None).startswith(M.OTHERS)
     assert len(pressed) == 1 and M.OTHERS.startswith(M.NO_PROMPT)
+
+
+def test_sight_tries_explicit_aim_points_before_bounds(monkeypatch, no_console):
+    """A sleeping NPC's `aim` bone coordinates are aimed at first, finding their prompt when OBND corners miss."""
+    world = World({'0B02A9FC': (100.0, 0.0)})
+    base = world.request
+    world.request = lambda cmd, text='', command='': (
+        {**base(cmd, text, command), 'aim': [[100.0, 40.0, 35.0]]} if cmd == 'where' and text == '0B02A9FC'
+        else base(cmd, text, command))
+    world.prompt = lambda: 'REILLY' if any('setangle z 68.' in line for line in world.lines) else 'BED'
+    assert M.sight(world, '0B02A9FC', 'Reilly') == "Activate 'REILLY'"
+    assert sum('setangle x' in line for line in world.lines) == 1
+
+
+def test_bring_to_front_skips_alt_when_already_foreground(monkeypatch):
+    """Already foreground: no bare Alt tap (which triggers SC_KEYMENU and eats the next E); unfocused: taps Alt."""
+    calls = []
+
+    class FakeU32:
+        """Minimal user32 double recording foreground and key calls."""
+        fg = 42
+
+        def OpenDesktopW(self, *_):
+            return 1
+
+        def CloseDesktop(self, _):
+            return 1
+
+        def GetForegroundWindow(self):
+            return self.fg
+
+        def keybd_event(self, vk, scan, flags, extra):
+            calls.append(('key', vk, flags))
+
+        def SetForegroundWindow(self, hwnd):
+            calls.append(('fg', hwnd))
+
+    fake = FakeU32()
+    monkeypatch.setattr(hidden_launch, '_U32', fake)
+    monkeypatch.setattr(hidden_launch, '_find_window', lambda desk, cls: 42)
+    assert hidden_launch.bring_to_front('Default', 'Fallout4') is True
+    assert calls == []
+    fake.fg = 99
+    assert hidden_launch.bring_to_front('Default', 'Fallout4') is True
+    assert calls == [('key', hidden_launch.VK_MENU, 0), ('fg', 42),
+                     ('key', hidden_launch.VK_MENU, hidden_launch.KEYEVENTF_KEYUP)]
+
+
+def test_tap_key_stops_after_one_slow_tick(monkeypatch):
+    """When the first frame exceeds TAP_HOLD_CAP, tap_key releases immediately instead of holding past 0.20 s."""
+    events, clock = [], [0.0]
+
+    class FakeU32:
+        """Records key down/up events."""
+
+        def keybd_event(self, vk, scan, flags, extra):
+            events.append((scan, flags))
+
+    def slow_tick():
+        clock[0] += hidden_launch.TAP_HOLD_CAP + 0.02
+        events.append('tick')
+
+    monkeypatch.setattr(hidden_launch, '_U32', FakeU32())
+    monkeypatch.setattr(hidden_launch.time, 'monotonic', lambda: clock[0])
+    hidden_launch.tap_key(hidden_launch.SCANCODES['e'], tick=slow_tick)
+    assert events == ['tick', (hidden_launch.SCANCODES['e'], hidden_launch.KEYEVENTF_SCANCODE),
+                      'tick', (hidden_launch.SCANCODES['e'],
+                               hidden_launch.KEYEVENTF_SCANCODE | hidden_launch.KEYEVENTF_KEYUP)]
+
+
+def test_unstick_backs_out_and_snaps_to_nearest_navmesh(monkeypatch, no_console):
+    """A pocketed walk tries backing up ('s') and MoveToNearestNavmeshLocation ('stand') before failing."""
+    world, keys = World({'0B000001': (0.0, 200.0)}), []
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, secs: keys.append(scan))
+    tries = ['s', 'stand']
+    spot = (M.where(world), M.where(world, '0B000001'))
+    assert M.unstick(world, '0B000001', (32, 9999999999.0), spot, tries) is True
+    assert keys == [hidden_launch.SCANCODES['s']]
+    assert M.unstick(world, '0B000001', (32, 9999999999.0), spot, tries) is True
+    assert M.STAND in world.lines and not tries
+
+

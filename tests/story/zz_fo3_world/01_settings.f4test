@@ -29,36 +29,41 @@ check expect getgs fJumpFallHeightMinNPC == 600 | D17 NPC fall damage from 600 (
 check expect getgs fJumpFallHeightMult < 0.05 | D17 fall damage mult 0.025, engine default (FO4 0.1)
 check expect getgs fJumpHeightMin == 64 | D17 jump height 64, engine default (FO4 90)
 check expect getgs fAVDCarryWeightBase == 150 | D17 carry weight base 150 (FO4 200)
+check expect getgs fCombatSpeakHitChance < 0.02 | D71 hit bark chance 0.01 (FO4 0.30, gated by F3NV.dll 2-4 s timer)
+check expect getgs fCombatSpeakHitThreshold < 0.02 | D71 hit bark threshold 0.01 (FO4 0.20)
+check expect getgs fAISocialchanceForConversation == 25 | D17 chatter: an NPC starts a talk at 25 % (FO4 100)
+check expect getgs fAISocialTimerForConversationsMin == 30 | D17 chatter timer from 30 s (FO4 45)
+check expect getgs fAISocialTimerForConversationsMax == 60 | D17 chatter timer to 60 s (FO4 90)
+check expect getgs fAISocialRadiusToTriggerConversation == 2000 | D17 chatter radius outside 2000 (FO4 1500)
+check expect getgs fAISocialRadiusToTriggerConversationInterior == 1000 | D17 chatter radius inside 1000 (FO4 1500)
+check expect getgs fCommentOnPlayerActionsTimer == 60 | D17 comments on the player every 60 s (FO4 20)
+check expect getgs fDeathForceForceMin == 20 | D17 death force from 20 (FO4 4)
+check expect getgs fDeathForceForceMax == 60 | D17 death force to 60 (FO4 12)
+check expect getgs fDeathForceDamageMin == 0.1 | D17 death force min damage 0.1 (FO4 1)
+check expect getgs fGameplayImpulseMultBiped == 0.04 | D17 impulse on bodies 0.04 (FO4 0.6)
+check expect getgs fGameplayImpulseMultProp == 0.1 | D17 impulse on props 0.1 (FO4 1)
+check expect getgs fAutoAimMaxDegrees == 3 | D17 auto-aim 3 degrees (FO4 1)
+check expect getgs fAutoAimMaxDistance == 1800 | D17 auto-aim to 1800 (FO4 4000)
+check expect getgs fAutoAimScreenPercentage == 10 | D17 auto-aim screen 10 % (FO4 6)
+check expect getgs fCombatMusicPlayerTargetedThreatRatio == 2 | D60 combat music when targeted at ratio 2, engine default (FO4 15)
 end
 
-# D17's open groups, and D60's combat music settings: Fallout 4's value still runs, so each is `unmet` (listed by
-# the report, not a failure) until its group is carried. Left out on purpose: the hit and attack barks
-# (fo4_combat_feel.md#hit-barks), which stay FO4's until the shared bark timer is rebuilt.
+# D17 settings verified dead (0 readers in Fallout4.exe 1.11.240) or incompatible with FO4's formula:
+# - 0 exe readers: fAISocialchanceForConversationInterior, fCombatDetectionDialogueIdleMin/MaxElapsedTime,
+#   fCombatDialogueAttackMaxElapsedTime, fCombatDamageBonusSneakingMult, fDiffMultXPH/VH, fArmorRatingBase/Max.
+# - Incompatible formula: fAVDUnarmedDamageMult (multiplies UnarmedDamage AV driven directly by derived_stats),
+#   fJumpFallVelocityMin (read by IsFalling as velZ < -val; 2785 would break IsFalling).
 case world_settings_open
 check expect getgs fJumpFallHeightMin > 0 | control: the settings answer
-unmet expect getgs fAISocialchanceForConversation == 25 | D17 chatter: an NPC starts a talk at 25 % (FO4 100)
-unmet expect getgs fAISocialchanceForConversationInterior == 25 | D17 chatter inside 25 % (FO4 100)
-unmet expect getgs fAISocialTimerForConversationsMin == 30 | D17 chatter timer from 30 s (FO4 45)
-unmet expect getgs fAISocialTimerForConversationsMax == 60 | D17 chatter timer to 60 s (FO4 90)
-unmet expect getgs fAISocialRadiusToTriggerConversationInterior == 1000 | D17 chatter radius inside 1000 (FO4 1500)
-unmet expect getgs fCommentOnPlayerActionsTimer == 60 | D17 comments on the player every 60 s (FO4 20)
-unmet expect getgs fCombatDetectionDialogueIdleMinElapsedTime == 5 | D17 detection idle lines from 5 s (FO4 10)
-unmet expect getgs fCombatDetectionDialogueIdleMaxElapsedTime == 15 | D17 detection idle lines to 15 s (FO4 25)
-unmet expect getgs fCombatDialogueAttackMaxElapsedTime == 30 | D17 attack dialogue gap 30 s (FO4 5)
-unmet expect getgs fDeathForceForceMin == 20 | D17 death force from 20 (FO4 4)
-unmet expect getgs fDeathForceForceMax == 60 | D17 death force to 60 (FO4 12)
-unmet expect getgs fDeathForceDamageMin == 0.1 | D17 death force min damage 0.1 (FO4 1)
-unmet expect getgs fGameplayImpulseMultBiped == 0.04 | D17 impulse on bodies 0.04 (FO4 0.6)
-unmet expect getgs fGameplayImpulseMultProp == 0.1 | D17 impulse on props 0.1 (FO4 1)
-unmet expect getgs fArmorRatingBase == 0.2 | D17 armor rating base 0.2 (FO4 1)
-unmet expect getgs fArmorRatingMax == 1 | D17 armor rating max 1 (FO4 2.5)
-unmet expect getgs fAVDUnarmedDamageMult == 0.05 | D17 unarmed damage 0.05 a point (FO4 0)
-unmet expect getgs fCombatDamageBonusSneakingMult == 2 | D17 sneak attack damage x2 (FO4 1, a perk)
-unmet expect getgs fDiffMultXPH == 1.25 | D17 Hard gives 1.25 XP (FO4 1)
-unmet expect getgs fDiffMultXPVH == 1.5 | D17 Very Hard gives 1.5 XP (FO4 1)
-unmet expect getgs fAutoAimMaxDegrees == 3 | D17 auto-aim 3 degrees (FO4 1)
-unmet expect getgs fAutoAimMaxDistance == 1800 | D17 auto-aim to 1800 (FO4 4000)
-unmet expect getgs fAutoAimScreenPercentage == 10 | D17 auto-aim screen 10 % (FO4 6)
-unmet expect getgs fJumpFallVelocityMin == 2785 | D17 fall velocity min 2785 (FO4 700)
-unmet expect getgs fCombatMusicPlayerTargetedThreatRatio == 2 | D60 combat music when targeted at ratio 2, engine default (FO4 15)
+unmet expect getgs fAISocialchanceForConversationInterior == 25 | D17 dead in FO4 exe (0 readers)
+unmet expect getgs fCombatDetectionDialogueIdleMinElapsedTime == 5 | D17 dead in FO4 exe (0 readers)
+unmet expect getgs fCombatDetectionDialogueIdleMaxElapsedTime == 15 | D17 dead in FO4 exe (0 readers)
+unmet expect getgs fCombatDialogueAttackMaxElapsedTime == 30 | D17 dead in FO4 exe (0 readers)
+unmet expect getgs fArmorRatingBase == 0.2 | D17 dead in FO4 exe (0 callers)
+unmet expect getgs fArmorRatingMax == 1 | D17 dead in FO4 exe (0 callers)
+unmet expect getgs fAVDUnarmedDamageMult == 0.05 | D17 incompatible in FO4 (derived_stats owns UnarmedDamage)
+unmet expect getgs fCombatDamageBonusSneakingMult == 2 | D17 dead in FO4 exe (0 readers; FO4 uses perk)
+unmet expect getgs fDiffMultXPH == 1.25 | D17 dead in FO4 exe (0 readers)
+unmet expect getgs fDiffMultXPVH == 1.5 | D17 dead in FO4 exe (0 readers)
+unmet expect getgs fJumpFallVelocityMin == 2785 | D17 incompatible in FO4 (IsFalling threshold; FO4 700)
 end

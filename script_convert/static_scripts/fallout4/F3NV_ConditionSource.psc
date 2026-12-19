@@ -11,6 +11,9 @@ Int[] Property AmmoUse Auto Const
 Form[] Property ModMarks Auto Const
 Float[] Property ModHealth Auto Const
 {The health FNV's max condition mod whose OMOD adds keyword ModMarks[i] adds to its gun.}
+Form[] Property RegenMarks Auto Const
+Int[] Property RegenEvery Auto Const
+{Refund 1 round every RegenEvery[i] shots when the equipped gun carries keyword RegenMarks[i] (FNV recycler mods).}
 Form[] Property AmmoMarks Auto Const
 Float[] Property AmmoWear Auto Const
 {The condition wear multiplier of the round whose ammo mod adds AmmoMarks[i].}
@@ -72,6 +75,18 @@ Float Function ModHealthOf(Actor akPlayer)
     i += 1
   EndWhile
   Return add
+EndFunction
+
+Int Function RegenEveryOf(Actor akPlayer)
+  {Shots between refunded rounds from these rows' equipped recycler mods; 0 when none is worn.}
+  Int i = 0
+  While RegenMarks && i < RegenMarks.Length
+    If akPlayer.WornHasKeyword(RegenMarks[i] as Keyword)
+      Return RegenEvery[i]
+    EndIf
+    i += 1
+  EndWhile
+  Return 0
 EndFunction
 
 Float Function ArmorHealth(Form akItem)

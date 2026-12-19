@@ -42,6 +42,7 @@ Float RepairedAt
 Bool JamClearing
 Form Noted
 Float NotedAt
+Int RegenShots
 
 Bool Function Owned() Global
   {Another mod owns item condition (CleanroomUI.dll's ConditionOwner, e.g. Equipment Condition Classic): ours neither wears, repairs nor listens, and Cleanroom UI's condition stays off too.}
@@ -222,6 +223,7 @@ Event OnItemEquipped(Form akBaseObject, ObjectReference akReference)
   F3NV_ConditionSource wrows = WeaponSource(gun)
   If gun && wrows
     Listen()
+    RegenShots = 0
     Float health = Health(player, gun)
     If health <= 0.0
       Break(player, gun)
@@ -266,7 +268,16 @@ Event OnAnimationEvent(ObjectReference akSource, String asEventName)
     Return
   EndIf
   If asEventName == "weaponFire"
-    SpendRounds(player, gun, rows.RoundsPerShot(gun) - 1)
+    Int extra = rows.RoundsPerShot(gun) - 1
+    Int every = RegenPeriod(player)
+    If every > 0
+      RegenShots += 1
+      If RegenShots >= every
+        RegenShots = 0
+        extra -= 1
+      EndIf
+    EndIf
+    SpendRounds(player, gun, extra)
   EndIf
   Float health = Health(player, gun) - Wear(player) / MaxHealth(player, rows, gun)
   If health <= 0.0
@@ -326,6 +337,22 @@ Float Function MaxHealth(Actor akPlayer, F3NV_ConditionSource akRows, Form akGun
     k += 1
   EndWhile
   Return max
+EndFunction
+
+Int Function RegenPeriod(Actor akPlayer)
+  {Shots per refunded round from akPlayer's equipped recycler mod across every plugin's rows; 0 when none is worn.}
+  Int k = 0
+  While k < Sources.GetSize()
+    F3NV_ConditionSource rows = Sources.GetAt(k) as F3NV_ConditionSource
+    If rows
+      Int every = rows.RegenEveryOf(akPlayer)
+      If every > 0
+        Return every
+      EndIf
+    EndIf
+    k += 1
+  EndWhile
+  Return 0
 EndFunction
 
 Float Function HitDamage(Actor akAttacker, Weapon akWeapon)

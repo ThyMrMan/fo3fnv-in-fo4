@@ -156,6 +156,26 @@ def test_a_max_condition_mod_adds_its_own_keyword_and_keeps_its_health():
     assert mods.condition_marks == {0x800: 100.0} and written == ['KYWD']
 
 
+def test_projectile_speed_and_recycler_mods_emit_override_and_regen_marks():
+    """PROJECTILE_SPEED sets OverrideProjectile to a speed-scaled copy; REGEN_SHOTS adds a keyword and records
+    every-Nth-shot refund (skipping 0)."""
+    written, scaled = [], []
+    mods = WM.WeaponMods.__new__(WM.WeaponMods)
+    mods.regen_marks = {}
+    mods.builder = SimpleNamespace(
+        writer=SimpleNamespace(derive_formid=lambda site, key: 0x900 if key == '00000010 2' else 0,
+                               add_record=lambda sig, rec: written.append(sig)),
+        projectiles=SimpleNamespace(scaled=lambda proj, factor: scaled.append((proj, factor)) or 0x777))
+    gun = WM.Gun('Plasma', False, WM.GunSpread(0, 1, 0.5, 0.1), False, (), (), 1, 0x35EDA)
+    assert mods._effect(WM.PROJECTILE_SPEED, 2.0, gun) == [
+        WM.prop(WM.FORM, WM.SET, WM.OVERRIDE_PROJECTILE, 0x777, WM.KEYWORD_VALUE2)]
+    assert scaled == [(0x35EDA, 2.0)]
+    assert mods._regen_mark(0x10, 2, 1.0) == [WM.prop(WM.FORM, WM.ADD, WM.KEYWORDS, 0x900, WM.KEYWORD_VALUE2)]
+    assert mods.regen_marks == {0x900: 4} and written == ['KYWD']
+    assert mods._regen_mark(0x10, 3, 0.0) == []
+
+
+
 @needs_games
 def test_an_fnv_scope_takes_the_nearest_preset_and_fnvs_own_magnification(fo4):
     """A 35-degree FNV scope (2x) takes ZM_Standard_Scope_x2 with FOV mult 2; a part's ZoomData and HasScope keyword

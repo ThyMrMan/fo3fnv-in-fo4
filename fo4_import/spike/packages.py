@@ -70,8 +70,10 @@ PLANS = {'1': ('FollowNPC', TARGET), '7': ('FollowNPC', TARGET), '3': ('Eat', PL
 FNV_SLEEP, FNV_TRAVEL, FNV_DIALOGUE, FNV_FLEE, FNV_AMBUSH, FNV_GUARD = '4', '6', '15', '10', '9', '14'
 #: FNV package types whose copy sits in the seat its location names (a Travel, an NPC chat's Travel).
 SEATED_PLANS = {('6', 'Travel'), ('15', 'Travel')}
-#: FNV PKDT type Eat; FO4 Eat's Chair Object input (its second PLDT/PTDA).
-FNV_EAT, CHAIR_INPUT = '3', 1
+#: FNV PKDT type Eat; FO4 Eat's Chair Object input and Sleep's Search Criteria input (each its second PLDT/PTDA).
+FNV_EAT, CHAIR_INPUT, BED_INPUT = '3', 1, 1
+#: Radius given to a Sandbox, Eat or Sleep with FNV PLDT radius 0, where FO4 finds nothing at 0.
+SANDBOX_RADIUS, SANDBOX_PLANS = 256, ('Sandbox', 'Eat', 'Sleep')
 #: FNV PKDT type Escort: lead its target (PTDT) to its location; FO4 EscortPlayer's Target to Escort input.
 FNV_ESCORT, ESCORTED_INPUT = '2', 1
 #: FNV PKDT type Use Weapon: weapon in PTDT, target in PTD2, firing in PKW3; FO4's UseWeapon inputs 1 and 2.
@@ -368,8 +370,8 @@ class Packages:
         inputs = {'ForceGreet': self._trigger, 'UseWeapon': self._weapon, 'EscortPlayer': self._escorted,
                   FIND_ACQUIRE: self._sought, FIND_ACTIVATE: lambda r, _: {1: activated_selector(r)},
                   FLEE_VIA: lambda r, fm: {1: _fled(r, fm)},
-                  'SitFoundRef': self._seat_sought, 'Eat': self._chair, FIND_FOLLOW: self._follow_found,
-                  FIND_ESCORT: self._follow_found}.get(
+                  'SitFoundRef': self._seat_sought, 'Eat': self._chair, 'Sleep': self._bed_target,
+                  FIND_FOLLOW: self._follow_found, FIND_ESCORT: self._follow_found}.get(
             template, lambda *_: {})(rec, form_map)
         own = self.once.unspoken(number) if number else b''
         own += self.once.undone(rec) if day_marked(rec) or self._chat(rec) and daily(rec) else b''
@@ -635,7 +637,7 @@ class Packages:
         if first == PLACE:
             bed = self._bed(rec, npc) if kind == FNV_SLEEP else None
             if bed in form_map:
-                return 'Sleep', struct.pack('<iIi', NEAR_REFERENCE, form_map[bed], 0)
+                return 'Sleep', struct.pack('<iIi', NEAR_REFERENCE, form_map[bed], SANDBOX_RADIUS)
             return ('Sit', struct.pack('<iIi', TARGET_LINKED, 0, 0)) if kind == FNV_TRAVEL and rec.get('PLDT.Type') == NEAR_LINKED \
                 and self.links.get(rec['FormID'], {0}) <= self.furniture else self._at(rec, kind, template, form_map)
         if first == START:
@@ -742,7 +744,8 @@ class Packages:
             return 'Sit', struct.pack('<iI', TARGET_REFERENCE, form_map[ref])
         if place == IN_CELL and (near := self._in_cell(ref, form_map)):
             return template, near
-        return template, struct.pack('<iIi', int(place), form_map.get(ref, 0), int(rec.get('PLDT.Radius', 0)))
+        radius = int(rec.get('PLDT.Radius', 0)) or (SANDBOX_RADIUS if template in SANDBOX_PLANS else 0)
+        return template, struct.pack('<iIi', int(place), form_map.get(ref, 0), radius)
 
     def _seat(self, rec: dict) -> bool:
         """Whether FNV package `rec`'s location is near one seat reference."""
@@ -756,6 +759,15 @@ class Packages:
         """{input: PTDA} of Eat `rec`'s copy: its one seat as Chair Object."""
         seat = int(rec.get('PLDT.Location', '0') or '0', 16)
         return {CHAIR_INPUT: struct.pack('<iIi', TARGET_REFERENCE, form_map[seat], 0)} if self._one_chair(rec) else {}
+
+    def _one_bed(self, rec: dict) -> bool:
+        """Whether FNV Sleep `rec` sleeps in one bed (near it, no radius)."""
+        return rec.get('PKDT.Type') == FNV_SLEEP and self._seat(rec) and not int(rec.get('PLDT.Radius', 0) or 0)
+
+    def _bed_target(self, rec: dict, form_map: dict) -> dict:
+        """{input: PTDA} of Sleep `rec`'s copy: its one bed as Search Criteria."""
+        bed = int(rec.get('PLDT.Location', '0') or '0', 16)
+        return {BED_INPUT: struct.pack('<iIi', TARGET_REFERENCE, form_map[bed], 0)} if self._one_bed(rec) else {}
 
     def _stay_seated(self, rec: dict) -> dict:
         """{value slot: Bool} of Eat `rec`'s copy: no wandering at one seat."""

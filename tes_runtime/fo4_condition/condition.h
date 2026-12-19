@@ -219,6 +219,12 @@ void RegisterLocks(VirtualMachine *vm);
 // g_branchTrampoline (set up); false when not.
 bool HookCurrencyBarter();
 
+// ---- Hit-bark shared cooldown (barks.cpp; issue #71) ----
+
+// Gate FO4's combat Hit barks (0xCD4FC5 -> 0xE8F060) on FO3/FNV's shared 2.0-4.0 s cooldown, through
+// g_branchTrampoline (set up); false when not.
+bool HookHitBarks();
+
 // ---- PipboyStatsMenu::UpdateData save-load null guard (pipboy.cpp; issue #228) ----
 
 // Skip PipboyStatsMenu::UpdateData (vtable slot 0x253DB18) while PipboyDataManager's statsData map is empty during

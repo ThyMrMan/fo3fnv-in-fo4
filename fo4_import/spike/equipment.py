@@ -317,7 +317,8 @@ class Equipment:
                 self.addons[rec.form_id] = subs
             elif _edid(subs) in wanted:
                 self.vanilla[_edid(subs)] = subs
-        self.ammo_mods, self.condition = AmmoMods(builder), Condition(builder, self.weapon_mods.condition_marks)
+        self.ammo_mods = AmmoMods(builder)
+        self.condition = Condition(builder, self.weapon_mods.condition_marks, self.weapon_mods.regen_marks)
         self.vats, self.aims = WeaponVats(builder), AimModels(builder)
         self.reach_scale = self.vats.settings[REACH_SETTING] / fo4_setting(builder.fo4, REACH_SETTING)
         self.enchantments = {int(r['FormID'], 16): r for r in export_records(builder.export_dir, 'ENCH')}

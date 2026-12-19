@@ -1406,6 +1406,11 @@ def test_a_chat_at_one_seat_sits_in_it_and_an_eat_there_eats_in_it():
     assert packages._stay_seated(eat) == {12: b'\0'}
     roomy = {**eat, 'PLDT.Radius': '200'}
     assert packages._chair(roomy, form_map) == {} and packages._stay_seated(roomy) == {}
+    sleep = {'FormID': '00004004', 'PKDT.Type': '4', 'PLDT.Type': '0', 'PLDT.Location': '0009D00F', 'PLDT.Radius': '0'}
+    packages.beds = {}
+    assert packages._plan(sleep, form_map, 0) == ('Sleep', struct.pack('<iIi', 0, 0x67, PK.SANDBOX_RADIUS))
+    assert packages._bed_target(sleep, form_map) == {PK.BED_INPUT: struct.pack('<iIi', 0, 0x67, 0)}
+    assert packages._bed_target({**sleep, 'PLDT.Radius': '200'}, form_map) == {}
     assert PK.CHAT_SEATED.encode() in packages._fragments(chat, form_map)
     other = {**chat, 'PLDT.Location': '000960CF'}
     assert packages._plan(other, {**form_map, 0x960CF: 0x68}, 0)[0] == 'Travel'

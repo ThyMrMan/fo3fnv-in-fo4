@@ -28,10 +28,14 @@ See: docs/fork/fo4_pipeline.md#nv-ammo
 import struct
 
 from fo4_import.base.writer import pack_fo4_record
+from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
+from fo4_import.spike.attack_spells import ENIT_WEAPON, pack_explosion_ench
+from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.gun_choice import INCLUDE_SIZE, OBTS_DEFAULT, includes_at
 from fo4_import.spike.perks import ENTRY_POINT, PERK_DATA, pack_effect, pack_perk
+from fo4_import.spike.script_effects import DELIVERY
 from fo4_import.spike.type_tests import with_keywords
 from tes5_import.base.tes5_reader import subrecords, walk
 from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
@@ -65,6 +69,8 @@ TARGET_RESISTANCE, ADD_AV_MULT, MULTIPLY_AV_MULT, AV_PARAM, RESISTANCE_TABS = 37
 #: The DT records: actor values (DT taken off, DT multiplier less one), their perk and its effect and enchantment.
 DT_OFF, DT_MULT = 'FNV_AmmoDTReduction', 'FNV_AmmoDTMultiplier'
 DT_PERK, DT_EFFECT, DT_ENCH = 'FNV_AmmoDTPerk', 'FNV_AmmoDTPerkEffect', 'FNV_enchAmmoDT'
+#: The Fatigue contact hit records (Bean Bag rounds): script, effect stem, enchantment stem.
+FATIGUE_SCRIPT, FATIGUE_EFFECT, FATIGUE_ENCH = 'F3NV_FatigueHit', 'FNV_AmmoFatigue', 'FNV_enchAmmoFatigue'
 #: MGEF DATA offset of its Perk to Apply (xEdit's FO4 MGEF DATA).
 PERK_TO_APPLY = 136
 LOCALIZED = (b'FULL', b'DESC')
@@ -119,7 +125,7 @@ class AmmoMods:
         self.lists = {int(r['FormID'], 16): r for r in export_records(export_dir, 'FLST')}
         self.ammo = {int(r['FormID'], 16): r for r in export_records(export_dir, 'AMMO')}
         self.effects = {int(r['FormID'], 16): r for r in export_records(export_dir, 'AMEF')}
-        self.made, self.loaded, self.marks = {}, {}, {}
+        self.made, self.loaded, self.marks, self.fatigue_enchs = {}, {}, {}, {}
 
     def wire(self, fnv: int, subs: list) -> list:
         """Converted gun `subs` (FNV WEAP `fnv`) loading every converted ammo of its FNV list: the list's keyword and
@@ -239,11 +245,32 @@ class AmmoMods:
             return [scaled(ATTACK_DAMAGE, op, value)]
         if kind == SPREAD:
             return [scaled(MIN_CONE, op, value), scaled(MAX_CONE, op, value)]
+        if kind == FATIGUE and op == ADD_OP and value > 0:
+            ench = self._fatigue_ench(value)
+            return [prop(FORM, ADD, ENCHANTMENTS, struct.pack('<I', ench), struct.pack('<I', FORM_VALUE2))] if ench else []
         if kind != DT:
             return []
         av, amount = ((DT_MULT, value - 1.0) if op == MULTIPLY_OP else
                       (DT_OFF, value if op == SUBTRACT_OP else -value))
         return [prop(FORM_FLOAT, ADD, ACTOR_VALUES, struct.pack('<I', self._dt()[av]), struct.pack('<f', amount))]
+
+    def _fatigue_ench(self, value: float) -> int:
+        """Contact weapon ENCH dealing `value` FO3/FNV Fatigue damage (e.g. Bean Bag rounds), written once; 0."""
+        key = f'{value:g}'
+        if key not in self.fatigue_enchs:
+            perks = getattr(self.builder, 'perks', None)
+            scripts = getattr(self.builder, 'scripts', None)
+            fatigue = actor_value_form('Fatigue', perks.helper_index) if perks else None
+            if not fatigue or not scripts or not getattr(scripts, 'effects', None):
+                return 0
+            vmad = scripts.vmad(0, ((FATIGUE_SCRIPT, {'Fatigue': fatigue}, {'Amount': ('float', value)}),))
+            scripts.used.append(FATIGUE_SCRIPT)
+            effect = scripts.effects.vmad_effect(f'{FATIGUE_EFFECT}_{key}', vmad, DELIVERY['Touch'])
+            fid = self.builder.writer.derive_formid(SHARED_SITE, f'{FATIGUE_ENCH} {key}')
+            self.builder.writer.add_record('ENCH', pack_explosion_ench(
+                fid, f'{FATIGUE_ENCH}_{key}', effect_pair(effect, value, 0, 0), ENIT_WEAPON))
+            self.fatigue_enchs[key] = fid
+        return self.fatigue_enchs[key]
 
     def _dt(self) -> dict:
         """{EditorID: FormID} of the DT records (DT_*), copies of Fallout4.esm's armor-piercing ones, written once."""

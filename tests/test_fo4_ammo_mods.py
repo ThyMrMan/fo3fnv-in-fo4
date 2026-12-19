@@ -345,3 +345,24 @@ def test_a_dlcs_own_list_keeps_the_games_round_and_a_game_list_only_its_own():
     values = ammo_switch.arrays(builder, mods, grouped, lambda form: form >> 24 == own)
     assert values['Lists'][1] == [0x02000100, 0x01000200] and values['Starts'][1] == [0, 2, 3]
     assert values['Rounds'][1] == [0x01000001, 0x02000002, 0x02000002]
+
+
+def test_bean_bag_fatigue_ammo_effect_attaches_contact_enchantment(monkeypatch):
+    """FNV FATIGUE ADD_OP (Bean Bag 250) writes a contact MGEF/ENCH running F3NV_FatigueHit and adds ENCHANTMENTS."""
+    mods = _mods(monkeypatch)
+    mods.fatigue_enchs = {}
+    effects_made = []
+    mods.builder.perks = SimpleNamespace(helper_index=1)
+    mods.builder.scripts = SimpleNamespace(
+        used=[],
+        vmad=lambda scpt, extra=(): b'VMAD',
+        effects=SimpleNamespace(vmad_effect=lambda edid, vmad, delivery: effects_made.append((edid, delivery)) or 0xBEEF))
+    mods.effects.update([_effect(0x88, ammo_mods.FATIGUE, ammo_mods.ADD_OP, 250.0, 'Fatigue Damage')])
+    props, notes = mods._effects(dict(mods.ammo[SLUG], **{'RCIL[0]': '00000088'}))
+    found = _props(ammo_mods.omod_data(1, props))
+    assert ammo_mods.ENCHANTMENTS in found and notes == ['Fatigue Damage +250']
+    assert effects_made == [('FNV_AmmoFatigue_250', ammo_mods.DELIVERY['Touch'])]
+    assert ammo_mods.FATIGUE_SCRIPT in mods.builder.scripts.used
+    ench = next(_subs(d) for s, d in mods.builder.writer.records if s == 'ENCH')
+    assert ench[b'EDID'] == b'FNV_enchAmmoFatigue_250\0' and ench[b'EFID'] == struct.pack('<I', 0xBEEF)
+

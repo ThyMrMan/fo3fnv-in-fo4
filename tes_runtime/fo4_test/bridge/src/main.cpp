@@ -509,7 +509,23 @@ namespace
         out.set("primitive", JValue(primitive ? static_cast<double>(primitive->type.underlying()) : 0.0));
         out.set("min", Point(primitive ? RE::NiPoint3{ -radii.x, -radii.y, -radii.z } : ref->GetBoundMin()));
         out.set("max", Point(primitive ? radii : ref->GetBoundMax()));
-        out.set("loaded", JValue(ref->Get3D() != nullptr));
+        auto* root = ref->Get3D();
+        out.set("loaded", JValue(root != nullptr));
+        // A sitting or sleeping actor's standing OBND misses its horizontal body on a bed (D93 / #85):
+        // report live 3D skeleton bone positions so `sight()` aims at the head/torso directly.
+        if (auto* actor = ref->As<RE::Actor>();
+            actor && root && actor->DoGetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal) {
+            JValue aim = JValue::Array();
+            bool hasAim = false;
+            for (const char* bone : { "NPC Head [Head]", "NPC Spine2 [Spn2]", "NPC Pelvis [Pelv]", "COM" }) {
+                if (auto* node = root->GetObjectByName(bone)) {
+                    aim.push(Point(node->worldBound.center));
+                    hasAim = true;
+                }
+            }
+            if (hasAim)
+                out.set("aim", std::move(aim));
+        }
         auto* cell = ref->GetParentCell();
         out.set("cell", JValue(cell ? Hex(cell->GetFormID()) : std::string()));
         return out;

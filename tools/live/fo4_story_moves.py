@@ -44,8 +44,8 @@ PATH_POLL_SECONDS = 1.0
 PATH_STILL = 4
 #: Strides without getting 5 units nearer before the walk counts as stuck.
 STALL_STRIDES = 8
-#: A stuck walk's tries before it fails: strafes around someone in the way, then the engine's path again (unstick).
-UNSTICK = ('a', 'd', 'd', 'path', 'path')
+#: A stuck walk's tries before it fails: strafes and back-out around furniture/people, path again, navmesh snap, path.
+UNSTICK = ('a', 'd', 's', 'path', 'stand', 'path')
 #: Seconds a stuck walk waits before pathing again (a talk that just closed holds the player while its NPC finishes).
 PATH_RETRY_SECONDS = 5.0
 #: How near (units, gap()) a stuck walk may end when the target's activate prompt shows there: the player's reach.
@@ -178,23 +178,25 @@ def hud(bridge: Bridge) -> 'tuple[bool, str]':
 
 
 def sight(bridge: Bridge, target: str, name: str = '') -> str:
-    """Aims at points inside `target`'s bounds (SPOTS each axis, the middle first) until the HUD shows the activate
-    prompt, one holding `name` (any when ''); the last hud() reading, or OTHERS and the last other's prompt. An
-    unreadable HUD keeps the first aim; no prompt at any spot aims at the middle again, not the last corner tried.
+    """Aims at any 3D bone `aim` points first (a sleeper's head/torso), then points inside `target`'s bounds (SPOTS
+    each axis, the middle first) until the HUD shows the activate prompt holding `name` (any when ''); the last
+    hud() reading, or OTHERS and the last other's prompt. Unreadable HUD keeps the first aim; no prompt aims middle.
     See: docs/fork/fo4_story_tests.md#stand-on-navmesh
     See: docs/fork/fo4_story_tests.md#named-prompt
     """
     me, there = where(bridge), where(bridge, target)
     seen = others = ''
-    for share in sorted(itertools.product(SPOTS, repeat=3), key=lambda s: sum(abs(v - 0.5) for v in s)):
-        look(bridge, me, inside(there, share))
+    spots = [{'x': p[0], 'y': p[1], 'z': p[2]} for p in there.get('aim', ())] + [
+        inside(there, s) for s in sorted(itertools.product(SPOTS, repeat=3), key=lambda s: sum(abs(v - 0.5) for v in s))]
+    for point in spots:
+        look(bridge, me, point)
         time.sleep(HUD_SECONDS)
         read, seen = hud(bridge)
         shown = seen.startswith(ACTIVATE)
         if not read or shown and name.lower() in seen.lower():
             return seen
         others = '%s %s' % (OTHERS, seen) if shown else others
-    look(bridge, me, inside(there))
+    look(bridge, me, spots[0])
     return others or seen
 
 
@@ -336,14 +338,19 @@ def in_reach(bridge: Bridge, target: str, distance: float) -> bool:
 
 
 def unstick(bridge: Bridge, target: str, goal: tuple, spot: tuple, tries: list) -> bool:
-    """The next of a stuck walk's `tries` (UNSTICK): a sidestep from `spot` (me, there) while facing the target, or
-    the engine's path to `goal` (near, deadline) again; False when none is left."""
+    """The next of a stuck walk's `tries` (UNSTICK): a sidestep or back-out from `spot` (me, there) while facing the
+    target, snapping onto the nearest navmesh (STAND), or the engine's path to `goal` (near, deadline) again; False
+    when none is left."""
     if not tries:
         return False
     way = tries.pop(0)
     if way == 'path':
         time.sleep(PATH_RETRY_SECONDS)
         path(bridge, target, *goal)
+        return True
+    if way == 'stand':
+        T.send(bridge, STAND)
+        time.sleep(HUD_SECONDS)
         return True
     face(bridge, *spot)
     hidden_launch.tap_key(hidden_launch.SCANCODES[way], SIDESTEP_SECONDS)

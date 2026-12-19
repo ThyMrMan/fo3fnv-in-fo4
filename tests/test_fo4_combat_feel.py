@@ -210,3 +210,26 @@ def test_the_health_gap_is_what_the_ability_carries():
         rules.builder = SimpleNamespace(perks=SimpleNamespace(vanilla_raise=lambda av, e=effect: e))
         rules.values = lambda g=gap: {F.HEALTH: g}
         assert rules.health() == want
+
+
+def test_chatter_hit_barks_death_force_auto_aim_and_music_carry_live_settings():
+    """The 22 live settings for hit barks, social chatter, coupled death force/impulse, auto-aim and combat music
+    carry the source game's values; dead and incompatible settings stay out."""
+    source = {'fCombatSpeakHitChance': 0.01, 'fCombatSpeakHitThreshold': 0.01,
+              'fAISocialchanceForConversation': 25.0, 'fAISocialTimerForConversationsMin': 30.0,
+              'fAISocialTimerForConversationsMax': 60.0, 'fAISocialRadiusToTriggerConversation': 2000.0,
+              'fAISocialRadiusToTriggerConversationInterior': 1000.0, 'fCommentOnPlayerActionsTimer': 60.0,
+              'fDeathForceForceMin': 20.0, 'fDeathForceForceMax': 60.0, 'fDeathForceDamageMin': 0.1,
+              'fDeathForceDamageMax': 40.0, 'fGameplayImpulseMultBiped': 0.04, 'fGameplayImpulseMultProp': 0.1,
+              'fAutoAimMaxDegrees': 3.0, 'fAutoAimMaxDistance': 1800.0, 'fAutoAimScreenPercentage': 10.0,
+              'fCombatMusicPlayerTargetedThreatRatio': 100.0, 'fCombatMusicNearCombatInnerRadius': 500.0,
+              'fCombatMusicNearCombatOuterRadius': 2000.0, 'fCombatMusicStopTime': 3.0,
+              'fCombatMusicGroupThreatRatioMax': 4.0, 'fJumpFallVelocityMin': 2785.0,
+              'fAVDUnarmedDamageMult': 0.05, 'fAISocialchanceForConversationInterior': 25.0}
+    out = F.fo4_settings(source)
+    for key, val in source.items():
+        if key in ('fJumpFallVelocityMin', 'fAVDUnarmedDamageMult', 'fAISocialchanceForConversationInterior'):
+            assert key not in out
+        else:
+            assert out[key] == val
+

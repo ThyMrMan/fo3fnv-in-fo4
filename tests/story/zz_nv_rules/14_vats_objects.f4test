@@ -1,0 +1,54 @@
+# D16 / issue #96: destructible objects (DEST.Flags & 1) and rigged traps (SetVATSTarget) are targetable in V.A.T.S.
+# F3NV.dll's vats.cpp hooks the V.A.T.S. mine sweeps (0xB15615, 0xB15E72, 0xB16732) to include living non-Actor
+# destructible refs passing IsVATSTargetable (0x509D90), and exposes F3NV_Combat.SetVATSTarget (0x312F10).
+# Both cells have zero actors, so VATSMenu can open only if the destructible object or tripwire is targeted:
+#   1. FNV_GSAbandonedShack (125B32): FNV_FireExtinguisher (125B87, DEST.Flags == 1) opens VATSMenu on Q;
+#      SetVATSTarget(..., 0) turns it off so Q leaves VATSMenu closed.
+#   2. FNV_NovacCliffsRoom (0CD1E3): FNV_TrapTripwire01 (164B03, DEST.Flags == 0) starts non-targetable;
+#      activating it runs TrapGenericTripwireSCRIPT.OnActivate -> F3NV_Combat.SetVATSTarget(Self, true),
+#      after which Q opens VATSMenu, and SetVATSTarget(..., 0) clears it back off.
+case vats_objects
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {FalloutNV.esm:00434F} 1
+run player.additem {FalloutNV.esm:004241} 20
+run player.equipitem {FalloutNV.esm:00434F}
+run coc FNV_GSAbandonedShack
+wait 2
+ready 120
+check walk 30 {FalloutNV.esm:125B87} 160 | VATS objects: player reaches the Fire Extinguisher
+check look {FalloutNV.esm:125B87} | VATS objects: aim at the Fire Extinguisher
+press q
+check menu 10 VATSMenu | VATS objects: Q opens V.A.T.S. on a DEST VATS-targetable Fire Extinguisher
+press tab
+check closed 10 VATSMenu | VATS objects: Tab leaves V.A.T.S.
+run cgf "F3NV_Combat.SetVATSTarget" {FalloutNV.esm:125B87} 0
+wait 1
+press q
+wait 2
+check closed 5 VATSMenu | VATS objects: SetVATSTarget 0 removes the Fire Extinguisher from V.A.T.S.
+run cgf "F3NV_Combat.SetVATSTarget" {FalloutNV.esm:125B87} 1
+run coc FNV_NovacCliffsRoom
+wait 2
+ready 120
+run player.setav TES4Repair 100
+check look {FalloutNV.esm:164B03} | VATS objects: aim at the unactivated Tripwire
+press q
+wait 2
+check closed 5 VATSMenu | VATS objects control: Tripwire (DEST.Flags 0) is not targetable before SetVATSTarget
+run {FalloutNV.esm:164B03}.activate player
+answer 10 Leave it alone.
+closed 10 MessageBoxMenu
+check look {FalloutNV.esm:164B03} | VATS objects: aim at the spotted Tripwire
+press q
+check menu 10 VATSMenu | VATS objects: Tripwire script SetVATSTarget 1 makes the trap targetable in V.A.T.S.
+press tab
+check closed 10 VATSMenu | VATS objects: Tab leaves V.A.T.S. after targeting the Tripwire
+run cgf "F3NV_Combat.SetVATSTarget" {FalloutNV.esm:164B03} 0
+wait 1
+press q
+wait 2
+check closed 5 VATSMenu | VATS objects: SetVATSTarget 0 clears the Tripwire override back off
+end

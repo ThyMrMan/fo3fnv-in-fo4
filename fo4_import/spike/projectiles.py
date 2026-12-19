@@ -115,6 +115,12 @@ class Projectiles:
         """The FO4 projectile FNV round `ammo` overrides its gun's with; None without one."""
         return self.of(self.overrides.get(ammo, 0))
 
+    def scaled(self, fnv: int, factor: float) -> 'int | None':
+        """Copy of FNV projectile `fnv` flying `factor` times faster; None."""
+        if not fnv or factor <= 0 or fnv not in self.mapped:
+            return None
+        return self.copies.copy(self.mapped[fnv], self.recs[fnv], speed_scale=factor)
+
     def ammo(self, ammo: int) -> 'int | None':
         """The FO4 projectile FNV round `ammo` flies: its override's, else its first gun's."""
         return self.override(ammo) or self.of(self.first.get(ammo, 0))

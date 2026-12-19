@@ -96,6 +96,7 @@ _U32.GetDC.argtypes = (wintypes.HWND,)
 _U32.ReleaseDC.argtypes = (wintypes.HWND, wintypes.HANDLE)
 _U32.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
 _U32.SetThreadDpiAwarenessContext.argtypes = (ctypes.c_void_p,)
+_U32.GetForegroundWindow.restype = wintypes.HWND
 _U32.PrintWindow.argtypes = (wintypes.HWND, wintypes.HANDLE, wintypes.UINT)
 _G32.CreateCompatibleDC.restype = wintypes.HANDLE
 _G32.CreateCompatibleDC.argtypes = (wintypes.HANDLE,)
@@ -143,11 +144,11 @@ def capture(desktop: str, window_class: str):
 
 
 VK_MENU, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE = 0x12, 0x2, 0x8
-#: DirectInput scancode of Enter, timed tap duration, and frame-synced hold cap (under FO4's 0.20 s grab hold).
-SCAN_ENTER, TAP_SECONDS, TAP_HOLD_CAP = 0x1C, 0.1, 0.15
+#: DirectInput scancode of Enter, timed tap duration, and frame-synced hold cap (2 slow frames stay under 0.20 s grab).
+SCAN_ENTER, TAP_SECONDS, TAP_HOLD_CAP = 0x1C, 0.1, 0.07
 #: Key name -> DirectInput scancode, for keys a case presses.
-SCANCODES = {'enter': SCAN_ENTER, 'esc': 0x01, 'space': 0x39, 'tab': 0x0F, 'e': 0x12, 'w': 0x11, 's': 0x1F, 't': 0x14,
-             'a': 0x1E, 'd': 0x20, 'alt': 0x38,
+SCANCODES = {'enter': SCAN_ENTER, 'esc': 0x01, 'space': 0x39, 'tab': 0x0F, 'q': 0x10, 'e': 0x12, 'w': 0x11,
+             's': 0x1F, 't': 0x14, 'a': 0x1E, 'd': 0x20, 'alt': 0x38,
              **{str(digit): digit + 1 for digit in range(1, 10)}}
 
 
@@ -183,7 +184,7 @@ def bring_to_front(desktop: str, window_class: str) -> bool:
         hwnd = _find_window(desk, window_class)
     finally:
         _U32.CloseDesktop(desk)
-    if hwnd:
+    if hwnd and _U32.GetForegroundWindow() != hwnd:
         _U32.keybd_event(VK_MENU, 0, 0, 0)
         _U32.SetForegroundWindow(hwnd)
         _U32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)

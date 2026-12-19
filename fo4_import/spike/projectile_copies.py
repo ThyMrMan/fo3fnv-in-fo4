@@ -58,12 +58,13 @@ def _float(rec: dict, key: str) -> float:
     return float(rec.get(key) or 0.0)
 
 
-def flight(dnam: bytes, rec: dict) -> bytes:
-    """Stand-in PROJ DNAM `dnam` with FNV PROJ `rec`'s range, and its speed and gravity when the stand-in flies."""
+def flight(dnam: bytes, rec: dict, speed_scale: float = 1.0) -> bytes:
+    """Stand-in PROJ DNAM `dnam` with FNV PROJ `rec`'s range, and its speed (x `speed_scale`) and gravity when the
+    stand-in flies."""
     out = bytearray(dnam)
     struct.pack_into('<f', out, RANGE_AT, _float(rec, 'DATA.Range'))
     if struct.unpack_from('<H', out, TYPE_AT)[0] in FLYING:
-        struct.pack_into('<ff', out, GRAVITY_AT, _float(rec, 'DATA.Gravity'), _float(rec, 'DATA.Speed'))
+        struct.pack_into('<ff', out, GRAVITY_AT, _float(rec, 'DATA.Gravity'), _float(rec, 'DATA.Speed') * speed_scale)
     return bytes(out)
 
 
@@ -174,30 +175,35 @@ class ProjectileCopies:
         struct.pack_into('<II', dnam, LIGHT_AT, self._light(rec, 'DATA.Light'), self._light(rec, 'DATA.MuzzleFlashLight'))
         struct.pack_into('<f', dnam, IMPACT_AT, _float(rec, 'DATA.ImpactForce'))
 
-    def copy(self, stand_in: int, rec: dict, is_thrown: bool = False, source: int = 0) -> int:
+    def copy(self, stand_in: int, rec: dict, is_thrown: bool = False, source: int = 0,
+             speed_scale: float = 1.0) -> int:
         """The copy of `stand_in` flying FNV PROJ `rec` (a thrown weapon's when `is_thrown`: thrown(); weapon
-        `source` its default source), written once; the stand-in when it has no DNAM."""
+        `source` its default source; speed x `speed_scale` when flying), written once; the stand-in without DNAM."""
         fnv = int(rec['FormID'], 16)
         subs = self.vanilla.get(stand_in, [])
         found = dict(subs)
         if b'DNAM' not in found:
             return stand_in
-        if fnv not in self.made:
-            dnam = bytearray(flight(found[b'DNAM'], rec))
+        scaled = speed_scale != 1.0 and struct.unpack_from('<H', found[b'DNAM'], TYPE_AT)[0] in FLYING
+        cache_key = (fnv, speed_scale) if scaled else fnv
+        if cache_key not in self.made:
+            dnam = bytearray(flight(found[b'DNAM'], rec, speed_scale if scaled else 1.0))
             dnam = bytearray(thrown(dnam, rec, self.fuses)) if is_thrown else dnam
             explosion = self._explosion(struct.unpack_from('<I', dnam, EXPLOSION_AT)[0], rec, dnam)
             struct.pack_into('<I', dnam, EXPLOSION_AT, explosion)
             if source and len(dnam) >= SOURCE_AT + 4:
                 struct.pack_into('<I', dnam, SOURCE_AT, source)
-            fid = self.made[fnv] = self.builder.writer.derive_formid(SITES['PROJ'], fnv)
+            form_key = f'{fnv:08X} x{speed_scale:g}' if scaled else fnv
+            fid = self.made[cache_key] = self.builder.writer.derive_formid(SITES['PROJ'], form_key)
             self._flash(dnam, rec)
             own = self.own_model(struct.unpack_from('<H', dnam, TYPE_AT)[0], rec)
             subs = self._modelled(subs, rec) if own else subs
             self.builder.counts['PROJ copies on ' + ("FNV's model" if own else "FO4's model")] += 1
-            body = _with(subs, rec, b'DNAM', bytes(dnam))
+            named = {**rec, 'EditorID': f'{rec["EditorID"]}_Speed{speed_scale:g}'} if scaled else rec
+            body = _with(subs, named, b'DNAM', bytes(dnam))
             self.builder.writer.add_record('PROJ', pack_fo4_record('PROJ', fid, 0, body))
             self.builder.counts['PROJ (stand-in copy)'] += 1
-        return self.made[fnv]
+        return self.made[cache_key]
 
     def _explosion(self, stand_in: int, rec: dict, dnam: bytes) -> int:
         """The copy's explosion: explosion() when both explode, else `stand_in`."""
