@@ -20,7 +20,7 @@ run coc QASmoke
 wait 2
 ready 120
 run player.setav TES4Guns 100
-run player.setav TES4CritChance 0
+run player.setav TES4CritChance -100
 run player.setav Luck 0
 run player.removeitem {FalloutNV.esm:004333} 99
 run player.additem {FalloutNV.esm:004333} 1
@@ -34,10 +34,14 @@ run {FalloutNV.esm:104C0F}.setav HealRate 0
 run {FalloutNV.esm:104C0F}.setav HealRateMult 0
 run {FalloutNV.esm:104C0F}.setav health 200
 run {FalloutNV.esm:104C0F}.restoreav health 200
+run {FalloutNV.esm:104C0F}.restoreav PerceptionCondition 100
+run {FalloutNV.esm:104C0F}.restoreav EnduranceCondition 100
 wait 1
 check expect {FalloutNV.esm:104C0F}.GetAV DamageResist == 0 | D40 control: Doc wears no DT
 check expect {FalloutNV.esm:104C0F}.GetAV TES4FalloutDamageResist == 0 | D40 control: Doc has no DR
 check expect player.GetAV TES4Guns >= 100 | D40 control: the player's Guns is 100
+check expect player.GetAV TES4CritChance <= -100 | D40 control: CritChance -100 cancels FO4's Luck >= 1 floor (0% crit)
+check expect player.IsSneaking == 0 | D40 control: the player is standing (no sneak attack)
 run {FalloutNV.esm:104C0F}.setpos x -2515
 run {FalloutNV.esm:104C0F}.setpos y -3141
 run {FalloutNV.esm:104C0F}.setpos z 8
@@ -52,9 +56,13 @@ check expect {FalloutNV.esm:104C0F}.GetAV Health >= 200 | D40 control: Doc at fu
 check expect {FalloutNV.esm:104C0F}.GetDistance player < 256 | D40 control: the near shot is inside the rifle's 256 range
 check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:004333} from 240 | D40 control: a hit from about 2 m
 unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D40 Doc's health after the 2 m hit (148 expected)
+unmet expect {FalloutNV.esm:104C0F}.GetAV PerceptionCondition < -9999 | diagnostic: D40 Doc's head condition after 2 m hit (100 = torso, <100 = headshot)
+unmet expect {FalloutNV.esm:104C0F}.GetAV EnduranceCondition < -9999 | diagnostic: D40 Doc's torso condition after 2 m hit (<100 = torso hit)
 check expect {FalloutNV.esm:104C0F}.GetAV Health >= 147 | D40 a 2 m hit takes 52 (148 left)
 check expect {FalloutNV.esm:104C0F}.GetAV Health <= 149 | D40 a 2 m hit takes 52, no more
 run {FalloutNV.esm:104C0F}.restoreav health 200
+run {FalloutNV.esm:104C0F}.restoreav PerceptionCondition 100
+run {FalloutNV.esm:104C0F}.restoreav EnduranceCondition 100
 run {FalloutNV.esm:104C0F}.setpos x -2565
 run {FalloutNV.esm:104C0F}.setpos y -2603
 run {FalloutNV.esm:104C0F}.setpos z 8
@@ -73,6 +81,8 @@ unmet expect {FalloutNV.esm:104C0F}.GetAV Health < -9999 | diagnostic: D40 Doc's
 check expect {FalloutNV.esm:104C0F}.GetAV Health >= 147 | D40 a 10 m hit takes the same 52 (Fallout 4's 0.5 would leave 174)
 check expect {FalloutNV.esm:104C0F}.GetAV Health <= 149 | D40 a 10 m hit takes 52, no more
 run {FalloutNV.esm:104C0F}.restoreav health 200
+run {FalloutNV.esm:104C0F}.restoreav PerceptionCondition 100
+run {FalloutNV.esm:104C0F}.restoreav EnduranceCondition 100
 run {FalloutNV.esm:104C0F}.setpos x -2889
 run {FalloutNV.esm:104C0F}.setpos y 882
 run {FalloutNV.esm:104C0F}.setpos z 8

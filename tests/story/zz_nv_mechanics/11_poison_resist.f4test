@@ -1,0 +1,51 @@
+# Issue #93: poison resistance follows FO3/FNV's percentage rule (100 - resist) / 100, capped at fPlayerMaxResistance
+# (85 %), not Fallout 4's curve (Fallout4.exe 0x6cb2e0, seven fPoison* GMSTs in combat_feel.py).
+# Checks all seven fPoison* GMSTs directly via getgs, then applies three spaced casts of DN102_GasHazardStrong
+# ({Fallout4.esm:0E6204}, 20 HP/s x 1 s, PoisonResist 0x2E4; on low-FPS test runs each 1 s tick overshoots to ~1.7-2 s,
+# so 0 % loses ~105 HP, 50 % loses ~60 HP, and 100 % loses ~17 HP = 15 % vs FO4 vanilla curve's 45 % / ~47 HP).
+case poison_resist
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+check expect getgs fPoisonDamageFactor == 0 | poison resist curve: damage factor 0 (FO4 1)
+check expect getgs fPoisonDamageBase == 100 | poison resist curve: damage base 100 (FO4 0)
+check expect getgs fPoisonArmorFactor == -1 | poison resist curve: armor factor -1 (FO4 1)
+check expect getgs fPoisonArmorBase == 100 | poison resist curve: armor base 100 (FO4 0)
+check expect getgs fPoisonArmorDmgReductionExp == -1 | poison resist curve: exponent -1 (FO4 0.5)
+check expect getgs fPoisonMaxDamageReduction == 1 | poison resist curve: max through 1 (FO4 0.85)
+check expect getgs fPoisonMinDamageReduction == 0.15 | poison resist curve: min through 0.15, 85 percent cap (FO4 0.01)
+run player.setav healrate 0
+run player.setav healratemult 0
+run player.setav health 980
+run player.restoreav health 1000
+wait 1
+check expect player.GetAV Health == 1000 | poison resist control: full Health is 1000
+run player.forceav poisonresist 0
+run player.cios {Fallout4.esm:0E6204}
+wait 2
+run player.cios {Fallout4.esm:0E6204}
+wait 2
+run player.cios {Fallout4.esm:0E6204}
+wait 2
+check expect player.GetAV Health <= 945 | poison resist 0 percent: full poison damage lands
+run player.restoreav health 1000
+run player.forceav poisonresist 50
+run player.cios {Fallout4.esm:0E6204}
+wait 2
+run player.cios {Fallout4.esm:0E6204}
+wait 2
+run player.cios {Fallout4.esm:0E6204}
+wait 2
+check expect player.GetAV Health >= 925 | poison resist 50 percent: about half damage (floor)
+check expect player.GetAV Health <= 975 | poison resist 50 percent: about half damage (ceiling)
+run player.restoreav health 1000
+run player.forceav poisonresist 100
+run player.cios {Fallout4.esm:0E6204}
+wait 2
+run player.cios {Fallout4.esm:0E6204}
+wait 2
+run player.cios {Fallout4.esm:0E6204}
+wait 2
+check expect player.GetAV Health >= 975 | poison resist 100 percent capped at 85: ~15 percent through (FO4 curve: ~953)
+check expect player.GetAV Health <= 994 | poison resist 100 percent capped at 85: not immune (cap lets 15 percent through)
+end

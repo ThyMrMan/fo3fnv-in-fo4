@@ -189,6 +189,19 @@ def test_a_self_cast_area_spell_cloaks_even_without_the_mgef_self_flag():
     assert struct.unpack_from('<IIIfII', dict(subrecords(written[-1][1][24:]))[b'SPIT'])[5] == SE.DELIVERY['Self']
 
 
+def test_a_cloak_does_not_claim_a_legacy_key_still_used_by_a_non_cloak():
+    """LegateKnockdownSpell2 shares LegateKnockdownEffect2 (Touch) with VLegateSwordEffect; the cloak omits that
+    live (1, 1) pair from legacy so both MGEFs keep distinct FormIDs (#230)."""
+    written, keys = [], []
+    scripts = SimpleNamespace(name=lambda scpt: 'FALLOUTNV_Legate', vmad=lambda scpt: b'vmad')
+    builder = SimpleNamespace(counts=collections.Counter(), writer=_writer(written, keys), scripts=scripts,
+                              fnv_id=lambda fid: 0x02000000 | int(fid, 16))
+    fx = _effects(builder)
+    fx.live_effects = {('DisguiseFactionPulseEffect', SE.FIRE_AND_FORGET, SE.DELIVERY['Touch'])}
+    assert fx.spell('DisguiseFactionPulseActorEffect') == 0x021413D1
+    assert ('DisguiseFactionPulseEffect 2 2', ('DisguiseFactionPulseEffect 1 0',)) in keys
+
+
 def test_a_spell_with_another_effect_converts_as_a_consumables_unless_an_ability():
     """An ability with any other effect is left out; a plain spell takes its effects as a consumable's (fire and
     forget, on self); one none of whose effects converts is counted, not made."""

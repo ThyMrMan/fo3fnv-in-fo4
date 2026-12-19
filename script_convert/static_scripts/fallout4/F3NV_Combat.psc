@@ -9,3 +9,6 @@ Function SetFleeRules(Float afBoostRadius) Global Native
 
 Function SetVatsRules(Float afMaxChance, Float afStealthMult, ActorValue akCloak, ActorValue akSeesCloaked) Global Native
 {V.A.T.S. by FO3/FNV's rule: a part's hit chance times afStealthMult (fVATSStealthMult) while the target's akCloak is above 0 and the player's akSeesCloaked is not, then capped at afMaxChance (fVATSMaxChance / 100), before Mod VATS Hit Chance perks. Until called, FO4's chance applies. Lasts this session only.}
+
+Function SetVATSTarget(ObjectReference akRef, Bool abOn) Global Native
+{Toggle akRef's per-reference V.A.T.S.-targetable override (0x312F10, as FO3/FNV's SetVatsTarget) so destructible traps and objects enter V.A.T.S. when abOn is True.}

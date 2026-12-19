@@ -143,19 +143,32 @@ def capture(desktop: str, window_class: str):
 
 
 VK_MENU, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE = 0x12, 0x2, 0x8
-#: DirectInput scancode of Enter, and how long a tap holds it, so a frame's keyboard read sees it down.
-SCAN_ENTER, TAP_SECONDS = 0x1C, 0.1
+#: DirectInput scancode of Enter, timed tap duration, and frame-synced hold cap (under FO4's 0.20 s grab hold).
+SCAN_ENTER, TAP_SECONDS, TAP_HOLD_CAP = 0x1C, 0.1, 0.15
 #: Key name -> DirectInput scancode, for keys a case presses.
 SCANCODES = {'enter': SCAN_ENTER, 'esc': 0x01, 'space': 0x39, 'tab': 0x0F, 'e': 0x12, 'w': 0x11, 's': 0x1F, 't': 0x14,
              'a': 0x1E, 'd': 0x20, 'alt': 0x38,
              **{str(digit): digit + 1 for digit in range(1, 10)}}
 
 
-def tap_key(scan: int, seconds: float = TAP_SECONDS) -> None:
-    """Holds the key with scancode `scan` in the foreground window for `seconds`."""
+def tap_key(scan: int, seconds: float = TAP_SECONDS, tick=None) -> None:
+    """Holds scancode `scan` in the foreground window for `seconds`, or across rendered frames when `tick` (a
+    main-thread round-trip such as `bridge.status`) is given: syncs to a frame, presses down, waits one frame (and
+    a second while under TAP_HOLD_CAP, staying under FO4's 0.20 s activate hold-to-grab), then releases."""
+    if tick is None:
+        _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE, 0)
+        time.sleep(seconds)
+        _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP, 0)
+        return
+    tick()
     _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE, 0)
-    time.sleep(seconds)
-    _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP, 0)
+    try:
+        started = time.monotonic()
+        tick()
+        if time.monotonic() - started < TAP_HOLD_CAP:
+            tick()
+    finally:
+        _U32.keybd_event(0, scan, KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP, 0)
 
 
 def bring_to_front(desktop: str, window_class: str) -> bool:

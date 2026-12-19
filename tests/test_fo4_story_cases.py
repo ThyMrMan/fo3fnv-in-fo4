@@ -261,7 +261,7 @@ def test_answer_presses_enter_then_e_until_the_box_closes(monkeypatch, key):
     scan = hidden_launch.SCANCODES[key]
     box, fronts = Box(scan), []
     monkeypatch.setattr(C, 'PRESS_SECONDS', 0.3)
-    monkeypatch.setattr(hidden_launch, 'tap_key', box.pressed.append)
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, **_: box.pressed.append(scan))
     C.answer(box, 'OK', lambda: fronts.append(1))
     assert box.pressed[-1] == scan and len(fronts) == len(box.pressed)
 
@@ -271,7 +271,7 @@ def test_a_lost_key_on_a_box_with_non_ascii_buttons_is_pressed_again(monkeypatch
     scan = hidden_launch.SCANCODES['e']
     box = Box(scan, ('Trade the comic book.', 'Sneak into the resident�s quarters.'))
     monkeypatch.setattr(C, 'PRESS_SECONDS', 0.3)
-    monkeypatch.setattr(hidden_launch, 'tap_key', box.pressed.append)
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, **_: box.pressed.append(scan))
     C.answer(box, 'Trade the comic book.', lambda: None)
     assert box.pressed == [hidden_launch.SCAN_ENTER, scan]
 
@@ -280,7 +280,7 @@ def test_a_box_with_the_same_button_after_it_is_another_box(monkeypatch):
     """The preorder packs' boxes queue up, each with OK: the second's text shows that the first closed."""
     texts, pressed = ['Tribal Pack', 'Classic Pack'], []
     box = SimpleNamespace(request=lambda cmd, text='': {'body': texts[len(pressed)], 'buttons': ['OK'], 'selected': 0, 'wanted': 0})
-    monkeypatch.setattr(hidden_launch, 'tap_key', pressed.append)
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, **_: pressed.append(scan))
     C.answer(box, 'OK', lambda: None)
     assert pressed == [hidden_launch.SCAN_ENTER]
 
@@ -289,7 +289,7 @@ def test_answer_fails_when_no_accept_key_closes_the_box(monkeypatch):
     """A box that takes neither key fails the step, naming both."""
     box = Box(0)
     monkeypatch.setattr(C, 'PRESS_SECONDS', 0.3)
-    monkeypatch.setattr(hidden_launch, 'tap_key', box.pressed.append)
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, **_: box.pressed.append(scan))
     with pytest.raises(C.CaseFailed, match='Enter, E'):
         C.answer(box, 'OK', lambda: None)
 
@@ -608,3 +608,32 @@ def test_box_waits_for_a_message_box_holding_the_words(monkeypatch):
     C.box(None, '5 paint gun: 1, toy car: 2')
     with pytest.raises(C.CaseFailed, match='no message box held'):
         C.box(None, '2 Surgical Tubing: 3')
+
+
+def test_tap_key_syncs_with_rendered_frames_and_releases_on_error(monkeypatch):
+    """A frame-synced tap holds across two ticks on fast frames, one tick on slow frames (under FO4's grab hold),
+    and releases key-up even if a tick raises."""
+    events, now = [], [0.0]
+    u32 = SimpleNamespace(keybd_event=lambda vk, scan, flags, extra: events.append(('up' if flags & 2 else 'down', scan)))
+    monkeypatch.setattr(hidden_launch, '_U32', u32)
+    monkeypatch.setattr(hidden_launch.time, 'monotonic', lambda: now[0])
+
+    def run(step: float) -> list:
+        """Runs one synced tap whose frame ticks advance the clock by `step` s."""
+        events.clear()
+        hidden_launch.tap_key(0x12, tick=lambda: events.append('tick') or now.__setitem__(0, now[0] + step))
+        return list(events)
+
+    assert run(0.05) == ['tick', ('down', 0x12), 'tick', 'tick', ('up', 0x12)]
+    assert run(0.20) == ['tick', ('down', 0x12), 'tick', ('up', 0x12)]
+    events.clear()
+    calls = iter([None, RuntimeError('hung')])
+
+    def boom():
+        """Succeeds on the sync tick, then fails while held."""
+        if next(calls) is not None:
+            raise RuntimeError('hung')
+
+    with pytest.raises(RuntimeError, match='hung'):
+        hidden_launch.tap_key(0x12, tick=boom)
+    assert events == [('down', 0x12), ('up', 0x12)]

@@ -6,8 +6,8 @@
 # (AddItemHealthPercent WeapDartGun 1) and one of each part taken (RemoveItem ... 1 1).
 # Not checked: the Weapons Created stat (ModPCMiscStat; no step reads a misc stat) and FO3's repair cap (D38 has only
 # a wiki source for it, fallout_crafting.md#repair, no authored value).
-# The bench is used from the console (`activate player`, which runs OnActivate as an E does): in the first run an E
-# with the bench's prompt on screen drew no box and no trace of its script, and D38 is about the message, not the key.
+# The bench is used from the console (`activate player`, which runs OnActivate as an E does): even with #147's
+# frame-synced tap, E on `Activate 'WORK BENCH'` drew no message box (#167), and D38 is about the message, not the key.
 case workbench
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}

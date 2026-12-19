@@ -35,10 +35,10 @@ using MaxHealthFn = UInt32 (*)(TESForm *, TESObjectREFR *);
 RelocAddr<MaxHealthFn> MaxHealth(0x316940);
 RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // The spawn-health call, damage.cpp's four calls and two stubs, hardcore.cpp's call, child_combat.cpp's call,
-// player_scale.cpp's call, flee.cpp's five calls and stub, vats.cpp's two calls and stub, hello.cpp's two calls,
+// player_scale.cpp's call, flee.cpp's five calls and stub, vats.cpp's five calls and stub, hello.cpp's two calls,
 // crime.cpp's call, kill_xp.cpp's two calls and stubs, companion.cpp's call, addiction.cpp's call and stub,
 // perk_list.cpp's two calls, mine_xp.cpp's call, locks.cpp's eleven calls and branch, barter.cpp's call and stub:
-// 38 of 14 bytes and eight stubs of 15-19.
+// 41 of 14 bytes and eight stubs of 15-19.
 const size_t TRAMPOLINE_SIZE = 1280;
 
 UInt32 SpawnMaxHealth(TESForm *form, TESObjectREFR *ref) {
@@ -130,6 +130,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");
     HookPickUp();
+    HookPipboyStats();
     NoCombatSprint();
     if (!messaging || !g_tasks || !messaging->RegisterListener(g_handle, "F4SE", OnMessage))
         _MESSAGE("no Hardcore HUD (messaging %p, task %p)", messaging, g_tasks);

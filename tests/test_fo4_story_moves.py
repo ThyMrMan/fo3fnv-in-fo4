@@ -305,7 +305,7 @@ def test_activate_looks_at_the_ref_and_presses_e(monkeypatch, no_console):
     """The player faces the ref and presses E, as a player would; no console activation."""
     world = World({'0B047803': (100.0, 0.0)})
     pressed = []
-    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0, **_: pressed.append(scan))
     M.activate(world, '0B047803', lambda: None)
     assert pressed == [hidden_launch.SCANCODES['e']]
     assert 'player.setangle z 90.0' in world.lines
@@ -319,7 +319,7 @@ def test_activate_presses_no_e_into_a_menu_opened_while_aiming(monkeypatch, no_c
     """
     world = World({'0B047803': (100.0, 0.0)})
     pressed = []
-    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0, **_: pressed.append(scan))
     M.activate(world, '0B047803', lambda: None, lambda: True)
     assert pressed == [] and 'player.setangle z 90.0' in world.lines
 
@@ -333,7 +333,7 @@ def test_activate_looks_across_the_bounds_until_the_prompt_shows(monkeypatch, no
         if cmd == 'where' and text else inner(cmd, text, command))
     world.crosshair = lambda: sum('setangle x' in line for line in world.lines) >= 3
     pressed = []
-    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0, **_: pressed.append(scan))
     M.activate(world, '0B02B793', lambda: None)
     assert pressed == [hidden_launch.SCANCODES['e']]
     assert sum('setangle x' in line for line in world.lines) == 3
@@ -351,7 +351,7 @@ def test_activate_keeps_the_middle_when_the_hud_cannot_be_read(monkeypatch, no_c
         return inner(cmd, text, command)
 
     world.request = request
-    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: None)
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0, **_: None)
     M.activate(world, '0B000001', lambda: None)
     assert sum('setangle x' in line for line in world.lines) == 1
 
@@ -361,7 +361,7 @@ def test_no_prompt_anywhere_presses_e_at_the_middle_not_the_last_corner(monkeypa
     the player is not moved."""
     world = World({'0B000001': (100.0, 0.0)})
     world.crosshair = lambda: False
-    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: None)
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0, **_: None)
     M.activate(world, '0B000001', lambda: None)
     aims = [line for line in world.lines if 'setangle x' in line]
     assert len(aims) == 28 and aims[-1] == aims[0] and world.me == [0.0, 0.0]
@@ -382,7 +382,7 @@ def test_no_prompt_stands_on_the_navmesh_and_looks_again(monkeypatch, no_console
     world.request = request
     world.crosshair = lambda: M.STAND in world.lines
     pressed = []
-    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0, **_: pressed.append(scan))
     M.activate(world, '0B08536F', lambda: None)
     assert world.lines.count(M.STAND) == 1 and pressed == [hidden_launch.SCANCODES['e']]
     assert world.angle == 0.0
@@ -487,7 +487,7 @@ def test_a_named_targets_e_waits_for_its_own_prompt(monkeypatch, no_console):
     See: docs/fork/fo4_story_tests.md#named-prompt
     """
     world, pressed = World({'0B02A9FC': (100.0, 0.0)}), []
-    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0: pressed.append(scan))
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0, **_: pressed.append(scan))
     world.prompt = lambda: 'REILLY' if sum('setangle x' in line for line in world.lines) >= 4 else 'BED'
     assert M.activate(world, '0B02A9FC Reilly', lambda: None) == "Activate 'REILLY'"
     assert pressed == [hidden_launch.SCANCODES['e']] and sum('setangle x' in line for line in world.lines) == 4

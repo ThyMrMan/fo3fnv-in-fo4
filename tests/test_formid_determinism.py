@@ -319,6 +319,22 @@ def test_derived_region_choice_is_deterministic():
     assert [a.derive_formid('S', i) for i in range(200)] ==            [b.derive_formid('S', i) for i in range(200)]
 
 
+def test_ledger_legacy_does_not_steal_a_key_live_in_this_build():
+    """A derived record passing a legacy key already allocated in the same build gets its own FormID (#230)."""
+    from fo4_import.base.ledger import ID, Ledger, LedgerWriter
+
+    ledger = Ledger()
+    ledger.put(ID, 'FNV script effect', 'Eff 1 1', 0x3A82E5)
+    w = LedgerWriter(masters=['Fallout4.esm', 'FalloutHelpers.esl'], is_esm=True)
+    w.use_ledger(ledger)
+    live = w.derive_formid('FNV script effect', 'Eff 1 1')
+    cloak = w.derive_formid('FNV script effect', 'Eff 2 2', legacy=('Eff 1 1', 'Eff 1 0'))
+    assert live == 0x023A82E5
+    assert cloak != live
+    assert ledger.get(ID, 'FNV script effect', 'Eff 1 1') == 0x3A82E5
+    assert ledger.get(ID, 'FNV script effect', 'Eff 2 2') == cloak & 0xFFFFFF
+
+
 def test_derived_ids_leave_runtime_headroom():
     """The engine needs free ids ABOVE the file's records to allocate from.
 

@@ -17,4 +17,12 @@ check look {Fallout3.esm:0004506D} | D4 the whiskey
 run {Fallout3.esm:0004506D}.activate player
 check until 10 player.GetItemCount {Fallout3.esm:00032C75} >= 1 | D4 the whiskey taken
 check until 10 GetGlobalValue TES4Karma == -5 | D4 the theft costs 5 karma
+# #9 (D4): picking up a player-owned item in an owned cell costs no karma.
+# PlayerCharacter::DropObject (0xD5AEC0) stamps PlayerBase ownership on unowned drops in owned cells;
+# here Craterside Supply's unowned 10mm Pistol (045074) gets PlayerBase (00000007) ownership, then pickup.cpp
+# WorldOwner returns PlayerBase and F3NV_FalloutStandings.Theft skips the karma hit.
+run {Fallout3.esm:00045074}.setownership 7
+run {Fallout3.esm:00045074}.activate player
+check until 10 player.GetItemCount {Fallout3.esm:0000434F} >= 1 | D4 player-owned item in owned cell taken
+check expect GetGlobalValue TES4Karma == -5 | D4 picking up a player-owned item in an owned cell costs no karma
 end

@@ -163,7 +163,7 @@ def activate(bridge: Bridge, rest: str, front, hold=lambda: False) -> str:
         print('    no E at %s: a menu opened while aiming' % target, flush=True)
         return seen
     front()
-    hidden_launch.tap_key(hidden_launch.SCANCODES['e'])
+    hidden_launch.tap_key(hidden_launch.SCANCODES['e'], tick=getattr(bridge, 'status', None))
     print('    E at %s (crosshair: %s) %s' % (target, seen, time.strftime('%H:%M:%S')), flush=True)
     return seen
 

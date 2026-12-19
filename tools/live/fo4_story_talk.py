@@ -150,7 +150,7 @@ def accept_boxes(bridge: Bridge, front) -> None:
         if BOX not in bridge.status()['menus']:
             return
         front()
-        hidden_launch.tap_key(scan)
+        hidden_launch.tap_key(scan, tick=getattr(bridge, 'status', None))
         time.sleep(1)
     if BOX in bridge.status()['menus']:
         raise CaseFailed('a message box stayed open')
@@ -425,7 +425,7 @@ def leave(bridge: Bridge, front) -> bool:
         return False
     if listing(bridge):
         front()
-        hidden_launch.tap_key(hidden_launch.SCANCODES['tab'])
+        hidden_launch.tap_key(hidden_launch.SCANCODES['tab'], tick=getattr(bridge, 'status', None))
     return True
 
 

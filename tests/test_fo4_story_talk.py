@@ -173,7 +173,7 @@ def test_an_open_notice_box_is_accepted_before_talking(monkeypatch):
     """A reputation notice left open (VMS16 stage 100) takes Enter, as a player accepts it."""
     states, keys = iter([['MessageBoxMenu'], ['MessageBoxMenu'], []]), []
     bridge = SimpleNamespace(status=lambda: {'menus': next(states)})
-    monkeypatch.setattr(talk.hidden_launch, 'tap_key', keys.append)
+    monkeypatch.setattr(talk.hidden_launch, 'tap_key', lambda scan, **_: keys.append(scan))
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: None)
     talk.accept_boxes(bridge, lambda: None)
     assert keys == [talk.hidden_launch.SCAN_ENTER]
@@ -201,7 +201,7 @@ def test_choose_picks_through_the_list_and_again_only_when_refused(monkeypatch):
     menu, keys = Menu(refusals=1, top=3), []
     monkeypatch.setattr(talk, 'read', menu.read)
     monkeypatch.setattr(talk, 'options', lambda bridge: ['Hello.', "Yes, ma'am."])
-    monkeypatch.setattr(talk.hidden_launch, 'tap_key', keys.append)
+    monkeypatch.setattr(talk.hidden_launch, 'tap_key', lambda scan, **_: keys.append(scan))
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: None)
     talk.choose(None, "60 Yes, ma'am.", lambda rest: (60.0, rest.split(' ', 1)[1]))
     assert menu.picked == [4, 4] and keys == []
@@ -211,7 +211,7 @@ def test_choose_passes_on_nothing_to_pick_when_a_way_already_ended(monkeypatch):
     """`A || -` with the list hidden after the last pick: no press, no failure; `-` never matches a prompt."""
     keys = []
     monkeypatch.setattr(talk, 'options', lambda bridge: [])
-    monkeypatch.setattr(talk.hidden_launch, 'tap_key', keys.append)
+    monkeypatch.setattr(talk.hidden_launch, 'tap_key', lambda scan, **_: keys.append(scan))
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: None)
     clock = iter(range(1000))
     monkeypatch.setattr(talk.time, 'time', lambda: next(clock) * 0.5)
@@ -342,7 +342,7 @@ def test_bye_counts_from_when_the_menu_lists(monkeypatch, closes_at, left):
     clock = [0.0]
     bridge = SimpleNamespace(status=lambda: {'menus': ['DialogueMenu'] if clock[0] < closes_at else []})
     monkeypatch.setattr(talk, 'options', lambda bridge: ['[Leave]'] if 5 <= clock[0] < 7 else [])
-    monkeypatch.setattr(talk.hidden_launch, 'tap_key', lambda scan: None)
+    monkeypatch.setattr(talk.hidden_launch, 'tap_key', lambda scan, **_: None)
     monkeypatch.setattr(talk.time, 'time', lambda: clock[0])
     monkeypatch.setattr(talk.time, 'sleep', lambda seconds: clock.__setitem__(0, clock[0] + seconds))
     if left:
@@ -361,7 +361,7 @@ def test_tab_only_while_the_talk_lists(monkeypatch):
     keys, listed = [], iter([[], ['[Leave]']])
     bridge = SimpleNamespace(status=lambda: {'menus': ['DialogueMenu']})
     monkeypatch.setattr(talk, 'options', lambda bridge: next(listed))
-    monkeypatch.setattr(talk.hidden_launch, 'tap_key', keys.append)
+    monkeypatch.setattr(talk.hidden_launch, 'tap_key', lambda scan, **_: keys.append(scan))
     assert talk.leave(bridge, lambda: None) and keys == []
     assert talk.leave(bridge, lambda: None) and keys == [talk.hidden_launch.SCANCODES['tab']]
 

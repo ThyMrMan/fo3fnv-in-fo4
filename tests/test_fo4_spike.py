@@ -1401,7 +1401,7 @@ def test_a_chat_at_one_seat_sits_in_it_and_an_eat_there_eats_in_it():
            'PTDT.Type': '1', 'PTDT.Target': '0001519E'}
     form_map = {0x300F5: 0x55, 0x960D1: 0x66, 0x9D00F: 0x67}
     assert packages._plan(chat, form_map, 0) == ('Sit', struct.pack('<iI', 0, 0x66))
-    assert packages._plan(eat, form_map, 0) == ('Eat', struct.pack('<iIi', 0, 0x67, 0))
+    assert packages._plan(eat, form_map, 0) == ('Eat', struct.pack('<iIi', 0, 0x67, PK.SANDBOX_RADIUS))
     assert packages._chair(eat, form_map) == {PK.CHAIR_INPUT: struct.pack('<iIi', 0, 0x67, 0)}
     assert packages._stay_seated(eat) == {12: b'\0'}
     roomy = {**eat, 'PLDT.Radius': '200'}
@@ -1754,7 +1754,7 @@ def test_a_force_greet_without_a_location_waits_where_its_actor_is():
     """A Dialogue package without a location waits near self; a wander, at its start."""
     packages = PK.Packages.__new__(PK.Packages)
     assert packages._at({}, PK.FNV_DIALOGUE, 'ForceGreet', {}) == ('ForceGreet', struct.pack('<iIi', PK.NEAR_SELF, 0, 0))
-    assert packages._at({}, '5', 'Sandbox', {}) == ('Sandbox', struct.pack('<iIi', PK.NEAR_START, 0, 0))
+    assert packages._at({}, '5', 'Sandbox', {}) == ('Sandbox', struct.pack('<iIi', PK.NEAR_START, 0, PK.SANDBOX_RADIUS))
 
 
 def test_a_package_copy_replaces_later_location_inputs_by_ordinal():

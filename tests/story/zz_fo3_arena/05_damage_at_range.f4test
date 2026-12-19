@@ -25,7 +25,7 @@ run coc QASmoke
 wait 2
 ready 120
 run player.setav TES4SmallGuns 100
-run player.setav TES4CritChance 0
+run player.setav TES4CritChance -100
 run player.setav Luck 0
 run player.removeitem {Fallout3.esm:004333} 99
 run player.additem {Fallout3.esm:004333} 1

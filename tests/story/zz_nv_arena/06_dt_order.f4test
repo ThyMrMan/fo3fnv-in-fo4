@@ -22,7 +22,7 @@ run coc QASmoke
 wait 2
 ready 120
 run player.setav TES4Guns 100
-run player.setav TES4CritChance 0
+run player.setav TES4CritChance -100
 run player.setav Luck 0
 run player.removeitem {FalloutNV.esm:00434F} 99
 run player.removeitem {FalloutNV.esm:140AA8} 10000

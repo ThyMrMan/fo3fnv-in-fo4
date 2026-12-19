@@ -219,6 +219,12 @@ void RegisterLocks(VirtualMachine *vm);
 // g_branchTrampoline (set up); false when not.
 bool HookCurrencyBarter();
 
+// ---- PipboyStatsMenu::UpdateData save-load null guard (pipboy.cpp; issue #228) ----
+
+// Skip PipboyStatsMenu::UpdateData (vtable slot 0x253DB18) while PipboyDataManager's statsData map is empty during
+// a save load; false when the slot does not hold 0xAEC240.
+bool HookPipboyStats();
+
 // ---- FNV Hardcore (hardcore.cpp; docs/fork/fo4_hardcore.md#dll) ----
 
 // INI color `prefix`R/G/B:Interface (the player's HUD colors, e.g. iHUDColor) as 0xRRGGBB; white when not found.

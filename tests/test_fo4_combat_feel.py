@@ -153,6 +153,14 @@ def test_the_vats_rule_hands_the_source_cap_and_cloak_mult_to_the_new_game_scrip
     assert forms == {'Invisibility': 0x2F3, 'VatsSeesCloaked': actor_value_form('VatsSeesCloaked', 1)}
 
 
+def test_poison_resistance_curve_matches_the_source_percentage_and_cap():
+    """The seven fPoison* settings turn FO4's curve (0x6cb2e0) into (100 - resist) / 100, floored at fPlayerMaxResistance."""
+    out = F.fo4_settings(fnv_settings(Path('missing_export')))
+    assert {name: out[name] for name in F.POISON_PERCENT} == F.POISON_PERCENT
+    assert round(out['fPoisonMinDamageReduction'], 6) == 0.15
+    assert round(F.fo4_settings({'fPlayerMaxResistance': 70.0})['fPoisonMinDamageReduction'], 6) == 0.3
+
+
 def test_breath_adds_endurance_times_the_source_mult_on_mod_breath_timer():
     """Mod Breath Timer (0), Add Actor Value Mult, Endurance x 0.5; nothing without a mult."""
     data, tabs, params = F.Breath({'fActorSwimBreathMult': 0.5}, 1).entries()[0]

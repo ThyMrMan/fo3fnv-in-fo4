@@ -101,7 +101,7 @@ class ScriptEffects:
         self.by_family = {mgef_family_keyword_name(edid).lower(): r for edid, r in self.effects.items()}
         self.effect_ids = {int(r['FormID'], 16): edid for edid, r in self.effects.items()}
         self.families, self.stand_in_families = {}, None
-        self.export_dir, self.self_cast = export_dir, None
+        self.export_dir, self.self_cast, self.live_effects = export_dir, None, None
 
     def spell(self, edid: str) -> 'int | None':
         """The FO4 spell of FNV spell `edid` (any case), written once; None for another name or one left out."""
@@ -193,8 +193,10 @@ class ScriptEffects:
         Both new records are hashed at CLOAK_SITE.
         See: docs/fork/fo4_pipeline.md#cast-on-self
         """
-        edid, derive = rec['EditorID'], self.builder.writer.derive_formid
-        aimed, written = DELIVERY['Target'], lambda e: ((cast, DELIVERY.get(e[4], 0)), (cast, DELIVERY['Self']))
+        edid, derive, live = rec['EditorID'], self.builder.writer.derive_formid, self._live_effects()
+        aimed = DELIVERY['Target']
+        written = lambda e: tuple(cd for cd in ((cast, DELIVERY.get(e[4], 0)), (cast, DELIVERY['Self']))
+                                  if (e[0], *cd) not in live)
         pairs = b''.join(effect_pair(self._effect(self.effects[e[0]], CONCENTRATION, aimed, written(e)),
                                      float(e[1] or 0), 0, _number(e[3])) for e in effects)
         inner = derive(CLOAK_SITE, f'{edid} spell')
@@ -221,6 +223,22 @@ class ScriptEffects:
         on_self = rec['EditorID'].lower() in self.self_cast
         self.builder.counts['SPEL made a cloak (cast on self)'] += on_self
         return on_self
+
+    def _live_effects(self) -> set:
+        """{(mgef_edid, cast, delivery)} used by non-cloak ENCH/SPEL records, which a cloak must not claim as legacy."""
+        if getattr(self, 'live_effects', None) is None:
+            out, folder = set(), getattr(self, 'export_dir', None)
+            for sig in ('ENCH', 'SPEL') if folder else ():
+                for rec in export_records(folder, sig):
+                    effects = _effects(rec)
+                    if sig == 'SPEL' and (rec.get('EditorID') or '').lower() in (self.self_cast or ()) \
+                            and any(e[4] == 'Touch' and _number(e[2]) for e in effects):
+                        continue
+                    kind = _number(rec.get('SPIT.Type' if sig == 'SPEL' else 'ENIT.Type'))
+                    cast = CONSTANT if (sig == 'SPEL' and kind == ABILITY) or (sig == 'ENCH' and kind == 3) else FIRE_AND_FORGET
+                    out.update((e[0], cast, DELIVERY.get(e[4], 0)) for e in effects)
+            self.live_effects = out
+        return self.live_effects
 
     def _plain_spell(self, rec: dict) -> 'int | None':
         """FNV spell `rec` (no ability) as an FO4 fire-and-forget spell on self, its effects a consumable's

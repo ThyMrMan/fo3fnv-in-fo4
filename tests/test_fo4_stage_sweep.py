@@ -351,7 +351,7 @@ def test_alone_leaves_a_talk_that_holds_the_wait(monkeypatch):
     bridge = Talker()
     monkeypatch.setattr(C.time, 'sleep', lambda s: None)
     monkeypatch.setattr(C.talk, 'options', lambda b: ['[Leave]'])
-    monkeypatch.setattr(C.talk.hidden_launch, 'tap_key', lambda scan: bridge.menus.clear())
+    monkeypatch.setattr(C.talk.hidden_launch, 'tap_key', lambda scan, **_: bridge.menus.clear())
     monkeypatch.setattr(C, 'query', lambda b, text: 0.0 if b.menus else 1.0)
     C.alone(C.Game(bridge, None, lambda: None, None), '5 GetStageDone FNV_CG04 141 == 1')
     assert bridge.menus == []

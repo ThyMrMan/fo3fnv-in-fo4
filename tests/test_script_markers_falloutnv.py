@@ -348,3 +348,9 @@ def test_a_backslash_in_a_string_is_doubled(converter):
     assert out.endswith(r'"TheFrontier\\TFDC\\"')
     built = _lines(converter, r'set sPath to sv_Construct "TheFrontier\TFDC\%z" sEDID', 'Quest')
     assert r'"TheFrontier\\TFDC\\" + (' in built
+
+
+def test_set_vats_target_calls_f3nv_combat_native(converter):
+    """SetVatsTarget emits F3NV_Combat.SetVATSTarget with ref and flag."""
+    assert _lines(converter, 'SetVatsTarget 1', 'ObjectReference') == 'F3NV_Combat.SetVATSTarget(Self, true)'
+    assert _lines(converter, 'TrapRef.SetVatsTarget 0', 'Quest') == 'F3NV_Combat.SetVATSTarget(TrapRef, false)'

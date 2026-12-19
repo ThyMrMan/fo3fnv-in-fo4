@@ -193,9 +193,11 @@ class LedgerWriter(FO4PluginWriter):
         return found if found is not None else self._kept(ONE_TO_ONE, key)
 
     def _kept(self, site: str, key, legacy=None) -> int:
-        """The own ledger's id for `key` at `site`, else the one it kept for `legacy` (a key or a tuple of keys,
-        oldest first; the entry found moves to `key`), else the hash of the oldest `legacy` or `key`; then kept."""
-        olds = legacy if isinstance(legacy, tuple) else () if legacy is None else (legacy,)
+        """The own ledger's id for `key` at `site`, else the one it kept for a `legacy` key not already allocated
+        this build (a key or a tuple of keys, oldest first; the entry found moves to `key`), else the hash of the
+        oldest unused `legacy` or `key`; then kept."""
+        raw = legacy if isinstance(legacy, tuple) else () if legacy is None else (legacy,)
+        olds = tuple(old for old in raw if (site, old) not in self._derived)
         kept = self.ledger.get(ID, site, key)
         for old in olds:
             kept = self.ledger.pop(ID, site, old) if kept is None else kept

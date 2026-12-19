@@ -307,4 +307,5 @@ FALLOUT_COMMAND_ROWS = {
     'createdetectionevent': dict(note='{f} {a}'),
     'exitgame': dict(note='{f}'),
     'showallmapmarkers': dict(note='{f}'),
+    'setvatstarget': dict(note='{f} {a}', subj='OBJREF'),
 }

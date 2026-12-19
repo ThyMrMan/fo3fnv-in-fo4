@@ -518,7 +518,7 @@ def answer(bridge: Bridge, rest: str, front) -> None:
         raise CaseFailed('the box selected %s, not %s' % (shown['selected'], shown['wanted']))
     for name, scan in ACCEPT_KEYS:
         front()
-        hidden_launch.tap_key(scan)
+        hidden_launch.tap_key(scan, tick=getattr(bridge, 'status', None))
         if box_gone(bridge, timed(rest)[1], shown):
             print('    the box took %s' % name, flush=True)
             return
@@ -540,15 +540,18 @@ def box_gone(bridge: Bridge, label: str, shown: dict) -> bool:
     return False
 
 
-def press(rest: str, front) -> None:
+def press(bridge: Bridge, rest: str, front) -> None:
     """Holds key `[seconds] <name>` (hidden_launch.SCANCODES) in the game window, brought to the front first
-    (`front`); a tap when no seconds."""
+    (`front`); a frame-synced tap when no seconds."""
     *held, name = rest.split()
     scan = hidden_launch.SCANCODES.get(name.lower())
     if scan is None:
         raise CaseFailed('no key %r; known: %s' % (name, ', '.join(hidden_launch.SCANCODES)))
     front()
-    hidden_launch.tap_key(scan, float(held[0]) if held else hidden_launch.TAP_SECONDS)
+    if held:
+        hidden_launch.tap_key(scan, float(held[0]))
+    else:
+        hidden_launch.tap_key(scan, tick=getattr(bridge, 'status', None))
 
 
 def run(bridge: Bridge, rest: str) -> None:
@@ -739,7 +742,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'choose': lambda: pick_facing(game, rest), 'steer': lambda: steer_facing(game, rest),
              'talk': lambda: talk_to(game, rest),
              'bye': lambda: talk.bye(bridge, rest, front),
-             'press': lambda: press(rest, front), 'shot': lambda: shot(game, rest),
+             'press': lambda: press(bridge, rest, front), 'shot': lambda: shot(game, rest),
              'activate': lambda: settle(game, '0') or activate(bridge, rest, front),
              'look': lambda: look_at(game, rest),
              'turn': lambda: turn(bridge, rest),
