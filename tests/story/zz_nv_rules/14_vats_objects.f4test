@@ -34,6 +34,7 @@ run coc FNV_NovacCliffsRoom
 wait 2
 ready 120
 run player.setav TES4Repair 100
+check walk 30 {FalloutNV.esm:164B03} 160 | VATS objects: player approaches the Tripwire
 check look {FalloutNV.esm:164B03} | VATS objects: aim at the unactivated Tripwire
 press q
 wait 2

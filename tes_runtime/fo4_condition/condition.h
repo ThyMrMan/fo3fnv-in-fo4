@@ -225,6 +225,12 @@ bool HookCurrencyBarter();
 // g_branchTrampoline (set up); false when not.
 bool HookHitBarks();
 
+// ---- Offscreen schedule catch-up on Wait exit (wait_travel.cpp; issue #45) ----
+
+// Move offscreen scheduled converted actors to their active package location on SleepWaitExit (0xD54D81 -> 0xDAA1A0),
+// through g_branchTrampoline (set up); false when not.
+bool HookWaitTravel();
+
 // ---- PipboyStatsMenu::UpdateData save-load null guard (pipboy.cpp; issue #228) ----
 
 // Skip PipboyStatsMenu::UpdateData (vtable slot 0x253DB18) while PipboyDataManager's statsData map is empty during

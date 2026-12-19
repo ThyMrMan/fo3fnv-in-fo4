@@ -63,7 +63,8 @@ RelocAddr<uintptr_t> HAS_MINE_HOLD_CALL(0xB15615);
 RelocAddr<uintptr_t> HAS_MINE_TAP_CALL(0xB15E72);
 RelocAddr<uintptr_t> ADD_MINE_CALL(0xB16732);
 
-// Ref flag bits: 24 = Destructible (checked by 0x509D90), 23 = Destroyed (0x1181540), 11 = Disabled, 5 = Deleted.
+// Ref flag bits: 26 = VATS Target Override (0x312F10), 24 = Destructible (0x509D90), 23 = Destroyed, 11 = Disabled, 5 = Deleted.
+const UInt32 FLAG_VATS_OVERRIDE = 0x04000000;
 const UInt32 FLAG_DESTRUCTIBLE = 0x01000000;
 const UInt32 FLAG_SKIP = 0x00800820;
 
@@ -133,13 +134,15 @@ void VisitVatsObjects(Fn &&fn) {
         for (UInt32 i = 0; i < cell->objectList.count; ++i) {
             TESObjectREFR *ref = nullptr;
             if (!cell->objectList.GetNthItem(i, ref) || !ref) continue;
-            if ((ref->flags & (FLAG_DESTRUCTIBLE | FLAG_SKIP)) != FLAG_DESTRUCTIBLE) continue;
+            if (ref->flags & FLAG_SKIP) continue;
+            bool destructible = (ref->flags & FLAG_DESTRUCTIBLE) != 0;
+            if (!destructible && !(ref->flags & FLAG_VATS_OVERRIDE)) continue;
             if (ref->formType == kFormType_ACHR) continue;
             float dx = ref->pos.x - player->pos.x;
             float dy = ref->pos.y - player->pos.y;
             float dz = ref->pos.z - player->pos.z;
             if (dx * dx + dy * dy + dz * dz > maxSq) continue;
-            if (!IsVatsTargetable(ref)) continue;
+            if (destructible && !IsVatsTargetable(ref)) continue;
             if (fn(ref)) return true;
         }
         return false;
@@ -188,10 +191,10 @@ UInt64 AddMineAndObjectTargets(void *list, void *rawCtx) {
 }
 
 void SetVATSTarget(StaticFunctionTag *, TESObjectREFR *ref, bool on) {
-    if (!ref || !(ref->flags & FLAG_DESTRUCTIBLE)) return;
+    if (!ref) return;
     UInt8 *dest = ref->baseForm ? GetDestructible(ref->baseForm) : nullptr;
     UInt8 *data = dest ? *reinterpret_cast<UInt8 **>(dest + 8) : nullptr;
-    bool baseOn = data && (data[5] & 1) != 0;
+    bool baseOn = (ref->flags & FLAG_DESTRUCTIBLE) && data && (data[5] & 1) != 0;
     SetVatsOverride(ref, baseOn != on);
 }
 

@@ -511,15 +511,14 @@ namespace
         out.set("max", Point(primitive ? radii : ref->GetBoundMax()));
         auto* root = ref->Get3D();
         out.set("loaded", JValue(root != nullptr));
-        // A sitting or sleeping actor's standing OBND misses its horizontal body on a bed (D93 / #85):
-        // report live 3D skeleton bone positions so `sight()` aims at the head/torso directly.
-        if (auto* actor = ref->As<RE::Actor>();
-            actor && root && actor->DoGetSitSleepState() != RE::SIT_SLEEP_STATE::kNormal) {
+        // Live 3D skeleton bone positions (Fallout 4 human + generic names, world.translate): a sitting,
+        // sleeping or unconscious actor's standing OBND misses its horizontal body on a bed (D93 / #85).
+        if (auto* actor = ref->As<RE::Actor>(); actor && root) {
             JValue aim = JValue::Array();
             bool hasAim = false;
-            for (const char* bone : { "NPC Head [Head]", "NPC Spine2 [Spn2]", "NPC Pelvis [Pelv]", "COM" }) {
+            for (const char* bone : { "HEAD", "Chest", "SPINE2", "Pelvis", "COM", "NPC Head [Head]" }) {
                 if (auto* node = root->GetObjectByName(bone)) {
-                    aim.push(Point(node->worldBound.center));
+                    aim.push(Point(node->world.translate));
                     hasAim = true;
                 }
             }

@@ -1,0 +1,61 @@
+# D45 (fo4_found_differences.md, issue #46): weapon mods for PROJECTILE_SPEED and REGEN_SHOTS (recycler), plus
+# AmmoEffectBeanBagFatigue (12 Gauge Bean Bag).
+# - Laser RCW (09073B) + ModNVLaserRCWRecycler (OMOD 2A63B7, keyword 29BF77): refunds 1 in 4 Electron Charge Packs
+#   (06B53E) via F3NV_ConditionPlayer.
+# - Plasma Rifle (004344) + ModNVPlasmaRifleMagneticAccelerator (OMOD 1932FA): OverrideProjectile flies the 2x speed
+#   copy of its flying plasma projectile.
+# - Hunting Shotgun (08ED0B) + 12 Gauge Bean Bag (13E446, cycled from Ammo12Ga 08ECF5): F3NV_FatigueHit damages Doc
+#   Mitchell's (104C0F) TES4Fatigue by 250, knocking him unconscious (GetUnconscious == 1).
+case weapon_and_ammo_mods
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {FalloutNV.esm:104C0F}
+wait 3
+ready 120
+run {FalloutNV.esm:104C0F}.setav health 100000
+run {FalloutNV.esm:104C0F}.setav TES4Fatigue 200
+# 1. REGEN_SHOTS recycler mod on Laser RCW
+run player.removeitem {FalloutNV.esm:06B53E} 10000
+run player.additem {FalloutNV.esm:09073B} 1
+run player.additem {FalloutNV.esm:06B53E} 50
+run player.cf "Actor.AttachModToInventoryItem" {FalloutNV.esm:09073B} {FalloutNV.esm:2A63B7}
+wait 2
+run player.equipitem {FalloutNV.esm:09073B}
+wait 2
+check expect player.WornHasKeyword {FalloutNV.esm:29BF77} == 1 | D45 Laser RCW carries the recycler mod keyword
+check expect player.GetItemCount {FalloutNV.esm:06B53E} == 50 | D45 control: 50 Electron Charge Packs held
+check shoot 4 {FalloutNV.esm:104C0F} {FalloutNV.esm:09073B} | D45 Laser RCW fires 4 shots with recycler mod
+wait 2
+unmet expect player.GetItemCount {FalloutNV.esm:06B53E} < 0 | measured: ECP rounds left after 4 recycler shots (47 expected vs 46 unmodded)
+check expect player.GetItemCount {FalloutNV.esm:06B53E} < 50 | D45 Laser RCW consumed ECP ammo
+# 2. PROJECTILE_SPEED mod on Plasma Rifle
+run player.removeitem {FalloutNV.esm:004485} 10000
+run player.additem {FalloutNV.esm:004344} 1
+run player.additem {FalloutNV.esm:004485} 20
+run player.cf "Actor.AttachModToInventoryItem" {FalloutNV.esm:004344} {FalloutNV.esm:1932FA}
+wait 2
+run player.equipitem {FalloutNV.esm:004344}
+wait 2
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:004344} | D45 Plasma Rifle Magnetic Accelerator 2x speed projectile lands
+wait 2
+# 3. AmmoEffectBeanBagFatigue on 12 Gauge Bean Bag
+run player.removeitem {FalloutNV.esm:08ECF5} 10000
+run player.removeitem {FalloutNV.esm:13E446} 10000
+run player.additem {FalloutNV.esm:08ED0B} 1
+run player.additem {FalloutNV.esm:08ECF5} 10
+run player.additem {FalloutNV.esm:13E446} 10
+run player.equipitem {FalloutNV.esm:08ED0B}
+wait 2
+run cqf FNV_AmmoSwitch "F3NV_AmmoSwitch.Cycle"
+wait 3
+run player.equipitem {FalloutNV.esm:08ED0B}
+wait 2
+check expect {FalloutNV.esm:104C0F}.GetAV TES4Fatigue >= 100 | D45 control: Doc starts with positive Fatigue
+check shoot 1 {FalloutNV.esm:104C0F} {FalloutNV.esm:08ED0B} | D45 Hunting Shotgun fires 12 Gauge Bean Bag
+wait 2
+unmet expect {FalloutNV.esm:104C0F}.GetAV TES4Fatigue < -9999 | diagnostic: D45 Doc's Fatigue after Bean Bag hit (<= 0 expected)
+check expect {FalloutNV.esm:104C0F}.GetAV TES4Fatigue <= 0 | D45 Bean Bag damages Doc's Fatigue below 0
+check expect {FalloutNV.esm:104C0F}.GetUnconscious == 1 | D45 Bean Bag Fatigue knockout puts Doc unconscious
+end
