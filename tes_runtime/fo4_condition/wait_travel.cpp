@@ -35,7 +35,7 @@ RelocAddr<uintptr_t> WAIT_EVAL_CALL(0xD54D81);
 // Each entry points to { UInt32 *data; UInt32 cap; UInt32 pad; UInt32 count; } (count at +0x10).
 const size_t LISTS_OFFSET = 0xA0;
 const size_t ACTOR_PROCESS = 0x300, PROCESS_PACKAGE = 0x20, PACKAGE_DURATION = 0x58;
-const size_t IS_DEAD_SLOT = 0xAC, GET_3D_SLOT = 0x8C;
+const size_t IS_DEAD_SLOT = 0x600 / sizeof(void *), GET_3D_SLOT = 0x460 / sizeof(void *);
 const UInt32 FLAG_SKIP = 0x00000820;  // Disabled (0x800) | Deleted (0x20).
 
 struct HandleArray {

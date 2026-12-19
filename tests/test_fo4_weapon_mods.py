@@ -175,6 +175,15 @@ def test_projectile_speed_and_recycler_mods_emit_override_and_regen_marks():
     assert mods._regen_mark(0x10, 3, 0.0) == []
 
 
+def test_weapon_mod_copies_own_mesh_receiver_added_after_init():
+    """Own-mesh gun copies added to mods after WeaponMods.__init__ (Guns._add_copy) are copied, keeping MODL/slots."""
+    receiver = WM.pack_part(WM.Part(b'\0\0WEAP\0\0', 0x24004, [0x24005], b'', b'', []))
+    mods = WM.WeaponMods.__new__(WM.WeaponMods)
+    mods.mods, mods.parts = {0x02ABCDEF: [(b'MODL', b'Weapons\\RCW.nif\0'), (b'DATA', receiver)]}, {}
+    assert mods._part(0x02ABCDEF).point == 0x24004 and mods._part(0x02ABCDEF).slots == [0x24005]
+
+
+
 
 @needs_games
 def test_an_fnv_scope_takes_the_nearest_preset_and_fnvs_own_magnification(fo4):

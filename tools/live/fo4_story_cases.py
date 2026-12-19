@@ -225,17 +225,18 @@ class Trace:
 # ---------------------------------------------------------------------------
 
 def query(bridge: Bridge, text: str) -> float:
-    """The number a console query printed (talk.console_value); when it printed nothing at all, the test DLL's
-    `condition` value (a condition function with no console handler, such as IsPlayerListening); fails on neither.
+    """The number a console query printed (talk.console_value); when none (silent or text-only such as
+    GetUnconscious), the test DLL's `condition` value; fails on neither.
     See: docs/fork/fo4_story_tests.md#cases
     """
     output = T.send(bridge, text)
     meaning = talk.console_value(output)
-    if meaning is None and not output.strip():
+    if meaning is None and bridge is not None:
         try:
             return float(bridge.request('condition', text=text)['value'])
         except BridgeError as err:
-            raise CaseFailed('%r printed nothing, and as a condition: %s' % (text, err)) from err
+            shown = '%r' % output.strip() if output.strip() else 'nothing'
+            raise CaseFailed('%r printed %s, and as a condition: %s' % (text, shown, err)) from err
     if meaning is None:
         raise CaseFailed('%r printed no value: %r' % (text, output.strip()))
     return meaning

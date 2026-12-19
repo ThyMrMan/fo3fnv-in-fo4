@@ -527,6 +527,7 @@ class Guns:
         copy = self.builder.writer.derive_formid(SITE, f'{fnv:08X} {point}')
         self.builder.writer.add_record('OMOD', pack_fo4_record('OMOD', copy, 0, b''.join(
             pack_subrecord(s.decode(), b) for s, b in out)))
+        self.mods[copy] = out
         self.builder.counts['OMOD'] += 1
         return copy
 

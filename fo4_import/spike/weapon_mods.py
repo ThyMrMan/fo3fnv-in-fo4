@@ -260,12 +260,18 @@ class WeaponMods:
         self.builder.writer.add_record('KYWD', R.pack_kywd(fid, f'FNV_ma_{gun.edid}', MOD_ASSOCIATION))
         return fid
 
+    def _part(self, fid: int) -> Part:
+        """Parsed Part of OMOD `fid`, caching gun copies added to mods after init."""
+        if fid not in self.parts:
+            self.parts[fid] = parse_part(dict(self.mods[fid])[b'DATA'])
+        return self.parts[fid]
+
     def _mods(self, fnv: int, gun: Gun, subs: list, keyword: int) -> None:
         """Each of gun `fnv`'s slots as an OMOD at a free attach point its converted record's (`subs`) parts offer;
         a slot with no such point is counted."""
         weapon = dict(subs)
-        defaults = {self.parts[f].point: f for f in _default_parts(subs) if f in self.parts}
-        offered = set(_ids(weapon.get(b'APPR', b''))) | {s for f in defaults.values() for s in self.parts[f].slots}
+        defaults = {self._part(f).point: f for f in _default_parts(subs) if f in self.mods}
+        offered = set(_ids(weapon.get(b'APPR', b''))) | {s for f in defaults.values() for s in self._part(f).slots}
         taken = set()
         for slot, imod, effect, value in gun.slots:
             point = next((self.kw[p] for p in POINTS.get(effect, OTHER_POINTS)
@@ -305,7 +311,7 @@ class WeaponMods:
         None, whether that is a counterpart whose numbers give way to FNV's)."""
         index, imod, effect, value = slot
         point, base, counterpart = place
-        part = self.parts[base] if base else Part(b'\0\0WEAP\0\0', point, [], b'', b'', [])
+        part = self._part(base) if base else Part(b'\0\0WEAP\0\0', point, [], b'', b'', [])
         kept = [p for p in part.properties if not counterpart or PROPERTY.unpack(p)[0] not in (INT, FLOAT)]
         added = (self._condition_mark(fnv, index, value) if effect == CONDITION else
                  self._regen_mark(fnv, index, value) if effect == REGEN_SHOTS else
