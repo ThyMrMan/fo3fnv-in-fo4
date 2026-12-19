@@ -1,0 +1,36 @@
+# D39 (issue #40): newly converted special perks in FNV + DLCs:
+# - Mysterious Stranger (031DBC, entry 28) grants FO4's MysteriousStranger01 (04C929) via F3NV_GrantPerk.
+# - Pack Rat (14609B, entry 55) halves inventory weight of items <= 2.0 lb via F3NV_WeightMod + F3NV.dll.
+# - Heavyweight (DeadMoney 011468, entry 73) halves inventory weight of weapons >= 10.0 lb.
+# - Implant Y-3 (OldWorldBlues 009615, entry 26) raises RadResistIngestion by 99.
+case perk_specials
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect player.HasPerk {Fallout4.esm:04C929} == 0 | D39 control: player does not start with FO4 MysteriousStranger01
+run player.addperk {FalloutNV.esm:031DBC}
+check until 10 player.HasPerk {Fallout4.esm:04C929} == 1 | D39 Mysterious Stranger grants FO4 MysteriousStranger01
+run player.removeperk {FalloutNV.esm:031DBC}
+check until 10 player.HasPerk {Fallout4.esm:04C929} == 0 | D39 removing Mysterious Stranger removes MysteriousStranger01
+run player.removeallitems
+wait 2
+run player.additem {FalloutNV.esm:022106} 20
+wait 2
+check expect player.GetAV InventoryWeight >= 19.5 | D39 control: 20 Abraxo Cleaners weigh 20 lb before Pack Rat
+run player.addperk {FalloutNV.esm:14609B}
+check until 10 player.GetAV InventoryWeight <= 10.5 | D39 Pack Rat halves weight of items <= 2 lb (20 -> 10 lb)
+run player.removeperk {FalloutNV.esm:14609B}
+check until 10 player.GetAV InventoryWeight >= 19.5 | D39 removing Pack Rat restores item weight
+run player.removeallitems
+wait 2
+run player.additem {FalloutNV.esm:00433F} 1
+wait 2
+check expect player.GetAV InventoryWeight >= 24.5 | D39 control: Minigun weighs 25 lb before Heavyweight
+run player.addperk {DeadMoney.esm:011468}
+check until 10 player.GetAV InventoryWeight <= 13.0 | D39 Heavyweight halves weight of weapons >= 10 lb (25 -> 12.5 lb)
+run player.removeperk {DeadMoney.esm:011468}
+check until 10 player.GetAV InventoryWeight >= 24.5 | D39 removing Heavyweight restores weapon weight
+run player.addperk {OldWorldBlues.esm:009615}
+check until 10 player.GetAV RadResistIngestion >= 98 | D39 Implant Y-3 (entry 26) raises RadResistIngestion by 99
+end

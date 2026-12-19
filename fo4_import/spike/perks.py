@@ -28,6 +28,7 @@ from fo4_import.spike.gun_spread import HIP, RUNNING, WALKING
 from fo4_import.spike.healing_skills import RECOVERED_HEALTH, item_healing
 from fo4_import.spike.say_topics import conditions_of
 from fo4_import.spike.script import PERK, QUEST, prefix, record_name
+from fo4_import.spike import perk_specials
 from fo4_import.spike import unarmed_moves
 from fo4_import.spike.teammates import Teammates, companion_gate
 from fo4_import.spike.weapon_skills import SPREAD_TABS, not_fixed
@@ -57,9 +58,10 @@ IGNORED_DT, ADD_VALUE, SUBTRACT_VALUE = 58, 2, 1
 #: The helper actor value Enhanced Sensors (entry 69) sets, which F3NV's V.A.T.S. rule reads (fallout_vats.md).
 SEES_CLOAKED = 'VatsSeesCloaked'
 #: FNV entry point on a stat -> (FO4 actor value, name or FormID; FO4 units per 1.0 of an FNV multiplier).
-STAT_ENTRIES = {37: (0x2D3, 1.0), 39: (0x2D8, 6.0), 42: ('SpeedMult', 100.0), 44: (0x2E9, -100.0),
-                43: ('WeaponSpeedMult', 1.0), 51: ('FastTravelOverEncumbered', 1.0), 56: ('DamageThreshold', 1.0),
-                10: ('SkillPointsBonus', 1.0), 22: ('CarryWeight', 1.0), 69: (SEES_CLOAKED, 1.0)}
+STAT_ENTRIES = {26: (0x2E9, -100.0), 37: (0x2D3, 1.0), 39: (0x2D8, 6.0), 42: ('SpeedMult', 100.0),
+                44: (0x2E9, -100.0), 43: ('WeaponSpeedMult', 1.0), 51: ('FastTravelOverEncumbered', 1.0),
+                56: ('DamageThreshold', 1.0), 10: ('SkillPointsBonus', 1.0), 22: ('CarryWeight', 1.0),
+                69: (SEES_CLOAKED, 1.0)}
 #: Stat entries whose FNV function is Set Value (Long Haul, Enhanced Sensors); only Add Value (Educated, Hoarder).
 SET_STATS, ADD_STATS = frozenset({51, 69}), frozenset({10, 22})
 #: FNV entry point -> (Fallout4.esm perk, its entry point) whose effect does the same in FO4.
@@ -302,9 +304,10 @@ class Perks:
             if int(rec.get(f'{key}.Rank', 0)) != rank:
                 continue
             kind = EFFECT_TYPES.get(rec.get(f'{key}.Type'))
-            stat = kind == ENTRY_POINT and int(rec.get(f'{key}.EntryPoint', -1)) in STAT_ENTRIES
-            kind = ABILITY if stat else kind
-            if gate and kind != ENTRY_POINT and not stat:
+            ep = int(rec.get(f'{key}.EntryPoint', -1)) if kind == ENTRY_POINT else -1
+            as_ability = ep in STAT_ENTRIES or ep in perk_specials.ABILITY_ENTRIES
+            kind = ABILITY if as_ability else kind
+            if gate and kind != ENTRY_POINT and not as_ability:
                 self.builder.counts['companion perk effect left out (not an entry point)'] += 1
                 continue
             made = self._effect(rec, key, kind, off, f'{edid} {i}', bool(gate))
@@ -326,8 +329,12 @@ class Perks:
                 return None
             return struct.pack('<IH', quest, int(rec.get(f'{key}.Stage', 0)) & STAGE_MASK), {}, []
         if kind == ABILITY:
-            spell = (self._stat_ability(rec, key, off, owner, companion) if f'{key}.EntryPoint' in rec
-                     else self._ability(int(rec.get(f'{key}.Ability', '0'), 16), off, owner))
+            if f'{key}.EntryPoint' in rec and int(rec[f'{key}.EntryPoint']) in perk_specials.ABILITY_ENTRIES:
+                spell = perk_specials.special_ability(self, rec, key, off, owner)
+            elif f'{key}.EntryPoint' in rec:
+                spell = self._stat_ability(rec, key, off, owner, companion)
+            else:
+                spell = self._ability(int(rec.get(f'{key}.Ability', '0'), 16), off, owner)
             return None if spell is None else (struct.pack('<I', spell), {}, [])
         return self._entry_point(rec, key)
 
@@ -381,6 +388,8 @@ class Perks:
             return next(b for b in self.vanilla[perk][1] if b[0][0] == fo4)
         if ep in unarmed_moves.MOVES:
             return unarmed_moves.entry(self, ep)
+        if ep in perk_specials.HIT_ENTRIES:
+            return perk_specials.special_entry(self, rec, key, _tabs)
         if ep not in ENTRY_POINTS or value_type not in VALUE_TYPES:
             self.builder.counts[f'perk effect left out (FNV entry point {ep})'] += 1
             return None

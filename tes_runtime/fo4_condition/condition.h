@@ -89,6 +89,9 @@ void NoteResisted(void *hit, bool floored);
 // Listen for hits and crippled limbs; once, when the game has loaded.
 void ListenForHits();
 
+// Hook FO4's limb dismemberment rolls (0xCB5350) so player dismemberments feed F3NV_Hits; false when not all hooked.
+bool HookDismember();
+
 // Register F3NV_Hits' native Take.
 void RegisterHits(VirtualMachine *vm);
 
@@ -146,6 +149,10 @@ bool Teammate(Actor *actor);
 // Let nobody detect a New Vegas companion while the player sneaks and neither is in combat, through
 // g_branchTrampoline (set up); false when not.
 bool HookCompanionHiding();
+
+// Let a New Vegas companion with FollowerSwitchAggressive set attack enemies hostile to the player (0xC7B3EA ->
+// 0xCD0940 inside 0xC7B260), through g_branchTrampoline (set up); false when not.
+bool HookCompanionAggressive();
 
 // The factor on the damage, DR and DT of `ref`: 1 + 0.05 x the player's Charisma for a New Vegas companion, else 1.
 float CompanionBonus(TESObjectREFR *ref);
@@ -218,6 +225,25 @@ void RegisterLocks(VirtualMachine *vm);
 // Keep converted CHIP (F3NV_CasinoChip) and CMNY (F3NV_CaravanMoney) items at 1.0x base value in barter, through
 // g_branchTrampoline (set up); false when not.
 bool HookCurrencyBarter();
+
+// Restock converted vendor factions on FNV's fixed weekdays Sunday (0) and Wednesday (3) (0x2EBB58 -> 0x6470E0),
+// through g_branchTrampoline (set up); false when not.
+bool HookVendorRestock();
+
+// ---- Occupied bed sleeper crosshair pick (sleeper.cpp; issue #85) ----
+
+// Redirect crosshair picks on an occupied converted bed (FURN) to its sleeping occupant (0x9942D4 -> 0x9947D0),
+// through g_branchTrampoline (set up); false when not.
+bool HookSleeperPick();
+
+// ---- Pack Rat and Heavyweight item weight modifiers (weight.cpp; issue #40) ----
+
+// Patch PlayerCharacter::AdjustItemWeight (vtable slot 0x256CD00) to apply registered perk item-weight rules; false
+// when the slot does not hold 0xC792C0.
+bool HookItemWeight();
+
+// Register F3NV_Combat's natives SetWeightRule and ClearWeightRule.
+void RegisterWeight(VirtualMachine *vm);
 
 // ---- Hit-bark shared cooldown (barks.cpp; issue #71) ----
 

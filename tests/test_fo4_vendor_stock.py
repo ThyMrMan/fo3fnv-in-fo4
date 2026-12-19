@@ -56,3 +56,35 @@ def test_a_chests_list_keeps_what_the_vendor_shows_as_a_copy_and_a_clean_list_as
     assert items.kept(FOOD_ONLY, *keep) == items.item(FOOD_ONLY)
     assert items.kept(MIXED, lambda fid, sig: False, 'Vendor0') is None
     assert items.kept(0x11, *keep) is None and items.kept(0x12, *keep) == 0x112
+
+
+def test_chestless_barter_actors_get_vendor_factions_without_venc(tmp_path):
+    """Barter actors without an XMRC chest still receive a general-store vendor FACT (omitting VENC)."""
+    import struct
+    from fo4_import.spike import vendors as VE
+    from tes5_import.base.tes5_reader import subrecords
+    from tes5_import.base.writer import pack_subrecord
+
+    flst_body = pack_subrecord('EDID', b'VendorItemsMisc\0')
+    flst_rec = struct.pack('<4sIIIII', b'FLST', len(flst_body), 0, 0x00012345, 0, 0) + flst_body
+    fo4 = (struct.pack('<4sIIIII', b'TES4', 0, 0, 0, 0, 0)
+           + struct.pack('<4sI4sIII', b'GRUP', 24 + len(flst_rec), b'FLST', 0, 0, 0) + flst_rec)
+    (tmp_path / 'NPC_.txt').write_text(
+        '---RECORD_BEGIN---\nSignature=NPC_\nFormID=00000100\nEditorID=ChestVendor\nAIDT.Services=1\n---RECORD_END---\n'
+        '---RECORD_BEGIN---\nSignature=NPC_\nFormID=00000200\nEditorID=NoChestVendor\nAIDT.Services=16\n---RECORD_END---\n'
+        '---RECORD_BEGIN---\nSignature=NPC_\nFormID=00000300\nEditorID=NotAVendor\nAIDT.Services=0\n---RECORD_END---\n',
+        encoding='utf-8')
+    (tmp_path / 'CREA.txt').write_text('', encoding='utf-8')
+    written = []
+    writer = SimpleNamespace(
+        derive_formid=lambda site, key: 0x0B000000 | int(key, 16),
+        add_record=lambda sig, rec: written.append((sig, rec)),
+        from_master=lambda site, key: None)
+    builder = SimpleNamespace(writer=writer, counts=Counter(), fo4=fo4, fnv_id=lambda f: 0x0B000000 | int(f, 16))
+    sold = [({'FormID': '00000101', 'NAME': '00000100'}, {'FormID': '00000102'})]
+    out = VE.write_vendors(builder, tmp_path, sold)
+    assert set(out) == {0x100, 0x200} and builder.counts['vendor FACT'] == 1
+    assert builder.counts['vendor FACT (no chest)'] == 1
+    by_id = {struct.unpack_from('<I', rec, 12)[0]: dict(subrecords(rec[24:])) for _, rec in written}
+    assert b'VENC' in by_id[out[0x100]] and b'VENC' not in by_id[out[0x200]]
+    assert b'VEND' in by_id[out[0x200]] and b'VENV' in by_id[out[0x200]]

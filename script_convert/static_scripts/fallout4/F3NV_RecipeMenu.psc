@@ -15,6 +15,8 @@ FormList Property Tables Auto Const
 {Every plugin's recipe table (F3NV_RecipeTable quests); a DLC's adds itself as it starts.}
 String[] Property Texts Auto Const
 {The menu's texts (FNV's settings), in F3NV_RecipeMenu.as's order.}
+F3NV_Challenges Property Challenges Auto Const
+{FNV's challenges quest, notified of craft-using-item challenges when a recipe is crafted; None without them.}
 
 Keyword category
 F3NV_RecipeTable[] pickTables
@@ -261,7 +263,7 @@ Function OnMenuCraft(Int aiPick, Int aiTimes)
     Return
   EndIf
   selected = aiPick
-  Int made = pickTables[aiPick].Craft(pickRecipes[aiPick], aiTimes, Game.GetPlayer())
+  Int made = pickTables[aiPick].Craft(pickRecipes[aiPick], aiTimes, Game.GetPlayer(), Challenges)
   Debug.Trace("F3NV_RecipeMenu: made " + pickTables[aiPick].Names[pickRecipes[aiPick]] + " x" + made + " of " + aiTimes)
   Gather()
 EndFunction

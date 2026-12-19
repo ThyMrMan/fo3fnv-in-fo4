@@ -12,3 +12,9 @@ Function SetVatsRules(Float afMaxChance, Float afStealthMult, ActorValue akCloak
 
 Function SetVATSTarget(ObjectReference akRef, Bool abOn) Global Native
 {Toggle akRef's per-reference V.A.T.S.-targetable override (0x312F10, as FO3/FNV's SetVatsTarget) so destructible traps and objects enter V.A.T.S. when abOn is True.}
+
+Function SetWeightRule(Form akKey, Float afMinWeight, Float afMaxWeight, Float afMult, Bool abWeaponsOnly) Global Native
+{Register or update an inventory item weight multiplier for the player keyed by akKey (Pack Rat: max 2.0 x0.5; Heavyweight: weapons min 10.0 x0.5), refreshing carry weight immediately.}
+
+Function ClearWeightRule(Form akKey) Global Native
+{Remove the player inventory item weight rule keyed by akKey and refresh carry weight.}

@@ -35,6 +35,8 @@ GENERAL_LIST = 'VendorItemsMisc'
 VENDOR = 0x4000
 #: Vanilla vendor PLVD (all 92): location type 12, no reference.
 LOCATION = bytes([12]) + bytes(15)
+#: FNV/FO3 AIDT.Services barter bits (weapons, armor, alcohol, books, food, chems, stimpaks, misc).
+BARTER_SERVICES = 0x47F
 SITE = 'FNV vendor'
 
 
@@ -65,7 +67,8 @@ def with_chests(export_dir: Path, interiors: list, every: list, chests: list) ->
 
 
 def write_vendors(builder, export_dir: Path, sold: list) -> dict:
-    """{FNV NPC or creature base: FO4 vendor faction} of `sold` (merchants()), each faction written once."""
+    """{FNV NPC or creature base: FO4 vendor faction} of `sold` (merchants()) and chestless barter actors, each
+    faction written once."""
     npcs = {int(r['FormID'], 16): r for sig in ('NPC_', 'CREA') for r in export_records(export_dir, sig)}
     general, out = _general_list(builder.fo4), {}
     for actor, chest in sold:
@@ -76,7 +79,27 @@ def write_vendors(builder, export_dir: Path, sold: list) -> dict:
         builder.writer.add_record('FACT', _faction(fid, base, builder.fnv_id(chest['FormID']), general))
         builder.counts['vendor FACT'] += 1
         out[int(base['FormID'], 16)] = fid
+    _write_chestless(builder, npcs, general, out)
     return out
+
+
+def _write_chestless(builder, npcs: dict, general: int, out: dict) -> None:
+    """Add vendor factions (no VENC chest) for barter-service actors without an XMRC chest."""
+    built = getattr(builder, 'built', None)
+    ids = getattr(builder, 'ids', None)
+    for base_id, base in sorted(npcs.items()):
+        if base_id in out or not (services(npcs, base) & BARTER_SERVICES):
+            continue
+        master = builder.writer.from_master(SITE, base['FormID']) if built else None
+        if master:
+            out[base_id] = master
+            continue
+        if ids is not None and not ids.is_own(base_id):
+            continue
+        fid = builder.writer.derive_formid(SITE, base['FormID'])
+        builder.writer.add_record('FACT', _faction(fid, base, 0, general))
+        builder.counts['vendor FACT (no chest)'] += 1
+        out[base_id] = fid
 
 
 def services(npcs: dict, npc: dict) -> int:
@@ -86,10 +109,12 @@ def services(npcs: dict, npc: dict) -> int:
 
 
 def _faction(fid: int, npc: dict, chest: int, general: int) -> bytes:
-    """Vendor faction `fid` of FNV NPC `npc`, a general store (list `general`) selling from FO4 container `chest`."""
+    """Vendor faction `fid` of FNV NPC `npc`, a general store (list `general`) selling from FO4 container `chest`
+    (0: vendor's own inventory, no VENC)."""
     body = pack_subrecord('EDID', f'FNV_{npc["EditorID"]}VendorFaction\0'.encode())
     body += pack_subrecord('DATA', struct.pack('<I', VENDOR | CAN_BE_OWNER)) + pack_subrecord('CRVA', CRIME_VALUES[False])
-    body += pack_subrecord('VEND', struct.pack('<I', general)) + pack_subrecord('VENC', struct.pack('<I', chest))
+    body += pack_subrecord('VEND', struct.pack('<I', general))
+    body += pack_subrecord('VENC', struct.pack('<I', chest)) if chest else b''
     body += pack_subrecord('VENV', struct.pack('<HHHHBBBB', 0, 24, 500, 0, 1, 1, 1, 0))
     return pack_fo4_record('FACT', fid, 0, body + pack_subrecord('PLVD', LOCATION))
 

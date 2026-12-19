@@ -1,0 +1,25 @@
+# D51 (issue #52): New Vegas companion FollowerSwitchAggressive hook (companion.cpp, 0xC7B3EA -> 0xCD0940 inside
+# 0xC7B260). With FollowerSwitchAggressive == 0 (passive), Boone stays out of combat with a hostile enemy that is not
+# fighting the player; setting FollowerSwitchAggressive == 1 makes Boone attack enemies hostile to the player.
+case companion_aggressive
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run {FalloutNV.esm:096BCE}.enable
+run {FalloutNV.esm:096BCE}.moveto player
+wait 2
+run {FalloutNV.esm:096BCE}.cf "Actor.SetPlayerTeammate" 1 0 0
+run {FalloutNV.esm:096BCE}.cf "FALLOUTNV_BooneSCRIPT.SetPropertyValue" FollowerSwitchAggressive 0
+check expect {FalloutNV.esm:096BCE}.GetPlayerTeammate == 1 | D51 control: Boone is a player teammate
+run {FalloutNV.esm:14112F}.enable
+run {FalloutNV.esm:14112F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:14112F}.moveto player 250 0 0
+run {FalloutNV.esm:14112F}.stopcombat
+run {FalloutNV.esm:096BCE}.stopcombat
+wait 4
+check expect {FalloutNV.esm:096BCE}.IsInCombat == 0 | D51 passive Boone stays out of combat with an idle enemy
+run {FalloutNV.esm:096BCE}.cf "FALLOUTNV_BooneSCRIPT.SetPropertyValue" FollowerSwitchAggressive 1
+check until 15 {FalloutNV.esm:096BCE}.IsInCombat == 1 | D51 aggressive Boone attacks an enemy hostile to the player
+run {FalloutNV.esm:14112F}.cf "Actor.SetRestrained" false
+end

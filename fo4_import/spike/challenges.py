@@ -46,16 +46,20 @@ HITS_SCRIPT = 'F3NV_Hits'
 PLAYER = 0x14
 #: The events F3NV_Challenges counts (its Events property).
 KILL, STAT, USE, MARKER, CRIPPLED, COMPLETED, DAMAGE, HIT_DAMAGE, CRITICAL, KNOCKDOWN, CRIPPLE = range(11)
+ACQUIRE, CRAFT = 11, 12
 #: A scripted challenge's event: only IncrementScriptedChallenge (F3NV_Challenges.Scripted) counts it.
 SCRIPTED = 15
 #: FNV CHAL types (xEdit wbDefinitionsFNV, JIP TESChallenge).
-KILL_LIST, KILL_FORM, KILL_TYPE, HIT, DISCOVER, USE_ITEM = range(6)
-DO_DAMAGE, USE_LIST, MISC_STAT, BY_SCRIPT = 8, 9, 11, 13
+KILL_LIST, KILL_FORM, KILL_TYPE, HIT, DISCOVER, USE_ITEM, ACQUIRE_ITEM = range(7)
+DO_DAMAGE, USE_LIST, ACQUIRE_LIST, MISC_STAT, CRAFT_USING, BY_SCRIPT = 8, 9, 10, 11, 12, 13
 #: The types a weapon can filter, and those whose Value2 is a weapon skill.
 WEAPON_KINDS, SKILL_KINDS = (KILL_LIST, KILL_FORM, KILL_TYPE, HIT, DO_DAMAGE), (KILL_LIST, DO_DAMAGE)
+#: Direct CHAL type -> (event, FO4 stats).
+KIND_EVENTS = {KILL_LIST: (KILL, ()), KILL_FORM: (KILL, ()), KILL_TYPE: (KILL, ()), DO_DAMAGE: (DAMAGE, ()),
+               USE_ITEM: (USE, ()), USE_LIST: (USE, ()), ACQUIRE_ITEM: (ACQUIRE, ()), ACQUIRE_LIST: (ACQUIRE, ()),
+               CRAFT_USING: (CRAFT, ()), DISCOVER: (MARKER, ('Locations Discovered',)), BY_SCRIPT: (SCRIPTED, ())}
 #: The types left out: nothing counts them.
-LEFT_OUT = {6: 'acquire an item', 7: 'use a skill', 10: 'acquire an item from a list',
-            12: 'craft using an item'}
+LEFT_OUT = {7: 'use a skill'}
 #: A hit challenge's event by its Value2 kind: damage, critical, knockdown, cripple.
 HIT_KINDS = (HIT_DAMAGE, CRITICAL, KNOCKDOWN, CRIPPLE)
 #: FO4 limb condition actor values by hit challenge's Value1 (FNV body part): head, torso, left arm, right arm, legs.
@@ -86,9 +90,9 @@ USE_STATS = {'Doctor Bags Used': 'NVDoctorBag'}
 #: FNV stats FO4 has none of: the casino menu counts each game (F3NV_Casino through F3NV_Challenges.CountGame).
 GAME_STATS = ('Blackjack Games Played', 'Caravan Games Lost', 'Caravan Games Won', 'Roulette Games Played',
               'Slots Games Played')
-#: FNV stats F3NV's scripts count the same way. See: docs/fork/fo4_pipeline.md#challenges-totals
+#: FNV stats F3NV's scripts count the same way (append only: STAT_GROUPS indices are shared).
 TOTALS = ('Barter Amount Traded', 'Health From Food', 'Health From Stimpaks', 'Items Repaired',
-          'Miss Fortunate Occurrences', 'Speech Failures')
+          'Miss Fortunate Occurrences', 'Speech Failures', 'Disintegrations', 'Dismembered Limbs')
 #: The FO4 stat a critical hit raises, and the one a map marker's discovery does.
 CRITICALS, DISCOVERIES = ('Critical Strikes',), ('Locations Discovered',)
 #: Every stat group a challenge can count, in one fixed order (append only): the numbers every plugin's rows share.
@@ -122,19 +126,11 @@ def _hex(rec: dict, key: str) -> int:
 def counting(rec: dict) -> 'tuple | str':
     """(event, FO4 stats) counting FNV challenge `rec`, or why it is left out."""
     kind, value1, value2 = (_int(rec, f'DATA.{k}') for k in ('Type', 'Value1', 'Value2'))
-    if kind in (KILL_LIST, KILL_FORM, KILL_TYPE):
-        return KILL, ()
-    if kind == DO_DAMAGE:
-        return DAMAGE, ()
+    if kind in KIND_EVENTS:
+        return KIND_EVENTS[kind]
     if kind == HIT:
         return (HIT_KINDS[value2], ()) if value2 < len(HIT_KINDS) and (not value1 or value1 in LIMBS) else \
             f'hit ({value2}, body part {value1})'
-    if kind in (USE_ITEM, USE_LIST):
-        return USE, ()
-    if kind == DISCOVER:
-        return MARKER, DISCOVERIES
-    if kind == BY_SCRIPT:
-        return SCRIPTED, ()
     if kind == MISC_STAT:
         name = FNV_STATS[value1] if value1 < len(FNV_STATS) else str(value1)
         if name in GAME_STATS + TOTALS:
@@ -227,12 +223,12 @@ class Filters:
                          [f for f in forms if f])
 
     def items(self, rec: dict) -> int:
-        """Use challenges: the item (SNAM, or the stat's of USE_STATS) or the members of its list, as made."""
+        """Use, acquire and craft-using challenges: the item (SNAM, or the stat's of USE_STATS) or list members."""
         kind, snam, value = (_int(rec, 'DATA.Type'), _hex(rec, 'SNAM'), _int(rec, 'DATA.Value1'))
         stat = USE_STATS.get(FNV_STATS[value]) if kind == MISC_STAT and value < len(FNV_STATS) else None
-        if kind not in (USE_ITEM, USE_LIST) and not stat:
+        if kind not in (USE_ITEM, USE_LIST, ACQUIRE_ITEM, ACQUIRE_LIST, CRAFT_USING) and not stat:
             return 0
-        fnv = self.lists.get(snam, []) if kind == USE_LIST else [self.potions[stat]] if stat else [snam]
+        fnv = self.lists.get(snam, []) if kind in (USE_LIST, ACQUIRE_LIST) else [self.potions[stat]] if stat else [snam]
         forms = [self.made(f) for f in fnv]
         return form_list(self.builder, f'{rec["EditorID"]} items', f'FNV_{rec["EditorID"]}Items', [f for f in forms if f])
 

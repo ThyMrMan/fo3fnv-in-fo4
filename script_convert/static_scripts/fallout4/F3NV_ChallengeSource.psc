@@ -35,6 +35,10 @@ Event OnQuestInit()
   If Sources.Find(Self) < 0
     Sources.AddForm(Self)
   EndIf
+  F3NV_Challenges counter = Hub as F3NV_Challenges
+  If counter
+    counter.RefreshFilters()
+  EndIf
   Int i = 0
   While i < Rows.Length
     If !TabRows.HasForm(Rows[i])

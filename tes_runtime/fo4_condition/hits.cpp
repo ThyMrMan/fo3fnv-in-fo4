@@ -15,6 +15,7 @@
 #include "f4se/PapyrusArgs.h"
 #include "f4se/PapyrusNativeFunctions.h"
 #include "f4se/PapyrusStruct.h"
+#include "f4se_common/BranchTrampoline.h"
 
 #include <algorithm>
 #include <map>
@@ -29,18 +30,24 @@ const char *HITS_SCRIPT = "F3NV_Hits";
 DECLARE_STRUCT(Hit, "F3NV_Hits")
 
 // F3NV_Hits' kinds: the player's (the challenge events F3NV_Challenges names), then the followers'.
-enum Kind { kDamage = 6, kHit, kCritical, kKnockdown, kCripple, kIneffective, kKnockedBack, kFollowerCrippled, kVATS };
+enum Kind {
+    kDamage = 6, kHit, kCritical, kKnockdown, kCripple, kIneffective, kKnockedBack, kFollowerCrippled, kVATS,
+    kDismember = 16, kDisintegrate = 17
+};
 enum Queue { kPlayer, kFollowers, kQueues };
 
 using AddSinkFn = void (*)(void *sink);
 using BodyPartsFn = void *(*)(Actor *);
 using PartFn = void *(*)(void *bodyParts, SInt32 part);
+using DismemberRollFn = void (*)(Actor *, void *, void *, void *, UInt8, UInt8 *, UInt8 *);
 RelocAddr<AddSinkFn> AddHitSink(0x52CF20), AddLimbSink(0x52F150);
 RelocAddr<BodyPartsFn> BodyPartsOf(0xC59190);
 RelocAddr<PartFn> PartOf(0x617B40);
+RelocAddr<DismemberRollFn> DismemberRoll(0xCB5350);
+RelocAddr<uintptr_t> DISMEMBER_CALLS[] = {0xC891C3, 0xC89281, 0xC8952B, 0xC89677};
 // The body part's condition actor value (0x9924D3); the actor's IsDead slot (0xCD2E9D), its state
-// field and the knock state in it (0x59F2C1).
-const size_t PART_VALUE = 0x100, IS_DEAD_SLOT = 0x600 / sizeof(void *), ACTOR_STATE = 0x130;
+// field and the knock state in it (0x59F2C1), and criticalStage (+0x378: 1..4 disintegrate/goo).
+const size_t PART_VALUE = 0x100, IS_DEAD_SLOT = 0x600 / sizeof(void *), ACTOR_STATE = 0x130, CRITICAL_STAGE = 0x378;
 const UInt32 KNOCK_STATE = 0x1E00000, CRITICAL = 0x8, PREDICTED = 0x6000;
 // Milliseconds a hit waits to be seen as a knockdown, a limb may follow its hit, a floored damage its hit.
 const UInt64 KNOCK_MS = 1500, LIMB_MS = 100, FLOOR_MS = 1000;
@@ -81,6 +88,7 @@ struct Last {
 std::mutex g_hits;
 std::vector<Entry> g_queues[kQueues];
 std::vector<Down> g_down;
+std::vector<Down> g_disint;
 std::map<std::pair<UInt32, UInt32>, UInt64> g_floored;  // (follower, target) -> when its damage met the floor
 thread_local Last t_last;
 
@@ -95,6 +103,10 @@ bool Dead(Actor *actor) {
 
 bool Knocked(Actor *actor) {
     return *reinterpret_cast<UInt32 *>(reinterpret_cast<UInt8 *>(actor) + ACTOR_STATE) & KNOCK_STATE;
+}
+
+SInt32 CriticalStage(Actor *actor) {
+    return *reinterpret_cast<SInt32 *>(reinterpret_cast<UInt8 *>(actor) + CRITICAL_STAGE);
 }
 
 // The condition actor value of body part `part` of `actor`; null for none.
@@ -136,6 +148,18 @@ bool TakeFloored(UInt32 attacker, UInt32 victim, UInt64 now) {
     return recent;
 }
 
+// Wait for `entry`'s victim to disintegrate/goo, unless already past stage 0. Under g_hits.
+void AwaitDisint(Entry entry, Actor *victim, UInt64 now) {
+    if (CriticalStage(victim) > 0 || g_disint.size() >= MOST) return;
+    entry.kind = kDisintegrate, entry.limb = nullptr, entry.amount = 1;
+    for (Down &had : g_disint)
+        if (had.hit.victim == entry.victim) {
+            had.hit = entry, had.time = now;
+            return;
+        }
+    g_disint.push_back({entry, now, kPlayer});
+}
+
 // The player's hit of `damage` on `victim`, by a V.A.T.S. command or not.
 void PlayerHit(const Entry &base, float damage, UInt32 flags, bool vats, Actor *victim, UInt64 now) {
     Entry entry = base;
@@ -149,6 +173,7 @@ void PlayerHit(const Entry &base, float damage, UInt32 flags, bool vats, Actor *
     entry.kind = kVATS;
     if (vats) Push(kPlayer, entry);
     Await(kPlayer, base, kKnockdown, victim, now);
+    AwaitDisint(base, victim, now);
 }
 
 void OnHit(void *hit) {
@@ -198,7 +223,16 @@ public:
     }
 } g_limbSink;
 
-// Hits whose victim has gone down move to their queue; those that had their time are dropped. Under g_hits.
+void OnDismemberRoll(Actor *actor, void *part, void *hitData, void *weaponInst, UInt8 bloodyMess,
+                     UInt8 *outSever, UInt8 *outExplode) {
+    DismemberRoll(actor, part, hitData, weaponInst, bloodyMess, outSever, outExplode);
+    if (!actor || actor == *g_player || !outSever || !outExplode || (!*outSever && !*outExplode)) return;
+    if (!t_last.player || t_last.victim != actor->formID || GetTickCount64() - t_last.time >= LIMB_MS) return;
+    std::lock_guard<std::mutex> hold(g_hits);
+    Push(kPlayer, {kDismember, actor->formID, t_last.weapon, nullptr, 1});
+}
+
+// Hits whose victim has gone down or disintegrated move to their queue; expired ones are dropped. Under g_hits.
 void TakeDown(UInt64 now) {
     std::vector<Down> left;
     for (const Down &down : g_down) {
@@ -208,6 +242,14 @@ void TakeDown(UInt64 now) {
         else if (victim && now - down.time < KNOCK_MS) left.push_back(down);
     }
     g_down.swap(left);
+    std::vector<Down> leftDisint;
+    for (const Down &watch : g_disint) {
+        auto *form = LookupFormByID(watch.hit.victim);
+        auto *victim = form && form->formType == Actor::kTypeID ? static_cast<Actor *>(form) : nullptr;
+        if (victim && CriticalStage(victim) > 0) Push(kPlayer, watch.hit);
+        else if (victim && now - watch.time < KNOCK_MS) leftDisint.push_back(watch);
+    }
+    g_disint.swap(leftDisint);
 }
 
 // Papyrus: what came for `queue` (0 the player's hits, 1 the followers') since its last call.
@@ -245,6 +287,18 @@ void NoteResisted(void *hit, bool floored) {
     std::lock_guard<std::mutex> hold(g_hits);
     if (g_floored.size() > MOST) g_floored.clear();
     g_floored[{attacker->formID, victim->formID}] = GetTickCount64();
+}
+
+bool HookDismember() {
+    bool all = true;
+    for (auto &call : DISMEMBER_CALLS) {
+        uintptr_t site = call.GetUIntPtr();
+        bool ok = CallsTarget(site, DismemberRoll.GetUIntPtr()) &&
+                  g_branchTrampoline.Write5Call(site, uintptr_t(OnDismemberRoll));
+        all = all && ok;
+    }
+    _MESSAGE("dismemberment tracking %s", all ? "hooked" : "not hooked");
+    return all;
 }
 
 void ListenForHits() {

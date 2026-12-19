@@ -139,8 +139,8 @@ Float Function QuestTest(Int aiCode, Quest akQuest, Int aiParam) Global
   Return akQuest.IsRunning() as Int
 EndFunction
 
-Int Function Craft(Int aiRecipe, Int aiTimes, Actor akPlayer)
-  {Make recipe aiRecipe up to aiTimes over for akPlayer, as FNV's CraftRecipe: take its ingredients, give every output; how many were made (fewer when the ingredients run short).}
+Int Function Craft(Int aiRecipe, Int aiTimes, Actor akPlayer, F3NV_Challenges akChallenges = None)
+  {Make recipe aiRecipe up to aiTimes over for akPlayer, as FNV's CraftRecipe: take its ingredients, give every output, notify craft challenges; how many were made (fewer when the ingredients run short).}
   Int first = PartStart(InputEnds, aiRecipe)
   Int last = InputEnds[aiRecipe]
   Int times = aiTimes
@@ -157,6 +157,9 @@ Int Function Craft(Int aiRecipe, Int aiTimes, Actor akPlayer)
   i = first
   While i < last
     akPlayer.RemoveItem(InputForms[i], InputCounts[i] * times, True)
+    If akChallenges
+      akChallenges.Note(akChallenges.CraftEvent, -1, times, None, InputForms[i])
+    EndIf
     i += 1
   EndWhile
   i = PartStart(OutputEnds, aiRecipe)

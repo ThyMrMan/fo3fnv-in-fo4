@@ -41,17 +41,21 @@ def entry(perks, ep: int) -> tuple:
     skill = perks.forms[FORM_KEY].keyword(skill_keyword(C.FNV_AV_NAMES.index('Unarmed')))
     has = C.FO4.index('HasKeyword')
     weapon = R.pack_ctda(EQUAL | OR, 1.0, has, UNARMED_KEYWORD) + R.pack_ctda(EQUAL, 1.0, has, skill)
-    spell = _takedown(perks.builder) if fells else STAGGER
+    spell = takedown_spell(perks.builder) if fells else STAGGER
     return (bytes([HIT_SPELL, SELECT_SPELL, HIT_TABS]), {0: owner, WEAPON_TAB: weapon},
             [(b'EPFT', bytes([SPELL_PARAM])), (b'EPFD', struct.pack('<I', spell))])
 
 
-def _takedown(builder) -> int:
-    """The spell that fells the actor hit: FO4's paralysis for DOWN_SECONDS, cast as its stagger spell is."""
+def takedown_spell(builder) -> int:
+    """The spell that fells the actor hit: FO4's paralysis for DOWN_SECONDS, written once per build."""
+    made = getattr(builder, '_takedown_spell', None)
+    if made is not None:
+        return made
     fid = builder.new_id(KEY, key=KEY)
     shape = next(dict(subrecords(r.body)) for r, _ in walk(builder.fo4, b'SPEL') if r.form_id == STAGGER)
     body = pack_string_subrecord('EDID', 'FNV_UnarmedTakedown') + pack_subrecord('OBND', bytes(12))
     body += pack_subrecord('ETYP', shape[b'ETYP']) + pack_string_subrecord('DESC', '')
     body += pack_subrecord('SPIT', shape[b'SPIT']) + effect_pair(PARALYZE, 0.0, 0, DOWN_SECONDS)
     builder.writer.add_record('SPEL', pack_fo4_record('SPEL', fid, 0, body))
+    builder._takedown_spell = fid
     return fid

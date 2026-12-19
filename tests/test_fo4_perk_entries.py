@@ -144,3 +144,56 @@ def test_perk_batch_writes_each_perks_script(tmp_path, monkeypatch):
     stats = pipeline._new_stats()
     pipeline._perk_batch([_rec(_activate())], str(tmp_path), CrossRefGraph(), stats)
     assert stats['perk_ok'] == 1 and (tmp_path / f'{perk_script_name(CANNIBAL_ID)}.psc').is_file()
+
+
+def _special_perks() -> P.Perks:
+    """A Perks stand-in with script effects, type keywords and a minimal FO4 SPEL for perk_specials tests."""
+    perks = _perks()
+    body = b'ETYP' + struct.pack('<H', 4) + bytes(4) + b'SPIT' + struct.pack('<H', 36) + bytes(36)
+    rec = struct.pack('<4sIIIII', b'SPEL', len(body), 0, 0x1D33D6, 0, 0) + body
+    tes4 = struct.pack('<4sIIIII', b'TES4', 0, 0, 0, 0, 0)
+    grup = struct.pack('<4sI4sIII', b'GRUP', 24 + len(rec), b'SPEL', 0, 0, 0)
+    perks.builder.fo4 = tes4 + grup + rec
+    perks.builder.new_id = lambda owner, key=None: 0x0B200000 + sum(map(ord, str(key or owner)))
+    perks.builder.scripts.effects = SimpleNamespace(
+        vmad_effect=lambda name, vmad, delivery, cast: 0x0B400000 + len(name))
+    perks.builder.destruction = SimpleNamespace(explosion=lambda fnv: 0x0B500000 | fnv)
+    perks.vanilla_raise = {0x2E9: 0x00090001}.get
+    from fo4_import.spike.type_tests import FORM_KEY
+    perks.forms[FORM_KEY] = SimpleNamespace(keyword=lambda name: 0x0B600000)
+    return perks
+
+
+def test_water_radiation_entry_26_maps_to_rad_resist_ingestion():
+    """Lead Belly (FO3) and Implant Y-3 (OWB) map entry 26 Multiply Value onto FO4 RadResistIngestion."""
+    perks = _special_perks()
+    parts = dict(subrecords(perks._effects(_rec(_float_effect(26, 3, 0.5)), 0, 0, 'FNV_LeadBelly')))
+    assert parts[b'PRKE'][0] == P.ABILITY
+    spell = dict(subrecords(perks.written_records[-1][24:]))
+    assert struct.unpack('<I', spell[b'EFID'])[0] == 0x00090001
+    assert struct.unpack_from('<f', spell[b'EFIT'])[0] == 50.0
+
+
+def test_special_abilities_convert_mysterious_stranger_pack_rat_heavyweight_and_spotter():
+    """Entries 28, 55, 73 and 70 each emit a perk ability SPEL and register their static scripts."""
+    for ep, val, expected_script in ((28, 1.0, 'F3NV_GrantPerk'), (55, 1.0, 'F3NV_WeightMod'),
+                                     (73, 0.5, 'F3NV_WeightMod'), (70, 1.0, None)):
+        perks = _special_perks()
+        parts = dict(subrecords(perks._effects(_rec(_float_effect(ep, 1 if ep != 73 else 3, val)), 0, 0, f'FNV_P{ep}')))
+        assert parts[b'PRKE'][0] == P.ABILITY
+        if expected_script:
+            assert expected_script in perks.builder.scripts.used
+        else:
+            spell = dict(subrecords(perks.written_records[-1][24:]))
+            assert struct.unpack('<I', spell[b'EFID'])[0] == 0x0022517D
+
+
+def test_knockdown_chance_52_and_meltdown_46_emit_apply_combat_hit_spell():
+    """Entry 52 emits Apply Combat Hit Spell with GetRandomPercent < chance*100; entry 46 targets Energy Weapons."""
+    perks = _special_perks()
+    kd = dict(subrecords(perks._effects(_rec(_float_effect(52, 1, 0.15)), 0, 0, 'FNV_SuperSlam')))
+    assert kd[b'DATA'] == bytes([51, 10, 3]) and kd[b'EPFT'] == b'\x05'
+    assert abs(struct.unpack_from('<f', kd[b'CTDA'], 4)[0] - 15.0) < 1e-4
+    md = dict(subrecords(perks._effects(_rec(_float_effect(46, 1, 1.0)), 0, 0, 'FNV_Meltdown')))
+    assert md[b'DATA'] == bytes([51, 10, 3]) and md[b'EPFT'] == b'\x05'
+    assert 'F3NV_Meltdown' in perks.builder.scripts.used

@@ -65,6 +65,11 @@ def _builder(written: list) -> SimpleNamespace:
     (_chal(11, 27), (C.COMPLETED, ())),
     (_chal(11, 37), (C.STAT, ('Caravan Games Won',))),
     (_chal(11, 41), (C.STAT, ('Blackjack Games Played',))),
+    (_chal(6), (C.ACQUIRE, ())),
+    (_chal(10), (C.ACQUIRE, ())),
+    (_chal(12), (C.CRAFT, ())),
+    (_chal(11, 29), (C.STAT, ('Disintegrations',))),
+    (_chal(11, 36), (C.STAT, ('Dismembered Limbs',))),
     (_chal(13), (C.SCRIPTED, ())),
 ])
 def test_each_counted_type_has_its_event(rec, expected):
@@ -74,7 +79,7 @@ def test_each_counted_type_has_its_event(rec, expected):
 
 @pytest.mark.parametrize('rec,reason', [
     (_chal(3, 9, 0), 'hit (0, body part 9)'),
-    (_chal(11, 29), 'misc stat Disintegrations'),
+    (_chal(7), 'use a skill'),
 ])
 def test_types_without_an_fo4_event_are_left_out(rec, reason):
     """Types with no FO4 event are left out, with why."""
@@ -88,6 +93,8 @@ def test_the_hit_events_are_the_kinds_the_dll_hands_papyrus():
     assert (C.DAMAGE, C.HIT_DAMAGE, C.CRITICAL, C.KNOCKDOWN, C.CRIPPLE) == (6, 7, 8, 9, 10)
     hits = (STATIC / 'F3NV_Challenges.psc').read_text(encoding='utf-8')
     assert 'VATSHit = 14' in hits and 'DamageEvent = 6' in hits and 'CrippleEvent = 10' in hits
+    assert f'AcquireEvent = {C.ACQUIRE} ' in hits and f'CraftEvent = {C.CRAFT} ' in hits
+    assert 'DismemberHit = 16' in hits and 'DisintegrateHit = 17' in hits
     assert f'ScriptedEvent = {C.SCRIPTED} ' in hits
 
 
@@ -302,10 +309,10 @@ def test_increment_scripted_challenge_calls_the_counting_quest(monkeypatch):
 
 @pytest.mark.skipif(not (EXPORT / 'CHAL.txt').exists(), reason='needs the FalloutNV.esm export')
 def test_census_of_falloutnv():
-    """FalloutNV.esm's 105 challenges: 103 counted (6 casino and Caravan games, 18 damage, 16 hits), 2 left out."""
+    """FalloutNV.esm's 105 challenges: all 105 counted (6 casino and Caravan games, 18 damage, 16 hits)."""
     recs = C.export_records(EXPORT, 'CHAL')
     how = [C.counting(r) for r in recs]
-    assert len(recs) == 105 and sum(not isinstance(h, str) for h in how) == 103
+    assert len(recs) == 105 and sum(not isinstance(h, str) for h in how) == 105
     assert sum(not isinstance(h, str) and set(h[1]) <= set(C.GAME_STATS) and bool(h[1]) for h in how) == 6
     assert how.count((C.DAMAGE, ())) == 18
     assert sum(h[0] in C.HIT_KINDS for h in how if not isinstance(h, str)) == 16

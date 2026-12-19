@@ -1,0 +1,12 @@
+# D59 (issue #60): Dead Money acquire-list challenge (NVDLC01ChallengeSouvenirCollector, Type 10, SNAM
+# NVDLC01SMChipList -> Sierra Madre Chips 011236) counts acquired chips through F3NV_ChallengesPlayer.OnItemAdded.
+case acquire_list_challenge
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.setav FNV_NVDLC01ChallengeSouvenirCollectorProgress 0
+wait 2
+run player.additem {DeadMoney.esm:011236} 5
+check until 15 player.GetAV FNV_NVDLC01ChallengeSouvenirCollectorProgress == 5 | D59 Sierra Madre Souvenir Collector counts 5 acquired chips
+end

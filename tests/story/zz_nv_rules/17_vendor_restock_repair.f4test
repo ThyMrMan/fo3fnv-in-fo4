@@ -1,0 +1,28 @@
+# D52 (issue #53): vendor repair skill cap (Major Knight at Mojave Outpost has Repair 100 in PRPS) and weekday
+# vendor restock (barter.cpp hooks 0x2EBB58 -> 0x6470E0 for Sunday/Wednesday restock).
+case vendor_restock_and_repair
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect {FalloutNV.esm:140DA7}.GetAV Repair >= 99 | D52 Major Knight carries Repair 100 for vendor repair cap
+run cgf "TES4Polyfill.ShowBarterMenu" {FalloutNV.esm:104C6D} 0
+menu 20 BarterMenu
+press Tab
+closed 20 BarterMenu
+run {FalloutNV.esm:104DF3}.removeallitems
+wait 2
+check expect {FalloutNV.esm:104DF3}.GetItemCount {Fallout4.esm:00000F} == 0 | D52 control: Trudy's chest is empty
+run cgf "TES4Polyfill.ShowBarterMenu" {FalloutNV.esm:104C6D} 0
+menu 20 BarterMenu
+press Tab
+closed 20 BarterMenu
+check expect {FalloutNV.esm:104DF3}.GetItemCount {Fallout4.esm:00000F} == 0 | D52 same day does not restock
+run set GameDaysPassed to 10
+wait 2
+run cgf "TES4Polyfill.ShowBarterMenu" {FalloutNV.esm:104C6D} 0
+menu 20 BarterMenu
+press Tab
+closed 20 BarterMenu
+check expect {FalloutNV.esm:104DF3}.GetItemCount {Fallout4.esm:00000F} > 0 | D52 crossing Sunday/Wednesday restocks Trudy's chest
+end

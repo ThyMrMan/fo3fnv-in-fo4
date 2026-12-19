@@ -38,8 +38,9 @@ RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // player_scale.cpp's call, flee.cpp's five calls and stub, vats.cpp's five calls and stub, hello.cpp's two calls,
 // crime.cpp's call, kill_xp.cpp's two calls and stubs, companion.cpp's call, addiction.cpp's call and stub,
 // perk_list.cpp's two calls, mine_xp.cpp's call, locks.cpp's eleven calls and branch, barter.cpp's call and stub,
-// barks.cpp's call, wait_travel.cpp's call: 43 of 14 bytes and eight stubs of 15-19.
-const size_t TRAMPOLINE_SIZE = 1280;
+// barks.cpp's call, wait_travel.cpp's call, companion.cpp's aggressive call and stub, barter.cpp's restock call,
+// sleeper.cpp's pick call, hits.cpp's four dismemberment calls: 50 of 14 bytes and nine stubs of 15-19.
+const size_t TRAMPOLINE_SIZE = 1536;
 
 UInt32 SpawnMaxHealth(TESForm *form, TESObjectREFR *ref) {
     UInt32 health = MaxHealth(form, ref);
@@ -88,6 +89,7 @@ bool Register(VirtualMachine *vm) {
     RegisterVats(vm);
     RegisterPickUp(vm);
     RegisterLocks(vm);
+    RegisterWeight(vm);
     _MESSAGE("registered F3NV's natives");
     return true;
 }
@@ -98,7 +100,7 @@ extern "C" {
 
 __declspec(dllexport) F4SEPluginVersionData F4SEPlugin_Version = {
     F4SEPluginVersionData::kVersion,
-    16,
+    17,
     "F3NV",
     "fo3fnv-in-fo4",
     0,
@@ -124,13 +126,15 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
     _MESSAGE("weapon starting condition %s", trampoline ? "hooked" : "not hooked");
     if (trampoline) {
         HookDamage(), HookAmmoWeight(), HookChildCombat(), HookPlayerScale(), HookFlee(), HookVats(), HookHello();
-        HookAssault(), HookKillXP(), HookCompanionHiding(), HookAddiction(), HookPerkList(), HookMineXP();
-        HookLocks(), HookCurrencyBarter(), HookHitBarks(), HookWaitTravel();
+        HookAssault(), HookKillXP(), HookCompanionHiding(), HookCompanionAggressive(), HookAddiction(), HookPerkList();
+        HookMineXP(), HookLocks(), HookCurrencyBarter(), HookVendorRestock(), HookHitBarks(), HookWaitTravel();
+        HookSleeperPick(), HookDismember();
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");
     HookPickUp();
     HookPipboyStats();
+    HookItemWeight();
     NoCombatSprint();
     if (!messaging || !g_tasks || !messaging->RegisterListener(g_handle, "F4SE", OnMessage))
         _MESSAGE("no Hardcore HUD (messaging %p, task %p)", messaging, g_tasks);

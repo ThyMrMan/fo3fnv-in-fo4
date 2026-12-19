@@ -30,6 +30,7 @@ from fo4_import.crafting import movie
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.pipeline.export_index import export_records, own_records, setting
 from fo4_import.spike import records as R
+from fo4_import.spike.challenges import counting_quest
 from fo4_import.spike.condition_forms import condition_actors, condition_items
 from fo4_import.spike.conditions import fnv_av_name
 from fo4_import.spike.recipe_rows import rows
@@ -162,8 +163,11 @@ class Crafting:
         writer = self.builder.writer
         writer.add_record('FLST', R.pack_flst(listed, 'FNV_RecipeTables', tables))
         texts = [setting(self.export_dir, name, '') or default_text(name) or text for name, text in TEXTS]
+        links = {'Tables': listed}
+        if getattr(self.builder, 'challenges', None) is not None:
+            links['Challenges'] = counting_quest(writer)
         vmad = quest_fragments('', [], aliases=[(0, self.quest, [(PLAYER_SCRIPT, {}, {})])],
-                               scripts=[(SCRIPT, {'Tables': listed}, {'Texts': ('strings', texts)})])
+                               scripts=[(SCRIPT, links, {'Texts': ('strings', texts)})])
         writer.add_record('QUST', R.pack_qust(self.quest, QUEST, '', 0, [], 'Player', PLAYER, vmad))
         used = self.builder.scripts.used
         used += [s for s in (SCRIPT, PLAYER_SCRIPT, TABLE_SCRIPT) if s not in used]

@@ -10,9 +10,13 @@ Int Property CompletedEvent = 5 AutoReadOnly
 Int Property DamageEvent = 6 AutoReadOnly
 Int Property CrippleEvent = 10 AutoReadOnly
 {The player's hits (F3NV_Hits' kinds): 6 damage dealt, 7 hits, 8 criticals, 9 knockdowns, 10 limbs crippled.}
+Int Property AcquireEvent = 11 AutoReadOnly
+Int Property CraftEvent = 12 AutoReadOnly
 Int Property ScriptedEvent = 15 AutoReadOnly
 {Counted only by the converted scripts' IncrementScriptedChallenge (Scripted); no hit kind (F3NV_Hits) reaches it.}
 Int Property VATSHit = 14 AutoReadOnly
+Int Property DismemberHit = 16 AutoReadOnly
+Int Property DisintegrateHit = 17 AutoReadOnly
 
 FormList Property Sources Auto Const
 {Every plugin's challenges (F3NV_ChallengeSource quests), each added by its quest as it starts.}
@@ -92,6 +96,10 @@ Function TakeHits()
     Actor victim = hits[k].victim as Actor
     If hits[k].kind == VATSHit
       FortuneHit(victim)
+    ElseIf hits[k].kind == DismemberHit
+      CountGame("Dismembered Limbs", hits[k].amount)
+    ElseIf hits[k].kind == DisintegrateHit
+      CountGame("Disintegrations", hits[k].amount)
     Else
       Hand(hits[k].kind, -1, hits[k].amount, victim, None, HitWith(victim, hits[k].weaponUsed), hits[k].limb)
     EndIf
@@ -255,6 +263,14 @@ Function CountGame(String asStat, Int aiAmount = 1)
   Int k = GameStats.Find(asStat)
   If k >= 0 && aiAmount > 0
     Note(StatEvent, GameGroups[k], aiAmount, None, None)
+  EndIf
+EndFunction
+
+Function RefreshFilters()
+  {Re-register the player alias's inventory event filters so newly added plugin acquire-list challenges are heard.}
+  F3NV_ChallengesPlayer aliasRef = GetAlias(0) as F3NV_ChallengesPlayer
+  If aliasRef
+    aliasRef.Listen()
   EndIf
 EndFunction
 

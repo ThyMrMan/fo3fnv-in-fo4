@@ -12,11 +12,29 @@ Event OnPlayerLoadGame()
 EndEvent
 
 Function Listen()
-  {Hear the barter menu and the player's caps.}
+  {Hear the barter menu, the player's caps, and every acquire challenge's item list.}
   Bartering = False
   RegisterForMenuOpenCloseEvent("BarterMenu")
   RemoveAllInventoryEventFilters()
   AddInventoryEventFilter(Game.GetCaps())
+  F3NV_Challenges counter = Challenges()
+  If !counter || !counter.Sources
+    Return
+  EndIf
+  Int k = 0
+  While k < counter.Sources.GetSize()
+    F3NV_ChallengeSource rows = counter.Sources.GetAt(k) as F3NV_ChallengeSource
+    If rows && rows.Events && rows.Items
+      Int i = rows.Events.Find(counter.AcquireEvent)
+      While i >= 0
+        If rows.Items[i]
+          AddInventoryEventFilter(rows.Items[i])
+        EndIf
+        i = rows.FindAfter(counter.AcquireEvent, i)
+      EndWhile
+    EndIf
+    k += 1
+  EndWhile
 EndFunction
 
 Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)
@@ -27,11 +45,19 @@ Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)
 EndEvent
 
 Event OnItemAdded(Form akBaseItem, Int aiItemCount, ObjectReference akItemReference, ObjectReference akSourceContainer)
-  Traded(aiItemCount)
+  If akBaseItem == Game.GetCaps()
+    Traded(aiItemCount)
+  EndIf
+  If aiItemCount > 0
+    F3NV_Challenges counter = Challenges()
+    counter.Note(counter.AcquireEvent, -1, aiItemCount, None, akBaseItem)
+  EndIf
 EndEvent
 
 Event OnItemRemoved(Form akBaseItem, Int aiItemCount, ObjectReference akItemReference, ObjectReference akDestContainer)
-  Traded(aiItemCount)
+  If akBaseItem == Game.GetCaps()
+    Traded(aiItemCount)
+  EndIf
 EndEvent
 
 Function Traded(Int aiCaps)
