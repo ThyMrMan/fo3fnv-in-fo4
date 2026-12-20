@@ -574,13 +574,14 @@ skill keyword) power attacks while moving the move's way:
 `IsPowerAttacking` the power attack test: Fallout4.esm's
 `MeleeBackwardPowerAttack` (3), `MeleeRightPowerAttack` (2),
 `MeleeLeftPowerAttack__` (4), and `IronFist03`. Whether the direction still
-reads as the attack lands is the thing to check. `havok/melee_clips.py` also
-converts FNV's five directional H2H power attacks, `AttackParalyzingPalm`
-(`h2hattackcustom2power`), `KillMoveStomp` (`h2hstomp`) and first-person
-`AttackBlockBash` (`h2hcounter`); FO4's stock `MeleeBehavior.hkx` has only one
-state per directional power attack in third person and none in first person, so
-per-perk clip swapping would need a graph edit or DLL hook. Not built: Scribe
-Counter (64, a standard attack out of a block reaction) and unused 63.
+reads as the attack lands is the thing to check. `havok/melee_clips.py` writes
+FNV's five special clips (`h2hattackcustom1power`, `2power`, `4power`, `5power`,
+`h2hcounter`) into unused `MeleeBehavior.hkx` slots in both views, and
+`F3NV.dll` (`unarmed_moves.cpp`, v18) hooks `hkbClipGenerator::activate`
+(vtable `0x263DD38` slot 7) to swap the player's unarmed attack clip binding
+for Legion Assault (61), Ranger Takedown (62), Khan Trick (65/66) and Scribe
+Counter (64, within 1200 ms of a blocked hit in `hits.cpp`). Unused entry
+point 63 has no perk in FalloutNV.esm.
 
 ### Where FNV tests perks
 

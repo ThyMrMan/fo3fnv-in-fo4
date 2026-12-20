@@ -257,6 +257,18 @@ bool HookHitBarks();
 // through g_branchTrampoline (set up); false when not.
 bool HookWaitTravel();
 
+// ---- Unarmed special moves (unarmed_moves.cpp; issue #109) ----
+
+// Hook hkbClipGenerator::activate (vtable 0x263DD38 slot 7 = 0x263DD70, orig 0x14AE9E0) to swap the player's
+// unarmed attack clip binding when Legion Assault, Ranger Takedown, Khan Trick or Scribe Counter applies.
+bool HookUnarmedMoves();
+
+// Resolve the four FNV unarmed special move perks from FalloutNV.esm once the game loads.
+void ResolveUnarmedMoves();
+
+// Record a blocked hit against the player for Scribe Counter's counter-attack window.
+void NotePlayerBlockHit();
+
 // ---- PipboyStatsMenu::UpdateData save-load null guard (pipboy.cpp; issue #228) ----
 
 // Skip PipboyStatsMenu::UpdateData (vtable slot 0x253DB18) while PipboyDataManager's statsData map is empty during

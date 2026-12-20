@@ -1303,17 +1303,23 @@ class GunClips:
             out[self._write_clip(folder, path, made).stem] = CARRIED
         return out
 
-    def file_data(self, entry: dict, paths: list, files: list, moved: dict) -> None:
+    def file_data(self, entry: dict, paths: list, files: list, moved: dict, extra: 'dict | None' = None) -> None:
         """Each of the template entry's AnimTextData files again under the id of its new folder list `paths`, each
-        clip in `moved` ({clip name, lower case: folder}) pointed at its folder."""
+        clip in `moved` ({clip name, lower case: folder}) pointed at its folder; `extra` ({clip filename: folder})
+        appended when not already listed."""
         high = crc('|'.join(paths))
         out_dir = self.data_dir / 'Meshes' / 'AnimTextData' / 'AnimationFileData'
         out_dir.mkdir(parents=True, exist_ok=True)
         for fid, lines in files:
             new_id = high << 32 | fid & 0xFFFFFFFF
-            body = lines[:2] + [str(new_id)] + lines[3:4] + [
-                f'{moved[line.rsplit(chr(92), 1)[-1].lower()[:-4]]}\\{line.rsplit(chr(92), 1)[-1]}'
-                if line.rsplit('\\', 1)[-1].lower()[:-4] in moved else line for line in lines[4:]]
+            items = [f'{moved[line.rsplit(chr(92), 1)[-1].lower()[:-4]]}\\{line.rsplit(chr(92), 1)[-1]}'
+                     if line.rsplit('\\', 1)[-1].lower()[:-4] in moved else line for line in lines[4:]]
+            if extra:
+                present = {line.rsplit('\\', 1)[-1].lower()[:-4] for line in items}
+                items += [f'{folder}\\{filename}' for filename, folder in extra.items()
+                          if filename.lower()[:-4] not in present]
+            count = [str(len(items))] if extra else lines[3:4]
+            body = lines[:2] + [str(new_id)] + count + items
             (out_dir / f'{new_id}.txt').write_bytes(('\r\n'.join(body) + '\r\n').encode('cp1252'))
             self.written.append(out_dir / f'{new_id}.txt')
 

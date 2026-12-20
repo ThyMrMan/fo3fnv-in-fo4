@@ -61,7 +61,15 @@ def test_planned_names_cover_both_views_and_inherit_base_h2h_clips():
         assert {'idle', 'equip', 'unequip', 'block', 'recoilright', 'attacka', 'attackb',
                 'attackpowerstanding', 'runforward'} <= set(first)
     assert planned_names(SPEC_H2H, 0)['killmovestomp'] == 'h2hstomp'
+    assert planned_names(SPEC_H2H, 0)['attack180behind'] == 'h2hattackcustom1power'
     assert planned_names(SPEC_H2H, 0)['attackparalyzingpalm'] == 'h2hattackcustom2power'
+    assert planned_names(SPEC_H2H, 0)['teleportationland'] == 'h2hattackcustom4power'
+    assert planned_names(SPEC_H2H, 0)['teleportationland2'] == 'h2hattackcustom5power'
+    assert planned_names(SPEC_H2H, 0)['teleportationland3'] == 'h2hcounter'
+    assert planned_names(SPEC_H2H, 1)['attackonrecoil'] == 'h2hattackcustom1power'
+    assert planned_names(SPEC_H2H, 1)['attackripper'] == 'h2hattackcustom2power'
+    assert planned_names(SPEC_H2H, 1)['attackripperstart'] == 'h2hattackcustom4power'
+    assert planned_names(SPEC_H2H, 1)['attackripperstop'] == 'h2hattackcustom5power'
     assert planned_names(SPEC_H2H, 1)['attackblockbash'] == 'h2hcounter'
     h3_third, h5_first = planned_names(SPEC_H2H_3, 0), planned_names(SPEC_H2H_5, 1)
     assert h3_third['attackstandinga'] == 'h2hattack3_a' and h3_third['idle'] == 'h2haim'

@@ -77,6 +77,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     NoCombatSprint();
     InstallHud(g_tasks);
     ListenForHits();
+    ResolveUnarmedMoves();
 }
 
 bool Register(VirtualMachine *vm) {
@@ -100,7 +101,7 @@ extern "C" {
 
 __declspec(dllexport) F4SEPluginVersionData F4SEPlugin_Version = {
     F4SEPluginVersionData::kVersion,
-    17,
+    18,
     "F3NV",
     "fo3fnv-in-fo4",
     0,
@@ -135,6 +136,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
     HookPickUp();
     HookPipboyStats();
     HookItemWeight();
+    HookUnarmedMoves();
     NoCombatSprint();
     if (!messaging || !g_tasks || !messaging->RegisterListener(g_handle, "F4SE", OnMessage))
         _MESSAGE("no Hardcore HUD (messaging %p, task %p)", messaging, g_tasks);

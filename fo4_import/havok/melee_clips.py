@@ -92,8 +92,8 @@ class MeleeSpec:
     two_handed: bool = False
     base_tag: 'str | None' = None
     stomp: str = ''
-    paralyze: str = ''
-    counter: str = ''
+    special_third: tuple = ()
+    special_first: tuple = ()
     bare_first: bool = False
 
     def folder(self, persp: int, tag: 'str | None' = None) -> str:
@@ -115,8 +115,6 @@ class MeleeSpec:
                 ('AttackSprinting', f'{self.cls}attackforwardpower')]
         if self.stomp:
             rows.append(('KillMoveStomp', self.stomp))
-        if self.paralyze:
-            rows.append(('AttackParalyzingPalm', self.paralyze))
         return tuple(rows)
 
     def third_strides(self) -> tuple:
@@ -137,19 +135,28 @@ class MeleeSpec:
                 ('AttackPowerStanding', f'{self.cls}attackpower', False),
                 ('AttackSprinting', f'{self.cls}attackforwardpower', False),
                 ('RunForward', f'{self.cls}aim', True)]
-        if self.counter:
-            rows.extend([('AttackBlockBash', self.counter, False), ('AttackOnRecoil', self.counter, False)])
         return tuple(rows)
 
 
+#: FNV unarmed special move clips -> (FO4 slot clip, FNV stem, vanilla annotation source clip) per view.
+H2H_SPECIAL_THIRD = (('Attack180Behind', 'h2hattackcustom1power', 'AttackStandingPower'),
+                     ('AttackParalyzingPalm', 'h2hattackcustom2power', 'AttackStandingPower'),
+                     ('TeleportationLand', 'h2hattackcustom4power', 'AttackStandingPower'),
+                     ('TeleportationLand2', 'h2hattackcustom5power', 'AttackStandingPower'),
+                     ('TeleportationLand3', 'h2hcounter', 'AttackStandingA'))
+H2H_SPECIAL_FIRST = (('AttackOnRecoil', 'h2hattackcustom1power', 'AttackPowerStanding'),
+                     ('AttackRipper', 'h2hattackcustom2power', 'AttackPowerStanding'),
+                     ('AttackRipperStart', 'h2hattackcustom4power', 'AttackPowerStanding'),
+                     ('AttackRipperStop', 'h2hattackcustom5power', 'AttackPowerStanding'),
+                     ('AttackBlockBash', 'h2hcounter', 'AttackBlockBash'))
 #: The five melee/unarmed classes: 1HM, 2HM, bare/knuckles H2H, claw gauntlets (Attack3), power fists (Attack5).
 SPEC_1HM = MeleeSpec('1hm', '1HM', ANIMS, ANIMS, f'FNV_{ANIMS}', '1hmblockidle',
                      '1hmattackleft_a', '1hmattackright_a')
 SPEC_2HM = MeleeSpec('2hm', '2HM', 'Anims2hmWeapon', 'Anims2hmWeapon', 'FNV_Anims2hmWeapon', '2hmblockidle',
                      '2hmattackleft_a', '2hmattackright_a', two_handed=True)
 SPEC_H2H = MeleeSpec('h2h', 'H2H', 'AnimsUnarmed', 'AnimsUnarmed', 'FNV_AnimsUnarmed', 'mtblockidle',
-                     'h2hattackleft_a', 'h2hattackright_a', stomp='h2hstomp', paralyze='h2hattackcustom2power',
-                     counter='h2hcounter', bare_first=True)
+                     'h2hattackleft_a', 'h2hattackright_a', stomp='h2hstomp', special_third=H2H_SPECIAL_THIRD,
+                     special_first=H2H_SPECIAL_FIRST, bare_first=True)
 SPEC_H2H_3 = MeleeSpec('h2h', 'H2H_3', 'AnimsUnarmed', 'AnimsUnarmed_3', 'FNV_AnimsUnarmed_3', 'mtblockidle',
                        'h2hattack3_a', 'h2hattack3_b', base_tag='H2H')
 SPEC_H2H_5 = MeleeSpec('h2h', 'H2H_5', 'AnimsUnarmed', 'AnimsUnarmed_5', 'FNV_AnimsUnarmed_5', 'mtblockidle',
@@ -238,9 +245,11 @@ def planned_names(spec: MeleeSpec, persp: int) -> dict:
     out = planned_names(base, persp) if base else {}
     if persp == 0:
         out.update({name.lower(): stem for name, stem in spec.third_direct()})
+        out.update({name.lower(): stem for name, stem, _ in spec.special_third})
         out.update({name.lower(): f'{stem} (stride)' for name, stem in spec.third_strides()})
     else:
         out.update({name.lower(): stem + (' (still)' if still else '') for name, stem, still in spec.first_direct()})
+        out.update({name.lower(): stem for name, stem, _ in spec.special_first})
     return out
 
 
@@ -311,6 +320,10 @@ class MeleeClips:
         for name, stem, still in rows:
             if self._write_one(rig, view, skeleton, folder, resolved, name, stem, spec.two_handed, still):
                 out[name.lower()] = folder
+        specials = spec.special_third if persp == 0 else spec.special_first
+        for name, stem, source in specials:
+            if self._write_special(rig, view, skeleton, folder, resolved, name, stem, source, spec.two_handed):
+                out[name.lower()] = folder
         if persp == 0:
             idle_path = resolved.get('idle')
             idle_raw = self.clips.archives.read('meshes\\' + idle_path.lower()) if idle_path else b''
@@ -335,6 +348,21 @@ class MeleeClips:
         write_new(target, data)
         return True
 
+    def _write_special(self, rig: Rig, view, skeleton: bytes, folder: str, resolved: dict,
+                       name: str, stem: str, source: str, two_handed: bool) -> bool:
+        """Write a special-move clip named `name`.hkx using `source`'s vanilla annotations; True if written."""
+        kf, src_path = self.clips.export_meshes / view.fnv / f'{stem}.kf', resolved.get(source.lower())
+        if src_path is None or not kf.is_file():
+            return False
+        raw = self.clips.archives.read('meshes\\' + src_path.lower())
+        if not raw:
+            return False
+        target = self.clips.data_dir / 'Meshes' / folder / f'{name}.hkx'
+        key = (kf.read_bytes(), raw, skeleton, two_handed, False, view.perspective)
+        data = cached(SITE, __name__, key, lambda: swing(rig, kf, raw, target, two_handed, False))
+        write_new(target, data)
+        return True
+
     def _write_stride(self, rig: Rig, view, skeleton: bytes, folder: str, resolved: dict, idle_raw: bytes,
                       name: str, stem: str, two_handed: bool) -> bool:
         """Write one third-person stride clip into `folder` via work cache; True if written."""
@@ -352,6 +380,13 @@ class MeleeClips:
         write_new(target, data)
         return True
 
+    def _extra_afd(self, spec: MeleeSpec, persp: int, clips_map: dict, resolved: dict) -> dict:
+        """{clip filename: folder} for special clips absent from vanilla's AnimationFileData (first-person H2H)."""
+        base = next((s for s in SPECS if s.tag == spec.base_tag), spec) if spec.base_tag else spec
+        specials = base.special_third if persp == 0 else base.special_first
+        return {f'{name}.hkx': clips_map[name.lower()] for name, _, _ in specials
+                if name.lower() in clips_map and name.lower() not in resolved}
+
     def _add_entry(self, entry: dict, spec: MeleeSpec, folder_map: dict) -> None:
         """Add `entry` to GunClips with our folders inserted and AnimTextData rewritten for replaced clips."""
         persp = perspective(entry)
@@ -361,9 +396,10 @@ class MeleeClips:
             resolved = self.clips.clip_paths(files)
             moved = {name: folder for name, folder in clips_map.items()
                      if name in resolved and INJURED not in resolved[name].lower()}
-            if moved:
+            extra = self._extra_afd(spec, persp, clips_map, resolved)
+            if moved or extra:
                 ours = [spec.folder(persp)] + ([spec.folder(persp, spec.base_tag)] if spec.base_tag else [])
                 paths = insert_folders(entry['paths'], ours)
-                self.clips.file_data(entry, paths, files, moved)
+                self.clips.file_data(entry, paths, files, moved, extra or None)
                 entry = dict(entry, paths=paths)
         self.clips.added.append(entry)

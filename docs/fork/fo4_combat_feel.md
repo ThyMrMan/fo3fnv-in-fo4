@@ -496,7 +496,12 @@ After the play test:
     `SuperMutantRace`. Hold viewer (third person): `WeapSwitchBlade`,
     `WeapTireIron`, `WeapPowerFist`, `WeapDeathclawGauntlet`,
     `WeapBrassKnuckles` 0 flagged; `WeapBaseballBat` 1 of 135;
-    `WeapThermicLance` 12 → 2 of 135 (`right=0`).
+    `WeapThermicLance` 12 → 2 of 135 (`right=0`). For FNV's four unarmed
+    special move perks (Legion Assault 61, Ranger Takedown 62, Khan Trick
+    65/66, Scribe Counter 64), `havok/melee_clips.py` writes the five FNV
+    clips into unused `MeleeBehavior.hkx` slots in both views and `F3NV.dll`
+    (`unarmed_moves.cpp`, v18) swaps `hkbClipGenerator::m_animationBindingIndex`
+    on `*g_player` without editing any vanilla behavior graph.
 
 - <a id="healing-skills"></a>**Stimpaks scale with Medicine, FNV food with
   Survival (built 2026-12-09, not played; D36).** Code:

@@ -183,7 +183,11 @@ void OnHit(void *hit) {
     Actor *attacker = AsActor(HitRef(hit, HIT_AGGRESSOR, heldAttacker));
     float damage = HitField<float>(hit, HIT_HEALTH);
     t_last = Last();
-    if (!victim || (flags & PREDICTED) || victim == *g_player || Dead(victim)) return;
+    if (!victim || (flags & PREDICTED) || Dead(victim)) return;
+    if (victim == *g_player) {
+        if (flags & 0x1) NotePlayerBlockHit();
+        return;
+    }
     TESObjectWEAP *weapon = HitWeapon(hit);
     UInt64 now = GetTickCount64();
     bool mine = attacker && attacker == *g_player, follower = Teammate(victim);
