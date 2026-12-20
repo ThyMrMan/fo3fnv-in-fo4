@@ -18,6 +18,7 @@
 #include "f4se/PapyrusValue.h"
 #include "f4se/PapyrusVM.h"
 #include "f4se_common/BranchTrampoline.h"
+#include "f4se_common/SafeWrite.h"
 
 #include <algorithm>
 #include <cstring>
@@ -32,17 +33,30 @@ namespace {
 using ScoreFn = void (*)(Actor *detector, Actor *target, void *result);
 // Papyrus's own Actor.IsInCombat and Actor.IsSneaking (they read only the actor).
 using ActorTestFn = bool (*)(VirtualMachine *, UInt32 stack, Actor *);
+using InCombatVFn = bool (*)(Actor *target);
+using IsDeadVFn = bool (*)(Actor *target, bool notEssential);
 using InCombatWithFn = bool (*)(Actor *target, Actor *other);
 using ShouldAttackFn = UInt8 (*)(Actor *attacker, Actor *target, SInt8 force);
+using CheckStartCombatFn = UInt8 (*)(Actor *actor, Actor *target);
 
 RelocAddr<ScoreFn> DetectionScore(0xC98900);
 RelocAddr<ActorTestFn> IsInCombat(0x1107A60), IsSneaking(0x1107B20);
 RelocAddr<InCombatWithFn> IsInCombatWith(0xCD0940);
 RelocAddr<ShouldAttackFn> ShouldAttack(0xC7B260);
+RelocAddr<CheckStartCombatFn> CheckStartCombat(0xD2C4E0);
 RelocAddr<uintptr_t> SCORE_CALL(0xDF2486);
+RelocAddr<uintptr_t> START_COMBAT_CALL_1(0xD0CAFD);
+RelocAddr<uintptr_t> START_COMBAT_CALL_2(0xD2D7A9);
+RelocAddr<uintptr_t> TEAMMATE_INCOMBAT_CALL(0xC7B3C2);  // ff 90 f0 07 00 00: call [rax+0x7F0] (target->IsInCombat)
 RelocAddr<uintptr_t> TEAMMATE_COMBAT_CALL(0xC7B3EA);
-// Stub load: `mov r8, rsi` (param_1 = companion saved in rsi at 0xC7B286).
+// Stub loads inside 0xC7B260: rbx = leader (plVar10), rsi = companion (param_1).
+const UInt8 LEADER_AND_COMPANION_ARGS[] = {0x48, 0x89, 0xDA, 0x49, 0x89, 0xF0};  // mov rdx, rbx; mov r8, rsi
 const UInt8 COMPANION_ARG[] = {0x49, 0x89, 0xF0};
+const UInt8 CALL_IS_IN_COMBAT[6] = {0xFF, 0x90, 0xF0, 0x07, 0x00, 0x00};
+const size_t IS_IN_COMBAT_SLOT = 0x7F0 / sizeof(void *);
+const size_t IS_DEAD_SLOT = 0x600 / sizeof(void *);
+const size_t ACTOR_STATE_BITS = 0x130;
+const UInt32 LIFE_BLEEDOUT_MASK = 0x1E0000, LIFE_BLEEDOUT = 0x60000;
 
 const UInt32 CHARISMA = 0x2C5;  // Fallout4.esm's actor value
 const float CHARISMA_SHARE = 0.05f, MIN_SPECIAL = 1.0f, MAX_SPECIAL = 10.0f;
@@ -72,7 +86,7 @@ UInt32 TypeVarCount(const UInt8 *typeInfo) {
 bool ReadFollowerAggressive(Actor *companion) {
     GameVM *gameVM = *g_gameVM;
     VirtualMachine *vm = gameVM ? gameVM->m_virtualMachine : nullptr;
-    IObjectHandlePolicy *policy = gameVM ? gameVM->m_objectHandlePolicy : nullptr;
+    IObjectHandlePolicy *policy = vm ? vm->GetHandlePolicy() : nullptr;
     if (!vm || !policy) return false;
     UInt64 handle = policy->Create(Actor::kTypeID, companion);
     if (!handle || handle == policy->GetInvalidHandle()) return false;
@@ -101,6 +115,7 @@ bool ReadFollowerAggressive(Actor *companion) {
                     _stricmp(name, "FollowerSwitchAggressive") == 0) {
                     const VMValue &val = obj->properties[baseIdx + i];
                     if (val.type.value == VMValue::kType_Int) aggressive = (val.data.i != 0);
+                    else if (val.type.value == VMValue::kType_Float) aggressive = (val.data.f != 0.0f);
                     else if (val.type.value == VMValue::kType_Bool) aggressive = val.data.b;
                     return false;
                 }
@@ -127,6 +142,28 @@ bool IsFollowerAggressive(Actor *companion) {
     if (g_aggroCache.size() > 64) g_aggroCache.clear();
     g_aggroCache[companion->formID] = {aggro, now};
     return aggro;
+}
+
+UInt8 CheckStartCombatAggressive(Actor *actor, Actor *target) {
+    UInt8 result = CheckStartCombat(actor, target);
+    if (result || !actor || !target) return result;
+    Actor *player = *g_player;
+    if (!player || target == player || !Teammate(actor) || Teammate(target) || !NewVegas(actor)) return 0;
+    if (!IsFollowerAggressive(actor)) return 0;
+    if ((*reinterpret_cast<IsDeadVFn **>(target))[IS_DEAD_SLOT](target, false)) return 0;
+    UInt32 bits = *reinterpret_cast<const UInt32 *>(reinterpret_cast<const UInt8 *>(target) + ACTOR_STATE_BITS);
+    if ((bits & LIFE_BLEEDOUT_MASK) == LIFE_BLEEDOUT) return 0;
+    if (IsInCombatWith(actor, target)) return 0;
+    return ShouldAttack(actor, target, -1);
+}
+
+bool TargetInCombatOrAggressive(Actor *target, Actor *leader, Actor *companion) {
+    if (!target) return false;
+    if ((*reinterpret_cast<InCombatVFn **>(target))[IS_IN_COMBAT_SLOT](target)) return true;
+    Actor *player = *g_player;
+    if (!player || leader != player || !companion || target == player) return false;
+    if (!Teammate(companion) || Teammate(target) || !NewVegas(companion)) return false;
+    return IsFollowerAggressive(companion);
 }
 
 bool CompanionAggressiveCheck(Actor *target, Actor *leader, Actor *companion) {
@@ -176,12 +213,26 @@ bool HookCompanionHiding() {
 }
 
 bool HookCompanionAggressive() {
-    uintptr_t site = TEAMMATE_COMBAT_CALL.GetUIntPtr();
-    bool found = CallsTarget(site, IsInCombatWith.GetUIntPtr());
-    uintptr_t stub = found ? LoadStub(COMPANION_ARG, sizeof(COMPANION_ARG), uintptr_t(CompanionAggressiveCheck)) : 0;
-    bool hooked = stub && g_branchTrampoline.Write5Call(site, stub);
+    uintptr_t start1 = START_COMBAT_CALL_1.GetUIntPtr();
+    uintptr_t start2 = START_COMBAT_CALL_2.GetUIntPtr();
+    uintptr_t gateSite = TEAMMATE_INCOMBAT_CALL.GetUIntPtr();
+    uintptr_t combatSite = TEAMMATE_COMBAT_CALL.GetUIntPtr();
+    bool startFound = CallsTarget(start1, CheckStartCombat.GetUIntPtr()) && CallsTarget(start2, CheckStartCombat.GetUIntPtr());
+    bool gateFound = std::memcmp(reinterpret_cast<const void *>(gateSite), CALL_IS_IN_COMBAT, sizeof(CALL_IS_IN_COMBAT)) == 0;
+    bool combatFound = CallsTarget(combatSite, IsInCombatWith.GetUIntPtr());
+    bool allFound = startFound && gateFound && combatFound;
+    uintptr_t gateStub = allFound
+                             ? LoadStub(LEADER_AND_COMPANION_ARGS, sizeof(LEADER_AND_COMPANION_ARGS),
+                                        uintptr_t(TargetInCombatOrAggressive))
+                             : 0;
+    uintptr_t combatStub = gateStub ? LoadStub(COMPANION_ARG, sizeof(COMPANION_ARG), uintptr_t(CompanionAggressiveCheck)) : 0;
+    bool hooked = combatStub && g_branchTrampoline.Write5Call(start1, uintptr_t(CheckStartCombatAggressive)) &&
+                  g_branchTrampoline.Write5Call(start2, uintptr_t(CheckStartCombatAggressive)) &&
+                  g_branchTrampoline.Write5Call(gateSite, gateStub) &&
+                  g_branchTrampoline.Write5Call(combatSite, combatStub);
+    if (hooked) SafeWrite8(gateSite + 5, 0x90);  // NOP trailing byte of 6-byte `call [rax+0x7F0]`.
     _MESSAGE("companion aggressive setting: %s",
-             hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)");
+             hooked ? "hooked" : allFound ? "not hooked" : "not hooked (call not found)");
     return hooked;
 }
 

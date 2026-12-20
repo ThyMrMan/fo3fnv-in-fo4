@@ -294,7 +294,7 @@ class WeaponMods:
             return None
         best = None
         for fid, part in self.parts.items():
-            if part.point != point or not self.targets[fid] & keywords:
+            if part.point != point or not (self.targets.get(fid, set()) & keywords):
                 continue
             props = [PROPERTY.unpack(p) for p in part.properties]
             found = [p for p in props if (p[2] == wants) or (p[2] == KEYWORDS and p[3] == silencer)]

@@ -232,7 +232,7 @@ bool HookVendorRestock();
 
 // ---- Occupied bed sleeper crosshair pick (sleeper.cpp; issue #85) ----
 
-// Redirect crosshair picks on an occupied converted bed (FURN) to its sleeping occupant (0x9942D4 -> 0x9947D0),
+// Redirect crosshair picks on an occupied converted bed (FURN) to its sleeping occupant (0x996DDB -> 0x994570),
 // through g_branchTrampoline (set up); false when not.
 bool HookSleeperPick();
 

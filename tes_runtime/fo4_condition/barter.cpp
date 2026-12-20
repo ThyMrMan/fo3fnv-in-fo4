@@ -94,8 +94,9 @@ UInt8 WeekdayVendorReset(TESForm *faction) {
     UInt8 *cal = *g_calendar;
     if (!cal) return CheckVendorReset(faction);
     SInt32 today = GetDaysPassed(cal);
+    int wd = CurrentWeekday(cal);
     auto *lastDayPtr = reinterpret_cast<SInt32 *>(reinterpret_cast<UInt8 *>(faction) + FACT_LAST_RESET);
-    if (!ShouldRestock(*lastDayPtr, today, CurrentWeekday(cal))) return 0;
+    if (!ShouldRestock(*lastDayPtr, today, wd)) return 0;
     *lastDayPtr = today;
     (*reinterpret_cast<AddChangeFn **>(faction))[ADD_CHANGE_SLOT](faction, CHANGE_VENDOR_RESET);
     auto *chest = *reinterpret_cast<TESObjectREFR **>(reinterpret_cast<UInt8 *>(faction) + FACT_CONTAINER);

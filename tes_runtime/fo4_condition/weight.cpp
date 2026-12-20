@@ -23,8 +23,10 @@ namespace condition {
 namespace {
 
 using AdjustWeightFn = float (*)(Actor *, TESForm *, void *, float, UInt8 *);
+using InvWeightFn = float (*)(TESObjectREFR *);
 RelocAddr<uintptr_t> PLAYER_ADJUST_WEIGHT_SLOT(0x256CD00);
 RelocAddr<AdjustWeightFn> AdjustWeightOrig(0xC792C0);
+RelocAddr<InvWeightFn> GetInventoryWeight(0x507DA0);
 const char *COMBAT_SCRIPT = "F3NV_Combat";
 const size_t INV_LIST_OFFSET = 0xF8, INV_CACHED_WEIGHT = 0x70;
 
@@ -43,19 +45,25 @@ void InvalidatePlayerWeight() {
     if (!player) return;
     auto *inv = *reinterpret_cast<UInt8 **>(reinterpret_cast<UInt8 *>(player) + INV_LIST_OFFSET);
     if (inv) *reinterpret_cast<float *>(inv + INV_CACHED_WEIGHT) = -1.0f;
+    GetInventoryWeight(player);
 }
 
-float AdjustPlayerItemWeight(Actor *actor, TESForm *item, void *stack, float weight, UInt8 *zeroed) {
-    float w = AdjustWeightOrig(actor, item, stack, weight, zeroed);
+float AdjustPlayerItemWeight(Actor *actor, TESForm *item, void *stack, float weight, UInt8 *allInStack) {
+    float w = AdjustWeightOrig(actor, item, stack, weight, allInStack);
     if (w <= 0.0f || !item) return w;
-    std::lock_guard<std::mutex> hold(g_weightLock);
-    for (const auto &kv : g_weightRules) {
-        const WeightRule &r = kv.second;
-        if (r.weaponsOnly && item->formType != kFormType_WEAP) continue;
-        if (r.minWeight > 0.0f && w < r.minWeight) continue;
-        if (r.maxWeight > 0.0f && w > r.maxWeight) continue;
-        w *= r.mult;
+    bool scaled = false;
+    {
+        std::lock_guard<std::mutex> hold(g_weightLock);
+        for (const auto &kv : g_weightRules) {
+            const WeightRule &r = kv.second;
+            if (r.weaponsOnly && item->formType != kFormType_WEAP) continue;
+            if (r.minWeight > 0.0f && w < r.minWeight) continue;
+            if (r.maxWeight > 0.0f && w > r.maxWeight) continue;
+            w *= r.mult;
+            scaled = true;
+        }
     }
+    if (scaled && allInStack) *allInStack = 1;
     return w;
 }
 

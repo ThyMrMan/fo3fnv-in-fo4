@@ -6,10 +6,13 @@ Float Property MaxWeight = 0.0 Auto Const
 Float Property Mult = 0.5 Auto Const
 Bool Property WeaponsOnly = False Auto Const
 
+MagicEffect effect
+
 Event OnEffectStart(Actor akTarget, Actor akCaster)
   If akTarget == Game.GetPlayer()
-    RegisterForRemoteEvent(akTarget, "OnPlayerLoadGame")
+    effect = GetBaseObject()
     Apply()
+    RegisterForRemoteEvent(akTarget, "OnPlayerLoadGame")
   EndIf
 EndEvent
 
@@ -20,11 +23,18 @@ EndEvent
 Event OnEffectFinish(Actor akTarget, Actor akCaster)
   If akTarget == Game.GetPlayer()
     UnregisterForRemoteEvent(akTarget, "OnPlayerLoadGame")
-    F3NV_Combat.ClearWeightRule(GetBaseObject())
+    If effect
+      F3NV_Combat.ClearWeightRule(effect)
+    EndIf
   EndIf
 EndEvent
 
 Function Apply()
   {Install this perk's weight multiplier in F3NV.dll.}
-  F3NV_Combat.SetWeightRule(GetBaseObject(), MinWeight, MaxWeight, Mult, WeaponsOnly)
+  If !effect
+    effect = GetBaseObject()
+  EndIf
+  If effect
+    F3NV_Combat.SetWeightRule(effect, MinWeight, MaxWeight, Mult, WeaponsOnly)
+  EndIf
 EndFunction

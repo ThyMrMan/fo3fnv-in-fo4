@@ -1,0 +1,26 @@
+# D93 (issue #85): aiming at a sleeping NPC in a converted FO3/FNV bed targets the sleeper (not "Sleep BED") and
+# lets E wake and talk to them (sleeper.cpp hooks CrosshairPickData::SetPickData 0x996DDB -> 0x994570).
+# Walter (003B59) sleeps 2:00-6:00 in MegWalterBedRef (003DE3) inside MegatonWaterProcessingPlant (003A34).
+case sleeper_bed_pick
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+ready 120
+run set gamehour to 4.5
+run {Fallout3.esm:003B59}.evp
+run coc FNV_MegatonWaterProcessingPlant
+wait 2
+ready 120
+run {Fallout3.esm:003B59}.evp
+check until 25 {Fallout3.esm:003B59}.GetSleeping == 3 | D93 control: Walter is asleep in his bed
+run player.moveto {Fallout3.esm:003B59}
+wait 2
+look {Fallout3.esm:003B59}
+check talk 20 {Fallout3.esm:003B59} Walter | D93 aiming at Walter in bed targets Walter (not BED) and opens dialogue
+bye
+end
