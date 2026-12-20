@@ -446,9 +446,9 @@ class Equipment:
             body = pack_string_subrecord('EDID', name) + b''.join(
                 pack_subrecord('LNAM', struct.pack('<I', fid)) for fid in sorted(self.by_anim[kind]))
             self.builder.writer.add_record('FLST', pack_fo4_record('FLST', self.anim_list(name), 0, body))
-        self.guns.write_subgraphs()
         self.melee.write()
-        write_mutant_subgraphs(self.builder, self.guns)
+        self.guns.write_subgraphs()
+        write_mutant_subgraphs(self.builder, self.guns, self.melee.replaced)
 
     def _weapon_route(self, rec: dict) -> tuple:
         """(entry, choose()'s answer or None) of FNV WEAP `rec` by its route (weapon_routes), recorded there: a gun

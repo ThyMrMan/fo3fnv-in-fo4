@@ -476,6 +476,27 @@ After the play test:
     `weaponSwing` within 0.2 s and back-to-back swings hit 0.65 s apart
     (before: never under 1.12 s). He still swings only 2–5 times a fight,
     so the clips are not what held D1 back.
+  - **Expanded to full `1hm`, `2hm` and `h2h` sets in both views
+    ([#109](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/109), built in
+    code, not played).** `havok/melee_clips.py` and `spike/melee_anims.py` now
+    convert all three classes in both third person (71–73 clips: standing and
+    directional power attacks, sprinting attack, stomp, paralyzing palm, idle,
+    sneak idle, equip/unequip, block, recoil, plus upper-body strides over
+    FO4's legs with the grip taken from `Idle.hkx`) and first person (11–12
+    clips: attacks, standing power, sprinting, block-bash counter, idle,
+    equip/fast equip, unequip, block, recoil, held run). Two-handed melee
+    (`2hm`) pins FO4's left hand onto FNV's Weapon-frame left hand (turned
+    180° about +Y) with two-bone arm IK. Unarmed maps bare-handed
+    `UnarmedHuman` (`0xC2C27`, base builds only) to `FNV_AnimsUnarmed`, with
+    slashing gauntlets (`AttackAnim 38`) and power fists (`AttackAnim 50`) on
+    `FNV_AnimsUnarmed_3` / `FNV_AnimsUnarmed_5` sharing the base `H2H` folder.
+    Injured folders stay ahead of ours so crippled-arm clips remain intact,
+    Power Armor copies all traded melee/unarmed entries, and
+    `mutant_subgraphs.py` maps traded 2HM/unarmed keywords onto
+    `SuperMutantRace`. Hold viewer (third person): `WeapSwitchBlade`,
+    `WeapTireIron`, `WeapPowerFist`, `WeapDeathclawGauntlet`,
+    `WeapBrassKnuckles` 0 flagged; `WeapBaseballBat` 1 of 135;
+    `WeapThermicLance` 12 → 2 of 135 (`right=0`).
 
 - <a id="healing-skills"></a>**Stimpaks scale with Medicine, FNV food with
   Survival (built 2026-12-09, not played; D36).** Code:

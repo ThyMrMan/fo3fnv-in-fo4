@@ -25,6 +25,7 @@ from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.gun_anim_text import Vanilla, load_vanilla
 from fo4_import.havok.gun_clips import (ADDITIVE, NORMAL, PAIRED, PLAN, ROLE_WEAPON, VIEWS, GunClips, clip_names, kf_file,
                                         perspective, planned, subgraph_entries)
+from fo4_import.havok.melee_clips import SPECS as MELEE_SPECS, planned_names as melee_planned
 from fo4_import.pipeline.export_index import asset_root, export_records
 from fo4_import.rig.reactions import location_clips
 from fo4_import.rig.table import rigs
@@ -149,6 +150,20 @@ def guns_command(census: Census, args) -> None:
             print('\n'.join(gun_report(census, guns, rec, only, args.brief)), flush=True)
 
 
+def melee_rows(census: Census, entry: dict, resolved: dict) -> set:
+    """Clip names (lower case) in `resolved` filled by a base melee/unarmed MeleeSpec for human `entry`."""
+    specs = {census.base.keywords[s.vanilla]: s for s in MELEE_SPECS
+             if not s.base_tag and s.vanilla in census.base.keywords}
+    spec = next((specs[k] for k in entry['target'] if k in specs), None)
+    if spec is None:
+        return set()
+    persp = perspective(entry)
+    view = VIEWS[1] if persp == 0 else VIEWS[0]
+    kf_dir = asset_root(census.export, 'meshes', view.fnv)
+    return {name for name, stem in melee_planned(spec, persp).items()
+            if name in resolved and kf_file(kf_dir, stem.split(' ')[0]).is_file()}
+
+
 def entries_command(census: Census, args) -> None:
     """Print race --race's weapon entries (those targeting --keyword when given) and class --fnv's FNV clips."""
     wanted, seen = census.base.keywords.get(args.keyword), {}
@@ -159,8 +174,10 @@ def entries_command(census: Census, args) -> None:
             continue
         resolved = census.played(entry)
         seen.update(resolved)
-        print(f'{VIEW_NAMES[perspective(entry)]}: {census.label(entry)}: {len(resolved)} clips, none filled')
-        print('\n'.join(gap_lines(gaps(census, resolved, ()), args.brief)), flush=True)
+        filled = melee_rows(census, entry, resolved) if args.race == 'HumanRaceSubGraphData' else set()
+        note = f'{len(filled)} filled' if filled else 'none filled'
+        print(f'{VIEW_NAMES[perspective(entry)]}: {census.label(entry)}: {len(resolved)} clips, {note}')
+        print('\n'.join(gap_lines(gaps(census, resolved, filled), args.brief)), flush=True)
     print(f'{len(seen)} clip names in all')
     for view in VIEWS if args.fnv else ():
         stems = sorted(fnv_stems(asset_root(census.export, 'meshes', view.fnv), args.fnv.lower()))

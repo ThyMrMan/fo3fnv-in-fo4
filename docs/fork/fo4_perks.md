@@ -565,7 +565,7 @@ animation for the move's. FO4 has no such animations, so the move's effect
 is cast on the actor hit (Apply Combat Hit Spell, 51) when an unarmed
 weapon (FO4's `WeaponTypeUnarmed`, which the fists carry, or FNV's Unarmed
 skill keyword) power attacks while moving the move's way:
-- Legion Assault (61), forward, and Khan Trick (66), left or right: FO4's
+- Legion Assault (61), forward, and Khan Trick (65 right, 66 left): FO4's
   own stagger (`PerkStagger` 0x1D33D6);
 - Ranger Takedown (62), backward: FO4's `ParalyzeEffect` (0x18526E) for 2
   seconds, which drops the target (2 is FNV's knockdown spell duration).
@@ -574,8 +574,13 @@ skill keyword) power attacks while moving the move's way:
 `IsPowerAttacking` the power attack test: Fallout4.esm's
 `MeleeBackwardPowerAttack` (3), `MeleeRightPowerAttack` (2),
 `MeleeLeftPowerAttack__` (4), and `IronFist03`. Whether the direction still
-reads as the attack lands is the thing to check. Not built: Scribe Counter
-(64, a standard attack out of a block reaction), 63 and 65.
+reads as the attack lands is the thing to check. `havok/melee_clips.py` also
+converts FNV's five directional H2H power attacks, `AttackParalyzingPalm`
+(`h2hattackcustom2power`), `KillMoveStomp` (`h2hstomp`) and first-person
+`AttackBlockBash` (`h2hcounter`); FO4's stock `MeleeBehavior.hkx` has only one
+state per directional power attack in third person and none in first person, so
+per-perk clip swapping would need a graph edit or DLL hook. Not built: Scribe
+Counter (64, a standard attack out of a block reaction) and unused 63.
 
 ### Where FNV tests perks
 
