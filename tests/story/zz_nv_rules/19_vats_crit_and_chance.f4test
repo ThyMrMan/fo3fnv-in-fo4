@@ -1,0 +1,69 @@
+# D14 & D16 (fo4_found_differences.md, issues #18 & #19):
+# - D14 (#18): V.A.T.S. hits leave the hidden Fallout 4 critical meter empty (all three charge GMSTs == 0, plus live
+#   V.A.T.S. shot execution + HUD evidence).
+# - D16 (#19): F3NV.dll vats.cpp caps V.A.T.S. hit chance at 95 % and halves it against a cloaked target
+#   (Invisibility > 0, unless player has TES4VatsSeesCloaked > 0). Visual evidence shots capture the displayed % on a
+#   close uncloaked target vs the same target cloaked (Invisibility 100) at identical position.
+case vats_cap_cloak_and_crit
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect getgs fVATSCriticalChargeBase == 0 | D14 control: crit charge base 0
+check expect getgs fVATSCriticalChargeMult == 0 | D14 control: crit charge mult 0
+check expect getgs fVATSCriticalChargeBonusMult == 0 | D14 control: crit charge bonus mult 0
+run player.additem {FalloutNV.esm:00434F} 1
+run player.additem {FalloutNV.esm:004241} 50
+run player.equipitem {FalloutNV.esm:00434F}
+run player.setav TES4Guns 100
+run player.forceav perception 10
+run coc QASmoke
+wait 2
+ready 120
+detection off
+run {FalloutNV.esm:104C80}.moveto player 0 220 0
+run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C80}.setav health 5000
+run {FalloutNV.esm:104C80}.restoreav health 5000
+run {FalloutNV.esm:104C80}.setav invisibility 0
+wait 2
+# Part 1 (D16): close uncloaked target should show at most 95 % in VATSMenu.
+check look {FalloutNV.esm:104C80} | D16 control: aim at close uncloaked target
+press q
+check menu 10 VATSMenu | D16 control: VATSMenu opens on close uncloaked target
+wait 1
+shot vats_close_uncloaked_95
+press tab
+check closed 10 VATSMenu | D16 control: close VATSMenu after uncloaked shot
+# Part 2 (D16): identical position with target cloaked (Invisibility 100) should show ~half chance (~47-48 %).
+run {FalloutNV.esm:104C80}.setav invisibility 100
+check until 5 {FalloutNV.esm:104C80}.GetAV Invisibility >= 100 | D16 control: target cloaked
+check look {FalloutNV.esm:104C80} | D16 control: aim at cloaked target
+press q
+check menu 10 VATSMenu | D16 control: VATSMenu opens on cloaked target
+wait 1
+shot vats_close_cloaked_half
+press tab
+check closed 10 VATSMenu | D16 control: close VATSMenu after cloaked shot
+# Part 3 (D14): queue (Q = select) and execute (E = accept) V.A.T.S. hits; verify target takes damage and crit meter stays empty.
+run {FalloutNV.esm:104C80}.setav invisibility 0
+check look {FalloutNV.esm:104C80} | D14 control: aim at target for V.A.T.S. hits
+press q
+check menu 10 VATSMenu | D14 control: VATSMenu opens for live hits
+wait 1
+press q
+wait 0.5
+press q
+wait 0.5
+press e
+check closed 20 VATSMenu | D14 control: V.A.T.S. playback finishes
+wait 1
+check expect {FalloutNV.esm:104C80}.GetAV Health < 5000 | D14 control: V.A.T.S. hits landed on target
+press q
+check menu 10 VATSMenu | D14 control: reopen VATSMenu after hits to confirm no critical meter filled
+wait 1
+shot vats_crit_meter_after_hits
+press tab
+check closed 10 VATSMenu | D14 control: exit VATSMenu
+run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" false
+end

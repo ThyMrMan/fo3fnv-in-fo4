@@ -38,6 +38,12 @@ run {ThePitt.esm:0100A9D0}.enable
 run {ThePitt.esm:0100A9D1}.enable
 run {ThePitt.esm:0100A9D2}.enable
 check until 10 {ThePitt.esm:0100A9D2}.GetDisabled == 0 | D67 control: all nine riot slaves are enabled
+# D67 (issue #68): the enabled riot slaves actually enter combat against Pitt raiders before stage 155 removes them.
+detection on
+run {ThePitt.esm:010054EE}.moveto {ThePitt.esm:0100A9C3}
+wait 2
+check until 20 {ThePitt.esm:0100A9C3}.IsInCombat == 1 | D67 enabled riot slave 1A enters combat against a Pitt raider
+detection off
 run setstage FNV_DLC01Quest03 155
 check until 10 GetStageDone FNV_DLC01Quest03 155 == 1 | D67 control: stage 155 is set
 check until 10 {ThePitt.esm:0100A9C3}.GetDisabled == 1 | D67 stage 155 disables riot slave 1A

@@ -1,0 +1,103 @@
+# D19, D21, D41, D43 (fo4_found_differences.md, issues #21, #23, #42, #44):
+# - D19 (#21): owned bed gives single Well Rested perk (FO4 PlayerSleepQuest 1C53CB stopped); fast travel heals.
+# - D21 (#23): picking an owned lock unseen (SammySafeREF 0E32F2) costs -5 karma in FNV.
+# - D41 (#42): ShowMap without fast-travel flag (AddToMap false) reveals a marker without enabling fast travel.
+# - D43 (#44): FNV skill book (BookSkillScience 03403C) is refused & kept in combat, and out of combat adds +3,
+#   consumes the book, and increments "Skill Books Read".
+case nv_well_rested_and_travel
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+check expect GetQuestRunning {Fallout4.esm:1C53CB} == 0 | D19 Fallout 4's PlayerSleepQuest is stopped in FNV too
+run player.moveto {FalloutNV.esm:116E2B} 0 -100 0
+wait 2
+ready 120
+run {FalloutNV.esm:116E2B}.setownership 7
+wait 1
+run {FalloutNV.esm:116E2B}.activate player
+check menu 10 SleepWaitMenu | D19 control: FNV owned bed opens SleepWaitMenu
+check invoke 10 SleepWaitMenu ModifyHours -24 | D19 control: clear sleep hours
+check invoke 10 SleepWaitMenu ModifyHours 1 | D19 control: set 1 hour sleep
+check call 10 SleepWaitMenu Accept | D19 control: start sleep
+check closed 60 SleepWaitMenu | D19 control: sleep finishes
+wait 2
+check expect player.HasPerk {Fallout4.esm:05C526} == 0 | D19 Fallout 4's duplicate WellRestedXPBonus is NOT applied
+check until 10 player.HasPerk {FalloutNV.esm:061822} == 1 | D19 FNV's single WellRestedPerk is applied
+# Fast travel healing diagnostic: damage player, fast travel Goodsprings -> Mojave Outpost, read Health after.
+run {FalloutNV.esm:1088F6}.cf "ObjectReference.AddToMap" true
+run {FalloutNV.esm:0CDF4F}.cf "ObjectReference.AddToMap" true
+run player.moveto {FalloutNV.esm:1088F6}
+wait 2
+ready 120
+run player.setav health 980
+run player.restoreav health 1000
+run player.damageav health 300
+check expect player.GetAV Health == 700 | D19 travel control: Health starts at 700/1000
+run cgf "Game.FastTravel" {FalloutNV.esm:0CDF4F}
+wait 3
+ready 120
+unmet expect player.GetAV Health < -9999 | diagnostic: D19 Health after fast travel Goodsprings -> Mojave Outpost (started at 700)
+end
+
+case nv_owned_lock_karma
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {FalloutNV.esm:0E32F2}
+wait 2
+ready 120
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | D21 control: karma starts at 0
+run cgf "F3NV_Locks.Caught" {FalloutNV.esm:0E32F2}
+run cqf FNV_Standings "F3NV_FalloutStandings.ChargeWronged"
+check until 15 GetGlobalValue TES4Karma == -5 | D21 picking an owned lock unseen costs -5 karma in New Vegas
+end
+
+case nv_showmap_no_fast_travel
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+check expect {FalloutNV.esm:09289B}.GetMapMarkerVisible == 0 | D41 control: Novac map marker starts undiscovered (0)
+run {FalloutNV.esm:09289B}.cf "ObjectReference.AddToMap" false
+wait 1
+unmet expect {FalloutNV.esm:09289B}.GetMapMarkerVisible < -9999 | diagnostic: D41 Novac marker state after AddToMap false (1=visible no travel, 2=can travel)
+check expect {FalloutNV.esm:09289B}.GetMapMarkerVisible == 1 | D41 ShowMap (AddToMap false) shows marker without enabling fast travel
+run {FalloutNV.esm:09289B}.cf "ObjectReference.AddToMap" true
+wait 1
+check expect {FalloutNV.esm:09289B}.GetMapMarkerVisible == 2 | D41 AddToMap true enables fast travel to the marker
+end
+
+# D43 (#44): FNV world skill book (BookSkillGuns 1600F4 in FNV_SLRaulsHomeINT) is refused and kept in combat, and out
+# of combat adds +3 Guns, disables/deletes the book, and increments "Skill Books Read".
+case nv_skill_book_combat_and_stat
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc FNV_SLRaulsHomeINT
+wait 2
+ready 120
+run player.setav TES4Guns 20
+check until 10 player.GetAV TES4Guns == 20 | D43 control: Guns starts at 20
+check expect {FalloutNV.esm:1600F4}.GetDisabled == 0 | D43 control: world skill book is present
+unmet expect GetPCMiscStat "Skill Books Read" < -9999 | diagnostic: D43 Skill Books Read before reading
+# Start combat with Easy Pete (104C80), activate the world book: F3NV_SkillBook refuses and keeps it.
+run {FalloutNV.esm:104C80}.moveto player 0 150 0
+run {FalloutNV.esm:104C80}.startcombat player
+check until 10 player.IsInCombat == 1 | D43 control: player is in combat
+run {FalloutNV.esm:1600F4}.activate player
+wait 2
+close 5 BookMenu
+check expect player.GetAV TES4Guns == 20 | D43 skill book is refused in combat (Guns unchanged)
+check expect {FalloutNV.esm:1600F4}.GetDisabled == 0 | D43 refused skill book is kept
+# End combat and activate the book: Guns +3, book disabled/deleted, Skill Books Read incremented.
+run {FalloutNV.esm:104C80}.stopcombat
+run player.stopcombat
+check until 15 player.IsInCombat == 0 | D43 control: player is out of combat
+run {FalloutNV.esm:1600F4}.activate player
+check until 10 player.GetAV TES4Guns == 23 | D43 FNV skill book gives +3 Guns out of combat
+check until 10 {FalloutNV.esm:1600F4}.GetDisabled == 1 | D43 read skill book is consumed
+check until 10 GetPCMiscStat "Skill Books Read" >= 1 | D43 Skill Books Read stat increments
+end

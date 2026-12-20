@@ -1,0 +1,93 @@
+# D36 & D58 (fo4_found_differences.md, issues #37 & #59):
+# - D36 (#37): outside Hardcore, sleeping in a bed restores Health and limbs in full (F3NV_NewGame.OnPlayerSleepStop);
+#   inside Hardcore (F3NV_Hardcore == 1), sleep does NOT heal Health or limbs (F3NV_Hardcore.OnPlayerSleepStop).
+# - D58 (#59): Hardcore need rates per game hour are 12 H2O (Dehydration), 4.8 FOD (Hunger), and 2.4 SLP
+#   (SleepDeprivation). Waiting 3 game hours seated in DocMitchellChairREF (1055B8) raises them to ~36 / ~14.4 / ~7.2.
+case hardcore_sleep_no_full_heal
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+# Part 1: Non-Hardcore sleep heals Health and crippled legs in full.
+run cqf FNV_Hardcore "F3NV_Hardcore.SetHardcore" 0
+check until 10 GetGlobalValue F3NV_Hardcore == 0 | D36 control: Hardcore is OFF
+run player.setav health 980
+run player.restoreav health 1000
+run player.damageav health 500
+run player.damageav leftmobilitycondition 100
+wait 1
+check expect player.GetAV Health == 500 | D36 control: hurt to 500/1000 before non-Hardcore sleep
+check expect player.GetAV LeftMobilityCondition <= 0 | D36 control: left leg crippled before non-Hardcore sleep
+run player.moveto {FalloutNV.esm:116E2B} 0 -100 0
+wait 2
+ready 120
+run {FalloutNV.esm:116E2B}.setownership 7
+wait 1
+run {FalloutNV.esm:116E2B}.activate player
+check menu 10 SleepWaitMenu | D36 control: non-Hardcore sleep menu opens
+check invoke 10 SleepWaitMenu ModifyHours -24 | D36 control: clear hours
+check invoke 10 SleepWaitMenu ModifyHours 1 | D36 control: 1 hour sleep
+check call 10 SleepWaitMenu Accept | D36 control: start non-Hardcore sleep
+check closed 60 SleepWaitMenu | D36 control: non-Hardcore sleep ends
+wait 2
+check until 10 player.GetAV Health >= 990 | D36 non-Hardcore sleep heals Health in full
+check until 10 player.GetAV LeftMobilityCondition >= 99 | D36 non-Hardcore sleep mends crippled legs in full
+# Part 2: Hardcore sleep does NOT heal Health or crippled legs in full.
+run cqf FNV_Hardcore "F3NV_Hardcore.SetHardcore" 1
+check until 10 GetGlobalValue F3NV_Hardcore == 1 | D36 control: Hardcore is ON
+run player.damageav health 500
+run player.damageav leftmobilitycondition 100
+wait 1
+check expect player.GetAV Health <= 510 | D36 control: hurt to ~500/1000 before Hardcore sleep
+check expect player.GetAV LeftMobilityCondition <= 0 | D36 control: left leg crippled before Hardcore sleep
+run {FalloutNV.esm:116E2B}.activate player
+check menu 10 SleepWaitMenu | D36 control: Hardcore sleep menu opens
+check invoke 10 SleepWaitMenu ModifyHours -24 | D36 control: clear hours
+check invoke 10 SleepWaitMenu ModifyHours 1 | D36 control: 1 hour sleep
+check call 10 SleepWaitMenu Accept | D36 control: start Hardcore sleep
+check closed 60 SleepWaitMenu | D36 control: Hardcore sleep ends
+wait 2
+unmet expect player.GetAV Health < -9999 | diagnostic: D36 Health after 1 h Hardcore sleep (expected ~500)
+unmet expect player.GetAV LeftMobilityCondition < -9999 | diagnostic: D36 LeftMobilityCondition after 1 h Hardcore sleep (expected 0)
+check expect player.GetAV Health <= 550 | D36 Hardcore sleep does NOT heal Health in full
+check expect player.GetAV LeftMobilityCondition <= 15 | D36 Hardcore sleep does NOT mend crippled legs in full
+run cqf FNV_Hardcore "F3NV_Hardcore.SetHardcore" 0
+end
+
+case hardcore_need_rates
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run set timescale to 30
+run cqf FNV_Hardcore "F3NV_Hardcore.SetHardcore" 1
+check until 10 GetGlobalValue F3NV_Hardcore == 1 | D58 control: Hardcore is ON
+run player.setav TES4Dehydration 0
+run player.setav TES4Hunger 0
+run player.setav TES4SleepDeprivation 0
+wait 1
+check expect player.GetAV TES4Dehydration <= 1 | D58 control: H2O starts at 0
+check expect player.GetAV TES4Hunger <= 1 | D58 control: FOD starts at 0
+check expect player.GetAV TES4SleepDeprivation <= 1 | D58 control: SLP starts at 0
+run player.moveto {FalloutNV.esm:1055B8}
+wait 2
+ready 120
+activate {FalloutNV.esm:1055B8}
+check until 10 player.GetSitting == 3 | D58 control: seated in Doc Mitchell's chair to wait
+press t
+check menu 10 SleepWaitMenu | D58 control: wait menu opens
+check invoke 10 SleepWaitMenu ModifyHours -24 | D58 control: clear wait hours
+check invoke 10 SleepWaitMenu ModifyHours 3 | D58 control: wait 3 game hours
+check call 10 SleepWaitMenu Accept | D58 control: start 3-hour wait
+check closed 120 SleepWaitMenu | D58 control: 3-hour wait ends
+wait 2
+unmet expect player.GetAV TES4Dehydration < -9999 | diagnostic: D58 H2O after 3 game hours (expected ~36 at 12/h)
+unmet expect player.GetAV TES4Hunger < -9999 | diagnostic: D58 FOD after 3 game hours (expected ~14.4 at 4.8/h)
+unmet expect player.GetAV TES4SleepDeprivation < -9999 | diagnostic: D58 SLP after 3 game hours (expected ~7.2 at 2.4/h)
+check until 15 player.GetAV TES4Dehydration >= 28 | D58 H2O rose at ~12/h over 3 game hours (lower bound)
+check expect player.GetAV TES4Dehydration <= 46 | D58 H2O rose at ~12/h over 3 game hours (upper bound)
+check expect player.GetAV TES4Hunger >= 10 | D58 FOD rose at ~4.8/h over 3 game hours (lower bound)
+check expect player.GetAV TES4Hunger <= 20 | D58 FOD rose at ~4.8/h over 3 game hours (upper bound)
+check expect player.GetAV TES4SleepDeprivation >= 4 | D58 SLP rose at ~2.4/h over 3 game hours (lower bound)
+check expect player.GetAV TES4SleepDeprivation <= 12 | D58 SLP rose at ~2.4/h over 3 game hours (upper bound)
+run cqf FNV_Hardcore "F3NV_Hardcore.SetHardcore" 0
+end

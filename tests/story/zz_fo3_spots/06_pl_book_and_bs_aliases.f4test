@@ -1,0 +1,45 @@
+# Issues #84 (D92 Point Lookout DLC04FF02), #180 (Broken Steel MS11 Speaker/Listener aliases), and #214 (ECC step-back control).
+# - #84: activating DLC04FF02DunwichObeliskREF (PointLookout.esm 01010AAD) with The Krivbeknih (01002F46) runs
+#   DLC04FF02DunwichSCRIPT (0100FC2D) and removes the book from the player's inventory.
+# - #180: BrokenSteel.esm overrides FNV_MS11; verify a game-owned MS11 conversation line (MS11SimmsMurderedSay
+#   triggered by LucasSimmsScript OnHit MisterBurkeRef -> ColinMoriartyRef.say MS11SimmsMurderedSay -> INFO 0009BA42
+#   / 0009BA43 / 0009BA44) actually plays via Speaker/Listener aliases with BrokenSteel loaded.
+# - #214: control when Equipment Condition Classic is NOT installed: FNV_Condition runs normally.
+case pl_krivbeknih_removal
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+detection off
+run player.additem {PointLookout.esm:01002F46} 1
+check until 10 player.GetItemCount {PointLookout.esm:01002F46} == 1 | D92 control: player carries The Krivbeknih
+run player.moveto {PointLookout.esm:01010AAD}
+wait 2
+ready 120
+run {PointLookout.esm:01010AAD}.activate player
+answer 20 Press the Krivbeknih to the Obelisk's surface.
+check until 20 player.GetItemCount {PointLookout.esm:01002F46} == 0 | D92 Point Lookout's DLC04FF02 Dunwich Obelisk removes The Krivbeknih
+check errors 5 FALLOUT3_DLC04FF02DunwichSCRIPT | D92 no Papyrus error in DLC04FF02DunwichSCRIPT
+end
+
+case bs_ms11_conversation_aliases
+load f3nvtest_cg04_exit_male
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+settle 60
+unless GetQuestRunning FNV_MS11 == 1 | run startquest FNV_MS11
+check until 10 GetQuestRunning FNV_MS11 == 1 | issue 180 control: Broken Steel's MS11 override is running
+run coc FNV_MegatonMoriartysSaloon
+wait 2
+ready 120
+run {Fallout3.esm:003B46}.moveto {Fallout3.esm:003B3C} 0 120 0
+run {Fallout3.esm:014F77}.moveto {Fallout3.esm:003B3C} 60 120 0
+run {Fallout3.esm:014F77}.additem {Fallout3.esm:00434F} 1
+run {Fallout3.esm:014F77}.additem {Fallout3.esm:004241} 50
+run {Fallout3.esm:014F77}.equipitem {Fallout3.esm:00434F}
+wait 2
+run {Fallout3.esm:014F77}.startcombat {Fallout3.esm:003B46}
+check until 30 {Fallout3.esm:003B46}.GetDead == 1 | issue 180 control: Burke hits Lucas, triggering LucasSimmsScript OnHit MisterBurkeRef
+check hear 30 Colin Moriarty 0009BA42,0009BA44 | issue 180 MS11 conversation line plays through Speaker/Listener aliases with BrokenSteel loaded
+check errors 3 | issue 180 no Papyrus error on MS11 conversation line
+# issue 214 control (ECC absent): FNV_Condition stays active when EquipmentConditionClassic is not loaded.
+check expect GetQuestRunning FNV_Condition == 1 | issue 214 control: FNV_Condition runs normally without ECC installed
+end

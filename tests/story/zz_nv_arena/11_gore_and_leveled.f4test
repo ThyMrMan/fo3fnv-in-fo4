@@ -1,0 +1,69 @@
+# D10, D11, D33, D46 (fo4_found_differences.md, issues #14, #15, #34, #47):
+# - D10 (#14): FNV own-rig creatures (Gecko 10CD73, Nightstalker 1365A1) killed with explosives for gore evidence.
+# - D46 (#47): Brotherhood Paladin (VHDPaladinREF 14851F) level & Health at player level 15.
+# - D33 (#34): Easy (XLCM 0: V03EntranceFiendGun2 0F26F1) vs Boss (XLCM 3: ExterminationBotREF04 0E8B2F) level difference,
+#   plus 72 h cell respawn setting check.
+case nv_creature_and_human_gore
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+detection off
+run {FalloutNV.esm:14112F}.enable
+run {FalloutNV.esm:14112F}.moveto player 0 120 0
+run {FalloutNV.esm:1365A7}.enable
+run {FalloutNV.esm:1365A7}.moveto player 60 120 0
+wait 2
+run {FalloutNV.esm:14112F}.setav health 30
+run {FalloutNV.esm:1365A7}.setav health 30
+run {FalloutNV.esm:14112F}.placeatme {Fallout4.esm:23EC90} 2
+run {FalloutNV.esm:1365A7}.placeatme {Fallout4.esm:23EC90} 2
+check until 10 {FalloutNV.esm:14112F}.GetDead == 1 | D10 control: FNV Fire Gecko killed by blast
+check until 10 {FalloutNV.esm:1365A7}.GetDead == 1 | D10 control: FNV Nightstalker killed by blast
+look {FalloutNV.esm:14112F}
+wait 1
+shot nv_creature_gore
+# D11 (#15): human target explosive kill diagnostic + visual evidence.
+run {FalloutNV.esm:104C80}.moveto player 0 120 0
+wait 2
+run {FalloutNV.esm:104C80}.setav health 30
+run {FalloutNV.esm:104C80}.placeatme {Fallout4.esm:23EC90} 2
+check until 10 {FalloutNV.esm:104C80}.GetDead == 1 | D11 control: human target killed by blast
+unmet expect {FalloutNV.esm:104C80}.IsLimbGone 0 < -9999 | diagnostic: D11 torso/limb gone check (0)
+unmet expect {FalloutNV.esm:104C80}.IsLimbGone 1 < -9999 | diagnostic: D11 head gone check (1)
+look {FalloutNV.esm:104C80}
+wait 1
+shot nv_human_gore
+end
+
+case nv_leveled_spawns_and_paladin
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.setlevel 15
+check until 10 player.GetLevel == 15 | D46 & D33 control: player level 15
+# D46 (#47): PC Level Mult heavy trooper (McCarranHsuGuard01REF 179B12, CalcMin 15) at player level 15.
+run coc QASmoke
+wait 2
+ready 120
+detection off
+run {FalloutNV.esm:179B12}.moveto player 0 200 0
+run {FalloutNV.esm:179B12}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+wait 3
+unmet expect {FalloutNV.esm:179B12}.GetLevel < -9999 | diagnostic: D46 PC-mult heavy trooper level at player level 15
+unmet expect {FalloutNV.esm:179B12}.GetAV Health < -9999 | diagnostic: D46 PC-mult heavy trooper Health at player level 15
+check expect {FalloutNV.esm:179B12}.GetLevel == 15 | D46 control: PC-mult heavy trooper is level 15
+check expect {FalloutNV.esm:179B12}.GetAV Health >= 180 | D46 PC-mult NPC at level 15 has leveled FNV Health (not level-1 health)
+# D33 (#34): Easy (0F26F1, XLCM 0) vs Boss (0E8B2F, XLCM 3) at player level 15 + 72 h respawn GMST.
+check expect getgs iHoursToRespawnCell == 72 | D33 cell respawn is 72 h (FO4 168 h)
+run {FalloutNV.esm:0F26F1}.moveto player 0 300 0
+run {FalloutNV.esm:0E8B2F}.moveto player 0 400 0
+wait 3
+unmet expect {FalloutNV.esm:0F26F1}.GetLevel < -9999 | diagnostic: D33 Easy spawn (XLCM 0) level at player level 15
+unmet expect {FalloutNV.esm:0E8B2F}.GetLevel < -9999 | diagnostic: D33 Boss spawn (XLCM 3) level at player level 15
+check expect {FalloutNV.esm:0E8B2F}.GetLevel >= 12 | D33 Boss spawn (XLCM 3) scales up at player level 15
+end

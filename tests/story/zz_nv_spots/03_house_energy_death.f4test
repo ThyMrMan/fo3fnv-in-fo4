@@ -1,0 +1,45 @@
+# Issues #84 (D92 Mr. House laser & plasma deaths), #180 (Old World Blues Generic override aliases), and #214 (ECC
+# step-back control for FNV).
+# - #84: LaserDisintegrationEffectScript (0BDA2E, spell 0BDA30) and PlasmaGooificationEffectScript (0C7691, spell
+#   092C48) both check `if getisid nvcrmrhouse == 0` so killing Mr. House (NVCRMrHouse01REF 14B095, base 1376D0) with
+#   laser or plasma criticals does NOT turn him into an ash/goo pile (IsInCriticalStage stays 0).
+# - #214: control when Equipment Condition Classic is not installed: FNV_Condition runs normally.
+case house_laser_death
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {FalloutNV.esm:14B095}
+wait 3
+ready 120
+check expect {FalloutNV.esm:14B095}.GetDead == 0 | D92 laser control: Mr. House is alive
+run {FalloutNV.esm:14B095}.cf "Actor.SetGhost" false
+run {FalloutNV.esm:14B095}.kill player
+check until 10 {FalloutNV.esm:14B095}.GetDead == 1 | D92 laser control: Mr. House is dead
+run player.cast {FalloutNV.esm:0BDA30} {FalloutNV.esm:14B095} Instant
+wait 3
+check expect {FalloutNV.esm:14B095}.IsInCriticalStage 2 == 0 | D92 Mr. House is NOT disintegrated (stage 2)
+check errors 3 FALLOUTNV_LaserDisintegrationEffectScript | D92 no Papyrus error in LaserDisintegrationEffectScript
+end
+
+case house_plasma_death
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {FalloutNV.esm:14B095}
+wait 3
+ready 120
+check expect {FalloutNV.esm:14B095}.GetDead == 0 | D92 plasma control: Mr. House is alive
+run {FalloutNV.esm:14B095}.cf "Actor.SetGhost" false
+run {FalloutNV.esm:14B095}.kill player
+check until 10 {FalloutNV.esm:14B095}.GetDead == 1 | D92 plasma control: Mr. House is dead
+run player.cast {FalloutNV.esm:092C48} {FalloutNV.esm:14B095} Instant
+wait 3
+check expect {FalloutNV.esm:14B095}.IsInCriticalStage 4 == 0 | D92 Mr. House is NOT gooified (stage 4)
+check errors 3 FALLOUTNV_PlasmaGooificationEffectScript | D92 no Papyrus error in PlasmaGooificationEffectScript
+# issue 214 control (ECC absent): FNV_Condition runs normally without ECC installed.
+check expect GetQuestRunning FNV_Condition == 1 | issue 214 control: FNV_Condition runs normally without ECC installed
+end

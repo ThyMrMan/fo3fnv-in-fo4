@@ -55,4 +55,21 @@ run {Fallout3.esm:0001B52C}.cf "FALLOUT3_ColonelAutumnScript.TES4_SayToDone_mq09
 wait 1
 run player.restoreav health 1000
 check expect player.GetAV Health == 1 | D36 Autumn's Player.SetAV Health 1 leaves 1, not 21
+# D75 (issue #74): an essential person downed in a fight gets up after FO3's fEssentialDeathTime 10 s, not FO4's 20 s.
+run player.setav health 10000
+run player.restoreav health 10000
+run player.moveto {Fallout3.esm:02D2BC}
+wait 2
+ready 120
+run setessential {Fallout3.esm:02D3C0} 1
+run {Fallout3.esm:02D2BC}.startcombat player
+wait 2
+run {Fallout3.esm:02D2BC}.damageav health 10000
+check until 5 {Fallout3.esm:02D2BC}.IsBleedingOut == 1 | D75 control: essential Moira at 0 Health goes down
+wait 5
+check expect {Fallout3.esm:02D2BC}.IsBleedingOut == 1 | D75 still down after 5 s
+check until 10 {Fallout3.esm:02D2BC}.IsBleedingOut == 0 | D75 up at FO3's fEssentialDeathTime 10 s, not FO4's 20 in a fight
+run {Fallout3.esm:02D2BC}.stopcombat
+run setessential {Fallout3.esm:02D3C0} 0
+run {Fallout3.esm:02D2BC}.resethealth
 end

@@ -1,0 +1,125 @@
+# D13 & D28 (fo4_found_differences.md, issues #17 & #29):
+# - D13 (#17): crippled legs slow the player (0 vs 1 vs 2 crippled legs, measured by walking forward 2 s on flat ground).
+# - D28 (#29): armor weight (Light / Medium / Heavy) and drawn big gun speed; fall damage; melee damage at Strength 1 vs 10.
+case crippled_leg_and_armor_speed
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+detection off
+run player.unequipall
+run player.restoreav leftmobilitycondition 100
+run player.restoreav rightmobilitycondition 100
+wait 1
+unmet expect player.GetAV SpeedMult < -9999 | diagnostic: D28 SpeedMult naked, intact legs
+# Baseline walk forward 2 s from fixed origin in QASmoke (heading 0 = +Y)
+run player.setpos x 0
+run player.setpos y -400
+run player.setangle z 0
+wait 1
+press 2 w
+wait 1
+unmet expect player.GetPos y < -9999 | diagnostic: D13 Y position after 2 s walk with 0 crippled legs (start -400)
+check expect player.GetPos y > -100 | D13 control: player moved forward > 300 units with intact legs
+# One crippled leg
+run player.damageav leftmobilitycondition 100
+check until 5 player.GetAV LeftMobilityCondition <= 0 | D13 control: left leg crippled
+run player.setpos x 0
+run player.setpos y -400
+run player.setangle z 0
+wait 1
+press 2 w
+wait 1
+unmet expect player.GetPos y < -9999 | diagnostic: D13 Y position after 2 s walk with 1 crippled leg (start -400)
+# Both legs crippled
+run player.damageav rightmobilitycondition 100
+check until 5 player.GetAV RightMobilityCondition <= 0 | D13 control: both legs crippled
+run player.setpos x 0
+run player.setpos y -400
+run player.setangle z 0
+wait 1
+press 2 w
+wait 1
+unmet expect player.GetPos y < -9999 | diagnostic: D13 Y position after 2 s walk with 2 crippled legs (start -400)
+# Restore legs and measure armor weight + big gun SpeedMult (D28 #29)
+run player.restoreav leftmobilitycondition 100
+run player.restoreav rightmobilitycondition 100
+run player.additem {Fallout3.esm:020423} 1
+run player.additem {Fallout3.esm:0A6F76} 1
+run player.additem {Fallout3.esm:0A6F77} 1
+run player.additem {Fallout3.esm:00433F} 1
+run player.equipitem {Fallout3.esm:020423}
+wait 1
+unmet expect player.GetAV SpeedMult < -9999 | diagnostic: D28 SpeedMult in Leather Armor (Light)
+run player.equipitem {Fallout3.esm:0A6F76}
+wait 1
+unmet expect player.GetAV SpeedMult < -9999 | diagnostic: D28 SpeedMult in Talon Combat Armor (Medium)
+run player.equipitem {Fallout3.esm:0A6F77}
+wait 1
+unmet expect player.GetAV SpeedMult < -9999 | diagnostic: D28 SpeedMult in T-51b Power Armor (Heavy)
+run player.unequipall
+run player.equipitem {Fallout3.esm:00433F}
+wait 1
+run player.cf "Actor.DrawWeapon"
+wait 2
+unmet expect player.GetAV SpeedMult < -9999 | diagnostic: D28 SpeedMult with Minigun drawn (Big Gun)
+end
+
+# D28 (#29): fall damage from a drop + melee hit damage at Strength 1 vs Strength 10.
+case fall_and_melee_damage
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+run coc QASmoke
+wait 2
+ready 120
+detection off
+# Fall test: set player Health 1000, drop 1100 units in QASmoke
+run player.setav health 980
+run player.restoreav health 1000
+check expect player.GetAV Health == 1000 | D28 fall control: Health starts at 1000
+unmet expect player.GetPos z < -9999 | diagnostic: D28 QASmoke ground Z before fall
+run player.setpos x 0
+run player.setpos y 0
+run player.setpos z 1200
+wait 4
+unmet expect player.GetAV Health < -9999 | diagnostic: D28 Health after fall from z=1200 (from 1000)
+check expect player.GetAV Health < 1000 | D28 a tall fall deals damage
+check expect player.GetAV Health > 0 | D28 player survives the fall
+# Melee damage at Strength 1 vs Strength 10 (Baseball Bat 00421C against hit-traced restrained 0-DR Lucas 003B46)
+run player.additem {Fallout3.esm:00421C} 1
+run player.equipitem {Fallout3.esm:00421C}
+run player.setav TES4MeleeWeapons 50
+run {Fallout3.esm:003B46}.moveto player 0 60 0
+run {Fallout3.esm:003B46}.unequipall
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.setav health 1000
+run {Fallout3.esm:003B46}.restoreav health 1000
+run player.forceav strength 1
+wait 1
+check swing 1 {Fallout3.esm:003B46} {Fallout3.esm:00421C} | D28 control: one Baseball Bat hit at Strength 1
+wait 1
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: D28 target Health after 1 hit at Strength 1 (from 1000)
+check expect {Fallout3.esm:003B46}.GetAV Health < 1000 | D28 Strength 1 melee hit deals damage
+run {Fallout3.esm:003B46}.restoreav health 1000
+run player.forceav strength 10
+wait 1
+check swing 1 {Fallout3.esm:003B46} {Fallout3.esm:00421C} | D28 control: one Baseball Bat hit at Strength 10
+wait 1
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: D28 target Health after 1 hit at Strength 10 (from 1000)
+check expect {Fallout3.esm:003B46}.GetAV Health < 980 | D28 Strength 10 melee hit deals stronger damage
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" false
+end

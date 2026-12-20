@@ -1,0 +1,46 @@
+# D2 (fo4_found_differences.md, issue #7): minor crimes and assaulting a victim whose allies are far away.
+# - Minor crime: stealing Moira's whiskey (04506D) in Craterside Supply while Moira (02D2BC) watches records a minor
+#   crime on Megaton's crime-tracking factions (TES4MinorCrimes >= 1, TES4MajorCrimes == 0).
+# - Distant allies: bringing Lucas Simms (003B46) alone to QASmoke (far from Stockholm 01942F and Megaton) and shooting
+#   him still turns his crime-tracking factions (MegatonResidentFaction 0043F7, MegatonCrimeFaction 04BB91) hostile.
+case crime_minor_witnessed
+load f3nvtest_cg04_exit_male
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+run player.moveto {Fallout3.esm:02D2BC} 0 80 0
+run {Fallout3.esm:04506D}.moveto player 0 30 0
+wait 2
+turn {Fallout3.esm:02D2BC} player
+check until 15 {Fallout3.esm:02D2BC}.GetDetected player == 1 | D2 minor control: Moira sees the player
+check expect {Fallout3.esm:02D2BC}.GetAV TES4MinorCrimes == 0 | D2 minor control: 0 minor crimes before theft
+run {Fallout3.esm:04506D}.activate player
+check until 10 player.GetItemCount {Fallout3.esm:032C75} >= 1 | D2 minor control: whiskey stolen in sight of Moira
+check until 15 {Fallout3.esm:02D2BC}.GetAV TES4MinorCrimes >= 1 | D2 witnessed theft records a minor crime
+check expect {Fallout3.esm:02D2BC}.GetAV TES4MajorCrimes == 0 | D2 witnessed theft is not a major crime
+end
+
+case crime_assault_distant_allies
+load f3nvtest_cg04_exit_male
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {Fallout3.esm:00434F} 1
+run player.additem {Fallout3.esm:004241} 50
+run player.equipitem {Fallout3.esm:00434F}
+run coc QASmoke
+wait 2
+ready 120
+run {Fallout3.esm:003B46}.moveto player 0 200 0
+wait 3
+check until 10 {Fallout3.esm:003B46}.IsInCombat == 0 | D2 distant control: Lucas Simms calm alone in QASmoke
+check expect GetPCEnemyofFaction {Fallout3.esm:0043F7} == 0 | D2 distant control: Megaton residents calm before assault
+check expect GetPCEnemyofFaction {Fallout3.esm:04BB91} == 0 | D2 distant control: MegatonCrimeFaction calm before assault
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:00434F} | D2 distant control: shoot isolated Lucas Simms
+check until 15 {Fallout3.esm:003B46}.IsInCombat == 1 | D2 isolated victim fights back
+check until 15 GetPCEnemyofFaction {Fallout3.esm:0043F7} == 1 | D2 assault turns MegatonResidentFaction hostile even with allies far away
+check until 15 GetPCEnemyofFaction {Fallout3.esm:04BB91} == 1 | D2 assault turns MegatonCrimeFaction hostile even with allies far away
+end

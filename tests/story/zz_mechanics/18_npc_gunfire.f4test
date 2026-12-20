@@ -36,7 +36,8 @@ run player.additem {Fallout3.esm:00004241} 50
 run player.equipitem {Fallout3.esm:0000434F}
 run player.moveto {Fallout3.esm:00003B46}
 wait 3
-run {Fallout3.esm:00003B46}.removeitem {Fallout3.esm:0000080B} 100
+run {Fallout3.esm:00003B46}.unequipall
+run {Fallout3.esm:00003B46}.removeallitems
 run {Fallout3.esm:00003B46}.additem {Fallout3.esm:0000434F} 1
 run {Fallout3.esm:00003B46}.additem {Fallout3.esm:00004241} 300
 run {Fallout3.esm:00003B46}.equipitem {Fallout3.esm:0000434F}
@@ -45,4 +46,33 @@ check until 10 {Fallout3.esm:00003B46}.GetEquipped {Fallout3.esm:0000434F} == 1 
 check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} | D7 one shot starts the fight
 check until 20 {Fallout3.esm:00003B46}.IsInCombat == 1 | D7 Lucas fights back
 check gunfire 20 {Fallout3.esm:00003B46} player | D7-D8 Lucas's shots and hits over 20 s, semi-automatic
+end
+
+# D8 (issue #12): compare a skilled (Small Guns 100) and an unskilled (Small Guns 0) gunner with the same 10mm pistol
+# over 20 s so the gunfire trace prints hits per shot for both.
+case npc_gunfire_skill
+load f3nvtest_cg04_exit_male
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {Fallout3.esm:0000434F} 1
+run player.additem {Fallout3.esm:00004241} 50
+run player.equipitem {Fallout3.esm:0000434F}
+run player.moveto {Fallout3.esm:00003B46}
+wait 3
+run {Fallout3.esm:00003B46}.unequipall
+run {Fallout3.esm:00003B46}.removeallitems
+run {Fallout3.esm:00003B46}.additem {Fallout3.esm:0000434F} 1
+run {Fallout3.esm:00003B46}.additem {Fallout3.esm:00004241} 600
+run {Fallout3.esm:00003B46}.equipitem {Fallout3.esm:0000434F}
+run {Fallout3.esm:00003B46}.setav TES4SmallGuns 0
+wait 2
+check until 10 {Fallout3.esm:00003B46}.GetEquipped {Fallout3.esm:0000434F} == 1 | D8 control: Lucas holds the 10mm pistol
+check until 10 {Fallout3.esm:00003B46}.GetAV TES4SmallGuns <= 10 | D8 control: unskilled gunner (Small Guns <= 10)
+check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} | D8 one shot starts the fight
+check until 20 {Fallout3.esm:00003B46}.IsInCombat == 1 | D8 Lucas fights back
+check gunfire 20 {Fallout3.esm:00003B46} player | D8 unskilled gunner shots and hits over 20 s (Small Guns ~5)
+run {Fallout3.esm:00003B46}.setav TES4SmallGuns 100
+check until 10 {Fallout3.esm:00003B46}.GetAV TES4SmallGuns >= 100 | D8 control: skilled gunner (Small Guns >= 100)
+check gunfire 20 {Fallout3.esm:00003B46} player | D8 skilled gunner shots and hits over 20 s (Small Guns ~105)
 end

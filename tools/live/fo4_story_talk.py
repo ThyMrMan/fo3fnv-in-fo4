@@ -66,7 +66,7 @@ DETECTED = re.compile(r'>> visual (-?\d+) sound (-?\d+)')
 #: The number a query prints right after `>>`.
 NUMBER = re.compile(r'>>\s*(-?\d+(?:\.\d+)?)')
 #: The number a query prints as `<words> Value <number>` instead (IsTrespassing: 'Is Trespassing Value 1.00').
-NAMED_VALUE = re.compile(r'\bValue\s+(-?\d+(?:\.\d+)?)\s*$', re.MULTILINE)
+NAMED_VALUE = re.compile(r'\bValue\s+(-?\d+(?:\.\d+)?)\s*$', re.MULTILINE | re.IGNORECASE)
 
 
 def console_value(said: str):

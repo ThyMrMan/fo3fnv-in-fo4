@@ -1,0 +1,54 @@
+# D19 & D21 (fo4_found_differences.md, issues #21 & #23):
+# - D19 (#21): sleeping in an owned bed gives only FO3's Well Rested perk (061822), not Fallout 4's WellRestedXPBonus
+#   (05C526), because F3NV_NewGame stops Fallout 4's PlayerSleepQuest (1C53CB).
+# - D21 (#23): picking an owned lock unseen costs -5 karma (F3NV.dll locks.cpp PickCrimeOf -> F3NV_Theft.Wronged ->
+#   F3NV_FalloutStandings).
+case fo3_well_rested_single
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect GetQuestRunning {Fallout4.esm:1C53CB} == 0 | D19 Fallout 4's PlayerSleepQuest is stopped so Well Rested cannot double-stack
+run player.moveto {Fallout3.esm:076762} 0 -100 0
+wait 2
+ready 120
+run {Fallout3.esm:076762}.setownership 7
+wait 1
+run {Fallout3.esm:076762}.activate player
+check menu 10 SleepWaitMenu | D19 control: owned bed opens SleepWaitMenu
+check invoke 10 SleepWaitMenu ModifyHours -24 | D19 control: reset sleep hours
+check invoke 10 SleepWaitMenu ModifyHours 1 | D19 control: set sleep to 1 hour
+check call 10 SleepWaitMenu Accept | D19 control: start 1 hour sleep
+check closed 60 SleepWaitMenu | D19 control: sleep finishes
+wait 2
+check expect player.HasPerk {Fallout4.esm:05C526} == 0 | D19 Fallout 4's duplicate WellRestedXPBonus is NOT applied
+check until 10 player.HasPerk {Fallout3.esm:061822} == 1 | D19 FO3's single WellRestedPerk is applied
+end
+
+# D21 (#23): picking an owned lock unseen (VendorLeoStahlDrugsREF 02010D, owned by Leo Stahl 000A6B) costs -5 karma
+# once F3NV_FalloutStandings.ChargeWronged drains F3NV_Theft.Wronged (as LockpickingMenu close / F3NV_ForceLock does).
+case fo3_owned_lock_karma
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {Fallout3.esm:02010D}
+wait 2
+ready 120
+run set TES4Karma to 0
+check until 10 GetGlobalValue TES4Karma == 0 | D21 control: karma starts at 0
+run cgf "F3NV_Locks.Caught" {Fallout3.esm:02010D}
+run cqf FNV_Standings "F3NV_FalloutStandings.ChargeWronged"
+check until 15 GetGlobalValue TES4Karma == -5 | D21 picking an owned lock unseen costs -5 karma in Fallout 3
+end

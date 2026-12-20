@@ -1,0 +1,42 @@
+# D37 (fo4_found_differences.md, issue #38): FO3/FNV fleeing rule (F3NV.dll flee.cpp).
+# - A low-confidence NPC (WalterRef 00003B59, Confidence 0 Cowardly) flees when attacked.
+# - A high-confidence NPC (MegatonSettlerMercCratersideREF 0001FF18, Confidence 4 Foolhardy) stays in combat and does not flee
+#   even when hurt.
+case fleeing_confidence
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {Fallout3.esm:00434F} 1
+run player.additem {Fallout3.esm:004241} 50
+run player.equipitem {Fallout3.esm:00434F}
+run player.moveto {Fallout3.esm:003B59}
+wait 2
+ready 120
+check expect {Fallout3.esm:003B59}.GetDead == 0 | D37 control: Walter is alive
+run {Fallout3.esm:003B59}.setav health 500
+run {Fallout3.esm:003B59}.restoreav health 500
+run {Fallout3.esm:003B59}.startcombat player
+wait 2
+run {Fallout3.esm:003B59}.damageav health 50
+check until 15 {Fallout3.esm:003B59}.IsFleeing == 1 | D37 low-confidence (Cowardly) NPC flees in combat
+run {Fallout3.esm:003B59}.stopcombat
+# High-confidence NPC (MegatonSettlerMercCratersideREF 0001FF18, Confidence 4 Foolhardy): stays fighting even when hurt.
+run player.moveto {Fallout3.esm:01FF18}
+wait 2
+ready 120
+check expect {Fallout3.esm:01FF18}.GetDead == 0 | D37 control: Craterside mercenary is alive
+run {Fallout3.esm:01FF18}.setav health 500
+run {Fallout3.esm:01FF18}.restoreav health 500
+run {Fallout3.esm:01FF18}.startcombat player
+check until 10 {Fallout3.esm:01FF18}.IsInCombat == 1 | D37 control: high-confidence mercenary enters combat
+run {Fallout3.esm:01FF18}.damageav health 400
+wait 5
+check expect {Fallout3.esm:01FF18}.IsInCombat == 1 | D37 high-confidence mercenary stays in combat when hurt
+check expect {Fallout3.esm:01FF18}.IsFleeing == 0 | D37 high-confidence (Foolhardy) NPC does not flee
+end

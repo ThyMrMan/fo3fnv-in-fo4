@@ -74,6 +74,20 @@ check until 10 IsPlayerListening 8.5 == 0 | D24 the Ultra-Luxe lounge stays in i
 run cgf "Game.TurnPlayerRadioOn" 1
 wait 2
 check until 10 IsPlayerRadioOn == 1 | control: the Pip-Boy radio is back on after the lounge's signal was lost
+check until 10 GetQuestRunning FNV_RadioRepconQuest == 1 | control: Repconn's local station program runs
+run coc FNV_RocketLabMid
+ready 120
+run cgf "Game.SetPlayerRadioFrequency" 5.0
+wait 2
+check until 10 GetPlayerRadioFrequency == 5 | control: tuned to Repconn's local station
+check until 20 IsPlayerListening 5 == 1 | D24 Repconn's local station is heard inside REPCONN Test Site (FNV_RocketLabMid)
+run cow FNV_WastelandNV -18 0
+ready 120
+wait 20
+check until 10 IsPlayerListening 5 == 0 | D24 Repconn's local station stays local, not heard in Goodsprings
+run cgf "Game.TurnPlayerRadioOn" 1
+wait 2
+check until 10 IsPlayerRadioOn == 1 | control: the Pip-Boy radio is back on after Repconn's signal was lost
 check until 10 GetQuestRunning FNV_NVDLC01RadioCasino == 1 | control: Dead Money's Sierra Madre broadcast program runs
 check until 10 GetQuestRunning FNV_NVDLC02RadioMessage == 1 | control: Honest Hearts' Jed radio program runs
 check until 10 GetQuestRunning FNV_NVDLC03RadioBroadcast == 1 | control: Old World Blues' broadcast program runs

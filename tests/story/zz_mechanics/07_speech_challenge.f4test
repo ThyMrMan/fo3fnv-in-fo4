@@ -67,6 +67,10 @@ run player.setav TES4Speech -2                         # something adds 2 (setav
 check until 10 player.GetAV TES4Speech <= 0 | D31 fail: Speech 0 or less
 run player.setav Experience 0
 check until 10 player.GetAV Experience < 1 | D31 fail: XP set to 0 before the talk
+run cqf FNV_Standings "F3NV_FalloutStandings.ModDisposition" {Fallout3.esm:00003B5D} 0
+wait 1
+check expect {Fallout3.esm:00003B5D}.GetAV TES4DispositionMod == 0 | D31 fail control: Jericho's disposition adjustment starts at 0
+unmet expect {Fallout3.esm:00003B5D}.GetAV TES4Disposition < -9999 | diagnostic: D31 Jericho's disposition before the lost challenge
 look {Fallout3.esm:00003B5D}
 check talk 30 {Fallout3.esm:00003B5D} | D31 fail: talk to Jericho
 look {Fallout3.esm:00003B5D}
@@ -74,6 +78,9 @@ check choose 20 What do you know about the Wasteland? || Know anything about the
 check choose 20 Did I miss something? What's your problem with me? | D31 fail: take the Speech challenge
 check heard 60 Jericho 00069B87,00067566,00069B84,0003848F | D31 fail: Speech 0 says a failure line
 check expect player.GetAV Experience < 1 | D31 fail: a lost challenge gives no XP
+check until 10 {Fallout3.esm:00003B5D}.GetAV TES4DispositionMod <= -5 | D31 fail: losing the Speech challenge lowers Jericho's disposition by at least 5 + 20 x (1 - chance)
+unmet expect {Fallout3.esm:00003B5D}.GetAV TES4DispositionMod < -9999 | diagnostic: D31 Jericho's disposition adjustment after the lost challenge
+unmet expect {Fallout3.esm:00003B5D}.GetAV TES4Disposition < -9999 | diagnostic: D31 Jericho's disposition after the lost challenge
 check choose 20 Never mind... | D86 fail: the menu the challenge was chosen from comes back
 check choose 20 What do you know about the Wasteland? || Know anything about the area outside Megaton? | D86 fail: after his answer the topic list comes back
 bye
