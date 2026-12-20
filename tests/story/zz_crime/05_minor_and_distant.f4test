@@ -13,6 +13,7 @@ wait 2
 ready 120
 run player.moveto {Fallout3.esm:02D2BC} 0 80 0
 run {Fallout3.esm:04506D}.moveto player 0 30 0
+run {Fallout3.esm:04506D}.setownership {Fallout3.esm:000043F7}
 wait 2
 turn {Fallout3.esm:02D2BC} player
 check until 15 {Fallout3.esm:02D2BC}.GetDetected player == 1 | D2 minor control: Moira sees the player

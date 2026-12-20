@@ -87,13 +87,11 @@ run coc QASmoke
 wait 2
 ready 120
 detection off
-# Fall test: set player Health 1000, drop 1100 units in QASmoke
+# Fall test: set player Health 1000, drop 1200 units straight onto QASmoke's floor (stay at coc spawn X/Y, not void 0,0)
 run player.setav health 980
 run player.restoreav health 1000
 check expect player.GetAV Health == 1000 | D28 fall control: Health starts at 1000
 unmet expect player.GetPos z < -9999 | diagnostic: D28 QASmoke ground Z before fall
-run player.setpos x 0
-run player.setpos y 0
 run player.setpos z 1200
 wait 4
 unmet expect player.GetAV Health < -9999 | diagnostic: D28 Health after fall from z=1200 (from 1000)
@@ -120,6 +118,6 @@ wait 1
 check swing 1 {Fallout3.esm:003B46} {Fallout3.esm:00421C} | D28 control: one Baseball Bat hit at Strength 10
 wait 1
 unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: D28 target Health after 1 hit at Strength 10 (from 1000)
-check expect {Fallout3.esm:003B46}.GetAV Health < 980 | D28 Strength 10 melee hit deals stronger damage
+check expect {Fallout3.esm:003B46}.GetAV Health < 991 | D28 Strength 10 melee hit deals stronger damage (~10.6 vs ~6.5 at Str 1)
 run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" false
 end

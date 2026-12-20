@@ -1,0 +1,45 @@
+# D56 (fo4_found_differences.md, issue #57 — FNV half): someone between two scheduled packages keeps the last one.
+# GunRunnerGunsmithCM2 (ACHR 0F6114, NPC_ 0F6113) has four timed, unconditioned packages with a 7-hour gap (17:00-23:59):
+#   GunRunnerSmithSandbox13x4 (0F6101): 13:00, 240 min (13:00-17:00);
+#   GunRunnerSmithSleepPackage0x8 (0F6215): 0:00, 480 min (0:00-8:00).
+# Sleeping in Doc Mitchell's bed (116E2B) exercises SleepWaitExit (Wait catch-up + PickFallbackOrKeep) across the 17:00
+# gap and confirms 0F6101 stays active at 18:30 before transitioning to 0F6215 at 2:30.
+case nv_between_packages
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {FalloutNV.esm:116E2B} 0 -100 0
+wait 2
+ready 120
+run {FalloutNV.esm:116E2B}.setownership 7
+run set gamehour to 13.5
+wait 1
+run {FalloutNV.esm:116E2B}.activate player
+check menu 10 SleepWaitMenu | D56 FNV control: sleep menu opens at 13:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D56 FNV control: hours cleared at 13:30
+check invoke 10 SleepWaitMenu ModifyHours 1 | D56 FNV control: 1 h to 14:30
+check call 10 SleepWaitMenu Accept | D56 FNV control: wait to 14:30 starts
+check closed 120 SleepWaitMenu | D56 FNV control: wait to 14:30 ends
+check expect GetGlobalValue GameHour >= 14.4 | D56 FNV control: reached 14:30
+check expect GetGlobalValue GameHour < 14.6 | D56 FNV control: stopped at 14:30
+check expect {FalloutNV.esm:0F6114}.GetIsCurrentPackage {FalloutNV.esm:0F6101} == 1 | D56 FNV control: 14:30 Gun Runner smith runs afternoon sandbox (0F6101)
+run {FalloutNV.esm:116E2B}.activate player
+check menu 10 SleepWaitMenu | D56 FNV control: sleep menu opens at 14:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D56 FNV control: hours cleared at 14:30
+check invoke 10 SleepWaitMenu ModifyHours 4 | D56 FNV control: 4 h to 18:30 (gap)
+check call 10 SleepWaitMenu Accept | D56 FNV control: wait to 18:30 starts
+check closed 120 SleepWaitMenu | D56 FNV control: wait to 18:30 ends
+check expect GetGlobalValue GameHour >= 18.4 | D56 FNV control: reached 18:30
+check expect GetGlobalValue GameHour < 18.6 | D56 FNV control: stopped at 18:30
+check expect {FalloutNV.esm:0F6114}.GetIsCurrentPackage {FalloutNV.esm:0F6101} == 1 | D56 FNV 18:30 gap: Gun Runner smith keeps afternoon sandbox (0F6101)
+run {FalloutNV.esm:116E2B}.activate player
+check menu 10 SleepWaitMenu | D56 FNV control: sleep menu opens at 18:30
+check invoke 10 SleepWaitMenu ModifyHours -24 | D56 FNV control: hours cleared at 18:30
+check invoke 10 SleepWaitMenu ModifyHours 8 | D56 FNV control: 8 h to 2:30
+check call 10 SleepWaitMenu Accept | D56 FNV control: wait to 2:30 starts
+check closed 120 SleepWaitMenu | D56 FNV control: wait to 2:30 ends
+check expect GetGlobalValue GameHour >= 2.4 | D56 FNV control: reached 2:30
+check expect GetGlobalValue GameHour < 2.6 | D56 FNV control: stopped at 2:30
+check expect {FalloutNV.esm:0F6114}.GetIsCurrentPackage {FalloutNV.esm:0F6215} == 1 | D56 FNV control: 2:30 Gun Runner smith transitions to sleep (0F6215)
+end

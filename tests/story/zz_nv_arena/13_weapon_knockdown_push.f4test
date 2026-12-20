@@ -19,21 +19,16 @@ unmet expect {FalloutNV.esm:104C80}.GetDistance player < -9999 | diagnostic: D53
 check expect {FalloutNV.esm:104C80}.GetDistance player >= 200 | D53 scripted PushActorAway throws target at FNV's scaled force
 # Wait for Easy Pete to get back up before weapon enchantment knockdown test.
 check until 20 {FalloutNV.esm:104C80}.GetKnockStateEnum == 0 | D53 control: target back on his feet
-# Part 2: Easy Pete (104C80) armed with Legate's Blade of the East (13E4DE, EITM 143FB6 knockdown) hits restrained
-# high-HP Chet (104C79): weapon enchantment knocks Chet down (GetKnockStateEnum > 0).
-run {FalloutNV.esm:104C80}.unequipall
-run {FalloutNV.esm:104C80}.removeallitems
-run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:13E4DE} 1
-run {FalloutNV.esm:104C80}.equipitem {FalloutNV.esm:13E4DE}
-run {FalloutNV.esm:104C79}.moveto player 0 100 0
+# Part 2: Player armed with Legate's Blade of the East (13E4DE, EITM 143FB6 knockdown) hits restrained high-HP
+# Chet (104C79): weapon enchantment knocks Chet down (GetKnockStateEnum > 0).
+run player.additem {FalloutNV.esm:13E4DE} 1
+run player.equipitem {FalloutNV.esm:13E4DE}
+run {FalloutNV.esm:104C79}.moveto player 0 60 0
 run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" true
 run {FalloutNV.esm:104C79}.setav health 2000
 run {FalloutNV.esm:104C79}.restoreav health 2000
-run {FalloutNV.esm:104C80}.moveto {FalloutNV.esm:104C79} 0 -80 0
 wait 2
-detection on
-run {FalloutNV.esm:104C80}.startcombat {FalloutNV.esm:104C79}
-check until 20 {FalloutNV.esm:104C79}.GetKnockStateEnum > 0 | D53 Blade of the East weapon enchantment knocks target down
-run {FalloutNV.esm:104C80}.stopcombat
+check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:13E4DE} | D53 control: Blade of the East hits Chet
+check until 10 {FalloutNV.esm:104C79}.GetKnockStateEnum > 0 | D53 Blade of the East weapon enchantment knocks target down
 run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" false
 end
