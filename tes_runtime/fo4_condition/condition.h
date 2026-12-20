@@ -122,9 +122,15 @@ void RegisterVats(VirtualMachine *vm);
 
 // ---- A talk cuts the NPC's passing hello (hello.cpp; docs/fork/fo4_pipeline.md#hello-cut) ----
 
-// Let the player's activation talk to an NPC saying a passing hello, through g_branchTrampoline (set up); false when
-// not.
+// Let the player's activation talk to an NPC saying a passing hello and suppress passing greetings while the player
+// sneaks, through g_branchTrampoline (set up); false when not both.
 bool HookHello();
+
+// ---- FO3/FNV visual sneak light & skill term (detection.cpp; issues #58 & #70) ----
+
+// Scale FO4's renderer light into FO3/FNV's 0..100 range and apply FNV's unconditional -0.5 * S visual sneak
+// deduction for converted actors (0x6C8770 callers), through g_branchTrampoline (set up); false when not all hooked.
+bool HookDetection();
 
 // ---- Converted plugins (converted.cpp) ----
 
@@ -254,8 +260,12 @@ bool HookHitBarks();
 // ---- Offscreen schedule catch-up on Wait exit (wait_travel.cpp; issue #45) ----
 
 // Move offscreen scheduled converted actors to their active package location on SleepWaitExit (0xD54D81 -> 0xDAA1A0),
-// through g_branchTrampoline (set up); false when not.
+// and keep their scheduled package across gaps and dynamic-package interruptions (0xC57AAE, 0xCF494F, 0xCEF8BC),
+// through g_branchTrampoline (set up); false when not all hooked.
 bool HookWaitTravel();
+
+// Clear tracked last-scheduled packages on a save load or new game.
+void ResetWaitPackages();
 
 // ---- PipboyStatsMenu::UpdateData save-load null guard (pipboy.cpp; issue #228) ----
 

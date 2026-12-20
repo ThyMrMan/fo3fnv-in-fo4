@@ -1,18 +1,27 @@
-// F3NV: offscreen scheduled actor catch-up on Sleep/Wait exit (issue #45, D44).
+// F3NV: offscreen scheduled actor catch-up on Sleep/Wait exit (issue #45, D44) and keeping the last scheduled package
+// across schedule gaps and dynamic-package interruptions (issue #57, D56).
 //
 // Fallout4.exe 1.11.240. During Wait (0xD5D4F0), low-process actors tick once per game hour, and SleepWaitExit
 // (0xD54D60) calls ProcessLists package evaluation (0xDAA1A0 at 0xD54D81) and high-process update (0xDA8620 at
 // 0xD54D8D) without calling Actor::MoveToPackageLocation (0xC729E0) for offscreen actors. FO3/FNV teleports offscreen
 // actors to their scheduled Eat/Sleep/Travel package location when Wait ends. Hooking 0xD54D81 snapshots offscreen
 // converted actors (middleHigh/middleLow/low lists, no loaded 3D, not in the player's cell, alive, enabled, not in
-// combat, not a teammate) whose active package has a schedule (PACK_SCHED_DATA.duration > 0) and calls 0xC729E0(actor,
-// 0, nullptr) after 0xDAA1A0 finishes and before 0xDA8620 runs.
+// combat, not a teammate) whose active package has a schedule (PACK_SCHED_DATA.duration > 0) and is currently valid,
+// and calls 0xC729E0(actor, 0, nullptr) after 0xDAA1A0 finishes and before 0xDA8620 runs.
+//
+// In FO3/FNV (packagelist.cpp:158), an actor whose package list has no valid entry keeps its running package. In FO4,
+// Actor::FindBestPackage (0xC57A20) queries the Default Package List (0x65DBD0 at 0xC57AAE) before keeping
+// currentPackage, and temporary dynamic FFxxxxxx packages (dialogue/trespass/flee) or 0xCEF8BC's ClearActorPackage
+// replace currentPackage so DPLT's GetIsCurrentPackage==0 fallback overwrites the scheduled package. Hooking 0xC57AAE
+// returns the actor's running or last-picked scheduled package before DPLT runs.
 #include "condition.h"
 
 #include "f4se/GameForms.h"
 #include "f4se/GameReferences.h"
 #include "f4se_common/BranchTrampoline.h"
 
+#include <mutex>
+#include <unordered_map>
 #include <vector>
 #include <windows.h>
 
@@ -22,14 +31,29 @@ namespace {
 
 using WaitEvalFn = void (*)(void *);
 using MoveToPkgFn = void (*)(Actor *, UInt8, void *);
+using ClearPkgFn = void (*)(void *, Actor *);
+using SetPkgFn = void (*)(void *, TESForm *, Actor *);
+using PickDpltFn = TESForm *(*)(void *, Actor *, void *);
+using PkgValidFn = UInt32 (*)(void *, Actor *);
 using ActorTestFn = bool (*)(void *, UInt32, Actor *);
 using IsDeadFn = bool (*)(Actor *, bool);
 using Get3DFn = void *(*)(TESObjectREFR *);
 
 RelocAddr<WaitEvalFn> EvaluateWaitPackages(0xDAA1A0);
 RelocAddr<MoveToPkgFn> MoveToPackageLocation(0xC729E0);
+RelocAddr<ClearPkgFn> ClearActorPackage(0xCE9C00);
+RelocAddr<SetPkgFn> SetCurrentPackage(0xCF1650);
+RelocAddr<PickDpltFn> PickDefaultPackageList(0x65DBD0);
+RelocAddr<PkgValidFn> IsPackageValid(0x75E770);
 RelocAddr<ActorTestFn> IsActorInCombat(0x1107A60);
 RelocAddr<uintptr_t> WAIT_EVAL_CALL(0xD54D81);
+RelocAddr<uintptr_t> MOVE_CLEAR_PKG_CALL(0xCEF8BC);
+RelocAddr<uintptr_t> PICK_DPLT_CALL(0xC57AAE);
+RelocAddr<uintptr_t> PICK_SET_PKG_CALL(0xCF494F);
+
+std::mutex g_pkgLock;
+std::unordered_map<UInt32, UInt32> g_lastScheduled;
+thread_local TESForm *t_dpltResult = nullptr;
 
 // ProcessLists actor handle arrays at +0xA0 (high), +0xA8 (midHigh), +0xB0 (midLow), +0xB8 (low).
 // Each entry points to { UInt32 *data; UInt32 cap; UInt32 pad; UInt32 count; } (count at +0x10).
@@ -64,7 +88,59 @@ bool ShouldCatchUp(Actor *actor, PlayerCharacter *player) {
     if (!proc) return false;
     auto *pkg = *reinterpret_cast<UInt8 **>(proc + PROCESS_PACKAGE);
     if (!pkg) return false;
-    return *reinterpret_cast<SInt32 *>(pkg + PACKAGE_DURATION) > 0;
+    // Skip expired packages kept between scheduled slots (D56 / #57): calling MoveToPackageLocation(actor, 0, nullptr)
+    // on an interior actor whose kept package is outside its PSDT window invokes 0xCEF150 -> 0xCE9C00, clearing
+    // currentPackage to NULL so the fallback DPLT package overwrites it.
+    return *reinterpret_cast<SInt32 *>(pkg + PACKAGE_DURATION) > 0 && IsPackageValid(pkg, actor) != 0;
+}
+
+bool IsScheduledStatic(TESForm *pkg) {
+    return pkg && (pkg->formID >> 24) != 0xFF &&
+           *reinterpret_cast<SInt32 *>(reinterpret_cast<UInt8 *>(pkg) + PACKAGE_DURATION) > 0;
+}
+
+void PreservePackageAfterMove(void *actorPkg, Actor *actor) {
+    if (actor && ConvertedActor(actor)) {
+        auto *pkg = *reinterpret_cast<TESForm **>(static_cast<UInt8 *>(actorPkg) + 8);
+        if (IsScheduledStatic(pkg)) return;
+    }
+    ClearActorPackage(actorPkg, actor);
+}
+
+TESForm *PickFallbackOrKeep(void *npcBase, Actor *actor, void *dplt) {
+    t_dpltResult = nullptr;
+    if (actor && ConvertedActor(actor)) {
+        auto *proc = *reinterpret_cast<UInt8 **>(reinterpret_cast<UInt8 *>(actor) + ACTOR_PROCESS);
+        auto *cur = proc ? *reinterpret_cast<TESForm **>(proc + PROCESS_PACKAGE) : nullptr;
+        if (IsScheduledStatic(cur)) return cur;
+        UInt32 savedId = 0;
+        {
+            std::lock_guard<std::mutex> hold(g_pkgLock);
+            auto it = g_lastScheduled.find(actor->formID);
+            if (it != g_lastScheduled.end()) savedId = it->second;
+        }
+        if (savedId) {
+            TESForm *saved = LookupFormByID(savedId);
+            if (saved && saved->formType == kFormType_PACK && IsScheduledStatic(saved)) return saved;
+        }
+    }
+    TESForm *res = PickDefaultPackageList(npcBase, actor, dplt);
+    t_dpltResult = res;
+    return res;
+}
+
+void TrackPickedPackage(void *proc, TESForm *newPkg, Actor *actor) {
+    SetCurrentPackage(proc, newPkg, actor);
+    TESForm *dplt = t_dpltResult;
+    t_dpltResult = nullptr;
+    if (!actor || !ConvertedActor(actor)) return;
+    if (newPkg && (newPkg->formID >> 24) != 0xFF) {
+        std::lock_guard<std::mutex> hold(g_pkgLock);
+        if (IsScheduledStatic(newPkg))
+            g_lastScheduled[actor->formID] = newPkg->formID;
+        else if (newPkg != dplt)
+            g_lastScheduled.erase(actor->formID);
+    }
 }
 
 void CatchUpOnWait(void *processLists) {
@@ -104,12 +180,24 @@ void CatchUpOnWait(void *processLists) {
 
 }  // namespace
 
+void ResetWaitPackages() {
+    std::lock_guard<std::mutex> hold(g_pkgLock);
+    g_lastScheduled.clear();
+}
+
 bool HookWaitTravel() {
     uintptr_t site = WAIT_EVAL_CALL.GetUIntPtr();
     bool found = CallsTarget(site, EvaluateWaitPackages.GetUIntPtr());
     bool hooked = found && g_branchTrampoline.Write5Call(site, uintptr_t(CatchUpOnWait));
-    _MESSAGE("wait offscreen schedule catch-up %s", hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)");
-    return hooked;
+    bool hMove = CallsTarget(MOVE_CLEAR_PKG_CALL.GetUIntPtr(), ClearActorPackage.GetUIntPtr()) &&
+                 g_branchTrampoline.Write5Call(MOVE_CLEAR_PKG_CALL.GetUIntPtr(), uintptr_t(PreservePackageAfterMove));
+    bool hDplt = CallsTarget(PICK_DPLT_CALL.GetUIntPtr(), PickDefaultPackageList.GetUIntPtr()) &&
+                 g_branchTrampoline.Write5Call(PICK_DPLT_CALL.GetUIntPtr(), uintptr_t(PickFallbackOrKeep));
+    bool hPick = CallsTarget(PICK_SET_PKG_CALL.GetUIntPtr(), SetCurrentPackage.GetUIntPtr()) &&
+                 g_branchTrampoline.Write5Call(PICK_SET_PKG_CALL.GetUIntPtr(), uintptr_t(TrackPickedPackage));
+    _MESSAGE("wait offscreen schedule catch-up %s, package keep=%d/%d/%d",
+             hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)", hMove, hDplt, hPick);
+    return hooked && hMove && hDplt && hPick;
 }
 
 }  // namespace condition

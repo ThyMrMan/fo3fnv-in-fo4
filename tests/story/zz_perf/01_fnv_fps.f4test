@@ -1,0 +1,105 @@
+# Issue #110 (docs/fork/research/fo4_precombines_previs.md): 1080p frame-rate benchmark comparing vanilla Fallout 4
+# precombined hubs (Diamond City, Downtown Boston) against FNV light (Goodsprings) and dense converted hubs (Novac,
+# Freeside South, Freeside North, The Strip).
+#
+# Run at 1080p (add --uncap to disable 60 FPS VSync and measure headroom above 60):
+#   py -3.14 -m tools.live.fo4_laptop run "Fallout New Vegas" --size 1920x1080 --uncap tests/story/zz_perf/01_fnv_fps.f4test
+# Results print to the run log and save to F4SE/F3NVTest_telemetry.json (`fps_segments`).
+case perf_fnv_fps
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tm
+
+# 1. Vanilla FO4 control: Diamond City Market (has precombines + previs).
+run coc DiamondCityOrigin
+ready 120
+run fw 0002B52A 1
+run player.setangle x 5
+wait 5
+shot perf_fo4_diamond_city
+fps fo4_diamond_city 16 pan
+
+# 2. Vanilla FO4 control: Downtown Boston near Goodneighbor (heavy precombined exterior).
+run coc GoodneighborExt
+ready 120
+run fw 0002B52A 1
+run player.setangle x 5
+wait 5
+shot perf_fo4_boston_goodneighbor
+fps fo4_boston_goodneighbor 16 pan
+
+# Fixed street-level camera for FNV spots (eye height above marker Z, no NPC push or fall).
+run tcl
+
+# 3. FNV light baseline: Goodsprings town center.
+run cow FNV_WastelandNV -18 0
+ready 120
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -70992
+run player.setpos y 2560
+run player.setpos z 9480
+run player.setangle x 5
+wait 5
+shot perf_nv_goodsprings
+fps nv_goodsprings 16 pan
+
+# 4. FNV dense spot (#110): Novac motel courtyard.
+run cow FNV_WastelandNV 5 -8
+ready 120
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x 22205
+run player.setpos y -32624
+run player.setpos z 7200
+run player.setangle x 5
+wait 5
+shot perf_nv_novac
+fps nv_novac 16 pan
+
+# 5. FNV dense spot (#110): Freeside South street (Silver Rush / Strip gate side).
+run cow FNV_FreesideWorld -1 0
+ready 120
+run fw {FalloutNV.esm:173564} 1
+run player.setpos x -2269
+run player.setpos y 1615
+run player.setpos z 1180
+run player.setangle x 5
+wait 5
+shot perf_nv_freeside_south
+fps nv_freeside_south 16 pan
+
+# 6. FNV dense spot (#110): Freeside North street (The King's / Atomic Wrangler).
+run cow FNV_FreesideNorthWorld 0 0
+ready 120
+run fw {FalloutNV.esm:173564} 1
+run player.setpos x 1044
+run player.setpos y 3682
+run player.setpos z 1180
+run player.setangle x 5
+wait 5
+shot perf_nv_freeside_north
+fps nv_freeside_north 16 pan
+
+# 7. FNV dense spot (#110): The Strip (Lucky 38 / Gomorrah / The Tops plaza).
+run cow FNV_TheStripWorldNew 0 1
+ready 120
+run fw {FalloutNV.esm:173564} 1
+run player.setpos x 242
+run player.setpos y 7467
+run player.setpos z 1180
+run player.setangle x 5
+wait 5
+shot perf_nv_the_strip
+fps nv_the_strip 16 pan
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

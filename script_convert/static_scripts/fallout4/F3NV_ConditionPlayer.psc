@@ -231,8 +231,11 @@ Event OnItemEquipped(Form akBaseObject, ObjectReference akReference)
     EndIf
     If wrows.RoundsPerShot(gun) == 0
       Ammo freeRound = gun.GetAmmo()
-      If freeRound && player.GetItemCount(freeRound) == 0
-        player.AddItem(freeRound, 1, True)
+      If freeRound
+        Int have = player.GetItemCount(freeRound)
+        If have < 20
+          player.AddItem(freeRound, 20 - have, True)
+        EndIf
         player.EquipItem(freeRound, False, True)
       EndIf
     EndIf
@@ -268,7 +271,8 @@ Event OnAnimationEvent(ObjectReference akSource, String asEventName)
     Return
   EndIf
   If asEventName == "weaponFire"
-    Int extra = rows.RoundsPerShot(gun) - 1
+    Int perShot = rows.RoundsPerShot(gun)
+    Int extra = perShot - 1
     Int every = RegenPeriod(player)
     If every > 0
       RegenShots += 1
@@ -277,7 +281,7 @@ Event OnAnimationEvent(ObjectReference akSource, String asEventName)
         extra -= 1
       EndIf
     EndIf
-    SpendRounds(player, gun, extra)
+    SpendRounds(player, gun, extra, perShot == 0)
   EndIf
   Float health = Health(player, gun) - Wear(player) / MaxHealth(player, rows, gun)
   If health <= 0.0
@@ -307,8 +311,8 @@ Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource
   EndWhile
 EndEvent
 
-Function SpendRounds(Actor akPlayer, Weapon akGun, Int aiExtra)
-  {Adjust a shot's rounds past the first (FNV's Ammo Use - 1): remove extra rounds when above 1, or refund the engine's spent round when Ammo Use is 0 (aiExtra < 0).}
+Function SpendRounds(Actor akPlayer, Weapon akGun, Int aiExtra, Bool abFree = False)
+  {Adjust a shot's rounds past the first (FNV's Ammo Use - 1): remove extra rounds when above 1, or refund spent rounds when Ammo Use is 0 (maintaining a 20-round buffer against automatic fire).}
   If aiExtra == 0
     Return
   EndIf
@@ -320,7 +324,14 @@ Function SpendRounds(Actor akPlayer, Weapon akGun, Int aiExtra)
     If aiExtra > 0
       akPlayer.RemoveItem(round, aiExtra, True)
     Else
-      akPlayer.AddItem(round, -aiExtra, True)
+      Int give = -aiExtra
+      If abFree
+        Int have = akPlayer.GetItemCount(round)
+        If have + give < 20
+          give = 20 - have
+        EndIf
+      EndIf
+      akPlayer.AddItem(round, give, True)
     EndIf
   EndIf
 EndFunction

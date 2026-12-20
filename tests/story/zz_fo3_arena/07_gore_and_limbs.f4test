@@ -48,7 +48,10 @@ wait 1
 shot fo3_human_gore
 end
 
-# D12 (#16): measure player limb damage vs NPC limb damage from the same 50-damage explosion at 0 DR and 120 max Health.
+# D12 (#16): measure player limb damage vs NPC limb damage from the same 50-damage explosion at 0 DR and 400 base Health.
+# At 400 base Health (140 HP leg pool; ~424 player HP / ~148 HP leg pool with rules ability), a single 50-damage blast
+# drops Gob's left leg by ~35.7% (leaving ~64.3) while fCombatPlayerLimbDamageMult 0.5 halves the player's leg loss to
+# ~16.8% (leaving ~83.2; unhalved would be ~66.3).
 case fo3_player_limb_damage
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -64,16 +67,16 @@ ready 120
 detection off
 check expect getgs fCombatPlayerLimbDamageMult == 0.5 | D12 control: player limb damage mult is 0.5
 run player.unequipall
-run player.setav health 100
+run player.setav health 400
 run player.restoreav health 500
 run player.restoreav leftmobilitycondition 100
 run player.restoreav rightmobilitycondition 100
 wait 1
-check expect player.GetAV Health == 120 | D12 control: player max Health is 120 (100 base + 20 rules ability, 42 HP per leg)
+check expect player.GetAV Health >= 400 | D12 control: player Health is at least 400 (140 HP per leg)
 check expect player.GetAV LeftMobilityCondition >= 99 | D12 control: player left leg starts intact
 run {Fallout3.esm:003B3D}.moveto player 0 800 0
 run {Fallout3.esm:003B3D}.unequipall
-run {Fallout3.esm:003B3D}.setav health 120
+run {Fallout3.esm:003B3D}.setav health 400
 run {Fallout3.esm:003B3D}.restoreav health 500
 run {Fallout3.esm:003B3D}.restoreav leftmobilitycondition 100
 wait 1
@@ -81,7 +84,7 @@ check expect {Fallout3.esm:003B3D}.GetAV LeftMobilityCondition >= 99 | D12 contr
 run {Fallout3.esm:003B3D}.placeatme {Fallout4.esm:23EC90} 1
 wait 2
 unmet expect {Fallout3.esm:003B3D}.GetAV LeftMobilityCondition < -9999 | diagnostic: D12 NPC left leg after 50-dmg blast
-check expect {Fallout3.esm:003B3D}.GetAV LeftMobilityCondition <= 10 | D12 control: 50-dmg blast cripples NPC leg (42 HP pool)
+check expect {Fallout3.esm:003B3D}.GetAV LeftMobilityCondition <= 65 | D12 control: 50-dmg blast damages NPC leg
 run player.restoreav health 500
 run player.restoreav leftmobilitycondition 100
 run player.restoreav rightmobilitycondition 100
@@ -90,5 +93,5 @@ check expect player.GetAV LeftMobilityCondition >= 99 | D12 control: player left
 run player.placeatme {Fallout4.esm:23EC90} 1
 wait 2
 unmet expect player.GetAV LeftMobilityCondition < -9999 | diagnostic: D12 player left leg after identical 50-dmg blast
-check expect player.GetAV LeftMobilityCondition >= 40 | D12 player limb damage is halved (~50 left vs NPC 0)
+check expect player.GetAV LeftMobilityCondition >= 80 | D12 player limb damage is halved vs NPC (~83 vs NPC ~64)
 end

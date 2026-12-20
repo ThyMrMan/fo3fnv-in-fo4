@@ -17,8 +17,8 @@ FOLDER, KEEP_RUNS = 'evidence', 8
 #: Bytes of a log kept (its end).
 LOG_BYTES = 32 << 20
 #: The logs of the game that just ran, under My Games.
-LOGS = ('Logs/Script/Papyrus.0.log', 'F4SE/F3NV.log', 'F4SE/F3NVTest.log', 'F4SE/f4se.log', 'F4SE/CleanroomUI.log',
-        'F4SE/CleanroomDialogue.log')
+LOGS = ('Logs/Script/Papyrus.0.log', 'F4SE/F3NV.log', 'F4SE/F3NVTest.log', 'F4SE/F3NVTest_telemetry.json',
+        'F4SE/f4se.log', 'F4SE/CleanroomUI.log', 'F4SE/CleanroomDialogue.log')
 CRASH_LOGS = 'F4SE/crash-*.log'
 #: The bridge's codes for a game that runs but does not answer.
 FROZEN = ('E_LOADING', 'E_TIMEOUT')

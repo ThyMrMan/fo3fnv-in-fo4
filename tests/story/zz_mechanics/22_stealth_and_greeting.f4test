@@ -1,8 +1,8 @@
 # D54, D55, D57, D70 (fo4_found_differences.md, issues #55, #56, #58, #70):
 # - D54 (#55): Anchorage's Chinese Stealth Armor (Anchorage.esm 0100C18F) cloaks the sneaking player (Invisibility >= 100)
 #   and makes a watching NPC lose detection.
-# - D55 (#56): sneaking past a passing greeter (Moira Brown 02D2BC, 18 HELLO lines) gives silence (talking == 0), while
-#   walking past standing triggers a greeting (talking > 0).
+# - D55 (#56): sneaking past a passing greeter (Nova 003B3F, four 1-condition MegatonDialogue HELLO lines) gives
+#   silence (talking == 0), while walking past standing triggers a greeting (talking > 0).
 # - D57 & D70 (#58, #70): Sneak 0 vs Sneak 100 detection and dark indoor cell vs lit indoor cell.
 case anchorage_stealth_armor
 load f3nvtest_cg04_exit_male
@@ -14,11 +14,11 @@ run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
 unless player.GetAV Health >= 50000 | run player.modav health 100000
-run coc FNV_MegatonCratersideSupply
+run coc QASmoke
 wait 2
 ready 120
+run {Fallout3.esm:02D2BC}.moveto player 0 200 0
 run {Fallout3.esm:02D2BC}.cf "Actor.SetRestrained" true
-run player.moveto {Fallout3.esm:02D2BC} 0 120 0
 wait 2
 turn {Fallout3.esm:02D2BC} player
 check until 15 {Fallout3.esm:02D2BC}.GetDetected player == 1 | D54 control: Moira sees the player standing
@@ -45,23 +45,26 @@ unless player.GetAV Health >= 50000 | run player.modav health 100000
 run coc QASmoke
 wait 2
 ready 120
-# Bring Gob (003B3D, two 1-condition HELLO lines 00099350 / 00099351) into open space with clear LOS.
-run {Fallout3.esm:003B3D}.moveto player 0 300 0
-wait 2
+# Bring Nova (003B3F, four 1-condition player-directed MegatonDialogue HELLO lines, no load-time Say bark) into open
+# space, well past greeting distance first so she settles cleanly before the sneak pass.
+run {Fallout3.esm:003B3F}.moveto player 0 800 0
+run {Fallout3.esm:003B3F}.cf "Actor.SetRestrained" true
+wait 5
 run player.cf "Actor.StartSneaking"
 check until 10 player.IsSneaking == 1 | D55 control: player is sneaking
-run player.moveto {Fallout3.esm:003B3D} 0 80 0
-turn {Fallout3.esm:003B3D} player
-check talking 10 {Fallout3.esm:003B3D} == 0 | D55 sneaking past Gob avoids his passing greeting
-# Stand up, back out past greeting distance, then approach standing with clear LOS: greeting plays.
-run player.moveto {Fallout3.esm:003B3D} 0 300 0
+run player.moveto {Fallout3.esm:003B3F} 0 80 0
+turn {Fallout3.esm:003B3F} player
+check talking 10 {Fallout3.esm:003B3F} == 0 | D55 sneaking past Nova avoids her passing greeting
+# Back well outside greeting distance (800 units), stand up, then approach standing with clear LOS: greeting plays.
+run player.moveto {Fallout3.esm:003B3F} 0 800 0
 run player.cf "Actor.StartSneaking"
 check until 10 player.IsSneaking == 0 | D55 control: player stands up
-wait 2
-run player.moveto {Fallout3.esm:003B3D} 0 80 0
-turn {Fallout3.esm:003B3D} player
-check until 10 {Fallout3.esm:003B3D}.GetDetected player == 1 | D55 control: Gob detects standing player with LOS
-check talking 25 {Fallout3.esm:003B3D} > 0 | D55 walking past Gob standing triggers his passing greeting
+wait 3
+run player.moveto {Fallout3.esm:003B3F} 0 80 0
+turn {Fallout3.esm:003B3F} player
+check until 10 {Fallout3.esm:003B3F}.GetDetected player == 1 | D55 control: Nova detects standing player with LOS
+check talking 25 {Fallout3.esm:003B3F} > 0 | D55 walking past Nova standing triggers her passing greeting
+run {Fallout3.esm:003B3F}.cf "Actor.SetRestrained" false
 end
 
 # D57 & D70 (#58, #70): dark indoor cell (SpringvaleSchool01) vs lit indoor cell (MegatonCratersideSupply), Sneak 0 vs 100.

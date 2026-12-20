@@ -1,0 +1,42 @@
+# Issue #166: FNV weapons with DNAM AmmoUse 0 (Lonesome Road's Laser Detonator NVDLC04WeapSonicDetonator 01007670)
+# must fire without spending ammo even when the player holds 0 AmmoMicroBreeder (121155). F3NV_ConditionPlayer grants
+# and equips 1 silent round on equip and refunds 1 round on each fire when RoundsPerShot == 0.
+case ammo_use_zero
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc FNV_NVDLC04DivideUlyssesTemple
+wait 2
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.removeitem {FalloutNV.esm:121155} 10000
+check expect player.GetItemCount {FalloutNV.esm:121155} == 0 | issue 166 control: player starts with 0 Microfusion Breeder rounds
+run player.additem {LonesomeRoad.esm:01007670} 1
+run player.equipitem {LonesomeRoad.esm:01007670}
+settle 15
+check until 10 player.GetItemCount {FalloutNV.esm:121155} >= 1 | issue 166 AmmoUse 0 grants 1 silent round on equip
+check expect {LonesomeRoad.esm:0100BDF8}.GetDisabled == 0 | issue 166 control: upright warhead stands
+check shoot 30 {LonesomeRoad.esm:0100BDF8} {LonesomeRoad.esm:01007670} | issue 166 Laser Detonator lands 30 hits with no ammo added
+check until 10 {LonesomeRoad.esm:0100BDF8}.GetDisabled == 1 | issue 166 warhead detonates after 30 hits
+check expect player.GetItemCount {FalloutNV.esm:121155} >= 1 | issue 166 AmmoUse 0 refunds every shot so ammo never runs out
+end
+
+# Issue #222: Honest Hearts' NVDLC02DarkDaturaAttackSpell (01011730) is a Touch/Area script effect cast via
+# CastImmediateOnSelf; removing the MGEF SELF_ALLOWED guard builds it as a cloak so casting it on a nearby actor
+# reaches the player and applies TES4FX_nvdlc02darkdaturaattackeffect without Papyrus errors.
+case dark_datura_cloak
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run player.moveto {FalloutNV.esm:104C0F} 0 40 0
+wait 2
+ready 120
+check expect player.HasMagicEffectKeyword TES4FX_nvdlc02darkdaturaattackeffect == 0 | issue 222 control: player lacks Dark Datura attack effect before cast
+run {FalloutNV.esm:104C0F}.cios {HonestHearts.esm:01011730}
+check until 10 player.HasMagicEffectKeyword TES4FX_nvdlc02darkdaturaattackeffect == 1 | issue 222 Dark Datura cloak cast on self reaches nearby player
+check errors 5 FALLOUTNV_NVDLC02DarkDaturaAttack_79EC | issue 222 no Papyrus error in Dark Datura attack effect script
+end

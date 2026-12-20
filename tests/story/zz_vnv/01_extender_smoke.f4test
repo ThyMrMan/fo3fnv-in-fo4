@@ -1,0 +1,24 @@
+# Issue #231: End-to-end runtime verification of 3 Tier 1-3 VNV mods (TLD_Travelers.esm, DLC Enhancements.esp,
+# Goodies.esp) on Fallout 4 with F3NV.dll's self-contained FOSE/xNVSE/JIP extender runtime, plus save/reload
+# round-trip for OnExtenderGameLoaded and AuxVar/RefMap F4SE co-save serialization.
+case vnv_extender_smoke
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 120
+settle 15
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check until 10 GetQuestRunning FNV_TLDQuest == 1 | issue 231 TLD_Travelers main quest is running
+check until 10 GetGlobalValue FNV_PWBDLCxDMSkillBookTracking == 1 | issue 231 DLC Enhancements MenuMode 4 read Config INI
+check until 10 GetQuestRunning FNV_GoodiesQUEST == 1 | issue 231 Goodies main quest is running
+check until 10 GetQuestRunning FNV_F3NVScriptRunner_Goodies == 1 | issue 231 Goodies synthesized JIP ScriptRunner quest is running
+check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_TLDQuestscript FALLOUTNV_PWBDLCxPreLoadQuestSCRIPT FALLOUTNV_F3NVScriptRunner_Goodies | issue 231 zero extender or mod script errors on initial load
+run save f3nvtest_vnv_roundtrip
+wait 5
+load f3nvtest_vnv_roundtrip
+settle 10
+ready 120
+check expect GetQuestRunning FNV_TLDQuest == 1 | issue 231 TLD_Travelers stays running after save/reload
+check expect GetGlobalValue FNV_PWBDLCxDMSkillBookTracking == 1 | issue 231 DLC Enhancements global persists across save/reload
+check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_TLDQuestscript FALLOUTNV_PWBDLCxPreLoadQuestSCRIPT FALLOUTNV_F3NVScriptRunner_Goodies | issue 231 zero extender or mod script errors after save/reload round-trip
+end

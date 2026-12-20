@@ -1,0 +1,85 @@
+# Issue #111 (docs/fork/fo4_terrain_lod_plan.md): deterministic 1080p LOD visual-regression shots across Fallout 3 base
+# worldspaces (Wasteland and WashMonTop). Run with --size 1920x1080 and compare before/after evidence folders offline
+# with tools/lod/lod_compare.py.
+case lod_fo3_base
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+# 1. Vault 101 scenic overlook looking ESE over Springvale, Megaton, and the DC skyline (multi-level terrain + objects).
+run cow FNV_Wasteland -4 -4
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x -13878
+run player.setpos y -13979
+run player.setpos z 14800
+run player.setangle x 12
+run player.setangle z 120
+wait 5
+shot fo3_vault101_overlook
+
+# 2. Springvale seam view pitched gently across the loaded-to-L4 and L4-to-L8 transition boundary (targets FO3 diffuse).
+run cow FNV_Wasteland -2 -4
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x -7218
+run player.setpos y -13203
+run player.setpos z 13800
+run player.setangle x 11
+run player.setangle z 145
+wait 5
+shot fo3_wasteland_seam
+
+# 3. Tenpenny Tower high overlook looking ENE across the southern Capital Wasteland horizon.
+run cow FNV_Wasteland -16 -18
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x -63562
+run player.setpos y -70106
+run player.setpos z 16000
+run player.setangle x 10
+run player.setangle z 70
+wait 5
+shot fo3_tenpenny_horizon
+
+# 4. Potomac overlook SW of Rivet City looking NE across wide river WATER directly at Rivet City's carrier hull.
+run cow FNV_Wasteland 15 -20
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x 65500
+run player.setpos y -78500
+run player.setpos z 13200
+run player.setangle x 10
+run player.setangle z 52
+wait 5
+shot fo3_rivet_potomac
+
+# 5. Above Washington Monument top (WashMonTop child worldspace, clear of monument roof max Z 18096) looking W across Mall.
+run cow FNV_WashMonTop 15 -10
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x 62800
+run player.setpos y -38977
+run player.setpos z 18700
+run player.setangle x 10
+run player.setangle z 270
+wait 5
+shot fo3_washmontop
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

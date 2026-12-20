@@ -64,6 +64,13 @@ using ResistFn = void (*)(void *, bool);
 RelocAddr<TypedFn> HitTyped(0xE387B0);
 RelocAddr<ResistFn> HitResist(0xE38A00);
 RelocAddr<uintptr_t> SHOT_TYPED_CALL(0xE373BF), SHOT_RESIST_CALL(0xE37472);
+// Explosion limb damage in Actor::DoHitMe (0xCD2CA0, explosion loop at 0xCD3709): FO4 computes
+// (dmg / (maxHealth * partPct * 0.01)) * 100 and calls ModifyActorValue (0xCC9B70) without applying
+// fCombatPlayerLimbDamageMult (0x2F1AFE8), which 0x6CC660 applies only to single-target hits (issue #16, D12).
+using ModifyAVFn = void (*)(Actor *, UInt32, void *, float, Actor *);
+RelocAddr<ModifyAVFn> ModifyActorValue(0xCC9B70);
+RelocAddr<uintptr_t> EXPLOSION_LIMB_CALL(0xCD3709);
+RelocPtr<float> g_playerLimbDamageMult(0x2F1AFE8);
 
 // The pellets of the projectile hit being resisted on this thread; 1 for any other hit.
 thread_local float t_pellets = 1.0f;
@@ -255,6 +262,12 @@ void ShotResist(void *hit, bool flag) {
     t_pellets = 1.0f, t_shot = false;
 }
 
+// Scale explosion limb damage on the player by fCombatPlayerLimbDamageMult, matching single-target hits in 0x6CC660.
+void ExplosionLimbDamage(Actor *actor, UInt32 modType, void *av, float delta, Actor *attacker) {
+    if (actor && actor == *g_player && delta < 0.0f) delta *= *g_playerLimbDamageMult;
+    ModifyActorValue(actor, modType, av, delta, attacker);
+}
+
 // Point the call at `site` to a stub loading the HitData with `load`, when it still calls the resistance curve.
 bool Patch(uintptr_t site, const UInt8 *load, size_t size) {
     if (!CallsTarget(site, ResistCurve.GetUIntPtr())) return false;
@@ -332,9 +345,13 @@ bool HookDamage() {
     bool pellets = CallsTarget(shotTyped, HitTyped.GetUIntPtr()) && CallsTarget(shotResist, HitResist.GetUIntPtr()) &&
                    g_branchTrampoline.Write5Call(shotTyped, uintptr_t(ShotTyped)) &&
                    g_branchTrampoline.Write5Call(shotResist, uintptr_t(ShotResist));
-    _MESSAGE("damage threshold: physical %s, typed %s, pellets %s", physical ? "hooked" : "not hooked",
-             typed ? "hooked" : "not hooked", pellets ? "hooked" : "not hooked");
-    return physical && typed && pellets;
+    uintptr_t explLimb = EXPLOSION_LIMB_CALL.GetUIntPtr();
+    bool explosionLimb = CallsTarget(explLimb, ModifyActorValue.GetUIntPtr()) &&
+                         g_branchTrampoline.Write5Call(explLimb, uintptr_t(ExplosionLimbDamage));
+    _MESSAGE("damage threshold: physical %s, typed %s, pellets %s, explosion limb %s",
+             physical ? "hooked" : "not hooked", typed ? "hooked" : "not hooked", pellets ? "hooked" : "not hooked",
+             explosionLimb ? "hooked" : "not hooked");
+    return physical && typed && pellets && explosionLimb;
 }
 
 void RegisterDamage(VirtualMachine *vm) {

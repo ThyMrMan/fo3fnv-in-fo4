@@ -20,8 +20,16 @@ namespace condition {
 namespace {
 
 using CanTalkFn = bool (*)(Actor *);
+using PkgFlagFn = UInt8 (*)(Actor *, UInt32);
+using ActorTestFn = bool (*)(void *, UInt32, Actor *);
 RelocAddr<CanTalkFn> CanTalk(0xC81000);
+RelocAddr<PkgFlagFn> PackageFlagBlocked(0xC5C120);
+RelocAddr<ActorTestFn> IsSneaking(0x1107B20);
 RelocAddr<uintptr_t> CAN_TALK_CALL(0x655DFE);
+// Passing-greeting driver (0xD11170): call to PackageFlagBlocked(actor, 0) at 0xD116BD. Returning 1 jumps to
+// 0xD11808, skipping both HELLO (0xC67F20/0xC683F0) and the fall-through to IdleChatter (0xDABB60) while the player
+// is sneaking (issue #56, D55).
+RelocAddr<uintptr_t> GREETING_FLAG_CALL(0xD116BD);
 
 // Actor: its AI process and talk flags. The process's high data; that one's line being spoken; the line's topic; the
 // topic's subtype, Hello 0x58 as the engine looks it up (0x4F4F60).
@@ -58,14 +66,27 @@ bool CanTalkOverHello(Actor *actor) {
     return talks;
 }
 
+UInt8 GreetingBlocked(Actor *actor, UInt32 flag) {
+    if (actor && ConvertedActor(actor)) {
+        auto *player = *g_player;
+        if (player && IsSneaking(nullptr, 0, player)) return 1;
+    }
+    return PackageFlagBlocked(actor, flag);
+}
+
 }  // namespace
 
 bool HookHello() {
     uintptr_t site = CAN_TALK_CALL.GetUIntPtr();
     bool found = CallsTarget(site, CanTalk.GetUIntPtr());
     bool hooked = found && g_branchTrampoline.Write5Call(site, uintptr_t(CanTalkOverHello));
-    _MESSAGE("hello cut by a talk %s", hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)");
-    return hooked;
+    uintptr_t greetSite = GREETING_FLAG_CALL.GetUIntPtr();
+    bool greetFound = CallsTarget(greetSite, PackageFlagBlocked.GetUIntPtr());
+    bool greetHooked = greetFound && g_branchTrampoline.Write5Call(greetSite, uintptr_t(GreetingBlocked));
+    _MESSAGE("hello cut by a talk %s, sneak greeting suppression %s",
+             hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)",
+             greetHooked ? "hooked" : greetFound ? "not hooked" : "not hooked (call not found)");
+    return hooked && greetHooked;
 }
 
 }  // namespace condition

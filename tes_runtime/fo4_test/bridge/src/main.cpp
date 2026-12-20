@@ -8,6 +8,7 @@
 // See: docs/fork/fo4_story_tests.md#instance
 
 #include "json.h"
+#include "telemetry.h"
 
 #include <windows.h>
 
@@ -860,7 +861,7 @@ namespace
         }
         if (cmd != "status" && cmd != "console" && cmd != "button" && cmd != "close" && cmd != "call" &&
             cmd != "invoke" && cmd != "form" && cmd != "where" && cmd != "load" && cmd != "staggers" &&
-            cmd != "condition" && cmd != "trespass") {
+            cmd != "condition" && cmd != "trespass" && cmd != "telemetry" && cmd != "fps") {
             error = "E_UNKNOWN unknown command " + cmd;
             return result;
         }
@@ -890,6 +891,10 @@ namespace
                 return Condition(text);
             if (cmd == "trespass")
                 return Trespass();
+            if (cmd == "telemetry")
+                return telemetry::Snapshot(text == "reset");
+            if (cmd == "fps")
+                return telemetry::FpsCommand(text);
             auto* form = ref ? RE::TESForm::GetFormByID(ref) : nullptr;
             JValue out = JValue::Object();
             out.set("output", JValue(RunConsole(command, form ? form->As<RE::TESObjectREFR>() : nullptr)));
@@ -970,9 +975,17 @@ namespace
         F4SE::Init(a_f4se);
         if (auto* messaging = F4SE::GetMessagingInterface())
             messaging->RegisterListener([](F4SE::MessagingInterface::Message* msg) {
-                if (msg && msg->type == F4SE::MessagingInterface::kPostLoadGame)
+                if (!msg)
+                    return;
+                if (msg->type == F4SE::MessagingInterface::kPostLoadGame) {
                     g_loads.fetch_add(1);
+                    telemetry::OnGameEvent(true);
+                } else if (msg->type == F4SE::MessagingInterface::kGameDataReady ||
+                           msg->type == F4SE::MessagingInterface::kNewGame) {
+                    telemetry::OnGameEvent(false);
+                }
             });
+        telemetry::Start();
         std::thread(PipeLoop).detach();
         return true;
     }

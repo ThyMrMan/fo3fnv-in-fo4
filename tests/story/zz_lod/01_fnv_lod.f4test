@@ -1,0 +1,106 @@
+# Issue #111 (docs/fork/fo4_terrain_lod_plan.md): deterministic 1080p LOD visual-regression shots across Fallout New
+# Vegas base worldspaces (WastelandNV and FreesideWorld). Run with --size 1920x1080 and compare before/after evidence
+# folders offline with tools/lod/lod_compare.py.
+#
+# Fixed camera setup: 10:00 gamehour, timescale 0, FOV 75, tcl + tm, explicit clear weather override, elevated XYZ and
+# exact pitch/yaw so every phase produces pixel-aligned frames.
+case lod_fnv_base
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+# 1. Goodsprings Cemetery ridge looking SE across valley, rail line, and multi-level hills (L4->L8->L16->L32 + normals).
+run cow FNV_WastelandNV -16 3
+ready 120
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -62219
+run player.setpos y 12673
+run player.setpos z 11100
+run player.setangle x 12
+run player.setangle z 135
+wait 5
+shot nv_goodsprings_ridge_se
+
+# 2. Goodsprings seam view pitched gently across the loaded-to-L4 and L4-to-L8 transition boundary (diffuse & hue match).
+run player.setpos x -62219
+run player.setpos y 12673
+run player.setpos z 11800
+run player.setangle x 11
+run player.setangle z 155
+wait 5
+shot nv_goodsprings_seam
+
+# 3. The Fort overlook looking WSW over Lake Mead and Hoover Dam (distant WATER segments, steep terrain, skirt walls).
+run cow FNV_WastelandNV 22 11
+ready 120
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x 90975
+run player.setpos y 45082
+run player.setpos z 8500
+run player.setangle x 12
+run player.setangle z 255
+wait 5
+shot nv_fort_lake_mead
+
+# 4. Lake Mead shoreline overlook looking SSW across the distant WATER surface and seabed toward Hoover Dam.
+run cow FNV_WastelandNV 19 13
+ready 120
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x 78320
+run player.setpos y 55936
+run player.setpos z 4800
+run player.setangle x 12
+run player.setangle z 200
+wait 5
+shot nv_lake_mead_shore
+
+# 5. Black Mountain ridge (shifted west and higher to clear the right ridge) looking N toward the Strip and Freeside.
+run cow FNV_WastelandNV -1 3
+ready 120
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -2500
+run player.setpos y 14500
+run player.setpos z 12800
+run player.setangle x 8
+run player.setangle z 355
+wait 5
+shot nv_black_mountain_strip
+
+# 5. Ivanpah dry lake & highway overlook looking NE (flat-basin terrain diffuse + close-to-mid object LOD).
+run cow FNV_WastelandNV -16 -21
+ready 120
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -63983
+run player.setpos y -85045
+run player.setpos z 6500
+run player.setangle x 14
+run player.setangle z 35
+wait 5
+shot nv_ivanpah_highway
+
+# 6. Freeside child worldspace overlook (small worldspace terrain + Strip skyline object LOD).
+run cow FNV_FreesideWorld -2 -2
+ready 120
+run fw {FalloutNV.esm:173564} 1
+run player.setpos x -4802
+run player.setpos y -7925
+run player.setpos z 1650
+run player.setangle x 14
+run player.setangle z 35
+wait 5
+shot nv_freeside_strip
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

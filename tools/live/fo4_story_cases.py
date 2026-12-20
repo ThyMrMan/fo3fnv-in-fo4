@@ -716,6 +716,34 @@ def shot(game: Game, rest: str) -> None:
         game.picture(rest)
 
 
+def fps_record(bridge: Bridge, rest: str) -> dict:
+    """`fps <label> <seconds> [pan]`: records per-frame Present timings for `<seconds>`, optionally stepping N/E/S/W."""
+    parts = rest.split()
+    if len(parts) not in (2, 3) or not re.fullmatch(r'\w+', parts[0]) or (len(parts) == 3 and parts[2] != 'pan'):
+        raise CaseFailed('fps wants `<label> <seconds> [pan]`, got %r' % rest)
+    label, seconds, pan = parts[0], float(parts[1]), len(parts) == 3
+    if seconds <= 0:
+        raise CaseFailed('fps seconds must be positive, got %r' % rest)
+    started = bridge.request('fps', text='start ' + label)
+    if not started.get('hooked', True):
+        raise CaseFailed('F3NVTest Present hook is not active (no frames can be recorded)')
+    if pan:
+        for yaw in (0, 90, 180, 270):
+            T.send(bridge, 'player.setangle z %d' % yaw)
+            time.sleep(seconds / 4.0)
+    else:
+        time.sleep(seconds)
+    stats = bridge.request('fps', text='stop')
+    frames = int(stats.get('frames', 0))
+    if frames <= 0:
+        raise CaseFailed('fps %s recorded 0 frames' % label)
+    print('    fps %s: avg %.1f | 1%% low %.1f | med %.1f ms | p99 %.1f ms | >33ms %d | >50ms %d | >100ms %d (N=%d)' % (
+        label, stats.get('avg_fps', 0.0), stats.get('low_1pct_fps', 0.0), stats.get('median_ms', 0.0),
+        stats.get('p99_ms', 0.0), int(stats.get('over_33ms', 0)), int(stats.get('over_50ms', 0)),
+        int(stats.get('over_100ms', 0)), frames), flush=True)
+    return stats
+
+
 def run_step(game: Game, verb: str, rest: str) -> None:
     """Runs one step, its source records (`{Plugin.esm:id}`) filled in; raises CaseFailed when it does not hold."""
     if verb in case_menus.VERBS:
@@ -744,6 +772,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'talk': lambda: talk_to(game, rest),
              'bye': lambda: talk.bye(bridge, rest, front),
              'press': lambda: press(bridge, rest, front), 'shot': lambda: shot(game, rest),
+             'fps': lambda: fps_record(bridge, rest),
              'activate': lambda: settle(game, '0') or activate(bridge, rest, front),
              'look': lambda: look_at(game, rest),
              'turn': lambda: turn(bridge, rest),
@@ -896,6 +925,14 @@ def run_all(run: Run, cases: list) -> list:
         T.launch(run.inst)
 
 
+def flush_telemetry(bridge) -> None:
+    """Asks F3NVTest to flush Papyrus/VM telemetry to disk before shutdown; ignores older DLLs or errors."""
+    try:
+        bridge.request('telemetry')
+    except BridgeError:
+        return
+
+
 def run_game(run: Run, cases: list, load: str, carried) -> tuple:
     """Runs `cases` in the game just launched, from save `load`, up to the first failure or the run's deadline, the
     sweep state `carried` from an earlier game going on; a game that never answers or stops answering fails its
@@ -914,6 +951,7 @@ def run_game(run: Run, cases: list, load: str, carried) -> tuple:
             for case in cases:
                 if time.time() > run.deadline or not play(run, game, case, results):
                     break
+            flush_telemetry(bridge)
     except (BridgeError, CaseFailed) as err:
         if len(results) < len(cases):
             lost(run, game, cases[len(results)], 'the game: %s' % err, results)
@@ -975,6 +1013,9 @@ def parse_args(argv=None):
     ap.add_argument('--minutes', type=float, default=0, help='start no further case after this long (0: no limit)')
     ap.add_argument('--slot', type=int, default=1)
     ap.add_argument('--visible', action='store_true', help='run on the desktop, in front (a dedicated machine)')
+    ap.add_argument('--size', type=T.parse_size, metavar='WxH',
+                    help='window resolution, e.g. 1920x1080 (default 640x360)')
+    ap.add_argument('--uncap', action='store_true', help='disable VSync (iPresentInterval=0) for FPS benchmarks')
     return ap.parse_args(argv)
 
 
@@ -1015,7 +1056,7 @@ def main(argv=None) -> int:
         raise SystemExit('no cases in %s' % ', '.join(map(str, args.cases)))
     picked = chosen(cases, args.first, args.last)
     load = start_save(cases, args.first, values)
-    inst = T.Instance(args.slot, visible=args.visible)
+    inst = T.Instance(args.slot, visible=args.visible, size=args.size, uncap=args.uncap)
     hidden_launch.keep_awake()
     for done in range(args.repeat):
         if args.repeat > 1:

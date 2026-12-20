@@ -1,0 +1,85 @@
+# Issue #111 (docs/fork/fo4_terrain_lod_plan.md): deterministic 1080p LOD visual-regression shots across Fallout 3 DLC
+# worldspaces (Point Lookout, Broken Steel Adams AFB, The Pitt, Operation Anchorage). Run with --size 1920x1080 and
+# compare before/after evidence folders offline with tools/lod/lod_compare.py.
+case lod_fo3_dlc
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+# 1. Point Lookout highland overlook looking SSW across marsh, forest, and coastline.
+run cow FNV_DLC4Pointlookout 3 5
+ready 120
+run fw {PointLookout.esm:010113F0} 1
+run player.setpos x 13013
+run player.setpos y 22352
+run player.setpos z 1200
+run player.setangle x 16
+run player.setangle z 200
+wait 5
+shot dlc_pointlookout_coast
+
+# 2. Point Lookout pier water edge (clear of pier roof) looking ESE across coastal WATER toward the lighthouse and shore.
+run cow FNV_DLC4Pointlookout -1 -2
+ready 120
+run fw {PointLookout.esm:010113F0} 1
+run player.setpos x -3800
+run player.setpos y -7200
+run player.setpos z -1100
+run player.setangle x 6
+run player.setangle z 123
+wait 5
+shot dlc_pointlookout_pier
+
+# 3. Broken Steel Adams Air Force Base tower overlook looking S down the runway and mobile crawler.
+run cow FNV_DLC03AdamsAFB -2 2
+ready 120
+run fw {BrokenSteel.esm:01008A0D} 1
+run player.setpos x -4319
+run player.setpos y 9724
+run player.setpos z 13200
+run player.setangle x 14
+run player.setangle z 175
+wait 5
+shot dlc_adams_afb
+
+# 4. The Pitt bridge overlook looking WSW across the industrial river valley and steel mill skyline.
+run cow FNV_DLC01PittWorld 0 -1
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x 1979
+run player.setpos y -1423
+run player.setpos z -300
+run player.setangle x 14
+run player.setangle z 245
+wait 5
+shot dlc_pitt_bridge
+
+# 5. Operation Anchorage snowy glacier overlook (DLC02Glacier) looking SSE across Alaskan cliffs and mountain valley.
+run cow FNV_DLC02Glacier -3 3
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x -8380
+run player.setpos y 13505
+run player.setpos z 8600
+run player.setangle x 10
+run player.setangle z 155
+wait 5
+shot dlc_anchorage_battle
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

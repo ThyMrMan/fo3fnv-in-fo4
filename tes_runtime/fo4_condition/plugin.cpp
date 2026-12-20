@@ -39,8 +39,9 @@ RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // crime.cpp's call, kill_xp.cpp's two calls and stubs, companion.cpp's call, addiction.cpp's call and stub,
 // perk_list.cpp's two calls, mine_xp.cpp's call, locks.cpp's eleven calls and branch, barter.cpp's call and stub,
 // barks.cpp's call, wait_travel.cpp's call, companion.cpp's aggressive call and stub, barter.cpp's restock call,
-// sleeper.cpp's pick call, hits.cpp's four dismemberment calls: 50 of 14 bytes and nine stubs of 15-19.
-const size_t TRAMPOLINE_SIZE = 1536;
+// sleeper.cpp's pick call, hits.cpp's four dismemberment calls, damage.cpp's explosion limb call, hello.cpp's sneak
+// greeting call, detection.cpp's four score calls: 56 of 14 bytes and nine stubs of 15-19.
+const size_t TRAMPOLINE_SIZE = 2048;
 
 UInt32 SpawnMaxHealth(TESForm *form, TESObjectREFR *ref) {
     UInt32 health = MaxHealth(form, ref);
@@ -73,6 +74,11 @@ void NoCombatSprint() {
 // F4SE messages: once the game has loaded (the INI files are read and the UI exists), no combat sprint again, and
 // listen for menus for the Hardcore HUD and for hits.
 void OnMessage(F4SEMessagingInterface::Message *msg) {
+    if (msg->type == F4SEMessagingInterface::kMessage_PreLoadGame ||
+        msg->type == F4SEMessagingInterface::kMessage_NewGame) {
+        ResetWaitPackages();
+        return;
+    }
     if (msg->type != F4SEMessagingInterface::kMessage_GameLoaded) return;
     NoCombatSprint();
     InstallHud(g_tasks);
@@ -128,7 +134,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
         HookDamage(), HookAmmoWeight(), HookChildCombat(), HookPlayerScale(), HookFlee(), HookVats(), HookHello();
         HookAssault(), HookKillXP(), HookCompanionHiding(), HookCompanionAggressive(), HookAddiction(), HookPerkList();
         HookMineXP(), HookLocks(), HookCurrencyBarter(), HookVendorRestock(), HookHitBarks(), HookWaitTravel();
-        HookSleeperPick(), HookDismember();
+        HookSleeperPick(), HookDismember(), HookDetection();
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");

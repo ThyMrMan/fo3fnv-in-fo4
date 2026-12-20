@@ -70,13 +70,17 @@ PREFS_INI = (('Display', 'bFull Screen', '0'), ('Display', 'bBorderless', '1'),
 class Instance:
     """The folders, pipe and desktop of test instance `slot` (1 = the first)."""
 
-    def __init__(self, slot: int = 1, fallout4: 'Path | None' = None, visible: bool = False):
+    def __init__(self, slot: int = 1, fallout4: 'Path | None' = None, visible: bool = False,
+                 size: 'tuple | None' = None, uncap: bool = False):
         """Slot 1 lives in `<drive>\\Fallout 4 Test`, slot N in `... N`, on Fallout 4's drive (hard links).
 
-        `visible` runs it on the user's own desktop, in front (a dedicated test machine).
+        `visible` runs it on the user's own desktop, in front (a dedicated test machine); `size` overrides
+        `iSize W`/`iSize H` as `(width, height)`; `uncap` sets `iPresentInterval=0`.
         """
         self.fallout4 = Path(fallout4 or machine_from(S.load()).fallout4)
         self.visible = visible
+        self.size = size
+        self.uncap = uncap
         suffix = '' if slot == 1 else ' %d' % slot
         self.root = Path(self.fallout4.drive + os.sep) / ('Fallout 4 Test' + suffix)
         self.data = self.root / 'Data'
@@ -162,6 +166,25 @@ def apply_ini(inst: Instance, name: str, settings) -> None:
     path.write_text(set_ini(text, settings), encoding='utf-8')
 
 
+def parse_size(spec: str) -> tuple:
+    """`WxH` (e.g. `1920x1080`) as a positive `(width, height)` pair."""
+    parts = spec.lower().split('x')
+    if len(parts) != 2 or not all(p.isdigit() for p in parts):
+        raise ValueError('bad --size %r: want WxH, e.g. 1920x1080' % spec)
+    width, height = int(parts[0]), int(parts[1])
+    if width < 320 or height < 200:
+        raise ValueError('bad --size %r: minimum 320x200' % spec)
+    return width, height
+
+
+def prefs_for(inst: Instance) -> tuple:
+    """`PREFS_INI`, applying `inst.size` and `inst.uncap` (always resetting `iPresentInterval` when unset)."""
+    out = list(PREFS_INI) + [('Display', 'iPresentInterval', '0' if inst.uncap else '1')]
+    if inst.size:
+        out += [('Display', 'iSize W', str(inst.size[0])), ('Display', 'iSize H', str(inst.size[1]))]
+    return tuple(out)
+
+
 def write_profile(inst: Instance, mo2_profile: Path) -> None:
     """The sandbox's INIs (the MO2 profile's, then the test settings) and Plugins.txt (the profile's, the trace on)."""
     inst.my_games.mkdir(parents=True, exist_ok=True)
@@ -170,7 +193,7 @@ def write_profile(inst: Instance, mo2_profile: Path) -> None:
         if source.is_file():
             shutil.copyfile(source, inst.my_games / name)
     apply_ini(inst, 'Fallout4Custom.ini', CUSTOM_INI)
-    apply_ini(inst, 'Fallout4Prefs.ini', PREFS_INI)
+    apply_ini(inst, 'Fallout4Prefs.ini', prefs_for(inst))
     plugins = inst.local_appdata / 'Fallout4' / 'Plugins.txt'
     plugins.parent.mkdir(parents=True, exist_ok=True)
     lines = (mo2_profile / 'plugins.txt').read_text(encoding='utf-8', errors='replace').splitlines()
@@ -241,7 +264,7 @@ def launch(inst: Instance, extra_env: 'dict | None' = None) -> int:
     if running_pid(inst):
         sys.exit('test instance already running (pid %d)' % running_pid(inst))
     apply_ini(inst, 'Fallout4Custom.ini', CUSTOM_INI)
-    apply_ini(inst, 'Fallout4Prefs.ini', PREFS_INI)
+    apply_ini(inst, 'Fallout4Prefs.ini', prefs_for(inst))
     env = {'SteamAppId': APP_ID, 'SteamGameId': APP_ID, 'F3NV_TEST_PIPE': inst.pipe,
            'TES_SANDBOX_MUTE': '1', 'TES_SANDBOX_DOCUMENTS': str(inst.documents),
            'TES_SANDBOX_LOCALAPPDATA': str(inst.local_appdata), **(extra_env or {})}
@@ -433,6 +456,9 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--slot', type=int, default=1, help='instance number; 2+ run beside the first')
     ap.add_argument('--visible', action='store_true', help='run on the desktop, in front (a dedicated machine)')
+    ap.add_argument('--size', type=parse_size, metavar='WxH',
+                    help='window resolution, e.g. 1920x1080 (default 640x360)')
+    ap.add_argument('--uncap', action='store_true', help='disable VSync (iPresentInterval=0) for FPS benchmarks')
     sub = ap.add_subparsers(dest='command', required=True)
     b = sub.add_parser('build')
     b.add_argument('--mo2', type=Path, help="MO2 instance (default: the app's MO2 mod source)")
@@ -451,7 +477,7 @@ def parse_args(argv=None):
 def main(argv=None) -> int:
     """Runs one command on instance `--slot`; its exit code."""
     args = parse_args(argv)
-    inst = Instance(args.slot, visible=args.visible)
+    inst = Instance(args.slot, visible=args.visible, size=args.size, uncap=args.uncap)
     commands = {
         'build': lambda: build(inst, args.mo2 or machine_from(S.load()).mo2, args.profile) or 0,
         'launch': lambda: launch(inst) and 0,

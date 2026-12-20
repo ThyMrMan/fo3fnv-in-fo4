@@ -1,0 +1,109 @@
+# Issue #110 (docs/fork/research/fo4_precombines_previs.md): 1080p frame-rate benchmark comparing vanilla Fallout 4
+# precombined hubs (Diamond City, Downtown Boston) against FO3 light (Vault 101 exterior) and dense converted areas
+# (Megaton, DC Mall, DC Pennsylvania Ave, Rivet City exterior).
+#
+# Run at 1080p (add --uncap to disable 60 FPS VSync and measure headroom above 60):
+#   py -3.14 -m tools.live.fo4_laptop run "Fallout 3" --size 1920x1080 --uncap tests/story/zz_perf/02_fo3_fps.f4test
+# Results print to the run log and save to F4SE/F3NVTest_telemetry.json (`fps_segments`).
+case perf_fo3_fps
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+ready 120
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tm
+
+# 1. Vanilla FO4 control: Diamond City Market (has precombines + previs).
+run coc DiamondCityOrigin
+ready 120
+run fw 0002B52A 1
+run player.setangle x 5
+wait 5
+shot perf_fo4_diamond_city
+fps fo4_diamond_city 16 pan
+
+# 2. Vanilla FO4 control: Downtown Boston near Goodneighbor (heavy precombined exterior).
+run coc GoodneighborExt
+ready 120
+run fw 0002B52A 1
+run player.setangle x 5
+wait 5
+shot perf_fo4_boston_goodneighbor
+fps fo4_boston_goodneighbor 16 pan
+
+# Fixed street-level camera for FO3 spots (eye height above marker Z, no NPC push or fall).
+run tcl
+
+# 3. FO3 light baseline: Vault 101 exterior overlook.
+run cow FNV_Wasteland -4 -4
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x -13878
+run player.setpos y -13979
+run player.setpos z 14280
+run player.setangle x 5
+wait 5
+shot perf_fo3_vault101_ext
+fps fo3_vault101_ext 16 pan
+
+# 4. FO3 dense hub: Megaton walled town.
+run cow FNV_MegatonWorld -1 -6
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x -3091
+run player.setpos y -22746
+run player.setpos z 13050
+run player.setangle x 5
+wait 5
+shot perf_fo3_megaton
+fps fo3_megaton 16 pan
+
+# 5. FO3 dense urban ruins: The Mall / Washington Monument (DCworld09).
+run cow FNV_DCworld09 16 -10
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x 65944
+run player.setpos y -38905
+run player.setpos z 12550
+run player.setangle x 5
+wait 5
+shot perf_fo3_dc_mall
+fps fo3_dc_mall 16 pan
+
+# 6. FO3 dense urban corridor: Pennsylvania Ave South (DCworld08).
+run cow FNV_DCworld08 17 -9
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x 71682
+run player.setpos y -33958
+run player.setpos z 12500
+run player.setangle x 5
+wait 5
+shot perf_fo3_dc_penn_ave
+fps fo3_dc_penn_ave 16 pan
+
+# 7. FO3 dense exterior: Rivet City aircraft carrier and Potomac.
+run cow FNV_Wasteland 18 -17
+ready 120
+run fw {Fallout3.esm:064609} 1
+run player.setpos x 77583
+run player.setpos y -69073
+run player.setpos z 12000
+run player.setangle x 5
+wait 5
+shot perf_fo3_rivet_city
+fps fo3_rivet_city 16 pan
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end
