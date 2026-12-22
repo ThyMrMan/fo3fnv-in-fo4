@@ -34,6 +34,8 @@ from tes5_import.record_types.actors_falloutnv import aggro_radius, aidt_tiers, 
 IS_GHOST, INVULNERABLE = 0x20000000, 0x80000000
 #: FNV creature ACBS Allow PC Dialogue (bit 21); FO4 keeps it on the race.
 ACBS_ALLOW_PC_DIALOGUE = 0x200000
+#: FNV/FO3 actor ACBS No Knockdowns (bit 26); carried as a keyword for F3NV.dll's CanBeKnockedDown hook.
+NO_KNOCKDOWNS, NO_KNOCKDOWNS_KEYWORD = 0x04000000, 'FNV_NoKnockdowns'
 #: ACBS Auto-calc stats and PC Level Mult (the level is a multiplier of the player's), FNV's and FO4's alike.
 AUTO_CALC, PC_LEVEL_MULT = 0x10, 0x80
 #: FNV ACBS flags FO4 defines alike: an NPC's Female, Essential, Respawn, Auto-calc, PC Level Mult; a creature's 5.

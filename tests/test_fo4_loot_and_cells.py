@@ -48,3 +48,12 @@ def test_an_interior_keeps_off_limits_and_cant_wait_only():
     """Record flags 0x20000 and 0x80000 pass through; Persistent (0x400) does not."""
     cell = R.pack_cell(1, 'E', 'N', 1, b'', 0, 5, header=0x20000 | 0x80000 | 0x400)
     assert struct.unpack_from('<I', cell, 8)[0] == R.CELL_RULE_FLAGS
+
+
+def test_leveled_actor_emits_xlcm_and_xezn_for_placed_refs():
+    """Placed REFR markers with XLCM or XEZN emit both subrecords through leveled_actor."""
+    builder = SimpleNamespace(zones={0x55: 0x02000055}, counts={'leveled markers': 0})
+    subs = dict(subrecords(b''.join(N.leveled_actor(builder, {'XLCM.LevelModifier': '2',
+                                                              'XEZN.EncounterZone': '00000055'}))))
+    assert struct.unpack('<i', subs[b'XLCM'])[0] == 2
+    assert struct.unpack('<I', subs[b'XEZN'])[0] == 0x02000055

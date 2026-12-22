@@ -36,7 +36,7 @@ from fo4_import.spike.speech_checks import SPEECH, gate
 from tes5_import.dialogue.speech_chance_falloutnv import failure_plan
 from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS, translated
 from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS, aligned
-from fo4_import.spike.reputation import KARMA_KEY, SLOT_KEY as REPUTATION_KEY
+from fo4_import.spike.reputation import KARMA_KEY, MAX_KEY, SLOT_KEY as REPUTATION_KEY
 from tes5_import.record_types.reputation_falloutnv import KARMA_AV
 from fo4_import.pipeline.export_index import (Layered, export_masters, export_records, master_records, master_views,
                                               oldest_first, own_records)
@@ -113,6 +113,8 @@ HARDCORE, HARDCORE_KEY = 'IsHardcore', ('hardcore', 'IsHardcore')
 CASINO_STAGE, CASINO_KEY = 'GetCasinoWinningStage', 'casino level'
 #: FNV reputation tests -> the reputation slot of their parameter 2's 0 (reputation.SLOT_KEY form map entries).
 REPUTATION_FIRST_SLOT = {'GetReputation': 0, 'GetReputationThreshold': 2}
+#: FNV GetReputationPct: points / max (0..1), rewritten to GetReputation against value * max (MAX_KEY).
+REPUTATION_PCT = 'GetReputationPct'
 
 
 def script_texts(scripts_dir) -> list:
@@ -533,8 +535,18 @@ def _settled(rec: dict, form_map: dict, item: bool = False) -> 'list | None':
     """
     conds = C.without_absent(C.talking_through(in_families(parsed(rec), form_map), form_map), form_map)
     conds = None if conds is None else aligned(C.parked_too(conds, form_map), form_map.get(ALIGNMENTS))
-    return None if conds is None else translated([_as_note_count(_as_disposition(c)) for c in conds],
-                                                 form_map.get(TYPE_KEYWORDS), item)
+    return None if conds is None else translated([_as_note_count(_as_disposition(_as_reputation_pct(c, form_map)))
+                                                  for c in conds], form_map.get(TYPE_KEYWORDS), item)
+
+
+def _as_reputation_pct(cond: dict, form_map: dict) -> dict:
+    """GetReputationPct `cond` as GetReputation against value * max when its REPU max is known; else unchanged."""
+    if cond['func'] != REPUTATION_PCT or cond['op_flags'] & C.USE_GLOBAL:
+        return cond
+    cap = form_map.get((MAX_KEY, cond['p1']))
+    if cap is None or cap <= 0:
+        return cond
+    return {**cond, 'func': 'GetReputation', 'value': cond['value'] * cap}
 
 
 def _as_note_count(cond: dict) -> dict:

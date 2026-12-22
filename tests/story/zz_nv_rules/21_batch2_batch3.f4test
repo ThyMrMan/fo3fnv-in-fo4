@@ -1,0 +1,154 @@
+# Batch 2 & Batch 3 verification on New Vegas (issues 7, 21, 29, 36, 39, 42, 54):
+# - 21: standing Wait without a chair (T opens SleepWaitMenu) and fast-travel hourly HealRate trickle.
+# - 7: hurting a converted creature owned by an NPC (Goodsprings Brahmin 10706E -> GSSettlerAAM 104F03) alerts the owner.
+# - 54: ACBS No Knockdowns (FortCaesar 121FF0) blocks PushActorAway knockdown while Easy Pete (104C80) is thrown.
+# - 36: entering deep water (Lake Mead SunkenB29REF 1000D7) holsters a drawn weapon and drowns submerged NPCs.
+# - 29 & 39: holstered humanoid NPCs get FNV_DerivedStats SpeedMult (~110); crafting increments Items Crafted (NVChallengeCrafty).
+case nv_standing_wait_and_travel_heal
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+run player.moveto {FalloutNV.esm:1088F6}
+wait 2
+ready 120
+# 1. Standing Wait without a chair (issue 21): press T in open gameplay -> SleepWaitMenu opens and advances 1 hour.
+press t
+check menu 10 SleepWaitMenu | issue 21 standing T opens SleepWaitMenu without a chair
+check invoke 10 SleepWaitMenu ModifyHours -24 | issue 21 control: clear wait hours
+check invoke 10 SleepWaitMenu ModifyHours 1 | issue 21 control: set 1 hour wait
+check call 10 SleepWaitMenu Accept | issue 21 control: start 1 hour wait
+check closed 60 SleepWaitMenu | issue 21 standing wait finishes cleanly
+wait 2
+# 2. Fast-travel hourly healing (issue 21): Endurance 10 -> HealRate 10 -> each whole traveled hour heals.
+run player.forceav endurance 10
+run {FalloutNV.esm:1088F6}.cf "ObjectReference.AddToMap" true
+run {FalloutNV.esm:0CDF4F}.cf "ObjectReference.AddToMap" true
+run player.setav health 980
+run player.restoreav health 1000
+run player.damageav health 300
+check expect player.GetAV Health == 700 | issue 21 travel control: Health starts at 700/1000
+run cgf "Game.FastTravel" {FalloutNV.esm:0CDF4F}
+wait 3
+ready 120
+unmet expect player.GetAV Health < -9999 | diagnostic: issue 21 Health after fast travel Goodsprings -> Mojave Outpost (from 700)
+check expect player.GetAV Health > 700 | issue 21 fast travel restores Health per whole traveled hour
+end
+
+case nv_creature_owner_alert
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {FalloutNV.esm:00434F} 1
+run player.additem {FalloutNV.esm:004241} 50
+run player.equipitem {FalloutNV.esm:00434F}
+run coc QASmoke
+wait 2
+ready 120
+# Goodsprings Brahmin (10706E) owned by GSSettlerAAM (104F03).
+run {FalloutNV.esm:104F03}.enable
+run {FalloutNV.esm:10706E}.enable
+run {FalloutNV.esm:104F03}.moveto player 0 180 0
+run {FalloutNV.esm:10706E}.moveto player 120 180 0
+wait 2
+check until 10 {FalloutNV.esm:104F03}.IsInCombat == 0 | issue 7 control: Brahmin owner starts calm
+check shoot 1 {FalloutNV.esm:10706E} {FalloutNV.esm:00434F} | issue 7 control: shoot owner's Brahmin
+check until 15 {FalloutNV.esm:104F03}.IsInCombat == 1 | issue 7 hurting creature alerts its NPC owner
+end
+
+case nv_no_knockdowns
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+detection off
+# Control: Easy Pete (104C80, no flag) is thrown by PushActorAway.
+run {FalloutNV.esm:104C80}.moveto player 0 100 0
+wait 2
+check expect {FalloutNV.esm:104C80}.GetDistance player <= 160 | issue 54 control: Easy Pete within 160 units
+run cgf "TES4Polyfill.PushActorAway" player {FalloutNV.esm:104C80} 10
+wait 3
+check expect {FalloutNV.esm:104C80}.GetDistance player >= 200 | issue 54 control: normal NPC is thrown by PushActorAway
+# Subject: FortCaesar (121FF0, ACBS No Knockdowns bit 26 -> FNV_NoKnockdowns) stays upright, not ragdolled.
+run {FalloutNV.esm:121FF0}.enable
+run {FalloutNV.esm:121FF0}.moveto player 0 100 0
+wait 2
+run {FalloutNV.esm:121FF0}.cf "Actor.SetRestrained" false
+check expect {FalloutNV.esm:121FF0}.GetDistance player <= 160 | issue 54 control: FortCaesar within 160 units
+run cgf "TES4Polyfill.PushActorAway" player {FalloutNV.esm:121FF0} 10
+wait 2
+unmet expect {FalloutNV.esm:121FF0}.GetKnockStateEnum < -9999 | diagnostic: issue 54 FortCaesar knock state after PushActorAway
+unmet expect {FalloutNV.esm:121FF0}.GetDistance player < -9999 | diagnostic: issue 54 FortCaesar distance after PushActorAway
+check expect {FalloutNV.esm:121FF0}.GetKnockStateEnum == 0 | issue 54 No Knockdowns actor is not knocked down
+end
+
+case nv_water_holster_and_drown
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+# Stop VCG04 (Goodsprings character-rebuild prompt) so leaving Goodsprings does not open a pausing message box.
+run stopquest {FalloutNV.esm:11649E}
+# 1. Holstering on deep-water entry (issue 36): draw 10mm Pistol on dry land, enter Lake Mead at SunkenB29REF (1000D7).
+run player.additem {FalloutNV.esm:00434F} 1
+run player.equipitem {FalloutNV.esm:00434F}
+wait 1
+run player.cf "Actor.DrawWeapon"
+check until 10 player.IsWeaponOut >= 1 | issue 36 control: weapon drawn on dry land
+run player.moveto {FalloutNV.esm:1000D7}
+wait 3
+ready 120
+check until 10 player.IsSwimming == 1 | issue 36 control: player is swimming in Lake Mead
+check until 10 player.IsWeaponOut == 0 | issue 36 deep water holsters drawn weapon
+# 2. NPC drowning (issue 36): bring VPitNightStalker01REF (1365A7) underwater at SunkenB29REF (z ~1292, surface 2600).
+# SpeedMult 30 keeps it submerged past its ~10.5-13.5 s breath pool instead of surfacing before breath runs out.
+run {FalloutNV.esm:1365A7}.enable
+run {FalloutNV.esm:1365A7}.moveto player 0 250 0
+wait 2
+run {FalloutNV.esm:1365A7}.forceav endurance 1
+run {FalloutNV.esm:1365A7}.forceav speedmult 30
+run {FalloutNV.esm:1365A7}.setav health 500
+run {FalloutNV.esm:1365A7}.restoreav health 500
+run {FalloutNV.esm:1365A7}.startcombat player
+check until 15 {FalloutNV.esm:1365A7}.IsSwimming == 1 | issue 36 drown control: Nightstalker is swimming underwater
+check expect {FalloutNV.esm:1365A7}.GetAV Health == 500 | issue 36 drown control: Nightstalker starts at 500 Health underwater
+wait 20
+unmet expect {FalloutNV.esm:1365A7}.GetAV Health < -9999 | diagnostic: issue 36 Nightstalker Health after 20 s underwater (from 500)
+check expect {FalloutNV.esm:1365A7}.GetAV Health < 500 | issue 36 submerged converted actor takes drowning damage past breath limit
+run {FalloutNV.esm:1365A7}.stopcombat
+end
+
+case nv_npc_speed_and_craft_stat
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+# 1. Humanoid NPC holstered speed (issue 29): unvisited Cliff Briscoe (08CD28) carries FNV_DerivedStats -> SpeedMult ~110 holstered.
+run player.moveto {FalloutNV.esm:08CD28} 0 100 0
+wait 2
+ready 120
+unmet expect {FalloutNV.esm:08CD28}.GetAV SpeedMult < -9999 | diagnostic: issue 29 Cliff Briscoe holstered SpeedMult
+check expect {FalloutNV.esm:08CD28}.GetAV SpeedMult >= 109 | issue 29 FNV humanoid NPC gets holstered speed mult (~110)
+# 2. Items Crafted challenge counter (issue 39): crafting Gecko Steak at Gibson's Shack campfire increments NVChallengeCrafty.
+run coc FNV_NovacAbandonedShack
+wait 2
+ready 120
+run player.setav TES4Survival 100
+run player.setav FNV_NVChallengeCraftyProgress 0
+run player.removeitem {FalloutNV.esm:11B9AE} 1000
+run player.removeitem {FalloutNV.esm:0E2F65} 1000
+run player.additem {FalloutNV.esm:11B9AE} 1
+check walk 30 {FalloutNV.esm:0E5752} 60 | issue 39 control: player reaches campfire
+check activate {FalloutNV.esm:0E5752} | issue 39 control: campfire opens recipe menu
+check menu 20 F3NV_RecipeMenu | issue 39 control: F3NV_RecipeMenu open
+wait 5
+check invoke F3NV_RecipeMenu Select 8 | issue 39 control: select Gecko Steak
+press E
+check until 10 player.GetItemCount {FalloutNV.esm:0E2F65} == 1 | issue 39 control: Gecko Steak crafted
+press Tab
+check closed 10 F3NV_RecipeMenu | issue 39 control: recipe menu closed
+check until 15 player.GetAV FNV_NVChallengeCraftyProgress >= 1 | issue 39 crafting increments Items Crafted challenge stat
+end

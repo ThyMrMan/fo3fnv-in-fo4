@@ -17,6 +17,8 @@
 #include "condition.h"
 
 #include "f4se/GameForms.h"
+#include "f4se/GameInput.h"
+#include "f4se/GameMenus.h"
 #include "f4se/GameReferences.h"
 #include "f4se_common/BranchTrampoline.h"
 
@@ -38,6 +40,10 @@ using PkgValidFn = UInt32 (*)(void *, Actor *);
 using ActorTestFn = bool (*)(void *, UInt32, Actor *);
 using IsDeadFn = bool (*)(Actor *, bool);
 using Get3DFn = void *(*)(TESObjectREFR *);
+using UpdateGameTimeFn = void (*)(Actor *, float);
+using AVSingletonFn = void *(*)();
+using OpenSleepWaitFn = void (*)(UInt32 *, UInt8);
+using DispatchQueueFn = void (*)(void *, void *);
 
 RelocAddr<WaitEvalFn> EvaluateWaitPackages(0xDAA1A0);
 RelocAddr<MoveToPkgFn> MoveToPackageLocation(0xC729E0);
@@ -46,10 +52,21 @@ RelocAddr<SetPkgFn> SetCurrentPackage(0xCF1650);
 RelocAddr<PickDpltFn> PickDefaultPackageList(0x65DBD0);
 RelocAddr<PkgValidFn> IsPackageValid(0x75E770);
 RelocAddr<ActorTestFn> IsActorInCombat(0x1107A60);
+RelocAddr<UpdateGameTimeFn> UpdateGameTime(0xCE1C40);
+RelocAddr<AVSingletonFn> GetAVSingleton(0x263440);
+RelocAddr<OpenSleepWaitFn> OpenSleepWaitMenu(0x107CC60);
+RelocAddr<DispatchQueueFn> DispatchInputQueue(0x1673AE0);
+RelocPtr<void *> g_calendar(0x30E8B28);
+RelocPtr<UInt32> g_invalidRefHandle(0x30E5280);
 RelocAddr<uintptr_t> WAIT_EVAL_CALL(0xD54D81);
 RelocAddr<uintptr_t> MOVE_CLEAR_PKG_CALL(0xCEF8BC);
 RelocAddr<uintptr_t> PICK_DPLT_CALL(0xC57AAE);
 RelocAddr<uintptr_t> PICK_SET_PKG_CALL(0xCF494F);
+RelocAddr<uintptr_t> FAST_TRAVEL_TIME_CALL(0xD585BA);
+RelocAddr<uintptr_t> PLAYER_INPUT_DISPATCH_CALL(0xC34EE7);
+
+const UInt32 AV_ENDURANCE = 0x2C4, AV_HEAL_RATE = 0x2D9, DEFAULT_WAIT_VK = 0x54;
+const size_t AV_HEALTH_AT = 0xD8, RESTORE_AV_SLOT = 0x40 / sizeof(void *);
 
 std::mutex g_pkgLock;
 std::unordered_map<UInt32, UInt32> g_lastScheduled;
@@ -178,6 +195,99 @@ void CatchUpOnWait(void *processLists) {
     _MESSAGE("wait catch-up: moved %u offscreen scheduled actors in %llu ms", moved, GetTickCount64() - start);
 }
 
+// FO3/FNV fast-travel hourly heal (issue #21; docs/reference/fallout_sleep_wait_travel.md): each whole traveled hour
+// heals 2 seconds' worth at the player's Endurance-derived HealRate (5 at END 6..8, 10 at END 9..10) + HealRate AV.
+void OnFastTravelTime(Actor *player, float travelSeconds) {
+    UpdateGameTime(player, travelSeconds);
+    if (!player || player != *g_player || travelSeconds <= 0.0f || !HasConvertedPlugin()) return;
+    auto *cal = *g_calendar ? static_cast<UInt8 *>(*g_calendar) : nullptr;
+    auto *ts = cal ? *reinterpret_cast<UInt8 **>(cal + 0x30) : nullptr;
+    float timeScale = ts ? *reinterpret_cast<float *>(ts + 0x30) : 20.0f;
+    int wholeHours = static_cast<int>(travelSeconds * timeScale / 3600.0f);
+    if (wholeHours <= 0) return;
+    auto *endAV = static_cast<ActorValueInfo *>(LookupFormByID(AV_ENDURANCE));
+    auto *hrAV = static_cast<ActorValueInfo *>(LookupFormByID(AV_HEAL_RATE));
+    float endurance = endAV ? player->actorValueOwner.GetValue(endAV) : 0.0f;
+    float rate = (endurance >= 9.0f ? 10.0f : (endurance >= 6.0f ? 5.0f : 0.0f)) +
+                 (hrAV ? std::max(0.0f, player->actorValueOwner.GetValue(hrAV)) : 0.0f);
+    float heal = static_cast<float>(wholeHours) * (rate / 3600.0f) * 2.0f;
+    if (heal <= 0.0f) return;
+    void *avs = GetAVSingleton();
+    auto *healthAV = avs ? *reinterpret_cast<ActorValueInfo **>(static_cast<UInt8 *>(avs) + AV_HEALTH_AT) : nullptr;
+    if (!healthAV) return;
+    using RestoreAVFn = void (*)(ActorValueOwner *, ActorValueInfo *, float);
+    ActorValueOwner *owner = &player->actorValueOwner;
+    (*reinterpret_cast<RestoreAVFn **>(owner))[RESTORE_AV_SLOT](owner, healthAV, heal);
+}
+
+UInt32 MappedWaitKey() {
+    InputManager *mgr = *g_inputMgr;
+    if (mgr) {
+        BSFixedString wait("Wait");
+        for (UInt32 ctx = 0; ctx < InputManager::kContextCount; ++ctx) {
+            if (!mgr->context[ctx]) continue;
+            UInt32 key = mgr->GetMappedKey(wait, InputEvent::kDeviceType_Keyboard, ctx);
+            if (key != 0xFF) return key;
+        }
+    }
+    return DEFAULT_WAIT_VK;
+}
+
+bool AnyBlockingMenuOpen(UI *ui) {
+    static const char *const MENUS[] = {
+        "SitWaitMenu", "SleepWaitMenu", "DialogueMenu", "PipboyMenu", "LoadingMenu", "MainMenu",
+        "Console", "BarterMenu", "ContainerMenu", "TerminalMenu", "LockpickingMenu", "WorkshopMenu",
+    };
+    for (const char *name : MENUS) {
+        BSFixedString s(name);
+        if (ui->IsMenuOpen(s)) return true;
+    }
+    return false;
+}
+
+// Standing Wait without a chair (issue #21): inspects unconsumed keyboard ButtonEvents in Main::Update's unpaused
+// BSInputEventQueue::Dispatch(queue, PlayerControls) call (0xC34EE7 -> 0x1673AE0). OpenSleepWaitMenu (0x107CC60)
+// runs CanSleepWait (0xD57AA0) for combat/enemies/swimming/air/trespass/CantWait.
+void OnPlayerInputDispatch(void *queue, void *receiver) {
+    bool openWait = false;
+    if (queue && receiver && HasConvertedPlugin()) {
+        UInt32 lastSeq = *reinterpret_cast<UInt32 *>(static_cast<UInt8 *>(receiver) + 8);
+        if (lastSeq != 0xFFFFFFFF) {
+            UInt32 waitKey = MappedWaitKey();
+            auto *ev = *reinterpret_cast<UInt8 **>(static_cast<UInt8 *>(queue) + 0x1480);
+            for (; ev; ev = *reinterpret_cast<UInt8 **>(ev + 0x18)) {
+                if (*reinterpret_cast<UInt32 *>(ev + 0x20) < lastSeq) continue;
+                UInt32 dev = *reinterpret_cast<UInt32 *>(ev + 0x08);
+                UInt32 etype = *reinterpret_cast<UInt32 *>(ev + 0x10);
+                if (dev != InputEvent::kDeviceType_Keyboard || etype != InputEvent::kEventType_Button) continue;
+                UInt32 keyMask = *reinterpret_cast<UInt32 *>(ev + 0x30);
+                float isDown = *reinterpret_cast<float *>(ev + 0x38);
+                float timer = *reinterpret_cast<float *>(ev + 0x3C);
+                if (isDown > 0.0f && timer == 0.0f &&
+                    (keyMask == waitKey || (waitKey == DEFAULT_WAIT_VK && keyMask == 0x14))) {
+                    UI *ui = *g_ui;
+                    InputManager *mgr = *g_inputMgr;
+                    Actor *player = *g_player;
+                    UInt32 sitState =
+                        player ? ((*reinterpret_cast<UInt32 *>(reinterpret_cast<UInt8 *>(player) + 0x130) >> 17) & 0xF)
+                               : 1;
+                    if (ui && !ui->numPauseGame && mgr && !mgr->allowTextInput && player && !IsDead(player) &&
+                        sitState == 0 && !AnyBlockingMenuOpen(ui)) {
+                        *reinterpret_cast<UInt32 *>(ev + 0x24) = 2;
+                        openWait = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    DispatchInputQueue(queue, receiver);
+    if (openWait) {
+        UInt32 handle = *g_invalidRefHandle;
+        OpenSleepWaitMenu(&handle, 0);
+    }
+}
+
 }  // namespace
 
 void ResetWaitPackages() {
@@ -195,9 +305,15 @@ bool HookWaitTravel() {
                  g_branchTrampoline.Write5Call(PICK_DPLT_CALL.GetUIntPtr(), uintptr_t(PickFallbackOrKeep));
     bool hPick = CallsTarget(PICK_SET_PKG_CALL.GetUIntPtr(), SetCurrentPackage.GetUIntPtr()) &&
                  g_branchTrampoline.Write5Call(PICK_SET_PKG_CALL.GetUIntPtr(), uintptr_t(TrackPickedPackage));
-    _MESSAGE("wait offscreen schedule catch-up %s, package keep=%d/%d/%d",
-             hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)", hMove, hDplt, hPick);
-    return hooked && hMove && hDplt && hPick;
+    bool hFast = CallsTarget(FAST_TRAVEL_TIME_CALL.GetUIntPtr(), UpdateGameTime.GetUIntPtr()) &&
+                 g_branchTrampoline.Write5Call(FAST_TRAVEL_TIME_CALL.GetUIntPtr(), uintptr_t(OnFastTravelTime));
+    bool hWait = CallsTarget(PLAYER_INPUT_DISPATCH_CALL.GetUIntPtr(), DispatchInputQueue.GetUIntPtr()) &&
+                 g_branchTrampoline.Write5Call(PLAYER_INPUT_DISPATCH_CALL.GetUIntPtr(),
+                                               uintptr_t(OnPlayerInputDispatch));
+    _MESSAGE("wait offscreen schedule catch-up %s, package keep=%d/%d/%d, fast-travel heal=%d, standing wait=%d",
+             hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)", hMove, hDplt, hPick, hFast,
+             hWait);
+    return hooked && hMove && hDplt && hPick && hFast && hWait;
 }
 
 }  // namespace condition

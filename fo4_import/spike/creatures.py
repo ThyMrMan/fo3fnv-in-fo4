@@ -42,9 +42,8 @@ from fo4_import.nif import file as nif_file
 from fo4_import.nif.creature import creature_fit, creature_mesh, skeleton_parents, skin_texture
 from fo4_import.spike import records as R
 from fo4_import.spike.actor_data import (ACBS_ALLOW_PC_DIALOGUE, AUTO_CALC, BASE_DATA_FLAGS, CREATURE_FLAGS, HEALTH,
-                                        PC_LEVEL_MULT,
-                                        UNARMED_DAMAGE, UNIQUE, StatTables, added_health, hit_proof, race_unarmed,
-                                        with_actor_data)
+                                         NO_KNOCKDOWNS, NO_KNOCKDOWNS_KEYWORD, PC_LEVEL_MULT, UNARMED_DAMAGE, UNIQUE,
+                                         StatTables, added_health, hit_proof, race_unarmed, with_actor_data)
 from fo4_import.spike.creature_sounds import USE_MODEL, CreatureSounds
 from fo4_import.spike.creature_styles import CreatureStyles
 from fo4_import.spike.creature_tint import tinted, tinted_materials
@@ -454,10 +453,17 @@ class Creatures:
         return with_height(low, high), with_speed_mult(round(value, 1)) if value else None
 
     def _keywords(self, rec: dict):
-        """FNV creature `rec`'s type and alignment keywords and its _race_keywords."""
+        """FNV creature `rec`'s type, alignment, _no_knockdowns and _race_keywords."""
         fnv = int(rec['FormID'], 16)
         own = self.builder.type_keywords.of(fnv) + self.builder.alignments.of(fnv)
-        return keywords_edit(own + self._race_keywords(rec))
+        return keywords_edit(own + self._no_knockdowns(rec) + self._race_keywords(rec))
+
+    def _no_knockdowns(self, rec: dict) -> list:
+        """[FNV_NoKnockdowns] when creature `rec`'s base-data source sets ACBS No Knockdowns (bit 26)."""
+        base = self.source(rec, USE_BASE_DATA)
+        if int(base.get('ACBS.Flags', 0) or 0) & NO_KNOCKDOWNS:
+            return [self.builder.type_keywords.keyword(NO_KNOCKDOWNS_KEYWORD)]
+        return []
 
     def _race_keywords(self, rec: dict) -> list:
         """The keywords turning FO4-only race behaviour off for `rec`'s traits creature: DisableTunnelingKeyword on
@@ -517,7 +523,8 @@ class Creatures:
                     with_death_item(self.builder.items, {} if inherited & USE_TRAITS else rec),
                     self.sounds.edit(rec) if self.sounds.source(rec) or not inherited & USE_MODEL else None,
                     None if inherited & USE_SPELLS else self._spells(rec),
-                    None if template_source(self.records, rec, USE_TRAITS)[1] else self._keywords(rec))
+                    self._keywords(rec) if self._no_knockdowns(rec) or not template_source(
+                        self.records, rec, USE_TRAITS)[1] else None)
         stats = self.source(rec, USE_STATS)
         return (with_stats(stats, self.stat_tables), self._combat_skill(stats), self._level_health(rec, stats),
                 factions_edit(self.builder, self.source(rec, USE_FACTIONS), fnv),

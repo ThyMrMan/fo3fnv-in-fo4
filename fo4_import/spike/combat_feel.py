@@ -22,10 +22,11 @@ import struct
 
 from fo4_import.base.install import plugin_walk
 from fo4_import.base.support_records import pack_gmst
+from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.barter import SETTINGS as BARTER_SETTINGS
 from fo4_import.spike.consumable_effects import effect_pair
-from fo4_import.spike.derived_stats import PLAYER, SPEED_MULT, player_speed, speed_effect, speed_pairs
+from fo4_import.spike.derived_stats import PLAYER, SPEED_MULT, player_speed
 from fo4_import.spike.npc_gunfire import gunfire_settings, semi_auto_wait
 from fo4_import.face.tint import HUMAN_RACE
 from fo4_import.helpers_plugin import actor_value_form
@@ -33,6 +34,7 @@ from fo4_import.spike.perks import SPELL_TEMPLATE, pack_spell
 from fo4_import.spike.sneak_skill import DETECTION, LIGHT_LEVEL
 from fo4_import.spike.weapon_skills import av_param
 from tes5_import.base.tes5_reader import subrecords, walk
+from tes5_import.base.writer import pack_subrecord
 from tes5_import.character_data_falloutnv import game_of
 
 #: FO4 health settings -> the FNV setting giving its value (None: 0, the level term's Endurance part).
@@ -113,6 +115,9 @@ SITES = {'GMST': 'FNV combat setting', 'SPEL': 'FNV player rules'}
 ABILITY = 'FNV_PlayerRules'
 #: The player's base attack speed ability: FO4 reads WeaponSpeedMult as the whole multiplier (fo4_perks.md#attack-speed).
 SPEED_ABILITY, SPEED_AV = 'FNV_AttackSpeed', 'WeaponSpeedMult'
+#: Fallout4.esm sneaking MOVTs scaled to fMoveSneakMult x their standing MOVT (first 8 SPED floats: 4 dirs x walk/run).
+SNEAK_MOVTS = (('NPC_Sneaking', 'Player_Default_MT'), ('PowerArmor_Sneaking', 'PowerArmor_NPC_Default_MT'))
+SNEAK_SETTING, SPED_SPEEDS = 'fMoveSneakMult', 8
 
 
 def fo4_settings(fnv: dict) -> dict:
@@ -151,8 +156,7 @@ def fo4_setting(fo4: bytes, edid: str) -> float:
 
 
 def write_settings(builder, fnv: dict) -> None:
-    """Write fo4_settings, and the source guns' semi-automatic wait (semi_auto_wait), as GMSTs on Fallout4.esm's
-    FormIDs (a new one for a setting the esm lacks)."""
+    """Write fo4_settings, semi_auto_wait, and sneaking MOVT overrides on Fallout4.esm's FormIDs."""
     wanted = {**fo4_settings(fnv), **semi_auto_wait(plugin_walk(None, b'WEAP'))}
     found = {}
     for rec, _ in walk(builder.fo4, b'GMST'):
@@ -163,6 +167,31 @@ def write_settings(builder, fnv: dict) -> None:
         fid = found.get(edid) or builder.writer.derive_formid(SITES['GMST'], edid)
         builder.writer.add_record('GMST', pack_gmst(fid, edid, value))
         builder.counts['GMST (combat feel)'] += 1
+    write_sneak_movts(builder, fnv)
+
+
+def write_sneak_movts(builder, fnv: dict) -> None:
+    """Override Fallout4.esm's sneaking MOVTs to fMoveSneakMult x their standing MOVTs' walk and run speeds."""
+    mult = float(fnv.get(SNEAK_SETTING, 0.0) or 0.0)
+    if mult <= 0.0:
+        return
+    need = {ed for pair in SNEAK_MOVTS for ed in pair}
+    found = {}
+    for rec, _ in walk(builder.fo4, b'MOVT'):
+        edid = dict(subrecords(rec.body)).get(b'EDID', b'').rstrip(b'\0').decode()
+        if edid in need:
+            found[edid] = rec
+    for sneak_ed, stand_ed in SNEAK_MOVTS:
+        if sneak_ed not in found or stand_ed not in found:
+            continue
+        stand_sped = dict(subrecords(found[stand_ed].body)).get(b'SPED', b'')
+        if len(stand_sped) < 4 * SPED_SPEEDS:
+            continue
+        scaled = struct.pack(f'<{SPED_SPEEDS}f', *(v * mult for v in struct.unpack_from(f'<{SPED_SPEEDS}f', stand_sped)))
+        subs = b''.join(pack_subrecord(t.decode('latin1'), scaled + d[4 * SPED_SPEEDS:] if t == b'SPED' else d)
+                        for t, d in subrecords(found[sneak_ed].body))
+        builder.writer.add_record('MOVT', pack_fo4_record('MOVT', found[sneak_ed].form_id, 0, subs))
+        builder.counts['MOVT (sneak speed)'] += 1
 
 
 def attack_speed_base(builder) -> int:
@@ -217,8 +246,7 @@ class PlayerRules:
         return health if self.builder.perks.vanilla_raise(HEALTH) and abs(health) >= LEAST else 0.0
 
     def write(self) -> 'int | None':
-        """Write the ability on Fallout4.esm's constant effects, New Vegas's speed rule among them (speed_pairs); its
-        FormID, None with nothing to change."""
+        """Write the ability on Fallout4.esm's constant effects; its FormID, None with nothing to change."""
         pairs, values = b'', self.values()
         for av, magnitude in values.items():
             effect = self.builder.perks.vanilla_raise(av)
@@ -226,9 +254,6 @@ class PlayerRules:
                 self.builder.counts[f'player rule left out ({av:X})'] += not effect
                 continue
             pairs += effect_pair(effect, magnitude, 0, 0)
-        speed = speed_effect(self.builder.perks)
-        if speed and self.game == 'falloutnv':
-            pairs += speed_pairs(self.builder, self.fnv, speed, self.speed)
         if not pairs:
             return None
         fid = self.builder.writer.derive_formid(SITES['SPEL'], ABILITY)

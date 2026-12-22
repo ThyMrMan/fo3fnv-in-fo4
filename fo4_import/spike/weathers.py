@@ -86,6 +86,17 @@ def _fnv_records() -> dict:
     return {r.form_id: dict(subrecords(r.body)) for r, _ in source_walk(b'CLMT', b'WTHR')}
 
 
+@functools.cache
+def _fnv_snams() -> dict:
+    """{WTHR FormID: [(SOUN FormID, sound type), ...]} of the source's weather sounds."""
+    out = {}
+    for r, _ in source_walk(b'WTHR'):
+        snams = [struct.unpack('<II', d) for t, d in subrecords(r.body) if t == b'SNAM' and len(d) == 8]
+        if snams:
+            out[r.form_id] = snams
+    return out
+
+
 def moons(byte: int) -> int:
     """FNV moons byte `byte` as FO4's: its moon FO4's Moon (SECUNDA), phase days kept."""
     return (byte & PHASE_DAYS) | (SECUNDA if byte & ~PHASE_DAYS & 0xFF else 0)
@@ -166,21 +177,41 @@ def weather_data(fo4_data: bytes, fnv_data: bytes) -> bytes:
     return bytes(out)
 
 
+def _weather_snams(builder, fnv: int) -> bytes:
+    """Packed FO4 SNAM subrecords for source weather `fnv`'s sounds (descriptor + type); b'' when none."""
+    if not hasattr(builder, 'sounds'):
+        return b''
+    out = b''
+    for soun, kind in _fnv_snams().get(fnv, ()):
+        desc = builder.sounds.descriptor(soun)
+        if desc:
+            out += pack_subrecord('SNAM', struct.pack('<II', desc, kind))
+    return out
+
+
 def weather(builder, fnv: int, template: bytes) -> int:
-    """Write FNV weather `fnv` as a copy of `template` with FNV's colours, fog, data, imagespaces and clouds; its
-    FormID (0 if FNV lacks it)."""
+    """Write FNV weather `fnv` as a copy of `template` with FNV's colours, fog, data, imagespaces, clouds,
+    visibility (1.0: FO3/FNV weather never shortens NPC sight), and SNAM sounds; its FormID (0 if absent)."""
     source = _fnv_records().get(fnv)
     if source is None:
         return 0
     replace = {b'EDID': b'FNV_' + source[b'EDID']}
     edits = {b'NAM0': lambda d: colour_table(d, source[b'NAM0']), b'FNAM': lambda d: fog_table(d, source[b'FNAM']),
-             b'IMSP': lambda d: _imagespaces(builder, source, d), b'DATA': lambda d: weather_data(d, source.get(b'DATA', b''))}
-    subs, dalc = b'', 0
+             b'IMSP': lambda d: _imagespaces(builder, source, d), b'DATA': lambda d: weather_data(d, source.get(b'DATA', b'')),
+             b'WNAM': lambda _: struct.pack('<f', 1.0)}
+    custom_snams = _weather_snams(builder, fnv)
+    subs, dalc, wrote_snam = b'', 0, False
     for tag, data in with_clouds(builder, list(subrecords(template)), source, FO4_TIMES):
+        if tag == b'SNAM' and custom_snams:
+            if not wrote_snam:
+                subs, wrote_snam = subs + custom_snams, True
+            continue
         if tag == b'DALC':
             data, dalc = directional_ambient(data, source[b'NAM0'], dalc), dalc + 1
         data = edits[tag](data) if tag in edits else data
         subs += pack_subrecord(tag.decode('latin1'), replace.get(tag, data))
+    if custom_snams and not wrote_snam:
+        subs += custom_snams
     fid = builder.fnv_id(fnv)
     builder.writer.add_record('WTHR', pack_fo4_record('WTHR', fid, 0, subs))
     builder.counts['weathers'] += 1

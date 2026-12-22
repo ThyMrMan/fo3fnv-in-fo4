@@ -8,7 +8,7 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
-from fo4_import.spike import reputation
+from fo4_import.spike import reputation, say_topics
 from fo4_import.spike.pipboy_tabs import tab_formid
 from tes5_import.base.tes5_reader import subrecords
 
@@ -63,3 +63,15 @@ def test_each_list_names_the_tab_and_the_tab_holds_fnvs_texts(tmp_path, monkeypa
     assert texts == {'FameGained': ('string', 'Fame Gained!'), 'InfamyGained': ('string', 'Infamy Gained!')}
     assert reputation.write_page(builder) == forms[8]
     assert reputation.TAB_SCRIPT in builder.scripts.used
+
+
+def test_reputation_pct_condition_scales_by_repu_max(tmp_path, monkeypatch):
+    """write_reputations records (MAX_KEY, fid) and say_topics rewrites GetReputationPct to GetReputation."""
+    monkeypatch.setattr(reputation, 'default_text', lambda name: f'exe {name}')
+    (tmp_path / 'GMST.txt').write_text(GMST)
+    (tmp_path / 'REPU.txt').write_text(REPU)
+    _, slots = reputation.write_reputations(_builder(), tmp_path)
+    assert slots[(reputation.MAX_KEY, 0x104C22)] == 40.0
+    out = say_topics._as_reputation_pct({'func': 'GetReputationPct', 'p1': 0x104C22, 'p2': 1,
+                                         'value': 0.5, 'op_flags': 0x60}, slots)
+    assert out['func'] == 'GetReputation' and out['value'] == 20.0

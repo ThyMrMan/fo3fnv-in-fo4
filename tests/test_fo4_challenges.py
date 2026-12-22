@@ -59,7 +59,7 @@ def _builder(written: list) -> SimpleNamespace:
     (_chal(5), (C.USE, ())),
     (_chal(9), (C.USE, ())),
     (_chal(11, 4), (C.STAT, ('Locks Picked',))),
-    (_chal(11, 32), (C.STAT, ('Chems Crafted', 'Food Cooked'))),
+    (_chal(11, 32), (C.STAT, ('Items Crafted',))),
     (_chal(11, 35), (C.KILL, ())),
     (_chal(11, 30), (C.CRIPPLED, ())),
     (_chal(11, 27), (C.COMPLETED, ())),

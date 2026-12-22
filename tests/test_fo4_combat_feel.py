@@ -6,10 +6,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from fo4_import import crit_meter
+from fo4_import.base.writer import pack_fo4_record
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import combat_feel as F
 from fo4_import.spike.combat_perk import vats_rules
 from fo4_import.spike.combat_styles import fnv_settings
+from tes5_import.base.tes5_reader import subrecords
+from tes5_import.base.writer import pack_subrecord
 
 FNV = {'fAVDHealthEnduranceMult': 20.0, 'fAVDHealthLevelMult': 5.0, 'fAVDHealthEnduranceOffset': 0.0,
        'fVATSPlayerDamageMult': 0.75, 'fMoveBaseSpeed': 77.0, 'fMoveRunMult': 4.0}
@@ -232,4 +235,21 @@ def test_chatter_hit_barks_death_force_auto_aim_and_music_carry_live_settings():
             assert key not in out
         else:
             assert out[key] == val
+
+
+def test_write_sneak_movts_scales_sneaking_speed_from_standing_movt():
+    """write_sneak_movts scales NPC_Sneaking and PowerArmor_Sneaking first 8 SPED floats by fMoveSneakMult."""
+    def movt(fid: int, edid: str, speeds: tuple) -> bytes:
+        body = pack_subrecord('EDID', edid.encode() + b'\0') + pack_subrecord('SPED', struct.pack('<11f', *speeds))
+        return pack_fo4_record('MOVT', fid, 0, body)
+    recs = (movt(0x10, 'Player_Default_MT', (100.0,) * 8 + (1.0, 2.0, 3.0))
+            + movt(0x11, 'NPC_Sneaking', (80.0,) * 8 + (4.0, 5.0, 6.0)))
+    fo4 = pack_fo4_record('TES4', 0, 0, b'') + b'GRUP' + struct.pack('<I4sIII', 24 + len(recs), b'MOVT', 0, 0, 0) + recs
+    written = []
+    builder = SimpleNamespace(fo4=fo4, counts=Counter(),
+                              writer=SimpleNamespace(add_record=lambda sig, rec: written.append((sig, rec))))
+    F.write_sneak_movts(builder, {'fMoveSneakMult': 0.57})
+    assert len(written) == 1 and written[0][0] == 'MOVT'
+    sped = struct.unpack('<11f', dict(subrecords(written[0][1][24:]))[b'SPED'])
+    assert all(abs(v - 57.0) < 1e-4 for v in sped[:8]) and sped[8:] == (4.0, 5.0, 6.0)
 

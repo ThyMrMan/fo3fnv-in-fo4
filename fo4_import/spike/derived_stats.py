@@ -46,8 +46,8 @@ UPPER_BODY = 0x4
 WEAPON_PENALTIES = ((('Handle', 'Launcher'), 'fMove2HBigPenalty'), (('RifleBallistic', 'RifleAutomatic'),
                                                                      'fMove2HRPenalty'))
 HOLSTERED = 'fMoveNoWeaponMult'
-#: Fallout4.esm's player base record and default movement type.
-PLAYER, PLAYER_MOVEMENT = 0x7, 'Player_Default_MT'
+#: Fallout4.esm's player base record, default movement type, and humanoid actor keyword (ActorTypeNPC).
+PLAYER, PLAYER_MOVEMENT, ACTOR_TYPE_NPC = 0x7, 'Player_Default_MT', 0x13794
 #: A FO3 weapon's weight as keywords, one per binary digit: its weights are halves, capped at fMoveWeightMax 150.
 WEIGHT_BITS, WEIGHT_KEYWORD = tuple(0.5 * 2 ** n for n in range(9)), 'FO3_WeaponWeight'
 #: Fallout3.exe's encumbrance effect of a drawn and of a holstered weapon.
@@ -112,9 +112,12 @@ class SourceStats:
                                 for n in range(low + 1, high + 1))
 
     def ability(self) -> 'int | None':
-        """Write the derived stats ability (resist_pairs per RESISTS, WeightSpeed.ability_pairs); its FormID, None
-        when empty."""
+        """Write the derived stats ability (resist_pairs per RESISTS, WeightSpeed.ability_pairs, and New Vegas
+        speed_pairs for the player and humanoid NPCs); its FormID, None when empty."""
         pairs = b''.join(self.resist_pairs(*resist) for resist in RESISTS) + self.weight.ability_pairs()
+        speed = speed_effect(self.builder.perks)
+        if speed and self.game == 'falloutnv':
+            pairs += speed_pairs(self.builder, self.settings, speed, player_speed(self.builder.fo4, self.settings))
         if not pairs:
             return None
         fid = self.builder.writer.derive_formid(SITE, ABILITY_EDID)
@@ -129,23 +132,28 @@ def ability_effect(spell: int) -> bytes:
 
 
 def speed_pairs(builder, settings: dict, effect: int, speed: float) -> bytes:
-    """New Vegas's speed rule as conditioned SpeedMult `effect` pairs on the player, whose SpeedMult is `speed`:
-    holstered x fMoveNoWeaponMult x (1 - armor), drawn x (1 - armor - weapon), each as SpeedMult points."""
+    """New Vegas's speed rule as conditioned SpeedMult `effect` pairs on the player (`speed`) and humanoid NPCs
+    (100.0): holstered x fMoveNoWeaponMult x (1 - armor), drawn x (1 - armor - weapon), as SpeedMult points."""
     keyword, worn, out_ = builder.type_keywords.keyword, C.FO4.index('WornHasKeyword'), C.FO4.index('IsWeaponOut')
     drawn, holstered = (R.pack_ctda(EQUAL, float(state), out_) for state in (1, 0))
     classes = [(R.pack_ctda(EQUAL, 1.0, worn, keyword(edid)), settings.get(name, 0.0)) for _, edid, name in ARMOR_CLASSES]
     unclassed = b''.join(R.pack_ctda(EQUAL, 0.0, worn, keyword(edid)) for _, edid, _ in ARMOR_CLASSES)
-    hol = settings.get(HOLSTERED, 1.0)
-    rows = [(holstered + test, speed * (hol * (1.0 - penalty) - 1.0)) for test, penalty in [(unclassed, 0.0), *classes]]
-    rows += [(drawn + test, -speed * penalty) for test, penalty in classes]
-    rows += [(drawn + any_keyword(worn, anim_keywords(builder, types)), -speed * settings.get(name, 0.0))
-             for types, name in WEAPON_PENALTIES]
+    hol, get, has_kw = settings.get(HOLSTERED, 1.0), C.FO4.index('GetIsID'), C.FO4.index('HasKeyword')
+    tiers = ((R.pack_ctda(EQUAL, 1.0, get, PLAYER), speed),
+             (R.pack_ctda(EQUAL, 0.0, get, PLAYER) + R.pack_ctda(EQUAL, 1.0, has_kw, ACTOR_TYPE_NPC), 100.0))
+    rows = []
+    for who, base in tiers:
+        rows += [(who + holstered + test, base * (hol * (1.0 - penalty) - 1.0))
+                 for test, penalty in [(unclassed, 0.0), *classes]]
+        rows += [(who + drawn + test, -base * penalty) for test, penalty in classes]
+        rows += [(who + drawn + any_keyword(worn, anim_keywords(builder, types)), -base * settings.get(name, 0.0))
+                 for types, name in WEAPON_PENALTIES]
     return b''.join(effect_pair(effect, value, 0, 0) + tests for tests, value in rows if abs(value) >= 0.01)
 
 
 def speed_effect(perks) -> 'int | None':
     """Fallout4.esm's constant SpeedMult effect, one that recovers first."""
-    return perks.vanilla_raise(SPEED_MULT)
+    return perks.vanilla_raise(SPEED_MULT) if hasattr(perks, 'vanilla_raise') else None
 
 
 def player_speed(fo4: bytes, settings: dict) -> float:
@@ -176,12 +184,15 @@ class WeightSpeed:
         self.on, self.per = game == 'fallout3' and span > 0, 1.0 / span if span > 0 else 0.0
 
     def _who(self) -> list:
-        """[(condition, SpeedMult, holstered mult)]: the player at player_speed and fMoveNoWeaponMult; others 100."""
+        """[(condition, SpeedMult, holstered mult)]: player at player_speed, human NPCs at 100 with holstered mult,
+        creatures at 100 without holstered bonus (Fallout3.exe 0x6017a0 IsCharacter)."""
         if self.speed is None:
             self.speed = player_speed(self.builder.fo4, self.settings)
-        get = C.FO4.index('GetIsID')
-        return [(R.pack_ctda(EQUAL, 1.0, get, PLAYER), self.speed, self.settings.get(HOLSTERED, 1.0)),
-                (R.pack_ctda(EQUAL, 0.0, get, PLAYER), 100.0, 1.0)]
+        get, has_kw, hol = C.FO4.index('GetIsID'), C.FO4.index('HasKeyword'), self.settings.get(HOLSTERED, 1.0)
+        not_pc = R.pack_ctda(EQUAL, 0.0, get, PLAYER)
+        return [(R.pack_ctda(EQUAL, 1.0, get, PLAYER), self.speed, hol),
+                (not_pc + R.pack_ctda(EQUAL, 1.0, has_kw, ACTOR_TYPE_NPC), 100.0, hol),
+                (not_pc + R.pack_ctda(EQUAL, 0.0, has_kw, ACTOR_TYPE_NPC), 100.0, 1.0)]
 
     def _slow(self, weight: float, tests: bytes, drawn: bool) -> bytes:
         """Pairs taking `weight`'s share of each actor's speed while its weapon is `drawn` or not, under `tests`."""
@@ -208,12 +219,12 @@ class WeightSpeed:
         return self.builder.type_keywords.keyword(f'{WEIGHT_KEYWORD}{bit:g}'.replace('.', '_'))
 
     def ability_pairs(self) -> bytes:
-        """The holstered weapon's weight, a digit at a time, and the player's holstered fMoveNoWeaponMult."""
+        """The holstered weapon's weight, a digit at a time, and holstered fMoveNoWeaponMult for player and human NPCs."""
         if not self.on:
             return b''
-        worn = C.FO4.index('WornHasKeyword')
+        worn, effect = C.FO4.index('WornHasKeyword'), speed_effect(self.builder.perks)
         out = b''.join(self._slow(bit, R.pack_ctda(EQUAL, 1.0, worn, self._keyword(bit)), False) for bit in WEIGHT_BITS)
-        (player, speed, hol), effect = self._who()[0], speed_effect(self.builder.perks)
-        bonus = speed * (hol - 1.0)
         holstered = R.pack_ctda(EQUAL, 0.0, C.FO4.index('IsWeaponOut'))
-        return out + (effect_pair(effect, bonus, 0, 0) + holstered + player if effect and abs(bonus) >= 0.005 else b'')
+        bonuses = b''.join(effect_pair(effect, speed * (hol - 1.0), 0, 0) + holstered + who
+                           for who, speed, hol in self._who() if effect and abs(speed * (hol - 1.0)) >= 0.005)
+        return out + bonuses

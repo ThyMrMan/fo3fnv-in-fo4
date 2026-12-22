@@ -30,8 +30,8 @@ from tes5_import.record_types.reputation_falloutnv import KARMA_AV, KARMA_GLOBAL
 GLOBAL_SITE = 'FNV REPU GLOB'
 #: derive_formid site of the Pip-Boy page's forms (key: the form's EditorID).
 PAGE_SITE = 'FNV REPU page'
-#: Key prefix of a reputation global in a form map: ('rep', REPU FormID, slot index).
-SLOT_KEY = 'rep'
+#: Key prefix of a reputation global (`('rep', REPU FormID, slot)`) and max value (`('rep max', REPU FormID)`).
+SLOT_KEY, MAX_KEY = 'rep', 'rep max'
 #: Form map key of the karma global, which FNV's Karma actor value (on the player) reads as.
 KARMA_KEY = ('av global', KARMA_AV)
 #: The page rows' actor value layout, as the REPUTATION mod's RPTN_PBT_FirstAV_*: default 0, AVFL, NAM1.
@@ -69,7 +69,9 @@ def write_reputations(builder, export_dir: Path) -> tuple:
         builder.writer.add_record('FLST', _form_list(fid, f'FNV_{rec["EditorID"]}',
                                                      globs + [rows[-1], shown[-1], tab]))
         names[rec['EditorID']] = fid
-        slots.update({(SLOT_KEY, int(rec['FormID'], 16), i): g for i, g in enumerate(globs)})
+        fnv_rep = int(rec['FormID'], 16)
+        slots.update({(SLOT_KEY, fnv_rep, i): g for i, g in enumerate(globs)})
+        slots[(MAX_KEY, fnv_rep)] = float(rec.get('DATA.Value', 0) or 0)
     builder.reputation_page = [page_list(builder, 'TES4RepPageRows', rows),
                                page_list(builder, 'TES4RepPageShown', shown), change_messages(builder, export_dir)]
     builder.counts['reputations'] = len(names)

@@ -70,7 +70,7 @@ from fo4_import.spike.script_packages import quest_id as script_packages_quest
 from script_convert.target import SCRIPT_PACKAGES_PROPERTY as SCRIPT_PACKAGES
 from fo4_import.spike.patrol_topics import PatrolTopics
 from fo4_import.spike.placement import map_markers, open_rooms, place, placement, starts_disabled
-from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE, NPC_KEY, Npcs
+from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE, NPC_KEY, Npcs, leveled_actor
 from fo4_import.spike.object_lod import ObjectLod
 from fo4_import.spike.packages import Packages, beds
 from fo4_import.spike.perks import GATE_ENTRIES, Perks
@@ -659,6 +659,7 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
         record = R.pack_refr(ids[ref['FormID']], base, *_placed_at(builder, ref), float(ref.get('XSCL.Scale', 1.0)), radius,
                              teleports.get(ref['FormID']), keep, placement(int(ref['FormID'], 16), builder.ref_ids, owners,
                                                                            arrivals=builder.patrols.arrivals) + _lock(builder, ref)
+                             + b''.join(leveled_actor(builder, ref))
                              + builder.emittance.xemi(ref) + builder.radio.xrdo(ref),
                              starts_disabled(ref, builder.ref_ids) or gated,
                              builder.ref_ids.get(ref.get('XLKR.LinkedRef'), 0),

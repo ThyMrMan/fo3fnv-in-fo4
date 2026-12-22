@@ -32,6 +32,7 @@
 // before DR and DT (FalloutNV.exe 0x644CE0), the DR before its cap, the DT before a block's.
 #include "condition.h"
 
+#include "f4se/GameExtraData.h"
 #include "f4se/GameObjects.h"
 #include "f4se/GameReferences.h"
 #include "f4se/PapyrusArgs.h"
@@ -71,6 +72,9 @@ using ModifyAVFn = void (*)(Actor *, UInt32, void *, float, Actor *);
 RelocAddr<ModifyAVFn> ModifyActorValue(0xCC9B70);
 RelocAddr<uintptr_t> EXPLOSION_LIMB_CALL(0xCD3709);
 RelocPtr<float> g_playerLimbDamageMult(0x2F1AFE8);
+// FO3 weapon-condition crit chance drop (issue #18; Fallout3.exe 0x845580 -> 0x5bf090): scales Mod Crit Chance
+// entry point (0xE3A949 -> 0x618860) by (idx + 1) * 0.1 for condition tier idx = tier < 2 ? tier : tier - 1.
+RelocAddr<uintptr_t> CRIT_CHANCE_CALL(0xE3A949);
 
 // The pellets of the projectile hit being resisted on this thread; 1 for any other hit.
 thread_local float t_pellets = 1.0f;
@@ -268,6 +272,49 @@ void ExplosionLimbDamage(Actor *actor, UInt32 modType, void *av, float delta, Ac
     ModifyActorValue(actor, modType, av, delta, attacker);
 }
 
+// Condition (0..1) of `weapon`'s equipped stack in `actor`'s inventory; 1 when no ExtraHealth is stored.
+float EquippedWeaponHealth(Actor *actor, TESForm *weapon) {
+    BGSInventoryList *list = actor ? actor->inventoryList : nullptr;
+    if (!list || !weapon) return 1.0f;
+    float found = -1.0f;
+    list->inventoryLock.LockForRead();
+    for (UInt32 i = 0; i < list->items.count; ++i) {
+        BGSInventoryItem entry;
+        list->items.GetNthItem(i, entry);
+        if (entry.form != weapon) continue;
+        BGSInventoryItem::Stack *picked = nullptr;
+        for (BGSInventoryItem::Stack *s = entry.stack; s; s = s->next) {
+            if (!picked) picked = s;
+            if (s->flags & BGSInventoryItem::Stack::kFlagEquipped) {
+                picked = s;
+                break;
+            }
+        }
+        if (picked && picked->extraData) {
+            auto *health = static_cast<ExtraHealth *>(picked->extraData->GetByType(kExtraData_Health));
+            if (health) found = health->health;
+        }
+        break;
+    }
+    list->inventoryLock.UnlockRead();
+    return found >= 0.0f ? found : 1.0f;
+}
+
+// FO3 weapon-condition crit chance drop at 0xE3A949 (Mod Crit Chance): 0.1 at 0%, 0.5 at 50%, 1.0 at 100%.
+bool CritChanceEntry(UInt32 entry, TESObjectREFR *owner, void *weaponInst, void *target, float *chance) {
+    bool ok = HandleEntry(entry, owner, weaponInst, target, chance);
+    if (IsFallout3() && owner && owner->formType == Actor::kTypeID && weaponInst && chance && *chance > 0.0f) {
+        TESForm *weapon = *reinterpret_cast<TESForm **>(weaponInst);
+        if (weapon && weapon->formType == TESObjectWEAP::kTypeID) {
+            float h = std::max(0.0f, std::min(1.0f, EquippedWeaponHealth(static_cast<Actor *>(owner), weapon)));
+            int tier = static_cast<int>(h * 10.0f);
+            int idx = tier < 2 ? tier : tier - 1;
+            *chance *= static_cast<float>(idx + 1) * 0.1f;
+        }
+    }
+    return ok;
+}
+
 // Point the call at `site` to a stub loading the HitData with `load`, when it still calls the resistance curve.
 bool Patch(uintptr_t site, const UInt8 *load, size_t size) {
     if (!CallsTarget(site, ResistCurve.GetUIntPtr())) return false;
@@ -348,10 +395,13 @@ bool HookDamage() {
     uintptr_t explLimb = EXPLOSION_LIMB_CALL.GetUIntPtr();
     bool explosionLimb = CallsTarget(explLimb, ModifyActorValue.GetUIntPtr()) &&
                          g_branchTrampoline.Write5Call(explLimb, uintptr_t(ExplosionLimbDamage));
-    _MESSAGE("damage threshold: physical %s, typed %s, pellets %s, explosion limb %s",
+    uintptr_t critSite = CRIT_CHANCE_CALL.GetUIntPtr();
+    bool critCond = CallsTarget(critSite, HandleEntry.GetUIntPtr()) &&
+                    g_branchTrampoline.Write5Call(critSite, uintptr_t(CritChanceEntry));
+    _MESSAGE("damage threshold: physical %s, typed %s, pellets %s, explosion limb %s, fo3 crit cond %s",
              physical ? "hooked" : "not hooked", typed ? "hooked" : "not hooked", pellets ? "hooked" : "not hooked",
-             explosionLimb ? "hooked" : "not hooked");
-    return physical && typed && pellets && explosionLimb;
+             explosionLimb ? "hooked" : "not hooked", critCond ? "hooked" : "not hooked");
+    return physical && typed && pellets && explosionLimb && critCond;
 }
 
 void RegisterDamage(VirtualMachine *vm) {

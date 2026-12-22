@@ -72,3 +72,22 @@ def test_fnvs_weather_override_flag_passes_through(monkeypatch):
         '  ReleaseWeatherOverride\nend\n', 'Quest', 'T')
     assert 'HVDustStorm.SetActive(true, False)' in out
     assert 'NVWastelandClear.ForceActive(false)' in out and 'Weather.ReleaseOverride()' in out
+
+
+def test_weather_converts_snam_sound_descriptors_and_sets_wnam_one(monkeypatch):
+    """fnv_weather maps source SNAM SOUNs through builder.sounds.descriptor and sets WNAM visibility mult to 1.0."""
+    source = {b'EDID': b'NVRainTest', b'DATA': bytes([10, 0, 0, 128, 0, 0, 0, 0, 0, 0, 0, 0x04, 0, 0, 0])}
+    monkeypatch.setattr(WT, '_fnv_records', lambda: {0x90: source})
+    monkeypatch.setattr(WT, '_fnv_snams', lambda: {0x90: [(0x501, 2), (0x502, 0)]})
+    written = []
+    template = b''.join(pack_subrecord(t, d) for t, d in (
+        ('EDID', b'CommonwealthRain\0'), ('DATA', RAIN), ('SNAM', struct.pack('<II', 0x999, 1)),
+        ('WNAM', struct.pack('<f', 0.25))))
+    builder = SimpleNamespace(
+        weather_ids={}, weather_templates={WT.RAIN_TEMPLATE: template}, counts=Counter(), fnv_id=lambda fid: fid + 0x1000,
+        imagespaces=SimpleNamespace(by_fnv={}), sounds=SimpleNamespace(descriptor=lambda s: 0x02000501 if s == 0x501 else 0),
+        writer=SimpleNamespace(add_record=lambda sig, rec: written.append(rec)))
+    assert WT.fnv_weather(builder, 0x90) == 0x1090
+    subs = list(subrecords(written[0][24:]))
+    assert [struct.unpack('<II', d) for t, d in subs if t == b'SNAM'] == [(0x02000501, 2)]
+    assert struct.unpack('<f', dict(subs)[b'WNAM'])[0] == 1.0

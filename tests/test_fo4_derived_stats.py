@@ -148,12 +148,12 @@ def test_rad_resistance_adds_two_per_endurance_point_above_one():
 
 
 def test_speed_follows_new_vegas_armor_gun_and_holster_terms_on_the_players_speed_mult():
-    """At SpeedMult 82.6: holstered x 1.1 (+8.26; heavy -> 1.1 x 0.85), drawn heavy -12.39, medium -6.195, big
-    guns and rifles -8.26 each."""
+    """At SpeedMult 82.6 (player) and 100.0 (humanoid NPCs): holstered x 1.1, armor classes, and 2H weapons."""
     out = D.speed_pairs(_builder(), FNV, 0xABC, 82.6)
     values = [struct.unpack_from('<f', out, i + 6)[0] for i in range(len(out)) if out[i:i + 4] == b'EFIT']
-    expected = [82.6 * 0.1, 82.6 * (1.1 * 0.85 - 1), 82.6 * (1.1 * 0.925 - 1), -82.6 * 0.15, -82.6 * 0.075,
-                -8.26, -8.26]
+    expected = [v for base in (82.6, 100.0) for v in (
+        base * 0.1, base * (1.1 * 0.85 - 1), base * (1.1 * 0.925 - 1),
+        -base * 0.15, -base * 0.075, -base * 0.1, -base * 0.1)]
     assert [round(v, 3) for v in values] == [round(v, 3) for v in expected]
 
 
@@ -184,12 +184,13 @@ def test_a_fo3_weapons_weight_is_its_binary_digit_keywords():
 
 
 def test_fo3s_holstered_weapon_slows_by_each_weight_digit_and_the_player_gains_the_holster_bonus():
-    """Per digit b: player -82.6 x 1.1 x 0.3 x b / 150, NPC -100 x 0.3 x b / 150, holstered; the player +8.26.
+    """Per digit b: player, human NPC (holstered x 1.1), creature (x 1.0); holstered +8.26 (player) and +10.0 (NPC).
     See: docs/reference/fallout_player_stats.md#speed-ours
     """
     out = _fo3_weight().ability_pairs()
     values = [round(struct.unpack_from('<f', out, i + 6)[0], 4) for i in range(len(out)) if out[i:i + 4] == b'EFIT']
-    expected = [v for b in D.WEIGHT_BITS for v in (-82.6 * 1.1 * 0.3 * b / 150, -100 * 0.3 * b / 150)] + [8.26]
+    expected = [v for b in D.WEIGHT_BITS for v in (
+        -82.6 * 1.1 * 0.3 * b / 150, -100 * 1.1 * 0.3 * b / 150, -100 * 0.3 * b / 150)] + [8.26, 10.0]
     assert values == [round(v, 4) for v in expected]
     assert D.WeightSpeed(_builder(), FNV, 'falloutnv').ability_pairs() == b''
 

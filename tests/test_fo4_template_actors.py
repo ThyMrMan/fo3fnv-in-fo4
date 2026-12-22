@@ -6,8 +6,10 @@ See: docs/fork/fo4_pipeline.md#template-actors
 import collections
 import struct
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from fo4_import.nif.creature import HEAD_SLOT
+from fo4_import.spike import actor_data as A
 from fo4_import.spike import npcs as N
 from fo4_import.spike.actor_data import StatTables
 from fo4_import.spike import void_actors as VA
@@ -580,3 +582,28 @@ def test_a_level_0_creature_keeps_its_health_against_fo4s_negative_level_bonus()
         ('PRPS', struct.pack('<If', CR.HEALTH, 1.0))))
     out = CR.with_stats({'DATA.Health': '5'}, StatTables({0x4716C: 3.0}, {}))(body)
     assert struct.unpack('<If', dict(subrecords(out))[b'PRPS']) == (CR.HEALTH, 7.0)
+
+
+def test_npc_actor_data_splits_base_data_traits_and_stats_flags():
+    """Flagless NPCs take PC_LEVEL_MULT/AUTO_CALC from USE_STATS, FEMALE from USE_TRAITS, and BASE_DATA_FLAGS from
+    USE_BASE_DATA; ACBS bit 26 stamps FNV_NoKnockdowns."""
+    npcs = N.Npcs.__new__(N.Npcs)
+    base_rec = {'FormID': '00000A01', 'ACBS.Flags': str(0x2 | A.NO_KNOCKDOWNS), 'ACBS.Level': '5'}
+    stats_rec = {'FormID': '00000A02', 'ACBS.Flags': str(A.PC_LEVEL_MULT | A.AUTO_CALC), 'ACBS.Level': '1000',
+                 'ACBS.CalcMin': '5', 'ACBS.CalcMax': '20'}
+    traits_rec = {'FormID': '00000A03', 'ACBS.Flags': '1'}
+    npcs.records = {0xA01: base_rec, 0xA02: stats_rec, 0xA03: traits_rec}
+    npcs.creatures = SimpleNamespace(records={}, stat_tables=StatTables({}, {}))
+    npcs.export_dir = None
+    npcs.builder = SimpleNamespace(
+        combat_styles=SimpleNamespace(settings=collections.defaultdict(float)),
+        type_keywords=SimpleNamespace(keyword=lambda k: 0x05000001 if k == A.NO_KNOCKDOWNS_KEYWORD else 0),
+        alignments=SimpleNamespace(of=lambda f: []), furniture_poses=SimpleNamespace(actor_words=lambda f, fac: []))
+    npcs.source = lambda fnv, flag: {N.USE_BASE_DATA: base_rec, N.USE_STATS: stats_rec, N.USE_TRAITS: traits_rec,
+                                     N.USE_AI_DATA: stats_rec, N.USE_FACTIONS: base_rec, N.USE_SCRIPT: base_rec}[flag]
+    body = b''.join(pack_subrecord(t, d) for t, d in (('ACBS', bytes(20)), ('AIDT', bytes(24))))
+    with patch.object(N, 'hit_proof', return_value=False):
+        out = dict(subrecords(npcs._actor_data(0xA01)(body)))
+    flags, _, level, cmin, cmax = struct.unpack_from('<IhHHH', out[b'ACBS'])
+    assert flags == (0x1 | 0x2 | A.PC_LEVEL_MULT | A.AUTO_CALC) and (level, cmin, cmax) == (1000, 5, 20)
+    assert npcs._scaled(0xA01) and npcs._own_words(0xA01) == [0x05000001]

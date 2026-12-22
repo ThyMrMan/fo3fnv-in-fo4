@@ -167,5 +167,8 @@ Int Function Craft(Int aiRecipe, Int aiTimes, Actor akPlayer, F3NV_Challenges ak
     akPlayer.AddItem(OutputForms[i], OutputCounts[i] * times, True)
     i += 1
   EndWhile
+  If akChallenges
+    akChallenges.CountGame("Items Crafted", times)
+  EndIf
   Return times
 EndFunction

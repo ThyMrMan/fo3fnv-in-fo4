@@ -92,7 +92,8 @@ GAME_STATS = ('Blackjack Games Played', 'Caravan Games Lost', 'Caravan Games Won
               'Slots Games Played')
 #: FNV stats F3NV's scripts count the same way (append only: STAT_GROUPS indices are shared).
 TOTALS = ('Barter Amount Traded', 'Health From Food', 'Health From Stimpaks', 'Items Repaired',
-          'Miss Fortunate Occurrences', 'Speech Failures', 'Disintegrations', 'Dismembered Limbs')
+          'Miss Fortunate Occurrences', 'Speech Failures', 'Disintegrations', 'Dismembered Limbs',
+          'Items Crafted')
 #: The FO4 stat a critical hit raises, and the one a map marker's discovery does.
 CRITICALS, DISCOVERIES = ('Critical Strikes',), ('Locations Discovered',)
 #: Every stat group a challenge can count, in one fixed order (append only): the numbers every plugin's rows share.

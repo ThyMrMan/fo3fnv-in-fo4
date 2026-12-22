@@ -49,6 +49,7 @@ bump amounts, the floor at 0, the karma page's thresholds and titles
 | Points are not capped at the maximum, so GetReputation and Pct can exceed it (ranks unaffected) | `TES4_Reputation.Set` |
 | **SetReputation announces** (81 FalloutNV.esm result lines: disguises, Novac) where FNV is silent | maps to the announcing `Set` override |
 | GetReputationPct returns × 100; the 2 Lonesome Road conditions (> 1.0, < 2.0) are not converted (only 573 and 575 are mapped) | `TES4_Reputation.Pct`; `conditions_falloutnv.py:94` |
+| `ModAV`/`SetAV Karma` in scripts (verified in both exes: `actorvalue.cpp:83` and `f3blk_005a0000_o2.cpp:10109` register Karma with flag `0x4000`, so `ModAV`/`SetAV`/`ForceAV`/`DamageAV`/`RestoreAV` all refuse to modify Karma and never route through `RewardKarma`) | `script_convert/commands.py` `_karma_call` stays silent |
 | Disposition has no karma term ◇ | `standings.DISPOSITION_SETTINGS` |
 
 ## Summary for the run session

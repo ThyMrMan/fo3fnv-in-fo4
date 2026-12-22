@@ -50,7 +50,8 @@ from fo4_import.spike.attack_races import AttackRaces
 from fo4_import.spike.type_tests import keywords_edit
 from fo4_import.spike.voice_types import with_voice
 from fo4_import.spike.void_actors import VOID_FOLDER, VoidActors
-from fo4_import.spike.actor_data import (ACBS_TEMPLATE, AUTO_CALC, HEALTH, NPC_FLAGS, PC_LEVEL_MULT, STARTS_DEAD, UNARMED_DAMAGE,
+from fo4_import.spike.actor_data import (ACBS_TEMPLATE, AUTO_CALC, BASE_DATA_FLAGS, HEALTH, NO_KNOCKDOWNS,
+                                         NO_KNOCKDOWNS_KEYWORD, NPC_FLAGS, PC_LEVEL_MULT, STARTS_DEAD, UNARMED_DAMAGE,
                                          UNIQUE, StatTables, added_health, fist_damage, hit_proof, race_unarmed,
                                          starts_dead, with_actor_data)
 from fo4_import.spike.ragdoll_pose import Poses, ragdolls
@@ -555,12 +556,20 @@ class Npcs:
         flags |= (USE_TRAITS if creature and flags & USE_MODEL else 0) | def_packs(flags)
         if not flags & USE_TRAITS:
             return flags
-        own = creature and not self._traits(rec)[1] or self._pose_words(int(rec['FormID'], 16))
+        fnv = int(rec['FormID'], 16)
+        own = creature and not self._traits(rec)[1] or self._pose_words(fnv) or self._no_knockdowns(fnv)
         return flags | USE_ATTACKS | (0 if own else USE_KEYWORDS)
 
+    def _no_knockdowns(self, fnv: int) -> list:
+        """[FNV_NoKnockdowns] when actor `fnv`'s base-data source sets ACBS No Knockdowns (bit 26)."""
+        rec = self.source(fnv, USE_BASE_DATA) or {}
+        if int(rec.get('ACBS.Flags', 0) or 0) & NO_KNOCKDOWNS:
+            return [self.builder.type_keywords.keyword(NO_KNOCKDOWNS_KEYWORD)]
+        return []
+
     def _own_words(self, fnv: int) -> list:
-        """FNV actor `fnv`'s own keywords: _pose_words and its alignment's."""
-        return self._pose_words(fnv) + self.builder.alignments.of(fnv)
+        """FNV actor `fnv`'s own keywords: _pose_words, _no_knockdowns and its alignment's."""
+        return self._pose_words(fnv) + self._no_knockdowns(fnv) + self.builder.alignments.of(fnv)
 
     def _pose_words(self, fnv: int) -> list:
         """FurniturePoses.actor_words of FNV actor `fnv` with its factions."""
@@ -618,14 +627,16 @@ class Npcs:
     def _template_actor(self, fnv: int, rec: dict, template: int, flags: int, parts: tuple, body=None,
                         traits: int = 0, fid: int = 0) -> int:
         """Write a template actor for FNV form `fnv` (`rec`) on `template` with `flags`, then `parts` edits; a copy
-        of `body` (a creature's stand-in, whose class and combat style it keeps), else the male NPC body; its
-        Traits slot naming `traits` when given (with_template); on `fid` when the caller reserved it."""
+        of `body` (a creature's stand-in, whose class and combat style it keeps), else the male NPC body with its
+        class (level-scaled when PC Level Mult); its Traits slot naming `traits` when given; on `fid` if reserved."""
         male = self.bodies[body_kind(False, False)]
         body, fid = body or male, fid or self.builder.new_id(NPC_KEY.format(fnv))
+        cls = (with_class(self.classes.of(int(rec.get('CNAM.Class', '0'), 16), self._scaled(fnv)))
+               if fnv in self.records else with_class())
         self.builder.writer.add_record('NPC_', R.clone_npc(
             fid, body.body, body.flags, f'FNV_{rec["EditorID"]}', rec.get('FULL', ''), BODY_TIES, b'',
             checked(self.builder.counts, body.body, rec['EditorID'],
-                    composed(None if body is not male else with_class(), *parts, with_template(template, flags, traits),
+                    composed(None if body is not male else cls, *parts, with_template(template, flags, traits),
                              self.attack_races.edit))))
         self.builder.counts['NPC_ (template actor)'] += 1
         return fid
@@ -684,19 +695,23 @@ class Npcs:
         return self.made_lists[fnv]
 
     def _scaled(self, fnv: int) -> bool:
-        """Whether FNV NPC `fnv`'s base data has PC Level Mult."""
-        return bool(int((self.source(fnv, USE_BASE_DATA) or self.records[fnv]).get('ACBS.Flags', 0)) & PC_LEVEL_MULT)
+        """Whether FNV NPC `fnv`'s stats template (or own record) has PC Level Mult."""
+        return bool(int((self.source(fnv, USE_STATS) or self.records[fnv]).get('ACBS.Flags', 0)) & PC_LEVEL_MULT)
 
     def _actor_data(self, fnv: int):
         """The edit giving FNV NPC `fnv` its (or its templates') flags, level band, AI data (actor_data) and hit
-        points (with_health); Auto-calc only with PC Level Mult, where FO4 adds FNV's health a level.
+        points (with_health); Base Data owns Essential/Respawn, Traits owns Female, and Stats owns PC Level Mult
+        (Auto-calc only with PC Level Mult, where FO4 adds FNV's health a level).
         See: docs/fork/fo4_pipeline.md#npc-health
         """
         npc = self.records[fnv]
-        flags = int((self.source(fnv, USE_BASE_DATA) or npc).get('ACBS.Flags', 0))
+        base_flags = int((self.source(fnv, USE_BASE_DATA) or npc).get('ACBS.Flags', 0)) & BASE_DATA_FLAGS
+        stats_rec = self.source(fnv, USE_STATS) or npc
+        stats_flags = int(stats_rec.get('ACBS.Flags', 0))
         female = int((self.source(fnv, USE_TRAITS) or npc).get('ACBS.Flags', 0)) & FEMALE
-        scaled = AUTO_CALC if flags & PC_LEVEL_MULT else 0
-        stats = {**(self.source(fnv, USE_STATS) or npc), 'ACBS.Flags': flags & ~(FEMALE | AUTO_CALC) | female | scaled}
+        scaled = (PC_LEVEL_MULT | AUTO_CALC) if stats_flags & PC_LEVEL_MULT else 0
+        flags = (stats_flags & ~(BASE_DATA_FLAGS | FEMALE | AUTO_CALC | PC_LEVEL_MULT)) | base_flags | female | scaled
+        stats = {**stats_rec, 'ACBS.Flags': flags}
         proof = hit_proof(self.export_dir, self.source(fnv, USE_SCRIPT) or npc)
         settings = self.builder.combat_styles.settings
         return composed(with_actor_data(stats, self.source(fnv, USE_AI_DATA) or npc, settings, NPC_FLAGS, proof),

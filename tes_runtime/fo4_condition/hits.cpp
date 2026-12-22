@@ -11,6 +11,7 @@
 // (GetKnockedState's field, 0x59F2C1) when they are taken.
 #include "condition.h"
 
+#include "f4se/GameHandle.h"
 #include "f4se/GameReferences.h"
 #include "f4se/PapyrusArgs.h"
 #include "f4se/PapyrusNativeFunctions.h"
@@ -40,10 +41,19 @@ using AddSinkFn = void (*)(void *sink);
 using BodyPartsFn = void *(*)(Actor *);
 using PartFn = void *(*)(void *bodyParts, SInt32 part);
 using DismemberRollFn = void (*)(Actor *, void *, void *, void *, UInt8, UInt8 *, UInt8 *);
+using RefOwnerFn = TESForm *(*)(TESObjectREFR *);
+using FindByBaseFn = UInt32 *(*)(void *, UInt32 *, TESForm *);
+using HostileFn = bool (*)(Actor *, Actor *, char);
+using HandleAssaultFn = void (*)(Actor *, Actor *, bool);
 RelocAddr<AddSinkFn> AddHitSink(0x52CF20), AddLimbSink(0x52F150);
 RelocAddr<BodyPartsFn> BodyPartsOf(0xC59190);
 RelocAddr<PartFn> PartOf(0x617B40);
 RelocAddr<DismemberRollFn> DismemberRoll(0xCB5350);
+RelocAddr<RefOwnerFn> RefOwner(0x561E20);
+RelocAddr<FindByBaseFn> FindActorByBase(0xDADD90);
+RelocAddr<HostileFn> Hostile(0xC7B260);
+RelocAddr<HandleAssaultFn> HandleAssault(0xC6DAB0);
+RelocPtr<void *> g_processLists(0x30E71C0);
 RelocAddr<uintptr_t> DISMEMBER_CALLS[] = {0xC891C3, 0xC89281, 0xC8952B, 0xC89677};
 // The body part's condition actor value (0x9924D3); the actor's IsDead slot (0xCD2E9D), its state
 // field and the knock state in it (0x59F2C1), and criticalStage (+0x378: 1..4 disintegrate/goo).
@@ -176,6 +186,22 @@ void PlayerHit(const Entry &base, float damage, UInt32 flags, bool vats, Actor *
     AwaitDisint(base, victim, now);
 }
 
+// Alert a converted creature's live NPC owner (XOWN) when the player hurts or kills it (issue #7).
+void AlertCreatureOwner(Actor *victim, Actor *attacker) {
+    if (!victim || !attacker || attacker != *g_player || victim == *g_player || Teammate(victim)) return;
+    if (!ConvertedActor(victim) || !*g_processLists) return;
+    TESForm *owner = RefOwner(victim);
+    if (!owner || owner->formType != kFormType_NPC_) return;
+    UInt32 handle = 0;
+    FindActorByBase(*g_processLists, &handle, owner);
+    NiPointer<TESObjectREFR> ownerRef;
+    if (handle) LookupREFRByHandle(handle, ownerRef);
+    Actor *ownerActor = AsActor(ownerRef.get());
+    if (!ownerActor || ownerActor == victim || ownerActor == attacker || Dead(ownerActor) || Teammate(ownerActor))
+        return;
+    if (!Hostile(ownerActor, attacker, 0)) HandleAssault(ownerActor, attacker, false);
+}
+
 void OnHit(void *hit) {
     UInt32 flags = HitField<UInt32>(hit, HIT_FLAGS);
     NiPointer<TESObjectREFR> heldVictim, heldAttacker;
@@ -183,6 +209,7 @@ void OnHit(void *hit) {
     Actor *attacker = AsActor(HitRef(hit, HIT_AGGRESSOR, heldAttacker));
     float damage = HitField<float>(hit, HIT_HEALTH);
     t_last = Last();
+    if (!(flags & PREDICTED)) AlertCreatureOwner(victim, attacker);
     if (!victim || (flags & PREDICTED) || victim == *g_player || Dead(victim)) return;
     TESObjectWEAP *weapon = HitWeapon(hit);
     UInt64 now = GetTickCount64();

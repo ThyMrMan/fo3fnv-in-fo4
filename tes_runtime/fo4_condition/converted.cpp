@@ -13,6 +13,23 @@ namespace {
 // The author every converted plugin's header names (fo4_import/base/writer.py's FO4PluginWriter).
 const char *CONVERTER = "fo3fnv-in-fo4";
 const char *NEW_VEGAS = "FalloutNV.esm";
+const char *FALLOUT3 = "Fallout3.esm";
+
+// Whether any plugin in `mods` has our converter's author (and matches `name` when non-null).
+bool HasMod(tArray<ModInfo *> &mods, const char *name) {
+    for (UInt32 i = 0; i < mods.count; ++i) {
+        const char *author = mods[i] ? mods[i]->author.Get() : nullptr;
+        if (!author || std::strcmp(author, CONVERTER) != 0) continue;
+        if (!name || !_stricmp(mods[i]->name, name)) return true;
+    }
+    return false;
+}
+
+bool ConvertedModLoaded(const char *name) {
+    if (!*g_dataHandler) return false;
+    ModList &mods = (*g_dataHandler)->modList;
+    return HasMod(mods.loadedMods, name) || HasMod(mods.lightMods, name);
+}
 
 // The plugin of `mods` holding `formID`, when the converter wrote it; else null.
 ModInfo *Owner(tArray<ModInfo *> &mods, UInt32 formID) {
@@ -60,6 +77,18 @@ bool NewVegas(Actor *actor) {
 
 bool Teammate(Actor *actor) {
     return actor && actor != *g_player && (actor->actorFlags & Actor::kFlag_Teammate);
+}
+
+bool HasConvertedPlugin() {
+    return ConvertedModLoaded(nullptr);
+}
+
+bool IsNewVegas() {
+    return ConvertedModLoaded(NEW_VEGAS);
+}
+
+bool IsFallout3() {
+    return ConvertedModLoaded(FALLOUT3) && !IsNewVegas();
 }
 
 }  // namespace condition

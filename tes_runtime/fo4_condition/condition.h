@@ -150,6 +150,11 @@ bool NewVegas(Actor *actor);
 // Whether `actor` is a player teammate (SetPlayerTeammate).
 bool Teammate(Actor *actor);
 
+// Whether any converted plugin, converted FalloutNV.esm, or converted Fallout3.esm (without FNV) is loaded.
+bool HasConvertedPlugin();
+bool IsNewVegas();
+bool IsFallout3();
+
 // ---- New Vegas companions (companion.cpp; docs/reference/fallout_followers.md#companion-rules) ----
 
 // Let nobody detect a New Vegas companion while the player sneaks and neither is in combat, through
@@ -266,6 +271,22 @@ bool HookWaitTravel();
 
 // Clear tracked last-scheduled packages on a save load or new game.
 void ResetWaitPackages();
+
+// ---- FO3/FNV compass enemy detection range (compass.cpp; issue #42) ----
+
+// Redirect GetCompassRange (0xDA19F0 -> 0x9D0460) to FNV 3000/1500 (sneak) or FO3 3000/1500 (interior); false if not.
+bool HookCompass();
+
+// ---- FO3/FNV deep-water holstering and NPC drowning (water.cpp; issue #36) ----
+
+// Holster drawn weapons on swim start (0xC6591E -> 0xCA5F90) and drown submerged converted NPCs at 0 breath
+// (0xC65362 -> 0xD00E20); false when not both hooked.
+bool HookWater();
+
+// ---- FO3/FNV per-actor ACBS No Knockdowns (knockdown.cpp; issue #54) ----
+
+// Block CanBeKnockedDown (0xC73EC0, 5 callers) for actors whose base carries FNV_NoKnockdowns; false when not all.
+bool HookKnockdowns();
 
 // ---- PipboyStatsMenu::UpdateData save-load null guard (pipboy.cpp; issue #228) ----
 

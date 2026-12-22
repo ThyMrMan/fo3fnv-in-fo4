@@ -1,0 +1,97 @@
+# Batch 2 & Batch 3 verification on Fallout 3 (issues 21, 29, 36, 54):
+# - 21: standing Wait without a chair (T opens SleepWaitMenu).
+# - 29: FO3 humanoid NPC (Moira 02D2BC) receives holstered x fMoveNoWeaponMult (~110 SpeedMult).
+# - 54: ACBS No Knockdowns (ProjectPurityDanielAgincourt 01CCBA) blocks PushActorAway knockdown while Lucas Simms (003B46) is thrown.
+# - 36: deep-water entry in Potomac holsters drawn weapon and drowns submerged NPC.
+case fo3_standing_wait_speed_and_noknock
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+# 1. Standing Wait (issue 21): press T outside Megaton -> SleepWaitMenu opens and advances 1 hour.
+run player.moveto {Fallout3.esm:003B46} 0 120 0
+wait 2
+ready 120
+press t
+check menu 10 SleepWaitMenu | issue 21 FO3 standing T opens SleepWaitMenu without a chair
+check invoke 10 SleepWaitMenu ModifyHours -24 | issue 21 FO3 control: clear wait hours
+check invoke 10 SleepWaitMenu ModifyHours 1 | issue 21 FO3 control: set 1 hour wait
+check call 10 SleepWaitMenu Accept | issue 21 FO3 control: start 1 hour wait
+check closed 60 SleepWaitMenu | issue 21 FO3 standing wait finishes cleanly
+wait 2
+# 2. FO3 humanoid NPC holstered speed (issue 29): unvisited Moira (02D2BC) holstered -> SpeedMult ~110.
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+unmet expect {Fallout3.esm:02D2BC}.GetAV SpeedMult < -9999 | diagnostic: issue 29 Moira holstered SpeedMult
+check expect {Fallout3.esm:02D2BC}.GetAV SpeedMult >= 109 | issue 29 FO3 humanoid NPC gets holstered speed mult (~110)
+# 3. No Knockdowns (issue 54): Lucas Simms (003B46) pushed vs Daniel Agincourt (01CCBA, ACBS bit 26) staying upright.
+run coc QASmoke
+wait 2
+ready 120
+detection off
+run {Fallout3.esm:003B46}.moveto player 0 100 0
+wait 2
+run cgf "TES4Polyfill.PushActorAway" player {Fallout3.esm:003B46} 10
+wait 3
+check expect {Fallout3.esm:003B46}.GetDistance player >= 200 | issue 54 FO3 control: normal NPC is thrown
+run {Fallout3.esm:01CCBA}.enable
+run {Fallout3.esm:01CCBA}.moveto player 0 100 0
+wait 2
+run {Fallout3.esm:01CCBA}.cf "Actor.SetRestrained" false
+run cgf "TES4Polyfill.PushActorAway" player {Fallout3.esm:01CCBA} 10
+wait 2
+unmet expect {Fallout3.esm:01CCBA}.GetKnockStateEnum < -9999 | diagnostic: issue 54 Daniel Agincourt knock state after PushActorAway
+check expect {Fallout3.esm:01CCBA}.GetKnockStateEnum == 0 | issue 54 FO3 No Knockdowns actor is not knocked down
+end
+
+case fo3_water_holster_and_drown
+load f3nvtest_cg04_exit_male
+settle 15
+ready 120
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.moveto {Fallout3.esm:003B46} 0 120 0
+wait 2
+ready 120
+run player.additem {Fallout3.esm:00434F} 1
+run player.equipitem {Fallout3.esm:00434F}
+wait 1
+run player.cf "Actor.DrawWeapon"
+check until 10 player.IsWeaponOut >= 1 | issue 36 FO3 control: weapon drawn on dry land
+run cow FNV_Wasteland 7 -7
+wait 2
+ready 120
+run player.setpos z 10200
+wait 3
+check until 10 player.IsSwimming == 1 | issue 36 FO3 control: player is swimming in Potomac
+check until 10 player.IsWeaponOut == 0 | issue 36 FO3 deep water holsters drawn weapon
+run {Fallout3.esm:003B46}.enable
+run {Fallout3.esm:003B46}.moveto player 0 150 0
+run {Fallout3.esm:003B46}.setpos z 10200
+wait 2
+run {Fallout3.esm:003B46}.forceav endurance 1
+run {Fallout3.esm:003B46}.forceav speedmult 5
+run {Fallout3.esm:003B46}.setav health 500
+run {Fallout3.esm:003B46}.restoreav health 500
+run {Fallout3.esm:003B46}.startcombat player
+check until 15 {Fallout3.esm:003B46}.IsSwimming == 1 | issue 36 FO3 drown control: Lucas Simms is swimming underwater
+unmet expect {Fallout3.esm:003B46}.GetPos z < -9999 | diagnostic: issue 36 FO3 Lucas Simms Z start (water 10500)
+check expect {Fallout3.esm:003B46}.GetAV Health == 500 | issue 36 FO3 drown control: Lucas Simms starts at 500 Health underwater
+wait 22
+unmet expect {Fallout3.esm:003B46}.GetPos z < -9999 | diagnostic: issue 36 FO3 Lucas Simms Z after 22 s (water 10500)
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: issue 36 FO3 Lucas Simms Health after 22 s underwater (from 500)
+check expect {Fallout3.esm:003B46}.GetAV Health < 500 | issue 36 FO3 submerged NPC takes drowning damage past breath limit
+run {Fallout3.esm:003B46}.stopcombat
+end
