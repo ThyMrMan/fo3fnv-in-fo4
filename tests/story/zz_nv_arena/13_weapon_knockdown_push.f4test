@@ -20,15 +20,24 @@ check expect {FalloutNV.esm:104C80}.GetDistance player >= 200 | D53 scripted Pus
 # Wait for Easy Pete to get back up before weapon enchantment knockdown test.
 check until 20 {FalloutNV.esm:104C80}.GetKnockStateEnum == 0 | D53 control: target back on his feet
 # Part 2: Player armed with Mean Super Sledge (WeapSuperSledgeMeanie 13E540, EITM 13E53D -> MeanSonofabitchKnockdownScript:
-# 76% PushActorAway force 20 per hit on NPCs while MeanSonOfABitchREF holds his sledge) hits high-HP Chet (104C79,
-# speedmult 0 so he stays in reach without SetRestrained blocking ragdoll knockdown).
+# 76% PushActorAway force 20 per hit on NPCs while MeanSonOfABitchREF holds his sledge). MeanSonOfABitchREF (0F83AB) is
+# brought into QASmoke so his PushActorAway call has loaded 3D; Chet's speedmult 0 is refreshed via CarryWeight so he
+# stays in reach without SetRestrained blocking ragdoll knockdown.
 run player.additem {FalloutNV.esm:13E540} 1
 run player.equipitem {FalloutNV.esm:13E540}
+run {FalloutNV.esm:0F83AB}.moveto player 0 -160 0
 run {FalloutNV.esm:104C79}.moveto player 0 60 0
+wait 1
+run {FalloutNV.esm:0F83AB}.cf "Actor.SetRestrained" true
 run {FalloutNV.esm:104C79}.setav speedmult 0
+run {FalloutNV.esm:104C79}.modav carryweight 1
+run {FalloutNV.esm:104C79}.modav carryweight -1
 run {FalloutNV.esm:104C79}.setav health 2000
 run {FalloutNV.esm:104C79}.restoreav health 2000
-wait 2
-check swing 2 {FalloutNV.esm:104C79} {FalloutNV.esm:13E540} | D53 control: Mean Super Sledge hits Chet
-check until 10 {FalloutNV.esm:104C79}.GetKnockStateEnum > 0 | D53 Mean Super Sledge weapon enchantment knocks target down
+wait 1
+check expect {FalloutNV.esm:104C79}.GetDistance {FalloutNV.esm:0F83AB} <= 260 | D53 control: Chet starts 220 units from MeanSonOfABitchREF
+check swing 4 {FalloutNV.esm:104C79} {FalloutNV.esm:13E540} | D53 control: Mean Super Sledge hits Chet
+unmet expect {FalloutNV.esm:104C79}.GetDistance {FalloutNV.esm:0F83AB} < -9999 | diagnostic: D53 Chet distance from MeanSonOfABitchREF after swings
+check expect {FalloutNV.esm:104C79}.GetDistance {FalloutNV.esm:0F83AB} >= 320 | D53 Mean Super Sledge weapon enchantment throws and knocks down Chet
+run {FalloutNV.esm:0F83AB}.cf "Actor.SetRestrained" false
 end

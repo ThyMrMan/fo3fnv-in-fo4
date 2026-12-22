@@ -588,3 +588,32 @@ def test_unstick_backs_out_and_snaps_to_nearest_navmesh(monkeypatch, no_console)
     assert M.STAND in world.lines and not tries
 
 
+def test_attack_counts_health_drop_and_death_without_onhit_trace(no_console, monkeypatch):
+    """Actors without an OnHit script never emit TES4TRACE|hit; attack still counts Health drops and kills."""
+    world, state = World({'0B000002': (40.0, 0.0)}), {'hp': 200.0, 'dead': 0.0}
+    base = world.request
+
+    def respond(cmd, text='', command=''):
+        """Answers Health and GetDead queries from mutable `state`."""
+        if cmd == 'console' and command == '0B000002.GetAV Health':
+            return {'output': 'GetActorValue: Health >> %.2f' % state['hp']}
+        if cmd == 'console' and command == '0B000002.GetDead':
+            return {'output': 'GetDead >> %.2f' % state['dead']}
+        return base(cmd, text, command)
+
+    world.request = respond
+    clicks = []
+
+    def strike(button, hold_ms):
+        """Records each click and lowers target Health, killing on the second hit."""
+        clicks.append(button)
+        state['hp'] -= 50.0
+        if state['hp'] <= 100.0:
+            state['dead'] = 1.0
+
+    monkeypatch.setattr(M.game_input, 'send_mouse', strike)
+    monkeypatch.setattr(M.time, 'sleep', lambda seconds: None)
+    M.swing(world, '2 0B000002', lambda: None, lambda ref: 0)
+    assert clicks == ['left', 'left']
+
+

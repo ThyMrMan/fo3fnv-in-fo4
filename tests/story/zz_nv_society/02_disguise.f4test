@@ -37,6 +37,9 @@ run player.moveto {FalloutNV.esm:116839}
 wait 3
 ready 120
 settle 5
+# Pull MP 116839 out of his chair into open line of sight so startcombat enters kInCombat (1) and TES4Detects succeeds.
+run {FalloutNV.esm:116839}.moveto player 0 120 0
+wait 1
 run player.equipitem {FalloutNV.esm:10D2CD}
 answer 30 OK                                           # VFactionOutfitTutorial: faction armor disguises you
 answer 30 OK                                           # NCRFactionOutfitWarning: dressed as a member of the NCR

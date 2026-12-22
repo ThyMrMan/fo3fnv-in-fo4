@@ -117,18 +117,22 @@ run player.equipitem {Fallout3.esm:004340}
 run player.setav TES4BigGuns 100
 run {Fallout3.esm:025DC6}.enable
 run {Fallout3.esm:025DC6}.moveto player 0 240 0
+wait 1
 run {Fallout3.esm:025DC6}.cf "Actor.SetRestrained" true
 run {Fallout3.esm:025DC6}.setav health 15
-run {Fallout3.esm:074FF5}.enable
-run {Fallout3.esm:074FF5}.moveto player 100 240 0
-run {Fallout3.esm:074FF5}.cf "Actor.SetRestrained" true
-run {Fallout3.esm:074FF5}.setav health 15
-wait 2
+wait 1
 check shoot 1 {Fallout3.esm:025DC6} {Fallout3.esm:004340} | D10 big gun hits FO3 Radscorpion
 check until 10 {Fallout3.esm:025DC6}.GetDead == 1 | D10 FO3 Radscorpion killed by Missile Launcher
+# Bring Mirelurk in after the Radscorpion blast so missile splash does not pre-kill it before its own shot.
+run {Fallout3.esm:074FF5}.enable
+run {Fallout3.esm:074FF5}.moveto player 0 240 0
+wait 1
+run {Fallout3.esm:074FF5}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:074FF5}.setav health 15
+wait 1
 check shoot 1 {Fallout3.esm:074FF5} {Fallout3.esm:004340} | D10 big gun hits FO3 Mirelurk
 check until 10 {Fallout3.esm:074FF5}.GetDead == 1 | D10 FO3 Mirelurk killed by Missile Launcher
-look {Fallout3.esm:025DC6}
+look {Fallout3.esm:074FF5}
 wait 1
 shot fo3_creature_biggun_gore
 end

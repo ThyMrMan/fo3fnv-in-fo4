@@ -58,6 +58,8 @@ SHOT_GAP = 3.0
 SHOOT_FROM, MOST_SHOTS, CLOSEST_SHOT = 300, 6, 96
 #: Seconds right mouse is held before firing (aiming) and after clicking (0.533 s charge-up clips).
 SIGHTS_SECONDS, SIGHTS_HOLD_AFTER = 0.8, 0.7
+#: A number from a console query reply (`GetActorValue: Health >> 15.00`, `GetDead >> 1.00`).
+CONSOLE_NUM = re.compile(r'>>\s*(-?\d+(?:\.\d+)?)')
 #: `swing`: how near the player swings a melee weapon from (units from the target's bounds).
 SWING_FROM = 48
 #: Shares of the target's height each attack aims at, in turn: the middle, then higher and lower, inside its bounds.
@@ -472,19 +474,31 @@ def stand_off(words: list) -> tuple:
     return words, None
 
 
+def _console_num(bridge: Bridge, command: str) -> 'float | None':
+    """The number printed by console `command`, or None."""
+    found = CONSOLE_NUM.search(T.send(bridge, command))
+    return float(found.group(1)) if found else None
+
+
+def _target_state(bridge: Bridge, target: str) -> tuple:
+    """(Health, is_dead) of `target` from console."""
+    dead = _console_num(bridge, '%s.GetDead' % target)
+    return _console_num(bridge, '%s.GetAV Health' % target), bool(dead and dead >= 1.0)
+
+
 def attack(bridge: Bridge, rest: str, hooks: tuple, how: tuple) -> None:
     """`[hits] <ref> [weapon] [from <units>]`, `hooks` = (front, hits_on, boxes), `how` = (first reach, closest
     reach, one attack): the player walks within reach of the ref (or, blocked, stays), then each time readies, aims
-    and attacks SHOT_GAP s apart until `hits_on(ref)` (its traced hits) grows by `hits` (default 1), a third nearer
-    (to the closest reach; both are `from`'s units when given) after each miss, aiming at RISES of its height in
-    turn; fails after MOST_SHOTS a hit."""
+    and attacks SHOT_GAP s apart until `hits` connect (counted by traced OnHit lines, target Health drops, or death
+    for actors without an OnHit script), stepping nearer after misses; fails after MOST_SHOTS per hit."""
     (front, hits_on, boxes), (near, closest, strike) = hooks, how
     words, held = stand_off(rest.split())
     near, closest = (held, held) if held else (near, closest)
     hits = int(words.pop(0)) if len(words[0]) < 8 and words[0].isdigit() else 1
-    target, start, free = words[0], hits_on(words[0]), True
+    target, start, free, landed = words[0], hits_on(words[0]), True, 0
+    prev_hp, prev_dead = _target_state(bridge, target)
     for shot in range(hits * MOST_SHOTS):
-        if hits_on(target) - start >= hits:
+        if max(hits_on(target) - start, landed) >= hits:
             return
         walked = free and gap(where(bridge), where(bridge, target)) > near
         if walked:
@@ -494,5 +508,10 @@ def attack(bridge: Bridge, rest: str, hooks: tuple, how: tuple) -> None:
         print('    attack %d (%s): %s' % (shot + 1, drawn, aim(bridge, target, RISES[shot % len(RISES)])), flush=True)
         strike()
         time.sleep(SHOT_GAP)
-    if hits_on(target) - start < hits:
-        raise CaseFailed('%d of %d hits on %s in %d attacks' % (hits_on(target) - start, hits, target, hits * MOST_SHOTS))
+        hp, dead = _target_state(bridge, target)
+        if (dead and not prev_dead) or (hp is not None and prev_hp is not None and hp < prev_hp - 0.5):
+            landed += 1
+        prev_hp, prev_dead = hp, dead
+    got = max(hits_on(target) - start, landed)
+    if got < hits:
+        raise CaseFailed('%d of %d hits on %s in %d attacks' % (got, hits, target, hits * MOST_SHOTS))

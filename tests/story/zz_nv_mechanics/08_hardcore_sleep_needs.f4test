@@ -71,13 +71,14 @@ wait 1
 check expect player.GetAV TES4Dehydration <= 1 | D58 control: H2O starts at 0
 check expect player.GetAV TES4Hunger <= 1 | D58 control: FOD starts at 0
 check expect player.GetAV TES4SleepDeprivation <= 1 | D58 control: SLP starts at 0
-run player.moveto {FalloutNV.esm:1055B8}
+run coc FNV_GSDocMitchellHouse
 wait 2
 ready 120
+walk 20 {FalloutNV.esm:1055B8} 100
 activate {FalloutNV.esm:1055B8}
 check until 10 player.GetSitting == 3 | D58 control: seated in Doc Mitchell's chair to wait
-wait 1
-press t
+wait 3
+press 0.2 t
 check menu 10 SleepWaitMenu | D58 control: wait menu opens
 check invoke 10 SleepWaitMenu ModifyHours -24 | D58 control: clear wait hours
 check invoke 10 SleepWaitMenu ModifyHours 3 | D58 control: wait 3 game hours

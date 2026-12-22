@@ -102,3 +102,98 @@ check until 10 player.GetAV TES4Guns == 23 | D43 FNV skill book gives +3 Guns ou
 check until 10 {FalloutNV.esm:1600F4}.GetDisabled == 1 | D43 read skill book is consumed
 check until 10 GetPCMiscStat "Skill Books Read" >= 1 | D43 Skill Books Read stat increments
 end
+
+# D21 (#23): lockpicking skill gate, Force Lock, broken lock, terminal hacking skill gate/word count/permanent lockout,
+# and pickpocket chance driven by TES4Sneak (F3NV.dll locks.cpp + F3NV_ForceLock).
+case nv_locks_hacking_pickpocket
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+run coc FNV_GSSchoolHouse
+wait 2
+ready 120
+run player.additem {Fallout4.esm:00000A} 10
+# 1. Easy Safe (1164C0, XLOC.Level 25): refused at Lockpick 10, opens LockpickingMenu at Lockpick 100.
+check expect {FalloutNV.esm:1164C0}.GetLocked == 1 | D21 control: schoolhouse safe starts locked
+check expect {FalloutNV.esm:1164C0}.GetLockLevel == 25 | D21 control: schoolhouse safe is Easy (25)
+run player.setav TES4Lockpick 10
+wait 1
+run {FalloutNV.esm:1164C0}.activate player
+wait 2
+check closed 5 LockpickingMenu | D21 Easy lock refuses LockpickingMenu below Lockpick 25
+run player.setav TES4Lockpick 100
+wait 1
+run {FalloutNV.esm:1164C0}.activate player
+check menu 10 LockpickingMenu | D21 Lockpick 100 opens LockpickingMenu on Easy safe
+answer 10 OK
+wait 1
+shot nv_lockpicking_easy
+close 10 LockpickingMenu
+check closed 10 LockpickingMenu | D21 control: LockpickingMenu closed
+# 2. Force Lock choice (R on crosshair at Lockpick 120 -> 105% success) and F3NV_Locks.Break.
+run player.setav TES4Lockpick 120
+run player.moveto {FalloutNV.esm:1164C0} 0 -80 0
+wait 1
+look {FalloutNV.esm:1164C0}
+wait 1
+press 0.2 r
+wait 2
+check expect {FalloutNV.esm:1164C0}.GetLocked == 0 | D21 Force Lock unlocks the Easy safe at Lockpick 120
+check expect GetPCMiscStat "Locks Picked" >= 1 | D21 Force Lock increments Locks Picked stat
+run {FalloutNV.esm:1164C0}.lock 25
+run cgf "F3NV_Locks.Break" {FalloutNV.esm:1164C0}
+check until 10 {FalloutNV.esm:1164C0}.GetIsLockBroken == 1 | D21 broken lock flag persisted on safe
+# 3. Easy Terminal (10872F in GSProspectorSaloonInterior back room behind door 108BC7, difficulty 1 / Science 25):
+# unlock/open back-room door first, then verify refused at Science 10, opens TerminalMenu at Science 100, and lockout.
+run coc FNV_GSProspectorSaloonInterior
+wait 2
+ready 120
+run {FalloutNV.esm:108BC7}.unlock
+run {FalloutNV.esm:108BC7}.setopenstate 1
+wait 1
+walk 30 {FalloutNV.esm:10872F} 80
+run player.setav TES4Science 10
+wait 1
+activate {FalloutNV.esm:10872F}
+wait 3
+check closed 5 TerminalMenu | D21 Easy terminal refuses TerminalMenu below Science 25
+run player.setav TES4Science 100
+wait 1
+activate {FalloutNV.esm:10872F}
+check menu 20 TerminalMenu | D21 Science 100 opens TerminalMenu on Easy terminal
+wait 2
+shot nv_hacking_science100
+close 10 TerminalMenu
+check closed 15 TerminalMenu | D21 control: TerminalMenu closed
+run cgf "F3NV_Locks.Break" {FalloutNV.esm:10872F}
+check until 10 {FalloutNV.esm:10872F}.GetIsLockBroken == 1 | D21 terminal lockout persisted on lock record
+# 4. Pickpocket UI driven by TES4Sneak (Easy Pete 104C80 in QASmoke at Sneak 0 vs Sneak 100).
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:104C80}.moveto player 0 80 0
+wait 1
+run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C80}.additem {Fallout4.esm:00000F} 10
+run player.cf "Actor.StartSneaking"
+check until 10 player.IsSneaking == 1 | D21 control: player sneaks to pickpocket
+run player.setav TES4Sneak 0
+wait 1
+activate {FalloutNV.esm:104C80}
+check menu 10 ContainerMenu | D21 pickpocket ContainerMenu opens at Sneak 0
+wait 1
+shot nv_pickpocket_sneak0
+close 10 ContainerMenu
+check closed 10 ContainerMenu | D21 control: pickpocket menu closed after Sneak 0 shot
+run player.setav TES4Sneak 100
+wait 1
+activate {FalloutNV.esm:104C80}
+check menu 10 ContainerMenu | D21 pickpocket ContainerMenu opens at Sneak 100
+wait 1
+shot nv_pickpocket_sneak100
+close 10 ContainerMenu
+check closed 10 ContainerMenu | D21 control: pickpocket menu closed after Sneak 100 shot
+run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" false
+end

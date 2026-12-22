@@ -84,13 +84,14 @@ run player.equipitem {FalloutNV.esm:08F21C}
 run player.setav TES4Guns 100
 run {FalloutNV.esm:14112F}.enable
 run {FalloutNV.esm:14112F}.moveto player 0 180 0
-run {FalloutNV.esm:14112F}.cf "Actor.SetRestrained" true
-run {FalloutNV.esm:14112F}.setav health 15
 run {FalloutNV.esm:1365A7}.enable
 run {FalloutNV.esm:1365A7}.moveto player 80 180 0
+wait 1
+run {FalloutNV.esm:14112F}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:14112F}.setav health 15
 run {FalloutNV.esm:1365A7}.cf "Actor.SetRestrained" true
 run {FalloutNV.esm:1365A7}.setav health 15
-wait 2
+wait 1
 check shoot 1 {FalloutNV.esm:14112F} {FalloutNV.esm:08F21C} | D10 big gun hits FNV Fire Gecko
 check until 10 {FalloutNV.esm:14112F}.GetDead == 1 | D10 FNV Fire Gecko killed by Anti-Materiel Rifle
 check shoot 1 {FalloutNV.esm:1365A7} {FalloutNV.esm:08F21C} | D10 big gun hits FNV Nightstalker
@@ -98,4 +99,62 @@ check until 10 {FalloutNV.esm:1365A7}.GetDead == 1 | D10 FNV Nightstalker killed
 look {FalloutNV.esm:14112F}
 wait 1
 shot nv_creature_biggun_gore
+end
+
+# D33 (#34): a cleared interior cell respawns after 72 game hours (iHoursToRespawnCell == 72, not FO4's 168 h).
+# Uses Respawn-flagged VViperGangLeaderFemale (16AF05, base 167DF2 ACBS.Flags 0x219) in SLGoldMine01INT (1555FE).
+case nv_cell_respawn_72h
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+detection off
+check expect getgs iHoursToRespawnCell == 72 | D33 control: cell respawn is 72 h
+run coc FNV_SLGoldMine01INT
+wait 2
+ready 120
+check expect {FalloutNV.esm:16AF05}.GetDead == 0 | D33 control: Gold Mine Viper leader starts alive
+run {FalloutNV.esm:16AF05}.kill
+check until 10 {FalloutNV.esm:16AF05}.GetDead == 1 | D33 control: Gold Mine Viper leader killed
+run coc FNV_GSDocMitchellHouse
+wait 2
+ready 120
+# Evict SLGoldMine01INT from Fallout 4's 3-cell interior buffer so its DetachTime is recorded before waiting 74 h.
+run pcb
+wait 1
+walk 20 {FalloutNV.esm:1055B8} 100
+activate {FalloutNV.esm:1055B8}
+check until 10 player.GetSitting == 3 | D33 control: seated to wait 74 game hours
+wait 3
+# Wait 3 x 24 h + 2 h = 74 game hours (> 72 h FNV respawn, < 168 h FO4 respawn).
+press 0.2 t
+check menu 10 SleepWaitMenu | D33 control: wait menu opens (block 1/4)
+check invoke 10 SleepWaitMenu ModifyHours 24 | D33 control: set 24 h (block 1/4)
+check call 10 SleepWaitMenu Accept | D33 control: start 24 h wait (block 1/4)
+check closed 180 SleepWaitMenu | D33 control: 24 h wait ends (block 1/4)
+wait 1
+press 0.2 t
+check menu 10 SleepWaitMenu | D33 control: wait menu opens (block 2/4)
+check invoke 10 SleepWaitMenu ModifyHours 24 | D33 control: set 24 h (block 2/4)
+check call 10 SleepWaitMenu Accept | D33 control: start 24 h wait (block 2/4)
+check closed 180 SleepWaitMenu | D33 control: 24 h wait ends (block 2/4)
+wait 1
+press 0.2 t
+check menu 10 SleepWaitMenu | D33 control: wait menu opens (block 3/4)
+check invoke 10 SleepWaitMenu ModifyHours 24 | D33 control: set 24 h (block 3/4)
+check call 10 SleepWaitMenu Accept | D33 control: start 24 h wait (block 3/4)
+check closed 180 SleepWaitMenu | D33 control: 24 h wait ends (block 3/4)
+wait 1
+press 0.2 t
+check menu 10 SleepWaitMenu | D33 control: wait menu opens (block 4/4)
+check invoke 10 SleepWaitMenu ModifyHours -24 | D33 control: clear hours (block 4/4)
+check invoke 10 SleepWaitMenu ModifyHours 2 | D33 control: set 2 h (block 4/4)
+check call 10 SleepWaitMenu Accept | D33 control: start 2 h wait (block 4/4)
+check closed 180 SleepWaitMenu | D33 control: 2 h wait ends (block 4/4)
+wait 2
+run coc FNV_SLGoldMine01INT
+wait 2
+ready 120
+unmet expect {FalloutNV.esm:16AF05}.GetDead < -9999 | diagnostic: D33 Viper leader GetDead after 74 h away (0 = respawned)
+check expect {FalloutNV.esm:16AF05}.GetDead == 0 | D33 cleared interior respawns after 72 game hours
 end
