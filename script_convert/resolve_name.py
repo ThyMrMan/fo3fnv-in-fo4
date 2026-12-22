@@ -92,15 +92,13 @@ BARE_READINGS = {
     'senttojail': 'Game.GetPlayer().IsArrested()',
 }
 
-#: Bare reads that are inert: no Papyrus equivalent and no side effect, so the
-#: honest value is 0.  Kept as one set because enumerating them one build at a
-#: time is how each new spelling reached the compiler as an undefined name.
+#: Bare reads with no Papyrus equivalent and no side effect, so the honest value is 0.
 BARE_INERT = frozenset({
     'getisalerted', 'israining', 'menumode', 'istimepassing',
     'getcurrentaiprocedure', 'getcurrentaipackage',
     'getiscurrentpackage', 'isidleplaying', 'getbookread', 'gettalkedtopc',
     'getcrimeknown', 'getstartingpos', 'getisplayerbirthsign',
-    'hasbeenpickedup', 'getgameloaded', 'hasvariable', 'getownership',
+    'hasbeenpickedup', 'hasvariable', 'getownership',
     'isonguard', 'isindangerouswater', 'getarmorrating', 'isspelltarget',
     'isswimming', 'getspellcount', 'getrestrained',
     'getpcfactionattack', 'getpcfactionsteal', 'getpcfactionmurder',

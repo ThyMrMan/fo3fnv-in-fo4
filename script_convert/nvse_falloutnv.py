@@ -33,7 +33,8 @@ _BITWISE = {'|': 'LogicalOr', '&': 'LogicalAnd', '<<': 'LeftShift', '>>': 'Right
 #: Unary operators only xNVSE has.
 _NVSE_UNARY = frozenset({'*', '&', '#'})
 #: Array commands that return an array.
-_ARRAY_MAKERS = frozenset({'ar_construct', 'ar_list', 'ar_null', 'ar_copy', 'ar_deepcopy'})
+_ARRAY_MAKERS = frozenset({'ar_construct', 'ar_list', 'ar_null', 'ar_copy', 'ar_deepcopy',
+                           'getlistforms', 'listtoarray', 'getkeywordforms'})
 #: Array commands -> (CRUI_Array function, Papyrus result type, which arguments are arrays).
 _ARRAY_CALLS = {
     'ar_size': ('Size', 'Int', (0,)), 'ar_haskey': ('HasKey', 'Bool', (0,)),
@@ -197,6 +198,12 @@ def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
     if low == 'ar_list':
         items = [value_text(conv, a, extends) for a in node.args[:LIST_SLOTS]]
         return f'{ARRAY}.List({", ".join([str(len(items))] + items + ['None'] * (LIST_SLOTS - len(items)))})'
+    if low in ('getlistforms', 'listtoarray'):
+        flst = text(conv, node.args[0], extends, 'FormList') if node.args else 'None'
+        return f'TES4Polyfill.ListToArray({flst})'
+    if low == 'getkeywordforms':
+        kw = text(conv, node.args[0], extends, 'String') if node.args else '""'
+        return f'{ARRAY}.FromForms(F3NV_Extender.GetKeywordForms({kw}))'
     func, rtype, arrays = _ARRAY_CALLS[low]
     args = [array_text(conv, a, extends) if i in arrays else value_text(conv, a, extends)
             for i, a in enumerate(node.args)]

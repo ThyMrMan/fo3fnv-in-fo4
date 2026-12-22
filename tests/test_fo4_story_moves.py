@@ -324,6 +324,18 @@ def test_activate_presses_no_e_into_a_menu_opened_while_aiming(monkeypatch, no_c
     assert pressed == [] and 'player.setangle z 90.0' in world.lines
 
 
+def test_activate_waits_for_fader_menu_before_pressing_e(monkeypatch, no_console):
+    """FaderMenu holds PlayerControls::blockPlayerInput after coc/load; activate() waits for it to clear before E."""
+    world = World({'0B047803': (100.0, 0.0)})
+    states = [{'menus': ['HUDMenu', 'FaderMenu']}, {'menus': ['HUDMenu']}]
+    world.status = lambda: states.pop(0) if len(states) > 1 else states[0]
+    pressed = []
+    monkeypatch.setattr(M.time, 'sleep', lambda _: None)
+    monkeypatch.setattr(hidden_launch, 'tap_key', lambda scan, seconds=0, **_: pressed.append((scan, list(states))))
+    M.activate(world, '0B047803', lambda: None)
+    assert pressed == [(hidden_launch.SCANCODES['e'], [{'menus': ['HUDMenu']}])]
+
+
 def test_activate_looks_across_the_bounds_until_the_prompt_shows(monkeypatch, no_console):
     """CG03's school desk: its bounds' middle is the air between top and seat, so the crosshair shows no prompt
     there; the player looks further into the bounds until it does, then presses E once."""

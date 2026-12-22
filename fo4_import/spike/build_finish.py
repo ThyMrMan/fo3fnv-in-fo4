@@ -5,6 +5,7 @@ See: docs/fork/fo4_plugin_layout.md#stage-times
 """
 
 import collections
+import shutil
 import struct
 from pathlib import Path
 
@@ -23,7 +24,7 @@ from fo4_import.base.ba2 import GAME_ARCHIVES, Archives
 from fo4_import.base.build_files import moved_in
 from fo4_import.havok import anim_text, anim_text_skip, gun_anim_text
 from fo4_import.nif import weapon
-from fo4_import.pipeline import elric_cache, master_copies, mesh_cache, object_lod, replay_manifest, stale_files
+from fo4_import.pipeline import elric_cache, master_copies, mesh_cache, replay_manifest, stale_files
 from fo4_import.pipeline.build_inputs import MASTERS, master_scripts
 from fo4_import.pipeline.build_steps import master_scripts_dir
 from fo4_import.pipeline.light_choice import finish_flag
@@ -31,7 +32,7 @@ from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import timed
 from fo4_import.spike.challenge_totals import heal_values
 from fo4_import.spike import (ammo_casings, ammo_switch, companion_barks, facegen, level_up_icons, list_adds,
-                               script_overrides, script_view, skeleton, voice, weathers)
+                               script_overrides, script_runner, script_view, skeleton, voice, weathers)
 from fo4_import.spike.combat_feel import write_settings
 from fo4_import.spike.imagespace import LUT_FOLDER
 from fo4_import.spike.karma_page import write_karma_page
@@ -195,11 +196,18 @@ def finish_meshes(data_dir: Path, paths: list, theirs: dict, weapons: list) -> l
     return failed
 
 
-@timed('object LOD', MESHES)
-def _object_lod(builder, export_dir: Path, data_dir: Path) -> None:
-    """Built worldspaces' object LOD (after mesh physics, before the texture BA2)."""
-    builder.counts.update(object_lod.bake_all(export_dir, data_dir, builder.object_lod.worlds,
-                                              master_copies.master_dirs(builder)))
+def drop_legacy_lod(data_dir: Path) -> int:
+    """Remove per-plugin Meshes/Terrain and LODSettings left by pre-Phase-5 builds (lod_bake now ships LOD in
+    F3NV - LOD); count of files removed.
+    See: docs/fork/fo4_terrain_lod_plan.md#p5
+    """
+    removed = 0
+    for rel in ('Meshes/Terrain', 'LODSettings'):
+        folder = Path(data_dir) / rel
+        if folder.is_dir():
+            removed += sum(1 for p in folder.rglob('*') if p.is_file())
+            shutil.rmtree(folder)
+    return removed
 
 
 @timed('assets')
@@ -282,6 +290,7 @@ def _closing_records(builder, export_dir: Path, data_dir: Path, out: Path, helpe
     companion_barks.write(builder)
     builder.counts['Pip-Boy Tabs files removed'] = len(remove_legacy_tabs(data_dir, out.name))
     menu_links.write(builder, data_dir, out.name)
+    builder.counts['JIP ScriptRunner bootstrap quests'] = script_runner.write(builder, data_dir)
     if builder.built:
         builder.scripts.used += [list_adds.SCRIPT]
         builder.counts['game plugins an older build left here, removed'] = len(drop_game_copies(data_dir,
@@ -342,10 +351,9 @@ def _scripts_manifest(builder, export_dir: Path, data_dir: Path, scripts_dir) ->
 
 @timed('ledger and cleanup')
 def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, helper: int) -> collections.Counter:
-    """Collision, object LOD, assets, the records written from everything made, scripts, then the plugin, its
-    ledger and the stale files pruned; `builder`'s counts (`helper`: the helper plugin's master index)."""
+    """Collision, assets, the records written from everything made, scripts, then the plugin, its ledger and the
+    stale files pruned; `builder`'s counts (`helper`: the helper plugin's master index)."""
     _collision(builder, data_dir)
-    _object_lod(builder, export_dir, data_dir)
     _assets(builder, export_dir, data_dir, out)
     _closing_records(builder, export_dir, data_dir, out, helper)
     script_overrides.plan(builder, export_dir, scripts_dir)
@@ -355,6 +363,7 @@ def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, he
     builder.counts['weapons in the route report'] = builder.equipment.routes.write(out)
     _write_plugin(builder, out, data_dir)
     _faces(builder, data_dir, out)
+    builder.counts['legacy per-plugin LOD files removed'] = drop_legacy_lod(data_dir)
     builder.counts["files left to the master's folder"] = master_copies.drop_loose(data_dir,
                                                                                     master_copies.master_dirs(builder))
     made = stale_files.made(data_dir, plugin_stem(export_dir), builder.started, bool(builder.built))
@@ -363,7 +372,7 @@ def finish(builder, export_dir: Path, data_dir: Path, out: Path, scripts_dir, he
     builder.counts['finished meshes recorded for dependent builds'] = master_copies.write_meshes(
         out, data_dir, finished, elric_cache.MARKS)
     replay_manifest.write(out, {'pre_elric': elric_cache.INPUTS, 'theirs': builder.finished_alike,
-                                'weapons': sorted(builder.weapons), 'lod_worlds': builder.object_lod.worlds,
+                                'weapons': sorted(builder.weapons),
                                 'finished': [str(p) for p in finished], 'export': str(export_dir),
                                 'scripts': _scripts_manifest(builder, export_dir, data_dir, scripts_dir)})
     _main_archive(builder, data_dir, out.name)

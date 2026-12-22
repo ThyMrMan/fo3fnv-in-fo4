@@ -1,9 +1,8 @@
-# Plan: our own Fallout 4 terrain LOD, better than vanilla (2026-11-12, refreshed 2026-11-26)
+# Plan: our own Fallout 4 terrain LOD, better than vanilla (2026-11-12, refreshed 2026-12-19)
 
-Status: Phase 0 built. Phases 1 and 2 and Phase 3's normal map built and
-measured offline (2026-11-26), behind `F3NV_TERRAIN_FROM_LAND=1`, not
-played. Phase 3's diffuse and Phases 5 and 6 planned. Status lives in
-[ROADMAP.md](ROADMAP.md).
+Status: Phase 0 built. Phases 1, 2, 3 (normal map and diffuse) and 4 built and
+measured offline behind `F3NV_TERRAIN_FROM_LAND=1`, not played. Phases 5 and 6
+planned. Status lives in [ROADMAP.md](ROADMAP.md).
 Research behind it: [LOD research](research/fo4_lod_research.md).
 Replaces the converted FNV tiles in [terrain LOD](fo4_pipeline.md#terrain-lod).
 
@@ -28,7 +27,7 @@ budget.
 | Tile edges | unmatched (13 to 22 irregular points a side), skirts over them | unmatched, vanilla-depth skirts (Phase 0) | same points on both sides at every level, skirts as vanilla |
 | Cell borders inside a level-4 tile | not kept (1 to 6 points on an inner cell line) | not kept | not kept |
 | Skirts | 1,000 units per level step (1,000 to 4,000) | as vanilla (Phase 0) | as vanilla |
-| Diffuse | 512² BC3 | 256², FNV's bake, BC1 | 1,024² at level 4, 512² above (Phase 3, planned); FNV's until then |
+| Diffuse | 512² BC3 | 256², FNV's bake, BC1 | 1,024² at level 4, 512² above, BC1 (built) |
 | Normal map (`_msn`) | 512² BC3 | 256², FNV's, BC1 | 512² from VHGT at every level, BC1 (built) |
 | Water | `WATER` node, segmented at level 4 | `WATER` node from FNV's water shapes, 16 cell segments at level 4 ([distant water](fo4_pipeline.md#distant-water)) | the same, carried over from FNV's tile |
 
@@ -141,10 +140,14 @@ levels 4 and 8, every 2nd at 16 and every 4th at 32 (at most 257 a side).
   whole-world measurement showed same-level gaps up to 861.
 - **Cells with no LAND:** a hole the land encloses (`holes`) gets heights
   spread in from the cells around it (`filled`), once per world, so every
-  tile sees the same; past the land's edge the tile leaves no ground. The
-  Skyrim generator edge-extended both, which invented cliffs past the coast
-  ([lesson](../commentary/asset_convert_terrain.md#lod-invents-terrain-over-cells-with-no-land)).
-  WastelandNV has 16,386 land cells and no holes.
+  tile sees the same. Outside the land's edge, cells inside a shipped partial
+  tile take the worldspace's `WRLD DNAM.DefaultLandHeight`
+  (`world_land_height`, matching FO3/FNV's prebuilt partial tiles to the exact
+  unit — e.g. 12,288 on `WashMonTop` and `AdamsAFB`, 1,000 on `Freeside`,
+  -2,048 underwater on `PointLookout` — so partial tiles never leave square
+  cutouts beside flat outer tiles, and never edge-extend cliffs past coasts).
+  Child worldspaces with `PNAM` Use Land Data (bit 0, e.g. `ParadiseFalls`)
+  keep their prebuilt tiles. WastelandNV has 16,386 land cells and no holes.
 - **Under water:** heights kept as they are; the `WATER` node covers them.
 
 ### <a id="p2"></a>Phase 2 (M): the tile mesh — built 2026-11-26, not played
@@ -211,7 +214,7 @@ world in 62 s on one thread, cold (FNV's path: 53 s); the work cache keeps
 each tile after. The FNV-tile path's bytes are unchanged (three tiles
 compared with the user's 2026-11 build's archive).
 
-### <a id="p3"></a>Phase 3 (M): textures — normal map built 2026-11-26, diffuse planned
+### <a id="p3"></a>Phase 3 (M): textures — built and played (FNV + FO3)
 
 - **Normal map, built** (`terrain_land.normal_map`, `terrain_lod.normal_plan`):
   from the tile's full-resolution heights (every land point, so the land's
@@ -222,90 +225,176 @@ compared with the user's 2026-11 build's archive).
   0.89 to 0.98 on five tiles across the levels, same means (Lake Mead's flat
   tile: green 0.37, nearly constant). 0.01 s a tile at level 4, 0.08 s at
   32.
-- **Diffuse, planned:** composited from the land's own textures and layers.
-  Start from the FO4 side's own reading of FNV's layers
-  (`land_layers.land_textures`: each quadrant's base and painted layers as
-  blended shares, what the loaded land draws), not the Skyrim compositor
-  (`asset_convert/lod/terrain_lod_textures.composite_cell`), which decodes
-  TES4 binaries. Shade by `VCLR`; sample FNV's landscape textures through
-  `export_file`, so a texture replacer overlay (NVTUP) also changes
-  distant land. This replaces FNV's own LOD diffuse, so the Legion tents'
-  baked footprints and other baked objects go; object LOD carries those.
-- **Formats** as today (BC1) first; vanilla's BC3 only if a play test shows
-  banding.
+- **Diffuse, built** (`terrain_land.diffuse_map`, `terrain_lod.diffuse_plan`):
+  composited from each cell's `land_layers.land_textures` shares (reused
+  from `Exterior.group`, so distant ground matches what FO4 draws up close)
+  and shaded by `VCLR`, at 1,024² (level 4, 682 KB with 11 mips) and 512²
+  (levels 8 to 32, 170 KB with 10 mips), 8 repeats per cell (512 world units
+  per repeat), BC1. `LTEX` diffuses resolve through `export_file` under
+  `textures/landscape/` then `textures/` (catching DLC paths such as
+  `nvdlc02/landscape/terrain/`), so texture replacer overlays (NVTUP) also
+  change distant land and invalidate each affected tile's content signature.
+  Missing cells inside a partial-land tile fill with the default texture so
+  mipmaps never bleed black. Measured offline against the original games'
+  baked diffuses (per-channel correlation and RGB means):
+  - WastelandNV (6 tiles across levels 4 to 32, Goodsprings, Strip, Lake
+    Mead): correlation 0.90 to 0.97, means within 0.006 (756 MB total diffuse
+    for all 1,360 tiles; 0.30 s per level-4 tile on one thread, threaded in
+    the build).
+  - Fallout 3 Wasteland (4 tiles, levels 4 to 16): correlation 0.69 to 0.79,
+    means within 0.009.
+  - Honest Hearts (`NVDLC02ZionCanyon`, 4 center level-4 tiles): correlation
+    0.92 to 0.95, means within 0.004.
+  - Point Lookout (`DLC4Pointlookout`, 4 center level-4 tiles): correlation
+    0.92 to 0.97, means within 0.008.
+- **Format note:** BC1 is used for both diffuse and `_msn`. BC3 shares the
+  same 5-6-5 RGB block as BC1 and only adds alpha (doubling size for no RGB
+  precision gain), so if play testing shows banding on smooth gradients the
+  upgrade path is BC7 (or higher resolution), not BC3.
 - **Colour check:** the composited level-4 diffuse against a screenshot of
   the loaded land at the same spot, so distant ground does not turn darker
   or lighter than near ground (a common xLODGen complaint).
 
-### <a id="p4"></a>Phase 4 (S): into the build — built behind a switch, default off
+### <a id="p4"></a>Phase 4 (S): into the build — default on (built, played on Phase 3 v2)
 
-- `cell._world_groups` passes each owned worldspace's `(cells, land)` to
-  `terrain_lod.write`. With `F3NV_TERRAIN_FROM_LAND=1`, `ground_heights`
-  fills the world's heights once and each tile's land and normal map come
-  from them (`made`, `normal_plan`); a tile with no land there keeps FNV's,
-  and the diffuse stays FNV's until Phase 3's. Unset, the build is as
-  before (FNV tiles with Phase 0 skirts).
-- Each tile's mesh is work-cached on its sampled heights, the FNV tile's
-  bytes (its water), level and texture names, with the generator's code;
-  each normal map is staged under a hash of its full-resolution heights. A
-  rebuild touches only tiles whose land changed.
-- `LODSettings` is unchanged (FNV's tile list, same grid, same levels).
-- **Object LOD** re-bakes once (its key includes the `.btr`), then trims
-  against the new ground.
-- **To switch the default:** play WastelandNV with the switch on (the rail
-  line, The Fort, Freeside, the Strip's edge, [world look](fo4_plan_world_look.md#p2)),
-  then make `ground_heights` unconditional and drop the switch.
-- Tiles still build one after another, as today's; the worker pool under
-  the [resource setting](fo4_build_resources.md#profiles) is worth adding
-  only if the cold 62 s matters.
+- `F3NV_TERRAIN_FROM_LAND` has been removed: `LAND`-built terrain LOD
+  (mesh, normal map, and 1,024²/512² BC1 diffuse) is now unconditional
+  whenever a worldspace has `LAND` and is not a `PNAM` Use-Land-Data child
+  worldspace.
+- `.btr` tile generation runs in parallel across `ThreadPoolExecutor(profile_cores())`
+  (warming tile 0 on the main thread) and applies half-float `ShiftZ`
+  (`terrain_lod.z_shift`) into shape `translation[2]` only when
+  `max(|z|) / level > 16384`, leaving normal tiles at `translation = (0, 0, 0)`
+  byte-identical to Phase 3 v2 while preventing half-float overflow on extreme-Z
+  mod worldspaces.
+- Each tile's mesh is work-cached on its sampled heights, water input
+  (FNV tile bytes or synthesized `cell_water` bytes), level and texture names,
+  with the generator's code; each normal map is staged under a hash of its
+  full-resolution heights. A rebuild touches only tiles whose land changed.
 
-### <a id="p5"></a>Phase 5 (M): a master's worldspace, baked once for the load order
+### <a id="p5"></a>Phase 5 (M): standalone load-order LOD bake (`F3NV - LOD`) — built and played (FNV + FO3)
 
-A mod's build writes no LOD for a worldspace it does not own
-([DLC LOD](fo4_plugin_layout.md#dlc-lod)): two builds writing the same tile
-names would replace each other's whole tiles. So a mod that reshapes
-WastelandNV changes no distant land, and its placed objects get no object
-LOD. The old Skyrim converter solved the same with one bake per worldspace: records from the plugin that
-owns it, every other enabled plugin applied as an overlay in load order,
-written once into a standalone LOD folder installed after the plugins.
+Terrain and object LOD baking have been moved out of per-plugin builds
+(`cell._world_groups`, `build_finish.finish`, `part_replay.meshes`) into a
+standalone load-order baker (`fo4_import/pipeline/lod_bake.py`), so future
+LOD work requires zero plugin rebuilds and mods editing a master's worldspace
+update distant terrain and object LOD:
 
-- **One bake per worldspace** across the user's enabled converted plugins:
-  the owner's cells and LAND, each later plugin's LAND overriding per cell
-  (last wins, as the game loads them), through the same `cell_heights`,
-  `filled` and `tile_mesh`.
-- **Its own output folder** (for example `F3NV - LOD`), loading after every
-  plugin, holding `Meshes\Terrain`, the terrain textures and `LODSettings`
-  of each baked worldspace. The game and mod builds stop writing terrain
-  LOD for a world the bake covers.
-- **Cheap reruns:** the per-tile cache key is the tile's sampled heights,
-  so a mod that touches 20 cells rebuilds only the tiles over them (about
-  20 level-4 tiles and their parents), not the world.
-- **Grid:** the owner's FNV tile list and `LODSettings` when it ships
-  tiles; otherwise tiles aligned to the land's south-west cell at levels 4
-  to 32 (fewer for a small world), kept where they hold land, written
-  through `lod_settings` (power-of-two rounding).
-- **Water:** FNV's tile water when the owner ships tiles; a new world needs
-  its water from the cells' water heights (`XCLW`, the world's default),
-  cut into the same 16 segments.
-- **Object LOD** in the same bake: every plugin's placed references with
-  `MNAM` into one LODGen list per worldspace, the masters' LOD meshes
-  staged as today ([master meshes](fo4_pipeline.md#object-lod-masters)).
-- **Checked by:** a test mod editing a few WastelandNV cells: only the
-  tiles over them change, the edge tool shows no new gaps, and the mod's
-  objects appear in the distance.
+- **One bake per worldspace** across the built load order (`lod_bake.bake`):
+  topologically sorts plugins by `TES4 MAST`, reads built `WRLD` records to
+  determine worldspace ownership, and layers `CELL`, `LAND`, and `LTEX` mixes
+  in load order (owner first, later plugins override per cell; each plugin's
+  `LTEX` FormIDs remap to canonical file paths before cross-cell border
+  blending so custom mod `LTEX` records never collide).
+- **Standalone mod output (`F3NV - LOD`):** writes a 0-record ESL-flagged
+  `F3NV - LOD.esp` (mastering only `Fallout4.esm`, taking zero full-plugin
+  slots and loading last), packs `F3NV - LOD - Main.ba2` (`Meshes/Terrain/*`)
+  and `F3NV - LOD - Textures.ba2` (`Textures/Terrain/*`), keeps
+  `LODSettings/*.lod` loose, drops packed loose meshes, and prunes stale
+  worldspaces. On their next rebuild, game and DLC plugin builds automatically
+  prune legacy per-plugin `Meshes/Terrain` and `LODSettings`
+  (`build_finish.drop_legacy_lod`), while `pack_textures` drops their old
+  `Textures/Terrain/FNV_*` entries.
+- **Synthesized grids and water for new mod worlds:** when a worldspace ships
+  no prebuilt `.nif` tiles, `terrain_land.synth_tiles` builds power-of-two
+  aligned tiles up to `top <= 32` where land exists, and
+  `terrain_land.cell_water` builds flat distant water quads from each cell's
+  `XCLW.WaterHeight` (falling back to `WRLD DNAM.DefaultWaterHeight`), cut
+  into 16 cell segments (`BSSubIndexTriShape`) at level 4 and `BSTriShape` at
+  levels 8+.
+- **Object LOD merged in load order:** every plugin build writes its placed
+  object-LOD reference rows (for both owned and master worldspaces, plus
+  `-<FID>` tombstones for disabled/non-LOD overrides of master references).
+  `lod_bake.merge_object_rows` merges them in load order by canonical
+  `(owner_plugin, object_id)` and runs `pipeline.object_lod.bake` with
+  newest-first `master_dirs` and `extra_exports` for `lod_atlas`.
+- **Wired into chain and GUI:** `tools/release/fo4_chain.py` runs `lod`
+  after `others` into `F3NV - LOD`; `fo4_import/app/stages.py` exposes the
+  `lod` stage targeting `F3NV FNV - LOD` / `F3NV FO3 - LOD`, and
+  `fo4_import/app/mo2_setup.py` enables the LOD mod and `F3NV - LOD.esp` in
+  MO2 when built.
 
-### <a id="p6"></a>Phase 6 (S): plugin-less LOD replacers
+### <a id="p6"></a>Phase 6 (S): plugin-less LOD replacers — built and played (FNV + FO3)
 
-A replacer with new tiles under `meshes\landscape\lod` and no plugin does
-nothing today: `terrain_lod.tiles` and `_texture_jobs` read `asset_root`
-(the plugin's export chain), not the overlays (`export_file`,
-`F3NV_OVERLAYS`, [asset overlays](fo4_plugin_layout.md#asset-overlays)),
-and `overlay.py` converts only files a built plugin lists, which the
-`.btr` are not. Once tiles come from LAND such a replacer's meshes matter
-only as the fallback for a world whose LAND cannot be read (a child world
-on its parent's land), and its textures only until Phase 3's diffuse
-replaces FNV's. So: read the fallback tiles and LOD textures through
-`export_file`, so an overlay wins there, and do nothing more for them.
+`terrain_lod.tiles` searches `(*overlays(), *asset_chain(export_dir))`
+(first folder wins per filename) and `_texture_jobs` resolves fallback
+diffuse and normal maps through `export_file`, so `F3NV_OVERLAYS` replacers
+override fallback `.nif` tiles and LOD textures cleanly without a plugin.
+
+### <a id="quality"></a>Quality presets, micro-normals and cliff skirts — built and played (FNV + FO3)
+
+Built directly on top of `lod_bake` (zero plugin rebuilds required):
+
+- **Quality presets (`terrain_land.PRESETS`, `--quality vanilla|high|ultra`):**
+  wired through `lod_bake.py`, `tools/release/fo4_chain.py` (`--lod-quality`),
+  `fo4_import/app/settings.py` (`lod_quality`) and `stages.py`:
+
+| Preset | Budgets (L4/L8/L16/L32) | Diffuse (L4/L8/L16-32) | `_msn` (L4/L8/L16-32) | Micro-normal | Object atlas max / side |
+|---|---|---|---|---|---|
+| `vanilla` | 3,000 / 2,000 / 2,000 / 2,000 | 512 / 256 / 256 | 256 / 256 / 256 | off | 512 / 4,096 |
+| `high` (default) | 6,000 / 4,000 / 3,000 / 3,000 | 1,024 / 512 / 512 | 1,024 / 512 / 512 | L4 `0.35` | 512 / 4,096 |
+| `ultra` | 8,000 / 6,000 / 4,000 / 4,000 | 2,048 / 1,024 / 512 | 1,024 / 1,024 / 512 | L4 `0.45`, L8 `0.25` | 1,024 / 8,192 |
+
+- **`LTEX` micro-normal blending (`terrain_land.tiled_normal`,
+  `micro_normal_map`, `normal_map`):** blends each cell's tiled `LTEX` `_n.dds`
+  tangent-space normal maps (DirectX `+R` east, `+G` south → world `+X` east,
+  `-Y` north, verified against 8 FNV landscape textures) into the `VHGT`
+  model-space `_msn` in the exact surface tangent frame (`E = normalize(nz, 0, -nx)`,
+  `B = N × E`), resolved through `overlays()` so texture replacers also sharpen
+  distant normal lighting.
+- **Adaptive cliff skirts (`terrain_lod.adaptive_skirt`):** extends a LAND
+  tile's skirt depth past `skirt_depth(level)` up to `MAX_SKIRT = 4096` only
+  when a border side's cross-level midpoint chord deviation exceeds it. Keeps
+  gentle slopes at vanilla depth and dropped `HonestHearts.esm`
+  `NVDLC02ZionCanyon` (336 tiles, 92,160 samples) from 40 open cross-level
+  edges (worst open 1,841 units) to **0** with zero extra triangles.
+- **Object LOD atlas normals (`lod_atlas._normal_file`):** strips `_d.dds` →
+  `_n.dds` so `_d`-suffixed object-LOD diffuses no longer receive flat dummy
+  normals in the atlas, and accepts preset `tile_max` / `sides` (up to 8,192
+  on `ultra`).
+- **In game (FNV + FO3):** verified across `vanilla`, `high`, and `ultra`
+  with monotonic horizon sharpness gains (+7–8% on `ultra`), `dLuma` within
+  ±0.0–0.2, 0–1 FPS delta across presets, and +300–700 MB VRAM on `ultra`.
+
+### <a id="trees-and-toggles"></a>Tree LOD refinements and quest-changed landmarks (`ToggleRefID`) — built, not yet played
+
+- **DLC authored tree cards (`spike/object_lod.py`):** added Point Lookout's
+  13 `dlc04` tree models (`SWAMP_TREE_CARDS`, mapped to `treeswamplod.dds`
+  from `dlc4pointlookout/trees/treetypes.lst`, 2,834 placed trees) and
+  Operation: Anchorage's 2 tree models (`TREE_CARDS`, mapped to
+  `treedeadlod.dds` from `dlc02glacier/trees/treetypes.lst`, 1,413 placed
+  trees). Tree LOD sizing uses `max(size(rec), card_span)` so `OBND == 0`
+  trees (`DLC04SwampTree02Canopy`, `NVWestJuniper01`) receive proper LOD
+  levels.
+- **Rendered tree billboards (`spike/tree_billboard.py`, `pipeline/lod_atlas.py`):**
+  pure NumPy/PIL orthographic XZ rasterizer (256² BC3 with 9 mips, Z-buffer,
+  alpha cutoff 128, 4-step RGB edge bleed, work-cached under `tree_billboard`)
+  for tall (`>= 250` units) uncovered `Has Tree LOD` models under `trees\` or
+  `landscape\trees\`. Covers all 25 uncovered FNV tree models (Jacobstown
+  junipers/aspens, sassafras, birch, cypress, ficus) in 0.03–0.28 s each
+  while skipping all 42 bushes/plants/non-tree meshes; `lod_atlas.fnv_texture`
+  resolves generated billboards from `BILLBOARD_ROOT` into the object-LOD
+  atlas.
+- **Quest-changed landmarks (`spike/object_lod.py`, `pipeline/lod_bake.py`,
+  `tes_runtime/fo4_condition/lod_toggle.cpp`):**
+  - `ObjectLod.add` keeps initially-disabled `REFR`s that carry an `XESP`
+    enable parent (matching `wbLOD.pas`), so destroyed-state landmarks
+    (Megaton ruins, Divide warhead rubble) enter the object-LOD list on next
+    plugin rebuild.
+  - `lod_bake` streams each plugin's `REFR.txt` once (`xesp_parents`), stamps
+    deterministic synthetic `0x7Fxxxxxx` `ToggleRefID`s into LODGen's
+    `EnableParent` column (col 17, distinct per `(plugin, id, opposite)`),
+    and writes loose `LODSettings/F3NV_lod_toggles.json`. Verified offline:
+    `LODGenx64` emits `NiIntegerExtraData("ToggleRefID", 0x7Fxxxxxx)` into
+    baked `.bto` tiles.
+  - `F3NV.dll` (`lod_toggle.cpp`) hooks both `Fallout4.exe` 1.11.240
+    `ToggleRefID` lookup calls (`0x7C3339` live refresh and `0x7C3C70` `.bto`
+    load → `0x311B80`), resolves each synthetic ID against the active load
+    order (`ModInfo::GetFormID`, full ESM/ESP and light ESL), marks every
+    parent with `0x100` (`LOD Respects Enable State`) on load and save-load
+    so `Enable()`/`Disable()` refreshes loaded `.bto` tiles live, and returns
+    a culled/shown dummy `TESForm` reflecting `(disabled ^ opposite)` for
+    native `Opposite of Parent` support.
 
 ## <a id="checks"></a>How it is checked
 

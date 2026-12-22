@@ -19,16 +19,16 @@ unmet expect {FalloutNV.esm:104C80}.GetDistance player < -9999 | diagnostic: D53
 check expect {FalloutNV.esm:104C80}.GetDistance player >= 200 | D53 scripted PushActorAway throws target at FNV's scaled force
 # Wait for Easy Pete to get back up before weapon enchantment knockdown test.
 check until 20 {FalloutNV.esm:104C80}.GetKnockStateEnum == 0 | D53 control: target back on his feet
-# Part 2: Player armed with Legate's Blade of the East (13E4DE, EITM 143FB6 knockdown) hits restrained high-HP
-# Chet (104C79): weapon enchantment knocks Chet down (GetKnockStateEnum > 0).
-run player.additem {FalloutNV.esm:13E4DE} 1
-run player.equipitem {FalloutNV.esm:13E4DE}
+# Part 2: Player armed with Mean Super Sledge (WeapSuperSledgeMeanie 13E540, EITM 13E53D -> MeanSonofabitchKnockdownScript:
+# 76% PushActorAway force 20 per hit on NPCs while MeanSonOfABitchREF holds his sledge) hits high-HP Chet (104C79,
+# speedmult 0 so he stays in reach without SetRestrained blocking ragdoll knockdown).
+run player.additem {FalloutNV.esm:13E540} 1
+run player.equipitem {FalloutNV.esm:13E540}
 run {FalloutNV.esm:104C79}.moveto player 0 60 0
-run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C79}.setav speedmult 0
 run {FalloutNV.esm:104C79}.setav health 2000
 run {FalloutNV.esm:104C79}.restoreav health 2000
 wait 2
-check swing 1 {FalloutNV.esm:104C79} {FalloutNV.esm:13E4DE} | D53 control: Blade of the East hits Chet
-check until 10 {FalloutNV.esm:104C79}.GetKnockStateEnum > 0 | D53 Blade of the East weapon enchantment knocks target down
-run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" false
+check swing 2 {FalloutNV.esm:104C79} {FalloutNV.esm:13E540} | D53 control: Mean Super Sledge hits Chet
+check until 10 {FalloutNV.esm:104C79}.GetKnockStateEnum > 0 | D53 Mean Super Sledge weapon enchantment knocks target down
 end

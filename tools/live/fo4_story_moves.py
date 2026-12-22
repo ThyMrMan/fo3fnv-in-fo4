@@ -56,8 +56,8 @@ SIDESTEP_SECONDS = 0.8
 SHOT_GAP = 3.0
 #: `shoot`: the farthest it shoots from (a bottle is about a degree wide at 900), and the shots it allows a hit.
 SHOOT_FROM, MOST_SHOTS, CLOSEST_SHOT = 300, 6, 96
-#: Seconds right mouse is held before a shot, for the sights to come up (FNV's spread is 3 times smaller aimed).
-SIGHTS_SECONDS = 0.8
+#: Seconds right mouse is held before firing (aiming) and after clicking (0.533 s charge-up clips).
+SIGHTS_SECONDS, SIGHTS_HOLD_AFTER = 0.8, 0.7
 #: `swing`: how near the player swings a melee weapon from (units from the target's bounds).
 SWING_FROM = 48
 #: Shares of the target's height each attack aims at, in turn: the middle, then higher and lower, inside its bounds.
@@ -78,6 +78,8 @@ OTHERS = NO_PROMPT + ', only of others:'
 STAND = 'player.cf "ObjectReference.MoveToNearestNavmeshLocation"'
 #: Seconds the HUD is given to follow a new aim before it is read.
 HUD_SECONDS = 0.2
+#: Seconds activate() waits for FaderMenu (post-load/coc fade-in holding blockPlayerInput) to clear before E.
+FADER_WAIT_SECONDS = 15.0
 #: The current scale in the console's `GetScale` answer: `( REF * BASE = CURRENT ) ( 0.40 * 1.00 = 0.40 )`.
 SCALE = re.compile(r'=\s*([0-9.]+)\s*\)\s*$')
 
@@ -145,6 +147,15 @@ def where(bridge: Bridge, ref: str = '') -> dict:
         raise CaseFailed(str(err)) from err
 
 
+def fader_clear(bridge: Bridge) -> None:
+    """Waits up to FADER_WAIT_SECONDS while FaderMenu holds blockPlayerInput (post-load/coc fade-in)."""
+    if not hasattr(bridge, 'status'):
+        return
+    end = time.time() + FADER_WAIT_SECONDS
+    while 'FaderMenu' in bridge.status().get('menus', ()) and time.time() < end:
+        time.sleep(HUD_SECONDS)
+
+
 def activate(bridge: Bridge, rest: str, front, hold=lambda: False) -> str:
     """`<ref> [name]`: the player looks at it until the HUD shows the activate prompt, with its `name` when given
     (sight; with none, from the nearest navmesh: stand), and presses E in the game window (brought to the front).
@@ -162,6 +173,7 @@ def activate(bridge: Bridge, rest: str, front, hold=lambda: False) -> str:
     if hold():
         print('    no E at %s: a menu opened while aiming' % target, flush=True)
         return seen
+    fader_clear(bridge)
     front()
     hidden_launch.tap_key(hidden_launch.SCANCODES['e'], tick=getattr(bridge, 'status', None))
     print('    E at %s (crosshair: %s) %s' % (target, seen, time.strftime('%H:%M:%S')), flush=True)
@@ -403,13 +415,15 @@ def approach(bridge: Bridge, target: str, near: float, front, boxes=lambda: Fals
 
 
 def sighted_shot() -> None:
-    """One shot down the sights, as a player aims: right mouse held SIGHTS_SECONDS, then a left click, then let go.
+    """One shot down the sights, as a player aims: right mouse held SIGHTS_SECONDS, then a left click, held
+    SIGHTS_HOLD_AFTER for charge-up clips (weaponFire at 0.533 s), then let go.
     See: docs/fork/fo4_found_differences.md#d84
     """
     game_input.mouse_button('right', True)
     try:
         time.sleep(SIGHTS_SECONDS)
         game_input.send_mouse('left', hold_ms=100)
+        time.sleep(SIGHTS_HOLD_AFTER)
     finally:
         game_input.mouse_button('right', False)
 

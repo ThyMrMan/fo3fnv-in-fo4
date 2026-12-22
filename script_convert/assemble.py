@@ -60,6 +60,7 @@ def build(conv, name: str, source: str, extends: str, editor_id: str) -> str:
     body += poll(conv, tree, extends)
     body += events(conv, tree, extends, skip_poll=True)
     body += sleep_listener(conv, tree, extends)
+    body = defer_sleep_poll(body)
     body = late_last_activator(conv, body + menu_blocks(conv, tree, extends))
     body += trap_hit(conv, tree, extends)
     body += door_relock(conv, tree, extends)
@@ -240,6 +241,9 @@ def _narrow_ref_types(conv, tree) -> None:
     stmts = [st for block in tree.blocks for st in N.walk_stmts(block.body)]
     narrowed = _symbols.resolve_ref_types(
         stmts, refs, conv.type_of, conv._base_record_type)
+    for low in _lambdas.form_lambda_params(tree):
+        if low in refs and low not in narrowed:
+            narrowed[low] = 'Form'
     for low, ptype in narrowed.items():
         for spelling in (low, safe_property_name(low).lower()):
             sc.var_types[spelling] = ptype
@@ -1240,12 +1244,14 @@ def lifecycle(conv, tree, extends: str) -> list:
     declared = {b.btype.lower() for b in (tree.blocks if tree else ())}
     hits = is_fallout4() and bool(declared & {'onhit', 'onhitwith'})
     deaths = remote_death(extends) and 'ondeath' in declared
-    if not (sc.has_gamemode or sc.has_scripteffectupdate or sleeps or menus or hits or deaths):
+    startup = any(_is_main_menu(b, extends) for b in (tree.blocks if tree else ()))
+    if not (sc.has_gamemode or sc.has_scripteffectupdate or sleeps or menus or hits or deaths or startup):
         return []
     interval = QUEST_DELAY_VAR if _delayed_quest(extends) else conv._get_update_interval()
     polls = ([f'  {arm_update(interval)}']
              if (sc.has_gamemode or sc.has_scripteffectupdate) else [])
-    start = polls + ([f'  {HIT_REGISTRATION}'] if hits else []) + (death_registration() if deaths else [])
+    boot = ['  RegisterForRemoteEvent(Game.GetPlayer(), "OnPlayerLoadGame")', '  TES4_MenuMode4()'] if startup else []
+    start = boot + polls + ([f'  {HIT_REGISTRATION}'] if hits else []) + (death_registration() if deaths else [])
     if sleeps:
         start.append(f'  {sleep_registration(True)}')
     start += [f'  {line}' for m in menus for line in menu_registrations(m)]
@@ -1545,6 +1551,21 @@ def sleep_listener(conv, tree, extends: str) -> list:
     return out
 
 
+def defer_sleep_poll(body: list) -> list:
+    """Defer the poll timer in OnActivate when a script also listens for sleep, so the 0.5 s poll
+    cannot clear a pending-sleep flag before SleepWaitMenu opens."""
+    if 'Function TES4_MenuModeSleepBody()' not in body:
+        return body
+    if not any(line.startswith(('Event OnTimer(', 'Event OnUpdate(')) for line in body):
+        return body
+    out = []
+    for line in body:
+        out.append(line)
+        if line == 'Event OnActivate(ObjectReference akActionRef)':
+            out.append(f'  {arm_update("2.0")}')
+    return out
+
+
 def menu_name(block) -> str:
     """The Skyrim menu whose close runs this block, or '' when the id is
     unmapped.
@@ -1573,6 +1594,12 @@ def menu_blocks(conv, tree, extends: str) -> list:
     for block in blocks:
         if conv.sc.msgbox_hook and _is_message_box(block) or is_fallout4() and _is_dialogue_menu(block):
             continue
+        if _is_main_menu(block, extends):
+            out += ['Function TES4_MenuMode4()'] + _script.emit_body(conv, block.body, extends, 1) + ['EndFunction', '']
+            arms_load = conv.sc.remote_events.setdefault('Event Actor.OnPlayerLoadGame(Actor akSender)', [])
+            if ('', 'TES4_MenuMode4()') not in arms_load:
+                arms_load.insert(0, ('', 'TES4_MenuMode4()'))
+            continue
         label, menu = ('MenuMode %s' % (block.filter or '')).strip(), menu_name(block)
         body = _script.emit_body(conv, block.body, extends, 2 if menu else 1)
         if not menu:
@@ -1590,6 +1617,11 @@ def menu_blocks(conv, tree, extends: str) -> list:
     if skipped:
         conv.sc.property_refs[CONTROLS_PROPERTY] = CONTROLS_SCRIPT
     return out + arms + ['EndEvent', ''] + skipped
+
+
+def _is_main_menu(block, extends: str) -> bool:
+    """Whether `block` is a Fallout 4 Quest `begin MenuMode 4` startup block."""
+    return is_fallout4() and extends == 'Quest' and str(block.filter or '').strip() == '4'
 
 
 def _is_message_box(block) -> bool:

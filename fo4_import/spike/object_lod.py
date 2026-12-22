@@ -16,6 +16,7 @@ See: docs/fork/fo4_pipeline.md#object-lod
 See: docs/fork/fo4_pipeline.md#tree-lod
 """
 
+import hashlib
 import io
 import math
 import struct
@@ -27,12 +28,14 @@ import numpy as np
 from asset_convert.lod.lod_far_gen import generate_far_nif
 from asset_convert.lod.lod_gen import LOD8_MIN_SIZE, LOD16_MIN_SIZE
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
+from fo4_import.base.ba2_pack import stage_texture
 from fo4_import.base.source_fault import without_fault
-from fo4_import.pipeline.code_tag import ROOT
+from fo4_import.nif.convert_static import fo4_texture
 from fo4_import.pipeline.export_index import export_file, source_game
 from fo4_import.pipeline.mesh_cache import cached_files
 from fo4_import.pipeline.object_lod import list_path
 from fo4_import.pipeline.work_cache import cached
+from fo4_import.spike import tree_billboard
 from fo4_import.spike.statics import write_files
 from tes5_import.base.tes5_reader import subrecords
 
@@ -44,7 +47,7 @@ from asset_convert import paths as data_paths
 VISIBLE_DISTANT = 0x8000
 #: FNV STAT flag Has Tree LOD (record flag 6, as Fallout 3's).
 HAS_TREE_LOD = 0x40
-#: Fallout 3's tree LOD cards (Wasteland treetypes.lst; see #tree-lod): model -> (TREE_ATLAS rect, card size).
+#: Fallout 3 & Anchorage tree LOD cards (Wasteland / dlc02glacier treetypes.lst; see #tree-lod): model -> (rect, size).
 TREE_CARDS = {
     'landscape\\trees\\treewastelandevergreen04.nif': ((0.0, 0.5, 0.35692617, 1.0), (338.55756, 526.62073)),
     'landscape\\trees\\treewastelandevergreen03.nif': ((0.61846215, 0.5, 0.79177582, 1.0), (350.64441, 1004.1193)),
@@ -54,9 +57,29 @@ TREE_CARDS = {
     'landscape\\trees\\treedead02.nif': ((0.53505367, 0.15139377, 0.65164417, 0.49989378), (161.20332, 525.79095)),
     'landscape\\trees\\treewastelandevergreen01.nif': ((0.36, 0.49999994, 1.0, 0.7475785), (350.64441, 1004.1193)),
     'landscape\\trees\\treewastelandevergreen02.nif': ((0.0, 0.5, 0.35692617, 1.0), (338.55756, 526.62073)),
+    'landscape\\trees\\dlcanchtreewastelandevergreen01.nif': ((0.61846215, 0.5, 0.79177582, 1.0), (350.64441, 1004.1193)),
+    'landscape\\trees\\dlcanchtreewastelandhardwood01.nif': ((0.0, 0.0, 0.5, 0.5), (803.62482, 846.87396)),
 }
 #: The atlas TREE_CARDS map into, under textures (FNV ships Fallout 3's).
 TREE_ATLAS = 'landscape\\trees\\treedeadlod.dds'
+#: Point Lookout's tree LOD cards (dlc4pointlookout treetypes.lst): model -> (SWAMP_ATLAS rect, card size).
+SWAMP_TREE_CARDS = {
+    'landscape\\dlc04\\trees\\dlc04swamptree01.nif': ((0.348, 0.507, 0.630, 0.740), (661.1, 1090.3)),
+    'landscape\\dlc04\\trees\\dlc04swamptree02.nif': ((0.658, 0.505, 0.811, 0.739), (356.8, 1096.9)),
+    'landscape\\dlc04\\trees\\dlc04swamptree03.nif': ((0.021, 0.507, 0.317, 0.740), (694.3, 1091.2)),
+    'landscape\\dlc04\\trees\\dlc04tree01.nif': ((0.000, 0.000, 0.500, 0.250), (758.6, 711.5)),
+    'landscape\\dlc04\\trees\\dlc04treedead02.nif': ((0.535, 0.076, 0.652, 0.250), (161.2, 525.8)),
+    'landscape\\dlc04\\trees\\dlc04treedead03.nif': ((0.688, 0.000, 0.804, 0.250), (160.3, 754.0)),
+    'landscape\\dlc04\\trees\\dlc04treedead04.nif': ((0.842, 0.045, 0.946, 0.248), (143.4, 611.7)),
+    'landscape\\dlc04\\trees\\dlc04swamptree01canopy.nif': ((0.324, 0.745, 0.634, 0.993), (726.2, 1160.7)),
+    'landscape\\dlc04\\trees\\dlc04swamptree02canopy.nif': ((0.637, 0.747, 0.830, 0.988), (451.5, 1124.4)),
+    'landscape\\dlc04\\trees\\dlc04swamptree03canopy.nif': ((0.008, 0.755, 0.326, 0.993), (744.7, 1116.3)),
+    'landscape\\dlc04\\trees\\dlc04treeh01.nif': ((0.000, 0.000, 0.500, 0.250), (803.6, 846.9)),
+    'landscape\\dlc04\\trees\\dlc04treee03.nif': ((0.618, 0.250, 0.792, 0.500), (350.6, 1004.1)),
+    'landscape\\dlc04\\trees\\dlc04treee04.nif': ((0.000, 0.250, 0.357, 0.500), (338.6, 526.6)),
+}
+#: The atlas SWAMP_TREE_CARDS map into, under textures (Point Lookout & FNV both ship it).
+SWAMP_ATLAS = 'landscape\\trees\\treeswamplod.dds'
 #: A whole billboard texture's UV rectangle.
 WHOLE = (0.0, 0.0, 1.0, 1.0)
 #: Per source game (export_index.source_game), its own flat tree LOD mesh whose node and properties a card keeps.
@@ -221,14 +244,42 @@ class ObjectLod:
         self.builder.counts['object LOD meshes reduced from the model'] += 1
         return self._converted(rel, far)
 
-    def _tree_lod(self, rec: dict) -> 'str | None':
-        """FO4 path of Has Tree LOD static `rec`'s LOD mesh: its `_lod.nif`, else a TREE_CARDS card; None for
-        neither."""
+    def _rendered_tree_card(self, rel: str) -> 'tuple | None':
+        """(FO4 LOD mesh path, max card side) from an orthographically rendered billboard for tall tree `rel`,
+        or None if not a tall tree."""
+        if not tree_billboard.is_tree_model(rel):
+            return None
+        made = tree_billboard.render(self.builder.export_dir, rel)
+        if made is None:
+            return None
+        dds, card_size = made
+        stem = Path(rel.replace('\\', '/')).stem.lower()
+        texture = f'trees\\billboards\\gen_{stem}.dds'
+        cache_path = tree_billboard.BILLBOARD_ROOT / 'textures' / texture.replace('\\', '/')
+        if not cache_path.is_file() or cache_path.read_bytes() != dds:
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            cache_path.write_bytes(dds)
+        sig = f'tree_billboard {hashlib.sha1(dds).hexdigest()}'
+        stage_texture(self.builder.data_dir, fo4_texture(f'textures\\{texture}'),
+                      lambda: (sig, lambda target: target.write_bytes(dds)))
+        lod = self._converted(rel, keep(rel, card_nif(self.builder.export_dir, texture, WHOLE, card_size)))
+        return (lod, max(card_size)) if lod is not None else None
+
+    def _tree_lod(self, rec: dict) -> tuple:
+        """(FO4 LOD mesh path or None, card size) of Has Tree LOD static `rec`: shipped `_lod.nif`, else authored
+        TREE_CARDS / SWAMP_TREE_CARDS card, else a rendered billboard for tall uncovered trees."""
         rel = model_rel(rec)
-        shipped, card = self._shipped(rel), TREE_CARDS.get(rel)
-        if shipped is not None or card is None:
-            return shipped
-        return self._converted(rel, keep(rel, card_nif(self.builder.export_dir, TREE_ATLAS, *card)))
+        shipped = self._shipped(rel)
+        if shipped is not None:
+            return shipped, 0.0
+        for atlas, table in ((TREE_ATLAS, TREE_CARDS), (SWAMP_ATLAS, SWAMP_TREE_CARDS)):
+            card = table.get(rel)
+            if card is not None and (atlas == TREE_ATLAS or export_file(self.builder.export_dir, 'textures',
+                                                                        atlas).is_file()):
+                lod = self._converted(rel, keep(rel, card_nif(self.builder.export_dir, atlas, *card)))
+                return lod, max(card[1])
+        rendered = self._rendered_tree_card(rel)
+        return rendered if rendered is not None else (None, 0.0)
 
     def _named(self, fid: int, edid: str, model: str, lod: str, across: float) -> tuple:
         """(record flags, MNAM meshes) of a static on `fid` with LOD mesh `lod`, `across` units at its widest;
@@ -241,16 +292,17 @@ class ObjectLod:
     def stat(self, fid: int, rec: dict, edid: str, model: str) -> tuple:
         """(record flags, MNAM meshes) of FNV static `rec` written on `fid` as `edid` with `model`; noted for rows.
         A Has Tree LOD static gets _tree_lod's, flagged only with one."""
-        flags = int(rec.get('RecordFlags', 0))
+        flags, across = int(rec.get('RecordFlags', 0)), float(size(rec))
         if flags & VISIBLE_DISTANT:
             lod = self._lod_mesh(rec)
             self.builder.counts['flagged statics with an LOD mesh' if lod else 'flagged statics without one'] += 1
         else:
-            lod = self._tree_lod(rec) if flags & HAS_TREE_LOD else None
+            lod, card_span = self._tree_lod(rec) if flags & HAS_TREE_LOD else (None, 0.0)
             if lod is None:
                 return 0, ()
+            across = max(across, card_span)
             self.builder.counts['tree LOD statics with an LOD mesh'] += 1
-        return (VISIBLE_DISTANT, ()) if lod is None else self._named(fid, edid, model, lod, size(rec))
+        return (VISIBLE_DISTANT, ()) if lod is None else self._named(fid, edid, model, lod, across)
 
     def tree(self, fid: int, rec: dict, edid: str, model: str) -> tuple:
         """(record flags, MNAM meshes) of FNV TREE `rec` written as a static on `fid`: a card of its SpeedTree
@@ -273,13 +325,17 @@ class ObjectLod:
 
     def add(self, record: bytes, fnv_flags: int) -> None:
         """Row of placed REFR `record`, read back as written, while a worldspace is being placed and its base has
-        LOD meshes; one starting disabled only when FNV flags (`fnv_flags`) it Visible When Distant."""
+        LOD meshes; one starting disabled only when it has an XESP enable parent or FNV flags (`fnv_flags`) it
+        Visible When Distant. A disabled or non-LOD override of a master reference emits a '-<FID>' tombstone."""
         if self.world is None:
             return
         flags, fid = struct.unpack_from('<2I', record, 8)
         fields = dict(subrecords(record[RECORD_HEADER:]))
         entry = self.bases.get(struct.unpack('<I', fields.get(b'NAME', bytes(4)))[0])
-        if entry is None or flags & INITIALLY_DISABLED and not fnv_flags & VISIBLE_DISTANT:
+        if entry is None or flags & INITIALLY_DISABLED and b'XESP' not in fields and not fnv_flags & VISIBLE_DISTANT:
+            masters = getattr(getattr(self.builder, 'writer', None), 'masters', ())
+            if (fid >> 24) < len(masters):
+                self.rows.append(f'-{fid:08X}')
             return
         x, y, z, *rotation = struct.unpack('<6f', fields[b'DATA'])
         scale = struct.unpack('<f', fields[b'XSCL'])[0] if b'XSCL' in fields else 1.0

@@ -30,6 +30,8 @@ from core.subprocess_flags import POPEN_FLAGS
 from fo4_import.pipeline import build_plan, creation_kit, eta, eta_inputs
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.pipeline.code_tag import ROOT
+from fo4_import.pipeline.lod_bake import LOD_MOD, LOD_PLUGIN
+from fo4_import.spike.terrain_land import DEFAULT_PRESET as LOD_QUALITY_DEFAULT, PRESETS as LOD_PRESETS
 
 #: The base plugin, and the mod folder it is built into when fo4_app.json names none.
 BASE, DEFAULT_NV = 'FalloutNV.esm', Path(r'D:\Modlists\fo3fnv-in-fo4\mods\F3NV - Fallout New Vegas')
@@ -127,7 +129,7 @@ def others(nv: Path) -> list:
     for stamp in mods.glob('*/**/*.build.json'):
         mod = stamp.relative_to(mods).parts[0]
         name = stamp.name[:-len('.build.json')]
-        if any(part in mod.lower() for part in LEFT_OUT) or name == BASE:
+        if any(part in mod.lower() for part in LEFT_OUT) or name in (BASE, LOD_PLUGIN):
             continue
         out.add(mods / mod / name)
     return sorted(out)
@@ -293,6 +295,7 @@ def chain_steps(cfg: Config, args: argparse.Namespace) -> list:
                       '--world', 'WastelandNV', 'reached', '--whole', '--no-test-cell',
                       '--replacements', cfg.root / 'replacements' / 'falloutnv.json', 'GSDocMitchellHouse']
     helpers, dll = nv / 'FalloutHelpers.esl', nv / 'F4SE' / 'Plugins' / 'F3NV.dll'
+    lod_dir = nv.parent / LOD_MOD
     steps = [
         Step('base replay', py + ['-m', build_plan.REPLAY, cfg.base], no_file=None),
         Step('base', base_argv, env=env, watch=[nv, cfg.root / 'temp' / 'fo4_scripts'],
@@ -307,6 +310,9 @@ def chain_steps(cfg: Config, args: argparse.Namespace) -> list:
         Step('plan', plan, no_file=None),
         Step('others', plan + ['--run'], watch=[nv.parent, cfg.root / 'temp' / 'fo4_scripts'],
              estimate=lambda: others_estimate(plugins)),
+        Step('lod', py + ['-m', 'fo4_import.pipeline.lod_bake', '--out', lod_dir, '--quality',
+                          getattr(args, 'lod_quality', LOD_QUALITY_DEFAULT), '--plugins', *plugins],
+             watch=[lod_dir]),
         Step('faces check', call=lambda: faces_check(cfg)),
         Step('preflight', py + ['-m', 'tools.validate.preflight', '--fo4', cfg.base], fatal=False, no_file=None),
     ]
@@ -593,6 +599,8 @@ def main() -> None:
     ap.add_argument('--fresh', action='store_true', help='Forget earlier results: run every step')
     ap.add_argument('--notify', action='store_true', help='Show a desktop notification when the chain stops or ends')
     ap.add_argument('--profile-stages', default=PROFILE_STAGES, help='F3NV_PROFILE_STAGES for the base build')
+    ap.add_argument('--lod-quality', choices=tuple(LOD_PRESETS), default=LOD_QUALITY_DEFAULT,
+                    help='LOD quality preset for F3NV - LOD (default: high)')
     ap.add_argument('--no-output-minutes', type=float, default=NO_OUTPUT_MINUTES)
     ap.add_argument('--no-file-minutes', type=float, default=NO_FILE_MINUTES)
     ap.add_argument('--min-free-gb', type=float, default=MIN_FREE_GB)

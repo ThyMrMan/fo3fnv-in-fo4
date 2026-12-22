@@ -46,6 +46,7 @@ Int Property SurvivalDifficulty = 6 AutoReadOnly
 Bool Offered
 Bool EverOff
 Bool Sleeping
+Bool Paused
 Float LastTime
 Int[] Stage
 Float[] LimbCache
@@ -65,6 +66,7 @@ EndEvent
 
 Event Actor.OnPlayerLoadGame(Actor akSender)
   F3NV_HardcoreNative.Track(Hardcore, Needs)
+  RegisterForPlayerSleep()
   If Offered && Game.GetDifficulty() == SurvivalDifficulty
     TurnSurvivalOff()
   EndIf
@@ -223,12 +225,20 @@ Event OnTimerGameTime(Int aiTimerID)
   EndIf
 EndEvent
 
+Function ToggleTracking(Bool abOn)
+  {JIP ToggleHardcoreTracking: pause (False) or resume (True) hardcore need accumulation.}
+  Paused = !abOn
+  If abOn
+    LastTime = Utility.GetCurrentGameTime()
+  EndIf
+EndFunction
+
 Function Advance()
   {Each need's gain since the last call; Sleep Deprivation holds while sleeping.}
   Float now = Utility.GetCurrentGameTime()
   Float hours = (now - LastTime) * 24.0
   LastTime = now
-  If hours <= 0.0
+  If hours <= 0.0 || Paused
     Return
   EndIf
   Int i = 0

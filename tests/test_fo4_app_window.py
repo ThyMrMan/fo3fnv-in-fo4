@@ -73,3 +73,33 @@ def test_main_window_builds(app, tmp_path):
     assert list(window.convert.checks) == [key for key, _ in ST.ORDER]
     window.convert.refresh(S.defaults())
     assert window.convert.checks['check'].isChecked() and not window.convert.checks['fo4edit'].isChecked()
+
+
+def test_lod_options_sync_between_convert_and_setup_and_bake_button(app, tmp_path, monkeypatch):
+    """Changing LOD quality or object-LOD on Convert syncs into Setup and saved settings; Bake LOD launches only
+    the lod stage once a built plugin exists."""
+    s = S.defaults()
+    for game in s['games']:
+        (tmp_path / game / 'Data').mkdir(parents=True)
+        s['games'][game] = str(tmp_path / game)
+    s['work_dir'] = str(tmp_path / 'work')
+    window = W.MainWindow(s, tmp_path / S.FILE_NAME)
+    window.convert.refresh(window.setup.collect())
+    assert not window.convert.bake_lod.isEnabled()
+    window.convert.lod_quality.setCurrentIndex(2)
+    window.convert.lod_objects.setChecked(False)
+    collected = window.setup.collect()
+    assert collected['lod_quality'] == 'ultra' and collected['lod_objects'] is False
+    plugin = ST.plugin_path(collected, 'falloutnv')
+    plugin.parent.mkdir(parents=True)
+    plugin.write_bytes(b'x')
+    ST.stamp_path(plugin).parent.mkdir(parents=True, exist_ok=True)
+    ST.stamp_path(plugin).write_text('{"status": "finished"}', encoding='utf-8')
+    ST.build_plan.inputs_path(plugin).write_text('{"root": "", "dirs": {}, "masters": {"paths": {}}}', encoding='utf-8')
+    window.convert.refresh(window.setup.collect())
+    assert window.convert.bake_lod.isEnabled()
+    launched = []
+    monkeypatch.setattr(window.convert, '_launch', lambda item: launched.append(item) or True)
+    monkeypatch.setattr(window.convert, 'get_settings', lambda: (window.setup.collect(), tmp_path / S.FILE_NAME))
+    window.convert._bake_lod()
+    assert len(launched) == 1 and launched[0].chosen == ('lod',)

@@ -68,7 +68,7 @@ unmet expect {FalloutNV.esm:0E8B2F}.GetLevel < -9999 | diagnostic: D33 Boss spaw
 check expect {FalloutNV.esm:0E8B2F}.GetLevel >= 12 | D33 Boss spawn (XLCM 3) scales up at player level 15
 end
 
-# D10 (#14): big-gun kill on own-rig FNV creatures (WeapMinigun 00433F + Ammo5mm 06B53D).
+# D10 (#14): big-gun kill on own-rig FNV creatures (WeapNVAntiMaterielRifle 08F21C + Ammo50MG 08ECFF, instant fire).
 case nv_creature_biggun_gore
 load f3nvtest_vcg02_trudy_male
 settle 15
@@ -78,9 +78,9 @@ run coc QASmoke
 wait 2
 ready 120
 detection off
-run player.additem {FalloutNV.esm:00433F} 1
-run player.additem {FalloutNV.esm:06B53D} 500
-run player.equipitem {FalloutNV.esm:00433F}
+run player.additem {FalloutNV.esm:08F21C} 1
+run player.additem {FalloutNV.esm:08ECFF} 50
+run player.equipitem {FalloutNV.esm:08F21C}
 run player.setav TES4Guns 100
 run {FalloutNV.esm:14112F}.enable
 run {FalloutNV.esm:14112F}.moveto player 0 180 0
@@ -91,10 +91,10 @@ run {FalloutNV.esm:1365A7}.moveto player 80 180 0
 run {FalloutNV.esm:1365A7}.cf "Actor.SetRestrained" true
 run {FalloutNV.esm:1365A7}.setav health 15
 wait 2
-check shoot 1 {FalloutNV.esm:14112F} {FalloutNV.esm:00433F} | D10 big gun hits FNV Fire Gecko
-check until 10 {FalloutNV.esm:14112F}.GetDead == 1 | D10 FNV Fire Gecko killed by Minigun
-check shoot 1 {FalloutNV.esm:1365A7} {FalloutNV.esm:00433F} | D10 big gun hits FNV Nightstalker
-check until 10 {FalloutNV.esm:1365A7}.GetDead == 1 | D10 FNV Nightstalker killed by Minigun
+check shoot 1 {FalloutNV.esm:14112F} {FalloutNV.esm:08F21C} | D10 big gun hits FNV Fire Gecko
+check until 10 {FalloutNV.esm:14112F}.GetDead == 1 | D10 FNV Fire Gecko killed by Anti-Materiel Rifle
+check shoot 1 {FalloutNV.esm:1365A7} {FalloutNV.esm:08F21C} | D10 big gun hits FNV Nightstalker
+check until 10 {FalloutNV.esm:1365A7}.GetDead == 1 | D10 FNV Nightstalker killed by Anti-Materiel Rifle
 look {FalloutNV.esm:14112F}
 wait 1
 shot nv_creature_biggun_gore

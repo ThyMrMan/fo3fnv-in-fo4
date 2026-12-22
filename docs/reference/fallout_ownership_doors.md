@@ -125,7 +125,10 @@ FO3 `MegatonMisterBurkesHouse`, `ArefuKingResidence`,
 FO3's Megaton houses of Nathan and Manya, Lucy West, Moira, Billy Creel and
 Lucas Simms; FNV none. Billy Creel's house is still unlocked by his own
 Unlock At Start / End flags by day, as authored, and now locked by his
-Sleep. A save keeps a cell's Hand Changed until an owner locks it again.
+Sleep. A save keeps a cell's Hand Changed until an owner locks it again, so
+the fix reaches new games only; a save from an older build keeps those cells
+non-trespass, and no runtime cleanup is planned (decided 2026-12-17). A test of
+the fix has to load a checkpoint saved on the new build.
 
 ## Summary for the run session
 

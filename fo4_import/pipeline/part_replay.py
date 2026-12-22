@@ -2,7 +2,7 @@
 that ran in those parts alone, and for scripts its masters' converted scripts). The loose files come back; for
 the scripts part the export's scripts are converted again and, when what the record stages read from them is
 unchanged (script_view), compiled; for the meshes part each mesh's pre-Elric bytes are held again from the store
-and finished, the weapons dressed and object LOD baked as the build does, the copies a master holds alike dropped
+and finished, the weapons dressed as the build does, the copies a master holds alike dropped
 and the finished-mesh record rewritten; then (meshes or archives) the FaceGen prune and the texture archive, the
 Main archive, and the loose files out again. The inputs record then takes the code, and the master scripts
 compiled against, as they are now. A changed script view, a file the records part read that the build made,
@@ -23,7 +23,7 @@ from pathlib import Path
 
 from core.heavy_lock import hold_heavy_lock
 from fo4_import.base.ba2_pack import drop_packed, pack_main, restore_packed
-from fo4_import.pipeline import elric_cache, master_copies, object_lod, replay_manifest
+from fo4_import.pipeline import elric_cache, master_copies, replay_manifest
 from fo4_import.pipeline.build_inputs import MASTERS, inputs_path
 from fo4_import.pipeline.build_plan import NEEDS_BUILD, record, replay_parts, same_file
 from fo4_import.pipeline.build_steps import convert_scripts
@@ -52,10 +52,9 @@ def moved_reads(rec: dict) -> list:
     return [path for path, kept in rec.get('made_reads', {}).items() if not same_file(path, kept)]
 
 
-def meshes(data_dir: Path, manifest: dict, masters: list) -> 'dict | None':
+def meshes(data_dir: Path, manifest: dict) -> 'dict | None':
     """The meshes part again from replay `manifest`: each mesh's pre-Elric bytes held (elric_cache.write_mesh) and
-    finished, the weapons dressed (finish_meshes), object LOD baked (with built masters' folders `masters`); the
-    counts, None when a pre-Elric mesh is gone from the store."""
+    finished, the weapons dressed (finish_meshes); the counts, None when a pre-Elric mesh is gone from the store."""
     held = {path: elric_cache.kept_input(key) for path, key in manifest['pre_elric'].items()}
     if any(raw is None for raw in held.values()):
         return None
@@ -63,9 +62,7 @@ def meshes(data_dir: Path, manifest: dict, masters: list) -> 'dict | None':
         elric_cache.write_mesh(Path(path), raw)
     failed = charged('collision', finish_meshes, data_dir, list(held), manifest['theirs'], manifest['weapons'],
                      part=MESHES)
-    counts = dict(charged('object LOD', object_lod.bake_all, Path(manifest['export']), data_dir,
-                          manifest['lod_worlds'], masters, part=MESHES))
-    return {**counts, 'meshes without collision (our writer does not cover them)': len(failed)}
+    return {'meshes without collision (our writer does not cover them)': len(failed)}
 
 
 def after_meshes(plugin: Path, rec: dict, manifest: dict) -> dict:
@@ -112,7 +109,7 @@ def replay(plugin: Path) -> int:
     why = scripts(data, manifest['scripts']) if SCRIPTS in parts else None
     if why:
         return needs_build(plugin, why)
-    counts = meshes(data, manifest, master_dirs(rec, data)) if MESHES in parts else {}
+    counts = meshes(data, manifest) if MESHES in parts else {}
     if counts is None:
         return needs_build(plugin, 'a pre-Elric mesh is gone from the store')
     if parts & {MESHES, ARCHIVES}:

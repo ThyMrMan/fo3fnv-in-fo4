@@ -83,20 +83,24 @@ run stopquest {PointLookout.esm:005846}
 run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
+# Fall test: set player Health 1000, drop ~900 units in open Megaton sky onto flat ground (Lucas Simms at Z ~12887).
+run player.moveto {Fallout3.esm:003B46} 0 80 0
+wait 2
+ready 120
+detection off
+run player.setav health 980
+run player.restoreav health 1000
+check expect player.GetAV Health == 1000 | D28 fall control: Health starts at 1000
+unmet expect player.GetPos z < -9999 | diagnostic: D28 Megaton ground Z before fall
+run player.setpos z 13800
+wait 5
+unmet expect player.GetAV Health < -9999 | diagnostic: D28 Health after fall from z=13800 (from 1000)
+check expect player.GetAV Health < 1000 | D28 a tall fall deals damage
+check expect player.GetAV Health > 0 | D28 player survives the fall
 run coc QASmoke
 wait 2
 ready 120
 detection off
-# Fall test: set player Health 1000, drop 1200 units straight onto QASmoke's floor (stay at coc spawn X/Y, not void 0,0)
-run player.setav health 980
-run player.restoreav health 1000
-check expect player.GetAV Health == 1000 | D28 fall control: Health starts at 1000
-unmet expect player.GetPos z < -9999 | diagnostic: D28 QASmoke ground Z before fall
-run player.setpos z 1200
-wait 4
-unmet expect player.GetAV Health < -9999 | diagnostic: D28 Health after fall from z=1200 (from 1000)
-check expect player.GetAV Health < 1000 | D28 a tall fall deals damage
-check expect player.GetAV Health > 0 | D28 player survives the fall
 # Melee damage at Strength 1 vs Strength 10 (Baseball Bat 00421C against hit-traced restrained 0-DR Lucas 003B46)
 run player.additem {Fallout3.esm:00421C} 1
 run player.equipitem {Fallout3.esm:00421C}

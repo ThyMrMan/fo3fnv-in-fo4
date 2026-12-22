@@ -239,7 +239,7 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
 | Replacements | Partial | Named profiles and a Wabbajack list | [replacements](fo4_replacements.md#direction) |
 | Building without the Creation Kit | Partial | Faces and collision are ours alone (Elric and the CK FaceGen fallback dropped 2026-11-24); scripts Caprica cannot compile still go to Fallout 4's compiler, and its script sources must be installed | [CK replacements](fo4_ck_replacements.md) |
 | Light plugins (opt-in, for converted mods) | Built, not played | | [design](research/fo4_light_plugins.md#design) |
-| Linux and macOS | Partial | Never tried; the pinned zlib and the script compile are Windows-only ([blockers](../audits/fo4_redo_audit_2026-11-23.md#off-windows)) | [Windows tools](fo4_gui.md#windows-tools) |
+| Linux and macOS | Partial | Never tried; three C binaries (`f3_zlib`, `f3_bc1`, `xwma_enc`) and Caprica ship for Windows only, `LODGen.txt` needs Wine paths, and `file_version()` is Windows-only ([blockers](../audits/fo4_redo_audit_2026-11-23.md#off-windows)) | [Windows tools](fo4_gui.md#windows-tools) |
 
 ## <a id="known-bugs"></a>Known bugs a player will see
 

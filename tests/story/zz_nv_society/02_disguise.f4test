@@ -41,7 +41,7 @@ run player.equipitem {FalloutNV.esm:10D2CD}
 answer 30 OK                                           # VFactionOutfitTutorial: faction armor disguises you
 answer 30 OK                                           # NCRFactionOutfitWarning: dressed as a member of the NCR
 check until 15 GetQuestRunning {FalloutNV.esm:1411A8} == 1 | D34 control: the fatigues start the disguise pulse quest
-check until 15 {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} == 1 | D34 control: the pulse touches the MP
+check until 15 {FalloutNV.esm:116839}.HasMagicEffectKeyword TES4FX_disguisefactionpulseeffect == 1 | D34 control: the cloak pulse touches the MP
 unmet expect {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 the MP is the pulse's target, right after the control
 unmet expect player.IsSpellTarget {FalloutNV.esm:1413D1} < -9999 | diagnostic: D34 the player, the pulse's caster (0 by design)
 unmet expect {FalloutNV.esm:116839}.GetDistance player < -9999 | diagnostic: D34 the MP's distance to the player (the pulse's Area is 25)
@@ -132,7 +132,7 @@ check until 15 GetQuestRunning {FalloutNV.esm:1411A8} == 1 | D34 control: the fa
 run {FalloutNV.esm:116839}.cf "Actor.SetRestrained" true   # test-only hold: his packages walk him back to the Embassy
 run {FalloutNV.esm:116839}.moveto player
 wait 3
-check until 15 {FalloutNV.esm:116839}.IsSpellTarget {FalloutNV.esm:1413D1} == 1 | D34 probe: the pulse touches the MP beside the player
+check until 15 {FalloutNV.esm:116839}.HasMagicEffectKeyword TES4FX_disguisefactionpulseeffect == 1 | D34 probe: the cloak pulse touches the MP beside the player
 check until 15 {FalloutNV.esm:116839}.GetInFaction {FalloutNV.esm:134B6C} == 0 | D34 probe: the touch takes the MP out of ArmorNCRFactionNV
 unmet expect {FalloutNV.esm:116839}.GetDistance player < -9999 | diagnostic: D34 beside: the MP's distance to the player
 unmet expect {FalloutNV.esm:116839}.GetLineOfSight player < -9999 | diagnostic: D34 beside: the MP has line of sight to the player

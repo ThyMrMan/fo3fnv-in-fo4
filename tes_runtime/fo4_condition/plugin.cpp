@@ -40,7 +40,7 @@ RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // perk_list.cpp's two calls, mine_xp.cpp's call, locks.cpp's eleven calls and branch, barter.cpp's call and stub,
 // barks.cpp's call, wait_travel.cpp's call, companion.cpp's aggressive call and stub, barter.cpp's restock call,
 // sleeper.cpp's pick call, hits.cpp's four dismemberment calls, damage.cpp's explosion limb call, hello.cpp's sneak
-// greeting call, detection.cpp's four score calls: 56 of 14 bytes and nine stubs of 15-19.
+// greeting call, detection.cpp's four score calls, lod_toggle.cpp's two lookup calls: 58 of 14 bytes and nine stubs.
 const size_t TRAMPOLINE_SIZE = 2048;
 
 UInt32 SpawnMaxHealth(TESForm *form, TESObjectREFR *ref) {
@@ -72,15 +72,22 @@ void NoCombatSprint() {
 }
 
 // F4SE messages: once the game has loaded (the INI files are read and the UI exists), no combat sprint again, and
-// listen for menus for the Hardcore HUD and for hits.
+// listen for menus for the Hardcore HUD and for hits; reset GetGameLoaded state on each save load or new game.
 void OnMessage(F4SEMessagingInterface::Message *msg) {
-    if (msg->type == F4SEMessagingInterface::kMessage_PreLoadGame ||
-        msg->type == F4SEMessagingInterface::kMessage_NewGame) {
+    if (msg->type == F4SEMessagingInterface::kMessage_PreLoadGame) {
         ResetWaitPackages();
+        return;
+    }
+    if (msg->type == F4SEMessagingInterface::kMessage_NewGame ||
+        (msg->type == F4SEMessagingInterface::kMessage_PostLoadGame && msg->data)) {
+        if (msg->type == F4SEMessagingInterface::kMessage_NewGame) ResetWaitPackages();
+        ApplyLodToggleFlags();
+        OnExtenderGameLoaded(msg->type == F4SEMessagingInterface::kMessage_NewGame);
         return;
     }
     if (msg->type != F4SEMessagingInterface::kMessage_GameLoaded) return;
     NoCombatSprint();
+    LoadLodToggles();
     InstallHud(g_tasks);
     ListenForHits();
 }
@@ -96,6 +103,8 @@ bool Register(VirtualMachine *vm) {
     RegisterPickUp(vm);
     RegisterLocks(vm);
     RegisterWeight(vm);
+    RegisterExtender(vm);
+    RegisterAuxVars(vm);
     _MESSAGE("registered F3NV's natives");
     return true;
 }
@@ -106,7 +115,7 @@ extern "C" {
 
 __declspec(dllexport) F4SEPluginVersionData F4SEPlugin_Version = {
     F4SEPluginVersionData::kVersion,
-    17,
+    18,
     "F3NV",
     "fo3fnv-in-fo4",
     0,
@@ -128,13 +137,14 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
     _MESSAGE("F3NV loaded, runtime %08X", f4se->runtimeVersion);
     g_tasks = f4se->QueryInterface(kInterface_Task);
     auto *messaging = static_cast<F4SEMessagingInterface *>(f4se->QueryInterface(kInterface_Messaging));
+    InitAuxVarSerialization(f4se->QueryInterface(kInterface_Serialization), g_handle);
     bool trampoline = HookSpawnHealth(f4se);
     _MESSAGE("weapon starting condition %s", trampoline ? "hooked" : "not hooked");
     if (trampoline) {
         HookDamage(), HookAmmoWeight(), HookChildCombat(), HookPlayerScale(), HookFlee(), HookVats(), HookHello();
         HookAssault(), HookKillXP(), HookCompanionHiding(), HookCompanionAggressive(), HookAddiction(), HookPerkList();
         HookMineXP(), HookLocks(), HookCurrencyBarter(), HookVendorRestock(), HookHitBarks(), HookWaitTravel();
-        HookSleeperPick(), HookDismember(), HookDetection();
+        HookSleeperPick(), HookDismember(), HookDetection(), HookLodToggles();
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");

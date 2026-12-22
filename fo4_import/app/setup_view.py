@@ -10,7 +10,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QLabel, QLineEdit, QScrollArea,
                                QVBoxLayout, QWidget)
 
-from core.build_resources import PROFILES
 from fo4_import.app import settings as S
 from fo4_import.app.stages import GAMES
 from fo4_import.app.widgets import ModSourcesTable, PathRow
@@ -22,6 +21,11 @@ OUTPUT_LABELS = {'folder': 'A folder of loose files', 'zip': 'A zip of that fold
 PLACE_LABELS = {'work': 'In the work folder','output': 'In the output folder', 'custom': 'A path I choose'}
 RESOURCE_LABELS = {'low': 'Low: leave half the cores and memory free (slower; for a weaker PC or using it meanwhile)',
                    'balanced': 'Balanced: leave a quarter free', 'full': 'Full: every core but one (fastest)'}
+LOD_QUALITY_LABELS = {
+    'vanilla': 'Vanilla: 512 terrain diffuse, 256 normals (fastest, lowest VRAM)',
+    'high': 'High (default): 1024 terrain diffuse, micro-normals, 4096 object atlas',
+    'ultra': 'Ultra: 2048 terrain diffuse, 8192 object atlas (sharpest horizon, +300-700 MB VRAM)',
+}
 
 
 def _combo(labels: dict) -> QComboBox:
@@ -51,7 +55,8 @@ class SetupView(QWidget):
         self.profile = QLineEdit()
         self.profile.setPlaceholderText('none (the converter defaults)')
         self.work, self.nifskope = PathRow(), PathRow(file_filter='NifSkope (*.exe);;All files (*)')
-        self.resources = _combo(RESOURCE_LABELS)
+        self.resources, self.lod_quality = _combo(RESOURCE_LABELS), _combo(LOD_QUALITY_LABELS)
+        self.lod_objects = QCheckBox('Include object and tree LOD (buildings, landmarks, trees)')
         self.portable = QCheckBox('Keep the settings beside the app (portable)')
         self.saved_at = QLabel()
         self.saved_at.setStyleSheet('color: gray')
@@ -73,6 +78,8 @@ class SetupView(QWidget):
             ('Custom replacement file', self.replacements), ('Replacement profile', self.profile)]))
         box.addWidget(self._group('Other', [('Work folder (caches, default scripts)', self.work),
                                             ('How much of the PC a build uses', self.resources),
+                                            ('Distant LOD quality', self.lod_quality),
+                                            ('', self.lod_objects),
                                             ('NifSkope (optional)', self.nifskope), ('', self.portable),
                                             ('', self.saved_at)]))
         box.addStretch(1)
@@ -103,6 +110,7 @@ class SetupView(QWidget):
         self.work.set_text(settings['work_dir'])
         self.nifskope.set_text(settings['tools']['nifskope'])
         self.resources.setCurrentIndex(list(RESOURCE_LABELS).index(settings['resources']))
+        self.set_lod(settings.get('lod_quality', S.DEFAULT_LOD_QUALITY), settings.get('lod_objects', True))
         self.portable.setChecked(portable)
         self.saved_at.setText(f'Settings file: {saved_at}')
         self.shown_source = settings['source']
@@ -127,6 +135,11 @@ class SetupView(QWidget):
         """Show game `source` as chosen, with its own fields (the Convert screen's pick)."""
         self.source.setCurrentIndex(list(GAMES).index(source))
 
+    def set_lod(self, quality: str, objects: bool) -> None:
+        """Show `quality` and `objects` as chosen (synced with the Convert screen)."""
+        self.lod_quality.setCurrentIndex(list(LOD_QUALITY_LABELS).index(quality))
+        self.lod_objects.setChecked(objects)
+
     def _source_changed(self) -> None:
         """Keep the shown game's fields, then show the newly chosen game's."""
         self._collect_source(self.shown_source)
@@ -150,4 +163,6 @@ class SetupView(QWidget):
         self.settings['work_dir'] = self.work.text()
         self.settings['tools']['nifskope'] = self.nifskope.text()
         self.settings['resources'] = self.resources.currentData()
+        self.settings['lod_quality'] = self.lod_quality.currentData()
+        self.settings['lod_objects'] = self.lod_objects.isChecked()
         return self.settings

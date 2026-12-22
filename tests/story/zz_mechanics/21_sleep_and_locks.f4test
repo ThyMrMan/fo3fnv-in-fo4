@@ -14,12 +14,14 @@ run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 check expect GetQuestRunning {Fallout4.esm:1C53CB} == 0 | D19 Fallout 4's PlayerSleepQuest is stopped so Well Rested cannot double-stack
-run player.moveto {Fallout3.esm:003F8F} 0 -100 0
+run coc FNV_MegatonPlayerHouse
 wait 2
 ready 120
-run {Fallout3.esm:003F8F}.setownership 7
-wait 1
-run {Fallout3.esm:003F8F}.activate player
+run {Fallout3.esm:07B281}.enable
+run player.scaonactor
+run {Fallout3.esm:07B281}.setownership 7
+wait 2
+run {Fallout3.esm:07B281}.activate player
 check menu 10 SleepWaitMenu | D19 control: owned bed opens SleepWaitMenu
 check invoke 10 SleepWaitMenu ModifyHours -24 | D19 control: reset sleep hours
 check invoke 10 SleepWaitMenu ModifyHours 1 | D19 control: set sleep to 1 hour

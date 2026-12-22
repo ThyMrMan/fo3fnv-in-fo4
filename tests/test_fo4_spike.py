@@ -1067,7 +1067,7 @@ def test_a_global_comparison_keeps_its_flag_and_names_the_converted_global():
 
 
 def test_every_fnv_global_is_written_except_the_engine_globals_fo4_shares(tmp_path, monkeypatch):
-    """Own globals keep FNV's id, type, value and Constant flag; GameHour stays Fallout4.esm's."""
+    """Own globals keep FNV's id, type and value, dropping FNV's Constant flag; GameHour stays Fallout4.esm's."""
     records = [{'FormID': '00012345', 'EditorID': 'MyGlobal', 'FNAM.Type': 'l', 'FLTV.Value': '3.0', 'RecordFlags': '64'},
                {'FormID': '00000038', 'EditorID': 'GameHour', 'FNAM.Type': 'f', 'FLTV.Value': '8.0', 'RecordFlags': '0'}]
     monkeypatch.setattr(GL, 'export_records', lambda *_: records)
@@ -1077,7 +1077,7 @@ def test_every_fnv_global_is_written_except_the_engine_globals_fo4_shares(tmp_pa
                               writer=SimpleNamespace(add_record=lambda sig, raw: written.append(raw)))
     assert GL.write_all(builder, tmp_path) == {0x12345: 0x03012345, 0x38: 0x38}
     (record,) = written
-    assert struct.unpack_from('<I', record, 8)[0] == 0x40 and struct.unpack_from('<I', record, 12)[0] == 0x03012345
+    assert struct.unpack_from('<I', record, 8)[0] == 0 and struct.unpack_from('<I', record, 12)[0] == 0x03012345
     subs = dict(subrecords(record[24:]))
     assert subs[b'EDID'] == b'FNV_MyGlobal\0' and subs[b'FNAM'] == b'l' and struct.unpack('<f', subs[b'FLTV'])[0] == 3.0
 

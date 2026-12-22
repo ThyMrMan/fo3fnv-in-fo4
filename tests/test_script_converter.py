@@ -3899,6 +3899,18 @@ End
         body = out.split('Event OnUpdate()')[1].split('EndEvent')[0]
         assert 'flag = 2' not in body
 
+    def test_bed_script_defers_poll_timer_in_onactivate(self, converter):
+        """A sleep-idiom OnActivate script defers its poll timer so it cannot wipe state before sleep."""
+        src = (
+            'scn BedTest\nshort s\n'
+            'begin OnActivate\n  set s to 1\n  Activate\nend\n'
+            'begin menumode\n  if s == 1 && IsPCSleeping == 1\n    set s to 2\n  endif\nend\n'
+            'begin gamemode\n  if s > 0\n    set s to 0\n  endif\nend\n'
+        )
+        out = converter.convert_standalone('BedTest', src, 'ObjectReference', 'BedTest')
+        on_act = out.split('Event OnActivate(ObjectReference akActionRef)')[1].split('EndEvent')[0]
+        assert 'RegisterForSingleUpdate(2.0)' in on_act or 'StartTimer(2.0)' in on_act
+
 
 class TestIsPCAMurdererIsNotZero:
     """IsPCAMurderer takes NO arguments, so it is always read bare — the bare

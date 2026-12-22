@@ -12,18 +12,18 @@ ready 120
 # Part 1: Non-Hardcore sleep heals Health and crippled legs in full.
 run cqf FNV_Hardcore "F3NV_Hardcore.SetHardcore" 0
 check until 10 GetGlobalValue F3NV_Hardcore == 0 | D36 control: Hardcore is OFF
-run player.setav health 980
-run player.restoreav health 1000
-run player.damageav health 500
-run player.damageav leftmobilitycondition 100
-wait 1
-check expect player.GetAV Health == 500 | D36 control: hurt to 500/1000 before non-Hardcore sleep
-check expect player.GetAV LeftMobilityCondition <= 0 | D36 control: left leg crippled before non-Hardcore sleep
-run player.moveto {FalloutNV.esm:1051B2} 0 -100 0
+run coc FNV_NellisMedHut
 wait 2
 ready 120
 run {FalloutNV.esm:1051B2}.setownership 7
 wait 1
+run player.setav health 980
+run player.restoreav health 1000
+run player.damageav health 500
+run player.damageav leftmobilitycondition 100
+wait 2
+check expect player.GetAV Health == 500 | D36 control: hurt to 500/1000 before non-Hardcore sleep
+check expect player.GetAV LeftMobilityCondition <= 0 | D36 control: left leg crippled before non-Hardcore sleep
 run {FalloutNV.esm:1051B2}.activate player
 check menu 10 SleepWaitMenu | D36 control: non-Hardcore sleep menu opens
 check invoke 10 SleepWaitMenu ModifyHours -24 | D36 control: clear hours
@@ -76,6 +76,7 @@ wait 2
 ready 120
 activate {FalloutNV.esm:1055B8}
 check until 10 player.GetSitting == 3 | D58 control: seated in Doc Mitchell's chair to wait
+wait 1
 press t
 check menu 10 SleepWaitMenu | D58 control: wait menu opens
 check invoke 10 SleepWaitMenu ModifyHours -24 | D58 control: clear wait hours

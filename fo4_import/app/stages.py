@@ -10,6 +10,7 @@ run here says why.
 See: docs/fork/fo4_gui.md#app-shape
 """
 
+import json
 import shutil
 import sys
 import time
@@ -25,6 +26,7 @@ from fo4_import.classic_look import plugin_name
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN
 from fo4_import.pipeline import build_plan, eta, eta_inputs
 from fo4_import.pipeline.build_steps import stamp_path
+from fo4_import.pipeline.lod_bake import LOD_PLUGIN
 from fo4_import.spike.facegen import faces_stamp
 from tools.validate.fo4_install_check import PLUGINS, RUNTIME_DLL
 
@@ -42,6 +44,7 @@ ORDER = (('import', 'Import the mod folder'), ('export', 'Export the plugin and 
          ('helpers', 'Helper plugin'), ('build', 'Build the plugin and assets (whole build)'),
          ('update', 'Rebuild what changed (code-only changes replayed; the mods built on it follow)'),
          ('faces', 'Faces (our own FaceGen)'),
+         ('lod', 'Distant LOD (terrain and objects for the built load order)'),
          ('runtime', 'Install the F4SE plugin (F3NV.dll)'),
          ('classic', 'Classic Look plugin (flat FNV lights and tone)'),
          ('check', 'Check references (fast)'), ('fo4edit', "FO4Edit's full check (slow; may wait for a click)"))
@@ -108,10 +111,33 @@ def found(settings: dict, source: str, stage: str) -> 'Found | None':
         return Found(f'export from {_when(exported)}', True) if exported else None
     if stage in ('build', 'faces'):
         return _built(plugin_path(settings, source), stage, full_build(settings, source))
+    if stage == 'lod':
+        return _lod_found(lod_dir(settings, source) / LOD_PLUGIN)
     made = {'helpers': S.output_dir(settings, source) / FALLOUT4_HELPER_PLUGIN,
             'classic': S.output_dir(settings, source) / plugin_name(GAMES[source]['plugin']),
             'runtime': chosen.output / PLUGINS / RUNTIME_DLL}.get(stage)
     return Found(f'{made.name} built {_when(made.stat().st_mtime)}') if made and made.is_file() else None
+
+
+def _lod_found(plugin: Path) -> 'Found | None':
+    """found() of the lod stage: last build time plus recorded quality preset from its build stamp."""
+    if not plugin.is_file():
+        return None
+    try:
+        quality = json.loads(stamp_path(plugin).read_text(encoding='utf-8')).get('quality', '')
+    except (OSError, ValueError):
+        quality = ''
+    tag = f' ({quality})' if quality else ''
+    return Found(f'{plugin.name}{tag} built {_when(plugin.stat().st_mtime)}')
+
+
+def lod_status(settings: dict, source: str) -> str:
+    """Short status line for the Convert screen's Distant LOD group."""
+    folder = lod_dir(settings, source)
+    earlier = _lod_found(folder / LOD_PLUGIN)
+    if earlier:
+        return f'{folder.name}: {earlier.text}'
+    return f'Not baked yet (writes {folder.name} after Convert or via Bake LOD)'
 
 
 def _built(plugin: Path, stage: str, older: str) -> 'Found | None':
@@ -139,6 +165,11 @@ def _when(stamp: float) -> str:
 def full_build(settings: dict, source: str) -> str:
     """Why the target's plugin must convert in full, not rebuild; '' if not."""
     return build_plan.from_older_release(plugin_path(settings, source)) or other_copy(settings, source)
+
+
+def lod_dir(settings: dict, source: str) -> Path:
+    """Output folder for `source`'s standalone LOD mod, beside the game's output."""
+    return S.output_dir(settings, source).parent / S.mod_folder_name(source, 'LOD')
 
 
 def plugin_path(settings: dict, source: str) -> Path:
@@ -218,7 +249,7 @@ def unavailable(settings: dict, source: str, stage: str, platform: str = sys.pla
         return 'no finished build of it yet: build it once first'
     if stage == 'update' and full_build(settings, source):
         return f'{full_build(settings, source)}: convert it in full'
-    if stage in ('helpers', 'build', 'update', 'check', 'fo4edit') and not _has_data(settings, 'fallout4'):
+    if stage in ('helpers', 'build', 'update', 'lod', 'check', 'fo4edit') and not _has_data(settings, 'fallout4'):
         return "Fallout 4's game folder is not set, or has no Data folder"
     return ''
 
@@ -266,30 +297,33 @@ def _has_data(settings: dict, game: str) -> bool:
 
 def command(settings: dict, source: str, stage: str, scope: Scope, settings_file: Path) -> list:
     """The argv of `stage` for `source`'s target (`settings_file`: the saved settings, read by the build for mod
-    sources); an add-on's build is a function giving it when the stage starts, after its export."""
+    sources); an add-on's build, update and lod return a function giving it when the stage starts."""
     py, chosen, out = sys.executable, target(settings, source), target(settings, source).output
-    if stage == 'import':
-        return [py, '-m', 'tes4_export', '--import-mod', chosen.mod]
-    if stage == 'export':
-        part = ['--records-only'] if chosen.mod else ['--data-dir', str(S.game_dir(settings, source) / 'Data')]
-        return [py, '-m', 'tes4_export', *part, '-f', chosen.plugin]
-    if stage == 'helpers':
-        return [py, '-m', 'fo4_import.helpers_plugin', '--out', str(out / FALLOUT4_HELPER_PLUGIN)]
-    if stage == 'faces':
-        return [py, '-m', 'fo4_import.spike.facegen', '--export', str(export_dir(settings, source)), '--data',
-                str(out), plugin_path(settings, source).name]
-    if stage == 'update':
-        return lambda: [py, '-m', 'fo4_import.pipeline.build_plan', '--run', '--export-root',
-                        str(S.export_root(settings)), '--scripts-root', str(S.scripts_dir(settings, source).parent),
-                        *map(str, rebuilt(settings, source))]
-    if stage == 'runtime':
-        return [py, '-m', 'fo4_import.app.runtime_dll', '--out', str(out)]
-    if stage == 'classic':
-        return [py, '-m', 'fo4_import.classic_look', '--plugin', str(plugin_path(settings, source)), '--out', str(out)]
-    if stage == 'build' and not chosen.game:
-        return lambda: [py, '-m', 'fo4_import.pipeline.run', *addon_arguments(settings, source, scope, settings_file)]
-    if stage == 'build':
-        return [py, '-m', 'fo4_import.pipeline.run', *build_arguments(settings, source, scope, settings_file)]
+    makers = {
+        'import': lambda: [py, '-m', 'tes4_export', '--import-mod', chosen.mod],
+        'export': lambda: [py, '-m', 'tes4_export',
+                           *(['--records-only'] if chosen.mod else ['--data-dir', str(S.game_dir(settings, source) / 'Data')]),
+                           '-f', chosen.plugin],
+        'helpers': lambda: [py, '-m', 'fo4_import.helpers_plugin', '--out', str(out / FALLOUT4_HELPER_PLUGIN)],
+        'faces': lambda: [py, '-m', 'fo4_import.spike.facegen', '--export', str(export_dir(settings, source)),
+                          '--data', str(out), plugin_path(settings, source).name],
+        'lod': lambda: (lambda: [py, '-m', 'fo4_import.pipeline.lod_bake', '--out', str(lod_dir(settings, source)),
+                                 '--quality', settings.get('lod_quality', S.DEFAULT_LOD_QUALITY),
+                                 *([] if settings.get('lod_objects', True) else ['--no-objects']),
+                                 '--plugins', *map(str, built_plugins(settings, source) or [plugin_path(settings, source)])]),
+        'update': lambda: (lambda: [py, '-m', 'fo4_import.pipeline.build_plan', '--run', '--export-root',
+                                    str(S.export_root(settings)), '--scripts-root',
+                                    str(S.scripts_dir(settings, source).parent), *map(str, rebuilt(settings, source))]),
+        'runtime': lambda: [py, '-m', 'fo4_import.app.runtime_dll', '--out', str(out)],
+        'classic': lambda: [py, '-m', 'fo4_import.classic_look', '--plugin', str(plugin_path(settings, source)),
+                            '--out', str(out)],
+        'build': lambda: ((lambda: [py, '-m', 'fo4_import.pipeline.run',
+                                    *addon_arguments(settings, source, scope, settings_file)])
+                          if not chosen.game else
+                          [py, '-m', 'fo4_import.pipeline.run', *build_arguments(settings, source, scope, settings_file)]),
+    }
+    if stage in makers:
+        return makers[stage]()
     dirs = [str(d) for d in (*master_dirs(settings, source), *data_dirs(S.mod_sources(settings)))]
     tool = 'tools.validate.fo4_ref_check' if stage == 'check' else 'tools.validate.fo4_check'
     return [py, '-m', tool, str(plugin_path(settings, source)), '--plugin-dirs', str(out), *dirs]

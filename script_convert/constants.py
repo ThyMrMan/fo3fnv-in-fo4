@@ -210,14 +210,21 @@ BASE_FORM_TYPES = frozenset({'MiscObject', 'Ingredient', 'Potion', 'Weapon',
 EVENT_REF_PARAMS = frozenset({'akactionref', 'akactor', 'aktarget',
                               'aksource', 'akspeaker', 'akcaster'})
 
-#: Papyrus calls returning a FORM type narrower (or simply other) than
-#: ObjectReference.  TES4 spelled every handle `ref`, and Papyrus converts
-#: between none of these implicitly, so a `ref` variable assigned from one of
-#: them must be DECLARED as that type -- see the retype pass in
-#: `convert_standalone`.  Named rather than inlined into `RETURN_TYPES` because
-#: `symbols.py` asks the narrower question "is this call form-typed at all".
+#: Papyrus calls returning a non-ObjectReference form; assigned `ref` variables take this type.
 _FORM_RETURNING = {
     'getbaseobject': 'Form',
+    'getformfrommod': 'Form',
+    'listgetnthform': 'Form',
+    'auxiliaryvariablegetref': 'Form',
+    'auxvargetref': 'Form',
+    'refmaparraygetref': 'Form',
+    'refmapgetref': 'Form',
+    'refmaparraygetfirst': 'Form',
+    'refmapfirst': 'Form',
+    'refmaparraygetnext': 'Form',
+    'refmapnext': 'Form',
+    'getparentworldspace': 'WorldSpace',
+    'gpw': 'WorldSpace',
     'getequippedweapon': 'Weapon',
     'getequippedshield': 'Armor',
     'getworncoveringitem': 'Armor',
@@ -233,11 +240,15 @@ RETURN_TYPES = dict(
     #: Float reads, under both authored and emitted elapsed-time spellings.
     + [(n, 'Float') for n in (
         'getactorvalue', 'getbaseactorvalue', 'getsecondspassed',
-        'getdistance', 'getheadingangle', 'getscale', 'getlevel',
+        'getdistance', 'getdistance3d', 'getheadingangle', 'getscale', 'getlevel',
         'getwalkspeed', 'getcurrenttime', 'randomfloat', 'getheight',
         'getwidth', 'getlength', 'getvalue', 'getvaluepercentage',
         'scripteffectelapsedseconds', 'tes4_secondspassed',
-        'getcurrentrealtime')]
+        'getcurrentrealtime', 'getinifloat', 'getnvseversionfull',
+        'auxiliaryvariablegetfloat', 'auxvargetflt', 'refmaparraygetfloat', 'refmapgetflt',
+        'getminof', 'getmaxof', 'getweight', 'getnumericgamesetting',
+        'getpluginversion', 'getitemrefcurrenthealth',
+        'getinifloat_cached', 'getinifloatordefault', 'getinifloatordefault_cached')]
     + [('get%s%s' % (kind, axis), 'Float')
        for kind in ('position', 'angle') for axis in 'xyz']
 
@@ -250,7 +261,22 @@ RETURN_TYPES = dict(
         'getvalueint', 'getcrimegold', 'getitemcount', 'getgoldamount',
         'getlocklevel', 'getdayofweek', 'getdayoftheweek', 'getrandompercent',
         'getrandpercent', 'getpcfame', 'getpcinfamy', 'getinfame',
-        'ceiling', 'floor')]
+        'ceiling', 'floor', 'listaddform', 'listgetcount', 'isrefinlist',
+        'auxiliaryvariablegetsize', 'auxvarsize', 'auxiliaryvariablegettype', 'auxvartype',
+        'auxiliaryvariableerase', 'auxvarerase', 'refmaparraygetsize', 'refmapsize',
+        'refmaparraygettype', 'refmapgettype', 'refmaparrayerase', 'refmaperase',
+        'setbit', 'clearbit', 'getbit', 'getvaluealt', 'sv_length', 'sv_find',
+        'sv_count', 'sv_compare', 'leveledlistremoveform', 'llistremoveform',
+        'leveledlistreplaceform', 'llistreplaceform', 'basegetitemcount',
+        'baseremoveitem', 'getfactioncombatreaction', 'getcauseofdeath')]
+
+    #: String reads.
+    + [(n, 'String') for n in (
+        'getinistring', 'auxiliaryvariablegetstring', 'auxvargetstr',
+        'refmaparraygetstring', 'refmapgetstr', 'getname', 'getformdescription',
+        'getstringgamesetting', 'sv_substring', 'sv_tolower', 'tolower',
+        'sv_toupper', 'toupper', 'sv_percentify', 'getinistring_cached',
+        'getinistringordefault', 'getinistringordefault_cached')]
 
     #: Reference-valued names; the `ak*` event parameters need a downcast.
     + [(n, 'ObjectReference') for n in (

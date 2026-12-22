@@ -5,9 +5,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from fo4_import.nif import file as F
 from fo4_import.nif.blocks import Reader, read_tri_shape
+from fo4_import.spike import exterior as EX
 from fo4_import.spike import terrain_lod as T
 
 TILE = Path('export/FalloutNV.esm/meshes/landscape/lod/wastelandnv/wastelandnv.level16.x0.y0.nif')
@@ -135,7 +137,9 @@ def test_a_tile_built_from_land_has_today_s_layout_uvs_and_skirts():
     columns = {}
     for p in pos[border]:
         columns.setdefault(tuple(p[:2]), []).append(p[2])
-    assert len(columns) == 4 * 32 and all(len(z) == 2 and abs(max(z) - min(z) - 250) < 1 for z in columns.values())
+    assert len(columns) == 4 * 32 and all(len(z) == 2 and max(z) - min(z) >= 249 for z in columns.values())
+    depths = [max(z) - min(z) for z in columns.values()]
+    assert max(depths) - min(depths) < 2
 
 
 def test_a_tile_in_world_coordinates_moves_to_its_own_frame():
@@ -222,3 +226,166 @@ def test_lake_mead_tile_carries_land_and_vanilla_s_water_node():
         centre = pos[tris[start // 3:start // 3 + count]].mean(axis=1)
         assert (np.clip(centre[:, :2] // 1024, 0, 3) == (j // 4, j % 4)).all()
     assert struct.unpack('<6f', nif.blocks[8][1])[2::3] == (2600.0, 0.0)
+
+
+def _write_dds(path: Path, rgb: tuple) -> None:
+    """Write a small solid-colour `rgb` DDS at `path`."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(T.encode(np.full((8, 8, 4), (*rgb, 255), np.uint8), T.BC1, mips=False))
+
+
+def _fake_export(root: Path) -> tuple:
+    """A scratch export with one DLC-style LTEX under textures/ and one painted cell (0, 0)."""
+    export = root / 'export'
+    _write_dds(export / 'textures/landscape/dirtwasteland01.dds', (80, 60, 40))
+    _write_dds(export / 'textures/nvdlc02/landscape/rock.dds', (220, 40, 40))
+    (export / 'LTEX.txt').write_text(
+        '---RECORD_BEGIN---\nSignature=LTEX\nFormID=01000010\nICON=nvdlc02\\\\landscape\\\\rock.dds\n'
+        '---RECORD_END---\n', encoding='utf-8')
+    cells = {(0, 0): {'FormID': '00001000'}}
+    land = {'00001000': {'FormID': '00002000', 'VCLR': 'ffffff' * (33 * 33)}}
+    mixes = {(0, 0): {q: [('01000010', np.ones(17 * 17, np.float32))] for q in range(4)}}
+    fallback = root / 'fallback.dds'
+    _write_dds(fallback, (10, 10, 10))
+    return export, (cells, land, mixes), {(0, 0): np.zeros((33, 33))}, fallback
+
+
+def test_border_only_land_falls_back_to_fnv_textures(tmp_path):
+    """A tile whose only nearby land lies past its east edge keeps FNV's textures instead of crashing on empty mesh."""
+    src = tmp_path / 'fnv.dds'
+    _write_dds(src, (40, 80, 120))
+    heights = {(4, 0): np.zeros((33, 33))}
+    tile = (4, 0, 0, None)
+    assert T.normal_plan(heights, tile, src)[0] == T._signature(src)
+    assert T.diffuse_plan(heights, {'mixes': {}}, tile, src)[0] == T._signature(src)
+
+
+def test_diffuse_plan_writes_1024_at_level_4_and_512_at_level_8(tmp_path, monkeypatch):
+    """By default, level 4 writes 1,024-square BC1 with 11 mips and level 8 writes 512-square with 10,
+    resolving DLC paths under textures/ and filling missing cells with the default."""
+    export, ground, heights, fallback = _fake_export(tmp_path)
+    monkeypatch.delenv('F3NV_OVERLAYS', raising=False)
+    state = T.diffuse_state(export, ground, {4, 8})
+    _, write4 = T.diffuse_plan(heights, state, (4, 0, 0, None), fallback)
+    out4 = tmp_path / 'l4.dds'
+    write4(out4)
+    raw4 = out4.read_bytes()
+    assert struct.unpack_from('<II8xI', raw4, 12) == (1024, 1024, 11) and raw4[84:88] == b'DXT1'
+    img4 = np.asarray(Image.open(out4).convert('RGB'))
+    assert img4[-16, 16, 0] > 180 and img4[16, -16, 0] < 110
+    _, write8 = T.diffuse_plan(heights, state, (8, 0, 0, None), fallback)
+    out8 = tmp_path / 'l8.dds'
+    write8(out8)
+    assert struct.unpack_from('<II8xI', out8.read_bytes(), 12) == (512, 512, 10)
+
+
+def test_diffuse_plan_follows_texture_overlays(tmp_path, monkeypatch):
+    """An overlay replacing a landscape texture changes the diffuse signature and colours; empty ground disables it."""
+    export, ground, heights, fallback = _fake_export(tmp_path)
+    monkeypatch.delenv('F3NV_OVERLAYS', raising=False)
+    sig1, _ = T.diffuse_plan(heights, T.diffuse_state(export, ground, {4}), (4, 0, 0, None), fallback)
+    overlay = tmp_path / 'overlay'
+    _write_dds(overlay / 'textures/nvdlc02/landscape/rock.dds', (30, 220, 40))
+    monkeypatch.setenv('F3NV_OVERLAYS', str(overlay))
+    sig2, write2 = T.diffuse_plan(heights, T.diffuse_state(export, ground, {4}), (4, 0, 0, None), fallback)
+    out2 = tmp_path / 'l4_ov.dds'
+    write2(out2)
+    img2 = np.asarray(Image.open(out2).convert('RGB'))
+    assert sig2 != sig1 and img2[-16, 16, 1] > 180 and img2[-16, 16, 0] < 80
+    assert T.diffuse_state(export, ({}, {}), {4}) is None
+
+
+def test_landscape_textures_resolves_dlc_paths_and_d_suffix_normals(tmp_path):
+    """Loaded LTEX textures resolve under textures/landscape/ then textures/ (Zion's NVDLC02 paths), and strip `_d`
+    when looking up `_n` normal maps (FNV's rock formations), staging diffuse, normal and specular maps."""
+    export, data = tmp_path / 'export', tmp_path / 'data'
+    _write_dds(export / 'textures/nvdlc02/landscape/terrain/sand.dds', (180, 140, 100))
+    _write_dds(export / 'textures/nvdlc02/landscape/terrain/sand_n.dds', (128, 128, 255))
+    _write_dds(export / 'textures/landscape/nv_rocks/rock_d.dds', (120, 110, 100))
+    _write_dds(export / 'textures/landscape/nv_rocks/rock_n.dds', (128, 128, 255))
+    assert EX.ltex_diffuse_rel(export, 'nvdlc02\\landscape\\terrain\\sand.dds') == (
+        'textures\\nvdlc02\\landscape\\terrain\\sand.dds')
+    assert EX.ltex_normal_rel(export, 'textures\\landscape\\nv_rocks\\rock_d.dds') == (
+        'textures\\landscape\\nv_rocks\\rock_n.dds')
+    d1, n1, s1 = EX.landscape_textures(export, {'ICON': 'NVDLC02\\landscape\\Terrain\\sand.dds'}, data)
+    d2, n2, s2 = EX.landscape_textures(export, {'ICON': 'NV_Rocks\\rock_D.dds'}, data)
+    assert d1.endswith('sand.dds') and n1.endswith('sand_n.dds') and s1.endswith('.dds')
+    assert d2.endswith('rock_d.dds') and n2.endswith('rock_n.dds') and s2.endswith('.dds')
+    assert EX.landscape_textures(export, {'ICON': 'missing.dds'}, data) == ('', '', '')
+
+
+def test_z_shift_keeps_normal_tiles_at_zero_and_centers_extreme_elevation():
+    """Tiles within Z_EXACT keep translation (0, 0, 0); extreme elevations shift into translation so half-float
+    vertices stay finite and accurate, including synthesized XCLW water."""
+    assert T.z_shift(np.array([[0.0, 0.0, 20000.0]]), 4) == 0.0
+    high = np.full((65, 65), 100000.0)
+    water = (np.array([[0, 0, 100500], [4096, 0, 100500], [4096, 4096, 100500], [0, 4096, 100500]], float),
+             np.array([[0, 1, 2], [0, 2, 3]], int))
+    nif = F.read(T.land_btr(high, 4, ('d.dds', 'n_msn.dds'), None, water))
+    land = nif.blocks[1][1]
+    assert land['translation'][2] > 90000.0
+    assert np.isfinite([v['position'] for v in land['vertices']]).all()
+    assert 'WATER' in nif.strings and nif.blocks[5][0] == 'BSSubIndexTriShape'
+
+
+def test_tiles_prefer_overlay_meshes_and_textures(tmp_path, monkeypatch):
+    """Phase 6: F3NV_OVERLAYS wins over export_dir for prebuilt terrain LOD meshes and textures."""
+    exp, ov = tmp_path / 'export', tmp_path / 'overlay'
+    for root, tag in ((exp, b'base'), (ov, b'over')):
+        p = root / 'meshes/landscape/lod/mini/mini.level4.x0.y0.nif'
+        p.parent.mkdir(parents=True)
+        p.write_bytes(tag)
+    for kind in ('diffuse', 'normals'):
+        _write_dds(exp / f'textures/landscape/lod/mini/{kind}/mini.n.level4.x0.y0.dds', (50, 50, 50))
+    monkeypatch.setenv('F3NV_OVERLAYS', str(ov))
+    found = T.tiles(exp, 'Mini')
+    assert len(found) == 1 and found[0][3].read_bytes() == b'over'
+
+
+def test_adaptive_skirt_extends_only_for_steep_border_relief():
+    """Smooth slopes keep vanilla skirt_depth(); sharp cross-level chord spikes extend up to MAX_SKIRT."""
+    lo, hi = np.array([0.0, 0.0]), np.array([1024.0, 1024.0])
+    slope = np.array([[0.0, 0.0, 0.0], [512.0, 0.0, 2000.0], [1024.0, 0.0, 4000.0]])
+    cliff = np.array([[0.0, 0.0, 0.0], [512.0, 0.0, 2800.0], [1024.0, 0.0, 0.0]])
+    huge = np.array([[0.0, 0.0, 0.0], [512.0, 0.0, 9000.0], [1024.0, 0.0, 0.0]])
+    idx = np.array([0, 1, 2])
+    assert T.adaptive_skirt(slope, idx, 4, lo, hi) == 1000.0
+    assert T.adaptive_skirt(cliff, idx, 4, lo, hi) == 2800.0
+    assert T.adaptive_skirt(huge, idx, 4, lo, hi) == float(T.MAX_SKIRT)
+
+
+def test_normal_plan_blends_ltex_micro_normals_and_follows_overlays(tmp_path, monkeypatch):
+    """At high preset, normal_plan writes 1,024-square BC1 with 11 mips blended with LTEX _n.dds and invalidates
+    when an overlay replaces the normal map."""
+    export, ground, heights, fallback = _fake_export(tmp_path)
+    _write_dds(export / 'textures/nvdlc02/landscape/rock_n.dds', (220, 128, 255))
+    monkeypatch.delenv('F3NV_OVERLAYS', raising=False)
+    cfg = T.terrain_land.preset('high')
+    state1 = T.diffuse_state(export, ground, {4}, cfg)
+    sig1, write1 = T.normal_plan(heights, (4, 0, 0, None), fallback, 0.0, state1, cfg.normal_for(4), cfg.micro_for(4))
+    out1 = tmp_path / 'n1.dds'
+    write1(out1)
+    assert struct.unpack_from('<II8xI', out1.read_bytes(), 12) == (1024, 1024, 11)
+    ov = tmp_path / 'overlay'
+    _write_dds(ov / 'textures/nvdlc02/landscape/rock_n.dds', (40, 128, 255))
+    monkeypatch.setenv('F3NV_OVERLAYS', str(ov))
+    state2 = T.diffuse_state(export, ground, {4}, cfg)
+    sig2, _ = T.normal_plan(heights, (4, 0, 0, None), fallback, 0.0, state2, cfg.normal_for(4), cfg.micro_for(4))
+    assert sig2 != sig1
+
+
+def test_world_land_height_reads_dnam_and_skips_parent_land_worlds(tmp_path):
+    """world_land_height reads WRLD DNAM.DefaultLandHeight, falls back to DEFAULT_LAND_HEIGHT when omitted, and
+    returns None for child worlds with PNAM Use Land Data (bit 0, e.g. ParadiseFalls)."""
+    export = tmp_path / 'export'
+    export.mkdir()
+    (export / 'WRLD.txt').write_text(
+        '---RECORD_BEGIN---\nSignature=WRLD\nFormID=00000100\nEditorID=WashMonTop\n'
+        'PNAM.Flags=65476\nDNAM.DefaultLandHeight=12288.0\n---RECORD_END---\n'
+        '---RECORD_BEGIN---\nSignature=WRLD\nFormID=00000101\nEditorID=ParadiseFalls\n'
+        'PNAM.Flags=61\n---RECORD_END---\n'
+        '---RECORD_BEGIN---\nSignature=WRLD\nFormID=00000102\nEditorID=BareWorld\n---RECORD_END---\n',
+        encoding='utf-8')
+    assert T.world_land_height(export, 'WashMonTop') == 12288.0
+    assert T.world_land_height(export, 'ParadiseFalls') is None
+    assert T.world_land_height(export, 'BareWorld') == T.DEFAULT_LAND_HEIGHT

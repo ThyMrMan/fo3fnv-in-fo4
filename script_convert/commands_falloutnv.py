@@ -20,7 +20,9 @@ from script_convert.constants import (FALLOUT4_POSE_PREFIX, FALLOUT4_USE_WEAPON_
                                       safe_property_name, typed_already)
 from script_convert.anim_action_falloutnv import anim_action
 from script_convert.anim_playing_falloutnv import anim_playing
-from script_convert.lambdas_fallout4 import call_after, call_when, set_event_handler
+from script_convert.extender_fallout4 import EXTENDER_HANDLERS
+from script_convert.lambdas_fallout4 import (call_after, call_when, remove_event_handler, set_event_handler,
+                                             set_on_menu_event, set_on_note_added, set_on_quest_stage)
 from script_convert.script_helpers import PC_MOVED_CELL
 from script_convert.command_rows import ACTOR, COMMAND_ROWS, OBJREF, Cmd
 from script_convert.constants_falloutnv import ITEM_TYPE_LISTS, SHOW_NUMBERS
@@ -635,6 +637,12 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     **dict.fromkeys(('callafterseconds', 'callafterframes'), call_after),
                     'callwhen': call_when,
                     **dict.fromkeys(('seteventhandler', 'seteventhandleralt'), set_event_handler),
+                    'removeeventhandler': remove_event_handler,
+                    'setonnoteaddedeventhandler': set_on_note_added,
+                    'setonqueststageeventhandler': set_on_quest_stage,
+                    'setonmenuopeneventhandler': set_on_menu_event,
+                    'setonmenucloseeventhandler': set_on_menu_event,
+                    **EXTENDER_HANDLERS,
                     'setforcesneak': force_sneak,
                     'playbink': play_bink,
                     'isplayertagskill': tag_skill,

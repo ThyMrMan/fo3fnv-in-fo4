@@ -25,6 +25,7 @@ from fo4_import.nif import file as F
 from fo4_import.nif.convert_static import GLOSSINESS, PREFIX, SLOT_SPECULAR, smoothness, spec_image
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.pipeline.work_cache import signature
+from fo4_import.spike.tree_billboard import BILLBOARD_ROOT
 
 #: UVs a texture's shapes may reach and still go on the atlas (xEdit's AtlasTextureUVRange; AtlasTolerance is 0.5).
 UV_RANGE = 1.5
@@ -72,13 +73,18 @@ def uv_ranges(data_dir: Path, meshes: list) -> dict:
     return out
 
 
-def fnv_texture(export_dir: Path, fo4_path: str) -> 'Path | None':
-    """FNV's file of FO4 texture path `fo4_path` (textures\\fnv\\...); None when it is not ours or missing."""
+def fnv_texture(export_dir: Path, fo4_path: str, extra_exports: tuple = ()) -> 'Path | None':
+    """FNV's file of FO4 texture path `fo4_path` (textures\\fnv\\...), checking `extra_exports`, `export_dir`, and
+    rendered tree billboards; None when it is not ours or missing."""
     parts = fo4_path.lower().split('\\')
     if parts[:2] != ['textures', PREFIX]:
         return None
-    found = export_file(export_dir, 'textures', *parts[2:])
-    return found if found.is_file() else None
+    for folder in (*extra_exports, export_dir):
+        found = export_file(folder, 'textures', *parts[2:])
+        if found.is_file():
+            return found
+    billboard = BILLBOARD_ROOT.joinpath('textures', *parts[2:])
+    return billboard if billboard.is_file() else None
 
 
 def dds_size(path: Path) -> tuple:
@@ -88,25 +94,25 @@ def dds_size(path: Path) -> tuple:
     return width, height
 
 
-def tiles(export_dir: Path, ranges: dict) -> dict:
-    """{diffuse path: (FNV diffuse file, (width, height), specular)} of the textures the atlas takes (module
-    notes)."""
+def tiles(export_dir: Path, ranges: dict, extra_exports: tuple = (), tile_max: int = TILE_MAX) -> dict:
+    """{diffuse path: (FNV diffuse file, (width, height), specular)} of the textures the atlas takes (up to
+    `tile_max` pixels a side)."""
     out = {}
     for diffuse, (low, high, specular) in sorted(ranges.items()):
-        source = fnv_texture(export_dir, diffuse)
+        source = fnv_texture(export_dir, diffuse, extra_exports)
         if source is None or low < -UV_RANGE or high > UV_RANGE:
             continue
         size = dds_size(source)
-        if max(size) <= TILE_MAX:
+        if max(size) <= tile_max:
             out[diffuse] = (source, size, specular)
     return out
 
 
-def pack(sizes: dict) -> 'tuple | None':
-    """(side, {name: (x, y)}): `sizes` {name: (width, height)} placed in rows, tallest first, in the smallest SIDES
-    square they fit; None when even the largest is too small."""
+def pack(sizes: dict, sides: tuple = SIDES) -> 'tuple | None':
+    """(side, {name: (x, y)}): `sizes` {name: (width, height)} placed in rows, tallest first, in the smallest
+    `sides` square they fit; None when even the largest is too small."""
     order = sorted(sizes, key=lambda n: (-sizes[n][1], -sizes[n][0], n))
-    for side in SIDES:
+    for side in sides:
         places, x, y, row = {}, 0, 0, 0
         for name in order:
             width, height = sizes[name]
@@ -121,9 +127,13 @@ def pack(sizes: dict) -> 'tuple | None':
 
 
 def _normal_file(diffuse: Path) -> 'Path | None':
-    """The FNV normal map beside `diffuse` (<stem>_n.dds), if any."""
-    found = diffuse.with_name(f'{diffuse.stem}_n.dds')
-    return found if found.is_file() else None
+    """The FNV normal map beside `diffuse` (`<stem>_n.dds`, or `_d` replaced with `_n`), if any."""
+    stems = (diffuse.stem, diffuse.stem[:-2]) if diffuse.stem.lower().endswith('_d') else (diffuse.stem,)
+    for stem in stems:
+        found = diffuse.with_name(f'{stem}_n.dds')
+        if found.is_file():
+            return found
+    return None
 
 
 def _images(source: Path, specular: bool) -> tuple:
@@ -172,11 +182,12 @@ def _plan(site: str, inputs: tuple, make) -> tuple:
     return sign, lambda target: target.write_bytes(get())
 
 
-def build(export_dir: Path, data_dir: Path, world: str, meshes: list) -> list:
+def build(export_dir: Path, data_dir: Path, world: str, meshes: list, extra_exports: tuple = (),
+          tile_max: int = TILE_MAX, sides: tuple = SIDES) -> list:
     """Stage FO4 worldspace `world`'s atlas for LOD meshes `meshes` into `data_dir`'s texture archive, work-cached;
-    the atlas map lines ([] when no texture qualifies)."""
-    found = tiles(export_dir, uv_ranges(data_dir, meshes))
-    packed = pack({name: size for name, (_, size, _) in found.items()}) if found else None
+    the atlas map lines ([] when no texture qualifies). `extra_exports` are searched before `export_dir`."""
+    found = tiles(export_dir, uv_ranges(data_dir, meshes), extra_exports, tile_max)
+    packed = pack({name: size for name, (_, size, _) in found.items()}, sides) if found else None
     if packed is None:
         return []
     inputs, made = _inputs(found, *packed), functools.cache(functools.partial(compose, found, *packed))

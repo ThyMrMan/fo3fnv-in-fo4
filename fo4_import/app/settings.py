@@ -15,6 +15,7 @@ from pathlib import Path
 from core import game_dirs
 from core.build_resources import DEFAULT as DEFAULT_RESOURCES, PROFILES
 from core.mod_sources import from_settings
+from fo4_import.spike.terrain_land import DEFAULT_PRESET as DEFAULT_LOD_QUALITY, PRESETS as LOD_PRESETS
 
 APP_DIR = Path(__file__).resolve().parents[2]
 FILE_NAME = 'fo4_app.json'
@@ -40,6 +41,8 @@ def defaults() -> dict:
         'work_dir': '',
         'tools': {'wine': '', 'nifskope': ''},
         'resources': DEFAULT_RESOURCES,
+        'lod_quality': DEFAULT_LOD_QUALITY,
+        'lod_objects': True,
         'per_source': {source: {'output': {'kind': 'folder', 'path': ''},
                                 'replacements': {'where': 'work', 'path': ''},
                                 'scripts': '', 'profile': '', 'addons': [], 'target': ''} for source in SOURCES},
@@ -89,6 +92,10 @@ def check(settings: dict) -> None:
         raise ValueError(f"source {settings['source']!r} is not one of {tuple(SOURCES)}")
     if settings['resources'] not in PROFILES:
         raise ValueError(f"resources {settings['resources']!r} is not one of {tuple(PROFILES)}")
+    if settings.get('lod_quality', DEFAULT_LOD_QUALITY) not in LOD_PRESETS:
+        raise ValueError(f"lod_quality {settings['lod_quality']!r} is not one of {tuple(LOD_PRESETS)}")
+    if not isinstance(settings.get('lod_objects', True), bool):
+        raise ValueError(f"lod_objects {settings['lod_objects']!r} must be a boolean")
     for source, block in settings['per_source'].items():
         if block['output']['kind'] not in OUTPUT_KINDS:
             raise ValueError(f"{source}: output kind {block['output']['kind']!r} is not one of {OUTPUT_KINDS}")

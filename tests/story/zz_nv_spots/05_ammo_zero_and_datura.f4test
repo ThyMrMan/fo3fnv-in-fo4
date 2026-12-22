@@ -32,11 +32,15 @@ settle 15
 ready 120
 unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
-run player.moveto {FalloutNV.esm:104C0F} 0 40 0
+run player.moveto {FalloutNV.esm:104C0F}
 wait 2
 ready 120
+run {FalloutNV.esm:104C0F}.moveto player 0 40 0
+wait 1
+check expect {FalloutNV.esm:104C0F}.GetDistance player <= 100 | issue 222 control: Doc Mitchell is within Dark Datura's 5-ft (106.7-unit) cloak radius
 check expect player.HasMagicEffectKeyword TES4FX_nvdlc02darkdaturaattackeffect == 0 | issue 222 control: player lacks Dark Datura attack effect before cast
 run {FalloutNV.esm:104C0F}.cios {HonestHearts.esm:01011730}
+check until 10 {FalloutNV.esm:104C0F}.IsSpellTarget {HonestHearts.esm:01011730} == 1 | issue 222 control: Doc Mitchell carries Dark Datura cloak spell
 check until 10 player.HasMagicEffectKeyword TES4FX_nvdlc02darkdaturaattackeffect == 1 | issue 222 Dark Datura cloak cast on self reaches nearby player
 check errors 5 FALLOUTNV_NVDLC02DarkDaturaAttack_79EC | issue 222 no Papyrus error in Dark Datura attack effect script
 end

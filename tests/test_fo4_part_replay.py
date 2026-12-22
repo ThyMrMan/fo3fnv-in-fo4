@@ -102,7 +102,6 @@ def _replay(tmp_path: Path, monkeypatch, rec: dict, parts: set, manifest: dict =
         monkeypatch.setattr(PR, name, lambda *a, name=name: calls.append(name) or 0)
     monkeypatch.setattr(PR, 'faces_and_textures', lambda *a: calls.append('textures') or {})
     monkeypatch.setattr(PR, 'finish_meshes', lambda data, paths, theirs, weapons: calls.append(('finish', paths)) or [])
-    monkeypatch.setattr(PR.object_lod, 'bake_all', lambda *a: {})
     monkeypatch.setattr(PR.master_copies, 'drop_loose', lambda *a: 0)
     monkeypatch.setattr(PR.master_copies, 'write_meshes', lambda *a: calls.append('meshes record') or 0)
     monkeypatch.setattr(PR.elric_cache, 'write_mesh', lambda path, raw: calls.append(('held', raw)))

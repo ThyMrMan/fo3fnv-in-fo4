@@ -267,3 +267,28 @@ def test_the_estimate_reads_the_last_build_else_the_export_else_nothing(tmp_path
     stamp.parent.mkdir(parents=True)
     stamp.write_text('{"status": "finished", "stages": {"people": {"seconds": 1.0}}, "counts": {"NPC_": 5}}')
     assert 'from its last build' in ST.estimate(s, 'falloutnv')
+
+
+def test_lod_stage_runs_lod_bake_into_per_game_mod_folder(tmp_path):
+    """The lod stage targets F3NV FNV - LOD / F3NV FO3 - LOD, passes --quality and --no-objects when unticked,
+    and reports recorded quality in found() and lod_status()."""
+    s = _settings(tmp_path)
+    s['lod_quality'] = 'ultra'
+    assert ST.lod_dir(s, 'falloutnv').name == 'F3NV FNV - LOD'
+    assert ST.lod_dir(s, 'fallout3').name == 'F3NV FO3 - LOD'
+    assert 'Not baked yet' in ST.lod_status(s, 'falloutnv')
+    cmd = ST.command(s, 'falloutnv', 'lod', ST.Scope(), tmp_path / 'x.json')()
+    assert cmd[1:3] == ['-m', 'fo4_import.pipeline.lod_bake']
+    assert cmd[cmd.index('--out') + 1] == str(ST.lod_dir(s, 'falloutnv'))
+    assert cmd[cmd.index('--quality') + 1] == 'ultra' and '--no-objects' not in cmd
+    assert str(ST.plugin_path(s, 'falloutnv')) in cmd
+    s['lod_objects'] = False
+    cmd_no_obj = ST.command(s, 'falloutnv', 'lod', ST.Scope(), tmp_path / 'x.json')()
+    assert '--no-objects' in cmd_no_obj
+    lod_esp = ST.lod_dir(s, 'falloutnv') / ST.LOD_PLUGIN
+    lod_esp.parent.mkdir(parents=True)
+    lod_esp.write_bytes(b'x')
+    ST.stamp_path(lod_esp).parent.mkdir(parents=True, exist_ok=True)
+    ST.stamp_path(lod_esp).write_text('{"status": "finished", "quality": "ultra"}', encoding='utf-8')
+    assert '(ultra)' in ST.found(s, 'falloutnv', 'lod').text
+    assert 'F3NV FNV - LOD' in ST.lod_status(s, 'falloutnv') and '(ultra)' in ST.lod_status(s, 'falloutnv')

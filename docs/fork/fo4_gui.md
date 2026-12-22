@@ -178,11 +178,17 @@ Top to bottom, it reads as the steps a player takes (`convert_view.py`,
    one built from a checkout; a stamp with neither shows the date alone. **Add a mod folder...** sits
    beside the list. An add-on's output folder and light-plugin choice show
    only when an add-on is picked.
-3. **The next step in one bold sentence.** It names the missing Fallout 4 or
+3. **Distant LOD (`3. Distant LOD`).** Quality preset (`vanilla`, `high`, or
+   `ultra`, saved in `lod_quality` and synced with Setup), **Include object
+   and tree LOD** (`lod_objects`, passes `--no-objects` to `lod_bake` when
+   unticked), a one-click **Bake LOD** button (re-bakes `F3NV <game> - LOD`
+   for the built load order without rebuilding plugins), and a status line
+   showing the last baked preset and timestamp from `F3NV - LOD.esp.build.json`.
+4. **The next step in one bold sentence.** It names the missing Fallout 4 or
    game folder first, then a missing master, then "Click Convert to build"
    (how long it takes is on the estimate line), and last "is built: Convert
    rebuilds what changed, or open Finished".
-4. **One large Convert button** named for the target (`Convert
+5. **One large Convert button** named for the target (`Convert
    FalloutNV.esm`), then Stop, the status line ("Already done, so skipped:
    ..."), the estimate and the log.
 
@@ -375,25 +381,34 @@ passes `--light` ([the policy](research/fo4_light_plugins.md#policy)).
 - <a id="windows-tools"></a>**Windows-only tools.** No stage but FO4Edit's
   check is marked unavailable off Windows (`stages.WINDOWS_TOOLS`), and the
   Creation Kit tools the build once needed are now fallbacks, each skipped
-  when it is not installed. Off Windows, Build still stops at the pinned
-  zlib and compiles no script (below; [blockers](../audits/fo4_redo_audit_2026-11-23.md#off-windows)).
+  when it is not installed. Off Windows, Build still stops at our three
+  Windows-only C binaries (`f3_zlib`, `f3_bc1`, `xwma_enc`) and compiles no
+  script (below; [blockers](../audits/fo4_redo_audit_2026-11-23.md#off-windows)).
   Untested off Windows.
 
   | Tool | Used by | Without it |
   |---|---|---|
-  | Caprica (`external/caprica/Caprica.exe`, ours) | Build: every converted script | run directly, not under Wine (`base/caprica.py`): off Windows no script compiles |
+  | Caprica (`external/caprica/Caprica.exe`, ours) | Build: every converted script | run directly, not under Wine (`base/caprica.py`), with `;`-joined imports: off Windows no script compiles until built natively or wrapped for Wine |
   | FO4 Papyrus compiler (Creation Kit) | Build: the scripts Caprica fails on | those scripts stay uncompiled (`papyrus.compile_folder` returns nothing) |
   | Elric (Creation Kit) | no longer used (2026-11-24): our physics writer finishes every mesh; one it does not cover has no collision ([seam](fo4_hknp_writer.md#seam)) | — |
   | Creation Kit FaceGen | no longer used (2026-11-24): an NPC our own FaceGen fails on has no FaceGen ([own stage](fo4_facegen_plan.md#own-stage)) | — |
-  | `xwma_enc.exe` (ours, `native/src/xwma`, shipped) | Build: every voice and sound file (`voice.convert` through `audio_converter.encode_xwm`); no Linux build yet, and `convert_file_to_xwm` would hand a native one Wine paths | no voice or sound files |
+  | `xwma_enc.exe` (ours, `native/src/xwma`, shipped) | Build: every voice and sound file (`voice.convert` through `audio_converter.encode_xwm`); no Linux/macOS build committed yet, and `encode_xwm` currently applies `to_wine_path()` even to a native binary | no voice or sound files |
   | LipGenerator (Creation Kit) | Build: a voice line with no FNV `.lip`, when installed | the lip comes from the recording's loudness (`voice.loudness_lip`) |
-  | `LODGenx64.exe` (bundled) | Build: object LOD, under Wine off Windows | no object LOD |
+  | `LODGenx64.exe` (bundled) | Build: object LOD, under Wine off Windows; `pipeline/object_lod.py` writes raw POSIX paths into `LODGen.txt` without `to_wine_path()` | no object LOD |
+  | `7z.exe` (bundled) | Mod import/archive reading (`asset_convert/sources/archive.py`), wrapped in Wine instead of preferring system `7z`/`7zz` | mod `.7z`/`.rar` extraction needs Wine |
   | `texconv.exe` (Elric folder) | no longer used: our own encoder writes face and terrain LOD textures ([encoder](fo4_facegen_plan.md#own-dds-encoder)) | — |
   | FO4Edit 4.1.5f | FO4Edit's check | stage unavailable |
 
-- **Pinned zlib:** `native/dist` holds `f3_zlib.dll` only. Elsewhere
-  `base/pinned_zlib.py` raises without `libf3_zlib.so` / `.dylib`, so no
-  plugin is written until those are built (`tools/generators/gen_native_c.py`).
+- **Required C libraries:** `native/dist` holds Windows builds only
+  (`f3_zlib.dll`, `f3_bc1.dll`, `xwma_enc.exe`). Elsewhere
+  `base/pinned_zlib.py` and `base/dds_encode.py` raise without
+  `libf3_zlib.so`/`.dylib` and `libf3_bc1.so`/`.dylib`, so no plugin or
+  encoded DDS is written until `tools/generators/gen_native_c.py` is run on
+  each OS.
+- **Other off-Windows gaps:** `core/game_dirs.py` `file_version()` returns
+  `()` off Windows (so Install status flags `Fallout4.exe` as unreadable),
+  `core/memory_budget.py` skips RAM capping off Windows, and
+  `mo2_setup.play()` runs `.exe`s directly.
 - **Native speedups:** the `.pyd` modules are built for Windows today; the
   NIF geometry reader falls back to pure Python without its module.
 

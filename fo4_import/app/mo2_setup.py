@@ -22,6 +22,7 @@ from core.subprocess_flags import POPEN_FLAGS
 from fo4_import.app import settings as S
 from fo4_import.app import stages
 from fo4_import.classic_look import plugin_name
+from fo4_import.pipeline.lod_bake import LOD_PLUGIN
 from script_convert.constants import CLEANROOM_PLUGIN, FALLOUT4_HELPER_PLUGIN
 from tools.validate.fo4_install_check import F4SE_LOADER, executables
 
@@ -82,10 +83,15 @@ def blocker(settings: dict, source: str, running=None) -> str:
 
 
 def set_up(settings: dict, source: str) -> list:
-    """Enable the target's mod and plugins in the MO2 profile (blocker() must be ''); the changes made, as lines."""
+    """Enable the target's mod and plugins (plus the standalone LOD mod when built) in the MO2 profile
+    (blocker() must be ''); the changes made, as lines."""
     found, folder = instance(settings), stages.target(settings, source).output
-    names = plugins(settings, source)
+    lod = stages.lod_dir(settings, source)
+    has_lod = lod.parent.resolve() == found.mods.resolve() and (lod / LOD_PLUGIN).is_file()
+    names = plugins(settings, source) + ([LOD_PLUGIN] if has_lod else [])
     changes = [f'mod list: {line}' for line in _edit(found.profile_dir / MODLIST, enable_mod, folder.name)]
+    if has_lod:
+        changes += [f'mod list: {line}' for line in _edit(found.profile_dir / MODLIST, enable_mod, lod.name)]
     changes += [f'plugins: {line}' for line in _edit(found.profile_dir / PLUGINS, enable_plugins, names)]
     changes += [f'load order: {line}' for line in _edit(found.profile_dir / LOADORDER, ordered, names)]
     return changes or ['already set up']

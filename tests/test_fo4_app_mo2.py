@@ -135,3 +135,17 @@ def test_install_status_reads_the_app_settings(tmp_path):
     mo2 = _instance(tmp_path)
     m = machine_from(_settings(tmp_path, mo2))
     assert m.mo2 == mo2 and m.work == tmp_path / 'work' and m.profile == ''
+
+
+def test_set_up_enables_standalone_lod_mod_when_built(tmp_path):
+    """When F3NV FNV - LOD holds F3NV - LOD.esp inside the MO2 instance, set_up enables both mod and plugin."""
+    mo2 = _instance(tmp_path)
+    s = _settings(tmp_path, mo2)
+    lod = ST.lod_dir(s, 'falloutnv')
+    lod.mkdir()
+    (lod / M.LOD_PLUGIN).write_bytes(b'')
+    M.set_up(s, 'falloutnv')
+    profile = mo2 / 'profiles' / 'Play'
+    assert f'+{lod.name}' in (profile / 'modlist.txt').read_text(encoding='utf-8').splitlines()
+    assert f'*{M.LOD_PLUGIN}' in (profile / 'plugins.txt').read_text(encoding='utf-8').splitlines()
+    assert M.LOD_PLUGIN in (profile / 'loadorder.txt').read_text(encoding='utf-8').splitlines()

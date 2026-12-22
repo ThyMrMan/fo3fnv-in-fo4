@@ -317,7 +317,7 @@ class Exterior:
     def _write_ltex(self, builder, rec: dict, data_dir: Path) -> int:
         """An LTEX and its texture set for FNV LTEX `rec`, textures written into `data_dir`; the LTEX FormID."""
         txst, ltex = builder.new_id(f'TXST {rec["FormID"]}'), builder.fnv_id(rec['FormID'])
-        diffuse, normal, specular = _landscape_textures(self.export_dir, rec, data_dir)
+        diffuse, normal, specular = landscape_textures(self.export_dir, rec, data_dir)
         edid = f'FNV_{rec["EditorID"]}'
         sets = pack_subrecord('EDID', f'{edid}_TXST\0'.encode()) + pack_subrecord('OBND', bytes(12))
         sets += b''.join(pack_subrecord(t, (p + '\0').encode()) for t, p in (('TX00', diffuse), ('TX01', normal),
@@ -402,29 +402,45 @@ def _grass_count(rec: dict) -> int:
     return sum(1 for k in rec if k.startswith('Grass['))
 
 
-def _landscape_textures(export_dir: Path, rec: dict, data_dir: Path) -> tuple:
+def ltex_diffuse_rel(export_dir: Path, icon: str) -> 'str | None':
+    """Relative `textures\\...` path of LTEX `icon` under textures/landscape, else textures (DLC paths), or None."""
+    rel = icon.replace('/', '\\').lower()
+    for prefix in ('textures\\landscape\\', 'textures\\'):
+        candidate = prefix + rel
+        if export_file(export_dir, candidate.replace('\\', '/')).is_file():
+            return candidate
+    return None
+
+
+def ltex_normal_rel(export_dir: Path, diffuse_rel: str) -> 'str | None':
+    """Relative `textures\\...` normal map of LTEX diffuse `diffuse_rel` (`_n`, or `_d` replaced with `_n`), or None."""
+    candidates = [diffuse_rel[:-4] + '_n.dds']
+    if diffuse_rel.endswith('_d.dds'):
+        candidates.append(diffuse_rel[:-6] + '_n.dds')
+    return next((c for c in candidates if export_file(export_dir, c.replace('\\', '/')).is_file()), None)
+
+
+def landscape_textures(export_dir: Path, rec: dict, data_dir: Path) -> tuple:
     """(diffuse, normal, specular) texture paths of an FNV LTEX under FO4's Textures; '' where FNV has none.
 
     A DXT1 normal map has no specular alpha (all FNV ground's): the dim mask Skyrim's conversion gives it. The
     specular map is named for the LTEX's glossiness (spec_map_path); every texture goes through statics.copy_texture
     and stage_derived (once per run, not while the staged copy is current).
     """
-    rel = 'textures\\landscape\\' + rec['ICON'].replace('/', '\\').lower()
-    normal_rel = rel[:-4] + '_n.dds'
-    out = []
-    for src in (rel, normal_rel):
-        found = export_file(export_dir, src.replace('\\', '/')).exists()
-        if found:
-            copy_texture(export_dir, data_dir, src)
-        out.append(fo4_texture(src) if found else '')
-    if not out[1]:
-        return out[0], '', ''
+    rel = ltex_diffuse_rel(export_dir, rec['ICON'])
+    if rel is None:
+        return '', '', ''
+    copy_texture(export_dir, data_dir, rel)
+    normal_rel = ltex_normal_rel(export_dir, rel)
+    if normal_rel is None:
+        return fo4_texture(rel), '', ''
+    copy_texture(export_dir, data_dir, normal_rel)
     glossiness, normal = float(rec.get('SNAM.Specular', 30)), export_file(export_dir, normal_rel.replace('\\', '/'))
     with open(normal, 'rb') as f:
         dxt1 = f.read(88)[84:88] == b'DXT1'
     specular = spec_map_path(normal_rel, glossiness)
     stage_derived(data_dir, specular, spec_map, (normal,), smoothness(glossiness), SPECULAR_ALPHA if dxt1 else None)
-    return out[0], out[1], specular
+    return fo4_texture(rel), fo4_texture(normal_rel), specular
 
 
 def _within(x: int, y: int, lo: 'tuple | None', hi: 'tuple | None') -> bool:

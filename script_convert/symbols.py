@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 
 from fo4_import.cleanroom import SCRIPTS as CLEANROOM_SCRIPTS
 from fo4_import.spike.type_tests import WEAPON_SLOT, equipped_slot
+from script_convert import command_rows_fallout4 as _fo4_rows
 from script_convert.target import is_fallout4
 from script_convert.topic_lookup import topic_property
 
@@ -100,12 +101,14 @@ def _ident_type(node, lookup) -> str:
     declared = lookup(node.name)
     if declared == 'GlobalVariable' or node.name.lower() in KNOWN_GLOBALS:
         return 'Float'
-    return declared or RETURN_TYPES.get(node.name.lower(), '')
+    return declared or command_return_type(node.name)
 
 
 def command_return_type(name: str) -> str:
     """The Papyrus type TES4 command `name` returns, or ''."""
     low = name.lower()
+    if is_fallout4() and low in _fo4_rows.BOOL_VALUED:
+        return 'Bool'
     return RETURN_TYPES.get(low) or RETURN_TYPES.get(_papyrus_name(low), '')
 
 
@@ -180,74 +183,73 @@ class VarUsage:
         return self.int_assign and not self.ref_assign and not self.ref_usage
 
 
+def _mark_receiver(usage: dict, expr, method: str) -> None:
+    """Mark `expr` as a reference (and actor when `method` requires one) if it names a tracked variable."""
+    entry = usage.get(_bare(expr).lower())
+    if entry is None:
+        return
+    entry.ref_usage = True
+    if needs_actor(method):
+        entry.actor_usage = True
+
+
+def _note_ref_usage(usage: dict, node) -> None:
+    """Mark every tracked variable this AST node uses as a reference, actor or None/player comparison."""
+    if isinstance(node, N.Member):
+        _mark_receiver(usage, node.owner, node.name)
+        return
+    if isinstance(node, N.Call):
+        if node.receiver is not None:
+            _mark_receiver(usage, node.receiver, node.name)
+        actor_arg = node.name.lower() in ACTOR_ARG_FUNCTIONS
+        for arg in node.args:
+            entry = usage.get(arg.name.lower()) if isinstance(arg, N.Ident) else None
+            if entry is not None:
+                entry.ref_usage = True
+                entry.actor_usage |= actor_arg
+        return
+    if not (isinstance(node, N.BinOp) and node.op in ('==', '!=')):
+        return
+    for side, other in ((node.left, node.right), (node.right, node.left)):
+        if isinstance(side, N.Ident) and isinstance(other, N.Ident) and other.name.lower() in ('none', 'player'):
+            entry = usage.get(side.name.lower())
+            if entry is not None:
+                entry.ref_usage = True
+
+
+def _note_all_usage(usage: dict, node) -> None:
+    """Note every reference use in expression `node` and its children."""
+    for sub in N.walk_expr(node):
+        _note_ref_usage(usage, sub)
+
+
+def _walk_usage(usage: dict, body, lookup) -> None:
+    """Walk statement list `body`, classifying assignments and VarDecl initializers into `usage`."""
+    for st in body:
+        if isinstance(st, N.Assign):
+            entry = usage.get(_bare(st.target).lower())
+            if entry is not None:
+                _classify_assignment(entry, st.value, lookup)
+            _note_all_usage(usage, st.value)
+        elif isinstance(st, N.VarDecl) and st.value is not None:
+            entry = usage.get(st.name.lower())
+            if entry is not None:
+                _classify_assignment(entry, st.value, lookup)
+            _note_all_usage(usage, st.value)
+        else:
+            for attr in ('expr', 'cond', 'value'):
+                _note_all_usage(usage, getattr(st, attr, None))
+        for attr in ('body', 'orelse'):
+            _walk_usage(usage, getattr(st, attr, None) or (), lookup)
+        for cond, branch, *_ in getattr(st, 'elifs', None) or ():
+            _note_all_usage(usage, cond)
+            _walk_usage(usage, branch, lookup)
+
+
 def scan_var_usage(stmts, names, lookup):
-    """`{lowercase name: VarUsage}` for every name in `names`, over `stmts`.
-
-    One walk answers for ALL the variables at once; the pass this replaces
-    re-scanned the whole emitted body once per candidate variable.  Traversal
-    is `nodes.walk_expr`, not a local copy: four private copies of the
-    child-field tuple once drifted apart.
-    """
-
+    """`{lowercase name: VarUsage}` for every name in `names`, over `stmts`."""
     usage = {n.lower(): VarUsage() for n in names}
-
-    def note_ref_usage(node):
-        """Mark every name this expression uses AS a reference."""
-        if isinstance(node, N.Member):
-            # `x.foo` -- x is a receiver, so it is a reference.
-            owner = _bare(node.owner).lower()
-            if owner in usage:
-                usage[owner].ref_usage = True
-                if needs_actor(node.name):
-                    usage[owner].actor_usage = True
-        elif isinstance(node, N.Call):
-            if node.receiver is not None:
-                recv = _bare(node.receiver).lower()
-                if recv in usage:
-                    usage[recv].ref_usage = True
-                    if needs_actor(node.name):
-                        usage[recv].actor_usage = True
-            actor_arg = node.name.lower() in ACTOR_ARG_FUNCTIONS
-            for a in node.args:
-                if isinstance(a, N.Ident) and a.name.lower() in usage:
-                    usage[a.name.lower()].ref_usage = True
-                    if actor_arg:
-                        usage[a.name.lower()].actor_usage = True
-        elif isinstance(node, N.BinOp):
-            # `x == None` / `x != None` tests a reference.
-            if node.op in ('==', '!='):
-                for side, other in ((node.left, node.right),
-                                    (node.right, node.left)):
-                    if (isinstance(side, N.Ident)
-                            and side.name.lower() in usage
-                            and isinstance(other, N.Ident)
-                            and other.name.lower() in ('none', 'player')):
-                        usage[side.name.lower()].ref_usage = True
-
-    def note_all(node):
-        """Note every reference use in this expression and its children."""
-        for sub in N.walk_expr(node):
-            note_ref_usage(sub)
-
-    def walk(body):
-        for st in body:
-            if isinstance(st, N.Assign):
-                tgt = _bare(st.target).lower()
-                u = usage.get(tgt)
-                if u is not None:
-                    _classify_assignment(u, st.value, lookup)
-                # The TARGET is not a use, but everything in the VALUE is.
-                note_all(st.value)
-            else:
-                for attr in ('expr', 'cond', 'value'):
-                    note_all(getattr(st, attr, None))
-            for attr in ('body', 'orelse'):
-                walk(getattr(st, attr, None) or [])
-            for entry in getattr(st, 'elifs', None) or []:
-                note_all(entry[0])
-                walk(entry[1])
-
-    walk(stmts)
+    _walk_usage(usage, stmts, lookup)
     return usage
 
 

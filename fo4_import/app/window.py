@@ -48,6 +48,7 @@ class MainWindow(QMainWindow):
         self.convert = ConvertView(self.save)
         self.convert.finished.connect(self._finished)
         self.convert.game_changed.connect(self._game_changed)
+        self.convert.lod_changed.connect(self._lod_changed)
         self.tabs = QTabWidget()
         self.tabs.addTab(self._with_save(self.setup), 'Setup')
         self.tabs.addTab(self.convert, 'Convert')
@@ -89,6 +90,10 @@ class MainWindow(QMainWindow):
         """The Convert screen's game pick: Setup shows it, Convert relists."""
         self.setup.choose_source(source)
         self.convert.refresh(self.setup.collect())
+
+    def _lod_changed(self, quality: str, objects: bool) -> None:
+        """Sync the Convert screen's LOD choices into Setup."""
+        self.setup.set_lod(quality, objects)
 
     def _finished(self, results: list, warnings: list, made_zip: str, folder: str) -> None:
         """Show the run's outcome, and output `folder`, on the Finished screen."""

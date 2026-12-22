@@ -23,11 +23,13 @@ check errors 2 FALLOUT3_QF_DLC05Asm FALLOUT3_KlaxonLightScript | D66 control: no
 run setstage FNV_DLC05Asm 7
 check until 10 GetStageDone FNV_DLC05Asm 7 == 1 | D66 control: stage 7, the alarm
 check until 10 {Zeta.esm:0100A9FC}.GetDisabled == 0 | D66 control: stage 7 enables the klaxon sound
-run player.moveto {Zeta.esm:0100A9FA} 0 -160 -60
+run player.moveto {Zeta.esm:010099F7} 0 200 0
 wait 1
 look {Zeta.esm:0100A9FA}
 wait 1
-shot zeta_klaxon_on
+shot zeta_klaxon_on_1
+wait 1
+shot zeta_klaxon_on_2
 check errors 5 FALLOUT3_QF_DLC05Asm FALLOUT3_KlaxonLightScript | D66 stage 7 activates the klaxon light and glow without an error
 run setstage FNV_DLC05Asm 19
 check until 10 GetStageDone FNV_DLC05Asm 19 == 1 | D66 control: stage 19, the alarm ends

@@ -74,7 +74,7 @@ planned next is in the [planned features](https://github.com/ThyMrMan/fo3fnv-in-
 
 | | |
 |---|---|
-| **Windows 10 or 11** | The tested setup. Linux and macOS don't work yet: two parts of the build ship for Windows only ([below](#other-systems)). |
+| **Windows 10 or 11** | The tested setup. Linux and macOS don't work yet: several native build tools ship for Windows only ([below](#other-systems)). |
 | **Fallout 4** | The current Steam version, **1.11.240**. |
 | **Fallout 4 Creation Kit** | Free on [Steam](https://store.steampowered.com/app/1946160/). Install it, but you don't need to open it. Converted scripts compile against the Fallout 4 script sources it installs (`Data\Scripts\Source\Base\Base.zip`). |
 | **Fallout: New Vegas or Fallout 3** | Steam or GOG, with any DLC you want converted. For Fallout 3, the Game of the Year edition has all five DLC. |
@@ -96,11 +96,12 @@ planned next is in the [planned features](https://github.com/ThyMrMan/fo3fnv-in-
 <a id="other-systems"></a>**On Linux or macOS** (untested): install Python 3.14,
 then run `python3.14 -m pip install -r requirements.txt` and
 `python3.14 fo4_app.py` in the downloaded folder instead of the `.cmd`
-launcher. Install the Creation Kit through Steam anyway, for its script
-sources. Known not to work yet: the release ships its
-pinned compression library and its script compiler for Windows only, so a
-build stops before writing the plugin. Voice and sounds need a Linux build
-of our encoder, and distant objects need Wine ([details](docs/audits/fo4_redo_audit_2026-11-23.md#off-windows)).
+launcher. Download the Creation Kit through Steam anyway, for its script
+sources (it never needs to run). Known not to work yet: the release ships its
+pinned compression library (`f3_zlib`), BC1 texture encoder (`f3_bc1`), voice
+encoder (`xwma_enc`), and script compiler (`Caprica`) for Windows only, so a
+build stops before writing the plugin. Distant objects (`LODGenx64.exe`) also
+need Wine and Wine path translation ([details](docs/audits/fo4_redo_audit_2026-11-23.md#off-windows)).
 Please [report](#problems) how it goes.
 
 ### 1. Download

@@ -294,4 +294,32 @@ void RegisterHardcore(VirtualMachine *vm);
 // the Data files it loads; what was done, for the log ('' when the Trace mod is off). Before F3NV.log reopens.
 std::string ArchiveRun();
 
+// ---- FOSE/xNVSE/JIP LN runtime natives (extender.cpp; docs/fork/nvse_script_language.md) ----
+
+// Clear per-script GetGameLoaded / NewGame state on a save load or new game.
+void OnExtenderGameLoaded(bool isNewGame);
+
+// Register F3NV_Extender's natives (GameRestarted, GameLoaded, FileExists, Get/SetINIFloat, Get/SetINIString).
+void RegisterExtender(VirtualMachine *vm);
+
+// ---- JIP LN AuxiliaryVariable and RefMap storage (auxvar.cpp; docs/fork/research/nvse_port.md#aux-storage) ----
+
+// Register F4SE co-save callbacks (JPAV, JPRM) and form-delete cleanup for persistent AuxVars and RefMaps.
+void InitAuxVarSerialization(void *serialization, UInt32 handle);
+
+// Register F3NV_Extender's AuxVar* and RefMap* natives.
+void RegisterAuxVars(VirtualMachine *vm);
+
+// ---- Object-LOD ToggleRefID resolution and Opposite-of-Parent support (lod_toggle.cpp; issue #111) ----
+
+// Redirect FO4's two ToggleRefID GetFormByID calls (0x7C3339, 0x7C3C70 -> 0x311B80) through g_branchTrampoline;
+// false when not both hooked.
+bool HookLodToggles();
+
+// Load Data\LODSettings\F3NV_lod_toggles.json against the active load order and mark parents 0x100.
+void LoadLodToggles();
+
+// Re-apply flag 0x100 (LOD Respects Enable State) on resolved toggle parents after a save load or new game.
+void ApplyLodToggleFlags();
+
 }  // namespace condition

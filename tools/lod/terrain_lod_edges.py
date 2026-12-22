@@ -37,7 +37,7 @@ def load(folder: Path) -> dict:
         if m:
             level, x, y = map(int, m.groups())
             land = F.read(path.read_bytes()).blocks[1][1]
-            pos = np.array([v['position'] for v in land['vertices']], float) * land['scale']
+            pos = np.array([v['position'] for v in land['vertices']], float) * land['scale'] + land['translation']
             out[(level, x, y)] = (pos + (x * CELL, y * CELL, 0), np.array(land['triangles'], int))
     return out
 

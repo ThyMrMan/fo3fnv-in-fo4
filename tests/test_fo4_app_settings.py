@@ -54,13 +54,21 @@ def test_replacements_saved_beside_the_app_read_as_the_work_folder(tmp_path):
 
 
 def test_bad_choices_refused():
-    """Unknown output kinds, replacement places and mod source kinds are refused."""
+    """Unknown output kinds, replacement places, mod source kinds and LOD options are refused."""
     s = settings.defaults()
     s['per_source']['falloutnv']['output']['kind'] = 'ba2'
     with pytest.raises(ValueError):
         settings.check(s)
     s = settings.defaults()
     s['mod_sources'] = [{'folder': '.', 'kind': 'vortex'}]
+    with pytest.raises(ValueError):
+        settings.check(s)
+    s = settings.defaults()
+    s['lod_quality'] = 'extreme'
+    with pytest.raises(ValueError):
+        settings.check(s)
+    s = settings.defaults()
+    s['lod_objects'] = 'yes'
     with pytest.raises(ValueError):
         settings.check(s)
 

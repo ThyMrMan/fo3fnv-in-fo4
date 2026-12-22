@@ -14,6 +14,7 @@ import pytest
 from asset_convert.lod.lod_far_gen import generate_far_nif, shapes_from_strips
 from asset_convert.lod.lod_gen import LOD16_MIN_SIZE
 from core.unattended import run_unattended
+from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif import convert_static as S
 from fo4_import.nif import file as F
 from fo4_import.pipeline import lod_atlas as A
@@ -21,7 +22,9 @@ from fo4_import.pipeline import object_lod as P
 from fo4_import.spike import cell as C
 from fo4_import.spike import object_lod as O
 from fo4_import.spike import records as R
+from fo4_import.spike import tree_billboard as TB
 from tes5_import.base.tes5_reader import first_sub
+from tes5_import.base.writer import pack_subrecord
 from pyffi.formats.nif import NifFormat
 
 FO3_TREE_TYPES = Path('export/Fallout3.esm/meshes/landscape/lod/wasteland/trees/treetypes.lst')
@@ -202,10 +205,10 @@ def test_lodgen_output_is_held_but_for_its_warnings_unless_it_fails(monkeypatch,
                         '  WARNING: LODGen could not process 1 model(s)'])
 
 
-def test_a_dlc_build_leaves_a_master_worldspace_to_the_masters_lod(monkeypatch):
-    """_world_groups: the plugin's own worldspace writes its LOD lists; a master's worldspace writes its group only."""
+def test_world_groups_writes_object_lod_lists_for_owned_and_master_worldspaces():
+    """_world_groups writes object-LOD placement lists for every touched worldspace (owned and master, for
+    lod_bake) and never runs terrain_lod inside the plugin build."""
     log = []
-    monkeypatch.setattr(C.terrain_lod, 'write', lambda *args: log.append(('terrain', args[3])) or 1)
     lod = types.SimpleNamespace(begin=lambda w: log.append(('begin', w)), write=lambda d: log.append(('write',)) or 0)
     builder = types.SimpleNamespace(base=lambda fid: None, object_lod=lod, counts=collections.Counter(),
                                     ids=types.SimpleNamespace(is_own=lambda fid: fid >> 24 >= 1),
@@ -216,8 +219,21 @@ def test_a_dlc_build_leaves_a_master_worldspace_to_the_masters_lod(monkeypatch):
         return types.SimpleNamespace(placement_order=list, world={'FormID': fid, 'EditorID': edid}, fo4_edid=edid,
                                      export_dir=None, cells={}, land={}, group=lambda b, *p: edid)
     C._world_groups(builder, [world('000DA726', 'Mojave'), world('01000800', 'Zion')], (None, None))
-    assert log == [('group', 'Mojave'), ('begin', 'Zion'), ('group', 'Zion'), ('write',), ('terrain', 'Zion')]
-    assert builder.counts["master worldspaces left to the master's LOD"] == 1
+    assert log == [('begin', 'Mojave'), ('group', 'Mojave'), ('write',),
+                   ('begin', 'Zion'), ('group', 'Zion'), ('write',)]
+
+
+def test_disabled_master_reference_emits_tombstone_row():
+    """Disabling an overridden master reference (without VISIBLE_DISTANT) emits a '-<FID>' tombstone for lod_bake."""
+    builder = Builder()
+    builder.writer = types.SimpleNamespace(masters=['Fallout4.esm', 'FalloutNV.esm'])
+    lod = O.ObjectLod(builder)
+    lod.begin('FNV_WastelandNV')
+    lod.bases[0x01000100] = 'Stat\t00008000\t\tm\tl\tl\t\t'
+    body = pack_subrecord('NAME', struct.pack('<I', 0x01000100)) + pack_subrecord('DATA', struct.pack('<6f', *([0.0] * 6)))
+    lod.add(pack_fo4_record('REFR', 0x01000999, O.INITIALLY_DISABLED, body), 0)
+    lod.add(pack_fo4_record('REFR', 0x02000999, O.INITIALLY_DISABLED, body), 0)
+    assert lod.rows == ['-01000999']
 
 
 def _tree_lod(monkeypatch, made: list):
@@ -327,3 +343,54 @@ def test_a_masters_lod_mesh_and_its_material_are_staged_for_the_run_then_removed
     assert (data / 'materials' / 'fnv' / 'a.bgsm').read_bytes() == b'mat'
     assert P.unstage(data) == 2 and P.unstage(data) == 0
     assert own.read_bytes() == b'own' and not (data / 'Meshes' / 'fnv' / 'a_lod.nif').exists()
+
+
+def test_disabled_ref_with_xesp_is_kept_for_toggle_lod():
+    """An initially-disabled REFR with an XESP enable parent stays in the LODGen list (matching xEdit wbLOD)."""
+    lod = _lod()
+    body = (pack_subrecord('NAME', struct.pack('<I', 0x10))
+            + pack_subrecord('XESP', struct.pack('<II', 0x0006D4AE, 1))
+            + pack_subrecord('DATA', struct.pack('<6f', *([0.0] * 6))))
+    lod.add(pack_fo4_record('REFR', 0x100, O.INITIALLY_DISABLED, body), 0)
+    assert [row[:8] for row in lod.rows] == ['00000100']
+
+
+def test_swamp_and_anchorage_tree_cards_and_zero_obnd_sizing(monkeypatch, tmp_path):
+    """Point Lookout SWAMP_TREE_CARDS and Anchorage TREE_CARDS produce crossed cards at levels 4 and 8."""
+    made = []
+    lod = _tree_lod(monkeypatch, made)
+    lod.builder.export_dir = tmp_path
+    swamp_tex = tmp_path / 'textures' / 'landscape' / 'trees' / 'treeswamplod.dds'
+    swamp_tex.parent.mkdir(parents=True)
+    swamp_tex.write_bytes(b'')
+    canopy = {'RecordFlags': str(O.HAS_TREE_LOD), 'Model.MODL': 'Landscape\\DLC04\\Trees\\DLC04SwampTree02Canopy.NIF'}
+    flags, lods = lod.stat(0x30, canopy, 'DLC04Canopy', 'fnv\\dlc04\\canopy.nif')
+    assert flags == O.VISIBLE_DISTANT and lods == ('fnv\\landscape\\dlc04\\trees\\dlc04swamptree02canopy_lod.nif',) * 2 + ('', '')
+    anch = {'RecordFlags': str(O.HAS_TREE_LOD), 'Model.MODL': 'Landscape\\Trees\\DLCAnchTreeWastelandEvergreen01.nif'}
+    a_flags, a_lods = lod.stat(0x31, anch, 'DLC02Evergreen', 'fnv\\dlc02\\evg.nif')
+    assert a_flags == O.VISIBLE_DISTANT and a_lods[:2] == ('fnv\\landscape\\trees\\dlcanchtreewastelandevergreen01_lod.nif',) * 2
+    assert made[0][1][0] == O.SWAMP_ATLAS and made[1][1][0] == O.TREE_ATLAS
+
+
+def test_tree_billboard_filter_and_rendered_card_atlas_lookup(monkeypatch, tmp_path):
+    """is_tree_model accepts trees\\ and landscape\\trees\\ only; rendered billboards stage into BILLBOARD_ROOT,
+    drive LOD16 sizing when OBND is 0, and are resolved by lod_atlas.fnv_texture."""
+    assert TB.is_tree_model('trees\\nv_jtown_trees\\nv_westjuniper03.nif')
+    assert TB.is_tree_model('landscape\\trees\\nvsassafras01.nif')
+    assert not TB.is_tree_model('clutter\\creosotebush\\creosotebushsm.nif')
+    assert not TB.is_tree_model('architecture\\strip\\nv_stripmrplatform_interior.nif')
+    fake_dds = b'DDS ' + struct.pack('<4I', 124, 0, 256, 256) + bytes(108)
+    monkeypatch.setattr(TB, 'BILLBOARD_ROOT', tmp_path / 'billboards')
+    monkeypatch.setattr(A, 'BILLBOARD_ROOT', tmp_path / 'billboards')
+    monkeypatch.setattr(TB, 'render', lambda exp, rel: (fake_dds, (600.0, float(LOD16_MIN_SIZE))))
+    staged = []
+    monkeypatch.setattr(O, 'stage_texture', lambda data, rel, plan: staged.append(rel))
+    made = []
+    lod = _tree_lod(monkeypatch, made)
+    lod.builder.export_dir = tmp_path
+    rec = {'RecordFlags': str(O.HAS_TREE_LOD), 'Model.MODL': 'Trees\\NV_JTown_Trees\\NV_WestJuniper03.NIF'}
+    flags, lods = lod.stat(0x40, rec, 'NVWestJuniper03', 'fnv\\trees\\juniper.nif')
+    assert flags == O.VISIBLE_DISTANT and lods[2] != ''
+    assert staged == ['fnv\\trees\\billboards\\gen_nv_westjuniper03.dds']
+    found = A.fnv_texture(tmp_path, 'textures\\fnv\\trees\\billboards\\gen_nv_westjuniper03.dds')
+    assert found is not None and found.read_bytes() == fake_dds

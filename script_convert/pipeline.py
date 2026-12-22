@@ -72,7 +72,7 @@ from script_convert.topic_lookup import split_topics
 from script_convert.tes5.blocks import Kind, classify
 from tes5_import.base.objectives_falloutnv import objective_script_globals
 from script_convert import anim_store_falloutnv as _anim_store, atomic_adds as _adds
-from script_convert import quest_var_mirrors as _quest_vars, trace_points as _trace
+from script_convert import quest_var_mirrors as _quest_vars, script_runner as _script_runner, trace_points as _trace
 from tes5_import.base.text_reader import info_result_script
 from tes5_import.dialogue.conversations import (build_conversation_plan,
                                                 build_script_chain_map,
@@ -426,6 +426,7 @@ def convert_all_scripts(export_dir: str, output_dir: str, workers: int = None) -
         workers = worker_count()
 
     ctx = build_script_context(export_dir, output_dir)
+    _script_runner.attach(export_dir, ctx)
     initargs = ctx['initargs']
     stats = ctx['stats']
     scpt_work, info_work, qust_work = (ctx['scpt_work'], ctx['info_work'],

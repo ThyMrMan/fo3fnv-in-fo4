@@ -18,7 +18,7 @@ argument text -- so those are properties of the CALL and live on it.
 
 import re
 
-from script_convert import resolve_name as _resolve_name
+from script_convert import lambdas_fallout4 as _lambdas, resolve_name as _resolve_name
 from script_convert.constants import (
     ANIM_GROUP_EVENTS, ATTRIBUTE_POLYFILL, ATTRIBUTE_STUB_VALUE, AV_ARGUMENT_NAMES, CASTABLE,
     FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_TALK_PREFIX, FORCE_FLEE_QUEST, FORCE_GREET_QUEST,
@@ -189,6 +189,9 @@ def quest_state(ctx, call) -> str:
     script = ctx.xref.get_quest_script_type(quest_src) if ctx.xref else 'Quest'
     if call.name == 'startquest' and script != 'Quest':
         return f'{script}.TES4Start({prop} as {script})'
+    if (call.name == 'stopquest' and is_fallout4() and ctx.sc.edid
+            and script == papyrus_script_name(ctx.sc.edid) and _lambdas.keeps_quest_alive(ctx._tree)):
+        return f'; {prop}.Stop()  ;FO4: kept running for registered remote events'
     papyrus = {'startquest': 'Start', 'stopquest': 'Stop',
                'getquestrunning': 'IsRunning',
                'completequest': 'CompleteQuest',

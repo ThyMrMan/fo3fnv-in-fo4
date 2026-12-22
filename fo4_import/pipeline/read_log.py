@@ -87,7 +87,7 @@ MEMO_PACKAGES, MEMO_SKIPPED = ('fo4_import.',), ('fo4_import.pipeline.',)
 #: export_index's caches holding parsed records, emptied when recording starts and stops.
 RECORD_CACHES = ('_parsed', '_layered', 'master_records')
 #: build_finish steps that write files only (meshes, LOD, sounds, archives, compiled scripts): left out by --no-assets.
-ASSET_STEPS = ('_collision', '_object_lod', '_assets', '_compile', '_anim_text', '_main_archive')
+ASSET_STEPS = ('_collision', '_assets', '_compile', '_anim_text', '_main_archive')
 _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
 _CACHED = type(functools.cache(len))
 _TIMED = stage_timer.timed('')(len).__code__

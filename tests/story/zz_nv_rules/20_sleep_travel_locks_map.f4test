@@ -36,6 +36,7 @@ check expect player.GetAV Health == 700 | D19 travel control: Health starts at 7
 run cgf "Game.FastTravel" {FalloutNV.esm:0CDF4F}
 wait 3
 ready 120
+unmet expect player.GetDistance {FalloutNV.esm:0CDF4F} < -9999 | diagnostic: D19 player distance to Mojave Outpost after FastTravel
 unmet expect player.GetAV Health < -9999 | diagnostic: D19 Health after fast travel Goodsprings -> Mojave Outpost (started at 700)
 end
 

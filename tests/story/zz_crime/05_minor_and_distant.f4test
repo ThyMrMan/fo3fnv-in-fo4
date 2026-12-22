@@ -5,6 +5,11 @@
 #   him still turns his crime-tracking factions (MegatonResidentFaction 0043F7, MegatonCrimeFaction 04BB91) hostile.
 case crime_minor_witnessed
 load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
 unless player.GetAV Health >= 50000 | run player.modav health 100000
@@ -12,13 +17,14 @@ run coc FNV_MegatonCratersideSupply
 wait 2
 ready 120
 run player.moveto {Fallout3.esm:02D2BC} 0 80 0
-run {Fallout3.esm:04506D}.moveto player 0 30 0
 run {Fallout3.esm:04506D}.setownership {Fallout3.esm:000043F7}
 wait 2
 turn {Fallout3.esm:02D2BC} player
 check until 15 {Fallout3.esm:02D2BC}.GetDetected player == 1 | D2 minor control: Moira sees the player
 check expect {Fallout3.esm:02D2BC}.GetAV TES4MinorCrimes == 0 | D2 minor control: 0 minor crimes before theft
-run {Fallout3.esm:04506D}.activate player
+run {Fallout3.esm:04506D}.moveto player 0 -35 0
+wait 1
+activate {Fallout3.esm:04506D} Whiskey
 check until 10 player.GetItemCount {Fallout3.esm:032C75} >= 1 | D2 minor control: whiskey stolen in sight of Moira
 check until 15 {Fallout3.esm:02D2BC}.GetAV TES4MinorCrimes >= 1 | D2 witnessed theft records a minor crime
 check expect {Fallout3.esm:02D2BC}.GetAV TES4MajorCrimes == 0 | D2 witnessed theft is not a major crime
@@ -26,6 +32,11 @@ end
 
 case crime_assault_distant_allies
 load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
 unless player.GetAV Health >= 50000 | run player.modav health 100000
@@ -44,4 +55,32 @@ check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:00434F} | D2 distant control: 
 check until 15 {Fallout3.esm:003B46}.IsInCombat == 1 | D2 isolated victim fights back
 check until 15 GetPCEnemyofFaction {Fallout3.esm:0043F7} == 1 | D2 assault turns MegatonResidentFaction hostile even with allies far away
 check until 15 GetPCEnemyofFaction {Fallout3.esm:04BB91} == 1 | D2 assault turns MegatonCrimeFaction hostile even with allies far away
+end
+
+# D2 (#7): Minor Crime weapon assault (WeapMesmetron 004339, FNV_MinorCrime keyword) records a minor crime without
+# turning the victim's crime-tracking factions hostile (ASSU -> F3NV_FalloutStandings.Assault -> MinorCounts).
+case crime_minor_weapon
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.additem {Fallout3.esm:004339} 1
+run player.additem {Fallout3.esm:06A80D} 20
+run player.equipitem {Fallout3.esm:004339}
+run coc QASmoke
+wait 2
+ready 120
+run {Fallout3.esm:003B46}.moveto player 0 200 0
+wait 3
+check expect {Fallout3.esm:003B46}.GetAV TES4MinorCrimes == 0 | D2 minor weapon control: 0 minor crimes before hit
+check expect GetPCEnemyofFaction {Fallout3.esm:0043F7} == 0 | D2 minor weapon control: Megaton calm before hit
+check shoot 1 {Fallout3.esm:003B46} {Fallout3.esm:004339} from 80 | D2 minor weapon control: shoot Lucas Simms with Mesmetron
+check until 15 {Fallout3.esm:003B46}.GetAV TES4MinorCrimes >= 1 | D2 Minor Crime weapon records a minor crime
+check expect {Fallout3.esm:003B46}.GetAV TES4MajorCrimes == 0 | D2 Minor Crime weapon is not a major crime
+check expect GetPCEnemyofFaction {Fallout3.esm:0043F7} == 0 | D2 Minor Crime weapon does not turn MegatonResidentFaction hostile
 end

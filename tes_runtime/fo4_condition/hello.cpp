@@ -22,14 +22,31 @@ namespace {
 using CanTalkFn = bool (*)(Actor *);
 using PkgFlagFn = UInt8 (*)(Actor *, UInt32);
 using ActorTestFn = bool (*)(void *, UInt32, Actor *);
+using ActivatePickFn = UInt8 (*)(PlayerCharacter *, TESObjectREFR **);
+using IsCamStateFn = UInt8 (*)(void *, SInt32);
+using CmdActorFn = void *(*)(Actor *);
+using ExtraFlagFn = bool (*)(void *, UInt32);
+using ExtraActFn = bool (*)(void *, UInt8);
+using OpenCloseFn = UInt32 *(*)(void *, UInt32 *);
 RelocAddr<CanTalkFn> CanTalk(0xC81000);
 RelocAddr<PkgFlagFn> PackageFlagBlocked(0xC5C120);
 RelocAddr<ActorTestFn> IsSneaking(0x1107B20);
+RelocAddr<ActivatePickFn> ActivatePickRef(0xD69B80);
+RelocAddr<IsCamStateFn> IsInCameraState(0x102B5C0);
+RelocAddr<CmdActorFn> CommandingActor(0xD73010);
+RelocAddr<ExtraFlagFn> HasExtraFlag(0x28EE30);
+RelocAddr<ExtraActFn> HasExtraAction(0x28C860);
+RelocAddr<OpenCloseFn> GetOpenCloseRef(0x284B00);
+RelocPtr<void *> g_playerCamera(0x30E6E58);
+RelocPtr<UInt8 *> g_playerControls(0x31F0B80);
 RelocAddr<uintptr_t> CAN_TALK_CALL(0x655DFE);
 // Passing-greeting driver (0xD11170): call to PackageFlagBlocked(actor, 0) at 0xD116BD. Returning 1 jumps to
 // 0xD11808, skipping both HELLO (0xC67F20/0xC683F0) and the fall-through to IdleChatter (0xDABB60) while the player
 // is sneaking (issue #56, D55).
 RelocAddr<uintptr_t> GREETING_FLAG_CALL(0xD116BD);
+// Diagnostic trace on PlayerCharacter::Activate -> ActivatePickRef (issue #147): zero behavior change, logs only when
+// ActivatePickRef refuses an Actor.
+RelocAddr<uintptr_t> ACT_PICK_REF_CALL(0xD69A3A);
 
 // Actor: its AI process and talk flags. The process's high data; that one's line being spoken; the line's topic; the
 // topic's subtype, Hello 0x58 as the engine looks it up (0x4F4F60).
@@ -74,6 +91,33 @@ UInt8 GreetingBlocked(Actor *actor, UInt32 flag) {
     return PackageFlagBlocked(actor, flag);
 }
 
+UInt8 TraceActivatePick(PlayerCharacter *player, TESObjectREFR **pickPtr) {
+    TESObjectREFR *ref = pickPtr ? *pickPtr : nullptr;
+    UInt8 ok = ActivatePickRef(player, pickPtr);
+    if (!ok && player && ref && ref->formType == kFormType_ACHR) {
+        auto *pb = reinterpret_cast<UInt8 *>(player);
+        UInt8 *ctrl = g_playerControls ? *g_playerControls : nullptr;
+        void *cam = g_playerCamera ? *g_playerCamera : nullptr;
+        void *extra = *reinterpret_cast<void **>(reinterpret_cast<UInt8 *>(ref) + 0x100);
+        UInt32 openClose = 0;
+        if (extra) {
+            UInt32 *oc = GetOpenCloseRef(extra, &openClose);
+            openClose = oc ? *oc : 0;
+        }
+        UInt32 exFlags = extra ? ((HasExtraFlag(extra, 1) ? 1 : 0) | (HasExtraFlag(extra, 2) ? 2 : 0) |
+                                  (HasExtraFlag(extra, 8) ? 8 : 0)) : 0;
+        UInt32 exAct = extra ? (HasExtraAction(extra, 1) ? 1 : 0) : 1;
+        _MESSAGE(
+            "activate pick refused: ref=%08X base=%08X type=%u st134=%08X dfe2=%u ctrl8a=%u "
+            "openClose=%08X exFlags=%u exAct=%u cam5=%u cmd=%d",
+            ref->formID, ref->baseForm ? ref->baseForm->formID : 0,
+            ref->baseForm ? ref->baseForm->formType : 0, *reinterpret_cast<UInt32 *>(pb + 0x134),
+            (pb[0xDFE] >> 1) & 1, ctrl ? static_cast<unsigned>(ctrl[0x8A]) : 0, openClose, exFlags,
+            exAct, cam ? IsInCameraState(cam, 5) : 0, CommandingActor(player) != nullptr ? 1 : 0);
+    }
+    return ok;
+}
+
 }  // namespace
 
 bool HookHello() {
@@ -83,9 +127,12 @@ bool HookHello() {
     uintptr_t greetSite = GREETING_FLAG_CALL.GetUIntPtr();
     bool greetFound = CallsTarget(greetSite, PackageFlagBlocked.GetUIntPtr());
     bool greetHooked = greetFound && g_branchTrampoline.Write5Call(greetSite, uintptr_t(GreetingBlocked));
-    _MESSAGE("hello cut by a talk %s, sneak greeting suppression %s",
+    bool hPick = CallsTarget(ACT_PICK_REF_CALL.GetUIntPtr(), ActivatePickRef.GetUIntPtr()) &&
+                 g_branchTrampoline.Write5Call(ACT_PICK_REF_CALL.GetUIntPtr(), uintptr_t(TraceActivatePick));
+    _MESSAGE("hello cut by a talk %s, sneak greeting suppression %s%s",
              hooked ? "hooked" : found ? "not hooked" : "not hooked (call not found)",
-             greetHooked ? "hooked" : greetFound ? "not hooked" : "not hooked (call not found)");
+             greetHooked ? "hooked" : greetFound ? "not hooked" : "not hooked (call not found)",
+             hPick ? ", activate-pick trace hooked" : "");
     return hooked && greetHooked;
 }
 

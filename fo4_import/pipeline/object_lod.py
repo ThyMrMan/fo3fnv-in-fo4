@@ -225,25 +225,29 @@ def install(kept: Path, data_dir: Path, world: str, levels: tuple) -> int:
     return len(tiles)
 
 
-def bake(export_dir: Path, data_dir: Path, world: str, master_dirs: list = ()) -> tuple:
+def bake(export_dir: Path, data_dir: Path, world: str, master_dirs: list = (),
+         extra_exports: tuple = (), tile_max: int = lod_atlas.TILE_MAX, sides: tuple = lod_atlas.SIDES) -> tuple:
     """Write FO4 worldspace `world`'s object LOD from the build's list (module notes), the masters' LOD meshes it
     names staged for the run (stage_masters, then unstage); (outcome, tiles)."""
-    grid, rows = lod_settings(data_dir, world), list_path(data_dir, world).read_text(encoding='utf-8').splitlines()
+    grid = lod_settings(data_dir, world)
+    rows = [r for r in list_path(data_dir, world).read_text(encoding='utf-8').splitlines() if r and not r.startswith('-')]
     if grid is None or not rows:
         return ('skipped, no terrain LOD' if grid is None else 'skipped, no references'), 0
     meshes = lod_meshes(rows)
     stage_masters(data_dir, meshes, master_dirs)
     try:
-        return _bake(export_dir, data_dir, world, grid, rows, meshes)
+        return _bake(export_dir, data_dir, world, grid, rows, meshes, extra_exports, tile_max, sides)
     finally:
         unstage(data_dir)
 
 
-def _bake(export_dir: Path, data_dir: Path, world: str, grid: tuple, rows: list, meshes: list) -> tuple:
+def _bake(export_dir: Path, data_dir: Path, world: str, grid: tuple, rows: list, meshes: list,
+          extra_exports: tuple = (), tile_max: int = lod_atlas.TILE_MAX, sides: tuple = lod_atlas.SIDES) -> tuple:
     """bake()'s atlas, LODGen run (kept by its key) and install; (outcome, tiles)."""
     folder = work_dir(data_dir) / world
     folder.mkdir(parents=True, exist_ok=True)
-    atlas = lod_atlas.build(export_dir, data_dir, world, [m.replace('\\', '/') for m in meshes])
+    atlas = lod_atlas.build(export_dir, data_dir, world, [m.replace('\\', '/') for m in meshes],
+                            extra_exports, tile_max, sides)
     atlas_map = folder / 'atlas.txt' if atlas else None
     if atlas_map:
         atlas_map.write_text('\n'.join(atlas) + '\n', encoding='utf-8')
@@ -252,13 +256,15 @@ def _bake(export_dir: Path, data_dir: Path, world: str, grid: tuple, rows: list,
     return ('LODGen failed', 0) if kept is None else ('baked', install(kept, data_dir, world, grid[3:]))
 
 
-def bake_all(export_dir: Path, data_dir: Path, worlds: list, master_dirs: list = ()) -> collections.Counter:
+def bake_all(export_dir: Path, data_dir: Path, worlds: list, master_dirs: list = (),
+             extra_exports: tuple = (), tile_max: int = lod_atlas.TILE_MAX,
+             sides: tuple = lod_atlas.SIDES) -> collections.Counter:
     """bake() each of `worlds` with a list, reading LOD meshes from `master_dirs` too (a killed run's copies
     removed first); counts per outcome."""
     counts = collections.Counter({'object LOD master files left by a killed run, removed': unstage(data_dir)})
     for world in worlds:
         started = time.perf_counter()
-        outcome, tiles = bake(export_dir, data_dir, world, master_dirs)
+        outcome, tiles = bake(export_dir, data_dir, world, master_dirs, extra_exports, tile_max, sides)
         print(f'object LOD {world}: {outcome}, {tiles} tiles, {time.perf_counter() - started:.1f}s')
         counts[f'object LOD worldspaces {outcome}'] += 1
         counts['object LOD tiles'] += tiles

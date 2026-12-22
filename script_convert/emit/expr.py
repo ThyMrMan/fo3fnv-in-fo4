@@ -369,19 +369,8 @@ def _placed_ref_pun(conv, name: N.Expr, number: N.Expr, cmp: N.BinOp) -> bool:
 
 
 def _base_object(conv, ref, base, node, extends):
-    """`someRef == SomeMiscObject` -> `someRef.GetBaseObject() == ...`.
-
-    `_base_record_type` reads the RECORD, so it answers before the property
-    that will carry it has been registered.  Matched on the BASE operand's
-    type -- the old text pass matched the reference by NAME (any identifier
-    ending in "Ref"), which missed refs named otherwise and fired on any
-    variable whose name happened to end that way.
-
-    GetBaseObject() is declared on ObjectReference, so an OBSE user-function
-    parameter is excluded: a `ref` parameter is emitted as `Form` when nothing
-    narrows it, and its local type still reads `ObjectReference` here because
-    the signature is decided after the body.
-    """
+    """`someRef == SomeMiscObject` -> `someRef.GetBaseObject() == ...` unless `ref` is already base-typed, a UDF
+    parameter, or an unimplemented call that emitted `None`."""
     if not isinstance(base, N.Ident):
         return None
     btype = (conv.type_of(base.name, locals_first=False)
@@ -391,8 +380,8 @@ def _base_object(conv, ref, base, node, extends):
     already_base = _symbols.type_of_expr(ref, conv.type_of) in BASE_FORM_TYPES | {'Form'}
     if already_base or isinstance(ref, N.Ident) and ref.name.lower() in conv.sc.udf_params:
         return None
-    return (f'{emit(conv, ref, extends)}.GetBaseObject()',
-            emit(conv, base, extends))
+    lhs, rhs = emit(conv, ref, extends), emit(conv, base, extends)
+    return (lhs, rhs) if lhs == 'None' else (f'{lhs}.GetBaseObject()', rhs)
 
 
 #: Every TES4 spelling of "this object"; `SELF_NAMES` omits `this`.

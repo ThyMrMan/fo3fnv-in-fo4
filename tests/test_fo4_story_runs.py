@@ -207,6 +207,12 @@ def test_a_checkpoint_counts_once_it_is_on_disk(tmp_path, monkeypatch):
     assert not saves.write(None, 'two')
 
 
+def test_archive_only_lod_plugin_does_not_invalidate_a_checkpoint():
+    """F3NV - LOD.esp (0-record archive mounter) does not invalidate checkpoints."""
+    assert K.difference(['FalloutNV.esm'], ['FalloutNV.esm', 'F3NV - LOD.esp']) == ''
+    assert K.difference(['FalloutNV.esm', 'F3NV - LOD.esp'], ['FalloutNV.esm']) == ''
+
+
 def test_a_save_made_with_other_plugins_is_refused_at_once(tmp_path, monkeypatch, capsys):
     """Other plugins: refused, named. Another build: noted once and used. Missing: refused."""
     saves = K.Saves(instance(tmp_path, ['A.esm', 'B.esp']))

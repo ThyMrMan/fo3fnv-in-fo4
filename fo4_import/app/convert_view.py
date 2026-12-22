@@ -15,13 +15,15 @@ import time
 
 from PySide6.QtCore import QThread, QTimer, Signal
 from PySide6.QtGui import QFontDatabase
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
                                QPlainTextEdit, QPushButton, QRadioButton, QSpinBox, QToolButton, QVBoxLayout, QWidget)
 
+from fo4_import.app import settings as S
 from fo4_import.app import stages
 from fo4_import.app.mo2_setup import environment
 from fo4_import.app.queue_box import Queued, QueueBox, named, queued_like, settings_for
 from fo4_import.app.runner import Runner, activity
+from fo4_import.app.setup_view import LOD_QUALITY_LABELS
 from fo4_import.app.target_box import TargetBox
 from fo4_import.pipeline import eta
 
@@ -55,10 +57,12 @@ class StageThread(QThread):
 
 
 class ConvertView(QWidget):
-    """Game, target, next step, run controls, queue and log. `get_settings()` gives (settings, saved settings file);
-    `game_changed` names the game the user picked; `finished` gives (results, warnings, zips, output folder)."""
+    """Game, target, distant LOD options, next step, run controls, queue and log. `get_settings()` gives
+    (settings, saved settings file); `game_changed` names the game picked; `lod_changed` gives (quality, objects);
+    `finished` gives (results, warnings, zips, output folder)."""
     finished = Signal(list, list, str, str)
     game_changed = Signal(str)
+    lod_changed = Signal(str, bool)
 
     def __init__(self, get_settings, parent=None):
         """The screen; `get_settings` saves and returns the current settings when a run starts."""
@@ -112,7 +116,7 @@ class ConvertView(QWidget):
         options.addWidget(self._scope_box(), 1)
         self.advanced.setVisible(False)
         box = QVBoxLayout(self)
-        for widget in (self._game_box(), self.target, self.next):
+        for widget in (self._game_box(), self.target, self._lod_box(), self.next):
             box.addWidget(widget)
         box.addLayout(controls)
         for widget in (self.queue, self.estimate, self.alive, self.more, self.advanced):
@@ -131,6 +135,37 @@ class ConvertView(QWidget):
         group.setLayout(row)
         self.games.buttonClicked.connect(lambda radio: self.game_changed.emit(radio.property('source')))
         return group
+
+    def _lod_box(self) -> QGroupBox:
+        """3. Distant LOD: quality preset, object/tree toggle, Bake LOD action and current status."""
+        group, outer, row = QGroupBox('3. Distant LOD'), QVBoxLayout(), QHBoxLayout()
+        self.lod_quality = QComboBox()
+        for value, text in LOD_QUALITY_LABELS.items():
+            self.lod_quality.addItem(text, value)
+        self.lod_quality.setCurrentIndex(list(LOD_QUALITY_LABELS).index(S.DEFAULT_LOD_QUALITY))
+        self.lod_objects = QCheckBox('Include object and tree LOD')
+        self.lod_objects.setChecked(True)
+        self.bake_lod = QPushButton('Bake LOD')
+        self.bake_lod.setToolTip('Bake or re-bake F3NV - LOD for the already-built load order at the chosen quality '
+                                 'without rebuilding plugins.')
+        self.lod_note = QLabel()
+        self.lod_note.setStyleSheet('color: gray')
+        self.lod_note.setWordWrap(True)
+        self.lod_quality.currentIndexChanged.connect(self._emit_lod)
+        self.lod_objects.toggled.connect(self._emit_lod)
+        self.bake_lod.clicked.connect(self._bake_lod)
+        row.addWidget(QLabel('Quality'))
+        row.addWidget(self.lod_quality, 1)
+        row.addWidget(self.lod_objects)
+        row.addWidget(self.bake_lod)
+        outer.addLayout(row)
+        outer.addWidget(self.lod_note)
+        group.setLayout(outer)
+        return group
+
+    def _emit_lod(self) -> None:
+        """Notify the window when the user changes LOD quality or the object-LOD toggle."""
+        self.lod_changed.emit(self.lod_quality.currentData(), self.lod_objects.isChecked())
 
     def _stage_box(self) -> QGroupBox:
         """The stages, each ticked by default, with what an earlier run left beside it."""
@@ -184,10 +219,25 @@ class ConvertView(QWidget):
         self.enqueue.setProperty('one', name)
         self._enqueue_text()
         self.next.setText(stages.next_step(settings, source))
+        self._sync_lod(settings, source)
         self._addon_scopes(not chosen.game)
         self._stages(settings, source)
         if not self.stop.isEnabled():
             self.estimate.setText(stages.estimate(settings, source))
+
+    def _sync_lod(self, settings: dict, source: str) -> None:
+        """Show the saved LOD options, status and Bake LOD availability without re-emitting lod_changed."""
+        quality = settings.get('lod_quality', S.DEFAULT_LOD_QUALITY)
+        objects = settings.get('lod_objects', True)
+        for widget in (self.lod_quality, self.lod_objects):
+            widget.blockSignals(True)
+        self.lod_quality.setCurrentIndex(list(LOD_QUALITY_LABELS).index(quality))
+        self.lod_objects.setChecked(objects)
+        for widget in (self.lod_quality, self.lod_objects):
+            widget.blockSignals(False)
+        self.lod_note.setText(stages.lod_status(settings, source))
+        can_bake = not stages.unavailable(settings, source, 'lod') and bool(stages.built_plugins(settings, source))
+        self.bake_lod.setEnabled(can_bake and not self.stop.isEnabled())
 
     def _stages(self, settings: dict, source: str) -> None:
         """Enable the stages that can run, naming why the others cannot, and show what earlier runs left."""
@@ -231,6 +281,15 @@ class ConvertView(QWidget):
         self.log.clear()
         if not self._launch(self._current()[0]):
             self.status.setText('Nothing to run: no stage that can run is ticked (see the advanced options).')
+
+    def _bake_lod(self) -> None:
+        """Bake only the standalone Distant LOD mod for the built load order at the chosen quality."""
+        self.batch = []
+        self.log.clear()
+        item, _settings = self._current()
+        lod_item = Queued(item.source, item.plugin, ('lod',), item.scope)
+        if not self._launch(lod_item):
+            self.status.setText('Cannot bake LOD: check the Fallout 4 folder on Setup and build the game first.')
 
     def _enqueue_text(self) -> None:
         """Add to queue names the target, or counts the selected rows."""
@@ -284,10 +343,14 @@ class ConvertView(QWidget):
         return True
 
     def _busy(self, busy: bool) -> None:
-        """Enable Stop while a build runs, Convert and Run queue while none does."""
+        """Enable Stop while a build runs, Convert, Bake LOD and Run queue while none does."""
         self.start.setEnabled(not busy)
         self.stop.setEnabled(busy)
         self.queue.running(busy)
+        if busy:
+            self.bake_lod.setEnabled(False)
+        elif self.settings is not None:
+            self._sync_lod(self.settings, self.settings['source'])
 
     def _tick(self) -> None:
         """Show how long the log has been quiet and whether the build is using the CPU."""

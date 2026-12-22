@@ -130,3 +130,82 @@ def test_flat_land_takes_only_its_fixed_points():
     flat = {(x, y): np.zeros((33, 33)) for x in range(8) for y in range(8)}
     pos, tris = L.tile_mesh(L.tile_heights(flat, 8, 0, 0), 8)
     assert len(tris) < 1000 and len(pos) < 600
+
+
+def test_has_land_checks_only_cells_inside_the_tile():
+    """Cells past the tile's east or north edge do not count as land inside it."""
+    assert not L.has_land({(4, 0): np.zeros((33, 33)), (0, 4): np.zeros((33, 33))}, 4, 0, 0)
+    assert L.has_land({(3, 3): np.zeros((33, 33))}, 4, 0, 0)
+
+
+def test_diffuse_size_is_1024_at_level_4_and_512_above():
+    """Level 4 builds 1,024-square diffuses; levels 8 to 32 build 512-square."""
+    assert [L.diffuse_size(lv) for lv in (4, 8, 16, 32)] == [1024, 512, 512, 512]
+
+
+def test_diffuse_map_lays_out_quadrants_vclr_and_missing_cells_north_at_top():
+    """NW cell lies at row 0 col 0, SE cell at the bottom right; each quadrant's texture, VCLR darkening and
+    default fill for missing cells land in their place with alpha 255."""
+    ones = np.ones(L.QUAD_SIDE * L.QUAD_SIDE, np.float32)
+    red, green, blue, grey = (L.tiled_texture(np.full((8, 8, 3), c, np.uint8), 8)
+                              for c in ((200, 0, 0), (0, 200, 0), (0, 0, 200), (100, 100, 100)))
+    textures = {'R': red, 'G': green, 'B': blue}
+    mixes = {(0, 3): {0: [('R', ones)], 1: [('G', ones)], 2: [('B', ones)], 3: [('R', ones)]}}
+    vclr = np.full((L.VCLR_SIDE, L.VCLR_SIDE, 3), 255, np.uint8)
+    vclr[L.VCLR_SIDE // 2:, :, :] = 128
+    out = L.diffuse_map(mixes, {(0, 3): vclr}, textures, grey, 4, 0, 0, size=64)
+    assert out.shape == (64, 64, 4) and (out[..., 3] == 255).all()
+    assert out[2, 2, 2] > 90 and out[2, 2, 2] < 110 and out[2, 2, 0] == 0
+    assert out[12, 2, 0] > 190 and out[12, 12, 1] > 190
+    assert (out[32:, 32:, :3] == 100).all()
+
+
+def test_partial_tile_with_default_height_fills_full_square_and_matches_neighbours():
+    """With a finite default height, missing cells in a partial tile fill to it with zero holes and agree on both
+    sides of a tile edge (east/north cell wins, including default cells)."""
+    land = {(3, 0): np.full((33, 33), 12500.0)}
+    west = L.tile_heights(land, 4, 0, 0, default=12288.0)
+    east = L.tile_heights(land, 4, 4, 0, default=12288.0)
+    assert np.isfinite(west).all() and np.array_equal(west[-1], east[0]) and (west[-1] == 12288.0).all()
+    pos, tris = L.tile_mesh(west, 4)
+    a, b, c = pos[tris[:, 0], :2], pos[tris[:, 1], :2], pos[tris[:, 2], :2]
+    area = 0.5 * ((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])).sum()
+    assert area == (4 * L.CELL) ** 2
+    land_east = {(4, 0): np.full((33, 33), 12500.0)}
+    w2 = L.tile_heights(land_east, 4, 0, 0, default=12288.0)
+    e2 = L.tile_heights(land_east, 4, 4, 0, default=12288.0)
+    assert np.array_equal(w2[-1], e2[0]) and (w2[-1, :32] == 12500.0).all()
+
+
+def test_synth_tiles_covers_all_levels_and_cell_water_emits_only_underwater_cells():
+    """synth_tiles aligns L4..L32 corners to power-of-two grids; cell_water emits quads only where water exceeds
+    the cell's minimum height, falling back to default_water on WATER_SENTINEL."""
+    heights = {(0, 0): np.full((33, 33), -500.0), (1, 0): np.full((33, 33), 500.0),
+               (4, 0): np.full((33, 33), -100.0)}
+    tiles = L.synth_tiles(heights)
+    assert [(lv, x, y) for lv, x, y, p in tiles if p is None] == [(4, 0, 0), (4, 4, 0), (8, 0, 0)]
+    big = L.synth_tiles({(0, 0): heights[(0, 0)], (20, 0): heights[(0, 0)]})
+    assert max(lv for lv, *_ in big) == 32
+    cells = {(0, 0): {'XCLW.WaterHeight': str(L.WATER_SENTINEL)}, (1, 0): {'XCLW.WaterHeight': '0.0'}}
+    pos, tris = L.cell_water(heights, cells, 100.0, 4, 0, 0)
+    assert len(tris) == 2 and set(pos[:, 2]) == {100.0}
+    assert pos[:, 0].max() == L.CELL and pos[:, 1].max() == L.CELL
+    empty_pos, empty_tris = L.cell_water({(1, 0): heights[(1, 0)]}, cells, 100.0, 4, 0, 0)
+    assert len(empty_pos) == 0 and len(empty_tris) == 0
+
+
+def test_presets_and_micro_normal_axis_orientation():
+    """Named presets validate cleanly; DirectX _n (+R east, +G south) perturbs FO4 _msn (+R east, +G up, +B north)
+    with matching +R and inverted +G->-B sign while keeping zero strength identical to macro normals."""
+    assert L.preset('vanilla').diffuse_for(4) == 512 and L.preset('ultra').diffuse_for(4) == 2048
+    assert L.preset('high').normal_for(4) == 1024 and L.preset('high').micro_for(4) > 0.0
+    with pytest.raises(ValueError):
+        L.preset('bogus')
+    flat = np.zeros((33, 33))
+    base = L.normal_map(flat, size=32)
+    dx_n = L.tiled_normal(np.full((8, 8, 3), (220, 220, 255), np.uint8), 8)
+    assert dx_n[..., 0].mean() > 0.5 and dx_n[..., 1].mean() < -0.5
+    blended = L.normal_map(flat, size=32, micro=np.broadcast_to(dx_n[:1, :1], (32, 32, 2)), strength=0.5)
+    assert blended[..., 0].mean() > base[..., 0].mean() + 20
+    assert blended[..., 2].mean() < base[..., 2].mean() - 20
+    assert blended[..., 1].mean() > 200

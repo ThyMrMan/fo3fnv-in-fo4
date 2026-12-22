@@ -451,8 +451,8 @@ EndFunction
 
 ; fallout4: new
 Bool Function InMenuMode() Global
-  {FO3/FNV menu mode: a pausing menu is open (our level-up, tag and trait menu pauses), or a character menu (SPECIAL, LevelUpMenu before ours replaces it, the face) that FO4 does not count as one.}
-  Return Utility.IsInMenuMode() || UI.IsMenuOpen("SPECIALMenu") || UI.IsMenuOpen("LevelUpMenu") || UI.IsMenuOpen("LooksMenu")
+  {FO3/FNV menu mode: a pausing menu is open (our level-up, tag and trait menu pauses), SleepWaitMenu (FO3/FNV MenuMode 1012), or a character menu (SPECIAL, LevelUpMenu before ours replaces it, the face) that FO4 does not count as one.}
+  Return Utility.IsInMenuMode() || UI.IsMenuOpen("SleepWaitMenu") || UI.IsMenuOpen("SPECIALMenu") || UI.IsMenuOpen("LevelUpMenu") || UI.IsMenuOpen("LooksMenu")
 EndFunction
 
 ; fallout4: new
@@ -1973,4 +1973,125 @@ Bool Function PlayerTalks() Global
   {Every converted poll pass's dialogue hold (FO3/FNV GameMode stops in the dialogue menu): PlayerIsInDialogue, kept 0.1 s on F3NV_State (StillTalking), so outside a talk a pass reads one property. See docs/reference/fallout_script_timing.md#dialogue-hold}
   F3NV_State kept = SourceState()
   Return kept.Talker != None && kept.StillTalking()
+EndFunction
+
+; fallout4: new
+Int Function IsRefInList(FormList akList, Form akForm) Global
+  {xNVSE IsRefInList: 0-based index of akForm (or its base object when akForm is a reference) in akList; -1 if absent.}
+  If !akList || !akForm
+    Return -1
+  EndIf
+  Int idx = akList.Find(akForm)
+  If idx >= 0
+    Return idx
+  EndIf
+  ObjectReference r = akForm as ObjectReference
+  If r
+    Return akList.Find(r.GetBaseObject())
+  EndIf
+  Return -1
+EndFunction
+
+; fallout4: new
+Int Function ListAddForm(FormList akList, Form akForm) Global
+  {xNVSE ListAddForm: adds akForm to akList and returns its 0-based index, or -1 if either is None.}
+  If !akList || !akForm
+    Return -1
+  EndIf
+  akList.AddForm(akForm)
+  Return akList.Find(akForm)
+EndFunction
+
+; fallout4: new
+Function AddItemAlt(ObjectReference akTarget, Form akItem, Int aiCount = 1, Float afCondition = 100.0, Bool abEquip = False, Bool abSilent = True) Global
+  {JIP LN AddItemAlt: gives akTarget aiCount of akItem (default silent), applying condition when below 100 and equipping when abEquip is True.}
+  If !akTarget || !akItem || aiCount <= 0
+    Return
+  EndIf
+  FormList lst = akItem as FormList
+  If lst
+    F3NV_Items.AddList(akTarget, lst, aiCount, abSilent)
+    Return
+  EndIf
+  If afCondition >= 0.0 && afCondition < 100.0
+    F3NV_ConditionCalls.AddWithHealth(akTarget, akItem, aiCount, afCondition / 100.0, abSilent)
+  Else
+    akTarget.AddItem(akItem, aiCount, abSilent)
+  EndIf
+  If abEquip
+    Actor a = akTarget as Actor
+    If a
+      a.EquipItem(akItem, False, abSilent)
+    EndIf
+  EndIf
+EndFunction
+
+; fallout4: new
+Function EquipItemAlt(Actor akActor, Form akItem, Bool abNoUnequip = False, Bool abSilent = True) Global
+  {JIP LN EquipItemAlt: equips akItem on akActor only if akActor already carries it (matching JIP's container check).}
+  If akActor && akItem && akActor.GetItemCount(akItem) > 0
+    akActor.EquipItem(akItem, abNoUnequip, abSilent)
+  EndIf
+EndFunction
+
+; fallout4: new
+Function FailQuest(Quest akQuest) Global
+  {JIP LN FailQuest: fails all objectives on akQuest and stops it.}
+  If akQuest
+    akQuest.FailAllObjectives()
+    akQuest.Stop()
+  EndIf
+EndFunction
+
+; fallout4: new
+Int Function SetBit(Int aiData, Int aiBit, Bool abSet = True) Global
+  {xNVSE SetBit: sets or clears bit aiBit in aiData via F4SE Math bitwise natives.}
+  Int mask = Math.LeftShift(1, aiBit)
+  If abSet
+    Return Math.LogicalOr(aiData, mask)
+  EndIf
+  Return Math.LogicalAnd(aiData, Math.LogicalNot(mask))
+EndFunction
+
+; fallout4: new
+Var[] Function ListToArray(FormList akList) Global
+  {xNVSE GetListForms / JIP ListToArray: copies akList into a CRUI_Array list.}
+  Var[] arr = CRUI_Array.Construct("Array")
+  If !akList
+    Return arr
+  EndIf
+  Int i = 0
+  Int n = akList.GetSize()
+  While i < n
+    CRUI_Array.Append(arr, akList.GetAt(i))
+    i += 1
+  EndWhile
+  Return arr
+EndFunction
+
+; fallout4: new
+Bool Function ListReplaceForm(FormList akList, Form akOld, Form akNew) Global
+  {xNVSE ListReplaceForm: replaces akOld with akNew in akList when present.}
+  If !akList || !akOld || !akNew || !akList.HasForm(akOld)
+    Return False
+  EndIf
+  akList.RemoveAddedForm(akOld)
+  akList.AddForm(akNew)
+  Return True
+EndFunction
+
+; fallout4: new
+Float Function ItemRefHealth(ObjectReference akRef, Bool abPercent = False) Global
+  {JIP LN GetItemRefCurrentHealth: item condition as 0..1 when abPercent, else 0..100 (1.0/100.0 if untracked).}
+  Float health = 1.0
+  If akRef
+    Float got = CRUI_Condition.GetHealth(Game.GetPlayer(), akRef.GetBaseObject())
+    If got >= 0.0
+      health = got
+    EndIf
+  EndIf
+  If abPercent
+    Return health
+  EndIf
+  Return health * 100.0
 EndFunction

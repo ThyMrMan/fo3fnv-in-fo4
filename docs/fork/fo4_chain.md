@@ -43,12 +43,16 @@ In order, as the scratch chain ran them:
 3. **helpers**: `FalloutHelpers.esl`.
 4. **dll**: F3NV.dll into `F4SE/Plugins`.
 5. **plan**, then **others**: `build_plan` over the base and every built
-   plugin in the mod folders beside it (The Frontier left out), then the
-   same with `--run`.
-6. **faces check**: the base plugin's faces stamp names the build on disk
+   plugin in the mod folders beside it (The Frontier and `F3NV - LOD.esp`
+   left out), then the same with `--run`.
+6. **lod**: `fo4_import.pipeline.lod_bake` bakes merged terrain and object
+   LOD for the built load order into `F3NV - LOD` (`F3NV - LOD.esp` +
+   `Main.ba2` + `Textures.ba2` + loose `LODSettings`) at `--lod-quality`
+   (`vanilla`, `high` default, or `ultra`).
+7. **faces check**: the base plugin's faces stamp names the build on disk
    ([faces-stamp](fo4_facegen_plan.md#faces-stamp)); stops with
    `FACES_NOT_FROM_BASE_BUILD` otherwise.
-7. **preflight** on FalloutNV.esm (its exit code is reported, it does not
+8. **preflight** on FalloutNV.esm (its exit code is reported, it does not
    stop the chain), then **test plugin**: with `--kit` and `--kit-mod`, the
    kit is copied into its own mod folder, left unticked.
 

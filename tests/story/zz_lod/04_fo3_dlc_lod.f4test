@@ -29,15 +29,15 @@ run player.setangle z 200
 wait 5
 shot dlc_pointlookout_coast
 
-# 2. Point Lookout pier water edge (clear of pier roof) looking ESE across coastal WATER toward the lighthouse and shore.
-run cow FNV_DLC4Pointlookout -1 -2
+# 2. Point Lookout open coastal water SW of the pier (0 refs within 800 u, 1300 u above water -1700) looking ESE toward the lighthouse and shoreline.
+run cow FNV_DLC4Pointlookout -1 -3
 ready 120
 run fw {PointLookout.esm:010113F0} 1
-run player.setpos x -3800
-run player.setpos y -7200
-run player.setpos z -1100
-run player.setangle x 6
-run player.setangle z 123
+run player.setpos x -2500
+run player.setpos y -8500
+run player.setpos z -400
+run player.setangle x 10
+run player.setangle z 115
 wait 5
 shot dlc_pointlookout_pier
 
@@ -65,15 +65,15 @@ run player.setangle z 245
 wait 5
 shot dlc_pitt_bridge
 
-# 5. Operation Anchorage snowy glacier overlook (DLC02Glacier) looking SSE across Alaskan cliffs and mountain valley.
-run cow FNV_DLC02Glacier -3 3
+# 5. Operation Anchorage battlefield high overlook (cow 3 2 proven to enter DLC02AnchorageBattle, then setpos over valley center 3500 u above floor) looking NNE across the snowy battlefield and mountain LOD.
+run cow FNV_DLC02AnchorageBattle 3 2
 ready 120
-run fw {Fallout3.esm:064609} 1
-run player.setpos x -8380
-run player.setpos y 13505
-run player.setpos z 8600
-run player.setangle x 10
-run player.setangle z 155
+run fw {Anchorage.esm:010022E4} 1
+run player.setpos x 2000
+run player.setpos y -4000
+run player.setpos z 15500
+run player.setangle x 12
+run player.setangle z 20
 wait 5
 shot dlc_anchorage_battle
 

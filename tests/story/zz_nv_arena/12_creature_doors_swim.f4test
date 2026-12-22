@@ -16,8 +16,10 @@ run {FalloutNV.esm:10F54F}.unlock
 run {FalloutNV.esm:10F54F}.setopenstate 1
 run {FalloutNV.esm:0F9D9C}.enable
 run {FalloutNV.esm:0F9D9C}.moveto {FalloutNV.esm:10F54F} 0 -100 0
+run {FalloutNV.esm:0F9D9C}.cf "Actor.SetUnconscious" false
 run player.moveto {FalloutNV.esm:10F54F} 0 -20 0
 wait 2
+run {FalloutNV.esm:0F9D9C}.cf "Actor.SetUnconscious" false
 run {FalloutNV.esm:0F9D9C}.startcombat player
 check until 15 {FalloutNV.esm:0F9D9C}.IsInCombat == 1 | D49 control: spore carrier aggros on player
 run player.moveto {FalloutNV.esm:10F54F} 0 140 0

@@ -192,8 +192,8 @@ class ObjectScripts:
         return self.named.lower
 
     def _made(self, kind: str, prop: str) -> 'int | None':
-        """A property's form the spike converts on demand (PREFIXED_MAKERS, TYPED_MAKERS, NAMED_MAKERS); else a
-        Form-typed or item property's item (a note: paper or holotape)."""
+        """A property's form the spike converts on demand (PREFIXED_MAKERS, TYPED_MAKERS, NAMED_MAKERS), a
+        master-built quest, or a Form-typed/item property's item (a note: paper or holotape)."""
         maker = next((m for (k, prefix), m in PREFIXED_MAKERS.items() if k == kind and prop.startswith(prefix)),
                      None) or TYPED_MAKERS.get(kind)
         if maker:
@@ -201,9 +201,26 @@ class ObjectScripts:
         if kind in NAMED_MAKERS:
             owner, maker = NAMED_MAKERS[kind]
             return getattr(getattr(self.builder, owner), maker)(prop)
+        if kind == 'Quest' or kind.startswith(prefix()):
+            quest = self._master_quest(prop)
+            if quest is not None:
+                return quest
         item = self.builder.items.by_name(prop) if kind in ITEM_TYPES or kind == 'Form' else None
-        return item or (self._base(prop) if kind in BASE_TYPES else None) or (
-            self._explosion(prop) if kind in EXPLOSION_TYPES else None)
+        return (item or (self._base(prop) if kind in BASE_TYPES else None)
+                or (self._explosion(prop) if kind in EXPLOSION_TYPES else None)
+                or (self._master_quest(prop) if kind == 'Form' else None))
+
+    def _master_quest(self, prop: str) -> 'int | None':
+        """FO4 FormID of a master-built quest named `prop` when `builder.in_masters` holds it; else None."""
+        held = self.builder.in_masters
+        fnv = self.quest_ids.get(prop.lower()) if held is not None else None
+        if not fnv:
+            return None
+        fid = int(fnv, 16)
+        if self.builder.ids.is_own(fid):
+            return None
+        fo4 = self.builder.ids.held(fid)
+        return fo4 if fo4 in held else None
 
     def _weather(self, prop: str) -> 'int | None':
         """The FO4 weather of the FNV weather named `prop` (weathers.named)."""

@@ -50,7 +50,7 @@ from fo4_import.spike.crafting import Crafting
 from fo4_import.spike.glow_cards import glow_cards
 from fo4_import.spike.light_roles import ShadowLights
 from fo4_import.spike.imposter_gate import ImposterGate
-from fo4_import.spike import character, facegen, new_game, replacements, terrain_lod
+from fo4_import.spike import character, facegen, new_game, replacements
 from fo4_import.spike.attach import ObjectScripts
 from fo4_import.spike.conversation import Conversations, Hub, hub, opener_forms, outside_lines
 from fo4_import.spike.furniture import enter_motions, furniture, furniture_idles, markers
@@ -1123,25 +1123,17 @@ def _world_pathing(builder: CellBuilder, worlds: list) -> dict:
 @timed('worlds')
 def _world_groups(builder: CellBuilder, worlds: list, placing: tuple) -> None:
     """Add each built worldspace's WRLD group: its bases made in placement order, then Exterior.group(`placing`:
-    place, data folder, navmeshes, actors), and for a worldspace the plugin owns its object LOD input list
-    (object_lod) and its terrain LOD; a master's worldspace keeps the master build's. `builder.built_worlds` lists
-    their FNV FormIDs (a child worldspace links its parent only when built).
-    See: docs/fork/fo4_plugin_layout.md#dlc-lod
+    place, data folder, navmeshes, actors), and its object LOD reference list (object_lod) for the standalone
+    load-order LOD bake (lod_bake). `builder.built_worlds` lists their FNV FormIDs.
+    See: docs/fork/fo4_terrain_lod_plan.md#p5
     """
     builder.built_worlds = frozenset(int(world.world['FormID'], 16) for world in worlds)
     for world in worlds:
         for ref in world.placement_order():
             builder.base(int(ref['NAME'], 16))
-        owned = builder.ids.is_own(int(world.world['FormID'], 16))
-        if owned:
-            builder.object_lod.begin(world.fo4_edid)
+        builder.object_lod.begin(world.fo4_edid)
         builder.writer.add_raw_group('WRLD', world.group(builder, *placing))
-        if not owned:
-            builder.counts["master worldspaces left to the master's LOD"] += 1
-            continue
         builder.counts['object LOD references'] += builder.object_lod.write(placing[1])
-        builder.counts['terrain LOD tiles'] += terrain_lod.write(world.export_dir, placing[1], world.world['EditorID'],
-                                                                 world.fo4_edid, (world.cells, world.land))
     drop_land()
 
 

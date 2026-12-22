@@ -887,6 +887,8 @@ class ScriptConverter:
             if want == 'Actor' and (got == 'ObjectReference'
                                     or is_generated_script_type(got)):
                 return f'{target} = {self._cast(value, "Actor")}'
+            if got == 'Form' and want not in ('Int', 'Float', 'Bool', 'String') and value.strip() != 'None':
+                return f'{target} = {self._cast(value, want)}'
         return f'{target} = {value}'
 
     def emit_command_statement(self, expr, extends: str) -> str:

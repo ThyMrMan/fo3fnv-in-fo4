@@ -96,7 +96,7 @@ unmet expect player.GetAV LeftMobilityCondition < -9999 | diagnostic: D12 player
 check expect player.GetAV LeftMobilityCondition >= 80 | D12 player limb damage is halved vs NPC (~83 vs NPC ~64)
 end
 
-# D10 (#14): big-gun kill on own-rig FO3 creatures (WeapMinigun 00433F + Ammo5mm 006B53D).
+# D10 (#14): big-gun kill on own-rig FO3 creatures (WeapMissileLauncher 004340 + AmmoMissile 029383, instant fire).
 case fo3_creature_biggun_gore
 load f3nvtest_cg04_exit_male
 run stopquest {ThePitt.esm:00108C}
@@ -111,23 +111,23 @@ run coc QASmoke
 wait 2
 ready 120
 detection off
-run player.additem {Fallout3.esm:00433F} 1
-run player.additem {Fallout3.esm:06B53D} 500
-run player.equipitem {Fallout3.esm:00433F}
+run player.additem {Fallout3.esm:004340} 1
+run player.additem {Fallout3.esm:029383} 20
+run player.equipitem {Fallout3.esm:004340}
 run player.setav TES4BigGuns 100
 run {Fallout3.esm:025DC6}.enable
-run {Fallout3.esm:025DC6}.moveto player 0 180 0
+run {Fallout3.esm:025DC6}.moveto player 0 240 0
 run {Fallout3.esm:025DC6}.cf "Actor.SetRestrained" true
 run {Fallout3.esm:025DC6}.setav health 15
 run {Fallout3.esm:074FF5}.enable
-run {Fallout3.esm:074FF5}.moveto player 80 180 0
+run {Fallout3.esm:074FF5}.moveto player 100 240 0
 run {Fallout3.esm:074FF5}.cf "Actor.SetRestrained" true
 run {Fallout3.esm:074FF5}.setav health 15
 wait 2
-check shoot 1 {Fallout3.esm:025DC6} {Fallout3.esm:00433F} | D10 big gun hits FO3 Radscorpion
-check until 10 {Fallout3.esm:025DC6}.GetDead == 1 | D10 FO3 Radscorpion killed by Minigun
-check shoot 1 {Fallout3.esm:074FF5} {Fallout3.esm:00433F} | D10 big gun hits FO3 Mirelurk
-check until 10 {Fallout3.esm:074FF5}.GetDead == 1 | D10 FO3 Mirelurk killed by Minigun
+check shoot 1 {Fallout3.esm:025DC6} {Fallout3.esm:004340} | D10 big gun hits FO3 Radscorpion
+check until 10 {Fallout3.esm:025DC6}.GetDead == 1 | D10 FO3 Radscorpion killed by Missile Launcher
+check shoot 1 {Fallout3.esm:074FF5} {Fallout3.esm:004340} | D10 big gun hits FO3 Mirelurk
+check until 10 {Fallout3.esm:074FF5}.GetDead == 1 | D10 FO3 Mirelurk killed by Missile Launcher
 look {Fallout3.esm:025DC6}
 wait 1
 shot fo3_creature_biggun_gore

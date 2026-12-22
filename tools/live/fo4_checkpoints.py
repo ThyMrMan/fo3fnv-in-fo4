@@ -16,6 +16,8 @@ from tools.live.game_bridge import BridgeError
 WRITE_SECONDS, POLL_SECONDS, TRIES = 20, 0.5, 2
 #: Plugins a refusal names before it says how many more.
 NAMED = 5
+#: 0-record ESL archive-mounting plugins whose presence or absence never changes save FormIDs.
+ARCHIVE_ONLY = frozenset({'f3nv - lod.esp'})
 
 
 def setup(inst: T.Instance) -> dict:
@@ -29,8 +31,9 @@ def setup(inst: T.Instance) -> dict:
 
 
 def difference(made: list, now: list) -> str:
-    """How plugin list `made` differs from `now`, '' when they match (any case)."""
-    old, new = [p.lower() for p in made], [p.lower() for p in now]
+    """How plugin list `made` differs from `now`, '' when they match (any case, ignoring ARCHIVE_ONLY)."""
+    old = [p.lower() for p in made if p.lower() not in ARCHIVE_ONLY]
+    new = [p.lower() for p in now if p.lower() not in ARCHIVE_ONLY]
     parts = []
     for word, names in (('without', [p for p in old if p not in new]), ('with', [p for p in new if p not in old])):
         more = ' and %d more' % (len(names) - NAMED) if len(names) > NAMED else ''
