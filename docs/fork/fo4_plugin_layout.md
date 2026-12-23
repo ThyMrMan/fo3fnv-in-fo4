@@ -472,13 +472,13 @@ built. The cell argument is the DLC's own interior.
   loose skeleton in their data folders too (a game own-rig race such as the
   nightstalker). Before this, Dead Money left out 41 poses as "no FO4 ragdoll":
   33 human, 3 molerat, 3 nightstalker, 1 Mister Gutsy, 1 sentry bot.
-- <a id="dlc-lod"></a>**No LOD for a master's worldspace.** A DLC build that
-  places refs in a game worldspace (Honest Hearts' Northern Passage corner of
-  WastelandNV, built as a region) writes no object or terrain LOD for it
-  (`cell._world_groups`). Its bake covered only the region, and the same tile
-  names replaced the game build's whole-world tiles: Honest Hearts' 3
-  WastelandNV object tiles were 3–8 times smaller than the game's. The DLC's
-  own objects there get no distant LOD. Its own worldspaces (Zion) bake as usual.
+- <a id="dlc-lod"></a>**LOD is not in a plugin build.** The
+  [LOD bake](fo4_terrain_lod_plan.md#p5) makes it once for the whole load
+  order, so what a DLC or mod places in a game worldspace is in that world's
+  distant land and objects. When each build baked its own, a DLC placing refs
+  in a game worldspace (Honest Hearts' Northern Passage corner of WastelandNV)
+  covered only its region, and the same tile names replaced the game's
+  whole-world tiles: its 3 WastelandNV object tiles were 3–8 times smaller.
   The texture staging prunes worldspace LOD textures a build no longer writes
   (`ba2_pack.OWN` includes `terrain/fnv_`); before, Honest Hearts' 3 old
   WastelandNV object-LOD textures stayed staged and packed into its

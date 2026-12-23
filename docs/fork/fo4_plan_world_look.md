@@ -1,9 +1,9 @@
 # World look and speed on Fallout 4 (plan)
 
-**Status:** phase 0 built (2026-11-08). Since built, not played: phase 2's
-vanilla-depth skirts and tiles from the land
-([terrain LOD plan](fo4_terrain_lod_plan.md)), phase 3's distant water,
-phase 4's tree LOD cards (`spike/object_lod.py`), and the look pass steps
+**Status:** phase 0 built (2026-11-08). Since built and played: phase 2's
+tiles from the land with their skirts, and distant water (phase 3)
+([terrain LOD plan](fo4_terrain_lod_plan.md)). Built, not played: the newest
+of phase 4's tree LOD cards (`spike/object_lod.py`) and the look pass steps
 of [fo4_look.md](fo4_look.md#fo4-route-plan). Phases 1, 5, 6 and 7 not
 started. Section 2 below describes the code of 2026-11-08. Status lines live only in
 [ROADMAP.md](ROADMAP.md#fo4-next). The detailed look plan stays in
