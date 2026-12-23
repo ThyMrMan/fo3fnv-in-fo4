@@ -1,16 +1,16 @@
 # Plan: our own Fallout 4 terrain LOD, better than vanilla (2026-11-12, refreshed 2026-12-19)
 
-Status: Phase 0 built. Phases 1, 2, 3 (normal map and diffuse) and 4 built and
-measured offline behind `F3NV_TERRAIN_FROM_LAND=1`, not played. Phases 5 and 6
-planned. Status lives in [ROADMAP.md](ROADMAP.md).
+Status: phases 0 to 6 and the quality presets are built, on by default, and
+passed in game on both games. The last batch,
+[trees and quest-changed landmarks](#trees-and-toggles), is built and not
+played. Status lives in [ROADMAP.md](ROADMAP.md).
 Research behind it: [LOD research](research/fo4_lod_research.md).
 Replaces the converted FNV tiles in [terrain LOD](fo4_pipeline.md#terrain-lod).
 
 **Goal.** Distant land with no gaps between tiles, built the way FO4's own
 LOD is built, from the land itself rather than from FNV's prebuilt tiles,
 with a little more detail and texture than vanilla, and showing mods' land
-edits. Fancier versions (dynamic LOD, terrain shadow heightmaps, higher
-presets) can come later on the same code.
+edits. What is not built yet is under [Later](#later).
 
 **Why not keep FNV's tiles.** They share no edge points (gaps up to 1,968
 units, [measured](research/fo4_lod_research.md#gaps)), carry 256² textures
@@ -20,28 +20,32 @@ budget.
 
 ## <a id="target"></a>What we build, against vanilla
 
+"Ours" is the default `high` preset; the others are under
+[quality presets](#quality).
+
 | | Vanilla Commonwealth | FNV tiles today | Ours |
 |---|---|---|---|
 | Source | the CK, from LAND | FNV's prebuilt tiles | LAND (FNV's VHGT, VCLR and texture layers) |
-| Surface triangles per tile | about 1,900 to 2,000 at every level (4.0.0: 3,880) | about 1,500 at levels 4 and 8, 2,000 at 16 | about 3,800 at level 4, 2,950 above (measured) |
+| Surface triangles per tile | about 1,900 to 2,000 at every level (4.0.0: 3,880) | about 1,500 at levels 4 and 8, 2,000 at 16 | budgets of 6,000 at level 4, 4,000 at 8, 3,000 above |
 | Tile edges | unmatched (13 to 22 irregular points a side), skirts over them | unmatched, vanilla-depth skirts (Phase 0) | same points on both sides at every level, skirts as vanilla |
 | Cell borders inside a level-4 tile | not kept (1 to 6 points on an inner cell line) | not kept | not kept |
-| Skirts | 1,000 units per level step (1,000 to 4,000) | as vanilla (Phase 0) | as vanilla |
+| Skirts | 1,000 units per level step (1,000 to 4,000) | as vanilla (Phase 0) | as vanilla, deeper (up to 4,096) only under cliffs |
 | Diffuse | 512² BC3 | 256², FNV's bake, BC1 | 1,024² at level 4, 512² above, BC1 (built) |
-| Normal map (`_msn`) | 512² BC3 | 256², FNV's, BC1 | 512² from VHGT at every level, BC1 (built) |
-| Water | `WATER` node, segmented at level 4 | `WATER` node from FNV's water shapes, 16 cell segments at level 4 ([distant water](fo4_pipeline.md#distant-water)) | the same, carried over from FNV's tile |
+| Normal map (`_msn`) | 512² BC3 | 256², FNV's, BC1 | 1,024² at level 4, 512² above, from VHGT with `LTEX` detail at level 4, BC1 (built) |
+| Water | `WATER` node, segmented at level 4 | `WATER` node from FNV's water shapes, 16 cell segments at level 4 ([distant water](fo4_pipeline.md#distant-water)) | the same, carried over from FNV's tile; built from `XCLW` in a world with none |
 
 Rough size for WastelandNV's 1,360 tiles, with mipmaps: level 4's 1,024
 tiles at 1,024² diffuse and 512² normal map come to about 1.7 GB in BC3
 (about 1 GB with a BC1 diffuse); the 336 higher tiles at 512² about
 0.25 GB. Vanilla's 2,304 level-4 tiles take about 1.6 GB. Measured so far:
 a 512² BC1 normal map with mips is 170 KB, 231 MB for the world (FNV's
-256² ones: 43 KB). Frame time and video memory still to be measured in
-game before the diffuse size is fixed ([checks](#checks)).
+256² ones: 43 KB). In game the presets differ by 0 to 1 FPS, and `ultra`
+takes 300 to 700 MB more video memory ([presets](#quality)).
 
 ## <a id="refresh"></a>What the code changed since 2026-11-12
 
-Checked against the code on 2026-11-26:
+Checked against the code on 2026-11-26, before Phases 3 to 6; what those
+changed is in their own sections:
 
 - **Tiles in world coordinates.** Fallout 3's `washmontop` authors its
   tiles in world coordinates; `tile_origin` takes the corner off
@@ -72,7 +76,7 @@ Checked against the code on 2026-11-26:
   `lod_settings`.
 - **A mod's build writes no LOD for a master's worldspace**
   (`cell._world_groups`, [DLC LOD](fo4_plugin_layout.md#dlc-lod)), so a
-  mod reshaping WastelandNV changes no distant land. That is Phase 5.
+  mod reshaping WastelandNV changed no distant land. [Phase 5](#p5) fixed it.
 
 ## <a id="phases"></a>Phases
 
@@ -118,7 +122,7 @@ Every gap is under the higher tile's skirt (worst 1,733 against level 16's
 points dropped); files +7% at level 4. Not yet checked in game: The Fort
 and the rail-line spot.
 
-### <a id="p1"></a>Phase 1 (M): heights from LAND — built 2026-11-26, not played
+### <a id="p1"></a>Phase 1 (M): heights from LAND — built 2026-11-26, played
 
 `terrain_land.cell_heights` decodes each grid cell's `VHGT`
 (`decode_vhgt`, as `exterior` reads it), 33 × 33 points per cell;
@@ -150,7 +154,7 @@ levels 4 and 8, every 2nd at 16 and every 4th at 32 (at most 257 a side).
   keep their prebuilt tiles. WastelandNV has 16,386 land cells and no holes.
 - **Under water:** heights kept as they are; the `WATER` node covers them.
 
-### <a id="p2"></a>Phase 2 (M): the tile mesh — built 2026-11-26, not played
+### <a id="p2"></a>Phase 2 (M): the tile mesh — built 2026-11-26, played
 
 `terrain_land.tile_mesh`, then `terrain_lod.land_btr`:
 
@@ -163,7 +167,8 @@ levels 4 and 8, every 2nd at 16 and every 4th at 32 (at most 257 a side).
   never added, nor any point whose adding would need one (its cone). So
   same-level neighbours share every edge point, and a coarser neighbour's
   points are every other one of a finer one's.
-- **Budget** by threshold: the triangles of a triangulated square are
+- **Budget** by threshold (the numbers here are the first ones; each
+  [preset](#quality) now sets its own): the triangles of a triangulated square are
   2V − B − 2, so the threshold falls out of the sorted errors. Level 4:
   4,000; above: 3,000 (`BUDGET`, `DEFAULT_BUDGET`); never under 1 unit of
   error. At 2,048 above level 4 the tiles were only even with FNV's (level
@@ -216,7 +221,8 @@ compared with the user's 2026-11 build's archive).
 
 ### <a id="p3"></a>Phase 3 (M): textures — built and played (FNV + FO3)
 
-- **Normal map, built** (`terrain_land.normal_map`, `terrain_lod.normal_plan`):
+- **Normal map, built** (sizes now come from the [preset](#quality);
+  `terrain_land.normal_map`, `terrain_lod.normal_plan`):
   from the tile's full-resolution heights (every land point, so the land's
   own detail lights distant hills), 512² at every level, FO4's model-space
   layout: R x, G up, B y, image column along x, row 0 at the north edge,
@@ -417,13 +423,18 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
 
 ## <a id="later"></a>Later, on the same code
 
-- Presets in the app (vanilla, high, ultra) for texture size and triangle
-  budget.
+None of these is built.
+
+- Emissive glow on distant landmarks at night (the Strip, Hoover Dam).
+- A tint from the grass in the level-4 diffuse, to soften the line where
+  grass stops.
+- 3D trees at level 4 in place of crossed cards.
+- BC7 for the diffuse, normal map and object atlas, if banding shows. Our DDS
+  encoder does not write BC7 yet.
 - A heightmap per worldspace for Community Shaders' terrain shadows, which
   ships them only for the base game and DLC.
 
 ## <a id="not"></a>Not in this plan
 
-Object LOD and tree LOD (separate; Phase 5 only feeds the bake), dynamic LOD
-(needs runtime help), and runtime terrain like OpenMW's (needs the
+Dynamic LOD (needs runtime help) and runtime terrain like OpenMW's (needs the
 renderer).

@@ -10616,16 +10616,24 @@ after this stopped on Lucky38World: 6 of its 135 tile meshes have no
 textures (level 4, x-16 y-12 among them). `tiles` now leaves out a tile
 missing its diffuse or normal map; every other world keeps all its tiles.
 
-<a id="terrain-lod-from-land"></a>**Tiles from the land (built 2026-11-26, off by default, not played).**
-With `F3NV_TERRAIN_FROM_LAND=1` each tile's land shape and normal map are
-built from its cells' `VHGT` (`spike/terrain_land.py`) instead of FNV's
-tile: same tile list, `LODSettings`, file layout and diffuse, the FNV
-tile's water carried over. Same-level neighbours share every edge point
-(0 gaps over all of WastelandNV) and the surface sits closer to the land
-than FNV's at every level. Design, measurements and the next phases:
+<a id="terrain-lod-from-land"></a>**Tiles from the land (built 2026-11-26, the default since 2026-12-21, played).**
+Every worldspace with its own `LAND` gets its tiles from it
+(`spike/terrain_land.py`) instead of FNV's: the land shape and normal map
+from `VHGT`, the diffuse from the `LAND` texture layers and `VCLR`. The tile
+list, `LODSettings` and file layout are the same, and the FNV tile's water is
+carried over. FNV's own tiles, described above, are now only the fallback for
+a world without `LAND` or one that uses its parent's (`PNAM` Use Land Data).
+Same-level neighbours share every edge point (0 gaps over all of WastelandNV)
+and the surface sits closer to the land than FNV's at every level. Design,
+measurements and quality presets:
 [terrain LOD plan](fo4_terrain_lod_plan.md#p2).
 
-<a id="terrain-lod-world-frame"></a>**Tiles authored in world coordinates (2026-11-23, not played).**
+<a id="lod-bake"></a>**Where it is baked.** Terrain and object LOD are no
+longer part of a plugin build. `pipeline/lod_bake.py` bakes both for the whole
+load order into one mod, `F3NV - LOD`
+([Phase 5](fo4_terrain_lod_plan.md#p5)).
+
+<a id="terrain-lod-world-frame"></a>**Tiles authored in world coordinates (2026-11-23, played 2026-12-20).**
 Vanilla's `.btr` positions are the tile's own frame, 0 to 4,096 tile units
 across (every Commonwealth tile, out to cell -96), and so are every FNV
 tile's and 14 of Fallout 3's 15 LOD worlds' (0 to 16,384 world units).
@@ -10638,7 +10646,7 @@ bounds were NaN. `tile_origin` takes the tile's corner (from its name) off
 a tile whose land lies wholly in its world square, and the same off its
 water; a tile in its own frame, or at the origin, is unchanged.
 
-<a id="distant-water"></a>**Distant water (code 2026-11-09, not built or played).**
+<a id="distant-water"></a>**Distant water (code 2026-11-09, played 2026-12-20).**
 Vanilla's layout, read from `Fallout4 - Meshes.ba2`: 2,083 of the
 Commonwealth's 3,060 `.btr` carry water. After the land's texture set comes
 a `BSMultiBoundNode` named `WATER` (its own `BSMultiBound` and
@@ -10773,11 +10781,13 @@ What we write:
    rotation in degrees, scale, base EditorID, flags, material, full model,
    four LOD models, enable parent, material swaps, part transform). A
    reference that starts disabled is left out unless it is flagged
-   Visible When Distant itself, as xEdit does. Written to
+   Visible When Distant itself or has an enable parent, as xEdit does
+   ([quest-changed landmarks](fo4_terrain_lod_plan.md#trees-and-toggles)).
+   Written to
    `output/fo4_cache/object_lod/<Data folder key>/<world>.txt`, outside the
    Data folder.
-3. **The pass** (`pipeline/object_lod.py`, in the build after Elric and
-   before the texture archive): per worldspace with terrain LOD (its
+3. **The pass** (`pipeline/object_lod.py`, run by the
+   [LOD bake](#lod-bake)): per worldspace with terrain LOD (its
    `LODSettings` gives the cell grid), the atlas (`pipeline/lod_atlas.py`),
    then `LODGenx64.exe` with `GameMode=FO4` through `lod_gen.run_lodgen`.
    The run is cached: its key is the list, the LOD meshes and materials
@@ -10860,11 +10870,12 @@ LOD. A census of WastelandNV placements shows:
   `textures\trees\billboards\<.spt name>.dds`: WastelandShrub01 (17,998
   placed), EuonymusBush01 (51), WhiteOak01 (1). The other 7 billboards
   there are Fallout 3's.
-- Not covered: TreeDead01 and 05 (86; Fallout 3 had no type for them) and
-  FNV's own sassafras, euro aspen, western juniper and ficus (about 600),
-  plus cactus, yucca, creosote and maize, which are small. None has a
-  billboard. `asset_convert/lod/tree_billboard.py` renders one from a
-  model and could fill the gap.
+- With no LOD mesh, card or billboard: FNV's own sassafras, euro aspen,
+  western juniper and ficus (about 600), and TreeDead01 and 05 (86; Fallout 3
+  had no type for them). `spike/tree_billboard.py` now renders a card for each
+  tall one (25 models). Cactus, yucca, creosote and maize are small and stay
+  uncovered. Point Lookout's and Anchorage's trees use their own atlases
+  ([trees](fo4_terrain_lod_plan.md#trees-and-toggles); not played).
 
 `ObjectLod.stat` gives a Has Tree LOD static its `_lod.nif` when FNV ships
 one, else a `TREE_CARDS` card; it gets the Has Distant LOD flag only with
@@ -10909,7 +10920,8 @@ engine (verified unless marked):
   geometry). Our LOD statics carry the base flag, so dropping FNV's ref
   flag changes nothing.
 - `ToggleRefID` extra data on a LOD shape culls it while its named REFR is
-  Initially Disabled; unrelated.
+  Initially Disabled; unrelated to this report, but it is how
+  [quest-changed landmarks](fo4_terrain_lod_plan.md#trees-and-toggles) work.
 
 Remaining drift: 18 tiles carry a `BSEffectShaderProperty` shape (the
 Nellis hangar and Westside liquor store LOD meshes), unlit with lighting
@@ -10917,7 +10929,8 @@ influence 0; vanilla's tiles have none.
 
 <a id="lod-atlas"></a>**The atlas.** As xEdit's `wbBuildAtlasFromTexturesList`:
 each diffuse a LOD mesh shape uses, its UVs within 1.5 (`AtlasTolerance`
-0.5) and at most 512 texels a side, packed into one image; the normal map
+0.5) and at most 512 texels a side (1,024 on the `ultra`
+[preset](fo4_terrain_lod_plan.md#quality)), packed into one image; the normal map
 beside it (`_n`, flat when missing) and a specular map from it
 (`spec_image` at FNV's default glossiness) at the same place, black where
 the LOD mesh names no specular map. The map file
