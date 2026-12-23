@@ -84,6 +84,16 @@ ignoring case and the rest as numbers, using FO4's `is` operator.
 `CRUI_Array` only ever creates one element and grows with `Add`. Maps are
 searched linearly; the surveyed mods hold a few dozen entries at most.
 
+### <a id="calls-by-name"></a>Passing an array to a function called by name
+
+`CallFunctionNoWait` and `CallGlobalFunctionNoWait` unbox each argument, then
+Fallout4.exe (1.11.240, RVA `0x213f940`) requires its type to be exactly the
+declared parameter type. An array sent through `VarArrayToVar` therefore needs
+a `Var[]` parameter. A `Var` parameter refuses it with `Type mismatch for
+argument 1.` and an empty stack, before the function runs, so an error check
+that looks for a script name misses it. `TES4Polyfill.DispatchEvent` calls the
+`TES4Event_*` wrappers this way.
+
 ## <a id="loops"></a>Loops, `Break` and `Continue`
 
 `While`/`Loop` is a Papyrus `While`. `ForEach it <- arr` on an array

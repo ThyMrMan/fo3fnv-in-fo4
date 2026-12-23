@@ -239,7 +239,10 @@ def _new_game_handler(ctx, call):
 
 
 def _custom_event_wrapper(ctx, ev_low: str, hname: str) -> 'str | None':
-    """Emit a deterministic `Function TES4Event_<ev>_<h>(Var akArgs)` wrapper for a custom event listener."""
+    """Emit a deterministic `Function TES4Event_<ev>_<h>(Var[] akArgs)` wrapper for a custom event listener.
+
+    See: docs/fork/nvse_script_language.md#calls-by-name
+    """
     fn_name = f'TES4Event_{safe_property_name(ev_low)}_{safe_property_name(hname)}'
     if hname.startswith(LAMBDA_PREFIX):
         if not _hoistable(ctx, hname):
@@ -247,19 +250,18 @@ def _custom_event_wrapper(ctx, ev_low: str, hname: str) -> 'str | None':
         ctx.sc.lambdas[hname] = []
         params = split_param_names(_block(ctx, hname).filter)
         if not params:
-            ctx.sc.hoisted_funcs[fn_name] = ('Var akArgs', [f'  {hname}()'])
+            ctx.sc.hoisted_funcs[fn_name] = ('Var[] akArgs', [f'  {hname}()'])
             return fn_name
         types = [ctx.sc.var_types.get(p.lower(), 'Form') for p in params]
-        unpacked = [f'Utility.VarToVarArray(CRUI_Array.ValueAt(TES4_Args, {i}))' if t == ARRAY_TYPE
-                    else f'(CRUI_Array.ValueAt(TES4_Args, {i}) as {t if t in _SCALARS else "Form"})'
+        unpacked = [f'Utility.VarToVarArray(CRUI_Array.ValueAt(akArgs, {i}))' if t == ARRAY_TYPE
+                    else f'(CRUI_Array.ValueAt(akArgs, {i}) as {t if t in _SCALARS else "Form"})'
                     for i, t in enumerate(types)]
-        body = ['  Var[] TES4_Args = Utility.VarToVarArray(akArgs)', f'  {hname}({", ".join(unpacked)})']
-        ctx.sc.hoisted_funcs[fn_name] = ('Var akArgs', body)
+        ctx.sc.hoisted_funcs[fn_name] = ('Var[] akArgs', [f'  {hname}({", ".join(unpacked)})'])
         return fn_name
     handled = _handler(ctx, hname, ())
     if handled is None:
         return None
-    ctx.sc.hoisted_funcs[fn_name] = ('Var akArgs', [f'  {handled}'])
+    ctx.sc.hoisted_funcs[fn_name] = ('Var[] akArgs', [f'  {handled}'])
     return fn_name
 
 

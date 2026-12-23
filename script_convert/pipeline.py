@@ -630,16 +630,16 @@ _UDF_DEFAULTS = {'Int': '0', 'Float': '0.0', 'Bool': 'False', 'String': '""'}
 #: Scalar Papyrus types unpacked directly when dispatching a custom event payload to a UDF.
 _UDF_SCALARS = frozenset({'Int', 'Float', 'Bool', 'String'})
 #: Custom event wrapper block emitted by lambdas_fallout4._custom_event_wrapper.
-_EVENT_WRAPPER_RE = re.compile(r'(Function TES4Event_\w+\(Var akArgs\)\n)(.*?)(\nEndFunction)', re.S)
+_EVENT_WRAPPER_RE = re.compile(r'(Function TES4Event_\w+\(Var\[\] akArgs\)\n)(.*?)(\nEndFunction)', re.S)
 
 
 def _udf_event_args(want: list) -> list:
-    """Arguments for a UDF called from a `TES4Event_*(Var akArgs)` custom-event wrapper."""
+    """Arguments for a UDF called from a `TES4Event_*(Var[] akArgs)` custom-event wrapper."""
     if len(want) == 2 and want[1] == 'Var[]':
-        return ['None', 'Utility.VarToVarArray(akArgs)']
+        return ['None', 'akArgs']
     out = ['None']
     for i, t in enumerate(want[1:]):
-        val = f'CRUI_Array.ValueAt(Utility.VarToVarArray(akArgs), {i})'
+        val = f'CRUI_Array.ValueAt(akArgs, {i})'
         out.append(f'Utility.VarToVarArray({val})' if t == 'Var[]' else f'({val} as {t if t in _UDF_SCALARS else "Form"})')
     return out
 

@@ -880,8 +880,9 @@ def test_slice5_jip_events_and_custom_event_bus(fo4_convert):
         'Function TES4Delayed_MyUDF_1_5000()',
         'F3NV_Extender.RegisterCustomEvent("MCMExtUpdate", Self, "TES4_TestScript", "TES4Event_mcmextupdate_MyUDF")',
         'F3NV_Extender.UnregisterCustomEvent("MCMExtUpdate", Self, "TES4_TestScript", "TES4Event_mcmextupdate_MyUDF")',
-        'Function TES4Event_mcmextupdate_MyUDF(Var akArgs)',
-        'Function TES4Event_customev_TES4Lambda2(Var akArgs)',
+        'Function TES4Event_mcmextupdate_MyUDF(Var[] akArgs)',
+        'Function TES4Event_customev_TES4Lambda2(Var[] akArgs)',
+        'TES4Lambda2((CRUI_Array.ValueAt(akArgs, 0) as Int))',
         'TES4Polyfill.DispatchEvent("MCMExtUpdate", None)',
         'TES4Polyfill.DispatchEvent("CustomEv", CRUI_Array.List(1, 42, None, None, None, None, None, None, None, '
         'None, None, None, None, None, None, None, None, None, None, None, None))',
@@ -975,7 +976,7 @@ def test_event_udf_arity_reconciliation_and_custom_event_unpack(monkeypatch, tmp
     sc_pipeline.finish_udf_calls(str(tmp_path), stats)
     main_lines = [ln.strip() for ln in (tmp_path / 'TES4_MainLoadUDF.psc').read_text(encoding='utf-8').splitlines()]
     assert 'TES4_LoadHandlerUDF.TES4Call(None, akSender, None, MyActor)' in main_lines
-    assert 'TES4_McmHandlerUDF.TES4Call(None, Utility.VarToVarArray(akArgs), MyActor)' in main_lines
+    assert 'TES4_McmHandlerUDF.TES4Call(None, akArgs, MyActor)' in main_lines
     caller_text = 'Function TES4Call(ObjectReference akCallingRef, Form Stimpak) Global\nEndFunction\n'
     assert udf_fallout4.passed(caller_text, [('Stimpak', 'Potion')]) == ['Stimpak as Potion']
 
