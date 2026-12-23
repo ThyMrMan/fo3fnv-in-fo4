@@ -1521,6 +1521,75 @@ caches (`own_face`, `sculpt_fit`, `tint_fit`, `head_parts`,
   `stored_bytes`, `write_new` onto unchanged files): 1.40 s before, 0.85 s
   after, the same values. A whole-map build replays about 21,600 of them.
 
+### <a id="items-pool"></a>Guns and armor on several cores (#245)
+
+An armor's or weapon's meshes were converted, fitted and written one at a
+time by the main process, as its record was made. After a change to the
+fitting code every outfit is fitted again, about 2 s each, on one core.
+
+**How it works now.** Before a build's first armor (and its first weapon),
+`Equipment._make_ahead` lists what each record of that type needs
+(`ItemMeshes.prepare` jobs) and gives the list to `work_pool.fill`.
+1. The main process runs each job on kept values alone
+   (`ran_code.kept_only`). A job that would have to make something is sent
+   to a worker.
+2. Workers make it and fill the work and mesh caches. They make no FormID,
+   count nothing and write nothing into the data folder.
+3. The build then makes its records in its own order, as before, and finds
+   every mesh kept.
+
+So the order workers finish in cannot change the output, and neither can
+having no pool. A job that fails in a worker is left alone: the build meets
+the same error in its own turn, and counts or raises it. With fewer than 4
+jobs missing (`FEWEST`) no pool starts, since starting the workers takes
+longer.
+
+`spike/item_meshes.py` holds the mesh work both sides run; `equipment.py`
+keeps the records, FormIDs and file writes. A gun's clips have their own
+pool (`havok/gun_clip_pool.py`).
+
+**What is now kept as well**, because it was made again in every build:
+hats fitted to the head (`headgear_worn`), whether a hat sits on the hair
+(`sits_on_hair`), the hair's own shape (`hat_field`, 1.7 s), a worn mesh's
+cut-off caps (`worn_caps`), ground models (`ground_model`), fists
+(`fist_mesh`) and how much of the hand a gun shows (`hand_share`).
+
+**Measured** (scratch harness: one plugin's own weapons or armor and
+nothing else, 16 logical cores). Every record and every file came out the
+same bytes as the old code's.
+
+| Items | Caches | Before | After |
+|---|---|---|---|
+| HonestHearts armor (23) | empty | 52.1 s | 15.8 s |
+| New Vegas armor (385) | empty | not measured | 72.4 s |
+| New Vegas armor (385) | full | 24.9 s | 7.3 s |
+| New Vegas guns (230) | full | 14.1 s | 8.3 s |
+| GunRunnersArsenal guns (43) | full | 6.6 s | 3.8 s |
+| Fallout 3 guns and armor (372) | full | 27.2 s | 6.3 s |
+
+- The first build after this change also fills the new caches: New Vegas
+  armor took 22.6 s, Fallout 3 guns and armor 35.8 s.
+- 12 workers ran at once, the largest 538 MB, 6.3 GB together. That is with
+  one BLAS thread each, as a build sets it
+  ([BLAS threads](../commentary/performance.md#blas-threads-commit)). With
+  numpy's default, a thread per core, each held 1.5 GB.
+- Not measured in a real build yet.
+- The chain profiles `item WEAP` in the base build by default
+  ([chain](fo4_chain.md)), so that stage prints slower there than it is.
+
+<a id="items-kept-code"></a>**A kept value brings its code along.** A
+plugin's inputs record names the functions that ran in its build, and the
+plugin goes stale when one changes. Work read from a cache did not run, so
+its functions were missing from the record (#248). `work_cache.standing` is
+`cached` that also counts the functions a kept value was made by as run
+here (`ran_code.note`, read from the entry's `.ran` file). All the sites
+above use it. The older `cached` sites and the mesh cache do not yet.
+
+<a id="items-archives"></a>**One index of the game's archives.** Guns,
+fists, the hand check, the head and body fits each opened and indexed all of
+Fallout 4's archives, 0.5 s a time. They share `install.game_archives()`,
+one per process, which nothing may change.
+
 ### <a id="goodies-profile-2026-11-13"></a>Goodies.esp's stages, profiled (2026-11-13)
 
 Goodies masters every New Vegas DLC, so its build makes much of its

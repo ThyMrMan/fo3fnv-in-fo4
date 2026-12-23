@@ -11,10 +11,10 @@ one failing puts it on its FO4 gun's own mesh instead:
 See: docs/fork/fo4_weapon_routes_plan.md#checks
 """
 
-from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import game_archives
 from fo4_import.havok.gun_view import Arms
 from fo4_import.nif.gun import MUZZLE
+from fo4_import.pipeline.work_cache import standing
 from fo4_import.spike.gun_choice import STANCES
 from fo4_import.spike.weapon_routes import anim_type
 
@@ -39,7 +39,8 @@ class WeaponChecks:
         if kept is None or kept[0] is None or kept[1] is None:
             checks['clips'] = 'template'
             return '', checks
-        share = self._arms().hand_share(kept[1], kept[0].lift or 0.0)
+        lift = float(kept[0].lift or 0.0)
+        share = standing('hand_share', Arms.__module__, (kept[1], lift), lambda: self._arms().hand_share(kept[1], lift))
         checks['aim_hand'] = f'{share:.0%}' if share is not None else 'unread'
         if share is not None and share > AIM_HAND_LIMIT and STANCES.get(anim_type(rec)) == 'rifle':
             return f'{share:.0%} of the right hand in view while aiming', checks
@@ -48,5 +49,5 @@ class WeaponChecks:
     def _arms(self) -> Arms:
         """FO4's first-person arms, read once."""
         if self.arms is None:
-            self.arms = Arms(Archives(FALLOUT4_DIR / 'Data').read)
+            self.arms = Arms(game_archives().read)
         return self.arms

@@ -11,6 +11,7 @@ import pytest
 
 from fo4_import.spike import gun_choice as GC
 from fo4_import.spike import replacements as RP
+from fo4_import.pipeline import work_cache
 from fo4_import.spike import weapon_checks as WC
 from fo4_import.spike.weapon_routes import WeaponRoutes
 
@@ -85,8 +86,9 @@ def test_a_gun_without_a_projectile_node_fails_before_its_clips_are_built():
     assert built == [WC.SIGHTED]
 
 
-def test_only_a_rifle_fails_on_its_hand_in_view(monkeypatch):
+def test_only_a_rifle_fails_on_its_hand_in_view(tmp_path, monkeypatch):
     """A rifle aiming with 50% of its hand in view drops; a pistol (aimed hand in view) is reported only."""
+    monkeypatch.setattr(work_cache, 'CACHE', tmp_path)
     guns = SimpleNamespace(preview=lambda rec, chosen, clip: (SimpleNamespace(lift=0.0), b'clip'))
     checks = WC.WeaponChecks(guns)
     checks.arms = SimpleNamespace(hand_share=lambda clip, lift: 0.5)

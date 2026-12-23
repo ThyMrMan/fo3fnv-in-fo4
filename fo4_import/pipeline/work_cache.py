@@ -31,7 +31,7 @@ from fo4_import.base.file_stamps import files_under
 from fo4_import.nif.convert_static import glow_image, spec_image
 from fo4_import.pipeline.code_identity import changed, hashes, relative, module_keys
 from fo4_import.pipeline.code_tag import ROOT, tagged_files
-from fo4_import.pipeline.ran_code import ran_while
+from fo4_import.pipeline.ran_code import note, ran_while, refuse_unkept
 from asset_convert import paths as data_paths
 
 CACHE = data_paths.FO4_CACHE / 'work'
@@ -194,6 +194,21 @@ def cached(site: str, module: str, inputs: tuple, make):
     return store(site, module, inputs, value, ran)
 
 
+def standing(site: str, module: str, inputs: tuple, make, read: bool = True):
+    """cached(), the functions a kept value was made by counted as run here (ran_code.note), so a plugin built from
+    it goes stale with them as if it had made it; `read` False: only has it kept, and gives None.
+    See: docs/fork/fo4_build_speed.md#items-kept-code
+    """
+    entry = _entry(site, inputs)
+    if not entry.is_file() or current_ran(entry) is None:
+        value, ran = ran_while(make)
+        store(site, module, inputs, value, ran)
+        return value if read else None
+    mark_used(entry, entry.stat().st_mtime)
+    note(json.loads(ran_path(entry).read_text(encoding='utf-8')))
+    return pickle.loads(entry.read_bytes()) if read else None
+
+
 def signature(site: str, module: str, inputs: tuple, make) -> tuple:
     """(signature, getter of cached(site, module, inputs, make)): the signature names the inputs and the code that
     made the kept value (made now when none is current), for stage_texture."""
@@ -286,14 +301,20 @@ def store_versioned(site: str, version, inputs: tuple, value):
     return store(site, '', versioned_inputs(version, inputs), value, {})
 
 
-def versioned(site: str, version, inputs: tuple, make):
+def versioned(site: str, version, inputs: tuple, make, read: bool = True):
     """make()'s value, kept for `site` on `inputs` and `version` alone: the site's `<SITE>_VERSION`, bumped by hand
-    when a result changes (tests/fo4_versions.py checks it), and no code record deciding it.
+    when a result changes (tests/fo4_versions.py checks it), and no code record deciding it; `read` False: only has
+    it kept, and gives None.
     See: docs/fork/fo4_build_speed.md#keys
     """
+    if not read and current(site, versioned_inputs(version, inputs)) is not None:
+        return None
     missing = object()
     value = lookup_versioned(site, version, inputs, missing)
-    return store_versioned(site, version, inputs, make()) if value is missing else value
+    if value is missing:
+        refuse_unkept()
+        value = store_versioned(site, version, inputs, make())
+    return value if read else None
 
 
 def store_bytes(site: str, data: bytes) -> str:

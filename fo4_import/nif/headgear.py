@@ -21,6 +21,8 @@ then one with every triangle under the item's first FO4 slot.
 See: docs/fork/fo4_spikes.md#spike-4-headgear
 """
 
+import functools
+import hashlib
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,7 +30,7 @@ from pathlib import Path
 import numpy as np
 
 from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import game_archives
 from fo4_import.nif import fnv_file
 from scipy.spatial import cKDTree
 
@@ -126,6 +128,13 @@ class HeadFit:
     fo4_surface: np.ndarray
     fo4_mesh: tuple = None
 
+    @functools.cached_property
+    def digest(self) -> str:
+        """A SHA-1 of what placed() and worn() read of the fit."""
+        arrays = (self.r, self.t, self.anchors, self.offsets, self.fnv_surface, self.fo4_surface)
+        numbers = repr((float(self.s), tuple(self.translation), tuple(self.rotation))).encode()
+        return hashlib.sha1(numbers + b''.join(np.asarray(a, float).tobytes() for a in arrays)).hexdigest()
+
     def placed(self, points: np.ndarray) -> np.ndarray:
         """FNV head-frame `points` in FO4's frame: the fit's inverse, then the nearest anchors' offsets."""
         points = (points - self.t) @ self.r / self.s
@@ -149,7 +158,7 @@ def _clearance(points: np.ndarray, samples: np.ndarray) -> np.ndarray:
 
 def head_fit(export_dir: Path, sex: str, archives: Archives = None) -> HeadFit:
     """The fit of FO4's base head of `sex` onto FNV's mean head, with FO4's HEAD node."""
-    archives = archives or Archives(FALLOUT4_DIR / 'Data')
+    archives = archives or game_archives()
     nif = nif_file.read(archives.read(FO4_HEADS[sex]))
     face = next(b for kind, b in nif.blocks if kind == 'BSSubIndexTriShape')
     rear = next(b for kind, b in nif_file.read(archives.read(FO4_REARS[sex])).blocks if kind == 'BSSubIndexTriShape')

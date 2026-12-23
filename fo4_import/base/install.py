@@ -13,6 +13,7 @@ import struct
 from pathlib import Path
 
 from core.game_dirs import find
+from fo4_import.base.ba2 import Archives
 from fo4_import.pipeline.master_plugin import renumbered
 from fo4_import.pipeline.master_space import identity
 from tes5_import.base.tes5_reader import subrecords, walk
@@ -66,6 +67,14 @@ def _read(path: Path) -> mmap.mmap:
 def fallout4_esm() -> mmap.mmap:
     """Fallout4.esm's bytes, mapped once a run (_read)."""
     return _read(FALLOUT4_ESM)
+
+
+@functools.cache
+def game_archives() -> Archives:
+    """Fallout 4's own archives, indexed once a process.
+    See: docs/fork/fo4_build_speed.md#items-archives
+    """
+    return Archives(FALLOUT4_DIR / 'Data')
 
 
 def masters_of(data: bytes) -> list:

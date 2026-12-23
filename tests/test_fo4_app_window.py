@@ -95,7 +95,7 @@ def test_lod_options_sync_between_convert_and_setup_and_bake_button(app, tmp_pat
     plugin.write_bytes(b'x')
     ST.stamp_path(plugin).parent.mkdir(parents=True, exist_ok=True)
     ST.stamp_path(plugin).write_text('{"status": "finished"}', encoding='utf-8')
-    ST.build_plan.inputs_path(plugin).write_text('{"root": "", "dirs": {}, "masters": {"paths": {}}}', encoding='utf-8')
+    ST.build_plan.inputs_path(plugin).write_text('{"argv": [], "root": "", "dirs": {}, "masters": {"paths": {}}}', encoding='utf-8')
     window.convert.refresh(window.setup.collect())
     assert window.convert.bake_lod.isEnabled()
     launched = []

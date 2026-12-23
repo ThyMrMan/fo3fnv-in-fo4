@@ -1,0 +1,218 @@
+"""The converted and fitted meshes FNV's armor and weapons show, made from the export and the caches alone.
+
+Equipment writes what this gives it, in the build's order; before it, a pool of workers (pipeline.work_pool) runs
+prepare() for every armor and weapon the plugin holds whose meshes no cache keeps. So nothing here names a FormID,
+counts anything or writes into the build's data folder.
+
+See: docs/fork/fo4_build_speed.md#items-pool
+"""
+
+from pathlib import Path
+
+from fo4_import.base.source_fault import SourceFault
+from fo4_import.nif import ground_model, hair_mesh, headgear, outfit
+from fo4_import.pipeline.export_index import export_file
+from fo4_import.pipeline.mesh_cache import MeshFiles, files_of
+from fo4_import.pipeline.work_cache import cached, standing, versioned
+from fo4_import.spike.statics import ground_files
+
+SEXES = ('male', 'female')
+#: FNV biped flag of the upper body (an outfit).
+UPPER_BODY = 0x4
+#: FNV accessory biped bit -> FO4 slot. See: docs/fork/fo4_replacements.md#armor-rules
+ACCESSORY_SLOTS = {0x100: 50, 0x8000: 50, 0x8: 51, 0x10: 51, 0x80: 54, 0x40: 55, 0x20000: 56, 0x40000: 57,
+                   0x80000: 58, 0x20: 58, 0x1000: 59, 0x2000: 59}
+#: FNV biped bits of face jewelry (nose ring, earrings: ItemMeshes.headgear) and of the neck (necklace, choker).
+FACE, NECK = 0x1000 | 0x2000, 0x100 | 0x8000
+#: prepare()'s kinds of job: an armor's record; a weapon's (model, pose); a fist's (addon, its own rigid part, pose).
+ARMOR, WEAPON, FIST = 'armor', 'weapon', 'fist'
+
+
+def accessory_slots(flags: int) -> 'tuple | None':
+    """FO4 slots of FNV biped `flags` all in ACCESSORY_SLOTS, sorted; else None."""
+    if not flags or flags & ~sum(ACCESSORY_SLOTS):
+        return None
+    return tuple(sorted({slot for bit, slot in ACCESSORY_SLOTS.items() if flags & bit}))
+
+
+def neck_slots(flags: int) -> 'tuple | None':
+    """FO4 slots of FNV `flags` worn on the body as an accessory, or None."""
+    if flags & FACE:
+        return None
+    return accessory_slots(flags) or (headgear.slots(flags) if flags & NECK else None)
+
+
+def biped_flags(rec: dict) -> int:
+    """FNV ARMO `rec`'s biped flags."""
+    return int(rec.get('BMDT.BipedFlags', 0))
+
+
+def worn_models(rec: dict) -> dict:
+    """{sex: the FNV model armor `rec` wears}, the male one for a sex without its own."""
+    return {sex: rec.get(f'{sex.title()}.BipedModel.MODL') or rec.get('Male.BipedModel.MODL') for sex in SEXES}
+
+
+def runner(export_dir) -> 'callable':
+    """A worker's prepare() over `export_dir`, its converted statics dropped after each job (work_pool)."""
+    meshes = ItemMeshes(export_dir)
+
+    def run(job: tuple) -> None:
+        """Prepare one job."""
+        meshes.prepare(job)
+        meshes.statics.clear()
+    return run
+
+
+class ItemMeshes:
+    """One build's (or worker's) item meshes, FO4's head and body fits made once."""
+
+    def __init__(self, export_dir):
+        """Meshes of the export at `export_dir` (and its masters')."""
+        self.export_dir = export_dir
+        self.statics, self.frames, self.caps_of, self.fits, self.body_reads, self.bodies = {}, {}, {}, {}, {}, {}
+
+    def path(self, model: str) -> Path:
+        """FNV model `model`'s file in the export; SourceFault when no export layer holds it."""
+        path = export_file(self.export_dir, 'meshes', model.replace('\\', '/').lower())
+        if not path.is_file():
+            raise SourceFault(path, 'missing model (in no export layer)')
+        return path
+
+    def static(self, model: str) -> MeshFiles:
+        """FNV `model` converted as a static, read once."""
+        if model not in self.statics:
+            self.statics[model] = files_of(self.path(model), self.export_dir, None, False)
+        return self.statics[model]
+
+    def rigid(self, model: str) -> bool:
+        """headgear.rigid() of FNV `model`, cached."""
+        path = self.path(model)
+        return cached('rigid', headgear.__name__, (path.read_bytes(),), lambda: headgear.rigid(path))
+
+    def on_head(self, model: str, sex: str) -> tuple:
+        """_on_head(), read once."""
+        if (model, sex) not in self.frames:
+            self.frames[model, sex] = self._on_head(model, sex)
+        return self.frames[model, sex]
+
+    def _on_head(self, model: str, sex: str) -> tuple:
+        """(whether FNV headgear `model` is drawn on `sex`'s head: rigid, or skinned to its head bone; the matrix
+        moving a skinned one into the head's frame: headgear.head_frame)."""
+        if self.rigid(model):
+            return True, None
+        path, head = self.path(model), self.path(headgear.FNV_HEADS[sex])
+        frame = cached('head_frame', headgear.__name__, (path.read_bytes(), head.read_bytes()),
+                       lambda: headgear.head_frame(path, head))
+        return frame is not None, frame
+
+    def caps(self, model: str) -> frozenset:
+        """Names of FNV worn `model`'s shapes shown only once a limb is cut."""
+        if model not in self.caps_of:
+            path = self.path(model)
+            self.caps_of[model] = standing('worn_caps', ground_model.__name__, (path.read_bytes(),),
+                                           lambda: ground_model.not_worn(path, skin=False))
+        return self.caps_of[model]
+
+    def fit(self, sex: str) -> headgear.HeadFit:
+        """headgear.head_fit() of `sex`, made once."""
+        if sex not in self.fits:
+            self.fits[sex] = headgear.head_fit(self.export_dir, sex)
+        return self.fits[sex]
+
+    def body_fit(self, sex: str):
+        """outfit.body_fit() of `sex`, made once."""
+        if sex not in self.bodies:
+            self.bodies[sex] = outfit.body_fit(self.export_dir, sex)
+        return self.bodies[sex]
+
+    def headgear(self, rec: dict) -> 'tuple | None':
+        """(FO4 slots, whether the hair top is left out of them (_above_hair), {sex: FNV model}) of FNV headgear `rec`
+        (or face jewelry alone: FACE); None when it is not headgear drawn on every sex's head."""
+        flags, models = biped_flags(rec), worn_models(rec)
+        slots = headgear.slots(flags) or (accessory_slots(flags) if flags and not flags & ~FACE else None)
+        if not slots or not models[SEXES[0]] or not all([self.on_head(models[sex], sex)[0] for sex in SEXES]):
+            return None
+        above = self._above_hair(slots, models)
+        return tuple(s for s in slots if s != headgear.HAIR_SLOT) if above else slots, above, models
+
+    def _above_hair(self, slots: tuple, models: dict) -> bool:
+        """Whether a hat in `slots` hiding the hair top sits on the hair on every sex (hair_mesh.sits_on_hair).
+        See: docs/fork/fo4_spikes.md#hat-above-hair
+        """
+        if headgear.HAIR_SLOT not in slots or headgear.FACE_SLOT in slots:
+            return False
+        return all(self._sits_on_hair(models[sex], sex) for sex in SEXES)
+
+    def _sits_on_hair(self, model: str, sex: str) -> bool:
+        """hair_mesh.sits_on_hair() of FNV hat `model` placed on `sex`'s head."""
+        field, field_key = hair_mesh.fallout4_hat_field()
+        static, fit, frame, caps = self._placing(model, sex)
+        return standing('sits_on_hair', hair_mesh.__name__, (*self._place_key(model, sex), field_key),
+                        lambda: hair_mesh.sits_on_hair(headgear.placed(static, fit, frame, caps), field))
+
+    def _placing(self, model: str, sex: str) -> tuple:
+        """(converted NIF, head fit, head frame, caps) `model` is placed by."""
+        return self.static(model).nif, self.fit(sex), self.on_head(model, sex)[1], self.caps(model)
+
+    def _place_key(self, model: str, sex: str) -> tuple:
+        """_placing() as work-cache inputs."""
+        static, fit, frame, caps = self._placing(model, sex)
+        return static, fit.digest, None if frame is None else frame.tobytes(), tuple(sorted(caps))
+
+    def worn_head(self, model: str, sex: str, slots: tuple, read: bool = True) -> 'bytes | None':
+        """headgear.worn() of `model`; `read` False: only kept (standing)."""
+        static, fit, frame, caps = self._placing(model, sex)
+        return standing('headgear_worn', headgear.__name__, (*self._place_key(model, sex), slots),
+                        lambda: headgear.worn(static, fit, slots, frame, caps), read)
+
+    def outfit(self, rec: dict) -> 'tuple | None':
+        """(FO4 slots of an accessory or None (neck_slots), {sex: FNV model}) of FNV outfit `rec` (upper body, or
+        accessories only; skinned); None when it is not one."""
+        flags, models = biped_flags(rec), worn_models(rec)
+        neck = neck_slots(flags)
+        if not (flags & UPPER_BODY or neck) or not models[SEXES[0]] or self.rigid(models[SEXES[0]]):
+            return None
+        return neck, models
+
+    def worn_body(self, static: bytes, fnv_path: Path, sex: str, first: bool, read: bool = True) -> 'bytes | None':
+        """outfit.worn() of converted `static` (of FNV `fnv_path`) on `sex`'s body; `read` False: only kept."""
+        if sex not in self.body_reads:
+            self.body_reads[sex] = outfit.body_reads(self.export_dir, sex)
+        return versioned(outfit.WORN_SITE, outfit.OUTFIT_VERSION,
+                         outfit.worn_key(static, fnv_path, sex, first, self.body_reads[sex]),
+                         lambda: outfit.worn(static, fnv_path, self.body_fit(sex), first), read)
+
+    def prepare(self, job: tuple) -> None:
+        """Have every mesh `job` (kind, *its parts) needs kept: ARMOR, WEAPON or FIST."""
+        {ARMOR: self._armor, WEAPON: self._weapon, FIST: self._fist}[job[0]](*job[1:])
+
+    def _weapon(self, model: str, pose: 'dict | None') -> None:
+        """Weapon `model`, converted in `pose`."""
+        files_of(self.path(model), self.export_dir, pose, False)
+
+    def _fist(self, worn: str, own: str, pose: dict) -> None:
+        """A fist's addon `worn` on the body and its rigid part `own` ('' without)."""
+        path = self.path(worn)
+        self.worn_body(files_of(path, self.export_dir, None, False).nif, path, SEXES[0], False, read=False)
+        if own:
+            self._weapon(own, pose)
+
+    def _armor(self, rec: dict) -> None:
+        """What armor `rec` wears, then what it lies on the ground as (none when it keeps its template's models)."""
+        head = self.headgear(rec)
+        body = None if head else self.outfit(rec)
+        for sex, model in (head[2] if head else {}).items():
+            self.worn_head(model, sex, head[0], read=False)
+        for sex, model in (body[1] if body else {}).items():
+            for first in (False, True):
+                self.worn_body(self.static(model).nif, self.path(model), sex, first, read=False)
+        if head or body or accessory_slots(biped_flags(rec)):
+            self._lying(rec)
+
+    def _lying(self, rec: dict) -> None:
+        """Armor `rec`'s world model, else the ground model of its worn mesh."""
+        world, worn = rec.get('Male.WorldModel.MODL'), rec.get('Male.BipedModel.MODL')
+        if world:
+            files_of(self.path(world), self.export_dir)
+        elif worn:
+            ground_files(self.export_dir, worn, read=False)

@@ -13,20 +13,23 @@ made for the NPC's colour.
 See: docs/fork/fo4_facegen_plan.md#own-heads
 """
 
+import hashlib
 import struct
 from functools import cache
 
 import numpy as np
 from scipy.spatial import Delaunay, cKDTree
 
-from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import FALLOUT4_DIR, game_archives
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.blocks import NONE, Reader, pack_tri_shape, read_tri_shape
 from fo4_import.nif.headgear import above_hair_line, segments, shape_arrays
+from fo4_import.pipeline.work_cache import standing
 
 #: Vanilla hair meshes, and names marking ones that are no head hair (FaceBones copies, hairlines, beards).
 HAIR_FOLDER = 'meshes\\actors\\character\\characterassets\\hair\\'
+#: The game archive those meshes are in: its size is what fallout4_hat_field() is kept by.
+HAIR_ARCHIVE = FALLOUT4_DIR / 'Data' / 'Fallout4 - Meshes.ba2'
 NOT_HAIR = ('facebones', 'hairline', 'beard')
 #: Slots of a hair's top (hidden under hats) and the rest; vanilla hair centres a converted triangle polls.
 HAIR_TOP, HAIR_REST, FIELD_NEIGHBOURS = 30, 31, 25
@@ -84,8 +87,10 @@ def in_top(field: tuple, centres: np.ndarray) -> np.ndarray:
 
 @cache
 def fallout4_hat_field() -> tuple:
-    """hat_field() of Fallout 4's own archives."""
-    return hat_field(Archives(FALLOUT4_DIR / 'Data'))
+    """(hat_field() of Fallout 4's own archives, kept between builds; its SHA-1)."""
+    field = standing('hat_field', __name__, (HAIR_ARCHIVE.stat().st_size,),
+                     lambda: hat_field.__wrapped__(game_archives()))
+    return field, hashlib.sha1(np.asarray(field[0].data).tobytes() + field[1].tobytes()).hexdigest()
 
 
 def sits_on_hair(points: np.ndarray, field: tuple) -> bool:

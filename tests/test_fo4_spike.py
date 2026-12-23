@@ -59,7 +59,6 @@ from fo4_import.spike import idles as ID
 from fo4_import.spike import packages as PK
 from fo4_import.spike import acquire as AQ
 from fo4_import.spike.greet_once import GreetOnce
-from tes5_import.base.tes5_reader import subrecords
 from fo4_import.spike import readiness as RD
 from fo4_import.spike import npcs as N
 from fo4_import.spike import placement as PL
@@ -259,7 +258,7 @@ def test_weapon_copy_takes_fnv_stats_and_resolves_template_strings():
     eq = E.Equipment.__new__(E.Equipment)
     eq.weapon_mods, eq.weight_speed = SimpleNamespace(wire=lambda fnv, subs: subs), WeightSpeed(None, {}, 'falloutnv')
     eq.builder, eq.fnv, eq.vanilla = builder, {}, {'BaseballBat': template}
-    eq.by_anim, eq.fired, eq.reach_scale, eq.enchantments = {}, {}, 1.0, {}
+    eq.by_anim, eq.fired, eq.reach_scale, eq.enchantments, eq.ahead = {}, {}, 1.0, {}, {'WEAP'}
     eq.guns = SimpleNamespace(default_only=lambda subs: None)
     eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
@@ -295,7 +294,7 @@ def test_melee_weapon_on_fnv_mesh_drops_template_model_and_mods():
     eq.weapon_mods, eq.weight_speed = SimpleNamespace(wire=lambda fnv, subs: subs), WeightSpeed(None, {}, 'falloutnv')
     eq.builder, eq.fnv, eq.vanilla, eq.strings = builder, {}, {'RollingPin': template}, {1: b'Rolling Pin'}
     eq.poses = {}
-    eq.by_anim, eq.fired, eq.reach_scale, eq.enchantments = {}, {}, 1.0, {}
+    eq.by_anim, eq.fired, eq.reach_scale, eq.enchantments, eq.ahead = {}, {}, 1.0, {}, {'WEAP'}
     eq.ammo_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire=lambda fnv, fid, subs: subs)
     eq.vats = SimpleNamespace(apply=lambda rec, dnam, template: template.get(b"CRDT", b""))

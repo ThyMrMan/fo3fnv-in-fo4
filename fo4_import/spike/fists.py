@@ -3,18 +3,19 @@
 See: docs/fork/fo4_spikes.md#spike-4-fists
 """
 
+import hashlib
 import struct
 from functools import cached_property
 from pathlib import Path
 
-from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR, source_walk
+from fo4_import.base.install import game_archives, source_walk
 from fo4_import.base.source_fault import SourceFault
 from fo4_import.nif import fist, ground_model, weapon
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.pipeline.mesh_cache import cached_files
+from fo4_import.pipeline.work_cache import standing
 from fo4_import.spike.statics import stage_files, write_files
 from tes5_import.base.tes5_reader import first_sub, subrecords, zstr
 
@@ -56,8 +57,7 @@ class Fists:
     @cached_property
     def frames(self) -> dict:
         """FO4's fist (fist.grip_frames)."""
-        archives = Archives(FALLOUT4_DIR / 'Data')
-        return fist.grip_frames(lambda path: archives.read(path.lower()))
+        return fist.grip_frames(lambda path: game_archives().read(path.lower()))
 
     @cached_property
     def turn(self):
@@ -68,6 +68,13 @@ class Fists:
     def template(self):
         """The collision object whose body settings a fist's takes."""
         return ground_model.body_template(self._path(str(ground_model.BODY_TEMPLATE)))
+
+    @cached_property
+    def hold(self) -> str:
+        """A SHA-1 of what a fist is posed by: `frames`, `turn` and `template`'s file."""
+        body = self._path(str(ground_model.BODY_TEMPLATE)).read_bytes()
+        placed = b''.join(name.encode() + frame.tobytes() for name, frame in sorted(self.frames.items()))
+        return hashlib.sha1(placed + self.turn.tobytes() + body).hexdigest()
 
     @cached_property
     def pose(self) -> dict:
@@ -95,7 +102,9 @@ class Fists:
         path = self._path(worn)
         files = cached_files(path, self.export_dir, None, False)
         part = cached_files(self._path(own), self.export_dir, self.pose, False) if own else None
-        made = fist.fist(self.worn(files.nif, path), part and part.nif, self.frames, self.turn, self.template)
+        worn_nif, part_nif = self.worn(files.nif, path), part and part.nif
+        made = standing('fist_mesh', fist.__name__, (worn_nif, part_nif, self.hold),
+                        lambda: fist.fist(worn_nif, part_nif, self.frames, self.turn, self.template))
         if made is None:
             return None
         if part:

@@ -56,7 +56,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import game_archives
 from fo4_import.face.bake import surface
 from fo4_import.face.hair import SHAPES
 from fo4_import.nif import file as nif_file
@@ -423,7 +423,7 @@ def body_fit(export_dir: Path, sex: str, archives: Archives = None, body_nif: by
     CBBE's: its shape, UVs and edges).
     See: docs/fork/fo4_bodies_cbbe.md#bare-skin
     """
-    archives = archives or Archives(FALLOUT4_DIR / 'Data')
+    archives = archives or game_archives()
     body = nif_file.read(body_nif or archives.read(FO4_BODIES[sex]))
     raw = next(b for kind, b in body.blocks if kind == 'BSSubIndexTriShape')
     shape = read_tri_shape(Reader(raw))

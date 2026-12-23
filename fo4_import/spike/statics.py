@@ -29,8 +29,8 @@ from asset_convert.texture import spec_mask
 from fo4_import.nif.convert_static import (PREFIX, fo4_texture, retextured, smoothness, spec_channel, spec_glossiness,
                                            spec_map_path, texture_source)
 from fo4_import.pipeline.elric_cache import finish, write_mesh, write_new
-from fo4_import.pipeline.mesh_cache import cached_convert, cached_files, mesh_files
-from fo4_import.pipeline.work_cache import glow_map, spec_map
+from fo4_import.pipeline.mesh_cache import MeshFiles, cached_convert, cached_files, files_of, mesh_files, written
+from fo4_import.pipeline.work_cache import glow_map, spec_map, standing
 from fo4_import.nif.terminal import placed_bounds, with_screen
 from fo4_import.nif.tree import tree_mesh
 from fo4_import.spike import records as R
@@ -71,16 +71,31 @@ def prop_assets(export_dir: Path, model: str, data_dir: Path, pose: dict, bone: 
 
 
 def ground_assets(export_dir: Path, model: str, data_dir: Path) -> 'tuple | None':
-    """(model path, OBND) of FNV worn armor `model` made a ground model (nif.ground_model), as `<name>_ground.nif`;
-    None when nothing of it is left."""
+    """(model path, OBND) of ground_files() of FNV worn armor `model`, as `<name>_ground.nif`; None without."""
     rel = model.replace('/', '\\').lower()
-    path = export_file(export_dir, 'meshes', rel)
-    files = cached_files(path, export_dir, None, False)
-    template = ground_model.body_template(export_file(export_dir, 'meshes', str(ground_model.BODY_TEMPLATE)))
-    made = ground_model.ground(files.nif, ground_model.not_worn(path), template)
-    if made is None:
+    files = ground_files(export_dir, model)
+    if files is None:
         return None
-    return write_files(export_dir, files._replace(nif=made[0], bounds=made[1]), rel[:-4] + '_ground.nif', data_dir)
+    written(export_file(export_dir, 'meshes', rel), files)
+    return write_files(export_dir, files, rel[:-4] + '_ground.nif', data_dir)
+
+
+def ground_files(export_dir: Path, model: str, read: bool = True) -> 'MeshFiles | None':
+    """FNV worn armor `model` converted and made a ground model (nif.ground_model), kept in the work cache; None when
+    nothing of it is left, or for `read` False (only kept)."""
+    path = export_file(export_dir, 'meshes', model.replace('/', '\\').lower())
+    files = files_of(path, export_dir, None, False)
+    body = export_file(export_dir, 'meshes', str(ground_model.BODY_TEMPLATE))
+    made = standing('ground_model', ground_model.__name__, (files.nif, path.read_bytes(), body.read_bytes()),
+                    lambda: ground_model.ground(files.nif, ground_model.not_worn(path), ground_model.body_template(body)),
+                    read)
+    return None if made is None else files._replace(nif=made[0], bounds=made[1])
+
+
+def write_static(export_dir: Path, model: str, files: MeshFiles, data_dir: Path) -> str:
+    """write_assets()' path of FNV `model`, converted already as `files`."""
+    rel = model.replace('/', '\\').lower()
+    return write_files(export_dir, written(export_file(export_dir, 'meshes', rel), files), rel, data_dir)[0]
 
 
 def terminal_assets(export_dir: Path, model: str, data_dir: Path) -> 'tuple | None':
@@ -210,7 +225,7 @@ def _swapped_spec(export_dir: Path, data_dir: Path, mat: dict, normal: str) -> N
     """Point `mat`'s specular map at one made from FNV `normal`'s alpha, at the glossiness of its own."""
     source = export_file(export_dir, normal.replace('\\', '/'))
     mat.update(specular_mult=1.0, smoothness=1.0)
-    if not mat['specular'] or not spec_mask.has_mask(source.read_bytes()):
+    if not mat['specular'] or not _masked(source):
         mat['specular'], mat['textures']['smooth_spec'] = False, ''
         mat['env_mapping'], mat['textures']['envmap'] = False, ''
         return
@@ -218,6 +233,12 @@ def _swapped_spec(export_dir: Path, data_dir: Path, mat: dict, normal: str) -> N
     path = spec_map_path(normal, glossiness)
     stage_spec(data_dir, path, source)
     mat['textures']['smooth_spec'] = path.replace('\\', '/')
+
+
+@functools.cache
+def _masked(source: Path) -> bool:
+    """Whether FNV normal map `source` has a specular mask in its alpha."""
+    return spec_mask.has_mask(source.read_bytes())
 
 
 def _material_file(data_dir: Path, material: str) -> Path:

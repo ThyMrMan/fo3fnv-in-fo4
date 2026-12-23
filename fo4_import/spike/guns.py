@@ -34,18 +34,16 @@ from dataclasses import replace
 import numpy as np
 
 from asset_convert.havok.gun_vocabulary_falloutnv import FNV_BACKPACK
-from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import game_archives
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.source_fault import SourceFault, count, without_fault
 from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.havok.gun_clip_pool import warm
 from fo4_import.havok.gun_clips import GunClips, kept_clip
-from fo4_import.nif import file as nif_file
 from fo4_import.nif import gun
 from fo4_import.pipeline.elric_cache import write_new
-from fo4_import.pipeline.mesh_cache import cached_convert
+from fo4_import.pipeline.mesh_cache import files_of
 from fo4_import.spike.gun_choice import (GUN_TYPES, INCLUDE_SIZE, OBTS_DEFAULT, PROPERTY_SIZE, Choice, GunChoices,
                                          built_in_scope, includes, includes_at, properties, traded, weapon_model)
 from fo4_import.spike.records import pack_kywd, pack_u32
@@ -111,7 +109,7 @@ class Guns:
 
     def __init__(self, builder, strings: dict):
         """Index Fallout4.esm's mods and guns; `strings` resolves their localized names."""
-        self.builder, self.strings, self.archives, self.receivers = builder, strings, None, {}
+        self.builder, self.strings, self.receivers = builder, strings, {}
         self.mods = {rec.form_id: list(subrecords(rec.body)) for rec, _ in walk(builder.fo4, b'OMOD')}
         self.choices = GunChoices(builder.fo4, self.mods, builder.keywords, self._receiver_layout)
         self.edids = {dict(subs).get(b'EDID', b'').rstrip(b'\0').decode('cp1252'): fid for fid, subs in self.mods.items()}
@@ -133,9 +131,7 @@ class Guns:
 
     def _read(self, model: str) -> bytes:
         """A vanilla mesh from the game's archives."""
-        if self.archives is None:
-            self.archives = Archives(FALLOUT4_DIR / 'Data')
-        return self.archives.read('meshes\\' + model.lower())
+        return game_archives().read('meshes\\' + model.lower())
 
     def _receiver_layout(self, model: str) -> dict:
         """A vanilla receiver mesh's layout (nif.gun.receiver_layout), read once."""
@@ -152,11 +148,11 @@ class Guns:
         if held is not None and held[0] == rec:
             return self._guessed(*held[1:])
         fnv_path = _fnv_path(self.builder.export_dir, rec)
-        converted = without_fault(cached_convert, fnv_path, self.builder.export_dir, None, False)
-        if converted is None:
+        files = without_fault(files_of, fnv_path, self.builder.export_dir, None, False)
+        if files is None:
             self.builder.counts['guns not on their FNV mesh (a source fault)'] += 1
             return None
-        return self._choice(rec, only, mods, fnv_path, converted)
+        return self._choice(rec, only, mods, fnv_path, files.nif)
 
     def _guessed(self, chosen, made: tuple) -> 'tuple | None':
         """choose()'s answer from _warm_clips' `chosen` (its SourceFault counted now), with `made` (built(), and
@@ -169,10 +165,9 @@ class Guns:
             self.taken[id(chosen[2])] = (chosen[2], chosen[0], *made)
         return chosen
 
-    def _choice(self, rec: dict, only: 'str | None', mods: tuple, fnv_path, converted) -> 'tuple | None':
-        """choose() of FNV gun `rec` whose mesh at `fnv_path` converted as `converted`."""
+    def _choice(self, rec: dict, only: 'str | None', mods: tuple, fnv_path, static: bytes) -> 'tuple | None':
+        """choose() of FNV gun `rec` whose mesh at `fnv_path` converted as NIF `static`."""
         model = rec['Model.MODL']
-        static = nif_file.write(converted.nif)
         if int(rec.get('DNAM.Flags1', 0)) & FNV_BACKPACK:
             static = gun.without(static, gun.BACKPACK)
         nodes = gun.fnv_nodes(fnv_path)
@@ -255,7 +250,7 @@ class Guns:
         return (rec, self.choices.clip_keywords(subs, combo), fnv_path, gun.receiver_bones(receiver), mesh[1],
                 (gun.kept_pieces(mesh[0]), gun.kept_pieces(receiver)))
 
-    def _predicted(self) -> list:
+    def predicted(self) -> list:
         """[(FNV FormID, WEAP record, FO4 EditorID or None, mods)] of the plugin's own guns not built yet that a build
         puts on their FNV mesh: a gun type with a model whose table entry, if any, says `fnv`. A guess: one it
         misses converts in its turn; one it adds costs its guess and pool time only."""
@@ -268,13 +263,13 @@ class Guns:
         return out
 
     def _warm_clips(self) -> int:
-        """Make the clips of every _predicted gun not kept yet in worker processes (gun_clip_pool), each gun chosen
+        """Make the clips of every predicted() gun not kept yet in worker processes (gun_clip_pool), each gun chosen
         and built as templates() will, quietly: no count, fault or FormID, each kept in `guesses` for choose(); how
         many were made.
         See: docs/fork/fo4_build_speed.md#keys
         """
         jobs = []
-        for _, rec, only, mods in self._predicted():
+        for _, rec, only, mods in self.predicted():
             guess = self._guess(rec, only, mods)
             if guess is not None:
                 self.guesses[(rec.get('FormID'), only, tuple(mods))] = (rec, *guess)
@@ -288,11 +283,11 @@ class Guns:
         None when choosing faults past the mesh."""
         fnv_path = _fnv_path(self.builder.export_dir, rec)
         try:
-            converted = cached_convert(fnv_path, self.builder.export_dir, None, False)
+            files = files_of(fnv_path, self.builder.export_dir, None, False)
         except SourceFault as fault:
             return fault, None
         try:
-            chosen = self._choice(rec, only, mods, fnv_path, converted)
+            chosen = self._choice(rec, only, mods, fnv_path, files.nif)
         except SourceFault:
             return None
         if chosen is None:
