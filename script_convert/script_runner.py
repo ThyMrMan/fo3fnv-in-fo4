@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from fo4_import.base.source import GAME_PLUGINS, asset_dirs, plugin_name, source_data
+from script_convert import mcm_extender
 from script_convert.constants import safe_property_name
 from script_convert.target import is_fallout4
 
@@ -100,9 +101,14 @@ def _read_lines(path: Path) -> list:
     return [line for line in path.read_text(encoding='cp1252', errors='replace').splitlines() if line.strip()]
 
 
-def synthesize(edid: str, gr_files: list, ln_files: list) -> str:
-    """TES4 Quest script source (`begin MenuMode 4`) running `gr_files` on restart and `ln_files` on load/new game."""
-    lines = [f'scn {edid}', 'begin MenuMode 4']
+def synthesize(edid: str, gr_files: list, ln_files: list, mcm_configs: 'list | None' = None) -> str:
+    """TES4 Quest script source (`begin MenuMode 4`) running `gr_files` on restart, `ln_files` on load/new game,
+    and FO4 MCM live-sync handlers for `mcm_configs`."""
+    mcm = mcm_configs or []
+    lines = [f'scn {edid}']
+    if mcm:
+        lines.append('short TES4_McmDirty')
+    lines.append('begin MenuMode 4')
     if gr_files:
         lines.append('  if (GetGameRestarted)')
         for path in gr_files:
@@ -115,6 +121,8 @@ def synthesize(edid: str, gr_files: list, ln_files: list) -> str:
             lines.append(f'    ; ScriptRunner {path.name}')
             lines += [f'    {ln}' for ln in _read_lines(path)]
         lines.append('  endif')
+    if mcm:
+        lines += mcm_extender.sync_tes4_lines(mcm)
     lines.append('end')
     return '\n'.join(lines) + '\n'
 
@@ -135,15 +143,17 @@ def attach(export_dir: str, ctx: dict) -> bool:
         return False
     if is_vanilla_plugin(plugin):
         return False
+    dirs = mod_dirs(export_dir)
     own_scpts = {r['EditorID'].lower() for r in ctx['scpt_work'] if r.get('EditorID')}
-    gr, ln = find_scripts(mod_dirs(export_dir))
+    gr, ln = find_scripts(dirs)
     gr = [p for p in gr if _belongs(p, own_scpts)]
     ln = [p for p in ln if _belongs(p, own_scpts)]
-    if not (gr or ln):
+    mcm = mcm_extender.find_configs(dirs, plugin)
+    if not (gr or ln or mcm):
         return False
     edid = script_edid(plugin)
     xref = ctx['initargs'][0]
     xref.script_formid_to_type[RUNNER_FORMID] = 1
-    ctx['scpt_work'].append({'FormID': RUNNER_FORMID, 'EditorID': edid, 'SCTX': synthesize(edid, gr, ln)})
+    ctx['scpt_work'].append({'FormID': RUNNER_FORMID, 'EditorID': edid, 'SCTX': synthesize(edid, gr, ln, mcm)})
     ctx['stats']['scpt_total'] += 1
     return True

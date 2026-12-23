@@ -1,0 +1,9 @@
+{
+  "game": "fo3",
+  "base_plugin": "Fallout3.esm",
+  "profile": "FO3_Mods",
+  "base_profile": "FO3",
+  "hotfix_mod": "F3NV - Fallout 3 Hotfix",
+  "story_dir": "tests/story/zz_mods_fo3",
+  "mods": []
+}

@@ -329,6 +329,11 @@ void RegisterExtenderTraits(VirtualMachine *vm);
 // Register F3NV_Extender's INI section, directory, JSON and custom event natives (extender_io.cpp).
 void RegisterExtenderIO(VirtualMachine *vm);
 
+// Shared INI helpers (extender_io.cpp): Data\MCM\Settings\<file> overlays Data\Config\<file>.
+bool ReadIniMerged(const char *setting, const char *file, const char *plugin, std::string &out);
+bool ParseIniFloat(const std::string &raw, float &out);
+bool WriteIniSynced(const char *setting, const char *value, const char *file, const char *plugin);
+
 // ---- JIP LN AuxiliaryVariable and RefMap storage (auxvar.cpp; docs/fork/research/nvse_port.md#aux-storage) ----
 
 // Register F4SE co-save callbacks (JPAV, JPRM) and form-delete cleanup for persistent AuxVars and RefMaps.

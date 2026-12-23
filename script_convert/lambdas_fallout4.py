@@ -326,14 +326,30 @@ def _custom_event_handler(ctx, call, register: bool):
     return f'F3NV_Extender.{api}({ev_expr}, {_host_obj(ctx)}, {script}, {papyrus_quoted(fn_name)})'
 
 
+def _external_event_handler(ctx, call):
+    """`SetEventHandler "OnMCMSettingChange|<mod>" <handler>`: FO4 F4SE RegisterForExternalEvent."""
+    ev_raw = call.source(0, '').strip().strip('"')
+    hname = call.source(1, '').strip()
+    if not (_hosted(ctx) and len(call) == 2 and ev_raw and hname):
+        return ctx.note(call.written())
+    handled = _handler(ctx, hname, ('asModName', 'asId'))
+    if handled is None:
+        return ctx.note(call.written())
+    fn_name = f'TES4Ext_{safe_property_name(ev_raw)}'
+    ctx.sc.hoisted_funcs[fn_name] = ('String asModName, String asId', [f'  {handled}'])
+    return f'{_host_prefix(ctx)}RegisterForExternalEvent({papyrus_quoted(ev_raw)}, {papyrus_quoted(fn_name)})'
+
+
 def set_event_handler(ctx, call):
     """`SetEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: registers for its remote event
-    (EVENTS), NewGame, OnCellEnter/Exit, or a mod-defined custom event via F3NV_Extender."""
+    (EVENTS), NewGame, OnCellEnter/Exit, FO4 MCM external events, or a mod-defined custom event via F3NV_Extender."""
     ev_name = call.source(0, '').strip('"').lower()
     if ev_name == 'newgame':
         return _new_game_handler(ctx, call)
     if ev_name in ('oncellenter', 'oncellexit'):
         return _cell_event_handler(ctx, call, ev_name == 'oncellenter')
+    if ev_name.startswith('onmcmsettingchange|'):
+        return _external_event_handler(ctx, call)
     event = EVENTS.get(ev_name)
     if event is None:
         return _custom_event_handler(ctx, call, True)

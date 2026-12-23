@@ -16,7 +16,9 @@ stack holds none of ours (vanilla and DLC scripts) are ignored.
 See: docs/fork/fo4_test_layers_plan.md#l1
 """
 import dataclasses
+import functools
 import re
+import shlex
 import time
 from collections import Counter
 from pathlib import Path
@@ -24,10 +26,15 @@ from pathlib import Path
 from tools.live import fo4_test_instance as T
 from tools.live.fo4_story_moves import CaseFailed
 from tools.live.game_bridge import BridgeError
+from tools.validate.fo4_mod_audit import attached_vmad, ba2_scripts
 from tools.validate.preflight.log_triage import classify, strip_stamp
 
 #: Script name prefixes of the converted scripts: both games' generated ones, the shared helpers and the polyfill.
 CONVERTED = ('FALLOUTNV_', 'FALLOUT3_', 'F3NV_', 'TES4Polyfill', 'TES4_')
+#: Shorthand `@extender` expansion in `errors`: extender, hardcore and polyfill scripts.
+EXTENDER_SCRIPTS = ('F3NV_Extender', 'F3NV_Hardcore', 'TES4Polyfill')
+#: Token prefix expanding to every `.pex` packed in a plugin's Main BA2 plus every script attached in its VMADs.
+PLUGIN_TOKEN = '@plugin:'
 #: Seconds `errors` waits by default for the log to catch up before it reads.
 SETTLE_SECONDS = 1.0
 #: Seconds a `load` has to finish; at the main menu New Vegas first takes 130 s to load its data.
@@ -44,8 +51,8 @@ GATES = ('talk', 'choose', 'steer')
 SKIPPED = ('look', 'talk', 'choose', 'steer')
 #: Seconds a broken talk's `heard` looks for a wanted line already said on its own (a greeting line).
 BROKEN_HEAR_SECONDS = 5
-#: A stack frame: `[owner].Script.Function() - "file" Line N`, giving the script.
-FRAME = re.compile(r'\]\.(\w+)\.\w+\(\)')
+#: A stack frame: `[owner].Script.Function()` or `<unknown self>.Script.Function()`, giving the script.
+FRAME = re.compile(r'(?:\]|<unknown self>)\.(\w+)\.\w+\(\)')
 #: A GameMode timer's last tick after the player left its cell, harmless: the error, then its stack's two frames.
 LATE_TICK = re.compile(r'error: Unable to call IsAttached - no native object bound.*\n'
                        r'stack:\n\t\[<nullptr form> .*\.Cell\.IsAttached\(\).*\n\t.*\.SafeGameModeGate\(\)', re.I)
@@ -138,14 +145,48 @@ def sweep_of(game) -> Sweep:
 #  Steps
 # ---------------------------------------------------------------------------
 
+@functools.cache
+def plugin_scripts(data: Path, plugin_name: str) -> tuple:
+    """Sorted script names belonging to `plugin_name` in `data`: its Main BA2 `.pex` stems plus VMAD script names."""
+    plugin = Path(data) / plugin_name
+    scripts = set(ba2_scripts(Path(data), plugin.stem))
+    if plugin.is_file():
+        scripts |= {script.lower() for _sig, _edid, script, _objs, _vals in attached_vmad(plugin)}
+    return tuple(sorted(scripts))
+
+
+def expand_prefixes(game, words: list) -> tuple:
+    """Expand `@plugin:<Plugin.esp>` and `@extender` tokens in `errors` words into Papyrus script prefixes."""
+    if not words:
+        return CONVERTED
+    out = []
+    data = getattr(getattr(game, 'refs', None), 'data', None)
+    for word in words:
+        if word.lower() == '@extender':
+            out.extend(EXTENDER_SCRIPTS)
+        elif word.lower().startswith(PLUGIN_TOKEN):
+            name = word[len(PLUGIN_TOKEN):].strip()
+            if not data:
+                raise CaseFailed(f'cannot resolve {word}: game has no Data folder')
+            names = plugin_scripts(Path(data), name)
+            if not names:
+                raise CaseFailed(f'no scripts found for {name} in {data}')
+            out.extend(names)
+        else:
+            out.append(word)
+    return tuple(out)
+
+
 def errors(game, rest: str) -> None:
     """Fails listing, by cause, the errors converted scripts raised since the last `errors` or `load`, read after
-    `[seconds]` (default SETTLE_SECONDS); further words are script prefixes replacing CONVERTED."""
-    words = rest.split()
+    `[seconds]` (default SETTLE_SECONDS); further words are script prefixes (`@plugin:<Mod.esp>`, `@extender`, or
+    prefix names) replacing CONVERTED."""
+    words = shlex.split(rest)
     settle = float(words.pop(0)) if words and words[0].replace('.', '', 1).isdigit() else SETTLE_SECONDS
+    prefixes = expand_prefixes(game, words)
     time.sleep(settle)
     state = sweep_of(game)
-    found = {key: n for key, n in state.errors.causes(tuple(words) or CONVERTED).items() if key not in state.background}
+    found = {key: n for key, n in state.errors.causes(prefixes).items() if key not in state.background}
     if found:
         raise CaseFailed('%d Papyrus error(s): %s' % (sum(found.values()),
                                                      '; '.join('%dx %s' % (n, key) for key, n in found.items())))

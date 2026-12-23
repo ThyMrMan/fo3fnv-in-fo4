@@ -14,7 +14,7 @@ check until 10 GetQuestRunning FNV_F3NVScriptRunner_YUPDate == 1 | issue 231 YUP
 check until 10 GetQuestRunning FNV_TES4Host_YUPDateMasterSCRIPT == 1 | issue 231 YUPDate TES4Host_YUPDateMasterSCRIPT quest is running
 # 2. YUPDateMasterSCRIPT ran on load and granted YUPThumpThumpFIX perk from YUP master.
 check until 15 player.HasPerk {YUP - Base Game + All DLC.esm:060066AF} == 1 | issue 231 YUPDateMasterSCRIPT added YUPThumpThumpFIX perk to player
-check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_YUPDate FALLOUTNV_YUPDateMasterSCRIPT FALLOUTNV_YUPDateMCMUpdateUDF FALLOUTNV_YUPDateQuestSCRIPT | issue 231 zero extender or YUPDate script errors on initial load
+check errors 5 @plugin:YUPDate.esm @extender | issue 231 zero extender or YUPDate script errors on initial load
 # 3. Save/reload round-trip verifies persistence and zero errors on reload.
 settle 5
 run save f3nvtest_vnv_yupdate_rt
@@ -25,5 +25,5 @@ ready 120
 check expect GetQuestRunning FNV_F3NVScriptRunner_YUPDate == 1 | issue 231 YUPDate ScriptRunner stays running after save/reload
 check expect GetQuestRunning FNV_TES4Host_YUPDateMasterSCRIPT == 1 | issue 231 YUPDate TES4Host_YUPDateMasterSCRIPT stays running after save/reload
 check expect player.HasPerk {YUP - Base Game + All DLC.esm:060066AF} == 1 | issue 231 YUPThumpThumpFIX perk persists after save/reload
-check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_YUPDate FALLOUTNV_YUPDateMasterSCRIPT FALLOUTNV_YUPDateMCMUpdateUDF FALLOUTNV_YUPDateQuestSCRIPT | issue 231 zero extender or YUPDate script errors after save/reload
+check errors 5 @plugin:YUPDate.esm @extender | issue 231 zero extender or YUPDate script errors after save/reload
 end

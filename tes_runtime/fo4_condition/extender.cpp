@@ -79,35 +79,6 @@ bool SafeRelative(const char *raw, fs::path &out) {
     return true;
 }
 
-// JIP LN GetINIPath (ln_fn_utility.h): Data\Config\<file or plugin> with its extension forced to .ini.
-bool IniPath(const char *file, const char *plugin, fs::path &out) {
-    const char *src = (file && *file) ? file : plugin;
-    fs::path rel;
-    if (!SafeRelative(src, rel)) return false;
-    std::string s = rel.string();
-    size_t slash = s.find_last_of('\\');
-    size_t dot = s.find_last_of('.');
-    if (dot != std::string::npos && (slash == std::string::npos || dot > slash))
-        s.replace(dot, std::string::npos, ".ini");
-    else
-        s += ".ini";
-    fs::path data = GameData();
-    if (data.empty()) return false;
-    out = data / "Config" / s;
-    return true;
-}
-
-// JIP LN GetValueDelim (ln_fn_utility.h): split "Section:Key" on ':', '/' or '\'.
-bool SplitSetting(const char *setting, std::string &section, std::string &key) {
-    if (!setting || !*setting) return false;
-    std::string s(setting);
-    size_t pos = s.find_first_of(":/\\");
-    if (pos == std::string::npos || pos == 0 || pos + 1 >= s.size()) return false;
-    section = s.substr(0, pos);
-    key = s.substr(pos + 1);
-    return true;
-}
-
 // xNVSE GetGameRestarted (Commands_Game.cpp): true once per process launch for each calling script.
 bool GameRestarted(StaticFunctionTag *, BSFixedString script) {
     std::string key = Lower(script.c_str());
@@ -143,49 +114,31 @@ bool FileExists(StaticFunctionTag *, BSFixedString path, bool directory) {
     return directory ? isDir : !isDir;
 }
 
-// JIP LN GetINIFloat (ln_fn_utility.h): read a number from Data\Config\<file or plugin>.ini; 0 when absent.
+// JIP LN GetINIFloat (ln_fn_utility.h): read a number from MCM overlay or Data\Config\<file>.ini; 0 when absent.
 float GetINIFloat(StaticFunctionTag *, BSFixedString setting, BSFixedString file, BSFixedString plugin) {
-    fs::path path;
-    std::string section, key;
-    if (!IniPath(file.c_str(), plugin.c_str(), path) || !SplitSetting(setting.c_str(), section, key)) return 0.0f;
-    char buf[64] = {};
-    DWORD n = GetPrivateProfileStringA(section.c_str(), key.c_str(), "", buf, sizeof(buf), path.string().c_str());
-    return n && buf[0] ? static_cast<float>(std::strtod(buf, nullptr)) : 0.0f;
+    std::string raw;
+    float v = 0.0f;
+    return ReadIniMerged(setting.c_str(), file.c_str(), plugin.c_str(), raw) && ParseIniFloat(raw, v) ? v : 0.0f;
 }
 
-// JIP LN GetINIString (ln_fn_utility.h): read a string from Data\Config\<file or plugin>.ini; "" when absent.
+// JIP LN GetINIString (ln_fn_utility.h): read a string from MCM overlay or Data\Config\<file>.ini; "" when absent.
 BSFixedString GetINIString(StaticFunctionTag *, BSFixedString setting, BSFixedString file, BSFixedString plugin) {
-    fs::path path;
-    std::string section, key;
-    if (!IniPath(file.c_str(), plugin.c_str(), path) || !SplitSetting(setting.c_str(), section, key))
-        return BSFixedString("");
-    char buf[4096] = {};
-    GetPrivateProfileStringA(section.c_str(), key.c_str(), "", buf, sizeof(buf), path.string().c_str());
-    return BSFixedString(buf);
+    std::string raw;
+    return ReadIniMerged(setting.c_str(), file.c_str(), plugin.c_str(), raw) ? BSFixedString(raw.c_str())
+                                                                              : BSFixedString("");
 }
 
-// JIP LN SetINIFloat (ln_fn_utility.h): write a number into Data\Config\<file or plugin>.ini, creating directories.
+// JIP LN SetINIFloat (ln_fn_utility.h): write a number into Data\Config\<file>.ini (syncing MCM overlay if set).
 bool SetINIFloat(StaticFunctionTag *, BSFixedString setting, float value, BSFixedString file, BSFixedString plugin) {
-    fs::path path;
-    std::string section, key;
-    if (!IniPath(file.c_str(), plugin.c_str(), path) || !SplitSetting(setting.c_str(), section, key)) return false;
-    std::error_code ec;
-    fs::create_directories(path.parent_path(), ec);
     char buf[64];
     std::snprintf(buf, sizeof(buf), "%.6g", static_cast<double>(value));
-    return WritePrivateProfileStringA(section.c_str(), key.c_str(), buf, path.string().c_str()) != 0;
+    return WriteIniSynced(setting.c_str(), buf, file.c_str(), plugin.c_str());
 }
 
-// JIP LN SetINIString (ln_fn_utility.h): write a string into Data\Config\<file or plugin>.ini, creating directories.
+// JIP LN SetINIString (ln_fn_utility.h): write a string into Data\Config\<file>.ini (syncing MCM overlay if set).
 bool SetINIString(StaticFunctionTag *, BSFixedString setting, BSFixedString value, BSFixedString file,
                   BSFixedString plugin) {
-    fs::path path;
-    std::string section, key;
-    if (!IniPath(file.c_str(), plugin.c_str(), path) || !SplitSetting(setting.c_str(), section, key)) return false;
-    std::error_code ec;
-    fs::create_directories(path.parent_path(), ec);
-    const char *text = value.c_str() ? value.c_str() : "";
-    return WritePrivateProfileStringA(section.c_str(), key.c_str(), text, path.string().c_str()) != 0;
+    return WriteIniSynced(setting.c_str(), value.c_str(), file.c_str(), plugin.c_str());
 }
 
 // Parse a hex FormID string ("0055BB", "0x0055BB", "010055BB") into its 24-bit local ID; 0 when invalid.
@@ -325,26 +278,16 @@ float PluginVersion(StaticFunctionTag *, BSFixedString plugin) {
 // JIP LN GetINIFloatOrDefault(_Cached): returns `fallback` when the INI file, section or key is absent.
 float GetINIFloatOrDefault(StaticFunctionTag *, BSFixedString setting, BSFixedString file, BSFixedString plugin,
                            float fallback) {
-    fs::path path;
-    std::string section, key;
-    if (!IniPath(file.c_str(), plugin.c_str(), path) || !SplitSetting(setting.c_str(), section, key)) return fallback;
-    char buf[64] = {};
-    GetPrivateProfileStringA(section.c_str(), key.c_str(), INI_MISSING, buf, sizeof(buf), path.string().c_str());
-    if (std::strcmp(buf, INI_MISSING) == 0 || !buf[0]) return fallback;
-    char *end = nullptr;
-    double v = std::strtod(buf, &end);
-    return end != buf ? static_cast<float>(v) : fallback;
+    std::string raw;
+    float v = 0.0f;
+    return ReadIniMerged(setting.c_str(), file.c_str(), plugin.c_str(), raw) && ParseIniFloat(raw, v) ? v : fallback;
 }
 
 // JIP LN GetINIStringOrDefault(_Cached): returns `fallback` when the INI file, section or key is absent.
 BSFixedString GetINIStringOrDefault(StaticFunctionTag *, BSFixedString setting, BSFixedString file,
                                     BSFixedString plugin, BSFixedString fallback) {
-    fs::path path;
-    std::string section, key;
-    if (!IniPath(file.c_str(), plugin.c_str(), path) || !SplitSetting(setting.c_str(), section, key)) return fallback;
-    char buf[1024] = {};
-    GetPrivateProfileStringA(section.c_str(), key.c_str(), INI_MISSING, buf, sizeof(buf), path.string().c_str());
-    return std::strcmp(buf, INI_MISSING) == 0 ? fallback : BSFixedString(buf);
+    std::string raw;
+    return ReadIniMerged(setting.c_str(), file.c_str(), plugin.c_str(), raw) ? BSFixedString(raw.c_str()) : fallback;
 }
 
 // ---- JIP LN leveled list, base container and faction reaction natives (zero exe offsets) ----

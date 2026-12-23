@@ -13,6 +13,7 @@ from pathlib import Path
 from fo4_import.base.source import plugin_name, plugin_stem
 from fo4_import.base.support_records import pack_script_quest
 from fo4_import.base.vmad import quest_fragments
+from fo4_import.spike import mcm_bridge
 from fo4_import.spike.script import prefix
 from script_convert.constants import papyrus_script_name
 from script_convert.script_runner import is_vanilla_plugin, mod_dirs, script_edid
@@ -55,15 +56,17 @@ def copy_inis(export_dir: Path, data_dir: Path) -> int:
 
 
 def write(builder, data_dir: Path) -> int:
-    """Write the mod's ScriptRunner start-game QUST when its converted script exists, and copy mod INIs; 1 or 0."""
+    """Write the mod's ScriptRunner start-game QUST when its converted script exists, copy mod INIs, and generate
+    FO4 MCM config files from any FNV MCM Extender JSONs; 1 or 0."""
     builder.counts['mod Config INI files installed'] = copy_inis(builder.export_dir, data_dir)
-    if not builder.scripts.dir:
-        return 0
     try:
         plugin = plugin_name(builder.export_dir)
     except SystemExit:
         return 0
     if is_vanilla_plugin(plugin):
+        return 0
+    builder.counts['mod MCM config files installed'] = mcm_bridge.install(builder.export_dir, data_dir, plugin, builder)
+    if not builder.scripts.dir:
         return 0
     edid = script_edid(plugin)
     script_name = papyrus_script_name(edid, prefix())

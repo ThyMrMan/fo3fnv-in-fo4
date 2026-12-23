@@ -29,8 +29,8 @@ _MISSING_CLASS = re.compile(r'Cannot open store for class "(\w+)"')
 #: `Property P on script S ... cannot be initialized because the script no longer contains that property`.
 _STALE = re.compile(r'Property (\w+) on script (\w+) .*cannot be initialized')
 
-#: A stack frame: `[owner (ID)].Script.Function() - "file" Line N`.
-_FRAME = re.compile(r'\]\.(\w+)\.(\w+)\(\)')
+#: A stack frame: `[owner (ID)].Script.Function()` or `<unknown self>.Script.Function()`, giving script and function.
+_FRAME = re.compile(r'(?:\]|<unknown self>)\.(\w+)\.(\w+)\(\)')
 
 #: An identifier in a runtime error message (an underscore, a digit, or an inner capital), masked to group causes.
 _NAME = re.compile(r'\b\w*(?:[_\d]|[a-z][A-Z])\w*\b')

@@ -95,32 +95,69 @@ bool SplitSetting(const char *setting, std::string &section, std::string &key) {
     return true;
 }
 
+bool McmIniPath(const fs::path &configPath, fs::path &out) {
+    fs::path data = GameData();
+    if (data.empty() || !configPath.has_filename()) return false;
+    out = data / "MCM" / "Settings" / configPath.filename();
+    return true;
+}
+
+bool ReadOneIni(const fs::path &path, const std::string &section, const std::string &key, std::string &out) {
+    if (path.empty() || GetFileAttributesA(path.string().c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+    char buf[4096] = {};
+    GetPrivateProfileStringA(section.c_str(), key.c_str(), INI_MISSING, buf, sizeof(buf), path.string().c_str());
+    if (std::strcmp(buf, INI_MISSING) == 0) return false;
+    out.assign(buf);
+    return true;
+}
+
 // ---- INI section & key natives ----
 
 VMArray<BSFixedString> GetINISectionNames(StaticFunctionTag *, BSFixedString file, BSFixedString plugin) {
     VMArray<BSFixedString> out;
-    fs::path path;
+    fs::path path, mcm;
     if (!IniPath(file.c_str(), plugin.c_str(), path)) return out;
-    std::vector<char> buf(65536, 0);
-    DWORD n = GetPrivateProfileSectionNamesA(buf.data(), static_cast<DWORD>(buf.size()), path.string().c_str());
-    for (const char *p = buf.data(); p < buf.data() + n && *p; p += std::strlen(p) + 1) {
-        BSFixedString name(p);
-        out.Push(&name);
+    McmIniPath(path, mcm);
+    std::vector<std::string> seen;
+    for (const fs::path &src : {path, mcm}) {
+        if (src.empty() || GetFileAttributesA(src.string().c_str()) == INVALID_FILE_ATTRIBUTES) continue;
+        std::vector<char> buf(65536, 0);
+        DWORD n = GetPrivateProfileSectionNamesA(buf.data(), static_cast<DWORD>(buf.size()), src.string().c_str());
+        for (const char *p = buf.data(); p < buf.data() + n && *p; p += std::strlen(p) + 1) {
+            std::string low = Lower(p);
+            if (std::find(seen.begin(), seen.end(), low) != seen.end()) continue;
+            seen.push_back(std::move(low));
+            BSFixedString name(p);
+            out.Push(&name);
+        }
     }
     return out;
 }
 
 void ReadSectionPairs(const char *section, const char *file, const char *plugin, std::vector<std::string> &keys,
                       std::vector<std::string> &vals) {
-    fs::path path;
+    fs::path path, mcm;
     if (!section || !*section || !IniPath(file, plugin, path)) return;
-    std::vector<char> buf(65536, 0);
-    DWORD n = GetPrivateProfileSectionA(section, buf.data(), static_cast<DWORD>(buf.size()), path.string().c_str());
-    for (const char *p = buf.data(); p < buf.data() + n && *p; p += std::strlen(p) + 1) {
-        const char *eq = std::strchr(p, '=');
-        if (!eq || eq == p) continue;
-        keys.emplace_back(p, eq - p);
-        vals.emplace_back(eq + 1);
+    McmIniPath(path, mcm);
+    std::unordered_map<std::string, size_t> index;
+    for (const fs::path &src : {path, mcm}) {
+        if (src.empty() || GetFileAttributesA(src.string().c_str()) == INVALID_FILE_ATTRIBUTES) continue;
+        std::vector<char> buf(65536, 0);
+        DWORD n = GetPrivateProfileSectionA(section, buf.data(), static_cast<DWORD>(buf.size()), src.string().c_str());
+        for (const char *p = buf.data(); p < buf.data() + n && *p; p += std::strlen(p) + 1) {
+            const char *eq = std::strchr(p, '=');
+            if (!eq || eq == p) continue;
+            std::string k(p, eq - p), v(eq + 1);
+            std::string low = Lower(k.c_str());
+            auto it = index.find(low);
+            if (it != index.end()) {
+                vals[it->second] = std::move(v);
+            } else {
+                index[low] = keys.size();
+                keys.push_back(std::move(k));
+                vals.push_back(std::move(v));
+            }
+        }
     }
 }
 
@@ -149,12 +186,8 @@ VMArray<BSFixedString> GetINISectionVals(StaticFunctionTag *, BSFixedString sect
 }
 
 bool HasINISetting(StaticFunctionTag *, BSFixedString setting, BSFixedString file, BSFixedString plugin) {
-    fs::path path;
-    std::string section, key;
-    if (!IniPath(file.c_str(), plugin.c_str(), path) || !SplitSetting(setting.c_str(), section, key)) return false;
-    char buf[64] = {};
-    GetPrivateProfileStringA(section.c_str(), key.c_str(), INI_MISSING, buf, sizeof(buf), path.string().c_str());
-    return std::strcmp(buf, INI_MISSING) != 0;
+    std::string val;
+    return ReadIniMerged(setting.c_str(), file.c_str(), plugin.c_str(), val);
 }
 
 bool RemoveINIKey(StaticFunctionTag *, BSFixedString setting, BSFixedString file, BSFixedString plugin) {
@@ -701,6 +734,45 @@ bool AddNewEffect(StaticFunctionTag *, TESForm *form, TESForm *effect, SInt32 du
 }
 
 }  // namespace
+
+bool ReadIniMerged(const char *setting, const char *file, const char *plugin, std::string &out) {
+    fs::path path, mcm;
+    std::string section, key;
+    if (!IniPath(file, plugin, path) || !SplitSetting(setting, section, key)) return false;
+    if (McmIniPath(path, mcm) && ReadOneIni(mcm, section, key, out)) return true;
+    return ReadOneIni(path, section, key, out);
+}
+
+bool ParseIniFloat(const std::string &raw, float &out) {
+    if (raw.empty()) return false;
+    std::string low = Lower(raw.c_str());
+    if (low == "true") {
+        out = 1.0f;
+        return true;
+    }
+    if (low == "false") {
+        out = 0.0f;
+        return true;
+    }
+    char *end = nullptr;
+    double v = std::strtod(raw.c_str(), &end);
+    if (end == raw.c_str()) return false;
+    out = static_cast<float>(v);
+    return true;
+}
+
+bool WriteIniSynced(const char *setting, const char *value, const char *file, const char *plugin) {
+    fs::path path, mcm;
+    std::string section, key, existing;
+    if (!IniPath(file, plugin, path) || !SplitSetting(setting, section, key)) return false;
+    std::error_code ec;
+    fs::create_directories(path.parent_path(), ec);
+    const char *text = value ? value : "";
+    bool ok = WritePrivateProfileStringA(section.c_str(), key.c_str(), text, path.string().c_str()) != 0;
+    if (McmIniPath(path, mcm) && ReadOneIni(mcm, section, key, existing))
+        WritePrivateProfileStringA(section.c_str(), key.c_str(), text, mcm.string().c_str());
+    return ok;
+}
 
 void RegisterExtenderIO(VirtualMachine *vm) {
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, VMArray<BSFixedString>, BSFixedString, BSFixedString>(

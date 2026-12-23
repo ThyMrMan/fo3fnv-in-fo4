@@ -1,0 +1,63 @@
+{
+  "game": "fnv",
+  "base_plugin": "FalloutNV.esm",
+  "profile": "FNV_VNV",
+  "base_profile": "FNV",
+  "hotfix_mod": "F3NV - Hotfix",
+  "story_dir": "tests/story/zz_mods_fnv",
+  "mods": [
+    {
+      "name": "YUP",
+      "plugin": "YUP - Base Game + All DLC.esm",
+      "mod_dir": "F3NV - YUP Base Game and All DLC",
+      "profile_enabled": true
+    },
+    {
+      "name": "YUPDate",
+      "plugin": "YUPDate.esm",
+      "mod_dir": "F3NV - YUPDate",
+      "profile_enabled": true,
+      "story": "tests/story/zz_mods_fnv/04_yupdate.f4test"
+    },
+    {
+      "name": "TLD",
+      "plugin": "TLD_Travelers.esm",
+      "mod_dir": "F3NV - The Living Desert",
+      "profile_enabled": true,
+      "story": "tests/story/zz_mods_fnv/02_mods_and_slice5.f4test"
+    },
+    {
+      "name": "AguaFria",
+      "plugin": "AguaFria.esm",
+      "mod_dir": "F3NV - Agua Fria",
+      "profile_enabled": true,
+      "story": "tests/story/zz_mods_fnv/05_agua_fria.f4test"
+    },
+    {
+      "name": "DLCEnhancements",
+      "plugin": "DLC Enhancements.esp",
+      "mod_dir": "F3NV - Essential DLC Enhancements",
+      "profile_enabled": true,
+      "story": "tests/story/zz_mods_fnv/01_extender_smoke.f4test"
+    },
+    {
+      "name": "Goodies",
+      "plugin": "Goodies.esp",
+      "mod_dir": "F3NV - Goodies",
+      "profile_enabled": true,
+      "story": "tests/story/zz_mods_fnv/03_goodies.f4test"
+    },
+    {
+      "name": "BetterBrotherhood",
+      "plugin": "Better Brotherhood.esm",
+      "mod_dir": "F3NV - Better Brotherhood",
+      "profile_enabled": false
+    },
+    {
+      "name": "MCM",
+      "plugin": "The Mod Configuration Menu.esp",
+      "mod_dir": "F3NV - The Mod Configuration Menu",
+      "profile_enabled": false
+    }
+  ]
+}

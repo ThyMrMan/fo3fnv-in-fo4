@@ -20,7 +20,7 @@ check expect {Goodies.esp:0600577C}.GetDisabled == 0 | issue 231 GoodiesOnLoadUD
 run player.additem {Goodies.esp:0617D3E2} 1
 check until 10 player.GetItemCount {Goodies.esp:001046F8} >= 1 | issue 231 Goodies TES4Host OnItemAdded swapped MountedVaultSuit21Armored into MS03VaultSuit21Armored
 check until 5 player.GetItemCount {Goodies.esp:0617D3E2} == 0 | issue 231 Goodies TES4Host OnItemAdded removed MountedVaultSuit21Armored
-check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_Goodies FALLOUTNV_GoodiesOnLoadUDF FALLOUTNV_GoodiesOnAddArmoredVaul_4ABF FALLOUTNV_GoodiesMCMUpdateUDF FALLOUTNV_GoodiesWeaponModRemoverUDF FALLOUTNV_GoodiesSCRIPT | issue 231 zero extender or Goodies script errors on initial load
+check errors 5 @plugin:Goodies.esp @extender | issue 231 zero extender or Goodies script errors on initial load
 # 4. Save/reload round-trip verifies OnExtenderGameLoaded re-arm and zero errors on reload.
 settle 5
 run save f3nvtest_vnv_goodies_rt
@@ -31,5 +31,5 @@ ready 120
 check expect GetQuestRunning FNV_F3NVScriptRunner_Goodies == 1 | issue 231 Goodies ScriptRunner stays running after save/reload
 check expect GetQuestRunning FNV_TES4Host_GoodiesOnLoadUDF == 1 | issue 231 Goodies TES4Host_GoodiesOnLoadUDF stays running after save/reload
 check expect {Goodies.esp:06005D99}.GetDisabled == 1 | issue 231 GoodiesAguaFriaMarker remains disabled after save/reload
-check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_Goodies FALLOUTNV_GoodiesOnLoadUDF FALLOUTNV_GoodiesOnAddArmoredVaul_4ABF FALLOUTNV_GoodiesMCMUpdateUDF FALLOUTNV_GoodiesWeaponModRemoverUDF FALLOUTNV_GoodiesSCRIPT | issue 231 zero extender or Goodies script errors after save/reload
+check errors 5 @plugin:Goodies.esp @extender | issue 231 zero extender or Goodies script errors after save/reload
 end
