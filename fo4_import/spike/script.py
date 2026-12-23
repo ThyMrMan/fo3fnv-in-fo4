@@ -12,7 +12,6 @@ See: docs/fork/fo4_spikes.md#spike-3-end-to-end
 
 import functools
 import hashlib
-import os
 import re
 import shutil
 import tempfile
@@ -21,7 +20,6 @@ from types import SimpleNamespace
 
 from asset_convert.game_paths import namespace_for
 from core.build_resources import profile_cores
-from fo4_import.base.ba2_pack import archived_names
 from fo4_import.base.file_stamps import Stamps
 from fo4_import.base.papyrus import compile_folder, header_dirs
 from fo4_import.base.support_records import pack_script_quest
@@ -30,7 +28,8 @@ from fo4_import.helpers_plugin import actor_value_form, helper_forms
 from fo4_import.spike.items import ENGINE_IDS
 from fo4_import.base.install import fallout4_esm
 from tes5_import.base.tes5_reader import first_sub, walk, zstr
-from fo4_import.pipeline.code_tag import ROOT
+from fo4_import.pipeline.build_inputs import MASTERS
+from fo4_import.pipeline.master_files import compiled
 from output_layout import record_dir
 from script_convert.record_names import plugins_of, record_script
 from script_convert.target import AV_PROPERTY_PREFIX
@@ -201,14 +200,11 @@ def with_types(dirs: list, names, prefix: str) -> set:
 def adopted_scripts(names: list, masters: tuple, shipped: tuple) -> list:
     """The masters' converted sources (in `masters`) of `names` that no master's Data folder (`shipped`) holds
     compiled, loose or in its archives."""
-    out = []
-    compiled = set().union(*(archived_names(d) for d in shipped))
-    for name in names:
-        source = next((Path(m) / f'{name}.psc' for m in masters if (Path(m) / f'{name}.psc').is_file()), None)
-        if source and f'scripts/{name}.pex'.lower() not in compiled and not any(
-                (Path(d) / 'Scripts' / f'{name}.pex').is_file() for d in shipped):
-            out.append(source)
-    return out
+    found = {name: next((Path(m) / f'{name}.psc' for m in masters if (Path(m) / f'{name}.psc').is_file()), None)
+             for name in names}
+    held = compiled([name for name in names if found[name]], shipped)
+    MASTERS.compiled = {'folders': [str(d) for d in shipped], 'names': held}
+    return [found[name] for name, answer in held.items() if not answer]
 
 
 def stage_dir(data_dir: Path) -> Path:

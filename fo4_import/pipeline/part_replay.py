@@ -66,15 +66,19 @@ def meshes(data_dir: Path, manifest: dict) -> 'dict | None':
 
 
 def after_meshes(plugin: Path, rec: dict, manifest: dict) -> dict:
-    """The meshes part's records after it: the copies a master holds alike dropped, the finished-mesh record."""
+    """The meshes part's records after it: the copies a master holds alike dropped (`rec`'s answers updated), the
+    finished-mesh record."""
     data = plugin.parent
-    return {"files left to the master's folder": master_copies.drop_loose(data, master_dirs(rec, data)),
+    dropped = master_copies.drop_loose(data, master_dirs(rec, data))
+    if 'copies' in rec['masters']:
+        rec['masters']['copies'].update(MASTERS.copies)
+    return {"files left to the master's folder": dropped,
             'finished meshes recorded for dependent builds': master_copies.write_meshes(
                 plugin, data, [Path(p) for p in manifest['finished']], elric_cache.MARKS)}
 
 
 def needs_build(plugin: Path, why: str) -> int:
-    """Drop `plugin`'s inputs record (the plan then builds it whole), saying `why`; NEEDS_BUILD."""
+    """Drop `plugin`'s inputs record, so the plan builds it; says `why`; NEEDS_BUILD."""
     print(f'{why}: {plugin.name} needs a whole build')
     inputs_path(plugin).unlink(missing_ok=True)
     return NEEDS_BUILD
@@ -125,7 +129,7 @@ def replay(plugin: Path) -> int:
         return needs_build(plugin, f'{len(moved)} files the records part read changed (first {moved[0]})')
     rec['code'] = hashes(rec['code'])
     if SCRIPTS in parts:
-        rec['masters']['scripts'] = dict(MASTERS.scripts)
+        rec['masters'].update(scripts=dict(MASTERS.scripts), compiled=MASTERS.compiled)
     inputs_path(plugin).write_text(json.dumps(rec, indent=0, sort_keys=True), encoding='utf-8')
     return 0
 

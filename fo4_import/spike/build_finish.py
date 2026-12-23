@@ -25,7 +25,7 @@ from fo4_import.base.build_files import moved_in
 from fo4_import.havok import anim_text, anim_text_skip, gun_anim_text
 from fo4_import.nif import weapon
 from fo4_import.pipeline import elric_cache, master_copies, mesh_cache, replay_manifest, stale_files
-from fo4_import.pipeline.build_inputs import MASTERS, master_scripts
+from fo4_import.pipeline.build_inputs import MASTERS, aside, master_scripts
 from fo4_import.pipeline.build_steps import master_scripts_dir
 from fo4_import.pipeline.light_choice import finish_flag
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
@@ -241,12 +241,15 @@ def faces_and_textures(data_dir: Path, out: Path, masters: list, npcs: list, pru
 @timed('script compile', SCRIPTS)
 def _compile(builder, data_dir: Path, scripts_dir) -> None:
     """compile_scripts() of the build's scripts (none without `scripts_dir`), then the script views
-    (script_view.digests of its own and its masters' converted scripts) for a scripts replay."""
+    (script_view.digests of its own and its masters' converted scripts) for a scripts replay. Of the masters'
+    scripts only those compiled against are inputs (compile_scripts logs them)."""
     builder.script_views = {}
     if scripts_dir is not None:
         built = [str(p) for p in builder.built]
-        compile_scripts(Path(scripts_dir), data_dir, builder.scripts.used, built)
-        builder.script_views = script_view.digests(script_folders(Path(scripts_dir).resolve(), built))
+        folders = script_folders(Path(scripts_dir).resolve(), built)
+        with aside(folders[1:]):
+            compile_scripts(Path(scripts_dir), data_dir, builder.scripts.used, built)
+            builder.script_views = script_view.digests(folders)
 
 
 def script_folders(scripts_dir: Path, built: list) -> list:

@@ -465,9 +465,11 @@ script caches), `logs/`, `replacements/` and `scripts/`.
   drive; on another drive it says to move them by hand. A checkout (no
   `VERSION` tag) and links are left alone. A saved replacement place `app`
   reads as `work`.
-- **Builds an older release made convert in full**
-  ([plugin layout](fo4_plugin_layout.md#moved-app-folder)); a build from a
-  moved or renamed app folder of the same release still rebuilds.
+- **A new release rebuilds only what it changed.** A plugin an older
+  release built, in this app folder or another, is judged by its inputs
+  record like any other ([one truth](fo4_plugin_layout.md#one-truth)). It
+  converts in full only when its last build cannot be repeated, and the
+  stage says why.
 
 ## <a id="mod-sources"></a>Mod sources
 
@@ -997,17 +999,19 @@ does not list as add-ons).
 - **Ticks.** Once the target has a finished build record, Build (now "whole
   build") counts as done and starts unticked, and Rebuild what changed is
   the default; before that it is disabled ("build it once first"). Faces
-  count as done once a faces run finished: the rebuild runs them again
-  when the plugin changes. Ticking Build as well runs the whole build
+  count as done while they belong to the build on disk: the rebuild runs
+  them again when the plugin changes, and so does a whole build of a plugin
+  that had them, ticked or not
+  ([masters' faces](fo4_plugin_layout.md#masters-faces)). Ticking Build as well runs the whole build
   first, then the rebuild (the mods built on it, and stale faces).
 - **Built against another copy of a master: convert in full**
-  (`stages.full_build`, as for an older release). An add-on whose last
+  (`stages.full_build`). An add-on whose last
   build read a master that is not that master's output now (the game's
   output was moved to a new folder, and the DLC's default folder is still
   the old one) is not rebuilt: the rebuild would follow its recorded
   masters to the old copy. In f3nv-0.13 it did, found the old
   `F3NV - Fallout New Vegas\FalloutNV.esm` built by f3nv-0.6, and stopped
-  with exit 7 (`OLD_RELEASE`), "Conversion did not finish" for every FNV
+  with exit 7, "Conversion did not finish" for every FNV
   DLC once the game was built into `F3NV - Fallout New Vegas Test`.
 - **On the user's setup** (read only, 2026-11-15): with the game as target,
   the set is FalloutNV.esm and the 30 mod plugins built on it, Fallout3.esm

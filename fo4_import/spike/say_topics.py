@@ -16,9 +16,13 @@ left out and counted.
 See: docs/fork/fo4_spikes.md#spike-2-vcg01
 """
 
+import functools
+import hashlib
+import json
 import re
 from pathlib import Path
 
+from fo4_import.base.file_stamps import Stamps
 from fo4_import.base.vmad import info_fragments, object_scripts
 from fo4_import.base.writer import pack_topic
 from fo4_import.spike.barks import ENGINE_BARKS, named_barks, replies
@@ -42,7 +46,8 @@ from fo4_import.pipeline.export_index import (Layered, export_masters, export_re
                                               oldest_first, own_records)
 from script_convert.constants import (FALLOUT4_HELPER_SAY_TARGET_KEYWORD, papyrus_script_name, safe_property_name,
                                      source_names)
-from fo4_import.spike.script import FRAGMENT, declared_properties, prefix, record_name
+from fo4_import.pipeline.build_inputs import aside, asked
+from fo4_import.spike.script import FRAGMENT, STAGE, declared_properties, prefix, record_name
 from tes5_import.base.conditions_falloutnv import OBJECTIVE_FUNCS
 
 #: FNV DIAL type of the topics scripts Say: Conversation; of player topics (Topic).
@@ -55,6 +60,8 @@ GOODBYE_TOPIC = '000000D4'
 SAY_FREE = re.compile(r'SayWhenFree\([^,]+,\s*(\w+)\s*,')
 #: A converted Say GREETING by a named reference: the reference.
 SAY_GREETING = re.compile(r'SayWhenFree\((\w+),\s*greeting\s*,', re.I)
+#: build_inputs question kind: what a master's converted scripts say (said_now answers it again).
+SAID = 'master spoken lines in'
 #: A converted script's name line: the script's name.
 SCRIPT_NAME = re.compile(r'^\s*ScriptName\s+(\w+)', re.I | re.M)
 #: Record key, FO4 EditorID and script property of the topic a script's Say GREETING plays (said_greeting).
@@ -118,11 +125,48 @@ REPUTATION_PCT = 'GetReputationPct'
 
 
 def script_texts(scripts_dir) -> list:
-    """The converted scripts' texts in `scripts_dir` (a folder, a Layered one, or None)."""
+    """The converted scripts' texts in `scripts_dir` (a folder, a Layered one, or None); what a master's folder (any
+    but the first) says is logged as a question (SAID), not each of its files."""
     folders = [Path(f).joinpath(*scripts_dir.parts) for f in scripts_dir.folders] if isinstance(
         scripts_dir, Layered) else [Path(scripts_dir)] if scripts_dir else []
-    return [path.read_text(encoding='utf-8', errors='replace') for folder in folders if folder.is_dir()
-            for path in folder.glob('*.psc')]
+    out = []
+    for folder in filter(Path.is_dir, folders):
+        with aside([folder] if folder != folders[0] else []):
+            texts = {path.stem.lower(): _text(path) for path in folder.glob('*.psc')}
+        out += texts.values()
+        if folder != folders[0]:
+            asked(SAID, str(folder), _said_digest({stem: said(text) for stem, text in texts.items()}))
+    return out
+
+
+def _text(path: Path) -> str:
+    """A converted script's text."""
+    return path.read_text(encoding='utf-8', errors='replace')
+
+
+def said(text: str) -> list:
+    """All that free_said, said_greetings and master_said take from converted script `text`: the topics it says, who
+    greets, its name when it does, its Topic properties; [] when nothing."""
+    greeters = sorted({m.group(1).lower() for m in SAY_GREETING.finditer(text)})
+    found = [sorted({m.group(1).lower() for m in SAY_FREE.finditer(text)}), greeters,
+             sorted({prop for kind, prop in declared_properties(text) if kind == 'Topic'})]
+    return [*found, *(m.group(1) for m in [SCRIPT_NAME.search(text)] if m and greeters)] if any(found) else []
+
+
+def _said_digest(scripts: dict) -> str:
+    """A SHA-1 of `scripts` ({name: said()}), those saying nothing left out."""
+    return hashlib.sha1(json.dumps(sorted((n, s) for n, s in scripts.items() if s)).encode()).hexdigest()
+
+
+@functools.cache
+def said_now(folder: str) -> str:
+    """The answer to SAID about scripts `folder` now, a script read again only when its stamp changed; taken once per
+    plan (build_plan.fresh_reads)."""
+    stamps = Stamps(STAGE / f'said_{hashlib.sha1(folder.lower().encode()).hexdigest()[:12]}.json')
+    out = _said_digest({path.stem.lower(): stamps.value(path, lambda p: said(_text(p)))
+                        for path in Path(folder).glob('*.psc')})
+    stamps.save()
+    return out
 
 
 def free_said(texts: list) -> set:

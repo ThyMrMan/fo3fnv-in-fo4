@@ -10,6 +10,8 @@ import struct
 import time
 from types import SimpleNamespace
 
+import pytest
+
 from fo4_import.base import install
 from fo4_import.nif.convert_static import Converted
 from fo4_import.nif.file import NifFile
@@ -149,7 +151,7 @@ def test_a_dependent_build_trusts_mesh_records_only_when_every_master_has_one(tm
                      {os.path.normcase(str(game / 'Meshes' / 'fnv' / 'a.nif')): ['m1', True]})
     (dlc / 'D.esm.meshes.json').write_text(json.dumps({'meshes/fnv/a.nif': ['m2', False]}), encoding='utf-8')
     assert MCP.theirs(builder, [mesh]) == {os.path.normcase(str(mesh)): ['m2', False]}
-    MCP.moved_in(dlc / 'D.esm.meshes.json').unlink()
+    MCP.meshes_file(dlc / 'D.esm').unlink()
     assert MCP.theirs(builder, [mesh]) == {}
 
 
@@ -205,7 +207,7 @@ def test_a_region_is_its_two_corners_and_around_is_its_square():
 def test_a_build_takes_the_heavy_job_lock_before_any_work(monkeypatch):
     """main() queues behind any other heavy job before it starts the build's processes."""
     calls = []
-    monkeypatch.setattr(RUN, 'arguments', lambda: SimpleNamespace(resources=None))
+    monkeypatch.setattr(RUN, 'arguments', lambda: SimpleNamespace(resources=None, plugin_dirs=()))
     monkeypatch.setattr(RUN, 'hold_heavy_lock', lambda label: calls.append(label))
 
     def stop():
@@ -221,12 +223,35 @@ def test_a_build_takes_the_heavy_job_lock_before_any_work(monkeypatch):
     assert calls == ['fo4_import.pipeline.run --out x.esm', 'work']
 
 
+def test_a_build_does_not_start_while_a_masters_faces_are_out_of_date(tmp_path, monkeypatch, capsys):
+    """A master rebuilt since its faces ran: main() stops before the lock and the stamp, naming the command that runs
+    them; once they ran on that build, nothing stops it; the plugin's own old faces never do."""
+    game, dlc = tmp_path / 'game' / 'Game.esm', tmp_path / 'dlc' / 'Dlc.esm'
+    for plugin in (game, dlc):
+        plugin.parent.mkdir()
+        plugin.write_bytes(b'x')
+        BS.write_stamp(plugin, 'finished', 1.0, {})
+        RUN.facegen.write_faces_stamp(plugin, 'finished', [], tmp_path)
+        BS.write_stamp(plugin, 'finished', 100000.0, {})
+    args = SimpleNamespace(resources=None, plugin_dirs=[str(game.parent), str(dlc.parent)], out=dlc)
+    monkeypatch.setattr(RUN, 'arguments', lambda: args)
+    monkeypatch.setattr(RUN, 'hold_heavy_lock', lambda label: pytest.fail('started'))
+    before = BS.stamp_path(dlc).read_bytes()
+    with pytest.raises(SystemExit) as stopped:
+        RUN.main()
+    out = capsys.readouterr().out
+    assert stopped.value.code == RUN.MASTER_FACES and BS.stamp_path(dlc).read_bytes() == before
+    assert out.count('not started') == 1 and f'build_plan --run --only "{game}"' in out
+    RUN.facegen.write_faces_stamp(game, 'finished', [], tmp_path)
+    RUN.stale_master_faces(args)
+
+
 def test_the_stamp_says_running_then_finished_or_failed(tmp_path, monkeypatch):
     """The stamp beside the plugin reads running during the build (recording its inputs), its inputs record is
     written before it reads finished, and it reads failed when the build raises."""
     out = tmp_path / 'FalloutNV.esm'
     seen = []
-    monkeypatch.setattr(RUN, 'arguments', lambda: SimpleNamespace(out=out, data=tmp_path, keep_loose=False,
+    monkeypatch.setattr(RUN, 'arguments', lambda: SimpleNamespace(out=out, data=tmp_path, keep_loose=False, plugin_dirs=(),
                                                                   resources='low', light=False,
                                                                   switch_plugin_type=False))
     for name in ('hold_heavy_lock', 'configure_multiprocessing', 'create_pool_job'):

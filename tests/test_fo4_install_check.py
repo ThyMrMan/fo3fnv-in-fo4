@@ -155,13 +155,12 @@ def test_plugin_in_overwrite_unfinished_or_unticked(machine):
         ('WRONG PLACE', 'UNFINISHED', 'NOT ENABLED')
 
 
-def test_a_plugin_built_by_an_older_release_is_old_release(machine, monkeypatch):
-    """A stamp from release f3nv-0.1 under f3nv-0.2 is OLD RELEASE; a stamp with no release passes."""
-    monkeypatch.setattr(IC.release, 'current', lambda: 'f3nv-0.2')
+def test_a_plugin_an_older_release_built_passes_with_its_release_named(machine):
+    """What release built a plugin does not make it wrong: the build plan decides whether it needs a build."""
     touch(machine.mo2 / 'mods' / DLC_MOD / ('DeadMoney.esm' + IC.STAMP_SUFFIX),
           json.dumps({'status': 'finished', 'release': 'f3nv-0.1'}))
     got = report(machine)
-    assert got['DeadMoney.esm'][0] == 'OLD RELEASE' and got[IC.BASE_PLUGIN][0] == 'OK'
+    assert got['DeadMoney.esm'][0] == got[IC.BASE_PLUGIN][0] == 'OK' and 'with f3nv-0.1' in got['DeadMoney.esm'][1]
 
 
 def test_dll_missing_and_nothing_converted(machine):

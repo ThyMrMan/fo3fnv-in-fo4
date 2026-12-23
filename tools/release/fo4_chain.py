@@ -193,13 +193,16 @@ def low_space(cfg: Config, free=lambda path: shutil.disk_usage(path).free) -> li
 
 
 def startup_problems(cfg: Config, plugins: list, names: set, free=None) -> list:
-    """Every startup check's lines: missing paths, blocking programs, low space, masters from scratch copies.
+    """Every startup check's lines: missing paths, blocking programs, low space, masters from scratch copies, and
+    plugins build_plan --run would refuse (the base is built by its own step's command).
     See: docs/fork/fo4_chain.md#startup
     """
     out = missing_paths(cfg) + running_programs(names)
     out += low_space(cfg, free) if free else low_space(cfg)
     if not out:
         out += [f'a master would come from a scratch copy: {line}' for line in build_plan.scratch_masters(plugins)]
+        out += [f'{p.name} cannot be rebuilt by the chain, convert it in full first: {why}' for p in plugins
+                if p != cfg.base and (why := build_plan.unrepeatable(p))]
     return out
 
 

@@ -316,7 +316,7 @@ def read_stamp(path: Path) -> dict:
 
 
 def plugin_check(plugin: str, folder: Path, found: dict, mods: Mods) -> Check:
-    """One converted plugin: in its own enabled MO2 mod, once, finished by this release, and ticked in the plugin
+    """One converted plugin: in its own enabled MO2 mod, once, finished, and ticked in the plugin
     list."""
     together = [p for p in found[folder] if p != plugin]
     elsewhere = [f.name for f, plugins in found.items() if f != folder and plugin.lower() in map(str.lower, plugins)]
@@ -331,12 +331,9 @@ def plugin_check(plugin: str, folder: Path, found: dict, mods: Mods) -> Check:
         return Check(plugin, 'WRONG PLACE', f'in "{folder.name}" and also {", ".join(elsewhere)}; keep one')
     if status != 'finished':
         return Check(plugin, 'UNFINISHED', f'its build stamp says "{status}"; rebuild it')
-    if release.older(stamp.get('release')):
-        return Check(plugin, 'OLD RELEASE', f'built by release {stamp["release"]}, this is {release.current()}; '
-                     'convert it again')
     if mods.plugins is not None and plugin.lower() not in mods.plugins:
         return Check(plugin, 'NOT ENABLED', f'in "{folder.name}" but not ticked in the profile\'s plugin list')
-    return Check(plugin, 'OK', f'in its own MO2 mod "{folder.name}"')
+    return Check(plugin, 'OK', f'in its own MO2 mod "{folder.name}"{release.made_with(stamp.get("release", ""))}')
 
 
 def output_checks(mods: Mods) -> list:
