@@ -628,16 +628,17 @@ def data_file(data_dir: Path, rel: str) -> 'bytes | None':
 
 
 def data_reader(data_dir: Path):
-    """read(rel) -> data_file(`data_dir`, rel), its archives listed once: for reads while none of them changes."""
+    """read(rel) -> data_file(`data_dir`, rel), its archives listed once: for reads while none of them changes.
+    What a master's data folder answers is logged (build_inputs.MASTERS)."""
     data = Path(data_dir)
     archives = sorted(data.glob('*.ba2'), reverse=True) if data.is_dir() else ()
     stamps = [(str(a), a.stat().st_size, a.stat().st_mtime_ns) for a in archives]
 
     def read(rel: str) -> 'bytes | None':
         """The bytes of Data path `rel`, loose or archived; None when neither."""
-        loose = data / rel
-        if loose.is_file():
-            return loose.read_bytes()
-        key = str(rel).replace(chr(92), '/').lower()
-        return next((_archive(*stamp).read(key) for stamp in stamps if key in _names(*stamp)), None)
+        loose, key = data / rel, str(rel).replace(chr(92), '/').lower()
+        raw = loose.read_bytes() if loose.is_file() else \
+            next((_archive(*stamp).read(key) for stamp in stamps if key in _names(*stamp)), None)
+        MASTERS.file(data, rel, raw)
+        return raw
     return read

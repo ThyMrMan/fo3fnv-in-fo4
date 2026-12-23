@@ -22,6 +22,7 @@ from core.subprocess_flags import configure_multiprocessing
 from fo4_import.base.ba2_pack import drop_packed, restore_packed, restore_sounds, stashed
 from fo4_import.base.source_fault import report as fault_report, stamp as fault_stamp
 from fo4_import.pipeline import build_inputs, eta, eta_inputs
+from fo4_import.pipeline.build_args import parser
 from fo4_import.pipeline.build_steps import convert_scripts, source_state, stamp_path, write_stamp
 from fo4_import.pipeline.converters import placed_types
 from fo4_import.pipeline.export_index import DELETED, export_file, export_masters, export_records, own_records
@@ -31,7 +32,7 @@ from fo4_import.pipeline.mesh_cache import warm
 from fo4_import.pipeline.mod_dirs import plugin_dirs
 from fo4_import.pipeline.ran_code import SCRIPTS
 from fo4_import.pipeline.stage_timer import LISTENERS, charged, clocked, records, report, sample
-from fo4_import.spike import replacements
+from fo4_import.spike import facegen, replacements
 from script_convert.constants import PLACED_REF_SIGS
 from tools.script.compile_papyrus import TALLY
 from fo4_import.spike.cell import build, find_cell, placed_bases, world_model
@@ -41,6 +42,23 @@ from fo4_import.spike.object_lod import lod_sources
 
 #: Record types whose scripts name forms (SCRO): scripts, and quests' stage result scripts.
 SCRIPTED = ('SCPT', 'QUST')
+
+
+#: The exit code of a build not started because a master's faces are out of date (stale_master_faces).
+MASTER_FACES = 8
+
+
+def stale_master_faces(args: argparse.Namespace) -> None:
+    """Exit MASTER_FACES when a plugin in --plugin-dirs has faces from an earlier build of it: running them changes
+    NPC_ records this build reads, so it would build twice.
+    See: docs/fork/fo4_plugin_layout.md#masters-faces
+    """
+    found = [(p, why) for p, why in facegen.stale_in(args.plugin_dirs) if p.resolve() != args.out.resolve()]
+    for plugin, why in found:
+        print(f'not started: {plugin.name}: {why}. Run them first, or this plugin builds twice: '
+              f'py -3.14 -m fo4_import.pipeline.build_plan --run --only "{plugin}"', flush=True)
+    if found:
+        sys.exit(MASTER_FACES)
 
 
 def scope_models(export_dir: Path, cell_edid: 'str | None', exteriors: tuple) -> list:
@@ -138,46 +156,7 @@ def edited_grids(export_dir: Path) -> dict:
 
 def arguments() -> argparse.Namespace:
     """The command line (the module notes)."""
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--export', required=True, type=Path, help='FalloutNV.esm export folder')
-    ap.add_argument('--out', required=True, type=Path, help='Plugin to write')
-    ap.add_argument('--data', required=True, type=Path, help='Data folder for meshes, materials and textures')
-    ap.add_argument('--scripts', type=Path,
-                    help='Folder for the FNV scripts, converted there first (script_convert.pipeline --target fallout4)')
-    ap.add_argument('--world', nargs='*', default=[],
-                    help='FNV worldspace editor IDs to build (all: every one; reached: every one a load door or script '
-                         'reaches); the first takes --region or --around, the rest are built whole')
-    ap.add_argument('--whole', action='store_true', help='Build the first --world whole too')
-    ap.add_argument('--no-test-cell', dest='test_cell', action='store_false',
-                    help="Leave out QASmoke's test chest and stand-in doors (doors leading out of the build are "
-                         'counted instead)')
-    ap.add_argument('--region', type=int, nargs=4, metavar=('X0', 'Y0', 'X1', 'Y1'),
-                    help='The rectangle of grid cells to build, corners included')
-    ap.add_argument('--around', type=int, nargs=2, default=(0, 0), metavar=('X', 'Y'),
-                    help='Without --region: the center cell of a square block')
-    ap.add_argument('--radius', type=int, default=1, help='Without --region: cells around the center (1: 3x3)')
-    ap.add_argument('--profile', help='A replacement profile laid over the defaults: a name in '
-                                      'fo4_import/data/profiles, or a JSON path')
-    ap.add_argument('--replacements', type=Path, help='A replacement table laid over the defaults and profile (JSON)')
-    ap.add_argument('--plugin-dirs', nargs='*', default=(), help='Folders holding plugins the table names')
-    ap.add_argument('--mod-sources', type=Path,
-                    help="The app's settings file (fo4_import.app.settings); its mod sources are searched for "
-                         'plugins after --plugin-dirs')
-    ap.add_argument('--workers', type=int, default=0,
-                    help='Mesh conversion processes (default: as many as the resource profile allows)')
-    ap.add_argument('--resources', choices=sorted(build_resources.PROFILES),
-                    help=f'How much of the machine the build may use (default: ${build_resources.ENV_VAR}, else '
-                         f'{build_resources.DEFAULT}); low leaves half the cores and memory free, full uses all')
-    ap.add_argument('--keep-loose', action='store_true',
-                    help="Keep the loose copies of what the plugin's archives hold (a build folder fo4_deploy copies)")
-    ap.add_argument('--light', action='store_true',
-                    help="Build a light (ESL-flagged) plugin: the mod's opt-in, chosen before its first build and "
-                         'kept after it')
-    ap.add_argument('--switch-plugin-type', action='store_true',
-                    help='Confirm building an already built plugin as the other type (light or full): every own '
-                         'FormID moves, which breaks saves that use it')
-    ap.add_argument('cell', nargs='?', help='FNV interior cell editor ID (none: a DLC with no cell of its own)')
-    return ap.parse_args()
+    return parser().parse_args()
 
 
 def main():
@@ -188,6 +167,7 @@ def main():
     See: docs/fork/fo4_pipeline.md#main-archive
     """
     args = arguments()
+    stale_master_faces(args)
     if args.resources:
         os.environ[build_resources.ENV_VAR] = args.resources
     hold_heavy_lock(' '.join(['fo4_import.pipeline.run'] + sys.argv[1:]))

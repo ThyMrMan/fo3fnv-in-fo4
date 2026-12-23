@@ -230,5 +230,5 @@ the game at all.
 - For staging into Data (Part 5, option 1), is the user's consent once, or
   per run?
 - A mod converted with an older release against a game converted with a
-  newer one: refuse, warn, or allow when the kit's ledger still holds every
-  id the mod names?
+  newer one: allowed, and rebuilt when its record says something it read
+  changed ([one truth](fo4_plugin_layout.md#one-truth)).

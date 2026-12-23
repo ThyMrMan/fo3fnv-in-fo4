@@ -1512,7 +1512,8 @@ decides.
   - each master plugin's masters;
   - textures a master packed;
   - master scripts compiled against (`master_scripts`: the `.psc` files the
-    compiled scripts name, followed through the ones those name).
+    compiled scripts name, followed through the ones those name);
+  - what it asked the masters' data folders ([master files](#master-files)).
 
   The plugin, ledger and manifest files behind those answers are left out of
   the file record, so a base rebuild that answers every question the same
@@ -1604,15 +1605,16 @@ decides.
     read a master inside it, or whose next build would, is refused before
     anything runs (`scratch_masters`). A rebuilt Caravan Pack against a
     `temp/` copy is how the loop of 2026-11-12 started.
-  - *Hidden inputs (exit 4).* After each build the plan is made again. A
-    plugin that was current, does not read the one just built as a master
-    (directly or through another), and now needs a build means that build
-    wrote a file the plugin reads but its record misses; the run stops and
-    prints the changed input (`leaked`). Before, only a repeat build of the
-    same plugin stopped it (exit 3), after a wasted build. A repeat build
-    is still allowed after one of the plugin's masters was built: a plugin
-    with no record yet (the NVTUP overlay on 2026-11-13) sorts first, and
-    only its first build's record names the masters that later move it.
+  - *One pass, nothing built twice (2026-12-23).* `run` walks the plugins
+    once, masters first (`reads`: its last build's masters, or its header's
+    when the last build failed and left no record): it judges a plugin,
+    builds it when needed, runs its faces when due (`bring_up`), and only
+    then judges the next. A build that leaves its own plugin needing
+    another stops the run (exit 3). After the walk the plan is made once
+    more; a plugin that needs a build again because a later build changed
+    what it reads is named (exit 4), not built. Before, every due faces
+    stage ran first, also for plugins the run then rebuilt, and the whole
+    plan (about 65 s for 24 plugins) was made again after each build.
   - <a id="replay"></a>*Each plugin replayed by its own module.* A stamp's
     command names the module that built it; `--run` rebuilds with that
     module, not always `pipeline.run`. An asset overlay
@@ -1632,11 +1634,10 @@ decides.
     rebuilt once.
   - *Faces reset by a rebuild.* A rebuilt plugin whose faces stage had run
     on its previous build gets that stage again, with the recorded
-    arguments, before anything else is planned (`faces_again`,
+    arguments, right after its build (`faces_again`,
     [faces-stamp](fo4_facegen_plan.md#faces-stamp)). Its failure stops the
     run with the stage's exit code.
-  - <a id="moved-app-folder"></a>*A moved app folder, an older release
-    (2026-11-23).* A record names the app folder that made it (`root`;
+  - <a id="moved-app-folder"></a>*A moved app folder (2026-11-23).* A record names the app folder that made it (`root`;
     before that, the folder of the `fo4_import` its `dirs` list).
     `build_plan.here` reads every path inside it (`argv`, `files`, `dirs`,
     `programs`, `natives`) as the same path in the app folder running now,
@@ -1644,13 +1645,59 @@ decides.
     moved the same way: f3nv-0.3's first upgrade, unzipped over a renamed
     0.2 folder, crashed starting the faces rerun in the deleted
     `D:\fo3fnv-in-fo4-f3nv-0.2` (WinError 267), and would then have
-    replayed the build against the export there. A plugin whose build stamp
-    names an older release (`from_older_release`) needs a build, and
-    `--run` refuses to replay it (exit 7, `OLD_RELEASE`): its record holds
-    the old release's code and folders, so the app converts it in full
-    instead (its Build stage stays ticked, Rebuild what changed says why it
-    can't run). The export and caches now live outside the app folder
-    ([work folder](fo4_gui.md#work-folder)).
+    replayed the build against the export there. The export and caches now
+    live outside the app folder ([work folder](fo4_gui.md#work-folder)).
+- <a id="one-truth"></a>**The record alone decides (2026-12-23, issue
+  240).** The inputs record is the one source of truth for "does this plugin
+  need a build", and it knows nothing of releases, tags or dates. Until
+  then a plugin whose stamp named an older release was always out of date,
+  and `--run` refused it (exit 7): after the tag `f3nv-0.29` all 20 built
+  plugins had to be converted by hand, outside the plan. That run built every
+  plugin before any faces, so five Fallout 3 DLC, TLD and YUP were built
+  twice. What the record holds was also wider than what a build uses. Each
+  entry is something that made plugins build for nothing:
+
+  | Recorded before | What changed it | Now |
+  |---|---|---|
+  | The masters' Main, Textures and Voices BA2s, by size and time | Any rebuild or faces run of the game | The answers they gave ([master files](#master-files)) |
+  | All of a master's converted scripts (about 18,400 of FalloutNV.esm's), whenever a memo had to read them | Any script fix in the game | The scripts compiled against (40 to 770), and a digest of what the rest say (`say_topics.SAID`) |
+  | Every repo folder Python's import system listed (`tools`, `core`, `fo4_import/spike`...) | A new `.py` file anywhere in them | Left out: code identity covers code |
+  | The user's Python packages folder | Installing any package | Left out: the versions loaded are recorded |
+
+  - `aside(folders)` leaves a bulk scan's reads out of the record; a file read
+    for itself at another time is still an input.
+  - **What still refuses (exit 7, `unrepeatable`)** is a last build that
+    really cannot be run again: nothing recorded its command, the build no
+    longer takes one of its options (`build_args.refused`), or the export,
+    settings or replacement file it names is gone. Every plugin is checked
+    before anything runs, and by the chain before the base builds.
+- <a id="master-files"></a>**Master files: answers, not archives
+  (2026-12-23).** `master_files.register` leaves the masters' data folders
+  out of the file record; the log keeps:
+  - `copies`: for each file `drop_loose` compared, its size, its SHA-1 when a
+    master's had that size, and whether it was left out (null: no master had
+    one there);
+  - `files`: the SHA-1 of each file read through `data_reader` (animation
+    data), or null;
+  - `meshes`: the finished-mesh marks asked for;
+  - `compiled`: which scripts the masters ship compiled;
+  - `prints`: a fingerprint of each folder (path, size and time of every
+    file but plugins and build records). While it stays the same, `copies`
+    and `files` are not asked again.
+
+  Measured on the built FalloutNV.esm folder (96,474 archived meshes and
+  materials): the index 0.14 s, 20,000 answers (890 MB) 5.7 s. They are kept
+  for every add-on checked in the same run. A record from before this has none
+  of these and still lists the archives, until its next build.
+- <a id="masters-faces"></a>**A build waits for its masters' faces
+  (2026-12-23).** The faces stage changes a master's `NPC_` records, which a
+  dependent build overrides, so an add-on built between a master's build and
+  its faces needs building again. `pipeline.run` therefore does not start
+  (exit 8, before the lock and the stamp) while a plugin in `--plugin-dirs`
+  has faces from an earlier build of it, and prints the command that runs
+  them. The app says the same of an add-on's Build stage, and adds the faces
+  stage to a whole build of a plugin that had faces. Faces that never ran
+  hold nothing up: they are optional.
 - <a id="plan-memos"></a>**A plan reads each thing once (2026-11-14).** With
   33 plugins a `plan()` took 23–55 s, and `--run` makes one after every
   build: about 30 min of a full chain. Profiled:

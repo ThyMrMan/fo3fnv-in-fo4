@@ -27,7 +27,7 @@ from script_convert.constants import FALLOUT4_HELPER_PLUGIN
 from fo4_import.pipeline import build_plan, eta, eta_inputs
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.pipeline.lod_bake import LOD_PLUGIN
-from fo4_import.spike.facegen import faces_stamp
+from fo4_import.spike.facegen import faces_stale, faces_stamp, stale_in
 from tools.validate.fo4_install_check import PLUGINS, RUNTIME_DLL
 
 REPO = Path(__file__).resolve().parents[2]
@@ -140,21 +140,23 @@ def lod_status(settings: dict, source: str) -> str:
     return f'Not baked yet (writes {folder.name} after Convert or via Bake LOD)'
 
 
-def _built(plugin: Path, stage: str, older: str) -> 'Found | None':
+def _built(plugin: Path, stage: str, full: str) -> 'Found | None':
     """found() of the build or faces stage of `plugin`: done once a finished build (or faces run) is recorded, as
-    Rebuild what changed then rebuilds it, and runs its faces again, when needed; never while `older` says why it
-    converts in full (full_build).
+    Rebuild what changed then rebuilds it, and runs its faces again, when needed; never while `full` says why it
+    converts in full (full_build). Faces from an earlier build of it are not done.
     See: docs/fork/fo4_gui.md#rebuild
     """
     if stage == 'faces':
         stamp = faces_stamp(plugin)
         finished = stamp is not None and stamp.get('status') == 'finished'
-        return Found(f'faces made {stamp["ended"]}', not older) if finished else None
+        stale = finished and faces_stale(plugin)
+        return Found(f'faces made {stamp["ended"]}{", on an earlier build" if stale else ""}',
+                     not full and not stale) if finished else None
     if not plugin.is_file():
         return None
     built = f'{plugin.name} built {_when(plugin.stat().st_mtime)}'
-    return Found(f'{built}, {older}: convert it in full' if older else built,
-                 not older and build_plan.record(plugin) is not None)
+    return Found(f'{built}, {full}: convert it in full' if full else built,
+                 not full and build_plan.record(plugin) is not None)
 
 
 def _when(stamp: float) -> str:
@@ -163,8 +165,15 @@ def _when(stamp: float) -> str:
 
 
 def full_build(settings: dict, source: str) -> str:
-    """Why the target's plugin must convert in full, not rebuild; '' if not."""
-    return build_plan.from_older_release(plugin_path(settings, source)) or other_copy(settings, source)
+    """Why the target must convert in full, not rebuild; '' if not (or not built)."""
+    plugin = plugin_path(settings, source)
+    stuck = build_plan.unrepeatable(plugin, build_roots(settings, source)) if build_plan.record(plugin) else ''
+    return stuck or other_copy(settings, source)
+
+
+def build_roots(settings: dict, source: str) -> dict:
+    """The export and script folders of a rebuild (build_plan.rooted)."""
+    return {'--export': str(S.export_root(settings)), '--scripts': str(S.scripts_dir(settings, source).parent)}
 
 
 def lod_dir(settings: dict, source: str) -> Path:
@@ -230,6 +239,19 @@ def missing_master(settings: dict, source: str) -> str:
                  if not path.is_file() or not Path(build_plan.in_root(root, name)).is_dir()), '')
 
 
+def master_problem(settings: dict, source: str, stage: str) -> str:
+    """What an add-on's `stage` (build or update) waits for in its masters: one not converted, or, for a build,
+    faces from an earlier build; '' when nothing.
+    See: docs/fork/fo4_plugin_layout.md#masters-faces
+    """
+    missing = missing_master(settings, source)
+    if missing:
+        return f'convert its master {missing} first, with this work folder'
+    stale = stale_in(master_dirs(settings, source)) if stage == 'build' else []
+    return (f'the faces of its master {stale[0][0].name} are out of date: convert {stale[0][0].name} first '
+            '(Rebuild what changed runs them)') if stale else ''
+
+
 def unavailable(settings: dict, source: str, stage: str, platform: str = sys.platform) -> str:
     """Why `stage` cannot run for `source` here, or '' when it can."""
     chosen = target(settings, source)
@@ -243,8 +265,8 @@ def unavailable(settings: dict, source: str, stage: str, platform: str = sys.pla
         return f'needs {WINDOWS_TOOLS[stage]}, which runs only on Windows'
     if stage == 'export' and not chosen.mod and not _has_data(settings, source):
         return f"{GAMES[source]['master']}'s game folder is not set, or has no Data folder"
-    if stage in ('build', 'update') and not chosen.game and missing_master(settings, source):
-        return f'convert its master {missing_master(settings, source)} first, with this work folder'
+    if stage in ('build', 'update') and not chosen.game and master_problem(settings, source, stage):
+        return master_problem(settings, source, stage)
     if stage == 'update' and build_plan.record(plugin_path(settings, source)) is None:
         return 'no finished build of it yet: build it once first'
     if stage == 'update' and full_build(settings, source):
@@ -312,8 +334,8 @@ def command(settings: dict, source: str, stage: str, scope: Scope, settings_file
                                  *([] if settings.get('lod_objects', True) else ['--no-objects']),
                                  '--plugins', *map(str, built_plugins(settings, source) or [plugin_path(settings, source)])]),
         'update': lambda: (lambda: [py, '-m', 'fo4_import.pipeline.build_plan', '--run', '--export-root',
-                                    str(S.export_root(settings)), '--scripts-root',
-                                    str(S.scripts_dir(settings, source).parent), *map(str, rebuilt(settings, source))]),
+                                    build_roots(settings, source)['--export'], '--scripts-root',
+                                    build_roots(settings, source)['--scripts'], *map(str, rebuilt(settings, source))]),
         'runtime': lambda: [py, '-m', 'fo4_import.app.runtime_dll', '--out', str(out)],
         'classic': lambda: [py, '-m', 'fo4_import.classic_look', '--plugin', str(plugin_path(settings, source)),
                             '--out', str(out)],
@@ -390,9 +412,12 @@ def package(settings: dict, source: str) -> 'Path | None':
 
 def plan(settings: dict, source: str, chosen: list, scope: Scope, settings_file: Path) -> list:
     """[(stage key, label, argv)] of the `chosen` stages that can run, in run order; before the first build on a
-    machine with no benchmark (eta.benchmark), the benchmark, so the build's estimate fits this machine.
+    machine with no benchmark (eta.benchmark), the benchmark, so the build's estimate fits this machine. A whole
+    build of a plugin whose faces ran before runs them again, chosen or not: the build writes it without them.
     See: docs/fork/fo4_build_resources.md#benchmark
     """
+    if 'build' in chosen and faces_stamp(plugin_path(settings, source)):
+        chosen = [*chosen, 'faces']
     out = [(key, label, command(settings, source, key, scope, settings_file)) for key, label in ORDER
            if key in chosen and not unavailable(settings, source, key)]
     builds = [i for i, (key, _label, _argv) in enumerate(out) if key in BUILDS]

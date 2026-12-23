@@ -7579,8 +7579,8 @@ hand.
   - `release`: the release that built it (`fo4_import.base.release`: an
     `f3nv-` tag, from the `VERSION` file a release download carries, else
     `git describe`; [release identity](fo4_plan_release.md#release-identity)).
-    The install check calls a plugin from an older release `OLD RELEASE`,
-    since an update needs a new conversion;
+    The install check names it; it never decides whether a plugin needs a
+    build ([one truth](fo4_plugin_layout.md#one-truth));
   - the commit it started from, and the files that then differed from it;
   - once it ends, each stage's seconds and peak memory, every count, and the
     resource profile ([memory per stage](fo4_build_resources.md#stage-memory));

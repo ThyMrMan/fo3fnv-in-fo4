@@ -6,9 +6,9 @@ masters' builds as they are now.
     py -3.14 -m fo4_import.pipeline.build_plan --verify <plugin>       # rebuild a current plugin; same bytes?
 
 A plugin is current, needs a build (with the first changed input), or waits for a master that does. --run also
-runs a plugin's faces stage when due (faces_due: never run, stale, or older than a master's), stops when a build flips a plugin
-that does not depend on it (a hidden input), and refuses a plugin whose master is a scratch copy under temp/. Each
-plugin is rebuilt by the module its stamp names (pipeline.run, or pipeline.overlay for an asset overlay). The
+runs a plugin's faces stage when due (faces_due: never run, stale, or older than a master's) right after its build
+and before the plugins reading it, builds none twice, stops when a build flips a plugin already done (a hidden
+input), and refuses before anything runs a plugin whose last build cannot be repeated (refusal). Each plugin is rebuilt by the module its stamp names (pipeline.run, or pipeline.overlay for an asset overlay). The
 built plugins beside those named that read one as a master are planned too (with_dependents), unless --only.
 
 See: docs/fork/fo4_plugin_layout.md#build-plan
@@ -32,21 +32,21 @@ from fo4_import.base import release, source
 from fo4_import.base.install import file_masters
 from fo4_import.base.ledger import ID, Ledger, ledger_path
 from fo4_import.base.master_overrides import read_built
-from fo4_import.pipeline import creation_kit, mod_dirs, replay_manifest
+from fo4_import.pipeline import build_args, creation_kit, master_files, mod_dirs, replay_manifest
 from fo4_import.pipeline.build_inputs import inputs_path, listing, stamp
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.pipeline.code_identity import changed, identity, rebase
 from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
 from fo4_import.pipeline.stage_timer import clocked
-from fo4_import.spike import facegen
+from fo4_import.spike import facegen, say_topics
 from tes5_import.base.tes5_reader import walk
 
 CURRENT, BUILD, AFTER = 'current', 'build', 'after'
-#: run()'s own exit codes (its docstring): rebuilt plugin still BUILD, hidden input leaked, scratch master.
+#: run()'s own exit codes (its docstring): rebuilt plugin still BUILD, one flipped later, scratch master.
 STILL_BUILD, LEAKED, SCRATCH_MASTER = 3, 4, 5
-#: run()'s exit code for a plugin an older release built: the app converts it in full instead.
-OLD_RELEASE = 7
+#: run()'s exit code for a plugin whose last build cannot be repeated here (unrepeatable).
+UNREPEATABLE = 7
 #: Folders holding scratch builds: a plugin outside them must not read a master inside them.
 SCRATCH = (ROOT / 'temp',)
 #: The build modules a stamp's command can name, each replayed with its own retarget (build_command).
@@ -58,6 +58,8 @@ REPLAYABLE = frozenset({MESHES, ARCHIVES, SCRIPTS})
 #: run's and overlay's flags that take one path.
 PATH_FLAGS = frozenset({'--export', '--out', '--data', '--scripts', '--mod-sources', '--replacements',
                         '--export-root'})
+#: The PATH_FLAGS a build reads, which must exist for it to run again.
+READ_FLAGS = PATH_FLAGS - {'--out', '--data', '--scripts'}
 #: Flags that take several paths (overlay's --built and --mods, run's --plugin-dirs).
 MULTI_PATH_FLAGS = frozenset({'--built', '--mods', '--plugin-dirs'})
 #: Flags whose one value is text that may hold spaces (overlay's --name).
@@ -75,10 +77,16 @@ def record(plugin: Path) -> 'dict | None':
 
 
 @functools.lru_cache(maxsize=256)
-def _record(path: Path, stamp_file: Path, *_mtimes) -> 'dict | None':
-    """record() of `path` (here()), read once per pair of file mtimes (`_mtimes`)."""
+def _record(path: Path, stamp_file: Path, mtime: int, _stamped: int) -> 'dict | None':
+    """record() of `path`, its stamp's status read once per file mtime."""
     if json.loads(stamp_file.read_text(encoding='utf-8')).get('status') != 'finished':
         return None
+    return _inputs(path, mtime)
+
+
+@functools.lru_cache(maxsize=256)
+def _inputs(path: Path, _mtime: int) -> dict:
+    """The inputs record at `path` (here()), read once per file mtime."""
     return here(json.loads(path.read_text(encoding='utf-8')))
 
 
@@ -144,7 +152,7 @@ def _files(rec: dict) -> 'str | None':
 def _asked(rec: dict) -> 'str | None':
     """The first question the build asked about its mods (build_inputs.asked) that now has another answer."""
     for kind, arg, answer in rec.get('asked', []):
-        asks = {mod_dirs.FOUND: mod_dirs.ask, source.ASKED: source.ask}
+        asks = {mod_dirs.FOUND: mod_dirs.ask, source.ASKED: source.ask, say_topics.SAID: say_topics.said_now}
         if (asks[kind](arg) if kind in asks else creation_kit.ask(kind, arg)) != answer:
             return f'{kind} {arg}'.rstrip()
     return None
@@ -235,7 +243,7 @@ def _masters(log: dict, plugin: Path, scripts: bool = True) -> 'str | None':
         index = int(moved, 16) >> 24
         master = own[index] if index < len(own) else 'a master'
         return f'master record {moved}: {master} changed its {log["records"][moved][0]}, which this overrides or read'
-    return _ledgers(log, found) or _staged(log) or (_scripts(log) if scripts else None)
+    return _ledgers(log, found) or _staged(log) or master_files.moved(log) or (_scripts(log) if scripts else None)
 
 
 def _staged(log: dict) -> 'str | None':
@@ -264,10 +272,10 @@ def check(plugin: Path) -> tuple:
 
 
 def fresh_reads() -> None:
-    """Forget the files, masters and ledgers read so far (each read once until the next call).
+    """Forget what was read so far (each file is read once until the next call).
     See: docs/fork/fo4_plugin_layout.md#plan-memos
     """
-    for memo in (file_stat, built_walk, held, read_ledger):
+    for memo in (file_stat, built_walk, held, read_ledger, master_files.fingerprint, say_topics.said_now):
         memo.cache_clear()
 
 
@@ -281,17 +289,14 @@ def built_release(plugin: Path) -> str:
     return kept.get('release') or (release.DEV if kept.get('commit') else '')
 
 
-def from_older_release(plugin: Path) -> str:
-    """'built by <release>, an older release' when one built `plugin`, else ''."""
-    made = built_release(plugin)
-    return f'built by {made}, an older release' if release.older(made) else ''
-
-
 def verdict(plugin: Path) -> tuple:
-    """(CURRENT or BUILD, the first changed input or '') of built `plugin`, its masters taken as they are now."""
-    rec, older = record(plugin), from_older_release(plugin)
-    if rec is None or older:
-        return BUILD, older or 'no finished build with an inputs record'
+    """(CURRENT or BUILD, the first changed input or '') of built `plugin`, its masters taken as they are now. The
+    record alone decides: never the release or date it was built by.
+    See: docs/fork/fo4_plugin_layout.md#one-truth
+    """
+    rec = record(plugin)
+    if rec is None:
+        return BUILD, 'no finished build with an inputs record'
     key = changed(rec['code'])
     if key:
         parts = stale_parts(rec)
@@ -317,12 +322,21 @@ def masters_of(plugin: Path) -> list:
     return [Path(p) for p in rec['masters']['paths'].get('plugin', [])] if rec else []
 
 
+def reads(plugin: Path, plugins: list) -> list:
+    """The masters of `plugin` its next build reads: its last build's (masters_of), or without a record those of
+    `plugins` its header names."""
+    if record(plugin) is not None or not plugin.is_file() or not plugin.stat().st_size:
+        return masters_of(plugin)
+    names = {m.lower() for m in file_masters(plugin)}
+    return [p for p in map(Path, plugins) if p.name.lower() in names]
+
+
 def ordered(plugins: list) -> list:
-    """`plugins` with every one after the masters among them its last build read."""
+    """`plugins` with every one after the masters among them it reads (reads)."""
     left, out = [Path(p) for p in plugins], []
     while left:
         names = {p.resolve() for p in left}
-        ready = [p for p in left if not names & {m.resolve() for m in masters_of(p)}] or left[:1]
+        ready = [p for p in left if not names & {m.resolve() for m in reads(p, plugins)}] or left[:1]
         out += ready
         left = [p for p in left if p not in ready]
     return out
@@ -337,7 +351,7 @@ def plan(plugins: list) -> list:
     fresh_reads()
     out, building = [], set()
     for plugin in ordered(plugins):
-        waiting = [m for m in masters_of(plugin) if m.resolve() in building]
+        waiting = [m for m in reads(plugin, plugins) if m.resolve() in building]
         found = (AFTER, f'{waiting[0].name} builds first; then checked again, its overrides of it included'
                  ) if waiting else verdict(plugin)
         if found[0] != CURRENT:
@@ -458,12 +472,12 @@ def build_argv(plugin: Path, dirs: list) -> list:
     masters in `dirs` as its build module (build_module) takes them.
     See: docs/fork/fo4_plugin_layout.md#replay
     """
-    rec = here(json.loads(inputs_path(plugin).read_text(encoding='utf-8'))) if inputs_path(plugin).is_file() else None
-    if rec is None:
+    path = inputs_path(plugin)
+    if path.is_file():
+        argv = _inputs(path, path.stat().st_mtime_ns)['argv']
+    else:
         kept = json.loads(stamp_path(plugin).read_text(encoding='utf-8'))
         argv = kept.get('argv') or stamp_argv(kept['command'])
-    else:
-        argv = rec['argv']
     if build_module(plugin) == OVERLAY:
         return retarget_overlay(argv, plugin, header_masters(plugin, dirs))
     return retarget(argv, plugin, dirs)
@@ -520,7 +534,7 @@ def replay_parts(plugin: Path) -> 'frozenset | None':
 def rebuild(plugin: Path, dirs: list = (), roots: dict = None) -> int:
     """Build `plugin` again in its own folder with the module that built it, masters from `dirs`, its folders moved
     into `roots` (rooted), or only replay the parts that changed (replay_parts, when `roots` moved nothing; a whole
-    build after all when that says NEEDS_BUILD); the exit code (2 for a module this cannot replay)."""
+    build after all when that says NEEDS_BUILD); the exit code."""
     recorded = build_argv(plugin, dirs)
     argv = rooted(recorded, roots or {})
     if argv == recorded and replay_parts(plugin):
@@ -529,9 +543,6 @@ def rebuild(plugin: Path, dirs: list = (), roots: dict = None) -> int:
         if code != NEEDS_BUILD:
             return code
     module = build_module(plugin)
-    if module not in (RUN, OVERLAY):
-        print(f'{plugin.name} was built by {module}, which build_plan cannot replay', flush=True)
-        return 2
     print(f'== building {plugin.name} ({module})', flush=True)
     return call_inherited([sys.executable, '-m', module, *argv], cwd=ROOT)
 
@@ -587,15 +598,6 @@ def with_dependents(plugins: list) -> list:
     return [*given, *(p for key, p in found.items() if key in deps - {g.resolve() for g in given})]
 
 
-def leaked(rows: list, before: dict, built: Path, plugins: list) -> 'tuple | None':
-    """(plugin, reason) of a row now BUILD, CURRENT in `before`, not depending on `built`; None if none.
-    See: docs/fork/fo4_plugin_layout.md#plan-guards
-    """
-    deps = dependents(built, plugins)
-    flipped = [(p, why) for p, verdict, why in rows if verdict == BUILD and before.get(p.resolve()) == CURRENT]
-    return next(((p, why) for p, why in flipped if p.resolve() not in deps), None)
-
-
 def faces_due(plugin: Path, plugins: list, roots: dict = None) -> 'tuple | None':
     """(why, the faces stage's arguments, its folder) when `plugin`'s faces must run: stale (facegen.faces_stale),
     run before a master's among `plugins` (only its overrides step: it takes their patched faces), or never run
@@ -629,77 +631,95 @@ def in_folder(argv: list, plugin: Path) -> list:
     return argv[:at] + [str(plugin.parent)] + argv[at + 1:]
 
 
-def faces_again(plugins: list, roots: dict = None) -> int:
-    """Run the faces stage (faces_due's arguments, its export in `roots`) for each of `plugins`, in order, whose
-    faces are due; the first failing run's exit code, else 0.
+def faces_again(plugin: Path, plugins: list, roots: dict = None) -> int:
+    """Run `plugin`'s faces stage when due (faces_due's arguments, its export in `roots`); its exit code, else 0.
     See: docs/fork/fo4_facegen_plan.md#faces-stamp
     """
-    for plugin in map(Path, plugins):
-        due = faces_due(plugin, plugins, roots)
-        if due is None:
-            continue
-        reason, argv, cwd = due
-        print(f'== faces of {plugin.name}: {reason}', flush=True)
-        code = call_inherited([sys.executable, '-m', 'fo4_import.spike.facegen', *argv], cwd=cwd)
-        if code:
-            return code
-    return 0
+    due = faces_due(plugin, plugins, roots)
+    if due is None:
+        return 0
+    reason, argv, cwd = due
+    print(f'== faces of {plugin.name}: {reason}', flush=True)
+    return call_inherited([sys.executable, '-m', 'fo4_import.spike.facegen', *argv], cwd=cwd)
 
 
-def refusal(plugins: list) -> 'tuple | None':
-    """(exit code, why) when run() must not replay `plugins`: a master from a scratch copy (SCRATCH_MASTER), or one
-    an older release built (OLD_RELEASE); None when it may."""
+def unrepeatable(plugin: Path, roots: dict = None) -> str:
+    """Why `plugin`'s last build cannot be run again here, its folders in `roots` (rooted): built by another module,
+    no recorded command, an option today's build does not take, or a folder or file it names gone; '' when it can.
+    See: docs/fork/fo4_plugin_layout.md#one-truth
+    """
+    if not inputs_path(plugin).is_file() and not stamp_path(plugin).is_file():
+        return 'nothing records how it was built'
+    if build_module(plugin) not in (RUN, OVERLAY):
+        return f'it was built by {build_module(plugin)}, which build_plan cannot replay'
+    argv = rooted(build_argv(plugin, []), roots or {})
+    refused = build_args.refused(argv) if build_module(plugin) == RUN else ''
+    gone = [f'{flag} {value}' for flag, value in zip(argv, argv[1:]) if flag in READ_FLAGS and not _exists(value)]
+    return refused or (f'its {gone[0]} is gone' if gone else '')
+
+
+def refusal(plugins: list, roots: dict = None) -> 'tuple | None':
+    """(exit code, why) when run() must not start on `plugins`: a master from a scratch copy (SCRATCH_MASTER), or
+    one whose last build cannot be repeated (UNREPEATABLE); None when it may."""
     scratch = scratch_masters(plugins)
     if scratch:
         return SCRATCH_MASTER, ('masters from scratch copies under temp/ (build those plugins against the real '
                                 'masters):\n  ' + '\n  '.join(scratch))
-    old = [f'{Path(p).name} ({from_older_release(Path(p))})' for p in plugins if from_older_release(Path(p))]
-    if old:
-        return OLD_RELEASE, f'convert in full (the Build stage), not rebuilt: {", ".join(old)}'
+    stuck = [f'{Path(p).name}: {why}' for p in plugins if (why := unrepeatable(Path(p), roots))]
+    if stuck:
+        return UNREPEATABLE, 'convert in full (the Build stage), its last build cannot be repeated:\n  ' \
+            + '\n  '.join(stuck)
     return None
 
 
 def run(plugins: list, roots: dict = None) -> int:
-    """Build every plugin of `plugins` that needs it, masters first, from the folders in `roots` (rooted),
-    checking the rest again after each, and run a rebuilt plugin's faces again (faces_again); the first failing
-    build's exit code, STILL_BUILD when one still needs a build after its own, LEAKED when a build flips a
-    plugin not depending on it, SCRATCH_MASTER for a master from a scratch copy, OLD_RELEASE for one an older
-    release built, else 0.
+    """Bring every plugin of `plugins` up to date once, masters first, from the folders in `roots` (rooted): each
+    built when it needs it, then its faces run when due (bring_up), before the next is judged; the first failure's
+    exit code, refusal()'s before anything runs, STILL_BUILD when one still needs a build after its own, LEAKED when
+    a later build made one need it again, else 0.
     See: docs/fork/fo4_plugin_layout.md#plan-guards
     """
-    refused = refusal(plugins)
+    refused = refusal(plugins, roots)
     if refused:
         print(refused[1], flush=True)
         return refused[0]
-    built, before, last = set(), None, None
-    while True:
-        code, faces = clocked(faces_again, plugins, roots)
+    built = []
+    for plugin in ordered(plugins):
+        code = bring_up(plugin, plugins, roots, built)
         if code:
             return code
-        rows, planned = clocked(plan, plugins)
-        print(f'plan: {len(rows)} plugins in {planned:.1f}s (faces check {faces:.1f}s)', flush=True)
-        found = leaked(rows, before, last, plugins) if last is not None else None
-        if found:
-            print(f'{found[0].name} needs a build after building {last.name}, which it does not depend on '
-                  f'({found[1]}): that build changed an input of {found[0].name}; stopped', flush=True)
-            return LEAKED
-        todo = [(p, reason) for p, verdict, reason in rows if verdict == BUILD]
-        if not todo:
-            print('every plugin is up to date now' if built else 'nothing to rebuild: every plugin is up to date',
-                  flush=True)
-            return 0
-        plugin, reason = todo[0]
-        if plugin.resolve() in built:
-            print(f'{plugin.name} still needs a build after building it ({reason}); stopped', flush=True)
-            return STILL_BUILD
+    if not built:
+        print('nothing to rebuild: every plugin is up to date', flush=True)
+        return 0
+    flipped = [f'{p.name} ({why})' for p, verdict, why in plan(plugins) if verdict == BUILD]
+    if flipped:
+        print(f'needs a build again after this run built {", ".join(built)}: {"; ".join(flipped)}. A later build, or '
+              'an edit made meanwhile, changed what it reads; nothing was built twice', flush=True)
+        return LEAKED
+    print('every plugin is up to date now', flush=True)
+    return 0
+
+
+def bring_up(plugin: Path, plugins: list, roots: 'dict | None', built: list) -> int:
+    """Build `plugin` when it needs it (its name added to `built`), then run its faces when due; 0, the failing
+    step's exit code, or STILL_BUILD when the build left it needing another."""
+    rebase()
+    (verdict, reason), took = clocked(check, plugin)
+    print(f'plan: {plugin.name} {verdict} ({took:.1f}s)', flush=True)
+    if verdict == BUILD:
         print(f'{plugin.name}: {reason}', flush=True)
         code, took = clocked(rebuild, plugin, master_dirs(plugin, plugins), roots)
         print(f'{plugin.name}: build process {took:.0f}s, start to exit', flush=True)
         if code:
             print(f'{plugin.name}: its build failed (exit code {code}); the lines above say why', flush=True)
             return code
-        built = (built - dependents(plugin, plugins)) | {plugin.resolve()}
-        before, last = {p.resolve(): verdict for p, verdict, _ in rows}, plugin
+        built.append(plugin.name)
+        rebase()
+        verdict, reason = check(plugin)
+        if verdict == BUILD:
+            print(f'{plugin.name} still needs a build after building it ({reason}); stopped', flush=True)
+            return STILL_BUILD
+    return faces_again(plugin, plugins, roots)
 
 
 def verify(plugin: Path) -> int:

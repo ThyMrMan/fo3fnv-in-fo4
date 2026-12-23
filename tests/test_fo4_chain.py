@@ -100,6 +100,7 @@ def test_a_master_from_a_temp_copy_stops_the_chain_and_the_run(tmp_path, monkeyp
     plugin, master = mods / 'Caravan' / 'CaravanPack.esm', scratch / 'profile_data' / 'FalloutNV.esm'
     monkeypatch.setattr(BP, 'SCRATCH', (scratch,))
     monkeypatch.setattr(BP, 'masters_of', lambda p: [master] if p == plugin else [])
+    monkeypatch.setattr(BP, 'unrepeatable', lambda p, roots=None: '')
     lines = FC.startup_problems(_config(tmp_path), [plugin], set(), _plenty)
     assert lines == [f'a master would come from a scratch copy: CaravanPack.esm: master {master}']
     monkeypatch.setattr(BP, 'rebuild', lambda *a: pytest.fail('nothing may build'))
@@ -263,26 +264,59 @@ def test_faces_are_stale_after_a_rebuild_of_their_plugin(tmp_path):
     assert 'did not finish' in facegen.faces_stale(plugin)
 
 
-def test_build_plan_runs_the_faces_again_right_after_a_rebuild(tmp_path, monkeypatch):
-    """A base rebuild inside build_plan --run no longer resets the faces: the stage reruns with its arguments
-    before anything else is planned."""
-    plugin, calls = tmp_path / 'mod' / 'FalloutNV.esm', []
-    _built(plugin, 'one')
-    facegen.write_faces_stamp(plugin, 'finished', ['--own-facegen', 'FalloutNV.esm'], tmp_path)
-    plans = iter([[(plugin, BP.BUILD, 'code x')], [(plugin, BP.CURRENT, '')]])
-    monkeypatch.setattr(BP, 'plan', lambda plugins: next(plans))
+def _run_with(monkeypatch, needs: dict, masters: dict = None, flips: dict = None) -> list:
+    """build_plan.run() over a made-up state: `needs` ({plugin: reason}) build, a build clears its plugin's need and
+    adds `flips` ({plugin built: {plugin: reason}}); `masters` ({plugin: [masters]}). The steps run, in order."""
+    steps, faced = [], set()
+    monkeypatch.setattr(BP, 'refusal', lambda *_: None)
+    monkeypatch.setattr(BP, 'rebase', lambda: None)
+    monkeypatch.setattr(BP, 'verdict', lambda p: (BP.BUILD, needs[p]) if p in needs else (BP.CURRENT, ''))
+    monkeypatch.setattr(BP, 'reads', lambda p, plugins: (masters or {}).get(p, []))
     monkeypatch.setattr(BP, 'master_dirs', lambda *_: [])
-    monkeypatch.setattr(BP, 'masters_of', lambda p: [])
-    monkeypatch.setattr(BP, 'rebuild', lambda p, dirs, roots=None: calls.append('build') or _built(p, 'two') or 0)
 
-    def faces(argv, cwd):
-        """The faces stage: record it, stamp it on the new build."""
-        calls.append(argv[3:])
-        facegen.write_faces_stamp(plugin, 'finished', argv[3:], tmp_path)
+    def rebuild(plugin, dirs, roots=None) -> int:
+        """Build: the need goes, the flips come, the faces are due."""
+        steps.append(plugin.name)
+        needs.pop(plugin, None)
+        needs.update((flips or {}).get(plugin, {}))
+        faced.discard(plugin)
         return 0
+
+    def faces(argv, cwd) -> int:
+        """The faces stage."""
+        steps.append(f'{argv[-1].name} faces')
+        faced.add(argv[-1])
+        return 0
+    monkeypatch.setattr(BP, 'rebuild', rebuild)
+    monkeypatch.setattr(BP, 'faces_due', lambda p, plugins, roots=None: None if p in faced else ('due', [p], tmp_cwd))
     monkeypatch.setattr(BP, 'call_inherited', faces)
-    assert BP.run([plugin]) == 0
-    assert calls == ['build', ['--data', str(plugin.parent), '--own-facegen', 'FalloutNV.esm']]
+    tmp_cwd = '.'
+    return steps
+
+
+def test_each_plugin_builds_once_its_faces_right_after_it_masters_first(tmp_path, monkeypatch):
+    """B reads A: A builds and gets its faces before B is judged; B's need, found then, builds it once, then its
+    faces; C needs only faces and gets them once."""
+    a, b, c = (tmp_path / f'{n}.esm' for n in 'ABC')
+    steps = _run_with(monkeypatch, {a: 'code x'}, {b: [a]}, {a: {b: 'master record 00000800'}})
+    assert BP.run([b, a, c]) == 0
+    assert steps == ['A.esm', 'A.esm faces', 'C.esm faces', 'B.esm', 'B.esm faces']
+
+
+def test_a_plugin_without_a_record_builds_after_the_masters_its_header_names(tmp_path, monkeypatch):
+    """O's last build failed (no record): it is ordered by its header, so it builds once, after M."""
+    o, m = tmp_path / 'O.esl', tmp_path / 'M.esp'
+    o.write_bytes(b'x')
+    monkeypatch.setattr(BP, 'file_masters', lambda p: ['M.esp'])
+    assert BP.reads(o, [o, m]) == [m] and BP.ordered([o, m]) == [m, o]
+
+
+def test_a_plugin_still_out_of_date_after_its_build_stops_the_run(tmp_path, monkeypatch, capsys):
+    """A build leaving its plugin needing another stops there: neither it nor the next one builds."""
+    a, b = tmp_path / 'A.esm', tmp_path / 'B.esm'
+    steps = _run_with(monkeypatch, {a: 'x', b: 'x'}, {b: [a]}, {a: {a: 'file made.json'}})
+    assert BP.run([a, b]) == BP.STILL_BUILD and steps == ['A.esm']
+    assert 'A.esm still needs a build after building it (file made.json)' in capsys.readouterr().out
 
 
 def test_the_chain_reruns_faces_on_another_base_build(tmp_path, monkeypatch):
@@ -298,45 +332,20 @@ def test_the_chain_reruns_faces_on_another_base_build(tmp_path, monkeypatch):
     assert stopped.value.name == FC.FACES_STALE
 
 
-def test_a_build_flipping_an_unrelated_plugin_stops_the_run(tmp_path, monkeypatch, capsys):
-    """Building A makes B (which does not read A) need a build: stop and name B's changed input."""
-    a, b, built = tmp_path / 'A.esm', tmp_path / 'B.esm', []
-    plans = iter([[(a, BP.BUILD, 'code x'), (b, BP.CURRENT, '')],
-                  [(a, BP.CURRENT, ''), (b, BP.BUILD, f'file {tmp_path / "shared.txt"}')]])
-    monkeypatch.setattr(BP, 'plan', lambda plugins: next(plans))
-    monkeypatch.setattr(BP, 'masters_of', lambda p: [])
-    monkeypatch.setattr(BP, 'master_dirs', lambda *_: [])
-    monkeypatch.setattr(BP, 'rebuild', lambda p, dirs, roots=None: built.append(p.name) or 0)
-    assert BP.run([a, b]) == BP.LEAKED and built == ['A.esm']
-    assert f'B.esm needs a build after building A.esm, which it does not depend on (file {tmp_path / "shared.txt"})' \
-           in capsys.readouterr().out
+def test_a_build_flipping_a_plugin_already_done_is_reported_not_built_again(tmp_path, monkeypatch, capsys):
+    """Building B makes A, already found current, need a build: the run ends with LEAKED naming A's changed input."""
+    a, b = tmp_path / 'A.esm', tmp_path / 'B.esm'
+    steps = _run_with(monkeypatch, {b: 'code x'}, None, {b: {a: 'file shared.txt'}})
+    assert BP.run([a, b]) == BP.LEAKED and [s for s in steps if 'faces' not in s] == ['B.esm']
+    assert 'A.esm (file shared.txt)' in capsys.readouterr().out
 
 
-def test_a_plugin_reading_the_one_built_may_flip(tmp_path, monkeypatch):
-    """B reads A as a master (through C): its flip is expected and it builds."""
-    a, b, c, built = tmp_path / 'A.esm', tmp_path / 'B.esm', tmp_path / 'C.esm', []
-    plans = iter([[(a, BP.BUILD, 'code x'), (c, BP.AFTER, 'A.esm'), (b, BP.CURRENT, '')],
-                  [(a, BP.CURRENT, ''), (c, BP.CURRENT, ''), (b, BP.BUILD, 'master record 00000800')],
-                  [(a, BP.CURRENT, ''), (c, BP.CURRENT, ''), (b, BP.CURRENT, '')]])
-    monkeypatch.setattr(BP, 'plan', lambda plugins: next(plans))
-    monkeypatch.setattr(BP, 'masters_of', lambda p: {c: [a], b: [c]}.get(p, []))
-    monkeypatch.setattr(BP, 'master_dirs', lambda *_: [])
-    monkeypatch.setattr(BP, 'rebuild', lambda p, dirs, roots=None: built.append(p.name) or 0)
-    assert BP.run([a, c, b]) == 0 and built == ['A.esm', 'B.esm']
-
-
-def test_a_plugin_built_before_its_masters_builds_again_after_them(tmp_path, monkeypatch):
-    """O had no record, so it built first; its record then names M, and M's build makes O build again."""
-    o, m, built = tmp_path / 'O.esl', tmp_path / 'M.esp', []
-    plans = iter([[(o, BP.BUILD, 'no record'), (m, BP.BUILD, 'code x')],
-                  [(m, BP.BUILD, 'code x'), (o, BP.AFTER, 'M.esp')],
-                  [(m, BP.CURRENT, ''), (o, BP.BUILD, 'file m.json')],
-                  [(m, BP.CURRENT, ''), (o, BP.CURRENT, '')]])
-    monkeypatch.setattr(BP, 'plan', lambda plugins: next(plans))
-    monkeypatch.setattr(BP, 'masters_of', lambda p: [m] if p == o and built else [])
-    monkeypatch.setattr(BP, 'master_dirs', lambda *_: [])
-    monkeypatch.setattr(BP, 'rebuild', lambda p, dirs, roots=None: built.append(p.name) or 0)
-    assert BP.run([o, m]) == 0 and built == ['O.esl', 'M.esp', 'O.esl']
+def test_a_plugin_the_chain_cannot_rebuild_stops_it_at_startup(tmp_path, monkeypatch, no_scratch):
+    """What build_plan --run would refuse is a startup line, before the base builds; the base itself never is."""
+    cfg = _config(tmp_path)
+    monkeypatch.setattr(BP, 'unrepeatable', lambda p, roots=None: 'its --export gone is gone')
+    lines = FC.startup_problems(cfg, [cfg.base, tmp_path / 'Dlc.esm'], set(), _plenty)
+    assert lines == ['Dlc.esm cannot be rebuilt by the chain, convert it in full first: its --export gone is gone']
 
 
 def test_a_step_past_twice_its_estimate_warns_once(tmp_path):

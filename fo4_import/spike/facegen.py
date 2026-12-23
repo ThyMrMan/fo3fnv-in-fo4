@@ -27,6 +27,7 @@ from pathlib import Path
 from core.subprocess_flags import configure_multiprocessing
 from fo4_import.base.ba2_pack import (archived, drop_packed, pack_main, pack_textures, restore_packed, stashed,
                                       staging_root)
+from fo4_import.base.build_files import all_moved_in
 from fo4_import.base.install import FALLOUT4_ESM, masters_of
 from fo4_import.classic_look import CLASSIC_FOLDER
 from fo4_import.face import calibration, facegeom
@@ -102,6 +103,15 @@ def faces_stale(plugin_path: Path) -> 'str | None':
     if kept.get('base_build') != now:
         return f'its faces ran on build {kept.get("base_build")}, the plugin is now build {now}'
     return None
+
+
+def stale_in(folders) -> list:
+    """[(plugin, why)] of each plugin in `folders` whose faces are out of date (faces_stale).
+    See: docs/fork/fo4_plugin_layout.md#masters-faces
+    """
+    stamps = [path for d in folders for path in all_moved_in(d, '*' + FACES_SUFFIX)]
+    plugins = [path.parent.parent / path.name[:-len(FACES_SUFFIX)] for path in stamps]
+    return [(p, why) for p in plugins if p.is_file() and (why := faces_stale(p))]
 
 
 def as_built(plugin_path: Path) -> str:

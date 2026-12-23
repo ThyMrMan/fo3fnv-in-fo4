@@ -7,12 +7,14 @@ See: docs/fork/fo4_plugin_layout.md#which-builds
 """
 
 import atexit
+import contextlib
 import hashlib
 import importlib.metadata
 import json
 import os
 import re
 import shutil
+import site
 import sys
 from pathlib import Path
 
@@ -36,6 +38,10 @@ _SEEN = {'reads': set(), 'writes': set(), 'dirs': set(), 'programs': set(), 'ask
          'record_reads': set()}
 #: `on` while this process records; `main` in the process that writes the build's record (start()).
 _STATE = {'on': False, 'main': False}
+#: Folder prefixes whose reads and listings are left out now (aside).
+_ASIDE = []
+#: How the import system's own code is named: its folder listings find modules, which code identity stands for.
+IMPORTER = '<frozen importlib'
 
 
 def norm(path) -> 'str | None':
@@ -67,6 +73,8 @@ def _audit(event: str, args: tuple) -> None:
     """The audit hook: note opens, listings and programs while recording."""
     if event not in _EVENTS or not _STATE['on']:
         return
+    if event != 'subprocess.Popen' and _ASIDE and (norm(args[0]) or '').startswith(tuple(_ASIDE)):
+        return
     if event == 'open':
         path = norm(args[0])
         kind = 'writes' if _writes(args[1], args[2]) else 'reads'
@@ -78,7 +86,7 @@ def _audit(event: str, args: tuple) -> None:
         program = _program(args[0], args[1])
         if program:
             _SEEN['programs'].add(program)
-    else:
+    elif not sys._getframe(1).f_code.co_filename.startswith(IMPORTER):
         path = norm(args[0] if args[0] is not None else '.')
         if path:
             _SEEN['dirs'].add(path)
@@ -133,6 +141,21 @@ def leave_out(paths) -> None:
         _SEEN['covered'].update(norm(p) for p in paths)
 
 
+@contextlib.contextmanager
+def aside(folders):
+    """Leave what this process reads and lists in `folders` out of the record while open: a logged answer stands for
+    it. Reads of the same files at other times still count.
+    See: docs/fork/fo4_plugin_layout.md#one-truth
+    """
+    prefixes = [norm(folder) for folder in folders]
+    _ASIDE.extend(prefixes)
+    try:
+        yield
+    finally:
+        for prefix in prefixes:
+            _ASIDE.remove(prefix)
+
+
 def _natives() -> set:
     """The repo's native extensions loaded in this process."""
     return {f for m in list(sys.modules.values()) if (f := getattr(m, '__file__', None) or '').endswith('.pyd')
@@ -178,16 +201,18 @@ def program(name: str) -> 'list | None':
 class MasterLog:
     """The questions a dependent build asks its built masters, with the answers it got: whether each FO4 FormID is
     held, each master ledger lookup, each master record read (signature, SHA-1), each master's own masters, each
-    texture a master packed, each master script compiled against. Their files are left out of the file record
-    (`covered`): these answers stand for them."""
+    texture a master packed, each master script compiled against, and what it asked their data folders
+    (master_files). Their files are left out of the file record (`covered`): these answers stand for them."""
 
     def __init__(self):
         """Nothing asked yet."""
         self.held, self.ledgers, self.records, self.headers = {}, {}, {}, {}
         self.staged, self.scripts, self.covered, self.paths = {}, {}, set(), {}
+        self.prints, self.copies, self.files, self.meshes = {}, {}, {}, {}
+        self.compiled = {'folders': [], 'names': {}}
 
     def cover(self, kind: str, path) -> None:
-        """Leave master file `path` (a built `plugin`, `ledger` or texture `manifest`) out of the file record."""
+        """Leave master file `path` (a built `plugin`, `ledger`, texture `manifest` or `data` folder) out of the file record."""
         self.covered.add(norm(path))
         self.paths.setdefault(kind, [])
         if str(path) not in self.paths[kind]:
@@ -214,12 +239,24 @@ class MasterLog:
         self.scripts[str(path)] = hashlib.sha1(path.read_bytes()).hexdigest()
         self.covered.add(norm(path))
 
+    def file(self, folder, rel: str, raw: 'bytes | None') -> None:
+        """Log that `rel` read from master data `folder` gave `raw` (None: absent)."""
+        if str(folder) in self.paths.get('data', ()):
+            self.files.setdefault(str(folder), {})[str(rel)] = hashlib.sha1(raw).hexdigest() if raw is not None else None
+            self.covered.add(norm(Path(folder) / rel))
+
     def body(self) -> dict:
         """The log as JSON-ready data."""
         return {'held': {f'{k:08X}': v for k, v in sorted(self.held.items())},
                 'ledgers': [[*k, v] for k, v in sorted(self.ledgers.items(), key=repr)],
                 'records': {f'{k:08X}': v for k, v in sorted(self.records.items())},
-                'headers': self.headers, 'staged': self.staged, 'scripts': self.scripts, 'paths': self.paths}
+                'headers': self.headers, 'staged': self.staged, 'scripts': self.scripts, 'paths': self.paths,
+                **self.answers()}
+
+    def answers(self) -> dict:
+        """What the build asked its masters' data folders (master_files.moved asks again)."""
+        return {'prints': self.prints, 'copies': self.copies, 'files': self.files, 'meshes': self.meshes,
+                'compiled': self.compiled}
 
 
 #: The running build's master questions.
@@ -229,12 +266,13 @@ _WORD = re.compile(rb'[A-Za-z_][A-Za-z0-9_]*')
 
 def master_scripts(sources: list, folders: tuple) -> list:
     """The scripts in `folders` (a master's converted .psc) that scripts `sources` name, and those name in turn:
-    what the compiler reads to compile `sources`."""
+    what the compiler reads to compile `sources` (one of them absent: `folders`' script of that name)."""
     index = {}
     for folder in folders:
         for path in Path(folder).glob('*.psc'):
             index.setdefault(path.stem.lower(), path)
-    todo, seen = [Path(s) for s in sources if Path(s).is_file()], set()
+    seen = {index[s.stem.lower()] for s in map(Path, sources) if not s.is_file() and s.stem.lower() in index}
+    todo = [Path(s) for s in sources if Path(s).is_file()] + list(seen)
     while todo:
         words = {w.decode().lower() for w in _WORD.findall(todo.pop().read_bytes())}
         new = {index[w] for w in words if w in index} - seen
@@ -287,7 +325,7 @@ def _outside(path: str, skip: tuple) -> bool:
 
 def _skipped(data_dir: Path, folder: Path) -> tuple:
     """Case-folded roots no input lives under (outputs, caches, Python)."""
-    roots = [data_dir, folder, data_paths.FO4_CACHE, sys.prefix, sys.base_prefix]
+    roots = [data_dir, folder, data_paths.FO4_CACHE, sys.prefix, sys.base_prefix, site.getusersitepackages()]
     return tuple(norm(r) + os.sep for r in roots)
 
 
@@ -319,7 +357,7 @@ def write(plugin: Path, data_dir: Path, argv: list) -> Path:
     seen, skip = _merged(folder), _skipped(data_dir, folder)
     written = seen['writes'] | seen['covered'] | MASTERS.covered
     reads = sorted(p for p in seen['reads'] - written if _outside(p, skip))
-    dirs = sorted(p for p in seen['dirs'] - _parents(seen['writes']) - seen['covered'] if not p.startswith(skip))
+    dirs = sorted(p for p in seen['dirs'] - _parents(seen['writes']) - seen['covered'] if not (p + os.sep).startswith(skip))
     body = {'format': FORMAT, 'root': str(ROOT), 'argv': argv, 'environment': _environment(),
             'files': {p: s for p in reads if (s := stamp(Path(p)))},
             'dirs': {p: d for p in dirs if (d := listing(Path(p)))},

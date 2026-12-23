@@ -70,6 +70,7 @@ def test_a_texture_the_master_packed_alike_is_not_staged(tmp_path, monkeypatch):
     monkeypatch.setattr(BP, '_RUNS', {})
     dlc, game = tmp_path / 'dlc', tmp_path / 'game'
     _write(BP.staging_root(game) / BP.MANIFEST, json.dumps({'fnv/a.dds': [3, 0, 'sig a']}).encode())
+    game.mkdir()
     MC.share(SimpleNamespace(data_dir=dlc, built=[game / 'G.esm']))
     plan = lambda sig: lambda: (sig, lambda target: target.write_bytes(b'dds'))
     assert not BP.stage_texture(dlc, 'fnv\\a.dds', plan('sig a'))

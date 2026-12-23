@@ -60,9 +60,3 @@ def made_with(built: str) -> str:
         return ', a development build'
     tag = PREFIX + built[len(PREFIX):].split('-', 1)[0]
     return f' with {built}' if tag == built else f', a development build after {tag}'
-
-
-def older(built: str) -> bool:
-    """Whether release `built` comes before this one (False when either has no number)."""
-    then, now = key(built or ''), key(current())
-    return bool(then and now and then < now)

@@ -1,5 +1,6 @@
 """fo4_import.app.stages and runner: command lines from settings, what can run, packaging, running."""
 
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -9,6 +10,7 @@ from fo4_import.app import settings as S
 from fo4_import.app import stages as ST
 from fo4_import.app.runner import Runner
 from fo4_import.pipeline import eta
+from fo4_import.spike import facegen
 
 
 def _settings(tmp_path: Path) -> dict:
@@ -71,19 +73,50 @@ def test_found_says_what_earlier_runs_left(tmp_path, monkeypatch):
     assert built.text.startswith('FalloutNV.esm built') and not built.done
 
 
-def test_a_build_by_an_older_release_is_converted_in_full(tmp_path, monkeypatch):
-    """The build stage is not done, and Rebuild what changed says why it can't run."""
+def test_a_build_by_an_older_release_is_rebuilt_only_where_it_changed(tmp_path, monkeypatch):
+    """Its build stage is done and Rebuild what changed runs, whatever release built it; one whose recorded command
+    no longer fits the build converts in full, saying why."""
     s = _settings(tmp_path)
-    plugin = ST.plugin_path(s, 'falloutnv')
+    plugin, export = ST.plugin_path(s, 'falloutnv'), ST.S.export_root(s) / 'FalloutNV.esm'
     plugin.parent.mkdir(parents=True)
     plugin.write_text('x')
-    ST.stamp_path(plugin).parent.mkdir(parents=True)
+    export.mkdir(parents=True)
+    ST.build_plan.inputs_path(plugin).parent.mkdir(parents=True)
     ST.stamp_path(plugin).write_text('{"status": "finished", "release": "f3nv-0.2"}', encoding='utf-8')
-    monkeypatch.setattr(ST.build_plan.release, 'current', lambda: 'f3nv-0.4')
-    built = ST.found(s, 'falloutnv', 'build')
-    assert not built.done and built.text.endswith('built by f3nv-0.2, an older release: convert it in full')
-    ST.build_plan.inputs_path(plugin).write_text('{"root": "", "dirs": {}}', encoding='utf-8')
-    assert ST.unavailable(s, 'falloutnv', 'update') == 'built by f3nv-0.2, an older release: convert it in full'
+    record = {'root': '', 'dirs': {}, 'masters': {'paths': {}}, 'argv': ['--export', 'export/FalloutNV.esm', '--out', 'x', '--data', 'y']}
+    ST.build_plan.inputs_path(plugin).write_text(json.dumps(record), encoding='utf-8')
+    assert ST.found(s, 'falloutnv', 'build').done and ST.unavailable(s, 'falloutnv', 'update') == ''
+    record['argv'].append('--gone-option')
+    ST.build_plan.inputs_path(plugin).write_text(json.dumps(record), encoding='utf-8')
+    assert not ST.found(s, 'falloutnv', 'build').done
+    assert '--gone-option' in ST.unavailable(s, 'falloutnv', 'update')
+
+
+def test_an_add_on_waits_for_its_masters_faces_and_a_build_brings_its_own(tmp_path, monkeypatch):
+    """An add-on's build cannot run while a master's faces are from an earlier build; a whole build of a plugin with
+    faces runs them after it even when they are not ticked, and old faces are not done."""
+    s = _settings(tmp_path)
+    ST.addons.add(s, 'falloutnv', 'A.esp')
+    game = ST.plugin_path(s, 'falloutnv')
+    game.parent.mkdir(parents=True)
+    game.write_text('x')
+    write = lambda ended: ST.stamp_path(game).write_text(json.dumps({'status': 'finished', 'ended': ended}))
+    ST.stamp_path(game).parent.mkdir(parents=True, exist_ok=True)
+    write('one')
+    facegen.write_faces_stamp(game, 'finished', [], tmp_path)
+    assert ST.found(s, 'falloutnv', 'faces').done
+    monkeypatch.setattr(ST.eta, 'benchmark', lambda: 1.0)
+    keys = [k for k, _, _ in ST.plan(s, 'falloutnv', ['build'], ST.Scope(), tmp_path / 'x.json')]
+    assert keys == ['build', 'faces']
+    s['per_source']['falloutnv']['target'] = 'A.esp'
+    monkeypatch.setattr(ST, 'missing_master', lambda *_: '')
+    monkeypatch.setattr(ST, 'master_dirs', lambda *_: [game.parent])
+    assert ST.unavailable(s, 'falloutnv', 'build') == ''
+    write('two')
+    assert 'faces of its master FalloutNV.esm are out of date' in ST.unavailable(s, 'falloutnv', 'build')
+    s['per_source']['falloutnv']['target'] = ''
+    old = ST.found(s, 'falloutnv', 'faces')
+    assert not old.done and old.text.endswith('on an earlier build')
 
 
 def test_a_build_against_another_copy_of_a_master_is_converted_in_full(tmp_path, monkeypatch):
@@ -95,7 +128,6 @@ def test_a_build_against_another_copy_of_a_master_is_converted_in_full(tmp_path,
     plugin.write_text('x')
     monkeypatch.setattr(ST, 'masters', lambda *_: [('X.esm', now)])
     monkeypatch.setattr(ST.build_plan, 'record', lambda _: {})
-    monkeypatch.setattr(ST.build_plan, 'from_older_release', lambda _: '')
     monkeypatch.setattr(ST.build_plan, 'masters_of', lambda _: [now])
     assert ST.full_build(s, 'falloutnv') == '' and ST.found(s, 'falloutnv', 'build').done
     monkeypatch.setattr(ST.build_plan, 'masters_of', lambda _: [old])
@@ -136,7 +168,6 @@ def test_the_next_step_and_each_rows_state_follow_what_is_built(tmp_path, monkey
     game.write_bytes(b'')
     monkeypatch.setattr(ST.build_plan, 'record', lambda plugin: {} if plugin == game else None)
     monkeypatch.setattr(ST.build_plan, 'built_release', lambda plugin: 'f3nv-0.9')
-    monkeypatch.setattr(ST.release, 'older', lambda made: False)
     assert ST.row_state(s, 'falloutnv', '').startswith('built ') and 'is built' in ST.next_step(s, 'falloutnv')
     assert ST.row_state(s, 'falloutnv', '').endswith(' with f3nv-0.9')
     assert ST.row_state(s, 'falloutnv', 'DeadMoney.esm') == 'not built yet'

@@ -22,8 +22,8 @@ def test_a_release_download_reads_version_and_a_checkout_asks_git(tmp_path, monk
     assert R.current() == 'f3nv-0.2'
     (tmp_path / 'VERSION').write_text('$Format:%(describe:tags)$', encoding='utf-8')
     R.current.cache_clear()
-    assert R.current() == 'f3nv-0.1-3-gabc1234' and R.older('f3nv-0.0') and not R.older('f3nv-0.1')
+    assert R.current() == 'f3nv-0.1-3-gabc1234'
     monkeypatch.setattr(R, '_from_git', lambda: '')
     R.current.cache_clear()
-    assert R.current() == R.DEV and not R.older('f3nv-0.1')
+    assert R.current() == R.DEV
     R.current.cache_clear()

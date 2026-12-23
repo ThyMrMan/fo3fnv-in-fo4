@@ -73,7 +73,10 @@ Before any step, in seconds, each failure a line and exit 2
 - the mod folder's or the checkout's drive has under 40 GB free
   (`--min-free-gb`);
 - a plugin outside `temp/` would read a master from a scratch copy in it
-  (`build_plan.scratch_masters`, [plan-guards](fo4_plugin_layout.md#plan-guards)).
+  (`build_plan.scratch_masters`, [plan-guards](fo4_plugin_layout.md#plan-guards));
+- a plugin other than the base whose last build cannot be repeated
+  (`build_plan.unrepeatable`): `others` would refuse it, after the base and
+  its faces had run.
 
 ## <a id="watchdog"></a>Watchdog
 

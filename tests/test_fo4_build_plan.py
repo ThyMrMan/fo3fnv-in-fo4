@@ -4,7 +4,7 @@ See: docs/fork/fo4_plugin_layout.md#which-builds
 """
 
 import concurrent.futures
-import importlib
+import importlib.util
 import json
 import os
 import shutil
@@ -13,20 +13,26 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from fo4_import.base import ba2_pack
 from fo4_import.base import source as SRC
+from fo4_import.base.ba2_write import write_general
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.pipeline import build_inputs as BI
 from fo4_import.pipeline import build_plan as BP
 from fo4_import.pipeline import build_steps as BS
 from fo4_import.pipeline import code_identity as CI
+from fo4_import.pipeline import master_copies as MC
+from fo4_import.pipeline import master_files as MF
 from fo4_import.pipeline import mod_dirs as MD
 from fo4_import.pipeline import ran_code as RC
 from fo4_import.pipeline import stage_timer as ST
 from fo4_import.pipeline import work_cache as WC
 from fo4_import.pipeline.code_tag import ROOT
+from fo4_import.spike import say_topics as SAY
 from tes5_import.base.writer import pack_subrecord
 
 MODULE = '''"""A module."""
@@ -181,7 +187,9 @@ def recording(tmp_path, monkeypatch):
     sys.monitoring.restart_events()
     monkeypatch.setattr(BI, '_SEEN', {k: set() for k in BI._SEEN})
     monkeypatch.setattr(BI, '_STATE', {'on': False, 'main': False})
-    monkeypatch.setattr(BI, 'MASTERS', BI.MasterLog())
+    log = BI.MasterLog()
+    for module in (BI, MF, MC, ba2_pack):
+        monkeypatch.setattr(module, 'MASTERS', log)
     monkeypatch.setattr(RC, 'PARTS', {})
     monkeypatch.setattr(RC, '_PART', [None])
     monkeypatch.setenv(RC.PART_ENV, '')
@@ -527,27 +535,152 @@ def test_a_record_from_a_moved_app_folder_reads_its_paths_in_this_one(tmp_path):
     assert BP.here({**rec, 'root': str(ROOT)})['argv'] == rec['argv']
 
 
-def test_a_plugin_an_older_release_built_is_converted_in_full_not_rebuilt(monkeypatch, tmp_path):
-    """Its stamp's older release makes it need a build, and run() refuses to replay it (OLD_RELEASE)."""
-    plugin = _game(tmp_path / 'FalloutNV.esm', [])
-    BS.stamp_path(plugin).write_text(json.dumps({'status': 'finished', 'release': 'f3nv-0.2'}), encoding='utf-8')
-    monkeypatch.setattr(BP.release, 'current', lambda: 'f3nv-0.4')
-    assert BP.from_older_release(plugin) == 'built by f3nv-0.2, an older release'
-    assert BP.verdict(plugin) == (BP.BUILD, 'built by f3nv-0.2, an older release')
-    monkeypatch.setattr(BP, 'rebuild', lambda *_: pytest.fail('replayed an older release'))
-    assert BP.run([plugin]) == BP.OLD_RELEASE
-    monkeypatch.setattr(BP.release, 'current', lambda: 'f3nv-0.2')
-    assert BP.from_older_release(plugin) == ''
+def test_the_release_that_built_a_plugin_never_decides(recording):
+    """A plugin whose stamp names an old release, or none, is current while its record is; nothing refuses it."""
+    game = _game(recording / 'game' / 'Game.esm', [('FLST', 0x01000900, b'a'), ('FLST', 0x01000901, b'b')])
+    dlc = _dlc_asks(game, recording / 'dlc')
+    stamp = json.loads(BS.stamp_path(dlc).read_text(encoding='utf-8'))
+    for made in ('f3nv-0.1', 'f3nv-99.0', ''):
+        BS.stamp_path(dlc).write_text(json.dumps({**stamp, 'release': made}), encoding='utf-8')
+        assert BP.check(dlc) == (BP.CURRENT, '')
 
 
-def test_a_plugin_still_out_of_date_after_its_build_stops_the_run(monkeypatch, tmp_path):
-    """A build that leaves its plugin needing a build again stops the run instead of building it forever."""
-    plugin, builds = tmp_path / 'Dlc.esm', []
-    monkeypatch.setattr(BP, 'plan', lambda plugins: [(plugin, BP.BUILD, 'no finished build with an inputs record')])
-    monkeypatch.setattr(BP, 'master_dirs', lambda *_: [])
-    monkeypatch.setattr(BP, 'rebuild', lambda p, dirs, roots=None: builds.append(p) or 0)
-    assert BP.run([plugin]) == 3
-    assert builds == [plugin]
+def test_a_run_refuses_first_what_it_cannot_repeat(tmp_path, monkeypatch, capsys):
+    """An option the build no longer takes, a gone export or no record stops the run before any plugin builds, each
+    named; a command that fits, its export there, is not refused."""
+    monkeypatch.setattr(BP, 'bring_up', lambda *_: pytest.fail('started'))
+    plugins, export = {}, tmp_path / 'exports' / 'X.esm'
+    export.mkdir(parents=True)
+    for name, argv in (('Good.esm', ['--export', str(export)]), ('Flag.esm', ['--export', str(export), '--gone', '1']),
+                       ('Export.esm', ['--export', str(tmp_path / 'gone')]), ('Old.esm', None)):
+        plugins[name] = tmp_path / name[:-4] / name
+        plugins[name].parent.mkdir()
+        _plugin(plugins[name], ['Fallout4.esm'], [])
+        if argv:
+            BS.write_stamp(plugins[name], 'finished', time.time(), {'command': 'fo4_import.pipeline.run', 'argv': argv})
+    assert BP.unrepeatable(plugins['Good.esm']) == ''
+    assert BP.run(list(plugins.values())) == BP.UNREPEATABLE
+    said = capsys.readouterr().out
+    assert 'Good.esm' not in said and '--gone' in said and 'its --export' in said and 'nothing records' in said
+
+
+def test_a_master_folders_answers_stand_for_its_archives(recording):
+    """A DLC that left a clip to the game's archive, kept its own version of another, read a file and compiled against
+    a script stays current when the game's archive is packed again with a new file; a changed answer names the file."""
+    game, dlc, made = recording / 'game', recording / 'dlc', recording / 'made'
+    plugin = _game(game / 'Game.esm', [('FLST', 0x01000900, b'a')])
+
+    def pack(**files):
+        """The game's Main archive holding `files` (stem: bytes)."""
+        BI._STATE['on'] = False
+        out = {}
+        for stem, data in files.items():
+            rel = f'Scripts/{stem}.pex' if stem == 'S' else f'Meshes/{stem}.hkx'
+            out[rel] = made / stem
+            out[rel].parent.mkdir(exist_ok=True)
+            out[rel].write_bytes(data)
+        write_general(out, game / 'Game - Main.ba2')
+        BI._STATE['on'] = True
+    was = dict(same=b'clip', other=b'game', read=b'text', S=b'pex')
+    pack(**was)
+    BP.fresh_reads()
+    MF.register([game])
+    for stem, data in (('same', b'clip'), ('other', b'mine'), ('own', b'own')):
+        (dlc / 'Meshes').mkdir(parents=True, exist_ok=True)
+        (dlc / 'Meshes' / f'{stem}.hkx').write_bytes(data)
+    assert MC.drop_loose(dlc, [game]) == 1
+    assert ba2_pack.data_file(game, 'Meshes/read.hkx') == b'text'
+    assert ba2_pack.data_file(game, 'Meshes/none.hkx') is None
+    BI.MASTERS.compiled = {'folders': [str(game)], 'names': MF.compiled(['S', 'T'], [game])}
+    dlc_plugin = _dlc_asks_nothing(plugin, dlc)
+    kept = json.loads(BI.inputs_path(dlc_plugin).read_text(encoding='utf-8'))
+    assert not [f for f in kept['files'] if f.endswith('.ba2')] and BP.check(dlc_plugin) == (BP.CURRENT, '')
+    pack(**was, new=b'unrelated')
+    assert BP.check(dlc_plugin) == (BP.CURRENT, '')
+    for change, named in ((dict(same=b'CLIP'), 'master file meshes/same.hkx'), (dict(other=b'mine'), 'master file meshes/other.hkx'),
+                          (dict(own=b'now'), 'master file meshes/own.hkx'), (dict(read=b'TEXT'), 'master file Meshes/read.hkx'),
+                          (dict(none=b'now'), 'master file Meshes/none.hkx'), (dict(T=b'x'), '')):
+        pack(**{**was, **change})
+        assert BP.check(dlc_plugin) == ((BP.BUILD, named) if named else (BP.CURRENT, ''))
+    pack(**{k: v for k, v in was.items() if k != 'S'})
+    assert BP.check(dlc_plugin) == (BP.BUILD, 'master compiled script S')
+
+
+def test_bulk_reads_of_a_masters_scripts_are_one_answer(recording, monkeypatch):
+    """The scan for spoken lines keeps what the game's scripts say, not each file: a silent script changed or added
+    leaves the DLC current, one saying another topic makes it build; a script read for itself is still an input."""
+    monkeypatch.setattr(SAY, 'STAGE', recording / 'memo')
+    own, game = recording / 'scripts' / 'Dlc.esm', recording / 'scripts' / 'Game.esm'
+
+    def write(name: str, text: str) -> None:
+        """A converted game script, its time moved on."""
+        BI._STATE['on'] = False
+        game.mkdir(parents=True, exist_ok=True)
+        own.mkdir(exist_ok=True)
+        (game / f'{name}.psc').write_text(text, encoding='utf-8')
+        os.utime(game / f'{name}.psc', ns=(len(text) * 10 ** 9,) * 2)
+        BI._STATE['on'] = True
+        BP.fresh_reads()
+    write('Talker', 'ScriptName Talker\nTES4Polyfill.SayWhenFree(a, Tour, None)')
+    write('Silent', 'ScriptName Silent')
+    write('Read', 'ScriptName Read')
+    assert SAY.free_said(SAY.script_texts(SAY.Layered((own, game)))) == {'tour'}
+    (game / 'Read.psc').read_text(encoding='utf-8')
+    dlc = _dlc_asks_nothing(_game(recording / 'game' / 'Game.esm', []), recording / 'dlc')
+    kept = json.loads(BI.inputs_path(dlc).read_text(encoding='utf-8'))
+    assert [Path(f).name for f in kept['files'] if f.endswith('.psc')] == ['read.psc']
+    write('Silent', 'ScriptName Silent\n; edited')
+    write('New', 'ScriptName New')
+    assert BP.check(dlc) == (BP.CURRENT, '')
+    write('Silent', 'ScriptName Silent\nTES4Polyfill.SayWhenFree(a, Other, None)')
+    assert BP.check(dlc) == (BP.BUILD, f'{SAY.SAID} {game}')
+
+
+def test_a_folder_python_searched_for_modules_is_no_input(recording, monkeypatch):
+    """An import's folder scan is left out, so a new source file there makes nothing build; the same folder listed
+    by the build itself is an input."""
+    folder = recording / 'package'
+    folder.mkdir()
+    monkeypatch.syspath_prepend(str(folder))
+    importlib.invalidate_caches()
+    assert importlib.util.find_spec('f3nv_no_such_module') is None
+    assert BI.norm(folder) not in BI._SEEN['dirs']
+    os.listdir(folder)
+    assert BI.norm(folder) in BI._SEEN['dirs']
+
+
+def _dlc_asks_nothing(game: Path, dlc_data: Path) -> Path:
+    """A finished DLC build recorded with the master questions logged so far; its plugin."""
+    BI.MASTERS.cover('plugin', game)
+    plugin = _plugin(dlc_data / 'Dlc.esm', ['Fallout4.esm', game.name], [])
+    _finished(plugin)
+    BI.write(plugin, dlc_data, [])
+    return plugin
+
+
+def test_a_mesh_a_master_finished_otherwise_makes_a_dlc_build(recording):
+    """The marks of the meshes asked about decide, not the master's whole mesh list."""
+    game, dlc = recording / 'game', recording / 'dlc'
+    plugin = _game(game / 'Game.esm', [('FLST', 0x01000900, b'a')])
+    marks = MF.meshes_file(plugin)
+
+    def write(**rows):
+        """The game's finished-mesh record."""
+        BI._STATE['on'] = False
+        marks.parent.mkdir(exist_ok=True)
+        marks.write_text(json.dumps({f'meshes/{k}.nif': [v, True] for k, v in rows.items()}), encoding='utf-8')
+        os.utime(marks, ns=(len(str(rows)) * 10 ** 9,) * 2)
+        BI._STATE['on'] = True
+    write(a='1')
+    BP.fresh_reads()
+    MF.register([game])
+    asked = [dlc / 'Meshes' / 'A.nif', dlc / 'Meshes' / 'B.nif']
+    assert len(MC.theirs(SimpleNamespace(data_dir=dlc, built=[plugin]), asked)) == 1
+    dlc_plugin = _dlc_asks_nothing(plugin, dlc)
+    write(a='1', unasked='22')
+    assert BP.check(dlc_plugin) == (BP.CURRENT, '')
+    write(a='1', b='333333')
+    assert BP.check(dlc_plugin) == (BP.BUILD, 'master mesh meshes/b.nif')
 
 
 @pytest.mark.parametrize('executable, args, program', [
@@ -642,12 +775,11 @@ def test_an_overlay_is_replayed_by_overlay_on_the_planned_masters(tmp_path, monk
 
 
 def test_an_unknown_build_module_is_not_replayed(tmp_path, monkeypatch):
-    """A stamp naming a module build_plan cannot replay stops with 2, nothing run."""
-    plugin = tmp_path / 'X.esm'
-    plugin.write_bytes(b'')
+    """A stamp naming a module build_plan cannot replay is refused, nothing run."""
+    plugin = _plugin(tmp_path / 'X.esm', ['Fallout4.esm'], [])
     BS.write_stamp(plugin, 'finished', time.time(), {'command': 'fo4_import.other --out x'})
     monkeypatch.setattr(BP, 'call_inherited', lambda *a, **k: pytest.fail('ran'))
-    assert BP.rebuild(plugin) == 2
+    assert BP.run([plugin]) == BP.UNREPEATABLE
 
 
 def test_an_overlay_records_its_inputs_and_masters(recording, monkeypatch):
