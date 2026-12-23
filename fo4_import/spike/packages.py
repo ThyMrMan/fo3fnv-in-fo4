@@ -199,7 +199,7 @@ class Packages:
         for rec in export_records(export_dir, 'NAVM'):
             self.navmeshes.setdefault(rec.get('DATA.Cell'), []).append(rec)
         self.why, self.pending, self.scripted, self.making, self.runners = {}, set(), set(), set(), None
-        self.calls = {}
+        self.calls, self.walk_packs = {}, {}
         self.packs = {r['FormID']: r for r in talking_packs(export_dir)}
         self.activated = {int(r['FormID'], 16) for r in refs
                           if builder.bases.get(int(r['NAME'], 16), ('',))[0] in ACTIVATED}
@@ -261,7 +261,8 @@ class Packages:
             out += [fid, self.once.parked[fnv]] if fnv in self.once.parked else [fid] if fid else []
             lost += [] if fid else [fnv]
         for fnv in lost:
-            detail = f'{self.packs[fnv].get("EditorID")} ({self.why[fnv]}; keeps {len(out)} of {total})'
+            reason = self.why.get(fnv, 'cyclic package reference')
+            detail = f'{self.packs[fnv].get("EditorID")} ({reason}; keeps {len(out)} of {total})'
             self.builder.counts[f'package left out for {npc.get("EditorID")}: {detail}'] += 1
             self.builder.readiness.add(PACKAGE_LEFT_OUT, npc['FormID'], detail)
         return out
@@ -598,8 +599,11 @@ class Packages:
         if says_to_player(rec):
             place, form, reach = self.trigger_area(rec, form_map) or (-1, 0, 0)
             props.update({WALK_TRIGGER: form} if form else {})
+            walk_prop = next((k for k in props if k.startswith(FALLOUT4_WALK_PREFIX)),
+                             FALLOUT4_WALK_PREFIX + rec['FormID'].upper())
+            self.walk_packs[walk_prop] = rec['FormID'].upper()
             values = {WALK_DONE: ('int', number), WALK_PLACE: ('int', place), WALK_REACH: ('float', float(reach)),
-                      WALK_SCENE: ('int', props.pop(FALLOUT4_WALK_PREFIX + rec['FormID'].upper(), 0) & 0xFFFFFF),
+                      WALK_SCENE: ('int', props.pop(walk_prop, 0) & 0xFFFFFF),
                       WALK_FILE: ('string', self.builder.plugin_file)}
         return pack_subrecord('VMAD', package_fragments(name, flags, props, values))
 

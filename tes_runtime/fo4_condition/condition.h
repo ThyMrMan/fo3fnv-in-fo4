@@ -323,6 +323,12 @@ void OnExtenderGameLoaded(bool isNewGame);
 // Register F3NV_Extender's natives (GameRestarted, GameLoaded, FileExists, Get/SetINIFloat, Get/SetINIString).
 void RegisterExtender(VirtualMachine *vm);
 
+// Register F3NV_Extender's trait, list, math and form natives (extender_traits.cpp).
+void RegisterExtenderTraits(VirtualMachine *vm);
+
+// Register F3NV_Extender's INI section, directory, JSON and custom event natives (extender_io.cpp).
+void RegisterExtenderIO(VirtualMachine *vm);
+
 // ---- JIP LN AuxiliaryVariable and RefMap storage (auxvar.cpp; docs/fork/research/nvse_port.md#aux-storage) ----
 
 // Register F4SE co-save callbacks (JPAV, JPRM) and form-delete cleanup for persistent AuxVars and RefMaps.

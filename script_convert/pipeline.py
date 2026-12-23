@@ -625,38 +625,53 @@ def finish_udf_calls(output_dir: str, stats: dict) -> None:
     udf_fallout4.finish_calls(output_dir, stats['udf_forms'], stats['udf_callers'])
 
 
+#: Default argument literal when padding a shorter event-handler UDF call to its signature.
+_UDF_DEFAULTS = {'Int': '0', 'Float': '0.0', 'Bool': 'False', 'String': '""'}
+#: Scalar Papyrus types unpacked directly when dispatching a custom event payload to a UDF.
+_UDF_SCALARS = frozenset({'Int', 'Float', 'Bool', 'String'})
+#: Custom event wrapper block emitted by lambdas_fallout4._custom_event_wrapper.
+_EVENT_WRAPPER_RE = re.compile(r'(Function TES4Event_\w+\(Var akArgs\)\n)(.*?)(\nEndFunction)', re.S)
+
+
+def _udf_event_args(want: list) -> list:
+    """Arguments for a UDF called from a `TES4Event_*(Var akArgs)` custom-event wrapper."""
+    if len(want) == 2 and want[1] == 'Var[]':
+        return ['None', 'Utility.VarToVarArray(akArgs)']
+    out = ['None']
+    for i, t in enumerate(want[1:]):
+        val = f'CRUI_Array.ValueAt(Utility.VarToVarArray(akArgs), {i})'
+        out.append(f'Utility.VarToVarArray({val})' if t == 'Var[]' else f'({val} as {t if t in _UDF_SCALARS else "Form"})')
+    return out
+
+
+def _reconcile_udf_args(args: tuple, want: list, types: dict) -> list:
+    """Pad/trim `args` to `want`'s arity and insert any downcasts required by `want`."""
+    sized = list(args[:len(want)]) + [_UDF_DEFAULTS.get(t, 'None') for t in want[len(args):]]
+    return [f'({a} as {t})' if _needs_cast(types.get(a.lower(), ''), t, a) else a
+            for a, t in zip(sized, want)]
+
+
+def _apply_udf_call_edit(text: str, prop: str, args: tuple, want: list, types: dict) -> str:
+    """Rewrite `prop.TES4Call(args)` in `text` for custom-event wrappers and normal/remote calls."""
+    before = f'{prop}.TES4Call({", ".join(args)})'
+    if args == ('None',) and len(want) >= 2 and 'Function TES4Event_' in text:
+        ev_after = f'{prop}.TES4Call({", ".join(_udf_event_args(want))})'
+        text = _EVENT_WRAPPER_RE.sub(lambda m: m.group(1) + m.group(2).replace(before, ev_after) + m.group(3), text)
+    adjusted = _reconcile_udf_args(args, want, types)
+    if adjusted != list(args):
+        text = text.replace(before, f'{prop}.TES4Call({", ".join(adjusted)})')
+    return text
+
+
 def _fix_udf_call_arg_types(output_dir: str, sigs: dict, callers: dict) -> None:
-    """Insert the casts a cross-script `X.TES4Call(...)` needs to compile.
-
-    An OBSE user function's parameter type is inferred from how its OWN body
-    uses the value, so a caller cannot know it until every script has
-    converted.  Both inputs are collected AS each script converts: `sigs` is
-    {script -> parameter types} and `callers` is {script -> (calls, types)}.
-
-    Until this re-derived both by reading every generated `.psc` and
-    regexing `Function TES4Call` headers and `X Property Y` declarations out of
-    the output -- 40,586 files held to recover 36 signatures, then narrowed to
-    the files containing a call.  It now rewrites the exact call TEXT the
-    converter recorded, so the file is a string substitution rather than a
-    parse of emitted Papyrus.
-    """
+    """Reconcile arity and insert downcasts on cross-script `X.TES4Call(...)` calls."""
     if not sigs or not callers or not os.path.isdir(output_dir):
         return
     fixed = 0
     for script_name, (calls, types) in sorted(callers.items()):
-        edits = []
-        for prop, args in calls:
-            want = sigs.get(types.get(prop.lower(), '').lower())
-            if not want or len(args) != len(want):
-                continue
-            cast = [f'({a} as {t})'
-                    if _needs_cast(types.get(a.lower(), ''), t, a) else a
-                    for a, t in zip(args, want)]
-            if list(cast) == list(args):
-                continue
-            edits.append((f'{prop}.TES4Call({", ".join(args)})',
-                          f'{prop}.TES4Call({", ".join(cast)})'))
-        if not edits:
+        active = [(prop, args, want) for prop, args in calls
+                  if (want := sigs.get(types.get(prop.lower(), '').lower()))]
+        if not active:
             continue
         path = os.path.join(output_dir, script_name + '.psc')
         try:
@@ -665,8 +680,8 @@ def _fix_udf_call_arg_types(output_dir: str, sigs: dict, callers: dict) -> None:
         except OSError:
             continue
         new_text = text
-        for before, after in edits:
-            new_text = new_text.replace(before, after)
+        for prop, args, want in active:
+            new_text = _apply_udf_call_edit(new_text, prop, args, want, types)
         if new_text != text:
             try:
                 with open(path, 'w', encoding='utf-8') as fh:

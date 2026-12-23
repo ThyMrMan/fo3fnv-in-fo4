@@ -2055,7 +2055,7 @@ EndFunction
 
 ; fallout4: new
 Var[] Function ListToArray(FormList akList) Global
-  {xNVSE GetListForms / JIP ListToArray: copies akList into a CRUI_Array list.}
+  {xNVSE GetListForms / JIP ListToArray: copies non-None entries of akList into a CRUI_Array list.}
   Var[] arr = CRUI_Array.Construct("Array")
   If !akList
     Return arr
@@ -2063,7 +2063,10 @@ Var[] Function ListToArray(FormList akList) Global
   Int i = 0
   Int n = akList.GetSize()
   While i < n
-    CRUI_Array.Append(arr, akList.GetAt(i))
+    Form item = akList.GetAt(i)
+    If item
+      CRUI_Array.Append(arr, item)
+    EndIf
     i += 1
   EndWhile
   Return arr
@@ -2094,4 +2097,549 @@ Float Function ItemRefHealth(ObjectReference akRef, Bool abPercent = False) Glob
     Return health
   EndIf
   Return health * 100.0
+EndFunction
+
+; fallout4: new
+Function SetWeaponOut(Actor akActor, Bool abOut) Global
+  {JIP LN SetWeaponOut: draws weapon on akActor when abOut is True (FO4 has no native sheathe call).}
+  If akActor && abOut
+    akActor.DrawWeapon()
+  EndIf
+EndFunction
+
+; fallout4: new
+Function SetLockedOut(ObjectReference akRef, Bool abLock) Global
+  {JIP LN SetLockedOut: locks out a terminal (level 253) or unlocks it when abLock is False.}
+  If !akRef
+    Return
+  EndIf
+  If abLock
+    akRef.SetLockLevel(253)
+    akRef.Lock(True)
+  Else
+    akRef.Lock(False)
+  EndIf
+EndFunction
+
+; fallout4: new
+Bool Function IsOwned(ObjectReference akRef, Actor akActor = None) Global
+  {xNVSE IsOwned: True if akRef is owned by akActor (or by anyone when akActor is None).}
+  If !akRef
+    Return False
+  EndIf
+  If akActor
+    Return akRef.IsOwnedBy(akActor)
+  EndIf
+  Return akRef.HasOwner()
+EndFunction
+
+; fallout4: new
+Function MoveToCell(ObjectReference akRef, Cell akCell, Float afX, Float afY, Float afZ) Global
+  {FOSE/JIP MoveToCell: repositions akRef to (afX, afY, afZ) when in akCell (or when akCell is None).}
+  If akRef && (!akCell || akRef.GetParentCell() == akCell)
+    akRef.SetPosition(afX, afY, afZ)
+  EndIf
+EndFunction
+
+; fallout4: new
+Var[] Function StringsToArray(String[] asItems) Global
+  {Copies a Papyrus String[] into a CRUI_Array list (powers xNVSE sv_Split).}
+  Var[] arr = CRUI_Array.Construct("Array")
+  If !asItems
+    Return arr
+  EndIf
+  Int i = 0
+  While i < asItems.Length
+    CRUI_Array.Append(arr, asItems[i])
+    i += 1
+  EndWhile
+  Return arr
+EndFunction
+
+; fallout4: new
+Form Function ListRemoveNthForm(FormList akList, Int aiIndex) Global
+  {xNVSE ListRemoveNthForm: removes and returns the form at aiIndex in akList, or None.}
+  If !akList || aiIndex < 0 || aiIndex >= akList.GetSize()
+    Return None
+  EndIf
+  Form removed = akList.GetAt(aiIndex)
+  If removed
+    akList.RemoveAddedForm(removed)
+  EndIf
+  Return removed
+EndFunction
+
+; fallout4: new
+Bool Function ListReplaceNthForm(FormList akList, Int aiIndex, Form akNew) Global
+  {xNVSE ListReplaceNthForm: replaces the entry at aiIndex in akList with akNew.}
+  If !akList || !akNew || aiIndex < 0 || aiIndex >= akList.GetSize()
+    Return False
+  EndIf
+  Form oldForm = akList.GetAt(aiIndex)
+  If oldForm
+    akList.RemoveAddedForm(oldForm)
+  EndIf
+  akList.AddForm(akNew)
+  Return True
+EndFunction
+
+; fallout4: new
+Bool Function LeveledListAddForm(Form akList, Form akForm, Int aiLevel = 1, Int aiCount = 1) Global
+  {JIP LN LeveledListAddForm: adds akForm to LeveledItem or LeveledActor akList.}
+  If !akList || !akForm
+    Return False
+  EndIf
+  LeveledItem li = akList as LeveledItem
+  If li
+    li.AddForm(akForm, aiLevel, aiCount)
+    Return True
+  EndIf
+  LeveledActor la = akList as LeveledActor
+  If la
+    la.AddForm(akForm, aiLevel)
+    Return True
+  EndIf
+  Return False
+EndFunction
+
+; fallout4: new
+Var[] Function PairsToMap(String[] asKeys, String[] asVals, Bool abStringsOnly = False) Global
+  {Builds a CRUI_Array StringMap from parallel key/value arrays (powers JIP GetINISection).}
+  Var[] arr = CRUI_Array.Construct("StringMap")
+  If !asKeys || !asVals
+    Return arr
+  EndIf
+  Int n = asKeys.Length
+  If asVals.Length < n
+    n = asVals.Length
+  EndIf
+  Int i = 0
+  While i < n
+    String val = asVals[i]
+    Float num = val as Float
+    If !abStringsOnly && (num != 0.0 || val == "0" || val == "0.0" || val == "-0" || val == "-0.0")
+      CRUI_Array.Set(arr, asKeys[i], num)
+    Else
+      CRUI_Array.Set(arr, asKeys[i], val)
+    EndIf
+    i += 1
+  EndWhile
+  Return arr
+EndFunction
+
+; fallout4: new
+Var[] Function ArrayKeys(Var[] akArray) Global
+  {xNVSE ar_Keys: returns a CRUI_Array Array containing the keys of akArray in iteration order.}
+  Var[] out = CRUI_Array.Construct("Array")
+  Int n = CRUI_Array.Size(akArray)
+  Int i = 0
+  While i < n
+    CRUI_Array.Append(out, CRUI_Array.KeyAt(akArray, i))
+    i += 1
+  EndWhile
+  Return out
+EndFunction
+
+; fallout4: new
+Var[] Function ArrayPacked(Var[] akArray) Global
+  {xNVSE ar_Packed: returns a CRUI_Array Array holding all values of akArray at 0..n-1.}
+  Var[] out = CRUI_Array.Construct("Array")
+  Int n = CRUI_Array.Size(akArray)
+  Int i = 0
+  While i < n
+    CRUI_Array.Append(out, CRUI_Array.ValueAt(akArray, i))
+    i += 1
+  EndWhile
+  Return out
+EndFunction
+
+; fallout4: new
+Bool Function ArrayCat(Var[] akDest, Var[] akSrc) Global
+  {xNVSE ar_Cat: appends akSrc elements (or merges key/value pairs) into akDest.}
+  Int dk = CRUI_Array.Kind(akDest)
+  Int n = CRUI_Array.Size(akSrc)
+  If dk == 0 || n <= 0
+    Return dk != 0
+  EndIf
+  Int i = 0
+  While i < n
+    If dk == 1
+      CRUI_Array.Append(akDest, CRUI_Array.ValueAt(akSrc, i))
+    Else
+      CRUI_Array.Set(akDest, CRUI_Array.KeyAt(akSrc, i), CRUI_Array.ValueAt(akSrc, i))
+    EndIf
+    i += 1
+  EndWhile
+  Return True
+EndFunction
+
+; fallout4: new
+Bool Function ArrayInsert(Var[] akArray, Int aiIndex, Var akValue) Global
+  {xNVSE ar_Insert: inserts akValue at 0-based aiIndex in a CRUI_Array Array.}
+  If CRUI_Array.Kind(akArray) != 1 || aiIndex < 0 || aiIndex > CRUI_Array.Size(akArray)
+    Return False
+  EndIf
+  akArray.Insert(akValue, aiIndex + 1)
+  Return True
+EndFunction
+
+; fallout4: new
+Bool Function ArrayInsertRange(Var[] akArray, Int aiIndex, Var[] akSrc) Global
+  {xNVSE ar_InsertRange: inserts all values of akSrc at aiIndex in a CRUI_Array Array.}
+  If CRUI_Array.Kind(akArray) != 1 || aiIndex < 0 || aiIndex > CRUI_Array.Size(akArray)
+    Return False
+  EndIf
+  Int n = CRUI_Array.Size(akSrc)
+  Int i = 0
+  While i < n
+    akArray.Insert(CRUI_Array.ValueAt(akSrc, i), aiIndex + 1 + i)
+    i += 1
+  EndWhile
+  Return True
+EndFunction
+
+; fallout4: new
+Bool Function ArrayResize(Var[] akArray, Int aiSize, Var akPad) Global
+  {xNVSE ar_Resize: grows (with akPad) or shrinks a CRUI_Array Array to aiSize.}
+  If CRUI_Array.Kind(akArray) != 1 || aiSize < 0
+    Return False
+  EndIf
+  Int cur = CRUI_Array.Size(akArray)
+  While cur < aiSize && cur < 126
+    akArray.Add(akPad)
+    cur += 1
+  EndWhile
+  If cur > aiSize
+    akArray.Remove(aiSize + 1, cur - aiSize)
+  EndIf
+  Return True
+EndFunction
+
+; fallout4: new
+Var Function ArrayBadKey(Var[] akArray) Global
+  {Returns ar_BadStringIndex ("") for a StringMap, else ar_BadNumericIndex (-99999).}
+  If CRUI_Array.Kind(akArray) == 3
+    Return ""
+  EndIf
+  Return -99999
+EndFunction
+
+; fallout4: new
+Var Function ArrayFirst(Var[] akArray) Global
+  {xNVSE ar_First: first key of akArray, or bad index when empty/null.}
+  If CRUI_Array.Size(akArray) <= 0
+    Return ArrayBadKey(akArray)
+  EndIf
+  Return CRUI_Array.KeyAt(akArray, 0)
+EndFunction
+
+; fallout4: new
+Var Function ArrayLast(Var[] akArray) Global
+  {xNVSE ar_Last: last key of akArray, or bad index when empty/null.}
+  Int n = CRUI_Array.Size(akArray)
+  If n <= 0
+    Return ArrayBadKey(akArray)
+  EndIf
+  Return CRUI_Array.KeyAt(akArray, n - 1)
+EndFunction
+
+; fallout4: new
+Var Function ArrayStep(Var[] akArray, Var akKey, Int aiDelta) Global
+  {xNVSE ar_Next (aiDelta=1) and ar_Prev (aiDelta=-1): key adjacent to akKey, or bad index.}
+  Int n = CRUI_Array.Size(akArray)
+  Int kind = CRUI_Array.Kind(akArray)
+  If n <= 0
+    Return ArrayBadKey(akArray)
+  EndIf
+  Int idx = -1
+  If kind == 1
+    Int k = akKey as Int
+    If k >= 0 && k < n
+      idx = k
+    EndIf
+  Else
+    Int i = 0
+    While i < n && idx < 0
+      If CRUI_Array.SameKey(kind, CRUI_Array.KeyAt(akArray, i), akKey)
+        idx = i
+      EndIf
+      i += 1
+    EndWhile
+  EndIf
+  Int nextIdx = idx + aiDelta
+  If idx < 0 || nextIdx < 0 || nextIdx >= n
+    Return ArrayBadKey(akArray)
+  EndIf
+  Return CRUI_Array.KeyAt(akArray, nextIdx)
+EndFunction
+
+; fallout4: new
+Var[] Function ArraySort(Var[] akArray, Bool abDesc = False, Bool abAlpha = False) Global
+  {xNVSE ar_Sort / ar_SortAlpha: returns a new CRUI_Array Array with values sorted asc/desc.}
+  Var[] out = ArrayPacked(akArray)
+  Int n = out.Length
+  Int i = 2
+  While i < n
+    Var cur = out[i]
+    Int j = i - 1
+    Bool moving = True
+    While j >= 1 && moving
+      Bool swap = False
+      If abAlpha
+        If abDesc
+          swap = (out[j] as String) < (cur as String)
+        Else
+          swap = (out[j] as String) > (cur as String)
+        EndIf
+      Else
+        If abDesc
+          swap = (out[j] as Float) < (cur as Float)
+        Else
+          swap = (out[j] as Float) > (cur as Float)
+        EndIf
+      EndIf
+      If swap
+        out[j + 1] = out[j]
+        j -= 1
+      Else
+        moving = False
+      EndIf
+    EndWhile
+    out[j + 1] = cur
+    i += 1
+  EndWhile
+  Return out
+EndFunction
+
+; fallout4: new
+Var[] Function ArrayUnique(Var[] akArray) Global
+  {xNVSE ar_Unique: returns a new CRUI_Array Array with duplicate values removed.}
+  Var[] out = CRUI_Array.Construct("Array")
+  Int n = CRUI_Array.Size(akArray)
+  Int i = 0
+  While i < n
+    Var val = CRUI_Array.ValueAt(akArray, i)
+    If (CRUI_Array.Find(val, out) as Int) == -99999
+      CRUI_Array.Append(out, val)
+    EndIf
+    i += 1
+  EndWhile
+  Return out
+EndFunction
+
+; fallout4: new
+Var[] Function ArrayRange(Int aiStart, Int aiStop, Int aiStep = 1) Global
+  {xNVSE ar_Range: returns a CRUI_Array Array of integers from aiStart through aiStop by aiStep.}
+  Var[] out = CRUI_Array.Construct("Array")
+  If aiStep == 0
+    Return out
+  EndIf
+  Int cur = aiStart
+  Int count = 0
+  While count < 126 && ((aiStep > 0 && cur <= aiStop) || (aiStep < 0 && cur >= aiStop))
+    CRUI_Array.Append(out, cur)
+    cur += aiStep
+    count += 1
+  EndWhile
+  Return out
+EndFunction
+
+; fallout4: new
+Var[] Function ArrayInit(Int aiSize, Var akVal) Global
+  {xNVSE ar_Init / ar_Initialize: returns a CRUI_Array Array of aiSize copies of akVal.}
+  Var[] out = CRUI_Array.Construct("Array")
+  Int i = 0
+  While i < aiSize && i < 126
+    CRUI_Array.Append(out, akVal)
+    i += 1
+  EndWhile
+  Return out
+EndFunction
+
+; fallout4: new
+Int Function ArrayCount(Var akValue, Var[] akArray) Global
+  {xNVSE ar_Count: counts elements of akArray equal to akValue.}
+  Int n = CRUI_Array.Size(akArray)
+  Int total = 0
+  Int i = 0
+  While i < n
+    If CRUI_Array.SameValue(CRUI_Array.ValueAt(akArray, i), akValue)
+      total += 1
+    EndIf
+    i += 1
+  EndWhile
+  Return total
+EndFunction
+
+; fallout4: new
+Bool Function ArrayEquals(Var[] akA, Var[] akB) Global
+  {xNVSE ar_DeepEquals: True when akA and akB have the same kind, size, keys and values.}
+  Int kind = CRUI_Array.Kind(akA)
+  If kind != CRUI_Array.Kind(akB)
+    Return False
+  EndIf
+  Int n = CRUI_Array.Size(akA)
+  If n != CRUI_Array.Size(akB)
+    Return False
+  EndIf
+  Int i = 0
+  While i < n
+    If !CRUI_Array.SameKey(kind, CRUI_Array.KeyAt(akA, i), CRUI_Array.KeyAt(akB, i))
+      Return False
+    EndIf
+    If !CRUI_Array.SameValue(CRUI_Array.ValueAt(akA, i), CRUI_Array.ValueAt(akB, i))
+      Return False
+    EndIf
+    i += 1
+  EndWhile
+  Return True
+EndFunction
+
+; fallout4: new
+Var Function ArrayGetNth(Var[] akArray, Int aiIndex) Global
+  {xNVSE ar_GetNth: value at 0-based iteration index aiIndex, or None when out of range.}
+  If aiIndex < 0 || aiIndex >= CRUI_Array.Size(akArray)
+    Return None
+  EndIf
+  Return CRUI_Array.ValueAt(akArray, aiIndex)
+EndFunction
+
+; fallout4: new
+Int Function ArrayDump(Var[] akArray) Global
+  {xNVSE ar_Dump / ar_DumpID: logs akArray entries to the Papyrus log and returns its size.}
+  Int n = CRUI_Array.Size(akArray)
+  Debug.Trace("ar_Dump: size=" + n)
+  Int i = 0
+  While i < n
+    Debug.Trace("  [" + CRUI_Array.KeyAt(akArray, i) + "] = " + CRUI_Array.ValueAt(akArray, i))
+    i += 1
+  EndWhile
+  Return n
+EndFunction
+
+; fallout4: new
+Var[] Function GetActorsByLevel(Int aiLevel = 0, Cell akCell = None) Global
+  {JIP LN GetActorsByProcessingLevel: CRUI_Array of nearby actors (level 0 = loaded high-process actors).}
+  Var[] out = CRUI_Array.Construct("Array")
+  Int[] types = ActorTypes()
+  Actor player = Game.GetPlayer()
+  Float radius = 8192.0
+  If aiLevel == 0
+    radius = 4096.0
+  ElseIf aiLevel > 1
+    radius = 16384.0
+  EndIf
+  Int t = 0
+  While t < types.Length
+    ObjectReference[] found = player.FindAllReferencesWithKeyword(Game.GetFormFromFile(types[t], "Fallout4.esm"), radius)
+    Int i = 0
+    While i < found.Length && CRUI_Array.Size(out) < 120
+      Actor a = found[i] as Actor
+      If a && (!akCell || a.GetParentCell() == akCell) && (aiLevel != 0 || a.Is3DLoaded())
+        If (CRUI_Array.Find(a, out) as Int) == -99999
+          CRUI_Array.Append(out, a)
+        EndIf
+      EndIf
+      i += 1
+    EndWhile
+    t += 1
+  EndWhile
+  Return out
+EndFunction
+
+; fallout4: new
+Var[] Function GetRefs(Int aiFormType = -1, Int aiDepth = 0, Cell akCell = None) Global
+  {xNVSE GetRefs / GetRefsInCell: CRUI_Array of nearby references, filtered by actor type or cell.}
+  If aiFormType == 42 || aiFormType == 43 || aiFormType == 200
+    Return GetActorsByLevel(aiDepth, akCell)
+  EndIf
+  Var[] out = CRUI_Array.Construct("Array")
+  Float radius = 4096.0
+  If aiDepth == 1
+    radius = 8192.0
+  ElseIf aiDepth >= 2
+    radius = 16384.0
+  EndIf
+  ObjectReference[] found = Game.GetPlayer().FindAllReferencesWithKeyword(None, radius)
+  Int i = 0
+  While i < found.Length && CRUI_Array.Size(out) < 120
+    ObjectReference r = found[i]
+    If r && (!akCell || r.GetParentCell() == akCell)
+      CRUI_Array.Append(out, r)
+    EndIf
+    i += 1
+  EndWhile
+  Return out
+EndFunction
+
+; fallout4: new
+Bool Function DispatchEvent(String asEvent, Var[] akArgs = None) Global
+  {xNVSE DispatchEvent / DispatchEventAlt: invokes all F3NV_Extender custom-event listeners registered for asEvent.}
+  Form[] hosts = F3NV_Extender.GetCustomEventHosts(asEvent)
+  If !hosts || hosts.Length == 0
+    Return False
+  EndIf
+  String[] scripts = F3NV_Extender.GetCustomEventScripts(asEvent)
+  String[] funcs = F3NV_Extender.GetCustomEventFuncs(asEvent)
+  Var[] payload = akArgs
+  If !payload
+    payload = CRUI_Array.Construct("Array")
+  EndIf
+  Var[] callArgs = new Var[1]
+  callArgs[0] = Utility.VarArrayToVar(payload)
+  Int i = 0
+  While i < hosts.Length
+    If hosts[i]
+      ScriptObject inst = hosts[i].CastAs(scripts[i])
+      If inst
+        inst.CallFunctionNoWait(funcs[i], callArgs)
+      EndIf
+    Else
+      Utility.CallGlobalFunctionNoWait(scripts[i], funcs[i], callArgs)
+    EndIf
+    i += 1
+  EndWhile
+  Return True
+EndFunction
+
+; fallout4: new
+Int Function ActiveMenuMode() Global
+  {JIP LN GetActiveMenuMode: returns the FNV menu ID matching the currently open Fallout 4 menu, or 0.}
+  If UI.IsMenuOpen("ContainerMenu")
+    Return 1008
+  ElseIf UI.IsMenuOpen("BarterMenu")
+    Return 1053
+  ElseIf UI.IsMenuOpen("DialogueMenu")
+    Return 1009
+  ElseIf UI.IsMenuOpen("MessageBoxMenu")
+    Return 1001
+  ElseIf UI.IsMenuOpen("SleepWaitMenu")
+    Return 1012
+  ElseIf UI.IsMenuOpen("LockpickingMenu")
+    Return 1014
+  ElseIf UI.IsMenuOpen("TerminalMenu")
+    Return 1057
+  ElseIf UI.IsMenuOpen("LevelUpMenu")
+    Return 1027
+  ElseIf UI.IsMenuOpen("CookingMenu")
+    Return 1077
+  ElseIf UI.IsMenuOpen("PauseMenu")
+    Return 1004
+  ElseIf UI.IsMenuOpen("PipboyMenu")
+    Return 1002
+  EndIf
+  Return 0
+EndFunction
+
+; fallout4: new
+Var[] Function LoadedTypeForms(Int aiFnvType) Global
+  {JIP LN GetLoadedTypeArray / GLTA: CRUI_Array of up to 120 loaded forms for FNV type code aiFnvType.}
+  Return CRUI_Array.FromForms(F3NV_Extender.GetLoadedTypeSlice(aiFnvType, 0, 120))
+EndFunction
+
+; fallout4: replaces IsModLoaded 065003dfeadbd197cd27314542d1ec0c19a496d8
+Bool Function IsModLoaded(String asPlugin) Global
+  {FO3/FNV IsModLoaded on Fallout 4: Game.IsPluginInstalled or valid GetModIndex (0..254; 255 = unloaded).}
+  Int idx = F3NV_Extender.GetModIndex(asPlugin)
+  Return Game.IsPluginInstalled(asPlugin) || (idx >= 0 && idx < 255)
 EndFunction

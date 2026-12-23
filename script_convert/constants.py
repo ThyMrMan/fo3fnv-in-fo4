@@ -213,7 +213,18 @@ EVENT_REF_PARAMS = frozenset({'akactionref', 'akactor', 'aktarget',
 #: Papyrus calls returning a non-ObjectReference form; assigned `ref` variables take this type.
 _FORM_RETURNING = {
     'getbaseobject': 'Form',
+    'getbaseform': 'Form',
     'getformfrommod': 'Form',
+    'buildref': 'Form',
+    'stringtoref': 'Form',
+    'getobjecteffect': 'Form',
+    'getntheffectbase': 'Form',
+    'getweaponammo': 'Form',
+    'getweaponprojectile': 'Form',
+    'listremoventhform': 'Form',
+    'listremoventh': 'Form',
+    'getnthlevitem': 'Form',
+    'llistgetnthform': 'Form',
     'listgetnthform': 'Form',
     'auxiliaryvariablegetref': 'Form',
     'auxvargetref': 'Form',
@@ -248,7 +259,16 @@ RETURN_TYPES = dict(
         'auxiliaryvariablegetfloat', 'auxvargetflt', 'refmaparraygetfloat', 'refmapgetflt',
         'getminof', 'getmaxof', 'getweight', 'getnumericgamesetting',
         'getpluginversion', 'getitemrefcurrenthealth',
-        'getinifloat_cached', 'getinifloatordefault', 'getinifloatordefault_cached')]
+        'getinifloat_cached', 'getinifloatordefault', 'getinifloatordefault_cached',
+        'fmod', 'dsin', 'dcos', 'dtan', 'dasin', 'dacos', 'datan', 'atan2', 'datan2',
+        'sinh', 'cosh', 'tanh', 'dsinh', 'dcosh', 'dtanh', 'log10', 'tonumber', 'sv_tonumeric',
+        'getweaponreach', 'getweaponminrange', 'getweaponmaxrange', 'getweaponfirerate',
+        'getweaponanimmult', 'getweaponanimattackmult', 'getweaponanimreloadtime',
+        'getweaponactionpoints', 'getweaponcritchance', 'getweaponfiredelaymin',
+        'getweaponfiredelaymax', 'getweaponsemiautofiredelay', 'getweaponcliprounds',
+        'getweaponnumprojectiles', 'getweaponflags1', 'getweaponisautomatic',
+        'getweaponhasscope', 'getweaponrumbleleftmotor', 'getweaponrumblerightmotor',
+        'getweaponrumbleduration', 'getweaponrumblewavelength')]
     + [('get%s%s' % (kind, axis), 'Float')
        for kind in ('position', 'angle') for axis in 'xyz']
 
@@ -268,7 +288,16 @@ RETURN_TYPES = dict(
         'setbit', 'clearbit', 'getbit', 'getvaluealt', 'sv_length', 'sv_find',
         'sv_count', 'sv_compare', 'leveledlistremoveform', 'llistremoveform',
         'leveledlistreplaceform', 'llistreplaceform', 'basegetitemcount',
-        'baseremoveitem', 'getfactioncombatreaction', 'getcauseofdeath')]
+        'baseremoveitem', 'getfactioncombatreaction', 'getcauseofdeath',
+        'getmodindex', 'getselfmodindex', 'getmessageflags', 'getrandominrange',
+        'logicaland', 'logicalor', 'logicalxor', 'logicalnot', 'leftshift', 'rightshift',
+        'chartoascii', 'sv_getchar', 'getarmorar', 'getarmordt', 'getarmoreffectivedr',
+        'getarmoreffectivedt', 'getequipmentbipedmask', 'getarmorclass', 'gethealth',
+        'listgetformindex', 'listgetsavebakedobjectcount', 'getnumlevitems', 'llistgetcount',
+        'llistgetsavebakedcount', 'getnthlevitemlevel', 'llistgetnthlevel',
+        'getnthlevitemcount', 'llistgetnthcount', 'getlevitemindexbyform', 'llistgetformindex',
+        'getlevitemindexbylevel', 'llistgetlevelindex', 'getchancenone', 'llistgetflags',
+        'getflagslow', 'getflagshigh', 'getsourcemodindex')]
 
     #: String reads.
     + [(n, 'String') for n in (
@@ -276,7 +305,9 @@ RETURN_TYPES = dict(
         'refmaparraygetstring', 'refmapgetstr', 'getname', 'getformdescription',
         'getstringgamesetting', 'sv_substring', 'sv_tolower', 'tolower',
         'sv_toupper', 'toupper', 'sv_percentify', 'getinistring_cached',
-        'getinistringordefault', 'getinistringordefault_cached')]
+        'getinistringordefault', 'getinistringordefault_cached',
+        'asciitochar', 'numtohex', 'numtohex_old', 'tostring', 'sv_trim',
+        'sv_regexsearch', 'sv_regexreplace', 'getformidstring', 'getformidstring2')]
 
     #: Reference-valued names; the `ak*` event parameters need a downcast.
     + [(n, 'ObjectReference') for n in (
@@ -730,6 +761,7 @@ CASTABLE = {
     'Int': ('Float',),
     'Spell': ('Form', 'ObjectReference'),
     'Faction': ('Form', 'ObjectReference'),
+    'Perk': ('Form', 'ObjectReference'),
     'ObjectReference': ('Form',),
 }
 
@@ -852,6 +884,8 @@ FALLOUT4_SOUND_PREFIX = 'TES4SoundMarker_'
 FALLOUT4_SWAP_PREFIX = 'TES4Swap_'
 #: Prefix of the seat (ObjectReference) the player's Fallout 4 `AddScriptPackage <package>` seats them in.
 FALLOUT4_POSE_PREFIX = 'TES4Pose_'
+#: Prefix of the host Quest property a Global UDF registers remote events, timers, and custom events on.
+FALLOUT4_UDF_HOST_PREFIX = 'TES4Host_'
 
 
 #: Prefix of the Armor property a Fallout 4 `SetSecuritronExpression` equips (fallout4_screen_property).

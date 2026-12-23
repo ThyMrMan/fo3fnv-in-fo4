@@ -354,9 +354,16 @@ class Items:
         made = next((found[fid] for found in maps if found.get(fid)), None)
         npcs = getattr(self.builder, 'npcs', None)
         made = made or (npcs.actor_form(f'{fid:08X}') if npcs and self._type(fid) in ACTOR_BASES else None)
-        scripts = getattr(self.builder, 'scripts', None)
-        if made is not None or scripts is None:
+        if made is not None:
             return made
+        held = self.builder.in_masters
+        if held is not None and not self.builder.ids.is_own(fid):
+            fo4 = self.builder.ids.held(fid)
+            if fo4 in held:
+                return fo4
+        scripts = getattr(self.builder, 'scripts', None)
+        if scripts is None:
+            return None
         if self.messages is None:
             self.messages = {int(r['FormID'], 16): edid for edid, r in scripts.messages.items()}
         return scripts.message(self.messages[fid]) if fid in self.messages else None

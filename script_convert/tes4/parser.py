@@ -28,10 +28,12 @@ from enum import Enum, auto
 from script_convert.tes4.lexer import PRECEDENCE, T, Token, tokenize
 from script_convert.tes4.nodes import (
     Assign,
+    AssignExpr,
     BinOp,
     Blank,
     Block,
     Break,
+    CHILD_FIELDS,
     Call,
     Comment,
     Continue,
@@ -53,6 +55,7 @@ from script_convert.tes4.nodes import (
     Unary,
     VarDecl,
     While,
+    walk_expr,
     walk_stmts,
 )
 
@@ -115,7 +118,7 @@ _FIXED_ARITY = {
 
 #: Commands whose first argument may be a tight negative number (coordinates, or a signed amount).
 _NEGATIVE_FIRST_ARG = frozenset({
-    'positionworld', 'positioncell', 'emcsetmusictype',
+    'positionworld', 'positioncell', 'emcsetmusictype', 'setbasekarma',
     'rewardkarma', 'modpcfame', 'modpcinfamy', 'islimbgone', 'modweaponhealthperc', 'agerace', 'showbartermenu',
 })
 
@@ -296,6 +299,11 @@ class Parser:
             return self._parse_lambda(tok.line)
         if tok.is_op('('):
             inner = self.parse_expression()
+            if isinstance(inner, (Ident, Member, Index)) and self.cur.kind is T.OP and self.cur.text in ASSIGN_OPS:
+                op = self.advance().text
+                rhs = self.parse_expression()
+                self.accept_op(')')
+                return AssignExpr(target=inner, value=rhs, op=op[:-1].lstrip(':'), line=tok.line, parenthesised=True)
             self.accept_op(')')
             return dataclasses.replace(inner, parenthesised=True)
         return Raw(tok.text, line=tok.line)
@@ -903,11 +911,80 @@ def _skip_wrapper(p: Parser) -> None:
 
 
 def _hoisted(script: Script, lambdas: list, seen_vars: set) -> Script:
-    """`script` with its `lambdas` as blocks and every declaration of its blocks on it."""
+    """`script` with its `lambdas` as blocks, hoisted declarations, and lowered inline assignments."""
     script.blocks += lambdas
     _typed_params(script, seen_vars)
     _hoist_block_vars(script, seen_vars)
+    for block in script.blocks:
+        block.body = _lower_inline_assigns(block.body)
+    script.body = _lower_inline_assigns(script.body)
     return script
+
+
+def _extract_assigns(expr: Expr | None, out: list[Assign]) -> Expr | None:
+    """Hoist any `AssignExpr` inside `expr` into `out`, returning `expr` with each replaced by its target."""
+    if expr is None or not any(isinstance(n, AssignExpr) for n in walk_expr(expr)):
+        return expr
+    if isinstance(expr, AssignExpr):
+        val = _extract_assigns(expr.value, out)
+        out.append(Assign(target=expr.target, value=val, op=expr.op, is_let=True, line=expr.line))
+        return dataclasses.replace(expr.target, parenthesised=expr.parenthesised)
+    updates = {
+        attr: _extract_assigns(getattr(expr, attr), out)
+        for attr in CHILD_FIELDS
+        if hasattr(expr, attr) and getattr(expr, attr) is not None
+    }
+    if hasattr(expr, 'args') and expr.args:
+        updates['args'] = tuple(_extract_assigns(a, out) for a in expr.args)
+    return dataclasses.replace(expr, **updates) if updates else expr
+
+
+def _lower_if_assigns(st: If) -> list[Stmt]:
+    """Hoist inline assignments out of an `If` header and any `elif` conditions."""
+    pre: list[Assign] = []
+    cond = _extract_assigns(st.cond, pre)
+    body = _lower_inline_assigns(st.body)
+    orelse = _lower_inline_assigns(st.orelse)
+    elifs = []
+    for i, (econd, ebody, eline) in enumerate(st.elifs):
+        epre: list[Assign] = []
+        new_econd = _extract_assigns(econd, epre)
+        if not epre:
+            elifs.append((new_econd, _lower_inline_assigns(ebody), eline))
+            continue
+        nested = If(cond=new_econd, body=_lower_inline_assigns(ebody), elifs=st.elifs[i + 1:],
+                    orelse=st.orelse, line=eline)
+        orelse = [*epre, *_lower_if_assigns(nested)]
+        break
+    return [*pre, dataclasses.replace(st, cond=cond, body=body, elifs=elifs, orelse=orelse)]
+
+
+def _lower_stmt_assigns(st: Stmt) -> list[Stmt]:
+    """Lower inline assignments inside one statement into `[...pre, updated_stmt]`."""
+    if isinstance(st, If):
+        return _lower_if_assigns(st)
+    if isinstance(st, While):
+        pre: list[Assign] = []
+        cond = _extract_assigns(st.cond, pre)
+        return [*pre, dataclasses.replace(st, cond=cond, body=_lower_inline_assigns(st.body), step=list(pre))]
+    if isinstance(st, ForEach):
+        pre = []
+        src = _extract_assigns(st.source, pre)
+        return [*pre, dataclasses.replace(st, source=src, body=_lower_inline_assigns(st.body))]
+    if isinstance(st, ExprStmt):
+        pre = []
+        expr = _extract_assigns(st.expr, pre)
+        return [*pre, dataclasses.replace(st, expr=expr) if pre else st]
+    if isinstance(st, (Assign, SetFunctionValue, VarDecl)) and st.value is not None:
+        pre = []
+        val = _extract_assigns(st.value, pre)
+        return [*pre, dataclasses.replace(st, value=val) if pre else st]
+    return [st]
+
+
+def _lower_inline_assigns(body: list[Stmt]) -> list[Stmt]:
+    """Hoist parenthesised xNVSE inline assignments into `Assign` statements."""
+    return [item for st in body for item in _lower_stmt_assigns(st)]
 
 
 def _typed_params(script: Script, seen_vars: set) -> None:

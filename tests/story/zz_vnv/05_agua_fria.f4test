@@ -1,0 +1,37 @@
+# Issue #231: End-to-end runtime verification of AguaFria.esm (JIP ScriptRunner bootstrap, AguaFria.ini
+# -> AguaFriaOnLoadUDF -> F3NV_Extender.SetNumericGameSetting for iXPBase/iXPBumpBase, UDF-hosted
+# TES4Host_* OnItemAdded swap for AguaFriaMountedVaultSuit21Armored -> MS03VaultSuit21Armored,
+# save/reload round-trip, and zero Papyrus errors).
+case vnv_agua_fria
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 120
+settle 45
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. ScriptRunner and UDF host quests are running.
+check until 10 GetQuestRunning FNV_F3NVScriptRunner_AguaFria == 1 | issue 231 AguaFria JIP ScriptRunner quest is running
+check until 10 GetQuestRunning FNV_TES4Host_AguaFriaOnLoadUDF == 1 | issue 231 AguaFria TES4Host_AguaFriaOnLoadUDF quest is running
+check until 10 GetQuestRunning FNV_TES4Host_AguaFriaMountedVaultSuitOnAddUDF == 1 | issue 231 AguaFria TES4Host_AguaFriaMountedVaultSuitOnAddUDF quest is running
+# 2. AguaFria.ini values applied to FO4 engine GMSTs via F3NV_Extender.SetNumericGameSetting.
+check until 15 getgs iXPBase == 275 | issue 231 AguaFria.ini iXPBase=275 applied via SetNumericGameSetting (FO4 default 200)
+check expect getgs iXPBumpBase == 200 | issue 231 AguaFria.ini iXPBumpBase=200 applied via SetNumericGameSetting (FNV base 150)
+check expect getgs fAVDCarryWeightBase == 50 | issue 231 AguaFria.ini iCarryWeightBase=50 applied via fAVDCarryWeightsBase->fAVDCarryWeightBase alias (FNV base 150)
+# 3. Live UDF-hosted OnItemAdded event: adding AguaFriaMountedVaultSuit21Armored swaps into MS03VaultSuit21Armored.
+run player.additem {AguaFria.esm:06004FBC} 1
+check until 15 player.GetItemCount {AguaFria.esm:001046F8} >= 1 | issue 231 AguaFria TES4Host OnItemAdded swapped AguaFriaMountedVaultSuit21Armored into MS03VaultSuit21Armored
+check expect player.GetItemCount {AguaFria.esm:06004FBC} == 0 | issue 231 AguaFria TES4Host OnItemAdded removed AguaFriaMountedVaultSuit21Armored
+check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_AguaFria FALLOUTNV_AguaFriaOnLoadUDF FALLOUTNV_AguaFriaOnMCMUpdateUDF FALLOUTNV_AguaFriaMountedVaultSui_28B1 FALLOUTNV_AguaFriaINIUDF | issue 231 zero extender or AguaFria script errors on initial load
+# 4. Save/reload round-trip verifies OnExtenderGameLoaded re-arm and zero errors on reload.
+settle 5
+run save f3nvtest_vnv_aguafria_rt
+wait 8
+load f3nvtest_vnv_aguafria_rt
+settle 10
+ready 120
+check expect GetQuestRunning FNV_F3NVScriptRunner_AguaFria == 1 | issue 231 AguaFria ScriptRunner stays running after save/reload
+check expect GetQuestRunning FNV_TES4Host_AguaFriaOnLoadUDF == 1 | issue 231 AguaFria TES4Host_AguaFriaOnLoadUDF stays running after save/reload
+check expect getgs iXPBase == 275 | issue 231 AguaFria iXPBase remains 275 after save/reload
+check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_AguaFria FALLOUTNV_AguaFriaOnLoadUDF FALLOUTNV_AguaFriaOnMCMUpdateUDF FALLOUTNV_AguaFriaMountedVaultSui_28B1 FALLOUTNV_AguaFriaINIUDF | issue 231 zero extender or AguaFria script errors after save/reload
+end

@@ -23,7 +23,7 @@ from fo4_import.spike import records as R
 from fo4_import.spike.level_up import (LEGACY_SCRIPT, SCRIPT as LEVEL_UP_SCRIPT, TABLE_SCRIPT, av_records, skill_table,
                                        table_properties)
 from fo4_import.spike.pipboy_tabs import tab_quest
-from fo4_import.pipeline.export_index import export_records, root_export
+from fo4_import.pipeline.export_index import export_records, root_export, source_game
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS, FALLOUT4_HELPER_QUESTS
 
 RULES_SCRIPT = 'F3NV_CharacterRules'
@@ -74,6 +74,8 @@ def build(builder, export_dir: Path, data_dir: Path, plugin: str, helper_index: 
     state, level_up), the Pip-Boy's SKILLS tab and, for the game plugin only, the level-up options' MCM page (a DLC's
     perks reach the game's list by its form list merge, its own tables by _table)."""
     game = root_export(export_dir).name
+    if game not in GOVERNING:
+        game = 'Fallout3.esm' if source_game(export_dir) == 'fallout3' else 'FalloutNV.esm'
     governing = GOVERNING[game]
     skills = sorted({s for group in governing for s in group}, key=lambda s: C.FNV_AV_NAMES.index(
         next(n for n in C.FNV_AV_NAMES if n.replace(' ', '') == s)))
@@ -91,9 +93,9 @@ def build(builder, export_dir: Path, data_dir: Path, plugin: str, helper_index: 
                'SkillPointsBonus': actor_value_form('SkillPointsBonus', helper_index)}
     per_int, per_perk = RATES[game]
     values = {'SkillPointsBase': ('int', SKILL_POINTS_BASE), 'SkillPointsPerIntelligence': ('float', per_int),
-              'LevelsPerPerk': ('int', per_perk), 'TagBonus': ('int', int(float(settings['fAVDTagSkillBonus']))),
+              'LevelsPerPerk': ('int', per_perk), 'TagBonus': ('int', int(float(settings.get('fAVDTagSkillBonus', 15)))),
               'TraitCount': ('int', int(settings.get('iTraitMenuMaxNumTraits', 0))),
-              'SkillBase': ('float', float(settings['fAVDSkillBarterBase'])), **stage_properties(builder.perks)}
+              'SkillBase': ('float', float(settings.get('fAVDSkillBarterBase', 2.0))), **stage_properties(builder.perks)}
     tables = _list(builder, 'FNV_LevelUpTables', [])
     level_up = (LEVEL_UP_SCRIPT, {'Perks': _list(builder, 'FNV_Perks', builder.perks.playable()), 'Skills': skill_list,
                                   'Specials': objects['SpecialStats'], 'Events': objects['TES4CharacterEvents'],

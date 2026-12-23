@@ -1,0 +1,35 @@
+# Issue #231: End-to-end runtime verification of Goodies.esp (JIP ScriptRunner bootstrap, Goodies.ini
+# loading, AguaFria.esm cross-mod marker detection, UDF-hosted TES4Host_* OnItemAdded swap for
+# MountedVaultSuit21Armored -> MS03VaultSuit21Armored, save/reload persistence, and zero Papyrus errors).
+case vnv_goodies
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 120
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. ScriptRunner and UDF host quests are running.
+check until 10 GetQuestRunning FNV_F3NVScriptRunner_Goodies == 1 | issue 231 Goodies JIP ScriptRunner quest is running
+check until 10 GetQuestRunning FNV_TES4Host_GoodiesOnLoadUDF == 1 | issue 231 Goodies TES4Host_GoodiesOnLoadUDF quest is running
+check until 10 GetQuestRunning FNV_TES4Host_GoodiesOnAddArmoredVault21JumpsuitUDF == 1 | issue 231 Goodies TES4Host_GoodiesOnAddArmoredVault21JumpsuitUDF quest is running
+# 2. Goodies.ini + AguaFria.esm detection effects from GoodiesOnLoadUDF.
+check until 15 {Goodies.esp:06005D99}.GetDisabled == 1 | issue 231 GoodiesOnLoadUDF detected AguaFria.esm and disabled GoodiesAguaFriaMarker
+check expect {Goodies.esp:0600577C}.GetDisabled == 0 | issue 231 GoodiesOnLoadUDF read bSulfurCavePerformanceMode=0 from Goodies.ini (GoodiesV19PerfMarker enabled)
+# 3. Live UDF-hosted OnItemAdded event: adding MountedVaultSuit21Armored swaps it into MS03VaultSuit21Armored.
+run player.additem {Goodies.esp:0617D3E2} 1
+check until 10 player.GetItemCount {Goodies.esp:001046F8} >= 1 | issue 231 Goodies TES4Host OnItemAdded swapped MountedVaultSuit21Armored into MS03VaultSuit21Armored
+check until 5 player.GetItemCount {Goodies.esp:0617D3E2} == 0 | issue 231 Goodies TES4Host OnItemAdded removed MountedVaultSuit21Armored
+check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_Goodies FALLOUTNV_GoodiesOnLoadUDF FALLOUTNV_GoodiesOnAddArmoredVaul_4ABF FALLOUTNV_GoodiesMCMUpdateUDF FALLOUTNV_GoodiesWeaponModRemoverUDF FALLOUTNV_GoodiesSCRIPT | issue 231 zero extender or Goodies script errors on initial load
+# 4. Save/reload round-trip verifies OnExtenderGameLoaded re-arm and zero errors on reload.
+settle 5
+run save f3nvtest_vnv_goodies_rt
+wait 8
+load f3nvtest_vnv_goodies_rt
+settle 10
+ready 120
+check expect GetQuestRunning FNV_F3NVScriptRunner_Goodies == 1 | issue 231 Goodies ScriptRunner stays running after save/reload
+check expect GetQuestRunning FNV_TES4Host_GoodiesOnLoadUDF == 1 | issue 231 Goodies TES4Host_GoodiesOnLoadUDF stays running after save/reload
+check expect {Goodies.esp:06005D99}.GetDisabled == 1 | issue 231 GoodiesAguaFriaMarker remains disabled after save/reload
+check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_Goodies FALLOUTNV_GoodiesOnLoadUDF FALLOUTNV_GoodiesOnAddArmoredVaul_4ABF FALLOUTNV_GoodiesMCMUpdateUDF FALLOUTNV_GoodiesWeaponModRemoverUDF FALLOUTNV_GoodiesSCRIPT | issue 231 zero extender or Goodies script errors after save/reload
+end

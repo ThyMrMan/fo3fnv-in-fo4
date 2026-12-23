@@ -1,0 +1,62 @@
+# Issue #42 (D41): FNV compass enemy tick range (compass.cpp 0xDA19F0 -> 0x9D0460).
+# Standing range is 3000 units, sneaking range is 1500 units (regardless of Perception; vanilla Perception 10 is 4136).
+# Uses QASmoke's clear floor corridor with armed VPitFiend01REF (136B22) rooted via speedmult 0 in combat.
+case nv_compass_enemy_range
+load f3nvtest_vcg02_trudy_male
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+run player.forceav perception 10
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:136B22}.enable
+run {FalloutNV.esm:136B22}.additem {FalloutNV.esm:00434F} 1
+run {FalloutNV.esm:136B22}.additem {FalloutNV.esm:004241} 200
+run {FalloutNV.esm:136B22}.equipitem {FalloutNV.esm:00434F}
+run {FalloutNV.esm:136B22}.forceav speedmult 0
+run {FalloutNV.esm:136B22}.moveto player
+wait 1
+run {FalloutNV.esm:136B22}.setpos x -2500
+run {FalloutNV.esm:136B22}.setpos y -3300
+run {FalloutNV.esm:136B22}.setpos z 8
+wait 1
+run player.moveto {FalloutNV.esm:136B22}
+wait 1
+# Initiate combat at 1000 units first so Fiend enters combat cleanly.
+run {FalloutNV.esm:136B22}.setpos x -2593
+run {FalloutNV.esm:136B22}.setpos y -2304
+run {FalloutNV.esm:136B22}.setpos z 8
+run {FalloutNV.esm:136B22}.startcombat player
+check until 10 {FalloutNV.esm:136B22}.IsInCombat == 1 | issue 42 FNV control: Fiend is in combat
+# 1. Sneaking at 1000 units (< 1500 sneaking cap -> red tick visible).
+run player.cf "Actor.StartSneaking"
+check until 10 player.IsSneaking == 1 | issue 42 control: player is sneaking
+wait 1
+look {FalloutNV.esm:136B22}
+wait 1
+unmet expect {FalloutNV.esm:136B22}.GetDistance player < -9999 | diagnostic: issue 42 FNV sneaking 1000 distance
+check expect {FalloutNV.esm:136B22}.GetDistance player <= 1250 | issue 42 control: Fiend within 1500 sneaking cap
+shot nv_compass_sneaking_1000
+# 2. Sneaking at 2200 units (> 1500 sneaking cap -> red tick disappears).
+run {FalloutNV.esm:136B22}.setpos x -2704
+run {FalloutNV.esm:136B22}.setpos y -1110
+run {FalloutNV.esm:136B22}.setpos z 8
+wait 2
+check expect {FalloutNV.esm:136B22}.IsInCombat == 1 | issue 42 FNV control: Fiend still in combat at 2200 sneaking
+look {FalloutNV.esm:136B22}
+wait 1
+unmet expect {FalloutNV.esm:136B22}.GetDistance player < -9999 | diagnostic: issue 42 FNV sneaking 2200 distance
+check expect {FalloutNV.esm:136B22}.GetDistance player >= 1700 | issue 42 control: Fiend beyond 1500 sneaking cap
+shot nv_compass_sneaking_2200
+# 3. Standing at 2200 units (< 3000 standing cap -> red tick reappears at identical distance).
+run player.cf "Actor.StartSneaking"
+check until 10 player.IsSneaking == 0 | issue 42 control: player stands back up
+wait 2
+check expect {FalloutNV.esm:136B22}.IsInCombat == 1 | issue 42 FNV control: Fiend still in combat at 2200 standing
+look {FalloutNV.esm:136B22}
+wait 1
+shot nv_compass_standing_2200
+run {FalloutNV.esm:136B22}.stopcombat
+end

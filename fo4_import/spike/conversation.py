@@ -286,7 +286,8 @@ class Conversations:
         its Walk phase runs (walk_package).
         See: docs/fork/fo4_pipeline.md#say-to-packages
         """
-        fnv, packages = prop[len(FALLOUT4_WALK_PREFIX):].upper(), self.say.builder.packages
+        packages = self.say.builder.packages
+        fnv = packages.walk_packs.get(prop, prop[len(FALLOUT4_WALK_PREFIX):].upper())
         rec = packages.packs[fnv]
         dial, reach = rec['PKDD.Topic'].upper(), int(rec.get('PTDT.Count', 0) or 0) or ACTIVATE_DISTANCE
         return packages.topic_names[dial].lower(), (walk_package(self.say.builder.writer, fnv), reach), dial

@@ -16,7 +16,8 @@ from dataclasses import replace
 from script_convert.blocks import (BLOCK_MAP, WEAPON_FIRE, block_filter_guard, block_header,
                                    type_guard)
 from script_convert.constants import (
-    DIALOGUE_MENU_ID, FALLOUT4_MENU_ID_NAMES, LAST_ACTIVATOR_VAR, MENU_ID_NAMES, MESSAGE_BOX_MENU_ID, UDF_CALLER_PARAM, UDF_RESULT_VAR,
+    DIALOGUE_MENU_ID, FALLOUT4_MENU_ID_NAMES, FALLOUT4_UDF_HOST_PREFIX, LAST_ACTIVATOR_VAR, MENU_ID_NAMES,
+    MESSAGE_BOX_MENU_ID, UDF_CALLER_PARAM, UDF_RESULT_VAR,
     POLL_BLOCKS, REF_SPECIFICITY, is_generated_script_type,
     safe_property_name, papyrus_script_name
 )
@@ -55,7 +56,7 @@ def build(conv, name: str, source: str, extends: str, editor_id: str) -> str:
     tree = _prepare(conv, name, source, extends, editor_id)
     extends = conv._script_extends
 
-    conv.sc.hoists = not _udf4.is_global(tree)
+    conv.sc.hoists = is_fallout4()
     body = udf(conv, tree, extends)
     body += poll(conv, tree, extends)
     body += events(conv, tree, extends, skip_poll=True)
@@ -394,11 +395,14 @@ def properties(conv, tree) -> list:
     reaches a save that already ran the script.
     See: docs/fork/fo4_pipeline.md#const-properties
     """
-    if _udf4.is_global(tree):
+    global_udf = _udf4.is_global(tree, conv)
+    if global_udf and not (conv.sc.lambdas or conv.sc.remote_events or conv.sc.hoisted_funcs):
         return []
     kept = variable_properties(conv, tree)
-    out = [_declare(name, ptype) for name, ptype in kept]
+    out = [] if global_udf else [_declare(name, ptype) for name, ptype in kept]
     seen = {name.lower() for name, _t in kept} | _udf_param_names(tree)
+    if global_udf:
+        seen.add((FALLOUT4_UDF_HOST_PREFIX + safe_property_name(conv.sc.edid or 'UDF')).lower())
     for prop, ptype in sorted(conv.sc.property_refs.items()):
         low = prop.lower()
         if low in seen or not prop.isidentifier():
@@ -421,7 +425,7 @@ def quest_restart(conv, tree, extends: str, name: str) -> list:
     See: docs/commentary/script_convert.md#setstage-start-keeps-variables
     See: docs/commentary/script_convert.md#setstage-re-evaluates-alias-packages
     """
-    if extends != 'Quest' or _udf4.is_global(tree):
+    if extends != 'Quest' or _udf4.is_global(tree, conv):
         return []
     kept = variable_properties(conv, tree)
     script = papyrus_script_name(name)
@@ -466,6 +470,9 @@ def _quest_delay(conv, script: str) -> list:
     """
     return ['', f'Float Property {QUEST_DELAY_VAR} = {conv._get_update_interval()} Auto Hidden', '',
             f'Function TES4SetDelay({script} akQuest, Float afSecs) Global',
+            '  If !akQuest',
+            '    Return',
+            '  EndIf',
             '  If afSecs <= 0.0',
             f'    afSecs = {float_literal(QUEST_DEFAULT)}',
             '  EndIf',
@@ -496,17 +503,9 @@ def _declare(name: str, ptype: str, const: bool = False) -> str:
 def udf(conv, tree, extends: str) -> list:
     """The `TES4Call` function an OBSE `begin Function{a, b}` script exposes.
 
-    OBSE's user-defined function is a whole SCRIPT whose Function block is its
-    body; callers reach it as `Call <ScriptName> args`, which converts to
-    `<prop>.TES4Call(args)` on a property typed as that script.  Without this
-    the callee declares no such function and every call site fails to compile
-    (378 Nehrim failures, `GlobalScriptItemRequiredToUse` among them).
-
-    The body converts BEFORE the parameters are typed: a TES4 `ref` is an
-    untyped handle and the declaration alone is too weak to pick a Papyrus
-    type.  `GlobalScriptAddSpellIfNotOwned` takes a `ref` every caller fills
-    with a Spell; typing it ObjectReference rejects all its call sites, so the
-    usage-driven inference runs first and its answer is read here.
+    Converts the body once to infer each `ref` parameter's usage-driven type, records the
+    final types before re-emitting casts, then wraps Global UDFs on Fallout 4.
+    See: docs/fork/nvse_script_language.md#functions
     """
     block = next((b for b in (tree.blocks if tree else ())
                   if b.btype.lower() == 'function'), None)
@@ -516,9 +515,6 @@ def udf(conv, tree, extends: str) -> list:
     conv.sc.udf_params = {p.lower() for p in params}
     conv.sc.in_udf = True
     _script.emit_body(conv, block.body, extends, 1)
-    # Record each parameter's final type BEFORE rendering the body's casts:
-    # the widening to `Form` happens here, and a `type_of` that still answered
-    # ObjectReference skipped the downcast the wider handle needs.
     types = [_param_type(conv, p) for p in params]
     for name, ptype in zip(params, types):
         for spelling in (name.lower(), safe_property_name(name).lower()):
@@ -534,7 +530,7 @@ def udf(conv, tree, extends: str) -> list:
         lines = _returning_udf(conv.sc.udf_return_type, sig, lines)
     else:
         lines = ['Function TES4Call(%s)' % sig] + lines + ['EndFunction', '']
-    return _udf4.function(conv, variable_properties(conv, tree), lines) if _udf4.is_global(tree) else lines
+    return _udf4.function(conv, variable_properties(conv, tree), lines) if _udf4.is_global(tree, conv) else lines
 
 
 #: `Self` as a whole word, which in a user function's body is its calling reference.

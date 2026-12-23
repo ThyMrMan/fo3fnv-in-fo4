@@ -14,6 +14,7 @@ case world_weather
 load f3nvtest_vcg02_trudy_male
 settle 15
 ready 120
+run stopquest {FalloutNV.esm:11649E}
 run cow FNV_WastelandNV -18 0
 ready 120
 run set timescale to 30
@@ -24,6 +25,8 @@ check expect IsPleasant == 0 | D61 and not pleasant
 run fw {HonestHearts.esm:0100EDE8}
 check until 10 GetIsCurrentWeather {HonestHearts.esm:0100EDE8} == 1 | control: the Narrows rain is forced
 check until 30 IsRaining == 1 | D61 Honest Hearts' rain falls (class 4)
+wait 2
+shot hh_narrows_rain
 run fw {FalloutNV.esm:0FFC88}
 check until 10 GetIsCurrentWeather {FalloutNV.esm:0FFC88} == 1 | control: NVWastelandClear is forced
 check until 30 IsRaining == 0 | D61 the Mojave's clear weather is dry
@@ -31,6 +34,8 @@ check expect IsPleasant == 1 | D61 and pleasant (class 1)
 run sw {FalloutNV.esm:0E3792}
 check until 10 GetIsCurrentWeather {FalloutNV.esm:0E3792} == 1 | control: HVDustStorm is set
 check until 6 GetCurrentWeatherPercent >= 1 | D61 HVDustStorm blends in within seconds (transition 0)
+wait 1
+shot nv_dust_storm
 run sw {FalloutNV.esm:0FFC88}
 check until 10 GetIsCurrentWeather {FalloutNV.esm:0FFC88} == 1 | control: NVWastelandClear is set again
 wait 5

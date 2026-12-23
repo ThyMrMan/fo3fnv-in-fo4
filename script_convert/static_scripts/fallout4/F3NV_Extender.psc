@@ -172,3 +172,212 @@ Int Function BaseRemoveItem(Form akContainer, Form akItem, Int aiCount = -1) Glo
 
 Int Function GetFactionCombatReaction(Form akFaction1, Form akFaction2) Global Native
 {FNV GetFactionCombatReaction: 0 Neutral, 1 Enemy, 2 Ally, 3 Friend between akFaction1 and akFaction2.}
+
+; ---- FOSE/xNVSE/JIP mod index, BuildRef, messages, weapon/armor traits, enchantments, keys & math ----
+
+Int Function GetModIndex(String asModName) Global Native
+{FOSE/xNVSE GetModIndex: load-order index of asModName (0..254), or 255 when not loaded.}
+
+Form Function BuildRef(Int aiModIndex, Int aiFormID) Global Native
+{FOSE/xNVSE BuildRef: looks up Form with load-order byte aiModIndex and 24-bit local ID aiFormID.}
+
+Int Function GetMessageFlags(Form akMessage) Global Native
+{JIP LN GetMessageFlags: bit flags of BGSMessage akMessage.}
+
+Bool Function SetMessageFlags(Form akMessage, Int aiFlags) Global Native
+{JIP LN SetMessageFlags: sets bit flags of BGSMessage akMessage.}
+
+Bool Function SetMessageDisplayTime(Form akMessage, Int aiSeconds) Global Native
+{JIP LN SetMessageDisplayTime: sets notification display time (seconds) of BGSMessage akMessage.}
+
+Bool Function SetWeaponReach(Form akWeapon, Float afReach) Global Native
+{xNVSE SetWeaponReach: sets melee reach of weapon akWeapon.}
+
+Bool Function SetArmorAR(Form akArmor, Int aiRating) Global Native
+{xNVSE SetArmorAR: sets base armor rating of armor akArmor.}
+
+Form Function GetObjectEffect(Form akForm) Global Native
+{FOSE/xNVSE GetObjectEffect: returns the EnchantmentItem on weapon or armor akForm, or None.}
+
+Bool Function SetObjectEffect(Form akForm, Form akEffect = None) Global Native
+{JIP LN SetObjectEffect: sets (or clears when None) the EnchantmentItem on weapon or armor akForm.}
+
+Bool Function IsPowerArmor(Form akForm) Global Native
+{FOSE/xNVSE IsPowerArmor: True when armor akForm carries the Fallout 4 power armor keyword.}
+
+Float Function Fmod(Float afA, Float afB) Global Native
+{xNVSE Fmod: floating-point remainder of afA / afB (0.0 when afB == 0).}
+
+Bool Function SetOpenKey(Form akRef, Form akKey = None) Global Native
+{xNVSE SetOpenKey: sets the key required to unlock reference akRef (if it carries ExtraLock).}
+
+; ---- Math, char-class, string regex/split, weapon/armor traits, leveled lists & form flags (extender_traits.cpp) ----
+
+Float Function MathOp(Int aiOp, Float afA, Float afB = 0.0) Global Native
+{Indexed math op: 0 atan2, 1 datan2, 2 sinh, 3 cosh, 4 tanh, 5 dsinh, 6 dcosh, 7 dtanh, 8 log10.}
+
+Bool Function CharTest(Int aiOp, Int aiCode) Global Native
+{ASCII char test: 0 digit, 1 letter, 2 printable, 3 punctuation, 4 uppercase.}
+
+String Function AsciiToChar(Int aiCode) Global Native
+{xNVSE AsciiToChar: 1-character string for ASCII code aiCode, or "".}
+
+Int Function CharToAscii(String asText) Global Native
+{xNVSE CharToAscii: ASCII code of the first character of asText, or 0.}
+
+String Function NumToHex(Int aiVal, Int aiWidth = 8) Global Native
+{xNVSE NumToHex: uppercase hexadecimal representation of aiVal padded to aiWidth digits.}
+
+Float Function ToNumber(String asText, Bool abHex = False) Global Native
+{xNVSE ToNumber / sv_ToNumeric: parses decimal (or hex when abHex) string to Float.}
+
+String Function StrErase(String asText, Int aiStart, Int aiLen = -1) Global Native
+{xNVSE sv_Erase: removes aiLen characters (or to end when < 0) starting at aiStart.}
+
+Int Function StrGetChar(String asText, Int aiPos) Global Native
+{xNVSE sv_GetChar: ASCII code at 0-based index aiPos, or -1 if out of bounds.}
+
+String Function StrTrim(String asText) Global Native
+{xNVSE sv_Trim: strips leading and trailing ASCII whitespace.}
+
+String[] Function StrSplit(String asText, String asDelim) Global Native
+{xNVSE sv_Split: splits asText on any delimiter character in asDelim.}
+
+String Function StrRegex(Int aiOp, String asText, String asPattern, String asReplace = "") Global Native
+{xNVSE sv_RegexMatch/Search/Replace: 0 match ("1"/""), 1 search, 2 replace.}
+
+Float Function GetWeaponFloat(Form akWeapon, Int aiTrait) Global Native
+{Reads an indexed numeric trait from TESObjectWEAP::weapData.}
+
+Bool Function SetWeaponFloat(Form akWeapon, Int aiTrait, Float afValue) Global Native
+{Writes an indexed numeric trait on TESObjectWEAP::weapData.}
+
+Form Function GetWeaponForm(Form akWeapon, Int aiTrait) Global Native
+{Reads an indexed form trait from TESObjectWEAP::weapData (0 ammo, 1 projectile).}
+
+Bool Function SetWeaponForm(Form akWeapon, Int aiTrait, Form akValue) Global Native
+{Writes an indexed form trait on TESObjectWEAP::weapData (0 ammo, 1 projectile).}
+
+Int Function GetArmorInt(Form akArmor, Int aiTrait) Global Native
+{Reads an indexed integer trait from TESObjectARMO (0 AR, 1 bipedMask, 2 armorClass, 3 health, 4 value).}
+
+Bool Function SetArmorInt(Form akArmor, Int aiTrait, Int aiValue) Global Native
+{Writes an indexed integer trait on TESObjectARMO (0 AR, 1 bipedMask, 2 armorClass, 3 health, 4 value).}
+
+Bool Function LeveledListClear(Form akList) Global Native
+{JIP LN LeveledListClear: empties all base and script-added entries of leveled list akList.}
+
+Int Function LeveledListCount(Form akList) Global Native
+{xNVSE GetNumLevItems / JIP LListGetCount: total entry count of leveled list akList.}
+
+Form Function LeveledListGetNthForm(Form akList, Int aiIndex) Global Native
+{xNVSE GetNthLevItem / JIP LListGetNthForm: form at 0-based index aiIndex in leveled list akList.}
+
+Bool Function LeveledListSetNthForm(Form akList, Int aiIndex, Form akForm) Global Native
+{xNVSE SetNthLevItem / JIP LListSetNthForm: replaces form at aiIndex in leveled list akList.}
+
+Int Function LeveledListNthInt(Form akList, Int aiIndex, Int aiField, Bool abWrite = False, Int aiValue = 0) Global Native
+{Reads/writes level (0) or count (1) at aiIndex in leveled list akList.}
+
+Bool Function LeveledListRemoveNth(Form akList, Int aiIndex) Global Native
+{JIP LListRemoveNthForm: removes entry at 0-based index aiIndex from leveled list akList.}
+
+Int Function LeveledListFind(Form akList, Form akForm = None, Int aiLevel = -1) Global Native
+{Returns 0-based index of first entry matching akForm (or aiLevel when akForm is None), else -1.}
+
+Int Function LeveledListTrait(Form akList, Int aiField, Bool abWrite = False, Int aiValue = 0) Global Native
+{Reads/writes chanceNone (0) or flags (1) on leveled list akList.}
+
+String Function FormIDString(Form akForm) Global Native
+{xNVSE GetFormIDString: 8-digit uppercase hex FormID of akForm.}
+
+Form Function StringToForm(String asHex) Global Native
+{xNVSE StringToRef: looks up Form by full 8-digit hex FormID string.}
+
+Int Function SourceModIndex(Form akForm) Global Native
+{xNVSE GetSourceModIndex: load-order byte (0..254) of akForm, or 255 when None.}
+
+Int Function FormFlags(Form akForm, Int aiOp, Int aiValue = 0) Global Native
+{Reads/writes TESForm::flags: 0 low16, 1 high16, 2 setLow16, 3 setHigh16, 4 get, 5 set, 6 testBit, 7 setBit, 8 clearBit.}
+
+; ---- INI sections, directory listing, JSON Pointer reader & custom event bus (extender_io.cpp) ----
+
+String[] Function GetINISectionNames(String asFile = "", String asPlugin = "") Global Native
+{JIP LN GetINISectionNames: all section headers in Data\Config\<file or plugin>.ini.}
+
+String[] Function GetINISectionKeys(String asSection, String asFile = "", String asPlugin = "") Global Native
+{Key names in section asSection of Data\Config\<file or plugin>.ini (paired with GetINISectionVals).}
+
+String[] Function GetINISectionVals(String asSection, String asFile = "", String asPlugin = "") Global Native
+{Values in section asSection of Data\Config\<file or plugin>.ini (paired with GetINISectionKeys).}
+
+Bool Function HasINISetting(String asSetting, String asFile = "", String asPlugin = "") Global Native
+{JIP LN HasINISetting: True if "Section:Key" exists in Data\Config\<file or plugin>.ini.}
+
+Bool Function RemoveINIKey(String asSetting, String asFile = "", String asPlugin = "") Global Native
+{JIP LN RemoveINIKey: deletes "Section:Key" from Data\Config\<file or plugin>.ini.}
+
+Bool Function RemoveINISection(String asSection, String asFile = "", String asPlugin = "") Global Native
+{JIP LN RemoveINISection: deletes section asSection from Data\Config\<file or plugin>.ini.}
+
+String[] Function ListDirectory(String asRelDir, String asPattern = "*", Bool abFolders = False) Global Native
+{JIP LN GetFilesInFolder / GetFoldersInFolder: sorted entries under Data\<asRelDir> matching wildcard asPattern.}
+
+String Function ReadJSONString(String asRelPath, String asPointer, String asDefault = "") Global Native
+{JohnnyGuitar ReadFromJSON: reads string at JSON Pointer asPointer from Data\<asRelPath>, or asDefault.}
+
+Float Function ReadJSONFloat(String asRelPath, String asPointer, Float afDefault = 0.0) Global Native
+{JohnnyGuitar ReadFromJSON: reads numeric value at JSON Pointer asPointer from Data\<asRelPath>, or afDefault.}
+
+Bool Function RegisterCustomEvent(String asEvent, Form akHost, String asScript, String asFunc) Global Native
+{Registers a custom event listener (akHost = None for Global function) for DispatchEvent.}
+
+Bool Function UnregisterCustomEvent(String asEvent, Form akHost, String asScript, String asFunc) Global Native
+{Removes a previously registered custom event listener.}
+
+Form[] Function GetCustomEventHosts(String asEvent) Global Native
+{Host forms registered for custom event asEvent (None entry = Global callback).}
+
+String[] Function GetCustomEventScripts(String asEvent) Global Native
+{Script names registered for custom event asEvent.}
+
+String[] Function GetCustomEventFuncs(String asEvent) Global Native
+{Function names registered for custom event asEvent.}
+
+; ---- GMST writer, DataHandler form scans (GLTA), Perks, Factions, NPC Karma & MagicItem effects (extender_io.cpp) ----
+
+Bool Function SetNumericGameSetting(String asName, Float afValue) Global Native
+{xNVSE SetNumericGameSetting: updates a Float, Int or Bool FO4 game setting by name.}
+
+Int Function GetLoadedTypeCount(Int aiFnvType) Global Native
+{Total loaded forms in DataHandler for FO3/FNV record type code aiFnvType.}
+
+Form[] Function GetLoadedTypeSlice(Int aiFnvType, Int aiStart, Int aiCount = 100) Global Native
+{Slice of up to 120 loaded forms in DataHandler for FO3/FNV type aiFnvType starting at aiStart.}
+
+Int Function GetPerkTrait(Form akPerk, Int aiTrait) Global Native
+{Reads BGSPerk byte field: 0 trait, 1 playable, 2 hidden, 3 perkLevel, 4 numRanks.}
+
+Bool Function SetPerkTrait(Form akPerk, Int aiTrait, Int aiValue) Global Native
+{Writes BGSPerk byte field: 0 trait, 1 playable, 2 hidden, 3 perkLevel, 4 numRanks.}
+
+Int Function GetFactionFlags(Form akFaction) Global Native
+{JIP LN GetFactionFlags: reads TESFaction::data.flags bitmask.}
+
+Bool Function SetFactionFlags(Form akFaction, Int aiFlags) Global Native
+{JIP LN SetFactionFlags: writes TESFaction::data.flags bitmask.}
+
+Bool Function SetBaseKarma(Form akNpc, Int aiKarma) Global Native
+{JIP LN SetBaseKarma: updates FNV alignment keywords on akNpc based on aiKarma and fAlign thresholds.}
+
+Int Function GetNumEffects(Form akItem) Global Native
+{xNVSE GetNumEffects: number of EffectItems on an AlchemyItem, Spell, Enchantment or Ingredient.}
+
+Form Function GetNthEffectBase(Form akItem, Int aiIndex) Global Native
+{xNVSE GetNthEffectBase: EffectSetting (MagicEffect) of the aiIndex-th effect on akItem.}
+
+Bool Function RemoveNthEffect(Form akItem, Int aiIndex) Global Native
+{xNVSE RemoveNthEffect: removes the aiIndex-th effect entry from akItem.}
+
+Bool Function AddNewEffect(Form akItem, Form akEffect, Int aiDuration = 0, Float afMagnitude = 0.0) Global Native
+{xNVSE AddNewEffect: appends a new EffectItem for MagicEffect akEffect to akItem.}

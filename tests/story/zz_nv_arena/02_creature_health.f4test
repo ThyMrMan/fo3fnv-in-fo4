@@ -21,4 +21,14 @@ run {FalloutNV.esm:0E79D0}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
 wait 3
 check until 10 {FalloutNV.esm:0E79D0}.GetLevel == 14 | D46 control: the nightkin sniper is level 14 (its Calc Min)
 check until 10 {FalloutNV.esm:0E79D0}.GetAV Health == 140 | D46 the nightkin sniper has New Vegas's 10 x 14 = 140 health (ours before: 10)
+# Also check a PC Level Mult human NPC (HVBrotherhoodInitiateCM 0E280A: x0.5, CalcMin 1, CalcMax 10, Base 75, END 6).
+run player.setlevel 20
+check until 10 player.GetLevel == 20 | D46 control: player set to level 20
+run {FalloutNV.esm:0E280A}.moveto player 0 180 0
+run {FalloutNV.esm:0E280A}.cf "Actor.SetValue" {Fallout4.esm:0002BC} 0
+wait 3
+unmet expect {FalloutNV.esm:0E280A}.GetLevel < -9999 | diagnostic: D46 HVBrotherhoodInitiateCM level at PC 20
+unmet expect {FalloutNV.esm:0E280A}.GetAV Health < -9999 | diagnostic: D46 HVBrotherhoodInitiateCM Health at level 10
+check until 10 {FalloutNV.esm:0E280A}.GetLevel == 10 | D46 control: Brotherhood initiate scales to CalcMax 10 at PC 20
+check expect {FalloutNV.esm:0E280A}.GetAV Health >= 140 | D46 leveled Brotherhood initiate health scales up with level (not level 1)
 end

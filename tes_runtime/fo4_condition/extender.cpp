@@ -4,6 +4,8 @@
 #include "condition.h"
 
 #include "f4se/GameAPI.h"
+#include "f4se/GameData.h"
+#include "f4se/GameExtraData.h"
 #include "f4se/GameFormComponents.h"
 #include "f4se/GameRTTI.h"
 #include "f4se/GameTypes.h"
@@ -13,6 +15,7 @@
 #include <windows.h>
 
 #include <cctype>
+#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -536,6 +539,116 @@ SInt32 GetFactionCombatReaction(StaticFunctionTag *, TESForm *fac1, TESForm *fac
     return 0;
 }
 
+// ---- Slice 5: FOSE/xNVSE/JIP mod index, BuildRef, BGSMessage, WEAP/ARMO, enchantments, keys & math ----
+
+SInt32 GetModIndex(StaticFunctionTag *, BSFixedString modName) {
+    const char *s = modName.c_str();
+    if (!s || !*s || !g_dataHandler || !*g_dataHandler) return 255;
+    return static_cast<SInt32>((*g_dataHandler)->GetModIndex(s));
+}
+
+TESForm *BuildRef(StaticFunctionTag *, SInt32 modIndex, SInt32 localId) {
+    if (modIndex < 0 || modIndex >= 255) return nullptr;
+    UInt32 fullId = (static_cast<UInt32>(modIndex & 0xFF) << 24) | (static_cast<UInt32>(localId) & 0x00FFFFFFu);
+    return LookupFormByID(fullId);
+}
+
+// BGSMessage layout (CommonLibF4 BGSMessage.h, sizeof 0x80): flags at +0x78, displayTime at +0x7C.
+SInt32 GetMessageFlags(StaticFunctionTag *, TESForm *msg) {
+    if (!msg || msg->formType != kFormType_MESG) return 0;
+    return static_cast<SInt32>(*reinterpret_cast<const UInt32 *>(reinterpret_cast<const UInt8 *>(msg) + 0x78));
+}
+
+bool SetMessageFlags(StaticFunctionTag *, TESForm *msg, SInt32 flags) {
+    if (!msg || msg->formType != kFormType_MESG) return false;
+    *reinterpret_cast<UInt32 *>(reinterpret_cast<UInt8 *>(msg) + 0x78) = static_cast<UInt32>(flags);
+    return true;
+}
+
+bool SetMessageDisplayTime(StaticFunctionTag *, TESForm *msg, SInt32 seconds) {
+    if (!msg || msg->formType != kFormType_MESG) return false;
+    *reinterpret_cast<UInt32 *>(reinterpret_cast<UInt8 *>(msg) + 0x7C) =
+        seconds < 0 ? 0u : static_cast<UInt32>(seconds);
+    return true;
+}
+
+TESForm *BaseOf(TESForm *form) {
+    if (!form) return nullptr;
+    if (auto *ref = DYNAMIC_CAST(form, TESForm, TESObjectREFR)) {
+        if (ref->baseForm) return ref->baseForm;
+    }
+    return form;
+}
+
+bool SetWeaponReach(StaticFunctionTag *, TESForm *form, float reach) {
+    TESForm *base = BaseOf(form);
+    if (!base || base->formType != kFormType_WEAP) return false;
+    static_cast<TESObjectWEAP *>(base)->weapData.reach = reach;
+    return true;
+}
+
+bool SetArmorAR(StaticFunctionTag *, TESForm *form, SInt32 rating) {
+    TESForm *base = BaseOf(form);
+    if (!base || base->formType != kFormType_ARMO) return false;
+    if (rating < 0) rating = 0;
+    if (rating > 65535) rating = 65535;
+    static_cast<TESObjectARMO *>(base)->instanceData.armorRating = static_cast<UInt16>(rating);
+    return true;
+}
+
+TESEnchantableForm *AsEnchantable(TESForm *form) {
+    TESForm *base = BaseOf(form);
+    if (!base) return nullptr;
+    if (base->formType == kFormType_WEAP) return &static_cast<TESObjectWEAP *>(base)->enchantable;
+    if (base->formType == kFormType_ARMO) return &static_cast<TESObjectARMO *>(base)->enchantable;
+    return nullptr;
+}
+
+TESForm *GetObjectEffect(StaticFunctionTag *, TESForm *form) {
+    TESEnchantableForm *ench = AsEnchantable(form);
+    return ench ? reinterpret_cast<TESForm *>(ench->enchantment) : nullptr;
+}
+
+bool SetObjectEffect(StaticFunctionTag *, TESForm *form, TESForm *effect) {
+    TESEnchantableForm *ench = AsEnchantable(form);
+    if (!ench) return false;
+    if (effect && effect->formType != kFormType_ENCH) return false;
+    ench->enchantment = reinterpret_cast<EnchantmentItem *>(effect);
+    return true;
+}
+
+bool IsPowerArmor(StaticFunctionTag *, TESForm *form) {
+    TESForm *base = BaseOf(form);
+    if (!base || base->formType != kFormType_ARMO) return false;
+    auto &kwf = static_cast<TESObjectARMO *>(base)->keywordForm;
+    if (!kwf.keywords) return false;
+    for (UInt32 i = 0; i < kwf.numKeywords; ++i) {
+        BGSKeyword *kw = kwf.keywords[i];
+        if (!kw) continue;
+        if (kw->formID == 0x0004D8A1u) return true;  // Fallout4.esm ArmorTypePower
+        const char *name = kw->keyword.c_str();
+        if (name && Lower(name).find("powerarmor") != std::string::npos) return true;
+    }
+    return false;
+}
+
+float Fmod(StaticFunctionTag *, float a, float b) {
+    return b != 0.0f ? std::fmod(a, b) : 0.0f;
+}
+
+// REFR_LOCK layout (CommonLibF4 REFR_LOCK.h, sizeof 0x18): key at +0x08; ExtraLock::lock at +0x18.
+bool SetOpenKey(StaticFunctionTag *, TESForm *refForm, TESForm *keyForm) {
+    auto *ref = DYNAMIC_CAST(refForm, TESForm, TESObjectREFR);
+    if (!ref || !ref->extraDataList) return false;
+    if (keyForm && keyForm->formType != kFormType_KEYM) return false;
+    BSExtraData *extra = ref->extraDataList->GetByType(kExtraData_Lock);
+    if (!extra) return false;
+    auto *lock = *reinterpret_cast<UInt8 **>(reinterpret_cast<UInt8 *>(extra) + 0x18);
+    if (!lock) return false;
+    *reinterpret_cast<TESForm **>(lock + 0x08) = keyForm;
+    return true;
+}
+
 }  // namespace
 
 void OnExtenderGameLoaded(bool isNewGame) {
@@ -612,6 +725,30 @@ void RegisterExtender(VirtualMachine *vm) {
         "BaseRemoveItem", EXTENDER_SCRIPT, BaseRemoveItem, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, SInt32, TESForm *, TESForm *>(
         "GetFactionCombatReaction", EXTENDER_SCRIPT, GetFactionCombatReaction, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, SInt32, BSFixedString>(
+        "GetModIndex", EXTENDER_SCRIPT, GetModIndex, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, TESForm *, SInt32, SInt32>(
+        "BuildRef", EXTENDER_SCRIPT, BuildRef, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, SInt32, TESForm *>(
+        "GetMessageFlags", EXTENDER_SCRIPT, GetMessageFlags, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, SInt32>(
+        "SetMessageFlags", EXTENDER_SCRIPT, SetMessageFlags, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, SInt32>(
+        "SetMessageDisplayTime", EXTENDER_SCRIPT, SetMessageDisplayTime, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, float>(
+        "SetWeaponReach", EXTENDER_SCRIPT, SetWeaponReach, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, SInt32>(
+        "SetArmorAR", EXTENDER_SCRIPT, SetArmorAR, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, TESForm *, TESForm *>(
+        "GetObjectEffect", EXTENDER_SCRIPT, GetObjectEffect, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, TESForm *>(
+        "SetObjectEffect", EXTENDER_SCRIPT, SetObjectEffect, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, bool, TESForm *>(
+        "IsPowerArmor", EXTENDER_SCRIPT, IsPowerArmor, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, float, float, float>(
+        "Fmod", EXTENDER_SCRIPT, Fmod, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, TESForm *>(
+        "SetOpenKey", EXTENDER_SCRIPT, SetOpenKey, vm));
 }
 
 }  // namespace condition

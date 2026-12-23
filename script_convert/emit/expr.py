@@ -600,8 +600,12 @@ def _plain_binop(conv, left, right, op: str, node: N.BinOp, extends: str) -> str
     """`left op right`; Bool arithmetic and a Float `%` operand are cast to Int, as Papyrus rejects both."""
     lhs = _as_number(conv, left, _operand(conv, left, node, extends), op)
     rhs = _as_number(conv, right, _operand(conv, right, node, extends, right=True), op)
-    if op in _ARITH and _is_bool_valued(conv, left) and _is_bool_valued(conv, right):
-        return f'({lhs} as Int) {op} ({rhs} as Int)'
+    if op in _ARITH and not (op == '+' and 'String' in (_symbols.type_of_expr(left, conv.type_of),
+                                                        _symbols.type_of_expr(right, conv.type_of))):
+        if _is_bool_valued(conv, left):
+            lhs = f'({lhs} as Int)'
+        if _is_bool_valued(conv, right):
+            rhs = f'({rhs} as Int)'
     if op == '%':
         lhs, rhs = (f'({text} as Int)' if _symbols.type_of_expr(side, conv.type_of) == 'Float' else text
                     for side, text in ((left, lhs), (right, rhs)))

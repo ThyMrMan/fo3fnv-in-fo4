@@ -12,9 +12,11 @@ See: docs/fork/fo4_plan_closing_drift.md#g18
 import dataclasses
 import re
 
-from script_convert.constants import papyrus_quoted, papyrus_script_name, safe_property_name
+from script_convert import nvse_falloutnv as _nvse, udf_fallout4 as _udf4
+from script_convert.constants import (FALLOUT4_UDF_HOST_PREFIX, papyrus_quoted, papyrus_script_name,
+                                      safe_property_name)
 from script_convert.emit import expr as _expr, script as _script
-from script_convert.target import is_fallout4
+from script_convert.target import ARRAY_TYPE, is_fallout4
 from script_convert.tes4 import nodes as N
 from script_convert.tes4.parser import LAMBDA_BLOCK, LAMBDA_PREFIX, split_param_names
 
@@ -35,6 +37,12 @@ MENU_NAMES = {
 }
 #: Opener for Fallout 4's OnMenuOpenCloseEvent.
 _MENU_EVENT = 'Event OnMenuOpenCloseEvent(String asMenuName, Bool abOpening)'
+#: Opener for Fallout 4's OnHit event (registered via RegisterForHitEvent).
+_HIT_EVENT = ('Event OnHit(ObjectReference akTarget, ObjectReference akAggressor, Form akSource, '
+              'Projectile akProjectile, Bool abPowerAttack, Bool abSneakAttack, Bool abBashAttack, '
+              'Bool abHitBlocked, String asMaterialName)')
+#: Opener for Fallout 4's OnPlayerTeleport event (registered via RegisterForPlayerTeleport).
+_TELEPORT_EVENT = 'Event OnPlayerTeleport()'
 
 # ---------------------------------------------------------------------------
 # Events
@@ -67,6 +75,12 @@ _NOTE = Remote('ObjectReference', 'OnItemAdded', ', Form akBaseItem, int aiItemC
                'ObjectReference akSourceContainer', ('akBaseItem',),
                test='(akBaseItem is Book || akBaseItem is Holotape)', fixed_sender='Game.GetPlayer()')
 _STAGE = Remote('Quest', 'OnStageSet', ', int auiStageID, int auiItemID', ('akSender', 'auiStageID'))
+_AID_EQUIP = Remote('Actor', 'OnItemEquipped', ', Form akBaseObject, ObjectReference akReference',
+                    ('akBaseObject',), fixed_sender='Game.GetPlayer()')
+_CRIPPLE = Remote('Actor', 'OnCripple', ', ActorValue akActorValue, Bool abCrippled', ('akSender', 'akActorValue'))
+_COMPLETE = Remote('Quest', 'OnQuestShutdown', '', ('akSender',))
+_LOC_CHANGE = Remote('Actor', 'OnLocationChange', ', Location akOldLoc, Location akNewLoc',
+                     ('Game.GetPlayer().GetParentCell()',), fixed_sender='Game.GetPlayer()')
 _ACTED = ', ObjectReference akActionRef'
 #: xNVSE event (lower case) -> its Fallout 4 remote event.
 EVENTS = {
@@ -90,31 +104,115 @@ EVENTS = {
 # Commands
 # ---------------------------------------------------------------------------
 
+def _is_udf_host(ctx) -> bool:
+    """True inside a Global UDF that hosts events on a quest."""
+    return bool(ctx.sc.in_udf and _udf4.is_global(ctx._tree, ctx))
+
+
+def _host_obj(ctx) -> str:
+    """Object expression hosting events/timers: `Self` on an instance script, `TES4Host_<edid>` in a Global UDF."""
+    if not _is_udf_host(ctx):
+        return 'Self'
+    edid = ctx.sc.edid or 'UDF'
+    prop = FALLOUT4_UDF_HOST_PREFIX + safe_property_name(edid)
+    ctx.sc.property_refs[prop] = papyrus_script_name(edid)
+    return prop
+
+
+def _host_prefix(ctx) -> str:
+    """Receiver prefix (`TES4Host_<edid>.` in a Global UDF, else `''`)."""
+    return f'{_host_obj(ctx)}.' if _is_udf_host(ctx) else ''
+
+
 def call_after(ctx, call):
-    """`CallAfterSeconds <secs> (lambda)` and `CallAfterFrames <frames> (lambda)`: the lambda on its own thread,
-    after the wait; a note for a wait or function that is not written out."""
-    name, wait = call.source(1, ''), call.source(0, '')
-    if not (_hoistable(ctx, name) and re.fullmatch(r'[\d.]+', wait)):
+    """`CallAfterSeconds`/`CallAfter`/`CallAfterFrames <delay> <lambda|udf>`: run on its own thread after waiting."""
+    name, wait = call.source(1, '').strip(), call.source(0, '').strip()
+    if not (_hosted(ctx) and re.fullmatch(r'[\d.]+', wait)):
         return ctx.note(call.written())
     seconds = float(wait) * (FRAME if call.name == 'callafterframes' else 1)
-    ctx.sc.lambdas[name] = [f'  Utility.Wait({seconds:.4f})']
-    return _started(name)
+    if _hoistable(ctx, name):
+        ctx.sc.lambdas[name] = [f'  Utility.Wait({seconds:.4f})']
+        return _started(ctx, name)
+    handled = _handler(ctx, name, ())
+    if handled is None:
+        return ctx.note(call.written())
+    fn_name = f'TES4Delayed_{safe_property_name(name)}_{f"{seconds:.4f}".replace(".", "_")}'
+    ctx.sc.hoisted_funcs[fn_name] = ('', [f'  Utility.Wait({seconds:.4f})', f'  {handled}'])
+    return _started(ctx, fn_name)
 
 
 def call_when(ctx, call):
-    """`CallWhen (lambda) (condition lambda)`: the lambda on its own thread, once the condition holds."""
-    name, condition = call.source(0, ''), _block(ctx, call.source(1, ''))
+    """`CallWhen <lambda|udf> (condition lambda)`: run on its own thread once the condition holds."""
+    name, condition = call.source(0, '').strip(), _block(ctx, call.source(1, ''))
     value = _only_value(condition) if condition else None
-    if value is None or not _hoistable(ctx, name):
+    if value is None or not _hosted(ctx):
         return ctx.note(call.written())
-    ctx.sc.lambdas[name] = [f'  While !({_expr.emit(ctx, value, call.extends)})', f'    Utility.Wait({WHEN_TEST})',
-                            '  EndWhile']
-    return _started(name)
+    wait = [f'  While !({_expr.emit(ctx, value, call.extends)})', f'    Utility.Wait({WHEN_TEST})', '  EndWhile']
+    if _hoistable(ctx, name):
+        ctx.sc.lambdas[name] = wait
+        return _started(ctx, name)
+    handled = _handler(ctx, name, ())
+    if handled is None:
+        return ctx.note(call.written())
+    fn_name = f'TES4When_{safe_property_name(name)}'
+    ctx.sc.hoisted_funcs[fn_name] = ('', [*wait, f'  {handled}'])
+    return _started(ctx, fn_name)
+
+
+def ar_foreach(ctx, call):
+    """xNVSE `ar_ForEach <array|GLTA> <udf>`: iterates entries (chunked for GLTA) calling `<udf>.TES4Call`."""
+    if not (is_fallout4() and len(call) >= 2):
+        return ctx.note(call.written())
+    hname = call.source(1).strip()
+    fid = ctx.xref.edid_to_formid.get(hname.lower(), '') if ctx.xref else ''
+    if not fid:
+        return ctx.note(call.written())
+    prop = papyrus_script_name(ctx.xref.formid_to_edid.get(fid, hname))
+    ctx.sc.loop_locals += 1
+    n = ctx.sc.loop_locals
+    src_node = call.args[0]
+    if isinstance(src_node, N.Call) and src_node.name.lower() in ('glta', 'getloadedtypearray'):
+        ft = _expr.emit(ctx, src_node.args[0], call.extends) if src_node.args else '0'
+        off, tot, chunk, idx = f'TES4_FEOff{n}', f'TES4_FETot{n}', f'TES4_FEChunk{n}', f'TES4_FEIdx{n}'
+        it_expr = f'CRUI_Array.Iterator({chunk}, {idx})'
+        ctx.sc.udf_calls.append((prop, ('None', it_expr)))
+        return '\n'.join([
+            f'Int {off} = 0',
+            f'Int {tot} = F3NV_Extender.GetLoadedTypeCount({ctx._cast(ft, "Int")})',
+            f'While {off} < {tot}',
+            f'  Var[] {chunk} = CRUI_Array.FromForms(F3NV_Extender.GetLoadedTypeSlice({ctx._cast(ft, "Int")}, {off}, 100))',
+            f'  Int {idx} = 0',
+            f'  While {idx} < CRUI_Array.Size({chunk})',
+            f'    {prop}.TES4Call(None, {it_expr})',
+            f'    {idx} += 1',
+            '  EndWhile',
+            f'  {off} += 100',
+            'EndWhile',
+        ])
+    arr_v, idx = f'TES4_FEArr{n}', f'TES4_FEIdx{n}'
+    arr_expr = _nvse.array_text(ctx, src_node, call.extends)
+    it_expr = f'CRUI_Array.Iterator({arr_v}, {idx})'
+    ctx.sc.udf_calls.append((prop, ('None', it_expr)))
+    return '\n'.join([
+        f'Var[] {arr_v} = {arr_expr}',
+        f'Int {idx} = 0',
+        f'While {idx} < CRUI_Array.Size({arr_v})',
+        f'  {prop}.TES4Call(None, {it_expr})',
+        f'  {idx} += 1',
+        'EndWhile',
+    ])
 
 
 def _add_arm(ctx, event: Remote, test: str, handled: str) -> None:
     """Append `(test, handled)` to `event`'s remote-event arms if not already present."""
     arms = ctx.sc.remote_events.setdefault(event.header(), [])
+    if (test, handled) not in arms:
+        arms.append((test, handled))
+
+
+def _add_raw_arm(ctx, header: str, test: str, handled: str) -> None:
+    """Append `(test, handled)` to raw event `header`'s arms if not already present."""
+    arms = ctx.sc.remote_events.setdefault(header, [])
     if (test, handled) not in arms:
         arms.append((test, handled))
 
@@ -140,29 +238,162 @@ def _new_game_handler(ctx, call):
     return f'If F3NV_Extender.NewGame({papyrus_quoted(ctx.sc.edid or "Script")})\n  {handled}\nEndIf'
 
 
+def _custom_event_wrapper(ctx, ev_low: str, hname: str) -> 'str | None':
+    """Emit a deterministic `Function TES4Event_<ev>_<h>(Var akArgs)` wrapper for a custom event listener."""
+    fn_name = f'TES4Event_{safe_property_name(ev_low)}_{safe_property_name(hname)}'
+    if hname.startswith(LAMBDA_PREFIX):
+        if not _hoistable(ctx, hname):
+            return None
+        ctx.sc.lambdas[hname] = []
+        params = split_param_names(_block(ctx, hname).filter)
+        if not params:
+            ctx.sc.hoisted_funcs[fn_name] = ('Var akArgs', [f'  {hname}()'])
+            return fn_name
+        types = [ctx.sc.var_types.get(p.lower(), 'Form') for p in params]
+        unpacked = [f'Utility.VarToVarArray(CRUI_Array.ValueAt(TES4_Args, {i}))' if t == ARRAY_TYPE
+                    else f'(CRUI_Array.ValueAt(TES4_Args, {i}) as {t if t in _SCALARS else "Form"})'
+                    for i, t in enumerate(types)]
+        body = ['  Var[] TES4_Args = Utility.VarToVarArray(akArgs)', f'  {hname}({", ".join(unpacked)})']
+        ctx.sc.hoisted_funcs[fn_name] = ('Var akArgs', body)
+        return fn_name
+    handled = _handler(ctx, hname, ())
+    if handled is None:
+        return None
+    ctx.sc.hoisted_funcs[fn_name] = ('Var akArgs', [f'  {handled}'])
+    return fn_name
+
+
+#: Built-in xNVSE/JIP engine events with no FO4 remote equivalent: never routed to the custom event bus.
+_UNSUPPORTED_ENGINE_EVENTS = frozenset({
+    'ondrop', 'onequip', 'onunequip', 'onhitwith', 'onmagiceffecthit',
+    'onmagicapply', 'onpackagechange', 'onpackagedone', 'onpackagestart', 'onfireweapon',
+    'onsell', 'onbuy', 'oncombatend', 'onreset', 'onunload',
+})
+
+
+def _is_cell_or_list(ctx, name: str) -> bool:
+    """True if `name` is a CELL or FLST record in xref."""
+    fid = ctx.xref.edid_to_formid.get(name.lower(), '') if ctx.xref else ''
+    return bool(fid) and ctx.xref.record_type.get(fid) in ('CELL', 'FLST')
+
+
+def _cell_event_handler(ctx, call, entering: bool):
+    """`SetEventHandler "OnCellEnter"|"OnCellExit" <handler> first::<cell|flst>` via Player OnLocationChange."""
+    filters = _filters(call)
+    raw = filters.get(0, '') if filters else ''
+    if not (_hosted(ctx) and isinstance(raw, str) and raw and _is_cell_or_list(ctx, raw)):
+        return ctx.note(call.written())
+    cur = 'Game.GetPlayer().GetParentCell()'
+    last = 'F3NV_Extender.AuxVarGetRef(Game.GetPlayer(), "__f3nv_last_cell", 0, "")'
+    handled = _handler(ctx, call.source(1), (cur if entering else last,))
+    if handled is None:
+        return ctx.note(call.written())
+    prop = safe_property_name(raw)
+    is_list = _is_form_list(ctx, raw)
+    ctx.sc.property_refs.setdefault(prop, 'FormList' if is_list else 'Cell')
+    subj = cur if entering else last
+    test = f'{prop}.HasForm({subj})' if is_list else f'{subj} == {prop}'
+    _add_arm(ctx, _LOC_CHANGE, test, handled)
+    if not entering:
+        _add_arm(ctx, _LOC_CHANGE, '', f'F3NV_Extender.AuxVarSetRef(Game.GetPlayer(), "__f3nv_last_cell", {cur}, 0, "")')
+    return f'{_host_prefix(ctx)}RegisterForRemoteEvent(Game.GetPlayer(), "OnLocationChange")'
+
+
+def _on_add_list_test(ctx, items: tuple) -> str:
+    """Disjunction testing `akBaseItem` against inline `Ar_List` form names."""
+    props = []
+    for item in items:
+        prop = safe_property_name(item)
+        ctx.sc.property_refs.setdefault(prop, 'Form')
+        props.append(f'akBaseItem == {prop}')
+    return '(' + ' || '.join(props) + ')'
+
+
+def _custom_event_handler(ctx, call, register: bool):
+    """`SetEventHandler` / `RemoveEventHandler` for a mod-defined custom event via F3NV_Extender."""
+    ev_raw = call.source(0, '').strip().strip('"')
+    hname = call.source(1, '').strip()
+    can_host = _hosted(ctx) and (_is_udf_host(ctx) or ctx._script_extends in ('Quest', 'ObjectReference', 'Actor'))
+    if not (can_host and len(call) == 2 and ev_raw and hname) or ev_raw.lower() in _UNSUPPORTED_ENGINE_EVENTS:
+        return ctx.note(call.written())
+    fn_name = _custom_event_wrapper(ctx, ev_raw.lower(), hname) if register else (
+        f'TES4Event_{safe_property_name(ev_raw.lower())}_{safe_property_name(hname)}')
+    if fn_name is None:
+        return ctx.note(call.written())
+    ev_expr = papyrus_quoted(ev_raw) if call.source(0, '').strip().startswith('"') else call.arg(0)
+    script = papyrus_quoted(papyrus_script_name(ctx.sc.edid or 'Script'))
+    api = 'RegisterCustomEvent' if register else 'UnregisterCustomEvent'
+    return f'F3NV_Extender.{api}({ev_expr}, {_host_obj(ctx)}, {script}, {papyrus_quoted(fn_name)})'
+
+
 def set_event_handler(ctx, call):
     """`SetEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: registers for its remote event
-    (EVENTS), handled by the script (hoisted); a note for another event, filter or script."""
+    (EVENTS), NewGame, OnCellEnter/Exit, or a mod-defined custom event via F3NV_Extender."""
     ev_name = call.source(0, '').strip('"').lower()
     if ev_name == 'newgame':
         return _new_game_handler(ctx, call)
-    event, filters = EVENTS.get(ev_name), _filters(call)
-    if not (event and _hosted(ctx)) or filters is None or _own_death(ctx, call, event):
+    if ev_name in ('oncellenter', 'oncellexit'):
+        return _cell_event_handler(ctx, call, ev_name == 'oncellenter')
+    event = EVENTS.get(ev_name)
+    if event is None:
+        return _custom_event_handler(ctx, call, True)
+    filters = _filters(call)
+    if not _hosted(ctx) or filters is None or _own_death(ctx, call, event):
         return ctx.note(call.written())
-    if not event.fixed_sender and not (filters and _listens(ctx, filters.get(event.listened, ''))):
+    if event.inventory and 1 not in filters:
+        filters = {**filters, 1: 'Player'}
+    if not event.fixed_sender and not (filters and isinstance(filters.get(event.listened), str)
+                                       and _listens(ctx, filters.get(event.listened, ''))):
         return ctx.note(call.written())
     handled = _handler(ctx, call.source(1), event.forms)
     if handled is None:
         return ctx.note(call.written())
-    texts = {i: _filter_form(ctx, text, call.extends, event.inventory and i == 0) for i, text in filters.items()}
-    tests = [_filter_test(ctx, event, i, form, filters[i], texts[i]) for i, form in enumerate(event.forms)
-             if i in texts and filters[i].lower() not in ctx.sc.var_types]
+    texts = {i: (_on_add_list_test(ctx, val) if isinstance(val, tuple)
+                 else _filter_form(ctx, val, call.extends, event.inventory and i == 0))
+             for i, val in filters.items()}
+    tests = [texts[i] if isinstance(filters[i], tuple)
+             else _filter_test(ctx, event, i, form, filters[i], texts[i])
+             for i, form in enumerate(event.forms)
+             if i in texts and (isinstance(filters[i], tuple) or filters[i].lower() not in ctx.sc.var_types)]
     _add_arm(ctx, event, ' && '.join([event.test] * bool(event.test) + tests), handled)
     raw_sender = event.fixed_sender or texts[event.listened]
     sender = f'{raw_sender} as Actor' if event.sender == 'Actor' and not event.fixed_sender else raw_sender
-    items = ([f'AddInventoryEventFilter({texts.get(0, "None")})']
-             if event.inventory and not _has_unfiltered_on_add(ctx._tree) else [])
-    return '\n'.join([f'RegisterForRemoteEvent({sender}, "{event.name}")', *items])
+    prefix = _host_prefix(ctx)
+    has_list = isinstance(filters.get(0), tuple)
+    items = ([f'{prefix}AddInventoryEventFilter({texts.get(0, "None")})']
+             if event.inventory and not has_list and not _has_unfiltered_on_add(ctx._tree) else [])
+    return '\n'.join([*items, f'{prefix}RegisterForRemoteEvent({sender}, "{event.name}")'])
+
+
+def set_on_quest_complete(ctx, call):
+    """JohnnyGuitar `SetJohnnyOnCompleteQuestEventHandler <1|0> <handler> <flags> <quest|flst>` via OnQuestShutdown."""
+    if not (_hosted(ctx) and len(call) >= 4):
+        return ctx.note(call.written())
+    flag, prefix = call.source(0).strip(), _host_prefix(ctx)
+    raw = call.source(3).strip()
+    if flag not in ('0', '1') or not raw:
+        return ctx.note(call.written())
+    api = 'RegisterForRemoteEvent' if flag == '1' else 'UnregisterForRemoteEvent'
+    if flag == '1':
+        handled = _handler(ctx, call.source(1), _COMPLETE.forms)
+        if handled is None:
+            return ctx.note(call.written())
+    if _is_form_list(ctx, raw):
+        flst = safe_property_name(raw)
+        ctx.sc.property_refs.setdefault(flst, 'FormList')
+        if flag == '1':
+            _add_arm(ctx, _COMPLETE, f'{flst}.HasForm(akSender) && akSender.IsCompleted()', handled)
+        ctx.sc.loop_locals += 1
+        n = ctx.sc.loop_locals
+        i, q = f'TES4_Qi{n}', f'TES4_Q{n}'
+        return '\n'.join([f'Int {i} = 0', f'While {i} < {flst}.GetSize()', f'  Quest {q} = {flst}.GetAt({i}) as Quest',
+                          f'  If {q}', f'    {prefix}{api}({q}, "OnQuestShutdown")', '  EndIf', f'  {i} += 1', 'EndWhile'])
+    quest = call.arg(3) if ctx.sc.var_types.get(raw.lower()) else safe_property_name(raw)
+    if not ctx.sc.var_types.get(raw.lower()):
+        ctx.sc.property_refs.setdefault(quest, 'Quest')
+    if flag == '1':
+        _add_arm(ctx, _COMPLETE, f'akSender == {quest} && akSender.IsCompleted()', handled)
+    return f'{prefix}{api}({quest}, "OnQuestShutdown")'
 
 
 def set_on_note_added(ctx, call):
@@ -173,7 +404,84 @@ def set_on_note_added(ctx, call):
     if handled is None:
         return ctx.note(call.written())
     _add_arm(ctx, _NOTE, _NOTE.test, handled)
-    return f'RegisterForRemoteEvent({_NOTE.fixed_sender}, "{_NOTE.name}")'
+    return f'{_host_prefix(ctx)}RegisterForRemoteEvent({_NOTE.fixed_sender}, "{_NOTE.name}")'
+
+
+def set_on_use_aid(ctx, call):
+    """JIP `SetOnUseAidItemEventHandler <handler> <1|0> [aidOrList]`: listens to player OnItemEquipped for potions."""
+    if not (_hosted(ctx) and len(call) >= 2):
+        return ctx.note(call.written())
+    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
+    if flag == '0':
+        return f'{prefix}UnregisterForRemoteEvent(Game.GetPlayer(), "OnItemEquipped")'
+    if flag != '1':
+        return ctx.note(call.written())
+    handled = _handler(ctx, call.source(0), _AID_EQUIP.forms)
+    if handled is None:
+        return ctx.note(call.written())
+    test = 'akBaseObject is Potion'
+    if len(call) >= 3:
+        raw = call.source(2).strip()
+        if raw.lower() not in ctx.sc.var_types:
+            item = _filter_form(ctx, raw, call.extends, True)
+            test = f'akBaseObject is Potion && {item}.HasForm(akBaseObject)' if _is_form_list(ctx, raw) else f'akBaseObject == {item}'
+    _add_arm(ctx, _AID_EQUIP, test, handled)
+    return f'{prefix}RegisterForRemoteEvent(Game.GetPlayer(), "OnItemEquipped")'
+
+
+def set_on_hit(ctx, call):
+    """JIP `SetOnHitEventHandler <handler> <1|0> [target]`: FO4 RegisterForHitEvent + re-arming OnHit."""
+    if not (_hosted(ctx) and len(call) >= 2):
+        return ctx.note(call.written())
+    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
+    raw = call.source(2).strip() if len(call) >= 3 else ''
+    target = _filter_form(ctx, raw, call.extends) if raw and _listens(ctx, raw) else 'Game.GetPlayer()'
+    if flag == '0':
+        return f'{prefix}UnregisterForHitEvent({target})'
+    if flag != '1':
+        return ctx.note(call.written())
+    handled = _handler(ctx, call.source(0), ('akTarget', 'akAggressor'))
+    if handled is None:
+        return ctx.note(call.written())
+    _add_raw_arm(ctx, _HIT_EVENT, '', 'RegisterForHitEvent(akTarget)')
+    test = '' if raw and raw.lower() in ctx.sc.var_types else f'akTarget == {target}'
+    _add_raw_arm(ctx, _HIT_EVENT, test, handled)
+    return f'{prefix}RegisterForHitEvent({target})'
+
+
+def set_on_crippled_limb(ctx, call):
+    """JIP `SetOnCrippledLimbEventHandler <handler> <1|0> [actor]`: FO4 remote Actor.OnCripple."""
+    if not (_hosted(ctx) and len(call) >= 2):
+        return ctx.note(call.written())
+    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
+    raw = call.source(2).strip() if len(call) >= 3 else ''
+    target = _filter_form(ctx, raw, call.extends) if raw and _listens(ctx, raw) else 'Game.GetPlayer()'
+    sender = target if target == 'Game.GetPlayer()' else f'{target} as Actor'
+    if flag == '0':
+        return f'{prefix}UnregisterForRemoteEvent({sender}, "OnCripple")'
+    if flag != '1':
+        return ctx.note(call.written())
+    handled = _handler(ctx, call.source(0), _CRIPPLE.forms)
+    if handled is None:
+        return ctx.note(call.written())
+    _add_arm(ctx, _CRIPPLE, 'abCrippled', handled)
+    return f'{prefix}RegisterForRemoteEvent({sender}, "OnCripple")'
+
+
+def set_on_fast_travel(ctx, call):
+    """JIP `SetOnFastTravelEventHandler <handler> <1|0>`: FO4 RegisterForPlayerTeleport + OnPlayerTeleport."""
+    if not (_hosted(ctx) and len(call) >= 2):
+        return ctx.note(call.written())
+    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
+    if flag == '0':
+        return f'{prefix}UnregisterForPlayerTeleport()'
+    if flag != '1':
+        return ctx.note(call.written())
+    handled = _handler(ctx, call.source(0), ())
+    if handled is None:
+        return ctx.note(call.written())
+    _add_raw_arm(ctx, _TELEPORT_EVENT, '', handled)
+    return f'{prefix}RegisterForPlayerTeleport()'
 
 
 def set_on_quest_stage(ctx, call):
@@ -188,19 +496,23 @@ def set_on_quest_stage(ctx, call):
     if not ctx.sc.var_types.get(quest_src.lower()):
         ctx.sc.property_refs.setdefault(quest, 'Quest')
     _add_arm(ctx, _STAGE, f'akSender == {quest} && auiStageID == {call.arg(3)}', handled)
-    return f'RegisterForRemoteEvent({quest}, "{_STAGE.name}")'
+    return f'{_host_prefix(ctx)}RegisterForRemoteEvent({quest}, "{_STAGE.name}")'
 
 
 def remove_event_handler(ctx, call):
-    """`RemoveEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: UnregisterForRemoteEvent."""
-    event, filters = EVENTS.get(call.source(0, '').strip('"').lower()), _filters(call)
-    if not (event and _hosted(ctx)) or filters is None:
+    """`RemoveEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: UnregisterForRemoteEvent or custom."""
+    ev_name = call.source(0, '').strip('"').lower()
+    event = EVENTS.get(ev_name)
+    if event is None:
+        return _custom_event_handler(ctx, call, False)
+    filters = _filters(call)
+    if not _hosted(ctx) or filters is None:
         return ctx.note(call.written())
     if not event.fixed_sender and not (filters and _listens(ctx, filters.get(event.listened, ''))):
         return ctx.note(call.written())
     raw_sender = event.fixed_sender or _filter_form(ctx, filters[event.listened], call.extends)
     sender = f'{raw_sender} as Actor' if event.sender == 'Actor' and not event.fixed_sender else raw_sender
-    return f'UnregisterForRemoteEvent({sender}, "{event.name}")'
+    return f'{_host_prefix(ctx)}UnregisterForRemoteEvent({sender}, "{event.name}")'
 
 
 def set_on_menu_event(ctx, call):
@@ -209,36 +521,42 @@ def set_on_menu_event(ctx, call):
         return ctx.note(call.written())
     menu_id = call.source(2).strip()
     fo4_menu = MENU_NAMES.get(menu_id)
-    flag = call.source(1).strip()
+    flag, prefix = call.source(1).strip(), _host_prefix(ctx)
     if not fo4_menu or flag not in ('0', '1'):
         return ctx.note(call.written())
     if flag == '0':
-        return f'UnregisterForMenuOpenCloseEvent("{fo4_menu}")'
+        return f'{prefix}UnregisterForMenuOpenCloseEvent("{fo4_menu}")'
     handled = _handler(ctx, call.source(0), (menu_id,))
     if handled is None:
         return ctx.note(call.written())
     opening = 'abOpening' if call.name == 'setonmenuopeneventhandler' else '!abOpening'
-    arms = ctx.sc.remote_events.setdefault(_MENU_EVENT, [])
-    arm = (f'{opening} && asMenuName == "{fo4_menu}"', handled)
-    if arm not in arms:
-        arms.append(arm)
-    return f'RegisterForMenuOpenCloseEvent("{fo4_menu}")'
+    _add_raw_arm(ctx, _MENU_EVENT, f'{opening} && asMenuName == "{fo4_menu}"', handled)
+    return f'{prefix}RegisterForMenuOpenCloseEvent("{fo4_menu}")'
 
 
-def _started(name: str) -> str:
-    """The call starting lambda function `name` on its own thread."""
-    return f'CallFunctionNoWait("{name}", new Var[0])'
+def _started(ctx, name: str) -> str:
+    """The call starting lambda or delayed function `name` on its own thread."""
+    return f'{_host_prefix(ctx)}CallFunctionNoWait("{name}", new Var[0])'
 
 
 def _filters(call) -> 'dict | None':
-    """{0 or 1: the filter's source} of a SetEventHandler call; None with one it cannot convert."""
+    """{0 or 1: filter source or tuple of Ar_List form names}; None when unconvertible."""
     out = {}
     for i in range(2, len(call)):
         key, _, text = call.source(i).partition('::')
         slot = FILTERS.get(key.strip('"').lower())
-        if slot is None or not re.fullmatch(r'\w+', text):
+        if slot is None:
             return None
-        out[slot] = text
+        stripped = text.strip()
+        if re.fullmatch(r'\w+', stripped):
+            out[slot] = stripped
+        elif stripped.lower().startswith('(ar_list') and stripped.endswith(')'):
+            items = tuple(re.findall(r'\w+', stripped[8:-1]))
+            if not items:
+                return None
+            out[slot] = items
+        else:
+            return None
     return out
 
 
@@ -257,12 +575,12 @@ def _own_death(ctx, call, event) -> bool:
 
 
 def _filter_form(ctx, name: str, extends: str, allow_list: bool = False) -> str:
-    """Filter `name` as Papyrus; a FormList on an inventory filter stays typed FormList."""
+    """Filter `name` as Papyrus; an inventory item/FormList stays typed FormList or Form."""
     if name.lower() in ('player', 'playerref'):
         return 'Game.GetPlayer()'
-    if allow_list and _is_form_list(ctx, name):
+    if allow_list and name.lower() not in ctx.sc.var_types:
         prop = safe_property_name(name)
-        ctx.sc.property_refs.setdefault(prop, 'FormList')
+        ctx.sc.property_refs.setdefault(prop, 'FormList' if _is_form_list(ctx, name) else 'Form')
         return prop
     return ctx._resolve_objref_ref(name, extends)
 
@@ -296,6 +614,8 @@ def _has_unfiltered_on_add(tree) -> bool:
 _QUEST_EVENT_CALLS = frozenset({
     'seteventhandler', 'seteventhandleralt', 'setonnoteaddedeventhandler',
     'setonqueststageeventhandler', 'setonmenuopeneventhandler', 'setonmenucloseeventhandler',
+    'setonuseaiditemeventhandler', 'setonhiteventhandler', 'setoncrippledlimbeventhandler',
+    'setonfasttraveleventhandler', 'setjohnnyoncompletequesteventhandler',
 })
 
 
@@ -309,14 +629,14 @@ def keeps_quest_alive(tree) -> bool:
 
 
 def form_lambda_params(tree) -> set:
-    """Lowercased first parameter names of lambdas passed to base-Form events (OnNoteAdded, OnAdd)."""
+    """Lowercased first parameter names of lambdas passed to base-Form events (OnNoteAdded, OnAdd, OnUseAid)."""
     if not (is_fallout4() and tree):
         return set()
     by_name = {b.name: b for b in tree.blocks if b.btype == LAMBDA_BLOCK}
     out = set()
     for call in _iter_calls(tree):
         low = call.name.lower()
-        node = (call.args[0] if low == 'setonnoteaddedeventhandler' and call.args else
+        node = (call.args[0] if low in ('setonnoteaddedeventhandler', 'setonuseaiditemeventhandler') and call.args else
                 call.args[1] if low in ('seteventhandler', 'seteventhandleralt') and len(call.args) >= 2
                 and getattr(call.args[0], 'text', '').strip('"').lower() in ('onadd', 'showoff:onadd') else None)
         target = (getattr(node, 'name', '') or getattr(node, 'text', '')) if node else ''
@@ -372,26 +692,52 @@ def _only_value(block):
 
 
 def hoisted(conv, extends: str) -> list:
-    """The functions of the lambdas converted commands name, those named inside them too, and the remote events."""
+    """The functions of the lambdas converted commands name, generated wrappers, and the remote events."""
     out, done = [], set()
     conv.sc.poll_return_prefix = ''
     while conv.sc.lambdas.keys() - done:
         for name in sorted(conv.sc.lambdas.keys() - done):
             done.add(name)
             out += _function(conv, name, extends)
+    for name, (params, body) in sorted(conv.sc.hoisted_funcs.items()):
+        out += ['', f'Function {name}({params})', *body, 'EndFunction']
     for header, arms in sorted(conv.sc.remote_events.items()):
         out += ['', header] + [line for test, call in arms for line in (
             [f'  If {test}', f'    {call}', '  EndIf'] if test else [f'  {call}'])] + ['EndEvent']
     return out
 
 
+#: Initial values for local variables declared inside a Global UDF's hoisted lambda.
+_UDF_LOCAL_INIT = {'Float': '0.0', 'Int': '0', 'Bool': 'False', 'String': '""'}
+
+
+def _udf_lambda_locals(conv, param_names: set, body: list) -> list:
+    """Local declarations for UDF script variables referenced inside a Global UDF's hoisted lambda."""
+    if not _udf4.is_global(conv._tree, conv):
+        return []
+    joined = '\n'.join(body)
+    out, seen = [], set(param_names)
+    for var in (conv._tree.variables if conv._tree else ()):
+        safe = safe_property_name(var.name)
+        low = safe.lower()
+        if low in seen or not re.search(rf'\b{re.escape(safe)}\b', joined, re.I):
+            continue
+        seen.add(low)
+        ptype = conv.sc.var_types.get(low, 'Int')
+        out.append(f'  {ptype} {safe} = {_UDF_LOCAL_INIT.get(ptype, "None")}')
+    return out
+
+
 def _function(conv, name: str, extends: str) -> list:
-    """Lambda `name`'s function: its parameters into the script's variables, its wait, then its body."""
+    """Lambda `name`'s function: its parameters into the script's variables (or locals in a Global UDF), wait, body."""
     block = _block(conv, name)
     params = [safe_property_name(p) for p in split_param_names(block.filter)]
     types = [conv.sc.var_types.get(p.lower(), 'Form') for p in params]
     takes = ', '.join(f'{t if t in _SCALARS else "Form"} akArg{i}' for i, t in enumerate(types))
-    sets = [f'  {p} = akArg{i}' + ('' if t == 'Form' or t in _SCALARS else f' as {t}')
+    is_glob = _udf4.is_global(conv._tree, conv)
+    sets = [f'  {t + " " if is_glob else ""}{p} = akArg{i}'
+            + ('' if t == 'Form' or t in _SCALARS else f' as {t}')
             for i, (p, t) in enumerate(zip(params, types))]
     body = _script.emit_body(conv, block.body, extends, 1)
-    return ['', f'Function {name}({takes})', *sets, *conv.sc.lambdas[name], *body, 'EndFunction']
+    extra = _udf_lambda_locals(conv, {p.lower() for p in params}, body)
+    return ['', f'Function {name}({takes})', *sets, *extra, *conv.sc.lambdas[name], *body, 'EndFunction']

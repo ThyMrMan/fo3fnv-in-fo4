@@ -21,8 +21,10 @@ from script_convert.constants import (FALLOUT4_POSE_PREFIX, FALLOUT4_USE_WEAPON_
 from script_convert.anim_action_falloutnv import anim_action
 from script_convert.anim_playing_falloutnv import anim_playing
 from script_convert.extender_fallout4 import EXTENDER_HANDLERS
-from script_convert.lambdas_fallout4 import (call_after, call_when, remove_event_handler, set_event_handler,
-                                             set_on_menu_event, set_on_note_added, set_on_quest_stage)
+from script_convert.lambdas_fallout4 import (ar_foreach, call_after, call_when, remove_event_handler,
+                                             set_event_handler, set_on_crippled_limb, set_on_fast_travel, set_on_hit,
+                                             set_on_menu_event, set_on_note_added, set_on_quest_complete,
+                                             set_on_quest_stage, set_on_use_aid)
 from script_convert.script_helpers import PC_MOVED_CELL
 from script_convert.command_rows import ACTOR, COMMAND_ROWS, OBJREF, Cmd
 from script_convert.constants_falloutnv import ITEM_TYPE_LISTS, SHOW_NUMBERS
@@ -195,12 +197,14 @@ def cell_ownership(ctx, call):
 
 
 def _quest_delay(ctx, quest_edid: str, prop: str, secs: str) -> str:
-    """SetQuestDelay: Fallout 4's quest script keeps the delay (assemble._quest_delay); else one poll after `secs`.
+    """SetQuestDelay: Fallout 4's quest script keeps the delay (assemble._quest_delay); else guarded timer.
     See: docs/fork/performance.md#papyrus
     """
     script = ctx.xref.get_quest_script_type(quest_edid) if ctx.xref else 'Quest'
     if is_fallout4() and script != 'Quest':
         return f'{script}.TES4SetDelay({prop} as {script}, {secs})'
+    if is_fallout4():
+        return f'If {prop}\n  {arm_update(secs, f"{prop}.")}\nEndIf'
     return arm_update(secs, f'{prop}.')
 
 
@@ -634,12 +638,19 @@ FALLOUT_HANDLERS = {'getfactionrelation': faction_relation,
                     'getanimaction': anim_action,
                     'isanimplaying': anim_playing,
                     'getpcmovedcell': pc_moved_cell,
-                    **dict.fromkeys(('callafterseconds', 'callafterframes'), call_after),
-                    'callwhen': call_when,
+                    **dict.fromkeys(('callafterseconds', 'callafterframes', 'callafter',
+                                     'callafter_old', 'callafterseconds_old'), call_after),
+                    **dict.fromkeys(('callwhen', 'callwhen_old'), call_when),
+                    'ar_foreach': ar_foreach,
                     **dict.fromkeys(('seteventhandler', 'seteventhandleralt'), set_event_handler),
                     'removeeventhandler': remove_event_handler,
                     'setonnoteaddedeventhandler': set_on_note_added,
+                    'setonuseaiditemeventhandler': set_on_use_aid,
+                    'setonhiteventhandler': set_on_hit,
+                    'setoncrippledlimbeventhandler': set_on_crippled_limb,
+                    'setonfasttraveleventhandler': set_on_fast_travel,
                     'setonqueststageeventhandler': set_on_quest_stage,
+                    'setjohnnyoncompletequesteventhandler': set_on_quest_complete,
                     'setonmenuopeneventhandler': set_on_menu_event,
                     'setonmenucloseeventhandler': set_on_menu_event,
                     **EXTENDER_HANDLERS,

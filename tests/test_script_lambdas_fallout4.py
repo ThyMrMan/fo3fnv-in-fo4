@@ -85,9 +85,9 @@ def test_an_event_handler_is_a_remote_event(convert):
     _block('SetEventHandler "OnCellEnter" MyUDF "first"::DoorRef'),
     _block('SetEventHandler "OnDeath" MyUDF'),
     _block('SetEventHandler "OnDeath" MyUDF "first"::MyKey'),
-    'scn T\nbegin Function {}\nCallAfterSeconds 5 (begin function {}\nSomeRef.Enable\nend)\nend\n',
+    _block('CallAfterSeconds bDone (begin function {}\nSomeRef.Enable\nend)'),
 ])
 def test_what_cannot_be_hoisted_stays_a_note(convert, source):
-    """Not FO4's event, no reference, or a Global user function: a note."""
+    """Not FO4's event, no reference, or a dynamic wait: a note."""
     out = convert(source)
     assert any(';NE:' in line for line in out) and not any(line.startswith('Function TES4Lambda') for line in out)

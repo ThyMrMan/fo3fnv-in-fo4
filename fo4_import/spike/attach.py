@@ -18,8 +18,8 @@ See: docs/fork/fo4_spikes.md#spike-2-vcg01
 import re
 from pathlib import Path
 
-from fo4_import.base.support_records import pack_global, pack_mesg
-from fo4_import.base.vmad import object_scripts
+from fo4_import.base.support_records import pack_global, pack_mesg, pack_script_quest
+from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.condition_forms import condition_forms
 from fo4_import.spike.controls import fo4_controls
@@ -45,7 +45,8 @@ from tes5_import.record_types.crime_falloutnv import CRIME_LIST_EDID, ENEMY_LIST
 from fo4_import.spike.standings import crime_list_id
 from fo4_import.spike.script_use_weapon import use_weapon_package
 from script_convert.constants import (FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_POSE_PREFIX,
-                                      FALLOUT4_SCREEN_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_SWAP_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_USE_WEAPON_PREFIX,
+                                      FALLOUT4_SCREEN_PREFIX, FALLOUT4_SOUND_PREFIX, FALLOUT4_SWAP_PREFIX,
+                                      FALLOUT4_TALK_PREFIX, FALLOUT4_UDF_HOST_PREFIX, FALLOUT4_USE_WEAPON_PREFIX,
                                       FALLOUT4_WALK_PREFIX, TALKING_LISTS_PROPERTY, papyrus_script_name,
                                       source_names)
 from script_convert.topic_lookup import TopicForm
@@ -62,6 +63,8 @@ NEVER_SHOWN = R.pack_ctda(0, 0.0, C.FO4.index('GetIsID'), 0x7, run_on=R.RUN_REFE
 DIALOGUE_GLOBALS = ('TES4Unlock_', 'TES4FollowUpFrom_', 'TES4FollowUpSaid_')
 #: derive_formid site of the dialogue globals (key: the global's name).
 GLOBAL_SITE = 'FNV dialogue GLOB'
+#: derive_formid site of start-game quests hosting Global UDF events and timers (key: script name).
+UDF_HOST_SITE = 'FNV UDF event host'
 #: The FormList the polyfill's SetDestroyed mirrors destroyed references into (converter._destroyed_formlist).
 DESTROYED_LIST = 'TES4DestroyedRefs'
 #: Name prefix of an effect family keyword property (script_convert.constants.mgef_family_keyword_name).
@@ -153,7 +156,7 @@ class ObjectScripts:
         self.quest_ids = {r['EditorID'].lower(): r['FormID'] for r in export_records(export_dir, 'QUST')
                           if r.get('EditorID')}
         self.export_dir, self.actor_bases, self.base_names, self.unique_actors = export_dir, None, None, {}
-        self.speech_needs, self.explosion_names, self.pending_actors = None, None, {}
+        self.speech_needs, self.explosion_names, self.pending_actors, self.udf_hosts = None, None, {}, {}
 
     def name(self, scpt: int) -> 'str | None':
         """The converted script of FNV script `scpt`; None when it was not converted."""
@@ -201,6 +204,8 @@ class ObjectScripts:
         if kind in NAMED_MAKERS:
             owner, maker = NAMED_MAKERS[kind]
             return getattr(getattr(self.builder, owner), maker)(prop)
+        if prop.startswith(FALLOUT4_UDF_HOST_PREFIX) and kind.startswith(prefix()):
+            return self._udf_host_quest(kind, prop)
         if kind == 'Quest' or kind.startswith(prefix()):
             quest = self._master_quest(prop)
             if quest is not None:
@@ -209,6 +214,23 @@ class ObjectScripts:
         return (item or (self._base(prop) if kind in BASE_TYPES else None)
                 or (self._explosion(prop) if kind in EXPLOSION_TYPES else None)
                 or (self._master_quest(prop) if kind == 'Form' else None))
+
+    def _udf_host_quest(self, script_name: str, prop: str) -> 'int | None':
+        """Deterministic start-game QUST hosting a Global UDF's remote events, timers and custom events."""
+        key = script_name.lower()
+        if key in self.udf_hosts:
+            return self.udf_hosts[key]
+        if not (self.dir and (self.dir / f'{script_name}.psc').exists()):
+            return None
+        fid = self.builder.writer.derive_formid(UDF_HOST_SITE, script_name)
+        self.udf_hosts[key] = fid
+        props = {k: v for k, v in self.properties(script_name).items() if k.lower() != prop.lower()}
+        vmad = quest_fragments('', [], scripts=[(script_name, props, {})])
+        self.builder.writer.add_record('QUST', pack_script_quest(fid, f'FNV_{prop}', vmad))
+        if script_name not in self.used:
+            self.used.append(script_name)
+        self.builder.counts['UDF event host QUST'] += 1
+        return fid
 
     def _master_quest(self, prop: str) -> 'int | None':
         """FO4 FormID of a master-built quest named `prop` when `builder.in_masters` holds it; else None."""

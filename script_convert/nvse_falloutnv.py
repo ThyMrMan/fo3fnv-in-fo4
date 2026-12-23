@@ -12,8 +12,9 @@ from __future__ import annotations
 import dataclasses
 import re
 
-from script_convert.constants import papyrus_quoted
+from script_convert.constants import papyrus_quoted, safe_property_name
 from script_convert.emit import expr as E
+from script_convert.record_names import active_plugins
 from script_convert.symbols import needs_actor, type_of_expr
 from script_convert.target import ARRAY_TYPE, is_fallout4
 from script_convert.tes4 import nodes as N
@@ -31,10 +32,16 @@ _ARITH = frozenset({'+', '-', '*', '/', '%'})
 #: xNVSE's integer operators -> F4SE's Math native.
 _BITWISE = {'|': 'LogicalOr', '&': 'LogicalAnd', '<<': 'LeftShift', '>>': 'RightShift'}
 #: Unary operators only xNVSE has.
-_NVSE_UNARY = frozenset({'*', '&', '#'})
+_NVSE_UNARY = frozenset({'*', '&', '#', '$'})
 #: Array commands that return an array.
-_ARRAY_MAKERS = frozenset({'ar_construct', 'ar_list', 'ar_null', 'ar_copy', 'ar_deepcopy',
-                           'getlistforms', 'listtoarray', 'getkeywordforms'})
+_ARRAY_MAKERS = frozenset({
+    'ar_construct', 'ar_list', 'ar_null', 'ar_copy', 'ar_deepcopy',
+    'ar_keys', 'ar_range', 'ar_sort', 'ar_sortalpha', 'ar_unique', 'ar_packed', 'ar_init', 'ar_initialize',
+    'getlistforms', 'listtoarray', 'getkeywordforms', 'sv_split',
+    'getinisection', 'getinisectionnames', 'getfilesinfolder', 'getfiles',
+    'getfoldersinfolder', 'getfolders', 'getactorsbyprocessinglevel', 'getrefs', 'getrefsincell',
+    'glta', 'getloadedtypearray',
+})
 #: Array commands -> (CRUI_Array function, Papyrus result type, which arguments are arrays).
 _ARRAY_CALLS = {
     'ar_size': ('Size', 'Int', (0,)), 'ar_haskey': ('HasKey', 'Bool', (0,)),
@@ -42,6 +49,19 @@ _ARRAY_CALLS = {
     'ar_erase': ('Erase', 'Int', (0,)), 'ar_copy': ('Copy', ARRAY_TYPE, (0,)),
     'ar_deepcopy': ('Copy', ARRAY_TYPE, (0,)),
 }
+#: Array commands -> (TES4Polyfill function, Papyrus result type, array arg positions, int arg positions).
+_POLY_ARRAY_CALLS = {
+    'ar_keys': ('ArrayKeys', ARRAY_TYPE, (0,), ()), 'ar_packed': ('ArrayPacked', ARRAY_TYPE, (0,), ()),
+    'ar_unique': ('ArrayUnique', ARRAY_TYPE, (0,), ()), 'ar_cat': ('ArrayCat', 'Bool', (0, 1), ()),
+    'ar_insert': ('ArrayInsert', 'Bool', (0,), (1,)), 'ar_insertrange': ('ArrayInsertRange', 'Bool', (0, 2), (1,)),
+    'ar_first': ('ArrayFirst', '', (0,), ()),
+    'ar_last': ('ArrayLast', '', (0,), ()), 'ar_count': ('ArrayCount', 'Int', (1,), ()),
+    'ar_deepequals': ('ArrayEquals', 'Bool', (0, 1), ()), 'ar_getnth': ('ArrayGetNth', '', (0,), (1,)),
+    'ar_dump': ('ArrayDump', 'Int', (0,), ()), 'ar_dumpf': ('ArrayDump', 'Int', (0,), ()),
+    'ar_dumpid': ('ArrayDump', 'Int', (0,), ()),
+}
+#: Extra xNVSE calls lowered directly in this module (not in _ARRAY_CALLS/_POLY_ARRAY_CALLS).
+_EXTRA_NVSE = frozenset({'ar_exists', 'ar_next', 'ar_prev', 'ar_resize', 'dispatchevent', 'dispatcheventalt'})
 #: Zero-argument array commands, read bare: their Papyrus value and type.
 _ARRAY_CONSTANTS = {'ar_null': ('None', ARRAY_TYPE), 'ar_badnumericindex': (BAD_NUMERIC_INDEX, 'Float'),
                     'ar_badstringindex': ('""', 'String')}
@@ -78,8 +98,9 @@ def _is_nvse(conv, node) -> bool:
     if isinstance(node, N.BinOp):
         return node.op == '^' or node.op in _BITWISE
     low = _name(node)
-    return low in _ARRAY_CALLS or low in _ARRAY_MAKERS or low in _ARRAY_CONSTANTS or low == 'sv_construct' \
-        or is_array(conv, node)
+    return (low in _ARRAY_CALLS or low in _POLY_ARRAY_CALLS or low in _EXTRA_NVSE
+            or low in _ARRAY_MAKERS or low in _ARRAY_CONSTANTS or low == 'sv_construct'
+            or is_array(conv, node))
 
 
 def uses_nvse(conv, node) -> bool:
@@ -131,13 +152,20 @@ def _lower(conv, node, extends: str, want: str):
 
 
 def _unary(conv, node: N.Unary, extends: str, want: str):
-    """`*` unbox, `&` box, `#` to number; `!` and the rest keep their operator over a lowered operand."""
+    """`*` unbox, `&` box, `#` to number, `$` to string/name; `!` and the rest keep their operator."""
     if node.op == '*':
         return _raw(node, _cast(f'{ARRAY}.Unbox({array_text(conv, node.operand, extends)})', want))
     if node.op == '&':
         return _raw(node, f'{ARRAY}.Box({value_text(conv, node.operand, extends)})')
     if node.op == '#':
         return _raw(node, f'({text(conv, node.operand, extends, "String")} as Float)')
+    if node.op == '$':
+        got = type_of_expr(node.operand, conv.type_of)
+        if got and got.lower() not in {'int', 'float', 'bool', 'string', 'var', 'var[]'}:
+            return _raw(node, f'{text(conv, node.operand, extends, got)}.GetName()')
+        if got == 'String':
+            return _raw(node, text(conv, node.operand, extends, 'String'))
+        return _raw(node, f'({text(conv, node.operand, extends, "")} as String)')
     inner = 'Bool' if node.op == '!' else want
     return dataclasses.replace(node, operand=_lower(conv, node.operand, extends, inner))
 
@@ -168,6 +196,10 @@ def _side_type(conv, node) -> str:
         return _ARRAY_CONSTANTS[low][1]
     if low in _ARRAY_CALLS:
         return _ARRAY_CALLS[low][1] or 'Float'
+    if low in _POLY_ARRAY_CALLS:
+        return _POLY_ARRAY_CALLS[low][1] or 'Float'
+    if low in ('ar_exists', 'dispatchevent', 'dispatcheventalt'):
+        return 'Bool'
     got = type_of_expr(node, conv.type_of) if not _is_nvse(conv, node) else ''
     return 'Float' if got in ('', 'Int', 'Bool', 'GlobalVariable') else got
 
@@ -180,15 +212,119 @@ def _receiver_type(command: str) -> str:
 def _call(conv, node: N.Call, extends: str, want: str):
     """An array or string command as Papyrus; any other command with its arguments and receiver lowered."""
     low = _name(node)
-    if low in _ARRAY_CALLS or low in _ARRAY_MAKERS or low == 'sv_construct':
+    if low == 'ar_foreach':
+        return node
+    if (low in _ARRAY_CALLS or low in _POLY_ARRAY_CALLS or low in _EXTRA_NVSE
+            or low in _ARRAY_MAKERS or low == 'sv_construct'):
         return _raw(node, _array_call(conv, node, extends, want))
     receiver = _lower(conv, node.receiver, extends, _receiver_type(low)) if node.receiver is not None else None
     args = tuple(_lower(conv, a, extends, 'Form') for a in node.args)
     return dataclasses.replace(node, receiver=receiver, args=args)
 
 
+def _plugin_literal() -> str:
+    """Papyrus string literal for the active plugin, or '""' outside a build."""
+    plugins = active_plugins()
+    return papyrus_quoted(plugins[-1]) if plugins else '""'
+
+
+def _int_arg(conv, node, extends: str) -> str:
+    """`node` as a Papyrus Int expression."""
+    if isinstance(node, N.Literal) and node.text.strip().lstrip('-').isdigit():
+        return node.text.strip()
+    return f'({text(conv, node, extends, "Int")} as Int)'
+
+
+def _bool_expr(conv, args, index: int, extends: str) -> str:
+    """Optional argument `index` as a Papyrus Bool literal or expression."""
+    if len(args) <= index:
+        return 'false'
+    if isinstance(args[index], N.Literal) and args[index].text.strip().lstrip('-').replace('.', '', 1).isdigit():
+        return 'true' if float(args[index].text.strip()) else 'false'
+    return f'({text(conv, args[index], extends, "Float")} != 0)'
+
+
+def _list_expr(conv, args, extends: str) -> str:
+    """`CRUI_Array.List(...)` packing up to `LIST_SLOTS` values."""
+    items = [value_text(conv, a, extends) for a in args[:LIST_SLOTS]]
+    return f'{ARRAY}.List({", ".join([str(len(items))] + items + ["None"] * (LIST_SLOTS - len(items)))})'
+
+
+def _cell_arg(conv, node, extends: str) -> str:
+    """Cell argument for GetRefsInCell: variable/expression or declared Cell property."""
+    if isinstance(node, N.Ident) and not conv.type_of(node.name):
+        prop = safe_property_name(node.name)
+        conv.sc.property_refs.setdefault(prop, 'Cell')
+        return prop
+    return text(conv, node, extends, 'Cell')
+
+
+def _io_array_call(conv, node: N.Call, extends: str) -> 'str | None':
+    """INI section/directory listing and cell/actor scan commands returning a CRUI_Array."""
+    low, args = _name(node), node.args
+    if low == 'getinisection':
+        sec = text(conv, args[0], extends, 'String') if args else '""'
+        ini = text(conv, args[1], extends, 'String') if len(args) > 1 else '""'
+        plug = _plugin_literal()
+        return (f'TES4Polyfill.PairsToMap(F3NV_Extender.GetINISectionKeys({sec}, {ini}, {plug}), '
+                f'F3NV_Extender.GetINISectionVals({sec}, {ini}, {plug}), {_bool_expr(conv, args, 2, extends)})')
+    if low == 'getinisectionnames':
+        ini = text(conv, args[0], extends, 'String') if args else '""'
+        return f'TES4Polyfill.StringsToArray(F3NV_Extender.GetINISectionNames({ini}, {_plugin_literal()}))'
+    if low in ('getfilesinfolder', 'getfiles', 'getfoldersinfolder', 'getfolders'):
+        path = text(conv, args[0], extends, 'String') if args else '""'
+        pat = text(conv, args[1], extends, 'String') if len(args) > 1 else '"*"'
+        folders = 'true' if low.startswith('getfolders') else 'false'
+        return f'TES4Polyfill.StringsToArray(F3NV_Extender.ListDirectory({path}, {pat}, {folders}))'
+    if low == 'getactorsbyprocessinglevel':
+        lvl = _int_arg(conv, args[0], extends) if args else '0'
+        return f'TES4Polyfill.GetActorsByLevel({lvl})'
+    if low == 'getrefs':
+        ft = _int_arg(conv, args[0], extends) if args else '-1'
+        depth = _int_arg(conv, args[1], extends) if len(args) > 1 else '0'
+        return f'TES4Polyfill.GetRefs({ft}, {depth}, None)'
+    if low == 'getrefsincell':
+        cell = _cell_arg(conv, args[0], extends) if args else 'None'
+        ft = _int_arg(conv, args[1], extends) if len(args) > 1 else '-1'
+        return f'TES4Polyfill.GetRefs({ft}, 0, {cell})'
+    if low in ('glta', 'getloadedtypearray'):
+        ft = _int_arg(conv, args[0], extends) if args else '0'
+        return f'TES4Polyfill.LoadedTypeForms({ft})'
+    return None
+
+
+def _extra_array_call(conv, node: N.Call, extends: str, want: str) -> 'str | None':
+    """Extended ar_* helpers and DispatchEvent/DispatchEventAlt."""
+    low, args = _name(node), node.args
+    if low == 'ar_exists':
+        return f'({ARRAY}.Kind({array_text(conv, args[0], extends)}) != 0)' if args else 'False'
+    if low in ('ar_next', 'ar_prev') and len(args) >= 2:
+        delta = 1 if low == 'ar_next' else -1
+        call = f'TES4Polyfill.ArrayStep({array_text(conv, args[0], extends)}, {value_text(conv, args[1], extends)}, {delta})'
+        return _cast(call, want or 'Float')
+    if low in ('ar_sort', 'ar_sortalpha') and args:
+        alpha = 'true' if low == 'ar_sortalpha' else 'false'
+        return f'TES4Polyfill.ArraySort({array_text(conv, args[0], extends)}, {_bool_expr(conv, args, 1, extends)}, {alpha})'
+    if low == 'ar_range' and len(args) >= 2:
+        step = _int_arg(conv, args[2], extends) if len(args) > 2 else '1'
+        return f'TES4Polyfill.ArrayRange({_int_arg(conv, args[0], extends)}, {_int_arg(conv, args[1], extends)}, {step})'
+    if low in ('ar_init', 'ar_initialize') and len(args) >= 2:
+        return f'TES4Polyfill.ArrayInit({_int_arg(conv, args[0], extends)}, {value_text(conv, args[1], extends)})'
+    if low == 'ar_resize' and len(args) >= 2:
+        pad = value_text(conv, args[2], extends) if len(args) > 2 else 'None'
+        return f'TES4Polyfill.ArrayResize({array_text(conv, args[0], extends)}, {_int_arg(conv, args[1], extends)}, {pad})'
+    if low == 'dispatchevent' and args:
+        ev = text(conv, args[0], extends, 'String')
+        payload = array_text(conv, args[1], extends) if len(args) > 1 else 'None'
+        return f'TES4Polyfill.DispatchEvent({ev}, {payload})'
+    if low == 'dispatcheventalt' and args:
+        ev = text(conv, args[0], extends, 'String')
+        return f'TES4Polyfill.DispatchEvent({ev}, {_list_expr(conv, args[1:], extends)})'
+    return None
+
+
 def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
-    """Papyrus for one array command, or sv_Construct."""
+    """Papyrus for one array command, DispatchEvent, INI/directory scan, or sv_Construct."""
     low = _name(node)
     if low == 'sv_construct':
         return format_text(conv, node.args, extends)
@@ -196,14 +332,27 @@ def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
         kind = node.args[0].text if node.args and isinstance(node.args[0], N.Literal) else '"Array"'
         return f'{ARRAY}.Construct({kind})'
     if low == 'ar_list':
-        items = [value_text(conv, a, extends) for a in node.args[:LIST_SLOTS]]
-        return f'{ARRAY}.List({", ".join([str(len(items))] + items + ['None'] * (LIST_SLOTS - len(items)))})'
+        return _list_expr(conv, node.args, extends)
     if low in ('getlistforms', 'listtoarray'):
         flst = text(conv, node.args[0], extends, 'FormList') if node.args else 'None'
         return f'TES4Polyfill.ListToArray({flst})'
     if low == 'getkeywordforms':
         kw = text(conv, node.args[0], extends, 'String') if node.args else '""'
         return f'{ARRAY}.FromForms(F3NV_Extender.GetKeywordForms({kw}))'
+    if low == 'sv_split':
+        src = text(conv, node.args[0], extends, 'String') if node.args else '""'
+        delim = text(conv, node.args[1], extends, 'String') if len(node.args) > 1 else '" "'
+        return f'TES4Polyfill.StringsToArray(F3NV_Extender.StrSplit({src}, {delim}))'
+    found = _io_array_call(conv, node, extends) or _extra_array_call(conv, node, extends, want)
+    if found is not None:
+        return found
+    if low in _POLY_ARRAY_CALLS:
+        func, rtype, arrays, ints = _POLY_ARRAY_CALLS[low]
+        args = [array_text(conv, a, extends) if i in arrays
+                else _int_arg(conv, a, extends) if i in ints
+                else value_text(conv, a, extends) for i, a in enumerate(node.args)]
+        call = f'TES4Polyfill.{func}({", ".join(args)})'
+        return call if rtype else _cast(call, want or 'Float')
     func, rtype, arrays = _ARRAY_CALLS[low]
     args = [array_text(conv, a, extends) if i in arrays else value_text(conv, a, extends)
             for i, a in enumerate(node.args)]

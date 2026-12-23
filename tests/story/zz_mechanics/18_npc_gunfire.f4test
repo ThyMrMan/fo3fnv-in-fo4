@@ -49,51 +49,90 @@ check gunfire 20 {Fallout3.esm:00003B46} player | D7-D8 Lucas's shots and hits o
 end
 
 # D8 (issue #12): compare an unskilled (Small Guns 0) and a skilled (Small Guns 100) gunner with the same 10mm pistol
-# in Megaton across two separate loads so both 20 s windows start at identical close range and Lucas fires cleanly.
+# at mid-range (~650 units along QASmoke's clear corridor, Lucas speedmult 0 so he holds his ground) so spread separates
+# hit rates cleanly without point-blank saturation or bystander interference.
 case npc_gunfire_unskilled
 load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
 unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
 run player.additem {Fallout3.esm:0000434F} 1
 run player.additem {Fallout3.esm:00004241} 50
 run player.equipitem {Fallout3.esm:0000434F}
-run player.moveto {Fallout3.esm:00003B46}
-wait 3
+run {Fallout3.esm:00003B46}.moveto player
+wait 2
 run {Fallout3.esm:00003B46}.unequipall
 run {Fallout3.esm:00003B46}.removeallitems
 run {Fallout3.esm:00003B46}.additem {Fallout3.esm:0000434F} 1
 run {Fallout3.esm:00003B46}.additem {Fallout3.esm:00004241} 300
 run {Fallout3.esm:00003B46}.equipitem {Fallout3.esm:0000434F}
 run {Fallout3.esm:00003B46}.setav TES4SmallGuns 0
+run {Fallout3.esm:00003B46}.forceav speedmult 0
+run {Fallout3.esm:00003B46}.setpos x -2500
+run {Fallout3.esm:00003B46}.setpos y -3300
+run {Fallout3.esm:00003B46}.setpos z 8
+wait 1
+run player.moveto {Fallout3.esm:00003B46}
+wait 1
+run {Fallout3.esm:00003B46}.setpos x -2560
+run {Fallout3.esm:00003B46}.setpos y -2653
+run {Fallout3.esm:00003B46}.setpos z 8
 wait 2
 check until 10 {Fallout3.esm:00003B46}.GetEquipped {Fallout3.esm:0000434F} == 1 | D8 control: unskilled Lucas holds the 10mm pistol
 check until 10 {Fallout3.esm:00003B46}.GetAV TES4SmallGuns <= 10 | D8 control: unskilled gunner (Small Guns <= 10)
-check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} | D8 control: one shot starts the fight (unskilled)
+check expect {Fallout3.esm:00003B46}.GetDistance player >= 550 | D8 control: unskilled mid-range standoff (~650)
+check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} from 750 | D8 control: one shot starts the fight (unskilled)
 check until 20 {Fallout3.esm:00003B46}.IsInCombat == 1 | D8 Lucas fights back (unskilled)
-check gunfire 20 {Fallout3.esm:00003B46} player | D8 unskilled gunner shots and hits over 20 s (Small Guns ~5)
+check gunfire 20 {Fallout3.esm:00003B46} player | D8 unskilled gunner shots and hits over 20 s at ~650 units (Small Guns 0)
 end
 
 case npc_gunfire_skilled
 load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
 run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
 wait 2
 unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
 run player.additem {Fallout3.esm:0000434F} 1
 run player.additem {Fallout3.esm:00004241} 50
 run player.equipitem {Fallout3.esm:0000434F}
-run player.moveto {Fallout3.esm:00003B46}
-wait 3
+run {Fallout3.esm:00003B46}.moveto player
+wait 2
 run {Fallout3.esm:00003B46}.unequipall
 run {Fallout3.esm:00003B46}.removeallitems
 run {Fallout3.esm:00003B46}.additem {Fallout3.esm:0000434F} 1
 run {Fallout3.esm:00003B46}.additem {Fallout3.esm:00004241} 300
 run {Fallout3.esm:00003B46}.equipitem {Fallout3.esm:0000434F}
 run {Fallout3.esm:00003B46}.setav TES4SmallGuns 100
+run {Fallout3.esm:00003B46}.forceav speedmult 0
+run {Fallout3.esm:00003B46}.setpos x -2500
+run {Fallout3.esm:00003B46}.setpos y -3300
+run {Fallout3.esm:00003B46}.setpos z 8
+wait 1
+run player.moveto {Fallout3.esm:00003B46}
+wait 1
+run {Fallout3.esm:00003B46}.setpos x -2560
+run {Fallout3.esm:00003B46}.setpos y -2653
+run {Fallout3.esm:00003B46}.setpos z 8
 wait 2
 check until 10 {Fallout3.esm:00003B46}.GetEquipped {Fallout3.esm:0000434F} == 1 | D8 control: skilled Lucas holds the 10mm pistol
 check until 10 {Fallout3.esm:00003B46}.GetAV TES4SmallGuns >= 100 | D8 control: skilled gunner (Small Guns >= 100)
-check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} | D8 control: one shot starts the fight (skilled)
+check expect {Fallout3.esm:00003B46}.GetDistance player >= 550 | D8 control: skilled mid-range standoff (~650)
+check shoot 1 {Fallout3.esm:00003B46} {Fallout3.esm:0000434F} from 750 | D8 control: one shot starts the fight (skilled)
 check until 20 {Fallout3.esm:00003B46}.IsInCombat == 1 | D8 Lucas fights back (skilled)
-check gunfire 20 {Fallout3.esm:00003B46} player | D8 skilled gunner shots and hits over 20 s (Small Guns ~105)
+check gunfire 20 {Fallout3.esm:00003B46} player | D8 skilled gunner shots and hits over 20 s at ~650 units (Small Guns 100)
 end

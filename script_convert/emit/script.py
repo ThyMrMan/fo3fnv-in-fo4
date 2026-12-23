@@ -98,6 +98,7 @@ def emit_stmt(conv, st: N.Stmt, extends: str, depth: int) -> list[str]:
         head = dataclasses.replace(st, cond=jumps.condition(st.cond))
         return ([pad + line for line in jumps.declare] + [pad + _text(conv, head, extends)]
                 + emit_body(conv, jumps.body, extends, depth + 1)
+                + emit_body(conv, st.step, extends, depth + 1)
                 + [pad + 'EndWhile'])
     if isinstance(st, N.ForEach):
         return _foreach(conv, st, extends, depth)

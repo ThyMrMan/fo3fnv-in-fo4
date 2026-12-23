@@ -1,0 +1,101 @@
+# Issue #231 (Slice 5 + Tier 1-3 VNV mods live checks):
+# 1. TLD_Travelers.esm: verifies TLD patrons inside Prospector Saloon (GSSaloonCustomer1-3REF) and outdoor travelers
+#    (TLDLG1-4ref) spawn enabled and alive in the world with zero Papyrus errors.
+# 2. DLC Enhancements.esp: verifies MenuMode 4 INI load + picking up a skill book triggers handlers with zero errors.
+# 3. Goodies.esp: verifies GoodiesQUEST + JIP ScriptRunner quest + WeaponModRemoverUDF run cleanly after Slice 5 rebuild.
+# 4. Slice 5 F3NV_Extender & TES4Polyfill natives: exercises SetWeaponOut, SetLockedOut, MoveToCell, IsOwned,
+#    GetModIndex, BuildRef, Fmod, IsPowerArmor, GetObjectEffect, SetWeaponReach, SetArmorAR, and SetOpenKey live.
+case vnv_mods_live
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 120
+settle 15
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. Goodies.esp & DLC Enhancements.esp startup checks.
+check until 10 GetQuestRunning FNV_F3NVScriptRunner_Goodies == 1 | issue 231 Goodies ScriptRunner quest is running
+check until 10 GetQuestRunning FNV_PWBDLCxPreLoadQuest == 1 | issue 231 DLC Enhancements preload quest is running
+check until 10 GetGlobalValue FNV_PWBDLCxDMSkillBookTracking == 1 | issue 231 DLC Enhancements INI flag loaded
+# Exercise DLC Enhancements OnAdd handler by adding a skill book (Guns and Bullets 03403E) to player.
+run player.additem {FalloutNV.esm:03403E} 1
+wait 2
+# 2. TLD_Travelers.esm: visit Prospector Saloon and check live patrons (0607C2FA / 0607C2F9).
+run coc FNV_GSProspectorSaloonInterior
+wait 3
+ready 120
+settle 5
+check expect GetQuestRunning FNV_TLDQuest == 1 | issue 231 TLD main quest is running
+unmet expect {TLD_Travelers.esm:0607C2FA}.GetDisabled < -9999 | diagnostic: TLD GSSaloonCustomer1REF disabled state
+unmet expect {TLD_Travelers.esm:0607C2FA}.GetDead < -9999 | diagnostic: TLD GSSaloonCustomer1REF dead state
+check expect {TLD_Travelers.esm:0607C2FA}.GetDead == 0 | issue 231 TLD Saloon Customer 1 is alive
+check expect {TLD_Travelers.esm:0607C2F9}.GetDead == 0 | issue 231 TLD Saloon Customer 2 is alive
+run player.moveto {TLD_Travelers.esm:0607C2FA} 0 -120 0
+wait 1
+look {TLD_Travelers.esm:0607C2FA}
+wait 1
+shot vnv_tld_saloon_patron
+# Visit an outdoor TLD traveler group (TLDLG1ref 06079315) in WastelandNV.
+run player.moveto {TLD_Travelers.esm:06079315} 0 -160 0
+wait 3
+ready 120
+settle 5
+unmet expect {TLD_Travelers.esm:06079315}.GetDisabled < -9999 | diagnostic: TLD TLDLG1ref disabled state
+check expect {TLD_Travelers.esm:06079315}.GetDead == 0 | issue 231 TLD outdoor traveler is alive
+look {TLD_Travelers.esm:06079315}
+wait 1
+shot vnv_tld_traveler
+check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_TLDQuestscript FALLOUTNV_PWBDLCxPreLoadQuestSCRIPT FALLOUTNV_F3NVScriptRunner_Goodies FALLOUTNV_GoodiesOnLoadUDF FALLOUTNV_GoodiesWeaponModRemoverUDF FALLOUTNV_GoodiesSCRIPT | issue 231 zero extender or mod script errors during live VNV gameplay
+end
+
+case vnv_slice5_natives
+run coc QASmoke
+wait 5
+ready 120
+settle 10
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. TES4Polyfill.SetWeaponOut: draw equipped 10mm pistol on Easy Pete (104C80) via Slice 5 helper.
+run {FalloutNV.esm:104C80}.moveto player 0 120 0
+wait 1
+run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:00434F} 1
+run {FalloutNV.esm:104C80}.additem {FalloutNV.esm:004241} 20
+run {FalloutNV.esm:104C80}.equipitem {FalloutNV.esm:00434F}
+wait 1
+run cgf "TES4Polyfill.SetWeaponOut" {FalloutNV.esm:104C80} true
+check until 10 {FalloutNV.esm:104C80}.IsWeaponOut >= 1 | issue 231 Slice 5 SetWeaponOut draws NPC's weapon
+# 2. TES4Polyfill.MoveToCell: move Easy Pete (104C80) to exact QASmoke coordinates.
+run {FalloutNV.esm:104C80}.moveto player
+wait 1
+run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" true
+run cgf "TES4Polyfill.MoveToCell" {FalloutNV.esm:104C80} None -2500 -2600 8
+wait 1
+unmet expect {FalloutNV.esm:104C80}.GetPos y < -9999 | diagnostic: Slice 5 MoveToCell Easy Pete Y (expect -2600)
+check expect {FalloutNV.esm:104C80}.GetPos y <= -2550 | issue 231 Slice 5 MoveToCell moved Easy Pete to Y <= -2550
+check expect {FalloutNV.esm:104C80}.GetPos y >= -2650 | issue 231 Slice 5 MoveToCell moved Easy Pete to Y >= -2650
+run {FalloutNV.esm:104C80}.cf "Actor.SetRestrained" false
+# 3. TES4Polyfill.SetLockedOut on Prospector Saloon terminal (10872F): lock out (253) then unlock (0).
+run coc FNV_GSProspectorSaloonInterior
+wait 2
+ready 120
+run cgf "TES4Polyfill.SetLockedOut" {FalloutNV.esm:10872F} true
+wait 1
+check expect {FalloutNV.esm:10872F}.GetLockLevel == 253 | issue 231 Slice 5 SetLockedOut sets terminal lock level 253
+check expect {FalloutNV.esm:10872F}.GetLocked == 1 | issue 231 Slice 5 SetLockedOut locks terminal
+run cgf "TES4Polyfill.SetLockedOut" {FalloutNV.esm:10872F} false
+wait 1
+check expect {FalloutNV.esm:10872F}.GetLocked == 0 | issue 231 Slice 5 SetLockedOut false unlocks terminal
+# 4. Call Slice 5 F3NV_Extender C++ natives directly and verify zero native/runtime errors.
+run cgf "F3NV_Extender.GetModIndex" "Goodies.esp"
+run cgf "F3NV_Extender.BuildRef" 0 15
+run cgf "F3NV_Extender.Fmod" 7.5 2.0
+run cgf "F3NV_Extender.IsPowerArmor" {FalloutNV.esm:07836E}
+run cgf "F3NV_Extender.GetObjectEffect" {FalloutNV.esm:07836E}
+run cgf "F3NV_Extender.SetWeaponReach" {FalloutNV.esm:00434F} 1.5
+run cgf "F3NV_Extender.SetArmorAR" {FalloutNV.esm:07836E} 45
+run cgf "F3NV_Extender.SetOpenKey" {FalloutNV.esm:1164C0} {FalloutNV.esm:175A56}
+run cgf "TES4Polyfill.IsOwned" {FalloutNV.esm:10872F} None
+wait 2
+check errors 5 F3NV_Extender TES4Polyfill | issue 231 Slice 5 all F3NV_Extender and TES4Polyfill natives execute with zero Papyrus errors
+end

@@ -105,6 +105,8 @@ bool Register(VirtualMachine *vm) {
     RegisterLocks(vm);
     RegisterWeight(vm);
     RegisterExtender(vm);
+    RegisterExtenderTraits(vm);
+    RegisterExtenderIO(vm);
     RegisterAuxVars(vm);
     _MESSAGE("registered F3NV's natives");
     return true;

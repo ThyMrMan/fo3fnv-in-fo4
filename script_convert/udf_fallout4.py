@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import re
 
+from script_convert.constants import FALLOUT4_UDF_HOST_PREFIX
 from script_convert.symbols import form_property
 from script_convert.target import is_fallout4
 from script_convert.tes4.parser import LAMBDA_BLOCK
@@ -23,15 +24,28 @@ _INITIAL = {'Float': '0.0', 'Int': '0', 'Bool': 'False', 'String': '""'}
 _DOC_LINE = re.compile(r'^\{Converted from[^\n]*\}$', re.M)
 #: A property declaration: (type, name).
 _PROPERTY = re.compile(r'^[ \t]*([\w\[\]]+)[ \t]+Property[ \t]+(\w+)', re.M | re.I)
+#: The Global TES4Call parameter list, whose parameter types `passed()` also checks for casts.
+_CALL_HEADER = re.compile(r'^Function[ \t]+TES4Call\(([^)]*)\)[ \t]+Global', re.M | re.I)
+#: Hoisted instance Event/Function opener inside a Global UDF hosting events/timers.
+_HOISTED_INSTANCE = re.compile(r'^(?:Event |Function TES4(?:Lambda|Event_|Delayed_))', re.M)
+#: ScriptName line on a converted `.psc`.
+_SCRIPT_NAME = re.compile(r'^ScriptName[ \t]+(\w+)', re.M | re.I)
 
 
 # ---------------------------------------------------------------------------
 # The function
 # ---------------------------------------------------------------------------
 
-def is_global(tree) -> bool:
-    """Fallout 4, and the Function block is the script's only block."""
-    return is_fallout4() and bool(tree) and [b.btype.lower() for b in tree.blocks if b.btype != LAMBDA_BLOCK] == ['function']
+def is_global(tree, conv=None) -> bool:
+    """Fallout 4, Function is the only block, and the script is not attached to a QUST."""
+    if not (is_fallout4() and bool(tree)
+            and [b.btype.lower() for b in tree.blocks if b.btype != LAMBDA_BLOCK] == ['function']):
+        return False
+    if conv is not None and conv.xref and conv.sc.edid:
+        fid = conv.xref.edid_to_formid.get(conv.sc.edid.lower(), '')
+        if fid and 'QUST' in conv.xref.attached_signatures(fid):
+            return False
+    return True
 
 
 def function(conv, variables: list, lines: list) -> list:
@@ -84,10 +98,14 @@ def _append_args(text: str, callee: str, names: list) -> str:
 
 
 def passed(text: str, forms: list) -> list:
-    """Arguments for `forms` [(form, type)], cast where `text` declares another type.
+    """Arguments for `forms` [(form, type)], cast where `text` declares another type (property or TES4Call param).
     See: docs/fork/nvse_script_language.md#functions
     """
     declared = {name.lower(): kind.lower() for kind, name in _PROPERTY.findall(text)}
+    header = _CALL_HEADER.search(text)
+    if header:
+        for kind, name in re.findall(r'([\w\[\]]+)[ \t]+(\w+)', header.group(1)):
+            declared.setdefault(name.lower(), kind.lower())
     return [f'{p} as {t}' if declared.get(p.lower(), t.lower()) != t.lower() else p for p, t in forms]
 
 
@@ -99,14 +117,28 @@ def _called_live(text: str, callee: str) -> bool:
 
 
 def _declare(text: str, forms: list, is_function: bool) -> str:
-    """`text` declaring `forms` it does not: a function's TES4Call gains parameters, any other script properties."""
+    """`text` declaring `forms` it does not: a function's TES4Call gains parameters, any other script (or a Global
+    UDF hosting instance events) gains properties."""
     code = re.sub(r';[^\n]*', '', text)
-    missing = [(p, t) for p, t in forms if not re.search(rf'\b\w+(?:\[\])?\s+(?:Property\s+)?{p}\b', code, re.I)]
+    if is_function:
+        missing = [(p, t) for p, t in forms
+                   if not re.search(rf'\b\w+(?:\[\])?\s+{re.escape(p)}\b', code, re.I)]
+        if missing:
+            text = re.sub(r'(Function TES4Call\(.*)\) Global', lambda m: m.group(1) + ''.join(
+                f', {t} {p}' for p, t in missing) + ') Global', text, count=1)
+        if not _HOISTED_INSTANCE.search(code):
+            return text
+        own = (_SCRIPT_NAME.search(code).group(1).lower() if _SCRIPT_NAME.search(code) else '')
+        declared = {name.lower() for _kind, name in _PROPERTY.findall(code)}
+        props = [(p, t) for p, t in forms if p.lower() not in declared
+                 and not (p.startswith(FALLOUT4_UDF_HOST_PREFIX) and t.lower() == own)]
+        if not props:
+            return text
+        block = '\n'.join(form_property(t, p) for p, t in props)
+        return _DOC_LINE.sub(lambda m: f'{m.group(0)}\n\n{block}', text, count=1)
+    missing = [(p, t) for p, t in forms if not re.search(rf'\b\w+(?:\[\])?\s+(?:Property\s+)?{re.escape(p)}\b', code, re.I)]
     if not missing:
         return text
-    if is_function:
-        return re.sub(r'(Function TES4Call\(.*)\) Global', lambda m: m.group(1) + ''.join(
-            f', {t} {p}' for p, t in missing) + ') Global', text, count=1)
     block = '\n'.join(form_property(t, p) for p, t in missing)
     return _DOC_LINE.sub(lambda m: f'{m.group(0)}\n\n{block}', text, count=1)
 

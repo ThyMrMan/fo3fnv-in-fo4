@@ -1,0 +1,94 @@
+# Batch 1 verification on Fallout 3 (issues #18, #34):
+# - #18 item 2: FO3 weapon-condition crit chance drop (damage.cpp CritChanceEntry at 0xE3A949: x1.0 at 100% vs x0.1 at 5%).
+# - #34 FO3 XLCM: TaftTunnel01 (01B56C) Easy (04084D, XLCM 0) vs VeryHard (03DC2D, XLCM 3) using identical LVLN base 0B5C45,
+#   plus 72 h respawn GMST and FortBannister01 (04363E) clean load.
+case fo3_weapon_condition_crit_chance
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+detection off
+run player.setav TES4SmallGuns 100
+run player.setav Luck 0
+run player.setav TES4CritChance 100
+run player.removeitem {Fallout3.esm:00434F} 99
+run player.additem {Fallout3.esm:00434F} 1
+run player.additem {Fallout3.esm:004241} 100
+run player.equipitem {Fallout3.esm:00434F}
+run {Fallout3.esm:003B46}.moveto player
+wait 2
+run {Fallout3.esm:003B46}.removeallitems
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run {Fallout3.esm:003B46}.setav HealRate 0
+run {Fallout3.esm:003B46}.setav HealRateMult 0
+run {Fallout3.esm:003B46}.setav health 50000
+run {Fallout3.esm:003B46}.restoreav health 50000
+run {Fallout3.esm:003B46}.setpos x -2515
+run {Fallout3.esm:003B46}.setpos y -3141
+run {Fallout3.esm:003B46}.setpos z 8
+wait 1
+run player.moveto {Fallout3.esm:003B46}
+wait 1
+run {Fallout3.esm:003B46}.setpos x -2500
+run {Fallout3.esm:003B46}.setpos y -3300
+run {Fallout3.esm:003B46}.setpos z 8
+wait 2
+unmet expect GetPCMiscStat "Critical Strikes" < -9999 | diagnostic: issue 18 Critical Strikes before shooting
+# Phase A: 100% weapon condition -> CritChance 100 x 1.0 (0.9 after wear on shot 1) -> >=4/5 critical strikes.
+run cgf "F3NV_ConditionCalls.SetWeaponPercent" player 100
+wait 1
+check shoot 5 {Fallout3.esm:003B46} {Fallout3.esm:00434F} from 240 | issue 18 control: 5 hits at 100% condition
+wait 1
+unmet expect GetPCMiscStat "Critical Strikes" < -9999 | diagnostic: issue 18 Critical Strikes after 5 hits at 100% condition
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: issue 18 Lucas Health after 5 hits at 100% condition (from 50000)
+check expect GetPCMiscStat "Critical Strikes" >= 4 | issue 18 FO3 100% weapon condition keeps full crit chance (>=4/5 crits)
+# Phase B: 5% weapon condition -> CritChance 100 x 0.1 = 10% -> 10 hits yield ~1 crit (well below 15).
+run {Fallout3.esm:003B46}.restoreav health 50000
+run cgf "F3NV_ConditionCalls.SetWeaponPercent" player 5
+wait 1
+check shoot 10 {Fallout3.esm:003B46} {Fallout3.esm:00434F} from 240 | issue 18 control: 10 hits at 5% condition
+wait 1
+unmet expect GetPCMiscStat "Critical Strikes" < -9999 | diagnostic: issue 18 Critical Strikes after 10 hits at 5% condition (expect ~6)
+unmet expect {Fallout3.esm:003B46}.GetAV Health < -9999 | diagnostic: issue 18 Lucas Health after 10 hits at 5% condition (from 50000)
+check expect GetPCMiscStat "Critical Strikes" <= 10 | issue 18 FO3 5% weapon condition cuts crit chance to 0.1x
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" false
+end
+
+case fo3_leveled_xlcm
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+check expect getgs iHoursToRespawnCell == 72 | issue 34 FO3 cell respawn timer is 72 h
+detection off
+run player.setlevel 12
+wait 1
+# TaftTunnel01 (01B56C): Easy (04084D, XLCM 0) vs VeryHard (03DC2D, XLCM 3), both using base 0B5C45 (EncEnclaveGunMQ tiers 1/5/8/13).
+run coc FNV_TaftTunnel01
+wait 2
+ready 120
+unmet expect {Fallout3.esm:04084D}.GetLevel < -9999 | diagnostic: issue 34 TaftTunnel01 Easy spawn (XLCM 0) level at PC 12
+unmet expect {Fallout3.esm:03DC2D}.GetLevel < -9999 | diagnostic: issue 34 TaftTunnel01 VeryHard spawn (XLCM 3) level at PC 12
+check expect {Fallout3.esm:03DC2D}.GetLevel >= 12 | issue 34 FO3 VeryHard (XLCM 3) spawn scales to high tier at PC 12
+check expect {Fallout3.esm:04084D}.GetLevel <= 10 | issue 34 FO3 Easy (XLCM 0) spawn stays below VeryHard tier at PC 12
+# FortBannister01 (04363E): verify cell with XLCM 3 / XLCM 0 spawns loads cleanly without errors.
+run coc FNV_FortBannister01
+wait 2
+ready 120
+unmet expect {Fallout3.esm:044B22}.GetLevel < -9999 | diagnostic: issue 34 FortBannister01 VeryHard spawn (XLCM 3) level
+unmet expect {Fallout3.esm:07BED9}.GetLevel < -9999 | diagnostic: issue 34 FortBannister01 Easy spawn (XLCM 0) level
+check expect {Fallout3.esm:044B22}.GetLevel >= 1 | issue 34 FO3 FortBannister01 XLCM cell loads cleanly
+end

@@ -106,6 +106,8 @@ class ScriptContext:
     lambdas: dict = field(default_factory=dict)
     #: The remote events the script handles: {opener: [(test, call)]}.
     remote_events: dict = field(default_factory=dict)
+    #: Generated instance helper functions (custom event wrappers, delayed UDF timers): {name: (params, body)}.
+    hoisted_funcs: dict = field(default_factory=dict)
 
     #: Cleared per script: a leaked True would append a RestoreFallDamage to
     #: an unrelated script's teardown event.

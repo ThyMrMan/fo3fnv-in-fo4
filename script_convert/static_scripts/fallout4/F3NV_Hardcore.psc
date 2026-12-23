@@ -49,6 +49,7 @@ Bool Sleeping
 Bool Paused
 Float LastTime
 Int[] Stage
+Float[] LiveThresholds
 Float[] LimbCache
 Float HealthCache
 Actor[] Guarded
@@ -250,11 +251,66 @@ Function Advance()
   EndWhile
 EndFunction
 
+Float Function ThresholdAt(Int aiIndex)
+  {Runtime threshold at aiIndex (LiveThresholds when overridden via SetStageThreshold, else Thresholds).}
+  If LiveThresholds && aiIndex < LiveThresholds.Length
+    Return LiveThresholds[aiIndex]
+  EndIf
+  Return Thresholds[aiIndex]
+EndFunction
+
+Function SetStageThreshold(String asStage, Float afThreshold)
+  {JIP SetHardcoreStageThreshold: overrides a Dehydration/Hunger/Sleep stage threshold at runtime.}
+  If !LiveThresholds
+    LiveThresholds = new Float[Thresholds.Length]
+    Int i = 0
+    While i < Thresholds.Length
+      LiveThresholds[i] = Thresholds[i]
+      i += 1
+    EndWhile
+  EndIf
+  Int idx = -1
+  If asStage == "Water1"
+    idx = 0
+  ElseIf asStage == "Water2"
+    idx = 1
+  ElseIf asStage == "Water3"
+    idx = 2
+  ElseIf asStage == "Water4"
+    idx = 3
+  ElseIf asStage == "Water5"
+    idx = 4
+  ElseIf asStage == "Hunger1"
+    idx = 5
+  ElseIf asStage == "Hunger2"
+    idx = 6
+  ElseIf asStage == "Hunger3"
+    idx = 7
+  ElseIf asStage == "Hunger4"
+    idx = 8
+  ElseIf asStage == "Hunger5"
+    idx = 9
+  ElseIf asStage == "Sleep1"
+    idx = 10
+  ElseIf asStage == "Sleep2"
+    idx = 11
+  ElseIf asStage == "Sleep3"
+    idx = 12
+  ElseIf asStage == "Sleep4"
+    idx = 13
+  ElseIf asStage == "Sleep5"
+    idx = 14
+  EndIf
+  If idx >= 0 && idx < LiveThresholds.Length
+    LiveThresholds[idx] = afThreshold
+  EndIf
+EndFunction
+
 Function ModNeed(Int need, Float amount)
   {Change need `need` by `amount`, kept from 0 to its last threshold; a new stage shows FNV's message and its effects.}
   Actor player = Game.GetPlayer()
   Float value = player.GetValue(Needs[need]) + amount
-  Float top = Thresholds[need * 5 + 4]
+  Float top = ThresholdAt(need * 5 + 4)
   If value < 0.0
     value = 0.0
   ElseIf value > top
@@ -275,7 +331,7 @@ EndFunction
 
 Int Function StageOf(Int need, Float value)
   Int reached = 0
-  While reached < 5 && value >= Thresholds[need * 5 + reached]
+  While reached < 5 && value >= ThresholdAt(need * 5 + reached)
     reached += 1
   EndWhile
   Return reached

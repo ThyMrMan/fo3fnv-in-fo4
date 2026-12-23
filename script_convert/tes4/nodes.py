@@ -110,6 +110,14 @@ class Call(Expr):
 
 
 @dataclass(frozen=True)
+class AssignExpr(Expr):
+    """Parenthesised xNVSE inline assignment `(x = expr)` or `(x -= 1)`."""
+    target: Expr
+    value: Expr
+    op: str = ''
+
+
+@dataclass(frozen=True)
 class Raw(Expr):
     """Source that did not parse as an expression, kept verbatim.
 
@@ -197,9 +205,10 @@ class If(Stmt):
 
 @dataclass
 class While(Stmt):
-    """OBSE `while <cond> ... loop`."""
+    """OBSE `while <cond> ... loop`; `step` holds hoisted condition-inline assignments."""
     cond: Expr = None
     body: list = field(default_factory=list)
+    step: list = field(default_factory=list)
 
 
 @dataclass
@@ -281,22 +290,22 @@ class Script:
 # --------------------------------------------------------------------------
 
 #: Expression fields that hold a child node, checked in this order.
-_CHILD_FIELDS = ('left', 'right', 'operand', 'owner', 'target', 'index',
-                 'receiver')
+CHILD_FIELDS = ('left', 'right', 'operand', 'owner', 'target', 'index',
+                'receiver', 'value')
 
-#: Per node class: which of `_CHILD_FIELDS` it declares, and whether it has args.
+#: Per node class: which of `CHILD_FIELDS` it declares, and whether it has args.
 _CHILDREN: dict = {}
 
 
 def _child_fields(cls) -> tuple:
     """`(child field names, has args)` for one node class, memoised.
 
-    Blind `getattr` over all seven fields cost 2.3M calls per 600 scripts,
+    Blind `getattr` over all eight fields cost 2.3M calls per 600 scripts,
     nearly all returning None.
     """
     known = _CHILDREN.get(cls)
     if known is None:
-        names = tuple(f for f in _CHILD_FIELDS if hasattr(cls, f)
+        names = tuple(f for f in CHILD_FIELDS if hasattr(cls, f)
                       or f in getattr(cls, '__annotations__', ()))
         known = (names, hasattr(cls, 'args')
                  or 'args' in getattr(cls, '__annotations__', ()))
@@ -330,7 +339,7 @@ def walk_stmts(body) -> Iterator[Stmt]:
     """
     for st in body or ():
         yield st
-        for attr in ('body', 'orelse'):
+        for attr in ('body', 'orelse', 'step'):
             yield from walk_stmts(getattr(st, attr, None))
         for entry in getattr(st, 'elifs', None) or ():
             yield from walk_stmts(entry[1])

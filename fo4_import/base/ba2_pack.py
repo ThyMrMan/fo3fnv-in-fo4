@@ -39,7 +39,6 @@ from fo4_import.base.ba2_write import same_bytes, write_general
 from fo4_import.base.build_files import moved_in
 from fo4_import.base.install import game_language
 from fo4_import.pipeline.build_inputs import MASTERS
-from fo4_import.pipeline.code_tag import ROOT
 from asset_convert import paths as data_paths
 
 #: The staging folder's old place, under the Data folder (moved out by staging_root), and its new home.
@@ -292,6 +291,9 @@ def _pack(archive: Path, files: dict, make, unchanged: set = frozenset()) -> Non
     kept = {key for key, value in files.items() if before.get(key) == value} | (unchanged & before.keys())
     if kept != before.keys() or kept != files.keys():
         make(kept)
+    if not archive.exists():
+        record.unlink(missing_ok=True)
+        return
     stat = archive.stat()
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text(json.dumps({'files': state, 'archive': [stat.st_size, stat.st_mtime_ns], 'manifest': files}),

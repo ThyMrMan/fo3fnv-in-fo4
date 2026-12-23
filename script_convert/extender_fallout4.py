@@ -11,7 +11,7 @@ import re
 from script_convert.constants import papyrus_quoted, safe_property_name
 from script_convert.nvse_falloutnv import format_text
 from script_convert.record_names import active_plugins
-from script_convert.target import is_fallout4
+from script_convert.target import SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, is_fallout4
 
 #: A literal hex FormID string accepted by JIP GetFormFromMod ("0055BB", "0x0055BB", "010055BB").
 _HEX_LITERAL = re.compile(r'^(?:0[xX])?[0-9a-fA-F]{1,8}$')
@@ -30,6 +30,45 @@ _INI_DEFAULT_FUNCS = {
     'getinifloatordefault_cached': ('GetINIFloatOrDefault', True),
     'getinistringordefault': ('GetINIStringOrDefault', False),
     'getinistringordefault_cached': ('GetINIStringOrDefault', False),
+}
+#: xNVSE GetWeapon* -> GetWeaponFloat trait index (extender_traits.cpp).
+_WEAP_FLOAT_GET = {
+    'getweaponreach': 0, 'getweaponminrange': 1, 'getweaponmaxrange': 2,
+    'getweaponfirerate': 3, 'getweaponanimmult': 3, 'getweaponanimattackmult': 3,
+    'getweaponanimreloadtime': 4, 'getweaponactionpoints': 5, 'getweaponcritchance': 6,
+    'getweaponfiredelaymin': 7, 'getweaponfiredelaymax': 7, 'getweaponsemiautofiredelay': 7,
+    'getweaponcliprounds': 10, 'getweaponnumprojectiles': 12, 'getweaponflags1': 13,
+    'getweaponisautomatic': 14, 'getweaponhasscope': 15, 'getweaponrumbleleftmotor': 16,
+    'getweaponrumblerightmotor': 17, 'getweaponrumbleduration': 18, 'getweaponrumblewavelength': 19,
+}
+#: xNVSE SetWeapon* -> SetWeaponFloat trait index (extender_traits.cpp).
+_WEAP_FLOAT_SET = {
+    'setweaponreach': 0, 'setweaponminrange': 1, 'setweaponmaxrange': 2,
+    'setweaponfirerate': 3, 'setweaponanimmult': 3, 'setweaponanimattackmult': 3,
+    'setweaponactionpoints': 5, 'setweaponcritchance': 6, 'setweaponsemiautofiredelay': 7,
+    'setweaponcliprounds': 10, 'setweaponnumprojectiles': 12, 'setweaponflags1': 13,
+    'setweaponisautomatic': 14, 'setweaponrumbleleftmotor': 16, 'setweaponrumblerightmotor': 17,
+    'setweaponrumbleduration': 18, 'setweaponrumblewavelength': 19,
+}
+#: xNVSE Get/SetWeaponAmmo and Get/SetWeaponProjectile -> (is_set, trait index).
+_WEAP_FORM_OPS = {
+    'getweaponammo': (False, 0), 'setweaponammo': (True, 0),
+    'getweaponprojectile': (False, 1), 'setweaponprojectile': (True, 1),
+}
+#: xNVSE Get/SetArmor* and Get/SetEquipmentBipedMask -> (is_set, GetArmorInt/SetArmorInt trait index).
+_ARMOR_INT_OPS = {
+    'getarmorar': (False, 0), 'setarmorar': (True, 0),
+    'getarmordt': (False, 0), 'setarmordt': (True, 0),
+    'getarmoreffectivedr': (False, 0), 'getarmoreffectivedt': (False, 0),
+    'getequipmentbipedmask': (False, 1), 'setequipmentbipedmask': (True, 1),
+    'getarmorclass': (False, 2), 'setarmorclass': (True, 2),
+    'gethealth': (False, 3), 'sethealth': (True, 3),
+}
+#: Form flags helpers -> (FormFlags op, needs_value_arg).
+_FORM_FLAG_OPS = {
+    'getflagslow': (0, False), 'getflagshigh': (1, False),
+    'setflagslow': (2, True), 'setflagshigh': (3, True),
+    'getformflag': (6, True), 'ispersistent': (6, False), 'isquestitem': (6, False),
 }
 #: JIP AuxVar command (full + alias) -> (F3NV_Extender name, value args before idx, default idx or None).
 _AUXVAR_SPECS = {
@@ -180,14 +219,14 @@ def aux_var_call(ctx, call):
     plugin = _plugin_literal()
     if val_args < 0:
         owner = _subject_form(ctx, call, 1)
-        return f'F3NV_Extender.{func}({owner}, {call.arg(0)} as Int, {plugin})'
+        return f'F3NV_Extender.{func}({owner}, {ctx._cast(call.arg(0), "Int")}, {plugin})'
     if len(call) < 1 + val_args:
         return None
     if dflt_idx is None:
         owner = _subject_form(ctx, call, 1)
         return f'F3NV_Extender.{func}({owner}, {call.arg(0)}, {plugin})'
     idx_pos = 1 + val_args
-    idx_arg = f'{call.arg(idx_pos)} as Int' if len(call) > idx_pos else dflt_idx
+    idx_arg = ctx._cast(call.arg(idx_pos), 'Int') if len(call) > idx_pos else dflt_idx
     owner = _subject_form(ctx, call, idx_pos + 1)
     mid = [call.arg(0)] + ([call.arg(1)] if val_args else []) + [idx_arg, plugin]
     return f'F3NV_Extender.{func}({owner}, {", ".join(mid)})'
@@ -240,7 +279,7 @@ def form_name_or_weight(ctx, call):
         return None
     if call.name in ('setname', 'lnsetname'):
         return f'{_form_target(ctx, call, 1)}.SetName({call.arg(0)})'
-    return f'{_form_target(ctx, call, 1)}.SetWeight({call.arg(0)} as Float)'
+    return f'{_form_target(ctx, call, 1)}.SetWeight({ctx._cast(call.arg(0), "Float")})'
 
 
 def sv_call(ctx, call):
@@ -250,19 +289,19 @@ def sv_call(ctx, call):
     low = call.name
     if low in ('sv_find', 'sv_count'):
         fn = 'StrFind' if low == 'sv_find' else 'StrCount'
-        start = f'{call.arg(2)} as Int' if len(call) > 2 else '0'
-        length = f'{call.arg(3)} as Int' if len(call) > 3 else '-1'
+        start = ctx._cast(call.arg(2), 'Int') if len(call) > 2 else '0'
+        length = ctx._cast(call.arg(3), 'Int') if len(call) > 3 else '-1'
         return f'F3NV_Extender.{fn}({call.arg(1)}, {call.arg(0)}, {start}, {length}, {_bool_arg(call, 4)})'
     if low == 'sv_replace':
-        start = f'{call.arg(2)} as Int' if len(call) > 2 else '0'
-        length = f'{call.arg(3)} as Int' if len(call) > 3 else '-1'
+        start = ctx._cast(call.arg(2), 'Int') if len(call) > 2 else '0'
+        length = ctx._cast(call.arg(3), 'Int') if len(call) > 3 else '-1'
         return f'{call.arg(1)} = F3NV_Extender.StrReplace({call.arg(1)}, {call.arg(0)}, {start}, {length}, {_bool_arg(call, 4)})'
     if low == 'sv_insert':
-        pos = f'{call.arg(2)} as Int' if len(call) > 2 else '0'
+        pos = ctx._cast(call.arg(2), 'Int') if len(call) > 2 else '0'
         return f'{call.arg(1)} = F3NV_Extender.StrInsert({call.arg(1)}, {call.arg(0)}, {pos})'
     if low == 'sv_substring':
-        length = f'{call.arg(2)} as Int' if len(call) > 2 else '-1'
-        return f'F3NV_Extender.StrSub({call.arg(0)}, {call.arg(1)} as Int, {length})'
+        length = ctx._cast(call.arg(2), 'Int') if len(call) > 2 else '-1'
+        return f'F3NV_Extender.StrSub({call.arg(0)}, {ctx._cast(call.arg(1), "Int")}, {length})'
     return f'F3NV_Extender.StrCompare({call.arg(1)}, {call.arg(0)}, {_bool_arg(call, 2)})'
 
 
@@ -291,8 +330,8 @@ def ini_default_call(ctx, call):
         return None
     file_arg = call.arg(1) if len(call) >= 3 else '""'
     dflt = call.arg(2) if len(call) >= 3 else call.arg(1)
-    if is_float and not dflt.endswith(' as Float'):
-        dflt = f'{dflt} as Float'
+    if is_float:
+        dflt = ctx._cast(dflt, 'Float')
     return f'F3NV_Extender.{func}({call.arg(0)}, {file_arg}, {_plugin_literal()}, {dflt})'
 
 
@@ -305,7 +344,174 @@ def base_inventory(ctx, call):
     if len(call) < 2:
         return None
     fn = 'BaseAddItem' if call.name == 'baseadditem' else 'BaseRemoveItem'
-    return f'F3NV_Extender.{fn}({_subject_form(ctx, call, 2)}, {call.arg(0)}, {call.arg(1)} as Int)'
+    return f'F3NV_Extender.{fn}({_subject_form(ctx, call, 2)}, {call.arg(0)}, {ctx._cast(call.arg(1), "Int")})'
+
+
+def self_mod_index(ctx, call):
+    """JIP `GetSelfModIndex`: active plugin's load-order index."""
+    return f'F3NV_Extender.GetModIndex({_plugin_literal()})' if is_fallout4() else None
+
+
+def item_trait_call(ctx, call):
+    """FOSE/xNVSE/JIP `GetObjectEffect`, `SetObjectEffect`, `IsPowerArmor` on FO4."""
+    if not is_fallout4():
+        return None
+    low = call.name
+    if low == 'getobjecteffect':
+        return f'F3NV_Extender.GetObjectEffect({_form_target(ctx, call, 0)})'
+    if low == 'ispowerarmor':
+        return f'F3NV_Extender.IsPowerArmor({_form_target(ctx, call, 0)})'
+    if not len(call):
+        return None
+    eff = call.arg(1) if len(call) > 1 else 'None'
+    return f'F3NV_Extender.SetObjectEffect({call.arg(0)}, {eff})'
+
+
+def weapon_trait_call(ctx, call):
+    """xNVSE Get/SetWeapon* numeric and form trait calls on Fallout 4."""
+    if not is_fallout4():
+        return None
+    low = call.name
+    if low in _WEAP_FLOAT_GET:
+        return f'F3NV_Extender.GetWeaponFloat({_form_target(ctx, call, 0)}, {_WEAP_FLOAT_GET[low]})'
+    if low in _WEAP_FLOAT_SET:
+        if not len(call):
+            return None
+        return f'F3NV_Extender.SetWeaponFloat({_form_target(ctx, call, 1)}, {_WEAP_FLOAT_SET[low]}, {ctx._cast(call.arg(0), "Float")})'
+    is_set, trait = _WEAP_FORM_OPS[low]
+    if not is_set:
+        return f'F3NV_Extender.GetWeaponForm({_form_target(ctx, call, 0)}, {trait})'
+    return f'F3NV_Extender.SetWeaponForm({_form_target(ctx, call, 1)}, {trait}, {call.arg(0)})' if len(call) else None
+
+
+def armor_trait_call(ctx, call):
+    """xNVSE Get/SetArmor*, Get/SetEquipmentBipedMask and Get/SetHealth on Fallout 4."""
+    if not is_fallout4():
+        return None
+    is_set, trait = _ARMOR_INT_OPS[call.name]
+    if not is_set:
+        return f'F3NV_Extender.GetArmorInt({_form_target(ctx, call, 0)}, {trait})'
+    if not len(call):
+        return None
+    return f'F3NV_Extender.SetArmorInt({_form_target(ctx, call, 1)}, {trait}, {ctx._cast(call.arg(0), "Int")})'
+
+
+def form_id_call(ctx, call):
+    """xNVSE `GetFormIDString` / `GetFormIDString2` / `GetSourceModIndex` on Fallout 4."""
+    if not is_fallout4():
+        return None
+    fn = 'SourceModIndex' if call.name == 'getsourcemodindex' else 'FormIDString'
+    return f'F3NV_Extender.{fn}({_subject_form(ctx, call, 0)})'
+
+
+def form_flag_call(ctx, call):
+    """xNVSE/JIP record flag getters/setters and `SetPersistent` on Fallout 4."""
+    if not is_fallout4():
+        return None
+    low = call.name
+    if low == 'setformflag':
+        op = '7' if len(call) >= 3 and call.source(2).strip() != '0' else '8'
+        return f'F3NV_Extender.FormFlags({call.arg(0)}, {op}, {ctx._cast(call.arg(1), "Int")})' if len(call) >= 3 else None
+    if low == 'setpersistent':
+        op = '7' if len(call) and call.source(0).strip() != '0' else '8'
+        return f'F3NV_Extender.FormFlags({_subject_form(ctx, call, 1)}, {op}, 1024)' if len(call) else None
+    op, has_val = _FORM_FLAG_OPS[low]
+    if low in ('ispersistent', 'isquestitem'):
+        return f'(F3NV_Extender.FormFlags({_subject_form(ctx, call, 0)}, 6, 1024) != 0)'
+    if low == 'getformflag':
+        return f'(F3NV_Extender.FormFlags({call.arg(0)}, 6, {ctx._cast(call.arg(1), "Int")}) != 0)' if len(call) >= 2 else None
+    if has_val:
+        return f'F3NV_Extender.FormFlags({_subject_form(ctx, call, 1)}, {op}, {ctx._cast(call.arg(0), "Int")})' if len(call) else None
+    return f'F3NV_Extender.FormFlags({_subject_form(ctx, call, 0)}, {op}, 0)'
+
+
+def sv_ext_call(ctx, call):
+    """xNVSE `sv_Erase`, `sv_GetChar`, `sv_Trim`, `sv_Regex*`, `ToNumber`, `sv_ToNumeric`, `sv_Set` on FO4."""
+    if not is_fallout4() or not len(call):
+        return None
+    low = call.name
+    if low == 'sv_erase':
+        start = ctx._cast(call.arg(1), 'Int') if len(call) > 1 else '0'
+        length = ctx._cast(call.arg(2), 'Int') if len(call) > 2 else '-1'
+        return f'{call.arg(0)} = F3NV_Extender.StrErase({call.arg(0)}, {start}, {length})'
+    if low == 'sv_getchar':
+        return f'F3NV_Extender.StrGetChar({call.arg(0)}, {ctx._cast(call.arg(1), "Int")})' if len(call) >= 2 else None
+    if low == 'sv_trim':
+        return f'F3NV_Extender.StrTrim({call.arg(0)})'
+    if low in ('tonumber', 'sv_tonumeric'):
+        return f'F3NV_Extender.ToNumber({call.arg(0)}, {_bool_arg(call, 1)})'
+    if low == 'sv_set':
+        return f'{call.arg(1)} = {call.arg(0)}' if len(call) >= 2 else None
+    if len(call) < 2:
+        return None
+    if low == 'sv_regexmatch':
+        return f'(F3NV_Extender.StrRegex(0, {call.arg(0)}, {call.arg(1)}, "") != "")'
+    if low == 'sv_regexsearch':
+        return f'F3NV_Extender.StrRegex(1, {call.arg(0)}, {call.arg(1)}, "")'
+    rep = call.arg(2) if len(call) > 2 else '""'
+    return f'F3NV_Extender.StrRegex(2, {call.arg(0)}, {call.arg(1)}, {rep})'
+
+
+def locked_out_or_packages(ctx, call):
+    """JIP `SetLockedOut <flag> [ref]` and xNVSE `RemoveAllPackages [actor]` on Fallout 4."""
+    if not is_fallout4():
+        return None
+    if call.name == 'setlockedout':
+        if not len(call):
+            return None
+        return f'TES4Polyfill.SetLockedOut({_subject_form(ctx, call, 1)}, {_bool_arg(call, 0)})'
+    ctx.sc.property_refs[SCRIPT_PACKAGES_PROPERTY] = SCRIPT_PACKAGES_SCRIPT
+    actor = _subject_form(ctx, call, 0)
+    return f'{SCRIPT_PACKAGES_PROPERTY}.Remove({actor} as Actor)'
+
+
+def debug_trace_call(ctx, call):
+    """xNVSE `PrintDebug` / `DebugPrint` on Fallout 4: Debug.Trace."""
+    if not is_fallout4() or not len(call):
+        return None
+    if call.name == 'printdebug':
+        return f'Debug.Trace({call.arg(0)})'
+    return f'Debug.Trace({format_text(ctx, call.args, call.extends)})'
+
+
+def ini_manage_call(ctx, call):
+    """JIP `HasINISetting(_Cached)`, `RemoveINIKey`, `RemoveINISection`, ShowOff `CloseFileSO` on FO4."""
+    if not is_fallout4():
+        return None
+    low = call.name
+    if low == 'closefileso':
+        return '; CloseFileSO (INI files close automatically)'
+    if not len(call):
+        return None
+    file_arg = call.arg(1) if len(call) > 1 else '""'
+    fn = ('HasINISetting' if low.startswith('hasinisetting') else
+          'RemoveINIKey' if low == 'removeinikey' else 'RemoveINISection')
+    return f'F3NV_Extender.{fn}({call.arg(0)}, {file_arg}, {_plugin_literal()})'
+
+
+def read_json_call(ctx, call):
+    """JohnnyGuitar `ReadFromJSON <path> <pointer> [type]` on FO4: ReadJSONString or ReadJSONFloat."""
+    if not is_fallout4() or len(call) < 2:
+        return None
+    kind = call.source(2).strip() if len(call) > 2 else '0'
+    if kind == '1':
+        return f'F3NV_Extender.ReadJSONFloat({call.arg(0)}, {call.arg(1)}, 0.0)'
+    if kind == '2':
+        return f'(F3NV_Extender.ReadJSONFloat({call.arg(0)}, {call.arg(1)}, 0.0) as Int)'
+    return f'F3NV_Extender.ReadJSONString({call.arg(0)}, {call.arg(1)}, "")'
+
+
+def set_base_karma(ctx, call):
+    """JIP LN `SetBaseKarma <karma> <npc>` on FO4: updates alignment keywords via F3NV_Extender.SetBaseKarma."""
+    if not is_fallout4() or len(call) < 2:
+        return None
+    src = call.source(1).strip().strip('"')
+    if src.lower() in ctx.sc.var_types:
+        npc = call.arg(1)
+    else:
+        npc = safe_property_name(src)
+        ctx.sc.property_refs.setdefault(npc, 'ActorBase')
+    return f'F3NV_Extender.SetBaseKarma({npc}, {ctx._cast(call.arg(0), "Int")})'
 
 
 #: FOSE/xNVSE/JIP command name -> handler, merged into `commands_falloutnv.FALLOUT_HANDLERS`.
@@ -330,6 +536,33 @@ EXTENDER_HANDLERS = {
     'basegetitemcount': base_inventory,
     'baseadditem': base_inventory,
     'baseremoveitem': base_inventory,
+    'getselfmodindex': self_mod_index,
+    'getobjecteffect': item_trait_call,
+    'setobjecteffect': item_trait_call,
+    'ispowerarmor': item_trait_call,
+    'setlockedout': locked_out_or_packages,
+    'removeallpackages': locked_out_or_packages,
+    'printdebug': debug_trace_call,
+    'debugprint': debug_trace_call,
+    'readfromjson': read_json_call,
+    'setbasekarma': set_base_karma,
+    'hasinisetting': ini_manage_call,
+    'hasinisetting_cached': ini_manage_call,
+    'removeinikey': ini_manage_call,
+    'removeinisection': ini_manage_call,
+    'closefileso': ini_manage_call,
+    'getformidstring': form_id_call,
+    'getformidstring2': form_id_call,
+    'getsourcemodindex': form_id_call,
+    'setformflag': form_flag_call,
+    'setpersistent': form_flag_call,
+    **dict.fromkeys(_WEAP_FLOAT_GET, weapon_trait_call),
+    **dict.fromkeys(_WEAP_FLOAT_SET, weapon_trait_call),
+    **dict.fromkeys(_WEAP_FORM_OPS, weapon_trait_call),
+    **dict.fromkeys(_ARMOR_INT_OPS, armor_trait_call),
+    **dict.fromkeys(_FORM_FLAG_OPS, form_flag_call),
+    **dict.fromkeys(('sv_erase', 'sv_getchar', 'sv_trim', 'sv_regexmatch', 'sv_regexsearch',
+                     'sv_regexreplace', 'tonumber', 'sv_tonumeric', 'sv_set'), sv_ext_call),
     **dict.fromkeys(('sv_find', 'sv_count', 'sv_replace', 'sv_insert', 'sv_substring', 'sv_compare'), sv_call),
     **dict.fromkeys(_INI_FUNCS, ini_call),
     **dict.fromkeys(_INI_DEFAULT_FUNCS, ini_default_call),

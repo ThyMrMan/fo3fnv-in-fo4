@@ -317,6 +317,7 @@
 "getactorvelocity": "number",
 "getactorvelocityalt": "number",
 "getactorvoicetype": "form",
+"getaddeditemrefso": "form",
 "getaddictionchance": "number",
 "getaddictioneffect": "form",
 "getageclass": "number",

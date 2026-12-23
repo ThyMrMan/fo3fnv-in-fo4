@@ -1,0 +1,80 @@
+# Issue #42 (D41): FO3 compass enemy tick range (compass.cpp 0xDA19F0 -> 0x9D0460).
+# FO3 range is 1500 in an interior cell and 3000 outside (vanilla Perception 10 would be 4136).
+# Uses Raider (0B9B2F) armed with a 10mm pistol and rooted via speedmult 0 so he stays in combat at 2200 and 3500 units.
+case fo3_compass_enemy_range
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run player.forceav perception 10
+# Part 1: Interior (QASmoke) — 1000 (< 1500 -> red tick visible) vs 2300 (> 1500 -> red tick hidden).
+run coc QASmoke
+wait 2
+ready 120
+run {Fallout3.esm:0B9B2F}.enable
+run {Fallout3.esm:0B9B2F}.additem {Fallout3.esm:00434F} 1
+run {Fallout3.esm:0B9B2F}.additem {Fallout3.esm:004241} 200
+run {Fallout3.esm:0B9B2F}.equipitem {Fallout3.esm:00434F}
+run {Fallout3.esm:0B9B2F}.forceav speedmult 0
+run {Fallout3.esm:0B9B2F}.moveto player
+wait 1
+run {Fallout3.esm:0B9B2F}.setpos x -2500
+run {Fallout3.esm:0B9B2F}.setpos y -3300
+run {Fallout3.esm:0B9B2F}.setpos z 8
+wait 1
+run player.moveto {Fallout3.esm:0B9B2F}
+wait 1
+# 1000 units in QASmoke (< 1500 interior cap -> red enemy tick visible).
+run {Fallout3.esm:0B9B2F}.setpos x -2593
+run {Fallout3.esm:0B9B2F}.setpos y -2304
+run {Fallout3.esm:0B9B2F}.setpos z 8
+run {Fallout3.esm:0B9B2F}.startcombat player
+check until 10 {Fallout3.esm:0B9B2F}.IsInCombat == 1 | issue 42 FO3 interior control: Raider is in combat
+wait 1
+look {Fallout3.esm:0B9B2F}
+wait 1
+unmet expect {Fallout3.esm:0B9B2F}.GetDistance player < -9999 | diagnostic: issue 42 FO3 interior 1000 distance
+check expect {Fallout3.esm:0B9B2F}.GetDistance player <= 1250 | issue 42 control: Raider within 1500 interior cap
+shot fo3_compass_int_1000
+# 2300 units in QASmoke (> 1500 interior cap -> red enemy tick hidden).
+run {Fallout3.esm:0B9B2F}.setpos x -2730
+run {Fallout3.esm:0B9B2F}.setpos y -800
+run {Fallout3.esm:0B9B2F}.setpos z 8
+wait 2
+check expect {Fallout3.esm:0B9B2F}.IsInCombat == 1 | issue 42 FO3 interior control: Raider still in combat past 1500
+look {Fallout3.esm:0B9B2F}
+wait 1
+unmet expect {Fallout3.esm:0B9B2F}.GetDistance player < -9999 | diagnostic: issue 42 FO3 interior 2300 distance
+check expect {Fallout3.esm:0B9B2F}.GetDistance player >= 1700 | issue 42 control: Raider placed beyond 1500 interior cap
+shot fo3_compass_int_2200
+# Part 2: Exterior (dry land at SpringvaleMapMarker 01D4E3) — 2200 (< 3000 -> red tick visible) vs 3300 (> 3000, < 4136 vanilla -> hidden).
+run player.moveto {Fallout3.esm:01D4E3}
+wait 2
+ready 120
+run {Fallout3.esm:0B9B2F}.moveto player 0 2200 100
+run {Fallout3.esm:0B9B2F}.forceav speedmult 0
+run {Fallout3.esm:0B9B2F}.startcombat player
+check until 10 {Fallout3.esm:0B9B2F}.IsInCombat == 1 | issue 42 FO3 exterior control: Raider is in combat at 2200
+wait 1
+look {Fallout3.esm:0B9B2F}
+wait 1
+unmet expect {Fallout3.esm:0B9B2F}.GetDistance player < -9999 | diagnostic: issue 42 FO3 exterior 2200 distance
+check expect {Fallout3.esm:0B9B2F}.GetDistance player >= 1800 | issue 42 control: Raider placed near 2200 exterior
+check expect {Fallout3.esm:0B9B2F}.GetDistance player <= 2600 | issue 42 control: Raider within 3000 exterior cap
+shot fo3_compass_ext_2200
+run {Fallout3.esm:0B9B2F}.moveto player 0 3300 0
+run {Fallout3.esm:0B9B2F}.startcombat player
+check until 10 {Fallout3.esm:0B9B2F}.IsInCombat == 1 | issue 42 FO3 exterior control: Raider is in combat at 3300
+wait 1
+look {Fallout3.esm:0B9B2F}
+wait 1
+unmet expect {Fallout3.esm:0B9B2F}.GetDistance player < -9999 | diagnostic: issue 42 FO3 exterior 3300 distance
+check expect {Fallout3.esm:0B9B2F}.GetDistance player >= 3100 | issue 42 control: Raider beyond 3000 exterior cap
+shot fo3_compass_ext_3500
+run {Fallout3.esm:0B9B2F}.stopcombat
+end

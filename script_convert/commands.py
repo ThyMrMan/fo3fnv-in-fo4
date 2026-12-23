@@ -25,7 +25,7 @@ from script_convert.constants import (
     PLACED_REF_SIGS, PRIMARY_STATS,
     TES4_ASSAULT_BOUNTY, TES4_MISC_STAT_NAMES, TES4_MURDER_BOUNTY, TES4_SCRIPT_OWNED_MISC_STATS,
     TES4_STEAL_BOUNTY, UDF_CALLER_PARAM, is_generated_script_type, mgef_family_keyword_name,
-    record_type_to_papyrus, safe_property_name, papyrus_script_name
+    papyrus_quoted, papyrus_script_name, record_type_to_papyrus, safe_property_name
 )
 from script_convert.command_rows import (
     ACTOR, COMMAND_ROWS, GMST_TO_ACTOR_VALUE, ACTOR_VALUE_FUNCTIONS,
@@ -1891,22 +1891,13 @@ def get_game_setting(ctx, call) -> str:
 @command('setnumericgamesetting', 'setgamesetting',
          'setnumericgamesettingfloat')
 def set_game_setting(ctx, call) -> str:
-    """SetGameSetting (OBSE) -- write a GMST at runtime.
-
-    SKSE's Game.SetGameSettingFloat is the literal counterpart, but it does NOT
-    compile against the vanilla headers this pipeline builds with (verified:
-    "undefined function SetGameSettingFloat", while the getter resolves), and
-    requiring SKSE to build is not an option.  So the settings that have a
-    per-actor ACTOR VALUE equivalent go through Actor.ModActorValue -- a
-    vanilla native producing the same observable change on the player, scoped
-    to the actor instead of the whole game, which is what these scripts want.
-    Anything without an equivalent keeps a visible marker rather than a call
-    that silently does nothing.
-    """
+    """SetGameSetting / SetNumericGameSetting: F3NV_Extender on Fallout 4, AV mapping or marker elsewhere."""
     if len(call) < 2:
         return (f';TODO: {call.raw_name} {call.src}'
                 f'  ;needs a setting name and value')
     setting = call.source(0).strip().strip('"')
+    if is_fallout4():
+        return f'F3NV_Extender.SetNumericGameSetting({papyrus_quoted(setting)}, {ctx._cast(call.arg(1), "Float")})'
     return ctx._gamesetting_write(setting, call.arg(1), call.extends)
 
 

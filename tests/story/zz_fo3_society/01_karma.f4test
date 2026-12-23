@@ -17,12 +17,16 @@ ready 120
 run set TES4Karma to 0
 check until 10 GetGlobalValue TES4Karma == 0 | D30 control: karma set to 0
 run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" 25
+wait 1
+shot fo3_karma_gain
 check until 10 GetGlobalValue TES4Karma == 25 | D30 control: RewardKarma 25 inside the range moves karma by 25
 run set TES4Karma to 990
 run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" 50
 check until 10 GetGlobalValue TES4Karma == 1000 | D30 RewardKarma 50 at 990 stops at 1000
 run set TES4Karma to -990
 run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" -50
+wait 1
+shot fo3_karma_loss
 check until 10 GetGlobalValue TES4Karma == -1000 | D30 RewardKarma -50 at -990 stops at -1000
 run set TES4Karma to 0
 end

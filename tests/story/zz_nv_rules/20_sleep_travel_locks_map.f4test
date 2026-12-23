@@ -156,12 +156,12 @@ wait 1
 walk 30 {FalloutNV.esm:10872F} 80
 run player.setav TES4Science 10
 wait 1
-activate {FalloutNV.esm:10872F}
+run {FalloutNV.esm:10872F}.activate player
 wait 3
 check closed 5 TerminalMenu | D21 Easy terminal refuses TerminalMenu below Science 25
 run player.setav TES4Science 100
 wait 1
-activate {FalloutNV.esm:10872F}
+run {FalloutNV.esm:10872F}.activate player
 check menu 20 TerminalMenu | D21 Science 100 opens TerminalMenu on Easy terminal
 wait 2
 shot nv_hacking_science100

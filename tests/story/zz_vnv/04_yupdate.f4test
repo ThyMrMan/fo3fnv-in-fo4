@@ -1,0 +1,29 @@
+# Issue #231: End-to-end runtime verification of YUPDate.esm (JIP ScriptRunner bootstrap,
+# YUPDateMasterSCRIPT UDF host quest, YUPThumpThumpFIX perk grant from YUP - Base Game + All DLC.esm,
+# save/reload round-trip, and zero Papyrus errors).
+case vnv_yupdate
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 120
+settle 25
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+# 1. ScriptRunner and UDF host quests are running.
+check until 10 GetQuestRunning FNV_F3NVScriptRunner_YUPDate == 1 | issue 231 YUPDate JIP ScriptRunner quest is running
+check until 10 GetQuestRunning FNV_TES4Host_YUPDateMasterSCRIPT == 1 | issue 231 YUPDate TES4Host_YUPDateMasterSCRIPT quest is running
+# 2. YUPDateMasterSCRIPT ran on load and granted YUPThumpThumpFIX perk from YUP master.
+check until 15 player.HasPerk {YUP - Base Game + All DLC.esm:060066AF} == 1 | issue 231 YUPDateMasterSCRIPT added YUPThumpThumpFIX perk to player
+check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_YUPDate FALLOUTNV_YUPDateMasterSCRIPT FALLOUTNV_YUPDateMCMUpdateUDF FALLOUTNV_YUPDateQuestSCRIPT | issue 231 zero extender or YUPDate script errors on initial load
+# 3. Save/reload round-trip verifies persistence and zero errors on reload.
+settle 5
+run save f3nvtest_vnv_yupdate_rt
+wait 8
+load f3nvtest_vnv_yupdate_rt
+settle 10
+ready 120
+check expect GetQuestRunning FNV_F3NVScriptRunner_YUPDate == 1 | issue 231 YUPDate ScriptRunner stays running after save/reload
+check expect GetQuestRunning FNV_TES4Host_YUPDateMasterSCRIPT == 1 | issue 231 YUPDate TES4Host_YUPDateMasterSCRIPT stays running after save/reload
+check expect player.HasPerk {YUP - Base Game + All DLC.esm:060066AF} == 1 | issue 231 YUPThumpThumpFIX perk persists after save/reload
+check errors 5 F3NV_Extender TES4Polyfill FALLOUTNV_F3NVScriptRunner_YUPDate FALLOUTNV_YUPDateMasterSCRIPT FALLOUTNV_YUPDateMCMUpdateUDF FALLOUTNV_YUPDateQuestSCRIPT | issue 231 zero extender or YUPDate script errors after save/reload
+end

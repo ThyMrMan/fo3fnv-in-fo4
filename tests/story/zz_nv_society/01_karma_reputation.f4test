@@ -11,12 +11,16 @@ unless player.GetAV Health >= 50000 | run player.modav health 100000
 run set TES4Karma to 0
 check until 10 GetGlobalValue TES4Karma == 0 | D30 control: karma set to 0
 run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" 25
+wait 1
+shot nv_karma_gain
 check until 10 GetGlobalValue TES4Karma == 25 | D30 control: RewardKarma 25 inside the range moves karma by 25
 run set TES4Karma to 990
 run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" 50
 check until 10 GetGlobalValue TES4Karma == 1000 | D30 RewardKarma 50 at 990 stops at 1000
 run set TES4Karma to -990
 run cqf FNV_Standings "F3NV_FalloutStandings.ModKarma" -50
+wait 1
+shot nv_karma_loss
 check until 10 GetGlobalValue TES4Karma == -1000 | D30 RewardKarma -50 at -990 stops at -1000
 run set TES4Karma to 0
 end
@@ -46,6 +50,8 @@ run cgf "TES4_Reputation.Add" {FalloutNV.esm:104C22} 1 5
 settle 5
 check until 10 GetGlobalValue TES4RepFame_RepNVGoodsprings == 15 | D30 AddReputation 5 (12 points) stops at the maximum 15
 run cgf "TES4_Reputation.Set" {FalloutNV.esm:104C22} 1 40
+wait 1
+shot nv_rep_set_silent
 settle 5
 check until 10 GetGlobalValue TES4RepFame_RepNVGoodsprings == 40 | D30 SetReputation 40 stores 40, past the maximum
 run cgf "TES4_Reputation.Set" {FalloutNV.esm:104C22} 1 0

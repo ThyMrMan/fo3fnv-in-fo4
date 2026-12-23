@@ -45,7 +45,7 @@ from script_convert.constants import (
 )
 from script_convert.command_rows import (
     ACTOR, ACTOR_ARG_FUNCTIONS, ACTOR_ONLY_FUNCTIONS, AV, COMMAND_ROWS, MAP,
-    OBJREF_SHARED_FUNCTIONS,
+    OBJREF, OBJREF_SHARED_FUNCTIONS,
 )
 
 #: The static_scripts/ classes the converted games ship (each target's folder too) and Cleanroom UI's, lowercase.
@@ -163,6 +163,8 @@ class VarUsage:
     ref_assign: bool = False
     #: Used AS a reference: a method receiver, or compared against one.
     ref_usage: bool = False
+    #: Used as the receiver of an ObjectReference-specific command (e.g. GetParentWorldspace).
+    objref_receiver: bool = False
     #: Called through with an ACTOR-ONLY command (`x.EvaluatePackage`), so the
     #: variable must be declared Actor -- an ObjectReference does not carry
     #: those methods and the assignment into it needs an `as Actor` cast that
@@ -176,6 +178,8 @@ class VarUsage:
     #: name refers to, so a `ref` only ever holding SPEL records is declared
     #: `Spell` -- resolves these itself rather than re-reading the output.
     assigned: list = field(default_factory=list)
+    #: Identifier names this variable is compared against with `==` / `!=`.
+    compared: list = field(default_factory=list)
 
     @property
     def is_int_flag(self) -> bool:
@@ -184,17 +188,20 @@ class VarUsage:
 
 
 def _mark_receiver(usage: dict, expr, method: str) -> None:
-    """Mark `expr` as a reference (and actor when `method` requires one) if it names a tracked variable."""
+    """Mark `expr` as a reference (and objref/actor when `method` requires one) if tracked."""
     entry = usage.get(_bare(expr).lower())
     if entry is None:
         return
     entry.ref_usage = True
+    row = COMMAND_ROWS.get(method.lower())
+    if row is not None and row.subj in (OBJREF, ACTOR, AV):
+        entry.objref_receiver = True
     if needs_actor(method):
         entry.actor_usage = True
 
 
 def _note_ref_usage(usage: dict, node) -> None:
-    """Mark every tracked variable this AST node uses as a reference, actor or None/player comparison."""
+    """Mark every tracked variable this AST node uses as a reference, actor or comparison operand."""
     if isinstance(node, N.Member):
         _mark_receiver(usage, node.owner, node.name)
         return
@@ -211,10 +218,14 @@ def _note_ref_usage(usage: dict, node) -> None:
     if not (isinstance(node, N.BinOp) and node.op in ('==', '!=')):
         return
     for side, other in ((node.left, node.right), (node.right, node.left)):
-        if isinstance(side, N.Ident) and isinstance(other, N.Ident) and other.name.lower() in ('none', 'player'):
+        if isinstance(side, N.Ident) and isinstance(other, N.Ident):
             entry = usage.get(side.name.lower())
-            if entry is not None:
+            if entry is None:
+                continue
+            if other.name.lower() in ('none', 'player'):
                 entry.ref_usage = True
+            else:
+                entry.compared.append(other.name)
 
 
 def _note_all_usage(usage: dict, node) -> None:
@@ -288,6 +299,8 @@ def _classify_assignment(usage, value, lookup):
     # assignment to it.
     if _names_a_typed_call(value) and vtype in _FORM_RETURNING.values():
         usage.form_type = vtype
+    elif (isinstance(value, N.Index) or (isinstance(value, N.Unary) and value.op == '*')) and not usage.form_type:
+        usage.form_type = 'Form'
     elif isinstance(value, N.Ident) and vtype not in ('', 'Form', 'Int', 'Float', 'Bool', 'String'):
         if not _fits_reference(vtype):
             usage.form_type = 'Form'
@@ -330,95 +343,52 @@ def _bare(node) -> str:
     return ''
 
 
+def _assigned_kinds(use: VarUsage, record_type_of) -> set:
+    """Distinct non-empty base-record Papyrus types assigned directly to `use`."""
+    kinds = {(_assigned_type(v.name, record_type_of) if v.name.lower() != 'none' else '')
+             if isinstance(v, N.Ident) else '' for v in use.assigned}
+    kinds.discard('')
+    return kinds
+
+
+def _resolve_one_ref(use: VarUsage, record_type_of) -> str:
+    """Resolved Papyrus type for one `ref` variable's `VarUsage`, or '' if unchanged."""
+    if use.is_int_flag:
+        return 'Int'
+    if use.form_type and use.form_type != 'Form':
+        return 'Form' if use.objref_receiver and not _fits_reference(use.form_type) else use.form_type
+    if use.actor_usage:
+        return 'Actor'
+    if use.int_assign:
+        return use.form_type or _mixed_record_type(use, record_type_of)
+    kinds = _assigned_kinds(use, record_type_of)
+    if not kinds:
+        if use.form_type:
+            return use.form_type
+        return 'Form' if _compared_base_form(use, record_type_of) else ''
+    if len(kinds) == 1:
+        only = next(iter(kinds))
+        return only if only not in ('ObjectReference', 'Form') else ''
+    if all(k in _BASE_OBJECT_PAPYRUS for k in kinds):
+        return 'Form'
+    return use.form_type
+
+
 def resolve_ref_types(stmts, ref_vars, lookup, record_type_of):
-    """Final Papyrus type for every TES4 `ref` variable, decided BEFORE emission.
+    """Final Papyrus type for every TES4 `ref` variable, decided from the parse tree before emission.
 
-    TES4 has one `ref` type covering placed references, base records and plain
-    integer flags, so the declaration says nothing and only the script's own
-    USE decides.  The text pipeline answered this AFTER writing the file --
-    three separate passes re-reading the emitted Papyrus to patch declaration
-    lines it had already written -- because the emitter reached the body only
-    after the declarations were out.
-
-    Reading the tree answers it up front, so each declaration is written once,
-    correctly, and nothing downstream has to be repaired.
-
-    `record_type_of(name) -> str` gives the Papyrus type of the BASE RECORD a
-    name refers to, or '' -- the cross-reference question the symbol table
-    cannot answer on its own.  Returns `{lowercase name: Papyrus type}`,
-    holding only the variables whose type actually changes.
+    `record_type_of(name) -> str` gives the Papyrus type of the base record `name` refers to, or ''.
+    Returns `{lowercase name: Papyrus type}` for variables whose type changes from ObjectReference.
     """
-
-    out, usage = {}, scan_var_usage(stmts, ref_vars, lookup)
-    for low, use in usage.items():
-        # A `ref` only ever assigned integers and never used as a reference is
-        # the TES4 flag idiom, not a reference at all.
-        if use.is_int_flag:
-            out[low] = 'Int'
-            continue
-        # A narrow-returning CALL decides it outright: Papyrus refuses the
-        # implicit conversion in BOTH directions, so a `ref` assigned from
-        # GetBaseObject (a Form) must be DECLARED Form.
-        #
-        # `Form` alone is the WIDENING fallback, not such a decision -- it is
-        # what `_classify_assignment` records for a bare record name whose own
-        # type it cannot narrow.  The records below are more specific, so they
-        # get the chance first (stockFX holds only EFSH, and as a bare Form
-        # its `.Play(...)` does not compile).
-        if use.form_type and use.form_type != 'Form':
-            out[low] = use.form_type
-            continue
-        # Otherwise the RECORDS it is assigned decide, when they agree.  A
-        # `ref` holding only SPEL records is a Spell; one holding several
-        # different base objects is their common supertype, Form.  `= None`
-        # says nothing -- it is assignable to every object type -- so it is
-        # not counted (soulGemRef ends with exactly that line).
-        # An integer assignment alongside record assignments (TES4's
-        # `rCrosshairsLast = 0` clear idiom) means the variable cannot be
-        # narrowed to the record's class -- Papyrus takes no Int there.  The
-        # old pass got this for free, since the emitted `0` read as a
-        # non-record and broke unanimity.
-        # Actor-only USE is decisive: the variable is called through with a
-        # method only Actor carries, so no other evidence can override it --
-        # `set combatant1 to 0` (TES4's clear idiom) sits in the same script
-        # as `combatant1.SetActorValue`, and reading the 0 as "this is a flag"
-        # left the call undefined.
-        if use.actor_usage:
-            out[low] = 'Actor'
-            continue
-        if use.int_assign:
-            out[low] = use.form_type or _mixed_record_type(
-                use, record_type_of)
-            if not out[low]:
-                del out[low]
-            continue
-        kinds = set()
-        for value in use.assigned:
-            if not isinstance(value, N.Ident):
-                kinds.add('')
-                continue
-            if value.name.lower() != 'none':
-                kinds.add(_assigned_type(value.name, record_type_of))
-        kinds.discard('')
-        if not kinds:
-            if use.form_type:
-                out[low] = use.form_type
-            elif use.actor_usage:
-                out[low] = 'Actor'
-            continue
-        # Being used AS a reference does NOT veto this.  A `ref` holding
-        # EFSH records is called through (`stockFX.Play(...)`), and only the
-        # EffectShader declaration makes that call compile -- the RECORDS it
-        # holds are what decide, not how it is reached.
-        if len(kinds) == 1:
-            only = next(iter(kinds))
-            if only not in ('ObjectReference', 'Form'):
-                out[low] = only
-        elif all(k in _BASE_OBJECT_PAPYRUS for k in kinds):
-            out[low] = 'Form'
-        elif use.form_type:
-            out[low] = use.form_type
+    usage = scan_var_usage(stmts, ref_vars, lookup)
+    out = {low: resolved for low, use in usage.items() if (resolved := _resolve_one_ref(use, record_type_of))}
     return _copied_types(usage, out)
+
+
+def _compared_base_form(use: VarUsage, record_type_of) -> bool:
+    """True when `use` compares against a non-ObjectReference base record."""
+    return any((rtype := _assigned_type(name, record_type_of)) and not _fits_reference(rtype)
+               for name in use.compared)
 
 
 def _assigned_type(name: str, record_type_of) -> str:

@@ -1,0 +1,84 @@
+# Issue #231 (FO3 FOSE/xNVSE/JIP extender + Slice 5 runtime verification):
+# Exercises F3NV.dll (66 natives) and F3NV - Fallout 3 Hotfix (F3NV_Extender.pex + TES4Polyfill.pex) on Fallout 3:
+# - AuxVar / RefMap / string keyword / sv_* natives + save/reload co-save round-trip.
+# - Slice 5 TES4Polyfill helpers: SetWeaponOut (Lucas Simms 003B46), MoveToCell (exact QASmoke coords),
+#   SetLockedOut (MoiraTerminalREF 003DAE lock level 253 / unlock), and IsOwned.
+# - Slice 5 F3NV_Extender natives: GetModIndex, BuildRef, GetMessageFlags, SetMessageFlags, SetMessageDisplayTime,
+#   SetWeaponReach, SetArmorAR, GetObjectEffect, IsPowerArmor, Fmod, and SetOpenKey.
+case fo3_extender_slice5
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+run cqf F3NV_PlayerControls "F3NV_PlayerControls.Enable" 1 1 1 1 1 1 1 1
+wait 2
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run coc QASmoke
+wait 2
+ready 120
+detection off
+# 1. Slice 5 TES4Polyfill.SetWeaponOut on Lucas Simms (003B46).
+run {Fallout3.esm:003B46}.moveto player 0 120 0
+wait 1
+run {Fallout3.esm:003B46}.unequipall
+run {Fallout3.esm:003B46}.removeallitems
+run {Fallout3.esm:003B46}.additem {Fallout3.esm:00434F} 1
+run {Fallout3.esm:003B46}.additem {Fallout3.esm:004241} 20
+run {Fallout3.esm:003B46}.equipitem {Fallout3.esm:00434F}
+wait 1
+run cgf "TES4Polyfill.SetWeaponOut" {Fallout3.esm:003B46} true
+check until 10 {Fallout3.esm:003B46}.IsWeaponOut >= 1 | issue 231 FO3 Slice 5 SetWeaponOut draws Lucas's weapon
+# 2. Slice 5 TES4Polyfill.MoveToCell on Lucas Simms (003B46) in QASmoke.
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" true
+run cgf "TES4Polyfill.MoveToCell" {Fallout3.esm:003B46} None -2500 -2600 8
+wait 1
+unmet expect {Fallout3.esm:003B46}.GetPos y < -9999 | diagnostic: FO3 Slice 5 MoveToCell Lucas Y (expect -2600)
+check expect {Fallout3.esm:003B46}.GetPos y <= -2550 | issue 231 FO3 Slice 5 MoveToCell moved Lucas to Y <= -2550
+check expect {Fallout3.esm:003B46}.GetPos y >= -2650 | issue 231 FO3 Slice 5 MoveToCell moved Lucas to Y >= -2650
+run {Fallout3.esm:003B46}.cf "Actor.SetRestrained" false
+# 3. Slice 5 TES4Polyfill.SetLockedOut on MoiraTerminalREF (003DAE) in Craterside Supply.
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+run cgf "TES4Polyfill.SetLockedOut" {Fallout3.esm:003DAE} true
+wait 1
+check expect {Fallout3.esm:003DAE}.GetLockLevel == 253 | issue 231 FO3 Slice 5 SetLockedOut sets terminal lock level 253
+check expect {Fallout3.esm:003DAE}.GetLocked == 1 | issue 231 FO3 Slice 5 SetLockedOut locks terminal
+run cgf "TES4Polyfill.SetLockedOut" {Fallout3.esm:003DAE} false
+wait 1
+check expect {Fallout3.esm:003DAE}.GetLocked == 0 | issue 231 FO3 Slice 5 SetLockedOut false unlocks terminal
+# 4. Exercise Slices 1-5 F3NV_Extender C++ natives directly on FO3 records.
+run cgf "F3NV_Extender.AuxVarSetFlt" None "fo3_slice5_test" 42.5 0 "Fallout3.esm"
+run cgf "F3NV_Extender.RefMapSetStr" "fo3_slice5_map" "ok" None "Fallout3.esm"
+run cgf "F3NV_Extender.AssignKeyword" {Fallout3.esm:00434F} "fo3_slice5_kw"
+run cgf "F3NV_Extender.StrReplace" "FO3_Test" "Test|Pass" 0 -1 false
+run cgf "F3NV_Extender.PluginVersion" "FOSE"
+run cgf "F3NV_Extender.GetModIndex" "Fallout3.esm"
+run cgf "F3NV_Extender.BuildRef" 0 15
+run cgf "F3NV_Extender.GetMessageFlags" {Fallout3.esm:054E7E}
+run cgf "F3NV_Extender.SetMessageFlags" {Fallout3.esm:054E7E} 1
+run cgf "F3NV_Extender.SetMessageDisplayTime" {Fallout3.esm:054E7E} 4
+run cgf "F3NV_Extender.Fmod" 7.5 2.0
+run cgf "F3NV_Extender.IsPowerArmor" {Fallout3.esm:07836E}
+run cgf "F3NV_Extender.GetObjectEffect" {Fallout3.esm:07836E}
+run cgf "F3NV_Extender.SetWeaponReach" {Fallout3.esm:00434F} 1.5
+run cgf "F3NV_Extender.SetArmorAR" {Fallout3.esm:07836E} 45
+run cgf "F3NV_Extender.SetOpenKey" {Fallout3.esm:003DAE} {Fallout3.esm:087D86}
+run cgf "TES4Polyfill.IsOwned" {Fallout3.esm:003DAE} None
+wait 2
+check errors 5 F3NV_Extender TES4Polyfill | issue 231 FO3 zero extender or polyfill Papyrus errors before save/reload
+# 5. Save/reload round-trip to verify AuxVar/RefMap co-save and OnExtenderGameLoaded on FO3.
+run save f3nvtest_fo3_extender_rt
+wait 5
+load f3nvtest_fo3_extender_rt
+settle 10
+ready 120
+run cgf "F3NV_Extender.AuxVarGetFlt" None "fo3_slice5_test" 0 "Fallout3.esm"
+run cgf "F3NV_Extender.RefMapGetStr" "fo3_slice5_map" None "Fallout3.esm"
+run cgf "F3NV_Extender.HasKeyword" {Fallout3.esm:00434F} "fo3_slice5_kw"
+run cgf "F3NV_Extender.GameLoaded" "fo3_slice5_probe"
+wait 2
+check errors 5 F3NV_Extender TES4Polyfill | issue 231 FO3 zero extender or polyfill Papyrus errors after save/reload
+end

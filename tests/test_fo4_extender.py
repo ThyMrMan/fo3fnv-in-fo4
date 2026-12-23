@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from fo4_import.spike import attach as fo4_attach, globals as fo4_globals, script_runner as fo4_script_runner
-from script_convert import script_runner as sr
+from fo4_import.spike import attach as fo4_attach, globals as fo4_globals, items as fo4_items, script_runner as fo4_script_runner
+from script_convert import pipeline as sc_pipeline, script_runner as sr, udf_fallout4
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.record_names import PLUGINS_ENV
@@ -21,6 +21,8 @@ from script_convert.terminal_fragments import terminal_fragments_psc
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTENDER_CPP = (ROOT / 'tes_runtime/fo4_condition/extender.cpp').read_text(encoding='utf-8')
+EXTENDER_TRAITS_CPP = (ROOT / 'tes_runtime/fo4_condition/extender_traits.cpp').read_text(encoding='utf-8')
+EXTENDER_IO_CPP = (ROOT / 'tes_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
 AUXVAR_CPP = (ROOT / 'tes_runtime/fo4_condition/auxvar.cpp').read_text(encoding='utf-8')
 EXTENDER_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Extender.psc').read_text(encoding='utf-8')
 HARDCORE_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Hardcore.psc').read_text(encoding='utf-8')
@@ -38,6 +40,14 @@ RECORDS = (
     ('00000006', 'MyFaction', 'FACT'),
     ('00000007', 'MyFaction2', 'FACT'),
     ('00000008', 'MyIdle', 'IDLE'),
+    ('0000000A', 'MyMsg', 'MESG'),
+    ('0000000B', 'MyWeap', 'WEAP'),
+    ('0000000C', 'MyArmor', 'ARMO'),
+    ('0000000D', 'MyKey', 'KEYM'),
+    ('0000000E', 'MySpell', 'SPEL'),
+    ('0000000F', 'MyCell', 'CELL'),
+    ('00000010', 'MyEffect', 'MGEF'),
+    ('00000011', 'MyWorld', 'WRLD'),
 )
 
 
@@ -70,21 +80,30 @@ def _block(statements: str, decls: str = '') -> str:
 # ---------------------------------------------------------------------------
 
 def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
-    """extender.cpp and auxvar.cpp are built, wired into plugin.cpp, and register every F3NV_Extender native."""
-    assert ' extender.cpp ' in BUILD_BAT and ' auxvar.cpp ' in BUILD_BAT
-    assert 'RegisterExtender(vm)' in PLUGIN_CPP and 'OnExtenderGameLoaded(' in PLUGIN_CPP
+    """extender.cpp, extender_traits.cpp, extender_io.cpp and auxvar.cpp register every F3NV_Extender native."""
+    for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp '):
+        assert src in BUILD_BAT
+    assert 'RegisterExtender(vm)' in PLUGIN_CPP and 'RegisterExtenderTraits(vm)' in PLUGIN_CPP
+    assert 'RegisterExtenderIO(vm)' in PLUGIN_CPP and 'OnExtenderGameLoaded(' in PLUGIN_CPP
     assert 'RegisterAuxVars(vm)' in PLUGIN_CPP and 'InitAuxVarSerialization(' in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
-    registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT', EXTENDER_CPP + AUXVAR_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 54
+    registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
+                            EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 121
 
 
 def test_polyfill_defines_every_extender_helper():
     """TES4Polyfill and F3NV_Hardcore FO4 scripts define all extender helpers."""
-    for name in ('IsRefInList', 'ListAddForm', 'ListReplaceForm', 'AddItemAlt', 'EquipItemAlt',
-                 'FailQuest', 'SetBit', 'ListToArray', 'ItemRefHealth'):
+    for name in ('IsRefInList', 'ListAddForm', 'ListReplaceForm', 'ListRemoveNthForm', 'ListReplaceNthForm',
+                 'AddItemAlt', 'EquipItemAlt', 'FailQuest', 'SetBit', 'ListToArray', 'StringsToArray',
+                 'ItemRefHealth', 'SetWeaponOut', 'SetLockedOut', 'IsOwned', 'MoveToCell', 'LeveledListAddForm',
+                 'PairsToMap', 'ArrayKeys', 'ArrayPacked', 'ArrayCat', 'ArrayInsert', 'ArrayInsertRange',
+                 'ArrayResize', 'ArrayFirst', 'ArrayLast', 'ArrayStep', 'ArraySort', 'ArrayUnique',
+                 'ArrayRange', 'ArrayInit', 'ArrayCount', 'ArrayEquals', 'ArrayGetNth', 'ArrayDump',
+                 'GetActorsByLevel', 'GetRefs', 'DispatchEvent', 'ActiveMenuMode', 'LoadedTypeForms'):
         assert re.search(rf'Function {name}\(', POLYFILL_FO4)
     assert re.search(r'Function ToggleTracking\(', HARDCORE_PSC)
+    assert re.search(r'Function SetStageThreshold\(', HARDCORE_PSC)
 
 
 # ---------------------------------------------------------------------------
@@ -417,6 +436,190 @@ def test_attach_resolves_master_built_quest_script_properties():
     assert scripts._made('Quest', 'OwnQuest') is None
 
 
+def test_slice5_fo3_and_fnv_commands(fo4_convert):
+    """Slice 5 FOSE/xNVSE/JIP mod index, BuildRef, messages, weapon/armor traits, locks, notes, cells & trace."""
+    got = fo4_convert(_block(
+        'set n to GetModIndex "Fallout3.esm"\n'
+        'set n to GetSelfModIndex\n'
+        'set r to BuildRef n 100\n'
+        'set n to GetMessageFlags MyMsg\n'
+        'SetMessageFlags MyMsg 1\n'
+        'SetMessageDisplayTime MyMsg 4\n'
+        'SetWeaponReach 1.5 MyWeap\n'
+        'SetArmorAR 25 MyArmor\n'
+        'set r to GetObjectEffect MyArmor\n'
+        'SetObjectEffect MyArmor MySpell\n'
+        'if IsPowerArmor MyArmor == 1\n'
+        '  set f to Fmod 5.5 2.0\n'
+        'endif\n'
+        'AddNoteNS MyItem\n'
+        'MyActor.SetWeaponOut 1\n'
+        'SetLockedOut 1 MyActor\n'
+        'MyActor.SetOpenKey MyKey\n'
+        'if MyActor.IsOwned == 1\n'
+        '  MyActor.CastImmediate MySpell PlayerRef\n'
+        '  MyActor.MoveToCell MyCell 1 2 3\n'
+        '  MyActor.RemoveAllPackages\n'
+        'endif\n'
+        'PrintDebug "hi"\n'
+        'DebugPrint "val %g" f',
+        'int n\nfloat f\nref r\n'))
+    for want in (
+        'Form Property r Auto',
+        'n = F3NV_Extender.GetModIndex("Fallout3.esm")',
+        'n = F3NV_Extender.GetModIndex("TestMod.esp")',
+        'r = F3NV_Extender.BuildRef(n, 100)',
+        'n = F3NV_Extender.GetMessageFlags(MyMsg)',
+        'F3NV_Extender.SetMessageFlags(MyMsg, 1)',
+        'F3NV_Extender.SetMessageDisplayTime(MyMsg, 4)',
+        'F3NV_Extender.SetWeaponFloat(MyWeap, 0, 1.5 as Float)',
+        'F3NV_Extender.SetArmorInt(MyArmor, 0, 25 as Int)',
+        'r = F3NV_Extender.GetObjectEffect(MyArmor)',
+        'F3NV_Extender.SetObjectEffect(MyArmor, MySpell)',
+        'If F3NV_Extender.IsPowerArmor(MyArmor)',
+        'f = F3NV_Extender.Fmod(5.5 as Float, 2.0 as Float)',
+        'Game.GetPlayer().AddItem(MyItem, 1, True)',
+        'TES4Polyfill.SetWeaponOut(MyActor, true)',
+        'TES4Polyfill.SetLockedOut(MyActor, true)',
+        'F3NV_Extender.SetOpenKey(MyActor, MyKey)',
+        'If TES4Polyfill.IsOwned(MyActor, None)',
+        'MySpell.Cast(MyActor, Game.GetPlayer())',
+        'TES4Polyfill.MoveToCell(MyActor, MyCell, 1 as Float, 2 as Float, 3 as Float)',
+        'TES4ScriptPackages.Remove(MyActor as Actor)',
+        'Debug.Trace("hi")',
+        'Debug.Trace("val " + (f as String))',
+    ):
+        assert want in got
+
+
+def test_breadth_math_bitwise_char_and_string_commands(fo4_convert):
+    """Math/trig, bitwise, ASCII char tests, NumToHex, ToNumber, sv_Erase/Trim/GetChar/Split/Regex lower cleanly."""
+    got = fo4_convert(_block(
+        'set f to dSin 30 + dCos 60 + ATan2 1 2 + dATan2 1 2 + Log10 100\n'
+        'set n to GetRandomInRange 1 10\n'
+        'set n to LogicalAnd (LeftShift 1 3) (LogicalOr 8 2)\n'
+        'if IsDigit 48 == 1\n'
+        '  let s := AsciiToChar 65\n'
+        '  set n to CharToAscii s\n'
+        '  let s := NumToHex n 4\n'
+        '  set f to ToNumber s 1\n'
+        '  sv_Erase s 1 2\n'
+        '  set n to sv_GetChar s 0\n'
+        '  let s := sv_Trim s\n'
+        '  let arr := sv_Split s ","\n'
+        '  if sv_RegexMatch s "^[0-9]+$" == 1\n'
+        '    let s := sv_RegexReplace s "0" "1"\n'
+        '  endif\n'
+        'endif',
+        'int n\nfloat f\nstring_var s\narray_var arr\n'))
+    for want in (
+        'f = Math.sin(30 as Float) + Math.cos(60 as Float) + F3NV_Extender.MathOp(0, 1 as Float, 2 as Float) + '
+        'F3NV_Extender.MathOp(1, 1 as Float, 2 as Float) + F3NV_Extender.MathOp(8, 100 as Float, 0.0)',
+        'n = Utility.RandomInt(1, 10)',
+        'n = Math.LogicalAnd(Math.LeftShift(1, 3), Math.LogicalOr(8, 2))',
+        'If F3NV_Extender.CharTest(0, 48)',
+        's = F3NV_Extender.AsciiToChar(65)',
+        'n = F3NV_Extender.CharToAscii(s)',
+        's = F3NV_Extender.NumToHex(n, 4)',
+        'f = F3NV_Extender.ToNumber(s, true)',
+        's = F3NV_Extender.StrErase(s, 1 as Int, 2 as Int)',
+        'n = F3NV_Extender.StrGetChar(s, 0 as Int)',
+        's = F3NV_Extender.StrTrim(s)',
+        'arr = TES4Polyfill.StringsToArray(F3NV_Extender.StrSplit(s, ","))',
+        'If (F3NV_Extender.StrRegex(0, s, "^[0-9]+$", "") != "")',
+        's = F3NV_Extender.StrRegex(2, s, "0", "1")',
+    ):
+        assert want in got
+
+
+def test_breadth_weapon_and_armor_traits(fo4_convert):
+    """Indexed Weapon and Armor getters/setters lower cleanly through Get/SetWeapon* and Get/SetArmorInt."""
+    got = fo4_convert(_block(
+        'set f to GetWeaponMinRange MyWeap\n'
+        'SetWeaponMaxRange 2500 MyWeap\n'
+        'set n to GetWeaponClipRounds MyWeap\n'
+        'SetWeaponClipRounds 30 MyWeap\n'
+        'set r to GetWeaponAmmo MyWeap\n'
+        'SetWeaponAmmo MyItem MyWeap\n'
+        'set n to GetArmorDT MyArmor\n'
+        'SetArmorDT 18 MyArmor\n'
+        'set n to GetEquipmentBipedMask MyArmor\n'
+        'SetEquipmentBipedMask 4 MyArmor\n'
+        'set n to GetArmorClass MyArmor\n'
+        'SetHealth 200 MyArmor',
+        'int n\nfloat f\nref r\n'))
+    for want in (
+        'Form Property r Auto',
+        'f = F3NV_Extender.GetWeaponFloat(MyWeap, 1)',
+        'F3NV_Extender.SetWeaponFloat(MyWeap, 2, 2500 as Float)',
+        'n = F3NV_Extender.GetWeaponFloat(MyWeap, 10) as Int',
+        'F3NV_Extender.SetWeaponFloat(MyWeap, 10, 30 as Float)',
+        'r = F3NV_Extender.GetWeaponForm(MyWeap, 0)',
+        'F3NV_Extender.SetWeaponForm(MyWeap, 0, MyItem)',
+        'n = F3NV_Extender.GetArmorInt(MyArmor, 0)',
+        'F3NV_Extender.SetArmorInt(MyArmor, 0, 18 as Int)',
+        'n = F3NV_Extender.GetArmorInt(MyArmor, 1)',
+        'F3NV_Extender.SetArmorInt(MyArmor, 1, 4 as Int)',
+        'n = F3NV_Extender.GetArmorInt(MyArmor, 2)',
+        'F3NV_Extender.SetArmorInt(MyArmor, 3, 200 as Int)',
+    ):
+        assert want in got
+
+
+def test_breadth_formlist_leveledlist_and_form_flags(fo4_convert):
+    """FormList, LeveledList and Form/Flag utilities lower cleanly on Fallout 4."""
+    got = fo4_convert(_block(
+        'set n to ListGetFormIndex MyList MyItem\n'
+        'set r to ListRemoveNthForm MyList 0\n'
+        'ListReplaceNthForm MyList 0 MyItem\n'
+        'ListClear MyList\n'
+        'LeveledListAddForm MyList MyItem 1 2\n'
+        'set n to GetNumLevItems MyList\n'
+        'set r to GetNthLevItem MyList 0\n'
+        'SetNthLevItem MyList 0 MyItem\n'
+        'set n to GetNthLevItemLevel MyList 0\n'
+        'SetNthLevItemCount MyList 0 3\n'
+        'LListRemoveNthForm MyList 0\n'
+        'set n to GetLevItemIndexByForm MyList MyItem\n'
+        'set n to GetChanceNone MyList\n'
+        'SetChanceNone MyList 25\n'
+        'LeveledListClear MyList\n'
+        'let s := GetFormIDString MyItem\n'
+        'set r to StringToRef s\n'
+        'set n to GetSourceModIndex MyItem\n'
+        'if GetFormFlag MyItem 1024 == 1\n'
+        '  SetFormFlag MyItem 1024 0\n'
+        'endif\n'
+        'set n to MyActor.GetFlagsLow\n'
+        'set r to MyActor.GetBaseForm',
+        'int n\nref r\nstring_var s\n'))
+    for want in (
+        'n = MyList.Find(MyItem)',
+        'r = TES4Polyfill.ListRemoveNthForm(MyList, 0)',
+        'TES4Polyfill.ListReplaceNthForm(MyList, 0, MyItem)',
+        'MyList.Revert()',
+        'TES4Polyfill.LeveledListAddForm(MyList, MyItem, 1, 2)',
+        'n = F3NV_Extender.LeveledListCount(MyList)',
+        'r = F3NV_Extender.LeveledListGetNthForm(MyList, 0)',
+        'F3NV_Extender.LeveledListSetNthForm(MyList, 0, MyItem)',
+        'n = F3NV_Extender.LeveledListNthInt(MyList, 0, 0, false, 0)',
+        'F3NV_Extender.LeveledListNthInt(MyList, 0, 1, true, 3)',
+        'F3NV_Extender.LeveledListRemoveNth(MyList, 0)',
+        'n = F3NV_Extender.LeveledListFind(MyList, MyItem, -1)',
+        'n = F3NV_Extender.LeveledListTrait(MyList, 0, false, 0)',
+        'F3NV_Extender.LeveledListTrait(MyList, 0, true, 25)',
+        'F3NV_Extender.LeveledListClear(MyList)',
+        's = F3NV_Extender.FormIDString(MyItem)',
+        'r = F3NV_Extender.StringToForm(s)',
+        'n = F3NV_Extender.SourceModIndex(MyItem)',
+        'If (F3NV_Extender.FormFlags(MyItem, 6, 1024 as Int) != 0)',
+        'F3NV_Extender.FormFlags(MyItem, 8, 1024 as Int)',
+        'n = F3NV_Extender.FormFlags(MyActor, 0, 0)',
+        'r = MyActor.GetBaseObject()',
+    ):
+        assert want in got
+
+
 def test_auxvar_and_refmap_commands(fo4_convert):
     """AuxVar* and RefMap* emit F3NV_Extender calls with subject, index defaults, plugin and casts."""
     got = fo4_convert(_block(
@@ -506,7 +709,7 @@ def test_batch2_utility_form_list_and_remove_event_handler(fo4_convert):
         'n = Math.RightShift(Math.LogicalAnd(n, Math.LeftShift(1, 2)), 2)',
         'MyList.RemoveAddedForm(MyItem)',
         'w = MyActor.GetWorldSpace()',
-        'If (MyActor is ObjectReference)',
+        'If (MyActor != None && MyActor is ObjectReference)',
         's = Game.GetGameSettingString("sTest")',
         'f = Game.GetGameSettingFloat("fJumpHeightMin")',
         'n = Game.GetGameSettingInt("iCrimeGold") as Int',
@@ -578,3 +781,363 @@ def test_script_runner_ingested_misc_and_sibling_filtering(tmp_path, monkeypatch
     assert sr.attach(str(exp), ctx)
     sctx = ctx['scpt_work'][-1]['SCTX']
     assert 'call GoodiesOnLoadUDF' in sctx and 'ExtraGoodiesMenuUDF' not in sctx
+
+
+def test_slice4_ini_sections_dirs_json_arrays_and_cell_scans(fo4_convert):
+    """INI sections, directory scans, ReadFromJSON, extended ar_* and GetRefs/GetActorsByProcessingLevel lower."""
+    got = fo4_convert(_block(
+        'if HasINISetting "General:iFlag" "Mod.ini" == 1\n'
+        '  let aSec := GetINISection "General" "Mod.ini"\n'
+        '  let aNames := GetINISectionNames "Mod.ini"\n'
+        '  RemoveINIKey "General:iOld" "Mod.ini"\n'
+        '  RemoveINISection "Old" "Mod.ini"\n'
+        '  CloseFileSO "Mod.ini"\n'
+        'endif\n'
+        'let aFiles := GetFilesInFolder "Config" "*.ini"\n'
+        'let aDirs := GetFoldersInFolder "Meshes"\n'
+        'let sVal := ReadFromJSON "Data\\test.json" "/1/folder" 0\n'
+        'set fVal to ReadFromJSON "Data\\test.json" "/count" 1\n'
+        'let aKeys := ar_Keys aSec\n'
+        'ar_Cat aFiles aDirs\n'
+        'ar_Insert aFiles 0 "x"\n'
+        'ar_InsertRange aFiles 1 aDirs\n'
+        'ar_Resize aFiles 5\n'
+        'set n to ar_First aFiles\n'
+        'set n to ar_Last aFiles\n'
+        'set n to ar_Next aFiles 0\n'
+        'set n to ar_Prev aFiles 1\n'
+        'let aSorted := ar_SortAlpha aFiles 1\n'
+        'let aUniq := ar_Unique aFiles\n'
+        'let aRng := ar_Range 1 5 2\n'
+        'let aInit := ar_Init 3 0\n'
+        'set n to ar_Count "x" aFiles\n'
+        'if ar_Exists aFiles == 1\n'
+        '  let aPack := ar_Packed aSec\n'
+        '  if ar_DeepEquals aFiles aUniq == 1\n'
+        '    ar_Dump aFiles\n'
+        '  endif\n'
+        'endif\n'
+        'let aActors := GetActorsByProcessingLevel 0\n'
+        'let aRefs := GetRefs 42 1\n'
+        'let aCellRefs := GetRefsInCell MyCell 200',
+        'int n\nfloat fVal\nstring_var sVal\narray_var aSec\narray_var aNames\narray_var aFiles\n'
+        'array_var aDirs\narray_var aKeys\narray_var aSorted\narray_var aUniq\narray_var aRng\n'
+        'array_var aInit\narray_var aPack\narray_var aActors\narray_var aRefs\narray_var aCellRefs\n'))
+    for want in (
+        'If F3NV_Extender.HasINISetting("General:iFlag", "Mod.ini", "TestMod.esp")',
+        'aSec = TES4Polyfill.PairsToMap(F3NV_Extender.GetINISectionKeys("General", "Mod.ini", "TestMod.esp"), '
+        'F3NV_Extender.GetINISectionVals("General", "Mod.ini", "TestMod.esp"), false)',
+        'aNames = TES4Polyfill.StringsToArray(F3NV_Extender.GetINISectionNames("Mod.ini", "TestMod.esp"))',
+        'F3NV_Extender.RemoveINIKey("General:iOld", "Mod.ini", "TestMod.esp")',
+        'F3NV_Extender.RemoveINISection("Old", "Mod.ini", "TestMod.esp")',
+        'aFiles = TES4Polyfill.StringsToArray(F3NV_Extender.ListDirectory("Config", "*.ini", false))',
+        'aDirs = TES4Polyfill.StringsToArray(F3NV_Extender.ListDirectory("Meshes", "*", true))',
+        'sVal = F3NV_Extender.ReadJSONString("Data\\\\test.json", "/1/folder", "")',
+        'fVal = F3NV_Extender.ReadJSONFloat("Data\\\\test.json", "/count", 0.0)',
+        'aKeys = TES4Polyfill.ArrayKeys(aSec)',
+        'TES4Polyfill.ArrayCat(aFiles, aDirs)',
+        'TES4Polyfill.ArrayInsert(aFiles, 0, "x")',
+        'TES4Polyfill.ArrayInsertRange(aFiles, 1, aDirs)',
+        'TES4Polyfill.ArrayResize(aFiles, 5, None)',
+        'aSorted = TES4Polyfill.ArraySort(aFiles, true, true)',
+        'aUniq = TES4Polyfill.ArrayUnique(aFiles)',
+        'aRng = TES4Polyfill.ArrayRange(1, 5, 2)',
+        'aInit = TES4Polyfill.ArrayInit(3, 0)',
+        'n = TES4Polyfill.ArrayCount("x", aFiles)',
+        'aPack = TES4Polyfill.ArrayPacked(aSec)',
+        'TES4Polyfill.ArrayDump(aFiles)',
+        'aActors = TES4Polyfill.GetActorsByLevel(0)',
+        'aRefs = TES4Polyfill.GetRefs(42, 1, None)',
+        'aCellRefs = TES4Polyfill.GetRefs(200, 0, MyCell)',
+    ):
+        assert want in got
+
+
+def test_slice5_jip_events_and_custom_event_bus(fo4_convert):
+    """JIP aid/hit/cripple/fast-travel events, CallAfter UDFs and custom DispatchEvent/SetEventHandler lower."""
+    got = fo4_convert(_block(
+        'SetOnUseAidItemEventHandler (begin Function {ref rAid}\n  set n to 1\nend) 1 MyList\n'
+        'SetOnHitEventHandler MyUDF 1 PlayerRef\n'
+        'SetOnCrippledLimbEventHandler MyUDF 1 MyActor\n'
+        'SetOnFastTravelEventHandler MyUDF 1\n'
+        'CallAfter 1.5 MyUDF\n'
+        'SetEventHandler "MCMExtUpdate" MyUDF\n'
+        'SetEventHandler "CustomEv" (begin Function {int iVal}\n  set n to iVal\nend)\n'
+        'RemoveEventHandler "MCMExtUpdate" MyUDF\n'
+        'DispatchEvent "MCMExtUpdate"\n'
+        'DispatchEventAlt "CustomEv" 42',
+        'int n\n'))
+    for want in (
+        'RegisterForRemoteEvent(Game.GetPlayer(), "OnItemEquipped")',
+        'If akBaseObject is Potion && MyList.HasForm(akBaseObject)',
+        'RegisterForHitEvent(Game.GetPlayer())',
+        'RegisterForHitEvent(akTarget)',
+        'RegisterForRemoteEvent(MyActor as Actor, "OnCripple")',
+        'Event Actor.OnCripple(Actor akSender, ActorValue akActorValue, Bool abCrippled)',
+        'RegisterForPlayerTeleport()',
+        'Event OnPlayerTeleport()',
+        'CallFunctionNoWait("TES4Delayed_MyUDF_1_5000", new Var[0])',
+        'Function TES4Delayed_MyUDF_1_5000()',
+        'F3NV_Extender.RegisterCustomEvent("MCMExtUpdate", Self, "TES4_TestScript", "TES4Event_mcmextupdate_MyUDF")',
+        'F3NV_Extender.UnregisterCustomEvent("MCMExtUpdate", Self, "TES4_TestScript", "TES4Event_mcmextupdate_MyUDF")',
+        'Function TES4Event_mcmextupdate_MyUDF(Var akArgs)',
+        'Function TES4Event_customev_TES4Lambda2(Var akArgs)',
+        'TES4Polyfill.DispatchEvent("MCMExtUpdate", None)',
+        'TES4Polyfill.DispatchEvent("CustomEv", CRUI_Array.List(1, 42, None, None, None, None, None, None, None, '
+        'None, None, None, None, None, None, None, None, None, None, None, None))',
+    ):
+        assert want in got
+
+
+def test_slice5_udf_hosted_events_and_attach_quest(monkeypatch, tmp_path):
+    """Global UDFs host events/timers via TES4Host_<edid>, and ObjectScripts creates a deterministic host QUST."""
+    monkeypatch.setenv(TARGET_ENV, FALLOUT4)
+    monkeypatch.setenv(PLUGINS_ENV, 'FalloutNV.esm|TestMod.esp')
+    xref = CrossRefGraph()
+    for fid, edid, sig in RECORDS:
+        xref.edid_to_formid[edid.lower()], xref.formid_to_edid[fid], xref.record_type[fid] = fid, edid, sig
+    src = (
+        'scn MyLoadUDF\nint iFlag\nbegin Function {}\n'
+        '  SetEventHandler "OnLoad" (begin Function {ref rRef}\n    set iFlag to 1\n  end) "first"::MyActor\n'
+        '  SetEventHandler "MCMExtUpdate" MyUDF\n'
+        '  CallAfterSeconds 2.0 (begin Function {}\n    set iFlag to 2\n  end)\n'
+        'end\n'
+    )
+    psc = ScriptConverter(xref).convert_standalone('MyLoadUDF', src, 'Quest', 'MyLoadUDF')
+    lines = [ln.strip() for ln in psc.splitlines()]
+    assert any(ln.startswith('Function TES4Call(') and 'TES4_MyLoadUDF TES4Host_MyLoadUDF' in ln
+               and ln.endswith(') Global') for ln in lines)
+    assert 'TES4Host_MyLoadUDF.RegisterForRemoteEvent(MyActor, "OnLoad")' in lines
+    assert 'TES4Host_MyLoadUDF.CallFunctionNoWait("TES4Lambda2", new Var[0])' in lines
+    assert 'F3NV_Extender.RegisterCustomEvent("MCMExtUpdate", TES4Host_MyLoadUDF, "TES4_MyLoadUDF", ' \
+           '"TES4Event_mcmextupdate_MyUDF")' in lines
+    assert 'Event ObjectReference.OnLoad(ObjectReference akSender)' in lines
+    assert not any('Property TES4Host_MyLoadUDF' in ln for ln in lines)
+
+    (tmp_path / 'FALLOUTNV_MyLoadUDF.psc').write_text(
+        'ScriptName FALLOUTNV_MyLoadUDF extends Quest\nInt Property iFlag Auto Conditional\n', encoding='utf-8')
+    written = []
+    scripts = fo4_attach.ObjectScripts.__new__(fo4_attach.ObjectScripts)
+    scripts.dir, scripts.used, scripts.udf_hosts = tmp_path, [], {}
+    scripts.messages, scripts.forms, scripts.helper_index = {}, {}, 0
+    scripts.named, scripts.talks, scripts.unique_actors = fo4_attach.NameMap(), {}, {}
+    scripts.quest_ids, scripts.base_names, scripts.explosion_names = {}, {}, {}
+    scripts.builder = SimpleNamespace(
+        in_masters=None, counts=collections.Counter(),
+        items=SimpleNamespace(by_name=lambda _n: None),
+        writer=SimpleNamespace(
+            masters=[], derive_formid=lambda site, key: 0x01000888,
+            add_record=lambda sig, blob: written.append((sig, blob)),
+        ),
+        plugin_file='TestMod.esp',
+    )
+    fid = scripts._made('FALLOUTNV_MyLoadUDF', 'TES4Host_MyLoadUDF')
+    assert fid == 0x01000888 and len(written) == 1 and written[0][0] == 'QUST'
+    assert scripts.used == ['FALLOUTNV_MyLoadUDF']
+    assert scripts._made('FALLOUTNV_MyLoadUDF', 'TES4Host_MyLoadUDF') == 0x01000888 and len(written) == 1
+
+
+def test_event_udf_arity_reconciliation_and_custom_event_unpack(monkeypatch, tmp_path):
+    """finish_udf_calls reconciles remote/custom event UDF arity before appending lifted form parameters."""
+    monkeypatch.setenv(TARGET_ENV, FALLOUT4)
+    monkeypatch.setenv(PLUGINS_ENV, 'FalloutNV.esm|TestMod.esp')
+    xref = CrossRefGraph()
+    for fid, edid, sig in (*RECORDS, ('00000020', 'LoadHandlerUDF', 'SCPT'),
+                           ('00000021', 'McmHandlerUDF', 'SCPT'), ('00000022', 'MainLoadUDF', 'SCPT')):
+        xref.edid_to_formid[edid.lower()], xref.formid_to_edid[fid], xref.record_type[fid] = fid, edid, sig
+
+    sources = {
+        'LoadHandlerUDF': 'scn LoadHandlerUDF\nref rA\nref rB\nbegin Function {rA, rB}\n  MyActor.Enable\nend\n',
+        'McmHandlerUDF': 'scn McmHandlerUDF\narray_var aMods\nbegin Function {aMods}\n  MyActor.Enable\nend\n',
+        'MainLoadUDF': (
+            'scn MainLoadUDF\nbegin Function {}\n'
+            '  SetEventHandler "OnLoad" LoadHandlerUDF "first"::MyActor\n'
+            '  SetEventHandler "MCMExtUpdate" McmHandlerUDF\n'
+            'end\n'
+        ),
+    }
+    stats = {'udf_sigs': {}, 'udf_forms': {}, 'udf_callers': {}}
+    for edid, src in sources.items():
+        conv = ScriptConverter(xref)
+        psc = conv.convert_standalone(edid, src, 'Quest', edid)
+        sname = f'TES4_{edid}'
+        (tmp_path / f'{sname}.psc').write_text(psc, encoding='utf-8')
+        if conv.sc.udf_signature is not None:
+            stats['udf_sigs'][sname.lower()] = conv.sc.udf_signature
+        if conv.sc.udf_forms is not None:
+            stats['udf_forms'][sname.lower()] = conv.sc.udf_forms
+        if conv.sc.udf_calls:
+            types = {k.lower(): v for k, v in conv.get_property_refs().items()}
+            types.update(conv.sc.var_types)
+            types.update(udf_fallout4.called_scripts(conv.sc.udf_calls))
+            stats['udf_callers'][sname] = (conv.sc.udf_calls, types)
+
+    sc_pipeline.finish_udf_calls(str(tmp_path), stats)
+    main_lines = [ln.strip() for ln in (tmp_path / 'TES4_MainLoadUDF.psc').read_text(encoding='utf-8').splitlines()]
+    assert 'TES4_LoadHandlerUDF.TES4Call(None, akSender, None, MyActor)' in main_lines
+    assert 'TES4_McmHandlerUDF.TES4Call(None, Utility.VarToVarArray(akArgs), MyActor)' in main_lines
+    caller_text = 'Function TES4Call(ObjectReference akCallingRef, Form Stimpak) Global\nEndFunction\n'
+    assert udf_fallout4.passed(caller_text, [('Stimpak', 'Potion')]) == ['Stimpak as Potion']
+
+
+def test_extender_compound_casts_and_mixed_base_ref_typing(fo4_convert):
+    """Compound expressions wrap before `as Int`; mixed/compared base-form `ref` locals widen to Form."""
+    got = fo4_convert(_block(
+        'SetArmorAR (GetArmorDT MyArmor * 1.5 / 1.25) MyArmor\n'
+        'set rEffect to GetNthEffectBase MyItem 0\n'
+        'if rEffect == MyEffect\n'
+        '  set rWorld to rWorld.GPW\n'
+        'else\n'
+        '  set rWorld to Player.GPW\n'
+        'endif\n'
+        'if rWorld == MyWorld\n'
+        '  set n to 1\n'
+        'endif',
+        'int n\nref rEffect\nref rWorld\n'))
+    assert 'F3NV_Extender.SetArmorInt(MyArmor, 0, (F3NV_Extender.GetArmorInt(MyArmor, 0) * 1.5 / 1.25) as Int)' in got
+    assert 'Form Property rEffect Auto' in got
+    assert 'Form Property rWorld Auto' in got
+    assert 'rWorld = (rWorld as ObjectReference).GetWorldSpace()' in got
+
+
+def test_three_mods_completion_commands_and_events(fo4_convert):
+    """GMST, BaseKarma, Hardcore thresholds, Perks, Factions, Effects, GLTA/ar_ForEach and events lower cleanly."""
+    got = fo4_convert(_block(
+        'SetNumericGameSetting fAVDCarryWeightsBase 150\n'
+        'SetBaseKarma 500 MyActor\n'
+        'SetBaseKarma -500 MyActor\n'
+        'SetHardcoreStageThreshold Water1 200\n'
+        'set n to GetPerkFlag MyItem 0\n'
+        'SetPerkFlag MyItem 1 0\n'
+        'set n to GetPerkLevel MyItem\n'
+        'SetPerkLevel MyItem 12\n'
+        'set n to GetFactionFlags MyFaction\n'
+        'SetFactionFlags MyFaction 2\n'
+        'set n to GetNumEffects MyItem\n'
+        'set r to GetNthEffectBase MyItem 0\n'
+        'RemoveNthEffect MyItem 0\n'
+        'AddNewEffect MyItem MyEffect 0 1\n'
+        'if GetActiveMenuMode == 0\n'
+        '  player.SendStealingAlarm MyItem\n'
+        'endif\n'
+        'let aL := GLTA 52\n'
+        'ar_ForEach (GLTA 86) MyUDF\n'
+        'ar_ForEach (GetListForms MyList) MyUDF\n'
+        'CallWhen MyUDF ({}=> n > 0)\n'
+        'SetEventHandlerAlt "ShowOff:OnAdd" MyUDF 1::(Ar_List MyItem, MyWeap) 2::PlayerRef\n'
+        'SetEventHandler "ShowOff:OnAdd" MyUDF "first"::MyArmor\n'
+        'SetEventHandler "OnCellEnter" MyUDF "first"::MyCell\n'
+        'SetEventHandler "OnCellExit" MyUDF "first"::MyList\n'
+        'SetJohnnyOnCompleteQuestEventHandler 1 MyUDF 0 MyQuest\n'
+        'SetJohnnyOnCompleteQuestEventHandler 1 MyUDF 0 MyList',
+        'int n\nref r\narray_var aL\n'))
+    for want in (
+        'F3NV_Extender.SetNumericGameSetting("fAVDCarryWeightsBase", 150 as Float)',
+        'F3NV_Extender.SetBaseKarma(MyActor, 500 as Int)',
+        'F3NV_Extender.SetBaseKarma(MyActor, -500 as Int)',
+        'TES4Hardcore.SetStageThreshold("Water1", 200 as Float)',
+        'n = F3NV_Extender.GetPerkTrait(MyItem, 0 as Int)',
+        'F3NV_Extender.SetPerkTrait(MyItem, 1 as Int, 0 as Int)',
+        'n = F3NV_Extender.GetPerkTrait(MyItem, 3)',
+        'F3NV_Extender.SetPerkTrait(MyItem, 3, 12 as Int)',
+        'n = F3NV_Extender.GetFactionFlags(MyFaction)',
+        'F3NV_Extender.SetFactionFlags(MyFaction, 2 as Int)',
+        'n = F3NV_Extender.GetNumEffects(MyItem)',
+        'r = F3NV_Extender.GetNthEffectBase(MyItem, 0 as Int)',
+        'F3NV_Extender.RemoveNthEffect(MyItem, 0 as Int)',
+        'F3NV_Extender.AddNewEffect(MyItem, MyEffect, 0 as Int, 1 as Float)',
+        'If TES4Polyfill.ActiveMenuMode() == 0',
+        'Game.GetPlayer().SendStealAlarm(Game.GetPlayer())',
+        'aL = TES4Polyfill.LoadedTypeForms(52)',
+        'Int TES4_FETot1 = F3NV_Extender.GetLoadedTypeCount(86 as Int)',
+        'Var[] TES4_FEArr2 = TES4Polyfill.ListToArray(MyList)',
+        'CallFunctionNoWait("TES4When_MyUDF", new Var[0])',
+        'Function TES4When_MyUDF()',
+        'If (akBaseItem == MyItem || akBaseItem == MyWeap) && akSender == Game.GetPlayer()',
+        'If akBaseItem == MyArmor && akSender == Game.GetPlayer()',
+        'RegisterForRemoteEvent(Game.GetPlayer(), "OnLocationChange")',
+        'Event Actor.OnLocationChange(Actor akSender, Location akOldLoc, Location akNewLoc)',
+        'RegisterForRemoteEvent(MyQuest, "OnQuestShutdown")',
+        'Event Quest.OnQuestShutdown(Quest akSender)',
+    ):
+        assert want in got
+
+
+def test_laptop_verify_unbox_perk_cast_inline_assign_and_filter_order(fo4_convert):
+    """Array unbox/index widens to Form, $form calls GetName, inline assigns hoist, and filter precedes register."""
+    got = fo4_convert(_block(
+        'rForm = *aIter\n'
+        'sv_Replace " (GRA)|" (sText = $rForm) 0 99 0 1\n'
+        'SetName $sText rForm\n'
+        'if eval (iSize = Ar_Size aPerks) > 0\n'
+        '  while (iSize -= 1) > -1\n'
+        '    rPerk = aPerks[iSize]\n'
+        '    if eval GetPerkFlag rPerk 2\n'
+        '      continue\n'
+        '    endif\n'
+        '    player.RemovePerk rPerk\n'
+        '  loop\n'
+        'endif\n'
+        'SetQuestDelay MyQuest 5\n'
+        'rItemRef = GetAddedItemRefSO\n'
+        'if IsReference rItemRef\n'
+        '  set iSize to 7 * (iSize == 0) + (2 * player.IsInInterior)\n'
+        'endif\n'
+        'SetEventHandler "ShowOff:OnAdd" MyUDF "first"::MyWeap',
+        'array_var aIter\narray_var aPerks\nref rForm\nref rPerk\nref rItemRef\nstring_var sText\nint iSize\n'))
+    for want in (
+        'Form Property rForm Auto',
+        'Form Property rPerk Auto',
+        'rForm = (CRUI_Array.Unbox(aIter) as Form)',
+        'sText = rForm.GetName()',
+        'sText = F3NV_Extender.StrReplace(sText, " (GRA)|", 0 as Int, 99 as Int, false)',
+        'rForm.SetName(sText)',
+        'iSize = CRUI_Array.Size(aPerks)',
+        'If iSize > 0',
+        'While iSize > -1',
+        'rPerk = (CRUI_Array.Get(aPerks, iSize) as Form)',
+        'Game.GetPlayer().RemovePerk(rPerk as Perk)',
+        'If MyQuest',
+        'MyQuest.StartTimer(5)',
+        'rItemRef = None  ;NE: GetAddedItemRefSO - no Papyrus equivalent (read as None)',
+        'If (rItemRef != None && rItemRef is ObjectReference)',
+        'iSize = 7 * ((iSize == 0) as Int) + 2 * (Game.GetPlayer().GetParentCell().IsInterior() as Int)',
+    ):
+        assert want in got
+    while_at, end_at = got.index('While iSize > -1'), got.index('EndWhile')
+    assert got[while_at - 2] == 'iSize = iSize - 1' and got[end_at - 1] == 'iSize = iSize - 1'
+    filt_at = got.index('AddInventoryEventFilter(MyWeap)')
+    reg_at = got.index('RegisterForRemoteEvent(Game.GetPlayer(), "OnItemAdded")')
+    assert filt_at < reg_at
+
+
+def test_laptop_verify_ismodloaded_gmst_alias_and_master_flst(tmp_path, monkeypatch):
+    """FO4 TES4Polyfill bounds GetModIndex < 255, QUST-attached UDFs keep properties/TES4Start, and Items checks masters."""
+    monkeypatch.setenv(TARGET_ENV, FALLOUT4)
+    sc_pipeline.deploy_static_scripts('', str(tmp_path))
+    polyfill = (tmp_path / 'TES4Polyfill.psc').read_text(encoding='utf-8')
+    assert 'Game.IsPluginInstalled(asPlugin) || (idx >= 0 && idx < 255)' in polyfill
+    assert 'If item' in polyfill
+    assert 'fAVDCarryWeightsBase' in EXTENDER_IO_CPP and 'fAVDCarryWeightBase' in EXTENDER_IO_CPP
+
+    xref = CrossRefGraph()
+    xref.edid_to_formid['myquestudf'] = '0600321F'
+    xref.formid_to_edid['0600321F'] = 'MyQuestUDF'
+    xref.record_type['0600321F'] = 'SCPT'
+    xref.record_type['0600321E'] = 'QUST'
+    xref.record_scri['0600321E'] = '0600321F'
+    psc = ScriptConverter(xref).convert_standalone(
+        'MyQuestUDF', 'scn MyQuestUDF\nshort ReadyFlag\nbegin function {}\n  set ReadyFlag to 1\nend\n',
+        'Quest', 'MyQuestUDF')
+    assert 'Int Property ReadyFlag Auto Conditional' in psc
+    assert 'Function TES4Start(TES4_MyQuestUDF akQuest) Global' in psc
+    assert 'Function TES4Call(ObjectReference akCallingRef)\n' in psc
+
+    builder = SimpleNamespace(
+        in_masters={0x001214AA},
+        ids=SimpleNamespace(is_own=lambda fid: (fid >> 24) == 6, held=lambda fid: fid),
+        fnv_types={0x001214AA: 'QUST'},
+    )
+    items = fo4_items.Items(builder, {}, {})
+    assert items._built(0x001214AA) == 0x001214AA
+    assert items._built(0x00999999) is None
