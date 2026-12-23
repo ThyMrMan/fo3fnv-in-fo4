@@ -26,8 +26,8 @@ from PIL import Image
 
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
 from asset_convert.texture import spec_mask
-from fo4_import.nif import fnv_file, surface_gaps
-from fo4_import.nif.blocks import NONE, SHADER_GLOW
+from fo4_import.nif import fnv_file, reflection, surface_gaps
+from fo4_import.nif.blocks import NONE, SHADER_ENVMAP, SHADER_GLOW
 from fo4_import.nif.file import NifFile
 from fo4_import.nif.fnv_reader import Records
 
@@ -45,7 +45,7 @@ from fo4_import.nif.collision import collision_nodes, half_turned, moves, node_t
 from fo4_import.pipeline.export_index import export_file
 
 PREFIX = 'fnv'
-#: Normal maps whose spec-mask verdict one process keeps (_spec_masked).
+#: Textures whose spec-mask verdict one process keeps (_alpha_of).
 KEPT_NORMAL_MAPS = 4096
 #: BSVertexDesc of a vanilla static shape (ClutterGen, SetDressing): half positions, UV, normal, tangent.
 DESC_PLAIN = 0x1B00000430205
@@ -57,6 +57,8 @@ NODE_FLAGS, SHADER_FLAGS = 0xE, (0x80400201, 0x11)
 TEXTURE_SLOTS, SLOT_SPECULAR = 10, 7
 #: A glow-mapped lighting shader's flags2 bit (its type blocks.SHADER_GLOW), as vanilla cagebulb01.nif (flags2 0x41).
 GLOW_MAP_FLAG = 0x40
+#: What a specular map made from an environment mask adds to the mask's name (mask_map_path).
+MASK_SUFFIX = '_env'
 #: The glow map's slot in an FNV texture set and in FO4's.
 GLOW_SLOT = 2
 IDENTITY = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
@@ -174,8 +176,8 @@ MATERIAL = {
 class Converted:
     """One converted mesh: the NIF, {material path: BGSM dict}, the FNV textures it needs.
 
-    `spec_maps` is {FO4 specular map path: (FNV normal map path, glossiness)},
-    the maps to build from FNV's normal-map alpha; `effects` is {path: BGEM dict}; `animatable`: the FNV mesh
+    `spec_maps` is {FO4 specular map path: (FNV texture path, glossiness)},
+    the maps to build from it (spec_channel); `effects` is {path: BGEM dict}; `animatable`: the FNV mesh
     has an animation it can keep (kept unless converted not `animated`).
     """
     nif: NifFile
@@ -294,8 +296,23 @@ def gloss_tag(glossiness: float) -> str:
 def spec_map_path(fnv_normal: str, glossiness: float = GLOSSINESS) -> str:
     """FO4 specular map of an FNV normal map: x_n.dds as x_s.dds, x_s_g<gloss_tag>.dds"""
     path = fo4_texture(fnv_normal).rsplit('.', 1)[0]
+    return _spec_name(path[:-2] if path.endswith('_n') else path, glossiness)
+
+
+def mask_map_path(fnv_mask: str, glossiness: float) -> str:
+    """FO4 specular map of an FNV environment mask: x.dds as x_env_s[_g<tag>].dds"""
+    return _spec_name(fo4_texture(fnv_mask).rsplit('.', 1)[0] + MASK_SUFFIX, glossiness)
+
+
+def _spec_name(stem: str, glossiness: float) -> str:
+    """The specular map name of `stem` at `glossiness`."""
     tag = gloss_tag(glossiness)
-    return (path[:-2] if path.endswith('_n') else path) + '_s' + (f'_g{tag}' if tag else '') + '.dds'
+    return stem + '_s' + (f'_g{tag}' if tag else '') + '.dds'
+
+
+def spec_channel(spec_path: str) -> int:
+    """The source channel `spec_path` holds: a mask's red, a normal map's alpha."""
+    return 0 if spec_path.rsplit('.', 1)[0].rpartition('_s')[0].endswith(MASK_SUFFIX) else 3
 
 
 def spec_glossiness(spec_path: str) -> float:
@@ -306,10 +323,17 @@ def spec_glossiness(spec_path: str) -> float:
 
 
 @functools.lru_cache(maxsize=KEPT_NORMAL_MAPS)
-def _spec_masked(source: str, size: int, mtime: int) -> bool:
-    """Whether normal map `source` is square with a spec mask in its alpha."""
+def _alpha_of(source: str, size: int, mtime: int) -> tuple:
+    """(spec_mask's verdict on DDS `source`'s alpha, whether it is square)."""
     data = Path(source).read_bytes()
-    return spec_mask.has_mask(data) and _square(data)
+    return spec_mask.classify_bytes(data), _square(data)
+
+
+def _alpha(texture_root, fnv_texture: str) -> tuple:
+    """_alpha_of FNV texture `fnv_texture`; ('', False) without the file."""
+    source = export_file(texture_root, texture_source(fnv_texture).replace('\\', '/')) if texture_root and fnv_texture else None
+    stat = source.stat() if source and source.exists() else None
+    return _alpha_of(str(source), stat.st_size, stat.st_mtime_ns) if stat else ('', False)
 
 
 def _specular(mat: dict, fnv_normal: str, props: dict, texture_root) -> 'tuple | None':
@@ -318,9 +342,7 @@ def _specular(mat: dict, fnv_normal: str, props: dict, texture_root) -> 'tuple |
     Specular is off when the alpha carries no mask (spec_mask's rule, which
     ignores the mesh's material colour) or the map is not square.
     """
-    source = export_file(texture_root, texture_source(fnv_normal).replace('\\', '/')) if texture_root and fnv_normal else None
-    stat = source.stat() if source and source.exists() else None
-    if stat is None or not _spec_masked(str(source), stat.st_size, stat.st_mtime_ns):
+    if _alpha(texture_root, fnv_normal) != ('mask', True):
         mat['specular'] = False
         return None
     material = props.get('NiMaterialProperty')
@@ -330,15 +352,45 @@ def _specular(mat: dict, fnv_normal: str, props: dict, texture_root) -> 'tuple |
     return path, (fnv_normal, glossiness)
 
 
+def _reflection(mat: dict, spec: 'tuple | None', fnv: list, props: dict, texture_root) -> 'tuple | None':
+    """Turn on `mat`'s environment map where FNV's shader does, its specular map holding FNV's mask (its own
+    texture, else the normal map's alpha, even when it has none; off without either file); the shape's specular map
+    as _specular gives it.
+    See: docs/fork/fo4_pipeline.md#reflections
+    """
+    shader = props.get('BSShaderPPLightingProperty')
+    if not (texture_root and shader and shader.shader_flags.sf_environment_mapping
+            and len(fnv) > reflection.MASK_SLOT and fnv[reflection.ENV_SLOT]):
+        return spec
+    material = props.get('NiMaterialProperty')
+    glossiness = max(material.glossiness if material else 0.0, GLOSSINESS)
+    smooth, mask, normal = smoothness(glossiness), fnv[reflection.MASK_SLOT], fnv[1]
+    masked, alpha = _alpha(texture_root, mask)[0], _alpha(texture_root, normal)[0]
+    if not masked and not alpha:
+        return spec
+    if masked:
+        spec = mask_map_path(mask, glossiness), (mask, glossiness)
+    elif alpha != 'no_alpha':
+        spec = spec_map_path(normal, glossiness), (normal, glossiness)
+    else:
+        spec = None
+        mat.update(specular_mult=specular_scale(smooth), smoothness=smooth)
+    mat['textures'].update(envmap=reflection.cubemap(fnv[reflection.ENV_SLOT]),
+                           smooth_spec=spec[0].replace('\\', '/') if spec else '')
+    mat.update(specular=True, env_mapping=True, env_mask_scale=reflection.strength(
+        float(shader.environment_map_scale), specular_scale(smooth), smooth))
+    return spec
+
+
 def specular_scale(smooth: float) -> float:
     """FO4 specular per unit of FNV's, at equal energy: 2 pi / (n + 2)."""
     return min(1.0, math.pi * (1.0 - smooth) ** 4)
 
 
-def spec_image(normal_dds: bytes, smooth: float) -> np.ndarray:
-    """The RGB image of an FO4 specular map: R the normal map's alpha scaled by specular_scale(), G the
-    smoothness."""
-    alpha = np.asarray(Image.open(io.BytesIO(normal_dds)).convert('RGBA'))[:, :, 3]
+def spec_image(source_dds: bytes, smooth: float, channel: int = 3) -> np.ndarray:
+    """The RGB image of an FO4 specular map: R the source's `channel` (a normal map's alpha; spec_channel) scaled
+    by specular_scale(), G the smoothness."""
+    alpha = np.asarray(Image.open(io.BytesIO(source_dds)).convert('RGBA'))[:, :, channel]
     out = np.zeros(alpha.shape + (3,), np.uint8)
     out[:, :, 0] = np.round(alpha * specular_scale(smooth)).astype(np.uint8)
     out[:, :, 1] = int(round(smooth * 255))
@@ -583,6 +635,7 @@ def lit_material(fnv: list, props: dict, alpha, two_sided: bool, decal: bool, te
     mat['textures']['diffuse'] = fo4_texture(fnv[0]).replace('\\', '/')
     mat['textures']['normal'] = fo4_texture(fnv[1] if len(fnv) > 1 else '').replace('\\', '/')
     spec = _specular(mat, fnv[1] if len(fnv) > 1 else '', props, texture_root)
+    spec = _reflection(mat, spec, fnv, props, texture_root)
     part = _lit_alpha(alpha, decal)
     cut = bool(part and part[0] & ALPHA_TEST_BIT)
     suffix = ('_2s' if two_sided else '') + ('_grass' if grass else '') + ('' if cut else _glow(mat, fnv, props))
@@ -614,13 +667,16 @@ def drawable(fnv: list, texture_root) -> list:
 def lit_tags(mat: dict) -> str:
     """BGSM `mat`'s path tags for what its plain name leaves out: a normal map other than the diffuse's `_n`
     (_beside; `_n<hash>`), a glow map other than the bake of its `_g` (`_l<hash>`), the specular map's glossiness
-    tag (`_g<tag>`), a decal (`_decal`). Specular itself follows the normal map."""
+    tag (`_g<tag>`), a decal (`_decal`), a reflection (`_e<hash>` of its cubemap, scale and specular). Specular
+    itself follows the normal map otherwise."""
     tex = mat['textures']
     stem = _named_diffuse(mat).rsplit('.', 1)[0]
     glow = f'{stem}_{_beside(stem.rsplit("/", 1)[-1], "_g")}.dds' if mat['glowmap'] else ''
     gloss = gloss_tag(spec_glossiness(tex['smooth_spec'])) if tex['smooth_spec'] else ''
+    shine = (tex['envmap'], tex['smooth_spec'], *(float(np.float32(mat[k])) for k in ('env_mask_scale', 'specular_mult')))
     return (_hashed('n', tex['normal'], _beside(stem, '_n.dds')) + _hashed('l', tex['glow'], glow)
-            + (f'_g{gloss}' if gloss else '') + ('_decal' if mat['decal'] else ''))
+            + (f'_g{gloss}' if gloss else '') + ('_decal' if mat['decal'] else '')
+            + (_hashed('e', repr(shine), '') if mat['env_mapping'] else ''))
 
 
 def retextured(path: str, old: dict, new: dict) -> str:
@@ -931,7 +987,8 @@ def _unlit_shader(nif: NifFile, mat: ShapeMaterial, has_colors: bool) -> dict:
 
 
 def _lit_blocks(nif: NifFile, mat: ShapeMaterial, index: int) -> list:
-    """A lit shape's shader and texture set blocks; a glow-mapped one is a glow shader, as vanilla's.
+    """A lit shape's shader and texture set blocks; a glow-mapped one is a glow shader, else an environment-mapped
+    one that kind, as vanilla's.
 
     See: docs/fork/fo4_pipeline.md#glow
     """
@@ -941,6 +998,10 @@ def _lit_blocks(nif: NifFile, mat: ShapeMaterial, index: int) -> list:
     slots[0] = slots[0] or WHITE
     if mat.spec:
         slots[SLOT_SPECULAR] = f'textures\\{mat.spec[0]}'
+    if mat.data.get('env_mapping'):
+        shader.update(shader_type=SHADER_ENVMAP, flags1=shader['flags1'] | reflection.ENV_FLAG,
+                      envmap=(mat.data['env_mask_scale'], 0, 0))
+        slots[reflection.ENV_SLOT] = f'textures\\{mat.data["textures"]["envmap"]}'.replace('/', '\\')
     if mat.data.get('glowmap'):
         shader.update(shader_type=SHADER_GLOW, flags2=shader['flags2'] | GLOW_MAP_FLAG)
     if mat.glow:
@@ -1030,6 +1091,7 @@ def convert(path: str, texture_root=None, pose: dict = None, animated: bool = Tr
     every node (a creature skeleton)."""
     data = fnv_file.read(path)
     latch_source(data)
+    reflection.without_distant(data, path)
     root = data.roots[0]
     posed(root, pose or {})
     nif = NifFile()
