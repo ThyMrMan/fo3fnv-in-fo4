@@ -6,21 +6,22 @@ what is next. Dates, counts and history are in the
 
 ## <a id="fo4-state"></a><a id="alpha"></a>Where it stands
 
-**Release:** [f3nv-0.28](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.28),
-an alpha (prerelease, 2026-12-09). It is 0.27, which brought the original
-games' rules for crime, karma, leveling, healing, prices, vendors and quests,
-with a crash at the end of conversations fixed. A fresh download converts
-either game, faces included; a new release unzips beside the old one and
-reuses its work folder ([work folder](fo4_gui.md#work-folder)). What each
-release changed is in the [changelog](../../CHANGELOG.md).
+**Release:** [f3nv-0.29](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases/tag/f3nv-0.29),
+an alpha (prerelease, 2026-12-23). It adds built-in FOSE / xNVSE / JIP LN
+script extender support for converted mods, unified load-order distant land
+and object LOD (`F3NV - LOD` with Vanilla/High/Ultra presets), our own
+recipe crafting menu, own-rig creature dismemberment, radio range fade,
+light-based stealth, and a broad set of Fallout 3 and New Vegas rule and
+stability fixes verified in automated test runs. A fresh download converts
+either game, faces and LOD included; a new release unzips beside the old one
+and reuses its work folder ([work folder](fo4_gui.md#work-folder)). What
+each release changed is in the [changelog](../../CHANGELOG.md).
 
-**Since 0.28, not released yet** (branch `fo4-testing`): our own recipe menu
-for crafting, dismemberment for creatures on their own rigs, radio that fades
-at the edge of its range, and light counting when you sneak. Fixed: the
-crashes and freezes the test runs found (our menus opening, loads,
-teleports), chem addiction, people with nowhere to go, add-ons running each
-other's scripts, and quests that lost their scripts in some new Fallout 3
-games.
+**In progress on separate branches** (not in 0.29): New Vegas's companion
+wheel ([#213](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/213)),
+melee/unarmed special moves ([#109](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/109)),
+and renaming the remaining Skyrim/Oblivion folder and file names
+([#100](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/100)).
 
 - **New Vegas** is playable from Doc Mitchell's house onward, with its four
   story DLC, five add-on packs and about 20 mods. Nearly every system is
@@ -62,13 +63,13 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Feature | State | What's left | Doc |
 |---|---|---|---|
 | Landscape | Works | A few soft land seams; no longer needs the Black Landscape Fix mod ([played without it](fo4_spikes.md#empty-land-layers)) | [exterior](fo4_spikes.md#spike-4-exterior) |
-| Distant terrain | Partial | Seams between tiles (fix built, not played) | [terrain LOD](fo4_pipeline.md#terrain-lod) |
-| Distant objects | Partial | Distant trees and the DLC and mod worlds' objects not played | [object LOD](fo4_pipeline.md#object-lod-masters) |
+| Distant terrain | Partial | Unified load-order bake (`F3NV - LOD`, Vanilla/High/Ultra presets) builds terrain from `LAND` including partial-LAND DLC worlds; visual checks underway [#111](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/111) | [terrain LOD](fo4_pipeline.md#terrain-lod) |
+| Distant objects | Partial | Baked into `F3NV - LOD` with billboard trees, DLC/mod worlds and dynamic `ToggleRefID` support; not played by hand [#111](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/111) | [object LOD](fo4_pipeline.md#object-lod-masters) |
 | Pip-Boy world map | Partial | Marker positions fixed, not played | [world map](fo4_pipeline.md#world-map) |
 | Worldspaces and exteriors | Partial | Traps, smoke and burning-car damage not played | [whole map](fo4_pipeline.md#whole-map) |
 | Interiors | Works | | [interiors](fo4_pipeline.md#interiors) |
 | Room culling | Partial | 29 interiors draw everything at once | [rooms](fo4_pipeline.md#rooms) |
-| Water | Partial | Each lake's own water built, not played; rads were too low in the test runs, fix built, not played [#36](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/36); FNV's water colors not converted | [water](fo4_pipeline.md#cell-water) |
+| Water | Partial | Shallow-water rads and resistance pass in test runs; each lake's own water built, not played; FNV's water colors not converted | [water](fo4_pipeline.md#cell-water) |
 | Navmesh | Partial | Cover data built, not played; NPCs sometimes catch on steps; walks get stuck in Vault 101 [#77](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/77) | [navmesh](fo4_pipeline.md#exterior-navmesh) |
 | Weathers | Partial | Clouds are Fallout 4's, recolored; not seen in game: the amber tint, FNV's weather classes, rain [#62](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/62) and the Moon [#63](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/63) ([weather data](fo4_pipeline.md#weather-data)) | [weathers](fo4_pipeline.md#weathers) |
 | Grass | Built, not played | | [grass](fo4_look.md#grass) |
@@ -111,7 +112,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Own-rig creatures (geckos, nightstalkers, mantises, cazadors) | Works | | [own rig](fo4_own_rig.md#mantis) |
 | Own-rig creatures, the rest | Built, not played | | [remaining](fo4_own_rig.md#remaining) |
 | Liberty Prime | Built, not played | Fallout 3's clips on Fallout 4's Prime (its markers and scripted idles); no camera shakes | [idles](fo4_pipeline.md#creature-idles) |
-| Own-rig reactions | Built, not played | Crippled reactions, backward walks and staggers (9 of 13 rigs); lost limbs and explosions [#14](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/14) | [hit reactions](fo4_own_rig.md#hit-reactions) |
+| Own-rig reactions | Partial | Dismemberment and explosions pass in test runs; crippled reactions, backward walks and staggers (9 of 13 rigs) built, not played | [hit reactions](fo4_own_rig.md#hit-reactions) |
 | Stand-in creatures (deathclaws, dogs, robots...) | Partial | Fallout 4-only moves switched off and the stand-in's own combat style, not played | [race abilities](fo4_creature_audit.md#race-abilities) |
 | Spawns | Built, not played | | [void](fo4_creature_audit.md#void) |
 | Corpse poses | Partial | Robots (no ragdoll in FO4's robot skeleton) and corpses whose bones don't map ragdoll | [poses](fo4_spikes.md#creature-poses) |
@@ -145,9 +146,9 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Script converter | Partial | 510 calls do nothing; most have no Fallout 4 counterpart ([decision table](fo4_plan_script_functions.md#decision-table)) | [scripts](fo4_spikes.md#spike-3-gate) |
 | Unconverted functions | Partial | Package timers, music cues, container resets and aimed UseWeapon shots built, not played; `EnterTrigger` on a variable and `GetFurnitureMarkerID` need research | [decision table](fo4_plan_script_functions.md#decision-table) |
 | Condition reads, triggers, region tests | Built, not played | | [reads](script_markers.md#native-read-follow-ups) |
-| Companions | Partial | No companion wheel [#213](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/213), Aggressive setting or stimpak use [#52](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/52); hiding with a sneaking player passes in test runs, the Charisma bonus not checked [#72](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/72); hiring and gear return untested | [drift](fo4_drift.md#candidates) |
+| Companions | Partial | Kill XP sharing, sneaking visibility, Aggressive setting and `SetPlayerTeammate` favors-off pass in test runs; companion wheel in progress [#213](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/213); hiring and gear return untested | [drift](fo4_drift.md#candidates) |
 | Terminals, message boxes | Works | | [terminals](fo4_pipeline.md#terminals) |
-| Locks and hacking | Built, not played | | [locks](fo4_pipeline.md#lock-script) |
+| Locks and hacking | Passes in test runs | FO3/FNV pin/pickpocket/hacking formulas pass in test runs; not played by hand | [locks](fo4_pipeline.md#lock-script) |
 
 ### Radio
 
@@ -165,7 +166,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Level-ups (our own menu, options in MCM) | Passes in test runs | Opening, cap and XP pass; the menu itself not used by hand; a crash as it opened is fixed, not proved [#81](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/81) | [our menu](fo4_level_up_plan.md#menu) |
 | Perks | Partial | Educated, Contract Killer and Lawbringer pass in test runs; some still do nothing [#40](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/40); attack speed, Run 'n Gun, Long Haul, Miss Fortune and three unarmed moves built, not played; equip speed, aiming speed and Scribe Counter left ([closing plan](fo4_plan_closing_drift.md#g9)) | [census](fo4_perks.md#census) |
 | Traits | Partial | Effects not played | [drift](fo4_drift.md#recorded) |
-| Companion perks, skill books, Intense Training | Partial | A book's points pass in test runs; its message, count and refusal in combat not built [#44](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/44); the rest not played | [books](fo4_pipeline.md#skill-books) |
+| Companion perks, skill books, Intense Training | Partial | Skill books (points, message, count and refusal in combat) pass in test runs; the rest not played | [books](fo4_pipeline.md#skill-books) |
 | Skill magazines | Works | | [consumables](fo4_pipeline.md#consumable-effects) |
 | Karma | Partial | Theft karma passes in test runs; picking a dropped item back up in an owned cell [#9](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/9) | [standings](fo4_pipeline.md#standings) |
 | Disposition and crime counts | Partial | Assault, murder and forgiveness after three days pass in test runs; minor crimes and far-off allies not checked [#7](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/7) | [disposition](fo4_pipeline.md#disposition), [crimes](fo4_pipeline.md#crime-counts) |
@@ -225,7 +226,7 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
 |---|---|---|---|
 | Story DLC | Built, not played | | [DLC](fo4_plugin_layout.md#dlc-build) |
 | Gun Runners' Arsenal and courier packs | Built, not played | | [packs](fo4_plugin_layout.md#courier-packs) |
-| New Vegas mods (about 20) | Partial | Played only in Doc Mitchell's house | [mod builds](fo4_mod_builds.md) |
+| New Vegas mods (extender-backed and vanilla) | Partial | Built-in FOSE/xNVSE/JIP LN runtime verified in test runs on *The Living Desert*, *Essential DLC Enhancements*, *Goodies* (318/318), *YUPDate* (118/118) and *Agua Fria* (40/40) [#231](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/231); not played long-term by hand | [mod builds](fo4_mod_builds.md) |
 | Fallout 3 opening | Passes in test runs | All 40 cases, over two runs; walks in the vault still get stuck at times [#77](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/77); not played by hand since | [FO3](fo4_fo3_plan.md) |
 | Fallout 3 world and DLC | Partial | Automated runs only, with many failed checks ([results](fo4_test_round_plan.md#round-1-results)); nothing by hand past the vault door | [FO3](fo4_fo3_plan.md#next) |
 | Fallout 3's child player | Built, not played | The child race (built 2026-11-16) played without its height; the height fix not played | [child player](fo4_fo3_child_player.md#child-race) |
@@ -252,12 +253,9 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
   still showing (seen on the test laptop, 0.23; cause not known)
   ([quiet load](fo4_story_tests.md#quiet-load)).
 - Some conversations open with no choices; seen in Fallout 3 ([#75](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/75)).
-- People talk too much in fights and in towns ([#71](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/71)).
-- In 0.28 and older, fixed since: the game can crash when the level-up
-  menu opens ([#81](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/81)), and crash or freeze after traveling near a few
-  all-water parts of the map ([#66](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/66)).
+- People talk too much in fights and in towns ([#71](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/71), hit-bark shared cooldown now in 0.29).
 
-**Fixed in the build, not yet confirmed in game:**
+**Fixed in the build, not yet confirmed by hand:**
 - Add-on boxes during character creation
   ([opening hold](fo4_pipeline.md#opening-hold)).
 - Holes and dark blocks in distant land

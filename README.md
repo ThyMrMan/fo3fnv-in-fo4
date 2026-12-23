@@ -35,7 +35,8 @@ Hardcore mode.
 | New Vegas: `DeadMoney.esm`, `HonestHearts.esm`, `OldWorldBlues.esm`, `LonesomeRoad.esm`, `GunRunnersArsenal.esm`, and the packs `CaravanPack.esm`, `ClassicPack.esm`, `MercenaryPack.esm`, `TribalPack.esm` | The DLC and add-on packs you own |
 | Fallout 3: `Anchorage.esm`, `ThePitt.esm`, `BrokenSteel.esm`, `PointLookout.esm`, `Zeta.esm` | The DLC you own |
 | `FalloutNV - Classic Look.esl` | Optional, New Vegas only: its flatter lighting and color ([below](#classic-look)) |
-| `F3NV.dll` | The project's F4SE plugin: the rules of the old games that Fallout 4 can't do by itself (Damage Threshold, item condition, the Pip-Boy's SKILLS, REPUTATION, KARMA and CHALLENGES tabs, Hardcore's ammo weight and HUD, the dialogue menu) |
+| `F3NV - LOD.esp` | Unified distant land, trees and objects built across your base game, DLC and mods (**Vanilla**, **High** or **Ultra** quality) |
+| `F3NV.dll` | The project's F4SE plugin: the rules of the old games that Fallout 4 can't do by itself (Damage Threshold, item condition, the Pip-Boy's SKILLS, REPUTATION, KARMA and CHALLENGES tabs, Hardcore's ammo weight and HUD, the dialogue menu, plus built-in FOSE / xNVSE / JIP LN script extender support for converted mods) |
 
 **In the game:**
 - **The world:** the land, buildings and interiors, distant land and
@@ -56,10 +57,13 @@ Hardcore mode.
 - **Also:** the radio stations, terminals, crafting in our own recipe menu,
   the original prices and vendors, and lockpicking and hacking by skill. New Vegas adds its casino games, Caravan and its intro movie.
 
-**Mods:** about 20 New Vegas mods convert on top of the game, for example
-YUP, NVMIM, Willow, JSawyer Ultimate, the New Vegas Bounties series, Russell,
-The Living Desert and Better Brotherhood. Fallout 3 mods go through the
-same steps, but none has been tested yet.
+**Mods:** New Vegas mods convert on top of the game, with built-in FOSE,
+xNVSE and JIP LN script extender support (`F3NV.dll`, JIP ScriptRunner
+bootstrappers, UDF event hosts and `Config\*.ini` staging). Tested mods
+include YUP, YUPDate, The Living Desert, Essential DLC Enhancements,
+Goodies, Agua Fria, Better Brotherhood, NVMIM, Willow, JSawyer Ultimate, the
+New Vegas Bounties series and Russell. Fallout 3 mods go through the same
+steps, with initial extender smoke tests passing in automated runs.
 
 Known problems are listed in the
 [roadmap](docs/fork/ROADMAP.md#known-bugs); where play
@@ -204,7 +208,11 @@ own mod folder.
   game the mod was made for under **1. Game** first.
 
 After each one, click **Set up in MO2** again. The DLC and mods load after
-the game's plugin.
+the game's plugin. Once your base game, DLC and mods are built, run the
+app's **LOD** stage (choosing **Vanilla**, **High** or **Ultra** quality) to
+bake distant terrain, trees and objects for your whole load order into
+`F3NV - LOD`, then click **Set up in MO2** so `F3NV - LOD.esp` sits at the
+bottom.
 
 ## <a id="fallout-3"></a>Fallout 3
 

@@ -5,6 +5,87 @@ alpha. Download the zip named `fo3fnv-in-fo4-<release>.zip` from the
 [Releases page](https://github.com/ThyMrMan/fo3fnv-in-fo4/releases), not
 "Source code".
 
+## f3nv-0.29 (2026-12-23)
+
+Built-in FOSE, xNVSE and JIP LN script extender support for converted mods, a
+unified distant-land and distant-object LOD builder across your whole load
+order, our own recipe crafting menu, and a large round of Fallout 3 and New
+Vegas rule, radio, stability and combat fixes verified across automated test
+runs. **Automated runs checked the changes below; most have not been played
+by hand yet.**
+
+**After upgrading:** your existing game exports carry over (no re-export
+needed). Rebuild Fallout 3 or New Vegas, then its DLC and any converted
+mods (the app asks for a full conversion after a new release), install the
+new `F3NV.dll`, and run the app's new **LOD** stage to build `F3NV - LOD`
+for your load order. Saves keep working.
+
+### Built-in script extender support for mods (FOSE / xNVSE / JIP LN)
+- **Self-contained extender runtime in `F3NV.dll`:** adds 120+ FOSE, xNVSE
+  and JIP LN native functions (runtime form/GMST/weapon/armor/perk/faction
+  APIs, string helpers, `AuxVar`/`RefMap` co-save serialization, and
+  `Config\*.ini` readers), with no separate extender install needed.
+- **Mod script conversion and bootstrapping:** converts JIP ScriptRunner
+  bootstrappers (`NVSE\Plugins\Scripts\{gr,ln}_*.txt`), UDF event-host
+  quests (`TES4Host_*`), inline lambdas, and mod `Config\*.ini` staging.
+  Verified end-to-end in test runs with *The Living Desert*, *Essential DLC
+  Enhancements*, *Goodies*, *YUPDate* and *Agua Fria* (plus Fallout 3
+  extender checks).
+- **Mod build fixes:** master-entry FormLists, masterless plugins (such as
+  *The Mod Configuration Menu*), empty texture archives, and master/cyclic
+  walk packages now convert cleanly.
+
+### Distant land and objects (`F3NV - LOD`)
+- **One load-order LOD bake (`F3NV - LOD.esp`):** the conversion app's new
+  **LOD** stage builds distant terrain, billboard trees and distant objects
+  across the base game, DLC and mods into a single mod folder, with
+  **Vanilla**, **High** and **Ultra** quality presets. Future LOD changes
+  only re-run the LOD stage without rebuilding plugins.
+- **Terrain and DLC texture fixes:** distant land bakes directly from
+  landscape data (including partial-LAND DLC worlds), all-water tiles keep
+  land under the water (fixing crashes/freezes near water borders), dynamic
+  `ToggleRefID` LOD toggling works in `F3NV.dll`, and missing DLC landscape
+  textures (`Honest Hearts`, `Dead Money`, `Old World Blues`, `Broken
+  Steel`) and `_d.dds` normal maps now resolve.
+
+### Gameplay rules, crafting and combat
+- **Crafting menu:** our own recipe menu handles cooking and crafting,
+  checked in test runs for listing, crafting and closing.
+- **Creature dismemberment and combat:** own-rig creatures lose limbs and
+  explode by New Vegas's data; mine disarming pays XP; targetable V.A.T.S.
+  objects, poison curves, weapon mod fixes, explosion knockdown, shared
+  hit-bark cooldowns, deep-water holstering and NPC drowning, compass enemy
+  range, and no-knockdown / unconscious-actor hooks are wired in `F3NV.dll`.
+- **Stealth, locks, crime and companions:** light level and sneak skill feed
+  detection; lockpicking, hacking and pickpocketing use FO3/FNV formulas;
+  minor-crime weapons and non-player assaults no longer trigger false crime
+  hostility; companion kill XP sharing, sneaking visibility, Aggressive
+  behavior, and `SetPlayerTeammate` favors-off are in place.
+- **Items, vendors and survival:** skill books show their message and count
+  and refuse in combat; chem doses stack and chem addiction works in both
+  games; shallow water irradiates by FO3/FNV's rules and resistance cuts
+  rads; currency/chips are exempt from Barter scaling; vendors restock on
+  their weekday schedule; occupied-bed sleeper selection and wait/travel
+  offscreen schedule catch-up are hooked; and our item condition steps back
+  when *Equipment Condition Classic* is loaded.
+
+### Radio, dialogue, quests and stability
+- **Radio:** stations fade at the edge of their range, every station
+  reference acts as a transmitter, DLC overrides and receivers stay wired
+  across saves, and frequencies stay unique across a game's plugins.
+- **Dialogue and quests:** `Tab` no longer opens the Pip-Boy during a talk;
+  scripted topics and second-load topic lookups stay intact; self-cast area
+  spells convert as cloaks; NPCs whose routine has no valid target fall
+  back instead of stalling; and `FalloutHelpers.ini` turns off background
+  VMAD loading so new Fallout 3 games do not lose quest scripts.
+- **Stability:** fixed crashes and freezes when opening custom menus
+  (UI-thread movie calls, hiding the perk list during loads, Pip-Boy stats
+  null guard) and near all-water map tiles.
+- **App and repository:** removed the inherited Skyrim/Morrowind converter
+  pipeline (`convert.py`, archived at tag `skyrim-pipeline-last`), wired
+  unified LOD baking into the app and build chain, and taught `build_plan`
+  to keep built DLC in step when a master rebuilds.
+
 ## f3nv-0.28 (2026-12-09)
 
 **Fixes a crash in 0.27; everything else is 0.27's.** The game crashed when
