@@ -174,5 +174,5 @@ def quest_fragment_psc(rec: dict, edid: str, xref: CrossRefGraph,
                             if q == edid.lower() for g in gs})
     lines = ([f'ScriptName {script_name} extends Quest Hidden', '']
              + _declarations(conv, quest_globals, chargen_latch)
-             + body + conv.get_cell_family_helpers())
+             + body + conv.get_fragment_helpers())
     return script_name, '\n'.join(lines)

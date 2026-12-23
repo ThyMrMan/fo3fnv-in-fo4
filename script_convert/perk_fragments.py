@@ -57,4 +57,4 @@ def perk_fragments_psc(rec: dict, xref) -> str:
                    'EndFunction', '']
     head = [f'ScriptName {perk_script_name(rec["FormID"])} extends Perk Hidden', '']
     props = property_declarations(dict(conv.sc.property_refs), set())
-    return '\n'.join(head + props + [''] + bodies + conv.get_cell_family_helpers())
+    return '\n'.join(head + props + [''] + bodies + conv.get_fragment_helpers())

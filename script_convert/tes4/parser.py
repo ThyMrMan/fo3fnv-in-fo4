@@ -116,22 +116,25 @@ _FIXED_ARITY = {
     'getstage': 1, 'getdisposition': 1, 'getheadingangle': 1,
 }
 
-#: Commands whose first argument may be a tight negative number (coordinates, or a signed amount).
+#: Commands whose first argument may be a tight negative number inside an expression too.
 _NEGATIVE_FIRST_ARG = frozenset({
     'positionworld', 'positioncell', 'emcsetmusictype', 'setbasekarma',
     'rewardkarma', 'modpcfame', 'modpcinfamy', 'islimbgone', 'modweaponhealthperc', 'agerace', 'showbartermenu',
+    'setposex', 'lock',
 })
 
 
 class Parser:
-    def __init__(self, tokens: list[Token], else_takes_condition: bool = True):
-        """`else_takes_condition`: `else <cond>` is an elseif (TES4), else the text is dropped (FO3/FNV)."""
+    def __init__(self, tokens: list[Token], else_takes_condition: bool = True, first_lambda: int = 1):
+        """`else_takes_condition`: `else <cond>` is an elseif (TES4), else the text is dropped (FO3/FNV);
+        `first_lambda` numbers the first lambda."""
         self.toks = tokens
         self.i = 0
         self.saw_leading_comma = False
         self.else_takes_condition = else_takes_condition
         self.declared = set()
         self.lambdas: list[Block] = []
+        self.first_lambda = first_lambda
 
     # -- token helpers -----------------------------------------------------
 
@@ -327,8 +330,8 @@ class Parser:
             block.body = self._parse_body(_BLOCK_TERMINATORS)
             self.accept_ident('end')
         self.accept_op(')')
+        block.name = f'{LAMBDA_PREFIX}{self.first_lambda + len(self.lambdas)}'
         self.lambdas.append(block)
-        block.name = f'{LAMBDA_PREFIX}{len(self.lambdas)}'
         return Raw(block.name, line=line)
 
     def _pair(self, start: int, line: int) -> Expr:
@@ -338,47 +341,21 @@ class Parser:
         self._parse_operand()
         return Raw(''.join(t.text for t in self.toks[start:self.i]), line=line)
 
-    def _parse_call_args(self, name: str = '', *,
-                         arithmetic: bool = False) -> tuple[Expr, ...]:
-        """Arguments to a command, up to an operator or end of line.
+    def _parse_call_args(self, name: str = '', *, arithmetic: bool = False,
+                         statement: bool = False) -> tuple[Expr, ...]:
+        """Arguments to a command, one operand each, up to an operator or the end of the line.
 
-        TES4 separates them with whitespace, commas, or a mix:
-        `SayTo BaurusRef, CharGenMain 1` is three arguments.
-
-        Each argument is a single OPERAND, never a nested command call: in
-        `player.additem Gold001 100`, `Gold001` and `100` are two arguments,
-        not `Gold001(100)`.  Parsing an argument as a full expression produced
-        exactly that nesting -- the tokens were all present, so a
-        content-preservation check could not see it, only a structural test.
-
-        Stopping at a binary operator is what lets a call be an operand:
-        `getstage ND10 >= 20` ends the argument run at `>=` so the comparison
-        binds outside the call.
-
-        `arithmetic=True` selects the OBSE `Call <Script> ...` grammar, where
-        an operator instead JOINS its operands into one argument: Nehrim writes
-        `Call GlobalScriptExpGained 30 * ( x - y ), 1, 1, -1`, which is four
-        arguments, the first spelled with spaces around the operator.  `-` and
-        `+` stay separators even there, because a sign introducing the next
-        argument (`Call Foo 1 -1`) is far more common than a spaced-out
-        subtraction, and the comma form covers subtraction unambiguously.
+        `arithmetic` is the OBSE `Call` grammar, where an operator joins its operands into one argument. A
+        `statement` command has no result to operate on, so a tight sign after it opens its first argument.
+        A leading comma is reported in `saw_leading_comma`.
+        See: docs/commentary/script_convert.md#call-arguments
         """
         args: list[Expr] = []
         after_comma = False
         limit = _FIXED_ARITY.get(name.lower())
-        # OBSE `Call <Script> <args>` passes EXPRESSIONS, so an operator
-        # between two operands binds them into one argument rather than
-        # ending the run: `Call ExpGained 30 * (getPCMiscStat 8 - l)` passes
-        # one product, not the literal 30.
-        if name.lower() == 'call':
-            arithmetic = True
-        # Reported to the caller through the parser, since this returns only
-        # the argument tuple.  A LEADING comma is meaningful: for a
-        # zero-argument command the token after it is the receiver.
+        arithmetic = arithmetic or name.lower() == 'call'
         self.saw_leading_comma = self.cur.is_op(',')
         while True:
-            # A command with a KNOWN arity stops absorbing once it is full.
-            full = limit is not None and len(args) >= limit
             tok = self.cur
             if tok.kind in (T.NEWLINE, T.EOF, T.COMMENT):
                 break
@@ -386,40 +363,25 @@ class Parser:
                 self.advance()
                 after_comma = True
                 continue
-            # `(` opens a parenthesised operand and `$` an OBSE string
-            # cast; both START an argument rather than ending the run.
             if tok.kind is T.OP and tok.text not in ('(', '$'):
-                # A sign continues the ARGUMENT LIST once the list has started
-                # -- `Player.SetFactionRank SEHeretic -1` passes -1 (the
-                # current converter emits `SetFactionRank(SEHeretic, -1)`), and
-                # `rotate z, -30` does the same after a comma.
-                #
-                # Before any argument exists, a sign is a BINARY operator on
-                # the command's result, so the run ends and the operator binds
-                # outside the call: `GetItemCount Gold001 >= 100`, and
-                # `x + 1` where x is a plain variable.
-                sign_ok = '-' if arithmetic else ('-', '+')
-                # TIGHT against its operand (`-1`), never spaced (`- 10000`):
-                # with no call parentheses, whitespace is the only thing
-                # telling a negative ARGUMENT from a subtraction on the RESULT.
-                # Getting it wrong silently drops an operand -- `GetPos Y -
-                # 10000` became `GetPositionY()` with the subtraction gone.
-                nxt = self.toks[min(self.i + 1, len(self.toks) - 1)]
-                tight = (not full
-                         and nxt.col == tok.col + len(tok.text)
-                         and self._starts_operand(nxt))
-                starts = args or name.lower() in _NEGATIVE_FIRST_ARG
-                if not ((after_comma or (starts and tight))
-                        and tok.text in sign_ok):
+                room = limit is None or len(args) < limit
+                starts = args or statement or name.lower() in _NEGATIVE_FIRST_ARG
+                if not (tok.text in ('-' if arithmetic else ('-', '+'))
+                        and (after_comma or (starts and room and self._tight_sign()))):
                     break
             before = self.i
             args.append(self._parse_operand(arithmetic=arithmetic))
             if self.cur.is_op(':') and self.toks[self.i + 1].is_op(':'):
                 args[-1] = self._pair(before, tok.line)
             after_comma = False
-            if self.i == before:  # no progress: bail rather than spin
+            if self.i == before:
                 break
         return tuple(args)
+
+    def _tight_sign(self) -> bool:
+        """Whether the sign at the cursor touches its operand (`-1`, never `- 1`)."""
+        tok, nxt = self.cur, self.toks[min(self.i + 1, len(self.toks) - 1)]
+        return nxt.col == tok.col + len(tok.text) and self._starts_operand(nxt)
 
     @staticmethod
     def _starts_operand(tok: Token) -> bool:
@@ -471,7 +433,7 @@ class Parser:
         else:
             # Not a command shape at all -- keep the source line verbatim.
             return None
-        args = self._parse_call_args(name)
+        args = self._parse_call_args(name, statement=True)
         return Call(name, args, receiver, self.saw_leading_comma,
                     line=self.toks[tokens_start].line)
 
@@ -843,14 +805,14 @@ def split_param_names(block_filter: str) -> list[str]:
     return [t.text for t in tokenize(block_filter) if t.kind is T.IDENT]
 
 
-def parse(source: str, mode: Mode = Mode.SCRIPT, else_takes_condition: bool = True) -> Script:
+def parse(source: str, mode: Mode = Mode.SCRIPT, else_takes_condition: bool = True, first_lambda: int = 1) -> Script:
     """Parse a script body (SCRIPT) or a result-script fragment (FRAGMENT).
 
     Never raises on bad input: an unparseable line becomes a Raw statement so
     one odd line cannot fail the whole script (and, through the property-type
-    graph, every script that names it). `else_takes_condition` as Parser's.
+    graph, every script that names it). The other two arguments are Parser's.
     """
-    p = Parser(tokenize(source), else_takes_condition)
+    p = Parser(tokenize(source), else_takes_condition, first_lambda)
     script = Script()
     seen_vars: set[str] = set()
     in_body = False

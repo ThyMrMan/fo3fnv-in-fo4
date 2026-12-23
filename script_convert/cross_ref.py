@@ -1,5 +1,7 @@
 """Cross-reference graph for TES4 FormID/EditorID/Script lookups."""
 
+import dataclasses
+import functools
 import mmap
 import os
 import re
@@ -398,6 +400,15 @@ def _model_is_held(model: str) -> bool:
     return bool(get_mesh_physics_flags(current_namespace() + '/' + key) & 2)
 
 
+@dataclasses.dataclass
+class UserFunctions:
+    """xNVSE functions that set a result, by script EditorID (lower): `sources`, the Papyrus types found so far
+    (`results`, udf_fallout4.result_type), and those being converted to find theirs, outermost first (`pending`)."""
+    sources: dict = dataclasses.field(default_factory=dict)
+    results: dict = dataclasses.field(default_factory=dict)
+    pending: list = dataclasses.field(default_factory=list)
+
+
 class CrossRefGraph:
     """Builds FormID->EditorID and EditorID->ScriptName lookup tables."""
 
@@ -569,6 +580,11 @@ class CrossRefGraph:
         self.actor_packages.update(out['actor_packages'])
         self.actor_speed.update(out['actor_speed'])
         self.move_gmsts.update(out['move_gmsts'])
+
+    @functools.cached_property
+    def user_functions(self) -> 'UserFunctions':
+        """The sources and result types of the scripts' user functions."""
+        return UserFunctions()
 
     def get_extends_class(self, script_formid: str) -> str:
         """The Papyrus extends class for a script.
@@ -964,6 +980,8 @@ class CrossRefGraph:
             if os.path.isfile(p):
                 records.extend(parse_export_file(p))
         sources, self.script_ref_vars, self.script_all_vars, self.script_actor_vars = _script_declarations(records)
+        self.user_functions.sources = {name: text for name, text in sources.items()
+                                       if 'setfunctionvalue' in text.lower() and is_function_script(text)}
         if not self.script_ref_vars:
             return
         usage: dict[tuple[str, str], set[str]] = {}

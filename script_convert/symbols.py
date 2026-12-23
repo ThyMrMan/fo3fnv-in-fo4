@@ -83,7 +83,7 @@ def type_of_expr(node, lookup) -> str:
     if isinstance(node, N.Member):
         return lookup(f'{_bare(node.owner)}.{node.name}') or RETURN_TYPES.get(node.name.lower(), '')
     if isinstance(node, N.Call):
-        return _call_type(node)
+        return _call_type(node, lookup)
     if isinstance(node, N.Unary):
         return 'Bool' if node.op == '!' else type_of_expr(node.operand, lookup)
     if isinstance(node, N.BinOp):
@@ -112,10 +112,12 @@ def command_return_type(name: str) -> str:
     return RETURN_TYPES.get(low) or RETURN_TYPES.get(_papyrus_name(low), '')
 
 
-def _call_type(node) -> str:
+def _call_type(node, lookup) -> str:
     """A call's return type: command_return_type, the axis folded in (`GetAngle Z` is Papyrus `GetAngleZ`),
-    or Float for a global's read (`GetGlobalValue <g>` is `<g>.GetValue()`)."""
+    Float for a global's read (`GetGlobalValue <g>` is `<g>.GetValue()`), or a user function's own (`lookup`)."""
     low = node.name.lower()
+    if low == 'call':
+        return lookup(f'{_bare(node.args[0])}.TES4Call') or '' if node.args else ''
     hit = _equipped_type(node) or command_return_type(low)
     axis = _bare(node.args[0]).strip().lower() if not hit and low in AXIS_COMMANDS and node.args else ''
     if axis in ('x', 'y', 'z'):
@@ -282,32 +284,33 @@ def _names_a_typed_call(value) -> bool:
     return low in _FORM_RETURNING or _papyrus_name(low) in _FORM_RETURNING
 
 
+def _returns_base_form(value, vtype: str) -> bool:
+    """Is `value` a user function's call whose result `vtype` no reference holds?"""
+    called = isinstance(value, N.Call) and value.name.lower() == 'call'
+    return called and bool(vtype) and not fits_reference(vtype)
+
+
 def _classify_assignment(usage, value, lookup):
     """Record what one assignment says about the variable's real type: a number (a literal, `y + 1`, a
-    numeric call such as `GetItemCount`) is the TES4 `ref`-as-Int idiom; a typed call or record otherwise."""
+    numeric call such as `GetItemCount`) is the TES4 `ref`-as-Int idiom; a typed call or record otherwise.
+    See: docs/fork/fo4_script_compile.md#ref-from-call
+    """
     usage.assigned.append(value)
     vtype = type_of_expr(value, lookup)
     if vtype in ('Int', 'Float'):
         usage.int_assign = True
         return
-    # A CALL with a narrow return type names the exact type the variable must
-    # be declared as.  A bare NAME does not: it is a base record, and the
-    # variable is assigned real references elsewhere, so it widens to Form.
-    # Ordering these by NODE KIND rather than by the type they produce
-    # matters -- `Armor` is both a narrow return type and the type of an ARMO
-    # property, and declaring the variable `Armor` breaks every other
-    # assignment to it.
-    if _names_a_typed_call(value) and vtype in _FORM_RETURNING.values():
+    if _names_a_typed_call(value) and vtype in _FORM_RETURNING.values() or _returns_base_form(value, vtype):
         usage.form_type = vtype
     elif (isinstance(value, N.Index) or (isinstance(value, N.Unary) and value.op == '*')) and not usage.form_type:
         usage.form_type = 'Form'
     elif isinstance(value, N.Ident) and vtype not in ('', 'Form', 'Int', 'Float', 'Bool', 'String'):
-        if not _fits_reference(vtype):
+        if not fits_reference(vtype):
             usage.form_type = 'Form'
     usage.ref_assign = True
 
 
-def _fits_reference(ptype: str) -> bool:
+def fits_reference(ptype: str) -> bool:
     """Whether an ObjectReference variable can hold a `ptype` value.
     See: docs/fork/fo4_script_compile.md#ref-widening
     """
@@ -356,7 +359,7 @@ def _resolve_one_ref(use: VarUsage, record_type_of) -> str:
     if use.is_int_flag:
         return 'Int'
     if use.form_type and use.form_type != 'Form':
-        return 'Form' if use.objref_receiver and not _fits_reference(use.form_type) else use.form_type
+        return 'Form' if use.objref_receiver and not fits_reference(use.form_type) else use.form_type
     if use.actor_usage:
         return 'Actor'
     if use.int_assign:
@@ -387,7 +390,7 @@ def resolve_ref_types(stmts, ref_vars, lookup, record_type_of):
 
 def _compared_base_form(use: VarUsage, record_type_of) -> bool:
     """True when `use` compares against a non-ObjectReference base record."""
-    return any((rtype := _assigned_type(name, record_type_of)) and not _fits_reference(rtype)
+    return any((rtype := _assigned_type(name, record_type_of)) and not fits_reference(rtype)
                for name in use.compared)
 
 
@@ -425,7 +428,7 @@ def _mixed_record_type(use, record_type_of) -> str:
     """
     for value in use.assigned:
         rtype = _assigned_type(value.name, record_type_of) if isinstance(value, N.Ident) else ''
-        if rtype and not _fits_reference(rtype):
+        if rtype and not fits_reference(rtype):
             return 'Form'
     return ''
 

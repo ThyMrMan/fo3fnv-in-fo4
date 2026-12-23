@@ -102,11 +102,15 @@ class ScriptContext:
     udf_forms: list = None
     #: Whether lambda functions and remote events can be added to this script (lambdas_fallout4).
     hoists: bool = False
+    #: A Fallout 4 result script or fragment: it can start delayed functions, but registers for no events.
+    fragment: bool = False
+    #: {delayed function: [(type, name)] of the fragment's own locals it takes} (lambdas_fallout4).
+    captures: dict = field(default_factory=dict)
     #: The xNVSE lambdas to hoist: {name: its function's first lines}.
     lambdas: dict = field(default_factory=dict)
     #: The remote events the script handles: {opener: [(test, call)]}.
     remote_events: dict = field(default_factory=dict)
-    #: Generated instance helper functions (custom event wrappers, delayed UDF timers): {name: (params, body)}.
+    #: Generated instance functions (event wrappers, delayed UDFs, a fragment's lambdas): {name: (params, body)}.
     hoisted_funcs: dict = field(default_factory=dict)
 
     #: Cleared per script: a leaked True would append a RestoreFallDamage to

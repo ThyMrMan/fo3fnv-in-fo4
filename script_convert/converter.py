@@ -26,7 +26,7 @@ from script_convert import command_rows_fallout4 as _fo4_rows
 from script_convert import quest_var_mirrors as _quest_vars, resolve_name as _resolve_name
 from script_convert import assemble as _assemble
 from script_convert import trace_points as _trace
-from script_convert import commands as _commands
+from script_convert import commands as _commands, lambdas_fallout4 as _lambdas, udf_fallout4 as _udf4
 from script_convert.context import ScriptContext
 from script_convert.message_menus import sex_buttons
 from script_convert.implicit_subject import stage_subject as implicit_stage_subject
@@ -146,6 +146,8 @@ class ScriptConverter:
         self._truncated_scripts = None
         #: Parse tree of the script being converted, set by `_parse_source`.
         self._tree = None
+        #: The number of the next fragment's first xNVSE lambda.
+        self._next_lambda = 1
         self._current_event: str = ''  # Current event header for context-aware conversion
         self._line_comments: list[str] = []  # Comments accumulated during expression conversion
 
@@ -509,59 +511,40 @@ class ScriptConverter:
         return _assemble.build(self, name, source, extends, editor_id)
 
     def convert_fragment(self, source: str, extends: str = 'Quest') -> list[str]:
-        """Convert a script fragment body (not a full script).
+        """The indented Papyrus lines of a fragment body, its variables declared as locals; [] if unparsable.
 
-        Returns list of converted lines (indented for function body).
-        Preserves _property_refs across calls (quest fragments share a converter).
+        Each fragment gets a fresh context, but the properties, helpers and delayed functions named so far carry
+        over: the caller writes them once, after its last fragment (`get_fragment_helpers`).
+        See: docs/commentary/script_convert.md#fragment-context
         """
-        # A fragment gets a FRESH context, carrying over the property table
-        # and the GetInCell families that go with it: the caller emits both
-        # AFTER every fragment has converted, so dropping them here would lose
-        # a helper a fragment body already called (undefined function
-        # TES4_IsIn...).  The SCRO alias map the caller just installed belongs
-        # to THIS fragment, so it carries too.
         prev = self.sc
         self.sc = ScriptContext(
             property_refs=dict(prev.property_refs),
             cell_families=dict(prev.cell_families),
-            scro_aliases=dict(prev.scro_aliases))
-        # A fragment body runs on the ENGINE'S DISPATCH PATH: a quest stage
-        # cannot advance, and an INFO cannot finish, while the fragment is
-        # still executing.  A blocking SayLine there stalls the transition
-        # itself -- the stutter that accompanies a line at a stage change.
-        # _say_may_block() reads this to emit SayLineNoWait instead.
+            scro_aliases=dict(prev.scro_aliases),
+            hoisted_funcs=dict(prev.hoisted_funcs),
+            fragment=is_fallout4())
         self._current_event = 'Fragment'
-        # PARSED, not re-scanned: a fragment is a script without the block
-        # wrappers, which is a parser MODE rather than a second hand-written
-        # loop.  The three regexes this replaces (the `scn` skip, the
-        # declaration match written twice, the `begin`/`end` skip) were a
-        # fifth parser that had to agree with the other four about what a
-        # declaration looks like -- and did not, since only this copy accepted
-        # `reference` while `_convert_line_inner`'s copy also had to.
-        #
-        # A fragment declares its variables as LOCALS with an initialiser,
-        # unlike a script body where they are hoisted to properties: a
-        # fragment is one function, so there is nowhere else for them to live.
         try:
-            tree = parse(source, Mode.FRAGMENT, not (self.xref and self.xref.is_fallout()))
+            tree = parse(source, Mode.FRAGMENT, not (self.xref and self.xref.is_fallout()), self._next_lambda)
         except Exception:
             return []
+        self._tree = tree
+        self._next_lambda += len(tree.blocks)
         for var in tree.variables:
             self.sc.local_vars.add(var.name.lower())
             self.sc.var_types[var.name.lower()] = variable_type(var.vtype)
         body = _script.emit_body(self, tree.body, extends, 1)
+        self.sc.hoisted_funcs.update(_lambdas.lambda_functions(self, extends))
         return [_script.fragment_local(self, v) for v in tree.variables] + body
 
+    def get_fragment_helpers(self) -> list:
+        """The functions the fragments so far call: GetInCell families, delayed ones."""
+        return self.get_cell_family_helpers() + _lambdas.functions(dict(sorted(self.sc.hoisted_funcs.items())))
 
     def get_cell_family_helpers(self) -> list:
-        """Helper functions for the GetInCell families used so far.
-
-        Fragment callers (QUST stage / INFO scripts) assemble their own file, so
-        they must append these once every fragment body has been converted —
-        the bodies call them by name.
-        """
+        """Helper functions for the GetInCell families used so far."""
         return self._emit_cell_family_helpers()
-
 
     # ---- hooks for emit/expr.py ------------------------------------------
     # The tree emitter owns expression STRUCTURE; these own the TES4 SEMANTICS
@@ -1068,7 +1051,10 @@ class ScriptConverter:
         case-insensitive, so the lowercase fallback is mandatory -- 16 sites
         wrote this chain by hand and did not all agree on it.  Pass
         `locals_first=False` where a local of the same name must be ignored.
+        `<function>.TES4Call` is what a user function returns.
         """
+        if name.endswith('.TES4Call'):
+            return _udf4.result_type(self, name.rsplit('.', 1)[0])
         if '.' in name:
             # `Owner.Var` is the OWNER'S variable, not a local that happens to
             # share the member's name: reading only the tail typed

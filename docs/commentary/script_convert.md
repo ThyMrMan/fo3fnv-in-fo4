@@ -4597,6 +4597,27 @@ command table in `Fallout3.exe`, not the source text alone.
   `GetDistance Player <= Player 500` rule) for every operator, so the second
   `IsLimbGone 1` in an `||` chain read as `1` and made the guard always true.
   That rule now applies to comparisons only.
+- <a id="call-arguments"></a>**Command arguments** carry no parentheses, so the
+  parser reads operands until an operator or the end of the line. Each is one
+  operand, never a nested call: `player.additem Gold001 100` has two arguments.
+  Stopping at an operator lets a call be one side of it (`getstage ND10 >= 20`).
+  A sign is an argument after a comma, or when it touches its number and the
+  list has begun (`SetFactionRank SEHeretic -1`); a spaced one is a subtraction
+  on the result (`GetPos Y - 10000`). A command with a known argument count
+  takes no more than that. A command standing alone has no result to subtract
+  from, so there a tight sign also opens the first argument (The Frontier's
+  `Door.Lock -1`). An xNVSE arrow lambda's body can be a value, so the commands
+  that take one there are listed (`_NEGATIVE_FIRST_ARG`): ExtraGoodies'
+  `({}=> Ref.SetPosEx -11064 98500 4170)` read as `SetPosEx` minus a number and
+  left `SetPosition( as Float, ...)`.
+- <a id="fragment-context"></a>**A fragment's context** is fresh per fragment,
+  carrying over the property table, the GetInCell families and the delayed
+  functions, because the caller writes those once after every fragment. The
+  SCRO alias map belongs to the fragment about to convert. A fragment runs on
+  the engine's dispatch path (a stage cannot advance or an INFO finish while it
+  runs), so the event is `Fragment`, which makes a Say not wait. It is parsed as
+  a script without block wrappers; its variables are locals, as it is one
+  function.
 - <a id="dispel-needs-a-spell"></a>**`Player.Dispel StealthBoy`** names an
   ALCH. Papyrus's `DispelSpell` takes only a Spell, and nothing removes a
   potion's effect, so an ingestible or ingredient operand is neutralised like

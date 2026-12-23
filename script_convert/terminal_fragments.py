@@ -63,4 +63,4 @@ def terminal_fragments_psc(rec: dict, xref) -> str:
         bodies += [f'Function {fragment_name(item)}(ObjectReference akTerminalRef)', *body, 'EndFunction', '']
     head = [f'ScriptName {terminal_script_name(rec["FormID"])} extends Terminal Hidden', '']
     props = property_declarations(dict(conv.sc.property_refs), set())
-    return '\n'.join(head + props + [''] + bodies + conv.get_cell_family_helpers())
+    return '\n'.join(head + props + [''] + bodies + conv.get_fragment_helpers())

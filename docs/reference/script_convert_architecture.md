@@ -272,7 +272,7 @@ Measured from every importer, tool and test that touches this package.
 - `ScriptConverter(xref)` with `convert_standalone(name, source, extends,
   editor_id)` and `convert_fragment(source, extends) -> list[str]`, which
   **must preserve `_property_refs` across calls**; `get_property_refs()`;
-  `get_cell_family_helpers()`; `set_scro_aliases()`; `set_music_cues()`.
+  `get_fragment_helpers()`; `set_scro_aliases()`; `set_music_cues()`.
 - **`._property_refs` is a LIVE attribute.** `tes5_import/dialogue/converter.py`
   reads the private directly (`:222`, `:1352`) and `pipeline._add_scro_ref`
   both reads and writes it (`:1652`, `:1661`). Implement it as a property over
