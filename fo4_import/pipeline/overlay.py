@@ -21,19 +21,17 @@ from core.subprocess_flags import configure_multiprocessing
 from fo4_import.base.ba2_pack import pack_main, pack_record, pack_textures, write_later
 from fo4_import.base.source_fault import FAULTS, report as fault_report, stamp as fault_stamp, without_fault
 from fo4_import.base.writer import FO4PluginWriter
-from fo4_import.nif.convert_static import smoothness, spec_glossiness, texture_source
+from fo4_import.nif.convert_static import MASK_SUFFIX, texture_source
 from fo4_import.pipeline import build_inputs
 from fo4_import.pipeline.build_steps import write_stamp
-from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.elric_cache import finish
 from fo4_import.pipeline.export_index import OVERLAY_ENV, export_file
 from fo4_import.pipeline.mesh_cache import warm
 from fo4_import.pipeline.stale_files import list_path
-from fo4_import.pipeline.work_cache import spec_map
-from fo4_import.spike.statics import copy_texture, stage_derived, write_assets
+from fo4_import.spike.statics import copy_texture, stage_spec, write_assets
 from asset_convert import paths as data_paths
 
-#: A shipped specular map derived from an FNV normal map (spec_map_path): its path before `_s`.
+#: A shipped specular map derived from an FNV normal map (spec_map_path) or mask (mask_map_path): its path before `_s`.
 SPEC = re.compile(r'^textures/fnv/(.+)_s(_g[^/]*)?\.dds$')
 #: The mesh names a build ships a model under that the overlay converts: (suffix, load door).
 VARIANTS = (('', False), ('load', True))
@@ -61,14 +59,15 @@ def mod_files(mods: list, folder: str, suffix: str) -> set:
 
 def textures(export_dir: Path, data_dir: Path, ships: set, rels: set, workers: int) -> dict:
     """Copy each of texture paths `rels` that `ships` holds (premultiplied ones mended, over `workers` processes),
-    and derive again the shipped specular maps of each normal map among them; counts.
+    and derive again the shipped specular maps of each normal map or mask among them; counts.
     See: docs/fork/fo4_plugin_layout.md#premultiplied-replacers
     """
     specs = {}
     for path in ships:
         match = SPEC.match(path)
         if match:
-            specs.setdefault(f'{match[1]}_n.dds', []).append(path)
+            mask = match[1].removesuffix(MASK_SUFFIX)
+            specs.setdefault(f'{mask}.dds' if mask != match[1] else f'{mask}_n.dds', []).append(path)
     copied = derived = 0
     later = []
     for rel in sorted(rels):
@@ -76,9 +75,9 @@ def textures(export_dir: Path, data_dir: Path, ships: set, rels: set, workers: i
         if f'textures/fnv/{rel}' in ships:
             copied += copy_texture(export_dir, data_dir, source, later)
         for spec in specs.get(rel, ()):
-            normal = export_file(export_dir, source.replace('\\', '/'))
+            made_from = export_file(export_dir, source.replace('\\', '/'))
             target = spec[len('textures/'):].replace('/', '\\')
-            derived += stage_derived(data_dir, target, spec_map, (normal,), smoothness(spec_glossiness(target)))
+            derived += stage_spec(data_dir, target, made_from)
     write_later(later, workers)
     return {'textures copied': copied, 'specular maps derived': derived}
 

@@ -22,6 +22,7 @@ import threading
 import time
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 from asset_convert.texture.dds_codec import normal_dds
@@ -205,9 +206,13 @@ def deferred(site: str, inputs: tuple, make) -> tuple:
     return signature(site, __name__, inputs, make)
 
 
-def _spec_dds(normal: bytes, smooth: float, red: 'int | None') -> bytes:
-    """normal_dds() of spec_image(normal, smooth), its red channel set to `red` when given."""
-    image = spec_image(normal, smooth)
+def _spec_dds(source: bytes, smooth: float, red: 'int | None', channel: int = 3) -> bytes:
+    """normal_dds() of spec_image(source, smooth, channel), made square (its longer side) as normal_dds needs, its
+    red channel set to `red` when given."""
+    image = spec_image(source, smooth, channel)
+    side = max(image.shape[:2])
+    if image.shape[0] != image.shape[1]:
+        image = np.array(Image.fromarray(image, 'RGB').resize((side, side), Image.BILINEAR))
     if red is not None:
         image[:, :, 0] = red
     return normal_dds(image)
@@ -228,9 +233,10 @@ def reframed_map(image: bytes, across: tuple, down: tuple, size: int) -> tuple:
                     functools.partial(reframed_dds, image, across, down, size))
 
 
-def spec_map(normal: bytes, smooth: float, red: 'int | None' = None) -> tuple:
-    """deferred() FO4 specular map of FNV normal map bytes (_spec_dds)."""
-    return deferred('spec_map', (normal, smooth, red), functools.partial(_spec_dds, normal, smooth, red))
+def spec_map(source: bytes, smooth: float, red: 'int | None' = None, channel: int = 3) -> tuple:
+    """deferred() FO4 specular map of `source`'s `channel` (_spec_dds)."""
+    inputs = (source, smooth, red, channel)[:3 if channel == 3 else 4]
+    return deferred('spec_map', inputs, functools.partial(_spec_dds, *inputs))
 
 
 def _glow_dds(diffuse: bytes, glow: bytes, cut: 'int | None') -> bytes:

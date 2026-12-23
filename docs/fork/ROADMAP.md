@@ -74,6 +74,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Weathers | Partial | Clouds are Fallout 4's, recolored; not seen in game: the amber tint, FNV's weather classes, rain [#62](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/62) and the Moon [#63](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/63) ([weather data](fo4_pipeline.md#weather-data)) | [weathers](fo4_pipeline.md#weathers) |
 | Grass | Built, not played | | [grass](fo4_look.md#grass) |
 | Lights, neon and glow | Built, not played | The saloon window is too yellow | [neon](fo4_look.md#route-neon) |
+| Reflections (metal, chrome, shiny paint) | Built in code, not played | [#235](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/235) | [reflections](fo4_pipeline.md#reflections) |
 | Projector slides and shading overlays | Built, not played | | [slides](fo4_pipeline.md#slide-strips) |
 | Color tone | Built, not played | | [FO4 route](fo4_look.md#fo4-route) |
 | Modern lighting and Classic Look | Built, not played | | [lights](fo4_look.md#route-lights) |

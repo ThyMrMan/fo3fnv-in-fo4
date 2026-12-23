@@ -26,8 +26,8 @@ from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.nif import bgsm, elric, ground_model
 from fo4_import.nif import file as nif_file
 from asset_convert.texture import spec_mask
-from fo4_import.nif.convert_static import (PREFIX, fo4_texture, retextured, smoothness, spec_glossiness, spec_map_path,
-                                           texture_source)
+from fo4_import.nif.convert_static import (PREFIX, fo4_texture, retextured, smoothness, spec_channel, spec_glossiness,
+                                           spec_map_path, texture_source)
 from fo4_import.pipeline.elric_cache import finish, write_mesh, write_new
 from fo4_import.pipeline.mesh_cache import cached_convert, cached_files, mesh_files
 from fo4_import.pipeline.work_cache import glow_map, spec_map
@@ -119,9 +119,9 @@ def stage_files(export_dir: Path, files, data_dir: Path) -> None:
         source = texture_source(texture)
         if not staged(data_dir, fo4_texture(source)) and _source(export_dir, texture).exists():
             copy_texture(export_dir, data_dir, source)
-    for spec_path, (fnv_normal, glossiness) in files.spec_maps.items():
+    for spec_path, (fnv_texture, _) in files.spec_maps.items():
         if not staged(data_dir, spec_path):
-            stage_derived(data_dir, spec_path, spec_map, (_source(export_dir, fnv_normal),), smoothness(glossiness))
+            stage_spec(data_dir, spec_path, _source(export_dir, fnv_texture))
     for glow_path, (*sources, cut) in files.glow_maps.items():
         paths = None if staged(data_dir, glow_path) else tuple(_source(export_dir, t) for t in sources)
         if paths is not None and all(p.exists() for p in paths):
@@ -136,6 +136,12 @@ def _source(export_dir: Path, fnv_texture: str) -> Path:
 def stage_derived(data_dir: Path, rel: str, work, sources: tuple, *args) -> bool:
     """Stage texture `rel` made by work_cache `work` from `sources`' bytes and `args`."""
     return stage_texture(data_dir, rel, functools.partial(_derived_plan, work, sources, args))
+
+
+def stage_spec(data_dir: Path, spec_path: str, source: Path) -> bool:
+    """Stage specular map `spec_path` made from FNV texture `source`."""
+    return stage_derived(data_dir, spec_path, spec_map, (source,), smoothness(spec_glossiness(spec_path)), None,
+                         spec_channel(spec_path))
 
 
 def _derived_plan(work, sources: tuple, args: tuple) -> tuple:
@@ -203,12 +209,14 @@ def swapped_material(export_dir: Path, data_dir: Path, material: str, textures: 
 def _swapped_spec(export_dir: Path, data_dir: Path, mat: dict, normal: str) -> None:
     """Point `mat`'s specular map at one made from FNV `normal`'s alpha, at the glossiness of its own."""
     source = export_file(export_dir, normal.replace('\\', '/'))
+    mat.update(specular_mult=1.0, smoothness=1.0)
     if not mat['specular'] or not spec_mask.has_mask(source.read_bytes()):
         mat['specular'], mat['textures']['smooth_spec'] = False, ''
+        mat['env_mapping'], mat['textures']['envmap'] = False, ''
         return
     glossiness = spec_glossiness(mat['textures']['smooth_spec'])
     path = spec_map_path(normal, glossiness)
-    stage_derived(data_dir, path, spec_map, (source,), smoothness(glossiness))
+    stage_spec(data_dir, path, source)
     mat['textures']['smooth_spec'] = path.replace('\\', '/')
 
 

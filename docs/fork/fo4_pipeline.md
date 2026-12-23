@@ -6170,6 +6170,42 @@ replaces it: the need effects keep their FormIDs and now carry FNV's amount to F
 ([fo4_hardcore.md](fo4_hardcore.md#built)). How vanilla Survival works is in
 [fo4_hardcore.md](fo4_hardcore.md#fo4).
 
+### <a id="reflections"></a>Reflections (built in code 2026-12-23, not played)
+
+[#235](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/235). A shape FNV
+draws with an environment map (metal, glass-like paint, chrome) gets an FO4
+environment map: `nif/reflection.py`, and `_reflection` in
+`nif/convert_static.py`. Before this every one was lost. FNV's texture sets name
+4,447 environment maps in 1,611 of 14,909 meshes, FO3's 1,643 in 959 of 10,989.
+
+- **FNV's sum** (`shaderpackage019.sdp`, SLS2057/2058): cubemap x mask x the
+  shader's scale x light. The mask is slot 5's red; without slot 5, the normal
+  map's alpha.
+- **FO4's** (`shaders011.fxp`): cubemap x light x a weight of
+  `3 x R x sqrt(G - 0.3) x env_mask_scale`, R and G being the specular map's
+  specular and smoothness. It has no mask of its own, and nothing reflects at a
+  smoothness of 0.3 or less.
+- **So the specular map holds FNV's mask,** at the direct highlight's energy
+  (`specular_scale`), and `env_mask_scale` divides that and the smoothness term
+  out again, so the weight is FNV's mask x scale. A map made from slot 5 is
+  `<mask>_env_s[_g<glossiness>].dds`, one from the normal map `_s` as always. The
+  scale stops at 10, vanilla's largest.
+- **Glossiness under 10 counts as 10,** or FO4 would show no reflection.
+- **No mask at all** (a DXT1 normal map): no specular map, and the
+  material's own specular and smoothness. 27 vanilla materials reflect without a map.
+- **Neither file there:** no reflection, as its strength is unknown. FNV's own
+  data lacks 11 such normal maps' files, FO3's 4, Lonesome Road's 71 (uses in
+  texture sets).
+- **Cubemaps.** `bronze_e`, `chrome_e`, `shinybright_e` and `shinydull_e` are in
+  Fallout 4 under the same names. Any other becomes `mipblur_defaultoutside1`,
+  the commonest of vanilla's (1,309 of 2,763 materials naming one).
+- **The shape** is shader type 1 with flags1 bit `0x80`, the cubemap in slot 4, as
+  vanilla's; a glow-mapped one stays a glow shader.
+- **Distant meshes** (`_lod.nif`) keep reflections off, as no vanilla LOD
+  material has one. Four in New Vegas name one, the Lucky 38's three among them.
+- **An outfit or model swap** whose normal map has no mask turns the
+  reflection off with the specular.
+
 ## <a id="sex-change"></a>Sex change without Garden of Eden (built 2026-10-29, not yet played)
 
 FNV changes the player's sex in Doc Mitchell's intro (VCG01's message box)
