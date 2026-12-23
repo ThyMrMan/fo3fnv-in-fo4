@@ -62,11 +62,6 @@ def _entry(site: str, inputs: tuple) -> Path:
     return CACHE / site / name[:2] / name
 
 
-def present(site: str, inputs: tuple) -> bool:
-    """Whether `site` keeps an entry for `inputs`, current or not."""
-    return _entry(site, inputs).is_file()
-
-
 def ran_path(entry: Path) -> Path:
     """The record of the code that made cache file `entry`."""
     return entry.with_name(entry.name + RAN_SUFFIX)
@@ -79,6 +74,14 @@ def current_ran(entry: Path) -> 'str | None':
     except OSError:
         return None
     return hashlib.sha1(text.encode()).hexdigest() if changed(json.loads(text)) is None else None
+
+
+def stale_code(site: str, inputs: tuple) -> 'str | None':
+    """The changed function that made `site`'s entry for `inputs` stale; None without an entry or a change."""
+    try:
+        return changed(json.loads(ran_path(_entry(site, inputs)).read_text(encoding='utf-8')))
+    except OSError:
+        return None
 
 
 def module_ran(module: str) -> dict:

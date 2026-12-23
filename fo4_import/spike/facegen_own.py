@@ -102,11 +102,6 @@ def reading(src: facegeom.Sources, make) -> tuple:
     return value, {item: digest(src, item) for item in used}
 
 
-def unchanged(src: facegeom.Sources, kept: dict) -> bool:
-    """Whether `src` holds every record and file of `kept` (reads) as it was."""
-    return all(digest(src, item) == was for item, was in kept.items())
-
-
 def cached_files(src: facegeom.Sources, plugin: str, form_id: int, kinds: tuple = tuple(VANILLA_FACE)) -> tuple:
     """(face_files(), why the work cache could not give it: '' when it did, else miss_reason()): kept by the NPC
     record and its plugin's masters, and used while every other record and file it read (reads) and the
@@ -116,26 +111,28 @@ def cached_files(src: facegeom.Sources, plugin: str, form_id: int, kinds: tuple 
     npc = src.records.get((plugin.lower(), form_id & 0xFFFFFF))
     inputs = (plugin.lower(), form_id, held(npc), src.masters.get(plugin.lower()), kinds)
     kept = work_cache.lookup(SITE, __name__, inputs)
-    if kept is not None and unchanged(src, kept[0]):
+    why = miss_reason(src, SITE, inputs, kept)
+    if not why:
         return kept[1], ''
-    why = miss_reason(src, inputs, kept)
     make = functools.partial(face_files, src, plugin, form_id, kinds)
     (files, ran), read = reading(src, functools.partial(ran_while, make))
     work_cache.store_latest(SITE, __name__, (inputs[0], form_id, kinds), inputs, (read, files), ran)
     return files, why
 
 
-def miss_reason(src: facegeom.Sources, inputs: tuple, kept) -> str:
-    """Why the work cache had no face for `inputs`: no entry (its key: the NPC record or masters), its
-    code changed, or the first record (by signature) or file it read that changed.
+def miss_reason(src: facegeom.Sources, site: str, inputs: tuple, kept) -> str:
+    """Why `site`'s work cache entry `kept` for `inputs` cannot be used: none kept (its key changed) or its code
+    did (naming the function), or the first record (by signature) or file of kept[0] that `src` holds otherwise;
+    '' when it can.
     See: docs/fork/fo4_facegen_plan.md#stage-times
     """
     if kept is None:
-        return 'code changed' if work_cache.present(SITE, inputs) else 'no entry (NPC record or masters)'
+        code = work_cache.stale_code(site, inputs)
+        return f'code changed ({code})' if code else 'no entry (NPC record, masters or head files)'
     item = next((item for item, was in kept[0].items() if digest(src, item) != was), None)
     if isinstance(item, tuple):
         return f'read {getattr(src.records.get(item), "sig", b"gone").decode()} record changed'
-    return 'read file changed' if item else 'unknown'
+    return f'read file changed ({item})' if item else ''
 
 
 def write_face(src: facegeom.Sources, plugin: str, form_id: int, data_dir: Path, kinds: tuple = tuple(VANILLA_FACE),
