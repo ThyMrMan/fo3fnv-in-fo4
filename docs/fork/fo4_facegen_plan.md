@@ -1723,8 +1723,10 @@ read check: each NPC's whole `NPC_` record, and every record a face read,
 as the base build wrote them. Not yet confirmed which, so the heads step
 now says why each face missed (`facegen_own.miss_reason`), one line per
 cause under its `own FaceGen written` line: `no entry` (its key: the NPC
-record, masters or texconv), `code changed`, `read <SIG> record changed`
-(the first record it read that differs) or `read file changed`.
+record, masters or, for a skin, the head files), `code changed` with the
+function, `read <SIG> record changed` (the first record it read that differs)
+or `read file changed` with the file. The skin step says the same under its
+`faces skinned` line since [2026-12-23](#skin-misses).
 
 Why the stage cannot simply be skipped when no face input changed: a base
 rebuild writes the plugin without the refit's slider patches and the
@@ -1773,6 +1775,28 @@ NPC's skin in the work cache (site `face_skin`):
 - **Kept:** every file the skin wrote under the mod folder (face `_d`, own
   face sets' `_s`, the rear head texture, the FaceGeom NIF) and the skin
   tone the plugin patch takes.
+
+#### <a id="skin-misses"></a>Skins drawn again for nothing (2026-12-23, issue 244)
+
+FalloutNV.esm's faces stage took 1,154 s instead of 116 s: none of its 2,289
+skins came from the cache, against 2,260 the day before. Every skin drawn
+again that day (sampled one in five) had one of two causes, and every kept
+one had neither:
+
+- **`sources.json`** (FalloutNV.esm and the mods, about 1,200 s of skins).
+  The export's source registry was among the files each entry listed, so
+  adding a mod to it made every skin stale. The Fallout 3 plugins and most
+  DLC were converted from the work folder's export, whose registry had not
+  changed. An entry no longer lists or checks it: the files a face found
+  through it are listed themselves. Entries that list it stay usable.
+- **`convert_static.spec_image`** (Point Lookout, The Pitt, Honest Hearts,
+  Old World Blues, part of Dead Money; about 220 s). The reflections work
+  changed it, and a face with its own face set runs it (`fnv_shine`). An
+  entry also lists the code its worker's earlier faces ran, so faces that
+  never ran it were marked too: The Pitt has 38 faces with a face set and
+  redrew 173 of 212. Those faces now go last in each worker.
+
+With the registry left out, none of 1,186 sampled entries is stale.
 
 #### <a id="worker-memory"></a>Face workers' memory (2026-11-24)
 

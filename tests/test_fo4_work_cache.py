@@ -27,7 +27,7 @@ def test_a_group_keeps_its_two_newest_entries(tmp_path, monkeypatch):
     for inputs in ((b'first',), (b'second',), (b'third',), (b'third',)):
         WC.store_latest('face', '', ('fnv.esm', 1), inputs, inputs[0], {})
     WC.store_latest('face', '', ('fnv.esm', 2), (b'other',), b'other', {})
-    assert not WC.present('face', (b'first',)) and not list(tmp_path.rglob(WC.key('face', (b'first',)) + '*'))
+    assert WC.lookup('face', '', (b'first',)) is None and not list(tmp_path.rglob(WC.key('face', (b'first',)) + '*'))
     assert [WC.lookup('face', '', (k,)) for k in (b'second', b'third', b'other')] == [b'second', b'third', b'other']
 
 

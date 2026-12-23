@@ -7,12 +7,14 @@ import json
 import struct
 from concurrent.futures.process import BrokenProcessPool
 
+import numpy as np
+
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.face import facegeom, own_facegen
 from fo4_import.face.facegeom import Rec
-from fo4_import.pipeline import work_cache
+from fo4_import.pipeline import file_access, ran_code, work_cache
 from fo4_import.pipeline.build_steps import stamp_path
-from fo4_import.spike import facegen, facegen_inherit, facegen_own, facegen_skin
+from fo4_import.spike import facegen, facegen_inherit, facegen_own, facegen_skin, facegen_skin_cache
 from tes5_import.base.writer import pack_subrecord
 
 
@@ -187,8 +189,83 @@ def test_a_cache_miss_says_why(tmp_path, monkeypatch):
     for build in ((b'a', b'r', b'tex'), (b'a', b'r', b'tex'), (b'a', b'r2', b'tex'), (b'a', b'r2', b'new'),
                   (b'b', b'r2', b'new')):
         run(*build, misses=misses)
-    assert misses == ['no entry (NPC record or masters)', 'read RACE record changed', 'read file changed',
-                      'no entry (NPC record or masters)']
+    none = 'no entry (NPC record, masters or head files)'
+    assert misses == [none, 'read RACE record changed', 'read file changed (textures\\x.dds)', none]
+
+
+def _skin_runs(tmp_path, monkeypatch):
+    """run(*faces): the skin step's report over `faces` in this process, through the work cache in tmp_path; each
+    draw reads the export's head.egt and sources.json, and one with its own face set runs _shine()."""
+    export, data = tmp_path / 'export', tmp_path / 'mod'
+    export.mkdir()
+    monkeypatch.setattr(work_cache, 'CACHE', tmp_path / 'cache')
+    monkeypatch.setattr(facegen_skin_cache.tempfile, 'gettempdir', lambda: str(tmp_path / 'temp'))
+    monkeypatch.setattr(facegen_skin, 'patch', lambda *_: None)
+    monkeypatch.setattr(facegen_skin, 'full_ids', lambda job, edits: edits)
+    monkeypatch.setattr(facegen_skin, 'skin_face', _draw)
+    monkeypatch.setattr(facegen_skin, 'pool', lambda job, work, faces: [work(f) for f in faces])
+
+    def run(*faces) -> list:
+        """One build's skin step, in a new worker: heads written, nothing read or run yet."""
+        records = {('p.esp', f.form_id): Rec('p.esp', b'NPC_', []) for f in faces}
+        src = _Src({}, records)
+        src.dirs = [data]
+        monkeypatch.setattr(facegen_skin, '_worker', {'src': src, 'plugin': 'p.esp', 'data': data, 'templates': {},
+                                                      'export': export})
+        monkeypatch.setitem(file_access._STATE, 'reads', set())
+        file_access.digest.cache_clear()
+        ran_code.SITES.clear()
+        for face in faces:
+            facegen_skin.nif_path(face).parent.mkdir(parents=True, exist_ok=True)
+            facegen_skin.nif_path(face).write_bytes(b'head')
+        return facegen_skin_cache.skin((None, data, 'p.esp', None), list(faces))
+    return run
+
+
+def _draw(face) -> tuple:
+    """One face's skin."""
+    export = facegen_skin.shared()['export']
+    (export / 'sources.json').read_text(encoding='utf-8')
+    facegen_skin.nif_path(face).write_bytes((export / 'head.egt').read_bytes() + (_shine() if face.own else b''))
+    return face.form_id, np.ones(3), []
+
+
+def _shine() -> bytes:
+    """What only a face with its own face set runs."""
+    return b' shine'
+
+
+def test_a_mod_added_to_the_source_registry_keeps_the_skins(tmp_path, monkeypatch):
+    """sources.json changing leaves a skin kept, a head file it read changing draws it again and is named; an entry
+    listing sources.json (kept before this rule) still serves.
+
+    See: docs/fork/fo4_facegen_plan.md#skin-misses
+    """
+    run, export = _skin_runs(tmp_path, monkeypatch), tmp_path / 'export'
+    face = facegen_skin.Face(0x800, 'a', False, False)
+    (export / 'sources.json').write_text('{}', encoding='utf-8')
+    (export / 'head.egt').write_bytes(b'one')
+    with monkeypatch.context() as before:
+        before.setattr(facegen_skin_cache, 'NO_INPUT', ('.py', '.pyc'))
+        assert run(face)[0] == 'faces skinned: 1 (0 from the work cache)'
+    (export / 'sources.json').write_text('{"mod": 1}', encoding='utf-8')
+    assert run(face) == ['faces skinned: 1 (1 from the work cache)']
+    (export / 'head.egt').write_bytes(b'two')
+    drawn = run(face)
+    assert drawn[0] == 'faces skinned: 1 (0 from the work cache)' and 'head.egt)' in drawn[1]
+
+
+def test_code_only_a_face_set_runs_leaves_the_other_skins(tmp_path, monkeypatch):
+    """The face with its own face set is drawn after the others, so when the code only it runs changes, only it is
+    drawn again, and the report names the function."""
+    run, export = _skin_runs(tmp_path, monkeypatch), tmp_path / 'export'
+    (export / 'sources.json').write_text('{}', encoding='utf-8')
+    (export / 'head.egt').write_bytes(b'one')
+    faces = [facegen_skin.Face(0x800, 'a', False, True), facegen_skin.Face(0x801, 'b', False, False)]
+    assert run(*faces)[0] == 'faces skinned: 2 (0 from the work cache)'
+    monkeypatch.setattr(work_cache, 'changed', lambda ran: next((k for k in ran if k.endswith('_shine')), None))
+    assert run(*faces) == ['faces skinned: 2 (1 from the work cache)',
+                           '  work cache missed 1: code changed (tests/test_fo4_facegen_own.py::_shine)']
 
 
 def test_another_plugin_in_the_load_order_keeps_the_face(tmp_path, monkeypatch):
