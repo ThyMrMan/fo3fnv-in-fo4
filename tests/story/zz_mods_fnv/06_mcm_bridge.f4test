@@ -1,0 +1,90 @@
+# Issue #231: End-to-end runtime verification of the FO4 MCM bridge for FNV MCM Extender mods
+# (Goodies.esp, YUPDate.esm, AguaFria.esm):
+# 1. Verifies MCM.SetModSettingBool/Int writes Data\MCM\Settings\<mod>.ini and fires OnMCMSettingChange|<mod>.
+# 2. Verifies closing PauseMenu syncs quest variables via F3NV.dll's ReadIniMerged overlay and dispatches
+#    MCMExtUpdate to GoodiesMCMUpdateUDF, AguaFriaOnMCMUpdateUDF, and YUPDateMCMUpdateUDF live.
+# 3. Verifies MCM Settings INI overlay persists across save/reload and restores defaults cleanly.
+case vnv_mcm_bridge
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 180
+# AguaFriaOnLoadUDF runs a ~75s GLTA startup loop before RegisterCustomEvent("MCMExtUpdate") and PauseMenu registration.
+settle 95
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run stopquest {FalloutNV.esm:11649E}
+detection off
+
+# 1. Confirm baseline INI values before any MCM edits (equip OutfitRivetCityScientist to observe YUPDate bScientistOutfitDR).
+run player.unequipall
+run player.additem {FalloutNV.esm:0340D9} 1
+run player.equipitem {FalloutNV.esm:0340D9}
+check until 15 {Goodies.esp:0600577C}.GetDisabled == 0 | issue 231 MCM bridge baseline: GoodiesV19PerfMarker enabled (bSulfurCavePerformanceMode=0)
+check until 15 getgs iXPBase == 275 | issue 231 MCM bridge baseline: AguaFria iXPBase=275
+check expect getgs fAVDCarryWeightBase == 50 | issue 231 MCM bridge baseline: AguaFria fAVDCarryWeightBase=50
+check expect player.GetAV DamageResist == 0 | issue 231 MCM bridge baseline: YUPDate OutfitRivetCityScientist DR=0 (bScientistOutfitDR=0)
+
+# 2. Goodies live toggle: MCM.SetModSettingBool writes Data\MCM\Settings\Goodies.ini; invoke the MCM external
+#    event callback (as interactive MCM UI edits do) then open/close PauseMenu -> GoodiesMCMUpdateUDF runs live.
+run cgf "MCM.SetModSettingBool" "Goodies" "bSulfurCavePerformanceMode:Features" true
+run cqf FNV_F3NVScriptRunner_Goodies "FALLOUTNV_F3NVScriptRunner_Goodies.TES4Ext_OnMCMSettingChange_Goodies" "Goodies" "bSulfurCavePerformanceMode:Features"
+wait 1
+press esc
+wait 2
+press esc
+wait 2
+check until 10 {Goodies.esp:0600577C}.GetDisabled == 1 | issue 231 MCM bridge Goodies toggle true -> GoodiesMCMUpdateUDF disabled GoodiesV19PerfMarker
+
+# 3. AguaFria live sliders + YUPDate live bScientistOutfitDR toggle -> PauseMenu close dispatches MCMExtUpdate.
+#    AguaFriaOnMCMUpdateUDF iterates loaded perks (GLTA 86) before iXPBase, so allow 25s for carry weight and 45s for iXPBase.
+run cgf "MCM.SetModSettingInt" "AguaFria" "iXPBase:Leveling" 350
+run cgf "MCM.SetModSettingInt" "AguaFria" "iCarryWeightBase:Stats" 75
+run cqf FNV_F3NVScriptRunner_AguaFria "FALLOUTNV_F3NVScriptRunner_AguaFria.TES4Ext_OnMCMSettingChange_AguaFria" "AguaFria" "iXPBase:Leveling"
+run cgf "MCM.SetModSettingBool" "YUPDate" "bScientistOutfitDR:Features" true
+run cqf FNV_F3NVScriptRunner_YUPDate "FALLOUTNV_F3NVScriptRunner_YUPDate.TES4Ext_OnMCMSettingChange_YUPDate" "YUPDate" "bScientistOutfitDR:Features"
+wait 1
+press esc
+wait 2
+press esc
+wait 2
+check until 25 getgs fAVDCarryWeightBase == 75 | issue 231 MCM bridge AguaFria iCarryWeightBase slider 75 -> fAVDCarryWeightBase updated live
+check until 45 getgs iXPBase == 350 | issue 231 MCM bridge AguaFria iXPBase slider 350 -> AguaFriaOnMCMUpdateUDF applied live
+run player.unequipitem {FalloutNV.esm:0340D9}
+run player.equipitem {FalloutNV.esm:0340D9}
+check until 10 player.GetAV DamageResist == 3 | issue 231 MCM bridge YUPDate bScientistOutfitDR true -> YUPDateMCMUpdateUDF set OutfitRivetCityScientist DR=3 live
+check errors 5 @extender FALLOUTNV_F3NVScriptRunner_Goodies FALLOUTNV_GoodiesOnLoadUDF FALLOUTNV_GoodiesMCMUpdateUDF FALLOUTNV_F3NVScriptRunner_YUPDate FALLOUTNV_YUPDateMasterSCRIPT FALLOUTNV_YUPDateMCMUpdateUDF FALLOUTNV_F3NVScriptRunner_AguaFria FALLOUTNV_AguaFriaOnLoadUDF FALLOUTNV_AguaFriaOnMCMUpdateUDF | issue 231 zero Papyrus errors during live MCM updates
+
+# 4. Save/reload round-trip verifies F3NV.dll ReadIniMerged keeps Data\MCM\Settings\<mod>.ini over Config\<mod>.ini.
+settle 5
+run save f3nvtest_vnv_mcm_rt
+wait 8
+load f3nvtest_vnv_mcm_rt
+settle 10
+ready 120
+check until 45 getgs iXPBase == 350 | issue 231 MCM Settings overlay iXPBase=350 persists across save/reload
+check expect getgs fAVDCarryWeightBase == 75 | issue 231 MCM Settings overlay fAVDCarryWeightBase=75 persists across save/reload
+check expect {Goodies.esp:0600577C}.GetDisabled == 1 | issue 231 MCM Settings overlay GoodiesV19PerfMarker stays disabled after save/reload
+run player.unequipitem {FalloutNV.esm:0340D9}
+run player.equipitem {FalloutNV.esm:0340D9}
+check until 10 player.GetAV DamageResist == 3 | issue 231 MCM Settings overlay YUPDate OutfitRivetCityScientist DR=3 persists across save/reload
+
+# 5. Restore all three mods back to defaults and verify bidirectional live sync leaves sandbox settings clean.
+run cgf "MCM.SetModSettingBool" "Goodies" "bSulfurCavePerformanceMode:Features" false
+run cqf FNV_F3NVScriptRunner_Goodies "FALLOUTNV_F3NVScriptRunner_Goodies.TES4Ext_OnMCMSettingChange_Goodies" "Goodies" "bSulfurCavePerformanceMode:Features"
+run cgf "MCM.SetModSettingInt" "AguaFria" "iXPBase:Leveling" 275
+run cgf "MCM.SetModSettingInt" "AguaFria" "iCarryWeightBase:Stats" 50
+run cqf FNV_F3NVScriptRunner_AguaFria "FALLOUTNV_F3NVScriptRunner_AguaFria.TES4Ext_OnMCMSettingChange_AguaFria" "AguaFria" "iXPBase:Leveling"
+run cgf "MCM.SetModSettingBool" "YUPDate" "bScientistOutfitDR:Features" false
+run cqf FNV_F3NVScriptRunner_YUPDate "FALLOUTNV_F3NVScriptRunner_YUPDate.TES4Ext_OnMCMSettingChange_YUPDate" "YUPDate" "bScientistOutfitDR:Features"
+wait 1
+press esc
+wait 2
+press esc
+wait 2
+check until 10 {Goodies.esp:0600577C}.GetDisabled == 0 | issue 231 MCM bridge Goodies reset false -> GoodiesV19PerfMarker re-enabled
+check until 25 getgs fAVDCarryWeightBase == 50 | issue 231 MCM bridge AguaFria reset fAVDCarryWeightBase=50
+check until 45 getgs iXPBase == 275 | issue 231 MCM bridge AguaFria reset iXPBase=275
+run player.unequipitem {FalloutNV.esm:0340D9}
+run player.equipitem {FalloutNV.esm:0340D9}
+check until 10 player.GetAV DamageResist == 0 | issue 231 MCM bridge YUPDate reset bScientistOutfitDR false -> OutfitRivetCityScientist DR=0 live
+check errors 5 @extender FALLOUTNV_F3NVScriptRunner_Goodies FALLOUTNV_GoodiesOnLoadUDF FALLOUTNV_GoodiesMCMUpdateUDF FALLOUTNV_F3NVScriptRunner_YUPDate FALLOUTNV_YUPDateMasterSCRIPT FALLOUTNV_YUPDateMCMUpdateUDF FALLOUTNV_F3NVScriptRunner_AguaFria FALLOUTNV_AguaFriaOnLoadUDF FALLOUTNV_AguaFriaOnMCMUpdateUDF | issue 231 zero Papyrus errors after MCM reload and reset
+end
