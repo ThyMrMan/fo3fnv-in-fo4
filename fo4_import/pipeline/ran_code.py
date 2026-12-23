@@ -31,8 +31,7 @@ RAN_BY_FILE = {}
 SITES = {}
 #: (thread id, set) of each capture open now, innermost last.
 _CAPTURES = []
-#: Build parts (docs/fork/fo4_plugin_layout.md#build-parts): records (the default), finished meshes, archives,
-#: converted and compiled scripts.
+#: Build parts (docs/fork/fo4_plugin_layout.md#build-parts); `records` is the default.
 RECORDS, MESHES, ARCHIVES, SCRIPTS = 'records', 'meshes', 'archives', 'scripts'
 #: The environment variable naming the build part a process is in; a pool worker inherits its stage's.
 PART_ENV = 'F3NV_BUILD_PART'
@@ -40,6 +39,12 @@ PART_ENV = 'F3NV_BUILD_PART'
 PARTS = {}
 #: The build part this process is in now ([None]: none entered).
 _PART = [None]
+#: Whether this process is inside kept_only().
+_KEPT_ONLY = [False]
+
+
+class NotKept(Exception):
+    """Cached work no cache keeps, asked for inside kept_only()."""
 
 
 def _started(code, offset: int):
@@ -98,6 +103,36 @@ def stop() -> None:
         sys.monitoring.free_tool_id(TOOL)
 
 
+def note(keys) -> None:
+    """Count repo functions `keys` as run here: those a kept value was made by, so what reads it goes stale with them.
+    See: docs/fork/fo4_build_speed.md#items-kept-code
+    """
+    RAN.update(keys)
+    for key in keys:
+        RAN_BY_FILE.setdefault(key.split(SEP)[0], set()).add(key)
+    if _PART[0] is not None:
+        PARTS[_PART[0]].update(keys)
+    for owner, seen in tuple(_CAPTURES):
+        if owner == threading.get_ident():
+            seen.update(keys)
+
+
+@contextlib.contextmanager
+def kept_only():
+    """Inside the block, cached work raises NotKept instead of being made (refuse_unkept)."""
+    was, _KEPT_ONLY[0] = _KEPT_ONLY[0], True
+    try:
+        yield
+    finally:
+        _KEPT_ONLY[0] = was
+
+
+def refuse_unkept() -> None:
+    """Raise NotKept inside kept_only(): called where cached work would be made."""
+    if _KEPT_ONLY[0]:
+        raise NotKept
+
+
 @contextlib.contextmanager
 def capture(site=None):
     """A set filled with the key of every repo function that starts inside the block (re-arming every report);
@@ -137,6 +172,7 @@ def ran_alone(make) -> tuple:
     before: a memo's work, filled by any caller, without other entries' code (ran_while keeps all of the site's).
     See: docs/fork/fo4_build_speed.md#keys
     """
+    refuse_unkept()
     earlier = SITES.setdefault(site_of(make), set())
     before = set(earlier)
     with capture() as mine:
@@ -148,6 +184,7 @@ def ran_alone(make) -> tuple:
 
 def ran_while(make) -> tuple:
     """(make()'s value, {key: identity} of what ran for site_of(make) so far)."""
+    refuse_unkept()
     with capture(site_of(make)) as seen:
         value = make()
     return value, hashes(seen)

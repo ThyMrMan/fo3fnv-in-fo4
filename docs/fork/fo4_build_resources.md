@@ -226,6 +226,7 @@ The app's Setup screen has it under Other, saved in `fo4_app.json` as
 | Pool | Worker | `each` |
 |---|---|---|
 | `pipeline/mesh_cache.py` warm | mesh conversion | 512 MB (`WORKER_BYTES`) |
+| `pipeline/work_pool.py` | armor and weapon meshes ([538 MB measured](fo4_build_speed.md#items-pool)) | 768 MB (`WORKER_BYTES`) |
 | `havok/gun_clip_pool.py` | a gun's clips | 1 GB |
 | `havok/anim_text.py` records | animation data records | 256 MB |
 | `base/ba2_pack.py` write_later | overlay texture writes | 512 MB |

@@ -253,7 +253,7 @@ class RaceSkins:
         at, sex, kind = part_at(female, 0), 'female' if female else 'male', KINDS[name]
         paths = [asset(self.export_dir, 'textures', p) for p in (key[at], KINDS[PLAIN].stock[at])] if key[at] else []
         shade = body_shade(*paths) if paths and kind.fitted else np.ones(3)
-        fit = self.builder.equipment.body(sex)
+        fit = self.builder.equipment.meshes.body_fit(sex)
         distance = race_body.neck_distance(fit)
         dirty_set = self.vanilla.records[_form(next(a for a in self.vanilla.dirty if _part(a) == 0), SEX_SET[female])]
         clean, dirty = (hair.image(self._clean_diffuse(s)).astype(float) for s in (self._plain_set(at), dirty_set))

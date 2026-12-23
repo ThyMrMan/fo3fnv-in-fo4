@@ -11,6 +11,7 @@ import pytest
 
 from fo4_import.base.source_fault import SourceFault
 from fo4_import.pipeline import mesh_cache as MC
+from fo4_import.pipeline.code_tag import ROOT
 
 CAPPED = ('import sys; sys.path.insert(0, r"{root}"); from core.process_job import limit_own_memory\n'
           'print(limit_own_memory(256 * 2 ** 20))\n'
@@ -20,7 +21,7 @@ CAPPED = ('import sys; sys.path.insert(0, r"{root}"); from core.process_job impo
 @pytest.mark.skipif(sys.platform != 'win32', reason='job objects are Windows only')
 def test_a_capped_process_gets_a_memory_error_not_a_swap_storm():
     """A process capped at 256 MB that asks for 1 GB gets MemoryError."""
-    out = subprocess.run([sys.executable, '-c', CAPPED.format(root=MC.ROOT)], capture_output=True, text=True,
+    out = subprocess.run([sys.executable, '-c', CAPPED.format(root=ROOT)], capture_output=True, text=True,
                          timeout=60).stdout.split()
     assert out == ['True', 'MemoryError']
 

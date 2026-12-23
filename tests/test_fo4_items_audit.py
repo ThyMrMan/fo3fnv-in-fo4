@@ -25,6 +25,7 @@ from fo4_import.spike import items as I
 from fo4_import.spike import npcs as N
 from fo4_import.spike import replacements as RP
 from fo4_import.spike.gun_choice import Choice
+from fo4_import.spike.item_meshes import neck_slots
 from fo4_import.spike.weapon_mods import ZOOMS
 from tes5_import.base.tes5_reader import subrecords
 
@@ -218,19 +219,18 @@ def test_worn_headgear_in_its_skeletons_space_matches_the_same_mesh_in_the_heads
     assert np.allclose(moved, _worn_positions(H.worn(hat_quad(0.0), fit, (47,))), atol=1e-2)
 
 
-def test_worn_headgear_gets_a_file_per_slots_apart_from_its_static(tmp_path, monkeypatch):
+def test_worn_headgear_gets_a_file_per_slots_apart_from_its_static(tmp_path):
     """One FNV mesh in slots 46 and 30+46, male and female: three worn files, each made once; the static's
     file (also its world model) is never written over."""
     made = []
-    monkeypatch.setattr(E.headgear, 'worn', lambda static, fit, slots, frame, caps: made.append(slots) or repr(slots).encode())
-    monkeypatch.setattr(E.Equipment, '_caps', lambda self, model: frozenset())
     (tmp_path / 'Meshes' / 'fnv').mkdir(parents=True)
     eq = E.Equipment.__new__(E.Equipment)
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire_armor=lambda fnv, fid, subs, fields: subs)
-    eq.builder, eq.fits, eq.worn_paths = SimpleNamespace(data_dir=tmp_path), {'male': 0, 'female': 0}, {}
+    eq.builder, eq.worn_paths = SimpleNamespace(data_dir=tmp_path), {}
+    eq.meshes = SimpleNamespace(worn_head=lambda model, sex, slots: made.append(slots) or repr(slots).encode())
     eq.statics = {'hat.nif': ('fnv\\red_beret.nif', b'static')}
-    paths = [eq._worn('hat.nif', sex, slots, None) for sex, slots in
+    paths = [eq._worn('hat.nif', sex, slots) for sex, slots in
              (('male', (46,)), ('male', (30, 46)), ('female', (46,)), ('male', (46,)))]
     assert paths == ['fnv\\red_beret_worn_46.nif', 'fnv\\red_beret_worn_30_46.nif',
                      'fnv\\red_beret_worn_46_female.nif', 'fnv\\red_beret_worn_46.nif']
@@ -243,9 +243,9 @@ def test_headgear_puts_fnvs_worn_alternate_textures_on_its_addon():
     eq.weapon_mods = SimpleNamespace(wire=lambda fnv, subs: subs)
     eq.condition = SimpleNamespace(wire_armor=lambda fnv, fid, subs, fields: subs)
     taken = {}
-    eq._on_head = lambda model, sex: (True, None)
-    eq._hair_kept = lambda slots, models, heads: slots
-    eq._worn = lambda model, sex, slots, frame: f'{model}_{sex}'
+    eq.builder = SimpleNamespace(counts=collections.Counter())
+    eq.meshes = SimpleNamespace(headgear=lambda rec: ((30, 46), False, dict.fromkeys(E.SEXES, 'hat.nif')))
+    eq._worn = lambda model, sex, slots: f'{model}_{sex}'
     eq._worn_swaps = lambda fnv, rec, models: [0x0300AAAA, None]
     eq._addon = lambda fnv, rec, template, bod2, models, swaps: taken.update(models=models, swaps=swaps) or 7
     eq._world = lambda fnv, rec, addon: {b'MODL': struct.pack('<I', addon)}
@@ -275,7 +275,7 @@ def test_an_armor_fnv_gives_no_world_model_lies_on_the_ground_as_its_worn_mesh(m
     write_new(tmp_path / 'Meshes' / 'fnv' / 'hat_ground.nif', b'')
     eq._swap = lambda *a: None
     eq.fnv, eq.strings, eq.vanilla = {1: {'value': 5, 'weight': 1.0, 'dt': 2.0}}, {}, {'ClothesMobsterhat': template}
-    eq.enchantments = {}
+    eq.enchantments, eq.ahead = {}, {'ARMO'}
     eq.table = {'HatX': RP.Replacement(RP.BASE, 'ClothesMobsterhat', 'fnv')}
     eq._headgear = lambda fnv, rec, tpl: {b'BOD2': b'\1\0\0\0', **E.Equipment._world(eq, fnv, rec, 0x0300ABCD)}
     eq.armo(1, {'EditorID': 'HatX', 'Male.BipedModel.MODL': 'hat.nif'})
@@ -302,7 +302,7 @@ def test_a_full_helmet_hides_the_face_and_a_slave_collar_goes_on_the_body():
     """
     assert H.slots(0x4E03) == (30, 31, 32, 46, 47, 48, 49) and H.slots(0x1) == (30, 31, 32)
     assert H.slots(0x5000) == (48, 49, 59) and H.slots(0x100) is None and H.slots(0x20400) is None
-    assert E._neck_slots(0x8200) == (46, 50) and E._neck_slots(0x600) is None and E._neck_slots(0x1000) is None
+    assert neck_slots(0x8200) == (46, 50) and neck_slots(0x600) is None and neck_slots(0x1000) is None
 
 
 def _guns(tmp_path) -> 'G.Guns':
@@ -320,8 +320,7 @@ def _guns(tmp_path) -> 'G.Guns':
 def test_choosing_a_gun_writes_none_of_its_fnv_assets_and_building_on_it_does(tmp_path, monkeypatch):
     """choose() reads the conversion only; templates() writes the mesh with its materials, then the gun."""
     guns, written = _guns(tmp_path), []
-    monkeypatch.setattr(G, 'cached_convert', lambda path, root, pose, animated: SimpleNamespace(nif='nif'))
-    monkeypatch.setattr(G, 'nif_file', SimpleNamespace(write=lambda nif: b'static'))
+    monkeypatch.setattr(G, 'files_of', lambda path, root, pose, animated: SimpleNamespace(nif=b'static'))
     monkeypatch.setattr(G, 'gun', SimpleNamespace(fnv_nodes=lambda path: {}, kept_layout=lambda static, nodes: {},
                                                   built=lambda static, nodes, receiver: (np.eye(4), b'gun')))
     monkeypatch.setattr(G, 'write_assets', lambda root, model, data, animated: written.append(model) or (
@@ -356,11 +355,10 @@ def _guessing_guns(tmp_path, monkeypatch, calls: collections.Counter) -> 'G.Guns
         calls['convert'] += 1
         if 'bad' in str(path):
             raise SF.SourceFault(path, 'broken')
-        return SimpleNamespace(nif='nif')
+        return SimpleNamespace(nif=b'static')
     guns = _guns(tmp_path)
-    monkeypatch.setattr(G, 'cached_convert', convert)
+    monkeypatch.setattr(G, 'files_of', convert)
     monkeypatch.setattr(G, 'warm', lambda jobs, meshes: calls.update(jobs=len(jobs)) or 0)
-    monkeypatch.setattr(G, 'nif_file', SimpleNamespace(write=lambda nif: b'static'))
     monkeypatch.setattr(G, 'gun', SimpleNamespace(
         fnv_nodes=lambda path: {}, kept_layout=lambda static, nodes: {}, receiver_bones=lambda receiver: {},
         built=lambda static, nodes, receiver: calls.update(['built']) or (np.eye(4), b'gun'),
@@ -380,7 +378,7 @@ def test_a_guessed_gun_is_chosen_and_built_once_and_its_fault_counted_by_the_rea
     monkeypatch.setattr(SF, 'FAULTS', {})
     guns = _guessing_guns(tmp_path, monkeypatch, calls)
     good, bad = {'FormID': '1', 'EditorID': 'WeapA', 'Model.MODL': 'pistol.nif'}, {'FormID': '2', 'Model.MODL': 'bad.nif'}
-    guns._predicted = lambda: [(1, good, None, ()), (2, bad, None, ())]
+    guns.predicted = lambda: [(1, good, None, ()), (2, bad, None, ())]
     guns._warm_clips()
     assert calls == {'convert': 2, 'chosen': 1, 'built': 1, 'key': 1, 'jobs': 1} and not SF.FAULTS
     chosen = guns.choose(good)

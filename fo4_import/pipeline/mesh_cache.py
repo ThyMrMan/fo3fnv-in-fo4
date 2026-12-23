@@ -34,7 +34,6 @@ from fo4_import.nif import bgem, bgsm, blocks
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.addons import addon_map
 from fo4_import.nif.convert_static import Converted, convert, texture_source
-from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.ran_code import ran_while
 from fo4_import.pipeline.stage_timer import counted
 from fo4_import.pipeline.work_cache import current_ran, lookup, ran_path, store, write_ran
@@ -122,6 +121,17 @@ def _entry(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dic
 
 
 def cached_files(path, texture_root=None, pose: dict = None, animated: bool = True) -> MeshFiles:
+    """files_of() a mesh the build writes: its clamped vertices counted (CLAMPED)."""
+    return written(path, files_of(path, texture_root, pose, animated))
+
+
+def written(path, files: MeshFiles) -> MeshFiles:
+    """`files`, of the mesh at `path`, counted in CLAMPED."""
+    CLAMPED[str(path)] = files.clamped
+    return files
+
+
+def files_of(path, texture_root=None, pose: dict = None, animated: bool = True) -> MeshFiles:
     """mesh_files() of cached_convert(path, texture_root, pose, animated), kept in the work cache under the mesh
     key with its texture stamps; a current one marks its mesh entry used, so prune() keeps the Converted too."""
     entry, addons = _entry(path, texture_root, pose, animated, None)
@@ -130,10 +140,8 @@ def cached_files(path, texture_root=None, pose: dict = None, animated: bool = Tr
     if kept is not None and kept[0] == _stamps(kept[1], texture_root):
         if entry.exists():
             os.utime(entry)
-        CLAMPED[str(path)] = kept[1].clamped
         return kept[1]
     files, ran = ran_while(lambda: mesh_files(cached_convert(path, texture_root, pose, animated, addons)))
-    CLAMPED[str(path)] = files.clamped
     return store('mesh_files', __name__, (entry.stem, current_ran(entry)), (_stamps(files, texture_root), files),
                  ran)[1]
 
