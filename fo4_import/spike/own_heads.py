@@ -44,7 +44,7 @@ from fo4_import.nif import bgsm
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.hair_mesh import HAIR_REST, as_hair, hat_field
 from fo4_import.pipeline.elric_cache import write_new
-from fo4_import.pipeline.export_index import export_masters, own_records
+from fo4_import.pipeline.export_index import export_masters, export_records
 from fo4_import.spike import fnv_npc
 from fo4_import.spike import records as R
 from fo4_import.spike.void_actors import copy_record
@@ -53,7 +53,7 @@ from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site of the records made here; folder (under Meshes, Materials, Textures) of their assets.
 SITE, FOLDER = 'FNV own head', 'fnv\\own\\'
-#: The FNV record types whose own copy in a plugin with masters means it ships its own look.
+#: The FNV record types whose own copy in a plugin with masters means that plugin ships its own look.
 OWN_TYPES = ('HAIR', 'EYES', 'RACE')
 #: Fallout4.esm HumanRace, and its default face texture set per sex (female?).
 HUMAN_RACE, FACE_SETS = 0x13746, {False: b'DFTM', True: b'DFTF'}
@@ -103,12 +103,15 @@ class OwnHeads:
         self.made, self.records, self.own = {}, None, None
 
     def owns(self, sig: str, form_id: 'str | None') -> bool:
-        """Whether FNV record `form_id` (export hex) of type `sig` is one the plugin, having masters, makes: in its
-        own load slot, so not an override of a master's."""
+        """Whether FNV record `form_id` (export hex) of type `sig` is one a plugin having masters makes: the build's or
+        a DLC's it is built on (an edited DLC person keeps the look the DLC gave it), so not the game's.
+        See: docs/fork/fo4_plugin_layout.md#mod-edits
+        """
         if self.own is None:
-            slot = len(export_masters(self.export_dir))
-            self.own = {s: {r['FormID'] for r in own_records(self.export_dir, s) if int(r['FormID'], 16) >> 24 == slot}
-                        if slot else set() for s in OWN_TYPES}
+            masters = export_masters(str(self.export_dir))
+            slots = {i for i, folder in enumerate((*masters, str(self.export_dir))) if export_masters(folder)}
+            self.own = {s: {r['FormID'] for r in export_records(self.export_dir, s) if int(r['FormID'], 16) >> 24 in slots}
+                        if slots else set() for s in OWN_TYPES}
         return form_id in self.own[sig]
 
     def of(self, npc: dict, female: bool, chosen, tinted, assets) -> tuple:

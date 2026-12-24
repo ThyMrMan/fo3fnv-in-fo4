@@ -20,6 +20,8 @@ import pytest
 from fo4_import.base import ba2_pack
 from fo4_import.base import source as SRC
 from fo4_import.base.ba2_write import write_general
+from fo4_import.base.ledger import ID, Ledger, ledger_path
+from fo4_import.base.master_ledgers import MasterLedgers
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.pipeline import build_inputs as BI
 from fo4_import.pipeline import build_plan as BP
@@ -407,6 +409,20 @@ def test_master_formids_are_read_in_the_dependent_plugins_numbering(tmp_path):
     held = BP.held((str(one), str(two)), tuple(masters), frozenset())
     assert {0x02000FD0, 0x03000AAA} <= held
     assert 0x03000FD0 not in held and 0x02000AAA not in held
+
+
+def test_a_masters_answer_is_asked_again_in_that_masters_numbering(tmp_path):
+    """The record keeps the numbering the build asked with: the same ledger answers the same, a dropped key does not."""
+    path = ledger_path(tmp_path / 'HonestHearts.esm')
+    ledger = Ledger(path)
+    ledger.put(ID, 'S', '01000800 gun', 0x911)
+    ledger.save()
+    asks = MasterLedgers({2: ledger}, {2: (0, 2)}, own=3)
+    log = {'paths': {'ledger:2': [str(path)]}, 'numbering': asks.numbering(),
+           'ledgers': [['S', repr('02000800 gun'), 0x02000911], ['S', repr('01000800 gun'), None]]}
+    BP.read_ledger.cache_clear()
+    assert BP._ledgers(log, frozenset({0x02000911})) is None
+    assert BP._ledgers(log, frozenset()) == "master ledger S '02000800 gun'"
 
 
 def test_asking_held_for_no_id_is_not_logged(monkeypatch):

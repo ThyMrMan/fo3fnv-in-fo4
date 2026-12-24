@@ -125,7 +125,7 @@ class CompanionWheel:
     def _table(self, listed: int, scripts: list) -> int:
         """The start-game quest holding the plugin's wheel topics and companion `scripts`, which joins `listed`."""
         stem, writer = Path(self.builder.plugin_file).stem, self.builder.writer
-        fid = writer.derive_formid(SITE, 'table')
+        fid = writer.own_formid(SITE, 'table')
         values = {'Slots': ('ints', [slot for slot, _ in self.slots]),
                   'TopicIds': ('ints', [topic & 0xFFFFFF for _, topic in self.slots]),
                   'TopicFiles': ('strings', [self.builder.plugin_file] * len(self.slots)),

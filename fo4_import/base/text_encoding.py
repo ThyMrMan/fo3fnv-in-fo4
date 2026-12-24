@@ -49,6 +49,12 @@ def _body(sig: bytes, body: bytes) -> 'bytes | None':
     return b''.join(pack_subrecord(tag.decode('latin-1'), data) for tag, data in out)
 
 
+def as_written(sig: bytes, body: bytes) -> bytes:
+    """Record `sig`'s uncompressed `body` as the plugin file holds it."""
+    out = _body(sig, body) if sig in TEXT else None
+    return body if out is None else out
+
+
 def encode_group(blob: bytes) -> bytes:
     """Top-level group `blob` with every display-text subrecord as UTF-8 (unchanged when none needs it)."""
     bodies = {}

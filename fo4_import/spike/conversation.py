@@ -53,7 +53,7 @@ from fo4_import.spike.script_packages import quest_id
 from fo4_import.spike.skill_tags import shown, tagged
 from fo4_import.spike.speech_checks import FAILED, ROLLS, checked, helpers
 from fo4_import.spike.say_topics import (GOODBYE_TOPIC, GREETING, PART, PARTS, SHARED, closed, conditions_of, parsed,
-                                         raws, with_conditions)
+                                         raws, with_conditions, with_quest)
 from fo4_import.spike.packages import ACTIVATE_DISTANCE, walk_package
 from script_convert.constants import FALLOUT4_CHAT_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_WALK_PREFIX
 from record_convert.base.plugin_reader import subrecords
@@ -95,7 +95,8 @@ class Hub:
     `outside_topics` the masters' lines the build does not write, as `lines` and `by_topic` (outside_lines);
     `placed` {player step: (scene, phase, index)} and `scene_quests` {scene: FO4 quest} of the steps built,
     `answers` {FNV topic, or (topic, menu) for a menu's own: its answer topic, 0 for none}, `home` the start-game
-    quest's Conversations that builds them all (Conversations); `first_menus` (first_menus).
+    quest's Conversations that builds them all (Conversations); `first_menus` (first_menus); `masters` the steps a
+    build's masters play (master_talk.MasterTalk; None without masters).
     """
 
     lines: dict = field(default_factory=dict)
@@ -112,17 +113,20 @@ class Hub:
     answers: dict = field(default_factory=dict)
     home: object = None
     first_menus: dict = field(default_factory=dict)
+    masters: object = None
 
 
 def outside_lines(say, lines: dict) -> tuple:
     """({Hub key: line}, {FNV topic: [(position, key)]}) of the lines the game has beside the build's `lines`:
-    its masters' (say.outside) and the shared copies they bring (shared_lines); empty for a build without masters.
-    Only _leaves reads them: they are never written.
+    its masters' (say.outside, with their quest's conditions), the plugin's in a quest it does not build, and the
+    shared copies they bring (shared_lines); empty for a build without masters. _leaves reads them, and a step no
+    master plays says them (_whole).
     See: docs/fork/fo4_plugin_layout.md#dlc-dialogue
     """
     if not say.outside:
         return {}, {}
-    whole = {**{r['FormID'].upper(): r for r in say.outside}, **lines}
+    whole = {**{r['FormID'].upper(): with_quest(r, say.quest_conditions.get(r.get('QSTI.Quest', '').upper(), []))
+                for r in say.outside}, **say.lines, **lines}
     whole.update(shared_lines(say, whole))
     found, by_topic = {key: rec for key, rec in whole.items() if key not in lines}, {}
     for position, (key, rec) in enumerate(found.items()):
@@ -318,13 +322,14 @@ class Conversations:
 
         A scene starts at `step` and runs on, a phase per step, while every line of a step leads to the
         same next step not yet placed and not _starts_own; a menu ends it. A loop back to the step repeats it;
-        one to an earlier step ends the scene (_line). A step any quest reaches is built in Hub.home.
+        one to an earlier step ends the scene (_line). A step any quest reaches is in Hub.home, a master's
+        in the master (_theirs).
         See: docs/fork/fo4_pipeline.md#scene-loops
         """
         shared = self._placed(step) is self.hub.placed
         if shared and self.hub.home not in (None, self):
             return self.hub.home.scene(step, flags=flags)
-        if step in self._placed(step):
+        if step in self._placed(step) or self._theirs(step):
             return self._placed(step)[step]
         fid, first = fid or self._owned('SCEN', step), step
         owner = 'Shared' if shared else self.quest['EditorID']
@@ -337,7 +342,7 @@ class Conversations:
             nxt = None if step[0] == 'menu' else self._joined(step)
             loops = nxt == step
             continues = loops or (nxt not in (None, MIXED) and nxt not in self._placed(nxt) and not self._starts_own(nxt))
-            actions.append(self._action(step, (len(actions) + 1, len(phases) - 1), edid, continues, loops))
+            actions.append(self._action(step, (len(actions) + 1, len(phases) - 1), edid, nxt if continues else None, loops))
             locked |= step[0] == 'menu' and not self._leaves(step)
             step = nxt if continues and not loops else None
         self.building = outer
@@ -348,11 +353,48 @@ class Conversations:
         return self._placed(first)[first]
 
     def _starts_own(self, step: tuple) -> bool:
-        """Whether `step` (a chat's inner step) is the topic list or a join.
+        """Whether `step` (a chat's inner step) is the topic list, a join or a master's.
         See: docs/fork/fo4_pipeline.md#scene-joins
         """
         inner = step[2] if step[0] == 'chat' else step
-        return inner == ('menu', self.hub.topics) or inner in self.hub.joins
+        return inner == ('menu', self.hub.topics) or inner in self.hub.joins or self._master_place(step) is not None
+
+    def _master_place(self, step: tuple) -> 'tuple | None':
+        """Where a master plays `step` (MasterTalk.place); None when none does."""
+        return self.hub.masters.place(self._key(step)) if self.hub.masters else None
+
+    def _theirs(self, step: tuple) -> 'tuple | None':
+        """_master_place(), placed, the plugin's lines of `step` added to the master's topic; None: no master's.
+        See: docs/fork/fo4_plugin_layout.md#mod-edits
+        """
+        place = self._master_place(step)
+        if place is None:
+            return None
+        self._placed(step)[step], self.hub.scene_quests[place[0]] = place, self.hub.masters.quest(place[0])
+        nexts = [self._next(r, _chat_alias(step)) for r in self._members(step)] if step[0] != 'menu' else []
+        runs_on = next((n for n in nexts if n is not None and self._follows(place, n)), None)
+        self._action(step, (1, place[2]), f'FNV_Scene{place[0] & 0xFFFFFF:06X}', runs_on)
+        return place
+
+    def _follows(self, place: tuple, step: tuple) -> bool:
+        """Whether a master plays `step` in the phase after `place`."""
+        after = self._master_place(step)
+        return after is not None and (after[0], after[2]) == (place[0], place[2] + 1)
+
+    def leads(self, rec: dict, topic: int) -> tuple:
+        """(INFO flags, (scene, phase name, phase index) or None) of what follows FNV line `rec` of a player
+        conversation, said in masters' `topic`: the end, the next phase of the topic's scene, or another scene.
+        """
+        nxt, here = self._next(rec), self.hub.masters.scenes[0].get(topic)
+        if nxt is None:
+            return R.INFO_END_SCENE, None
+        if here and self._follows(here, nxt):
+            return 0, None
+        return R.INFO_START_ON_END, self.scene(nxt)
+
+    def _whole(self, step: tuple) -> bool:
+        """Whether `step` says the masters' lines too: none of them plays it."""
+        return self.hub.masters is not None and self._master_place(step) is None
 
     def _key(self, step: tuple) -> str:
         """The FormID key of `step`, from what FNV authored: the topic list's; a labelled talk's or a chat's under
@@ -411,7 +453,8 @@ class Conversations:
             return None
         if back or nxt is not None:
             return back or nxt
-        return ('menu', self.hub.topics) if self.hub.topics and not int(rec.get('DATA.Flags', 0)) & GOODBYE else None
+        listed = self.hub.topics or self._master_place(('menu', self.hub.topics))
+        return ('menu', self.hub.topics) if listed and not int(rec.get('DATA.Flags', 0) or 0) & GOODBYE else None
 
     def _goes_back(self, rec: dict, menu: 'tuple | None') -> 'tuple | None':
         """The menu failure copy `rec` goes back to after it, when it has no Follow Ups, Choices or Goodbye:
@@ -449,19 +492,20 @@ class Conversations:
         it (End Scene) leave the others' step, so a quest stopped at its scene's end keeps its next lines.
         See: docs/fork/fo4_pipeline.md#actor-dialogue
         """
-        nexts = {self._next(r, _chat_alias(step)) for r in self._members(step)}
+        nexts = {self._next(r, _chat_alias(step)) for r in self._members(step, self._whole(step))}
         if step[0] == 'chat' and len(nexts) > 1:
             nexts.discard(None)
         return nexts.pop() if len(nexts) == 1 else (MIXED if nexts else None)
 
-    def _action(self, step: tuple, place: tuple, edid: str, continues: bool, looping: bool = False) -> bytes:
-        """The scene action playing `step` at `place` (index, phase); its lines run on when `continues`; a line
-        step said again and again when `looping`."""
+    def _action(self, step: tuple, place: tuple, edid: str, runs_on: 'tuple | None', looping: bool = False) -> bytes:
+        """The scene action playing `step` at `place` (index, phase); its lines leading to `runs_on` go on to the next
+        phase; a line step said again and again when `looping`."""
         name = f'{edid}_{place[1]}'
         if step[0] == 'menu':
             return self._menu(step, place, name)
         alias, owner = _chat_alias(step), self._key(step)
-        lines = [line for line in (self._line(r, continues, alias, owner) for r in self._members(step)) if line]
+        members = self._members(step, self._whole(step))
+        lines = [line for line in (self._line(r, runs_on, alias, owner) for r in members) if line]
         topic = self._owned('DIAL', step)
         self.topics.append(pack_topic(R.pack_dial(topic, name, self.fid, R.TOPIC_SCENE, len(lines)), topic, lines))
         if alias is None:
@@ -486,18 +530,20 @@ class Conversations:
         return R.pack_player_dialogue(place[0], SPEAKER_ALIAS, (player,), (npc,), place[1])
 
     def _option(self, fid: int, text: str, conditions: bytes, answer: int) -> bytes:
-        """Option INFO `fid` showing `text` on `conditions`, linked to `answer`."""
-        self.say.links.append((fid, answer))
+        """Option INFO `fid` showing `text`, linked to `answer` (a master links its own)."""
+        theirs = self.hub.masters is not None and max(fid, answer) >> 24 < self.say.builder.writer.own_index
+        self.say.links += [] if theirs else [(fid, answer)]
         return R.pack_info(fid, 0, (text,), conditions, prompt=text, vmad=CHOICE_VMAD)
 
     def _choice(self, dial: str, menu: tuple) -> bytes:
         """The option of FNV topic `dial` in `menu`: its first line's prompt, shown while the topic is known
         (_gate); F3NV.dll lists it while one of its answers passes. b'' when none converts (_unanswered)."""
-        answer = self._answers(dial, menu)
+        lines = self._members(('menu', (dial,)), self.hub.masters is not None)
+        lines = sorted(lines, key=self.say.position) if self.hub.masters else lines
+        answer = self._answers(dial, menu) if lines else 0
         if not answer:
             self._unanswered(dial)
             return b''
-        lines = self._members(('menu', (dial,)))
         text = self._prompt(lines[0], dial)
         tags = (self.say.tags.of(checked(rec)) for rec in lines if self._prompt(rec, dial) == text)
         label = tagged(text, next((tag for tag in tags if tag), None))
@@ -511,10 +557,12 @@ class Conversations:
     def _answers(self, dial: str, menu: 'tuple | None' = None) -> int:
         """FNV topic `dial`'s answer topic in `menu`, made once for the build: the Hub's lines of it in Hub order,
         each keyed by the line alone and leading where it leads (_answer); 0 when none of them converts. A menu
-        other than the topic's first whose failure copies go back to it gets its own, keyed by it too.
+        other than the topic's first whose failure copies go back to it gets its own, keyed by it too. A topic a
+        master answers is the master's, given the plugin's lines; one none does says the masters' lines too.
         See: docs/fork/fo4_dialogue_menu_plan.md#converter
         """
-        members = self._members(('menu', (dial,)))
+        theirs = self.hub.masters.topic(f'answer {dial}') if self.hub.masters else None
+        members = self._members(('menu', (dial,)), self.hub.masters is not None and theirs is None)
         own = menu not in (None, self.hub.first_menus.get(dial, menu)) and any(
             self._goes_back(rec, menu) for rec in members)
         slot, start = ((dial, menu), f' from {self._key(menu)}') if own else (dial, '')
@@ -522,11 +570,12 @@ class Conversations:
             return self.hub.answers[slot]
         lines = [rec for rec in members if conditions_of(rec, self.form_map, self.say.script_vars) is not None
                  or self.say.left_out(rec, self.form_map)]
-        fid = self.hub.answers[slot] = self.say.builder.new_id(f'DIAL answer {dial}{start}') if lines else 0
+        fid = self.hub.answers[slot] = self.say.builder.new_id(f'DIAL answer {dial}{start}') if lines else (
+            theirs or 0)
         infos = [info for info in (self._answer(rec, dial, menu, f'answer{start}') for rec in lines) if info]
         edid = f'FNV_Answer_{self.say.dials.get(dial, {}).get("EditorID") or dial}'
         edid += f'_{sum(isinstance(k, tuple) and k[0] == dial for k in self.hub.answers)}' if own else ''
-        if fid:
+        if lines:
             self.topics.append(pack_topic(R.pack_dial(fid, edid, self.fid, R.TOPIC_SCENE, len(infos)), fid, infos))
         return fid
 
@@ -534,7 +583,7 @@ class Conversations:
         """FNV line `rec` of topic `dial` as its answer in `menu` at `place`, its prompt led by its KNAM tag, with
         what saying it counts (speech_checks.helpers); a numbered tag's check goes to say.checks."""
         tag = self.say.tags.of(checked(rec))
-        info = self._line(rec, False, place=place, prompt=tagged(self._prompt(rec, dial), tag),
+        info = self._line(rec, None, place=place, prompt=tagged(self._prompt(rec, dial), tag),
                           helpers=helpers(self.say.builder, rec, tag, self.form_map, self.say.once), menu=menu)
         check = shown(tag)
         av = self.form_map.get(('av', check[0])) if check else None
@@ -604,10 +653,10 @@ class Conversations:
         """GetGlobalValue of the global FNV topic `dial`'s AddTopic sets, when it is gated."""
         return R.pack_ctda(0, 1.0, GLOBAL_VALUE, self.hub.gates[dial]) if dial in self.hub.gates else b''
 
-    def _line(self, rec: dict, continues: bool, alias: 'int | None' = None, place: str = '', prompt: str = '',
+    def _line(self, rec: dict, runs_on: 'tuple | None', alias: 'int | None' = None, place: str = '', prompt: str = '',
               helpers: tuple = (), menu: 'tuple | None' = None) -> bytes:
         """FNV line `rec` as the speaker's INFO (said by chat `alias`, its Target tests on the other actor) at
-        `place` (its step): the scene runs on (`continues`), or it starts what follows once said, or ends. An
+        `place` (its step): the scene runs on (to `runs_on`), or it starts what follows once said, or ends. An
         answer (`prompt`, played from `menu`) always starts what follows, its speaker forced into the Speaker
         alias, as is a line starting another quest's scene. `helpers` are more scripts on it."""
         extra, target = self._running(rec), None if alias is None else _other(alias)
@@ -616,7 +665,7 @@ class Conversations:
         said = {'extra': extra, 'target': target, 'owner': self.fid, 'place': place, 'prompt': prompt,
                 'helpers': helpers}
         nxt = self._next(rec, alias, menu)
-        if continues and nxt is not None:
+        if nxt is not None and nxt == runs_on:
             return self.say.info(rec, self.form_map, **said)
         if nxt is None or (not prompt and self._back(nxt)):
             return self.say.info(rec, self.form_map, flags=R.INFO_END_SCENE, **said)

@@ -16,10 +16,12 @@ from pathlib import Path
 
 from fo4_import.app.settings import config_dir
 from fo4_import.base.build_files import moved_in
+from fo4_import.base.master_ledgers import ID, MasterLedgers
 from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.pipeline.build_inputs import MASTERS
 
-ID, NUMBER = 'id', 'n'
+#: The ledger kind of a small number (ID: of a FormID's object id).
+NUMBER = 'n'
 #: This machine's copy of every plugin's ledger, outside any mod folder (build_ledger).
 MACHINE_DIR = config_dir() / 'ledgers'
 #: A light plugin's own object ids: LIGHT_FIRST up to LIGHT_FIRST + LIGHT_SPAN - 1 (0x001-0xFFF).
@@ -112,10 +114,11 @@ class LedgerWriter(FO4PluginWriter):
     """FO4PluginWriter whose generated FormIDs and stable numbers a Ledger keeps (an empty one until use_ledger)."""
 
     def __init__(self, *args, **kwargs):
-        """FO4PluginWriter's arguments; no ledger file yet, no masters' ledgers."""
+        """FO4PluginWriter's arguments; no ledger file yet, no masters' ledgers. `edited`: the masters' generated
+        records made of a source record the plugin holds, as `holds`(site, key) says (None: none is)."""
         super().__init__(*args, **kwargs)
-        self.ledger, self.masters_ledgers, self.from_masters, self.left_to_masters = Ledger(), {}, set(), 0
-        self.masters_hold = None
+        self.ledger, self.master_ledgers, self.from_masters, self.left_to_masters = Ledger(), MasterLedgers(), set(), 0
+        self.edited, self.holds = set(), None
         self.compare_masters = False
         self.light = False
 
@@ -130,22 +133,17 @@ class LedgerWriter(FO4PluginWriter):
         self.ledger = ledger
         self._derived_taken.update(self.own_index << 24 | oid for oid in ledger.values(ID))
 
-    def use_master_ledgers(self, ledgers: dict, hold: 'frozenset | None' = None) -> None:
-        """Read `ledgers` ({index: Ledger}) after the own; `hold`: from_master."""
-        self.masters_ledgers, self.masters_hold = ledgers, hold
+    def use_master_ledgers(self, ledgers: MasterLedgers) -> None:
+        """Ask `ledgers` before the own."""
+        self.master_ledgers, MASTERS.numbering = ledgers, ledgers.numbering()
 
     def from_master(self, site: str, key) -> 'int | None':
-        """The FormID a master's ledger keeps for `key` at `site` (that master's record); None if none, or if the
-        built master no longer holds it (the build's own copy, then).
+        """The FormID a master's ledger keeps for `key` at `site` (that master's record, `key` in its numbering);
+        None if none, or if the built master no longer holds it (the build's own copy, then).
         See: docs/fork/fo4_plugin_layout.md#dlc-stale-ids
         """
-        answer = None
-        for index, ledger in sorted(self.masters_ledgers.items()):
-            oid = ledger.get(ID, site, key)
-            if oid is not None and (self.masters_hold is None or index << 24 | oid in self.masters_hold):
-                answer = index << 24 | oid
-                break
-        if self.masters_ledgers:
+        answer = self.master_ledgers.find(site, key)
+        if self.master_ledgers.ledgers:
             MASTERS.ledger(site, key, answer)
         return answer
 
@@ -181,8 +179,16 @@ class LedgerWriter(FO4PluginWriter):
             self.ledger.pop(ID, site, key)
             self._derived[site, key] = master
             self.from_masters.add(master)
+            self.edited.update({master} if self.holds and self.holds(site, key) else ())
             return master
         return self._kept(site, key, legacy)
+
+    def own_formid(self, site: str, key: str) -> int:
+        """The FormID of record `key` at `site`, one every plugin has its own of.
+        See: docs/fork/fo4_plugin_layout.md#plugin-own-records
+        """
+        found = self._derived.get((site, key))
+        return found if found is not None else self._kept(site, key)
 
     def one_to_one(self, oid: int) -> int:
         """In a light build, the FormID of the source plugin's own record with object id `oid` (site ONE_TO_ONE).

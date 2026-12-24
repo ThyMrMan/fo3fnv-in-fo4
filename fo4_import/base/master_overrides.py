@@ -25,6 +25,7 @@ import struct
 from pathlib import Path
 
 from fo4_import.base.install import file_masters
+from fo4_import.base.text_encoding import as_written
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.build_inputs import MASTERS, Held
 from fo4_import.pipeline.master_plugin import renumbered
@@ -138,7 +139,7 @@ def drop_unchanged(writer, paths: list, held: set, adds: 'dict | None' = None) -
         sig, _, flags, fid = _header(blob)
         if candidates.get(fid) != sig:
             return False
-        kind, items = _kind(sig, fid, (flags, decompress(blob[REC_HDR:], flags)), found.get(fid), context)
+        kind, items = _kind(sig, fid, (flags, as_written(sig, decompress(blob[REC_HDR:], flags))), found.get(fid), context)
         if items:
             edid = zstr(dict(subrecords(found[fid][1])).get(b'EDID', b''))
             known = adds.setdefault(fid, (sig, edid, []))[2]

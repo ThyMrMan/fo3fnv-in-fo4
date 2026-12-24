@@ -36,7 +36,8 @@ def _builder(monkeypatch, dlc: bool = False) -> SimpleNamespace:
     monkeypatch.setattr(SP, 'export_records', lambda _, sig: EXPORT.get(sig, ()))
     written = []
     own = {(SP.SITE, SP.EDID): MASTER_QUEST, (SP.SITE, SP.PLUGIN_KEY): DLC_QUEST} if dlc else {}
-    writer = SimpleNamespace(derive_formid=lambda site, key: own.get((site, key), 0x0A00F000), own_index=0x0A,
+    formid = lambda site, key: own.get((site, key), 0x0A00F000)
+    writer = SimpleNamespace(derive_formid=formid, own_formid=formid, own_index=0x0A,
                              add_record=lambda sig, blob: written.append(blob))
     packs = {r['FormID']: r for r in EXPORT['PACK']}
     packages = SimpleNamespace(packs=packs, scripted_made=lambda: [('GSRingoDialoguePackage', FO4_GREET)])

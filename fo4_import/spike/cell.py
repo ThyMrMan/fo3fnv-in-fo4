@@ -22,6 +22,7 @@ from fo4_import.spike.plugin_rename import drop_old_plugins, is_master, move_ren
 from fo4_import.base.master_overrides import held_by, master_records
 from fo4_import.base.source_ids import SourceIds, built_plugins, dependent_masters, key_light, master_ledgers
 from fo4_import.base.ledger import ID, LedgerWriter, build_ledger, ledger_path
+from fo4_import.base.master_ledgers import MasterLedgers
 from fo4_import.base.install import fallout4_esm, masters_of, source_esm, source_walk, use_source
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.source_fault import without_fault
@@ -119,7 +120,11 @@ from fo4_import.spike.build_finish import VOICE_CACHE, finish, script_folders
 from fo4_import.pipeline import master_copies
 from fo4_import.pipeline.light_choice import Choice
 from fo4_import.pipeline.converters import PLACED, base_records, placed_types
-from fo4_import.pipeline.export_index import (Layered, asset_root, export_file, export_records, held_types,
+from fo4_import.spike.held_keys import Holds
+from fo4_import.spike.line_edits import LineEdits
+from fo4_import.spike.master_forms import master_forms
+from fo4_import.spike.master_talk import MasterTalk
+from fo4_import.pipeline.export_index import (Layered, master_maps, asset_root, export_file, export_records, held_types,
                                               own_records, plugin_sources)
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN, PLACED_REF_SIGS, formid_property_name
 from script_convert.context_setup import load_records
@@ -791,14 +796,15 @@ def _navmesh(builder: CellBuilder, export_dir: Path, pathing: dict, ids: dict) -
 
 @timed('form map')
 def _form_map(builder: CellBuilder, ref_ids: dict, recs: list, quests: dict) -> dict:
-    """FNV to FO4 forms: the masters' cells and references (_master_held) under this build's references and placed
-    actors, quests, player, objectives, globals, factions, reputations, the packages written.
+    """FNV to FO4 forms: the masters' cells and references (_master_held) and what else their conditions name
+    (builder.master_forms) under this build's references and placed actors, quests, player, objectives, globals,
+    factions, reputations, the packages written.
     See: docs/fork/fo4_pipeline.md#master-references
     """
     packages = {int(k, 16): v for k, v in builder.packages.made.items() if v} if builder.packages else {}
     packages.update({(PARKED, int(k, 16)): v for k, v in builder.packages.once.parked.items()} if packages else {})
     masters = {int(r['FormID'], 16): fid for r, fid in builder.master_held or ()}
-    return {**masters, **builder.globals, **builder.factions, **builder.actor_refs,
+    return {**masters, **builder.master_forms, **builder.globals, **builder.factions, **builder.actor_refs,
             **{int(k, 16): v for k, v in ref_ids.items()},
             **packages, PLAYER: PLAYER,
             **builder.objectives, **builder.quest_vars, **builder.reputation_slots, **builder.hardcore.form_map(),
@@ -817,8 +823,9 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
     """
     say = builder.say
     lines = [line for rec in recs for line in say.infos.get(rec['FormID'].upper(), [])]
+    edits = builder.line_edits
     form_map = condition_map(builder, _form_map(builder, ref_ids, recs, quests),
-                             [*lines, *builder.idles.ambient_records()], HELPER_INDEX)
+                             [*lines, *edits.tested(), *builder.idles.ambient_records()], HELPER_INDEX)
     form_map.update(builder.talkers.form_map(form_map))
     builder.idles.form_map = builder.forms = form_map
     shared = _hub(builder, export_dir, say, recs, quests, form_map)
@@ -842,6 +849,7 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
     for prop in set(builder.scripts.talks) - built:
         builder.counts[f'{prop}: no lines in the cell quests'] += 1
     ActorDialogue(builder, say, form_map, shared).write()
+    edits.plan(shared.home, form_map)
     for quest, topics, scenes, branches in pending:
         _greetings_quest(builder, quest, max((p for _, p in shared.quests.values()), default=0), topics, scenes,
                          branches)
@@ -876,6 +884,7 @@ def _hub(builder: CellBuilder, export_dir: Path, say: SayTopics, recs: list, que
     plan = build_unlock_plan(load_records(str(export_dir), ('DIAL', 'INFO', 'QUST', 'SCPT')))
     shared = hub(say, recs, quests, plan['added'])
     shared.outside, shared.outside_topics = outside_lines(say, shared.lines)
+    shared.masters = MasterTalk(builder) if builder.built else None
     shared.topics = tuple(d for d in shared.topics if any(
         r['ParentDIAL'].upper() == d and conditions_of(r, form_map, say.script_vars) is not None
         for r in shared.lines.values()))
@@ -1018,6 +1027,9 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     actors.update({r['EditorID']: builder.actor_refs[int(r['FormID'], 16)] for r in export_records(export_dir, 'NPC_')
                    if r.get('EditorID') and int(r['FormID'], 16) in builder.actor_refs})
     say = builder.say = SayTopics(builder, export_dir)
+    builder.line_edits = LineEdits(builder, say)
+    builder.master_forms = master_forms(builder, export_dir, [*say.lines.values(), *say.outside,
+                                                              *builder.line_edits.tested()])
     builder.companion_wheel = CompanionWheel(builder, export_dir)
     topics = {**_master_topics(builder, say), **{say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}')
                                                  for r in quest_recs for d in say.topics(r)}}
@@ -1107,8 +1119,9 @@ def held_content(builder: CellBuilder, export_dir: Path) -> None:
     """In a build of a source with masters (a DLC), make every base and item its plugin holds, its own and its
     overrides: a DLC's content is what it holds, not what its placed references reach. `builder.held` keeps the
     FO4 FormIDs they are and were made as (a master's actor: its master's ledger id, _master_form), the only master
-    records it may override (master_overrides).
-    See: docs/fork/fo4_plugin_layout.md#dlc
+    records it may override, with writer.edited; a person or creature a master made is made again, though nothing
+    the plugin places reaches it.
+    See: docs/fork/fo4_plugin_layout.md#mod-edits
     """
     builder.held = set()
     for sig in held_types(export_dir) if builder.built else ():
@@ -1117,6 +1130,8 @@ def held_content(builder: CellBuilder, export_dir: Path) -> None:
             builder.held.add(builder.ids.fo4(fid) if builder.ids.is_own(fid) else _master_form(builder, sig, rec))
             made = builder.unplaced_base(fid, sig, rec) if sig in PLACED else \
                 builder.items.item(fid) if sig in ITEM_TYPES else None
+            if sig in ('NPC_', 'CREA') and not builder.ids.is_own(fid) and builder.npcs.built(fid):
+                builder.npcs.actor_form(rec['FormID'])
             builder.held.add(made)
             builder.counts[f'held {sig} {"made" if made else "not made"}'] += sig in PLACED or sig in ITEM_TYPES
 
@@ -1175,7 +1190,9 @@ def _builder(export_dir: Path, data_dir: Path, placed: list, table: tuple, ledge
         kept.drop(ID)
     builder.writer.use_ledger(kept)
     ledgers = master_ledgers(builder.masters[:builder.writer.own_index], (data_dir, *table[1]))
-    builder.writer.use_master_ledgers(ledgers, builder.in_masters)
+    builder.writer.use_master_ledgers(MasterLedgers(ledgers, master_maps(export_dir, builder.masters),
+                                                    len(builder.ids.indexes), builder.in_masters))
+    builder.writer.holds = Holds(export_dir) if builder.built else None
     key_light(builder.ids, builder.writer, builder.built, builder.masters, ledgers)
     builder.writer.compare_masters = bool(builder.built)
     builder.own_refs = frozenset(r['FormID'] for sig in (*PLACED_REF_SIGS, 'PGRE')

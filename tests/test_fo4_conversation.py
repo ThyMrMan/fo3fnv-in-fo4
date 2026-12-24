@@ -416,7 +416,8 @@ def test_a_masters_line_that_ends_the_talk_takes_the_leave_off_a_mods_menu():
     quest = {'FormID': 'Q1', 'EditorID': 'One'}
     found = {}
     for outside in (masters, []):
-        say = SimpleNamespace(challenges={}, infos={'Q1': [choice('L1', 'D0', 'D1')]}, dials={}, outside=outside)
+        say = SimpleNamespace(challenges={}, infos={'Q1': [choice('L1', 'D0', 'D1')]}, dials={}, outside=outside,
+                              lines={}, quest_conditions={})
         shared = hub(say, [quest], {'One': 1}, set())
         shared.outside, shared.outside_topics = outside_lines(say, shared.lines)
         talk = Conversations(say, quest, 1, FORMS, shared)

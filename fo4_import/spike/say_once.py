@@ -18,6 +18,7 @@ See: docs/fork/fo4_pipeline.md#say-once
 import zlib
 
 from fo4_import.base.ledger import ID, NUMBER
+from fo4_import.base.master_ledgers import MasterLedgers
 from fo4_import.base.vmad import quest_fragments
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
@@ -46,7 +47,7 @@ class SayOnce:
         self._master_stages = _master_stages(writer)
         self.quest = writer.derive_formid(SITE, EDID) if writer else 0
         if writer and self.quest >> 24 != writer.own_index:
-            self.quest = writer.derive_formid(SITE, f'{EDID} plugin')
+            self.quest = writer.own_formid(SITE, f'{EDID} plugin')
             self.edid = f'{EDID}_{self.quest & 0xFFFFFF:06X}'
 
     def reserve(self, lines) -> None:
@@ -105,10 +106,11 @@ class SayOnce:
 
 
 def _master_stages(writer) -> dict:
-    """{FNV line upper: (master marker quest FormID, stage)} already staged in `writer`'s master ledgers."""
-    out = {}
+    """{FNV line upper: (master marker quest FormID, stage)} already staged in `writer`'s master ledgers, each line
+    in the build's numbering."""
+    out, masters = {}, getattr(writer, 'master_ledgers', None) or MasterLedgers()
     prefix = f'{SITE} '
-    for index, ledger in sorted(getattr(writer, 'masters_ledgers', {}).items()):
+    for index, ledger in sorted(masters.ledgers.items()):
         quests = {ledger.get(ID, SITE, key) for key in (EDID, f'{EDID} plugin')} - {None}
         for (kind, site), keys in ledger.sites.items():
             if kind != NUMBER or not site.startswith(prefix):
@@ -118,5 +120,5 @@ def _master_stages(writer) -> dict:
                 continue
             quest = index << 24 | oid
             for key, stage in keys.items():
-                out[key.strip("'\"").upper()] = (quest, stage)
+                out[masters.given(index, key.strip("'\"").upper())] = (quest, stage)
     return out

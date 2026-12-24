@@ -82,7 +82,7 @@ def write(builder, mods) -> None:
     links = {'Sources': sources, 'Switch': quest}
     if quest >> 24 != writer.own_index:
         rows = arrays(builder, mods, grouped, lambda form: form is not None and form >> 24 == writer.own_index)
-        fid = writer.derive_formid(SITE, 'plugin rounds')
+        fid = writer.own_formid(SITE, 'plugin rounds')
         vmad = quest_fragments('', [], scripts=[(SOURCE_SCRIPT, links, rows)])
         writer.add_record('QUST', pack_script_quest(fid, f'FNV_AmmoSwitch_{plugin_stem(builder.export_dir)}', vmad))
         return

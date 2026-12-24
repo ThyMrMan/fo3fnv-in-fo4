@@ -192,7 +192,7 @@ def test_a_dlc_whose_master_holds_the_condition_quest_writes_only_its_own_rows(m
     for name in ('jam_times', 'jury_groups', 'repair_lists'):
         monkeypatch.setattr(C, name, dict)
     monkeypatch.setattr(C, 'actor_value_form', lambda name, index: 0)
-    builder = SimpleNamespace(writer=SimpleNamespace(derive_formid=derive, own_index=4,
+    builder = SimpleNamespace(writer=SimpleNamespace(derive_formid=derive, own_formid=derive, own_index=4,
                                                      add_record=lambda sig, rec: written.append((sig, rec))),
                               counts=Counter(), scripts=SimpleNamespace(used=[]), export_dir=Path('DeadMoney.esm'),
                               perks=SimpleNamespace(first={}), built=['FalloutNV.esm'])

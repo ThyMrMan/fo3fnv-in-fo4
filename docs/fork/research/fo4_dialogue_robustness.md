@@ -23,9 +23,10 @@ dialogue (census of every mod export), and how sturdy the menu design is.
 - **Order inside a topic is record order (V).** FO4 INFO has a `PNAM`
   (xEdit `wbDefinitionsFO4.pas:9726`), but none of vanilla's 78,087 INFOs
   sets it.
-- **Open (not verified):** where the engine puts a later plugin's *new*
-  INFOs in a master's topic. Every claim that two mods' additions compose
-  depends on it.
+- **An override keeps its place, a new line goes last (V, 2026-12-24).**
+  `Fallout4.exe` 1.11.240 at `0x697E70`: loading an INFO into a topic, a
+  FormID the topic already holds takes the same slot; any other is added at
+  the end.
 
 So a plugin is safe to the menu only when its edit keeps, per pair of
 topics, player INFOs (options plus pads) equal to answers, slot for slot.
@@ -77,6 +78,10 @@ Kinds, worst first:
    a multi-response line moves its part keys (YUP 36).
 6. **Deleted (YUP 16) or moved (Goodies 3) master INFOs (I):** the game's
    copies keep playing.
+
+   Since 2026-12-24 a mod's edited or deleted line changes the master's own
+   INFOs ([a mod's edits](../fo4_plugin_layout.md#mod-edits)), which covers
+   kinds 2, 3, 6 (deleted) and the names of 7.
 7. **Topic-only edits (I):** a topic name (YUP 226) or top-level flag
    change is applied only if a line of it also changed.
 8. **Safe (V):** response text, conditions, result scripts and flags on
