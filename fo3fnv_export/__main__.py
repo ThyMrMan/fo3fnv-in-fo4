@@ -22,7 +22,7 @@ from core import game_dirs
 from core.heavy_lock import hold_heavy_lock
 from core.plugin_masters import topological_order
 from core.process_job import create_pool_job
-from core.subprocess_flags import configure_multiprocessing
+from core.subprocess_flags import configure_multiprocessing, utf8_output
 from fo3fnv_export import mods
 from fo3fnv_export.export import export_plugin
 from output_layout import record_dir
@@ -127,8 +127,7 @@ def arguments(argv=None) -> argparse.Namespace:
 
 def main(argv=None) -> int:
     """Run the command line; an export waits for any other heavy job on this machine."""
-    for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding='utf-8', errors='replace', line_buffering=True)
+    utf8_output()
     args = arguments(argv)
     source_registry.select_directory(args.data_dir)
     data_paths.EXPORT.mkdir(parents=True, exist_ok=True)

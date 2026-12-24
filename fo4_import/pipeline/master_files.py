@@ -96,6 +96,11 @@ def _indexed(folder: str, _print: str) -> MasterFolder:
     return MasterFolder(folder)
 
 
+def last_first(folders: list) -> list:
+    """The MasterFolder of each of data `folders`, the last loaded first."""
+    return [_indexed(str(d), fingerprint(str(d))) for d in reversed(folders)]
+
+
 def meshes_file(plugin) -> Path:
     """`plugin`'s record of its finished meshes (MESHES_SUFFIX)."""
     return moved_in(Path(plugin).with_name(Path(plugin).name + MESHES_SUFFIX))
@@ -139,7 +144,7 @@ def _copy_moved(masters: list, rel: str, kept: 'list | None') -> bool:
 
 def _files_moved(log: dict, folders: list) -> 'str | None':
     """The first file shipped alike or read (MasterLog.copies, files) that `folders` now answer otherwise."""
-    masters = [_indexed(d, fingerprint(d)) for d in reversed(folders)]
+    masters = last_first(folders)
     rel = next((r for r, kept in log['copies'].items() if _copy_moved(masters, r, kept)), None)
     if rel:
         return f'master file {rel}'

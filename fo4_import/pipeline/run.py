@@ -18,7 +18,7 @@ from pathlib import Path
 from core import build_resources
 from core.heavy_lock import hold_heavy_lock
 from core.process_job import create_pool_job
-from core.subprocess_flags import configure_multiprocessing
+from core.subprocess_flags import configure_multiprocessing, utf8_output
 from fo4_import.base.ba2_pack import drop_packed, restore_packed, restore_sounds, stashed
 from fo4_import.base.source_fault import report as fault_report, stamp as fault_stamp
 from fo4_import.pipeline import build_inputs, eta, eta_inputs
@@ -38,6 +38,7 @@ from tools.script.compile_papyrus import TALLY
 from fo4_import.spike.cell import build, find_cell, placed_bases, world_model
 from fo4_import.spike.exterior import PERSISTENT, Exterior, grid_of
 from fo4_import.spike.interiors import scope
+from fo4_import.spike.master_bases import master_bases
 from fo4_import.spike.object_lod import lod_sources
 
 #: Record types whose scripts name forms (SCRO): scripts, and quests' stage result scripts.
@@ -63,13 +64,14 @@ def stale_master_faces(args: argparse.Namespace) -> None:
 
 def scope_models(export_dir: Path, cell_edid: 'str | None', exteriors: tuple) -> list:
     """The FNV mesh files of the bases placed in cell `cell_edid` (None: no named cell), the `exteriors`
-    (build()'s) and the interiors their doors reach, and their LOD meshes, as build() makes them first."""
+    (build()'s) and the interiors their doors reach, and their LOD meshes, as build() makes them first; not those
+    build() takes from a master (spike.master_bases)."""
     all_refs = export_records(export_dir, 'REFR')
     outside = [r for spec in exteriors for r in Exterior(export_dir, all_refs, *spec).refs]
     start = find_cell(export_dir, cell_edid) if cell_edid else None
     used = {int(r['NAME'], 16) for r in scope(export_dir, all_refs, start, outside)[1] + outside}
     recs = [rec for sig, rec in placed_bases(export_dir, used).values()
-            if sig in placed_types('record', 'pickup', 'readable')]
+            if sig in placed_types('record', 'pickup', 'readable') and not master_bases(str(export_dir)).takes(sig, rec)]
     recs += [r for sig in placed_types('item') for r in export_records(export_dir, sig) if int(r['FormID'], 16) in used]
     paths = {export_file(export_dir, 'meshes', world_model(r).replace('/', '\\').lower()) for r in recs if world_model(r)}
     return sorted(p for p in paths | lod_sources(export_dir, recs) if p.exists())
@@ -166,6 +168,7 @@ def main():
     See: docs/fork/fo4_pipeline.md#build-stamp
     See: docs/fork/fo4_pipeline.md#main-archive
     """
+    utf8_output()
     args = arguments()
     stale_master_faces(args)
     if args.resources:

@@ -1707,13 +1707,20 @@ decides.
   - *One pass, nothing built twice (2026-12-23).* `run` walks the plugins
     once, masters first (`reads`: its last build's masters, or its header's
     when the last build failed and left no record): it judges a plugin,
-    builds it when needed, runs its faces when due (`bring_up`), and only
-    then judges the next. A build that leaves its own plugin needing
-    another stops the run (exit 3). After the walk the plan is made once
+    builds it when needed, runs its faces when due, and only then judges
+    those reading it. A build that leaves its own plugin needing
+    another fails it (exit 3). After the walk the plan is made once
     more; a plugin that needs a build again because a later build changed
     what it reads is named (exit 4), not built. Before, every due faces
     stage ran first, also for plugins the run then rebuilt, and the whole
     plan (about 65 s for 24 plugins) was made again after each build.
+  - <a id="side-by-side"></a>*Side by side (`Round`, #263).* A plugin is
+    judged once every master of it in the run is done, faces included, and
+    starts as soon as a [place](fo4_build_resources.md#side-by-side) is free.
+    Of those ready, the one with the most recorded seconds behind it (its own
+    and its longest line of readers) starts first. A plugin that fails, or
+    whose faces do, leaves out only the plugins reading it; the rest are still
+    built, and the run ends with the first failure's code.
   - <a id="replay"></a>*Each plugin replayed by its own module.* A stamp's
     command names the module that built it; `--run` rebuilds with that
     module, not always `pipeline.run`. An asset overlay
@@ -1733,7 +1740,7 @@ decides.
     rebuilt once.
   - *Faces reset by a rebuild.* A rebuilt plugin whose faces stage had run
     on its previous build gets that stage again, with the recorded
-    arguments, right after its build (`faces_again`,
+    arguments, right after its build (`Round.faces`,
     [faces-stamp](fo4_facegen_plan.md#faces-stamp)). Its failure stops the
     run with the stage's exit code.
   - <a id="moved-app-folder"></a>*A moved app folder (2026-11-23).* A record names the app folder that made it (`root`;

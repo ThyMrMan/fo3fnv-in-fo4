@@ -932,16 +932,15 @@ def test_painted_layers_become_shares_that_never_pass_one():
 
 
 def test_land_is_read_once_when_first_used_and_dropped_after_the_worlds(monkeypatch):
-    """Every Exterior of an export shares one land read on first use, by cell (the last record wins); after
-    drop_land() the next use reads it again."""
+    """Every Exterior of an export shares one land lookup made on first use; after drop_land() the next use makes
+    it again."""
     reads = []
-    lands = ({'ParentCELL': 'A', 'FormID': '1'}, {'ParentCELL': 'A', 'FormID': '2'}, {'ParentCELL': 'B', 'FormID': '3'})
-    monkeypatch.setattr(EX, 'fresh_records', lambda export_dir, sig: reads.append(sig) or lands)
+    monkeypatch.setattr(EX, 'RecordFinder', lambda export_dir, sig, key: reads.append(sig) or {key: export_dir})
     first, second = EX.Exterior.__new__(EX.Exterior), EX.Exterior.__new__(EX.Exterior)
     first.export_dir = second.export_dir = Path('export')
-    assert reads == [] and first.land['A']['FormID'] == '2' and second.land is first.land and reads == ['LAND']
+    assert reads == [] and 'ParentCELL' in first.land and second.land is first.land and reads == ['LAND']
     EX.drop_land()
-    assert first.land['B']['FormID'] == '3' and reads == ['LAND', 'LAND']
+    assert first.land and reads == ['LAND', 'LAND']
     EX.drop_land()
 
 

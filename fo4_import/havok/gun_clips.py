@@ -645,11 +645,12 @@ def keep(inputs: tuple, recorded: tuple) -> None:
                     (made, added, {rel: store_bytes(CLIP_FILES, data) for rel, data in files.items()}))
 
 
-def placed(inputs: tuple, data_dir: Path, stamps: 'dict | None' = None) -> 'tuple | None':
-    """keep()'s (made, added) for `inputs`, its files written under `data_dir` (write_stored, `stamps`); None if it
-    or a file is gone."""
+def placed(inputs: tuple, data_dir: Path, stamps: 'dict | None' = None, left=None) -> 'tuple | None':
+    """keep()'s (made, added) for `inputs`, its files written under `data_dir` (write_stored, `stamps`) but the clips
+    `left`(path, SHA-1) says a master ships (master_copies.left); None if it or a file is gone."""
     entry = lookup_versioned(CLIP_SITE, GUN_CLIPS_VERSION, inputs)
-    if entry is None or not all(write_stored(data_dir / rel, CLIP_FILES, d, stamps) for rel, d in entry[2].items()):
+    if entry is None or not all((left and rel.lower().endswith('.hkx') and left(rel, d))
+                                or write_stored(data_dir / rel, CLIP_FILES, d, stamps) for rel, d in entry[2].items()):
         return None
     return entry[0], entry[1]
 
@@ -923,10 +924,10 @@ class Converted:
 class GunClips:
     """Converts FNV guns' clips onto vanilla guns' behaviour graphs; every gun's entries go in one additive race."""
 
-    def __init__(self, fo4: bytes, export_meshes: Path, data_dir: Path):
+    def __init__(self, fo4: bytes, export_meshes: Path, data_dir: Path, left=None):
         """Index Fallout4.esm's human subgraph entries (`fo4` the plugin's bytes) and the archives' AnimTextData;
-        clips read from `export_meshes`, files written under `data_dir`."""
-        self.export_meshes, self.data_dir = export_meshes, data_dir
+        clips read from `export_meshes`, files written under `data_dir` but those `left` to a master (placed)."""
+        self.export_meshes, self.data_dir, self.left = export_meshes, data_dir, left
         self.archives = Archives(FALLOUT4_DIR / 'Data', ANIMATIONS)
         race = next(list(subrecords(r.body)) for r, _ in walk(fo4, b'RACE') if r.form_id == HUMAN_SUBGRAPHS)
         self.race_subs, self.entries = race, subgraph_entries(race)
@@ -1053,7 +1054,7 @@ class GunClips:
         args = (rec, keywords, gun_path, receiver, placement, surfaces)
         inputs = inputs or self.key(*args)
         self.stamps = read_stamps(self.data_dir) if self.stamps is None else self.stamps
-        found = placed(inputs, self.data_dir, self.stamps)
+        found = placed(inputs, self.data_dir, self.stamps, self.left)
         if found is None:
             made, added, files = self.recorded(args)
             keep(inputs, (made, added, files))

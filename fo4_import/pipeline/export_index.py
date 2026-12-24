@@ -16,7 +16,7 @@ from pathlib import Path
 
 from fo4_import.base.source import GAME_PLUGINS, asset_dirs, plugin_name, record_dir, source_plugin
 from fo4_import.pipeline.master_space import byte_map, identity, renumber_record
-from record_convert.base.text_reader import parse_export_file
+from record_convert.base.text_reader import parse_export_file, parse_file_range, record_heads
 
 #: A `_HEADER.txt` master line.
 MASTER_LINE = re.compile(r'^Master\[\d+\]=(.+)$')
@@ -126,17 +126,35 @@ def _renumbered(export_dir: str, folder: str, recs: tuple) -> tuple:
     return tuple(renumber_record(rec, mapping, source_game(export_dir)) for rec in recs)
 
 
-def fresh_records(export_dir, sig: str) -> tuple:
-    """export_records(`export_dir`, `sig`) parsed now and kept by no cache, so they go when the caller drops them:
-    for a large type one stage reads (LAND).
-    See: docs/fork/fo4_build_resources.md#lean-export
+class RecordFinder:
+    """export_records(`export_dir`, `sig`) by their field `key` (the last record of a value wins), each parsed when
+    asked for: for a large type of which a build reads a few (LAND).
+    See: docs/fork/fo4_build_resources.md#land-by-cell
     """
-    folder = str(export_dir)
-    parse = lambda f: tuple(parse_export_file(str(Path(f) / f'{sig}.txt')))
-    if not export_masters(folder):
-        return parse(folder)
-    masters = (_renumbered(folder, f, parse(f)) for f in reversed(export_masters(folder)))
-    return _layer(sig, (parse(folder), *masters))
+
+    def __init__(self, export_dir, sig: str, key: str):
+        """Find where every record stands."""
+        self.export_dir, self.key, self.texts = str(export_dir), key, {}
+        folders = (self.export_dir, *reversed(export_masters(self.export_dir)))
+        self.places = {r[key]: r['Place'] for r in _layer(sig, [self._heads(f, sig) for f in folders])}
+
+    def _heads(self, folder: str, sig: str) -> tuple:
+        """What _layer() reads of `folder`'s records, each with its 'Place'."""
+        path = str(Path(folder) / f'{sig}.txt')
+        return self._numbered(folder, [{**head, 'Place': (folder, path, at)} for at, head
+                                       in record_heads(path, ('FormID', 'RecordFlags', self.key))])
+
+    def _numbered(self, folder: str, recs: list) -> tuple:
+        """Records `recs` of export `folder` in the plugin's numbering."""
+        return tuple(recs) if folder == self.export_dir else _renumbered(self.export_dir, folder, tuple(recs))
+
+    def get(self, value: str, default=None) -> 'dict | None':
+        """The record whose field is `value`, a new dict each call sharing its texts; `default` for none."""
+        if value not in self.places:
+            return default
+        folder, path, at = self.places[value]
+        rec, = self._numbered(folder, parse_file_range((path, at, at + 1)))
+        return {k: self.texts.setdefault(v, v) if isinstance(v, str) else v for k, v in rec.items()}
 
 
 @functools.cache

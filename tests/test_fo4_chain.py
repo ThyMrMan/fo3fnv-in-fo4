@@ -7,11 +7,16 @@ See: docs/fork/fo4_chain.md#tests
 
 import argparse
 import json
+import os
 import queue
+import subprocess
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from core.subprocess_flags import POPEN_FLAGS
 from fo4_import.pipeline import build_plan as BP
 from fo4_import.pipeline import eta
 from fo4_import.pipeline.build_steps import stamp_path
@@ -103,7 +108,7 @@ def test_a_master_from_a_temp_copy_stops_the_chain_and_the_run(tmp_path, monkeyp
     monkeypatch.setattr(BP, 'unrepeatable', lambda p, roots=None: '')
     lines = FC.startup_problems(_config(tmp_path), [plugin], set(), _plenty)
     assert lines == [f'a master would come from a scratch copy: CaravanPack.esm: master {master}']
-    monkeypatch.setattr(BP, 'rebuild', lambda *a: pytest.fail('nothing may build'))
+    monkeypatch.setattr(BP, 'Round', lambda *a: pytest.fail('nothing may build'))
     assert BP.run([plugin]) == BP.SCRATCH_MASTER
 
 
@@ -226,6 +231,36 @@ def test_a_step_that_keeps_working_passes_and_its_output_is_logged(tmp_path):
     assert fake.notes == ['F3NV build chain finished']
 
 
+def test_an_error_of_the_chains_own_ends_the_step_and_is_told(tmp_path):
+    """A line the chain cannot pass on (its console gone) ends the step's process, notifies and exits EXIT_CHAIN."""
+    fake = FakeRun(lines_at=[(10, 'a build line\n')], exit_at=5000)
+    runner = _runner(tmp_path, fake)
+
+    def out(line: str) -> None:
+        """A console that closes at the build's first line."""
+        if line == 'a build line':
+            raise OSError('console closed')
+        fake.out.append(line)
+    runner.hooks.out = out
+    assert runner.run([FC.Step('base', ['py', 'build'], watch=[tmp_path])]) == FC.EXIT_CHAIN
+    assert fake.killed == 1 and fake.notes == ['F3NV build chain stopped']
+    assert fake.out[-1] == '===== chain stopped: OSError: console closed'
+    assert json.loads((tmp_path / 'chain' / 'state.json').read_text())['steps']['base']['status'] == 'failed'
+
+
+def test_utf8_output_prints_any_character_here_and_in_a_child(tmp_path):
+    """A redirected output takes a character the old Windows encoding lacks, a lone surrogate included."""
+    child = "import sys; print('child \\ufffd \\ud800')"
+    code = ('import subprocess, sys; from core.subprocess_flags import utf8_output; utf8_output(); '
+            f"print('own \\ufffd \\ud800'); sys.exit(subprocess.call([sys.executable, '-c', {child!r}]))")
+    kept = tmp_path / 'out.txt'
+    with kept.open('wb') as out:
+        done = subprocess.run([sys.executable, '-c', code], cwd=Path(__file__).resolve().parents[1], stdout=out,
+                              env={k: v for k, v in os.environ.items() if k != 'PYTHONIOENCODING'}, **POPEN_FLAGS)
+    assert done.returncode == 0
+    assert kept.read_text(encoding='utf-8').split() == ['own', '\ufffd', '?', 'child', '\ufffd', '?']
+
+
 def test_a_failing_step_stops_the_chain_with_its_code(tmp_path):
     """A step exiting 7 stops the chain with 7; the next step never runs."""
     fake = FakeRun(lines_at=[(5, 'boom\n')], exit_at=10, code=7)
@@ -265,8 +300,9 @@ def test_faces_are_stale_after_a_rebuild_of_their_plugin(tmp_path):
 
 
 def _run_with(monkeypatch, needs: dict, masters: dict = None, flips: dict = None) -> list:
-    """build_plan.run() over a made-up state: `needs` ({plugin: reason}) build, a build clears its plugin's need and
-    adds `flips` ({plugin built: {plugin: reason}}); `masters` ({plugin: [masters]}). The steps run, in order."""
+    """build_plan.run(), one job at a time, over a made-up state: `needs` ({plugin: reason}) build, a build clears its
+    plugin's need and adds `flips` ({plugin built: {plugin: reason}}); `masters` ({plugin: [masters]}). The steps run,
+    in order."""
     steps, faced = [], set()
     monkeypatch.setattr(BP, 'refusal', lambda *_: None)
     monkeypatch.setattr(BP, 'rebase', lambda: None)
@@ -274,33 +310,33 @@ def _run_with(monkeypatch, needs: dict, masters: dict = None, flips: dict = None
     monkeypatch.setattr(BP, 'reads', lambda p, plugins: (masters or {}).get(p, []))
     monkeypatch.setattr(BP, 'master_dirs', lambda *_: [])
 
-    def rebuild(plugin, dirs, roots=None) -> int:
-        """Build: the need goes, the flips come, the faces are due."""
-        steps.append(plugin.name)
-        needs.pop(plugin, None)
-        needs.update((flips or {}).get(plugin, {}))
-        faced.discard(plugin)
-        return 0
+    def done(job) -> None:
+        """A build: the need goes, the flips come, the faces are due; or a faces stage."""
+        plugin, building = job.plugin, job.what == 'building'
+        steps.append(plugin.name if building else f'{plugin.name} faces')
+        if building:
+            needs.pop(plugin, None)
+            needs.update((flips or {}).get(plugin, {}))
+        (faced.discard if building else faced.add)(plugin)
 
-    def faces(argv, cwd) -> int:
-        """The faces stage."""
-        steps.append(f'{argv[-1].name} faces')
-        faced.add(argv[-1])
-        return 0
-    monkeypatch.setattr(BP, 'rebuild', rebuild)
-    monkeypatch.setattr(BP, 'faces_due', lambda p, plugins, roots=None: None if p in faced else ('due', [p], tmp_cwd))
-    monkeypatch.setattr(BP, 'call_inherited', faces)
-    tmp_cwd = '.'
+    def slots(side) -> SimpleNamespace:
+        """One place, its job done at once."""
+        running = []
+        return SimpleNamespace(count=1, running=running, fits=lambda need: not running, close=lambda: None,
+                               start=lambda job: (running.append(job), done(job)), finished=lambda: (running.pop(), 0, 0))
+    monkeypatch.setattr(BP, 'Slots', slots)
+    monkeypatch.setattr(BP, 'rebuild_commands', lambda *_: [['py', '-m', 'build']])
+    monkeypatch.setattr(BP, 'faces_due', lambda p, plugins, roots=None: None if p in faced else ('due', [p], '.'))
     return steps
 
 
 def test_each_plugin_builds_once_its_faces_right_after_it_masters_first(tmp_path, monkeypatch):
     """B reads A: A builds and gets its faces before B is judged; B's need, found then, builds it once, then its
-    faces; C needs only faces and gets them once."""
+    faces; C needs only faces and gets them once, judged while A builds."""
     a, b, c = (tmp_path / f'{n}.esm' for n in 'ABC')
     steps = _run_with(monkeypatch, {a: 'code x'}, {b: [a]}, {a: {b: 'master record 00000800'}})
     assert BP.run([b, a, c]) == 0
-    assert steps == ['A.esm', 'A.esm faces', 'C.esm faces', 'B.esm', 'B.esm faces']
+    assert steps == ['A.esm', 'C.esm faces', 'A.esm faces', 'B.esm', 'B.esm faces']
 
 
 def test_a_plugin_without_a_record_builds_after_the_masters_its_header_names(tmp_path, monkeypatch):

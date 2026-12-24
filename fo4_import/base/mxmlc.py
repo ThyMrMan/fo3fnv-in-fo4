@@ -18,6 +18,7 @@ from pathlib import Path
 
 from asset_convert.ui.swf import Swf
 from core.subprocess_flags import POPEN_FLAGS
+from fo4_import.base.whole_files import replace_with
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -77,7 +78,7 @@ def compile_movie(out: Path, sources: Path, document: str, flex: Path = FLEX) ->
         if result.returncode or 'Warning:' in log or 'Error:' in log or not built.is_file():
             raise RuntimeError(f'mxmlc failed to compile {sources}:\n{log}')
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(undated(built.read_bytes()))
+        replace_with(out, undated(built.read_bytes()))
     return out
 
 

@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from fo4_import.base import ba2_pack as BP
 from fo4_import.base.ba2_write import write_general
 from fo4_import.pipeline import master_copies as MC
+from fo4_import.pipeline.master_files import sha1
 
 
 def _write(path, data: bytes):
@@ -55,6 +56,20 @@ def test_the_last_master_holding_a_path_decides(tmp_path):
     write_general({'Meshes/a.hkx': _write(tmp_path / 'made.hkx', b'mods')}, mod / 'Mod - Main.ba2')
     assert MC.drop_loose(dlc, [game, mod]) == 0 and clip.exists()
     assert MC.drop_loose(dlc, [mod, game]) == 1 and not clip.exists()
+
+
+def test_a_clip_the_last_master_ships_alike_is_not_written(tmp_path):
+    """left() says so by the clip's SHA-1, deletes an older copy and logs drop_loose's answer; without a master's
+    file there, or with other bytes, the clip is written."""
+    dlc, game, mod = (tmp_path / name for name in ('dlc', 'game', 'mod'))
+    game.mkdir()
+    write_general({f'Meshes/{n}.hkx': _write(tmp_path / n, n.encode()) for n in 'ab'}, game / 'Game - Main.ba2')
+    _write(mod / 'Meshes' / 'b.hkx', b'mods')
+    old = _write(dlc / 'Meshes' / 'A.hkx', b'an older build')
+    left = MC.left(SimpleNamespace(data_dir=dlc, built=[game / 'Game.esm', mod / 'Mod.esp']))
+    assert [left(f'Meshes/{n.upper()}.hkx', sha1(n.encode())) for n in 'abc'] == [True, False, False]
+    assert not old.exists() and MC.MASTERS.copies['meshes/a.hkx'] == [1, sha1(b'a'), True]
+    assert MC.left(SimpleNamespace(data_dir=dlc, built=[])) is None
 
 
 def test_master_dirs_leave_out_the_builds_own_folder(tmp_path):

@@ -125,6 +125,28 @@ def parse_file_range(args: tuple) -> list:
     return records
 
 
+def record_heads(filepath: str, keys: tuple):
+    """Yield (byte place, {key: value}) of each record in an export file ([] for none): only `keys`, once each, are
+    read. parse_file_range((filepath, place, place + 1)) is the record itself.
+    See: docs/fork/fo4_build_resources.md#land-by-cell
+    """
+    if not os.path.isfile(filepath) or not os.path.getsize(filepath):
+        return
+    with open(filepath, 'rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+        begin = find_delim_line(mm, DELIM_BEGIN, 0)
+        while begin != -1:
+            after = find_delim_line(mm, DELIM_BEGIN, begin + len(DELIM_BEGIN))
+            head = {}
+            for key in keys:
+                mark = f'\n{key}='.encode()
+                at = mm.find(mark, begin, len(mm) if after < 0 else after)
+                if at >= 0:
+                    mm.seek(at + len(mark))
+                    head[key] = unescape_value(mm.readline().decode('utf-8').strip())
+            yield begin, head
+            begin = after
+
+
 def parse_export_file(filepath: str) -> list:
     """Parse an entire export file into a list of record dicts.
 

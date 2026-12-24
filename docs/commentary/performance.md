@@ -642,6 +642,8 @@ Two pooled stages at once exhaust memory and die as `BrokenProcessPool` or a
 bare `MemoryError`, and neither finishes faster. So `hold_heavy_lock`
 (`core/heavy_lock.py`) takes the named mutex `Local\TESConversionHeavyJob` for
 the rest of the process, and a second build or export WAITS instead of racing.
+The one exception is [a round of builds](../fork/fo4_build_resources.md#side-by-side),
+which holds it once for the builds its memory budget lets run together.
 It prints the holder, recorded in `logs/heavy_job.txt`, at once and again every
 5 minutes. `python -m tools.misc.build_queue` shows the running job and the
 queue live.

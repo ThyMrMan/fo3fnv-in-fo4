@@ -16,6 +16,7 @@ from core.subprocess_flags import POPEN_FLAGS
 
 __all__ = [
     "create_pool_job",
+    "cap_cpu",
     "join_pool_job",
     "job_memory_limit_bytes",
     "kill_process_tree",
@@ -113,6 +114,8 @@ _BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
 #: Lets a child that asks to leave the job (CREATE_BREAKAWAY_FROM_JOB) do so: MO2 starts the Creation Kit that way.
 _JOB_OBJECT_LIMIT_BREAKAWAY_OK = 0x00000800
 _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+#: SetInformationJobObject's JobObjectCpuRateControlInformation class and its flags.
+_JOB_CPU_RATE, _CPU_RATE_ENABLE, _CPU_RATE_HARD_CAP = 15, 0x1, 0x4
 # Rights a worker needs: set quota (assign) + terminate (be killed by the job).
 _PROCESS_SET_QUOTA = 0x0100
 _PROCESS_TERMINATE = 0x0001
@@ -215,6 +218,23 @@ def create_pool_job(memory_limit: int = None) -> bool:
         if limit:
             os.environ[JOB_LIMIT_ENV_VAR] = str(limit)
         return True
+    except (OSError, AttributeError, ValueError):
+        return False
+
+
+def cap_cpu(share: float) -> bool:
+    """Hold the containment job (create_pool_job: this process and all it starts) to `share` of the machine's CPU
+    together; whether the cap is set. Never raises.
+    See: docs/fork/fo4_build_resources.md#side-by-side
+    """
+    if _JOB_HANDLE is None:
+        return False
+    import ctypes
+
+    info = (ctypes.c_ulong * 2)(_CPU_RATE_ENABLE | _CPU_RATE_HARD_CAP, max(1, min(10000, round(share * 10000))))
+    try:
+        return bool(_kernel32().SetInformationJobObject(_JOB_HANDLE, _JOB_CPU_RATE, ctypes.byref(info),
+                                                        ctypes.sizeof(info)))
     except (OSError, AttributeError, ValueError):
         return False
 

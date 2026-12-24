@@ -115,6 +115,12 @@ def master_records(paths: list, wanted: dict, masters: list) -> dict:
     return out
 
 
+def of_type(paths: list, sig: bytes, masters: list) -> dict:
+    """{FormID: (flags, body)} of `paths`' `sig` records, numbered for `masters`."""
+    return {rec.form_id: (rec.flags & ~FLAG_COMPRESSED, rec.body) for path in paths
+            for rec, _ in walk(built_bytes(path, masters), sig, bodies=frozenset({sig}))}
+
+
 def _candidates(writer) -> dict:
     """{FormID: signature} of `writer`'s master records, groups included."""
     return {rec.form_id: rec.sig for blob in (*writer.top_records(), *writer.raw_groups())

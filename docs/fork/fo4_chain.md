@@ -44,7 +44,8 @@ In order, as the scratch chain ran them:
 4. **dll**: F3NV.dll into `F4SE/Plugins`.
 5. **plan**, then **others**: `build_plan` over the base and every built
    plugin in the mod folders beside it (The Frontier and `F3NV - LOD.esp`
-   left out), then the same with `--run`.
+   left out), then the same with `--run`, plugins that don't read each other
+   [side by side](fo4_build_resources.md#side-by-side).
 6. **lod**: `fo4_import.pipeline.lod_bake` bakes merged terrain and object
    LOD for the built load order into `F3NV - LOD` (`F3NV - LOD.esp` +
    `Main.ba2` + `Textures.ba2` + loose `LODSettings`) at `--lod-quality`
@@ -95,13 +96,28 @@ exits 124. No step runs the CK since 2026-11-24 (`b98daa56`).
 **Slow steps.** A step past twice its estimate prints a `SLOW:` line once
 (and a notification with `--notify`). The base build's estimate is
 `eta.planned` on its last finished build (the same model the build prints);
-`others` sums it over the plugins the plan would build; any other step uses
+`others` sums it over the plugins the plan would build (as if one after the
+other, so it is high); any other step uses
 its last passing run's time. After a slow base build, `eta.overran` compares
 the new build's stage times with the plan and names the slowest stage of the
 groups that overran most, to pass to `--profile-stages` next time.
 
 **Notifications.** `--notify` shows a Windows toast (PowerShell's own app
 id, no module needed) when the chain stops, finishes, or a step runs slow.
+
+**Errors of its own.** Anything else that stops the watch (an error in the
+chain's own code, a closed console) also ends the step's processes, sends the
+notification, and exits 70 (`EXIT_CHAIN`).
+
+## <a id="output"></a>Output
+
+`utf8_output` (`core/subprocess_flags.py`) makes the chain, `build_plan`,
+`pipeline.run`, the exporter and the laptop queue write UTF-8 with what it
+cannot hold replaced, and passes that on to every Python child
+(`PYTHONIOENCODING`), as the app does. Python writes a redirected output in the
+old Windows encoding otherwise: a chain of 24 plugins died after two hours on
+one `U+FFFD` a build printed, with its build still running
+([#254](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/254)).
 
 ## <a id="resume"></a>Resume
 

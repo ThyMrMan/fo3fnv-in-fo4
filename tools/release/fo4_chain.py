@@ -26,7 +26,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from core.subprocess_flags import POPEN_FLAGS
+from core.subprocess_flags import POPEN_FLAGS, utf8_output
 from fo4_import.pipeline import build_plan, creation_kit, eta, eta_inputs
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.pipeline.code_tag import ROOT
@@ -53,8 +53,9 @@ MIN_FREE_GB = 40.0
 #: Named errors the chain stops with.
 STARTUP, STALL_OUTPUT, STALL_FILE, FAILED, FACES_STALE = ('STARTUP_CHECK', 'STALL_NO_OUTPUT', 'STALL_NO_NEW_FILE',
                                                           'STEP_FAILED', 'FACES_NOT_FROM_BASE_BUILD')
-#: The chain's exit codes for a failed startup check and a stalled step (a failed step exits with its own code).
-EXIT_STARTUP, EXIT_STALL, EXIT_FACES = 2, 124, 6
+#: The chain's exit codes for a failed startup check, a stalled step, faces out of date and an error of the chain's own
+#: (a failed step exits with its own code).
+EXIT_STARTUP, EXIT_STALL, EXIT_FACES, EXIT_CHAIN = 2, 124, 6, 70
 #: Windows PowerShell toast: title and text come from F3NV_TOAST_TITLE and F3NV_TOAST_TEXT.
 TOAST = ("[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime]"
          " | Out-Null; $t = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent("
@@ -461,10 +462,11 @@ class Runner:
             for step in steps:
                 try:
                     self.step(step)
-                except ChainError as e:
-                    self.emit(f'===== chain stopped: {e}')
-                    self.notify('F3NV build chain stopped', str(e)[:200])
-                    return e.code
+                except Exception as e:
+                    why = str(e) if isinstance(e, ChainError) else f'{type(e).__name__}: {e}'
+                    self.emit(f'===== chain stopped: {why}')
+                    self.notify('F3NV build chain stopped', why[:200])
+                    return getattr(e, 'code', EXIT_CHAIN)
             self.emit('===== chain finished')
             self.notify('F3NV build chain finished', 'every step passed')
         return 0
@@ -479,9 +481,10 @@ class Runner:
         self.emit(f'===== {step.name}: {" ".join(map(str, step.argv)) if step.argv else "in process"}{note}')
         started = self.hooks.clock()
         try:
-            code, slow = self.call(step) if step.call else self.watch(step, seconds)
-        except ChainError as e:
-            self.state.record(step, 'stalled' if e.code == EXIT_STALL else 'failed', self.hooks.clock() - started)
+            code, slow = self.call(step) if step.call else self.spawned(step, seconds)
+        except BaseException as e:
+            stalled = getattr(e, 'code', None) == EXIT_STALL
+            self.state.record(step, 'stalled' if stalled else 'failed', self.hooks.clock() - started)
             raise
         took = self.hooks.clock() - started
         self.emit(f'===== {step.name}: exit {code} after {took:.0f} s')
@@ -509,12 +512,20 @@ class Runner:
             return 1, False
         return 0, False
 
-    def watch(self, step: Step, estimate: 'float | None') -> tuple:
-        """(exit code, ran slow) of the step's process, ended with ChainError when it prints nothing for
+    def spawned(self, step: Step, estimate: 'float | None') -> tuple:
+        """watch() of the step's process, which is ended with its children when anything stops the watch."""
+        proc = self.hooks.spawn(step.argv, step.env, self.cfg.root)
+        try:
+            return self.watch(proc, step, estimate)
+        except BaseException:
+            self.hooks.kill(proc)
+            raise
+
+    def watch(self, proc, step: Step, estimate: 'float | None') -> tuple:
+        """(exit code, ran slow) of the step's process `proc`; ChainError when it prints nothing for
         step.no_output seconds or writes no new file in step.watch for step.no_file seconds."""
         h = self.hooks
         started = h.clock()
-        proc = h.spawn(step.argv, step.env, self.cfg.root)
         last = {'out': started, 'file': started, 'looked': started}
         lines = queue.Queue()
 
@@ -537,10 +548,10 @@ class Runner:
                 last['looked'], found = now, h.newest(step.watch)
                 last['file'] = max(last['file'], found)
             if now - last['out'] > step.no_output:
-                self._stall(proc, step, STALL_OUTPUT, f'{step.name} printed nothing for {(now - last["out"]) / 60:.0f}'
+                self._stall(STALL_OUTPUT, f'{step.name} printed nothing for {(now - last["out"]) / 60:.0f}'
                             f' min (limit {step.no_output / 60:.0f})')
             if step.no_file is not None and now - last['file'] > step.no_file:
-                self._stall(proc, step, STALL_FILE, f'{step.name} wrote no new file in {_names(step.watch)} for '
+                self._stall(STALL_FILE, f'{step.name} wrote no new file in {_names(step.watch)} for '
                             f'{(now - last["file"]) / 60:.0f} min (limit {step.no_file / 60:.0f})')
             if estimate and not slow and now - started > SLOW_FACTOR * estimate:
                 slow = True
@@ -562,10 +573,9 @@ class Runner:
             if line is not None:
                 self.emit(line)
 
-    def _stall(self, proc, step: Step, name: str, message: str) -> None:
-        """End the stalled step's process, notify, raise."""
+    def _stall(self, name: str, message: str) -> None:
+        """Say why the step's process is ended, and raise."""
         self.emit(f'{name}: {message}; ending it')
-        self.hooks.kill(proc)
         raise ChainError(name, message, EXIT_STALL)
 
     def slow_advice(self, step: Step, groups: 'dict | None') -> None:
@@ -596,6 +606,7 @@ def _names(folders: list) -> str:
 
 def main() -> None:
     """The command line (the module notes)."""
+    utf8_output()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--check', action='store_true', help='Run the startup checks only')
     ap.add_argument('--plan', action='store_true', help="Print build_plan's plan only")

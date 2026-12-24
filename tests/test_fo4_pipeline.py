@@ -58,12 +58,22 @@ def test_a_plugin_is_mapped_not_read(tmp_path, monkeypatch):
     assert install.masters_of(mapped) == ['A.esm']
 
 
-def test_fresh_records_match_the_shared_ones_but_are_kept_by_no_cache(tmp_path):
-    """fresh_records() gives export_records()'s records, a new parse each call."""
-    (tmp_path / 'LAND.txt').write_text('---RECORD_BEGIN---\nSignature=LAND\nFormID=00000801\n---RECORD_END---\n',
-                                       encoding='utf-8')
-    fresh = EI.fresh_records(tmp_path, 'LAND')
-    assert fresh == EI.export_records(tmp_path, 'LAND') and fresh is not EI.fresh_records(tmp_path, 'LAND')
+def test_a_record_found_by_a_field_is_the_one_the_whole_parse_gives(tmp_path):
+    """A mod's record, its master's it leaves alone in the mod's numbering, none it deletes, the last of a value;
+    a type with no file finds nothing."""
+    block = '---RECORD_BEGIN---\nSignature=LAND\nFormID={}\nRecordFlags={}\nParentCELL={}\nNote=a\\n{}\n---RECORD_END---\n'
+    base, mod = tmp_path / 'Base.esm', tmp_path / 'Mod.esp'
+    for folder, rows in ((base, ('00000801 0 00000A01 x', '00000802 0 00000A02 x', '00000803 0 00000A03 x')),
+                         (mod, ('00000801 0 00000A01 y', '00000802 32 00000A02 y', '01000804 0 01000A04 y',
+                                '01000805 0 01000A04 z'))):
+        folder.mkdir()
+        (folder / 'LAND.txt').write_text(''.join(block.format(*r.split()) for r in rows), encoding='utf-8')
+    (mod / '_HEADER.txt').write_text('Master[0]=Base.esm\n', encoding='utf-8')
+    found = EI.RecordFinder(mod, 'LAND', 'ParentCELL')
+    whole = {r['ParentCELL']: r for r in EI.export_records(mod, 'LAND')}
+    assert set(whole) == {'00000A01', '00000A03', '01000A04'} == set(found.places)
+    assert {cell: found.get(cell) for cell in whole} == whole and found.get('00000A02', {}) == {}
+    assert found.get('01000A04')['Note'] == 'a\nz' and EI.RecordFinder(mod, 'NOTE', 'FormID').places == {}
 
 
 def test_relative_and_from_imports_name_their_modules(tmp_path):

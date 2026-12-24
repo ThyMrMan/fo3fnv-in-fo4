@@ -22,6 +22,7 @@ from core.build_resources import pool_workers
 from core.process_job import join_pool_job
 from fo4_import.base import touched
 from fo4_import.base.source_fault import faulted
+from fo4_import.base.whole_files import read_whole, replace_with
 from fo4_import.nif import elric, hknp_write
 from fo4_import.nif import file as nif_file
 from fo4_import.pipeline import mesh_cache, work_cache
@@ -57,7 +58,7 @@ def keep_input(data: bytes) -> str:
         used = path.stat().st_mtime
     except FileNotFoundError:
         path.parent.mkdir(parents=True, exist_ok=True)
-        work_cache.replace_with(path, zlib.compress(data, 1))
+        replace_with(path, zlib.compress(data, 1))
         return key
     work_cache.mark_old(path, used)
     return key
@@ -66,7 +67,7 @@ def keep_input(data: bytes) -> str:
 def kept_input(key: str) -> 'bytes | None':
     """The pre-Elric NIF keep_input() kept as `key`; None when it is gone."""
     try:
-        return zlib.decompress((INPUT_STORE / key[:2] / key).read_bytes())
+        return zlib.decompress(read_whole(INPUT_STORE / key[:2] / key))
     except OSError:
         return None
 

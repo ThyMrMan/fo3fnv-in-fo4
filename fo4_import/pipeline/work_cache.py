@@ -18,7 +18,6 @@ import json
 import os
 import pickle
 import shutil
-import threading
 import time
 from pathlib import Path
 
@@ -28,6 +27,7 @@ from PIL import Image
 from asset_convert.texture.dds_codec import normal_dds
 from asset_convert.texture.image_transcode import encode_dds
 from fo4_import.base.file_stamps import files_under
+from fo4_import.base.whole_files import mark, read_whole, replace_with
 from fo4_import.nif.convert_static import glow_image, spec_image
 from fo4_import.pipeline.code_identity import changed, hashes, relative, module_keys
 from fo4_import.pipeline.code_tag import ROOT, tagged_files
@@ -70,7 +70,7 @@ def ran_path(entry: Path) -> Path:
 def current_ran(entry: Path) -> 'str | None':
     """A SHA-1 of the code record of `entry` when every function in it keeps its identity; else None."""
     try:
-        text = ran_path(entry).read_text(encoding='utf-8')
+        text = read_whole(ran_path(entry)).decode('utf-8')
     except OSError:
         return None
     return hashlib.sha1(text.encode()).hexdigest() if changed(json.loads(text)) is None else None
@@ -90,21 +90,6 @@ def module_ran(module: str) -> dict:
     return hashes(k for rel in rels if rel for k in module_keys(rel))
 
 
-def replace_with(target: Path, data: bytes) -> bool:
-    """Write `data` to `target` through a temporary file of this thread's own; False when another writer holds
-    `target` open (two workers storing the same entry), its copy standing."""
-    partial = target.with_suffix(f'.{os.getpid()}.{threading.get_ident()}.tmp')
-    partial.write_bytes(data)
-    try:
-        partial.replace(target)
-    except PermissionError:
-        partial.unlink(missing_ok=True)
-        if not target.exists():
-            raise
-        return False
-    return True
-
-
 def write_ran(entry: Path, ran: dict) -> None:
     """Keep `ran` as `entry`'s code record."""
     replace_with(ran_path(entry), json.dumps(ran, sort_keys=True).encode('utf-8'))
@@ -119,7 +104,7 @@ def lookup(site: str, module: str, inputs: tuple, default=None):
 
 def kept(site: str, inputs: tuple):
     """The value kept for `site` and `inputs`, unchecked (current())."""
-    return pickle.loads(_entry(site, inputs).read_bytes())
+    return pickle.loads(read_whole(_entry(site, inputs)))
 
 
 def current(site: str, inputs: tuple) -> 'str | None':
@@ -142,14 +127,14 @@ def mark_old(path: Path, used: float) -> bool:
     """
     if time.time() - used < MARK_EVERY:
         return False
-    os.utime(path)
+    mark(path)
     return True
 
 
 def mark_used(entry: Path, used: float) -> None:
     """mark_old() `entry` and, when touched, its code record."""
     if mark_old(entry, used):
-        os.utime(ran_path(entry))
+        mark(ran_path(entry))
 
 
 def store(site: str, module: str, inputs: tuple, value, ran: 'dict | None' = None):
@@ -180,7 +165,7 @@ def store_latest(site: str, module: str, group: tuple, inputs: tuple, value, ran
         old.unlink(missing_ok=True)
         ran_path(old).unlink(missing_ok=True)
     marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.write_text('\n'.join(names[:LATEST_KEPT]), encoding='utf-8')
+    replace_with(marker, '\n'.join(names[:LATEST_KEPT]).encode('utf-8'))
     return value
 
 
@@ -205,8 +190,8 @@ def standing(site: str, module: str, inputs: tuple, make, read: bool = True):
         store(site, module, inputs, value, ran)
         return value if read else None
     mark_used(entry, entry.stat().st_mtime)
-    note(json.loads(ran_path(entry).read_text(encoding='utf-8')))
-    return pickle.loads(entry.read_bytes()) if read else None
+    note(json.loads(read_whole(ran_path(entry))))
+    return pickle.loads(read_whole(entry)) if read else None
 
 
 def signature(site: str, module: str, inputs: tuple, make) -> tuple:
@@ -281,9 +266,18 @@ def prune(folders: tuple, days: int = UNUSED_DAYS) -> int:
     PRUNED.touch()
     before = time.time() - days * 86400
     old = [e for f in folders if Path(f).is_dir() for e in files_under(f) if e.stat().st_mtime < before]
-    for entry in old:
-        os.unlink(entry.path)
-    return len(old)
+    return sum(_unused(entry.path, before) for entry in old)
+
+
+def _unused(path: str, before: float) -> bool:
+    """Delete `path` unless another build used it since it was listed; whether it went."""
+    try:
+        if os.stat(path).st_mtime >= before:
+            return False
+        os.unlink(path)
+    except OSError:
+        return False
+    return True
 
 
 def versioned_inputs(version, inputs: tuple) -> tuple:
@@ -343,7 +337,7 @@ def stored_bytes(site: str, digest: str) -> 'bytes | None':
     if found is None:
         return None
     mark_used(*found)
-    return pickle.loads(found[0].read_bytes())
+    return pickle.loads(read_whole(found[0]))
 
 
 def named_strings(package: str = 'fo4_import') -> set:

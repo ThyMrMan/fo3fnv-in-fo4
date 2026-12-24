@@ -7,6 +7,7 @@ See: docs/fork/fo4_plugin_layout.md#which-builds
 """
 
 import atexit
+import concurrent.futures
 import contextlib
 import hashlib
 import importlib.metadata
@@ -19,8 +20,7 @@ import sys
 from pathlib import Path
 
 from fo4_import.base.build_files import moved_in
-from fo4_import.pipeline import ran_code
-from fo4_import.pipeline.code_identity import hashes
+from fo4_import.pipeline import code_identity, ran_code
 from fo4_import.pipeline.code_tag import ROOT
 from asset_convert import paths as data_paths
 
@@ -31,6 +31,8 @@ SUFFIX, FORMAT = '.inputs.json', 1
 RECORD_SUFFIX = '.record'
 #: Files up to this size are also kept by SHA-1, so a rewrite with the same bytes is not a change.
 HASHED = 64 << 20
+#: Threads stamps() reads files in: it waits on opening them, not on the CPU.
+STAMP_THREADS = 16
 _EVENTS = frozenset({'open', 'os.listdir', 'os.scandir', 'subprocess.Popen'})
 _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_TRUNC
 #: This process's record: files read and written, folders listed, programs run, questions asked (asked), files left out.
@@ -172,16 +174,39 @@ def _dump() -> None:
     os.replace(part.with_suffix('.tmp'), part)
 
 
-def stamp(path: Path) -> 'list | None':
-    """[size, mtime_ns, SHA-1 or None] of file `path` (SHA-1 up to HASHED bytes); None when it is not a file."""
+def stamp(path: Path, known: 'list | None' = None) -> 'list | None':
+    """[size, mtime_ns, SHA-1 or None] of file `path` (SHA-1 up to HASHED bytes; that of its stamp `known` from an
+    earlier record when the size and time are the same); None when it is not a file."""
     try:
         stat = path.stat()
     except OSError:
         return None
     if not path.is_file():
         return None
+    if known and known[:2] == [stat.st_size, stat.st_mtime_ns]:
+        return known
     digest = hashlib.sha1(path.read_bytes()).hexdigest() if stat.st_size <= HASHED else None
     return [stat.st_size, stat.st_mtime_ns, digest]
+
+
+def stamps(paths: list, known: dict) -> dict:
+    """{path: stamp()} of the files among `paths`, given their `known` stamps."""
+    with concurrent.futures.ThreadPoolExecutor(max_workers=STAMP_THREADS) as threads:
+        made = threads.map(lambda p: stamp(Path(p), known.get(p)), paths)
+        return {p: s for p, s in zip(paths, made) if s}
+
+
+def _known(plugin: Path) -> dict:
+    """{path: stamp} of the files in the last inputs records of `plugin` and the built masters it asked.
+    See: docs/fork/fo4_build_speed.md#known-stamps
+    """
+    out = {}
+    for path in (*map(Path, MASTERS.paths.get('plugin', ())), plugin):
+        try:
+            out.update(json.loads(inputs_path(path).read_text(encoding='utf-8'))['files'])
+        except (OSError, ValueError, KeyError):
+            continue
+    return out
 
 
 def listing(path: Path) -> 'str | None':
@@ -359,14 +384,15 @@ def write(plugin: Path, data_dir: Path, argv: list) -> Path:
     reads = sorted(p for p in seen['reads'] - written if _outside(p, skip))
     dirs = sorted(p for p in seen['dirs'] - _parents(seen['writes']) - seen['covered'] if not (p + os.sep).startswith(skip))
     body = {'format': FORMAT, 'root': str(ROOT), 'argv': argv, 'environment': _environment(),
-            'files': {p: s for p in reads if (s := stamp(Path(p)))},
+            'files': stamps(reads, _known(plugin)),
             'dirs': {p: d for p in dirs if (d := listing(Path(p)))},
             'programs': {p: s for p in sorted(seen['programs']) if (s := program(p))},
             'natives': {p: stamp(Path(p)) for p in sorted(seen['natives'])},
-            'code': hashes(seen['ran']), 'masters': MASTERS.body(),
+            'code': code_identity.hashes(seen['ran']), 'masters': MASTERS.body(),
             'asked': [json.loads(q) for q in sorted(seen['asked'])],
             'code_parts': {p: sorted(keys) for p, keys in sorted(seen['parts'].items())},
             'made_reads': made_reads(seen)}
+    code_identity.save()
     out = inputs_path(plugin)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(body, indent=0, sort_keys=True), encoding='utf-8')
