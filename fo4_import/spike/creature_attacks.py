@@ -30,8 +30,8 @@ from fo4_import.havok.kf_cache import decoded
 from fo4_import.nif.file import sequence_names
 from fo4_import.pipeline.export_index import asset_root
 
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: FNV's melee hit cone in degrees (fCombatHitConeAngle; FalloutNV.esm does not override it).
 HIT_CONE = 35.0

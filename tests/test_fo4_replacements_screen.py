@@ -21,7 +21,7 @@ from fo4_import.nif import blocks as K
 from fo4_import.nif import file as F
 from fo4_import.spike import replacements as RP
 from fo4_import.spike.creatures import FNV_WEAPON_GEAR
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 
 def _form(sig: str, edid: str, **record) -> SI.SourceForm:

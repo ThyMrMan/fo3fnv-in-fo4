@@ -28,8 +28,8 @@ from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.face.memo import frozen
 from fo4_import.face.sculpt import CACHE
 from fo4_import.face.texture import shared_texel_points
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: HumanRace tint group indices (TTGE): complexion (Markings, Blemishes; not Face Tattoos), and Brows.
 COMPLEXION_GROUPS, BROW_GROUP = frozenset({2, 3}), 1

@@ -24,7 +24,7 @@ from dataclasses import replace
 
 from fo4_import.base.install import source_walk
 from fo4_import.spike.imagespace import Cinematic, cinematic, own_tint, pack_imgs, write_lut
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: derive_formid site of a weather imagespace (key: (FNV imagespace FormID, FNV modifier FormID)).
 SITE = 'FNV weather imagespace'

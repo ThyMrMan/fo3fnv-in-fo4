@@ -89,7 +89,7 @@ AddAchievement 63, UnlockChallenge 44 (chains such as Fistful → Lethal Weapons
 | Papyrus | `Game.QueryStat`, `Game.IncrementStat`, `RegisterForTrackedStatsEvent` / `OnTrackedStatsEvent` (a stat reaching a value) | strings ✔, ◇ semantics |
 | Missing FNV stats | Health From Stimpaks / Food, Weapons Created, Water Consumed, Times Slept, Doctor Bags, Challenges Completed, Miss Fortune, Disintegrations, Limbs Crippled, Speech Failures, Items Crafted, Weapon Mods, Items Repaired, Total Things Killed, Caravan / casino games, Barter Amount: not in the exe | ✔ |
 | "Dismembered Limbs" | in the exe only as a change-form name (`CHANGE_ACTOR_EXTRA_DISMEMBERED_LIMBS`, 0xBE7C39), **not a stat** | ✔ |
-| Hits | TESHitEvent, TESLimbCrippleEvent (no Papyrus hit event for the player's own hits on others) | `tes_runtime/fo4_condition/hits.cpp:3–6` ✔ |
+| Hits | TESHitEvent, TESLimbCrippleEvent (no Papyrus hit event for the player's own hits on others) | `fo4_runtime/fo4_condition/hits.cpp:3–6` ✔ |
 
 ## Ours
 

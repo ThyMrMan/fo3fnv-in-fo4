@@ -31,13 +31,13 @@ import struct
 
 from fo4_import.base.install import plugin_walk
 from fo4_import.base.writer import pack_fo4_record
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike.consumable_effects import AV_AT, effect_pair
 from fo4_import.spike.perks import ATTACK_TEMPLATES, DETRIMENTAL, RECOVER, pack_spell
 from fo4_import.spike.script_effects import DELIVERY, FIRE_AND_FORGET
-from tes5_import.base.tes5_reader import first_sub
+from record_convert.base.plugin_reader import first_sub
 
 SHAPE, LOWERS, RECOVERS = ATTACK_TEMPLATES
 #: derive_formid site of an attack spell (key: the FNV spell's EditorID).

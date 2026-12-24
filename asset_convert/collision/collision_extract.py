@@ -8,7 +8,7 @@ import json
 # ---------------------------------------------------------------------------
 
 
-#: Bounds-cache entry schema; bump on any field change (docs/commentary/tes5_import_pipeline.md).
+#: Bounds-cache entry schema; bump on any field change (docs/commentary/record_convert_pipeline.md).
 BOUNDS_SCHEMA_VERSION = 4
 _BOUNDS_SCHEMA_KEY = '__schema__'
 

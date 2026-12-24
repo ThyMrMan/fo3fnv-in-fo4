@@ -9,8 +9,8 @@ from fo4_import.spike.actor_data import (AUTO_CALC, HEALTH, PC_LEVEL_MULT, UNARM
                                          fist_damage)
 from fo4_import.spike.creatures import BASE_DAMAGE_AT, _base_damage, with_stats
 from fo4_import.spike.npcs import with_fists, with_health
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: FO3's NPC health settings (Fallout3.exe's offset and Endurance mult, Fallout3.esm's level mult).
 SETTINGS = {'fAVDNPCHealthEnduranceOffset': -1.0, 'fAVDNPCHealthEnduranceMult': 5.0, 'fAVDNPCHealthLevelMult': 5.0}

@@ -1,8 +1,8 @@
-# tes5_import/ - what the CK complains about
+# record_convert/ - what the CK complains about
 
 > **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
-**Code:** `tools/creature/patch_body_slots.py`, `tes5_import/base/constants.py`, `tes5_import/dialogue/converter.py`, `tes5_import/dialogue/speak_as.py`
+**Code:** `tools/creature/patch_body_slots.py`, `record_convert/base/constants.py`, `record_convert/dialogue/converter.py`, `tes5_import/dialogue/speak_as.py`
 
 ## Unable to find Leveled Object Form (00000000)
 <a id="leveled-list-null-entries"></a>

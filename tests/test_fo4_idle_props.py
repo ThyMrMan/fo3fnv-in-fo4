@@ -18,7 +18,7 @@ from fo4_import.nif import file as nif_file
 from fo4_import.spike.idle_props import IdleProps, chain_of
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.spike.statics import prop_assets
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'
 #: FNV idles: Doc's mirror hand-over (the clip moves the Reflectron's nodes), reading a test paper (still).

@@ -5,8 +5,8 @@ from collections import Counter
 
 from fo4_import.spike import creature_sounds as S
 from fo4_import.spike.sounds import Sounds
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 GECKO, GREEN, TEMPLATED, INHERITS = '00000100', '00000200', '00000300', '00000400'
 

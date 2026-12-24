@@ -39,9 +39,9 @@ from fo4_import.spike import weathers
 from fo4_import.spike.type_tests import BIPED_SLOT_PREFIX, CREATURE_TYPE_PREFIX
 from fo4_import.pipeline.converters import base_records
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.base.writer import pack_string_subrecord
-from tes5_import.dialogue.speech_chance_falloutnv import NEED_GLOBALS, chance_settings, first_needs
-from tes5_import.record_types.crime_falloutnv import CRIME_LIST_EDID, ENEMY_LIST_EDID
+from record_convert.base.writer import pack_string_subrecord
+from record_convert.dialogue.speech_chance_falloutnv import NEED_GLOBALS, chance_settings, first_needs
+from record_convert.record_types.crime_falloutnv import CRIME_LIST_EDID, ENEMY_LIST_EDID
 from fo4_import.spike.standings import crime_list_id
 from fo4_import.spike.script_use_weapon import use_weapon_package
 from script_convert.constants import (FALLOUT4_CHAT_PREFIX, FALLOUT4_EFFECT_PREFIX, FALLOUT4_POSE_PREFIX,
@@ -398,7 +398,7 @@ class ObjectScripts:
     def speech_need(self, name: str) -> int:
         """Speech challenge threshold global `name` (NEED_GLOBALS), a float starting where the Skyrim build's does
         (first_needs, from the export's GMSTs); each challenge line's End fragment rerolls it.
-        See: docs/commentary/tes5_import_dialogue.md#fallout-speech-challenges
+        See: docs/commentary/record_convert_dialogue.md#fallout-speech-challenges
         """
         if self.speech_needs is None:
             self.speech_needs = first_needs(chance_settings(export_records(self.export_dir, 'GMST')))

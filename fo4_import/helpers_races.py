@@ -21,9 +21,9 @@ import struct
 from fo4_import.base.vmad import object_scripts, read_entry
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.records import pack_ctda, pack_kywd
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 from script_convert.constants import FALLOUT4_HELPER_CREATURE_KEYWORD, FALLOUT4_HELPER_ROBOT_FRENZY
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
 #: Fallout4.esm race abilities with FO4-only behaviour -> whether FNV's robot frenzy replaces it.
 GATED_ABILITIES = {'AbRaceProtectron': True, 'AbRaceMrHandy': True, 'AbRaceSentryBot': True,

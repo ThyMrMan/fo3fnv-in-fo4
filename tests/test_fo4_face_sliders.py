@@ -9,8 +9,8 @@ from asset_convert.character.facegen_tri import TriFile
 from fo4_import.face import hair_morphs, npc_skin, presets, proportions, slider_fit
 from fo4_import.spike import facegen_skin
 from fo4_import.spike.face_fit import record_subrecords
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 FACE = np.array([[1.0, 0, 0], [-1.0, 0, 0], [0, 0, 1.0], [0, 0, -1.0]])
 

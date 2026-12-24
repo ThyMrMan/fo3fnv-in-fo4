@@ -153,7 +153,7 @@ Dehydrated. Whether that can take the player to 0 ◇ (engine not checked).
 | Clamp | needs held from 0 to the last threshold (`:244–249`); FNV has no cap ◇ | ✔ |
 | Need effects | `F3NV_HardcoreNeed` script effects of FNV's amount; ignored while off (`:172–177`) | ✔ |
 | Limbs on sleep | cached at sleep start, damaged back on waking (`:289–312`) | ✔ |
-| Ammo | F3NV.dll redirects the call at 0x3220E0 to answer 6 while `F3NV_Hardcore` is on (`tes_runtime/fo4_condition/hardcore.cpp:4–8`, `57–60`) | ✔ code, ◇ in game |
+| Ammo | F3NV.dll redirects the call at 0x3220E0 to answer 6 while `F3NV_Hardcore` is on (`fo4_runtime/fo4_condition/hardcore.cpp:4–8`, `57–60`) | ✔ code, ◇ in game |
 | Companions | every 3 s, teammates are made essential while Hardcore is off and given back when it turns on (`F3NV_Hardcore.psc:89–116`) | ✔ |
 | Survival on top | on difficulty 6 after FNV's choice: `HC_Manager.ShutdownHardcore()`, four `HC_Rule_*` set to 0, Hardcore on (`:125–131`, `315–323`) | ✔ |
 | TimeScale | `F3NV_NewGame` sets **20** (`F3NV_NewGame.psc:163`); FO4's own is 20 too | ✔ |

@@ -47,7 +47,7 @@ its process-level intervals were not read ◇.
 Persistent placed actors: FalloutNV.esm ACHR 3,056 of 3,386, ACRE 890 of
 2,999; Fallout3.esm 1,747 of 2,154 and 613 of 3,349 ✔.
 
-FO4 exe defaults ✔ (`skyrim_xref.py --setting-search`): iLowProcessingMilliseconds
+FO4 exe defaults ✔ (`x64_xref.py --setting-search`): iLowProcessingMilliseconds
 2 (no direct reader; the fProcessListsUpdateTime\* budget above), bRunMiddleLowLevelProcess 1, **bDisableUnloadedPaths 0**,
 fSceneFillerTimeOffscreenBeforeReposition 4 s. bDisableUnloadedPaths' one
 reader (0x1e08c00, in the path-request check 0x1e08bb0) refuses a request
@@ -115,6 +115,6 @@ them placed either way unless they stand in the player's own cell. Not changed.
 3. Both games walk a far-off NPC to its sleep or eat spot over the navmesh,
    and put it there after skipped time. FO4 also does so when its 3D loads, so
    an actor whose path failed is in place by the time the player sees it.
-4. `skyrim_xref.py --setting-search` now finds FO4's INI settings (it
+4. `x64_xref.py --setting-search` now finds FO4's INI settings (it
    missed names whose first byte followed a non-zero byte, and any search
    for the middle of a name).

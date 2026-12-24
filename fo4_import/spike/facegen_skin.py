@@ -28,7 +28,7 @@ from fo4_import.pipeline.build_steps import stamp_flag
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.face_fit import brow_overlay, record_subrecords
 from fo4_import.spike.fnv_npc import fnv_face, fnv_relief, fnv_shine, npc_head, race_shade
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: How every FaceGen test plugin's description starts, so the stage reads past them.
 TEST_DESCRIPTION = 'FaceGen test'

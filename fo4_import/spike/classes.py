@@ -14,8 +14,8 @@ import struct
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.actor_data import HEALTH
 from fo4_import.spike.say_topics import parsed
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: The FNV test of a class.
 TEST = 'GetIsClass'

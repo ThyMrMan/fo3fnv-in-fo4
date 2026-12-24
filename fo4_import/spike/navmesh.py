@@ -26,13 +26,13 @@ import numpy as np
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.nav_cover import cover
 from fo4_import.spike.nav_islands import IS_ISLAND
-from tes5_import.base.tes5_reader import first_sub, walk
-from tes5_import.base.text_reader import get_hex_bytes
-from tes5_import.base.writer import pack_subrecord
-from tes5_import.navmesh.from_pgrd import choose_divisor
-from tes5_import.navmesh.lookup_grid import build_navmesh_grid
-from tes5_import.navmesh.navi import PATHING_CELL_CRC, PATHING_DOOR_CRC
-from tes5_import.record_types.navm_falloutnv import parse_vertices
+from record_convert.base.plugin_reader import first_sub, walk
+from record_convert.base.text_reader import get_hex_bytes
+from record_convert.base.writer import pack_subrecord
+from record_convert.navmesh.from_pgrd import choose_divisor
+from record_convert.navmesh.lookup_grid import build_navmesh_grid
+from record_convert.navmesh.navi import PATHING_CELL_CRC, PATHING_DOOR_CRC
+from record_convert.record_types.navm_falloutnv import parse_vertices
 
 #: FO4's NVNM and NAVI versions, and its NAVI singleton in Fallout4.esm.
 NVNM_VERSION, NAVI_VERSION, NAVI_SINGLETON = 15, 15, 0xFF1

@@ -13,10 +13,10 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike import lock_rules as L
 from fo4_import.spike.perks import effect_blocks
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS, RUNTIME = ROOT / 'script_convert' / 'static_scripts' / 'fallout4', ROOT / 'tes_runtime' / 'fo4_condition'
+SCRIPTS, RUNTIME = ROOT / 'script_convert' / 'static_scripts' / 'fallout4', ROOT / 'fo4_runtime' / 'fo4_condition'
 HOOKS, PLUGIN, BUILD = ((RUNTIME / name).read_text() for name in ('locks.cpp', 'plugin.cpp', 'build.bat'))
 HELPER, ENTRY, QUEST = 1, 6, 0x01000800
 XP = {f'{prefix}{level}': float(20 + 10 * i) for prefix in ('iXPRewardPickLock', 'iXPRewardHackComputer')

@@ -37,9 +37,9 @@ from fo4_import.pipeline.export_index import export_file, export_records, fresh_
 from fo4_import.pipeline.stage_timer import counted
 from fo4_import.pipeline.work_cache import reframed_map, spec_map
 from fo4_import.spike.statics import copy_texture, stage_derived
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_group, pack_subrecord
-from tes5_import.navmesh.world import decode_vhgt
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_group, pack_subrecord
+from record_convert.navmesh.world import decode_vhgt
 
 CELL_UNITS = 4096.0
 #: A cell's landscape squares per side and their size (33 VHGT points a side).

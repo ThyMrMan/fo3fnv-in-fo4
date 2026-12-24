@@ -1,8 +1,8 @@
-# tes5_import/base/writer.py - the CK reference-init hang
+# record_convert/base/writer.py - the CK reference-init hang
 
 > **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
-**Code:** `tes5_import/import_main.py`, `tes5_import/record_types/world.py`, `tes5_import/base/convert_worker.py`, `tes5_import/navmesh/navi.py`
+**Code:** `tes5_import/import_main.py`, `tes5_import/record_types/world.py`, `tes5_import/base/convert_worker.py`, `record_convert/navmesh/navi.py`
 
 ## Top-level group order — 1,852 references silently deleted (FIXED)
 <a id="top-level-group-order-1852"></a>
@@ -38,7 +38,7 @@ agree): `…STAT SCOL MSTT PWAT GRAS TREE…`, `LTEX` right after `MGEF`/`SCPT`,
 `WATR`, `FLST` and `MOVT` genuinely do come after it.
 
 Fix: `MSTT`, `LTEX` and `PROJ` pinned at their vanilla slots in
-`tes5_import/base/writer.py`'s `_group_order()`; `WATR`, `FLST`, `MOVT` pinned too
+`record_convert/base/writer.py`'s `_group_order()`; `WATR`, `FLST`, `MOVT` pinned too
 so the layout no longer depends on the order groups happened to be added in.
 
 Guard: `python tools/validate/esm_group_anchors.py <esm> --order-only` fails the build

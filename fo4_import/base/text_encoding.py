@@ -14,8 +14,8 @@ import re
 from pathlib import Path
 
 from fo4_import.base.group_walk import HEADER, records, replace_bodies
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: {record signature: display-text subrecord signatures}.
 TEXT = {rec.encode(): frozenset(sub.encode() for sub in subs) for rec, subs in json.loads(

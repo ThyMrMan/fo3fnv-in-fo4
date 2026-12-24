@@ -19,8 +19,8 @@ from pathlib import Path
 import numpy as np
 
 from fo4_import.base.writer import pack_fo4_record
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: Fallout4.esm DefaultImageSpaceF4LUT: the imagespace of 180 of 317 vanilla interior cells that name one.
 BASE_IMAGESPACE = 0x17161E

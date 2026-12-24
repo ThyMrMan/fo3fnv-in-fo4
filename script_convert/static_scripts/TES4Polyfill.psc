@@ -572,7 +572,7 @@ EndFunction
 ; change shifts the margin by the same amount.  The combat controller copies
 ; the tier when combat STARTS (1.6.1170 0x840c90, reached only from combat
 ; start), so a change made mid-fight restarts the fight against the same target.
-; See docs/commentary/tes5_import_actors.md#flee-margin
+; See docs/commentary/record_convert_actors.md#flee-margin
 
 Function SetConfidenceTier(Actor akActor, Int aiTier) Global
   If akActor == None || akActor.GetActorValue("Confidence") as Int == aiTier

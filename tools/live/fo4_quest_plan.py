@@ -20,8 +20,8 @@ from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 
-from tes5_import.base.tes5_reader import records, subrecords, zstr
-from tes5_import.base.text_reader import get_str, parse_export_file
+from record_convert.base.plugin_reader import records, subrecords, zstr
+from record_convert.base.text_reader import get_str, parse_export_file
 from tools.live.fo4_need_states import held_state
 from tools.live.fo4_quest_routes import Routes
 from tools.live.fo4_route_gates import Gates

@@ -33,7 +33,7 @@ from fo4_import.spike.dialogue import vanilla_cell
 from fo4_import.pipeline.mesh_cache import mesh_bounds
 from fo4_import.pipeline.export_index import export_file
 from pyffi.formats.nif import NifFormat
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 MASTERS = ['Fallout4.esm']
 CELL_EDID, MODEL_DIR = 'StepTest', 'steptest'

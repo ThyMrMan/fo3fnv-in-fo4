@@ -2,7 +2,7 @@ ScriptName TES4_Reputation Hidden
 {FO3/FNV reputation. A reputation is a FormList of its globals: infamy (kind 0),
 fame (kind 1), its mixed, good and bad threshold (axis 0-2 at 2 + axis), then
 its maximum. Changing the points re-derives the title, which conditions read.
-See: docs/commentary/tes5_import_character_data.md#fallout-reputation}
+See: docs/commentary/record_convert_character_data.md#fallout-reputation}
 
 ; A reputation's list slot for points of one kind: fame for 1, else infamy.
 Int Function Slot(Int kind) global

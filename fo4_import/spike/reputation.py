@@ -23,8 +23,8 @@ from fo4_import.base.support_records import pack_global
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.pipboy_tabs import tab_formid, tab_quest
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
-from tes5_import.record_types.reputation_falloutnv import KARMA_AV, KARMA_GLOBAL, SLOTS
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.record_types.reputation_falloutnv import KARMA_AV, KARMA_GLOBAL, SLOTS
 
 #: derive_formid site of a reputation's globals (key: the global's EditorID).
 GLOBAL_SITE = 'FNV REPU GLOB'

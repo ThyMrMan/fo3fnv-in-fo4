@@ -228,7 +228,7 @@ own scoped pass with its own in-game verification — do not bundle it.
 
 **Code:** `tes_runtime/creature/`, `asset_convert/havok/animation_data.py`
 (`write_fragment`, `compose_animationdata`, `compose_animationsetdata`).
-Fragment schema: [tes_runtime_fragments.md](../reference/tes_runtime_fragments.md).
+Fragment schema: [fo4_runtime_fragments.md](../reference/fo4_runtime_fragments.md).
 
 `animationdatasinglefile.txt` and `animationsetdatasinglefile.txt` are ONE
 global file each, so a converter that adds projects used to rewrite the whole

@@ -16,8 +16,8 @@ from fo4_import.spike import void_actors as VA
 from fo4_import.spike.creatures import skeleton_folder
 from fo4_import.spike.creature_routes import Routes
 from script_convert.constants import FALLOUT4_HELPER_CREATURE_KEYWORD
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 
 def test_a_template_actor_drops_the_clones_attack_race_and_unique_flag():

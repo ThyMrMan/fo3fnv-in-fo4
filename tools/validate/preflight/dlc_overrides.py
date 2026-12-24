@@ -31,7 +31,7 @@ from fo4_import.base.master_overrides import master_records
 from fo4_import.pipeline.export_index import export_masters, own_records
 from fo4_import.pipeline.stale_files import SLACK, list_paths, roots
 from fo4_import.spike.say_topics import dlc_lines
-from tes5_import.base.tes5_reader import FLAG_COMPRESSED, walk
+from record_convert.base.plugin_reader import FLAG_COMPRESSED, walk
 from tools.validate.preflight.build_diff import sample
 from tools.validate.preflight.build_history import read_stamp
 from tools.validate.preflight.findings import Finding

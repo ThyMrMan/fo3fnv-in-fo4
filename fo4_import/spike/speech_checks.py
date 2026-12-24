@@ -20,8 +20,8 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.challenges import counting_quest
 from fo4_import.spike.standings import quest_id as standings_quest
-from tes5_import.character_data_falloutnv import ENGINE_SETTINGS, game_of
-from tes5_import.dialogue.speech_chance_falloutnv import NEED_GLOBALS, XP_SETTINGS, chance_settings, difficulties
+from record_convert.character_data_falloutnv import ENGINE_SETTINGS, game_of
+from record_convert.dialogue.speech_chance_falloutnv import NEED_GLOBALS, XP_SETTINGS, chance_settings, difficulties
 
 #: Hub line keys: a challenge line followed by failure copies; a failure copy's challenge line.
 ROLLS, FAILED = '_rolls', '_failed'

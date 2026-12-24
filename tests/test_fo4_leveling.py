@@ -15,7 +15,7 @@ from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.spike import combat_feel as F
 from fo4_import.spike import leveling as L
 from fo4_import.spike.perks import effect_blocks
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: FalloutNV.esm's kill settings (its GMSTs; the NPC rewards are FalloutNV.exe's defaults, which no plugin sets).
 FNV = {**{f'iXPLevelKillNPC{t}': v for t, v in zip(L.TIERS, (0, 1, 7, 10, 13))},

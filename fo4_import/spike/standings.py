@@ -36,10 +36,10 @@ from fo4_import.spike.combat_styles import fnv_settings
 from fo4_import.spike.karma_amounts import ALIGNMENT_LISTS, amount_table
 from fo4_import.spike.reputation import KARMA_KEY
 from fo4_import.spike.type_tests import MINOR_CRIME
-from tes5_import.base.tes5_reader import first_sub, walk
-from tes5_import.character_data_falloutnv import character_data, game_of
-from tes5_import.dialogue.speech_chance_falloutnv import chance_settings
-from tes5_import.record_types.crime_falloutnv import ENEMY_LIST_EDID
+from record_convert.base.plugin_reader import first_sub, walk
+from record_convert.character_data_falloutnv import character_data, game_of
+from record_convert.dialogue.speech_chance_falloutnv import chance_settings
+from record_convert.record_types.crime_falloutnv import ENEMY_LIST_EDID
 
 #: derive_formid site of this module's records (key: what each is).
 SITE = 'FNV standings'

@@ -17,7 +17,7 @@ from fo4_import.pipeline.export_index import export_file
 from fo4_import.pipeline.mesh_cache import cached_files
 from fo4_import.pipeline.work_cache import standing
 from fo4_import.spike.statics import stage_files, write_files
-from tes5_import.base.tes5_reader import first_sub, subrecords, zstr
+from record_convert.base.plugin_reader import first_sub, subrecords, zstr
 
 #: ARMA BMDT biped flag: the right hand.
 RIGHT_HAND = 0x10

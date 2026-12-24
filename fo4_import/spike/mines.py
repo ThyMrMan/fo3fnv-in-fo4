@@ -19,7 +19,7 @@ from pathlib import Path
 
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.projectiles import FNAM_OVERRIDE
-from tes5_import.base.tes5_reader import first_sub, walk
+from record_convert.base.plugin_reader import first_sub, walk
 
 
 class Mines:

@@ -14,7 +14,7 @@ See: docs/fork/fo4_test_layers_plan.md#setter-needs
 import operator
 import re
 
-from tools.dialog.tes4_ctda_dump import xedit_table
+from tools.dialog.ctda_dump import xedit_table
 from tools.validate.preflight.quest_source import coded_lines, or_groups
 
 #: Script words and condition functions the sweep's own setstage and waiting satisfy.

@@ -13,8 +13,8 @@ from fo4_import.base.writer import (
     FO4PluginWriter, FORM_VERSION_FO4, GRP_QUEST_CHILDREN, GRP_TOPIC_CHILDREN,
     pack_fo4_record, pack_quest, pack_topic,
 )
-from tes5_import.base.tes5_reader import walk
-from tes5_import.base.writer import pack_group, pack_string_subrecord
+from record_convert.base.plugin_reader import walk
+from record_convert.base.writer import pack_group, pack_string_subrecord
 
 QUST, DIAL, INFO, SCEN, DLBR, KYWD, CELL = 0x01000800, 0x01000801, 0x01000802, 0x01000803, 0x01000804, 0x01000805, 0x01000806
 

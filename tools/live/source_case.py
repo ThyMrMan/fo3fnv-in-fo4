@@ -20,8 +20,8 @@ from pathlib import Path
 from fo4_import.helpers_plugin import EDID_PREFIX
 from fo4_import.spike.dialogue import LEAVE
 from script_convert.constants import FALLOUT4_FALLOUT_AV_RENAMES
-from tes5_import.base.text_reader import get_str, parse_export_file
-from tes5_import.record_types.reputation_falloutnv import KARMA_GLOBAL
+from record_convert.base.text_reader import get_str, parse_export_file
+from record_convert.record_types.reputation_falloutnv import KARMA_GLOBAL
 from tools.live import case_menus
 from tools.live import fo4_story_cases as C
 from tools.live import fo4_story_talk as T

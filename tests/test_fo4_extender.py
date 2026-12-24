@@ -20,15 +20,15 @@ from script_convert.target import FALLOUT4, TARGET_ENV
 from script_convert.terminal_fragments import terminal_fragments_psc
 
 ROOT = Path(__file__).resolve().parents[1]
-EXTENDER_CPP = (ROOT / 'tes_runtime/fo4_condition/extender.cpp').read_text(encoding='utf-8')
-EXTENDER_TRAITS_CPP = (ROOT / 'tes_runtime/fo4_condition/extender_traits.cpp').read_text(encoding='utf-8')
-EXTENDER_IO_CPP = (ROOT / 'tes_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
-AUXVAR_CPP = (ROOT / 'tes_runtime/fo4_condition/auxvar.cpp').read_text(encoding='utf-8')
+EXTENDER_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender.cpp').read_text(encoding='utf-8')
+EXTENDER_TRAITS_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_traits.cpp').read_text(encoding='utf-8')
+EXTENDER_IO_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
+AUXVAR_CPP = (ROOT / 'fo4_runtime/fo4_condition/auxvar.cpp').read_text(encoding='utf-8')
 EXTENDER_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Extender.psc').read_text(encoding='utf-8')
 HARDCORE_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Hardcore.psc').read_text(encoding='utf-8')
 POLYFILL_FO4 = (ROOT / 'script_convert/static_scripts/fallout4/overrides/TES4Polyfill.psc').read_text(encoding='utf-8')
-PLUGIN_CPP = (ROOT / 'tes_runtime/fo4_condition/plugin.cpp').read_text(encoding='utf-8')
-BUILD_BAT = (ROOT / 'tes_runtime/fo4_condition/build.bat').read_text(encoding='utf-8')
+PLUGIN_CPP = (ROOT / 'fo4_runtime/fo4_condition/plugin.cpp').read_text(encoding='utf-8')
+BUILD_BAT = (ROOT / 'fo4_runtime/fo4_condition/build.bat').read_text(encoding='utf-8')
 
 #: (FormID, EditorID, signature) for converter fixture records.
 RECORDS = (

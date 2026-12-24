@@ -52,7 +52,7 @@ perk 0x86); the arm term falls 0.5 per crippled arm; the distance term is
 beyond fVATSMeleeMaxDistance (400), else flat ◇. Clamped to 0.01–1.0.
 **fVATSMaxChance has no reader**: no 95 % cap found. Nor do fVATSStealthMult,
 fVATSSpreadMult or fVATSRangeSpreadMax: no code reads their values, only the
-static initializers touch the setting objects (`skyrim_xref.py`) ✔, and
+static initializers touch the setting objects (`x64_xref.py`) ✔, and
 0x6cc7d0 has no cloak term ✔. Perk entry 0x7b (Mod VATS Hit Chance) is
 applied with the player alone (0x6ccac8: 0x618860(0x7b, player, &chance)),
 one condition tab, as all 4 of Fallout4.esm's uses have: no condition can

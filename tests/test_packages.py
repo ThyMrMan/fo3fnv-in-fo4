@@ -24,7 +24,7 @@ def test_commented_out_addscriptpackage_is_not_resurrected():
     resolved or the ref name is captured as `tCelebroRef` and resolves to
     nothing.
     """
-    from tes5_import.packages.aliases import build_script_assigned_packages
+    from record_convert.packages.aliases import build_script_assigned_packages
 
     by_type = {'SCPT': [{
         'FormID': '00001111', 'EditorID': 'S',
@@ -42,12 +42,12 @@ def test_commented_out_addscriptpackage_is_not_resurrected():
 class TestFalloutPackageTypes:
     """FO3/FNV Patrol, Guard, Dialogue and Use Weapon get their Skyrim templates.
 
-    See docs/commentary/tes5_import_package.md#fallout-package-types.
+    See docs/commentary/record_convert_package.md#fallout-package-types.
     """
 
     def test_a_dialogue_package_topic_is_script_driven(self):
         """Kept from the NPC-to-NPC drop, and aimed at its target for the retarget."""
-        from tes5_import.dialogue.say_topics import build_say_topic_dispositions
+        from record_convert.dialogue.say_topics import build_say_topic_dispositions
         by_type = {'DIAL': [{'FormID': '00118A74', 'EditorID': 'VFSOrrisLeaves'}],
                    'PACK': [{'FormID': '1', 'PKDT.Type': '15', 'PTDT.Target': '00000014',
                              'PKDD.Topic': '00118A74', 'PKDD.Type': 'SayTo'}]}
@@ -57,7 +57,7 @@ class TestFalloutPackageTypes:
 class TestFalloutPatrolPoints:
     """FO3/FNV patrol points: Skyrim's patrol data, and an arrival topic for the embedded script.
 
-    See docs/commentary/tes5_import_package.md#patrol-points.
+    See docs/commentary/record_convert_package.md#patrol-points.
     """
 
     @staticmethod

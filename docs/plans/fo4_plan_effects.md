@@ -97,7 +97,7 @@ drawn per row today; the goal is in the row's description.
 - FO4's `RegisterForHitEvent` needs a target named (CK wiki), so a script
   cannot hear "any actor the player hits" that way.
 
-**DLL damage hook** (`tes_runtime/fo4_condition/damage.cpp`):
+**DLL damage hook** (`fo4_runtime/fo4_condition/damage.cpp`):
 `FalloutDamage` replaces FO4's resistance curve for every physical and
 energy hit, and the projectile path reads the hit's weapon (`HIT_WEAPON`).
 It already sees each hit's final damage, but it raises no event.

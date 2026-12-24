@@ -23,7 +23,7 @@ from fo4_import.spike import furniture as F
 from fo4_import.spike.furniture_poses import SPECIALS, FurniturePoses, PoseClip
 from fo4_import.spike.idle_markers import POSED, IdleMarkers, listed_idles
 from fo4_import.spike.idles import FNV_HUMAN, FO4_CLIPS, Idles, clip_loops
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk, zstr
+from record_convert.base.plugin_reader import first_sub, subrecords, walk, zstr
 
 ANIMATIONS = 'Fallout4 - Animations.ba2'
 #: The clip of a pose its actor holds, shown first.

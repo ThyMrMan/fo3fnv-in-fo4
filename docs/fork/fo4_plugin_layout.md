@@ -602,7 +602,7 @@ Caravan, Classic, Mercenary and Tribal: 5 to 19 records each, built as
 four plugins in their own folders (`temp/profile_data_<pack>`):
 
 ```bash
-py -3.14 -m tes4_export -f CaravanPack.esm --data-dir <FNV>/Data
+py -3.14 -m fo3fnv_export -f CaravanPack.esm --data-dir <FNV>/Data
 py -3.14 -m script_convert.pipeline export/CaravanPack.esm -o temp/fo4_scripts/CaravanPack.esm --target fallout4
 py -3.14 -m fo4_import.pipeline.run --export export/CaravanPack.esm --out <pack data>/CaravanPack.esm --data <pack data> --scripts temp/fo4_scripts/CaravanPack.esm --plugin-dirs <game data> --mod-sources <app settings> --no-test-cell --replacements <table>
 ```
@@ -639,7 +639,7 @@ loose music, 522 MB, which a pack does not need.)
   which only `DeadMoney - Main.bsa` ships.
 - **Effects on the master's MGEF.** The export left every DLC effect naming a
   FalloutNV.esm effect blank (`EFID=`); fixed in the exporter
-  ([master effects](../commentary/tes4_export_falloutnv.md#master-effects)),
+  ([master effects](../commentary/fo3fnv_export_records.md#master-effects)),
   which also fills GRA's 34.
 - **Plain spells.** A script's Spell property naming a spell that is no
   ability and not all script effects (the Vault 13 canteen's heal, cast every
@@ -1122,7 +1122,7 @@ written records at the end), **always run** (setup the units depend on).
   replay must restore the memo with the records, or the next live unit
   that asks writes the record twice. Journal.
 - **Record order (V).** The plugin writes each group in `add_record` order
-  (`tes5_import/base/writer.py` `write`), so a replay in another order
+  (`record_convert/base/writer.py` `write`), so a replay in another order
   gives a valid plugin with different bytes. Replay must keep first-request
   order, or the writer sorts each group by FormID (a one-time byte change,
   no FormID moves).
@@ -1174,7 +1174,7 @@ written records at the end), **always run** (setup the units depend on).
   (inferred).
 - **What a recorder hooks:** `export_index.export_records`, `own_records`,
   `export_file`, `Layered`; `install.source_walk`, `plugin_walk`,
-  `source_esm`; `tes5_reader.walk` over `builder.fo4`; FO4 `Archives`
+  `source_esm`; `plugin_reader.walk` over `builder.fo4`; FO4 `Archives`
   reads; `mesh_cache`/`work_cache` lookups; built-plugin reads
   (`built_plugins`, `master_ledgers`, `held_by`).
 

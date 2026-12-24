@@ -19,7 +19,7 @@ See: docs/fork/fo4_pipeline.md#dangling-script-properties
 import struct
 from pathlib import Path
 
-from tes5_import.base.tes5_reader import FLAG_COMPRESSED, REC_HDR, walk
+from record_convert.base.plugin_reader import FLAG_COMPRESSED, REC_HDR, walk
 
 #: Property types (Papyrus VMAD v6): object, string, int, float, bool, variable, struct, and their arrays (+10).
 OBJECT, STRING, INT, FLOAT, BOOL, VARIABLE, STRUCT = 1, 2, 3, 4, 5, 6, 7

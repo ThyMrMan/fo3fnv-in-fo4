@@ -382,7 +382,7 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
   resolves generated billboards from `BILLBOARD_ROOT` into the object-LOD
   atlas.
 - **Quest-changed landmarks (`spike/object_lod.py`, `pipeline/lod_bake.py`,
-  `tes_runtime/fo4_condition/lod_toggle.cpp`):**
+  `fo4_runtime/fo4_condition/lod_toggle.cpp`):**
   - `ObjectLod.add` keeps initially-disabled `REFR`s that carry an `XESP`
     enable parent (matching `wbLOD.pas`), so destroyed-state landmarks
     (Megaton ruins, Divide warhead rubble) enter the object-LOD list on next

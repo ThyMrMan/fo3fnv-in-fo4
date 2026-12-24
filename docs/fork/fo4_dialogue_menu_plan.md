@@ -42,14 +42,14 @@ Found by matching the port's own signature strings, each unique in
 
 ## <a id="have"></a>What we have
 
-- **F3NV.dll** (`tes_runtime/fo4_condition`, ~2.5k lines, built by
+- **F3NV.dll** (`fo4_runtime/fo4_condition`, ~2.5k lines, built by
   `build.bat` with `cl` against F4SE 0.7.9 headers and libs, raw 1.11.240
   RVAs, no Address Library). It already registers Papyrus natives, uses a
   `BranchTrampoline` (256 bytes since the dialogue hooks), patches vtable
   slots, and drives menus at runtime through `GFxValue::Invoke` and
   `GFxFunctionHandler` (pipboy.cpp). No dialogue code, and F4SE 0.7.9 has no
   TESTopic / TESTopicInfo / BGSScene layouts: those are new work.
-- **Toolchain gap:** `tes_runtime/common/msvc.bat` names VS Build Tools,
+- **Toolchain gap:** `fo4_runtime/common/msvc.bat` names VS Build Tools,
   which is not installed; run Community's `vcvars64.bat` first.
 - **SWF building:** `fo4_import/base/mxmlc.py` compiles our own AS3 with
   the `f3ui` library (since 2026-11-12; FFDec over a skeleton movie

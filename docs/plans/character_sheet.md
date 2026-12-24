@@ -48,7 +48,7 @@ runtime bug on its own, independent of the sheet, and each fix is generic.
 
 ### <a id="bug-skil-shift"></a>B1. Oblivion skill records are exported one field off
 
-**Where:** `tes4_export/record_types/actors.py:511-517`.
+**Where:** `fo3fnv_export/record_types/actors.py:511-517`.
 
 The exporter reads `DATA` as Attribute, Specialization, UseValue1, UseValue2.
 The real layout (xEdit `wbDefinitionsTES4.pas:3545`) is **Action, Attribute,
@@ -61,7 +61,7 @@ Specialization, Use Value ×2**, 20 bytes. So in every `SKIL.txt`:
 
 **Fixed:** the exporter reads all five fields (`DATA.Action`, `Attribute`,
 `Specialization`, `UseValue1`, `UseValue2`) with a `>= 20` length guard; tested
-on SkillAlchemy's verbatim DATA. Nothing in `tes5_import` reads these fields
+on SkillAlchemy's verbatim DATA. Nothing in `record_convert` reads these fields
 (SKIL is skipped, `registry.py:183`), so the fix changes no converted output. The sheet
 needs them: governing attributes for the tooltips and the Strict cap, and use
 values for Nehrim's slowed growth.
@@ -112,9 +112,9 @@ Everything else folds it into **Illusion**:
 | `script_convert/constants.py` `ACTOR_VALUE_MAP['mysticism']` | Illusion |
 | `script_convert/static_scripts/TES4Polyfill.psc` `MapActorValue` | Illusion |
 | `tes5_import/record_types/npc.py:79` (NPC skills) | Illusion |
-| `tes5_import/base/conditions.py:269` (dialogue conditions) | Illusion |
-| `tes5_import/base/constants.py:192` | Illusion |
-| `tes5_import/base/equivalents.py:676` (and the potion at `:634`) | Illusion |
+| `record_convert/base/conditions.py:269` (dialogue conditions) | Illusion |
+| `record_convert/base/constants.py:192` | Illusion |
+| `record_convert/base/equivalents.py:676` (and the potion at `:634`) | Illusion |
 
 A converted Mysticism spell trains Alteration, but every script and dialogue
 check of Mysticism reads Illusion. **Fixed:** all six read Alteration, where
@@ -146,7 +146,7 @@ also have two-handed kinds. Morrowind spears export as two-handed blades
 | Site | Blade | Blunt |
 |---|---|---|
 | `script_convert/constants.py` `ACTOR_VALUE_MAP` | One-Handed | One-Handed |
-| `tes5_import/base/conditions.py:259-261` | One-Handed | One-Handed |
+| `record_convert/base/conditions.py:259-261` | One-Handed | One-Handed |
 | `tes5_import/record_types/npc.py:74-75` (NPC skills) | One-Handed | One-Handed |
 | `tes5_import/record_types/magic.py:259-261` (Fortify effects) | One-Handed | **Two-Handed** |
 | Morrowind runtime `kSkills` | One-Handed (all blades, axes, blunt, spear) | |
@@ -169,8 +169,8 @@ the Morrowind runtime DLL.
 
 Converted scripts keep Fame and Infamy in the `TES4Fame`/`TES4Infamy` globals
 (`script_convert/command_rows.py:271-283`, records from
-`tes5_import/base/owned_records.py:41`). Dialogue conditions map them to Skyrim
-actor values 60 and 61 (`tes5_import/base/conditions.py:283-284`), which
+`record_convert/base/owned_records.py:41`). Dialogue conditions map them to Skyrim
+actor values 60 and 61 (`record_convert/base/conditions.py:283-284`), which
 nothing sets.
 
 **Fixed:** 60 and 61 are Skyrim's Fame and Infamy (xEdit TES5 enum), and none
@@ -178,12 +178,12 @@ of Skyrim.esm's conditions reads them. A **run-on-target** (player) test, 10 of
 Oblivion.esm's 14, becomes `GetGlobalValue` on the global; a **subject** test (4
 guard greetings testing the guard's own Infamy, 0 in Oblivion too) stays on the
 actor value. See
-[the commentary](../commentary/tes5_import_conditions.md#fame-infamy-global).
+[the commentary](../commentary/record_convert_conditions.md#fame-infamy-global).
 
 **Fixed, found on the way:** FO3/FNV condition actor values were translated
 with Oblivion's table, so FNV's 540 Speech checks dropped and Melee Weapons and
 Repair landed on Fame and Infamy. They now use FNV's own table; see
-[the commentary](../commentary/tes5_import_conditions.md#fallout-actor-values).
+[the commentary](../commentary/record_convert_conditions.md#fallout-actor-values).
 
 ### <a id="bug-persuasion"></a>B6. Morrowind persuasion ignores the player's live Personality and Luck
 
@@ -304,7 +304,7 @@ The rule can later be changed from Strict to Standard only.
 
 Move the working custom `IMenu` (`tes_runtime/morrowind/plugin/menu.cpp`:
 register, load movie, render itself through vtable slot 6, text and number
-setters) into `tes_runtime/common/`, so TESRuntime and MorrowindRuntime share
+setters) into `fo4_runtime/common/`, so TESRuntime and MorrowindRuntime share
 one copy. See [the menu must render itself](../commentary/morrowind_runtime.md#the-menu-must-render-itself).
 
 #### <a id="m2-swf"></a>M2. The sheet movie
@@ -318,11 +318,11 @@ one copy. See [the menu must render itself](../commentary/morrowind_runtime.md#t
 
 - **Where:** TESRuntime owns attributes and the four kept skills for every actor.
 - **Starting values:**
-  - NPCs start from their authored record: Oblivion/Nehrim `NPC_` `DATA` attributes (`tes4_export/record_types/actors.py:142`) and `CREA` `DATA` attributes (`:187`); Morrowind from the runtime's existing `ActorDef`.
+  - NPCs start from their authored record: Oblivion/Nehrim `NPC_` `DATA` attributes (`fo3fnv_export/record_types/actors.py:142`) and `CREA` `DATA` attributes (`:187`); Morrowind from the runtime's existing `ActorDef`.
   - The player starts from the chosen game's race attributes (`RACE` `ATTR`, male/female, `actors.py:370`).
 - **Morrowind:** `script_ops_stats.cpp`'s own `stat|` store moves under this one. The Morrowind runtime reads and writes through TESRuntime, so there is one store and one read.
 - **Player values** are mirrored into TESGameSelect globals (a new hand-assigned block; see TESGameSelect records) so dialogue conditions can read them with `GetGlobalValue` and saves carry them.
-- **NPC values** live in the TESRuntime co-save. The co-save already exists for the journal: `tes_runtime/tes/journal_log.*`, `plugin.cpp`.
+- **NPC values** live in the TESRuntime co-save. The co-save already exists for the journal: `fo4_runtime/tes/journal_log.*`, `plugin.cpp`.
 - **A mid-game install** reconstructs the player's attributes: each skill's gain over its race start counts as increases for its governing attribute, then past level-ups are replayed taking the best three multipliers each time.
 
 #### <a id="m4-scripts"></a>M4. Converted scripts call the store
@@ -334,7 +334,7 @@ one copy. See [the menu must render itself](../commentary/morrowind_runtime.md#t
 #### <a id="m5-conditions"></a>M5. Dialogue conditions on attributes and kept skills
 
 Today these conditions are dropped at import
-(`tes5_import/base/conditions.py:238`, `:540`).
+(`record_convert/base/conditions.py:238`, `:540`).
 
 - **Player-subject** conditions become `GetGlobalValue` on the mirrored globals.
 - **NPC-subject** conditions need the engine to ask TESRuntime; see [L4](#learn).
@@ -416,7 +416,7 @@ Each item names where to look first, following the
 | L8 | Whether TESGameSelect's `TESGS_CurrentGame` is right at every moment the sheet needs it (new game, travel, loading an old save) | `TESGameSelect/scripts/source`; tesgameselect.md |
 | L9 | Adding an entry to the Tween menu, and the default hotkeys | 1.6.1170 TweenMenu; Skyrim's `controlmap.txt` |
 | L10 | The stats window's exact layout and textures | `references/openmw/files/data/mygui/openmw_stats_window.layout`; `Morrowind.bsa` |
-| L11 | How the Morrowind runtime's player and NPC stat reads route through TESRuntime without a load-order dependency between the two DLLs | `tes_runtime/common`; how the DLLs already share code |
+| L11 | How the Morrowind runtime's player and NPC stat reads route through TESRuntime without a load-order dependency between the two DLLs | `fo4_runtime/common`; how the DLLs already share code |
 | L12 | Uninstall behavior: TESGameSelect globals vanish, TESRuntime co-save data is orphaned; what a reinstall sees | SKSE serialization |
 | L13 | Other leveling mods (uncappers, Experience) hooking the same functions: our hooks must call through | the hook helpers in `tes_runtime/common/hook.cpp` |
 

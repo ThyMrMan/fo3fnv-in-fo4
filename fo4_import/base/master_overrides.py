@@ -29,7 +29,7 @@ from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.build_inputs import MASTERS, Held
 from fo4_import.pipeline.master_plugin import renumbered
 from fo4_import.pipeline.master_space import byte_map, identity
-from tes5_import.base.tes5_reader import FLAG_COMPRESSED, decompress, subrecords, walk, zstr
+from record_convert.base.plugin_reader import FLAG_COMPRESSED, decompress, subrecords, walk, zstr
 
 #: A record's header size; its data size, flags and FormID offsets.
 REC_HDR, SIZE_AT, FLAGS_AT, FID_AT = 24, 4, 8, 12

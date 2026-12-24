@@ -34,8 +34,8 @@ from fo4_import.spike.teammates import Teammates, companion_gate
 from fo4_import.spike.weapon_skills import SPREAD_TABS, not_fixed
 from fo4_import.spike.weapon_stats import ATTACK_SPEED, in_list, split
 from script_convert.perk_fragments import activate_effects, fragment_name
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: FNV's move spread divisor (Run 'n Gun) and FO4's cone of fire multiplier, which it becomes (_moving).
 MOVE_SPREAD, CONE_OF_FIRE = 54, 134

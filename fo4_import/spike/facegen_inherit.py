@@ -19,7 +19,7 @@ from fo4_import.pipeline.export_index import master_names, own_records
 from fo4_import.spike import facegen_skin
 from fo4_import.spike.face_fits import FIT_FIELDS
 from fo4_import.spike.fnv_npc import head_parts
-from tes5_import.base.tes5_reader import masters, subrecords, walk
+from record_convert.base.plugin_reader import masters, subrecords, walk
 
 #: The NPC fields the faces stage patches: sliders (refine) and skin tone (skin).
 PATCHED = (b'FMRS', b'MSDV', b'QNAM', b'TEND')

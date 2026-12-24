@@ -8,7 +8,7 @@ import pytest
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import FALLOUT4, TARGET_ENV
-from script_convert.tes4.parser import Mode, parse
+from script_convert.source.parser import Mode, parse
 
 #: (FormID, EditorID, signature) of the graph's records.
 RECORDS = (('00000001', 'SomeRef', 'ACHR'), ('00000002', 'MyUDF', 'SCPT'), ('00000003', 'MyKey', 'KEYM'),

@@ -1,7 +1,7 @@
 # FNV idle animations on Fallout 4
 
 **Code:** `fo4_import/havok/human_clip.py` (clips), `fo4_import/spike/idles.py`
-(records), `tes4_export/record_types/dialog_misc.py` (line idles in the export).
+(records), `fo3fnv_export/record_types/dialog_misc.py` (line idles in the export).
 Status lives in [ROADMAP.md](ROADMAP.md#fo4); this file holds the design and
 measurements.
 

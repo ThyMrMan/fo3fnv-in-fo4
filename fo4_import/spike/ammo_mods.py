@@ -37,8 +37,8 @@ from fo4_import.spike.gun_choice import INCLUDE_SIZE, OBTS_DEFAULT, includes_at
 from fo4_import.spike.perks import ENTRY_POINT, PERK_DATA, pack_effect, pack_perk
 from fo4_import.spike.script_effects import DELIVERY
 from fo4_import.spike.type_tests import with_keywords
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: derive_formid sites (keys: FNV list FormID; list and ammo FormIDs; shared records' EditorIDs; FNV ammo FormID).
 KEYWORD_SITE, MOD_SITE, RECIPE_SITE, SHARED_SITE, LOADED_SITE = (

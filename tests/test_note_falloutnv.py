@@ -1,13 +1,13 @@
 """FO3/FNV notes: exported whole, carried as books, and tested as items by converted scripts.
 
-See: docs/commentary/tes4_export_falloutnv.md#notes-are-items
+See: docs/commentary/fo3fnv_export_records.md#notes-are-items
 """
 import struct
 
+from fo3fnv_export.plugin_reader import Record, Subrecord
+from fo3fnv_export.record_types.falloutnv import export_NOTE
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
-from tes4_export.record_types.falloutnv import export_NOTE
-from tes4_export.tes4_reader import Record, Subrecord
 
 TEXT, VOICE = 1, 3
 

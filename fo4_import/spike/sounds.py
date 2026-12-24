@@ -27,8 +27,8 @@ from fo4_import.base.install import source_walk
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike.records import pack_u32
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: FNV SOUN SNDD flag Loop.
 LOOP = 0x10

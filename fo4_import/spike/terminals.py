@@ -32,9 +32,9 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.say_topics import conditions_of, conditions_under
 from fo4_import.spike.script import TERMINAL, record_name
 from fo4_import.spike.statics import terminal_assets
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 from script_convert.terminal_fragments import fragment_items, fragment_name
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
 
 #: Vanilla DN054_ZekesTerminal (TerminalOn.nif on a desk) and the fields a converted terminal copies from it.
 TEMPLATE, KEPT = 0x1F2B69, (b'KSIZ', b'KWDA', b'PNAM', b'FNAM', b'MNAM', b'WBDT', b'XMRK')

@@ -5,7 +5,7 @@
 **Code:** `tes_runtime/morrowind/`, `external/openmw/`, `tools/generators/vendor_openmw.py`
 
 MorrowindRuntime: its own source folder and its own DLL, beside the other
-runtimes under `tes_runtime/`, shipping in the same `TESRuntime.zip`. Journal
+runtimes under `fo4_runtime/`, shipping in the same `TESRuntime.zip`. Journal
 stage text, which used to live here, works on every quest and moved to
 TESRuntime: tes_runtime_journal.md.
 
@@ -219,7 +219,7 @@ DIALOGUE. See [scripted Say](#scripted-say).
 ### <a id="scripted-say"></a>`Say` names a FILE; the engine needs a TOPIC
 
 **Code:** `tes4_export/record_types/morrowind_say.py`,
-`tes5_import/dialogue/say_morrowind.py`, `say_topics.py`,
+`record_convert/dialogue/say_morrowind.py`, `say_topics.py`,
 `game_calls.cpp:SayLine`.
 
 `say "Vo\Misc\x.mp3" "text"` names a recording. `ObjectReference.Say` takes a
@@ -268,8 +268,8 @@ OpenMW is **GPL-3.0**, vendored from 0.52.0 (`b4b1c5ae`). This follows the
 pattern `external/pynifly_hkx/` already established: the project's own code is
 MIT, everything under `external/` carries its own license.
 
-MorrowindRuntime is **its own DLL**, like every runtime under `tes_runtime/`:
-its own source folder, built by `tes_runtime/build.bat` into `tes_runtime/dist/`
+MorrowindRuntime is **its own DLL**, like every runtime under `fo4_runtime/`:
+its own source folder, built by `tes_runtime/build.bat` into `fo4_runtime/dist/`
 and shipped in the same `TESRuntime.zip`. That boundary is what keeps the
 license contained. `CreatureRuntime.dll`, `FalloutRuntime.dll`,
 `HavokWorldSize.dll` and `TESGameBridge.dll` never link OpenMW code, so they
@@ -280,7 +280,7 @@ that file is GPL-3.0-derived and the TESRuntime binary with it
 (tes_runtime_alchemy.md).
 
 The boundary runs one way only. MorrowindRuntime compiles the MIT sources in
-`tes_runtime/common/` (`skse_abi.h`, `addresses.*`, `log.*`, `paths.*`) like
+`fo4_runtime/common/` (`skse_abi.h`, `addresses.*`, `log.*`, `paths.*`) like
 every other runtime: MIT code may be distributed inside a GPL binary, and those
 files stay MIT in the source tree. What must never happen is the reverse, a
 `common/` file including anything under `external/openmw/`.

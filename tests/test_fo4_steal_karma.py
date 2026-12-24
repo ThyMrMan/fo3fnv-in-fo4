@@ -11,7 +11,7 @@ from fo4_import.spike.standings import PLAYER_SCRIPT, SCRIPT
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = ROOT / 'script_convert' / 'static_scripts' / 'fallout4'
 RULES, PLAYER, THEFT = ((FOLDER / f'{name}.psc').read_text() for name in (SCRIPT, PLAYER_SCRIPT, 'F3NV_Theft'))
-PICKUP = (ROOT / 'tes_runtime' / 'fo4_condition' / 'pickup.cpp').read_text()
+PICKUP = (ROOT / 'fo4_runtime' / 'fo4_condition' / 'pickup.cpp').read_text()
 
 
 def _body(text: str, name: str) -> str:

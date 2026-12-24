@@ -6,7 +6,7 @@ from fo4_import.app import catalog as C
 from fo4_import.app.files import Files, mesh_path
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.equipment import DNAM_DAMAGE, DNAM_VALUE, DNAM_WEIGHT
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 
 def _group(sig: str, *recs: bytes) -> bytes:

@@ -27,8 +27,8 @@ from fo4_import.face.texture import dds_like, vanilla_dds
 from fo4_import.nif import file as nif_file
 from fo4_import.pipeline import creation_kit
 from fo4_import.spike.fnv_npc import fnv_face, race_shade
-from tes5_import.base.tes5_reader import subrecords, walk, zstr
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk, zstr
+from record_convert.base.writer import pack_subrecord
 
 #: Where a mod's FaceGen goes under its folder (Meshes, Textures), and the textures folder of its paths.
 GEOM_DIR = Path('Meshes/Actors/Character/FaceGenData/FaceGeom')

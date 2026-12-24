@@ -4,15 +4,15 @@ Every challenge and failure line's End fragment calls the helper, which rolls
 0-99 and sets each difficulty's threshold global to the Speech that roll needs,
 by the game's own settings baked in at conversion.
 
-See: docs/commentary/tes5_import_dialogue.md#fallout-speech-challenges
+See: docs/commentary/record_convert_dialogue.md#fallout-speech-challenges
 """
 
 from core.plugin_masters import master_dirs
 from script_convert.constants import script_prefix
 from script_convert.context_setup import load_records
-from tes5_import.dialogue.speech_chance_falloutnv import (NEED_GLOBALS, auto_point, chance_settings,
+from record_convert.dialogue.speech_chance_falloutnv import (NEED_GLOBALS, auto_point, chance_settings,
                                                           difficulties, rerolls)
-from tes5_import.record_types.world_falloutnv import export_is_fallout
+from record_convert.record_types.world_falloutnv import export_is_fallout
 
 
 def speech_script_name() -> str:
@@ -28,7 +28,7 @@ def reroll_line() -> str:
 def speech_helper_psc(settings: dict) -> str:
     """The roll helper's Papyrus for one game's chance settings; mirrors `speech_needed`.
 
-    See: docs/commentary/tes5_import_dialogue.md#fallout-speech-chance
+    See: docs/commentary/record_convert_dialogue.md#fallout-speech-chance
     """
     params = ', '.join(f'GlobalVariable akNeed{i}' for i in range(len(NEED_GLOBALS)))
     sets = [f'  akNeed{i}.SetValue(Needed(point, {d:.6f}))' for i, d in enumerate(difficulties(settings))]

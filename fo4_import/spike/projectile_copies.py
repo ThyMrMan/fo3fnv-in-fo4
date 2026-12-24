@@ -24,8 +24,8 @@ from fo4_import.pipeline.export_index import export_file, export_records
 from fo4_import.spike.attack_spells import AttackSpells
 from fo4_import.spike.explosive_kills import ExplosiveKills
 from fo4_import.spike.impacts import Impacts
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: FO4 PROJ DNAM offsets: Flags (u16), Type (u16), Gravity, Speed, Range (floats), Explosion (FormID).
 FLAGS_AT, TYPE_AT, GRAVITY_AT, SPEED_AT, RANGE_AT, EXPLOSION_AT = 0, 2, 4, 8, 12, 32

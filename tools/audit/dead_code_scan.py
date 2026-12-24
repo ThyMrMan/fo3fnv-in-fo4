@@ -14,7 +14,7 @@ name that also appears inside a string literal, but the final call is yours.
 Usage::
 
     python tools/audit/dead_code_scan.py                      # whole repo
-    python tools/audit/dead_code_scan.py --path tes5_import   # report one package
+    python tools/audit/dead_code_scan.py --path record_convert   # report one package
     python tools/audit/dead_code_scan.py --kind function      # only functions
     python tools/audit/dead_code_scan.py --min-lines 15       # only large bodies
     python tools/audit/dead_code_scan.py --modules            # unimported modules

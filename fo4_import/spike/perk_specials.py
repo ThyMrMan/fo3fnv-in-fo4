@@ -25,8 +25,8 @@ from fo4_import.spike.say_topics import conditions_of
 from fo4_import.spike.type_tests import FORM_KEY, skill_keyword
 from fo4_import.spike.unarmed_moves import (
     HIT_SPELL, HIT_TABS, SELECT_SPELL, SPELL_PARAM, STAGGER, WEAPON_TAB, takedown_spell)
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: FNV entry points implemented here as perk abilities (Mysterious Stranger, Pack Rat, Spotter, Heavyweight).
 MYSTERIOUS_STRANGER, PACK_RAT, SPOTTER, HEAVYWEIGHT = 28, 55, 70, 73

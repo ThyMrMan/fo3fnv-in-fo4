@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import quest as Q
 from fo4_import.spike import records as R
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: FO4 record header size.
 HEADER = 24

@@ -18,8 +18,8 @@ from fo4_import.spike.conditions import FNV_AV_NAMES, fnv_av_name
 from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.readables import FIRST_SKILL
 from fo4_import.spike.script_effects import CONSTANT, DELIVERY
-from tes5_import.base.tes5_reader import first_sub, subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub, subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: FNV NPC_ DNAM's skill count (values, then offsets) and the highest skill.
 SKILLS, MAX_SKILL = 14, 100

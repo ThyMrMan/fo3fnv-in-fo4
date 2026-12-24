@@ -3,7 +3,7 @@
 **Code:** Cleanroom UI's `papyrus/CRUI_Array.psc` (shipped through `fo4_import/cleanroom.py`),
 `script_convert/nvse_falloutnv.py` (expressions and assignments),
 `script_convert/loop_jumps.py`, `script_convert/udf_fallout4.py`, and the
-parser in `script_convert/tes4/`.
+parser in `script_convert/source/`.
 
 How the legacy xNVSE syntax lowers to Fallout 4 Papyrus. Scope and survey:
 [nvse_port.md](research/nvse_port.md#usage-survey). The new C-like syntax,

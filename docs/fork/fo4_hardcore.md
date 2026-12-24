@@ -421,7 +421,7 @@ See [open questions](#open) item 1.
 
 The user approved F3NV.dll for the ammo weight and the UI (2026-11-07).
 Everything else stays records and Papyrus. Code:
-`tes_runtime/fo4_condition/hardcore.cpp`, fed by the native script
+`fo4_runtime/fo4_condition/hardcore.cpp`, fed by the native script
 `F3NV_HardcoreNative.Track(global, needs)`, which `F3NV_Hardcore` calls on
 start and on each load.
 
@@ -637,7 +637,7 @@ calls `Game.GetPlayer().Kill()` (`F3NV_Hardcore.ApplyStage`), not FNV's
 - `fo4_import/spike/hardcore.py`;
 - the static scripts `F3NV_Hardcore`, `F3NV_HardcoreNeed`, `F3NV_HardcoreItem`
   and `F3NV_HardcoreNative`;
-- `tes_runtime/fo4_condition/hardcore.cpp` in F3NV.dll ([DLL](#dll));
+- `fo4_runtime/fo4_condition/hardcore.cpp` in F3NV.dll ([DLL](#dll));
 - the script rows in `script_convert/command_rows_fallout4.py`.
 
 **Decisions taken on the open questions** (the recommended option each time;
@@ -736,8 +736,8 @@ sleep.**
 - `--scripts-only` for FalloutNV.esm (new static scripts, the `SetHardcore`
   rows);
 - the base FalloutNV.esm import, then the DLCs;
-- F3NV.dll: `tes_runtime/fo4_condition/build.bat` (call the Community
-  `vcvars64.bat` first), then deploy `tes_runtime/dist/F3NV.dll` with the
+- F3NV.dll: `fo4_runtime/fo4_condition/build.bat` (call the Community
+  `vcvars64.bat` first), then deploy `fo4_runtime/dist/F3NV.dll` with the
   scripts. Without it, ammo weighs nothing and the HUD shows no needs; the
   rest works.
 

@@ -15,7 +15,7 @@ releases, so there is one copy of each piece.
 
 ## <a id="today"></a>What F3NV.dll is today
 
-One F4SE plugin (`tes_runtime/fo4_condition/`, about 3,200 lines). Each
+One F4SE plugin (`fo4_runtime/fo4_condition/`, about 3,200 lines). Each
 feature is one file. All features share `condition.h`, and `plugin.cpp`
 installs all of them at load. Since 2026-11-13 ([move](#move), steps 1 and
 3) only `plugin.cpp` (starting condition, combat sprint), `damage.cpp`,
@@ -125,7 +125,7 @@ Every DLL above needs both versions, so the port is done once:
 4. Build with the fork's own xmake (start from
    `Dear-Modding-FO4/commonlibf4-template`, GPL-3.0) in place of
    `build.bat`. xmake finds Visual Studio itself, so the Community
-   `vcvars64` workaround ([runtime DLL build](../../tes_runtime/common/msvc.bat))
+   `vcvars64` workaround ([runtime DLL build](../../fo4_runtime/common/msvc.bat))
    should stop being needed.
 5. Write a check for each hooked call site: when the bytes there aren't what
    we expect, log it and leave that feature off. The game should keep
@@ -268,8 +268,8 @@ not ship, failed to compile, and every character script and Doc Mitchell's
 wake-up quest failed to link, so a new game stuck on the wake-up fade.
 `CRUI_Framework` ships too (CleanroomUI.dll binds its natives). The DLLs
 can't be built on a user's machine (Visual Studio), so the two built from
-the pinned commit are committed to `tes_runtime/dist/` beside F3NV.dll,
-with that commit in `tes_runtime/dist/cleanroom_ui.txt`, and
+the pinned commit are committed to `fo4_runtime/dist/` beside F3NV.dll,
+with that commit in `fo4_runtime/dist/cleanroom_ui.txt`, and
 `runtime_dll.py` installs all three. The checkout is a local clone, not a
 submodule, so a clone of this repo without it cannot build the menus (on
 2026-11-23 Cleanroom UI is public, GPL-3.0, with no releases). The

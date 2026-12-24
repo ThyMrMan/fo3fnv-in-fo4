@@ -16,7 +16,7 @@ import struct
 from pathlib import Path
 
 from fo4_import.base.install import FALLOUTNV_ESM
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: FNV signatures of placed references.
 PLACED = (b'REFR', b'ACHR', b'ACRE', b'PGRE', b'PMIS')

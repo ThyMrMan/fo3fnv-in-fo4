@@ -30,7 +30,7 @@ from fo4_import.nif import gun
 from fo4_import.nif.convert_static import NifFormat
 from fo4_import.pipeline.mesh_cache import cached_convert
 from fo4_import.spike.guns import gun_mesh
-from tes5_import.base.text_reader import parse_export_file
+from record_convert.base.text_reader import parse_export_file
 
 B = chr(92)
 EXPORT = Path('export/FalloutNV.esm')

@@ -4,9 +4,9 @@ See: docs/commentary/script_convert.md#terminals
 """
 import struct
 
+from fo3fnv_export.plugin_reader import Record, Subrecord
+from fo3fnv_export.record_types.falloutnv import export_TERMINAL
 from script_convert.terminal_plan import MAX_BUTTONS, menu_pages
-from tes4_export.record_types.falloutnv import export_TERMINAL
-from tes4_export.tes4_reader import Record, Subrecord
 
 
 def _overseer():

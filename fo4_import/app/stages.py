@@ -1,7 +1,7 @@
 """The Convert screen's stages as the command lines they run, from the app's settings. No Qt here.
 
 Each stage is an existing command (docs/fork/fo4_pipeline.md): a mod folder's import and the export with its
-archives (tes4_export), the helper plugin, the build (fo4_import.pipeline.run, converting the scripts first), the
+archives (fo3fnv_export), the helper plugin, the build (fo4_import.pipeline.run, converting the scripts first), the
 reference check and, optional, FO4Edit's full check. They convert the chosen target (fo4_import.app.addons): the
 game, or a DLC or imported mod into its own output folder with its masters' outputs as plugin folders and its
 scope from its export, computed when the build starts. found() says what earlier runs left; a stage that cannot
@@ -76,7 +76,7 @@ def target(settings: dict, source: str) -> addons.Target:
 
 
 def export_dir(settings: dict, source: str) -> Path:
-    """Where the target's export lives (tes4_export's folder; an imported mod's by the registry)."""
+    """Where the target's export lives (fo3fnv_export's folder; an imported mod's by the registry)."""
     chosen = target(settings, source)
     if chosen.mod and source_registry.get(S.export_root(settings), chosen.plugin):
         return Path(source_registry.record_dir(S.export_root(settings), chosen.plugin))
@@ -322,8 +322,8 @@ def command(settings: dict, source: str, stage: str, scope: Scope, settings_file
     sources); an add-on's build, update and lod return a function giving it when the stage starts."""
     py, chosen, out = sys.executable, target(settings, source), target(settings, source).output
     makers = {
-        'import': lambda: [py, '-m', 'tes4_export', '--import-mod', chosen.mod],
-        'export': lambda: [py, '-m', 'tes4_export',
+        'import': lambda: [py, '-m', 'fo3fnv_export', '--import-mod', chosen.mod],
+        'export': lambda: [py, '-m', 'fo3fnv_export',
                            *(['--records-only'] if chosen.mod else ['--data-dir', str(S.game_dir(settings, source) / 'Data')]),
                            '-f', chosen.plugin],
         'helpers': lambda: [py, '-m', 'fo4_import.helpers_plugin', '--out', str(out / FALLOUT4_HELPER_PLUGIN)],

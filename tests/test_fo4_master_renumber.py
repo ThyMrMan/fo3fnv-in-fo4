@@ -18,8 +18,8 @@ from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.pipeline import master_space
 from fo4_import.pipeline.master_plugin import offsets, renumbered
 from fo4_import.pipeline.master_space import byte_map, identity, renumber, renumber_record
-from tes5_import.base.tes5_reader import FLAG_COMPRESSED, subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import FLAG_COMPRESSED, subrecords, walk
+from record_convert.base.writer import pack_subrecord
 from tools.generators.gen_fnv_subrecord_formids import build
 
 #: Honest Hearts (masters: FalloutNV.esm) read behind a mod listing Dead Money before it.

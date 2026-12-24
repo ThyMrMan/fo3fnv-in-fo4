@@ -12,7 +12,7 @@ import struct
 from functools import lru_cache
 
 from fo4_import.base.install import source_walk
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: The records whose entries carry a COED, by the entry subrecord before it.
 ENTRY_TAGS = {b'CONT': b'CNTO', b'NPC_': b'CNTO', b'CREA': b'CNTO', b'LVLI': b'LVLO', b'LVLN': b'LVLO',

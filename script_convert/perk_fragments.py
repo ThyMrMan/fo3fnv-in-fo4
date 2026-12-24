@@ -17,7 +17,7 @@ from script_convert.converter import ScriptConverter
 from script_convert.record_names import record_script
 from script_convert.symbols import property_declarations
 from script_convert.trace_points import items
-from tes5_import.record_types.world_falloutnv import export_is_fallout
+from record_convert.record_types.world_falloutnv import export_is_fallout
 
 #: FNV's Activate entry point.
 ACTIVATE = 27

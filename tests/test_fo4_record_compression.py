@@ -6,8 +6,8 @@ See: docs/fork/fo4_pipeline.md#record-compression
 import struct
 
 from fo4_import.base.record_compression import FLAG_COMPRESSED, compress_group
-from tes5_import.base.tes5_reader import walk
-from tes5_import.base.writer import pack_group, pack_record, pack_subrecord
+from record_convert.base.plugin_reader import walk
+from record_convert.base.writer import pack_group, pack_record, pack_subrecord
 
 
 def _world() -> bytes:

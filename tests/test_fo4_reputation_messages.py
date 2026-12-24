@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import reputation, say_topics
 from fo4_import.spike.pipboy_tabs import tab_formid
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 GMST = ('---RECORD_BEGIN---\nSignature=GMST\nFormID=00000001\nEditorID=sRepPositiveGain\nDATA.Value=Fame Gained!\n'
         '---RECORD_END---\n\n---RECORD_BEGIN---\nSignature=GMST\nFormID=00000002\nEditorID=sRepNegativeGain\n'

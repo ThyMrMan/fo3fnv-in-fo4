@@ -14,8 +14,8 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import perks as PK
 from fo4_import.spike import unarmed_moves as U
 from fo4_import.spike import weapon_stats as W
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 SKILL_TEST, IN_LIST, GET_IS_ID = 109, 372, 72
 MELEE, UNARMED, EXPLOSIVES = 38, 45, 35

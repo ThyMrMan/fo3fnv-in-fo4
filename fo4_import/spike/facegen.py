@@ -37,7 +37,7 @@ from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.pipeline.stage_timer import charged, report, sample
 from fo4_import.spike import facegen_inherit, facegen_own, facegen_skin, facegen_skin_cache
 from fo4_import.spike.imagespace import LUT_FOLDER
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: Folders (under Meshes / Textures) a plugin's FaceGen goes in.
 FACEGEN_DIRS = (Path('Meshes/Actors/Character/FaceGenData/FaceGeom'),

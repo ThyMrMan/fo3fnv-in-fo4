@@ -2,11 +2,11 @@
 
 > **Inherited from the Skyrim converter.** This explains shared code the Fallout 4 build (`fo4_import/`) still uses. It was written for the Oblivion to Skyrim converter this repo was copied from, so its examples and some modules it names are gone (tag `skyrim-pipeline-last`).
 
-**Code:** `asset_convert/sources/bsa_extract.py`, `asset_convert/sources/mod_ingest.py`, `asset_convert/sources/source_registry.py`, `tes4_export/mods.py`
+**Code:** `asset_convert/sources/bsa_extract.py`, `asset_convert/sources/mod_ingest.py`, `asset_convert/sources/source_registry.py`, `fo3fnv_export/mods.py`
 
 A `.zip`, `.7z` or `.rar` (or a folder) of loose `Meshes\` / `Textures\`, BSAs
 and plugins is a source like any game's Data folder:
-`py -3.14 -m tes4_export --import-mod <archive|folder>`
+`py -3.14 -m fo3fnv_export --import-mod <archive|folder>`
 ([commands](../reference/pipeline.md#export)). FOMOD option dialogs are not
 built: an archive carrying `fomod/ModuleConfig.xml` imports its whole payload
 root, which is right for every mod that does not gate files behind installer

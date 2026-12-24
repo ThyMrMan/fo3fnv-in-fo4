@@ -44,12 +44,12 @@ from script_convert.emit import expr as _expr
 from script_convert.constants import PLAYER_BASE_FORMID, is_player, typed_already
 from script_convert.constants_falloutnv import (FALLOUT_COMMAND_ALIASES,
                                                 FALLOUT_UNMAPPED_ACTOR_VALUES)
-from tes5_import.dialogue.say_topics import PLAYER_TOKENS
+from record_convert.dialogue.say_topics import PLAYER_TOKENS
 from script_convert.constants import FALLOUT4_GREETING_TALK, TALKING_ACTIVATOR, TALKING_LISTS_PROPERTY
-from tes5_import.actors.confidence import (
+from record_convert.actors.confidence import (
     FACTION_EDID as CONFIDENCE_FACTION, FLEE_SPELL_EDID as CONFIDENCE_FLEE_SPELL,
     MARGIN_FACTION_EDID as FLEE_MARGIN_FACTION, SCALE_EDID as FLEE_HEALTH_SCALE)
-from tes5_import.dialogue.say_topics import flee_key
+from record_convert.dialogue.say_topics import flee_key
 
 #: TES4 command name (lowercase) -> handler `(ctx, call) -> str | None`.
 REGISTRY: dict = dict(FALLOUT_HANDLERS)
@@ -319,7 +319,7 @@ def say(ctx, call) -> str:
     <flag> <NPC> <flag>`) speaks through the importer's voiced TACT and its
     scene. On Fallout 4, TES4Polyfill.SayWhenFree says once the speaker's
     line is over and passes SayTo's target.
-    See: docs/commentary/tes5_import_dialogue.md#speaker-activator-construction
+    See: docs/commentary/record_convert_dialogue.md#speaker-activator-construction
     See: docs/fork/fo4_spikes.md#spike-2-vcg01
     """
     parts = ctx.arg_srcs()
@@ -348,7 +348,7 @@ def set_talking_activator_actor(ctx, call) -> str:
 
     Papyrus cannot set Skyrim's talking actor, so the polyfill moves the
     talker's base into the actor's talking-as list, which that actor's lines ask.
-    See: docs/commentary/tes5_import_dialogue.md#fallout-talking-activators
+    See: docs/commentary/record_convert_dialogue.md#fallout-talking-activators
     """
     talker = ctx._resolve_objref_ref(call.ref, call.extends)
     actor = _as_actor(ctx, call.arg(0)) if len(call) else 'None'
@@ -364,7 +364,7 @@ def start_conversation(ctx, call) -> str:
     take one: a talking object (Hoover Dam's control panel) is no actor. A bare
     call in a line's or package's fragment (TopicInfo) speaks as akSpeakerRef, and there opens its talk even while
     the speaker still talks (a line chaining the next); elsewhere none while it talks (StartConversation).
-    See: docs/commentary/tes5_import_dialogue.md#script-started-conversation-chains
+    See: docs/commentary/record_convert_dialogue.md#script-started-conversation-chains
     """
     ref = ctx._resolve_self_ref(call.ref, call.extends, actor_func=not is_fallout4())
     in_line = call.extends == 'TopicInfo'
@@ -461,7 +461,7 @@ def _replay_chain(ctx, ref: str, call, lines: int) -> str:
     `Say` plays one line, so the chain must be walked here. Line selection
     stays with the engine -- each Say picks the first INFO whose conditions
     pass -- so End fragments advance the counter exactly as before.
-    See: docs/commentary/tes5_import_dialogue.md#script-started-conversation-chains
+    See: docs/commentary/record_convert_dialogue.md#script-started-conversation-chains
     """
     listener = ctx._cast(ctx.arg_expr(0, call.extends), 'Actor')
     out = []
@@ -482,7 +482,7 @@ def add_topic(ctx, call) -> str:
     is the THIRD reveal route after INFO and quest-stage fragments; an
     UNGATED topic is already visible, so it no-ops.
 
-    See: docs/commentary/tes5_import_dialogue.md#addtopic-unlock-globals
+    See: docs/commentary/record_convert_dialogue.md#addtopic-unlock-globals
     """
     topic = call.source(0).strip().strip('"')
     gname = (ctx.topic_unlock_globals or {}).get(topic.lower())
@@ -832,7 +832,7 @@ def _effect_family_test(ctx, call, effect_edid: str) -> str:
     """`<actor>.HasMagicEffectWithKeyword(<family>)`: true while any copy of the MGEF is on the actor. Fallout 4
     guards it: its effects are vanilla's, so a family keyword is often unfilled.
 
-    See: docs/commentary/tes5_import_magic.md#effect-families
+    See: docs/commentary/record_convert_magic.md#effect-families
     """
     kw = mgef_family_keyword_name(effect_edid)
     test = f'{{ref}}.HasMagicEffectWithKeyword({kw})'
@@ -1684,7 +1684,7 @@ def _karma_call(ctx, call) -> str:
     """Karma as the TES4Karma global: a read, a Mod, or a Set (on Fallout 4 TES4Polyfill's traced ModKarma and
     SetKarma).
 
-    See: docs/commentary/tes5_import_character_data.md#fallout-reputation
+    See: docs/commentary/record_convert_character_data.md#fallout-reputation
     """
     ctx.sc.property_refs.setdefault(_KARMA, 'GlobalVariable')
     if call.name in ACTOR_VALUE_READ_FUNCTIONS:

@@ -30,7 +30,7 @@ from fo4_import.rig.reactions import location_clips
 from fo4_import.rig.table import rigs
 from fo4_import.spike import replacements
 from fo4_import.spike.guns import Guns
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from tools.nif.gun_quick_convert import EXPORT
 
 #: A view's name by its SRAF perspective.

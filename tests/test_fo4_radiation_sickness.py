@@ -9,7 +9,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import radiation_sickness as RS
 from fo4_import.spike import records as R
 from fo4_import.spike.perks import SPELL_TEMPLATE
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: FalloutNV.esm's RADS stages (threshold, spell) and two of their spells.
 STAGES = [(200, 0x32DEE), (400, 0x32DEF), (1000, 0x33597)]

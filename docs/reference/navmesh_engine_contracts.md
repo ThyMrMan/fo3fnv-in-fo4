@@ -22,7 +22,7 @@ overlap rule reproduces 91,109 lists exactly; the rest differ only by cells a
 triangle touches along an edge. Vanilla grids hold ~1.5–2 entries per triangle
 (949 for 554, 1,254 for 784).
 
-`tes5_import/navmesh/lookup_grid.py` builds it the same way. The writer used to
+`record_convert/navmesh/lookup_grid.py` builds it the same way. The writer used to
 list each triangle once, in the cell holding its centroid, so a point on a
 triangle whose centroid lay in a neighbouring grid cell was not found by step 2
 and fell to the nearest-center guess of step 3: 494 of 1,742 triangles in

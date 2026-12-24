@@ -27,7 +27,7 @@ from fo4_import.base.vmad import info_fragments, object_scripts, quest_fragments
 from fo4_import.helpers_plugin import actor_value_form, helper_forms
 from fo4_import.spike.items import ENGINE_IDS
 from fo4_import.base.install import fallout4_esm
-from tes5_import.base.tes5_reader import first_sub, walk, zstr
+from record_convert.base.plugin_reader import first_sub, walk, zstr
 from fo4_import.pipeline.build_inputs import MASTERS
 from fo4_import.pipeline.master_files import compiled
 from output_layout import record_dir

@@ -27,8 +27,8 @@ from fo4_import.spike.melee_anims import swings
 from fo4_import.spike import replacements
 from fo4_import.spike.gun_choice import DNAM_FLAGS, built_in_scope
 from fo4_import.spike.guns import Guns, gun_mesh
-from tes5_import.base.tes5_reader import first_sub, walk
-from tes5_import.base.text_reader import parse_export_file
+from record_convert.base.plugin_reader import first_sub, walk
+from record_convert.base.text_reader import parse_export_file
 
 B = chr(92)
 #: FNV WEAP DNAM.Flags1's Non-Playable bit (creature and turret guns).

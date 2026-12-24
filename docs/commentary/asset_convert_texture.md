@@ -156,7 +156,7 @@ renaming it would invalidate every shipped BSA for no collision benefit.
 TTW-style setup), so it correctly lands in the FNV namespace rather than
 claiming its own.
 
-🛑 **The record side must move in lockstep.** `tes5_import` writes the
+🛑 **The record side must move in lockstep.** `record_convert` writes the
 namespace into MODL paths; if the asset copy and the record writer disagree,
 every converted record points at a path no BSA provides. That is total purple,
 far worse than the handful of missing textures this fixes.

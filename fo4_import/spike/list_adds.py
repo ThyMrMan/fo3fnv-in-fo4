@@ -21,7 +21,7 @@ from fo4_import.base.vmad import quest_fragments
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: derive_formid site (keys: 'quest', 'perk <master perk FormID>'), and the script the quest runs.
 SITE, SCRIPT = 'FNV form list adds', 'F3NV_FormListAdds'

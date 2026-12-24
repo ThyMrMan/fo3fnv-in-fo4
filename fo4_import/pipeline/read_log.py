@@ -36,7 +36,7 @@ from fo4_import.pipeline import export_index, ran_code, run, stage_timer
 from fo4_import.pipeline.code_identity import SEP, relative
 from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.spike import build_finish
-from tes5_import.base import text_reader, writer
+from record_convert.base import text_reader, writer
 from asset_convert import paths as data_paths
 
 #: Environment of a recorded run: the log folder (a worker process records when set), its run id, its watched roots.

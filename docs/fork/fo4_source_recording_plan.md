@@ -410,7 +410,7 @@ ignored:
   messing with her…" (topic `CG03ButchChoiceSpeech`, INFO `01CDEC`) is a
   Fallout 3 speech challenge (INFO flag 0x80, DNAM Very Easy), which TTW keeps
   as is. The game rolls it against the player's Speech
-  ([the chance](../commentary/tes5_import_dialogue.md#fallout-speech-chance)):
+  ([the chance](../commentary/record_convert_dialogue.md#fallout-speech-chance)):
   at about 15 Speech a 16-year-old wins roughly 27%; at 100 it always wins.
   In run 18 the roll was lost: the game said the `SpeechChallengeFailure` line
   `021495` in place of `01CDEC`, the challenge left the list, and the case
@@ -664,7 +664,7 @@ What the first whole-run diff (load → VCG04 → VMQ01 → VMQ02 → Tops) show
 - Who can use it: nv-rs and NVForever as a parity reference; TTW for
   checking its changes; mod authors for a quest's real event order; anyone
   documenting quest stages.
-- The recorder itself (`tes_runtime/source_test/`) can ship too, so others
+- The recorder itself (`fo4_runtime/source_test/`) can ship too, so others
   record their own runs in the same format.
 
 ## <a id="order"></a>Order and effort
@@ -676,7 +676,7 @@ Effort is agent working days.
 | 1 | Run header, full first state, 100 ms positions, all loaded actors | **built 2026-12-02** ([schema 2](fo4_story_tests.md#recorder-schema-2)); FO3 still the player's cell |
 | 2 | FNV events through the event manager; line begin/end and topics; objectives, variables, globals | **built 2026-12-02**, plus menus and message boxes answered; topics offered not yet (the dialogue menu's list layout) |
 | 3 | Shared format: converter, offline names, schema; FO4 trace into it | **built 2026-12-02** (`tools/live/source_timeline.py`); no frame counter (`f`) yet |
-| 4 | Case driver in the DLL; `--case` converter; queue `case`/`repeat`/`sex` | **built 2026-12-02** ([schema 3](fo4_story_tests.md#recorder-schema-3)); talk, topics, choose, line and bye proven on Easy Pete; `answer`, `save`/`load` not run yet; plain Fallout 3 (FOSE) drives `run`, `wait`, `ready` and `expect` from a `coc` at the menu (2026-12-12, [a question to the game itself](../commentary/tes5_import_actors.md#fallout-starts-dead)), its talk steps untried |
+| 4 | Case driver in the DLL; `--case` converter; queue `case`/`repeat`/`sex` | **built 2026-12-02** ([schema 3](fo4_story_tests.md#recorder-schema-3)); talk, topics, choose, line and bye proven on Easy Pete; `answer`, `save`/`load` not run yet; plain Fallout 3 (FOSE) drives `run`, `wait`, `ready` and `expect` from a `coc` at the menu (2026-12-12, [a question to the game itself](../commentary/record_convert_actors.md#fallout-starts-dead)), its talk steps untried |
 | 5 | The diff, on FNV's opening (VCG00 to VCG01) against our build | **built 2026-12-02**: the opening recorded from New to VCG01 110 by `newgame`, `dismiss` and `click`; [first result](#diff); relations, objectives and menus not compared yet, no repeat yet |
 | 6 | TTW on the test machine; CG00 to CG01 both ways | TTW **runs 2026-12-03**: CG00 to CG02 recorded ([how far](#ttw-reach)); the FOSE side of the comparison not yet |
 | 7 | FO3 hooks, one event at a time, by need | M to L |

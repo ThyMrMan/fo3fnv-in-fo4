@@ -30,9 +30,9 @@ from fo4_import.spike.sneak_skill import SneakSkill
 from fo4_import.spike.weapon_skills import WeaponSkills
 from fo4_import.spike.weapon_stats import bonus_values
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
-from tes5_import.character_data_falloutnv import game_of
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
+from record_convert.character_data_falloutnv import game_of
 
 #: The perk: EditorID and FormID key, DATA (no trait or level, one rank, unplayable, hidden).
 EDID, KEY, DATA = 'FNV_CombatRules', 'PERK combat rules', struct.pack(PERK_DATA, 0, 0, 1, 0, 1)

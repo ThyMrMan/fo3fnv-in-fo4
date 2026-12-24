@@ -17,8 +17,8 @@ from fo4_import.base.install import source_walk
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.gun_spread import FIXED_CONE, FLAGS2, gun_spread
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 SKILL, ANIM, CREATURE = 'IsWeaponSkillType', 'GetWeaponAnimType', 'GetIsCreatureType'
 TESTS = frozenset({SKILL, ANIM, CREATURE})

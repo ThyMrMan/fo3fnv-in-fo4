@@ -13,8 +13,8 @@ from fo4_import.base.install import FALLOUT4_DIR, source_walk
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.spike import ragdoll_pose as P
 from fo4_import.spike.scol import angles, rotation
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 FALLOUT4_ESM = FALLOUT4_DIR / 'Data' / 'Fallout4.esm'
 EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'FalloutNV.esm'

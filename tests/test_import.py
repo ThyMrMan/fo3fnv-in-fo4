@@ -6,14 +6,14 @@ import tempfile
 
 import pytest
 
-from tes5_import.base.text_reader import (
+from record_convert.base.text_reader import (
     get_formid,
     get_int,
     parse_record_block,
     unescape_value,
 )
-from tes5_import.base.tes5_reader import records as reader_records
-from tes5_import.base.writer import (FORM_VERSION_SSE, GROUP_HEADER_SIZE, PluginWriter,
+from record_convert.base.plugin_reader import records as reader_records
+from record_convert.base.writer import (FORM_VERSION_SSE, GROUP_HEADER_SIZE, PluginWriter,
                                      pack_record, pack_string_subrecord, pack_subrecord,
                                      pack_tes4_header, pack_top_group)
 
@@ -292,7 +292,7 @@ class TestServiceConversion:
         return npc
 
     def test_service_menu_kind(self):
-        from tes5_import.dialogue.converter import (service_menu_kind,
+        from record_convert.dialogue.converter import (service_menu_kind,
                                                   should_skip_dial)
         barter = {'Signature': 'DIAL', 'FormID': '0000010F',
                   'EditorID': 'Barter', 'DATA.Type': '5'}
@@ -313,7 +313,7 @@ class TestServiceConversion:
         topic on first contact; a prose mention rides that bark line's own
         (stage) conditions. Azzan's 'Advancement' was showing before joining
         the guild because 6 late-game greetings say the word 'advancement'."""
-        from tes5_import.dialogue.unlocks import build_unlock_plan
+        from record_convert.dialogue.unlocks import build_unlock_plan
         # A conversation topic 'Advancement', AddTopic'd by a normal join line.
         topic = {'Signature': 'DIAL', 'FormID': '0003568F',
                  'EditorID': 'advancementFG', 'FULL': 'Advancement',
@@ -346,13 +346,13 @@ class TestNpcToNpcConversationDrop:
     """Oblivion Type-1 Conversation topics are NPC-to-NPC chatter with no
     Skyrim equivalent short of a SCEN scene, so they are dropped rather than
     converted into player-menu entries labelled with their EditorID
-    (2026-07-25). See docs/commentary/tes5_import_dialogue.md Step 1."""
+    (2026-07-25). See docs/commentary/record_convert_dialogue.md Step 1."""
 
     def _dial(self, edid, dtype=1, fid='00001234'):
         return {'EditorID': edid, 'DATA.Type': str(dtype), 'FormID': fid}
 
     def test_npc_to_npc_topic_is_dropped(self):
-        import tes5_import.dialogue.converter as dc
+        import record_convert.dialogue.converter as dc
         dc.SAY_TOPIC_DISPOSITIONS.clear()
         dc.SAY_TOPIC_DISPOSITIONS[0x0000AAAA] = ('drop', None)   # unrelated
         try:
@@ -364,7 +364,7 @@ class TestNpcToNpcConversationDrop:
         """CharGen's lines are spoken by an explicit Say/SayTo in a quest
         script — a real Skyrim Actor.Say(). Dropping Type-1 by DATA.Type alone
         would delete the whole tutorial conversation."""
-        import tes5_import.dialogue.converter as dc
+        import record_convert.dialogue.converter as dc
         dc.SAY_TOPIC_DISPOSITIONS.clear()
         dc.SAY_TOPIC_DISPOSITIONS[0x00001234] = ('drop', None)
         try:
@@ -377,7 +377,7 @@ class TestNpcToNpcConversationDrop:
         """INFOGENERAL is Oblivion's Rumors channel (a real Skyrim player
         topic); HELLO/GOODBYE are engine bark channels that happen to carry
         DIAL Type 1."""
-        import tes5_import.dialogue.converter as dc
+        import record_convert.dialogue.converter as dc
         dc.SAY_TOPIC_DISPOSITIONS.clear()
         dc.SAY_TOPIC_DISPOSITIONS[0x0000BBBB] = ('drop', None)
         try:
@@ -391,13 +391,13 @@ class TestNpcToNpcConversationDrop:
         (dialog_unlocks.build_unlock_plan calls should_skip_dial long before
         build_dialog_groups populates it). Treating that as 'nothing is
         script-driven' would drop all 293 scripted topics including CharGen."""
-        import tes5_import.dialogue.converter as dc
+        import record_convert.dialogue.converter as dc
         dc.SAY_TOPIC_DISPOSITIONS.clear()
         assert not dc.should_skip_dial(self._dial('SkingradNQDResponses'))
 
     def test_other_dial_types_unaffected(self):
         """Only Type 1 is NPC-to-NPC; Type 0 player topics must be untouched."""
-        import tes5_import.dialogue.converter as dc
+        import record_convert.dialogue.converter as dc
         dc.SAY_TOPIC_DISPOSITIONS.clear()
         dc.SAY_TOPIC_DISPOSITIONS[0x0000CCCC] = ('drop', None)
         try:
@@ -552,7 +552,7 @@ class TestWeatherImageSpace:
         resolves against it, and CLMT then resolves against the weather."""
         import inspect
 
-        from tes5_import.base.writer import PluginWriter
+        from record_convert.base.writer import PluginWriter
         src = inspect.getsource(PluginWriter)
         assert src.index("'IMGS'") < src.index("'WTHR'")
         assert src.index("'WTHR'") < src.index("'CLMT'")
@@ -688,12 +688,12 @@ class TestMeshBoundsCacheSchema:
 class TestFalloutAidtTiers:
     """FO3/FNV stores Aggression and Confidence in the TES5 enums already.
 
-    See docs/commentary/tes5_import_falloutnv_actors.md#aggression-is-already-a-tier.
+    See docs/commentary/record_convert_falloutnv_actors.md#aggression-is-already-a-tier.
     """
 
     def test_tiers_pass_through_unscaled(self):
         """Every legal FNV (aggression, confidence) pair survives verbatim."""
-        from tes5_import.record_types.actors_falloutnv import aidt_tiers
+        from record_convert.record_types.actors_falloutnv import aidt_tiers
         for aggr in range(4):
             for conf in range(5):
                 rec = {'AIDT.Aggression': str(aggr),
@@ -702,14 +702,14 @@ class TestFalloutAidtTiers:
 
     def test_out_of_range_bytes_clamp_to_the_enum(self):
         """A plugin may author a byte the enum has no name for."""
-        from tes5_import.record_types.actors_falloutnv import aidt_tiers
+        from record_convert.record_types.actors_falloutnv import aidt_tiers
         rec = {'AIDT.Aggression': '200', 'AIDT.Confidence': '200'}
         assert aidt_tiers(rec) == (3, 4)
 
     def test_aggro_radius_warns_out_to_it_and_attacks_inside_the_guard_mult(self):
         """Counted warnings (Warn/Attack) out to the radius, attack within radius × fGuardPackageAttackRadiusMult,
         Warn no wider than Attack; none without the behavior."""
-        from tes5_import.record_types.actors_falloutnv import aggro_radius
+        from record_convert.record_types.actors_falloutnv import aggro_radius
         get = {'fGuardPackageAttackRadiusMult': 0.5}.__getitem__
         rec = {'AIDT.AggroRadiusBehavior': '1', 'AIDT.AggroRadius': '700'}
         assert aggro_radius(rec, get) == (1, (350, 700, 350))

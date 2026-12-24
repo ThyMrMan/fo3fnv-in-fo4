@@ -5,7 +5,7 @@ import struct
 
 from fo4_import.spike.readiness import PACKAGE_LEFT_OUT
 from tests.test_preflight_audits import export_file, zs
-from tools.esm.tes5_esm_reader import Sub, TES5Record
+from tools.esm.esm_reader import Sub, TES5Record
 from tools.validate.preflight import behavior
 from tools.validate.preflight.plugin_index import PluginIndex
 

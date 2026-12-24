@@ -15,8 +15,8 @@ from fo4_import.spike.equipment import magazine_shots
 from fo4_import.spike.npc_skills import merged_prps
 from script_convert.pipeline import pack_wstring
 from script_convert.symbols import STATIC_SCRIPT_CLASSES
-from tes5_import.base.writer import pack_subrecord
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
 
 
 def _props(tier: int) -> dict:

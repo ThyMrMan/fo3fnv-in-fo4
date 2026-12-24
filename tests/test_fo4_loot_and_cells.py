@@ -7,8 +7,8 @@ from fo4_import.spike import npcs as N
 from fo4_import.spike import records as R
 from fo4_import.spike.equipment import NPCS_USE_AMMO, npc_ammo
 from fo4_import.spike.gun_choice import DNAM_FLAGS
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 BODY = (pack_subrecord('ACBS', bytes(4)) + pack_subrecord('INAM', struct.pack('<I', 0x99))
         + pack_subrecord('VTCK', bytes(4)) + pack_subrecord('RNAM', bytes(4)))

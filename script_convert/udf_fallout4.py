@@ -16,7 +16,7 @@ import re
 from script_convert.constants import FALLOUT4_UDF_HOST_PREFIX
 from script_convert.symbols import form_property
 from script_convert.target import is_fallout4
-from script_convert.tes4.parser import LAMBDA_BLOCK
+from script_convert.source.parser import LAMBDA_BLOCK
 
 #: A local's starting value by Papyrus type; any object type starts as None.
 _INITIAL = {'Float': '0.0', 'Int': '0', 'Bool': 'False', 'String': '""'}

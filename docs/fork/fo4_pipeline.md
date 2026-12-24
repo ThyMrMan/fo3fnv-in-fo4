@@ -38,7 +38,7 @@ Yes: grow the FO4 converter on this repo's own stack, but not on the spike's
 already converts all of FalloutNV.esm, every worldspace and interior, at
 full scale. Several parts of it are shared with the FO4 path:
 
-- the neutral export (`tes4_export`);
+- the neutral export (`fo3fnv_export`);
 - the shared readers (`MasterExport`, folder tables, each file read once a
   run);
 - the stable-FormID writer (`derive_formid`, `reserve_source_ids`);
@@ -727,7 +727,7 @@ Fallout4.exe 1.11.240:
   (0xC95A00) and picks the greeting (0x4F4F60). So the engine can already cut
   a line; it did so for Gob's scripted `Say`, which does not set the bit.
 
-F3NV.dll (`tes_runtime/fo4_condition/hello.cpp`) takes the call at 0x655DFE.
+F3NV.dll (`fo4_runtime/fo4_condition/hello.cpp`) takes the call at 0x655DFE.
 When the engine refuses, the bit is set and the line's topic subtype is Hello
 (0x58), it clears the bit and asks the engine again. The engine's other
 refusals stay, and a second no puts the bit back. A greeting (0x76) is left
@@ -1307,7 +1307,7 @@ fourth (2026-10-31):
   - FO3 names 21 groups in 168 conditions (PPurity, Tenpenny, RC, LL,
     Citadel, Underworld, BigTown, Megaton, Paradise Falls …); FNV names 8.
   - How it converts, as the Skyrim side does
-    ([getincell-prefix-family](../commentary/tes5_import_conditions.md#getincell-prefix-family)):
+    ([getincell-prefix-family](../commentary/record_convert_conditions.md#getincell-prefix-family)):
     `cell_families` reads the anchors that CONDITIONED records' tests name.
     A group has more than one cell, or a built exterior. `in_families`
     rewrites each test of a group before conditions settle:
@@ -1785,13 +1785,13 @@ neutral, good) and the player's level (capped at 30). FNV's titles are the
 settings `sKarmicTitle<Kind><nn>`: FalloutNV.esm sets 53 of the 90 (the
 Mojave titles: Samaritan, Mojave Legend, Vegas Crimelord), the rest keep
 the engine's defaults, Fallout 3's titles (Vault Guardian, Urban Legend),
-read from New Vegas's GECK (`oblivion_engine_extract.py --settings
+read from New Vegas's GECK (`engine_extract.py --settings
 sKarmicTitle`). The KARMA mod (Nexus 80425) shows its own Commonwealth
 titles the same way, on STAT.
 
 <a id="reputation"></a>**Reputation (built 2026-10-14).** FNV's reputations
 take the Skyrim build's design
-([fallout reputation](../commentary/tes5_import_character_data.md#fallout-reputation)):
+([fallout reputation](../commentary/record_convert_character_data.md#fallout-reputation)):
 each REPU is a FormList on FNV's own object id listing six globals
 (infamy, fame, the mixed, good and bad threshold, the maximum,
 `reputation_falloutnv.SLOTS`), `TES4_Reputation` keeps them in step and
@@ -2131,7 +2131,7 @@ names.
   is no script effect (area 0). Fallout3.esm and its DLC: none.
 
 <a id="hit-events"></a>**Hit events (built 2026-11-30, not played).**
-F3NV.dll (`tes_runtime/fo4_condition/hits.cpp`) listens to two of the game's
+F3NV.dll (`fo4_runtime/fo4_condition/hits.cpp`) listens to two of the game's
 own event dispatchers through the game's AddSink wrappers. Fallout4.exe
 1.11.240 (the Address Library ID and the 1.11.221 address beside each):
 
@@ -2185,7 +2185,7 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
   recurring, show zero progress), interval (a progress message every
   so many), then two u16 and a u32 whose meaning depends on the type; SNAM
   and XNAM are form links, also by type
-  ([export](../commentary/tes4_export_falloutnv.md#challenges)). Read from
+  ([export](../commentary/fo3fnv_export_records.md#challenges)). Read from
   the 105 records and their descriptions:
   - kill (types 0-2): Value2 a weapon skill (actor value: 34 Energy
     Weapons, 35 Explosives, 38 Melee, 41 Guns), Value3 a weapon type (FNV
@@ -2350,7 +2350,7 @@ script-added entries after its authored ones (`pages.cpp` `ListIds`: F4SE's
   `conversation.with_failures`. A challenge line (INFO DATA flag 0x80,
   difficulty DNAM) used to always succeed, and FO3's 187
   SpeechChallengeFailure lines were never said. The roll is the Skyrim
-  path's ([chance](../commentary/tes5_import_dialogue.md#fallout-speech-chance)),
+  path's ([chance](../commentary/record_convert_dialogue.md#fallout-speech-chance)),
   shared through `speech_chance_falloutnv.py` (`failure_plan`, `answers`):
   - the Hub holds each challenge line that a failure line answers, marked
     `ROLLS`, followed by a copy of each answering failure line in FO3's
@@ -2570,7 +2570,7 @@ whatever its Assistance. An Aggression 0 victim is hostile to no one
   from a creature, and `iCrimeAlarmRecDistance` would change vanilla's crimes
   and the player's too. Without CRIF the assault event is never sent, so the
   player's crimes would go uncounted.
-- **The fix** (`tes_runtime/fo4_condition/crime.cpp`): the function's one call
+- **The fix** (`fo4_runtime/fo4_condition/crime.cpp`): the function's one call
   asking whether the victim is already hostile to the attacker (`0xc6db4f`;
   yes: no crime) also answers yes when the attacker is not the player and the
   victim's crime faction comes from a plugin whose header names the author
@@ -3697,7 +3697,7 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   lines are dropped for FO3/FNV (`superseded_keys`, as FNV lays CSTD out
   differently) and nothing wrote FNV's layout. So every converted style came
   from zeros: Offensive and Defensive 0.0 (FO4's least), Avoid Threat at
-  FO4's 0.8. `tes4_export/record_types/combat_style_falloutnv.py` now
+  FO4's 0.8. `fo3fnv_export/record_types/combat_style_falloutnv.py` now
   writes CSTD (Oblivion's fields up to byte 80, then FNV's 16-bit flags as
   `CSTD.FalloutFlags`, acrobatic dodge, rushing attack chance and distance),
   CSAD and CSSD (xEdit wbDefinitionsFNV). The flags take their own key
@@ -3731,7 +3731,7 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   vanilla stand-in's, e.g. csDeathclaw); an actor with no ZNAM gets FNV's
   form 0x3D `DefaultCombatstyle`, as FalloutNV.exe does (NPC load
   0x603558, creature 0x5f9601, both `0x505000` = lookup 0x3D). The method
-  is the Oblivion one ([tes5_import_actors.md](../commentary/tes5_import_actors.md#combat-styles)):
+  is the Oblivion one ([record_convert_actors.md](../commentary/record_convert_actors.md#combat-styles)):
   invert each FNV per-decision chance onto the FO4 multiplier that gives
   it. Fields FNV has no source for keep Fallout4.esm `DefaultCombatStyle`'s.
   - **FO4's side** (Fallout4.exe 1.11.240 unpacked). Every multiplier
@@ -4015,7 +4015,7 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
     yaw); FO4's clip-speed cap, which can hold a fast creature below its
     SpeedMult; FNV NPCs' formula speeds.
   - <a id="combat-sprint"></a>**Combat sprint (traced 2026-11-07; turned off game-wide in F3NV.dll, `NoCombatSprint`
-    in `tes_runtime/fo4_condition/plugin.cpp`: the Setting at 0x2F38A98, name checked, data byte 0, at load and
+    in `fo4_runtime/fo4_condition/plugin.cpp`: the Setting at 0x2F38A98, name checked, data byte 0, at load and
     on GameLoaded).**
     FNV actors never sprint. FO4's combat behaviours Advance (0xf27b00),
     Surround (0xf28800) and Chase (0xf427e0) build their approach path
@@ -4174,7 +4174,7 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   put into a fight by a script. `TES4Polyfill.WatchFight` traces each actor
   a converted script sends into a fight (`fight` lines, once a second for
   60 s) while tracing is on.
-  **The fix:** F3NV.dll (plugin version 4, `tes_runtime/fo4_condition/child_combat.cpp`)
+  **The fix:** F3NV.dll (plugin version 4, `fo4_runtime/fo4_condition/child_combat.cpp`)
   redirects the one IsChild call inside the Flee Link condition. In 1.11.240
   that condition is `0xed96d0`, the call is `FF 90 F0 03 00 00` at `0xed97ba`,
   and the same condition also serves the second combat tree (fn `0xf941c0`).
@@ -4252,7 +4252,7 @@ nVPrimmDeputyConv: Trudy, Joe Cobb, Ringo, Sunny, McGee), which
   topic a patroller says on arrival (`PDTO`, Topic Ref; xEdit
   `wbDefinitionsFO4`), and a said line runs its INFO's fragments on the
   speaker. This is the Skyrim converter's mechanism
-  ([patrol points](../commentary/tes5_import_package.md#patrol-points)).
+  ([patrol points](../commentary/record_convert_package.md#patrol-points)).
   `spike/patrol_topics.py` gives each point with a script or topic its own
   arrival topic (`FNV_TES4PatrolTopic_<FormID>`, CUST) under the start-game
   quest `FNV_TES4PatrolTopics`, and `placement` writes that topic into the
@@ -5774,7 +5774,7 @@ e.g. DmndEntranceIntercom with Danny Sullivan's), said through a quest alias.
   The voice type is that of the actors the talker speaks as when they share
   one (FNV's HVIntercomUseless has none of its own), else the talker's own.
 - **Talking as.** The Skyrim path's design
-  ([tes5_import_dialogue.md](../commentary/tes5_import_dialogue.md#fallout-talking-activators)):
+  ([record_convert_dialogue.md](../commentary/record_convert_dialogue.md#fallout-talking-activators)):
   `scan_pairs` pairs each talker with the actors its call sites name; each
   actor gets a FLST of its own base (`TES4TalkingAs_<actor>`, all in
   `TES4TalkingAsLists`), and `TES4Polyfill.SetTalkingActivatorActor` moves
@@ -6267,7 +6267,7 @@ length (u32), then zlib at level 9 (header 78 DA). Ours had 29,180 LAND
 `fo4_import/base/record_compression.py` compresses them as the writer writes
 the file (`FO4PluginWriter._finish_groups`), after every in-memory step that
 reads or compares records. Readers already decompress
-(`tes5_reader.decompress`: Fallout4.esm's own records); `clear_dangling`,
+(`plugin_reader.decompress`: Fallout4.esm's own records); `clear_dangling`,
 which patches the written file's VMADs in place, skips compressed records.
 
 Measured on the 2026-11-04 plugin, compressing a copy:
@@ -6396,7 +6396,7 @@ are stock zlib's, chunks recompressed on 3.14 are zlib-ng's.
 
 **Not yet pinned:** the Skyrim side's compressors: `asset_convert/ui/swf.py`
 (CWS movies, DefineBitsLossless)
-and `tes5_import/navmesh/from_pgrd.py` (NAVM records; it feeds the shared
+and `record_convert/navmesh/from_pgrd.py` (NAVM records; it feeds the shared
 navmesh cache tag, so changing it means republishing). The collision cache
 (`collision_extract._serialize`) is local, and its content hash already
 ignores the compressed bytes.
@@ -7822,7 +7822,7 @@ Fallout 3's Data folder), and `build()` hands it to `install.use_source`,
 which `install.source_esm()` reads (once a run). One build converts one
 plugin, so the readers' run caches hold one plugin's records.
 
-**Imported mods (2026-11-10).** A mod `tes4_export --import-mod` brought in
+**Imported mods (2026-11-10).** A mod `fo3fnv_export --import-mod` brought in
 exports to `export/<mod folder>` (one plugin) or
 `export/<mod folder>/<plugin>` (several, its assets in the mod folder),
 its plugin kept under `_source`. `source.plugin_name` names the plugin
@@ -8208,7 +8208,7 @@ with the cone properties (`guns.DROPPED_PROPERTIES`).
 
 `spike/ammo_mods.py`, `spike/ammo_casings.py`,
 `static_scripts/fallout4/F3NV_AmmoCasings.psc`; export:
-`tes4_export/record_types/ammo_falloutnv.py`.
+`fo3fnv_export/record_types/ammo_falloutnv.py`.
 
 **Projectile (creature guns played 2026-10-28).** A converted FNV ammo is
 FO4's 5.56 round (`Consumables.ammo`), and FO4 fires a gun's ammo's
@@ -8912,7 +8912,7 @@ and its silencer.
 
 A converted weapon is a copy of an FO4 weapon, so it carried that weapon's
 critical data and V.A.T.S. AP cost; the export did not carry FNV's
-([export](../commentary/tes4_export_falloutnv.md#weapon-criticals)).
+([export](../commentary/fo3fnv_export_records.md#weapon-criticals)).
 `spike/weapon_vats.py` now writes FNV's onto every copy (FNV stats on an FO4
 gun, and FNV guns on their own mesh):
 
@@ -9181,7 +9181,7 @@ FO4 instead scales a hit by its resistance curve, `Fallout4.exe+0x6CB2E0`
 called for physical damage at `+0xE38C3D` (the resistance after the
 attacker's Mod Target Damage Resistance perks, entry 37; the HitData in r13)
 and per damage type at `+0xE3AF4A` (the HitData at [rbx+0x10]). The
-F3NV plugin (`tes_runtime/fo4_condition/damage.cpp`) points both calls at
+F3NV plugin (`fo4_runtime/fo4_condition/damage.cpp`) points both calls at
 stubs that add the HitData and jump to `FalloutDamage`, which for physical
 damage and EnergyResist returns FNV's share: max(damage x (1 - DR) - DT,
 floor x damage) / damage, DT the physical resistance (energy: the target's
@@ -9331,7 +9331,7 @@ The data:
   (Fallout4.esm's `Pipboy` 0x21B3B has it, as 237 of its 688 ARMO do); its
   WEAP and AMMO pair it with a DNAM flag (WEAP 0x100000 at 48, all 158;
   AMMO 0x2 after the projectile, all 33). We wrote every copy with record
-  flags 0, and the export cannot tell: `tes4_export` reads BMDT in TES4's
+  flags 0, and the export cannot tell: `fo3fnv_export` reads BMDT in TES4's
   layout (uint16 biped flags, General Flags at offset 2), so FO3/FNV's
   `BMDT.GeneralFlags` is biped bits 16-23 and the Non-Playable bit is lost.
   `equipment.non_playable` reads the bit from the source plugin
@@ -9572,7 +9572,7 @@ building and dialogue are above ([ledger](#formid-ledger),
 - *Idle markers by what they play.* An FNV idle marker lists idles and
   plays one at random; `idle_markers` reads the list from the export
   (`IDLA.Idle[i]`, exported since 2026-11-19,
-  [idle lists](../commentary/tes4_export_falloutnv.md#idle-lists)). A placed marker becomes the
+  [idle lists](../commentary/fo3fnv_export_records.md#idle-lists)). A placed marker becomes the
   Fallout4.esm marker that plays the like of most of its idles (`PLAYS`, by
   the idle's animation file name, or a creature's skeleton folder); idles
   FO4 has nothing for don't vote, a tie goes to the first idle, and a marker

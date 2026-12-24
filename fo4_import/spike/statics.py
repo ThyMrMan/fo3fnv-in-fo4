@@ -38,7 +38,7 @@ from fo4_import.spike.dialogue import CELL_FO4, vanilla_cell
 from fo4_import.pipeline.export_index import export_file, replaced_file
 from fo4_import.base.premultiplied import MENDED_VERSION, write_mended
 from fo4_import.base.source_fault import SourceFault, count
-from tes5_import.base.text_reader import parse_export_file
+from record_convert.base.text_reader import parse_export_file
 
 MASTERS = ['Fallout4.esm']
 #: First placement in QASmoke (beside the dialogue spike's speakers) and the spacing along X.

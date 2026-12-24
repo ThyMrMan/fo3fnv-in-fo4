@@ -16,7 +16,7 @@ import json
 import re
 from pathlib import Path
 
-from tes5_import.base.text_reader import parse_export_file
+from record_convert.base.text_reader import parse_export_file
 
 HEX = re.compile(r'^[0-9A-F]{8}$')
 INDEX = re.compile(r'\[\d+\]')

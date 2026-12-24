@@ -194,7 +194,7 @@ Each step is its own change and play test. Step 1 unblocks 3 and 5.
 1. **Export the idle lists (built 2026-11-19, committed in `ae530675`).**
    - `package_falloutnv.emit_idle_list` writes `IDLF.Flags`, `IDLC.Count`,
      `IDLT.Timer` and `IDLA.Idle[i]` for PACK and IDLM
-     ([export](../commentary/tes4_export_falloutnv.md#idle-lists)).
+     ([export](../commentary/fo3fnv_export_records.md#idle-lists)).
    - `idle_markers.idle_lists` reads them from the export instead of the
      plugin bytes. `IDLA.Idle[]` is in the FormID key table.
    - Checked on a scratch export of both games: FO3 has 126 packages and
@@ -204,7 +204,7 @@ Each step is its own change and play test. Step 1 unblocks 3 and 5.
    - **Needs a re-export** of every FO3/FNV export that has idle markers or
      packages, before the next import. Until then every marker reads as
      listing nothing and becomes the empty marker. Per plugin:
-     `py -3.14 -m tes4_export.export <plugin> --outdir export/<plugin>
+     `py -3.14 -m fo3fnv_export.export <plugin> --outdir export/<plugin>
      --types IDLM PACK`.
 2. **Package event idles into `POBA`/`POEA`/`POCA` `INAM` (already built,
    2026-11-16, committed 2026-11-19 in `ab4d77ec`; in the 2026-11-19 Vault

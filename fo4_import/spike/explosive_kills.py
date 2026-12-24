@@ -17,8 +17,8 @@ from fo4_import.spike.attack_spells import ENIT_EXPLOSION, pack_explosion_ench
 from fo4_import.spike.challenges import counting_quest
 from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.script_effects import DELIVERY
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site of this module's records (key: the FNV explosion's FormID and what the record is).
 SITE = 'FNV explosive kill'

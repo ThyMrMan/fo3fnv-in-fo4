@@ -66,7 +66,7 @@ there is no `breton/f`, and why no folder exists for Orc, Khajiit, DarkElf or
 WoodElf. It is also why an Orc legitimately speaks with a Nord-family voice —
 authored, not a conversion artifact.
 
-`build_npc_to_vtyp_map` (`tes5_import/dialogue/converter.py`) resolves NPC voice
+`build_npc_to_vtyp_map` (`record_convert/dialogue/converter.py`) resolves NPC voice
 types through VNAM, so the voicemap's per-INFO VTYP list already reflects it.
 
 The audio stage therefore needs no VNAM lookup of its own: a source folder maps

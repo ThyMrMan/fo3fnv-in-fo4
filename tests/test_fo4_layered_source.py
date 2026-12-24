@@ -15,7 +15,7 @@ from fo4_import.spike.conversation import Conversations, Hub
 from fo4_import.spike import radio_program as RP
 from fo4_import.spike.conditions import raws
 from fo4_import.spike.say_topics import SayTopics, blocker, dlc_lines, with_quest
-from tes5_import.base.writer import pack_group, pack_subrecord
+from record_convert.base.writer import pack_group, pack_subrecord
 from tools.validate.export_master_refs import check
 
 PISTOL, RIFLE, AMMO, MISSING, GUN = 0x1000, 0x1001, 0x1002, 0x2000, 0x01000800

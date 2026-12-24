@@ -281,11 +281,11 @@ After the play test:
     values (0.1875 FNV), where T − m needs a slope of −1. Changing the
     modifier range moves the same m on both sides. Modifier 0..0 removes the
     rule's spread entirely.
-  - **So F3NV.dll does it** (`tes_runtime/fo4_condition/flee.cpp`, plugin
+  - **So F3NV.dll does it** (`fo4_runtime/fo4_condition/flee.cpp`, plugin
     version 6). This adds a DLL dependency to fleeing: without F3NV.dll 6,
     FO4's rule plays on the carried settings. Each call below was checked to
     still call its target at load (`CallsTarget`), read in Fallout4.exe
-    1.11.240 with `ghidra_decompile.py --game fo4` and `skyrim_disasm.py`:
+    1.11.240 with `ghidra_decompile.py --game fo4` and `x64_disasm.py`:
     - 0xed97ef `call 0x30c430` (the blended lookup; tier byte +0x6f, m +0x74,
       ratio +0x70 just before) → a stub `mov rdx, rbx` (the combat object)
       → `FleeLookup`: T(tier) from 0x30c400 (FO4's fConfidence\* table),

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from fo4_import.spike import decals as D
 from fo4_import.spike.cell import CellBuilder
 from fo4_import.spike.impacts import NO_DECAL, Impacts
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: BloodSpoutRedData's DATA and DODT (FalloutNV.esm IPCT 0002ED48), which name texture set 000312FD.
 SPOUT_DATA = '00008040000000000000A0420000C8410200000000000000'

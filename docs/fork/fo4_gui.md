@@ -120,7 +120,7 @@ what exists. Not played in game yet.
     Open folder, and install notes for MO2, Vortex and manual installs.
 - **Stages** (`stages.py`, no Qt) build the existing command lines from the
   settings:
-  - Export: `python -m tes4_export -f <master> --data-dir <game>/Data`.
+  - Export: `python -m fo3fnv_export -f <master> --data-dir <game>/Data`.
   - Helper plugin and Build: into the output folder, which is the build's
     Data. The build gets `--mod-sources <settings file>`, the profile, and
     the replacement file when it exists.
@@ -279,7 +279,7 @@ and `target_box.py`.
   Its masters' built plugins are
   read from their outputs (`--plugin-dirs`), so a master not built yet blocks
   the Build stage with its name.
-- **Stages.** A mod adds **Import the mod folder** (`tes4_export
+- **Stages.** A mod adds **Import the mod folder** (`fo3fnv_export
   --import-mod`). Export dumps the records and extracts the archives of the
   game and DLC; a mod's import already extracted its files.
   The helper plugin and the Classic Look are the game's only. Scripts go
@@ -443,7 +443,7 @@ script caches), `logs/`, `replacements/` and `scripts/`.
 
 - **One switch.** `asset_convert/paths.py` reads `F3NV_DATA`
   (`DATA_ENV`); `EXPORT`, `OUTPUT`, `LOGS` and `FO4_CACHE` sit under it,
-  and every export, output and cache path in `tes4_export`,
+  and every export, output and cache path in `fo3fnv_export`,
   `source_paths.py`, `output_layout.py` and
   `fo4_import` reads them. Unset (a developer checkout, the command line),
   it is the checkout itself, as before.
@@ -623,7 +623,7 @@ A new, game-agnostic module, `core/mod_sources.py`:
     - Fallout4.esm's names are localized and are read through
       `fo4_import/base/strings.py`.
     - For ARMO the model comes through ARMA.
-  - **How it reads:** `tes5_import/base/tes5_reader.py` `walk`, keeping the
+  - **How it reads:** `record_convert/base/plugin_reader.py` `walk`, keeping the
     first of each subrecord. Weapons and armor repeat FULL inside their object
     templates ("Default", "Epic"), so the last FULL is the wrong name.
     Localized plugins (header flag 0x80) take names from their strings files,
@@ -968,7 +968,7 @@ instance or game yet):
 ### <a id="extra-stages"></a>Faces and the F4SE plugin (phase 7)
 
 - **Install the F4SE plugin** (`app/runtime_dll.py`): copies the committed
-  `tes_runtime/dist/F3NV.dll` into the game output's `F4SE/Plugins`, so the
+  `fo4_runtime/dist/F3NV.dll` into the game output's `F4SE/Plugins`, so the
   output is a complete MO2 mod. The game target only; the DLC and mods use
   the game's.
 - **Faces** (`spike.facegen` on the built plugin, any target; 2026-11-15):

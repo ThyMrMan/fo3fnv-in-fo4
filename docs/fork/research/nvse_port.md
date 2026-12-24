@@ -57,7 +57,7 @@ Four layers, cheapest first:
    our own wrapper script, with a fallback when it is missing, per the
    [dependency policy](fo4_target.md#dependency-policy).
 4. **F3NV.dll natives and hooks.** Only for what layers 1 to 3 can't do.
-   The plugin already registers Papyrus natives (`tes_runtime/fo4_condition/plugin.cpp`),
+   The plugin already registers Papyrus natives (`fo4_runtime/fo4_condition/plugin.cpp`),
    so the pattern exists.
 
 ## <a id="ecosystem"></a>The NVSE ecosystem, and which part matters

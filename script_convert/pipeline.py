@@ -58,7 +58,7 @@ from script_convert.record_names import plugins_of, record_script, set_plugins
 from script_convert.say_durations import scan_voice_durations
 from script_convert.script_helpers import with_helpers
 from script_convert.speech_challenges_falloutnv import reroll_line, speech_helper
-from tes5_import.dialogue.speech_chance_falloutnv import NEED_GLOBALS, rerolls
+from record_convert.dialogue.speech_chance_falloutnv import NEED_GLOBALS, rerolls
 from script_convert.force_greet_lines import in_menu_only, menu_only_infos
 from script_convert.goodbye_talk import END_TALK, ends_talk
 from script_convert.talked_to_pc import greeted
@@ -69,21 +69,21 @@ from script_convert.scro_refs import (preload_scro_refs, resolve_scro_aliases,
                                       scro_list)
 from script_convert.symbols import form_property, property_declarations, IMPLICIT_NAMES
 from script_convert.topic_lookup import split_topics
-from script_convert.tes5.blocks import Kind, classify
-from tes5_import.base.objectives_falloutnv import objective_script_globals
+from script_convert.emit.papyrus_blocks import Kind, classify
+from record_convert.base.objectives_falloutnv import objective_script_globals
 from script_convert import anim_store_falloutnv as _anim_store, atomic_adds as _adds
 from script_convert import quest_var_mirrors as _quest_vars, script_runner as _script_runner, trace_points as _trace
-from tes5_import.base.text_reader import info_result_script
-from tes5_import.dialogue.conversations import (build_conversation_plan,
+from record_convert.base.text_reader import info_result_script
+from record_convert.dialogue.conversations import (build_conversation_plan,
                                                 build_script_chain_map,
                                                 generate_driver_psc)
-from tes5_import.dialogue.say_topics import build_force_greet_slots
-from tes5_import.dialogue.say_topics import build_force_flee_slots
-from tes5_import.dialogue.unlocks import build_unlock_plan
-from tes5_import.packages.patrol_falloutnv import (has_patrol_script, is_patrol_point,
+from record_convert.dialogue.say_topics import build_force_greet_slots
+from record_convert.dialogue.say_topics import build_force_flee_slots
+from record_convert.dialogue.unlocks import build_unlock_plan
+from record_convert.packages.patrol_falloutnv import (has_patrol_script, is_patrol_point,
                                                    load_patrol_points, patrol_scan_source)
-from tes5_import.packages.scripts_falloutnv import package_source, edids_by_formid
-from tes5_import.record_types.world_falloutnv import export_is_fallout
+from record_convert.packages.scripts_falloutnv import package_source, edids_by_formid
+from record_convert.record_types.world_falloutnv import export_is_fallout
 
 
 # ===========================================================================
@@ -194,7 +194,7 @@ def _script_worker_init(xref, output_dir, info_reveals, service_topics,
     # NOT carry over — each worker reloads the mesh-bounds cache or every
     # needs_havok_release() lookup answers 0 and no trap gets its release.
     if mesh_bounds_cache:
-        from tes5_import.base.mesh_bounds import load_mesh_bounds
+        from record_convert.base.mesh_bounds import load_mesh_bounds
         load_mesh_bounds(mesh_bounds_cache, quiet=True)
     _WORKER_CTX.update(xref=xref, output_dir=output_dir,
                        info_reveals=info_reveals,
@@ -822,7 +822,7 @@ def _info_begin_fragment(body_lines: list, seq_gate: str, length: float,
     Unlocks land here so a choice the line reveals is open before its menu is
     built. The handoff belongs here because TES4's synchronous Say let the
     result script hand over in the frame the line STARTED.
-    See: docs/commentary/tes5_import_dialogue.md#unlocks-land-when-the-line-begins
+    See: docs/commentary/record_convert_dialogue.md#unlocks-land-when-the-line-begins
     See: docs/commentary/script_convert.md#turn-handoff
     See: docs/commentary/script_convert.md#fallout-begin-scripts
     """
@@ -898,7 +898,7 @@ def _info_psc(rec: dict, xref: CrossRefGraph, reveals: list, service_kind: str,
     """(script name, Papyrus) of one INFO's TopicInfo fragment script; `speech` rolls the next challenge.
 
     See: docs/commentary/script_convert.md#info-fragment-scripts
-    See: docs/commentary/tes5_import_dialogue.md#fallout-speech-challenges
+    See: docs/commentary/record_convert_dialogue.md#fallout-speech-challenges
     """
     result_script = info_result_script(rec)
     begin_lines, body_lines, conv = [], [], None
@@ -995,7 +995,7 @@ def _pack_batch(records: list, output_dir: str, xref: CrossRefGraph, stats: dict
 def _patrol_batch(records: list, output_dir: str, xref: CrossRefGraph, stats: dict):
     """Write the PM_ script of every patrol marker whose embedded script does something.
 
-    See: docs/commentary/tes5_import_package.md#patrol-points
+    See: docs/commentary/record_convert_package.md#patrol-points
     """
     for rec in records:
         try:
@@ -1075,7 +1075,7 @@ def _qust_batch(records: list, output_dir: str, xref: CrossRefGraph,
 
 
 # ===========================================================================
-# VMAD binary helpers (for tes5_import integration)
+# VMAD binary helpers (for record_convert integration)
 # ===========================================================================
 
 def build_vmad_quest_fragments(quest_edid: str, stage_fragments: list[tuple[int, int]],
@@ -1089,7 +1089,7 @@ def build_vmad_quest_fragments(quest_edid: str, stage_fragments: list[tuple[int,
     `property_values` binds the QF_ script; `attached_script` is (name,
     {prop: FormID}); `alias_scripts` is [(alias id, [(name, props)])];
     `quest_fid` is the quest's own output FormID, which each alias entry names.
-    See: docs/commentary/tes5_import_dialogue.md#voice-files-lip-sync-audio
+    See: docs/commentary/record_convert_dialogue.md#voice-files-lip-sync-audio
     See: docs/commentary/script_convert.md#player-base-script-needs-quest-alias
     """
     script_name = papyrus_script_name(quest_edid, script_prefix('_QF_'))
@@ -1244,7 +1244,7 @@ def info_needs_fragment(rec: dict, info_reveals: dict = None,
     """Does this INFO need a Papyrus fragment script at all?
 
     🛑 THE SINGLE SOURCE OF TRUTH: the fragment emitter (`_info_batch`) and the
-    VMAD writer (`tes5_import.dialogue.converter`) must agree exactly, so both
+    VMAD writer (`record_convert.dialogue.converter`) must agree exactly, so both
     call this.  True when the INFO has a TES4 result script, reveals AddTopic
     unlock globals, opens a service menu, or sits on a script-driven topic
     whose SayLine needs the Begin/End hooks.

@@ -24,7 +24,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike.factions import hidden_faction
 from fo4_import.spike import records as R
 from fo4_import.spike.records import pack_flst
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: The helper actor value holding the number of the Dialogue package its actor last talked in.
 DONE_AV = 'DialogueDone'

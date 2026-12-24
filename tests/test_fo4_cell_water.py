@@ -6,8 +6,8 @@ from fo4_import.spike import exterior as EX
 from fo4_import.spike import placeable_water as PW
 from fo4_import.spike import records as R
 from fo4_import.spike import weather_imagespace as WI
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 
 def water(monkeypatch, held: dict) -> PW.PlaceableWater:

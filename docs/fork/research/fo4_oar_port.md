@@ -81,7 +81,7 @@ does not replace building or cloning that graph, ragdoll or skeleton.
 3. **Research to read.** its `HavokReference.md` and `HavokReference2.md` (in its `docs` folder)
    (about 3,300 lines) are field notes on FO4 behavior graphs, clips and
    annotations at runtime. Read-only, like the code.
-4. **No hook overlap today.** `tes_runtime/` hooks neither
+4. **No hook overlap today.** `fo4_runtime/` hooks neither
    `hkbClipGenerator` nor `AIProcess::SetupSpecialIdle`. If we ever need
    those, call OAR's API rather than hook the same functions.
 

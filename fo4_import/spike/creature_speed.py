@@ -24,8 +24,8 @@ from fo4_import.base.install import FALLOUT4_DIR
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.pipeline.export_index import asset_root
 from fo4_import.spike.creature_attacks import clip_groups, group_name
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: Fallout4.esm AVIF SpeedMult.
 SPEED_MULT = 0x2DA

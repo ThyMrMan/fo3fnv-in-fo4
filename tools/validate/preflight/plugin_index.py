@@ -12,7 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from script_convert.topic_lookup import FILE as TOPIC_FILE, ID as TOPIC_ID
-from tools.esm.tes5_esm_reader import read_tes5_file
+from tools.esm.esm_reader import read_tes5_file
 
 #: Record flag of a worldspace's persistent cell, whose references stand in grid cells of their own.
 _PERSISTENT = 0x400

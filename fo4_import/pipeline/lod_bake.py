@@ -26,8 +26,8 @@ from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.export_index import master_names, own_records
 from fo4_import.spike import terrain_land, terrain_lod
 from fo4_import.spike.land_layers import blend_borders, limit_textures, quadrant_mix
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.text_reader import parse_export_file
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.text_reader import parse_export_file
 
 #: Standalone LOD mod folder name and its ESL-flagged plugin (loads last, zero full slots).
 LOD_MOD, LOD_PLUGIN = 'F3NV - LOD', 'F3NV - LOD.esp'

@@ -8,16 +8,16 @@ shape of what lands there. The Fallout 4 build that reads it is
 
 ## <a id="export"></a>The export command
 
-**Code:** `tes4_export/__main__.py`, `tes4_export/mods.py`
+**Code:** `fo3fnv_export/__main__.py`, `fo3fnv_export/mods.py`
 
 ```bash
-py -3.14 -m tes4_export -f FalloutNV.esm DeadMoney.esm   # records and archives, masters first
-py -3.14 -m tes4_export -f FalloutNV.esm --records-only
-py -3.14 -m tes4_export -f FalloutNV.esm --archives-only
-py -3.14 -m tes4_export -f Fallout3.esm --data-dir "<game>/Data"
-py -3.14 -m tes4_export --import-mod <archive|folder>    # register a mod
-py -3.14 -m tes4_export --list-mods                      # names, and what each ships
-py -3.14 -m tes4_export --remove-mod <plugin>
+py -3.14 -m fo3fnv_export -f FalloutNV.esm DeadMoney.esm   # records and archives, masters first
+py -3.14 -m fo3fnv_export -f FalloutNV.esm --records-only
+py -3.14 -m fo3fnv_export -f FalloutNV.esm --archives-only
+py -3.14 -m fo3fnv_export -f Fallout3.esm --data-dir "<game>/Data"
+py -3.14 -m fo3fnv_export --import-mod <archive|folder>    # register a mod
+py -3.14 -m fo3fnv_export --list-mods                      # names, and what each ships
+py -3.14 -m fo3fnv_export --remove-mod <plugin>
 ```
 
 The export is a pure dump: it changes nothing. It reads the plugin into one text
@@ -46,7 +46,7 @@ plugins to use (`source_registry.mod_plugins`).
 
 ### <a id="plugin-source-resolution"></a>Where a plugin's binary comes from
 
-**Code:** `source_paths.resolve_plugin_path`, `tes4_export/__main__.py:plugin_path`
+**Code:** `source_paths.resolve_plugin_path`, `fo3fnv_export/__main__.py:plugin_path`
 
 `-f <plugin>` names a plugin, not a path. These are tried in order:
 

@@ -40,7 +40,7 @@ from script_convert.target import (CONTROLS_PROPERTY, CONTROLS_SCRIPT, HIT_REGIS
 from script_convert.emit import script as _script
 from script_convert.say_to_done import held_says
 from script_convert.topic_lookup import topic_property
-from script_convert.tes4 import nodes as N
+from script_convert.source import nodes as N
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +90,7 @@ def _hosted_off_actors(conv, editor_id: str) -> bool:
 
     Only a script whose hosts are unknown may still become Actor by its bare calls (a FO3 talking
     activator's bare `Look Player` made the MQ09 intercom script, shared with a creature, unbindable).
-    See: docs/commentary/tes5_import_dialogue.md#fallout-talking-activators
+    See: docs/commentary/record_convert_dialogue.md#fallout-talking-activators
     """
     xref = conv.xref
     fid = xref.edid_to_formid.get(editor_id.lower(), '') if xref else ''
