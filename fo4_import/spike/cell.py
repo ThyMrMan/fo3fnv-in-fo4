@@ -499,7 +499,7 @@ class CellBuilder:
             record = self._door(fid, edid, rec, (model, bounds))
         else:
             loop = self.sounds.descriptor(looping_sounds().get(int(rec['FormID'], 16), 0))
-            lod = self.object_lod.stat(fid, rec, edid, model) if sig == 'STAT' and not loop else (0, ())
+            lod = self.object_lod.stat(fid, rec, edid, model) if sig == 'STAT' else (0, ())
             sig, record = _static(sig, fid, edid, model, bounds, loop, lod, self.destruction.of(int(rec['FormID'], 16)))
         self.writer.add_record(sig, record)
         self.counts[sig] += 1
@@ -544,7 +544,9 @@ class CellBuilder:
 def _static(sig: str, fid: int, edid: str, model: str, bounds: tuple, loop: int = 0, lod: tuple = (0, ()),
             dest: bytes = b'') -> tuple:
     """(type, record): MSTT for an MSTT, `loop` or destruction subrecords `dest`, else STAT with `lod` (flags,
-    MNAM)."""
+    MNAM). An MSTT has no MNAM: the LOD bake reads its distant mesh from the rows alone.
+    See: docs/fork/fo4_pipeline.md#object-lod
+    """
     if sig == 'MSTT' or loop or dest:
         return 'MSTT', R.pack_mstt(fid, edid, model, bounds, loop, dest)
     return 'STAT', R.pack_stat(fid, edid, model, bounds, *lod)
