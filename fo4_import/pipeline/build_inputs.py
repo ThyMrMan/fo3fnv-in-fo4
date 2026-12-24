@@ -209,7 +209,7 @@ class MasterLog:
         self.held, self.ledgers, self.records, self.headers = {}, {}, {}, {}
         self.staged, self.scripts, self.covered, self.paths = {}, {}, set(), {}
         self.prints, self.copies, self.files, self.meshes = {}, {}, {}, {}
-        self.compiled = {'folders': [], 'names': {}}
+        self.compiled, self.numbering = {'folders': [], 'names': {}}, {}
 
     def cover(self, kind: str, path) -> None:
         """Leave master file `path` (a built `plugin`, `ledger`, texture `manifest` or `data` folder) out of the file record."""
@@ -250,7 +250,7 @@ class MasterLog:
         return {'held': {f'{k:08X}': v for k, v in sorted(self.held.items())},
                 'ledgers': [[*k, v] for k, v in sorted(self.ledgers.items(), key=repr)],
                 'records': {f'{k:08X}': v for k, v in sorted(self.records.items())},
-                'headers': self.headers, 'staged': self.staged, 'scripts': self.scripts, 'paths': self.paths,
+                'numbering': self.numbering, 'headers': self.headers, 'staged': self.staged, 'scripts': self.scripts, 'paths': self.paths,
                 **self.answers()}
 
     def answers(self) -> dict:

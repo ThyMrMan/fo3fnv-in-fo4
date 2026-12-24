@@ -41,7 +41,8 @@ def _game(monkeypatch, gmsts: list, own: tuple = (), game: str = 'fnv') -> None:
 def _builder(tmp_path: Path, built: tuple = ()) -> SimpleNamespace:
     """A cell builder stand-in recording the records written ({type: [blob]})."""
     written = {}
-    writer = SimpleNamespace(derive_formid=lambda site, key: 0x800 + len(key), from_master=lambda site, key: 0x01000900,
+    formid = lambda site, key: 0x800 + len(key)
+    writer = SimpleNamespace(derive_formid=formid, own_formid=formid, from_master=lambda site, key: 0x01000900,
                              add_record=lambda sig, blob: written.setdefault(sig, []).append(blob))
     scripts = SimpleNamespace(dir=tmp_path, used=[], helper_index=2,
                               name=lambda fid: 'FalloutNV_VeronicaSCRIPT' if fid == 0x1234 else None)

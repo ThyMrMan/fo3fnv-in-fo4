@@ -265,7 +265,7 @@ class Condition:
         """A start-game quest of this plugin holding its own wired items' rows (F3NV_ConditionSource), which adds
         itself to the master's registry `sources` as it starts."""
         writer = self.builder.writer
-        fid, own = writer.derive_formid(SITE, 'plugin rows'), writer.own_index
+        fid, own = writer.own_formid(SITE, 'plugin rows'), writer.own_index
         rows = self._rows(ammo_mods, lambda form: form >> 24 == own)
         vmad = quest_fragments('', [], scripts=[(SOURCE_SCRIPT, {'Repair': repair, 'Sources': sources}, rows)])
         writer.add_record('QUST', pack_script_quest(fid, f'FNV_Condition_{plugin_stem(self.builder.export_dir)}', vmad))

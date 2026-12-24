@@ -15,6 +15,7 @@ See: docs/fork/fo4_plugin_layout.md#build-plan
 """
 
 import argparse
+import ast
 import functools
 import hashlib
 import importlib.metadata
@@ -30,7 +31,8 @@ from asset_convert.sources.source_registry import REGISTRY_NAME
 from core.subprocess_flags import call_inherited
 from fo4_import.base import release, source
 from fo4_import.base.install import file_masters
-from fo4_import.base.ledger import ID, Ledger, ledger_path
+from fo4_import.base.ledger import Ledger, ledger_path
+from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
 from fo4_import.base.master_overrides import read_built
 from fo4_import.pipeline import build_args, creation_kit, master_files, mod_dirs, replay_manifest
 from fo4_import.pipeline.build_inputs import inputs_path, listing, stamp
@@ -211,14 +213,9 @@ def read_ledger(path: str) -> Ledger:
 def _ledgers(log: dict, held: frozenset) -> 'str | None':
     """The first master ledger lookup that now answers differently."""
     ledgers = {int(k.split(':')[1]): read_ledger(v[0]) for k, v in log['paths'].items() if k.startswith('ledger:')}
+    asks = MasterLedgers(ledgers, *read_numbering(log.get('numbering', {})), held)
     for site, key, answer in log['ledgers']:
-        now = None
-        for index, ledger in sorted(ledgers.items()):
-            oid = ledger.sites.get((ID, site), {}).get(key)
-            if oid is not None and index << 24 | oid in held:
-                now = index << 24 | oid
-                break
-        if now != answer:
+        if asks.find(site, ast.literal_eval(key)) != answer:
             return f'master ledger {site} {key}'
     return None
 

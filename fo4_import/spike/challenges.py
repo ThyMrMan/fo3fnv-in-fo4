@@ -270,7 +270,7 @@ class Challenges:
         quest = counting_quest(writer)
         sources, tab_rows, tab_shown = (writer.derive_formid(SITE, key) for key in ('sources', 'rows', 'states'))
         mine = quest >> 24 == writer.own_index
-        own_quest = quest if mine else writer.derive_formid(SITE, 'plugin quest')
+        own_quest = quest if mine else writer.own_formid(SITE, 'plugin quest')
         kept = [k for k in self.kept if mine or self.builder.ids.is_own(int(k[0]['FormID'], 16))]
         columns = {k: [] for k in ('Rows', 'States', 'Names', *INT_COLUMNS, *FORM_COLUMNS)}
         filters = Filters(self.builder, self.export_dir)

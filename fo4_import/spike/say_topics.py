@@ -20,6 +20,7 @@ import functools
 import hashlib
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from fo4_import.base.file_stamps import Stamps
@@ -35,7 +36,7 @@ from fo4_import.spike import records as R
 from fo4_import.helpers_plugin import actor_value_form, form_id
 from fo4_import.spike.readiness import LINE, LINE_LEFT_OUT
 from fo4_import.spike.region_watch import REGION_KEY
-from fo4_import.spike.say_once import SayOnce
+from fo4_import.spike.say_once import SCRIPT as SAY_ONCE_SCRIPT, SayOnce
 from fo4_import.spike.skill_tags import Tags
 from fo4_import.spike.speech_checks import SPEECH, gate
 from record_convert.dialogue.speech_chance_falloutnv import failure_plan
@@ -83,6 +84,8 @@ LOOP_SCRIPT = 'F3NV_LoopIdle'
 SWITCH_SCRIPT, SWITCH_IDLE, SWITCH_BRIDGE = 'F3NV_SwitchIdle', 'Played', 'Bridge'
 #: The script on a line's last part whose speaker plays a counted Special Idle gesture (Idles.gestures): it ends there.
 GESTURE_SCRIPT = 'F3NV_GestureIdle'
+#: The helper scripts a line's own flags and idles put on it (SayTopics.converted).
+MANAGED = frozenset({SAY_ONCE_SCRIPT, LOOP_SCRIPT, SWITCH_SCRIPT, GESTURE_SCRIPT})
 #: Keys of a split line's part (conversation.part): its number and the line's count of parts.
 PART, PARTS = '_part', '_parts'
 #: Key of a shared info's copy naming the topic that borrows it (conversation.shared_lines).
@@ -260,6 +263,19 @@ def borrowed_lines(dials: dict, said: set, lines: dict) -> dict:
     return out
 
 
+@dataclass(frozen=True)
+class Said:
+    """What one FNV line is as an FO4 INFO, whatever scene it sits in: its response texts and idles, its own
+    `conditions` (CTDAs), those closing them (`tail`: unsaid, a speech challenge), its helper scripts and flags."""
+
+    lines: tuple
+    idles: tuple
+    conditions: bytes
+    tail: bytes
+    scripts: tuple
+    flags: int
+
+
 class SayTopics:
     """FO4 Custom topics for FNV quests' Conversation topics; `voiced` lists [(FO4 INFO, FNV INFO)], `silent`
     [(FO4 INFO, said by the player)] for the silent lines (voice.silent_jobs); `tags` the lines' KNAM tags,
@@ -285,6 +301,7 @@ class SayTopics:
             by_id[rec['FormID'].upper()] = line = with_quest(rec, quests.get(quest, []))
             self.infos.setdefault(quest, []).append(line)
             self.by_topic.setdefault(rec['ParentDIAL'].upper(), []).append(rec)
+        self.lines, self.places = by_id, None
         self.once.reserve(fid for fid, rec in by_id.items() if int(rec.get('DATA.Flags', 0) or 0) & SAY_ONCE)
         self.tags = Tags.of_export(export_dir)
         self.challenges = {rec['FormID'].upper(): found for rec, found in failure_plan(list(by_id.values()))}
@@ -378,9 +395,10 @@ class SayTopics:
         own = [rec for rec in lines if rec['ParentDIAL'] == dial]
         return own + [rec for rec in lines if dial in self.replies.get(rec['ParentDIAL'].upper(), ())]
 
-    def _vmad(self, rec: dict, first: bool, last: bool, marked: list) -> bytes:
+    def vmad(self, rec: dict, marked: list) -> bytes:
         """FNV line `rec`'s VMAD: the `marked` helper scripts (its Say Once marker), then its
         converted fragments (Begin on its first part, End on its last); b'' with neither."""
+        first, last = _ends(rec)
         scripts, name = self.builder.scripts, line_script(self.builder.scripts, rec)
         scripts.used += [s[0] for s in marked if s[0] not in scripts.used]
         if name and (first or last):
@@ -425,30 +443,47 @@ class SayTopics:
         `target` (else keyword `linked`'s linked reference); `speaker` its NPC; `place` names this copy;
         `prompt` its menu prompt. A split line's later parts have no conditions or Say Once.
         """
-        first, last = rec.get(PART, 1) == 1, rec.get(PART, 1) == rec.get(PARTS, 1)
-        conditions = conditions_of(rec, form_map, self.script_vars, target=target, linked=linked) if first else b''
-        quest = rec.get('QSTI.Quest', '')
-        if conditions is None:
+        said = self.converted(rec, form_map, bool(owner), target=target, linked=linked)
+        if said is None:
             return self.left_out(rec, form_map)
-        conditions = lead + conditions
-        self.builder.readiness.add(LINE, quest, rec['FormID'].upper())
+        self.builder.readiness.add(LINE, rec.get('QSTI.Quest', ''), rec['FormID'].upper())
         line = f'INFO {rec["FormID"]} {rec.get(PART, 1)}' + (f' via {rec[SHARED]}' if rec.get(SHARED) else '')
         fid = self.builder.new_id(line, key=f'{line} at {place}' if place else None)
-        once = first and int(rec.get('DATA.Flags', 0)) & SAY_ONCE
-        marked = [self.once.script(rec['FormID'])] if once and owner else []
-        held, idles = self._idles(rec, first, last)
-        vmad = self._vmad(rec, first, last, marked + held + list(helpers) * first)
-        lines = [rec[f'Response[{i}].ResponseText'] for i in range(int(rec.get('ResponseCount', 0) or 0))]
-        flags |= R.INFO_SAY_ONCE if once else 0
-        flags |= R.INFO_END_SCENE if opens_barter(rec, first, last) else 0
-        extra += self.once.unsaid([rec['FormID']]) if marked else b''
-        extra += gate(rec, form_map.get(('av', SPEECH)), self.builder.scripts, self.once) if first else b''
+        vmad = self.vmad(rec, [*said.scripts, *(helpers if rec.get(PART, 1) == 1 else ())])
         self.voiced.append((fid, rec))
         self.builder.counts['INFO'] += 1
-        return R.pack_info(fid, flags, tuple(lines) or (R.SILENT_LINE,), conditions + extra, scene=scene[0], phase=scene[1],
-                           phase_index=scene[2] if len(scene) > 2 else 0, stages=(R.NO_STAGE, R.NO_STAGE),
-                           notes=f'FNV {rec["FormID"]}', vmad=vmad, idles=idles,
+        return R.pack_info(fid, flags | said.flags, said.lines, lead + said.conditions + extra + said.tail, scene=scene[0],
+                           phase=scene[1], phase_index=scene[2] if len(scene) > 2 else 0,
+                           stages=(R.NO_STAGE, R.NO_STAGE), notes=f'FNV {rec["FormID"]}', vmad=vmad, idles=said.idles,
                            speaker=speaker, prompt=prompt, forced_alias=forced)
+
+    def converted(self, rec: dict, form_map: dict, marked: bool, **where) -> 'Said | None':
+        """FNV line `rec` as Said, its Target tests run as `where` says (conditions_of's target and linked); `marked`:
+        a Say Once line sets and tests its marker. None when a condition cannot convert."""
+        first, last = _ends(rec)
+        conditions = conditions_of(rec, form_map, self.script_vars, **where) if first else b''
+        if conditions is None:
+            return None
+        once = first and int(rec.get('DATA.Flags', 0)) & SAY_ONCE
+        scripts = [self.once.script(rec['FormID'])] if once and marked else []
+        tail = self.once.unsaid([rec['FormID']]) if scripts else b''
+        tail += gate(rec, form_map.get(('av', SPEECH)), self.builder.scripts, self.once) if first else b''
+        held, idles = self._idles(rec, first, last)
+        lines = [rec[f'Response[{i}].ResponseText'] for i in range(int(rec.get('ResponseCount', 0) or 0))]
+        flags = (R.INFO_SAY_ONCE if once else 0) | (R.INFO_END_SCENE if opens_barter(rec, first, last) else 0)
+        return Said(tuple(lines) or (R.SILENT_LINE,), idles, conditions, tail, tuple(scripts + held), flags)
+
+    def position(self, rec: dict) -> int:
+        """Where FNV line `rec` stands among every plugin's lines, the oldest plugin's first (oldest_first)."""
+        if self.places is None:
+            every = oldest_first(self.export_dir, 'INFO', list(export_records(self.export_dir, 'INFO')))
+            self.places = {r['FormID'].upper(): i for i, r in enumerate(every)}
+        return self.places[rec['FormID'].upper()]
+
+
+def _ends(rec: dict) -> tuple:
+    """Whether FNV line `rec`, or this part of it, is its (first, last)."""
+    return rec.get(PART, 1) == 1, rec.get(PART, 1) == rec.get(PARTS, 1)
 
 
 def line_script(scripts, rec: dict) -> 'str | None':

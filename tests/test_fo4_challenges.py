@@ -34,7 +34,8 @@ def _chal(kind: int, value1: int = 0, value2: int = 0, value3: int = 0, **extra)
 
 def _builder(written: list) -> SimpleNamespace:
     """A builder stand-in keeping (signature, record) in `written`; FormIDs from the key's length."""
-    writer = SimpleNamespace(derive_formid=lambda site, key: 0x01000000 + len(str(key)),
+    formid = lambda site, key: 0x01000000 + len(str(key))
+    writer = SimpleNamespace(derive_formid=formid, own_formid=formid,
                              add_record=lambda sig, rec: written.append((sig, rec)), own_index=1)
     kills = SimpleNamespace(write=lambda made: None)
     return SimpleNamespace(writer=writer, counts=collections.Counter(), fnv_id=lambda f: 0x02000000 | int(f, 16),

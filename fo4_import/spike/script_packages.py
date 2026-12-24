@@ -50,7 +50,7 @@ def hub_id(builder) -> int:
 def quest_id(builder) -> int:
     """The build's own script-package quest FormID: the hub, or a DLC's own."""
     hub = hub_id(builder)
-    return hub if hub >> 24 == builder.writer.own_index else builder.writer.derive_formid(SITE, PLUGIN_KEY)
+    return hub if hub >> 24 == builder.writer.own_index else builder.writer.own_formid(SITE, PLUGIN_KEY)
 
 
 def held_actors(builder) -> list:

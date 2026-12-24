@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from fo4_import.base.master_ledgers import MasterLedgers
 from fo4_import.base.ledger import Ledger, LedgerWriter
 from fo4_import.spike import combat_styles as CS
 from fo4_import.spike import creature_styles as CR
@@ -217,7 +218,7 @@ def test_the_ledger_moves_a_handed_over_style_id_to_its_pair():
     ledger.put('id', CS.SITE, CS.style_key(0xA1), 0x123456)
     writer = LedgerWriter.__new__(LedgerWriter)
     writer.ledger, writer._derived, writer.own_index = ledger, {}, 3
-    writer.masters_ledgers, writer.masters_hold, writer.light = {}, None, False
+    writer.master_ledgers, writer.light = MasterLedgers(), False
     pair = CS.style_key(0xA1, 'csDeathclaw')
     assert writer.derive_formid(CS.SITE, pair, legacy=CS.style_key(0xA1)) == 0x03123456
     assert ledger.get('id', CS.SITE, CS.style_key(0xA1)) is None and ledger.get('id', CS.SITE, pair) == 0x123456

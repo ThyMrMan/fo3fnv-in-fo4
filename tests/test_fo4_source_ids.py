@@ -10,6 +10,7 @@ import pytest
 from fo4_import.base.ledger import ID, Ledger, LedgerWriter, ledger_path
 from fo4_import.base import master_overrides as MO
 from fo4_import.base.master_overrides import added_perk_entries, drop_unchanged, master_records
+from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
 from fo4_import.base.source_ids import SourceIds, built_plugins, dependent_masters, master_ledgers
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record, pack_quest, pack_topic
 from fo4_import.spike import list_adds
@@ -43,7 +44,7 @@ def test_a_generated_record_the_master_holds_is_the_masters_and_not_written_agai
     keyword = game.derive_formid(SITE, KEY)
     game.ledger.save()
     dlc = LedgerWriter(masters=['Fallout4.esm', 'FalloutNV.esm'], is_esm=True)
-    dlc.use_master_ledgers(master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,)))
+    dlc.use_master_ledgers(MasterLedgers(master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,))))
     shared = dlc.derive_formid(SITE, KEY)
     assert shared == 0x01 << 24 | keyword & 0xFFFFFF
     dlc.add_record('KYWD', pack_fo4_record('KYWD', shared, 0, b''))
@@ -64,7 +65,7 @@ def test_a_master_ledger_id_its_master_no_longer_holds_is_the_dlcs_own(tmp_path)
     ledgers = master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,))
     for hold, expect_stale in ((frozenset({0x01 << 24 | held & 0xFFFFFF}), None), (None, 0x01 << 24 | stale & 0xFFFFFF)):
         dlc = LedgerWriter(masters=['Fallout4.esm', 'FalloutNV.esm'], is_esm=True)
-        dlc.use_master_ledgers(ledgers, hold)
+        dlc.use_master_ledgers(MasterLedgers(ledgers, hold=hold))
         assert dlc.derive_formid(SITE, KEY) == 0x01 << 24 | held & 0xFFFFFF
         copy = dlc.derive_formid(SITE, 'FNV_GoneFromTheGame')
         assert copy == expect_stale if expect_stale else copy >> 24 == dlc.own_index
@@ -82,10 +83,57 @@ def test_a_key_the_dlc_kept_before_its_master_held_it_becomes_the_masters(tmp_pa
     own.put(ID, SITE, 'FNV_DeadMoneyOnly', 0x000901)
     dlc = LedgerWriter(masters=['Fallout4.esm', 'FalloutNV.esm'], is_esm=True)
     dlc.use_ledger(own)
-    dlc.use_master_ledgers(master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,)))
+    dlc.use_master_ledgers(MasterLedgers(master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,))))
     assert dlc.derive_formid(SITE, KEY) == 0x01 << 24 | keyword & 0xFFFFFF
     assert dlc.derive_formid(SITE, 'FNV_DeadMoneyOnly') == dlc.own_index << 24 | 0x000901
     assert own.get(ID, SITE, KEY) is None and own.get(ID, SITE, 'FNV_DeadMoneyOnly') == 0x000901
+
+
+def test_a_mod_asks_each_master_in_that_masters_numbering(tmp_path):
+    """Honest Hearts' own 01000800 is 02000800 to a mod listing Dead Money first, whatever the key's form; Dead
+    Money's 01000800 is another record, and neither DLC is asked for a key naming the other, or the mod itself."""
+    masters = ['Fallout4.esm', 'FalloutNV.esm', 'DeadMoney.esm', 'HonestHearts.esm']
+    kept = {'DeadMoney.esm': [('01000800 gun', 0x901)],
+            'HonestHearts.esm': [('01000800 gun', 0x911), ((0x01000801, 2), 0x912), ('DIAL 00000123', 0x913)]}
+    for name, keys in kept.items():
+        ledger = Ledger(ledger_path(tmp_path / name))
+        for key, oid in keys:
+            ledger.put(ID, SITE, key, oid)
+        ledger.save()
+    maps = {1: (0,), 2: (0, 1), 3: (0, 2)}
+    asks = MasterLedgers(master_ledgers(masters, (tmp_path,)), maps, own=3)
+    assert [asks.find(SITE, key) for key in ('01000800 gun', '02000800 gun', (0x02000801, 2), 'DIAL 00000123')] == [
+        0x02000901, 0x03000911, 0x03000912, 0x03000913]
+    assert asks.find(SITE, (0x01000801, 2)) is None and asks.find(SITE, '03000800 gun') is None
+    assert asks.given(3, '01000800 gun') == '02000800 gun'
+    assert MasterLedgers(asks.ledgers, *read_numbering(asks.numbering())).find(SITE, '02000800 gun') == 0x03000911
+
+
+def test_a_plugins_own_record_is_never_a_masters_under_the_same_key(tmp_path):
+    """Every plugin has its own list-adds quest: the DLC's key is no answer to the mod's, and the id is kept."""
+    dlc = LedgerWriter(masters=['Fallout4.esm'], is_esm=True)
+    dlc.use_ledger(Ledger(ledger_path(tmp_path / 'DeadMoney.esm')))
+    theirs = dlc.own_formid(SITE, 'quest')
+    dlc.ledger.save()
+    mod = LedgerWriter(masters=['Fallout4.esm', 'DeadMoney.esm'], is_esm=True)
+    mod.use_master_ledgers(MasterLedgers(master_ledgers(['Fallout4.esm', 'DeadMoney.esm'], (tmp_path,))))
+    own = mod.own_formid(SITE, 'quest')
+    assert own >> 24 == mod.own_index and mod.own_formid(SITE, 'quest') == own
+    assert mod.from_master(SITE, 'quest') == 0x01 << 24 | theirs & 0xFFFFFF
+    assert dlc.derive_formid(SITE, 'quest') == theirs
+
+
+def test_a_masters_record_made_of_one_the_mod_holds_is_noted_as_its_edit(tmp_path):
+    """Only the keys `holds` names, and only a master's records."""
+    game = LedgerWriter(masters=['Fallout4.esm'], is_esm=True)
+    game.use_ledger(Ledger(ledger_path(tmp_path / 'FalloutNV.esm')))
+    held, other = game.derive_formid(SITE, '00001234 gun'), game.derive_formid(SITE, '00001235 gun')
+    game.ledger.save()
+    mod = LedgerWriter(masters=['Fallout4.esm', 'FalloutNV.esm'], is_esm=True)
+    mod.use_master_ledgers(MasterLedgers(master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,))))
+    mod.holds = lambda site, key: key != '00001235 gun'
+    found = [mod.derive_formid(SITE, key) for key in ('00001234 gun', '00001235 gun', '00001234 new')]
+    assert found[:2] == [0x01 << 24 | fid & 0xFFFFFF for fid in (held, other)] and mod.edited == {found[0]}
 
 
 def _world(refs: list) -> bytes:
@@ -203,7 +251,7 @@ def test_a_game_actor_the_dlc_overrides_is_held_at_the_id_the_games_ledger_gave_
     actor = game.derive_formid(MADE_SITE, ACHR_KEY.format('0003E492'))
     game.ledger.save()
     dlc = LedgerWriter(masters=FO4_MASTERS, is_esm=True)
-    dlc.use_master_ledgers(master_ledgers(FO4_MASTERS, (tmp_path,)))
+    dlc.use_master_ledgers(MasterLedgers(master_ledgers(FO4_MASTERS, (tmp_path,))))
     export = tmp_path / 'export'
     export.mkdir()
     (export / 'ACRE.txt').write_text('---RECORD_BEGIN---\nSignature=ACRE\nFormID=0003E492\nRecordFlags=1024\n'
@@ -257,8 +305,13 @@ def test_a_dlcs_say_once_lines_mark_a_quest_of_its_own():
 
         @staticmethod
         def derive_formid(site: str, key: str) -> int:
-            """FormID of `key`: 0x04000801 for a plugin key, else 0x03000800."""
-            return 0x04000801 if 'plugin' in key else 0x03000800
+            """FormID of `key`: a master's, 0x03000800."""
+            return 0x03000800
+
+        @staticmethod
+        def own_formid(site: str, key: str) -> int:
+            """FormID of the plugin's own `key`: 0x04000801."""
+            return 0x04000801
     once = SayOnce(Writer())
     assert once.quest == 0x04000801 and once.edid == 'FNV_TES4SayOnce_000801'
 
@@ -273,7 +326,7 @@ def test_a_dlcs_say_once_reuses_a_masters_marker_stage(tmp_path):
     game.ledger.save()
     dlc = LedgerWriter(masters=['Fallout4.esm', 'FalloutNV.esm'], is_esm=True)
     dlc.use_ledger(Ledger(ledger_path(tmp_path / 'DeadMoney.esm')))
-    dlc.use_master_ledgers(master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,)))
+    dlc.use_master_ledgers(MasterLedgers(master_ledgers(['Fallout4.esm', 'FalloutNV.esm'], (tmp_path,))))
     dlc_once = SayOnce(dlc)
     dlc_once.reserve(['00123456', '01000900'])
     master_quest = (1 << 24) | (game_once.quest & 0xFFFFFF)
@@ -294,7 +347,7 @@ def test_a_dlcs_form_list_additions_become_one_quest_adding_them_at_run_time():
     additions."""
     written = []
     builder = SimpleNamespace(export_dir=Path('HonestHearts.esm'), writer=SimpleNamespace(
-        derive_formid=lambda site, key: 0x04000900, add_record=lambda sig, rec: written.append((sig, rec))))
+        own_formid=lambda site, key: 0x04000900, add_record=lambda sig, rec: written.append((sig, rec))))
     assert list_adds.write(builder, {}) == 0 and not written
     assert list_adds.write(builder, {0x03000901: (b'FLST', 'A', [0x04000800, 0x04000801]),
                                      0x03000902: (b'FLST', 'B', [0x04000802])}) == 3
@@ -320,7 +373,7 @@ def test_a_game_perk_the_dlc_only_adds_entries_to_becomes_its_own_gated_perk(tmp
     assert adds == {perk: (b'PERK', 'FNV_Ninja', [((b'PRKE', b'\x02\x00\x00'), (b'DATA', b'\x02\x05\x03'), (b'PRKF', b''))])}
     written = []
     builder = SimpleNamespace(export_dir=Path('HonestHearts.esm'), writer=SimpleNamespace(
-        derive_formid=lambda site, key: 0x04000900 if key == 'quest' else 0x04000901,
+        own_formid=lambda site, key: 0x04000900 if key == 'quest' else 0x04000901,
         add_record=lambda sig, rec: written.append((sig, rec))))
     assert list_adds.write(builder, adds) == 1
     (_, own), (_, quest) = written

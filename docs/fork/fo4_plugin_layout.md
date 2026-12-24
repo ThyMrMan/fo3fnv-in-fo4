@@ -92,7 +92,9 @@ given. Added:
    master's and is referenced, not made again. So a DLC gun's
    `FNV_WeaponSkillGuns` keyword is the game plugin's. A ledger ships with
    its plugin (it is already written beside it) so a user's DLC or patch
-   build can read it.
+   build can read it. The key is put in that master's numbering first
+   ([master ledger keys](#master-ledger-keys)), and a record every plugin has
+   its own of does not ask ([own records](#plugin-own-records)).
 3. **Overrides keep the master's id.** A DLC record overriding a
    FalloutNV.esm record is written as an override of the game plugin's
    record (the master's FormID, the merged data).
@@ -294,6 +296,8 @@ built. The cell argument is the DLC's own interior.
   only game quests answer is not copied, since the copy would hold the game's
   line under its game id. Honest Hearts has 6 such barks (3 Flee →
   FleeResponse, 3 AvoidThreat → AvoidThreatResponse).
+- A master line the plugin edits changes the master's own INFOs instead
+  ([a mod's edits](#mod-edits)).
 - <a id="dlc-master-topics"></a>**A DLC script fills a game topic from the
   game build.** A DLC build names only the topics of its own lines, so a
   DLC script naming a game topic stayed empty: Broken Steel's `MQ11Script`
@@ -346,10 +350,9 @@ built. The cell argument is the DLC's own interior.
   - Census (2026-12-16, exports): the only overrides of a game or DLC station
     quest are Broken Steel's GNR and YUP's `NVDLC01RadioElijah` (27 changed
     lines) and `NVDLC03RadioBroadcast` (10), neither adding steps. YUP
-    numbers Old World Blues 03 where Old World Blues' own export has 01; the
-    ledger keys hold the source FormID, so (by the code, not built) YUP's
-    `NVDLC03RadioBroadcast` program gets its own new ids beside the DLC's
-    records instead of overriding them. Outside station programs, only YUP
+    numbers Old World Blues 03 where Old World Blues' own export has 01; its
+    `NVDLC03RadioBroadcast` program still takes the DLC's ids
+    ([master ledger keys](#master-ledger-keys)). Outside station programs, only YUP
     holds lines testing a master's station (9, in `vDialogueLily` and
     `VCampGolfHanlon`); they now convert as the game build's do.
 - <a id="dlc-quest-speakers"></a>**A DLC's override of a game quest with
@@ -450,6 +453,8 @@ built. The cell argument is the DLC's own interior.
   holds it. Otherwise the key hashes to the DLC's own copy, as `fnv_id` does.
   No shipped id moves: the master never held the record, and a masterless
   build passes no FormID set.
+- **A master's ledger numbers records its own way**
+  ([master ledger keys](#master-ledger-keys)).
 - <a id="dlc-shadowed-ids"></a>**A master's id wins over the plugin's own kept
   one** (2026-11-11, the save-break build). `LedgerWriter.derive_formid` took
   the plugin's own ledger entry for a key before a master's, so a key a
@@ -749,6 +754,100 @@ behind the source renumbers it.
   18,540 in 1,210, PACK PLDT 226 and PTDA 177, WEAP OBTS 319 in 75, OMOD
   DATA 91 in 57, REFR PDTO 25, PGRE NAME 25, NOTE SNAM 11, NPC_ OBTS 12 in
   6, REGN RDSA 1; none in PACK CNAM/PDTO, SCEN HTID or TERM SNAM.
+
+### <a id="mod-edits"></a>A mod's edits of its masters' records (2026-12-24, issues #258 and #261, not built)
+
+In FO3/FNV, and in FO4, two plugins holding one record do not mix: the last
+one loaded wins. A converted mod must do the same to what our game and DLC
+builds wrote. The trouble is that one source record becomes several of ours,
+under generated ids: a line is one INFO per place it is said, a person can be
+several `NPC_` records, a gun has its mods and keywords. Three
+faults made a mod's edits land beside those records instead of on them.
+
+- <a id="master-ledger-keys"></a>**A key is asked in each master's
+  numbering** (`base/master_ledgers.py`, #258). A ledger key holds source
+  FormIDs as the plugin that made it numbers them. Honest Hearts calls its
+  own records `01xxxxxx`; YUP, listing Dead Money first, `02xxxxxx` or
+  later. YUP asked with its own numbers, so a key naming a DLC record never
+  matched and YUP made a copy: 3,081 copies in the shipped YUP, 2,086 of
+  them identical to the DLC's record. `MasterLedgers` puts the key through
+  `export_index.master_maps` (the same map as [the
+  exports](#multi-master)) before each master is asked, and does not ask a
+  master about a plugin it does not list. That second half matters as much:
+  Dead Money's `01000800` and Honest Hearts' are different records, so an
+  unmapped match could also be the wrong DLC's. A DLC has one master, so its
+  map changes nothing. The ids a mod's old copies had are given up: saves
+  made with a mod on several DLCs lose what hangs on those copies.
+- <a id="plugin-own-records"></a>**A record every plugin has its own of**
+  (`LedgerWriter.own_formid`). The [run-time list adds](#dlc-lists) quest
+  and perks, the condition and Ammo Type rows, the challenges' quest, the
+  companion wheel's table and the Say Once quest are keyed the same in every
+  plugin (`quest`, `plugin rows`, `table`). A mod asked its masters first
+  and got Dead Money's, so it overrode the DLC's quest with its own and the
+  DLC's entries were gone. These no longer ask.
+- **What a mod's edit reaches** (`spike/held_keys.py`, #261).
+  [`drop_unchanged`](#dlc-dialogue) takes out a master record that changed
+  without the mod holding it, since our own code may have changed between
+  builds. It only knew the 1:1 records, so an edited person kept the game's
+  generated `NPC_`. `Holds` says a generated record is the mod's edit when
+  its ledger key names a record the mod holds, by FormID or EditorID;
+  `writer.edited` keeps those through the prune.
+
+**Lines** (`spike/line_edits.py`). A mod's build has no scenes for the game's
+menus, so an edited line can not simply be built again. Each master INFO
+saying the line (found by its ledger key, `INFO <line> <part> at <place>`) is
+taken as built, and only what the edit changes is replaced: the texts, the
+line's own conditions, the result script, the flags, the prompt, where the
+talk goes on. What the master's build added for the place (a scene's test, a
+Say Once marker, the links) stays. What changed is found by converting the
+line twice, as its masters last held it (`living`, with the quest conditions
+that master knew) and as the mod does.
+
+- **A line leading elsewhere** starts the scene of the new step: the
+  master's when a master plays that step (`spike/master_talk.py`), else one
+  the mod builds with the masters' lines in it.
+- **A deleted line** keeps its INFO with a first condition that never passes
+  (`GetRandomPercent < 0`), taken off again if a later mod restores the
+  line. Fallout 4's own DLC delete placed references, cells and navmeshes of
+  the game but never an INFO.
+- **A renamed topic or prompt** renames the master's options of it.
+- The mod's quest override holds only the edited INFOs, under the master's
+  quest and topic. An override keeps its place in the topic
+  ([order](research/fo4_dialogue_robustness.md#pairing)).
+
+<a id="master-condition-forms"></a>**Conditions naming what only a master
+built** (`spike/master_forms.py`). A build maps the forms it makes, so a line
+testing a voice type, an activator, a quest or a quest variable's mirror that
+the mod does not make read as never true and was left out: 961 of YUP's
+edited conditions. Every form a line's conditions name is now looked up in
+the built masters too. A DLC quest's variables have no mirror in the DLC's
+own build, so those still read as before.
+
+Measured by building only the dialogue in memory, nothing written
+(2026-12-24):
+
+| | Before | After |
+|---|---|---|
+| YUP: overrides of master INFOs | 80 | 7,162 |
+| YUP: own INFOs repeating a master's line | 470 | 232, each at a place no master made |
+| YUP: `NPC_` overrides kept | - | 393 |
+| YUPDate: INFO overrides | 0 | 29 |
+| YUPDate: `NPC_` overrides | 0 | 32 |
+
+Of YUP's edited lines, 6,646 INFOs changed, 432 options were reworded and
+2,314 INFOs came out the same (the edit is to another part of a split line,
+or a field with no place in FO4). 21 kept the master's conditions because
+the mod's do not convert.
+
+Not covered:
+
+- An edit to a record we write inside another one (an enchantment or effect
+  on a gun the mod does not hold) is still dropped.
+- A mod's new recording of a master's line is not shipped
+  ([voice files](#dlc-voice)).
+- A mod's change to a quest's dialogue conditions reaches only the lines the
+  mod holds.
+- A line the mod moves to another topic is edited where it was.
 
 ### <a id="changed-scripts"></a>A mod's changed scripts on the master's records (built 2026-11-12, not played)
 

@@ -416,13 +416,25 @@ def test_a_masters_line_that_ends_the_talk_takes_the_leave_off_a_mods_menu():
     quest = {'FormID': 'Q1', 'EditorID': 'One'}
     found = {}
     for outside in (masters, []):
-        say = SimpleNamespace(challenges={}, infos={'Q1': [choice('L1', 'D0', 'D1')]}, dials={}, outside=outside)
+        say = SimpleNamespace(challenges={}, infos={'Q1': [choice('L1', 'D0', 'D1')]}, dials={}, outside=outside,
+                              lines={}, quest_conditions={})
         shared = hub(say, [quest], {'One': 1}, set())
         shared.outside, shared.outside_topics = outside_lines(say, shared.lines)
         talk = Conversations(say, quest, 1, FORMS, shared)
         found[len(outside)] = [talk._leaves(('menu', (dial,))) for dial in ('D1', 'D2')], list(shared.lines)
     assert found == {2: ([False, True], ['L1']), 0: ([True, True], ['L1'])}
     assert shared.outside == {} and talk._members(('menu', ('D1',)), True) == []
+
+
+def test_a_masters_split_line_the_mod_leaves_alone_runs_on_in_the_masters_scene():
+    """The later part of a master's line, reached from a mod's menu, is the master's step: the mod adds no line to it."""
+    say = _say([_said('L1', 'D0', 'Hi.')], {'D0': {}, 'D1': {}})
+    talk, place = _quest(say), (0x01000900, 'Phase1', 1)
+    talk.hub.outside = {'M1': _said('M1', 'D1', '', ResponseCount='2')}
+    talk.hub.masters = SimpleNamespace(place=lambda key: place if key.startswith("('part'") else None, quest=lambda scene: 7)
+    step = ('part', 'M1', 2)
+    assert talk._members(step) == [] and len(talk._members(step, True)) == 1
+    assert talk.scene(step) == place and talk.scenes == []
 
 
 def test_a_topic_sharing_its_own_line_takes_no_second_copy():

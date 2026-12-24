@@ -147,15 +147,15 @@ def test_own_parts_take_a_chosen_parts_place_without_its_extras():
 
 
 def test_only_records_a_plugin_with_masters_makes_are_its_own(monkeypatch):
-    """A mod's new HAIR (its own load slot) is its own, its override of a master's is not; nothing is in a
-    masterless game plugin."""
-    held = [{'FormID': '01000ABC'}, {'FormID': '00000DEF'}]
-    monkeypatch.setattr(OH, 'own_records', lambda export_dir, sig: held if sig == 'HAIR' else [])
-    for masters, owned in (((), False), (('FalloutNV.esm',), True)):
-        monkeypatch.setattr(OH, 'export_masters', lambda export_dir, m=masters: m)
-        heads = OH.OwnHeads(None, 'export')
-        assert heads.owns('HAIR', '01000ABC') is owned and not heads.owns('HAIR', '00000DEF')
-        assert not heads.owns('EYES', '01000ABC')
+    """A mod's new HAIR (its own load slot) is its own, and so is the hair of a DLC it is built on; the game's is
+    not, and nothing is in a masterless game plugin."""
+    held = [{'FormID': '02000ABC'}, {'FormID': '01000ABC'}, {'FormID': '00000DEF'}]
+    monkeypatch.setattr(OH, 'export_records', lambda export_dir, sig: held if sig == 'HAIR' else [])
+    listed = {'mod': ('FalloutNV.esm', 'DeadMoney.esm'), 'DeadMoney.esm': ('FalloutNV.esm',)}
+    monkeypatch.setattr(OH, 'export_masters', lambda export_dir: listed.get(export_dir, ()))
+    mod, game = OH.OwnHeads(None, 'mod'), OH.OwnHeads(None, 'FalloutNV.esm')
+    assert [mod.owns('HAIR', r['FormID']) for r in held] == [True, True, False]
+    assert not any(game.owns('HAIR', r['FormID']) for r in held) and not mod.owns('EYES', '02000ABC')
 
 
 def test_an_own_race_face_keeps_only_its_brows_and_takes_the_face_textures_tone(monkeypatch):

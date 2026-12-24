@@ -186,6 +186,21 @@ def read_quest(data: bytes) -> tuple:
     return scripts, aliases
 
 
+def _read_info(data: bytes) -> tuple:
+    """([script entry], fragment block bytes) of an INFO VMAD; none for b''."""
+    entries, pos = _entries(data, 0) if data else ([], 0)
+    return entries, data[pos:]
+
+
+def info_with(kept: bytes, ours: bytes, managed: frozenset, ran: bool) -> bytes:
+    """INFO VMAD `kept` with the plain scripts of VMAD `ours` in place of its `managed` ones, and `ours`' fragments in
+    place of its own when `ran`; b'' when nothing is left."""
+    (mine, block), (theirs, old) = _read_info(ours), _read_info(kept)
+    names = managed | {entry[0] for entry in mine}
+    entries, block = [entry for entry in theirs if entry[0] not in names] + mine, block if ran else old
+    return object_scripts(entries) + block if entries or block else b''
+
+
 def read_entry(data: bytes, pos: int) -> tuple:
     """((script, {property: FormID}, {property: (kind, value)}), position after) of one script entry."""
     name, pos = read_wstring(data, pos)

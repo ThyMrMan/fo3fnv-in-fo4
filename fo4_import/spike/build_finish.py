@@ -106,8 +106,8 @@ def _write_plugin(builder, out: Path, data_dir: Path) -> None:
     written record, then write the animation data the written races need (_anim_text)."""
     builder.writer.next_object_id = builder.top
     if builder.built:
-        adds = {}
-        builder.counts.update(drop_unchanged(builder.writer, builder.built, builder.held, adds))
+        adds, edited = {}, builder.writer.edited | builder.line_edits.apply()
+        builder.counts.update(drop_unchanged(builder.writer, builder.built, builder.held | edited, adds))
         script_overrides.apply(builder, data_dir / 'Scripts')
         builder.counts['master form list entries added at run time'] = list_adds.write(builder, adds)
     builder.counts[f'plugin written {finish_flag(builder.writer)}'] = 1

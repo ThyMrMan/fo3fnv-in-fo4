@@ -145,6 +145,12 @@ def master_map(export_dir: str, folder: str) -> tuple:
     return byte_map(master_names(export_dir), plugin_name(folder), master_names(folder))
 
 
+def master_maps(export_dir, fo4_masters: list) -> dict:
+    """{index in `fo4_masters`: master_map} of `export_dir`'s source masters."""
+    folder, lower = str(export_dir), [m.lower() for m in fo4_masters]
+    return {lower.index(plugin_name(m).lower()): master_map(folder, m) for m in export_masters(folder)}
+
+
 def source_game(export_dir) -> str:
     """'fo3' for an export on Fallout3.esm, else 'fnv'."""
     return 'fo3' if root_export(export_dir).name.lower() == 'fallout3.esm' else 'fnv'
