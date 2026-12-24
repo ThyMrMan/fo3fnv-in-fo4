@@ -142,6 +142,41 @@ run time. A script with more blocks than its Function block keeps the
 older instance `TES4Call`, which callers on Fallout 4 cannot reach
 statically; the surveyed mods have none.
 
+Dialogue results, quest stages, packages, patrol points, terminals and perks
+call user functions too. Their scripts are assembled from several conversions,
+so `udf_fallout4.calls_in` reads the calls back from the finished text, and
+the forms are declared under the `ScriptName` line. Before this only scripts
+(SCPT) got the forms: a result script calling a function that names a form
+failed to compile with "Not enough arguments provided" (YUPDate's sink perk,
+The Frontier's companion and achievement calls).
+
+### <a id="function-result"></a>What a function returns
+
+`let rForm := Call Fn` types `rForm` by what `Fn` returns. A function's type is
+that of the first value its `SetFunctionValue` sets, known only once its script
+converts, so `udf_fallout4.result_type` converts it on the first question and
+keeps the answer for the run. Without it a base record's `Form` was assigned to
+an ObjectReference (JSawyer's `NVJSawyerFnSafeBuildRef`, called for every item
+it patches). A variable typed Form is cast where a command needs a form list or
+a spell.
+
+### <a id="delayed-in-fragments"></a>Delayed calls in a result script
+
+`CallAfterSeconds`, `CallAfterFrames` and `CallWhen` in a dialogue result,
+package or stage put their function on the fragment's own script, as on any
+other. A fragment is one function, so the lambda does not see its variables:
+the reference it runs on (`akSpeakerRef`) and any variable both sides name are
+passed as arguments. Lambdas are numbered across all of a script's fragments.
+Event handlers set from a result script stay a note.
+
+## <a id="format-strings"></a>Format strings
+
+`sv_Find`, `sv_Count`, `sv_Replace`, `sv_Insert`, `sv_Compare` and `sv_Set`
+open with a format string, its values, then the string variable
+(`kParams_sv_Replace` and its neighbors in xNVSE's `Commands_String.h`):
+`sv_Replace "%.0f|%.0f", iOld, iNew, sStr` has two values before `sStr`. The
+literal's specifiers say how many; at least one argument is left for the string.
+
 ## <a id="not-converted"></a>Not converted
 
 Left as `;NE:` notes: `Label`/`Goto`, the new C-like syntax, and JIP/MCM/UI

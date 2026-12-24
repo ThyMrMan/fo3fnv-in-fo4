@@ -334,7 +334,7 @@ def _array_call(conv, node: N.Call, extends: str, want: str) -> str:
     if low == 'ar_list':
         return _list_expr(conv, node.args, extends)
     if low in ('getlistforms', 'listtoarray'):
-        flst = text(conv, node.args[0], extends, 'FormList') if node.args else 'None'
+        flst = as_form_list(conv, node.args[0], text(conv, node.args[0], extends, 'FormList')) if node.args else 'None'
         return f'TES4Polyfill.ListToArray({flst})'
     if low == 'getkeywordforms':
         kw = text(conv, node.args[0], extends, 'String') if node.args else '""'
@@ -369,6 +369,11 @@ def text(conv, node, extends: str, want: str = '') -> str:
     return E.emit(conv, lower(conv, node, extends, want), extends)
 
 
+def as_form_list(conv, node, papyrus: str) -> str:
+    """`papyrus`, converted from `node`, as a FormList: a Form one is cast."""
+    return f'({papyrus} as FormList)' if type_of_expr(node, conv.type_of) == 'Form' else papyrus
+
+
 def value_text(conv, node, extends: str) -> str:
     """Papyrus for a value stored as a Var: an array goes through VarArrayToVar."""
     if is_array(conv, node):
@@ -384,6 +389,14 @@ def array_text(conv, node, extends: str) -> str:
         return text(conv, node, extends, ARRAY_TYPE)
     conv._line_comments.append(f';NE: {E.emit_source(node)} - not an xNVSE array this converter makes')
     return 'None'
+
+
+def format_values(args, after: int) -> int:
+    """How many of `args` a format string at args[0] takes as its values, `after` more arguments being needed."""
+    if not (args and isinstance(args[0], N.Literal) and args[0].is_string):
+        return 0
+    wanted = sum(m.group(0) != '%%' for m in _FORMAT_SPEC.finditer(args[0].text))
+    return max(0, min(wanted, len(args) - 1 - after))
 
 
 def format_text(conv, args, extends: str) -> str:

@@ -102,4 +102,4 @@ def terminal_psc(menus: list, xref) -> str:
         out += _page_function(n, page, by_fid[page.term], numbers, bodies, first_page)
     for k, body in sorted(bodies.items()):
         out += [f'Function TES4Item{k}()'] + body + ['EndFunction', '']
-    return '\n'.join(out + conv.get_cell_family_helpers())
+    return '\n'.join(out + conv.get_fragment_helpers())

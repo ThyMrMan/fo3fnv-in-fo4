@@ -107,16 +107,25 @@ A TES4 `ref` holds references, base records and the number 0 alike. Papyrus will
 base record (`let rCrosshairsLast := JailShoes`, an Armor) in an ObjectReference, so a `ref`
 that also holds one is declared Form, the one type that takes both. Only a value an
 ObjectReference cannot hold widens it: an ObjectReference, an Actor or a converted script's
-type stays as is (`symbols._fits_reference`).
+type stays as is (`symbols.fits_reference`).
 
 `_mixed_record_type`, the case of a `ref` also cleared with 0, widened on any record type
 it was given, and read `player` as its NPC_ record, an ActorBase. The player is emitted
 `Game.GetPlayer()`, an Actor, as the record-kinds pass already knew. Fallout 3's
 `MQ01Script` sets `targetRef` to 0, the player and four actors' references, so it became
 Form, and passing it as the target of `SayWhenFree` (an ObjectReference) failed to compile.
-Both passes now share `_assigned_type` (the player is an Actor) and `_fits_reference`, so
+Both passes now share `_assigned_type` (the player is an Actor) and `fits_reference`, so
 `MQ01Script` and the ten scripts that name it compile (Sarah Lyons' squad, `QF_MQ01` and
 its lines).
+
+### <a id="ref-from-call"></a>A `ref` set from a call
+
+A call that returns a narrow type (`GetEquippedObject`), or a user function whose
+[result](nvse_script_language.md#function-result) no reference holds, names the type the
+variable is declared as. A bare record name does not: the variable is usually given real
+references elsewhere, so it widens to Form. The kind of node decides, not the type it
+produces: `Armor` is both a narrow return type and the type of an ARMO property, and
+declaring the variable `Armor` for the property broke every other assignment to it.
 
 ## <a id="package-events"></a>Package blocks run from the package's fragments (2026-11-16, not yet played)
 

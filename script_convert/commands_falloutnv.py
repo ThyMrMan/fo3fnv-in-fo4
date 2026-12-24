@@ -20,7 +20,7 @@ from script_convert.constants import (FALLOUT4_POSE_PREFIX, FALLOUT4_USE_WEAPON_
                                       safe_property_name, typed_already)
 from script_convert.anim_action_falloutnv import anim_action
 from script_convert.anim_playing_falloutnv import anim_playing
-from script_convert.extender_fallout4 import EXTENDER_HANDLERS
+from script_convert.extender_fallout4 import EXTENDER_HANDLERS, list_arg
 from script_convert.lambdas_fallout4 import (ar_foreach, call_after, call_when, remove_event_handler,
                                              set_event_handler, set_on_crippled_limb, set_on_fast_travel, set_on_hit,
                                              set_on_menu_event, set_on_note_added, set_on_quest_complete,
@@ -578,18 +578,6 @@ def enter_trigger(ctx, call):
     return f'({ref} as {papyrus_script_name(edid)}).OnTriggerEnter({actor})'
 
 
-def _form_list_arg(ctx, call, n: int) -> str:
-    """Argument `n` as a FormList: a property named by its EditorID (declared), a local as converted, None absent."""
-    src = call.source(n, '').strip()
-    if not src:
-        return 'None'
-    if ctx.sc.var_types.get(src.lower()):
-        return call.arg(n)
-    prop = safe_property_name(src)
-    ctx.sc.property_refs.setdefault(prop, 'FormList')
-    return prop
-
-
 def remove_all_typed_items(ctx, call):
     """FO3/FNV `[from.]RemoveAllTypedItems <to> [keepOwner] [silent] [type] [except]` on Fallout 4.
 
@@ -613,7 +601,7 @@ def remove_all_typed_items(ctx, call):
         ctx.sc.property_refs.setdefault(src, 'ObjectReference')
     source = ctx._resolve_objref_ref(call.ref, call.extends)
     return (f'TES4Polyfill.RemoveAllTypedItems({source}, {target}, {_flag(call, 1, "0")}, {_flag(call, 2, "0")}, '
-            f'{int(code)}, {types}, {_form_list_arg(ctx, call, 4)})')
+            f'{int(code)}, {types}, {list_arg(ctx, call, 4)})')
 
 
 #: FNV AddItem with a form list on Fallout 4: every form in the list (FO4's AddItem rejects lists).

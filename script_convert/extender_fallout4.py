@@ -9,8 +9,9 @@ See: docs/fork/nvse_script_language.md
 import re
 
 from script_convert.constants import papyrus_quoted, safe_property_name
-from script_convert.nvse_falloutnv import format_text
+from script_convert.nvse_falloutnv import as_form_list, format_text, format_values
 from script_convert.record_names import active_plugins
+from script_convert.symbols import fits_reference
 from script_convert.target import SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, is_fallout4
 
 #: A literal hex FormID string accepted by JIP GetFormFromMod ("0055BB", "0x0055BB", "010055BB").
@@ -120,13 +121,13 @@ def _bool_arg(call, index: int, default: str = 'false') -> str:
     return f'({call.arg(index)} != 0)'
 
 
-def _list_arg(ctx, call, index: int) -> str:
-    """Argument `index` as a FormList: local variable as emitted, else a declared FormList property."""
+def list_arg(ctx, call, index: int) -> str:
+    """Argument `index` as a FormList: a variable (cast when typed Form), a declared FormList property, or None."""
     src = call.source(index, '').strip()
     if not src:
         return 'None'
     if ctx.sc.var_types.get(src.lower()):
-        return call.arg(index)
+        return as_form_list(ctx, call.args[index], call.arg(index))
     prop = safe_property_name(src)
     ctx.sc.property_refs.setdefault(prop, 'FormList')
     return prop
@@ -142,11 +143,14 @@ def _subject_form(ctx, call, form_index: int) -> str:
 
 
 def _form_target(ctx, call, form_index: int) -> str:
-    """Target Form for F4SE Form natives (GetName/SetName/GetWeight/SetWeight): explicit arg or receiver's base."""
+    """Target Form for a base record's natives: the explicit argument, a receiver typed as a base record, else the
+    receiver's base."""
     if len(call) > form_index:
         return call.arg(form_index)
     if call.ref:
-        return f'{ctx._convert_ref(call.ref, call.extends, as_receiver=True)}.GetBaseObject()'
+        ref = ctx._convert_ref(call.ref, call.extends, as_receiver=True)
+        kind = ctx.type_of(ref)
+        return ref if kind and not fits_reference(kind) else f'{ref}.GetBaseObject()'
     return f'{ctx._self_reference(call.extends)}.GetBaseObject()'
 
 
@@ -201,7 +205,7 @@ def is_ref_in_list(ctx, call):
     """xNVSE `[ref.]IsRefInList <list> [form]` on Fallout 4: TES4Polyfill.IsRefInList (0-based index, or -1)."""
     if not is_fallout4() or not len(call):
         return None
-    flst = _list_arg(ctx, call, 0)
+    flst = list_arg(ctx, call, 0)
     if len(call) > 1:
         target = call.arg(1)
     elif call.ref:
@@ -282,27 +286,36 @@ def form_name_or_weight(ctx, call):
     return f'{_form_target(ctx, call, 1)}.SetWeight({ctx._cast(call.arg(0), "Float")})'
 
 
+def _format_lead(ctx, call) -> tuple:
+    """(text, position of the string) of an `sv_` command that opens with a format string and its values.
+    See: docs/fork/nvse_script_language.md#format-strings
+    """
+    values = format_values(call.args, 1)
+    lead = format_text(ctx, call.args[:values + 1], call.extends) if values else call.arg(0)
+    return lead, values + 1
+
+
 def sv_call(ctx, call):
-    """xNVSE `sv_Find`, `sv_Count`, `sv_Replace`, `sv_Insert`, `sv_SubString`, `sv_Compare` on Fallout 4."""
+    """xNVSE `sv_Find`, `sv_Count`, `sv_Replace`, `sv_Insert`, `sv_SubString`, `sv_Compare`, `sv_Set` on Fallout 4."""
     if not is_fallout4() or len(call) < 2:
         return None
     low = call.name
-    if low in ('sv_find', 'sv_count'):
-        fn = 'StrFind' if low == 'sv_find' else 'StrCount'
-        start = ctx._cast(call.arg(2), 'Int') if len(call) > 2 else '0'
-        length = ctx._cast(call.arg(3), 'Int') if len(call) > 3 else '-1'
-        return f'F3NV_Extender.{fn}({call.arg(1)}, {call.arg(0)}, {start}, {length}, {_bool_arg(call, 4)})'
-    if low == 'sv_replace':
-        start = ctx._cast(call.arg(2), 'Int') if len(call) > 2 else '0'
-        length = ctx._cast(call.arg(3), 'Int') if len(call) > 3 else '-1'
-        return f'{call.arg(1)} = F3NV_Extender.StrReplace({call.arg(1)}, {call.arg(0)}, {start}, {length}, {_bool_arg(call, 4)})'
-    if low == 'sv_insert':
-        pos = ctx._cast(call.arg(2), 'Int') if len(call) > 2 else '0'
-        return f'{call.arg(1)} = F3NV_Extender.StrInsert({call.arg(1)}, {call.arg(0)}, {pos})'
     if low == 'sv_substring':
         length = ctx._cast(call.arg(2), 'Int') if len(call) > 2 else '-1'
         return f'F3NV_Extender.StrSub({call.arg(0)}, {ctx._cast(call.arg(1), "Int")}, {length})'
-    return f'F3NV_Extender.StrCompare({call.arg(1)}, {call.arg(0)}, {_bool_arg(call, 2)})'
+    lead, at = _format_lead(ctx, call)
+    string = call.arg(at)
+    if low == 'sv_set':
+        return f'{string} = {lead}'
+    if low == 'sv_compare':
+        return f'F3NV_Extender.StrCompare({string}, {lead}, {_bool_arg(call, at + 1)})'
+    start = ctx._cast(call.arg(at + 1), 'Int') if len(call) > at + 1 else '0'
+    if low == 'sv_insert':
+        return f'{string} = F3NV_Extender.StrInsert({string}, {lead}, {start})'
+    length = ctx._cast(call.arg(at + 2), 'Int') if len(call) > at + 2 else '-1'
+    fn = {'sv_find': 'StrFind', 'sv_count': 'StrCount', 'sv_replace': 'StrReplace'}[low]
+    found = f'F3NV_Extender.{fn}({string}, {lead}, {start}, {length}, {_bool_arg(call, at + 3)})'
+    return f'{string} = {found}' if low == 'sv_replace' else found
 
 
 def jip_keyword(ctx, call):
@@ -426,7 +439,7 @@ def form_flag_call(ctx, call):
 
 
 def sv_ext_call(ctx, call):
-    """xNVSE `sv_Erase`, `sv_GetChar`, `sv_Trim`, `sv_Regex*`, `ToNumber`, `sv_ToNumeric`, `sv_Set` on FO4."""
+    """xNVSE `sv_Erase`, `sv_GetChar`, `sv_Trim`, `sv_Regex*`, `ToNumber`, `sv_ToNumeric` on FO4."""
     if not is_fallout4() or not len(call):
         return None
     low = call.name
@@ -440,8 +453,6 @@ def sv_ext_call(ctx, call):
         return f'F3NV_Extender.StrTrim({call.arg(0)})'
     if low in ('tonumber', 'sv_tonumeric'):
         return f'F3NV_Extender.ToNumber({call.arg(0)}, {_bool_arg(call, 1)})'
-    if low == 'sv_set':
-        return f'{call.arg(1)} = {call.arg(0)}' if len(call) >= 2 else None
     if len(call) < 2:
         return None
     if low == 'sv_regexmatch':
@@ -562,8 +573,8 @@ EXTENDER_HANDLERS = {
     **dict.fromkeys(_ARMOR_INT_OPS, armor_trait_call),
     **dict.fromkeys(_FORM_FLAG_OPS, form_flag_call),
     **dict.fromkeys(('sv_erase', 'sv_getchar', 'sv_trim', 'sv_regexmatch', 'sv_regexsearch',
-                     'sv_regexreplace', 'tonumber', 'sv_tonumeric', 'sv_set'), sv_ext_call),
-    **dict.fromkeys(('sv_find', 'sv_count', 'sv_replace', 'sv_insert', 'sv_substring', 'sv_compare'), sv_call),
+                     'sv_regexreplace', 'tonumber', 'sv_tonumeric'), sv_ext_call),
+    **dict.fromkeys(('sv_find', 'sv_count', 'sv_replace', 'sv_insert', 'sv_substring', 'sv_compare', 'sv_set'), sv_call),
     **dict.fromkeys(_INI_FUNCS, ini_call),
     **dict.fromkeys(_INI_DEFAULT_FUNCS, ini_default_call),
     **dict.fromkeys(_AUXVAR_SPECS, aux_var_call),

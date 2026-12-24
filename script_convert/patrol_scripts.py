@@ -49,4 +49,4 @@ def patrol_psc(rec: dict, xref) -> str:
              '  TES4Polyfill.LineBegan(akSpeakerRef, 0.0)', 'EndFunction', '']
     end = ['Function Fragment_0(ObjectReference akSpeakerRef)',
            '  TES4Polyfill.LineEnded(akSpeakerRef, 0.0)'] + body + ['EndFunction', '']
-    return '\n'.join(head + props + [''] + begin + end + conv.get_cell_family_helpers())
+    return '\n'.join(head + props + [''] + begin + end + conv.get_fragment_helpers())

@@ -76,7 +76,7 @@ def package_psc(rec: dict, xref, hooks=None) -> str:
     head = [f'ScriptName {package_fragment_name(rec["FormID"])} extends Package Hidden', '']
     props = property_declarations(dict(conv.sc.property_refs), set())
     bodies = held_says(items(package(bodies, package_fragment_name(rec['FormID']))))
-    return '\n'.join(head + props + _end_arrays(rec, hooks) + [''] + bodies + conv.get_cell_family_helpers())
+    return '\n'.join(head + props + _end_arrays(rec, hooks) + [''] + bodies + conv.get_fragment_helpers())
 
 
 def _end_call(i: int) -> str:

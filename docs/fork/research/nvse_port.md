@@ -360,11 +360,116 @@ all, 643 of them `AuxiliaryVariableGetFloat`. So
 - `SetUIFloat`-style interface scripting is concentrated in a few mods
   (Vanilla UI Plus, JustAssortedMods, MCM). They stay out of scope.
 
+## <a id="converted-survey"></a>What converted mods still miss (2026-12-23)
+
+19 exported mods, their scripts converted with the code at `b53f86df` and
+compiled with Caprica against their masters. "Missing" counts the `;NE:`
+markers left by an extender command (`extender_functions.json`); "game"
+counts those left by the game's own commands. No mod was built or played
+for this. The compile column is after the fixes below; the marker counts are from
+before them.
+
+| Mod | Scripts | Missing: calls (commands) | Game | Compile failures |
+|---|---:|---:|---:|---:|
+| Someguy Series | 1 | 0 | 0 | 0 |
+| New Vegas Bounties I | 234 | 0 | 0 | 0 |
+| New Vegas Bounties II | 1,025 | 0 | 40 | 1 (the mod's own fault) |
+| New Vegas Bounties III | 1,157 | 0 | 7 | 0 |
+| Autumn Leaves | 468 | 0 | 8 | 0 |
+| Russell | 820 | 0 | 6 | 1 (the mod's own fault) |
+| Weapons of the New Millenia | 1 | 0 | 0 | 0 |
+| NVWillow | 1,040 | 8 (1) | 91 | 0 |
+| Better Brotherhood | 87 | 40 (18) | 1 | 0 (was 1) |
+| JSawyer Ultimate | 61 | 104 (43) | 27 | 0 (was 5) |
+| ExtraGoodies | 73 | 175 (9) | 71 | 5 (was 12) |
+| Sunshine On My Shoulders | 4 | 181 (3) | 0 | 0 |
+| The Mod Configuration Menu | 6 | 37 (6) | 446 | 0 |
+| The Frontier | 14,871 | 2,152 (195) | 796 | not measured in full (below) |
+| The Living Desert | 63 | 17 (3) | 5 | 0 |
+| DLC Enhancements | 26 | 0 | 2 | 0 |
+| Goodies | 378 | 39 (11) | 93 | 0 |
+| Agua Fria | 46 | 21 (14) | 18 | 0 |
+| YUPDate | 223 | 10 (7) | 49 | 0 (was 1) |
+
+257 extender commands are missing somewhere, but only 45 in two or more
+mods; 162 are used by The Frontier alone (vehicles, cameras, controller
+input).
+
+**Out-of-date DLC scripts.** Eight more quest scripts (Goodies 3, ExtraGoodies
+2, YUPDate 2, Agua Fria 1) call `TES4StageBegan` on a DLC's quest script. The
+DLC sources in `temp/fo4_scripts`, from 2026-11-22, predate it; against
+freshly converted DLC scripts all eight compile. Rebuild the DLCs before the
+mods that override their quests. The table leaves these eight out.
+
+**Converter faults, fixed 2026-12-23** (not built or played;
+`tests/test_fo4_survey_faults.py`). Each but the last stopped a whole script:
+
+1. **A negative first argument** (`SetPosEx -11064 98500 4170`) was read as a
+   subtraction ([rule](../../commentary/script_convert.md#call-arguments)). Five
+   ExtraGoodies scripts, among them its MCM handler; its start-up script and
+   ScriptRunner failed with them.
+2. **A user function called from a fragment** missed the form arguments its
+   signature gained (`YUPDateSinkPerkFunctionScript`; 19 fragments in The
+   Frontier).
+3. **`sv_Replace` with format values** (`"%.0f|%.0f", iOld, iNew, sStr`)
+   took the first value for the string
+   ([format strings](../nvse_script_language.md#format-strings)). Two JSawyer
+   scripts.
+4. **`ref` types:** a user function's `Form` result set on a reference
+   ([result type](../nvse_script_language.md#function-result)), and
+   `GetListForms` on a `ref` parameter. Three JSawyer scripts.
+5. **`IsPowerArmor` on a base form** emitted `GetBaseObject` on it (Better
+   Brotherhood's `OnSell` handler).
+6. **`CallAfterSeconds` in a dialogue result or package script** did nothing
+   ([how it runs now](../nvse_script_language.md#delayed-in-fragments)). Three
+   calls, Goodies and ExtraGoodies.
+
+Converting all 19 mods before and after changes 62 scripts: Better Brotherhood
+1, JSawyer 5, ExtraGoodies 7, Goodies 1, YUPDate 1, The Frontier 47. The
+Honest Hearts, Fallout 3 and New Vegas scripts (34,086) come out the same.
+
+The other five ExtraGoodies failures name pre-order pack items although the
+packs are not its masters.
+
+**The Frontier's own faults, not fixed.** Its full compile ran past 30 minutes
+and was stopped. Of its 47 changed scripts 27 compile (15 before the fixes) and
+43 with the first two faults below patched out by hand:
+
+- A null check on a reference with no command left of it, `If ( != None)`,
+  from `rLightObj.IsFormValid == 1`: 16 scripts, and every script naming one
+  of them as a type.
+- `TFDCDrive`, its driving script, ships without source text, so no script is
+  written; eight others name it.
+- A variable called `state` keeps that name in its generated `TES4Add_state`
+  helper, a reserved word (`TFScavSnitchTriggerScript`).
+- `GetNumericGameSetting fChaseCameraMax` leaves the setting's name unquoted
+  (`TFDCController`).
+
+**Commands worth adding next,** by mods using them (The Frontier included):
+
+| Command | Mods | Calls |
+|---|---:|---:|
+| `SetQuestObject` (the game's own) | 6 | 127 |
+| `SetEventHandler` for `OnSell`, `OnLoad` on a base form, `OnStartCombat`, `OnMagicEffectHit` and `ShowOff:` quest and objective events | 5 | 14 |
+| `SetFormDescription` | 3 | 87 |
+| `GetType` | 3 | 10 |
+| `SetObjectiveText` | 3 | 6 |
+| `GetMenuTargetRef` | 3 | 4 |
+| `GetOptionalPatch` | 3 | 3 |
+| `SetMessageDisabled` | 2 | 8 |
+
+One-mod commands that decide whether that mod works: `SetImageSpaceModTrait`
+(Sunshine, 172 calls), `SetCellFlag` and `ToggleCreatureModel`
+(ExtraGoodies), `SetRecipeCategory` (JSawyer), `SetOnDialogTopicEventHandler`
+(Better Brotherhood).
+
+**Limits:** a command the converter handles wrongly leaves no marker, so it is
+not counted here.
+
 ## <a id="next-steps"></a>Next steps
 
-1. **Usage survey.** Done on VNV ([above](#usage-survey)). Rerun the
-   scripts on any other mod list. Add JohnnyGuitar's and ShowOff's command
-   names once we have their source.
+1. **Usage survey.** Done on VNV ([above](#usage-survey)) and on the exported
+   mods ([what they still miss](#converted-survey)).
 2. **A converter test corpus** from xNVSE's `unit_tests/*_compiler/*.txt`.
 3. **Decide the extender dependency**, then write the wrapper script the
    converter calls.

@@ -1469,7 +1469,10 @@ def dispel(ctx, call) -> str:
         return ctx.note(f'Dispel {raw} names {_NOT_SPELLS[kind]}, which has '
                         f'no Skyrim Spell to dispel')
     arg = call.arg(0)
-    ctx.sc.property_refs[raw] = 'Spell'
+    if ctx.sc.var_types.get(raw.lower()) == 'Form':
+        arg = f'({arg} as Spell)'
+    else:
+        ctx.sc.property_refs[raw] = 'Spell'
     ref = _actor_subject(ctx._resolve_self_ref(call.ref, call.extends, actor_func=True), call.extends)
     return f'{ref}.DispelSpell({arg})'
 

@@ -29,7 +29,13 @@ _CALL_HEADER = re.compile(r'^Function[ \t]+TES4Call\(([^)]*)\)[ \t]+Global', re.
 #: Hoisted instance Event/Function opener inside a Global UDF hosting events/timers.
 _HOISTED_INSTANCE = re.compile(r'^(?:Event |Function TES4(?:Lambda|Event_|Delayed_))', re.M)
 #: ScriptName line on a converted `.psc`.
-_SCRIPT_NAME = re.compile(r'^ScriptName[ \t]+(\w+)', re.M | re.I)
+_SCRIPT_NAME = re.compile(r'^ScriptName[ \t]+(\w+)[^\n]*', re.M | re.I)
+#: A call of a user function: (its script).
+_CALL = re.compile(r'\b(\w+)\.TES4Call\(')
+#: What splits a call's arguments: a whole string, a bracket or a comma.
+_ARG_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[()\[\],]')
+#: A local variable's declaration: (type, name).
+_LOCAL = re.compile(r'^[ \t]+(\w+(?:\[\])?)[ \t]+(\w+)[ \t]*=(?!=)', re.M)
 
 
 # ---------------------------------------------------------------------------
@@ -58,9 +64,60 @@ def function(conv, variables: list, lines: list) -> list:
     return [head] + [f'  {t} {n} = {_INITIAL.get(t, "None")}' for n, t in variables] + lines[1:]
 
 
+def result_type(conv, name: str) -> str:
+    """The Papyrus type user function `name` returns, '' for a script known to return nothing.
+
+    Its script is converted to find out, once per graph; a function asking for its own type back gets ''.
+    See: docs/fork/nvse_script_language.md#function-result
+    """
+    low = name.lower()
+    source = conv.xref.user_functions.sources.get(low) if is_fallout4() and conv.xref else None
+    if source is None:
+        return ''
+    known, pending = conv.xref.user_functions.results, conv.xref.user_functions.pending
+    if low in known or low in pending:
+        return known.get(low, '')
+    pending.append(low)
+    inner = type(conv)(conv.xref)
+    try:
+        inner.convert_standalone(name, source, conv.xref.get_extends_class(conv.xref.edid_to_formid.get(low, '')), name)
+    finally:
+        pending.pop()
+    found = inner.sc.udf_return_type or 'Int'
+    if not pending:
+        known[low] = found
+    return found
+
+
 # ---------------------------------------------------------------------------
 # After every script converted
 # ---------------------------------------------------------------------------
+
+def _call_end(text: str, i: int) -> tuple:
+    """(index past the `)` closing the call whose arguments start at `i`, its top-level arguments)."""
+    depth, start, args = 1, i, []
+    for m in _ARG_TOKEN.finditer(text, i):
+        depth += {'(': 1, '[': 1, ')': -1, ']': -1}.get(m.group(), 0)
+        if not depth or m.group() == ',' and depth == 1:
+            args.append(text[start:m.start()].strip())
+            start = m.end()
+        if not depth:
+            break
+    return start, tuple(args)
+
+
+def calls_in(text: str) -> tuple:
+    """([(callee script, args)], {name (lower): type}) of a written script's user function calls, for `finish_calls`.
+    A fragment script is assembled from several conversions, so its calls are read back from it.
+    See: docs/fork/nvse_script_language.md#functions
+    """
+    if '.TES4Call(' not in text or not is_fallout4():
+        return [], {}
+    code = '\n'.join(line for line in text.split('\n') if not line.lstrip().startswith(';'))
+    calls = [(m.group(1), _call_end(code, m.end())[1]) for m in _CALL.finditer(code)]
+    types = {name.lower(): kind for kind, name in _LOCAL.findall(code) + _PROPERTY.findall(code)}
+    return calls, {'akspeakerref': 'ObjectReference', **types, **called_scripts(calls)}
+
 
 def called_scripts(calls: list) -> dict:
     """{script (lower): script} each Fallout 4 `calls` entry names."""
@@ -88,10 +145,7 @@ def _append_args(text: str, callee: str, names: list) -> str:
     out, start, opener = [], 0, f'{callee}.TES4Call('
     lower, find = text.lower(), opener.lower()
     while (at := lower.find(find, start)) >= 0:
-        i, depth = at + len(opener), 1
-        while i < len(text) and depth:
-            depth += {'(': 1, ')': -1}.get(text[i], 0)
-            i += 1
+        i = _call_end(text, at + len(opener))[0]
         out += [text[start:i - 1], ', ' + ', '.join(names), ')']
         start = i
     return ''.join(out) + text[start:]
@@ -116,6 +170,15 @@ def _called_live(text: str, callee: str) -> bool:
     return bool(re.search(rf'^[ \t]*(?!;).*?\b{re.escape(callee)}\.TES4Call\(', text, re.I | re.M))
 
 
+def _with_properties(text: str, forms: list) -> str:
+    """`text` with `forms` declared under its `{Converted from ...}` line, or a fragment's ScriptName line."""
+    if not forms:
+        return text
+    block = '\n'.join(form_property(t, p) for p, t in forms)
+    return (_DOC_LINE if _DOC_LINE.search(text) else _SCRIPT_NAME).sub(
+        lambda m: f'{m.group(0)}\n\n{block}', text, count=1)
+
+
 def _declare(text: str, forms: list, is_function: bool) -> str:
     """`text` declaring `forms` it does not: a function's TES4Call gains parameters, any other script (or a Global
     UDF hosting instance events) gains properties."""
@@ -130,17 +193,10 @@ def _declare(text: str, forms: list, is_function: bool) -> str:
             return text
         own = (_SCRIPT_NAME.search(code).group(1).lower() if _SCRIPT_NAME.search(code) else '')
         declared = {name.lower() for _kind, name in _PROPERTY.findall(code)}
-        props = [(p, t) for p, t in forms if p.lower() not in declared
-                 and not (p.startswith(FALLOUT4_UDF_HOST_PREFIX) and t.lower() == own)]
-        if not props:
-            return text
-        block = '\n'.join(form_property(t, p) for p, t in props)
-        return _DOC_LINE.sub(lambda m: f'{m.group(0)}\n\n{block}', text, count=1)
+        return _with_properties(text, [(p, t) for p, t in forms if p.lower() not in declared
+                                       and not (p.startswith(FALLOUT4_UDF_HOST_PREFIX) and t.lower() == own)])
     missing = [(p, t) for p, t in forms if not re.search(rf'\b\w+(?:\[\])?\s+(?:Property\s+)?{re.escape(p)}\b', code, re.I)]
-    if not missing:
-        return text
-    block = '\n'.join(form_property(t, p) for p, t in missing)
-    return _DOC_LINE.sub(lambda m: f'{m.group(0)}\n\n{block}', text, count=1)
+    return _with_properties(text, missing)
 
 
 def finish_calls(output_dir: str, forms: dict, callers: dict) -> int:

@@ -196,7 +196,7 @@ Two traps hit while implementing this, both worth remembering:
   (INFO) bodies called the helper but never emitted it, giving
   *"undefined function TES4_IsIn…"*. `convert_fragment` now preserves
   `_cell_families` across calls and both pipeline paths append
-  `get_cell_family_helpers()` — the INFO path only when `has_script`, since
+  `get_fragment_helpers()` — the INFO path only when `has_script`, since
   `conv` does not exist otherwise.
 
 ## Verified-correct behaviours from round 6 (do NOT "fix" these)

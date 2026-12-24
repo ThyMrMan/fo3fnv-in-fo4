@@ -127,12 +127,12 @@ def _host_prefix(ctx) -> str:
 def call_after(ctx, call):
     """`CallAfterSeconds`/`CallAfter`/`CallAfterFrames <delay> <lambda|udf>`: run on its own thread after waiting."""
     name, wait = call.source(1, '').strip(), call.source(0, '').strip()
-    if not (_hosted(ctx) and re.fullmatch(r'[\d.]+', wait)):
+    if not (_starts(ctx) and re.fullmatch(r'[\d.]+', wait)):
         return ctx.note(call.written())
     seconds = float(wait) * (FRAME if call.name == 'callafterframes' else 1)
     if _hoistable(ctx, name):
         ctx.sc.lambdas[name] = [f'  Utility.Wait({seconds:.4f})']
-        return _started(ctx, name)
+        return _started(ctx, name, _capture(ctx, call.extends, name, name))
     handled = _handler(ctx, name, ())
     if handled is None:
         return ctx.note(call.written())
@@ -145,18 +145,19 @@ def call_when(ctx, call):
     """`CallWhen <lambda|udf> (condition lambda)`: run on its own thread once the condition holds."""
     name, condition = call.source(0, '').strip(), _block(ctx, call.source(1, ''))
     value = _only_value(condition) if condition else None
-    if value is None or not _hosted(ctx):
+    if value is None or not _starts(ctx):
         return ctx.note(call.written())
     wait = [f'  While !({_expr.emit(ctx, value, call.extends)})', f'    Utility.Wait({WHEN_TEST})', '  EndWhile']
     if _hoistable(ctx, name):
         ctx.sc.lambdas[name] = wait
-        return _started(ctx, name)
+        return _started(ctx, name, _capture(ctx, call.extends, name, name, condition.name))
     handled = _handler(ctx, name, ())
     if handled is None:
         return ctx.note(call.written())
     fn_name = f'TES4When_{safe_property_name(name)}'
-    ctx.sc.hoisted_funcs[fn_name] = ('', [*wait, f'  {handled}'])
-    return _started(ctx, fn_name)
+    captured = _capture(ctx, call.extends, fn_name, condition.name)
+    ctx.sc.hoisted_funcs[fn_name] = (_takes(captured), [*wait, f'  {handled}'])
+    return _started(ctx, fn_name, captured)
 
 
 def ar_foreach(ctx, call):
@@ -552,9 +553,41 @@ def set_on_menu_event(ctx, call):
     return f'{prefix}RegisterForMenuOpenCloseEvent("{fo4_menu}")'
 
 
-def _started(ctx, name: str) -> str:
-    """The call starting lambda or delayed function `name` on its own thread."""
-    return f'{_host_prefix(ctx)}CallFunctionNoWait("{name}", new Var[0])'
+def _started(ctx, name: str, captured=()) -> str:
+    """The lines starting lambda or delayed function `name` on its own thread, passing it `captured`."""
+    if not captured:
+        return f'{_host_prefix(ctx)}CallFunctionNoWait("{name}", new Var[0])'
+    ctx.sc.loop_locals += 1
+    args = f'TES4_Args{ctx.sc.loop_locals}'
+    return '\n'.join([f'Var[] {args} = new Var[{len(captured)}]',
+                      *(f'{args}[{i}] = {local}' for i, (_type, local) in enumerate(captured)),
+                      f'CallFunctionNoWait("{name}", {args})'])
+
+
+def _names(body) -> set:
+    """The lowercased names the expressions of statements `body` read or set."""
+    return {e.name.lower() for e in N.walk_exprs_in(body) if isinstance(e, N.Ident)}
+
+
+def _capture(ctx, extends: str, function: str, *lambdas: str) -> list:
+    """[(type, name)] of a fragment's locals that `function`, made of `lambdas`, takes; [] on any other script.
+
+    A fragment is one function, so its hoisted lambdas do not see its locals: the reference it runs on, and
+    each variable both the fragment and a lambda name.
+    See: docs/fork/nvse_script_language.md#delayed-in-fragments
+    """
+    if not ctx.sc.fragment:
+        return []
+    shared = _names(ctx._tree.body) & set().union(*(_names(_block(ctx, name).body) for name in lambdas))
+    captured = [('ObjectReference', 'akSpeakerRef')] if extends == 'TopicInfo' else []
+    captured += [(ctx.sc.var_types[v.name.lower()], v.name) for v in ctx._tree.variables if v.name.lower() in shared]
+    ctx.sc.captures[function] = captured
+    return captured
+
+
+def _takes(captured: list) -> str:
+    """A function's parameter list for `captured`."""
+    return ', '.join(f'{kind} {name}' for kind, name in captured)
 
 
 def _filters(call) -> 'dict | None':
@@ -689,9 +722,14 @@ def _hosted(ctx) -> bool:
     return is_fallout4() and ctx.sc.hoists
 
 
+def _starts(ctx) -> bool:
+    """Whether the script can hold a function it starts: `_hosted`, or a fragment."""
+    return _hosted(ctx) or ctx.sc.fragment
+
+
 def _block(ctx, name: str):
     """The lambda block `name` names on a script that can hold it; else None."""
-    blocks = ctx._tree.blocks if name.startswith(LAMBDA_PREFIX) and _hosted(ctx) else ()
+    blocks = ctx._tree.blocks if name.startswith(LAMBDA_PREFIX) and _starts(ctx) else ()
     return next((b for b in blocks if b.btype == LAMBDA_BLOCK and b.name == name), None)
 
 
@@ -711,27 +749,36 @@ def _only_value(block):
 
 def hoisted(conv, extends: str) -> list:
     """The functions of the lambdas converted commands name, generated wrappers, and the remote events."""
-    out, done = [], set()
     conv.sc.poll_return_prefix = ''
-    while conv.sc.lambdas.keys() - done:
-        for name in sorted(conv.sc.lambdas.keys() - done):
-            done.add(name)
-            out += _function(conv, name, extends)
-    for name, (params, body) in sorted(conv.sc.hoisted_funcs.items()):
-        out += ['', f'Function {name}({params})', *body, 'EndFunction']
+    out = functions(lambda_functions(conv, extends)) + functions(dict(sorted(conv.sc.hoisted_funcs.items())))
     for header, arms in sorted(conv.sc.remote_events.items()):
         out += ['', header] + [line for test, call in arms for line in (
             [f'  If {test}', f'    {call}', '  EndIf'] if test else [f'  {call}'])] + ['EndEvent']
     return out
 
 
+def lambda_functions(conv, extends: str) -> dict:
+    """{name: (parameters, body)} of the lambdas converted commands name, and of those they name in turn."""
+    out = {}
+    while conv.sc.lambdas.keys() - out.keys():
+        for name in sorted(conv.sc.lambdas.keys() - out.keys()):
+            out[name] = _function(conv, name, extends)
+    return out
+
+
+def functions(made: dict) -> list:
+    """The Papyrus of `made` functions, {name: (parameters, body)}, in its order."""
+    return [line for name, (params, body) in made.items()
+            for line in ('', f'Function {name}({params})', *body, 'EndFunction')]
+
+
 #: Initial values for local variables declared inside a Global UDF's hoisted lambda.
 _UDF_LOCAL_INIT = {'Float': '0.0', 'Int': '0', 'Bool': 'False', 'String': '""'}
 
 
-def _udf_lambda_locals(conv, param_names: set, body: list) -> list:
-    """Local declarations for UDF script variables referenced inside a Global UDF's hoisted lambda."""
-    if not _udf4.is_global(conv._tree, conv):
+def _lambda_locals(conv, param_names: set, body: list) -> list:
+    """Local declarations for a Global UDF's or a fragment's variables that its hoisted lambda names."""
+    if not (conv.sc.fragment or _udf4.is_global(conv._tree, conv)):
         return []
     joined = '\n'.join(body)
     out, seen = [], set(param_names)
@@ -746,16 +793,18 @@ def _udf_lambda_locals(conv, param_names: set, body: list) -> list:
     return out
 
 
-def _function(conv, name: str, extends: str) -> list:
-    """Lambda `name`'s function: its parameters into the script's variables (or locals in a Global UDF), wait, body."""
+def _function(conv, name: str, extends: str) -> tuple:
+    """Lambda `name`'s function as (parameters, body): what it captures, or its parameters into the script's
+    variables (locals in a Global UDF); then the wait and its statements."""
     block = _block(conv, name)
     params = [safe_property_name(p) for p in split_param_names(block.filter)]
     types = [conv.sc.var_types.get(p.lower(), 'Form') for p in params]
-    takes = ', '.join(f'{t if t in _SCALARS else "Form"} akArg{i}' for i, t in enumerate(types))
+    captured = conv.sc.captures.get(name, [])
+    takes = _takes(captured) or ', '.join(f'{t if t in _SCALARS else "Form"} akArg{i}' for i, t in enumerate(types))
     is_glob = _udf4.is_global(conv._tree, conv)
     sets = [f'  {t + " " if is_glob else ""}{p} = akArg{i}'
             + ('' if t == 'Form' or t in _SCALARS else f' as {t}')
             for i, (p, t) in enumerate(zip(params, types))]
     body = _script.emit_body(conv, block.body, extends, 1)
-    extra = _udf_lambda_locals(conv, {p.lower() for p in params}, body)
-    return ['', f'Function {name}({takes})', *sets, *extra, *conv.sc.lambdas[name], *body, 'EndFunction']
+    extra = _lambda_locals(conv, {p.lower() for p in params} | {local.lower() for _t, local in captured}, body)
+    return takes, [*sets, *extra, *conv.sc.lambdas[name], *body]
