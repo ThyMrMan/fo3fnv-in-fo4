@@ -14,7 +14,7 @@ from fo4_import.nif import bgsm
 from fo4_import.nif import convert_static as C
 from fo4_import.nif import file as F
 from fo4_import.nif import reflection as R
-from fo4_import.nif.blocks import SHADER_ENVMAP, SHADER_GLOW
+from fo4_import.nif.blocks import SHADER_ENVMAP
 from fo4_import.pipeline import overlay, work_cache
 from fo4_import.spike import statics
 
@@ -55,7 +55,7 @@ def _material(root, fnv=FNV, **props) -> C.ShapeMaterial:
 def _weight(mat: dict, red: float) -> float:
     """FO4's reflection weight of BGSM `mat` where its FNV mask is `red` (0-1)."""
     smooth = C.smoothness(C.spec_glossiness(mat['textures']['smooth_spec']))
-    return 3 * red * C.specular_scale(smooth) * math.sqrt(smooth - 0.3) * mat['env_mask_scale']
+    return 3 * red * mat['specular_mult'] * C.specular_scale(smooth) * math.sqrt(smooth - 0.3) * mat['env_mask_scale']
 
 
 @pytest.mark.parametrize('glossiness', [10.0, 30.0, 80.0])
@@ -65,6 +65,37 @@ def test_the_weight_is_fnvs_mask_times_scale(tmp_path, glossiness, scale):
     mat = _material(_export(tmp_path), glossiness=glossiness, scale=scale).data
     assert mat['env_mapping'] and mat['textures']['envmap'] == 'shared/cubemaps/chrome_e.dds'
     assert _weight(mat, 0.5) == pytest.approx(0.5 * scale, rel=0.02)
+
+
+@pytest.mark.parametrize('alpha, expected', [(0.1, 0.2), (0.4, 0.8), (0.9, 1.0), (None, 0.0)])
+def test_the_highlight_is_the_normal_maps(alpha, expected):
+    """Of a half-bright mask: the factor taking it to the normal map's alpha, never over 1; none without a map."""
+    def dds(value: int, slot: int) -> bytes:
+        """A DXT5 of `value` in channel `slot`."""
+        pixels, out = np.zeros((16, 16, 4), np.uint8), io.BytesIO()
+        pixels[..., slot] = value
+        Image.fromarray(pixels, 'RGBA').save(out, 'DDS', pixel_format='DXT5')
+        return out.getvalue()
+    assert R.highlight(None if alpha is None else dds(round(alpha * 255), 3), dds(128, 0)) == pytest.approx(expected, abs=0.04)
+
+
+def test_a_weaker_highlight_leaves_the_reflection_alone():
+    """The env scale takes back what the specular multiplier gives up, as far as the largest scale allows."""
+    specular, smooth = C.specular_scale(0.4), 0.4
+    full = R.strength(1.0, specular, smooth)
+    assert R.shared_strength(1.0, specular, smooth, 1.0) == (1.0, pytest.approx(full))
+    assert R.shared_strength(1.0, specular, smooth, 0.5) == (0.5, pytest.approx(2 * full))
+    assert R.shared_strength(1.0, specular, smooth, 0.0) == (pytest.approx(full / 10), pytest.approx(10.0))
+
+
+def test_a_glowing_shape_keeps_its_glow_and_does_not_reflect(tmp_path):
+    """FO4 makes an env-mapped material without its glow map, so its emission would cover the whole shape."""
+    root, glowing = _export(tmp_path), [*FNV[:2], 'textures\\metal\\car_g.dds', *FNV[3:]]
+    props = _props()
+    props['BSShaderPPLightingProperty'].shader_flags.sf_external_emittance = 1
+    props['NiMaterialProperty'].emissive_color = SimpleNamespace(r=1.0, g=1.0, b=1.0)
+    lit = C.lit_material(glowing, props, None, False, False, root).data
+    assert lit['glowmap'] and not lit['env_mapping'] and not lit['textures']['envmap'] and lit['specular_mult'] == 1.0
 
 
 def test_the_mask_texture_wins_over_the_normal_maps_alpha(tmp_path):
@@ -112,14 +143,12 @@ def test_materials_that_reflect_differently_have_their_own_paths(tmp_path):
     assert C.lit_tags(bgsm.read(bgsm.write(two.data))) == C.lit_tags(two.data)
 
 
-@pytest.mark.parametrize('glow', [False, True])
-def test_the_shader_block_is_vanillas_environment_kind(tmp_path, glow):
-    """Type 1, flag 0x80, the cubemap in slot 4 and the scale; a glow-mapped shape stays a glow shader."""
+def test_the_shader_block_is_vanillas_environment_kind(tmp_path):
+    """Type 1, flag 0x80, the cubemap in slot 4 and the scale."""
     made, nif = _material(_export(tmp_path)), F.NifFile()
-    made.data['glowmap'] = glow
     blocks = dict(C._lit_blocks(nif, made, 0))
     shader, slots = blocks['BSLightingShaderProperty'], blocks['BSShaderTextureSet']['textures']
-    assert shader['shader_type'] == (SHADER_GLOW if glow else SHADER_ENVMAP) and shader['flags1'] == 0x80400281
+    assert shader['shader_type'] == SHADER_ENVMAP and shader['flags1'] == 0x80400281
     assert slots[4].lower() == 'textures\\shared\\cubemaps\\chrome_e.dds'
     assert shader['envmap'][0] == made.data['env_mask_scale']
 

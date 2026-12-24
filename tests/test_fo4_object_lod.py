@@ -259,6 +259,27 @@ def test_a_tree_lod_static_gets_fallout_3_s_card_and_the_flag(monkeypatch):
     assert lod.stat(0x12, dict(dead, RecordFlags='512'), 'D3', 'm') == (0, ()) and 0x12 not in lod.bases
 
 
+@pytest.mark.parametrize('loop, kind', [(0, 'STAT'), (0x77, 'MSTT')])
+def test_a_static_with_a_looping_sound_has_a_row(monkeypatch, loop, kind):
+    """A tree with a sound becomes a movable static, which names no LOD mesh, yet the bake still gets its rows; a
+    plugin naming its master's tree does too, as either makes the base (CellBuilder._make)."""
+    records, builder = [], C.CellBuilder.__new__(C.CellBuilder)
+    monkeypatch.setattr(C, 'looping_sounds', lambda: {0x10: 5} if loop else {})
+    builder.mesh, builder.counts = lambda model: ('fnv\\' + model, (0,) * 6), collections.Counter()
+    builder.sounds = types.SimpleNamespace(descriptor=lambda sound: loop if sound else 0)
+    builder.destruction = types.SimpleNamespace(of=lambda fid: b'')
+    builder.writer = types.SimpleNamespace(add_record=lambda sig, record: records.append((sig, record)))
+    builder.object_lod = _tree_lod(monkeypatch, [])
+    builder._make('STAT', {'FormID': '00000010', 'EditorID': 'Dead', 'RecordFlags': str(O.HAS_TREE_LOD),
+                           'Model.MODL': 'landscape\\trees\\treedead03.nif'}, 0x10)
+    builder.object_lod.begin('W')
+    body = R.pack_refr(0x900, 0x10, (1.0, 2.0, 3.0), (0.0, 0.0, 0.0))
+    builder.object_lod.add(body, 0)
+    (sig, record), row = records[0], builder.object_lod.rows[0].split('\t')
+    assert sig == kind and (first_sub(record[24:], b'MNAM') is None) == bool(loop)
+    assert row[0] == '00000900' and 'meshes\\fnv\\landscape\\trees\\treedead03_lod.nif' in row
+
+
 def test_a_tree_gets_a_card_of_its_billboard_at_its_billboard_size(monkeypatch, tmp_path):
     """A TREE's card is its .spt name's billboard in textures\\trees\\billboards, whole, at BNAM's width and
     height; none without the billboard."""

@@ -6170,7 +6170,7 @@ replaces it: the need effects keep their FormIDs and now carry FNV's amount to F
 ([fo4_hardcore.md](fo4_hardcore.md#built)). How vanilla Survival works is in
 [fo4_hardcore.md](fo4_hardcore.md#fo4).
 
-### <a id="reflections"></a>Reflections (built in code 2026-12-23, not played)
+### <a id="reflections"></a>Reflections (played 2026-12-23; the glow and highlight fixes below not built)
 
 [#235](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/235). A shape FNV
 draws with an environment map (metal, glass-like paint, chrome) gets an FO4
@@ -6179,15 +6179,16 @@ environment map: `nif/reflection.py`, and `_reflection` in
 4,447 environment maps in 1,611 of 14,909 meshes, FO3's 1,643 in 959 of 10,989.
 
 - **FNV's sum** (`shaderpackage019.sdp`, SLS2057/2058): cubemap x mask x the
-  shader's scale x light. The mask is slot 5's red; without slot 5, the normal
+  shader's scale, faded by fog and not lit. The mask is slot 5's red; without slot 5, the normal
   map's alpha.
-- **FO4's** (`shaders011.fxp`): cubemap x light x a weight of
+- **FO4's** (`shaders011.fxp`): light x (surface color + cubemap x weight), in
+  linear light, the cubemap decoded to linear too, with a weight of
   `3 x R x sqrt(G - 0.3) x env_mask_scale`, R and G being the specular map's
   specular and smoothness. It has no mask of its own, and nothing reflects at a
   smoothness of 0.3 or less.
 - **So the specular map holds FNV's mask,** at the direct highlight's energy
-  (`specular_scale`), and `env_mask_scale` divides that and the smoothness term
-  out again, so the weight is FNV's mask x scale. A map made from slot 5 is
+  (`specular_scale`), and `env_mask_scale` divides that, `specular_mult` and the
+  smoothness term out again, so the weight is FNV's mask x scale. A map made from slot 5 is
   `<mask>_env_s[_g<glossiness>].dds`, one from the normal map `_s` as always. The
   scale stops at 10, vanilla's largest.
 - **Glossiness under 10 counts as 10,** or FO4 would show no reflection.
@@ -6201,6 +6202,26 @@ environment map: `nif/reflection.py`, and `_reflection` in
   the commonest of vanilla's (1,309 of 2,763 materials naming one).
 - **The shape** is shader type 1 with flags1 bit `0x80`, the cubemap in slot 4, as
   vanilla's; a glow-mapped one stays a glow shader.
+- <a id="reflections-highlight"></a>**The sun's highlight has its own mask in
+  FNV,** the normal map's alpha; in FO4 the specular map masks both. Played with
+  the environment mask at full, the Tops doors' green glass went flat cream from
+  one side: its mask is 0.95 where the normal map's alpha is about 0.1, and the
+  highlight is broad (glossiness 10). The cubemap alone could not do it: at that
+  blur `shinybright_e` peaks near 0.03 and the glass gained 0.07 (linear).
+  `specular_mult` now takes the highlight down to the factor that fits the
+  mask to the normal map's alpha best (`reflection.highlight`), no lower than an
+  `env_mask_scale` of 10 can take back: 0.26 on the doors, 0.91 on HELIOS One's
+  mirrors.
+- <a id="reflections-glow"></a>**A glowing shape does not reflect.** FO4 makes
+  one kind of lighting material per shape, and `BGSM` loading
+  (Fallout4.exe 1.11.240, 0x216B610) tests environment mapping before the glow
+  map. With both, the glow map was dropped and the emission covered the whole
+  shape: the Statesman Hotel's windows turned flat, one color from every side.
+  Vanilla sets both in 17 of 6,616 materials. The glow is kept, as it carries
+  more of the look: 143 shapes in 78 New Vegas meshes and 76 in 36 Fallout 3
+  ones (lit windows, mainframes, plasma and laser guns, mines).
+- **HELIOS One's mirrors** are whiter than before reflections, as FNV draws them:
+  its sum adds up to 0.7 x `chrome_e`'s white bars to the panes.
 - **Distant meshes** (`_lod.nif`) keep reflections off, as no vanilla LOD
   material has one. Four in New Vegas name one, the Lucky 38's three among them.
 - **An outfit or model swap** whose normal map has no mask turns the
@@ -10929,6 +10950,18 @@ rectangle. The atlas picks up all five textures (`treedeadlod`, `treejosh_lod`,
 three billboards at 512 or less). WastelandNV gains about 19,500 LODGen rows
 (15,664 before). The atlas may grow a size step from the 2,048 it was at.
 No records are added and no FormID moves.
+
+<a id="lod-looping"></a>**Statics with a looping sound** (fixed 2026-12-23, not
+built; [#250](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/250)). These are
+written as movable statics ([looping sounds](#looping-sounds)), which have no
+`MNAM`, and used to be left out of the rows too, so the hills around Jacobstown
+were bare in play. The bake reads its distant meshes from the rows alone, so the
+base's type does not matter to it: `ObjectLod.stat` now runs for them, and the
+record is unchanged (no vanilla MSTT, of 961, has the Has Distant LOD flag).
+FalloutNV.esm gains 56 bases and 6,695 placed references: 5,941 with their own
+`_lod.nif`, 86 on Fallout 3's cards, 668 on rendered billboards. Still without
+one, as too small: yucca (4,408 placed, 40 to 167 units tall), maize and
+sagebrush. Fallout 3 has none of these.
 
 <a id="lod-hiding"></a>**How FO4 hides a loaded cell's object LOD (disassembly 2026-11-07,
 Fallout4.exe 1.11.240 unpacked; open report).** The user saw LOD at close

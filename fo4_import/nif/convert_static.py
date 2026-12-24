@@ -352,14 +352,30 @@ def _specular(mat: dict, fnv_normal: str, props: dict, texture_root) -> 'tuple |
     return path, (fnv_normal, glossiness)
 
 
+@functools.lru_cache(maxsize=KEPT_NORMAL_MAPS)
+def _highlight_of(normal: 'str | None', mask: str, _stamps: tuple) -> float:
+    """reflection.highlight of two DDS files, kept by their _stamps."""
+    return reflection.highlight(Path(normal).read_bytes() if normal else None, Path(mask).read_bytes())
+
+
+def _highlight(texture_root, fnv_normal: str, fnv_mask: str) -> float:
+    """reflection.highlight of FNV textures `fnv_normal` (none when its alpha masks no highlight: _specular) and
+    `fnv_mask`."""
+    masked = _alpha(texture_root, fnv_normal) == ('mask', True)
+    files = [export_file(texture_root, texture_source(t).replace('\\', '/')) if t else None
+             for t in (fnv_normal if masked else '', fnv_mask)]
+    stamps = tuple((f.stat().st_size, f.stat().st_mtime_ns) if f else None for f in files)
+    return _highlight_of(*(str(f) if f else None for f in files), stamps)
+
+
 def _reflection(mat: dict, spec: 'tuple | None', fnv: list, props: dict, texture_root) -> 'tuple | None':
     """Turn on `mat`'s environment map where FNV's shader does, its specular map holding FNV's mask (its own
     texture, else the normal map's alpha, even when it has none; off without either file); the shape's specular map
-    as _specular gives it.
+    as _specular gives it. A glow-mapped `mat` keeps its glow: FO4 draws only one of the two.
     See: docs/fork/fo4_pipeline.md#reflections
     """
     shader = props.get('BSShaderPPLightingProperty')
-    if not (texture_root and shader and shader.shader_flags.sf_environment_mapping
+    if not (texture_root and shader and shader.shader_flags.sf_environment_mapping and not mat['glowmap']
             and len(fnv) > reflection.MASK_SLOT and fnv[reflection.ENV_SLOT]):
         return spec
     material = props.get('NiMaterialProperty')
@@ -368,17 +384,20 @@ def _reflection(mat: dict, spec: 'tuple | None', fnv: list, props: dict, texture
     masked, alpha = _alpha(texture_root, mask)[0], _alpha(texture_root, normal)[0]
     if not masked and not alpha:
         return spec
+    wanted = 1.0
     if masked:
+        wanted = _highlight(texture_root, normal, mask)
         spec = mask_map_path(mask, glossiness), (mask, glossiness)
     elif alpha != 'no_alpha':
         spec = spec_map_path(normal, glossiness), (normal, glossiness)
     else:
         spec = None
-        mat.update(specular_mult=specular_scale(smooth), smoothness=smooth)
+        mat.update(smoothness=smooth)
+    share, scale = reflection.shared_strength(float(shader.environment_map_scale), specular_scale(smooth), smooth, wanted)
     mat['textures'].update(envmap=reflection.cubemap(fnv[reflection.ENV_SLOT]),
                            smooth_spec=spec[0].replace('\\', '/') if spec else '')
-    mat.update(specular=True, env_mapping=True, env_mask_scale=reflection.strength(
-        float(shader.environment_map_scale), specular_scale(smooth), smooth))
+    mat.update(specular=True, env_mapping=True, env_mask_scale=scale,
+               specular_mult=share if spec else specular_scale(smooth))
     return spec
 
 
@@ -634,11 +653,11 @@ def lit_material(fnv: list, props: dict, alpha, two_sided: bool, decal: bool, te
     fnv = drawable(fnv, texture_root)
     mat['textures']['diffuse'] = fo4_texture(fnv[0]).replace('\\', '/')
     mat['textures']['normal'] = fo4_texture(fnv[1] if len(fnv) > 1 else '').replace('\\', '/')
-    spec = _specular(mat, fnv[1] if len(fnv) > 1 else '', props, texture_root)
-    spec = _reflection(mat, spec, fnv, props, texture_root)
     part = _lit_alpha(alpha, decal)
     cut = bool(part and part[0] & ALPHA_TEST_BIT)
     suffix = ('_2s' if two_sided else '') + ('_grass' if grass else '') + ('' if cut else _glow(mat, fnv, props))
+    spec = _specular(mat, fnv[1] if len(fnv) > 1 else '', props, texture_root)
+    spec = _reflection(mat, spec, fnv, props, texture_root)
     if part is not None:
         mat.update(_alpha_fields_of(*part))
         suffix += f'_a{part[0]:x}_{part[1]}'
@@ -987,8 +1006,8 @@ def _unlit_shader(nif: NifFile, mat: ShapeMaterial, has_colors: bool) -> dict:
 
 
 def _lit_blocks(nif: NifFile, mat: ShapeMaterial, index: int) -> list:
-    """A lit shape's shader and texture set blocks; a glow-mapped one is a glow shader, else an environment-mapped
-    one that kind, as vanilla's.
+    """A lit shape's shader and texture set blocks: a glow-mapped one a glow shader, an environment-mapped one that
+    kind, as vanilla's; no material is both (_reflection).
 
     See: docs/fork/fo4_pipeline.md#glow
     """
