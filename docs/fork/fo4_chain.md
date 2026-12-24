@@ -103,6 +103,20 @@ groups that overran most, to pass to `--profile-stages` next time.
 **Notifications.** `--notify` shows a Windows toast (PowerShell's own app
 id, no module needed) when the chain stops, finishes, or a step runs slow.
 
+**Errors of its own.** Anything else that stops the watch (an error in the
+chain's own code, a closed console) also ends the step's processes, sends the
+notification, and exits 70 (`EXIT_CHAIN`).
+
+## <a id="output"></a>Output
+
+`utf8_output` (`core/subprocess_flags.py`) makes the chain, `build_plan`,
+`pipeline.run`, the exporter and the laptop queue write UTF-8 with what it
+cannot hold replaced, and passes that on to every Python child
+(`PYTHONIOENCODING`), as the app does. Python writes a redirected output in the
+old Windows encoding otherwise: a chain of 24 plugins died after two hours on
+one `U+FFFD` a build printed, with its build still running
+([#254](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/254)).
+
 ## <a id="resume"></a>Resume
 
 `temp/fo4_chain/state.json` keeps each step's result (passed, failed,

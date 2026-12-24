@@ -102,7 +102,7 @@ class Runner:
         """Run one command, streaming its output; its exit code, or None when stopped."""
         if self.stopped:
             return None
-        env = {**os.environ, **self.env, 'PYTHONUNBUFFERED': '1', 'PYTHONIOENCODING': 'utf-8'}
+        env = {**os.environ, **self.env, 'PYTHONUNBUFFERED': '1', 'PYTHONIOENCODING': 'utf-8:replace'}
         self.process = subprocess.Popen(argv, cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                         text=True, encoding='utf-8', errors='replace', **POPEN_FLAGS)
         self.watch.add(self.process.pid)

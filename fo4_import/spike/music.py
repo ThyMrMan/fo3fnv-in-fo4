@@ -123,6 +123,16 @@ def reaches(grid: tuple, x: float, y: float, radius: float) -> bool:
     return math.hypot(nx - x, ny - y) <= radius
 
 
+def reached(cells: dict, x: float, y: float, radius: float) -> list:
+    """The grids of `cells` within `radius` of (x, y), in `cells`' order: those in its square of grids that reaches()
+    passes.
+    See: docs/fork/fo4_build_speed.md#music-cells
+    """
+    (x0, x1), (y0, y1) = ((math.floor((at - radius) / CELL_UNITS) - 1, math.ceil((at + radius) / CELL_UNITS))
+                          for at in (x, y))
+    return [g for g in cells if x0 <= g[0] <= x1 and y0 <= g[1] <= y1 and reaches(g, x, y, radius)]
+
+
 class Music:
     """FO4 music types, tracks and music regions for FNV's, each written once, through a cell builder."""
 
@@ -309,13 +319,13 @@ class Music:
         """{FNV cell: [FO4 music regions]} of exterior `cells` {grid: FNV cell} of FO4 worldspace `world`, each
         outdoor audio marker written as a music region; persistent ones (in `persistent_cell`) by position."""
         markers = [m for c in (*cells.values(), persistent_cell) for m in self.markers.get(c, [])
-                   if any(reaches(g, m[1], m[2], m[3]) for g in cells)]
+                   if reached(cells, *m[1:4])]
         rings = sorted((ring for m in markers for ring in self._rings(*m)), key=lambda ring: -ring[1][2])
         out = {}
         for (key, circle, music), priority in zip(rings, ranks([ring[1] for ring in rings])):
-            region, reached = self._zone(world, key, circle, music, priority), [c for g, c in cells.items() if reaches(g, *circle)]
-            self.scored.update(reached if music != self.silence() else ())
-            for cell in reached:
+            region, near = self._zone(world, key, circle, music, priority), [cells[g] for g in reached(cells, *circle)]
+            self.scored.update(near if music != self.silence() else ())
+            for cell in near:
                 out.setdefault(cell, []).append(region)
         return out
 

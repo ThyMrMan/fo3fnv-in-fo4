@@ -20,7 +20,7 @@ from pathlib import Path
 from fo4_import.base.ba2_pack import share_masters, sound_root
 from fo4_import.base.file_stamps import files_under
 from fo4_import.pipeline.build_inputs import MASTERS, norm
-from fo4_import.pipeline.master_files import MasterFolder, finished_meshes, holder, key, meshes_file, register, sha1
+from fo4_import.pipeline.master_files import finished_meshes, holder, key, last_first, meshes_file, register, sha1
 
 #: Threads drop_loose compares files in: it waits on opening and reading them, not on the CPU.
 DROP_THREADS = 16
@@ -50,8 +50,28 @@ def drop_loose(data_dir: Path, masters: list) -> int:
     files = [Path(e.path) for e in files_under(data_dir)
              if os.path.normcase(os.path.abspath(os.path.dirname(e.path))) != top]
     with concurrent.futures.ThreadPoolExecutor(max_workers=DROP_THREADS) as threads:
-        last_first = [MasterFolder(m) for m in reversed(masters)]
-        return sum(threads.map(functools.partial(_drop, data_dir=data_dir, masters=last_first), files))
+        return sum(threads.map(functools.partial(_drop, data_dir=data_dir, masters=last_first(masters)), files))
+
+
+def left(builder):
+    """_left() on `builder`'s data folder and masters; None without masters.
+    See: docs/fork/fo4_build_speed.md#master-clips
+    """
+    masters = last_first(master_dirs(builder))
+    return functools.partial(_left, builder.data_dir, masters) if masters else None
+
+
+def _left(data_dir: Path, masters: list, rel, digest: str) -> bool:
+    """Whether `masters` ship the file with SHA-1 `digest` at data path `rel`, so it need not be written (an older
+    copy in `data_dir` is deleted): drop_loose's answer, logged as it logs it."""
+    name = key(rel)
+    found = holder(masters, name)
+    if found is None or found.digest(name) != digest:
+        return False
+    MASTERS.copies[name] = [found.size(name), digest, True]
+    MASTERS.covered.add(norm(found.folder / name))
+    Path(data_dir, rel).unlink(missing_ok=True)
+    return True
 
 
 def _drop(path: Path, data_dir: Path, masters: list) -> bool:

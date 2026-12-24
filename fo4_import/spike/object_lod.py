@@ -29,15 +29,18 @@ from asset_convert.lod.lod_far_gen import generate_far_nif
 from asset_convert.lod.lod_gen import LOD8_MIN_SIZE, LOD16_MIN_SIZE
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
 from fo4_import.base.ba2_pack import stage_texture
+from fo4_import.base.master_overrides import of_type
 from fo4_import.base.source_fault import without_fault
 from fo4_import.nif.convert_static import fo4_texture
+from fo4_import.pipeline.build_inputs import MASTERS
 from fo4_import.pipeline.export_index import export_file, source_game
 from fo4_import.pipeline.mesh_cache import cached_files
 from fo4_import.pipeline.object_lod import list_path
 from fo4_import.pipeline.work_cache import cached
 from fo4_import.spike import tree_billboard
+from fo4_import.spike.records import LOD_PATH
 from fo4_import.spike.statics import write_files
-from record_convert.base.plugin_reader import subrecords
+from record_convert.base.plugin_reader import subrecords, zstr
 
 apply_patches()
 from pyffi.formats.nif import NifFormat
@@ -214,8 +217,9 @@ class ObjectLod:
     """The LOD meshes of a build's flagged statics, and the LODGen rows of the worldspace being placed."""
 
     def __init__(self, builder):
-        """For `builder` (spike.cell.CellBuilder): no bases, no worldspace."""
+        """For `builder`, a CellBuilder; `taken`: the FormIDs of bases a master made."""
         self.builder, self.bases, self.rows, self.world, self.worlds = builder, {}, [], None, []
+        self.taken, self.theirs = set(), None
 
     def _converted(self, rel: str, source: Path) -> 'str | None':
         """FO4 path (under Meshes) of FNV-format LOD mesh `source` made for model `rel`, through the static path;
@@ -285,9 +289,27 @@ class ObjectLod:
         """(record flags, MNAM meshes) of a static on `fid` with LOD mesh `lod`, `across` units at its widest;
         noted for rows."""
         lods = mnam(lod, across)
+        self._note(fid, edid, model, lods)
+        return VISIBLE_DISTANT, lods
+
+    def _note(self, fid: int, edid: str, model: str, lods: tuple) -> None:
+        """Keep static `fid`'s part of a row: name, flags, `model` and `lods`."""
         named = '\t'.join(f'meshes\\{m}'.lower() if m else '' for m in (model, *lods))
         self.bases[fid] = f'{edid}\t{VISIBLE_DISTANT:08X}\t\t{named}'
-        return VISIBLE_DISTANT, lods
+
+    def _base(self, fid: int) -> 'str | None':
+        """Base `fid`'s part of a row; one a master made (taken) read from its record, once. None without LOD meshes."""
+        if fid in self.taken:
+            self.taken.discard(fid)
+            if self.theirs is None:
+                self.theirs = of_type(self.builder.built, b'STAT', self.builder.masters)
+            _, body = self.theirs.get(fid, (0, None))
+            MASTERS.record(fid, b'STAT', body)
+            subs = dict(subrecords(body or b''))
+            if b'MNAM' in subs:
+                lods = tuple(zstr(subs[b'MNAM'][at:at + LOD_PATH]) for at in range(0, len(subs[b'MNAM']), LOD_PATH))
+                self._note(fid, zstr(subs[b'EDID']), zstr(subs[b'MODL']), lods)
+        return self.bases.get(fid)
 
     def stat(self, fid: int, rec: dict, edid: str, model: str) -> tuple:
         """(record flags, MNAM meshes) of FNV static `rec` written on `fid` as `edid` with `model`; noted for rows.
@@ -331,7 +353,7 @@ class ObjectLod:
             return
         flags, fid = struct.unpack_from('<2I', record, 8)
         fields = dict(subrecords(record[RECORD_HEADER:]))
-        entry = self.bases.get(struct.unpack('<I', fields.get(b'NAME', bytes(4)))[0])
+        entry = self._base(struct.unpack('<I', fields.get(b'NAME', bytes(4)))[0])
         if entry is None or flags & INITIALLY_DISABLED and b'XESP' not in fields and not fnv_flags & VISIBLE_DISTANT:
             masters = getattr(getattr(self.builder, 'writer', None), 'masters', ())
             if (fid >> 24) < len(masters):

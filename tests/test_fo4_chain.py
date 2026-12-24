@@ -7,11 +7,15 @@ See: docs/fork/fo4_chain.md#tests
 
 import argparse
 import json
+import os
 import queue
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
+from core.subprocess_flags import POPEN_FLAGS
 from fo4_import.pipeline import build_plan as BP
 from fo4_import.pipeline import eta
 from fo4_import.pipeline.build_steps import stamp_path
@@ -224,6 +228,36 @@ def test_a_step_that_keeps_working_passes_and_its_output_is_logged(tmp_path):
     assert 'line 1985' in fake.out and '===== helpers: exit 0 after 2000 s' in fake.out
     assert 'line 1985' in (tmp_path / 'chain' / 'chain.log').read_text(encoding='utf-8')
     assert fake.notes == ['F3NV build chain finished']
+
+
+def test_an_error_of_the_chains_own_ends_the_step_and_is_told(tmp_path):
+    """A line the chain cannot pass on (its console gone) ends the step's process, notifies and exits EXIT_CHAIN."""
+    fake = FakeRun(lines_at=[(10, 'a build line\n')], exit_at=5000)
+    runner = _runner(tmp_path, fake)
+
+    def out(line: str) -> None:
+        """A console that closes at the build's first line."""
+        if line == 'a build line':
+            raise OSError('console closed')
+        fake.out.append(line)
+    runner.hooks.out = out
+    assert runner.run([FC.Step('base', ['py', 'build'], watch=[tmp_path])]) == FC.EXIT_CHAIN
+    assert fake.killed == 1 and fake.notes == ['F3NV build chain stopped']
+    assert fake.out[-1] == '===== chain stopped: OSError: console closed'
+    assert json.loads((tmp_path / 'chain' / 'state.json').read_text())['steps']['base']['status'] == 'failed'
+
+
+def test_utf8_output_prints_any_character_here_and_in_a_child(tmp_path):
+    """A redirected output takes a character the old Windows encoding lacks, a lone surrogate included."""
+    child = "import sys; print('child \\ufffd \\ud800')"
+    code = ('import subprocess, sys; from core.subprocess_flags import utf8_output; utf8_output(); '
+            f"print('own \\ufffd \\ud800'); sys.exit(subprocess.call([sys.executable, '-c', {child!r}]))")
+    kept = tmp_path / 'out.txt'
+    with kept.open('wb') as out:
+        done = subprocess.run([sys.executable, '-c', code], cwd=Path(__file__).resolve().parents[1], stdout=out,
+                              env={k: v for k, v in os.environ.items() if k != 'PYTHONIOENCODING'}, **POPEN_FLAGS)
+    assert done.returncode == 0
+    assert kept.read_text(encoding='utf-8').split() == ['own', '\ufffd', '?', 'child', '\ufffd', '?']
 
 
 def test_a_failing_step_stops_the_chain_with_its_code(tmp_path):

@@ -17,6 +17,7 @@ import sys
 import time
 from pathlib import Path
 
+from core.subprocess_flags import utf8_output
 from tools.live import fo4_laptop as L
 from tools.live import fo4_story_cases as C
 from tools.live import source_case
@@ -264,6 +265,7 @@ def run_queue(cfg: dict, jobs: list, out: Path) -> dict:
 
 def main(argv=None) -> int:
     """Checks the jobs, then runs them unless --check; 0 when every job passed (or checked clean)."""
+    utf8_output()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('jobs', type=Path)
     ap.add_argument('--check', action='store_true', help='only check the jobs')

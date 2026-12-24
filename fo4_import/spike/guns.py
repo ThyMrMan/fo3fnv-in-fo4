@@ -43,6 +43,7 @@ from fo4_import.havok.gun_clip_pool import warm
 from fo4_import.havok.gun_clips import GunClips, kept_clip
 from fo4_import.nif import gun
 from fo4_import.pipeline.elric_cache import write_new
+from fo4_import.pipeline.master_copies import left
 from fo4_import.pipeline.mesh_cache import files_of
 from fo4_import.spike.gun_choice import (GUN_TYPES, INCLUDE_SIZE, OBTS_DEFAULT, PROPERTY_SIZE, Choice, GunChoices,
                                          built_in_scope, includes, includes_at, properties, traded, weapon_model)
@@ -236,7 +237,8 @@ class Guns:
     def gun_clips(self) -> GunClips:
         """The clip converter, made on first use."""
         if self.clips is None:
-            self.clips = GunClips(self.builder.fo4, asset_root(self.builder.export_dir, 'meshes'), self.builder.data_dir)
+            self.clips = GunClips(self.builder.fo4, asset_root(self.builder.export_dir, 'meshes'), self.builder.data_dir,
+                                  left(self.builder))
         return self.clips
 
     def built(self, choice: Choice, fnv_mesh: tuple) -> tuple:

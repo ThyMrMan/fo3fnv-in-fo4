@@ -1802,6 +1802,71 @@ cost about 15 ms each (40 of the largest built gun NIFs: 0.60 s), so about
 7 s a build. A pickled parse loads in about a quarter of that; a cross-build
 parse cache would save about 5 s for about 150 MB of cache.
 
+### <a id="mod-round-2026-12-24"></a>What a DLC or mod build does again (2026-12-24)
+
+A round of 24 DLC and mods took 4,482 s of stage time, and most of it was work
+the game's own build had already done (#264, #267).
+
+<a id="master-bases"></a>**A master's statics are taken, not made (#264).** A
+plugin places its masters' statics by the hundred. Each one's mesh was looked up,
+staged and checked, and its record written, only for
+`master_overrides.drop_unchanged` to drop the record as the master's: 18,098
+`STAT` and 4,196 `MSTT` over the 24 builds, and not one of them was kept.
+`spike/master_bases.py` has the build use the master's FormID instead (and the
+mesh cache check before it skip the mesh) when
+
+- the plugin does not hold the record itself, and the build has no overlay;
+- the model, its `_lod.nif` and every texture either names is the same file for
+  this plugin as for the last master holding the record (a mod's own mesh or
+  texture under the master's path must still ship, so that static is made);
+- it is not a Has Tree LOD static, whose card comes from atlases and billboards;
+- it has no looping sound: such a static is written as an `MSTT`, which has no
+  LOD meshes to read back.
+
+The object LOD rows of the references placed on such a static need its LOD
+meshes, which are read from the master's built `STAT` (`ObjectLod._base`), so
+the row is what the master's build wrote.
+
+<a id="master-clips"></a>**A master's gun clips are not written (#264).** Every
+build converts the guns its records reach, the game's too, and each gun places
+about 100 to 400 clip files. A courier pack so wrote about 15,000 files, and
+`master_copies.drop_loose` deleted them again as the master's copies: most of
+the 15 s its `item WEAP` stage took with every cache warm. `placed` now asks
+`master_copies.left` first: a clip whose SHA-1 is that of the last master's
+file at the path is not written. Reading and hashing 4,000 clips of the game's
+Main archive takes 0.4 s. AnimTextData files are still written, as later steps
+read them from the plugin's own folder.
+
+<a id="shared-meshes"></a>**A mesh both games ship is kept for each.** The mesh
+cache is keyed by the mesh's bytes and holds the times of the textures it was
+made with. Fallout 3 and New Vegas ship many of the same meshes with textures of
+their own, so each game's build overwrote the other's entry, and the next build
+of the other game converted the mesh again. The mesh check before the build
+still thought its own entry was there, so that happened one by one in the main
+process: 386 meshes in 45 s of one pack's armor. An entry made with other
+textures is now left alone and the new one kept beside it (`mesh_cache._spare`).
+
+<a id="known-stamps"></a>**The inputs record hashes a file once (#246).** The
+record lists each file a build read with its SHA-1. A courier pack reads 15,365
+files, 13,084 of them the game's scripts, and 13,117 stand alike in the record of
+the game it sits on. Opening them one by one cost up to 4 ms each. `stamps` now
+takes the SHA-1 of a file whose size and time are those in the plugin's last
+record or a built master's, and reads the others in 16 threads (3,523 files:
+13.9 s one by one, 0.2 s warm in threads).
+
+<a id="identity-memo"></a>**A function's identity is kept between processes
+(#246).** Each cache entry and record names the functions that made it by
+[identity](fo4_plugin_layout.md#code-identity): a syntax tree and what it names.
+Working out the 5,300 of one build took 11.8 s, and every build, worker process
+and build plan started over. `code_identity.save` keeps them with the size and
+time of every file each was made from; a changed file drops only the identities
+it is part of, and a changed `code_identity.py` or Python drops all.
+
+<a id="music-cells"></a>**Music regions look at the cells near a marker
+(#267).** Each audio marker was measured against every cell of its worldspace.
+`music.reached` first keeps the grids in the marker's square, then measures
+those; the cells found and their order are the same.
+
 ## <a id="open"></a>Open questions
 
 - Publish face fits as a release asset of this repository, as the navmesh

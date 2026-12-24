@@ -73,6 +73,7 @@ from script_convert.target import SCRIPT_PACKAGES_PROPERTY as SCRIPT_PACKAGES
 from fo4_import.spike.patrol_topics import PatrolTopics
 from fo4_import.spike.placement import map_markers, open_rooms, place, placement, starts_disabled
 from fo4_import.spike.npcs import ACHR_KEY, MADE_SITE, NPC_KEY, Npcs, leveled_actor
+from fo4_import.spike.master_bases import master_bases
 from fo4_import.spike.object_lod import ObjectLod
 from fo4_import.spike.packages import Packages, beds
 from fo4_import.spike.perks import GATE_ENTRIES, Perks
@@ -383,8 +384,8 @@ class CellBuilder:
     @journal.unit('base', lambda builder, fnv_fid: fnv_fid < ENGINE_IDS or fnv_fid in builder.made)
     def base(self, fnv_fid: int) -> 'int | None':
         """The FO4 base for an FNV base FormID, made once by its type's converter (pipeline.converters.PLACED);
-        None: not converted. While it is made, its own script naming it reads its FNV-derived FormID. A unit of
-        the journal (pipeline.journal) when one runs.
+        None: not converted. A master's static nothing here changes is its own (master_bases). While one is made, its
+        own script naming it reads its FNV-derived FormID. A unit of the journal (pipeline.journal) when one runs.
         See: docs/fork/fo4_pipeline.md#base-properties
         See: docs/fork/fo4_plugin_layout.md#journal-units
         """
@@ -392,7 +393,11 @@ class CellBuilder:
             return self.items.shared.get(fnv_fid)
         if fnv_fid not in self.made:
             sig, rec = self.bases.get(fnv_fid) or self._item_base(fnv_fid)
-            self.made[fnv_fid] = self.fnv_id(fnv_fid)
+            fid = self.made[fnv_fid] = self.fnv_id(fnv_fid)
+            if fid in (self.in_masters or ()) and master_bases(str(self.export_dir)).takes(sig, rec):
+                self.object_lod.taken.add(fid)
+                self.counts[f'{sig} used as the master made it'] += 1
+                return fid
             self.made[fnv_fid] = charged(f'base {sig}', getattr(self, PLACED[sig]), fnv_fid, sig, rec) \
                 if sig in PLACED else None
         return self.made[fnv_fid]

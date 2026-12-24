@@ -2,19 +2,24 @@
 
 Work keyed on the functions that ran (ran_code) then changes only when one of them, or a constant, class or
 cached helper one names, changes. Keys are `<repo path>::<qualname>` as code.co_qualname spells them; a class
-body's key is the class's.
+body's key is the class's. An identity is kept on disk (save()) with the size and time of each file it was made
+from, and taken from there while those stay.
 
 See: docs/fork/fo4_plugin_layout.md#code-identity
+See: docs/fork/fo4_build_speed.md#identity-memo
 """
 
 import ast
 import copy
 import functools
 import hashlib
+import json
 import os
+import sys
 import time
 from pathlib import Path
 
+from asset_convert import paths as data_paths
 from fo4_import.pipeline.code_tag import ROOT, STARTED, module_file
 
 SEP = '::'
@@ -24,6 +29,10 @@ DEPTH = 4
 _BINDING = (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.Expr)
 _DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _ROOT = os.path.normcase(str(ROOT)) + os.sep
+#: The kept identities' file name in the cache folder.
+MEMO = 'code_identity.json'
+#: {key: [identity, files it was made from]} of what this process looked up.
+_FOUND = {}
 
 
 @functools.cache
@@ -203,6 +212,9 @@ class _Walk:
 def identity(key: str) -> 'str | None':
     """The identity of `key` (module notes); None when its file or definition is gone, or a file it takes in
     changed after this process started (the code running is not the code on disk)."""
+    if key in _memo():
+        _FOUND[key] = _memo()[key]
+        return _FOUND[key][0]
     rel, _, qualname = key.partition(SEP)
     where = parsed(rel)
     if where is None or qualname not in where.defs:
@@ -216,7 +228,50 @@ def identity(key: str) -> 'str | None':
         digest.update(repr((part, walk.parts[part])).encode())
     if any((ROOT / f).stat().st_mtime > STARTED for f in walk.files):
         return None
-    return digest.hexdigest()
+    _FOUND[key] = [digest.hexdigest(), sorted(walk.files)]
+    return _FOUND[key][0]
+
+
+def _stamp(rel: str) -> 'list | None':
+    """[size, mtime_ns] of repo file `rel`; None when it is gone."""
+    try:
+        stat = (ROOT / rel).stat()
+    except OSError:
+        return None
+    return [stat.st_size, stat.st_mtime_ns]
+
+
+def _maker() -> list:
+    """What the way identities are made depends on: this file and Python's version."""
+    return [_stamp(relative(__file__)), sys.version]
+
+
+@functools.cache
+def _memo() -> dict:
+    """{key: [identity, files]} that save() kept, those whose every file is as it was then and older than this
+    process; {} when another maker (_maker) wrote it or it is unreadable."""
+    try:
+        kept = json.loads((data_paths.FO4_CACHE / MEMO).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    if kept['maker'] != _maker():
+        return {}
+    same = {rel for rel, stamp in kept['files'].items()
+            if stamp and stamp == _stamp(rel) and stamp[1] <= STARTED * 1e9}
+    return {key: found for key, found in kept['keys'].items() if same.issuperset(found[1])}
+
+
+def save() -> None:
+    """Keep the identities this process looked up, beside those still current, when one of them is new."""
+    keys = {**_memo(), **_FOUND}
+    if len(keys) == len(_memo()):
+        return
+    body = {'maker': _maker(), 'keys': keys, 'files': {f: _stamp(f) for f in {f for _, made in keys.values() for f in made}}}
+    path = data_paths.FO4_CACHE / MEMO
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_suffix(f'.{os.getpid()}.tmp')
+    partial.write_text(json.dumps(body), encoding='utf-8')
+    partial.replace(path)
 
 
 def rebase() -> None:
@@ -226,6 +281,7 @@ def rebase() -> None:
     global STARTED
     STARTED = time.time()
     identity.cache_clear()
+    _memo.cache_clear()
 
 
 def module_keys(rel: str) -> list:

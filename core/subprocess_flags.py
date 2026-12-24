@@ -13,6 +13,7 @@ import sys
 __all__ = [
     "POPEN_FLAGS",
     "configure_multiprocessing",
+    "utf8_output",
     "windows_cmd",
     "call_inherited",
     "to_wine_path",
@@ -24,6 +25,17 @@ if sys.platform == "win32":
     POPEN_FLAGS["creationflags"] = subprocess.CREATE_NO_WINDOW
 
 _mp_configured = False
+
+
+def utf8_output() -> None:
+    """Write this process's output, and every Python child's, as UTF-8 with what it cannot hold replaced: a line
+    printed never raises, whatever the console or file it goes to.
+    See: docs/fork/fo4_chain.md#output
+    """
+    os.environ['PYTHONIOENCODING'] = 'utf-8:replace'
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8', errors='replace', line_buffering=True)
 
 
 def configure_multiprocessing() -> None:

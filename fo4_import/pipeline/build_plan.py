@@ -28,7 +28,7 @@ from pathlib import Path
 
 from asset_convert.sources import source_registry
 from asset_convert.sources.source_registry import REGISTRY_NAME
-from core.subprocess_flags import call_inherited
+from core.subprocess_flags import call_inherited, utf8_output
 from fo4_import.base import release, source
 from fo4_import.base.install import file_masters
 from fo4_import.base.ledger import Ledger, ledger_path
@@ -736,6 +736,7 @@ def verify(plugin: Path) -> int:
 
 def main():
     """Print the plan, or build what needs it (--run), or verify a current plugin (--verify)."""
+    utf8_output()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('plugins', nargs='+', type=Path, help='Built plugins (each beside its stamp and inputs record)')
     ap.add_argument('--run', action='store_true', help='Build every plugin that needs it, masters first')
