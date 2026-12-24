@@ -3,6 +3,8 @@
 See: docs/fork/fo4_spikes.md#spike-3-helpers
 """
 
+import os
+
 import pytest
 
 from script_convert import helpers_fallout4 as H
@@ -77,7 +79,7 @@ def test_an_unused_entry_naming_no_block_stops_the_run(tmp_path, monkeypatch):
 
 def test_every_shipped_override_matches_its_shared_block():
     """The real overrides apply to the real shared scripts (none is stale)."""
-    for script in ('TES4Polyfill', 'TES4_StagePackageAlias'):
+    for script in sorted(name[:-4] for name in os.listdir(H.OVERRIDES_DIR) if name.endswith('.psc')):
         with open(f'script_convert/static_scripts/{script}.psc', encoding='utf-8') as src:
             assert H.fallout4_helper(script, src.read())
 

@@ -27,6 +27,7 @@ from fo4_import.base.vmad import info_fragments, object_scripts
 from fo4_import.base.writer import pack_topic
 from fo4_import.spike.barks import ENGINE_BARKS, named_barks, replies
 from fo4_import.spike.companion_barks import status_barks
+from fo4_import.spike.companion_wheel import wheel_topics
 from fo4_import.spike import conditions as C
 from fo4_import.spike.conditions import raws
 from fo4_import.spike.cell_families import in_families
@@ -292,7 +293,8 @@ class SayTopics:
         self.script_vars = builder.script_vars
         self.say_target = form_id(FALLOUT4_HELPER_SAY_TARGET_KEYWORD, builder.scripts.helper_index)
         texts = script_texts(builder.scripts.dir)
-        self.said = script_said(self.dials, free_said(texts)) | status_barks(self.dials)
+        self.said = (script_said(self.dials, free_said(texts)) | status_barks(self.dials)
+                     | wheel_topics(export_dir, self.dials))
         self.borrowed = borrowed_lines(self.dials, self.said, by_id)
         self.master_said = master_said(self.dials, self.outside, texts)
         self.greeting_said = said_greetings(export_dir, texts, [by_id[r['FormID'].upper()] for r in

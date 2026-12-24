@@ -6694,6 +6694,60 @@ scene up the same way.
 Both need a plugin build: a script hotfix alone would find the ids empty, so
 the hotfix [refuses](fo4_hotfix.md#needs-a-build) them.
 
+## <a id="companion-wheel"></a>FNV's companion wheel (2026-12-17, built, not yet played)
+
+Issue #213. In FNV, activating a teammate opens the companion wheel
+(`CompanionWheelMenu`, decompiled in `references/fnv_decomp`), not a talk;
+Talk To is one of its eight buttons. Fallout 3 has no wheel: its followers
+take the same orders through dialogue, so its plugins write none of this
+(`source_game`). We rebuild the wheel on our own movie, as the
+[recipe menu](fo4_crafting_plan.md#built) is:
+
+| Piece | Where |
+|---|---|
+| Movie `F3NV_CompanionWheel.swf` (eight buttons on a ring, the hub showing the title, the companion and the selected button's note) | `fo4_import/companion_wheel/as3`, installed by `movie.py` |
+| Wheel quest `FNV_CompanionWheel` (`F3NV_CompanionWheel`, player alias `F3NV_CompanionWheelPlayer`), list `FNV_CompanionWheelTables` | the New Vegas game plugin, `fo4_import/spike/companion_wheel.py` |
+| Table quest `FNV_CompanionWheelTable_<plugin>` (`F3NV_CompanionWheelTable`) | every FNV plugin that has wheel topics or companion scripts; it adds itself to the list as it starts |
+
+- **Opening.** The converted `SetPlayerTeammate` calls
+  `F3NV_CompanionWheel.SetTeammate`, which runs the native and has the wheel
+  track the actor. A teammate whose own script does not take its activation
+  is blocked and heard through a remote `OnActivate`. One whose script does
+  (Veronica's `OnActivate` calling `Activate`) reaches the wheel through the
+  FO4 override of `TES4_TwoStateActivator.DefaultActivate`. On each load the
+  wheel tracks `Game.GetPlayerFollowers()` again, so a save from before the
+  wheel gets it too. Open test, as FNV's: a living teammate not hostile to the
+  player.
+- **Toggles** (Aggressive/Passive, Wait/Follow, Keep Distance/Stay Close,
+  Ranged/Melee) show the companion script's `FollowerSwitchAggressive`,
+  `Waiting`, `IsFollowingLong` and `CombatStyleRanged`, read through
+  `CastAs` and `GetPropertyValue`. The table lists each converted companion
+  script with a bit per variable it declares. A pick flips the shown state.
+  As the wheel closes, each toggle that changed has the companion say its
+  follower topic (`FollowersTacticsCombatAggressive` and so on, `TOPICS`), and
+  the line's result sets the variables, as FNV's engine does. Aggressive also
+  sets `FollowerSwitchAggressive` directly, as FNV's engine does.
+- **The topics** are player-choice topics in FNV (`VNPCFollowers`, Dead
+  Money's `NVDLC01Followers`, Honest Hearts' and Lonesome Road's quests).
+  `say_topics` counts them as said (`wheel_topics`), so each quest's become
+  Custom topics. The table lists them by slot with their id and plugin file,
+  and the wheel says every table's topic of a slot (`SayWhenFree`). The
+  lines' own conditions pick the companion's line.
+- **Use Stimpak** works when the companion is hurt or crippled: hurt, it
+  takes one of the player's stimpaks and uses it; crippled only, a stimpak is
+  removed. Each body part is then restored. **Open Inventory** opens the
+  companion's inventory. **Talk To** activates the companion past the block.
+  **Back Up** has the companion walk 256 units further from the player.
+- **Words** are FNV's `sCWheel*` settings read from FalloutNV.exe. The
+  game's GMST of the same name wins, matched in any case. FalloutNV.esm's
+  `sCWheelUseStimPack` is spelled differently from the exe's
+  `sCWheelUseStimpak`, so neither game uses it.
+- **Assumed, not read from FNV:**
+  - the health threshold for "hurt" (`DAT_01012070`, taken as below full);
+  - the Back Up distance;
+  - the line FNV plays after a stimpak (dialogue subtype 13), not played.
+- **Left for #52:** combat Aggressive/Passive needs an F3NV.dll hook.
+
 ## <a id="const-properties"></a>Form properties are Auto Const (built 2026-11-04, not yet played)
 
 Fallout 4 stores an `Auto` property's value in the save once a script
