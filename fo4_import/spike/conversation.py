@@ -426,7 +426,7 @@ class Conversations:
         lines = collections.ChainMap(self.hub.lines, self.hub.outside) if whole else self.hub.lines
         topics = (self.hub.by_topic, self.hub.outside_topics) if whole else (self.hub.by_topic,)
         if step[0] == 'part':
-            return [{**part(lines[step[1]], step[2]), **{BACK: menu for menu in step[3:]}}]
+            return [{**part(lines[i], step[2]), **{BACK: menu for menu in step[3:]}} for i in step[1:2] if i in lines]
         if step[0] == 'line':
             return [part(lines[i], 1) for i in step[1] if i in lines]
         return [part(lines[i], 1) for _, i in heapq.merge(*(found.get(d, ()) for found in topics for d in step[1]))]
