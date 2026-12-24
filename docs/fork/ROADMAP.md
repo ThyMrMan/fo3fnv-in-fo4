@@ -237,7 +237,7 @@ rounds per shot and limb healing pass in test runs; the rest wait for a check
 
 | Feature | State | What's left | Doc |
 |---|---|---|---|
-| Conversion app | Partial | Used end to end since 0.2; the queue (0.12) and DLC rebuilds (fixed through 0.15) not yet confirmed by testers | [app](fo4_gui.md#convert-screen), [queue](fo4_gui.md#queue) |
+| Conversion app | Partial | Used end to end since 0.2; the queue (0.12) and DLC rebuilds (fixed through 0.15) not yet confirmed by testers; *Rebuild what changed* now builds several plugins at once, not run on a real round yet [#263](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/263) | [app](fo4_gui.md#convert-screen), [queue](fo4_gui.md#queue), [side by side](fo4_build_resources.md#side-by-side) |
 | Installing | Built, not played | README steps not yet followed on a clean setup | [install](../../README.md#install) |
 | Replacements | Partial | Named profiles and a Wabbajack list | [replacements](fo4_replacements.md#direction) |
 | Building without the Creation Kit | Partial | Faces and collision are ours alone (Elric and the CK FaceGen fallback dropped 2026-11-24); scripts Caprica cannot compile still go to Fallout 4's compiler, and its script sources must be installed | [CK replacements](fo4_ck_replacements.md) |
