@@ -1867,6 +1867,33 @@ it is part of, and a changed `code_identity.py` or Python drops all.
 `music.reached` first keeps the grids in the marker's square, then measures
 those; the cells found and their order are the same.
 
+<a id="mesh-files"></a>**The mesh workers also make each mesh's written files
+(#245).** The pool before a build kept each mesh converted, and the main
+process then turned every new one into its NIF and material files, one by one:
+13.3 s of the 18.3 s Goodies' 807 own statics took. `warm` now has its workers
+keep those files too, so the build only reads them. 52 meshes of three plugins:
+a worker's files equal ones made fresh.
+
+**The people stage parses only the land it stands on (#245).** See
+[land by cell](fo4_build_resources.md#land-by-cell). The stage still makes its
+people on one core: what is left of it is spread over own-rig creatures, outfits,
+skins and leveled lists, none over a quarter of it.
+
+<a id="shared-writes"></a>**What two builds share is written whole (#263).**
+Builds run [side by side](fo4_build_resources.md#side-by-side) use the same
+caches. Each file in them is written beside its place and renamed
+(`base/whole_files.replace_with`); when another process holds the file open,
+that copy stands. A reader can be refused for a moment while a file is being
+replaced (1,542 of 7,164 reads in a stress test of six processes on one file),
+so `read_whole` tries again; none failed after. Also:
+
+- a far mesh reduced for LOD was staged under its model's path alone, so two
+  mods with other meshes at one path would have read each other's; the path now
+  holds the mesh's own SHA-1 (`object_lod.keep`);
+- the sweep of unused entries looks at each once more before deleting it;
+- the script headers every build compiles against are made before the first two
+  builds start (`build_plan.shared_headers`).
+
 ## <a id="open"></a>Open questions
 
 - Publish face fits as a release asset of this repository, as the navmesh

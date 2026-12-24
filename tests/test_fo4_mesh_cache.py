@@ -56,6 +56,18 @@ def test_each_games_build_finds_its_own_conversion(games):
     assert MC.files_of(mesh, folders['fo3']).nif == b'fo3' and len(runs) == 3
 
 
+def test_a_worker_makes_the_files_the_build_writes(games, monkeypatch):
+    """After a worker's turn the build finds the written files; a mesh whose files are gone goes to a worker again."""
+    mesh, folders, runs = games
+    _, noted = MC._warm((str(mesh), folders['fnv'], None, True, {}))
+    memo = {'key': MC._key(mesh.read_bytes(), None, True, {}), **noted}
+    monkeypatch.setattr(MC, 'mesh_files', lambda converted: pytest.fail('made again'))
+    assert MC._kept(memo, folders['fnv']) and MC.files_of(mesh, folders['fnv']).nif == b'fnv' and runs == ['fnv']
+    for entry in WC.CACHE.glob(f'{MC.FILES_SITE}/*/*'):
+        entry.unlink()
+    assert not MC._kept(memo, folders['fnv'])
+
+
 def test_the_check_before_a_build_knows_which_conversion_is_its_own(games):
     """A memo is kept while the entry it names stands; with that entry gone the mesh goes to a worker again."""
     mesh, folders, _ = games

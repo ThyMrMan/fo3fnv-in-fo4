@@ -11,6 +11,7 @@ See: docs/fork/fo4_facegen_plan.md#calibration
 """
 
 import argparse
+import io
 import tempfile
 import time
 from pathlib import Path
@@ -18,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from fo4_import.base.install import FALLOUT4_ESM
+from fo4_import.base.whole_files import replace_with
 from fo4_import.face import face_tint, facegeom, presets, sculpt, tint
 from fo4_import.face.tint import HUMAN_RACE, TEMPLATES
 from record_convert.base.plugin_reader import subrecords, walk
@@ -91,7 +93,9 @@ def measure_tints(female: bool) -> Path:
 def saved(path: Path, **arrays) -> Path:
     """`arrays` written to `path` (compressed .npz); the path."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(path, **arrays)
+    whole = io.BytesIO()
+    np.savez_compressed(whole, **arrays)
+    replace_with(path, whole.getvalue())
     return path
 
 

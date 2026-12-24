@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from asset_convert import paths as data_paths
+from fo4_import.base.whole_files import read_whole, replace_with
 from fo4_import.pipeline.code_tag import ROOT, STARTED, module_file
 
 SEP = '::'
@@ -251,7 +252,7 @@ def _memo() -> dict:
     """{key: [identity, files]} that save() kept, those whose every file is as it was then and older than this
     process; {} when another maker (_maker) wrote it or it is unreadable."""
     try:
-        kept = json.loads((data_paths.FO4_CACHE / MEMO).read_text(encoding='utf-8'))
+        kept = json.loads(read_whole(data_paths.FO4_CACHE / MEMO))
     except (OSError, ValueError):
         return {}
     if kept['maker'] != _maker():
@@ -269,9 +270,7 @@ def save() -> None:
     body = {'maker': _maker(), 'keys': keys, 'files': {f: _stamp(f) for f in {f for _, made in keys.values() for f in made}}}
     path = data_paths.FO4_CACHE / MEMO
     path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_suffix(f'.{os.getpid()}.tmp')
-    partial.write_text(json.dumps(body), encoding='utf-8')
-    partial.replace(path)
+    replace_with(path, json.dumps(body).encode('utf-8'))
 
 
 def rebase() -> None:

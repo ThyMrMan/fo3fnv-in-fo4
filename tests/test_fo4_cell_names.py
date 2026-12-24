@@ -83,7 +83,7 @@ def test_packages_and_conditions_reach_the_masters_cells_and_references(monkeypa
     builder = _builder(frozenset({0x03067488, 0x030288EC, 0x030288ED}))
     builder.__dict__.update(globals={}, factions={}, actor_refs={}, objectives={}, quest_vars={}, reputation_slots={},
                             hardcore=SimpleNamespace(form_map=dict), casino=SimpleNamespace(form_map=dict),
-                            packages=None)
+                            packages=None, master_forms={})
     CB._master_held(builder, 'BrokenSteel')
     form_map = CB._form_map(builder, {'000288ED': 0x01000001}, [], {})
     assert form_map[0x00067488] == 0x03067488 and form_map[0x000288EC] == 0x030288EC

@@ -11,6 +11,7 @@ See: docs/fork/fo4_spikes.md#spike-1-voice
 
 import functools
 import hashlib
+import io
 import json
 import os
 import re
@@ -31,6 +32,7 @@ from asset_convert.paths import XWMA_ENC
 from core.subprocess_flags import POPEN_FLAGS
 from fo4_import.base import lip
 from fo4_import.base.source import asset_dirs, plugin_name
+from fo4_import.base.whole_files import replace_with
 from fo4_import.pipeline.export_index import export_masters
 from fo4_import.pipeline.stage_timer import counted
 from fo4_import.pipeline.work_cache import lookup_versioned, store_versioned
@@ -122,11 +124,13 @@ def silent_recording() -> Path:
     """
     path = Path(tempfile.gettempdir()) / 'fnv_silent_line.wav'
     if not path.is_file():
-        with wave.open(str(path), 'wb') as out:
+        whole = io.BytesIO()
+        with wave.open(whole, 'wb') as out:
             out.setnchannels(1)
             out.setsampwidth(2)
             out.setframerate(SILENT_RATE)
             out.writeframes(bytes(2 * round(SILENT_SECONDS * SILENT_RATE)))
+        replace_with(path, whole.getvalue())
     return path
 
 

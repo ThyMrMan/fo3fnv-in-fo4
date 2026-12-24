@@ -6,21 +6,27 @@ pool_workers() with what one of its workers commits; the answer is the fewest of
 an explicit worker count, and what the memory budget holds. Free memory always keeps SPARE_BYTES, and a
 TESCONV_JOB_MEM_GB cap (process_job) bounds the budget too. Worker counts never change what a pool makes.
 
-The profile comes from TESCONV_RESOURCES (pipeline.run --resources sets it), else DEFAULT.
+The profile comes from TESCONV_RESOURCES (pipeline.run --resources sets it), else DEFAULT. Builds running side by
+side (SIDE_ENV) each take an even part of the memory; their cores stay whole, the CPU they use together capped by
+the job they share (process_job.cap_cpu).
 
 See: docs/fork/fo4_build_resources.md#profiles
+See: docs/fork/fo4_build_resources.md#side-by-side
 """
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 from core.memory_budget import free_ram_bytes
 from core.process_job import job_memory_limit_bytes, total_memory
 from core.process_memory import own_commit
 
 __all__ = ["PROFILES", "DEFAULT", "ENV_VAR", "Machine", "profile_name", "machine", "plan_workers", "pool_workers",
-           "profile_cores", "core_workers", "memory_budget"]
+           "profile_cores", "core_workers", "memory_budget", "SIDE_ENV", "side_by_side"]
 
 ENV_VAR = "TESCONV_RESOURCES"
+#: Names the folder holding one file per build running side by side (fo4_import.pipeline.side_by_side).
+SIDE_ENV = "TESCONV_SIDE_BY_SIDE"
 GB = 1 << 30
 #: Free memory every profile leaves to the system and the desktop.
 SPARE_BYTES = 2 * GB
@@ -41,12 +47,13 @@ DEFAULT = 'balanced'
 @dataclass(frozen=True)
 class Machine:
     """What a worker plan reads of a machine: logical cores, physical and free memory, and the main process's
-    commit, in bytes (0: unknown)."""
+    commit, in bytes (0: unknown); how many builds share it now."""
     cpus: int
     total: int = 0
     free: int = 0
     main: int = 0
     job_cap: int = 0
+    builds: int = 1
 
 
 def profile_name() -> str:
@@ -58,7 +65,13 @@ def profile_name() -> str:
 def machine() -> Machine:
     """This machine and process now."""
     return Machine(max(1, os.cpu_count() or 2), total_memory(), free_ram_bytes() or 0, own_commit() or 0,
-                   job_memory_limit_bytes())
+                   job_memory_limit_bytes(), side_by_side())
+
+
+def side_by_side() -> int:
+    """How many builds run side by side now, this one included (SIDE_ENV)."""
+    folder = os.environ.get(SIDE_ENV, '')
+    return max(1, len(os.listdir(folder))) if folder and Path(folder).is_dir() else 1
 
 
 def core_workers(cpus: int, profile: str) -> int:
@@ -69,15 +82,16 @@ def core_workers(cpus: int, profile: str) -> int:
 
 def memory_budget(box: Machine, profile: str) -> 'int | None':
     """Bytes the pool's workers may commit together: free memory less SPARE_BYTES, within the profile's share of
-    physical memory and any job cap less the main process; None when free memory is unknown."""
+    physical memory less the main process, an even part of either for each of the builds side by side; and any job
+    cap less the main process. None when free memory is unknown."""
     if not box.free:
         return None
-    room = box.free - SPARE_BYTES
+    room = (box.free - SPARE_BYTES) // box.builds
     share = PROFILES[profile].memory
     if share < 1 and box.total:
-        room = min(room, int(box.total * share) - box.main)
+        room = min(room, int(box.total * share) // box.builds - box.main)
     if box.job_cap:
-        room = min(room, box.job_cap - box.main)
+        room = min(room, box.job_cap // box.builds - box.main)
     return room
 
 

@@ -31,7 +31,7 @@ def test_a_mesh_out_of_memory_in_the_pool_is_faulted_not_retried(monkeypatch, tm
     def huge(*_args):
         """A conversion that runs out of memory."""
         raise MemoryError
-    monkeypatch.setattr(MC, '_convert_kept', huge)
+    monkeypatch.setattr(MC, '_files_kept', huge)
     mesh = tmp_path / 'Big.nif'
     assert MC._warm((str(mesh), None, None, True, {})) == (True, MC.NOT_KEPT)
     monkeypatch.undo()

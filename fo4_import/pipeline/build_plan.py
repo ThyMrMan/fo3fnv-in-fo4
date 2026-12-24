@@ -7,8 +7,9 @@ masters' builds as they are now.
 
 A plugin is current, needs a build (with the first changed input), or waits for a master that does. --run also
 runs a plugin's faces stage when due (faces_due: never run, stale, or older than a master's) right after its build
-and before the plugins reading it, builds none twice, stops when a build flips a plugin already done (a hidden
-input), and refuses before anything runs a plugin whose last build cannot be repeated (refusal). Each plugin is rebuilt by the module its stamp names (pipeline.run, or pipeline.overlay for an asset overlay). The
+and before the plugins reading it, plugins that don't wait for each other side by side (Round), builds none twice,
+fails when a build flips a plugin already done (a hidden input), and refuses before anything runs a plugin whose last
+build cannot be repeated (refusal). Each plugin is rebuilt by the module its stamp names (pipeline.run, or pipeline.overlay for an asset overlay). The
 built plugins beside those named that read one as a master are planned too (with_dependents), unless --only.
 
 See: docs/fork/fo4_plugin_layout.md#build-plan
@@ -28,8 +29,10 @@ from pathlib import Path
 
 from asset_convert.sources import source_registry
 from asset_convert.sources.source_registry import REGISTRY_NAME
+from core import build_resources
+from core.process_job import create_pool_job
 from core.subprocess_flags import call_inherited, utf8_output
-from fo4_import.base import release, source
+from fo4_import.base import caprica, papyrus, release, source
 from fo4_import.base.install import file_masters
 from fo4_import.base.ledger import Ledger, ledger_path
 from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
@@ -40,6 +43,7 @@ from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.pipeline.code_identity import changed, identity, rebase
 from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
+from fo4_import.pipeline.side_by_side import Job, Slots
 from fo4_import.pipeline.stage_timer import clocked
 from fo4_import.spike import facegen, say_topics
 from record_convert.base.plugin_reader import walk
@@ -68,6 +72,8 @@ MULTI_PATH_FLAGS = frozenset({'--built', '--mods', '--plugin-dirs'})
 TEXT_FLAGS = frozenset({'--name'})
 #: The file suffixes of a plugin.
 PLUGIN_FILES = ('.esm', '.esp', '.esl')
+#: What a build's main process holds when no build says, what its workers need beside it, what a faces stage holds.
+UNKNOWN_MAIN, WORKERS_LEAST, FACES_BYTES = 7 << 30, 2 << 30, 4 << 30
 
 
 def record(plugin: Path) -> 'dict | None':
@@ -528,20 +534,16 @@ def replay_parts(plugin: Path) -> 'frozenset | None':
     return frozenset(parts)
 
 
-def rebuild(plugin: Path, dirs: list = (), roots: dict = None) -> int:
-    """Build `plugin` again in its own folder with the module that built it, masters from `dirs`, its folders moved
-    into `roots` (rooted), or only replay the parts that changed (replay_parts, when `roots` moved nothing; a whole
-    build after all when that says NEEDS_BUILD); the exit code."""
+def rebuild_commands(plugin: Path, dirs: list = (), roots: dict = None) -> list:
+    """The commands building `plugin` again in its own folder: the module that built it, masters from `dirs`, its
+    folders moved into `roots` (rooted); before it, when only some parts changed (replay_parts) and `roots` moved
+    nothing, the replay of those, which says NEEDS_BUILD when the whole build must run after all."""
     recorded = build_argv(plugin, dirs)
     argv = rooted(recorded, roots or {})
+    whole = [sys.executable, '-m', build_module(plugin), *argv]
     if argv == recorded and replay_parts(plugin):
-        print(f'== replaying parts of {plugin.name} ({REPLAY})', flush=True)
-        code = call_inherited([sys.executable, '-m', REPLAY, str(plugin)], cwd=ROOT)
-        if code != NEEDS_BUILD:
-            return code
-    module = build_module(plugin)
-    print(f'== building {plugin.name} ({module})', flush=True)
-    return call_inherited([sys.executable, '-m', module, *argv], cwd=ROOT)
+        return [[sys.executable, '-m', REPLAY, str(plugin)], whole]
+    return [whole]
 
 
 def _scratch(path: Path) -> bool:
@@ -628,18 +630,6 @@ def in_folder(argv: list, plugin: Path) -> list:
     return argv[:at] + [str(plugin.parent)] + argv[at + 1:]
 
 
-def faces_again(plugin: Path, plugins: list, roots: dict = None) -> int:
-    """Run `plugin`'s faces stage when due (faces_due's arguments, its export in `roots`); its exit code, else 0.
-    See: docs/fork/fo4_facegen_plan.md#faces-stamp
-    """
-    due = faces_due(plugin, plugins, roots)
-    if due is None:
-        return 0
-    reason, argv, cwd = due
-    print(f'== faces of {plugin.name}: {reason}', flush=True)
-    return call_inherited([sys.executable, '-m', 'fo4_import.spike.facegen', *argv], cwd=cwd)
-
-
 def unrepeatable(plugin: Path, roots: dict = None) -> str:
     """Why `plugin`'s last build cannot be run again here, its folders in `roots` (rooted): built by another module,
     no recorded command, an option today's build does not take, or a folder or file it names gone; '' when it can.
@@ -669,22 +659,20 @@ def refusal(plugins: list, roots: dict = None) -> 'tuple | None':
     return None
 
 
-def run(plugins: list, roots: dict = None) -> int:
-    """Bring every plugin of `plugins` up to date once, masters first, from the folders in `roots` (rooted): each
-    built when it needs it, then its faces run when due (bring_up), before the next is judged; the first failure's
-    exit code, refusal()'s before anything runs, STILL_BUILD when one still needs a build after its own, LEAKED when
-    a later build made one need it again, else 0.
+def run(plugins: list, roots: dict = None, side: int = 0) -> int:
+    """Bring every plugin of `plugins` up to date once, from the folders in `roots` (rooted), up to `side` side by
+    side (0: as many as the machine holds): Round; the first failure's exit code, refusal()'s before anything runs,
+    STILL_BUILD when one still needs a build after its own, LEAKED when a later build made one need it again, else 0.
     See: docs/fork/fo4_plugin_layout.md#plan-guards
     """
     refused = refusal(plugins, roots)
     if refused:
         print(refused[1], flush=True)
         return refused[0]
-    built = []
-    for plugin in ordered(plugins):
-        code = bring_up(plugin, plugins, roots, built)
-        if code:
-            return code
+    work = Round(plugins, roots, Slots(side))
+    code, built = work.run(), work.built
+    if code:
+        return code
     if not built:
         print('nothing to rebuild: every plugin is up to date', flush=True)
         return 0
@@ -697,26 +685,132 @@ def run(plugins: list, roots: dict = None) -> int:
     return 0
 
 
-def bring_up(plugin: Path, plugins: list, roots: 'dict | None', built: list) -> int:
-    """Build `plugin` when it needs it (its name added to `built`), then run its faces when due; 0, the failing
-    step's exit code, or STILL_BUILD when the build left it needing another."""
-    rebase()
-    (verdict, reason), took = clocked(check, plugin)
-    print(f'plan: {plugin.name} {verdict} ({took:.1f}s)', flush=True)
-    if verdict == BUILD:
-        print(f'{plugin.name}: {reason}', flush=True)
-        code, took = clocked(rebuild, plugin, master_dirs(plugin, plugins), roots)
-        print(f'{plugin.name}: build process {took:.0f}s, start to exit', flush=True)
-        if code:
-            print(f'{plugin.name}: its build failed (exit code {code}); the lines above say why', flush=True)
-            return code
-        built.append(plugin.name)
+def cost(plugin: Path) -> tuple:
+    """(seconds, the main process's peak bytes) of `plugin`'s last finished build, by its stamp's stages; (0,
+    UNKNOWN_MAIN) when it says neither."""
+    kept = json.loads(stamp_path(plugin).read_text(encoding='utf-8')) if stamp_path(plugin).is_file() else {}
+    stages = (kept.get('stages') or {}).values()
+    peak = max((s.get('peak_main_gb', 0) for s in stages), default=0)
+    return sum(s.get('seconds', 0) for s in stages), int(peak * build_resources.GB) or UNKNOWN_MAIN
+
+
+class Round:
+    """`plugins` brought up to date, those that don't wait for each other side by side in `slots`. A plugin is
+    judged once every master of it among them is done, its faces included; one that fails stops only the plugins
+    reading it. Of those ready, the one with the most work behind it starts first.
+    See: docs/fork/fo4_plugin_layout.md#side-by-side
+    """
+
+    def __init__(self, plugins: list, roots: 'dict | None', slots: Slots):
+        """Everything still to judge."""
+        self.plugins, self.roots, self.slots = plugins, roots, slots
+        self.todo = ordered(plugins)
+        #: {plugin: those before it in the order it reads}, {plugin: cost()}, {plugin: seconds of it and all behind it}.
+        self.masters, self.costs, self.behind = {}, {p: cost(p) for p in self.todo}, {}
+        for i, plugin in enumerate(self.todo):
+            read = {m.resolve() for m in reads(plugin, plugins)}
+            self.masters[plugin] = {p for p in self.todo[:i] if p.resolve() in read}
+        for plugin in reversed(self.todo):
+            readers = [self.behind[p] for p in self.behind if plugin in self.masters[p]]
+            self.behind[plugin] = self.costs[plugin][0] + max(readers, default=0)
+        #: Jobs waiting for a place; the plugins up to date; {plugin failed, or reading one that did: exit code}.
+        self.waiting, self.done, self.failed = [], set(), {}
+        #: The names of the plugins built, in the order they finished.
+        self.built = []
+
+    def run(self) -> int:
+        """Until nothing is left to start or wait for; the first failure's exit code, else 0."""
+        try:
+            while self.todo or self.waiting or self.slots.running:
+                self.step()
+        finally:
+            self.slots.close()
+        return next(iter(self.failed.values()), 0)
+
+    def step(self) -> None:
+        """Start the first waiting job that fits, else judge the next plugin whose masters are done, else wait for a
+        running job to end."""
+        self.waiting.sort(key=lambda job: -self.behind[job.plugin])
+        job = next((j for j in self.waiting if self.slots.fits(j.need)), None)
+        if job is not None:
+            self.start(job)
+            return
+        self.leave_out()
+        ready = [p for p in self.todo if self.masters[p] <= self.done]
+        if ready:
+            self.judge(max(ready, key=self.behind.get))
+        elif self.slots.running:
+            self.ended(*self.slots.finished())
+
+    def start(self, job: Job) -> None:
+        """Give waiting `job` its place."""
+        self.waiting.remove(job)
+        print(f'== {job.what} {job.plugin.name}: {" ".join(job.commands[0][1:3])}', flush=True)
+        if self.slots.count > 1 and job.what == 'building':
+            shared_headers()
+        self.slots.start(job)
+
+    def leave_out(self) -> None:
+        """Take every plugin reading a failed one off the list, saying so."""
+        for plugin in list(self.todo):
+            failed = [m for m in self.failed if m in self.masters[plugin]]
+            if failed:
+                self.todo.remove(plugin)
+                self.failed[plugin] = self.failed[failed[0]]
+                print(f'{plugin.name}: left as it is, its master {failed[0].name} was not brought up to date', flush=True)
+
+    def judge(self, plugin: Path) -> None:
+        """Queue `plugin`'s build when it needs one, else its faces."""
+        self.todo.remove(plugin)
         rebase()
-        verdict, reason = check(plugin)
-        if verdict == BUILD:
-            print(f'{plugin.name} still needs a build after building it ({reason}); stopped', flush=True)
-            return STILL_BUILD
-    return faces_again(plugin, plugins, roots)
+        (verdict, reason), took = clocked(check, plugin)
+        print(f'plan: {plugin.name} {verdict} ({took:.1f}s)', flush=True)
+        if verdict != BUILD:
+            self.faces(plugin)
+            return
+        print(f'{plugin.name}: {reason}', flush=True)
+        commands = rebuild_commands(plugin, master_dirs(plugin, self.plugins), self.roots)
+        need = self.costs[plugin][1] + WORKERS_LEAST
+        self.waiting.append(Job(plugin, 'building', commands, ROOT, need, NEEDS_BUILD))
+
+    def faces(self, plugin: Path) -> None:
+        """Queue built `plugin`'s faces stage when due (faces_due), else it is done.
+        See: docs/fork/fo4_facegen_plan.md#faces-stamp
+        """
+        due = faces_due(plugin, self.plugins, self.roots)
+        if due is None:
+            self.done.add(plugin)
+            return
+        reason, argv, cwd = due
+        print(f'faces of {plugin.name}: {reason}', flush=True)
+        self.waiting.append(Job(plugin, 'faces of', [[sys.executable, '-m', 'fo4_import.spike.facegen', *argv]], cwd,
+                                FACES_BYTES))
+
+    def ended(self, job: Job, code: int, took: float) -> None:
+        """Take in `job`'s end: its plugin's faces after a build, the plugin done after its faces, or failed."""
+        plugin = job.plugin
+        print(f'{plugin.name}: {job.what.split()[0]} process {took:.0f}s, start to exit', flush=True)
+        if code:
+            print(f'{plugin.name}: {job.what.split()[0]} failed (exit code {code}); its lines above say why', flush=True)
+            self.failed[plugin] = code
+        elif job.what != 'building':
+            self.done.add(plugin)
+        else:
+            self.built.append(plugin.name)
+            rebase()
+            verdict, reason = check(plugin)
+            if verdict == BUILD:
+                print(f'{plugin.name} still needs a build after building it ({reason}); stopped', flush=True)
+                self.failed[plugin] = STILL_BUILD
+            else:
+                self.faces(plugin)
+
+
+@functools.cache
+def shared_headers() -> None:
+    """Make the script headers builds share, before two would at once."""
+    if caprica.available() and papyrus.unpack_headers():
+        caprica.caprica_imports(papyrus.header_dirs())
 
 
 def verify(plugin: Path) -> int:
@@ -727,7 +821,9 @@ def verify(plugin: Path) -> int:
         return 1
     ledger = ledger_path(plugin)
     before = (plugin.read_bytes(), ledger.read_bytes() if ledger.is_file() else b'')
-    code = rebuild(plugin)
+    code = NEEDS_BUILD
+    for argv in rebuild_commands(plugin):
+        code = call_inherited(argv, cwd=ROOT) if code == NEEDS_BUILD else code
     after = (plugin.read_bytes(), ledger.read_bytes() if ledger.is_file() else b'')
     same = code == 0 and before == after
     print(f'{plugin.name}: {"same bytes" if same else "DIFFERENT: the record missed an input"}')
@@ -745,12 +841,19 @@ def main():
     ap.add_argument('--scripts-root', help='--run: convert each plugin\'s scripts into this folder')
     ap.add_argument('--only', action='store_true', help='Plan these plugins alone, not the built ones beside them '
                     'that read them as masters')
+    ap.add_argument('--side-by-side', type=int, default=0, metavar='N', help='--run: at most N plugins at once (1: one '
+                    'after the other; default: as many as the cores and memory hold)')
+    ap.add_argument('--resources', choices=sorted(build_resources.PROFILES), help='--run: the profile the round as a '
+                    'whole keeps to (default: TESCONV_RESOURCES, else balanced)')
     args = ap.parse_args()
+    if args.resources:
+        os.environ[build_resources.ENV_VAR] = args.resources
     if args.verify:
         sys.exit(verify(args.plugins[0]))
     plugins = args.plugins if args.only else with_dependents(args.plugins)
     if args.run:
-        sys.exit(run(plugins, {'--export': args.export_root, '--scripts': args.scripts_root}))
+        create_pool_job()
+        sys.exit(run(plugins, {'--export': args.export_root, '--scripts': args.scripts_root}, args.side_by_side))
     for plugin, verdict, reason in plan(plugins):
         print(f'{plugin.name}: {verdict}{f" ({reason})" if reason else ""}')
 

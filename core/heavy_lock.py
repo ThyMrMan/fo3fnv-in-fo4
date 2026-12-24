@@ -4,7 +4,9 @@ A second build or export WAITS for the first instead of
 racing it for CPU and memory: two pooled stages at once exhaust RAM and die as
 `BrokenProcessPool` or a bare `MemoryError`. The lock is a named Windows
 mutex held until the process exits, and the kernel releases it however the
-holder dies, so a crashed run never leaves a stale lock.
+holder dies, so a crashed run never leaves a stale lock. A round of builds side by side
+(fo4_import.pipeline.side_by_side) holds it for all of them and gives it back between
+two when another job waits (waiting, release_heavy_lock).
 
 See: docs/commentary/performance.md#one-heavy-job-at-a-time
 """
@@ -39,7 +41,7 @@ _ACQUIRED = (_WAIT_OBJECT_0, _WAIT_ABANDONED)
 _QUERY_LIMITED = 0x1000
 _STILL_ACTIVE = 259
 
-#: The mutex handle, never closed: the kernel releases it when the process ends.
+#: The held mutex's handle, open until release_heavy_lock(): the kernel releases it when the process ends.
 _HANDLE = None
 
 
@@ -121,6 +123,24 @@ def snapshot() -> tuple:
             sorted((t for t in queued if alive(t.get("pid"))), key=lambda t: t["queued"]))
 
 
+def waiting() -> bool:
+    """Whether another job stands in line for the lock."""
+    return bool(snapshot()[1])
+
+
+def release_heavy_lock() -> None:
+    """Give back the lock this process took, on the thread that took it; nothing under another holder."""
+    global _HANDLE
+    if not _HANDLE:
+        return
+    _forget_holder()
+    os.environ.pop(HELD_ENV_VAR, None)
+    k32 = _kernel32()
+    k32.ReleaseMutex(_HANDLE)
+    k32.CloseHandle(_HANDLE)
+    _HANDLE = None
+
+
 def _queue(k32, handle, label: str, log) -> tuple:
     """Wait in line for the lock, in order of arrival; (final wait status, when this job queued)."""
     place = time.time()
@@ -148,8 +168,8 @@ def _queue(k32, handle, label: str, log) -> tuple:
 
 
 def hold_heavy_lock(label: str, log=print) -> bool:
-    """Take the machine's heavy-job lock for the rest of this process, waiting
-    for any other holder to finish first. Returns True when held.
+    """Take the machine's heavy-job lock until release_heavy_lock() or this process
+    ends, waiting for any other holder to finish first. Returns True when held.
 
     A no-op off Windows, under a holder, or without a mutex: the lock must
     never fail a conversion.

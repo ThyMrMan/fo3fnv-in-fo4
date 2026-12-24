@@ -131,7 +131,7 @@ levels 4 and 8, every 2nd at 16 and every 4th at 32 (at most 257 a side).
 
 - **A plugin with masters** takes its masters' LAND under its own: the
   build passes `Exterior.cells` and `Exterior.land`, which come from
-  `export_records` and `land_of` → `fresh_records`, layered over every
+  `export_records` and `land_of` → `RecordFinder`, layered over every
   master's export with the plugin's own record winning per cell
   (`export_index._layer`, [master blindness](../../CLAUDE.md#master-blindness)).
   A child worldspace that uses its parent's land (`PNAM` Use Land Data) has

@@ -13,6 +13,8 @@ import json
 import os
 from pathlib import Path
 
+from fo4_import.base.whole_files import read_whole, replace_with
+
 
 def files_under(folder) -> list:
     """Every file under `folder` as os.DirEntry (its stat read with the listing)."""
@@ -29,7 +31,7 @@ class Stamps:
         """The kept values in `memo` (none when it is missing or unreadable)."""
         self.memo, self.used = Path(memo), {}
         try:
-            self.kept = json.loads(self.memo.read_text(encoding='utf-8'))
+            self.kept = json.loads(read_whole(self.memo))
         except (OSError, ValueError):
             self.kept = {}
 
@@ -45,4 +47,4 @@ class Stamps:
     def save(self) -> None:
         """Write the entries used since loading (others are dropped)."""
         self.memo.parent.mkdir(parents=True, exist_ok=True)
-        self.memo.write_text(json.dumps(self.used), encoding='utf-8')
+        replace_with(self.memo, json.dumps(self.used).encode('utf-8'))

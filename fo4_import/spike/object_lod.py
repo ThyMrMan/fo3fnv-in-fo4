@@ -31,6 +31,7 @@ from asset_convert.nif.pyffi_monkey_patch import apply_patches
 from fo4_import.base.ba2_pack import stage_texture
 from fo4_import.base.master_overrides import of_type
 from fo4_import.base.source_fault import without_fault
+from fo4_import.base.whole_files import replace_with
 from fo4_import.nif.convert_static import fo4_texture
 from fo4_import.pipeline.build_inputs import MASTERS
 from fo4_import.pipeline.export_index import export_file, source_game
@@ -123,7 +124,7 @@ def _reduced(source: Path) -> 'bytes | None':
 
 
 def far_source(export_dir: Path, rel: str) -> 'Path | None':
-    """The kept reduction (FAR_CACHE/`rel` as `_lod.nif`) of FNV model `rel`, work-cached by its bytes; None when
+    """The kept reduction (keep) of FNV model `rel`, work-cached by its bytes; None when
     it has no source or cannot be reduced; keyed by the reducer's module, not this one (which reaches the records)."""
     source = export_file(export_dir, 'meshes', rel)
     made = (cached(FAR_SITE, generate_far_nif.__module__, (source.read_bytes(),), lambda: _reduced(source))
@@ -132,11 +133,14 @@ def far_source(export_dir: Path, rel: str) -> 'Path | None':
 
 
 def keep(rel: str, made: bytes) -> Path:
-    """FAR_CACHE/`rel` as `_lod.nif`, holding FNV-format LOD mesh `made` (rewritten only when it changed)."""
-    target = FAR_CACHE / f'{rel[:-4]}_lod.nif'
-    if not target.is_file() or target.read_bytes() != made:
+    """FNV-format LOD mesh `made` of `rel` as a file, `<rel>_lod.nif` in a FAR_CACHE folder of its bytes' own: two
+    builds with other meshes at one path never share it.
+    See: docs/fork/fo4_build_speed.md#shared-writes
+    """
+    target = FAR_CACHE / hashlib.sha1(made).hexdigest()[:16] / f'{rel[:-4]}_lod.nif'
+    if not target.is_file():
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(made)
+        replace_with(target, made)
     return target
 
 
@@ -262,7 +266,7 @@ class ObjectLod:
         cache_path = tree_billboard.BILLBOARD_ROOT / 'textures' / texture.replace('\\', '/')
         if not cache_path.is_file() or cache_path.read_bytes() != dds:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
-            cache_path.write_bytes(dds)
+            replace_with(cache_path, dds)
         sig = f'tree_billboard {hashlib.sha1(dds).hexdigest()}'
         stage_texture(self.builder.data_dir, fo4_texture(f'textures\\{texture}'),
                       lambda: (sig, lambda target: target.write_bytes(dds)))

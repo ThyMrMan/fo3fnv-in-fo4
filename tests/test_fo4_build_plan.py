@@ -564,7 +564,7 @@ def test_the_release_that_built_a_plugin_never_decides(recording):
 def test_a_run_refuses_first_what_it_cannot_repeat(tmp_path, monkeypatch, capsys):
     """An option the build no longer takes, a gone export or no record stops the run before any plugin builds, each
     named; a command that fits, its export there, is not refused."""
-    monkeypatch.setattr(BP, 'bring_up', lambda *_: pytest.fail('started'))
+    monkeypatch.setattr(BP, 'Round', lambda *_: pytest.fail('started'))
     plugins, export = {}, tmp_path / 'exports' / 'X.esm'
     export.mkdir(parents=True)
     for name, argv in (('Good.esm', ['--export', str(export)]), ('Flag.esm', ['--export', str(export), '--gone', '1']),
@@ -778,23 +778,21 @@ def test_an_overlay_command_splits_back_with_its_spaces(tmp_path):
                                       '--mods', *map(str, mods)]
 
 
-def test_an_overlay_is_replayed_by_overlay_on_the_planned_masters(tmp_path, monkeypatch):
+def test_an_overlay_is_replayed_by_overlay_on_the_planned_masters(tmp_path):
     """The NVTUP overlay is rebuilt by pipeline.overlay (not run, which wanted --export), into its own folder, over
     the planned masters' current copies."""
     esl, _, news, mods = _overlay_setup(tmp_path)
-    calls = []
-    monkeypatch.setattr(BP, 'call_inherited', lambda argv, cwd: calls.append(argv) or 0)
-    assert BP.rebuild(esl, [p.parent for p in news]) == 0
-    assert calls[0][1:3] == ['-m', BP.OVERLAY]
-    assert calls[0][3:] == ['--out', str(esl.parent), '--name', 'F3NV - NVTUP and NVMIM', '--built',
-                            *map(str, news), '--mods', *map(str, mods)]
+    command, = BP.rebuild_commands(esl, [p.parent for p in news])
+    assert command[1:3] == ['-m', BP.OVERLAY]
+    assert command[3:] == ['--out', str(esl.parent), '--name', 'F3NV - NVTUP and NVMIM', '--built',
+                           *map(str, news), '--mods', *map(str, mods)]
 
 
 def test_an_unknown_build_module_is_not_replayed(tmp_path, monkeypatch):
     """A stamp naming a module build_plan cannot replay is refused, nothing run."""
     plugin = _plugin(tmp_path / 'X.esm', ['Fallout4.esm'], [])
     BS.write_stamp(plugin, 'finished', time.time(), {'command': 'fo4_import.other --out x'})
-    monkeypatch.setattr(BP, 'call_inherited', lambda *a, **k: pytest.fail('ran'))
+    monkeypatch.setattr(BP, 'Round', lambda *_: pytest.fail('ran'))
     assert BP.run([plugin]) == BP.UNREPEATABLE
 
 

@@ -12,6 +12,7 @@ import queue
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -107,7 +108,7 @@ def test_a_master_from_a_temp_copy_stops_the_chain_and_the_run(tmp_path, monkeyp
     monkeypatch.setattr(BP, 'unrepeatable', lambda p, roots=None: '')
     lines = FC.startup_problems(_config(tmp_path), [plugin], set(), _plenty)
     assert lines == [f'a master would come from a scratch copy: CaravanPack.esm: master {master}']
-    monkeypatch.setattr(BP, 'rebuild', lambda *a: pytest.fail('nothing may build'))
+    monkeypatch.setattr(BP, 'Round', lambda *a: pytest.fail('nothing may build'))
     assert BP.run([plugin]) == BP.SCRATCH_MASTER
 
 
@@ -299,8 +300,9 @@ def test_faces_are_stale_after_a_rebuild_of_their_plugin(tmp_path):
 
 
 def _run_with(monkeypatch, needs: dict, masters: dict = None, flips: dict = None) -> list:
-    """build_plan.run() over a made-up state: `needs` ({plugin: reason}) build, a build clears its plugin's need and
-    adds `flips` ({plugin built: {plugin: reason}}); `masters` ({plugin: [masters]}). The steps run, in order."""
+    """build_plan.run(), one job at a time, over a made-up state: `needs` ({plugin: reason}) build, a build clears its
+    plugin's need and adds `flips` ({plugin built: {plugin: reason}}); `masters` ({plugin: [masters]}). The steps run,
+    in order."""
     steps, faced = [], set()
     monkeypatch.setattr(BP, 'refusal', lambda *_: None)
     monkeypatch.setattr(BP, 'rebase', lambda: None)
@@ -308,33 +310,33 @@ def _run_with(monkeypatch, needs: dict, masters: dict = None, flips: dict = None
     monkeypatch.setattr(BP, 'reads', lambda p, plugins: (masters or {}).get(p, []))
     monkeypatch.setattr(BP, 'master_dirs', lambda *_: [])
 
-    def rebuild(plugin, dirs, roots=None) -> int:
-        """Build: the need goes, the flips come, the faces are due."""
-        steps.append(plugin.name)
-        needs.pop(plugin, None)
-        needs.update((flips or {}).get(plugin, {}))
-        faced.discard(plugin)
-        return 0
+    def done(job) -> None:
+        """A build: the need goes, the flips come, the faces are due; or a faces stage."""
+        plugin, building = job.plugin, job.what == 'building'
+        steps.append(plugin.name if building else f'{plugin.name} faces')
+        if building:
+            needs.pop(plugin, None)
+            needs.update((flips or {}).get(plugin, {}))
+        (faced.discard if building else faced.add)(plugin)
 
-    def faces(argv, cwd) -> int:
-        """The faces stage."""
-        steps.append(f'{argv[-1].name} faces')
-        faced.add(argv[-1])
-        return 0
-    monkeypatch.setattr(BP, 'rebuild', rebuild)
-    monkeypatch.setattr(BP, 'faces_due', lambda p, plugins, roots=None: None if p in faced else ('due', [p], tmp_cwd))
-    monkeypatch.setattr(BP, 'call_inherited', faces)
-    tmp_cwd = '.'
+    def slots(side) -> SimpleNamespace:
+        """One place, its job done at once."""
+        running = []
+        return SimpleNamespace(count=1, running=running, fits=lambda need: not running, close=lambda: None,
+                               start=lambda job: (running.append(job), done(job)), finished=lambda: (running.pop(), 0, 0))
+    monkeypatch.setattr(BP, 'Slots', slots)
+    monkeypatch.setattr(BP, 'rebuild_commands', lambda *_: [['py', '-m', 'build']])
+    monkeypatch.setattr(BP, 'faces_due', lambda p, plugins, roots=None: None if p in faced else ('due', [p], '.'))
     return steps
 
 
 def test_each_plugin_builds_once_its_faces_right_after_it_masters_first(tmp_path, monkeypatch):
     """B reads A: A builds and gets its faces before B is judged; B's need, found then, builds it once, then its
-    faces; C needs only faces and gets them once."""
+    faces; C needs only faces and gets them once, judged while A builds."""
     a, b, c = (tmp_path / f'{n}.esm' for n in 'ABC')
     steps = _run_with(monkeypatch, {a: 'code x'}, {b: [a]}, {a: {b: 'master record 00000800'}})
     assert BP.run([b, a, c]) == 0
-    assert steps == ['A.esm', 'A.esm faces', 'C.esm faces', 'B.esm', 'B.esm faces']
+    assert steps == ['A.esm', 'C.esm faces', 'A.esm faces', 'B.esm', 'B.esm faces']
 
 
 def test_a_plugin_without_a_record_builds_after_the_masters_its_header_names(tmp_path, monkeypatch):

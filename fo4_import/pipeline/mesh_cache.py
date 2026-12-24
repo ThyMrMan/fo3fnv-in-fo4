@@ -31,17 +31,20 @@ from core.build_resources import pool_workers
 from core.process_job import join_pool_job, limit_own_memory, total_memory
 from fo4_import.base.file_stamps import Stamps
 from fo4_import.base.source_fault import SourceFault
+from fo4_import.base.whole_files import mark, read_whole, replace_with
 from fo4_import.nif import bgem, bgsm, blocks
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.addons import addon_map
 from fo4_import.nif.convert_static import Converted, convert, texture_source
 from fo4_import.pipeline.ran_code import ran_while
 from fo4_import.pipeline.stage_timer import counted
-from fo4_import.pipeline.work_cache import current_ran, lookup, ran_path, store, write_ran
+from fo4_import.pipeline.work_cache import current, current_ran, lookup, ran_path, store, write_ran
 from fo4_import.pipeline.export_index import export_file
 from asset_convert import paths as data_paths
 
 CACHE = data_paths.FO4_CACHE / 'meshes'
+#: The work-cache site of the bytes a mesh is written as (MeshFiles).
+FILES_SITE = 'mesh_files'
 #: OBND's range: six signed 16-bit coordinates.
 OBND_RANGE = (-32768, 32767)
 
@@ -137,25 +140,31 @@ def written(path, files: MeshFiles) -> MeshFiles:
 
 
 def files_of(path, texture_root=None, pose: dict = None, animated: bool = True) -> MeshFiles:
-    """mesh_files() of cached_convert(path, texture_root, pose, animated), kept in the work cache under the mesh
-    key with its texture stamps; a current one marks its mesh entry used, so prune() keeps the Converted too."""
-    entry, addons = _entry(path, texture_root, pose, animated, None)
+    """_files_kept()'s MeshFiles."""
+    return _files_kept(path, texture_root, pose, animated, None)[1]
+
+
+def _files_kept(path, texture_root, pose: 'dict | None', animated: bool, addons: 'dict | None') -> tuple:
+    """(the mesh's cache file, mesh_files() of _convert_kept(path, texture_root, pose, animated, addons)), kept in
+    the work cache under the mesh key with its texture stamps; a current one marks its mesh entry used, so prune()
+    keeps the Converted too."""
+    entry, addons = _entry(path, texture_root, pose, animated, addons)
     place = entry
     for _ in range(TRIES):
         made_by = current_ran(place)
-        kept = lookup('mesh_files', __name__, (place.stem, made_by)) if made_by else None
+        kept = lookup(FILES_SITE, __name__, (place.stem, made_by)) if made_by else None
         if kept is None:
             break
         now = _stamps(kept[1], texture_root)
         if kept[0] == now:
             if place.exists():
-                os.utime(place)
-            return kept[1]
+                mark(place)
+            return place, kept[1]
         place = _spare(entry, now)
     (place, converted), ran = ran_while(lambda: _convert_kept(path, texture_root, pose, animated, addons))
     files, wrote = ran_while(lambda: mesh_files(converted))
-    return store('mesh_files', __name__, (place.stem, current_ran(place)), (_stamps(files, texture_root), files),
-                 {**ran, **wrote})[1]
+    store(FILES_SITE, __name__, (place.stem, current_ran(place)), (_stamps(files, texture_root), files), {**ran, **wrote})
+    return place, files
 
 
 def _spare(entry: Path, stamps: dict) -> Path:
@@ -171,11 +180,11 @@ def _standing(entry: Path, texture_root) -> tuple:
     for _ in range(TRIES):
         if not (place.exists() and current_ran(place)):
             break
-        stamps, converted = pickle.loads(place.read_bytes())
+        stamps, converted = pickle.loads(read_whole(place))
         now = _stamps(converted, texture_root)
         if stamps == now:
-            os.utime(place)
-            os.utime(ran_path(place))
+            mark(place)
+            mark(ran_path(place))
             return place, converted
         place = _spare(entry, now)
     return place, None
@@ -197,10 +206,8 @@ def _convert_kept(path, texture_root, pose: 'dict | None', animated: bool, addon
         return entry, converted
     converted, ran = ran_while(lambda: _convert(path, texture_root, pose, animated, addons))
     entry.parent.mkdir(parents=True, exist_ok=True)
-    partial = entry.with_suffix(f'.{os.getpid()}.tmp')
-    partial.write_bytes(pickle.dumps((_stamps(converted, texture_root), converted)))
-    partial.replace(entry)
-    write_ran(entry, ran)
+    if replace_with(entry, pickle.dumps((_stamps(converted, texture_root), converted))):
+        write_ran(entry, ran)
     return entry, converted
 
 
@@ -224,16 +231,16 @@ def _join_capped() -> None:
 
 
 def _warm(job: tuple) -> tuple:
-    """One worker's cached_convert(*job), the mesh discarded: (ran out of memory, what warm() notes of it: its cache
+    """One worker's _files_kept(*job), the files discarded: (ran out of memory, what warm() notes of it: its cache
     file's stem and texture stamps as JSON; None's when it failed: such a mesh is left to fail where it is used)."""
     try:
-        entry, converted = _convert_kept(*job)
+        entry, files = _files_kept(*job)
     except MemoryError:
         return True, NOT_KEPT
     except Exception:
         return False, NOT_KEPT
     return False, {'held': entry.stem,
-                   'textures': {t: list(s) if s else None for t, s in _stamps(converted, job[1]).items()}}
+                   'textures': {t: list(s) if s else None for t, s in _stamps(files, job[1]).items()}}
 
 
 def _memo(stamps: Stamps, path: Path, addons: dict) -> dict:
@@ -243,21 +250,22 @@ def _memo(stamps: Stamps, path: Path, addons: dict) -> dict:
 
 
 def _kept(memo: dict, texture_root) -> bool:
-    """Whether a warm() memo entry ({'key', 'held', 'textures'}) names a current cache entry (`held`, its stem), its
-    textures unchanged since a worker last checked them; its code record marked used (cached_files marks the entry).
-    False sends the mesh to a worker, which checks it fully."""
+    """Whether a warm() memo entry ({'key', 'held', 'textures'}) names a current cache entry (`held`, its stem) whose
+    written files are kept too, its textures unchanged since a worker last checked them; its code record marked used
+    (cached_files marks the entry). False sends the mesh to a worker, which checks it fully."""
     entry = CACHE / memo['key'][:2] / f"{memo.get('held')}.pkl"
-    if memo['textures'] is None or not entry.exists() or current_ran(entry) is None:
+    made_by = current_ran(entry) if memo['textures'] is not None and entry.exists() else None
+    if made_by is None or current(FILES_SITE, (entry.stem, made_by)) is None:
         return False
     now = _stamps(SimpleNamespace(textures=list(memo['textures']), spec_maps={}), texture_root)
     if {t: list(s) if s else None for t, s in now.items()} != memo['textures']:
         return False
-    os.utime(ran_path(entry))
+    mark(ran_path(entry))
     return True
 
 
 def warm(paths: list, texture_root, workers: int = 0) -> int:
-    """Fill the cache for convert(path, texture_root) of every path in `paths` in worker processes (`workers`, else
+    """Fill the cache for cached_files(path, texture_root) of every path in `paths` in worker processes (`workers`, else
     the resource profile's: build_resources.pool_workers), each capped at worker_memory(); the ADDN mapping read once;
     how many were converted. A mesh whose entry a
     file-stamp memo shows current (_kept) stays out of the pool.

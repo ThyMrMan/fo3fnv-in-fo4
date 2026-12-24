@@ -24,6 +24,7 @@ import sys
 import time
 from pathlib import Path
 
+from core.process_job import create_pool_job
 from core.subprocess_flags import configure_multiprocessing
 from fo4_import.base.ba2_pack import (archived, drop_packed, pack_main, pack_textures, restore_packed, stashed,
                                       staging_root)
@@ -319,6 +320,7 @@ def main():
     ap.add_argument('plugin', help='Plugin file name')
     args = ap.parse_args()
     configure_multiprocessing()
+    create_pool_job()
     data_dir, export_dir = Path(args.data), Path(args.export)
     plugin_path, argv = data_dir / args.plugin, [a for a in sys.argv[1:] if a != OVERRIDES_ONLY]
     if not args.overrides_only:

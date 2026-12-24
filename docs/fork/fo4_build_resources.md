@@ -17,6 +17,7 @@ and during it. Raw speed on the build machine is not the goal.
 - [Memory per stage](#stage-memory)
 - [The main process on a 16 GB PC](#lean-main)
 - [One resource setting](#profiles)
+- [Builds side by side](#side-by-side)
 - [Estimated time](#eta)
 - [The machine benchmark](#benchmark)
 - [The fit and its error](#fit)
@@ -86,10 +87,9 @@ is the same before and after. Parsing the whole export takes 12.3 s instead of
 
 **Fix 2: LAND only while it is used.** `Exterior.land` reads the land on
 first use: the people stage (an actor lifted onto the ground) or the worlds
-stage. Every worldspace shares one read (`exterior.land_of`), parsed by
-`export_index.fresh_records`, which no cache keeps. `cell._world_groups`
-calls `drop_land()` after the last worldspace. Nothing reads land after it,
-and a later read would only parse it again.
+stage. Every worldspace shares it (`exterior.land_of`), and no cache keeps it.
+`cell._world_groups` calls `drop_land()` after the last worldspace. Nothing
+reads land after it.
 
 | Same input, probe on WastelandNV | HEAD | Changed |
 |---|---|---|
@@ -99,6 +99,16 @@ and a later read would only parse it again.
 | After the worlds stage | +3.01 GB | +0.49 GB |
 
 Every grid's land is the same (digest over the 16,396 cells' records).
+
+<a id="land-by-cell"></a>**Land is found by its cell (#245).** New Vegas's
+`LAND.txt` is 820 MB, and every DLC and mod parsed all of it to stand its
+people on the ground of a few cells: 28 in Dead Money, 426 in one Living
+Desert plugin. `export_index.RecordFinder` reads only where each record starts,
+its FormID, flags and cell, then parses a record when it is asked for (its
+values shared as in fix 1). Dead Money: found in 0.5 s, parsed whole in 5.8 s,
+which was up to a third of its people stage; Point Lookout 0.9 s against 4.6 s.
+3,000 cells of each compared equal to the whole parse, and both name the same
+cells. The parsing functions stay as they were: every kept face skin names them.
 
 <a id="lean-anim-text"></a>**Fix 3: animation data one file at a time.**
 `anim_text.entry_files` gives each offsets file as a `functools.partial`.
@@ -220,6 +230,9 @@ At least one worker always starts.
 The app's Setup screen has it under Other, saved in `fo4_app.json` as
 `resources` and passed to the build as `--resources`. The build prints
 `resources: <profile> (<n> of <m> cores, <x> GB for workers now)` first.
+
+Builds running [side by side](#side-by-side) each get an even part of the
+budget; their core count stays whole.
 
 **The pools.**
 
@@ -652,6 +665,53 @@ hash the same as before; the commit stays at 1.13–1.14 GB where it climbed to
 1 GB of the replay's own saved jobs, so a real worker is smaller still, and
 `WORKER_BYTES` stays at 1 GB. (Since 2026-11-30 nothing is kept: those copies
 [are no longer written](fo4_gun_animation.md#assembly).)
+
+## <a id="side-by-side"></a>Builds side by side (#263)
+
+**Code:** `fo4_import/pipeline/side_by_side.py` (`Slots`),
+`build_plan.Round`, `core/build_resources.py`, `core/process_job.py`
+(`cap_cpu`), `core/heavy_lock.py`.
+
+About 73% of the 2026-12-24 round's stage time ran in stages with fewer than
+three worker processes, and most DLC and mods wait only for their game. So
+`build_plan --run` (the chain's `others` step, the app's *Rebuild what
+changed*) builds plugins that don't read each other at the same time. What
+starts when is in [the plan](fo4_plugin_layout.md#side-by-side); what fits:
+
+- **Places:** one per 4 of the profile's cores (3 on a 16-thread machine under
+  `balanced`), or `--side-by-side N`; `1` is one after the other.
+- **Memory:** another build starts only when all of them stay within the
+  profile's share of physical memory, and what they have yet to take is free
+  beside the 2 GB spare. A build counts as its last build's main process peak
+  (from its stamp; 7 GB when it says nothing) plus 2 GB of workers, a faces
+  stage as 4 GB. The first job starts whatever it needs.
+- **Workers:** `memory_budget` divides the budget by the number of builds
+  running now (one file each in the folder `TESCONV_SIDE_BY_SIDE` names), so a
+  pool started while three run is sized for a third.
+- **CPU:** each build plans its workers as if alone, since pools rarely run at
+  the same time; the job all of them share is held to the profile's share of
+  the machine (`cap_cpu`, a Windows hard cap). Measured: eight busy processes
+  used 7.8 of 16 cores, and 4.3 under a cap of a quarter.
+- **The heavy-job lock** is held by the round while any of its builds runs, so
+  an export, a distant land bake or another round never starts beside them.
+  When another job waits in line, the round starts nothing new, gives the lock
+  back once its running builds end, and queues again behind it.
+- **Stopping the round** stops every build of it: they are in its job object.
+- **Output:** each line starts with `[<plugin>]`; the app's progress line names
+  the plugin.
+
+**What to expect** (simulated: the real `Round` over the 2026-12-24 round's
+recorded seconds and peaks, no slowdown from sharing counted, so a best case):
+
+| Machine | The round of 25 DLC and mods with faces |
+|---|---|
+| one at a time | 131 min |
+| 2 places, 32 GB | 65 min |
+| 3 places, 32 GB | 47 min |
+| 4 places, 64 GB | 34 min |
+| 6 places, 128 GB | 28 min |
+
+The files builds share are in [shared writes](fo4_build_speed.md#shared-writes).
 
 ## <a id="open"></a>Still open
 
