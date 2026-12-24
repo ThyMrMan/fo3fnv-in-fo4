@@ -34,7 +34,7 @@ DATA = ROOT / 'fo4_import' / 'data'
 #: The file name ending of a native extension this interpreter loads.
 EXT_SUFFIX = sysconfig.get_config_var('EXT_SUFFIX') or '.pyd'
 #: {(importer, imported): the importer's only function using it}: edges code_tag does not follow (module notes).
-IGNORED = {('tes5_import.base.text_reader', 'tes5_import.base.equivalents'): 'get_formid'}
+IGNORED = {('record_convert.base.text_reader', 'record_convert.base.equivalents'): 'get_formid'}
 
 
 def module_file(name: str) -> 'Path | None':

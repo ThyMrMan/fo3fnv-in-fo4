@@ -13,8 +13,8 @@ import struct
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike import child_race_test as T
 from fo4_import.spike.child_race_test import CHILD_RACE, COMPRESSED, HUMAN_RACE, PIPBOY, PIPBOY_AA, RACE
+from record_convert.base.plugin_reader import subrecords, walk
 from script_convert.constants import FALLOUT4_HELPER_CHILD_PIPBOY, FALLOUT4_HELPER_CHILD_RACE
-from tes5_import.base.tes5_reader import subrecords, walk
 
 
 def addon_races(subs: list) -> set:

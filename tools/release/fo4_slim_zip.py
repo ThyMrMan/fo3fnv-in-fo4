@@ -25,18 +25,18 @@ from fo4_import.casino import movie
 from fo4_import.pipeline.code_tag import ROOT, imported, module_file
 
 #: The app and the modules fo4_import.app.stages runs with -m.
-ENTRIES = ('fo4_app', 'tes4_export.__main__', 'fo4_import.helpers_plugin', 'fo4_import.spike.facegen',
+ENTRIES = ('fo4_app', 'fo3fnv_export.__main__', 'fo4_import.helpers_plugin', 'fo4_import.spike.facegen',
            'fo4_import.pipeline.build_plan', 'fo4_import.app.runtime_dll', 'fo4_import.classic_look',
            'fo4_import.pipeline.run', 'tools.validate.fo4_ref_check', 'tools.validate.fo4_check',
            'tools.validate.fo4_install_check', 'tools.release.machine_benchmark')
 #: Tracked files every zip carries beside the traced code: launchers, docs, the F4SE plugins the output ships.
 EXTRA_FILES = ('Convert to Fallout 4.cmd', 'README.md', 'CHANGELOG.md', 'LICENSE', 'requirements.txt',
-               'native/src/f3_zlib/zlib/LICENSE', 'tes_runtime/dist/F3NV.dll', 'tes_runtime/dist/CleanroomUI.dll',
-               'tes_runtime/dist/CleanroomDialogue.dll', 'tes_runtime/dist/cleanroom_ui.txt')
+               'native/src/f3_zlib/zlib/LICENSE', 'fo4_runtime/dist/F3NV.dll', 'fo4_runtime/dist/CleanroomUI.dll',
+               'fo4_runtime/dist/CleanroomDialogue.dll', 'fo4_runtime/dist/cleanroom_ui.txt')
 #: Folders of tracked files every zip carries (minus SKIPPED): the native extensions and zlib build.
 EXTRA_FOLDERS = ('native/dist/',)
 #: Path prefixes the app never runs or reads: the plugins' sources (EXTRA_FILES names the DLLs it ships).
-SKIPPED = ('tes_runtime/',)
+SKIPPED = ('fo4_runtime/',)
 #: A line naming references/ as a path part.
 REFS = re.compile(r"""['"/\\]references['"/\\]""")
 #: Our own movies (modules with SOURCES, DOCUMENT, CACHE, MOVIE): the casino and the critical meter's.

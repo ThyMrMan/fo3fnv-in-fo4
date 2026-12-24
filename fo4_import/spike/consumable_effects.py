@@ -25,8 +25,8 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.healing_skills import FOOD
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: Limb condition actor values (both games' names).
 LIMBS = ('PerceptionCondition', 'EnduranceCondition', 'LeftAttackCondition', 'RightAttackCondition',

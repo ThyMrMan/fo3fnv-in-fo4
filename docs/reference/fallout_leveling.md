@@ -75,7 +75,7 @@ here), whoever lands the last blow. They differ in whose damage counts:
   finds no reader ◇.
 - **No script route**: the kill event names the killer, not who did how much
   damage, so a script would pay twice or not at all.
-- **The fix** (`tes_runtime/fo4_condition/kill_xp.cpp`): a teammate's damage
+- **The fix** (`fo4_runtime/fo4_condition/kill_xp.cpp`): a teammate's damage
   to a New Vegas victim is added as the player's (the victim's plugin is
   FalloutNV.esm or has it as a master); for any converted victim the player
   did not finish, the entry runs on the player, so the level's reward is paid.

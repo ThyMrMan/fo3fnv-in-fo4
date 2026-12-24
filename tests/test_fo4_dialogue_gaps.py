@@ -19,7 +19,7 @@ from fo4_import.spike import voice_types as VT
 from fo4_import.spike.actor_data import HEALTH as ACTOR_HEALTH
 from fo4_import.spike.classes import Classes
 from fo4_import.spike.readiness import LINE_LEFT_OUT, Readiness
-from tes5_import.base.tes5_reader import first_sub, subrecords
+from record_convert.base.plugin_reader import first_sub, subrecords
 
 #: Fallout4.esm HumanChildRace, HumanRace and Citizen (npcs.HUMAN_CLASS).
 CHILD_RACE, HUMAN_RACE, CITIZEN = 0x11D83F, 0x13746, N.HUMAN_CLASS

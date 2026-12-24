@@ -12,8 +12,8 @@ import struct
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.conditions import FO4
 from fo4_import.spike.records import pack_ctda, pack_flst, with_sub
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: Fallout4.esm's DefaultMasterPackageList and its last entry, DefaultMasterPackage, which has no condition.
 MASTER_LIST, MASTER_PACKAGE = 0x022B33, 0x042A1C

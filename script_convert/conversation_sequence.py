@@ -15,7 +15,7 @@ import struct
 
 from script_convert.atomic_adds import PREFIX as ADD_PREFIX
 from script_convert.constants import safe_property_name
-from script_convert.tes5.blocks import (
+from script_convert.emit.papyrus_blocks import (
     Kind,
     classify,
     hoist_quest_start_above_writes,

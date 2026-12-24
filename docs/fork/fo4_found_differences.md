@@ -357,7 +357,7 @@ wrote Warn = Warn/Attack = R, so no warning counted and the roach never
 attacked (0 of 3 runs). `aggro_radius` now writes Warn = Attack = R × 0.5,
 Warn/Attack = R: warnings count between R × 0.5 and R, the attack comes after
 the limit (about 16–21 s) or at once inside R × 0.5 ([warn
-sphere](../commentary/tes5_import_falloutnv_actors.md#warn-sphere-never-counts)).
+sphere](../commentary/record_convert_falloutnv_actors.md#warn-sphere-never-counts)).
 Needs an import of every FO3/FNV plugin and a rerun of
 `zz_mechanics/01_aggro_warns`
 
@@ -366,7 +366,7 @@ Warn = Warn/Attack = R, Attack = R × fGuardPackageAttackRadiusMult, the game's
 own setting (0.5 in Fallout3.esm and FalloutNV.esm, exe 0.25). FNV's guard rule
 (0x902c80) draws inside R, attacks at once inside R × that setting, else warns
 every 5 s and attacks after 2. 408 FNV and 201 FO3 actors ([aggro
-radius](../commentary/tes5_import_falloutnv_actors.md#aggro-radius)). Needs a
+radius](../commentary/record_convert_falloutnv_actors.md#aggro-radius)). Needs a
 run: walk up to a dog or gecko. Read in Fallout4.exe: inside the Attack radius
 FO4 starts combat at once; outside it a Guard package warns every 5 s and
 attacks after 2 warnings.
@@ -981,7 +981,7 @@ new dose's magnitude where Fallout 3 adds it, so the monitor stays at 30, under
 the threshold of 70; 24 built chems (Fallout3.esm 8, FalloutNV.esm 15,
 DeadMoney.esm 1), none over 30 ([read in both
 exes](../reference/fallout_chems_radiation.md#monitor-no-sum)). Fixed in code
-2026-12-13 (`tes_runtime/fo4_condition/addiction.cpp`, F3NV.dll 13, 97e696ee,
+2026-12-13 (`fo4_runtime/fo4_condition/addiction.cpp`, F3NV.dll 13, 97e696ee,
 merged into `fo4-testing`), installed in the mod list 2026-12-13 (F3NV.dll 14),
 not played: the call at 0xb8cb27 returns old + new for a converted chem;
 vanilla chems keep FO4's rule.
@@ -1036,7 +1036,7 @@ within 10 minutes A second crash at the same spot came in MS05 after 46
 minutes, one step after a talk with Sierra Petrovita, so it is neither the long
 session nor Roe.
 
-Likely cause: the test bridge (`tes_runtime/fo4_test/bridge`) ran its menu
+Likely cause: the test bridge (`fo4_runtime/fo4_test/bridge`) ran its menu
 commands (`invoke`, `call`, `button`, `close`) on the main thread, and the
 route harness reads the HUD crosshair with `invoke` many times a talk;
 Scaleform belongs to the UI thread (F4SE `AddUITask`, as our Hardcore HUD uses)
@@ -1047,7 +1047,7 @@ crash logs
 **Area:** test harness, not the game
 
 **Status on 2026-12-13:** fixed and built (`cleanroom_ui` 9308c8e, pinned in
-`tes_runtime/dist/cleanroom_ui.txt`): no crash in the 5 jobs of 2026-12-08
+`fo4_runtime/dist/cleanroom_ui.txt`): no crash in the 5 jobs of 2026-12-08
 evening or the 5 runs of 2026-12-09; the crash was intermittent, so more runs
 are needed before calling it fixed. The fault is Scaleform's free list (a write
 through a garbage link at +8 of freed memory), not text layout;
@@ -2005,7 +2005,7 @@ along the path is unread.
 
 In a scoped build, scheduled NPCs from unbuilt cells never arrive: they are not
 placed, so a missing NPC there is not a package bug. FO4's exe defaults (now
-readable: the session fixed `skyrim_xref.py --setting-search`): unloaded paths
+readable: the session fixed `x64_xref.py --setting-search`): unloaded paths
 on (bDisableUnloadedPaths 0), low-process budget 2 ms as FNV
 
 **Evidence:** offscreen AI page (same branch)
@@ -2121,7 +2121,7 @@ happens mid-dialogue in a run
 **What differs:** Fail Quest is dropped: 126 FNV log entries (96 quests, e.g.
 VCG02, VCG03, NellisSunshineBoogie) and 16 FO3 (12 quests, MQ02, MS01, MS03)
 never fail their quest, so it stays active in the Pip-Boy. Next Quest is not
-exported (`tes4_export` skips QUST NAM0), so a follow-on quest never starts
+exported (`fo3fnv_export` skips QUST NAM0), so a follow-on quest never starts
 that way (count not measured). A stopped quest started again forgets its stages
 in ours: FO4's `Start()` or `SetStage` on it clears every done stage, the
 current stage and the completed flag (0x66BB30), and `Stop()` empties its
@@ -3271,7 +3271,7 @@ package, and CG01 went on to 100
 
 **Status on 2026-12-13:** fixed: `cg01_playpen` passed (2026-12-08 evening,
 `fo3_opening`) with F3NV.dll's fix
-(`tes_runtime/fo4_condition/player_scale.cpp`): Dad's only way out bends round
+(`fo4_runtime/fo4_condition/player_scale.cpp`): Dad's only way out bends round
 a corner where the player stops at stage 12, and FO4 builds an adult human's
 collision at a fixed 1.0 whatever its scale (0xCBFF05 in 0xCBFDB0, ID 2230823;
 others get the ref's scale, 0x4FF850), so the 0.4 toddler blocks him. FO3 sizes
@@ -3702,7 +3702,7 @@ robots are not checked
 
 **Mechanism and levers:** Our rule read a record flag; the games load an actor
 dead by base health 0 ([starts
-dead](../commentary/tes5_import_actors.md#fallout-starts-dead))
+dead](../commentary/record_convert_actors.md#fallout-starts-dead))
 
 ### <a id="d89"></a>D89: Crash when one of our menus opens
 

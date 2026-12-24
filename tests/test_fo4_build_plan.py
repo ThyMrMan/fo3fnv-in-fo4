@@ -33,7 +33,7 @@ from fo4_import.pipeline import stage_timer as ST
 from fo4_import.pipeline import work_cache as WC
 from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.spike import say_topics as SAY
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 MODULE = '''"""A module."""
 from {pkg}.other import LIMIT

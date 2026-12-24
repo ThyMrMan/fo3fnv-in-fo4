@@ -15,7 +15,7 @@ See: docs/commentary/tools_preflight.md#dialogue-engine-rules
 import struct
 from collections import defaultdict
 
-from tes5_import.dialogue.say_once import SAY_ONCE
+from record_convert.dialogue.say_once import SAY_ONCE
 from tools.validate.preflight.findings import Finding
 from tools.validate.preflight.plugin_index import every, first, u32
 from tools.validate.preflight.quest_source import decode_condition, speakable

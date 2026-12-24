@@ -10,7 +10,7 @@ See: docs/fork/fo4_pipeline.md#end-idle-hold
 from fo4_import.nif import fnv_file
 from fo4_import.pipeline.export_index import asset_root, export_records
 from pyffi.formats.nif import NifFormat
-from tes5_import.packages.scripts_falloutnv import DIALOGUE_TYPE
+from record_convert.packages.scripts_falloutnv import DIALOGUE_TYPE
 
 #: FNV general flag Must Reach Location, which FO4's re-pick ignores, and Must Complete, which holds a Travel alike.
 MUST_REACH, MUST_COMPLETE = 0x2, 0x4

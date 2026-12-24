@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from fo4_import.base.vmad import info_fragments, object_scripts, quest_fragments
 from tests.test_preflight_audits import export_file, zs
-from tools.esm.tes5_esm_reader import Sub, TES5Record
+from tools.esm.esm_reader import Sub, TES5Record
 from tools.validate.preflight import asset_fo4, build_diff, package_ai, quest_progression, quest_start
 from tools.validate.preflight import condition_diff as D
 from tools.validate.preflight.fo4_dialogue import Fo4Dialogue, left_out, line_copies, line_parts

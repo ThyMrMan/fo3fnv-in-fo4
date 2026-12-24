@@ -20,7 +20,7 @@ from fo4_import.face.texture import VANILLA_FACE, vanilla_dds
 from fo4_import.pipeline import work_cache
 from fo4_import.pipeline.ran_code import ran_while
 from fo4_import.spike import facegen_skin
-from tes5_import.base.tes5_reader import masters, walk
+from record_convert.base.plugin_reader import masters, walk
 
 #: own_face's status of an NPC written, written from the work cache, and one the CK exports no FaceGen for.
 WRITTEN, KEPT, SKIPPED = 'written', 'kept', 'skipped'

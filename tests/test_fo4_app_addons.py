@@ -80,7 +80,7 @@ def test_stages_follow_the_target(tmp_path):
     """A DLC exports with its archives from the game's Data; game-wide stages and the import are the game's."""
     s = _settings(tmp_path, 'HonestHearts.esm')
     export = ST.command(s, 'falloutnv', 'export', ST.Scope(), tmp_path / 'x.json')
-    assert export[2:] == ['--export-only', '--extract-only', '--data-dir', str(tmp_path / 'falloutnv' / 'Data'),
+    assert export[1:] == ['-m', 'fo3fnv_export', '--data-dir', str(tmp_path / 'falloutnv' / 'Data'),
                           '-f', 'HonestHearts.esm']
     assert ST.unavailable(s, 'falloutnv', 'helpers') == ST.unavailable(s, 'falloutnv', 'classic') != ''
     assert ST.unavailable(s, 'falloutnv', 'import') == 'only a mod folder is imported'
@@ -97,9 +97,10 @@ def test_a_mod_folder_is_imported_then_exported(tmp_path, monkeypatch):
     assert [p.name for p in addons.mod_plugins(mod)] == ['Better Brotherhood.esm']
     addons.add(s, 'falloutnv', 'Better Brotherhood.esm', str(mod))
     s['per_source']['falloutnv']['target'] = 'Better Brotherhood.esm'
-    assert ST.command(s, 'falloutnv', 'import', ST.Scope(), tmp_path / 'x.json')[2:] == ['--import-mod', str(mod)]
+    assert ST.command(s, 'falloutnv', 'import', ST.Scope(), tmp_path / 'x.json')[2:] == [
+        'fo3fnv_export', '--import-mod', str(mod)]
     assert ST.command(s, 'falloutnv', 'export', ST.Scope(), tmp_path / 'x.json')[2:] == [
-        '--export-only', '-f', 'Better Brotherhood.esm']
+        'fo3fnv_export', '--records-only', '-f', 'Better Brotherhood.esm']
     out = S.output_dir(s, 'falloutnv')
     assert ST.master_dirs(s, 'falloutnv') == [out, out.parent / 'F3NV FNV - HonestHearts']
     built = out.parent / 'F3NV - Honest Hearts'

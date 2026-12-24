@@ -11,7 +11,7 @@ import pytest
 
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.face import calibration, chargen, facegeom, presets
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 
 def _part(path: str) -> facegeom.Rec:

@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import os
 
-from script_convert.tes4 import nodes as N
+from script_convert.source import nodes as N
 
 from dataclasses import dataclass, field
 

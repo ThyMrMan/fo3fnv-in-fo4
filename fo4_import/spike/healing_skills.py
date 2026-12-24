@@ -18,8 +18,8 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.type_tests import SITE as KEYWORD_SITE, with_keywords
 from fo4_import.spike.weapon_skills import EQUAL, scaled
-from tes5_import.base.tes5_reader import FLAG_COMPRESSED, subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import FLAG_COMPRESSED, subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: FO4 entry point Mod Spell Magnitude, its tab count (owner, spell, target) and its spell tab.
 SPELL_MAGNITUDE, MAGNITUDE_TABS, SPELL_TAB = 29, 3, 1

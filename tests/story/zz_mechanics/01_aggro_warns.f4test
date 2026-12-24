@@ -3,7 +3,7 @@
 # between the two it warns every 5 s and attacks after its warnings, about 20 s. CrRadroach: radius 256, Aggression 0,
 # so the attack is at once inside 128 and after the warnings from 128 to 256.
 # Both games start this only once the actor detects the target, so each case first checks that the roach sees the
-# player: without that the rest says nothing (docs/commentary/tes5_import_falloutnv_actors.md#aggro-case).
+# player: without that the rest says nothing (docs/commentary/record_convert_falloutnv_actors.md#aggro-case).
 # The player stays where coc puts them, (15, -14): `player.setpos` did not move them in this cell. The roach is put on
 # the floor it walks on, turned to face them (90 is +X), and detection goes on right after, before it wanders off; a
 # started Guard package then holds it there. It is a temporary ref, in memory only once its cell is loaded, so the

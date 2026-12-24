@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tes5_import.base.text_reader import get_float
+from record_convert.base.text_reader import get_float
 
 NEG_FLT_MAX_BITS = 0xFF7FFFFF
 

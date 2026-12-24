@@ -22,7 +22,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.gun_spread import FIXED_CONE, aimed_sum
 from fo4_import.spike.type_tests import ANIM_TYPES, DNAM_SKILL, anim_keyword, skill_keyword
-from tes5_import.base.tes5_reader import first_sub
+from record_convert.base.plugin_reader import first_sub
 
 #: FO4 entry points Mod Weapon Attack Damage and Mod Cone-of-fire Mult, and their condition tab counts (vanilla's).
 DAMAGE, SPREAD, DAMAGE_TABS, SPREAD_TABS, WEAPON_TAB = 35, 134, 3, 2, 1

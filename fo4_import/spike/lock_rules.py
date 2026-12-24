@@ -14,7 +14,7 @@ from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.perks import AT_LEAST, CHOICE_PARAM, ENTRY_POINT, FO4_ACTIVATE, GATE_SKILLS, pack_effect
 from fo4_import.spike.standings import quest_id
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: The lock and terminal levels, as the XP settings name them, lowest first (25 levels apart).
 LEVELS = ('VeryEasy', 'Easy', 'Average', 'Hard', 'VeryHard')

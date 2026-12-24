@@ -48,8 +48,8 @@ from fo4_import.spike.furniture import (CRUCIFIED, EATING, FLOOR_SIT, IDLE_KEYWO
 from fo4_import.spike.idle_props import IdleProps
 from fo4_import.spike.idles import FO4_CLIPS, counted_loops
 from fo4_import.spike.mutant_subgraphs import additive_race
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 
 @dataclass(frozen=True)

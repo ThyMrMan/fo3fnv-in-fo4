@@ -5,7 +5,7 @@ Pip-Boy opens: Alignment (very evil to very good by FNV's fAlign
 thresholds) and Title. FNV's titles are game settings sKarmicTitle<kind><nn>
 for kinds Evil, Neutral and Good and levels 1-30: FalloutNV.esm's where it
 sets one, else the engine default (DEFAULT_TITLES, read from New Vegas's
-GECK with `tools/disasm/oblivion_engine_extract.py --settings sKarmicTitle`;
+GECK with `tools/disasm/engine_extract.py --settings sKarmicTitle`;
 levels 20-30 share level 20's).
 
 See: docs/fork/fo4_pipeline.md#karma-page
@@ -17,7 +17,7 @@ from pathlib import Path
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.pipboy_tabs import tab_quest
 from fo4_import.spike.reputation import KARMA_KEY, PAGE_SITE, actor_value, page_list
-from tes5_import.character_data_falloutnv import ENGINE_SETTINGS
+from record_convert.character_data_falloutnv import ENGINE_SETTINGS
 
 SCRIPT = 'F3NV_KarmaPage'
 #: The page's alignment labels, very evil to very good (the Alignment row's values 0-4).

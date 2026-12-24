@@ -21,7 +21,7 @@ from fo4_import.spike.equipment import DNAM_AMMO, DNAM_CAPACITY, DNAM_DAMAGE, DN
 from fo4_import.spike.gun_choice import OBTS_DEFAULT, includes
 from fo4_import.base.install import masters_of
 from fo4_import.spike.replacements import BASE, DLC
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: Replacement table category -> the record types it lists (fo4_import.spike.replacements.CATEGORIES).
 CATEGORY_TYPES = {'weapon': (b'WEAP',), 'armor': (b'ARMO',), 'consumable': (b'ALCH',), 'ammo': (b'AMMO',),

@@ -55,9 +55,9 @@ from fo4_import.spike.actor_data import (ACBS_TEMPLATE, AUTO_CALC, BASE_DATA_FLA
                                          UNIQUE, StatTables, added_health, fist_damage, hit_proof, race_unarmed,
                                          starts_dead, with_actor_data)
 from fo4_import.spike.ragdoll_pose import Poses, ragdolls
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
-from tes5_import.base.writer import pack_subrecord
-from tes5_import.record_types.actors_falloutnv import npc_health
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
+from record_convert.base.writer import pack_subrecord
+from record_convert.record_types.actors_falloutnv import npc_health
 
 #: Body subrecords a converted NPC leaves out: factions, crime faction, short name (subtitles), scripts (Jones').
 BODY_TIES = frozenset({b'SNAM', b'CRIF', b'SHRT', b'VMAD', b'LTPT', b'LTPC'})

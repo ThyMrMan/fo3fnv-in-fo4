@@ -17,7 +17,7 @@ from fo4_import.spike.weapon_routes import WeaponRoutes
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import STANDINGS_PROPERTY
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 
 def _writer(written: list, keys: 'list | None' = None) -> SimpleNamespace:

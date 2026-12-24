@@ -18,7 +18,7 @@ from fo4_import.base.install import file_masters
 from fo4_import.base.ledger import ID, ONE_TO_ONE, Ledger, ledger_path
 from fo4_import.base.source_ids import is_light
 from fo4_import.pipeline.build_steps import stamp_path
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: The build stamp's key for the user's choice.
 STAMP_KEY = 'light opt-in'

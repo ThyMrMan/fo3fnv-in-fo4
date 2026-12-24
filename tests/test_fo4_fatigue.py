@@ -12,10 +12,10 @@ import struct
 import pytest
 
 from fo4_import import helpers_plugin as H
+from record_convert.base.plugin_reader import subrecords
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import FALLOUT4, TARGET_ENV
-from tes5_import.base.tes5_reader import subrecords
 
 #: Orris's thug getting up (VFSOrrisScript), a gas knockout, and VMQ03a's sniper check, in one script.
 SOURCE = ('scn T\nbegin OnLoad\n  forceav fatigue -310\n  setav fatigue 280\n  forceav fatigue -1\n'

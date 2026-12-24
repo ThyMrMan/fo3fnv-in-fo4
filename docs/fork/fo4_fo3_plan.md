@@ -57,7 +57,7 @@ Measured against xEdit's two definitions (`wbDefinitionsFO3.pas`,
 | Tree collision body | `nif/tree.py` copied the body settings of FNV's `nvgreybirch01.nif`, which FO3 lacks | `BODY_TEMPLATES` by source game: FO3's own `treedead01.nif` (the same fixed body, on FO3's Trees layer 9 where the birch has Static 1) |
 | Tree LOD cards | `object_lod.card_nif` copied FNV's lit `treejoshanv_lod.nif`; FO3's 10 billboard trees would have crashed | `CARD_TEMPLATES` by source game: FO3's own `treedead02_lod_flat.nif`, unlit as FO3 draws its LOD trees; `_card_texture` names the billboard on a lit or unlit shader |
 | Creature rules | yao guai, Liberty Prime and ZAX had no rule | [below](#creatures) |
-| A stale export | `export/Fallout3.esm` dated 2026-10-02: its 350 placed grenades (PGRE) carried no base or position, so the exterior pass crashed | Re-exported with today's exporter (`py -3.14 -m tes4_export -f Fallout3.esm --records-only`, 13 s). The 16 types FNV has and FO3 lacks are all FNV-only records |
+| A stale export | `export/Fallout3.esm` dated 2026-10-02: its 350 placed grenades (PGRE) carried no base or position, so the exterior pass crashed | Re-exported with today's exporter (`py -3.14 -m fo3fnv_export -f Fallout3.esm --records-only`, 13 s). The 16 types FNV has and FO3 lacks are all FNV-only records |
 
 Still FNV-shaped, not blocking the spike (drift, listed for later):
 

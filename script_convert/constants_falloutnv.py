@@ -415,8 +415,8 @@ FALLOUT_COMMAND_ROWS = {
                                   flags='bare_bool cmp_bool'),
     'getobjectivefailed': dict(emit='IsObjectiveFailed', subj='MAP', bare=True,
                                flags='bare_bool cmp_bool'),
-    #: Formerly ;NE: markers; abCanDoFavor false, FO3/FNV have no command mode. See: docs/fork/script_markers.md#built
-    'setplayerteammate': dict(emit='{ref}.SetPlayerTeammate({b0}, false)', subj='ACTOR', defaults={0: '1'},
+    #: The native without favors (no command mode), and FNV's companion wheel told. See: docs/fork/script_markers.md#built
+    'setplayerteammate': dict(emit='F3NV_CompanionWheel.SetTeammate({ref}, {b0})', subj='ACTOR', defaults={0: '1'},
                               flags='actor_only'),
     'openteammatecontainer': dict(emit='{ref}.OpenInventory(True)', subj='ACTOR', flags='actor_only'),
     'removefromallfactions': dict(emit='{ref}.RemoveFromAllFactions()', subj='ACTOR',

@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("numpy")
 pytest.importorskip("scipy")
 
-from tes5_import.navmesh.lookup_grid import build_navmesh_grid
+from record_convert.navmesh.lookup_grid import build_navmesh_grid
 
 
 class FakeWriter:
@@ -39,7 +39,7 @@ def test_vhgt_offset_is_scaled_like_the_deltas():
     thousands of units below the objects standing on it (Tamriel 47,6 decoded to
     z=829..3213 while its own REFRs sat at z=18288..19776).
     """
-    from tes5_import.navmesh.world import decode_vhgt
+    from record_convert.navmesh.world import decode_vhgt
     offset = 2397.0
     data = struct.pack('<f', offset) + bytes(33 * 33)   # all-zero gradients
     grid = decode_vhgt(data.hex())
@@ -49,7 +49,7 @@ def test_vhgt_offset_is_scaled_like_the_deltas():
 
 
 def test_vhgt_constant_slope_accumulates_linearly():
-    from tes5_import.navmesh.world import decode_vhgt
+    from record_convert.navmesh.world import decode_vhgt
     deltas = bytes([1]) * (33 * 33)          # +1 per step on both axes
     data = struct.pack('<f', 0.0) + deltas
     grid = decode_vhgt(data.hex())

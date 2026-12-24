@@ -49,10 +49,10 @@ repeatedly. Leave them as they are:
 
 | Fix | Why it's the right approach |
 |---|---|
-| A greeting with replies opens as a Blocking branch ([greeting choices](../commentary/tes5_import_dialogue.md#greeting-choices-block)) | Vanilla's own mechanism for a greeting that offers choices |
+| A greeting with replies opens as a Blocking branch ([greeting choices](../commentary/record_convert_dialogue.md#greeting-choices-block)) | Vanilla's own mechanism for a greeting that offers choices |
 | A run-once package's OnChange folds into OnEnd, guarded by `GetStageDone == 0` ([package fold](../commentary/script_convert.md#run-once-package-change)) | The engine checks the condition only while choosing packages |
 | `bhkConvexListShape` becomes `bhkListShape` ([convex list](../commentary/asset_convert_collision.md#convex-list-shapes)) | Build-time only |
-| Embedded weapons keep the DNAM flag and NNAM ([embedded weapons](../commentary/tes4_export_falloutnv.md#embedded-weapons)) | An engine flag |
+| Embedded weapons keep the DNAM flag and NNAM ([embedded weapons](../commentary/fo3fnv_export_records.md#embedded-weapons)) | An engine flag |
 | `SayTo...Done` blocks become functions the line's End fragment calls | Event-driven, replacing a poll |
 | Follow-ups (TCFU) become hidden topics reached with an invisible continue | Records only |
 | The `TES4SetStage` wrapper | One `IsRunning()` per stage set |
@@ -239,10 +239,10 @@ FO3/FNV cull with hand-placed occlusion planes (exteriors) and rooms and portals
 (interiors). Skyrim uses the same scheme. A code search found no stage that carries
 any of it across:
 
-- `XORD`, `XPOD`, `XRMR`, `XLRM` are never read by `tes4_export/` nor written by
-  `tes5_import/`.
+- `XORD`, `XPOD`, `XRMR`, `XLRM` are never read by `fo3fnv_export/` nor written by
+  `record_convert/`.
 - `RoomMarker` (679 REFRs in FalloutNV.esm) and `MultiBoundMarker` (2) are swapped
-  for an invisible `XMarker` (`tes5_import/record_types/world_falloutnv.py`). That hides
+  for an invisible `XMarker` (`record_convert/record_types/world_falloutnv.py`). That hides
   the marker and drops what it stood for.
 - `XPRM` primitives are copied raw, but only as trigger volumes
   (`world.py`, `_refr_head`).

@@ -27,7 +27,7 @@ from fo4_import.spike import replacements as RP
 from fo4_import.spike.gun_choice import Choice
 from fo4_import.spike.item_meshes import neck_slots
 from fo4_import.spike.weapon_mods import ZOOMS
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 MESHES = Path('export/FalloutNV.esm/meshes')
 SKINNED_FEDORA = MESHES / 'armor/headgear/gambler/gambler_fedora_01.nif'

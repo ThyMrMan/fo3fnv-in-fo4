@@ -11,9 +11,9 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike import records as R
 from fo4_import.spike.items import Items
 from fo4_import.spike.npcs import leveled_actor
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
-#: An export fragment as tes4_export writes it: a list naming a global, an actor with zone and modifier.
+#: An export fragment as fo3fnv_export writes it: a list naming a global, an actor with zone and modifier.
 FRAGMENT = {
     'LVLI': ['Signature=LVLI', 'FormID=00001000', 'EditorID=LootList', 'RecordFlags=0', 'LVLD.ChanceNone=50',
              'LVLF.Flags=1', 'LVLG.Global=00002000', 'EntryCount=1', 'Entry[0].Level=1',

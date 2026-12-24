@@ -9,13 +9,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from fo3fnv_export.plugin_reader import Record, Subrecord
+from fo3fnv_export.record_types.falloutnv import export_deltas
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike import speech_checks as SC
 from fo4_import.spike.say_once import SayOnce
 from fo4_import.spike.skill_tags import KNAM, Tag, Tags, shown, tagged
-from tes4_export.record_types.falloutnv import export_deltas
-from tes4_export.tes4_reader import Record, Subrecord
 
 #: FNV's Speech and Science AVIFs, a perk; their FO4 Speech actor value.
 SPEECH_AVIF, SCIENCE_AVIF, PERK = '000004BB', '000004B8', '00094DD3'

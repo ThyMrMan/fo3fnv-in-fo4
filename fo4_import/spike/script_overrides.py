@@ -22,10 +22,10 @@ from fo4_import.pipeline.build_steps import master_scripts_dir
 from fo4_import.pipeline.export_index import own_records
 from fo4_import.pipeline.master_plugin import layouts
 from fo4_import.spike.script import declared_properties, prefix
+from record_convert.base.plugin_reader import FLAG_COMPRESSED, subrecords, walk
+from record_convert.base.writer import pack_subrecord
 from script_convert.constants import papyrus_script_name
 from script_convert.pipeline import script_entry
-from tes5_import.base.tes5_reader import FLAG_COMPRESSED, subrecords, walk
-from tes5_import.base.writer import pack_subrecord
 
 #: A record's header size.
 REC_HDR = 24

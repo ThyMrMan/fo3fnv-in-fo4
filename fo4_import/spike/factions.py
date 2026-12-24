@@ -18,9 +18,9 @@ from pathlib import Path
 from fo4_import.base.install import source_walk
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.base.owned_records import FORCE_COMBAT_EDIDS
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.owned_records import FORCE_COMBAT_EDIDS
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: (FNV DATA byte, bit) -> FO4 DATA flag: hidden, special combat, track crime.
 FLAGS = {(0, 0x01): 0x01, (0, 0x04): 0x02, (1, 0x01): 0x40}
@@ -107,7 +107,7 @@ def crime_faction(rec: dict, factions: dict, order: dict) -> int:
 def force_combat_factions(builder) -> dict:
     """Write the pair TES4Polyfill.ForceCombat puts an attacker and its target in, each the other's Enemy, so a
     converted StartCombat sticks; {EditorID: FormID}.
-    See: docs/commentary/tes5_import_dialogue.md#synthesized-menus-factions-and-formlists
+    See: docs/commentary/record_convert_dialogue.md#synthesized-menus-factions-and-formlists
     """
     ids = {edid: builder.writer.derive_formid(COMBAT_SITE, edid) for edid in FORCE_COMBAT_EDIDS}
     for edid, other in zip(FORCE_COMBAT_EDIDS, reversed(FORCE_COMBAT_EDIDS)):

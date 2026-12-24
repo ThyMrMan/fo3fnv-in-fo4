@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from fo4_import.spike import imposter_gate as G
 from fo4_import.spike import records as R
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: Two FNV regions and their watch globals; three glow cards (FNV FormIDs) and their FO4 copies.
 CLOSE, MINI, CLOSE_GLOBAL, MINI_GLOBAL = 0x16ACA4, 0x172D32, 0x0A000101, 0x0A000102

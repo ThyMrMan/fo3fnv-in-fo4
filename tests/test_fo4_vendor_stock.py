@@ -62,8 +62,8 @@ def test_chestless_barter_actors_get_vendor_factions_without_venc(tmp_path):
     """Barter actors without an XMRC chest still receive a general-store vendor FACT (omitting VENC)."""
     import struct
     from fo4_import.spike import vendors as VE
-    from tes5_import.base.tes5_reader import subrecords
-    from tes5_import.base.writer import pack_subrecord
+    from record_convert.base.plugin_reader import subrecords
+    from record_convert.base.writer import pack_subrecord
 
     flst_body = pack_subrecord('EDID', b'VendorItemsMisc\0')
     flst_rec = struct.pack('<4sIIIII', b'FLST', len(flst_body), 0, 0x00012345, 0, 0) + flst_body

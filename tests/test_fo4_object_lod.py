@@ -23,8 +23,8 @@ from fo4_import.spike import cell as C
 from fo4_import.spike import object_lod as O
 from fo4_import.spike import records as R
 from fo4_import.spike import tree_billboard as TB
-from tes5_import.base.tes5_reader import first_sub
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import first_sub
+from record_convert.base.writer import pack_subrecord
 from pyffi.formats.nif import NifFormat
 
 FO3_TREE_TYPES = Path('export/Fallout3.esm/meshes/landscape/lod/wasteland/trees/treetypes.lst')

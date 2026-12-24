@@ -16,7 +16,7 @@ from pathlib import Path
 
 from fo4_import.base.source import GAME_PLUGINS, asset_dirs, plugin_name, record_dir, source_plugin
 from fo4_import.pipeline.master_space import byte_map, identity, renumber_record
-from tes5_import.base.text_reader import parse_export_file
+from record_convert.base.text_reader import parse_export_file
 
 #: A `_HEADER.txt` master line.
 MASTER_LINE = re.compile(r'^Master\[\d+\]=(.+)$')

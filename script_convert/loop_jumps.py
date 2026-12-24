@@ -11,7 +11,7 @@ from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
 
-from script_convert.tes4 import nodes as N
+from script_convert.source import nodes as N
 
 #: Loops a jump never crosses.
 _LOOPS = (N.While, N.ForEach)

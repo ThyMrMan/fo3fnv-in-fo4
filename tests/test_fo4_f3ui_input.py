@@ -56,7 +56,7 @@ def test_images_asks_the_dll_for_a_texture_by_the_name_it_registers():
 
     See: docs/fork/swf_framework.md#images
     """
-    runtime = ROOT / 'tes_runtime' / 'fo4_condition'
+    runtime = ROOT / 'fo4_runtime' / 'fo4_condition'
     gfx = (runtime / 'gfx.cpp').read_text(encoding='utf-8')
     assert 'RegisterFunction<TextureExistsNative>(plugin, movie, "TextureExists")' in gfx
     assert 'std::string("Textures\\\\")' in gfx and 'BSResourceNiBinaryStream stream(path.c_str());' in gfx

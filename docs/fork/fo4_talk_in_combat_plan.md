@@ -265,7 +265,7 @@ paused leaves no pause behind.
 **What is built**, in two Cleanroom UI branches:
 - `claude/talk-pause-pin` (commit `ea1e24a`, on `8cd1f3b`, the commit the
   converter pinned before; F4SE 0.7.9 build, 1.11.240 only). The converter
-  now pins it (`tes_runtime/dist/cleanroom_ui.txt`) and ships its
+  now pins it (`fo4_runtime/dist/cleanroom_ui.txt`) and ships its
   `CleanroomDialogue.dll`; `CleanroomUI.dll` rebuilt from it matches the
   shipped one in size, so only the pause changed.
 - `claude/talk-pause` (commit `297253d`, on Cleanroom UI main;

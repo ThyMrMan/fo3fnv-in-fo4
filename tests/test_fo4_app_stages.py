@@ -138,7 +138,7 @@ def test_a_build_against_another_copy_of_a_master_is_converted_in_full(tmp_path,
 def test_export_reads_the_chosen_game_folder(tmp_path):
     """Export reads the records and archives in the game Data folder."""
     cmd = ST.command(_settings(tmp_path), 'falloutnv', 'export', ST.Scope(), tmp_path / 'x.json')
-    assert cmd[1:] == ['-m', 'tes4_export', '--data-dir', str(tmp_path / 'falloutnv' / 'Data'), '-f', 'FalloutNV.esm']
+    assert cmd[1:] == ['-m', 'fo3fnv_export', '--data-dir', str(tmp_path / 'falloutnv' / 'Data'), '-f', 'FalloutNV.esm']
 
 
 def test_what_cannot_run_says_why(tmp_path):

@@ -101,7 +101,7 @@ them of perks with ranks. New Vegas's four sickness effects that test a perk
 are hidden, so its HUD never read them.
 
 **The window itself** is closed in the engine
-(`tes_runtime/fo4_condition/perk_list.cpp`, F3NV.dll 14; compiled
+(`fo4_runtime/fo4_condition/perk_list.cpp`, F3NV.dll 14; compiled
 2026-12-13, not played): the calls at 0xc8d410 and 0xc8b4e4 are redirected.
 The player's list pointer is emptied under its write lock (0x1659480,
 0x16596e0) before the list is freed or filled, and the filled list is stored
@@ -133,7 +133,7 @@ reads the running effect's magnitude and 0xb8cb2c stores it back. So Σ is alway
 70 never addicts: all 24 built ones (largest 30). Vanilla hides it, since
 only Nuka-Cola Quantum carries `UMON`.
 
-**The fix** (`tes_runtime/fo4_condition/addiction.cpp`, F3NV.dll 13;
+**The fix** (`fo4_runtime/fo4_condition/addiction.cpp`, F3NV.dll 13;
 [confirmed in game](#addiction-check)): the call at 0xb8cb27 goes through a stub that also
 passes the new dose (the add's data, rsi), and a chem from a converted plugin
 gets old + new. Vanilla chems keep FO4's rule. The log line is `chem doses

@@ -11,8 +11,8 @@ walk it off mid-line. TES4DialoguePause (1 = on)
 switches it per game. Whatever the switch, the speaker joins TES4TalkedToPC once
 its greeting has been chosen: FO3/FNV GetTalkedToPC counted talks, not barks,
 and a first-meeting greeting must not come back when the talk returns to it.
-See: docs/commentary/tes5_import_dialogue.md#fallout-dialogue-pause
-See: docs/commentary/tes5_import_dialogue.md#talked-to-pc}
+See: docs/commentary/record_convert_dialogue.md#fallout-dialogue-pause
+See: docs/commentary/record_convert_dialogue.md#talked-to-pc}
 
 GlobalVariable Property TES4DialoguePause Auto
 Faction Property TES4TalkedToPC Auto

@@ -4,7 +4,7 @@ FO3/FNV stop a block silently at a call on an unset ref; Papyrus logs the call a
 here is emitted inside `If <var>`, so it is skipped while the variable is None, as the source skips it.
 See: docs/fork/fo4_pipeline.md#onload-self-unset
 """
-from script_convert.tes4 import nodes as N
+from script_convert.source import nodes as N
 
 #: The block type that sets the variables.
 ONLOAD = 'onload'

@@ -33,8 +33,8 @@ from fo4_import.nif import file as nif_file
 from fo4_import.pipeline.build_inputs import MASTERS
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.spike.scol import angles, rotation
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 ENTRY = struct.Struct('<B3x6f')
 #: FO4's feral ghoul skeleton names its biped bones its own way (no rig maps them): FNV's Bip01 bone -> its.

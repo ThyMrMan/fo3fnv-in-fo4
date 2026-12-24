@@ -1,14 +1,14 @@
 """FO3/FNV character records: their export, and the character data built from it.
 
-See: docs/commentary/tes4_export_falloutnv.md#character-records
+See: docs/commentary/fo3fnv_export_records.md#character-records
 """
 import struct
 
-from tes4_export.record_types.character_falloutnv import (emit_class_deltas, export_ACTORVALUE,
+from fo3fnv_export.record_types.character_falloutnv import (emit_class_deltas, export_ACTORVALUE,
                                                           export_PERK, export_REPUTATION)
-from tes4_export.record_types.actors import export_FACT
-from tes4_export.tes4_reader import Record, Subrecord
-from tes5_import.character_data_falloutnv import actor_value_index, character_data, game_of
+from fo3fnv_export.record_types.actors import export_FACT
+from fo3fnv_export.plugin_reader import Record, Subrecord
+from record_convert.character_data_falloutnv import actor_value_index, character_data, game_of
 
 
 def _record(sig, *subs):

@@ -46,6 +46,7 @@ from fo4_import.spike.lighting_template import resolved
 from fo4_import.spike.imagespace import BASE_IMAGESPACE, DISPLAY_GAMMA, cinematic, pack_imgs, write_lut
 from fo4_import.spike.activators import Activators
 from fo4_import.spike.actor_dialogue import ActorDialogue
+from fo4_import.spike.companion_wheel import CompanionWheel
 from fo4_import.spike.crafting import Crafting
 from fo4_import.spike.glow_cards import glow_cards
 from fo4_import.spike.light_roles import ShadowLights
@@ -123,9 +124,9 @@ from fo4_import.pipeline.export_index import (Layered, asset_root, export_file, 
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN, PLACED_REF_SIGS, formid_property_name
 from script_convert.context_setup import load_records
 from script_convert.target import STANDINGS_PROPERTY
-from tes5_import.base.tes5_reader import first_sub, sub_map, walk
-from tes5_import.base.writer import pack_subrecord
-from tes5_import.dialogue.unlocks import build_unlock_plan
+from record_convert.base.plugin_reader import first_sub, sub_map, walk
+from record_convert.base.writer import pack_subrecord
+from record_convert.dialogue.unlocks import build_unlock_plan
 
 MASTERS = ['Fallout4.esm', FALLOUT4_HELPER_PLUGIN]
 #: Master index of the helper plugin (FalloutHelpers.esl).
@@ -826,6 +827,7 @@ def _quests(builder: CellBuilder, export_dir: Path, recs: list, quests: dict, re
         fid = quests[rec['EditorID']]
         topics = {dial: builder.new_id(f'DIAL {rec["FormID"]} {dial}') for dial in say.topics(rec)}
         builder.scripts.named.update({say.dials[d]['EditorID']: t for d, t in topics.items()})
+        builder.companion_wheel.saw(topics, say.dials)
         branch, blobs = say.build(rec, fid, topics, form_map) if topics else (None, [])
         talks = Conversations(say, rec, fid, form_map, shared)
         radio = builder.radio.program(rec, fid, form_map, ref_ids) or ((), [], [], ())
@@ -1016,6 +1018,7 @@ def _cell_quests(builder: CellBuilder, export_dir: Path, refs: list, cell_of, ce
     actors.update({r['EditorID']: builder.actor_refs[int(r['FormID'], 16)] for r in export_records(export_dir, 'NPC_')
                    if r.get('EditorID') and int(r['FormID'], 16) in builder.actor_refs})
     say = builder.say = SayTopics(builder, export_dir)
+    builder.companion_wheel = CompanionWheel(builder, export_dir)
     topics = {**_master_topics(builder, say), **{say.dials[d]['EditorID']: builder.first_id(f'DIAL {r["FormID"]} {d}')
                                                  for r in quest_recs for d in say.topics(r)}}
     if say.greeting_said:
@@ -1188,8 +1191,9 @@ def _builder(export_dir: Path, data_dir: Path, placed: list, table: tuple, ledge
 
 @timed('gameplay')
 def _gameplay(builder: CellBuilder, export_dir: Path, quests: dict) -> None:
-    """Crafting and the new game quest, after the items and quests exist."""
+    """Crafting, the companion wheel, the new game quest."""
     builder.crafting.build()
+    builder.companion_wheel.build()
     new_game.build(builder, export_dir, quests)
 
 

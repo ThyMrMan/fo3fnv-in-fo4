@@ -7,10 +7,10 @@ rules aligned between both.
 
 | Stage | Package | Responsibility |
 |---|---|---|
-| Export | `tes4_export` | Reads the source plugin, dumps every record to KEY=VALUE text. **Pure dump, no transformations** |
+| Export | `fo3fnv_export` | Reads the source plugin, dumps every record to KEY=VALUE text. **Pure dump, no transformations** |
 | Convert | `fo4_import` | Writes the FO4 plugin, meshes, animations, faces, LOD and archives. **All FO3/FNV→FO4 changes live here** |
 | Scripts | `script_convert` | Source scripts → FO4 Papyrus; our helpers are in `static_scripts/fallout4/` |
-| Runtime | `tes_runtime/fo4_condition` | `F3NV.dll`, our F4SE plugin |
+| Runtime | `fo4_runtime/fo4_condition` | `F3NV.dll`, our F4SE plugin |
 
 - **Start here:** status in [ROADMAP](docs/fork/ROADMAP.md), work to do in
   [GitHub issues](#issues) (measurements behind the older ones are in
@@ -20,7 +20,7 @@ rules aligned between both.
   [docs/README.md](docs/README.md).
 - **Inherited code.** The repo was copied from an Oblivion/Morrowind → Skyrim
   converter. That pipeline is gone (tag `skyrim-pipeline-last`); what is left of
-  `tes5_import/`, `asset_convert/` and `script_convert/` is the part
+  `record_convert/`, `asset_convert/` and `script_convert/` is the part
   `fo4_import/` uses, and some names and branches inside it still say Skyrim
   ([#90](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/90)).
 - **Remotes:** `origin` is this repo. Nothing merges in from `tes4skyrim` (the
@@ -167,7 +167,7 @@ relabel issues without asking.
 - <a id="dlls"></a>**DLLs.** Adding to `F3NV.dll` is fine without asking, once
   you've checked that records, Papyrus or the engine's own mechanism can't do
   it. It loads only on Fallout4.exe 1.11.240. Compile it with
-  `tes_runtime/fo4_condition/build.bat`
+  `fo4_runtime/fo4_condition/build.bat`
   ([setup](docs/fork/fo4_condition.md#plugin-build)); say in the report that it
   needs installing. A new DLL needs the user's OK.
 
@@ -254,14 +254,14 @@ report. `py -3.14 -m fo4_import.pipeline.build_plan <built plugins>` (without
 
 | Changed | Needs |
 |---|---|
-| `tes4_export/` | `py -3.14 -m tes4_export -f <plugin>`, then a plugin build |
+| `fo3fnv_export/` | `py -3.14 -m fo3fnv_export -f <plugin>`, then a plugin build |
 | `fo4_import/` records, meshes, sounds | A plugin build, the game before its DLC and mods ([chain](docs/fork/fo4_chain.md)) |
 | Only collision, object LOD or archive packing | A replay of those [parts](docs/fork/fo4_plugin_layout.md#build-parts); `build_plan` says when that is enough |
 | `script_convert/` | A [script hotfix](docs/fork/fo4_hotfix.md), unless it adds a property a record fills; then a plugin build |
 | `fo4_import/face/` | The faces stage, `fo4_import.spike.facegen` |
 | `fo4_import/nif/outfit.py` | The [outfit test mod](docs/fork/fo4_pipeline.md#outfit-test-mod) to try it; a plugin build to ship it |
 | `fo4_import/helpers_*.py` | `FalloutHelpers.esl`, `fo4_import.helpers_plugin` |
-| `tes_runtime/fo4_condition/` | `F3NV.dll` compiled and installed |
+| `fo4_runtime/fo4_condition/` | `F3NV.dll` compiled and installed |
 
 - 🛑 <a id="static-scripts-rebuild-all"></a>**A change to
   `script_convert/static_scripts/` reaches every game.** FO3 and FNV ship
@@ -279,7 +279,7 @@ report. `py -3.14 -m fo4_import.pipeline.build_plan <built plugins>` (without
   file or name moves, the runtime keeps reading the old one (current wins,
   logged as `DEPRECATED`) and the converter deletes the old copy on its next
   rebuild. Cleaning your own `output/` by hand is never the fix.
-  ([legacy paths](docs/reference/tes_runtime_fragments.md#legacy-sidecar-paths))
+  ([legacy paths](docs/reference/fo4_runtime_fragments.md#legacy-sidecar-paths))
 - **The pipeline never reads runtime assets from `references/`:** it is for
   comparison only, and users don't have it.
 - <a id="tools-first"></a>**Check `tools/` before building anything**

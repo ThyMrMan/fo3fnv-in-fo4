@@ -24,8 +24,8 @@ from script_convert import loop_jumps, nvse_falloutnv as nvse
 from script_convert.constants import safe_property_name
 from script_convert.stage_latch import guard_stage_timer
 from script_convert.emit import expr as E, stmt as S
-from script_convert.tes4 import nodes as N
-from script_convert.tes5.blocks import hoist_quest_start_above_writes
+from script_convert.source import nodes as N
+from script_convert.emit.papyrus_blocks import hoist_quest_start_above_writes
 
 #: Papyrus indents with two spaces per level, matching the emitted events.
 INDENT = '  '

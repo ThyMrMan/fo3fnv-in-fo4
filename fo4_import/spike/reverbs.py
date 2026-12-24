@@ -15,7 +15,7 @@ import struct
 
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.records import pack_u32
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: EAX number -> name, room, room HF, decay, HF ratio, reflections, delay, reverb, delay, diffusion, density, HF Hz.
 PRESETS = {

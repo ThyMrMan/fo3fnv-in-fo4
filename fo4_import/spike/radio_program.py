@@ -39,8 +39,8 @@ from fo4_import.spike.say_topics import VM_QUEST_VARIABLE, line_script
 from fo4_import.spike.voice import fnv_folders, index_recordings
 from fo4_import.spike.voice_types import fnv_voice_types
 from fo4_import.pipeline.export_index import export_file, master_views
-from tes5_import.base.tes5_reader import first_sub
-from tes5_import.base.writer import pack_string_subrecord
+from record_convert.base.plugin_reader import first_sub
+from record_convert.base.writer import pack_string_subrecord
 
 #: FNV's radio topic every station's program starts at (RadioHello).
 RADIO_HELLO = '00000126'

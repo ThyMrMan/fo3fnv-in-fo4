@@ -12,7 +12,7 @@ import pytest
 from fo4_import.base.install import FALLOUT4_ESM, FALLOUTNV_ESM
 from fo4_import.spike import weapon_mods as WM
 from fo4_import.spike.gun_spread import GunSpread
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
 
 needs_games = pytest.mark.skipif(not (FALLOUT4_ESM.exists() and FALLOUTNV_ESM.exists()), reason='needs FO4 and FNV')
 

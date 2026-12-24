@@ -22,9 +22,9 @@ from fo4_import.pipeline.export_index import export_records
 from fo4_import.spike.conditions import TALKING_AS, TALKING_FACTION
 from fo4_import.spike.npcs import USE_FACTIONS
 from fo4_import.spike.radio import RADIO_STATION
+from record_convert.base.writer import pack_formid_subrecord, pack_string_subrecord, pack_subrecord
+from record_convert.dialogue.talking_lists_falloutnv import scan_pairs
 from script_convert.constants import TALKING_LISTS_PROPERTY
-from tes5_import.base.writer import pack_formid_subrecord, pack_string_subrecord, pack_subrecord
-from tes5_import.dialogue.talking_lists_falloutnv import scan_pairs
 
 #: The ledger site of the talking-as lists.
 SITE = 'FNV talking as'

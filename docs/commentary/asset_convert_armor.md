@@ -36,7 +36,7 @@ conflict, so a glove hides both split hand files
 Which table supplies the bits depends on the source game: Oblivion's 16-bit
 set uses `BIPED_SLOT_MAP`, FO3/FNV's 20-bit set `FNV_BIPED_SLOT_MAP` — they
 share only bits 0-2, see
-[tes4_export_falloutnv.md](tes4_export_falloutnv.md#fnv-biped-slots).
+[fo3fnv_export_records.md](fo3fnv_export_records.md#fnv-biped-slots).
 
 ## Hair variants follow the wearer
 <a id="hair-variants-follow-the-wearer"></a>

@@ -12,9 +12,9 @@ from script_convert.constants import papyrus_script_name
 from script_convert.emit import script as _S
 from script_convert import symbols as _symbols
 from script_convert import udf_fallout4 as _udf4
-from script_convert.tes4 import nodes as N
-from script_convert.tes4.lexer import T as TokenKind, tokenize
-from script_convert.tes4.parser import Mode, parse
+from script_convert.source import nodes as N
+from script_convert.source.lexer import T as TokenKind, tokenize
+from script_convert.source.parser import Mode, parse
 
 
 @pytest.fixture
@@ -33,9 +33,9 @@ def _lines(conv, source, extends='ObjectReference'):
 @pytest.mark.parametrize('source, papyrus', [
     ('BossREF.KillActor', '.Kill()'),
     ('BossREF.ResurrectActor 0', '.Resurrect()'),
-    ('ArcadeREF.SetPlayerTeammate 0', 'ArcadeREF.SetPlayerTeammate(false, false)'),
-    ('LiREF.SetPlayerTeammate', 'LiREF.SetPlayerTeammate(true, false)'),
-    ('BooneREF.SetPlayerTeammate 1', 'BooneREF.SetPlayerTeammate(true, false)'),
+    ('ArcadeREF.SetPlayerTeammate 0', 'F3NV_CompanionWheel.SetTeammate(ArcadeREF, false)'),
+    ('LiREF.SetPlayerTeammate', 'F3NV_CompanionWheel.SetTeammate(LiREF, true)'),
+    ('BooneREF.SetPlayerTeammate 1', 'F3NV_CompanionWheel.SetTeammate(BooneREF, true)'),
     ('ArcadeREF.MoveToMarkerWithFade WaitMarker', 'ArcadeREF.MoveTo(WaitMarker)'),
     ('NeroREF.RemoveFromAllFactions', '.RemoveFromAllFactions()'),
     ('AddFormToFormList GiftList KidREF', 'GiftList.AddForm(KidREF)'),
@@ -63,7 +63,7 @@ def test_command_is_a_native_call(converter, source, papyrus):
     ('BarrelREF.ClearDestruction', 'Quest', 'BarrelREF.ClearDestruction()'),
     ('SetItemValue 10', 'ObjectReference', 'Self.GetBaseObject().SetGoldValue(10)'),
     ('ShowBarberMenu', 'TopicInfo', 'TES4PlayerControls.ShowBarberMenu()'),
-    ('SetPlayerTeammate', 'TopicInfo', '(akSpeakerRef as Actor).SetPlayerTeammate(true, false)'),
+    ('SetPlayerTeammate', 'TopicInfo', 'F3NV_CompanionWheel.SetTeammate((akSpeakerRef as Actor), true)'),
     ('Trap.CreateDetectionEvent player 100 3', 'Quest', 'Trap.CreateDetectionEvent(Game.GetPlayer() as Actor, 100)'),
     ('ExitGame', 'Quest', 'Game.QuitToMainMenu()'),
     ('ShowAllMapMarkers 1 0 0', 'Quest', 'Game.ShowAllMapMarkers()'),

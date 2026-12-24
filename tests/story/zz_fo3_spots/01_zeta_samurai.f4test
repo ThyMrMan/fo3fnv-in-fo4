@@ -6,7 +6,7 @@
 # while the player is still in the Capital Wasteland.
 # His package DLC05SamuraiMeditate (01007D29) travels to that marker (radius 0) while DLC05Wake (0100C8AA) is 2 and
 # meditate is 1. DLC05Wake becomes 2 when his wake package DLC05SamuraiWake ends, which the case sets instead. A Travel
-# that ends at furniture uses it in Fallout 3 (docs/commentary/tes5_import_package.md#travel-to-furniture): he sits.
+# that ends at furniture uses it in Fallout 3 (docs/commentary/record_convert_package.md#travel-to-furniture): he sits.
 case zeta_samurai_meditates
 load f3nvtest_cg04_exit_male
 unless player.GetAV Health >= 50000 | run player.modav health 100000

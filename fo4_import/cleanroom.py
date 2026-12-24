@@ -17,7 +17,7 @@ from core.subprocess_flags import POPEN_FLAGS
 from fo4_import.base.mxmlc import FLEX, REPO, main_checkout
 
 #: The committed DLLs, ours and Cleanroom UI's.
-DIST = REPO / 'tes_runtime' / 'dist'
+DIST = REPO / 'fo4_runtime' / 'dist'
 #: The Cleanroom UI commit the DLLs in DIST were built from.
 PIN = DIST / 'cleanroom_ui.txt'
 #: Where `python -m crui` writes the plugin, movies and words a build installs.

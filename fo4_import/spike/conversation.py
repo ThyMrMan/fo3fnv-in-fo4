@@ -56,7 +56,7 @@ from fo4_import.spike.say_topics import (GOODBYE_TOPIC, GREETING, PART, PARTS, S
                                          raws, with_conditions)
 from fo4_import.spike.packages import ACTIVATE_DISTANCE, walk_package
 from script_convert.constants import FALLOUT4_CHAT_PREFIX, FALLOUT4_TALK_PREFIX, FALLOUT4_WALK_PREFIX
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: FNV INFO DATA flags.
 GOODBYE = 0x01

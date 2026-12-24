@@ -27,6 +27,7 @@ from fo4_import.base.vmad import info_fragments, object_scripts
 from fo4_import.base.writer import pack_topic
 from fo4_import.spike.barks import ENGINE_BARKS, named_barks, replies
 from fo4_import.spike.companion_barks import status_barks
+from fo4_import.spike.companion_wheel import wheel_topics
 from fo4_import.spike import conditions as C
 from fo4_import.spike.conditions import raws
 from fo4_import.spike.cell_families import in_families
@@ -37,18 +38,18 @@ from fo4_import.spike.region_watch import REGION_KEY
 from fo4_import.spike.say_once import SayOnce
 from fo4_import.spike.skill_tags import Tags
 from fo4_import.spike.speech_checks import SPEECH, gate
-from tes5_import.dialogue.speech_chance_falloutnv import failure_plan
+from record_convert.dialogue.speech_chance_falloutnv import failure_plan
 from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS, translated
 from fo4_import.spike.alignments import FORM_KEY as ALIGNMENTS, aligned
 from fo4_import.spike.reputation import KARMA_KEY, MAX_KEY, SLOT_KEY as REPUTATION_KEY
-from tes5_import.record_types.reputation_falloutnv import KARMA_AV
+from record_convert.record_types.reputation_falloutnv import KARMA_AV
 from fo4_import.pipeline.export_index import (Layered, export_masters, export_records, master_records, master_views,
                                               oldest_first, own_records)
 from script_convert.constants import (FALLOUT4_HELPER_SAY_TARGET_KEYWORD, papyrus_script_name, safe_property_name,
                                      source_names)
 from fo4_import.pipeline.build_inputs import aside, asked
 from fo4_import.spike.script import FRAGMENT, STAGE, declared_properties, prefix, record_name
-from tes5_import.base.conditions_falloutnv import OBJECTIVE_FUNCS
+from record_convert.base.conditions_falloutnv import OBJECTIVE_FUNCS
 
 #: FNV DIAL type of the topics scripts Say: Conversation; of player topics (Topic).
 CONVERSATION, TOPIC_TYPE = '1', '0'
@@ -292,7 +293,8 @@ class SayTopics:
         self.script_vars = builder.script_vars
         self.say_target = form_id(FALLOUT4_HELPER_SAY_TARGET_KEYWORD, builder.scripts.helper_index)
         texts = script_texts(builder.scripts.dir)
-        self.said = script_said(self.dials, free_said(texts)) | status_barks(self.dials)
+        self.said = (script_said(self.dials, free_said(texts)) | status_barks(self.dials)
+                     | wheel_topics(export_dir, self.dials))
         self.borrowed = borrowed_lines(self.dials, self.said, by_id)
         self.master_said = master_said(self.dials, self.outside, texts)
         self.greeting_said = said_greetings(export_dir, texts, [by_id[r['FormID'].upper()] for r in

@@ -24,8 +24,8 @@ from fo4_import.spike.acoustics import PERIODS, acoustics_of, within
 from fo4_import.spike.music import CELL_UNITS, SOUND
 from fo4_import.spike.records import pack_u32
 from fo4_import.spike.regions import regions_of, sound_entry
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: ledger sites: a space's region (key: the ASPC and the worldspace), an incidental one (key: the MSET and it).
 SPACE_SITE, INCIDENTAL_SITE = 'FNV acoustic region', 'FNV incidental region'

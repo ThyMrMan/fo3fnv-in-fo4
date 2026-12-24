@@ -26,7 +26,7 @@ from pathlib import Path
 from fo4_import.base.install import source_walk
 from fo4_import.spike import records as R
 from fo4_import.spike.entry_condition import condition_of
-from tes5_import.base.tes5_reader import first_sub, subrecords, walk
+from record_convert.base.plugin_reader import first_sub, subrecords, walk
 from fo4_import.pipeline.export_index import export_records
 from fo4_import.pipeline.stage_timer import charged
 from script_convert.constants_falloutnv import ITEM_TYPE_CODES, ITEM_TYPE_LISTS

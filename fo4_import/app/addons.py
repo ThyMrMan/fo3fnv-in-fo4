@@ -1,5 +1,5 @@
 """What the Convert screen converts besides the game: its DLC (found in the game's Data folder) and imported mods
-(a mod folder, `tes4_export --import-mod`). No Qt here.
+(a mod folder, `fo3fnv_export --import-mod`). No Qt here.
 
 Each source game keeps its add-ons in its settings block (`addons`: plugin, mod folder, output folder) and the one
 chosen (`target`, '' for the game). An add-on builds into its own output folder, its masters' built plugins found

@@ -13,8 +13,8 @@ from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.spike import imagespace as IM
 from fo4_import.spike import light_roles as LR
 from fo4_import.spike import records as R
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 LIGHT = (512, (255, 200, 150), 0x1, 1.0, 90.0, (0.2, 0.3, 0.0))
 

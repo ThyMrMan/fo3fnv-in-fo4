@@ -10,7 +10,7 @@ See: docs/commentary/script_convert.md#terminals
 
 from dataclasses import dataclass
 
-from tes5_import.base.text_reader import get_int
+from record_convert.base.text_reader import get_int
 
 #: Buttons one message can show: Show() returns 0 to 9.
 MAX_BUTTONS = 10

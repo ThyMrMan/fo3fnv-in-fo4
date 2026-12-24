@@ -17,7 +17,7 @@ from pathlib import Path
 
 from fo4_import.base.install import fallout4_esm
 from fo4_import.pipeline.export_index import export_records
-from tes5_import.base.tes5_reader import first_sub, walk
+from record_convert.base.plugin_reader import first_sub, walk
 
 
 #: FNV ADDN EditorID -> the Fallout4.esm ADDN standing in: FO4's car damage stages smoke with MPSSmokeFireMed01.

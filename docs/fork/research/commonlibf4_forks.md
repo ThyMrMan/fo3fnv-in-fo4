@@ -10,7 +10,7 @@ search only).
 base, `LucaDotGit/CommonLibF4` ("AV"), quiet since May, while
 `Dear-Modding-FO4/commonlibf4` is the most active fork and carries our
 license. F3NV.dll hasn't moved off raw F4SE yet (about 40 `RelocAddr`
-sites for 1.11.240 in `tes_runtime/fo4_condition/`), so switching now
+sites for 1.11.240 in `fo4_runtime/fo4_condition/`), so switching now
 costs nothing.
 
 ## <a id="table"></a>Side by side

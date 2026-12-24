@@ -15,7 +15,7 @@ from fo4_import.pipeline import work_cache
 from fo4_import.spike import face_fits as F
 from fo4_import.spike import npcs as N
 from fo4_import.spike.head_parts import HeadChoice
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 NPC = {'FormID': '00000801', 'EditorID': 'Npc801', 'RNAM.Race': '00000019', 'FGGS': 'ab cd', 'HCLR.R': '12'}
 #: Work-cache keys of two faces as fit_key builds them: fields, head parts, the basis hash.

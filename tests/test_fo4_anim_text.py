@@ -10,7 +10,7 @@ import numpy as np
 from fo4_import.havok import anim_text as T
 from fo4_import.havok.gun_anim_text import ANIM_TEXT, PERSISTENT
 from fo4_import.rig.build import project_file_data
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 EVENTS = ['meleeStart_Right', 'rangedAttackStart2', 'FootLeft', 'SoundPlay.Roar', 'weaponFire', 'moveStart']
 SPELLED = {'footleft': 'FootLeft', 'weaponfire': 'WeaponFire', 'attackend': 'AttackEnd'}

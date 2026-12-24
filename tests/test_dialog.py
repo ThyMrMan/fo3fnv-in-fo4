@@ -4,11 +4,11 @@ import struct
 
 import pytest
 
-from tes5_import.dialogue.converter import (DIAL_TYPE_COMBAT, DIAL_TYPE_CONVERSATION,
+from record_convert.dialogue.converter import (DIAL_TYPE_COMBAT, DIAL_TYPE_CONVERSATION,
                                             DIAL_TYPE_DETECTION, DIAL_TYPE_MISC,
                                             DIAL_TYPE_PERSUASION, DIAL_TYPE_SERVICE, _EDID_SUBTYPE,
                                             classify_topic, should_skip_dial)
-from tes5_import.dialogue.say_topics import ENGINE_TARGET, build_say_topic_dispositions
+from record_convert.dialogue.say_topics import ENGINE_TARGET, build_say_topic_dispositions
 
 
 # ---------------------------------------------------------------------------
@@ -99,12 +99,12 @@ class TestDIAL:
 class TestFalloutConditions:
     """A 28-byte CTDA is Fallout's: function remapped, Run On carried.
 
-    See docs/commentary/tes5_import_conditions.md#fallout-ctda.
+    See docs/commentary/record_convert_conditions.md#fallout-ctda.
     """
 
     def test_objective_tests_are_mirrored_for_own_quests(self):
         """Only the tested states of the plugin's own quests get globals."""
-        from tes5_import.base.objectives_falloutnv import objective_script_globals
+        from record_convert.base.objectives_falloutnv import objective_script_globals
         cond = struct.pack('<B3xfHHIIII', 0, 1.0, 421, 0, 0x104C1C, 40, 0, 0).hex()
         other = struct.pack('<B3xfHHIIII', 0, 1.0, 420, 0, 0x999999, 5, 0, 0).hex()
         by_type = {'QUST': [{'FormID': '00104C1C', 'EditorID': 'VCG01'}],
@@ -183,7 +183,7 @@ class TestAddTopicUnlocks:
         }
 
     def test_unlock_plan(self):
-        from tes5_import.dialogue.unlocks import build_unlock_plan
+        from record_convert.dialogue.unlocks import build_unlock_plan
         plan = build_unlock_plan(self._by_type())
         # ratsTOPIC gated (data list); stageTopic gated (stage script AddTopic);
         # choiceTopic NOT gated (only a TCLT target, never explicitly added);
@@ -214,7 +214,7 @@ class TestAddTopicUnlocks:
         the bark fires on first contact, so in Oblivion it's effectively
         visible immediately (Azzan's 'Join the Fighters Guild' via his FG-ad
         greeting). A gate only risks the fragment racing the topic menu."""
-        from tes5_import.dialogue.unlocks import build_unlock_plan
+        from record_convert.dialogue.unlocks import build_unlock_plan
         bt = self._by_type()
         # stageTopic is otherwise revealed only by the quest-stage script; give
         # it a bark revealer and drop the stage one so the bark is its sole
@@ -233,7 +233,7 @@ class TestAddTopicUnlocks:
         """Sheogorath's greeting adds Haskill's 'Greymarch': the bark only
         ungates a topic whose every speaker says that bark, or Haskill offers
         the topic before the greeting ever plays."""
-        from tes5_import.dialogue.unlocks import build_unlock_plan
+        from record_convert.dialogue.unlocks import build_unlock_plan
         sheo = '000000000000803f48000000010d00000000000000000000'
         bt = self._by_type()
         bt['QUST'][0]['Stage[0].Log[0].ResultScript'] = ''
@@ -249,7 +249,7 @@ class TestAddTopicUnlocks:
     def test_mention_reveals_every_topic_sharing_the_name(self):
         """Several gated topics may share one FULL name (SE04..SE10
         'Greymarch'); a line naming it reveals all of them."""
-        from tes5_import.dialogue.unlocks import build_unlock_plan
+        from record_convert.dialogue.unlocks import build_unlock_plan
         bt = self._by_type()
         bt['DIAL'].append({'FormID': '000B0006', 'EditorID': 'ratsTOPIC2',
                            'DATA.Type': '0', 'QuestCount': '1',
@@ -267,7 +267,7 @@ class TestAddTopicUnlocks:
         detached it from the join, desynchronising the menu.  So a topic with
         BOTH revealer kinds keeps its gate — the reveal is then explicit and
         idempotent from either side."""
-        from tes5_import.dialogue.unlocks import build_unlock_plan
+        from record_convert.dialogue.unlocks import build_unlock_plan
         # ratsTOPIC is already added by the `contract` conversation INFO.
         bt = self._with_greeting(self._by_type(), '000B0002')
         plan = build_unlock_plan(bt)
@@ -282,7 +282,7 @@ class TestAddTopicUnlocks:
         """A gated topic that is also a choice target keeps its gate but the
         TCLT-parent INFO becomes a revealer, so taking the choice unlocks it
         permanently (Oblivion: choices work regardless of added state)."""
-        from tes5_import.dialogue.unlocks import build_unlock_plan
+        from record_convert.dialogue.unlocks import build_unlock_plan
         bt = self._by_type()
         # make choiceTopic explicitly added by the stage script too
         bt['QUST'][0]['Stage[0].Log[0].ResultScript'] = \
@@ -296,7 +296,7 @@ class TestAddTopicUnlocks:
         """A regular topic nothing adds, links to or names never lists in
         Oblivion (Nehrim's SayTo-only NQ00Soldat01); a master's topic is
         never judged, since the master's adders are not in this export."""
-        from tes5_import.dialogue.unlocks import build_unlock_plan
+        from record_convert.dialogue.unlocks import build_unlock_plan
         bt = self._by_type()
         bt['DIAL'].append({'FormID': '000B0007', 'EditorID': 'sayOnly',
                            'DATA.Type': '0', 'QuestCount': '1',
@@ -390,7 +390,7 @@ class TestNpcConversationChains:
         }
 
     def _plan(self, **kw):
-        from tes5_import.dialogue.conversations import build_conversation_plan
+        from record_convert.dialogue.conversations import build_conversation_plan
         return build_conversation_plan(self._by_type(**kw),
                                        plugin_stem='Test')
 
@@ -449,7 +449,7 @@ class TestNpcConversationChains:
         guards disable a chain whose binding diverged instead of aborting the
         poll function.
         """
-        from tes5_import.dialogue.conversations import generate_driver_psc
+        from record_convert.dialogue.conversations import generate_driver_psc
         plan = self._plan()
         psc = generate_driver_psc(plan, {'info:000AAA31': 3.0})
         assert psc.startswith('ScriptName TES4NPCConvTest extends Quest')
@@ -463,7 +463,7 @@ class TestNpcConversationChains:
     def test_overlapping_chains_are_mutually_exclusive(self):
         """Two heads opening the same authored talk must retire each other,
         or the whole conversation replays (MS91 Weebam-Na/Mazoga)."""
-        from tes5_import.dialogue.conversations import (build_conversation_plan,
+        from record_convert.dialogue.conversations import (build_conversation_plan,
                                                    generate_driver_psc)
         by_type = self._by_type()
         second = self._info(0x000AAA33, self.HELLO_D, 'You wanted me?', [
@@ -484,7 +484,7 @@ class TestNpcConversationChains:
 class TestScriptStartedChains:
     """`StartConversation A B topic` hands a whole chain to Oblivion's
     scheduler; Skyrim's Say plays ONE line, so the chain must be replayed.
-    See: docs/commentary/tes5_import_dialogue.md#script-started-conversation-chains"""
+    See: docs/commentary/record_convert_dialogue.md#script-started-conversation-chains"""
 
     QUEST, TOPIC = 0x000BBB10, 0x000BBB20
     A_BASE, B_BASE = 0x000BBB01, 0x000BBB02
@@ -512,7 +512,7 @@ class TestScriptStartedChains:
 
     def _map(self, edid='MyConvo', lines=3, npc_addressed=True):
         """The chain map for one topic carrying `lines` gated INFOs."""
-        from tes5_import.dialogue.conversations import build_script_chain_map
+        from record_convert.dialogue.conversations import build_script_chain_map
         infos = [self._line(0x000BBB30 + n, n, npc_addressed)
                  for n in range(lines)]
         return build_script_chain_map({

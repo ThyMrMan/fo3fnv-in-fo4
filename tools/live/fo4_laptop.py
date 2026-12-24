@@ -87,7 +87,7 @@ RECORD_DIR = REPO / 'temp' / 'source_record'
 #: The original games `record` plays (source_record.GAMES), each with its install folder saved by `setup`.
 RECORDED = tuple(GAMES)
 #: The test DLL folders `push` sends beside the checkout.
-TEST_BINS = ('tes_runtime/fo4_test/bin', 'tes_runtime/source_test/bin')
+TEST_BINS = ('fo4_runtime/fo4_test/bin', 'fo4_runtime/source_test/bin')
 #: The ignored folders of generated case files (fo4_stage_sweep, with --routes, and source_case) a run may name.
 GENERATED_CASES = ('temp/stage_sweep', 'temp/route_sweep', 'temp/source_cases')
 #: The generated case files: Fallout 4 story cases, and the original games' driver steps (source_case).

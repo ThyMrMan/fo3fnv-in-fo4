@@ -9,8 +9,8 @@ from types import SimpleNamespace
 from fo4_import.spike import attack_spells as AS
 from fo4_import.spike import creature_attacks as CA
 from fo4_import.spike import perks as P
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 HEALTH, AGILITY = 0x2D4, 0x2C7
 #: FNV detrimental (Poison, Reduce) and beneficial magic effects' flags.

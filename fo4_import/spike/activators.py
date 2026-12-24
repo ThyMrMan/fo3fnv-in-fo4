@@ -19,7 +19,7 @@ from fo4_import.pipeline.mesh_cache import cached_convert
 from fo4_import.spike import records as R
 from fo4_import.pipeline.export_index import export_file
 from fo4_import.spike.water_spells import water_spells_of
-from tes5_import.base.tes5_reader import first_sub, walk
+from record_convert.base.plugin_reader import first_sub, walk
 
 #: Vanilla sink whose drinkFromFountainScript (sounds, drinking idle) drinkable FNV activators take.
 DRINK_TEMPLATE, DRINK_SCRIPT = 'PlayerHouse_Ruin_KitchenSink01Activator', 'drinkfromfountainscript'

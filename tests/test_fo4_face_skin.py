@@ -23,7 +23,7 @@ from fo4_import.spike import race_skins
 from fo4_import.spike import records as R
 from fo4_import.spike import replacements
 from fo4_import.spike.face_fit import tint_fit
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 from tests.test_fo4_faces_audit import uv_grid
 
 #: The mod export holding a race with its own head skin and no .egt (NVWillow's WillowRace).

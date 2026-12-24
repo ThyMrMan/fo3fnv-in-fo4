@@ -32,7 +32,7 @@ import sys
 from collections import Counter
 
 from output_layout import paths
-from tes5_import.base.tes5_reader import REC_HDR, records, subrecords
+from record_convert.base.plugin_reader import REC_HDR, records, subrecords
 
 SCRIPT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -79,7 +79,7 @@ NOT_FORMID = {
 def read_masters(data):
     """The plugin's MAST names, in declaration order, CASE PRESERVED.
 
-    `tes5_reader.masters` lowercases; these names are used as output/<name>
+    `plugin_reader.masters` lowercases; these names are used as output/<name>
     path components, so the on-disk spelling has to survive.
     """
     size = struct.unpack_from('<I', data, 4)[0]

@@ -19,7 +19,7 @@ from fo4_import.base.install import file_masters
 from fo4_import.pipeline.build_plan import stamp_options
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.spike.script import stage_dir
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 from tools.release.fo4_hotfix import PROPERTY as PROP_RE
 from tools.validate.fo4_audit import OPTIONAL_PROPERTIES, OPTIONAL_SCRIPT_PROPERTIES, VALUE_TYPES, vmad_scripts
 

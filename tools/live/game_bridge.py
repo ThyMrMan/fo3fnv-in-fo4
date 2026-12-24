@@ -1,4 +1,4 @@
-"""Client for the Fallout 4 test bridge (tes_runtime/fo4_test/bridge): one JSON line each way over a named pipe.
+"""Client for the Fallout 4 test bridge (fo4_runtime/fo4_test/bridge): one JSON line each way over a named pipe.
 
     with Bridge(pipe=inst.pipe) as b:
         b.console('player.placeatme 0x00023ABC 1')

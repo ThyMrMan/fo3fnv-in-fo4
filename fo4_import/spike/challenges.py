@@ -31,7 +31,7 @@ from fo4_import.pipeline.export_index import export_records, setting
 from fo4_import.spike import records as R
 from fo4_import.spike.pipboy_tabs import tab_quest
 from script_convert.constants import FALLOUT4_ACTOR_VALUE_IDS
-from tes5_import.base.tes5_reader import first_sub, walk
+from record_convert.base.plugin_reader import first_sub, walk
 
 #: derive_formid site of this module's records (key: the challenge's EditorID and what the record is).
 SITE = 'FNV challenge'

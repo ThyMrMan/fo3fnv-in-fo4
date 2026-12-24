@@ -12,8 +12,8 @@ import struct
 from fo4_import.spike.combat_styles import FNV_DEFAULT
 from fo4_import.spike.creature_attacks import ATKD, POWER, attacks_of, paced, power_share, weights, with_attacks
 from fo4_import.spike.void_actors import copy_record
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 #: derive_formid site of a paced race copy (key: the Fallout4.esm race's EditorID).
 SITE = 'FNV paced attack race'

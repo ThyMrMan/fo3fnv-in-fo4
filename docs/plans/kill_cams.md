@@ -65,7 +65,7 @@ run time ([both profiles](../fork/ROADMAP.md); no base-game overrides).
    (and on load). Keyed on the weapon's plugin, not the character, so
    Skyrim weapons keep Skyrim's behavior in every world. A per-game GLOB
    switch, like `TES4DialoguePause`
-   ([dialogue pause](../commentary/tes5_import_dialogue.md#fallout-dialogue-pause)),
+   ([dialogue pause](../commentary/record_convert_dialogue.md#fallout-dialogue-pause)),
    lets a player turn it back on. Simple and well understood.
 2. **Killmoves: make converted weapons fail the conditions.** If the vanilla
    killmove idles test `WeapType*` keywords, converted weapons could carry a

@@ -29,7 +29,7 @@ from fo4_import.nif.outfit import body_fit
 from fo4_import.spike.child_race_test import COMPRESSED, addon, armor, object_id, pack, renamed
 from fo4_import.spike.fnv_npc import asset
 from fo4_import.spike.skin_swap_test import read
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 PLUGIN, MASTERS = 'F3NV_LookRaceTest.esl', ['Fallout4.esm', 'FalloutHelpers.esl', 'FalloutNV.esm']
 RACE, SKIN, OUTFIT = 'F3NV_RaiderRace', 'F3NV_SkinRaiderNaked', 'F3NV_LookRaceTestOutfit'

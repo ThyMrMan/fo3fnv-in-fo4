@@ -14,7 +14,7 @@ from script_convert import anim_store_falloutnv as S
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import FALLOUT4, TARGET_ENV
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: (FormID, EditorID, signature) of the graph's records; the note makes it a Fallout export.
 RECORDS = (('00000001', 'SomeRef', 'ACHR'), ('00000002', 'MyTopic', 'DIAL'), ('00000003', 'Note', 'NOTE'),

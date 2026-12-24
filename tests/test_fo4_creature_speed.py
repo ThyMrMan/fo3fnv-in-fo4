@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 from fo4_import.spike import creature_speed as CS
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 
 def test_forward_run_reads_each_sped_layout():

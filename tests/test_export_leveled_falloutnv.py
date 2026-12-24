@@ -5,8 +5,8 @@ See: docs/reference/fallout_leveled_lists.md#ours
 
 import struct
 
-from tes4_export.record_types.falloutnv import export_deltas
-from tes4_export.tes4_reader import Record, Subrecord
+from fo3fnv_export.plugin_reader import Record, Subrecord
+from fo3fnv_export.record_types.falloutnv import export_deltas
 
 
 def _lines(sig: str, subs: list) -> dict:

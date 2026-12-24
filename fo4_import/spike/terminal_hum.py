@@ -14,7 +14,7 @@ import struct
 
 from fo4_import.spike import records as R
 from fo4_import.spike.placement import fields, starts_disabled
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.writer import pack_subrecord
 
 #: ledger site of a hum's placed marker (key: the FNV reference).
 HUM_SITE = 'FNV terminal hum'

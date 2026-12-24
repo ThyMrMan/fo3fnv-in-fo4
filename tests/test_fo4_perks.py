@@ -12,8 +12,8 @@ from fo4_import.spike import consumable_effects as CE
 from fo4_import.spike import perks as P
 from fo4_import.spike import say_topics as ST
 from fo4_import.spike.type_tests import FORM_KEY as TYPE_KEYWORDS
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 
 def _perks(**extra) -> P.Perks:

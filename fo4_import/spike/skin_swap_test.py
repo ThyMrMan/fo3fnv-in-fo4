@@ -18,7 +18,7 @@ from pathlib import Path
 from fo4_import.base.install import FALLOUT4_ESM
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.spike.child_race_test import COMPRESSED, object_id, pack, renamed
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 PLUGIN, MASTERS = 'F3NV_SkinSwapTest.esl', ['Fallout4.esm', 'FalloutHelpers.esl', 'FalloutNV.esm']
 #: Fallout4.esm records read: the NPC copied, the dirty skin and its body textures, and the harness.

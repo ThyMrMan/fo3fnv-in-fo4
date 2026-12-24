@@ -12,8 +12,8 @@ import pytest
 from fo4_import.base.ledger import Ledger, LedgerWriter
 from fo4_import.spike import combat_styles as CS
 from fo4_import.spike import creature_styles as CR
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_string_subrecord, pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_string_subrecord, pack_subrecord
 
 #: The FalloutNV.exe settings the conversion reads, at their defaults.
 SETTINGS = {'fBlockScoreNoShieldMult': 0.5, 'fCombatMaxHoldScore': 30.0, 'fAIDodgeDecisionBase': 10.0}

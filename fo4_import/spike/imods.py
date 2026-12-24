@@ -14,8 +14,8 @@ import struct
 
 from fo4_import.base.install import source_walk
 from fo4_import.base.writer import pack_fo4_record
-from tes5_import.base.tes5_reader import subrecords, zstr
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, zstr
+from record_convert.base.writer import pack_subrecord
 
 #: FNV pair slot -> FO4's: eye adapt speed, bloom blur radius, saturation, contrast, brightness.
 SLOTS = {0: 0, 14: 1, 17: 17, 18: 19, 20: 18}

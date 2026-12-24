@@ -26,7 +26,7 @@ from fo4_import.nif.convert_static import smoothness, spec_image
 from fo4_import.pipeline.export_index import asset_root, export_file, export_records, plugin_sources
 from fo4_import.pipeline.master_plugin import renumbered
 from fo4_import.pipeline.master_space import identity
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: FNV race head part index of the left eye mesh.
 FNV_EYE_PART = 6

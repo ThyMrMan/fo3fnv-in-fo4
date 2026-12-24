@@ -19,7 +19,7 @@ from fo4_import.nif import file as F
 from fo4_import.pipeline import lod_atlas, lod_bake as LB
 from fo4_import.pipeline import object_lod
 from fo4_import.spike.build_finish import drop_legacy_lod
-from tes5_import.base.writer import pack_string_subrecord
+from record_convert.base.writer import pack_string_subrecord
 
 
 def _dds(path: Path, rgb: tuple) -> None:

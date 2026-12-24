@@ -11,8 +11,8 @@ from fo4_import.spike import weathers as WT
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.target import FALLOUT4, TARGET_ENV
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 #: Fallout4.esm CommonwealthClear's and CommonwealthRain's DATA.
 CLEAR = bytes.fromhex('780000197fff80ff80ff8901dbdcee00000f2b30')

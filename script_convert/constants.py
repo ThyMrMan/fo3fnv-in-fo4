@@ -569,7 +569,7 @@ def source_names(prop: str, fallout4: bool = None) -> tuple:
 def mgef_family_keyword_name(effect_edid: str) -> str:
     """EditorID and script property name of the KYWD every copy of one MGEF carries.
 
-    See: docs/commentary/tes5_import_magic.md#effect-families
+    See: docs/commentary/record_convert_magic.md#effect-families
     """
     return 'TES4FX_' + effect_edid.strip().strip('"').lower()
 

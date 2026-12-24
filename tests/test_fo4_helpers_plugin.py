@@ -19,7 +19,7 @@ from script_convert.constants import (CLEANROOM_HOLDER, CLEANROOM_PLUGIN, FALLOU
                                       FALLOUT4_HELPER_CREATURE_KEYWORD,
                                       FALLOUT4_HELPER_SAY_TARGET_KEYWORD, FALLOUT4_TRACE_PLUGIN)
 from script_convert.helpers_fallout4 import av_function
-from tes5_import.base.tes5_reader import subrecords, walk
+from record_convert.base.plugin_reader import subrecords, walk
 
 #: Fallout4.esm's addons drawing on HumanChildRace, each overridden to draw on the player's child race too.
 CHILD_ADDONS = 16

@@ -58,7 +58,7 @@ partitioned 44 under an ARMA claiming 33 is invisible.
 `FNV_BIPED_BIT_BODY_PART` mirrors the importer's `FNV_BIPED_SLOT_MAP` (body
 part = slot number; head gear = the converter's 131) and is selected by the
 per-NIF source latch. Upper Body stays a single 32 partition:
-[upper-body-covers-feet](tes4_export_falloutnv.md#upper-body-covers-feet).
+[upper-body-covers-feet](fo3fnv_export_records.md#upper-body-covers-feet).
 
 ### <a id="gender-from-the-record"></a>Gender from the record, not the folder
 
@@ -396,7 +396,7 @@ The Oblivion rule (55 units straight ahead, then turn round) put it at
 turned to its own approach, so the blackjack table's four rotated stool
 entries get the same authored offset. The tree is read from the plugin's own
 export, then its masters'; it needs the FO3/FNV IDLE `ANAM.Parent` the
-exporter now writes ([idle-anam-data-swapped](tes4_export_falloutnv.md#idle-anam-data-swapped)).
+exporter now writes ([idle-anam-data-swapped](fo3fnv_export_records.md#idle-anam-data-swapped)).
 
 ## <a id="wall-lean"></a>Wall-lean markers (furniture ref 19, built 2026-09-30, untested in game)
 
@@ -442,7 +442,7 @@ for.
 
 **Code:** `asset_convert/havok/gun_anim_falloutnv.py`,
 `gun_graph_falloutnv.py`, `gun_patch_falloutnv.py`, `humanoid_graph.py`,
-`tes5_import/record_types/equipment_falloutnv.py` (`gun_profile`).
+`record_convert/record_types/equipment_falloutnv.py` (`gun_profile`).
 
 Skyrim's `GetHandAnimType` (Address Library id 14220) answers an anim type per
 equipped form, topping out at 12 for a crossbow. A gun is given a **new type,
@@ -611,10 +611,10 @@ size is spent → done, over a standing/moving lower body.
 
 The shot is FalloutRuntime's: each clip carries one `TES4GunShot` trigger at
 the FNV `Hit` text key and the DLL fires the gun on it
-([the shot](tes_runtime_guns.md#the-shot)); the bow event trio it used to
+([the shot](fo4_runtime_guns.md#the-shot)); the bow event trio it used to
 raise went through the engine's attack state machine, one cycle per shot,
 which is why nothing fired at a gun's rate
-([why not the crossbow](tes_runtime_guns.md#why-not-the-crossbow)).
+([why not the crossbow](fo4_runtime_guns.md#why-not-the-crossbow)).
 `reloadStart`/`reloadStop`/`bowEnd` do not exist in the executable and
 are graph-internal here. Shots are counted by idempotent per-frame
 `hkbEvaluateExpressionModifier` assignments rather than by an event, so a

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from fo4_import.helpers_plugin import fallout4_actor_values
 from fo4_import.spike.conditions import ENGINE_FORMS, av_names
-from tools.dialog.tes4_ctda_dump import xedit_table
+from tools.dialog.ctda_dump import xedit_table
 from tools.live.fo4_setter_needs import CTDA_OPS, GAMES, OPS, TEST, branch, numbers_set, split_top, unwrap
 from tools.validate.fo4_quest_readiness import RECORD_PREFIX
 from tools.validate.preflight.quest_source import CARRIED, PLAYER, coded_lines, lone_conditions

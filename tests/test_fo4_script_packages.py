@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 from fo4_import.base.vmad import read_quest
 from fo4_import.spike import script_packages as SP
+from record_convert.base.plugin_reader import subrecords, walk
 from script_convert.target import SCRIPT_PACKAGES_SCRIPT
-from tes5_import.base.tes5_reader import subrecords, walk
 
 #: FNV forms: Ringo's reference, another actor's, Ringo's greet package and a sandbox package.
 RINGO, OTHER, GREET, SANDBOX = '00104C7D', '00104AAA', '0010ABAC', '0010ABA9'

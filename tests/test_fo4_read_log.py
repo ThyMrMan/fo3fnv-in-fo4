@@ -20,9 +20,9 @@ from fo4_import.pipeline import export_index as EI
 from fo4_import.pipeline import ran_code as RC
 from fo4_import.pipeline import read_log as RL
 from fo4_import.spike import glow_cards
-from tes5_import.base import text_reader
-from tes5_import.base import writer as tes5_writer
-from tes5_import.base.writer import PluginWriter, pack_group
+from record_convert.base import text_reader
+from record_convert.base import writer as tes5_writer
+from record_convert.base.writer import PluginWriter, pack_group
 
 PLAIN = {'Signature': 'NPC_', 'FormID': '00000002', 'EditorID': 'Doc', 'Items': ['a', 'b']}
 

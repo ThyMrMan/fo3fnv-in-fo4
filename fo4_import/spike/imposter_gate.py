@@ -20,7 +20,7 @@ from fo4_import.spike.consumable_effects import effect_pair
 from fo4_import.spike.regions import IMPOSTER
 from fo4_import.spike.script import fo4_forms
 from fo4_import.spike.script_effects import CONSTANT, DELIVERY
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: derive_formid site of the gate quest (key: 'quest'); the effect script; the player.
 SITE, SCRIPT, PLAYER = 'FNV imposter gate', 'F3NV_ImposterGate', 0x14

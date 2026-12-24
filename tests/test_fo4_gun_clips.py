@@ -30,7 +30,7 @@ from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.export_index import Layered, asset_root, export_records
 from fo4_import.spike.gun_choice import PROP_KEYWORDS, built_in_scope, properties, traded
 from fo4_import.spike.guns import Guns
-from tes5_import.base.tes5_reader import first_sub, walk
+from record_convert.base.plugin_reader import first_sub, walk
 from tests.fo4_versions import check
 
 #: The FNV export the reference guns come from, and those guns: a two-handed bolt rifle and a one-handed pistol.

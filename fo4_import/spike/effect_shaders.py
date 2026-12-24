@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 
 from fo4_import.pipeline.export_index import export_records, script_texts
-from tes5_import.base.tes5_reader import first_sub, walk
+from record_convert.base.plugin_reader import first_sub, walk
 
 TABLE = Path(__file__).resolve().parents[1] / 'data' / 'effect_shaders.json'
 #: FNV EFSH DATA flags No Membrane Shader and No Particle Shader (xEdit wbDefinitionsFNV).

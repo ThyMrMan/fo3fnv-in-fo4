@@ -8,7 +8,7 @@ import struct
 
 from fo4_import.spike import nav_islands
 from fo4_import.spike import navmesh as NM
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 VERTS = [(0.0, 0.0, 0.0), (10.0, 0.0, 0.0), (0.0, 10.0, 0.0)]
 OUTLINE = struct.pack('<6f', 0, 0, 0, 10, 10, 1)

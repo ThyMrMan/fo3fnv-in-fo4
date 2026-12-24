@@ -14,8 +14,8 @@ from script_convert.record_names import PLUGINS_ENV
 from script_convert.target import FALLOUT4, TARGET_ENV
 
 ROOT = Path(__file__).resolve().parents[1]
-EXTENDER_IO_CPP = (ROOT / 'tes_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
-EXTENDER_CPP = (ROOT / 'tes_runtime/fo4_condition/extender.cpp').read_text(encoding='utf-8')
+EXTENDER_IO_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
+EXTENDER_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender.cpp').read_text(encoding='utf-8')
 
 
 # ---------------------------------------------------------------------------

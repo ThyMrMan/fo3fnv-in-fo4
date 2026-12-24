@@ -27,8 +27,8 @@ from fo4_import.spike import creatures as C
 from fo4_import.spike import idles as ID
 from fo4_import.spike.creature_routes import Routes
 from fo4_import.spike.void_actors import with_race_flags
-from tes5_import.base.tes5_reader import subrecords, walk
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords, walk
+from record_convert.base.writer import pack_subrecord
 
 GECKO = 'creatures\\nvgecko'
 #: The FNV export's meshes, where each rig's skeleton and clips are read.

@@ -56,7 +56,7 @@ from script_convert.command_rows import (
 )
 
 from script_convert.resolve_name import record_formid
-from script_convert.tes4 import lexer as L
+from script_convert.source import lexer as L
 from script_convert.target import is_fallout4, self_as_actor
 from script_convert.command_rows_fallout4 import FALLOUT4_ROWS
 

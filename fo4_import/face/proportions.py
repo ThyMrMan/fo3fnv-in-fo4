@@ -16,7 +16,7 @@ from scipy.optimize import lsq_linear
 
 from fo4_import.base.strings import fallout4
 from fo4_import.face.sculpt import CONTROLS
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 #: Each control's limit (sculpt +/-, preset 0..), and the least and most ridge weight per control squared.
 BOUND, RIDGE, RIDGE_MAX = 0.6, 0.002, 0.1

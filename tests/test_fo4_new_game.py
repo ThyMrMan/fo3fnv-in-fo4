@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from fo4_import.spike import conditions as C
 from fo4_import.spike import new_game
 from fo4_import.spike import script as spike_script
-from tes5_import.base.tes5_reader import subrecords
+from record_convert.base.plugin_reader import subrecords
 
 
 def _quest(monkeypatch, plugin: str, quests: dict, movie: str = '') -> tuple:

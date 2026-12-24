@@ -24,7 +24,7 @@ from fo4_import.spike import creature_furniture as CF
 from fo4_import.spike import furniture as F
 from fo4_import.spike.furniture_poses import FurniturePoses
 from fo4_import.spike.idles import Idles
-from tes5_import.base.tes5_reader import first_sub, subrecords
+from record_convert.base.plugin_reader import first_sub, subrecords
 
 EXPORT = Path(__file__).resolve().parents[1] / 'export' / 'BrokenSteel.esm'
 FO4_ESM = FALLOUT4_DIR / 'Data' / 'Fallout4.esm'

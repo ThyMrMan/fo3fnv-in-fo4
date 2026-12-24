@@ -31,7 +31,7 @@ from tools.live.game_bridge import Bridge, BridgeError
 from tools.validate.fo4_install_check import machine_from
 
 REPO = Path(__file__).resolve().parents[2]
-TEST_BIN = REPO / 'tes_runtime' / 'fo4_test' / 'bin'
+TEST_BIN = REPO / 'fo4_runtime' / 'fo4_test' / 'bin'
 #: Our UI DLLs whose debug logging the instance turns on (each reads `[Log] iLevel` from its own Plugins ini).
 DEBUG_LOGS = ('CleanroomDialogue', 'CleanroomUI')
 APP_ID = '377160'

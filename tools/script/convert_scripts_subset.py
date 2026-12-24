@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 from asset_convert.game_paths import namespace_for, set_namespace
-from tes5_import.base.text_reader import parse_export_file
+from record_convert.base.text_reader import parse_export_file
 from script_convert import pipeline, target
 
 

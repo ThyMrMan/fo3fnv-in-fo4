@@ -131,7 +131,7 @@ fFollowerSpacingAtDoors 200 (read at 0xc6f1c1) ✔.
 
 ### <a id="companion-rules"></a>New Vegas companions' hiding and Charisma bonus
 
-**Code:** `tes_runtime/fo4_condition/companion.cpp`, `damage.cpp`. Built
+**Code:** `fo4_runtime/fo4_condition/companion.cpp`, `damage.cpp`. Built
 2026-12-12, not played; needs `F3NV.dll` version 12.
 
 Both apply to a player teammate from FalloutNV.esm or a converted plugin with

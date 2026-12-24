@@ -44,7 +44,7 @@ Set up in MO2 and Play ([Finished](fo4_gui.md#finished)). Still true:
 
 **What the build already ships** (read in code, not checked on a clean
 machine):
-- **The DLL.** `spike/condition.py` copies `tes_runtime/dist/F3NV.dll` into
+- **The DLL.** `spike/condition.py` copies `fo4_runtime/dist/F3NV.dll` into
   `<data>/F4SE/Plugins/` on the base build (not on a DLC build, where
   `builder.built` is set), through `app/runtime_dll.install`.
 - **The movie.** `spike/build_finish.py` calls `base/bink.write_movies`,
@@ -324,7 +324,7 @@ file.
 
 ## <a id="open"></a>Open questions
 
-- Is `tes_runtime/dist/F3NV.dll` in the repo, so a ZIP download has it?
+- Is `fo4_runtime/dist/F3NV.dll` in the repo, so a ZIP download has it?
   Answered: git tracks it, and the slim zip carries it.
 - Does the CK step need CK Platform Extended? Moot: no step runs the CK
   since 2026-11-24, and `creation_kit.CK_CRASHES` is gone (`b98daa56`).

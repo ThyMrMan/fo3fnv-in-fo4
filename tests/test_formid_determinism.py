@@ -13,7 +13,7 @@ import os
 import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IMPORT_PKG = os.path.join(REPO, 'tes5_import')
+IMPORT_PKG = os.path.join(REPO, 'record_convert')
 
 
 def _py_files(root):
@@ -85,7 +85,7 @@ def test_record_emission_is_never_driven_by_set_iteration():
     Set iteration order depends on PYTHONHASHSEED, so emitting inside
     `for name in some_set:` writes the group in a different order run to run
     and the output ESM stops being byte-reproducible. Every such loop in
-    tes5_import is wrapped in sorted() today; this fails the moment one is not.
+    record_convert is wrapped in sorted() today; this fails the moment one is not.
     """
     offenders = []
     for path in _py_files(IMPORT_PKG):
@@ -126,7 +126,7 @@ def test_no_completion_order_pool_consumption_in_import():
                     if bad in code:
                         offenders.append(f'{_rel(path)}:{lineno} — {bad}')
     assert not offenders, (
-        'Completion-order pool consumption in tes5_import; use ex.map (submission '
+        'Completion-order pool consumption in record_convert; use ex.map (submission '
         'order) so record order and FormIDs stay reproducible:\n  '
         + '\n  '.join(offenders))
 
@@ -142,7 +142,7 @@ def test_directory_listings_are_sorted():
     every conversion loop built on it -- is stable. An unsorted listing that
     feeds conversion would reorder records in the output.
 
-    A BARE `walk(` is tes5_reader's plugin walk, which reads in FILE order and
+    A BARE `walk(` is plugin_reader's plugin walk, which reads in FILE order and
     is deterministic; only the attribute form `os.walk` lists a directory.
     """
     offenders = []
@@ -179,7 +179,7 @@ def test_derived_ids_are_stable_across_writers():
     Every user converts the mod themselves. If two people's conversions gave a
     generated record different ids, neither could share a save or a patch.
     """
-    from tes5_import.base.writer import PluginWriter
+    from record_convert.base.writer import PluginWriter
 
     def run():
         w = PluginWriter(masters=['Skyrim.esm'], is_esm=True)
@@ -196,7 +196,7 @@ def test_derived_ids_do_not_depend_on_allocation_ORDER():
     A site that starts allocating a second id, a new site added anywhere, or a
     reordered export must all leave existing ids untouched.
     """
-    from tes5_import.base.writer import PluginWriter
+    from record_convert.base.writer import PluginWriter
 
     a = PluginWriter(masters=['Skyrim.esm'], is_esm=True)
     first = {k: a.derive_formid('OTFT', k) for k in (10, 20, 30)}
@@ -214,7 +214,7 @@ def test_derived_ids_do_not_depend_on_allocation_ORDER():
 
 def test_derived_ids_never_land_on_an_authored_record():
     """A companion colliding with a real record silently destroys one of them."""
-    from tes5_import.base.writer import PluginWriter, DERIVED_ID_BASE
+    from record_convert.base.writer import PluginWriter, DERIVED_ID_BASE
 
     w = PluginWriter(masters=['Skyrim.esm'], is_esm=True)
     # Reserve a big authored block INSIDE the derived region, then allocate
@@ -237,7 +237,7 @@ def test_derived_ids_are_stable_under_hash_randomisation():
     import sys
 
     code = (
-        'from tes5_import.base.writer import PluginWriter;'
+        'from record_convert.base.writer import PluginWriter;'
         'w=PluginWriter(masters=["Skyrim.esm"]);'
         'print([w.derive_formid(s,k) for s,k in '
         '[("OTFT",1),("ARMA",("a","b")),("GLOB","TES4Fame")]])'
@@ -261,7 +261,7 @@ def test_hedr_next_object_id_clears_every_derived_id():
     against a derived id lets 0x0118E937 "beat" 0x00FFC374 and ship a header
     below real records.
     """
-    from tes5_import.base.writer import PluginWriter
+    from record_convert.base.writer import PluginWriter
 
     w = PluginWriter(masters=['Skyrim.esm'], is_esm=True)
     w.next_object_id = (1 << 24) | 0x18E937      # as import_plugin sets it
@@ -284,7 +284,7 @@ def test_derived_region_avoids_the_plugin_s_dense_id_block():
     instead landed in Oblivion's dense low block (7.26%). This pins the fix:
     given ids packed into one region, the window must be chosen elsewhere.
     """
-    from tes5_import.base.writer import PluginWriter
+    from record_convert.base.writer import PluginWriter
 
     w = PluginWriter(masters=['Skyrim.esm'], is_esm=True)
     # A plugin whose ids fill 0x000000-0x200000 densely, like Oblivion's.
@@ -306,7 +306,7 @@ def test_derived_region_avoids_the_plugin_s_dense_id_block():
 
 def test_derived_region_choice_is_deterministic():
     """Two machines must choose the SAME window, or ids differ everywhere."""
-    from tes5_import.base.writer import PluginWriter
+    from record_convert.base.writer import PluginWriter
 
     ids = {(1 << 24) | i for i in range(0, 0x180000, 3)}
     a = PluginWriter(masters=['Skyrim.esm'], is_esm=True)
@@ -344,7 +344,7 @@ def test_derived_ids_leave_runtime_headroom():
     2,360 — vanilla Skyrim.esm leaves 16.7M. A long playthrough would run the
     pool dry.
     """
-    from tes5_import.base.writer import PluginWriter, _RUNTIME_HEADROOM
+    from record_convert.base.writer import PluginWriter, _RUNTIME_HEADROOM
 
     w = PluginWriter(masters=['Skyrim.esm'], is_esm=True)
     w.reserve_source_ids({(1 << 24) | i for i in range(0, 0x180000, 2)})
@@ -360,7 +360,7 @@ def test_derived_ids_leave_runtime_headroom():
 
 def test_scheme_version_is_declared():
     """Bumping this is how a deliberate id-layout change gets recorded."""
-    from tes5_import.base.writer import FORMID_SCHEME_VERSION
+    from record_convert.base.writer import FORMID_SCHEME_VERSION
     assert isinstance(FORMID_SCHEME_VERSION, int)
 
 

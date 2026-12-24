@@ -23,7 +23,7 @@ import threading
 from pathlib import Path
 
 #: The packages whose objects are adopted (given a tracked class); anything else is a value, pickled whole.
-PACKAGES = ('fo4_import.', 'tes5_import.', 'asset_convert.')
+PACKAGES = ('fo4_import.', 'record_convert.', 'asset_convert.')
 #: The running unit's op list (None while no unit records) and the thread it runs on.
 RUNNING = [None, None]
 #: {name: adopted object} of this process.

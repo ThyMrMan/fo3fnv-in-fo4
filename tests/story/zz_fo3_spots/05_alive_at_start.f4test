@@ -1,6 +1,6 @@
 # D88 (docs/fork/fo4_found_differences.md#d88, issue #80): people who should be alive were corpses from the start.
 # Fallout 3 loads a placed actor dead only when its base health is 0 (Fallout3.exe 0x760ed0 via 0x762120; templates
-# followed: docs/commentary/tes5_import_actors.md#fallout-starts-dead). Our old rule read NPC_ record flag 0x80000,
+# followed: docs/commentary/record_convert_actors.md#fallout-starts-dead). Our old rule read NPC_ record flag 0x80000,
 # which The Pitt's arena fighters carry with health, so they were corpses; bases with health 0 and no flag stood alive.
 # Alive (ThePitt.esm, flag 0x80000, stats from template DLC01LvlRaiderGun whose chain ends in a leveled list): Bone
 # 01003E5F, Hammer 01003E5E and Spook 010068BC in The Mill (DLC01SteelMill01); Harris 01003E61, Bingo 01003E60,

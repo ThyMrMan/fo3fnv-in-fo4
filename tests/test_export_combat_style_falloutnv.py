@@ -5,9 +5,9 @@ See: docs/fork/fo4_pipeline.md#combat-style-export
 
 import struct
 
-from tes4_export.record_types.combat_style_falloutnv import emit_combat_style_deltas
-from tes4_export.record_types.falloutnv import export_deltas
-from tes4_export.tes4_reader import Record, Subrecord
+from fo3fnv_export.plugin_reader import Record, Subrecord
+from fo3fnv_export.record_types.combat_style_falloutnv import emit_combat_style_deltas
+from fo3fnv_export.record_types.falloutnv import export_deltas
 
 
 def _coyote() -> Record:

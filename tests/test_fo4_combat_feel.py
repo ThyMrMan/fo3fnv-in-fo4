@@ -11,8 +11,8 @@ from fo4_import.helpers_plugin import actor_value_form
 from fo4_import.spike import combat_feel as F
 from fo4_import.spike.combat_perk import vats_rules
 from fo4_import.spike.combat_styles import fnv_settings
-from tes5_import.base.tes5_reader import subrecords
-from tes5_import.base.writer import pack_subrecord
+from record_convert.base.plugin_reader import subrecords
+from record_convert.base.writer import pack_subrecord
 
 FNV = {'fAVDHealthEnduranceMult': 20.0, 'fAVDHealthLevelMult': 5.0, 'fAVDHealthEnduranceOffset': 0.0,
        'fVATSPlayerDamageMult': 0.75, 'fMoveBaseSpeed': 77.0, 'fMoveRunMult': 4.0}

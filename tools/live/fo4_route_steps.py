@@ -37,7 +37,7 @@ WAITED = ('timer', 'quest script', 'package')
 LATER = 'later'
 #: A route's comment line, naming its kind (counted for the sweep's coverage).
 ROUTE = re.compile(r'^# (?:stage \d+|start|complete) route (\w+)')
-#: A needed objective's state -> the word in its mirror global's EditorID (tes5_import objectives_falloutnv).
+#: A needed objective's state -> the word in its mirror global's EditorID (record_convert objectives_falloutnv).
 OBJECTIVE_MIRRORS = {'completed': 'Done', 'displayed': 'Shown'}
 
 
