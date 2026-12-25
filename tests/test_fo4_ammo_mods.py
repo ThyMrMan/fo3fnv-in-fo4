@@ -324,6 +324,7 @@ def test_a_dlc_whose_master_holds_the_switch_writes_only_its_own_rounds_quest(mo
     mods.wire(GUN, _gun())
     builder = mods.builder
     builder.writer.own_index, before = 2, len(builder.writer.records)
+    builder.writer.own_formid = builder.writer.derive_formid
     builder.export_dir = Path('DeadMoney.esm')
     builder.scripts = SimpleNamespace(used=[], effects=None)
     ammo_switch.write(builder, mods)

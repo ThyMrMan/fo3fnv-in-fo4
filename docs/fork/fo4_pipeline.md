@@ -6741,8 +6741,14 @@ take the same orders through dialogue, so its plugins write none of this
   Money's `NVDLC01Followers`, Honest Hearts' and Lonesome Road's quests).
   `say_topics` counts them as said (`wheel_topics`), so each quest's become
   Custom topics. The table lists them by slot with their id and plugin file,
-  and the wheel says every table's topic of a slot (`SayWhenFree`). The
-  lines' own conditions pick the companion's line.
+  and the wheel says the slot's topic of the table that lists the
+  companion's script (`FindScript`), then the other tables' in turn, until a
+  line begins (`SayBegan`). All 257 of the lines with a speaker, in New
+  Vegas, its DLC and four companion mods, are for a companion whose script is
+  in the same plugin; the other tables serve a companion whose script a mod
+  replaced (YUP edits several). Asking every table held the companion about
+  2 s for each without a line, 10 s with three DLC, and an order given
+  meanwhile was dropped (#213, played 2026-12-24).
 - **Use Stimpak** works when the companion is hurt or crippled: hurt, it
   takes one of the player's stimpaks and uses it; crippled only, a stimpak is
   removed. Each body part is then restored. **Open Inventory** opens the
@@ -8575,6 +8581,12 @@ new rounds of a game list (GRA's 10mm loads) follow the game's. The DLL's
 `SetLists` takes one set and `TakeChoice` an index into it, so the merge is in
 script arrays, at most 128 rounds (game 68, Gun Runners' Arsenal 28, Honest
 Hearts 4); rounds past that are left out of the hotkey and logged.
+One `Gather()` runs at a time, filling arrays of its own (`Merge`) that take
+the old ones' place together at the end; a call made meanwhile has it merge
+once more. Before, each plugin's quest started a run of its own as it
+started, and with the Viva New Vegas mods the runs filled the same arrays at
+once: 105 rounds left out, 5.56mm among them (#298, played 2026-12-24).
+The whole load order merges 103 rounds in 23 lists.
 
 <a id="ammo-switch"></a>**The Ammo Type hotkey** (`spike/ammo_switch.py`,
 `F3NV_AmmoSwitch.psc`, `F3NV_AmmoSwitchItem.psc`; built 2026-10-22, not yet
