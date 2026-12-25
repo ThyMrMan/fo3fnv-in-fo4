@@ -57,20 +57,31 @@ def is_tree(model: str) -> bool:
     return 'trees' in model.split('\\')[:-1]
 
 
+def _diffuse(blocks: list, shader, cutoff: int) -> str:
+    """The lowercase diffuse path shader block `shader` draws solid: a lit one's, an unlit one's cut out by the alpha
+    test (`cutoff`; some leaves), '' for neither."""
+    if isinstance(shader, bytes):
+        return ''
+    if shader.get('texture_set', -1) >= 0:
+        return blocks[shader['texture_set']][1]['textures'][0].lower()
+    return shader.get('source_texture', '').lower() if cutoff else ''
+
+
 def solid_shapes(nif) -> list:
-    """[(points, UVs, triangles, diffuse path, alpha cutoff)] of FO4 `nif`'s lit shapes; cutoff 0: opaque."""
+    """[(points, UVs, triangles, diffuse path, alpha cutoff)] of FO4 `nif`'s solid shapes (_diffuse); cutoff 0:
+    opaque."""
     blocks, out = nif.blocks, []
     for kind, block in blocks:
         if kind != 'BSTriShape' or not block['triangles'] or block['shader'] < 0:
             continue
-        shader = blocks[block['shader']][1]
-        if isinstance(shader, bytes) or shader.get('texture_set', -1) < 0:
-            continue
         alpha = blocks[block['alpha_property']][1] if block['alpha_property'] >= 0 else None
         cutoff = max(1, alpha['threshold']) if alpha and alpha['alpha_flags'] & ALPHA_TEST else 0
+        diffuse = _diffuse(blocks, blocks[block['shader']][1], cutoff)
+        if not diffuse:
+            continue
         out.append((np.array([v['position'] for v in block['vertices']], float),
                     np.array([v['uv'] for v in block['vertices']], float), np.array(block['triangles'], int),
-                    blocks[shader['texture_set']][1]['textures'][0].lower(), cutoff))
+                    diffuse, cutoff))
     return out
 
 

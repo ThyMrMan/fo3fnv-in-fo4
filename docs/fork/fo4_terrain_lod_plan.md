@@ -383,6 +383,15 @@ conifers), Fallout 3's cards and the earlier drawn ones.
   fifth and sixth.
 - **Cut to the outline:** the picture's box with each corner cut by the line that removes the most, at most 8 corners
   a plane, 12 triangles a tree.
+- <a id="tree-card-leaves"></a>**Unlit leaves count when the alpha test cuts them out.** The three European aspens'
+  leaves are effect shader shapes (cutoff 50), the only ones among the 124 models. The first bake left them out and
+  8,372 distant aspens were bare trunks. An unlit shape without the test (haze) is still left out.
+- <a id="tree-card-width"></a>**Known limit, a narrow look from the diagonal.** Two crossed cards seen from 45 degrees
+  span 0.70 to 0.76 of a red cedar's width, 0.87 to 0.91 over all angles. In Deep Creek and aaGraveyard 99 to 100% of
+  the trees stand at a multiple of 90 degrees, so from the diagonal every one is at its narrowest together; in the
+  Mojave it is 75%, the Capital Wasteland 61%, Zion 19%. A third card (0, 60, 120 degrees) would take the least to
+  0.84 to 0.86 and the difference from the full cedars from 5.9 to 6.6% down to 5.3 to 5.7%, for 18 triangles a tree
+  instead of 12 and half as much more picture. Not built.
 - **Always lit and on the atlas,** which ends Fallout 3's unlit trees
   ([#285](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/285)) in the tiles.
 - **Files:** meshes and materials are kept under the cache's `object_lod/cards`, laid out as a Data folder, and

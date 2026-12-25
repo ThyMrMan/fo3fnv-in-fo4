@@ -46,6 +46,17 @@ def _model(shapes, root):
     return F.write(nif)
 
 
+@pytest.mark.parametrize('flags, kept', [(T.ALPHA_TEST, 50), (0, None)])
+def test_unlit_leaves_are_drawn_when_the_alpha_test_cuts_them_out(flags, kept):
+    """An effect shader's picture counts at its cutoff, as an aspen's leaves; without the test (haze) it does not."""
+    nif = F.read(_model(_lopsided()[:2], 'NiNode'))
+    leaf = [b for kind, b in nif.blocks if kind == 'BSTriShape'][1]
+    leaf['shader'], leaf['alpha_property'] = len(nif.blocks), len(nif.blocks) + 1
+    nif.blocks += [('BSEffectShaderProperty', {'source_texture': 'Textures\\Leaves.dds'}),
+                   ('NiAlphaProperty', {'alpha_flags': flags, 'threshold': 50})]
+    assert [s[3:] for s in T.solid_shapes(nif)] == [(BARK, 0)] + ([('textures\\leaves.dds', kept)] if kept else [])
+
+
 def test_each_plane_shows_the_tree_from_its_own_side():
     """The first card holds the +X arm at its height, on its +X end; the second the -Y arm, on its -Y end."""
     dds, planes = T.draw(_lopsided(), {BARK: np.full((4, 4, 4), 200, np.uint8)}, (256, 512))
