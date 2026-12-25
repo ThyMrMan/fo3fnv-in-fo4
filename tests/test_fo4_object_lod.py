@@ -141,12 +141,25 @@ def _tile(*sets: list) -> bytes:
 
 
 def test_tiles_get_vanillas_specular():
-    """An atlas shape without a specular map names the atlas's; its own texture without one turns specular off."""
+    """An atlas shape without a specular map names the atlas's; its own texture without one turns specular off, matte."""
     atlas = 'Data\\textures\\terrain\\w\\objects\\w.objects.dds'
     nif = F.read(P.with_specular(_tile([atlas, 'n.dds'], ['Data\\Textures\\a.dds'], ['b.dds'] + [''] * 6 + ['b_s.dds'])))
     shaders = [(b['flags1'] & P.SPECULAR, nif.blocks[b['texture_set']][1]['textures'][7])
                for k, b in nif.blocks if k == 'BSLightingShaderProperty']
     assert shaders == [(1, 'Data\\textures\\terrain\\w\\objects\\w.objects_s.dds'), (0, ''), (1, 'b_s.dds')]
+    assert [b['smoothness'] == pytest.approx(A.MATTE) for k, b in nif.blocks if k == 'BSLightingShaderProperty'] == [
+        False, True, False]
+
+
+@pytest.mark.parametrize('normal', [True, False])
+def test_an_atlas_texture_without_specular_is_matte(tmp_path, normal):
+    """Its specular map is black in red and MATTE in green, with or without a normal map; with specular, as bright."""
+    for name in ('a.dds', 'a_n.dds')[:1 + normal]:
+        Image.fromarray(np.full((8, 8, 4), 200, np.uint8), 'RGBA').save(tmp_path / name, 'DDS', pixel_format='DXT5')
+    dull = A._images(tmp_path / 'a.dds', False)[2]
+    assert dull[:, :, 0].max() == 0 and set(dull[:, :, 1].flat) == {round(A.MATTE * 255)}
+    if normal:
+        assert np.array_equal(A._images(tmp_path / 'a.dds', True)[2][:, :, 1], dull[:, :, 1])
 
 
 def test_only_the_worlds_lod_levels_are_installed_each_with_specular(tmp_path):

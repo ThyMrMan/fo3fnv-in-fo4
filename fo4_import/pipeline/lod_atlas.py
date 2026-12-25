@@ -5,7 +5,7 @@ The textures are the diffuses the converted LOD meshes' shapes name, whose
 UVs stay within UV_RANGE and that are at most TILE_MAX texels a side, as
 xEdit picks them; each is read from FNV's own file (the reverse of
 fo4_texture), its normal map beside it, its specular map made from that
-where the shapes name one, else black (the converter turned specular off).
+where the shapes name one, else MATTE without specular (the converter turned specular off).
 
 See: docs/fork/fo4_pipeline.md#lod-atlas
 """
@@ -23,7 +23,7 @@ from asset_convert.texture.dds_codec import dds_header, normal_dds
 from fo4_import.base.ba2_pack import stage_texture
 from fo4_import.base.dds_encode import BC3, FOURCC, encode, resized
 from fo4_import.nif import file as F
-from fo4_import.nif.convert_static import GLOSSINESS, PREFIX, SLOT_SPECULAR, smoothness, spec_image
+from fo4_import.nif.convert_static import MATTE, PREFIX, SLOT_SPECULAR, spec_image
 from fo4_import.pipeline.export_index import DRAWN, texture_file
 from fo4_import.pipeline.work_cache import signature
 
@@ -141,16 +141,17 @@ def _normal_file(diffuse: Path) -> 'Path | None':
 
 def _images(source: Path, specular: bool) -> tuple:
     """(diffuse RGBA, normal RGB, specular RGB) arrays of one FNV texture, the normal and specular at its size;
-    the specular black unless `specular`."""
+    the specular map MATTE, its red black unless `specular`."""
     diffuse = Image.open(source).convert('RGBA')
-    normal_file, black = _normal_file(source), np.zeros((diffuse.height, diffuse.width, 3), np.uint8)
+    normal_file, dull = _normal_file(source), np.zeros((diffuse.height, diffuse.width, 3), np.uint8)
+    dull[:, :, 1] = round(MATTE * 255)
     if normal_file is None:
         flat = np.broadcast_to(np.array(FLAT_NORMAL, np.uint8), (diffuse.height, diffuse.width, 4))
-        return np.asarray(diffuse), flat[:, :, :3], black
+        return np.asarray(diffuse), flat[:, :, :3], dull
     normal = Image.open(normal_file).convert('RGBA').resize(diffuse.size, Image.LANCZOS)
     buffer = io.BytesIO()
     normal.save(buffer, 'PNG')
-    spec = spec_image(buffer.getvalue(), smoothness(GLOSSINESS)) if specular else black
+    spec = spec_image(buffer.getvalue(), MATTE) if specular else dull
     return np.asarray(diffuse), np.asarray(normal)[:, :, :3], spec
 
 
