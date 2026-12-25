@@ -14,6 +14,7 @@ import os
 import re
 from pathlib import Path
 
+from asset_convert import paths as data_paths
 from fo4_import.base.source import GAME_PLUGINS, asset_dirs, plugin_name, record_dir, source_plugin
 from fo4_import.pipeline.master_space import byte_map, identity, renumber_record
 from record_convert.base.text_reader import parse_export_file, parse_file_range, record_heads
@@ -26,6 +27,8 @@ DELETED, DISABLED = 0x20, 0x800
 PLACED = frozenset({'REFR', 'ACHR', 'ACRE', 'PGRE', 'PMIS', 'PBEA', 'PFLA', 'PCBE'})
 #: Environment variable naming asset overlay folders (os.pathsep-separated), searched before every export.
 OVERLAY_ENV = 'F3NV_OVERLAYS'
+#: Folder of the textures we draw ourselves (tree cards), each under its FNV path (texture_file).
+DRAWN = data_paths.FO4_CACHE / 'object_lod' / 'billboards'
 #: Export type -> the end of each field name holding FO3/FNV script text (stage, terminal item, package, perk entry).
 SCRIPT_FIELDS = {'SCPT': ('SCTX',), 'INFO': ('ResultScript', 'ResultScriptEnd'), 'QUST': ('ResultScript',),
                  'PACK': ('.Script',), 'TERM': ('.Script',), 'PERK': ('.ScriptText',)}
@@ -233,6 +236,15 @@ def export_file(export_dir, *parts) -> Path:
     See: docs/fork/fo4_plugin_layout.md#dlc
     """
     return Layered((*overlays(), *asset_chain(export_dir)), *parts).path()
+
+
+def texture_file(export_dir, rel: str) -> Path:
+    """FNV texture `rel` (textures\\..., lowercase): export_file()'s, or ours (DRAWN) where no layer holds it.
+    See: docs/fork/fo4_pipeline.md#tree-lod-drawn
+    """
+    parts = rel.replace('\\', '/').split('/')
+    found, drawn = export_file(export_dir, *parts), DRAWN.joinpath(*parts)
+    return drawn if not found.is_file() and drawn.is_file() else found
 
 
 def replaced_file(export_dir, *parts) -> 'Path | None':

@@ -34,7 +34,7 @@ from fo4_import.base.source_fault import without_fault
 from fo4_import.base.whole_files import replace_with
 from fo4_import.nif.convert_static import fo4_texture
 from fo4_import.pipeline.build_inputs import MASTERS
-from fo4_import.pipeline.export_index import export_file, source_game
+from fo4_import.pipeline.export_index import DRAWN, export_file, source_game
 from fo4_import.pipeline.mesh_cache import cached_files
 from fo4_import.pipeline.object_lod import list_path
 from fo4_import.pipeline.work_cache import cached
@@ -262,12 +262,13 @@ class ObjectLod:
             return None
         dds, card_size = made
         stem = Path(rel.replace('\\', '/')).stem.lower()
-        texture = f'trees\\billboards\\gen_{stem}.dds'
-        cache_path = tree_billboard.BILLBOARD_ROOT / 'textures' / texture.replace('\\', '/')
-        if not cache_path.is_file() or cache_path.read_bytes() != dds:
-            cache_path.parent.mkdir(parents=True, exist_ok=True)
-            replace_with(cache_path, dds)
-        sig = f'tree_billboard {hashlib.sha1(dds).hexdigest()}'
+        digest = hashlib.sha1(dds).hexdigest()
+        texture = f'trees\\billboards\\gen_{stem}_{digest[:8]}.dds'
+        drawn = DRAWN / 'textures' / texture.replace('\\', '/')
+        if not drawn.is_file():
+            drawn.parent.mkdir(parents=True, exist_ok=True)
+            replace_with(drawn, dds)
+        sig = f'tree_billboard {digest}'
         stage_texture(self.builder.data_dir, fo4_texture(f'textures\\{texture}'),
                       lambda: (sig, lambda target: target.write_bytes(dds)))
         lod = self._converted(rel, keep(rel, card_nif(self.builder.export_dir, texture, WHOLE, card_size)))
@@ -290,8 +291,7 @@ class ObjectLod:
         return rendered if rendered is not None else (None, 0.0)
 
     def _named(self, fid: int, edid: str, model: str, lod: str, across: float) -> tuple:
-        """(record flags, MNAM meshes) of a static on `fid` with LOD mesh `lod`, `across` units at its widest;
-        noted for rows."""
+        """(record flags, mnam() of `lod` and `across`) of static `fid`, noted."""
         lods = mnam(lod, across)
         self._note(fid, edid, model, lods)
         return VISIBLE_DISTANT, lods

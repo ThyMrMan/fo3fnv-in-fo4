@@ -26,7 +26,7 @@ def games(tmp_path, monkeypatch):
     monkeypatch.setattr(MC, 'CACHE', tmp_path / 'cache' / 'meshes')
     monkeypatch.setattr(WC, 'CACHE', tmp_path / 'cache' / 'work')
     monkeypatch.setattr(MC, 'addon_map', lambda root: {})
-    monkeypatch.setattr(MC, 'export_file', lambda root, rel: root / rel)
+    monkeypatch.setattr(MC, 'texture_file', lambda root, rel: root / rel.replace('\\', '/'))
     monkeypatch.setattr(MC, 'mesh_files', _files)
     runs, folders = [], {}
 

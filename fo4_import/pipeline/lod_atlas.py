@@ -19,13 +19,12 @@ import numpy as np
 from PIL import Image
 
 from asset_convert.texture.dds_codec import normal_dds
-from asset_convert.texture.image_transcode import encode_dds
 from fo4_import.base.ba2_pack import stage_texture
+from fo4_import.base.dds_encode import BC3, encode
 from fo4_import.nif import file as F
 from fo4_import.nif.convert_static import GLOSSINESS, PREFIX, SLOT_SPECULAR, smoothness, spec_image
-from fo4_import.pipeline.export_index import export_file
+from fo4_import.pipeline.export_index import texture_file
 from fo4_import.pipeline.work_cache import signature
-from fo4_import.spike.tree_billboard import BILLBOARD_ROOT
 
 #: UVs a texture's shapes may reach and still go on the atlas (xEdit's AtlasTextureUVRange; AtlasTolerance is 0.5).
 UV_RANGE = 1.5
@@ -74,17 +73,16 @@ def uv_ranges(data_dir: Path, meshes: list) -> dict:
 
 
 def fnv_texture(export_dir: Path, fo4_path: str, extra_exports: tuple = ()) -> 'Path | None':
-    """FNV's file of FO4 texture path `fo4_path` (textures\\fnv\\...), checking `extra_exports`, `export_dir`, and
-    rendered tree billboards; None when it is not ours or missing."""
+    """FNV's file of FO4 texture path `fo4_path` (textures\\fnv\\...), checking `extra_exports`, then `export_dir`
+    (texture_file); None when it is not ours or missing."""
     parts = fo4_path.lower().split('\\')
     if parts[:2] != ['textures', PREFIX]:
         return None
     for folder in (*extra_exports, export_dir):
-        found = export_file(folder, 'textures', *parts[2:])
+        found = texture_file(folder, '\\'.join(('textures', *parts[2:])))
         if found.is_file():
             return found
-    billboard = BILLBOARD_ROOT.joinpath('textures', *parts[2:])
-    return billboard if billboard.is_file() else None
+    return None
 
 
 def dds_size(path: Path) -> tuple:
@@ -159,7 +157,7 @@ def compose(found: dict, side: int, places: dict) -> tuple:
     for name, (x, y) in places.items():
         for sheet, image in zip(sheets, _images(found[name][0], found[name][2])):
             sheet[y:y + image.shape[0], x:x + image.shape[1]] = image
-    return encode_dds(Image.fromarray(sheets[0], 'RGBA')), normal_dds(sheets[1]), normal_dds(sheets[2])
+    return encode(sheets[0], BC3), normal_dds(sheets[1]), normal_dds(sheets[2])
 
 
 def map_lines(world: str, found: dict, side: int, places: dict) -> list:
