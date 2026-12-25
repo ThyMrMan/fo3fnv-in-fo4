@@ -19,8 +19,8 @@ import numpy as np
 from PIL import Image
 
 from asset_convert.texture.dds_codec import normal_dds
-from asset_convert.texture.image_transcode import encode_dds
 from fo4_import.base.ba2_pack import stage_texture
+from fo4_import.base.dds_encode import BC3, encode
 from fo4_import.nif import file as F
 from fo4_import.nif.convert_static import GLOSSINESS, PREFIX, SLOT_SPECULAR, smoothness, spec_image
 from fo4_import.pipeline.export_index import export_file
@@ -159,7 +159,7 @@ def compose(found: dict, side: int, places: dict) -> tuple:
     for name, (x, y) in places.items():
         for sheet, image in zip(sheets, _images(found[name][0], found[name][2])):
             sheet[y:y + image.shape[0], x:x + image.shape[1]] = image
-    return encode_dds(Image.fromarray(sheets[0], 'RGBA')), normal_dds(sheets[1]), normal_dds(sheets[2])
+    return encode(sheets[0], BC3), normal_dds(sheets[1]), normal_dds(sheets[2])
 
 
 def map_lines(world: str, found: dict, side: int, places: dict) -> list:

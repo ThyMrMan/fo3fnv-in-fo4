@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from asset_convert.lod.lod_far_gen import generate_far_nif, shapes_from_strips
 from asset_convert.lod.lod_gen import LOD16_MIN_SIZE
@@ -415,3 +416,16 @@ def test_tree_billboard_filter_and_rendered_card_atlas_lookup(monkeypatch, tmp_p
     assert staged == ['fnv\\trees\\billboards\\gen_nv_westjuniper03.dds']
     found = A.fnv_texture(tmp_path, 'textures\\fnv\\trees\\billboards\\gen_nv_westjuniper03.dds')
     assert found is not None and found.read_bytes() == fake_dds
+
+
+def test_the_atlas_keeps_a_tiles_colors_and_cutout(tmp_path):
+    """A noisy tile on a sheet comes back within a small error, its see-through half still see-through."""
+    rng = np.random.default_rng(1)
+    tile = np.zeros((64, 64, 4), np.uint8)
+    tile[..., :3] = (np.linspace(60, 160, 64)[:, None, None] + rng.integers(-12, 13, (64, 64, 1))) * (0.9, 0.7, 0.4)
+    tile[:, :32, 3] = 255
+    Image.fromarray(tile).save(tmp_path / 'tile.png')
+    diffuse, *_ = A.compose({'a': (tmp_path / 'tile.png', (64, 64), False)}, 128, {'a': (0, 0)})
+    shown = np.asarray(Image.open(io.BytesIO(diffuse)).convert('RGBA')).astype(int)[:64, :64]
+    assert (shown[..., 3] == tile[..., 3]).all()
+    assert np.sqrt(((shown[:, :32, :3] - tile[:, :32, :3].astype(int)) ** 2).mean()) < 5

@@ -11065,7 +11065,8 @@ beside it (`_n`, flat when missing) and a specular map from it
 (`spec_image` at FNV's default glossiness) at the same place, black where
 the LOD mesh names no specular map. The map file
 LODGen reads has per texture its path, size, place, the atlas path and the
-atlas size.
+atlas size. The diffuse is encoded by our own BC3 encoder (`dds_encode`), 1.7 to 17 dB
+closer to the source textures than the older `encode_dds` on 233 distant textures (2026-12-24).
 
 <a id="lodgen-unattended"></a>**LODGen runs unattended.** This machine
 registers `vsjitdebugger` for native and .NET crashes, so a crashing
