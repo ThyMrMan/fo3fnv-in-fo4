@@ -64,7 +64,7 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 |---|---|---|---|
 | Landscape | Works | A few soft land seams; no longer needs the Black Landscape Fix mod ([played without it](fo4_spikes.md#empty-land-layers)) | [exterior](fo4_spikes.md#spike-4-exterior) |
 | Distant terrain | Partial | Unified load-order bake (`F3NV - LOD`, Vanilla/High/Ultra presets) builds terrain from `LAND` and passed in game on both games and their DLC; a mod's own world not played [#111](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/111) | [terrain LOD](fo4_pipeline.md#terrain-lod) |
-| Distant objects | Partial | Baked into `F3NV - LOD`, passed in game; New Vegas trees with a looping sound had no distant version, fixed in code, not built [#250](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/250); the newest tree cards not seen yet [#111](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/111) | [object LOD](fo4_pipeline.md#object-lod-masters) |
+| Distant objects | Partial | Baked into `F3NV - LOD`, passed in game; New Vegas trees with a looping sound had no distant version, now seen in game [#250](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/250); aspens, junipers and city trees stood as white cards, fixed in code, not built [#257](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/257) | [object LOD](fo4_pipeline.md#object-lod-masters) |
 | Pip-Boy world map | Partial | Marker positions fixed, not played | [world map](fo4_pipeline.md#world-map) |
 | Worldspaces and exteriors | Partial | Traps, smoke and burning-car damage not played | [whole map](fo4_pipeline.md#whole-map) |
 | Interiors | Works | | [interiors](fo4_pipeline.md#interiors) |

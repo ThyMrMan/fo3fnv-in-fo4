@@ -42,7 +42,7 @@ from fo4_import.nif.scene_nodes import RANGE_NODES, owner, placed_nodes
 from fo4_import.nif.shader_anim import GLOW_SUFFIX, free_controllers, free_running
 from fo4_import.spike.imagespace import DISPLAY_GAMMA
 from fo4_import.nif.collision import collision_nodes, half_turned, moves, node_transform
-from fo4_import.pipeline.export_index import export_file
+from fo4_import.pipeline.export_index import texture_file
 
 PREFIX = 'fnv'
 #: Textures whose spec-mask verdict one process keeps (_alpha_of).
@@ -202,6 +202,11 @@ def texture_source(fnv_path: str) -> str:
     return rel if rel.startswith('textures\\') else 'textures\\' + rel
 
 
+def _file_of(texture_root, fnv_path: str) -> 'Path | None':
+    """FNV texture `fnv_path`'s file (texture_file); None for no path or root."""
+    return texture_file(texture_root, texture_source(fnv_path)) if texture_root and fnv_path else None
+
+
 def _unit(v: np.ndarray) -> np.ndarray:
     """Rows scaled to length 1 (zero rows stay zero)."""
     n = np.linalg.norm(v, axis=1, keepdims=True)
@@ -331,7 +336,7 @@ def _alpha_of(source: str, size: int, mtime: int) -> tuple:
 
 def _alpha(texture_root, fnv_texture: str) -> tuple:
     """_alpha_of FNV texture `fnv_texture`; ('', False) without the file."""
-    source = export_file(texture_root, texture_source(fnv_texture).replace('\\', '/')) if texture_root and fnv_texture else None
+    source = _file_of(texture_root, fnv_texture)
     stat = source.stat() if source and source.exists() else None
     return _alpha_of(str(source), stat.st_size, stat.st_mtime_ns) if stat else ('', False)
 
@@ -362,8 +367,7 @@ def _highlight(texture_root, fnv_normal: str, fnv_mask: str) -> float:
     """reflection.highlight of FNV textures `fnv_normal` (none when its alpha masks no highlight: _specular) and
     `fnv_mask`."""
     masked = _alpha(texture_root, fnv_normal) == ('mask', True)
-    files = [export_file(texture_root, texture_source(t).replace('\\', '/')) if t else None
-             for t in (fnv_normal if masked else '', fnv_mask)]
+    files = [_file_of(texture_root, t) for t in (fnv_normal if masked else '', fnv_mask)]
     stamps = tuple((f.stat().st_size, f.stat().st_mtime_ns) if f else None for f in files)
     return _highlight_of(*(str(f) if f else None for f in files), stamps)
 
@@ -549,7 +553,7 @@ def texel_peaks(root, texture_root) -> dict:
     for geom in (g for g in root.tree() if isinstance(g, NifFormat.NiTriBasedGeom)):
         shader = next((p for p in geom.get_properties() if type(p).__name__ == 'BSShaderNoLightingProperty'), None)
         fnv = shader.file_name.decode('cp1252') if shader else ''
-        path = export_file(texture_root, texture_source(fnv).replace('\\', '/')) if texture_root and fnv else None
+        path = _file_of(texture_root, fnv)
         if path is None or not path.exists() or not geom.data.uv_sets:
             continue
         image = np.asarray(Image.open(path).convert('RGB'), np.float32) / 255
@@ -679,7 +683,7 @@ def drawable(fnv: list, texture_root) -> list:
     """
     if not texture_root:
         return fnv
-    have = lambda path: bool(path) and export_file(texture_root, texture_source(path).replace('\\', '/')).exists()
+    have = lambda path: bool(path) and _file_of(texture_root, path).exists()
     return [path if i > 1 or have(path) else '' for i, path in enumerate(fnv)]
 
 
@@ -797,7 +801,7 @@ def _material(geom, texture_root=None, layer: bool = False) -> ShapeMaterial:
     flags = shader.shader_flags if shader else None
     decal = bool(flags and (flags.sf_decal_single_pass or flags.sf_dynamic_decal_single_pass)) or \
         bool(blended and not glass and (layer or overlay_sheet(geom)))
-    texture = export_file(texture_root, texture_source(fnv[0]).replace('\\', '/')) if texture_root and fnv[0] else None
+    texture = _file_of(texture_root, fnv[0])
     cut_from_blend = bool(blended and not glass and not decal and not alpha.flags & ALPHA_TEST_BIT and texture)
     clear = _effect(fnv, alpha) if glass else _translucent(fnv, alpha, two_sided) if cut_from_blend else None
     splits = cut_from_blend or bool(glass and alpha.flags >> 5 & 0xF and texture and not translucent(texture))
