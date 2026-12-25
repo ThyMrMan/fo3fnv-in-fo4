@@ -5,6 +5,7 @@ See: docs/fork/fo4_gui.md#queue
 """
 
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -141,3 +142,14 @@ def test_a_queued_run_converts_its_own_target_and_labels_name_it():
     assert got['source'] == 'fallout3' and got['per_source']['fallout3']['target'] == 'Anchorage.esm'
     assert settings['per_source']['fallout3'].get('target', '') == ''
     assert named([Result('build', 'Build', 0, 1.0)], 'X.esp')[0].label == 'X.esp: Build'
+
+
+def test_texture_packs_convert_once_with_the_last_queued_target_of_the_game(app, monkeypatch):
+    """The game and its DLC both have the stage: only the DLC, last, runs it."""
+    view, _reported = _view(monkeypatch, [([Result("build", "Build", 0, 1.0)], [], "")] * 2)
+    asked = []
+    monkeypatch.setattr(ST, "plan", lambda settings, source, chosen, scope, file: asked.append(chosen) or [("x", "X", [])])
+    for item in (GAME, DLC):
+        view.queue.add(replace(item, chosen=("build", "packs")))
+    view._run_queue()
+    assert asked == [["build"], ["build", "packs"]]

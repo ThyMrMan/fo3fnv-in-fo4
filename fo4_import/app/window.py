@@ -1,4 +1,4 @@
-"""The app's main window (Setup, Convert, Replacements, Finished) and its start: the first-run wizard when no
+"""The app's main window (Setup, Convert, Texture packs, Replacements, Finished) and its start: the first-run wizard when no
 settings are saved yet.
 
 Settings are saved beside the app (portable) or in the OS's config folder, as the user picks; saving to one
@@ -19,6 +19,7 @@ from fo4_import.app.finished_view import FinishedView
 from fo4_import.app.preview.viewer import surface_format
 from fo4_import.app.replacements_view import ReplacementsView
 from fo4_import.app.setup_view import SetupView
+from fo4_import.app.texture_packs_view import TexturePacksView
 from fo4_import.app.wizard import FirstRunWizard
 from fo4_import.base.release import current as current_release
 
@@ -35,7 +36,7 @@ def save_settings(settings: dict, portable: bool) -> Path:
 
 
 class MainWindow(QMainWindow):
-    """Setup, Convert, Replacements and Finished, over one settings dict."""
+    """The app's screens, over one settings dict."""
 
     def __init__(self, settings: dict, settings_file: Path):
         """The window over `settings`, saved at `settings_file`."""
@@ -52,6 +53,9 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         self.tabs.addTab(self._with_save(self.setup), 'Setup')
         self.tabs.addTab(self.convert, 'Convert')
+        self.packs = TexturePacksView()
+        self.packs.convert.connect(self._convert_packs)
+        self.tabs.addTab(self.packs, 'Texture packs')
         self.replacements = ReplacementsView()
         self.tabs.addTab(self.replacements, 'Replacements')
         self.tabs.addTab(self.finished, 'Finished')
@@ -80,9 +84,11 @@ class MainWindow(QMainWindow):
         return settings, self.settings_file
 
     def _tab_changed(self, index: int) -> None:
-        """Refresh the Convert screen's stages, or load the Replacements screen, when it is shown."""
+        """Refresh the Convert, Texture packs or Replacements screen when it is shown."""
         if self.tabs.widget(index) is self.convert:
             self.convert.refresh(self.setup.collect())
+        elif self.tabs.widget(index) is self.packs:
+            self.packs.show_settings(self.setup.collect())
         elif self.tabs.widget(index) is self.replacements:
             self.replacements.activate(self.setup.collect())
 
@@ -94,6 +100,12 @@ class MainWindow(QMainWindow):
     def _lod_changed(self, quality: str, objects: bool) -> None:
         """Sync the Convert screen's LOD choices into Setup."""
         self.setup.set_lod(quality, objects)
+
+    def _convert_packs(self, source: str) -> None:
+        """Convert game `source`'s texture packs alone, shown on the Convert screen."""
+        self._game_changed(source)
+        self.tabs.setCurrentWidget(self.convert)
+        self.convert.run_stage('packs')
 
     def _finished(self, results: list, warnings: list, made_zip: str, folder: str) -> None:
         """Show the run's outcome, and output `folder`, on the Finished screen."""

@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication
 
 from fo4_import.app import settings as S
 from fo4_import.app import stages as ST
+from fo4_import.app import texture_packs_view as TV
 from fo4_import.app import window as W
 from fo4_import.app.setup_view import SetupView
 from fo4_import.app.wizard import FirstRunWizard
@@ -66,10 +67,10 @@ def test_wizard_result(app, tmp_path):
 
 
 def test_main_window_builds(app, tmp_path):
-    """The window has its four screens; the Convert screen lists every stage, FO4Edit's check left unticked."""
+    """The window has its five screens; the Convert screen lists every stage, FO4Edit's check left unticked."""
     window = W.MainWindow(S.defaults(), tmp_path / S.FILE_NAME)
-    assert [window.tabs.tabText(i) for i in range(window.tabs.count())] == ['Setup', 'Convert', 'Replacements',
-                                                                             'Finished']
+    assert [window.tabs.tabText(i) for i in range(window.tabs.count())] == ['Setup', 'Convert', 'Texture packs',
+                                                                             'Replacements', 'Finished']
     assert list(window.convert.checks) == [key for key, _ in ST.ORDER]
     window.convert.refresh(S.defaults())
     assert window.convert.checks['check'].isChecked() and not window.convert.checks['fo4edit'].isChecked()
@@ -101,5 +102,39 @@ def test_lod_options_sync_between_convert_and_setup_and_bake_button(app, tmp_pat
     launched = []
     monkeypatch.setattr(window.convert, '_launch', lambda item: launched.append(item) or True)
     monkeypatch.setattr(window.convert, 'get_settings', lambda: (window.setup.collect(), tmp_path / S.FILE_NAME))
-    window.convert._bake_lod()
+    window.convert.run_stage('lod')
     assert len(launched) == 1 and launched[0].chosen == ('lod',)
+
+
+def test_the_texture_packs_screen_keeps_order_and_games_and_converts_alone(app, tmp_path, monkeypatch):
+    """Rows become settings, moved and ticked; Convert for a game waits for its build, then runs only its stage."""
+    s = S.defaults()
+    s['work_dir'] = str(tmp_path / 'work')
+    s['games']['fallout4'] = str(tmp_path / 'fo4')
+    (tmp_path / 'fo4' / 'Data').mkdir(parents=True)
+    for name in 'ab':
+        (tmp_path / name / 'textures').mkdir(parents=True)
+    window = W.MainWindow(s, tmp_path / S.FILE_NAME)
+    monkeypatch.setattr(window, 'save', lambda: (window.setup.collect(), tmp_path / S.FILE_NAME))
+    window.convert.get_settings = window.save
+    window.tabs.setCurrentWidget(window.packs)
+    table = window.packs.packs
+    monkeypatch.setattr(TV.QFileDialog, 'getExistingDirectory', lambda *_: str(tmp_path / picked[0]))
+    for picked in ('a', 'b'):
+        table._add()
+    table.table.cellWidget(1, 2).setChecked(True)
+    table.table.setCurrentCell(1, 0)
+    table._move(-1)
+    assert window.setup.collect()['texture_packs'] == [
+        {'folder': str(tmp_path / 'b'), 'games': ['falloutnv', 'fallout3']},
+        {'folder': str(tmp_path / 'a'), 'games': ['falloutnv']}]
+    button = window.packs.buttons['falloutnv']
+    assert not button.isEnabled() and 'nothing converted yet' in window.packs.states['falloutnv'].text()
+    monkeypatch.setattr(ST.build_plan, 'record', lambda plugin: {'masters': {'paths': {}}} if plugin.stem == 'FalloutNV' else None)
+    window.packs.show_settings(window.setup.collect())
+    launched = []
+    monkeypatch.setattr(window.convert, '_launch', lambda item: launched.append(item) or True)
+    monkeypatch.setattr(window.convert, 'refresh', lambda *_: None)
+    button.click()
+    assert [(i.source, i.chosen) for i in launched] == [('falloutnv', ('packs',))]
+    assert window.tabs.currentWidget() is window.convert

@@ -301,6 +301,35 @@ def test_the_estimate_reads_the_last_build_else_the_export_else_nothing(tmp_path
     assert 'from its last build' in ST.estimate(s, 'falloutnv')
 
 
+def test_the_texture_packs_stage_converts_the_chosen_packs_for_the_game_and_its_dlc(tmp_path, monkeypatch):
+    """Off with no pack chosen or one gone; else the overlay command with the game's packs in order, over the built game
+    and DLC, not a converted mod; the same run again is build_plan's, and another pack list the overlay's."""
+    s = _settings(tmp_path)
+    assert 'no texture pack is chosen' in ST.unavailable(s, 'falloutnv', 'packs')
+    packs = [tmp_path / 'one pack', tmp_path / 'two']
+    s['texture_packs'] = [{'folder': str(packs[0]), 'games': ['falloutnv', 'fallout3']},
+                          {'folder': str(packs[1]), 'games': ['falloutnv']}]
+    assert 'the folder is gone' in ST.unavailable(s, 'falloutnv', 'packs')
+    for pack in packs:
+        (pack / 'textures').mkdir(parents=True)
+    assert ST.unavailable(s, 'falloutnv', 'packs') == ST.unavailable(s, 'fallout3', 'packs') == ''
+    game, dlc = ST.plugin_path(s, 'falloutnv'), tmp_path / 'DeadMoney.esm'
+    monkeypatch.setattr(ST, 'built_plugins', lambda *_: [game, tmp_path / 'Mod.esp', dlc])
+    argv = ST.command(s, 'falloutnv', 'packs', ST.Scope(), tmp_path / 'x.json')()
+    out = game.parent.parent / 'F3NV FNV - Texture Packs'
+    assert argv[1:] == ['-m', 'fo4_import.pipeline.overlay', '--out', str(out), '--name', out.name, '--built', str(game),
+                        str(dlc), '--mods', *map(str, packs), '--export-root', str(S.export_root(s)),
+                        '--resources', 'balanced']
+    monkeypatch.setattr(ST.build_plan, 'record', lambda p: {} if p.stem == out.name else None)
+    monkeypatch.setattr(ST.build_plan, 'build_argv', lambda plugin, dirs: argv[3:])
+    s['resources'] = 'low'
+    esl = str(out / f'{out.name}.esl')
+    assert ST.packs_command(s, 'falloutnv')[1:] == ['-m', 'fo4_import.pipeline.build_plan', '--run', '--only', esl,
+                                                    '--resources', 'low']
+    s['texture_packs'].reverse()
+    assert ST.packs_command(s, 'falloutnv')[2] == 'fo4_import.pipeline.overlay'
+
+
 def test_lod_stage_runs_lod_bake_into_per_game_mod_folder(tmp_path):
     """The lod stage targets F3NV FNV - LOD / F3NV FO3 - LOD, passes --quality and --no-objects when unticked,
     and reports recorded quality in found() and lod_status()."""

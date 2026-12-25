@@ -153,7 +153,7 @@ class ConvertView(QWidget):
         self.lod_note.setWordWrap(True)
         self.lod_quality.currentIndexChanged.connect(self._emit_lod)
         self.lod_objects.toggled.connect(self._emit_lod)
-        self.bake_lod.clicked.connect(self._bake_lod)
+        self.bake_lod.clicked.connect(lambda: self.run_stage('lod'))
         row.addWidget(QLabel('Quality'))
         row.addWidget(self.lod_quality, 1)
         row.addWidget(self.lod_objects)
@@ -282,14 +282,16 @@ class ConvertView(QWidget):
         if not self._launch(self._current()[0]):
             self.status.setText('Nothing to run: no stage that can run is ticked (see the advanced options).')
 
-    def _bake_lod(self) -> None:
-        """Bake only the standalone Distant LOD mod for the built load order at the chosen quality."""
+    def run_stage(self, stage: str) -> None:
+        """Run `stage` alone (Bake LOD, the Texture packs screen's Convert), unless something runs already."""
+        if self.stop.isEnabled():
+            self.status.setText('Something is converting already: wait for it, or stop it first.')
+            return
         self.batch = []
         self.log.clear()
-        item, _settings = self._current()
-        lod_item = Queued(item.source, item.plugin, ('lod',), item.scope)
-        if not self._launch(lod_item):
-            self.status.setText('Cannot bake LOD: check the Fallout 4 folder on Setup and build the game first.')
+        item, settings = self._current()
+        if not self._launch(Queued(item.source, item.plugin, (stage,), item.scope)):
+            self.status.setText(f'Cannot run it: {stages.unavailable(settings, item.source, stage)}.')
 
     def _enqueue_text(self) -> None:
         """Add to queue names the target, or counts the selected rows."""
@@ -325,10 +327,12 @@ class ConvertView(QWidget):
         return item is not None
 
     def _launch(self, item: Queued) -> bool:
-        """Run `item`'s ticked stages that can run now; False when none can."""
+        """Run `item`'s ticked stages that can run now; False when none can. The texture packs wait for the last
+        queued target of the game: they are converted once, for all of them."""
         settings, settings_file = self.get_settings()
         settings = settings_for(settings, item)
-        plan = stages.plan(settings, item.source, list(item.chosen), item.scope, settings_file)
+        chosen = [s for s in item.chosen if s != 'packs' or not self.queue.later(s, item.source)]
+        plan = stages.plan(settings, item.source, chosen, item.scope, settings_file)
         if not plan:
             return False
         self.log.appendPlainText(f'===== Converting {item.name()} =====')

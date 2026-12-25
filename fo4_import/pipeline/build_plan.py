@@ -39,7 +39,7 @@ from fo4_import.base.master_ledgers import MasterLedgers, read_numbering
 from fo4_import.base.master_overrides import read_built
 from fo4_import.pipeline import build_args, creation_kit, master_files, mod_dirs, replay_manifest
 from fo4_import.pipeline.build_inputs import inputs_path, listing, stamp
-from fo4_import.pipeline.build_steps import stamp_path
+from fo4_import.pipeline.build_steps import stamp_flag, stamp_path
 from fo4_import.pipeline.code_identity import changed, identity, rebase
 from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.ran_code import ARCHIVES, MESHES, SCRIPTS
@@ -612,13 +612,24 @@ def beside(plugins: list) -> list:
 
 def with_dependents(plugins: list) -> list:
     """`plugins`, then every built plugin beside them (beside) that reads one as a master, directly or through
-    another.
+    another; an asset overlay with a replacer folder gone (packs_gone) is left out, saying so.
     See: docs/fork/fo4_plugin_layout.md#plan-dependents
     """
     given = [Path(p) for p in plugins]
     found = {p.resolve(): p for p in [*beside(given), *given]}
     deps = set().union(*(dependents(p, list(found.values())) for p in given))
-    return [*given, *(p for key, p in found.items() if key in deps - {g.resolve() for g in given})]
+    others = [p for key, p in found.items() if key in deps - {g.resolve() for g in given}]
+    gone = {p: packs_gone(p) for p in others}
+    for plugin, folders in gone.items():
+        if folders:
+            print(f'{plugin.name}: left as it is, its texture pack {folders[0]} is gone', flush=True)
+    return [*given, *(p for p in others if not gone[p])]
+
+
+def packs_gone(plugin: Path) -> list:
+    """The replacer folders of asset overlay `plugin` that are gone."""
+    kept = stamp_flag(plugin, '--mods') if build_module(plugin) == OVERLAY else []
+    return [folder for folder in kept if not Path(folder).is_dir()]
 
 
 def faces_due(plugin: Path, plugins: list, roots: dict = None) -> 'tuple | None':

@@ -46,6 +46,7 @@ def defaults() -> dict:
         'per_source': {source: {'output': {'kind': 'folder', 'path': ''},
                                 'replacements': {'where': 'work', 'path': ''},
                                 'scripts': '', 'profile': '', 'addons': [], 'target': ''} for source in SOURCES},
+        'texture_packs': [],
     }
 
 
@@ -102,6 +103,9 @@ def check(settings: dict) -> None:
         if block['replacements']['where'] not in REPLACEMENT_PLACES:
             raise ValueError(f"{source}: replacements in {block['replacements']['where']!r}, not one of "
                              f'{REPLACEMENT_PLACES}')
+    for pack in settings['texture_packs']:
+        if not pack['folder'] or not set(pack['games']) <= set(SOURCES):
+            raise ValueError(f'texture pack {pack!r} needs a folder and games among {tuple(SOURCES)}')
     mod_sources(settings)
 
 
@@ -160,6 +164,13 @@ def replacement_file(settings: dict, source: str) -> Path:
     if block['where'] == 'output':
         return output_dir(settings, source) / 'replacements.json'
     return work_dir(settings) / 'replacements' / f'{source}.json'
+
+
+def texture_packs(settings: dict, source: str) -> list:
+    """The texture packs chosen for `source`, a later one winning.
+    See: docs/fork/fo4_gui.md#texture-packs
+    """
+    return [Path(pack['folder']) for pack in settings['texture_packs'] if source in pack['games']]
 
 
 def mod_sources(settings: dict) -> list:

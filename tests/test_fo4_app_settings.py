@@ -53,6 +53,21 @@ def test_replacements_saved_beside_the_app_read_as_the_work_folder(tmp_path):
     assert settings.load(path)['per_source']['falloutnv']['replacements']['where'] == 'work'
 
 
+def test_texture_packs_round_trip(tmp_path):
+    """No pack by default; saved packs come back in order, each game getting its own; a bad entry is refused."""
+    s = settings.defaults()
+    assert s['texture_packs'] == []
+    s['texture_packs'] = [{'folder': 'b', 'games': ['falloutnv']}, {'folder': 'a', 'games': ['falloutnv', 'fallout3']}]
+    loaded = settings.load(settings.save(s, tmp_path / settings.FILE_NAME))
+    assert loaded == s
+    assert [p.name for p in settings.texture_packs(loaded, 'falloutnv')] == ['b', 'a']
+    assert [p.name for p in settings.texture_packs(loaded, 'fallout3')] == ['a']
+    for bad in ({'folder': '', 'games': []}, {'folder': 'a', 'games': ['oblivion']}):
+        s['texture_packs'] = [bad]
+        with pytest.raises(ValueError):
+            settings.check(s)
+
+
 def test_bad_choices_refused():
     """Unknown output kinds, replacement places, mod source kinds and LOD options are refused."""
     s = settings.defaults()

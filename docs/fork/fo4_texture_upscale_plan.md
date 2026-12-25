@@ -1,6 +1,6 @@
 # Plan: optional local texture upscaling
 
-Status: PLAN, nothing built ([#282](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/282),
+Status: PLAN; only [step 2](#steps), packs in the app, is built ([#282](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/282),
 split from [#114](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/114)). Measured and
 checked on the web 2026-12-24.
 
@@ -14,7 +14,8 @@ trial shows normal maps gain from it.**
 
 - A community pack already covers the diffuse maps. NVTUP 2.0 holds **all 3,223** diffuse
   and landscape textures our FalloutNV build ships and **all 2,698** of the New Vegas
-  DLCs' (measured). Our overlay command converts such a pack today; the app doesn't offer it.
+  DLCs' (measured). Our overlay command converts such a pack, and the app now
+  [offers it](fo4_gui.md#texture-packs).
 - What packs of that kind lack is **normal maps** (NVTUP has none of ours), about 15% of
   Fallout 3's diffuse maps and 35% of its DLCs', and mods' own textures. Only that gap needs
   an upscaler, and normal maps are the part upscalers do worst.
@@ -122,7 +123,8 @@ masks, and [mends premultiplied color](fo4_plugin_layout.md#premultiplied-replac
 NVTUP with NVMIM on 2026-11-10. That page still says "not played"; the
 [dev log](dev_log.md) records one session with the whole mod list.
 
-**What is missing:**
+**What was missing** (all three built 2026-12-25: [app](fo4_gui.md#texture-packs),
+[overlays](fo4_plugin_layout.md#asset-overlays)):
 
 1. **The app has no page for it** (no mention under `fo4_import/app/`).
 2. **It reads folders only,** not a pack's `.bsa`.
@@ -130,6 +132,9 @@ NVTUP with NVMIM on 2026-11-10. That page still says "not played"; the
    diffuse maps and 459 of its DLCs' 709. Of the 1,403 Fallout3 files FNV also has, 1,379 show the same
    picture (mean difference under 3 of 255) and **24 do not**, such as
    `architecture/urban/utilitypole01.dds`. Copied blindly, those 24 would be wrong.
+   *Corrected when built:* some of them, `utilitypole01.dds` included, differ only in color
+   under clear alpha. Compared by what shows, 15 textures of Fallout 3 and its DLC are left
+   out ([measured](fo4_plugin_layout.md#other-picture)).
 
 | | Pack (NVTUP 2.0) | Our upscaler |
 |---|---|---|
@@ -290,7 +295,7 @@ Each is tested by itself, and each can be the last.
    command and look in game.
    *Go on only if* the user prefers a model to the pack, or its normal maps to bicubic.
    Needs the user's OK to download the models.
-2. **Packs in the app (M).** The stage, `.bsa` reading, the picture check. *Test:* a tiny pack
+2. **Packs in the app (M). Built 2026-12-25, not played.** The stage, `.bsa` reading, the picture check. *Test:* a tiny pack
    with one good, one premultiplied, one different-picture and one unshipped file; a count
    against the 24. **Worth doing whatever step 1 says.**
 3. **Rules without a model (S).** Choose, tiers and skips, with a dry run printing count, size
