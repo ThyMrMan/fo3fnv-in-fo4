@@ -14,6 +14,8 @@ from record_convert.base.plugin_reader import subrecords
 #: Two FNV regions and their watch globals; three glow cards (FNV FormIDs) and their FO4 copies.
 CLOSE, MINI, CLOSE_GLOBAL, MINI_GLOBAL = 0x16ACA4, 0x172D32, 0x0A000101, 0x0A000102
 CARDS = {0x1711BB: 0x0A0011BB, 0x1711BC: 0x0A0011BC, 0x1730BD: 0x0A0030BD}
+#: The global of the cards' enable parent.
+PARENT_GLOBAL = 0x0A000103
 
 
 def ctdas(data: bytes) -> list:
@@ -36,21 +38,24 @@ def gate_builder(ref_ids: dict) -> tuple:
         counts=Counter(), ref_ids=ref_ids, scripts=SimpleNamespace(used=[], effects=SimpleNamespace(
             vmad_effect=lambda edid, vmad, delivery, cast: effects.append((edid, cast)) or len(effects),
             ability=lambda edid, pairs: spells.append((edid, pairs)) or 0x0A000200 + len(spells))),
-        region_watch=SimpleNamespace(global_of={CLOSE: CLOSE_GLOBAL, MINI: MINI_GLOBAL}.get),
+        region_watch=SimpleNamespace(global_of={CLOSE: CLOSE_GLOBAL, MINI: MINI_GLOBAL}.get, asked=(asked := []),
+                                     enabled_global=lambda *args: asked.append(args) or PARENT_GLOBAL),
         writer=SimpleNamespace(derive_formid=lambda site, key: 0x0A000300,
                                add_record=lambda sig, rec: records.append(rec))), records, effects, spells
 
 
 def on_parent(pairs: bytes) -> list:
-    """[(value, reference)] of the GetDisabled CTDAs in an ability's `pairs`."""
+    """The values an ability tests its parent's global for; no CTDA names a ref."""
     found = [struct.unpack('<B3xfH2xIIIIi', data) for tag, data in subrecords(pairs) if tag == b'CTDA']
-    return [(c[1], c[6]) for c in found if c[2] == G.DISABLED and c[5] == R.RUN_REFERENCE]
+    assert found and all((c[2], c[5], c[6]) == (G.GLOBAL_VALUE, R.RUN_SUBJECT, 0) for c in found)
+    return [c[1] for c in found if c[3] == PARENT_GLOBAL]
 
 
 def test_a_card_with_an_enable_parent_follows_it_through_its_groups_conditions(monkeypatch):
     """A card and its opposite (the Lucky 38 before and after its power) make two groups on one region: one shows
-    while the parent is enabled (GetDisabled 0) and hides at 1, the other the reverse."""
+    while the parent's global is 1 and hides at 0, the other the reverse; the global starts as the parent does."""
     monkeypatch.setattr(G, 'enable_parent', lambda fnv: (0x13743F, int(fnv == 0x174250)))
+    monkeypatch.setattr(G, 'disabled_at_start', lambda fnv: fnv in (0x13743F, 0x16ADE8))
     builder, _, effects, spells = gate_builder({'0013743F': 0x0A00743F})
     gate = G.ImposterGate(builder)
     gate.regions = {0x16ADE8: frozenset({CLOSE}), 0x174250: frozenset({CLOSE})}
@@ -58,8 +63,8 @@ def test_a_card_with_an_enable_parent_follows_it_through_its_groups_conditions(m
         gate.add(fnv, 0x0A000000 | fnv & 0xFFFF)
     gate.write()
     assert [edid for edid, _ in spells] == ['FNV_ImposterGate_16ACA4_13743F_0', 'FNV_ImposterGate_16ACA4_13743F_1']
-    assert [on_parent(pairs) for _, pairs in spells] == [[(0.0, 0x0A00743F), (1.0, 0x0A00743F)],
-                                                         [(1.0, 0x0A00743F), (0.0, 0x0A00743F)]]
+    assert [on_parent(pairs) for _, pairs in spells] == [[1.0, 0.0], [0.0, 1.0]]
+    assert set(builder.region_watch.asked) == {(0x13743F, 0x0A00743F, False)}
     assert [e.rsplit('_', 1)[1] for e, _ in effects] == ['Show', 'Hide', 'Day', 'Off'] * 2
 
 

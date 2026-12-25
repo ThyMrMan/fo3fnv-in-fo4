@@ -35,7 +35,7 @@ def _watch(regions: list) -> W.RegionWatch:
     writer = SimpleNamespace(own_index=1, derive_formid=lambda site, key: 0x01000000 | hash(key) & 0xFFFF,
                              add_record=lambda sig, rec: None)
     watch.builder = SimpleNamespace(writer=writer, fnv_id=lambda w: int(w, 16), counts=Counter())
-    watch.made, watch.regions = {}, {int(r['FormID'], 16): r for r in regions}
+    watch.made, watch.switches, watch.regions = {}, {}, {int(r['FormID'], 16): r for r in regions}
     watch.names = {r['EditorID'].lower(): int(r['FormID'], 16) for r in regions}
     return watch
 
@@ -60,6 +60,18 @@ def test_the_watch_arrays_index_regions_polygons_and_points():
     assert len(props['X0'][1]) == 128 and props['X1'][1] == [float(i) for i in range(122, 130)]
     assert props['Y2'] == ('floats', [])
     assert props['MaxX'] == ('floats', [30.0, 129.0]) and props['Worlds'][1] == [0xDA726, 0xDA726]
+
+
+def test_a_watched_references_global_starts_at_its_state_and_is_made_once():
+    """One GLOB per reference, holding its starting state; the quest gets the pair only in the plugin owning it."""
+    watch, records = _watch([]), []
+    watch.builder.writer.add_record = lambda sig, rec: records.append((sig, struct.unpack('<f', rec[-4:])[0]))
+    on = watch.enabled_global(0x20, 0x01000020, True)
+    off = watch.enabled_global(0x10, 0x01000010, False)
+    assert watch.enabled_global(0x10, 0x01000010, False) == off and records == [('GLOB', 1.0), ('GLOB', 0.0)]
+    assert watch.switch_properties(1) == {'SwitchGlobals': ('objects', [off, on]),
+                                          'Switches': ('objects', [0x01000010, 0x01000020])}
+    assert watch.switch_properties(2) == {} == watch.properties([])
 
 
 def test_player_in_region_reads_the_watch_global_and_scripts_call_the_polyfill(monkeypatch):

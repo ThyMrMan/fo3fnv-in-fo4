@@ -5,8 +5,9 @@ The build places the glow cards (glow_cards) starting disabled. Cards listed by 
 each group gets a player ability of F3NV_ImposterGate script effects: one enables the group at night while
 a region's watch global (region_watch) is 1; others disable it while all are 0 or by day, as the cards'
 own night script cannot run unloaded. A card with an enable parent is written without it, since FO4 ignores Enable
-on such a reference: its group shows only while the parent is in the state that shows it, and one more effect
-disables it otherwise. A start-game quest's player alias gives the abilities (ALSP).
+on such a reference: its group shows only while the parent is in the state that shows it, read from the parent's
+global (region_watch.enabled_global), and one more effect disables it otherwise. A start-game quest's player alias
+gives the abilities (ALSP).
 
 See: docs/fork/fo4_look.md#route-horizon
 """
@@ -27,8 +28,8 @@ from record_convert.base.plugin_reader import subrecords
 
 #: derive_formid site of the gate quest (key: 'quest'); the effect script; the player.
 SITE, SCRIPT, PLAYER = 'FNV imposter gate', 'F3NV_ImposterGate', 0x14
-#: CTDA type flags: OR with the next; FO4's GetGlobalValue and GetDisabled.
-OR_NEXT, GLOBAL_VALUE, DISABLED = C.OR_NEXT, C.FO4.index('GetGlobalValue'), C.FO4.index('GetDisabled')
+#: CTDA type flags: OR with the next; FO4's GetGlobalValue.
+OR_NEXT, GLOBAL_VALUE = C.OR_NEXT, C.FO4.index('GetGlobalValue')
 #: CTDA compare operators: >, >=, <, <=.
 GREATER, AT_LEAST, LESS, AT_MOST = 0x40, 0x60, 0x80, 0xA0
 #: Lucky38LightScript's night: lit after 20:00 and before 06:00.
@@ -60,11 +61,6 @@ def by_hour(hour: int, night: bool) -> bytes:
     if night:
         return R.pack_ctda(GREATER | OR_NEXT, DUSK, GLOBAL_VALUE, hour) + R.pack_ctda(LESS, DAWN, GLOBAL_VALUE, hour)
     return R.pack_ctda(AT_MOST, DUSK, GLOBAL_VALUE, hour) + R.pack_ctda(AT_LEAST, DAWN, GLOBAL_VALUE, hour)
-
-
-def parent_shows(parent: int, opposite: int, shows: bool) -> bytes:
-    """CTDA: FO4 ref `parent`'s state shows (`shows`) or hides its child."""
-    return R.pack_ctda(0, float(bool(opposite) == shows), DISABLED, run_on=R.RUN_REFERENCE, ref=parent)
 
 
 class ImposterGate:
@@ -114,7 +110,8 @@ class ImposterGate:
             return None
         key, hour = '_'.join(f'{r:06X}' for r in sorted(regions)), fo4_forms()['GlobalVariable']['GameHour']
         key += f'_{parent[0]:06X}_{parent[1]}' if parent[0] else ''
-        on, off = (parent_shows(switch, parent[1], state) if switch else b'' for state in (True, False))
+        enabled = [watch.enabled_global(parent[0], switch, not disabled_at_start(parent[0]))] if switch else []
+        on, off = (shown_while(enabled, bool(parent[1]) != state) for state in (True, False))
         pairs = b''
         for name, show, ctdas in (('Show', True, shown_while(globs, True) + by_hour(hour, True) + on),
                                   ('Hide', False, shown_while(globs, False)), ('Day', False, by_hour(hour, False)),

@@ -5,6 +5,8 @@ scripts). Each region a record condition or a script tests gets a global (`TES4R
 start-game quest's `F3NV_RegionWatch` keeps them set from the polygons, carried as array properties. Conditions read
 the global (say_topics), converted scripts the region's global property (TES4Polyfill.InRegion). A DLC testing its
 master's region gets the master's global (derive_formid), so each plugin watches only the regions it owns.
+The same quest keeps a global (`TES4Enabled_<FNV FormID>`) at 1 while a reference is enabled, for an ability to test
+(imposter_gate): a condition run on a placed reference is not one an ability can use.
 
 See: docs/fork/fo4_regions.md#built
 """
@@ -22,6 +24,8 @@ from fo4_import.spike import conditions as C
 #: derive_formid sites: a region's global (key: the region's EditorID), a plugin's watch quest (key: its stem).
 GLOBAL_SITE, QUEST_SITE = 'FNV region global', 'FNV region watch'
 SCRIPT, GLOBAL_PREFIX = 'F3NV_RegionWatch', 'TES4Region_'
+#: derive_formid site (key: the FNV reference's FormID) and EditorID prefix of a watched reference's global.
+ENABLED_SITE, ENABLED_PREFIX = 'FNV enabled global', 'TES4Enabled_'
 #: Form map key head of a tested region's global: (REGION_KEY, FNV region FormID).
 REGION_KEY = 'region'
 #: Papyrus array size limit; the watch script's point arrays (X0..X3, Y0..Y3) hold CHUNKS of it.
@@ -55,11 +59,11 @@ def tested(export_dir: Path) -> set:
 
 
 class RegionWatch:
-    """Region globals of one build, made as conditions and scripts name them, and the watch quest."""
+    """Region and enabled-reference globals of one build, made as they are named, and the watch quest."""
 
     def __init__(self, builder, export_dir: Path):
         """Index `export_dir`'s regions with polygons, and give a global to each its conditions or scripts test."""
-        self.builder, self.made = builder, {}
+        self.builder, self.made, self.switches = builder, {}, {}
         self.regions = {int(r['FormID'], 16): r for r in export_records(export_dir, 'REGN') if polygons(r)}
         self.names = {r['EditorID'].lower(): fid for fid, r in self.regions.items() if r.get('EditorID')}
         named = {m.group(1).lower() for r in export_records(export_dir, 'SCPT') for m in SCRIPT_TEST.finditer(
@@ -78,17 +82,27 @@ class RegionWatch:
             self.builder.writer.add_record('GLOB', pack_global(glob, edid))
         return self.made[fid]
 
+    def enabled_global(self, fnv: int, ref: int, enabled: bool) -> int:
+        """The global kept at 1 while FO4 reference `ref` (FNV `fnv`) is enabled, else 0; made once, starting at
+        `enabled`."""
+        if fnv not in self.switches:
+            glob = self.builder.writer.derive_formid(ENABLED_SITE, f'{fnv:08X}')
+            self.builder.writer.add_record('GLOB', pack_global(glob, f'{ENABLED_PREFIX}{fnv:08X}',
+                                                               value=float(enabled)))
+            self.switches[fnv] = glob, ref
+        return self.switches[fnv][0]
+
     def form_map(self) -> dict:
         """{(REGION_KEY, FNV region FormID): its global} for conditions."""
         return {(REGION_KEY, fid): glob for fid, glob in self.made.items()}
 
     def write(self) -> None:
-        """The watch quest over the regions whose globals this plugin owns; nothing without any.
+        """The watch quest over the regions and references whose globals this plugin owns; nothing without any.
         See: docs/fork/fo4_regions.md#built
         """
         own = self.builder.writer.own_index
         watched = [fid for fid, glob in sorted(self.made.items()) if glob >> 24 == own][:CHUNK - 1]
-        props = self.properties(watched)
+        props = {**self.properties(watched), **self.switch_properties(own)}
         if not props:
             return
         plugin = plugin_stem(self.builder.export_dir)
@@ -96,7 +110,13 @@ class RegionWatch:
         vmad = quest_fragments('', [], scripts=[(SCRIPT, {}, props)])
         self.builder.writer.add_record('QUST', pack_script_quest(fid, f'FNV_RegionWatch_{plugin}', vmad))
         self.builder.scripts.used.append(SCRIPT)
-        self.builder.counts['regions watched'] = len(props['Globals'][1])
+        self.builder.counts['regions watched'] = len(props.get('Globals', ('', ()))[1])
+
+    def switch_properties(self, own: int) -> dict:
+        """The watch script's references and their globals that plugin `own` holds."""
+        rows = [row for _, row in sorted(self.switches.items()) if row[0] >> 24 == own][:CHUNK]
+        return {'SwitchGlobals': ('objects', [glob for glob, _ in rows]),
+                'Switches': ('objects', [ref for _, ref in rows])} if rows else {}
 
     def properties(self, watched: list) -> dict:
         """F3NV_RegionWatch's value properties for FNV regions `watched` (ending at CHUNKS * CHUNK points; a region
