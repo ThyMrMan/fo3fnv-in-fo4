@@ -14,6 +14,7 @@ See: docs/fork/fo4_pipeline.md#atomic-adds
 
 import re
 
+from script_convert.constants import safe_property_name, source_name
 from script_convert.trace_points import global_line, value_line
 
 PREFIX, RESULT = 'TES4Add_', 'TES4Added_'
@@ -98,10 +99,15 @@ def _increments(by_type: dict, owners: dict, variables: dict) -> dict:
     return found
 
 
+def _key(owner: str, var: str) -> tuple:
+    """The CALLS key of converted names `owner` and `var`."""
+    return source_name(owner).lower(), source_name(var).lower()
+
+
 def rewritten(line: str, target: str) -> 'str | None':
     """Converted write `line` of `target` as the owner's adder call when it increments a CALLS variable."""
     owner, _, var = target.rpartition('.')
-    if (owner.lower(), var.lower()) not in CALLS:
+    if _key(owner, var) not in CALLS:
         return None
     m = re.match(rf'(\s*){re.escape(target)} = {re.escape(target)} ([-+]) (.+?)(\s*;.*)?$', line)
     if not m:
@@ -116,11 +122,11 @@ def adders(conv, mirrors: dict) -> list:
     return take the local, so an add that runs while this one is out cannot change what this one reports."""
     out = []
     edid = (conv.sc.edid or '').lower()
-    for var in OWNED.get(edid, ()):
-        vtype = conv.sc.var_types.get(var, 'Int')
+    for name in OWNED.get(edid, ()):
+        var, vtype = safe_property_name(name), conv.sc.var_types.get(name, 'Int')
         out += [f'{vtype} Function {PREFIX}{var}(Float afBy)', f'  {vtype} {SUM} = ({var} + afBy) as {vtype}',
                 f'  {var} = {SUM}', value_line(var)]
-        mirror = mirrors.get((edid, var))
+        mirror = mirrors.get((edid, name))
         if mirror:
             conv.sc.property_refs.setdefault(mirror.name, 'GlobalVariable')
             out.append(f'  {global_line(*mirror, SUM)}')
@@ -148,7 +154,7 @@ def _own_block(block: list, declared: dict) -> list:
     out, kept, opened = [], {}, []
     for line in block:
         m = _ADD_CALL.match(line)
-        key = m and (m[3].lower(), m[4].lower())
+        key = m and _key(m[3], m[4])
         if key in CALLS:
             name, counter = f'{RESULT}{m[3]}_{m[4]}', rf'{re.escape(m[3])}\.{re.escape(m[4])}'
             kept[key] = (re.compile(rf'\b{counter}\b(?!\s*=[^=])', re.IGNORECASE),

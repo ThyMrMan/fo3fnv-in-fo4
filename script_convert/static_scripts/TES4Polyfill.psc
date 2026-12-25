@@ -832,14 +832,14 @@ EndFunction
 ; ==========================================================================
 
 Function LockAtLevel(ObjectReference akRef, Int aiLevel = 0, Bool abAsOwner = False) Global
-  {FO3/FNV Lock <level> <as owner>: locks, and sets the level unless it is 0; Unlock is Lock(false, abAsOwner).
+  {FO3/FNV Lock <level> <as owner>: locks, and sets the level, kept as a byte (-1 is 255, needs a key), unless it is 0; Unlock is Lock(false, abAsOwner).
   See: docs/fork/fo4_pipeline.md#lock-command}
   If akRef == None
     Return
   EndIf
   akRef.Lock(true, abAsOwner)
-  If aiLevel > 0
-    akRef.SetLockLevel(aiLevel)
+  If aiLevel != 0
+    akRef.SetLockLevel(Math.LogicalAnd(aiLevel, 255))
   EndIf
 EndFunction
 

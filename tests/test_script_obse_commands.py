@@ -68,11 +68,11 @@ def test_effect_subject_is_the_target_actor():
 
 
 def test_bool_plus_bool_casts_each_operand():
-    """Papyrus rejects `Bool + Bool`; a Bool beside a number needs no cast."""
+    """Papyrus rejects `Bool + Bool`, so each Bool in a sum is cast, beside a number too."""
     both = _convert('set n to item.GetDisabled + actr.GetDisabled')
     assert '(TES4Polyfill.GetDisabled(item, TES4DestroyedRefs) as Int) + ' in both
     one = _convert('set n to player.IsInCombat - 1')
-    assert 'n = Game.GetPlayer().IsInCombat() - 1' in one
+    assert 'n = (Game.GetPlayer().IsInCombat() as Int) - 1' in one
 
 
 def _leading_digit_xref() -> CrossRefGraph:

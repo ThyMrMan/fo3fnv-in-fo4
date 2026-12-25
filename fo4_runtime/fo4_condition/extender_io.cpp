@@ -530,6 +530,7 @@ bool SetNumericGameSetting(StaticFunctionTag *, BSFixedString name, float val) {
     }
 }
 
+// Creatures (43) and their lists (44) are Fallout 4 people, so 42 and 45 give those too and 43 and 44 give none.
 int FnvToFo4FormType(SInt32 fnvType) {
     switch (fnvType) {
     case 4:  return kFormType_KYWD;
@@ -545,7 +546,6 @@ int FnvToFo4FormType(SInt32 fnvType) {
     case 40: return kFormType_WEAP;
     case 41: return kFormType_AMMO;
     case 42: return kFormType_NPC_;
-    case 44: return kFormType_LVLN;
     case 45: return kFormType_LVLN;
     case 46: return kFormType_KEYM;
     case 47: return kFormType_ALCH;
@@ -557,33 +557,24 @@ int FnvToFo4FormType(SInt32 fnvType) {
     }
 }
 
-const tArray<TESForm *> *LoadedTypeArray(SInt32 fnvType) {
+// The converted plugins' forms of type `fnvType`: the source game has none of Fallout 4's.
+std::vector<TESForm *> LoadedTypeForms(SInt32 fnvType) {
     int fo4Type = FnvToFo4FormType(fnvType);
-    if (fo4Type < 0 || !g_dataHandler || !*g_dataHandler) return nullptr;
+    if (fo4Type < 0 || !g_dataHandler || !*g_dataHandler) return {};
     auto *base = reinterpret_cast<const tArray<TESForm *> *>(&(*g_dataHandler)->arrNONE);
-    return &base[fo4Type];
+    return ConvertedForms(base[fo4Type]);
 }
 
 SInt32 GetLoadedTypeCount(StaticFunctionTag *, SInt32 fnvType) {
-    const auto *arr = LoadedTypeArray(fnvType);
-    return arr ? static_cast<SInt32>(arr->count) : 0;
+    return static_cast<SInt32>(LoadedTypeForms(fnvType).size());
 }
 
 VMArray<TESForm *> GetLoadedTypeSlice(StaticFunctionTag *, SInt32 fnvType, SInt32 start, SInt32 maxCount) {
     VMArray<TESForm *> out;
-    const auto *arr = LoadedTypeArray(fnvType);
-    if (!arr || start < 0 || maxCount <= 0) return out;
-    UInt32 limit = static_cast<UInt32>((std::min<SInt32>)(maxCount, 120));
-    UInt32 idx = static_cast<UInt32>(start);
-    UInt32 added = 0;
-    while (idx < arr->count && added < limit) {
-        TESForm *f = nullptr;
-        if (arr->GetNthItem(idx, f) && f) {
-            out.Push(&f);
-            ++added;
-        }
-        ++idx;
-    }
+    if (start < 0 || maxCount <= 0) return out;
+    std::vector<TESForm *> forms = LoadedTypeForms(fnvType);
+    size_t end = (std::min)(forms.size(), static_cast<size_t>(start) + (std::min<SInt32>)(maxCount, 120));
+    for (size_t i = static_cast<size_t>(start); i < end; ++i) out.Push(&forms[i]);
     return out;
 }
 
@@ -832,6 +823,10 @@ void RegisterExtenderIO(VirtualMachine *vm) {
         "RemoveNthEffect", EXTENDER_SCRIPT, RemoveNthEffect, vm));
     vm->RegisterFunction(new NativeFunction4<StaticFunctionTag, bool, TESForm *, TESForm *, SInt32, float>(
         "AddNewEffect", EXTENDER_SCRIPT, AddNewEffect, vm));
+    AnyThread(vm, {"GetINISectionNames", "GetINISectionKeys", "GetINISectionVals", "HasINISetting",
+                    "ListDirectory", "ReadJSONString", "ReadJSONFloat", "RegisterCustomEvent", "UnregisterCustomEvent",
+                    "GetCustomEventHosts", "GetCustomEventScripts", "GetCustomEventFuncs", "SetNumericGameSetting",
+                    "GetLoadedTypeCount", "GetLoadedTypeSlice", "GetPerkTrait", "SetPerkTrait", "GetFactionFlags", "SetFactionFlags"});
 }
 
 }  // namespace condition

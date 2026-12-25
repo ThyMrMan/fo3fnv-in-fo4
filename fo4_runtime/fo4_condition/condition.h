@@ -19,8 +19,10 @@
 #include "f4se/ScaleformMovie.h"
 #include "f4se/ScaleformValue.h"
 
+#include <initializer_list>
 #include <mutex>
 #include <string>
+#include <vector>
 
 struct ModInfo;
 
@@ -139,6 +141,9 @@ TESForm *CrimeFaction(Actor *actor);
 
 // The plugin `form` comes from when the converter wrote it (its header's author); else null.
 ModInfo *ConvertedPlugin(const TESForm *form);
+
+// Those of `forms` that come from converted plugins, in order.
+std::vector<TESForm *> ConvertedForms(const tArray<TESForm *> &forms);
 
 // The converted plugin `actor` comes from: its reference's, else (one made in play) its base's, crime faction's or
 // race's; else null.
@@ -283,6 +288,12 @@ bool HookCompass();
 // (0xC65362 -> 0xD00E20); false when not both hooked.
 bool HookWater();
 
+// Ask `actor` to draw its weapon, or put it away (Actor::DrawWeaponMagicHands; on the game's own thread).
+void DrawWeapon(Actor *actor, bool drawn);
+
+// `actor`'s weapon state: 0 away, 1 waiting to draw, 2 drawing, 3 out, 4 waiting to put away, 5 putting away.
+UInt32 WeaponState(const Actor *actor);
+
 // ---- FO3/FNV per-actor ACBS No Knockdowns (knockdown.cpp; issue #54) ----
 
 // Block CanBeKnockedDown (0xC73EC0, 5 callers) for actors whose base carries FNV_NoKnockdowns; false when not all.
@@ -319,6 +330,10 @@ std::string ArchiveRun();
 
 // Clear per-script GetGameLoaded / NewGame state on a save load or new game.
 void OnExtenderGameLoaded(bool isNewGame);
+
+// Let scripts call these F3NV_Extender natives without waiting a frame (F4SE's NoWait flag). Each must be safe on any
+// thread: it reads or stores single values, or holds a lock (docs/fork/nvse_script_language.md#no-wait).
+void AnyThread(VirtualMachine *vm, std::initializer_list<const char *> natives);
 
 // Register F3NV_Extender's natives (GameRestarted, GameLoaded, FileExists, Get/SetINIFloat, Get/SetINIString).
 void RegisterExtender(VirtualMachine *vm);

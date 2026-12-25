@@ -212,6 +212,43 @@ writes it, so a fragment script (terminal, dialogue, package, quest) gets
 it as a record script does. Fifteen terminal fragments that read
 IsAnimPlaying failed to compile without it (the 2026-11-13 builds).
 
+## <a id="no-wait"></a>Natives that do not wait a frame
+
+Papyrus runs a native on the game's own thread, once a frame, unless it
+carries F4SE's `kFunctionFlag_NoWait`. A script that reads and changes a few
+hundred records one value at a time then waits a frame for each: in the
+recorded test runs each of Agua Fria's perk patches took about 80 ms, of
+which the native itself was about 3 µs, one pass took 64 s on average and up
+to 163 s when passes overlapped, and `iXPBase`, set at the end, was not there
+after 45 s. `AnyThread` (`extender.cpp`) now gives the flag to the natives
+that read or store single values or hold a lock. The rest keep waiting,
+because they grow or shrink an engine list or act on an actor: the base
+inventory, effect list and leveled list changes, `FormFlags`, `SetOpenKey`,
+`SetBaseKarma`, the INI writers and the weapon calls. Not yet timed in game.
+
+## <a id="loaded-type"></a>GetLoadedTypeArray gives converted forms only
+
+In FNV the array holds the game's and its mods' records. In Fallout 4 the
+same engine list also holds Fallout4.esm's and its DLC's, so a mod that
+patches every weapon patched those too, and took that much longer.
+`GetLoadedTypeCount` and `GetLoadedTypeSlice` leave out every plugin the
+converter did not write. FNV's creatures (43) and leveled creatures (44)
+are Fallout 4 NPCs and leveled NPCs, so 42 and 45 give those too and 43 and
+44 give none; a mod that walks both visits each form once.
+
+## <a id="weapon-out"></a>SetWeaponOut and a refused draw
+
+FO4's draw (`0xC5D5A0`) starts an animation action. When the action cannot
+start, because the actor is in another one, it sets the weapon state to 1
+("wants to draw") and returns; nothing asks again. That is why the same
+`SetWeaponOut 1` check passed in one test run and failed in the ones before
+and after it. `TES4Polyfill.SetWeaponOut` now starts `FinishWeapon`, which
+asks again twice a second, for up to five seconds, while the state is still
+waiting (`F3NV_Extender.RetryWeapon`); a holster asked for meanwhile clears
+that state, so it is not undone. `SetWeaponOut 0` used to do nothing, because
+Papyrus has no call for it; it now goes through `SetWeaponDrawn`, the same
+engine call JIP uses. `SetAlert 1` draws the same way. Not yet played.
+
 ## <a id="operators"></a>Operators
 
 xNVSE's precedence (`ScriptUtils.cpp`, the operator table):

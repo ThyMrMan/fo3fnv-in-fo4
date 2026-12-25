@@ -5618,7 +5618,8 @@ routine with false on lock and true on unlock. FO4's `Lock(abLock, abAsOwner)`
 has no level, so `lock 75` used to become `Lock(75)`: 75 read as "lock", the
 level was dropped and the door kept its placed level; `lock 0` became
 `Lock(0)`, an unlock. Now `lock` is `TES4Polyfill.LockAtLevel(ref, level,
-owner)` (`Lock(true, owner)`, then `SetLockLevel` when the level is above 0)
+owner)` (`Lock(true, owner)`, then `SetLockLevel` when the level is not 0; FNV
+stores the level as one byte, so `Lock -1` is 255, needs a key)
 and `unlock` is `Lock(false, owner)`. In the converted script stage (newest
 copy of each script, mods included): FO3 117 literal levels in 74 scripts and
 2 variable ones; FNV 347 in 189 and 1 variable; FNV 6 `Lock(0)` in 6 scripts
@@ -5732,8 +5733,9 @@ player with it holstered. FO4's alert does not draw a weapon. Vanilla
 FO4 never calls SetAlert (two commented-out calls in `QF_Inst302Combat`) and
 draws with `DrawWeapon()` in 6 scripts. `setalert` now converts to
 `TES4Polyfill.Alert`. It sets FO4's alert state, and when alerting it also
-calls `DrawWeapon()`. Clearing only clears, because FO4 Papyrus has no
-sheathe; the AI holsters the weapon out of combat. This is not the Oblivion
+draws it, asking again when the game refuses
+([weapon out](nvse_script_language.md#weapon-out)). Clearing only clears; the
+AI holsters the weapon out of combat. This is not the Oblivion
 mistake ([paired commands](../commentary/script_convert.md#paired-onoff-commands-asymmetric-map)):
 the alert state still turns on and off. Sites: 34 calls turn it on and 17
 turn it off. The on calls are FalloutNV.esm's 17 scripts and 3 result

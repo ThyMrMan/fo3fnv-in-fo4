@@ -89,7 +89,33 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 121
+    assert sorted(declared) == sorted(registered) and len(declared) == 123
+
+
+#: Natives that change engine lists or actors, which only the game's own thread may.
+GAME_THREAD = {'BaseAddItem', 'BaseRemoveItem', 'BaseGetItemCount', 'SetBaseKarma', 'AddNewEffect', 'RemoveNthEffect',
+               'GetNumEffects', 'GetNthEffectBase', 'LeveledListClear', 'LeveledListRemoveNth', 'LeveledListRemoveForm',
+               'LeveledListReplaceForm', 'FormFlags', 'SetOpenKey', 'SetWeaponDrawn', 'RetryWeapon'}
+
+
+def test_only_thread_safe_natives_skip_the_frame_wait():
+    """Each AnyThread name is registered in the same file; one that changes engine lists or actors is not there."""
+    flagged = []
+    for source in (EXTENDER_CPP, EXTENDER_TRAITS_CPP, EXTENDER_IO_CPP, AUXVAR_CPP):
+        names = re.findall(r'"(\w+)"', re.search(r'AnyThread\(vm, \{(.*?)\}\);', source, re.S)[1])
+        assert set(names) <= set(re.findall(r'"(\w+)", EXTENDER_SCRIPT', source))
+        flagged += names
+    assert len(flagged) == len(set(flagged)) and not GAME_THREAD & set(flagged)
+    assert {'GetLoadedTypeSlice', 'GetPerkTrait', 'AuxVarGetFlt'} <= set(flagged)
+
+
+def test_a_refused_draw_is_asked_for_again():
+    """SetWeaponOut and SetAlert start FinishWeapon, which repeats while F3NV.dll says the draw still waits."""
+    out = POLYFILL_FO4.split('Function SetWeaponOut(')[1].split('EndFunction')[0]
+    assert 'F3NV_Extender.SetWeaponDrawn(akActor, False)' in out and '"FinishWeapon"' in out
+    again = POLYFILL_FO4.split('Function FinishWeapon(')[1].split('EndFunction')[0]
+    assert 'While tries > 0 && F3NV_Extender.RetryWeapon(akActor)' in again
+    assert 'SetWeaponOut(a, True)' in POLYFILL_FO4.split('Function Alert(')[1].split('EndFunction')[0]
 
 
 def test_polyfill_defines_every_extender_helper():

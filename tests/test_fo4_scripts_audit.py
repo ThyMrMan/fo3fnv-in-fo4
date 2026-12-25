@@ -58,6 +58,16 @@ def test_an_adder_mirrors_and_returns_its_own_sum(monkeypatch, fallout4):
     assert conv.sc.property_refs == {'TES4QVar_Q_v': 'GlobalVariable'}
 
 
+def test_a_renamed_counter_keeps_one_name(monkeypatch, fallout4):
+    """A variable called `state`, renamed myState, has that name in its adder and in the calls to it."""
+    monkeypatch.setattr(atomic_adds, 'CALLS', {('q', 'state'): 'Int'})
+    monkeypatch.setattr(atomic_adds, 'OWNED', {'qscript': ['state']})
+    conv = SimpleNamespace(sc=SimpleNamespace(edid='QScript', var_types={'state': 'Int'}, property_refs={}))
+    assert atomic_adds.adders(conv, {})[:3] == [
+        'Int Function TES4Add_myState(Float afBy)', '  Int TES4_Sum = (myState + afBy) as Int', '  myState = TES4_Sum']
+    assert atomic_adds.rewritten('Q.myState = Q.myState + 1', 'Q.myState') == 'Q.TES4Add_myState((1))'
+
+
 def test_a_counter_on_a_placed_actor_is_found_through_the_graph():
     """S8: an increment of `DealerREF.n`, an ACHR whose base NPC carries the script, needs the graph's references."""
     by_type = {'SCPT': [{'FormID': '00000A01', 'EditorID': 'DealerScript', 'VariableCount': '1',

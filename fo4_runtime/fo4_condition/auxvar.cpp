@@ -701,6 +701,11 @@ void RegisterAuxVars(VirtualMachine *vm) {
         "HasKeyword", EXTENDER_SCRIPT, HasKeyword, vm));
     vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, VMArray<TESForm *>, BSFixedString>(
         "GetKeywordForms", EXTENDER_SCRIPT, GetKeywordForms, vm));
+    AnyThread(vm, {"AuxVarSize", "AuxVarType", "AuxVarGetFlt", "AuxVarGetRef", "AuxVarGetStr",
+                    "AuxVarSetFlt", "AuxVarSetRef", "AuxVarSetStr", "AuxVarErase", "AuxVarEraseAll",
+                    "RefMapSize", "RefMapGetType", "RefMapGetFlt", "RefMapGetRef", "RefMapGetStr",
+                    "RefMapSetFlt", "RefMapSetRef", "RefMapSetStr", "RefMapErase", "RefMapDestroy", "RefMapFirst", "RefMapNext",
+                    "AssignKeyword", "HasKeyword", "GetKeywordForms"});
 }
 
 }  // namespace condition

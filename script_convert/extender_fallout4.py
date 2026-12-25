@@ -266,7 +266,14 @@ def numeric_gmst(ctx, call):
         return None
     raw = call.source(0).strip().strip('"')
     fn = 'GetGameSettingInt' if raw[:1].lower() == 'i' else 'GetGameSettingFloat'
-    return f'Game.{fn}({call.arg(0)})'
+    return f'Game.{fn}({call.arg(0) if raw.lower() in ctx.sc.var_types else papyrus_quoted(raw)})'
+
+
+def form_valid(ctx, call):
+    """JIP LN `[ref.]IsFormValid [form]`: whether that form is there."""
+    if not is_fallout4():
+        return None
+    return f'({_subject_form(ctx, call, 0)} != None)'
 
 
 def form_name_or_weight(ctx, call):
@@ -535,6 +542,7 @@ EXTENDER_HANDLERS = {
     'getminof': min_max,
     'getmaxof': min_max,
     'getnumericgamesetting': numeric_gmst,
+    'isformvalid': form_valid,
     'getname': form_name_or_weight,
     'setname': form_name_or_weight,
     'lnsetname': form_name_or_weight,

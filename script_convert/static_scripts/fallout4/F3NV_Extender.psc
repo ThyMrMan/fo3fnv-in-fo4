@@ -350,10 +350,17 @@ Bool Function SetNumericGameSetting(String asName, Float afValue) Global Native
 {xNVSE SetNumericGameSetting: updates a Float, Int or Bool FO4 game setting by name.}
 
 Int Function GetLoadedTypeCount(Int aiFnvType) Global Native
-{Total loaded forms in DataHandler for FO3/FNV record type code aiFnvType.}
+{How many forms of FO3/FNV record type code aiFnvType the converted plugins hold; 42 (NPC) and 45 (leveled NPC) count creatures too, so 43 and 44 are 0.
+See: docs/fork/nvse_script_language.md#loaded-type}
 
 Form[] Function GetLoadedTypeSlice(Int aiFnvType, Int aiStart, Int aiCount = 100) Global Native
-{Slice of up to 120 loaded forms in DataHandler for FO3/FNV type aiFnvType starting at aiStart.}
+{Up to 120 of the forms GetLoadedTypeCount counts, from aiStart.}
+
+Function SetWeaponDrawn(Actor akActor, Bool abDrawn) Global Native
+{Asks akActor to draw its weapon, or to put it away, which FO4 Papyrus cannot; the game may refuse (RetryWeapon).}
+
+Bool Function RetryWeapon(Actor akActor) Global Native
+{Asks again for a draw or holster the game refused; True while it still waits. Does nothing when none is waiting.}
 
 Int Function GetPerkTrait(Form akPerk, Int aiTrait) Global Native
 {Reads BGSPerk byte field: 0 trait, 1 playable, 2 hidden, 3 perkLevel, 4 numRanks.}
