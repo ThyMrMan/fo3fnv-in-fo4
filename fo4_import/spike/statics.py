@@ -26,8 +26,8 @@ from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.nif import bgsm, elric, ground_model
 from fo4_import.nif import file as nif_file
 from asset_convert.texture import spec_mask
-from fo4_import.nif.convert_static import (PREFIX, fo4_texture, retextured, smoothness, spec_channel, spec_glossiness,
-                                           spec_map_path, texture_source)
+from fo4_import.nif.convert_static import (PREFIX, fo4_texture, no_specular, retextured, smoothness, spec_channel,
+                                           spec_glossiness, spec_map_path, texture_source)
 from fo4_import.pipeline.elric_cache import finish, write_mesh, write_new
 from fo4_import.pipeline.mesh_cache import MeshFiles, cached_convert, cached_files, files_of, mesh_files, written
 from fo4_import.pipeline.work_cache import glow_map, spec_map, standing
@@ -226,7 +226,7 @@ def _swapped_spec(export_dir: Path, data_dir: Path, mat: dict, normal: str) -> N
     source = export_file(export_dir, normal.replace('\\', '/'))
     mat.update(specular_mult=1.0, smoothness=1.0)
     if not mat['specular'] or not _masked(source):
-        mat['specular'], mat['textures']['smooth_spec'] = False, ''
+        no_specular(mat)
         mat['env_mapping'], mat['textures']['envmap'] = False, ''
         return
     glossiness = spec_glossiness(mat['textures']['smooth_spec'])

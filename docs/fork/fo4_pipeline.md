@@ -6237,6 +6237,39 @@ environment map: `nif/reflection.py`, and `_reflection` in
 - **An outfit or model swap** whose normal map has no mask turns the
   reflection off with the specular.
 
+### <a id="matte"></a>Surfaces with specular off
+
+[#306](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/306). A shape whose
+normal map has no specular mask has specular off, and smoothness **0.36**
+(`MATTE`), what FNV's default glossiness of 10 converts to and the commonest value
+of our specular maps. Until then it kept `1.0`, the template material's.
+
+- **The smoothness counts with specular off.** Fallout4.exe hands the shader the
+  material's smoothness either way and only zeroes the strength. With no map, slot
+  7 is white, so the surface is stored as perfectly smooth. Community Shaders'
+  Vanilla PBR and the ray tracing mod's roughness (`1 - smoothness x G`) both take
+  it from there, and would draw it polished.
+- **It also sets ordinary light,** with no mod installed. The sun's and lamps'
+  shaders (`shaders011.fxp`; the same in Community Shaders' rebuilt `DFLight.hlsl`)
+  light a smoothness of 1 as plain N.L, as FNV does, and anything less by a rough
+  surface's rule (Oren-Nayar, roughness `1 - smoothness`) plus light at the rim.
+  Direct light on walls, a mean over views and sun heights of 15 to 65 degrees:
+
+  | Smoothness | 1.0 | 0.7 | 0.5 | 0.36 | 0.0 |
+  |---|---|---|---|---|---|
+  | Share of plain light | 1.00 | 0.98 | 0.92 | 0.88 | 0.79 |
+
+  Ambient light does not change.
+- **So 0.36, not 0.** Every surface with a specular map is already lit by the rough
+  rule, so a shape without one was drawn about a seventh brighter than its
+  neighbors, which FNV lights alike. 0 would make it darker than them.
+- **At a distance too.** The LOD atlas held 0 for these textures (black specular
+  map), so a rock without a mask got darker as it turned to LOD; its green is now
+  `MATTE`, and so is a LOD shape of its own texture (`with_specular`).
+- **Reach:** 1,947 of our 8,377 materials; 26% of FalloutNV's placed objects, 30% of
+  Fallout3's, 30 to 42% in the DLC. Vanilla leaves 1.0 on its 247 such
+  materials, 2% of its placed objects.
+
 ## <a id="sex-change"></a>Sex change without Garden of Eden (built 2026-10-29, not yet played)
 
 FNV changes the player's sex in Doc Mitchell's intro (VCG01's message box)

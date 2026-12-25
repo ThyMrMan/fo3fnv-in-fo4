@@ -111,8 +111,18 @@ def test_no_mask_reflects_evenly(tmp_path):
     made = _material(_export(tmp_path, mask=False, alpha=False))
     mat = made.data
     assert made.spec is None and mat['specular'] and not mat['textures']['smooth_spec']
+    assert mat['smoothness'] == pytest.approx(C.smoothness(60.0))
     weight = 3 * mat['specular_mult'] * math.sqrt(mat['smoothness'] - 0.3) * mat['env_mask_scale']
     assert weight == pytest.approx(1.0, rel=0.02)
+
+
+def test_specular_off_is_matte_and_a_specular_map_undoes_it(tmp_path):
+    """No mask in the normal map: specular off at MATTE; a reflection's own map brings back 1.0, as the map holds it."""
+    plain = _material(_export(tmp_path / 'a', mask=False, alpha=False), on=False)
+    assert plain.spec is None and not plain.data['specular'] and plain.data['smoothness'] == C.MATTE
+    masked = _material(_export(tmp_path / 'b', alpha=False)).data
+    assert masked['specular'] and masked['textures']['smooth_spec'] and masked['smoothness'] == 1.0
+    assert _material(_export(tmp_path / 'c'), on=False).data['smoothness'] == 1.0
 
 
 def test_no_files_no_reflection(tmp_path):
@@ -178,6 +188,7 @@ def test_a_swap_without_a_mask_stops_reflecting(tmp_path):
     Image.fromarray(np.full((16, 16, 3), 128, np.uint8), 'RGB').save(root / 'textures/metal/plain_n.dds', 'DDS')
     statics._swapped_spec(root, tmp_path / 'data', mat, 'textures\\metal\\plain_n.dds')
     assert not mat['env_mapping'] and not mat['textures']['envmap'] and not mat['specular']
+    assert mat['smoothness'] == C.MATTE and not mat['textures']['smooth_spec']
 
 
 def test_distant_meshes_do_not_reflect():
