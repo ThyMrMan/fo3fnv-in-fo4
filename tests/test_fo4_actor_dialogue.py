@@ -48,8 +48,9 @@ def _aliases(body: bytes) -> dict:
     return out
 
 
-def _build(lines: list) -> tuple:
-    """(records by signature [(FormID, body)], counts) ActorDialogue writes for Hub `lines` (quests K, C)."""
+def _build(lines: list, outside: list = ()) -> tuple:
+    """(records by signature [(FormID, body)], counts) ActorDialogue writes for Hub `lines` (quests K, C), its
+    masters' lines `outside`, no step of which a master plays."""
     ids, written, counts = {}, [], Counter()
     builder = SimpleNamespace(counts=counts, new_id=lambda line, key=None: ids.setdefault(key or line, 0x0A001000 + len(ids)))
     builder.writer = SimpleNamespace(add_record=lambda sig, blob: written.append(blob))
@@ -64,6 +65,11 @@ def _build(lines: list) -> tuple:
     say = SimpleNamespace(challenges={}, infos={q: [r for r in lines if r['QSTI.Quest'] == q] for q in 'KC'}, dials={},
                           script_vars={}, once=SayOnce(), builder=builder, info=info)
     shared = hub(say, quests, {'Kings': 0x0A000100, 'Cass': 0x0A000200}, set())
+    if outside:
+        shared.masters = SimpleNamespace(place=lambda key: None, topic=lambda key: None)
+        shared.outside.update({r['FormID']: r for r in outside})
+        for i, rec in enumerate(outside):
+            shared.outside_topics.setdefault(rec['ParentDIAL'], []).append((i, rec['FormID']))
     A.ActorDialogue(builder, say, FORMS, shared).write()
     out = {}
     for blob in written:
@@ -99,6 +105,14 @@ def test_sides_split_condition_groups_by_the_actor_they_test():
     either = [_test('GetIsID', CASS, op=C.OR_NEXT), _test('GetInFaction', KINGS, R.RUN_TARGET)]
     rec = _line('H', A.HELLO, 'K', [subject, target] + either)
     assert A.sides(rec) == ([subject], [target])
+
+
+def test_a_plugins_chat_does_not_copy_its_masters_lines():
+    """A DLC's chat answers with the DLC's own line of a topic, not also with every line its masters hold there."""
+    own = [_cass_hello(), _line('A1', SASS, 'C', [_test('GetIsID', CASS)])]
+    theirs = [_line(f'THEIRS{i}', SASS, 'C', [_test('GetIsID', CASS)]) for i in range(3)]
+    alone, beside = _build(own), _build(own, theirs)
+    assert sum(b'THEIRS' in body for _, body in beside[0]['INFO']) == 0 and len(alone[0]['INFO']) == len(beside[0]['INFO'])
 
 
 def test_a_hello_chat_builds_an_adia_quest_its_scene_and_a_story_node_after_vanillas():

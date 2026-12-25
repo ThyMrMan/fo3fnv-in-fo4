@@ -1705,6 +1705,13 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   the quest (FNAM 0x5), only the scenes it starts do (0x6). Seen on the
   Kings' `KingsUpTo` (HELLO 00163C76): three answers end the chat, two
   ask on into a reply.
+- <a id="actor-dialogue-own-lines"></a>**A DLC's or mod's chat says the
+  plugin's own lines alone.** Its Listener is filled only by someone who has
+  one of them. A step no master plays says the masters' lines too in a player
+  conversation ([mod edits](fo4_plugin_layout.md#mod-edits)); for these
+  chats that copied Fallout 3's lines of each topic into every chat: 3,007
+  `INFO` became 8,463 in Anchorage, with 5,840 more voice files, and the same
+  in Broken Steel, The Pitt and Zeta (built once, 2026-12-24).
 - **The node.** One quest node `FNV_ActorDialogueNode` under Fallout4.esm's
   ADIA event node 00021E65, after its last child (RandomConversations
   00021E66), tries the quests highest FNV priority first and starts one

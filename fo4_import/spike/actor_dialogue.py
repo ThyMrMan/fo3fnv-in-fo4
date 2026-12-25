@@ -102,15 +102,17 @@ class ActorDialogue:
         return conditions_of(with_conditions(rec, raws), self.form_map, self.say.script_vars, swap=swap)
 
     def _quest(self, line: str, rec: dict) -> int:
-        """Write the ADIA quest whose scene opens with FNV HELLO `line` (its chat opening `rec`); its FormID, or 0
-        when an alias's tests do not convert."""
+        """Write the ADIA quest whose scene opens with FNV HELLO `line` (its chat opening `rec`), saying the plugin's
+        lines alone (its Listener has one to answer with); its FormID, or 0 when an alias's tests do not convert.
+        See: docs/fork/fo4_pipeline.md#actor-dialogue-own-lines
+        """
         speaker, listener = sides(rec)
         tests = self._tests(rec, speaker, False), self._tests(rec, listener, True)
         counts = self.builder.counts
         if None in tests:
             counts['actor dialogue left out (alias condition)'] += 1
             return 0
-        hub = dataclasses.replace(self.shared, lines={**self.shared.lines, line: rec})
+        hub = dataclasses.replace(self.shared, lines={**self.shared.lines, line: rec}, outside={}, outside_topics={})
         fid = self.builder.new_id(f'QUST ADIA {line}')
         talks = Conversations(self.say, {'FormID': f'ADIA {line}', 'EditorID': f'Chat{line}'}, fid, self.form_map, hub)
         step = ('chat', SPEAKER_ALIAS, ('line', (line,)))
