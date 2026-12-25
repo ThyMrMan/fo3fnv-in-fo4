@@ -93,14 +93,15 @@ def _map(path, masters: tuple) -> tuple:
 
 @functools.cache
 def _renumbered(path: str, masters: tuple) -> 'bytes | None':
-    """built_bytes of a master whose FormIDs move, made once; else None."""
+    """built_bytes of a master whose FormIDs move, made once; else None.
+    See: docs/fork/fo4_build_resources.md#lean-kept
+    """
     return None if identity(_map(path, masters)) else read_built(path, list(masters))
 
 
 def built_bytes(path, masters: list):
-    """A built master's bytes, FormIDs as a build mastering `masters` reads them.
+    """Built master `path`'s bytes, numbered as a build on `masters` reads them.
     See: docs/fork/fo4_plugin_layout.md#multi-master
-    See: docs/fork/fo4_build_resources.md#lean-kept
     """
     return _renumbered(str(path), tuple(masters)) or mapped(Path(path))
 
