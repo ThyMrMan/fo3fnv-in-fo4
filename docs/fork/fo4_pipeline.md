@@ -7885,7 +7885,8 @@ with it. FNV's meshes are 512 squares, 512-wide strips (1×2 to 1×4), a
   1×4 strip is four tiles at scale 0.5, the 2048 square one tile at 2, and
   the bathtub three overlapping 46-unit tiles.
 - The water type is a copy of the Fallout4.esm placeable water type nearest
-  in shallow and deep color (FNV WATR DNAM bytes 40 and 44, FO4's 4 and 8).
+  in shallow and deep color (FNV WATR DNAM bytes 40 and 44, FO4's 4 and 8),
+  with FNV's own [colors and fog](#water-look).
   <a id="water-visual-data"></a>An older water type keeps its visual data
   in `DATA` instead (xEdit's FNV union; the fields before the colors are the
   same): FO3 has 11 such types (42 in `DNAM`), FNV 8 (70). The first whole
@@ -7952,19 +7953,86 @@ worldspace naming none keeps the Commonwealth's).
   at 6 and 1 at 4 (1 names no spell); Fallout3 107, all but one 10 rads;
   Point Lookout 251.
 - **Flooded interiors:** FalloutNV 50 and Fallout3 12 name a type. 34 and
-  39 name none and take `DefaultWater` (0x18, 10 rads), the look of FO4's
-  own 0x18.
-- **Look:** outdoors, the nearest in color of the types vanilla's exterior
+  39 name none and take `DefaultWater` (0x18, 10 rads), FO4's own 0x18
+  under FNV's colors.
+- **Template:** outdoors, the nearest in color of the types vanilla's exterior
   cells (XCWT) and worldspaces (NAM2) name, on records of their own
   (`...Open`), so Lake Mead and the Colorado are `ExtLakeWater`. Over every
   placeable type Lake Mead came out `MassFusionWaterBlue`, a reactor pool.
   Pools and interiors keep the placeable types, and their ids and look.
-- **Poor matches:** the Potomac and `PotomacNRShallow` (FO3's rivers)
+- **Poor templates** (since 2026-12-24 only their waves, foam and
+  reflections show; [colors and fog](#water-look) are the source's): the Potomac and `PotomacNRShallow` (FO3's rivers)
   are nearest `ExtMarshScumWater`; FO3's `CreekWater01` (4 cells)
   `ExtGlowingSeaWater01`; interior `NVCleanWater` (9 cells)
   `MassFusionWaterBlue`.
 - **DLC:** a DLC names its master's water record through the ledger.
-- **Not converted:** FNV's colors, fog, water sounds and flow.
+- **Not converted:** FNV's water sounds and flow.
+
+### <a id="water-look"></a>Water colors and fog (built 2026-12-24, not played, issue #278)
+
+`fo4_import/spike/water_look.py`. A water type was a vanilla one with only
+FNV's spells, so its colors and clarity were the nearest vanilla type's: over
+FalloutNV.esm's 78 types, 67 outdoors and 50 as pools were more than 20 (of
+255) off in shallow or deep color. `with_own_look` now writes the source's
+colors and fog into the template's `DNAM`. Reflections, refraction, waves,
+foam, caustics and the rest stay the template's.
+
+Both games' shaders do the same two things: fog what lies behind the surface
+by the length of the look through the water, and turn the shallow color into
+the deep one by the depth.
+
+- **FO3/FNV** (`WATER000.pso` of the shader package, the depth written by
+  `NOLIGHTWF.pso`): opacity = amount × (path − near) / (far − near) ×
+  (depth / far − falloff start) / (falloff end − falloff start), each part
+  held to 0-1; color = shallow to deep by depth / far.
+- **FO4** (the water pixel shader of the 1.11.240 `Shaders011.fxp`), with
+  a = 1 − path / Depth Amount and c = 1 − depth / Depth Amount: opacity =
+  shallow alpha to deep alpha by (1 − smoothstep(a between the alpha
+  ranges))^0.33; color = deep to shallow by smoothstep(c between the color
+  ranges).
+
+| FO4 `DNAM` | Offset | From FO3/FNV (offset) |
+|---|---|---|
+| Shallow, Deep, Reflection color | 0x04, 0x08, 0x60 | The same three (40, 44, 48), bytes as they are: FNV shows them, FO4 turns them linear by 2.2 and back |
+| Depth Amount | 0x00 | start + 1.5 × (far − start); start is near (32), 0 when negative; far (36); at least 18, vanilla's smallest |
+| Color shallow, deep range | 0x0C, 0x10 | 1 and 1 − far / Depth Amount |
+| Shallow alpha | 0x14 | The opacity a negative near gives at the surface: amount × −near / (far − near) × (1 − falloff end (128)) |
+| Deep alpha | 0x18 | Fog amount (132) |
+| Alpha shallow, deep range | 0x1C, 0x20 | Where the fog starts and ends, as shares of the Depth Amount left |
+| Underwater color | 0x24 | The shallow color, which FNV's underwater fog starts from |
+| Underwater amount, near, far | 0x28, 0x2C, 0x30 | 1.0 (FNV's scene fog always fills by far, `sky.cpp`), near (144), far (148) |
+| Silt amount | 0xBC | 0. FO4 tints the bottom seen through the water with its silt colors; FNV has none. Vanilla also has 0 |
+
+The older source types ([`DATA`](#water-visual-data)) hold the same offsets.
+Two vanilla types (`PurifiedWater`, `DN135_BeerWater`) end before the silt
+fields and keep their length.
+
+- **The curve.** FO4's fog rises early where FNV's is straight; 1.5 fog
+  lengths keep it nearest. Mean distance from the authored opacity over the
+  first 1.2 far: 0.365 before, 0.064 now (FalloutNV), 0.331 and 0.062
+  (Fallout3). Worst is `CreekWater01`, 0.168: its falloff fades in over 84% of
+  the fog, which FO4 has no field for. Water with a negative near and a short
+  falloff (the Potomac) meets the shore at its opacity instead of fading in
+  over the first few units.
+- **Colors.** No type of the 11 source esms is off now. Before, shallow or deep
+  color was more than 20 off (outdoors / pools) in 67 / 50 of FalloutNV's 78,
+  44 / 28 of Fallout3's 53 and 47 / 30 of the 56 a Point Lookout build reads.
+- **Beside vanilla's 42 types** (145 source types): Depth Amount 18-1500
+  (vanilla 18-8192). Deep alpha is 1.0 in all vanilla types and lower in 69 of
+  ours, which FNV made clear at any depth. Colors reach past vanilla's in a few
+  authored cases: `ReflectingPoolWaterType` and `BathtubWater01` brighter, some
+  interior waters' deep color darker (down to 3; vanilla's darkest is 10). The only type with no
+  fog at all is Zeta's `testPhilSpaceWaterType`.
+- **The Creation Kit's default colors** (teal 0,128,128 to 0,0,24) are written
+  where the source has them: `DefaultWater`, which flooded interiors without a
+  type take, and `d1PurifiedWater0r30h`, `d2GoodWater4r30h` and
+  `d5TerribleWater20r4h`.
+- **Unproven:** outdoors FO4 takes its base reflection from the worldspace
+  water's deep color. How FO4 uses the underwater amount was not found in its
+  shaders; 1.0 is inside vanilla's 0.85-1.0. FNV turns the underwater color
+  from shallow to deep as the camera sinks; FO4 has one color.
+- **FormIDs** do not move: the records, their sites and their keys (the source
+  WATR's FormID) are the same ones.
 
 ## <a id="region-weather"></a>Region weather and sounds (built 2026-10-19, played 2026-10-21)
 
