@@ -4918,6 +4918,9 @@ ambient 87, 105, 138) and differ only in fog.
   vanilla's, as Project Mojave's do.
 - The climate copies `DefaultClimate` with FNV's weather list and sun
   timing; the worldspace points at it.
+- The ambient light (DALC) is FNV's color on the ground, with vanilla's
+  direction around it
+  ([ambient by direction](fo4_look.md#directional-ambient)).
 - <a id="weather-data"></a>**FNV's weather rules (built 2026-12-04, not
   played).** Read in the exes by the mechanics session (its
   `fallout_weather.md`):
@@ -6738,8 +6741,14 @@ take the same orders through dialogue, so its plugins write none of this
   Money's `NVDLC01Followers`, Honest Hearts' and Lonesome Road's quests).
   `say_topics` counts them as said (`wheel_topics`), so each quest's become
   Custom topics. The table lists them by slot with their id and plugin file,
-  and the wheel says every table's topic of a slot (`SayWhenFree`). The
-  lines' own conditions pick the companion's line.
+  and the wheel says the slot's topic of the table that lists the
+  companion's script (`FindScript`), then the other tables' in turn, until a
+  line begins (`SayBegan`). All 257 of the lines with a speaker, in New
+  Vegas, its DLC and four companion mods, are for a companion whose script is
+  in the same plugin; the other tables serve a companion whose script a mod
+  replaced (YUP edits several). Asking every table held the companion about
+  2 s for each without a line, 10 s with three DLC, and an order given
+  meanwhile was dropped (#213, played 2026-12-24).
 - **Use Stimpak** works when the companion is hurt or crippled: hurt, it
   takes one of the player's stimpaks and uses it; crippled only, a stimpak is
   removed. Each body part is then restored. **Open Inventory** opens the
@@ -7885,7 +7894,8 @@ with it. FNV's meshes are 512 squares, 512-wide strips (1×2 to 1×4), a
   1×4 strip is four tiles at scale 0.5, the 2048 square one tile at 2, and
   the bathtub three overlapping 46-unit tiles.
 - The water type is a copy of the Fallout4.esm placeable water type nearest
-  in shallow and deep color (FNV WATR DNAM bytes 40 and 44, FO4's 4 and 8).
+  in shallow and deep color (FNV WATR DNAM bytes 40 and 44, FO4's 4 and 8),
+  with FNV's own [colors and fog](#water-look).
   <a id="water-visual-data"></a>An older water type keeps its visual data
   in `DATA` instead (xEdit's FNV union; the fields before the colors are the
   same): FO3 has 11 such types (42 in `DNAM`), FNV 8 (70). The first whole
@@ -7952,19 +7962,86 @@ worldspace naming none keeps the Commonwealth's).
   at 6 and 1 at 4 (1 names no spell); Fallout3 107, all but one 10 rads;
   Point Lookout 251.
 - **Flooded interiors:** FalloutNV 50 and Fallout3 12 name a type. 34 and
-  39 name none and take `DefaultWater` (0x18, 10 rads), the look of FO4's
-  own 0x18.
-- **Look:** outdoors, the nearest in color of the types vanilla's exterior
+  39 name none and take `DefaultWater` (0x18, 10 rads), FO4's own 0x18
+  under FNV's colors.
+- **Template:** outdoors, the nearest in color of the types vanilla's exterior
   cells (XCWT) and worldspaces (NAM2) name, on records of their own
   (`...Open`), so Lake Mead and the Colorado are `ExtLakeWater`. Over every
   placeable type Lake Mead came out `MassFusionWaterBlue`, a reactor pool.
   Pools and interiors keep the placeable types, and their ids and look.
-- **Poor matches:** the Potomac and `PotomacNRShallow` (FO3's rivers)
+- **Poor templates** (since 2026-12-24 only their waves, foam and
+  reflections show; [colors and fog](#water-look) are the source's): the Potomac and `PotomacNRShallow` (FO3's rivers)
   are nearest `ExtMarshScumWater`; FO3's `CreekWater01` (4 cells)
   `ExtGlowingSeaWater01`; interior `NVCleanWater` (9 cells)
   `MassFusionWaterBlue`.
 - **DLC:** a DLC names its master's water record through the ledger.
-- **Not converted:** FNV's colors, fog, water sounds and flow.
+- **Not converted:** FNV's water sounds and flow.
+
+### <a id="water-look"></a>Water colors and fog (built 2026-12-24, not played, issue #278)
+
+`fo4_import/spike/water_look.py`. A water type was a vanilla one with only
+FNV's spells, so its colors and clarity were the nearest vanilla type's: over
+FalloutNV.esm's 78 types, 67 outdoors and 50 as pools were more than 20 (of
+255) off in shallow or deep color. `with_own_look` now writes the source's
+colors and fog into the template's `DNAM`. Reflections, refraction, waves,
+foam, caustics and the rest stay the template's.
+
+Both games' shaders do the same two things: fog what lies behind the surface
+by the length of the look through the water, and turn the shallow color into
+the deep one by the depth.
+
+- **FO3/FNV** (`WATER000.pso` of the shader package, the depth written by
+  `NOLIGHTWF.pso`): opacity = amount × (path − near) / (far − near) ×
+  (depth / far − falloff start) / (falloff end − falloff start), each part
+  held to 0-1; color = shallow to deep by depth / far.
+- **FO4** (the water pixel shader of the 1.11.240 `Shaders011.fxp`), with
+  a = 1 − path / Depth Amount and c = 1 − depth / Depth Amount: opacity =
+  shallow alpha to deep alpha by (1 − smoothstep(a between the alpha
+  ranges))^0.33; color = deep to shallow by smoothstep(c between the color
+  ranges).
+
+| FO4 `DNAM` | Offset | From FO3/FNV (offset) |
+|---|---|---|
+| Shallow, Deep, Reflection color | 0x04, 0x08, 0x60 | The same three (40, 44, 48), bytes as they are: FNV shows them, FO4 turns them linear by 2.2 and back |
+| Depth Amount | 0x00 | start + 1.5 × (far − start); start is near (32), 0 when negative; far (36); at least 18, vanilla's smallest |
+| Color shallow, deep range | 0x0C, 0x10 | 1 and 1 − far / Depth Amount |
+| Shallow alpha | 0x14 | The opacity a negative near gives at the surface: amount × −near / (far − near) × (1 − falloff end (128)) |
+| Deep alpha | 0x18 | Fog amount (132) |
+| Alpha shallow, deep range | 0x1C, 0x20 | Where the fog starts and ends, as shares of the Depth Amount left |
+| Underwater color | 0x24 | The shallow color, which FNV's underwater fog starts from |
+| Underwater amount, near, far | 0x28, 0x2C, 0x30 | 1.0 (FNV's scene fog always fills by far, `sky.cpp`), near (144), far (148) |
+| Silt amount | 0xBC | 0. FO4 tints the bottom seen through the water with its silt colors; FNV has none. Vanilla also has 0 |
+
+The older source types ([`DATA`](#water-visual-data)) hold the same offsets.
+Two vanilla types (`PurifiedWater`, `DN135_BeerWater`) end before the silt
+fields and keep their length.
+
+- **The curve.** FO4's fog rises early where FNV's is straight; 1.5 fog
+  lengths keep it nearest. Mean distance from the authored opacity over the
+  first 1.2 far: 0.365 before, 0.064 now (FalloutNV), 0.331 and 0.062
+  (Fallout3). Worst is `CreekWater01`, 0.168: its falloff fades in over 84% of
+  the fog, which FO4 has no field for. Water with a negative near and a short
+  falloff (the Potomac) meets the shore at its opacity instead of fading in
+  over the first few units.
+- **Colors.** No type of the 11 source esms is off now. Before, shallow or deep
+  color was more than 20 off (outdoors / pools) in 67 / 50 of FalloutNV's 78,
+  44 / 28 of Fallout3's 53 and 47 / 30 of the 56 a Point Lookout build reads.
+- **Beside vanilla's 42 types** (145 source types): Depth Amount 18-1500
+  (vanilla 18-8192). Deep alpha is 1.0 in all vanilla types and lower in 69 of
+  ours, which FNV made clear at any depth. Colors reach past vanilla's in a few
+  authored cases: `ReflectingPoolWaterType` and `BathtubWater01` brighter, some
+  interior waters' deep color darker (down to 3; vanilla's darkest is 10). The only type with no
+  fog at all is Zeta's `testPhilSpaceWaterType`.
+- **The Creation Kit's default colors** (teal 0,128,128 to 0,0,24) are written
+  where the source has them: `DefaultWater`, which flooded interiors without a
+  type take, and `d1PurifiedWater0r30h`, `d2GoodWater4r30h` and
+  `d5TerribleWater20r4h`.
+- **Unproven:** outdoors FO4 takes its base reflection from the worldspace
+  water's deep color. How FO4 uses the underwater amount was not found in its
+  shaders; 1.0 is inside vanilla's 0.85-1.0. FNV turns the underwater color
+  from shallow to deep as the camera sinks; FO4 has one color.
+- **FormIDs** do not move: the records, their sites and their keys (the source
+  WATR's FormID) are the same ones.
 
 ## <a id="region-weather"></a>Region weather and sounds (built 2026-10-19, played 2026-10-21)
 
@@ -8504,6 +8581,12 @@ new rounds of a game list (GRA's 10mm loads) follow the game's. The DLL's
 `SetLists` takes one set and `TakeChoice` an index into it, so the merge is in
 script arrays, at most 128 rounds (game 68, Gun Runners' Arsenal 28, Honest
 Hearts 4); rounds past that are left out of the hotkey and logged.
+One `Gather()` runs at a time, filling arrays of its own (`Merge`) that take
+the old ones' place together at the end; a call made meanwhile has it merge
+once more. Before, each plugin's quest started a run of its own as it
+started, and with the Viva New Vegas mods the runs filled the same arrays at
+once: 105 rounds left out, 5.56mm among them (#298, played 2026-12-24).
+The whole load order merges 103 rounds in 23 lists.
 
 <a id="ammo-switch"></a>**The Ammo Type hotkey** (`spike/ammo_switch.py`,
 `F3NV_AmmoSwitch.psc`, `F3NV_AmmoSwitchItem.psc`; built 2026-10-22, not yet
@@ -10858,11 +10941,48 @@ from inside a region that lists it: region data type 8 (Imposter), an
 how the Strip's skyline shows from Black Mountain without doubling up
 close. FO4 has no region-gated references, so `regions.imposters()` reads
 the lists from FalloutNV.esm and `Exterior` leaves those references out;
-the distant skyline is object LOD's job. Exception (built 2026-11-09, not
-played): an imposter whose mesh is all unlit blended glow (`glow_cards.py`,
-38 references: 8 Strip glow cards in WastelandNV, their Dim copies, 22
-casino overlays) is kept and flagged Is Full LOD, so the Strip's night glow
-shows from afar ([route step 3](fo4_look.md#fo4-route-plan)).
+the distant skyline is object LOD's job. The exception is the lights
+([distant lights](#distant-lights)).
+
+<a id="distant-lights"></a>**Distant lights at night (built 2026-11-09, widened 2026-12-24 for #280, not played).**
+- **How FNV lights its landmarks from afar.** Not through LOD: none of
+  FNV's 692 or FO3's 555 `_lod.nif`, nor their 4,816 shipped LOD blocks,
+  has a glow map. FNV places separate light meshes on the distant casinos
+  (`Lucky38LightsWL`, `TopsHotelLightsWL`, `UltraLuxeWindowGlowsWL`,
+  `GomorrahLightsWL`, `NVFreesideSignLargeLightsImposter`, the
+  `NVStripLightsPollition` cards), shows them as region imposters, and
+  `Lucky38LightScript` lights them from 20:00 to 06:00. FO3 has no region
+  imposters.
+- **How Fallout 4 does it.** The same way: Is Full LOD references with
+  effect-shader meshes (`DLC04LODlightFX_*` over Nuka-World,
+  `DiamondCityCloudGlow01`). Of its 802 `.bto`, none holds a glow shape.
+- **The rule** (`spike/glow_cards.py`): keep a region imposter whose base's
+  script reads the hour (`GetCurrentTime`) and whose mesh gives light (a
+  shape unlit, or lit with a glow map) with no solid shape (lit, without an
+  alpha property or alpha controller). 70 of FNV's 290 qualify: the 38 kept
+  since 2026-11-09, plus every Lucky 38 light (16), `TopsHotelLightsWL` and
+  its closer copy (5), the Ultra-Luxe's window glows (7), and the Freeside
+  sign's lights (4). The old rule wanted every shape unlit and blended, which
+  one glow-mapped or unblended shape failed.
+- **Cost,** in the busiest region (`StripImposter`, at night): 12 references
+  for 9, 32 shapes for 14, 29,417 triangles for 10,818, 1.54 MB of FNV's
+  textures for 0.35. By day the group is disabled.
+- **Kept out:** 213 skyline copies (no light); the explosion `SecAnimFX2`;
+  and six of the Strip's own near signs and lights, listed by the region
+  `TheStripLights` but not a distant view: three have solid tubes that
+  stay by day (`TheTopsSignLights`, `Vault21SignLights`,
+  `Lucky38SignGlow`), three are lit all day (`TopsCasinoLights`,
+  `GomorrahLightsAlwaysOn`, `UltraLuxeGlows`).
+- **Showing them:** persistent, Is Full LOD (REFR 0x10000), starting
+  disabled, switched by the [gate](fo4_look.md#route-horizon). The Lucky
+  38's have an enable parent, `StripSteamActivate` (the plain lights, or
+  the `02` set until the El Dorado substation powers the tower), and FO4
+  [ignores Enable](#enable-children) on such a reference. They are written
+  without XESP; their group's conditions read the parent with `GetDisabled`
+  run on it, as 26 conditions of Fallout4.esm's terminals do.
+- **Other landmarks** (Hoover Dam, Megaton, Rivet City) have no such lights
+  and were dark from afar in the old games; what lighting them would take is
+  in the [plan](fo4_distant_glow_plan.md).
 
 <a id="object-lod"></a>**Object LOD from FNV's LOD meshes (built 2026-10-31, played on the 2026-10-31 8:28 PM build; its play-test fixes not played).**
 FO4's layout, read from vanilla (`Fallout4 - Meshes.ba2`: 497 `.bto`,
@@ -11012,6 +11132,19 @@ three billboards at 512 or less). WastelandNV gains about 19,500 LODGen rows
 (15,664 before). The atlas may grow a size step from the 2,048 it was at.
 No records are added and no FormID moves.
 
+<a id="tree-lod-drawn"></a>**Finding the cards we draw** (fixed 2026-12-24, not
+built; [#257](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/257)). A drawn
+card's picture is ours, so no export holds it. The mesh converter looked only in
+the export, dropped the picture as missing, and gave all 23 drawn cards FO4's flat
+white: 9,182 placed trees stood as white cards. The atlas builder did look in the
+right folder, but goes by what the meshes name. `export_index.texture_file` is now
+the one lookup for both: the export's file, else ours under `DRAWN`. The picture's
+name ends in a hash of its bytes (`gen_<tree>_<hash>.dds`), so builds running side
+by side, or a mod with its own version of a tree, never swap each other's; it also
+changes the card mesh, so no kept white one is reused. The alpha threshold of 0 was
+not part of the fault: FNV's own palm and Joshua cards have it, and
+LODGen writes 128 in every tile.
+
 <a id="lod-looping"></a>**Statics with a looping sound** (fixed 2026-12-23, not
 built; [#250](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/250)). These are
 written as movable statics ([looping sounds](#looping-sounds)), which have no
@@ -11065,7 +11198,8 @@ beside it (`_n`, flat when missing) and a specular map from it
 (`spec_image` at FNV's default glossiness) at the same place, black where
 the LOD mesh names no specular map. The map file
 LODGen reads has per texture its path, size, place, the atlas path and the
-atlas size.
+atlas size. The diffuse is encoded by our own BC3 encoder (`dds_encode`), 1.7 to 17 dB
+closer to the source textures than the older `encode_dds` on 233 distant textures (2026-12-24).
 
 <a id="lodgen-unattended"></a>**LODGen runs unattended.** This machine
 registers `vsjitdebugger` for native and .NET crashes, so a crashing

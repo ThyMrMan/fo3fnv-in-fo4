@@ -1,0 +1,36 @@
+# Issue #257: the frame rate with the distant trees of Deep Creek (New Vegas Bounties III) in view.
+# Run with --size 1920x1080 before and after a build and judge by eye.
+case lod_mods_deepcreek_fps
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 15
+run stopquest {FalloutNV.esm:11649E}
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_aaDeepCreekMountains -5 -7
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -20000
+run player.setpos y -25000
+run player.setpos z 7480
+run player.setangle x 9
+run player.setangle z 36
+wait 6
+shot mod_deepcreek_fps
+fps mod_deepcreek_trees 16
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end

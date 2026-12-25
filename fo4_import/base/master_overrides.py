@@ -24,7 +24,7 @@ import functools
 import struct
 from pathlib import Path
 
-from fo4_import.base.install import file_masters
+from fo4_import.base.install import file_masters, mapped
 from fo4_import.base.text_encoding import as_written
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.build_inputs import MASTERS, Held
@@ -77,24 +77,33 @@ def _names_any(body: bytes, ids: frozenset) -> bool:
     return any(body[i:i + 4] in ids for i in range(len(body) - 3))
 
 
-@functools.cache
-def _built(path: str, masters: tuple) -> bytes:
-    """built_bytes, cached per plugin and master list."""
-    mapping = byte_map(list(masters), Path(path).name, file_masters(Path(path)))
+def read_built(path, masters: list) -> bytes:
+    """built_bytes read from disk now, not cached.
+    See: docs/fork/fo4_build_resources.md#lean-kept
+    """
+    mapping = _map(path, tuple(masters))
     raw = Path(path).read_bytes()
     return raw if identity(mapping) else renumbered(raw, mapping, 'fo4')
 
 
-def read_built(path, masters: list) -> bytes:
-    """built_bytes read from disk now, not cached."""
-    return _built.__wrapped__(str(path), tuple(masters))
+def _map(path, masters: tuple) -> tuple:
+    """`path`'s FormID map into the numbering of a build mastering `masters`."""
+    return byte_map(list(masters), Path(path).name, file_masters(Path(path)))
 
 
-def built_bytes(path, masters: list) -> bytes:
-    """A built master's bytes, FormIDs as a build mastering `masters` reads them.
+@functools.cache
+def _renumbered(path: str, masters: tuple) -> 'bytes | None':
+    """built_bytes of a master whose FormIDs move, made once; else None.
+    See: docs/fork/fo4_build_resources.md#lean-kept
+    """
+    return None if identity(_map(path, masters)) else read_built(path, list(masters))
+
+
+def built_bytes(path, masters: list):
+    """Built master `path`'s bytes, numbered as a build on `masters` reads them.
     See: docs/fork/fo4_plugin_layout.md#multi-master
     """
-    return _built(str(path), tuple(masters))
+    return _renumbered(str(path), tuple(masters)) or mapped(Path(path))
 
 
 def held_by(paths: list, masters: list) -> frozenset:

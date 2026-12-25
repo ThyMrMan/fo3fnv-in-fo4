@@ -20,6 +20,7 @@ import struct
 from fo4_import.base.install import source_walk
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.imagespace import DISPLAY_GAMMA
+from fo4_import.spike.weather_ambient import directional_ambient
 from fo4_import.spike.weather_clouds import with_clouds
 from fo4_import.spike.weather_imagespace import weather_imagespaces
 from record_convert.base.plugin_reader import first_sub, subrecords, walk, zstr
@@ -33,6 +34,8 @@ FNV_ENTRIES, FO4_ENTRIES = 10, 19
 COLOURS = {0: (0,), 1: (1, 12, 17, 18), 3: (3,), 4: (4, 9), 5: (5,), 6: (6,), 7: (7,), 8: (8,)}
 #: FO4's eight times of day as indices into FNV's first four (sunrise, day, sunset, night).
 FO4_TIMES = (0, 1, 2, 3, 0, 0, 2, 2)
+#: Night's place in FO4's eight times.
+NIGHT = 3
 #: FNV fog floats: day near, day far, night near, night far, day power, night power (FO4's first six).
 FOG_FLOATS, FOG_POWERS = 6, (4, 5)
 #: FNV's ambient colour type; FO4 lights exteriors with the weather's DALC (one per FO4 time), not NAM0's ambient.
@@ -62,14 +65,10 @@ def colour_table(fo4_nam0: bytes, fnv_nam0: bytes, types: dict = None) -> bytes:
     return bytes(out)
 
 
-def directional_ambient(fo4_dalc: bytes, fnv_nam0: bytes, time: int) -> bytes:
-    """FO4 DALC `fo4_dalc` (FO4 time `time`) with its six colours FNV's ambient at that time; specular kept.
-
-    See: docs/fork/fo4_look.md#night
-    """
-    per = len(fnv_nam0) // FNV_ENTRIES
-    start = AMBIENT * per + 4 * FO4_TIMES[time]
-    return fnv_nam0[start:start + 4] * 6 + fo4_dalc[24:]
+def ambient_color(fnv_nam0: bytes, time: int) -> bytes:
+    """FNV's ambient color (RGB, unused) at FO4 time `time`."""
+    start = AMBIENT * (len(fnv_nam0) // FNV_ENTRIES) + 4 * FO4_TIMES[time]
+    return fnv_nam0[start:start + 4]
 
 
 def fog_table(fo4_fnam: bytes, fnv_fnam: bytes) -> bytes:
@@ -200,6 +199,7 @@ def weather(builder, fnv: int, template: bytes) -> int:
              b'IMSP': lambda d: _imagespaces(builder, source, d), b'DATA': lambda d: weather_data(d, source.get(b'DATA', b'')),
              b'WNAM': lambda _: struct.pack('<f', 1.0)}
     custom_snams = _weather_snams(builder, fnv)
+    vanilla = [data for tag, data in subrecords(template) if tag == b'DALC']
     subs, dalc, wrote_snam = b'', 0, False
     for tag, data in with_clouds(builder, list(subrecords(template)), source, FO4_TIMES):
         if tag == b'SNAM' and custom_snams:
@@ -207,7 +207,7 @@ def weather(builder, fnv: int, template: bytes) -> int:
                 subs, wrote_snam = subs + custom_snams, True
             continue
         if tag == b'DALC':
-            data, dalc = directional_ambient(data, source[b'NAM0'], dalc), dalc + 1
+            data, dalc = directional_ambient(data, ambient_color(source[b'NAM0'], dalc), vanilla[NIGHT]), dalc + 1
         data = edits[tag](data) if tag in edits else data
         subs += pack_subrecord(tag.decode('latin1'), replace.get(tag, data))
     if custom_snams and not wrote_snam:

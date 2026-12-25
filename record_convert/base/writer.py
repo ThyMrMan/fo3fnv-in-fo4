@@ -17,6 +17,8 @@ import hashlib
 import struct
 import threading
 
+from core.replace_file import replace_when_free
+
 from .plugin_reader import GRP_HDR, GRP_TEMPORARY_CHILDREN, walk
 
 # --- Derived FormID region -------------------------------------------------
@@ -1055,18 +1057,7 @@ class PluginWriter:
                 pass
             raise
 
-        # Atomic rename: replaces the target even if it already exists
-        try:
-            os.replace(tmp_path, filepath)
-        except PermissionError as e:
-            try:
-                os.remove(tmp_path)
-            except OSError:
-                pass
-            raise PermissionError(
-                f"Cannot write to '{filepath}': file is locked (is it open in xEdit or Skyrim?). "
-                f"Original error: {e}"
-            ) from e
+        replace_when_free(tmp_path, filepath)
 
     def _finish_groups(self, group_blobs: list) -> list:
         """The top-level groups as written; another game's writer overrides it."""

@@ -84,7 +84,8 @@ keeps FO4's rendering and carries FNV's colours and art.
   `imagespace.py`. Step 1 below replaced it.
 - **Night and noon brightness** come from the weathers' DALC taking FNV's
   ambient ([night](#night)). That is FNV's light colour in FO4's own
-  field, so it stays.
+  field, so it stays, on the ground; walls and undersides get vanilla's
+  share of it ([by direction](#directional-ambient)).
 - **Glow strengths** already follow the FO4 route (`glow_scale`, decided
   2026-10-23; windows, lanterns and bulbs played right).
 - **Clouds** already are FO4's layers in FNV's colours (`weather_clouds`).
@@ -213,7 +214,8 @@ materials are read when a cell loads.
      in, since it is baked and cannot follow the night animation.
    - **The gate (built 2026-11-09, not played):** `spike/imposter_gate.py`.
      A card some region lists starts disabled. Cards listed by the same
-     regions form a group (12 for FalloutNV.esm's 38). Each group gets a
+     regions form a group (12 for FalloutNV.esm's 38; 32 for the 70 kept
+     [since 2026-12-24](fo4_pipeline.md#distant-lights)). Each group gets a
      player ability of two `F3NV_ImposterGate` effects: one enables the
      group while one of its regions' watch globals is 1, the other disables
      it while all are 0, so a save made with the cards on corrects itself.
@@ -467,11 +469,86 @@ The steps run from the widest effect to the narrowest.
      FNV's night is lit mostly by ambient, which is why its road shows a
      third of noon's (37 against 112). By day the two nearly agree (vanilla
      75–130, FNV (87, 105, 138)), which is why noon already matched. Each
-     DALC now takes FNV's ambient at that time in all six directions, as
-     interiors' XCLL does (`weathers.directional_ambient`). The fixed
+     DALC took FNV's ambient at that time in all six directions, as
+     interiors' XCLL does; since 2026-12-24 only the ground gets all of it
+     ([by direction](#directional-ambient)). The fixed
      exposure is unchanged: noon matched with matching ambient.
-     **Played 2026-10-23:** night and noon both close to FNV's shots
-     (noon maybe slightly more yellow).
+     **Played 2026-10-23,** with the flat color: night and noon both close to
+     FNV's shots (noon maybe slightly more yellow).
+   - <a id="directional-ambient"></a>**Ambient by direction (built
+     2026-12-24, not played,
+     [#279](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/279)).** The
+     flat color lit a wall and an underside like the ground, so shapes in
+     shade had no form. The ground now gets exactly the same light as before
+     and every other surface vanilla's share of it
+     (`spike/weather_ambient.py`):
+     - <a id="directional-ambient-axis"></a>**The axis.** A DALC's X+ X- Y+
+       Y- Z+ Z- are the ways the light travels: **Z- lights the ground**, Z+
+       an underside. Three sources agree. (1) Fallout4.exe's
+       `BSShaderManager::SetDirectionalAmbientColors` (`f4_decomp`,
+       0x1427D64E0; the same code in 1.11.240 at RVA 0x2182770) keeps the
+       mean of the six faces and, per axis, (second face - first) / 2, so
+       light on a normal n = mean + n.x (X- - X+)/2 + n.y (Y- - Y+)/2 +
+       n.z (Z- - Z+)/2. (2) The composite shaders of `shaders011.fxp`
+       (`dp4` of `cb2[6..8]` with (normal, 1)) apply it to the outward
+       normal, in display colors, then raise to 2.2. (3) Vanilla's data: Z-
+       is the brightest and bluest face (the sky) in 51 of 56 day and 51 of
+       56 night DALCs, and where a side is brightest it is X- at
+       sunrise (8 of 8 weathers) and X+ at sunset (14 of 15): light from a
+       sun in the east, then the west.
+     - **Vanilla's faces** (Fallout4.esm's 67 weathers with eight DALCs, those
+       not flat; each face over the mean of the six, medians, by luminance):
+
+       | | X+ | X- | Y+ | Y- | Z+ | Z- |
+       |---|---|---|---|---|---|---|
+       | Day | 0.95 | 0.79 | 0.86 | 0.91 | 0.75 | 1.58 |
+       | Night | 0.92 | 0.72 | 0.78 | 0.77 | 0.75 | 2.04 |
+       | Sunrise | 0.87 | 0.78 | 0.69 | 0.83 | 0.75 | 2.01 |
+       | Sunset | 0.95 | 0.75 | 0.71 | 0.87 | 0.77 | 1.92 |
+
+       By kind the Z- median is 1.46 by day and 1.92 at night for pleasant
+       weathers, 1.78 and 2.32 cloudy, 1.86 and 2.44 rainy. Z- leans blue
+       except at night (blue 1.03 to 1.08 of its share), Z+ is neutral. Fresnel is 1.0 on
+       all 536; the specular color is black on 343 and otherwise mostly a
+       grey-blue (94, 102, 105). Both stay the template's.
+     - **What the surfaces get** (the formula above; walls and underside over
+       the ground, medians; Fallout4.esm, Far Harbor and Nuka-World):
+
+       | | Pleasant | Cloudy | Rainy | CommonwealthClear | CommonwealthRain |
+       |---|---|---|---|---|---|
+       | Day, mean wall / underside | 0.70 / 0.40 | 0.67 / 0.34 | 0.64 / 0.28 | 0.71 / 0.43 | 0.64 / 0.28 |
+       | Night, mean wall / underside | 0.64 / 0.29 | 0.59 / 0.18 | 0.56 / 0.13 | 0.60 / 0.19 | 0.53 / 0.05 |
+
+       CommonwealthClear fits the cloudy weathers too, so the shape is the
+       one of the weather ours is a copy of (Clear, Rain for a rainy one),
+       at the same time of day.
+     - **The rule.** Per color channel, each surface's light is the template's
+       share of the ground's, times FO3/FNV's ambient. The six faces written
+       are those surface lights themselves: opposite faces sum to the same
+       number, so FO4's formula gives them back, the ground's to the exact
+       byte, and Z- never passes 255. FO4 blends DALCs linearly between times
+       and weathers, so the ground is also exact in between.
+     - **Dim weathers.** No surface goes under the template's own night
+       (Clear: walls 25, underside 8) unless FO3/FNV's ambient already was:
+       the direction is softened as a whole until that holds. Four Dead
+       Money weathers (ambient 12 to 20) stay flat, and 11 others (six of
+       them The Pitt's, in FNV's copy too) at one to seven of the eight times.
+     - **Before and after**, all 143 weathers of FNV, FO3 and their DLC (139
+       change; median display levels, before: every surface the ground's):
+
+       | | Ground | Walls | Underside |
+       |---|---|---|---|
+       | FNV day | 104, unchanged | 74 | 44 |
+       | FNV night | 85, unchanged | 51 | 18 |
+       | FO3 day | 117, unchanged | 83 | 50 |
+       | FO3 night | 83, unchanged | 50 | 16 |
+
+       In linear light a wall gets 0.48 of what it did by day and 0.32 at
+       night, an underside 0.15 and 0.03. `NVWastelandClear` at night: ground
+       174, walls 104, underside 33 (vanilla's Clear: 42, 25, 8). A slope loses
+       a little: at 30 degrees from flat its display level is 0.95 of the
+       ground's at night, 0.96 by day (mean over the compass).
+     - Interiors keep their flat color (`cell.lighting`, its own code).
    - FNV's HDR, read from `shaderpackage019.sdp`: an adaptation pass
      (`ISHDRADAPT`, length clamped from 0.01 to the upper clamp), then a
      blend that scales the scene by TargetLum ÷ the adapted luminance and

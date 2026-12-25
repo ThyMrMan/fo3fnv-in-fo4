@@ -1,5 +1,5 @@
 ScriptName F3NV_AmmoSwitch extends Quest Hidden
-{FNV's Ammo Type hotkey on Fallout 4. Cycle() loads the equipped gun's next round of its FNV ammo list that the player carries, wrapping around, by attaching that round's ammo mod to the gun (AttachModToInventoryItem, vanilla Papyrus), and shows the round's name. The lists come from every plugin's rows (F3NV_AmmoSwitchSource, the game's on this quest), registered in Sources; Gather() merges them by list keyword into Lists/Starts/Rounds/Mods/Loaded/Notes (a group g's rounds are Rounds[Starts[g]] to [Starts[g + 1] - 1]) at start, on each game load and when a plugin registers. The quest gives the player the hotkey item once, and hands the lists to the F3NV plugin for the Pip-Boy's ammo list (CRUI_PipboyAmmo), whose choice it loads. See docs/fork/fo4_pipeline.md#ammo-switch-sources}
+{FNV's Ammo Type hotkey on Fallout 4. Cycle() loads the equipped gun's next round of its FNV ammo list that the player carries, wrapping around, by attaching that round's ammo mod to the gun (AttachModToInventoryItem, vanilla Papyrus), and shows the round's name. The lists come from every plugin's rows (F3NV_AmmoSwitchSource, the game's on this quest), registered in Sources; Gather() merges them by list keyword (Merge) into Lists/Starts/Rounds/Mods/Loaded/Notes (a group g's rounds are Rounds[Starts[g]] to [Starts[g + 1] - 1]) at start, on each game load and when a plugin registers. The quest gives the player the hotkey item once, and hands the lists to the F3NV plugin for the Pip-Boy's ammo list (CRUI_PipboyAmmo), whose choice it loads. See docs/fork/fo4_pipeline.md#ammo-switch-sources}
 
 FormList Property Sources Auto Const
 {Every plugin's ammo lists (F3NV_AmmoSwitchSource quests), each added by its quest as it starts.}
@@ -16,6 +16,8 @@ Form[] Rounds
 Form[] Mods
 Form[] Loaded
 Form[] Notes
+Bool Gathering
+Bool GatherAgain
 
 Event OnQuestInit()
   Actor player = Game.GetPlayer()
@@ -29,11 +31,26 @@ EndEvent
 
 Event Actor.OnPlayerLoadGame(Actor akSender)
   RegisterForExternalEvent("CRUI_AmmoSwitch", "OnPipboyAmmo")
+  Gathering = False
   Gather()
 EndEvent
 
 Function Gather()
-  {Merge every registered plugin's lists (this quest's own first) by list keyword, and give them to the plugin (it forgets them each game start).}
+  {Merge the plugins' lists (Merge), one run at a time: a call made while one runs (each plugin's quest asks as it starts) has that run merge once more.}
+  GatherAgain = True
+  If Gathering
+    Return
+  EndIf
+  Gathering = True
+  While GatherAgain
+    GatherAgain = False
+    Merge()
+  EndWhile
+  Gathering = False
+EndFunction
+
+Function Merge()
+  {Merge every registered plugin's lists (this quest's own first) by list keyword into new arrays, put them in place together, and give them to the plugin (it forgets them each game start).}
   F3NV_AmmoSwitchSource own = (Self as Quest) as F3NV_AmmoSwitchSource
   If own && Sources.Find(own) < 0
     Sources.AddForm(own)
@@ -44,32 +61,37 @@ Function Gather()
     F3NV_AmmoSwitchSource rows = Sources.GetAt(k) as F3NV_AmmoSwitchSource
     Int g = 0
     While rows && g < rows.Lists.Length
-      If keywords.Find(rows.Lists[g]) < 0 && keywords.Length < MaxRounds
+      If keywords.Find(rows.Lists[g]) < 0 && keywords.Length < MaxRounds - 1
         keywords.Add(rows.Lists[g])
       EndIf
       g += 1
     EndWhile
     k += 1
   EndWhile
-  Lists = new Form[0]
-  Starts = new Int[0]
-  Rounds = new Form[0]
-  Mods = new Form[0]
-  Loaded = new Form[0]
-  Notes = new Form[0]
+  Int[] at = new Int[0]
+  Form[] items = new Form[0]
+  Form[] attached = new Form[0]
+  Form[] marks = new Form[0]
+  Form[] messages = new Form[0]
   Int i = 0
   While i < keywords.Length
-    Lists.Add(keywords[i])
-    Starts.Add(Rounds.Length)
-    GatherList(keywords[i])
+    at.Add(items.Length)
+    GatherList(keywords[i], items, attached, marks, messages)
     i += 1
   EndWhile
-  Starts.Add(Rounds.Length)
+  at.Add(items.Length)
+  Lists = keywords
+  Starts = at
+  Rounds = items
+  Mods = attached
+  Loaded = marks
+  Notes = messages
   CRUI_PipboyAmmo.SetLists(Lists, Starts, Rounds, Mods)
 EndFunction
 
-Function GatherList(Form akList)
+Function GatherList(Form akList, Form[] akRounds, Form[] akMods, Form[] akLoaded, Form[] akNotes)
   {Append every plugin's rounds of list akList, each round once, up to MaxRounds.}
+  Int first = akRounds.Length
   Int k = 0
   While k < Sources.GetSize()
     F3NV_AmmoSwitchSource rows = Sources.GetAt(k) as F3NV_AmmoSwitchSource
@@ -80,13 +102,13 @@ Function GatherList(Form akList)
     If g >= 0
       Int m = rows.Starts[g]
       While m < rows.Starts[g + 1]
-        If Rounds.Length >= MaxRounds
+        If akRounds.Length >= MaxRounds
           Debug.Trace("TES4AmmoSwitch|over " + MaxRounds + " rounds; " + rows.Rounds[m] + " left out")
-        ElseIf Starts[Starts.Length - 1] >= Rounds.Length || Rounds.Find(rows.Rounds[m], Starts[Starts.Length - 1]) < 0
-          Rounds.Add(rows.Rounds[m])
-          Mods.Add(rows.Mods[m])
-          Loaded.Add(rows.Loaded[m])
-          Notes.Add(rows.Notes[m])
+        ElseIf first >= akRounds.Length || akRounds.Find(rows.Rounds[m], first) < 0
+          akRounds.Add(rows.Rounds[m])
+          akMods.Add(rows.Mods[m])
+          akLoaded.Add(rows.Loaded[m])
+          akNotes.Add(rows.Notes[m])
         EndIf
         m += 1
       EndWhile

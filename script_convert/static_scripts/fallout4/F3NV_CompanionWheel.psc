@@ -48,6 +48,7 @@ ActorValue[] Property Limbs Auto Const
 
 Actor Companion
 ScriptObject CompanionScript
+Int CompanionTable
 Int CompanionDeclared
 Int[] States
 Int[] Opening
@@ -311,8 +312,9 @@ String Function VariableOf(Int aiToggle)
 EndFunction
 
 Function FindScript()
-  {The companion's converted script among the tables' (CastAs), and the variables it declares; None for none.}
+  {The companion's converted script among the tables' (CastAs), its table's place in Tables, and the variables it declares; None and -1 for none.}
   CompanionScript = None
+  CompanionTable = -1
   CompanionDeclared = 0
   Int t = 0
   While !CompanionScript && t < Tables.GetSize()
@@ -327,6 +329,9 @@ Function FindScript()
       CompanionDeclared = table.Declared[i]
       i += 1
     EndWhile
+    If CompanionScript && CompanionTable < 0
+      CompanionTable = t
+    EndIf
     t += 1
   EndWhile
 EndFunction
@@ -354,23 +359,40 @@ EndFunction
 ; ---- What the buttons do ----
 
 Function Say(Int aiSlot)
-  {The companion says the wheel topic in slot aiSlot: every table's, whose lines' conditions pick its own (FNV's wheel plays the topic's matching line and runs its result).}
+  {The companion says the wheel topic in slot aiSlot (FNV's wheel plays the topic's matching line and runs its result): the topic of the table with its script, else the first of the others' with a line for it. A topic without one holds the companion about 2 s, when another order is dropped. See docs/fork/fo4_pipeline.md#companion-wheel}
+  Bool said = CompanionTable >= 0 && SayFrom(CompanionTable, aiSlot)
   Int t = 0
-  While t < Tables.GetSize()
-    F3NV_CompanionWheelTable table = Tables.GetAt(t) as F3NV_CompanionWheelTable
-    Int i = -1
-    If table && table.Slots
-      i = table.Slots.Find(aiSlot)
-    EndIf
-    While i >= 0
-      Topic said = Game.GetFormFromFile(table.TopicIds[i], table.TopicFiles[i]) as Topic
-      If said
-        TES4Polyfill.SayWhenFree(Companion, said, Player())
-      EndIf
-      i = table.Slots.Find(aiSlot, i + 1)
-    EndWhile
+  While !said && t < Tables.GetSize()
+    said = t != CompanionTable && SayFrom(t, aiSlot)
     t += 1
   EndWhile
+EndFunction
+
+Bool Function SayFrom(Int aiTable, Int aiSlot)
+  {The companion says table aiTable's topics of slot aiSlot until a line begins; whether one did.}
+  F3NV_CompanionWheelTable table = Tables.GetAt(aiTable) as F3NV_CompanionWheelTable
+  Bool began = False
+  Int i = -1
+  If table && table.Slots
+    i = table.Slots.Find(aiSlot)
+  EndIf
+  While i >= 0 && !began
+    Topic said = Game.GetFormFromFile(table.TopicIds[i], table.TopicFiles[i]) as Topic
+    If said
+      TES4Polyfill.SayWhenFree(Companion, said, Player())
+      began = TES4Polyfill.SayBegan(Companion)
+    EndIf
+    i = NextOf(table, aiSlot, i + 1)
+  EndWhile
+  Return began
+EndFunction
+
+Int Function NextOf(F3NV_CompanionWheelTable akTable, Int aiSlot, Int aiFrom)
+  {The next topic of slot aiSlot in akTable from aiFrom on; -1 for none.}
+  If aiFrom >= akTable.Slots.Length
+    Return -1
+  EndIf
+  Return akTable.Slots.Find(aiSlot, aiFrom)
 EndFunction
 
 Function UseStimpak()

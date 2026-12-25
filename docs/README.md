@@ -184,6 +184,8 @@ build caches keyed by it rebuild. Move one only along with a code change there.
 - [fork/fo4_creature_viewer.md](fork/fo4_creature_viewer.md): the creature viewer, which shows and checks any converted own-rig creature beside FNV's original, clip by clip, without a build
 - [fork/fo4_gun_hold_viewer.md](fork/fo4_gun_hold_viewer.md): the gun hold viewer, which shows and measures how a body holds any converted gun in third person, without a build
 - [fork/fo4_plan_aim_sway.md](fork/fo4_plan_aim_sway.md): FNV gun sway against the shot cone, and how aiming, crouching and skill can tighten it on Fallout 4
+- [fork/fo4_distant_detail_plan.md](fork/fo4_distant_detail_plan.md): distant trees, the object atlas, a grass tint and terrain shadow maps, each measured and judged
+- [fork/fo4_texture_upscale_plan.md](fork/fo4_texture_upscale_plan.md): optional local texture upscaling against ready-made texture packs: census, sizes, models and licenses, and the steps
 
 ## `audits/`
 

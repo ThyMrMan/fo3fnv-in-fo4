@@ -1,0 +1,170 @@
+# Issues #279 and #278: outdoor light through the day, and New Vegas' water. Walls and undersides should be
+# darker than the ground, not black. The Vault 11 pool names no water type, so its water is teal.
+# Run with --size 1920x1080 before and after a build and judge by eye.
+case look_fnv_light_water
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+run tgm
+detection off
+run player.unequipall
+run set timescale to 0
+run set gamehour to 10
+run fov 75 75
+run tcl
+run tm
+
+run cow FNV_WastelandNV -18 0
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run set gamehour to 12
+wait 6
+run player.setpos x -70992
+run player.setpos y 2560
+run player.setpos z 9480
+run player.setangle x 5
+run player.setangle z 20
+wait 4
+shot nv_light_goodsprings_noon_a
+run player.setangle z 200
+wait 4
+shot nv_light_goodsprings_noon_b
+run set gamehour to 0
+wait 6
+run player.setpos x -70992
+run player.setpos y 2560
+run player.setpos z 9480
+run player.setangle x 5
+run player.setangle z 20
+wait 4
+shot nv_light_goodsprings_midnight_a
+run player.setangle z 200
+wait 4
+shot nv_light_goodsprings_midnight_b
+run set gamehour to 6
+wait 6
+run player.setpos x -70992
+run player.setpos y 2560
+run player.setpos z 9480
+run player.setangle x 5
+run player.setangle z 20
+wait 4
+shot nv_light_goodsprings_sunrise_a
+run player.setangle z 200
+wait 4
+shot nv_light_goodsprings_sunrise_b
+run set gamehour to 19
+wait 6
+run player.setpos x -70992
+run player.setpos y 2560
+run player.setpos z 9480
+run player.setangle x 5
+run player.setangle z 20
+wait 4
+shot nv_light_goodsprings_sunset_a
+run player.setangle z 200
+wait 4
+shot nv_light_goodsprings_sunset_b
+run set gamehour to 12
+
+run cow FNV_WastelandNV -16 -5
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -63245
+run player.setpos y -17156
+run player.setpos z 6946
+run player.setangle x 25
+run player.setangle z 225
+wait 4
+shot nv_water_goodsprings_source_a
+run player.setpos x -64235
+run player.setpos y -18146
+run player.setpos z 6946
+run player.setangle x 25
+run player.setangle z 45
+wait 4
+shot nv_water_goodsprings_source_b
+
+run cow FNV_WastelandNV 19 13
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x 78320
+run player.setpos y 55936
+run player.setpos z 3200
+run player.setangle x 12
+run player.setangle z 200
+wait 4
+shot nv_water_lake_mead_a
+run player.setangle z 110
+wait 4
+shot nv_water_lake_mead_b
+run player.setpos x 78320
+run player.setpos y 53000
+run player.setpos z 2200
+run player.setangle x -10
+run player.setangle z 110
+wait 4
+shot nv_water_lake_mead_under_a
+
+run cow FNV_NVDLC02ZionCanyon -2 -4
+ready 120
+settle 4
+run fw {FalloutNV.esm:0FFC88} 1
+run player.setpos x -6989
+run player.setpos y -14211
+run player.setpos z 6300
+run player.setangle x 16
+run player.setangle z 15
+wait 4
+shot dlc_water_zion_river_a
+run fw {HonestHearts.esm:010C78} 1
+run set gamehour to 12
+wait 6
+run player.setpos x -6989
+run player.setpos y -14211
+run player.setpos z 6300
+run player.setangle x 8
+run player.setangle z 15
+wait 4
+shot dlc_light_zion_rain_noon_a
+run set gamehour to 0
+wait 6
+run player.setpos x -6989
+run player.setpos y -14211
+run player.setpos z 6300
+run player.setangle x 8
+run player.setangle z 15
+wait 4
+shot dlc_light_zion_rain_midnight_a
+
+run coc FNV_Vault11c
+ready 120
+wait 3
+settle 4
+run player.setpos x -489
+run player.setpos y -3572
+run player.setpos z 5400
+run player.setangle x 20
+run player.setangle z 0
+wait 4
+shot nv_water_vault11_no_type_a
+run player.setangle z 90
+wait 4
+shot nv_water_vault11_no_type_b
+run player.setangle z 180
+wait 4
+shot nv_water_vault11_no_type_c
+run player.setangle z 270
+wait 4
+shot nv_water_vault11_no_type_d
+
+run tm
+run tcl
+run fov
+run set timescale to 30
+run player.setangle x 0
+end
