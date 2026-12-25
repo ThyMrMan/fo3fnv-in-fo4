@@ -5,9 +5,9 @@ The build places the glow cards (glow_cards) starting disabled. Cards listed by 
 each group gets a player ability of F3NV_ImposterGate script effects: one enables the group at night while
 a region's watch global (region_watch) is 1; others disable it while all are 0 or by day, as the cards'
 own night script cannot run unloaded. A card with an enable parent is written without it, since FO4 ignores Enable
-on such a reference: its group shows only while the parent is in the state that shows it, read from the parent's
-global (region_watch.enabled_global), and one more effect disables it otherwise. A start-game quest's player alias
-gives the abilities (ALSP).
+on such a reference: the script of its group's Show effect shows it only while the parent is in the state that shows
+it (no ability of Fallout4.esm runs a condition on a placed reference). A start-game quest's player alias gives the
+abilities (ALSP).
 
 See: docs/fork/fo4_look.md#route-horizon
 """
@@ -110,13 +110,12 @@ class ImposterGate:
             return None
         key, hour = '_'.join(f'{r:06X}' for r in sorted(regions)), fo4_forms()['GlobalVariable']['GameHour']
         key += f'_{parent[0]:06X}_{parent[1]}' if parent[0] else ''
-        enabled = [watch.enabled_global(parent[0], switch, not disabled_at_start(parent[0]))] if switch else []
-        on, off = (shown_while(enabled, bool(parent[1]) != state) for state in (True, False))
         pairs = b''
-        for name, show, ctdas in (('Show', True, shown_while(globs, True) + by_hour(hour, True) + on),
-                                  ('Hide', False, shown_while(globs, False)), ('Day', False, by_hour(hour, False)),
-                                  *([('Off', False, off)] if switch else ())):
-            vmad = object_scripts([(SCRIPT, {}, {'Cards': ('objects', list(cards)), 'Show': ('bool', show)})])
+        for name, show, ctdas in (('Show', True, shown_while(globs, True) + by_hour(hour, True)),
+                                  ('Hide', False, shown_while(globs, False)), ('Day', False, by_hour(hour, False))):
+            follow = ({'EnableParent': switch}, {'Opposite': ('bool', bool(parent[1]))}) if switch and show else ({}, {})
+            vmad = object_scripts([(SCRIPT, follow[0], {'Cards': ('objects', list(cards)), 'Show': ('bool', show),
+                                                        **follow[1]})])
             effect = effects.vmad_effect(f'FNV_ImposterGate_{key}_{name}', vmad, DELIVERY['Self'], CONSTANT)
             pairs += effect_pair(effect, 0.0, 0, 0) + ctdas
         return effects.ability(f'FNV_ImposterGate_{key}', pairs)

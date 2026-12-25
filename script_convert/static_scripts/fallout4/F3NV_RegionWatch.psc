@@ -1,5 +1,5 @@
 ScriptName F3NV_RegionWatch extends Quest
-{One plugin's FO3/FNV region tests, on a start-game quest of that plugin: Globals[r] is 1 while the player stands in worldspace Worlds[r] inside one of region r's polygons, else 0; conditions and converted scripts read the globals. Region r's polygons are PolyFirst[RegionFirst[r]] to PolyFirst[RegionFirst[r + 1] - 1]; polygon p's points are p's first point to PolyFirst[p + 1] - 1, in X0..X3 and Y0..Y3 (128 points each). MinX..MaxY bound each region. SwitchGlobals[s] is 1 while reference Switches[s] is enabled, else 0. Tested every Interval seconds and on each location change. See docs/fork/fo4_regions.md#built}
+{One plugin's FO3/FNV region tests, on a start-game quest of that plugin: Globals[r] is 1 while the player stands in worldspace Worlds[r] inside one of region r's polygons, else 0; conditions and converted scripts read the globals. Region r's polygons are PolyFirst[RegionFirst[r]] to PolyFirst[RegionFirst[r + 1] - 1]; polygon p's points are p's first point to PolyFirst[p + 1] - 1, in X0..X3 and Y0..Y3 (128 points each). MinX..MaxY bound each region. Tested every Interval seconds and on each location change. See docs/fork/fo4_regions.md#built}
 
 GlobalVariable[] Property Globals Auto Const
 WorldSpace[] Property Worlds Auto Const
@@ -17,8 +17,6 @@ Float[] Property Y0 Auto Const
 Float[] Property Y1 Auto Const
 Float[] Property Y2 Auto Const
 Float[] Property Y3 Auto Const
-GlobalVariable[] Property SwitchGlobals Auto Const
-ObjectReference[] Property Switches Auto Const
 Float Property Interval = 2.0 Auto Const
 {Seconds between tests while nothing else asks for one.}
 
@@ -52,22 +50,6 @@ Function Check()
       Globals[r].SetValue(inside)
     EndIf
     r += 1
-  EndWhile
-  CheckSwitches()
-EndFunction
-
-Function CheckSwitches()
-  {Set each watched reference's global from whether it is enabled now.}
-  Int s = 0
-  While s < Switches.Length
-    Float enabled = 1.0
-    If Switches[s].IsDisabled()
-      enabled = 0.0
-    EndIf
-    If SwitchGlobals[s].GetValue() != enabled
-      SwitchGlobals[s].SetValue(enabled)
-    EndIf
-    s += 1
   EndWhile
 EndFunction
 

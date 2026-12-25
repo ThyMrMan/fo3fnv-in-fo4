@@ -158,12 +158,6 @@ left as they are.
   every 2 s: the worldspace, the bounds, then a ray-crossing test per
   polygon. It writes a global only when it changes. In an interior every
   global is 0, as FNV's regions are worldspace areas.
-- **Watched references (2026-12-25, not played):** the same quest keeps a
-  global, `TES4Enabled_<FNV FormID>` (site `FNV enabled global`), at 1 while
-  a reference is enabled (`Switches`, `SwitchGlobals`), for an ability's
-  conditions, which cannot test a placed reference. Its one user is the
-  Lucky 38's [night lights](fo4_pipeline.md#distant-lights). It starts at the
-  reference's own starting state, so it is right before the first test.
 - **Conditions:** `PlayerInRegion` on a watched region is `GetGlobalValue`
   of its global (`say_topics._form_value`). Map regions switch too
   (open question 3: one mechanism, FNV's exact edges); the location test

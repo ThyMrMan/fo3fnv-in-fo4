@@ -10980,24 +10980,27 @@ the distant skyline is object LOD's job. The exception is the lights
   38's have an enable parent, `StripSteamActivate` (the plain lights, or
   the `02` set until the El Dorado substation powers the tower), and FO4
   [ignores Enable](#enable-children) on such a reference. They are written
-  without XESP; their group's conditions read the parent's global,
-  `TES4Enabled_0013743F`, which the [region watch](fo4_regions.md#built)
-  keeps at 1 while the parent is enabled (built 2026-12-25, not played).
-  - **What failed first.** Until 2026-12-25 the conditions ran
-    `GetDisabled` on the parent itself. In game the tower stayed dark while
-    the Tops, Gomorrah and the Ultra-Luxe lit, in the same regions, on
+  without XESP; the script of their group's Show effect reads the parent
+  as the effect starts and every 5 s while it lasts (built 2026-12-25, not
+  played).
+  - **What failed first.** Until 2026-12-25 the ability's conditions ran
+    `GetDisabled` on the parent. In game the tower stayed dark while the
+    Tops, Gomorrah and the Ultra-Luxe lit, in the same regions, on
     abilities that differ only by that condition. Neither the lights with
     power nor the `02` set without it showed, though one of the two always
     should.
   - **Why, as far as it is known.** Fallout4.esm has no such condition: in
     its SPEL, MGEF and ENCH records all 48 conditions run on a named
     reference name the player, and its 26 `GetDisabled` ones are all in
-    terminals. The game turns the reference into a handle when the condition's
-    owner is set up, and a condition without a valid handle is false
-    whichever way it compares. That the handle is missing here is inferred,
-    not measured.
-  - **Nothing else does it.** Of all built plugins, only these 32 conditions
-    of the gate ran on a placed reference in a SPEL, MGEF, ENCH or ALCH.
+    terminals. The game turns the reference into a handle when the
+    condition's owner is set up, and a condition without a valid handle is
+    false whichever way it compares. That the handle is missing here is
+    inferred, not measured.
+  - **Nothing else does it.** Of all built plugins, only this gate's 32
+    conditions ran on a placed reference in a SPEL, MGEF, ENCH or ALCH.
+  - **Why not a global kept by the [region watch](fo4_regions.md#built).**
+    It works on paper too, but every plugin builds that quest, so all 26
+    would need a rebuild; only FalloutNV.esm has gate groups.
 - **Other landmarks** (Hoover Dam, Megaton, Rivet City) have no such lights
   and were dark from afar in the old games; what lighting them would take is
   in the [plan](fo4_distant_glow_plan.md).
