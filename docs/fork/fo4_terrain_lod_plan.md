@@ -423,7 +423,8 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
 
 ## <a id="later"></a>Later, on the same code
 
-None of these is built.
+None of these is built. The last four are measured and judged in
+[the distant detail plan](fo4_distant_detail_plan.md).
 
 - Emissive glow on distant landmarks at night (the Strip, Hoover Dam).
 - A tint from the grass in the level-4 diffuse, to soften the line where
