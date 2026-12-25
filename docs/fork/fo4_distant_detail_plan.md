@@ -338,16 +338,14 @@ the far side of hills will be darker than the source games drew them.
 3. Tree cards (piece 1, steps 2 to 6) and the three-bake check.
 4. Heightmaps (piece 4), any time.
 
-## <a id="decisions"></a>Decisions for the user
+## <a id="decisions"></a>Decided by the user (2026-12-25)
 
-1. **Cards in place of 3D trees?** Recommended: yes. If 3D is wanted for its own
-   sake, Joshua trees at about 95 triangles, `ultra` only, are the one case the
-   numbers allow. Three pictures on Ultra: decide after the test; they cost half
-   as much area again.
-2. **Replace New Vegas' own distant conifers with drawn cards?** Recommended:
-   yes, all presets. They hold nearly all of Deep Creek's tree triangles.
-3. **Shrubs in the distance:** recommended none on Vanilla, level 4 only on
-   High, as now on Ultra.
-4. **Terrain shadow maps:** recommended as a switch, off by default, since they
-   add up to 199 MB of loose files that only that mod reads.
-5. **Drop BC7 and the grass tint?** Recommended: yes. Look at BC7 again with #282.
+1. **Cards in place of 3D trees:** yes, two pictures cut to the outline. Three
+   pictures on Ultra wait for the frame-time test.
+2. **New Vegas' own distant conifers are replaced** by drawn cards, on every
+   preset.
+3. **Distant shrubs:** none on Vanilla, level 4 only on High, levels 4 and 8 on
+   Ultra.
+4. **Terrain shadow maps:** a switch, off by default.
+5. **BC7 and the grass tint** stay dropped, as recommended. Look at BC7 again
+   with #282.

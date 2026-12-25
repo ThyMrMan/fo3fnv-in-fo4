@@ -329,9 +329,9 @@ Each is tested by itself, and each can be the last.
 
 ## <a id="decisions"></a>Decisions for the user
 
-1. **Packs first, the upscaler only if the trial earns it?** Recommended: yes.
-2. **OK to download three PBRify models, the normal-map model and chaiNNer for the trial?**
-   Recommended: yes, on one machine.
+1. **Packs first, the upscaler only if the trial earns it.** Decided 2026-12-25: packs go in
+   the app.
+2. **Download the models and chaiNNer for the trial.** Decided 2026-12-25: yes, on one machine.
 3. **Is a model with FreePBR in its training acceptable?** Recommended: no. Ship SPAN V4 or DAT2
    V1, and ask the author about UltraSharpV2; use RPLKSRd only for comparison.
 4. **BC7 or the source's BC1?** Recommended: BC1 first. BC7 doubles those files and needs a new
