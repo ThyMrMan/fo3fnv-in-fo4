@@ -10929,11 +10929,48 @@ from inside a region that lists it: region data type 8 (Imposter), an
 how the Strip's skyline shows from Black Mountain without doubling up
 close. FO4 has no region-gated references, so `regions.imposters()` reads
 the lists from FalloutNV.esm and `Exterior` leaves those references out;
-the distant skyline is object LOD's job. Exception (built 2026-11-09, not
-played): an imposter whose mesh is all unlit blended glow (`glow_cards.py`,
-38 references: 8 Strip glow cards in WastelandNV, their Dim copies, 22
-casino overlays) is kept and flagged Is Full LOD, so the Strip's night glow
-shows from afar ([route step 3](fo4_look.md#fo4-route-plan)).
+the distant skyline is object LOD's job. The exception is the lights
+([distant lights](#distant-lights)).
+
+<a id="distant-lights"></a>**Distant lights at night (built 2026-11-09, widened 2026-12-24 for #280, not played).**
+- **How FNV lights its landmarks from afar.** Not through LOD: none of
+  FNV's 692 or FO3's 555 `_lod.nif`, nor their 4,816 shipped LOD blocks,
+  has a glow map. FNV places separate light meshes on the distant casinos
+  (`Lucky38LightsWL`, `TopsHotelLightsWL`, `UltraLuxeWindowGlowsWL`,
+  `GomorrahLightsWL`, `NVFreesideSignLargeLightsImposter`, the
+  `NVStripLightsPollition` cards), shows them as region imposters, and
+  `Lucky38LightScript` lights them from 20:00 to 06:00. FO3 has no region
+  imposters.
+- **How Fallout 4 does it.** The same way: Is Full LOD references with
+  effect-shader meshes (`DLC04LODlightFX_*` over Nuka-World,
+  `DiamondCityCloudGlow01`). Of its 802 `.bto`, none holds a glow shape.
+- **The rule** (`spike/glow_cards.py`): keep a region imposter whose base's
+  script reads the hour (`GetCurrentTime`) and whose mesh gives light (a
+  shape unlit, or lit with a glow map) with no solid shape (lit, without an
+  alpha property or alpha controller). 70 of FNV's 290 qualify: the 38 kept
+  since 2026-11-09, plus every Lucky 38 light (16), `TopsHotelLightsWL` and
+  its closer copy (5), the Ultra-Luxe's window glows (7), and the Freeside
+  sign's lights (4). The old rule wanted every shape unlit and blended, which
+  one glow-mapped or unblended shape failed.
+- **Cost,** in the busiest region (`StripImposter`, at night): 12 references
+  for 9, 32 shapes for 14, 29,417 triangles for 10,818, 1.54 MB of FNV's
+  textures for 0.35. By day the group is disabled.
+- **Kept out:** 213 skyline copies (no light); the explosion `SecAnimFX2`;
+  and six of the Strip's own near signs and lights, listed by the region
+  `TheStripLights` but not a distant view: three have solid tubes that
+  stay by day (`TheTopsSignLights`, `Vault21SignLights`,
+  `Lucky38SignGlow`), three are lit all day (`TopsCasinoLights`,
+  `GomorrahLightsAlwaysOn`, `UltraLuxeGlows`).
+- **Showing them:** persistent, Is Full LOD (REFR 0x10000), starting
+  disabled, switched by the [gate](fo4_look.md#route-horizon). The Lucky
+  38's have an enable parent, `StripSteamActivate` (the plain lights, or
+  the `02` set until the El Dorado substation powers the tower), and FO4
+  [ignores Enable](#enable-children) on such a reference. They are written
+  without XESP; their group's conditions read the parent with `GetDisabled`
+  run on it, as 26 conditions of Fallout4.esm's terminals do.
+- **Other landmarks** (Hoover Dam, Megaton, Rivet City) have no such lights
+  and were dark from afar in the old games; what lighting them would take is
+  in the [plan](fo4_distant_glow_plan.md).
 
 <a id="object-lod"></a>**Object LOD from FNV's LOD meshes (built 2026-10-31, played on the 2026-10-31 8:28 PM build; its play-test fixes not played).**
 FO4's layout, read from vanilla (`Fallout4 - Meshes.ba2`: 497 `.bto`,
