@@ -267,7 +267,10 @@ The **Texture packs** screen (`texture_packs_view.py`) lists packs the user
 downloaded and unpacked: a folder and a tick per game, lower rows winning.
 Nothing is listed by default, and the app neither ships nor fetches a pack. The
 choice is saved in `texture_packs` (`[{folder, games}]`), one list for both
-games.
+games. Like the [terrain shadow switch](fo4_terrain_lod_plan.md#shadow-maps) it
+stays out of `settings.defaults()` and `check()`, which every built plugin has
+recorded as code its build ran: with the key in them the planner asked for all 26
+builds on the test machine. `settings.pack_entries` reads and checks the list.
 
 - **The stage** (`packs`, in the Convert screen's stage list) runs
   [the overlay command](fo4_plugin_layout.md#asset-overlays) after the build,

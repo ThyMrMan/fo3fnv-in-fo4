@@ -148,6 +148,7 @@ run player.setangle x 25
 run player.setangle z 45
 wait 4
 shot fo3_water_oasis_b
+fps fo3_oasis 12
 
 run cow FNV_DCworld09 12 -10
 ready 120

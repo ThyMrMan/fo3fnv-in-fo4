@@ -87,6 +87,7 @@ run player.setangle x 25
 run player.setangle z 45
 wait 4
 shot nv_water_goodsprings_source_b
+fps nv_goodsprings_source 12
 
 run cow FNV_WastelandNV 19 13
 ready 120

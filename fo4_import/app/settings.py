@@ -46,7 +46,6 @@ def defaults() -> dict:
         'per_source': {source: {'output': {'kind': 'folder', 'path': ''},
                                 'replacements': {'where': 'work', 'path': ''},
                                 'scripts': '', 'profile': '', 'addons': [], 'target': ''} for source in SOURCES},
-        'texture_packs': [],
     }
 
 
@@ -81,6 +80,7 @@ def load(path: 'Path | None' = None) -> dict:
 def save(settings: dict, path: 'Path | None' = None) -> Path:
     """Write `settings` to `path` (default settings_path()); the path written."""
     check(settings)
+    pack_entries(settings)
     path = Path(path) if path else settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(settings, indent=2) + '\n', encoding='utf-8')
@@ -103,9 +103,6 @@ def check(settings: dict) -> None:
         if block['replacements']['where'] not in REPLACEMENT_PLACES:
             raise ValueError(f"{source}: replacements in {block['replacements']['where']!r}, not one of "
                              f'{REPLACEMENT_PLACES}')
-    for pack in settings['texture_packs']:
-        if not pack['folder'] or not set(pack['games']) <= set(SOURCES):
-            raise ValueError(f'texture pack {pack!r} needs a folder and games among {tuple(SOURCES)}')
     mod_sources(settings)
 
 
@@ -173,11 +170,22 @@ def replacement_file(settings: dict, source: str) -> Path:
     return work_dir(settings) / 'replacements' / f'{source}.json'
 
 
+def pack_entries(settings: dict) -> list:
+    """The texture packs listed, `{'folder', 'games'}` each; ValueError on a bad one. Kept out of defaults() and check().
+    See: docs/fork/fo4_gui.md#texture-packs
+    """
+    entries = settings.get('texture_packs', [])
+    for pack in entries:
+        if not pack['folder'] or not set(pack['games']) <= set(SOURCES):
+            raise ValueError(f'texture pack {pack!r} needs a folder and games among {tuple(SOURCES)}')
+    return entries
+
+
 def texture_packs(settings: dict, source: str) -> list:
     """The texture packs chosen for `source`, a later one winning.
     See: docs/fork/fo4_gui.md#texture-packs
     """
-    return [Path(pack['folder']) for pack in settings['texture_packs'] if source in pack['games']]
+    return [Path(pack['folder']) for pack in pack_entries(settings) if source in pack['games']]
 
 
 def mod_sources(settings: dict) -> list:

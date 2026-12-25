@@ -1,4 +1,4 @@
-# Issue #280: the Strip's lights from afar, on at 21:00 and off at noon: the Lucky 38, the Tops and the
+# Issue #280: the Strip's lights from afar, on at 21:00 and 23:00, off at noon: the Lucky 38, the Tops and the
 # Freeside sign. Then issue #257: the frame rate with the distant trees of Jacobstown in view.
 # Run with --size 1920x1080 before and after a build and judge by eye.
 case look_fnv_strip_night
@@ -28,6 +28,15 @@ run player.setangle x 8
 run player.setangle z 355
 wait 4
 shot nv_strip_blackmountain_night_a
+run set gamehour to 23
+wait 6
+run player.setpos x -2500
+run player.setpos y 14500
+run player.setpos z 12800
+run player.setangle x 8
+run player.setangle z 355
+wait 4
+shot nv_strip_blackmountain_late_a
 run set gamehour to 12
 wait 6
 run player.setpos x -2500
@@ -51,6 +60,15 @@ run player.setangle x 0
 run player.setangle z 210
 wait 4
 shot nv_strip_freeside_night_a
+run set gamehour to 23
+wait 6
+run player.setpos x 500
+run player.setpos y -500
+run player.setpos z 3080
+run player.setangle x 0
+run player.setangle z 210
+wait 4
+shot nv_strip_freeside_late_a
 run set gamehour to 12
 wait 6
 run player.setpos x 500
@@ -74,6 +92,15 @@ run player.setangle x 0
 run player.setangle z 190
 wait 4
 shot nv_strip_northgate_night_a
+run set gamehour to 23
+wait 6
+run player.setpos x 1044
+run player.setpos y 3682
+run player.setpos z 2600
+run player.setangle x 0
+run player.setangle z 190
+wait 4
+shot nv_strip_northgate_late_a
 run set gamehour to 12
 wait 6
 run player.setpos x 1044
@@ -97,6 +124,15 @@ run player.setangle x 2
 run player.setangle z 48
 wait 4
 shot nv_strip_goodsprings_night_a
+run set gamehour to 23
+wait 6
+run player.setpos x -62219
+run player.setpos y 12673
+run player.setpos z 11800
+run player.setangle x 2
+run player.setangle z 48
+wait 4
+shot nv_strip_goodsprings_late_a
 run set gamehour to 12
 wait 6
 run player.setpos x -62219

@@ -88,7 +88,7 @@ class TexturePacksView(QWidget):
     def show_settings(self, settings: dict) -> None:
         """List `settings`' packs and each game's state."""
         self.settings, self.packs.source = settings, settings['source']
-        self.packs.set_entries(settings['texture_packs'])
+        self.packs.set_entries(S.pack_entries(settings))
         self._states()
 
     def _changed(self) -> None:
