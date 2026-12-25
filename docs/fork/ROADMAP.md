@@ -351,6 +351,7 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_look.md](fo4_look.md) | Grass, lighting and color |
 | [fo4_terrain_lod_plan.md](fo4_terrain_lod_plan.md) | Distant land built from the land itself |
 | [fo4_distant_detail_plan.md](fo4_distant_detail_plan.md) | Better distant trees, a sharper object atlas, grass tint and terrain shadow maps |
+| [fo4_shader_mods.md](fo4_shader_mods.md) | Working with Community Shaders and ray tracing mods: the check of our files, and what to build |
 | [fo4_texture_upscale_plan.md](fo4_texture_upscale_plan.md) | Texture packs in the app (built), and why there is no upscaler |
 | [fo4_casino_plan.md](fo4_casino_plan.md) | The casino games and Caravan |
 | [fo4_level_up_plan.md](fo4_level_up_plan.md) | Our own level-up menu |
