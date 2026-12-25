@@ -568,6 +568,17 @@ def run(bridge: Bridge, rest: str) -> None:
     print('    %s -> %r' % (rest, reply.strip()), flush=True)
 
 
+def console(game, rest: str) -> None:
+    """The run step: a save has to reach the disk, or the next load reads an older one; else run().
+    See: docs/fork/fo4_story_tests.md#checkpoints
+    """
+    verb, _, name = rest.partition(' ')
+    if verb.lower() != 'save' or not game.saves:
+        run(game.bridge, rest)
+    elif not game.saves.write(game.bridge, name.strip()):
+        raise CaseFailed('the game did not write save %s' % name.strip())
+
+
 def detection(bridge: Bridge, rest: str) -> None:
     """`detection off|on`: sends the console's toggle `tdetect` until its reply names the wanted state (none while a
     load holds the main thread). The runner turns it back on after the case (`detection_back`).
@@ -753,7 +764,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
     bridge, front = game.bridge, game.front
     rest = rest if verb in WRAPPERS else game.refs.fill(rest)
     step_boxes = Boxes(bridge, front, after=STEP_BOX_SECONDS)
-    steps = {'run': lambda: run(bridge, rest), 'detection': lambda: detection(bridge, rest),
+    steps = {'run': lambda: console(game, rest), 'detection': lambda: detection(bridge, rest),
              'wait': lambda: time.sleep(float(rest)), 'settle': lambda: settle(game, rest),
              'until': lambda: paced_until(game, rest), 'alone': lambda: alone(game, rest),
              'expect': lambda: expect(bridge, rest), 'staggers': lambda: staggers(bridge, rest),
