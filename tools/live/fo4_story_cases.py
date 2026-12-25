@@ -569,13 +569,15 @@ def run(bridge: Bridge, rest: str) -> None:
 
 
 def console(game, rest: str) -> None:
-    """The run step: a save has to reach the disk, or the next load reads an older one; else run().
+    """The run step: a save waits out an open message box, which blocks it, and has to reach the disk, or the next
+    load reads an older one; else run().
     See: docs/fork/fo4_story_tests.md#checkpoints
     """
     verb, _, name = rest.partition(' ')
     if verb.lower() != 'save' or not game.saves:
-        run(game.bridge, rest)
-    elif not game.saves.write(game.bridge, name.strip()):
+        return run(game.bridge, rest)
+    settle(game, '0')
+    if not game.saves.write(game.bridge, name.strip()):
         raise CaseFailed('the game did not write save %s' % name.strip())
 
 
