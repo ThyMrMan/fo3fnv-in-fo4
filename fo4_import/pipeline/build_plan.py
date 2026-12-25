@@ -74,27 +74,24 @@ TEXT_FLAGS = frozenset({'--name'})
 PLUGIN_FILES = ('.esm', '.esp', '.esl')
 #: What a build holds when no build says, the most its workers are counted for, what a faces stage holds.
 UNKNOWN_BUILD, WORKERS_LEAST, FACES_BYTES = 9 << 30, 2 << 30, 4 << 30
+#: Master walks (about 50 MB each) kept during a plan: more than a plugin's masters.
+WALKS = 12
 
 
 def record(plugin: Path) -> 'dict | None':
     """`plugin`'s inputs record; None without one, or when its stamp is not a finished build."""
     path, stamp_file = inputs_path(plugin), stamp_path(plugin)
-    if not path.is_file() or not stamp_file.is_file() or not plugin.is_file():
+    if not path.is_file() or not stamp_file.is_file() or not plugin.is_file() or json.loads(
+            stamp_file.read_text(encoding='utf-8')).get('status') != 'finished':
         return None
-    return _record(path, stamp_file, path.stat().st_mtime_ns, stamp_file.stat().st_mtime_ns)
+    return _inputs(path, path.stat().st_mtime_ns)
 
 
-@functools.lru_cache(maxsize=256)
-def _record(path: Path, stamp_file: Path, mtime: int, _stamped: int) -> 'dict | None':
-    """record() of `path`, its stamp's status read once per file mtime."""
-    if json.loads(stamp_file.read_text(encoding='utf-8')).get('status') != 'finished':
-        return None
-    return _inputs(path, mtime)
-
-
-@functools.lru_cache(maxsize=256)
+@functools.lru_cache(maxsize=1)
 def _inputs(path: Path, _mtime: int) -> dict:
-    """The inputs record at `path` (here()), read once per file mtime."""
+    """The inputs record at `path` (here()), the last one read kept.
+    See: docs/fork/fo4_plugin_layout.md#lean-plan
+    """
     return here(json.loads(path.read_text(encoding='utf-8')))
 
 
@@ -180,12 +177,13 @@ def _environment(rec: dict) -> 'str | None':
     return None
 
 
-@functools.cache
+@functools.lru_cache(maxsize=WALKS)
 def built_walk(path: str, masters: tuple, sigs: frozenset) -> dict:
-    """{FormID: (signature, body SHA-1 for `sigs`)} of `path` read for `masters`.
+    """{FormID: (signature, body SHA-1 for `sigs`)} of `path` read for `masters`, one object per signature.
     See: docs/fork/fo4_plugin_layout.md#plan-memos
     """
-    return {rec.form_id: (rec.sig.decode('latin-1'), hashlib.sha1(rec.body).hexdigest() if rec.sig in sigs else None)
+    bare = functools.cache(lambda sig: (sig.decode('latin-1'), None))
+    return {rec.form_id: (bare(rec.sig)[0], hashlib.sha1(rec.body).hexdigest()) if rec.sig in sigs else bare(rec.sig)
             for rec, _ in walk(read_built(path, list(masters)), bodies=sigs)}
 
 
@@ -204,7 +202,7 @@ def _sigs(wanted: dict) -> frozenset:
     return frozenset(s.encode('latin-1') for s in wanted.values())
 
 
-@functools.cache
+@functools.lru_cache(maxsize=1)
 def held(paths: tuple, masters: tuple, sigs: frozenset) -> frozenset:
     """Every FormID in plugins `paths` read for `masters` (built_walk)."""
     return frozenset(fid for path in paths for fid in built_walk(path, masters, sigs))
@@ -269,17 +267,23 @@ def _scripts(log: dict) -> 'str | None':
 
 
 def check(plugin: Path) -> tuple:
-    """verdict() of `plugin` with the disk read afresh (fresh_reads)."""
+    """verdict() of `plugin` with the disk read afresh, nothing of it kept (fresh_reads)."""
     fresh_reads()
-    return verdict(plugin)
+    try:
+        return verdict(plugin)
+    finally:
+        fresh_reads()
 
 
 def fresh_reads() -> None:
-    """Forget what was read so far (each file is read once until the next call).
+    """Forget what was read so far (each file is read once until the next call): before a plan, to see the disk as it
+    is, and after it, since the planner waits beside the builds it starts.
     See: docs/fork/fo4_plugin_layout.md#plan-memos
+    See: docs/fork/fo4_plugin_layout.md#lean-plan
     """
-    for memo in (file_stat, built_walk, held, read_ledger, master_files.fingerprint, say_topics.said_now):
+    for memo in (file_stat, built_walk, held, read_ledger, say_topics.said_now, _inputs):
         memo.cache_clear()
+    master_files.forget()
 
 
 def built_release(plugin: Path) -> str:
@@ -321,14 +325,26 @@ def stale_parts(rec: dict) -> 'frozenset | None':
 
 def masters_of(plugin: Path) -> list:
     """The built master plugins `plugin`'s last build read (none without a record)."""
+    return list(_masters_read(plugin) or ())
+
+
+def _masters_read(plugin: Path) -> 'tuple | None':
+    """masters_of(); None without a record."""
+    files = inputs_path(plugin), stamp_path(plugin)
+    return _masters_kept(plugin, *(f.stat().st_mtime_ns for f in files)) if all(f.is_file() for f in files) else None
+
+
+@functools.lru_cache(maxsize=256)
+def _masters_kept(plugin: Path, _mtime: int, _stamped: int) -> 'tuple | None':
+    """_masters_read(), its record read once per file mtimes."""
     rec = record(plugin)
-    return [Path(p) for p in rec['masters']['paths'].get('plugin', [])] if rec else []
+    return None if rec is None else tuple(map(Path, rec['masters']['paths'].get('plugin', [])))
 
 
 def reads(plugin: Path, plugins: list) -> list:
     """The masters of `plugin` its next build reads: its last build's (masters_of), or without a record those of
     `plugins` its header names."""
-    if record(plugin) is not None or not plugin.is_file() or not plugin.stat().st_size:
+    if _masters_read(plugin) is not None or not plugin.is_file() or not plugin.stat().st_size:
         return masters_of(plugin)
     names = {m.lower() for m in file_masters(plugin)}
     return [p for p in map(Path, plugins) if p.name.lower() in names]
@@ -353,14 +369,22 @@ def plan(plugins: list) -> list:
     rebase()
     fresh_reads()
     out, building = [], set()
-    for plugin in ordered(plugins):
-        waiting = [m for m in reads(plugin, plugins) if m.resolve() in building]
-        found = (AFTER, f'{waiting[0].name} builds first; then checked again, its overrides of it included'
-                 ) if waiting else verdict(plugin)
-        if found[0] != CURRENT:
-            building.add(plugin.resolve())
-        out.append((plugin, *found))
+    try:
+        for plugin in ordered(plugins):
+            waiting = [m for m in reads(plugin, plugins) if m.resolve() in building]
+            found = (AFTER, f'{waiting[0].name} builds first; then checked again, its overrides of it included'
+                     ) if waiting else verdict(plugin)
+            if found[0] != CURRENT:
+                building.add(plugin.resolve())
+            out.append((plugin, *found))
+    finally:
+        fresh_reads()
     return out
+
+
+def lines(rows: list) -> list:
+    """plan()'s `rows` as printed."""
+    return [f'{plugin.name}: {found}{f" ({reason})" if reason else ""}' for plugin, found, reason in rows]
 
 
 def _exists(path: str) -> bool:
@@ -854,8 +878,7 @@ def main():
     if args.run:
         create_pool_job()
         sys.exit(run(plugins, {'--export': args.export_root, '--scripts': args.scripts_root}, args.side_by_side))
-    for plugin, verdict, reason in plan(plugins):
-        print(f'{plugin.name}: {verdict}{f" ({reason})" if reason else ""}')
+    print('\n'.join(lines(plan(plugins))))
 
 
 if __name__ == '__main__':

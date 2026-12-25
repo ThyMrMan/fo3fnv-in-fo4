@@ -96,6 +96,12 @@ def _indexed(folder: str, _print: str) -> MasterFolder:
     return MasterFolder(folder)
 
 
+def forget() -> None:
+    """Let every folder read so far go."""
+    for memo in (fingerprint, _indexed, _marks):
+        memo.cache_clear()
+
+
 def last_first(folders: list) -> list:
     """The MasterFolder of each of data `folders`, the last loaded first."""
     return [_indexed(str(d), fingerprint(str(d))) for d in reversed(folders)]

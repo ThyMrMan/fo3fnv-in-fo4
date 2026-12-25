@@ -1824,6 +1824,22 @@ decides.
   Measured on the 33 plugins: 23 s → 5 s (stopping at code), 55 s → 18 s
   (through the master checks; 7 master walks of about 1.4 s remain, one per
   numbering and signature set).
+- <a id="lean-plan"></a>**A plan keeps nothing once it has answered
+  (2026-12-24, #263).** Those memos were cleared only at the *start* of a
+  plan, and the parsed records never, so a process that had planned 26
+  plugins sat on them while the builds ran beside it: the chain held 5.1 GB
+  and `build_plan --run` 2.9 GB. A round started another build only with that
+  much room, so none ever ran side by side on a 32 GB PC. One plugin's record
+  (25 to 43 MB of JSON) is about 90 MB in memory and is read in 0.1 s; one
+  walk of a master is about 60 MB. Now:
+  - `plan()` and `check()` clear every memo when they end, failed or not;
+  - only the last record is kept (`_inputs`); which masters a plugin reads
+    (`_masters_kept`), all that `ordered()` compares, is kept by itself;
+  - at most 12 walks are kept during a plan, with one object per signature.
+
+  Five New Vegas plugins, old and new side by side: the same verdicts in the
+  same 26 s, 1,408 MB left before and 311 MB now. The chain also plans once
+  where it planned twice (its `plan` step, then the `others` estimate).
 - <a id="between-builds"></a>**Time between builds (2026-11-14).** The
   2026-11-14 chain's `--run` took 14,994 s for 31 plugins, of which 8,689 s
   fell inside the builds' `built in` lines: about 200 s a plugin outside

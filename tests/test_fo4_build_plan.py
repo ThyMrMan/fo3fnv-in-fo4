@@ -507,6 +507,26 @@ def test_a_game_named_alone_brings_the_built_dlc_beside_it_that_read_it(recordin
                                        'read')
 
 
+def test_a_plan_keeps_nothing_of_what_it_read(tmp_path, monkeypatch):
+    """After plan() and check(), even one that fails, no record, walk, ledger or stat stays: the planner waits beside
+    the builds."""
+    memos = BP._inputs, BP.built_walk, BP.held, BP.read_ledger, BP.file_stat
+
+    def judged(plugin):
+        """Read something, then answer or fail."""
+        BP.file_stat(str(plugin))
+        if plugin.name == 'Bad.esm':
+            raise ValueError('unreadable')
+        return BP.CURRENT, ''
+    monkeypatch.setattr(BP, 'verdict', judged)
+    assert BP.lines(BP.plan([tmp_path / 'A.esm'])) == ['A.esm: current']
+    assert not any(memo.cache_info().currsize for memo in memos)
+    for ask in (lambda p: BP.plan([p]), BP.check):
+        with pytest.raises(ValueError):
+            ask(tmp_path / 'Bad.esm')
+        assert not any(memo.cache_info().currsize for memo in memos)
+
+
 def test_other_plugins_script_lists_stay_out_of_the_record(monkeypatch, tmp_path):
     """Script conversion leaves the shared scripts folder and every plugin's owned list beside it out of the record,
     so a DLC's script build never makes its game look changed."""
