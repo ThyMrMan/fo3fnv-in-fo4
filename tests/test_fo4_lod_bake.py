@@ -18,6 +18,7 @@ from fo4_import.base.writer import FLAG_ESL, FO4PluginWriter, pack_fo4_record
 from fo4_import.nif import file as F
 from fo4_import.pipeline import lod_atlas, lod_bake as LB
 from fo4_import.pipeline import object_lod
+from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.spike.build_finish import drop_legacy_lod
 from record_convert.base.writer import pack_string_subrecord
 
@@ -132,6 +133,54 @@ def test_bake_layers_land_and_ltex_packs_ba2_and_prunes_stale_worlds(tmp_path):
     dds_path.write_bytes(tex_a.read('textures\\terrain\\fnv_modworld\\fnv_modworld.4.0.0.dds'))
     img = np.asarray(Image.open(dds_path).convert('RGB'))
     assert img[-16, 16, 0] > 180 and img[-16, 16, 2] < 80
+
+
+def _slope_vhgt(height: float) -> str:
+    """VHGT hex string at world `height` in the south, rising 8 units a row northward."""
+    return struct.pack('<f', height / 8.0).hex() + ('01' + '00' * 32) * 33 + '000000'
+
+
+def test_terrain_shadow_maps_stay_loose_and_follow_the_land_and_the_switch(tmp_path):
+    """With the switch the bake writes one loose map a world, in no archive, in place of the world's old one and
+    without a removed world's; a changed height renames it; without the switch every map goes."""
+    plugins, exports = _write_two_plugin_world(tmp_path)
+    land = exports['patch.esp'] / 'LAND.txt'
+    first = land.read_text(encoding='utf-8').replace(_vhgt(400.0), _slope_vhgt(400.0))
+    land.write_text(first, encoding='utf-8')
+    out = tmp_path / LB.LOD_MOD
+    maps = out / 'Textures' / LB.SHADOW_MAPS
+    maps.mkdir(parents=True)
+    for name in ('fnv_modworld.Terrain.HeightMap.0.0.0.0.1.2.dds', 'FNV_Gone.Terrain.HeightMap.0.0.0.0.1.2.dds'):
+        (maps / name).write_bytes(b'old')
+    found = lambda: sorted(path.name for path in maps.glob('*'))
+    counts = LB.bake(plugins, out, exports, bake_objects=False, terrain_shadows=True)
+    assert counts['terrain shadow maps'] == 1
+    assert found() == ['FNV_ModWorld.Terrain.HeightMap.0.0.0.0.51.82.dds']
+    for archive in out.glob('*.ba2'):
+        assert not any('heightmap' in name.lower() for name in Archive(archive).entries)
+    assert json.loads(stamp_path(out / LB.LOD_PLUGIN).read_text(encoding='utf-8'))['terrain shadows'] is True
+    land.write_text(first.replace(_slope_vhgt(400.0), _slope_vhgt(800.0)), encoding='utf-8')
+    LB.bake(plugins, out, exports, bake_objects=False, terrain_shadows=True)
+    assert found() == ['FNV_ModWorld.Terrain.HeightMap.0.0.0.0.101.132.dds']
+    counts = LB.bake(plugins, out, exports, bake_objects=False)
+    assert counts['terrain shadow maps removed'] == 1 and not maps.exists()
+    assert json.loads(stamp_path(out / LB.LOD_PLUGIN).read_text(encoding='utf-8'))['terrain shadows'] is False
+
+
+def test_a_child_world_on_its_parents_land_gets_no_shadow_map(tmp_path):
+    """PNAM bit 0 (Use Land Data): no map of its own, and an old one goes."""
+    _write_two_plugin_world(tmp_path)
+    export = tmp_path / 'export' / 'Base.esm'
+    wrld = export / 'WRLD.txt'
+    land = {'c': {'VHGT': _slope_vhgt(400.0)}}
+    info = {'export': export, 'fnv': 'ModWorld', 'fo4': 'FNV_ModWorld'}
+    assert LB._write_shadow_map(info, {(0, 0): {'FormID': 'c'}}, land, tmp_path / 'own')
+    child = tmp_path / 'child' / 'Base.esm'
+    child.mkdir(parents=True)
+    (child / 'WRLD.txt').write_text(wrld.read_text(encoding='utf-8').replace(
+        'EditorID=ModWorld\n', 'EditorID=ModWorld\nPNAM.Flags=5\n'), encoding='utf-8')
+    assert not LB._write_shadow_map({**info, 'export': child}, {(0, 0): {'FormID': 'c'}}, land, tmp_path / 'own')
+    assert not list((tmp_path / 'own').rglob('*.dds'))
 
 
 def test_drop_legacy_lod_removes_old_per_plugin_terrain_and_lodsettings(tmp_path):

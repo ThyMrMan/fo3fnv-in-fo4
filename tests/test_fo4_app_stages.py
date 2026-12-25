@@ -316,7 +316,9 @@ def test_lod_stage_runs_lod_bake_into_per_game_mod_folder(tmp_path):
     assert str(ST.plugin_path(s, 'falloutnv')) in cmd
     s['lod_objects'] = False
     cmd_no_obj = ST.command(s, 'falloutnv', 'lod', ST.Scope(), tmp_path / 'x.json')()
-    assert '--no-objects' in cmd_no_obj
+    assert '--no-objects' in cmd_no_obj and '--terrain-shadows' not in cmd_no_obj
+    s['lod_terrain_shadows'] = True
+    assert '--terrain-shadows' in ST.command(s, 'falloutnv', 'lod', ST.Scope(), tmp_path / 'x.json')()
     lod_esp = ST.lod_dir(s, 'falloutnv') / ST.LOD_PLUGIN
     lod_esp.parent.mkdir(parents=True)
     lod_esp.write_bytes(b'x')
@@ -324,3 +326,5 @@ def test_lod_stage_runs_lod_bake_into_per_game_mod_folder(tmp_path):
     ST.stamp_path(lod_esp).write_text('{"status": "finished", "quality": "ultra"}', encoding='utf-8')
     assert '(ultra)' in ST.found(s, 'falloutnv', 'lod').text
     assert 'F3NV FNV - LOD' in ST.lod_status(s, 'falloutnv') and '(ultra)' in ST.lod_status(s, 'falloutnv')
+    ST.stamp_path(lod_esp).write_text('{"quality": "ultra", "terrain shadows": true}', encoding='utf-8')
+    assert '(ultra, terrain shadow maps)' in ST.lod_status(s, 'falloutnv')

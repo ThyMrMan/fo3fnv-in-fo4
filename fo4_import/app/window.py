@@ -91,9 +91,9 @@ class MainWindow(QMainWindow):
         self.setup.choose_source(source)
         self.convert.refresh(self.setup.collect())
 
-    def _lod_changed(self, quality: str, objects: bool) -> None:
+    def _lod_changed(self, quality: str, objects: bool, shadows: bool) -> None:
         """Sync the Convert screen's LOD choices into Setup."""
-        self.setup.set_lod(quality, objects)
+        self.setup.set_lod(quality, objects, shadows)
 
     def _finished(self, results: list, warnings: list, made_zip: str, folder: str) -> None:
         """Show the run's outcome, and output `folder`, on the Finished screen."""

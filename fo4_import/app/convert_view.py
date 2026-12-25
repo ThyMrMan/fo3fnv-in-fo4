@@ -23,7 +23,7 @@ from fo4_import.app import stages
 from fo4_import.app.mo2_setup import environment
 from fo4_import.app.queue_box import Queued, QueueBox, named, queued_like, settings_for
 from fo4_import.app.runner import Runner, activity
-from fo4_import.app.setup_view import LOD_QUALITY_LABELS
+from fo4_import.app.setup_view import LOD_QUALITY_LABELS, LOD_SHADOWS_LABEL, LOD_SHADOWS_TIP
 from fo4_import.app.target_box import TargetBox
 from fo4_import.pipeline import eta
 
@@ -58,11 +58,11 @@ class StageThread(QThread):
 
 class ConvertView(QWidget):
     """Game, target, distant LOD options, next step, run controls, queue and log. `get_settings()` gives
-    (settings, saved settings file); `game_changed` names the game picked; `lod_changed` gives (quality, objects);
-    `finished` gives (results, warnings, zips, output folder)."""
+    (settings, saved settings file); `game_changed` names the game picked; `lod_changed` gives (quality, objects,
+    terrain shadow maps); `finished` gives (results, warnings, zips, output folder)."""
     finished = Signal(list, list, str, str)
     game_changed = Signal(str)
-    lod_changed = Signal(str, bool)
+    lod_changed = Signal(str, bool, bool)
 
     def __init__(self, get_settings, parent=None):
         """The screen; `get_settings` saves and returns the current settings when a run starts."""
@@ -145,6 +145,8 @@ class ConvertView(QWidget):
         self.lod_quality.setCurrentIndex(list(LOD_QUALITY_LABELS).index(S.DEFAULT_LOD_QUALITY))
         self.lod_objects = QCheckBox('Include object and tree LOD')
         self.lod_objects.setChecked(True)
+        self.lod_shadows = QCheckBox(LOD_SHADOWS_LABEL)
+        self.lod_shadows.setToolTip(LOD_SHADOWS_TIP)
         self.bake_lod = QPushButton('Bake LOD')
         self.bake_lod.setToolTip('Bake or re-bake F3NV - LOD for the already-built load order at the chosen quality '
                                  'without rebuilding plugins.')
@@ -153,19 +155,22 @@ class ConvertView(QWidget):
         self.lod_note.setWordWrap(True)
         self.lod_quality.currentIndexChanged.connect(self._emit_lod)
         self.lod_objects.toggled.connect(self._emit_lod)
+        self.lod_shadows.toggled.connect(self._emit_lod)
         self.bake_lod.clicked.connect(self._bake_lod)
         row.addWidget(QLabel('Quality'))
         row.addWidget(self.lod_quality, 1)
         row.addWidget(self.lod_objects)
         row.addWidget(self.bake_lod)
         outer.addLayout(row)
+        outer.addWidget(self.lod_shadows)
         outer.addWidget(self.lod_note)
         group.setLayout(outer)
         return group
 
     def _emit_lod(self) -> None:
-        """Notify the window when the user changes LOD quality or the object-LOD toggle."""
-        self.lod_changed.emit(self.lod_quality.currentData(), self.lod_objects.isChecked())
+        """Notify the window when the user changes a LOD option."""
+        self.lod_changed.emit(self.lod_quality.currentData(), self.lod_objects.isChecked(),
+                              self.lod_shadows.isChecked())
 
     def _stage_box(self) -> QGroupBox:
         """The stages, each ticked by default, with what an earlier run left beside it."""
@@ -229,11 +234,13 @@ class ConvertView(QWidget):
         """Show the saved LOD options, status and Bake LOD availability without re-emitting lod_changed."""
         quality = settings.get('lod_quality', S.DEFAULT_LOD_QUALITY)
         objects = settings.get('lod_objects', True)
-        for widget in (self.lod_quality, self.lod_objects):
+        widgets = (self.lod_quality, self.lod_objects, self.lod_shadows)
+        for widget in widgets:
             widget.blockSignals(True)
         self.lod_quality.setCurrentIndex(list(LOD_QUALITY_LABELS).index(quality))
         self.lod_objects.setChecked(objects)
-        for widget in (self.lod_quality, self.lod_objects):
+        self.lod_shadows.setChecked(S.lod_shadows(settings))
+        for widget in widgets:
             widget.blockSignals(False)
         self.lod_note.setText(stages.lod_status(settings, source))
         can_bake = not stages.unavailable(settings, source, 'lod') and bool(stages.built_plugins(settings, source))

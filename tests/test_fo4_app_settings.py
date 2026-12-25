@@ -53,6 +53,14 @@ def test_replacements_saved_beside_the_app_read_as_the_work_folder(tmp_path):
     assert settings.load(path)['per_source']['falloutnv']['replacements']['where'] == 'work'
 
 
+def test_terrain_shadow_maps_are_off_until_chosen_and_the_choice_is_kept(tmp_path):
+    """Off in fresh and older settings; on after a save and load with it chosen."""
+    s = settings.defaults()
+    assert settings.lod_shadows(s) is False
+    s['lod_terrain_shadows'] = True
+    assert settings.lod_shadows(settings.load(settings.save(s, tmp_path / settings.FILE_NAME))) is True
+
+
 def test_bad_choices_refused():
     """Unknown output kinds, replacement places, mod source kinds and LOD options are refused."""
     s = settings.defaults()

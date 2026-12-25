@@ -11,6 +11,7 @@ subset of a finer one's. Skirts hang as terrain_lod's; normal and diffuse maps c
 See: docs/fork/fo4_terrain_lod_plan.md#p2
 """
 
+import struct
 from collections import deque
 from dataclasses import dataclass
 
@@ -52,6 +53,10 @@ STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 TILE_LEVELS = (4, 8, 16, 32)
 #: Water heights past this magnitude are engine "use default" sentinels (FLT_MAX or INT32_MIN).
 WATER_SENTINEL = 1e9
+#: World units per step of a terrain shadow map's texel, and the texel of height 0.
+MAP_STEP, MAP_ZERO = 8, 32767
+#: Longest side of a texture the game's renderer (Direct3D 11) takes.
+MAX_TEXTURE_SIDE = 16384
 #: Default quality preset name for standalone LOD bakes.
 DEFAULT_PRESET = 'high'
 
@@ -118,6 +123,41 @@ def cell_heights(cells: dict, land: dict) -> dict:
         if heights is not None:
             out[grid] = heights.T
     return out
+
+
+def _map_texels(heights) -> np.ndarray:
+    """`heights` (world units) as 16-bit terrain shadow map texels."""
+    return np.clip(np.rint(np.asarray(heights) / MAP_STEP) + MAP_ZERO, 0, 0xFFFF).astype('<u2')
+
+
+def _gray16_dds(texels: np.ndarray) -> bytes:
+    """`texels` (uint16, row 0 at the top) as a one-mip, one-channel 16-bit (L16) DDS."""
+    height, width = texels.shape
+    header = struct.pack('<4s7I44x', b'DDS ', 124, 0x81007, height, width, texels.nbytes, 0, 0)
+    header += struct.pack('<2I4x5I', 32, 0x20000, 16, 0xFFFF, 0, 0, 0) + struct.pack('<I16x', 0x1000)
+    return header + texels.tobytes()
+
+
+def heightmap(heights: dict, default: float, world: str) -> 'tuple | None':
+    """(file name, DDS bytes) of worldspace EditorID `world`'s Community Shaders terrain shadow map: its cell_heights()
+    `heights`, `default` where a cell has none. None without land, on flat land, or past MAX_TEXTURE_SIDE.
+    See: docs/fork/fo4_terrain_lod_plan.md#shadow-maps
+    """
+    if not heights:
+        return None
+    xs, ys = zip(*heights)
+    west, south, east, north = min(xs), min(ys), max(xs), max(ys)
+    shape = (north - south + 1) * CELL_POINTS, (east - west + 1) * CELL_POINTS
+    if max(shape) > MAX_TEXTURE_SIDE:
+        return None
+    texels = np.full(shape, _map_texels(default))
+    for (x, y), grid in heights.items():
+        row, col = (north - y) * CELL_POINTS, (x - west) * CELL_POINTS
+        texels[row:row + CELL_POINTS, col:col + CELL_POINTS] = _map_texels(grid[:-1, :-1]).T[::-1]
+    low, high = int(texels.min()) - MAP_ZERO, int(texels.max()) - MAP_ZERO
+    if low == high:
+        return None
+    return f'{world}.Terrain.HeightMap.{west}.{south}.{east}.{north}.{low}.{high}.dds', _gray16_dds(texels)
 
 
 def cell_vclr(cells: dict, land: dict) -> dict:

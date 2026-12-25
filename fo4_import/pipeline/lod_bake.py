@@ -1,6 +1,6 @@
 """Standalone load-order terrain and object LOD baker: merges WRLD, CELL, LAND, LTEX and object-LOD placement
 lists across converted plugins in load order into one standalone mod (F3NV - LOD) with an ESL-flagged plugin,
-Main/Textures BA2 archives and loose LODSettings.
+Main/Textures BA2 archives, loose LODSettings and, when asked, loose terrain shadow maps.
 
     py -3.14 -m fo4_import.pipeline.lod_bake --out <mods>/F3NV - LOD --plugins <FalloutNV.esm> <DLC.esm> ...
     py -3.14 -m fo4_import.pipeline.lod_bake --out <mods>/F3NV - LOD --mods <mods>
@@ -37,6 +37,8 @@ PERSISTENT = 0x400
 NON_SOURCE = frozenset({'fallouthelpers.esl', 'f3nv - cleanroom.esl', LOD_PLUGIN.lower()})
 #: Synthetic ToggleRefID high byte (0x7F never collides with FO4 load-order slots) and loose table filename.
 TOGGLE_MASK, TOGGLE_FILE = 0x7F000000, 'F3NV_lod_toggles.json'
+#: Folder in Textures of the terrain shadow maps, never packed: Community Shaders reads them from disk only.
+SHADOW_MAPS = 'Terrain/HeightMaps'
 #: LODGenx64 row column holding EnableParent (first column after lod32 in spike.object_lod.ROW_TAIL).
 ENABLE_PARENT_COL = 17
 
@@ -335,9 +337,38 @@ def _write_toggles(out_dir: Path, toggles: dict) -> None:
     path.write_text(json.dumps(dict(sorted(toggles.items())), indent=2) + '\n', encoding='utf-8')
 
 
+def _drop_shadow_maps(out_dir: Path, gone) -> int:
+    """Delete `out_dir`'s terrain shadow maps of the worlds (EditorID in lowercase) `gone` accepts; how many."""
+    folder = out_dir / 'Textures' / SHADOW_MAPS
+    stale = [path for path in folder.glob('*.Terrain.HeightMap.*.dds') if gone(path.name.split('.')[0].lower())]
+    for path in stale:
+        path.unlink()
+    return len(stale)
+
+
+def _write_shadow_map(info: dict, cells: dict, land: dict, out_dir: Path) -> bool:
+    """Replace world `info`'s terrain shadow map in `out_dir` with one of `land`; False when it gets none, as a child
+    world on its parent's land, for which Community Shaders takes the parent's.
+    See: docs/fork/fo4_terrain_lod_plan.md#shadow-maps
+    """
+    default, own = terrain_lod.world_land_height(info['export'], info['fnv']), info['fo4'].lower()
+    heights = terrain_land.cell_heights(cells, land) if default is not None else {}
+    made = terrain_land.heightmap(heights, default, info['fo4'])
+    _drop_shadow_maps(out_dir, lambda world: world == own)
+    if made is None:
+        print(f'terrain shadow map {info["fo4"]}: none (its parent\'s land, no land, flat or too large)')
+        return False
+    target = out_dir / 'Textures' / SHADOW_MAPS / made[0]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(made[1])
+    print(f'terrain shadow map {made[0]}: {len(made[1]) / 1e6:.1f} MB')
+    return True
+
+
 def _prune_worlds(out_dir: Path, keep: set) -> int:
-    """Delete loose LODSettings/*.lod and Meshes/Terrain/<world> outside `keep`; count removed."""
-    removed = 0
+    """Delete loose LODSettings/*.lod, Meshes/Terrain/<world> and terrain shadow maps outside `keep`; count
+    removed."""
+    removed = _drop_shadow_maps(out_dir, lambda world: world not in keep)
     settings_dir = out_dir / 'LODSettings'
     for lod in settings_dir.glob('*.lod') if settings_dir.is_dir() else ():
         if lod.stem.lower() not in keep:
@@ -360,9 +391,9 @@ def _filter_worlds(worlds: dict, wanted: tuple) -> dict:
 
 
 def _bake_world(info: dict, ground: tuple, plugins: list, exports: dict, out_dir: Path,
-                rows: list, cfg: terrain_land.LodPreset, counts: collections.Counter) -> bool:
-    """Bake one worldspace's terrain LOD and optional object LOD `rows` into `out_dir` at preset `cfg`; whether
-    written."""
+                rows: list, cfg: terrain_land.LodPreset, counts: collections.Counter, shadows: bool) -> bool:
+    """Bake one worldspace's terrain LOD, optional object LOD `rows` and, with `shadows`, terrain shadow map into
+    `out_dir` at preset `cfg`; whether written."""
     cells, land, raw_mixes, tex_paths = ground
     mixes = limit_textures(blend_borders(raw_mixes)) if raw_mixes else {}
     started = time.perf_counter()
@@ -373,6 +404,8 @@ def _bake_world(info: dict, ground: tuple, plugins: list, exports: dict, out_dir
         return False
     counts['terrain LOD worldspaces'] += 1
     counts['terrain LOD tiles'] += tiles
+    if shadows:
+        counts['terrain shadow maps'] += _write_shadow_map(info, cells, land, out_dir)
     if not rows:
         return True
     target = object_lod.list_path(out_dir, info['fo4'])
@@ -407,9 +440,9 @@ def _world_object_rows(ordered: list, exports: dict, worlds: dict, toggles: dict
 
 def bake(plugins: list, out_dir: Path, export_overrides: dict = None, worlds_filter: tuple = (),
          keep_loose: bool = False, bake_objects: bool = True,
-         quality: str = terrain_land.DEFAULT_PRESET) -> collections.Counter:
+         quality: str = terrain_land.DEFAULT_PRESET, terrain_shadows: bool = False) -> collections.Counter:
     """Bake merged terrain and object LOD for `plugins` into standalone mod folder `out_dir` at preset `quality`
-    (vanilla, high or ultra); counts."""
+    (vanilla, high or ultra), with a terrain shadow map per world when `terrain_shadows`, else none; counts."""
     cfg = terrain_land.preset(quality)
     started, out_dir, counts = time.time(), Path(out_dir), collections.Counter()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -420,9 +453,12 @@ def bake(plugins: list, out_dir: Path, export_overrides: dict = None, worlds_fil
     layered = layer_ground(ordered, exports, worlds)
     toggles = _load_toggles(out_dir) if worlds_filter else {}
     obj_rows = _world_object_rows(ordered, exports, worlds, toggles) if bake_objects else {}
+    if not terrain_shadows:
+        counts['terrain shadow maps removed'] = _drop_shadow_maps(out_dir, lambda world: True)
     baked = set()
     for key, info in worlds.items():
-        if _bake_world(info, layered.pop(key), ordered, exports, out_dir, obj_rows.get(key, ()), cfg, counts):
+        if _bake_world(info, layered.pop(key), ordered, exports, out_dir, obj_rows.get(key, ()), cfg, counts,
+                       terrain_shadows):
             baked.add(info['fo4'].lower())
     if bake_objects:
         _write_toggles(out_dir, toggles)
@@ -431,11 +467,12 @@ def bake(plugins: list, out_dir: Path, export_overrides: dict = None, worlds_fil
         counts['stale worldspaces removed'] = _prune_worlds(out_dir, baked)
     plugin_path = _write_plugin(out_dir)
     if baked:
-        counts['textures packed'] = pack_textures(out_dir, plugin_path.name, prune=not worlds_filter)
+        counts['textures packed'] = pack_textures(out_dir, plugin_path.name, (SHADOW_MAPS,), not worlds_filter)
     counts['files packed into the Main archive'] = pack_main(out_dir, plugin_path.name)
     if not keep_loose:
         counts['loose files dropped after packing'] = drop_packed(out_dir, plugin_path.name)
-    write_stamp(plugin_path, 'finished', started, {'quality': cfg.name, 'worlds': sorted(baked),
+    write_stamp(plugin_path, 'finished', started, {'quality': cfg.name, 'terrain shadows': terrain_shadows,
+                                                   'worlds': sorted(baked),
                                                    'plugins': [str(p) for p in ordered], **source_state()})
     return counts
 
@@ -461,6 +498,8 @@ def main() -> None:
                     help='LOD quality preset (default: high)')
     ap.add_argument('--keep-loose', action='store_true', help='Keep loose .btr/.bto alongside the Main BA2')
     ap.add_argument('--no-objects', action='store_true', help='Skip object LOD (bake terrain LOD only)')
+    ap.add_argument('--terrain-shadows', action='store_true',
+                    help='Write a loose terrain shadow map per world for Community Shaders (default: off)')
     ap.add_argument('--no-lock', action='store_true', help='Do not acquire the heavy-job lock')
     args = ap.parse_args()
     plugins = args.plugins or (discover_plugins(args.mods) if args.mods else [])
@@ -469,7 +508,7 @@ def main() -> None:
     if not args.no_lock:
         hold_heavy_lock(f'fo4_import.pipeline.lod_bake --out {args.out}')
     counts = bake(plugins, args.out, _parse_exports(args.export), tuple(args.world), args.keep_loose,
-                  not args.no_objects, args.quality)
+                  not args.no_objects, args.quality, args.terrain_shadows)
     for key, value in sorted(counts.items()):
         print(f'{key}: {value}')
 

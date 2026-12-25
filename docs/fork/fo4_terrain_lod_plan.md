@@ -402,6 +402,61 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
     a culled/shown dummy `TESForm` reflecting `(disabled ^ opposite)` for
     native `Opposite of Parent` support.
 
+### <a id="shadow-maps"></a>Terrain shadow maps for Community Shaders — built, not yet played
+
+An option of the LOD bake, **off by default**. It writes one height picture per
+worldspace, which
+[Community Shaders for Fallout 4](https://github.com/northaxosky/fallout4-community-shaders)
+reads for its Terrain Shadows feature: hills then cast shadows at a low sun.
+That mod ships maps only for the base game's worlds, and the player has to turn
+the feature on. Without it our maps only take disk space.
+
+- **Switch:** `lod_bake --terrain-shadows`, `fo4_chain --lod-terrain-shadows`,
+  and in the app **Terrain shadow maps (for Community Shaders)** beside the LOD
+  quality (`lod_terrain_shadows`). The stamp records it (`terrain shadows`); a
+  stamp without the field had it off. As with the quality, nothing has to be
+  marked stale: the chain's `lod` step always runs, and `build_plan` does not
+  plan the LOD bake. The setting is left out of `settings.defaults()` and
+  `check()`: all 26 built plugins on the test machine had recorded both as code
+  their build ran, so a new key in either would have asked for 26 builds.
+- **File:** `Textures/Terrain/HeightMaps/<World>.Terrain.HeightMap.<W>.<S>.<E>.<N>.<low>.<high>.dds`
+  (`terrain_land.heightmap`). `<World>` is the FO4 worldspace's EditorID, `W S E
+  N` the outermost cells with land, `low` and `high` the lowest and highest texel
+  less 32,767.
+- **Picture:** one 16-bit channel (`L16`), no mips, 32 texels a cell (a cell's
+  33rd row and column are its neighbor's first), north at the top. A texel is
+  height / 8 + 32,767. Cells without land take the world's default land height.
+- **Loose on purpose.** The mod lists the folders right under `Textures/Terrain`
+  on disk and never looks in archives, so `pack_textures` keeps the folder loose.
+- **Old maps go.** The name holds the bounds and heights, so it changes with the
+  land, and the mod warns and takes any one of two maps for the same world. A bake deletes a
+  world's old map before it writes the new one, a full bake those of worlds it no
+  longer bakes, and a bake with the switch off all of them.
+- **No map** is written for a child world that uses its parent's land (the mod
+  climbs to the parent and takes that map), for land that is all one height (the
+  mod refuses a map whose `low` is not under its `high`), or past 512 cells a
+  side (16,384 texels, Direct3D 11's limit).
+
+The name rule, header and scale were read from the mod's v0.6.0 loader and map
+script, and its loader is the same in those points in its code of 2026-12-19.
+
+**Measured** (scratch runs on the real exports, one plugin each):
+
+| World | Texels | File | Video memory by the mod's formula | Time |
+|---|---|---|---|---|
+| WastelandNV | 4,096 x 4,128 | 33.8 MB | 97 MiB | 0.5 s, 0.2 of it the picture |
+| Capital Wasteland | 6,304 x 6,400 | 80.7 MB | 231 MiB | 1.2 s, 0.4 of it the picture |
+
+- Read back at three points of each cell, both match the land exactly.
+- The pictures are the right way up: Lake Mead is in the north-east with the
+  Colorado running south from it, and the Potomac runs from the north-west to
+  the south-east.
+- The header equals that of the mod's own Diamond City map in every field but the
+  sizes.
+
+Not tried in game. Its log says how many maps it found, and it has a debug view
+of the heights.
+
 ## <a id="checks"></a>How it is checked
 
 - **Edge gaps, measured** (`python -m tools.lod.terrain_lod_edges
@@ -423,7 +478,7 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
 
 ## <a id="later"></a>Later, on the same code
 
-None of these is built. The last four are measured and judged in
+None of these is built. The last three are measured and judged in
 [the distant detail plan](fo4_distant_detail_plan.md).
 
 - Emissive glow on distant landmarks at night: the Strip's is
@@ -434,8 +489,6 @@ None of these is built. The last four are measured and judged in
 - 3D trees at level 4 in place of crossed cards.
 - BC7 for the diffuse, normal map and object atlas, if banding shows. Our DDS
   encoder does not write BC7 yet.
-- A heightmap per worldspace for Community Shaders' terrain shadows, which
-  ships them only for the base game and DLC.
 
 ## <a id="not"></a>Not in this plan
 

@@ -10832,7 +10832,9 @@ measurements and quality presets:
 <a id="lod-bake"></a>**Where it is baked.** Terrain and object LOD are no
 longer part of a plugin build. `pipeline/lod_bake.py` bakes both for the whole
 load order into one mod, `F3NV - LOD`
-([Phase 5](fo4_terrain_lod_plan.md#p5)).
+([Phase 5](fo4_terrain_lod_plan.md#p5)). On request it also writes
+[terrain shadow maps](fo4_terrain_lod_plan.md#shadow-maps) for Community
+Shaders.
 
 <a id="terrain-lod-world-frame"></a>**Tiles authored in world coordinates (2026-11-23, played 2026-12-20).**
 Vanilla's `.btr` positions are the tile's own frame, 0 to 4,096 tile units

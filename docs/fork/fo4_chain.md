@@ -49,7 +49,9 @@ In order, as the scratch chain ran them:
 6. **lod**: `fo4_import.pipeline.lod_bake` bakes merged terrain and object
    LOD for the built load order into `F3NV - LOD` (`F3NV - LOD.esp` +
    `Main.ba2` + `Textures.ba2` + loose `LODSettings`) at `--lod-quality`
-   (`vanilla`, `high` default, or `ultra`).
+   (`vanilla`, `high` default, or `ultra`), with
+   [terrain shadow maps](fo4_terrain_lod_plan.md#shadow-maps) when
+   `--lod-terrain-shadows` is given.
 7. **faces check**: the base plugin's faces stamp names the build on disk
    ([faces-stamp](fo4_facegen_plan.md#faces-stamp)); stops with
    `FACES_NOT_FROM_BASE_BUILD` otherwise.

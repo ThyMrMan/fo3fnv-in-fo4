@@ -1,8 +1,8 @@
 # Distant detail: trees, atlas, grass tint, terrain shadows (plan 2026-12-24)
 
 Plan for [#281](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/281), split
-from [#114](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/114). Nothing here
-is built; status lives in [ROADMAP.md](ROADMAP.md). It follows
+from [#114](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/114). What is
+built is said in its section; status lives in [ROADMAP.md](ROADMAP.md). It follows
 [the terrain LOD plan](fo4_terrain_lod_plan.md).
 
 **Measured** means read from vanilla, from the finished bake of 2026-12-24 or
@@ -281,6 +281,9 @@ the share of ground the grass covers.
 Drop this piece.
 
 ## <a id="shadows"></a>4. Terrain shadow heightmaps
+
+**Built 2026-12-25, not tried in game** (step 4 is open):
+[how it works](fo4_terrain_lod_plan.md#shadow-maps).
 
 **The feature exists for Fallout 4 (checked 2026-12-24).**
 [Community Shaders for Fallout 4](https://github.com/northaxosky/fallout4-community-shaders)
