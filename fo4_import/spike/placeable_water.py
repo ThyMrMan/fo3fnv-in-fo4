@@ -9,9 +9,9 @@ activator, and its reference becomes tiles (scol parts) covering its mesh:
 squares of the shorter side in a row along the longer one; a mesh filling
 under 90% of its extent is round and takes the circle. Its water type is a
 copy of the Fallout4.esm placeable water type nearest in shallow and deep
-color, its drinking (XNAM) and contact (YNAM) spells FNV's own
-(water_spells). FNV's WATR colors (DNAM) and drinking spell (XNAM) are read
-from FalloutNV.esm.
+color, its colors and fog (water_look) and its drinking (XNAM) and contact
+(YNAM) spells FNV's own (water_spells). FNV's WATR visual data (DNAM) and
+drinking spell (XNAM) are read from FalloutNV.esm.
 
 See: docs/fork/fo4_pipeline.md#placeable-water
 """
@@ -27,6 +27,7 @@ from fo4_import.base.install import source_walk
 from fo4_import.base.strings import as_text
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.pipeline.export_index import asset_root
+from fo4_import.spike.water_look import with_own_look
 from fo4_import.spike.water_spells import water_spells_of
 from fo4_import.spike.weather_imagespace import world_form
 from record_convert.base.plugin_reader import first_sub, subrecords, walk
@@ -144,21 +145,22 @@ class PlaceableWater:
         return {tag: struct.pack('<I', fid) for tag, fid in made.items() if fid}
 
     def water_type(self, fnv_water: int, outdoors: bool = False) -> int:
-        """The FO4 WATR made once for FNV WATR `fnv_water`: a vanilla type's look (_look), FNV's spells."""
+        """The FO4 WATR made once for FNV WATR `fnv_water`: a vanilla type (_template), FNV's colors, fog, spells."""
         if (fnv_water, outdoors) in self.types:
             return self.types[fnv_water, outdoors]
         fnv = self.fnv[fnv_water]
-        body = self._look(fnv_water, self.open if outdoors else self.fo4)
+        body = self._template(fnv_water, self.open if outdoors else self.fo4)
         spell = struct.unpack('<I', fnv[b'XNAM'])[0] if b'XNAM' in fnv else 0
         made = water_spells_of(self.builder)
         spells = (made.drink(spell), made.contact(spell))
         fid = self.builder.writer.derive_formid(OPEN_SITE if outdoors else WATER_SITE, f'{fnv_water:08X}')
         edid = 'FNV_' + fnv[b'EDID'].rstrip(b'\0').decode('cp1252') + ('Open' if outdoors else '')
-        self.builder.writer.add_record('WATR', pack_fo4_record('WATR', fid, 0, retyped(body, edid, spells)))
+        body = retyped(body, edid, spells, visual_data(fnv))
+        self.builder.writer.add_record('WATR', pack_fo4_record('WATR', fid, 0, body))
         self.types[fnv_water, outdoors] = fid
         return fid
 
-    def _look(self, fnv_water: int, vanilla: dict) -> bytes:
+    def _template(self, fnv_water: int, vanilla: dict) -> bytes:
         """The body of FNV WATR `fnv_water`'s nearest-colored type of `vanilla`; DefaultWater takes FO4's, its form.
         See: docs/fork/fo4_pipeline.md#cell-water
         """
@@ -183,15 +185,13 @@ def visual_data(water: dict) -> bytes:
     return water.get(b'DNAM') or water[b'DATA']
 
 
-def retyped(body: bytes, edid: str, spells: tuple) -> bytes:
-    """WATR `body`'s subrecords as `edid`, its drinking spell (XNAM) and contact spell (YNAM; 0: none) `spells`."""
-    out = b''
-    for tag, data in subrecords(body):
-        if tag == b'EDID':
-            out += pack_string_subrecord('EDID', edid)
-        elif tag == b'XNAM':
-            out += pack_subrecord('XNAM', struct.pack('<I', spells[0]))
-            out += pack_subrecord('YNAM', struct.pack('<I', spells[1])) if spells[1] else b''
-        elif tag != b'YNAM':
-            out += pack_subrecord(tag.decode(), as_text(tag, data))
-    return out
+def retyped(body: bytes, edid: str, spells: tuple, visual: bytes) -> bytes:
+    """WATR `body`'s subrecords as `edid`, its drinking spell (XNAM) and contact spell (YNAM; 0: none) `spells`, the
+    colors and fog of FNV visual data `visual`."""
+    own = {b'EDID': pack_string_subrecord('EDID', edid),
+           b'DNAM': pack_subrecord('DNAM', with_own_look(first_sub(body, b'DNAM'), visual)),
+           b'XNAM': pack_subrecord('XNAM', struct.pack('<I', spells[0])), b'YNAM': b''}
+    if spells[1]:
+        own[b'XNAM'] += pack_subrecord('YNAM', struct.pack('<I', spells[1]))
+    return b''.join(own[tag] if tag in own else pack_subrecord(tag.decode(), as_text(tag, data))
+                    for tag, data in subrecords(body))
