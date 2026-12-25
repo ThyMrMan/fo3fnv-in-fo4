@@ -1,6 +1,6 @@
 # Plan: optional local texture upscaling
 
-Status: PLAN; only [step 2](#steps), packs in the app, is built ([#282](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/282),
+Status: [step 2](#steps), packs in the app, is built; the [trial](#trial) speaks against the rest ([#282](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/282),
 split from [#114](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/114)). Measured and
 checked on the web 2026-12-24.
 
@@ -20,6 +20,37 @@ trial shows normal maps gain from it.**
   Fallout 3's diffuse maps and 35% of its DLCs', and mods' own textures. Only that gap needs
   an upscaler, and normal maps are the part upscalers do worst.
 - If it is built, it is a separate overlay mod. No plugin, FormID, mesh or LOD file changes.
+
+## <a id="trial"></a>The trial (step 1), run 2026-12-25
+
+40 textures of ours (28 diffuse, 12 normal maps) and 16 known answers: a 1024 original shrunk to 256, given
+DXT1 damage, and enlarged again to compare with the truth. One RTX 5070 Ti, PyTorch. All 56 sheets were looked at
+by the agent, none in game, and the user has not judged them yet.
+
+**Recommendation: don't build the upscaler.** Use a pack.
+
+| | Known answer at 2x: SSIM (1 is the truth) | Seconds per million pixels | FNV at tier B |
+|---|---|---|---|
+| Bicubic | 0.79 | | |
+| SPAN V4 | 0.75 | 0.16 | 7 min |
+| RPLKSRd V3 | 0.76 | 1.39 | 1 h |
+| DAT2 V1 | 0.77 | 13.2 | 9.5 h |
+
+(One pass; alpha adds a second for the textures that have it.)
+
+- **Diffuse:** every model looks sharper than today's, but none beats NVTUP on the 25 textures it covers; the pack is as sharp or
+  sharper in each. The models' fine detail is mostly invented: it agrees with the true texture no better than
+  bicubic's does (0.23 to 0.27 against 0.28), so by the numbers all three are slightly further off than bicubic.
+- **RPLKSRd** looks best and closest to the pack, but has FreePBR in its training ([decision 3](#decisions)). **SPAN** adds a
+  fine speckle. **DAT2** turns blacks and whites gray (the eye chart, the Church of Atom sign).
+- **Text** stayed readable where the original is, and was not misspelled. Lines the original blurs stay unreadable.
+- **Clear alpha:** SPAN and RPLKSRd, and DAT2 in places, leave a faint haze where the original is fully clear. A build would have to clamp it.
+- **Normal maps:** the model removes the DXT blocks and rounds edges well on smooth objects (a TV, a radio, a pressed ceiling).
+  On flat or woven surfaces it makes up grain (the Goodsprings saloon sign, a shack wall). It tilts normals 35% more than
+  the source on average, up to 2.4 times. On **all 8** known answers it is further from the truth than bicubic: 11.1 against
+  8.3 degrees at 4x, 8.7 against 6.6 at 2x. So by the [rule](#rules) normal maps are dropped.
+- **What is left for an upscaler:** Fallout 3's diffuse maps no pack covers, and mods' own textures. SPAN could do those in
+  minutes, if the user wants them.
 
 ## <a id="corrections"></a>What #114 and #282 assumed, checked
 
@@ -208,7 +239,7 @@ every build, make a build's bytes depend on the machine, and make LOD worse
 
 So the upscaled files never go into `F3NV_OVERLAYS`, which the LOD bake also reads.
 
-### Rules by texture kind
+### <a id="rules"></a>Rules by texture kind
 
 - **Diffuse:** decode the top mip, upscale RGB, shrink to the tier's size, then match the
   source's low-frequency color so nothing shifts hue. BC1 stays BC1 at first; BC7 is
@@ -287,7 +318,7 @@ its own requirements file. DirectML needs memory patterns off, sequential runs, 
 
 Each is tested by itself, and each can be the last.
 
-1. **Judge quality first (S, no converter code).** Pick about 40 textures that show in Doc
+1. **Judge quality first (S, no converter code). [Run](#trial) 2026-12-25, not in game.** Pick about 40 textures that show in Doc
    Mitchell's house and Goodsprings: wood, metal, cloth, signs with text, leaves, a land
    texture, and 12 normal maps. Upscale them with SPAN, RPLKSRd and DAT2 in an existing tool
    such as chaiNNer. Make one sheet with the original, bicubic, the pack's version and each
