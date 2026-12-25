@@ -2488,6 +2488,50 @@ needs a configured Oblivion.exe and is not used), as vanilla builds trees:
 - The TREE becomes a STAT on a FormID hashed from FNV's (`FNV TREE`), so
   no record moves.
 
+#### <a id="tree-leaf-layers"></a>Leaf cards as light as vanilla's (2026-12-25, not built or played)
+
+[#305](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/305): Goodsprings Source ran at 8.6 FPS and the Oasis at 7.7,
+25 to 55 elsewhere, with the GPU at 100%. The generator writes three crossed pairs of cards for each leaf, plus three
+at every twig's end, where the source engine draws one; nothing limited how often a pixel is drawn over. Alpha-tested
+area within 3,500 units, from the exports:
+
+| Spot | Generated trees' share | Placed | Solid geometry, for scale |
+|---|---|---|---|
+| Goodsprings Source | 97.2% of 613 million square units | 79 `WastelandShrub01` | 88 million |
+| Oasis | 99.0% of 1,171 million | 61 elms, 26 `EuonymusBush01` | 335 million |
+
+`nif/leaf_cards.light_leaves` lightens them after the generator, for every tree:
+
+- **Each card is cut to its leaves' outline** (at most eight corners, the outline the distant tree cards use). The
+  leaves reach into only 30 to 63% of a card, and 7 to 23% of it is solid. Nothing visible goes. Solid counts from half
+  the alpha test (80), since smaller copies of the picture are softer.
+- **Then at most `LAYERS` (6) times the crown's side** in card area, each card kept the farthest from those before it,
+  so the ends and the outline stay.
+
+Cards drawn over one covered pixel, seen from the side; "filled" is the share of the old picture's solid pixels, over
+four angles:
+
+| Plant | Before | Now | Card area | Triangles | Filled |
+|---|---|---|---|---|---|
+| WastelandShrub01 | 258 | 8.5 | 36 times less | 7,784 to 2,894 | 83% |
+| WastelandUndergrowth01 | 165 | 9.9 | 19 | 3,412 to 1,492 | 77% |
+| EuonymusBush01 | 109 | 7.6 | 18 | 5,257 to 2,605 | 101% |
+| OasisElm01, 02 | 28 | 8.5 | 4 | 7,736 to 9,672 | 96% |
+| WhiteOak01 | 40 | 7.8 | 6 | 6,856 to 6,972 | 91% |
+| Pine01 | 39 | 8.1 | 6 | 3,398 to 4,184 | 92% |
+| SugarMaple01 | 38 | 9.2 | 5 | 4,334 to 5,798 | 97% |
+| Sycamore01 | 26 | 7.8 | 4 | 4,042 to 4,894 | 95% |
+
+- Vanilla measured the same way: 2 to 19 for its wind-animated plants (`greenhsplanter01corn` the most), 2 to 5 for its
+  trees. 101 of its meshes were not measured (shapes this reader keeps as bytes, or no material of their own).
+- 8 layers kept 86 to 105% filled, 4 kept 63 to 92%.
+- Placed: 18,418 in FalloutNV, 39,811 in Fallout3, more in their DLC.
+- The Oasis's `TreeWallOasis` meshes are solid, not alpha-tested, and are not part of this.
+
+**Needs** plugin builds of both games and of what sits on them, then the LOD bake (the distant cards are drawn from
+these models). **Check in game:** `fps nv_goodsprings_source` and `fps fo3_oasis` in `tests/story/zz_look`, and a shrub
+from close by. The gain in FPS is not measured yet.
+
 ### <a id="spike-4-sounds"></a>Sounds (built 2026-10-09, played 2026-10-10: they work)
 
 In Doc's house and the block: 8 placed SOUNs (ambient loops: Doc's fridge

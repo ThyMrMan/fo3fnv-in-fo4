@@ -22,6 +22,7 @@ from fo4_import.base.whole_files import replace_with
 from fo4_import.nif import file as F
 from fo4_import.nif.blocks import NONE
 from fo4_import.nif.convert_static import IDENTITY, NODE_FLAGS, PREFIX, Converted, emit, lit_material
+from fo4_import.nif.leaf_cards import grown, outline
 from fo4_import.pipeline.export_index import DRAWN
 from fo4_import.pipeline.lod_atlas import SOLID, fnv_texture, keep_share
 from fo4_import.pipeline.mesh_cache import mesh_files
@@ -48,8 +49,6 @@ CARD_ALPHA = SimpleNamespace(flags=0x12EC, threshold=SOLID)
 ALPHA_TEST = 0x200
 #: The turn about Z (degrees) of each card of a tree; at 0 a card runs along X, seen toward +Y.
 PLANES = (0, 60, 120)
-#: Directions tried for each corner cut (radians).
-CUT_ANGLES = np.radians(np.arange(2, 89, 2))
 
 
 def is_tree(model: str) -> bool:
@@ -154,29 +153,6 @@ def picture(shapes: list, images: dict, turn: float, box: tuple, size: tuple) ->
     return np.dstack([np.round(color).astype(np.uint8), alpha])
 
 
-def outline(solid: np.ndarray) -> np.ndarray:
-    """At most eight corners (x, y in texels), in order round, of a convex shape holding every True texel of `solid`:
-    their box, each corner cut by the line taking most off it."""
-    rows = np.flatnonzero(solid.any(axis=1))
-    left, right = solid[rows].argmax(axis=1), solid.shape[1] - solid[rows][:, ::-1].argmax(axis=1)
-    points = np.concatenate([np.column_stack([x, y]) for x in (left, right) for y in (rows, rows + 1)]).astype(float)
-    low, high = points.min(axis=0), points.max(axis=0)
-    normals, out = np.column_stack([np.cos(CUT_ANGLES), np.sin(CUT_ANGLES)]), []
-    for i, side in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
-        corner, inward = np.where(side, high, low), 1 - 2 * np.array(side)
-        cut = ((points - corner) * inward @ normals.T).min(axis=0)[:, None] / normals
-        along_x, along_y = cut[cut.prod(axis=1).argmax()]
-        ends = [corner + (0, along_y * inward[1]), corner + (along_x * inward[0], 0)]
-        out += ends if i % 2 == 0 else ends[::-1]
-    return np.array([p for i, p in enumerate(out) if np.abs(p - out[i - 1]).max() > 1e-6])
-
-
-def _grown(solid: np.ndarray) -> np.ndarray:
-    """`solid` with each True texel's eight neighbors, which a filtered edge reaches."""
-    padded = np.pad(solid, 1)
-    return np.any([np.roll(padded, (y, x), (0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1)], axis=0)[1:-1, 1:-1]
-
-
 def _spans(shapes: list) -> tuple:
     """(lowest drawn z, highest z, [(lowest, highest) across the card at each of PLANES]) of `shapes`."""
     points = np.concatenate([shape[0] for shape in shapes])
@@ -200,7 +176,7 @@ def draw(shapes: list, images: dict, limits: tuple) -> 'tuple | None':
         solid = drawn[..., 3] >= SOLID
         if not solid.any():
             return None
-        corners, (across, normal) = outline(_grown(solid)), _axes(turn)
+        corners, (across, normal) = outline(grown(solid)), _axes(turn)
         points = np.outer(low - rim + corners[:, 0] * unit, across)
         points[:, 2] = top + rim - corners[:, 1] * unit
         planes.append((points, (corners + (start, 0)) / sheet.shape[1::-1], normal))
