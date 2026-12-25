@@ -1,6 +1,7 @@
 # Plan: optional local texture upscaling
 
-Status: [step 2](#steps), packs in the app, is built; the [trial](#trial) speaks against the rest ([#282](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/282),
+Status: CLOSED. [Step 2](#steps), packs in the app, is built. The user decided on 2026-12-25, after the
+[trial](#trial), not to build the upscaler: steps 3 to 6 are not to be started and stay for reference ([#282](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/282),
 split from [#114](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/114)). Measured and
 checked on the web 2026-12-24.
 
@@ -9,8 +10,8 @@ the linked page) or **guess**.
 
 ## <a id="verdict"></a>Verdict
 
-**Put the texture-pack route in the app first, and build the upscaler only if a small
-trial shows normal maps gain from it.**
+**Texture packs in the app, no upscaler** (decided 2026-12-25). The plan was to build one only if a small trial
+showed normal maps gain from it; [they lost](#trial).
 
 - A community pack already covers the diffuse maps. NVTUP 2.0 holds **all 3,223** diffuse
   and landscape textures our FalloutNV build ships and **all 2,698** of the New Vegas
@@ -25,9 +26,9 @@ trial shows normal maps gain from it.**
 
 40 textures of ours (28 diffuse, 12 normal maps) and 16 known answers: a 1024 original shrunk to 256, given
 DXT1 damage, and enlarged again to compare with the truth. One RTX 5070 Ti, PyTorch. All 56 sheets were looked at
-by the agent, none in game, and the user has not judged them yet.
+by the agent, none in game.
 
-**Recommendation: don't build the upscaler.** Use a pack.
+**Outcome: the upscaler is not built.** Use a pack.
 
 | | Known answer at 2x: SSIM (1 is the truth) | Seconds per million pixels | FNV at tier B |
 |---|---|---|---|
@@ -50,7 +51,7 @@ by the agent, none in game, and the user has not judged them yet.
   the source on average, up to 2.4 times. On **all 8** known answers it is further from the truth than bicubic: 11.1 against
   8.3 degrees at 4x, 8.7 against 6.6 at 2x. So by the [rule](#rules) normal maps are dropped.
 - **What is left for an upscaler:** Fallout 3's diffuse maps no pack covers, and mods' own textures. SPAN could do those in
-  minutes, if the user wants them.
+  minutes, but the user chose not to have it.
 
 ## <a id="corrections"></a>What #114 and #282 assumed, checked
 
@@ -366,7 +367,7 @@ Each is tested by itself, and each can be the last.
 ## <a id="decisions"></a>Decisions for the user
 
 1. **Packs first, the upscaler only if the trial earns it.** Decided 2026-12-25: packs go in
-   the app.
+   the app, and after the [trial](#trial) no upscaler. Decisions 3 to 5 fall away with it.
 2. **Download the models and chaiNNer for the trial.** Decided 2026-12-25: yes, on one machine.
 3. **Is a model with FreePBR in its training acceptable?** Recommended: no. Ship SPAN V4 or DAT2
    V1, and ask the author about UltraSharpV2; use RPLKSRd only for comparison.
