@@ -384,7 +384,7 @@ def write(plugin: Path, data_dir: Path, argv: list) -> Path:
     seen, skip = _merged(folder), _skipped(data_dir, folder)
     written = seen['writes'] | seen['covered'] | MASTERS.covered
     reads = sorted(p for p in seen['reads'] - written if _outside(p, skip))
-    dirs = sorted(p for p in seen['dirs'] - _parents(seen['writes']) - seen['covered'] if not (p + os.sep).startswith(skip))
+    dirs = sorted(p for p in seen['dirs'] - _parents(seen['writes']) - written if not (p + os.sep).startswith(skip))
     body = {'format': FORMAT, 'root': str(ROOT), 'argv': argv, 'environment': _environment(),
             'files': stamps(reads, _known(plugin)),
             'dirs': {p: d for p in dirs if (d := listing(Path(p)))},

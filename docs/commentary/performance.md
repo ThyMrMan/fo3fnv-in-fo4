@@ -516,6 +516,15 @@ byte-identical (ESMs and every sidecar table).
   `configure_multiprocessing()` therefore defaults `OPENBLAS_NUM_THREADS` to 1
   before anything imports numpy. The pool gives the parallelism, and 29
   processes × 32 BLAS threads would only oversubscribe the cores anyway.
+  - **The FO4 build's main process was missed until 2026-12-24.**
+    `pipeline.run` loads numpy at its top, before `main()` calls
+    `configure_multiprocessing()`, so its workers had one thread and it had 16:
+    1,062 MB committed after loading, 120 MB of it in use. Every stamp's
+    `peak_main_gb` before then is 0.96 GB too high, and so was what a build was
+    planned to need. `fo4_import/__init__.py` now sets it, which runs before any
+    module of the package: 98 MB.
+  - Same output: with 1 and 16 threads, 33 large products and solves, 60 meshes
+    converted fresh (FO3 and FNV) and six face fits gave the same digests.
 - <a id="venv-pool-workers"></a>**In a venv, workers run the BASE `pythonw.exe`.**
   A venv's `Scripts\pythonw.exe` is a redirector stub that re-launches the base
   interpreter as a second process, and the pool's inherited handles do not

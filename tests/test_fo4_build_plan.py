@@ -637,6 +637,30 @@ def test_a_master_folders_answers_stand_for_its_archives(recording):
     assert BP.check(dlc_plugin) == (BP.BUILD, 'master compiled script S')
 
 
+def test_a_rebuilt_masters_folders_are_no_input(recording):
+    """The game built again (its process records renamed, a new loose file, a new folder) leaves a DLC that listed
+    its data folder current; a folder of no master still counts."""
+    game, own = recording / 'game', recording / 'sources'
+    BI._STATE['on'] = False
+    plugin = _game(game / 'Game.esm', [])
+    for folder, name in ((game / 'Game.esm.record', '100.json'), (game / 'Meshes', 'a.nif'), (own, 'one.txt')):
+        folder.mkdir()
+        (folder / name).write_text('x', encoding='utf-8')
+    BI._STATE['on'] = True
+    BP.fresh_reads()
+    MF.register([game])
+    os.listdir(own)
+    dlc = _dlc_asks_nothing(plugin, recording / 'dlc')
+    listed = json.loads(BI.inputs_path(dlc).read_text(encoding='utf-8'))['dirs']
+    assert BI.norm(own) in listed and not [d for d in listed if d.startswith(BI.norm(game))]
+    (game / 'Game.esm.record' / '100.json').rename(game / 'Game.esm.record' / '200.json')
+    (game / 'Meshes' / 'b.nif').write_text('x', encoding='utf-8')
+    (game / 'Sound').mkdir()
+    assert BP.check(dlc) == (BP.CURRENT, '')
+    (own / 'two.txt').write_text('x', encoding='utf-8')
+    assert BP.check(dlc) == (BP.BUILD, f'folder {BI.norm(own)}')
+
+
 def test_bulk_reads_of_a_masters_scripts_are_one_answer(recording, monkeypatch):
     """The scan for spoken lines keeps what the game's scripts say, not each file: a silent script changed or added
     leaves the DLC current, one saying another topic makes it build; a script read for itself is still an input."""
