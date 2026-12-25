@@ -714,6 +714,11 @@ recorded seconds and peaks, no slowdown from sharing counted, so a best case):
 | 4 places, 64 GB | 34 min |
 | 6 places, 128 GB | 28 min |
 
+**The first real round** (32 GB, 2026-12-24) ran no two builds at once: with
+9 to 11 GB free, two of 6 to 8.5 GB each do not fit. Its 13 builds and 22 faces
+stages took 3,425 s, against 3,405 s added up. The table holds only with about
+that much memory really free.
+
 The files builds share are in [shared writes](fo4_build_speed.md#shared-writes).
 
 ## <a id="open"></a>Still open
