@@ -6239,6 +6239,39 @@ environment map: `nif/reflection.py`, and `_reflection` in
 - **An outfit or model swap** whose normal map has no mask turns the
   reflection off with the specular.
 
+### <a id="matte"></a>Surfaces with specular off
+
+[#306](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/306). A shape whose
+normal map has no specular mask has specular off, and smoothness **0.36**
+(`MATTE`), what FNV's default glossiness of 10 converts to and the commonest value
+of our specular maps. Until then it kept `1.0`, the template material's.
+
+- **The smoothness counts with specular off.** Fallout4.exe hands the shader the
+  material's smoothness either way and only zeroes the strength. With no map, slot
+  7 is white, so the surface is stored as perfectly smooth. Community Shaders'
+  Vanilla PBR and the ray tracing mod's roughness (`1 - smoothness x G`) both take
+  it from there, and would draw it polished.
+- **It also sets ordinary light,** with no mod installed. The sun's and lamps'
+  shaders (`shaders011.fxp`; the same in Community Shaders' rebuilt `DFLight.hlsl`)
+  light a smoothness of 1 as plain N.L, as FNV does, and anything less by a rough
+  surface's rule (Oren-Nayar, roughness `1 - smoothness`) plus light at the rim.
+  Direct light on walls, a mean over views and sun heights of 15 to 65 degrees:
+
+  | Smoothness | 1.0 | 0.7 | 0.5 | 0.36 | 0.0 |
+  |---|---|---|---|---|---|
+  | Share of plain light | 1.00 | 0.98 | 0.92 | 0.88 | 0.79 |
+
+  Ambient light does not change.
+- **So 0.36, not 0.** Every surface with a specular map is already lit by the rough
+  rule, so a shape without one was drawn about a seventh brighter than its
+  neighbors, which FNV lights alike. 0 would make it darker than them.
+- **At a distance too.** The LOD atlas held 0 for these textures (black specular
+  map), so a rock without a mask got darker as it turned to LOD; its green is now
+  `MATTE`, and so is a LOD shape of its own texture (`with_specular`).
+- **Reach:** 1,947 of our 8,377 materials; 26% of FalloutNV's placed objects, 30% of
+  Fallout3's, 30 to 42% in the DLC. Vanilla leaves 1.0 on its 247 such
+  materials, 2% of its placed objects.
+
 ## <a id="sex-change"></a>Sex change without Garden of Eden (built 2026-10-29, not yet played)
 
 FNV changes the player's sex in Doc Mitchell's intro (VCG01's message box)
@@ -10982,8 +11015,27 @@ the distant skyline is object LOD's job. The exception is the lights
   38's have an enable parent, `StripSteamActivate` (the plain lights, or
   the `02` set until the El Dorado substation powers the tower), and FO4
   [ignores Enable](#enable-children) on such a reference. They are written
-  without XESP; their group's conditions read the parent with `GetDisabled`
-  run on it, as 26 conditions of Fallout4.esm's terminals do.
+  without XESP; the script of their group's Show effect reads the parent
+  as the effect starts and every 5 s while it lasts (built 2026-12-25, not
+  played).
+  - **What failed first.** Until 2026-12-25 the ability's conditions ran
+    `GetDisabled` on the parent. In game the tower stayed dark while the
+    Tops, Gomorrah and the Ultra-Luxe lit, in the same regions, on
+    abilities that differ only by that condition. Neither the lights with
+    power nor the `02` set without it showed, though one of the two always
+    should.
+  - **Why, as far as it is known.** Fallout4.esm has no such condition: in
+    its SPEL, MGEF and ENCH records all 48 conditions run on a named
+    reference name the player, and its 26 `GetDisabled` ones are all in
+    terminals. The game turns the reference into a handle when the
+    condition's owner is set up, and a condition without a valid handle is
+    false whichever way it compares. That the handle is missing here is
+    inferred, not measured.
+  - **Nothing else does it.** Of all built plugins, only this gate's 32
+    conditions ran on a placed reference in a SPEL, MGEF, ENCH or ALCH.
+  - **Why not a global kept by the [region watch](fo4_regions.md#built).**
+    It works on paper too, but every plugin builds that quest, so all 26
+    would need a rebuild; only FalloutNV.esm has gate groups.
 - **Other landmarks** (Hoover Dam, Megaton, Rivet City) have no such lights
   and were dark from afar in the old games; what lighting them would take is
   in the [plan](fo4_distant_glow_plan.md).

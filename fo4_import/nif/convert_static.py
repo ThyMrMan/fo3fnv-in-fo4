@@ -288,6 +288,19 @@ def smoothness(glossiness: float) -> float:
     return 1.0 - (2.0 / (max(glossiness, 0.0) + 2.0)) ** 0.25
 
 
+#: The smoothness of a surface with specular off: FO4 lights it as its shiny neighbors, and no mod finds it polished.
+MATTE = smoothness(GLOSSINESS)
+
+
+def no_specular(mat: dict) -> None:
+    """Turn `mat`'s specular off, map and all, its smoothness MATTE.
+
+    See: docs/fork/fo4_pipeline.md#matte
+    """
+    mat.update(specular=False, smoothness=MATTE)
+    mat['textures']['smooth_spec'] = ''
+
+
 def _square(dds: bytes) -> bool:
     """True for a DDS whose width equals its height."""
     return len(dds) >= 20 and struct.unpack_from('<I', dds, 12) == struct.unpack_from('<I', dds, 16)
@@ -348,7 +361,7 @@ def _specular(mat: dict, fnv_normal: str, props: dict, texture_root) -> 'tuple |
     ignores the mesh's material colour) or the map is not square.
     """
     if _alpha(texture_root, fnv_normal) != ('mask', True):
-        mat['specular'] = False
+        no_specular(mat)
         return None
     material = props.get('NiMaterialProperty')
     glossiness = material.glossiness if material else 0.0
@@ -396,11 +409,10 @@ def _reflection(mat: dict, spec: 'tuple | None', fnv: list, props: dict, texture
         spec = spec_map_path(normal, glossiness), (normal, glossiness)
     else:
         spec = None
-        mat.update(smoothness=smooth)
     share, scale = reflection.shared_strength(float(shader.environment_map_scale), specular_scale(smooth), smooth, wanted)
     mat['textures'].update(envmap=reflection.cubemap(fnv[reflection.ENV_SLOT]),
                            smooth_spec=spec[0].replace('\\', '/') if spec else '')
-    mat.update(specular=True, env_mapping=True, env_mask_scale=scale,
+    mat.update(specular=True, smoothness=1.0 if spec else smooth, env_mapping=True, env_mask_scale=scale,
                specular_mult=share if spec else specular_scale(smooth))
     return spec
 
