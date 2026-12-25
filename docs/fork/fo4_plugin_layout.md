@@ -971,12 +971,17 @@ the build, found by an audit of the real exports:
 
 A texture or mesh replacer with no plugin (NVTUP; NVMIM's meshes) changes
 files the built plugins already ship, so no mod build picks it up.
-`fo4_import.pipeline.overlay` converts it into a folder of its own:
+`fo4_import.pipeline.overlay` converts it into a folder of its own. In the app
+it is the [Texture packs screen](fo4_gui.md#texture-packs), one folder per game
+(`F3NV FNV - Texture Packs`):
 
 - The replacer's folders go first in every source-file lookup
   (`export_index.export_file`, through `F3NV_OVERLAYS`, which worker
   processes inherit). The mesh cache keys on the source bytes and texture
   stamps, so an overlay file is a new entry, never the base one.
+- A replacer is a folder with `textures` or `meshes` in it, or in its `Data`
+  folder, and any `.bsa` beside them ([archives](#pack-archives)). With several,
+  a later one wins, file by file.
 - Only files a named built plugin ships are converted (its
   `<plugin>.files.txt` and Textures archive record): textures copied to
   their FO4 path, a replaced normal map's specular maps derived again, and
@@ -986,6 +991,72 @@ files the built plugins already ship, so no mod build picks it up.
 - The folder gets an empty ESL with the built plugins as masters, so it
   loads after them, and its own Textures and Main archives.
 - A mesh's bounds (OBND) stay the base record's.
+- A texture showing [the other game's picture](#other-picture) is left out.
+- A run drops what the last one made and this one did not: textures by
+  `pack_textures`, meshes and materials by the overlay's own
+  `<name>.esl.files.txt` (`stale_files.prune`). An overlay built before that
+  list existed keeps its old meshes.
+- [build_plan](#build-plan) rebuilds it when a file or folder of a pack, an
+  archive, or a game's list of shipped files changed. One whose pack folder is
+  gone cannot be rebuilt, so the plan leaves it out and says so, and the games'
+  own rebuild goes on.
+
+#### <a id="pack-archives"></a>A pack's archives
+
+**Code:** `fo4_import/pipeline/texture_packs.py` (`open_pack`, `unpack`).
+
+- The reader is the export's (`bsa_extract.iter_bsa`).
+- A loose file wins over the pack's own archives, and a later-named archive over
+  an earlier one, as in a mod's import.
+- Only what the named built plugins ship is unpacked, and only what no loose
+  file holds, plus the textures the pack's own converted meshes name.
+- It goes into a temporary folder under `output/fo4_cache`, deleted when the run
+  ends. The files get the archive's date, so an unchanged archive gives a texture
+  the same signature and it is not converted twice.
+
+#### <a id="other-picture"></a>A path with another picture in the other game
+
+**Code:** `texture_packs.other_pictures`.
+
+Fallout 3 and New Vegas use the same paths, and a few hold different pictures.
+A pack made for one game, put over the other, would bring the wrong one. So for
+each texture the overlay asks two things:
+
+1. **Do the two games' originals differ?** Both exports are read, shrunk to 32 by
+   32, and compared. A mean color difference of 6 or more (of 255), both as they
+   are and in what their alpha shows, is another picture. This says nothing about
+   the pack, so where the games agree a repainted texture is never at risk.
+2. **Only where they differ, is the pack's the other game's picture?** It is left
+   out, and named in the log, when it is within 3 of the other game's original and
+   under half as far from it as from ours. Anything else stays, so a repainted
+   texture is never taken for the other game's. A premultiplied pack is compared
+   with the originals times their alpha too.
+
+Measured on the exports of both games with their DLC, 6,029 shared paths:
+
+- 5,985 pairs differ in bytes, nearly all by compression alone: 5,414 by less than
+  1. Interface images and fonts aside, 23 pairs are different pictures; they
+  differ by 7.4 or more in what shows, and the nearest pair that is not one by 4.9.
+- Alpha matters. `architecture/urban/utilitypole01.dds`, `dirt01.dds`,
+  `streetlitter01.dds` and `furniture/navalchair02.dds` differ by 22 to 58, but
+  only in the color under clear alpha; what shows is the same. They stay.
+- NVTUP 2.0 replaces 2,291 textures Fallout 3 and its DLC ship. 15 are left out:
+  10 in Fallout3.esm (pre-war clothes, a vault suit numbered 34 for 101, rubble,
+  LOD sheets, a pine), 1 in Anchorage, 3 in BrokenSteel, 1 in PointLookout. Each
+  was looked at beside both originals. Over New Vegas and its four story DLC, none
+  is left out of 10,520. The check takes about 6 s for Fallout3.esm.
+- Nine repaints (darker, brighter, gray, warm, cold, channels swapped, more
+  contrast, inverted, flat gray) of each game's own originals at the differing
+  paths: 0 of 414 are left out.
+
+A pack made for the other game that also repaints one of those paths is kept,
+since nothing tells it from a repaint of ours.
+
+**Without the other game's export** there is nothing to compare, so every texture
+is kept and the log says no check was made. Guessing from this game's original
+alone would throw out repainted textures. Exporting the other game later does not
+make the overlay stale: change the pack list, or delete the overlay's folder, to
+have it checked.
 
 NVTUP 2.0 holds 13,455 textures and no normal maps; 3,516 replace textures
 FalloutNV.esm ships (12.8 GB against 1.1 GB). Its 6,357 face and body

@@ -92,6 +92,10 @@ class QueueBox(QGroupBox):
         self._set(self.items[1:])
         return first
 
+    def later(self, stage: str, source: str) -> bool:
+        """Whether a waiting target of game `source` runs `stage` too."""
+        return any(item.source == source and stage in item.chosen for item in self.items)
+
     def running(self, busy: bool) -> None:
         """Offer Run queue only while nothing runs."""
         self.run.setEnabled(not busy)

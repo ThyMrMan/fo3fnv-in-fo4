@@ -181,7 +181,9 @@ Top to bottom, it reads as the steps a player takes (`convert_view.py`,
 3. **Distant LOD (`3. Distant LOD`).** Quality preset (`vanilla`, `high`, or
    `ultra`, saved in `lod_quality` and synced with Setup), **Include object
    and tree LOD** (`lod_objects`, passes `--no-objects` to `lod_bake` when
-   unticked), a one-click **Bake LOD** button (re-bakes `F3NV <game> - LOD`
+   unticked), **Terrain shadow maps (for Community Shaders)**
+   (`lod_terrain_shadows`, off by default,
+   [what they are](fo4_terrain_lod_plan.md#shadow-maps)), a one-click **Bake LOD** button (re-bakes `F3NV <game> - LOD`
    for the built load order without rebuilding plugins), and a status line
    showing the last baked preset and timestamp from `F3NV - LOD.esp.build.json`.
 4. **The next step in one bold sentence.** It names the missing Fallout 4 or
@@ -201,7 +203,7 @@ Vegas only (`GAMES[...]['classic']`).
 - **Stages:** each is an existing command line tool, ticked on or off
   (`stages.ORDER`): Import (a mod), Export, Helper plugin, Build (which
   converts the scripts, packs the BA2s and writes LOD), Rebuild what
-  changed, Faces, the F4SE plugin, the Classic Look, Check
+  changed, Faces, the F4SE plugin, [Texture packs](#texture-packs), the Classic Look, Check
   (`fo4_ref_check`), and FO4Edit's full check (`fo4_check`). The Classic
   Look and FO4Edit start unticked (`stages.OPTIONAL`).
 - **Scope:** test cell, worlds, region or whole. Also a worker count and a
@@ -258,6 +260,36 @@ Vegas only (`GAMES[...]['classic']`).
     scripts in `temp/fo4_scripts/FalloutNV.esm` were found in 0.04 s.
     `FalloutHelpers.esl` and `FalloutNV.esp` were found with the MO2 mod
     folder as output.
+
+### <a id="texture-packs"></a>Texture packs (built 2026-12-25, no pack converted from the app yet)
+
+The **Texture packs** screen (`texture_packs_view.py`) lists packs the user
+downloaded and unpacked: a folder and a tick per game, lower rows winning.
+Nothing is listed by default, and the app neither ships nor fetches a pack. The
+choice is saved in `texture_packs` (`[{folder, games}]`), one list for both
+games. Like the [terrain shadow switch](fo4_terrain_lod_plan.md#shadow-maps) it
+stays out of `settings.defaults()` and `check()`, which every built plugin has
+recorded as code its build ran: with the key in them the planner asked for all 26
+builds on the test machine. `settings.pack_entries` reads and checks the list.
+
+- **The stage** (`packs`, in the Convert screen's stage list) runs
+  [the overlay command](fo4_plugin_layout.md#asset-overlays) after the build,
+  into `F3NV FNV - Texture Packs` or `F3NV FO3 - Texture Packs` beside the game's
+  output, for the game and every DLC of it that is built. A converted mod's own
+  textures are left alone. With no pack chosen for the game, or a pack folder
+  gone, it is off and says why.
+- **When it converts again:** with the same packs and plugins as last time it runs
+  `build_plan --run --only`, which does nothing while no pack and no game
+  changed. Other packs, another order or another built DLC make it run the
+  overlay command, which keeps the textures that stay the same. *Rebuild what
+  changed* brings it along too.
+- **In a queue** it runs once, with the last queued target of its game.
+- **Convert for <game>** on the screen runs that stage alone.
+- **Taking it back:** the packs are a mod of their own, so turning that mod off
+  is enough. *Set up in MO2* turns it on while a pack is chosen.
+- A pack made for the other game is checked
+  [picture by picture](fo4_plugin_layout.md#other-picture), which needs both games
+  exported.
 
 ### <a id="addons"></a>DLC and mods (built 2026-11-10, run from the app since; fixes in f3nv-0.8 to 0.15)
 

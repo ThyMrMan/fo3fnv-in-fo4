@@ -1,8 +1,9 @@
 # Distant detail: trees, atlas, grass tint, terrain shadows (plan 2026-12-24)
 
 Plan for [#281](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/281), split
-from [#114](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/114). Nothing here
-is built; status lives in [ROADMAP.md](ROADMAP.md). It follows
+from [#114](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/114). What is
+built is said in its section, the [tree cards](fo4_terrain_lod_plan.md#tree-cards) and the encoder too; status
+lives in [ROADMAP.md](ROADMAP.md). It follows
 [the terrain LOD plan](fo4_terrain_lod_plan.md).
 
 **Measured** means read from vanilla, from the finished bake of 2026-12-24 or
@@ -156,7 +157,7 @@ The bake makes the tree cards itself, from each placed tree's full model.
 | High | two pictures, cut to outline | level 4 only |
 | Ultra | two pictures, cut to outline; three only if the test shows room | levels 4 and 8, as now |
 
-Steps, each tested alone:
+Steps, each tested alone (1 to 6 [built](fo4_terrain_lod_plan.md#tree-cards)):
 
 1. **Encoder swap** ([piece 2](#bc7)).
 2. **A picture per plane** (`spike/tree_billboard.py`). `render` takes a yaw and
@@ -281,6 +282,9 @@ the share of ground the grass covers.
 Drop this piece.
 
 ## <a id="shadows"></a>4. Terrain shadow heightmaps
+
+**Built 2026-12-25, not tried in game** (step 4 is open):
+[how it works](fo4_terrain_lod_plan.md#shadow-maps).
 
 **The feature exists for Fallout 4 (checked 2026-12-24).**
 [Community Shaders for Fallout 4](https://github.com/northaxosky/fallout4-community-shaders)

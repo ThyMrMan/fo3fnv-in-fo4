@@ -1,5 +1,6 @@
 """Terrain LOD tiles from the land: heights, holes, and a mesh whose edges neighbours share."""
 
+import struct
 from collections import Counter
 
 import numpy as np
@@ -209,3 +210,28 @@ def test_presets_and_micro_normal_axis_orientation():
     assert blended[..., 0].mean() > base[..., 0].mean() + 20
     assert blended[..., 2].mean() < base[..., 2].mean() - 20
     assert blended[..., 1].mean() > 200
+
+
+def test_heightmap_reads_back_two_cells_north_at_top_with_the_default_elsewhere():
+    """Cells (0, 0) and (1, 1): each land point sits at its texel, north at the top, the two cells between without
+    land hold the default height, and the name gives the bounds and the lowest and highest texel."""
+    east, north = np.meshgrid(np.arange(33), np.arange(33), indexing='ij')
+    heights = {(0, 0): 80.0 * east + 8.0 * north, (1, 1): np.full((33, 33), 4000.0)}
+    name, dds = L.heightmap(heights, -2048.0, 'FNV_Two')
+    assert name == 'FNV_Two.Terrain.HeightMap.0.0.1.1.-256.500.dds'
+    assert dds[:4] == b'DDS ' and struct.unpack_from('<2I', dds, 12) == (64, 64)
+    assert struct.unpack_from('<2I4x2I', dds, 76) == (32, 0x20000, 16, 0xFFFF)
+    texels = np.frombuffer(dds, '<u2', offset=128).reshape(64, 64)
+    world = (texels.astype(int) - 32767) * 8
+    assert world[63, 0] == 0 and world[63, 31] == 80 * 31 and world[32, 0] == 8 * 31
+    assert (world[:32, 32:] == 4000).all()
+    assert (world[:32, :32] == -2048).all() and (world[32:, 32:] == -2048).all()
+
+
+def test_heightmap_is_none_without_land_on_flat_land_or_past_the_texture_limit():
+    """The reader refuses a flat map and a texture over 16,384 texels, so neither is written."""
+    flat = np.zeros((33, 33))
+    assert L.heightmap({}, 0.0, 'W') is None
+    assert L.heightmap({(0, 0): flat}, 0.0, 'W') is None
+    assert L.heightmap({(0, 0): flat, (511, 0): flat}, 800.0, 'W') is not None
+    assert L.heightmap({(0, 0): flat, (512, 0): flat}, 800.0, 'W') is None

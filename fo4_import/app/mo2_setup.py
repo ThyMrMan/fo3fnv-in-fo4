@@ -83,15 +83,15 @@ def blocker(settings: dict, source: str, running=None) -> str:
 
 
 def set_up(settings: dict, source: str) -> list:
-    """Enable the target's mod and plugins (plus the standalone LOD mod when built) in the MO2 profile
-    (blocker() must be ''); the changes made, as lines."""
+    """Enable the target's mod and plugins (plus the standalone LOD mod when built, and the texture packs' while any
+    is chosen) in the MO2 profile (blocker() must be ''); the changes made, as lines."""
     found, folder = instance(settings), stages.target(settings, source).output
-    lod = stages.lod_dir(settings, source)
-    has_lod = lod.parent.resolve() == found.mods.resolve() and (lod / LOD_PLUGIN).is_file()
-    names = plugins(settings, source) + ([LOD_PLUGIN] if has_lod else [])
-    changes = [f'mod list: {line}' for line in _edit(found.profile_dir / MODLIST, enable_mod, folder.name)]
-    if has_lod:
-        changes += [f'mod list: {line}' for line in _edit(found.profile_dir / MODLIST, enable_mod, lod.name)]
+    extra = [stages.lod_dir(settings, source) / LOD_PLUGIN]
+    extra += [stages.packs_plugin(settings, source)] if S.texture_packs(settings, source) else []
+    extra = [p for p in extra if p.is_file() and p.parent.parent.resolve() == found.mods.resolve()]
+    names, changes = plugins(settings, source) + [p.name for p in extra], []
+    for mod in (folder, *(p.parent for p in extra)):
+        changes += [f'mod list: {line}' for line in _edit(found.profile_dir / MODLIST, enable_mod, mod.name)]
     changes += [f'plugins: {line}' for line in _edit(found.profile_dir / PLUGINS, enable_plugins, names)]
     changes += [f'load order: {line}' for line in _edit(found.profile_dir / LOADORDER, ordered, names)]
     return changes or ['already set up']

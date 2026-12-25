@@ -362,6 +362,56 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
   with monotonic horizon sharpness gains (+7–8% on `ultra`), `dLuma` within
   ±0.0–0.2, 0–1 FPS delta across presets, and +300–700 MB VRAM on `ultra`.
 
+### <a id="tree-cards"></a>Tree cards drawn by the bake — built, not yet baked or played
+
+[#281](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/281); why cards and not 3D models is in
+[the plan](fo4_distant_detail_plan.md#trees). `pipeline/tree_cards.py` runs before LODGen and gives every
+placed tree two crossed cards drawn from its **built FO4 model** and the source textures, so FNV, FO3, DLC and mod
+trees all go through one path, SpeedTrees included. It replaces the shipped `_lod.nif` (FNV's Joshua trees and
+conifers), Fallout 3's cards and the earlier drawn ones.
+
+- **What counts as a tree:** the row's model lies in a `trees` folder. The Has Tree LOD flag will not do: FNV's red
+  cedars and all of Zion's trees lack it, and a Strip monorail platform carries it.
+- **Shrubs** are SpeedTree plants under 250 units (our `BSLeafAnimNode` root): 62,268 of 104,447 placed plants. They
+  are drawn at the preset's levels (`PRESET_CARDS`): none on `vanilla`, level 4 on `high`, levels 4 and 8 on `ultra`.
+- **One picture per plane,** so a lopsided tree is not mirrored, side by side in one texture of at most 256 x 128
+  (`ultra` 512 x 256, shrubs 128 x 64). A 900-unit tree is about 137 pixels tall at 1080p where distant land starts.
+  At 512 x 256 the Mojave's and Zion's atlases would grow from 2048 to 4096 (16 to 64 MB), so only `ultra` has it.
+  Drawn at four samples a side per texel. Clear texels take the nearest drawn color.
+- **Thin branches:** each picture, and each mip of every texture on the atlas (`lod_atlas.diffuse_dds`), keeps the
+  share of its area that passes LODGen's alpha threshold of 128. Plain mips kept 59 to 78% of a bare tree's by the
+  fifth and sixth.
+- **Cut to the outline:** the picture's box with each corner cut by the line that removes the most, at most 8 corners
+  a plane, 12 triangles a tree.
+- **Always lit and on the atlas,** which ends Fallout 3's unlit trees
+  ([#285](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/285)) in the tiles.
+- **Files:** meshes and materials are kept under the cache's `object_lod/cards`, laid out as a Data folder, and
+  staged for LODGen like a master's; nothing extra ships. If the atlas cannot take a drawn picture, the bake ships it.
+- **Still there:** the plugin builds go on writing the older cards (`spike/tree_billboard.py`, `TREE_CARDS`) into each
+  static's `MNAM`, which only the bake reads. Remove them with the next plugin build after this has passed in game.
+
+Measured 2026-12-25 on the last bake's reference lists, all 60 worlds (124 tree models, 104,447 placed), without a
+bake. "Off" is the share of a 96-pixel picture where tree and sky differ from the full model, over six angles:
+
+| Trees | Today | Cards, `high` |
+|---|---|---|
+| Joshua trees A to D | 16.7 to 19.8% (8 triangles) | 5 to 8% (12) |
+| Red cedars | 12.2 to 13.2% (62 to 74) | 6.0 to 7.0% (12) |
+| Zion's leafy trees | 9.8 to 14.3% (168 to 180) | 5.0 to 7.6% (12) |
+| Every tree, by number placed | | 5.2% (`ultra` 5.1%) |
+
+- A Zion tree with few leaves (`treezvf3`, 46 placed under three names) and two of Zion's rarer kinds are the only
+  ones a little further off than the shipped model (8.8 against 6.9%, 7.3 against 6.6%).
+- The cards cover about half the area of FNV's own red cedars, and a quarter of its Joshua trees'.
+- LODGen on the busiest 16,384-unit square of two worlds, in scratch: Deep Creek's level 4 tiles go from 29,679
+  triangles to 10,585 and from four textures to the atlas alone. The Capital Wasteland's go from 11,100 to 11,183
+  without shrubs and 17,855 with them, and its unlit shapes are gone.
+- Drawing takes 0.1 to 2.5 s a model, once.
+- None of the 26 built plugins recorded any function this changes, so no plugin goes stale.
+
+**Needs** a LOD bake. **Check in game:** Deep Creek (frame time too), Jacobstown, a Joshua tree flat, Megaton's hills and
+Zion, from the ground and from above; whether one plane of a tree looks bright and the other dark.
+
 ### <a id="trees-and-toggles"></a>Tree LOD refinements and quest-changed landmarks (`ToggleRefID`) — built, not yet played
 
 - **DLC authored tree cards (`spike/object_lod.py`):** added Point Lookout's
@@ -402,6 +452,61 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
     a culled/shown dummy `TESForm` reflecting `(disabled ^ opposite)` for
     native `Opposite of Parent` support.
 
+### <a id="shadow-maps"></a>Terrain shadow maps for Community Shaders — built, not yet played
+
+An option of the LOD bake, **off by default**. It writes one height picture per
+worldspace, which
+[Community Shaders for Fallout 4](https://github.com/northaxosky/fallout4-community-shaders)
+reads for its Terrain Shadows feature: hills then cast shadows at a low sun.
+That mod ships maps only for the base game's worlds, and the player has to turn
+the feature on. Without it our maps only take disk space.
+
+- **Switch:** `lod_bake --terrain-shadows`, `fo4_chain --lod-terrain-shadows`,
+  and in the app **Terrain shadow maps (for Community Shaders)** beside the LOD
+  quality (`lod_terrain_shadows`). The stamp records it (`terrain shadows`); a
+  stamp without the field had it off. As with the quality, nothing has to be
+  marked stale: the chain's `lod` step always runs, and `build_plan` does not
+  plan the LOD bake. The setting is left out of `settings.defaults()` and
+  `check()`: all 26 built plugins on the test machine had recorded both as code
+  their build ran, so a new key in either would have asked for 26 builds.
+- **File:** `Textures/Terrain/HeightMaps/<World>.Terrain.HeightMap.<W>.<S>.<E>.<N>.<low>.<high>.dds`
+  (`terrain_land.heightmap`). `<World>` is the FO4 worldspace's EditorID, `W S E
+  N` the outermost cells with land, `low` and `high` the lowest and highest texel
+  less 32,767.
+- **Picture:** one 16-bit channel (`L16`), no mips, 32 texels a cell (a cell's
+  33rd row and column are its neighbor's first), north at the top. A texel is
+  height / 8 + 32,767. Cells without land take the world's default land height.
+- **Loose on purpose.** The mod lists the folders right under `Textures/Terrain`
+  on disk and never looks in archives, so `pack_textures` keeps the folder loose.
+- **Old maps go.** The name holds the bounds and heights, so it changes with the
+  land, and the mod warns and takes any one of two maps for the same world. A bake deletes a
+  world's old map before it writes the new one, a full bake those of worlds it no
+  longer bakes, and a bake with the switch off all of them.
+- **No map** is written for a child world that uses its parent's land (the mod
+  climbs to the parent and takes that map), for land that is all one height (the
+  mod refuses a map whose `low` is not under its `high`), or past 512 cells a
+  side (16,384 texels, Direct3D 11's limit).
+
+The name rule, header and scale were read from the mod's v0.6.0 loader and map
+script, and its loader is the same in those points in its code of 2026-12-19.
+
+**Measured** (scratch runs on the real exports, one plugin each):
+
+| World | Texels | File | Video memory by the mod's formula | Time |
+|---|---|---|---|---|
+| WastelandNV | 4,096 x 4,128 | 33.8 MB | 97 MiB | 0.5 s, 0.2 of it the picture |
+| Capital Wasteland | 6,304 x 6,400 | 80.7 MB | 231 MiB | 1.2 s, 0.4 of it the picture |
+
+- Read back at three points of each cell, both match the land exactly.
+- The pictures are the right way up: Lake Mead is in the north-east with the
+  Colorado running south from it, and the Potomac runs from the north-west to
+  the south-east.
+- The header equals that of the mod's own Diamond City map in every field but the
+  sizes.
+
+Not tried in game. Its log says how many maps it found, and it has a debug view
+of the heights.
+
 ## <a id="checks"></a>How it is checked
 
 - **Edge gaps, measured** (`python -m tools.lod.terrain_lod_edges
@@ -423,7 +528,7 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
 
 ## <a id="later"></a>Later, on the same code
 
-None of these is built. The last four are measured and judged in
+None of these is built. The last three are measured and judged in
 [the distant detail plan](fo4_distant_detail_plan.md).
 
 - Emissive glow on distant landmarks at night: the Strip's is
@@ -434,8 +539,6 @@ None of these is built. The last four are measured and judged in
 - 3D trees at level 4 in place of crossed cards.
 - BC7 for the diffuse, normal map and object atlas, if banding shows. Our DDS
   encoder does not write BC7 yet.
-- A heightmap per worldspace for Community Shaders' terrain shadows, which
-  ships them only for the base game and DLC.
 
 ## <a id="not"></a>Not in this plan
 

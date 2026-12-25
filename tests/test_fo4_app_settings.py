@@ -53,6 +53,35 @@ def test_replacements_saved_beside_the_app_read_as_the_work_folder(tmp_path):
     assert settings.load(path)['per_source']['falloutnv']['replacements']['where'] == 'work'
 
 
+def test_texture_packs_round_trip(tmp_path):
+    """No pack by default; saved packs come back in order, each game getting its own; a bad entry is refused."""
+    s = settings.defaults()
+    assert settings.pack_entries(s) == [] and settings.texture_packs(s, 'falloutnv') == []
+    s['texture_packs'] = [{'folder': 'b', 'games': ['falloutnv']}, {'folder': 'a', 'games': ['falloutnv', 'fallout3']}]
+    loaded = settings.load(settings.save(s, tmp_path / settings.FILE_NAME))
+    assert loaded == s
+    assert [p.name for p in settings.texture_packs(loaded, 'falloutnv')] == ['b', 'a']
+    assert [p.name for p in settings.texture_packs(loaded, 'fallout3')] == ['a']
+    for bad in ({'folder': '', 'games': []}, {'folder': 'a', 'games': ['oblivion']}):
+        s['texture_packs'] = [bad]
+        with pytest.raises(ValueError):
+            settings.save(s, tmp_path / 'bad.json')
+        assert not (tmp_path / 'bad.json').exists()
+
+
+def test_choices_no_plugin_build_uses_stay_out_of_the_defaults():
+    """A key there would mark every built plugin stale."""
+    assert not {'texture_packs', 'lod_terrain_shadows'} & set(settings.defaults())
+
+
+def test_terrain_shadow_maps_are_off_until_chosen_and_the_choice_is_kept(tmp_path):
+    """Off in fresh and older settings; on after a save and load with it chosen."""
+    s = settings.defaults()
+    assert settings.lod_shadows(s) is False
+    s['lod_terrain_shadows'] = True
+    assert settings.lod_shadows(settings.load(settings.save(s, tmp_path / settings.FILE_NAME))) is True
+
+
 def test_bad_choices_refused():
     """Unknown output kinds, replacement places, mod source kinds and LOD options are refused."""
     s = settings.defaults()

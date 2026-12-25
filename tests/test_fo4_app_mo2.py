@@ -149,3 +149,18 @@ def test_set_up_enables_standalone_lod_mod_when_built(tmp_path):
     assert f'+{lod.name}' in (profile / 'modlist.txt').read_text(encoding='utf-8').splitlines()
     assert f'*{M.LOD_PLUGIN}' in (profile / 'plugins.txt').read_text(encoding='utf-8').splitlines()
     assert M.LOD_PLUGIN in (profile / 'loadorder.txt').read_text(encoding='utf-8').splitlines()
+
+
+def test_set_up_enables_the_texture_packs_while_one_is_chosen(tmp_path):
+    """The converted texture packs' mod and plugin are turned on with the game's, not once no pack is chosen."""
+    mo2 = _instance(tmp_path)
+    s, lists = _settings(tmp_path, mo2), mo2 / "profiles" / "Play"
+    plugin = ST.packs_plugin(s, "falloutnv")
+    plugin.parent.mkdir()
+    plugin.write_bytes(b"")
+    M.set_up(s, "falloutnv")
+    assert plugin.name not in (lists / "plugins.txt").read_text(encoding="utf-8")
+    s["texture_packs"] = [{"folder": "x", "games": ["falloutnv"]}]
+    M.set_up(s, "falloutnv")
+    assert f"+{plugin.parent.name}" in (lists / "modlist.txt").read_text(encoding="utf-8").splitlines()
+    assert f"*{plugin.name}" in (lists / "plugins.txt").read_text(encoding="utf-8").splitlines()

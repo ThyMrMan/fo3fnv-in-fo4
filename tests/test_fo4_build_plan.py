@@ -855,20 +855,29 @@ def test_an_unknown_build_module_is_not_replayed(tmp_path, monkeypatch):
     assert BP.run([plugin]) == BP.UNREPEATABLE
 
 
-def test_an_overlay_records_its_inputs_and_masters(recording, monkeypatch):
-    """overlay.main keeps argv in its stamp and writes an inputs record with its --built plugins as masters: the
-    plan orders it after them, finds it current, and rebuilds it when a replacer file it read changes."""
-    from fo4_import.pipeline import overlay as OV
+def _recorded_overlay(recording, monkeypatch) -> tuple:
+    """overlay.main run over _overlay_setup, only opening its packs and reading what the game ships: (esl, masters,
+    mods, a texture of the first pack, the game's file list, its argv)."""
+    from fo4_import.pipeline import overlay as OV, stale_files as SF, texture_packs as TP
     esl, _, news, mods = _overlay_setup(recording)
     texture = mods[0] / 'textures' / 'rock.dds'
     BI._STATE['on'] = False
     texture.parent.mkdir()
     texture.write_bytes(b'dds')
+    listed = SF.list_path(news[0])
+    listed.parent.mkdir(parents=True, exist_ok=True)
+    listed.write_text('Textures/fnv/rock.dds')
     BI._STATE['on'] = True
     argv = ['--out', str(esl.parent), '--name', esl.stem, '--built', *map(str, news), '--mods', *map(str, mods)]
     for name in ('hold_heavy_lock', 'configure_multiprocessing', 'create_pool_job'):
         monkeypatch.setattr(OV, name, lambda *a: None)
-    monkeypatch.setattr(OV, 'overlay', lambda args: {'read': len(texture.read_bytes())})
+    monkeypatch.setattr(OV.data_paths, 'FO4_CACHE', recording / 'cache')
+
+    def overlay(args, unpacked: Path) -> dict:
+        """What the overlay reads of its packs and games."""
+        TP.open_pack(args.mods[0], unpacked, OV.replaceable(OV.shipped(args.built[0])))
+        return {'read': len(texture.read_bytes())}
+    monkeypatch.setattr(OV, 'overlay', overlay)
     monkeypatch.setattr(BI, 'start', lambda folder: (folder.mkdir(parents=True, exist_ok=True),
                                                      monkeypatch.setenv(BI.ENV, str(folder))))
     monkeypatch.setenv(OV.OVERLAY_ENV, '')
@@ -876,10 +885,32 @@ def test_an_overlay_records_its_inputs_and_masters(recording, monkeypatch):
     for master in news:
         _finished(master)
     OV.main()
+    BI._STATE['on'] = False
+    return esl, news, mods, texture, listed, argv
+
+
+def test_an_overlay_records_its_inputs_and_masters(recording, monkeypatch):
+    """overlay.main keeps argv in its stamp and writes an inputs record with its --built plugins as masters: the
+    plan orders it after them and finds it current."""
+    esl, news, _, _, _, argv = _recorded_overlay(recording, monkeypatch)
     assert json.loads(BS.stamp_path(esl).read_text(encoding='utf-8'))['argv'] == argv
     assert BP.masters_of(esl) == news
     assert BP.ordered([esl, *news])[-1] == esl
     assert BP.check(esl) == (BP.CURRENT, '')
-    BI._STATE['on'] = False
-    texture.write_bytes(b'dds2')
-    assert BP.check(esl) == (BP.BUILD, f'file {BI.norm(texture)}')
+
+
+def test_an_overlay_is_rebuilt_for_a_changed_pack_or_game(recording, monkeypatch):
+    """A pack's file, a new file or archive in it, and what the game ships each make it need a build; one with a pack
+    gone is left out of the game's rebuild."""
+    esl, news, mods, texture, listed, _ = _recorded_overlay(recording, monkeypatch)
+    for path, reason in ((texture, 'file'), (listed, 'file'), (texture.with_name('new.dds'), 'folder')):
+        before = path.read_bytes() if path.is_file() else None
+        path.write_bytes(b'changed')
+        assert BP.check(esl) == (BP.BUILD, f'{reason} {BI.norm(path if before else path.parent)}')
+        path.unlink() if before is None else path.write_bytes(before)
+        assert BP.check(esl) == (BP.CURRENT, '')
+    (mods[0] / 'New.bsa').write_bytes(b'')
+    assert BP.check(esl) == (BP.BUILD, f'folder {BI.norm(mods[0])}')
+    assert BP.with_dependents([news[0]]) == [news[0], esl]
+    shutil.rmtree(mods[1])
+    assert BP.with_dependents([news[0]]) == [news[0]]

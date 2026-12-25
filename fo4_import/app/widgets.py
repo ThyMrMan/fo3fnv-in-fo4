@@ -56,32 +56,27 @@ class PathRow(QWidget):
         self.hint.setVisible(bool(hint))
 
 
-class ModSourcesTable(QWidget):
-    """The ordered mod sources: folder, kind, MO2 profile, enabled; later rows win."""
+class OrderedTable(QWidget):
+    """A table of settings entries whose order counts, with Add, Up, Down and Remove. A subclass shows an entry as a row
+    (add_row) and gives the rows back (entries)."""
 
-    def __init__(self, parent=None):
-        """An empty table with Add, Remove and Move buttons."""
+    def __init__(self, columns: list, adders: list, note: str, parent=None):
+        """An empty table of `columns` (the first, a folder, takes the room), a button per (label, slot) of `adders`,
+        and `note` under it."""
         super().__init__(parent)
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(['Folder', 'Kind', 'MO2 profile', 'Use'])
+        self.table = QTableWidget(0, len(columns))
+        self.table.setHorizontalHeaderLabels(columns)
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(FOLDER, QHeaderView.ResizeMode.Stretch)
-        for column in (KIND, PROFILE, ENABLED):
+        for column in range(1, len(columns)):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
         buttons = QHBoxLayout()
-        for label, action in (('+ Mods folder', 'folder_of_mods'), ('+ Data folder', 'flat'),
-                              ('+ MO2 instance', 'mo2_profile')):
+        for label, slot in (*adders, ('Up', lambda: self._move(-1)), ('Down', lambda: self._move(1)),
+                            ('Remove', self._remove)):
             button = QPushButton(label)
-            button.clicked.connect(lambda _=False, kind=action: self._add(kind))
+            button.clicked.connect(lambda _=False, act=slot: act())
             buttons.addWidget(button)
-        for label, step in (('Up', -1), ('Down', 1)):
-            button = QPushButton(label)
-            button.clicked.connect(lambda _=False, s=step: self._move(s))
-            buttons.addWidget(button)
-        remove = QPushButton('Remove')
-        remove.clicked.connect(lambda: self.table.removeRow(self.table.currentRow()))
-        buttons.addWidget(remove)
-        note = QLabel('Lower rows win over higher ones. MO2 is optional: any folder of mods works.')
+        note = QLabel(note)
         note.setStyleSheet('color: gray')
         note.setWordWrap(True)
         box = QVBoxLayout(self)
@@ -89,6 +84,42 @@ class ModSourcesTable(QWidget):
         box.addWidget(self.table)
         box.addLayout(buttons)
         box.addWidget(note)
+
+    def _remove(self) -> None:
+        """Drop the current row."""
+        self.table.removeRow(self.table.currentRow())
+        self.changed()
+
+    def _move(self, step: int) -> None:
+        """Move the current row up or down."""
+        row, entries = self.table.currentRow(), self.entries()
+        target = row + step
+        if 0 <= row < len(entries) and 0 <= target < len(entries):
+            entries[row], entries[target] = entries[target], entries[row]
+            self.set_entries(entries)
+            self.table.setCurrentCell(target, FOLDER)
+            self.changed()
+
+    def set_entries(self, entries: list) -> None:
+        """Show `entries`."""
+        self.table.setRowCount(0)
+        for entry in entries:
+            self.add_row(entry)
+
+    def changed(self) -> None:
+        """Called after the user moved or removed a row."""
+
+
+class ModSourcesTable(OrderedTable):
+    """The ordered mod sources: folder, kind, MO2 profile, enabled; later rows win."""
+
+    def __init__(self, parent=None):
+        """An empty table."""
+        super().__init__(['Folder', 'Kind', 'MO2 profile', 'Use'],
+                         [('+ Mods folder', lambda: self._add('folder_of_mods')),
+                          ('+ Data folder', lambda: self._add('flat')),
+                          ('+ MO2 instance', lambda: self._add('mo2_profile'))],
+                         'Lower rows win over higher ones. MO2 is optional: any folder of mods works.', parent)
 
     def _add(self, kind: str) -> None:
         """Pick a folder and add it as a source of `kind`."""
@@ -116,15 +147,6 @@ class ModSourcesTable(QWidget):
         use.setChecked(entry.get('enabled', True))
         self.table.setCellWidget(row, ENABLED, use)
 
-    def _move(self, step: int) -> None:
-        """Move the current row up or down."""
-        row, entries = self.table.currentRow(), self.entries()
-        target = row + step
-        if 0 <= row < len(entries) and 0 <= target < len(entries):
-            entries[row], entries[target] = entries[target], entries[row]
-            self.set_entries(entries)
-            self.table.setCurrentCell(target, FOLDER)
-
     def entries(self) -> list:
         """The rows as settings entries."""
         out = []
@@ -135,9 +157,3 @@ class ModSourcesTable(QWidget):
                         'profile': '' if profile in ('-', '(selected in MO2)') else profile,
                         'enabled': self.table.cellWidget(row, ENABLED).isChecked()})
         return out
-
-    def set_entries(self, entries: list) -> None:
-        """Show `entries` (settings `mod_sources`)."""
-        self.table.setRowCount(0)
-        for entry in entries:
-            self.add_row(entry)

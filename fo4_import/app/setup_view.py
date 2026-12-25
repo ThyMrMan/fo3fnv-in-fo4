@@ -27,6 +27,10 @@ LOD_QUALITY_LABELS = {
     'ultra': 'Ultra: 2048 terrain diffuse, 8192 object atlas (sharpest horizon, +300-700 MB VRAM)',
 }
 
+LOD_SHADOWS_LABEL = 'Terrain shadow maps (for Community Shaders)'
+LOD_SHADOWS_TIP = ('Hills cast shadows at a low sun. Needs Community Shaders for Fallout 4 with its Terrain Shadows '
+                   'feature turned on; without it the maps only take disk space.')
+
 
 def _combo(labels: dict) -> QComboBox:
     """A combo box of `labels` {value: text}, the value as item data."""
@@ -57,6 +61,8 @@ class SetupView(QWidget):
         self.work, self.nifskope = PathRow(), PathRow(file_filter='NifSkope (*.exe);;All files (*)')
         self.resources, self.lod_quality = _combo(RESOURCE_LABELS), _combo(LOD_QUALITY_LABELS)
         self.lod_objects = QCheckBox('Include object and tree LOD (buildings, landmarks, trees)')
+        self.lod_shadows = QCheckBox(LOD_SHADOWS_LABEL)
+        self.lod_shadows.setToolTip(LOD_SHADOWS_TIP)
         self.portable = QCheckBox('Keep the settings beside the app (portable)')
         self.saved_at = QLabel()
         self.saved_at.setStyleSheet('color: gray')
@@ -79,7 +85,7 @@ class SetupView(QWidget):
         box.addWidget(self._group('Other', [('Work folder (caches, default scripts)', self.work),
                                             ('How much of the PC a build uses', self.resources),
                                             ('Distant LOD quality', self.lod_quality),
-                                            ('', self.lod_objects),
+                                            ('', self.lod_objects), ('', self.lod_shadows),
                                             ('NifSkope (optional)', self.nifskope), ('', self.portable),
                                             ('', self.saved_at)]))
         box.addStretch(1)
@@ -110,7 +116,8 @@ class SetupView(QWidget):
         self.work.set_text(settings['work_dir'])
         self.nifskope.set_text(settings['tools']['nifskope'])
         self.resources.setCurrentIndex(list(RESOURCE_LABELS).index(settings['resources']))
-        self.set_lod(settings.get('lod_quality', S.DEFAULT_LOD_QUALITY), settings.get('lod_objects', True))
+        self.set_lod(settings.get('lod_quality', S.DEFAULT_LOD_QUALITY), settings.get('lod_objects', True),
+                     S.lod_shadows(settings))
         self.portable.setChecked(portable)
         self.saved_at.setText(f'Settings file: {saved_at}')
         self.shown_source = settings['source']
@@ -135,10 +142,11 @@ class SetupView(QWidget):
         """Show game `source` as chosen, with its own fields (the Convert screen's pick)."""
         self.source.setCurrentIndex(list(GAMES).index(source))
 
-    def set_lod(self, quality: str, objects: bool) -> None:
-        """Show `quality` and `objects` as chosen (synced with the Convert screen)."""
+    def set_lod(self, quality: str, objects: bool, shadows: bool) -> None:
+        """Show these choices (synced with the Convert screen)."""
         self.lod_quality.setCurrentIndex(list(LOD_QUALITY_LABELS).index(quality))
         self.lod_objects.setChecked(objects)
+        self.lod_shadows.setChecked(shadows)
 
     def _source_changed(self) -> None:
         """Keep the shown game's fields, then show the newly chosen game's."""
@@ -165,4 +173,5 @@ class SetupView(QWidget):
         self.settings['resources'] = self.resources.currentData()
         self.settings['lod_quality'] = self.lod_quality.currentData()
         self.settings['lod_objects'] = self.lod_objects.isChecked()
+        self.settings['lod_terrain_shadows'] = self.lod_shadows.isChecked()
         return self.settings

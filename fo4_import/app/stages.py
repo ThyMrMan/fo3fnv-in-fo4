@@ -20,11 +20,11 @@ from pathlib import Path
 from core.mod_sources import data_dirs
 from fo4_import.app import addons, light_plugins
 from fo4_import.app import settings as S
-from fo4_import.base import release
+from fo4_import.base import release, source as export_source
 from asset_convert.sources import source_registry
 from fo4_import.classic_look import plugin_name
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN
-from fo4_import.pipeline import build_plan, eta, eta_inputs
+from fo4_import.pipeline import build_plan, eta, eta_inputs, texture_packs
 from fo4_import.pipeline.build_steps import stamp_path
 from fo4_import.pipeline.lod_bake import LOD_PLUGIN
 from fo4_import.spike.facegen import faces_stale, faces_stamp, stale_in
@@ -46,6 +46,7 @@ ORDER = (('import', 'Import the mod folder'), ('export', 'Export the plugin and 
          ('faces', 'Faces (our own FaceGen)'),
          ('lod', 'Distant LOD (terrain and objects for the built load order)'),
          ('runtime', 'Install the F4SE plugin (F3NV.dll)'),
+         ('packs', 'Texture packs (those chosen on the Texture packs screen)'),
          ('classic', 'Classic Look plugin (flat FNV lights and tone)'),
          ('check', 'Check references (fast)'), ('fo4edit', "FO4Edit's full check (slow; may wait for a click)"))
 #: Stages left unticked unless the user ticks them: the Classic Look is a choice; FO4Edit waits.
@@ -113,21 +114,23 @@ def found(settings: dict, source: str, stage: str) -> 'Found | None':
         return _built(plugin_path(settings, source), stage, full_build(settings, source))
     if stage == 'lod':
         return _lod_found(lod_dir(settings, source) / LOD_PLUGIN)
-    made = {'helpers': S.output_dir(settings, source) / FALLOUT4_HELPER_PLUGIN,
+    made = {'packs': packs_plugin(settings, source),
+            'helpers': S.output_dir(settings, source) / FALLOUT4_HELPER_PLUGIN,
             'classic': S.output_dir(settings, source) / plugin_name(GAMES[source]['plugin']),
             'runtime': chosen.output / PLUGINS / RUNTIME_DLL}.get(stage)
     return Found(f'{made.name} built {_when(made.stat().st_mtime)}') if made and made.is_file() else None
 
 
 def _lod_found(plugin: Path) -> 'Found | None':
-    """found() of the lod stage: last build time plus recorded quality preset from its build stamp."""
+    """found() of the lod stage: last build time plus, from its build stamp, the quality preset and terrain shadow maps."""
     if not plugin.is_file():
         return None
     try:
-        quality = json.loads(stamp_path(plugin).read_text(encoding='utf-8')).get('quality', '')
+        stamp = json.loads(stamp_path(plugin).read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        quality = ''
-    tag = f' ({quality})' if quality else ''
+        stamp = {}
+    made = [stamp.get('quality', ''), 'terrain shadow maps' if stamp.get('terrain shadows') else '']
+    tag = f' ({", ".join(filter(None, made))})' if any(made) else ''
     return Found(f'{plugin.name}{tag} built {_when(plugin.stat().st_mtime)}')
 
 
@@ -138,6 +141,58 @@ def lod_status(settings: dict, source: str) -> str:
     if earlier:
         return f'{folder.name}: {earlier.text}'
     return f'Not baked yet (writes {folder.name} after Convert or via Bake LOD)'
+
+
+def packs_plugin(settings: dict, source: str) -> Path:
+    """The plugin of `source`'s converted texture packs, in its own mod folder."""
+    name = S.mod_folder_name(source, 'Texture Packs')
+    return S.output_dir(settings, source).parent / name / f'{name}.esl'
+
+
+def packs_problem(settings: dict, source: str) -> str:
+    """Why `source`'s texture packs cannot be converted: none chosen, or one that is no pack; '' when they can."""
+    packs = S.texture_packs(settings, source)
+    bad = [(pack, why) for pack in packs if (why := texture_packs.problem(pack))]
+    if bad:
+        return f'texture pack {bad[0][0]}: {bad[0][1]}'
+    return '' if packs else f"no texture pack is chosen for {GAMES[source]['label']} (Texture packs screen)"
+
+
+def packs_status(settings: dict, source: str) -> str:
+    """The Texture packs screen's line on `source`: what was made of its packs, or why nothing can be."""
+    earlier, why = found(settings, source, 'packs'), packs_problem(settings, source)
+    left = '; turn the mod off to stop using it' if earlier and not S.texture_packs(settings, source) else ''
+    said = f'{earlier.text}{left}' if earlier else 'nothing converted yet'
+    return f"{GAMES[source]['label']}: {said}{f' ({why})' if why else ''}"
+
+
+def packs_command(settings: dict, source: str) -> list:
+    """The argv converting `source`'s texture packs for its built game and DLC; when the last run had the same packs
+    and plugins, build_plan's, which converts again only what a changed pack or game asks for.
+    See: docs/fork/fo4_gui.md#texture-packs
+    """
+    plugin, built = packs_plugin(settings, source), {}
+    for path in (game_plugin(settings, source), *built_plugins(settings, source)):
+        built.setdefault(path.name.lower(), path)
+    game = export_source.GAME_PLUGINS['fo3' if source == 'fallout3' else 'fnv']
+    argv = ['--out', str(plugin.parent), '--name', plugin.stem,
+            '--built', *(str(built[name.lower()]) for name in game if name.lower() in built),
+            '--mods', *map(str, S.texture_packs(settings, source)), '--export-root', str(S.export_root(settings))]
+    resources, module = ['--resources', settings['resources']], build_plan.OVERLAY
+    if build_plan.record(plugin) is not None and _without(build_plan.build_argv(plugin, []), '--resources') == argv:
+        module, argv = 'fo4_import.pipeline.build_plan', ['--run', '--only', str(plugin)]
+    return [sys.executable, '-m', module, *argv, *resources]
+
+
+def _without(argv: list, flag: str) -> list:
+    """`argv` without `flag` and its one value."""
+    at = argv.index(flag) if flag in argv else len(argv)
+    return argv[:at] + argv[at + 2:]
+
+
+def game_plugin(settings: dict, source: str) -> Path:
+    """The game's own plugin in `source`'s output."""
+    return S.output_dir(settings, source) / GAMES[source]['plugin']
 
 
 def _built(plugin: Path, stage: str, full: str) -> 'Found | None':
@@ -215,8 +270,8 @@ def other_copy(settings: dict, source: str) -> str:
 def built_plugins(settings: dict, source: str) -> list:
     """Every plugin of `source` with a finished build recorded (build_plan.record): the game's, each add-on's, then
     any other in a folder beside the game's output (built there from the command line)."""
-    master, out = GAMES[source]['master'], S.output_dir(settings, source)
-    paths = [out / GAMES[source]['plugin']]
+    master = GAMES[source]['master']
+    paths = [game_plugin(settings, source)]
     paths += [addons.output(settings, source, e['plugin'], master) / e['plugin'] for e in addons.entries(settings, source)]
     found = [p for p in paths if build_plan.record(p) is not None] + build_plan.beside(paths[:1])
     return list({p.resolve(): p for p in found}.values())
@@ -228,8 +283,8 @@ def rebuilt(settings: dict, source: str) -> list:
     See: docs/fork/fo4_gui.md#rebuild
     """
     built, own = built_plugins(settings, source), plugin_path(settings, source).resolve()
-    return [p for p in built if p.resolve() in build_plan.dependents(own, built)
-            or own in build_plan.dependents(p, built)]
+    return [p for p in built if (p.resolve() in build_plan.dependents(own, built)
+                                 or own in build_plan.dependents(p, built)) and not build_plan.packs_gone(p)]
 
 
 def missing_master(settings: dict, source: str) -> str:
@@ -237,6 +292,14 @@ def missing_master(settings: dict, source: str) -> str:
     root = S.export_root(settings)
     return next((name for name, path in masters(settings, source)
                  if not path.is_file() or not Path(build_plan.in_root(root, name)).is_dir()), '')
+
+
+def update_problem(settings: dict, source: str) -> str:
+    """Why the target's last build cannot be rebuilt where it changed; '' when it can."""
+    if build_plan.record(plugin_path(settings, source)) is None:
+        return 'no finished build of it yet: build it once first'
+    full = full_build(settings, source)
+    return f'{full}: convert it in full' if full else ''
 
 
 def master_problem(settings: dict, source: str, stage: str) -> str:
@@ -261,17 +324,17 @@ def unavailable(settings: dict, source: str, stage: str, platform: str = sys.pla
         return 'only a mod folder is imported'
     if stage in GAME_ONLY and not chosen.game:
         return 'made with the game itself'
+    if stage == 'packs' and packs_problem(settings, source):
+        return packs_problem(settings, source)
     if stage in WINDOWS_TOOLS and platform != 'win32':
         return f'needs {WINDOWS_TOOLS[stage]}, which runs only on Windows'
     if stage == 'export' and not chosen.mod and not _has_data(settings, source):
         return f"{GAMES[source]['master']}'s game folder is not set, or has no Data folder"
     if stage in ('build', 'update') and not chosen.game and master_problem(settings, source, stage):
         return master_problem(settings, source, stage)
-    if stage == 'update' and build_plan.record(plugin_path(settings, source)) is None:
-        return 'no finished build of it yet: build it once first'
-    if stage == 'update' and full_build(settings, source):
-        return f'{full_build(settings, source)}: convert it in full'
-    if stage in ('helpers', 'build', 'update', 'lod', 'check', 'fo4edit') and not _has_data(settings, 'fallout4'):
+    if stage == 'update' and update_problem(settings, source):
+        return update_problem(settings, source)
+    if stage in ('helpers', 'build', 'update', 'lod', 'packs', 'check', 'fo4edit') and not _has_data(settings, 'fallout4'):
         return "Fallout 4's game folder is not set, or has no Data folder"
     return ''
 
@@ -285,7 +348,7 @@ def game_problem(settings: dict, source: str) -> str:
 def row_state(settings: dict, source: str, plugin: str) -> str:
     """The note beside `plugin` ('' the game) in the target list: when it was built and by which release, else
     what it waits on."""
-    master, game = GAMES[source]['master'], S.output_dir(settings, source) / GAMES[source]['plugin']
+    master, game = GAMES[source]['master'], game_plugin(settings, source)
     path = addons.output(settings, source, plugin, master) / plugin if plugin else game
     if build_plan.record(path) is not None:
         return f'built {_when(path.stat().st_mtime)}{release.made_with(build_plan.built_release(path))}'
@@ -319,7 +382,7 @@ def _has_data(settings: dict, game: str) -> bool:
 
 def command(settings: dict, source: str, stage: str, scope: Scope, settings_file: Path) -> list:
     """The argv of `stage` for `source`'s target (`settings_file`: the saved settings, read by the build for mod
-    sources); an add-on's build, update and lod return a function giving it when the stage starts."""
+    sources); an add-on's build, update, lod and packs return a function giving it when the stage starts."""
     py, chosen, out = sys.executable, target(settings, source), target(settings, source).output
     makers = {
         'import': lambda: [py, '-m', 'fo3fnv_export', '--import-mod', chosen.mod],
@@ -332,12 +395,14 @@ def command(settings: dict, source: str, stage: str, scope: Scope, settings_file
         'lod': lambda: (lambda: [py, '-m', 'fo4_import.pipeline.lod_bake', '--out', str(lod_dir(settings, source)),
                                  '--quality', settings.get('lod_quality', S.DEFAULT_LOD_QUALITY),
                                  *([] if settings.get('lod_objects', True) else ['--no-objects']),
+                                 *(['--terrain-shadows'] if S.lod_shadows(settings) else []),
                                  '--plugins', *map(str, built_plugins(settings, source) or [plugin_path(settings, source)])]),
         'update': lambda: (lambda: [py, '-m', 'fo4_import.pipeline.build_plan', '--run', '--export-root',
                                     build_roots(settings, source)['--export'], '--scripts-root',
                                     build_roots(settings, source)['--scripts'], '--resources', settings['resources'],
                                     *map(str, rebuilt(settings, source))]),
         'runtime': lambda: [py, '-m', 'fo4_import.app.runtime_dll', '--out', str(out)],
+        'packs': lambda: (lambda: packs_command(settings, source)),
         'classic': lambda: [py, '-m', 'fo4_import.classic_look', '--plugin', str(plugin_path(settings, source)),
                             '--out', str(out)],
         'build': lambda: ((lambda: [py, '-m', 'fo4_import.pipeline.run',

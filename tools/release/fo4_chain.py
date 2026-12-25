@@ -318,7 +318,9 @@ def chain_steps(cfg: Config, args: argparse.Namespace) -> list:
         Step('others', py + ['-m', 'fo4_import.pipeline.build_plan', '--only', *plugins, '--run'],
              watch=[nv.parent, cfg.root / 'temp' / 'fo4_scripts'], estimate=lambda: others_estimate(rows)),
         Step('lod', py + ['-m', 'fo4_import.pipeline.lod_bake', '--out', lod_dir, '--quality',
-                          getattr(args, 'lod_quality', LOD_QUALITY_DEFAULT), '--plugins', *plugins],
+                          getattr(args, 'lod_quality', LOD_QUALITY_DEFAULT),
+                          *(['--terrain-shadows'] if getattr(args, 'lod_terrain_shadows', False) else []),
+                          '--plugins', *plugins],
              watch=[lod_dir]),
         Step('faces check', call=lambda: faces_check(cfg)),
         Step('preflight', py + ['-m', 'tools.validate.preflight', '--fo4', cfg.base], fatal=False, no_file=None),
@@ -629,6 +631,8 @@ def main() -> None:
     ap.add_argument('--profile-stages', default=PROFILE_STAGES, help='F3NV_PROFILE_STAGES for the base build')
     ap.add_argument('--lod-quality', choices=tuple(LOD_PRESETS), default=LOD_QUALITY_DEFAULT,
                     help='LOD quality preset for F3NV - LOD (default: high)')
+    ap.add_argument('--lod-terrain-shadows', action='store_true',
+                    help='F3NV - LOD also gets terrain shadow maps for Community Shaders (default: off)')
     ap.add_argument('--no-output-minutes', type=float, default=NO_OUTPUT_MINUTES)
     ap.add_argument('--no-file-minutes', type=float, default=NO_FILE_MINUTES)
     ap.add_argument('--min-free-gb', type=float, default=MIN_FREE_GB)
