@@ -682,8 +682,11 @@ starts when is in [the plan](fo4_plugin_layout.md#side-by-side); what fits:
   `balanced`), or `--side-by-side N`; `1` is one after the other.
 - **Memory:** another build starts only when all of them stay within the
   profile's share of physical memory, and what they have yet to take is free
-  beside the 2 GB spare. A build counts as its last build's main process peak
-  (from its stamp; 7 GB when it says nothing) plus 2 GB of workers, a faces
+  beside the 2 GB spare. A build counts as the most a stage of its last build
+  held (from its stamp; 9 GB when it says nothing), its workers up to 2 GB: a
+  pool sizes itself to the room there is. The first rule, the main process's
+  peak plus 2 GB whatever the stages, asked 5.5 GB for a pack that held 3.5,
+  and with 11 GB free the first real round ran every build alone. A faces
   stage as 4 GB. The first job starts whatever it needs.
 - **Workers:** `memory_budget` divides the budget by the number of builds
   running now (one file each in the folder `TESCONV_SIDE_BY_SIDE` names), so a

@@ -19,6 +19,7 @@ import site
 import sys
 from pathlib import Path
 
+from core.build_resources import SIDE_ENV
 from fo4_import.base.build_files import moved_in
 from fo4_import.pipeline import code_identity, ran_code
 from fo4_import.pipeline.code_tag import ROOT
@@ -349,9 +350,10 @@ def _outside(path: str, skip: tuple) -> bool:
 
 
 def _skipped(data_dir: Path, folder: Path) -> tuple:
-    """Case-folded roots no input lives under (outputs, caches, Python)."""
-    roots = [data_dir, folder, data_paths.FO4_CACHE, sys.prefix, sys.base_prefix, site.getusersitepackages()]
-    return tuple(norm(r) + os.sep for r in roots)
+    """Case-folded roots no input lives under: outputs, caches, Python, SIDE_ENV."""
+    roots = [data_dir, folder, data_paths.FO4_CACHE, sys.prefix, sys.base_prefix, site.getusersitepackages(),
+             os.environ.get(SIDE_ENV)]
+    return tuple(norm(r) + os.sep for r in roots if r)
 
 
 def _environment() -> dict:

@@ -132,13 +132,14 @@ def test_a_current_plugin_takes_no_place(round_of):
 
 
 def test_cost_reads_the_last_builds_stamp(tmp_path):
-    """The stages' seconds and the main process's highest peak; a stamp without them gives the default."""
+    """The stages' seconds and the most one held, its workers up to 2 GB; a stamp without them gives the default."""
     plugin = tmp_path / 'X.esm'
     stamp = BP.stamp_path(plugin)
-    assert BP.cost(plugin) == (0, BP.UNKNOWN_MAIN)
+    assert BP.cost(plugin) == (0, BP.UNKNOWN_BUILD)
     stamp.parent.mkdir(parents=True, exist_ok=True)
-    stamp.write_text(json.dumps({'stages': {'a': {'seconds': 5, 'peak_main_gb': 2}, 'b': {'seconds': 7}}}))
-    assert BP.cost(plugin) == (12, 2 * GB)
+    stamp.write_text(json.dumps({'stages': {'a': {'seconds': 5, 'peak_main_gb': 2, 'peak_workers_gb': 6},
+                                            'b': {'seconds': 7, 'peak_main_gb': 3, 'peak_workers_gb': 0.5}}}))
+    assert BP.cost(plugin) == (12, 4 * GB)
 
 
 def test_builds_side_by_side_split_the_memory(monkeypatch, tmp_path):

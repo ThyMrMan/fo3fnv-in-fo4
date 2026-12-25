@@ -72,8 +72,8 @@ MULTI_PATH_FLAGS = frozenset({'--built', '--mods', '--plugin-dirs'})
 TEXT_FLAGS = frozenset({'--name'})
 #: The file suffixes of a plugin.
 PLUGIN_FILES = ('.esm', '.esp', '.esl')
-#: What a build's main process holds when no build says, what its workers need beside it, what a faces stage holds.
-UNKNOWN_MAIN, WORKERS_LEAST, FACES_BYTES = 7 << 30, 2 << 30, 4 << 30
+#: What a build holds when no build says, the most its workers are counted for, what a faces stage holds.
+UNKNOWN_BUILD, WORKERS_LEAST, FACES_BYTES = 9 << 30, 2 << 30, 4 << 30
 
 
 def record(plugin: Path) -> 'dict | None':
@@ -686,12 +686,13 @@ def run(plugins: list, roots: dict = None, side: int = 0) -> int:
 
 
 def cost(plugin: Path) -> tuple:
-    """(seconds, the main process's peak bytes) of `plugin`'s last finished build, by its stamp's stages; (0,
-    UNKNOWN_MAIN) when it says neither."""
+    """(seconds, the most bytes a stage held) of `plugin`'s last finished build, by its stamp's stages, its workers
+    counted up to WORKERS_LEAST: more run only where there is room; (0, UNKNOWN_BUILD) when it says neither."""
     kept = json.loads(stamp_path(plugin).read_text(encoding='utf-8')) if stamp_path(plugin).is_file() else {}
     stages = (kept.get('stages') or {}).values()
-    peak = max((s.get('peak_main_gb', 0) for s in stages), default=0)
-    return sum(s.get('seconds', 0) for s in stages), int(peak * build_resources.GB) or UNKNOWN_MAIN
+    held = max((s.get('peak_main_gb', 0) + min(s.get('peak_workers_gb', 0), WORKERS_LEAST / build_resources.GB)
+                for s in stages), default=0)
+    return sum(s.get('seconds', 0) for s in stages), int(held * build_resources.GB) or UNKNOWN_BUILD
 
 
 class Round:
@@ -770,8 +771,7 @@ class Round:
             return
         print(f'{plugin.name}: {reason}', flush=True)
         commands = rebuild_commands(plugin, master_dirs(plugin, self.plugins), self.roots)
-        need = self.costs[plugin][1] + WORKERS_LEAST
-        self.waiting.append(Job(plugin, 'building', commands, ROOT, need, NEEDS_BUILD))
+        self.waiting.append(Job(plugin, 'building', commands, ROOT, self.costs[plugin][1], NEEDS_BUILD))
 
     def faces(self, plugin: Path) -> None:
         """Queue built `plugin`'s faces stage when due (faces_due), else it is done.
