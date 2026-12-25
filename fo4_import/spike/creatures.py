@@ -36,7 +36,7 @@ from fo4_import.helpers_plugin import form_id
 from fo4_import.spike.type_tests import keywords_edit
 from script_convert.constants import FALLOUT4_HELPER_CREATURE_KEYWORD
 from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import FALLOUT4_DIR, game_archives
 from fo4_import.base.source_fault import without_fault
 from fo4_import.nif import file as nif_file
 from fo4_import.nif.creature import creature_fit, creature_mesh, skeleton_parents, skin_texture
@@ -149,7 +149,7 @@ class Creatures:
                              builder.plugin_dirs, CREATURE_TYPES)
         self.archives = Archives(FALLOUT4_DIR / 'Data', 'Fallout4 - Meshes.ba2')
         self.fits, self.meshes, self.made, self.sized, self.skins = {}, {}, {}, {}, {}
-        self.tint_archives, self.tinted, self.faces, self.face_sets = None, {}, {}, None
+        self.tinted, self.faces, self.face_sets = {}, {}, None
         self.rigs = None
         self.voices, self.race_attacks = VoiceTypes(builder), race_attacks(builder.fo4)
         self.speeds = Fo4Speeds(builder.fo4)
@@ -639,9 +639,7 @@ class Creatures:
         key = f'{folder} {bare} body'
         if key not in self.tinted:
             write, name = self.builder.writer, f'FNV_{Path(bare).stem}'
-            if self.tint_archives is None:
-                self.tint_archives = Archives(FALLOUT4_DIR / 'Data')
-            pairs = tinted(self.tint_archives, self.export_dir, self.data_dir, self.routes.pair(folder).body, bare)
+            pairs = tinted(game_archives(), self.export_dir, self.data_dir, self.routes.pair(folder).body, bare)
             swap, arma = write.derive_formid(SITE, f'{key} MSWP'), write.derive_formid(SITE, f'{key} ARMA')
             write.add_record('MSWP', R.pack_mswp(swap, f'{name}_BodySwap', pairs))
             ms = struct.pack('<I', swap)
@@ -660,7 +658,7 @@ class Creatures:
             race = self.face_sets[_form(npc, b'RNAM')]
             txst = self.face_sets[_form(race, b'DFTM')]
             material = 'materials\\' + dict(subrecords(txst.body))[b'MNAM'].rstrip(b'\0').decode().lower()
-            (_, copy), = tinted_materials(self.tint_archives, self.export_dir, self.data_dir, [material], bare)
+            (_, copy), = tinted_materials(game_archives(), self.export_dir, self.data_dir, [material], bare)
             fid, write = self.builder.writer.derive_formid(SITE, f'{key} TXST'), self.builder.writer
             write.add_record('TXST', copy_record(txst, fid, f'FNV_{Path(bare).stem}_Face', {b'MNAM': _zstr(copy)}))
             self.tinted[key] = fid

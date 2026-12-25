@@ -13,8 +13,7 @@ See: docs/fork/fo4_spikes.md#spike-4-equipment
 import functools
 import struct
 
-from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import game_archives
 
 #: String file extensions, and whether their entries start with a length.
 KINDS = (('strings', False), ('dlstrings', True), ('ilstrings', True))
@@ -34,9 +33,9 @@ def parse(raw: bytes, sized: bool) -> dict:
 
 def load(plugin: str = 'fallout4', language: str = 'en') -> dict:
     """{string ID: text bytes} of a master's three strings files, read from the game's BA2s."""
-    archives, out = Archives(FALLOUT4_DIR / 'Data'), {}
+    out = {}
     for ext, sized in KINDS:
-        out.update(parse(archives.read(f'strings\\{plugin}_{language}.{ext}'), sized))
+        out.update(parse(game_archives().read(f'strings\\{plugin}_{language}.{ext}'), sized))
     return out
 
 

@@ -28,6 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
+from fo4_import.base.install import game_archives
 from fo4_import.base.master_overrides import built_bytes
 from fo4_import.nif import file as nif_file
 from fo4_import.pipeline.build_inputs import MASTERS
@@ -303,24 +304,24 @@ def pack(pose: 'tuple | None') -> bytes:
     return pack_subrecord('XRGD', pose[0]) + (pack_subrecord('XRGB', pose[1]) if pose[1] else b'')
 
 
+def split(found: 'tuple | None') -> 'tuple | None':
+    """(signature, subrecords) of `found` (signature, body); None for none."""
+    return found and (found[0], list(subrecords(found[1])))
+
+
 class Poses:
     """Converted ragdoll poses for one build's placed dead actors: skeletons read once, each outcome counted."""
 
     def __init__(self, builder, fnv_records: dict, ragdolls: dict):
-        """`fnv_records` {FormID: export row} holds FNV's NPCs, creatures and leveled lists; `ragdolls` {FNV
-        reference: (XRGD, XRGB or None)}."""
-        from fo4_import.base.ba2 import Archives
-        from fo4_import.base.install import FALLOUT4_DIR
+        """FNV's actor rows {FormID: row} and `ragdolls` {reference: (XRGD, XRGB)}."""
         self.builder, self.fnv_records, self.ragdolls = builder, fnv_records, ragdolls
-        self.archives = Archives(FALLOUT4_DIR / 'Data')
-        self.vanilla = {r.form_id: (sig, list(subrecords(r.body))) for sig in (b'NPC_', b'LVLN', b'RACE')
-                        for r, _ in walk(builder.fo4, sig)}
+        self.vanilla = {r.form_id: (r.sig, r.body) for r, _ in walk(builder.fo4, b'NPC_', b'LVLN', b'RACE')}
         self.built, self.built_at, self.skeletons, self.mastered, self.fallbacks = {}, -1, {}, None, {}
 
     @functools.cached_property
     def corpses(self) -> dict:
         """vanilla_corpses of Fallout4.esm, read once."""
-        return vanilla_corpses(walk(self.builder.fo4, b'ACHR'), self.vanilla.get)
+        return vanilla_corpses(walk(self.builder.fo4, b'ACHR'), lambda fid: split(self.vanilla.get(fid)))
 
     def _fallback(self, target: 'str | None') -> 'tuple | None':
         """(XRGD, XRGB or None) of Fallout4.esm's flattest corpse on FO4 skeleton `target` (flattest), found once;
@@ -342,22 +343,21 @@ class Poses:
                              for r, _ in walk(built_bytes(path, self.builder.masters), b'NPC_', b'LVLN', b'RACE')}
         sig, body = self.mastered.get(fid, (b'NPC_', None))
         MASTERS.record(fid, sig, body)
-        return (sig, list(subrecords(body))) if body is not None else None
+        return split((sig, body)) if body is not None else None
 
     def _lookup(self, fid: int) -> 'tuple | None':
         """(signature, subrecords) of FO4 record `fid`: Fallout4.esm's, a built master's, else the plugin's own."""
         writer = self.builder.writer
         if fid >> 24 != writer.own_index:
-            return self.vanilla.get(fid) or self._master(fid)
+            return split(self.vanilla.get(fid)) or self._master(fid)
         if fid not in self.built and self.built_at != writer._record_count:
             self.built_at = writer._record_count
             for blob in writer.top_records():
                 if blob[:4] in (b'NPC_', b'LVLN', b'RACE'):
                     flags, own = struct.unpack_from('<II', blob, 8)
                     body = blob[24:]
-                    self.built[own] = (blob[:4], list(subrecords(zlib.decompress(body[4:]) if flags & 0x40000
-                                                                  else body)))
-        return self.built.get(fid)
+                    self.built[own] = blob[:4], zlib.decompress(body[4:]) if flags & 0x40000 else body
+        return split(self.built.get(fid))
 
     def _skeleton(self, key: tuple):
         """The FNV ('fnv', model) or FO4 ('fo4', model) skeleton, read once; None when missing or ragdoll-less."""
@@ -371,7 +371,7 @@ class Poses:
                 else:
                     dirs = (self.builder.data_dir, *(Path(p).parent for p in self.builder.built))
                     loose = next((d / 'Meshes' / model for d in dirs if (d / 'Meshes' / model).exists()), None)
-                    raw = loose.read_bytes() if loose else self.archives.read('meshes\\' + model.lower())
+                    raw = loose.read_bytes() if loose else game_archives().read('meshes\\' + model.lower())
                     self.skeletons[key] = fo4_skeleton(raw)
             except KeyError:
                 self.skeletons[key] = None

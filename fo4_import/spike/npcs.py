@@ -26,8 +26,7 @@ from pathlib import Path
 
 from core.build_resources import pool_workers
 from core.process_job import join_pool_job
-from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR, FALLOUT4_ESM, source_walk
+from fo4_import.base.install import FALLOUT4_ESM, game_archives, source_walk
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.face import calibration, hair, presets, sculpt, tint
 from fo4_import.face.sculpt import FACE_FIELDS
@@ -132,7 +131,7 @@ def face_workers(jobs: int) -> int:
 
 def head_assets(esm) -> hair.Fo4Assets:
     """Head parts of Fallout4.esm `esm` (bytes or a map) and the game's archives."""
-    return hair.Fo4Assets(esm, Archives(FALLOUT4_DIR / 'Data'))
+    return hair.Fo4Assets(esm, game_archives())
 
 
 @contextlib.contextmanager
