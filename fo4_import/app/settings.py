@@ -109,6 +109,13 @@ def check(settings: dict) -> None:
     mod_sources(settings)
 
 
+def lod_shadows(settings: dict) -> bool:
+    """Whether the LOD bake writes terrain shadow maps; kept out of defaults().
+    See: docs/fork/fo4_terrain_lod_plan.md#shadow-maps
+    """
+    return settings.get('lod_terrain_shadows') is True
+
+
 def game_dir(settings: dict, game: str) -> 'Path | None':
     """Where `game` is installed: the user's choice, else detected, else None."""
     chosen = settings['games'].get(game)

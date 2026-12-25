@@ -122,14 +122,15 @@ def found(settings: dict, source: str, stage: str) -> 'Found | None':
 
 
 def _lod_found(plugin: Path) -> 'Found | None':
-    """found() of the lod stage: last build time plus recorded quality preset from its build stamp."""
+    """found() of the lod stage: last build time plus, from its build stamp, the quality preset and terrain shadow maps."""
     if not plugin.is_file():
         return None
     try:
-        quality = json.loads(stamp_path(plugin).read_text(encoding='utf-8')).get('quality', '')
+        stamp = json.loads(stamp_path(plugin).read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        quality = ''
-    tag = f' ({quality})' if quality else ''
+        stamp = {}
+    made = [stamp.get('quality', ''), 'terrain shadow maps' if stamp.get('terrain shadows') else '']
+    tag = f' ({", ".join(filter(None, made))})' if any(made) else ''
     return Found(f'{plugin.name}{tag} built {_when(plugin.stat().st_mtime)}')
 
 
@@ -394,6 +395,7 @@ def command(settings: dict, source: str, stage: str, scope: Scope, settings_file
         'lod': lambda: (lambda: [py, '-m', 'fo4_import.pipeline.lod_bake', '--out', str(lod_dir(settings, source)),
                                  '--quality', settings.get('lod_quality', S.DEFAULT_LOD_QUALITY),
                                  *([] if settings.get('lod_objects', True) else ['--no-objects']),
+                                 *(['--terrain-shadows'] if S.lod_shadows(settings) else []),
                                  '--plugins', *map(str, built_plugins(settings, source) or [plugin_path(settings, source)])]),
         'update': lambda: (lambda: [py, '-m', 'fo4_import.pipeline.build_plan', '--run', '--export-root',
                                     build_roots(settings, source)['--export'], '--scripts-root',

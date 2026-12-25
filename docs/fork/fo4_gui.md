@@ -181,7 +181,9 @@ Top to bottom, it reads as the steps a player takes (`convert_view.py`,
 3. **Distant LOD (`3. Distant LOD`).** Quality preset (`vanilla`, `high`, or
    `ultra`, saved in `lod_quality` and synced with Setup), **Include object
    and tree LOD** (`lod_objects`, passes `--no-objects` to `lod_bake` when
-   unticked), a one-click **Bake LOD** button (re-bakes `F3NV <game> - LOD`
+   unticked), **Terrain shadow maps (for Community Shaders)**
+   (`lod_terrain_shadows`, off by default,
+   [what they are](fo4_terrain_lod_plan.md#shadow-maps)), a one-click **Bake LOD** button (re-bakes `F3NV <game> - LOD`
    for the built load order without rebuilding plugins), and a status line
    showing the last baked preset and timestamp from `F3NV - LOD.esp.build.json`.
 4. **The next step in one bold sentence.** It names the missing Fallout 4 or

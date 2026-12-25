@@ -483,3 +483,6 @@ def test_the_chain_keeps_the_scratch_chains_order(tmp_path, monkeypatch):
     assert not any('Frontier' in a or FC.LOD_PLUGIN in a for a in others)
     assert steps[0].env['F3NV_PROFILE_STAGES'] == 'worlds,item WEAP'
     assert str(steps[1].argv[-1]) == FC.BASE
+    assert '--terrain-shadows' not in steps[6].argv and FC.State(tmp_path / 'none.json').needs(steps[6])
+    args.lod_terrain_shadows = True
+    assert '--terrain-shadows' in next(s for s in FC.chain_steps(cfg, args) if s.name == 'lod').argv

@@ -89,8 +89,11 @@ def test_lod_options_sync_between_convert_and_setup_and_bake_button(app, tmp_pat
     assert not window.convert.bake_lod.isEnabled()
     window.convert.lod_quality.setCurrentIndex(2)
     window.convert.lod_objects.setChecked(False)
+    assert window.setup.collect()['lod_terrain_shadows'] is False
+    window.convert.lod_shadows.setChecked(True)
     collected = window.setup.collect()
     assert collected['lod_quality'] == 'ultra' and collected['lod_objects'] is False
+    assert collected['lod_terrain_shadows'] is True
     plugin = ST.plugin_path(collected, 'falloutnv')
     plugin.parent.mkdir(parents=True)
     plugin.write_bytes(b'x')
@@ -98,7 +101,7 @@ def test_lod_options_sync_between_convert_and_setup_and_bake_button(app, tmp_pat
     ST.stamp_path(plugin).write_text('{"status": "finished"}', encoding='utf-8')
     ST.build_plan.inputs_path(plugin).write_text('{"argv": [], "root": "", "dirs": {}, "masters": {"paths": {}}}', encoding='utf-8')
     window.convert.refresh(window.setup.collect())
-    assert window.convert.bake_lod.isEnabled()
+    assert window.convert.bake_lod.isEnabled() and window.convert.lod_shadows.isChecked()
     launched = []
     monkeypatch.setattr(window.convert, '_launch', lambda item: launched.append(item) or True)
     monkeypatch.setattr(window.convert, 'get_settings', lambda: (window.setup.collect(), tmp_path / S.FILE_NAME))
