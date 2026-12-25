@@ -213,7 +213,8 @@ materials are read when a cell loads.
      in, since it is baked and cannot follow the night animation.
    - **The gate (built 2026-11-09, not played):** `spike/imposter_gate.py`.
      A card some region lists starts disabled. Cards listed by the same
-     regions form a group (12 for FalloutNV.esm's 38). Each group gets a
+     regions form a group (12 for FalloutNV.esm's 38; 32 for the 70 kept
+     [since 2026-12-24](fo4_pipeline.md#distant-lights)). Each group gets a
      player ability of two `F3NV_ImposterGate` effects: one enables the
      group while one of its regions' watch globals is 1, the other disables
      it while all are 0, so a save made with the cards on corrects itself.

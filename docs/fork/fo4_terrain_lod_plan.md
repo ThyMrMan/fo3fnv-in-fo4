@@ -425,7 +425,9 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
 
 None of these is built.
 
-- Emissive glow on distant landmarks at night (the Strip, Hoover Dam).
+- Emissive glow on distant landmarks at night: the Strip's is
+  [built](fo4_pipeline.md#distant-lights), the rest is a
+  [plan](fo4_distant_glow_plan.md).
 - A tint from the grass in the level-4 diffuse, to soften the line where
   grass stops.
 - 3D trees at level 4 in place of crossed cards.

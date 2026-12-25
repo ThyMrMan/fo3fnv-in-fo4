@@ -96,18 +96,18 @@ def fields() -> dict:
     return _scan()[0]
 
 
-def _parent(fnv_fid: int) -> tuple:
+def enable_parent(fnv_fid: int) -> tuple:
     """(enable parent FormID or 0, opposite-state bit) of FNV reference `fnv_fid`."""
     data = dict(fields().get(fnv_fid, ())).get(b'XESP')
     return (struct.unpack_from('<I', data)[0], data[4] & 1) if data else (0, 0)
 
 
-def _disabled_at_start(fnv_fid: int, seen: frozenset = frozenset()) -> bool:
+def disabled_at_start(fnv_fid: int, seen: frozenset = frozenset()) -> bool:
     """Whether FNV reference `fnv_fid` starts disabled: as its enable parent starts (flipped by the opposite bit),
     else by its own flag."""
-    parent, opposite = _parent(fnv_fid)
+    parent, opposite = enable_parent(fnv_fid)
     if parent and parent not in seen:
-        return _disabled_at_start(parent, seen | {fnv_fid}) != bool(opposite)
+        return disabled_at_start(parent, seen | {fnv_fid}) != bool(opposite)
     return bool(_scan()[1].get(fnv_fid, 0) & INITIALLY_DISABLED)
 
 
@@ -117,9 +117,9 @@ def starts_disabled(ref: dict, ids: dict) -> bool:
     See: docs/fork/fo4_pipeline.md#parents
     """
     fid = int(ref['FormID'], 16)
-    parent = _parent(fid)[0]
+    parent = enable_parent(fid)[0]
     if parent and not _renumbered(parent, ids):
-        return _disabled_at_start(fid)
+        return disabled_at_start(fid)
     return bool(int(ref['RecordFlags']) & INITIALLY_DISABLED)
 
 
@@ -181,12 +181,14 @@ def _patrol_rest(fnv_fid: int, arrivals: dict) -> bytes:
     return PATROL_REST + pack_subrecord('PDTO', struct.pack('<II', 0, arrivals.get(fnv_fid, 0)))
 
 
-def placement(fnv_fid: int, ids: dict, owners: dict = None, pose: bool = True, arrivals: dict = None) -> bytes:
-    """FO4 subrecords of FNV reference `fnv_fid`'s KEPT fields, references through `ids` {FNV hex: FO4}.
+def placement(fnv_fid: int, ids: dict, owners: dict = None, pose: bool = True, arrivals: dict = None,
+              parent: bool = True) -> bytes:
+    """FO4 subrecords of FNV reference `fnv_fid`'s KEPT fields, references through `ids`.
 
     Portal and linked rooms are renumbered; an enable or activate parent not built is dropped; an owner maps through
     `owners` {FNV FormID: FO4}, else it and its rank drop; a map marker keeps its flags, name, type and
-    radius. Without `pose` XRGD drops (FNV ragdoll bones). A patrol point's PDTO is its `arrivals` topic.
+    radius. Without `pose` XRGD drops (FNV ragdoll bones), without `parent` XESP. A patrol
+    point's PDTO is its `arrivals` topic.
     See: docs/fork/fo4_pipeline.md#parents
     See: docs/fork/fo4_pipeline.md#patrol-points
     """
@@ -194,7 +196,8 @@ def placement(fnv_fid: int, ids: dict, owners: dict = None, pose: bool = True, a
     owner, portal = owned(found, owners or {}), any(t == b'XPOD' for t, _ in found)
     marker, out = any(t == b'XMRK' for t, _ in found), b''
     for tag, data in sorted(found, key=lambda f: ORDER.index(f[0])):
-        skip = tag == b'XMBO' and portal or tag in MARKER and not marker or tag == b'XRGD' and not pose
+        skip = tag == b'XMBO' and portal or tag in MARKER and not marker or tag == b'XRGD' and not pose \
+            or tag == b'XESP' and not parent
         kept = None if skip else _field(tag, data, ids, owner)
         out += pack_subrecord(tag.decode(), kept) if kept is not None else b''
         out += _patrol_rest(fnv_fid, arrivals or {}) if tag == b'XPRD' else b''

@@ -671,7 +671,7 @@ def _placed(builder: CellBuilder, refs: list, ids: dict, teleports: dict) -> tup
             int(ref['NAME'], 16), ('',))[0] == 'LIGH' else None
         record = R.pack_refr(ids[ref['FormID']], base, *_placed_at(builder, ref), float(ref.get('XSCL.Scale', 1.0)), radius,
                              teleports.get(ref['FormID']), keep, placement(int(ref['FormID'], 16), builder.ref_ids, owners,
-                                                                           arrivals=builder.patrols.arrivals) + _lock(builder, ref)
+                                                                           arrivals=builder.patrols.arrivals, parent=not gated) + _lock(builder, ref)
                              + b''.join(leveled_actor(builder, ref))
                              + builder.emittance.xemi(ref) + builder.radio.xrdo(ref),
                              starts_disabled(ref, builder.ref_ids) or gated,
