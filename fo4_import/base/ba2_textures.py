@@ -11,7 +11,6 @@ still compressed.
 See: docs/fork/fo4_ck_replacements.md#ba2
 """
 
-import os
 import struct
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -19,6 +18,7 @@ from pathlib import Path
 import numpy
 
 from core.build_resources import profile_cores
+from core.replace_file import replace_when_free
 
 from fo4_import.base.ba2 import DX10_CHUNK as CHUNK
 from fo4_import.base.ba2 import DX10_ENTRY as RECORD
@@ -142,4 +142,4 @@ def write_textures(named: dict, archive: Path, kept: set = frozenset()) -> None:
         out.seek(0)
         out.write(HEADER.pack(b'BTDX', VERSION, b'DX10', len(names), offset))
         out.write(b''.join(rows))
-    os.replace(temporary, archive)
+    replace_when_free(temporary, archive)

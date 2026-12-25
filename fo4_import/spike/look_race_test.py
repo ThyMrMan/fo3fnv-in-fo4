@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR, FALLOUT4_ESM
+from fo4_import.base.install import FALLOUT4_ESM, game_archives
 from fo4_import.base.writer import FO4PluginWriter, pack_fo4_record
 from fo4_import.face import hair, race_body
 from fo4_import.face.own_facegen import template_tones
@@ -138,7 +138,7 @@ def diffuse(fo4: Archives, export_dir: Path, base: dict, edid: str) -> bytes:
 
 def write_textures(out_dir: Path, export_dir: Path, base: dict) -> None:
     """Write every new set's diffuse under <out_dir>/Textures/TEXTURES."""
-    fo4 = Archives(FALLOUT4_DIR / 'Data')
+    fo4 = game_archives()
     folder = Path(out_dir) / 'Textures' / TEXTURES.replace('\\', '/')
     folder.mkdir(parents=True, exist_ok=True)
     for edid in SETS:

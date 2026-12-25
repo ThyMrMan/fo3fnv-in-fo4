@@ -14,9 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
-from fo4_import.base.ba2 import Archives
 from fo4_import.base.ba2_pack import stage_texture
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import game_archives
 from fo4_import.face import hair, race_body
 from fo4_import.face.facegeom import BODY_SLOT
 from fo4_import.face.own_facegen import template_tones
@@ -142,7 +141,7 @@ class RaceSkins:
         """For `builder`, FNV export `export_dir`, its RACEs, the body NPCs {kind: rec}."""
         self.builder, self.export_dir, self.bodies = builder, export_dir, bodies
         self.races = {int(r['FormID'], 16): r for r in races}
-        self.made, self.looks, self.keys, self.vanilla, self.archives = {}, {}, {}, None, None
+        self.made, self.looks, self.keys, self.vanilla = {}, {}, {}, None
 
     def skin(self, race: int, kind: str) -> 'int | None':
         """The skin (ARMO) of FNV race `race` for body kind `kind` (npcs.body_kind), written once; None for a kind
@@ -153,7 +152,6 @@ class RaceSkins:
             return None
         if (name, key) not in self.made:
             self.vanilla = self.vanilla or vanilla(self.builder.fo4)
-            self.archives = self.archives or Archives(FALLOUT4_DIR / 'Data')
             self.made[name, key] = self._write(name, key)
         return self.made[name, key]
 
@@ -167,7 +165,10 @@ class RaceSkins:
         return self.keys[race, name]
 
     def _write(self, name: str, key: tuple) -> int:
-        """Write kind `name`'s skin of FNV textures `key`: its texture sets, addons and ARMO; the ARMO's id."""
+        """Write kind `name`'s skin of FNV textures `key`: its texture sets, addons and ARMO; the ARMO's id. Its looks
+        (large images) are dropped then: a skin is written once.
+        See: docs/fork/fo4_build_resources.md#lean-kept
+        """
         skin, *addons = self.vanilla.clean[name]
         sign, write, ids = '|'.join(t or '-' for t in key), self.builder.writer, {}
         edid = f'FNV_LookSkin_{Path(next(t for t in key if t)).parent.name}'
@@ -180,6 +181,7 @@ class RaceSkins:
             pack_subrecord('MODL', struct.pack('<I', ids[struct.unpack('<I', data)[0]])) if tag == b'MODL'
             else pack_subrecord(tag.decode(), data))))
         self.builder.counts['look race skins'] += 1
+        self.looks.clear()
         return fid
 
     def _set(self, name: str, key: tuple, addon, female: bool) -> int:
@@ -200,7 +202,7 @@ class RaceSkins:
 
     def _material(self, clean_set, fnv_texture: str, diffuse: str) -> str:
         """Write a copy of texture set `clean_set`'s material drawing `diffuse`; its path under Materials."""
-        mat = bgsm.read(self.archives.read('materials\\' + _text(clean_set, b'MNAM')))
+        mat = bgsm.read(game_archives().read('materials\\' + _text(clean_set, b'MNAM')))
         mat['textures']['diffuse'] = diffuse.replace('\\', '/')
         rel = _copy_path(fnv_texture, '.bgsm')
         target = self.builder.data_dir / 'Materials' / rel.replace('\\', '/')
@@ -210,9 +212,9 @@ class RaceSkins:
 
     def _clean_diffuse(self, txst) -> bytes:
         """Texture set `txst`'s diffuse DDS: its own (TX00), else its material's."""
-        path = _text(txst, b'TX00') or bgsm.read(self.archives.read('materials\\' + _text(txst, b'MNAM')))[
+        path = _text(txst, b'TX00') or bgsm.read(game_archives().read('materials\\' + _text(txst, b'MNAM')))[
             'textures']['diffuse']
-        return self.archives.read('textures\\' + path.replace('/', '\\'))
+        return game_archives().read('textures\\' + path.replace('/', '\\'))
 
     def _plan(self, name: str, key: tuple, at: int, clean_set) -> tuple:
         """stage_texture's (signature, writer) of part `at`'s diffuse."""

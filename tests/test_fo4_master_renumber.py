@@ -128,7 +128,7 @@ def test_a_built_dlc_reads_in_a_mods_numbering(tmp_path):
     dlc.add_record('NPC_', pack_fo4_record('NPC_', 0x04000801, 0, pack_subrecord('RNAM', struct.pack('<I', 0x04000802))))
     path = tmp_path / 'HonestHearts.esm'
     dlc.write(str(path))
-    assert built_bytes(path, own + ['HonestHearts.esm']) == path.read_bytes()
+    assert built_bytes(path, own + ['HonestHearts.esm'])[:] == path.read_bytes()
     mod = own + ['DeadMoney.esm', 'HonestHearts.esm']
     assert fids(built_bytes(path, mod), b'NPC_', b'RNAM') == [(0x05000802,)]
     assert 0x05000801 in held_by([path], mod) and 0x04000801 not in held_by([path], mod)

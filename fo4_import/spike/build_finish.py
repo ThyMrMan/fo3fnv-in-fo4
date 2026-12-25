@@ -17,10 +17,10 @@ from fo4_import.classic_look import CLASSIC_FOLDER
 from fo4_import.base.ba2_pack import pack_main, pack_textures, prune_staging, sound_root, stage_loose_sounds
 from fo4_import.base.bink import write_movies
 from fo4_import.base.dangling_scripts import clear_dangling
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import FALLOUT4_DIR, game_archives
 from fo4_import.base.master_overrides import drop_unchanged
 from fo4_import.base.source import plugin_stem
-from fo4_import.base.ba2 import GAME_ARCHIVES, Archives
+from fo4_import.base.ba2 import GAME_ARCHIVES
 from fo4_import.base.build_files import moved_in
 from fo4_import.havok import anim_text, anim_text_skip, gun_anim_text
 from fo4_import.nif import weapon
@@ -158,7 +158,7 @@ def _made(logs: list, records: list, dirs: list, plugin: Path, vanilla, copies: 
     own = {entry: v for entry, v in anim_text.own_clips(races, vanilla, copies).items()
            if f'AnimationOffsets\\{entry}.txt' not in made}
     templates = {entry: template for entry, (_, template) in own.items() if template is not None}
-    read = anim_text_skip.logged_reader(logs, *dirs, Archives(FALLOUT4_DIR / 'Data', GAME_ARCHIVES))
+    read = anim_text_skip.logged_reader(logs, *dirs, game_archives())
     files = {**made, **anim_text.entry_files(own, read, known), **anim_text.sync_data(plugin.name)}
     anim_text.save(known)
     written = (gun_anim_text.write(data_dir, copies, vanilla) + anim_text.write(data_dir, files)

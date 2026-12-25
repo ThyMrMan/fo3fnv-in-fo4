@@ -12,12 +12,13 @@ only the rest are opened, several at a time.
 See: docs/fork/fo4_pipeline.md#sound-archive
 """
 
-import os
 import struct
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
+
+from core.replace_file import replace_when_free
 
 HEADER = struct.Struct('<4sI4sIQ')
 ENTRY = struct.Struct('<I4sIIQIII')
@@ -133,4 +134,4 @@ def write_general(named: dict, archive: Path, kept: set = frozenset(), sized: 'd
         for name in names:
             encoded = name.encode('cp1252')
             out.write(struct.pack('<H', len(encoded)) + encoded)
-    os.replace(temporary, archive)
+    replace_when_free(temporary, archive)

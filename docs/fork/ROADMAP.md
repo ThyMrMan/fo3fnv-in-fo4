@@ -69,12 +69,13 @@ open piece of work is a [GitHub issue](https://github.com/ThyMrMan/fo3fnv-in-fo4
 | Worldspaces and exteriors | Partial | Traps, smoke and burning-car damage not played | [whole map](fo4_pipeline.md#whole-map) |
 | Interiors | Works | | [interiors](fo4_pipeline.md#interiors) |
 | Room culling | Partial | 29 interiors draw everything at once | [rooms](fo4_pipeline.md#rooms) |
-| Water | Partial | Shallow-water rads and resistance pass in test runs; each lake's own water built, not played; FNV's water colors not converted | [water](fo4_pipeline.md#cell-water) |
+| Water | Partial | Shallow-water rads and resistance pass in test runs; each lake's own water, with its own colors and fog, built, not played | [water](fo4_pipeline.md#cell-water), [colors and fog](fo4_pipeline.md#water-look) |
 | Navmesh | Partial | Cover data built, not played; NPCs sometimes catch on steps; walks get stuck in Vault 101 [#77](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/77) | [navmesh](fo4_pipeline.md#exterior-navmesh) |
-| Weathers | Partial | Clouds are Fallout 4's, recolored; not seen in game: the amber tint, FNV's weather classes, rain [#62](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/62) and the Moon [#63](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/63) ([weather data](fo4_pipeline.md#weather-data)) | [weathers](fo4_pipeline.md#weathers) |
+| Weathers | Partial | Clouds are Fallout 4's, recolored; not seen in game: the amber tint, FNV's weather classes, rain [#62](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/62) and the Moon [#63](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/63) ([weather data](fo4_pipeline.md#weather-data)). Ambient light by direction built, not played [#279](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/279) ([ambient](fo4_look.md#directional-ambient)) | [weathers](fo4_pipeline.md#weathers) |
 | Grass | Built, not played | | [grass](fo4_look.md#grass) |
 | Lights, neon and glow | Built, not played | The saloon window is too yellow | [neon](fo4_look.md#route-neon) |
 | Reflections (metal, chrome, shiny paint) | Partial | Played on both games (15 of 18 subjects fine); lit windows and guns losing their glow map, and too strong a highlight, fixed in code, not built [#235](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/235) | [reflections](fo4_pipeline.md#reflections) |
+| Distant lights at night | Partial | The Lucky 38, the Tops, the Ultra-Luxe and the Freeside sign light up from afar, built, not played; Hoover Dam, Megaton and Rivet City [need a decision](fo4_distant_glow_plan.md) [#280](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/280) | [distant lights](fo4_pipeline.md#distant-lights) |
 | Projector slides and shading overlays | Built, not played | | [slides](fo4_pipeline.md#slide-strips) |
 | Color tone | Built, not played | | [FO4 route](fo4_look.md#fo4-route) |
 | Modern lighting and Classic Look | Built, not played | | [lights](fo4_look.md#route-lights) |
@@ -347,6 +348,8 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_pipboy_tabs.md](fo4_pipboy_tabs.md) | The Pip-Boy tabs |
 | [fo4_look.md](fo4_look.md) | Grass, lighting and color |
 | [fo4_terrain_lod_plan.md](fo4_terrain_lod_plan.md) | Distant land built from the land itself |
+| [fo4_distant_detail_plan.md](fo4_distant_detail_plan.md) | Better distant trees, a sharper object atlas, grass tint and terrain shadow maps |
+| [fo4_texture_upscale_plan.md](fo4_texture_upscale_plan.md) | Optional texture upscaling on the user's PC, and texture packs as the cheaper route: a plan, nothing built |
 | [fo4_casino_plan.md](fo4_casino_plan.md) | The casino games and Caravan |
 | [fo4_level_up_plan.md](fo4_level_up_plan.md) | Our own level-up menu |
 | [fo4_crafting_plan.md](fo4_crafting_plan.md) | Crafting |

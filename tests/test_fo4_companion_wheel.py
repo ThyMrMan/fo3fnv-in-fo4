@@ -110,17 +110,25 @@ def test_a_dlc_writes_only_its_table_and_fallout_3_nothing(monkeypatch, tmp_path
     assert fo3.written == {}
 
 
+def test_an_order_stops_at_the_first_line_that_begins_from_the_companions_own_table():
+    """Say asks the table with the companion's script first and no other once a line began (#213)."""
+    psc = WHEEL_PSC.read_text(encoding='utf-8')
+    say = psc[psc.index('Function Say(Int'):psc.index('Bool Function SayFrom(')]
+    assert say.index('SayFrom(CompanionTable') < say.index('While !said') < say.index('SayFrom(t,')
+    assert 'SayBegan(Companion)' in psc and 'While i >= 0 && !began' in psc
+
+
 @needs_compiler
-def test_the_wheel_scripts_compile(tmp_path):
-    """The wheel's scripts and Fallout 4's TES4_TwoStateActivator compile against our static scripts, Cleanroom
-    UI's and the game's headers."""
+def test_the_wheel_and_ammo_scripts_compile(tmp_path):
+    """The wheel's and the ammo hotkey's scripts and Fallout 4's TES4_TwoStateActivator compile against our static
+    scripts, Cleanroom UI's and the game's headers."""
     src, shared, out = tmp_path / 'src', tmp_path / 'shared', tmp_path / 'out'
     for folder in (src, shared, out):
         folder.mkdir()
     for name, folder in (('TES4Polyfill', shared), ('TES4_TwoStateActivator', src)):
         text = (STATIC.parent / f'{name}.psc').read_text(encoding='utf-8')
         (folder / f'{name}.psc').write_text(fallout4_helper(name, text), encoding='utf-8')
-    for path in STATIC.glob('F3NV_CompanionWheel*.psc'):
+    for path in (*STATIC.glob('F3NV_CompanionWheel*.psc'), *STATIC.glob('F3NV_AmmoSwitch*.psc')):
         shutil.copy(path, src)
     imports = (src, shared, STATIC, STATIC.parent, cleanroom.source() / 'papyrus', header_dirs())
     log = compile_folder(src, out, ';'.join(str(p) for p in imports))

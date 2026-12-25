@@ -197,6 +197,44 @@ whole build to about 6.9 GB (worlds), item ARMO to about 5.5 and base STAT
 - In animation data, the 0.33 GB index of every game archive (`Archives`)
   and the records table's parsed clips.
 
+### <a id="lean-kept"></a>What a build kept without need (2026-12-24, #263)
+
+A DLC or mod held 3.4 to 5.6 GB in its main process, the smallest pack
+3.5 GB. A probe that follows a build to the end of its people stage, on
+Honest Hearts, found what it was:
+
+| Holder | Held | Now |
+|---|---|---|
+| Buffers for 16 math threads ([why](../commentary/performance.md#blas-threads-commit)) | 0.96 GB | one thread |
+| Indexes of the game's 371,389 archive files, one per reader: up to five in people, one more in animation data | about 160 MB each | `install.game_archives()`, one a build |
+| Body images of each race's skin (`RaceSkins.looks`), to the end of the build | about 450 MB | dropped when its skin is written |
+| The built game read whole to look up its records | 244 MB | mapped while it is read |
+| Fallout 4's actors, lists and races split into subrecords (`ragdoll_pose.Poses`) | 40 MB | kept whole (4 MB), split when looked up |
+
+A mapped plugin can't be replaced by Windows, so `master_overrides.built_bytes`
+maps one only for the walk that reads it. A master whose FormIDs move (a mod
+on several DLC) is renumbered once and that copy kept, about 130 MB for
+Goodies. The planner reads instead of mapping (`read_built`): its check may
+run while that plugin is being written.
+
+Honest Hearts at the end of people: 3.28 GB before, 2.07 GB after, at the
+same speed (reference ids at 24.7 and 24.9 s). Not measured in a real build
+yet. Compare two checkouts on one stored cache: each has its own
+`output/fo4_cache`, and a worktree with an empty one looked two to four times
+slower.
+
+Left as they are: the parsed export (about 350 MB; its dictionaries have no
+slack, copying them saves nothing) and the animation records table (146 MB for
+73,652 clips, held only in its stage).
+
+### <a id="replace-when-free"></a>A file another program has open
+
+A plugin or archive was written beside the old one and moved onto it at the
+end; if a viewer, xEdit or a virus scanner had the old one open at that
+moment, the whole build failed. `core/replace_file.py` now says so once and
+tries again for five minutes. Then it fails as before: the old file stays and
+the new one is removed.
+
 ## <a id="profiles"></a>One resource setting
 
 Every pool asks `build_resources.pool_workers(each, jobs, asked)` how many

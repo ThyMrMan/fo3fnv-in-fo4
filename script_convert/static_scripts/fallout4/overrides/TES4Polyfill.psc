@@ -444,6 +444,13 @@ Function _AskSay(ObjectReference akSpeaker, Topic akTopic, ObjectReference akTar
 EndFunction
 
 ; fallout4: new
+Bool Function SayBegan(ObjectReference akSpeaker) Global
+  {Whether the line akSpeaker was last asked for (SayWhenFree) began: LineBegan marks it in Variable09.}
+  Actor a = akSpeaker as Actor
+  Return a && a.GetValue(AV("Variable09")) != 0.0
+EndFunction
+
+; fallout4: new
 Bool Function Tracing() Global
   {Whether the empty F3NV_Trace.esl is enabled (MO2's F3NV - Trace mod): the Trace* functions below write only then. Not the TES4Trace global: setting it from the console froze the main menu 85 s, and a save keeps its value. See docs/fork/fo4_pipeline.md#trace}
   Return Game.IsPluginInstalled("F3NV_Trace.esl")

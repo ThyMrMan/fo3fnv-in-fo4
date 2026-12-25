@@ -55,13 +55,18 @@ def source_esm() -> mmap.mmap:
     return _read(_SOURCE['plugin'])
 
 
-@functools.cache
-def _read(path: Path) -> mmap.mmap:
-    """The file at `path`, mapped read-only once (not committed memory).
+def mapped(path: Path) -> mmap.mmap:
+    """The file at `path`, mapped read-only: no committed memory.
     See: docs/fork/fo4_build_resources.md#mapped-plugins
     """
     with open(path, 'rb') as f:
         return mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+
+
+@functools.cache
+def _read(path: Path) -> mmap.mmap:
+    """mapped(), once a run."""
+    return mapped(path)
 
 
 def fallout4_esm() -> mmap.mmap:

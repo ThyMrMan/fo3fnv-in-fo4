@@ -13,10 +13,10 @@ from record_convert.base.writer import pack_subrecord
 def water(monkeypatch, held: dict) -> PW.PlaceableWater:
     """A copier over FNV waters `held` and one blue and one green vanilla type, its records kept."""
     made = object.__new__(PW.PlaceableWater)
-    look = {name: bytes(4) + bytes([*shallow, 0, *deep, 0]) for name, shallow, deep in
+    look = {name: bytes(4) + bytes([*shallow, 0, *deep, 0]) + (name.encode() * 48)[:189] for name, shallow, deep in
             (('blue', (0, 0, 200), (0, 0, 90)), ('green', (0, 200, 0), (0, 90, 0)))}
     made.fo4 = {0x11: vanilla(look['blue']), 0x12: vanilla(look['green'])}
-    made.open = {0x12: made.fo4[0x12], PW.DEFAULT_TYPE: vanilla(bytes([255]) * 12)}
+    made.open = {0x12: made.fo4[0x12], PW.DEFAULT_TYPE: vanilla(bytes([255]) * 201)}
     ids = {}
     writer = SimpleNamespace(records=[], derive_formid=lambda site, key: ids.setdefault((site, key), 0x900 + len(ids)))
     writer.add_record = lambda sig, rec: writer.records.append((sig, list(subrecords(rec[24:]))))
@@ -35,7 +35,7 @@ def vanilla(dnam: bytes) -> bytes:
 def fnv_water(edid: str, spell: int, blue: bool) -> dict:
     """An FNV WATR of `spell`, blue or green."""
     color = bytes([0, 0, 200, 0, 0, 0, 90, 0]) if blue else bytes([0, 200, 0, 0, 0, 90, 0, 0])
-    return {b'EDID': edid.encode() + b'\0', b'DNAM': bytes(PW.FNV_COLORS) + color, b'XNAM': struct.pack('<I', spell)}
+    return {b'EDID': edid.encode() + b'\0', b'DNAM': bytes(PW.FNV_COLORS) + color + bytes(148), b'XNAM': struct.pack('<I', spell)}
 
 
 def test_a_cell_names_its_own_water_once_and_a_missing_one_stays_the_worldspaces(monkeypatch):
@@ -50,12 +50,14 @@ def test_a_cell_names_its_own_water_once_and_a_missing_one_stays_the_worldspaces
 
 def test_outdoor_water_looks_only_like_vanillas_outdoor_water(monkeypatch):
     """A blue water outdoors takes the only open look, its own record; the pool's record keeps the nearest; the
-    default water takes FO4's default."""
+    default water takes FO4's default. Each keeps its template's other fields under FNV's own colors."""
     made = water(monkeypatch, {0x50: fnv_water('Blue', 1, True), PW.DEFAULT_TYPE: fnv_water('DefaultWater', 2, True)})
     assert made.of(0x50) != made.water_type(0x50)
     made.of(PW.DEFAULT_TYPE)
     looks = [dict(subs)[b'DNAM'] for _, subs in made.builder.writer.records]
-    assert looks == [dict(subrecords(b))[b'DNAM'] for b in (made.open[0x12], made.fo4[0x11], made.open[PW.DEFAULT_TYPE])]
+    templates = (made.open[0x12], made.fo4[0x11], made.open[PW.DEFAULT_TYPE])
+    assert [look[0x64:0xBC] for look in looks] == [dict(subrecords(b))[b'DNAM'][0x64:0xBC] for b in templates]
+    assert {look[4:12] for look in looks} == {bytes([0, 0, 200, 0, 0, 0, 90, 0])}
     assert len({dict(subs)[b'EDID'] for _, subs in made.builder.writer.records}) == 3
 
 
