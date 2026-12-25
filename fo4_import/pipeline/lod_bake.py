@@ -24,6 +24,7 @@ from fo4_import.pipeline import object_lod
 from fo4_import.pipeline.build_steps import source_state, stamp_flag, write_stamp
 from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.export_index import master_names, own_records
+from fo4_import.pipeline.tree_cards import CARDS, TreeCards
 from fo4_import.spike import terrain_land, terrain_lod
 from fo4_import.spike.land_layers import blend_borders, limit_textures, quadrant_mix
 from record_convert.base.plugin_reader import subrecords, walk
@@ -411,7 +412,7 @@ def _bake_world(info: dict, ground: tuple, plugins: list, exports: dict, out_dir
     target = object_lod.list_path(out_dir, info['fo4'])
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(''.join(f'{row}\n' for row in rows), encoding='utf-8')
-    master_dirs = list(dict.fromkeys(p.parent for p in reversed(plugins)))
+    master_dirs = [CARDS, *dict.fromkeys(p.parent for p in reversed(plugins))]
     extra = tuple(dict.fromkeys(exports[p] for p in reversed(plugins) if exports[p] != info['export']))
     outcome, obj_tiles = object_lod.bake(info['export'], out_dir, info['fo4'], master_dirs, extra,
                                          cfg.atlas_tile_max, cfg.atlas_sides)
@@ -455,10 +456,10 @@ def bake(plugins: list, out_dir: Path, export_overrides: dict = None, worlds_fil
     obj_rows = _world_object_rows(ordered, exports, worlds, toggles) if bake_objects else {}
     if not terrain_shadows:
         counts['terrain shadow maps removed'] = _drop_shadow_maps(out_dir, lambda world: True)
-    baked = set()
+    baked, trees = set(), TreeCards(ordered, exports, cfg.name)
     for key, info in worlds.items():
-        if _bake_world(info, layered.pop(key), ordered, exports, out_dir, obj_rows.get(key, ()), cfg, counts,
-                       terrain_shadows):
+        rows = trees.swap(obj_rows.get(key, ()))
+        if _bake_world(info, layered.pop(key), ordered, exports, out_dir, rows, cfg, counts, terrain_shadows):
             baked.add(info['fo4'].lower())
     if bake_objects:
         _write_toggles(out_dir, toggles)
