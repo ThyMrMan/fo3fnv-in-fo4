@@ -74,7 +74,7 @@ references), and the build leaves them out, so those cells draw whole.
 
 **The look:** grass density and where grass grows (`spike/grass.py`,
 `land_layers.py`), the weather's tint (`weather_imagespace.tinted`), night
-ambient (`weathers.directional_ambient`), and glow and neon scaling
+ambient (`weather_ambient.directional_ambient`), and glow and neon scaling
 (`nif/glow_scale.map_keys`, `nif/shader_anim.py`) are built; their state is
 in [fo4_look.md](fo4_look.md#order).
 

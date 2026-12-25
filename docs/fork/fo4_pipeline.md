@@ -4918,6 +4918,9 @@ ambient 87, 105, 138) and differ only in fog.
   vanilla's, as Project Mojave's do.
 - The climate copies `DefaultClimate` with FNV's weather list and sun
   timing; the worldspace points at it.
+- The ambient light (DALC) is FNV's color on the ground, with vanilla's
+  direction around it
+  ([ambient by direction](fo4_look.md#directional-ambient)).
 - <a id="weather-data"></a>**FNV's weather rules (built 2026-12-04, not
   played).** Read in the exes by the mechanics session (its
   `fallout_weather.md`):
