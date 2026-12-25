@@ -76,7 +76,7 @@ def test_fo4s_human_skeleton_gives_its_corpses_part_numbers_and_every_one_round_
 
 TOY = 'Actors\\Toy\\skeleton.nif'
 #: A RACE record whose skeleton is TOY, as race_skeleton reads it.
-TOY_RACE = (b'RACE', [(b'MNAM', b''), (b'ANAM', TOY.encode() + b'\0')])
+TOY_RACE = (b'RACE', pack_subrecord('MNAM', b'') + pack_subrecord('ANAM', TOY.encode() + b'\0'))
 
 
 def _corpse(fid: int, pose: bytes, angles_xyz=(0.0, 0.0, 1.2), flags=0x200) -> types.SimpleNamespace:
@@ -97,7 +97,7 @@ def _toy_poses(corpses: list) -> P.Poses:
     poses.builder = types.SimpleNamespace(counts=collections.Counter(), writer=types.SimpleNamespace(own_index=1))
     poses.ragdolls, poses.fnv_records, poses.vanilla, poses.fallbacks = {}, {}, {7: TOY_RACE}, {}
     poses.skeletons = {('fo4', TOY): _toy()}
-    poses.corpses = P.vanilla_corpses([(c, None) for c in corpses], poses.vanilla.get)
+    poses.corpses = P.vanilla_corpses([(c, None) for c in corpses], lambda fid: P.split(poses.vanilla.get(fid)))
     return poses
 
 

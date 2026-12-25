@@ -7,8 +7,7 @@ See: docs/fork/fo4_own_rig.md#modules
 import pickle
 from pathlib import Path
 
-from fo4_import.base.ba2 import Archives
-from fo4_import.base.install import FALLOUT4_DIR
+from fo4_import.base.install import game_archives
 from fo4_import.havok import packfile_write
 from fo4_import.havok.kf_cache import decoded
 from fo4_import.nif import file as nif_file
@@ -57,7 +56,7 @@ class Rigs:
         """For `builder`'s plugin (its writer, Fallout4.esm bytes and counts), from `export_dir` into `data_dir`."""
         self.builder, self.export_dir, self.data_dir = builder, export_dir, data_dir
         self.templates = records.Templates(builder.fo4)
-        self.game = Archives(FALLOUT4_DIR / 'Data')
+        self.game = game_archives()
         self.races, self.skins, self.bones, self.sounds, self.armors, self.parts = {}, {}, {}, {}, {}, {}
         self.masters = master_dirs(builder)
 
