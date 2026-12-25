@@ -1769,6 +1769,7 @@ decides.
   | All of a master's converted scripts (about 18,400 of FalloutNV.esm's), whenever a memo had to read them | Any script fix in the game | The scripts compiled against (40 to 770), and a digest of what the rest say (`say_topics.SAID`) |
   | Every repo folder Python's import system listed (`tools`, `core`, `fo4_import/spike`...) | A new `.py` file anywhere in them | Left out: code identity covers code |
   | The user's Python packages folder | Installing any package | Left out: the versions loaded are recorded |
+  | The listing of every folder in the masters' data folders, their `.record` folders (one file per process, named by its id) included, until 2026-12-24 | Any rebuild of the game | Left out like their files. The first round that rebuilt FalloutNV.esm alone queued its nine DLC and packs and eight mods; stopped after one |
 
   - `aside(folders)` leaves a bulk scan's reads out of the record; a file read
     for itself at another time is still an input.
