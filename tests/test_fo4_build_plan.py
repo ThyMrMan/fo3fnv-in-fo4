@@ -17,6 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from core.build_resources import SIDE_ENV, machine
 from fo4_import.base import ba2_pack
 from fo4_import.base import source as SRC
 from fo4_import.base.ba2_write import write_general
@@ -229,6 +230,20 @@ def test_a_build_records_what_it_read_not_what_it_wrote(recording):
     assert BP.check(plugin) == (BP.CURRENT, '')
     source.write_text('fnv2', encoding='utf-8')
     assert BP.check(plugin) == (BP.BUILD, f'file {BI.norm(source)}')
+
+
+def test_the_list_of_builds_side_by_side_is_no_input(recording, monkeypatch):
+    """A build counts the builds beside it in a folder that changes under it: its record leaves the folder out."""
+    beside = recording / 'beside'
+    beside.mkdir()
+    with BI.aside([beside]):
+        (beside / 'one').touch()
+    monkeypatch.setenv(SIDE_ENV, str(beside))
+    assert machine().builds == 1
+    plugin = recording / 'P.esp'
+    plugin.write_bytes(b'x')
+    rec = json.loads(BI.write(plugin, recording / 'data', []).read_text(encoding='utf-8'))
+    assert not [p for p in (*rec['dirs'], *rec['files']) if 'beside' in p]
 
 
 def _asset_helper(v: int) -> int:
