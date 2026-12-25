@@ -218,6 +218,7 @@ _FORM_RETURNING = {
     'buildref': 'Form',
     'stringtoref': 'Form',
     'getobjecteffect': 'Form',
+    'getsolditeminvref': 'Form',
     'getntheffectbase': 'Form',
     'getweaponammo': 'Form',
     'getweaponprojectile': 'Form',
@@ -297,7 +298,8 @@ RETURN_TYPES = dict(
         'llistgetsavebakedcount', 'getnthlevitemlevel', 'llistgetnthlevel',
         'getnthlevitemcount', 'llistgetnthcount', 'getlevitemindexbyform', 'llistgetformindex',
         'getlevitemindexbylevel', 'llistgetlevelindex', 'getchancenone', 'llistgetflags',
-        'getflagslow', 'getflagshigh', 'getsourcemodindex')]
+        'getflagslow', 'getflagshigh', 'getsourcemodindex', 'gettype', 'getrefcount',
+        'getoptionalpatch')]
 
     #: String reads.
     + [(n, 'String') for n in (
@@ -311,7 +313,7 @@ RETURN_TYPES = dict(
 
     #: Reference-valued names; the `ak*` event parameters need a downcast.
     + [(n, 'ObjectReference') for n in (
-        'getlinkedref', 'placeatme', 'getparentref', 'placeactoratme', 'getcontainer',
+        'getlinkedref', 'getmenutargetref', 'placeatme', 'getparentref', 'placeactoratme', 'getcontainer',
         'geteditorlocation', 'getiteminslot', 'akactionref', 'aknewcontainer',
         'akoldcontainer', 'akcastref', 'akaggressor', 'akcaster')]
     + [(n, 'Actor') for n in (

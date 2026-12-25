@@ -73,7 +73,8 @@ FALLOUT_HANDLED_COMMANDS = frozenset({
     'getarmorclass', 'setarmorclass', 'gethealth', 'sethealth', 'getflagslow', 'getflagshigh',
     'setflagslow', 'setflagshigh', 'setformflag', 'setpersistent', 'getformidstring', 'getformidstring2',
     'getsourcemodindex', 'sv_erase', 'sv_getchar', 'sv_trim', 'sv_regexsearch', 'sv_regexreplace',
-    'tonumber', 'sv_tonumeric', 'sv_set', 'sv_split',
+    'tonumber', 'sv_tonumeric', 'sv_set', 'sv_split', 'setformdescription', 'setobjectivetext',
+    'setcellflag',
 })
 
 #: S.P.E.C.I.A.L. stats TES4_ATTRIBUTES lacks; read and written as TES4's attributes are.
@@ -190,6 +191,12 @@ FALLOUT_COMMAND_ROWS = {
     'buildref': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
     'getmessageflags': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'setmessageflags': dict(note='{f} {a} - no Papyrus equivalent'),
+    'setmessagedisabled': dict(note='{f} {a} - no Papyrus equivalent'),
+    'getsolditeminvref': dict(emit='None', note='{f} - no Papyrus equivalent (read as None)'),
+    'getrefcount': dict(emit='0', note='{f} - no Papyrus equivalent (read as 0)'),
+    'getmessagedisabled': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
+    'getmenutargetref': dict(emit='None', note='{f} {a} - no Papyrus equivalent (read as None)'),
+    'getoptionalpatch': dict(emit='0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'setmessagedisplaytime': dict(note='{f} {a} - no Papyrus equivalent'),
     'fmod': dict(emit='0.0', note='{f} {a} - no Papyrus equivalent (read as 0)'),
     'setopenkey': dict(note='{f} {a} - no Papyrus equivalent', subj='OBJREF'),

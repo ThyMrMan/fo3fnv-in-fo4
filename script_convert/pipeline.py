@@ -637,6 +637,8 @@ def finish_udf_calls(output_dir: str, stats: dict) -> None:
 _UDF_DEFAULTS = {'Int': '0', 'Float': '0.0', 'Bool': 'False', 'String': '""'}
 #: Scalar Papyrus types unpacked directly when dispatching a custom event payload to a UDF.
 _UDF_SCALARS = frozenset({'Int', 'Float', 'Bool', 'String'})
+#: The two forms of a TES4On_* wrapper (lambdas_fallout4._engine_event_handler), cast to the handler's types.
+_ENGINE_EVENT_FORMS = {'akfirst': 'Form', 'aksecond': 'Form'}
 #: Custom event wrapper block emitted by lambdas_fallout4._custom_event_wrapper.
 _EVENT_WRAPPER_RE = re.compile(r'(Function TES4Event_\w+\(Var\[\] akArgs\)\n)(.*?)(\nEndFunction)', re.S)
 
@@ -655,6 +657,7 @@ def _udf_event_args(want: list) -> list:
 def _reconcile_udf_args(args: tuple, want: list, types: dict) -> list:
     """Pad/trim `args` to `want`'s arity and insert any downcasts required by `want`."""
     sized = list(args[:len(want)]) + [_UDF_DEFAULTS.get(t, 'None') for t in want[len(args):]]
+    types = {**_ENGINE_EVENT_FORMS, **types}
     return [f'({a} as {t})' if _needs_cast(types.get(a.lower(), ''), t, a) else a
             for a, t in zip(sized, want)]
 
@@ -704,8 +707,9 @@ def _fix_udf_call_arg_types(output_dir: str, sigs: dict, callers: dict) -> None:
 
 def _needs_cast(have: str, want: str, arg: str) -> bool:
     """Papyrus converts freely UP, so only a DOWNCAST needs an explicit `as`."""
-    return (bool(have) and have.lower() in UDF_WIDE_TYPES
-            and want.lower() not in UDF_WIDE_TYPES and ' as ' not in arg)
+    have, want = have.lower(), want.lower()
+    down = want not in UDF_WIDE_TYPES or (have, want) == ('form', 'objectreference')
+    return have in UDF_WIDE_TYPES and down and ' as ' not in arg
 
 
 # `Owner.member` at the head of a statement, which is the shape a dangling

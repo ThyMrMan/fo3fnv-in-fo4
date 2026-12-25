@@ -12,6 +12,8 @@ from script_convert.constants import papyrus_quoted, safe_property_name
 from script_convert.nvse_falloutnv import as_form_list, format_text, format_values
 from script_convert.record_names import active_plugins
 from script_convert.symbols import fits_reference
+from script_convert.source import nodes as N
+from script_convert.source.parser import split_param_names
 from script_convert.target import SCRIPT_PACKAGES_PROPERTY, SCRIPT_PACKAGES_SCRIPT, is_fallout4
 
 #: A literal hex FormID string accepted by JIP GetFormFromMod ("0055BB", "0x0055BB", "010055BB").
@@ -65,6 +67,8 @@ _ARMOR_INT_OPS = {
     'getarmorclass': (False, 2), 'setarmorclass': (True, 2),
     'gethealth': (False, 3), 'sethealth': (True, 3),
 }
+#: JIP SetCellFlag's bit for a public cell, the one a mod changes (Fallout 4: Cell.SetPublic).
+_PUBLIC_CELL = '5'
 #: Form flags helpers -> (FormFlags op, needs_value_arg).
 _FORM_FLAG_OPS = {
     'getflagslow': (0, False), 'getflagshigh': (1, False),
@@ -532,6 +536,61 @@ def set_base_karma(ctx, call):
     return f'F3NV_Extender.SetBaseKarma({npc}, {ctx._cast(call.arg(0), "Int")})'
 
 
+def _typed_property(ctx, call, index: int, kind: str) -> str:
+    """Argument `index`: a script variable, else a declared property of type `kind`."""
+    raw = call.source(index).strip()
+    if raw.lower() in ctx.sc.var_types:
+        return f'({call.arg(index)} as {kind})'
+    prop = safe_property_name(raw)
+    ctx.sc.property_refs.setdefault(prop, kind)
+    return prop
+
+
+def text_call(ctx, call):
+    """JIP `SetFormDescription <form> <format...>` and `SetObjectiveText <quest> <index> <format...>` on Fallout 4."""
+    at = 2 if call.name == 'setobjectivetext' else 1
+    if not is_fallout4() or len(call) <= at:
+        return None
+    shown = format_text(ctx, call.args[at:], call.extends)
+    if at == 1:
+        return f'F3NV_Extender.SetFormDescription({call.arg(0)}, {shown})'
+    quest, index = _typed_property(ctx, call, 0, 'Quest'), ctx._cast(call.arg(1), 'Int')
+    return f'F3NV_Extender.SetObjectiveText({quest}, {index}, {shown})'
+
+
+def set_cell_flag(ctx, call):
+    """JIP `SetCellFlag <cell> 5 <0|1>`: Cell.SetPublic; other flags stay a note."""
+    if not is_fallout4() or len(call) < 3 or call.source(1).strip() != _PUBLIC_CELL:
+        return ctx.note(call.written())
+    return f'{_typed_property(ctx, call, 0, "Cell")}.SetPublic({_bool_arg(call, 2)})'
+
+
+def form_type(ctx, call):
+    """xNVSE `[ref.]GetType [form]`: the FNV type code of the form or base."""
+    return f'F3NV_Extender.GetFormType({_subject_form(ctx, call, 0)})' if is_fallout4() else None
+
+
+def is_in_list(ctx, call):
+    """`<form variable>.IsInList <list>`: the form or its base in the list; other receivers keep the command's row."""
+    if not is_fallout4() or not call.ref or len(call) != 1:
+        return None
+    ref = ctx._convert_ref(call.ref, call.extends)
+    return f'(TES4Polyfill.IsRefInList({list_arg(ctx, call, 0)}, {ref}) >= 0)' if ctx.type_of(ref) == 'Form' else None
+
+
+def sold_item(ctx, call):
+    """JIP `GetSoldItemInvRef` and `<it>.GetRefCount` in an OnSell handler: the event's item and how many were sold.
+    See: docs/fork/nvse_script_language.md#engine-events
+    """
+    block = next((b for b in ctx._tree.blocks if b.btype.lower() == 'function'), None) if ctx._tree else None
+    params = split_param_names(block.filter) if block and is_fallout4() else ()
+    if not params or not any(getattr(e, 'name', '').lower() == 'getsolditeminvref' for e in N.walk_exprs_in(block.body)):
+        return ctx.note(call.written(), 'None' if call.name == 'getsolditeminvref' else '0')
+    if call.name == 'getrefcount':
+        return f'F3NV_Extender.SoldCount({_subject_form(ctx, call, 0)})'
+    return safe_property_name(params[0])
+
+
 #: FOSE/xNVSE/JIP command name -> handler, merged into `commands_falloutnv.FALLOUT_HANDLERS`.
 EXTENDER_HANDLERS = {
     'getgamerestarted': game_restarted,
@@ -565,6 +624,13 @@ EXTENDER_HANDLERS = {
     'debugprint': debug_trace_call,
     'readfromjson': read_json_call,
     'setbasekarma': set_base_karma,
+    'setformdescription': text_call,
+    'setobjectivetext': text_call,
+    'setcellflag': set_cell_flag,
+    'gettype': form_type,
+    'isinlist': is_in_list,
+    'getsolditeminvref': sold_item,
+    'getrefcount': sold_item,
     'hasinisetting': ini_manage_call,
     'hasinisetting_cached': ini_manage_call,
     'removeinikey': ini_manage_call,

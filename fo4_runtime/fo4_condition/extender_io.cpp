@@ -6,6 +6,7 @@
 #include "f4se/GameData.h"
 #include "f4se/GameForms.h"
 #include "f4se/GameObjects.h"
+#include "f4se/GameRTTI.h"
 #include "f4se/GameSettings.h"
 #include "f4se/GameTypes.h"
 #include "f4se/PapyrusArgs.h"
@@ -530,31 +531,72 @@ bool SetNumericGameSetting(StaticFunctionTag *, BSFixedString name, float val) {
     }
 }
 
-// Creatures (43) and their lists (44) are Fallout 4 people, so 42 and 45 give those too and 43 and 44 give none.
+// FNV's record type codes (xNVSE's GameForms.h). Creatures (43) and their lists (44) are Fallout 4 people, so 42 and
+// 45 give those too and 43 and 44 give none.
+const SInt32 LAST_FNV_TYPE = 0x78;
+
 int FnvToFo4FormType(SInt32 fnvType) {
     switch (fnvType) {
-    case 4:  return kFormType_KYWD;
-    case 14: return kFormType_FACT;
-    case 18: return kFormType_MGEF;
+    case 8:  return kFormType_FACT;
+    case 12: return kFormType_RACE;
+    case 16: return kFormType_MGEF;
     case 19: return kFormType_ENCH;
     case 20: return kFormType_SPEL;
+    case 21: return kFormType_ACTI;
+    case 22: return kFormType_TACT;
+    case 23: return kFormType_TERM;
     case 24: return kFormType_ARMO;
     case 25: return kFormType_BOOK;
     case 27: return kFormType_CONT;
     case 28: return kFormType_DOOR;
+    case 29: return kFormType_INGR;
+    case 30: return kFormType_LIGH;
     case 31: return kFormType_MISC;
+    case 32: return kFormType_STAT;
+    case 34: return kFormType_MSTT;
+    case 38: return kFormType_FLOR;
+    case 39: return kFormType_FURN;
     case 40: return kFormType_WEAP;
     case 41: return kFormType_AMMO;
     case 42: return kFormType_NPC_;
     case 45: return kFormType_LVLN;
     case 46: return kFormType_KEYM;
     case 47: return kFormType_ALCH;
+    case 49: return kFormType_NOTE;
     case 52: return kFormType_LVLI;
+    case 57: return kFormType_CELL;
+    case 65: return kFormType_WRLD;
     case 71: return kFormType_QUST;
     case 85: return kFormType_FLST;
     case 86: return kFormType_PERK;
+    case 98: return kFormType_MESG;
     default: return -1;
     }
+}
+
+// Whether `base` is a creature in FO3/FNV: its race is neither a person's (ActorTypeNPC) nor a super mutant's
+// (ActorTypeSuperMutant), as TES4Polyfill.GetIsCreature tests.
+bool IsCreature(TESForm *base) {
+    TESRace *race = static_cast<TESNPC *>(base)->race.race;
+    if (!race) return false;
+    const auto &words = race->keywordForm;
+    for (UInt32 i = 0; words.keywords && i < words.numKeywords; ++i) {
+        if (words.keywords[i] && (words.keywords[i]->formID == 0x13794 || words.keywords[i]->formID == 0x6D7B6))
+            return false;
+    }
+    return true;
+}
+
+// xNVSE GetType: the FNV type code of `form`, or of a reference's base; 0 when FNV has no such type.
+SInt32 GetFormType(StaticFunctionTag *, TESForm *form) {
+    auto *ref = form ? DYNAMIC_CAST(form, TESForm, TESObjectREFR) : nullptr;
+    TESForm *base = ref && ref->baseForm ? ref->baseForm : form;
+    if (!base) return 0;
+    if (base->formType == kFormType_NPC_ && IsCreature(base)) return 43;
+    for (SInt32 type = 1; type <= LAST_FNV_TYPE; ++type) {
+        if (FnvToFo4FormType(type) == base->formType) return type;
+    }
+    return 0;
 }
 
 // The converted plugins' forms of type `fnvType`: the source game has none of Fallout 4's.
@@ -803,6 +845,8 @@ void RegisterExtenderIO(VirtualMachine *vm) {
         "SetNumericGameSetting", EXTENDER_SCRIPT, SetNumericGameSetting, vm));
     vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, SInt32, SInt32>(
         "GetLoadedTypeCount", EXTENDER_SCRIPT, GetLoadedTypeCount, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, SInt32, TESForm *>(
+        "GetFormType", EXTENDER_SCRIPT, GetFormType, vm));
     vm->RegisterFunction(new NativeFunction3<StaticFunctionTag, VMArray<TESForm *>, SInt32, SInt32, SInt32>(
         "GetLoadedTypeSlice", EXTENDER_SCRIPT, GetLoadedTypeSlice, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, SInt32, TESForm *, SInt32>(
@@ -826,7 +870,7 @@ void RegisterExtenderIO(VirtualMachine *vm) {
     AnyThread(vm, {"GetINISectionNames", "GetINISectionKeys", "GetINISectionVals", "HasINISetting",
                     "ListDirectory", "ReadJSONString", "ReadJSONFloat", "RegisterCustomEvent", "UnregisterCustomEvent",
                     "GetCustomEventHosts", "GetCustomEventScripts", "GetCustomEventFuncs", "SetNumericGameSetting",
-                    "GetLoadedTypeCount", "GetLoadedTypeSlice", "GetPerkTrait", "SetPerkTrait", "GetFactionFlags", "SetFactionFlags"});
+                    "GetLoadedTypeCount", "GetLoadedTypeSlice", "GetFormType", "GetPerkTrait", "SetPerkTrait", "GetFactionFlags", "SetFactionFlags"});
 }
 
 }  // namespace condition

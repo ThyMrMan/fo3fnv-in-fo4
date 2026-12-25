@@ -68,6 +68,11 @@ F3NV_CompanionWheel Function Get() Global
   Return None
 EndFunction
 
+Actor Function Chosen()
+  {The companion the wheel last opened on; None before it has.}
+  Return Companion
+EndFunction
+
 Function SetTeammate(Actor akActor, Bool abTeammate) Global
   {FNV's SetPlayerTeammate: the native (no favors: FNV has no command mode), and the wheel told.}
   If !akActor

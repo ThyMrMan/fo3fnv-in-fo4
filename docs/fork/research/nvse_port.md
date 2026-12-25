@@ -448,22 +448,28 @@ Three faults behind the rest were fixed 2026-12-25 (not built or played):
 Not fixed: `TFDCDrive`, its driving script, ships without source text, so no
 script is written; eight others name it.
 
+**Added 2026-12-25** (not built or played):
+[events of any reference](../nvse_script_language.md#engine-events)
+(`OnSell`, `OnLoad` on a base form, `OnStartCombat`, `OnMagicEffectHit`,
+`OnHit`, `OnDeath`), `GetSoldItemInvRef`, `GetMenuTargetRef` and `GetType`;
+[texts](../nvse_script_language.md#texts) (`SetFormDescription`,
+`SetObjectiveText`, `SetMessageDisabled`), `GetOptionalPatch`, and
+`SetCellFlag` for a public cell.
+
 **Commands worth adding next,** by mods using them (The Frontier included):
 
 | Command | Mods | Calls |
 |---|---:|---:|
 | `SetQuestObject` (the game's own) | 6 | 127 |
-| `SetEventHandler` for `OnSell`, `OnLoad` on a base form, `OnStartCombat`, `OnMagicEffectHit` and `ShowOff:` quest and objective events | 5 | 14 |
-| `SetFormDescription` | 3 | 87 |
-| `GetType` | 3 | 10 |
-| `SetObjectiveText` | 3 | 6 |
-| `GetMenuTargetRef` | 3 | 4 |
-| `GetOptionalPatch` | 3 | 3 |
-| `SetMessageDisabled` | 2 | 8 |
+| `SetEventHandler` for ShowOff's quest and objective events | 3 | 5 |
+
+`SetQuestObject` needs the authored flag first: 251 New Vegas and 87 Fallout 3
+items are marked quest items (record flag `0x400`), Fallout 4 has no such item
+flag, and nearly every call only clears it.
 
 One-mod commands that decide whether that mod works: `SetImageSpaceModTrait`
-(Sunshine, 172 calls), `SetCellFlag` and `ToggleCreatureModel`
-(ExtraGoodies), `SetRecipeCategory` (JSawyer), `SetOnDialogTopicEventHandler`
+(Sunshine, 172 calls), `ToggleCreatureModel` (ExtraGoodies),
+`SetRecipeCategory` (JSawyer), `SetOnDialogTopicEventHandler`
 (Better Brotherhood).
 
 **Limits:** a command the converter handles wrongly leaves no marker, so it is

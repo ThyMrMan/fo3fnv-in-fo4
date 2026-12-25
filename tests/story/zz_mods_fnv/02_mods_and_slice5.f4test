@@ -99,3 +99,25 @@ run cgf "TES4Polyfill.IsOwned" {FalloutNV.esm:10872F} None
 wait 2
 check errors 5 F3NV_Extender TES4Polyfill | issue 231 Slice 5 all F3NV_Extender and TES4Polyfill natives execute with zero Papyrus errors
 end
+
+case vnv_event_and_text_natives
+# Issue #231: events.cpp, texts.cpp and GetFormType called directly; what they do in play needs the mods (Better
+# Brotherhood's sales, JSawyer's OnLoad swap, Goodies' fire barks).
+run coc QASmoke
+wait 5
+ready 120
+settle 10
+run cgf "F3NV_Extender.GetFormType" {FalloutNV.esm:00434F}
+run cgf "F3NV_Extender.SetFormDescription" {FalloutNV.esm:064FF9} "Changed by the test."
+run cgf "F3NV_Extender.SetMessageDisabled" {FalloutNV.esm:064FF9} true
+run cgf "F3NV_Extender.GetMessageDisabled" {FalloutNV.esm:064FF9}
+run cgf "F3NV_Extender.SetMessageDisabled" {FalloutNV.esm:064FF9} false
+run cgf "F3NV_Extender.SetObjectiveText" {FalloutNV.esm:11649E} 10 "Changed by the test."
+run cgf "TES4Polyfill.MenuTarget" 1008
+run cgf "TES4Polyfill.MenuTarget" 1009
+run cgf "TES4Polyfill.MenuTarget" 1053
+run cgf "TES4Polyfill.MenuTarget" 1075
+run cgf "F3NV_Extender.SoldCount" {FalloutNV.esm:00434F}
+wait 2
+check errors 5 F3NV_Extender TES4Polyfill | issue 231 event, text and menu natives run with zero Papyrus errors
+end

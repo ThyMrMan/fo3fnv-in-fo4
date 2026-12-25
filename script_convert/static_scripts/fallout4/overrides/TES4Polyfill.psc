@@ -2630,6 +2630,33 @@ Bool Function DispatchEvent(String asEvent, Var[] akArgs = None) Global
 EndFunction
 
 ; fallout4: new
+Function EngineEvent(Form akHost, String asScript, String asFunc, Form akFirst, Form akSecond) Global
+  {F3NV.dll calls this for each listener of F3NV_Extender.ListenForEvent: runs akHost's asScript.asFunc(akFirst, akSecond) on its own thread.}
+  ScriptObject inst = akHost.CastAs(asScript)
+  If inst
+    Var[] args = new Var[2]
+    args[0] = akFirst
+    args[1] = akSecond
+    inst.CallFunctionNoWait(asFunc, args)
+  EndIf
+EndFunction
+
+; fallout4: new
+ObjectReference Function MenuTarget(Int aiMenu) Global
+  {JIP LN GetMenuTargetRef: whom or what FNV menu aiMenu is about: a container (1008), the person talked to (1009), the vendor (1053) or the companion of the wheel (1075).}
+  If aiMenu == 1009
+    Return Game.GetPlayer().GetDialogueTarget()
+  ElseIf aiMenu == 1075
+    F3NV_CompanionWheel wheel = F3NV_CompanionWheel.Get()
+    If wheel
+      Return wheel.Chosen()
+    EndIf
+    Return None
+  EndIf
+  Return F3NV_Extender.MenuReference(aiMenu)
+EndFunction
+
+; fallout4: new
 Int Function ActiveMenuMode() Global
   {JIP LN GetActiveMenuMode: returns the FNV menu ID matching the currently open Fallout 4 menu, or 0.}
   If UI.IsMenuOpen("ContainerMenu")

@@ -356,6 +356,39 @@ See: docs/fork/nvse_script_language.md#loaded-type}
 Form[] Function GetLoadedTypeSlice(Int aiFnvType, Int aiStart, Int aiCount = 100) Global Native
 {Up to 120 of the forms GetLoadedTypeCount counts, from aiStart.}
 
+Int Function GetFormType(Form akForm) Global Native
+{xNVSE GetType: the FO3/FNV record type code of akForm, or of a reference's base (40 weapon, 24 armor, 41 ammo, 42 person, 43 creature); 0 when it has none.}
+
+; ---- Events and menus (events.cpp) ----
+
+Bool Function ListenForEvent(String asEvent, Form akHost, String asScript, String asFunc, Form akFirst = None, Form akSecond = None) Global Native
+{xNVSE SetEventHandler for an event of any reference: OnStartCombat, OnDeath, OnHit, OnLoad, OnMagicEffectHit or OnSell. Calls asFunc(Form, Form) of akHost's asScript while the event's forms pass the filters (a form, a base or a FormList).
+See: docs/fork/nvse_script_language.md#engine-events}
+
+Bool Function StopListening(String asEvent, Form akHost, String asScript, String asFunc, Form akFirst = None, Form akSecond = None) Global Native
+{Ends ListenForEvent; a filter left out ends every filter's.}
+
+ObjectReference Function MenuReference(Int aiMenu) Global Native
+{The container (1008) or vendor (1053) of the open menu; once the barter menu has closed, the vendor of the last sale.}
+
+Int Function SoldCount(Form akItem) Global Native
+{How many of akItem the player's last sale of it moved, while a script listens for OnSell.}
+
+; ---- Texts (texts.cpp) ----
+
+Bool Function SetFormDescription(Form akForm, String asText) Global Native
+{JIP LN SetFormDescription: what the game shows as akForm's description until it closes; False when it has none.
+See: docs/fork/nvse_script_language.md#texts}
+
+Function SetMessageDisabled(Form akMessage, Bool abDisabled) Global Native
+{JIP LN SetMessageDisabled: whether akMessage, or each message of a FormList, shows nothing until the game closes.}
+
+Bool Function GetMessageDisabled(Form akMessage) Global Native
+{Whether SetMessageDisabled has disabled akMessage.}
+
+Bool Function SetObjectiveText(Form akQuest, Int aiIndex, String asText) Global Native
+{JIP LN SetObjectiveText: objective aiIndex's text until the game closes; False when akQuest has no such objective.}
+
 Function SetWeaponDrawn(Actor akActor, Bool abDrawn) Global Native
 {Asks akActor to draw its weapon, or to put it away, which FO4 Papyrus cannot; the game may refuse (RetryWeapon).}
 

@@ -344,6 +344,19 @@ void RegisterExtenderTraits(VirtualMachine *vm);
 // Register F3NV_Extender's INI section, directory, JSON and custom event natives (extender_io.cpp).
 void RegisterExtenderIO(VirtualMachine *vm);
 
+// Join the game's events xNVSE handlers may listen to (events.cpp); once, when the game has loaded.
+void ListenForEngineEvents();
+
+// Register F3NV_Extender's natives ListenForEvent, StopListening, MenuReference and SoldCount (events.cpp).
+void RegisterEngineEvents(VirtualMachine *vm);
+
+// Answer a form's description from SetFormDescription's and SetMessageDisabled's texts first (texts.cpp), through
+// g_branchTrampoline (set up); false when not.
+bool HookDescriptions();
+
+// Register F3NV_Extender's natives SetFormDescription, Get/SetMessageDisabled and SetObjectiveText (texts.cpp).
+void RegisterTexts(VirtualMachine *vm);
+
 // Shared INI helpers (extender_io.cpp): Data\MCM\Settings\<file> overlays Data\Config\<file>.
 bool ReadIniMerged(const char *setting, const char *file, const char *plugin, std::string &out);
 bool ParseIniFloat(const std::string &raw, float &out);

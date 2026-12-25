@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from fo4_import.spike import attach as fo4_attach, globals as fo4_globals, items as fo4_items, script_runner as fo4_script_runner
-from script_convert import pipeline as sc_pipeline, script_runner as sr, udf_fallout4
+from script_convert import lambdas_fallout4, pipeline as sc_pipeline, script_runner as sr, udf_fallout4
 from script_convert.converter import ScriptConverter
 from script_convert.cross_ref import CrossRefGraph
 from script_convert.record_names import PLUGINS_ENV
@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 EXTENDER_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender.cpp').read_text(encoding='utf-8')
 EXTENDER_TRAITS_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_traits.cpp').read_text(encoding='utf-8')
 EXTENDER_IO_CPP = (ROOT / 'fo4_runtime/fo4_condition/extender_io.cpp').read_text(encoding='utf-8')
+EVENTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/events.cpp').read_text(encoding='utf-8')
+TEXTS_CPP = (ROOT / 'fo4_runtime/fo4_condition/texts.cpp').read_text(encoding='utf-8')
 AUXVAR_CPP = (ROOT / 'fo4_runtime/fo4_condition/auxvar.cpp').read_text(encoding='utf-8')
 EXTENDER_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Extender.psc').read_text(encoding='utf-8')
 HARDCORE_PSC = (ROOT / 'script_convert/static_scripts/fallout4/F3NV_Hardcore.psc').read_text(encoding='utf-8')
@@ -48,6 +50,7 @@ RECORDS = (
     ('0000000F', 'MyCell', 'CELL'),
     ('00000010', 'MyEffect', 'MGEF'),
     ('00000011', 'MyWorld', 'WRLD'),
+    ('00000012', 'MySellUDF', 'SCPT'),
 )
 
 
@@ -80,28 +83,32 @@ def _block(statements: str, decls: str = '') -> str:
 # ---------------------------------------------------------------------------
 
 def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
-    """extender.cpp, extender_traits.cpp, extender_io.cpp and auxvar.cpp register every F3NV_Extender native."""
-    for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp '):
+    """The extender files, events.cpp, texts.cpp and auxvar.cpp register every F3NV_Extender native."""
+    for src in (' extender.cpp ', ' extender_traits.cpp ', ' extender_io.cpp ', ' auxvar.cpp ', ' events.cpp ',
+                ' texts.cpp '):
         assert src in BUILD_BAT
     assert 'RegisterExtender(vm)' in PLUGIN_CPP and 'RegisterExtenderTraits(vm)' in PLUGIN_CPP
     assert 'RegisterExtenderIO(vm)' in PLUGIN_CPP and 'OnExtenderGameLoaded(' in PLUGIN_CPP
     assert 'RegisterAuxVars(vm)' in PLUGIN_CPP and 'InitAuxVarSerialization(' in PLUGIN_CPP
+    assert 'RegisterEngineEvents(vm)' in PLUGIN_CPP and 'RegisterTexts(vm)' in PLUGIN_CPP
+    assert 'ListenForEngineEvents()' in PLUGIN_CPP and 'HookDescriptions()' in PLUGIN_CPP
     declared = re.findall(r'^(?:\w+(?:\[\])? )?Function (\w+)\(.*Global Native', EXTENDER_PSC, re.M)
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
-                            EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 123
+                            EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP)
+    assert sorted(declared) == sorted(registered) and len(declared) == 132
 
 
 #: Natives that change engine lists or actors, which only the game's own thread may.
 GAME_THREAD = {'BaseAddItem', 'BaseRemoveItem', 'BaseGetItemCount', 'SetBaseKarma', 'AddNewEffect', 'RemoveNthEffect',
                'GetNumEffects', 'GetNthEffectBase', 'LeveledListClear', 'LeveledListRemoveNth', 'LeveledListRemoveForm',
-               'LeveledListReplaceForm', 'FormFlags', 'SetOpenKey', 'SetWeaponDrawn', 'RetryWeapon'}
+               'LeveledListReplaceForm', 'FormFlags', 'SetOpenKey', 'SetWeaponDrawn', 'RetryWeapon',
+               'SetObjectiveText', 'MenuReference'}
 
 
 def test_only_thread_safe_natives_skip_the_frame_wait():
     """Each AnyThread name is registered in the same file; one that changes engine lists or actors is not there."""
     flagged = []
-    for source in (EXTENDER_CPP, EXTENDER_TRAITS_CPP, EXTENDER_IO_CPP, AUXVAR_CPP):
+    for source in (EXTENDER_CPP, EXTENDER_TRAITS_CPP, EXTENDER_IO_CPP, AUXVAR_CPP, EVENTS_CPP, TEXTS_CPP):
         names = re.findall(r'"(\w+)"', re.search(r'AnyThread\(vm, \{(.*?)\}\);', source, re.S)[1])
         assert set(names) <= set(re.findall(r'"(\w+)", EXTENDER_SCRIPT', source))
         flagged += names
@@ -1168,3 +1175,95 @@ def test_laptop_verify_ismodloaded_gmst_alias_and_master_flst(tmp_path, monkeypa
     items = fo4_items.Items(builder, {}, {})
     assert items._built(0x001214AA) == 0x001214AA
     assert items._built(0x00999999) is None
+
+
+# ---------------------------------------------------------------------------
+# Events of any reference, menu targets and texts
+# ---------------------------------------------------------------------------
+
+def test_an_event_without_one_reference_listens_through_the_dll(fo4_convert):
+    """No listened reference: ListenForEvent and a two-form wrapper; one placed reference keeps the remote event."""
+    got = fo4_convert(_block(
+        'SetEventHandler "OnStartCombat" MyUDF "second"::PlayerRef\n'
+        'SetEventHandler "OnLoad", MyUDF, "first"::MyItem\n'
+        'SetEventHandler "OnMagicEffectHit" MyUDF "second"::MyList\n'
+        'SetEventHandler "OnSell" MyUDF\n'
+        'SetEventHandler "OnDeath" MyUDF "first"::MyActor\n'
+        'RemoveEventHandler "OnSell" MyUDF'))
+    listen = 'F3NV_Extender.ListenForEvent("{0}", Self, "TES4_TestScript", "TES4On_{0}_MyUDF", {1})'
+    for event, forms in (('onstartcombat', 'None, Game.GetPlayer()'), ('onload', 'MyItem, None'),
+                         ('onmagiceffecthit', 'None, MyList'), ('onsell', 'None, None')):
+        assert listen.format(event, forms) in got
+        at = got.index(f'Function TES4On_{event}_MyUDF(Form akFirst, Form akSecond)')
+        assert got[at + 1] == 'TES4_MyUDF.TES4Call(None, akFirst, akSecond)'
+    assert listen.format('onsell', 'None, None').replace('ListenForEvent', 'StopListening') in got
+    assert 'RegisterForRemoteEvent(MyActor as Actor, "OnDeath")' in got and not any('"ondeath"' in ln for ln in got)
+    assert 'FormList Property MyList Auto Const' in got
+
+
+def test_every_engine_event_is_one_the_dll_sends():
+    """events.cpp names each ENGINE_EVENTS event, and TES4Polyfill has the function it calls."""
+    kinds = re.search(r'KINDS\[kKinds\] = \{(.*?)\}', EVENTS_CPP)[1]
+    assert set(re.findall(r'"(\w+)"', kinds)) == lambdas_fallout4.ENGINE_EVENTS
+    assert 'script("TES4Polyfill"), func("EngineEvent")' in EVENTS_CPP
+    header = 'Function EngineEvent(Form akHost, String asScript, String asFunc, Form akFirst, Form akSecond) Global'
+    assert header in POLYFILL_FO4 and '#include "f4se/GameEvents.h"' in EVENTS_CPP
+
+
+def test_an_engine_events_forms_are_cast_to_the_handlers_types():
+    """The wrapper's Form is cast for an Actor or reference parameter only."""
+    text = 'Function TES4On_onhit_X(Form akFirst, Form akSecond)\n  X.TES4Call(None, akFirst, akSecond)\nEndFunction'
+    got = sc_pipeline._apply_udf_call_edit(text, 'X', ('None', 'akFirst', 'akSecond'), ['ObjectReference', 'Actor', 'Form'], {})
+    assert 'X.TES4Call(None, (akFirst as Actor), akSecond)' in got
+    got = sc_pipeline._apply_udf_call_edit(text, 'X', ('None', 'akFirst', 'akSecond'),
+                                           ['ObjectReference', 'ObjectReference', 'Actor'], {})
+    assert 'X.TES4Call(None, (akFirst as ObjectReference), (akSecond as Actor))' in got
+
+
+def test_a_lambda_takes_the_sold_item_and_the_magic_effect_as_records(fo4_convert):
+    """OnSell's first parameter and OnMagicEffectHit's second are base records, so Form; the target stays a reference."""
+    got = fo4_convert(_block(
+        'SetEventHandler "OnSell" (begin Function {ref rSold, ref rSeller}\n  set n to 1\nend)\n'
+        'SetEventHandler "OnMagicEffectHit" (begin Function {ref rTarget, ref rEffect}\n  set n to 2\nend)', 'int n\n'))
+    assert 'Form Property rSold Auto' in got and 'Form Property rEffect Auto' in got
+    assert 'ObjectReference Property rTarget Auto' in got and 'ObjectReference Property rSeller Auto' in got
+
+
+def test_a_sold_item_is_the_events_item(fo4_convert):
+    """In an OnSell handler GetSoldItemInvRef is its first parameter and GetRefCount how many were sold."""
+    source = ('scn MySellUDF\nref rSold\nref rSeller\nref rVendor\nint n\nbegin Function {rSold, rSeller}\n'
+              '  let rVendor := (GetMenuTargetRef 1053)\n  let rSold := GetSoldItemInvRef\n'
+              '  let n := (rSold.GetRefCount)\n  if (rSold.GetType == 40) && (rSold.IsInList MyList)\n    set n to 0\n  endif\nend\n')
+    got = fo4_convert(source, 'Quest', 'MySellUDF')
+    assert 'rSold = rSold' in got and 'n = F3NV_Extender.SoldCount(rSold)' in got
+    assert any(ln.startswith('rVendor = TES4Polyfill.MenuTarget(1053)') for ln in got)
+    assert any('F3NV_Extender.GetFormType(rSold) == 40' in ln and 'TES4Polyfill.IsRefInList(MyList, rSold) >= 0' in ln
+               for ln in got)
+    acts = fo4_convert(_block('set a to GetMenuTargetRef 1075\na.ResetHealth\na.EquipItem MyItem', 'ref a\n'))
+    assert 'a = TES4Polyfill.MenuTarget(1075) as Actor' in acts
+    outside = fo4_convert(_block('set r to GetSoldItemInvRef\nset n to r.GetRefCount', 'ref r\nint n\n'))
+    assert not any('SoldCount(' in ln for ln in outside)
+
+
+def test_texts_messages_cells_and_patches(fo4_convert):
+    """Descriptions, objective texts, disabled messages, a public cell and GetOptionalPatch; another cell flag is a note."""
+    got = fo4_convert(_block(
+        'SetFormDescription MyWeap "Fires %.0f%% faster." f\n'
+        'SetObjectiveText MyQuest 20 $s\n'
+        'SetMessageDisabled MyMsg 1\n'
+        'if GetMessageDisabled MyMsg == 0\n  SetMessageDisabled MyList 0\nendif\n'
+        'SetCellFlag MyCell 5 1\nSetCellFlag MyCell 0 1\n'
+        'set n to GetOptionalPatch "bAny"', 'float f\nstring_var s\nint n\n'))
+    assert 'F3NV_Extender.SetFormDescription(MyWeap, "Fires " + (f as String) + "% faster.")' in got
+    for want in ('F3NV_Extender.SetObjectiveText(MyQuest, 20 as Int, s)', 'F3NV_Extender.SetMessageDisabled(MyMsg, true)',
+                 'If !(F3NV_Extender.GetMessageDisabled(MyMsg))', 'F3NV_Extender.SetMessageDisabled(MyList, false)',
+                 'MyCell.SetPublic(true)', 'n = 0', 'Cell Property MyCell Auto Const'):
+        assert want in got
+    assert sum('.SetPublic(' in ln for ln in got) == 1
+
+
+def test_form_type_codes_are_fnvs():
+    """The type map GetType and GetLoadedTypeArray share uses xNVSE's numbers."""
+    codes = dict(re.findall(r'case (\d+): +return kFormType_(\w+);', EXTENDER_IO_CPP))
+    want = {'8': 'FACT', '16': 'MGEF', '24': 'ARMO', '40': 'WEAP', '41': 'AMMO', '42': 'NPC_', '85': 'FLST', '86': 'PERK'}
+    assert {code: codes.get(code) for code in want} == want and len(set(codes.values())) == len(codes)
