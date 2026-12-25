@@ -6,6 +6,7 @@ import struct
 from collections import Counter
 from types import SimpleNamespace
 
+from fo4_import.base.vmad import object_scripts
 from fo4_import.spike import imposter_gate as G
 from fo4_import.spike import placement as PL
 from fo4_import.spike import records as R
@@ -30,26 +31,32 @@ def test_a_group_shows_while_one_region_holds_the_player_and_hides_while_none_do
 
 
 def gate_builder(ref_ids: dict) -> tuple:
-    """(builder with a gate's needs, its records, its effects [(EditorID, cast)], its spells [(EditorID, pairs)])."""
+    """(builder with a gate's needs, its records, its effects [(EditorID, cast, VMAD)], its spells [(EditorID,
+    pairs)])."""
     records, effects, spells = [], [], []
     return SimpleNamespace(
         counts=Counter(), ref_ids=ref_ids, scripts=SimpleNamespace(used=[], effects=SimpleNamespace(
-            vmad_effect=lambda edid, vmad, delivery, cast: effects.append((edid, cast)) or len(effects),
+            vmad_effect=lambda edid, vmad, delivery, cast: effects.append((edid, cast, vmad)) or len(effects),
             ability=lambda edid, pairs: spells.append((edid, pairs)) or 0x0A000200 + len(spells))),
         region_watch=SimpleNamespace(global_of={CLOSE: CLOSE_GLOBAL, MINI: MINI_GLOBAL}.get),
         writer=SimpleNamespace(derive_formid=lambda site, key: 0x0A000300,
                                add_record=lambda sig, rec: records.append(rec))), records, effects, spells
 
 
-def on_parent(pairs: bytes) -> list:
-    """[(value, reference)] of the GetDisabled CTDAs in an ability's `pairs`."""
+def only_on_globals(pairs: bytes) -> bool:
+    """Whether every CTDA of an ability's `pairs` tests a global, none a reference."""
     found = [struct.unpack('<B3xfH2xIIIIi', data) for tag, data in subrecords(pairs) if tag == b'CTDA']
-    return [(c[1], c[6]) for c in found if c[2] == G.DISABLED and c[5] == R.RUN_REFERENCE]
+    return bool(found) and {(c[2], c[5], c[6]) for c in found} == {(G.GLOBAL_VALUE, R.RUN_SUBJECT, 0)}
 
 
-def test_a_card_with_an_enable_parent_follows_it_through_its_groups_conditions(monkeypatch):
-    """A card and its opposite (the Lucky 38 before and after its power) make two groups on one region: one shows
-    while the parent is enabled (GetDisabled 0) and hides at 1, the other the reverse."""
+def gate_vmad(card: int, show: bool, objects: dict, **more) -> bytes:
+    """The VMAD of a gate effect on the one card `card`."""
+    return object_scripts([(G.SCRIPT, objects, {'Cards': ('objects', [card]), 'Show': ('bool', show), **more})])
+
+
+def test_a_card_with_an_enable_parent_follows_it_through_its_show_effects_script(monkeypatch):
+    """A card and its opposite (the Lucky 38 before and after its power) make two groups on one region. Each Show
+    effect's script names the parent and the state that shows the group; no condition names a reference."""
     monkeypatch.setattr(G, 'enable_parent', lambda fnv: (0x13743F, int(fnv == 0x174250)))
     builder, _, effects, spells = gate_builder({'0013743F': 0x0A00743F})
     gate = G.ImposterGate(builder)
@@ -58,22 +65,26 @@ def test_a_card_with_an_enable_parent_follows_it_through_its_groups_conditions(m
         gate.add(fnv, 0x0A000000 | fnv & 0xFFFF)
     gate.write()
     assert [edid for edid, _ in spells] == ['FNV_ImposterGate_16ACA4_13743F_0', 'FNV_ImposterGate_16ACA4_13743F_1']
-    assert [on_parent(pairs) for _, pairs in spells] == [[(0.0, 0x0A00743F), (1.0, 0x0A00743F)],
-                                                         [(1.0, 0x0A00743F), (0.0, 0x0A00743F)]]
-    assert [e.rsplit('_', 1)[1] for e, _ in effects] == ['Show', 'Hide', 'Day', 'Off'] * 2
+    assert all(only_on_globals(pairs) for _, pairs in spells)
+    assert [e.rsplit('_', 1)[1] for e, _, _ in effects] == ['Show', 'Hide', 'Day'] * 2
+    parent = {'EnableParent': 0x0A00743F}
+    assert [vmad for _, _, vmad in effects] == [
+        gate_vmad(0x0A00ADE8, True, parent, Opposite=('bool', False)), *[gate_vmad(0x0A00ADE8, False, {})] * 2,
+        gate_vmad(0x0A004250, True, parent, Opposite=('bool', True)), *[gate_vmad(0x0A004250, False, {})] * 2]
 
 
 def test_a_card_whose_parent_is_not_built_keeps_its_starting_state(monkeypatch):
-    """The one its parent starts off is never shown; its opposite shows with no condition on a parent."""
+    """The one its parent starts off is never shown; its opposite shows with no parent to follow."""
     monkeypatch.setattr(G, 'enable_parent', lambda fnv: (0x13743F, int(fnv == 0x174250)))
     monkeypatch.setattr(G, 'disabled_at_start', lambda fnv: fnv == 0x16ADE8)
-    builder, _, _, spells = gate_builder({})
+    builder, _, effects, spells = gate_builder({})
     gate = G.ImposterGate(builder)
     gate.regions = {0x16ADE8: frozenset({CLOSE}), 0x174250: frozenset({CLOSE})}
     for fnv in gate.regions:
         gate.add(fnv, fnv)
     gate.write()
-    assert [(edid, on_parent(pairs)) for edid, pairs in spells] == [('FNV_ImposterGate_16ACA4_13743F_1', [])]
+    assert [edid for edid, _ in spells] == ['FNV_ImposterGate_16ACA4_13743F_1']
+    assert effects[0][2] == gate_vmad(0x174250, True, {})
 
 
 def test_cards_listed_by_the_same_regions_share_one_ability_the_player_alias_gives(monkeypatch):
@@ -86,9 +97,9 @@ def test_cards_listed_by_the_same_regions_share_one_ability_the_player_alias_giv
     for fnv, fid in CARDS.items():
         gate.add(fnv, fid)
     gate.write()
-    assert [e for e, _ in effects] == [f'FNV_ImposterGate_{key}_{name}' for key in ('16ACA4', '16ACA4_172D32')
+    assert [e for e, _, _ in effects] == [f'FNV_ImposterGate_{key}_{name}' for key in ('16ACA4', '16ACA4_172D32')
                                        for name in ('Show', 'Hide', 'Day')]
-    assert {cast for _, cast in effects} == {G.CONSTANT} and builder.scripts.used == [G.SCRIPT]
+    assert {cast for _, cast, _ in effects} == {G.CONSTANT} and builder.scripts.used == [G.SCRIPT]
     alias = [struct.unpack('<I', data)[0] for tag, data in subrecords(records[0][24:]) if tag == b'ALSP']
     assert alias == [0x0A000201, 0x0A000202]
 
