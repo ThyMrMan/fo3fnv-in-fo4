@@ -360,9 +360,9 @@ def test_the_chain_reruns_faces_on_another_base_build(tmp_path, monkeypatch):
     cfg = _config(tmp_path)
     _built(cfg.base, 'one')
     facegen.write_faces_stamp(cfg.base, 'finished', [], tmp_path)
-    assert FC.faces_key(cfg).startswith('one to one end faces ')
+    assert FC.faces_needs(cfg) == ''
     _built(cfg.base, 'two')
-    assert FC.faces_key(cfg) is None
+    assert FC.faces_needs(cfg).startswith('its faces ran on build one')
     with pytest.raises(FC.ChainError) as stopped:
         FC.faces_check(cfg)
     assert stopped.value.name == FC.FACES_STALE
@@ -423,6 +423,29 @@ def test_a_restart_skips_finished_current_steps(tmp_path):
     again = FakeRun()
     assert _runner(tmp_path, again, fresh=False).run(steps) == 0 and ran == ['b', 'c']
     assert '===== a: current, skipped' in again.out
+
+
+def test_the_disk_alone_decides_a_step_that_can_ask_it(tmp_path):
+    """A step with `needs` is skipped or run by its answer, never by the last run's result; the reason is printed, and
+    a check that fails stops the chain before anything is built."""
+    ran, answers = [], ['', 'code x changed']
+    step = FC.Step('base', call=lambda: ran.append('base'), needs=lambda: answers.pop(0))
+    fake = FakeRun()
+    assert _runner(tmp_path, fake, fresh=False).run([step]) == 0
+    assert ran == [] and '===== base: current, skipped' in fake.out
+    assert _runner(tmp_path, fake, fresh=False).run([step]) == 0
+    assert ran == ['base'] and '===== base: runs, because: code x changed' in fake.out
+    assert _runner(tmp_path, fake, fresh=False).run([step]) == FC.EXIT_CHAIN
+    assert ran == ['base'] and '===== chain stopped: IndexError: pop from empty list' in fake.out
+
+
+def test_the_planner_decides_the_base(tmp_path, monkeypatch):
+    """The base is current when build_plan says so, though this chain never built it, else its reason is given."""
+    cfg = _config(tmp_path)
+    monkeypatch.setattr(FC.build_plan, 'plan', lambda plugins: [(plugins[0], FC.build_plan.CURRENT, '')])
+    assert FC.base_needs(cfg) == ''
+    monkeypatch.setattr(FC.build_plan, 'plan', lambda plugins: [(plugins[0], FC.build_plan.BUILD, 'file x')])
+    assert FC.base_needs(cfg) == 'file x'
 
 
 def test_a_failed_step_runs_again_and_fresh_forgets(tmp_path):
