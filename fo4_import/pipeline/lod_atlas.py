@@ -112,18 +112,21 @@ def tiles(export_dir: Path, ranges: dict, extra_exports: tuple = (), tile_max: i
 
 
 def pack(sizes: dict, sides: tuple = SIDES) -> 'tuple | None':
-    """(side, {name: (x, y)}): `sizes` {name: (width, height)} placed in rows, tallest first, in the smallest
-    `sides` square they fit; None when even the largest is too small."""
+    """(side, {name: (x, y)}): `sizes` {name: (width, height)} placed tallest first, each in the free space it leaves
+    the least of, in the smallest `sides` square they fit; None when even the largest is too small."""
     order = sorted(sizes, key=lambda n: (-sizes[n][1], -sizes[n][0], n))
     for side in sides:
-        places, x, y, row = {}, 0, 0, 0
+        places, free = {}, [(0, 0, side, side)]
         for name in order:
             width, height = sizes[name]
-            if x + width > side:
-                x, y, row = 0, y + row, 0
-            if y + height > side or width > side:
+            fits = [(min(w - width, h - height), y, x, w, h) for x, y, w, h in free if w >= width and h >= height]
+            if not fits:
                 break
-            places[name], x, row = (x, y), x + width, max(row, height)
+            _, y, x, w, h = min(fits)
+            free.remove((x, y, w, h))
+            level = w - width < h - height
+            free += [(x + width, y, w - width, height if level else h), (x, y + height, w if level else width, h - height)]
+            places[name] = (x, y)
         if len(places) == len(order):
             return side, places
     return None
