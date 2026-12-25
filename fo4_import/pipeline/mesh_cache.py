@@ -39,7 +39,7 @@ from fo4_import.nif.convert_static import Converted, convert, texture_source
 from fo4_import.pipeline.ran_code import ran_while
 from fo4_import.pipeline.stage_timer import counted
 from fo4_import.pipeline.work_cache import current, current_ran, lookup, ran_path, store, write_ran
-from fo4_import.pipeline.export_index import export_file
+from fo4_import.pipeline.export_index import texture_file
 from asset_convert import paths as data_paths
 
 CACHE = data_paths.FO4_CACHE / 'meshes'
@@ -113,7 +113,7 @@ def _stamps(converted: 'Converted | MeshFiles', texture_root) -> dict:
     used = set(converted.textures) | {normal for normal, _ in converted.spec_maps.values()}
     out = {}
     for texture in sorted(used):
-        path = export_file(texture_root, texture_source(texture).replace('\\', '/'))
+        path = texture_file(texture_root, texture_source(texture))
         out[texture] = (path.stat().st_size, path.stat().st_mtime_ns) if path.exists() else None
     return out
 

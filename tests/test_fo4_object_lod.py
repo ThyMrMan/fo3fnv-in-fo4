@@ -2,6 +2,7 @@
 pass's input, the far mesh reduction of strips, and the unattended runner."""
 
 import collections
+import hashlib
 import io
 import struct
 import sys
@@ -17,6 +18,7 @@ from core.unattended import run_unattended
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.nif import convert_static as S
 from fo4_import.nif import file as F
+from fo4_import.pipeline import export_index
 from fo4_import.pipeline import lod_atlas as A
 from fo4_import.pipeline import object_lod as P
 from fo4_import.spike import cell as C
@@ -394,15 +396,15 @@ def test_swamp_and_anchorage_tree_cards_and_zero_obnd_sizing(monkeypatch, tmp_pa
 
 
 def test_tree_billboard_filter_and_rendered_card_atlas_lookup(monkeypatch, tmp_path):
-    """is_tree_model accepts trees\\ and landscape\\trees\\ only; rendered billboards stage into BILLBOARD_ROOT,
-    drive LOD16 sizing when OBND is 0, and are resolved by lod_atlas.fnv_texture."""
+    """is_tree_model accepts trees\\ and landscape\\trees\\ only; rendered billboards are kept in DRAWN under
+    their bytes' hash, drive LOD16 sizing when OBND is 0, and are resolved by lod_atlas.fnv_texture."""
     assert TB.is_tree_model('trees\\nv_jtown_trees\\nv_westjuniper03.nif')
     assert TB.is_tree_model('landscape\\trees\\nvsassafras01.nif')
     assert not TB.is_tree_model('clutter\\creosotebush\\creosotebushsm.nif')
     assert not TB.is_tree_model('architecture\\strip\\nv_stripmrplatform_interior.nif')
     fake_dds = b'DDS ' + struct.pack('<4I', 124, 0, 256, 256) + bytes(108)
-    monkeypatch.setattr(TB, 'BILLBOARD_ROOT', tmp_path / 'billboards')
-    monkeypatch.setattr(A, 'BILLBOARD_ROOT', tmp_path / 'billboards')
+    for module in (O, export_index):
+        monkeypatch.setattr(module, 'DRAWN', tmp_path / 'billboards')
     monkeypatch.setattr(TB, 'render', lambda exp, rel: (fake_dds, (600.0, float(LOD16_MIN_SIZE))))
     staged = []
     monkeypatch.setattr(O, 'stage_texture', lambda data, rel, plan: staged.append(rel))
@@ -412,6 +414,24 @@ def test_tree_billboard_filter_and_rendered_card_atlas_lookup(monkeypatch, tmp_p
     rec = {'RecordFlags': str(O.HAS_TREE_LOD), 'Model.MODL': 'Trees\\NV_JTown_Trees\\NV_WestJuniper03.NIF'}
     flags, lods = lod.stat(0x40, rec, 'NVWestJuniper03', 'fnv\\trees\\juniper.nif')
     assert flags == O.VISIBLE_DISTANT and lods[2] != ''
-    assert staged == ['fnv\\trees\\billboards\\gen_nv_westjuniper03.dds']
-    found = A.fnv_texture(tmp_path, 'textures\\fnv\\trees\\billboards\\gen_nv_westjuniper03.dds')
+    name = f'gen_nv_westjuniper03_{hashlib.sha1(fake_dds).hexdigest()[:8]}.dds'
+    assert staged == [f'fnv\\trees\\billboards\\{name}']
+    found = A.fnv_texture(tmp_path, f'textures\\fnv\\trees\\billboards\\{name}')
     assert found is not None and found.read_bytes() == fake_dds
+
+
+def test_a_shape_keeps_a_diffuse_we_drew(monkeypatch, tmp_path):
+    """A lit shape's material names a picture only DRAWN holds, and FO4's white for one nobody holds; the
+    export's own file comes first."""
+    monkeypatch.setattr(export_index, 'DRAWN', tmp_path / 'drawn')
+    drawn = tmp_path / 'drawn' / 'textures' / 'trees' / 'gen_aspen.dds'
+    drawn.parent.mkdir(parents=True)
+    drawn.write_bytes(b'')
+    export = tmp_path / 'export'
+    lit = lambda name: S.lit_material([name], {}, None, True, False, export).data['textures']['diffuse']
+    assert lit('textures\\trees\\gen_aspen.dds') == 'fnv/trees/gen_aspen.dds'
+    assert lit('textures\\trees\\gen_other.dds') == S.WHITE_DIFFUSE
+    ours = export / 'textures' / 'trees' / 'gen_aspen.dds'
+    ours.parent.mkdir(parents=True)
+    ours.write_bytes(b'')
+    assert export_index.texture_file(export, 'textures\\trees\\gen_aspen.dds') == ours

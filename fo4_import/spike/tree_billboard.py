@@ -13,7 +13,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from asset_convert import paths as data_paths
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
 from fo4_import.base.dds_encode import BC3, encode
 from fo4_import.pipeline.export_index import export_file
@@ -30,9 +29,8 @@ TREE_MIN_HEIGHT = 250.0
 TREE_PREFIXES = ('trees\\', 'landscape\\trees\\')
 #: Alpha cutoff for leaf/frond texels (matches FO4 NiAlphaProperty threshold 128).
 ALPHA_CUTOFF = 128
-#: Work-cache site for rendered tree billboards, and folder staging generated billboards for lod_atlas.
+#: Work-cache site for rendered tree billboards.
 SITE = 'tree_billboard'
-BILLBOARD_ROOT = data_paths.FO4_CACHE / 'object_lod' / 'billboards'
 
 
 def is_tree_model(rel: str) -> bool:

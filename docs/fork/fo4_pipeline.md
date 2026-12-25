@@ -11012,6 +11012,19 @@ three billboards at 512 or less). WastelandNV gains about 19,500 LODGen rows
 (15,664 before). The atlas may grow a size step from the 2,048 it was at.
 No records are added and no FormID moves.
 
+<a id="tree-lod-drawn"></a>**Finding the cards we draw** (fixed 2026-12-24, not
+built; [#257](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/257)). A drawn
+card's picture is ours, so no export holds it. The mesh converter looked only in
+the export, dropped the picture as missing, and gave all 23 drawn cards FO4's flat
+white: 9,182 placed trees stood as white cards. The atlas builder did look in the
+right folder, but goes by what the meshes name. `export_index.texture_file` is now
+the one lookup for both: the export's file, else ours under `DRAWN`. The picture's
+name ends in a hash of its bytes (`gen_<tree>_<hash>.dds`), so builds running side
+by side, or a mod with its own version of a tree, never swap each other's; it also
+changes the card mesh, so no kept white one is reused. The alpha threshold of 0 was
+not part of the fault: FNV's own palm and Joshua cards have it, and
+LODGen writes 128 in every tile.
+
 <a id="lod-looping"></a>**Statics with a looping sound** (fixed 2026-12-23, not
 built; [#250](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/250)). These are
 written as movable statics ([looping sounds](#looping-sounds)), which have no
