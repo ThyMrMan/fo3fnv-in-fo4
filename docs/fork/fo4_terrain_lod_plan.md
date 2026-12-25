@@ -362,6 +362,56 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
   with monotonic horizon sharpness gains (+7–8% on `ultra`), `dLuma` within
   ±0.0–0.2, 0–1 FPS delta across presets, and +300–700 MB VRAM on `ultra`.
 
+### <a id="tree-cards"></a>Tree cards drawn by the bake — built, not yet baked or played
+
+[#281](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/281); why cards and not 3D models is in
+[the plan](fo4_distant_detail_plan.md#trees). `pipeline/tree_cards.py` runs before LODGen and gives every
+placed tree two crossed cards drawn from its **built FO4 model** and the source textures, so FNV, FO3, DLC and mod
+trees all go through one path, SpeedTrees included. It replaces the shipped `_lod.nif` (FNV's Joshua trees and
+conifers), Fallout 3's cards and the earlier drawn ones.
+
+- **What counts as a tree:** the row's model lies in a `trees` folder. The Has Tree LOD flag will not do: FNV's red
+  cedars and all of Zion's trees lack it, and a Strip monorail platform carries it.
+- **Shrubs** are SpeedTree plants under 250 units (our `BSLeafAnimNode` root): 62,268 of 104,447 placed plants. They
+  are drawn at the preset's levels (`PRESET_CARDS`): none on `vanilla`, level 4 on `high`, levels 4 and 8 on `ultra`.
+- **One picture per plane,** so a lopsided tree is not mirrored, side by side in one texture of at most 256 x 128
+  (`ultra` 512 x 256, shrubs 128 x 64). A 900-unit tree is about 137 pixels tall at 1080p where distant land starts.
+  At 512 x 256 the Mojave's and Zion's atlases would grow from 2048 to 4096 (16 to 64 MB), so only `ultra` has it.
+  Drawn at four samples a side per texel. Clear texels take the nearest drawn color.
+- **Thin branches:** each picture, and each mip of every texture on the atlas (`lod_atlas.diffuse_dds`), keeps the
+  share of its area that passes LODGen's alpha threshold of 128. Plain mips kept 59 to 78% of a bare tree's by the
+  fifth and sixth.
+- **Cut to the outline:** the picture's box with each corner cut by the line that removes the most, at most 8 corners
+  a plane, 12 triangles a tree.
+- **Always lit and on the atlas,** which ends Fallout 3's unlit trees
+  ([#285](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/285)) in the tiles.
+- **Files:** meshes and materials are kept under the cache's `object_lod/cards`, laid out as a Data folder, and
+  staged for LODGen like a master's; nothing extra ships. If the atlas cannot take a drawn picture, the bake ships it.
+- **Still there:** the plugin builds go on writing the older cards (`spike/tree_billboard.py`, `TREE_CARDS`) into each
+  static's `MNAM`, which only the bake reads. Remove them with the next plugin build after this has passed in game.
+
+Measured 2026-12-25 on the last bake's reference lists, all 60 worlds (124 tree models, 104,447 placed), without a
+bake. "Off" is the share of a 96-pixel picture where tree and sky differ from the full model, over six angles:
+
+| Trees | Today | Cards, `high` |
+|---|---|---|
+| Joshua trees A to D | 16.7 to 19.8% (8 triangles) | 5 to 8% (12) |
+| Red cedars | 12.2 to 13.2% (62 to 74) | 6.0 to 7.0% (12) |
+| Zion's leafy trees | 9.8 to 14.3% (168 to 180) | 5.0 to 7.6% (12) |
+| Every tree, by number placed | | 5.2% (`ultra` 5.1%) |
+
+- A Zion tree with few leaves (`treezvf3`, 46 placed under three names) and two of Zion's rarer kinds are the only
+  ones a little further off than the shipped model (8.8 against 6.9%, 7.3 against 6.6%).
+- The cards cover about half the area of FNV's own red cedars, and a quarter of its Joshua trees'.
+- LODGen on the busiest 16,384-unit square of two worlds, in scratch: Deep Creek's level 4 tiles go from 29,679
+  triangles to 10,585 and from four textures to the atlas alone. The Capital Wasteland's go from 11,100 to 11,183
+  without shrubs and 17,855 with them, and its unlit shapes are gone.
+- Drawing takes 0.1 to 2.5 s a model, once.
+- None of the 26 built plugins recorded any function this changes, so no plugin goes stale.
+
+**Needs** a LOD bake. **Check in game:** Deep Creek (frame time too), Jacobstown, a Joshua tree flat, Megaton's hills and
+Zion, from the ground and from above; whether one plane of a tree looks bright and the other dark.
+
 ### <a id="trees-and-toggles"></a>Tree LOD refinements and quest-changed landmarks (`ToggleRefID`) — built, not yet played
 
 - **DLC authored tree cards (`spike/object_lod.py`):** added Point Lookout's
