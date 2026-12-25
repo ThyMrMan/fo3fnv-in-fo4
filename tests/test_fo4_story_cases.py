@@ -49,9 +49,10 @@ def test_unless_runs_its_step_only_while_the_condition_fails(monkeypatch):
 
 
 @pytest.mark.parametrize('written', [True, False])
-def test_a_save_the_game_did_not_write_fails_the_case(written):
-    """`run save X` waits for the file; an old X left in place would be loaded next."""
+def test_a_save_the_game_did_not_write_fails_the_case(written, monkeypatch):
+    """`run save X` takes up an open box, then waits for the file; an old X left in place would be loaded next."""
     asked = []
+    monkeypatch.setattr(C, 'settle', lambda game, rest: asked.append('settled'))
     saves = SimpleNamespace(write=lambda bridge, name: asked.append(name) or written)
     game = C.Game(None, None, None, SimpleNamespace(fill=lambda text: text), saves=saves)
     if written:
@@ -59,7 +60,7 @@ def test_a_save_the_game_did_not_write_fails_the_case(written):
     else:
         with pytest.raises(C.CaseFailed):
             C.run_step(game, 'run', 'save f3nvtest_x')
-    assert asked == ['f3nvtest_x']
+    assert asked == ['settled', 'f3nvtest_x']
 
 
 def test_a_missing_record_in_a_checked_step_fails_only_that_check(monkeypatch):
