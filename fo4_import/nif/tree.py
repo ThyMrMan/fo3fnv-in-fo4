@@ -22,8 +22,9 @@ from asset_convert.speedtree.spt_parser import parse_spt
 from fo4_import.nif import fnv_file
 from fo4_import.nif.blocks import NONE
 from fo4_import.nif.collision import material, mesh_collision
-from fo4_import.nif.convert_static import IDENTITY, NODE_FLAGS, Converted, emit, lit_material
+from fo4_import.nif.convert_static import IDENTITY, NODE_FLAGS, Converted, emit, lit_material, texture_alpha
 from fo4_import.nif.file import NifFile
+from fo4_import.nif.leaf_cards import light_leaves
 from fo4_import.pipeline.export_index import export_file, source_game
 
 apply_patches()
@@ -33,6 +34,8 @@ from pyffi.formats.nif import NifFormat
 LEAF_FLAGS, BARK_FLAGS = (0x80400209, 0x20000031), (0x8C400201, 0x21)
 #: Vanilla tree leaves' NiAlphaProperty: alpha test (flags) and its threshold.
 LEAF_ALPHA = (0x12EC, 160)
+#: The leaf picture's least alpha a card keeps: half the test's, for its smaller, softer copies.
+LEAF_SOLID = LEAF_ALPHA[1] // 2
 #: BSXFlags of vanilla's trees (131 of 151).
 TREE_BSX = 130
 #: FNV Havok material wood (index into collision.MATERIALS).
@@ -68,14 +71,20 @@ def tree_mesh(export_dir: Path, rec: dict) -> Converted:
                      False, export_dir)
     root['children'].append(_shape(nif, f'{rec["EditorID"]}:Bark', (geo.bark_verts, geo.bark_uvs, geo.bark_normals,
                                    geo.bark_colors), geo.bark_tris, bark_mat, BARK_FLAGS, out))
-    leaf_mat = lit_material([f'textures\\trees\\leaves\\{rec["ICON"].lower()}'], {}, _Alpha(*LEAF_ALPHA), True, False,
-                     export_dir)
+    leaves = f'textures\\trees\\leaves\\{rec["ICON"].lower()}'
+    leaf_mat = lit_material([leaves], {}, _Alpha(*LEAF_ALPHA), True, False, export_dir)
     leaf_mat.data['tree'] = True
-    for i, group in enumerate(geo.leaf_groups):
+    for i, group in enumerate(_light(geo.leaf_groups, export_file(export_dir, leaves.replace('\\', '/')))):
         root['children'].append(_shape(nif, f'{rec["EditorID"]}:Leaves{i}', (group['verts'], group['uvs'],
                                        group['normals'], group['colors']), group['tris'], leaf_mat, LEAF_FLAGS, out))
     root['collision'] = _collision(nif, export_dir, geo)
     return out
+
+
+def _light(groups: list, picture: Path) -> list:
+    """light_leaves() of leaf `groups` by `picture`, if any."""
+    alpha = texture_alpha(picture)
+    return groups if alpha is None or not groups else light_leaves(groups, alpha >= LEAF_SOLID)
 
 
 def _shape(nif: NifFile, name: str, arrays: tuple, tris, mat, flags: tuple, out: Converted) -> int:

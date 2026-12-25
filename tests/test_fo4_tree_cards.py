@@ -9,6 +9,7 @@ from PIL import Image
 from fo4_import.base.dds_encode import BC3, encode
 from fo4_import.nif import file as F
 from fo4_import.nif.convert_static import NODE_FLAGS, Converted, emit, lit_material
+from fo4_import.nif.leaf_cards import outline
 from fo4_import.pipeline import export_index, lod_atlas as A, mesh_cache, tree_cards as T
 
 BARK = 'textures\\fnv\\landscape\\trees\\bark.dds'
@@ -79,14 +80,14 @@ def test_an_outline_holds_every_solid_texel_in_at_most_eight_corners():
     y, x = np.mgrid[0:64, 0:48]
     blobs = ((x - 24) ** 2 + (y - 30) ** 2 < 400, (np.abs(x - 24) < y / 3) & (y > 4), np.abs(x - y / 2 - 5) < 6)
     for solid in blobs:
-        corners = T.outline(solid)
+        corners = outline(solid)
         after = np.roll(corners, -1, axis=0)
         centers = np.column_stack(np.nonzero(solid)[::-1]) + 0.5
         side = [(n - c)[0] * (centers[:, 1] - c[1]) - (n - c)[1] * (centers[:, 0] - c[0]) for c, n in zip(corners, after)]
         area = abs((corners[:, 0] * after[:, 1] - corners[:, 1] * after[:, 0]).sum()) / 2
         assert 3 <= len(corners) <= 8 and np.min(side) >= -1e-6
         assert area < 0.9 * np.ptp(corners[:, 0]) * np.ptp(corners[:, 1])
-    assert len(T.outline(np.ones((8, 8), bool))) == 4
+    assert len(outline(np.ones((8, 8), bool))) == 4
 
 
 def test_every_atlas_mip_keeps_a_textures_solid_share():
