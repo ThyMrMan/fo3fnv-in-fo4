@@ -296,6 +296,9 @@ runs asked for one an open terminal had kept the game from saving. Each has a st
 `_profile/checkpoints/<save>.json`: the instance's enabled plugins and a
 hash of their sizes and times. Loading one made with other plugins fails at
 once, naming them; one from another build, or unstamped, is noted and used.
+A case that saves by itself (`run save <name>`) is held to the same: no file,
+and the case fails. Before 2026-12-24 it went on: `vnv_extender_smoke` loaded a
+save two days old, and every mod case after it ran on that save.
 
 **After a failure a run makes no more checkpoints (2026-12-05).** With
 `--keep-going` the cases after a failed one go on from an older save, which
