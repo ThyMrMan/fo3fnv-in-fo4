@@ -262,10 +262,15 @@ def build_estimate(stamp: Path) -> 'tuple | None':
     return (sum(groups.values()), groups) if groups else None
 
 
-def others_estimate(plugins: list) -> 'tuple | None':
-    """(seconds, None) build_plan --run should take for the plugins it would build now."""
-    rows = [p for p, verdict, _ in build_plan.plan(plugins) if verdict == build_plan.BUILD]
-    found = [build_estimate(stamp_path(p)) for p in rows]
+def show_plan(plugins: list, rows: list) -> list:
+    """build_plan's lines for `plugins`; its plan put in `rows`."""
+    rows[:] = build_plan.plan(plugins)
+    return build_plan.lines(rows)
+
+
+def others_estimate(rows: list) -> 'tuple | None':
+    """(seconds, None) build_plan --run should take for the plugins plan `rows` builds."""
+    found = [build_estimate(stamp_path(p)) for p, verdict, _ in rows if verdict == build_plan.BUILD]
     return (sum(f[0] for f in found if f), None) if any(found) else None
 
 
@@ -290,8 +295,7 @@ def chain_steps(cfg: Config, args: argparse.Namespace) -> list:
     See: docs/fork/fo4_chain.md#steps
     """
     py, nv = [sys.executable], cfg.nv
-    plugins = [cfg.base, *others(nv)]
-    plan = py + ['-m', 'fo4_import.pipeline.build_plan', '--only', *map(str, plugins)]
+    plugins, rows = [cfg.base, *others(nv)], []
     env = dict(os.environ, **({'F3NV_PROFILE_STAGES': args.profile_stages} if args.profile_stages else {}))
     base_argv = py + ['-m', 'fo4_import.pipeline.run', '--export', cfg.export, '--out', cfg.base, '--data', nv,
                       '--scripts', cfg.root / 'temp' / 'fo4_scripts' / BASE, '--mod-sources', cfg.app,
@@ -310,9 +314,9 @@ def chain_steps(cfg: Config, args: argparse.Namespace) -> list:
              key=lambda: f'{code_key(cfg.root)} {_stat(helpers)}' if helpers.is_file() else None),
         Step('dll', py + ['-m', 'fo4_import.app.runtime_dll', '--out', nv], watch=[nv],
              key=lambda: f'{_stat(cfg.tools.get("F3NV.dll", ""))} {_stat(dll)}' if dll.is_file() else None),
-        Step('plan', plan, no_file=None),
-        Step('others', plan + ['--run'], watch=[nv.parent, cfg.root / 'temp' / 'fo4_scripts'],
-             estimate=lambda: others_estimate(plugins)),
+        Step('plan', call=lambda: show_plan(plugins, rows)),
+        Step('others', py + ['-m', 'fo4_import.pipeline.build_plan', '--only', *plugins, '--run'],
+             watch=[nv.parent, cfg.root / 'temp' / 'fo4_scripts'], estimate=lambda: others_estimate(rows)),
         Step('lod', py + ['-m', 'fo4_import.pipeline.lod_bake', '--out', lod_dir, '--quality',
                           getattr(args, 'lod_quality', LOD_QUALITY_DEFAULT), '--plugins', *plugins],
              watch=[lod_dir]),
@@ -510,9 +514,11 @@ class Runner:
         return _safe(step.key, lambda e: self.emit(f'(no resume key for {step.name}: {e})'))
 
     def call(self, step: Step) -> tuple:
-        """(0, False) after the in-process step; ChainError passes through, another error is the step's failure."""
+        """(0, False) after the in-process step, the lines it gives printed; ChainError passes through, another error
+        is the step's failure."""
         try:
-            step.call()
+            for line in step.call() or ():
+                self.emit(line)
         except ChainError:
             raise
         except Exception as e:
