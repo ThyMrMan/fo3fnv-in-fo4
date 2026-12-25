@@ -121,19 +121,29 @@ one `U+FFFD` a build printed, with its build still running
 
 ## <a id="resume"></a>Resume
 
-`temp/fo4_chain/state.json` keeps each step's result (passed, failed,
-stalled), its time and a key saying what it produced. A restart skips a
-passed step whose key still matches:
+Two steps ask the disk alone, so it does not matter whether the chain, the
+GUI or `build_plan --run` built it, or how the chain last ended:
 
-- **base**: the base build on disk (its stamp's start and end), and only
-  while `build_plan` finds it current;
-- **faces**: its finished faces stamp, only while it names that base build;
+- **base** is skipped when `build_plan` finds it current;
+- **faces** is skipped when the finished faces stamp names the base build on
+  disk.
+
+The others go by `temp/fo4_chain/state.json`, which keeps each step's result
+(passed, failed, stalled), its time and a key saying what it produced. A
+restart skips a passed step whose key still matches:
+
 - **helpers**: the checkout's commit and uncommitted changes, and the
   plugin's size and time;
 - **dll**: the committed DLL's and the installed copy's size and time.
 
 The plan, `others` (build_plan is incremental itself), the faces check, the
-preflight and the kit copy always run. `--fresh` forgets the file.
+preflight and the kit copy always run. `--fresh` runs every step.
+
+A step that runs prints why (`===== base: runs, because: …`). When a check
+itself fails, the chain stops with its error before building anything. Until
+2026-12-24 a failed check counted as "not current" and said nothing: one
+round rebuilt a base the planner called current a minute later, and nothing
+on disk could tell why.
 
 ## <a id="tests"></a>Tests
 

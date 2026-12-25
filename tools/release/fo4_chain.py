@@ -53,8 +53,7 @@ MIN_FREE_GB = 40.0
 #: Named errors the chain stops with.
 STARTUP, STALL_OUTPUT, STALL_FILE, FAILED, FACES_STALE = ('STARTUP_CHECK', 'STALL_NO_OUTPUT', 'STALL_NO_NEW_FILE',
                                                           'STEP_FAILED', 'FACES_NOT_FROM_BASE_BUILD')
-#: The chain's exit codes for a failed startup check, a stalled step, faces out of date and an error of the chain's own
-#: (a failed step exits with its own code).
+#: Exit codes: failed startup check, stalled step, stale faces, the chain's own error (a failed step: its own code).
 EXIT_STARTUP, EXIT_STALL, EXIT_FACES, EXIT_CHAIN = 2, 124, 6, 70
 #: Windows PowerShell toast: title and text come from F3NV_TOAST_TITLE and F3NV_TOAST_TEXT.
 TOAST = ("[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime]"
@@ -209,14 +208,16 @@ def startup_problems(cfg: Config, plugins: list, names: set, free=None) -> list:
 
 @dataclass
 class Step:
-    """One chain step: a command (argv) or an in-process call, the folders whose new files show it works, the key
-    saying it is still current (None: run it), its estimate in seconds (None: none), and its stall limits."""
+    """One chain step: a command (argv) or an in-process call, the folders whose new files show it works, what says
+    it is still current (`needs`: why the disk needs it, '' when it does not; else the `key` of its last pass, None:
+    run it), its estimate in seconds (None: none), and its stall limits."""
     name: str
     argv: list = None
     call: object = None
     env: dict = None
     watch: list = field(default_factory=list)
     key: object = lambda: None
+    needs: object = None
     estimate: object = lambda: None
     stamp: Path = None
     fatal: bool = True
@@ -241,20 +242,18 @@ def code_key(root: Path) -> str:
     return out.hexdigest()
 
 
-def base_key(cfg: Config) -> 'str | None':
-    """The base build on disk when build_plan finds it current, else None."""
-    from fo4_import.spike import facegen
-    rows = build_plan.plan([cfg.base]) if cfg.base.is_file() else []
-    return facegen.base_build(cfg.base) if rows and rows[0][1] == build_plan.CURRENT else None
+def base_needs(cfg: Config) -> str:
+    """Why build_plan would build the base, '' when it is current."""
+    _, found, reason = build_plan.plan([cfg.base])[0]
+    return '' if found == build_plan.CURRENT else reason
 
 
-def faces_key(cfg: Config) -> 'str | None':
-    """The finished faces stamp's base build when it is the build on disk, else None."""
+def faces_needs(cfg: Config) -> str:
+    """Why the base needs its faces run ('' when they ran on the build on disk, whatever ran them)."""
     from fo4_import.spike import facegen
-    kept = facegen.faces_stamp(cfg.base)
-    if not kept or kept.get('status') != 'finished' or facegen.faces_stale(cfg.base):
-        return None
-    return f'{kept["base_build"]} faces {kept.get("ended")}'
+    if not facegen.faces_stamp(cfg.base):
+        return 'its faces never ran'
+    return facegen.faces_stale(cfg.base) or ''
 
 
 def build_estimate(stamp: Path) -> 'tuple | None':
@@ -303,10 +302,10 @@ def chain_steps(cfg: Config, args: argparse.Namespace) -> list:
     steps = [
         Step('base replay', py + ['-m', build_plan.REPLAY, cfg.base], no_file=None),
         Step('base', base_argv, env=env, watch=[nv, cfg.root / 'temp' / 'fo4_scripts'],
-             key=lambda: base_key(cfg), estimate=lambda: build_estimate(stamp_path(cfg.base)),
+             needs=lambda: base_needs(cfg), estimate=lambda: build_estimate(stamp_path(cfg.base)),
              stamp=stamp_path(cfg.base)),
         Step('faces', py + ['-m', 'fo4_import.spike.facegen', '--export', cfg.export, '--data', nv, BASE],
-             watch=[nv], key=lambda: faces_key(cfg)),
+             watch=[nv], needs=lambda: faces_needs(cfg)),
         Step('helpers', py + ['-m', 'fo4_import.helpers_plugin', '--out', helpers], watch=[nv],
              key=lambda: f'{code_key(cfg.root)} {_stat(helpers)}' if helpers.is_file() else None),
         Step('dll', py + ['-m', 'fo4_import.app.runtime_dll', '--out', nv], watch=[nv],
@@ -395,15 +394,22 @@ class State:
 
     def __init__(self, path: Path, fresh: bool = False):
         """Read `path` (nothing when `fresh`)."""
-        self.path = Path(path)
+        self.path, self.fresh = Path(path), fresh
         self.steps = {} if fresh else ((_json(self.path) or {}).get('steps', {}))
 
-    def current(self, step: Step) -> bool:
-        """Whether `step` passed last time and its key still says so (a key that cannot be read: no)."""
+    def needs(self, step: Step) -> str:
+        """Why `step` runs, '' when it is current: what the disk says (Step.needs; an error there goes to the caller,
+        a check that cannot answer being no reason to build), else its last result and key."""
+        if self.fresh:
+            return 'every step was asked for'
+        if step.needs:
+            return step.needs()
         kept = self.steps.get(step.name, {})
-        if kept.get('status') != 'passed' or kept.get('key') is None:
-            return False
-        return kept['key'] == _safe(step.key)
+        if kept.get('status') != 'passed':
+            return 'it has not passed yet'
+        if kept.get('key') is None:
+            return 'it always runs'
+        return '' if kept['key'] == step.key() else 'what it is made from, or what it made, changed'
 
     def last_seconds(self, name: str) -> 'float | None':
         """How long step `name` took when it last passed."""
@@ -473,9 +479,11 @@ class Runner:
 
     def step(self, step: Step) -> None:
         """Run one step unless it is current; raise ChainError when it fails or stalls."""
-        if self.state.current(step):
+        why = self.state.needs(step)
+        if not why:
             self.emit(f'===== {step.name}: current, skipped')
             return
+        self.emit(f'===== {step.name}: runs, because: {why}')
         seconds, groups = self.estimate(step)
         note = f' (estimate {eta.minutes(seconds)})' if seconds else ''
         self.emit(f'===== {step.name}: {" ".join(map(str, step.argv)) if step.argv else "in process"}{note}')
