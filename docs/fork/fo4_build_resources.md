@@ -217,6 +217,12 @@ on several DLC) is renumbered once and that copy kept, about 130 MB for
 Goodies. The planner reads instead of mapping (`read_built`): its check may
 run while that plugin is being written.
 
+Honest Hearts at the end of people: 3.28 GB before, 2.07 GB after, at the
+same speed (reference ids at 24.7 and 24.9 s). Not measured in a real build
+yet. Compare two checkouts on one stored cache: each has its own
+`output/fo4_cache`, and a worktree with an empty one looked two to four times
+slower.
+
 Left as they are: the parsed export (about 350 MB; its dictionaries have no
 slack, copying them saves nothing) and the animation records table (146 MB for
 73,652 clips, held only in its stage).
