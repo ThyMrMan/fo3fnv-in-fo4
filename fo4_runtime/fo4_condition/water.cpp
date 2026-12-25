@@ -48,9 +48,9 @@ UInt8 OnSwimStart(Actor *actor, bool swimming) {
     if (!swimming || !actor) return changed;
     bool ours = actor == *g_player ? HasConvertedPlugin() : ConvertedActor(actor) != nullptr;
     if (!ours) return changed;
-    UInt32 weaponState = (*reinterpret_cast<UInt32 *>(reinterpret_cast<UInt8 *>(actor) + ACTOR_STATE2) >> 1) & 7;
+    UInt32 weaponState = WeaponState(actor);
     if (weaponState == 2 || weaponState == 3) {
-        (*reinterpret_cast<DrawWeaponFn **>(actor))[DRAW_WEAPON_SLOT](actor, false);
+        DrawWeapon(actor, false);
     }
     return changed;
 }
@@ -70,6 +70,14 @@ float OnBreathTick(void *aiProcess, Actor *actor) {
 }
 
 }  // namespace
+
+void DrawWeapon(Actor *actor, bool drawn) {
+    (*reinterpret_cast<DrawWeaponFn **>(actor))[DRAW_WEAPON_SLOT](actor, drawn);
+}
+
+UInt32 WeaponState(const Actor *actor) {
+    return (*reinterpret_cast<const UInt32 *>(reinterpret_cast<const UInt8 *>(actor) + ACTOR_STATE2) >> 1) & 7;
+}
 
 bool HookWater() {
     bool swimHooked = true;

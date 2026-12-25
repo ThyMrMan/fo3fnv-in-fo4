@@ -41,7 +41,8 @@ RelocAddr<uintptr_t> SPAWN_HEALTH_CALL(0x271611);
 // barks.cpp's call, wait_travel.cpp's five calls, companion.cpp's aggressive call and stub, barter.cpp's restock call,
 // sleeper.cpp's pick call, hits.cpp's four dismemberment calls, damage.cpp's explosion limb & FO3 crit calls,
 // hello.cpp's sneak greeting call, detection.cpp's four score calls, lod_toggle.cpp's two lookup calls,
-// compass.cpp's call, water.cpp's two calls and stub, knockdown.cpp's five calls: ~70 calls and ten stubs.
+// compass.cpp's call, water.cpp's two calls and stub, knockdown.cpp's five calls, texts.cpp's branch and stub:
+// ~70 calls and eleven stubs.
 const size_t TRAMPOLINE_SIZE = 4096;
 
 UInt32 SpawnMaxHealth(TESForm *form, TESObjectREFR *ref) {
@@ -91,6 +92,7 @@ void OnMessage(F4SEMessagingInterface::Message *msg) {
     LoadLodToggles();
     InstallHud(g_tasks);
     ListenForHits();
+    ListenForEngineEvents();
 }
 
 bool Register(VirtualMachine *vm) {
@@ -107,6 +109,8 @@ bool Register(VirtualMachine *vm) {
     RegisterExtender(vm);
     RegisterExtenderTraits(vm);
     RegisterExtenderIO(vm);
+    RegisterEngineEvents(vm);
+    RegisterTexts(vm);
     RegisterAuxVars(vm);
     _MESSAGE("registered F3NV's natives");
     return true;
@@ -148,7 +152,7 @@ __declspec(dllexport) bool F4SEPlugin_Load(const F4SEInterface *f4se) {
         HookAssault(), HookKillXP(), HookCompanionHiding(), HookCompanionAggressive(), HookAddiction(), HookPerkList();
         HookMineXP(), HookLocks(), HookCurrencyBarter(), HookVendorRestock(), HookHitBarks(), HookWaitTravel();
         HookSleeperPick(), HookDismember(), HookDetection(), HookLodToggles();
-        HookCompass(), HookWater(), HookKnockdowns();
+        HookCompass(), HookWater(), HookKnockdowns(), HookDescriptions();
     }
     auto *scaleform = static_cast<F4SEScaleformInterface *>(f4se->QueryInterface(kInterface_Scaleform));
     if (!scaleform || !scaleform->Register("F3NV", RegisterMovieNatives)) _MESSAGE("no movie natives");

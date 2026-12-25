@@ -5,6 +5,7 @@
 #include "f4se/GameReferences.h"
 
 #include <cstring>
+#include <unordered_set>
 
 namespace condition {
 
@@ -55,6 +56,25 @@ ModInfo *ConvertedPlugin(const TESForm *form) {
     ModList &mods = (*g_dataHandler)->modList;
     ModInfo *plugin = Owner(mods.loadedMods, form->formID);
     return plugin ? plugin : Owner(mods.lightMods, form->formID);
+}
+
+std::vector<TESForm *> ConvertedForms(const tArray<TESForm *> &forms) {
+    std::vector<TESForm *> out;
+    if (!*g_dataHandler) return out;
+    std::unordered_set<UInt32> ours;
+    ModList &mods = (*g_dataHandler)->modList;
+    for (tArray<ModInfo *> *list : {&mods.loadedMods, &mods.lightMods})
+        for (UInt32 i = 0; i < list->count; ++i) {
+            const char *author = (*list)[i] ? (*list)[i]->author.Get() : nullptr;
+            if (author && !std::strcmp(author, CONVERTER)) ours.insert((*list)[i]->GetPartialIndex());
+        }
+    for (UInt32 i = 0; i < forms.count; ++i) {
+        TESForm *form = forms.entries[i];
+        if (!form) continue;
+        UInt32 plugin = form->formID >> 24;
+        if (ours.count(plugin == 0xFE ? form->formID >> 12 : plugin)) out.push_back(form);
+    }
+    return out;
 }
 
 ModInfo *ConvertedActor(Actor *actor) {

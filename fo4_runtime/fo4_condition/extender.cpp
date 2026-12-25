@@ -592,7 +592,24 @@ bool SetOpenKey(StaticFunctionTag *, TESForm *refForm, TESForm *keyForm) {
     return true;
 }
 
+// JIP LN SetWeaponOut on `actor`; FO4 Papyrus has DrawWeapon but nothing that puts a weapon away.
+void SetWeaponDrawn(StaticFunctionTag *, Actor *actor, bool drawn) {
+    if (actor) DrawWeapon(actor, drawn);
+}
+
+// Ask again for a draw or holster the game refused (0xC5D5A0 leaves it waiting and never retries); true while it
+// still waits. Does nothing once the other was asked for, so a later command is not undone.
+bool RetryWeapon(StaticFunctionTag *, Actor *actor) {
+    auto waiting = [&] { return actor && (WeaponState(actor) == 1 || WeaponState(actor) == 4); };
+    if (waiting()) DrawWeapon(actor, WeaponState(actor) == 1);
+    return waiting();
+}
+
 }  // namespace
+
+void AnyThread(VirtualMachine *vm, std::initializer_list<const char *> natives) {
+    for (const char *name : natives) vm->SetFunctionFlags(EXTENDER_SCRIPT, name, IFunction::kFunctionFlag_NoWait);
+}
 
 void OnExtenderGameLoaded(bool isNewGame) {
     std::lock_guard<std::mutex> hold(g_extLock);
@@ -692,6 +709,16 @@ void RegisterExtender(VirtualMachine *vm) {
         "Fmod", EXTENDER_SCRIPT, Fmod, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, TESForm *>(
         "SetOpenKey", EXTENDER_SCRIPT, SetOpenKey, vm));
+    vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, void, Actor *, bool>(
+        "SetWeaponDrawn", EXTENDER_SCRIPT, SetWeaponDrawn, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, bool, Actor *>(
+        "RetryWeapon", EXTENDER_SCRIPT, RetryWeapon, vm));
+    AnyThread(vm, {"GameRestarted", "GameLoaded", "NewGame", "FileExists", "HexToInt", "PluginVersion",
+                    "GetINIFloat", "GetINIString", "GetINIFloatOrDefault", "GetINIStringOrDefault",
+                    "StrLength", "StrFind", "StrCount", "StrReplace", "StrInsert", "StrSub", "StrCompare",
+                    "StrLower", "StrUpper", "StrPercentify", "LeveledListHasForm", "GetFactionCombatReaction",
+                    "GetModIndex", "BuildRef", "GetMessageFlags", "SetMessageFlags", "SetMessageDisplayTime",
+                    "SetWeaponReach", "SetArmorAR", "GetObjectEffect", "SetObjectEffect", "IsPowerArmor", "Fmod"});
 }
 
 }  // namespace condition

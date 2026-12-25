@@ -212,6 +212,97 @@ writes it, so a fragment script (terminal, dialogue, package, quest) gets
 it as a record script does. Fifteen terminal fragments that read
 IsAnimPlaying failed to compile without it (the 2026-11-13 builds).
 
+## <a id="no-wait"></a>Natives that do not wait a frame
+
+Papyrus runs a native on the game's own thread, once a frame, unless it
+carries F4SE's `kFunctionFlag_NoWait`. A script that reads and changes a few
+hundred records one value at a time then waits a frame for each: in the
+recorded test runs each of Agua Fria's perk patches took about 80 ms, of
+which the native itself was about 3 µs, one pass took 64 s on average and up
+to 163 s when passes overlapped, and `iXPBase`, set at the end, was not there
+after 45 s. `AnyThread` (`extender.cpp`) now gives the flag to the natives
+that read or store single values or hold a lock. The rest keep waiting,
+because they grow or shrink an engine list or act on an actor: the base
+inventory, effect list and leveled list changes, `FormFlags`, `SetOpenKey`,
+`SetBaseKarma`, the INI writers and the weapon calls. Not yet timed in game.
+
+## <a id="loaded-type"></a>GetLoadedTypeArray gives converted forms only
+
+In FNV the array holds the game's and its mods' records. In Fallout 4 the
+same engine list also holds Fallout4.esm's and its DLC's, so a mod that
+patches every weapon patched those too, and took that much longer.
+`GetLoadedTypeCount` and `GetLoadedTypeSlice` leave out every plugin the
+converter did not write. FNV's creatures (43) and leveled creatures (44)
+are Fallout 4 NPCs and leveled NPCs, so 42 and 45 give those too and 43 and
+44 give none; a mod that walks both visits each form once.
+
+## <a id="weapon-out"></a>SetWeaponOut and a refused draw
+
+FO4's draw (`0xC5D5A0`) starts an animation action. When the action cannot
+start, because the actor is in another one, it sets the weapon state to 1
+("wants to draw") and returns; nothing asks again. That is why the same
+`SetWeaponOut 1` check passed in one test run and failed in the ones before
+and after it. `TES4Polyfill.SetWeaponOut` now starts `FinishWeapon`, which
+asks again twice a second, for up to five seconds, while the state is still
+waiting (`F3NV_Extender.RetryWeapon`); a holster asked for meanwhile clears
+that state, so it is not undone. `SetWeaponOut 0` used to do nothing, because
+Papyrus has no call for it; it now goes through `SetWeaponDrawn`, the same
+engine call JIP uses. `SetAlert 1` draws the same way. Not yet played.
+
+## <a id="engine-events"></a>Events of any reference
+
+A Fallout 4 remote event needs one reference to listen to. xNVSE's
+`SetEventHandler` does not: `OnStartCombat ... "second"::PlayerRef` is every
+actor that attacks the player, `OnLoad ... "first"::Stimpak` every placed
+stimpak. Where the handler names a single reference, the remote event is still
+used; otherwise the script calls `F3NV_Extender.ListenForEvent`, and `F3NV.dll`
+(`events.cpp`) joins the game's own event source:
+
+| xNVSE event | Fallout 4 event | First form | Second form |
+|---|---|---|---|
+| `OnStartCombat` | `TESCombatEvent`, state 1 | the actor | its target |
+| `OnDeath` | `TESDeathEvent`, once dead | the dead | the killer |
+| `OnHit` | `TESHitEvent` | who was hit | the attacker |
+| `OnLoad` | `TESObjectLoadedEvent`, loaded | the reference | none |
+| `OnMagicEffectHit` | `TESMagicEffectApplyEvent` | the target | the magic effect |
+| `OnSell` | `TESContainerChangedEvent` | the item | the player |
+
+A filter passes when it is the event's form, that reference's base, or a
+FormList with either. A match starts `TES4Polyfill.EngineEvent`, which calls
+the script's `TES4On_<event>_<handler>`. As in xNVSE, listeners last until the
+game closes. Differences: the handler runs a moment after the event instead of
+inside it, and `Ar_List` filters stay a note.
+
+**A sale** is an item other than caps moving from the player to the vendor or
+the vendor's chest while the barter menu is open; Fallout 4's own sell event
+fires only for items with a script or a unique ID. Fallout 4 moves everything
+when the trade is accepted, and Papyrus waits for the menu to close, so by then
+there is no sold reference: `GetSoldItemInvRef` gives the item's base form,
+`GetRefCount` on it the number sold (`SoldCount`), its condition reads as full,
+and `GetMenuTargetRef 1053` the last sale's vendor.
+
+`GetMenuTargetRef` also answers for the container menu (1008), the dialogue
+menu (1009) and the companion wheel (1075).
+
+**Still notes:** ShowOff's quest and objective events and `OnPreActivate`. Not
+yet played.
+
+## <a id="texts"></a>Descriptions, objectives and disabled messages
+
+The game does not keep a description in memory: `TESDescription::Get`
+(`0x30EA10`) reads it from the plugin file whenever a menu, F4SE's
+`GetDescription` or `Message.Show` asks. `F3NV.dll` (`texts.cpp`) answers first
+with the text `SetFormDescription` gave. A form that has no description in
+Fallout 4 (a miscellaneous item, so most converted weapon mods) is left alone.
+
+`SetMessageDisabled` makes a message, or each one in a FormList, empty and no
+longer a box; Fallout 4 shows nothing for such a message. `SetObjectiveText`
+changes the text of the objective itself. None of the three is kept in a save,
+in JIP either: the mods set them again at each load. `GetOptionalPatch` is
+always 0, because JIP's optional patches do not exist here. `SetCellFlag`
+converts for flag 5, a public cell (`Cell.SetPublic`), the only one the
+surveyed mods change. Not yet played.
+
 ## <a id="operators"></a>Operators
 
 xNVSE's precedence (`ScriptUtils.cpp`, the operator table):

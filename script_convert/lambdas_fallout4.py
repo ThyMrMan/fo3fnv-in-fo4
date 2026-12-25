@@ -98,6 +98,10 @@ EVENTS = {
     'onadd': _ADDED, 'showoff:onadd': _ADDED,
     'postloadgame': _POST_LOAD, 'loadgame': _LOAD,
 }
+#: Events F3NV.dll sends for any reference (events.cpp).
+ENGINE_EVENTS = frozenset({'onstartcombat', 'ondeath', 'onhit', 'onload', 'onmagiceffecthit', 'onsell'})
+#: Events whose form at this place is a base record, not a reference.
+_BASE_FORM_AT = {'onadd': 0, 'showoff:onadd': 0, 'onsell': 0, 'onmagiceffecthit': 1}
 
 
 # ---------------------------------------------------------------------------
@@ -268,9 +272,9 @@ def _custom_event_wrapper(ctx, ev_low: str, hname: str) -> 'str | None':
 
 #: Built-in xNVSE/JIP engine events with no FO4 remote equivalent: never routed to the custom event bus.
 _UNSUPPORTED_ENGINE_EVENTS = frozenset({
-    'ondrop', 'onequip', 'onunequip', 'onhitwith', 'onmagiceffecthit',
+    'ondrop', 'onequip', 'onunequip', 'onhitwith',
     'onmagicapply', 'onpackagechange', 'onpackagedone', 'onpackagestart', 'onfireweapon',
-    'onsell', 'onbuy', 'oncombatend', 'onreset', 'onunload',
+    'onbuy', 'oncombatend', 'onreset', 'onunload',
 })
 
 
@@ -312,12 +316,43 @@ def _on_add_list_test(ctx, items: tuple) -> str:
     return '(' + ' || '.join(props) + ')'
 
 
+def _can_host(ctx) -> bool:
+    """Whether the script is on a form, so F3NV.dll can call its functions."""
+    return _hosted(ctx) and (_is_udf_host(ctx) or ctx._script_extends in ('Quest', 'ObjectReference', 'Actor'))
+
+
+def _one_sender(ctx, event, filters) -> bool:
+    """Whether `filters` name the one reference remote event `event` listens to."""
+    name = filters.get(event.listened) if event and filters else None
+    return isinstance(name, str) and _listens(ctx, name)
+
+
+def _engine_event_handler(ctx, call, filters, register: bool):
+    """`SetEventHandler` / `RemoveEventHandler` for an ENGINE_EVENTS event of any reference, via F3NV_Extender.
+    See: docs/fork/nvse_script_language.md#engine-events
+    """
+    name, hname = call.source(0, '').strip('"').lower(), call.source(1, '').strip()
+    if not _can_host(ctx) or filters is None or any(isinstance(text, tuple) for text in filters.values()):
+        return ctx.note(call.written())
+    fn_name = f'TES4On_{name}_{safe_property_name(hname)}'
+    if register:
+        handled = _handler(ctx, hname, ('akFirst', 'akSecond'))
+        if handled is None:
+            return ctx.note(call.written())
+        ctx.sc.hoisted_funcs[fn_name] = ('Form akFirst, Form akSecond', [f'  {handled}'])
+    forms = [_filter_form(ctx, filters[i], call.extends, not _listens(ctx, filters[i])) if i in filters else 'None'
+             for i in (0, 1)]
+    script = papyrus_quoted(papyrus_script_name(ctx.sc.edid or 'Script'))
+    api = 'ListenForEvent' if register else 'StopListening'
+    return (f'F3NV_Extender.{api}({papyrus_quoted(name)}, {_host_obj(ctx)}, {script}, {papyrus_quoted(fn_name)}, '
+            f'{", ".join(forms)})')
+
+
 def _custom_event_handler(ctx, call, register: bool):
     """`SetEventHandler` / `RemoveEventHandler` for a mod-defined custom event via F3NV_Extender."""
     ev_raw = call.source(0, '').strip().strip('"')
     hname = call.source(1, '').strip()
-    can_host = _hosted(ctx) and (_is_udf_host(ctx) or ctx._script_extends in ('Quest', 'ObjectReference', 'Actor'))
-    if not (can_host and len(call) == 2 and ev_raw and hname) or ev_raw.lower() in _UNSUPPORTED_ENGINE_EVENTS:
+    if not (_can_host(ctx) and len(call) == 2 and ev_raw and hname) or ev_raw.lower() in _UNSUPPORTED_ENGINE_EVENTS:
         return ctx.note(call.written())
     fn_name = _custom_event_wrapper(ctx, ev_raw.lower(), hname) if register else (
         f'TES4Event_{safe_property_name(ev_raw.lower())}_{safe_property_name(hname)}')
@@ -344,8 +379,8 @@ def _external_event_handler(ctx, call):
 
 
 def set_event_handler(ctx, call):
-    """`SetEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: registers for its remote event
-    (EVENTS), NewGame, OnCellEnter/Exit, FO4 MCM external events, or a mod-defined custom event via F3NV_Extender."""
+    """`SetEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: registers for its remote event (EVENTS)
+    or F3NV.dll's (ENGINE_EVENTS), NewGame, OnCellEnter/Exit, FO4 MCM external events, or a mod's custom event."""
     ev_name = call.source(0, '').strip('"').lower()
     if ev_name == 'newgame':
         return _new_game_handler(ctx, call)
@@ -353,16 +388,16 @@ def set_event_handler(ctx, call):
         return _cell_event_handler(ctx, call, ev_name == 'oncellenter')
     if ev_name.startswith('onmcmsettingchange|'):
         return _external_event_handler(ctx, call)
-    event = EVENTS.get(ev_name)
+    event, filters = EVENTS.get(ev_name), _filters(call)
+    if ev_name in ENGINE_EVENTS and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
+        return _engine_event_handler(ctx, call, filters, True)
     if event is None:
         return _custom_event_handler(ctx, call, True)
-    filters = _filters(call)
-    if not _hosted(ctx) or filters is None or _own_death(ctx, call, event):
+    if not _hosted(ctx) or filters is None:
         return ctx.note(call.written())
     if event.inventory and 1 not in filters:
         filters = {**filters, 1: 'Player'}
-    if not event.fixed_sender and not (filters and isinstance(filters.get(event.listened), str)
-                                       and _listens(ctx, filters.get(event.listened, ''))):
+    if not event.fixed_sender and not _one_sender(ctx, event, filters):
         return ctx.note(call.written())
     handled = _handler(ctx, call.source(1), event.forms)
     if handled is None:
@@ -519,15 +554,17 @@ def set_on_quest_stage(ctx, call):
 
 
 def remove_event_handler(ctx, call):
-    """`RemoveEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: UnregisterForRemoteEvent or custom."""
+    """`RemoveEventHandler "<event>" <handler> [first::<form>] [second::<form>]`: ends what set_event_handler
+    registered."""
     ev_name = call.source(0, '').strip('"').lower()
-    event = EVENTS.get(ev_name)
+    event, filters = EVENTS.get(ev_name), _filters(call)
+    if ev_name in ENGINE_EVENTS and (not _one_sender(ctx, event, filters) or _own_death(ctx, event)):
+        return _engine_event_handler(ctx, call, filters, False)
     if event is None:
         return _custom_event_handler(ctx, call, False)
-    filters = _filters(call)
     if not _hosted(ctx) or filters is None:
         return ctx.note(call.written())
-    if not event.fixed_sender and not (filters and _listens(ctx, filters.get(event.listened, ''))):
+    if not event.fixed_sender and not _one_sender(ctx, event, filters):
         return ctx.note(call.written())
     raw_sender = event.fixed_sender or _filter_form(ctx, filters[event.listened], call.extends)
     sender = f'{raw_sender} as Actor' if event.sender == 'Actor' and not event.fixed_sender else raw_sender
@@ -620,9 +657,9 @@ def _listens(ctx, name: str) -> bool:
     return bool(fid) and ctx.xref.record_type.get(fid) in PLACED
 
 
-def _own_death(ctx, call, event) -> bool:
+def _own_death(ctx, event) -> bool:
     """Whether the script's own death block is that remote event already."""
-    return event.name == 'OnDeath' and any(b.btype.lower() == 'ondeath' for b in ctx._tree.blocks)
+    return event is not None and event.name == 'OnDeath' and any(b.btype.lower() == 'ondeath' for b in ctx._tree.blocks)
 
 
 def _filter_form(ctx, name: str, extends: str, allow_list: bool = False) -> str:
@@ -680,21 +717,24 @@ def keeps_quest_alive(tree) -> bool:
 
 
 def form_lambda_params(tree) -> set:
-    """Lowercased first parameter names of lambdas passed to base-Form events (OnNoteAdded, OnAdd, OnUseAid)."""
+    """Lowercased names of the lambda parameters an event gives a base record (_BASE_FORM_AT, OnNoteAdded, OnUseAid)."""
     if not (is_fallout4() and tree):
         return set()
     by_name = {b.name: b for b in tree.blocks if b.btype == LAMBDA_BLOCK}
     out = set()
     for call in _iter_calls(tree):
         low = call.name.lower()
-        node = (call.args[0] if low in ('setonnoteaddedeventhandler', 'setonuseaiditemeventhandler') and call.args else
-                call.args[1] if low in ('seteventhandler', 'seteventhandleralt') and len(call.args) >= 2
-                and getattr(call.args[0], 'text', '').strip('"').lower() in ('onadd', 'showoff:onadd') else None)
+        node, at = None, 0
+        if low in ('setonnoteaddedeventhandler', 'setonuseaiditemeventhandler') and call.args:
+            node = call.args[0]
+        elif low in ('seteventhandler', 'seteventhandleralt') and len(call.args) >= 2:
+            at = _BASE_FORM_AT.get(getattr(call.args[0], 'text', '').strip('"').lower())
+            node = call.args[1] if at is not None else None
         target = (getattr(node, 'name', '') or getattr(node, 'text', '')) if node else ''
         lam = by_name.get(target)
         params = split_param_names(lam.filter) if lam else ()
-        if params:
-            out.add(params[0].lower())
+        if node and at < len(params):
+            out.add(params[at].lower())
     return out
 
 

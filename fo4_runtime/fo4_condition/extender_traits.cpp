@@ -493,6 +493,11 @@ void RegisterExtenderTraits(VirtualMachine *vm) {
         "SourceModIndex", EXTENDER_SCRIPT, SourceModIndex, vm));
     vm->RegisterFunction(new NativeFunction3<StaticFunctionTag, SInt32, TESForm *, SInt32, SInt32>(
         "FormFlags", EXTENDER_SCRIPT, FormFlags, vm));
+    AnyThread(vm, {"MathOp", "CharTest", "AsciiToChar", "CharToAscii", "NumToHex", "ToNumber",
+                    "StrErase", "StrGetChar", "StrTrim", "StrSplit", "StrRegex",
+                    "GetWeaponFloat", "SetWeaponFloat", "GetWeaponForm", "SetWeaponForm", "GetArmorInt", "SetArmorInt",
+                    "LeveledListCount", "LeveledListGetNthForm", "LeveledListSetNthForm", "LeveledListNthInt",
+                    "LeveledListFind", "LeveledListTrait", "FormIDString", "StringToForm", "SourceModIndex"});
 }
 
 }  // namespace condition

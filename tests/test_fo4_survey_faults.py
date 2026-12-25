@@ -94,6 +94,21 @@ def test_a_base_record_is_not_asked_for_its_base(xref):
     assert any('IsPowerArmor(SomeRef.GetBaseObject())' in line for line in out)
 
 
+def test_is_form_valid_reads_the_reference_it_is_called_on(xref):
+    """`ref.IsFormValid` and `IsFormValid ref` test the same form."""
+    out = _script(xref, 'if rItem.IsFormValid == 1\nset i to 1\nendif\nset i to IsFormValid rItem', 'ref rItem\nint i\n',
+                  'rItem')
+    assert sum('(rItem != None)' in line for line in out) == 2 and not any('( != None)' in line for line in out)
+
+
+def test_a_bare_game_setting_name_is_quoted(xref):
+    """GetNumericGameSetting takes its name with or without quotes, or from a string variable."""
+    out = _script(xref, 'let sName := "fJump"\nset f to GetNumericGameSetting fChaseCameraMax\n'
+                  'set f to GetNumericGameSetting sName', 'float f\nstring_var sName\n', 'f')
+    assert any('Game.GetGameSettingFloat(sName)' in line for line in out)
+    assert any('Game.GetGameSettingFloat("fChaseCameraMax")' in line for line in out)
+
+
 # ---------------------------------------------------------------------------
 # Fragments
 # ---------------------------------------------------------------------------

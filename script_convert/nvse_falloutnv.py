@@ -400,7 +400,8 @@ def format_values(args, after: int) -> int:
 
 
 def format_text(conv, args, extends: str) -> str:
-    """sv_Construct's printf: the format's text with each specifier replaced by its argument as a String."""
+    """sv_Construct's printf: the format's text with each specifier replaced by its argument as a String,
+    and `%%` by one percent sign."""
     if not args or not (isinstance(args[0], N.Literal) and args[0].is_string):
         return text(conv, args[0], extends, 'String') if args else '""'
     fmt, values = args[0].text[1:-1], list(args[1:])
@@ -408,10 +409,10 @@ def format_text(conv, args, extends: str) -> str:
     for m in _FORMAT_SPEC.finditer(fmt):
         if m.group(0) == '%%' or not values:
             continue
-        pieces += [papyrus_quoted(fmt[last:m.start()])] if m.start() > last else []
+        pieces += [papyrus_quoted(fmt[last:m.start()].replace('%%', '%'))] if m.start() > last else []
         pieces.append(f'({text(conv, values.pop(0), extends, "String")} as String)')
         last = m.end()
-    pieces += [papyrus_quoted(fmt[last:])] if last < len(fmt) or not pieces else []
+    pieces += [papyrus_quoted(fmt[last:].replace('%%', '%'))] if last < len(fmt) or not pieces else []
     return ' + '.join(pieces)
 
 

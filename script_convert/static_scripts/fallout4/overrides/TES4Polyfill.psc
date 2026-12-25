@@ -1374,7 +1374,7 @@ Function Alert(ObjectReference akActor, Bool abAlerted) Global
   EndIf
   a.SetAlert(abAlerted)
   If abAlerted
-    a.DrawWeapon()
+    SetWeaponOut(a, True)
   EndIf
   If Tracing()
     TraceWrite("alert", TraceName(a) + "|" + abAlerted + "|drawn " + a.IsWeaponDrawn())
@@ -2108,10 +2108,30 @@ EndFunction
 
 ; fallout4: new
 Function SetWeaponOut(Actor akActor, Bool abOut) Global
-  {JIP LN SetWeaponOut: draws weapon on akActor when abOut is True (FO4 has no native sheathe call).}
-  If akActor && abOut
-    akActor.DrawWeapon()
+  {JIP LN SetWeaponOut: draws akActor's weapon or puts it away. FO4 drops a request it cannot start at once, so FinishWeapon asks again.
+  See: docs/fork/nvse_script_language.md#weapon-out}
+  If !akActor || akActor.IsWeaponDrawn() == abOut
+    Return
   EndIf
+  If abOut
+    akActor.DrawWeapon()
+  Else
+    F3NV_Extender.SetWeaponDrawn(akActor, False)
+  EndIf
+  Var[] args = new Var[1]
+  args[0] = akActor
+  Utility.CallGlobalFunctionNoWait("TES4Polyfill", "FinishWeapon", args)
+EndFunction
+
+; fallout4: new
+Function FinishWeapon(Actor akActor) Global
+  {Asks for akActor's refused draw or holster again, twice a second for up to five seconds.}
+  Int tries = 10
+  Utility.Wait(0.5)
+  While tries > 0 && F3NV_Extender.RetryWeapon(akActor)
+    tries -= 1
+    Utility.Wait(0.5)
+  EndWhile
 EndFunction
 
 ; fallout4: new
@@ -2607,6 +2627,33 @@ Bool Function DispatchEvent(String asEvent, Var[] akArgs = None) Global
     i += 1
   EndWhile
   Return True
+EndFunction
+
+; fallout4: new
+Function EngineEvent(Form akHost, String asScript, String asFunc, Form akFirst, Form akSecond) Global
+  {F3NV.dll calls this for each listener of F3NV_Extender.ListenForEvent: runs akHost's asScript.asFunc(akFirst, akSecond) on its own thread.}
+  ScriptObject inst = akHost.CastAs(asScript)
+  If inst
+    Var[] args = new Var[2]
+    args[0] = akFirst
+    args[1] = akSecond
+    inst.CallFunctionNoWait(asFunc, args)
+  EndIf
+EndFunction
+
+; fallout4: new
+ObjectReference Function MenuTarget(Int aiMenu) Global
+  {JIP LN GetMenuTargetRef: whom or what FNV menu aiMenu is about: a container (1008), the person talked to (1009), the vendor (1053) or the companion of the wheel (1075).}
+  If aiMenu == 1009
+    Return Game.GetPlayer().GetDialogueTarget()
+  ElseIf aiMenu == 1075
+    F3NV_CompanionWheel wheel = F3NV_CompanionWheel.Get()
+    If wheel
+      Return wheel.Chosen()
+    EndIf
+    Return None
+  EndIf
+  Return F3NV_Extender.MenuReference(aiMenu)
 EndFunction
 
 ; fallout4: new

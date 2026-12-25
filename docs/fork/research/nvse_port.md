@@ -431,36 +431,45 @@ Honest Hearts, Fallout 3 and New Vegas scripts (34,086) come out the same.
 The other five ExtraGoodies failures name pre-order pack items although the
 packs are not its masters.
 
-**The Frontier's own faults, not fixed.** Its full compile ran past 30 minutes
-and was stopped. Of its 47 changed scripts 27 compile (15 before the fixes) and
-43 with the first two faults below patched out by hand:
+**The Frontier's own faults.** Its full compile ran past 30 minutes and was
+stopped. Of its 47 scripts changed on 2026-12-23, 27 compiled (15 before).
+Three faults behind the rest were fixed 2026-12-25 (not built or played):
 
-- A null check on a reference with no command left of it, `If ( != None)`,
-  from `rLightObj.IsFormValid == 1`: 16 scripts, and every script naming one
-  of them as a type.
-- `TFDCDrive`, its driving script, ships without source text, so no script is
-  written; eight others name it.
-- A variable called `state` keeps that name in its generated `TES4Add_state`
-  helper, a reserved word (`TFScavSnitchTriggerScript`).
-- `GetNumericGameSetting fChaseCameraMax` leaves the setting's name unquoted
-  (`TFDCController`).
+- `rLightObj.IsFormValid` lost the reference it is called on and left
+  `If ( != None)`, which stopped the script and every script naming it as a
+  type.
+- An atomic adder used the source's name for a variable the converter renames
+  (`state` is `myState`), and an increment through a renamed quest was not
+  made atomic: Fallout 3's `MS14.NumKeys`, 15 dialogue results.
+- `GetNumericGameSetting <name>` without quotes read the name as a reference
+  property, so it asked for no setting (The Frontier, JSawyer, Agua Fria's XP
+  settings).
+
+Not fixed: `TFDCDrive`, its driving script, ships without source text, so no
+script is written; eight others name it.
+
+**Added 2026-12-25** (not built or played):
+[events of any reference](../nvse_script_language.md#engine-events)
+(`OnSell`, `OnLoad` on a base form, `OnStartCombat`, `OnMagicEffectHit`,
+`OnHit`, `OnDeath`), `GetSoldItemInvRef`, `GetMenuTargetRef` and `GetType`;
+[texts](../nvse_script_language.md#texts) (`SetFormDescription`,
+`SetObjectiveText`, `SetMessageDisabled`), `GetOptionalPatch`, and
+`SetCellFlag` for a public cell.
 
 **Commands worth adding next,** by mods using them (The Frontier included):
 
 | Command | Mods | Calls |
 |---|---:|---:|
 | `SetQuestObject` (the game's own) | 6 | 127 |
-| `SetEventHandler` for `OnSell`, `OnLoad` on a base form, `OnStartCombat`, `OnMagicEffectHit` and `ShowOff:` quest and objective events | 5 | 14 |
-| `SetFormDescription` | 3 | 87 |
-| `GetType` | 3 | 10 |
-| `SetObjectiveText` | 3 | 6 |
-| `GetMenuTargetRef` | 3 | 4 |
-| `GetOptionalPatch` | 3 | 3 |
-| `SetMessageDisabled` | 2 | 8 |
+| `SetEventHandler` for ShowOff's quest and objective events | 3 | 5 |
+
+`SetQuestObject` needs the authored flag first: 251 New Vegas and 87 Fallout 3
+items are marked quest items (record flag `0x400`), Fallout 4 has no such item
+flag, and nearly every call only clears it.
 
 One-mod commands that decide whether that mod works: `SetImageSpaceModTrait`
-(Sunshine, 172 calls), `SetCellFlag` and `ToggleCreatureModel`
-(ExtraGoodies), `SetRecipeCategory` (JSawyer), `SetOnDialogTopicEventHandler`
+(Sunshine, 172 calls), `ToggleCreatureModel` (ExtraGoodies),
+`SetRecipeCategory` (JSawyer), `SetOnDialogTopicEventHandler`
 (Better Brotherhood).
 
 **Limits:** a command the converter handles wrongly leaves no marker, so it is

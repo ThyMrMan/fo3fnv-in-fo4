@@ -83,8 +83,8 @@ def test_an_event_handler_is_a_remote_event(convert):
 
 @pytest.mark.parametrize('source', [
     _block('SetEventHandler "OnCellEnter" MyUDF "first"::DoorRef'),
-    _block('SetEventHandler "OnDeath" MyUDF'),
-    _block('SetEventHandler "OnDeath" MyUDF "first"::MyKey'),
+    _block('SetEventHandler "OnActivate" MyUDF'),
+    _block('SetEventHandler "OnActivate" MyUDF "first"::MyKey'),
     _block('CallAfterSeconds bDone (begin function {}\nSomeRef.Enable\nend)'),
 ])
 def test_what_cannot_be_hoisted_stays_a_note(convert, source):

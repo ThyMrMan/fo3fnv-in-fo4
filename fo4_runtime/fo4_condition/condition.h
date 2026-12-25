@@ -19,8 +19,10 @@
 #include "f4se/ScaleformMovie.h"
 #include "f4se/ScaleformValue.h"
 
+#include <initializer_list>
 #include <mutex>
 #include <string>
+#include <vector>
 
 struct ModInfo;
 
@@ -139,6 +141,9 @@ TESForm *CrimeFaction(Actor *actor);
 
 // The plugin `form` comes from when the converter wrote it (its header's author); else null.
 ModInfo *ConvertedPlugin(const TESForm *form);
+
+// Those of `forms` that come from converted plugins, in order.
+std::vector<TESForm *> ConvertedForms(const tArray<TESForm *> &forms);
 
 // The converted plugin `actor` comes from: its reference's, else (one made in play) its base's, crime faction's or
 // race's; else null.
@@ -283,6 +288,12 @@ bool HookCompass();
 // (0xC65362 -> 0xD00E20); false when not both hooked.
 bool HookWater();
 
+// Ask `actor` to draw its weapon, or put it away (Actor::DrawWeaponMagicHands; on the game's own thread).
+void DrawWeapon(Actor *actor, bool drawn);
+
+// `actor`'s weapon state: 0 away, 1 waiting to draw, 2 drawing, 3 out, 4 waiting to put away, 5 putting away.
+UInt32 WeaponState(const Actor *actor);
+
 // ---- FO3/FNV per-actor ACBS No Knockdowns (knockdown.cpp; issue #54) ----
 
 // Block CanBeKnockedDown (0xC73EC0, 5 callers) for actors whose base carries FNV_NoKnockdowns; false when not all.
@@ -320,6 +331,10 @@ std::string ArchiveRun();
 // Clear per-script GetGameLoaded / NewGame state on a save load or new game.
 void OnExtenderGameLoaded(bool isNewGame);
 
+// Let scripts call these F3NV_Extender natives without waiting a frame (F4SE's NoWait flag). Each must be safe on any
+// thread: it reads or stores single values, or holds a lock (docs/fork/nvse_script_language.md#no-wait).
+void AnyThread(VirtualMachine *vm, std::initializer_list<const char *> natives);
+
 // Register F3NV_Extender's natives (GameRestarted, GameLoaded, FileExists, Get/SetINIFloat, Get/SetINIString).
 void RegisterExtender(VirtualMachine *vm);
 
@@ -328,6 +343,19 @@ void RegisterExtenderTraits(VirtualMachine *vm);
 
 // Register F3NV_Extender's INI section, directory, JSON and custom event natives (extender_io.cpp).
 void RegisterExtenderIO(VirtualMachine *vm);
+
+// Join the game's events xNVSE handlers may listen to (events.cpp); once, when the game has loaded.
+void ListenForEngineEvents();
+
+// Register F3NV_Extender's natives ListenForEvent, StopListening, MenuReference and SoldCount (events.cpp).
+void RegisterEngineEvents(VirtualMachine *vm);
+
+// Answer a form's description from SetFormDescription's and SetMessageDisabled's texts first (texts.cpp), through
+// g_branchTrampoline (set up); false when not.
+bool HookDescriptions();
+
+// Register F3NV_Extender's natives SetFormDescription, Get/SetMessageDisabled and SetObjectiveText (texts.cpp).
+void RegisterTexts(VirtualMachine *vm);
 
 // Shared INI helpers (extender_io.cpp): Data\MCM\Settings\<file> overlays Data\Config\<file>.
 bool ReadIniMerged(const char *setting, const char *file, const char *plugin, std::string &out);
