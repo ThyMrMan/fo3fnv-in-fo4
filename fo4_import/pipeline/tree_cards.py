@@ -1,4 +1,4 @@
-"""Distant trees of the LOD bake: every placed tree's distant mesh replaced by two crossed cards drawn from its built
+"""Distant trees of the LOD bake: every placed tree's distant mesh replaced by three crossed cards drawn from its built
 FO4 model, one picture per plane, each card cut to its picture's outline.
 
 A row whose model lies in a `trees` folder is a tree. One generated from a
@@ -46,8 +46,8 @@ ROOTS = 0.1
 CARD_ALPHA = SimpleNamespace(flags=0x12EC, threshold=SOLID)
 #: NiAlphaProperty flag bit of the alpha test.
 ALPHA_TEST = 0x200
-#: Per plane: the axis across the card, the axis looked along, its sign toward the viewer, the card's normal.
-PLANES = ((0, 1, -1.0, (0.0, 1.0, 0.0)), (1, 0, 1.0, (1.0, 0.0, 0.0)))
+#: The turn about Z (degrees) of each card of a tree; at 0 a card runs along X, seen toward +Y.
+PLANES = (0, 60, 120)
 #: Directions tried for each corner cut (radians).
 CUT_ANGLES = np.radians(np.arange(2, 89, 2))
 
@@ -83,6 +83,12 @@ def solid_shapes(nif) -> list:
                     np.array([v['uv'] for v in block['vertices']], float), np.array(block['triangles'], int),
                     diffuse, cutoff))
     return out
+
+
+def _axes(turn: float) -> np.ndarray:
+    """The unit vectors across a card at `turn` and through it (its normal)."""
+    c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+    return np.array([[c, s, 0.0], [-s, c, 0.0]])
 
 
 def _draw_triangle(corners: np.ndarray, uvs: np.ndarray, look: tuple, sheet: np.ndarray, depth: np.ndarray) -> None:
@@ -130,15 +136,14 @@ def filled(sheet: np.ndarray) -> np.ndarray:
     return np.dstack([np.where(weight > 0, color, under[rows][:, columns]).astype(np.uint8), sheet[..., 3]])
 
 
-def picture(shapes: list, images: dict, plane: tuple, box: tuple, size: tuple) -> np.ndarray:
-    """`shapes` with their diffuse `images` seen square onto card `plane`, as RGBA of `size` (width, height) over
+def picture(shapes: list, images: dict, turn: float, box: tuple, size: tuple) -> np.ndarray:
+    """`shapes` with their diffuse `images` seen square onto the card at `turn`, as RGBA of `size` (width, height) over
     `box` (left, top, units a texel); its share of SOLID texels is what the shapes cover."""
-    (across, along, toward, _), (left, top, unit) = plane, box
+    (across, away), (left, top, unit) = _axes(turn), box
     sheet = np.zeros((size[1] * SAMPLES, size[0] * SAMPLES, 4), np.uint8)
     depth, scale = np.full(sheet.shape[:2], np.inf), SAMPLES / unit
     for points, uvs, triangles, diffuse, cutoff in shapes:
-        seen = np.column_stack([(points[:, across] - left) * scale, (top - points[:, 2]) * scale,
-                                -toward * points[:, along]])
+        seen = np.column_stack([(points @ across - left) * scale, (top - points[:, 2]) * scale, points @ away])
         for triangle in triangles:
             _draw_triangle(seen[triangle], uvs[triangle], (images[diffuse], cutoff), sheet, depth)
     cells = sheet.reshape(size[1], SAMPLES, size[0], SAMPLES, 4).astype(float)
@@ -173,32 +178,32 @@ def _grown(solid: np.ndarray) -> np.ndarray:
 
 
 def _spans(shapes: list) -> tuple:
-    """(lowest drawn z, highest z, [(lowest, highest) across each of PLANES]) of `shapes`."""
+    """(lowest drawn z, highest z, [(lowest, highest) across the card at each of PLANES]) of `shapes`."""
     points = np.concatenate([shape[0] for shape in shapes])
-    low, high = points.min(axis=0), points.max(axis=0)
-    return (max(float(low[2]), -ROOTS * float(high[2])), float(high[2]),
-            [(float(low[plane[0]]), float(high[plane[0]])) for plane in PLANES])
+    low, high = float(points[:, 2].min()), float(points[:, 2].max())
+    across = [points @ _axes(turn)[0] for turn in PLANES]
+    return max(low, -ROOTS * high), high, [(float(a.min()), float(a.max())) for a in across]
 
 
 def draw(shapes: list, images: dict, limits: tuple) -> 'tuple | None':
-    """(sheet DDS bytes, [(corner points, UVs, normal)] per plane) of `shapes`: both pictures side by side in a sheet of
-    at most `limits` (height, width) texels; None when one shows nothing."""
+    """(sheet DDS bytes, [(corner points, UVs, normal)] per card) of `shapes`: a picture for each of PLANES, side by
+    side in a sheet of at most `limits` (height, width) texels; None when one shows nothing."""
     bottom, top, spans = _spans(shapes)
     tall, wide = top - bottom, sum(high - low for low, high in spans)
-    unit = max(tall / (limits[0] - 2 * MARGIN - 1), wide / (limits[1] - 4 * MARGIN - 8))
+    unit = max(tall / (limits[0] - 2 * MARGIN - 1), wide / (limits[1] - len(PLANES) * (2 * MARGIN + 4)))
     cell = lambda length: int(np.ceil((length / unit + 2 * MARGIN) / 4)) * 4
     rim, pictures = MARGIN * unit, []
-    for plane, (low, high) in zip(PLANES, spans):
-        pictures.append(picture(shapes, images, plane, (low - rim, top + rim, unit), (cell(high - low), cell(tall))))
+    for turn, (low, high) in zip(PLANES, spans):
+        pictures.append(picture(shapes, images, turn, (low - rim, top + rim, unit), (cell(high - low), cell(tall))))
     sheet, planes, start = np.concatenate(pictures, axis=1), [], 0
-    for plane, (low, _), drawn in zip(PLANES, spans, pictures):
+    for turn, (low, _), drawn in zip(PLANES, spans, pictures):
         solid = drawn[..., 3] >= SOLID
         if not solid.any():
             return None
-        corners = outline(_grown(solid))
-        points = np.zeros((len(corners), 3))
-        points[:, plane[0]], points[:, 2] = low - rim + corners[:, 0] * unit, top + rim - corners[:, 1] * unit
-        planes.append((points, (corners + (start, 0)) / sheet.shape[1::-1], plane[3]))
+        corners, (across, normal) = outline(_grown(solid)), _axes(turn)
+        points = np.outer(low - rim + corners[:, 0] * unit, across)
+        points[:, 2] = top + rim - corners[:, 1] * unit
+        planes.append((points, (corners + (start, 0)) / sheet.shape[1::-1], normal))
         start += drawn.shape[1]
     return encode(filled(sheet), BC3), planes
 

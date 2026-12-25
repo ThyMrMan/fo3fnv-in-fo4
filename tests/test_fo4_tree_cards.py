@@ -57,16 +57,19 @@ def test_unlit_leaves_are_drawn_when_the_alpha_test_cuts_them_out(flags, kept):
     assert [s[3:] for s in T.solid_shapes(nif)] == [(BARK, 0)] + ([('textures\\leaves.dds', kept)] if kept else [])
 
 
-def test_each_plane_shows_the_tree_from_its_own_side():
-    """The first card holds the +X arm at its height, on its +X end; the second the -Y arm, on its -Y end."""
+def test_each_card_shows_the_tree_from_its_own_side():
+    """An arm along a card ends it, at the arm's height in its picture; each card's normal is its face's."""
     dds, planes = T.draw(_lopsided(), {BARK: np.full((4, 4, 4), 200, np.uint8)}, (256, 512))
     solid = _solid(dds)
     wide = solid.shape[1]
-    split = int(round(planes[0][1][:, 0].max() * wide)) + 1
-    for axis, end, tip, height, part in ((0, 150, -1, 0.525, solid[:, :split]), (1, -150, 0, 0.825, solid[:, split:])):
-        points = planes[axis][0]
-        assert points[np.abs(points[:, axis]).argmax(), axis] == pytest.approx(end, abs=5)
-        assert np.abs(points[:, 1 - axis]).max() == 0 and points[:, 2].max() == pytest.approx(400, abs=5)
+    turned = lambda x, y, turn: x * np.cos(np.radians(turn)) + y * np.sin(np.radians(turn))
+    for turn, (points, uvs, normal), tip, height in zip(T.PLANES, planes, (-1, 0, 0), (0.525, 0.825, 0.825)):
+        part = solid[:, int(uvs[:, 0].min() * wide):int(np.ceil(uvs[:, 0].max() * wide))]
+        across = turned(points[:, 0], points[:, 1], turn)
+        ends = [turned(x, y, turn) for x, y in ((150, 0), (0, -150), (0, 0))]
+        assert (across.min(), across.max()) == pytest.approx((min(ends), max(ends)), abs=20)
+        assert np.abs(points @ normal).max() < 1e-6 and points[:, 2].max() == pytest.approx(400, abs=5)
+        assert np.cross(points[1] - points[0], points[2] - points[0]) @ normal > 0
         tips = np.flatnonzero(part[:, np.flatnonzero(part.any(axis=0))[tip]])
         assert 1 - tips.mean() / len(part) == pytest.approx(height, abs=0.03)
 
@@ -148,14 +151,14 @@ def test_trees_get_cards_and_shrubs_only_at_the_presets_levels(placed, quality, 
 
 
 def test_a_card_mesh_is_lit_and_its_picture_reaches_the_atlas_or_ships(placed, monkeypatch):
-    """Two cards of at most 12 triangles on one drawn texture the atlas finds; staged when the atlas is too small."""
+    """Three cards of at most 18 triangles on one drawn texture the atlas finds; staged when the atlas is too small."""
     plugin, export, rows = placed
     mesh = T.TreeCards([plugin], {plugin: export}, 'ultra').swap(rows)[0].split('\t')[13]
     nif = F.read((T.CARDS / mesh.replace('\\', '/')).read_bytes())
     ((diffuse, uvs, _),) = A.shape_textures(nif)
     shape = next(b for kind, b in nif.blocks if kind == 'BSTriShape')
     material = next(s for s in nif.strings if s.lower().endswith('.bgsm'))
-    assert len(shape['triangles']) <= 12 and 0 <= uvs.min() and uvs.max() <= 1
+    assert 12 < len(shape['triangles']) <= 18 and 0 <= uvs.min() and uvs.max() <= 1
     assert (T.CARDS / material.replace('\\', '/')).is_file()
     assert list(A.tiles(export, {diffuse: (0.0, 1.0, False)})) == [diffuse]
     staged = []

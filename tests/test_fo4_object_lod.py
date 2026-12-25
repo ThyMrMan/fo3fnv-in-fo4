@@ -93,12 +93,18 @@ def test_rows_skip_other_bases_disabled_refs_and_refs_outside_a_worldspace():
     assert len(lod.rows) == 1
 
 
-def test_pack_fits_rows_into_the_smallest_square():
-    """Tallest first, left to right; 512 holds four 256s; a 600 texture needs 1024."""
+def test_pack_fits_the_smallest_square():
+    """512 holds four 256s; a 600 texture needs 1024; short textures fill the space left beside tall ones."""
     side, places = A.pack({n: (256, 256) for n in 'abcd'})
     assert side == 512 and sorted(places.values()) == [(0, 0), (0, 256), (256, 0), (256, 256)]
     assert A.pack({'a': (600, 64), 'b': (64, 64)})[0] == 1024
     assert A.pack({n: (512, 512) for n in range(65)}) is None
+    sizes = {'tall': (256, 512), **{n: (256, 128) for n in range(4)}}
+    side, places = A.pack(sizes)
+    taken = np.zeros((side, side), int)
+    for name, (x, y) in places.items():
+        taken[y:y + sizes[name][1], x:x + sizes[name][0]] += 1
+    assert side == 512 and (taken == 1).all()
 
 
 def test_map_lines_are_xedits_atlas_map():

@@ -366,7 +366,7 @@ Built directly on top of `lod_bake` (zero plugin rebuilds required):
 
 [#281](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/281); why cards and not 3D models is in
 [the plan](fo4_distant_detail_plan.md#trees). `pipeline/tree_cards.py` runs before LODGen and gives every
-placed tree two crossed cards drawn from its **built FO4 model** and the source textures, so FNV, FO3, DLC and mod
+placed tree three crossed cards (0, 60 and 120 degrees) drawn from its **built FO4 model** and the source textures, so FNV, FO3, DLC and mod
 trees all go through one path, SpeedTrees included. It replaces the shipped `_lod.nif` (FNV's Joshua trees and
 conifers), Fallout 3's cards and the earlier drawn ones.
 
@@ -382,16 +382,31 @@ conifers), Fallout 3's cards and the earlier drawn ones.
   share of its area that passes LODGen's alpha threshold of 128. Plain mips kept 59 to 78% of a bare tree's by the
   fifth and sixth.
 - **Cut to the outline:** the picture's box with each corner cut by the line that removes the most, at most 8 corners
-  a plane, 12 triangles a tree.
+  a plane, 18 triangles a tree.
 - <a id="tree-card-leaves"></a>**Unlit leaves count when the alpha test cuts them out.** The three European aspens'
   leaves are effect shader shapes (cutoff 50), the only ones among the 124 models. The first bake left them out and
   8,372 distant aspens were bare trunks. An unlit shape without the test (haze) is still left out.
-- <a id="tree-card-width"></a>**Known limit, a narrow look from the diagonal.** Two crossed cards seen from 45 degrees
-  span 0.70 to 0.76 of a red cedar's width, 0.87 to 0.91 over all angles. In Deep Creek and aaGraveyard 99 to 100% of
-  the trees stand at a multiple of 90 degrees, so from the diagonal every one is at its narrowest together; in the
-  Mojave it is 75%, the Capital Wasteland 61%, Zion 19%. A third card (0, 60, 120 degrees) would take the least to
-  0.84 to 0.86 and the difference from the full cedars from 5.9 to 6.6% down to 5.3 to 5.7%, for 18 triangles a tree
-  instead of 12 and half as much more picture. Not built.
+- <a id="tree-card-width"></a>**Three cards, for the look from the diagonal.** Two cards seen from 45 degrees span only
+  0.70 to 0.76 of a red cedar's width. In Deep Creek and aaGraveyard 99 to 100% of the trees stand at a multiple of 90
+  degrees, so from the diagonal every one was at its narrowest together; in the Mojave it is 75%, the Capital Wasteland
+  61%, Zion 19%. Share of the full plant's width, and difference from it, over twelve angles, by number placed:
+
+  | Plants | Least width, two / three | Mean width | Difference |
+  |---|---|---|---|
+  | Red cedars (1,362) | 0.72 / 0.85 | 0.89 / 0.96 | 6.3 / 5.5% |
+  | Aspens (324) | 0.70 / 0.85 | 0.89 / 0.97 | 4.0 / 3.5% |
+  | All trees (42,179) | 0.69 / 0.85 | 0.91 / 0.97 | 5.0 / 4.8% |
+  | Shrubs (62,268) | 0.75 / 0.88 | 0.89 / 0.95 | 4.5 / 3.0% |
+
+  Shrubs gain the most, so they have three too. Some bare trees are up to 0.5 points further off with three (the
+  commonest, `treewastelandevergreen03`, 3.3 to 3.8%): a third picture of thin branches adds a little too much.
+  **Known limit:** the least width is still about 0.85.
+- **The three pictures share the sheet two had.** Most trees are limited by its height, so they lose no sharpness: a
+  sheet half as wide again measured the same (4.80 against 4.81%). Up to half as much more of a sheet is filled.
+- <a id="atlas-packing"></a>**The atlas fills its gaps** (`lod_atlas.pack`: each texture goes in the free space it leaves
+  the least of; it was rows, which waste the space beside short textures). Packed in rows the Mojave's atlas would have
+  gone from 2048 to 4096. Repacked from the last bakes' 62 atlas maps, 54 worlds keep their size, 6 small ones get
+  smaller and 2 go from 512 to 1024, because three pictures no longer fit in 512.
 - **Always lit and on the atlas,** which ends Fallout 3's unlit trees
   ([#285](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/285)) in the tiles.
 - **Files:** meshes and materials are kept under the cache's `object_lod/cards`, laid out as a Data folder, and
@@ -409,12 +424,22 @@ bake. "Off" is the share of a 96-pixel picture where tree and sky differ from th
 | Zion's leafy trees | 9.8 to 14.3% (168 to 180) | 5.0 to 7.6% (12) |
 | Every tree, by number placed | | 5.2% (`ultra` 5.1%) |
 
+This table is with two cards and six angles; what the third changed is under [the width](#tree-card-width).
+
 - A Zion tree with few leaves (`treezvf3`, 46 placed under three names) and two of Zion's rarer kinds are the only
   ones a little further off than the shipped model (8.8 against 6.9%, 7.3 against 6.6%).
 - The cards cover about half the area of FNV's own red cedars, and a quarter of its Joshua trees'.
-- LODGen on the busiest 16,384-unit square of two worlds, in scratch: Deep Creek's level 4 tiles go from 29,679
-  triangles to 10,585 and from four textures to the atlas alone. The Capital Wasteland's go from 11,100 to 11,183
-  without shrubs and 17,855 with them, and its unlit shapes are gone.
+- LODGen on the busiest 16,384-unit square of two worlds, `high`, in scratch. "Shipped" is before any cards; the
+  Capital Wasteland's had no distant shrubs:
+
+| Triangles a tile | Shipped | Two cards | Three cards | Atlas, two / three |
+|---|---|---|---|---|
+| Deep Creek, levels 4 and 8 | 29,679 | 10,585 | 15,163 | 1024 / 1024 |
+| Capital Wasteland, level 4 | 11,100 | 17,762 | 22,964 | 1024 / 1024 |
+| Capital Wasteland, level 8 | | 11,090 | 12,956 | |
+
+- Deep Creek's tiles go from four textures to the atlas alone, and the Capital Wasteland's unlit shapes are gone. Whole
+  worlds on `high`: the Mojave and Zion stay at 2048, Deep Creek at 1024.
 - Drawing takes 0.1 to 2.5 s a model, once.
 - None of the 26 built plugins recorded any function this changes, so no plugin goes stale.
 
