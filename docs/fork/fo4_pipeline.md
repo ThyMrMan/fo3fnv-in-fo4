@@ -7647,8 +7647,8 @@ Papyrus log into a timeline.
   `F3NV_CombatTrace` (FalloutHelpers.esl 0x904, start-game) writes the
   `nearby` lines around the player every 2 s while the player is in combat
   (`TraceCombat`), so a fight no script starts (Sunny's well geckos) shows
-  where everyone stood. A save made before this build may not start the new
-  quest; a new game does.
+  where everyone stood. A save made before this build starts the new quest as
+  it loads ([start-game quests](#new-quest-old-save)).
 - **Trace points** (`script_convert/trace_points.py`, TES4Polyfill
   `Trace*`):
   - every converted SetStage: the quest, the stage asked, whether it was
@@ -9499,8 +9499,39 @@ The data:
     All 34 of Fallout 3's calls and New Vegas's 7 name items.
   - **Limits:** a scripted `RemoveItem` takes a quest item, as in FNV. A
     weapon or armor workbench does not ask the test, so scrapping there is not
-    blocked. A game saved before this keeps an item undroppable if the script
-    that clears its flag has already run.
+    blocked.
+  - <a id="quest-item-releases"></a>**Games saved before this.** There
+    `SetQuestObject <item> 0` did nothing, and its script does not run again,
+    so the item would stay undroppable. `spike/quest_item_releases.py` finds,
+    for each such call, what a save still shows once it has run: the stage
+    whose result script it is; the quest its branch needs completed; the dead
+    actor of an `OnDeath`; else a stage, completed objective or variable (of a
+    quest or a persistent reference) the same pass sets and that no script of
+    the plugin or its masters sets without releasing the item. Each plugin
+    gets a start-game quest (`F3NV_QuestItemReleases`) that checks its rows on
+    every load and calls `F3NV_Extender.ReleaseQuestItem`, which leaves alone
+    any item `SetQuestItem` was called on (the co-save has its state). An item
+    some script makes a quest item again gets rows only when that line can not
+    come after the release (Moira's library holotapes: her line needs
+    `MS03c3` 0, the release sets 4).
+    - <a id="new-quest-old-save"></a>**A start-game quest an update adds
+      starts in an existing save.** Loading a save (`0xC00AB0`) runs
+      `0x800230` over every quest: one with Start Game Enabled (flags `0xF4`,
+      bit 0x10) and no change record in that save (`0xBECA40`) is started. It
+      asks quest by quest, not whether the plugin is new. From the
+      disassembly; not seen in play.
+    - **Count.** Of 165 item calls in the ten sources compared, 159 release
+      (6 set 1). 122 leave a lasting proof. 8 leave a variable that later
+      moves on, so a save made after that shows it only through the item's
+      other calls: The Pitt's concealed pistol and switchblade (4, taken from
+      the player by the same script), the Van Graff armor (New Vegas and
+      Goodies; stage 100 or 200 ends that quest) and the two Bitter Springs
+      books (YUP; the quest's completion releases them). 29 leave nothing: 21
+      buttons of NVWillow's menus (press the button again), the same Pitt
+      items in 2 more scripts (4, taken from the player too), two of the eight
+      endings with the android component (stage 200 releases it when the quest
+      closes), the Soil Stradivarius when Agatha dies before her quest
+      starts, and Caleb McCaffery's hat (YUP). Those items stay quest items.
 - <a id="npc-fists"></a>**NPC fists hit as FO3/FNV's (2026-11-24, after
   play: the Vault 101 officers put their batons away and fought with
   fists; not yet built).** FO4 rates an NPC's weapons by damage, and a

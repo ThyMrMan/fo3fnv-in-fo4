@@ -52,7 +52,7 @@ from fo4_import.spike.crafting import Crafting
 from fo4_import.spike.glow_cards import glow_cards
 from fo4_import.spike.light_roles import ShadowLights
 from fo4_import.spike.imposter_gate import ImposterGate
-from fo4_import.spike import character, facegen, new_game, replacements
+from fo4_import.spike import character, facegen, new_game, quest_item_releases, replacements
 from fo4_import.spike.attach import ObjectScripts
 from fo4_import.spike.conversation import Conversations, Hub, hub, opener_forms, outside_lines
 from fo4_import.spike.furniture import enter_motions, furniture, furniture_idles, markers
@@ -1213,9 +1213,10 @@ def _builder(export_dir: Path, data_dir: Path, placed: list, table: tuple, ledge
 
 @timed('gameplay')
 def _gameplay(builder: CellBuilder, export_dir: Path, quests: dict) -> None:
-    """Crafting, the companion wheel, the new game quest."""
+    """Crafting, the companion wheel, the released quest items, the new game quest."""
     builder.crafting.build()
     builder.companion_wheel.build()
+    quest_item_releases.write(builder)
     new_game.build(builder, export_dir, quests)
 
 

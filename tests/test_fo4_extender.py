@@ -98,14 +98,14 @@ def test_extender_cpp_registers_every_native_in_f3nv_extender_psc():
     registered = re.findall(r'"(\w+)", EXTENDER_SCRIPT',
                             EXTENDER_CPP + EXTENDER_TRAITS_CPP + EXTENDER_IO_CPP + AUXVAR_CPP + EVENTS_CPP + TEXTS_CPP
                             + QUEST_ITEMS_CPP)
-    assert sorted(declared) == sorted(registered) and len(declared) == 135
+    assert sorted(declared) == sorted(registered) and len(declared) == 136
 
 
 #: Natives that change engine lists or actors, which only the game's own thread may.
 GAME_THREAD = {'BaseAddItem', 'BaseRemoveItem', 'BaseGetItemCount', 'SetBaseKarma', 'AddNewEffect', 'RemoveNthEffect',
                'GetNumEffects', 'GetNthEffectBase', 'LeveledListClear', 'LeveledListRemoveNth', 'LeveledListRemoveForm',
                'LeveledListReplaceForm', 'FormFlags', 'SetOpenKey', 'SetWeaponDrawn', 'RetryWeapon',
-               'SetObjectiveText', 'MenuReference', 'SetQuestItem', 'QuestItems'}
+               'SetObjectiveText', 'MenuReference', 'SetQuestItem', 'ReleaseQuestItem', 'QuestItems'}
 
 
 def test_only_thread_safe_natives_skip_the_frame_wait():

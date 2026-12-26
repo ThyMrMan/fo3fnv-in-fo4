@@ -781,7 +781,8 @@ faults made a mod's edits land beside those records instead of on them.
 - <a id="plugin-own-records"></a>**A record every plugin has its own of**
   (`LedgerWriter.own_formid`). The [run-time list adds](#dlc-lists) quest
   and perks, the condition and Ammo Type rows, the challenges' quest, the
-  companion wheel's table and the Say Once quest are keyed the same in every
+  companion wheel's table, the Say Once quest and the
+  [quest item releases](fo4_pipeline.md#quest-item-releases) are keyed the same in every
   plugin (`quest`, `plugin rows`, `table`). A mod asked its masters first
   and got Dead Money's, so it overrode the DLC's quest with its own and the
   DLC's entries were gone. These no longer ask.

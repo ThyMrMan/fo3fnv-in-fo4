@@ -382,6 +382,9 @@ Bool Function IsQuestItem(Form akItem) Global Native
 Bool Function SetQuestItem(Form akItem, Bool abQuest) Global Native
 {FO3/FNV SetQuestObject: whether the player is kept from dropping, selling and storing akItem, which then weighs nothing. Kept in the save; False when akItem is not an item.}
 
+Bool Function ReleaseQuestItem(Form akItem) Global Native
+{Let the player drop akItem, whose quest already released it in a game saved before SetQuestItem; not an item SetQuestItem was called on. True when released. See docs/fork/fo4_pipeline.md#quest-item-releases}
+
 Form[] Function QuestItems(ObjectReference akHolder) Global Native
 {The quest items akHolder has when it is the player; empty for anyone else.}
 

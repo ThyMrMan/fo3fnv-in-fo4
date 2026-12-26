@@ -39,7 +39,7 @@ RelocAddr<uintptr_t> QUEST_OBJECT_CALLS[] = {0x347F28, 0xA4F2C1, 0x103E211, 0x50
 const UInt32 QUEST_ITEM = 0x400;
 
 std::mutex g_questLock;
-// Items SetQuestObject changed in this game, by FormID: the state it had when loaded.
+// Items SetQuestItem was called on in this game, by FormID: the state each had when the plugins loaded.
 std::unordered_map<UInt32, bool> g_authored;
 
 bool Flagged(const TESForm *form) {
@@ -75,8 +75,22 @@ bool GetQuestItem(StaticFunctionTag *, TESForm *form) {
 bool SetQuestItem(StaticFunctionTag *, TESForm *form, bool quest) {
     TESForm *base = BaseOf(form);
     if (!IsItem(base)) return false;
-    if (Flagged(base) == quest) return true;
+    bool same = Flagged(base) == quest;
     Change(base, quest);
+    if (!same) RefreshPlayerWeight();
+    return true;
+}
+
+// Release `form`, whose release a save made before SetQuestItem shows ran; not one SetQuestItem was called on, whose
+// state the co-save has.
+bool ReleaseQuestItem(StaticFunctionTag *, TESForm *form) {
+    if (!IsQuestItem(form)) return false;
+    {
+        std::lock_guard<std::mutex> hold(g_questLock);
+        if (g_authored.count(form->formID)) return false;
+    }
+    Change(form, false);
+    _MESSAGE("quest items: %08X released, as this save's quests already had", form->formID);
     RefreshPlayerWeight();
     return true;
 }
@@ -166,6 +180,8 @@ void RegisterQuestItems(VirtualMachine *vm) {
         "IsQuestItem", EXTENDER_SCRIPT, GetQuestItem, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, bool>(
         "SetQuestItem", EXTENDER_SCRIPT, SetQuestItem, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, bool, TESForm *>(
+        "ReleaseQuestItem", EXTENDER_SCRIPT, ReleaseQuestItem, vm));
     vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, VMArray<TESForm *>, TESObjectREFR *>(
         "QuestItems", EXTENDER_SCRIPT, QuestItems, vm));
     AnyThread(vm, {"IsQuestItem"});
