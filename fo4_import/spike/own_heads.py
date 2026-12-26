@@ -97,6 +97,11 @@ def _archive_dds(assets, path: bytes) -> bytes:
     return assets.archives.read('textures\\' + name)
 
 
+def draws(static: bytes) -> bool:
+    """Whether the converted static NIF `static` has a shape."""
+    return any(kind == 'BSTriShape' for kind, _ in nif_file.read(static).blocks)
+
+
 class OwnHeads:
     """The own head parts and face sets of one build's NPCs (module notes), each made once."""
 
@@ -172,17 +177,12 @@ class OwnHeads:
         key = f'HAIR {rec["FormID"]} {sex} {colour}'
         if key in self.made:
             return self.made[key]
-        if not self._draws(rec['Model.MODL']):
+        if not draws(self.builder.equipment.meshes.static(rec['Model.MODL']).nif):
             return self._no_hair()
         mesh = self._hair_mesh(rec, sex, colour, npc, assets)
         if mesh is None:
             return None
         return self._head_part(key, f'FNV_{rec["EditorID"]}_{sex}_{colour}', mesh, hair.HAIR, female, assets)
-
-    def _draws(self, model: str) -> bool:
-        """Whether FNV mesh `model` keeps a shape once converted."""
-        static = nif_file.read(self.builder.equipment.meshes.static(model).nif)
-        return any(kind == 'BSTriShape' for kind, _ in static.blocks)
 
     def _no_hair(self) -> int:
         """The hair head part with no mesh, for either sex, that keeps FO4 from giving a bald NPC its race's hair.
