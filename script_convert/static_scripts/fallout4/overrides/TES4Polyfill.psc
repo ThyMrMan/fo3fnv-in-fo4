@@ -111,6 +111,10 @@ Function UseWeapon(Actor akActor, ObjectReference akTarget, Package akPackage, F
   If akActor == None || akPackage == None || akPackages == None
     Return
   EndIf
+  F3NV_UseWeaponPackage call = akPackage as F3NV_UseWeaponPackage
+  If call && call.Gun && akActor.GetItemCount(call.Gun) == 0
+    akActor.AddItem(call.Gun, 1, True)
+  EndIf
   akActor.SetLinkedRef(akTarget, Game.GetFormFromFile(0x00000C06, "FalloutHelpers.esl") as Keyword)
   akPackages.Add(akActor, akPackage)
 EndFunction

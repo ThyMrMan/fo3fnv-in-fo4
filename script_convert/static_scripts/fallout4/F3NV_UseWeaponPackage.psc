@@ -6,6 +6,9 @@ F3NV_ScriptPackages Property Packages Auto Const
 Keyword Property TargetLink Auto Const
 {FalloutHelpers.esl's F3NV_UseWeaponTarget, the link the package shoots along.}
 
+Weapon Property Gun Auto Const
+{A creature's built-in weapon, which its Fallout 4 stand-in does not carry: TES4Polyfill.UseWeapon gives it to the actor before the package runs. None for a weapon the actor carries itself.}
+
 ; Fragment_0: OnEnd.
 Function Fragment_0(Actor akActor)
   If Packages
