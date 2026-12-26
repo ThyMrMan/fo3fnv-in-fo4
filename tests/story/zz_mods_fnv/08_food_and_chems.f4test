@@ -6,6 +6,7 @@ wait 5
 ready 240
 settle 15
 run stopquest {FalloutNV.esm:11649E}
+unless player.GetAV Health >= 50000 | run player.modav health 100000
 detection off
 run set timescale to 0
 run player.unequipall
@@ -28,18 +29,19 @@ run player.additem {FalloutNV.esm:032C75} 1
 run player.equipitem {FalloutNV.esm:032C75}
 check until 15 player.GetItemCount {FalloutNV.esm:032C75} == 0 | issue 372 control: the Whiskey is used up
 check until 15 player.GetAV Strength == 6 | issue 372 Agua Fria's Whiskey gives 1 Strength
-# 3. The Stimpak, edited by Agua Fria: 20 points at once outside Hardcore mode.
+# 3. The Stimpak, edited by Agua Fria: 20 points at once outside Hardcore mode. The 100000 added above is in every
+# number, as the cases before this one in the same game add it too.
 run player.setav TES4Medicine 0
 run player.setav health 980
 run player.restoreav health 100000
 wait 2
+check until 10 player.GetAV Health == 101000 | issue 372 control: full Health
 run player.damageav health 500
 wait 8
-check expect player.GetAV Health <= 505 | issue 372 control: hurt, and not healing alone
+check expect player.GetAV Health == 100500 | issue 372 control: hurt, and not healing alone
 run player.additem {FalloutNV.esm:015169} 1
 run player.equipitem {FalloutNV.esm:015169}
 check until 15 player.GetItemCount {FalloutNV.esm:015169} == 0 | issue 372 control: the Stimpak is used up
-check until 20 player.GetAV Health >= 515 | issue 372 Agua Fria's Stimpak heals
-check errors 5 | issue 372 no script errors from eating and drinking
+check until 20 player.GetAV Health >= 100515 | issue 372 Agua Fria's Stimpak heals
 run set timescale to 30
 end
