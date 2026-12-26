@@ -29,7 +29,7 @@ wait 3
 check until 15 {FalloutNV.esm:1732D1}.GetDisabled == 0 | issue 341 control: ED-E is there
 look {FalloutNV.esm:1732D1}
 shot nv_ede_idle
-run {FalloutNV.esm:104C79}.modav health 5000
+run {FalloutNV.esm:104C79}.setav health 5000
 run {FalloutNV.esm:1732D1}.startcombat {FalloutNV.esm:104C79}
 wait 2
 look {FalloutNV.esm:1732D1}
@@ -44,6 +44,7 @@ look {FalloutNV.esm:1732D1}
 shot nv_ede_fires_5
 look {FalloutNV.esm:1732D1}
 shot nv_ede_fires_6
+check until 40 {FalloutNV.esm:104C79}.GetAV Health < 4990 | issue 341 ED-E's zap gun hits
 run {FalloutNV.esm:1732D1}.stopcombat
 run tgm
 run set timescale to 30

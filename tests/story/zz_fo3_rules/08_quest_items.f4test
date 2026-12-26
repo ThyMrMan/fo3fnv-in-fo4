@@ -39,6 +39,8 @@ settle 2
 wait 1
 shot fo3_quest_item_barter
 check call BarterMenu sendXButton | issue 314 control: the trade is accepted
+wait 1
+press Enter
 check until 10 player.GetItemCount {Fallout3.esm:043E94} == 0 | issue 314 control: an ordinary item is sold
 check expect player.GetItemCount {Fallout3.esm:02D3B7} == 1 | issue 314 a quest item cannot be sold
 settle 2

@@ -80,5 +80,4 @@ run fov
 run player.setangle x 0
 run tgm
 run set timescale to 30
-report
 end
