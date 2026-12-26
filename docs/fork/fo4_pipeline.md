@@ -11019,19 +11019,17 @@ show ([near imposters](#near-imposters)).
   without XESP; the script of their group's Show effect reads the parent
   as the effect starts and every 5 s while it lasts (built 2026-12-25, not
   played).
-  - **What failed first.** Until 2026-12-25 the ability's conditions ran
-    `GetDisabled` on the parent. In game the tower stayed dark while the
-    Tops, Gomorrah and the Ultra-Luxe lit, in the same regions, on
-    abilities that differ only by that condition. Neither the lights with
-    power nor the `02` set without it showed, though one of the two always
-    should.
-  - **Why, as far as it is known.** Fallout4.esm has no such condition: in
-    its SPEL, MGEF and ENCH records all 48 conditions run on a named
-    reference name the player, and its 26 `GetDisabled` ones are all in
-    terminals. The game turns the reference into a handle when the
-    condition's owner is set up, and a condition without a valid handle is
-    false whichever way it compares. That the handle is missing here is
-    inferred, not measured.
+  - **What failed.** The Tops, Gomorrah and the Ultra-Luxe lit and the tower
+    stayed dark, on two builds: first with `GetDisabled` on the parent as a
+    condition, then with the script. The test save was from 2026-12-19, older
+    than the tower's abilities, and [never got them](#alias-abilities). With
+    the gate quest stopped and started in that same save, all nine light
+    checks pass in Freeside and on Black Mountain, with and without the
+    tower's power (played 2026-12-25).
+  - **So the conditions were never shown to be at fault.** Fallout4.esm has
+    none like them: in its SPEL, MGEF and ENCH records all 48 conditions run
+    on a named reference name the player, and its 26 `GetDisabled` ones are
+    all in terminals. The script stays, being the one that has played.
   - **Nothing else does it.** Of all built plugins, only this gate's 32
     conditions ran on a placed reference in a SPEL, MGEF, ENCH or ALCH.
   - **Why not a global kept by the [region watch](fo4_regions.md#built).**
@@ -11040,6 +11038,27 @@ show ([near imposters](#near-imposters)).
 - **Other landmarks** (Hoover Dam, Megaton, Rivet City) have no such lights
   and were dark from afar in the old games; what lighting them would take is
   in the [plan](fo4_distant_glow_plan.md).
+
+<a id="alias-abilities"></a>**Abilities given by a quest alias, in an older save (built 2026-12-25, not played).**
+- **The gap.** An alias's spells (ALSP) are given as the alias fills, once,
+  when its quest starts. A quest already running in a save keeps its filled
+  alias, so a spell added to the record later never reaches the player.
+  Measured in a save from 2026-12-19: `HasSpell` is 1 for an ability of that
+  time and 0 for one added on 2026-12-24, and 1 once the quest is stopped and
+  started.
+- **What it reached.** Of all built plugins, one quest gives spells this way:
+  the [region imposter gate](fo4_look.md#route-horizon) in FalloutNV.esm, 32
+  abilities, 12 of them from before 2026-12-24. The
+  [near imposters](#near-imposters) add more there and a gate in three DLC.
+- **Built.** The gate writes a second start-game quest,
+  `FNV_ImposterAbilities_<plugin>`, with the same abilities. A quest a save has
+  never seen starts in it. Its script (`F3NV_PlayerAbilities`) gives the player
+  each ability they lack, 5 seconds after it starts, so that a new game's alias
+  gives them first, and on every load, so abilities added later arrive too.
+- A new quest that gives the player abilities by alias needs the same.
+- **Both quests are the plugin's [own](fo4_plugin_layout.md#plugin-own-records).** A DLC
+  that asked its masters got FalloutNV.esm's gate quest, and its groups would have had no
+  quest of their own. FalloutNV.esm's id is the same either way.
 
 <a id="near-imposters"></a>**Imposters that are the thing itself (#292, written 2026-12-25, not built or played).**
 FNV's region `TheStripLights` lists 12 lights standing on the Strip. Six were

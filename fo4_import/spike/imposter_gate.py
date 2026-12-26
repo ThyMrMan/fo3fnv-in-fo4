@@ -8,14 +8,16 @@ watch global (region_watch) is 1, another disables it while all are 0. Lights li
 show day and night. A card with an enable parent is written without it, since FO4 ignores Enable
 on such a reference: the script of its group's Show effect shows it only while the parent is in the state that shows
 it (no ability of Fallout4.esm runs a condition on a placed reference). A start-game quest's player alias gives the
-abilities (ALSP).
+abilities (ALSP), and a second quest (F3NV_PlayerAbilities) gives an older save those added since.
 
 See: docs/fork/fo4_look.md#route-horizon
 """
 
 import collections
 
-from fo4_import.base.vmad import object_scripts
+from fo4_import.base.source import plugin_stem
+from fo4_import.base.support_records import pack_script_quest
+from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.spike import conditions as C
 from fo4_import.spike import records as R
 from fo4_import.spike.consumable_effects import effect_pair
@@ -25,8 +27,10 @@ from fo4_import.spike.regions import imposters
 from fo4_import.spike.script import fo4_forms
 from fo4_import.spike.script_effects import CONSTANT, DELIVERY
 
-#: derive_formid site of the gate quest (key: 'quest'); the effect script; the player.
+#: own_formid site of the gate quest (key: 'quest'); the effect script; the player.
 SITE, SCRIPT, PLAYER = 'FNV imposter gate', 'F3NV_ImposterGate', 0x14
+#: The script (a second quest, key: 'catch up') giving a running save the abilities its alias never got.
+CATCH_UP = 'F3NV_PlayerAbilities'
 #: CTDA type flags: OR with the next; FO4's GetGlobalValue.
 OR_NEXT, GLOBAL_VALUE = C.OR_NEXT, C.FO4.index('GetGlobalValue')
 #: CTDA compare operators: >, >=, <, <=.
@@ -74,11 +78,22 @@ class ImposterGate:
         spells = [s for s in (self._ability(*key, *zip(*cards)) for key, cards in ordered) if s]
         if not spells:
             return
-        quest = self.builder.writer.derive_formid(SITE, 'quest')
-        self.builder.writer.add_record('QUST', R.pack_qust(quest, 'FNV_ImposterGate', '', 0, [], 'Player', PLAYER,
-                                                           spells=tuple(spells)))
+        quest, plugin = self.builder.writer.own_formid(SITE, 'quest'), plugin_stem(self.builder.export_dir)
+        self.builder.writer.add_record('QUST', R.pack_qust(quest, f'FNV_ImposterGate_{plugin}', '', 0, [], 'Player',
+                                                           PLAYER, spells=tuple(spells)))
+        self._catch_up(spells)
         self.builder.scripts.used.append(SCRIPT)
         self.builder.counts['imposter gate groups'] = len(spells)
+
+    def _catch_up(self, spells: list) -> None:
+        """The quest giving `spells` to a save whose alias filled before they were built.
+        See: docs/fork/fo4_pipeline.md#alias-abilities
+        """
+        vmad = quest_fragments('', [], scripts=[(CATCH_UP, {}, {'Abilities': ('objects', spells)})])
+        quest = self.builder.writer.own_formid(SITE, 'catch up')
+        self.builder.writer.add_record('QUST', pack_script_quest(
+            quest, f'FNV_ImposterAbilities_{plugin_stem(self.builder.export_dir)}', vmad))
+        self.builder.scripts.used.append(CATCH_UP)
 
     def _ability(self, regions: frozenset, parent: tuple, hourly: bool, fnv: tuple, cards: tuple) -> 'int | None':
         """The ability showing `cards` (FNV refs `fnv`, enable_parent `parent`) while the player is in one of FNV

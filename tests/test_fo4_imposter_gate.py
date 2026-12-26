@@ -4,9 +4,10 @@ See: docs/fork/fo4_look.md#route-horizon
 """
 import struct
 from collections import Counter
+from pathlib import Path
 from types import SimpleNamespace
 
-from fo4_import.base.vmad import object_scripts
+from fo4_import.base.vmad import object_scripts, quest_fragments
 from fo4_import.spike import imposter_gate as G
 from fo4_import.spike import placement as PL
 from fo4_import.spike import records as R
@@ -35,11 +36,11 @@ def gate_builder(ref_ids: dict) -> tuple:
     pairs)])."""
     records, effects, spells = [], [], []
     return SimpleNamespace(
-        counts=Counter(), ref_ids=ref_ids, export_dir=None, scripts=SimpleNamespace(used=[], effects=SimpleNamespace(
+        counts=Counter(), export_dir=Path('FalloutNV.esm'), ref_ids=ref_ids, scripts=SimpleNamespace(used=[], effects=SimpleNamespace(
             vmad_effect=lambda edid, vmad, delivery, cast: effects.append((edid, cast, vmad)) or len(effects),
             ability=lambda edid, pairs: spells.append((edid, pairs)) or 0x0A000200 + len(spells))),
         region_watch=SimpleNamespace(global_of={CLOSE: CLOSE_GLOBAL, MINI: MINI_GLOBAL}.get),
-        writer=SimpleNamespace(derive_formid=lambda site, key: 0x0A000300,
+        writer=SimpleNamespace(own_formid=lambda site, key: {'quest': 0x0A000300, 'catch up': 0x0A000301}[key],
                                add_record=lambda sig, rec: records.append(rec))), records, effects, spells
 
 
@@ -95,7 +96,7 @@ def test_a_card_whose_parent_is_not_built_keeps_its_starting_state(monkeypatch):
 
 def test_cards_listed_by_the_same_regions_share_one_ability_the_player_alias_gives(monkeypatch):
     """Two cards of StripImposterClose and one of both regions: two abilities of a show, a hide and a day
-    effect each, given by one start-game quest's player alias."""
+    effect each, given by one start-game quest's player alias and, to a save older than them, by a second quest."""
     monkeypatch.setattr(G, 'enable_parent', lambda fnv: (0, 0))
     builder, records, effects, _ = gate_builder({})
     gate = G.ImposterGate(builder)
@@ -105,9 +106,13 @@ def test_cards_listed_by_the_same_regions_share_one_ability_the_player_alias_giv
     gate.write()
     assert [e for e, _, _ in effects] == [f'FNV_ImposterGate_{key}_{name}' for key in ('16ACA4', '16ACA4_172D32')
                                        for name in ('Show', 'Hide', 'Day')]
-    assert {cast for _, cast, _ in effects} == {G.CONSTANT} and builder.scripts.used == [G.SCRIPT]
+    assert {cast for _, cast, _ in effects} == {G.CONSTANT} and builder.scripts.used == [G.CATCH_UP, G.SCRIPT]
     alias = [struct.unpack('<I', data)[0] for tag, data in subrecords(records[0][24:]) if tag == b'ALSP']
     assert alias == [0x0A000201, 0x0A000202]
+    assert [struct.unpack_from('<I', rec, 12)[0] for rec in records] == [0x0A000300, 0x0A000301]
+    late = dict(subrecords(records[1][24:]))
+    assert late[b'EDID'] == b'FNV_ImposterAbilities_FalloutNV\0' and struct.unpack_from('<H', late[b'DNAM'])[0] & 1
+    assert late[b'VMAD'] == quest_fragments('', [], scripts=[(G.CATCH_UP, {}, {'Abilities': ('objects', alias)})])
 
 
 def test_a_thing_not_lit_by_the_hour_shows_day_and_night_in_its_region(monkeypatch):
