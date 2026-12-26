@@ -176,10 +176,11 @@ def test_an_overlay_derives_a_masks_map_from_the_mask(tmp_path, monkeypatch):
     made = []
     monkeypatch.setattr(overlay, 'copy_texture', lambda *a: 0)
     monkeypatch.setattr(overlay, 'write_later', lambda *a: None)
-    monkeypatch.setattr(overlay, 'stage_spec', lambda data, target, source: made.append((target, source.name)) or 1)
+    monkeypatch.setattr(overlay, 'stage_spec', lambda _, data, target, source, red: made.append((target, source)) or 1)
     ships = {'textures/fnv/metal/car_m_env_s_g60.dds', 'textures/fnv/metal/car_s.dds'}
     overlay.textures(_export(tmp_path), tmp_path, ships, {'metal/car_m.dds', 'metal/car_n.dds'}, 1)
-    assert sorted(made) == [('fnv\\metal\\car_m_env_s_g60.dds', 'car_m.dds'), ('fnv\\metal\\car_s.dds', 'car_n.dds')]
+    assert sorted(made) == [('fnv\\metal\\car_m_env_s_g60.dds', 'textures\\metal\\car_m.dds'),
+                            ('fnv\\metal\\car_s.dds', 'textures\\metal\\car_n.dds')]
 
 
 def test_a_swap_without_a_mask_stops_reflecting(tmp_path):

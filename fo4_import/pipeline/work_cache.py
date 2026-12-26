@@ -26,8 +26,11 @@ from PIL import Image
 
 from asset_convert.texture.dds_codec import normal_dds
 from asset_convert.texture.image_transcode import encode_dds
+from fo4_import.base import dds_encode
+from fo4_import.base.bc7 import bc7_dds
 from fo4_import.base.file_stamps import files_under
 from fo4_import.base.whole_files import mark, read_whole, replace_with
+from fo4_import.nif import height
 from fo4_import.nif.convert_static import glow_image, spec_image
 from fo4_import.pipeline.code_identity import changed, hashes, relative, module_keys
 from fo4_import.pipeline.code_tag import ROOT, tagged_files
@@ -240,6 +243,32 @@ def spec_map(source: bytes, smooth: float, red: 'int | None' = None, channel: in
     """deferred() FO4 specular map of `source`'s `channel` (_spec_dds)."""
     inputs = (source, smooth, red, channel)[:3 if channel == 3 else 4]
     return deferred('spec_map', inputs, functools.partial(_spec_dds, *inputs))
+
+
+def _spec_height_dds(source: bytes, heights: bytes, *how) -> bytes:
+    """_spec_dds(source, *how) as BC7, `heights` in its alpha and blue 0."""
+    shine = np.array(Image.open(io.BytesIO(_spec_dds(source, *how))).convert('RGB'))
+    shine[:, :, 2] = 0
+    return bc7_dds(np.dstack([shine, height.pixels(heights, shine.shape[1::-1])]))
+
+
+def spec_height_map(source: bytes, heights: bytes, smooth: float, red: 'int | None' = None, channel: int = 3) -> tuple:
+    """deferred() specular map with a height map in its alpha (_spec_height_dds)."""
+    inputs = (source, heights, smooth, red, channel)
+    return deferred('spec_height_map', inputs, functools.partial(_spec_height_dds, *inputs))
+
+
+def _height_dds(heights: bytes) -> bytes:
+    """`heights` in the alpha of an even shine map, 255, 255, 0 (BC3 keeps it so).
+    See: docs/fork/fo4_shader_mods.md#height
+    """
+    alpha = height.pixels(heights)
+    return dds_encode.encode(np.dstack([np.full_like(alpha, v) for v in (255, 255, 0)] + [alpha]), dds_encode.BC3)
+
+
+def height_map(heights: bytes) -> tuple:
+    """deferred() map of a surface without shine, only heights (_height_dds)."""
+    return deferred('height_map', (heights,), functools.partial(_height_dds, heights))
 
 
 def _glow_dds(diffuse: bytes, glow: bytes, cut: 'int | None') -> bytes:

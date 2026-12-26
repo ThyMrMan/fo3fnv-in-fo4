@@ -26,11 +26,12 @@ from fo4_import.base.writer import FO4PluginWriter
 from fo4_import.nif import bgsm, elric, ground_model
 from fo4_import.nif import file as nif_file
 from asset_convert.texture import spec_mask
-from fo4_import.nif.convert_static import (PREFIX, fo4_texture, no_specular, retextured, smoothness, spec_channel,
-                                           spec_glossiness, spec_map_path, texture_source)
+from asset_convert.texture.landscape_normals import SPECULAR_ALPHA
+from fo4_import.nif.convert_static import (PREFIX, fo4_texture, height_file, height_only, no_specular, retextured,
+                                           smoothness, spec_channel, spec_glossiness, spec_map_path, texture_source)
 from fo4_import.pipeline.elric_cache import finish, write_mesh, write_new
 from fo4_import.pipeline.mesh_cache import MeshFiles, cached_convert, cached_files, files_of, mesh_files, written
-from fo4_import.pipeline.work_cache import glow_map, spec_map, standing
+from fo4_import.pipeline.work_cache import glow_map, height_map, spec_height_map, spec_map, standing
 from fo4_import.nif.terminal import placed_bounds, with_screen
 from fo4_import.nif.tree import tree_mesh
 from fo4_import.spike import records as R
@@ -136,7 +137,7 @@ def stage_files(export_dir: Path, files, data_dir: Path) -> None:
             copy_texture(export_dir, data_dir, source)
     for spec_path, (fnv_texture, _) in files.spec_maps.items():
         if not staged(data_dir, spec_path):
-            stage_spec(data_dir, spec_path, _source(export_dir, fnv_texture))
+            stage_spec(export_dir, data_dir, spec_path, fnv_texture)
     for glow_path, (*sources, cut) in files.glow_maps.items():
         paths = None if staged(data_dir, glow_path) else tuple(_source(export_dir, t) for t in sources)
         if paths is not None and all(p.exists() for p in paths):
@@ -153,10 +154,25 @@ def stage_derived(data_dir: Path, rel: str, work, sources: tuple, *args) -> bool
     return stage_texture(data_dir, rel, functools.partial(_derived_plan, work, sources, args))
 
 
-def stage_spec(data_dir: Path, spec_path: str, source: Path) -> bool:
-    """Stage specular map `spec_path` made from FNV texture `source`."""
-    return stage_derived(data_dir, spec_path, spec_map, (source,), smoothness(spec_glossiness(spec_path)), None,
-                         spec_channel(spec_path))
+def stage_spec(export_dir: Path, data_dir: Path, spec_path: str, fnv_texture: str, red: 'int | None' = None) -> bool:
+    """Stage specular map `spec_path` made from FNV texture `fnv_texture` (a normal map or mask), its red all `red`
+    when given; a normal map's height map goes in its alpha.
+    See: docs/fork/fo4_shader_mods.md#height
+    """
+    source, channel = _source(export_dir, fnv_texture), spec_channel(spec_path)
+    heights = height_file(export_dir, fnv_texture) if channel == 3 else None
+    if height_only(spec_path):
+        return bool(heights) and stage_derived(data_dir, spec_path, height_map, (heights,))
+    how = smoothness(spec_glossiness(spec_path)), red, channel
+    if heights:
+        return stage_derived(data_dir, spec_path, spec_height_map, (source, heights), *how)
+    return stage_derived(data_dir, spec_path, spec_map, (source,), *how)
+
+
+def ground_red(normal: Path) -> 'int | None':
+    """The dim shine of ground whose normal map file is DXT1 (no mask), else None."""
+    with open(normal, 'rb') as f:
+        return SPECULAR_ALPHA if f.read(88)[84:88] == b'DXT1' else None
 
 
 def _derived_plan(work, sources: tuple, args: tuple) -> tuple:
@@ -231,7 +247,7 @@ def _swapped_spec(export_dir: Path, data_dir: Path, mat: dict, normal: str) -> N
         return
     glossiness = spec_glossiness(mat['textures']['smooth_spec'])
     path = spec_map_path(normal, glossiness)
-    stage_spec(data_dir, path, source)
+    stage_spec(export_dir, data_dir, path, normal)
     mat['textures']['smooth_spec'] = path.replace('\\', '/')
 
 

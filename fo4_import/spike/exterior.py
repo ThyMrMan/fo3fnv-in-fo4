@@ -21,7 +21,6 @@ from pathlib import Path
 
 import numpy as np
 
-from asset_convert.texture.landscape_normals import SPECULAR_ALPHA
 from fo4_import.base.writer import pack_fo4_record
 from fo4_import.spike.grass import Grasses
 from fo4_import.spike.land_layers import land_textures
@@ -32,11 +31,11 @@ from fo4_import.spike.glow_cards import glow_cards
 from fo4_import.spike.regions import imposters, regions_of
 from fo4_import.spike.weather_imagespace import world_imagespace
 from fo4_import.spike.weathers import climate
-from fo4_import.nif.convert_static import fo4_texture, smoothness, spec_map_path, texture_source
+from fo4_import.nif.convert_static import fo4_texture, spec_map_path, texture_source
 from fo4_import.pipeline.export_index import RecordFinder, export_file, export_records
 from fo4_import.pipeline.stage_timer import counted
-from fo4_import.pipeline.work_cache import reframed_map, spec_map
-from fo4_import.spike.statics import copy_texture, stage_derived
+from fo4_import.pipeline.work_cache import reframed_map
+from fo4_import.spike.statics import copy_texture, ground_red, stage_derived, stage_spec
 from record_convert.base.plugin_reader import subrecords, walk
 from record_convert.base.writer import pack_group, pack_subrecord
 from record_convert.navmesh.world import decode_vhgt
@@ -422,9 +421,8 @@ def ltex_normal_rel(export_dir: Path, diffuse_rel: str) -> 'str | None':
 def landscape_textures(export_dir: Path, rec: dict, data_dir: Path) -> tuple:
     """(diffuse, normal, specular) texture paths of an FNV LTEX under FO4's Textures; '' where FNV has none.
 
-    A DXT1 normal map has no specular alpha (all FNV ground's): the dim mask Skyrim's conversion gives it. The
-    specular map is named for the LTEX's glossiness (spec_map_path); every texture goes through statics.copy_texture
-    and stage_derived (once per run, not while the staged copy is current).
+    The specular map is named for the LTEX's glossiness (spec_map_path), its red ground_red(); every texture goes
+    through statics.copy_texture and stage_spec (once per run, not while the staged copy is current).
     """
     rel = ltex_diffuse_rel(export_dir, rec['ICON'])
     if rel is None:
@@ -434,11 +432,9 @@ def landscape_textures(export_dir: Path, rec: dict, data_dir: Path) -> tuple:
     if normal_rel is None:
         return fo4_texture(rel), '', ''
     copy_texture(export_dir, data_dir, normal_rel)
-    glossiness, normal = float(rec.get('SNAM.Specular', 30)), export_file(export_dir, normal_rel.replace('\\', '/'))
-    with open(normal, 'rb') as f:
-        dxt1 = f.read(88)[84:88] == b'DXT1'
-    specular = spec_map_path(normal_rel, glossiness)
-    stage_derived(data_dir, specular, spec_map, (normal,), smoothness(glossiness), SPECULAR_ALPHA if dxt1 else None)
+    specular = spec_map_path(normal_rel, float(rec.get('SNAM.Specular', 30)))
+    normal = export_file(export_dir, normal_rel.replace('\\', '/'))
+    stage_spec(export_dir, data_dir, specular, normal_rel, ground_red(normal))
     return fo4_texture(rel), fo4_texture(normal_rel), specular
 
 

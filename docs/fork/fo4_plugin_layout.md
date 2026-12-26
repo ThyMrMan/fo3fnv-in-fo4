@@ -988,6 +988,10 @@ it is the [Texture packs screen](fo4_gui.md#texture-packs), one folder per game
   meshes shipped under their plain or load-door name converted with their
   materials and collision. Meshes shipped only as another variant (a posed
   weapon, a prop, a terminal, a creature part) stay as built.
+- A pack's height map (`x_p.dds`) goes into the shine map of the texture beside
+  it, or a new one its material then names. `--height-maps` does that with the
+  game's own height maps, with or without a pack
+  ([height maps](fo4_shader_mods.md#height)).
 - The folder gets an empty ESL with the built plugins as masters, so it
   loads after them, and its own Textures and Main archives.
 - A mesh's bounds (OBND) stay the base record's.
