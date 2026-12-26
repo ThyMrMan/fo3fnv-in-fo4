@@ -90,7 +90,7 @@ Numbers don't see a likeness: look at the pictures too.
 
 ## <a id="results"></a>First results (2026-12-25)
 
-30 people, 18 from New Vegas and its mods, 6 from Fallout 3 and 6 from Dead
+30 people, 17 from New Vegas and its mods, 6 from Fallout 3 and 7 from Dead
 Money's and Honest Hearts' exports:
 
 | | Today | Reshaped |
