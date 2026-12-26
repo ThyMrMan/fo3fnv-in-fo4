@@ -312,6 +312,31 @@ def test_a_sex_without_a_worn_model_wears_the_others(own, tmp_path, monkeypatch)
     assert meshes.outfit({'BMDT.BipedFlags': '4'}) is None
 
 
+@pytest.mark.parametrize('own, sig', [('male', b'MODS'), ('female', b'MO3S')])
+def test_a_borrowed_model_brings_its_alternate_textures(own, sig, tmp_path, monkeypatch):
+    """Both sexes and the ground model of a piece with one sex's model take that sex's swap, one record written.
+    See: docs/fork/fo4_replacements.md#one-sex-armor
+    """
+    written, model = [], tmp_path / 'x.nif'
+    write_new(model, b'nif')
+    monkeypatch.setattr(E, 'cached', lambda *a: {0: 'materials\\plain.bgsm'})
+    monkeypatch.setattr(E, 'swapped_material', lambda *a: f'materials\\{a[3]}.bgsm')
+    eq = E.Equipment.__new__(E.Equipment)
+    eq.swaps, eq.fnv = set(), {1: {'alternates': {sig: [(0, 'outcast')]}}}
+    eq.meshes, eq._static = SimpleNamespace(path=lambda m: model), lambda m: (m, b'static')
+    eq.builder = SimpleNamespace(
+        export_dir=tmp_path, data_dir=tmp_path, counts=collections.Counter(), ground_mesh=lambda m: ('g.nif', None),
+        writer=SimpleNamespace(derive_formid=lambda site, key: {'00000001 ' + sig.decode(): 0x0300F00D}[key],
+                               add_record=lambda *a: written.append(a)))
+    write_new(tmp_path / 'Meshes' / 'g.nif', b'ground')
+    rec = {'EditorID': 'Helm', f'{own.title()}.BipedModel.MODL': 'x.nif'}
+    assert eq._worn_swaps(1, rec, dict.fromkeys(SEXES, 'x.nif')) == [0x0300F00D] * 2
+    assert eq._world_model(1, rec)[b'MO2S'] == struct.pack('<I', 0x0300F00D) and len(written) == 1
+    both = {f'{sex.title()}.BipedModel.MODL': 'x.nif' for sex in SEXES}
+    assert eq._worn_swaps(1, both, dict.fromkeys(SEXES, 'x.nif')) == [
+        0x0300F00D if sex == own else None for sex in SEXES]
+
+
 def test_a_full_helmet_hides_the_face_and_a_slave_collar_goes_on_the_body():
     """FNV's Head is FO4's 30, 31, 32; headgear over the neck takes both slots, on the body.
     See: docs/fork/fo4_replacements.md#full-helmets

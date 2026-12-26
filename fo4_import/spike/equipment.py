@@ -48,7 +48,7 @@ from fo4_import.pipeline.work_cache import cached
 from fo4_import.pipeline import player_body
 from fo4_import.pipeline.work_pool import fill
 from fo4_import.spike.item_meshes import (ARMOR, FIST, SEXES, UPPER_BODY, WEAPON, ItemMeshes, accessory_slots,
-                                          biped_flags, runner, worn_models)
+                                          biped_flags, model_sexes, runner, worn_models)
 from fo4_import.spike.gun_choice import (DNAM_FLAGS, FO4_AUTOMATIC, FO4_NOT_PLAYABLE, NON_PLAYABLE_RECORD, fnv_wants,
                                          paced)
 from fo4_import.spike.weapon_checks import WeaponChecks
@@ -118,7 +118,7 @@ HANDS = 0x8 | 0x10
 #: FO4 armor addon model subrecords: third person male, female; first person male, female.
 THIRD_PERSON, FIRST_PERSON = (b'MOD2', b'MOD3'), (b'MOD4', b'MOD5')
 #: FNV ARMO alternate textures: male worn, male world, female worn model.
-FNV_MALE_SWAP, FNV_WORLD_SWAP, FNV_FEMALE_SWAP = b'MODS', b'MO2S', b'MO3S'
+FNV_WORLD_SWAP, FNV_WORN_SWAP = b'MO2S', dict(zip(SEXES, (b'MODS', b'MO3S')))
 #: FO4 model subrecord -> the material swap subrecord after it.
 SWAP_OF = {b'MOD2': b'MO2S', b'MOD3': b'MO3S', b'MOD4': b'MO4S', b'MOD5': b'MO5S'}
 #: Localized subrecords: Fallout4.esm stores a string ID, a copy the text.
@@ -217,7 +217,7 @@ def _fnv_fields() -> dict:
                                 'health': health, 'resist': dr, 'ench': struct.unpack('<I', eitm)[0] if eitm else 0,
                                 **record_flags(rec),
                                 'alternates': {sig: _alternates(first_sub(rec.body, sig), sets)
-                                               for sig in (FNV_MALE_SWAP, FNV_WORLD_SWAP, FNV_FEMALE_SWAP)
+                                               for sig in (FNV_WORLD_SWAP, *FNV_WORN_SWAP.values())
                                                if first_sub(rec.body, sig)}}
     return out
 
@@ -289,7 +289,7 @@ class Equipment:
         self.fists = Fists(builder.export_dir, builder.data_dir, lambda *made: self.meshes.worn_body(*made, SEXES[0], False))
         self.weapon_mods = WeaponMods(builder, self.guns.mods)
         self.by_anim = {kind: set() for kind in WEAPON_ANIM_LISTS}
-        self.weapon_ammo, self.creature_guns, self.fired = {}, {}, {}
+        self.weapon_ammo, self.creature_guns, self.fired, self.swaps = {}, {}, {}, set()
         rules = self.table.rules
         wanted = {r.edid for r in [*self.table.values(), *(e for _, e in rules.armor), *rules.weapon.values()]
                   if r.base and r.mode != 'item'}
@@ -726,9 +726,9 @@ class Equipment:
         return {b'BOD2': _bod2(slots), **self._world(fnv, rec, addon)}
 
     def _worn_swaps(self, fnv: int, rec: dict, models: dict) -> list:
-        """Per sex, _swap() of `rec`'s worn alternates on `models` {sex: FNV model}."""
-        return [self._swap(fnv, rec, sig, self._static(models[sex])[1], models[sex])
-                for sex, sig in zip(SEXES, (FNV_MALE_SWAP, FNV_FEMALE_SWAP))]
+        """Per sex, _swap() of the alternates of `rec` on its model in `models`."""
+        return [self._swap(fnv, rec, FNV_WORN_SWAP[whose], self._static(models[sex])[1], models[sex])
+                for sex, whose in model_sexes(rec).items()]
 
     def _world(self, fnv: int, rec: dict, addon: int) -> dict:
         """Addon `addon` and _world_model() (none: the template's stays, counted)."""
@@ -746,7 +746,7 @@ class Equipment:
         path, bounds = self.builder.mesh(world) if world else ('', None)
         worn = worn_models(rec)[SEXES[0]]
         if not world and worn:
-            world, sig = worn, FNV_MALE_SWAP
+            world, sig = worn, FNV_WORN_SWAP[model_sexes(rec)[SEXES[0]]]
             path, bounds = self.builder.ground_mesh(worn)
             self.builder.counts["ARMO on a ground model from FNV's worn mesh"] += bool(path)
         if not path:
@@ -805,7 +805,7 @@ class Equipment:
         return {b'BOD2': bod2, **world} if neck else world
 
     def _swap(self, fnv: int, rec: dict, sig: bytes, static: bytes, model: str) -> 'int | None':
-        """The MSWP (made once) putting FNV ARMO `rec`'s alternate textures `sig` on converted `model` (its
+        """The MSWP (written once) putting FNV ARMO `rec`'s alternate textures `sig` on converted `model` (its
         static NIF `static`): each listed shape's material to a copy with the texture set's maps; None without."""
         alternates = self.fnv.get(fnv, {}).get('alternates', {}).get(sig)
         fnv_path = self.meshes.path(model)
@@ -817,8 +817,10 @@ class Equipment:
         if not pairs:
             return None
         fid = self.builder.writer.derive_formid(SITES['MSWP'], f'{fnv:08X} {sig.decode()}')
-        self.builder.writer.add_record('MSWP', R.pack_mswp(fid, f'FNV_MS_{rec["EditorID"]}_{sig.decode()}', pairs))
-        self.builder.counts['MSWP'] += 1
+        if fid not in self.swaps:
+            self.swaps.add(fid)
+            self.builder.writer.add_record('MSWP', R.pack_mswp(fid, f'FNV_MS_{rec["EditorID"]}_{sig.decode()}', pairs))
+            self.builder.counts['MSWP'] += 1
         return fid
 
     def _body_worn(self, model: str, sex: str) -> tuple:
