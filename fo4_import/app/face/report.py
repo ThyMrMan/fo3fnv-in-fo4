@@ -21,8 +21,8 @@ VIEWS = ((90, 0, True, True), (50, 0, True, True), (90, 55, False, False), (50, 
 CELL, WORDS = 380, 22
 #: The looks measured, and what their columns are called.
 COLUMNS = (('Today', 'today'), ('Reshaped', 'reshaped'))
-HEADER = ('npc', 'name', 'sex', 'own skin', 'fit miss', *(f'{name} {what}' for _, name in COLUMNS for what in (
-    'held', 'off', 'light median', 'light p90')))
+HEADER = ('npc', 'name', 'sex', 'own skin', 'fit miss',
+          *(f'{name} {what}' for _, name in COLUMNS for what in ('held', 'off')))
 
 
 # ---------------------------------------------------------------------------
@@ -39,7 +39,7 @@ def row(session: Session) -> tuple:
     trial, cells = session.trial, []
     for look, _ in COLUMNS:
         m = measured(session, look)
-        cells += [round(m.held, 3), round(m.off, 3), round(m.light[0], 1), round(m.light[1], 1)]
+        cells += [round(m.held, 3), round(m.off, 3)]
     return trial.edid, trial.name, 'F' if trial.female else 'M', 'yes' if trial.own else '', trial.miss, *cells
 
 

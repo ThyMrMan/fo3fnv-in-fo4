@@ -5,8 +5,8 @@ FNV's own, `session.py` what is drawn, `measure.py` the numbers, `window.py`
 the viewer, `report.py` the list and pictures), drawn by
 `fo4_import/app/preview/`.
 
-Shows any converted person's face beside FNV's own, and beside other shapes
-the same head could take, without a build or the game (#113).
+Shows any converted person's face beside FNV's own, and beside the same head
+in FNV's shape, without a build or the game (#113).
 
 ## Contents
 
@@ -57,8 +57,9 @@ other viewers.
 `trial.py` calls the build's own code, so a face here is the one a build
 makes: `Npcs` picks the head parts, colors and sliders onto a plugin of one
 person, and the faces stage (`facegeom`, `facegen_skin`, `facegen_own`)
-writes the head and its textures. The same person is written once more with no
-sliders: the *unshaped* head, which the other shapes start from.
+writes the head and its textures. The skin step then runs once per look,
+each into a folder of its own (`reshaped/` for Reshaped). The head is built
+once more with no sliders: the *unshaped* head, which the measures start from.
 
 ## <a id="sides"></a>The faces shown
 
@@ -66,12 +67,9 @@ sliders: the *unshaped* head, which the other shapes start from.
 |---|---|
 | FNV's | FNV's race head with the person's own FaceGen shape and color, its eyes, mouth, hair, brows and beard, placed on Fallout 4's head by the alignment the fit uses |
 | Today | What a build ships |
-| Today, relit | The same with its stored normals [following the shape](fo4_facegen_plan.md#stored-normals) |
-| Reshaped | The unshaped head with FNV's shape baked into its vertices (`face/bake.py`), which no slider limits |
-| Reshaped, relit | That with its normals following the shape |
+| Reshaped | What the faces stage writes for a person named by `--reshape`: Fallout 4's mesh [wrapped onto FNV's head](fo4_facegen_plan.md#wrapped-heads), its light following the shape |
 
-Reshaped is not FNV's face exactly: the bake moves Fallout 4's own mesh, and
-smooths the moves.
+Hair, beards and brows are the same Fallout 4 parts in both.
 
 ## <a id="measures"></a>What it measures
 
@@ -81,8 +79,6 @@ All over the front half of the face (`measure.py`):
   look has. 100% is all of it, 0% is no nearer than the unshaped head, and
   below 0% is farther from it.
 - **Off:** the mean distance, in head units, from FNV's surface.
-- **Light:** the angle between the stored normals and where they would be had
-  they followed the shape: the median, and the 90th percentile.
 
 Held counts every vertex, so it is a harsher number than the fit's own, which
 compares proportions ([how faces work today](fo4_facegen_plan.md#today)).
@@ -90,6 +86,9 @@ Numbers don't see a likeness: look at the pictures too.
 
 ## <a id="results"></a>First results (2026-12-25)
 
+Reshaped here is the older bake (`face/bake.py`), shown before the
+[wrapped heads](fo4_facegen_plan.md#wrapped-heads) replaced it; those are 0.063
+to 0.084 off. Relit was the same head with its normals following the shape.
 30 people, 17 from New Vegas and its mods, 6 from Fallout 3 and 7 from Dead
 Money's and Honest Hearts' exports:
 
@@ -104,8 +103,7 @@ Money's and Honest Hearts' exports:
   and the same woman; 10 of the 30 are farther from the reshaped face than
   the unshaped head is. What tells people apart now is skin, hair and brows.
 - **Reshaped is nearer** in jaw, nose, mouth and cheeks, in every one of the
-  30. It still loses FNV's brow ridge and scowl: Fallout 4's forehead has few
-  vertices there and the moves are smoothed.
+  30. It still lost FNV's brow ridge and scowl, which the wrapped heads keep.
 - **Relighting matters only with the reshaped face.** On today's it can hardly
   be seen. On the reshaped one it brings out FNV's folds, with small blotches
   by the nostrils and mouth corners on some.

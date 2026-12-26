@@ -1,9 +1,9 @@
 """A FaceGen head taking another shape, and its stored normals following the shape.
 
-`moved` puts every part of one FaceGeom NIF where another's stands (the same
-NPC's head built twice: the same parts, in order). `relit` turns each stored
-normal, tangent and bitangent as the surface under it turned between the
-unshaped head and this one; facegeom.build and bake move positions only, so
+`moved` puts every part of one FaceGeom NIF where another's stands, lit the
+same (the same NPC's head built twice: the same parts, in order). `relit`
+turns each stored normal, tangent and bitangent as the surface under it turned
+between the unshaped head and this one; facegeom.build and bake move positions only, so
 theirs still light the unshaped head.
 
 See: docs/fork/fo4_facegen_plan.md#stored-normals
@@ -125,10 +125,13 @@ def _pair(nif_bytes: bytes, other: bytes) -> tuple:
 
 
 def moved(nif_bytes: bytes, shape: bytes) -> bytes:
-    """FaceGeom NIF `nif_bytes` with every part where FaceGeom NIF `shape` (the same parts) has it."""
+    """FaceGeom NIF `nif_bytes` with every part where FaceGeom NIF `shape` (the same parts) has it, lit the same."""
     nif, twin, parts = _pair(nif_bytes, shape)
     for i in parts:
-        nif.blocks[i] = (nif.blocks[i][0], with_positions(nif.blocks[i][1], positions(twin.blocks[i][1])))
+        (kind, raw), (_, other) = nif.blocks[i], twin.blocks[i]
+        stored = vectors(other)
+        raw = with_positions(raw, positions(other))
+        nif.blocks[i] = (kind, raw if stored is None else with_vectors(raw, stored))
     return nif_file.write(nif)
 
 

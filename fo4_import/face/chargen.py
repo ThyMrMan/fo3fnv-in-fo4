@@ -14,8 +14,8 @@ import numpy as np
 
 from fo4_import.face import presets
 
-#: HDPT NAM0: the .tri after it (NAM1) holds the part's chargen morphs.
-CHARGEN = 2
+#: HDPT NAM0: the .tri after it (NAM1) holds the part's expressions, or its chargen morphs.
+EXPRESSIONS, CHARGEN = 1, 2
 
 
 def npc_weights(npc, race, female: bool) -> dict:
@@ -29,19 +29,19 @@ def npc_weights(npc, race, female: bool) -> dict:
     return out
 
 
-def chargen_tri(part) -> str:
-    """The HDPT record's chargen .tri path under Meshes, '' if it lists none."""
+def part_tri(part, wanted: int = CHARGEN) -> str:
+    """The HDPT record's .tri path under Meshes of kind `wanted` (NAM0), '' if it lists none."""
     kind = None
     for tag, data in part.subs:
         kind = struct.unpack('<I', data)[0] if tag == b'NAM0' else kind
-        if tag == b'NAM1' and kind == CHARGEN:
+        if tag == b'NAM1' and kind == wanted:
             return data.rstrip(b'\0').decode('cp1252')
     return ''
 
 
 def offsets(src, part, weights: dict, count: int) -> 'np.ndarray | None':
     """[count, 3] moves `weights` (npc_weights) make on a part of `count` vertices; None when nothing moves."""
-    path = chargen_tri(part) if weights else ''
+    path = part_tri(part) if weights else ''
     if not path:
         return None
     morphs = src.tri_morphs(path)
