@@ -48,7 +48,7 @@ from fo4_import.pipeline.work_cache import cached
 from fo4_import.pipeline import player_body
 from fo4_import.pipeline.work_pool import fill
 from fo4_import.spike.item_meshes import (ARMOR, FIST, SEXES, UPPER_BODY, WEAPON, ItemMeshes, accessory_slots,
-                                          biped_flags, runner)
+                                          biped_flags, runner, worn_models)
 from fo4_import.spike.gun_choice import (DNAM_FLAGS, FO4_AUTOMATIC, FO4_NOT_PLAYABLE, NON_PLAYABLE_RECORD, fnv_wants,
                                          paced)
 from fo4_import.spike.weapon_checks import WeaponChecks
@@ -151,7 +151,7 @@ def _on_template(rec: dict) -> str:
     """Why no FNV-mesh path takes FNV armor `rec`: no worn model, headgear not drawn on the head, a rigid upper
     body, or slots neither headgear nor upper body."""
     flags = int(rec.get('BMDT.BipedFlags', 0))
-    if not rec.get('Male.BipedModel.MODL'):
+    if not worn_models(rec)[SEXES[0]]:
         return 'no FNV worn model'
     if headgear.slots(flags):
         return 'headgear not on the head'
@@ -727,7 +727,7 @@ class Equipment:
         """
         world, sig, out = rec.get('Male.WorldModel.MODL'), FNV_WORLD_SWAP, {}
         path, bounds = self.builder.mesh(world) if world else ('', None)
-        worn = rec.get('Male.BipedModel.MODL')
+        worn = worn_models(rec)[SEXES[0]]
         if not world and worn:
             world, sig = worn, FNV_MALE_SWAP
             path, bounds = self.builder.ground_mesh(worn)

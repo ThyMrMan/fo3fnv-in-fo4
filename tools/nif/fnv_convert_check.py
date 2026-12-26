@@ -36,12 +36,12 @@ from fo4_import.nif import clip_shaders, convert_static, creature, file as fo4_f
 from fo4_import.nif import tree, weapon
 from fo4_import.nif.fnv_schema import Struct
 from fo4_import.pipeline.export_index import asset_root, export_file, export_records
+from fo4_import.spike.item_meshes import SEXES, worn_models
 from pyffi.object_models.xml.struct_ import StructBase
 from tools.nif.fnv_reader_check import emit, meshes, varied
 
 #: FNV biped flag of an upper-body outfit (as fo4_import.spike.equipment).
 UPPER_BODY = 0x4
-SEXES = ('male', 'female')
 #: The FO4 receiver every gun is placed on.
 RECEIVER = 'meshes\\weapons\\huntingrifle\\huntingriflereceiver.nif'
 #: FNV's gun folders under meshes (guns.py's guns; melee and thrown weapons are dressed elsewhere).
@@ -221,8 +221,8 @@ def _armor(export_dir: str, test) -> list:
     out = []
     for rec in export_records(export_dir, 'ARMO'):
         flags = int(rec.get('BMDT.BipedFlags', 0))
-        for sex in SEXES:
-            model = _model(rec, f'{sex.title()}.BipedModel.MODL') or _model(rec, 'Male.BipedModel.MODL')
+        for sex, model in worn_models(rec).items():
+            model = (model or '').replace('\\', '/').lower()
             if model and test(flags) and export_file(export_dir, 'meshes', model).is_file():
                 out.append((model, sex, flags))
     return out

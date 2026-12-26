@@ -15,13 +15,13 @@ from fo4_import.pipeline import work_cache as WC
 from fo4_import.pipeline.code_tag import ROOT
 from fo4_import.pipeline.elric_cache import mesh_bytes
 from fo4_import.pipeline.export_index import export_file, export_records
+from fo4_import.spike.item_meshes import SEXES, worn_models
 from fo4_import.spike.statics import write_assets
 from tests.fo4_versions import check
 
 #: The FNV export the reference outfits come from, and those outfits (leather armor; a vault jumpsuit).
 EXPORT = ROOT / 'export' / 'FalloutNV.esm'
 REFERENCE_OUTFITS = ('ArmorLeatherReinforced', 'VaultSuit21')
-SEXES = ('male', 'female')
 
 
 def test_body_reads_follow_the_files_body_fit_reads(tmp_path, monkeypatch):
@@ -57,7 +57,7 @@ def _references(rec: dict, data_dir) -> dict:
     """{name: (WORN_SITE key, maker)} of FNV outfit `rec`'s four worn meshes (each sex, each view)."""
     out = {}
     for sex in SEXES:
-        model = rec.get(f'{sex.title()}.BipedModel.MODL') or rec['Male.BipedModel.MODL']
+        model = worn_models(rec)[sex]
         path, _ = write_assets(EXPORT, model, data_dir, animated=False)
         static = mesh_bytes(data_dir / 'Meshes' / path)
         fnv_path = export_file(EXPORT, 'meshes', model.replace('\\', '/').lower())

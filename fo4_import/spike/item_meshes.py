@@ -49,8 +49,11 @@ def biped_flags(rec: dict) -> int:
 
 
 def worn_models(rec: dict) -> dict:
-    """{sex: the FNV model armor `rec` wears}, the male one for a sex without its own."""
-    return {sex: rec.get(f'{sex.title()}.BipedModel.MODL') or rec.get('Male.BipedModel.MODL') for sex in SEXES}
+    """{sex: the FNV model armor `rec` wears, else the other sex's, else None}.
+    See: docs/fork/fo4_replacements.md#one-sex-armor
+    """
+    own = {sex: rec.get(f'{sex.title()}.BipedModel.MODL') for sex in SEXES}
+    return {sex: own[sex] or own[SEXES[0]] or own[SEXES[1]] for sex in SEXES}
 
 
 def runner(export_dir, files: 'BodyFiles | None' = None) -> 'callable':
@@ -216,7 +219,7 @@ class ItemMeshes:
 
     def _lying(self, rec: dict) -> None:
         """Armor `rec`'s world model, else the ground model of its worn mesh."""
-        world, worn = rec.get('Male.WorldModel.MODL'), rec.get('Male.BipedModel.MODL')
+        world, worn = rec.get('Male.WorldModel.MODL'), worn_models(rec)[SEXES[0]]
         if world:
             files_of(self.path(world), self.export_dir)
         elif worn:
