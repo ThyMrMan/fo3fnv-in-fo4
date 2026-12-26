@@ -509,6 +509,29 @@ def price(bridge: Bridge, rest: str) -> None:
         raise CaseFailed('%s shows %g for "%s"' % (menu_name, got, words))
 
 
+def offer(bridge: Bridge, rest: str) -> None:
+    """`[seconds] <menu> <item words>`: the player drops, stores or sells one of that item from the open menu
+    (lists.offer). An item not listed within seconds is only said: the counts after it decide.
+    See: docs/fork/fo4_story_tests.md#offer
+    """
+    seconds, text = timed(rest)
+    menu_name, _, words = text.partition(' ')
+    if menu_name not in lists.OFFERS or not words:
+        raise CaseFailed('offer wants `[seconds] <%s> <item words>`, got %r' % ('|'.join(lists.OFFERS), rest))
+    deadline, given, listed = time.time() + seconds, False, None
+    while not given and time.time() <= deadline:
+        try:
+            given, listed = lists.offer(bridge, menu_name, words)
+        except BridgeError as err:
+            if err.code not in lists.NOT_YET:
+                raise CaseFailed(str(err)) from err
+        if not given:
+            time.sleep(0.5)
+    if listed is None:
+        raise CaseFailed('%s never showed its items' % menu_name)
+    print('    %s: "%s" %s' % (menu_name, words, 'given away' if given else 'not listed'), flush=True)
+
+
 def answer(bridge: Bridge, rest: str, front) -> None:
     """Selects button `[seconds] <label>` on the next message box and accepts it as a player does: Enter, then E
     (Fallout 4's other Accept key) if the box is still up. The game is brought to the front first (`front`).
@@ -779,7 +802,7 @@ def run_step(game: Game, verb: str, rest: str) -> None:
              'ready': lambda: ready(bridge, rest),
              'answer': lambda: answer(bridge, rest, front), 'close': lambda: on_menu(bridge, 'close', rest),
              'call': lambda: on_menu(bridge, 'call', rest), 'invoke': lambda: on_menu(bridge, 'invoke', rest),
-             'price': lambda: price(bridge, rest),
+             'price': lambda: price(bridge, rest), 'offer': lambda: offer(bridge, rest),
              'menu': lambda: menu(game, rest), 'closed': lambda: closed(game, rest),
              'choose': lambda: pick_facing(game, rest), 'steer': lambda: steer_facing(game, rest),
              'talk': lambda: talk_to(game, rest),

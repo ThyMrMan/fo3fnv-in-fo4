@@ -1,0 +1,85 @@
+# Issue #316 (docs/fork/fo4_look.md#fixture-lights): zz_look/12 for Fallout 3, with F3NV FO3 - Fixture Lights.
+
+case fixture_lamps_fo3
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run fov 75 75
+run tcl
+run tm
+
+run coc FNV_VaultTecHQ01
+wait 2
+ready 120
+settle 3
+run player.setpos x 2731
+run player.setpos y 466
+run player.setpos z 6918
+run player.setangle x -13
+run player.setangle z 0
+wait 3
+shot fo3_lamp_vaulttec_a
+run player.setpos x 2731
+run player.setpos y 986
+run player.setpos z 6918
+run player.setangle x -13
+run player.setangle z 180
+wait 3
+shot fo3_lamp_vaulttec_b
+
+run coc FNV_SpringvaleSchool02
+wait 2
+ready 120
+settle 3
+run player.setpos x 1626
+run player.setpos y 606
+run player.setpos z 6741
+run player.setangle x -13
+run player.setangle z 0
+wait 3
+shot fo3_lamp_springvale_a
+run player.setpos x 1626
+run player.setpos y 1126
+run player.setpos z 6741
+run player.setangle x -13
+run player.setangle z 180
+wait 3
+shot fo3_lamp_springvale_b
+
+run coc FNV_ChryslusBuilding01
+wait 2
+ready 120
+settle 3
+run player.setpos x 826
+run player.setpos y 2850
+run player.setpos z 6951
+run player.setangle x -13
+run player.setangle z 0
+wait 3
+shot fo3_lamp_chryslus_a
+run player.setpos x 826
+run player.setpos y 3370
+run player.setpos z 6951
+run player.setangle x -13
+run player.setangle z 180
+wait 3
+shot fo3_lamp_chryslus_b
+run tm
+run tcl
+run fov
+run player.setangle x 0
+run tgm
+run set timescale to 30
+report
+end

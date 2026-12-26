@@ -1,0 +1,51 @@
+# Issue #341 (docs/fork/fo4_weapon_routes_plan.md#creature-gear): the follower quest's timer hands the three ED-Es
+# their zap guns. The guns were never built, so ED-E got nothing and the timer raised an error each time.
+# Then ED-E is set on Chet, who is held in place: the pictures should show the beam.
+
+case ede_zap_gun
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+unless GetQuestRunning FNV_VNPCFollowers == 1 | run startquest FNV_VNPCFollowers
+check until 10 GetQuestRunning FNV_VNPCFollowers == 1 | issue 341 control: the follower quest runs
+check until 30 {FalloutNV.esm:1732D1}.GetItemCount {FalloutNV.esm:166B94} >= 1 | issue 341 plain ED-E has the zap gun
+check until 30 {FalloutNV.esm:1732CF}.GetItemCount {FalloutNV.esm:166B94} >= 1 | issue 341 armored ED-E has the zap gun
+check until 30 {FalloutNV.esm:1732D0}.GetItemCount {FalloutNV.esm:1694DF} >= 1 | issue 341 the upgraded ED-E has the upgraded zap gun
+check errors 5 FALLOUTNV_VNPCFollowersQuestSCRIPT | issue 341 the follower quest raises no errors
+run coc QASmoke
+wait 2
+ready 120
+run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C79}.moveto player 200 500 0
+run {FalloutNV.esm:1732D1}.enable
+run {FalloutNV.esm:1732D1}.moveto player -200 300 0
+wait 3
+check until 15 {FalloutNV.esm:1732D1}.GetDisabled == 0 | issue 341 control: ED-E is there
+look {FalloutNV.esm:1732D1}
+shot nv_ede_idle
+run {FalloutNV.esm:104C79}.modav health 5000
+run {FalloutNV.esm:1732D1}.startcombat {FalloutNV.esm:104C79}
+wait 2
+look {FalloutNV.esm:1732D1}
+shot nv_ede_fires_1
+look {FalloutNV.esm:1732D1}
+shot nv_ede_fires_2
+look {FalloutNV.esm:1732D1}
+shot nv_ede_fires_3
+look {FalloutNV.esm:1732D1}
+shot nv_ede_fires_4
+look {FalloutNV.esm:1732D1}
+shot nv_ede_fires_5
+look {FalloutNV.esm:1732D1}
+shot nv_ede_fires_6
+run {FalloutNV.esm:1732D1}.stopcombat
+run tgm
+run set timescale to 30
+report
+end

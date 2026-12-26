@@ -1,0 +1,105 @@
+# Issue #353: Cass wears her own jacket, jeans and hat, not Fallout 4's; first where she stands, then in good light.
+# Issue #357: a woman in men-only armor keeps its special colors: Trudy's Tesla helmet must look like Chet's.
+# Run with --size 1920x1080 and judge by eye.
+
+case clothes_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run player.moveto {FalloutNV.esm:135F19} 0 130 0
+wait 2
+ready 120
+run tm
+check until 15 {FalloutNV.esm:135F19}.GetEquipped {FalloutNV.esm:1350EF} == 1 | issue 353 Cass wears her outfit
+check until 15 {FalloutNV.esm:135F19}.GetEquipped {FalloutNV.esm:15EF8B} == 1 | issue 353 Cass wears her hat
+look {FalloutNV.esm:135F19}
+wait 2
+shot nv_cass_outpost
+run coc QASmoke
+wait 2
+ready 120
+
+# Cass
+run {FalloutNV.esm:135F19}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:135F19}.cf "Actor.SetRestrained" true
+run player.moveto {FalloutNV.esm:135F19} 0 140 0
+wait 1
+turn {FalloutNV.esm:135F19} player
+look {FalloutNV.esm:135F19}
+wait 2
+shot nv_cass_whole
+run player.moveto {FalloutNV.esm:135F19} 0 60 0
+wait 1
+turn {FalloutNV.esm:135F19} player
+look {FalloutNV.esm:135F19}
+run player.setangle x 0
+wait 2
+shot nv_cass_head
+run {FalloutNV.esm:135F19}.moveto player 0 1500 0
+
+# Trudy
+run {FalloutNV.esm:104C6D}.enable
+run {FalloutNV.esm:104C6D}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:104C6D}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C6D}.unequipall
+run {FalloutNV.esm:104C6D}.additem {FalloutNV.esm:06B465} 1
+run {FalloutNV.esm:104C6D}.equipitem {FalloutNV.esm:06B465}
+check until 15 {FalloutNV.esm:104C6D}.GetEquipped {FalloutNV.esm:06B465} == 1 | issue 357 control: Trudy wears the Tesla helmet
+run player.moveto {FalloutNV.esm:104C6D} 0 140 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+wait 2
+shot nv_woman_tesla_helmet_whole
+run player.moveto {FalloutNV.esm:104C6D} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C6D} player
+look {FalloutNV.esm:104C6D}
+run player.setangle x 0
+wait 2
+shot nv_woman_tesla_helmet_head
+run {FalloutNV.esm:104C6D}.unequipitem {FalloutNV.esm:06B465}
+run {FalloutNV.esm:104C6D}.removeitem {FalloutNV.esm:06B465} 1
+wait 1
+run {FalloutNV.esm:104C6D}.moveto player 0 1500 0
+
+# Chet
+run {FalloutNV.esm:104C79}.enable
+run {FalloutNV.esm:104C79}.moveto player 0 150 0
+wait 3
+run {FalloutNV.esm:104C79}.cf "Actor.SetRestrained" true
+run {FalloutNV.esm:104C79}.unequipall
+run {FalloutNV.esm:104C79}.additem {FalloutNV.esm:06B465} 1
+run {FalloutNV.esm:104C79}.equipitem {FalloutNV.esm:06B465}
+check until 15 {FalloutNV.esm:104C79}.GetEquipped {FalloutNV.esm:06B465} == 1 | issue 357 control: Chet wears the Tesla helmet
+run player.moveto {FalloutNV.esm:104C79} 0 140 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+wait 2
+shot nv_man_tesla_helmet_whole
+run player.moveto {FalloutNV.esm:104C79} 0 60 0
+wait 1
+turn {FalloutNV.esm:104C79} player
+look {FalloutNV.esm:104C79}
+run player.setangle x 0
+wait 2
+shot nv_man_tesla_helmet_head
+run {FalloutNV.esm:104C79}.unequipitem {FalloutNV.esm:06B465}
+run {FalloutNV.esm:104C79}.removeitem {FalloutNV.esm:06B465} 1
+wait 1
+run {FalloutNV.esm:104C79}.moveto player 0 1500 0
+run tm
+run tgm
+run set timescale to 30
+report
+end

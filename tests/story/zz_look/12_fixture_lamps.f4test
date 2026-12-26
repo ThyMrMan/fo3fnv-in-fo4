@@ -1,0 +1,84 @@
+# Issue #316 (docs/fork/fo4_look.md#fixture-lights): a lit lamp lights the walls round it. The lights are an optional
+# add-on (F3NV FNV or FO3 - Fixture Lights), made from a finished build and made again after each one. So this case
+# is for two runs, without and with it. Each lamp is taken from two sides; one of them may be behind a wall.
+# Run with --size 1920x1080 and judge by eye. A Fallout 3 case and a New Vegas one: run the one of the loaded game.
+
+case fixture_lamps_fnv
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run fov 75 75
+run tcl
+run tm
+
+run coc FNV_ULBath
+wait 2
+ready 120
+settle 3
+run player.setpos x 817
+run player.setpos y 350
+run player.setpos z 1182
+run player.setangle x -13
+run player.setangle z 0
+wait 3
+shot nv_lamp_ultra_luxe_bath_a
+run player.setpos x 817
+run player.setpos y 870
+run player.setpos z 1182
+run player.setangle x -13
+run player.setangle z 180
+wait 3
+shot nv_lamp_ultra_luxe_bath_b
+
+run coc FNV_Vault19a
+wait 2
+ready 120
+settle 3
+run player.setpos x -1094
+run player.setpos y 2240
+run player.setpos z 2213
+run player.setangle x -13
+run player.setangle z 0
+wait 3
+shot nv_lamp_vault19_a
+run player.setpos x -1094
+run player.setpos y 2760
+run player.setpos z 2213
+run player.setangle x -13
+run player.setangle z 180
+wait 3
+shot nv_lamp_vault19_b
+
+run coc FNV_HooverDamIntPowerPlant01
+wait 2
+ready 120
+settle 3
+run player.setpos x 6353
+run player.setpos y 3137
+run player.setpos z 12095
+run player.setangle x -13
+run player.setangle z 0
+wait 3
+shot nv_lamp_hoover_dam_a
+run player.setpos x 6353
+run player.setpos y 3657
+run player.setpos z 12095
+run player.setangle x -13
+run player.setangle z 180
+wait 3
+shot nv_lamp_hoover_dam_b
+run tm
+run tcl
+run fov
+run player.setangle x 0
+run tgm
+run set timescale to 30
+report
+end
