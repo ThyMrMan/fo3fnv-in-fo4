@@ -20,6 +20,7 @@ from fo4_import.nif import file as F
 from fo4_import.nif import hair_mesh as HM
 from fo4_import.nif import headgear as H
 from fo4_import.nif import skin_tight as ST
+from fo4_import.pipeline import work_cache
 from fo4_import.spike import own_hair as OW
 
 #: A quad and its lower half's own triangle: positions, two triangles.
@@ -65,33 +66,55 @@ def test_a_hair_without_the_pair_is_its_shape_and_has_no_split_of_its_own():
     assert HM.one_shape({'beard': only}) == (only, None) and HM.one_shape({'hat': only}) == (only, None)
 
 
+def _hair_file(monkeypatch, tmp_path):
+    """A hair mesh's file, with the work cache beside it."""
+    monkeypatch.setattr(work_cache, 'CACHE', tmp_path / 'work')
+    path = tmp_path / 'hair.nif'
+    path.write_bytes(b'hair')
+    return path
+
+
 @pytest.mark.parametrize('shapes, slot, want', [
     ({'nohat': _shape(TRIS), 'hat': _shape(TRIS[1:])}, None, [(0, 1, 31), (1, 1, 30)]),
     ({'beard': _shape(TRIS)}, 48, [(0, 2, 48)]),
     ({'hair': _shape(TRIS)}, None, [(0, 1, 31), (1, 1, 30)])])
-def test_a_head_part_hides_under_hats_what_fnv_does(monkeypatch, shapes, slot, want):
+def test_a_head_part_hides_under_hats_what_fnv_does(monkeypatch, tmp_path, shapes, slot, want):
     """A pair by its shapes, a beard whole in its slot, a hair without the pair by vanilla's vote (its second triangle
     voted up); on the material, and its palette asked of it."""
     centres = np.repeat(QUAD[TRIS].mean(1), HM.FIELD_NEIGHBOURS, 0)
     field = cKDTree(centres), np.repeat([False, True], HM.FIELD_NEIGHBOURS)
     monkeypatch.setattr(HM, 'fallout4_hat_field', lambda: (field, ''))
     monkeypatch.setattr(HM, 'fnv_hair', lambda path: shapes)
-    mat = {'decal': False, 'cast_shadows': True, 'two_sided': False}
-    nif = F.read(HM.head_part('hair.nif', _fit(), ('materials\\hair.bgsm', mat), slot))
+    mat = {'decal': False, 'cast_shadows': True, 'two_sided': False, 'textures': {}}
+    nif = F.read(HM.head_part(_hair_file(monkeypatch, tmp_path), _fit(), ('materials\\hair.bgsm', mat), slot))
     out, subs = HM.sub_segments(next(raw for kind, raw in nif.blocks if kind == 'BSSubIndexTriShape'))
     shader, alpha = nif.blocks[out['shader']][1], nif.blocks[out['alpha_property']][1]
     assert subs == want and nif.strings[shader['name']] == 'materials\\hair.bgsm'
     assert shader['flags1'] & HM.TO_PALETTE and (alpha['alpha_flags'], alpha['threshold']) == HM.HAIR_ALPHA
 
 
-def test_a_head_parts_triangles_go_from_the_skin_outward(monkeypatch):
+def test_a_head_parts_triangles_go_from_the_skin_outward(monkeypatch, tmp_path):
     """Two sheets, the outer listed first: the inner is drawn first, so a blended outer one covers it."""
     points = np.vstack([QUAD + (0, 0, 1), QUAD])
     monkeypatch.setattr(HM, 'fnv_hair', lambda path: {'beard': _shape(np.vstack([TRIS, TRIS + 4]), points)})
-    mat = {'decal': True, 'cast_shadows': True, 'two_sided': False}
-    nif = F.read(HM.head_part('b.nif', _fit(), ('materials/b.bgsm', mat), 48))
+    mat = {'decal': True, 'cast_shadows': True, 'two_sided': False, 'textures': {}}
+    nif = F.read(HM.head_part(_hair_file(monkeypatch, tmp_path), _fit(), ('materials/b.bgsm', mat), 48))
     out, _ = HM.sub_segments(next(raw for kind, raw in nif.blocks if kind == 'BSSubIndexTriShape'))
     assert [min(t) >= 4 for t in out['triangles']] == [True, True, False, False]
+
+
+def test_a_plugins_own_material_reuses_the_hair_its_game_made(monkeypatch, tmp_path):
+    """Two plugins' materials, alike but for their paths: made once, each NIF on its own; a decal is made anew."""
+    monkeypatch.setattr(HM, 'fnv_hair', lambda path: {'beard': _shape(TRIS)})
+    path, made, make = _hair_file(monkeypatch, tmp_path), [], HM._head_part
+    monkeypatch.setattr(HM, '_head_part', lambda *a: made.append(a) or make(*a))
+
+    def worn(plugin: str, decal: bool) -> list:
+        """The strings of `plugin`'s NIF."""
+        mat = {'decal': decal, 'cast_shadows': True, 'two_sided': False, 'textures': {'diffuse': f'{plugin}_d.dds'}}
+        return F.read(HM.head_part(path, _fit(), (f'{plugin}.bgsm', mat), 48)).strings
+    assert 'game.bgsm' in worn('game', False) and 'mod.bgsm' in worn('mod', False) and len(made) == 1
+    assert 'mod.bgsm' in worn('mod', True) and len(made) == 2
 
 
 def test_hair_over_fnvs_skin_is_lifted_over_a_skin_that_bulges_and_no_farther():

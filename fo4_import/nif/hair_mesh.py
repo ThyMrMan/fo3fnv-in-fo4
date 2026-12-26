@@ -18,6 +18,7 @@ See: docs/fork/fo4_facegen_plan.md#own-hair
 import hashlib
 import struct
 from functools import cache
+from pathlib import Path
 
 import numpy as np
 from scipy.spatial import Delaunay, cKDTree
@@ -46,6 +47,8 @@ HAIR_ALPHA, PAINTED_ALPHA = (4844, 90), (4333, 90)
 TO_PALETTE, CAST_SHADOWS, ANISOTROPIC = 0x10, 0x200, 0x200000
 #: FNV hair's shapes drawn bareheaded and under a hat (lowercase); most vertices one shape indexes.
 NO_HAT, HAT, MAX_VERTICES = 'nohat', 'hat', 0xFFFF
+#: What a hair kept between builds calls its material.
+MATERIAL = 'materials\\hair.bgsm'
 #: Decimals of a corner's position by which a triangle of NoHat is one of Hat's.
 SAME_PLACE = 3
 
@@ -170,11 +173,24 @@ def _segmented(shape: dict, top: 'int | None', slot: 'int | None', skin: Skin) -
 
 
 def head_part(path, fit: HeadFit, material: tuple, slot: int = None) -> bytes:
-    """FNV hair or beard mesh `path` as a head part's NIF, placed by `fit`, on `material` (its path, its BGSM dict:
-    painted hair when a decal); a beard's triangles all in `slot`.
-    See: docs/fork/fo4_facegen_plan.md#own-hair
+    """_head_part() on the material at `material`'s path (its path, its BGSM dict), kept between builds without that
+    path or its maps', which name the plugin: a mod wears its game's hair as the game's build made it.
+    See: docs/fork/fo4_facegen_plan.md#hair-over-skin
     """
     name, mat = material
+    mat = {**mat, 'textures': {'envmap': mat['textures'].get('envmap', '')}}
+    votes = fallout4_hat_field()[1] if slot is None else ''
+    nif = nif_file.read(standing('hair_part', __name__, (Path(path).read_bytes(), fit.digest, mat, slot, votes),
+                                 lambda: _head_part(path, fit, mat, slot)))
+    nif.strings[nif.strings.index(MATERIAL)] = name
+    return nif_file.write(nif)
+
+
+def _head_part(path, fit: HeadFit, mat: dict, slot: 'int | None') -> bytes:
+    """FNV hair or beard mesh `path` as a head part's NIF, placed by `fit`, on a material named MATERIAL of BGSM dict
+    `mat` (painted hair when a decal); a beard's triangles all in `slot`.
+    See: docs/fork/fo4_facegen_plan.md#own-hair
+    """
     geometry, top = one_shape(fnv_hair(path))
     static = nif_file.NifFile(strings=['Hair'])
     static.blocks = [('NiNode', {'name': 0, 'extra': [], 'controller': NONE, 'flags': NODE_FLAGS, 'translation': (0.0,) * 3,
@@ -182,7 +198,7 @@ def head_part(path, fit: HeadFit, material: tuple, slot: int = None) -> bytes:
     alpha = PAINTED_ALPHA if mat['decal'] else HAIR_ALPHA
     flags = (TO_PALETTE | DECAL_FLAGS, ANISOTROPIC) if mat['decal'] else (TO_PALETTE, 0)
     emit(static, 'Hair', (*geometry[:3], None, None), geometry[3],
-         ShapeMaterial('lit', name, mat, [], alpha, None, flags1=flags[0], flags2=flags[1]), Converted(static))
+         ShapeMaterial('lit', MATERIAL, mat, [], alpha, None, flags1=flags[0], flags2=flags[1]), Converted(static))
     nif = nif_file.read(worn(nif_file.write(static), fit, (HAIR_REST if slot is None else slot,), tight=True))
     at, raw = next((i, raw) for i, (kind, raw) in enumerate(nif.blocks) if kind == 'BSSubIndexTriShape')
     shape, _ = sub_segments(raw)
