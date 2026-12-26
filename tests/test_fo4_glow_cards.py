@@ -28,6 +28,22 @@ def test_only_imposters_lit_by_the_hour_whose_mesh_is_light_only_are_glow_cards(
     GC.glow_cards.cache_clear()
 
 
+def test_a_region_holding_a_thing_it_lists_keeps_its_whole_list(monkeypatch, tmp_path):
+    """Region A holds ref 1 of its two; B holds none; C covers ref 4's spot in another worldspace."""
+    square = struct.pack('<8f', 0, 0, 100, 0, 100, 100, 0, 100).hex()
+    records = {'REGN': [{'FormID': f, 'WNAM.Worldspace': 'W', 'AreaCount': '1', 'Area[0].PointsHex': square}
+                        for f in ('0A', '0B', '0C')],
+               'REFR': [{'FormID': f'0{i}', 'ParentWRLD': world, 'PosX': x, 'PosY': '50.0'} for i, world, x in (
+                   (1, 'W', '50.0'), (2, 'W', '500.0'), (3, 'W', '500.0'), (4, 'V', '50.0'), (5, 'W', '50.0'))]}
+    monkeypatch.setattr(GC, 'imposters', lambda: {1: frozenset({0xA}), 2: frozenset({0xA, 0xB}), 3: frozenset({0xB}),
+                                                  4: frozenset({0xC})})
+    monkeypatch.setattr(GC, 'export_records', lambda _dir, sig: records[sig])
+    monkeypatch.setattr(GC, 'glow_cards', lambda _dir: frozenset({3}))
+    GC.near_imposters.cache_clear()
+    assert GC.near_imposters(tmp_path) == {1, 2} and GC.kept_imposters(tmp_path) == {1, 2, 3}
+    GC.near_imposters.cache_clear()
+
+
 def prop(kind: str, **values):
     """An FNV shape property of type name `kind`."""
     return type(kind, (), values)()
