@@ -35,6 +35,7 @@ from fo4_import.pipeline.export_index import OVERLAY_ENV, asset_chain, export_fi
 from fo4_import.pipeline.mesh_cache import warm
 from fo4_import.pipeline.stale_files import list_path, made as files_made, prune
 from fo4_import.pipeline.texture_packs import OTHER, open_pack, other_exports, other_pictures
+from fo4_import.spike.exterior import ground_specs
 from fo4_import.spike.statics import copy_texture, ground_red, stage_spec, write_assets
 from asset_convert import paths as data_paths
 
@@ -80,22 +81,24 @@ def replaceable(ships: set) -> set:
 
 def textures(export_dir: Path, data_dir: Path, ships: set, rels: set, workers: int) -> collections.Counter:
     """Copy each of texture paths `rels` that `ships` holds (premultiplied ones mended, over `workers` processes),
-    and derive again the shipped specular maps of each normal map, mask or height map among them, one made again for
-    its height map keeping ground's dim red (ground_red); counts.
+    and derive again the shipped specular maps of each normal map, mask or height map among them, ground's
+    (ground_specs) as dim as a build makes them (ground_red); counts.
     See: docs/fork/fo4_plugin_layout.md#premultiplied-replacers
     """
     specs, again, counts, later = derived(ships), {}, collections.Counter(), []
+    ground = ground_specs(export_dir)
     for rel in sorted(rels):
         source = texture_source(rel)
         if f'textures/fnv/{rel}' in ships:
             counts['textures copied'] += copy_texture(export_dir, data_dir, source, later)
-        again.update({spec: (named, rel.endswith(height.HEIGHT)) for spec, named in specs.get(rel, ())})
-    for spec, (named, for_height) in again.items():
+        again.update(specs.get(rel, ()))
+    for spec, named in again.items():
         source = export_file(export_dir, 'textures', named)
         if source.is_file():
-            red = ground_red(source) if for_height else None
+            rel = spec[len('textures/'):]
             counts['specular maps derived'] += stage_spec(
-                export_dir, data_dir, spec[len('textures/'):].replace('/', '\\'), texture_source(named), red)
+                export_dir, data_dir, rel.replace('/', '\\'), texture_source(named),
+                ground_red(source) if rel in ground else None)
     if later:
         write_later(later, workers)
     return counts
