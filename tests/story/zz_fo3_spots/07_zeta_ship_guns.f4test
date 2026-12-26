@@ -1,0 +1,92 @@
+# Issue #341 (docs/fork/fo4_weapon_routes_plan.md#creature-gear): Mothership Zeta's bridge fires the ship's guns from
+# a marker below the bridge (FireWeapon), and the enemy ship fires back. The guns were never built, so nothing was
+# fired. The bridge fight is started at its stage 52, past the talking.
+# Judge by eye: a beam to the enemy ship in the `player_1` or `player_2` pictures, one from it in some `enemy` ones.
+# The ship loses health on its own timer whether or not a beam shows, so nothing here can be checked by a number.
+
+case zeta_ship_guns
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run startquest FNV_DLC05MZ3
+run coc FNV_DLC05Bridge
+wait 2
+ready 120
+settle 20
+check until 10 GetQuestRunning FNV_DLC05BridgeLD == 1 | issue 341 control: the bridge quest runs
+run setstage FNV_DLC05BridgeLD 52
+run {Zeta.esm:00ABFC}.enable
+check until 10 GetStage FNV_DLC05BridgeLD == 52 | issue 341 control: the ship fight is on
+check until 15 {Zeta.esm:00ABFC}.GetDisabled == 0 | issue 341 control: the enemy ship is there
+run tm
+run player.moveto {Zeta.esm:007C3D} 0 -90 0
+wait 1
+look {Zeta.esm:00ABFC}
+wait 1
+shot zeta_bridge_before
+run player.moveto {Zeta.esm:007C3D} 0 -90 0
+wait 1
+look {Zeta.esm:00ABFC}
+wait 1
+run {Zeta.esm:007C3D}.activate player
+shot zeta_player_1_a
+shot zeta_player_1_b
+shot zeta_player_1_c
+shot zeta_player_1_d
+wait 9
+run player.moveto {Zeta.esm:007C3D} 0 -90 0
+wait 1
+look {Zeta.esm:00ABFC}
+wait 1
+run {Zeta.esm:007C3D}.activate player
+shot zeta_player_2_a
+shot zeta_player_2_b
+shot zeta_player_2_c
+shot zeta_player_2_d
+wait 9
+run player.moveto {Zeta.esm:007C3D} 0 -90 0
+wait 1
+look {Zeta.esm:00ABFC}
+wait 1
+run {Zeta.esm:007C3D}.activate player
+shot zeta_player_3_a
+shot zeta_player_3_b
+shot zeta_player_3_c
+shot zeta_player_3_d
+wait 9
+shot zeta_enemy_01
+wait 0.5
+shot zeta_enemy_02
+wait 0.5
+shot zeta_enemy_03
+wait 0.5
+shot zeta_enemy_04
+wait 0.5
+shot zeta_enemy_05
+wait 0.5
+shot zeta_enemy_06
+wait 0.5
+shot zeta_enemy_07
+wait 0.5
+shot zeta_enemy_08
+wait 0.5
+shot zeta_enemy_09
+wait 0.5
+shot zeta_enemy_10
+wait 0.5
+check errors 5 | issue 341 the bridge raises no errors
+run tm
+run tgm
+run set timescale to 30
+report
+end

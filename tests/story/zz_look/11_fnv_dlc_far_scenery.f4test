@@ -1,0 +1,200 @@
+# Issues #292 and #319: scenery the New Vegas DLC show only from afar. The Sierra Madre stands behind each district of
+# the Villa, and three radio towers behind the Divide overlook.
+# The two explosions of the Lonesome Road ending wait in the Mojave: the last two pictures must show none.
+# Needs DeadMoney.esm and LonesomeRoad.esm. Run with --size 1920x1080 and judge the pictures by eye.
+
+case sierra_madre_from_afar
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 20
+run player.unequipall
+run fov 75 75
+run tcl
+run tm
+
+# the Villa
+run player.moveto {DeadMoney.esm:014083}
+wait 2
+ready 120
+settle 5
+check until 30 {DeadMoney.esm:0107CA}.GetDisabled == 0 | issue 292 the Sierra Madre shows from the Villa
+run player.setpos x -9705
+run player.setpos y 10500
+run player.setpos z 2600
+run player.setangle x -17
+run player.setangle z 0
+wait 4
+shot dlc_sierra_madre_from_villa
+
+# East Town North
+run player.moveto {DeadMoney.esm:012BF6}
+wait 2
+ready 120
+settle 5
+check until 30 {DeadMoney.esm:010D74}.GetDisabled == 0 | issue 292 the Sierra Madre shows from East Town North
+run player.setpos x -300
+run player.setpos y 4000
+run player.setpos z 2400
+run player.setangle x -13
+run player.setangle z 343
+wait 4
+shot dlc_sierra_madre_from_east_town_n
+
+# East Town South
+run player.moveto {DeadMoney.esm:00FDAC}
+wait 2
+ready 120
+settle 5
+check until 30 {DeadMoney.esm:010D88}.GetDisabled == 0 | issue 319 the Sierra Madre shows from East Town South
+run player.setpos x -3500
+run player.setpos y 2000
+run player.setpos z 2600
+run player.setangle x -16
+run player.setangle z 352
+wait 4
+shot dlc_sierra_madre_from_east_town_s
+
+# West Town North
+run player.moveto {DeadMoney.esm:00A691}
+wait 2
+ready 120
+settle 5
+check until 30 {DeadMoney.esm:010D77}.GetDisabled == 0 | issue 319 the Sierra Madre shows from West Town North
+run player.setpos x 2000
+run player.setpos y 500
+run player.setpos z 2600
+run player.setangle x -13
+run player.setangle z 38
+wait 4
+shot dlc_sierra_madre_from_west_town_n
+
+# West Town South
+run player.moveto {DeadMoney.esm:00E5C2}
+wait 2
+ready 120
+settle 5
+check until 30 {DeadMoney.esm:010D80}.GetDisabled == 0 | issue 319 the Sierra Madre shows from West Town South
+run player.setpos x 2160
+run player.setpos y -2500
+run player.setpos z 2600
+run player.setangle x -13
+run player.setangle z 38
+wait 4
+shot dlc_sierra_madre_from_west_town_s
+
+# Dean's district
+run player.moveto {DeadMoney.esm:008C2A}
+wait 2
+ready 120
+settle 5
+check until 30 {DeadMoney.esm:012530}.GetDisabled == 0 | issue 319 the Sierra Madre shows from Dean's district
+run player.setpos x -9714
+run player.setpos y 8000
+run player.setpos z 2600
+run player.setangle x -16
+run player.setangle z 0
+wait 4
+shot dlc_sierra_madre_from_villa_dean
+
+# Christine's district
+run player.moveto {DeadMoney.esm:001D8B}
+wait 2
+ready 120
+settle 5
+check until 30 {DeadMoney.esm:012536}.GetDisabled == 0 | issue 319 the Sierra Madre shows from Christine's district
+run player.setpos x 1040
+run player.setpos y -600
+run player.setpos z 2600
+run player.setangle x -16
+run player.setangle z 0
+wait 4
+shot dlc_sierra_madre_from_villa_christine
+run tm
+run tcl
+run fov
+run player.setangle x 0
+run tgm
+run set timescale to 30
+report
+end
+
+case divide_far_towers
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run player.unequipall
+run fov 75 75
+run tcl
+run tm
+
+# the overlook into the Divide
+run player.moveto {LonesomeRoad.esm:00DF7D}
+wait 2
+ready 120
+settle 5
+run set gamehour to 12
+check until 30 {LonesomeRoad.esm:00C11C}.GetDisabled == 0 | issue 319 the near radio tower shows
+check until 30 {LonesomeRoad.esm:00C11E}.GetDisabled == 0 | issue 319 the middle radio tower shows
+check until 30 {LonesomeRoad.esm:00C120}.GetDisabled == 0 | issue 319 the far radio tower shows
+run player.setpos x 93913
+run player.setpos y -22720
+run player.setpos z 21400
+run player.setangle x 9
+run player.setangle z 308
+run fov 40 40
+wait 4
+shot dlc_divide_tower_near
+run player.setpos x 93913
+run player.setpos y -22720
+run player.setpos z 21400
+run player.setangle x 7
+run player.setangle z 297
+run fov 40 40
+wait 4
+shot dlc_divide_tower_middle
+run player.setpos x 93913
+run player.setpos y -22720
+run player.setpos z 21400
+run player.setangle x 5
+run player.setangle z 288
+run fov 40 40
+wait 4
+shot dlc_divide_tower_far
+
+# the Long 15: its explosion waits here for the ending, so nothing of it may show
+run player.moveto {FalloutNV.esm:178A2F}
+wait 2
+ready 120
+settle 5
+run fov 75 75
+check until 30 {LonesomeRoad.esm:00CEDF}.GetDisabled == 0 | issue 319 control: the explosion is placed and waiting
+run player.setpos x -83049
+run player.setpos y -101382
+run player.setpos z 11600
+run player.setangle x -5
+run player.setangle z 220
+wait 4
+shot nv_long15_no_explosion_day
+run set gamehour to 23
+wait 6
+shot nv_long15_no_explosion_night
+run tm
+run tcl
+run fov
+run player.setangle x 0
+run tgm
+run set timescale to 30
+report
+end

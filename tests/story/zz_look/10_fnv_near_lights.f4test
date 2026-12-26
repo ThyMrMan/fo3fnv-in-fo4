@@ -1,0 +1,169 @@
+# Issue #292: six of the Strip's own signs and lights were missing up close. They show on the Strip at any hour.
+# Issue #319: the Fort's fire, seen across the river from Legate Camp.
+# Run with --size 1920x1080 and judge the pictures by eye.
+
+case strip_signs_near
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 21
+run player.unequipall
+run fov 75 75
+run tcl
+run tm
+run cow FNV_TheStripWorldNew 0 0
+ready 120
+settle 8
+run fw {FalloutNV.esm:173564} 1
+check until 30 {FalloutNV.esm:13B9E6}.GetDisabled == 0 | issue 292 the Tops' sign: on at night
+check until 30 {FalloutNV.esm:13B43D}.GetDisabled == 0 | issue 292 the Lucky 38's sign: on at night
+check until 30 {FalloutNV.esm:13B7F1}.GetDisabled == 0 | issue 292 the Tops' neon: on at night
+check until 30 {FalloutNV.esm:13B844}.GetDisabled == 0 | issue 292 Vault 21's sign: on at night
+check until 30 {FalloutNV.esm:171B33}.GetDisabled == 0 | issue 292 Gomorrah's lights: on at night
+check until 30 {FalloutNV.esm:13B8D5}.GetDisabled == 0 | issue 292 the Ultra-Luxe's glow: on at night
+run set gamehour to 21
+wait 6
+run player.setpos x -200
+run player.setpos y 2600
+run player.setpos z 1600
+run player.setangle x -13
+run player.setangle z 329
+wait 3
+shot nv_strip_near_tops_sign_night
+run player.setpos x -200
+run player.setpos y 1300
+run player.setpos z 1600
+run player.setangle x -20
+run player.setangle z 30
+wait 3
+shot nv_strip_near_lucky38_sign_night
+run player.setpos x 400
+run player.setpos y 800
+run player.setpos z 2300
+run player.setangle x 3
+run player.setangle z 292
+wait 3
+shot nv_strip_near_tops_neon_night
+run player.setpos x 0
+run player.setpos y -1200
+run player.setpos z 1500
+run player.setangle x -9
+run player.setangle z 220
+wait 3
+shot nv_strip_near_vault21_sign_night
+run player.setpos x -100
+run player.setpos y 5000
+run player.setpos z 1700
+run player.setangle x -12
+run player.setangle z 315
+wait 3
+shot nv_strip_near_gomorrah_night
+run player.setpos x 200
+run player.setpos y -500
+run player.setpos z 2400
+run player.setangle x 16
+run player.setangle z 122
+wait 3
+shot nv_strip_near_ultra_luxe_night
+run set gamehour to 12
+wait 6
+run player.setpos x -200
+run player.setpos y 2600
+run player.setpos z 1600
+run player.setangle x -13
+run player.setangle z 329
+wait 3
+shot nv_strip_near_tops_sign_day
+run player.setpos x -200
+run player.setpos y 1300
+run player.setpos z 1600
+run player.setangle x -20
+run player.setangle z 30
+wait 3
+shot nv_strip_near_lucky38_sign_day
+run player.setpos x 400
+run player.setpos y 800
+run player.setpos z 2300
+run player.setangle x 3
+run player.setangle z 292
+wait 3
+shot nv_strip_near_tops_neon_day
+run player.setpos x 0
+run player.setpos y -1200
+run player.setpos z 1500
+run player.setangle x -9
+run player.setangle z 220
+wait 3
+shot nv_strip_near_vault21_sign_day
+run player.setpos x -100
+run player.setpos y 5000
+run player.setpos z 1700
+run player.setangle x -12
+run player.setangle z 315
+wait 3
+shot nv_strip_near_gomorrah_day
+run player.setpos x 200
+run player.setpos y -500
+run player.setpos z 2400
+run player.setangle x 16
+run player.setangle z 122
+wait 3
+shot nv_strip_near_ultra_luxe_day
+check expect {FalloutNV.esm:13B9E6}.GetDisabled == 0 | issue 292 the Tops' sign: on by day too
+check expect {FalloutNV.esm:13B43D}.GetDisabled == 0 | issue 292 the Lucky 38's sign: on by day too
+check expect {FalloutNV.esm:13B7F1}.GetDisabled == 0 | issue 292 the Tops' neon: on by day too
+check expect {FalloutNV.esm:13B844}.GetDisabled == 0 | issue 292 Vault 21's sign: on by day too
+check expect {FalloutNV.esm:171B33}.GetDisabled == 0 | issue 292 Gomorrah's lights: on by day too
+check expect {FalloutNV.esm:13B8D5}.GetDisabled == 0 | issue 292 the Ultra-Luxe's glow: on by day too
+run tm
+run tcl
+run fov
+run player.setangle x 0
+run tgm
+run set timescale to 30
+report
+end
+
+case legate_camp_fort_fire
+load f3nvtest_vcg02_trudy_male
+run stopquest {FalloutNV.esm:11649E}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 21
+run player.unequipall
+run fov 75 75
+run tcl
+run tm
+run player.moveto {FalloutNV.esm:169561}
+wait 2
+ready 120
+settle 8
+run fw {FalloutNV.esm:176574} 1
+check until 30 {FalloutNV.esm:15F3FC}.GetDisabled == 0 | issue 319 the Fort burns, seen from Legate Camp
+run player.setpos x 108663
+run player.setpos y 20071
+run player.setpos z 7400
+run player.setangle x 13
+run player.setangle z 10
+wait 5
+shot nv_legate_camp_fort_fire_night
+run set gamehour to 12
+wait 6
+shot nv_legate_camp_fort_fire_day
+run tm
+run tcl
+run fov
+run player.setangle x 0
+run tgm
+run set timescale to 30
+report
+end

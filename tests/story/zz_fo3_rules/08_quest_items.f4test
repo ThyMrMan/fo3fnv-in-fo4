@@ -1,0 +1,112 @@
+# Issue #314 (docs/fork/fo4_pipeline.md#quest-items): an item the source marks as a quest item cannot be sold,
+# dropped or stored, RemoveAllItems leaves it and it weighs nothing; once a script releases it, it is ordinary.
+# Each refusal has a control: an ordinary item given away in the same menu. Needs F3NV.dll of 25 December 2026 or
+# later: with an older one every quest item check fails and the controls pass.
+
+case quest_items_fo3
+load f3nvtest_cg04_exit_male
+run stopquest {ThePitt.esm:00108C}
+run stopquest {Anchorage.esm:0009BE}
+run stopquest {BrokenSteel.esm:000801}
+run stopquest {PointLookout.esm:005846}
+run stopquest {Zeta.esm:000802}
+settle 15
+ready 120
+unless player.GetAV Health >= 50000 | run player.modav health 100000
+run tgm
+detection off
+run set timescale to 0
+run set gamehour to 12
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+run player.removeitem {Fallout3.esm:043E94} 100
+run player.additem {Fallout3.esm:043E94} 1
+run player.additem {Fallout3.esm:02D3B7} 1
+check until 10 player.GetItemCount {Fallout3.esm:02D3B7} == 1 | issue 314 control: the player has the quest item
+
+# sell: the first open restocks the vendor, so it is closed again
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:02D2BC} 0
+menu 20 BarterMenu
+press Tab
+closed 20 BarterMenu
+run cgf "TES4Polyfill.ShowBarterMenu" {Fallout3.esm:02D2BC} 0
+menu 20 BarterMenu
+wait 1
+check offer 10 BarterMenu Stealth Boy | issue 314 control: the vendor is offered an ordinary item
+check offer 5 BarterMenu Repellent Stick | issue 314 the vendor is offered the quest item
+settle 2
+wait 1
+shot fo3_quest_item_barter
+check call BarterMenu sendXButton | issue 314 control: the trade is accepted
+check until 10 player.GetItemCount {Fallout3.esm:043E94} == 0 | issue 314 control: an ordinary item is sold
+check expect player.GetItemCount {Fallout3.esm:02D3B7} == 1 | issue 314 a quest item cannot be sold
+settle 2
+press Tab
+closed 20 BarterMenu
+
+# drop
+run player.removeitem {Fallout3.esm:043E94} 100
+run player.additem {Fallout3.esm:043E94} 1
+press tab
+check menu 10 PipboyMenu | issue 314 control: the Pip-Boy opens
+check invoke 10 PipboyMenu TryToSetPage 1 | issue 314 control: the Pip-Boy turns to the inventory
+wait 2
+check offer 10 PipboyMenu Stealth Boy | issue 314 control: an ordinary item is dropped
+check until 10 player.GetItemCount {Fallout3.esm:043E94} == 0 | issue 314 control: an ordinary item is dropped
+check offer 10 PipboyMenu Repellent Stick | issue 314 dropping the quest item is tried
+wait 2
+shot fo3_quest_item_drop
+check expect player.GetItemCount {Fallout3.esm:02D3B7} == 1 | issue 314 a quest item cannot be dropped
+settle 2
+press tab
+check closed 10 PipboyMenu | issue 314 control: the Pip-Boy closes
+
+# store
+run coc FNV_MegatonCratersideSupply
+wait 2
+ready 120
+run player.removeitem {Fallout3.esm:043E94} 100
+run player.additem {Fallout3.esm:043E94} 1
+run {Fallout3.esm:045092}.activate player
+check menu 10 ContainerMenu | issue 314 control: the container opens
+wait 1
+check offer 10 ContainerMenu Stealth Boy | issue 314 control: an ordinary item is stored
+check until 10 player.GetItemCount {Fallout3.esm:043E94} == 0 | issue 314 control: an ordinary item is stored
+check offer 10 ContainerMenu Repellent Stick | issue 314 storing the quest item is tried
+wait 2
+shot fo3_quest_item_store
+check expect player.GetItemCount {Fallout3.esm:02D3B7} == 1 | issue 314 a quest item cannot be stored
+settle 2
+close 10 ContainerMenu
+closed 20 ContainerMenu
+
+# RemoveAllItems leaves it, and it weighs nothing
+run player.removeitem {Fallout3.esm:043E94} 100
+run player.additem {Fallout3.esm:043E94} 1
+run player.removeallitems
+check until 10 player.GetItemCount {Fallout3.esm:043E94} == 0 | issue 314 control: RemoveAllItems takes an ordinary item
+check expect player.GetItemCount {Fallout3.esm:02D3B7} == 1 | issue 314 RemoveAllItems leaves a quest item
+check until 10 player.GetAV InventoryWeight == 0 | issue 314 a quest item weighs nothing
+
+# released, as SetQuestObject does; the release is kept by a save
+run cgf "F3NV_Extender.SetQuestItem" {Fallout3.esm:02D3B7} 0
+check until 10 player.GetAV InventoryWeight >= 3 | issue 314 a released item has its weight again
+run save f3nvtest_quest_item
+wait 5
+load f3nvtest_quest_item
+settle 10
+ready 120
+check expect player.GetItemCount {Fallout3.esm:02D3B7} == 1 | issue 314 control: the item is still there after the load
+run {Fallout3.esm:045092}.activate player
+check menu 10 ContainerMenu | issue 314 control: the container opens after the load
+wait 1
+check offer 10 ContainerMenu Repellent Stick | issue 314 the released item is stored
+check until 10 player.GetItemCount {Fallout3.esm:02D3B7} == 0 | issue 314 a released item can be stored, also after a load
+close 10 ContainerMenu
+closed 20 ContainerMenu
+run cgf "F3NV_Extender.SetQuestItem" {Fallout3.esm:02D3B7} 1
+run tgm
+run set timescale to 30
+report
+end
