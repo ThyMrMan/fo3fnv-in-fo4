@@ -13,9 +13,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from fo4_import.face import hair, hair_styles
-from fo4_import.face.bake import positions, triangles, uvs
+from fo4_import.face.bake import positions, surface, triangles, uvs
 from fo4_import.face.memo import digest
 from fo4_import.nif import file as nif_file
 from fo4_import.spike import fnv_npc
@@ -40,14 +41,14 @@ class HeadChoice:
 
 
 def skull(assets: hair.Fo4Assets, baseline: bytes) -> tuple:
-    """(face points, head depths per view) of the baseline FaceGen NIF's face and head rear parts."""
+    """(face points, head depths per view, points of its skin) of the baseline FaceGen NIF's face and head rear."""
     nif = nif_file.read(baseline)
     types = {assets.edid(f): struct.unpack('<I', s[b'PNAM'][0])[0] for f, s in assets.parts.items() if b'PNAM' in s}
     shapes = [raw for kind, raw in nif.blocks if kind in hair.SHAPES and isinstance(raw, bytes)
               and types.get(nif.strings[struct.unpack_from('<i', raw, 0)[0]]) in SKULL_TYPES]
     face = max(shapes, key=lambda raw: len(positions(raw)))
     points = np.vstack([hair.samples(positions(r), triangles(r), uvs(r))[0] for r in shapes])
-    return positions(face), hair.head_depths(points)
+    return positions(face), hair.head_depths(points), points
 
 
 def _drawn(mesh: Path, drawn: np.ndarray, at: fnv_npc.Frame) -> tuple:
@@ -75,15 +76,17 @@ def _colour(assets, part: int, drawn: np.ndarray) -> int:
     return hair.best_hair_colour(assets, assets.shapes(part)[0][1], hair.fnv_hair_colour(drawn))
 
 
-def _beard(choice: HeadChoice, assets, export_dir: Path, at: fnv_npc.Frame, depths: list) -> None:
-    """Choose the facial hair, and with no hair to go by the hair colour, which FO4 draws beards in too."""
+def _beard(choice: HeadChoice, assets, export_dir: Path, at: fnv_npc.Frame, head: tuple) -> None:
+    """Choose the facial hair on `head` = (depths, skin points) of skull(), and with no hair to go by the hair colour,
+    which FO4 draws beards in too."""
     facial, _, choice.unmapped = fnv_npc.sorted_parts(export_dir, at)
     if not facial:
         return
     textures = [fnv_npc.mesh_texture(export_dir, mesh) for mesh in facial]
-    target = hair.coverage([_drawn(m, hair.image(t).astype(float), at) for m, t in zip(facial, textures)], depths)
-    choice.facial_hair, choice.distances['facial hair'] = hair.best_part(
-        assets, hair.FACIAL_HAIR, False, target, depths)
+    drawn = [_drawn(m, hair.image(t).astype(float), at) for m, t in zip(facial, textures)]
+    skin = cKDTree(at.to_fo4(surface(at.fnv.mean, at.fnv.triangles.astype(np.int64))[0]))
+    choice.facial_hair, choice.distances['facial hair'] = hair.best_beard(
+        assets, (hair.coverage(drawn, head[0], sheer=True),hair.height(drawn, skin)), *head)
     if choice.colour is None:
         choice.colour = _colour(assets, choice.facial_hair, fnv_npc.hair_rgb(textures[0], at.npc))
 
@@ -91,11 +94,11 @@ def _beard(choice: HeadChoice, assets, export_dir: Path, at: fnv_npc.Frame, dept
 def choose(export_dir: Path, edid: str, assets: hair.Fo4Assets, baseline: bytes) -> HeadChoice:
     """The FO4 hair, facial hair, eyes and hair colour for FNV NPC `edid` (HumanRace, its sex's parts); none for a
     part FNV draws none of (fnv_npc.as_drawn)."""
-    face, depths = assets.kept_value(('skull', digest(baseline)), lambda: skull(assets, baseline))
+    face, *head = assets.kept_value(('skull', digest(baseline)), lambda: skull(assets, baseline))
     at = fnv_npc.frame(export_dir, edid, face)
     choice = HeadChoice()
-    _hair(choice, assets, export_dir, at, depths)
-    _beard(choice, assets, export_dir, at, depths)
+    _hair(choice, assets, export_dir, at, head[0])
+    _beard(choice, assets, export_dir, at, head)
     if 'ENAM.Eyes' not in at.npc:
         return choice
     eyes = fnv_npc.record(export_dir, 'EYES', at.npc['ENAM.Eyes'])

@@ -38,7 +38,7 @@ WELD_DISTANCE, WELD_DECIMALS = 0.01, 3
 SMOOTH_PASSES, ICP_ROUNDS, PART_NEIGHBOURS = 4, 40, 4
 #: Samples per triangle edge when FNV's surface is sampled for nearest-point queries.
 SURFACE_DENSITY = 6
-VA_FULL_PRECISION = 0x400
+VA_COLOR, VA_FULL_PRECISION = 0x20, 0x400
 #: 'C2F' blend (head units from the eyes part's centre): fade span, ears' depth behind it, jaw's drop below it.
 BLEND_SPAN, EAR_DEPTH, JAW_DROP = 2.5, 4.0, 6.0
 
@@ -64,6 +64,18 @@ def uvs(raw: bytes) -> np.ndarray:
     start, stride, count, full = vertex_layout(raw)
     skip = 16 if full else 8
     return np.array([struct.unpack_from('<2e', raw, start + i * stride + skip) for i in range(count)], float)
+
+
+def vertex_alpha(raw: bytes) -> np.ndarray:
+    """A shape block's vertex color alpha, 0 to 1 (1 where it stores no colors).
+    See: docs/fork/fo4_spikes.md#beard-shapes
+    """
+    start, stride, count, _ = vertex_layout(raw)
+    desc = struct.unpack_from('<Q', raw, start - 18)[0]
+    if not desc >> 44 & VA_COLOR:
+        return np.ones(count)
+    vertices = np.frombuffer(raw, np.uint8, count * stride, start).reshape(count, stride)
+    return vertices[:, (desc >> 24 & 0xF) * 4 + 3] / 255
 
 
 def with_positions(raw: bytes, points: np.ndarray) -> bytes:

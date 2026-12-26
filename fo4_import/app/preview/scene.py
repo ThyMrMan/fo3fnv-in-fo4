@@ -21,12 +21,15 @@ SHAPES = ('BSTriShape', 'BSSubIndexTriShape', 'BSMeshLODTriShape')
 ALPHA_BLEND, ALPHA_TEST = 0x1, 0x200
 #: Shader flags1 Greyscale_To_PaletteColor: the diffuse's green picks a color of the palette map.
 TO_PALETTE = 0x10
+#: Shader flags2 Vertex_Colors, whose alpha the game multiplies in, and Tree_Anim, for which it is wind instead.
+VERTEX_COLORS, TREE_ANIM = 0x20, 0x20000000
 
 
 @dataclass
 class Part:
     """One shape: float32 positions, normals, UVs, uint32 triangles; its material file, texture set, alpha; its shader's
-    palette row (None: it uses no palette) and skin tint; whether it only mirrors (a blended environment map)."""
+    palette row (None: it uses no palette) and skin tint; whether it only mirrors (a blended environment map); each vertex's
+    opacity where its colors fade it."""
     name: str
     positions: np.ndarray
     normals: np.ndarray
@@ -40,6 +43,7 @@ class Part:
     palette_row: 'float | None' = None
     tint: 'tuple | None' = None
     mirror: bool = False
+    opacity: 'np.ndarray | None' = None
 
 
 def load(data: bytes) -> list:
@@ -107,6 +111,8 @@ def _shader(nif, shape: dict, part: Part) -> None:
             part.textures = list(nif.blocks[shader['texture_set']][1].get('textures', ()))
             part.palette_row = shader['grayscale_scale'] if shader['flags1'] & TO_PALETTE else None
             part.tint = shader.get('skin_tint')
+            if shader['flags2'] & (VERTEX_COLORS | TREE_ANIM) == VERTEX_COLORS and 'color' in shape['vertices'][0]:
+                part.opacity = np.array([v['color'][3] for v in shape['vertices']], np.float32) / 255
     _, alpha = nif.blocks[shape['alpha_property']] if 0 <= shape['alpha_property'] < len(nif.blocks) else ('', None)
     if isinstance(alpha, dict):
         part.blend = bool(alpha['alpha_flags'] & ALPHA_BLEND)

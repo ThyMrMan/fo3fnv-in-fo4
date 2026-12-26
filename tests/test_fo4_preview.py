@@ -8,7 +8,7 @@ from PIL import Image
 
 from fo4_import.app.preview import render as RD
 from fo4_import.app.preview import scene as SC
-from fo4_import.app.preview.materials import Materials, decode
+from fo4_import.app.preview.materials import Materials, Surface, Texture, decode
 from fo4_import.nif import blocks as K
 from fo4_import.nif import file as F
 
@@ -99,3 +99,41 @@ def test_render_draws_the_model():
     background = image.getpixel((0, 0))
     assert background[:3] == tuple(round(c * 255) for c in RD.BACKGROUND[:3])
     assert int(np.any(np.asarray(image) != background, axis=2).sum()) > 50
+
+
+def _center(layers: list) -> tuple:
+    """The color drawn on a red triangle under `layers` [(rgb, vertex opacity)], all in one place, blended in turn."""
+    parts = [SC.load(_nif_bytes())[0] for _ in range(len(layers) + 1)]
+    surfaces = [Surface(Texture(1, 1, bytes((255, 0, 0, 255))), None, None, -1, False, True)]
+    for part, (rgb, opacity) in zip(parts[1:], layers):
+        part.positions[:, 2] += 0.01
+        part.opacity = np.full(3, opacity, np.float32)
+        surfaces.append(Surface(Texture(1, 1, bytes((*rgb, 255))), None, None, -1, True, True))
+    try:
+        image = RD.render_image(parts, surfaces, (64, 64), RD.Camera(pitch=80, about=((10.6, 0.6, 0.0), 1.0)))
+    except Exception as error:
+        pytest.skip(f'no OpenGL 3.3 here: {error}')
+    return image.getpixel((32, 32))
+
+
+def test_a_clear_layer_shows_what_is_under_it_and_what_is_drawn_after():
+    """A blended layer with vertex opacity 0 changes nothing and hides no later layer in the same place."""
+    bare, green = _center([]), _center([((0, 255, 0), 1.0)])
+    assert bare[0] > bare[1] and green[1] > green[0]
+    assert _center([((0, 255, 0), 0.0)])[:3] == bare[:3]
+    assert _center([((0, 0, 255), 0.0), ((0, 255, 0), 1.0)])[:3] == green[:3]
+
+
+@pytest.mark.parametrize('flags2, want', [(SC.VERTEX_COLORS, [0.0, 1.0, 1.0]), (0, None),
+                                          (SC.VERTEX_COLORS | SC.TREE_ANIM, None)])
+def test_vertex_colors_alone_fade_a_part(flags2, want):
+    """A shader with Vertex_Colors takes the colors' alpha as opacity; without it, or as a tree's wind, none."""
+    nif = F.read(_nif_bytes())
+    shape = nif.blocks[1][1] if isinstance(nif.blocks[1][1], dict) else K.read_tri_shape(K.Reader(nif.blocks[1][1]))
+    for vertex, alpha in zip(shape['vertices'], (0, 255, 255)):
+        vertex['color'] = (9, 9, 9, alpha)
+    shader = {'name': -1, 'texture_set': 3, 'flags1': 0, 'flags2': flags2, 'grayscale_scale': 0.0}
+    nif.blocks[1:] = [('BSTriShape', {**shape, 'shader': 2}), ('BSLightingShaderProperty', shader),
+                      ('BSShaderTextureSet', {'textures': []})]
+    part = SC.parts_of(nif)[0]
+    assert (None if part.opacity is None else part.opacity.tolist()) == want

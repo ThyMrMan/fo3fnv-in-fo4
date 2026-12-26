@@ -8147,7 +8147,9 @@ junk alpha (as low as −3.3e38). FNV ignores it, because that shader has
 1,173 vertices at 0. A lit shape's FO4 shader (`SHADER_FLAGS`) never sets
 vertex alpha. Vanilla agrees: of 600 Architecture meshes, alpha-tested lit
 shapes without the flag have vertex alpha 255 in 84 of 93 cases, and low
-alpha goes with the flag (103 shapes). A lit shape's vertex alpha is now
+alpha goes with the flag (103 shapes). The skinned shaders have no switch for
+it: Vertex_Colors alone lets the alpha in ([beards](fo4_spikes.md#beard-shapes)),
+so the flag would not keep junk alpha out. A lit shape's vertex alpha is now
 written as 1 (`convert_static.opaque`). Unlit shapes keep their vertex
 alpha rules (FNV's baked soft shadows fade by it). Grass
 (TallGrassShaderProperty) keeps FNV's vertex alpha too: a height ramp FO4's
@@ -9749,8 +9751,8 @@ building and dialogue are above ([ledger](#formid-ledger),
   where theirs had BigBeard18). The real cause was in `head_parts.choose`.
   It matched each FNV facial-hair mesh on its own, and each match replaced
   the one before, so only the last mesh counted. It now matches one FO4 beard
-  against all of them drawn together. Mustache plus goatee gives BigBeard03
-  and mustache plus chin strip gives BigBeard05, in either order.
+  against all of them drawn together. Mustache plus goatee now gives BigBeard19
+  and mustache plus chin strip gives Beard09, in either order.
 - *The CK FaceGen timeout* was 2 s per NPC_ record, at least 900 s (the
   region measured 0.43 s per record). No build runs the CK's FaceGen since
   2026-11-24 (`b98daa56`).

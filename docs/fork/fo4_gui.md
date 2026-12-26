@@ -905,6 +905,13 @@ the repo already reads every format involved. Only a renderer is new.
 - **Greyscale-to-palette materials** (the 10mm and other FO4 guns) take their
   color from the palette at (diffuse green, the BGSM's `grayscale_scale`), as
   NifSkope's FO4 shader does. Without it the 10mm renders light grey.
+- **Layers and fades** (#349): a lit shape's vertex color alpha fades it
+  wherever its shader sets Vertex_Colors, as
+  [the game draws it](fo4_spikes.md#beard-shapes), and a blended part hides
+  nothing drawn after it. Until 2026-12-25 neither was so: moderngl keeps the
+  depth mask on the framebuffer, and setting it on the context did nothing.
+  Doc Mitchell's mustache drew as a full painted beard, and stubble under
+  another layer did not draw at all.
 - **FO4 NIFs only.** That covers vanilla, mods, and FNV meshes as converted in
   the output folder. FNV's raw source meshes would need the converter's
   private pyffi helpers (`convert_static._geometry`). Making those public

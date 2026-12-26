@@ -1128,7 +1128,9 @@ hair have one; FalloutNV.esm has none.
 
 ### Published face fits
 
-`FIT_VERSION` is 7: version 7 (2026-12-25) changes the tint fits, whose FNV
+`FIT_VERSION` is 10: version 10 (2026-12-25) changes only the head parts, the
+[beards](fo4_spikes.md#beard-shapes) and a few hairs (8 and 9 were tries, never
+published). Version 7 (2026-12-25) changes the tint fits, whose FNV
 colour no longer comes from [inside the mouth](#texel-facing). Version 6
 (2026-12-25) changes only the head parts, the
 [eyes](fo4_spikes.md#eye-match) and the hair colour of a bearded person with no

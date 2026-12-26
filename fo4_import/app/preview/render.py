@@ -33,15 +33,18 @@ in vec3 in_pos;
 in vec3 in_nrm;
 in vec2 in_uv;
 in vec4 in_tan;
+in float in_opacity;
 out vec3 v_pos;
 out vec3 v_nrm;
 out vec2 v_uv;
 out vec4 v_tan;
+out float v_opacity;
 void main() {
     v_pos = in_pos;
     v_nrm = in_nrm;
     v_uv = in_uv;
     v_tan = in_tan;
+    v_opacity = in_opacity;
     gl_Position = mvp * vec4(in_pos, 1.0);
 }
 '''
@@ -65,9 +68,11 @@ in vec3 v_pos;
 in vec3 v_nrm;
 in vec2 v_uv;
 in vec4 v_tan;
+in float v_opacity;
 out vec4 f_color;
 void main() {
     vec4 base = has_diffuse ? texture(diffuse_map, v_uv) : vec4(0.7, 0.7, 0.7, 1.0);
+    base.a *= v_opacity;
     if (alpha_ref >= 0.0 && base.a < alpha_ref) discard;
     if (has_palette) base.rgb = texture(palette_map, clamp(vec2(base.g, palette_row), 0.0, 1.0)).rgb;
     vec3 n = normalize(gl_FrontFacing ? v_nrm : -v_nrm);
@@ -175,11 +180,12 @@ class Renderer:
         self.center, self.radius = bounds(parts)
         for part, surface in zip(parts, surfaces):
             surface = surface or PLAIN
-            data = np.hstack([part.positions, part.normals, part.uvs, tangents(part)]).astype('f4')
+            opacity = np.ones(len(part.positions)) if part.opacity is None else part.opacity
+            data = np.column_stack([part.positions, part.normals, part.uvs, tangents(part), opacity]).astype('f4')
             self.moving.append((part, data))
             vbo, ibo = self.ctx.buffer(data.tobytes()), self.ctx.buffer(part.triangles.astype('u4').tobytes())
-            vao = self.ctx.vertex_array(self.program, [(vbo, '3f 3f 2f 4f', 'in_pos', 'in_nrm', 'in_uv', 'in_tan')],
-                                        ibo)
+            vao = self.ctx.vertex_array(self.program, [(vbo, '3f 3f 2f 4f 1f', 'in_pos', 'in_nrm', 'in_uv', 'in_tan',
+                                                        'in_opacity')], ibo)
             maps = [self._texture(getattr(surface, attr)) for _, attr, _ in MAPS]
             self.draws.append((vao, [vbo, ibo], maps, surface))
         self.buffers = [d[1][0] for d in self.draws]
@@ -210,9 +216,10 @@ class Renderer:
         self.program['mvp'].write(mvp.T.astype('f4').tobytes())
         self.program['eye'].value, self.program['light'].value = tuple(eye), tuple(light)
         for vao, _, maps, surface in self.draws:
+            fbo.depth_mask = not surface.blend
             self._draw_one(vao, maps, surface)
         self.ctx.disable(moderngl.BLEND)
-        self.ctx.depth_mask = True
+        fbo.depth_mask = True
 
     def _draw_one(self, vao, maps: list, surface) -> None:
         """Draw one part with its maps and alpha settings."""
@@ -225,7 +232,6 @@ class Renderer:
         if surface.blend:
             self.ctx.enable(moderngl.BLEND)
             self.ctx.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
-            self.ctx.depth_mask = False
         vao.render()
 
     def release(self) -> None:
