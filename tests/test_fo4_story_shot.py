@@ -1,4 +1,6 @@
 """The `shot` step and the evidence picture it saves, without a game."""
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -41,3 +43,20 @@ def test_a_picture_lands_in_the_games_folder(monkeypatch, tmp_path):
     evidence = SimpleNamespace(inst=SimpleNamespace(desktop='d'), game=tmp_path)
     E.Evidence.picture(evidence, 'moon_north')
     assert image.saved == [tmp_path / 'moon_north.png']
+
+
+#: A process with a hidden window that never handles a message, like a frozen game.
+FROZEN_WINDOW = ('import ctypes, time; u = ctypes.windll.user32; u.CreateWindowExW.restype = ctypes.c_ssize_t; '
+                 'print(u.CreateWindowExW(0, "Static", "frozen", 0, 0, 0, 9, 9, None, None, None, None), flush=True); '
+                 'time.sleep(60)')
+
+
+def test_a_frozen_window_gives_up_instead_of_waiting(monkeypatch):
+    """PrintWindow would wait for ever on such a window; the picture is given up with an error the caller reports."""
+    monkeypatch.setattr(E.hidden_launch, 'ANSWER_MS', 300)
+    child = subprocess.Popen([sys.executable, '-c', FROZEN_WINDOW], stdout=subprocess.PIPE, text=True)
+    try:
+        with pytest.raises(TimeoutError):
+            E.hidden_launch._capture_window(int(child.stdout.readline()))
+    finally:
+        child.kill()

@@ -1,13 +1,14 @@
 """Where every thread of a running 64-bit process is, to tell why it stopped answering: CPU time over a moment, then the
 instruction and the return addresses on the stack, as module+RVA. Each thread is suspended only while it is read.
 
-    py -3.14 -m tools.live.thread_sample PID [--seconds N] [--out FILE]
+    py -3.14 -m tools.live.thread_sample PID [--seconds N] [--out FILE] [--dump FILE]
 
 See: docs/fork/fo4_story_tests.md#hang
 """
 import argparse
 import bisect
 import ctypes
+import msvcrt
 import struct
 import sys
 import time
@@ -17,6 +18,10 @@ from pathlib import Path
 K32 = ctypes.WinDLL('kernel32', use_last_error=True)
 #: Process rights: query information, read memory.
 PROCESS_RIGHTS = 0x0400 | 0x0010
+#: Process right to list its handles, for a dump.
+DUP_HANDLE = 0x0040
+#: What a dump holds: the modules' data, handles, unloaded modules, what the stacks point at, thread times.
+DUMP_TYPE = 0x1 | 0x4 | 0x20 | 0x40 | 0x1000
 #: Thread rights: suspend and resume, get context, query information.
 THREAD_RIGHTS = 0x0002 | 0x0008 | 0x0040
 SNAP_THREADS = 4
@@ -58,6 +63,10 @@ for _name, _result, _args in (
         ('K32GetModuleInformation', W.BOOL, (W.HANDLE, W.HMODULE, ctypes.POINTER(ModuleInfo), W.DWORD)),
         ('K32GetModuleBaseNameW', W.DWORD, (W.HANDLE, W.HMODULE, W.LPWSTR, W.DWORD))):
     getattr(K32, _name).restype, getattr(K32, _name).argtypes = _result, _args
+
+MINIDUMP = ctypes.WinDLL('dbghelp', use_last_error=True).MiniDumpWriteDump
+MINIDUMP.restype = W.BOOL
+MINIDUMP.argtypes = (W.HANDLE, W.DWORD, W.HANDLE, W.DWORD) + (ctypes.c_void_p,) * 3
 
 
 # ---------------------------------------------------------------------------
@@ -177,6 +186,19 @@ def sample(pid: int, seconds: float = 2.0) -> list:
             K32.CloseHandle(handle)
 
 
+def dump(pid: int, path: Path) -> None:
+    """Writes a minidump of `pid` (DUMP_TYPE: stacks and what they point at, not the whole heap) to `path`."""
+    process = K32.OpenProcess(PROCESS_RIGHTS | DUP_HANDLE, False, pid)
+    if not process:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        with open(path, 'wb') as out:
+            if not MINIDUMP(process, pid, msvcrt.get_osfhandle(out.fileno()), DUMP_TYPE, None, None, None):
+                raise OSError('MiniDumpWriteDump failed: 0x%X' % (ctypes.get_last_error() & 0xFFFFFFFF))
+    finally:
+        K32.CloseHandle(process)
+
+
 def report(threads: list) -> str:
     """sample()'s threads as text, how many are busy first."""
     spinning = [t for t in threads if t['busy'] > BUSY]
@@ -194,8 +216,11 @@ def main(argv=None) -> int:
     ap.add_argument('pid', type=int)
     ap.add_argument('--seconds', type=float, default=2.0, help='how long CPU use is measured')
     ap.add_argument('--out', type=Path, help='write the report here instead of printing it')
+    ap.add_argument('--dump', type=Path, help='also write a small memory dump here')
     args = ap.parse_args(argv)
     text = report(sample(args.pid, args.seconds))
+    if args.dump:
+        dump(args.pid, args.dump)
     if args.out:
         args.out.write_text(text, encoding='utf-8')
     else:
