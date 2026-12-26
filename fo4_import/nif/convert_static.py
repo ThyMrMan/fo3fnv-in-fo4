@@ -26,7 +26,7 @@ from PIL import Image
 
 from asset_convert.nif.pyffi_monkey_patch import apply_patches
 from asset_convert.texture import spec_mask
-from fo4_import.nif import fnv_file, reflection, surface_gaps
+from fo4_import.nif import fnv_file, height, reflection, surface_gaps
 from fo4_import.nif.blocks import NONE, SHADER_ENVMAP, SHADER_GLOW
 from fo4_import.nif.file import NifFile
 from fo4_import.nif.fnv_reader import Records
@@ -59,6 +59,8 @@ TEXTURE_SLOTS, SLOT_SPECULAR = 10, 7
 GLOW_MAP_FLAG = 0x40
 #: What a specular map made from an environment mask adds to the mask's name (mask_map_path).
 MASK_SUFFIX = '_env'
+#: What a shine map holding only a height map adds to the normal map's name (height_map_path).
+HEIGHT_SUFFIX = '_p'
 #: The glow map's slot in an FNV texture set and in FO4's.
 GLOW_SLOT = 2
 IDENTITY = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
@@ -322,6 +324,22 @@ def mask_map_path(fnv_mask: str, glossiness: float) -> str:
     return _spec_name(fo4_texture(fnv_mask).rsplit('.', 1)[0] + MASK_SUFFIX, glossiness)
 
 
+def height_map_path(fnv_normal: str) -> str:
+    """The map of an FNV normal map with heights but no mask: x_n.dds as x_p_s.dds"""
+    return _spec_name(height.beside(fo4_texture(fnv_normal))[:-len(height.HEIGHT)] + HEIGHT_SUFFIX, GLOSSINESS)
+
+
+def height_only(spec_path: str) -> bool:
+    """Whether height_map_path() named `spec_path`."""
+    return spec_path.lower().endswith(f'{HEIGHT_SUFFIX}_s.dds')
+
+
+def height_file(texture_root, fnv_normal: str) -> 'Path | None':
+    """The usable height map beside FNV normal map `fnv_normal` (nif.height), or None."""
+    found = _file_of(texture_root, height.beside(fnv_normal))
+    return found if found and height.usable(found) else None
+
+
 def _spec_name(stem: str, glossiness: float) -> str:
     """The specular map name of `stem` at `glossiness`."""
     tag = gloss_tag(glossiness)
@@ -358,11 +376,16 @@ def _specular(mat: dict, fnv_normal: str, props: dict, texture_root) -> 'tuple |
     """Set `mat`'s specular from FNV's normal-map alpha; (map path, (normal, glossiness)) or None.
 
     Specular is off when the alpha carries no mask (spec_mask's rule, which
-    ignores the mesh's material colour) or the map is not square.
+    ignores the mesh's material colour) or the map is not square; the map is
+    then height_map_path()'s where there is a height map.
     """
     if _alpha(texture_root, fnv_normal) != ('mask', True):
         no_specular(mat)
-        return None
+        if not height_file(texture_root, fnv_normal):
+            return None
+        path = height_map_path(fnv_normal)
+        mat['textures']['smooth_spec'] = path.replace('\\', '/')
+        return path, (fnv_normal, GLOSSINESS)
     material = props.get('NiMaterialProperty')
     glossiness = material.glossiness if material else 0.0
     path = spec_map_path(fnv_normal, glossiness)
@@ -1023,7 +1046,8 @@ def _unlit_shader(nif: NifFile, mat: ShapeMaterial, has_colors: bool) -> dict:
 
 def _lit_blocks(nif: NifFile, mat: ShapeMaterial, index: int) -> list:
     """A lit shape's shader and texture set blocks: a glow-mapped one a glow shader, an environment-mapped one that
-    kind, as vanilla's; no material is both (_reflection).
+    kind, as vanilla's; no material is both (_reflection). A map holding only heights stays in the material: a
+    distant mesh naming one would be drawn shiny.
 
     See: docs/fork/fo4_pipeline.md#glow
     """
@@ -1031,7 +1055,7 @@ def _lit_blocks(nif: NifFile, mat: ShapeMaterial, index: int) -> list:
     shader.update(flags2=shader['flags2'] | mat.flags2, clamp=mat.data.get('tile_flags', shader['clamp']))
     slots = _texture_slots(mat)
     slots[0] = slots[0] or WHITE
-    if mat.spec:
+    if mat.spec and mat.data['specular']:
         slots[SLOT_SPECULAR] = f'textures\\{mat.spec[0]}'
     if mat.data.get('env_mapping'):
         shader.update(shader_type=SHADER_ENVMAP, flags1=shader['flags1'] | reflection.ENV_FLAG,

@@ -87,7 +87,7 @@ def built(tmp_path, monkeypatch):
     list_path(plugin).parent.mkdir(parents=True, exist_ok=True)
     list_path(plugin).write_text('\n'.join(f'Textures/fnv/a/{n}.dds' for n in (*names, 'rock_s')), encoding='utf-8')
     return argparse.Namespace(out=tmp_path / 'mods' / 'packs', name='packs', built=[plugin], mods=[], workers=1,
-                              export_root=export, resources=None)
+                              export_root=export, resources=None, height_maps=False)
 
 
 def _run(args: argparse.Namespace, tmp_path: Path) -> tuple:

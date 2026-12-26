@@ -28,8 +28,8 @@ what their code would do with our files, not what was seen.
 
 | What the mods read | Ours | Result |
 |---|---|---|
-| Metal, from the shine map's blue (ray tracing) | Every `_s` map is BC5, which has no blue | Fine: nothing turns to metal |
-| Depth, from the shine map's alpha (Extended Materials) | BC5 has no alpha | Fine: stays flat. Depth has to be added ([order](#order)) |
+| Metal, from the shine map's blue (ray tracing) | Every `_s` map is BC5, which has no blue; [those with heights](#height) hold 0 there | Fine: nothing turns to metal |
+| Depth, from the shine map's alpha (Extended Materials) | BC5 has no alpha | Fine: stays flat. [Depth added since](#height), not built yet |
 | Smoothness, from the shine map's green | Median 0.32; vanilla's is 0.30 | Fine |
 | **Smoothness where shine is off** (ray tracing) | **1.0, with no shine map** | **[Was wrong](#polished)**: 0.36 since #309, not built yet |
 | Glow, over the whole surface unless there is a glow map (ray tracing) | All 579 glowing materials have a glow map. Strength up to 2.7; vanilla goes up to 10 | Fine |
@@ -95,13 +95,129 @@ Worth a look once a ray tracing mod can be tried:
 Blended glow (neon signs, Zeta's light strips) is skipped by the ray tracing mod,
 as is vanilla's, so it lights nothing by itself.
 
+## <a id="height"></a>Height maps in the shine map
+
+[#317](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/317). **Not built, and
+nobody has run the shader mod on it.** Code: `nif/height.py` (which height map
+goes with which texture), `base/bc7.py` (the encoder), `spike/statics.py`
+(`stage_spec`), `pipeline/overlay.py` (`--height-maps`, texture packs).
+
+**What Extended Materials reads** (its source at 6256fbc, 2026-12-19):
+
+- The alpha of the shine map, 0 low to 1 high, 0.5 at the surface. The view is
+  shifted by (height - 0.5) x 0.05 of a texture repeat.
+- Only when the shine map's format stores alpha: BC2, BC3, BC7, RGBA8 or BGRA8.
+  Vanilla's BC5 is never taken, so it stays flat. No material flag is read.
+- Only with a full mip chain, and not when the smallest mip's alpha is 1.
+- Not on distant objects, decals and alpha-tested overlay shapes.
+- On ground, each layer's own shine map; a layer in BC1 or BC5 counts as flat.
+  The height also decides which layer shows where two blend.
+
+**The old games' height maps** (`x_p.dds` beside `x_n.dds`) hold the same thing.
+Their parallax shader (package 019, `PAR2000.pso`, the same in both games) reads
+red and shifts the view by 0.04 x height - 0.02: same direction, same middle, a
+little shallower. So the values are copied as they are.
+
+**What we write:**
+
+| Surface | Map | Material |
+|---|---|---|
+| Normal map with a shine mask | Its own `x_s` map, same name, BC7: red and green as before, blue 0, height in alpha | Unchanged |
+| Normal map without one | A new `x_p_s.dds`, BC3: 255, 255, 0 and the height | Names it, with shine still off and [matte](#polished) |
+| Ground texture | Its `x_s_g30` map, BC7 | - |
+| No height map, or a flat one | BC5, byte for byte as before | Unchanged |
+
+- 255, 255 is what the engine's white default gives a surface with no shine map,
+  so naming the new map changes nothing without a mod. Vanilla does it too: 196
+  of its 467 materials with shine off name a shine map.
+- The mesh file does not name the new map: the distant-object atlas would take
+  it for shine. Meshes come out byte-identical.
+- A height map of another size is resized to the shine map's.
+- The rule is the file name, not the mesh's parallax flag. A shape without the
+  flag that shares the texture gets depth too (counts below).
+- Reflecting surfaces whose shine map is made from an environment mask get none.
+
+**Is the format safe for the game itself?** No vanilla `_s` map is BC3 or BC7,
+so that is argued, not copied. Vanilla ships `_s` maps in two formats, 5,768 BC5
+and 90 BC1, so the shader does not depend on one, and most of the BC1 ones have
+blue at 255, so blue is not read. Vanilla draws 15,027 BC3 textures, and one BC7
+one from its archives (`interface/loadingmenubg.dds`).
+
+**Why BC7.** Against the uncompressed shine map, largest level, all height-mapped
+textures; errors are of 255:
+
+| Glossiness | BC5 red (today) | BC3 red | BC7 red | BC7 green, most | BC7 height |
+|---|---|---|---|---|---|
+| 10 | 0.42 (most 9) | 2.12 (20) | 0.55 (15) | 0 | 2.86 |
+| 40 | 0.19 | 1.48 (9) | 0.43 (5) | 1 | 1.96 |
+| 50 | 0.15 | 1.37 (8) | 0.40 (5) | 1 | 1.77 |
+| 100 | 0.07 | 1.13 | 0.41 (4) | 1 | 1.30 |
+
+Blue is 0 everywhere. BC7 is the same size as BC5. The encoder is our own, in
+numpy: 0.7 to 0.9 s for a 512 map, 3 s for a 1024 one, cached. The height maps
+are DXT1, whose red has steps of 8, so the height error is below their own.
+
+**Which textures change:** a trial over every placed mesh that uses a height map,
+and all ground:
+
+| | Shine maps made BC7 | New maps | Materials |
+|---|---|---|---|
+| FalloutNV | 18 | 7 | 8 |
+| Fallout3 | 13 | 4 | 5 |
+
+**Placed objects.** "With parallax" are drawn with it in the old game too;
+"plain" share the texture but had no parallax flag; "borrowed" use another
+texture's height map and are not covered. Objects on list-made bases are not
+counted.
+
+| Plugin | With parallax | Plain | Borrowed |
+|---|---|---|---|
+| FalloutNV | 4,357 | 1,764 | 70 |
+| Fallout3 | 11,411 | 2,229 | 47 |
+| DeadMoney | 6 | 2 | 0 |
+| HonestHearts | 800 | 638 | 0 |
+| OldWorldBlues | 270 | 178 | 0 |
+| LonesomeRoad | 840 | 157 | 7 |
+| Anchorage | 207 | 1 | 0 |
+| ThePitt | 247 | 7 | 0 |
+| BrokenSteel | 279 | 166 | 0 |
+| PointLookout | 30 | 16 | 0 |
+| Zeta | 0 | 14 | 0 |
+
+- Mostly rubble piles, suburban rubble and cave walls.
+- Two height maps are only ever used without the flag: `moonscape01` (Fallout3)
+  and `rephq04` (FalloutNV), one placed object each.
+- FalloutNV's `architecture/urban/rubblepile05_p` has no texture of its own name,
+  so only shapes that borrow it could use it.
+- Three pairs borrow: `rockcanyonrubble01`, `rockcanyonrubbledirt01` and
+  `rubblebrick`, with the height map of a rubble pile or `suburbanrubble01`.
+- The old games never drew ground with parallax. With the mod, rubble ground now
+  gets depth like the rubble lying on it.
+
+**Texture packs.** A pack's `x_p.dds` is used the same way, for any texture the
+game ships, whether or not the game had a height map. Each pack is read over the
+game alone, so a normal map from one pack and a height map from another are not
+put together.
+
+### <a id="height-patch"></a>For a game that is already built
+
+`--height-maps` makes a small mod of only the changed shine maps and materials,
+with no meshes and no records but an empty ESL. It loads after the game:
+
+    py -3.14 -m fo4_import.pipeline.overlay --height-maps --out "<mods>/F3NV FNV - Height Maps"
+        --name "F3NV FNV - Height Maps" --built "<mods>/<New Vegas>/FalloutNV.esm" "<mods>/<DLC>/<DLC>.esm"
+
+One run per game, with that game's DLC. Remove the mod after the games are
+rebuilt, since they then hold the same files. A texture pack mod made earlier
+must load after it (its shine maps go with its own normal maps), or be made
+again with `--height-maps` added.
+
 ## <a id="order"></a>What to build, in order
 
 1. **Fix the polished surfaces** ([done in #309](#polished), not built).
-2. **Depth from texture packs.** The converter drops their height maps. Put them
-   in the shine map's alpha, as BC3 or BC7.
-3. **The old games' own height maps** (`_p.dds`), dropped today: 21 in FalloutNV,
-   17 in Fallout3, 1 in PointLookout.
+2. **Depth from texture packs** ([done](#height), not built).
+3. **The old games' own height maps** (`_p.dds`; [done](#height), not built): 21
+   in FalloutNV, 17 in Fallout3, 1 in PointLookout.
 4. **Lamps and glowing fixtures with no light**
    ([an optional plugin](fo4_look.md#fixture-lights), not played). This helps
    without any mod too.

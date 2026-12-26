@@ -149,12 +149,13 @@ def _tile(*sets: list) -> bytes:
 def test_tiles_get_vanillas_specular():
     """An atlas shape without a specular map names the atlas's; its own texture without one turns specular off, matte."""
     atlas = 'Data\\textures\\terrain\\w\\objects\\w.objects.dds'
-    nif = F.read(P.with_specular(_tile([atlas, 'n.dds'], ['Data\\Textures\\a.dds'], ['b.dds'] + [''] * 6 + ['b_s.dds'])))
+    nif = F.read(P.with_specular(_tile([atlas, 'n.dds'], ['Data\\Textures\\a.dds'], ['b.dds'] + [''] * 6 + ['b_s.dds'],
+                                         ['c.dds'] + [''] * 6 + ['c_p_s.dds'])))
     shaders = [(b['flags1'] & P.SPECULAR, nif.blocks[b['texture_set']][1]['textures'][7])
                for k, b in nif.blocks if k == 'BSLightingShaderProperty']
-    assert shaders == [(1, 'Data\\textures\\terrain\\w\\objects\\w.objects_s.dds'), (0, ''), (1, 'b_s.dds')]
+    assert shaders == [(1, 'Data\\textures\\terrain\\w\\objects\\w.objects_s.dds'), (0, ''), (1, 'b_s.dds'), (0, '')]
     assert [b['smoothness'] == pytest.approx(A.MATTE) for k, b in nif.blocks if k == 'BSLightingShaderProperty'] == [
-        False, True, False]
+        False, True, False, True]
 
 
 @pytest.mark.parametrize('normal', [True, False])

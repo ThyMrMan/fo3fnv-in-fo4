@@ -34,6 +34,7 @@ from fo4_import.base.source_fault import SourceFault
 from fo4_import.base.whole_files import mark, read_whole, replace_with
 from fo4_import.nif import bgem, bgsm, blocks
 from fo4_import.nif import file as nif_file
+from fo4_import.nif import height
 from fo4_import.nif.addons import addon_map
 from fo4_import.nif.convert_static import Converted, convert, texture_source
 from fo4_import.pipeline.ran_code import ran_while
@@ -107,14 +108,17 @@ def _key(source: bytes, pose: 'dict | None', animated: bool, addons: dict) -> st
 
 
 def _stamps(converted: 'Converted | MeshFiles', texture_root) -> dict:
-    """{FNV texture path: (size, mtime) or None} of the textures `converted` was made from."""
+    """{FNV texture path: (size, mtime) or None} of the textures `converted` was made from, and of the height maps
+    beside them there are (height.beside)."""
     if texture_root is None:
         return {}
     used = set(converted.textures) | {normal for normal, _ in converted.spec_maps.values()}
+    heights = {height.beside(texture) for texture in used} - used - {''}
     out = {}
-    for texture in sorted(used):
+    for texture in sorted(used | heights):
         path = texture_file(texture_root, texture_source(texture))
-        out[texture] = (path.stat().st_size, path.stat().st_mtime_ns) if path.exists() else None
+        if path.exists() or texture in used:
+            out[texture] = (path.stat().st_size, path.stat().st_mtime_ns) if path.exists() else None
     return out
 
 

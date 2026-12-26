@@ -73,7 +73,7 @@ class Materials:
             return maps, part.alpha_test, part.blend, False
         textures = material['textures']
         maps = (textures['base'], textures['normal'], '') if 'base' in textures else (
-            textures['diffuse'], textures['normal'], textures['smooth_spec'])
+            textures['diffuse'], textures['normal'], textures['smooth_spec'] if material['specular'] else '')
         test = material['alpha_test_ref'] if material['alpha_test'] else -1
         return maps, test, bool(material['alpha_blend']), bool(material['two_sided'])
 

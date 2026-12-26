@@ -21,18 +21,21 @@ from core import build_resources
 from core.heavy_lock import hold_heavy_lock
 from core.process_job import create_pool_job
 from core.subprocess_flags import configure_multiprocessing
+from fo4_import.base.ba2 import Archives
 from fo4_import.base.ba2_pack import pack_main, pack_record, pack_textures, write_later
 from fo4_import.base.source_fault import FAULTS, report as fault_report, stamp as fault_stamp, without_fault
 from fo4_import.base.writer import FO4PluginWriter
-from fo4_import.nif.convert_static import MASK_SUFFIX, texture_source
+from fo4_import.nif import bgsm, height
+from fo4_import.nif.convert_static import (HEIGHT_SUFFIX, MASK_SUFFIX, PREFIX, height_file, height_map_path,
+                                           texture_source)
 from fo4_import.pipeline import build_inputs
 from fo4_import.pipeline.build_steps import write_stamp
-from fo4_import.pipeline.elric_cache import finish
-from fo4_import.pipeline.export_index import OVERLAY_ENV, export_file, source_game
+from fo4_import.pipeline.elric_cache import finish, write_new
+from fo4_import.pipeline.export_index import OVERLAY_ENV, asset_chain, export_file, source_game
 from fo4_import.pipeline.mesh_cache import warm
 from fo4_import.pipeline.stale_files import list_path, made as files_made, prune
 from fo4_import.pipeline.texture_packs import OTHER, open_pack, other_exports, other_pictures
-from fo4_import.spike.statics import copy_texture, stage_spec, write_assets
+from fo4_import.spike.statics import copy_texture, ground_red, stage_spec, write_assets
 from asset_convert import paths as data_paths
 
 #: A shipped specular map derived from an FNV normal map (spec_map_path) or mask (mask_map_path): its path before `_s`.
@@ -53,20 +56,23 @@ def shipped(plugin: Path) -> set:
 
 
 def derived(ships: set) -> dict:
-    """{texture an overlay may replace (under textures/): the specular maps `ships` holds that are made from it}."""
+    """{texture an overlay may replace (under textures/): [(specular map `ships` holds that is made from it, the normal
+    map or mask it is named for)]}: a mask, a normal map, or the height map beside one."""
     specs = {}
-    for path in ships:
-        match = SPEC.match(path)
-        if match:
-            mask = match[1].removesuffix(MASK_SUFFIX)
-            specs.setdefault(f'{mask}.dds' if mask != match[1] else f'{mask}_n.dds', []).append(path)
+    for match in filter(None, map(SPEC.match, ships)):
+        mask, bare = match[1].removesuffix(MASK_SUFFIX), match[1].removesuffix(HEIGHT_SUFFIX)
+        named = f'{mask}.dds' if mask != match[1] else f'{bare}{height.NORMAL}'
+        made_from = {named, height.beside(named)} - {'', named if bare != match[1] else ''}
+        for texture in made_from:
+            specs.setdefault(texture, []).append((match[0], named))
     return specs
 
 
 def replaceable(ships: set) -> set:
     """The source files (texture_packs.Pack.files) that would change one `ships` holds: its textures, what its
-    specular maps are made from, and its meshes (VARIANTS)."""
+    specular maps are made from, the height maps beside its normal maps, and its meshes (VARIANTS)."""
     out = {f'textures/{rel}' for rel in derived(ships)}
+    out |= {height.beside(path.replace('/fnv/', '/', 1)) for path in ships if path.startswith('textures/fnv/')} - {''}
     out |= {path.replace('/fnv/', '/', 1) for path in ships if path.startswith(('textures/fnv/', 'meshes/fnv/'))}
     return out | {f'{path[:-len(suffix) - 4]}.nif' for path in out for suffix, _ in VARIANTS
                   if suffix and path.endswith(f'{suffix}.nif')}
@@ -74,26 +80,54 @@ def replaceable(ships: set) -> set:
 
 def textures(export_dir: Path, data_dir: Path, ships: set, rels: set, workers: int) -> collections.Counter:
     """Copy each of texture paths `rels` that `ships` holds (premultiplied ones mended, over `workers` processes),
-    and derive again the shipped specular maps of each normal map or mask among them; counts.
+    and derive again the shipped specular maps of each normal map, mask or height map among them, one made again for
+    its height map keeping ground's dim red (ground_red); counts.
     See: docs/fork/fo4_plugin_layout.md#premultiplied-replacers
     """
-    specs, counts, later = derived(ships), collections.Counter(), []
+    specs, again, counts, later = derived(ships), {}, collections.Counter(), []
     for rel in sorted(rels):
         source = texture_source(rel)
         if f'textures/fnv/{rel}' in ships:
             counts['textures copied'] += copy_texture(export_dir, data_dir, source, later)
-        for spec in specs.get(rel, ()):
-            made_from = export_file(export_dir, source.replace('\\', '/'))
-            target = spec[len('textures/'):].replace('/', '\\')
-            counts['specular maps derived'] += stage_spec(data_dir, target, made_from)
+        again.update({spec: (named, rel.endswith(height.HEIGHT)) for spec, named in specs.get(rel, ())})
+    for spec, (named, for_height) in again.items():
+        source = export_file(export_dir, 'textures', named)
+        if source.is_file():
+            red = ground_red(source) if for_height else None
+            counts['specular maps derived'] += stage_spec(
+                export_dir, data_dir, spec[len('textures/'):].replace('/', '\\'), texture_source(named), red)
     if later:
         write_later(later, workers)
     return counts
 
 
+def height_materials(export_dir: Path, data_dir: Path, plugin: Path, rels: set) -> int:
+    """Write into `data_dir` every material built `plugin` ships that has no shine map and whose normal map has its
+    height map among texture paths `rels`, now naming that height map's map (height_map_path), staged; how many.
+    See: docs/fork/fo4_shader_mods.md#height
+    """
+    wanted, made = {rel for rel in rels if rel.endswith(height.HEIGHT)}, 0
+    shipped_in = Archives(plugin.parent, f'{plugin.stem} - Main.ba2', ('materials',)) if wanted else None
+    for path in shipped_in.names(f'materials\\{PREFIX}\\') if wanted else ():
+        if not path.endswith('.bgsm'):
+            continue
+        mat = bgsm.read(shipped_in.read(path))
+        normal = mat['textures']['normal'].lower().replace('\\', '/').removeprefix(f'{PREFIX}/')
+        if mat['specular'] or mat['textures']['smooth_spec'] or height.beside(normal) not in wanted \
+                or not height_file(export_dir, texture_source(normal)):
+            continue
+        target = height_map_path(normal)
+        mat['textures']['smooth_spec'] = target.replace('\\', '/')
+        write_new(data_dir / 'Materials' / path.split('\\', 1)[1].replace('\\', '/'), bgsm.write(mat))
+        stage_spec(export_dir, data_dir, target, texture_source(normal))
+        made += 1
+    return made
+
+
 def pack_textures_in(args: argparse.Namespace, packs: list, plugin: Path, ships: set) -> collections.Counter:
     """textures() of built `plugin` from each of `packs`, the last holding a path winning, each pack read over the
-    game alone; one showing the other game's picture there is left out (other_pictures) and printed; counts.
+    game alone; one showing the other game's picture there is left out (other_pictures) and printed; then, for
+    `args.height_maps`, what the game's own height maps change. Counts.
     See: docs/fork/fo4_plugin_layout.md#other-picture
     """
     export_dir, done, counts = args.export_root / plugin.name, set(), collections.Counter()
@@ -102,16 +136,34 @@ def pack_textures_in(args: argparse.Namespace, packs: list, plugin: Path, ships:
         print(f'{plugin.name}: {name} is not exported here, so no texture was checked for showing its picture instead')
     can = {f[len('textures/'):] for f in replaceable(ships) if f.startswith('textures/')}
     for pack in reversed(packs):
-        rels = (pack.held('textures') & can) - done
+        rels = {rel for rel in pack.held('textures') - done
+                if rel in can or rel.endswith(height.HEIGHT) and pack.file(f'textures/{rel}')}
         wrong = other_pictures(pack, rels, export_dir, others)
         for rel in wrong:
             print(f'left out, it is the picture {name} has there: textures/{rel}')
         counts['textures left out, another picture'] += len(wrong)
         search([pack])
-        counts += textures(export_dir, args.out, ships, rels.difference(wrong), args.workers)
+        counts += replaced(args, export_dir, plugin, ships, rels.difference(wrong))
         done |= rels.difference(wrong)
+    if args.height_maps:
+        search([])
+        own = own_heights(export_dir) - done
+        counts += replaced(args, export_dir, plugin, ships - {f'textures/{PREFIX}/{rel}' for rel in own}, own)
     search(packs)
     return counts
+
+
+def replaced(args: argparse.Namespace, export_dir: Path, plugin: Path, ships: set, rels: set) -> collections.Counter:
+    """textures() and height_materials() of texture paths `rels`; counts."""
+    counts = textures(export_dir, args.out, ships, rels, args.workers)
+    counts['materials given a height map'] += height_materials(export_dir, args.out, plugin, rels)
+    return counts
+
+
+def own_heights(export_dir: Path) -> set:
+    """The height maps (under textures/) `export_dir`'s game and its masters ship."""
+    roots = [Path(layer) / 'textures' for layer in asset_chain(export_dir)]
+    return {path.relative_to(root).as_posix().lower() for root in roots for path in root.rglob(f'*{height.HEIGHT}')}
 
 
 def search(packs: list) -> None:
@@ -162,14 +214,19 @@ def arguments() -> argparse.Namespace:
     ap.add_argument('--out', required=True, type=Path, help='The overlay mod folder to write')
     ap.add_argument('--name', required=True, help='The overlay ESL and archive name')
     ap.add_argument('--built', required=True, nargs='+', type=Path, help='Built FO4 plugins the overlay replaces in')
-    ap.add_argument('--mods', required=True, nargs='+', type=Path,
+    ap.add_argument('--mods', nargs='+', type=Path, default=[],
                     help='Replacer mod folders, in load order (a later one wins)')
+    ap.add_argument('--height-maps', action='store_true',
+                    help="Put the game's own height maps into the shine maps, for games built before builds did")
     ap.add_argument('--export-root', type=Path, default=data_paths.EXPORT, help='Folder of the FNV exports')
     ap.add_argument('--workers', type=int, default=0, help='Texture and mesh processes (default: what --resources allows)')
     ap.add_argument('--resources', choices=sorted(build_resources.PROFILES),
                     help=f'How much of the machine it may use (default: ${build_resources.ENV_VAR}, else '
                          f'{build_resources.DEFAULT})')
-    return ap.parse_args()
+    args = ap.parse_args()
+    if not (args.mods or args.height_maps):
+        ap.error('nothing to convert: give --mods, --height-maps or both')
+    return args
 
 
 def main():

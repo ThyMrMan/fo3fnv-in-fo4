@@ -27,7 +27,7 @@ from asset_convert.lod.lod_gen import LODGEN_EXE, run_lodgen
 from fo4_import.base.ba2 import Archives
 from fo4_import.base.ba2_pack import staging_root
 from fo4_import.nif import file as F
-from fo4_import.nif.convert_static import MATTE, SLOT_SPECULAR
+from fo4_import.nif.convert_static import MATTE, SLOT_SPECULAR, height_only
 from fo4_import.pipeline import lod_atlas
 from fo4_import.pipeline.code_tag import code_tag
 
@@ -73,7 +73,8 @@ def tile_level(name: str, world: str) -> int:
 
 def with_specular(data: bytes) -> bytes:
     """A LODGen .bto with every lit shape's specular as vanilla's: an atlas shape without a specular map names the
-    atlas's; a shape of its own texture without one has specular off and is MATTE.
+    atlas's; a shape of its own texture without one has specular off and is MATTE. A map holding only heights
+    (height_only), which LODGen may take from the material, is none.
     See: docs/fork/fo4_pipeline.md#object-lod
     """
     nif = F.read(data)
@@ -81,8 +82,9 @@ def with_specular(data: bytes) -> bytes:
         if kind != 'BSLightingShaderProperty' or isinstance(block, bytes) or block['texture_set'] < 0:
             continue
         slots = nif.blocks[block['texture_set']][1]['textures']
-        if slots[SLOT_SPECULAR]:
+        if slots[SLOT_SPECULAR] and not height_only(slots[SLOT_SPECULAR]):
             continue
+        slots[SLOT_SPECULAR] = ''
         if slots[0].lower().endswith(ATLAS_DIFFUSE):
             slots[SLOT_SPECULAR] = f'{slots[0][:-len(ATLAS_DIFFUSE)]}.objects_s.dds'
         else:
