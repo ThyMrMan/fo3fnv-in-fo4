@@ -1,5 +1,5 @@
 # Issue #292: six of the Strip's own signs and lights were missing up close. They show on the Strip at any hour.
-# Issue #319: the Fort's fire, seen across the river from Legate Camp.
+# Issue #319: the Fort's fire, seen across the river from high above Legate Camp, over its cliffs.
 # Run with --size 1920x1080 and judge the pictures by eye.
 
 case strip_signs_near
@@ -151,9 +151,10 @@ run fw {FalloutNV.esm:176574} 1
 check until 30 {FalloutNV.esm:15F3FC}.GetDisabled == 0 | issue 319 the Fort burns, seen from Legate Camp
 run player.setpos x 108663
 run player.setpos y 20071
-run player.setpos z 7400
-run player.setangle x 13
+run player.setpos z 14000
+run player.setangle x 28
 run player.setangle z 10
+run fov 40 40
 wait 5
 shot nv_legate_camp_fort_fire_night
 run set gamehour to 12

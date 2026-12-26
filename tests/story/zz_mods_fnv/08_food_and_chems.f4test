@@ -1,0 +1,45 @@
+# Issue #372: food, drink and chems did nothing with YUP, Agua Fria or Goodies installed: the mod's copy of the item had
+# lost what it does. YUP edits Mentats, Agua Fria edits Whiskey and the Stimpak; each is used once here.
+case vnv_food_and_chems
+run coc FNV_GSDocMitchellHouse
+wait 5
+ready 240
+settle 15
+run stopquest {FalloutNV.esm:11649E}
+detection off
+run set timescale to 0
+run player.unequipall
+run player.forceav strength 5
+run player.forceav perception 5
+run player.forceav endurance 5
+run player.forceav charisma 5
+run player.forceav intelligence 5
+check until 10 player.GetAV Intelligence == 5 | issue 372 control: Intelligence 5
+check until 10 player.GetAV Perception == 5 | issue 372 control: Perception 5
+check until 10 player.GetAV Strength == 5 | issue 372 control: Strength 5
+# 1. Mentats, edited by YUP.
+run player.additem {FalloutNV.esm:015165} 1
+run player.equipitem {FalloutNV.esm:015165}
+check until 15 player.GetItemCount {FalloutNV.esm:015165} == 0 | issue 372 control: the Mentats are used up
+check until 15 player.GetAV Intelligence == 7 | issue 372 YUP's Mentats give 2 Intelligence
+check until 15 player.GetAV Perception == 7 | issue 372 YUP's Mentats give 2 Perception
+# 2. Whiskey, edited by Agua Fria.
+run player.additem {FalloutNV.esm:032C75} 1
+run player.equipitem {FalloutNV.esm:032C75}
+check until 15 player.GetItemCount {FalloutNV.esm:032C75} == 0 | issue 372 control: the Whiskey is used up
+check until 15 player.GetAV Strength == 6 | issue 372 Agua Fria's Whiskey gives 1 Strength
+# 3. The Stimpak, edited by Agua Fria: 20 points at once outside Hardcore mode.
+run player.setav TES4Medicine 0
+run player.setav health 980
+run player.restoreav health 100000
+wait 2
+run player.damageav health 500
+wait 8
+check expect player.GetAV Health <= 505 | issue 372 control: hurt, and not healing alone
+run player.additem {FalloutNV.esm:015169} 1
+run player.equipitem {FalloutNV.esm:015169}
+check until 15 player.GetItemCount {FalloutNV.esm:015169} == 0 | issue 372 control: the Stimpak is used up
+check until 20 player.GetAV Health >= 515 | issue 372 Agua Fria's Stimpak heals
+check errors 5 | issue 372 no script errors from eating and drinking
+run set timescale to 30
+end

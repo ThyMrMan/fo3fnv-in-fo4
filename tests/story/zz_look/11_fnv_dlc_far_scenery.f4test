@@ -139,7 +139,7 @@ run fov 75 75
 run tcl
 run tm
 
-# the overlook into the Divide
+# the overlook into the Divide, from outside and above its rocks
 run player.moveto {LonesomeRoad.esm:00DF7D}
 wait 2
 ready 120
@@ -148,27 +148,27 @@ run set gamehour to 12
 check until 30 {LonesomeRoad.esm:00C11C}.GetDisabled == 0 | issue 319 the near radio tower shows
 check until 30 {LonesomeRoad.esm:00C11E}.GetDisabled == 0 | issue 319 the middle radio tower shows
 check until 30 {LonesomeRoad.esm:00C120}.GetDisabled == 0 | issue 319 the far radio tower shows
-run player.setpos x 93913
-run player.setpos y -22720
-run player.setpos z 21400
-run player.setangle x 9
-run player.setangle z 308
+run player.setpos x 88717
+run player.setpos y -19720
+run player.setpos z 24500
+run player.setangle x 11
+run player.setangle z 309
 run fov 40 40
 wait 4
 shot dlc_divide_tower_near
-run player.setpos x 93913
-run player.setpos y -22720
-run player.setpos z 21400
-run player.setangle x 7
+run player.setpos x 88717
+run player.setpos y -19720
+run player.setpos z 24500
+run player.setangle x 8
 run player.setangle z 297
 run fov 40 40
 wait 4
 shot dlc_divide_tower_middle
-run player.setpos x 93913
-run player.setpos y -22720
-run player.setpos z 21400
-run player.setangle x 5
-run player.setangle z 288
+run player.setpos x 88717
+run player.setpos y -19720
+run player.setpos z 24500
+run player.setangle x 6
+run player.setangle z 287
 run fov 40 40
 wait 4
 shot dlc_divide_tower_far
