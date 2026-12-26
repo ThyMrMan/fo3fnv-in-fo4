@@ -1712,6 +1712,18 @@ quests: 297 in Fallout4.esm, e.g. `ConvDiamondCityGenericNPC03` 00021E6B.
   chats that copied Fallout 3's lines of each topic into every chat: 3,007
   `INFO` became 8,463 in Anchorage, with 5,840 more voice files, and the same
   in Broken Steel, The Pitt and Zeta (built once, 2026-12-24).
+  - **A package's chat too, when the plugin adds its quest** (#258, not yet
+    built; `Conversations._whole`). Broken Steel's `DLC03EncounterTPTopic`
+    ends on GOODBYE, which 88 Fallout 3 quests share: each of its two GOODBYE
+    steps held 634 of Fallout 3's `INFO` beside 53 of the plugin's. The
+    raider's authored line is Broken Steel's own `0100275A` ("Come on, boys!
+    Let's get 'em!"); 13 of Fallout 3's (such as "Bye.") pass for her too and
+    could play instead.
+  - A chat of a **master's** quest a plugin edits still says the masters'
+    lines. They may lie in another of the masters' quests (`00018569` says
+    lines of `00018576`), so the test is whose the chat's quest is, not the
+    line's. Census of the 26 built plugins: 47 such `INFO` in Broken Steel and
+    4 in Goodies, all kept; only the two steps above change.
 - **The node.** One quest node `FNV_ActorDialogueNode` under Fallout4.esm's
   ADIA event node 00021E65, after its last child (RandomConversations
   00021E66), tries the quests highest FNV priority first and starts one
