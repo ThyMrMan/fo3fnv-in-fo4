@@ -6642,8 +6642,16 @@ the weapon hits (EITM: 30 vanilla weapons, the Cryolator's
   script effect running it, touch-delivered, laid out as `EnchCryoFreeze`
   (ENIT flags 0x4), EITM before ETYP (`equipment._hit_effect`).
 
-Not converted: the boxing gloves' `GetIsCreatureType 6` (robots take Health
-damage in FNV) is still dropped, so a robot takes the Fatigue damage.
+- `GetContainer`, who holds the weapon, is the effect's caster
+  (`resolve_name._container`). Only weapon scripts ask it in such a block: 5 in
+  37 exports, four of them YUP's.
+
+**A script with conditional variables counts too (2026-12-26, not built).** The
+build knew an on-hit script by a first line *ending* in `extends
+ActiveMagicEffect`. Four of YUP's copies have number variables, so theirs end
+in `Conditional`; its boxing gloves, golden gloves, boxing tape and
+cattle prod got the script on the weapon itself, where Fallout 4 refuses it, and
+lost the hit effect ([#393](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/393)).
 
 **FNV's own weapon enchantments (fixed in code 2026-12-08, not built).** The
 FO3/FNV WEAP export carries EITM (59 FNV weapons, 23 FO3). The same object
@@ -6667,6 +6675,18 @@ spits (Fallout4.esm's Mirelurk hunter poison), FO3's Firelance and Burnmaster.
 weapon copy writes DNAM Stagger None (+124, `equipment._stats`): FNV 215 of
 222 copies change, FO3 123 of 130
 ([hit reactions](../reference/fallout_hit_reactions.md#ours)).
+
+### <a id="trigger-objects"></a>Loose objects in a trigger (2026-12-26, not built)
+
+FO3/FNV send a trigger's block everything inside it, and a person's command does
+nothing on a toy car. Ours cast what entered to `Actor`, got None, and Papyrus
+logged an error per call: Lonesome Road's kill trigger (`GetDead`, `KillActor`)
+raised 2,760 in one short visit
+([#294](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/294)). In a trigger's
+functions, after `X = akActionRef as Actor`, `X.Kill()` now runs only `If X`, and
+a yes/no call reads `(X && X.IsDead())`: false, FNV's 0. The branch around it
+still runs, as FNV's did (`script_convert/trigger_objects.py`). Calls that return
+a form or a number are left as they are.
 
 ### <a id="package-end-in-scene"></a>A talk ends a finished package again (2026-11-27, not played)
 

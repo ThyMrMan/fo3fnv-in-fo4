@@ -384,7 +384,7 @@ class Equipment:
         scripts = self.builder.scripts
         name = scripts.name(int(rec['SCRI'], 16))
         head = (scripts.dir / f'{name}.psc').read_text(encoding='utf-8').split('\n', 1)[0] if name else ''
-        return name if head.endswith(f'extends {EFFECT}') else None
+        return name if f' extends {EFFECT}' in head else None
 
     def _hit_effect(self, rec: dict, subs: list) -> list:
         """Weapon copy `subs` with an object effect (EITM, before ETYP, as Fallout4.esm's Cryolator) of what FNV
