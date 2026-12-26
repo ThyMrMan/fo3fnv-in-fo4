@@ -16,9 +16,10 @@ import struct
 import time
 from pathlib import Path
 
+from core.plugin_masters import loads_as_master
 from fo4_import.base.ba2_pack import sound_root, staging_root
 from fo4_import.pipeline import journal
-from fo4_import.spike.plugin_rename import drop_old_plugins, is_master, move_renamed, retarget_faces
+from fo4_import.spike.plugin_rename import drop_old_plugins, move_renamed, retarget_faces
 from fo4_import.base.master_overrides import held_by, master_records
 from fo4_import.base.source_ids import SourceIds, built_plugins, dependent_masters, key_light, master_ledgers
 from fo4_import.base.ledger import ID, LedgerWriter, build_ledger, ledger_path
@@ -1165,11 +1166,11 @@ def _world_groups(builder: CellBuilder, worlds: list, placing: tuple) -> None:
 
 @timed('renamed files')
 def _renamed(builder: CellBuilder, data_dir: Path, plugin: str) -> None:
-    """Name the build `plugin` (plugin_file), written as a master when it is an .esm; move the voice and FaceGen
+    """Name the build `plugin` (plugin_file), written as a master when its source is one; move the voice and FaceGen
     folders an older build filed under its other extension, and drop that plugin file (plugin_rename).
     See: docs/fork/fo4_plugin_layout.md#saves
     """
-    builder.plugin_file, builder.writer.is_esm = plugin, is_master(plugin)
+    builder.plugin_file, builder.writer.is_esm = plugin, loads_as_master(plugin, builder.export_dir)
     staged, sounds = staging_root(data_dir), sound_root(data_dir)
     parents = [data_dir / folder for folder in facegen.FACEGEN_DIRS] + [
         staged / facegen.FACEGEN_DIRS[1], sounds / 'Sound' / 'Voice', sounds / VOICE_CACHE, data_dir / 'Sound' / 'Voice']

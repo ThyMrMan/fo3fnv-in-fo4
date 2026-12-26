@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from fo4_import.app import settings as app_settings
+from fo4_import.base.source_ids import is_master
 from fo4_import.pipeline.code_tag import ROOT
 from tools.validate.fo4_mod_audit import audit_plugin, format_report
 
@@ -171,20 +172,19 @@ def _insert_modlist(lines: list, mod_names: list) -> list:
     return out[:insert_at] + to_add + out[insert_at:]
 
 
-def _insert_plugins(lines: list, plugins: list, starred: bool) -> list:
-    """Return updated `plugins.txt` (`starred=True`) or `loadorder.txt` lines with `plugins` before TAIL_PLUGINS."""
-    prefix = '*' if starred else ''
-    present = {line.lstrip('*').strip().lower() for line in lines if line.strip() and not line.startswith('#')}
-    esms = [p for p in plugins if p.lower().endswith('.esm') and p.lower() not in present]
-    esps = [p for p in plugins if not p.lower().endswith('.esm') and p.lower() not in present]
-    out = list(lines)
-    if esms:
-        esm_at = max((i + 1 for i, l in enumerate(out) if l.lstrip('*').strip().lower().endswith('.esm')), default=0)
-        out = out[:esm_at] + [prefix + p for p in esms] + out[esm_at:]
-    if esps:
-        tail_at = next((i for i, l in enumerate(out) if l.lstrip('*').strip() in TAIL_PLUGINS), len(out))
-        out = out[:tail_at] + [prefix + p for p in esps] + out[tail_at:]
-    return out
+def _insert_plugins(lines: list, plugins: dict, starred: bool) -> list:
+    """`plugins.txt` (`starred=True`) or `loadorder.txt` `lines` with `plugins` ({name: is a master}) in their
+    order: the masters after every other .esm, the rest before TAIL_PLUGINS.
+    See: docs/fork/fo4_plugin_layout.md#master-mark
+    """
+    prefix, ours = '*' if starred else '', {name.lower() for name in plugins}
+    names = [line.lstrip('*').strip() for line in lines]
+    kept = [(line, name) for line, name in zip(lines, names) if name.lower() not in ours]
+    esm_at = max((i + 1 for i, (_, name) in enumerate(kept) if name.lower().endswith('.esm')), default=0)
+    tail_at = next((i for i, (_, name) in enumerate(kept) if name in TAIL_PLUGINS), len(kept))
+    out, tail_at = [line for line, _ in kept], max(esm_at, tail_at)
+    masters, others = ([prefix + p for p, master in plugins.items() if master is kind] for kind in (True, False))
+    return out[:esm_at] + masters + out[esm_at:tail_at] + others + out[tail_at:]
 
 
 def cmd_sync_profile(args) -> int:
@@ -193,9 +193,9 @@ def cmd_sync_profile(args) -> int:
         prof = _ensure_profile(args.mo2, manifest['profile'], manifest['base_profile'], args.dry_run)
         enabled = [e for e in manifest['mods'] if e.get('profile_enabled') and plugin_path(args.mo2, e).is_file()]
         mod_dirs = [e['mod_dir'] for e in enabled]
-        plugins = [e['plugin'] for e in enabled]
+        plugins = {e['plugin']: is_master(plugin_path(args.mo2, e)) for e in enabled}
         if args.dry_run:
-            print(f"[dry-run] profile={prof} mods={mod_dirs} plugins={plugins}")
+            print(f"[dry-run] profile={prof} mods={mod_dirs} plugins={list(plugins)}")
             continue
         for fname, updater in (('modlist.txt', lambda ls: _insert_modlist(ls, mod_dirs)),
                                ('plugins.txt', lambda ls: _insert_plugins(ls, plugins, starred=True)),

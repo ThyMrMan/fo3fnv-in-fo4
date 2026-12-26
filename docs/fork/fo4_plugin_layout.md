@@ -2109,6 +2109,35 @@ A save names records by plugin filename and object id. So:
   Measure the records that move, then ask before shipping it.
 - DLC and patch plugins only add; the game plugin's records keep their ids.
 
+- The master mark can be added to or taken off a plugin: its file name and
+  object ids stay the same ([below](#master-mark)). Not tried on a real save.
+
+## <a id="master-mark"></a>The master mark
+
+FO3/FNV and FO4 sort plugins marked as masters (header flag 0x1) ahead of
+the rest, whatever the file's ending. Of the 12 `.esp` mods exported on
+2026-12-25, 5 have the mark: Goodies, DLC Enhancements, ExtraGoodies, NVMIM
+and NVWillow. A build keeps the
+source's mark, and an `.esm` always has it
+(`core/plugin_masters.loads_as_master`). Until #297 the file's ending
+decided, so Goodies loaded after AguaFria.esm, which edits it.
+
+What the mark changes in FO4, read in Fallout4.exe 1.11.240 (RVAs):
+
+- **Order.** The plugin list puts marked files first and keeps the player's
+  order among them (`0x2e9020`); a master's own masters move ahead of it
+  (`0x2e78a0`).
+- **Placed objects.** An unmarked plugin's temporary references are all read
+  at startup (`0x2e9fa0`). A marked plugin's are read when their cell loads
+  (`0x4d4830`); one that is already in memory is not read again, so an
+  override must be in the header's `ONAM` list to win (`0x2fa560`). The
+  writer lists every one, for unmarked plugins too (Goodies.esp: 683).
+- **Dialogue** doesn't depend on the mark. A quest that isn't start enabled
+  reads its dialogue when it starts (`0x6736b0`), from each plugin in load
+  order (`0x672de0`), so the last one wins without an `ONAM` entry. Vanilla's
+  DLC list their dialogue overrides; ours don't, and don't need to.
+- **Precombined meshes** are read from marked plugins only; mods have none.
+
 ## <a id="left-out"></a>Considered and left out
 
 - **Plugins by record type** (creatures, world, dialogue): FO4 plugins
@@ -2122,8 +2151,6 @@ A save names records by plugin filename and object id. So:
 
 ## <a id="open"></a>Open questions
 
-- Does the master flag change how FO4 loads the plugin's temporary
-  references or navmesh (phase 1's play test)?
 - One combined mod patch or one per mod source? One per source lets a
   user drop a mod by dropping its patch; one combined is simpler to load.
 - Does a DLC build need more of the game build than FormIDs and the

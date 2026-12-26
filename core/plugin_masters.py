@@ -17,6 +17,8 @@ from fo3fnv_export.tes3_reader import read_masters as _tes3_masters
 
 #: Where the TES4 header record ends; FO3/FNV push HEDR four bytes later.
 _TES4_HEADER_SIZES = (20, 24)
+#: The plugin header flag that marks a master file.
+MASTER_FLAG = 0x1
 
 
 def get_masters_from_binary(filepath: str) -> list:
@@ -130,6 +132,14 @@ def master_chain(record_dir) -> list:
 
     visit(str(record_dir))
     return ordered
+
+
+def loads_as_master(plugin: str, record_dir) -> bool:
+    """Whether `plugin`, exported in `record_dir`, is an .esm or marked a master.
+    See: docs/fork/fo4_plugin_layout.md#master-mark
+    """
+    flags = dict(_export_header(str(record_dir))).get('Flags', '0')
+    return plugin.lower().endswith('.esm') or bool(int(flags, 0) & MASTER_FLAG)
 
 
 def _export_header(record_dir: str) -> list:

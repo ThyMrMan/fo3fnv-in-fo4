@@ -15,7 +15,7 @@ from pathlib import Path
 
 from fo4_import.base.install import HEADER, file_masters
 from fo4_import.base.ledger import ID, ONE_TO_ONE, Ledger, ledger_path
-from fo4_import.base.writer import FLAG_ESL
+from fo4_import.base.writer import FLAG_ESL, FLAG_ESM
 from fo4_import.pipeline.build_inputs import MASTERS
 
 #: FormID master byte and object id.
@@ -100,10 +100,20 @@ def master_ledgers(masters: list, dirs: tuple) -> dict:
     return out
 
 
+def header_flags(path: Path) -> int:
+    """Plugin file `path`'s header flags."""
+    with open(path, 'rb') as f:
+        return struct.unpack_from('<I', f.read(HEADER), 8)[0]
+
+
 def is_light(path: Path) -> bool:
     """Whether plugin file `path`'s header has the ESL flag (any extension)."""
-    with open(path, 'rb') as f:
-        return bool(struct.unpack_from('<I', f.read(HEADER), 8)[0] & FLAG_ESL)
+    return bool(header_flags(path) & FLAG_ESL)
+
+
+def is_master(path: Path) -> bool:
+    """Whether plugin file `path`'s header has the master flag (any extension)."""
+    return bool(header_flags(path) & FLAG_ESM)
 
 
 def key_light(ids: SourceIds, writer, built: list, masters: list, ledgers: dict) -> None:

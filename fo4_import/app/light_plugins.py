@@ -9,9 +9,10 @@ See: docs/fork/fo4_gui.md#light
 
 from pathlib import Path
 
+from core.plugin_masters import loads_as_master
 from fo4_import.app import addons
 from fo4_import.base.ledger import ID, LIGHT_SPAN, Ledger, ledger_path
-from fo4_import.pipeline.export_index import export_masters, own_records
+from fo4_import.pipeline.export_index import export_masters, master_names, own_records
 from fo4_import.pipeline.light_choice import built_light, own_ids
 
 #: Own ids the app advises staying under, leaving a quarter of the light range for updates.
@@ -77,12 +78,13 @@ def warnings(export_dir: Path, built: Path) -> list:
         masters = export_masters(str(export_dir))
     except SystemExit as missing:
         return out + [str(missing)]
-    plain = [Path(m).name for m in masters if Path(m).suffix.lower() == '.esp']
+    names = zip(master_names(str(export_dir)), masters)
+    plain = [name for name, folder in names if not loads_as_master(name, folder)]
     if plain:
         out.append(f"plain .esp masters ({', '.join(plain)}): loading a light plugin early pulls them early too")
     own = len(masters)
     new ={sig: sum(int(r['FormID'], 16) >> 24 == own for r in own_records(export_dir, sig)) for sig in ('CELL', 'WRLD')}
-    if new['CELL'] and built.suffix.lower() == '.esm':
+    if new['CELL'] and loads_as_master(built.name, export_dir):
         out.append(f"{new['CELL']} new cells in a master: a mod overriding them may not load them (an xEdit warning, "
                    'not confirmed in Fallout 4)')
     if new['WRLD']:

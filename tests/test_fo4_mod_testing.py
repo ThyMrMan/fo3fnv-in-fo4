@@ -192,8 +192,8 @@ def test_plugin_token_includes_vmad_scripts_even_when_pex_missing(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_sync_profile_clones_base_and_orders_esm_before_esp(tmp_path):
-    """sync-profile clones a missing mirrored profile from its base and inserts .esm before .esp before LOD."""
+def test_sync_profile_clones_base_and_orders_masters_before_the_rest(tmp_path):
+    """sync-profile clones a missing mirrored profile from its base and inserts masters before the rest before LOD."""
     mo2 = tmp_path / 'mo2'
     base = mo2 / 'profiles' / 'FO3'
     base.mkdir(parents=True)
@@ -207,6 +207,16 @@ def test_sync_profile_clones_base_and_orders_esm_before_esp(tmp_path):
 
     prof = mod_test._ensure_profile(mo2, 'FO3_Mods', 'FO3', dry_run=False)
     modlist = mod_test._insert_modlist((prof / 'modlist.txt').read_text().splitlines(), ['F3NV - ModA', 'F3NV - ModB'])
-    plugins = mod_test._insert_plugins((prof / 'plugins.txt').read_text().splitlines(), ['ModA.esm', 'ModB.esp'], True)
+    plugins = mod_test._insert_plugins((prof / 'plugins.txt').read_text().splitlines(), {'ModA.esm': True, 'ModB.esp': False}, True)
     assert modlist.index('+F3NV - Fallout 3 Hotfix') < modlist.index('+F3NV - ModA') < modlist.index('+F3NV - Fallout 3')
     assert plugins == ['*Fallout3.esm', '*ModA.esm', '*ModB.esp', '*F3NV - LOD.esp']
+
+
+def test_sync_profile_puts_a_marked_esp_with_the_masters_in_the_manifests_order():
+    """A plugin already listed moves to the manifest's order; a marked .esp sits among the .esm; the rest stay."""
+    lines = ['# header', '*FalloutNV.esm', '*AguaFria.esm', '*Trace.esl', '*Mine.esp', 'Goodies.esp', '*F3NV - LOD.esp']
+    order = {'Goodies.esp': True, 'AguaFria.esm': True, 'Menu.esp': False}
+    synced = ['# header', '*FalloutNV.esm', '*Goodies.esp', '*AguaFria.esm', '*Trace.esl', '*Mine.esp', '*Menu.esp',
+              '*F3NV - LOD.esp']
+    assert mod_test._insert_plugins(lines, order, True) == synced
+    assert mod_test._insert_plugins(synced, order, True) == synced
