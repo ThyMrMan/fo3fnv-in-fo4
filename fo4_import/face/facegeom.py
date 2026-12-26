@@ -89,7 +89,7 @@ def zstr(data: bytes) -> str:
 
 class Rec:
     """One record: the plugin it is read from, its signature and subrecords [(tag, data)], given as a list or as the
-    record's body, split on first use (a worker holds every face record of the load order and reads a few).
+    record's body, split on first use (a worker holds every face record of the plugin and its masters and reads a few).
     See: docs/fork/fo4_facegen_plan.md#worker-memory
     """
 
@@ -114,18 +114,17 @@ class Rec:
 class Sources:
     """A plugin, its masters and the game: records by (owner, local id), files loose first, then archives."""
 
-    def __init__(self, plugin: Path, dirs: list, load_order=()):
-        """Index the plugins of `load_order` (names, in order, as the CK loads a profile's), then `plugin`, each
-        with its masters (found in `dirs`, then the game's Data), a later one's records over an earlier's; files
-        from `dirs`' loose folders and BA2s (first wins), then the game's archives."""
+    def __init__(self, plugin: Path, dirs: list):
+        """Index `plugin`'s masters (found in `dirs`, then the game's Data), then `plugin`, a later one's records
+        over an earlier's; files from `dirs`' loose folders and BA2s (first wins), then the game's archives.
+        See: docs/fork/fo4_facegen_plan.md#own-records
+        """
         self.dirs = [Path(d) for d in dirs]
         self.records, self.masters, self.seen, self.tris = {}, {}, set(), {}
         self.archives = Archives(FALLOUT4_DIR / 'Data', folders=FACE_FOLDERS, skipped=NOT_FACE_FOLDERS)
         for d in reversed(self.dirs):
             self.archives.by_name.update(Archives(d, '*.ba2', FACE_FOLDERS, NOT_FACE_FOLDERS).by_name)
-        for name in [*load_order, Path(plugin).name]:
-            if name.lower() not in self.masters:
-                self._load(self._find(name) if name in load_order else Path(plugin))
+        self._load(Path(plugin))
 
     def _load(self, path: Path) -> None:
         """Index one plugin's records (masters first)."""

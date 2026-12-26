@@ -1,4 +1,4 @@
-"""A test mod of our own FaceGen for a few NPCs, read through an MO2 profile's load order as the CK reads it: our
+"""A test mod of our own FaceGen for a few NPCs, read through an MO2 profile's mod folders: our
 FaceGeom NIF (facegeom) with FNV's shape baked in (bake), the face and rear head textures drawn from FNV's colour
 on both sides of the hairline, its extras faded out at the neck (skin_seams), and a plugin overriding the NPCs
 with the skin tone those textures are drawn with.
@@ -192,7 +192,7 @@ def tone_plugin(path: Path, plugins: list, tones: dict, tone_data: tuple) -> lis
 
 
 def main(argv=None) -> None:
-    """Write the test mod folder --out for --npcs (plugin:FormID) through --profile's load order."""
+    """Write the test mod folder --out for --npcs (plugin:FormID) through --profile's mods."""
     p = argparse.ArgumentParser(description=main.__doc__)
     p.add_argument('--profile', type=Path, help="MO2 profile folder (default: MO2's selected profile)")
     p.add_argument('--export', type=Path, required=True, help='an FNV export folder (others found beside it)')
@@ -205,7 +205,7 @@ def main(argv=None) -> None:
     names = sorted({plugin for plugin, _ in npcs}, key=lambda n: [o.lower() for o in order].index(n.lower()))
     esm = FALLOUT4_ESM.read_bytes()
     layers = tint.skin_tone_layers(esm)
-    job = Job(facegeom.Sources(find(dirs, names[-1]), dirs, order), args.export, args.out, args.shape,
+    job = Job(facegeom.Sources(find(dirs, names[-1]), dirs), args.export, args.out, args.shape,
               template_tones(esm, layers))
     tones = {}
     for plugin, fid in npcs:

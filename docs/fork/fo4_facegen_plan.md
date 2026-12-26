@@ -854,8 +854,8 @@ by the tone. `skin_seams` now:
   its own texture at the neck, then divided through the NPC's tint × factor.
   The NIF's rear shader points at it and takes the plugin's QNAM as its tint.
 - **Load order:** the test mod reads an MO2 profile's active plugins and
-  enabled mods as the CK does (`own_facegen.profile_order`,
-  `facegeom.Sources(load_order=)`), our own test mod and plugin left out.
+  enabled mods as the CK does (`own_facegen.profile_order`; the records of
+  [later plugins](#own-records) until 2026-12-26), our own test mod and plugin left out.
   CBBE.esp overrides `FemaleHeadHumanRearTEMP` with DATA 0x15 (no
   uses-body-texture bit) and its own texture set `SkinHeadRearCBBE`
   (`femalebhed_d.dds`), and ships its body loose; with CBBE active, the rear
@@ -1184,8 +1184,9 @@ scratch tool (`face.slider_facegen`, `face.slider_records`) is gone.
 | Skin | faces stage: `spike.facegen_skin.skin` → `face.npc_skin` | Base NPCs: T1 with the tone kept in and FNV's brows. Own face sets: the CK's texture scaled to FNV's whole skin, and [FNV's shine](#fnv-shine) on face and rear head. Both: QNAM and Skin Tone TEND scaled to the tone, patched in place |
 | Rear head | `face.npc_skin.rear_head` | Its own texture from FNV's colour, faded to the body at the neck |
 
-Records and files are read as the CK sees them (MO2's profile), past any
-plugin whose description starts `FaceGen test` and the mod folder holding it.
+Files are read as the CK sees them (MO2's profile), past the mod folder of any
+plugin whose description starts `FaceGen test`. Records are
+[the plugin's and its masters'](#own-records).
 The folders the plugin's own build found its masters in (its stamp's
 `--plugin-dirs`, `build_steps.stamp_flag`) come first: the app passes the
 game's output there, and the selected profile need not enable it. In
@@ -1193,6 +1194,22 @@ f3nv-0.14 it didn't (an FNV DLC faced with a Fallout 3 profile selected):
 every face worker died at its start (`master falloutnv.esm not in …`), all
 113 Dead Money heads failed, and the overrides step stopped looking for
 `FalloutNV.esm` in Fallout 4's Data.
+
+<a id="own-records"></a>**Only the plugin's and its masters' records (#378, 2026-12-26, not built or played).**
+Until then a face read the profile's whole load order, as the CK does, so a
+person a DLC overrides was drawn as the DLC on disk had them. In a full round
+that is the DLC's *old* build: Elder Lyons got black hair and a black beard from
+the Broken Steel built before, while his new record has silver hair, and Broken
+Steel's own faces then saw no change to draw. A DLC or mod draws the faces it
+changes itself ([override faces](#override-faces)), so a game's faces need none of
+them.
+- **Measured** on the built plugins, over every person each adds: the load order
+  changed records of Fallout3.esm alone, 26 `NPC_` that Broken Steel overrides
+  (16 of them people whose face is drawn), and none of FalloutNV.esm, Dead Money
+  or Broken Steel. No race, head part, hair color or texture set differed.
+- Those people were also never refitted (17 "overridden by a later plugin, left" in the last run's log). They
+  are now, and Broken Steel's faces step copies the values into its overrides
+  ([add-on faces](#addon-faces)).
 Since 2026-11-24 (commit `b98daa56`) the CK export rows above are our own
 FaceGen ([own stage](#own-stage)), and the refine fits to that; the CK no
 longer runs.

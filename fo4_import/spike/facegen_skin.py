@@ -3,8 +3,9 @@ the miss of the CK's first export, then its skin (face.npc_skin) and skin tone, 
 they lie (fixed sizes, one pass).
 
 A fitted NPC is a converted one with sculpt regions (FMRI); a face set (FTST) in the plugin's own load slot marks
-a race with its own skin (Fallout4.esm's old face set marks only an old race). Records and assets resolve through MO2's selected profile, as the CK sees them, without FaceGen test
-plugins (description starting TEST_DESCRIPTION) or the mod folders holding them.
+a race with its own skin (Fallout4.esm's old face set marks only an old race). Records are the plugin's and its
+masters'; plugins and assets are found through MO2's selected profile, without the mod folders holding FaceGen test
+plugins (description starting TEST_DESCRIPTION).
 
 See: docs/fork/fo4_facegen_plan.md#build-faces
 """
@@ -85,11 +86,11 @@ def fitted_npcs(plugin_path: Path, export_dir: Path, owner: str = None) -> list:
     return sorted(out, key=lambda f: f.form_id)
 
 
-def without_tests(dirs: list, order: list) -> tuple:
-    """(`dirs`, `order`) without FaceGen test plugins and the mod folders holding one."""
+def without_tests(dirs: list, order: list) -> list:
+    """`dirs` without the mod folders holding a FaceGen test plugin of `order`."""
     tests = {name for name in order if own_facegen.find(dirs, name).is_file()
              and description(own_facegen.find(dirs, name).read_bytes()).startswith(TEST_DESCRIPTION)}
-    return [d for d in dirs if not any((d / name).is_file() for name in tests)], [n for n in order if n not in tests]
+    return [d for d in dirs if not any((d / name).is_file() for name in tests)]
 
 
 def description(data: bytes) -> str:
@@ -98,22 +99,20 @@ def description(data: bytes) -> str:
     return next((facegeom.zstr(d) for t, d in subrecords(data[24:24 + size]) if t == b'SNAM'), '')
 
 
-def profile_dirs(data_dir: Path) -> tuple:
-    """(mod folders, load order) the CK sees, but `data_dir` (module doc), after the folders the builds of
+def profile_dirs(data_dir: Path) -> list:
+    """The mod folders the CK sees, but `data_dir` (module doc), after the folders the builds of
     `data_dir`'s plugins found their masters in (--plugin-dirs), which the profile may not enable.
     See: docs/fork/fo4_facegen_plan.md#build-faces
     """
-    dirs, order = without_tests(*own_facegen.profile_order(creation_kit.profile_dir(), creation_kit.MO2,
-                                                           (data_dir.name,)))
+    dirs = without_tests(*own_facegen.profile_order(creation_kit.profile_dir(), creation_kit.MO2, (data_dir.name,)))
     built = [Path(d) for p in sorted(data_dir.iterdir()) if p.suffix.lower() in PLUGIN_SUFFIXES
              for d in stamp_flag(p, '--plugin-dirs')]
-    return list(dict.fromkeys([*built, *dirs])), order
+    return list(dict.fromkeys([*built, *dirs]))
 
 
 def sources(plugin_path: Path, data_dir: Path) -> facegeom.Sources:
-    """The plugin's records and files as the CK sees them (module doc)."""
-    dirs, order = profile_dirs(data_dir)
-    return facegeom.Sources(plugin_path, [data_dir, *dirs], order)
+    """The records and files the plugin's faces are drawn from (module doc)."""
+    return facegeom.Sources(plugin_path, [data_dir, *profile_dirs(data_dir)])
 
 
 def reader(job: tuple) -> str:
@@ -133,7 +132,7 @@ def _start(job: tuple) -> None:
     join_pool_job()
     export_dir, data_dir, plugin, layers = job[:4]
     templates = own_facegen.template_tones(FALLOUT4_ESM.read_bytes(), layers)
-    _worker.update(export=export_dir, data=data_dir, plugin=plugin, reader=reader(job),
+    _worker.update(export=export_dir, data=data_dir, plugin=plugin,
                    src=sources(data_dir / reader(job), data_dir),
                    templates={f: np.array(struct.unpack('<4f', t[0])[:3]) for f, t in templates.items()})
 
@@ -173,16 +172,13 @@ def record_sliders(npc: facegeom.Rec, p: slider_fit.Problem) -> tuple:
     return values, dict(zip(keys, weights))
 
 
-def refit_face(face: Face) -> 'tuple | None':
+def refit_face(face: Face) -> tuple:
     """(FormID, new sculpt values {region: controls}, new weights in the record's MSDK order, rms miss of the
-    export) of the face refitted to its target moved by the CK export's miss; None when a later plugin overrides
-    the NPC (its sliders are that plugin's, not ours to patch).
+    export) of the face refitted to its target moved by the CK export's miss.
     See: docs/fork/fo4_facegen_plan.md#own-stage
     """
     p = slider_fit.problem(face.female)
     npc = facegeom.npc_face(_worker['src'], _worker['plugin'], face.form_id)[0]
-    if npc.owner != _worker.get('reader', _worker['plugin']).lower():
-        return None
     values, weights = record_sliders(npc, p)
     goal = slider_fit.target(p, npc_head(_worker['export'], face.edid)[0])
     actual = slider_fit.measured(p, nif_path(face).read_bytes())
@@ -277,11 +273,9 @@ def tone_edit(qnam: np.ndarray, layers: frozenset):
 
 
 def refine(job: tuple, faces: list) -> list:
-    """Refit every face the plugin's own record shows (refit_face) to the export and patch the plugin; report
-    lines."""
-    results = pool(job, refit_face, faces)
-    fits = [fit for fit in results if fit]
+    """Refit every face (refit_face) to the export and patch the plugin; report lines."""
+    fits = pool(job, refit_face, faces)
     patch(job[1] / reader(job), full_ids(job, {fid: slider_edit(values, weights) for fid, values, weights, _ in fits}))
     misses = [miss for *_, miss in fits]
     return [f'sliders refitted to the export: {len(fits)} faces, rms miss median {np.median(misses):.3f}, '
-            f'max {max(misses):.3f}; overridden by a later plugin, left: {len(results) - len(fits)}'] if fits else []
+            f'max {max(misses):.3f}'] if fits else []
