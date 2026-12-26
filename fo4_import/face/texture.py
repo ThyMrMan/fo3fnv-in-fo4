@@ -28,6 +28,7 @@ from fo4_import.base.dds_encode import BC1, BC3, BC5, encode
 from fo4_import.face.bake import align, mean_surface, point_tree
 from fo4_import.face.fnv_head import FnvHead
 from fo4_import.face.memo import by_content
+from fo4_import.face.reshape import surface_normals, welded
 
 EGT_MAGIC, EGT_HEADER = b'FREGT003', 64
 #: Vanilla FaceCustomization textures by suffix -> (DXGI format, size), all with full mips (Fallout4.esm's 3 x 1,096).
@@ -38,6 +39,8 @@ LEGACY_FORMATS = {b'DXT1': 71, b'DXT3': 74, b'DXT5': 77, b'ATI1': 80, b'BC4U': 8
 ISLAND_PADDING = 8
 #: Threads texel_map's k-d tree search splits its texels over (-1: every core); the result is the same for any count.
 QUERY_THREADS = -1
+#: Nearest surface samples facing_points looks through for one facing a point's way, in turn: few need the second.
+FACING_TRIES = (64, 1024)
 #: Added to FNV's colour and its stock skin before their ratio (fnv_ratios), so near-black texels can't blow it up.
 RATIO_PAD = 8.0
 #: Texels per_texel works on at a time: small enough to stay in cache, so pooled workers don't fight over memory.
@@ -156,24 +159,42 @@ shared_texel_points = by_content(texel_points)
 @by_content
 def texel_map(fo4: tuple, fnv_mesh: tuple, shape: tuple, frame: np.ndarray = None) -> tuple:
     """(rows, columns, FNV UVs) of the texels of a `shape` texture inside FO4's part `fo4` = (points, uvs,
-    triangles), placed on FNV's mean head `fnv_mesh` = (vertices, triangles, uvs) by bake.align of the face
-    points `frame` (default: the part's own); and the texels within ISLAND_PADDING outside the part with the
+    triangles), placed by fnv_uvs_at with the face points `frame` (default: the part's own); and the texels within ISLAND_PADDING outside the part with the
     part texel each copies ((rows, columns), (rows, columns)). Kept per process (memo)."""
     points, uv, tris = fo4
     rows, cols, where = shared_texel_points(points, uv, tris, shape[0])
-    fnv_uv = fnv_uvs_at(where, points if frame is None else frame, fnv_mesh)
+    _, _, facing = texel_points(surface_normals(points, tris, welded(points)), uv, tris, shape[0])
+    fnv_uv = fnv_uvs_at(where, facing, points if frame is None else frame, fnv_mesh)
     return rows, cols, fnv_uv, padding(rows, cols, shape)
 
 
-def fnv_uvs_at(where: np.ndarray, frame: np.ndarray, fnv_mesh: tuple) -> np.ndarray:
-    """FNV UVs of FO4 points `where`, placed on FNV's mean head `fnv_mesh` by bake.align of the face points
-    `frame`."""
+def fnv_uvs_at(where: np.ndarray, facing: np.ndarray, frame: np.ndarray, fnv_mesh: tuple) -> np.ndarray:
+    """FNV UVs of FO4 points `where` with normals `facing`, placed on FNV's mean head `fnv_mesh` = (vertices,
+    triangles, uvs) by bake.align of the face points `frame`: the nearest there facing the same way."""
     mean, triangles, fnv_uvs = fnv_mesh
     fnv_surface = mean_surface(mean, triangles)
     s, r, t = align(frame, mean, fnv_surface)
     placed = s * where @ r.T + t
-    _, idx = point_tree(fnv_surface[0]).query(placed, workers=QUERY_THREADS)
+    idx = facing_points(placed, facing @ r.T, (mean, triangles), fnv_surface)
     return per_texel(functools.partial(surface_uv, (mean, triangles[fnv_surface[1]], fnv_uvs)), placed, idx)
+
+
+def facing_points(placed: np.ndarray, facing: np.ndarray, mesh: tuple, samples: tuple) -> np.ndarray:
+    """Per point of `placed` with normal `facing`, the nearest of `mesh` = (vertices, triangles)'s surface `samples`
+    (bake.surface) whose triangle faces the same way; the nearest of all where no sample tried does.
+    See: docs/fork/fo4_facegen_plan.md#texel-facing
+    """
+    corners, tree = mesh[0][mesh[1]], point_tree(samples[0])
+    normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])[samples[1]]
+    _, idx = tree.query(placed, workers=QUERY_THREADS)
+    left = np.nonzero((facing * normals[idx]).sum(1) <= 0)[0]
+    for tries in FACING_TRIES:
+        _, near = tree.query(placed[left], k=min(tries, len(normals)), workers=QUERY_THREADS)
+        alike = (facing[left][:, None] * normals[near]).sum(2) > 0
+        found, pick = alike.any(1), alike.argmax(1)
+        idx[left[found]] = near[found, pick[found]]
+        left = left[~found]
+    return idx
 
 
 def slopes(normal: np.ndarray) -> np.ndarray:
@@ -194,7 +215,7 @@ def fnv_turns(fo4: tuple, fnv_mesh: tuple, size: int, frame: np.ndarray = None) 
     See: docs/fork/fo4_facegen_plan.md#race-relief
     """
     points, uv, tris = fo4
-    at = fnv_uvs_at(points, points if frame is None else frame, fnv_mesh)
+    at = fnv_uvs_at(points, surface_normals(points, tris, welded(points)), points if frame is None else frame, fnv_mesh)
     corners = texel_cover(uv, tris, size)[2]
     edges = (uv[corners[:, 1:]] - uv[corners[:, :1]]).transpose(0, 2, 1)
     j = (at[corners[:, 1:]] - at[corners[:, :1]]).transpose(0, 2, 1) @ np.linalg.inv(edges)
