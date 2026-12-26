@@ -39,10 +39,10 @@ run player.setangle x 0
 wait 2
 shot nv_doc_mitchell_front
 run tcl
-run player.moveto {FalloutNV.esm:104C0F} 0 -70 25
+run player.moveto {FalloutNV.esm:104C0F} 0 -60 0
 wait 1
 look {FalloutNV.esm:104C0F}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot nv_doc_mitchell_back
 run tcl
@@ -66,10 +66,10 @@ run player.setangle x 0
 wait 2
 shot nv_benny_front
 run tcl
-run player.moveto {FalloutNV.esm:101CA0} 0 -70 25
+run player.moveto {FalloutNV.esm:101CA0} 0 -60 0
 wait 1
 look {FalloutNV.esm:101CA0}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot nv_benny_back
 run tcl
@@ -93,10 +93,10 @@ run player.setangle x 0
 wait 2
 shot nv_fitz_front
 run tcl
-run player.moveto {FalloutNV.esm:0F0B33} 0 -70 25
+run player.moveto {FalloutNV.esm:0F0B33} 0 -60 0
 wait 1
 look {FalloutNV.esm:0F0B33}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot nv_fitz_back
 run tcl
@@ -120,10 +120,10 @@ run player.setangle x 0
 wait 2
 shot nv_doc_sawbones_front
 run tcl
-run player.moveto {FalloutNV.esm:155A04} 0 -70 25
+run player.moveto {FalloutNV.esm:155A04} 0 -60 0
 wait 1
 look {FalloutNV.esm:155A04}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot nv_doc_sawbones_back
 run tcl
@@ -148,10 +148,10 @@ run player.setangle x 0
 wait 2
 shot nv_keller_front
 run tcl
-run player.moveto {FalloutNV.esm:0FBC4B} 0 -70 25
+run player.moveto {FalloutNV.esm:0FBC4B} 0 -60 0
 wait 1
 look {FalloutNV.esm:0FBC4B}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot nv_keller_back
 run tcl
@@ -175,10 +175,10 @@ run player.setangle x 0
 wait 2
 shot nv_alice_front
 run tcl
-run player.moveto {FalloutNV.esm:0CCFCD} 0 -70 25
+run player.moveto {FalloutNV.esm:0CCFCD} 0 -60 0
 wait 1
 look {FalloutNV.esm:0CCFCD}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot nv_alice_back
 run tcl
@@ -202,10 +202,10 @@ run player.setangle x 0
 wait 2
 shot nv_motor_runner_front
 run tcl
-run player.moveto {FalloutNV.esm:0EF3AD} 0 -70 25
+run player.moveto {FalloutNV.esm:0EF3AD} 0 -60 0
 wait 1
 look {FalloutNV.esm:0EF3AD}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot nv_motor_runner_back
 run tcl
@@ -229,10 +229,10 @@ run player.setangle x 0
 wait 2
 shot nv_primm_trooper_front
 run tcl
-run player.moveto {FalloutNV.esm:0A23BA} 0 -70 25
+run player.moveto {FalloutNV.esm:0A23BA} 0 -60 0
 wait 1
 look {FalloutNV.esm:0A23BA}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot nv_primm_trooper_back
 run tcl

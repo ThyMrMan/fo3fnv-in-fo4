@@ -42,10 +42,10 @@ run player.setangle x 0
 wait 2
 shot fo3_elder_lyons_front
 run tcl
-run player.moveto {Fallout3.esm:0210E6} 0 -70 25
+run player.moveto {Fallout3.esm:0210E6} 0 -60 0
 wait 1
 look {Fallout3.esm:0210E6}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot fo3_elder_lyons_back
 run tcl
@@ -69,10 +69,10 @@ run player.setangle x 0
 wait 2
 shot fo3_walter_front
 run tcl
-run player.moveto {Fallout3.esm:003B59} 0 -70 25
+run player.moveto {Fallout3.esm:003B59} 0 -60 0
 wait 1
 look {Fallout3.esm:003B59}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot fo3_walter_back
 run tcl
@@ -96,10 +96,10 @@ run player.setangle x 0
 wait 2
 shot fo3_bannon_front
 run tcl
-run player.moveto {Fallout3.esm:01E74B} 0 -70 25
+run player.moveto {Fallout3.esm:01E74B} 0 -60 0
 wait 1
 look {Fallout3.esm:01E74B}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot fo3_bannon_back
 run tcl
@@ -123,10 +123,10 @@ run player.setangle x 0
 wait 2
 shot fo3_lucas_simms_front
 run tcl
-run player.moveto {Fallout3.esm:003B46} 0 -70 25
+run player.moveto {Fallout3.esm:003B46} 0 -60 0
 wait 1
 look {Fallout3.esm:003B46}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot fo3_lucas_simms_back
 run tcl
@@ -150,10 +150,10 @@ run player.setangle x 0
 wait 2
 shot fo3_moira_front
 run tcl
-run player.moveto {Fallout3.esm:02D2BC} 0 -70 25
+run player.moveto {Fallout3.esm:02D2BC} 0 -60 0
 wait 1
 look {Fallout3.esm:02D2BC}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot fo3_moira_back
 run tcl
@@ -178,10 +178,10 @@ run player.setangle x 0
 wait 2
 shot fo3_junders_plunkett_front
 run tcl
-run player.moveto {Fallout3.esm:0CAFA8} 0 -70 25
+run player.moveto {Fallout3.esm:0CAFA8} 0 -60 0
 wait 1
 look {Fallout3.esm:0CAFA8}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot fo3_junders_plunkett_back
 run tcl
@@ -205,10 +205,10 @@ run player.setangle x 0
 wait 2
 shot fo3_old_lady_palmer_front
 run tcl
-run player.moveto {Fallout3.esm:029076} 0 -70 25
+run player.moveto {Fallout3.esm:029076} 0 -60 0
 wait 1
 look {Fallout3.esm:029076}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot fo3_old_lady_palmer_back
 run tcl
@@ -232,10 +232,10 @@ run player.setangle x 0
 wait 2
 shot fo3_doctor_banfield_front
 run tcl
-run player.moveto {Fallout3.esm:017A06} 0 -70 25
+run player.moveto {Fallout3.esm:017A06} 0 -60 0
 wait 1
 look {Fallout3.esm:017A06}
-run player.setangle x 18
+run player.setangle x 0
 wait 2
 shot fo3_doctor_banfield_back
 run tcl
