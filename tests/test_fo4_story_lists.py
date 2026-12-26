@@ -63,17 +63,20 @@ def test_price_fails_naming_the_rows_when_none_holds_the_words(monkeypatch):
 
 
 class Inventory:
-    """Any menu listing the player's `items`; keeps the calls it gets."""
+    """Any menu listing the player's `items`; keeps the calls it gets. Its open tab's filter is 1, 2, 4..."""
 
-    def __init__(self, items: list):
-        """`items`: their names, in order."""
-        self.items, self.calls = items, []
+    def __init__(self, items: list, flag: int = 1):
+        """`items`: their names, in order, each flagged `flag`."""
+        self.items, self.calls, self.flag, self.filter = items, [], flag, 1
 
     def request(self, cmd: str, text: str = '') -> dict:
         """The list for `.entryList`; anything else is a call."""
         assert cmd == 'invoke'
         if text.endswith('.entryList'):
-            return {'result': [{'text': name} for name in self.items]}
+            return {'result': [{'text': name, 'filterFlag': self.flag} for name in self.items]}
+        if text.endswith('.itemFilter'):
+            return {'result': self.filter}
+        self.filter = 1 << int(text.split()[-1]) if 'TryToSetTab' in text else self.filter
         self.calls.append(text)
         return {'result': None}
 
@@ -86,6 +89,15 @@ def test_offer_gives_away_the_named_row_as_the_menus_button_does(menu, calls):
     bridge = Inventory(['Stealth Boy', 'Sonic Emitter'])
     C.offer(bridge, menu + ' Sonic Emitter')
     assert bridge.calls == ['%s %s' % (menu, call) for call in calls]
+
+
+def test_offer_turns_the_pip_boy_to_the_items_tab_first():
+    """The open tab does not show the item: the tabs are tried until one does, then the row is selected."""
+    bridge = Inventory(['Stealth Boy'], flag=4)
+    C.offer(bridge, 'PipboyMenu Stealth Boy')
+    assert bridge.calls == ['PipboyMenu ' + call for call in (
+        'TryToSetTab 0', 'TryToSetTab 1', 'TryToSetTab 2', 'CurrentPage.List_mc.selectedIndex=0',
+        'CurrentPage.ProcessUserEvent XButton 0')]
 
 
 def test_offer_only_says_an_item_is_not_listed(monkeypatch, capsys):

@@ -5,6 +5,8 @@ drops, stores or sells a listed item by the call the menu's own button makes.
 See: docs/fork/fo4_story_tests.md#cases
 """
 
+import time
+
 from tools.live import fo4_story_talk as talk
 from tools.live.game_bridge import Bridge
 
@@ -18,6 +20,8 @@ OFFERS = {'PipboyMenu': ('CurrentPage.List_mc', ('CurrentPage.List_mc.selectedIn
                                                  'CurrentPage.ProcessUserEvent XButton 0')),
           'ContainerMenu': ('PlayerInventory_mc.PlayerList_mc', GIVE),
           'BarterMenu': ('PlayerInventory_mc.PlayerList_mc', GIVE)}
+#: The Pip-Boy inventory's tabs: weapons, apparel, aid, misc, junk, mods, ammo.
+TABS = 7
 
 
 def read(bridge: Bridge, menu: str, path: str):
@@ -25,15 +29,29 @@ def read(bridge: Bridge, menu: str, path: str):
     return bridge.request('invoke', text='%s %s' % (menu, path)).get('result')
 
 
-def names(bridge: Bridge, menu: str, rows: str) -> list:
-    """The item names list `rows` (ContainerList_mc...) holds, in order."""
-    entries = read(bridge, menu, rows + '.entryList') or []
-    return [str(entry.get('text', '')) if isinstance(entry, dict) else '' for entry in entries]
+def entries_of(bridge: Bridge, menu: str, rows: str) -> list:
+    """The entries list `rows` (ContainerList_mc...) holds, in order."""
+    return [entry if isinstance(entry, dict) else {} for entry in read(bridge, menu, rows + '.entryList') or []]
+
+
+def names(entries: list) -> list:
+    """The item names of a list's `entries`."""
+    return [str(entry.get('text', '')) for entry in entries]
 
 
 def row_of(listed: list, words: str) -> int:
     """The first row of `listed` whose name holds `words`, else -1."""
     return next((i for i, name in enumerate(listed) if talk.holds(name, talk.plain(words))), -1)
+
+
+def turn_to_tab(bridge: Bridge, rows: str, flag: int) -> None:
+    """The Pip-Boy turned, tab by tab, to the one whose filter shows an item flagged `flag`; the page selects none
+    of the others."""
+    for tab in range(TABS):
+        if int(read(bridge, 'PipboyMenu', rows + '.filterer.itemFilter') or 0) & flag:
+            return
+        read(bridge, 'PipboyMenu', 'TryToSetTab %d' % tab)
+        time.sleep(0.5)
 
 
 def offer(bridge: Bridge, menu: str, words: str) -> tuple:
@@ -42,8 +60,11 @@ def offer(bridge: Bridge, menu: str, words: str) -> tuple:
     See: docs/fork/fo4_story_tests.md#offer
     """
     rows, calls = OFFERS[menu]
-    listed = names(bridge, menu, rows)
+    entries = entries_of(bridge, menu, rows)
+    listed = names(entries)
     row = row_of(listed, words)
+    if row >= 0 and menu == 'PipboyMenu':
+        turn_to_tab(bridge, rows, int(entries[row].get('filterFlag', -1)))
     for call in calls if row >= 0 else ():
         read(bridge, menu, call.format(row=row))
     return row >= 0, listed
@@ -54,7 +75,7 @@ def shown_value(bridge: Bridge, menu: str, rows: str, words: str) -> tuple:
     the value is None while no row holds them. The row is selected first, so the card is that row's.
     See: docs/fork/fo4_story_tests.md#cases
     """
-    listed = names(bridge, menu, rows)
+    listed = names(entries_of(bridge, menu, rows))
     row = row_of(listed, words)
     if row < 0:
         return None, listed
