@@ -919,6 +919,15 @@ script:
   script's own time slice (registered `SetCallableFromTasklets`, true, at
   1.11.240 `0x1124dab`), so it costs no frame. It reaches saves that
   already ran the script.
+- <a id="injected-quests"></a>A quest the build can't find is looked up by
+  editor name, `F3NV_Extender.QuestNamed("FNV_<EditorID>")` (2026-12-26, not
+  built). Each courier pack defines its quest and script in FalloutNV.esm's id
+  range, not its own, and Agua Fria changes the scripts with no pack as a
+  master. Its `StopQuest VPreorderCaravan` read None: the four quests ran all
+  game, 541 errors in 14 minutes
+  ([#398](https://github.com/ThyMrMan/fo3fnv-in-fo4/issues/398)). The name
+  finds the quest in whichever plugin holds it, and None without one. Of 37
+  exports, 44 records are defined in a master's range this way.
 - A link both declare is filled by whichever record wins, as before.
 - A link it dropped stays declared, unused, so the records that fill it
   bind without a warning.

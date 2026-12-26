@@ -181,6 +181,9 @@ Int Function GetModIndex(String asModName) Global Native
 Form Function BuildRef(Int aiModIndex, Int aiFormID) Global Native
 {FOSE/xNVSE BuildRef: looks up Form with load-order byte aiModIndex and 24-bit local ID aiFormID.}
 
+Form Function QuestNamed(String asName) Global Native
+{The quest with editor name asName (any case) in any loaded plugin; None without one.}
+
 Int Function GetMessageFlags(Form akMessage) Global Native
 {JIP LN GetMessageFlags: bit flags of BGSMessage akMessage.}
 

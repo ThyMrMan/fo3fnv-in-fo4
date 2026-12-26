@@ -490,6 +490,20 @@ SInt32 GetModIndex(StaticFunctionTag *, BSFixedString modName) {
     return static_cast<SInt32>((*g_dataHandler)->GetModIndex(s));
 }
 
+// The quest with editor name `name` (any case) in any loaded plugin, or None: a mod's script may name a quest that
+// none of the mod's masters holds (docs/fork/fo4_plugin_layout.md#injected-quests).
+TESForm *QuestNamed(StaticFunctionTag *, BSFixedString name) {
+    if (!g_dataHandler || !*g_dataHandler || !name.c_str() || !name.c_str()[0]) return nullptr;
+    auto &quests = (*g_dataHandler)->arrQUST;
+    for (UInt32 i = 0; i < quests.count; ++i) {
+        TESForm *quest = nullptr;
+        if (!quests.GetNthItem(i, quest) || !quest) continue;
+        const char *id = quest->GetEditorID();
+        if (id && _stricmp(id, name.c_str()) == 0) return quest;
+    }
+    return nullptr;
+}
+
 TESForm *BuildRef(StaticFunctionTag *, SInt32 modIndex, SInt32 localId) {
     if (modIndex < 0 || modIndex >= 255) return nullptr;
     UInt32 fullId = (static_cast<UInt32>(modIndex & 0xFF) << 24) | (static_cast<UInt32>(localId) & 0x00FFFFFFu);
@@ -689,6 +703,8 @@ void RegisterExtender(VirtualMachine *vm) {
         "GetModIndex", EXTENDER_SCRIPT, GetModIndex, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, TESForm *, SInt32, SInt32>(
         "BuildRef", EXTENDER_SCRIPT, BuildRef, vm));
+    vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, TESForm *, BSFixedString>(
+        "QuestNamed", EXTENDER_SCRIPT, QuestNamed, vm));
     vm->RegisterFunction(new NativeFunction1<StaticFunctionTag, SInt32, TESForm *>(
         "GetMessageFlags", EXTENDER_SCRIPT, GetMessageFlags, vm));
     vm->RegisterFunction(new NativeFunction2<StaticFunctionTag, bool, TESForm *, SInt32>(
@@ -717,7 +733,7 @@ void RegisterExtender(VirtualMachine *vm) {
                     "GetINIFloat", "GetINIString", "GetINIFloatOrDefault", "GetINIStringOrDefault",
                     "StrLength", "StrFind", "StrCount", "StrReplace", "StrInsert", "StrSub", "StrCompare",
                     "StrLower", "StrUpper", "StrPercentify", "LeveledListHasForm", "GetFactionCombatReaction",
-                    "GetModIndex", "BuildRef", "GetMessageFlags", "SetMessageFlags", "SetMessageDisplayTime",
+                    "GetModIndex", "BuildRef", "QuestNamed", "GetMessageFlags", "SetMessageFlags", "SetMessageDisplayTime",
                     "SetWeaponReach", "SetArmorAR", "GetObjectEffect", "SetObjectEffect", "IsPowerArmor", "Fmod"});
 }
 
