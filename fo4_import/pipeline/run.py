@@ -20,12 +20,14 @@ from core.heavy_lock import hold_heavy_lock
 from core.process_job import create_pool_job
 from core.subprocess_flags import configure_multiprocessing, utf8_output
 from fo4_import.base.ba2_pack import drop_packed, restore_packed, restore_sounds, stashed
+from fo4_import.base.install import use_source
 from fo4_import.base.source_fault import report as fault_report, stamp as fault_stamp
 from fo4_import.pipeline import build_inputs, eta, eta_inputs, player_body
 from fo4_import.pipeline.build_args import parser
 from fo4_import.pipeline.build_steps import convert_scripts, source_state, stamp_path, write_stamp
 from fo4_import.pipeline.converters import placed_types
-from fo4_import.pipeline.export_index import DELETED, export_file, export_masters, export_records, own_records
+from fo4_import.pipeline.export_index import (DELETED, export_file, export_masters, export_records, own_records,
+                                              plugin_sources)
 from fo4_import.pipeline.light_choice import STAMP_KEY, choose
 from fo4_import.pipeline.master_space import UNCLASSIFIED
 from fo4_import.pipeline.mesh_cache import warm
@@ -244,7 +246,12 @@ def profile_stamp(counts: dict) -> dict:
 
 def build_all(args: argparse.Namespace, started: float) -> dict:
     """The scripts converted (with --scripts), the plugin and assets built on the women's body chosen
-    (player_body); the counts, each stage's time and every source fault (source_fault.report) printed; the counts."""
+    (player_body); the counts, each stage's time and every source fault (source_fault.report) printed; the counts.
+    The source plugin is named first: the steps before `build` read it too.
+    See: docs/fork/fo4_pipeline.md#source-first
+    """
+    sources = plugin_sources(args.export)
+    use_source(sources[0][0], sources[1:])
     for line in player_body.choose(args.export, args.mod_sources):
         print(line)
     if args.scripts:

@@ -288,7 +288,9 @@ def test_a_static_with_a_looping_sound_has_a_row(monkeypatch, loop, kind):
     plugin naming its master's tree does too, as either makes the base (CellBuilder._make)."""
     records, builder = [], C.CellBuilder.__new__(C.CellBuilder)
     monkeypatch.setattr(C, 'looping_sounds', lambda: {0x10: 5} if loop else {})
-    builder.mesh, builder.counts = lambda model: ('fnv\\' + model, (0,) * 6), collections.Counter()
+    monkeypatch.setattr(C, 'unshadowed_bases', lambda export: ())
+    builder.export_dir, builder.counts = None, collections.Counter()
+    builder.mesh = lambda model: ('fnv\\' + model, (0,) * 6)
     builder.sounds = types.SimpleNamespace(descriptor=lambda sound: loop if sound else 0)
     builder.destruction = types.SimpleNamespace(of=lambda fid: b'')
     builder.writer = types.SimpleNamespace(add_record=lambda sig, record: records.append((sig, record)))

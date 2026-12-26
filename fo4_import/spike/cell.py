@@ -24,7 +24,7 @@ from fo4_import.base.master_overrides import held_by, master_records
 from fo4_import.base.source_ids import SourceIds, built_plugins, dependent_masters, key_light, master_ledgers
 from fo4_import.base.ledger import ID, LedgerWriter, build_ledger, ledger_path
 from fo4_import.base.master_ledgers import MasterLedgers
-from fo4_import.base.install import fallout4_esm, masters_of, source_esm, source_walk, use_source
+from fo4_import.base.install import fallout4_esm, masters_of, source_esm, source_walk
 from fo4_import.base.source import plugin_stem
 from fo4_import.base.source_fault import without_fault
 from fo4_import.base.support_records import pack_gmst
@@ -128,7 +128,7 @@ from fo4_import.spike.line_edits import LineEdits
 from fo4_import.spike.master_forms import master_forms
 from fo4_import.spike.master_talk import MasterTalk
 from fo4_import.pipeline.export_index import (Layered, master_maps, asset_root, export_file, export_records, held_types,
-                                              own_records, plugin_sources)
+                                              own_records)
 from script_convert.constants import FALLOUT4_HELPER_PLUGIN, PLACED_REF_SIGS, formid_property_name
 from script_convert.context_setup import load_records
 from script_convert.target import STANDINGS_PROPERTY
@@ -1074,15 +1074,12 @@ def build(export_dir: Path, out: Path, data_dir: Path, cell_edid: str,
           scripts_dir: 'Path | None' = None, exteriors: tuple = (), table: 'dict | None' = None,
           plugin_dirs: tuple = (), test_cell: bool = True, light: Choice = Choice()) -> collections.Counter:
     """Write the plugin and assets for the FNV interior cell `cell_edid` (None: none, a DLC of held content
-    only); counts of what was made.
+    only); counts of what was made. The caller has named the source plugin (install.use_source).
 
-    `scripts_dir` holds the converted scripts. `exteriors` lists (worldspace, (x, y) low, (x, y) high), that
-    rectangle of its cells (None, None: all). Every interior a door leads into is built too. `table` is the
-    replacement table, its plugins in `plugin_dirs`; `test_cell` adds QASmoke's test chest and stand-in doors;
-    `light`: light_choice.
+    `scripts_dir`: the converted scripts. `exteriors`: (worldspace, (x, y) low, (x, y) high), that rectangle of its
+    cells (None, None: all). `table`: the replacement table, its plugins in `plugin_dirs`; `test_cell` adds
+    QASmoke's test chest and stand-in doors; `light`: light_choice.
     """
-    sources = plugin_sources(export_dir)
-    use_source(sources[0][0], sources[1:])
     use_prefix(export_dir)
     use_actor_values(export_dir)
     cell = find_cell(export_dir, cell_edid) if cell_edid else None
