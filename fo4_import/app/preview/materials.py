@@ -10,17 +10,19 @@ See: docs/fork/fo4_gui.md#preview
 
 import io
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+import numpy as np
 from PIL import Image
 
 from fo4_import.app.files import key
+from fo4_import.face.skin_tint import tinted
 from fo4_import.nif import bgem, bgsm
 
 #: Longest side of a preview texture.
 MAX_SIZE = 1024
-#: Texture set slots of the diffuse, normal and specular (smoothness) maps.
-SET_DIFFUSE, SET_NORMAL, SET_SPECULAR = 0, 1, 7
+#: Texture set slots of the diffuse, normal, palette and specular (smoothness) maps.
+SET_DIFFUSE, SET_NORMAL, SET_PALETTE, SET_SPECULAR = 0, 1, 3, 7
 MATERIAL_SUFFIXES = ('.bgsm', '.bgem')
 
 
@@ -61,6 +63,14 @@ class Materials:
         if material and material.get('grayscale_to_palette') and material['textures'].get('greyscale'):
             made.palette = self.texture(material['textures']['greyscale'])
             made.palette_row = float(material.get('grayscale_scale', 0.0))
+        return made if material else self._shaded(part, made)
+
+    def _shaded(self, part, made: Surface) -> Surface:
+        """`made` with what a part of no material file (a FaceGen head's) has in its shader: palette, skin tint."""
+        if part.palette_row is not None and len(part.textures) > SET_PALETTE:
+            made.palette, made.palette_row = self.texture(part.textures[SET_PALETTE]), part.palette_row
+        if part.tint and made.diffuse:
+            made.diffuse = skin(made.diffuse, part.tint)
         return made
 
     def _sources(self, part) -> tuple:
@@ -95,6 +105,13 @@ class Materials:
         if wanted not in self.images:
             self.images[wanted] = decode(self.files.read(wanted))
         return self.images[wanted]
+
+
+def skin(texture: Texture, tint: tuple) -> Texture:
+    """`texture` as the game draws it under skin tint `tint` (skin_tint.tinted)."""
+    rgba = np.frombuffer(texture.rgba, np.uint8).reshape(-1, 4).copy()
+    rgba[:, :3] = np.clip(np.rint(tinted(rgba[:, :3], tint[:3])), 0, 255)
+    return replace(texture, rgba=rgba.tobytes())
 
 
 def _parsed(name: str, raw: 'bytes | None') -> 'dict | None':

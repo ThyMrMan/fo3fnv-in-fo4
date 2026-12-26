@@ -17,8 +17,8 @@ ARCHIVE_SUFFIX = '.ba2'
 
 
 def key(path: str) -> str:
-    """A Data path as the indexes hold it: lowercase, backslashes, no leading slash."""
-    return path.replace('/', '\\').lower().lstrip('\\')
+    """A Data path as the indexes hold it: lowercase, backslashes, no `Data`."""
+    return path.replace('/', '\\').lower().lstrip('\\').removeprefix('data\\')
 
 
 def mesh_path(model: str) -> str:

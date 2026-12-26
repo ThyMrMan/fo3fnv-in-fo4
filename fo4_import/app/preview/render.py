@@ -91,12 +91,15 @@ void main() {
 @dataclass
 class Camera:
     """An orbit about the model: yaw and pitch in degrees, distance as a multiple of the model's radius; or, with `eye`
-    (a row-vector frame: right, up, behind, place), the view from there, `upward` half its height a unit ahead."""
+    (a row-vector frame: right, up, behind, place), the view from there, `upward` half its height a unit ahead.
+    `about` (center, radius) stands for the model's own; `light` swings the light so many degrees to the side."""
     yaw: float = 35.0
     pitch: float = 15.0
     zoom: float = 3.6
     eye: 'np.ndarray | None' = None
     upward: float = 1.0
+    about: 'tuple | None' = None
+    light: float = 0.0
 
 
 def tangents(part) -> np.ndarray:
@@ -136,6 +139,7 @@ def matrices(center: np.ndarray, radius: float, camera: Camera, aspect: float) -
     """(model-view-projection matrix, eye position, light direction) for `camera` about the bounds."""
     if camera.eye is not None:
         return through(camera, aspect)
+    center, radius = camera.about or (center, radius)
     yaw, pitch = math.radians(camera.yaw), math.radians(camera.pitch)
     offset = np.array([math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch)])
     distance = radius * camera.zoom
@@ -148,7 +152,9 @@ def matrices(center: np.ndarray, radius: float, camera: Camera, aspect: float) -
     view[0, :3], view[1, :3], view[2, :3] = side, up, -forward
     view[:3, 3] = -view[:3, :3] @ eye
     upward = math.tan(math.radians(FIELD_OF_VIEW) / 2)
-    return projection(upward, aspect, distance * 0.01, distance * 10.0) @ view, eye, offset + up * 0.6 + side * 0.3
+    swing = math.radians(camera.light)
+    light = offset * math.cos(swing) + side * math.sin(swing) + up * 0.6 + side * 0.3
+    return projection(upward, aspect, distance * 0.01, distance * 10.0) @ view, eye, light
 
 
 class Renderer:

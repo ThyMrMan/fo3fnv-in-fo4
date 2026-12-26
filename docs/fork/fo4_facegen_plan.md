@@ -2127,6 +2127,22 @@ The decode matters for the column. Raising the stored green to 1/2.2
 without decoding it first gives 18.0 on Duke's brows. The plain stored
 green gives 2.9; the decoded rule, 0.9.
 
+## <a id="stored-normals"></a>A reshaped head keeps the unshaped head's normals (2026-12-24)
+
+`facegeom.build`, `bake` and the Creation Kit all move a head part's vertices
+and leave the normals it stores as the mesh had them, so light falls on the
+head as if it were not reshaped. The face's normal map is tangent space
+([maps](#face-maps)), so it follows the stored normals too. `face/reshape.py`'s
+`relit` turns each stored normal, tangent and bitangent by the least rotation
+the surface under it made. Whether the game works the normals out again itself
+is not known. No build uses it yet; [the face viewer](fo4_face_viewer.md) shows it.
+
+**How much shape the sliders hold.** Counted vertex by vertex, over 28 people,
+the shipped sliders hold a median 6% of the shape `bake` makes (3% over the
+front of the face, over [30 people](fo4_face_viewer.md#results)). Sliders
+fitted to the vertices themselves would hold 48% within the ±0.6 bound and
+52% within ±1.0, so no slider fit gets the rest.
+
 ## <a id="today"></a>How faces work today
 
 - The converted NPC record holds FO4 slider values: sculpt regions

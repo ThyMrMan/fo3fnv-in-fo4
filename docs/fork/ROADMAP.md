@@ -363,6 +363,7 @@ status of its plans is in the [development log](dev_log.md#character).
 | [fo4_script_compile.md](fo4_script_compile.md) | Converted scripts that failed to compile, and why each now does |
 | [fo4_furniture_viewer.md](fo4_furniture_viewer.md) | The furniture and idle viewer: where a converted NPC lands on each FNV furniture and in each idle, beside FNV's own, without a build |
 | [fo4_creature_viewer.md](fo4_creature_viewer.md) | The creature viewer: any own-rig creature posed beside FNV's original and checked clip by clip, without a build |
+| [fo4_face_viewer.md](fo4_face_viewer.md) | The face viewer: any converted person's face, as built and in other shapes, beside FNV's own, without a build |
 | [fo4_gun_hold_viewer.md](fo4_gun_hold_viewer.md) | The gun hold viewer: any converted gun held by a posed body, measured and drawn, without a build |
 | [fo4_hotfix.md](fo4_hotfix.md) | Script hotfixes between builds |
 | [nvse_script_language.md](nvse_script_language.md) | NVSE's script language in converted scripts |

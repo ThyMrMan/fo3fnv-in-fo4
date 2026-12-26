@@ -13,17 +13,20 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from fo4_import.nif import file as nif_file
-from fo4_import.nif.blocks import Reader, read_tri_shape
+from fo4_import.nif.blocks import SHADER_ENVMAP, Reader, read_tri_shape
 
 #: Shape types whose block starts with BSTriShape's fields.
 SHAPES = ('BSTriShape', 'BSSubIndexTriShape', 'BSMeshLODTriShape')
 #: NiAlphaProperty flags: blending on, alpha testing on.
 ALPHA_BLEND, ALPHA_TEST = 0x1, 0x200
+#: Shader flags1 Greyscale_To_PaletteColor: the diffuse's green picks a color of the palette map.
+TO_PALETTE = 0x10
 
 
 @dataclass
 class Part:
-    """One shape: float32 positions, normals, UVs, uint32 triangles; its material file, texture set, alpha."""
+    """One shape: float32 positions, normals, UVs, uint32 triangles; its material file, texture set, alpha; its shader's
+    palette row (None: it uses no palette) and skin tint; whether it only mirrors (a blended environment map)."""
     name: str
     positions: np.ndarray
     normals: np.ndarray
@@ -34,6 +37,9 @@ class Part:
     effect: bool = False
     blend: bool = False
     alpha_test: int = -1
+    palette_row: 'float | None' = None
+    tint: 'tuple | None' = None
+    mirror: bool = False
 
 
 def load(data: bytes) -> list:
@@ -99,9 +105,12 @@ def _shader(nif, shape: dict, part: Part) -> None:
             part.textures = [shader['source_texture'], shader['normal']]
         elif 0 <= shader.get('texture_set', -1) < len(nif.blocks):
             part.textures = list(nif.blocks[shader['texture_set']][1].get('textures', ()))
+            part.palette_row = shader['grayscale_scale'] if shader['flags1'] & TO_PALETTE else None
+            part.tint = shader.get('skin_tint')
     _, alpha = nif.blocks[shape['alpha_property']] if 0 <= shape['alpha_property'] < len(nif.blocks) else ('', None)
     if isinstance(alpha, dict):
         part.blend = bool(alpha['alpha_flags'] & ALPHA_BLEND)
+        part.mirror = part.blend and isinstance(shader, dict) and shader.get('shader_type') == SHADER_ENVMAP
         part.alpha_test = alpha['threshold'] if alpha['alpha_flags'] & ALPHA_TEST else -1
 
 
