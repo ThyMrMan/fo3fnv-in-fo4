@@ -234,6 +234,19 @@ class Creatures:
             out += [(made, int(rec[f'Item[{i}].Count']), condition_of(int(rec['FormID'], 16), i))] if kept else []
         return out
 
+    def stand_in_gun(self, weapon: int) -> 'int | None':
+        """The Fallout4.esm gun the stand-in of the first FNV creature carrying `weapon` fights with; None without."""
+        for rec in self.records.values():
+            carried = (rec[f'Item[{i}].FormID'] for i in range(int(rec.get('ItemCount', 0) or 0)))
+            if weapon not in {int(item, 16) for item in carried}:
+                continue
+            entry = self.table_entry(rec)[0]
+            npc = self.npcs.get(entry.edid.lower()) if entry and entry.mode == 'stats' else None
+            for sig, body in subrecords(npc.body) if npc else ():
+                if sig == b'CNTO' and struct.unpack_from('<I', body)[0] in self.ranged:
+                    return struct.unpack_from('<I', body)[0]
+        return None
+
     def _guns(self, rec: dict) -> list:
         """[(FNV FormID, FO4 gun, equip slot)] of the creature gun copies in FNV creature `rec`'s inventory."""
         items, guns = self.builder.items, self.builder.equipment.creature_guns

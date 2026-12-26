@@ -140,7 +140,7 @@ def test_a_script_use_weapon_call_is_one_package_shooting_the_linked_target():
     builder = SimpleNamespace(writer=SimpleNamespace(derive_formid=lambda site, key: 0x0A00F00D, own_index=0x0A,
                                                      add_record=lambda sig, data: added.append(data)),
                               scripts=SimpleNamespace(helper_index=1, used=[]), counts=Counter(),
-                              items=SimpleNamespace(by_name={'weapNVServiceRifle': 0x0200BEEF}.get))
+                              items=SimpleNamespace(by_name={'weapNVServiceRifle': 0x0200BEEF}.get, gear={}))
     packages = _bare_packages(builder=builder, calls={}, vanilla={'UseWeapon': body}, slots={'UseWeapon': slots},
                               packs={}, scripted=set(), made={})
     prop = 'TES4UseWeapon_weapNVServiceRifle__DukeShootStairsREF__4__1__1__0__0'

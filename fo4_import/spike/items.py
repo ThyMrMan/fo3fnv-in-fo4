@@ -114,15 +114,23 @@ class Items:
         """
         self.builder, self.records, self.made, self.makers = builder, records, {}, makers or {}
         self.messages, self.type_lists, self.casino, self.copies = None, set(), None, {}
+        #: {FNV WEAP: its FO4 copy} of the creatures' built-in weapons (creature_gear): form()'s, never item()'s.
+        self.gear = {}
         self.vendor_rule = vendor_rule
         named = {rec.get('EditorID'): fid for fid, (_, rec) in records.items()}
         self.names = {name.lower(): fid for name, fid in named.items() if name}
         self.shared = {**shared, **{named[e]: fid for e, fid in (stand_ins or {}).items() if e in named}}
 
     def by_name(self, edid: str) -> 'int | None':
-        """item() of the FNV record named `edid` (any case), or None."""
+        """form() of the FNV record named `edid` (any case), or None."""
         fid = self.names.get(edid.lower())
-        return self.item(fid) if fid is not None else None
+        return self.form(fid) if fid is not None else None
+
+    def form(self, fnv_fid: int) -> 'int | None':
+        """item(), else a creature's built-in weapon (`gear`), for scripts and lists.
+        See: docs/fork/fo4_weapon_routes_plan.md#creature-gear
+        """
+        return self.item(fnv_fid) or self.gear.get(fnv_fid)
 
     def type_list(self, name: str) -> 'int | None':
         """Item type list `name`'s FormID (ITEM_TYPE_LISTS), written by write_type_lists; None for another name."""
@@ -339,9 +347,9 @@ class Items:
             fid, f'FNV_{rec.get("EditorID", rec["FormID"])}', entries), rec)
 
     def _entry(self, fid: int) -> 'int | None':
-        """The FO4 form of FNV form list entry `fid`: an item (made now), else _built()."""
+        """FNV form list entry `fid`'s FO4 form: an item's form(), else _built()."""
         if fid in self.records or fid in self.shared:
-            return self.item(fid)
+            return self.form(fid)
         return self._built(fid)
 
     def _built(self, fid: int) -> 'int | None':

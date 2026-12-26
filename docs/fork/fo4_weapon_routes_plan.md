@@ -63,14 +63,59 @@ Each weapon takes the first route that works (`WeaponRoutes`):
    `stats`; one- and two-handed melee and thrown weapons keep `fnv` (their own
    mesh on the tire iron, bat or grenade).
 
-One kind is left out, as before: a creature's modelless attack gear (FNV
-Non-Playable or Embedded, no model: turret lasers, robot guns, the fire gecko's
-flame, ED-E's zap gun; 28 in FalloutNV.esm). The creature fights with its
-stand-in's own gear. A playable stand-in would be carried by an armed creature
-(`Creatures._carried` keeps its guns) and dropped as loot; the first FNV build
-made all 28. Listed as `left out (attack gear)`.
+One kind goes in no inventory: a creature's modelless attack gear (FNV
+Non-Playable or Embedded, no model: turret lasers, robot guns, ED-E's zap gun;
+28 in FalloutNV.esm). The creature fights with its stand-in's own gear. A
+playable stand-in would be carried by an armed creature (`Creatures._carried`
+keeps its guns) and dropped as loot; the first FNV build made all 28. Scripts
+and form lists get a [copy of their own](#creature-gear).
 
 Each route is counted as `weapon route (<route>)`.
+
+## <a id="creature-gear"></a>Built-in weapons scripts name (#341, not played)
+
+Leaving attack gear out left every script that names it with an empty property:
+`Cannot remove None from a container` each time `VNPCFollowersQuestSCRIPT`
+counted ED-E's zap gun, and no shot at all where a script fires one. The
+scripts of the games and their DLC that do more with one than add it to a list:
+
+| Weapon | Script use |
+|---|---|
+| `EDEZapGun`, `EDEZapGunUpgrade` (FNV) | counted and given to ED-E by 3 scripts |
+| `ARCHIMEDESI` (FNV) | `UseWeapon` by a hidden turret at Helios One |
+| `LibertyPrimeLaser` (FO3) | 9 `UseWeapon` calls on the march to the Memorial |
+| `Turret03Laser2HR` (FO3) | `UseWeapon` by a Raven Rock turret |
+| `NVDLC04WeapEDEUnlockZapper`, `NVDLC04WeapEDEArcWelder` | 5 `UseWeapon` calls by ED-E at locks and consoles |
+| `NVDLC03SonicBark` | `FireWeapon` by the X-8 cave dog |
+| `DLC04MuckLobber` | `FireWeapon` by Point Lookout's muck launchers |
+| 9 Mothership Zeta ship lasers and death rays | 17 `FireWeapon` lines, the ship battle's shots |
+
+`spike/creature_gear.py` builds each one a script or a form list reaches as a
+Fallout4.esm creature gun's copy, its id hashed from the source FormID: non-playable,
+as all of vanilla's are (`WeapEyebot`, the turret guns, `OxygenTankTrap`, which a
+script fires too), the source's damage, range and rate, its own projectile as
+the FNAM override, the template's ammunition, none of its parts (vanilla's
+`LibertyPrimeLaser` lists unused laser musket ones, no set marked default).
+
+- **Which gun:** the one its first carrier's stand-in fights with (`WeapEyebot`
+  for ED-E, `LibertyPrimeLaser` for Liberty Prime), as a race equips only into
+  its own slots; else its animation type's (`GUNS`); FO4's bare hands for one
+  with no projectile.
+- **No inventory takes one.** `Items.item` still answers None, so creatures,
+  leveled lists and containers are as before; `Items.form` (script properties
+  and form lists) gives the copy.
+- **`UseWeapon`** needs the actor to have the weapon. FNV's creature carries
+  it, our stand-in does not, so the package names it (`Gun`) and
+  `TES4Polyfill.UseWeapon` gives it to the actor first. It stays with the actor,
+  as in FNV.
+- **When:** the copies are written at the start of `build_finish.finish`, once
+  the creatures are known, before the sounds, meshes and closing records.
+
+**A weapon worn on the hand is not attack gear.** Three Honest Hearts gauntlets
+(the White Legs' two poisoned ones and Waking Cloud's) have no model of their
+own, only the biped model list (BIPL) a fist weapon is worn by, so they were
+left out too: the bone breakers' weapon list and Waking Cloud lacked them. They
+take the hand-to-hand rule now, as every other gauntlet does.
 
 ## <a id="checks"></a>Checks that stand in for looking
 
