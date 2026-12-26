@@ -1,12 +1,13 @@
-"""FNV's distant night lights: region imposters that are only light, kept and drawn from afar.
+"""FNV's region imposters the build keeps: distant night lights, and the things that stand where they show.
 
 FNV shows a region imposter only from inside the regions listing it, and
 the converter leaves imposters out (regions.imposters) because each copies
-a real object nearby. The Strip's night glow over the Mojave and the lit
-windows, tubes and beams of its casinos copy nothing: their meshes give
-light and their base runs a script lighting them by the hour. Those
-references are kept, persistent and Is Full LOD, as Fallout4.esm's
-GSCraterClouds01 glow is.
+a real object nearby. Two kinds copy nothing. The Strip's night glow over
+the Mojave and the lit windows, tubes and beams of its casinos give light,
+and their base runs a script lighting them by the hour (glow_cards). A
+region holding a thing it lists shows its own surroundings, not a far view
+(near_imposters): the Strip's signs. Both are kept, persistent and Is Full
+LOD, as Fallout4.esm's GSCraterClouds01 glow is, behind imposter_gate.
 
 See: docs/fork/fo4_look.md#route-horizon
 See: docs/fork/fo4_pipeline.md#distant-lights
@@ -16,6 +17,8 @@ import functools
 from fo4_import.nif.convert_static import NifFormat, material_fades
 from fo4_import.nif.outfit import fnv_nif
 from fo4_import.pipeline.export_index import export_file, export_records
+from fo4_import.spike.locations import inside
+from fo4_import.spike.region_watch import polygons
 from fo4_import.spike.regions import imposters
 
 #: Base record types an imposter reference places.
@@ -65,3 +68,25 @@ def glow_cards(export_dir) -> frozenset:
               if r.get('SCRI') in hourly}
     return frozenset(int(r['FormID'], 16) for r in export_records(export_dir, 'REFR')
                      if int(r['FormID'], 16) in listed and light_only(export_dir, models.get(int(r['NAME'], 16), '')))
+
+
+@functools.cache
+def near_imposters(export_dir) -> frozenset:
+    """FNV FormIDs of the imposter references of each region that a reference it lists stands in.
+    See: docs/fork/fo4_pipeline.md#near-imposters
+    """
+    listed = imposters()
+    areas = {int(r['FormID'], 16): (r.get('WNAM.Worldspace'), polygons(r)) for r in export_records(export_dir, 'REGN')}
+    near = set()
+    for ref in export_records(export_dir, 'REFR'):
+        for region in listed.get(int(ref['FormID'], 16), ()):
+            world, polys = areas[region]
+            if ref.get('ParentWRLD') == world and any(
+                    inside(poly, float(ref['PosX']), float(ref['PosY'])) for poly in polys):
+                near.add(region)
+    return frozenset(ref for ref, regions in listed.items() if regions & near)
+
+
+def kept_imposters(export_dir) -> frozenset:
+    """FNV FormIDs of the imposter references the build places, behind imposter_gate."""
+    return glow_cards(export_dir) | near_imposters(export_dir)

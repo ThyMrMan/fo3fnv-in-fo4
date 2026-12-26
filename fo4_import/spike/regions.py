@@ -16,6 +16,7 @@ are read from FalloutNV.esm (the export has neither).
 See: docs/fork/fo4_pipeline.md#region-weather
 """
 
+import collections
 import functools
 import struct
 
@@ -40,16 +41,18 @@ DATA = {WEATHER: b'RDWT', SOUND: b'RDSD'}
 
 
 @functools.cache
-def imposters() -> frozenset:
-    """FNV FormIDs of the references a region shows as imposters (its RDAT type IMPOSTER entry's RDID list).
+def imposters() -> dict:
+    """{FNV reference: frozenset of the FNV regions showing it as an imposter} (RDAT type IMPOSTER's RDID list).
     See: docs/fork/fo4_pipeline.md#imposters
     """
-    out, kind = set(), None
+    out = collections.defaultdict(set)
     for rec, _ in source_walk(b'REGN'):
+        kind = None
         for tag, data in subrecords(rec.body):
             kind = struct.unpack_from('<I', data)[0] if tag == b'RDAT' else kind
-            out.update(struct.unpack_from(f'<{len(data) // 4}I', data) if tag == b'RDID' and kind == IMPOSTER else ())
-    return frozenset(out)
+            for (ref,) in struct.iter_unpack('<I', data) if tag == b'RDID' and kind == IMPOSTER else ():
+                out[ref].add(rec.form_id)
+    return {ref: frozenset(regions) for ref, regions in out.items()}
 
 
 def regions_of(builder) -> 'Regions':
