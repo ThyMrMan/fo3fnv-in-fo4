@@ -4331,10 +4331,34 @@ BA2s (GNRL, and DX10 as a one-mip DDS), so no reference copy is read.
   Facial hair is compared without its `_Hairline` extra part, a stubble
   decal that FNV carries in the face texture; with it every beard scored
   about 0.95.
-- **Eyes:** the mean Lab colour of the iris ring, 12-28° off each eyeball's
-  forward axis, with a sphere fitted to the eye mesh (FO4's eye mesh is only
-  the front cap), sampled from each game's texture. The layouts differ, so
-  no fixed texture region works.
+- **Eyes:** <a id="eye-match"></a>the iris's mean Lab colour and how red the
+  white is, read straight off each game's eye texture. Each game lays every
+  eye texture out alike (all 20 FO4 candidates, and FNV's and The Pitt's),
+  so one pupil place and pair of rings per game does (`FNV_EYE`, `FO4_EYE`),
+  lower half only, as lids shade the top.
+  - Until 2026-12-25 (#331) a ring 12-28° off the eyeball's forward axis was
+    sampled in both games. FNV's iris ends near 17° and neither game's iris
+    is centred on that axis, so the ring read mostly white and lid: from 24°
+    out FNV's green, blue and dark brown eyes gave one colour. Every woman
+    on the game's own eyes got brown ones.
+  - FNV's irises have about a third of the colourfulness of FO4's (median
+    chroma 3.9 against 12) and a narrower range of lightness, so `FNV_IRIS`
+    stretches them to FO4's range; unstretched, FNV's green lands on hazel
+    blue. The white tells bloodshot eyes: its Lab a is 11 or more in FO4's
+    bloodshot eyes and FNV's raiders', 6.4 or less in every other.
+
+  | FNV's | Before, men / women | Now |
+  |---|---|---|
+  | EyeDarkBrown | Brown / Brown | Brown |
+  | EyeDefault (light brown) | BlueBloodshot / Brown | Amber |
+  | EyeBlue | Blue / Brown | Blue |
+  | EyeGreen | Blue / Brown | Green |
+  | EyeRaider (blue-gray, bloodshot) | Brown / Brown | BlueBloodshot |
+
+  - A mod's own eyes are copies ([own heads](fo4_facegen_plan.md#own-heads))
+    whose ids were keyed on the eyes picked for them. They are keyed on the
+    sex now, with every old key handed to the ledger, so an installed
+    plugin's ids stay.
 - **Hair colour:** FNV's hair pixel shader (`SM3002` in
   `shaderpackage019.sdp`, disassembled with `d3dcompiler_47`) draws
   `lerp(base, _hl, _hl.a) x (1 + green x (2 HairTint - 1))`, so 2 x HCLR at
@@ -4342,7 +4366,9 @@ BA2s (GNRL, and DX10 as a one-mip DDS), so no reference copy is read.
   `haircolor_lgrad_d.dds` (64 x 512, 32 bands of 16 rows): the CLFM's CNAM is
   the row, the grey x `grayscale_scale` the column. Hair colours are CLFMs
   with FNAM playable and remap-index bits; no vanilla NPC has a separate
-  facial hair colour, HCLF covers both.
+  facial hair colour, HCLF covers both. A person with a beard and no hair
+  gets the colour that draws the beard nearest FNV's (#332); before, the
+  stand-in's jet black.
 - **Brows:** FO4 brows are 17 value-only tint options (the Brows group), so
   they join the tint fit. FNV draws a brow mesh (in hair colour) over a head
   texture that already has brows; the mesh is drawn onto the target's face

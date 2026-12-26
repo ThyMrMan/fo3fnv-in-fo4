@@ -1107,7 +1107,9 @@ hair have one; FalloutNV.esm has none.
 
 ### Published face fits
 
-`FIT_VERSION` is 5. Version 5 (2026-11-23) only catches up with two changes
+`FIT_VERSION` is 6: version 6 (2026-12-25) changes only the head parts, the
+[eyes](fo4_spikes.md#eye-match) and the hair colour of a bearded person with no
+hair. Version 5 (2026-11-23) only catches up with two changes
 that altered fits without a bump: the sculpt fit solving only the controls a
 measure sees, and the game's soft-light skin tint. The six reference faces
 (`tests/test_fo4_face_fit_version.py`) had all changed. The sculpt entry is (FMRI/FMRS bytes, ((MSDK key,

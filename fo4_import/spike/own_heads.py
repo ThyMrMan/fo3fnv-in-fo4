@@ -137,10 +137,11 @@ class OwnHeads:
             self.records = {r.form_id: r for r, _ in walk(self.builder.fo4, b'HDPT', b'TXST', b'RACE')}
         return self.records[form_id]
 
-    def _add(self, sig: str, key: str, make) -> int:
-        """The FormID of record `key`, made by `make(fid)` (its packed bytes) and counted the first time."""
+    def _add(self, sig: str, key: str, make, legacy: tuple = ()) -> int:
+        """The FormID of record `key` (of the `legacy` keys it had before), made by `make(fid)` (its packed bytes) and
+        counted the first time."""
         if key not in self.made:
-            fid = self.builder.writer.derive_formid(SITE, key)
+            fid = self.builder.writer.derive_formid(SITE, key, legacy)
             self.builder.writer.add_record(sig, make(fid))
             self.builder.counts[f'{sig} (a mod\'s own head)'] += 1
             self.made[key] = fid
@@ -232,20 +233,24 @@ class OwnHeads:
 
     def _eyes(self, npc: dict, female: bool, vanilla: int, assets) -> int:
         """A copy of vanilla eyes head part `vanilla` on a copy of its texture set wearing FNV NPC `npc`'s own eye
-        texture (face.eyes)."""
+        texture (face.eyes). Its key names the sex, no longer the eyes picked for it.
+        See: docs/fork/fo4_spikes.md#eye-match
+        """
         eyes = fnv_npc.record(self.export_dir, 'EYES', npc['ENAM.Eyes'])
-        key = f'EYES {eyes["FormID"]} {npc["RNAM.Race"]} {vanilla:08X}'
+        worn = f'EYES {eyes["FormID"]} {npc["RNAM.Race"]}'
+        key, olds = f'{worn} {"F" if female else "M"}', [f'{worn} {f:08X}' for f in assets.candidates(hair.EYES, female)]
         if key not in self.made:
             stem = f'{FOLDER}{Path(eyes["ICON"]).stem.lower()}_{vanilla:08x}'
             tnam = struct.unpack('<I', assets.parts[vanilla][b'TNAM'][0])[0]
             fo4 = _archive_dds(assets, assets.texture_sets[tnam][b'TX00'][0])
             self._write_texture(stem, self._eye_rgba(npc, female, vanilla, fo4, eyes, assets), fo4)
             txst = self._add('TXST', f'{key} TXST', lambda fid: copy_record(
-                self._fo4(tnam), fid, f'FNV_{eyes["EditorID"]}_Eyes', {b'TX00': _texture_path(stem)}))
+                self._fo4(tnam), fid, f'FNV_{eyes["EditorID"]}_Eyes', {b'TX00': _texture_path(stem)}),
+                             tuple(f'{old} TXST' for old in olds))
             data = bytes([assets.parts[vanilla][b'DATA'][0][0] & ~hair.PLAYABLE])
             self._add('HDPT', key, lambda fid: copy_record(self._fo4(vanilla), fid, f'FNV_{eyes["EditorID"]}',
                                                            {b'TNAM': struct.pack('<I', txst), b'DATA': data},
-                                                           drop=frozenset({b'MODT'})))
+                                                           drop=frozenset({b'MODT'})), tuple(olds))
         return self.made[key]
 
     def _eye_rgba(self, npc: dict, female: bool, vanilla: int, diffuse: bytes, eyes: dict, assets) -> np.ndarray:
