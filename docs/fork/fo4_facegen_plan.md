@@ -1484,6 +1484,8 @@ real Dead Money build wrote all 64 faces.
 - **Then as before:** the slider refit (against our heads now), a second
   pass for the refitted NPCs only, `npc_skin`'s FNV skin, rear head and
   tone, and packing.
+- **FNV's head shape** for the people `--reshape` names
+  ([wrapped heads](#wrapped-heads)), in the skin step.
 - **Speed:** `facegen_skin.pool`, sized by `facegen_skin.workers` (half
   the cores, capped by free memory). That's the one place a shared worker
   setting hooks in.
@@ -2162,13 +2164,82 @@ head as if it were not reshaped. The face's normal map is tangent space
 ([maps](#face-maps)), so it follows the stored normals too. `face/reshape.py`'s
 `relit` turns each stored normal, tangent and bitangent by the least rotation
 the surface under it made. Whether the game works the normals out again itself
-is not known. No build uses it yet; [the face viewer](fo4_face_viewer.md) shows it.
+is not known. Only [the wrapped heads](#wrapped-heads) use it.
 
 **How much shape the sliders hold.** Counted vertex by vertex, over 28 people,
 the shipped sliders hold a median 6% of the shape `bake` makes (3% over the
 front of the face, over [30 people](fo4_face_viewer.md#results)). Sliders
 fitted to the vertices themselves would hold 48% within the ±0.6 bound and
 52% within ±1.0, so no slider fit gets the rest.
+
+## <a id="wrapped-heads"></a>Heads wrapped onto FNV's (2026-12-25, not yet played)
+
+`face/wrap.py` puts Fallout 4's own head mesh in the shape of a person's FNV
+head, vertex by vertex, so no slider limits it. The mesh, its skinning, its
+vertex order and its expression files stay Fallout 4's. Off unless asked:
+
+```
+py -3.14 -m fo4_import.spike.facegen --reshape Benny,Veronica ... FalloutNV.esm
+```
+
+`--reshape` takes FNV EditorIDs, or `all`; the faces stamp keeps it. Only the
+FaceGeom NIF and the face textures change: no record and no FormID does, and
+the sliders stay in the record, so a face the game builds itself looks as today.
+
+**How.**
+
+1. **Lay the face on FNV's average head, once per sex.** The mesh is pulled
+   to the nearest FNV surface facing the same way and holds together less and
+   less stiffly, so a brow lands on the brow. Points back to back (closed
+   lips, a cheek and its lining) are tied, or men's lips part.
+2. **Move it to the person's head.** Each vertex keeps its spot on FNV's
+   surface and goes where the person's own FaceGen has that spot.
+3. **Keep the skull.** The shape fades out 4 to 6.5 units behind the eyes and
+   3 to 6 above them, and at the body seam, so hats, hair, ears and necks
+   still fit. The skull moves at most 0.16 units.
+4. **Carry the rest.** Hair, brows, beard, lashes and mouth go with the face
+   nearest them. Eyeballs move whole and the lids keep their distance from
+   them; lids that meet in a blink still meet; teeth and gums go 0.3 deeper,
+   or a woman's mouth lining comes through her cheeks on a smile.
+5. **Turn the stored normals with the shape** ([above](#stored-normals)). The
+   textures are drawn with the mesh on FNV's average head, where FNV's
+   texture lines up with it.
+
+**Against the old bake.** `bake`'s C2F kept Fallout 4's own forehead and added
+only the person's difference from FNV's average above the eyes. That, more
+than how few vertices the forehead has, is why it lost FNV's brow.
+
+**Measured** in the [face viewer](fo4_face_viewer.md), in head units off FNV's
+surface over the front of the face:
+
+| Person | Today | Reshaped |
+|---|---|---|
+| Benny | 0.210 | 0.081 |
+| Doc Mitchell | 0.144 | 0.068 |
+| Sunny Smiles | 0.152 | 0.066 |
+| Veronica | 0.164 | 0.071 |
+| Regulator (FO3) | 0.190 | 0.078 |
+| Daniel Littlehorn (FO3, old) | 0.204 | 0.084 |
+| Caucasian female preset (FO3) | 0.140 | 0.063 |
+| Dead Horse stalker (Honest Hearts) | 0.142 | 0.067 |
+| Joshua Graham (Honest Hearts) | 0.135 | 0.070 |
+
+With Fallout 4's own expressions added to the vertices of nine such heads, a
+blink leaves at most 81 of about 3,000 eye pixels showing from the front
+(Sunny; 0 to 22 on the other eight, 33 from the side on Daniel),
+and a woman's smile shows 2 to 22 pixels of mouth lining from the side, where
+the unshaped head shows 136. A sneer shows 87 on the Regulator and none on
+the rest.
+
+**Not known.**
+
+- Nothing has been seen in the game, talking least of all: the jaw opens by
+  bones, which the pictures above don't show.
+- Whether the game works a head's normals out again by itself.
+- People with their own face set (tribal paint and the like) keep a texture
+  laid out for Fallout 4's unmoved face, so paint may sit slightly off.
+- Children, ghouls and people whose looks come from a leveled list are fitted
+  no face, so they get no shape either.
 
 ## <a id="today"></a>How faces work today
 

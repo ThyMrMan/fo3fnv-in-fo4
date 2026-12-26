@@ -26,12 +26,13 @@ class Session:
 
     def __init__(self, export: Path, out: Path, trial: Trial, dirs: tuple = ()):
         """Read `trial` under `out`, FNV's side from `export`, other files from built mods `dirs` and Fallout 4."""
-        self.trial, self.nifs = trial, {name: trial.nif(out, file) for name, file in (*LOOKS, (UNSHAPED, UNSHAPED))}
+        self.trial, self.nifs = trial, {name: trial.nif(out, under) for name, under in LOOKS}
+        self.nifs[UNSHAPED] = (out / trial.edid / UNSHAPED).read_bytes()
         points = face_shape(self.nifs[UNSHAPED])[0]
         self.theirs = Theirs(export, trial.edid, points)
-        materials = Materials(Trials(out / trial.edid, dirs))
         self.heads = {FNV: (self.theirs.parts, self.theirs.surfaces)}
-        for name, _ in LOOKS:
+        for name, under in LOOKS:
+            materials = Materials(Trials(out / trial.edid / under, (out / trial.edid, *dirs)))
             parts = [p for p in scene.load(self.nifs[name]) if drawn(p) and p.name not in trial.cuts]
             self.heads[name] = parts, [materials.surface(p) for p in parts]
         low, high = points.min(0), points.max(0)

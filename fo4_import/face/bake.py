@@ -218,17 +218,21 @@ def _smoothed(points: np.ndarray, moves: np.ndarray) -> np.ndarray:
     return moves
 
 
-def _shapes(nif) -> tuple:
+def shape_name(nif, index: int) -> str:
+    """The name of a FaceGeom NIF's shape block `index`."""
+    return nif.strings[struct.unpack_from('<i', nif.blocks[index][1], 0)[0]]
+
+
+def head_shapes(nif) -> tuple:
     """(indices of a FaceGeom NIF's head part shapes, the face's index)."""
     shapes = [i for i, (kind, _) in enumerate(nif.blocks) if kind == 'BSSubIndexTriShape']
-    face = next(i for i in shapes if nif.strings[struct.unpack_from('<i', nif.blocks[i][1], 0)[0]] in FACE_PARTS)
-    return shapes, face
+    return shapes, next(i for i in shapes if shape_name(nif, i) in FACE_PARTS)
 
 
 def face_shape(nif_bytes: bytes) -> tuple:
     """(positions, UVs, triangles) of a FaceGeom NIF's face part."""
     nif = nif_file.read(nif_bytes)
-    raw = nif.blocks[_shapes(nif)[1]][1]
+    raw = nif.blocks[head_shapes(nif)[1]][1]
     return positions(raw), uvs(raw), triangles(raw)
 
 
@@ -241,13 +245,13 @@ def _seam(nif, shapes: list, face: int) -> cKDTree:
 def seam_tree(nif_bytes: bytes) -> cKDTree:
     """A tree over a FaceGeom NIF's body seam points (_seam)."""
     nif = nif_file.read(nif_bytes)
-    return _seam(nif, *_shapes(nif))
+    return _seam(nif, *head_shapes(nif))
 
 
 def _head_moves(nif, fnv: FnvHead, variant: str, eye_part: str = None) -> tuple:
     """(head part shapes, the face's index, its vertex positions, their smoothed moves for `variant`; 'C2F'
     places its blend at the shape `eye_part`)."""
-    shapes, face = _shapes(nif)
+    shapes, face = head_shapes(nif)
     head = positions(nif.blocks[face][1])
     eyes = eye_centre(nif, eye_part) if variant == 'C2F' else None
     return shapes, face, head, _smoothed(head, head_displacement(head, fnv, variant, eyes))

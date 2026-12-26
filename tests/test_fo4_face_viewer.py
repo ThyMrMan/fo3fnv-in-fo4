@@ -1,5 +1,7 @@
 """fo4_import.app.face and face.reshape: stored normals following a shape, the measures, and what each head shows."""
 
+import json
+from dataclasses import asdict
 from types import SimpleNamespace
 
 import numpy as np
@@ -7,16 +9,14 @@ import pytest
 
 from fo4_import.app.face import measure as M
 from fo4_import.app.face.session import FNV, Session, drawn
-from fo4_import.app.face.trial import LOOKS, UNSHAPED, Trial, without_shape
+from fo4_import.app.face.trial import GEOM_DIR, KEPT, LOOKS, PLUGIN, UNSHAPED, Trial
 from fo4_import.app.files import key
 from fo4_import.app.preview import render as RD
 from fo4_import.app.preview.materials import Materials, Surface, Texture
 from fo4_import.app.preview.scene import Part
 from fo4_import.face import reshape as RS
-from fo4_import.face.bake import positions, with_positions
 from fo4_import.nif import blocks as K
 from fo4_import.nif import file as F
-from record_convert.base.writer import pack_subrecord
 
 ATTRS = K.VA_VERTEX | K.VA_UV | K.VA_NORMAL | K.VA_TANGENT
 #: Two triangles over an edge whose two points are stored twice, as at a UV seam.
@@ -81,10 +81,11 @@ def test_relit_turns_a_seams_two_copies_alike():
     assert not np.allclose(normals[0], normals[4], atol=0.1)
 
 
-def test_moved_takes_the_other_heads_places_only():
-    """moved() gives the other head's positions, and refuses a head of other parts."""
-    raised = _head(SQUARE + (0, 0, 2))
-    assert RS.moved(_head(SQUARE), raised) == raised
+def test_moved_takes_the_other_heads_places_and_light():
+    """moved() gives the other head's positions and normals, and refuses a head of other parts."""
+    turned = RS.relit(_head(SQUARE[:, [0, 2, 1]]), _head(SQUARE))
+    assert not np.allclose(_stored(turned)[0], _stored(_head(SQUARE))[0])
+    assert RS.moved(_head(SQUARE), turned) == turned
     with pytest.raises(ValueError):
         RS.moved(_head(SQUARE), _head(SQUARE[:3]))
 
@@ -97,7 +98,6 @@ def _measured_session(share: float) -> SimpleNamespace:
     """A session whose Reshaped face is raised toward FNV's, and Today's `share` of the way there."""
     square, up = SQUARE + (0, 1, 0), np.array((0, 0, 1.0))
     nifs = {UNSHAPED: _head(square), 'Reshaped': _head(square + up), 'Today': _head(square + share * up)}
-    nifs |= {f'{name}, relit': nifs[name] for name in ('Today', 'Reshaped')}
     theirs = SimpleNamespace(face=(square + up, np.array([(0, 1, 2), (3, 4, 5)])))
     return SimpleNamespace(nifs=nifs, theirs=theirs)
 
@@ -107,18 +107,7 @@ def test_held_is_the_share_of_the_way_there(share):
     """`held` is negative for a look moved away; `off` is what is left to go."""
     found = M.measured(_measured_session(share), 'Today')
     assert found.held == pytest.approx(1 - abs(1 - share), abs=1e-3)
-    assert found.off == pytest.approx(1 - share, abs=0.05) and found.light == pytest.approx((0, 0), abs=0.1)
-
-
-def test_light_is_the_angle_to_the_relit_twin():
-    """Normals 45 degrees off the relit head's measure 45."""
-    session, raw = _measured_session(1.0), RS.face_part(_head(SQUARE))
-    slanted = RS.vectors(raw)
-    slanted[0] = np.array((0, 1, 1)) / np.sqrt(2)
-    nif = F.read(session.nifs['Today'])
-    nif.blocks[0] = (nif.blocks[0][0], RS.with_vectors(with_positions(raw, positions(nif.blocks[0][1])), slanted))
-    session.nifs['Today, relit'] = F.write(nif)
-    assert M.light(session, 'Today', np.ones(6, bool)) == pytest.approx((45, 45), abs=1)
+    assert found.off == pytest.approx(1 - share, abs=0.05)
 
 
 # ---------------------------------------------------------------------------
@@ -150,17 +139,18 @@ def test_shadow_and_shine_parts_are_not_drawn():
     assert drawn(_part('Face')) and not drawn(_part('Shadow', effect=True)) and not drawn(_part('Wet', mirror=True))
 
 
-def test_without_shape_keeps_the_rest():
-    """The unshaped NPC loses its presets and sculpt regions and nothing else."""
-    kept = pack_subrecord('EDID', b'A\0') + pack_subrecord('FTST', b'\0' * 4)
-    shape = b''.join(pack_subrecord(tag, b'\0' * 4) for tag in ('MSDK', 'MSDV', 'FMRI', 'FMRS'))
-    assert without_shape(kept + shape) == kept
-
-
-def test_looks_are_files_of_their_own():
-    """Every look, and the unshaped head, has its own file."""
-    files = [file for _, file in LOOKS] + [UNSHAPED]
-    assert len(set(files)) == len(files)
+def test_each_look_reads_its_own_head(tmp_path):
+    """A trial's looks lie in folders of their own, nif() gives each one's head, and one short a look is not kept."""
+    trial = Trial('A', 'A', False, False, 0.0, [], [])
+    (tmp_path / 'A').mkdir()
+    (tmp_path / 'A' / KEPT).write_text(json.dumps(asdict(trial)), encoding='utf-8')
+    for name, under in LOOKS:
+        assert Trial.load(tmp_path, 'A') is None
+        folder = tmp_path / 'A' / under / GEOM_DIR / PLUGIN
+        folder.mkdir(parents=True)
+        (folder / '00000801.nif').write_bytes(name.encode())
+    assert [trial.nif(tmp_path, under).decode() for _, under in LOOKS] == [name for name, _ in LOOKS]
+    assert Trial.load(tmp_path, 'A') == trial
 
 
 # ---------------------------------------------------------------------------

@@ -44,7 +44,7 @@ FACE_EXTRAS = ('BSClothExtraData', 'BSEyeCenterExtraData')
 #: Cloth data stores no name, but the engine names it 'CED' and the CK's string table lists that.
 CLOTH, CLOTH_NAME = 'BSClothExtraData', 'CED'
 #: HDPT types of the face and the eyes, and the race's default face texture set per sex (female?).
-FACE_PART, EYES_PART, FACE_SETS = 1, 2, {False: b'DFTM', True: b'DFTF'}
+FACE_PART, EYES_PART, TEETH_PART, FACE_SETS = 1, 2, 8, {False: b'DFTM', True: b'DFTF'}
 #: NiNode flags of the root, the FaceGen node and each bone node, as the CK writes them.
 ROOT_FLAGS, FACEGEN_FLAGS, BONE_FLAGS = 536887310, 536870926, 14
 FACEGEN_NODE = 'BSFaceGenNiNodeSkinned'
@@ -581,10 +581,11 @@ def bone_nodes(parts: list, skeleton: dict, height: float) -> list:
     return list(out.values())
 
 
-def build(src: Sources, plugin: str, form_id: int) -> bytes:
-    """The FaceGeom NIF bytes of NPC `form_id` (local id) of `plugin`."""
+def build(src: Sources, plugin: str, form_id: int, shaped: bool = True) -> bytes:
+    """The FaceGeom NIF bytes of NPC `form_id` (local id) of `plugin`; not `shaped`, no slider moves it."""
     npc, race, female, face = npc_face(src, plugin, form_id)
-    sculpt, parts, weights = Sculpt(src, npc, female), [], chargen.npc_weights(npc, race, female)
+    shape = npc if shaped else Rec(npc.owner, npc.sig, [])
+    sculpt, parts, weights = Sculpt(src, shape, female), [], chargen.npc_weights(shape, race, female)
     for part in head_parts(src, npc, race, female):
         model = zstr(part.first(b'MODL'))
         mesh = nif_file.read(src.read('meshes\\' + model))
