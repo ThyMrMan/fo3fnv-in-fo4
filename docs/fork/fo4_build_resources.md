@@ -17,7 +17,7 @@ and during it. Raw speed on the build machine is not the goal.
 - [Memory per stage](#stage-memory)
 - [The main process on a 16 GB PC](#lean-main)
 - [One resource setting](#profiles)
-- [Builds side by side](#side-by-side)
+- [Builds side by side](#side-by-side), and [what a first build counts as](#first-build-memory)
 - [Estimated time](#eta)
 - [The machine benchmark](#benchmark)
 - [The fit and its error](#fit)
@@ -720,12 +720,16 @@ starts when is in [the plan](fo4_plugin_layout.md#side-by-side); what fits:
   `balanced`), or `--side-by-side N`; `1` is one after the other.
 - **Memory:** another build starts only when all of them stay within the
   profile's share of physical memory, and what they have yet to take is free
-  beside the 2 GB spare. A build counts as the most a stage of its last build
-  held (from its stamp; 9 GB when it says nothing), its workers up to 2 GB: a
-  pool sizes itself to the room there is. The first rule, the main process's
+  beside the 2 GB spare. A build counts as the most a stage of its last
+  finished build held (from its stamp, which keeps those figures through a
+  stopped build), its workers up to 2 GB: a pool sizes itself to the room there
+  is. One that never finished counts by
+  [its export](#first-build-memory). The first rule, the main process's
   peak plus 2 GB whatever the stages, asked 5.5 GB for a pack that held 3.5,
   and with 11 GB free the first real round ran every build alone. A faces
-  stage as 4 GB. The first job starts whatever it needs.
+  stage counts the same way, by the last run that did every step (its faces
+  stamp), or 3 GB: none held more than 2.65. The first job starts whatever it
+  needs.
 - **Workers:** `memory_budget` divides the budget by the number of builds
   running now (one file each in the folder `TESCONV_SIDE_BY_SIDE` names), so a
   pool started while three run is sized for a third.
@@ -757,6 +761,52 @@ recorded seconds and peaks, no slowdown from sharing counted, so a best case):
 stages took 3,425 s, against 3,405 s added up. The table holds only with about
 that much memory really free. About 8 GB of what was missing was the planner's
 own ([lean-plan](fo4_plugin_layout.md#lean-plan)).
+
+### <a id="first-build-memory"></a>What a first build counts as (#327)
+
+A plugin with no finished build counted as 9 GB, so a mod whose build was
+stopped was built alone. `build_plan.first_cost` goes by its export instead,
+from what the three rounds of 2026-12-25 held (24 DLC and mods, workers up to
+2 GB):
+
+| Export | Held, most | Counts as |
+|---|---|---|
+| No masters: a game (or a rare mod without any) | 6.6 GB | 9 GB |
+| Masters, and cells (`CELL.txt`) | 1.0 to 5.1 GB, 5.1 | 5 GB |
+| Masters, no cell (weapon and armor packs, a script mod) | 1.9 to 2.35 GB | 2.5 GB |
+
+The size of the export says nothing more: Better Brotherhood (3 cells) held
+4.7 GB and Honest Hearts (4,122 cells) 4.3, since a mod that changes a cell
+reads its masters' region. A build may pass its figure a little; the 2 GB
+spare is for that, and pools take only what is free. Its seconds, which decide
+who starts first, are the [estimate](#eta)'s for a cold build. They are
+several times too long for a warm one, but the order they give is as good as
+the true one.
+
+**Replayed** (the last round's 25 plugins with faces, recorded seconds and
+peaks through the real `Round` and `Slots.fits`, 32 GB, 3 places; minutes and
+jobs at once). The round as it ran replays as 46 min and 1.72 jobs at 12 GB
+free; the real one ran 1.7.
+
+| Free memory | 12 GB | 13 GB | 15 GB | 18 GB | 22 GB |
+|---|---|---|---|---|---|
+| Before, 3 builds stopped earlier (the round as it ran) | 46, 1.72 | 43, 1.83 | 37, 2.11 | 35, 2.25 | 31, 2.50 |
+| Now, the same, their figures kept | 36, 2.20 | 34, 2.29 | 28, 2.80 | 26, 2.98 | 26, 2.98 |
+| Before, none ever finished | 74, 1.07 | 74, 1.07 | 72, 1.10 | 68, 1.16 | 40, 1.99 |
+| Now, none ever finished | 63, 1.25 | 44, 1.77 | 40, 1.95 | 29, 2.68 | 26, 2.97 |
+
+At the worst moment 1.2 GB or more stayed free. The recorded builds had most
+of their meshes and faces cached; a truly first build takes longer and keeps
+its workers busier.
+
+**The script compile is left as it is.** It is the highest point of most
+builds. Counting a build without it, as if only one compiled at a time, saves
+3 of 36 min at 12 GB free and 1 of 28 at 15 GB, before any waiting for the
+turn, and uses up the 2 GB spare (0.2 GB left at the worst moment).
+
+**What a round still cannot do:** `build_plan --run` takes only plugins with a
+build recorded, stopped ones included. A mod converted for the first time is
+built by itself, from the app or `pipeline.run`.
 
 The files builds share are in [shared writes](fo4_build_speed.md#shared-writes).
 

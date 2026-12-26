@@ -27,6 +27,8 @@ STAMP_SUFFIX = '.build.json'
 HISTORY_SUFFIX = '.builds.jsonl'
 #: The stamp fields a history line keeps.
 HISTORY_KEYS = ('started', 'ended', 'release', 'commit', 'changed files', 'command')
+#: The field of a stamp whose run did not finish (or timed nothing) keeping the last finished run's stages.
+LAST_STAGES = 'last stages'
 
 
 def convert_scripts(export_dir: Path, scripts_dir: Path) -> None:
@@ -62,6 +64,22 @@ def stamp_flag(plugin: Path, flag: str) -> list:
     return list(itertools.takewhile(lambda word: not word.startswith('--'), rest))
 
 
+def finished_stages(stamp: Path) -> dict:
+    """{stage: its seconds and peaks} of the last finished run that `stamp`, a build's or a faces stage's, records;
+    {} when it records none."""
+    try:
+        kept = json.loads(stamp.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    return (kept.get('stages') if kept.get('status') == 'finished' else None) or kept.get(LAST_STAGES) or {}
+
+
+def last_stages(stamp: Path) -> dict:
+    """{LAST_STAGES: finished_stages}, for the stamp replacing `stamp`; {} if none."""
+    stages = finished_stages(stamp)
+    return {LAST_STAGES: stages} if stages else {}
+
+
 def master_scripts_dir(scripts_dir: Path, master: Path) -> Path:
     """The converted scripts of built master plugin `master`: the --scripts its build stamp records, else the folder
     beside `scripts_dir` named for it. The stamp stays out of the build's record.
@@ -91,12 +109,14 @@ def source_state() -> dict:
 
 def write_stamp(plugin: Path, status: str, started: float, extra: dict) -> None:
     """The stamp: `status` (running, finished, failed), when the build started and ended, and `extra`; a finished
-    build also adds a line (HISTORY_KEYS) to the build history beside it.
+    build also adds a line (HISTORY_KEYS) to the build history beside it, any other keeps the last_stages.
     See: docs/fork/fo4_condition.md#run-archive
     """
     body = {'status': status, 'started': time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(started)),
             'ended': None if status == 'running' else time.strftime('%Y-%m-%d %H:%M:%S'), **extra}
     path = stamp_path(plugin)
+    if status != 'finished':
+        body.update(last_stages(path))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(body, indent=1) + '\n', encoding='utf-8')
     if status == 'finished':
