@@ -38,8 +38,9 @@ FNV_HEAD = MESHES / 'characters/head/headhuman.nif'
 def _list_builder(**maps) -> SimpleNamespace:
     """A stub cell builder for form lists: `maps` are its made forms; FLSTs it writes kept in `written`."""
     written = []
-    scripts = SimpleNamespace(messages={'MsgA': {'FormID': '00000050'}}, message=lambda edid: 0x03000050)
-    return SimpleNamespace(counts=collections.Counter(), scripts=scripts, written=written,
+    scripts = SimpleNamespace(messages={'MsgA': {'FormID': '00000050'}}, message=lambda edid: 0x03000050,
+                              effects=SimpleNamespace(family_of={0x70: 0x0300CCCC}.get))
+    return SimpleNamespace(counts=collections.Counter(), scripts=scripts, written=written, in_masters=None,
                            writer=SimpleNamespace(add_record=lambda sig, rec: written.append(rec)),
                            fnv_id=lambda f: 0x03000000 | int(f, 16), **{'globals': {}, **maps})
 
@@ -52,15 +53,15 @@ def _flst(fid: int, *entries: int) -> tuple:
 
 
 def test_a_form_list_keeps_items_and_forms_the_build_made_and_counts_the_rest():
-    """An item (made now), a placed base and a creature the build made, a message: kept in order; an explosion
-    the build never makes is dropped and counted by type."""
+    """An item (made now), a placed base and a creature the build made, a message, a scripted magic effect (by its
+    family keyword): kept in order; an explosion the build never makes is dropped and counted by type."""
     builder = _list_builder(made={0x30: 0x0300AAAA}, creatures=SimpleNamespace(made={0x40: 0x0300BBBB}),
-                            fnv_types={0x60: 'EXPL'})
-    records = {0x10: ('WEAP', {'FormID': '00000010'}), 0x20: _flst(0x20, 0x10, 0x30, 0x40, 0x50, 0x60)}
+                            fnv_types={0x60: 'EXPL', 0x70: 'MGEF'})
+    records = {0x10: ('WEAP', {'FormID': '00000010'}), 0x20: _flst(0x20, 0x10, 0x30, 0x40, 0x50, 0x60, 0x70)}
     items = I.Items(builder, records, {}, {'WEAP': lambda fid, rec: 0x03000010})
     assert items.item(0x20) == 0x03000020
     lnam = [struct.unpack('<I', b)[0] for s, b in subrecords(builder.written[0][24:]) if s == b'LNAM']
-    assert lnam == [0x03000010, 0x0300AAAA, 0x0300BBBB, 0x03000050]
+    assert lnam == [0x03000010, 0x0300AAAA, 0x0300BBBB, 0x03000050, 0x0300CCCC]
     assert builder.counts['form list entry dropped (EXPL)'] == 1 and builder.counts['FLST'] == 1
 
 
@@ -209,10 +210,20 @@ def _worn_positions(raw: bytes) -> np.ndarray:
     return B.positions(next(b for k, b in back.blocks if k == 'BSSubIndexTriShape'))
 
 
+def head_rig(rotation: tuple = C.IDENTITY) -> dict:
+    """The mesh, bones and weights of a HeadFit whose skin is one triangle wholly on HEAD."""
+    points, tris = np.array([(-1.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)]), np.array([(0, 1, 2)])
+    mesh = (points, tris, B.surface(points, tris))
+    node = {'flags': 0xE, 'translation': (0.0, -0.88, 120.84), 'rotation': rotation, 'scale': 1.0}
+    bones = {name: (node, np.array(rotation, float).reshape(3, 3).T, np.zeros(3))
+             for name in ('HEAD', 'Head_skin', 'Neck', 'Neck_skin')}
+    return {'fo4_mesh': mesh, 'fnv_mesh': mesh, 'bones': bones, 'rows': np.tile((1.0, 0.0, 0.0, 0.0), (3, 1))}
+
+
 def test_worn_headgear_in_its_skeletons_space_matches_the_same_mesh_in_the_heads_frame():
     """A frame lowering the mesh by 100 gives what the mesh already 100 lower gives."""
-    fit = H.HeadFit(1.0, np.eye(3), np.zeros(3), (0.0, 0.0, 0.0), C.IDENTITY, np.zeros((8, 3)), np.zeros((8, 3)),
-                    np.zeros((1, 3)), np.zeros((1, 3)))
+    fit = H.HeadFit(1.0, np.eye(3), np.zeros(3), C.IDENTITY, np.zeros((8, 3)), np.zeros((8, 3)),
+                    np.zeros((1, 3)), np.zeros((1, 3)), **head_rig())
     frame = np.eye(4)
     frame[3, 2] = -100.0
     moved = _worn_positions(H.worn(hat_quad(100.0), fit, (47,), frame))

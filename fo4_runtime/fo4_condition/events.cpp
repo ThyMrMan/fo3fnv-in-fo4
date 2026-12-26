@@ -8,6 +8,7 @@
 #include "condition.h"
 
 #include "f4se/GameData.h"
+#include "f4se/GameForms.h"
 #include "f4se/GameEvents.h"
 #include "f4se/GameHandle.h"
 #include "f4se/GameMenus.h"
@@ -102,6 +103,17 @@ bool InList(const BGSListForm *list, const TESForm *form) {
     return false;
 }
 
+// Whether `list` names magic effect `form` by its family keyword: every FO4 copy of one FNV effect carries it
+// (docs/fork/nvse_script_language.md#engine-events).
+bool HasListedKeyword(const BGSListForm *list, const TESForm *form) {
+    if (form->formType != kFormType_MGEF) return false;
+    const auto &words = static_cast<const EffectSetting *>(form)->keywordForm;
+    for (UInt32 i = 0; words.keywords && i < words.numKeywords; ++i) {
+        if (words.keywords[i] && InList(list, words.keywords[i])) return true;
+    }
+    return false;
+}
+
 // xNVSE's test: the filter is the event's form, that reference's base, or a list with either.
 bool Passes(UInt32 filterId, TESForm *form) {
     if (!filterId) return true;
@@ -111,7 +123,7 @@ bool Passes(UInt32 filterId, TESForm *form) {
     TESForm *base = ref ? ref->baseForm : nullptr;
     if (filter == form || filter == base) return true;
     auto *list = DYNAMIC_CAST(filter, TESForm, BGSListForm);
-    return list && (InList(list, form) || (base && InList(list, base)));
+    return list && (InList(list, form) || (base && InList(list, base)) || HasListedKeyword(list, form));
 }
 
 // ---- Calling the listeners ----
