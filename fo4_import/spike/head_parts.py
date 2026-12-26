@@ -59,12 +59,16 @@ def _drawn(mesh: Path, drawn: np.ndarray, at: fnv_npc.Frame) -> tuple:
 
 
 def _hair(choice: HeadChoice, assets, export_dir: Path, at: fnv_npc.Frame, depths: list) -> None:
-    """Choose the hair (among hair_styles.candidates) and the hair colour; none for an NPC FNV draws bald (as_drawn)."""
+    """Choose the hair (among hair_styles.candidates) and the hair colour; none for an NPC FNV draws bald (as_drawn,
+    or a hair mesh with no shape)."""
     if 'HNAM.Hair' not in at.npc:
         return
     record = fnv_npc.record(export_dir, 'HAIR', at.npc['HNAM.Hair'])
+    mesh = fnv_npc.asset(export_dir, 'meshes', record['Model.MODL'])
+    if not hair.part_shapes(mesh):
+        return
     drawn = fnv_npc.hair_rgb(fnv_npc.asset(export_dir, 'textures', record['ICON']), at.npc)
-    target = hair.coverage([_drawn(fnv_npc.asset(export_dir, 'meshes', record['Model.MODL']), drawn, at)], depths)
+    target = hair.coverage([_drawn(mesh, drawn, at)], depths)
     female = bool(int(at.npc.get('ACBS.Flags', 0)) & FEMALE)
     among, _ = hair_styles.candidates(assets, record, female)
     choice.hair, choice.distances['hair'] = hair.best_part(assets, hair.HAIR, female, target, depths, among)
@@ -93,7 +97,7 @@ def _beard(choice: HeadChoice, assets, export_dir: Path, at: fnv_npc.Frame, head
 
 def choose(export_dir: Path, edid: str, assets: hair.Fo4Assets, baseline: bytes) -> HeadChoice:
     """The FO4 hair, facial hair, eyes and hair colour for FNV NPC `edid` (HumanRace, its sex's parts); none for a
-    part FNV draws none of (fnv_npc.as_drawn)."""
+    part FNV draws none of (fnv_npc.as_drawn), nor eyes whose texture no layer holds."""
     face, *head = assets.kept_value(('skull', digest(baseline)), lambda: skull(assets, baseline))
     at = fnv_npc.frame(export_dir, edid, face)
     choice = HeadChoice()
@@ -101,10 +105,10 @@ def choose(export_dir: Path, edid: str, assets: hair.Fo4Assets, baseline: bytes)
     _beard(choice, assets, export_dir, at, head)
     if 'ENAM.Eyes' not in at.npc:
         return choice
-    eyes = fnv_npc.record(export_dir, 'EYES', at.npc['ENAM.Eyes'])
-    texture = hair.image(fnv_npc.asset(export_dir, 'textures', eyes['ICON']))
+    texture = fnv_npc.asset(export_dir, 'textures', fnv_npc.record(export_dir, 'EYES', at.npc['ENAM.Eyes'])['ICON'])
     female = bool(int(at.npc.get('ACBS.Flags', 0)) & FEMALE)
-    choice.eyes = hair.best_eyes(assets, female, hair.fnv_eye_look(texture))
+    if texture.is_file():
+        choice.eyes = hair.best_eyes(assets, female, hair.fnv_eye_look(hair.image(texture)))
     return choice
 
 

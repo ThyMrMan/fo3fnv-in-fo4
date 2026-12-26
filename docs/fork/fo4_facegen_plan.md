@@ -405,6 +405,29 @@ FalloutNV.esm: 13 NPCs list the eyepatch, 10 of them built and face-fitted
 files. Measured on the built plugin's ledger (496,896 ids): both keys new,
 their ids in neither the ledger nor the plugin, 0 existing ids moved.
 
+## <a id="head-files"></a>A head's companion files, and heads without them (#368, #371, 2026-12-26)
+
+FNV loads a head mesh's `.egm` (shape modes) and `.egt` (skin color modes) by
+path, so a mod's own copy of a head still uses the game's. We looked for them
+beside the mesh the layers gave. YUP ships `headghoul.nif` and
+`headghoulfemale.nif` alone; nobody was hurt, since the build fits no face to a
+ghoul body, but a mod doing the same to a human head would stop.
+`fnv_head.head_file` now looks each file up on its own.
+
+A head with no `.egm` anywhere has no shape modes and stays the mean head. A
+hair mesh with no shape chooses no hair, and `own_heads` then gives the person
+the hair part with no mesh. A hair texture no layer holds is drawn as the hair
+color alone, and eyes without theirs keep the default ones. Counted over 19
+exports (the textures over 12):
+
+| Fault | Where |
+|---|---|
+| Head with no `.egm` in any layer | Master Build: `TFJack` (`TFTeamJack`) and `TFRobotRace`, both sexes |
+| Head whose `.egm` is only in its master | YUP: the two ghoul heads (`Ghoul`, `MarkedMenGhoul`) |
+| Hair mesh with no shape | Master Build: `TFAfricanHair` |
+| Hair texture in no layer | Master Build: `TFHairMessyJack` (`TFTeamJack`) |
+| Eye texture in no layer | Master Build: 4 `TFDEye*` eyes, 28 people |
+
 ## <a id="own-heads"></a>Built: a mod's own hair, eyes and face skin (2026-11-11)
 
 **Code:** `fo4_import/spike/own_heads.py`, `fo4_import/nif/hair_mesh.py`,

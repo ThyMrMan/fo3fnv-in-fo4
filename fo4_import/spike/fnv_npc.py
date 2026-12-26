@@ -19,7 +19,7 @@ import numpy as np
 
 from fo4_import.face import hair
 from fo4_import.face.bake import align, surface
-from fo4_import.face.fnv_head import FnvHead, coefficients, head
+from fo4_import.face.fnv_head import FnvHead, coefficients, head, head_file
 from fo4_import.face.texture import fnv_texture, rgb, slopes
 from fo4_import.nif import fnv_file
 from fo4_import.nif.convert_static import smoothness, spec_image
@@ -43,6 +43,8 @@ HAIR_BARRED = {False: 0x2, True: 0x4}
 DEFAULT_EYES = 'characters\\eyes\\eyedefault.dds'
 #: A stock texel no brighter than this in every channel is padding outside the UV islands, not skin.
 PADDING_LEVEL = 16
+#: The hair texture standing in for one no layer holds: opaque white, so its hair color alone.
+NO_TEXTURE = np.full((1, 1, 4), 255, np.uint8)
 
 
 @dataclass
@@ -122,7 +124,7 @@ def fnv_face(export_dir: Path, edid: str) -> tuple:
     See: docs/fork/fo4_facegen_plan.md#race-skin
     """
     fnv, npc, race, part = npc_head(export_dir, edid)
-    egt = asset(export_dir, 'meshes', first(race[part + '.Model'])).with_suffix('.egt')
+    egt = head_file(asset_root(export_dir, 'meshes'), first(race[part + '.Model']), '.egt')
     texture = asset(export_dir, 'textures', first(race[part + '.Texture']))
     skin, offset = fnv_texture(texture, egt, coefficients(npc.get('FGTS', ''), 50))
     stock = asset(export_dir, 'textures', STOCK_SKIN[part])
@@ -155,7 +157,8 @@ def body_shade(body: Path, stock: Path) -> np.ndarray:
 
 def fnv_shine(export_dir: Path, edid: str) -> np.ndarray:
     """FNV NPC `edid`'s skin shine as an FO4 specular map image (spec_image, float) in its head's UVs: the alpha
-    of the race head texture's normal map (else the head mesh's own) at the head material's glossiness.
+    of the race head texture's normal map (else the head mesh's own) at the head material's glossiness; none (black)
+    where no layer holds either.
     See: docs/fork/fo4_facegen_plan.md#fnv-shine
     """
     _, race, part = npc_race(export_dir, edid)
@@ -165,7 +168,7 @@ def fnv_shine(export_dir: Path, edid: str) -> np.ndarray:
     if not normal.is_file():
         textures = next(b.textures for b in blocks if type(b).__name__ == 'BSShaderTextureSet')
         normal = asset(export_dir, '', textures[1].decode())
-    return spec_image(normal.read_bytes(), smoothness(glossiness)).astype(float)
+    return spec_image(normal.read_bytes(), smoothness(glossiness)).astype(float) if normal.is_file() else np.zeros((1, 1, 3))
 
 
 def fnv_relief(export_dir: Path, edid: str) -> 'np.ndarray | None':
@@ -305,9 +308,9 @@ def hair_rgb(texture_path: Path, npc: dict) -> np.ndarray:
 
 
 def drawn_hair(texture_path: Path, hclr: tuple) -> np.ndarray:
-    """RGBA FNV draws a hair texture and its _hl layer in at `hclr`."""
+    """RGBA FNV draws a hair texture (else NO_TEXTURE) and its _hl layer in."""
     layer = texture_path.with_name(texture_path.stem + '_hl.dds')
-    texture = hair.image(texture_path)
+    texture = hair.image(texture_path) if texture_path.is_file() else NO_TEXTURE
     return hair.fnv_hair_rgb(texture, hair.image(layer) if layer.exists() else texture, hclr)
 
 

@@ -12,9 +12,10 @@ from PIL import Image
 
 from fo4_import.app.preview.materials import MAX_SIZE, Surface, Texture, decode
 from fo4_import.app.preview.scene import Part
-from fo4_import.face.fnv_head import NifFormat, coefficients, read_egm
+from fo4_import.face import hair
+from fo4_import.face.fnv_head import coefficients, head_file, read_egm
 from fo4_import.face.reshape import surface_normals, welded
-from fo4_import.nif import fnv_file
+from fo4_import.pipeline.export_index import asset_root
 from fo4_import.spike import fnv_npc
 
 #: The race's part keys after its head: mouth, lower teeth, upper teeth, tongue; left and right eye.
@@ -37,25 +38,22 @@ class Mesh:
     base: str
 
 
-def read(path: Path, npc: dict) -> Mesh:
-    """The head part mesh at `path` (its hatless shape), moved by FNV NPC `npc`'s FaceGen where it has morphs."""
-    blocks = fnv_file.read(path).blocks
-    shape = next(b for b in blocks if isinstance(b, NifFormat.NiTriBasedGeom) and b.name != b'Hat')
-    base = next((b.textures[0].decode() for b in blocks if isinstance(b, NifFormat.BSShaderTextureSet)), '')
-    points = np.array([(v.x, v.y, v.z) for v in shape.data.vertices])
-    normals = np.array([(n.x, n.y, n.z) for n in shape.data.normals])
-    for egm in (path.with_suffix('.egm'), path.with_name(path.stem + 'nohat.egm')):
+def read(export: Path, model: str, npc: dict) -> Mesh:
+    """`export`'s head part mesh `model` (its hatless shape), moved by FNV NPC `npc`'s FaceGen where it has morphs."""
+    path, meshes = fnv_npc.asset(export, 'meshes', model), asset_root(export, 'meshes')
+    points, triangles, uvs, base = hair.fnv_shape(path)
+    normals = np.array([(n.x, n.y, n.z) for n in hair.part_shapes(path)[0].data.normals])
+    for egm in (head_file(meshes, model, '.egm'), head_file(meshes, model, 'nohat.egm')):
         if egm.is_file():
             points = points + morphs(egm, npc, len(points))
             break
-    return Mesh(points, normals, np.array([(c.u, c.v) for c in shape.data.uv_sets[0]]),
-                np.array(shape.data.get_triangles()), base)
+    return Mesh(points, normals, uvs, triangles, base)
 
 
 def morphs(egm: Path, npc: dict, count: int) -> np.ndarray:
     """How far `egm` moves each of `count` vertices for `npc`'s FGGS and FGGA."""
     sym, asym = read_egm(egm.read_bytes(), count)
-    return sum(np.tensordot(coefficients(npc.get(key, ''), len(modes))[:len(modes)], modes, 1)
+    return sum(np.tensordot(coefficients(npc.get(key, ''), len(modes)), modes, 1)
                for key, modes in (('FGGS', sym), ('FGGA', asym)))
 
 
@@ -108,9 +106,10 @@ class Theirs:
                                mesh.uvs.astype(np.float32), tris.astype(np.uint32)))
         self.surfaces.append(surface)
 
-    def _asset(self, model: str) -> Path:
-        """An exported mesh by its name under Meshes."""
-        return fnv_npc.asset(self.export, 'meshes', model)
+    def _drawn(self, form_id: str) -> bool:
+        """Whether HAIR `form_id`'s mesh holds a shape."""
+        model = fnv_npc.record(self.export, 'HAIR', form_id)['Model.MODL']
+        return bool(hair.part_shapes(fnv_npc.asset(self.export, 'meshes', model)))
 
     def _skin(self, edid: str) -> None:
         """The head in its race's skin with the NPC's FaceGen color."""
@@ -129,7 +128,7 @@ class Theirs:
             key = f'{sex}[{index}]'
             if key + '.Model' not in race:
                 continue
-            mesh = read(self._asset(fnv_npc.first(race[key + '.Model'])), npc)
+            mesh = read(self.export, fnv_npc.first(race[key + '.Model']), npc)
             icon = eyes if index in EYES else fnv_npc.first(race.get(key + '.Texture', ''))
             path = fnv_npc.asset(self.export, 'textures', icon) if icon else fnv_npc.asset(self.export, '', mesh.base)
             self.add(key, mesh, Surface(loaded(path), None, None, -1, False, False))
@@ -137,15 +136,15 @@ class Theirs:
     def _hair(self) -> None:
         """The hair, brows, beard and any worn part (an eyepatch)."""
         npc = self.at.npc
-        if 'HNAM.Hair' in npc:
-            hair = fnv_npc.record(self.export, 'HAIR', npc['HNAM.Hair'])
-            path = fnv_npc.asset(self.export, 'textures', hair['ICON'])
+        if 'HNAM.Hair' in npc and self._drawn(npc['HNAM.Hair']):
+            worn = fnv_npc.record(self.export, 'HAIR', npc['HNAM.Hair'])
+            path = fnv_npc.asset(self.export, 'textures', worn['ICON'])
             surface = Surface(picture(fnv_npc.hair_rgb(path, npc)), bumps(path), None, HAIR_CUT, False, True)
-            self.hairs.add(hair['EditorID'])
-            self.add(hair['EditorID'], read(self._asset(hair['Model.MODL']), npc), surface, smooth=False)
+            self.hairs.add(worn['EditorID'])
+            self.add(worn['EditorID'], read(self.export, worn['Model.MODL'], npc), surface, smooth=False)
         for _, edid, model in fnv_npc.owned_parts(self.export, int(npc['FormID'], 16)):
-            mesh = read(self._asset(model), npc)
-            path, drawn = fnv_npc.asset(self.export, '', mesh.base), fnv_npc.hair_drawn(self._asset(model))
+            mesh = read(self.export, model, npc)
+            path, drawn = fnv_npc.asset(self.export, '', mesh.base), fnv_npc.hair_drawn(fnv_npc.asset(self.export, 'meshes', model))
             shown = picture(fnv_npc.hair_rgb(path, npc)) if drawn else loaded(path)
             self.hairs |= {edid} if drawn else set()
             self.add(edid, mesh, Surface(shown, bumps(path), None, -1, drawn, True), smooth=not drawn)
